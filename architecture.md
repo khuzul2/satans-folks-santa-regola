@@ -1,0 +1,666 @@
+# Architecture: Satan's Folks: Santa Regola
+
+How the game is built: tools, rules, contracts, data and tests. Design values come from [game-design.md](game-design.md), assets and look from [art-direction.md](art-direction.md), tasks from [implementation-plan.md](implementation-plan.md).
+
+**If documents disagree:** game-design.md decides behaviour, this file decides code, art-direction.md decides assets. Report the conflict; do not pick silently.
+
+---
+
+## 1. Facts verified on this machine (2026-12-17)
+
+These were tested, not assumed. They explain several rules below.
+
+| Finding | Consequence |
+|---|---|
+| Godot `4.7.stable.official.5b4e0cb0f`, Blender `5.3.0`, Python 3.14, ffmpeg 9, git-lfs 3.7.1 are installed | Versions are pinned to these |
+| **`godot` on the path is a wrapper script** that prefers a copy on Google Drive. Stopping the wrapper after a timeout leaves the real Godot running (tested) | Start `%USERPROFILE%\bin\godot47\Godot_v4.7-stable_win64_console.exe` directly, or the path in `GODOT_BIN`, and kill the whole process tree |
+| Blender 5.1 and 5.3 are both installed, neither is on the path | Use `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, or `BLENDER_BIN` |
+| Blender's glTF export flips V in every UV channel: 0.2 arrives as 0.8 | The forge writes `1 − value` into `UV2.y` (§6.4) |
+| `core.autocrlf` is on for the whole machine; `git worktree add` in a repository without a commit gives an empty folder | `.gitattributes` forces LF; the first commit comes before any worktree |
+| `Engine.time_scale = 10` keeps 60 physics ticks per second and makes each step 0.167 s long | Resting also raises `physics_ticks_per_second` to 240 (§5.2) |
+| **A run whose script fails can still exit with code 0.** With `--quit-after`, a script error gave exit 0 | Never trust the exit code alone. Use `tools/gd.py` (§12.1), which also scans the log for `SCRIPT ERROR` and `Parse Error` |
+| Without `--quit-after`, a failed script leaves Godot running forever | Every run has both a timeout and `--quit-after` |
+| A new `class_name` is unknown until `godot --headless --path . --import` has run. The cache in `.godot/` is not in git | Run import after every checkout, merge, new worktree or new class |
+| Autoload names do not resolve in `--script` runs; they do in scene runs | Tests and tools that touch autoloads run as **scenes** |
+| `trait` is a reserved word in GDScript | The code says `mark` (`SatanicMark`, `mark_gained`). Design text keeps "trait" |
+| With strict typing, `x := 3`, `for k in list` and `variant as Type` are errors | §3 |
+| Godot's importer strips `_Loop` from clip names and makes those clips loop: `Walk_Loop` becomes `Walk` | Use the imported names |
+| Bodies, hair and animation libraries share one 65-bone skeleton; clips play without retargeting, hands within 2–4 cm and feet within 8 cm | §6.5 |
+| One mesh, with a segment id in UV2 and an instance uniform, can hide a limb or show only that limb | §6.4 |
+| `HeightMapShape3D` with `NAN` heights leaves real holes under Jolt | Crypts and cave sit under the terrain (§8.2) |
+| Forward+ screenshots work unattended from the command line on this GPU, not with `--headless` | §12.3 |
+
+## 2. Toolchain
+
+| Part | Choice |
+|---|---|
+| Engine | Godot 4.7 stable, Forward+, Vulkan, Jolt Physics, AgX tonemapper |
+| Language | Strictly typed GDScript. Rust (gdext) only after profiling proves a CPU bottleneck and the human agrees |
+| 3D processing | Blender 5.3, headless, deterministic Python scripts in `tools/forge/` |
+| Other tools | Python 3.14 with numpy and Pillow; ffmpeg |
+| Third-party Godot addons | None. Anything needed is written here, so every agent can read it |
+| Version control | `https://github.com/khuzul2/satans-folks-santa-regola` (public), branch `main`. Git LFS for `.glb .png .jpg .exr .ogg .wav .blend .res .scn`. `* text=auto eol=lf`, `core.longpaths` on |
+
+## 3. GDScript rules
+
+In `project.godot`, `[debug]`: `gdscript/warnings/` set to **2 (error)** for `untyped_declaration`, `inferred_declaration`, `unsafe_method_access`, `unsafe_property_access`, `unsafe_cast`, `unsafe_call_argument`. These are the union of the GDD's two lists plus the last one.
+
+```gdscript
+var speed: float = 3.2                                  # never :=
+for item: ItemDef in items:                             # loop variables are typed
+var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]   # typed assignment, not "as"
+var body: Node3D = scene.instantiate() as Node3D        # "as" is fine on objects
+var level: int = roundi(value)                          # no int(variant)
+```
+
+- Every script that is referenced by another has a `class_name`. File name is the snake_case of it.
+- Pure rules live in `RefCounted` classes under `src/rules/` and never touch nodes, time, input or global state. They take values and return values, which makes them testable in milliseconds.
+- No `get_node("../..")`, no string-built paths, no `call("name")`. Use `@export` references, groups from `GroupNames`, and signals.
+- No magic numbers for balance in code. They live in `content/rules/*.tres`.
+- Random numbers come only from `Rng.stream(name)` (§5). Never `randf()`.
+- Player-facing text goes through `tr()` with keys. Text lives in `content_src/text/<role>.csv` (columns `key,en`), one file per role, with keys like `ITM_GARLIC_NAME`.
+- No parameter or variable is called `sin`, `sign` or another built-in function name: that is a warning. Say `sin_id`.
+
+## 4. Repository layout and ownership
+
+```
+project.godot  default_bus_layout.tres  tasks.csv
+game-design.md  art-direction.md  architecture.md  implementation-plan.md
+src/
+  autoload/       the ten autoloads of §5. Audio and Saves are thin: they call src/audio/ and src/meta/
+  contracts/      enums, data classes, state classes, Resource scripts
+  rules/          pure logic, one file per system: shadow_rules.gd, wound_track.gd…
+  player/  combat/
+  ai/  fauna/
+  world/          chunks, streaming, weather, doors, locks, interactables
+  render/         WorldEnvironmentController, LampRegistry, PerfProbe
+  social/         dialogue, truths, errands
+  craft/          alchemy, rituals, harvesting, economy, evidence
+  meta/           saving, legacy, Fate Roll, endings, slice
+  ui/             indicators, journal, menus
+  audio/
+content/          .tres data, one folder per type (§10)
+content_src/      sources compiled into content/ and assets/:
+                  characters/ materials/ world/ dialogue/ ui/ text/ assets/manifest/
+scenes/
+  main.tscn  actors/  player/  props/  arenas/  ui/  world/chunks/  world/poi/
+shaders/
+assets/
+  library/        untouched copies from the asset library, original names
+  forged/         outputs of tools/forge
+  audio/  ui/
+tools/
+  gd.py           the only way to run Godot (§12.1)
+  forge/  import/  audio/  capture/  validate/  world/
+tests/
+  framework/  unit/<role>/  integration/<role>/  sim/  perf/  golden/
+```
+
+**Who may change what** is defined in one place only: the table in implementation-plan.md §2. Everyone may read everything. A point of interest is its own scene, so each scene has exactly one owner at a time. **Chunk scenes are generated and never edited by hand** (§8.1).
+
+Godot writes `.uid` files next to scripts: commit them. Commit `.import` files. Never commit `.godot/`, `builds/`, `captures/`.
+
+## 5. Autoloads and contracts
+
+Ten autoloads, loaded in this order. Nothing else may be global.
+
+| # | Autoload | Responsibility |
+|---|---|---|
+| 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
+| 2 | `Settings` | Video, audio, input, accessibility; `user://settings.cfg` |
+| 3 | `Bus` | Signals only, no state |
+| 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
+| 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
+| 6 | `Game` | Holds the single `GameState` (§9); the only object that is saved |
+| 7 | `Clock` | In-game time, phases, bells, resting, holding the last night |
+| 8 | `Soul` | Shadow, Sin, Standing, marks and temptation: applies `src/rules/` to `Game.state`. (The *Fate Roll* is something else: it lives in `src/meta/`) |
+| 9 | `Saves` | Auto-save, load, legacy handover |
+| 10 | `Audio` | Buses, ambience layers, one-shots, barks |
+
+**Rule of flow:** a system changes state only by calling a method on the owner of that state. The owner updates `Game.state`, then emits on `Bus`. Listeners react; they never change the sender's state.
+
+**Services** (`WitnessService`, `PerceptionService`, `AttackCoordinator`, `WorldStreamer`, `MicletDirector`…) are not autoloads. They are nodes under `main.tscn`, and each has `static func current() -> <its class>`, which returns null in tests that do not need it.
+
+### 5.1 Signals (`src/autoload/bus.gd`)
+
+```gdscript
+signal phase_changed(phase: Enums.Phase)
+signal bell_rang(bell: Enums.Bell)
+signal day_started(day: int)
+signal deed_committed(deed: Deed)
+signal shadow_changed(old_level: int, new_level: int)
+signal sin_ceded(sin_id: Enums.Sin, value: int, forced: bool)
+signal brink_reached(sin_id: Enums.Sin)
+signal temptation_started(sin_id: Enums.Sin, band_width: float)
+signal temptation_ended(sin_id: Enums.Sin, passed: bool)
+signal cede_offered(sin_id: Enums.Sin, at_brink: bool)
+signal cede_withdrawn()
+signal mark_gained(mark_id: StringName, stage: int)
+signal standing_changed(standing: float, status: int)
+signal player_wounded(points: int, tier: Enums.WoundTier)
+signal bandage_progress(ratio: float)
+signal stamina_changed(ratio: float, winded: bool)
+signal parry_landed(position: Vector3)
+signal suspicion_changed(level: float, direction: Vector3)   # the highest observer
+signal focus_changed(prompt_key: StringName)                 # empty = nothing in reach
+signal weather_changed(weather: Enums.Weather)
+signal actor_damaged(actor_id: StringName, hit: HitResult)
+signal actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
+signal noise_made(position: Vector3, radius: float, source_id: StringName)
+signal evidence_found(evidence: Evidence, finder_id: StringName)
+signal truth_found(truth_id: StringName)
+signal truth_spoken(truth_id: StringName, elder_id: StringName)
+signal item_changed(item_id: StringName, count: int)
+signal ritual_finished(ritual_id: StringName, success: bool)
+signal dialogue_started(npc_id: StringName)
+signal dialogue_ended(npc_id: StringName)
+signal ending_begun(ending: Enums.Ending)
+signal run_ended(cause: Enums.RunEnd)
+```
+
+### 5.2 Public methods other systems may call
+
+```gdscript
+# Soul
+func commit_deed(id: StringName, position: Vector3, witnesses: int, subject_id: StringName = &"") -> void
+func can_cede(sin_id: Enums.Sin, context: CedeContext) -> Enums.CedeRefusal      # NONE = yes
+func cede(sin_id: Enums.Sin, context: CedeContext, forced: bool = false) -> CedeResult
+func sin_value(sin_id: Enums.Sin) -> int
+func total_sin() -> int
+func shadow() -> int
+func status() -> int
+func marks() -> Dictionary[StringName, int]
+func grant_mark(mark_id: StringName) -> void
+func grant_random_mark() -> void
+func begin_temptation(sin_id: Enums.Sin, context: CedeContext) -> bool   # false = cooldown or forbidden
+func resolve_temptation(passed: bool) -> void
+func find_truth(truth_id: StringName) -> void
+func speak_truth(truth_id: StringName, elder_id: StringName) -> void
+func begin_ending(ending: Enums.Ending) -> bool
+func modifier(stat: StringName) -> float      # product of all marks, sins, Status and Cede effects
+# Clock
+func now_hours() -> float                     # 0.0 to 24.0
+func absolute_hours() -> float                # day * 24 + hours since 05:00
+func day() -> int                             # rolls over at 05:00
+func phase() -> Enums.Phase
+func set_dialogue(active: bool) -> void       # in-game hours at 25%, nothing else
+func begin_rest() -> void                     # time_scale 10, physics 240 ticks
+func end_rest(reason: StringName) -> void
+func hold(reason: StringName, active: bool) -> void   # Dream, last night
+func set_hour(hour: float) -> void            # captures, tests and the Dream only
+# Game
+func has_item(id: StringName, count: int = 1) -> bool
+func add_item(id: StringName, count: int) -> void
+func take_item(id: StringName, count: int) -> bool
+func change_pennies(delta: int) -> bool       # false = too poor, nothing changed
+func set_wounds(points: int, bleed_out_left_s: float) -> void
+func set_blood(amount: float) -> void
+func add_evidence(evidence: Evidence) -> void
+func npc(id: StringName) -> NpcState
+func kill_npc(id: StringName, killer_id: StringName, witnesses: int) -> void
+func flag(id: StringName) -> bool
+func set_flag(id: StringName, value: bool = true) -> void
+func end_run(cause: Enums.RunEnd) -> void
+# Audio
+func play_at(cue_id: StringName, position: Vector3) -> void
+func bark(actor_id: StringName, bark_id: StringName) -> void
+```
+
+- **Time:** only `set_dialogue` and `begin_rest` change speed. If dialogue starts during rest, rest ends.
+- **Kills are booked in one place.** Whoever lands the blow calls `Game.kill_npc`. `Soul` listens to `actor_died` and commits the one murder deed that fits. Combat commits only `deed_execution_ire`.
+- **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price"`. An unknown stat is an error, not 1.0.
+- **Actor ids** are instance ids: the person's ID (`npc_baker`, `amb_07`) or profile and number (`en_wolf#17`).
+
+### 5.3 Enums (`src/contracts/enums.gd`, `class_name Enums`)
+
+Order is fixed: the integer values end up in saves and in shader parameters. Add new values at the end only.
+
+```gdscript
+enum Phase { DAWN, DAY, DUSK, NIGHT }
+enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
+enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Sin { IRE, LUST, AVARICE, PRIDE }
+enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
+enum AgeGroup { ADULT, CHILD, NOT_HUMAN }
+enum Faction { VILLAGE, CHURCH, INQUISITION, WILD, MICLET, PLAGUE, DEMON, HOLLOW, CULT }
+enum BodyPart { HEAD, TORSO, ARM_L, ARM_R, LEG_L, LEG_R, SHIELD }
+enum MoveKind { LIGHT, HEAVY, RIPOSTE, SHOVE, BASH, SHOT, THROW, EXECUTION }
+enum HitOutcome { HIT, BLOCKED, PARRIED, EVADED }
+enum Reaction { NONE, FLINCH, STAGGER, KNOCKDOWN, DISARM, GUARD_BREAK, DEATH }
+enum Alert { CALM, INVESTIGATE, ALERTED }          # suspicion 0, 40, 100
+enum EvidenceKind { BODY, BLOOD, PRINT, MISSING_GOODS }
+enum DeedRepeat { ONCE, PER_SUBJECT, PER_SUBJECT_AND_DAY, PER_DAY, PER_HOUR, ALWAYS }
+enum WitnessKind { SIGHT, SOUND }
+enum Surface { MUD, GRASS, STONE, WOOD, WATER, SNOW }
+enum CedeSituation { COMBAT, DIALOGUE, EXPLORE, DREAM }
+enum CedeRefusal { NONE, NO_USE, ON_COOLDOWN, WARDED, RENOUNCED, TARGET_FORBIDDEN }
+enum Ending { PRINCE, USURPER, PURGE, RENUNCIATION }
+enum RunEnd { DEATH, SURRENDER, CAPTURE, ENDING }
+
+# Damage tags are bit flags: HitInfo.tags and *.resist_tags
+const TAG_SLASH: int = 1
+const TAG_BLUNT: int = 2
+const TAG_PIERCE: int = 4
+const TAG_SILVER: int = 8
+const TAG_FIRE: int = 16
+```
+
+### 5.4 Data classes (`src/contracts/`, all `RefCounted` with typed fields)
+
+```gdscript
+class_name HitInfo            # what an attack is, before the defender answers
+var attacker_id: StringName
+var attacker_faction: Enums.Faction
+var move_id: StringName
+var kind: Enums.MoveKind
+var damage: float             # weapon damage x MoveDef.damage_scale x multipliers
+var armour_pierce: float      # 0 to 1
+var stagger: float            # 0 to 100
+var severity: int             # 1 to 3, used only against the player
+var tags: int                 # Enums.TAG_* bits
+var part: Enums.BodyPart
+var point: Vector3
+var direction: Vector3
+var is_ire: bool
+var from_behind: bool
+
+class_name DefenderState      # a value copy; CombatRules never sees a node
+var is_player: bool           # true: wound_points count, health does not
+var wound_points: int
+var stamina: float
+var age_group: Enums.AgeGroup
+var health: float
+var health_max: float
+var armour: float             # 0 to 1
+var poise: float              # 0 to 100; at 0 the actor staggers
+var part_damage: Dictionary[Enums.BodyPart, float]   # summed per limb
+var blocking: bool
+var block_age_s: float        # seconds since block was pressed, for parries
+var parry_window_s: float     # 0.18, or 0.22 with the arming sword
+var guard: float              # 0 = no shield or shield knocked aside
+var invulnerable: bool        # dodge frames
+var resist_tags: int
+var weak_tags: int
+
+class_name HitResult
+var outcome: Enums.HitOutcome
+var reaction: Enums.Reaction
+var stagger_s: float
+var damage_dealt: float
+var severity: int             # after blocking; 0 = no wound
+var stamina_cost: float       # paid by a blocking defender
+var guard_damage: float
+var part: Enums.BodyPart
+var part_disabled: bool
+var wants_sever: bool         # CombatRules asks; DismemberGuard decides
+var killed: bool
+
+class_name CedeContext        # why the prompt is on screen
+var situation: Enums.CedeSituation
+var position: Vector3
+var ward_blocked: bool        # inside the Inquisitor's ward
+var target_id: StringName     # npc, door or container; empty in combat
+var choice_id: StringName     # dialogue choice that is being forced
+
+class_name CedeResult
+var ok: bool
+var refusal: Enums.CedeRefusal
+var new_value: int
+var at_brink: bool
+var surrendered: bool
+var effect_id: StringName     # for example &"ire_surge"
+var duration_s: float
+
+class_name Deed
+var id: StringName
+var subject_id: StringName
+var position: Vector3
+var day: int
+var hour: float
+var witnesses: int
+var shadow_points: int        # filled in by Soul
+var standing_delta: float     # filled in by Soul
+
+class_name Evidence
+var id: int
+var kind: Enums.EvidenceKind
+var position: Vector3
+var place_id: StringName
+var subject_id: StringName    # victim or owner
+var created_at: float         # absolute in-game hours: day * 24 + hour
+var points_to_player: float   # 0 to 1; from 0.5 it counts as seen
+var exterior: bool            # rain removes it
+var expires_at: float         # 0 = never
+var found: bool
+
+class_name PlaceSlot          # where a schedule puts somebody
+var from_place: StringName
+var to_place: StringName      # same as from_place when not walking
+var progress: float           # 0 to 1 along the path
+var activity: StringName
+```
+
+The state classes (`GameState` and its parts) are contracts too: §9.
+
+### 5.5 Input, layers, groups (`src/contracts/`)
+
+| Input action | Keyboard and mouse | Gamepad |
+|---|---|---|
+| `move_*`, `look_*` | WASD, mouse | Left and right stick |
+| `attack` (hold = heavy), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
+| `shove`, `dodge`, `jump_mantle` | F, Alt, Space | RS click, B, A |
+| `sprint`, `crouch` | Shift, Ctrl | LS click, RB |
+| `interact`, `cede` | E, Q | X, Y |
+| `bandage`, `drop_light`, `quick_next`, `quick_1` … `quick_4` | H, G, wheel, 1–4 | D-pad |
+| `journal`, `pause` | J, Esc | Back, Start |
+
+| Physics layer | Name | Holds |
+|---:|---|---|
+| 1 | `world` | Terrain, buildings |
+| 2 | `body` | Movement capsules of player, NPCs, animals |
+| 3 | `hurtbox` | Hit-zone capsules on bones |
+| 4 | `interact` | Interactables |
+| 5 | `debris` | Ragdolls, limbs, dropped things |
+| 6 | `door` | Doors, which block sight and movement |
+| 7 | `water` | Water volumes |
+
+Groups (`GroupNames`): `player`, `actor`, `hostile`, `lamp`, `interactable`, `noise_alarm`, `consecrated`.
+
+`src/contracts/` and this section are **frozen when M0-01 to M0-06 are merged**. After that, changes go through the integrator: additions are cheap, changes to existing signatures need a search for every caller in the same commit.
+
+## 6. Combat
+
+### 6.1 Damage pipeline
+
+```
+WeaponSweep or Projectile  →  HitInfo  →  CombatRules.resolve()  →  HitResult  →  target.apply_hit()
+```
+
+- **Sweeps, not area overlaps.** Each physics tick casts a swept shape from the weapon's previous to its current position, so fast swings cannot pass through. Physics runs at 60 Hz with interpolation on ◆.
+- Fields of `HitInfo`, `DefenderState` and `HitResult`: §5.4. Shared numbers (limb thresholds, poise, stagger): game-design.md §8.2.
+- `CombatRules.resolve(hit: HitInfo, defender: DefenderState, rules: CombatTuning) -> HitResult` is pure. It decides block, parry, armour, body part effect, stagger, sever and death.
+- NPCs have health. The **player has no health**, only wound points (game-design.md §8.3). `WoundTrack` is pure: it computes tiers, bleed-out time and the bandage from values that live in `PlayerState`.
+- Hit zones are capsules on bones: head, torso, arms, legs, shield.
+- **Attack tokens:** `AttackCoordinator` gives out at most 2 melee and 1 ranged token at a time.
+
+### 6.2 Weapon moves are data
+
+```gdscript
+class_name MoveDef extends Resource
+@export var id: StringName
+@export var stamina: float
+@export var windup_s: float            # input to active
+@export var active_s: float
+@export var recover_s: float
+@export var kind: Enums.MoveKind       # LIGHT or HEAVY picks the weapon's damage value
+@export var damage_scale: float        # normally 1.0
+@export var severity: int
+@export var stagger: float
+@export var grip_path: Curve3D         # weapon grip relative to camera, metres
+@export var grip_rotation: Array[Quaternion]   # one per path point
+@export var timing: Curve              # normalised time to path position
+@export var camera_kick: Vector3
+@export var hit_stop_s: float
+@export var next_moves: Array[StringName]
+```
+
+- First person: the grip follows the path; two-bone IK places the hands; procedural sway, bob and recoil are added last. `tools/capture/filmstrip.tscn` renders 12 frames of any move, so an agent can tune by looking.
+- NPCs play library clips. `windup_s` and `active_s` are matched to each clip by an event table in the NPC weapon resource.
+- The crossbow crank is a move with four stages that can be interrupted and resumed.
+
+### 6.3 Player
+
+`CharacterBody3D`, capsule 1.8 m (crouched 1.1 m), step height 0.35 m, coyote time 120 ms, mantle up to 1.2 m. States: `FREE, ATTACK, BLOCK, STAGGER, DODGE, AIM, BANDAGE, INTERACT, DIALOGUE, RITUAL, DOWN`. One state machine, one file per state. Input is read in exactly one place, `PlayerInput`, which also does buffering; tests drive the player by feeding it commands.
+
+### 6.4 Dismemberment
+
+Verified in a prototype. Each character is one mesh with one surface:
+
+- `UV2.x = (segment + 0.5) / 16`, segments 0–12 as listed in art-direction.md §5.3.
+- These are the values **inside Godot**. Blender's exporter flips V, so the forge writes `1 − value` there.
+- `UV2.y` from 0.0 to 0.9 is the wear and blood mask. `UV2.y = 1.0 + (partner + 0.5) / 16` marks a **stump cap** that belongs to this segment and faces segment `partner`.
+- Instance uniforms: `severed_mask: int`, `keep_only: int`. In `vertex()`: a vertex of a hidden segment collapses to the origin. A cap collapses unless its partner is hidden.
+- Severing sets the bits of the cut segment and all its children, then spawns `SeveredLimb`: a pooled `RigidBody3D` with the same mesh, the pose baked at the moment of the cut, and `keep_only` set to those bits. At most 24 limbs; the oldest fade out.
+- `DismemberGuard.can_sever(actor: ActorDef, hit: HitInfo) -> bool` returns false unless `hit.is_ire` is set and the actor is an `ADULT` or a hostile `NOT_HUMAN`. Children are never cut, whatever happens. It is the only caller allowed to set `severed_mask`, and a test checks that.
+
+### 6.5 Animation
+
+- `assets/library` holds the two files `mannequin-animations` once (not the `-root-motion` versions). `tools/import/anim_library.gd` saves them as one shared `AnimationLibrary` resource with a marker track for footsteps and hit windows.
+- Every humanoid uses an `AnimationTree` with the same graph: locomotion blend, upper-body layer, full-body one-shots, additive hit reactions.
+- Foot IK runs within 15 m only. Hand IK runs when a two-handed weapon or lantern is held.
+- Death is a 0.15 s blend from animation to ragdoll.
+
+## 7. AI and simulation
+
+**Brain:** one hierarchical state machine per archetype (`src/ai/brains/`) with a small utility score to choose between states. No third-party behaviour trees.
+
+**Perception:** `PerceptionService` evaluates observers in slices: every observer within 50 m at 10 Hz, farther at 2 Hz. It calls the pure `DetectionRules.gain()` (game-design.md §7). Player light level comes from `LightProbeSampler`: distance and occlusion to registered lamps plus sun or moon, sampled at 10 Hz. Never read back the rendered image.
+
+**Simulation levels**
+
+| Level | When | What runs |
+|---|---|---|
+| Full | < 40 m or in combat, at most 24 actors | Physics body, animation tree, perception, barks |
+| Reduced | < 120 m | Moves along the navigation path, simple animation at 15 Hz |
+| Abstract | Farther away | Only a position on the schedule, updated once per in-game minute; no node exists |
+
+Promotion and demotion must be invisible: they happen outside view or beyond fog range.
+
+**Schedules:** `ScheduleDef` lists `(from_hour, activity, place_id)`. `ScheduleRules.where(npc: ActorDef, hour: float, flags: Dictionary[StringName, bool]) -> PlaceSlot` is pure, so any NPC's position can be computed for any time without simulating, also while walking: the slot says from where, to where and how far. Travel starts early enough to arrive on time. The places are `PlaceDef` resources (§10), so people without a node still have coordinates.
+
+**Navigation:** one `NavigationRegion3D` per chunk, baked offline by `tools/world/bake_nav.tscn` and committed as `.res`. Doors are navigation links with a lock state. Animals use the same mesh with larger agent radii.
+
+**Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
+
+**Witnesses:** `WitnessService.count(position: Vector3, kind: Enums.WitnessKind) -> int` is the only source of the `witnesses` number passed to `commit_deed`.
+
+**Evidence:** bodies, blood, prints and missing goods are `Evidence` records with place, time and culprit certainty. NPCs find them by perception. Rain removes exterior blood. The player's blood trail is evidence too: one `BLOOD` record every 2 m, at most 200, the oldest go first. Wolves, patrols and Miclet all follow that same list.
+
+## 8. World
+
+### 8.1 Chunks
+
+The map is 16 × 16 chunks of 64 m: `scenes/world/chunks/c_{ix}_{iz}.tscn`, where `ix = floor((x + 512) / 64)` and `iz = floor((z + 512) / 64)`. A chunk holds its terrain mesh, collision, navigation, vegetation, and instances of POI scenes.
+
+**Chunk scenes are build output.** `build_terrain.tscn` writes them from data, so nothing placed by hand can get lost: places from `content_src/world/places/<poi>.json` (position, yaw, scene), vegetation from `content_src/world/vegetation.json` and a seed. Meshes, shapes and navigation are saved as binary `.res`.
+
+Vegetation uses one `MultiMeshInstance3D` per 16 m cell, species and detail level, switched by `visibility_range`, because a MultiMesh has a single detail level for all its instances.
+
+`WorldStreamer` keeps chunks within 192 m loaded through `ResourceLoader.load_threaded_request`, adds at most 2 ms of nodes per frame, and unloads beyond 256 m. The 12 village chunks (`ix` 6–9, `iz` 7–9) always stay loaded. POI interiors load with their chunk.
+
+### 8.2 Terrain
+
+No terrain addon: they are native libraries nobody here can fix. Instead:
+
+1. `content_src/world/height_base.py` writes a 1025 × 1025 float heightmap from layered functions (valley bowl, ridges, streams) and from stamps that flatten POIs and roads at the coordinates in game-design.md §3.
+2. `splat.py` writes ground weights (mud, forest floor, rock, cobble) from slope, height, roads and POIs.
+3. `tools/world/build_terrain.tscn` builds chunk meshes (1 m grid, LOD1 2 m, LOD2 4 m, with skirts) and `HeightMapShape3D` shapes.
+4. `content_src/world/holes.json` lists rectangles whose heights become `NAN` in collision and are cut from the mesh, for the crypt stairs, cave mouth and cellars.
+
+The world is thus generated from code plus data. Hand placement happens only inside POI scenes.
+
+### 8.3 Light, time and weather
+
+`WorldEnvironmentController` (`src/render/`) is the only writer of the environment, sun, moon and the global shader parameters. It blends `LightKey` resources for each phase, adds a Shadow grade and a weather layer.
+
+Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
+
+`LampRegistry` allows 6 shadow-casting lamps: those nearest the camera, with 0.5 s cross-fades.
+
+### 8.4 Interaction
+
+`Interactable` is a component: prompt key, hold time, conditions, `interacted(actor)`. Doors, containers, beds, basins, corpses, ingredients and NPCs all use it. The player ray is 2.2 m long.
+
+## 9. State and saving
+
+`GameState` is the single source of truth. It is made of plain typed `RefCounted` classes with `to_dict()` and `static from_dict()`.
+
+```
+GameState
+  version: int
+  valley: ValleyState    seed, run_number, deaths, dead_npcs {id: day}, persistent_deeds, scars, hollow, ended_by
+  run: RunState          sins, last_ceded, marks {id: stage}, standing_hundredths, shadow_points, shadow_start,
+                         deed_counts {"deed_id:subject_id": n}, deed_last {same key: absolute hours}, cap_totals {group: points}, murder_ire_day,
+                         truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
+                         temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
+  player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
+                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+  time: TimeState        day, hour, weather, weather_until, held_by
+  npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
+  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left
+  church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
+  world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
+  dialogue: DialogueState  npc_id, node_id (empty when not talking)
+  rng: Dictionary[StringName, int]          state of every random stream
+```
+
+- **Content is `.tres`; saves are JSON.** Godot resource files can carry scripts, so a `.tres` save from a stranger could run code.
+- File: `user://valleys/<slot>.json`. Write to `.tmp`, flush, rename the old file to `.bak`, rename `.tmp` into place. **Load order: the main file, then a complete `.tmp`, then `.bak`.** If the game dies between the two renames, the `.tmp` holds the newest state; going straight to `.bak` would undo a death. One writer thread with a queue, never two.
+- **When:** every 60 s, at each bell, after each deed, Cede, wound tier change, death and sale, and on quit. Serialise on the main thread (at most 2 ms), write on a worker thread.
+- On death the Legacy result is computed and saved **before** the death screen appears. Closing the game cannot undo a death.
+- `version` grows with each change; `src/meta/migrations/` holds one pure function per step, and a golden save per version is kept in `tests/golden/saves/`.
+
+## 10. Content data
+
+All ids are `snake_case` with a type prefix and never change once merged.
+
+| Type (`src/contracts/`) | Folder | Prefix | Main fields |
+|---|---|---|---|
+| `ItemDef` | `content/items/` | `itm_ ing_ alc_` | name key, stack, price, mesh, trades, worn slot (`head hands feet`) |
+| `WeaponDef` | `content/weapons/` | `wpn_ shd_` | hands, reach, light and heavy damage, armour piercing, moves, mesh. No scale: forged meshes are already in metres |
+| `MoveDef` | `content/moves/` | `mv_` | §6.2 |
+| `RecipeDef` | `content/recipes/` | `rec_` | inputs, steps, output, yield |
+| `RitualDef` | `content/rituals/` | `rit_` | order, minimum Shadow, chant time, effect, botch, formula halves |
+| `MarkDef` | `content/marks/` | `mrk_` | sin, stages with their modifiers, exposure distance, light needed, worn slot that hides it |
+| `DeedDef` | `content/deeds/` | `deed_` | points unseen, points seen, cap group and cap, standing, `repeat: Enums.DeedRepeat` |
+| `PlaceDef` | `content/places/` | `poi_ plc_` | chunk, position, facing, owner, trespass hours. Exported from the scenes by a tool |
+| `ActorDef` | `content/actors/` | `npc_ en_ amb_` | `age_group`, `can_lust`, faction, scene, brain, `combat_profile` (an `en_` id), health, armour, loot, schedule, voice |
+| `ScheduleDef` | `content/schedules/` | `sch_` | entries |
+| `DialogueDef` | `content/dialogue/` | `dlg_` | nodes, choices, conditions, effects, bark ids |
+| `TruthDef` | `content/truths/` | `tru_` | witness, second source, journal text |
+| `BarkSet`, `AudioCue` | `content/audio/` | `brk_ cue_` | files, volume, distance, weight, subtitle |
+| `LightKey` | `content/light/` | `lit_` | colours, energies, fog |
+| `*Tuning` | `content/rules/` | – | `combat.tres`, `sin.tres`, `shadow.tres`, `shadow_rules_slice.tres`, `standing.tres`, `detection.tres`, `clock.tres`, `economy.tres` |
+
+Rules:
+
+- `.tres` files are written by hand as text, without `uid=` entries. Reference scripts by path. Typed arrays look like `Array[ExtResource("2")]([SubResource("a")])` (tested).
+- **Dialogue** is authored as JSON in `content_src/dialogue/<npc>.json` and compiled by `tools/validate/build_dialogue.tscn`, because graphs are painful in `.tres`. Both files are committed. A test fails if they differ.
+- **Conditions and effects** are small typed resources (`CondStatus`, `CondTruth`, `CondItem`, `CondShadow`, `EffGiveItem`, `EffStanding`, `EffDeed`, `EffFlag`…), never expressions in strings.
+- `tools/validate/content.tscn` checks: unique ids, existing references, reachable dialogue nodes, an exit from every node, every Truth with two sources, every ritual ingredient obtainable, every `can_lust` actor an adult, no child with a loot or ingredient role, all text keys present in `content_src/text/`, every deed of game-design.md §6 and §10 defined once.
+
+## 11. Shaders
+
+- `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
+- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
+- Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
+- At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
+
+## 12. Tests and proof
+
+### 12.1 Running Godot: `tools/gd.py`
+
+The only permitted way to start Godot. It starts the real executable (§1), adds `--path`, a `--quit-after` limit and a wall-clock timeout after which it kills the **whole process tree**, captures the log, and **fails if the exit code is not 0, or the log contains `SCRIPT ERROR`, `Parse Error`, `Compile Error`, `Failed to load`, or no `[TEST] done` line was printed** when running tests. Harmless shutdown lines about leaked RIDs are on an allow-list.
+
+```powershell
+python tools/gd.py import
+```
+```powershell
+python tools/gd.py test unit
+```
+```powershell
+python tools/gd.py test integration --filter combat
+```
+```powershell
+python tools/gd.py capture look_dev --out captures/tg1
+```
+```powershell
+python tools/gd.py check
+```
+
+| Command | Does |
+|---|---|
+| `import`, `test`, `capture`, `check` | As above |
+| `tool <scene>` | Runs a builder scene: terrain, navigation, dialogue, animation library |
+| `play [scene] [--build]` | Opens a window for a human, without a time limit |
+| `forge <script> <recipe>` | Runs a Blender or Python forge script, at most 3 Blender processes at once |
+
+**Locks** (one windowed capture, three Blender slots) are files in `%LOCALAPPDATA%\satans-folks\locks`, because every worktree must see the same ones. They hold process ID and start time, and a lock whose process is gone is taken over.
+
+`check` is the gate for every merge: import, parse all scripts, content validation, unit and integration tests, asset validation. Target time: under 3 minutes.
+
+### 12.2 Test kinds
+
+| Kind | Where | Runs as | Purpose |
+|---|---|---|---|
+| Unit | `tests/unit/` | One headless scene, own small runner | Pure rules. Every number table in game-design.md has one |
+| Integration | `tests/integration/` | Headless scenes with a fixed seed | Systems together: a parry, a theft, a bandage, a save and reload |
+| Simulation | `tests/sim/` | Headless at up to 60× speed | Scripted players (below) |
+| Golden | `tests/golden/` | Windowed capture | Saves and reference images |
+| Budget | `tests/perf/` | Windowed, fixed camera path | Frame time and counts from art-direction.md §9 |
+
+A test class extends `TestCase`; its methods start with `test_`. The runner prints `[TEST] pass|fail name ms` and finally `[TEST] done total=N failed=M`, then quits with code 0 or 1.
+
+**Scripted players** in `tests/sim/` work on rules and schedules without rendering:
+
+| Bot | Must show |
+|---|---|
+| `bot_quiet` | Speaks six or seven Truths, no murder, no ritual, no Cede. Reaches Shadow 5 and can start ending 4 |
+| `bot_butcher` | Murder and rituals, speaks no Truth. Reaches Shadow 5, also when nobody ever sees it |
+| `bot_tempted` | Accepts 2 Cedes per cycle, spread evenly over the four sins. Surrenders, on average, between cycles 6 and 14 ◆ |
+| `bot_legacy` | Dies in five different states. In every following run Shadow 5 is still reachable |
+| `bot_endings` | Each of the four endings can be begun and finished |
+
+### 12.3 Looking at the game
+
+Captures need a window and the real GPU: `--headless` renders nothing. `tools/capture/` has scenes for look development, a turntable for characters, filmstrips for moves, a tour of 20 fixed cameras, and a 24-hour time-lapse. Each writes PNGs and a `report.json` with GPU time, draw calls and triangles.
+
+Only one windowed capture may run at a time on this machine, because timings and the GPU are shared: `tools/gd.py` takes the lock for it (§12.1).
+
+An agent that changes anything visible must open the resulting images and describe what is wrong before saying what is right.
+
+### 12.4 Debug tools
+
+A console (key `F1`, debug builds only): `shadow 4`, `time 23.5`, `give wpn_crossbow`, `sin ire 5`, `spawn en_wolf 3`, `tp poi_manor`, `weather rain`, `kill`, `seed 7`. The same commands work from the command line: `-- --cmd="shadow 4; time 22"`.
+
+## 13. Asset pipeline
+
+```
+asset library (private repo, sparse clone)
+   │  tools/import/fetch_assets.py     reads content_src/assets/manifest/*.json, copies exact files
+   ▼
+assets/library/…                       original names, never edited
+   │  tools/forge/*.py                 Blender or Python, driven by JSON recipes
+   ▼
+assets/forged/…                        game-ready
+   │  Godot import                     presets set by tools/import/
+   ▼
+content/*.tres                         refer to forged files only
+```
+
+- `content_src/assets/manifest/<role>.json`, one file per role so that nobody waits for another, has one entry per asset or name pattern: library path, commit, purpose, scale, material remap. **An asset not in a manifest may not be in the repository.** Licences come along into `assets/library/licenses/`, and a credits screen is generated from them.
+- Forge scripts are deterministic: same input, same bytes. Each writes a small `.json` report with triangles, bones, bounds and warnings. `tools/validate/assets.py` compares it with the budgets.
+- Run Blender as `blender --background --factory-startup --python <script> -- <args>`. Scripts live in this repository, never next to downloaded files.
+- Library clone location: `C:\dev\_assets_for_games`, or `ASSET_LIBRARY` if set.
+
+**Units:** metres, +Y up, characters face +Z in their files as the library does; the actor scene turns them to Godot's −Z. Origin on the ground between the feet, at the hinge for doors, at the grip for weapons.
+
+## 14. Performance
+
+- `PerfProbe` logs GPU and CPU time, draw calls, triangles and active actors each second in debug builds.
+- CPU budget per frame: AI 3 ms, physics 2.5 ms, animation 2 ms, game rules 0.5 ms, streaming 2 ms, everything else 2 ms.
+- Pool projectiles, decals, limbs, particles and audio players. No allocation in per-frame code paths on the hot list in `tests/perf/`.
+
+## 15. Decisions and rejected alternatives
+
+| Decision | Instead of | Because |
+|---|---|---|
+| Own heightmap chunks | Terrain3D or similar | Native addon; version risk; agents cannot fix it |
+| Procedural weapon paths with IK | Hand-keyed first-person clips | Agents tune numbers well and hand-keyed animation badly |
+| One mesh with a segment mask | 13 separate meshes per character | 1 draw call instead of 13; clothes are cut with the body |
+| JSON saves | `.tres` saves | Safety and versioning |
+| Own test runner | GUT or gdUnit4 | Strict typing, no addons, under 200 lines |
+| Abstract schedules | Simulating 60 actors always | CPU, and it makes NPC positions testable |
+| Dialogue in JSON, compiled | Dialogue plugin | Reviewable diffs, validation |
+| Rules in pure classes | Logic in nodes | Thousands of cases per second in tests |

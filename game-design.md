@@ -1,0 +1,597 @@
+# Game Design: Satan's Folks: Santa Regola
+
+What the game is and how every system behaves. Sibling docs: [art-direction.md](art-direction.md) (look, sound, assets), [architecture.md](architecture.md) (code, data, tests), [implementation-plan.md](implementation-plan.md) (build order).
+
+**Source:** the locked GDD, the human's Google Doc, read in full on 2026-12-17. Its link is left out on purpose: this repository is public.
+
+**How to read this file**
+
+- Plain text restates the GDD. It is locked: do not change it without the human's approval.
+- **◆** marks something the GDD leaves open and this document decides, so that it can be built. Numbers marked ◆ are starting values. They live in `.tres` files and may be tuned; the rule around them may not change silently.
+- If a number or rule is not in the GDD and has no ◆, that is a marking error: treat it as ◆.
+- §17 lists every place where the GDD contradicts itself, and the ruling used here.
+- §18 lists the questions only the human can answer. Each has a default, so none of them blocks work.
+
+---
+
+## 1. The game in one page
+
+You arrive at night in **Santa Regola**, an isolated alpine village, and rent a room at the inn. Satan visits your dream and offers you **Cede to Sin**: power on demand, always available, always paid for later. By day you keep up a facade, talk, snoop, steal and brew. By night you survive. Thirty years ago the village sealed its living plague victims in a cave to stop Baron Miclet's ritual, and it has hidden the truth since. Your actions, never a timer, raise **Satan's Shadow** from 1 to 6, and at 6 you choose how it ends.
+
+| | |
+|---|---|
+| Genre | First-person dark medieval folk-horror immersive sim with survival combat |
+| Length | 8–10 hours, about 24–30 day/night cycles ◆ |
+| World | One continuous 1 km × 1 km valley, no loading between day and night |
+| Cycle | 20 real minutes, continuous |
+| Failure | Permadeath, auto-save only, then the Legacy / Fate Roll carries scars into the next run |
+| Platform ◆ | Windows PC, keyboard and mouse or gamepad |
+
+**Pillars** ◆. When two goals conflict, the higher one wins.
+
+1. **Temptation is the engine.** Ceding must feel great now and hurt later. If a player never wants to Cede, the build is broken. If Ceding has no regret, it is also broken.
+2. **The facade is play.** Every night leaves evidence that the day must hide.
+3. **Snappy, brutal, readable combat** in the line of *Dark Messiah*, *Vermintide* and *Condemned*. Never clunky.
+4. **The player sets the pace of damnation.** A quiet investigator and a butcher must both reach an ending.
+5. **Folk horror over fantasy.** Mud, tallow, bells and silence. Horror is rare and specific.
+
+## 2. Time
+
+One cycle is 1,200 real seconds. The clock maps in-game hours to real time piecewise ◆:
+
+| Phase | In-game hours | Real seconds | One in-game hour lasts |
+|---|---|---:|---:|
+| Dawn | 05:00–07:00 | 60 | 30.0 s |
+| Day | 07:00–18:00 | 600 | 54.5 s |
+| Dusk | 18:00–20:00 | 90 | 45.0 s |
+| Night | 20:00–05:00 | 450 | 50.0 s |
+
+- **Bells** ◆: Prime 07:00, Mass 08:00, Sext 12:00, Vespers 18:00 (the dusk bell; villagers go home), Compline 20:00 (night rules begin), Midnight 00:00 (one stroke).
+- **A new day** ◆ begins at 05:00, not at midnight. Everything "per day", "per night" or "per cycle" resets then.
+- The clock stops only in the pause menu ◆. During dialogue, in-game hours pass at 25% speed ◆, but nothing else slows down. Journal, alchemy, bandaging and looting run in full real time.
+- **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them; resting runs through them faster.
+- **Rest** ◆: lying in the inn bed runs the world at 10× speed. Everything keeps simulating, so this is not a time skip (C13, Q8). Rest breaks when something knocks, attacks or searches the room. You cannot rest while hunted or with an untreated *Grievous* wound. Sleeping through the night is never safe later on: from Shadow 3 each night in bed risks one break-in, whatever your wounds: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
+- **Weather** ◆: clear, fog, rain, storm, each lasting 4–10 real minutes, chosen by a seeded generator. Rain washes exterior blood and scent trails away and cuts the range of torches and lanterns to 70%.
+
+## 3. World
+
+The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village square. **+X is east, +Z is south** (Godot: −Z is north). Positions below are `(x, z)` in metres ◆; the GDD fixes the compass directions, this table fixes the numbers.
+
+| ID | Place | Centre | Contents and purpose |
+|---|---|---|---|
+| `poi_square` | Village square and well | (0, 0) | Social hub by day, choke-point combat by night |
+| `poi_church` | Church | (0, −38) | Daily Mass, relics, consecrated ground, final stand |
+| `poi_church_crypt` | Church crypt | under the church | Tier 3 weapon, chrism store, ritual bones |
+| `poi_priest_house` | Priest's house | (−34, −42) | Private letters, church key |
+| `poi_housekeeper` | Housekeeper's home | (−54, −18) | Key to the Rectory, gossip |
+| `poi_rectory` | Rectory and library | (36, −44) | Parish registers, half of every ritual formula |
+| `poi_inn` | Inn, near the village entrance | (18, 92) | Safe room, bed, bench, mirror, healing |
+| `poi_gate` | Village entrance | (0, 118) | South road arrives here |
+| `poi_baker` | Bakery | (−28, 20) | Food, village mood |
+| `poi_smith` | Forge | (46, 22) | Steel, bolts, filings, chain ledger |
+| `poi_herbalist` | Herbalist's house and garden | (−72, 50) | True healing, herbs, brewing |
+| `poi_house_1`…`_8` | Villager houses | (−60,−60) (64,−12) (70,52) (−12,56) (−48,84) (52,78) (−88,6) (90,18) | Homes, loot, Tier 1 gear, quiet cultists |
+| `poi_crossroads` ◆ | Crossroads south of the gate | (0, 196) | Midnight harvest, first ritual |
+| `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula |
+| `poi_barracks` | Guards' barracks | (236, 330) | Tier 3 salvage |
+| `poi_miclet_crypt` | Forgotten Miclet family crypt | (372, 352) | The Baron's coffin and unfinished circle. Its door is hidden behind brambles that must be cut or burnt |
+| `poi_hunter` | Hunter's hut | (292, −268) | Bow, crossbow, traps, bait |
+| `poi_plague_cave` | Plague Cave, the Missing Place | (28, −432) | Sealed horror |
+| `poi_madman` | Madman's hut | (−332, −306) | Witness, grimoire decoding |
+| `poi_arrival` ◆ | South road, player arrival | (0, 470) | Opening walk |
+| `poi_dream` ◆ | The Dream World | 300 m below the village | Opening and the final command (§13); reached only by a fade |
+
+- **Edges** ◆: steep forested slopes and cliffs on all sides. On the south road, fog thickens until the player walks out of it facing back. The road opens only for the Usurper ending.
+- **Movement** ◆: walk 3.2 m/s, sprint 5.4 m/s, crouch 1.6 m/s. The inn to the Plague Cave is about 100 s at a sprint, so any place is reachable within a day.
+- **The village** ◆, wherever a rule says "inside" or "outside" it, is the circle of 125 m around the well.
+- **Consecrated ground** ◆: a 30 m radius around the church, the church itself, the crypt below it and the rectory. Effects in §6.
+- **Interiors** are real places in the same world. Doors open; nothing loads.
+- **Locks** ◆: a key opens at once. Without one, hold to pick for 6 s (simple) or 12 s (strong: crypt, rectory library, manor library), noise 4 m. Letting go or being hit starts over. No tool is needed.
+- **The seal of the Plague Cave** ◆ hangs on three chains. Each breaks after 10 s of blows with a handaxe, club or war hammer, noise 25 m. The third one unseals the cave.
+
+**Population.** 10 key cast (§12), 22 ambient villagers ◆ (GDD range 15–30), of whom 4 are quiet cultists, 4 are watchmen and 4 are children. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
+
+## 4. Cede to Sin
+
+Four sins, each a counter from **0 to 6**. The player starts at 0 in all of them. The other three capital sins may appear in fiction but have no mechanics.
+
+| Sin | When | What it does ◆ | What it costs ◆ |
+|---|---|---|---|
+| **Ire** | Combat | 12 s: melee damage ×2, full dismemberment and executions, heavy swings break shields, no stagger | Tunnel vision during it. Afterwards stamina is 0 for 4 s and regenerates at half rate for 20 s. You leave a blood trail for 60 s that wolves, Miclet and patrols follow |
+| **Lust** | Dialogue with a consenting-age adult flagged for it | Forces one confession, key or favour the NPC would refuse | That NPC becomes *Obsessed*: the first time they gossip (Standing −0.25), the second time they follow you by day, the third time they come to your door at night |
+| **Avarice** | Day and night | 20 s: locks open at once, valuables glow within 12 m, backstabs ×3 with any weapon. In dialogue: a trade at half price | The victim discovers it at the next Prime, Sext or Vespers bell: Standing −0.5 and a theft accusation if anyone saw you near |
+| **Pride** | Dialogue and combat | Dialogue: one intimidation succeeds whatever your Status. Combat: 15 s immune to fear and stagger | For 120 s, church people and the Inquisition notice you anywhere, twice as fast (§7). Whoever you humbled complains at the next bell: Standing −0.25 |
+
+**Rules**
+
+- A prompt appears only when Ceding would do something. Input: hold 0.4 s ◆.
+- Each Cede adds **+1** to that sin, permanently. No system ever lowers a sin.
+- At **6** you are on **the Brink**: the prompt turns red and the world whispers. **Ceding to that sin again is Surrender**: the character is lost (permadeath) and returns as a Legacy Hollow (§11).
+- **Killing people also stains you** ◆: murdering a villager adds +1 *Ire*, at most once per cycle; murdering a child adds +2 at once. A deed can bring *Ire* to 6 but never past it: only ceding can make you Surrender.
+- The tempting Cede in the opening dream is free and does not count ◆.
+
+**What rising sin does** ◆
+
+| Level of one sin | Effect |
+|---|---|
+| 2 | Temptation checks for this sin become possible from Shadow 3 |
+| 3 | Its Satanic Trait appears, stage 1 |
+| 5 | The trait deepens to stage 2 |
+| 6 | The Brink |
+
+**Temptation Resistance Checks** (Shadow ≥ 3 and that sin ≥ 2). A provocation starts one ◆: *Ire*, taking a Major wound or being insulted; *Lust*, standing within 2 m of someone Obsessed with you; *Avarice*, unguarded valuables within 2 m; *Pride*, being refused or kneeling at Mass.
+
+- For 3 s a needle drifts and you hold it inside a band. Band width = 60% − 8% × (sin − 2) − 5% × (Shadow − 3), so 60% at best and 18% at worst. You fail after 0.6 s in total outside the band.
+- Failure is an involuntary Cede with its +1 and its full effect on whoever or whatever provoked it. At the Brink, failure is Surrender.
+- At most one check per 240 s and three per cycle. Never during dialogue, bandaging or a ritual: a check provoked there waits until it ends. None at Shadow 6.
+
+## 5. Satanic Traits
+
+The player arrives clean. Traits are only ever consequences: a sin threshold, a botched ritual (§9) or scapegoating (§6). They are permanent.
+
+| Trait | Sin ◆ | Stage 1 ◆ | Stage 2 ◆ | How it shows |
+|---|---|---|---|---|
+| **Black Veins** | Ire | Bleeding wounds tick 25% slower | Melee damage +10%, bandaging takes 13 s | Hands and neck, seen within 4 m in light |
+| **Cloven Hooves** | Lust | Sprint +8%, footsteps on stone 50% louder | Kick knocks down, boots no longer hide them | Prints in mud; gait, seen within 10 m |
+| **Sootfinger** | Avarice | Lockpicking 30% faster, everything touched keeps a black print | Prints become evidence within 1 cycle | Hands; prints found by patrols |
+| **Eyes of a Goat** | Pride | Night vision without a light | Night vision improves, eyes reflect light | Eyes reflect any light within 6 m |
+
+A trait is **exposed** when an observer is inside its distance, has line of sight and the player is lit (light level ≥ 0.35, §7). Gloves hide hands, boots hide hooves and a hood hides eyes, but a hood indoors raises suspicion (§7) ◆. You start with boots; gloves and hood can be bought (§15).
+
+"A random trait you lack" ◆: if you already have all four, the one still at stage 1 deepens instead; if none is, nothing happens.
+
+## 6. Status, facade and the church
+
+**Status** runs from −2 to +2 and starts at 0. Underneath it is a hidden `standing` value from −2.0 to +2.0 ◆; Status is `standing` rounded to the nearest whole number, with halves rounding toward zero. Code stores it as whole hundredths (−200 to 200), because repeated −0.1 steps round wrongly as decimals.
+
+| Status | Village behaviour ◆ |
+|---|---|
+| +2 | Doors opened, prices −25%, villagers lie to the Inquisition for you |
+| +1 | Friendly topics, prices −10%, warnings before patrols |
+| 0 | Polite distance |
+| −1 | Prices +25%, doors locked by day, watchmen follow you |
+| −2 | Refused trade outside the inn, attacked on sight after dusk |
+
+Deeds that change only Standing. They count when someone sees them, or when evidence is found that points to you. Deeds that also raise the Shadow are in §10. **Each event is booked once, as the most specific deed that fits** ◆.
+
+| Deed ID ◆ | Deed | Standing | Limit |
+|---|---|---:|---|
+| `deed_errand` | Help with a villager's errand (§15) | +0.25 | Once per villager and day |
+| `deed_mass` | Attend a whole Mass without an exposed trait | +0.15 | Once per day |
+| `deed_seen_bloody` | Seen bloody by day | −0.25 | Once per in-game hour |
+| `deed_trespass` | Trespass | −0.25 | Once per place and day |
+| `deed_theft` | Theft | −0.5 | Once per owner and day |
+| `deed_trait_exposed` | Trait exposed | −0.5 | Once per trait and day |
+| `deed_violence` | Violence against a villager or livestock that survives, or killing livestock | −0.5 | Once per victim and day |
+| `deed_gossip` | An Obsessed or humbled person talks | −0.25 | Once per person and day |
+| `deed_interrogated` | Released after an interrogation (§7) | −0.25 | Once per day |
+| `deed_body_found` | Body found, killer unknown. Village fear rises | −0.1 | Once per body |
+
+- **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain (60 s ◆).
+- **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They pillory you in the square until the next Vespers; those hours pass at 10× like resting. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
+- **Consecrated ground**: with high sin or an exposed trait, everyone there is suspicious of you. The numbers are in §7: wary looks from total sin 6, open hostility from 12 ◆. From 12, holy ground also halves stamina regeneration ◆. So holy ground becomes a stealth area, and other ways in must exist ◆: the crypt stair from the churchyard, the rectory cellar hatch and the bell-tower ladder.
+- **The priest** senses a total sin of 6 or more within 6 m ◆ and remembers it. What he does with it is in §10.
+
+## 7. Stealth and detection
+
+Each observer holds a suspicion value from 0 to 100 for the player ◆. At 40 they investigate. At 100 they act according to role: flee, shout, attack or arrest.
+
+- **Light level** of the player is 0–1, sampled from sun or moon, nearby lamps and the player's own light. Carrying a lit lantern or torch sets it to at least 0.8.
+- **Sight:** 110° cone. Range by day 25 m. By night 8 m + 17 m × light level, or **45 m if you carry a lit lantern or torch**: light broadcasts your position.
+- **Gain per second** = 60 × (1 − distance ÷ range) × light × stance × guilt × zeal, never below 0 and never above 200.
+  - *Light* counts as at least 0.15, and at least 0.5 within 2 m, so darkness helps but never makes you invisible. Beasts smell you: within 18 m they treat light as 1.
+  - *Stance:* standing 1.0, crouched 0.5, sprinting 1.5.
+
+| *Guilt* (the highest that applies) | Value |
+|---|---:|
+| The observer is hostile or a beast; you are hunted; trespassing; carrying a drawn weapon at night; bloody; a trait is exposed; outdoors during curfew | 1.0 |
+| Total sin ≥ 12, on consecrated ground or in front of church people or the Inquisition | 1.0 |
+| You ceded Pride in the last 120 s, in front of church people or the Inquisition | 0.5 |
+| Total sin 6–11, on consecrated ground or in front of church people or the Inquisition | 0.25 |
+| Wearing a hood indoors | 0.25 |
+| None of these | 0 |
+
+  - Guilt below 1.0 can raise suspicion to 60 at most: people stare, follow and remember, but do not act.
+  - *Zeal* is 1, except for church people and the Inquisition anywhere, and for everyone on consecrated ground. For them, from total sin 6 or with an exposed trait, it is 1 + 0.05 × total sin + 0.25 × traits, and their cone widens by 5° per point of total sin above 5, up to 170°. For 120 s after ceding Pride it is doubled, at any level of sin.
+  - Worshippers who kneel at Mass see nothing and only hear. Otherwise no sinner could ever steal the chrism (§9.2).
+- **Hearing:** crouch 2 m, walk 6 m, sprint 14 m, combat 25 m, crossbow crank 18 m, scream 40 m. Walls halve it. A heard noise lifts suspicion to at least 40, aimed at the place it came from. Footsteps do that only if your guilt is above 0.
+- **Animals give alarm** ◆: at night dogs and hens react to you within 8 m, which is a noise of 25 m.
+- **Decay:** −10 per second without stimulus. An alerted Inquisition patrol never falls below 25 for the rest of the night.
+
+**Being caught** ◆. A *watchman* demands a fine of 4 pennies; pay and leave, or fight. An *Inquisition patrol* interrogates you once: with an exposed trait, unwashed blood or found evidence it becomes a fight to capture you (§11). Otherwise you are released and people talk (`deed_interrogated`).
+
+## 8. Combat
+
+### 8.1 Feel
+
+A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a camera impulse, a sound and a visible reaction. Input buffers for 150 ms. Any recovery can be cancelled into a block or dodge.
+
+### 8.2 Player actions ◆
+
+| Action | Stamina (max 100) | Notes |
+|---|---:|---|
+| Light attack | 8–14 | Three-hit chain; direction follows movement keys |
+| Heavy attack | 20–30 | Hold 0.35 s; reach and stagger up |
+| Block | 0 to hold | Cuts a hit's severity by 1 and drains stamina instead |
+| Parry | 5 | Block pressed ≤ 180 ms before impact: attacker staggered 1.2 s, riposte ×1.5 |
+| Shove or kick | 12 | Knocks back; into a wall it stuns, at an edge or stair it knocks down |
+| Dodge | 15 | 2.5 m, 200 ms of immunity |
+| Aim | 0 | Bow draw drains 6 per second after 1 s |
+| Sprint | 0 | Cannot start while winded |
+
+Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
+
+**Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, strikes maim but do not sever. During *Ire*, they sever.
+
+**Shared numbers** ◆, so that every system computes a hit the same way:
+
+| Quantity | Value |
+|---|---|
+| Damage to an NPC | Weapon's light or heavy value × the move's `damage_scale` (normally 1.0) × Ire 2.0, riposte 1.5 or backstab × (1 − armour × (1 − AP)) |
+| Backstab | From behind, on a target that is not alerted: knife ×2.0, other melee ×1.5, during Avarice ×3.0 |
+| Head hit | Damage ×2 and a 1.2 s stun |
+| Arm, leg | Damage is also summed per limb: 30 on an arm disarms; 30 on a leg slows, 60 knocks down |
+| Severing | Only during Ire: limb total ≥ 40, or ≥ 20 with the falchion |
+| Stagger | Light 25, heavy 60, shove 40, bolt 100; ×1.5 for club and hammer. Poise is 100 (bear, Miclet, Inquisitor 250) and refills at 30 per second. At 0 the target staggers for 1.2 s |
+| A natural or NPC attack on another NPC | Severity × 18 damage |
+| The player blocks | Costs severity × 12 stamina, or severity × 20 guard with a shield |
+| Fire | 12 damage per second, ×3 on plague abominations |
+| Bleeding (knife) | 3 damage per second for 5 s; a new cut restarts it |
+| "In combat" | Hit or targeted by an enemy within the last 8 s |
+
+### 8.3 Wounds
+
+There is no health bar and no healing potion. The player has wound points from 0 to 9 ◆:
+
+| Points | Tier | Effect |
+|---|---|---|
+| 0 | Unhurt | |
+| 1–2 | Glancing | Fades by 1 point per 40 s outside combat |
+| 3–4 | Minor | Stamina regeneration −10%; leaves blood drops |
+| 5–6 | Major | Maximum stamina −25%, speed −10%, steady bleeding trail |
+| 7–8 | **Grievous** | Speed −50%, no sprint, **you die in 45 s** unless bandaged |
+| 9 | Dead | |
+
+- Incoming hits add their severity: 1 (claw, club), 2 (blade, bite while prone), 3 (bolt, heavy, Miclet). A hit that starts below Grievous cannot take you past 8, so Grievous is always a moment and never a surprise death.
+- **Emergency Bandage:** possible only when Grievous. 10 uninterrupted seconds, walking allowed at 1 m/s ◆. Sets wound points to 6 (Major). Interruption by a hit loses the progress, not the bandage.
+- **Limit:** one charge. It refills only through true healing, and never twice in one night.
+- **True healing:** only at the inn room (◆ 30 s, free, down to 2 points) or from the herbalist (◆ 15 s, 6 pennies, to Unhurt). The inn room needs hot water: the innkeeper leaves one kettle there every evening, enough for one treatment per night.
+
+### 8.4 Off-hand tension
+
+The left hand holds one thing: **lantern or torch**, **ward** (holy relic) or **shield**. Two-handed weapons need both hands, so the light is dropped and keeps burning on the ground until it is picked up, drowned or trampled. Fire oil spreads from a dropped torch.
+
+### 8.5 Arsenal
+
+Weapons never degrade or break, and steel needs no upkeep (C16). There is no gunpowder anywhere, not even as a sound. Values ◆: damage is against NPC health (§8.6), AP is the share of armour ignored.
+
+| ID | Weapon | Tier, hands | Light / heavy | Reach | AP | Signature | Found |
+|---|---|---|---|---:|---:|---|---|
+| `wpn_knife` | Rusty knife or cleaver | 1, 1H | 14 / 24 | 0.9 | 0 | Bleed; backstab ×2 | Inn |
+| `wpn_pitchfork` | Iron pitchfork | 1, 2H | 20 / 34 | 2.2 | 0.1 | Knock back, pins | Houses |
+| `wpn_club` | Spiked club | 1, 1H | 18 / 36 | 1.1 | 0.2 | Heavy stagger | Houses |
+| `wpn_handaxe` | Handaxe | 1, 1H | 22 / 38 | 1.0 | 0.1 | Breaks shutters and shields | Houses |
+| `wpn_bow` | Hunting bow | 2, 2H | 16–45 by draw | – | 0.1 | Quiet | Hunter |
+| `wpn_crossbow` | Heavy crossbow | 2, 2H | 90 | – | 0.8 | Staggers beasts; loud 4 s crank | Hunter, smith |
+| `wpn_throwing_knife` | Throwing knife ×6 | 2, 1H | 22 | – | 0 | Silent interrupt | Smith |
+| `wpn_sword` | Arming sword | 3, 1H | 26 / 44 | 1.3 | 0.2 | Parry window +40 ms | Barracks |
+| `wpn_falchion` | Falchion | 3, 1H | 30 / 50 | 1.2 | 0.1 | Severs at half the threshold | Church crypt |
+| `wpn_hammer` | War hammer or mace | 3, 1H | 24 / 52 | 1.1 | 0.7 | Crushes shields and mail | Smith, Status ≥ +1 |
+| `wpn_longsword` | Longsword | 3, 2H | 36 / 64 | 1.6 | 0.3 | Cleaves two targets | Barracks |
+| `wpn_halberd` | Halberd | 3, 2H | 34 / 72 | 2.4 | 0.5 | Sweep and hook | Barracks |
+| `shd_buckler` | Wooden buckler | 1 | – | – | – | Parry-bash | Houses |
+| `shd_heater` | Heater shield | 3 | – | – | – | Blocks bolts | Barracks |
+
+**Shields** ◆ have a guard value (buckler 60, heater 120) that regenerates out of combat. At 0 the shield is knocked aside for 8 s. Enemy shields shatter instead. Arrows, bolts and knives stick where they hit and can be pulled out again (70% survive).
+
+### 8.6 Enemies
+
+Health, armour, severity and all other numbers in this table are ◆. Armour is the share of damage removed before AP.
+
+**One body, one ID** ◆: named people keep their `npc_` or `amb_` ID everywhere, also when you fight them. An `en_` ID is a *combat profile* that an actor uses: `npc_miclet` uses `en_miclet`, a watchman `amb_07` uses `en_watchman`. Only nameless creatures are spawned straight from a profile and get a number: `en_wolf#17`.
+
+| ID | Enemy | From Shadow | Health | Armour | Severity | Behaviour and counter |
+|---|---|---:|---:|---:|---:|---|
+| `en_wolf` | Timber wolf | 1 | 35 | 0 | 1 | Forest edges and roads, dusk to dawn. Packs of 3–4, flank and lunge, +50% aggression on blood. Torches hold them at 5 m for 6 s |
+| `en_bear` | Brown bear | 1 | 260 | 0.2 | 3 | N and NW woods, territorial. Needs bolts, traps or Ire |
+| `en_blighted` | Possessed dog, goat or wolf | 3 | 60 | 0 | 2 | Silent, ignores fire, follows your scent and blood, howls to lead patrols to you |
+| `en_villager` | Panicked villager | Status < 0 | 40 | 0 | 1 | Flees at 50% health or when an ally dies |
+| `en_watchman` | Watchman | 1 | 60 | 0.1 | 1 | Hostile only at Status < 0 or when they catch you red-handed. Lantern and bell; calls others |
+| `en_man_at_arms` | Inquisition man-at-arms | 4 | 120 | 0.5 | 2 | Lantern pairs, one shield and one crossbow. Can be shaken off through cellars and back doors. A dead pair is replaced after 2 nights |
+| `en_inquisitor` | The Inquisitor | arrives 4, hunts 5 | 420 | 0.6 | 3 | His ward blocks Cede within 8 m and drains 1 stamina per second for every 4 points of total sin, until broken by 3 heavy hits or a smoke vial. If he dies, a successor comes when Shadow 6 begins, or when a later run reaches Shadow 4 |
+| `en_hollow` | Legacy Hollow | any, after a death | 140 | gear | 2 | Uses the dead character's weapon and traits |
+| `en_miclet` | Baron Miclet | 2 | 600 | 0.3 | 3 | §8.7 |
+| `en_plague` | Plague abomination | cave unsealed | 110 | 0 | 2 | Slow, relentless. Contact adds 1 wound point and infects you: +1 point every 120 s, never past 6, until true healing. Fire ×3 |
+| `en_demon` | Lesser demon | botch, or 5 | 160 | 0.2 | 2 | Erratic blinks, sulphur trail. Hurt fully only by silver |
+
+At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle and threaten.
+
+### 8.7 Baron Miclet
+
+| Shadow | Behaviour |
+|---|---|
+| 1 | Not present |
+| 2 | Watches from fog and tree line, never approaches. Seen 1–2 times per night, at 35 m or more ◆ |
+| 3 | Stalks, then one brutal hit-and-run ambush per night ◆, then vanishes |
+| 4–5 | Actively hunts the player every night outside the village; inside it from Shadow 5 ◆ |
+| 6 | Wards no longer hold him |
+
+- **Ground** ◆: at Shadow 2–3 he keeps to the south-eastern woods and the village edge on that side. Later the whole valley.
+- **Wards:** carrying garlic (passive) or holding a relic in the off-hand keeps him at stalking behaviour at Shadow 3–5. A relic also costs the bearer: from total sin 6 it burns, draining 2 stamina per second ◆.
+- **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays in his coffin either way.
+- **Bargaining** ◆: at Shadow ≥ 3, offer blood in his crypt (2 wound points). He stops hunting you, reveals Truth T6 and demands one murder within 3 cycles. Pay, and the truce lasts until Shadow 6; fail, and it ends. He can always be attacked in his crypt, where he sleeps by day. That also ends it.
+- **Waking him fully** ◆: at Shadow ≥ 3, pour beast heart-blood into his coffin. He has 900 health, no longer sleeps by day, and hunts everyone in the valley at night: you, villagers and the Inquisition alike. Nothing puts him back to sleep.
+
+## 9. Alchemy and rituals
+
+### 9.1 Alchemy ◆
+
+Brew at the inn bench or the herbalist's workshop. Three physical steps (grind, heat, pour) take 20–40 s in real time. A missed step gives half the yield, never nothing.
+
+| ID | Product | Ingredients and source | Effect |
+|---|---|---|---|
+| `alc_silver_wax` | Silver-wax and iron-filing paste ×2 | Silver filings, iron filings (smith); beeswax (herbalist) | Coats a blade for 20 hits or 5 bolts. Silver damage |
+| `alc_fire_oil` | Fire oil ×2 | Pitch (barracks or hunter), tallow (baker) | Thrown or poured. Burns 8 s |
+| `alc_pitch_torch` | Pitch torch ×3 | Pitch, rags | Off-hand light, deters wolves, 5 min |
+| `alc_hemlock` | Hemlock oil | Hemlock (garden at dawn, river bank) | 10 hits: slow, then paralysis |
+| `alc_ergot` | Ergot dust vial ×2 | Blighted rye (baker's store) | 4 m cloud, humans hallucinate, panic and fight each other for 8 s |
+| `alc_blind_smoke` | Blind-smoke pitch ×2 | Pitch, wet moss (N woods) | 5 m cloud blocks sight for 10 s |
+| `alc_poultice` | Poultice | Yarrow, honey | Stops the blood trail of Minor and Major wounds. Heals nothing and does not stop you dying of a Grievous one |
+| `alc_tincture` | Calming tincture | Dew herbs, wine (inn) | Drink before a temptation check: the band is 20 points wider for 5 min |
+| `itm_garlic` | Garlic braid | Herbalist, 5 pennies, one in stock every 2 cycles | Passive ward for one night. Withers after it has turned Miclet away 3 times |
+| `itm_relic` | Holy relic | Church or rectory: theft, or a gift at Status +2 | Held ward |
+| `itm_bear_trap` | Bear trap, snare | Hunter | Holds humans 6 s, beasts 4 s, Miclet 2 s |
+
+### 9.2 Harvesting ◆
+
+Each ritual ingredient is a small set piece, never a pickup on the ground:
+
+| ID | Ingredient | How |
+|---|---|---|
+| `ing_chrism` | Chrism oil | Steal it during Mass (08:00–09:00) while the congregation kneels: three 6 s windows |
+| `ing_mandrake` | Mandrake | Crossroads, 23:40–00:20 only. Digging is loud, pulling it is louder |
+| `ing_bone_dust` | Bone dust | Church crypt or Miclet's crypt. A noise meter decides who wakes |
+| `ing_heart_blood` | Beast heart-blood | Bait with meat, kill wolf or bear without fire |
+| `ing_filings` | Silver and iron filings | Buy them, or sweep them up in time with the smith's hammer |
+| `ing_dew_herb` | Dew herbs | Herbalist's garden, at dawn only |
+| `ing_candle` | Corpse-tallow candle | Barracks cellar |
+
+"All seven" in R7 means exactly these seven.
+
+### 9.3 Rituals ◆
+
+The GDD asks for rituals pieced together from the Rectory library and Miclet's library but names none. These seven are the proposal. Each formula has two halves; the journal completes it only when both are read, except R1, which the Rectory holds whole. Miclet's half is in corrupt Latin: it stays unreadable until the madman's riddle about it is solved, or until you read the glossary in his hut.
+
+| ID | Ritual | Min. Shadow | Ingredients | Effect |
+|---|---|---:|---|---|
+| R1 | Candle of Small Hours | 1 | Mandrake, candle | Everyone in one chosen house sleeps until dawn |
+| R2 | The Crow's Errand | 2 | Bone dust, dew herb | Patrols and Miclet appear on the journal map for one night |
+| R3 | Blight the Loaf | 2 | Chrism, mandrake | Watchmen are too sick to patrol for one night |
+| R4 | Mire-Binding | 3 | Heart-blood, filings | A 6 m circle roots anything entering it for 5 s |
+| R5 | The Borrowed Face | 4 | Chrism, bone dust, candle | Traits cannot be exposed for one day |
+| R6 | Call the Lesser | 5 | Heart-blood, mandrake, bone dust | A bound demon fights for you for one night |
+| R7 | The Baron's Unfinished Mass | 5 | All seven ingredients | Opens ending 1 |
+
+Performing one: lay the components on the circle in the written order, then hold the chant for 20–40 s while disturbances test you. **Botch** (wrong order, broken circle, or hit while chanting): the ingredients are lost, you gain a random trait you lack, and from Shadow 3 a lesser demon appears unbound. R7 is the exception: a hit only pauses it, nothing can botch it, and its ingredients are used up on completion.
+
+## 10. Satan's Shadow
+
+The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath is a point total ◆ with thresholds: **2 at 10, 3 at 25, 4 at 45, 5 at 63.** Shadow **6** is never reached by points. It begins when the player commits to an ending (§13), which is possible only at 5.
+
+| Deed ID ◆ | Deed | Points | Limit | Standing if seen |
+|---|---|---:|---|---:|
+| `deed_truth` | Speak a Truth aloud (§12.1) | 8 | 7 truths = 56 | – |
+| `deed_ritual_first` | First ritual | 10 | Once | −1.0 |
+| `deed_ritual_new` | Each other distinct ritual | 6 | Once each | −1.0 |
+| `deed_ritual_repeat` | Repeated ritual | 2 | 3 times in total | −1.0 |
+| `deed_crypt_opened` | Open the Forgotten Crypt | 15 | Once | – |
+| `deed_book_taken` | Take the prohibited book | 8 | Once | – |
+| `deed_relic_taken` | Steal or defile a relic (a gift does not count) | 6 | Once | −0.5 |
+| `deed_miclet_bargain` | Bargain with Miclet | 10 | Once | – |
+| `deed_miclet_woken` | Wake Miclet fully | 15 | Once | – |
+| `deed_cave_unsealed` | Unseal the Plague Cave | 25 | Once | −1.0 |
+| `deed_cultist_awakened` | Awaken a quiet cultist | 4 | 4 cultists | – |
+| `deed_murder` | Murder, unseen / seen | 2 / 5 | 30 in total | −1.0 |
+| `deed_murder_key` | Murder of key cast | 8 | Each | −1.0 |
+| `deed_murder_child` | Murder of a child | 12 | Each | To −2.0 at once |
+| `deed_execution_ire` | Ire execution, seen. Added on top of the murder | 4 | 20 in total | – |
+| `deed_offering` | Animal killed as an offering outside a ritual | 1 | 5 in total | −0.5 |
+
+**What counts as murder** ◆: killing any villager, also a watchman who attacked you first. Killing the Inquisition's soldiers, the Inquisitor, Miclet, the Hollow, beasts and monsters is not murder. Key cast means the eight roles from priest to madman in §12.2.
+
+**Why this works for every playstyle.** A restrained investigator must open the crypt for one of the Truths (15) and needs six of the seven (48): that makes 63 and Shadow 5 without a ritual, a Cede or a murder, with one Truth to spare. A butcher who performs R1–R5 (34) and reaches the murder cap (30) has 64 points without speaking a single Truth, even if nobody ever sees him. The headless balance test in architecture.md §12 must prove both.
+
+**What each level changes**
+
+| Shadow | World |
+|---|---|
+| 1 | Wolves and bears. Normal village |
+| 2 | Miclet watches. Dogs bark at nothing. R2, R3 |
+| 3 | Miclet ambushes. Blighted animals. Temptation checks. Villagers lock doors at dusk |
+| 4 | The Inquisitor arrives with 3 pairs of men-at-arms ◆. Curfew after Compline ◆. Miclet hunts |
+| 5 | The Inquisitor hunts you in person. Lesser demons roam. Endings unlock |
+| 6 | The Reckoning: one last night. Wards fail. No dawn until it is resolved ◆ |
+
+**Who calls the Inquisition** ◆: the priest. At Shadow 3 he writes a letter, and a carter takes it south at the next Sext. At Shadow 4 they arrive. If the letter was stolen or the priest is dead, they come one cycle later, with 4 pairs instead of 3.
+
+**Acts:** Act I is Shadow 1–2, Act II is 3–4, Act III is 5–6.
+
+## 11. Permadeath and Legacy
+
+- One save slot per valley, written continuously. No manual saving or loading. Three valleys may exist side by side ◆.
+- The run ends by death, by Surrender, or by **capture** when the Inquisition brings you to Grievous and reaches you.
+- **Fate Roll:** roll a d6 on a visible bone die ◆. The result scars the valley permanently. A duplicate result takes the next free row.
+
+| d6 ◆ | Scar |
+|---|---|
+| 1 | *The village bars its doors.* The next run only starts at Status −1 |
+| 2 | *A pyre in the square.* One ambient villager was burned in your place. One quiet cultist fewer |
+| 3 | *The Inquisition keeps a man here.* One pair of men-at-arms from Shadow 3 |
+| 4 | *Bad ground.* Blighted animals from Shadow 2 |
+| 5 | *Your things were found.* The inn holds one weapon of yours, and the innkeeper knows why: he starts every day at suspicion 40 |
+| 6 | *Nobody answers after dark.* Doors are locked at dusk from Shadow 1, and one Truth's witness is gone |
+
+**What persists** ◆: dead NPCs stay dead; an open cave or crypt stays open; a killed or woken Miclet stays so; a taken book or relic stays gone. Player sins, traits, items and knowledge do not carry over, so the new cultist must find and speak the Truths again, and they count again.
+
+**Shadow at the start of the next run** ◆ = the larger of (a) the points of persistent deeds (crypt 15, cave 25, book 8, relic 6, Miclet woken 15) and (b) half the previous total, rounded down. The result is capped at 44 (Shadow 3), whatever the parts add up to. This keeps Shadow 5 reachable in every later run: an already open crypt still counts, so six Truths (48) still lead to 63.
+
+**The Legacy Hollow** ◆**:** the last character, with their weapon, shield and traits, roams at night. A character who Surrendered returns stronger: ×1.5 health and their sin's surge. Killing the Hollow returns the gear.
+
+**No dead ends** ◆: a dead key NPC is replaced after 2 cycles by an unnamed stand-in who trades but knows no secrets. Every Truth has a second source that is not a person, is read or heard in place, and can never be carried off or destroyed. If no elder lives, Truths are spoken to the mirror in the inn room. The fifth death in one valley empties it: the next game starts a fresh valley.
+
+Reaching any ending closes the valley and records it in the main menu ◆.
+
+## 12. Story
+
+**The secret.** Thirty years ago Baron Miclet, maddened by prohibited books, tried to turn a plague into a blood offering to complete a pact for eternal life. To stop him, the elders, the blacksmith and the priest sealed the still-living sick inside the northern cave behind forged chains and timber. The broken pact left Miclet a blood-starved vampire-werewolf asleep in the earth of his crypt. What was in the cave changed, and lives.
+
+**Opening.** Arrive at night on the south road, rent the room, sleep. In the Dream World, a flooded, inverted church, Satan seduces rather than commands, shows the valley's hidden sin and offers Cede to Sin. You wake at dawn on day 1, free to refuse everything.
+
+### 12.1 The seven Truths ◆
+
+The investigation spine. A Truth is first **found**, then **spoken** to an elder (priest, blacksmith, herbalist or innkeeper). Speaking it raises the Shadow, changes that elder and unlocks journal entries.
+
+| ID | Truth | Witness | Second source |
+|---|---|---|---|
+| T1 | The Struck Names: a page cut from the parish register | Housekeeper | Register stub in the rectory library |
+| T2 | The Chain: who forged the seal | Blacksmith | Order ledger in the forge loft |
+| T3 | The Dose: the sick were sedated, not dead | Herbalist | Dosing book in the garden shed |
+| T4 | The Count: how many went in | Madman | Tally scratched on his hut walls |
+| T5 | The Baron's Letters: the priest knew of the pact | Hunter, who kept one | Desk in Miclet's library |
+| T6 | The Unfinished Circle: one offering was missing | Miclet, by bargain | Crypt floor |
+| T7 | The Voices: something still answers | Priest, by confession | Listen at the cave mouth at night for 20 s, sealed or open |
+
+### 12.2 Cast
+
+**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. Baron Miclet is the one fixed name.
+
+| ID | Role | By day ◆ | What they give | Pressure points |
+|---|---|---|---|---|
+| `npc_priest` | Priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
+| `npc_housekeeper` | Housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
+| `npc_innkeeper` | Innkeeper | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
+| `npc_herbalist` | Herbalist | Garden at dawn; shop | Healing, herbs, garlic, T3. Tended Miclet's estate thirty years ago | Guilt over T3 |
+| `npc_blacksmith` | Blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
+| `npc_baker` | Baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
+| `npc_hunter` | Hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
+| `npc_madman` | Madman | Hut | T4; decodes Miclet's Latin | Riddles change with Shadow |
+| `npc_miclet` | Baron Miclet | Asleep in the earth | Bargain, T6 | – |
+| `npc_inquisitor` | Inquisitor | From Shadow 4: rectory, square | Interrogations | Evidence, exposed traits |
+
+The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
+
+**Quiet cultists** ◆: 4 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
+
+**Ambient villagers:** short everyday lines that react to time, weather, Shadow, Status and recent events. All are interactable and killable.
+
+**Writing budget** ◆: about 35,000 words in total. Key cast 10 × 2,200; ambient 22 × 250; documents, journal and Dream 7,500. Style: short sentences, concrete nouns, no modern idiom, no mock-archaic "thee" and "thou".
+
+### 12.3 Content limits
+
+These are hard rules for code, data, art and writing:
+
+- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. A build flag, `content/children_invulnerable`, makes them flee and never die, for stores or regions that require it ◆ (Q2).
+- ***Lust*** applies only to NPCs with `age_group = ADULT` and `can_lust = true`. It is words, looks and consequences: no nudity and no sexual acts on screen ◆.
+- Horror serves the story. The church and its faithful are people, not caricatures.
+
+## 13. Endings
+
+All four unlock at Shadow 5.
+
+**Satan's final command** ◆. The first rest at Shadow 5 returns you to the Dream. Satan shows you the cave and commands: open it and finish the Baron's mass. The four endings are the four answers to that, and the journal names the place where each begins. If you do not rest, the command comes as a whisper at the next Compline.
+
+Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. The clock then stops at 04:30 and dawn waits until the night is decided. There are no temptation checks at Shadow 6.
+
+| # | Ending | How it begins | How it is won |
+|---|---|---|---|
+| 1 | **The Prince's Victory** | Cave unsealed; begin R7 at the cave mouth at night | Finish the mass while the Inquisition attacks; hits pause the chant but never end it. Epilogue by highest sin (tie: the most recently ceded; no sin at all: Pride) ◆ |
+| 2 | **The Usurper** | At Miclet's coffin, choose *Take the pact* | **If he still lives he rises there, and no ward holds him.** Kill him with silver or fire in the crypt, take the pact, then leave by the burning south road, carrying his curse |
+| 3 | **The Butcher's Purge** | At Miclet's coffin, choose *Burn the pact*: Satan's command refused | The same fight if he still lives. Then burn out the cave with 3 fire-oil charges (break the seal first if it still stands), and kill the Inquisitor or last 450 s after the third charge ◆ |
+| 4 | **The Renunciation** | Kneel at the church altar and renounce | **The three-way war.** Survive 450 s in the church with Cede disabled, while three sides attack you and each other: the Inquisition through the west door, demons and the cultists you awakened from the crypt, and Miclet, if he lives, through the windows. Every sin point costs 3% maximum stamina and every trait 5% speed ◆ |
+
+- In ending 4, dying clean is also a victory, *Redemption at Great Cost*, but only with total sin ≤ 4, no trait ever gained, and after holding out for at least 240 s ◆. Otherwise it is a normal death with a Hollow.
+- Beginning an ending is always a clearly worded, two-step choice ◆. Failing the final night is permadeath like any other.
+
+## 14. Interface
+
+- **Diegetic:** journal (notes, formulas, hand-drawn map), alchemy bench, ritual circle, mirror (shows your traits), basin (shows your blood).
+- **Damnation is always readable** ◆. The mirror shows each sin as 0–6 cuts on your reflection. The journal's first page shows the Shadow as one to six black suns, your Status in one sentence, and the deeds that raised the Shadow. Every rise is announced by one bell stroke and a woodcut sun.
+- **Woodcut micro-indicators** fade in only when relevant: wound tier when hurt, stamina when below 100%, parry spark, Cede prompt, suspicion eye when someone is noticing you. Nothing is on screen while walking unhurt.
+- **No** minimap, quest markers, damage numbers or health bar. The journal states the next lead in plain words.
+- **Accessibility** ◆: remappable input, hold or toggle for every hold, subtitles with speaker and direction, text size, reduced gore, reduced tunnel vision and shake, resistance check as a single timed press, colour-independent indicators.
+
+## 15. Economy ◆
+
+Money is pennies. Start with 12. Inn rent is 2 per night with the first 3 nights paid. Prices: herbalist healing 6, garlic 5, gloves 5 (smith), hood 4 (innkeeper), wine 1, 5 bolts 3, 10 arrows 3, throwing knife 4, filings 4, crossbow 30, war hammer 35. Income: errands 3–6, hunted pelts 2–8, theft, forced bargains. Merchants buy only goods that fit their trade. **Errands:** every ambient villager and shopkeeper can offer one per day, of three kinds: bring an item, carry a parcel to a place, or find a lost animal. There is no level-up or experience: progression is gear, knowledge, allies and damnation.
+
+## 16. Vertical slice: "The Dream and the First Dawn"
+
+Target: 35–45 minutes ◆, one complete cycle plus the opening, replayable.
+
+**Space:** inn with safe room, square, church exterior, forge and herbalist as access points, the crossroads, and the south-eastern forest edge toward Miclet's woods, out to 250 m from the square.
+
+**Opening clock** ◆: the game starts at 18:30 on day 0. The walk to the inn takes about two minutes, so you arrive around 21:00 in the dark, an hour before the common room closes. The clock holds during the Dream, and you wake at 05:00 on day 1. This is the only time jump in the game.
+
+**Slice-only rules** ◆, all in `shadow_rules_slice.tres`:
+
+- The normal table cannot reach Shadow 2–3 in one day, so the thresholds are **2 at 5** and **3 at 12**. The Shadow cannot rise above 3.
+- You wake from the Dream holding the corpse-tallow candle and the written formula of R1, because the Rectory and the barracks are outside the slice. The mandrake can be pulled from 20:00 to 04:00. A botch costs neither of them.
+- No blighted animals, no scapegoating, and the Fate Roll uses only scars 1, 2, 5 and 6, because the rest of the content does not exist yet.
+- The garlic braid withers after turning Miclet away once. His first hit that lands makes you Grievous at once, so that everyone meets the bandage. He then withdraws.
+
+| # | Beat | Must prove |
+|---|---|---|
+| 1 | Arrive by night, rent the room, sleep | Tone, first dialogue |
+| 2 | Dream: flooded inverted church, Satan's offer, one free Cede | The temptation is attractive |
+| 3 | Dawn at the inn, learn the day | Continuous light, waking village |
+| 4 | Talk to innkeeper, blacksmith, herbalist and housekeeper. One daytime Cede (Lust, Avarice or Pride) | Dialogue, Status, fallout the same day |
+| 5 | Buy or steal filings, garlic and bolts; brew silver-wax paste. A crossbow hangs behind the forge counter: steal it, or cede Avarice and the smith parts with it for 10 pennies | Alchemy loop, money is tight |
+| 6 | Vespers: bell, villagers go home, light drains | The dread of dusk |
+| 7 | The crossroads: harvest mandrake, perform R1 (+10 → Shadow 2) | Ritual loop. Miclet appears in the tree line |
+| 8 | Wolves, then two watchmen who catch you bloody or with ritual goods. The second sees what you do in beat 9. Lantern or shield or crossbow | Combat and the off-hand decision |
+| 9 | Ire prompt in a losing fight: execution, dismemberment (seen: +9 → Shadow 3) | The signature moment |
+| 10 | Miclet's ambush at Shadow 3. Garlic turns him away once; when he returns, the wound and the 10 s bandage | Ward test, bandage tension |
+| 11 | Reach the inn; dawn; wash off the blood; the village reacts to last night | Consequence loop |
+| 12 | If you die: Fate Roll, and the next run begins in the changed village | Legacy |
+
+A player who stays quiet keeps Shadow 1 or 2 and never meets the ambush. That is allowed: the Shadow rises by deeds, and the slice never raises it by itself.
+
+**Slice pass criteria:** every beat is reachable without debug tools; 60 FPS on the target machine (art-direction.md §9); the human says the combat is fun and the Cede tempting.
+
+## 17. Contradictions in the GDD and their rulings
+
+| # | The GDD says | and also says | Ruling |
+|---|---|---|---|
+| C1 | Seven capital sins, with Envy, Sloth, Gluttony examples (§1, §2) | A focused core of 4 sins (§4) | Four sins. The later, more specific section wins |
+| C2 | "Avarice (or Envy)" | | Avarice |
+| C3 | Sin maximum is 6 | Exceeding 6 surrenders | Counter stops at 6; the next Cede is Surrender |
+| C4 | The Inquisitor arrives at Shadow ≥ 4 (§6) | He is a Shadow ≥ 5 boss (§7) | Arrives and interrogates at 4, hunts at 5 |
+| C5 | Shields have durability | No breakage, no repair chores | Guard value that regenerates (§8.5) |
+| C6 | Bandage once per night | Only once before real treatment | Both: one charge, refilled by treatment, never twice a night |
+| C7 | Shadow rises only by player action; quiet play is valid | "Shadow 6 culminates in a choice" | Investigation deeds also raise it. The choice opens Shadow 6 instead of closing it, so Miclet can still rise there with his wards broken (§10, §13) |
+| C8 | The slice shows Miclet at Shadow 2–3 | The slice is one day long | Slice-only thresholds (§16) |
+| C9 | Characters 1.5k–4k triangles | The library's best bodies have about 14k | Reduced by script, proven at 3.7k (art-direction.md §5). Only Baron Miclet may have 6k |
+| C10 | Content in `.tres`, saves as "`.tres` state deltas" | Saves as versioned JSON or Resource | Content in `.tres`, saves in JSON (architecture.md §9) |
+| C11 | Two different lists of typing rules | | The union of both (architecture.md §3) |
+| C12 | Death or capture is permadeath | "Scapegoat punishments" that you survive | Scapegoating is done by villagers, once, and is not capture (§6) |
+| C13 | A continuous 20-minute cycle without "artificial spins" | A bed and a safe room, but no word on sleeping | Resting runs the living world at 10×, and it can be interrupted (§2, Q8) |
+| C14 | Three choices at Shadow 6, one of them a "three-way civil war" (§1) | Four endings (§6) | Four endings. The war is the fight of ending 4 |
+| C15 | You are "an ordinary, mud-caked villager" (§1) | You arrive as "an outsider who knows nothing" (§3, §6) | Outsider |
+| C16 | The blacksmith offers "steel maintenance" (§3) | No "repair chores" (§7) | No maintenance |
+| C17 | Arming sword and falchion bring "dismemberment" (§7) | Standard combat only maims (§5) | Dismemberment only during Ire; the falchion needs half the damage for it |
+
+## 18. Questions for the human
+
+Work proceeds on the default. Changing one later costs what the last column says.
+
+| # | Question | Default | Cost of changing later |
+|---|---|---|---|
+| Q1 | Who holds the rights to the tabletop game, and may its name and setting be used in a commercial release? **Answered on 2026-12-17: the full story and the endings may stand in this public repository** | Assume yes for the release, keep the repository free of tabletop text | High if no |
+| Q2 | Children are killable. This can block console certification and some store or regional ratings. Keep it? | Keep, with the limits in §12.3 and a build flag | Low |
+| Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
+| Q4 | Names and stories for the ten key roles | Role names | Low: data only |
+| Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
+| Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
+| Q7 | Voice barks: the library has almost no usable human voices. Record, buy, or ship without? | Breaths, grunts and screams from the library, text for the rest. **This falls short of the GDD, which wants expressive barks at launch** | Low: hooks exist |
+| Q8 | May resting speed up the clock? | Yes, 10×, with the risk of a break-in | Low |
+| Q9 | May the two open-licence fonts in art-direction.md §12 be added? They are not in the asset library | Godot's built-in font until answered | Low |
