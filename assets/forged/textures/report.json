@@ -1,0 +1,474 @@
+{
+  "filter": {
+    "colours": 24,
+    "desaturate": 0.6,
+    "kuwahara_radius": 4,
+    "palette_pull": 0.35,
+    "passes": 2,
+    "saturation_cap": 0.35
+  },
+  "sets": {
+    "tex_church_stone": {
+      "material": "medieval-blocks-03",
+      "outputs_sha256": {
+        "albedo.png": "7093851f0db5f0d1c02ea84c4bc0aa5ae071beceaa988af6a4e373221788c952",
+        "ao.png": "e8d4a60540435b3eaf3218bd7d73309179fc13f2e3ff22907e0cab27ee4eec53",
+        "metallic.png": "43343c5502bb8d2e02dfbbca4f2fdfd60c2e2513be6c203ca5c1c49f3110b648",
+        "normal.png": "2d85b720b6119a8a5445bdab6bc526cd1fff4b5014daf5969c7e0c2ec3251de3",
+        "roughness.png": "101f0897f151a2fe53d9354463872960697b492547e7587158b3990bbd7fc441"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "aa142823cc22055e03254a1c0f865919857cf96227bb76252e71797fe240887b",
+        "source_G_pixels_sha256": "aa142823cc22055e03254a1c0f865919857cf96227bb76252e71797fe240887b"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_medieval-blocks-03_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_medieval-blocks-03_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_medieval-blocks-03_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_cloth": {
+      "material": "fabric-030",
+      "outputs_sha256": {
+        "albedo.png": "1042c9828c5cca7743441afb1ef894d776b5acdc4fb4eada89f27d9e5afd4f6e",
+        "ao.png": "e2f2b38d476a84c11075e110edce98af2fce4e0810db8cdcadc4295c17146cbd",
+        "metallic.png": "634571758aab35b8131275fc701f30bedc1cd5c554f5f4ee4f127efd2a5f0c30",
+        "normal.png": "a4debd4d504d97f6401ec4766fb63b5b226fafffded6e26c0efe655618215219",
+        "roughness.png": "6de4727003508a16600e6544763d712346a6416eeebc80bd26941849b9668a3c"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "236c5a01c7370e908d89e95875ff523f1e03f79a3e5639c6be93d20ad15d1a3c",
+        "source_G_pixels_sha256": "236c5a01c7370e908d89e95875ff523f1e03f79a3e5639c6be93d20ad15d1a3c"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/ambientcg/materials/fabric/ambientcg/realistic_mat-fabric_ambientcg_fabric-030_albedo.jpg",
+        "arm": "assets/library/ambientcg/materials/fabric/ambientcg/realistic_mat-fabric_ambientcg_fabric-030_arm.jpg",
+        "normal": "assets/library/ambientcg/materials/fabric/ambientcg/realistic_mat-fabric_ambientcg_fabric-030_normal-gl.jpg"
+      },
+      "vendor": "ambientcg"
+    },
+    "tex_cobble": {
+      "material": "cobblestone-floor-08",
+      "outputs_sha256": {
+        "albedo.png": "170feb41d2a9078a8dbe3d865d11cfcd095a16680482ac905788b39c6fa59463",
+        "ao.png": "ef12a3718adba684942a8e1cf24f1d7623ecd463dbcdc41c638f530255f6764e",
+        "metallic.png": "a7d9896459e3a4d2104fb64bacc634c223bccbb7e41fe349e4ed74ac03e6600e",
+        "normal.png": "122858ae4ca5c0b4640d6884007e4a6af450cc7cfcd548daff8b0adf720fd0d8",
+        "roughness.png": "67a5f9152e778463390f6fbb2cabbc5a12c99f274e58b8497b0fff9a88934860"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "21fc6b00442bcb6e47c83ff618ca0a96cfbe6e0cdddb1955dc053d514b562a32",
+        "source_G_pixels_sha256": "21fc6b00442bcb6e47c83ff618ca0a96cfbe6e0cdddb1955dc053d514b562a32"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_cobblestone-floor-08_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_cobblestone-floor-08_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_cobblestone-floor-08_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_cobble_moss": {
+      "material": "mossy-cobblestone",
+      "outputs_sha256": {
+        "albedo.png": "c8a6f1eb3d1740df564cab4a6079bb5741bc10175e03b440cd2ae1fd73ba1f0c",
+        "ao.png": "28b834c93ddd34f4bc8da102fd70cb8f0001160afa8513fd387385dc0daaba0f",
+        "metallic.png": "d7c4425aa8d56f8b22a7974333589bf1448758add9922a9721a3f64a28ade77d",
+        "normal.png": "a98461b9471e697e3eee2238afbf7451608d38ad23446cadee630ec19c944c16",
+        "roughness.png": "f7664bf6537bdc6c41536e6c63f81a747aa22cc28ddf3052c5cafde5d411faac"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "1bd9e1ee760714b9d5f682914a9bd92af25935bafc028ab1f110bd86d88b83d1",
+        "source_G_pixels_sha256": "1bd9e1ee760714b9d5f682914a9bd92af25935bafc028ab1f110bd86d88b83d1"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_mossy-cobblestone_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_mossy-cobblestone_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_mossy-cobblestone_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_forest_floor": {
+      "material": "forrest-ground-01",
+      "outputs_sha256": {
+        "albedo.png": "ec3084959f212f74cba150db00bc0362100b6d5abc14ae24cd69e57cf9c2d5fa",
+        "ao.png": "22b92af567f30c8d3cd6559119d7d9663d134ca898280cc61547a4ffa4b17bda",
+        "metallic.png": "f040df9791114bb84f159e1f0729cb020e537d6e7224d52938a0dadc99c53ac0",
+        "normal.png": "2ae5d63887ca6b557147e45c2716c703ded0f5e25d444a936ecce6c8971352da",
+        "roughness.png": "a3a783edf846babc09ffc9d9edbe0b1cb2737bc7f1cabe6358f1e0c007b25119"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "2dda16ef1e3414ece3a38c65305cf856f1e81481ecbfb15680f4b85ffb4a1309",
+        "source_G_pixels_sha256": "2dda16ef1e3414ece3a38c65305cf856f1e81481ecbfb15680f4b85ffb4a1309"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forrest-ground-01_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forrest-ground-01_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forrest-ground-01_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_forest_floor_b": {
+      "material": "forest-ground-04",
+      "outputs_sha256": {
+        "albedo.png": "689171e1eba1aa769b891e212b6c69ee9df53892b82a355d92d6261d28088206",
+        "ao.png": "8bd87428a4801c84bf9384ec951f5e8a4a13a10f111c3214861171b80ddd0122",
+        "metallic.png": "d0b86fdaada495ec201c3b8b2336c4a01fad231341add532d39afeffadf8a495",
+        "normal.png": "f2eb1deecaf8564470eed4b82b852dee49e7a09509318ef57e7b3075e8dc909c",
+        "roughness.png": "5a631bdccd1ee41a206012664131140699e44a989717a4c7d4350c6239454588"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "30c0c5f501b591057150b56178711bee8c62bc6f5a796f72c9128bf0ba543b0e",
+        "source_G_pixels_sha256": "30c0c5f501b591057150b56178711bee8c62bc6f5a796f72c9128bf0ba543b0e"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-ground-04_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-ground-04_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-ground-04_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_hatch": {
+      "layout": "RGBA = 4 nested densities (R sparsest, A densest), 255 = stroke",
+      "material": null,
+      "outputs_sha256": {
+        "hatch.png": "755f7ebc777ab14d5a2f4be15c8540c971cb29cd208751c8b06cecc14d13d379"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": []
+    },
+    "tex_iron": {
+      "material": "metal-032",
+      "outputs_sha256": {
+        "albedo.png": "2f13bceb24bed339403980ba444f15324d42deb4b57d461af71f181ded16f4b3",
+        "ao.png": "ca9c0f422646d88e3c6900dc6e1e4b6ee3747638ca9c22321c7f57a852e32524",
+        "metallic.png": "108f25ad62bba6ae7c8a0c1d87ea6ec145d036ad2faae0f842a9b197febd6dbf",
+        "normal.png": "5ffe03496575074fd6a6fb8561c7ac7e1b69c69d1219ada6598594545375b931",
+        "roughness.png": "50947003a53bd8ff478941529c873883a37dc10b1a0c997502f175deb402f97d"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "527deff2497f5b5a50bfcb2ae859c22300cbe73cb1de3ab823789998a0fa74b7",
+        "source_G_pixels_sha256": "527deff2497f5b5a50bfcb2ae859c22300cbe73cb1de3ab823789998a0fa74b7"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/ambientcg/materials/metal/ambientcg/realistic_mat-metal_ambientcg_metal-032_albedo.jpg",
+        "arm": "assets/library/ambientcg/materials/metal/ambientcg/realistic_mat-metal_ambientcg_metal-032_arm.jpg",
+        "normal": "assets/library/ambientcg/materials/metal/ambientcg/realistic_mat-metal_ambientcg_metal-032_normal-gl.jpg"
+      },
+      "vendor": "ambientcg"
+    },
+    "tex_mud": {
+      "material": "brown-mud-dry",
+      "outputs_sha256": {
+        "albedo.png": "345f45233130eadee2964d7b1fd529f8795582c2c0623bf1e9e6a60c86a33723",
+        "ao.png": "f879593c14f9b4c7e42f20a017530d73be2798671a4218f5f15b1606dd5b5865",
+        "metallic.png": "2ea61ad291e844cba226db74dc4e35858ef7e188d4e33d6f3c96c67fb242e7af",
+        "normal.png": "c656a2d07f4b198472dfd3bf3380f070a0fc222e773fdee55893b5329c53f801",
+        "roughness.png": "765d1ccc77972dd7a3006d393774ff10dbbf9857461ed6104086f87697a74c1d"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "216a9b16548e99899e2dc9c1a3a18784c1d6d2560ff22f32191822b46641d4c9",
+        "source_G_pixels_sha256": "216a9b16548e99899e2dc9c1a3a18784c1d6d2560ff22f32191822b46641d4c9"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-dry_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-dry_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-dry_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_mud_leaves": {
+      "material": "brown-mud-leaves-01",
+      "outputs_sha256": {
+        "albedo.png": "26a1fecf21d3ed6a31e1bf426bf7086026b18842b2c3cc4852c403426d860fae",
+        "ao.png": "682f40a74ae0836d16cebafcaae82b696efa76b77c41d5924781aad28a754034",
+        "metallic.png": "0446adf6a6d614569c17d7d270139df9c76c2758d13911d7edd2495ad3680a50",
+        "normal.png": "fd0812ea0075f014569feb5d56779acee26c6ea2e1e54d47eb50b2cdbdd84a17",
+        "roughness.png": "9754680083469daf285357fd0e596276d0292b713d0287df0766d3b43c09b451"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "1655d651e782d62f83e1a16942131429313e82cd8f64b41a8f96580c2ac85bac",
+        "source_G_pixels_sha256": "1655d651e782d62f83e1a16942131429313e82cd8f64b41a8f96580c2ac85bac"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-leaves-01_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-leaves-01_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_brown-mud-leaves-01_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_needles": {
+      "material": "forest-leaves-02",
+      "outputs_sha256": {
+        "albedo.png": "77f88af460b6f4e5aee4a9ebbeec9499baf926d94a39e1f2362b03f0b97cc35d",
+        "ao.png": "5fad4b7963310b4ab2a9c0f164c54927bf432da229184519f5c16479c1dc8d89",
+        "metallic.png": "8052a4e5c948ec44940afeb725c0280e49cf4799bb6c9b3c7f92f91c8956f802",
+        "normal.png": "5de3618f0cf01e80244b4c27e4c7fe23c0f0c7155a3eb2be717f942a9cc2109c",
+        "roughness.png": "3083f04542389b0bd056e9dcd0023884aafb8764e672e037ae1e7c7a67be32cf"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "f553e342eee4723c5f607276c50e63239900f7635c07276b8e1d222e7fee3b1f",
+        "source_G_pixels_sha256": "f553e342eee4723c5f607276c50e63239900f7635c07276b8e1d222e7fee3b1f"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-leaves-02_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-leaves-02_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_forest-leaves-02_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_planks": {
+      "material": "weathered-brown-planks",
+      "outputs_sha256": {
+        "albedo.png": "948e8ba0536d750d7621ccddaf2b46991d27c6204a418955a4e2a82bea380b9c",
+        "ao.png": "6f84e1e30ef66976a7610e5b028bf7fc91ed773edc74f5223ba9e1bb5a6170fa",
+        "metallic.png": "13e83a810a72d1ce11fcccc1de35a5f0897a89b2b453ae067acf5549ad9df00c",
+        "normal.png": "0572b014c9b73e54152017e81c0bcf87ee546348a45fb33f8c23bd6a1146476f",
+        "roughness.png": "f716dc02368ba663b1e2707821895637da7878db372f54d4d1bde5803e0f84b0"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "7e276350a893f165f97a91b22ec3f2e3fcc2e18a3c9fd77c2921311bf915ee18",
+        "source_G_pixels_sha256": "7e276350a893f165f97a91b22ec3f2e3fcc2e18a3c9fd77c2921311bf915ee18"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_weathered-brown-planks_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_weathered-brown-planks_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_weathered-brown-planks_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_rock": {
+      "material": "rocky-terrain-02",
+      "outputs_sha256": {
+        "albedo.png": "42de409406c626970da666db5e44e1a026bbbc685900d3d30daa50f9dea9633e",
+        "ao.png": "f484b3fda6be6069e76d1cc3c3b0faaecb663f4f1a39423da0315fa9f5b46b5a",
+        "metallic.png": "8172eacf1f570ce1e7807af7548e1dff9888098be1cbe41408ba0edce60f89a5",
+        "normal.png": "64ef32d30aded7117107d0e9fc933336b8545c0b42acfaa84054aa0377b8d999",
+        "roughness.png": "6dce6a0757b78cd1552abd25f7de0d93ab7102b932338e9c52ea1ce968c4121a"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "0dbb9687433058ae71cc12baeec85ebaf30b553b73d96328614a8b97e1b82d8d",
+        "source_G_pixels_sha256": "0dbb9687433058ae71cc12baeec85ebaf30b553b73d96328614a8b97e1b82d8d"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_rocky-terrain-02_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_rocky-terrain-02_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/ground/polyhaven/realistic_mat-ground_polyhaven_rocky-terrain-02_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_rock_aerial": {
+      "material": "aerial-rocks-02",
+      "outputs_sha256": {
+        "albedo.png": "02fda14a4e1e61dce494dfb6143a7a8d139a4eecd991fb5afe0cbb3b9c14ed34",
+        "ao.png": "a9ff82031d6da54bd7b63e62341148196ef7606e3d852e950a089748ba92a82c",
+        "metallic.png": "12e6e4b395a9fbeba5e0ed897ae5605f8f6ffeaddf62a6d23b39571fcc216689",
+        "normal.png": "43e927de46a2d1355d80d66075627d0101d6df7833b0e462dd05b5e21fb8fe4d",
+        "roughness.png": "b7bb4dbf7c26a919e2c8aad8c0f10bb8146400f6fd111178efc231d7d7437e9d"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "7da9b9f0611b4e600c2f711e7d80ad2f8f279ca40a08eb01081435cc8787ee82",
+        "source_G_pixels_sha256": "7da9b9f0611b4e600c2f711e7d80ad2f8f279ca40a08eb01081435cc8787ee82"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_aerial-rocks-02_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_aerial-rocks-02_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_aerial-rocks-02_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_rock_moss": {
+      "material": "mossy-rock",
+      "outputs_sha256": {
+        "albedo.png": "64cdd52ca3888b25842b85eea1f17d4d40bfe9cff01bda6bb2c89eda42757934",
+        "ao.png": "056d1d3f16a2095a2e8ad1bd915a12dc7906b27a5e38af2534bb631f28036012",
+        "metallic.png": "bfa7504fe79039f4abde0cf41322d20ed50b191d6e936fddc9121fae33a33da7",
+        "normal.png": "02352570e567d2a3bebea2948d639da2dc4bdedd059a6d2bc13ef3c983399484",
+        "roughness.png": "c5b5672abadc258431e1640be01df15783eacc11aa022a8cba4d4925d6cac124"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "8a4603fd401457e457ce5ff84402458727192936d7112336657abbedb585f59f",
+        "source_G_pixels_sha256": "8a4603fd401457e457ce5ff84402458727192936d7112336657abbedb585f59f"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_mossy-rock_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_mossy-rock_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/rock/polyhaven/realistic_mat-rock_polyhaven_mossy-rock_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_ruin_stone": {
+      "material": "castle-wall-slates",
+      "outputs_sha256": {
+        "albedo.png": "6c62736d3d0d94ca706598d5452f619138f058729d9bf36283adf8a4fad01196",
+        "ao.png": "c3eef43d9364e0ece9eccab22f43db0aeb25512ceebd5c018a3c1a0aaf11bc61",
+        "metallic.png": "45df2dd9d5f30ae5d51e69719f2cd08d384f6cf828d277d80e2ab11d21f548fd",
+        "normal.png": "ed67e03652514500a0f4fcf369d81e20190f96d59103aaf063eb3c5f6c3d0847",
+        "roughness.png": "5eff6018e8aaf8963d99e9320765a87ef2bad9416ffeb190fd421fec92cfe8c3"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "cdc9a1738630b850a0abb119bfc69530c4fa142fc7dc4416d41b69b25887018b",
+        "source_G_pixels_sha256": "cdc9a1738630b850a0abb119bfc69530c4fa142fc7dc4416d41b69b25887018b"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_castle-wall-slates_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_castle-wall-slates_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/masonry/polyhaven/realistic_mat-masonry_polyhaven_castle-wall-slates_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_rust": {
+      "material": "rusty-metal-02",
+      "outputs_sha256": {
+        "albedo.png": "196d42282e21ad6828db1aba2b782b302351aa077f6874d0fc3cfd19a33b2b0a",
+        "ao.png": "cec197443b1dc07021c2919d43fcf14c6bb8c77d146809ef59b0d561b744c020",
+        "metallic.png": "63b80bff4ab8fca1899c0dc20a7a16d59f978882b11cc79f8a8aae0ae52302be",
+        "normal.png": "33c03edffade24c6932866d9e8afe5b493558e3653847758edc487051dc98ad8",
+        "roughness.png": "b306299814f7d0c6c84133aed5b1e0bc0bc7ef02a339e096f9906e8fd1fc52bc"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "ad5bccf9ab4fc9c2deb44fc5bf47b3bec07de13b63691760daedee28887be9af",
+        "source_G_pixels_sha256": "ad5bccf9ab4fc9c2deb44fc5bf47b3bec07de13b63691760daedee28887be9af"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/metal/polyhaven/realistic_mat-metal_polyhaven_rusty-metal-02_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/metal/polyhaven/realistic_mat-metal_polyhaven_rusty-metal-02_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/metal/polyhaven/realistic_mat-metal_polyhaven_rusty-metal-02_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_snow": {
+      "material": "snow-02",
+      "outputs_sha256": {
+        "albedo.png": "74b33e438ebc7718510af64a6e139b27c9c13188567dbd110927a34d4ec6b391",
+        "ao.png": "bc66d3bf62cbb0d9f761e1fdf7d3a013969e4da4f9f13618cb0ac573fa087560",
+        "metallic.png": "82a927eeeca8b63e4ec97443575c3f7c7132b8f07733ff5130cd20ec3737c6db",
+        "normal.png": "2b878525a0ddc83b184f61ccf9ab0e7bb8b65fe5da4fc0b9217bfd002b533ac4",
+        "roughness.png": "c6c4e53ce957f86178671a1f499037778841ac3b0fdf6bf1580166349f239e02"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "5a44d1e0dc992c0a59902a826e6bf3523c94720ead6ac3ee14c21a96db7dd31c",
+        "source_G_pixels_sha256": "5a44d1e0dc992c0a59902a826e6bf3523c94720ead6ac3ee14c21a96db7dd31c"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/sand_snow/polyhaven/realistic_mat-sand-snow_polyhaven_snow-02_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/sand_snow/polyhaven/realistic_mat-sand-snow_polyhaven_snow-02_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/sand_snow/polyhaven/realistic_mat-sand-snow_polyhaven_snow-02_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    },
+    "tex_timber": {
+      "material": "rough-wood",
+      "outputs_sha256": {
+        "albedo.png": "92d1e19587560c36d025b06a0bcf2472e75bf310f82de9e22253862aa6da977f",
+        "ao.png": "b0fb855c6b7fba3594b232a45d7d613b25063e1f9e469f24cbf39c5b8f52d67e",
+        "metallic.png": "246c831342e7b36cbebf2dc3a1872719120ed2dc4821c0bc030eda82045f1a1f",
+        "normal.png": "7dc51bf8bfa0c9cc2580d858663687f1a7dd7a5f871edde737ea68ea38c3640f",
+        "roughness.png": "de17d76bcf598b8a3f3a501796ff032147c16cca6fcd62ee7d078b75cf18df5b"
+      },
+      "roughness": {
+        "equal": true,
+        "output_pixels_sha256": "78aa6a04143b14b75d7e5e22ffe780064d30a1cc9e0cf2412e913d7ed6c53497",
+        "source_G_pixels_sha256": "78aa6a04143b14b75d7e5e22ffe780064d30a1cc9e0cf2412e913d7ed6c53497"
+      },
+      "size": [
+        1024,
+        1024
+      ],
+      "sources": {
+        "albedo": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_rough-wood_albedo.jpg",
+        "arm": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_rough-wood_arm.jpg",
+        "normal": "assets/library/polyhaven/materials/wood/polyhaven/realistic_mat-wood_polyhaven_rough-wood_normal-gl.jpg"
+      },
+      "vendor": "polyhaven"
+    }
+  }
+}

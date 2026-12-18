@@ -801,5 +801,216 @@
         }
       ]
     }
-  ]
+  ],
+  "made": [
+    {
+      "id": "tex_mud",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/brown-mud-dry",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_mud/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_mud_leaves",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/brown-mud-leaves-01",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_mud_leaves/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_forest_floor",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/forrest-ground-01",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_forest_floor/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_forest_floor_b",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/forest-ground-04",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_forest_floor_b/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_needles",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/forest-leaves-02",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_needles/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_cobble",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/cobblestone-floor-08",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_cobble/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_cobble_moss",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/mossy-cobblestone",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_cobble_moss/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_rock",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/rocky-terrain-02",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_rock/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_rock_aerial",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/aerial-rocks-02",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_rock_aerial/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_rock_moss",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/mossy-rock",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_rock_moss/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_church_stone",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/medieval-blocks-03",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_church_stone/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_ruin_stone",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/castle-wall-slates",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_ruin_stone/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_timber",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/rough-wood",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_timber/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_planks",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/weathered-brown-planks",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_planks/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_iron",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "ambientcg/metal-032",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_iron/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_rust",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/rusty-metal-02",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_rust/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_snow",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "polyhaven/snow-02",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_snow/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_cloth",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+      "source_material": "ambientcg/fabric-030",
+      "source_licence": "CC0",
+      "paths": [
+        "assets/forged/textures/tex_cloth/*.png"
+      ],
+      "shader_uses": "albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png"
+    },
+    {
+      "id": "tex_hatch",
+      "script": "tools/forge/paint_textures.py",
+      "recipe": "drawn strokes, seed 20261218, 4 nested densities in RGBA (R sparsest, A densest), ~-30deg +-4 jitter, seamless, 1024x1024",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/textures/tex_hatch/hatch.png"
+      ]
+    }
+  ],
+  "made_report": "assets/forged/textures/report.json"
 }
