@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/river.ogg-0935b4f201e624d2d0d8e0fc92dfab54.og
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

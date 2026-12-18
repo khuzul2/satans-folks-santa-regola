@@ -23,7 +23,12 @@ def main() -> None:
         entries += e
     entries.sort(key=lambda e: e["id"])
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    MANIFEST.write_text(json.dumps(entries, indent=2, sort_keys=True) + "\n")
+    # keep the library entries and the make_library.py derivatives that are already in the manifest
+    ids = {e["id"] for e in entries}
+    old = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"entries": []}
+    old_entries = old["entries"] if isinstance(old, dict) else old
+    keep = [e for e in old_entries if e["id"] not in ids]
+    MANIFEST.write_text(json.dumps({"role": "audio", "entries": entries + keep}, indent=2) + "\n")
     print("manifest:", MANIFEST, len(entries), "entries")
     for p in sorted(C.OUT_DIR.glob("*.ogg")):
         print(hashlib.sha256(p.read_bytes()).hexdigest()[:16], p.name)

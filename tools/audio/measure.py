@@ -88,6 +88,27 @@ def seam_panel(x: np.ndarray, w: int, secs: float = 2.0) -> Image.Image:
     return img
 
 
+def measure_library() -> bool:
+    """Library derivatives: beds integrated -30 LUFS; one-shots by loudest 400 ms (steps/doors/calls -20..-27), true peak <= -6."""
+    lib = C.ROOT / "assets" / "audio" / "library"
+    ok = True
+    print(f"\n{'library file':22} {'LUFS':>7} {'kind':>6} {'truepk':>7} {'sec':>6}")
+    for f in sorted(lib.glob("*.ogg")):
+        x = C.decode(f)
+        bed = f.stem.startswith("bed_")
+        lu = C.lufs(x) if bed else C.momentary_max(x)
+        tp = C.true_peak_db(x)
+        lo, hi = (-31.0, -29.0) if bed else (-28.5, -19.0)
+        flag = ""
+        if not lo <= lu <= hi:
+            flag += "  <-- LEVEL"
+        if tp > -6.0:
+            flag += "  <-- PEAK"
+        ok &= not flag
+        print(f"{f.stem:22} {lu:7.2f} {'int' if bed else 'mom':>6} {tp:7.2f} {len(x) / C.SR:6.1f}{flag}")
+    return ok
+
+
 def main() -> int:
     CAP.mkdir(parents=True, exist_ok=True)
     files = sorted(C.OUT_DIR.glob("*.ogg"))
@@ -149,6 +170,7 @@ def main() -> int:
         sheet.paste(a, (cx, cy + LABEL))
         if b:
             sheet.paste(b, (cx + W + GAP, cy + LABEL))
+    ok &= measure_library()
     out = CAP / "spectrograms.png"
     sheet.save(out)
     print("sheet:", out, sheet.size)
