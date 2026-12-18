@@ -14,6 +14,11 @@ extends Node3D
 ## There is one WorldEnvironment in the game and the WorldEnvironmentController has no override API (see
 ## the M1-12 report), so the Dream hides the world's sky behind a black unshaded shell and takes the sun
 ## and the moon off its own render layer while it is up. Nothing in src/render/ is touched.
+##
+## Cost (PM1-F5): the overworld (`GameMain.world`) is hidden while the Dream is up and shown again when it
+## leaves or is freed, so nothing of the village (or its sun shadow cascades) is drawn 300 m above. All the
+## static church kit is merged once into one ArrayMesh (one surface per material) and shared by every Dream
+## instance; `prewarm()` builds it and compiles the shaders during loading, so entering has no hitch.
 
 signal finished
 signal station_used(index: int)
@@ -24,13 +29,17 @@ const DEPTH_M: float = -300.0
 ## All the Dream's meshes sit on this render layer (20); the world's sun and moon do not light it.
 const RENDER_LAYER: int = 1 << 19
 const DRONE_CUE: StringName = &"cue_drone_rumble"
-const WATER_SHADER: String = "res://shaders/water.gdshader"
+const WATER_SHADER: String = "res://shaders/dream_water.gdshader"
 const KIT: String = "res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_%s_unrigged.glb"
 const PROP: String = "res://assets/library/%s/models/props/%s/lowpoly_prop_%s_%s_unrigged.glb"
 const TOWER: String = "res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-tower-round-tiles_unrigged.glb"
 const MAT_STONE: String = "res://assets/forged/materials/mat_church_stone.tres"
 const MAT_PLANKS: String = "res://assets/forged/materials/mat_planks.tres"
+## Subtitle size in the 1920x1080 reference (about 33 px at 900p; the theme's body text is 22 px at 900p).
+const SUBTITLE_SIZE: int = 40
 const AMBER: Color = Color(1.0, 0.62, 0.26)
+## The merged church kit, built once (see `_bake`) and shared by every Dream.
+static var _baked: ArrayMesh = null
 
 ## Geometry, in metres, local to the scene root. The player enters at +Z and walks to -Z.
 const CEILING_Y: float = 8.0
@@ -55,6 +64,7 @@ var is_finished: bool = false
 var idle_s: float = 0.0
 var subtitle: Label
 var lantern: OmniLight3D
+var water_material: ShaderMaterial = null
 
 var _saved_position: Vector3 = Vector3.ZERO
 var _saved_yaw: float = 0.0
@@ -64,6 +74,9 @@ var _last_position: Vector3 = Vector3.ZERO
 var _last_yaw: float = 0.0
 var _line_tween: Tween = null
 var _entered: bool = false
+var _static_root: Node3D = null
+var _hidden_world: Node3D = null
+var _wake: float = 0.0
 
 
 func _ready() -> void:
@@ -75,6 +88,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_restore_lights()
+	_show_world()
 
 
 ## Moves the player into the Dream and gives them the controls. The Dream is placed 300 m below the player
@@ -86,6 +100,8 @@ func enter(p_player: Player) -> void:
 	_saved_yaw = player.rotation.y
 	_saved_scripted = player.scripted
 	global_position = Vector3(player.global_position.x, DEPTH_M, player.global_position.z)
+	if water_material != null:
+		water_material.set_shader_parameter(&"lantern_pos", global_position + LANTERN)
 	player.velocity = Vector3.ZERO
 	player.global_position = global_position + SPAWN
 	player.rotation.y = 0.0
@@ -94,6 +110,7 @@ func enter(p_player: Player) -> void:
 	_last_position = player.global_position
 	_last_yaw = player.rotation.y
 	_dim_world_lights()
+	_hide_world()
 	Audio.play_at(DRONE_CUE, player.global_position)
 	Log.info(&"world", &"dream_enter", {})
 
@@ -106,6 +123,7 @@ func leave() -> void:
 		player.rotation.y = _saved_yaw
 		player.scripted = _saved_scripted
 	_restore_lights()
+	_show_world()
 
 
 ## `dream_skip`: ends the Dream now.
@@ -118,7 +136,10 @@ func station_count() -> int:
 
 
 func _physics_process(delta: float) -> void:
-	if not _entered or is_finished or player == null:
+	if not _entered or player == null:
+		return
+	_update_water(delta)
+	if is_finished:
 		return
 	var moved: bool = player.global_position.distance_to(_last_position) > 0.02 \
 			or absf(player.rotation.y - _last_yaw) > 0.002
@@ -163,6 +184,39 @@ func _say(key: StringName) -> void:
 	_line_tween.tween_property(subtitle, "modulate:a", 0.0, 1.6)
 
 
+## The ripples follow the player: they spread from where they stand, stronger while they walk.
+func _update_water(delta: float) -> void:
+	if water_material == null:
+		return
+	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
+	_wake = lerpf(_wake, clampf(speed / 3.0, 0.0, 1.0), clampf(delta * 4.0, 0.0, 1.0))
+	water_material.set_shader_parameter(&"player_pos", player.global_position)
+	water_material.set_shader_parameter(&"wake", _wake)
+
+
+# --- the overworld is not drawn while the Dream is up ---------------------------------------------------
+
+func _hide_world() -> void:
+	if _hidden_world != null:
+		return
+	var main: GameMain = player.get_parent() as GameMain
+	if main == null or main.world == null:
+		return
+	_hidden_world = main.world
+	_hidden_world.visible = false
+
+
+func _show_world() -> void:
+	if _hidden_world != null and is_instance_valid(_hidden_world):
+		_hidden_world.visible = true
+	_hidden_world = null
+
+
+## True while the overworld is hidden by the Dream.
+func world_hidden() -> bool:
+	return _hidden_world != null
+
+
 # --- the sun and the moon stay out ----------------------------------------------------------------
 
 func _dim_world_lights() -> void:
@@ -188,12 +242,89 @@ func _build() -> void:
 	_build_shell()
 	_build_water()
 	_build_collision()
-	_build_nave()
-	_build_tower_and_altar()
-	_build_pews()
-	_build_font()
+	_build_statics()
+	_build_stations()
 	_build_light()
 	_build_ui()
+
+
+## The church, the tower, the altar, the pews and the font's stem: merged into one mesh the first time, and
+## the same mesh every time after.
+func _build_statics() -> void:
+	if _baked == null:
+		_static_root = Node3D.new()
+		_build_nave()
+		_build_tower_and_altar()
+		_build_pews()
+		_build_font()
+		_baked = _bake(_static_root)
+		_static_root.free()
+		_static_root = null
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.name = "Church"
+	node.mesh = _baked
+	node.layers = RENDER_LAYER
+	add_child(node)
+
+
+## Merges every mesh under `root` into one ArrayMesh with one surface per material.
+static func _bake(root: Node3D) -> ArrayMesh:
+	var tools: Dictionary[Material, SurfaceTool] = {}
+	_collect(root, Transform3D.IDENTITY, tools)
+	var mesh: ArrayMesh = ArrayMesh.new()
+	for mat: Material in tools:
+		tools[mat].commit(mesh)
+	return mesh
+
+
+static func _collect(node: Node, parent_xf: Transform3D, tools: Dictionary[Material, SurfaceTool]) -> void:
+	for child: Node in node.get_children():
+		var n3: Node3D = child as Node3D
+		if n3 == null:
+			continue
+		var xf: Transform3D = parent_xf * n3.transform
+		var mi: MeshInstance3D = n3 as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			for surf: int in range(mi.mesh.get_surface_count()):
+				var mat: Material = mi.material_override
+				if mat == null:
+					mat = mi.get_surface_override_material(surf)
+				if mat == null:
+					mat = mi.mesh.surface_get_material(surf)
+				if mat == null:
+					mat = StandardMaterial3D.new()
+				if not tools.has(mat):
+					var st: SurfaceTool = SurfaceTool.new()
+					st.begin(Mesh.PRIMITIVE_TRIANGLES)
+					st.set_material(mat)
+					tools[mat] = st
+				tools[mat].append_from(mi.mesh, surf, xf)
+		_collect(n3, xf, tools)
+
+
+## Builds the merged church and compiles the Dream's shaders in a tiny off-screen viewport, so that
+## entering it later costs nothing. Call it while the game is loading; it is safe to call twice.
+static func prewarm(host: Node) -> void:
+	if _baked != null or host == null or not host.is_inside_tree():
+		return
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(64, 64)
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(port)
+	var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld
+	port.add_child(dream)
+	var cam: Camera3D = Camera3D.new()
+	cam.position = Vector3(0.0, 1.6, 4.0)
+	cam.rotation.y = 0.0
+	cam.far = 200.0
+	port.add_child(cam)
+	cam.global_position = dream.global_position + Vector3(0.0, 1.6, 4.0)
+	cam.current = true
+	var tree: SceneTree = host.get_tree()
+	for i: int in range(3):
+		await tree.process_frame
+	port.queue_free()
 
 
 func _build_shell() -> void:
@@ -217,7 +348,8 @@ func _build_shell() -> void:
 func _build_water() -> void:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(WATER_SHADER) as Shader
-	mat.set_shader_parameter(&"pool_black", 1.0)
+	mat.set_shader_parameter(&"lantern_pos", global_position + LANTERN)
+	water_material = mat
 	var plane: PlaneMesh = PlaneMesh.new()
 	plane.size = Vector2(80.0, 120.0)
 	plane.subdivide_width = 1
@@ -287,7 +419,6 @@ func _build_tower_and_altar() -> void:
 	var altar: Node3D = _place(PROP % ["kenney-graveyard-kit", "kenney-graveyard-kit", "kenney-graveyard-kit", "altar-stone"],
 			Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 2.2), Vector3(0.0, 0.0, TOWER_Z)))
 	altar.name = "Altar"
-	_station(&"PROMPT_DREAM_ALTAR", &"DREAM_ALTAR", Vector3(0.0, 0.7, TOWER_Z), 1.9)
 	_candles(Vector3(-0.6, 1.07, TOWER_Z))
 	_candles(Vector3(0.6, 1.07, TOWER_Z))
 
@@ -303,8 +434,6 @@ func _build_pews() -> void:
 		for sx: float in [-1.0, 1.0]:
 			_pew(Vector3(sx * 2.6, 0.0, z))
 		z -= 3.0
-	# The station pew: the left one at PEW_Z (the loop above puts one there).
-	_station(&"PROMPT_DREAM_PEW", &"DREAM_PEW", Vector3(-2.6, 0.6, PEW_Z + 1.0), 1.7)
 
 
 ## A bench of planks, standing in the water.
@@ -313,7 +442,7 @@ func _pew(at: Vector3) -> void:
 	var pew: Node3D = Node3D.new()
 	pew.name = "Pew"
 	pew.position = at
-	add_child(pew)
+	_static_root.add_child(pew)
 	_mesh_box(pew, Vector3(2.2, 0.08, 0.5), Vector3(0.0, 0.45, 0.0), mat)
 	_mesh_box(pew, Vector3(2.2, 0.55, 0.07), Vector3(0.0, 0.8, 0.28), mat)
 	_mesh_box(pew, Vector3(0.08, 0.45, 0.5), Vector3(-1.05, 0.22, 0.0), mat)
@@ -334,7 +463,7 @@ func _build_font() -> void:
 	bowl_node.material_override = stone
 	bowl_node.layers = RENDER_LAYER
 	bowl_node.position = Vector3(0.0, 1.85, FONT_Z)
-	add_child(bowl_node)
+	_static_root.add_child(bowl_node)
 	var pool: CylinderMesh = CylinderMesh.new()
 	pool.top_radius = 0.5
 	pool.bottom_radius = 0.5
@@ -352,7 +481,13 @@ func _build_font() -> void:
 	pool_node.material_override = pool_mat
 	pool_node.layers = RENDER_LAYER
 	pool_node.position = Vector3(0.0, 1.97, FONT_Z)
-	add_child(pool_node)
+	_static_root.add_child(pool_node)
+
+
+## The three places that speak, in the order of the walk's stations.
+func _build_stations() -> void:
+	_station(&"PROMPT_DREAM_ALTAR", &"DREAM_ALTAR", Vector3(0.0, 0.7, TOWER_Z), 1.9)
+	_station(&"PROMPT_DREAM_PEW", &"DREAM_PEW", Vector3(-2.6, 0.6, PEW_Z + 1.0), 1.7)
 	_station(&"PROMPT_DREAM_FONT", &"DREAM_FONT", Vector3(0.0, 1.5, FONT_Z), 1.7)
 
 
@@ -416,10 +551,10 @@ func _build_ui() -> void:
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	subtitle.add_theme_font_size_override(&"font_size", 34)
+	subtitle.add_theme_font_size_override(&"font_size", SUBTITLE_SIZE)
 	subtitle.add_theme_color_override(&"font_color", Color(1.0, 0.86, 0.66))
 	subtitle.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	subtitle.add_theme_constant_override(&"outline_size", 8)
+	subtitle.add_theme_constant_override(&"outline_size", 10)
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	subtitle.modulate.a = 0.0
 	ui.add_child(subtitle)
@@ -452,17 +587,8 @@ func _kit(piece: String, at: Transform3D) -> Node3D:
 func _place(path: String, at: Transform3D) -> Node3D:
 	var node: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 	node.transform = at
-	add_child(node)
-	_set_layers(node)
+	_static_root.add_child(node)
 	return node
-
-
-func _set_layers(node: Node) -> void:
-	var vi: VisualInstance3D = node as VisualInstance3D
-	if vi != null:
-		vi.layers = RENDER_LAYER
-	for child: Node in node.get_children():
-		_set_layers(child)
 
 
 func _mesh_box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:

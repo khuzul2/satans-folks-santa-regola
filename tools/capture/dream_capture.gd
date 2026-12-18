@@ -9,6 +9,9 @@ var _out: String = ""
 var _main: GameMain
 var _dream: DreamWorld
 var _shots: int = 0
+var _max_ms: float = 0.0
+var _frame_ms: Array[float] = []
+var _last_us: int = 0
 
 
 func _ready() -> void:
@@ -19,6 +22,15 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_usec()
+	if _last_us > 0:
+		var ms: float = float(now - _last_us) / 1000.0
+		_max_ms = maxf(_max_ms, ms)
+		_frame_ms.append(ms)
+	_last_us = now
+
+
 func _run() -> void:
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	add_child(_main)
@@ -27,12 +39,16 @@ func _run() -> void:
 	_main.opening.fade_out_s = 0.1
 	_main.opening.fade_in_s = 0.1
 	WorldEnvironmentController.current().force_state(Enums.Weather.CLEAR, 0)
+	_max_ms = 0.0
+	_frame_ms.clear()
 	_main.sleep_spot.interactable.trigger(_main.player)
 	for i: int in range(600):
 		await get_tree().process_frame
 		if _main.opening.dream_node is DreamWorld:
 			break
 	_dream = _main.opening.dream_node as DreamWorld
+	print("[CAPTURE] enter_hitch_ms=%.1f (worst frame from the bed to the Dream)" % _max_ms)
+	_frame_ms.clear()
 	_dream.idle_timeout_s = 100000.0
 	await _frames(SETTLE_FRAMES)
 	await _shot("nave_from_entry")
@@ -48,6 +64,9 @@ func _run() -> void:
 	await _shot("tower_looking_up")
 	await _stand(Vector3(2.0, 0.0, -2.0), 3.0, 0.2)
 	await _shot("looking_back_to_entry")
+	_frame_ms.sort()
+	if not _frame_ms.is_empty():
+		print("[CAPTURE] dream frame_ms p50=%.2f p95=%.2f max=%.2f n=%d" % [_frame_ms[_frame_ms.size() / 2], _frame_ms[int(_frame_ms.size() * 0.95)], _frame_ms[-1], _frame_ms.size()])
 	_dream.skip()
 	print("[CAPTURE] done shots=%d" % _shots)
 	get_tree().quit()
@@ -75,6 +94,7 @@ func _frames(n: int) -> void:
 
 func _shot(shot_name: String) -> void:
 	await RenderingServer.frame_post_draw
+	print("[CAPTURE] draws=%d prims=%d" % [int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)), int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))])
 	var img: Image = get_viewport().get_texture().get_image()
 	img.save_png("%s/%s.png" % [_out, shot_name])
 	_shots += 1
