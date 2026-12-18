@@ -50,6 +50,7 @@ func _init() -> void:
 	_add("cede", [_key(KEY_Q), _joy(JOY_BUTTON_Y)])
 	_add("bandage", [_key(KEY_H)])
 	_add("drop_light", [_key(KEY_G)])
+	_add("toggle_light", [_key(KEY_L), _joy(JOY_BUTTON_LEFT_SHOULDER)])
 	_add("quick_next", [_mouse(MOUSE_BUTTON_WHEEL_DOWN)])
 	_add("quick_prev", [_mouse(MOUSE_BUTTON_WHEEL_UP)])
 	_add("quick_1", [_key(KEY_1), _joy(JOY_BUTTON_DPAD_UP)])

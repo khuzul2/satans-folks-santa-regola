@@ -15,6 +15,7 @@ var equipped: Dictionary[StringName, StringName] = {}   # slot -> item id; slots
 var coatings: Dictionary[StringName, int] = {}       # weapon id -> charges of coating
 var pennies: int = 12                               # BALANCE (GD 15 economy): Game.new_game sets it from economy.tres start_pennies
 var blood: float = 0.0                               # seconds of blood left on skin and steel
+var lantern_lit: bool = true                         # the left-hand lantern burns (PM1-02); a new game starts lit
 var rent_paid_until: int = 2                         # last day of rent paid. BALANCE (GD 15 economy): Game.new_game sets it from economy.tres rent_prepaid_nights - 1
 
 
@@ -37,6 +38,7 @@ func to_dict() -> Dictionary:
 		"pennies": pennies,
 		"blood": blood,
 		"rent_paid_until": rent_paid_until,
+		"lantern_lit": lantern_lit,
 	}
 
 
@@ -58,4 +60,5 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	out.pennies = JsonUtil.get_int(d, "pennies", 12)
 	out.blood = JsonUtil.get_float(d, "blood")
 	out.rent_paid_until = JsonUtil.get_int(d, "rent_paid_until", 2)
+	out.lantern_lit = JsonUtil.get_bool(d, "lantern_lit", true)
 	return out

@@ -6,7 +6,7 @@ extends Node
 const ACTIONS: Array[StringName] = [
 	InputActions.ATTACK, InputActions.BLOCK, InputActions.SHOVE, InputActions.DODGE,
 	InputActions.JUMP_MANTLE, InputActions.SPRINT, InputActions.CROUCH, InputActions.INTERACT,
-	InputActions.CEDE, InputActions.BANDAGE, InputActions.DROP_LIGHT,
+	InputActions.CEDE, InputActions.BANDAGE, InputActions.DROP_LIGHT, InputActions.TOGGLE_LIGHT,
 	InputActions.QUICK_NEXT, InputActions.QUICK_PREV,
 	InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4,
 ]
