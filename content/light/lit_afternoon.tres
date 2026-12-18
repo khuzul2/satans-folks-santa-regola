@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LightKey" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/light_key.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lit_afternoon"
+hour = 17.0
+hold = 0.0
+sky_top_color = Color(0.4039, 0.4745, 0.5686, 1)
+sky_horizon_color = Color(0.7098, 0.6745, 0.6431, 1)
+sky_energy = 1.0
+fog_color = Color(0.4588, 0.4706, 0.5059, 1)
+fog_energy = 1.2
+fog_density = 0.02353
+visibility = 170.0
+volumetric_density = 0.0047
+sun_color = Color(0.7608, 0.6745, 0.5569, 1)
+sun_energy = 0.85
+ambient_color = Color(0.5176, 0.5922, 0.6980, 1)
+ambient_energy = 0.8

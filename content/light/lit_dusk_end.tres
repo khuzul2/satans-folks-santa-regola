@@ -5,19 +5,19 @@
 [resource]
 script = ExtResource("1")
 id = &"lit_dusk_end"
-hour = 19.6
+hour = 20.3
 hold = 0.0
 sky_top_color = Color(0.0784, 0.0980, 0.1333, 1)
 sky_horizon_color = Color(0.2471, 0.2902, 0.3608, 1)
-sky_energy = 0.6
+sky_energy = 0.8
 fog_color = Color(0.2471, 0.2902, 0.3608, 1)
-fog_energy = 0.2
+fog_energy = 0.12
 fog_density = 0.05
 visibility = 80.0
 volumetric_density = 0.01
-sun_color = Color(0.2471, 0.2902, 0.3608, 1)
-sun_energy = 0.12
+sun_color = Color(0.498, 0.5765, 0.6784, 1)
+sun_energy = 0.03
 moon_color = Color(0.4980, 0.5765, 0.6784, 1)
-moon_energy = 0.004
-ambient_color = Color(0.2275, 0.2745, 0.3451, 1)
-ambient_energy = 0.12
+moon_energy = 0.006
+ambient_color = Color(0.498, 0.5765, 0.6784, 1)
+ambient_energy = 1.15

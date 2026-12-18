@@ -7,6 +7,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 global uniform float g_shadow_level;
 
 // ---- Base ------------------------------------------------------------------------------------------------
@@ -75,6 +76,7 @@ uniform vec3 grass_color : source_color = vec3(0.150, 0.175, 0.062);    // alpin
 uniform vec3 scree_color : source_color = vec3(0.230, 0.205, 0.160);    // dry earth and gravel
 uniform vec3 forest_color : source_color = vec3(0.050, 0.062, 0.038);   // pine black-green floor
 uniform vec4 layer_ref = vec4(0.11, 0.24, 0.1, 0.25);                   // mean linear luma of each ground texture
+uniform float sheen_energy : hint_range(0.0, 0.4) = 0.11;               // night moon sheen of the ruts and verge
 uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
 uniform sampler2D tex_mud_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -187,6 +189,7 @@ void fragment() {
 	bool own_normal = false;
 	float flat_k = 0.0;           // 0..1: how much the wet surface flattens the normal map
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
+	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
 		vec2 warp = vec2(nz_fbm2(v_world_pos.xz * 0.15), nz_fbm2(v_world_pos.xz * 0.15 + 31.0)) - 0.5;
@@ -274,6 +277,7 @@ void fragment() {
 			albedo = mix(albedo, grass_color * (0.7 + 0.6 * nz_value(v_world_pos.xz * 3.0)), hump * 0.55);
 			albedo *= 1.0 - 0.25 * smoothstep(0.75, 1.0, road_c) * road_k;
 			ao_v *= 1.0 - 0.35 * rut;
+			sheen_k = rut * (0.55 + 0.45 * nz_value(v_world_pos.xz * 0.9 + 4.0)) + 0.18 * road_k * smoothstep(0.55, 0.95, road_c);
 			float m1 = nz_fbm2(v_world_pos.xz * 0.021 + 5.3) - 0.5;
 			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
 			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);
@@ -386,7 +390,11 @@ void fragment() {
 
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
-	EMISSION = emission_color * emission_energy;
+	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
+	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
+	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
+	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
+	EMISSION = emission_color * emission_energy + sheen;
 	METALLIC = metal;
 	SPECULAR = specular;
 	AO = mix(1.0, ao_v, ao_strength);
