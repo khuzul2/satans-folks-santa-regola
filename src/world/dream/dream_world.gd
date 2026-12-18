@@ -44,9 +44,9 @@ const AMBER: Color = Color(1.0, 0.62, 0.26)
 ## The water is on its own render layer (19) so the mirror camera can leave it out.
 const WATER_LAYER: int = 1 << 18
 ## Footstep cadence and sway while dreaming: slower and heavier.
-const DREAM_BOB_FREQUENCY_MUL: float = 0.6
-const DREAM_BOB_SWAY_MUL: float = 1.5
-const REFLECTION_SCALE: float = 0.5
+## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
+const DREAM_STRIDE_MUL: float = 1.6
+const REFLECTION_SCALE: float = 0.4
 const SUBTITLE_FADE_IN_S: float = 2.4
 const SUBTITLE_FADE_OUT_S: float = 2.6
 ## The merged church kit, built once (see `_bake`) and shared by every Dream.
@@ -238,6 +238,8 @@ func _begin_look() -> void:
 	if post == null:
 		post = DreamPost.new()
 		add_child(post)
+		if look == DreamLook.Kind.SMOKE:
+			post.material.set_shader_parameter(&"desat", 0.9)
 	if reflection != null:
 		reflection.source = player.camera
 		reflection.water_y = global_position.y
@@ -246,8 +248,9 @@ func _begin_look() -> void:
 	if player.tuning != null and _saved_tuning == null:
 		_saved_tuning = player.tuning
 		var slow: PlayerTuning = player.tuning.duplicate() as PlayerTuning
-		slow.bob_frequency *= DREAM_BOB_FREQUENCY_MUL
-		slow.bob_sway *= DREAM_BOB_SWAY_MUL
+		slow.stride_crouch *= DREAM_STRIDE_MUL
+		slow.stride_walk *= DREAM_STRIDE_MUL
+		slow.stride_sprint *= DREAM_STRIDE_MUL
 		player.tuning = slow
 
 
@@ -619,6 +622,10 @@ func _build_dressing() -> void:
 	dressing = DreamDressing.new()
 	add_child(dressing)
 	dressing.build(look, Vector3(0.0, 0.0, TOWER_Z))
+	if look == DreamLook.Kind.MIRROR:
+		var village: DreamVillage = DreamVillage.new()
+		add_child(village)
+		village.build()
 
 
 func _build_ui() -> void:

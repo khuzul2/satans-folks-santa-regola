@@ -165,6 +165,7 @@ func _build_fragments() -> void:
 		Spec.new(KIT % "window-open-double", 0.9, 2),
 		Spec.new(PROP % [graves, graves, graves, "gravestone-cross-large"], 1.6, 2),
 	]
+	_build_featured(village)
 	for entry: Spec in list:
 		var mesh: ArrayMesh = piece_mesh(entry.mesh)
 		if mesh == null:
@@ -193,6 +194,31 @@ func _build_fragments() -> void:
 			node.position = f.base
 			add_child(node)
 			fragments.append(f)
+
+
+## Fragments placed on purpose, so the standard views have something drifting in them.
+func _build_featured(village: String) -> void:
+	var picks: Array[Spec] = [Spec.new("pew", 1.0, 1), Spec.new(PROP % [village, village, village, "bell"], 2.6, 1)]
+	var spots: Array[Vector3] = [Vector3(-1.9, 2.0, -0.5), Vector3(0.9, 3.7, DreamWorld.TOWER_Z + 3.0)]
+	for i: int in range(picks.size()):
+		var mesh: ArrayMesh = piece_mesh(picks[i].mesh)
+		if mesh == null:
+			continue
+		var node: MeshInstance3D = MeshInstance3D.new()
+		node.name = "Featured"
+		node.mesh = mesh
+		node.layers = DreamWorld.RENDER_LAYER
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.scale = Vector3.ONE * picks[i].scale
+		var f: Fragment = Fragment.new()
+		f.node = node
+		f.base = spots[i]
+		f.phase = 1.0 + float(i) * 2.0
+		f.spin = 0.28 if i == 1 else -0.18
+		f.tilt = 0.08
+		node.position = f.base
+		add_child(node)
+		fragments.append(f)
 
 
 ## A baked, cached mesh of a library model (or of the Dream's pew).

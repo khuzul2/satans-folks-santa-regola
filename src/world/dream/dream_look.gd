@@ -36,7 +36,7 @@ static func kind_name(kind: Kind) -> String:
 
 ## The horizon colour the water and the sky meet in.
 static func horizon_color(kind: Kind) -> Color:
-	return Color(0.14, 0.095, 0.07) if kind == Kind.MIRROR else Color(0.12, 0.09, 0.07)
+	return Color(0.14, 0.095, 0.07) if kind == Kind.MIRROR else Color(0.105, 0.088, 0.078)
 
 
 ## The Environment shown while the Dream is up (pushed over the world's).
@@ -46,6 +46,7 @@ static func environment(kind: Kind) -> Environment:
 	var sky_mat: ShaderMaterial = ShaderMaterial.new()
 	sky_mat.shader = load(SKY_MIRROR if kind == Kind.MIRROR else SKY_SMOKE) as Shader
 	sky_mat.set_shader_parameter(&"horizon_color", horizon_color(kind))
+	sky_mat.set_shader_parameter(&"village_visibility", 0.0)     # the real village hangs there now (DreamVillage)
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_32
 	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -75,7 +76,7 @@ static func environment(kind: Kind) -> Environment:
 		env.ambient_light_color = Color(0.42, 0.30, 0.22)
 		env.ambient_light_energy = 0.9
 		env.fog_light_color = horizon_color(kind)
-		env.fog_density = 0.010
+		env.fog_density = 0.006
 		env.fog_sky_affect = 0.0
 		env.volumetric_fog_density = 0.004
 		env.volumetric_fog_albedo = Color(0.30, 0.22, 0.16)
@@ -83,7 +84,8 @@ static func environment(kind: Kind) -> Environment:
 		env.volumetric_fog_length = 70.0
 		env.volumetric_fog_ambient_inject = 0.2
 	else:
-		env.ambient_light_color = Color(0.40, 0.26, 0.17)
+		env.adjustment_saturation = 0.5
+		env.ambient_light_color = Color(0.34, 0.28, 0.23)
 		env.ambient_light_energy = 0.9
 		env.fog_light_color = horizon_color(kind)
 		env.fog_density = 0.014

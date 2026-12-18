@@ -33,6 +33,7 @@ const HELP: Array[String] = [
 	"state               print the current state",
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
+	"dream_look <mirror|smoke>   which look the next Dream has",
 	"quit                quit the game",
 	"help",
 ]
@@ -91,6 +92,11 @@ func run(cmd: String) -> Array[String]:
 			return _dream(true)
 		"dream_skip":
 			return _dream(false)
+		"dream_look":
+			if args.is_empty():
+				return ["dream_look: %s (usage: dream_look <mirror|smoke>)" % DreamLook.kind_name(DreamLook.default_kind)]
+			DreamLook.default_kind = DreamLook.parse(args[0])
+			return ["dream_look: %s (applies to the next Dream)" % DreamLook.kind_name(DreamLook.default_kind)]
 		"quit":
 			quit_requested = true
 			if tree != null:

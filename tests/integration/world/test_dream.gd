@@ -195,7 +195,7 @@ func test_the_suns_light_mask_is_restored() -> void:
 func test_the_look_is_up_while_dreaming_and_gone_on_waking() -> void:
 	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
 	var tuning_before: PlayerTuning = _main.player.tuning
-	var bob_before: float = tuning_before.bob_frequency
+	var bob_before: float = tuning_before.stride_walk
 	var dream: DreamWorld = await _sleep()
 	await _frames(10)
 	assert_eq(ctrl.override_depth(), 1, "the Dream's environment is pushed")
@@ -203,8 +203,8 @@ func test_the_look_is_up_while_dreaming_and_gone_on_waking() -> void:
 	assert_not_null(dream.post, "the post-process is up")
 	assert_eq(_tree.get_nodes_in_group(DreamPost.GROUP).size(), 1, "one DreamPost")
 	assert_not_null(dream.reflection, "the mirror viewport exists")
-	assert_almost(_main.player.tuning.bob_frequency, bob_before * DreamWorld.DREAM_BOB_FREQUENCY_MUL, 0.0001, "slower footstep cadence")
-	assert_almost(tuning_before.bob_frequency, bob_before, 0.0001, "the shared tuning resource is untouched")
+	assert_almost(_main.player.tuning.stride_walk, bob_before * DreamWorld.DREAM_STRIDE_MUL, 0.0001, "slower footstep cadence")
+	assert_almost(tuning_before.stride_walk, bob_before, 0.0001, "the shared tuning resource is untouched")
 	dream.skip()
 	await _frames(60)
 	assert_eq(ctrl.override_depth(), 0, "the environment override is popped on waking")

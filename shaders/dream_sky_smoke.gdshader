@@ -4,8 +4,8 @@ shader_type sky;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 smoke_dark : source_color = vec3(0.05, 0.038, 0.032);
-uniform vec3 smoke_light : source_color = vec3(0.30, 0.22, 0.17);
+uniform vec3 smoke_dark : source_color = vec3(0.045, 0.040, 0.038);
+uniform vec3 smoke_light : source_color = vec3(0.24, 0.20, 0.175);
 uniform vec3 glow_color : source_color = vec3(1.0, 0.55, 0.2);
 
 const float TAU_C = 6.2831853;
