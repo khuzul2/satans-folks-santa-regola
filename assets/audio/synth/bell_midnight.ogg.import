@@ -3,11 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://cf3nt1i8gat25"
-valid=false
+path="res://.godot/imported/bell_midnight.ogg-8cb4342f6b5e2718ca40a7086f1b9cb9.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/synth/bell_midnight.ogg"
+dest_files=["res://.godot/imported/bell_midnight.ogg-8cb4342f6b5e2718ca40a7086f1b9cb9.oggvorbisstr"]
 
 [params]
 

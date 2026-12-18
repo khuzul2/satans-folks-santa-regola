@@ -12,6 +12,7 @@ Read this, your task brief, and only the document sections your brief names.
 
 - Godot 4.7, strictly typed GDScript (architecture.md §3): never `:=`, typed loop variables, no `int(variant)`, no `randf()` (use `Rng.stream(name)`), no magic balance numbers in code (they go in `content/rules/*.tres`), player-facing text through `tr()`.
 - Never call `sin`, `sign` or another built-in a variable name. `trait` is reserved: say `mark`.
+- In a fresh worktree run `git lfs pull` first (heightmaps, models and textures are LFS), then `python tools/gd.py import` (a cold import of the asset library takes several minutes).
 - Run Godot only through `python tools/gd.py`. Never trust an exit code alone. Godot executable: `%USERPROFILE%\bin\godot47\Godot_v4.7-stable_win64_console.exe`. Blender: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
 - Every script referenced by another has a `class_name`; file name is its snake_case. Commit `.uid` and `.import` files, never `.godot/`.
 - No `TODO` without a task ID.

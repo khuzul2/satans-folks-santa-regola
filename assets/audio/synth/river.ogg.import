@@ -3,11 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://clmrtabbh5aks"
-valid=false
+path="res://.godot/imported/river.ogg-0935b4f201e624d2d0d8e0fc92dfab54.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/synth/river.ogg"
+dest_files=["res://.godot/imported/river.ogg-0935b4f201e624d2d0d8e0fc92dfab54.oggvorbisstr"]
 
 [params]
 

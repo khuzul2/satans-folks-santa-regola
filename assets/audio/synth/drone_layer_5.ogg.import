@@ -3,11 +3,12 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://xkqbcofay0ov"
-valid=false
+path="res://.godot/imported/drone_layer_5.ogg-4ead67dd3ee6934cc5a22ef61b156567.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/audio/synth/drone_layer_5.ogg"
+dest_files=["res://.godot/imported/drone_layer_5.ogg-4ead67dd3ee6934cc5a22ef61b156567.oggvorbisstr"]
 
 [params]
 

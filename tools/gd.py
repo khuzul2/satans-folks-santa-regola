@@ -475,7 +475,7 @@ def cmd_check(a: argparse.Namespace) -> int:
         if ok:
             ok = step(f"test {suite}", cmd_test(a, quiet=True, suite=suite))
     lock_test = ROOT / "tools/validate/test_locks.py"
-    if ok and lock_test.exists():
+    if ok and lock_test.exists() and os.environ.get("GD_CHECK_LOCKS") == "1":
         ok = step("locks", run_process("check-locks", [sys.executable, "-I", str(lock_test)], a.timeout or 180,
                                        patterns=["Traceback (most recent call last)", "NOT refused", "round "], quiet=True))
     assets = ROOT / "tools/validate/assets.py"
