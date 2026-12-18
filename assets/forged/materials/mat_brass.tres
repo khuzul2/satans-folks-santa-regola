@@ -13,3 +13,5 @@ shader_parameter/roughness = 0.50
 shader_parameter/specular = 0.50
 shader_parameter/macro_variation = 0.1
 shader_parameter/metallic = 0.60
+shader_parameter/grime_amount = 0.3
+shader_parameter/rough_floor = 0.0

@@ -179,28 +179,6 @@
    "footprint": 0.0,
    "keepout": "footprint"
   },
-  "grass-wispy-short": {
-   "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_grass-wispy-short_unrigged.glb",
-   "scale": [
-    1.0,
-    1.8
-   ],
-   "spacing": 0.0,
-   "visible_end": 38.0,
-   "footprint": 0.0
-  },
-  "grass-wispy-tall": {
-   "kind": "small",
-   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_grass-wispy-tall_unrigged.glb",
-   "scale": [
-    1.0,
-    1.6
-   ],
-   "spacing": 0.0,
-   "visible_end": 38.0,
-   "footprint": 0.0
-  },
   "bush-common": {
    "kind": "small",
    "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common_unrigged.glb",
@@ -540,9 +518,7 @@
    },
    "palette": 2,
    "mix": {
-    "fern-1": 1.0,
-    "grass-wispy-short": 0.6,
-    "grass-wispy-tall": 0.5
+    "fern-1": 1.0
    }
   },
   {
@@ -629,8 +605,6 @@
    "palette": 2,
    "mix": {
     "fern-1": 0.7,
-    "grass-wispy-short": 0.8,
-    "grass-wispy-tall": 0.6,
     "rock-medium-1": 0.15,
     "rock-medium-2": 0.15,
     "rock-medium-3": 0.15
@@ -710,8 +684,6 @@
    "palette": 2,
    "mix": {
     "fern-1": 0.5,
-    "grass-wispy-short": 1.0,
-    "grass-wispy-tall": 0.8,
     "rock-medium-1": 0.05,
     "rock-medium-2": 0.05,
     "rock-medium-3": 0.05

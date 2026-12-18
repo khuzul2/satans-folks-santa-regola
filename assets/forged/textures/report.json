@@ -5,7 +5,15 @@
     "kuwahara_radius": 4,
     "palette_pull": 0.18,
     "passes": 2,
-    "saturation_cap": 0.35
+    "saturation_cap": 0.35,
+    "set_overrides": {
+      "tex_rock_moss": {
+        "colours": 128,
+        "passes": 1,
+        "pull": 0.1,
+        "r": 1
+      }
+    }
   },
   "sets": {
     "tex_church_stone": {
@@ -348,7 +356,7 @@
     "tex_rock_moss": {
       "material": "mossy-rock",
       "outputs_sha256": {
-        "albedo.png": "de7b24454bf1f281baf38e57b15a9cf487e6737004bf688d2a98ec76aaf41bcc",
+        "albedo.png": "5ccae61f8216cdfae8e80f9d4232ba637c672c8425bbc0f706ebb4b46480e317",
         "ao.png": "056d1d3f16a2095a2e8ad1bd915a12dc7906b27a5e38af2534bb631f28036012",
         "metallic.png": "bfa7504fe79039f4abde0cf41322d20ed50b191d6e936fddc9121fae33a33da7",
         "normal.png": "02352570e567d2a3bebea2948d639da2dc4bdedd059a6d2bc13ef3c983399484",

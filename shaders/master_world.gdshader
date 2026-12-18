@@ -97,6 +97,14 @@ uniform sampler2D tex_cobble_roughness : hint_default_white, filter_linear_mipma
 uniform sampler2D tex_cobble_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 group_uniforms;
 
+// ---- Worn: anti-tiling and "used and dirty" (PM1-L1) -----------------------------------------------------
+group_uniforms worn;
+uniform bool stochastic = true;                                  // hex-tiled albedo on ground layers and triplanar surfaces: no visible repeat
+uniform float grime_amount : hint_range(0.0, 1.0) = 0.6;         // 0 = clean; stains, streaks, soot under ceilings, crevice dirt, scuffed floors
+uniform float rough_floor : hint_range(0.0, 1.0) = 0.5;          // weakest roughness a grimy surface may keep: nothing indoors shines
+uniform float ground_grunge : hint_range(0.0, 1.0) = 0.8;        // terrain: mud, litter and gravel patches, damp stains, dirt in the cobbles
+group_uniforms;
+
 varying vec3 v_world_pos;
 varying vec3 v_world_n;
 varying vec3 v_obj_pos;
@@ -161,6 +169,84 @@ vec3 flat_y_far(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s) {
 	return textureGrad(t, r * p.xz * s2 + vec2(0.37, 0.11), r * dx.xz * s2, r * dy.xz * s2).rgb;
 }
 
+
+// Hex-grid stochastic sampling (Mikkelsen, "Practical Real-Time Hex-Tiling"): each of three overlapping hex cells gets its own random
+// UV offset, so the texture never visibly repeats. Albedo only; normals keep the plain tile (their repeat is not readable).
+vec2 st_hash2(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+vec4 stoch(sampler2D t, vec2 uv, vec2 dx, vec2 dy) {
+	vec2 g = uv * 3.4641016;
+	vec2 sk = vec2(g.x, -0.57735027 * g.x + 1.1547005 * g.y);
+	vec2 base = floor(sk);
+	vec2 f = fract(sk);
+	float fz = 1.0 - f.x - f.y;
+	vec3 w;
+	vec2 v1, v2, v3;
+	if (fz > 0.0) {
+		w = vec3(fz, f.y, f.x);
+		v1 = base; v2 = base + vec2(0.0, 1.0); v3 = base + vec2(1.0, 0.0);
+	} else {
+		w = vec3(-fz, 1.0 - f.y, 1.0 - f.x);
+		v1 = base + vec2(1.0, 1.0); v2 = base + vec2(1.0, 0.0); v3 = base + vec2(0.0, 1.0);
+	}
+	w = w * w;
+	w /= w.x + w.y + w.z;
+	vec4 c = w.x * textureGrad(t, uv + st_hash2(v1), dx, dy);
+	c += w.y * textureGrad(t, uv + st_hash2(v2), dx, dy);
+	c += w.z * textureGrad(t, uv + st_hash2(v3), dx, dy);
+	return c;
+}
+
+// Stochastic sampling fades out with distance (it costs three taps per plane and a far tile repeat is hidden by the macro noise).
+float st_fade(float dist) {
+	return stochastic ? 1.0 - smoothstep(22.0, 45.0, dist) : 0.0;
+}
+
+// tri() for albedo: the dominant planes use the stochastic sampler up close.
+vec4 tri_s(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 w, float s) {
+	vec4 c = vec4(0.0);
+	if (w.x > 0.0) {
+		c += w.x * stoch(t, p.zy * s, dx.zy * s, dy.zy * s);
+	}
+	if (w.y > 0.0) {
+		c += w.y * stoch(t, p.xz * s, dx.xz * s, dy.xz * s);
+	}
+	if (w.z > 0.0) {
+		c += w.z * stoch(t, p.xy * s, dx.xy * s, dy.xy * s);
+	}
+	return c;
+}
+
+vec4 tri_a(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 w, float s, float k) {
+	if (k <= 0.0) {
+		return tri(t, p, dx, dy, w, s);
+	}
+	vec4 a = tri_s(t, p, dx, dy, w, s);
+	return k >= 1.0 ? a : mix(tri(t, p, dx, dy, w, s), a, k);
+}
+
+vec4 flat_a(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s, float k) {
+	if (k <= 0.0) {
+		return flat_y(t, p, dx, dy, s);
+	}
+	vec4 a = stoch(t, p.xz * s, dx.xz * s, dy.xz * s);
+	return k >= 1.0 ? a : mix(flat_y(t, p, dx, dy, s), a, k);
+}
+
+// Normal of a ground layer through the same hex offsets (xy averaged: slightly softer, never repeats).
+vec3 flat_y_normal_s(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s, vec3 n, float depth, float k) {
+	if (k <= 0.0) {
+		return flat_y_normal(t, p, dx, dy, s, n, depth);
+	}
+	vec2 tn = (stoch(t, p.xz * s, dx.xz * s, dy.xz * s).xy * 2.0 - 1.0) * depth;
+	vec3 a = normalize(n + vec3(tn.x, 0.0, tn.y));
+	return k >= 1.0 ? a : mix(flat_y_normal(t, p, dx, dy, s, n, depth), a, k);
+}
+
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
@@ -189,6 +275,7 @@ void fragment() {
 	bool own_normal = false;
 	float flat_k = 0.0;           // 0..1: how much the wet surface flattens the normal map
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
+	float spec_k = 1.0;           // grime dulls the specular
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
@@ -204,7 +291,7 @@ void fragment() {
 		if (use_ctl) {
 			vec2 cuv = (v_world_pos.xz - splat_origin) / splat_size;
 			vec4 ctl = texture(ground_ctl, cuv);
-			float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(v_world_pos.xz * 1.1) - 0.5) * 0.7;
+			float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(v_world_pos.xz * 1.1) - 0.5) * 0.7 + (nz_fbm2(v_world_pos.xz * 0.23 + 8.0) - 0.5) * 2.4 * ground_grunge;
 			float half_w = max(ctl.g * 4.0, 0.5);
 			road_k = (1.0 - smoothstep(-0.45, 0.55, edge_m)) * step(0.01, ctl.g);
 			float dc = abs(edge_m + half_w);
@@ -220,18 +307,26 @@ void fragment() {
 		vec3 wr = woodcut_weights(Ng, 3.0);
 		// pass 1: albedo and AO of the layers that matter, for the height blend
 		float far_k = smoothstep(7.0, 28.0, dist) * 0.55;
+		float stk = st_fade(dist);
+		float nk = stochastic ? 1.0 - smoothstep(12.0, 28.0, dist) : 0.0;
 		vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0), c3 = vec4(0.0);
 		vec4 h = vec4(-1.0);
 		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
 		if (sw.r > 0.004) {
-			c0 = flat_y(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x);
-			c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k) * layer_gain.x;
+			c0 = flat_a(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x, stk);
+			if (stk < 1.0) {
+				c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k * (1.0 - stk));
+			}
+			c0.rgb *= layer_gain.x;
 			a0 = flat_y(tex_mud_ao, v_world_pos, dPx, dPy, ts.x).r;
 			h.r = a0 * 0.6 + luma(c0.rgb) * 0.4;
 		}
 		if (sw.g > 0.004) {
-			c1 = flat_y(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y);
-			c1.rgb = mix(c1.rgb, flat_y_far(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y), far_k) * layer_gain.y;
+			c1 = flat_a(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y, stk);
+			if (stk < 1.0) {
+				c1.rgb = mix(c1.rgb, flat_y_far(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y), far_k * (1.0 - stk));
+			}
+			c1.rgb *= layer_gain.y;
 			a1 = flat_y(tex_forest_floor_ao, v_world_pos, dPx, dPy, ts.y).r;
 			h.g = a1 * 0.6 + luma(c1.rgb) * 0.4;
 		}
@@ -243,13 +338,13 @@ void fragment() {
 		swr.rga *= keep;
 		sw = swr;
 		if (sw.b > 0.004) {
-			c2 = tri(tex_rock_albedo, v_world_pos, dPx, dPy, wr, ts.z);
+			c2 = tri_a(tex_rock_albedo, v_world_pos, dPx, dPy, wr, ts.z, stk);
 			c2.rgb *= layer_gain.z;
 			a2 = tri(tex_rock_ao, v_world_pos, dPx, dPy, wr, ts.z).r;
 			h.b = a2 * 0.6 + luma(c2.rgb) * 0.4;
 		}
 		if (sw.a > 0.004) {
-			c3 = flat_y(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w);
+			c3 = flat_y(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w);   // plain: hex blending smears the stones
 			c3.rgb = mix(c3.rgb, flat_y_far(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w), far_k * 0.5) * layer_gain.w;
 			a3 = flat_y(tex_cobble_ao, v_world_pos, dPx, dPy, ts.w).r;
 			h.a = a3 * 0.6 + luma(c3.rgb) * 0.4;
@@ -284,18 +379,50 @@ void fragment() {
 			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
 			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);
 		}
+		// ground grunge (PM1-L1): the valley floor is never one clean material. Leaf litter in the needle floor, gravel and churned mud
+		// on the track, big damp stains on earth (not on the plaza). The cobbles keep their crisp stones and get small-scale dirt only:
+		// dark joints, a value per stone, moss where the plaza meets the grass, a few soft damp patches under 1.5 m.
+		{
+			vec2 gp = v_world_pos.xz;
+			float earth = 1.0 - bw.a;
+			float damp = smoothstep(0.52, 0.74, nz_value(gp * 0.31 + 17.0)) * earth;
+			float patch_a = smoothstep(0.55, 0.78, nz_value(gp * 0.9 + 41.0));
+			float patch_b = smoothstep(0.58, 0.8, nz_value(gp * 0.55 + 63.0));
+			float speck = nz_value(gp * 11.0);
+			vec3 litter = vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0));
+			vec3 gravel = scree_color * (0.55 + 0.9 * speck);
+			vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
+			vec3 mossc = vec3(0.040, 0.058, 0.024) * (0.7 + 0.8 * speck);
+			float on_road = use_ctl ? road_k : 0.0;
+			float gg = ground_grunge;
+			albedo *= 1.0 - 0.38 * damp * gg;
+			albedo = mix(albedo, litter, patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg);
+			albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg);
+			albedo = mix(albedo, churn, patch_b * on_road * 0.6 * gg);
+			if (bw.a > 0.01) {
+				float joints = 1.0 - smoothstep(0.35, 0.8, a3);
+				albedo = mix(albedo, churn, joints * bw.a * 0.5 * gg);
+				float stone = 0.8 + 0.4 * nz_value(gp * 4.7) + 0.1 * (speck - 0.5);
+				albedo *= mix(1.0, stone, bw.a * gg);
+				float edge_k = (1.0 - smoothstep(0.55, 0.95, sw.a)) * bw.a;
+				albedo = mix(albedo, mossc, clamp(edge_k * (0.45 + 0.9 * nz_value(gp * 2.3 + 3.0)), 0.0, 0.75) * gg);
+				float soft = smoothstep(0.7, 0.86, nz_value(gp * 0.8 + 77.0));
+				albedo *= 1.0 - 0.3 * soft * bw.a * gg;
+				ao_v *= 1.0 - 0.2 * joints * bw.a * gg;
+			}
+		}
 		// pass 2: roughness and normal only of layers that contribute
 		rough = 0.0;
 		vec3 nsum = Ng;
 		if (bw.r > 0.02) {
 			rough += bw.r * flat_y(tex_mud_roughness, v_world_pos, dPx, dPy, ts.x).r;
-			nsum += bw.r * (flat_y_normal(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale) - Ng);
+			nsum += bw.r * (flat_y_normal_s(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale, nk) - Ng);
 		} else {
 			rough += bw.r * 0.9;
 		}
 		if (bw.g > 0.02) {
 			rough += bw.g * flat_y(tex_forest_floor_roughness, v_world_pos, dPx, dPy, ts.y).r;
-			nsum += bw.g * (flat_y_normal(tex_forest_floor_normal, v_world_pos, dPx, dPy, ts.y, Ng, normal_scale) - Ng);
+			nsum += bw.g * (flat_y_normal_s(tex_forest_floor_normal, v_world_pos, dPx, dPy, ts.y, Ng, normal_scale, nk) - Ng);
 		} else {
 			rough += bw.g * 0.9;
 		}
@@ -318,7 +445,7 @@ void fragment() {
 		}
 	} else if (use_triplanar) {
 		float s = 1.0 / tile_metres;
-		vec4 ca = tri(albedo_tex, P, dPx, dPy, w3, s);
+		vec4 ca = tri_a(albedo_tex, P, dPx, dPy, w3, s, st_fade(dist));
 		albedo = ca.rgb;
 		rough = tri(roughness_tex, P, dPx, dPy, w3, s).r * roughness;
 		ao_v = tri(ao_tex, P, dPx, dPy, w3, s).r;
@@ -348,6 +475,44 @@ void fragment() {
 	// grade: palette saturation (and the Shadow level), value gain
 	float sat = saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0));
 	albedo = mix(vec3(luma(albedo)), albedo, sat) * value_gain;
+
+	// worn (PM1-L1): every building, prop and rock is old, lived in and dirty. World-space noise, so nothing repeats with the texture tile.
+	if (grime_amount > 0.001 && !splat_mode) {
+		float gk = grime_amount;
+		vec3 wp = v_world_pos;
+		vec3 nw = normalize(v_world_n);
+		float inst = nz_hash21(floor(MODEL_MATRIX[3].xz * 0.37) + floor(MODEL_MATRIX[3].y * 0.5)); // per object: two identical houses differ
+		float n1 = nz_value(wp.xz * 0.27 + wp.y * 0.8 + inst * 41.0);
+		float n2 = nz_value(wp.xz * 1.7 + wp.y * 2.1 + 13.0);
+		float n3 = nz_value(vec2(wp.x + wp.z, wp.y) * 9.0);
+		albedo *= 1.0 + gk * ((n1 - 0.5) * 0.9 + (n2 - 0.5) * 0.55 + (inst - 0.5) * 0.3);
+		albedo *= mix(vec3(0.94, 1.0, 1.04), vec3(1.1, 1.0, 0.84), clamp(n1 + (inst - 0.5) * 0.7, 0.0, 1.0) * gk + (1.0 - gk) * 0.5);
+		float fine = nz_value(wp.xz * 7.0 + wp.y * 5.3);   // grain that no texture tile carries
+		albedo *= 1.0 + gk * 0.7 * (fine - 0.5);
+		float side = 1.0 - smoothstep(0.35, 0.75, abs(nw.y));
+		float up = smoothstep(0.7, 0.95, nw.y);
+		float down = smoothstep(0.35, 0.75, -nw.y);
+		// water stains: long vertical streaks, strongest low-frequency bands
+		float streak = nz_value(vec2((wp.x + wp.z) * 3.1, wp.y * 0.22) + inst * 17.0);
+		float stain = smoothstep(0.5, 0.78, streak) * side;
+		albedo *= mix(vec3(1.0), vec3(0.62, 0.55, 0.44), stain * 0.75 * gk);
+		// soot: ceilings and the undersides of everything, thinning to the walls, fed by the same noise
+		float soot_k = (down * (0.42 + 0.4 * n2) + side * 0.35 * smoothstep(0.55, 0.85, n1)) * gk;
+		albedo = mix(albedo, soot_color * (0.8 + 0.5 * n3), clamp(soot_k, 0.0, 0.85));
+		// floors and shelves: ground-in dirt, blotchy stains and darker paths worn by feet
+		float blot = smoothstep(0.5, 0.72, nz_value(wp.xz * 1.1 + 5.0));
+		float path = smoothstep(0.62, 0.7, n1) * up;   // worn path: reuse the low-frequency noise
+		albedo *= 1.0 - up * gk * (0.42 * blot + 0.3 * path + 0.12 * n3);
+		albedo = mix(albedo, mud_color * (0.9 + 0.4 * n3), up * gk * 0.2 * smoothstep(0.55, 0.8, n2));
+		// crevice and corner dirt, from the ambient-occlusion map
+		float crev = clamp((1.0 - ao_v) * 1.5, 0.0, 1.0);
+		albedo = mix(albedo, mud_color * 0.8, crev * gk * 0.38);
+		albedo *= 1.0 + 0.22 * gk;   // dirt is local contrast, not a blanket darkening: keep the mean where it was
+		// nothing here shines: rough floor, less specular, dirt is dull
+		rough = max(rough, rough_floor * gk) + 0.18 * gk * (blot * up + stain);
+		rough = mix(rough, 1.0, 0.25 * gk);
+		spec_k = 1.0 - 0.45 * gk;
+	}
 
 	// grime: mud line from the ground up, soot streaks
 	if (mud_line_height > 0.001) {
@@ -398,7 +563,7 @@ void fragment() {
 	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
 	EMISSION = emission_color * emission_energy + sheen;
 	METALLIC = metal;
-	SPECULAR = specular * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet);   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR = specular * spec_k * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet);   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
