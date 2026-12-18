@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+"""gd.py - the only permitted way to start Godot (architecture.md 12.1). Python 3.14, stdlib only, Windows.
+
+It starts the real Godot executable (never the `godot` wrapper on PATH), always adds `--path <repo root>`
+and a `--quit-after` frame limit (except `play`), enforces a wall-clock timeout after which the WHOLE
+process tree is killed (`taskkill /T /F`) and checked for survivors, writes the log (stdout+stderr) to
+`captures/logs/<command>-<timestamp>.log`, and FAILS (exit 1) when the exit code is not 0, the log contains
+`SCRIPT ERROR`, `Parse Error`, `Compile Error` or `Failed to load` (leaked-RID shutdown lines are allowed),
+a required marker line is missing (`[TEST] done` for tests) or `[TEST] done` reports failed>0.
+
+Usage:
+  python tools/gd.py import                         headless --import (rebuild the .godot cache; run after checkout/new class_name)
+  python tools/gd.py test unit|integration|sim|all [--filter X]
+                                                     runs res://tests/framework/run_tests.tscn headless (user args --suite= --filter=)
+  python tools/gd.py capture <name> [--out DIR] [extra args]
+                                                     windowed res://tools/capture/<name>.tscn under the `capture` lock;
+                                                     user args after `--`: --out=<abs DIR> and the extra args
+  python tools/gd.py check                           import, parse every .gd, content validation (if tools/validate/content.tscn),
+                                                     unit+integration tests, tools/validate/assets.py (if present); prints total time
+  python tools/gd.py tool <scene> [extra args]      headless builder scene, e.g. res://tools/world/build_terrain.tscn
+  python tools/gd.py play [scene] [--build]         window for a human, no limit; --build imports first
+  python tools/gd.py forge <script> <recipe> [extra] Blender (--background --factory-startup --python script -- recipe) in a
+                                                     blender-0..2 slot; a script without `import bpy` runs with plain Python
+  python tools/gd.py lock <name> [--wait SEC] [--pid N]
+  python tools/gd.py unlock <name>                  manual locks (e.g. blender_mcp). The lock belongs to --pid (default: the
+                                                     calling shell); when that process dies the lock is taken over.
+Global options (before the command): --timeout SEC overrides the wall-clock limit.
+Environment: GODOT_BIN, BLENDER_BIN override the executables.
+Locks: %LOCALAPPDATA%\\satans-folks\\locks\\<name>.lock = JSON {pid, start_time, cmd}; capture 1, blender-0..2, blender_mcp 1.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from ctypes import wintypes
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOG_DIR = ROOT / "captures" / "logs"
+GODOT_DEFAULT = Path(os.environ.get("USERPROFILE", "")) / "bin" / "godot47" / "Godot_v4.7-stable_win64_console.exe"
+BLENDER_DEFAULT = Path(r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe")
+LOCK_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "satans-folks" / "locks"
+BLENDER_SLOTS = ["blender-0", "blender-1", "blender-2"]
+
+FAIL_PATTERNS = ["SCRIPT ERROR", "Parse Error", "Compile Error", "Failed to load"]
+BLENDER_FAIL_PATTERNS = ["Traceback (most recent call last)", "Error: Python:"]
+ALLOW_PATTERNS = [  # harmless shutdown noise
+    r"ObjectDB instances leaked at exit", r"resources still in use at exit", r"RID allocations? of type",
+    r"RIDs? of type .* leaked", r"Leaked instance", r"Orphan StringName", r"StringName",
+]
+TEST_DONE = re.compile(r"\[TEST\] done total=(\d+) failed=(\d+)")
+
+
+# ----------------------------------------------------------------------------- Windows process helpers
+_k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_k32.OpenProcess.restype = wintypes.HANDLE
+_k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+_k32.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+_k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+_k32.CloseHandle.argtypes = [wintypes.HANDLE]
+
+
+def process_start_time(pid: int) -> int | None:
+    """Creation time (FILETIME ticks) of a live process, or None when it does not exist."""
+    h = _k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not h:
+        return None
+    try:
+        code = wintypes.DWORD()
+        if not _k32.GetExitCodeProcess(h, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+            return None
+        c, e, k, u = (wintypes.FILETIME() for _ in range(4))
+        if not _k32.GetProcessTimes(h, ctypes.byref(c), ctypes.byref(e), ctypes.byref(k), ctypes.byref(u)):
+            return None
+        return (c.dwHighDateTime << 32) | c.dwLowDateTime
+    finally:
+        _k32.CloseHandle(h)
+
+
+def descendants(pid: int) -> list[int]:
+    """PIDs of all descendants of pid (PowerShell CIM; only used on the timeout path)."""
+    ps = ("Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }")
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return []
+    kids: dict[int, list[int]] = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and all(p.isdigit() for p in parts):
+            kids.setdefault(int(parts[1]), []).append(int(parts[0]))
+    found: list[int] = []
+    todo = [pid]
+    while todo:
+        for child in kids.get(todo.pop(), []):
+            if child not in found:
+                found.append(child)
+                todo.append(child)
+    return found
+
+
+def kill_tree(proc: subprocess.Popen) -> str:
+    """Kill proc and all descendants; return '' or a description of survivors."""
+    kids = descendants(proc.pid)
+    victims = {proc.pid: process_start_time(proc.pid)}
+    for k in kids:
+        victims[k] = process_start_time(k)
+    subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+    time.sleep(0.5)
+    alive = [p for p, st in victims.items() if st is not None and process_start_time(p) == st]
+    for p in alive:
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p)], capture_output=True)
+    time.sleep(0.5)
+    alive = [p for p, st in victims.items() if st is not None and process_start_time(p) == st]
+    return f"SURVIVING PIDs {alive}" if alive else ""
+
+
+# ----------------------------------------------------------------------------- locks
+LOCK_LIMITS = {"capture": 1, "blender_mcp": 1}
+
+
+def _lock_path(name: str) -> Path:
+    return LOCK_DIR / f"{name}.lock"
+
+
+def lock_holder_alive(path: Path) -> bool:
+    try:
+        data = json.loads(path.read_text())
+        return process_start_time(int(data["pid"])) == int(data["start_time"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False  # unreadable lock counts as stale
+
+
+def try_lock(name: str, pid: int, cmd: str) -> bool:
+    LOCK_DIR.mkdir(parents=True, exist_ok=True)
+    path = _lock_path(name)
+    for _ in range(3):
+        try:
+            with open(path, "x") as f:
+                json.dump({"pid": pid, "start_time": process_start_time(pid) or 0, "cmd": cmd}, f)
+            return True
+        except FileExistsError:
+            if lock_holder_alive(path):
+                return False
+            print(f"[gd] taking over stale lock '{name}': {path.read_text(errors='replace')}")
+            try:
+                path.unlink()
+            except OSError:
+                pass
+    return False
+
+
+def acquire(names: list[str], pid: int, cmd: str, wait: float) -> str | None:
+    deadline = time.time() + wait
+    announced = False
+    while True:
+        for n in names:
+            if try_lock(n, pid, cmd):
+                return n
+        if time.time() >= deadline:
+            return None
+        if not announced:
+            print(f"[gd] waiting for lock {names} ...")
+            announced = True
+        time.sleep(1.0)
+
+
+def release(name: str) -> None:
+    try:
+        _lock_path(name).unlink()
+    except OSError:
+        pass
+
+
+# ----------------------------------------------------------------------------- running and scanning
+def godot_bin() -> str:
+    exe = os.environ.get("GODOT_BIN") or str(GODOT_DEFAULT)
+    if not Path(exe).exists():
+        sys.exit(f"[gd] Godot executable not found: {exe} (set GODOT_BIN)")
+    return exe
+
+
+def blender_bin() -> str:
+    exe = os.environ.get("BLENDER_BIN") or str(BLENDER_DEFAULT)
+    if not Path(exe).exists():
+        sys.exit(f"[gd] Blender executable not found: {exe} (set BLENDER_BIN)")
+    return exe
+
+
+def log_path(tag: str) -> Path:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    now = datetime.now()
+    return LOG_DIR / f"{tag}-{now.strftime('%Y%m%d-%H%M%S')}-{now.microsecond // 1000:03d}.log"
+
+
+class Result:
+    def __init__(self, tag: str) -> None:
+        self.tag = tag
+        self.ok = True
+        self.reasons: list[str] = []
+        self.log: Path | None = None
+        self.seconds = 0.0
+        self.exit_code: int | None = None
+        self.text = ""
+
+    def fail(self, why: str) -> None:
+        self.ok = False
+        self.reasons.append(why)
+
+
+def scan_hits(path: Path, patterns: list[str]) -> list[str]:
+    allow = [re.compile(p) for p in ALLOW_PATTERNS]
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return []
+    return [ln for ln in text.splitlines() if any(p in ln for p in patterns) and not any(a.search(ln) for a in allow)]
+
+
+def scan_log(text: str, patterns: list[str], require_test_done: bool, required: list[str], res: Result) -> None:
+    allow = [re.compile(p) for p in ALLOW_PATTERNS]
+    hits = [ln for ln in text.splitlines()
+            if any(p in ln for p in patterns) and not any(a.search(ln) for a in allow)]
+    if hits:
+        res.fail(f"{len(hits)} error line(s) in log, first: {hits[0].strip()[:200]}")
+    for marker in required:
+        if marker not in text:
+            res.fail(f"required line '{marker}' missing from log")
+    if require_test_done:
+        m = TEST_DONE.search(text)
+        if not m:
+            res.fail("no '[TEST] done' line in log")
+        elif int(m.group(2)) > 0:
+            res.fail(f"[TEST] done reports failed={m.group(2)}")
+
+
+def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] | None = None,
+                require_test_done: bool = False, required: list[str] | None = None,
+                quiet: bool = False) -> Result:
+    res = Result(tag)
+    res.log = log_path(tag)
+    t0 = time.time()
+    with open(res.log, "wb") as lf:
+        proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        pats = patterns if patterns is not None else FAIL_PATTERNS
+        aborted_at: float | None = None
+        try:
+            while proc.poll() is None:
+                time.sleep(0.5)
+                elapsed = time.time() - t0
+                if elapsed > timeout:
+                    res.fail(f"TIMEOUT after {timeout:.0f}s, process tree killed")
+                    break
+                # A failed script can leave Godot running (or idling until --quit-after); give it 5s, then kill.
+                if aborted_at is None and scan_hits(res.log, pats):
+                    aborted_at = time.time()
+                elif aborted_at is not None and time.time() - aborted_at > 5:
+                    res.fail("error in log and process still running after 5s, process tree killed")
+                    break
+            if proc.poll() is None:
+                surv = kill_tree(proc)
+                if surv:
+                    res.fail(surv)
+                else:
+                    lf.write(b"\n[gd] killed by gd.py; no surviving processes\n")
+        except BaseException:
+            kill_tree(proc)
+            raise
+    res.seconds = time.time() - t0
+    res.exit_code = proc.returncode
+    res.text = res.log.read_text(encoding="utf-8", errors="replace")
+    if res.exit_code != 0 and not res.reasons:
+        res.fail(f"exit code {res.exit_code}")
+    scan_log(res.text, patterns if patterns is not None else FAIL_PATTERNS, require_test_done, required or [], res)
+    report(res, quiet)
+    return res
+
+
+def report(res: Result, quiet: bool = False) -> None:
+    lines = res.text.splitlines()
+    interesting = [ln for ln in lines if "[TEST] fail" in ln or "[TEST] done" in ln or "[PARSE]" in ln]
+    if not interesting:
+        interesting = lines[-4:]
+    verdict = "PASS" if res.ok else "FAIL"
+    print(f"[gd] {res.tag}: {verdict} in {res.seconds:.1f}s (exit {res.exit_code}) log={res.log}")
+    if not quiet or not res.ok:
+        for ln in interesting[:40]:
+            print("     " + re.sub(r"\x1b\[[0-9;]*m", "", ln).rstrip()[:240])
+    for r in res.reasons:
+        print(f"[gd]   reason: {r}")
+
+
+def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
+               import_only: bool = False) -> list[str]:
+    argv = [godot_bin(), "--path", str(ROOT)]
+    if headless:
+        argv.append("--headless")
+    if import_only:
+        argv.append("--import")
+    if quit_after is not None:
+        argv += ["--quit-after", str(quit_after)]
+    if scene:
+        argv.append(scene)
+    if user_args:
+        argv += ["--"] + user_args
+    return argv
+
+
+# ----------------------------------------------------------------------------- commands
+def cmd_import(a: argparse.Namespace, quiet: bool = False) -> Result:
+    return run_process("import", godot_argv(True, 1200, None, [], import_only=True), a.timeout or 300, quiet=quiet)
+
+
+def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = None) -> Result:
+    user = [f"--suite={suite or a.suite}"]
+    if getattr(a, "filter", None):
+        user.append(f"--filter={a.filter}")
+    return run_process(f"test-{suite or a.suite}", godot_argv(True, 30000, "res://tests/framework/run_tests.tscn", user),
+                       a.timeout or 180, require_test_done=True, quiet=quiet)
+
+
+def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
+    user = list(extra)
+    if a.out:
+        user.insert(0, f"--out={Path(a.out).resolve()}")
+    held = acquire(["capture"], os.getpid(), f"capture {a.name}", 900)
+    if held is None:
+        print("[gd] could not get the capture lock")
+        sys.exit(1)
+    try:
+        res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user),
+                          a.timeout or 300)
+    finally:
+        release(held)
+    return res
+
+
+def cmd_tool(a: argparse.Namespace, extra: list[str]) -> Result:
+    scene = a.scene if a.scene.startswith("res://") else "res://" + a.scene.replace("\\", "/")
+    return run_process("tool-" + Path(scene).stem, godot_argv(True, 20000, scene, extra), a.timeout or 300)
+
+
+def cmd_play(a: argparse.Namespace, extra: list[str]) -> int:
+    if a.build and not cmd_import(a).ok:
+        return 1
+    argv = godot_argv(False, None, a.scene, extra)
+    proc = subprocess.Popen(argv, cwd=str(ROOT))
+    try:
+        return proc.wait()
+    except KeyboardInterrupt:
+        kill_tree(proc)
+        return 130
+
+
+def cmd_forge(a: argparse.Namespace, extra: list[str]) -> Result:
+    script = Path(a.script)
+    if not script.is_absolute():
+        script = (Path.cwd() / script) if (Path.cwd() / script).exists() else ROOT / script
+    is_blender = "import bpy" in script.read_text(encoding="utf-8", errors="replace")
+    if not is_blender:
+        return run_process("forge-" + script.stem, [sys.executable, "-I", str(script), a.recipe] + extra,
+                           a.timeout or 600, patterns=["Traceback (most recent call last)"])
+    held = acquire(BLENDER_SLOTS, os.getpid(), f"forge {script.name}", 1800)
+    if held is None:
+        print("[gd] no Blender slot became free")
+        sys.exit(1)
+    try:
+        argv = [blender_bin(), "--background", "--factory-startup", "--python", str(script), "--", a.recipe] + extra
+        return run_process("forge-" + script.stem, argv, a.timeout or 900, patterns=BLENDER_FAIL_PATTERNS)
+    finally:
+        release(held)
+
+
+def cmd_check(a: argparse.Namespace) -> int:
+    t0 = time.time()
+    steps: list[tuple[str, bool]] = []
+
+    def step(name: str, res: Result) -> bool:
+        steps.append((name, res.ok))
+        return res.ok
+
+    ok = step("import", cmd_import(a, quiet=True))
+    if ok:
+        ok = step("parse", run_process("check-parse", godot_argv(True, 20000, "res://tools/validate/parse_all.tscn", []),
+                                       a.timeout or 180, required=["[PARSE] done"], quiet=True))
+    if ok and (ROOT / "tools/validate/content.tscn").exists():
+        ok = step("content", run_process("check-content", godot_argv(True, 20000, "res://tools/validate/content.tscn", []),
+                                         a.timeout or 180, quiet=True))
+    for suite in ("unit", "integration"):
+        if ok:
+            ok = step(f"test {suite}", cmd_test(a, quiet=True, suite=suite))
+    assets = ROOT / "tools/validate/assets.py"
+    if ok and assets.exists():
+        ok = step("assets", run_process("check-assets", [sys.executable, "-I", str(assets)], a.timeout or 180,
+                                        patterns=["Traceback (most recent call last)"], quiet=True))
+    total = time.time() - t0
+    print("[gd] check summary: " + ", ".join(f"{n}={'ok' if s else 'FAIL'}" for n, s in steps))
+    print(f"[gd] check {'PASSED' if ok else 'FAILED'} in {total:.1f}s" + ("" if total < 180 else "  (over the 3 minute target)"))
+    return 0 if ok else 1
+
+
+def cmd_lock(a: argparse.Namespace) -> int:
+    pid = a.pid or os.getppid()
+    held = acquire([a.name], pid, "manual lock", a.wait)
+    if held is None:
+        path = _lock_path(a.name)
+        print(f"[gd] lock '{a.name}' is held: {path.read_text(errors='replace') if path.exists() else '?'}")
+        return 1
+    print(f"[gd] lock '{a.name}' taken for pid {pid}")
+    return 0
+
+
+def cmd_unlock(a: argparse.Namespace) -> int:
+    release(a.name)
+    print(f"[gd] lock '{a.name}' released")
+    return 0
+
+
+def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="replace")
+    ap = argparse.ArgumentParser(prog="gd.py", description="Godot runner (see module docstring)")
+    ap.add_argument("--timeout", type=float, default=0, help="wall-clock timeout in seconds")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("import")
+    t = sub.add_parser("test")
+    t.add_argument("suite", choices=["unit", "integration", "sim", "all"])
+    t.add_argument("--filter", default="")
+    c = sub.add_parser("capture")
+    c.add_argument("name")
+    c.add_argument("--out", default="")
+    sub.add_parser("check")
+    tl = sub.add_parser("tool")
+    tl.add_argument("scene")
+    p = sub.add_parser("play")
+    p.add_argument("scene", nargs="?", default="")
+    p.add_argument("--build", action="store_true")
+    f = sub.add_parser("forge")
+    f.add_argument("script")
+    f.add_argument("recipe")
+    lk = sub.add_parser("lock")
+    lk.add_argument("name")
+    lk.add_argument("--wait", type=float, default=0)
+    lk.add_argument("--pid", type=int, default=0)
+    ul = sub.add_parser("unlock")
+    ul.add_argument("name")
+
+    a, extra = ap.parse_known_args()
+    if a.cmd == "import":
+        return 0 if cmd_import(a).ok else 1
+    if a.cmd == "test":
+        return 0 if cmd_test(a).ok else 1
+    if a.cmd == "capture":
+        return 0 if cmd_capture(a, extra).ok else 1
+    if a.cmd == "check":
+        return cmd_check(a)
+    if a.cmd == "tool":
+        return 0 if cmd_tool(a, extra).ok else 1
+    if a.cmd == "play":
+        return cmd_play(a, extra)
+    if a.cmd == "forge":
+        return 0 if cmd_forge(a, extra).ok else 1
+    if a.cmd == "lock":
+        return cmd_lock(a)
+    return cmd_unlock(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

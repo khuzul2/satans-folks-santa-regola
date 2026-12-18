@@ -1,0 +1,96 @@
+extends Node
+## Test runner. Run via `python tools/gd.py test <unit|integration|sim|all> [--filter X]`.
+## User args: --suite=unit|integration|sim|all  --filter=substring (matches file path or method name).
+
+const SUITES: Dictionary = {
+	"unit": ["res://tests/unit"],
+	"integration": ["res://tests/integration"],
+	"sim": ["res://tests/sim"],
+	"all": ["res://tests/unit", "res://tests/integration"],
+}
+
+var _total: int = 0
+var _failed: int = 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _arg(key: String, default_value: String) -> String:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % key):
+			return a.substr(key.length() + 3)
+	return default_value
+
+
+func _discover(dir_path: String, out: Array[String]) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	var subdirs: Array[String] = []
+	for sub: String in dir.get_directories():
+		subdirs.append(sub)
+	subdirs.sort()
+	var files: Array[String] = []
+	for f: String in dir.get_files():
+		if f.begins_with("test_") and f.ends_with(".gd"):
+			files.append(f)
+	files.sort()
+	for f: String in files:
+		out.append(dir_path.path_join(f))
+	for sub: String in subdirs:
+		_discover(dir_path.path_join(sub), out)
+
+
+func _run() -> void:
+	var suite: String = _arg("suite", "all")
+	var filter: String = _arg("filter", "")
+	var files: Array[String] = []
+	var roots: Array = SUITES.get(suite, [])
+	if roots.is_empty():
+		_record_fail("[TEST] fail runner::suite unknown suite '%s'" % suite)
+	for root: String in roots:
+		_discover(root, files)
+	for path: String in files:
+		await _run_file(path, filter)
+	print("[TEST] done total=%d failed=%d" % [_total, _failed])
+	get_tree().quit(1 if _failed > 0 else 0)
+
+
+func _record_fail(line: String) -> void:
+	_total += 1
+	_failed += 1
+	print(line)
+
+
+func _run_file(path: String, filter: String) -> void:
+	var script: GDScript = load(path) as GDScript
+	if script == null or not script.can_instantiate():
+		_record_fail("[TEST] fail %s::<load> script failed to load or compile" % path)
+		return
+	var names: Array[String] = []
+	for info: Dictionary in script.get_script_method_list():
+		var n: String = info["name"]
+		if n.begins_with("test_") and (filter == "" or path.contains(filter) or n.contains(filter)):
+			names.append(n)
+	names.sort()
+	for method: String in names:
+		var obj: Object = script.new()
+		var tc: TestCase = obj as TestCase
+		if tc == null:
+			_record_fail("[TEST] fail %s::%s does not extend TestCase" % [path, method])
+			continue
+		var t0: int = Time.get_ticks_msec()
+		tc.before_each()
+		await tc.call(method)
+		tc.after_each()
+		var ms: int = Time.get_ticks_msec() - t0
+		_total += 1
+		if tc.failures.is_empty():
+			print("[TEST] pass %s::%s %d" % [path, method, ms])
+		else:
+			_failed += 1
+			print("[TEST] fail %s::%s %d" % [path, method, ms])
+			for m: String in tc.failures:
+				print("    " + m)
