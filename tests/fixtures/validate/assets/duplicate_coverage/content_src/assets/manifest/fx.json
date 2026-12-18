@@ -1,0 +1,37 @@
+{
+ "role": "fx",
+ "entries": [
+  {
+   "id": "fx-web",
+   "source": "web_cc0",
+   "page": "https://example.org/a",
+   "author": "Fixture Author",
+   "license": "CC0 1.0 Universal",
+   "date_read": "2026-01-01",
+   "purpose": "fixture",
+   "downloads": [
+    {
+     "url": "https://example.org/a.bin",
+     "path": "assets/fx/a.bin",
+     "sha256": "eac2a5a0837a324061f4b038b4c0af8c011bf9c47b595cda9459fd9c90651623"
+    }
+   ]
+  },
+  {
+   "id": "fx-web2",
+   "source": "web_cc0",
+   "page": "https://example.org/a",
+   "author": "Fixture Author",
+   "license": "CC0 1.0 Universal",
+   "date_read": "2026-01-01",
+   "purpose": "fixture",
+   "downloads": [
+    {
+     "url": "https://example.org/a.bin",
+     "path": "assets/fx/a.bin",
+     "sha256": "eac2a5a0837a324061f4b038b4c0af8c011bf9c47b595cda9459fd9c90651623"
+    }
+   ]
+  }
+ ]
+}

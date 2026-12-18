@@ -1,0 +1,23 @@
+{
+ "role": "fx",
+ "entries": [
+  {
+   "id": "fx-tripo",
+   "source": "tripo_paid",
+   "source_image": "content_src/x.png",
+   "source_origin": "own render",
+   "settings": {
+    "q": 1
+   },
+   "route": "web_ui",
+   "task_id": "t1",
+   "date": "2026-01-01",
+   "cost_credits": 40,
+   "blend": "content_src/models/x.blend",
+   "files": [
+    "assets/fx/t.bin"
+   ],
+   "purpose": "p"
+  }
+ ]
+}

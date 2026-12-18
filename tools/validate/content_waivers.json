@@ -1,0 +1,10 @@
+{
+ "_comment": "Known gaps the content validator reports as `waived` instead of failing. Each entry names the task that removes it; delete the entry then. Nothing else may be added without the director.",
+ "text_keys": {
+  "DEED_*_NAME": "Deed names have no rows in content_src/text/*.csv yet: the texts are written by the writer role (M4 text pass); found by M0-11."
+ },
+ "references": {
+  "plc_test_home": "content/schedules/sch_sample.tres is test data that points at PlaceDefs living in tests/fixtures/schedules/; move the sample to tests/fixtures or add the places (owner: M1-13 clock/schedules).",
+  "plc_test_forge": "same as plc_test_home"
+ }
+}
