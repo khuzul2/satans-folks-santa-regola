@@ -950,7 +950,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged); OVERRIDE for this set: Kuwahara r1 x1, 128 colours, palette pull 0.10 (PM1-L1: the r4 x2 look posterised granite into camouflage)",
    "files": [
     "assets/forged/textures/tex_rock_moss/albedo.png",
     "assets/forged/textures/tex_rock_moss/ao.png",

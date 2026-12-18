@@ -21,6 +21,7 @@ Read this, your task brief, and only the document sections your brief names.
 
 - Add or extend tests; run `python tools/gd.py check` and quote the `[TEST] done` line.
 - Anything visible: make captures with `tools/capture/` and **open the PNGs and look at them**. Describe what is wrong before what is right.
+- **The human uses this computer while you work.** Never open a visible game window: tests and builders run headless; `gd.py capture` renders in an off-screen, unfocusable window by default; bots and the playtest harness run with `gd.py play --background`. Only `gd.py play` without `--background` (a window for the human) may show. Rendering cannot run with `--headless` (no GPU renderer), so captures still use the GPU.
 - Never claim something works without running it.
 
 ## Safety

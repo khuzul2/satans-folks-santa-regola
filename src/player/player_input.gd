@@ -23,11 +23,13 @@ func setup(t: PlayerTuning) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
-	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BackgroundMode.active():
 		_mouse_motion += motion.relative
 
 
 func capture_mouse(captured: bool) -> void:
+	if BackgroundMode.active():
+		return  # bot runs never take the person's mouse
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
 
 

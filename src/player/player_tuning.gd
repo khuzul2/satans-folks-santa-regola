@@ -67,15 +67,26 @@ extends Resource
 @export var mouse_radians_per_pixel: float = 0.0022
 @export var pad_look_rad_per_s: float = 3.0
 @export var pitch_limit_deg: float = 85.0
-@export var bob_amplitude: float = 0.04
-@export var bob_sway: float = 0.02
-@export var bob_frequency: float = 1.9     # cycles per metre
+@export var bob_dip_crouch: float = 0.006  # head dip depth per footfall (m); the step length is the stride_* of Noise
+@export var bob_dip_walk: float = 0.012
+@export var bob_dip_sprint: float = 0.022
+@export var bob_sway: float = 0.006        # lateral sway per stride at walk (m)
+@export var bob_roll_deg: float = 0.25     # roll with the sway at walk
+@export var bob_ease_s: float = 0.25       # intensity eases in and out over this long
+@export var bob_min_speed: float = 0.3     # below this the feet are still
+@export var bob_settle_speed: float = 2.0  # m/s the unfinished step is completed at after stopping
+@export var bob_coyote_s: float = 0.1      # the bob carries on across a brief loss of the floor
 @export var landing_dip_per_speed: float = 0.012
 @export var landing_dip_max: float = 0.18
 @export var landing_min_speed: float = 4.0
-@export var landing_recover_speed: float = 1.2
+@export var landing_spring_hz: float = 4.5   # the landing dip follows a critically damped spring in and out
+@export var landing_hold_s: float = 0.1
 
 @export_group("Hand lantern")
+@export var lantern_swing_y: float = 0.012       # m: the lantern dips with each footfall, a little deeper than the head, and lags it
+@export var lantern_swing_x: float = 0.008       # m per stride
+@export var lantern_swing_roll_deg: float = 1.5
+@export var lantern_swing_lag: float = 0.12      # steps the lantern trails the footfall by
 @export var lantern_energy: float = 6.0          # the held light must read on a dark road; the forged scene's 1.0 is for display
 @export var lantern_range: float = 10.0          # m; useful reach on the road at 20:00 is about 8 m
 @export var lantern_scale: float = 0.72          # viewmodel size against the forged mesh (0.33 m)

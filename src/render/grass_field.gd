@@ -1,0 +1,387 @@
+class_name GrassField
+extends Node3D
+## Dense ground cover around the camera (PM1-L5, art-direction.md forest row). Three levels of baked clump patches
+## (GrassMeshBuilder) in MultiMeshes per cell; shaders/grass.gdshader puts every clump on the terrain from the height
+## texture and decides what grows there from the splat, ground_ctl and footprint masks, so nothing is baked in y and the
+## field follows whatever HeightField says. Cells are created lazily around the camera and switched by distance; the
+## player pushes blades aside; wind and wetness are the global shader parameters.
+
+const SHADER_PATH: String = "res://shaders/grass.gdshader"
+const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
+const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
+const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
+const FERN_SHADER_PATH: String = "res://shaders/fern.gdshader"
+const GROUP: StringName = &"grass_field"
+const LODS: int = 3
+const MASK_SIZE: int = 1024
+const NOISE_SIZE: int = 256
+const INSIDE_MARGIN_M: float = 0.25
+const RING_WIDTH_M: float = 1.3
+const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
+const FERN_FRAME: int = 6
+
+var tuning: GrassTuning
+var enabled: bool = true
+var materials: Array[ShaderMaterial] = []
+## [lod][variant] -> ArrayMesh
+var meshes: Array[Array] = []
+## [lod] -> Vector2i cell -> MultiMeshInstance3D
+var cells: Array[Dictionary] = []
+var mask_image: Image
+var built: bool = false
+
+var _field: HeightField
+var _height_tex: ImageTexture
+var _mask_tex: ImageTexture
+var _noise_tex: ImageTexture
+var _timer: float = 0.0
+var _last_cam: Vector3 = Vector3(1.0e9, 0.0, 0.0)
+var _frames: int = 0
+var _player: Node3D = null
+var _has_cells: bool = false
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	top_level = true
+	build()
+
+
+## Loads tuning, textures and the three patch meshes. Safe to call twice.
+func build() -> void:
+	if built:
+		return
+	tuning = load(TUNING_PATH) as GrassTuning
+	_field = HeightField.shared()
+	if tuning == null or _field == null:
+		push_warning("GrassField: no tuning or no height field; no grass")
+		enabled = false
+		return
+	var shader: Shader = load(SHADER_PATH) as Shader
+	var splat: Texture2D = load(SPLAT_PATH) as Texture2D
+	var ctl: Texture2D = load(CTL_PATH) as Texture2D
+	_height_tex = _make_height_texture(_field)
+	mask_image = Image.create(MASK_SIZE, MASK_SIZE, false, Image.FORMAT_RG8)
+	rebuild_mask()
+	_mask_tex = ImageTexture.create_from_image(mask_image)
+	_noise_tex = _make_noise_texture()
+	for lod: int in range(LODS):
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter(&"height_tex", _height_tex)
+		mat.set_shader_parameter(&"splat_map", splat)
+		mat.set_shader_parameter(&"ground_ctl", ctl)
+		mat.set_shader_parameter(&"mask_tex", _mask_tex)
+		mat.set_shader_parameter(&"noise_tex", _noise_tex)
+		mat.set_shader_parameter(&"fade_in", tuning.lod_fade_in[lod])
+		mat.set_shader_parameter(&"fade_out", tuning.lod_fade_out[lod])
+		mat.set_shader_parameter(&"lod_width", tuning.lod_width_scale[lod])
+		mat.set_shader_parameter(&"tuft_density", tuning.tuft_density)
+		mat.set_shader_parameter(&"wall_ring_density", tuning.wall_ring_density)
+		materials.append(mat)
+		var variants: Array = []
+		for variant: int in range(maxi(tuning.mesh_variants, 1)):
+			variants.append(GrassMeshBuilder.build(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod],
+					tuning.lod_blades[lod], tuning.lod_segments[lod], tuning.lod_width_scale[lod], tuning.lod_heads[lod],
+					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
+		meshes.append(variants)
+		cells.append({})
+	built = true
+
+
+## Two seamless fbm fields (R, G), eight features across the 256 px tile: the shader's cheap world noise.
+static func _make_noise_texture() -> ImageTexture:
+	var chans: Array[Image] = []
+	for seed_value: int in [11, 47]:
+		var n: FastNoiseLite = FastNoiseLite.new()
+		n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		n.seed = seed_value
+		n.frequency = 8.0 / float(NOISE_SIZE)
+		n.fractal_type = FastNoiseLite.FRACTAL_FBM
+		n.fractal_octaves = 2
+		chans.append(n.get_seamless_image(NOISE_SIZE, NOISE_SIZE, false, false, 0.1))
+	var img: Image = Image.create(NOISE_SIZE, NOISE_SIZE, false, Image.FORMAT_RG8)
+	for y: int in range(NOISE_SIZE):
+		for x: int in range(NOISE_SIZE):
+			var r: float = clampf((chans[0].get_pixel(x, y).r - 0.5) * 1.7 + 0.5, 0.0, 1.0)
+			var g: float = clampf((chans[1].get_pixel(x, y).r - 0.5) * 1.7 + 0.5, 0.0, 1.0)
+			img.set_pixel(x, y, Color(r, g, 0.0, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_height_texture(field: HeightField) -> ImageTexture:
+	var img: Image = Image.create_from_data(TerrainConsts.SAMPLES, TerrainConsts.SAMPLES, false, Image.FORMAT_RF,
+			field.heights.to_byte_array())
+	return ImageTexture.create_from_image(img)
+
+
+## Footprints of the buildings (their IndoorZone boxes) and the holes, painted at 1 m: R 1 inside (a hair outside the
+## walls), 0.5 in a ring around the walls where tufts may grow; G the holes.
+func rebuild_mask() -> void:
+	if mask_image == null:
+		return
+	mask_image.fill(Color(0.0, 0.0, 0.0, 1.0))
+	var root: Node = get_tree().root if is_inside_tree() else null
+	if root != null:
+		for zone: IndoorZone in _find_zones(root):
+			for child: Node in zone.get_children():
+				var shape_node: CollisionShape3D = child as CollisionShape3D
+				if shape_node == null:
+					continue
+				var box: BoxShape3D = shape_node.shape as BoxShape3D
+				if box != null:
+					_paint_box(shape_node.global_transform, box.size)
+	for rect: Rect2 in _field.hole_rects:
+		_paint_rect(rect.grow(0.5), 1)
+	if _mask_tex != null:
+		_mask_tex.update(mask_image)
+
+
+static func _find_zones(node: Node) -> Array[IndoorZone]:
+	var out: Array[IndoorZone] = []
+	var zone: IndoorZone = node as IndoorZone
+	if zone != null:
+		out.append(zone)
+	for child: Node in node.get_children():
+		out.append_array(_find_zones(child))
+	return out
+
+
+func _paint_box(xf: Transform3D, size: Vector3) -> void:
+	var half: Vector2 = Vector2(size.x * xf.basis.x.length(), size.z * xf.basis.z.length()) * 0.5
+	var yaw: float = atan2(-xf.basis.x.z, xf.basis.x.x)
+	var centre: Vector2 = Vector2(xf.origin.x, xf.origin.z)
+	var reach: float = half.length() + RING_WIDTH_M + 1.0
+	var x0: int = floori(centre.x - reach + TerrainConsts.WORLD_HALF)
+	var x1: int = ceili(centre.x + reach + TerrainConsts.WORLD_HALF)
+	var z0: int = floori(centre.y - reach + TerrainConsts.WORLD_HALF)
+	var z1: int = ceili(centre.y + reach + TerrainConsts.WORLD_HALF)
+	var cs: float = cos(-yaw)
+	var sn: float = sin(-yaw)
+	for pz: int in range(maxi(z0, 0), mini(z1, MASK_SIZE - 1) + 1):
+		for px: int in range(maxi(x0, 0), mini(x1, MASK_SIZE - 1) + 1):
+			var d: Vector2 = Vector2(float(px) + 0.5 - TerrainConsts.WORLD_HALF, float(pz) + 0.5 - TerrainConsts.WORLD_HALF) - centre
+			var local: Vector2 = Vector2(d.x * cs - d.y * sn, d.x * sn + d.y * cs)
+			var q: Vector2 = local.abs() - half
+			var sdf: float = maxf(q.x, q.y) if (q.x < 0.0 and q.y < 0.0) else q.maxf(0.0).length()
+			var value: float = 0.0
+			if sdf < INSIDE_MARGIN_M:
+				value = 1.0
+			elif sdf < RING_WIDTH_M:
+				value = 0.5
+			if value > 0.0:
+				var c: Color = mask_image.get_pixel(px, pz)
+				if value > c.r:
+					c.r = value
+					mask_image.set_pixel(px, pz, c)
+
+
+func _paint_rect(rect: Rect2, channel: int) -> void:
+	var x0: int = maxi(floori(rect.position.x + TerrainConsts.WORLD_HALF), 0)
+	var x1: int = mini(ceili(rect.end.x + TerrainConsts.WORLD_HALF), MASK_SIZE - 1)
+	var z0: int = maxi(floori(rect.position.y + TerrainConsts.WORLD_HALF), 0)
+	var z1: int = mini(ceili(rect.end.y + TerrainConsts.WORLD_HALF), MASK_SIZE - 1)
+	for pz: int in range(z0, z1 + 1):
+		for px: int in range(x0, x1 + 1):
+			var c: Color = mask_image.get_pixel(px, pz)
+			if channel == 1:
+				c.g = 1.0
+			mask_image.set_pixel(px, pz, c)
+
+
+func _process(delta: float) -> void:
+	if not built or not enabled:
+		return
+	_frames += 1
+	if REBUILD_MASK_FRAMES.has(_frames):
+		rebuild_mask()
+	if _frames == FERN_FRAME:
+		restyle_ferns()
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	_push_player()
+	_timer += delta
+	var cp: Vector3 = cam.global_position
+	var moved: float = Vector2(cp.x - _last_cam.x, cp.z - _last_cam.z).length()
+	if _has_cells and _timer < tuning.update_interval_s and moved < 2.0:
+		return
+	_timer = 0.0
+	_last_cam = cp
+	update_cells(Vector2(cp.x, cp.z), not _has_cells)
+	_has_cells = true
+
+
+func _push_player() -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	var v: Vector4 = Vector4(0.0, -1000.0, 0.0, 0.0)
+	if _player != null:
+		var p: Vector3 = _player.global_position
+		v = Vector4(p.x, p.y, p.z, tuning.player_push_radius_m)
+	for mat: ShaderMaterial in materials:
+		mat.set_shader_parameter(&"player_pos", v)
+
+
+## Creates the cells that are in range of `centre` (x, z) and shows exactly those; frees the ones far away.
+## `unlimited` builds every missing cell now (the first update); otherwise tuning.cells_per_frame per call, nearest first.
+func update_cells(centre: Vector2, unlimited: bool = false) -> void:
+	var made: int = 0
+	for lod: int in range(LODS):
+		var cs: float = tuning.lod_cell_m[lod]
+		var out_end: float = tuning.lod_fade_out[lod].y
+		var in_begin: float = tuning.lod_fade_in[lod].x
+		var reach: int = ceili((out_end + cs) / cs)
+		var cc: Vector2i = Vector2i(floori(centre.x / cs), floori(centre.y / cs))
+		var wanted: Array[Vector2i] = []
+		for dz: int in range(-reach, reach + 1):
+			for dx: int in range(-reach, reach + 1):
+				var key: Vector2i = cc + Vector2i(dx, dz)
+				var rect: Rect2 = Rect2(Vector2(key) * cs, Vector2(cs, cs))
+				var near_d: float = _rect_near(rect, centre)
+				var far_d: float = _rect_far(rect, centre)
+				if near_d <= out_end and far_d >= in_begin:
+					wanted.append(key)
+		wanted.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+			return (Vector2(a) + Vector2(0.5, 0.5)).distance_squared_to(centre / cs) < (Vector2(b) + Vector2(0.5, 0.5)).distance_squared_to(centre / cs))
+		var lod_cells: Dictionary = cells[lod]
+		var shown: Dictionary = {}
+		for key: Vector2i in wanted:
+			shown[key] = true
+			if not lod_cells.has(key):
+				if not unlimited and made >= tuning.cells_per_frame:
+					continue
+				lod_cells[key] = _make_cell(lod, key)
+				made += 1
+		for key: Variant in lod_cells.keys():
+			var k: Vector2i = key
+			var inst: MultiMeshInstance3D = lod_cells[k]
+			inst.visible = shown.has(k)
+			if not shown.has(k):
+				var rect2: Rect2 = Rect2(Vector2(k) * cs, Vector2(cs, cs))
+				if _rect_near(rect2, centre) > out_end + tuning.free_beyond_m:
+					inst.queue_free()
+					lod_cells.erase(k)
+
+
+static func _rect_near(rect: Rect2, p: Vector2) -> float:
+	var cx: float = clampf(p.x, rect.position.x, rect.end.x)
+	var cz: float = clampf(p.y, rect.position.y, rect.end.y)
+	return Vector2(cx, cz).distance_to(p)
+
+
+static func _rect_far(rect: Rect2, p: Vector2) -> float:
+	var fx: float = maxf(absf(p.x - rect.position.x), absf(p.x - rect.end.x))
+	var fz: float = maxf(absf(p.y - rect.position.y), absf(p.y - rect.end.y))
+	return Vector2(fx, fz).length()
+
+
+func _make_cell(lod: int, key: Vector2i) -> MultiMeshInstance3D:
+	var cs: float = tuning.lod_cell_m[lod]
+	var patch: float = tuning.lod_patch_m[lod]
+	var per_side: int = maxi(roundi(cs / patch), 1)
+	var variants: Array = meshes[lod]
+	var mesh: ArrayMesh = variants[posmod(key.x * 3 + key.y * 5, variants.size())]
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = mesh
+	mm.instance_count = per_side * per_side
+	var origin: Vector2 = Vector2(key) * cs
+	var half: Vector3 = Vector3(patch * 0.5, 0.0, patch * 0.5)
+	var i: int = 0
+	for pz: int in range(per_side):
+		for px: int in range(per_side):
+			var id: float = float(key.x * 7919 + key.y * 104729 + (pz * per_side + px) * 31 + lod * 977)
+			var quarter: int = floori(GrassMeshBuilder.hash01(id * 1.3) * 4.0)
+			var basis: Basis = Basis(Vector3.UP, float(quarter) * PI * 0.5)
+			var corner: Vector3 = Vector3(origin.x + float(px) * patch, 0.0, origin.y + float(pz) * patch)
+			mm.set_instance_transform(i, Transform3D(basis, corner + half - basis * half))
+			mm.set_instance_custom_data(i, Color(GrassMeshBuilder.hash01(id * 2.1), GrassMeshBuilder.hash01(id * 3.3),
+					GrassMeshBuilder.hash01(id * 4.7), GrassMeshBuilder.hash01(id * 5.9)))
+			i += 1
+	var lo: float = 1.0e9
+	var hi: float = -1.0e9
+	for sz: int in range(5):
+		for sx: int in range(5):
+			var h: float = _field.height_at(origin.x + cs * float(sx) / 4.0, origin.y + cs * float(sz) / 4.0)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+	mm.custom_aabb = AABB(Vector3(origin.x - 1.5, lo - 2.0, origin.y - 1.5), Vector3(cs + 3.0, hi - lo + 4.0, cs + 3.0))
+	var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	inst.name = "g%d_%d_%d" % [lod, key.x, key.y]
+	inst.multimesh = mm
+	inst.material_override = materials[lod]
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	inst.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	add_child(inst)
+	return inst
+
+
+## Number of cells currently shown (draw calls the field costs before frustum culling).
+func shown_cells() -> int:
+	var n: int = 0
+	for lod_cells: Dictionary in cells:
+		for inst: Variant in lod_cells.values():
+			var mmi: MultiMeshInstance3D = inst
+			if mmi.visible:
+				n += 1
+	return n
+
+
+## CPU mirror of the shader's deterministic density terms (no noise): the share of ground that may carry full cover
+## at world (x, z), 0..1. Tests use it to hold roads, ruts, cobbles and building floors clear.
+static func base_density(x: float, z: float, splat: Image, ctl: Image, mask: Image, tuft: float, wall_ring: float) -> float:
+	var px: int = clampi(floori(x + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1)
+	var pz: int = clampi(floori(z + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1)
+	var sw: Color = splat.get_pixel(px, pz)
+	var total: float = maxf(sw.r + sw.g + sw.b + sw.a, 0.0001)
+	var c: Color = ctl.get_pixel(px, pz)
+	var m: Color = mask.get_pixel(px, pz)
+	var edge_m: float = c.r * 8.0 - 3.0
+	var road_k: float = (1.0 - smoothstep(-0.2, 0.7, edge_m)) if c.g > 0.01 else 0.0
+	var dens: float = 1.0
+	dens *= 1.0 - smoothstep(0.25, 0.75, sw.b / total)
+	if c.g > 0.01:
+		dens *= smoothstep(0.5, 2.4, edge_m)
+	var yard: float = (sw.r / total) * (1.0 - road_k)
+	var cobble: float = sw.a / total
+	var sparse: float = maxf(smoothstep(0.35, 0.8, yard), smoothstep(0.3, 0.9, cobble)) * (1.0 - road_k)
+	dens = lerpf(dens, tuft * 1.9, sparse)
+	var inside_k: float = smoothstep(0.62, 0.88, m.r)
+	var ring_k: float = smoothstep(0.12, 0.4, m.r) * (1.0 - inside_k)
+	dens = lerpf(dens, wall_ring * 1.6, ring_k)
+	dens *= 1.0 - inside_k
+	dens *= 1.0 - smoothstep(0.3, 0.6, m.g)
+	return clampf(dens, 0.0, 1.0)
+
+
+## The vegetation field's fern MultiMeshes get the foliage shader (kit albedo, desaturated, sway, translucency): the
+## recipe and the VegetationField are not touched.
+func restyle_ferns() -> int:
+	var shader: Shader = load(FERN_SHADER_PATH) as Shader
+	var done: int = 0
+	for node: Node in _find_fern_nodes(get_tree().root):
+		var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
+		if mmi == null or mmi.multimesh == null or mmi.multimesh.mesh == null:
+			continue
+		var mesh: Mesh = mmi.multimesh.mesh
+		var src: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = shader
+		if src != null:
+			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
+			mat.set_shader_parameter(&"tint", src.albedo_color)
+		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
+		mmi.material_override = mat
+		done += 1
+	return done
+
+
+static func _find_fern_nodes(node: Node) -> Array[Node]:
+	var out: Array[Node] = []
+	if node is MultiMeshInstance3D and node.name.begins_with("fern-"):
+		out.append(node)
+	for child: Node in node.get_children():
+		out.append_array(_find_fern_nodes(child))
+	return out
