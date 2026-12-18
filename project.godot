@@ -16,6 +16,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 
 [autoload]
 
+DataPack="*res://src/autoload/data_pack.gd"
 Log="*res://src/autoload/log.gd"
 Settings="*res://src/autoload/settings.gd"
 Bus="*res://src/autoload/bus.gd"

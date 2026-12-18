@@ -1,0 +1,66 @@
+"""Builds the playable Windows release into builds/windows/.
+
+    python tools/build/build_windows.py [--smoke SECONDS]
+
+1. Exports the "Windows Desktop" preset (export_presets.cfg) to builds/windows/SantaRegola.exe + .pck.
+2. Packs the .gdignore'd world data into builds/windows/world_data.pck (mounted by src/autoload/data_pack.gd).
+3. Optionally runs the build for a few seconds and fails on SCRIPT ERROR or push_error lines.
+Needs the Godot 4.7 export templates installed. The engine path is the one tools/gd.py uses.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import gd  # noqa: E402
+
+OUT = ROOT / "builds" / "windows"
+EXE = OUT / "SantaRegola.exe"
+BAD = re.compile(r"SCRIPT ERROR|^ERROR: (?!.*(leaked at exit|Unreferenced static string|Pages in use exist at exit))")
+
+
+def run(args: list[str]) -> None:
+    print("[build]", " ".join(args[1:]))
+    if subprocess.run(args, cwd=ROOT).returncode != 0:
+        sys.exit(f"[build] FAILED: {' '.join(args[1:])}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--smoke", type=int, default=0, help="run the build this many seconds and scan its log")
+    a = ap.parse_args()
+    godot = os.environ.get("GODOT", str(gd.GODOT_DEFAULT))
+    OUT.mkdir(parents=True, exist_ok=True)
+    run([godot, "--headless", "--path", str(ROOT), "--export-release", "Windows Desktop", str(EXE)])
+    run([godot, "--headless", "--path", str(ROOT), "--script", "res://tools/build/pack_world_data.gd", "--", str(OUT / "world_data.pck")])
+    if a.smoke:
+        log = OUT / "smoke.log"
+        proc = subprocess.Popen([str(EXE), "--log-file", str(log)], cwd=OUT)
+        try:
+            proc.wait(timeout=a.smoke)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["taskkill", "/PID", str(proc.pid)], capture_output=True)  # WM_CLOSE: log flushes
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        if "[GAME] new_game" not in text:
+            sys.exit(f"[build] smoke FAILED: the game did not start ({log})")
+        bad = [l for l in text.splitlines() if BAD.search(l)]
+        for l in bad[:20]:
+            print("[smoke]", l)
+        if bad:
+            sys.exit(f"[build] smoke FAILED: {len(bad)} error lines in {log}")
+        print("[build] smoke ok")
+    print(f"[build] done: {EXE}")
+
+
+if __name__ == "__main__":
+    main()
