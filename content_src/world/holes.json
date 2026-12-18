@@ -1,5 +1,5 @@
 {
- "_comment": "Rectangles (world metres, x east, z south). Heights at vertices inside become NAN in collision; quads touching them are cut from the mesh. test=true marks holes that exist only for the ball test.",
+ "_comment": "Rectangles (world metres, x east, z south). Heights at vertices inside become NAN in collision; quads touching them are cut from the mesh. Game holes only: test holes live in test_holes.json.",
  "holes": [
   {
    "id": "church_crypt_stair",
@@ -8,14 +8,6 @@
    "x1": 10,
    "z1": -26,
    "test": false
-  },
-  {
-   "id": "test_square",
-   "x0": 6,
-   "z0": 10,
-   "x1": 8,
-   "z1": 12,
-   "test": true
   }
  ]
 }

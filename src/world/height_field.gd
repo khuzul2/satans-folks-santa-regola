@@ -11,7 +11,7 @@ var hole_is_test: Array[bool] = []
 var hole_rects: Array[Rect2] = []  # x, z, width, height in world metres
 
 
-static func load_files(height_path: String, holes_path: String) -> HeightField:
+static func load_files(height_path: String, holes_path: String, extra_holes_path: String = "") -> HeightField:
 	var field: HeightField = HeightField.new()
 	var file: FileAccess = FileAccess.open(height_path, FileAccess.READ)
 	if file == null:
@@ -24,11 +24,25 @@ static func load_files(height_path: String, holes_path: String) -> HeightField:
 		return null
 	field.hole_vertex.resize(field.heights.size())
 	field.hole_vertex.fill(0)
+	if not field._apply_holes(holes_path):
+		return null
+	if extra_holes_path != "" and not field._apply_holes(extra_holes_path):
+		return null
+	return field
+
+
+## `include_test_holes` adds test_holes.json; only the physics proofs ask for it.
+static func load_default(include_test_holes: bool = false) -> HeightField:
+	var extra: String = TerrainConsts.TEST_HOLES_PATH if include_test_holes else ""
+	return load_files(TerrainConsts.HEIGHT_PATH, TerrainConsts.HOLES_PATH, extra)
+
+
+func _apply_holes(holes_path: String) -> bool:
 	var text: String = FileAccess.get_file_as_string(holes_path)
 	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("HeightField: bad holes file %s" % holes_path)
-		return null
+		return false
 	var root: Dictionary = parsed
 	var list: Array = root["holes"]
 	for entry: Dictionary in list:
@@ -38,21 +52,34 @@ static func load_files(height_path: String, holes_path: String) -> HeightField:
 		var z1: float = entry["z1"]
 		var is_test: bool = entry["test"]
 		var hole_id: String = entry["id"]
-		field.hole_ids.append(hole_id)
-		field.hole_is_test.append(is_test)
-		field.hole_rects.append(Rect2(x0, z0, x1 - x0, z1 - z0))
+		hole_ids.append(hole_id)
+		hole_is_test.append(is_test)
+		hole_rects.append(Rect2(x0, z0, x1 - x0, z1 - z0))
 		var i0: int = roundi(x0 + TerrainConsts.WORLD_HALF)
 		var i1: int = roundi(x1 + TerrainConsts.WORLD_HALF)
 		var j0: int = roundi(z0 + TerrainConsts.WORLD_HALF)
 		var j1: int = roundi(z1 + TerrainConsts.WORLD_HALF)
 		for j: int in range(j0, j1 + 1):
 			for i: int in range(i0, i1 + 1):
-				field.hole_vertex[j * TerrainConsts.SAMPLES + i] = 1
-	return field
+				hole_vertex[j * TerrainConsts.SAMPLES + i] = 1
+	return true
 
 
-static func load_default() -> HeightField:
-	return load_files(TerrainConsts.HEIGHT_PATH, TerrainConsts.HOLES_PATH)
+## Collision of chunk (ix, iz): heights on the 65x65 vertices, NAN at hole vertices.
+func collision_shape(ix: int, iz: int) -> HeightMapShape3D:
+	var size: int = TerrainConsts.CHUNK_CELLS + 1
+	var data: PackedFloat32Array = PackedFloat32Array()
+	data.resize(size * size)
+	for l: int in range(size):
+		for k: int in range(size):
+			var fi: int = ix * TerrainConsts.CHUNK_CELLS + k
+			var fj: int = iz * TerrainConsts.CHUNK_CELLS + l
+			data[l * size + k] = NAN if is_hole_vertex(fi, fj) else vertex_height(fi, fj)
+	var shape: HeightMapShape3D = HeightMapShape3D.new()
+	shape.map_width = size
+	shape.map_depth = size
+	shape.map_data = data
+	return shape
 
 
 func vertex_height(i: int, j: int) -> float:
