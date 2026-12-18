@@ -231,7 +231,7 @@ func ball_proof(settle_frames: int = 300) -> Dictionary:
 
 func _in_a_hole(pos: Vector3) -> bool:
 	for rect: Rect2 in field.hole_rects:
-		if rect.grow(3.0).has_point(Vector2(pos.x, pos.z)):
+		if rect.grow(15.0).has_point(Vector2(pos.x, pos.z)):
 			return true
 	return false
 
