@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="SinTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/sin_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sin_max = 6
+hold_s = 0.4
+ire_duration_s = 12.0
+ire_exhausted_s = 4.0
+ire_slow_regen_s = 20.0
+ire_trail_s = 60.0
+avarice_duration_s = 20.0
+pride_duration_s = 15.0
+pride_notice_s = 120.0
+murder_ire = 1
+child_murder_ire = 2
+trait_stage1_at = 3
+trait_stage2_at = 5
+temptation_min_sin = 2
+temptation_min_shadow = 3
+temptation_duration_s = 3.0
+band_base = 0.6
+band_per_sin = 0.08
+band_per_shadow = 0.05
+fail_after_s = 0.6
+temptation_cooldown_s = 240.0
+temptations_per_day = 3
+obsessed_gossip_standing_hundredths = -25
+brink_at = 6
+temptation_max_shadow = 5
+murder_ire_cycles_per_stain = 1

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="StandingTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/standing_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+min_hundredths = -200
+max_hundredths = 200
+scapegoat_reset_hundredths = -100
+pillory_s = 60.0
+blood_wash_rain_s = 60.0
+price_modifier_percent = Dictionary[int, int]({
+-2: 25,
+-1: 25,
+0: 0,
+1: -10,
+2: -25
+})
+watchman_fine = 4
+wary_sin_total = 6
+hostile_sin_total = 12
+holy_stamina_regen_multiplier = 0.5
+priest_sense_sin_total = 6
+priest_sense_range = 6.0
+refuse_trade_status = -2
+locked_doors_status = -1
+attack_on_sight_status = -2
+friendly_status = 1
+lie_status = 2

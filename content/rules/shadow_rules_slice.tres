@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ShadowTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shadow_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+thresholds = Array[int]([5, 12])
+start_level = 1
+priest_letter_shadow = 3
+inquisitor_arrival_shadow = 4
+pairs_normal = 3
+pairs_delayed = 4
+delayed_arrival_days = 1
+curfew_shadow = 4
+room_break_in_min_shadow = 3
+room_break_in_after_s = 120.0
+room_break_in_chance = Array[float]([0.15, 0.3, 0.5])
+room_break_in_major_bonus = 0.25
+max_level = 3
+legacy_start_cap = 44
+legacy_carry_divisor = 2

@@ -14,3 +14,7 @@ extends Resource
 @export var room_break_in_after_s: float = 0.0
 @export var room_break_in_chance: Array[float] = []  # per Shadow from room_break_in_min_shadow
 @export var room_break_in_major_bonus: float = 0.0
+# Added in M0-06 (fields only)
+@export var max_level: int = 0                       # highest level reachable by points
+@export var legacy_start_cap: int = 0                # points at the start of the next run never exceed this
+@export var legacy_carry_divisor: int = 0            # half the previous total, rounded down

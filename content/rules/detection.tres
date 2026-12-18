@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="DetectionTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/detection_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+suspicion_investigate = 40.0
+suspicion_alerted = 100.0
+suspicion_max_gain_per_s = 200.0
+gain_base_per_s = 60.0
+decay_per_s = 10.0
+sight_cone_deg = 110.0
+sight_cone_max_deg = 170.0
+sight_range_day = 25.0
+sight_range_night_base = 8.0
+sight_range_night_light = 17.0
+sight_range_lantern = 45.0
+light_floor = 0.15
+light_floor_near = 0.5
+light_floor_near_m = 2.0
+lit_light_min = 0.8
+beast_smell_m = 18.0
+stance_stand = 1.0
+stance_crouch = 0.5
+stance_sprint = 1.5
+guilt_high = 1.0
+guilt_medium = 0.5
+guilt_low = 0.25
+guilt_hood = 0.25
+guilt_cap_suspicion = 60.0
+zeal_per_sin = 0.05
+zeal_per_mark = 0.25
+pride_zeal_multiplier = 2.0
+hearing_crouch_m = 2.0
+hearing_walk_m = 6.0
+hearing_sprint_m = 14.0
+hearing_combat_m = 25.0
+hearing_crank_m = 18.0
+hearing_scream_m = 40.0
+wall_hearing_factor = 0.5
+animal_alarm_m = 8.0
+animal_alarm_noise_m = 25.0
+patrol_min_suspicion = 25.0
+pride_window_s = 120.0
+sin_low_from = 6
+sin_high_from = 12
+zeal_sin_from = 6
+cone_widen_from_sin = 5
+cone_widen_deg_per_sin = 5.0
+trait_light_min = 0.35
+footstep_min_guilt = 0.0

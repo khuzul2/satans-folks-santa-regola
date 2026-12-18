@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="CombatTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/combat_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stamina_max = 100.0
+stamina_regen_per_s = 22.0
+stamina_regen_delay_s = 0.8
+winded_s = 1.5
+parry_window_s = 0.18
+parry_window_arming_sword_s = 0.22
+parry_stamina = 5.0
+parry_stagger_s = 1.2
+riposte_multiplier = 1.5
+ire_damage_multiplier = 2.0
+backstab_knife = 2.0
+backstab_melee = 1.5
+backstab_avarice = 3.0
+head_multiplier = 2.0
+head_stun_s = 1.2
+arm_disarm_damage = 30.0
+leg_slow_damage = 30.0
+leg_knockdown_damage = 60.0
+sever_limb_damage = 40.0
+sever_limb_damage_falchion = 20.0
+stagger_light = 25.0
+stagger_heavy = 60.0
+stagger_shove = 40.0
+stagger_bolt = 100.0
+stagger_blunt_multiplier = 1.5
+poise_default = 100.0
+poise_large = 250.0
+poise_regen_per_s = 30.0
+stagger_duration_s = 1.2
+npc_vs_npc_severity_damage = 18.0
+block_stamina_per_severity = 12.0
+guard_per_severity = 20.0
+fire_damage_per_s = 12.0
+fire_plague_multiplier = 3.0
+bleed_damage_per_s = 3.0
+bleed_duration_s = 5.0
+in_combat_window_s = 8.0
+wound_points_max = 9
+wound_grievous_from = 7
+wound_after_bandage = 6
+glancing_fade_s = 40.0
+bleed_out_s = 45.0
+bandage_s = 10.0
+bandage_walk_speed = 1.0
+wound_minor_from = 3
+wound_major_from = 5
+wound_cap_from_below = 8
+bandage_s_black_veins = 13.0
+inn_heal_to = 2
+inn_heal_s = 30.0
+herbalist_heal_s = 15.0
+minor_regen_multiplier = 0.9
+major_max_stamina_multiplier = 0.75
+major_speed_multiplier = 0.9
+grievous_speed_multiplier = 0.5
+resist_multiplier = 0.25
+weak_multiplier = 3.0
+guard_broken_s = 8.0

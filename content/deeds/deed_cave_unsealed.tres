@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DeedDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/deed_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deed_cave_unsealed"
+name_key = &"DEED_CAVE_UNSEALED_NAME"
+points_unseen = 25
+points_seen = 25
+cap_group = &""
+cap = 0
+standing = -100
+repeat = 0
