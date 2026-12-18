@@ -27,6 +27,12 @@ Soul="*res://src/autoload/soul.gd"
 Saves="*res://src/autoload/saves.gd"
 Audio="*res://src/autoload/audio.gd"
 
+[importer_defaults]
+
+scene={
+"gltf/embedded_image_handling": 3
+}
+
 [debug]
 
 gdscript/warnings/untyped_declaration=2
