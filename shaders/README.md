@@ -1,0 +1,42 @@
+# shaders/
+
+One opaque world surface family (art-direction.md 3, architecture.md 11). Includes live in `inc/`.
+
+| File | What |
+|---|---|
+| `master_world.gdshader` | PBR + woodcut + wetness + grime; UV, triplanar (world or object space) or four-layer **splat** terrain mode |
+| `inc/woodcut.gdshaderinc` | hatch uniforms, stroke selection, `woodcut_light()` (replaces the default light model: Lambert + GGX + hatching) |
+| `inc/noise.gdshaderinc` | procedural value noise (`nz_value`, `nz_fbm2`) |
+| `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |
+| `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
+| `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
+
+Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4). Written only by `WorldEnvironmentController`.
+
+## master_world uniforms
+
+**Base** `albedo_tex`, `normal_tex` (OpenGL), `roughness_tex`, `ao_tex`, `metallic_tex` (all optional, default white: a material with none is a flat colour = `tint`), `tint`, `saturation` (0.55; painted sets are already desaturated, terrain uses 1.0), `value_gain`, `roughness` and `metallic` (multiply the maps; set `metallic` 1.0 for iron), `specular`, `normal_scale`, `ao_strength`, `uv_scale`/`uv_offset`, `macro_variation` (slow brightness drift against tiling).
+**Triplanar** `use_triplanar`, `triplanar_object_space` (true for anything that moves), `tile_metres`, `blend_sharpness`.
+**Woodcut** (in the include) `hatch_strength` 0.30, `hatch_scale` (metres per `tex_hatch` tile), `ink_crevice` 0.25, `ink_fade_start` 6, `ink_fade_end` 18, `ink_color`, `hatch_fill` (how much of the key light the sky fill in shadows is worth; sets how dark strokes get), `hatch_ambient` (hue of that fill, set it to the fog blue), `hatch_light_ref`, `tex_hatch` (assign `assets/forged/textures/tex_hatch/hatch.png`).
+**Wetness** `porosity` (0..1, scales `g_wetness`), `puddle_amount`, `puddle_scale`.
+**Grime** `mud_line_height` (0 = off), `mud_line_noise`, `mud_color`, `soot_amount`, `soot_color`, and the **instance uniform** `ground_y` (world height of the ground at this object; the mud line starts there).
+**Splat** `splat_mode`, `splat_map` (R mud, G forest floor, B rock, A cobble), `splat_origin`, `splat_size`, `splat_tile` (metres per tile per layer), `layer_gain` (brightness per layer), `splat_warp`, `splat_height_contrast`, `tex_<layer>_{albedo,normal,roughness,ao}` for mud, forest_floor, rock, cobble. Rock also takes over on steep faces.
+
+Hatching: strokes show only where a light's `shadow x N.L x energy` is below 0.35, in world (or object) space so they stay glued to the surface, fading out with the ink distances. Directional lights are hatched with a sky-hue fill, local lights thin their own weak light.
+
+## Making a material
+
+```
+python tools/gd.py tool tools/import/make_world_material.tscn -- --set=tex_cobble --out=res://x/cobble.tres --triplanar=1 --tile=2
+python tools/gd.py tool tools/import/make_world_material.tscn -- --terrain=1 --out=res://scenes/world/terrain_master.tres
+```
+In code: `MakeWorldMaterial.make("tex_cobble", {"use_triplanar": true})`.
+
+## Proof
+
+`python tools/gd.py capture look_dev --scene=res://tools/capture/subjects/master_world_board.tscn --hours=12,23 --hatch=0.3 --wet=0 --cam=1.5,1.6,5.2 --look=-0.3,0.9,0 --fov=50`
+(`--std=1` draws the same board with StandardMaterial3D). Terrain: `capture camera_tour --fog=0 --scene=res://tools/capture/subjects/terrain_master_proof.tscn --cameras=res://tools/capture/subjects/terrain_cams.json`. Water, flame, trees: `tools/capture/subjects/effects_board.tscn`.
+
+## Known limits
+
+Puddles and wet gloss need something to reflect (sky or a ReflectionProbe from M1-02); with a flat background they read as smooth patches. Hatching strength scales with the key light, so at night only lantern-lit penumbrae show strokes. Splat rock layer uses 4 triplanar maps; keep the terrain on one material.

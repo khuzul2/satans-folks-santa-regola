@@ -1,0 +1,7 @@
+[
+  {"name": "square_above", "position": [0, 45, 50], "look_at": [0, 0, -10], "hour": 12, "fov": 70},
+  {"name": "square_ground", "position": [0, 2.6, 22], "look_at": [0, 0.5, -8], "hour": 12, "fov": 75},
+  {"name": "road_south", "position": [0, 5.4, 215], "look_at": [0, 3.2, 150], "hour": 12, "fov": 75},
+  {"name": "rock_slope", "position": [-62, 14, 22], "look_at": [-105, 6, -6], "hour": 12, "fov": 70},
+  {"name": "road_dusk", "position": [0, 5.4, 215], "look_at": [0, 3.2, 150], "hour": 19, "fov": 75}
+]
