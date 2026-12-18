@@ -1,0 +1,17 @@
+{
+  "role": "systems",
+  "entries": [],
+  "made": [
+    {
+      "id": "ui_theme_main",
+      "script": "src/ui/ui_theme.gd",
+      "recipe": "hand-authored Theme resource: EB Garamond body 30 px, UnifrakturCook titles, flat dark parchment panels; no generated pixels",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/ui/theme_main.tres"
+      ],
+      "purpose": "the one UI theme (art-direction 12)"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/meta/sleep_spot.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/interactable.gd" id="2"]
+
+[sub_resource type="SphereShape3D" id="Sphere"]
+radius = 1.4
+
+[node name="SleepSpot" type="Node3D" node_paths=PackedStringArray("interactable")]
+script = ExtResource("1")
+interactable = NodePath("Interactable")
+
+[node name="Interactable" type="Area3D" parent="."]
+script = ExtResource("2")
+prompt_key = &"PROMPT_SLEEP"
+
+[node name="Shape" type="CollisionShape3D" parent="Interactable"]
+shape = SubResource("Sphere")

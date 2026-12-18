@@ -1,0 +1,132 @@
+extends TestCase
+## PM1-01: the game shell. New game -> 18:30 on the south road; the bed starts the dream (clock held,
+## placeholder up); finishing it wakes the player on day 1 at 05:00 in the village; pausing stops the clock.
+
+const MAIN: String = "res://scenes/main.tscn"
+const DT: float = 1.0 / 60.0
+
+var _tree: SceneTree
+var _main: GameMain
+var _port: SubViewport      # an own World3D: the game's navigation map and physics space die with it
+
+
+func before_each() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	_port = SubViewport.new()
+	_port.own_world_3d = true
+	_tree.root.add_child(_port)
+	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
+	_port.add_child(_main)
+	_main.opening.fade_out_s = 0.05
+	_main.opening.fade_in_s = 0.05
+	for i: int in range(2400):
+		if _main.is_ready_to_play:
+			break
+		await _tree.physics_frame
+
+
+func after_each() -> void:
+	_tree.paused = false
+	if _port != null:
+		_tree.root.remove_child(_port)
+		_port.free()
+		_port = null
+		_main = null
+		await _frames(3)
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await _tree.physics_frame
+
+
+func _count(node: Node, type_check: Callable) -> int:
+	var n: int = 1 if type_check.call(node) else 0
+	for c: Node in node.get_children():
+		n += _count(c, type_check)
+	return n
+
+
+func test_new_game_starts_on_the_road_at_dusk() -> void:
+	assert_true(_main.is_ready_to_play, "the ground streamed in")
+	assert_almost(Clock.now_hours(), 18.5, 0.05, "opening clock")
+	assert_eq(Clock.day(), 0)
+	assert_false(Clock.is_held(), "the loading hold is released")
+	var p: Player = _main.player
+	assert_almost(p.global_position.x, 0.0, 1.0)
+	assert_almost(p.global_position.z, 470.0, 1.0)
+	assert_true(p.is_on_floor(), "standing on the ground, y=%s ground=%s" % [p.global_position.y, _main.ground_y(p.global_position.x, p.global_position.z)])
+	var fwd: Vector3 = -p.camera.global_basis.z
+	assert_true(fwd.z < -0.99, "facing north (-Z)")
+	assert_eq(_main.opening.stage, OpeningDirector.Stage.ARRIVAL)
+	assert_eq(_count(_main, func(n: Node) -> bool: return n is WorldEnvironment), 1, "one WorldEnvironment")
+	assert_eq(_count(_main, func(n: Node) -> bool: return n is WorldEnvironmentController), 1, "one controller")
+
+
+func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
+	var op: OpeningDirector = _main.opening
+	_main.sleep_spot.interactable.trigger(_main.player)
+	await _frames(40)
+	assert_eq(op.stage, OpeningDirector.Stage.DREAM)
+	assert_true(Clock.is_held(), "clock held during the dream")
+	assert_eq(Game.state.time.held_by, &"dream")
+	assert_true(op.dream_node is DreamPlaceholder, "placeholder shown")
+	assert_almost(_main.fade.alpha(), 1.0, 0.01, "screen black")
+	var dream: DreamPlaceholder = op.dream_node as DreamPlaceholder
+	for i: int in range(dream.line_count()):
+		dream.advance()
+	await _frames(40)
+	assert_eq(op.stage, OpeningDirector.Stage.DONE)
+	assert_eq(Clock.day(), 1)
+	assert_almost(Clock.now_hours(), 5.0, 0.05)
+	assert_false(Clock.is_held(), "clock released")
+	var d: float = Vector2(_main.player.global_position.x - 18.0, _main.player.global_position.z - 92.0).length()
+	assert_true(d < 8.0, "woke at the inn, distance %s" % d)
+	assert_almost(_main.fade.alpha(), 0.0, 0.01, "screen clear")
+	assert_false(_main.sleep_spot.interactable.enabled, "the opening bed is spent")
+
+
+func test_a_second_sleep_does_nothing() -> void:
+	_main.sleep_spot.interactable.trigger(_main.player)
+	await _frames(40)
+	var dream: DreamPlaceholder = _main.opening.dream_node as DreamPlaceholder
+	for i: int in range(dream.line_count()):
+		dream.advance()
+	await _frames(40)
+	_main.opening.begin_sleep()
+	await _frames(5)
+	assert_eq(_main.opening.stage, OpeningDirector.Stage.DONE)
+	assert_eq(Clock.day(), 1)
+
+
+func test_pausing_stops_the_clock() -> void:
+	var before: float = Clock.now_hours()
+	_main.pause_menu.open()
+	assert_true(_tree.paused)
+	await _frames(30)
+	assert_almost(Clock.now_hours(), before, 0.0000001, "clock frozen by the pause")
+	_main.pause_menu.close()
+	assert_false(_tree.paused)
+	await _frames(60)
+	assert_true(Clock.now_hours() > before, "clock runs again")
+
+
+func test_prompt_follows_focus_and_stamina_shows_only_when_spent() -> void:
+	var hud: Node = _main.get_node("Hud")
+	var prompt: InteractPrompt = hud.get_node("InteractPrompt") as InteractPrompt
+	var bar: StaminaIndicator = hud.get_node("StaminaIndicator") as StaminaIndicator
+	assert_false(prompt.is_showing())
+	assert_false(bar.is_showing())
+	Bus.focus_changed.emit(&"PROMPT_SLEEP")
+	await _frames(30)
+	assert_true(prompt.is_showing())
+	assert_true(prompt.label.text.contains("Sleep"), prompt.label.text)
+	Bus.focus_changed.emit(&"")
+	await _frames(80)
+	assert_false(prompt.is_showing())
+	Bus.stamina_changed.emit(0.5, false)
+	await _frames(30)
+	assert_true(bar.is_showing())
+	Bus.stamina_changed.emit(1.0, false)
+	await _frames(80)
+	assert_false(bar.is_showing())
