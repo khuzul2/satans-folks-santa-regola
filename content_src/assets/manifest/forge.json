@@ -1110,6 +1110,44 @@
    "files": [
     "assets/forged/textures/report.json"
    ]
+  },
+  {
+   "id": "kit-shared-materials",
+   "source": "made",
+   "script": "tools/forge/build_kit_materials.py",
+   "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0)",
+   "outputs": [
+    "assets/forged/materials/*.tres",
+    "assets/forged/textures/foliage/*.png"
+   ],
+   "license": "CC0 (Quaternius)"
+  },
+  {
+   "id": "kit-tree-lods",
+   "source": "made",
+   "script": "tools/forge/build_trees.py",
+   "recipe": "content_src/models/trees.json",
+   "purpose": "pine-1..5, dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards and atlas",
+   "outputs": [
+    "assets/forged/nature/*.glb",
+    "assets/forged/textures/billboards/tree_atlas.png"
+   ],
+   "license": "CC0 (Quaternius)"
+  },
+  {
+   "id": "kit-ruins-support-merged",
+   "source": "made",
+   "script": "tools/forge/merge_primitives.py",
+   "recipe": "content_src/models/merge_primitives.json",
+   "purpose": "support-center and support-left of quaternius-modular-ruins with primitives merged by material (305/294 -> 4 surfaces); the library originals stay outside the repository",
+   "inputs": [
+    "models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_support-center_unrigged.glb",
+    "models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_support-left_unrigged.glb"
+   ],
+   "outputs": [
+    "assets/forged/kits/quaternius-modular-ruins/*.glb"
+   ],
+   "license": "CC0 (Quaternius)"
   }
  ]
 }

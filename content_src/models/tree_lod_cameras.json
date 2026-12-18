@@ -1,0 +1,122 @@
+[
+ {
+  "name": "pine_lod0",
+  "position": [
+   0,
+   6.0,
+   34.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   0.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "pine_lod1",
+  "position": [
+   0,
+   6.0,
+   -36.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -70.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "pine_lod2",
+  "position": [
+   0,
+   6.0,
+   -106.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -140.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "pine_billboard",
+  "position": [
+   0,
+   6.0,
+   -176.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -210.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "dead-tree_lod0",
+  "position": [
+   0,
+   6.0,
+   -246.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -280.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "dead-tree_lod1",
+  "position": [
+   0,
+   6.0,
+   -316.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -350.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "dead-tree_lod2",
+  "position": [
+   0,
+   6.0,
+   -386.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -420.0
+  ],
+  "hour": 12,
+  "fov": 50
+ },
+ {
+  "name": "dead-tree_billboard",
+  "position": [
+   0,
+   6.0,
+   -456.0
+  ],
+  "look_at": [
+   0,
+   5.0,
+   -490.0
+  ],
+  "hour": 12,
+  "fov": 50
+ }
+]

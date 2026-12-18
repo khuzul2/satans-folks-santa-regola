@@ -1,0 +1,106 @@
+{
+ "foliage_textures": {
+  "Flowers": {
+   "from": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common-flowers_unrigged.glb",
+   "size": [
+    1008,
+    981
+   ],
+   "source_sha256": "d635f09dc8ade71397c579b89629e448177d81ed9831ee41de90f28579a79aa7"
+  },
+  "Leaf_Texture": {
+   "from": "assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_curve-1-overgrown_unrigged.glb",
+   "size": [
+    512,
+    512
+   ],
+   "source_sha256": "f6b728bbadfd863f0c426f9a5a7ce9f3a97104823c8e9038100bd586dc981d89"
+  },
+  "Leaves": {
+   "from": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_clover-1_unrigged.glb",
+   "size": [
+    1024,
+    1024
+   ],
+   "source_sha256": "1b550d326477f109c4628da728fbcf56b9556664b681f65ec7be7191014d4b16"
+  },
+  "Leaves_NormalTree": {
+   "from": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common-flowers_unrigged.glb",
+   "size": [
+    1024,
+    1024
+   ],
+   "source_sha256": "647a54cc54a8c19072901c1ca6bfc2f2d70c65f78d33ff438cc1a4f5333dffd3"
+  },
+  "Leaves_Pine": {
+   "from": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "size": [
+    1024,
+    1024
+   ],
+   "source_sha256": "24ab5febaf18c7a06419979bdb0cd23fcfe889f8266952ead6a8e000b806ed63"
+  },
+  "Leaves_TwistedTree": {
+   "from": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common_unrigged.glb",
+   "size": [
+    1024,
+    1024
+   ],
+   "source_sha256": "05f5f6ea0f77512aed865d0c11864722c263850446a8d7cef86590fdc9ca7b80"
+  },
+  "MI_Vine": {
+   "from": "assets/library/quaternius-medieval-village-megakit/models/nature/quaternius-medieval-village-megakit/lowpoly_nature_quaternius-medieval-village-megakit_prop-vine1_unrigged.glb",
+   "size": [
+    512,
+    512
+   ],
+   "source_sha256": "56e5b49e156a5f1039e0110a99376c5fd59ff9d91add50851f1e073792d92950"
+  },
+  "Texture_Leaves": {
+   "from": "assets/library/quaternius-modular-ruins/models/nature/quaternius-modular-ruins/lowpoly_nature_quaternius-modular-ruins_bush-1x1_unrigged.glb",
+   "size": [
+    512,
+    512
+   ],
+   "source_sha256": "f6b728bbadfd863f0c426f9a5a7ce9f3a97104823c8e9038100bd586dc981d89"
+  }
+ },
+ "materials": [
+  "mat_bark",
+  "mat_bark_dead",
+  "mat_black",
+  "mat_bone",
+  "mat_brass",
+  "mat_brick",
+  "mat_church_stone",
+  "mat_clay",
+  "mat_cloth",
+  "mat_ember",
+  "mat_flowers",
+  "mat_glass",
+  "mat_grass",
+  "mat_ground_cobble",
+  "mat_ground_mud",
+  "mat_hay",
+  "mat_iron",
+  "mat_ivy_ruins",
+  "mat_leaf_ruins",
+  "mat_leaves",
+  "mat_leaves_tree",
+  "mat_leaves_twist",
+  "mat_moss",
+  "mat_mushroom",
+  "mat_paper",
+  "mat_pine",
+  "mat_planks",
+  "mat_plaster",
+  "mat_rock",
+  "mat_ruin_stone",
+  "mat_rust",
+  "mat_slate_roof",
+  "mat_timber",
+  "mat_vine",
+  "mat_wax"
+ ],
+ "saturation_baked": 0.55
+}

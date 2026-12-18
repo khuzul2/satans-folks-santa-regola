@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""build_trees.py (M0-13): tree LODs + billboard atlas for pine-1..5 and dead-tree-1..5. Deterministic.
+
+  1. writes content_src/models/trees.json (recipe; tints come from build_kit_materials.py, one source of truth)
+  2. runs tools/forge/forge_trees.py in Blender through tools/gd.py forge: LOD1/LOD2 glbs, side renders, crossed-card glbs
+     -> assets/forged/nature/<tree>_{lod1,lod2,bb}.glb
+  3. packs the renders into assets/forged/textures/billboards/tree_atlas.png (colour bleed into transparent texels,
+     a soft vertical gradient for volume), writes assets/forged/materials/mat_billboard_tree.tres
+  4. assets/forged/nature/report.json: triangles per level, card size
+Usage: python tools/forge/build_trees.py [--skip-blender]
+Then: python tools/gd.py import ; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn
+"""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_kit_materials as K  # noqa: E402
+
+ROOT = K.ROOT
+NATURE = "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_%s_unrigged.glb"
+TREES = ["pine-%d" % i for i in range(1, 6)] + ["dead-tree-%d" % i for i in range(1, 6)]
+CELL = (256, 512)
+ATLAS = (2048, 2048)
+LOD_RATIOS = [0.55, 0.28]
+RAW = "captures/m0-13/raw"
+OUT_DIR = "assets/forged/nature"
+ATLAS_PATH = ROOT / "assets/forged/textures/billboards/tree_atlas.png"
+
+
+def recipe() -> dict:
+    timber = np.asarray(Image.open(ROOT / "assets/forged/textures/tex_timber/albedo.png").convert("RGB"), dtype=np.float32).mean(axis=(0, 1)) / 255.0
+
+    def bark(tint):
+        # sRGB mean x tint = what the textured shared material shows on average
+        return [float(timber[i] * tint[i]) * 0.5 for i in range(3)]
+
+    mats = {}
+    for d in K.FOLIAGE_MATS.values():
+        if d["src"] in ("Leaves_Pine", "Leaves", "Leaves_NormalTree", "Leaves_TwistedTree"):
+            mats[d["src"]] = {"type": "foliage", "image": "assets/forged/textures/foliage/%s.png" % d["src"], "tint": list(d["tint"])}
+    for src, name in (("Bark_NormalTree", "mat_bark"), ("Bark_TwistedTree", "mat_bark"), ("Bark_DeadTree", "mat_bark_dead")):
+        t = K.TILED[name]["tint"]
+        mats[src] = {"type": "flat", "tint": list(t), "color": bark(t)}
+    trees = [{"id": t, "src": NATURE % t, "cell_a": 2 * i, "cell_b": 2 * i + 1} for i, t in enumerate(TREES)]
+    return {"raw_dir": RAW, "out_dir": OUT_DIR, "cell": list(CELL), "atlas": list(ATLAS), "lod_ratios": LOD_RATIOS,
+            "materials": mats, "trees": trees}
+
+
+def dilate(rgb: np.ndarray, a: np.ndarray, iters: int = 6) -> np.ndarray:
+    out = rgb.copy()
+    known = a > 0.02
+    for _ in range(iters):
+        acc = np.zeros_like(out)
+        cnt = np.zeros(known.shape, dtype=np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                k = np.roll(np.roll(known, dy, 0), dx, 1)
+                v = np.roll(np.roll(out, dy, 0), dx, 1)
+                acc += v * k[..., None]
+                cnt += k
+        fill = (~known) & (cnt > 0)
+        out[fill] = acc[fill] / cnt[fill][..., None]
+        known = known | fill
+    return out
+
+
+def pack(rec: dict) -> None:
+    cw, ch = CELL
+    atlas = np.zeros((ATLAS[1], ATLAS[0], 4), dtype=np.float32)
+    cols = ATLAS[0] // cw
+    for t in rec["trees"]:
+        for key, cell in (("a", t["cell_a"]), ("b", t["cell_b"])):
+            im = np.asarray(Image.open(ROOT / RAW / ("%s_%s.png" % (t["id"], key))).convert("RGBA"), dtype=np.float32) / 255.0
+            rgb, a = im[..., :3], im[..., 3]
+            rgb = dilate(rgb, a)
+            grad = np.linspace(1.0, 0.72, ch, dtype=np.float32)[:, None, None]  # top -> bottom: darker towards the ground
+            rgb = np.clip(rgb * grad, 0, 1)
+            x0, y0 = (cell % cols) * cw, (cell // cols) * ch
+            atlas[y0:y0 + ch, x0:x0 + cw, :3] = rgb
+            atlas[y0:y0 + ch, x0:x0 + cw, 3] = a
+    ATLAS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray((atlas * 255 + 0.5).astype(np.uint8), "RGBA").save(ATLAS_PATH)
+    tres = ('[gd_resource type="StandardMaterial3D" load_steps=2 format=3]\n\n'
+            '[ext_resource type="Texture2D" path="res://assets/forged/textures/billboards/tree_atlas.png" id="1_a"]\n\n[resource]\n'
+            'resource_name = "mat_billboard_tree"\ntransparency = 2\nalpha_scissor_threshold = 0.5\ncull_mode = 2\n'
+            'albedo_texture = ExtResource("1_a")\nroughness = 1.0\ntexture_filter = 5\n')
+    (ROOT / "assets/forged/materials/mat_billboard_tree.tres").write_text(tres, newline="\n")
+
+
+def main() -> None:
+    rec = recipe()
+    p = ROOT / "content_src/models/trees.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(rec, indent=1) + "\n")
+    if "--skip-blender" not in sys.argv:
+        r = subprocess.run([sys.executable, str(ROOT / "tools/gd.py"), "forge", "tools/forge/forge_trees.py", "content_src/models/trees.json"], cwd=ROOT)
+        if r.returncode != 0:
+            raise SystemExit("forge failed")
+    pack(rec)
+    rep = json.loads((ROOT / RAW / "report.json").read_text())
+    (ROOT / OUT_DIR / "report.json").write_text(json.dumps(rep, indent=1, sort_keys=True) + "\n")
+    print("trees:", {k: v["lod_tris"] for k, v in rep.items()})
+
+
+if __name__ == "__main__":
+    main()

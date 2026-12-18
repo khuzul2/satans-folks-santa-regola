@@ -1,0 +1,10 @@
+{
+  "library": "C:/dev/_assets_for_games/models",
+  "pieces": [
+    {"src": "structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_support-center_unrigged.glb",
+     "out": "assets/forged/kits/quaternius-modular-ruins/support-center.glb"},
+    {"src": "structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_support-left_unrigged.glb",
+     "out": "assets/forged/kits/quaternius-modular-ruins/support-left.glb"}
+  ],
+  "report": "assets/forged/kits/quaternius-modular-ruins/report.json"
+}

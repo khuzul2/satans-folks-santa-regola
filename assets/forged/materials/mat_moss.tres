@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
+
+
+
+[resource]
+resource_name = "mat_moss"
+albedo_color = Color(0.1900, 0.2500, 0.1400, 1)
+roughness = 1.00

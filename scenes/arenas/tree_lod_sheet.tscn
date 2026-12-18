@@ -1,0 +1,173 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb" id="1_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb" id="2_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-3_unrigged.glb" id="3_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-4_unrigged.glb" id="4_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-5_unrigged.glb" id="5_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-1_lod1.glb" id="6_pine_1_lod1"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-2_lod1.glb" id="7_pine_2_lod1"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-3_lod1.glb" id="8_pine_3_lod1"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-4_lod1.glb" id="9_pine_4_lod1"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-5_lod1.glb" id="10_pine_5_lod1"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-1_lod2.glb" id="11_pine_1_lod2"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-2_lod2.glb" id="12_pine_2_lod2"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-3_lod2.glb" id="13_pine_3_lod2"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-4_lod2.glb" id="14_pine_4_lod2"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-5_lod2.glb" id="15_pine_5_lod2"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-1_bb.glb" id="16_pine_1_bb"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-2_bb.glb" id="17_pine_2_bb"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-3_bb.glb" id="18_pine_3_bb"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-4_bb.glb" id="19_pine_4_bb"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/pine-5_bb.glb" id="20_pine_5_bb"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-1_unrigged.glb" id="21_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-2_unrigged.glb" id="22_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-3_unrigged.glb" id="23_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-4_unrigged.glb" id="24_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-5_unrigged.glb" id="25_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_lod1.glb" id="26_dead_tree_1_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-2_lod1.glb" id="27_dead_tree_2_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-3_lod1.glb" id="28_dead_tree_3_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-4_lod1.glb" id="29_dead_tree_4_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-5_lod1.glb" id="30_dead_tree_5_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_lod2.glb" id="31_dead_tree_1_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-2_lod2.glb" id="32_dead_tree_2_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-3_lod2.glb" id="33_dead_tree_3_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-4_lod2.glb" id="34_dead_tree_4_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-5_lod2.glb" id="35_dead_tree_5_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_bb.glb" id="36_dead_tree_1_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-2_bb.glb" id="37_dead_tree_2_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-3_bb.glb" id="38_dead_tree_3_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-4_bb.glb" id="39_dead_tree_4_"]
+[ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-5_bb.glb" id="40_dead_tree_5_"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_ground_mud.tres" id="41_mat_ground_m"]
+
+[sub_resource type="BoxMesh" id="G"]
+size = Vector3(80, 0.2, 700)
+
+[node name="TreeLodSheet" type="Node3D"]
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -245)
+mesh = SubResource("G")
+surface_material_override/0 = ExtResource("41_mat_ground_m")
+
+[node name="pine-1_lod0" parent="." instance=ExtResource("1_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, 0)
+
+[node name="pine-2_lod0" parent="." instance=ExtResource("2_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, 0)
+
+[node name="pine-3_lod0" parent="." instance=ExtResource("3_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, 0)
+
+[node name="pine-4_lod0" parent="." instance=ExtResource("4_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, 0)
+
+[node name="pine-5_lod0" parent="." instance=ExtResource("5_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, 0)
+
+[node name="pine-1_lod1" parent="." instance=ExtResource("6_pine_1_lod1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -70.0000)
+
+[node name="pine-2_lod1" parent="." instance=ExtResource("7_pine_2_lod1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -70.0000)
+
+[node name="pine-3_lod1" parent="." instance=ExtResource("8_pine_3_lod1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -70.0000)
+
+[node name="pine-4_lod1" parent="." instance=ExtResource("9_pine_4_lod1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -70.0000)
+
+[node name="pine-5_lod1" parent="." instance=ExtResource("10_pine_5_lod1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -70.0000)
+
+[node name="pine-1_lod2" parent="." instance=ExtResource("11_pine_1_lod2")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -140.0000)
+
+[node name="pine-2_lod2" parent="." instance=ExtResource("12_pine_2_lod2")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -140.0000)
+
+[node name="pine-3_lod2" parent="." instance=ExtResource("13_pine_3_lod2")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -140.0000)
+
+[node name="pine-4_lod2" parent="." instance=ExtResource("14_pine_4_lod2")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -140.0000)
+
+[node name="pine-5_lod2" parent="." instance=ExtResource("15_pine_5_lod2")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -140.0000)
+
+[node name="pine-1_billboard" parent="." instance=ExtResource("16_pine_1_bb")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -210.0000)
+
+[node name="pine-2_billboard" parent="." instance=ExtResource("17_pine_2_bb")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -210.0000)
+
+[node name="pine-3_billboard" parent="." instance=ExtResource("18_pine_3_bb")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -210.0000)
+
+[node name="pine-4_billboard" parent="." instance=ExtResource("19_pine_4_bb")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -210.0000)
+
+[node name="pine-5_billboard" parent="." instance=ExtResource("20_pine_5_bb")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -210.0000)
+
+[node name="dead-tree-1_lod0" parent="." instance=ExtResource("21_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -280.0000)
+
+[node name="dead-tree-2_lod0" parent="." instance=ExtResource("22_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -280.0000)
+
+[node name="dead-tree-3_lod0" parent="." instance=ExtResource("23_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -280.0000)
+
+[node name="dead-tree-4_lod0" parent="." instance=ExtResource("24_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -280.0000)
+
+[node name="dead-tree-5_lod0" parent="." instance=ExtResource("25_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -280.0000)
+
+[node name="dead-tree-1_lod1" parent="." instance=ExtResource("26_dead_tree_1_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -350.0000)
+
+[node name="dead-tree-2_lod1" parent="." instance=ExtResource("27_dead_tree_2_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -350.0000)
+
+[node name="dead-tree-3_lod1" parent="." instance=ExtResource("28_dead_tree_3_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -350.0000)
+
+[node name="dead-tree-4_lod1" parent="." instance=ExtResource("29_dead_tree_4_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -350.0000)
+
+[node name="dead-tree-5_lod1" parent="." instance=ExtResource("30_dead_tree_5_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -350.0000)
+
+[node name="dead-tree-1_lod2" parent="." instance=ExtResource("31_dead_tree_1_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -420.0000)
+
+[node name="dead-tree-2_lod2" parent="." instance=ExtResource("32_dead_tree_2_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -420.0000)
+
+[node name="dead-tree-3_lod2" parent="." instance=ExtResource("33_dead_tree_3_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -420.0000)
+
+[node name="dead-tree-4_lod2" parent="." instance=ExtResource("34_dead_tree_4_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -420.0000)
+
+[node name="dead-tree-5_lod2" parent="." instance=ExtResource("35_dead_tree_5_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -420.0000)
+
+[node name="dead-tree-1_billboard" parent="." instance=ExtResource("36_dead_tree_1_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -18.0000, 0, -490.0000)
+
+[node name="dead-tree-2_billboard" parent="." instance=ExtResource("37_dead_tree_2_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -490.0000)
+
+[node name="dead-tree-3_billboard" parent="." instance=ExtResource("38_dead_tree_3_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -490.0000)
+
+[node name="dead-tree-4_billboard" parent="." instance=ExtResource("39_dead_tree_4_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, -490.0000)
+
+[node name="dead-tree-5_billboard" parent="." instance=ExtResource("40_dead_tree_5_")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, -490.0000)

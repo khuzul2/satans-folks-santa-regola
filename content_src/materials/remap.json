@@ -1,0 +1,509 @@
+{
+  "version": 1,
+  "materials_dir": "res://assets/forged/materials",
+  "comment": "Library material name -> shared material (assets/forged/materials/<name>.tres), per pack. Applied at import by tools/import/apply_remap.gd. Collision rules: first match wins; 'match' is a glob on the piece name (file name without the pack prefix and the _unrigged suffix); shapes: trimesh, convex, box, none. Layer 1. 'grid': pieces whose X (and for 'xz' also Z) bounds must be a multiple of 2 m within 1 cm (AD 7); 'half' pieces: a multiple of 1 m.",
+  "packs": {
+    "quaternius-medieval-village-megakit": {
+      "default": "mat_plaster",
+      "materials": {
+        "MI_WoodTrim": "mat_timber",
+        "MI_WoodTrim_Wear": "mat_planks",
+        "MI_Plaster": "mat_plaster",
+        "MI_RoundTiles": "mat_slate_roof",
+        "MI_UnevenBrick": "mat_ruin_stone",
+        "MI_Brick": "mat_brick",
+        "MI_RedBrick": "mat_brick",
+        "MI_RockTrim": "mat_church_stone",
+        "MI_MetalOrnaments": "mat_iron",
+        "MI_WindowGlass": "mat_glass",
+        "MI_Vine": "mat_vine"
+      },
+      "collision": {
+        "default": "trimesh",
+        "rules": [
+          {
+            "match": "prop-vine*",
+            "shape": "none"
+          },
+          {
+            "match": "window-shutters-*",
+            "shape": "none"
+          },
+          {
+            "match": "window-roof-*",
+            "shape": "none"
+          },
+          {
+            "match": "corner-exterior-top-*",
+            "shape": "none"
+          },
+          {
+            "match": "door-?-*",
+            "shape": "convex"
+          },
+          {
+            "match": "prop-*",
+            "shape": "convex"
+          }
+        ]
+      },
+      "grid": {
+        "x": [
+          "wall-plaster-*",
+          "wall-uneven-brick-*"
+        ],
+        "xz": [
+          "floor-brick",
+          "floor-red-brick",
+          "floor-uneven-brick",
+          "floor-wood-dark",
+          "floor-wood-light"
+        ],
+        "half": [
+          "floor-wood-dark-half*"
+        ]
+      }
+    },
+    "quaternius-fantasy-props-megakit": {
+      "default": "mat_timber",
+      "materials": {
+        "MI_Trim_Metal": "mat_iron",
+        "MI_Trim_Metal_Vertex": "mat_iron",
+        "MI_Trim_Furniture": "mat_planks",
+        "MI_Trim_Props": "mat_timber",
+        "MI_Trim_Props_Vertex": "mat_timber",
+        "MI_Trim_Cloth": "mat_cloth",
+        "MI_Banner": "mat_cloth",
+        "MI_Page_Empty": "mat_paper"
+      },
+      "collision": {
+        "default": "convex",
+        "rules": [
+          {
+            "match": "book*",
+            "shape": "none"
+          },
+          {
+            "match": "bottle*",
+            "shape": "none"
+          },
+          {
+            "match": "small-bottle*",
+            "shape": "none"
+          },
+          {
+            "match": "potion-*",
+            "shape": "none"
+          },
+          {
+            "match": "candle-?",
+            "shape": "none"
+          },
+          {
+            "match": "coin*",
+            "shape": "none"
+          },
+          {
+            "match": "key-*",
+            "shape": "none"
+          },
+          {
+            "match": "mug",
+            "shape": "none"
+          },
+          {
+            "match": "table-large",
+            "shape": "trimesh"
+          },
+          {
+            "match": "table-*",
+            "shape": "none"
+          },
+          {
+            "match": "scroll-*",
+            "shape": "none"
+          },
+          {
+            "match": "carrot",
+            "shape": "none"
+          },
+          {
+            "match": "chalice",
+            "shape": "none"
+          },
+          {
+            "match": "pouch-large",
+            "shape": "none"
+          },
+          {
+            "match": "bag",
+            "shape": "none"
+          },
+          {
+            "match": "rope-*",
+            "shape": "none"
+          },
+          {
+            "match": "chain-coil",
+            "shape": "none"
+          },
+          {
+            "match": "banner-*",
+            "shape": "none"
+          },
+          {
+            "match": "chandelier",
+            "shape": "none"
+          },
+          {
+            "match": "lantern-wall",
+            "shape": "none"
+          },
+          {
+            "match": "torch-metal",
+            "shape": "none"
+          },
+          {
+            "match": "axe-bronze",
+            "shape": "none"
+          },
+          {
+            "match": "pickaxe-bronze",
+            "shape": "none"
+          },
+          {
+            "match": "sword-bronze",
+            "shape": "none"
+          },
+          {
+            "match": "bench",
+            "shape": "trimesh"
+          },
+          {
+            "match": "bed-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "stall-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "workbench*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "cabinet",
+            "shape": "trimesh"
+          },
+          {
+            "match": "shelf-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "bookcase-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "nightstand-shelf",
+            "shape": "trimesh"
+          },
+          {
+            "match": "weapon-stand",
+            "shape": "trimesh"
+          },
+          {
+            "match": "peg-rack",
+            "shape": "none"
+          },
+          {
+            "match": "barrel-holder",
+            "shape": "trimesh"
+          }
+        ]
+      }
+    },
+    "quaternius-stylized-nature-megakit": {
+      "default": "mat_leaves",
+      "materials": {
+        "Bark_NormalTree": "mat_bark",
+        "Bark_TwistedTree": "mat_bark",
+        "Bark_DeadTree": "mat_bark_dead",
+        "Leaves_Pine": "mat_pine",
+        "Leaves": "mat_leaves",
+        "Leaves_NormalTree": "mat_leaves_tree",
+        "Leaves_TwistedTree": "mat_leaves_twist",
+        "Flowers": "mat_flowers",
+        "Grass": "mat_grass",
+        "Mushrooms": "mat_mushroom",
+        "PathRocks": "mat_rock",
+        "Rocks": "mat_rock"
+      },
+      "collision": {
+        "default": "none",
+        "rules": [
+          {
+            "match": "rock-medium-*",
+            "shape": "convex"
+          }
+        ]
+      }
+    },
+    "quaternius-modular-ruins": {
+      "default": "mat_ruin_stone",
+      "skip": [
+        "character-animated*"
+      ],
+      "materials": {
+        "Main": "mat_ruin_stone",
+        "Main2": "mat_ruin_stone",
+        "Stone": "mat_ruin_stone",
+        "Highlights": "mat_church_stone",
+        "Detail": "mat_church_stone",
+        "Wood": "mat_timber",
+        "DarkWood": "mat_planks",
+        "Material.006": "mat_planks",
+        "Metal": "mat_iron",
+        "Metal_Light": "mat_iron",
+        "DarkMetal": "mat_black",
+        "Black": "mat_black",
+        "Gold": "mat_brass",
+        "Bark": "mat_bark",
+        "Texture_Leaves": "mat_ivy_ruins",
+        "Leaf_Texture": "mat_leaf_ruins",
+        "Green": "mat_moss",
+        "Dirt": "mat_moss",
+        "Flag": "mat_cloth",
+        "Pot_Main": "mat_clay",
+        "Pot_Detail": "mat_cloth",
+        "Bone": "mat_bone",
+        "White": "mat_bone",
+        "Candle": "mat_wax",
+        "Light": "mat_ember",
+        "Fire": "mat_ember",
+        "Book": "mat_cloth",
+        "Book2": "mat_moss",
+        "Book3": "mat_black",
+        "Book4": "mat_black",
+        "Pages": "mat_paper"
+      },
+      "collision": {
+        "default": "trimesh",
+        "rules": [
+          {
+            "match": "bush-*",
+            "shape": "none"
+          },
+          {
+            "match": "tree-*",
+            "shape": "none"
+          },
+          {
+            "match": "dead-tree-*",
+            "shape": "none"
+          },
+          {
+            "match": "grass",
+            "shape": "none"
+          },
+          {
+            "match": "skull",
+            "shape": "none"
+          },
+          {
+            "match": "candles-*",
+            "shape": "none"
+          },
+          {
+            "match": "torch",
+            "shape": "none"
+          },
+          {
+            "match": "bear-trap-*",
+            "shape": "none"
+          },
+          {
+            "match": "flag-*",
+            "shape": "none"
+          },
+          {
+            "match": "brick",
+            "shape": "convex"
+          },
+          {
+            "match": "bricks",
+            "shape": "convex"
+          },
+          {
+            "match": "barrel",
+            "shape": "convex"
+          },
+          {
+            "match": "crate",
+            "shape": "convex"
+          },
+          {
+            "match": "chest*",
+            "shape": "convex"
+          },
+          {
+            "match": "pot?*",
+            "shape": "convex"
+          },
+          {
+            "match": "statue-*",
+            "shape": "convex"
+          },
+          {
+            "match": "column-*",
+            "shape": "convex"
+          },
+          {
+            "match": "bookcase-*",
+            "shape": "trimesh"
+          }
+        ]
+      },
+      "grid": {
+        "x": [
+          "wall",
+          "wall-broken",
+          "wall-hole",
+          "wall-overgrown",
+          "wall-double-*",
+          "wall-arch-*",
+          "window-bars*",
+          "window-open*",
+          "floor-hole-straight"
+        ],
+        "xz": [
+          "floor-standard-half",
+          "floor-diamond",
+          "floor-squares",
+          "floor-tree",
+          "floor-hole-corner"
+        ],
+        "half": [
+          "wall-half"
+        ],
+        "exceptions": {
+          "floor-standard": "authored with chamfered edges: visible bounds 1.99 x 1.98 m (2.3 cm short in Z); the origin and cell are 2 m, so it snaps by origin",
+          "floor-square-large": "visible bounds 1.98 x 1.98 m (edge bevel); cell is 2 m, snaps by origin"
+        }
+      }
+    },
+    "quaternius-medieval-village": {
+      "default": "mat_timber",
+      "materials": {
+        "Wood": "mat_timber",
+        "Wood_Side": "mat_planks",
+        "Bag": "mat_cloth",
+        "RoofTiles_Red": "mat_slate_roof",
+        "Stone_Dark": "mat_ruin_stone",
+        "Stone_Light": "mat_church_stone",
+        "Bell": "mat_brass",
+        "Beige": "mat_plaster"
+      },
+      "collision": {
+        "default": "convex",
+        "rules": [
+          {
+            "match": "market-stand-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "well",
+            "shape": "trimesh"
+          },
+          {
+            "match": "bell",
+            "shape": "none"
+          }
+        ]
+      }
+    },
+    "kenney-graveyard-kit": {
+      "default": "mat_ruin_stone",
+      "materials": {
+        "colormap": "mat_ruin_stone"
+      },
+      "overrides": [
+        {
+          "match": "coffin",
+          "materials": {
+            "colormap": "mat_planks"
+          }
+        },
+        {
+          "match": "iron-fence-*",
+          "materials": {
+            "colormap": "mat_iron"
+          }
+        },
+        {
+          "match": "lantern-candle",
+          "materials": {
+            "colormap": "mat_iron"
+          }
+        },
+        {
+          "match": "hay-bale",
+          "materials": {
+            "colormap": "mat_hay"
+          }
+        },
+        {
+          "match": "gravestone-*",
+          "materials": {
+            "colormap": "mat_church_stone"
+          }
+        },
+        {
+          "match": "altar-stone",
+          "materials": {
+            "colormap": "mat_church_stone"
+          }
+        },
+        {
+          "match": "cross-column",
+          "materials": {
+            "colormap": "mat_church_stone"
+          }
+        }
+      ],
+      "collision": {
+        "default": "convex",
+        "rules": [
+          {
+            "match": "iron-fence-*",
+            "shape": "trimesh"
+          },
+          {
+            "match": "lantern-candle",
+            "shape": "none"
+          },
+          {
+            "match": "gravestone-debris",
+            "shape": "none"
+          }
+        ]
+      }
+    },
+    "forged-nature": {
+      "default": "mat_leaves",
+      "materials": {
+        "Bark_NormalTree": "mat_bark",
+        "Bark_TwistedTree": "mat_bark",
+        "Bark_DeadTree": "mat_bark_dead",
+        "Leaves_Pine": "mat_pine",
+        "Leaves": "mat_leaves",
+        "Leaves_NormalTree": "mat_leaves_tree",
+        "Leaves_TwistedTree": "mat_leaves_twist",
+        "Billboard": "mat_billboard_tree"
+      },
+      "collision": {
+        "default": "none",
+        "rules": []
+      }
+    }
+  }
+}
