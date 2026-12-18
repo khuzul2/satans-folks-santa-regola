@@ -18,13 +18,29 @@ func _setup_world() -> void:
 	_world = packed.instantiate() as Node3D
 	tree.root.add_child(_world)
 	_map = tree.root.world_3d.navigation_map
-	# The server builds the map asynchronously; edge merging shows in the second iteration.
+	# The server builds the map asynchronously and merges region edges in later iterations. Wait on server
+	# state, never on a frame count (frames are not wall-clock under --fixed-fps): force a synchronisation each
+	# frame until every POI of the built area has a probe path ending at it. The tests below still assert every
+	# POI path themselves; if the map never gets ready they fail loudly.
 	var guard: int = 0
-	while NavigationServer3D.map_get_iteration_id(_map) < 2 and guard < 300:
+	while not _probe_ready() and guard < 900:
+		NavigationServer3D.map_force_update(_map)
 		await tree.physics_frame
 		guard += 1
-	for k: int in range(5):
-		await tree.physics_frame
+
+
+func _probe_ready() -> bool:
+	var start: Vector3 = _ground(0.0, 470.0)
+	for entry: Dictionary in _pois():
+		var x: float = entry["x"]
+		var z: float = entry["z"]
+		var path: PackedVector3Array = NavigationServer3D.map_get_path(_map, start, _ground(x, z), true)
+		if path.size() < 2:
+			return false
+		var last: Vector3 = path[path.size() - 1]
+		if Vector2(last.x, last.z).distance_to(Vector2(x, z)) >= 1.5:
+			return false
+	return true
 
 
 func after_each() -> void:

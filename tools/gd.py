@@ -10,8 +10,10 @@ a required marker line is missing (`[TEST] done` for tests) or `[TEST] done` rep
 
 Usage:
   python tools/gd.py import                         headless --import (rebuild the .godot cache; run after checkout/new class_name)
-  python tools/gd.py test unit|integration|sim|all [--filter X]
-                                                     runs res://tests/framework/run_tests.tscn headless (user args --suite= --filter=)
+  python tools/gd.py test unit|integration|sim|all [--filter X] [--jobs N]
+                                                     runs res://tests/framework/run_tests.tscn headless with `--fixed-fps 60` (every frame
+                                                     is exactly 1/60 s of game time, not throttled to wall-clock), the test files split over
+                                                     N worker Godot processes (default CPU cores/2, max 6; --jobs 1 = one process, as before)
   python tools/gd.py capture <name> [--out DIR] [extra args]
                                                      windowed res://tools/capture/<name>.tscn under the `capture` lock;
                                                      user args after `--`: --out=<abs DIR> and the extra args
@@ -45,6 +47,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
 from datetime import datetime
 from pathlib import Path
@@ -298,14 +301,16 @@ def scan_hits(path: Path, patterns: list[str]) -> list[str]:
     return [ln for ln in text.splitlines() if any(p in ln for p in patterns) and not any(a.search(ln) for a in allow)]
 
 
-def scan_log(text: str, patterns: list[str], require_test_done: bool, required: list[str], res: Result) -> None:
+def scan_log(text: str, patterns: list[str], require_test_done: bool, required: list[str], res: Result,
+             silent: bool = False) -> None:
     allow = [re.compile(p) for p in ALLOW_PATTERNS]
     hits = [ln for ln in text.splitlines()
             if any(p in ln for p in patterns) and not any(a.search(ln) for a in allow)]
     if hits:
         res.fail(f"{len(hits)} error line(s) in log, first: {hits[0].strip()[:200]}")
     n_err = sum(1 for ln in text.splitlines() if ENGINE_ERROR.match(ln))
-    print(f"[gd] engine ERROR lines: {n_err}" + ("  (allowed unless they also match a failure pattern; review them in the log)" if n_err else ""))
+    if not silent:
+        print(f"[gd] engine ERROR lines: {n_err}" + ("  (allowed unless they also match a failure pattern; review them in the log)" if n_err else ""))
     for marker in required:
         if marker not in text:
             res.fail(f"required line '{marker}' missing from log")
@@ -320,7 +325,7 @@ def scan_log(text: str, patterns: list[str], require_test_done: bool, required: 
 
 def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] | None = None,
                 require_test_done: bool = False, required: list[str] | None = None,
-                quiet: bool = False) -> Result:
+                quiet: bool = False, silent: bool = False) -> Result:
     res = Result(tag)
     res.log = log_path(tag)
     t0 = time.time()
@@ -356,8 +361,9 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
     res.text = res.log.read_text(encoding="utf-8", errors="replace")
     if res.exit_code != 0 and not res.reasons:
         res.fail(f"exit code {res.exit_code}")
-    scan_log(res.text, patterns if patterns is not None else FAIL_PATTERNS, require_test_done, required or [], res)
-    report(res, quiet)
+    scan_log(res.text, patterns if patterns is not None else FAIL_PATTERNS, require_test_done, required or [], res, silent)
+    if not silent:
+        report(res, quiet)
     return res
 
 
@@ -377,10 +383,12 @@ def report(res: Result, quiet: bool = False) -> None:
 
 
 def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
-               import_only: bool = False) -> list[str]:
+               import_only: bool = False, fixed_fps: bool = False) -> list[str]:
     argv = [godot_bin(), "--path", str(ROOT)]
     if headless:
         argv.append("--headless")
+    if fixed_fps:  # deterministic 1/60 s frames, no wall-clock sync (NOT Engine.time_scale, architecture.md 5.2)
+        argv += ["--fixed-fps", "60", "--disable-vsync"]
     if import_only:
         argv.append("--import")
     if quit_after is not None:
@@ -397,12 +405,123 @@ def cmd_import(a: argparse.Namespace, quiet: bool = False) -> Result:
     return run_process("import", godot_argv(True, 1200, None, [], import_only=True), a.timeout or 300, quiet=quiet)
 
 
+TEST_SUITE_DIRS = {"unit": ["unit"], "integration": ["integration"], "sim": ["sim"], "all": ["unit", "integration"]}
+TIMES_FILE = LOG_DIR / "test-times.json"   # per-file milliseconds of the last run, used to balance workers
+TEST_LINE = re.compile(r"^\[TEST\] (pass|fail) (res://\S+?::\S+) (\d+)")
+
+
+def default_jobs() -> int:
+    return max(1, min(6, (os.cpu_count() or 2) // 2))
+
+
+def discover_test_files(suite: str) -> list[str]:
+    """res:// paths of every test_*.gd under the suite's trees (same rules as run_tests.gd: helpers/ fixtures/ skipped)."""
+    out: list[str] = []
+    for d in TEST_SUITE_DIRS[suite]:
+        base = ROOT / "tests" / d
+        for p in sorted(base.rglob("test_*.gd")):
+            rel = p.relative_to(ROOT).as_posix()
+            if any(part in ("helpers", "fixtures") for part in p.relative_to(base).parts[:-1]):
+                continue
+            out.append("res://" + rel)
+    return out
+
+
+SPLIT_FILE_MS = 5000   # a file known to take longer than this is sharded per test method
+
+
+def balance(files: list[str], jobs: int) -> list[list[str]]:
+    """Longest-processing-time-first split over `jobs` workers. Work units are files, or `file::method` for a file
+    that took > SPLIT_FILE_MS last time. Weights come from the last run's timings (TIMES_FILE), else the file size."""
+    try:
+        known: dict[str, float] = json.loads(TIMES_FILE.read_text())
+    except (OSError, ValueError):
+        known = {}
+    units: list[tuple[str, float]] = []
+    for f in files:
+        methods = {k: float(v) for k, v in known.items() if k.startswith(f + "::")}
+        if methods and sum(methods.values()) > SPLIT_FILE_MS:
+            units += [(k, v + 50.0) for k, v in methods.items()]
+            continue
+        try:
+            size_w = (ROOT / f[6:]).stat().st_size / 2.0
+        except OSError:
+            size_w = 0.0
+        units.append((f, (sum(methods.values()) if methods else size_w) + 1500.0))   # + process start-up share
+    bins: list[list[str]] = [[] for _ in range(max(1, min(jobs, len(units))))]
+    load = [0.0] * len(bins)
+    for u, w in sorted(units, key=lambda x: x[1], reverse=True):
+        i = load.index(min(load))
+        bins[i].append(u)
+        load[i] += w
+    return [b for b in bins if b]
+
+
 def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = None) -> Result:
-    user = [f"--suite={suite or a.suite}"]
+    suite = suite or a.suite
+    jobs = getattr(a, "jobs", 0) or default_jobs()
+    base_user = [f"--suite={suite}"]
     if getattr(a, "filter", None):
-        user.append(f"--filter={a.filter}")
-    return run_process(f"test-{suite or a.suite}", godot_argv(True, 30000, "res://tests/framework/run_tests.tscn", user),
-                       a.timeout or 180, require_test_done=True, quiet=quiet)
+        base_user.append(f"--filter={a.filter}")
+    scene = "res://tests/framework/run_tests.tscn"
+    timeout = a.timeout or 180
+    if jobs <= 1:
+        return run_process(f"test-{suite}", godot_argv(True, 30000, scene, base_user, fixed_fps=True), timeout,
+                           require_test_done=True, quiet=quiet)
+    files = discover_test_files(suite)
+    groups = balance(files, jobs)
+    if len(groups) <= 1:
+        return run_process(f"test-{suite}", godot_argv(True, 30000, scene, base_user, fixed_fps=True), timeout,
+                           require_test_done=True, quiet=quiet)
+    t0 = time.time()
+    results: list[Result] = []
+    with ThreadPoolExecutor(max_workers=len(groups)) as pool:
+        futs = []
+        for i, g in enumerate(groups):
+            user = base_user + ["--files=" + ",".join(g)] + (["--lint"] if i == 0 else [])
+            futs.append(pool.submit(run_process, f"test-{suite}-w{i}", godot_argv(True, 30000, scene, user, fixed_fps=True),
+                                    timeout, None, True, None, True, True))
+        results = [f.result() for f in futs]
+    merged = Result(f"test-{suite}")
+    merged.seconds = time.time() - t0
+    merged.log = log_path(f"test-{suite}-merged")
+    merged.exit_code = 0 if all(r.exit_code == 0 for r in results) else 1
+    total = failed = 0
+    lines: list[str] = []
+    per_file: dict[str, int] = {}
+    for r in results:
+        if not r.ok:
+            merged.fail(f"{r.tag} FAILED: " + "; ".join(r.reasons) + f" (log {r.log})")
+        m = list(TEST_DONE.finditer(r.text))
+        if m:
+            total += int(m[-1].group(1))
+            failed += int(m[-1].group(2))
+        for ln in r.text.splitlines():
+            ln = re.sub(r"\x1b\[[0-9;]*m", "", ln).rstrip()
+            if ln.startswith("[TEST] pass") or ln.startswith("[TEST] fail") or (ln.startswith("    ") and lines and not lines[-1].startswith("[TEST] pass")):
+                lines.append(ln)
+            tm = TEST_LINE.match(ln)
+            if tm:
+                per_file[tm.group(2)] = int(tm.group(3))
+    merged.text = "\n".join(lines) + f"\n[TEST] done total={total} failed={failed}\n"
+    if not a.filter and not merged.reasons:
+        try:
+            TIMES_FILE.write_text(json.dumps(per_file))
+        except OSError:
+            pass
+    merged.log.write_text(merged.text + "\n".join(f"[gd] worker {r.tag}: {'PASS' if r.ok else 'FAIL'} {r.seconds:.1f}s log={r.log}" for r in results) + "\n", encoding="utf-8")
+    report(merged, quiet)
+    for r in results:
+        if not r.ok:
+            print(f"[gd]   FAILED worker {r.tag}: " + "; ".join(r.reasons) + f"  log={r.log}")
+    print(f"[gd]   workers: {', '.join(f'w{i}={r.seconds:.0f}s' for i, r in enumerate(results))}")
+    if per_file:
+        by_dir: dict[str, int] = {}
+        for f, ms in per_file.items():
+            k = f.split("/")[3]
+            by_dir[k] = by_dir.get(k, 0) + ms
+        print("[gd]   test time (summed over workers): " + ", ".join(f"{k}={v / 1000:.1f}s" for k, v in sorted(by_dir.items())))
+    return merged
 
 
 def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
@@ -476,9 +595,9 @@ def cmd_check(a: argparse.Namespace) -> int:
         if ok:   # each rule must still catch its deliberately broken sample (tests/fixtures/validate/content)
             ok = step("content fixtures", run_process("check-content-fx", godot_argv(True, 20000, "res://tools/validate/content.tscn", ["--fixtures"]),
                                                       a.timeout or 180, required=["[CONTENT] fixtures done"], quiet=True))
-    for suite in ("unit", "integration"):
-        if ok:
-            ok = step(f"test {suite}", cmd_test(a, quiet=True, suite=suite))
+    if ok:   # unit + integration in ONE worker pool (suite "all"), so the fast unit files fill gaps between slow ones
+        a.filter = ""
+        ok = step("test unit+integration", cmd_test(a, quiet=True, suite="all"))
     lock_test = ROOT / "tools/validate/test_locks.py"
     if ok and lock_test.exists() and os.environ.get("GD_CHECK_LOCKS") == "1":
         ok = step("locks", run_process("check-locks", [sys.executable, "-I", str(lock_test)], a.timeout or 180,
@@ -552,10 +671,12 @@ def main() -> int:
     t = sub.add_parser("test")
     t.add_argument("suite", choices=["unit", "integration", "sim", "all"])
     t.add_argument("--filter", default="")
+    t.add_argument("--jobs", type=int, default=0, help="worker Godot processes (default CPU cores/2, max 6; 1 = single process)")
     c = sub.add_parser("capture")
     c.add_argument("name")
     c.add_argument("--out", default="")
-    sub.add_parser("check")
+    ck = sub.add_parser("check")
+    ck.add_argument("--jobs", type=int, default=0)
     tl = sub.add_parser("tool")
     tl.add_argument("scene")
     p = sub.add_parser("play")
