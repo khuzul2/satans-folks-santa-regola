@@ -163,6 +163,12 @@ func bake(id: String) -> int:
 			hull_node.owner = root
 			index += 1
 			shape_count += 1
+	# One NightLights per baked place puts its lamps and glow panes on the shared dusk curve.
+	if glow_mesh.get_surface_count() > 0 or not root.find_children("*", "Light3D", true, false).is_empty():
+		var night: NightLights = NightLights.new()
+		night.name = "NightLights"
+		root.add_child(night)
+		night.owner = root
 	# Kept nodes with their own meshes (door leaves) are draw calls too.
 	var kept_surfaces: int = _count_surfaces(root, root)
 	var out: PackedScene = PackedScene.new()

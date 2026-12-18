@@ -1,38 +1,55 @@
 class_name NightLights
 extends Node
-## Lights and glowing glass of a place that burn from dusk to dawn: lamps (group `lamp`, so LampRegistry
-## and the weather's range multiplier still manage them) and emissive materials. Ramps 16:30-19:00 up
-## and 05:30-07:30 down on the Clock; checks four times a second.
+## The one script that puts a place's lights on the clock: lamps (group `lamp`, so LampRegistry and the weather's
+## range multiplier keep managing them), emissive materials (the inn's glass) and the window glow panes
+## (scenes/world/buildings/glow.gdshader, fed through its per-instance `night_level`). The curve is
+## content/world/night_lights.tres (NightLightsCurve): lights come on one by one between ~19:00 and 20:30, each
+## building at a start drawn from the hash of its node path. Without exports it finds the `lamp` lights below its
+## parent and the parent's `Glow` mesh itself. A light with meta `day_floor` keeps that share by day (the forge fire).
+
+const CURVE_PATH: String = "res://content/world/night_lights.tres"
+const GLOW_PARAM: StringName = &"night_level"
+const REFRESH_S: float = 0.25
 
 @export var lights: Array[Light3D] = []
 @export var materials: Array[StandardMaterial3D] = []
-@export var ramp_up_from: float = 16.5
-@export var ramp_up_to: float = 19.0
-@export var ramp_down_from: float = 5.5
-@export var ramp_down_to: float = 7.5
+@export var glow_meshes: Array[GeometryInstance3D] = []
 ## When set (tests, captures) the hour is not read from the Clock.
 @export var hour_override: float = -1.0
 
+var level: float = -1.0
+var key01: float = 0.0
+var _curve: NightLightsCurve
 var _base_energy: Array[float] = []
+var _day_floor: Array[float] = []
 var _base_emission: Array[float] = []
 var _left: float = 0.0
-var level: float = 0.0
 
 
 func _ready() -> void:
+	_curve = load(CURVE_PATH) as NightLightsCurve
+	if _curve == null:
+		_curve = NightLightsCurve.new()
+	var parent: Node = get_parent()
+	key01 = NightLightsCurve.key_from(String(parent.get_path()) if parent != null else String(name))
+	if lights.is_empty() and materials.is_empty() and glow_meshes.is_empty() and parent != null:
+		_discover(parent)
 	for l: Light3D in lights:
+		l.add_to_group(GroupNames.LAMP)
 		_base_energy.append(l.light_energy)
+		var floor_meta: Variant = l.get_meta(&"day_floor", 0.0)
+		_day_floor.append(floor_meta if floor_meta is float else 0.0)
 	for m: StandardMaterial3D in materials:
 		_base_emission.append(m.emission_energy_multiplier)
-	apply(_level_at(_hour()))
+	apply(level_at(_hour()))
 
 
 func _process(delta: float) -> void:
 	_left -= delta
 	if _left > 0.0:
 		return
-	_left = 0.25
-	var target: float = _level_at(_hour())
+	_left = REFRESH_S
+	var target: float = level_at(_hour())
 	if not is_equal_approx(target, level):
 		apply(target)
 
@@ -41,17 +58,29 @@ func _hour() -> float:
 	return hour_override if hour_override >= 0.0 else Clock.now_hours()
 
 
-## 0 in daylight, 1 at night.
-func _level_at(hour: float) -> float:
-	if hour >= ramp_up_from:
-		return smoothstep(ramp_up_from, ramp_up_to, hour)
-	return 1.0 - smoothstep(ramp_down_from, ramp_down_to, hour)
+## 0 by day, 1 at night for this place, on the shared curve.
+func level_at(hour: float) -> float:
+	return _curve.level(hour, key01)
 
 
+## Drives every light and glass of the place to `value` (0 off, 1 full).
 func apply(value: float) -> void:
 	level = value
 	for i: int in range(lights.size()):
-		lights[i].light_energy = _base_energy[i] * value
-		lights[i].visible = value > 0.01
+		var share: float = maxf(value, _day_floor[i])
+		lights[i].light_energy = _base_energy[i] * share
+		lights[i].visible = share > 0.01
 	for i: int in range(materials.size()):
 		materials[i].emission_energy_multiplier = _base_emission[i] * value
+	for g: GeometryInstance3D in glow_meshes:
+		g.set_instance_shader_parameter(GLOW_PARAM, value)
+
+
+func _discover(root: Node) -> void:
+	for node: Node in root.find_children("*", "Light3D", true, false):
+		if node.is_in_group(GroupNames.LAMP):
+			lights.append(node as Light3D)
+	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi != null and mi.name == &"Glow":
+			glow_meshes.append(mi)

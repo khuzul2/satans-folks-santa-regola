@@ -239,3 +239,141 @@ func test_houses_vary() -> void:
 		heights[roundi(box.end.y / 2.0)] = true
 	assert_true(footprints.size() >= 6, "distinct footprints: %d" % footprints.size())
 	assert_true(heights.size() >= 3, "distinct heights: %d" % heights.size())
+
+
+# ------------------------------------------------------------------------------------------ PM1-F2: night
+
+const SQUARE_ROWS: Array[String] = ["poi_square_row_1", "poi_square_row_2", "poi_square_row_3", "poi_square_row_4", "poi_square_row_5"]
+const ROADS_PATH: String = "res://content_src/world/roads.json"
+
+
+func test_the_tower_carries_its_own_light_high_up() -> void:
+	await _setup_world()
+	var church: Node3D = _loader.place(&"poi_church")
+	var highest: float = 0.0
+	var belfry: bool = false
+	for node: Node in church.get_tree().get_nodes_in_group(GroupNames.LAMP):
+		var light: Light3D = node as Light3D
+		if light == null or not church.is_ancestor_of(light):
+			continue
+		var up: float = light.global_position.y - church.global_position.y
+		highest = maxf(highest, up)
+		if String(light.name).begins_with("belfry_lamp"):
+			belfry = true
+			var omni: OmniLight3D = light as OmniLight3D
+			assert_true(omni != null and omni.omni_range >= 30.0, "the belfry lamp carries")
+	assert_true(highest >= 18.0, "a lamp in group lamp at least 18 m up the tower (%.1f)" % highest)
+	assert_true(belfry, "a belfry lamp")
+
+
+func test_one_script_puts_every_building_light_on_the_clock() -> void:
+	await _setup_world()
+	var covered: int = 0
+	var ids: Array[String] = _all_ids()
+	ids.append_array(SQUARE_ROWS)
+	for id: String in ids:
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			continue
+		var nights: Array[Node] = place.find_children("*", "NightLights", true, false)
+		for node: Node in place.find_children("*", "Light3D", true, false):
+			if not node.is_in_group(GroupNames.LAMP):
+				continue
+			var found: bool = false
+			for n: Node in nights:
+				var night: NightLights = n as NightLights
+				if night.lights.has(node as Light3D):
+					found = true
+			assert_true(found, "%s: %s is driven by NightLights" % [id, node.name])
+			covered += 1
+		for n2: Node in nights:
+			assert_true(n2 is NightLights, "%s: the one NightLights script" % id)
+	assert_true(covered >= 30, "lamps covered: %d" % covered)
+	# No second script carries a dusk curve: the hour constants live in content/world/night_lights.tres only.
+	for path: String in ["res://src/world/night_lights.gd", "res://scenes/world/buildings/glow.gdshader"]:
+		var text: String = FileAccess.get_file_as_string(path)
+		for literal: String in ["16.8", "18.8", "16.5", "19.0", "7.5", "6.8"]:
+			assert_false(text.contains(literal), "%s has no curve literal %s" % [path, literal])
+		assert_false(text.contains("g_time_of_day"), "%s does not read the hour itself" % path)
+	assert_false(FileAccess.file_exists("res://src/world/night_lamp.gd"), "NightLamp is gone")
+
+
+func test_windows_come_on_one_by_one_in_the_evening() -> void:
+	await _setup_world()
+	var levels: Array[float] = []
+	for id: String in HOUSES + SQUARE_ROWS:
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			continue
+		var found: Array[Node] = place.find_children("*", "NightLights", true, false)
+		if found.is_empty():
+			continue   # a shuttered house with no lamp has nothing to light
+		var night: NightLights = found[0] as NightLights
+		var first: float = night.level_at(19.75)
+		assert_almost(first, night.level_at(19.75), 0.0, "%s deterministic" % id)
+		levels.append(first)
+		night.hour_override = 23.0
+		night.apply(night.level_at(23.0))
+		assert_almost(night.level, 1.0, 0.0001, "%s on at 23:00" % id)
+		night.hour_override = 12.0
+		night.apply(night.level_at(12.0))
+		assert_almost(night.level, 0.0, 0.0001, "%s off at noon" % id)
+	var distinct: Dictionary[int, bool] = {}
+	for v: float in levels:
+		distinct[roundi(v * 20.0)] = true
+	assert_true(distinct.size() >= 4, "buildings are at different stages at 19:45 (%d)" % distinct.size())
+
+
+func test_the_glow_panes_are_fed_by_night_lights() -> void:
+	await _setup_world()
+	var baker: Node3D = _loader.place(&"poi_baker")
+	var night: NightLights = baker.find_children("*", "NightLights", true, false)[0] as NightLights
+	assert_true(night.glow_meshes.size() >= 1, "the Glow mesh is found")
+	assert_not_null(baker.get_node_or_null("Building/Glow"), "baker has glow panes")
+
+
+func test_square_row_houses_load_and_keep_off_roads_and_places() -> void:
+	await _setup_world()
+	var roads: Array[PackedVector2Array] = []
+	var widths: Array[float] = []
+	var root_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROADS_PATH))
+	for entry: Variant in JsonUtil.get_array(root_dict, "roads"):
+		var road: Dictionary = entry
+		var line: PackedVector2Array = PackedVector2Array()
+		for p: Variant in JsonUtil.get_array(road, "points"):
+			var pair: Array = p
+			line.append(Vector2(JsonUtil.get_float({"v": pair[0]}, "v"), JsonUtil.get_float({"v": pair[1]}, "v")))
+		roads.append(line)
+		widths.append(JsonUtil.get_float(road, "width"))
+	for id: String in SQUARE_ROWS:
+		var place: Node3D = _loader.place(StringName(id))
+		assert_not_null(place, "%s loads" % id)
+		if place == null:
+			continue
+		assert_not_null(place.get_node_or_null("Building/Mesh"), "%s has a mesh" % id)
+		# Footprint corners of the baked mesh, in world, against every road polyline.
+		var box: AABB = _bounds(place)
+		var worst: float = 1000.0
+		for cx: float in [box.position.x, box.end.x]:
+			for cz: float in [box.position.z, box.end.z]:
+				var w: Vector3 = place.to_global(Vector3(cx, 0.0, cz))
+				var p2: Vector2 = Vector2(w.x, w.z)
+				for r: int in range(roads.size()):
+					var line2: PackedVector2Array = roads[r]
+					for i: int in range(line2.size() - 1):
+						var q: Vector2 = Geometry2D.get_closest_point_to_segment(p2, line2[i], line2[i + 1])
+						worst = minf(worst, p2.distance_to(q) - widths[r] * 0.5)
+		assert_true(worst >= 1.0, "%s: footprint clear of every road by %.1f m" % [id, worst])
+		# Not inside another place's radius (the square's own radius is where the row stands).
+		var here: Vector2 = Vector2(place.global_position.x, place.global_position.z)
+		for other: String in _poi:
+			if other == "poi_square" or other == id or other == "poi_vegetation" or other.begins_with("poi_square_row"):
+				continue
+			var op: Dictionary = _poi[other]
+			var d: float = here.distance_to(Vector2(JsonUtil.get_float(op, "x"), JsonUtil.get_float(op, "z")))
+			assert_true(d >= JsonUtil.get_float(op, "radius") + 2.0, "%s is outside the radius of %s" % [id, other])
+		# The door faces the well.
+		var front: Vector3 = -place.global_transform.basis.z * -1.0
+		var to_well: Vector3 = (Vector3.ZERO - place.global_position).normalized()
+		to_well.y = 0.0
+		assert_true(front.normalized().dot(to_well.normalized()) > 0.9, "%s faces the square" % id)
