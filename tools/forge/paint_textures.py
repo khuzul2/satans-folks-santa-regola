@@ -56,6 +56,8 @@ KUWAHARA_R = 4
 KUWAHARA_PASSES = 2
 PULL = 0.18
 DESAT = 0.92
+# Per-set overrides: hard stone needs a lighter touch, the r4 x2 painter turns granite into posterised camouflage (PM1-L1).
+SET_FILTER = {"tex_rock_moss": {"r": 1, "passes": 1, "colours": 128, "pull": 0.10}}
 
 
 def sha(b):
@@ -128,19 +130,19 @@ def cap_saturation(rgb, cap):
     return v[..., None] - (v[..., None] - rgb) * k[..., None]
 
 
-def paint_albedo(rgb8):
+def paint_albedo(rgb8, r=KUWAHARA_R, passes=KUWAHARA_PASSES, colours=N_COLOURS, pull=PULL):
     img = rgb8.astype(np.float32) / 255.0
-    for _ in range(KUWAHARA_PASSES):
-        img = kuwahara(img, KUWAHARA_R)
+    for _ in range(passes):
+        img = kuwahara(img, r)
     lum = (img @ np.array([0.299, 0.587, 0.114], dtype=np.float32))[..., None]
     img = lum + (img - lum) * DESAT
     # palette pull: nearest non-reserved palette colour, blended in
     d = ((img[:, :, None, :] - PALETTE[None, None]) ** 2).sum(-1)
     near = PALETTE[d.argmin(-1)]
-    img = img * (1 - PULL) + near * PULL
+    img = img * (1 - pull) + near * pull
     img = cap_saturation(np.clip(img, 0, 1), SAT_CAP)
     pil = Image.fromarray((img * 255 + 0.5).astype(np.uint8))
-    q = pil.quantize(colors=N_COLOURS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    q = pil.quantize(colors=colours, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     out = np.asarray(q.convert("RGB")).astype(np.float32) / 255.0
     out = cap_saturation(out, SAT_CAP)
     return (out * 255 + 0.5).astype(np.uint8)
@@ -220,7 +222,7 @@ def process(name, vendor, mat, out_dir):
     arm = np.asarray(Image.open(pr).convert("RGB"))
     d = os.path.join(out_dir, name)
     files = {
-        "albedo.png": paint_albedo(alb),
+        "albedo.png": paint_albedo(alb, **SET_FILTER.get(name, {})),
         "normal.png": paint_normal(nor),
         "roughness.png": np.ascontiguousarray(arm[..., 1]),
         "ao.png": np.ascontiguousarray(arm[..., 0]),
@@ -249,7 +251,7 @@ def main():
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args()
     report = {"filter": {"kuwahara_radius": KUWAHARA_R, "passes": KUWAHARA_PASSES, "colours": N_COLOURS,
-                         "palette_pull": PULL, "desaturate": DESAT, "saturation_cap": SAT_CAP}, "sets": {}}
+                         "palette_pull": PULL, "desaturate": DESAT, "saturation_cap": SAT_CAP, "set_overrides": SET_FILTER}, "sets": {}}
     for name, (vendor, mat) in SETS.items():
         if a.only and name not in a.only:
             continue
