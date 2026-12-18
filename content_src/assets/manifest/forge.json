@@ -1153,6 +1153,35 @@
     "assets/forged/kits/report.json"
    ],
    "license": "CC0 (Quaternius)"
+  },
+  {
+   "id": "wayside-cross",
+   "source": "made",
+   "script": "tools/forge/build_wayside_cross.py",
+   "recipe": "forge_wayside_cross.py (Blender 5.3, bmesh rounded-box blocks, seeded noise) -> paint_wayside_cross.py (UV-space painting from world position, wayside_noise.py) ; fixed seeds, deterministic",
+   "purpose": "PM1-A1 crossroads monument: 17th-century Apennine wayside cross (stepped stone base, pedestal with votive niche and incised MDCXX, tapered shaft, forged iron cross); replaces the Kenney cross-column x5. Unique non-tiling textures, 2048 stone / 1024 iron",
+   "inputs": [
+    "assets/forged/textures/tex_rock_moss/albedo.png",
+    "assets/forged/textures/tex_rust/albedo.png"
+   ],
+   "files": [
+    "assets/forged/props/wayside_cross.glb",
+    "assets/forged/props/wayside_cross_lod1.glb",
+    "assets/forged/props/wayside_cross.json",
+    "assets/forged/props/wayside_cross/stone_albedo.png",
+    "assets/forged/props/wayside_cross/stone_normal.png",
+    "assets/forged/props/wayside_cross/stone_rough.png",
+    "assets/forged/props/wayside_cross/stone_ao.png",
+    "assets/forged/props/wayside_cross/iron_albedo.png",
+    "assets/forged/props/wayside_cross/iron_normal.png",
+    "assets/forged/props/wayside_cross/iron_rough.png",
+    "assets/forged/props/wayside_cross/iron_ao.png",
+    "assets/forged/props/wayside_cross/iron_metal.png",
+    "assets/forged/props/wayside_cross/report.json"
+   ],
+   "source_material": "own modelling and painting; the lichen and rust colour variation samples the painted Poly Haven sets tex_rock_moss and tex_rust (CC0)",
+   "source_licence": "original (CC0); inputs CC0 (Poly Haven)",
+   "license": "CC0"
   }
  ]
 }
