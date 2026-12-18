@@ -1,87 +1,142 @@
 extends Node
-## Autoload Clock (architecture.md 5). Stub with the real API: a constant-rate clock over
-## Game.state.time. The piecewise clock, bells and weather are M1-13.
+## Autoload Clock (architecture.md 5, game-design.md 2). Drives Game.state.time from real delta
+## through ClockRules (pure) and content/rules/clock.tres. Time rule: it runs in _process, never
+## touches Engine.time_scale, and only an open dialogue changes its speed (25%). Pausing the tree
+## (pause menu) stops it, because this node is PROCESS_MODE_PAUSABLE.
+##
+## set_hour() (captures, tests, the Dream) emits phase_changed but NOT the bells it jumps over
+## (a jump is not a passage of time, so no bell may ring for it) and never day_started; the day
+## number is re-derived silently. Bells and day_started come only from the running clock.
 
-const HOURS_PER_REAL_S: float = 24.0 / 1200.0     # M1-13: provisional, one cycle in 1,200 s
-const DIALOGUE_SCALE: float = 0.25                # M1-13: provisional
-const DAY_ROLLOVER_HOUR: float = 5.0
-const DAWN_START: float = 5.0                     # M1-13: provisional phase edges
-const DAY_START: float = 7.0
-const DUSK_START: float = 18.0
-const NIGHT_START: float = 20.0
+const TUNING_PATH: String = "res://content/rules/clock.tres"
+const WEATHER_STREAM: StringName = &"weather"
+
+var tuning: ClockTuning = load(TUNING_PATH) as ClockTuning
 
 var _dialogue: bool = false
+var _holds: Dictionary[StringName, bool] = {}
+var _abs_s: float = 0.0              # world seconds since 05:00 of day 0
+var _seen_day: int = -1              # what we last wrote into Game.state.time
+var _seen_hour: float = -1.0
 var _last_phase: Enums.Phase = Enums.Phase.DUSK
 
 
 func _ready() -> void:
-	_last_phase = phase()
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	reset_to_start()
 
 
 func _process(delta: float) -> void:
 	advance(delta)
 
 
-## Advances by `real_s` real seconds (tests call this directly).
+## New run: the opening clock from clock.tres, no holds, no dialogue. Called by Game.new_game.
+func reset_to_start() -> void:
+	_holds.clear()
+	_dialogue = false
+	var t: TimeState = Game.state.time
+	t.day = tuning.start_day
+	t.hour = tuning.start_hour
+	t.held_by = &""
+	t.weather = Enums.Weather.CLEAR
+	t.weather_until = 0.0
+	_sync_from_state()
+	_last_phase = phase()
+	_update_weather()
+
+
+## Advances by `real_s` real seconds (tests call this directly with fixed deltas).
 func advance(real_s: float) -> void:
-	if Game.state.time.held_by != &"":
+	if is_held() or real_s <= 0.0:
 		return
-	var rate: float = HOURS_PER_REAL_S * (DIALOGUE_SCALE if _dialogue else 1.0)
-	_add_hours(real_s * rate)
+	_sync_from_state()
+	var from_abs: float = _abs_s
+	var to_abs: float = ClockRules.advance(from_abs, real_s, _dialogue, tuning)
+	var bells: Array[int] = ClockRules.bells_crossed(from_abs, to_abs, tuning)
+	var first_day: int = ClockRules.day_of(from_abs, tuning)
+	var last_day: int = ClockRules.day_of(to_abs, tuning)
+	_write(to_abs)
+	for b: int in bells:
+		Bus.bell_rang.emit(b as Enums.Bell)
+	for d: int in range(first_day + 1, last_day + 1):
+		Bus.day_started.emit(d)
+	_after_move()
 
 
 func now_hours() -> float:
 	return Game.state.time.hour
 
 
+## Day * 24 + in-game hours since 05:00 (a monotonic hour count).
 func absolute_hours() -> float:
-	var since: float = fposmod(Game.state.time.hour - DAY_ROLLOVER_HOUR, 24.0)
+	var since: float = fposmod(Game.state.time.hour - tuning.day_start_hour, 24.0)
 	return Game.state.time.day * 24.0 + since
 
 
+## Rolls over at 05:00.
 func day() -> int:
 	return Game.state.time.day
 
 
 func phase() -> Enums.Phase:
-	var h: float = Game.state.time.hour
-	if h >= DAWN_START and h < DAY_START:
-		return Enums.Phase.DAWN
-	if h >= DAY_START and h < DUSK_START:
-		return Enums.Phase.DAY
-	if h >= DUSK_START and h < NIGHT_START:
-		return Enums.Phase.DUSK
-	return Enums.Phase.NIGHT
+	return ClockRules.phase_for_hour(Game.state.time.hour, tuning)
 
 
+func is_held() -> bool:
+	return not _holds.is_empty() or Game.state.time.held_by != &""
+
+
+## In-game hours at 25% while a dialogue is open. Nothing else changes speed.
 func set_dialogue(active: bool) -> void:
 	_dialogue = active
 
 
+## The clock stops while any reason holds (Dream, last night).
 func hold(reason: StringName, active: bool) -> void:
 	var t: TimeState = Game.state.time
 	if active:
+		_holds[reason] = true
 		t.held_by = reason
-	elif t.held_by == reason:
-		t.held_by = &""
+		return
+	_holds.erase(reason)
+	if _holds.is_empty():
+		if t.held_by == reason:
+			t.held_by = &""
+	else:
+		t.held_by = _holds.keys()[0]
 
 
-## Captures, tests and the Dream only.
+## Captures, tests and the Dream only. Emits phase_changed if the phase differs; skipped bells and
+## day boundaries are not announced.
 func set_hour(hour: float) -> void:
+	_sync_from_state()
 	var t: TimeState = Game.state.time
-	t.hour = fposmod(hour, 24.0)
+	var h: float = fposmod(hour, 24.0)
+	# The day number does not change: 00:00-05:00 belong to the day that began at 05:00.
+	t.hour = h
+	_abs_s = ClockRules.absolute_seconds(t.day, h, tuning)
+	_seen_day = t.day
+	_seen_hour = t.hour
 	_after_move()
 
 
-func _add_hours(h: float) -> void:
+# --- internals ---
+
+func _sync_from_state() -> void:
 	var t: TimeState = Game.state.time
-	var since: float = fposmod(t.hour - DAY_ROLLOVER_HOUR, 24.0)
-	var days: int = floori((since + h) / 24.0)
-	t.hour = fposmod(t.hour + h, 24.0)
-	for i: int in days:
-		t.day += 1
-		Bus.day_started.emit(t.day)
-	_after_move()
+	if t.day != _seen_day or t.hour != _seen_hour:
+		_abs_s = ClockRules.absolute_seconds(t.day, t.hour, tuning)
+		_seen_day = t.day
+		_seen_hour = t.hour
+
+
+func _write(to_abs: float) -> void:
+	var t: TimeState = Game.state.time
+	_abs_s = to_abs
+	t.day = ClockRules.day_of(to_abs, tuning)
+	t.hour = ClockRules.hour_of(to_abs, tuning)
+	_seen_day = t.day
+	_seen_hour = t.hour
 
 
 func _after_move() -> void:
@@ -89,3 +144,21 @@ func _after_move() -> void:
 	if p != _last_phase:
 		_last_phase = p
 		Bus.phase_changed.emit(p)
+	_update_weather()
+
+
+## Weather lasts 4-10 real minutes (clock.tres), chosen by the seeded "weather" stream.
+## weather_until is stored in absolute in-game hours (TimeState contract).
+func _update_weather() -> void:
+	var t: TimeState = Game.state.time
+	var guard: int = 0
+	while absolute_hours() >= t.weather_until and guard < 8:
+		guard += 1
+		var rng: RandomNumberGenerator = Rng.stream(WEATHER_STREAM)
+		var next: Enums.Weather = rng.randi_range(0, Enums.Weather.size() - 1) as Enums.Weather
+		var real_s: float = rng.randf_range(tuning.weather_min_real_s, tuning.weather_max_real_s)
+		var end_abs: float = _abs_s + real_s
+		t.weather = next
+		t.weather_until = ClockRules.day_of(end_abs, tuning) * 24.0 \
+			+ fposmod(ClockRules.hour_of(end_abs, tuning) - tuning.day_start_hour, 24.0)
+		Bus.weather_changed.emit(next)
