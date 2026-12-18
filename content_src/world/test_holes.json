@@ -1,0 +1,13 @@
+{
+ "_comment": "Holes for the ball proof only (TerrainProver.setup(true)). Never built into a game scene.",
+ "holes": [
+  {
+   "id": "test_square",
+   "x0": 6,
+   "z0": 10,
+   "x1": 8,
+   "z1": 12,
+   "test": true
+  }
+ ]
+}

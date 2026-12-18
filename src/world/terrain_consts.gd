@@ -1,20 +1,26 @@
 class_name TerrainConsts
 extends RefCounted
 ## Constants of the chunked terrain (architecture.md 8.1, 8.2).
-## The literal layer number below is a stand-in until `Layers` from src/contracts
-## lands (M0-05); then replace LAYER_WORLD_BIT with Layers.WORLD.
 
 const CHUNK_SIZE: float = 64.0
 const CHUNK_CELLS: int = 64
 const WORLD_HALF: float = 512.0
 const SAMPLES: int = 1025
-const LAYER_WORLD_BIT: int = 1  # physics layer 1 "world"
 
 const HEIGHT_PATH: String = "res://content_src/world/out/height.r32"
 const SPLAT_PATH: String = "res://content_src/world/out/splat.png"
 const HOLES_PATH: String = "res://content_src/world/holes.json"
+## Holes that exist only for the ball proof; never loaded into the game world.
+const TEST_HOLES_PATH: String = "res://content_src/world/test_holes.json"
 const CHUNK_DIR: String = "res://scenes/world/chunks/"
-const SLICE_WORLD_PATH: String = "res://scenes/world/slice_world.tscn"
+const SLICE_WORLD_PATH: String = "res://scenes/world/slice_world.tscn"  # streamed
+const SLICE_STATIC_PATH: String = "res://scenes/world/slice_world_static.tscn"  # every chunk instanced, for captures and tests
+
+## Streaming (architecture.md 8.1): metres from the tracked target.
+const STREAM_LOAD_RADIUS: float = 192.0
+const STREAM_UNLOAD_RADIUS: float = 256.0
+const STREAM_BUDGET_USEC: int = 2000  # node work per frame
+const ARRIVAL_POINT: Vector3 = Vector3(0.0, 0.0, 470.0)
 
 ## Chunks of the slice: ix 6-11 x iz 6-12 plus the arrival road ix 7-8 x iz 13-15 (48 chunks).
 static func slice_chunks() -> Array[Vector2i]:
@@ -34,3 +40,8 @@ static func chunk_name(ix: int, iz: int) -> String:
 
 static func chunk_origin(ix: int, iz: int) -> Vector3:
 	return Vector3(ix * CHUNK_SIZE - WORLD_HALF, 0.0, iz * CHUNK_SIZE - WORLD_HALF)
+
+
+## The village chunks (ix 6-9, iz 7-9) never unload.
+static func is_village(ix: int, iz: int) -> bool:
+	return ix >= 6 and ix <= 9 and iz >= 7 and iz <= 9

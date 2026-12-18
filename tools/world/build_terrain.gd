@@ -4,7 +4,8 @@ extends Node
 ## Run: python tools/gd.py tool res://tools/world/build_terrain.tscn
 ## Output (generated, never edited by hand): scenes/world/chunks/c_{ix}_{iz}.tscn with
 ## binary .res meshes and shapes, scenes/world/terrain_placeholder.tres and
-## scenes/world/slice_world.tscn.
+## scenes/world/slice_world.tscn (streamed) and slice_world_static.tscn (all chunks).
+## Run tools/world/bake_nav.tscn after it to add the navigation regions (idempotent).
 
 const LOD_STEPS: Array[int] = [1, 2, 4]
 const SKIRT_FACTOR: float = 2.0  # skirt depth in metres per metre of grid step
@@ -66,7 +67,7 @@ func _build_all() -> bool:
 		if packed == null:
 			return false
 		packed_chunks.append(packed)
-	return _build_slice_world(chunks, packed_chunks)
+	return _build_slice_world(chunks, packed_chunks, false) and _build_slice_world(chunks, packed_chunks, true)
 
 
 func _splat_colour(x: float, z: float) -> Color:
@@ -189,22 +190,6 @@ func _quad_cut(fi: int, fj: int, step: int) -> bool:
 	return false
 
 
-func _build_collision_shape(ix: int, iz: int) -> HeightMapShape3D:
-	var size: int = TerrainConsts.CHUNK_CELLS + 1
-	var data: PackedFloat32Array = PackedFloat32Array()
-	data.resize(size * size)
-	for l: int in range(size):
-		for k: int in range(size):
-			var fi: int = ix * TerrainConsts.CHUNK_CELLS + k
-			var fj: int = iz * TerrainConsts.CHUNK_CELLS + l
-			data[l * size + k] = NAN if _field.is_hole_vertex(fi, fj) else _field.vertex_height(fi, fj)
-	var shape: HeightMapShape3D = HeightMapShape3D.new()
-	shape.map_width = size
-	shape.map_depth = size
-	shape.map_data = data
-	return shape
-
-
 func _save_res(res: Resource, path: String) -> void:
 	res.take_over_path(path)
 	ResourceSaver.save(res, path)
@@ -241,11 +226,11 @@ func _build_chunk(ix: int, iz: int) -> PackedScene:
 		inst.owner = root
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Collision"
-	body.collision_layer = 1 << (TerrainConsts.LAYER_WORLD_BIT - 1)
+	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
 	root.add_child(body)
 	body.owner = root
-	var shape: HeightMapShape3D = _build_collision_shape(ix, iz)
+	var shape: HeightMapShape3D = _field.collision_shape(ix, iz)
 	_save_res(shape, "%s%s_shape.res" % [TerrainConsts.CHUNK_DIR, cname])
 	var col: CollisionShape3D = CollisionShape3D.new()
 	col.name = "Shape"
@@ -253,6 +238,7 @@ func _build_chunk(ix: int, iz: int) -> PackedScene:
 	col.position = Vector3(TerrainConsts.CHUNK_SIZE * 0.5, 0.0, TerrainConsts.CHUNK_SIZE * 0.5)
 	body.add_child(col)
 	col.owner = root
+	ChunkNav.add_region_if_baked(root, ix, iz)
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(root)
 	_save_scene(packed, "%s%s.tscn" % [TerrainConsts.CHUNK_DIR, cname])
@@ -264,38 +250,29 @@ func _build_chunk(ix: int, iz: int) -> PackedScene:
 func _save_scene(packed: PackedScene, path: String) -> void:
 	packed.take_over_path(path)
 	ResourceSaver.save(packed, path)
-	_normalise_scene_text(path)
+	ChunkNav.normalise_scene_text(path)
 
 
-## Godot writes random resource ids and node unique ids; strip them so rebuilds are byte-identical.
-func _normalise_scene_text(path: String) -> void:
-	var text: String = FileAccess.get_file_as_string(path)
-	var uid_re: RegEx = RegEx.new()
-	uid_re.compile(" unique_id=\\d+")
-	text = uid_re.sub(text, "", true)
-	var id_re: RegEx = RegEx.new()
-	id_re.compile("id=\"(\\d+)_[a-z0-9]+\"")
-	text = id_re.sub(text, "id=\"$1\"", true)
-	var ref_re: RegEx = RegEx.new()
-	ref_re.compile("ExtResource\\(\"(\\d+)_[a-z0-9]+\"\\)")
-	text = ref_re.sub(text, "ExtResource(\"$1\")", true)
-	var file: FileAccess = FileAccess.open(path, FileAccess.WRITE)
-	file.store_string(text)
-	file.close()
-
-
-func _build_slice_world(chunks: Array[Vector2i], packed_chunks: Array[PackedScene]) -> bool:
+## static_all: every chunk instanced (slice_world_static.tscn, for captures and tests);
+## otherwise a WorldStreamer node that streams chunks around its target (slice_world.tscn).
+func _build_slice_world(chunks: Array[Vector2i], packed_chunks: Array[PackedScene], static_all: bool) -> bool:
 	var root: Node3D = Node3D.new()
 	root.name = "SliceWorld"
-	var holder: Node3D = Node3D.new()
-	holder.name = "Chunks"
-	root.add_child(holder)
-	holder.owner = root
-	for k: int in range(chunks.size()):
-		var inst: Node3D = packed_chunks[k].instantiate() as Node3D
-		inst.position = TerrainConsts.chunk_origin(chunks[k].x, chunks[k].y)
-		holder.add_child(inst)
-		inst.owner = root
+	if static_all:
+		var holder: Node3D = Node3D.new()
+		holder.name = "Chunks"
+		root.add_child(holder)
+		holder.owner = root
+		for k: int in range(chunks.size()):
+			var inst: Node3D = packed_chunks[k].instantiate() as Node3D
+			inst.position = TerrainConsts.chunk_origin(chunks[k].x, chunks[k].y)
+			holder.add_child(inst)
+			inst.owner = root
+	else:
+		var streamer: WorldStreamer = WorldStreamer.new()
+		streamer.name = "Streamer"
+		root.add_child(streamer)
+		streamer.owner = root
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
@@ -329,7 +306,7 @@ func _build_slice_world(chunks: Array[Vector2i], packed_chunks: Array[PackedScen
 	_add_boundary(root)
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(root)
-	_save_scene(packed, TerrainConsts.SLICE_WORLD_PATH)
+	_save_scene(packed, TerrainConsts.SLICE_STATIC_PATH if static_all else TerrainConsts.SLICE_WORLD_PATH)
 	root.free()
 	return true
 
@@ -356,7 +333,7 @@ func _add_boundary(root: Node3D) -> void:
 		var inward: Vector2 = _inward_normal(mid, along)
 		var wall: StaticBody3D = StaticBody3D.new()
 		wall.name = "Wall%d" % k
-		wall.collision_layer = 1 << (TerrainConsts.LAYER_WORLD_BIT - 1)
+		wall.collision_layer = Layers.WORLD
 		wall.collision_mask = 0
 		var wc: Vector2 = mid - inward * 1.0
 		wall.position = Vector3(wc.x, 60.0, wc.y)

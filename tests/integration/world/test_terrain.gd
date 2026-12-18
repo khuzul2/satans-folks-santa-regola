@@ -25,6 +25,13 @@ func test_walk_arrival_to_well() -> void:
 
 
 func test_balls_fall_through_holes_and_rest_elsewhere() -> void:
+	# Test holes only exist in a bare collision copy built by the prover, never in the game world.
+	_prover.queue_free()
+	_prover = TerrainProver.new()
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.add_child(_prover)
+	assert_true(_prover.setup(true), "test terrain builds")
+	await _prover.wait_physics(5)
 	var result: Dictionary = await _prover.ball_proof()
 	var ok: bool = result["ok"]
 	var message: String = result["message"]
@@ -38,12 +45,19 @@ func test_boundary_turns_walkers_back() -> void:
 	assert_true(ok, "boundary: %s" % message)
 
 
-func test_holes_are_marked_in_data() -> void:
+func test_game_world_has_no_test_holes() -> void:
 	var field: HeightField = HeightField.load_default()
 	assert_true(field != null, "height field loads")
-	assert_true(field.hole_rects.size() >= 2, "crypt stair and test hole exist")
-	var test_count: int = 0
+	assert_true(field.hole_rects.size() >= 1, "crypt stair hole exists")
 	for flag: bool in field.hole_is_test:
+		assert_true(not flag, "no test hole in the game height field")
+	for hole_id: String in field.hole_ids:
+		assert_true(hole_id != "test_square", "test_square is not a game hole")
+	var test_field: HeightField = HeightField.load_default(true)
+	var test_count: int = 0
+	for flag: bool in test_field.hole_is_test:
 		if flag:
 			test_count += 1
-	assert_true(test_count == 1, "exactly one hole is marked test")
+	assert_true(test_count == 1, "exactly one hole is marked test in the test field")
+	assert_true(not field.is_hole_at(7.0, 11.0), "the well square is solid ground in the game")
+	assert_true(test_field.is_hole_at(7.0, 11.0), "and a hole in the test terrain")

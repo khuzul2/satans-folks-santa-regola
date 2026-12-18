@@ -2,23 +2,37 @@ class_name TerrainProver
 extends Node
 ## Physics proofs for the built terrain (M1-07): a capsule walks the south road, balls fall through
 ## every hole and rest on everything else. Used by tools/world/prove_terrain.tscn and by
-## tests/integration/world/terrain_test.gd. Add it to a SceneTree, call setup(), then run proofs.
+## tests/integration/world/test_terrain.gd. Add it to a SceneTree, call setup(), then run proofs.
 
 const WALK_SPEED: float = 3.2
 const GRAVITY: float = 9.8
-const BODY_LAYER_BIT: int = 2
-const DEBRIS_LAYER_BIT: int = 5
 const ROADS_PATH: String = "res://content_src/world/roads.json"
 
 var field: HeightField
 var world: Node3D
 
 
-func setup() -> bool:
-	field = HeightField.load_default()
+## Normal setup: the static slice world (every chunk, boundary walls). With `test_terrain`,
+## the height field also carries test_holes.json and the world is a bare collision-only copy of
+## the slice chunks built from that field, so test holes never exist in a game scene.
+func setup(test_terrain: bool = false) -> bool:
+	field = HeightField.load_default(test_terrain)
 	if field == null:
 		return false
-	var packed: PackedScene = load(TerrainConsts.SLICE_WORLD_PATH) as PackedScene
+	if test_terrain:
+		world = Node3D.new()
+		add_child(world)
+		for key: Vector2i in TerrainConsts.slice_chunks():
+			var body: StaticBody3D = StaticBody3D.new()
+			body.collision_layer = Layers.WORLD
+			body.collision_mask = 0
+			body.position = TerrainConsts.chunk_origin(key.x, key.y) + Vector3(TerrainConsts.CHUNK_SIZE * 0.5, 0.0, TerrainConsts.CHUNK_SIZE * 0.5)
+			var col: CollisionShape3D = CollisionShape3D.new()
+			col.shape = field.collision_shape(key.x, key.y)
+			body.add_child(col)
+			world.add_child(body)
+		return true
+	var packed: PackedScene = load(TerrainConsts.SLICE_STATIC_PATH) as PackedScene
 	if packed == null:
 		return false
 	world = packed.instantiate() as Node3D
@@ -53,8 +67,8 @@ func _road_waypoints() -> PackedVector2Array:
 ## Walks a capsule (r 0.3, h 1.8) along the south road. Returns {ok, steps, message, min_clearance}.
 func walk_road() -> Dictionary:
 	var body: CharacterBody3D = CharacterBody3D.new()
-	body.collision_layer = 1 << (BODY_LAYER_BIT - 1)
-	body.collision_mask = 1 << (TerrainConsts.LAYER_WORLD_BIT - 1)
+	body.collision_layer = Layers.BODY
+	body.collision_mask = Layers.WORLD
 	body.floor_snap_length = 0.35
 	body.floor_max_angle = deg_to_rad(45.0)
 	body.floor_stop_on_slope = true
@@ -119,8 +133,8 @@ func walk_road() -> Dictionary:
 
 func _make_ball(pos: Vector3) -> RigidBody3D:
 	var ball: RigidBody3D = RigidBody3D.new()
-	ball.collision_layer = 1 << (DEBRIS_LAYER_BIT - 1)
-	ball.collision_mask = 1 << (TerrainConsts.LAYER_WORLD_BIT - 1)
+	ball.collision_layer = Layers.DEBRIS
+	ball.collision_mask = Layers.WORLD
 	ball.continuous_cd = true
 	var shape: SphereShape3D = SphereShape3D.new()
 	shape.radius = 0.15
@@ -211,8 +225,8 @@ func edge_proof() -> Dictionary:
 	var ends: PackedStringArray = PackedStringArray()
 	for k: int in range(starts.size()):
 		var body: CharacterBody3D = CharacterBody3D.new()
-		body.collision_layer = 1 << (BODY_LAYER_BIT - 1)
-		body.collision_mask = 1 << (TerrainConsts.LAYER_WORLD_BIT - 1)
+		body.collision_layer = Layers.BODY
+		body.collision_mask = Layers.WORLD
 		body.floor_snap_length = 0.35
 		body.floor_max_angle = deg_to_rad(45.0)
 		var shape: CapsuleShape3D = CapsuleShape3D.new()

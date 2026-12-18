@@ -21,5 +21,13 @@ func _ready() -> void:
 	var edge: Dictionary = await prover.edge_proof()
 	print("[PROOF] edge %s" % [edge])
 	all_ok = all_ok and edge["ok"]
+	prover.free()  # its world must not overlap the test terrain
+	var test_prover: TerrainProver = TerrainProver.new()
+	add_child(test_prover)
+	var test_ok: bool = test_prover.setup(true)
+	await test_prover.wait_physics(5)
+	var test_balls: Dictionary = await test_prover.ball_proof()
+	print("[PROOF] balls on test terrain (with test holes) %s" % [test_balls])
+	all_ok = all_ok and test_ok and test_balls["ok"]
 	print("[PROOF] done ok=%s" % all_ok)
 	get_tree().quit(0 if all_ok else 1)

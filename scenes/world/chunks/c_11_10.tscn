@@ -4,6 +4,7 @@
 [ext_resource type="ArrayMesh" path="res://scenes/world/chunks/c_11_10_lod1.res" id="2"]
 [ext_resource type="ArrayMesh" path="res://scenes/world/chunks/c_11_10_lod2.res" id="3"]
 [ext_resource type="Shape3D" path="res://scenes/world/chunks/c_11_10_shape.res" id="4"]
+[ext_resource type="NavigationMesh" path="res://scenes/world/chunks/c_11_10_nav.res" id="5"]
 
 [node name="c_11_10" type="Node3D"]
 metadata/chunk_ix = 11
@@ -28,3 +29,6 @@ collision_mask = 0
 [node name="Shape" type="CollisionShape3D" parent="Collision"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0, 32)
 shape = ExtResource("4")
+
+[node name="Nav" type="NavigationRegion3D" parent="."]
+navigation_mesh = ExtResource("5")
