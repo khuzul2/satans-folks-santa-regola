@@ -17,6 +17,9 @@ extends AnimatableBody3D
 var _angle: float = 0.0
 var _target: float = 0.0
 var _base_yaw: float = 0.0
+var _blocked: bool = false
+const BLOCKED_CUE: StringName = &"cue_door_heavy"
+const BLOCK_MARGIN_M: float = 0.0
 
 
 func _ready() -> void:
@@ -25,6 +28,12 @@ func _ready() -> void:
 	collision_layer = Layers.DOOR
 	collision_mask = 0
 	sync_to_physics = true
+	# Imported leaf models can carry their own static colliders; those would be teleported with the leaf
+	# and shove a body standing in the swing. The door's own panel shape is the only collider.
+	for n: Node in find_children("*", "CollisionObject3D", true, false):
+		if n != interactable and not interactable.is_ancestor_of(n):
+			(n as CollisionObject3D).collision_layer = 0
+			(n as CollisionObject3D).collision_mask = 0
 	_base_yaw = rotation.y
 	if not String(door_id).begins_with("door_"):
 		Log.error(&"world", &"bad_door_id", {"id": String(door_id)})
@@ -74,8 +83,43 @@ func _open_sign_angle() -> float:
 func _physics_process(delta: float) -> void:
 	if is_equal_approx(_angle, _target):
 		return
-	_angle = move_toward(_angle, _target, deg_to_rad(tuning.door_swing_deg_per_s) * delta)
+	var next: float = move_toward(_angle, _target, deg_to_rad(tuning.door_swing_deg_per_s) * delta)
+	# The leaf never carries or pushes a body: if the next pose would overlap one, it halts where it is
+	# (and keeps trying every frame, so it finishes once the way is clear).
+	if _swing_blocked(next - _angle):
+		if not _blocked:
+			_blocked = true
+			Audio.play_at(BLOCKED_CUE, global_position)
+		return
+	_blocked = false
+	_angle = next
 	rotation.y = _base_yaw + _angle
+
+
+## True when turning the leaf by `d_angle` about its hinge would overlap a body (player, NPC).
+func _swing_blocked(d_angle: float) -> bool:
+	if not is_inside_tree():
+		return false
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var turned: Transform3D = global_transform
+	turned.basis = global_transform.basis * Basis(Vector3.UP, d_angle)
+	for c: Node in get_children():
+		var cs: CollisionShape3D = c as CollisionShape3D
+		if cs == null or cs.shape == null or cs.disabled:
+			continue
+		var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+		q.shape = cs.shape
+		q.transform = turned * cs.transform
+		q.collision_mask = Layers.BODY
+		q.margin = BLOCK_MARGIN_M
+		if not space.intersect_shape(q, 1).is_empty():
+			return true
+	return false
+
+
+## True while the leaf is held by a body in its swing.
+func is_blocked() -> bool:
+	return _blocked
 
 
 func _on_interacted(actor: Node) -> void:
