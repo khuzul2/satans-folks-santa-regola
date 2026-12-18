@@ -2,6 +2,8 @@
 
 How a swarm of AI agents builds the game, in which order, and how each piece proves it is finished. Behaviour: [game-design.md](game-design.md) (GD). Assets and look: [art-direction.md](art-direction.md) (AD). Code: [architecture.md](architecture.md) (AR).
 
+**2026-12-18, campaign lore:** the human approved the decisions in GD §19 (Questema, the herbalist witch, the wolf, ousting the priest, framing, the creeping plague, the Inquisitor at the manor, the Lord's pact, the heir, Timonio, Brucius and Sven, the altar, the Mitre epilogue). They are folded into the tasks below: new tasks M3-25, M3-26, M5-21 … M5-24 and M6-11 … M6-13, and wider *Task* or *Done when* text on M3-08, M3-14, M3-15, M3-16, M5-05, M5-06, M5-08, M5-11, M5-12, M6-01, M6-03, M6-06 … M6-10. Nothing changes in M2 or in the order of milestones.
+
 ---
 
 ## 1. Roadmap
@@ -184,15 +186,15 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M3-05 | AI | Perception, light sampling, noise, suspicion, witnesses | M1-02, M2-07 | GD §7 formula measured in a test yard; lantern visible at 40 m |
 | M3-06 | AI | Schedules, simulation levels, navigation, doors | M1-08, M1-09, M1-10, M1-13, M1-16 | Any NPC is where the pure rule says, at 20 random times |
 | M3-07 | FORGE | 4 key characters, 8 ambient recipes in variants, 2 watchmen, 2 children, the Legacy Hollow | M1-05, M1-06 | Within budget; recognisable at 20 m in fog |
-| M3-08 | NARRATIVE | Writing for the slice: Satan, innkeeper, blacksmith, herbalist, housekeeper, ambient lines, R1 page | M3-01 | Every sin path in GD §16 has fallout the same day |
+| M3-08 | NARRATIVE | Writing for the slice: Satan, innkeeper, blacksmith, herbalist ("the witch", the priest's enemy), housekeeper, ambient lines that name the rival villages and the burned house, R1 page | M3-01 | Every sin path in GD §16 has fallout the same day |
 | M3-09 | AI | Ambient villagers: daily life, reactions, panic, barks; dogs, hens, crows | M3-06, M3-07, M2-16, M2-17 | A village day recorded as time-lapse shows no idle crowd |
 | M3-10 | SYSTEMS | Inventory, worn slots (hood, gloves, boots), containers, economy, shops, evidence, blood washing | M0-05, M3-05 | Theft is found at the next bell of GD §4 |
 | M3-11 | SYSTEMS | Alchemy bench with three steps, 4 recipes for the slice | M3-10 | 20–40 s per brew; a missed step gives half |
 | M3-12 | SYSTEMS | Ritual circle, R1, mandrake harvest, botch | M3-10, M3-03 | Order matters; being hit causes a botch |
 | M3-13 | SYSTEMS | Saving, loading, crash safety, versions. **May start right after M0-05** | M0-05 | Killing the process 50 times at random loses at most 60 s, never a file, and never undoes a death |
-| M3-14 | SYSTEMS | Permadeath, Fate Roll, scars, Legacy Hollow, next run | M3-13, M3-03, M3-21 | `bot_legacy` passes |
-| M3-15 | FORGE | Baron Miclet: 3 alternatives, then the chosen one | M1-06 | **TG6** passed; 6,000 triangles |
-| M3-16 | AI | `MicletDirector` for Shadow 2–5, wards, sink into the earth, silver and fire | M3-15, M3-05, M2-10 | One test per row of GD §8.7 |
+| M3-14 | SYSTEMS | Permadeath, Fate Roll, scars, Legacy Hollow, next run as the heir (GD §11) | M3-13, M3-03, M3-21 | `bot_legacy` passes; the next run is framed as the dead one's child |
+| M3-15 | FORGE | Baron Miclet: 3 alternatives, then the chosen one; his grey-wolf form with a man's eyes (GD §8.7) | M1-06 | **TG6** passed; 6,000 triangles; the wolf reads as wrong at 35 m in fog |
+| M3-16 | AI | `MicletDirector` for Shadow 1–5 (the wolf sighting at 1, watching as the wolf at 2), wards, sink into the earth, silver and fire | M3-15, M3-05, M2-10 | One test per row of GD §8.7 |
 | M3-17 | UI | Journal, map, mirror, basin, inventory | M3-10 | Next lead is always readable in one sentence |
 | M3-18 | SYSTEMS | Status effects on prices, doors, greetings; scapegoating | M3-03, M3-06 | All rows of GD §6 tested |
 | M3-19 | AUDIO | Barks, Shadow drone layers 1–3, Miclet cues, Dream sound | M3-01, M1-14, M1-20 | **TG5** second part |
@@ -200,6 +202,8 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M3-21 | AI | `en_hollow` brain, using the weapon and traits of the dead character | M2-07, M3-07 | Fights with every slice weapon |
 | M3-22 | NARRATIVE | Errands of 3 kinds, market morning. The church stays closed in the slice | M3-01, M3-06 | Standing can rise to +1 in the slice without a crime |
 | M3-23 | SYSTEMS | The inn room: kettle and healing, storage, break-ins; herbalist healing | M2-09, M3-06 | Both healings as in GD §8.3; break-in chances of GD §2 hold over 1,000 seeded nights; no input anywhere skips time |
+| M3-25 | WORLD | The burned plague house in the village; the three-hooked sign of the Three Witches at the crossroads (GD §3, §12) | M1-08, M1-11 | Capture tour; the ruin reads as old fire, not new; the sign is found, never pointed at |
+| M3-26 | CORE | Deeds of GD §19: `deed_priest_ousted`, `deed_framed`, `deed_lord_pact`, `deed_plague_burned`; plague murder counted as murder | M3-03 | Unit test per deed; the §10 balance test still proves both playstyles |
 | M3-24 | SYSTEMS | Cede effects of Lust, Avarice and Pride in the world and in dialogue; proof that every trait modifier arrives | M3-01, M3-03, M3-10 | One integration test per cell of the tables in GD §4 and §5; gaps go to the folder owner |
 
 **Order:** 01, 03, 05, 06, 13 first. They unblock everything else.
@@ -228,14 +232,14 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-02 | WORLD | Church interior with daily Mass, crypt, churchyard, 3 stealth routes | M5-01 | Each route works without being seen |
 | M5-03 | WORLD | Rectory and library, priest's house, housekeeper's home | M5-01 | Formula halves and registers placed |
 | M5-04 | WORLD | Bakery, remaining houses with interiors and loot | M5-01 | Tier 1 gear reachable on day 1 |
-| M5-05 | WORLD | Manor, library, barracks | M5-01 | Tier 3 weapons; formula halves; T5 |
-| M5-06 | WORLD | Forgotten Crypt | M5-01 | Opening it is a deed; coffin; T6 circle |
+| M5-05 | WORLD | Manor, library, barracks; the Inquisitor's rooms in the manor; the cellar end of the altar tunnel; the Lord's banners at the barracks | M5-01 | Tier 3 weapons; formula halves; T5; R1 can put the manor to sleep |
+| M5-06 | WORLD | Forgotten Crypt and the altar beneath it (`poi_miclet_altar`), the collapsed tunnel to the manor cellar (GD §3) | M5-01, M5-05 | Opening it is a deed; coffin; T6 circle; the altar reached from the crypt floor and, once cleared, from the manor |
 | M5-07 | WORLD | Plague Cave as a place, the seal with three chains, sealed and open | M5-01, M5-19 | T7 audible at the mouth in both states; seal breaks as in GD §3; burnable |
-| M5-08 | WORLD | Hunter's hut, madman's hut, crossroads | M5-01 | Supplies and T4 in place |
+| M5-08 | WORLD | Hunter's hut, Questema's hut (charts, bones, a broken altar stone), crossroads | M5-01 | Supplies and T4 in place |
 | M5-09 | FORGE | Bear, goat, cat, sheep, pig, cow, deer, stag, squirrel, small birds, blighted variants | M1-06, M2-16, M4-08 | Each animation checked in a filmstrip |
 | M5-10 | AI | Wildlife ecology: blood attraction, weather, flight, bear territory | M5-09, M5-01 | Simulated week keeps numbers within ±30% |
-| M5-11 | FORGE | Inquisitor, men-at-arms, 3 abominations, demon | M1-06, M4-08 | **TG6** second part |
-| M5-12 | AI | The priest's letter, arrival, patrols, curfew, interrogation, capture; Inquisitor as NPC and as boss with ward | M5-11, M5-03 | One test per Inquisition row of GD §7, §8.6 and §10 |
+| M5-11 | FORGE | Inquisitor, men-at-arms, 3 abominations, demon; Timonio, Brucius and Sven (with his son among the children), Sven's cart | M1-06, M4-08 | **TG6** second part; the three campaign NPCs recognisable at 20 m in fog |
+| M5-12 | AI | The priest's letter, carried by Sven, arrival, patrols, curfew, interrogation, capture; Inquisitor as NPC lodged at the manor and as boss with ward; from Shadow 5 his nights hunting the Baron, and their fight | M5-11, M5-03, M5-05, M5-20 | One test per Inquisition row of GD §7, §8.6 and §10 |
 | M5-13 | AI | Abominations, demons, blighted animals | M5-11, M5-09 | Same |
 | M5-14 | COMBAT | Falchion, hammer, longsword, halberd, heater shield; 1 execution each | M4 | Filmstrips and damage tests |
 | M5-15 | SYSTEMS | Remaining recipes, traps, garlic, relics | M3-11, M4-08 | All of GD §9.1 |
@@ -245,22 +249,30 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-19 | FORGE | `forge_cave.py`: tunnels, mouth, hanging chains that break | M4-08 | Capture tour; collision without gaps |
 | M5-20 | AI | Miclet in his crypt: sleep by day, bargain, waking him fully, the fight to the end | M5-06, M3-16 | One test per bullet of GD §8.7 |
 
+| M5-21 | SYSTEMS | Framing: planting, evidence redirected three times (two for the hunter), the pillory and the taking away, found-out frames (GD §6) | M3-10, M3-18, M5-12 | One test per rule; a framed hunter loses T5 but the manor desk still gives it |
+| M5-22 | AI, SYSTEMS | The creeping plague from Shadow 4: chalk crosses, coughing, keeping indoors, death after 3 cycles, herbalist treatment; burning a marked house (GD §6, §10) | M5-04, M5-15, M3-26 | A simulated week at Shadow 4 marks 7 houses; arson standing and murder counted as specified |
+| M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Brucius (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
+| M5-24 | NARRATIVE | Letters and news from offscreen: the Bishop's court, the Lord of the Valley, two rival villages; errands that name them (GD §3) | M3-22 | At least one piece of outside news reaches the village every 2 cycles |
+
 Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 
 ## 10. M6: Story and endings
 
 | ID | Owner | Task | Needs | Done when |
 |---|---|---|---|---|
-| M6-01 | NARRATIVE | Full dialogue for the 10 key roles, per Act and Status | M5 | 2,200 words each ± 20%; validator clean |
+| M6-01 | NARRATIVE | Full dialogue for the 13 key roles, per Act and Status, with the campaign lore of GD §12 (Questema, the witch, the breaking Inquisitor, Timonio, Brucius, Sven) | M5 | 2,200 words each ± 20%; validator clean |
 | M6-02 | NARRATIVE | Seven Truths: finding, speaking, reactions, journal; balance bot `bot_quiet` | M6-01 | Every Truth solvable with its witness dead; `bot_quiet` reaches Shadow 5 with any six Truths |
-| M6-03 | NARRATIVE | 22 ambient villagers, 4 quiet cultists, children | M6-01 | No line repeats within one cycle |
+| M6-03 | NARRATIVE | 22 ambient villagers, 4 quiet cultists, children; talk of the rival villages, the plague crosses and the three-hooked sign | M6-01 | No line repeats within one cycle |
 | M6-04 | AI | Obsession, cultist allies, stand-ins for dead NPCs | M6-01 | One test each |
 | M6-05 | SYSTEMS | `EndingDirector`: the final command in the Dream, Shadow 6, the held night, with stub objectives | M5 | All four endings can be begun, won and lost with stubs |
-| M6-06 | SYSTEMS, WORLD | Ending 1 with R7; ending 2 with the burning road | M6-05 | Played through by an agent |
-| M6-07 | SYSTEMS, AI | Ending 3; ending 4 as a three-way war with Cede disabled and the clean death | M6-05, M6-06 | Played through by an agent; `bot_endings` passes for all four |
-| M6-08 | NARRATIVE, UI | Epilogues: 4 for ending 1, 1 each for 2 and 3, 2 for ending 4; valley record in the menu | M6-06, M6-07 | 8 epilogues reachable |
-| M6-09 | SYSTEMS | Legacy over the whole valley, 5 deaths, fresh valley | M6-05 | `bot_legacy` with all scars |
-| M6-10 | – | **Story review** with the human: names, tone, endings | M6-08 | Q4 answered or role names confirmed |
+| M6-06 | SYSTEMS, WORLD | Ending 1 with R7; ending 2 at the altar with the burning road | M6-05 | Played through by an agent |
+| M6-07 | SYSTEMS, AI | Ending 3 at the altar; ending 4 as a three-way war with Cede disabled and the clean death | M6-05, M6-06 | Played through by an agent; `bot_endings` passes for all four |
+| M6-08 | NARRATIVE, UI | Epilogues: 4 for ending 1 plus the Mitre, 1 each for 2 and 3, 2 for ending 4; valley record in the menu | M6-06, M6-07, M6-11, M6-12 | 9 epilogues reachable |
+| M6-09 | SYSTEMS | Legacy over the whole valley, 5 deaths, fresh valley; the heir's letter marks one found Truth | M6-05, M6-02 | `bot_legacy` with all scars; the letter never marks a Truth as spoken |
+| M6-11 | NARRATIVE, SYSTEMS | Ousting the priest: the three routes (T5 at Mass, the swapped letter, the draught), Timonio as curate (GD §10) | M6-01, M6-02, M5-23 | Each route played through by an agent; the Inquisition comes a cycle late with 4 pairs |
+| M6-12 | NARRATIVE, SYSTEMS | The Lord's pact with Brucius, its favour, its effects and its breaking (GD §10) | M6-01, M5-12, M5-23 | One test per rule; the sergeant offers it if Brucius is dead |
+| M6-13 | NARRATIVE | Documents of the lore: the Inquisitor's journal, Questema's riddles and his never-spoken name, the burned house's stories, three hints of the Three Witches that never resolve | M6-01 | Each findable; the journal states no answer to the Three Witches |
+| M6-10 | – | **Story review** with the human: names, tone, endings | M6-08, M6-13 | Q4 answered or role names confirmed for the 8 still unnamed |
 
 ## 11. M7: Finish
 
@@ -325,6 +337,14 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Diegetic UI, micro-indicators | GD §14 | M2-13, M3-17, M4-05 |
 | Soundscape, Shadow drones, bell | AD §11 | M1-14, M1-20, M3-19, M5-17 |
 | Typed GDScript, `.tres`, JSON saves | AR §3, §9, §10 | M0-01, M0-03, M3-13 |
+| Campaign lore, names, offscreen powers | GD §12, §19 | M3-08, M5-24, M6-01, M6-03, M6-13 |
+| Grey wolf, altar, burned house, the sign | GD §3, §8.7 | M3-15, M3-16, M3-25, M5-06 |
+| Ousting the priest, the Lord's pact | GD §10 | M3-26, M6-11, M6-12 |
+| Framing | GD §6 | M3-26, M5-21 |
+| Creeping plague and arson | GD §6, §10 | M3-26, M5-22 |
+| Inquisitor at the manor | GD §8.6 | M5-05, M5-12 |
+| Timonio, Brucius, Sven | GD §12.2 | M5-11, M5-23, M6-01 |
+| The heir, the Mitre epilogue | GD §11, §13 | M3-14, M6-08, M6-09 |
 
 ## 14. First day
 
