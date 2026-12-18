@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"lit_day"
 hour = 12.5
-hold = 4.0
+hold = 3.5
 sky_top_color = Color(0.4980, 0.5490, 0.5922, 1)
 sky_horizon_color = Color(0.6902, 0.7216, 0.7451, 1)
 sky_energy = 1.0

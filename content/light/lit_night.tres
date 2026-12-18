@@ -20,4 +20,4 @@ sun_energy = 0.0
 moon_color = Color(0.4980, 0.5765, 0.6784, 1)
 moon_energy = 0.0075
 ambient_color = Color(0.4980, 0.5765, 0.6784, 1)
-ambient_energy = 0.2
+ambient_energy = 1.3

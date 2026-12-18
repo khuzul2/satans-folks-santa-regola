@@ -9,6 +9,7 @@ extends Node
 const KEY_PATHS: Array[String] = [
 	"res://content/light/lit_dawn.tres",
 	"res://content/light/lit_day.tres",
+	"res://content/light/lit_afternoon.tres",
 	"res://content/light/lit_dusk.tres",
 	"res://content/light/lit_dusk_end.tres",
 	"res://content/light/lit_night.tres",
@@ -283,6 +284,8 @@ func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
 	e.moon_energy = base.moon_energy * layer.moon_energy_mul * grade.moon_energy_mul
 	e.ambient_energy = base.ambient_energy * layer.ambient_mul * grade.ambient_mul
 	e.sky_energy = base.sky_energy * layer.sky_energy_mul * grade.sky_energy_mul
+	var fog_dim: float = lerpf(1.0, layer.sky_energy_mul * grade.sky_energy_mul, tuning.fog_follows_sky)
+	e.fog_energy = base.fog_energy * fog_dim
 	e.fog_color = base.fog_color.lerp(layer.fog_tint, layer.fog_tint_mix).lerp(grade.fog_tint, grade.fog_tint_mix)
 	e.ambient_color = base.ambient_color.lerp(layer.ambient_tint, layer.ambient_tint_mix) \
 			.lerp(grade.ambient_tint, grade.ambient_tint_mix)

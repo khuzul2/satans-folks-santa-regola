@@ -42,9 +42,9 @@ TILED = {
     "mat_iron":         dict(tex="tex_iron",         tint=(0.52, 0.54, 0.60), tile=1.0, metallic=0.55, sat=1.1, roughness_min=0.35),
     "mat_rust":         dict(tex="tex_rust",         tint=(1.0, 0.82, 0.62), tile=1.0, metallic=0.2, sat=1.5, roughness_min=0.55),
     "mat_cloth":        dict(tex="tex_cloth",        tint=(1.30, 1.05, 0.85), tile=0.8),
-    "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.80, 0.85, 0.80), tile=3.0),
+    "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.52, 0.52, 0.50), tile=3.0, sat=0.40),
     "mat_bark":         dict(tex="tex_timber",       tint=(0.40, 0.33, 0.27), tile=0.6),
-    "mat_ground_cobble": dict(tex="tex_cobble",      tint=(0.62, 0.62, 0.60), tile=3.0, roughness_min=0.7),
+    "mat_ground_cobble": dict(tex="tex_cobble",      tint=(0.43, 0.43, 0.42), tile=3.0, roughness_min=0.7),
     "mat_ground_mud":   dict(tex="tex_mud",          tint=(0.75, 0.70, 0.66), tile=4.0),
     "mat_bark_dead":    dict(tex="tex_timber",       tint=(0.52, 0.47, 0.42), tile=0.6),
 }

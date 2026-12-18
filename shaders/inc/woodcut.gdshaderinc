@@ -7,14 +7,14 @@
 
 group_uniforms woodcut;
 uniform sampler2D tex_hatch : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform float hatch_strength : hint_range(0.0, 1.0) = 0.30;
+uniform float hatch_strength : hint_range(0.0, 1.0) = 0.50;
 uniform float hatch_scale : hint_range(0.2, 8.0) = 1.4; // metres per tile of tex_hatch
-uniform float ink_crevice : hint_range(0.0, 1.0) = 0.25;
-uniform float ink_fade_start = 6.0;
-uniform float ink_fade_end = 18.0;
+uniform float ink_crevice : hint_range(0.0, 1.0) = 0.40;
+uniform float ink_fade_start = 14.0;
+uniform float ink_fade_end = 42.0;
 uniform vec3 ink_color : source_color = vec3(0.0145, 0.0134, 0.0153); // palette Ink #0E0D0F
 uniform vec3 hatch_ambient : source_color = vec3(0.43, 0.48, 0.55); // hue of the light that fills sun/moon shadows (fog blue)
-uniform float hatch_fill : hint_range(0.0, 1.0) = 0.5; // share of sun/moon light that the sky fill in shadows amounts to
+uniform float hatch_fill : hint_range(0.0, 2.0) = 0.7; // share of sun/moon light that the sky fill in shadows amounts to
 uniform float hatch_light_ref = 2.5; // light energy that counts as "full" light for the shadow test
 group_uniforms;
 

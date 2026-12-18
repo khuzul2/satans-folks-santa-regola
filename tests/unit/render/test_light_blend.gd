@@ -1,7 +1,7 @@
 extends TestCase
 ## M1-02: the light keys blend continuously (no jumps), the night is ~0.5% of the day, fog values agree.
 
-const KEYS: Array[String] = ["dawn", "day", "dusk", "dusk_end", "night"]
+const KEYS: Array[String] = ["dawn", "day", "afternoon", "dusk", "dusk_end", "night"]
 
 var _keys: Array[LightKey] = []
 
@@ -14,7 +14,7 @@ func before_each() -> void:
 
 
 func test_keys_and_layers_load() -> void:
-	assert_eq(_keys.size(), 5)
+	assert_eq(_keys.size(), 6)
 	for name: String in ["lit_w_clear", "lit_w_fog", "lit_w_rain", "lit_w_storm", "lit_s1", "lit_s2", "lit_s3"]:
 		assert_not_null(load("res://content/light/%s.tres" % name) as LightKey, name)
 
