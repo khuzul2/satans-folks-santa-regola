@@ -1,0 +1,328 @@
+class_name WorldEnvironmentController
+extends Node
+## The only writer of the WorldEnvironment, the sun, the moon and the global shader parameters
+## (architecture.md 8.3). Blends the day's LightKeys by Clock.now_hours(), adds a weather layer
+## (cross-faded on Bus.weather_changed) and a Shadow grade (Soul.shadow()), and drives
+## g_time_of_day, g_shadow_level and g_wind. g_wetness belongs to the weather system (M1-15):
+## it calls set_wetness().
+
+const KEY_PATHS: Array[String] = [
+	"res://content/light/lit_dawn.tres",
+	"res://content/light/lit_day.tres",
+	"res://content/light/lit_dusk.tres",
+	"res://content/light/lit_dusk_end.tres",
+	"res://content/light/lit_night.tres",
+]
+const WEATHER_PATHS: Array[String] = [
+	"res://content/light/lit_w_clear.tres",
+	"res://content/light/lit_w_fog.tres",
+	"res://content/light/lit_w_rain.tres",
+	"res://content/light/lit_w_storm.tres",
+]
+const GRADE_PATHS: Array[String] = [
+	"res://content/light/lit_s1.tres",
+	"res://content/light/lit_s2.tres",
+	"res://content/light/lit_s3.tres",
+]
+const TUNING_PATH: String = "res://content/light/light_tuning.tres"
+
+static var _current: WorldEnvironmentController = null
+
+@export var world_environment: WorldEnvironment
+@export var sun: DirectionalLight3D
+@export var moon: DirectionalLight3D
+## Volumetric fog on/off (captures with --fog=0).
+@export var fog_on: bool = true
+## SSIL is a high-quality setting (architecture.md 8.3).
+@export var quality_high: bool = true
+## false: the node does not follow the Clock itself (tests and tools call apply_hour()).
+@export var follow_clock: bool = true
+
+var tuning: LightTuning
+var environment: Environment
+var sky_material: ProceduralSkyMaterial
+var last: LightKey                       # the effective key written last frame (tests, tools)
+var last_sun_elevation_deg: float = 0.0
+var last_moon_elevation_deg: float = 0.0
+
+var _keys: Array[LightKey] = []
+var _weather_layers: Array[LightKey] = []
+var _grades: Array[LightKey] = []
+var _weather_from: int = Enums.Weather.CLEAR
+var _weather_to: int = Enums.Weather.CLEAR
+var _weather_t: float = 1.0
+var _grade_from: float = 1.0
+var _grade_to: float = 1.0
+var _grade_t: float = 1.0
+var _weather_forced: bool = false
+var _grade_forced: bool = false
+var _wetness: float = 0.0
+var _hour: float = 12.0
+
+
+## The controller of the running world (null in a scene without one).
+static func current() -> WorldEnvironmentController:
+	return _current
+
+
+func _enter_tree() -> void:
+	_current = self
+
+
+func _exit_tree() -> void:
+	if _current == self:
+		_current = null
+
+
+func _ready() -> void:
+	tuning = load(TUNING_PATH) as LightTuning
+	for path: String in KEY_PATHS:
+		_keys.append(load(path) as LightKey)
+	LightBlend.sort_keys(_keys)
+	for path: String in WEATHER_PATHS:
+		_weather_layers.append(load(path) as LightKey)
+	for path: String in GRADE_PATHS:
+		_grades.append(load(path) as LightKey)
+	_build_environment()
+	if follow_clock:
+		Bus.weather_changed.connect(_on_weather_changed)
+		Bus.shadow_changed.connect(_on_shadow_changed)
+		_weather_from = Game.state.time.weather
+		_weather_to = _weather_from
+		_grade_from = float(Soul.shadow())
+		_grade_to = _grade_from
+	apply_hour(Clock.now_hours() if follow_clock else _hour, 0.0)
+
+
+func _process(delta: float) -> void:
+	if follow_clock:
+		apply_hour(Clock.now_hours(), delta)
+
+
+## Wetness of surfaces 0-1, called by the weather system (M1-15).
+func set_wetness(v: float) -> void:
+	_wetness = clampf(v, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set(&"g_wetness", _wetness)
+
+
+func wetness() -> float:
+	return _wetness
+
+
+## Captures and tests: pin the weather and the grade (no Bus, no fade). weather -1 / grade 0 release.
+func force_state(weather: int, grade: int) -> void:
+	_weather_forced = weather >= 0
+	if _weather_forced:
+		_weather_from = weather
+		_weather_to = weather
+		_weather_t = 1.0
+	_grade_forced = grade > 0
+	if _grade_forced:
+		_grade_from = float(grade)
+		_grade_to = float(grade)
+		_grade_t = 1.0
+
+
+## Skip all cross-fades: the layers jump to their targets (captures).
+func snap() -> void:
+	_weather_from = _weather_to
+	_weather_t = 1.0
+	_grade_from = _grade_to
+	_grade_t = 1.0
+
+
+## Writes everything for `hour`. `delta` advances the weather and grade cross-fades (real seconds).
+func apply_hour(hour: float, delta: float = 0.0) -> void:
+	_hour = hour
+	if not _weather_forced and follow_clock and _weather_to != Game.state.time.weather and _weather_t >= 1.0:
+		_start_weather_fade(Game.state.time.weather)
+	if follow_clock and not _grade_forced:
+		var target: float = float(Soul.shadow())
+		if absf(target - _grade_to) > 0.001:
+			_start_grade_fade(target)
+	_weather_t = minf(_weather_t + delta / maxf(tuning.weather_fade_s, 0.001), 1.0)
+	_grade_t = minf(_grade_t + delta / maxf(tuning.shadow_fade_s, 0.001), 1.0)
+
+	var base: LightKey = LightBlend.sample(_keys, hour)
+	var layer: LightKey = _current_weather_layer()
+	var grade: LightKey = _current_grade()
+	var eff: LightKey = _combine(base, layer, grade)
+	last = eff
+	_write_lights(hour, eff)
+	_write_environment(eff)
+	_write_globals(hour, layer)
+
+
+func hour() -> float:
+	return _hour
+
+
+# --- internals ---
+
+func _on_weather_changed(weather: Enums.Weather) -> void:
+	if not _weather_forced:
+		_start_weather_fade(weather)
+
+
+func _on_shadow_changed(_old_level: int, new_level: int) -> void:
+	if not _grade_forced:
+		_start_grade_fade(float(new_level))
+
+
+func _start_weather_fade(to: int) -> void:
+	if to == _weather_to:
+		return
+	# From what is shown now: a fade interrupted half way continues from the nearer layer.
+	_weather_from = _weather_to if _weather_t >= 0.5 else _weather_from
+	_weather_to = to
+	_weather_t = 0.0
+
+
+func _start_grade_fade(to: float) -> void:
+	_grade_from = _grade_to if _grade_t >= 0.5 else _grade_from
+	_grade_to = to
+	_grade_t = 0.0
+
+
+func _current_weather_layer() -> LightKey:
+	var a: LightKey = _weather_layers[clampi(_weather_from, 0, _weather_layers.size() - 1)]
+	var b: LightKey = _weather_layers[clampi(_weather_to, 0, _weather_layers.size() - 1)]
+	if _weather_t >= 1.0 or a == b:
+		return b
+	return LightBlend.lerp_keys(a, b, _smooth(_weather_t))
+
+
+func _current_grade() -> LightKey:
+	var a: LightKey = _grade_key(_grade_from)
+	var b: LightKey = _grade_key(_grade_to)
+	if _grade_t >= 1.0 or a == b:
+		return b
+	return LightBlend.lerp_keys(a, b, _smooth(_grade_t))
+
+
+## Grades 1-3 exist; 4-6 are authored in M3-03 and use grade 3 until then.
+func _grade_key(level: float) -> LightKey:
+	return _grades[clampi(roundi(level) - 1, 0, _grades.size() - 1)]
+
+
+static func _smooth(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
+
+
+func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
+	var e: LightKey = base.duplicate() as LightKey
+	var vis_mul: float = maxf(layer.visibility_mul * grade.visibility_mul, 0.05)
+	e.visibility = base.visibility * vis_mul
+	e.fog_density = base.fog_density / vis_mul
+	e.volumetric_density = base.volumetric_density * layer.volumetric_mul * grade.volumetric_mul / vis_mul
+	e.sun_energy = base.sun_energy * layer.sun_energy_mul * grade.sun_energy_mul
+	e.moon_energy = base.moon_energy * layer.moon_energy_mul * grade.moon_energy_mul
+	e.ambient_energy = base.ambient_energy * layer.ambient_mul * grade.ambient_mul
+	e.sky_energy = base.sky_energy * layer.sky_energy_mul * grade.sky_energy_mul
+	e.fog_color = base.fog_color.lerp(layer.fog_tint, layer.fog_tint_mix).lerp(grade.fog_tint, grade.fog_tint_mix)
+	e.ambient_color = base.ambient_color.lerp(layer.ambient_tint, layer.ambient_tint_mix) \
+			.lerp(grade.ambient_tint, grade.ambient_tint_mix)
+	e.saturation = base.saturation * layer.saturation * grade.saturation
+	e.wind_strength = layer.wind_strength * grade.wind_strength
+	return e
+
+
+func _write_lights(hour_value: float, eff: LightKey) -> void:
+	var s: Vector2 = LightBlend.path_angles(hour_value, tuning.sun_rise_hour, tuning.sun_set_hour,
+			tuning.sun_azimuth_rise_deg, tuning.sun_azimuth_set_deg,
+			tuning.sun_max_elevation_deg, tuning.sun_min_elevation_deg)
+	var m: Vector2 = LightBlend.path_angles(hour_value, tuning.moon_rise_hour, tuning.moon_set_hour,
+			tuning.moon_azimuth_rise_deg, tuning.moon_azimuth_set_deg,
+			tuning.moon_max_elevation_deg, tuning.moon_min_elevation_deg)
+	last_sun_elevation_deg = s.y
+	last_moon_elevation_deg = m.y
+	_aim(sun, LightBlend.direction(s.x, s.y))
+	_aim(moon, LightBlend.direction(m.x, m.y))
+	sun.light_color = eff.sun_color
+	sun.light_energy = eff.sun_energy
+	moon.light_color = eff.moon_color
+	moon.light_energy = eff.moon_energy
+	# Only one body casts shadows at a time; the share fades one into the other (no pop at dusk).
+	var total: float = eff.sun_energy + eff.moon_energy
+	var sun_share: float = 0.0 if total <= 0.00001 else eff.sun_energy / total
+	_shadow_state(sun, sun_share, eff.sun_energy)
+	_shadow_state(moon, 1.0 - sun_share, eff.moon_energy)
+
+
+func _shadow_state(light: DirectionalLight3D, share: float, energy: float) -> void:
+	var on: bool = energy > tuning.light_off_energy
+	light.visible = on
+	light.shadow_enabled = on and share > 0.02
+	light.shadow_opacity = clampf(share, 0.0, 1.0)
+
+
+static func _aim(light: DirectionalLight3D, towards: Vector3) -> void:
+	var up: Vector3 = Vector3.UP if absf(towards.y) < 0.99 else Vector3.RIGHT
+	light.global_transform = Transform3D(Basis.looking_at(-towards, up), light.global_transform.origin)
+
+
+func _write_environment(eff: LightKey) -> void:
+	var env: Environment = environment
+	sky_material.sky_top_color = eff.sky_top_color
+	sky_material.sky_horizon_color = eff.sky_horizon_color
+	sky_material.ground_horizon_color = eff.sky_horizon_color
+	sky_material.ground_bottom_color = eff.sky_horizon_color * 0.5
+	sky_material.sky_energy_multiplier = eff.sky_energy
+	env.ambient_light_color = eff.ambient_color
+	env.ambient_light_energy = eff.ambient_energy
+	env.tonemap_exposure = eff.exposure
+	env.adjustment_saturation = eff.saturation
+	env.fog_enabled = fog_on
+	env.fog_light_color = eff.fog_color
+	env.fog_light_energy = eff.fog_energy
+	env.fog_density = eff.fog_density
+	env.volumetric_fog_enabled = fog_on
+	env.volumetric_fog_density = eff.volumetric_density
+	env.volumetric_fog_albedo = eff.fog_color
+	env.volumetric_fog_emission_energy = 0.0
+	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject
+
+
+func _write_globals(hour_value: float, layer: LightKey) -> void:
+	RenderingServer.global_shader_parameter_set(&"g_time_of_day", hour_value)
+	RenderingServer.global_shader_parameter_set(&"g_shadow_level", lerpf(_grade_from, _grade_to, _smooth(_grade_t)))
+	var angle: float = hour_value * tuning.wind_drift_per_hour + 0.7 * sin(hour_value * 2.3)
+	var strength: float = tuning.base_wind_strength * layer.wind_strength
+	RenderingServer.global_shader_parameter_set(&"g_wind", Vector3(cos(angle), 0.0, sin(angle)) * strength)
+
+
+func _build_environment() -> void:
+	if world_environment == null:
+		world_environment = get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if sun == null:
+		sun = get_node_or_null("Sun") as DirectionalLight3D
+	if moon == null:
+		moon = get_node_or_null("Moon") as DirectionalLight3D
+	environment = Environment.new()
+	var sky: Sky = Sky.new()
+	sky_material = ProceduralSkyMaterial.new()
+	sky_material.sun_angle_max = 0.0
+	sky_material.sun_curve = 0.0
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	environment.fog_sky_affect = tuning.fog_sky_affect
+	environment.fog_aerial_perspective = tuning.fog_aerial_perspective
+	environment.volumetric_fog_length = tuning.volumetric_length
+	environment.volumetric_fog_gi_inject = 0.0
+	environment.ssao_enabled = true
+	environment.ssao_radius = tuning.ssao_radius
+	environment.ssao_intensity = tuning.ssao_intensity
+	environment.ssil_enabled = quality_high
+	environment.ssil_radius = tuning.ssil_radius
+	environment.ssil_intensity = tuning.ssil_intensity
+	environment.sdfgi_enabled = false
+	world_environment.environment = environment
+	for light: DirectionalLight3D in [sun, moon]:
+		light.light_angular_distance = 0.5
+		light.directional_shadow_max_distance = tuning.sun_shadow_max_distance
+		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY

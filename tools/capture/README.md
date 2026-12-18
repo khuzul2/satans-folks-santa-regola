@@ -2,7 +2,7 @@
 
 Windowed render captures (real GPU, never `--headless`). Run only through `tools/gd.py`, which holds the `capture` lock and passes `--out=<abs dir>`.
 
-Common args: `--out=DIR` `--size=WxH` (default 1920x1080; rendered in a SubViewport of exactly that size) `--frames-warmup=N` (default 12) `--hour=H` `--fog=0` `--env=0` (no placeholder light/environment: the subject brings its own) `--msaa=0`.
+Common args: `--out=DIR` `--size=WxH` (default 1920x1080; rendered in a SubViewport of exactly that size) `--frames-warmup=N` (default 12) `--hour=H` `--fog=0` `--env=0` (no environment: the subject brings its own) `--msaa=0` `--weather=clear|fog|rain|storm` `--shadow=1..3` (Shadow grade). Light is the real WorldEnvironmentController, Clock held at `--hour`.
 Every capture writes `<shot>.png` files and `report.json` (per shot: gpu_ms, cpu_ms, frame_ms, draw_calls, primitives, mean_luma, black/white fractions; plus GPU name, Godot version, timestamp) and prints `[CAPTURE] done shots=N`.
 
 ```powershell
@@ -16,4 +16,8 @@ python tools/capture/contact_sheet.py captures/x/look_dev --cols 2 --thumb 800
 
 Without `--scene` each tool uses a built-in primitive subject (totem, animated post-and-blade, hamlet) and a built-in camera list.
 `cams.json`: `[{"name": "gate", "position": [0,1.7,10], "look_at": [0,2,0], "hour": 19, "fov": 70}]`.
-Lighting is a placeholder (`capture_light.gd`); the real WorldEnvironmentController (M1-02) replaces it.
+Light: `capture_light.gd` instances `scenes/world/environment.tscn` (the real controller) and sets the hour through the Clock.
+```powershell
+python tools/gd.py capture timelapse --out captures/x/tl --step=0.5 [--weather=rain] [--cam=0,330,0,-3]   # 24 h, report.json luma_curve + luma_jump
+python tools/gd.py capture timelapse --out captures/x/fog --visibility=1 --hours=6,12,19,23              # fog probe: measured visibility
+```

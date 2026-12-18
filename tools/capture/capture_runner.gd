@@ -24,6 +24,10 @@ var camera: Camera3D
 var sun: DirectionalLight3D
 var world_env: WorldEnvironment
 var environment: Environment
+var light: WorldEnvironmentController
+var weather: int = Enums.Weather.CLEAR
+var shadow_grade: int = 1
+var extra_report: Dictionary = {}
 var shots: Array[Dictionary] = []
 var outputs: Array[String] = []
 var failed: bool = false
@@ -82,6 +86,13 @@ func _parse_args() -> void:
 	hour = arg("hour", str(hour)).to_float()
 	use_env = arg("env", "1") != "0"
 	use_fog = arg("fog", "1") != "0"
+	var weather_text: String = arg("weather", "clear")
+	var weather_names: PackedStringArray = ["clear", "fog", "rain", "storm"]
+	var weather_index: int = weather_names.find(weather_text.to_lower())
+	if weather_index < 0:
+		weather_index = 0
+	weather = weather_index
+	shadow_grade = clampi(arg("shadow", "1").to_int(), 1, 6)
 
 
 func arg(key: String, default_value: String = "") -> String:
@@ -124,23 +135,18 @@ func _make_viewport() -> void:
 	viewport.add_child(camera)
 	camera.current = true
 	if use_env:
-		environment = Environment.new()
-		world_env = WorldEnvironment.new()
-		world_env.environment = environment
-		viewport.add_child(world_env)
-		sun = DirectionalLight3D.new()
-		sun.name = "Key"
-		sun.shadow_enabled = true
-		sun.directional_shadow_max_distance = 80.0
-		viewport.add_child(sun)
+		light = CaptureLight.install(viewport, use_fog, weather, shadow_grade)
+		world_env = light.world_environment
+		environment = light.environment
+		sun = light.sun
 		apply_hour(hour)
 
 
-## Placeholder light presets for an hour (CaptureLight). The real controller is M1-02.
+## The real WorldEnvironmentController at `new_hour` (the Clock is held; no cross-fades).
 func apply_hour(new_hour: float) -> void:
 	hour = new_hour
-	if environment != null and sun != null:
-		CaptureLight.apply(environment, sun, new_hour, use_fog)
+	if light != null:
+		CaptureLight.apply(light, new_hour)
 
 
 func point_camera(from: Vector3, target: Vector3, fov_deg: float = -1.0) -> void:
@@ -273,18 +279,22 @@ func _image_stats(image: Image) -> Dictionary:
 	var total: float = 0.0
 	var blacks: int = 0
 	var whites: int = 0
+	var lumas: PackedFloat32Array = PackedFloat32Array()
 	for y: int in range(STAT_H):
 		for x: int in range(STAT_W):
 			var c: Color = small.get_pixel(x, y)
 			var luma: float = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
 			total += luma
+			lumas.append(luma)
 			if luma < 0.02:
 				blacks += 1
 			if luma > 0.98:
 				whites += 1
 	var count: float = float(STAT_W * STAT_H)
+	lumas.sort()
 	return {
 		"mean_luma": snappedf(total / count, 0.0001),
+		"p10_luma": snappedf(lumas[floori(count * 0.1)], 0.0001),
 		"black_fraction": snappedf(float(blacks) / count, 0.0001),
 		"white_fraction": snappedf(float(whites) / count, 0.0001),
 	}
@@ -330,6 +340,7 @@ func _write_report() -> void:
 		"outputs": outputs,
 		"shots": shots,
 	}
+	report.merge(extra_report)
 	var file: FileAccess = FileAccess.open(out_dir.path_join("report.json"), FileAccess.WRITE)
 	if file == null:
 		failed = true

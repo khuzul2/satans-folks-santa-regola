@@ -1,0 +1,34 @@
+class_name LightTuning
+extends Resource
+## Numbers of the light system that are not part of a LightKey (content/light/light_tuning.tres).
+
+@export var sun_rise_hour: float = 6.0
+@export var sun_set_hour: float = 19.0
+@export var sun_max_elevation_deg: float = 50.0
+@export var sun_min_elevation_deg: float = 3.0
+@export var sun_azimuth_rise_deg: float = 90.0       # compass: 0 = north (-Z), 90 = east
+@export var sun_azimuth_set_deg: float = 270.0
+@export var moon_rise_hour: float = 18.5
+@export var moon_set_hour: float = 29.5              # 05:30 next day
+@export var moon_max_elevation_deg: float = 48.0
+@export var moon_min_elevation_deg: float = 4.0
+@export var moon_azimuth_rise_deg: float = 100.0
+@export var moon_azimuth_set_deg: float = 255.0
+@export var sun_shadow_max_distance: float = 90.0
+@export var weather_fade_s: float = 20.0             # real seconds of the weather cross-fade
+@export var shadow_fade_s: float = 6.0               # real seconds of the Shadow-grade cross-fade
+@export var light_off_energy: float = 0.002          # below this a directional light is hidden
+@export var base_wind_strength: float = 0.35
+@export var wind_drift_per_hour: float = 0.6         # radians of wind direction swing per in-game hour
+@export var volumetric_length: float = 96.0
+@export var volumetric_ambient_inject: float = 0.5
+@export var fog_sky_affect: float = 0.8
+@export var fog_aerial_perspective: float = 0.0
+@export var ssao_radius: float = 1.5
+@export var ssao_intensity: float = 2.0
+@export var ssil_radius: float = 4.0
+@export var ssil_intensity: float = 1.0
+@export var lamp_max_shadows: int = 6
+@export var lamp_fade_s: float = 0.5
+@export var lamp_rescan_s: float = 0.25
+@export var lamp_hysteresis: float = 0.85            # a lamp that holds a shadow slot counts as this much nearer
