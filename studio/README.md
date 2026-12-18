@@ -44,6 +44,8 @@ M0 and the walkable part of M1 (implementation-plan.md §4–§5), plus the play
 
 Not in PM1: combat beyond the controller, NPC brains, dialogue, Cede, saving. Those are M2 and M3.
 
+**Status (2026-12-18): PM1 reached.** The Opus exit playtest (PM1-T2, `tools/playtest/pm1_walk`) passed: the full loop from the south road at 18:30 through the inn, the Dream and dawn to a full village cycle plays with no blocker or major bug; all bells ring on the hour; frame p95 under 8 ms in every segment. Open minor items: overworld ambience audible in the Dream, rain inside the closed church tower room, a frosty sheen on the dry road at dawn, one 37–45 ms frame when the Dream is instanced, tight 1 m doorways, the lantern base glowing hot, woodcut hatching too faint at walking distance (TG1 decision), M0-16 Tripo pipeline test deferred (no credits spent). Next: the human's TG1 and TG5 verdicts, then M2.
+
 ## Tripo3D budget
 
 The human's Studio account holds about 5,200 credits and no tool reads the balance. **PM1 cap: 300 credits**, spent only on M0-16 (one relic and one hen through the whole pipeline). Every billed step is approved by the director before the call, one step at a time, and booked in `studio/tripo-ledger.csv` with task ID and credits. Two bad results in a row close the route for that asset (implementation-plan.md §12).

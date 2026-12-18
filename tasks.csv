@@ -21,10 +21,10 @@ M1-03,TG1 Look pack for the human,todo,studio-art-director,,"M1-01,M1-02,M0-13,M
 M1-04,forge_humanoid.py villagers,stretch,studio-asset-creator,,"M0-08,M0-09,M1-18",2026-12-18
 M1-07,"Heightmap, splat, chunk builder for slice chunks",done,studio-dev-world,,"M0-05,M0-08",2026-12-18
 M1-08,"Interactable, doors, locks, containers",done,studio-dev-world,,"M1-09,M2-01",2026-12-18
-M1-09,Inn with safe room,doing,studio-dev-world,,"M1-07,M0-13",2026-12-18
-M1-10,"Square, well, church exterior, forge, herbalist, houses",doing,studio-dev-world,,"M1-07,M1-02,M0-13,M0-14",2026-12-18
-M1-11,South-eastern forest edge,doing,studio-dev-world,,"M1-07,M1-19,M0-13",2026-12-18
-M1-12,Dream World placeholder,doing,studio-dev-world,,"M1-02,M1-09,M1-19",2026-12-18
+M1-09,Inn with safe room,done,studio-dev-world,,"M1-07,M0-13",2026-12-18
+M1-10,"Square, well, church exterior, forge, herbalist, houses",done,studio-dev-world,,"M1-07,M1-02,M0-13,M0-14",2026-12-18
+M1-11,South-eastern forest edge,done,studio-dev-world,,"M1-07,M1-19,M0-13",2026-12-18
+M1-12,Dream World placeholder,done,studio-dev-world,,"M1-02,M1-09,M1-19",2026-12-18
 M1-13,Clock and ScheduleRules,done,studio-dev-core,,M0-06,2026-12-18
 M1-14,"Bell, drone, ambience synthesis; steps by surface",done,studio-audio,,"M0-05,M0-07",2026-12-18
 M1-15,"Weather: rain, storm, fog, wetness",done,studio-dev-world,,"M1-02,M1-19",2026-12-18

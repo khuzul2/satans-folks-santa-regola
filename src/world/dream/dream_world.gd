@@ -68,6 +68,7 @@ var water_material: ShaderMaterial = null
 
 var _saved_position: Vector3 = Vector3.ZERO
 var _saved_yaw: float = 0.0
+var _saved_pitch: float = 0.0
 var _saved_scripted: bool = false
 var _saved_masks: Dictionary[DirectionalLight3D, int] = {}
 var _last_position: Vector3 = Vector3.ZERO
@@ -98,6 +99,7 @@ func enter(p_player: Player) -> void:
 	_entered = true
 	_saved_position = player.global_position
 	_saved_yaw = player.rotation.y
+	_saved_pitch = player.head.rotation.x if player.head != null else 0.0
 	_saved_scripted = player.scripted
 	global_position = Vector3(player.global_position.x, DEPTH_M, player.global_position.z)
 	if water_material != null:
@@ -119,7 +121,7 @@ func leave() -> void:
 	if player != null and is_instance_valid(player):
 		player.velocity = Vector3.ZERO
 		player.global_position = _saved_position
-		player.rotation.y = _saved_yaw
+		player.set_look(_saved_yaw, _saved_pitch)
 		player.scripted = _saved_scripted
 	_restore_lights()
 	_show_world()
