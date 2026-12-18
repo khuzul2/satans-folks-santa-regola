@@ -37,6 +37,8 @@ var _fall_speed: float = 0.0
 var head_motion: HeadMotion
 var _last_ratio: float = -1.0
 var _last_winded: bool = false
+var _frame_lift: float = 0.0
+var _step_grace: int = 0     # frames after a lift in which the body settling onto the ledge still counts as the step
 var _step_lag: float = 0.0   # camera height owed after the body snapped up (-) or down (+) a step; eases to 0
 
 
@@ -279,16 +281,21 @@ func accelerate_to(wish_velocity: Vector3, delta: float) -> void:
 ## Moves with the step assist: a ledge up to step_height in the way is climbed instead of blocking.
 func move_with_steps(delta: float) -> void:
 	_fall_speed = -velocity.y
-	_assist_step(delta)
 	var y_before: float = global_position.y
 	var was_floor: bool = is_on_floor()
+	_frame_lift = 0.0
+	_assist_step(delta)
 	move_and_slide()
-	# A floor snap down a step is as abrupt as a step up: the head keeps its height and eases down.
-	if was_floor and is_on_floor():
-		var allowed: float = Vector2(velocity.x, velocity.z).length() * delta + tuning.step_cam_slack
-		var drop: float = y_before - global_position.y
-		if drop > allowed:
-			_step_lag = clampf(_step_lag + drop - allowed, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
+	# A step (the assist's lift or a floor snap down) moves the body at once, the head keeps its height and
+	# eases to the new one. What a slope at walking speed would do anyway is not a step.
+	_step_grace = maxi(_step_grace - 1, 0)
+	if (was_floor or _step_grace > 0) and velocity.y <= 0.5:
+		var allowed: float = Vector2(velocity.x, velocity.z).length() * delta * tuning.step_cam_slope + tuning.step_cam_slack
+		var dy: float = global_position.y - y_before - _frame_lift
+		if dy > allowed or (dy < -allowed and is_on_floor()):
+			var excess: float = dy - signf(dy) * allowed
+			_step_lag = clampf(_step_lag - excess, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
+	_step_lag = clampf(_step_lag - _frame_lift, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
 
 
 func _assist_step(delta: float) -> void:
@@ -333,7 +340,8 @@ func _try_step_lift(xf: Transform3D, h: Vector3, lift_try: float) -> bool:
 	if lift < 0.005:
 		return false
 	global_position.y += lift
-	_step_lag = clampf(_step_lag - lift, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
+	_frame_lift = lift
+	_step_grace = 6
 	return true
 
 

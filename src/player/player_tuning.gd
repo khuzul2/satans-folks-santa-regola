@@ -14,9 +14,10 @@ extends Resource
 @export var step_margin: float = 0.02
 @export var step_min_headroom: float = 0.04  # least lift worth trying when a lintel caps the step (m)
 @export var step_try_decrement: float = 0.03  # lift is retried this much lower each time the head hits a lintel (m)
-@export var step_cam_speed: float = 2.0  # m/s the head eases back to its height after a step (smooth, no pop)
-@export var step_cam_max_lag: float = 0.45  # most height the head may owe a run of steps (m)
-@export var step_cam_slack: float = 0.02  # a floor drop up to this plus the slope allowance is not a step (m)
+@export var step_cam_speed: float = 2.1  # m/s the head eases back to its height after a step (smooth, no pop)
+@export var step_cam_max_lag: float = 0.8  # most height the head may owe a run of steps (m)
+@export var step_cam_slope: float = 0.0  # rise per metre walked that is a slope, not a step
+@export var step_cam_slack: float = 0.002  # a floor drop up to this plus the slope allowance is not a step (m)
 @export var floor_max_angle_deg: float = 45.0
 @export var floor_snap: float = 0.4
 

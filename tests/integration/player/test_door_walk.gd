@@ -110,36 +110,6 @@ func _aim(at: Vector3) -> void:
 		await _tree.physics_frame
 
 
-func _diag(n: Vector3) -> String:
-	var out: String = ""
-	for h: float in [0.0, 0.05, 0.1, 0.2, 0.35]:
-		var k: KinematicCollision3D = KinematicCollision3D.new()
-		var xf: Transform3D = _p.global_transform.translated(Vector3(0.0, h, 0.0))
-		var hit: bool = _p.test_move(xf, n * 0.3, k)
-		out += "\n  up %.2f: %s" % [h, "free" if not hit else "hit %s normal %s depth %.3f at %s" % [str(k.get_collider()), str(k.get_normal()), k.get_travel().length(), str(k.get_position())]]
-	var xf0: Transform3D = _p.global_transform
-	var up: Vector3 = Vector3.UP * 0.37
-	var raised: Transform3D = xf0.translated(up)
-	var ahead: Vector3 = n * 0.35
-	out += "\n  floor=%s vel=%s" % [str(_p.is_on_floor()), str(_p.velocity)]
-	out += "\n  up_free=%s ahead_free=%s" % [str(not _p.test_move(xf0, up)), str(not _p.test_move(raised, ahead))]
-	var dk: KinematicCollision3D = KinematicCollision3D.new()
-	var dh: bool = _p.test_move(raised.translated(ahead), -up, dk)
-	out += "\n  down hit=%s normal=%s travel=%s collider=%s" % [str(dh), str(dk.get_normal()), str(dk.get_travel()), str(dk.get_collider())]
-	var prof: String = ""
-	for i: int in range(-4, 16):
-		var pt: Vector3 = _p.global_position + n * (0.1 * float(i))
-		var g: float = _floor_y(pt.x, pt.z, _p.global_position.y + 1.0)
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(pt.x, _p.global_position.y + 0.5, pt.z), Vector3(pt.x, _p.global_position.y + 4.0, pt.z), Layers.WORLD, [_p.get_rid()])
-		var hit: Dictionary = _p.get_world_3d().direct_space_state.intersect_ray(q)
-		var ceil_y: float = 99.0
-		if not hit.is_empty():
-			var hp: Vector3 = hit["position"]
-			ceil_y = hp.y - _p.global_position.y
-		prof += " [%.1f:g%+.2f c%.2f]" % [0.1 * float(i), g - _p.global_position.y, ceil_y]
-	return out + "\n  profile" + prof + "\n  n=" + str(n)
-
-
 func _walk_door(door: Door) -> String:
 	var c: Vector3 = _centre(door)
 	var n: Vector3 = door.global_basis.z
@@ -176,7 +146,6 @@ func _walk_door(door: Door) -> String:
 	if not await _walk(mid.x, mid.z, 0.3):
 		return "%s: cannot walk back to the doorway at %s" % [tag, str(_p.global_position)]
 	if not await _walk(near.x, near.z, 0.4):
-		print("[DOORDIAG] ", tag, " ", _diag(n))
 		return "%s: TRAPPED, cannot walk back out at %s (door at %s, floor %.2f)" % [tag, str(_p.global_position), str(c), _p.global_position.y]
 	# From inside, interact on the leaf closes it, and it opens again: the way is never lost.
 	return ""
