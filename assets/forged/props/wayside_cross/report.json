@@ -1,0 +1,16 @@
+{
+  "iron": {
+    "coverage": 0.593,
+    "res": 1024,
+    "surface_m2": 0.53,
+    "texel_mm": 0.92,
+    "valid_texels": 621574
+  },
+  "stone": {
+    "coverage": 0.752,
+    "res": 2048,
+    "surface_m2": 48.54,
+    "texel_mm": 3.92,
+    "valid_texels": 3153509
+  }
+}

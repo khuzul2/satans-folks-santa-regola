@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/props/wayside_cross.glb" id="1_mesh"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_wayside_stone.tres" id="2_stone"]
+[ext_resource type="PackedScene" path="res://assets/forged/props/wayside_cross_lod1.glb" id="4_lod1"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_wayside_iron.tres" id="3_iron"]
+
+[sub_resource type="BoxShape3D" id="Box_base"]
+size = Vector3(2.34, 0.78, 2.3)
+
+[sub_resource type="BoxShape3D" id="Box_column"]
+size = Vector3(0.94, 3.62, 0.94)
+
+[sub_resource type="CylinderMesh" id="Cyl_candle"]
+top_radius = 0.03
+bottom_radius = 0.038
+height = 0.1
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="Mat_candle"]
+albedo_color = Color(0.82, 0.72, 0.5, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.2, 1)
+emission_energy_multiplier = 1.5
+
+[node name="WaysideCross" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Stone" parent="Mesh" index="0"]
+visibility_range_end = 40.0
+visibility_range_end_margin = 4.0
+surface_material_override/0 = ExtResource("2_stone")
+
+[node name="Iron" parent="Mesh" index="1"]
+visibility_range_end = 40.0
+visibility_range_end_margin = 4.0
+surface_material_override/0 = ExtResource("3_iron")
+
+[node name="MeshLod1" parent="." instance=ExtResource("4_lod1")]
+
+[node name="Stone" parent="MeshLod1" index="0"]
+visibility_range_begin = 40.0
+visibility_range_begin_margin = 4.0
+surface_material_override/0 = ExtResource("2_stone")
+
+[node name="Iron" parent="MeshLod1" index="1"]
+visibility_range_begin = 40.0
+visibility_range_begin_margin = 4.0
+surface_material_override/0 = ExtResource("3_iron")
+
+[node name="ShapeBase" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.39, 0)
+shape = SubResource("Box_base")
+
+[node name="ShapeColumn" type="CollisionShape3D" parent="."]
+position = Vector3(0, 2.57, 0)
+shape = SubResource("Box_column")
+
+[node name="NicheCandleWax" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.33, 0.26)
+mesh = SubResource("Cyl_candle")
+surface_material_override/0 = SubResource("Mat_candle")
+
+[node name="NicheCandle" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.46, 0.36)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 0.2
+shadow_enabled = false
+omni_range = 3.2
+omni_attenuation = 2.0
