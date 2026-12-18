@@ -9,7 +9,7 @@
   "packs": {
     "forged-nature": {
       "pieces": 30,
-      "triangles": 30517,
+      "triangles": 39416,
       "unique_materials": [
         "mat_bark",
         "mat_bark_dead",
@@ -134,7 +134,7 @@
     },
     "forged-nature/dead-tree-1_lod1": {
       "bounds_max": [
-        3.52,
+        3.545,
         9.16,
         2.826
       ],
@@ -148,17 +148,17 @@
         "mat_bark_dead"
       ],
       "size": [
-        6.112,
+        6.137,
         9.545,
         5.729
       ],
       "surfaces": 1,
-      "triangles": 2776
+      "triangles": 3392
     },
     "forged-nature/dead-tree-1_lod2": {
       "bounds_max": [
         3.516,
-        9.15,
+        9.16,
         2.826
       ],
       "bounds_min": [
@@ -172,11 +172,11 @@
       ],
       "size": [
         6.108,
-        9.535,
+        9.545,
         5.729
       ],
       "surfaces": 1,
-      "triangles": 1240
+      "triangles": 1727
     },
     "forged-nature/dead-tree-2_bb": {
       "bounds_max": [
@@ -222,7 +222,7 @@
         6.366
       ],
       "surfaces": 1,
-      "triangles": 2950
+      "triangles": 3606
     },
     "forged-nature/dead-tree-2_lod2": {
       "bounds_max": [
@@ -245,7 +245,7 @@
         6.366
       ],
       "surfaces": 1,
-      "triangles": 1340
+      "triangles": 1835
     },
     "forged-nature/dead-tree-3_bb": {
       "bounds_max": [
@@ -272,13 +272,13 @@
     },
     "forged-nature/dead-tree-3_lod1": {
       "bounds_max": [
-        2.513,
+        2.515,
         12.944,
         3.048
       ],
       "bounds_min": [
         -3.848,
-        -0.348,
+        -0.345,
         -3.387
       ],
       "collision": [],
@@ -286,12 +286,12 @@
         "mat_bark_dead"
       ],
       "size": [
-        6.36,
-        13.291,
+        6.363,
+        13.289,
         6.435
       ],
       "surfaces": 1,
-      "triangles": 2609
+      "triangles": 3191
     },
     "forged-nature/dead-tree-3_lod2": {
       "bounds_max": [
@@ -314,7 +314,7 @@
         6.419
       ],
       "surfaces": 1,
-      "triangles": 1074
+      "triangles": 1624
     },
     "forged-nature/dead-tree-4_bb": {
       "bounds_max": [
@@ -360,7 +360,7 @@
         7.71
       ],
       "surfaces": 1,
-      "triangles": 2565
+      "triangles": 3136
     },
     "forged-nature/dead-tree-4_lod2": {
       "bounds_max": [
@@ -370,7 +370,7 @@
       ],
       "bounds_min": [
         -3.349,
-        -0.386,
+        -0.382,
         -3.576
       ],
       "collision": [],
@@ -379,11 +379,11 @@
       ],
       "size": [
         7.947,
-        12.833,
+        12.83,
         7.71
       ],
       "surfaces": 1,
-      "triangles": 1092
+      "triangles": 1596
     },
     "forged-nature/dead-tree-5_bb": {
       "bounds_max": [
@@ -416,7 +416,7 @@
       ],
       "bounds_min": [
         -3.955,
-        -0.358,
+        -0.352,
         -4.84
       ],
       "collision": [],
@@ -425,11 +425,11 @@
       ],
       "size": [
         8.341,
-        16.46,
+        16.454,
         8.456
       ],
       "surfaces": 1,
-      "triangles": 2541
+      "triangles": 3106
     },
     "forged-nature/dead-tree-5_lod2": {
       "bounds_max": [
@@ -452,7 +452,7 @@
         8.406
       ],
       "surfaces": 1,
-      "triangles": 1080
+      "triangles": 1581
     },
     "forged-nature/pine-1_bb": {
       "bounds_max": [
@@ -499,18 +499,18 @@
         4.538
       ],
       "surfaces": 2,
-      "triangles": 1776
+      "triangles": 2170
     },
     "forged-nature/pine-1_lod2": {
       "bounds_max": [
-        1.691,
+        2.496,
         7.009,
-        1.509
+        2.061
       ],
       "bounds_min": [
-        -1.929,
+        -2.449,
         -0.251,
-        -1.845
+        -2.477
       ],
       "collision": [],
       "materials": [
@@ -518,12 +518,12 @@
         "mat_pine"
       ],
       "size": [
-        3.62,
+        4.945,
         7.26,
-        3.354
+        4.538
       ],
       "surfaces": 2,
-      "triangles": 752
+      "triangles": 1105
     },
     "forged-nature/pine-2_bb": {
       "bounds_max": [
@@ -570,18 +570,18 @@
         5.221
       ],
       "surfaces": 2,
-      "triangles": 1641
+      "triangles": 2006
     },
     "forged-nature/pine-2_lod2": {
       "bounds_max": [
-        2.206,
+        2.836,
         7.143,
-        1.789
+        2.528
       ],
       "bounds_min": [
-        -2.335,
+        -2.892,
         -0.251,
-        -1.891
+        -2.694
       ],
       "collision": [],
       "materials": [
@@ -589,12 +589,12 @@
         "mat_pine"
       ],
       "size": [
-        4.541,
+        5.728,
         7.394,
-        3.68
+        5.221
       ],
       "surfaces": 2,
-      "triangles": 710
+      "triangles": 1021
     },
     "forged-nature/pine-3_bb": {
       "bounds_max": [
@@ -627,6 +627,30 @@
       ],
       "bounds_min": [
         -2.114,
+        -0.239,
+        -2.292
+      ],
+      "collision": [],
+      "materials": [
+        "mat_bark",
+        "mat_pine"
+      ],
+      "size": [
+        3.611,
+        7.397,
+        3.996
+      ],
+      "surfaces": 2,
+      "triangles": 2730
+    },
+    "forged-nature/pine-3_lod2": {
+      "bounds_max": [
+        1.498,
+        7.145,
+        1.703
+      ],
+      "bounds_min": [
+        -2.114,
         -0.247,
         -2.292
       ],
@@ -637,35 +661,11 @@
       ],
       "size": [
         3.611,
-        7.404,
+        7.392,
         3.996
       ],
       "surfaces": 2,
-      "triangles": 2233
-    },
-    "forged-nature/pine-3_lod2": {
-      "bounds_max": [
-        1.08,
-        7.097,
-        1.199
-      ],
-      "bounds_min": [
-        -1.561,
-        -0.247,
-        -1.734
-      ],
-      "collision": [],
-      "materials": [
-        "mat_bark",
-        "mat_pine"
-      ],
-      "size": [
-        2.642,
-        7.344,
-        2.933
-      ],
-      "surfaces": 2,
-      "triangles": 962
+      "triangles": 1389
     },
     "forged-nature/pine-4_bb": {
       "bounds_max": [
@@ -712,18 +712,18 @@
         5.371
       ],
       "surfaces": 2,
-      "triangles": 1516
+      "triangles": 1853
     },
     "forged-nature/pine-4_lod2": {
       "bounds_max": [
-        2.306,
-        9.999,
-        1.713
+        2.93,
+        9.997,
+        2.425
       ],
       "bounds_min": [
         -2.872,
         -0.268,
-        -2.366
+        -2.946
       ],
       "collision": [],
       "materials": [
@@ -731,12 +731,12 @@
         "mat_pine"
       ],
       "size": [
-        5.178,
-        10.267,
-        4.079
+        5.802,
+        10.266,
+        5.371
       ],
       "surfaces": 2,
-      "triangles": 601
+      "triangles": 943
     },
     "forged-nature/pine-5_bb": {
       "bounds_max": [
@@ -783,18 +783,18 @@
         6.222
       ],
       "surfaces": 2,
-      "triangles": 740
+      "triangles": 905
     },
     "forged-nature/pine-5_lod2": {
       "bounds_max": [
         3.432,
         8.487,
-        1.477
+        2.444
       ],
       "bounds_min": [
-        -2.327,
+        -2.602,
         -0.257,
-        -3.144
+        -3.404
       ],
       "collision": [],
       "materials": [
@@ -802,12 +802,12 @@
         "mat_pine"
       ],
       "size": [
-        5.76,
+        6.035,
         8.744,
-        4.622
+        5.848
       ],
       "surfaces": 2,
-      "triangles": 279
+      "triangles": 460
     },
     "kenney-graveyard-kit/altar-stone": {
       "bounds_max": [

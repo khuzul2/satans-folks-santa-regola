@@ -107,6 +107,30 @@ def build_house(sc: Scene, idx: int, ox: float, oz: float, side: int, style: str
     for i, k in enumerate(sides):
         put(glb(MV, wall_piece(style, k)), "right", (4.0, 0.0, -1 - 2 * i), 90, "wall")
         put(glb(MV, wall_piece(style, k)), "left", (0.0, 0.0, -5 + 2 * i), -90, "wall")
+    # doors and windows fill the openings of the wall pieces that have them
+    frame = "wood-dark" if style == "plaster" else "brick"
+
+    def fill(kind: str, local, lyaw: float, front_side: bool) -> None:
+        if kind.startswith("door"):
+            shape = "flat" if "flat" in kind else "round"
+            put(glb(MV, "door-frame-%s-%s" % (shape, frame)), "doorframe", local, lyaw)
+            hinge = rot((-0.56, 0.0, 0.0), lyaw)
+            put(glb(MV, "door-%s-%s" % (door_no, shape)), "door", (local[0] + hinge[0], 0.0, local[2] + hinge[2]), lyaw)
+        elif kind.startswith("window"):
+            win = kind.replace("window-", "window-") + "1"
+            put(glb(MV, win), "window", local, lyaw)
+            if front_side:
+                shape = "wide-flat" if "wide-flat" in kind else ("wide-round" if "wide-round" in kind else "thin-round")
+                put(glb(MV, "window-shutters-%s-%s" % (shape.replace("thin-flat", "thin-flat"), "open" if idx % 2 else "closed")), "shutter", local, lyaw)
+
+    door_no = [1, 2, 4, 8][idx % 4] if idx % 2 == 0 else 1
+    for i, k in enumerate(front):
+        fill(k, (1 + 2 * i, 0.0, 0.0), 0, True)
+    for i, k in enumerate(back):
+        fill(k, (3 - 2 * i, 0.0, -6.0), 180, False)
+    for i, k in enumerate(sides):
+        fill(k, (4.0, 0.0, -1 - 2 * i), 90, False)
+        fill(k, (0.0, 0.0, -5 + 2 * i), -90, False)
     # corners
     for cx, cz in ((0, 0), (4, 0), (0, -6), (4, -6)):
         put(glb(MV, "corner-exterior-wood" if style == "plaster" else "corner-exterior-brick"), "corner", (cx, 0.0, cz), 0)
@@ -114,11 +138,9 @@ def build_house(sc: Scene, idx: int, ox: float, oz: float, side: int, style: str
     put(glb(MV, "roof-round-tiles-4x6"), "roof", (2.0, ROOF_Y, -3.0), 0, "roof")
     put(glb(MV, "roof-front-brick4"), "gable_f", (2.0, WALL_H - 0.02, 0.0), 0)
     put(glb(MV, "roof-front-brick4"), "gable_b", (2.0, WALL_H - 0.02, -6.0), 180)
-    # shutters on the first window of the front wall, an eave overhang slab above the door side
-    for i, k in enumerate(front):
-        if k.startswith("window"):
-            shape = "wide-flat" if "flat" in k else "wide-round"
-            put(glb(MV, "window-shutters-%s-closed" % shape), "shutter", (1 + 2 * i, 0.0, 0.0), 0)
+    if idx in (1, 5):  # porch awning above the front door
+        door_i = [i for i, k in enumerate(front) if k.startswith("door")][0]
+        put(glb(MV, "overhang-roof-plaster"), "awning", (1 + 2 * door_i, 2.45, 1.0), 0)
 
 
 def main() -> None:
@@ -146,10 +168,10 @@ def main() -> None:
     sc.inst(glb(MR, "column-round"), "ruin_column", (18.0, 0.0, 3.0), 0)
     # trees and rocks behind the houses
     nat = "res://scenes/props/nature/%s.tscn"
-    for i, (t, p) in enumerate([("pine-1", (-12, 0, -14)), ("pine-3", (-3, 0, -16)), ("pine-5", (5, 0, -13)),
-                                ("dead-tree-2", (9, 0, -12)), ("dead-tree-4", (-16, 0, 11))]):
+    for i, (t, p) in enumerate([("pine-1", (-12, 0, -20)), ("pine-3", (-3, 0, -22)), ("pine-5", (5, 0, -19)),
+                                ("dead-tree-2", (9, 0, -17)), ("dead-tree-4", (-17, 0, 12))]):
         sc.inst(nat % t, t, p, 37.0 * i)
-    for i, (r, p) in enumerate([("rock-medium-1", (-8, 0, -11.5)), ("rock-medium-2", (1, 0, -13)), ("rock-medium-3", (12, 0, 9))]):
+    for i, (r, p) in enumerate([("rock-medium-1", (-8, 0, -14.5)), ("rock-medium-2", (1, 0, -13.5)), ("rock-medium-3", (12, 0, 9))]):
         sc.inst(glb(NM, r), r, p, 50.0 * i)
     # assemble
     ids = list(sc.ext.values())
@@ -170,8 +192,8 @@ def main() -> None:
         {"name": "street_day_west", "position": [-18, 1.7, 0.5], "look_at": [0, 2.0, 0], "hour": 12, "fov": 70},
         {"name": "street_day_east", "position": [14, 1.7, 0.5], "look_at": [-6, 2.0, 0], "hour": 12, "fov": 70},
         {"name": "houses_north_dusk", "position": [-6, 1.7, 3.5], "look_at": [-4, 2.5, -4], "hour": 19, "fov": 65},
-        {"name": "houses_south_dawn", "position": [2, 1.7, -3.5], "look_at": [0, 2.5, 4], "hour": 6.5, "fov": 65},
-        {"name": "back_trees_day", "position": [-4, 1.7, -7], "look_at": [-4, 4, -16], "hour": 12, "fov": 70},
+        {"name": "houses_south_morning", "position": [2, 1.7, -3.5], "look_at": [0, 2.5, 4], "hour": 9, "fov": 65},
+        {"name": "back_trees_day", "position": [-8, 1.7, -11.0], "look_at": [-5, 4.5, -20], "hour": 12, "fov": 70},
         {"name": "ruin_night", "position": [8, 1.7, 0.5], "look_at": [18, 2, 0], "hour": 23, "fov": 70},
         {"name": "street_night", "position": [-18, 1.7, 0.5], "look_at": [0, 2.0, 0], "hour": 23, "fov": 70},
         {"name": "roofs_overview", "position": [-24, 9, 14], "look_at": [-2, 2, -2], "hour": 12, "fov": 55},
@@ -180,5 +202,35 @@ def main() -> None:
     print("scene: %d nodes, %d ext resources" % (len(sc.nodes), len(ids)))
 
 
+
+
+def lod_sheet() -> None:
+    """scenes/arenas/tree_lod_sheet.tscn: 8 rows (pines at LOD0, LOD1, LOD2, billboard; then dead trees), 5 trees each; cameras json."""
+    sc = Scene()
+    kinds = ["pine", "dead-tree"]
+    levels = [("lod0", None), ("lod1", "lod1"), ("lod2", "lod2"), ("billboard", "bb")]
+    cams = []
+    row = 0
+    for kind in kinds:
+        for lname, suffix in levels:
+            z = -row * 70.0
+            for i in range(1, 6):
+                t = "%s-%d" % (kind, i)
+                path = glb(NM, t) if suffix is None else "res://assets/forged/nature/%s_%s.glb" % (t, suffix)
+                sc.inst(path, "%s_%s" % (t, lname), ((i - 3) * 9.0, 0.0, z), 0)
+            cams.append({"name": "%s_%s" % (kind, lname), "position": [0, 6.0, z + 34], "look_at": [0, 5.0, z], "hour": 12, "fov": 50})
+            row += 1
+    mud = sc.res("res://assets/forged/materials/mat_ground_mud.tres", "Material")
+    ids = list(sc.ext.values())
+    out = ['[gd_scene load_steps=%d format=3]\n' % (len(ids) + 3)] + ids
+    out.append('\n[sub_resource type="BoxMesh" id="G"]\nsize = Vector3(80, 0.2, 700)\n')
+    out.append('[node name="TreeLodSheet" type="Node3D"]\n')
+    out.append('[node name="Ground" type="MeshInstance3D" parent="."]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, -245)\nmesh = SubResource("G")\nsurface_material_override/0 = ExtResource("%s")\n' % mud)
+    out += [n + "\n" for n in sc.nodes]
+    (ROOT / "scenes/arenas/tree_lod_sheet.tscn").write_text("\n".join(out), newline="\n")
+    (ROOT / "content_src/models/tree_lod_cameras.json").write_text(json.dumps(cams, indent=1) + "\n")
+
+
 if __name__ == "__main__":
     main()
+    lod_sheet()

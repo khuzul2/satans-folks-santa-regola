@@ -45,7 +45,7 @@
   "fov": 65
  },
  {
-  "name": "houses_south_dawn",
+  "name": "houses_south_morning",
   "position": [
    2,
    1.7,
@@ -56,20 +56,20 @@
    2.5,
    4
   ],
-  "hour": 6.5,
+  "hour": 9,
   "fov": 65
  },
  {
   "name": "back_trees_day",
   "position": [
-   -4,
+   -8,
    1.7,
-   -7
+   -11.0
   ],
   "look_at": [
-   -4,
-   4,
-   -16
+   -5,
+   4.5,
+   -20
   ],
   "hour": 12,
   "fov": 70

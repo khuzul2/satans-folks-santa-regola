@@ -34,7 +34,7 @@ TILED = {
     "mat_timber":       dict(tex="tex_timber",       tint=(0.62, 0.55, 0.48), tile=1.5),
     "mat_planks":       dict(tex="tex_planks",       tint=(0.80, 0.74, 0.68), tile=1.5),
     "mat_plaster":      dict(tex="tex_snow",         tint=(0.66, 0.62, 0.55), tile=2.0),
-    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.34, 0.40, 0.47), tile=1.6),
+    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.34, 0.40, 0.47), tile=1.6, normal_scale=0.45),
     "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5),
     "mat_church_stone": dict(tex="tex_church_stone", tint=(0.88, 0.87, 0.82), tile=2.5),
     "mat_brick":        dict(tex="tex_church_stone", tint=(0.74, 0.60, 0.55), tile=2.0),
@@ -42,14 +42,14 @@ TILED = {
     "mat_rust":         dict(tex="tex_rust",         tint=(0.72, 0.56, 0.44), tile=1.0, metallic=0.2),
     "mat_cloth":        dict(tex="tex_cloth",        tint=(1.30, 1.05, 0.85), tile=0.8),
     "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.80, 0.85, 0.80), tile=3.0),
-    "mat_bark":         dict(tex="tex_timber",       tint=(0.34, 0.29, 0.25), tile=1.2),
+    "mat_bark":         dict(tex="tex_timber",       tint=(0.40, 0.33, 0.27), tile=0.6),
     "mat_ground_cobble": dict(tex="tex_cobble",      tint=(0.62, 0.62, 0.60), tile=3.0),
     "mat_ground_mud":   dict(tex="tex_mud",          tint=(0.75, 0.70, 0.66), tile=4.0),
-    "mat_bark_dead":    dict(tex="tex_timber",       tint=(0.50, 0.47, 0.44), tile=1.2),
+    "mat_bark_dead":    dict(tex="tex_timber",       tint=(0.52, 0.47, 0.42), tile=0.6),
 }
 # alpha-cutout foliage: source material name -> (shared material, tint)
 FOLIAGE_MATS = {
-    "mat_pine":         dict(src="Leaves_Pine",        tint=(0.20, 0.30, 0.22)),
+    "mat_pine":         dict(src="Leaves_Pine",        tint=(0.27, 0.38, 0.28)),
     "mat_leaves":       dict(src="Leaves",             tint=(0.42, 0.50, 0.36)),
     "mat_leaves_tree":  dict(src="Leaves_NormalTree",  tint=(0.38, 0.46, 0.32)),
     "mat_leaves_twist": dict(src="Leaves_TwistedTree", tint=(0.34, 0.42, 0.30)),
@@ -99,6 +99,8 @@ def tiled_tres(name: str, d: dict) -> str:
     body.append("roughness_texture = " + add("roughness", "roughness"))
     body.append("roughness_texture_channel = 0")
     body.append("normal_enabled = true")
+    if "normal_scale" in d:
+        body.append("normal_scale = %.2f" % d["normal_scale"])
     body.append("normal_texture = " + add("normal", "normal"))
     body.append("ao_enabled = true")
     body.append("ao_texture = " + add("ao", "ao"))

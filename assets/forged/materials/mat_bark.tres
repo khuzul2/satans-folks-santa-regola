@@ -7,7 +7,7 @@
 
 [resource]
 resource_name = "mat_bark"
-albedo_color = Color(0.3400, 0.2900, 0.2500, 1)
+albedo_color = Color(0.4000, 0.3300, 0.2700, 1)
 albedo_texture = ExtResource("1_albedo")
 roughness_texture = ExtResource("2_roughness")
 roughness_texture_channel = 0
@@ -16,7 +16,7 @@ normal_texture = ExtResource("3_normal")
 ao_enabled = true
 ao_texture = ExtResource("4_ao")
 ao_texture_channel = 0
-uv1_scale = Vector3(0.8333, 0.8333, 0.8333)
+uv1_scale = Vector3(1.6667, 1.6667, 1.6667)
 uv1_triplanar = true
 uv1_triplanar_sharpness = 4.0
 uv1_world_triplanar = true

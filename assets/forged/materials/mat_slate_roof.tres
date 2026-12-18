@@ -12,6 +12,7 @@ albedo_texture = ExtResource("1_albedo")
 roughness_texture = ExtResource("2_roughness")
 roughness_texture_channel = 0
 normal_enabled = true
+normal_scale = 0.45
 normal_texture = ExtResource("3_normal")
 ao_enabled = true
 ao_texture = ExtResource("4_ao")

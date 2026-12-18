@@ -28,7 +28,7 @@ NATURE = "assets/library/quaternius-stylized-nature-megakit/models/nature/quater
 TREES = ["pine-%d" % i for i in range(1, 6)] + ["dead-tree-%d" % i for i in range(1, 6)]
 CELL = (256, 512)
 ATLAS = (2048, 2048)
-LOD_RATIOS = [0.45, 0.16]
+LOD_RATIOS = [0.55, 0.28]
 RAW = "captures/m0-13/raw"
 OUT_DIR = "assets/forged/nature"
 ATLAS_PATH = ROOT / "assets/forged/textures/billboards/tree_atlas.png"
@@ -39,7 +39,7 @@ def recipe() -> dict:
 
     def bark(tint):
         # sRGB mean x tint = what the textured shared material shows on average
-        return [float(timber[i] * tint[i]) for i in range(3)]
+        return [float(timber[i] * tint[i]) * 0.5 for i in range(3)]
 
     mats = {}
     for d in K.FOLIAGE_MATS.values():
