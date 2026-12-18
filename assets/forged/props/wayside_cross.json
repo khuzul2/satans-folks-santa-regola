@@ -1,0 +1,37 @@
+{
+  "bounds": {
+    "max": [
+      2.369,
+      4.3,
+      2.288
+    ],
+    "min": [
+      -1.979,
+      -0.158,
+      -2.103
+    ],
+    "size": [
+      4.347,
+      4.458,
+      4.391
+    ]
+  },
+  "budget_triangles": 8000,
+  "bytes": 239708,
+  "file": "assets/forged/props/wayside_cross.glb",
+  "id": "wayside_cross",
+  "lod1_budget_triangles": 2000,
+  "lod1_file": "assets/forged/props/wayside_cross_lod1.glb",
+  "lod1_triangles": 1779,
+  "lod1_triangles_per_object": {
+    "Iron": 280,
+    "Stone": 1499
+  },
+  "script": "tools/forge/build_wayside_cross.py",
+  "triangles": 7896,
+  "triangles_per_object": {
+    "Iron": 456,
+    "Stone": 7440
+  },
+  "units": "metres, Y up, origin at the middle of the footprint on the ground, niche faces +Z"
+}

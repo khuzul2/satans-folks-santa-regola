@@ -1,7 +1,9 @@
 class_name DreamWorld
 extends Node3D
-## The Dream World (game-design.md 3, 16; art-direction.md 7): a church hung upside down over a black
-## water plane, no sky, one amber light, 300 m below the village. Three stations along the nave
+## The Dream World (game-design.md 3, 16; art-direction.md 7): a church hung upside down over black water,
+## one amber light, 300 m below the village. PM1-D1: it is a vision, not a void. Two looks (DreamLook): "drowned
+## mirror" (planar-mirror water, the village upside down where the sky should be) and "smoke and ember" (layered
+## smoke, floating church fragments, embers, far candles), both under the same Dream-only post-process (DreamPost). Three stations along the nave
 ## (a pew, the font, the altar under the inverted tower) each speak one placeholder line of Satan's.
 ## The text is placeholder until M4-03.
 ##
@@ -11,9 +13,10 @@ extends Node3D
 ## `finished` is emitted once: after the third station (and a short pause), after `idle_timeout_s` of
 ## standing still, or by `skip()` (console command `dream_skip`).
 ##
-## There is one WorldEnvironment in the game and the WorldEnvironmentController has no override API (see
-## the M1-12 report), so the Dream hides the world's sky behind a black unshaded shell and takes the sun
-## and the moon off its own render layer while it is up. Nothing in src/render/ is touched.
+## There is one WorldEnvironment in the game: the Dream shows its own Environment over it with the controller's
+## push_override / pop_override (sky, fog, glow, tone mapping of the look), and takes the sun and the moon off
+## its own render layer while it is up. Everything the look adds (environment override, post-process, mirror
+## viewport, player bob) is undone in `leave()` and in `_exit_tree`.
 ##
 ## Cost (PM1-F5): the overworld (`GameMain.world`) is hidden while the Dream is up and shown again when it
 ## leaves or is freed, so nothing of the village (or its sun shadow cascades) is drawn 300 m above. All the
@@ -38,8 +41,17 @@ const MAT_PLANKS: String = "res://assets/forged/materials/mat_planks.tres"
 ## Subtitle size in the 1920x1080 reference (about 33 px at 900p; the theme's body text is 22 px at 900p).
 const SUBTITLE_SIZE: int = 40
 const AMBER: Color = Color(1.0, 0.62, 0.26)
+## The water is on its own render layer (19) so the mirror camera can leave it out.
+const WATER_LAYER: int = 1 << 18
+## Footstep cadence and sway while dreaming: slower and heavier.
+## (a longer stride is a slower cadence; the head motion itself is left as the walk-camera task made it)
+const DREAM_STRIDE_MUL: float = 1.6
+const REFLECTION_SCALE: float = 0.4
+const SUBTITLE_FADE_IN_S: float = 2.4
+const SUBTITLE_FADE_OUT_S: float = 2.6
 ## The merged church kit, built once (see `_bake`) and shared by every Dream.
 static var _baked: ArrayMesh = null
+static var _prewarmed: Dictionary[int, bool] = {}
 
 ## Geometry, in metres, local to the scene root. The player enters at +Z and walks to -Z.
 const CEILING_Y: float = 8.0
@@ -65,6 +77,12 @@ var idle_s: float = 0.0
 var subtitle: Label
 var lantern: OmniLight3D
 var water_material: ShaderMaterial = null
+## Which look this Dream has (set before it is added to the tree to choose; default is `DreamLook.kind_from_args()`).
+var look: DreamLook.Kind = DreamLook.kind_from_args()
+var post: DreamPost = null
+var reflection: DreamReflection = null
+var dressing: DreamDressing = null
+var dream_environment: Environment = null
 
 var _saved_position: Vector3 = Vector3.ZERO
 var _saved_yaw: float = 0.0
@@ -78,6 +96,9 @@ var _entered: bool = false
 var _static_root: Node3D = null
 var _hidden_world: Node3D = null
 var _wake: float = 0.0
+var _env_pushed: bool = false
+var _saved_tuning: PlayerTuning = null
+var _whisper_t: float = 0.0
 
 
 func _ready() -> void:
@@ -88,6 +109,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_end_look()
 	_restore_lights()
 	_show_world()
 
@@ -112,6 +134,7 @@ func enter(p_player: Player) -> void:
 	_last_yaw = player.rotation.y
 	_dim_world_lights()
 	_hide_world()
+	_begin_look()
 	Audio.play_at(DRONE_CUE, player.global_position)
 	Log.info(&"world", &"dream_enter", {})
 
@@ -123,6 +146,7 @@ func leave() -> void:
 		player.global_position = _saved_position
 		player.set_look(_saved_yaw, _saved_pitch)
 		player.scripted = _saved_scripted
+	_end_look()
 	_restore_lights()
 	_show_world()
 
@@ -134,6 +158,13 @@ func skip() -> void:
 
 func station_count() -> int:
 	return stations.size()
+
+
+func _process(delta: float) -> void:
+	# the whisper: a slow shimmer on the subtitle while it is up
+	if subtitle != null and subtitle.modulate.a > 0.0:
+		_whisper_t += delta
+		subtitle.self_modulate.a = 0.86 + 0.14 * sin(_whisper_t * 1.7) * sin(_whisper_t * 0.63 + 1.0)
 
 
 func _physics_process(delta: float) -> void:
@@ -180,9 +211,9 @@ func _say(key: StringName) -> void:
 		_line_tween.kill()
 	subtitle.modulate.a = 0.0
 	_line_tween = create_tween()
-	_line_tween.tween_property(subtitle, "modulate:a", 1.0, 0.8)
+	_line_tween.tween_property(subtitle, "modulate:a", 1.0, SUBTITLE_FADE_IN_S).set_trans(Tween.TRANS_SINE)
 	_line_tween.tween_interval(line_hold_s)
-	_line_tween.tween_property(subtitle, "modulate:a", 0.0, 1.6)
+	_line_tween.tween_property(subtitle, "modulate:a", 0.0, SUBTITLE_FADE_OUT_S).set_trans(Tween.TRANS_SINE)
 
 
 ## The ripples follow the player: they spread from where they stand, stronger while they walk.
@@ -193,6 +224,54 @@ func _update_water(delta: float) -> void:
 	_wake = lerpf(_wake, clampf(speed / 3.0, 0.0, 1.0), clampf(delta * 4.0, 0.0, 1.0))
 	water_material.set_shader_parameter(&"player_pos", player.global_position)
 	water_material.set_shader_parameter(&"wake", _wake)
+
+
+# --- the look: environment, post-process, mirror, slowed steps -----------------------------------------------
+
+func _begin_look() -> void:
+	if _env_pushed:
+		return
+	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
+	if ctrl != null and dream_environment != null:
+		ctrl.push_override(dream_environment)
+		_env_pushed = true
+	if post == null:
+		post = DreamPost.new()
+		add_child(post)
+		if look == DreamLook.Kind.SMOKE:
+			post.material.set_shader_parameter(&"desat", 0.9)
+	if reflection != null:
+		reflection.source = player.camera
+		reflection.water_y = global_position.y
+	if dressing != null and DreamPost.reduced_motion():
+		dressing.set_calm(0.3)
+	if player.tuning != null and _saved_tuning == null:
+		_saved_tuning = player.tuning
+		var slow: PlayerTuning = player.tuning.duplicate() as PlayerTuning
+		slow.stride_crouch *= DREAM_STRIDE_MUL
+		slow.stride_walk *= DREAM_STRIDE_MUL
+		slow.stride_sprint *= DREAM_STRIDE_MUL
+		player.tuning = slow
+
+
+## Takes everything the look put on the game away again (idempotent).
+func _end_look() -> void:
+	if _env_pushed:
+		var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
+		if ctrl != null:
+			ctrl.pop_override()
+		_env_pushed = false
+	if post != null and is_instance_valid(post):
+		post.queue_free()
+		post.visible = false
+		post = null
+	if reflection != null and is_instance_valid(reflection):
+		reflection.source = null
+		reflection.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _saved_tuning != null:
+		if player != null and is_instance_valid(player):
+			player.tuning = _saved_tuning
+		_saved_tuning = null
 
 
 # --- the overworld is not drawn while the Dream is up ---------------------------------------------------
@@ -240,12 +319,13 @@ func _restore_lights() -> void:
 # --- building ---------------------------------------------------------------------------------------
 
 func _build() -> void:
-	_build_shell()
+	dream_environment = DreamLook.environment(look)
 	_build_water()
 	_build_collision()
 	_build_statics()
 	_build_stations()
 	_build_light()
+	_build_dressing()
 	_build_ui()
 
 
@@ -258,7 +338,7 @@ func _build_statics() -> void:
 		_build_tower_and_altar()
 		_build_pews()
 		_build_font()
-		_baked = _bake(_static_root)
+		_baked = bake(_static_root)
 		_static_root.free()
 		_static_root = null
 	var node: MeshInstance3D = MeshInstance3D.new()
@@ -268,8 +348,8 @@ func _build_statics() -> void:
 	add_child(node)
 
 
-## Merges every mesh under `root` into one ArrayMesh with one surface per material.
-static func _bake(root: Node3D) -> ArrayMesh:
+## Merges every mesh under `root` into one ArrayMesh with one surface per material (also used for the fragments).
+static func bake(root: Node3D) -> ArrayMesh:
 	var tools: Dictionary[Material, SurfaceTool] = {}
 	_collect(root, Transform3D.IDENTITY, tools)
 	var mesh: ArrayMesh = ArrayMesh.new()
@@ -306,60 +386,65 @@ static func _collect(node: Node, parent_xf: Transform3D, tools: Dictionary[Mater
 ## Builds the merged church and compiles the Dream's shaders in a tiny off-screen viewport, so that
 ## entering it later costs nothing. Call it while the game is loading; it is safe to call twice.
 static func prewarm(host: Node) -> void:
-	if _baked != null or host == null or not host.is_inside_tree():
+	if host == null or not host.is_inside_tree():
 		return
-	var port: SubViewport = SubViewport.new()
-	port.own_world_3d = true
-	port.size = Vector2i(64, 64)
-	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	host.add_child(port)
-	var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld
-	port.add_child(dream)
-	var cam: Camera3D = Camera3D.new()
-	cam.position = Vector3(0.0, 1.6, 4.0)
-	cam.rotation.y = 0.0
-	cam.far = 200.0
-	port.add_child(cam)
-	cam.global_position = dream.global_position + Vector3(0.0, 1.6, 4.0)
-	cam.current = true
-	var tree: SceneTree = host.get_tree()
-	for i: int in range(3):
-		await tree.process_frame
-	port.queue_free()
-
-
-func _build_shell() -> void:
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = Color.BLACK
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.cull_mode = BaseMaterial3D.CULL_FRONT          # seen from the inside
-	mat.disable_fog = true
-	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(90.0, 40.0, 130.0)
-	var shell: MeshInstance3D = MeshInstance3D.new()
-	shell.name = "Shell"
-	shell.mesh = box
-	shell.material_override = mat
-	shell.layers = RENDER_LAYER
-	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shell.position = Vector3(0.0, 4.0, -20.0)
-	add_child(shell)
+	for kind: DreamLook.Kind in [DreamLook.default_kind, DreamLook.Kind.SMOKE if DreamLook.default_kind == DreamLook.Kind.MIRROR else DreamLook.Kind.MIRROR]:
+		if _prewarmed.has(kind):
+			continue
+		_prewarmed[kind] = true
+		var port: SubViewport = SubViewport.new()
+		port.own_world_3d = true
+		port.size = Vector2i(96, 64)
+		port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		host.add_child(port)
+		var dream: DreamWorld = (load(SCENE_PATH) as PackedScene).instantiate() as DreamWorld
+		dream.look = kind
+		port.add_child(dream)
+		var cam: Camera3D = Camera3D.new()
+		cam.position = Vector3(0.0, 1.6, 4.0)
+		cam.rotation.y = 0.0
+		cam.far = 200.0
+		cam.environment = dream.dream_environment
+		port.add_child(cam)
+		cam.global_position = dream.global_position + Vector3(0.0, 1.6, 4.0)
+		cam.current = true
+		if dream.reflection != null:
+			dream.reflection.source = cam
+			dream.reflection.water_y = dream.global_position.y
+		var post_warm: DreamPost = DreamPost.new()
+		port.add_child(post_warm)
+		var tree: SceneTree = host.get_tree()
+		for i: int in range(4):
+			await tree.process_frame
+		port.queue_free()
 
 
 func _build_water() -> void:
+	var smoke: bool = look == DreamLook.Kind.SMOKE
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(WATER_SHADER) as Shader
 	mat.set_shader_parameter(&"lantern_pos", global_position + LANTERN)
+	mat.set_shader_parameter(&"horizon_color", DreamLook.horizon_color(look))
+	mat.set_shader_parameter(&"murk", 0.55 if smoke else 0.0)
+	mat.set_shader_parameter(&"reflect_strength", 0.7 if smoke else 0.95)
+	mat.set_shader_parameter(&"fade_near", 40.0 if smoke else 90.0)
+	mat.set_shader_parameter(&"fade_far", 150.0 if smoke else 340.0)
 	water_material = mat
+	reflection = DreamReflection.new()
+	reflection.setup(DreamLook.reflection_environment(dream_environment), REFLECTION_SCALE * (0.6 if smoke else 1.0))
+	add_child(reflection)
+	mat.set_shader_parameter(&"reflection_tex", reflection.get_texture())
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(80.0, 120.0)
+	plane.size = Vector2(700.0, 700.0)
 	plane.subdivide_width = 1
 	plane.subdivide_depth = 1
 	var water: MeshInstance3D = MeshInstance3D.new()
 	water.name = "Water"
 	water.mesh = plane
 	water.material_override = mat
-	water.layers = RENDER_LAYER
+	water.layers = WATER_LAYER
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.extra_cull_margin = 4000.0
 	water.position = Vector3(0.0, 0.0, -20.0)
 	add_child(water)
 
@@ -396,7 +481,8 @@ func _build_nave() -> void:
 	while x <= NAVE_HALF_WIDTH - 0.5:
 		var z: float = NAVE_Z_FRONT - 1.0
 		while z >= NAVE_Z_BACK + 0.5:
-			_kit("floor-standard", Transform3D(hung, Vector3(x, CEILING_Y, z)))
+			if _ceiling_tile_present(x, z):
+				_kit("floor-standard", Transform3D(hung, Vector3(x, CEILING_Y, z)))
 			z -= 2.0
 		x += 2.0
 	var z_col: float = 2.0
@@ -411,6 +497,15 @@ func _build_nave() -> void:
 		_kit("wall-arch-gothic", Transform3D(hung, Vector3(ex, CEILING_Y, NAVE_Z_BACK + 0.4)))
 	_kit("window-open-double", Transform3D(hung, Vector3(-6.0, CEILING_Y, NAVE_Z_BACK + 0.4)))
 	_kit("window-open-double", Transform3D(hung, Vector3(6.0, CEILING_Y, NAVE_Z_BACK + 0.4)))
+
+
+## The ceiling is broken: about a third of its tiles are gone (never around the tower), so the Dream's sky or
+## smoke shows through and the roof stops being a lid.
+static func _ceiling_tile_present(x: float, z: float) -> bool:
+	if absf(z - TOWER_Z) < 5.0 or z > NAVE_Z_FRONT - 2.5:
+		return true
+	var h: int = (int(x * 3.0) * 73856093) ^ (int(z * 2.0) * 19349663)
+	return absi(h) % 100 >= 32
 
 
 func _build_tower_and_altar() -> void:
@@ -519,17 +614,18 @@ func _build_light() -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = LANTERN
 	add_child(node)
-	# A local haze so the single light has something to light in the air.
-	var fog: FogVolume = FogVolume.new()
-	fog.name = "Haze"
-	fog.size = Vector3(30.0, 12.0, 60.0)
-	fog.position = Vector3(0.0, 4.0, -18.0)
-	var fog_mat: FogMaterial = FogMaterial.new()
-	fog_mat.density = 0.03
-	fog_mat.albedo = Color(0.35, 0.28, 0.2)
-	fog_mat.emission = Color(0.0, 0.0, 0.0)
-	fog.material = fog_mat
-	add_child(fog)
+	DreamLook.build_fog_volumes(self, look)
+
+
+## Flames, motes or embers, and (smoke look) the floating fragments and far candles.
+func _build_dressing() -> void:
+	dressing = DreamDressing.new()
+	add_child(dressing)
+	dressing.build(look, Vector3(0.0, 0.0, TOWER_Z))
+	if look == DreamLook.Kind.MIRROR:
+		var village: DreamVillage = DreamVillage.new()
+		add_child(village)
+		village.build()
 
 
 func _build_ui() -> void:

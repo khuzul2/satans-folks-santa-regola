@@ -1,12 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/world/crossroads_ruts.gd" id="1_ruts"]
-[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_cross-column_unrigged.glb" id="2_cross"]
+[ext_resource type="PackedScene" path="res://scenes/props/forged/wayside_cross.tscn" id="2_cross"]
 [ext_resource type="PackedScene" path="res://scenes/props/nature/dead-tree-3.tscn" id="3_tree"]
 [ext_resource type="PackedScene" path="res://scenes/props/forged/mandrake.tscn" id="4_mandrake"]
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cross"]
-size = Vector3(2.2, 7.2, 2.2)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_candle"]
 top_radius = 0.035
@@ -26,17 +23,8 @@ emission_energy_multiplier = 1.5
 [node name="Ruts" type="Node3D" parent="."]
 script = ExtResource("1_ruts")
 
-[node name="CrossColumn" type="StaticBody3D" parent="."]
-transform = Transform3D(0.94, 0, -0.34, 0, 1, 0, 0.34, 0, 0.94, 4.2, 0, -4.2)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" parent="CrossColumn" instance=ExtResource("2_cross")]
-transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0)
-
-[node name="Shape" type="CollisionShape3D" parent="CrossColumn"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
-shape = SubResource("BoxShape3D_cross")
+[node name="CrossColumn" parent="." instance=ExtResource("2_cross")]
+transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, 4.2, 0, -4.2)
 
 [node name="DeadTree" parent="." instance=ExtResource("3_tree")]
 transform = Transform3D(0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8, -8.5, 0, -6.5)

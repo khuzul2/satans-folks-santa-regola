@@ -23,8 +23,8 @@ from PIL import Image
 import height_base as hb
 
 VILLAGE_RADIUS = 125.0
-ROCK_SLOPE_LOW = 32.0   # degrees where rock starts to show
-ROCK_SLOPE_HIGH = 46.0  # degrees where the ground is fully rock
+ROCK_SLOPE_LOW = 38.0   # degrees where rock starts to show
+ROCK_SLOPE_HIGH = 54.0  # degrees where the ground is fully rock
 SQUARE_COBBLE_RADIUS = 15.0
 CHURCHYARD_CENTRE = (0.0, -34.0)
 CHURCHYARD_RADIUS = 13.0
@@ -75,11 +75,13 @@ def ctl_map(res, slope, edge, half_w):
     n_big = 0.6 * value_noise(11, 40) + 0.4 * value_noise(12, 14)
     n_small = value_noise(13, 6)
     meadow = 1.0 - hb.smoothstep(14.0, 30.0, slope)              # flat ground is grass
-    meadow *= 1.0 - hb.smoothstep(70.0, 130.0, h) * 0.8          # high ground is scree
+    meadow *= 1.0 - hb.smoothstep(110.0, 230.0, h) * 0.8         # high ground is scree
     meadow = np.clip(meadow + (n_big - 0.5) * 1.1 + 0.15, 0.0, 1.0)
     meadow = np.clip(meadow * (0.85 + 0.3 * n_small), 0.0, 1.0)
-    forest = hb.smoothstep(105.0, 190.0, r) * (1.0 - hb.smoothstep(30.0, 90.0, h) * 0.5)
-    forest = np.clip(forest * 1.4 + (value_noise(14, 28) - 0.5) * 1.2 - 0.25, 0.0, 1.0)
+    fd = res["floor_d"]  # distance from the valley floor edge: the walls are forest, far ground is canopy dark
+    forest = hb.smoothstep(0.0, 16.0, fd) * 1.1 + hb.smoothstep(105.0, 190.0, r) * 0.25
+    forest = np.clip(forest + (value_noise(14, 28) - 0.5) * 0.9 * (1.0 - hb.smoothstep(40.0, 80.0, fd)), 0.0, 1.0)
+    forest = np.maximum(forest, hb.smoothstep(55.0, 100.0, fd))   # no bare ground behind the far trees
     forest *= 1.0 - np.maximum(0.0, 1.0 - hb.smoothstep(0.0, 6.0, edge + 1.0))
     meadow *= 1.0 - forest * 0.8
     out = np.zeros((hb.N, hb.N, 4))
@@ -102,7 +104,7 @@ def weights(res, edge):
     mud = np.maximum.reduce([village * 0.18, track, masks["poi"] * 0.55])
     forest = 1.0 - mud
     rock = hb.smoothstep(ROCK_SLOPE_LOW, ROCK_SLOPE_HIGH, slope)
-    rock = np.maximum(rock, hb.smoothstep(60.0, 120.0, h) * 0.6)
+    rock = np.maximum(rock, hb.smoothstep(110.0, 230.0, h) * 0.6)
     mud *= 1.0 - rock
     forest *= 1.0 - rock
     cobble = np.maximum(disc(0.0, 0.0, SQUARE_COBBLE_RADIUS, 3.0),
