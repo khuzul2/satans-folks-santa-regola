@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/drone_layer_3.ogg-b8f141ce4cc7ccd9c912e86d5c7
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

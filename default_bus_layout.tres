@@ -1,4 +1,23 @@
-[gd_resource type="AudioBusLayout" format=3]
+[gd_resource type="AudioBusLayout" format=3 uid="uid://ca1la8ibb7ak"]
+
+[sub_resource type="AudioEffectDelay" id="valley_echo"]
+resource_name = "Delay"
+tap1_delay_ms = 560.0
+tap1_level_db = -12.0
+tap1_pan = -0.4
+tap2_delay_ms = 1180.0
+tap2_level_db = -18.0
+tap2_pan = 0.4
+
+[sub_resource type="AudioEffectReverb" id="valley_reverb"]
+resource_name = "Reverb"
+predelay_msec = 120.0
+predelay_feedback = 0.0
+room_size = 0.9
+damping = 0.55
+hipass = 0.1
+dry = 0.8
+wet = 0.35
 
 [resource]
 bus/1/name = &"Ambience"
@@ -31,3 +50,13 @@ bus/5/mute = false
 bus/5/bypass_fx = false
 bus/5/volume_db = 0.0
 bus/5/send = &"Master"
+bus/6/name = &"Bells"
+bus/6/solo = false
+bus/6/mute = false
+bus/6/bypass_fx = false
+bus/6/volume_db = 0.0
+bus/6/send = &"Master"
+bus/6/effect/0/effect = SubResource("valley_echo")
+bus/6/effect/0/enabled = true
+bus/6/effect/1/effect = SubResource("valley_reverb")
+bus/6/effect/1/enabled = true

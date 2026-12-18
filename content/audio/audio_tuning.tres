@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="AudioTuning" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/audio/audio_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+silent_db = -80.0
+crossfade_s = 6.0
+fade_db_per_s = 6.0
+pool_size = 16
+unit_size_ratio = 0.25
+mix_dawn = Dictionary[StringName, float]({
+&"cue_bed_birds_day": -6.0,
+&"cue_bed_forest_quiet": -2.0,
+&"cue_bed_wind": -12.0
+})
+mix_day = Dictionary[StringName, float]({
+&"cue_bed_birds_day": -6.0,
+&"cue_bed_forest_day": -2.0,
+&"cue_bed_outdoor_day": -8.0
+})
+mix_dusk = Dictionary[StringName, float]({
+&"cue_bed_forest_quiet": -6.0,
+&"cue_bed_outdoor_dusk": -2.0,
+&"cue_bed_wind": -9.0
+})
+mix_night = Dictionary[StringName, float]({
+&"cue_bed_night_crickets": -2.0,
+&"cue_bed_wind": -6.0
+})
+weather_base_cut_db = Array[float]([0.0, -3.0, -6.0, -12.0])
+weather_layers_fog = Dictionary[StringName, float]({
+&"cue_bed_wind": -12.0
+})
+weather_layers_rain = Dictionary[StringName, float]({
+&"cue_bed_rain": -2.0
+})
+weather_layers_storm = Dictionary[StringName, float]({
+&"cue_bed_rain": 0.0,
+&"cue_bed_storm": -2.0,
+&"cue_bed_wind": -6.0
+})
+indoor_cut_db = -14.0
+indoor_rain_roof_db = 0.0
+crow_interval_s = Vector2(25, 70)
+dog_interval_s = Vector2(60, 150)
+accent_distance_m = Vector2(18, 45)
+drone_sum_db = 0.0
+rumble_min_shadow = 3
+rumble_db = -6.0
+max_shadow = 6
+bell_strokes = Array[int]([3, 5, 3, 7, 4, 1])
+stroke_interval_s = 3.5
+bell_position = Vector3(0, 14, -38)
+step_db_crouch = -9.0
+step_db_walk = 0.0
+step_db_sprint = 3.0

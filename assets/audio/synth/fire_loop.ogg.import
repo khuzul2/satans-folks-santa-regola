@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/fire_loop.ogg-c07dd5d0e49e70d9a189dbb8fb44644
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0
