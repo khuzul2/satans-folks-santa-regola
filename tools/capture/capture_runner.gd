@@ -171,6 +171,12 @@ func instance_subject(path: String) -> Node3D:
 		node.queue_free()
 		fail("root is not a Node3D: " + path)
 		return null
+	# World scenes carry their own Environment and Weather; a capture has the real ones (use_env) or none (--env=0).
+	for baked_name: String in ["Environment", "Weather"]:
+		var baked: Node = node3d.get_node_or_null(baked_name)
+		if baked != null and (use_env or baked_name == "Weather"):
+			node3d.remove_child(baked)
+			baked.free()
 	world_root.add_child(node3d)
 	return node3d
 

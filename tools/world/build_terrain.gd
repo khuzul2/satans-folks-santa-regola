@@ -3,7 +3,7 @@ extends Node
 ## Builds the terrain chunks of the slice from content_src/world (architecture.md 8.1, 8.2).
 ## Run: python tools/gd.py tool res://tools/world/build_terrain.tscn
 ## Output (generated, never edited by hand): scenes/world/chunks/c_{ix}_{iz}.tscn with
-## binary .res meshes and shapes, scenes/world/terrain_placeholder.tres and
+## binary .res meshes and shapes,
 ## scenes/world/slice_world.tscn (streamed) and slice_world_static.tscn (all chunks).
 ## Run tools/world/bake_nav.tscn after it to add the navigation regions (idempotent).
 
@@ -33,7 +33,7 @@ const SLICE_RECT_SEGMENTS: Array[Vector4] = [
 
 var _field: HeightField
 var _splat: PackedByteArray = PackedByteArray()
-var _material: StandardMaterial3D
+var _material: Material
 var _report: PackedStringArray = PackedStringArray()
 var _res_bytes: int = 0
 var _tris_by_lod: Array[int] = [0, 0, 0]
@@ -58,13 +58,7 @@ func _build_all() -> bool:
 	image.convert(Image.FORMAT_RGBA8)
 	_splat = image.get_data()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TerrainConsts.CHUNK_DIR))
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.roughness = 1.0
-	_material.resource_name = "terrain_placeholder"
-	var mat_path: String = "res://scenes/world/terrain_placeholder.tres"
-	_material.take_over_path(mat_path)
-	ResourceSaver.save(_material, mat_path)
+	_material = load("res://scenes/world/terrain_master.tres") as Material
 	var packed_chunks: Array[PackedScene] = []
 	var chunks: Array[Vector2i] = TerrainConsts.slice_chunks()
 	for key: Vector2i in chunks:
