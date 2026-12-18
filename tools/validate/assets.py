@@ -102,6 +102,10 @@ def load_manifests(root: Path, rep: Report) -> list[tuple[str, dict]]:
             if not isinstance(e, dict):
                 rep.fail("manifest_json", f"{f.name}[{i}]: entry is not an object")
                 continue
+            if e.get("source") == "made" and "outputs" in e and "files" not in e:
+                # "outputs": [globs] lists the forged files of a made entry.
+                e["files"] = sorted({p.relative_to(root).as_posix() for g in e["outputs"] for p in root.glob(g)
+                                     if not p.name.endswith(".import")})
             out.append((f.name, e))
     return out
 

@@ -1118,9 +1118,11 @@
    "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0)",
    "outputs": [
     "assets/forged/materials/*.tres",
-    "assets/forged/textures/foliage/*.png"
+    "assets/forged/textures/foliage/*.png",
+    "assets/forged/materials/report.json"
    ],
-   "license": "CC0 (Quaternius)"
+   "license": "CC0 (Quaternius)",
+   "recipe": "content_src/materials/remap.json"
   },
   {
    "id": "kit-tree-lods",
@@ -1130,7 +1132,8 @@
    "purpose": "pine-1..5, dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards and atlas",
    "outputs": [
     "assets/forged/nature/*.glb",
-    "assets/forged/textures/billboards/tree_atlas.png"
+    "assets/forged/textures/billboards/tree_atlas.png",
+    "assets/forged/nature/report.json"
    ],
    "license": "CC0 (Quaternius)"
   },
@@ -1145,7 +1148,9 @@
     "models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_support-left_unrigged.glb"
    ],
    "outputs": [
-    "assets/forged/kits/quaternius-modular-ruins/*.glb"
+    "assets/forged/kits/quaternius-modular-ruins/*.glb",
+    "assets/forged/kits/quaternius-modular-ruins/report.json",
+    "assets/forged/kits/report.json"
    ],
    "license": "CC0 (Quaternius)"
   }
