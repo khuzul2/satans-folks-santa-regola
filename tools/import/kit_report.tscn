@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/import/kit_report.gd" id="1"]
+
+[node name="KitReport" type="Node"]
+script = ExtResource("1")

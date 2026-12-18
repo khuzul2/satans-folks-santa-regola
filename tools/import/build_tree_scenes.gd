@@ -1,0 +1,108 @@
+class_name BuildTreeScenes
+extends Node
+## Builds scenes/props/nature/<tree>.tscn for pine-1..5 and dead-tree-1..5: LOD0 (library glb), LOD1, LOD2 (forged
+## Decimate levels) and the crossed-card billboard, each with visibility_range set per art-direction.md 9
+## (LOD1 25 m, LOD2 60 m, billboard 110 m), plus a trunk collision cylinder (layer 1). Run after tools/forge/build_trees.py
+## and a fresh import: python tools/gd.py tool res://tools/import/build_tree_scenes.tscn
+
+const NATURE_LIB: String = "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_%s_unrigged.glb"
+const FORGED: String = "res://assets/forged/nature/%s_%s.glb"
+const OUT_DIR: String = "res://scenes/props/nature/"
+## Range limits in metres: [begin, end] (end 0 = no limit).
+const LEVELS: Array[Array] = [[0.0, 25.0], [25.0, 60.0], [60.0, 110.0], [110.0, 0.0]]
+const LEVEL_NAMES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
+const MARGIN: float = 3.0
+const TRUNK_HEIGHT: float = 4.0
+const TRUNK_MIN_R: float = 0.15
+const TRUNK_MAX_R: float = 0.9
+
+
+func _ready() -> void:
+	var failed: int = 0
+	for i: int in range(1, 6):
+		failed += _build("pine-%d" % i)
+		failed += _build("dead-tree-%d" % i)
+	print("[TREES] built 10 scenes failed=%d" % failed)
+	get_tree().quit(1 if failed > 0 else 0)
+
+
+func _build(tree: String) -> int:
+	var sources: Array[String] = [NATURE_LIB % tree, FORGED % [tree, "lod1"], FORGED % [tree, "lod2"], FORGED % [tree, "bb"]]
+	var root: Node3D = Node3D.new()
+	root.name = tree
+	var trunk_r: float = TRUNK_MIN_R
+	for lvl: int in 4:
+		var ps: PackedScene = load(sources[lvl]) as PackedScene
+		if ps == null:
+			push_error("tree %s: cannot load %s" % [tree, sources[lvl]])
+			root.free()
+			return 1
+		var inst: Node = ps.instantiate()
+		inst.name = LEVEL_NAMES[lvl]
+		root.add_child(inst)
+		inst.owner = root
+		root.set_editable_instance(inst, true)
+		var rng: Array = LEVELS[lvl]
+		var r_begin: float = rng[0]
+		var r_end: float = rng[1]
+		_set_ranges(inst, r_begin, r_end)
+		if lvl == 0:
+			trunk_r = _trunk_radius(inst)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Trunk"
+	body.collision_layer = 1
+	body.collision_mask = 0
+	root.add_child(body)
+	body.owner = root
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	cs.name = "Shape"
+	var cyl: CylinderShape3D = CylinderShape3D.new()
+	cyl.radius = trunk_r
+	cyl.height = TRUNK_HEIGHT
+	cs.shape = cyl
+	cs.position = Vector3(0.0, TRUNK_HEIGHT * 0.5, 0.0)
+	body.add_child(cs)
+	cs.owner = root
+	var packed: PackedScene = PackedScene.new()
+	var err: int = packed.pack(root)
+	root.free()
+	if err != OK:
+		push_error("tree %s: pack failed %d" % [tree, err])
+		return 1
+	var save_err: int = ResourceSaver.save(packed, OUT_DIR + tree + ".tscn")
+	if save_err != OK:
+		push_error("tree %s: save failed %d" % [tree, save_err])
+		return 1
+	return 0
+
+
+func _set_ranges(node: Node, begin: float, end: float) -> void:
+	var gi: GeometryInstance3D = node as GeometryInstance3D
+	if gi != null:
+		gi.visibility_range_begin = begin
+		gi.visibility_range_end = end
+		gi.visibility_range_begin_margin = MARGIN if begin > 0.0 else 0.0
+		gi.visibility_range_end_margin = MARGIN if end > 0.0 else 0.0
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	for c: Node in node.get_children():
+		_set_ranges(c, begin, end)
+
+
+## Radius of the trunk near the ground: the widest horizontal spread of the first surface (bark) below 0.6 m.
+func _trunk_radius(node: Node) -> float:
+	var best: float = TRUNK_MIN_R
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var mesh: Mesh = mi.mesh
+		for s: int in mesh.get_surface_count():
+			var mat: Material = mesh.surface_get_material(s)
+			if mat == null or not mat.resource_path.contains("bark"):
+				continue
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				if v.y < 0.6:
+					best = maxf(best, Vector2(v.x, v.z).length())
+	for c: Node in node.get_children():
+		best = maxf(best, _trunk_radius(c))
+	return clampf(best, TRUNK_MIN_R, TRUNK_MAX_R)

@@ -1,0 +1,155 @@
+{
+ "raw_dir": "captures/m0-13/raw",
+ "out_dir": "assets/forged/nature",
+ "cell": [
+  256,
+  512
+ ],
+ "atlas": [
+  2048,
+  2048
+ ],
+ "lod_ratios": [
+  0.45,
+  0.16
+ ],
+ "materials": {
+  "Leaves_Pine": {
+   "type": "foliage",
+   "image": "assets/forged/textures/foliage/Leaves_Pine.png",
+   "tint": [
+    0.2,
+    0.3,
+    0.22
+   ]
+  },
+  "Leaves": {
+   "type": "foliage",
+   "image": "assets/forged/textures/foliage/Leaves.png",
+   "tint": [
+    0.42,
+    0.5,
+    0.36
+   ]
+  },
+  "Leaves_NormalTree": {
+   "type": "foliage",
+   "image": "assets/forged/textures/foliage/Leaves_NormalTree.png",
+   "tint": [
+    0.38,
+    0.46,
+    0.32
+   ]
+  },
+  "Leaves_TwistedTree": {
+   "type": "foliage",
+   "image": "assets/forged/textures/foliage/Leaves_TwistedTree.png",
+   "tint": [
+    0.34,
+    0.42,
+    0.3
+   ]
+  },
+  "Bark_NormalTree": {
+   "type": "flat",
+   "tint": [
+    0.34,
+    0.29,
+    0.25
+   ],
+   "color": [
+    0.13610756397247314,
+    0.1122700646519661,
+    0.09197358042001724
+   ]
+  },
+  "Bark_TwistedTree": {
+   "type": "flat",
+   "tint": [
+    0.34,
+    0.29,
+    0.25
+   ],
+   "color": [
+    0.13610756397247314,
+    0.1122700646519661,
+    0.09197358042001724
+   ]
+  },
+  "Bark_DeadTree": {
+   "type": "flat",
+   "tint": [
+    0.5,
+    0.47,
+    0.44
+   ],
+   "color": [
+    0.20015817880630493,
+    0.18195493519306183,
+    0.16187350451946259
+   ]
+  }
+ },
+ "trees": [
+  {
+   "id": "pine-1",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "cell_a": 0,
+   "cell_b": 1
+  },
+  {
+   "id": "pine-2",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb",
+   "cell_a": 2,
+   "cell_b": 3
+  },
+  {
+   "id": "pine-3",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-3_unrigged.glb",
+   "cell_a": 4,
+   "cell_b": 5
+  },
+  {
+   "id": "pine-4",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-4_unrigged.glb",
+   "cell_a": 6,
+   "cell_b": 7
+  },
+  {
+   "id": "pine-5",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-5_unrigged.glb",
+   "cell_a": 8,
+   "cell_b": 9
+  },
+  {
+   "id": "dead-tree-1",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-1_unrigged.glb",
+   "cell_a": 10,
+   "cell_b": 11
+  },
+  {
+   "id": "dead-tree-2",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-2_unrigged.glb",
+   "cell_a": 12,
+   "cell_b": 13
+  },
+  {
+   "id": "dead-tree-3",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-3_unrigged.glb",
+   "cell_a": 14,
+   "cell_b": 15
+  },
+  {
+   "id": "dead-tree-4",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-4_unrigged.glb",
+   "cell_a": 16,
+   "cell_b": 17
+  },
+  {
+   "id": "dead-tree-5",
+   "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-5_unrigged.glb",
+   "cell_a": 18,
+   "cell_b": 19
+  }
+ ]
+}

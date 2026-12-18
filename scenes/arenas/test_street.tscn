@@ -1,0 +1,683 @@
+[gd_scene load_steps=48 format=3]
+
+[ext_resource type="Material" path="res://assets/forged/materials/mat_ground_mud.tres" id="1_mat_ground_m"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_ground_cobble.tres" id="2_mat_ground_c"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_floor-wood-dark_unrigged.glb" id="3_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-door-flat_unrigged.glb" id="4_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-window-wide-flat_unrigged.glb" id="5_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-straight_unrigged.glb" id="6_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-window-wide-round_unrigged.glb" id="7_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-window-thin-round_unrigged.glb" id="8_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_corner-exterior-wood_unrigged.glb" id="9_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-4x6_unrigged.glb" id="10_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-front-brick4_unrigged.glb" id="11_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-flat-closed_unrigged.glb" id="12_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_floor-uneven-brick_unrigged.glb" id="13_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-round_unrigged.glb" id="14_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-door-round_unrigged.glb" id="15_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-straight_unrigged.glb" id="16_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_corner-exterior-brick_unrigged.glb" id="17_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-round-closed_unrigged.glb" id="18_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-door-round_unrigged.glb" id="19_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-door-flat_unrigged.glb" id="20_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-uneven-brick-window-wide-flat_unrigged.glb" id="21_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village/models/buildings/quaternius-medieval-village/lowpoly_building_quaternius-medieval-village_well_unrigged.glb" id="22_lowpoly_buil"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village/models/props/quaternius-medieval-village/lowpoly_prop_quaternius-medieval-village_market-stand-1_unrigged.glb" id="23_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/vehicles/quaternius-medieval-village-megakit/lowpoly_vehicle_quaternius-medieval-village-megakit_prop-wagon_unrigged.glb" id="24_lowpoly_vehi"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_barrel_unrigged.glb" id="25_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-wooden_unrigged.glb" id="26_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_stall-cart-empty_unrigged.glb" id="27_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_hay-bale_unrigged.glb" id="28_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_cross-column_unrigged.glb" id="29_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_bucket-wooden-1_unrigged.glb" id="30_lowpoly_prop"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_wall_unrigged.glb" id="31_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_wall-broken_unrigged.glb" id="32_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_wall-hole_unrigged.glb" id="33_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_wall-arch-round_unrigged.glb" id="34_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-modular-ruins/models/structures/quaternius-modular-ruins/lowpoly_structure_quaternius-modular-ruins_column-round_unrigged.glb" id="35_lowpoly_stru"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/pine-1.tscn" id="36_pine_1"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/pine-3.tscn" id="37_pine_3"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/pine-5.tscn" id="38_pine_5"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/dead-tree-2.tscn" id="39_dead_tree_2"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/dead-tree-4.tscn" id="40_dead_tree_4"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-1_unrigged.glb" id="41_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-2_unrigged.glb" id="42_lowpoly_natu"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_rock-medium-3_unrigged.glb" id="43_lowpoly_natu"]
+
+[sub_resource type="BoxShape3D" id="Ground"]
+size = Vector3(200, 1, 200)
+
+[sub_resource type="BoxMesh" id="MudMesh"]
+size = Vector3(200, 0.2, 200)
+
+[sub_resource type="BoxMesh" id="CobbleMesh"]
+size = Vector3(60, 0.06, 7)
+
+[node name="TestStreet" type="Node3D"]
+
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("Ground")
+
+[node name="Mud" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("MudMesh")
+surface_material_override/0 = ExtResource("1_mat_ground_m")
+
+[node name="Cobble" type="MeshInstance3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+mesh = SubResource("CobbleMesh")
+surface_material_override/0 = ExtResource("2_mat_ground_c")
+
+[node name="H1_floor" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H1_floor_2" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H1_floor_3" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H1_floor_4" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -7.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H1_floor_5" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -7.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H1_floor_6" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -7.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H1_front" parent="." instance=ExtResource("4_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H1_front_2" parent="." instance=ExtResource("5_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -7.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H1_back" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -7.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H1_back_2" parent="." instance=ExtResource("5_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -9.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H1_right" parent="." instance=ExtResource("7_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -6.0000, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H1_left" parent="." instance=ExtResource("7_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -10.0000, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H1_right_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -6.0000, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H1_left_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -10.0000, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H1_right_3" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -6.0000, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H1_left_3" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -10.0000, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H1_corner" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -10.0000, 0, -4.0000)
+
+[node name="H1_corner_2" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -6.0000, 0, -4.0000)
+
+[node name="H1_corner_3" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -10.0000, 0, -10.0000)
+
+[node name="H1_corner_4" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -6.0000, 0, -10.0000)
+
+[node name="H1_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -8.0000, 3.5960, -7.0000)
+metadata/module = "roof"
+
+[node name="H1_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -8.0000, 3.1000, -4.0000)
+
+[node name="H1_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -8.0000, 3.1000, -10.0000)
+
+[node name="H1_shutter" parent="." instance=ExtResource("12_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -7.0000, 0, -4.0000)
+
+[node name="H2_floor" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H2_floor_2" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H2_floor_3" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H2_floor_4" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -1.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H2_floor_5" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -1.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H2_floor_6" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -1.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H2_front" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H2_front_2" parent="." instance=ExtResource("15_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -1.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H2_back" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -1.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H2_back_2" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H2_right" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 0, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H2_left" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -4.0000, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H2_right_2" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 0, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H2_left_2" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -4.0000, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H2_right_3" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 0, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H2_left_3" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -4.0000, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H2_corner" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -4.0000, 0, -4.0000)
+
+[node name="H2_corner_2" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -4.0000)
+
+[node name="H2_corner_3" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -4.0000, 0, -10.0000)
+
+[node name="H2_corner_4" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 0, 0, -10.0000)
+
+[node name="H2_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -2.0000, 3.5960, -7.0000)
+metadata/module = "roof"
+
+[node name="H2_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -2.0000, 3.1000, -4.0000)
+
+[node name="H2_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -2.0000, 3.1000, -10.0000)
+
+[node name="H2_shutter" parent="." instance=ExtResource("18_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, -4.0000)
+
+[node name="H3_floor" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H3_floor_2" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H3_floor_3" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H3_floor_4" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 5.0000, 0, -5.0000)
+metadata/module = "floor"
+
+[node name="H3_floor_5" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 5.0000, 0, -7.0000)
+metadata/module = "floor"
+
+[node name="H3_floor_6" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 5.0000, 0, -9.0000)
+metadata/module = "floor"
+
+[node name="H3_front" parent="." instance=ExtResource("5_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H3_front_2" parent="." instance=ExtResource("19_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 5.0000, 0, -4.0000)
+metadata/module = "wall"
+
+[node name="H3_back" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 5.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H3_back_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 3.0000, 0, -10.0000)
+metadata/module = "wall"
+
+[node name="H3_right" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 6.0000, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H3_left" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 2.0000, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H3_right_2" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 6.0000, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H3_left_2" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 2.0000, 0, -7.0000)
+metadata/module = "wall"
+
+[node name="H3_right_3" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 6.0000, 0, -9.0000)
+metadata/module = "wall"
+
+[node name="H3_left_3" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 2.0000, 0, -5.0000)
+metadata/module = "wall"
+
+[node name="H3_corner" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 2.0000, 0, -4.0000)
+
+[node name="H3_corner_2" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 6.0000, 0, -4.0000)
+
+[node name="H3_corner_3" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 2.0000, 0, -10.0000)
+
+[node name="H3_corner_4" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 6.0000, 0, -10.0000)
+
+[node name="H3_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 4.0000, 3.5960, -7.0000)
+metadata/module = "roof"
+
+[node name="H3_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 4.0000, 3.1000, -4.0000)
+
+[node name="H3_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 4.0000, 3.1000, -10.0000)
+
+[node name="H3_shutter" parent="." instance=ExtResource("12_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, -4.0000)
+
+[node name="H4_floor" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -9.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H4_floor_2" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -9.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H4_floor_3" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -9.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H4_floor_4" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -11.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H4_floor_5" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -11.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H4_floor_6" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -11.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H4_front" parent="." instance=ExtResource("20_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -9.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H4_front_2" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -11.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H4_back" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -11.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H4_back_2" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -9.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H4_right" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -12.0000, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H4_left" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -8.0000, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H4_right_2" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -12.0000, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H4_left_2" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -8.0000, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H4_right_3" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -12.0000, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H4_left_3" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -8.0000, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H4_corner" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -8.0000, 0, 4.0000)
+
+[node name="H4_corner_2" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -12.0000, 0, 4.0000)
+
+[node name="H4_corner_3" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -8.0000, 0, 10.0000)
+
+[node name="H4_corner_4" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -12.0000, 0, 10.0000)
+
+[node name="H4_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -10.0000, 3.5960, 7.0000)
+metadata/module = "roof"
+
+[node name="H4_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -10.0000, 3.1000, 4.0000)
+
+[node name="H4_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -10.0000, 3.1000, 10.0000)
+
+[node name="H4_shutter" parent="." instance=ExtResource("12_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -11.0000, 0, 4.0000)
+
+[node name="H5_floor" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H5_floor_2" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H5_floor_3" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H5_floor_4" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -5.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H5_floor_5" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -5.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H5_floor_6" parent="." instance=ExtResource("3_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -5.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H5_front" parent="." instance=ExtResource("7_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H5_front_2" parent="." instance=ExtResource("19_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -5.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H5_back" parent="." instance=ExtResource("5_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -5.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H5_back_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -3.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H5_right" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -6.0000, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H5_left" parent="." instance=ExtResource("8_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -2.0000, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H5_right_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -6.0000, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H5_left_2" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -2.0000, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H5_right_3" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, -6.0000, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H5_left_3" parent="." instance=ExtResource("6_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, -2.0000, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H5_corner" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -2.0000, 0, 4.0000)
+
+[node name="H5_corner_2" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -6.0000, 0, 4.0000)
+
+[node name="H5_corner_3" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -2.0000, 0, 10.0000)
+
+[node name="H5_corner_4" parent="." instance=ExtResource("9_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -6.0000, 0, 10.0000)
+
+[node name="H5_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -4.0000, 3.5960, 7.0000)
+metadata/module = "roof"
+
+[node name="H5_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -4.0000, 3.1000, 4.0000)
+
+[node name="H5_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -4.0000, 3.1000, 10.0000)
+
+[node name="H5_shutter" parent="." instance=ExtResource("18_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, -3.0000, 0, 4.0000)
+
+[node name="H6_floor" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 3.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H6_floor_2" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 3.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H6_floor_3" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 3.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H6_floor_4" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 1.0000, 0, 5.0000)
+metadata/module = "floor"
+
+[node name="H6_floor_5" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 1.0000, 0, 7.0000)
+metadata/module = "floor"
+
+[node name="H6_floor_6" parent="." instance=ExtResource("13_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 1.0000, 0, 9.0000)
+metadata/module = "floor"
+
+[node name="H6_front" parent="." instance=ExtResource("15_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 3.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H6_front_2" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 1.0000, 0, 4.0000)
+metadata/module = "wall"
+
+[node name="H6_back" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 1.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H6_back_2" parent="." instance=ExtResource("21_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 3.0000, 0, 10.0000)
+metadata/module = "wall"
+
+[node name="H6_right" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 0, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H6_left" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 4.0000, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H6_right_2" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 0, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H6_left_2" parent="." instance=ExtResource("14_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 4.0000, 0, 7.0000)
+metadata/module = "wall"
+
+[node name="H6_right_3" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, -1.0000, 0, 1.0000, 0, 1.0000, 0, 0, 0, 0, 9.0000)
+metadata/module = "wall"
+
+[node name="H6_left_3" parent="." instance=ExtResource("16_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 4.0000, 0, 5.0000)
+metadata/module = "wall"
+
+[node name="H6_corner" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 4.0000, 0, 4.0000)
+
+[node name="H6_corner_2" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 0, 0, 4.0000)
+
+[node name="H6_corner_3" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 4.0000, 0, 10.0000)
+
+[node name="H6_corner_4" parent="." instance=ExtResource("17_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 0, 0, 10.0000)
+
+[node name="H6_roof" parent="." instance=ExtResource("10_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 2.0000, 3.5960, 7.0000)
+metadata/module = "roof"
+
+[node name="H6_gable_f" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 2.0000, 3.1000, 4.0000)
+
+[node name="H6_gable_b" parent="." instance=ExtResource("11_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 2.0000, 3.1000, 10.0000)
+
+[node name="H6_shutter" parent="." instance=ExtResource("18_lowpoly_stru")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 1.0000, 0, 4.0000)
+
+[node name="well" parent="." instance=ExtResource("22_lowpoly_buil")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -14.0000, 0, 0)
+
+[node name="market" parent="." instance=ExtResource("23_lowpoly_prop")]
+transform = Transform3D(-1.0000, 0, 0, 0, 1.0000, 0, 0, 0, -1.0000, 12.0000, 0, -3.0000)
+
+[node name="wagon" parent="." instance=ExtResource("24_lowpoly_vehi")]
+transform = Transform3D(-0.9397, 0, 0.3420, 0, 1.0000, 0, -0.3420, 0, -0.9397, 13.0000, 0, 3.0000)
+
+[node name="barrel" parent="." instance=ExtResource("25_lowpoly_prop")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -6.5000, 0, -3.5000)
+
+[node name="barrel_2" parent="." instance=ExtResource("25_lowpoly_prop")]
+transform = Transform3D(0.9397, 0, 0.3420, 0, 1.0000, 0, -0.3420, 0, 0.9397, -5.5000, 0, -3.6000)
+
+[node name="barrel_3" parent="." instance=ExtResource("25_lowpoly_prop")]
+transform = Transform3D(0.7660, 0, 0.6428, 0, 1.0000, 0, -0.6428, 0, 0.7660, 4.4000, 0, -3.5000)
+
+[node name="crate" parent="." instance=ExtResource("26_lowpoly_prop")]
+transform = Transform3D(0.9848, 0, 0.1736, 0, 1.0000, 0, -0.1736, 0, 0.9848, 6.7000, 0, -3.6000)
+
+[node name="cart" parent="." instance=ExtResource("27_lowpoly_prop")]
+transform = Transform3D(0.2588, 0, 0.9659, 0, 1.0000, 0, -0.9659, 0, 0.2588, 0, 0, 1.6000)
+
+[node name="hay" parent="." instance=ExtResource("28_lowpoly_prop")]
+transform = Transform3D(1.6000, 0, 0, 0, 1.6000, 0, 0, 0, 1.6000, -0.8000, 0, 3.4000)
+
+[node name="cross" parent="." instance=ExtResource("29_lowpoly_prop")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 9.0000, 0, 0)
+
+[node name="bucket" parent="." instance=ExtResource("30_lowpoly_prop")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -13.0000, 0, 1.0000)
+
+[node name="ruin_wall" parent="." instance=ExtResource("31_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 18.0000, 0, -3.0000)
+metadata/module = "wall"
+
+[node name="ruin_wall-broken" parent="." instance=ExtResource("32_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 18.0000, 0, -1.0000)
+metadata/module = "wall"
+
+[node name="ruin_wall-hole" parent="." instance=ExtResource("33_lowpoly_stru") groups=["kit_module"]]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 18.0000, 0, 1.0000)
+metadata/module = "wall"
+
+[node name="ruin_arch" parent="." instance=ExtResource("34_lowpoly_stru")]
+transform = Transform3D(0, 0, 1.0000, 0, 1.0000, 0, -1.0000, 0, 0, 18.0000, 0, 6.0000)
+
+[node name="ruin_column" parent="." instance=ExtResource("35_lowpoly_stru")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, 18.0000, 0, 3.0000)
+
+[node name="pine-1" parent="." instance=ExtResource("36_pine_1")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -12.0000, 0, -14.0000)
+
+[node name="pine-3" parent="." instance=ExtResource("37_pine_3")]
+transform = Transform3D(0.7986, 0, 0.6018, 0, 1.0000, 0, -0.6018, 0, 0.7986, -3.0000, 0, -16.0000)
+
+[node name="pine-5" parent="." instance=ExtResource("38_pine_5")]
+transform = Transform3D(0.2756, 0, 0.9613, 0, 1.0000, 0, -0.9613, 0, 0.2756, 5.0000, 0, -13.0000)
+
+[node name="dead-tree-2" parent="." instance=ExtResource("39_dead_tree_2")]
+transform = Transform3D(-0.3584, 0, 0.9336, 0, 1.0000, 0, -0.9336, 0, -0.3584, 9.0000, 0, -12.0000)
+
+[node name="dead-tree-4" parent="." instance=ExtResource("40_dead_tree_4")]
+transform = Transform3D(-0.8480, 0, 0.5299, 0, 1.0000, 0, -0.5299, 0, -0.8480, -16.0000, 0, 11.0000)
+
+[node name="rock-medium-1" parent="." instance=ExtResource("41_lowpoly_natu")]
+transform = Transform3D(1.0000, 0, 0, 0, 1.0000, 0, 0, 0, 1.0000, -8.0000, 0, -11.5000)
+
+[node name="rock-medium-2" parent="." instance=ExtResource("42_lowpoly_natu")]
+transform = Transform3D(0.6428, 0, 0.7660, 0, 1.0000, 0, -0.7660, 0, 0.6428, 1.0000, 0, -13.0000)
+
+[node name="rock-medium-3" parent="." instance=ExtResource("43_lowpoly_natu")]
+transform = Transform3D(-0.1736, 0, 0.9848, 0, 1.0000, 0, -0.9848, 0, -0.1736, 12.0000, 0, 9.0000)

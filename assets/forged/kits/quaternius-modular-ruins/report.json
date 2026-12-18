@@ -1,0 +1,26 @@
+{
+ "assets/forged/kits/quaternius-modular-ruins/support-center.glb": {
+  "materials": [
+   "Black",
+   "Highlights",
+   "Main",
+   "Main2"
+  ],
+  "polygons_after": 4424,
+  "polygons_before": 4424,
+  "slots_after": 4,
+  "slots_before": 4
+ },
+ "assets/forged/kits/quaternius-modular-ruins/support-left.glb": {
+  "materials": [
+   "Black",
+   "Highlights",
+   "Main",
+   "Main2"
+  ],
+  "polygons_after": 3560,
+  "polygons_before": 3560,
+  "slots_after": 4,
+  "slots_before": 4
+ }
+}
