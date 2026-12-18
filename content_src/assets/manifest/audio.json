@@ -1,0 +1,238 @@
+[
+  {
+    "id": "bell_full",
+    "purpose": "Full church-bell stroke: hours, Mass, Vespers, Compline, alarm. Long inharmonic tail.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "partial_ratios": [
+        0.5,
+        1.0,
+        1.183,
+        1.506,
+        2.0,
+        2.514,
+        2.662,
+        3.011,
+        4.166,
+        5.433,
+        6.796,
+        8.215
+      ],
+      "peak_ceiling_dbfs": -6.0,
+      "prime_hz": 196.0,
+      "seconds": 16.0,
+      "seed": 1101,
+      "softness": 0.0,
+      "target_lufs": -20.0
+    },
+    "script": "tools/audio/synth_bell.py",
+    "source": "made"
+  },
+  {
+    "id": "bell_midnight",
+    "purpose": "Single softer stroke for midnight and for every Shadow rise (one bell stroke).",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "partial_ratios": [
+        0.5,
+        1.0,
+        1.183,
+        1.506,
+        2.0,
+        2.514,
+        2.662,
+        3.011,
+        4.166,
+        5.433,
+        6.796,
+        8.215
+      ],
+      "peak_ceiling_dbfs": -6.0,
+      "prime_hz": 196.0,
+      "seconds": 14.0,
+      "seed": 1102,
+      "softness": 0.7,
+      "target_lufs": -20.0
+    },
+    "script": "tools/audio/synth_bell.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_1",
+    "purpose": "Shadow 1 stem: one distant dark low string (D2), almost nothing.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 1,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2001,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_2",
+    "purpose": "Shadow 2 stem: a fifth and a second string a hair off the octave, 0.125 Hz beating.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 2,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2002,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_3",
+    "purpose": "Shadow 3 stem: dissonant minor second against the root, first sub-60 Hz rumble.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 3,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2003,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_4",
+    "purpose": "Shadow 4 stem: tritone string, slow trompette rasp (1.5/s), faster beating, sub rumble.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 4,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2004,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_5",
+    "purpose": "Shadow 5 stem: minor-second cluster, accented rasp (3/s), brighter bowing, stronger sub.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 5,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2005,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "drone_layer_6",
+    "purpose": "Shadow 6 stem: wailing major seventh, dense irregular rasp, strongest sub. Densest layer.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "layer": 6,
+      "loop_seconds": 40.0,
+      "root_hz": 73.416,
+      "seed": 2006,
+      "stacking": "stems; play layers 1..Shadow together",
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "fire_loop",
+    "purpose": "Hearth or brazier fire: low roar with flutter, clustered crackle and pops.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "method": "FFT-shaped periodic noise, wrapped events",
+      "seed": 3004,
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_ambience.py",
+    "source": "made"
+  },
+  {
+    "id": "rain_ground",
+    "purpose": "Rain on mud and leaves: softer patter, low thumps, branch drips.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "method": "FFT-shaped periodic noise, wrapped events",
+      "seed": 3003,
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_ambience.py",
+    "source": "made"
+  },
+  {
+    "id": "rain_roof",
+    "purpose": "Rain on a roof: dense hiss with hard tile patter and a few plank drops.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "method": "FFT-shaped periodic noise, wrapped events",
+      "seed": 3002,
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_ambience.py",
+    "source": "made"
+  },
+  {
+    "id": "river",
+    "purpose": "River or mill race: broad rush with gurgling bands.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "method": "FFT-shaped periodic noise, wrapped events",
+      "seed": 3005,
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_ambience.py",
+    "source": "made"
+  },
+  {
+    "id": "rumble",
+    "purpose": "Subterranean sub-60 Hz layer, louder near crypts and the cave.",
+    "recipe": {
+      "band_hz": [
+        14,
+        55
+      ],
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "seeds": [
+        2100,
+        2101
+      ],
+      "target_lufs": -30.0,
+      "tones_hz": [
+        36.7,
+        30.9
+      ]
+    },
+    "script": "tools/audio/synth_drone.py",
+    "source": "made"
+  },
+  {
+    "id": "wind_bed",
+    "purpose": "Wind through the valley: gusting low and mid bands, a faint drifting whistle.",
+    "recipe": {
+      "encode": "libvorbis q6, 48 kHz mono",
+      "loop_seconds": 40.0,
+      "method": "FFT-shaped periodic noise, wrapped events",
+      "seed": 3001,
+      "target_lufs": -30.0
+    },
+    "script": "tools/audio/synth_ambience.py",
+    "source": "made"
+  }
+]
