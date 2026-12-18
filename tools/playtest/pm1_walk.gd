@@ -23,7 +23,12 @@ extends Node
 ##
 ## Run (windowed, real GPU, holds the capture lock; about 20 minutes):
 ##   python tools/gd.py lock capture --wait 900 -- python tools/gd.py play res://tools/playtest/pm1_walk.tscn --out=<abs dir>
-## Args: --out=DIR (required), --skip-idle (skip the 60 s Dream idle test), --quick-cycle (fewer cycle shots).
+## Args: --out=DIR (required), --skip-idle (skip the 60 s Dream idle test), --quick-cycle (fewer cycle shots),
+## --start=dream (bed triggered directly), --start=doors (PM1-T2: every Door in the game, through and back, plus a
+## held-leaf test on each: placed in front of each door by a debug placement, then walked).
+## PM1-T2 checks: LOOK (no view snap on the first look after every scripted view), WORLD (overworld hidden in the
+## Dream and shown again after, sun/moon masks, rain node, ambience), first dawn clear until 12:00, day lantern,
+## ruts and the forest road at 19:45/20:15 (debug placement there and back), wet ground on day 2.
 ## Contact sheets afterwards: python tools/capture/contact_sheet.py <out>/<group> --cols 4 --thumb 400
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -67,6 +72,7 @@ var _held: Array[StringName] = []
 var _fall_cooldown: float = 0.0
 var _last_focus: StringName = &""
 var _vp: RID
+var _last_line: String = ""
 
 
 func _ready() -> void:
@@ -110,6 +116,7 @@ func _process(_delta: float) -> void:
 			_group_draws[_group] = maxf(_group_draws[_group], draws)
 			if ms > 33.4:
 				_count("spike_33ms")
+				print("[PT] SPIKE %.1f ms group=%s gpu=%.2f draws=%d pos=%s hour=%.2f after: %s" % [ms, _group, gpu, int(draws), _v3(_p.global_position), Clock.now_hours(), _last_line])
 		_perf_acc += ms / 1000.0
 		if _perf_acc >= PERF_EVERY_S:
 			_perf_acc = 0.0
@@ -242,6 +249,33 @@ func _run() -> void:
 		_summary()
 		get_tree().quit()
 		return
+	if _start == "dreamcmd":
+		# PM1-T2 repro: the `dream` command's view (yaw/pitch logged every frame for 90 frames).
+		_group = "8_dreamcmd"
+		await _settle(30)
+		await _aim(Vector3(0.0, 4.0, 400.0))
+		await _shot("before")
+		await _lantern_test("before")
+		_log("DCMD before yaw=%.3f pitch=%.3f" % [_p.rotation.y, _p.head.rotation.x])
+		_console("dream")
+		for i: int in range(90):
+			await get_tree().physics_frame
+			if i % 5 == 0:
+				_log("DCMD f%d yaw=%.3f pitch=%.3f" % [i, _p.rotation.y, _p.head.rotation.x])
+		await _shot("entry")
+		_console("dream_skip")
+		await _settle(30)
+		_log("DCMD after skip yaw=%.3f pitch=%.3f" % [_p.rotation.y, _p.head.rotation.x])
+		await _shot("after_skip")
+		_summary()
+		get_tree().quit()
+		return
+	if _start == "doors":
+		await _door_sweep()
+		_summary()
+		get_tree().quit()
+		return
+	await _look_check("start")
 	if _start == "dream":
 		_log("START_AT dream: the bed is triggered directly (debug shortcut, no walk)")
 		_main.sleep_spot.interactable.trigger(_p)
@@ -367,6 +401,8 @@ func _dream() -> void:
 	await _wait_s(float(_main.opening.fade_in_s) + 0.6)
 	_log("DREAM entered pos=%s hour=%.2f held=%s" % [_v3(_p.global_position), Clock.now_hours(), str(Clock.is_held())])
 	await _shot("dream_entry")
+	await _world_check("dream_entry", true)
+	await _look_check("dream_entry")
 	var base: Vector3 = dream.global_position
 	var stands: Array[Vector2] = [Vector2(-1.2, -6.4), Vector2(0.0, -18.4), Vector2(0.0, -32.4)]
 	var names: Array[String] = ["pew", "font", "altar"]
@@ -420,6 +456,8 @@ func _wake() -> void:
 	_log("PITCH after wake: before=%.3f after_tiny_look=%.3f" % [before, after])
 	_expect(absf(after - before) < 0.02, "no pitch snap on first look after wake", "before=%.3f after=%.3f" % [before, after])
 	await _shot("wake_after_first_look")
+	await _world_check("wake", false)
+	_expect(Game.state.time.weather == Enums.Weather.CLEAR, "first dawn is clear", "weather=%d until=%.2f" % [int(Game.state.time.weather), Game.state.time.weather_until])
 	# Sleep twice: beds are furniture after the opening (game-design.md 2).
 	var spot: SleepSpot = _inn.find_children("*", "SleepSpot", true, false)[0] as SleepSpot
 	await _aim(spot.global_position)
@@ -461,6 +499,7 @@ func _village() -> void:
 	_log("SQUARE reached after %.1f s real from wake, hour=%.2f" % [float(Time.get_ticks_msec() - t0) / 1000.0, Clock.now_hours()])
 	await _shot("square_arrival_%05.2f" % Clock.now_hours())
 	await _look_around("square")
+	await _lantern_test("square_day")
 	# Church: door, a step in, out, the belfry.
 	await _walk_to(Vector2(4.0, -6.0), "square")
 	await _walk_to(Vector2(0.0, -14.0), "church_lane")
@@ -506,6 +545,7 @@ func _village() -> void:
 	await _walk_to(Vector2(step.x, step.z), "doorstep")
 	await _aim(_inn.to_global(Vector3(-1.0, 2.0, 0.0)))
 	await _shot("inn_return_%05.2f" % Clock.now_hours())
+	_expect(Clock.now_hours() >= 12.0 or Game.state.time.weather == Enums.Weather.CLEAR, "first morning stays clear", "weather=%d hour=%.2f" % [int(Game.state.time.weather), Clock.now_hours()])
 	_log("VILLAGE loop done after %.1f s real, hour=%.2f, walked total %.1f m" % [float(Time.get_ticks_msec() - t0) / 1000.0, Clock.now_hours(), _total_walked])
 	await _walk_to(Vector2(0.0, 104.0), "lane")
 	await _walk_to(Vector2(0.0, 24.0), "road")
@@ -516,13 +556,22 @@ func _cycle() -> void:
 	_group = "5_cycle"
 	_p.feed(PlayerCommand.new())
 	await _aim(Vector3(0.0, 4.0, -38.0))
-	var targets: Array[float] = [12.0, 16.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.5, 0.5, 3.0, 4.9]
+	var targets: Array[float] = [12.0, 16.0, 18.0, 19.0, 21.0, 22.0, 23.5, 0.5, 3.0, 4.9]
 	if _quick_cycle:
 		targets = [12.0, 18.0, 21.0, 0.5, 4.9]
 	for h: float in targets:
 		await _advance_to(h)
 		await _settle(45)
 		await _shot("square_%05.2f" % h)
+		if is_equal_approx(h, 12.0):
+			_log("NOON weather=%d until_abs=%.2f abs_now=%.2f" % [int(Game.state.time.weather), Game.state.time.weather_until, Clock.absolute_hours()])
+			await _ruts_trip("1200")
+		if is_equal_approx(h, 19.0):
+			await _advance_to(19.75)
+			await _road_trip("1945")
+			await _advance_to(20.25)
+			await _road_trip("2015")
+			await _ruts_trip("2020")
 		if is_equal_approx(h, 21.0):
 			await _lantern_test("square_night")
 			await _aim(Vector3(0.0, 1.5, 30.0))
@@ -554,12 +603,18 @@ func _dream_command() -> void:
 	_group = "6_dream_cmd"
 	_console("time 10")
 	await _settle(30)
+	await _shot("square_day2_1000_wet")
+	await _lantern_test("day2")
+	var draws_before: float = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var amb_before: String = str(Audio.ambience.active_layers()) if Audio.ambience != null else "-"
 	var here: Vector3 = _p.global_position
 	_console("dream")
 	await _settle(40)
 	var dream: DreamWorld = DreamWorld.active(get_tree())
 	_expect(dream != null, "`dream` console command opens the Dream", "")
 	await _shot("dream_cmd_entry")
+	await _world_check("dream_cmd_entry", true)
+	await _look_check("dream_cmd_entry")
 	if not _skip_idle and dream != null:
 		_p.feed(PlayerCommand.new())
 		var t0: int = Time.get_ticks_msec()
@@ -574,6 +629,8 @@ func _dream_command() -> void:
 		_expect(waited > 55.0 and waited < 66.0, "Dream idle exit at ~60 s", "waited=%.1f" % waited)
 		_expect(back < 1.5, "`dream` returns the player where they stood", "off=%.2f" % back)
 		await _shot("dream_cmd_after_idle")
+		await _world_check("dream_cmd_after_idle", false)
+		await _look_check("dream_cmd_after_idle")
 	_console("dream")
 	await _settle(40)
 	_feed(Vector2(0.0, 1.0), [], [])
@@ -585,6 +642,175 @@ func _dream_command() -> void:
 	var off2: float = _p.global_position.distance_to(here)
 	_log("DREAM_SKIP back off=%.2f pos=%s" % [off2, _v3(_p.global_position)])
 	await _shot("dream_cmd_after_skip")
+	await _world_check("dream_cmd_after_skip", false)
+	await _look_check("dream_cmd_after_skip")
+	await _settle(60)
+	var draws_after: float = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	var amb_after: String = str(Audio.ambience.active_layers()) if Audio.ambience != null else "-"
+	_log("DREAM_CMD draws before=%d after=%d ambience before=%s after=%s" % [int(draws_before), int(draws_after), amb_before, amb_after])
+	_expect(amb_before == amb_after, "ambience restored after the Dream", "%s -> %s" % [amb_before, amb_after])
+
+
+# --- PM1-T2 checks --------------------------------------------------------------------------------
+
+## The view must not snap on the first small look after a scripted view (set_look at every spawn).
+func _look_check(tag: String) -> void:
+	await _settle(3)
+	var p0: float = _p.head.rotation.x
+	var y0: float = _p.rotation.y
+	_feed(Vector2.ZERO, [], [], Vector2(0.0005, 0.0005))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_p.feed(PlayerCommand.new())
+	var p1: float = _p.head.rotation.x
+	var dy: float = absf(wrapf(_p.rotation.y - y0, -PI, PI))
+	_log("LOOK %s yaw=%.3f pitch before=%.3f after=%.3f dyaw=%.3f" % [tag, y0, p0, p1, dy])
+	_expect(absf(p1 - p0) < 0.02 and dy < 0.02, "no view snap on first look (%s)" % tag, "pitch %.3f -> %.3f dyaw %.3f" % [p0, p1, dy])
+
+
+## Overworld hidden in the Dream, shown again after; sun and moon masks; rain node; ambience layers.
+func _world_check(tag: String, in_dream: bool) -> void:
+	await _settle(5)
+	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
+	var sun_mask: int = ctrl.sun.light_cull_mask if ctrl != null and ctrl.sun != null else -1
+	var moon_mask: int = ctrl.moon.light_cull_mask if ctrl != null and ctrl.moon != null else -1
+	var sun_vis: bool = ctrl != null and ctrl.sun != null and ctrl.sun.is_visible_in_tree()
+	var ws: WeatherSystem = null
+	var found: Array[Node] = get_tree().root.find_children("*", "WeatherSystem", true, false)
+	if not found.is_empty():
+		ws = found[0] as WeatherSystem
+	var ws_vis: bool = ws != null and ws.is_visible_in_tree()
+	var amb: String = str(Audio.ambience.active_layers()) if Audio.ambience != null else "-"
+	var dream_mask: int = DreamWorld.RENDER_LAYER
+	var draws: float = Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+	_log("WORLD %s world_visible=%s sun_visible=%s sun_mask=%x moon_mask=%x weather_visible=%s weather=%d lantern=%s ambience=%s draws=%d" % [
+		tag, str(_main.world.visible), str(sun_vis), sun_mask, moon_mask, str(ws_vis), int(Game.state.time.weather), str(_p.lantern.lit), amb, int(draws)])
+	if in_dream:
+		_expect(not _main.world.visible, "overworld hidden in the Dream (%s)" % tag, "visible=%s" % str(_main.world.visible))
+	else:
+		_expect(_main.world.visible, "overworld shown again (%s)" % tag, "visible=%s" % str(_main.world.visible))
+		_expect(sun_mask < 0 or (sun_mask & dream_mask) != 0, "sun light mask restored (%s)" % tag, "mask=%x" % sun_mask)
+		_expect(moon_mask < 0 or (moon_mask & dream_mask) != 0, "moon light mask restored (%s)" % tag, "mask=%x" % moon_mask)
+		_expect(DreamWorld.active(get_tree()) == null, "no Dream left in the tree (%s)" % tag, "")
+
+
+## Debug placement (logged): stand at `xz` on the ground, looking toward `look_at`.
+func _place(xz: Vector2, why: String) -> void:
+	var y: float = _main.ground_y(xz.x, xz.y)
+	_p.velocity = Vector3.ZERO
+	_p.global_position = Vector3(xz.x, y + 0.1, xz.y)
+	_log("PLACE %s at %s (debug placement)" % [why, _v3(_p.global_position)])
+	_last_xz = Vector2.INF
+	await _settle(30)
+
+
+## The crossroads ruts (CrossroadsRuts), looked at from 4 m.
+func _ruts_trip(tag: String) -> void:
+	var back: Vector3 = _p.global_position
+	var ruts: Array[Node] = get_tree().root.find_children("*", "CrossroadsRuts", true, false)
+	var at: Vector3 = Vector3(0.0, 0.0, 200.0)
+	if not ruts.is_empty():
+		at = (ruts[0] as Node3D).global_position
+	await _place(Vector2(at.x + 3.0, at.z + 4.0), "ruts_" + tag)
+	await _settle(60)
+	await _aim(Vector3(at.x, _main.ground_y(at.x, at.z), at.z))
+	await _settle(10)
+	await _shot("ruts_%s" % tag)
+	await _place(Vector2(back.x, back.z), "back_from_ruts")
+	await _aim(Vector3(0.0, 4.0, -38.0))
+
+
+## The forest road south of the crossroads, looking down the road (night readability).
+func _road_trip(tag: String) -> void:
+	var back: Vector3 = _p.global_position
+	await _place(Vector2(0.0, 300.0), "road_" + tag)
+	await _settle(60)
+	await _aim(Vector3(-3.0, _main.ground_y(-3.0, 260.0) + 1.2, 260.0))
+	await _settle(10)
+	await _shot("road_%s" % tag)
+	await _lantern_test("road_" + tag)
+	await _place(Vector2(back.x, back.z), "back_from_road")
+	await _aim(Vector3(0.0, 4.0, -38.0))
+
+
+## Every Door in the game: placed 3 m outside it (debug placement), walk through and back, close behind,
+## then a held-leaf test: stand in the swing, close, the leaf must halt without moving the player, then
+## finish closing once the player steps out.
+func _door_sweep() -> void:
+	_group = "7_doors"
+	await _settle(30)
+	var doors: Array[Door] = []
+	for n: Node in get_tree().root.find_children("*", "Door", true, false):
+		if n is Door:
+			doors.append(n as Door)
+	_log("DOORS %d found" % doors.size())
+	for door: Door in doors:
+		var c: Vector3 = _door_centre(door)
+		var n: Vector3 = door.global_basis.z
+		n.y = 0.0
+		n = n.normalized()
+		# Outside: the side with the lower ground cover; use the side farther from the building's origin.
+		var parent3: Node3D = door.get_parent_node_3d()
+		var owner3: Node3D = parent3.get_parent_node_3d() if parent3 != null else null
+		if owner3 != null and n.dot(owner3.global_position - c) > 0.0:
+			n = -n
+		var outside: Vector3 = c + n * 3.0
+		var tag: String = String(door.door_id)
+		var in_building: bool = c.y - _main.ground_y(c.x, c.z) > 1.8
+		if in_building:
+			_p.velocity = Vector3.ZERO
+			_p.global_position = Vector3(outside.x, c.y - 1.0, outside.z)
+			_last_xz = Vector2.INF
+			_log("PLACE door %s upstairs at %s (debug placement)" % [tag, _v3(_p.global_position)])
+			await _settle(30)
+		else:
+			await _place(Vector2(outside.x, outside.z), "door " + tag)
+		var t0: int = Time.get_ticks_msec()
+		await _through_door(door, tag)
+		_log("DOOR_SWEEP %s through and back in %.1f s state=%d" % [tag, float(Time.get_ticks_msec() - t0) / 1000.0, int(door.state())])
+		if door.state() == Enums.DoorState.CLOSED:
+			await _held_test(door, tag)
+
+
+func _held_test(door: Door, tag: String) -> void:
+	await _open_from_here(door, tag + "_held_open")
+	if door.state() != Enums.DoorState.OPEN:
+		return
+	await _wait_s(1.5)
+	var cl: Vector3 = _door_centre(door)
+	# The doorway centre while shut is the hinge-side midpoint; stand 0.6 m inside it, where the leaf sweeps.
+	var hinge: Vector3 = door.global_position
+	var n: Vector3 = door.global_basis.z
+	n.y = 0.0
+	n = n.normalized()
+	if n.dot(_p.global_position - hinge) < 0.0:
+		n = -n
+	var leaf_dir: Vector3 = (cl - hinge)
+	leaf_dir.y = 0.0
+	# Half way back along the arc the leaf will sweep while closing, 1.3 leaf-half-widths from the hinge.
+	var mid: Vector3 = leaf_dir.rotated(Vector3.UP, -door._angle * 0.5)
+	var stand: Vector3 = hinge + mid.normalized() * maxf(leaf_dir.length() * 1.3, 0.55)
+	_log("HELD %s hinge=%s leaf_centre=%s angle=%.2f stand=%s" % [tag, _v3(hinge), _v3(cl), door._angle, _v3(stand)])
+	await _walk_to(Vector2(stand.x, stand.z), tag + "_held_stand", 0.35)
+	await _aim(_door_centre(door))
+	await _settle(3)
+	var p0: Vector3 = _p.global_position
+	await _press_interact()
+	await _wait_s(1.5)
+	var moved: float = _p.global_position.distance_to(p0)
+	_log("HELD %s state=%d blocked=%s settled=%s moved=%.3f focus=%s" % [tag, int(door.state()), str(door.is_blocked()), str(door.is_settled()), moved, _last_focus])
+	await _shot("%s_held" % tag)
+	_expect(moved < 0.05, "held %s leaf does not move the player" % tag, "moved %.3f" % moved)
+	# Step back out along the doorway normal, then the leaf must finish.
+	var out: Vector3 = _door_centre(door) + n * 2.0
+	out = hinge + n * 2.2
+	await _walk_to(Vector2(out.x, out.z), tag + "_held_out", 0.4)
+	var t0: int = Time.get_ticks_msec()
+	while not door.is_settled() and Time.get_ticks_msec() - t0 < 5000:
+		await get_tree().physics_frame
+	_log("HELD %s released: settled=%s after %.1f s blocked=%s state=%d" % [tag, str(door.is_settled()), float(Time.get_ticks_msec() - t0) / 1000.0, str(door.is_blocked()), int(door.state())])
+	_expect(door.is_settled(), "held %s leaf finishes once the way is clear" % tag, "blocked=%s" % str(door.is_blocked()))
+	await _shot("%s_held_released" % tag)
 
 
 # --- tests on the way ----------------------------------------------------------------------------
@@ -817,7 +1043,28 @@ func _through_door(door: Door, tag: String) -> void:
 	await _aim(Vector3(c.x - n.x * 6.0, c.y + 0.3, c.z - n.z * 6.0))
 	await _settle(10)
 	await _shot("%s_inside" % tag)
-	await _walk_to(outside, tag + "_out", 0.4)
+	# Back through the middle of the doorway (a straight line from inside can graze the open leaf).
+	await _walk_to(Vector2(c.x - n.x * 0.5, c.z - n.z * 0.5), tag + "_doorway", 0.3)
+	var out_ok: bool = await _walk_to(outside, tag + "_out", 0.4)
+	if not out_ok:
+		_bug("major", "%s: cannot walk back out through the open door" % tag, "pos=%s%s" % [_v3(_p.global_position), _door_near()])
+		await _shot("%s_trapped" % tag)
+		# What a player would do: press E on the leaf, then try again.
+		await _aim(_door_centre(door))
+		await _settle(3)
+		await _press_interact()
+		await _wait_s(1.4)
+		_log("ESCAPE %s after E: %s" % [tag, _door_near()])
+		if door.state() != Enums.DoorState.OPEN:
+			await _press_interact()
+			await _wait_s(1.4)
+			_log("ESCAPE %s after 2nd E: %s" % [tag, _door_near()])
+		out_ok = await _walk_to(outside, tag + "_escape", 0.4)
+		_expect(out_ok, "%s: escape after pressing E" % tag, "pos=%s%s" % [_v3(_p.global_position), _door_near()])
+		await _shot("%s_escape" % tag)
+		if not out_ok:
+			await _place(outside, "rescue from behind " + tag)
+			await _settle(30)
 	await _close_behind(door, tag)
 
 
@@ -945,7 +1192,7 @@ func _walk_to(target: Vector2, tag: String, tol: float = 0.6) -> bool:
 		elif Time.get_ticks_msec() - best_ms > int(STUCK_S * 1000.0):
 			tries += 1
 			_count("stuck")
-			_log("STUCK %s pos=%s target=(%.1f, %.1f) dist=%.2f try=%d held=%s" % [tag, _v3(_p.global_position), target.x, target.y, d, tries, str(_held)])
+			_log("STUCK %s pos=%s target=(%.1f, %.1f) dist=%.2f try=%d held=%s%s" % [tag, _v3(_p.global_position), target.x, target.y, d, tries, str(_held), _door_near()])
 			if tries == 1:
 				await _shot("stuck_%s_%d" % [tag, int(_total_walked)])
 			if tries > 3:
@@ -963,6 +1210,15 @@ func _walk_to(target: Vector2, tag: String, tol: float = 0.6) -> bool:
 		_steer(target, _held)
 		await get_tree().physics_frame
 	return true
+
+
+## The nearest door within 3 m: id, state, leaf angle and target, blocked.
+func _door_near() -> String:
+	for n: Node in get_tree().root.find_children("*", "Door", true, false):
+		var d: Door = n as Door
+		if d != null and d.global_position.distance_to(_p.global_position) < 3.0:
+			return " door=%s state=%d angle=%.2f target=%.2f blocked=%s" % [d.door_id, int(d.state()), d._angle, d._target, str(d.is_blocked())]
+	return ""
 
 
 func _unstick(attempt: int) -> void:
@@ -1068,6 +1324,7 @@ func _summary() -> void:
 
 
 func _log(line: String) -> void:
+	_last_line = line.substr(0, 90)
 	print("[PT] %s" % line)
 
 
