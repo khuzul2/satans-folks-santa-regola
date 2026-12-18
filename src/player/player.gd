@@ -37,6 +37,7 @@ var _fall_speed: float = 0.0
 var head_motion: HeadMotion
 var _last_ratio: float = -1.0
 var _last_winded: bool = false
+var _step_lag: float = 0.0   # camera height owed after the body snapped up (-) or down (+) a step; eases to 0
 
 
 func _ready() -> void:
@@ -206,7 +207,8 @@ func update_head(delta: float, horizontal_speed: float) -> void:
 	var feet: int = head_motion.advance(delta, horizontal_speed, carried)
 	if feet > 0 and floor_now:
 		_emit_footstep()
-	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y, 0.0)
+	_step_lag = move_toward(_step_lag, 0.0, tuning.step_cam_speed * delta)
+	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y + _step_lag, 0.0)
 	head.rotation.z = head_motion.roll
 
 
@@ -278,7 +280,15 @@ func accelerate_to(wish_velocity: Vector3, delta: float) -> void:
 func move_with_steps(delta: float) -> void:
 	_fall_speed = -velocity.y
 	_assist_step(delta)
+	var y_before: float = global_position.y
+	var was_floor: bool = is_on_floor()
 	move_and_slide()
+	# A floor snap down a step is as abrupt as a step up: the head keeps its height and eases down.
+	if was_floor and is_on_floor():
+		var allowed: float = Vector2(velocity.x, velocity.z).length() * delta + tuning.step_cam_slack
+		var drop: float = y_before - global_position.y
+		if drop > allowed:
+			_step_lag = clampf(_step_lag + drop - allowed, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
 
 
 func _assist_step(delta: float) -> void:
@@ -293,23 +303,38 @@ func _assist_step(delta: float) -> void:
 		return
 	if blocked.get_normal().y >= _floor_cos:
 		return   # a slope we can walk; the engine handles it
-	var up: Vector3 = Vector3.UP * (tuning.step_height + tuning.step_margin)
+	var max_up: float = tuning.step_height + tuning.step_margin
+	# Low lintels (a 2.1 m doorway over a 1.8 m body) leave less than a full step of headroom, so the lift
+	# is tried from the full step down to the least that still clears a 0.1 m threshold.
+	var lift_try: float = max_up
+	while lift_try >= tuning.step_min_headroom:
+		if _try_step_lift(xf, h, lift_try):
+			return
+		lift_try -= tuning.step_try_decrement
+	return
+
+
+## One step attempt with the body raised by `lift_try`: true when it was placed on the ledge.
+func _try_step_lift(xf: Transform3D, h: Vector3, lift_try: float) -> bool:
+	var up: Vector3 = Vector3.UP * lift_try
 	if test_move(xf, up):
-		return
+		return false
 	# Look a body radius ahead: the capsule rests on the edge's corner first, the flat top is further in.
 	var ahead: Vector3 = h.normalized() * (tuning.radius + 0.05)
 	var raised: Transform3D = xf.translated(up)
 	if test_move(raised, ahead):
-		return
+		return false
 	var down_hit: KinematicCollision3D = KinematicCollision3D.new()
 	if not test_move(raised.translated(ahead), -up, down_hit):
-		return   # nothing to stand on up there
+		return false   # nothing to stand on up there
 	if down_hit.get_normal().y < _floor_cos:
-		return
+		return false
 	var lift: float = up.y - down_hit.get_travel().length()
 	if lift < 0.005:
-		return
+		return false
 	global_position.y += lift
+	_step_lag = clampf(_step_lag - lift, -tuning.step_cam_max_lag, tuning.step_cam_max_lag)
+	return true
 
 
 ## Bookkeeping after the body moved: coyote clock, landing dip, footsteps, head.
