@@ -1,0 +1,54 @@
+# The studio
+
+How the agents that build *Satan's Folks: Santa Regola* are organised. The four design documents at the repository root stay the authority on **what** to build; this folder says **who** builds it and **how work moves**.
+
+## Roster
+
+| Agent | Model | Plan roles (implementation-plan.md §2) | Writes code? |
+|---|---|---|---|
+| **Director** (the main session) | Opus | INTEGRATOR | Contracts, `project.godot`, `tasks.csv`, merges |
+| `studio-dev-tools` | Sonnet | QA tooling: `tools/gd.py`, test framework, validators, debug console | Yes |
+| `studio-dev-core` | Sonnet | CORE | Yes |
+| `studio-dev-render` | Sonnet | RENDER | Yes |
+| `studio-dev-world` | Sonnet | WORLD | Yes |
+| `studio-dev-gameplay` | Sonnet | COMBAT, AI | Yes |
+| `studio-dev-systems` | Sonnet | SYSTEMS, NARRATIVE, UI | Yes |
+| `studio-asset-creator` | Sonnet | FORGE | Yes: forge scripts, imports, Blender, Tripo |
+| `studio-audio` | Sonnet | AUDIO | Yes |
+| `studio-art-director` | Opus | Reviews every visible result against art-direction.md; prepares the taste-gate packs for the human | No |
+| `studio-asset-qa` | Opus | Checks every asset: manifest, licence, size, triangles, materials, contact sheets | No (may write validator findings) |
+| `studio-code-reviewer` | Opus | Reviews each branch against its *Done when*, architecture.md and the GDScript rules | No |
+| `studio-tester` | Opus | Plays the build, runs bots and captures, tries to break things, files bugs | Tests only |
+
+Definitions live in `.claude/agents/`. The model column is binding: implementation is Sonnet, direction, review and testing are Opus.
+
+## How work moves
+
+1. The director picks the next tasks from `tasks.csv` whose *Needs* are merged, and briefs one writer per task (at most 6 at once, implementation-plan.md §2).
+2. The writer works in its own git worktree on a branch `task/<ID>-<slug>`, runs `python tools/gd.py import` first, stays inside its folders, proves the result (tests, captures, numbers), commits on its branch and reports in at most 25 lines. Writers never push and never touch `main`.
+3. A reviewer who did not write it checks it: `studio-code-reviewer` for code, `studio-art-director` for anything visible, `studio-asset-qa` for assets. Review is against the task's *Done when* and the documents, not against the author's report.
+4. The director merges the branch into `main`, runs `python tools/gd.py check` on the merged tree, updates `tasks.csv`, scans the diff for personal data and secrets (the repository is public), and pushes.
+5. At each milestone exit, `studio-tester` plays the build and reports. Bugs become tasks.
+
+Standing rule from the human: commit and push straight to `main`, no pull requests. Task branches are local and short-lived.
+
+## Current target: Playable Milestone 1 (PM1), "First Night Walk"
+
+M0 and the walkable part of M1 (implementation-plan.md §4–§5), plus the player controller of M2-01:
+
+- Start on the south road at 18:30 on day 0, walk to the inn in the dark, sleep into the Dream (placeholder text), wake at 05:00 on day 1.
+- Walk the village through a full 20-minute cycle: square and well, church with tower, forge, herbalist, houses, inn interior, south-eastern forest edge. Light, fog, weather and bells change continuously.
+- Doors open; locks pick; first-person walk, sprint, crouch, jump; debug console.
+- `python tools/gd.py check` passes; captures and a performance report exist.
+- The packs for **TG1 Look** and **TG5 Sound** are ready for the human; **TG2 People** if the humanoid forge lands in time.
+
+Not in PM1: combat beyond the controller, NPC brains, dialogue, Cede, saving. Those are M2 and M3.
+
+## Tripo3D budget
+
+The human's Studio account holds about 5,200 credits and no tool reads the balance. **PM1 cap: 300 credits**, spent only on M0-16 (one relic and one hen through the whole pipeline). Every billed step is approved by the director before the call, one step at a time, and booked in `studio/tripo-ledger.csv` with task ID and credits. Two bad results in a row close the route for that asset (implementation-plan.md §12).
+
+## Locks and shared tools
+
+- One windowed Godot capture at a time, three Blender processes, one agent on the Blender MCP: `python tools/gd.py lock <name>`.
+- The Blender MCP and Tripo Studio MCP exist only in the main checkout's session, so the director runs those steps or briefs a non-worktree agent for them.

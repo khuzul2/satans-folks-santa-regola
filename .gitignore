@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.tmp
+# Build output and local captures
+builds/
+captures/
+# Files the human downloaded
+inbox/
+# Python
+__pycache__/
+*.pyc
+# Local Claude settings and agent worktrees
+.claude/settings.local.json
+.claude/worktrees/

@@ -1,0 +1,34 @@
+# Rules for every writing agent
+
+Read this, your task brief, and only the document sections your brief names.
+
+## Before you start
+
+- You work in your own git worktree. Run `git log --oneline -5` and `python tools/gd.py import` (once it exists) before anything else.
+- Make a branch `task/<ID>-<slug>` if you are not already on one. Never commit to `main`, never push, never rebase or force anything.
+- Folder ownership is in implementation-plan.md §2. Stay inside your role's folders plus the shared ones (`tests/unit/<role>/`, `tests/integration/<role>/`, `content_src/text/<role>.csv`, `content_src/assets/manifest/<role>.json`, your own `src/rules/<system>_rules.gd`). Need a change elsewhere? Say so in your report; do not make it.
+
+## Code
+
+- Godot 4.7, strictly typed GDScript (architecture.md §3): never `:=`, typed loop variables, no `int(variant)`, no `randf()` (use `Rng.stream(name)`), no magic balance numbers in code (they go in `content/rules/*.tres`), player-facing text through `tr()`.
+- Never call `sin`, `sign` or another built-in a variable name. `trait` is reserved: say `mark`.
+- Run Godot only through `python tools/gd.py`. Never trust an exit code alone. Godot executable: `%USERPROFILE%\bin\godot47\Godot_v4.7-stable_win64_console.exe`. Blender: `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`.
+- Every script referenced by another has a `class_name`; file name is its snake_case. Commit `.uid` and `.import` files, never `.godot/`.
+- No `TODO` without a task ID.
+
+## Proof
+
+- Add or extend tests; run `python tools/gd.py check` and quote the `[TEST] done` line.
+- Anything visible: make captures with `tools/capture/` and **open the PNGs and look at them**. Describe what is wrong before what is right.
+- Never claim something works without running it.
+
+## Safety
+
+- The repository is **public**. Never write personal data, user names, e-mail addresses, local user paths, keys or tokens into a committed file. Use `%USERPROFILE%` or environment variables, never `C:\Users\<name>`.
+- No asset without a manifest entry with source and licence (architecture.md §13.1). Only CC0, public domain, or the two OFL fonts.
+- Never spend Tripo credits, create accounts or sign in. Billed steps are the director's.
+- The same failure three times: stop and report the smallest failing case. Never weaken or delete a test.
+
+## Report (at most 25 lines)
+
+What changed (files), evidence (test names and the `[TEST] done` line, image paths, numbers), what is not done, risks, and the branch name with its last commit hash. Commit everything on your branch before you report.

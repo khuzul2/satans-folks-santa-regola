@@ -1,0 +1,36 @@
+id,title,status,agent,branch,needs,last_update
+M0-01,"project.godot, folders, .gitignore, .gitattributes, input map, layers",done,director,main,,2026-12-18
+M0-02,tools/gd.py with locks and log scan,todo,studio-dev-tools,,M0-01,2026-12-18
+M0-03,"src/contracts: enums, data classes, state classes, resource scripts, Bus",todo,studio-dev-tools,,M0-01,2026-12-18
+M0-04,"Test runner, TestCase, check",todo,studio-dev-tools,,M0-02,2026-12-18
+M0-05,"Autoloads: Log, Rng, Content, Game real; rest stubs",todo,studio-dev-core,,"M0-03,M0-04",2026-12-18
+M0-06,Pure rules and tuning files and DeedDefs,todo,studio-dev-core,,"M0-03,M0-04",2026-12-18
+M0-07,"fetch_assets.py, manifests, licences, fonts; fetch PM1 assets",todo,studio-asset-creator,,M0-02,2026-12-18
+M0-08,paint_textures.py and texture sets,todo,studio-asset-creator,,M0-07,2026-12-18
+M0-09,Shared animation library,later,studio-asset-creator,,M0-07,2026-12-18
+M0-10,"Capture tools: look-dev, turntable, filmstrip, tour, report",todo,studio-dev-render,,"M0-02,M0-03",2026-12-18
+M0-11,Content and asset validators,todo,studio-dev-tools,,"M0-03,M0-04,M0-07",2026-12-18
+M0-12,GitHub Actions running check,skipped,director,,M0-04,2026-12-18
+M0-13,"Kit conversion: village, ruins, props, nature",todo,studio-asset-creator,,"M0-07,M0-08",2026-12-18
+M0-14,"Held items, forged props, first-person arms",todo,studio-asset-creator,,"M0-07,M0-08",2026-12-18
+M0-15,"Debug console, --cmd, PerfProbe",todo,studio-dev-tools,,M0-05,2026-12-18
+M0-16,Blender MCP and Tripo test assets (relic and hen),todo,director,,"M0-08,M0-14",2026-12-18
+M1-01,master_world shader,todo,studio-dev-render,,"M0-08,M0-10",2026-12-18
+M1-02,"WorldEnvironmentController, LightKeys, fog, LampRegistry",todo,studio-dev-render,,"M0-05,M1-13",2026-12-18
+M1-03,TG1 Look pack for the human,todo,studio-art-director,,"M1-01,M1-02,M0-13,M0-14",2026-12-18
+M1-04,forge_humanoid.py villagers,stretch,studio-asset-creator,,"M0-08,M0-09,M1-18",2026-12-18
+M1-07,"Heightmap, splat, chunk builder for slice chunks",todo,studio-dev-world,,"M0-05,M0-08",2026-12-18
+M1-08,"Interactable, doors, locks, containers",todo,studio-dev-world,,"M1-09,M2-01",2026-12-18
+M1-09,Inn with safe room,todo,studio-dev-world,,"M1-07,M0-13",2026-12-18
+M1-10,"Square, well, church exterior, forge, herbalist, houses",todo,studio-dev-world,,"M1-07,M1-02,M0-13,M0-14",2026-12-18
+M1-11,South-eastern forest edge,todo,studio-dev-world,,"M1-07,M1-19,M0-13",2026-12-18
+M1-12,Dream World placeholder,todo,studio-dev-world,,"M1-02,M1-09,M1-19",2026-12-18
+M1-13,Clock and ScheduleRules,todo,studio-dev-core,,M0-06,2026-12-18
+M1-14,"Bell, drone, ambience synthesis; steps by surface",todo,studio-audio,,"M0-05,M0-07",2026-12-18
+M1-15,"Weather: rain, storm, fog, wetness",todo,studio-dev-world,,"M1-02,M1-19",2026-12-18
+M1-16,Chunk streaming and bake_nav,todo,studio-dev-world,,M1-07,2026-12-18
+M1-17,Performance tour,todo,studio-tester,,M1-09..M1-16,2026-12-18
+M1-18,master_skin shader,stretch,studio-dev-render,,M0-10,2026-12-18
+M1-19,"water, flame, billboard_tree, splat mode",todo,studio-dev-render,,M1-01,2026-12-18
+M2-01,Player controller and state machine,todo,studio-dev-gameplay,,M0-05,2026-12-18
+PM1,"Integration: main.tscn opening walk, playtest",todo,director,,all above,2026-12-18
