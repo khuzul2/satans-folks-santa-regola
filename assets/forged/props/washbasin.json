@@ -1,0 +1,40 @@
+{
+  "ad_row": "AD 7 props to make: washbasin",
+  "bounds": {
+    "max": [
+      0.3107,
+      0.9646,
+      0.2374
+    ],
+    "min": [
+      -0.2496,
+      0.0,
+      -0.2374
+    ],
+    "size": [
+      0.5603,
+      0.9646,
+      0.4748
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "washbasin",
+  "bytes": 1014696,
+  "file": "assets/forged/props/washbasin.glb",
+  "id": "washbasin",
+  "kind": "made",
+  "length_m": 0.9646,
+  "markers": {},
+  "materials": [
+    "held_pewter",
+    "held_stain",
+    "held_timber"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "bowl_radius": 0.24,
+    "height": 0.92
+  },
+  "triangles": 288,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,0 +1,56 @@
+{
+  "ad_row": "Crossbow",
+  "bounds": {
+    "max": [
+      0.3572,
+      0.1055,
+      -0.1484
+    ],
+    "min": [
+      -0.3767,
+      -0.1821,
+      -1.0129
+    ],
+    "size": [
+      0.7339,
+      0.2876,
+      0.8645
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 594328,
+  "file": "assets/forged/held/crossbow.glb",
+  "id": "crossbow",
+  "kind": "library",
+  "length_error_pct": 0.52,
+  "length_m": 0.8645,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "grip_off": [
+      -0.0096,
+      -0.0463,
+      -0.1971
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_rust",
+    "held_timber"
+  ],
+  "scale": 0.6,
+  "source": "kaykit-adventurers/crossbow-2handed",
+  "source_dims": [
+    1.2232,
+    1.4409,
+    0.4792
+  ],
+  "target_length_m": 0.86,
+  "tolerance_pct": 3.0,
+  "triangles": 792,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

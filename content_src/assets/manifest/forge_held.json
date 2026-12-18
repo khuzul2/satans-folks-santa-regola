@@ -1,0 +1,179 @@
+{
+  "role": "forge_held",
+  "entries": [
+    {
+      "id": "quaternius-medieval-weapons",
+      "source": "library",
+      "pack": "quaternius-medieval-weapons",
+      "commit": "b632f9e",
+      "paths": [
+        "models/*/quaternius-medieval-weapons/*_dagger_unrigged.glb",
+        "models/*/quaternius-medieval-weapons/*_dagger-2_unrigged.glb",
+        "models/*/quaternius-medieval-weapons/*_axe-small_unrigged.glb",
+        "models/*/quaternius-medieval-weapons/*_sword_unrigged.glb",
+        "models/*/quaternius-medieval-weapons/*_shield-round_unrigged.glb"
+      ],
+      "purpose": "Held items: knife, throwing knife, handaxe, arming sword, buckler (art-direction 8); forge applies the scale",
+      "scale": {
+        "dagger": 0.13,
+        "dagger-2": 0.09,
+        "axe-small": 0.175,
+        "sword": 0.175,
+        "shield-round": 0.25
+      },
+      "files": {
+        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_axe-small_unrigged.glb": "2698a86177e830a8a3e5b7098c584e3cff2d5c6ee5e1870aef1fb19e2823aff8",
+        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_dagger-2_unrigged.glb": "7b356286efe10bc654e212410b5d47f1e47635e9728d57c122a79998265a37d3",
+        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_dagger_unrigged.glb": "8852f36ef51afb3ee120b6054c6cddfad9425435a23f7a6db724e8551fedeff8",
+        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_shield-round_unrigged.glb": "5b17e12152ec4129c8005241c6670d36ea446404d3f629aa5ee0b10d86639d1a",
+        "models/weapons/quaternius-medieval-weapons/lowpoly_weapon_quaternius-medieval-weapons_sword_unrigged.glb": "55537a78cf236f26831b4548a1018d6935aa75a5bbcfc26acc8a40a4719988a1"
+      }
+    },
+    {
+      "id": "kenney-animated-characters-bundle",
+      "source": "library",
+      "pack": "kenney-animated-characters-bundle",
+      "commit": "b632f9e",
+      "paths": [
+        "models/*/kenney-animated-characters-bundle/*_accessory-pitchfork_unrigged.glb"
+      ],
+      "purpose": "accessory-pitchfork only: held pitchfork (art-direction 8)",
+      "scale": {
+        "accessory-pitchfork": 0.42
+      },
+      "files": {
+        "models/weapons/kenney-animated-characters-bundle/lowpoly_weapon_kenney-animated-characters-bundle_accessory-pitchfork_unrigged.glb": "9f15776f48657d6fd33c718b0c669e1ab58d4b628f9874e131e7f8e81452bc57"
+      }
+    },
+    {
+      "id": "quaternius-animated-knight",
+      "source": "library",
+      "pack": "quaternius-animated-knight",
+      "commit": "b632f9e",
+      "paths": [
+        "models/*/quaternius-animated-knight/*_club_unrigged.glb"
+      ],
+      "purpose": "club only: held club (art-direction 8)",
+      "scale": {
+        "club": 0.28
+      },
+      "files": {
+        "models/weapons/quaternius-animated-knight/lowpoly_weapon_quaternius-animated-knight_club_unrigged.glb": "468c31e929693c5f9fadbce539e2fc56fc2f48eb472501c070f2bfabdd3adfbf"
+      }
+    },
+    {
+      "id": "kaykit-adventurers",
+      "source": "library",
+      "pack": "kaykit-adventurers",
+      "commit": "b632f9e",
+      "paths": [
+        "models/*/kaykit-adventurers/*_crossbow-2handed_unrigged.glb",
+        "models/*/kaykit-adventurers/*_arrow-crossbow_unrigged.glb"
+      ],
+      "purpose": "Held crossbow and bolt (art-direction 8)",
+      "scale": {
+        "crossbow-2handed": 0.6,
+        "arrow-crossbow": 0.5
+      },
+      "files": {
+        "models/weapons/kaykit-adventurers/lowpoly_weapon_kaykit-adventurers_arrow-crossbow_unrigged.glb": "156cca578bd57e8c3be0728f153c4c4af06e60eb72f198d110ade8ec44793ada",
+        "models/weapons/kaykit-adventurers/lowpoly_weapon_kaykit-adventurers_crossbow-2handed_unrigged.glb": "973c72d46b9a753a03152c87f7bc67886e5c27aba377dc473a7192d228f80903"
+      }
+    },
+    {
+      "id": "held_library_items",
+      "source": "made",
+      "script": "tools/forge/forge_held.py",
+      "recipe": "content_src/models/held/<id>.json (kind library): import the library glb, AD 8 scale, painted iron/rust/timber (tex_* sets, 256 px), box UVs, origin at grip_main, markers grip_main/grip_off/flame",
+      "purpose": "Held items of art-direction 8 in metres with grip markers (M0-14)",
+      "source_assets": [
+        "quaternius-medieval-weapons",
+        "kenney-animated-characters-bundle",
+        "quaternius-animated-knight",
+        "kaykit-adventurers",
+        "kenney-graveyard-kit",
+        "quaternius-fantasy-props-megakit"
+      ],
+      "files": [
+        "assets/forged/held/knife.glb",
+        "assets/forged/held/knife.json",
+        "assets/forged/held/throwing_knife.glb",
+        "assets/forged/held/throwing_knife.json",
+        "assets/forged/held/handaxe.glb",
+        "assets/forged/held/handaxe.json",
+        "assets/forged/held/arming_sword.glb",
+        "assets/forged/held/arming_sword.json",
+        "assets/forged/held/buckler.glb",
+        "assets/forged/held/buckler.json",
+        "assets/forged/held/pitchfork.glb",
+        "assets/forged/held/pitchfork.json",
+        "assets/forged/held/club.glb",
+        "assets/forged/held/club.json",
+        "assets/forged/held/crossbow.glb",
+        "assets/forged/held/crossbow.json",
+        "assets/forged/held/bolt.glb",
+        "assets/forged/held/bolt.json",
+        "assets/forged/held/hand_lantern.glb",
+        "assets/forged/held/hand_lantern.json",
+        "assets/forged/held/torch.glb",
+        "assets/forged/held/torch.json"
+      ]
+    },
+    {
+      "id": "held_made_items",
+      "source": "made",
+      "script": "tools/forge/forge_held.py",
+      "recipe": "content_src/models/held/<id>.json (kind made): deterministic Blender builders, under 400 triangles",
+      "purpose": "Garlic braid, relic, bandage roll, watchman staff 1.7 m, hand bell 0.12 m (M0-14, route 2)",
+      "files": [
+        "assets/forged/held/garlic_braid.glb",
+        "assets/forged/held/garlic_braid.json",
+        "assets/forged/held/relic.glb",
+        "assets/forged/held/relic.json",
+        "assets/forged/held/bandage_roll.glb",
+        "assets/forged/held/bandage_roll.json",
+        "assets/forged/held/watchman_staff.glb",
+        "assets/forged/held/watchman_staff.json",
+        "assets/forged/held/hand_bell.glb",
+        "assets/forged/held/hand_bell.json"
+      ]
+    },
+    {
+      "id": "forged_props",
+      "source": "made",
+      "script": "tools/forge/forge_props.py",
+      "recipe": "content_src/models/props/<id>.json: deterministic Blender builders, under 600 triangles, painted sets at 512 px",
+      "purpose": "Washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier (art-direction 7, M0-14, route 2)",
+      "files": [
+        "assets/forged/props/washbasin.glb",
+        "assets/forged/props/washbasin.json",
+        "assets/forged/props/pillory.glb",
+        "assets/forged/props/pillory.json",
+        "assets/forged/props/mandrake.glb",
+        "assets/forged/props/mandrake.json",
+        "assets/forged/props/herb_rows.glb",
+        "assets/forged/props/herb_rows.json",
+        "assets/forged/props/hanging_bundles.glb",
+        "assets/forged/props/hanging_bundles.json",
+        "assets/forged/props/hanging_chains.glb",
+        "assets/forged/props/hanging_chains.json",
+        "assets/forged/props/brazier.glb",
+        "assets/forged/props/brazier.json"
+      ]
+    },
+    {
+      "id": "fp_arms",
+      "source": "made",
+      "script": "tools/forge/forge_arms.py",
+      "recipe": "forearms and hands cut from quaternius-universal-base-characters superhero-male-full-body (vertices with weight >0.5 on lowerarm/hand/finger bones), skinned, all 65 bones kept in library order",
+      "purpose": "First-person arms (art-direction 5.2, 5.5, M0-14)",
+      "source_assets": [
+        "quaternius-universal-base-characters"
+      ],
+      "files": [
+        "assets/forged/fp_arms/fp_arms.glb",
+        "assets/forged/fp_arms/fp_arms.json"
+      ]
+    }
+  ]
+}

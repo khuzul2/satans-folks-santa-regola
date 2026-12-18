@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/held/garlic_braid.tscn" id="0_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/relic.tscn" id="1_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/bandage_roll.tscn" id="2_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/hand_bell.tscn" id="3_s"]
+
+[sub_resource type="BoxMesh" id="RulerSeg"]
+size = Vector3(0.1, 0.03, 0.03)
+
+[node name="Lineup" type="Node3D"]
+
+[node name="GarlicBraid" parent="." instance=ExtResource("0_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.451, 0)
+freeze = true
+
+[node name="Relic" parent="." instance=ExtResource("1_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.55, 0.062, 0)
+freeze = true
+
+[node name="BandageRoll" parent="." instance=ExtResource("2_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 0.03, 0)
+freeze = true
+
+[node name="HandBell" parent="." instance=ExtResource("3_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.65, 0.098, 0)
+freeze = true

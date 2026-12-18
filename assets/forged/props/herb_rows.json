@@ -1,0 +1,44 @@
+{
+  "ad_row": "AD 7 props to make: herb_rows",
+  "bounds": {
+    "max": [
+      1.0106,
+      0.4655,
+      0.836
+    ],
+    "min": [
+      -1.0501,
+      0.0,
+      -0.798
+    ],
+    "size": [
+      2.0607,
+      0.4655,
+      1.634
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "herb_rows",
+  "bytes": 1875476,
+  "file": "assets/forged/props/herb_rows.glb",
+  "id": "herb_rows",
+  "kind": "made",
+  "length_m": 2.0607,
+  "markers": {},
+  "materials": [
+    "held_herb",
+    "held_herb_dry",
+    "held_planks",
+    "held_soil",
+    "held_timber"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "length": 2.0,
+    "row_gap": 0.9,
+    "seed": 11,
+    "tufts_per_row": 9
+  },
+  "triangles": 248,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

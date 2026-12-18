@@ -1,0 +1,51 @@
+{
+  "ad_row": "Throwing knife",
+  "bounds": {
+    "max": [
+      0.0289,
+      0.2184,
+      0.0115
+    ],
+    "min": [
+      -0.029,
+      -0.061,
+      -0.0115
+    ],
+    "size": [
+      0.0579,
+      0.2794,
+      0.023
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 369364,
+  "file": "assets/forged/held/throwing_knife.glb",
+  "id": "throwing_knife",
+  "kind": "library",
+  "length_error_pct": -0.18,
+  "length_m": 0.2795,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_pewter",
+    "held_timber"
+  ],
+  "scale": 0.09,
+  "source": "quaternius-medieval-weapons/dagger-2",
+  "source_dims": [
+    0.644,
+    0.2564,
+    3.1055
+  ],
+  "target_length_m": 0.28,
+  "tolerance_pct": 3.0,
+  "triangles": 736,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

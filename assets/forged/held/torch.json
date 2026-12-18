@@ -1,0 +1,57 @@
+{
+  "ad_row": "Torch",
+  "body_length_m": 0.6482,
+  "bounds": {
+    "max": [
+      0.1118,
+      0.5581,
+      0.1311
+    ],
+    "min": [
+      -0.1113,
+      -0.162,
+      -0.0923
+    ],
+    "size": [
+      0.2231,
+      0.7201,
+      0.2234
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 97532,
+  "file": "assets/forged/held/torch.glb",
+  "id": "torch",
+  "kind": "library",
+  "length_error_pct": -0.28,
+  "length_excludes_flame_mesh": true,
+  "length_m": 0.6482,
+  "length_ok": true,
+  "markers": {
+    "flame": [
+      0.0003,
+      0.4701,
+      0.0645
+    ],
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_flame"
+  ],
+  "scale": 1.0,
+  "source": "quaternius-fantasy-props-megakit/torch-metal",
+  "source_dims": [
+    0.2232,
+    0.3884,
+    0.6482
+  ],
+  "target_length_m": 0.65,
+  "tolerance_pct": 3.0,
+  "triangles": 882,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

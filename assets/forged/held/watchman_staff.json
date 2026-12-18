@@ -1,0 +1,55 @@
+{
+  "ad_row": "Watchman staff",
+  "bounds": {
+    "max": [
+      0.097,
+      0.6875,
+      0.021
+    ],
+    "min": [
+      -0.021,
+      -1.0,
+      -0.021
+    ],
+    "size": [
+      0.118,
+      1.6875,
+      0.042
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "watchman_staff",
+  "bytes": 564948,
+  "file": "assets/forged/held/watchman_staff.glb",
+  "id": "watchman_staff",
+  "kind": "made",
+  "length_error_pct": -0.74,
+  "length_m": 1.6875,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "grip_off": [
+      0.0,
+      0.3,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_rust",
+    "held_timber"
+  ],
+  "params": {
+    "grip_z": 1.0,
+    "length": 1.7,
+    "off_dz": 0.3
+  },
+  "target_length_m": 1.7,
+  "tolerance_pct": 3.0,
+  "triangles": 174,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/held/knife.tscn" id="0_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/throwing_knife.tscn" id="1_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/handaxe.tscn" id="2_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/arming_sword.tscn" id="3_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/club.tscn" id="4_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/buckler.tscn" id="5_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/pitchfork.tscn" id="6_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/crossbow.tscn" id="7_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/bolt.tscn" id="8_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/hand_lantern.tscn" id="9_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/torch.tscn" id="10_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/garlic_braid.tscn" id="11_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/relic.tscn" id="12_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/bandage_roll.tscn" id="13_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/watchman_staff.tscn" id="14_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/hand_bell.tscn" id="15_s"]
+
+[sub_resource type="BoxMesh" id="RulerSeg"]
+size = Vector3(0.1, 0.03, 0.03)
+
+[node name="Lineup" type="Node3D"]
+
+[node name="Knife" parent="." instance=ExtResource("0_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.0747, 0)
+freeze = true
+
+[node name="ThrowingKnife" parent="." instance=ExtResource("1_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.62, 0.062, 0)
+freeze = true
+
+[node name="Handaxe" parent="." instance=ExtResource("2_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.24, 0.2013, 0)
+freeze = true
+
+[node name="ArmingSword" parent="." instance=ExtResource("3_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.86, 0.1443, 0)
+freeze = true
+
+[node name="Club" parent="." instance=ExtResource("4_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.48, 0.219, 0)
+freeze = true
+
+[node name="Buckler" parent="." instance=ExtResource("5_s")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 3.1, 0.251, 0)
+freeze = true
+
+[node name="Pitchfork" parent="." instance=ExtResource("6_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.72, 0.473, 0)
+freeze = true
+
+[node name="Crossbow" parent="." instance=ExtResource("7_s")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 4.34, 0.1831, 0)
+freeze = true
+
+[node name="Bolt" parent="." instance=ExtResource("8_s")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.0179, -1.1)
+freeze = true
+
+[node name="HandLantern" parent="." instance=ExtResource("9_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.62, 0.2699, -1.1)
+freeze = true
+
+[node name="Torch" parent="." instance=ExtResource("10_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.24, 0.163, -1.1)
+freeze = true
+
+[node name="GarlicBraid" parent="." instance=ExtResource("11_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.86, 0.451, -1.1)
+freeze = true
+
+[node name="Relic" parent="." instance=ExtResource("12_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 2.48, 0.062, -1.1)
+freeze = true
+
+[node name="BandageRoll" parent="." instance=ExtResource("13_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.1, 0.03, -1.1)
+freeze = true
+
+[node name="WatchmanStaff" parent="." instance=ExtResource("14_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.72, 1.001, -1.1)
+freeze = true
+
+[node name="HandBell" parent="." instance=ExtResource("15_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.34, 0.098, -1.1)
+freeze = true
+
+[node name="Ruler1m" type="Node3D" parent="."]
+position = Vector3(-0.5, 0, 0.6)
+
+[node name="Seg0" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg1" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg2" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg3" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg4" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg5" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg6" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.65, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg7" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.75, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg8" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 0.015, 0)
+mesh = SubResource("RulerSeg")
+
+[node name="Seg9" type="MeshInstance3D" parent="Ruler1m"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 0.015, 0)
+mesh = SubResource("RulerSeg")

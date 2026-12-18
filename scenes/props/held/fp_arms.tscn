@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/fp_arms/fp_arms.glb" id="1_arms"]
+
+[node name="FpArms" type="Node3D"]
+
+[node name="Rig" parent="." instance=ExtResource("1_arms")]

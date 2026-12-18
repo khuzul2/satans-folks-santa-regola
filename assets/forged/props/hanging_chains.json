@@ -1,0 +1,39 @@
+{
+  "ad_row": "AD 7 props to make: hanging_chains",
+  "bounds": {
+    "max": [
+      0.035,
+      0.015,
+      0.0186
+    ],
+    "min": [
+      -0.035,
+      -1.0493,
+      -0.0186
+    ],
+    "size": [
+      0.07,
+      1.0643,
+      0.0372
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "hanging_chains",
+  "bytes": 1109844,
+  "file": "assets/forged/props/hanging_chains.glb",
+  "id": "hanging_chains",
+  "kind": "made",
+  "length_m": 1.0643,
+  "markers": {},
+  "materials": [
+    "held_iron",
+    "held_rust"
+  ],
+  "origin": "the staple the chain hangs from",
+  "params": {
+    "links": 13,
+    "pitch": 0.095
+  },
+  "triangles": 348,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

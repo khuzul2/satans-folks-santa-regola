@@ -1,0 +1,38 @@
+{
+  "id": "throwing_knife",
+  "kind": "library",
+  "source": "quaternius-medieval-weapons/dagger-2",
+  "scale": 0.09,
+  "target_length_m": 0.28,
+  "ad_row": "Throwing knife",
+  "budget_triangles": 1600,
+  "axis": 2,
+  "grip_slice": {
+    "grip_main": 0.23
+  },
+  "classes": {
+    "by_material": [
+      [
+        "steel",
+        "iron"
+      ],
+      [
+        "gold",
+        "pewter"
+      ],
+      [
+        "wood",
+        "timber"
+      ],
+      [
+        "black",
+        "rust"
+      ],
+      [
+        "brown",
+        "timber"
+      ]
+    ],
+    "default": "iron"
+  }
+}

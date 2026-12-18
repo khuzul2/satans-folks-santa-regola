@@ -1,0 +1,13 @@
+{
+  "id": "hanging_bundles",
+  "builder": "hanging_bundles",
+  "params": {
+    "seed": 5,
+    "length": 1.8,
+    "bundles": 7,
+    "bundle_length": 0.42
+  },
+  "ad_row": "AD 7 props to make: hanging_bundles",
+  "budget_triangles": 600,
+  "origin": "the middle of the rail's top face (hang point)"
+}

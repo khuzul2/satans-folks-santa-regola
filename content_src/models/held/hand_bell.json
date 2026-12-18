@@ -1,0 +1,12 @@
+{
+  "id": "hand_bell",
+  "kind": "made",
+  "builder": "hand_bell",
+  "params": {
+    "height": 0.12,
+    "lip_radius": 0.04
+  },
+  "ad_row": "Hand bell",
+  "budget_triangles": 400,
+  "target_length_m": 0.12
+}

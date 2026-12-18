@@ -1,0 +1,13 @@
+{
+  "id": "herb_rows",
+  "builder": "herb_rows",
+  "params": {
+    "seed": 11,
+    "length": 2.0,
+    "row_gap": 0.9,
+    "tufts_per_row": 9
+  },
+  "ad_row": "AD 7 props to make: herb_rows",
+  "budget_triangles": 600,
+  "origin": "ground, middle of the footprint"
+}

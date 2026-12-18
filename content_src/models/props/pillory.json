@@ -1,0 +1,13 @@
+{
+  "id": "pillory",
+  "builder": "pillory",
+  "params": {
+    "board_half_width": 0.55,
+    "board_z": 1.1,
+    "board_height": 0.16,
+    "post_height": 1.6
+  },
+  "ad_row": "AD 7 props to make: pillory",
+  "budget_triangles": 600,
+  "origin": "ground, middle of the footprint"
+}

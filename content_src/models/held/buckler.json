@@ -1,0 +1,41 @@
+{
+  "id": "buckler",
+  "kind": "library",
+  "source": "quaternius-medieval-weapons/shield-round",
+  "scale": 0.25,
+  "target_length_m": 0.5,
+  "ad_row": "Buckler",
+  "budget_triangles": 1600,
+  "axis": 2,
+  "grip_slice": {},
+  "classes": {
+    "by_material": [
+      [
+        "steel",
+        "iron"
+      ],
+      [
+        "gold",
+        "pewter"
+      ],
+      [
+        "wood",
+        "timber"
+      ],
+      [
+        "black",
+        "rust"
+      ],
+      [
+        "brown",
+        "timber"
+      ]
+    ],
+    "default": "iron"
+  },
+  "grip_main": [
+    0,
+    -0.15,
+    0
+  ]
+}

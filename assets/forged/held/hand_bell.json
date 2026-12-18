@@ -1,0 +1,49 @@
+{
+  "ad_row": "Hand bell",
+  "bounds": {
+    "max": [
+      0.04,
+      0.023,
+      0.038
+    ],
+    "min": [
+      -0.04,
+      -0.097,
+      -0.038
+    ],
+    "size": [
+      0.08,
+      0.12,
+      0.076
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "hand_bell",
+  "bytes": 332992,
+  "file": "assets/forged/held/hand_bell.glb",
+  "id": "hand_bell",
+  "kind": "made",
+  "length_error_pct": 0.0,
+  "length_m": 0.12,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_pewter",
+    "held_timber"
+  ],
+  "params": {
+    "height": 0.12,
+    "lip_radius": 0.04
+  },
+  "target_length_m": 0.12,
+  "tolerance_pct": 3.0,
+  "triangles": 196,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

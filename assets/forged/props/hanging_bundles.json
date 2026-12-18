@@ -1,0 +1,43 @@
+{
+  "ad_row": "AD 7 props to make: hanging_bundles",
+  "bounds": {
+    "max": [
+      0.9,
+      0.0,
+      0.0815
+    ],
+    "min": [
+      -0.9,
+      -0.6157,
+      -0.0826
+    ],
+    "size": [
+      1.8,
+      0.6157,
+      0.1641
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "hanging_bundles",
+  "bytes": 2211612,
+  "file": "assets/forged/props/hanging_bundles.glb",
+  "id": "hanging_bundles",
+  "kind": "made",
+  "length_m": 1.8,
+  "markers": {},
+  "materials": [
+    "held_cloth",
+    "held_herb",
+    "held_herb_dry",
+    "held_timber"
+  ],
+  "origin": "the middle of the rail's top face (hang point)",
+  "params": {
+    "bundle_length": 0.42,
+    "bundles": 7,
+    "length": 1.8,
+    "seed": 5
+  },
+  "triangles": 243,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

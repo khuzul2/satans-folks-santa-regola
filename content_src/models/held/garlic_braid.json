@@ -1,0 +1,12 @@
+{
+  "id": "garlic_braid",
+  "kind": "made",
+  "builder": "garlic_braid",
+  "params": {
+    "bulbs": 7,
+    "bulb_radius": 0.026,
+    "length": 0.42
+  },
+  "ad_row": "Garlic (no usable asset)",
+  "budget_triangles": 400
+}

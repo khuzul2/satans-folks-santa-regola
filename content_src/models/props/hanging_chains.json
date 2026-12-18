@@ -1,0 +1,11 @@
+{
+  "id": "hanging_chains",
+  "builder": "hanging_chains",
+  "params": {
+    "links": 13,
+    "pitch": 0.095
+  },
+  "ad_row": "AD 7 props to make: hanging_chains",
+  "budget_triangles": 600,
+  "origin": "the staple the chain hangs from"
+}

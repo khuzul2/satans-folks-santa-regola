@@ -1,0 +1,7 @@
+Animated Knight Pack by Quaternius
+
+No licence file ships in the download. The author's pack page states "License CC0":
+https://quaternius.com/packs/knightcharacter.html
+(checked 2026-12-16)
+
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/

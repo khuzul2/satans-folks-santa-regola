@@ -1,0 +1,50 @@
+{
+  "ad_row": "Handaxe",
+  "bounds": {
+    "max": [
+      0.181,
+      0.317,
+      0.0217
+    ],
+    "min": [
+      -0.0239,
+      -0.2003,
+      -0.0217
+    ],
+    "size": [
+      0.2049,
+      0.5173,
+      0.0434
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 383280,
+  "file": "assets/forged/held/handaxe.glb",
+  "id": "handaxe",
+  "kind": "library",
+  "length_error_pct": -0.5,
+  "length_m": 0.5174,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_timber"
+  ],
+  "scale": 0.175,
+  "source": "quaternius-medieval-weapons/axe-small",
+  "source_dims": [
+    1.1708,
+    0.2483,
+    2.9564
+  ],
+  "target_length_m": 0.52,
+  "tolerance_pct": 3.0,
+  "triangles": 964,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
