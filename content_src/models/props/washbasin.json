@@ -1,0 +1,11 @@
+{
+  "id": "washbasin",
+  "builder": "washbasin",
+  "params": {
+    "height": 0.92,
+    "bowl_radius": 0.24
+  },
+  "ad_row": "AD 7 props to make: washbasin",
+  "budget_triangles": 600,
+  "origin": "ground, middle of the footprint"
+}

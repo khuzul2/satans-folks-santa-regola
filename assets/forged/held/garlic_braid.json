@@ -1,0 +1,46 @@
+{
+  "ad_row": "Garlic (no usable asset)",
+  "bounds": {
+    "max": [
+      0.0381,
+      0.018,
+      0.026
+    ],
+    "min": [
+      -0.037,
+      -0.45,
+      -0.026
+    ],
+    "size": [
+      0.0751,
+      0.468,
+      0.052
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "garlic_braid",
+  "bytes": 311876,
+  "file": "assets/forged/held/garlic_braid.glb",
+  "id": "garlic_braid",
+  "kind": "made",
+  "length_m": 0.468,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_cloth",
+    "held_garlic",
+    "held_herb_dry"
+  ],
+  "params": {
+    "bulb_radius": 0.026,
+    "bulbs": 7,
+    "length": 0.42
+  },
+  "triangles": 352,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

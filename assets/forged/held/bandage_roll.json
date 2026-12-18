@@ -1,0 +1,46 @@
+{
+  "ad_row": "Bandage (no usable asset)",
+  "bounds": {
+    "max": [
+      0.0357,
+      0.029,
+      0.12
+    ],
+    "min": [
+      -0.0357,
+      -0.029,
+      -0.0304
+    ],
+    "size": [
+      0.0714,
+      0.058,
+      0.1504
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "bandage_roll",
+  "bytes": 290356,
+  "file": "assets/forged/held/bandage_roll.glb",
+  "id": "bandage_roll",
+  "kind": "made",
+  "length_m": 0.1504,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_bandage",
+    "held_cloth",
+    "held_stain"
+  ],
+  "params": {
+    "radius": 0.03,
+    "tail": 0.09,
+    "width": 0.07
+  },
+  "triangles": 96,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

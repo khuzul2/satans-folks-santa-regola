@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/torch.glb" id="1_mesh"]
+[ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="2_flame"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.2231, 0.7201, 0.2234)
+
+[node name="Torch" type="RigidBody3D"]
+collision_layer = 16
+collision_mask = 1
+mass = 0.6
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0.0003, 0.1981, 0.0194)
+shape = SubResource("Box")
+
+[node name="flame" type="Marker3D" parent="."]
+position = Vector3(0.0003, 0.4701, 0.0645)
+
+[node name="grip_main" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0)
+
+[node name="Light" type="OmniLight3D" parent="." groups=["lamp"]]
+position = Vector3(0.0003, 0.4701, 0.0645)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 1.6
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("2_flame")
+base_energy = 1.6
+flicker_depth = 0.35
+flicker_hz = 7.0

@@ -1,0 +1,47 @@
+{
+  "ad_row": "Relic (no usable asset)",
+  "bounds": {
+    "max": [
+      0.0504,
+      0.119,
+      0.03
+    ],
+    "min": [
+      -0.0504,
+      -0.061,
+      -0.03
+    ],
+    "size": [
+      0.1008,
+      0.18,
+      0.06
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "relic",
+  "bytes": 245684,
+  "file": "assets/forged/held/relic.glb",
+  "id": "relic",
+  "kind": "made",
+  "length_m": 0.18,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_pewter",
+    "held_rust",
+    "held_stain"
+  ],
+  "params": {
+    "depth": 0.05,
+    "height": 0.07,
+    "roof": 0.04,
+    "width": 0.09
+  },
+  "triangles": 108,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

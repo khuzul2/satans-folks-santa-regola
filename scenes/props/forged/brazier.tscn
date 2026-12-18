@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/props/brazier.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.74, 0.8179, 0.5326)
+
+[node name="Brazier" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.406, 0)
+shape = SubResource("Box")

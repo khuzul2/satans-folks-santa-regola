@@ -1,0 +1,35 @@
+{
+  "bone_order_unchanged": true,
+  "bones": 65,
+  "bounds": {
+    "max": [
+      0.9294,
+      1.5114,
+      0.0264
+    ],
+    "min": [
+      -0.9294,
+      1.3675,
+      -0.1389
+    ],
+    "size": [
+      1.8588,
+      0.1439,
+      0.1653
+    ]
+  },
+  "budget_triangles": 6000,
+  "bytes": 248660,
+  "file": "assets/forged/fp_arms/fp_arms.glb",
+  "humanoid": true,
+  "id": "fp_arms",
+  "keep_rule": "sum of weights on lowerarm_, hand_, index_, middle_, pinky_, ring_, thumb_* > 0.5",
+  "kind": "library_cut",
+  "materials": [
+    "held_skin"
+  ],
+  "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
+  "triangles": 3992,
+  "triangles_source_body": 12566,
+  "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body"
+}

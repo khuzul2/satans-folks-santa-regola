@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/held/club.tscn" id="0_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/buckler.tscn" id="1_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/pitchfork.tscn" id="2_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/watchman_staff.tscn" id="3_s"]
+
+[sub_resource type="BoxMesh" id="RulerSeg"]
+size = Vector3(0.1, 0.03, 0.03)
+
+[node name="Lineup" type="Node3D"]
+
+[node name="Club" parent="." instance=ExtResource("0_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.219, 0)
+freeze = true
+
+[node name="Buckler" parent="." instance=ExtResource("1_s")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, -0, 0, -1, 0.55, 0.251, 0)
+freeze = true
+
+[node name="Pitchfork" parent="." instance=ExtResource("2_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 0.473, 0)
+freeze = true
+
+[node name="WatchmanStaff" parent="." instance=ExtResource("3_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.65, 1.001, 0)
+freeze = true

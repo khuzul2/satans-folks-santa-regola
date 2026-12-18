@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/props/herb_rows.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(2.0607, 0.4655, 1.634)
+
+[node name="HerbRows" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(-0.0198, 0.2328, 0.019)
+shape = SubResource("Box")

@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/pitchfork.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.3768, 1.6915, 0.0662)
+
+[node name="Pitchfork" type="RigidBody3D"]
+collision_layer = 16
+collision_mask = 1
+mass = 2
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.3738, -0.009)
+shape = SubResource("Box")
+
+[node name="grip_main" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0)
+
+[node name="grip_off" type="Marker3D" parent="."]
+position = Vector3(0, 0.1705, -0)

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/club.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.2297, 0.7926, 0.2263)
+
+[node name="Club" type="RigidBody3D"]
+collision_layer = 16
+collision_mask = 1
+mass = 1.5
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(-0.0003, 0.1783, 0.0037)
+shape = SubResource("Box")
+
+[node name="grip_main" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0)

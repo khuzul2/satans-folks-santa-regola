@@ -1,0 +1,41 @@
+{
+  "ad_row": "AD 7 props to make: mandrake",
+  "bounds": {
+    "max": [
+      0.2016,
+      0.4198,
+      0.1852
+    ],
+    "min": [
+      -0.227,
+      -0.01,
+      -0.1883
+    ],
+    "size": [
+      0.4286,
+      0.4298,
+      0.3735
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "mandrake",
+  "bytes": 21576,
+  "file": "assets/forged/props/mandrake.glb",
+  "id": "mandrake",
+  "kind": "made",
+  "length_m": 0.4298,
+  "markers": {},
+  "materials": [
+    "held_herb",
+    "held_ink",
+    "held_root",
+    "held_soil"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "leaves": 6,
+    "seed": 7
+  },
+  "triangles": 240,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,0 +1,55 @@
+{
+  "ad_row": "Pitchfork",
+  "bounds": {
+    "max": [
+      0.1884,
+      1.2195,
+      0.0241
+    ],
+    "min": [
+      -0.1884,
+      -0.472,
+      -0.0421
+    ],
+    "size": [
+      0.3768,
+      1.6915,
+      0.0662
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 359024,
+  "file": "assets/forged/held/pitchfork.glb",
+  "id": "pitchfork",
+  "kind": "library",
+  "length_error_pct": 0.09,
+  "length_m": 1.6916,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "grip_off": [
+      0.0,
+      0.1705,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_timber"
+  ],
+  "scale": 0.42,
+  "source": "kenney-animated-characters-bundle/accessory-pitchfork",
+  "source_dims": [
+    0.897,
+    0.1577,
+    4.0275
+  ],
+  "target_length_m": 1.69,
+  "tolerance_pct": 3.0,
+  "triangles": 1280,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

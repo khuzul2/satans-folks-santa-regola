@@ -100,7 +100,9 @@ def load_manifests() -> list[tuple[Path, dict]]:
     out = []
     for p in sorted(MANIFEST_DIR.glob("*.json")):
         with open(p, encoding="utf-8") as f:
-            out.append((p, json.load(f)))
+            data = json.load(f)
+        if isinstance(data, dict):          # bare-list manifests (audio.json) hold only made entries
+            out.append((p, data))
     return out
 
 

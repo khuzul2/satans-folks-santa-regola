@@ -1,0 +1,13 @@
+{
+  "id": "watchman_staff",
+  "kind": "made",
+  "builder": "watchman_staff",
+  "params": {
+    "length": 1.7,
+    "grip_z": 1.0,
+    "off_dz": 0.3
+  },
+  "ad_row": "Watchman staff",
+  "budget_triangles": 400,
+  "target_length_m": 1.7
+}

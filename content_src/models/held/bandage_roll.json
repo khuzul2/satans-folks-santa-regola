@@ -1,0 +1,12 @@
+{
+  "id": "bandage_roll",
+  "kind": "made",
+  "builder": "bandage_roll",
+  "params": {
+    "radius": 0.03,
+    "width": 0.07,
+    "tail": 0.09
+  },
+  "ad_row": "Bandage (no usable asset)",
+  "budget_triangles": 400
+}

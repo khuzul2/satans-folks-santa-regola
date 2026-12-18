@@ -1,0 +1,38 @@
+{
+  "id": "knife",
+  "kind": "library",
+  "source": "quaternius-medieval-weapons/dagger",
+  "scale": 0.13,
+  "target_length_m": 0.34,
+  "ad_row": "Knife",
+  "budget_triangles": 1600,
+  "axis": 2,
+  "grip_slice": {
+    "grip_main": 0.18
+  },
+  "classes": {
+    "by_material": [
+      [
+        "steel",
+        "iron"
+      ],
+      [
+        "gold",
+        "pewter"
+      ],
+      [
+        "wood",
+        "timber"
+      ],
+      [
+        "black",
+        "rust"
+      ],
+      [
+        "brown",
+        "timber"
+      ]
+    ],
+    "default": "iron"
+  }
+}

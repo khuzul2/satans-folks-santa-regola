@@ -1,0 +1,11 @@
+{
+  "id": "mandrake",
+  "builder": "mandrake",
+  "params": {
+    "seed": 7,
+    "leaves": 6
+  },
+  "ad_row": "AD 7 props to make: mandrake",
+  "budget_triangles": 600,
+  "origin": "ground, middle of the footprint"
+}

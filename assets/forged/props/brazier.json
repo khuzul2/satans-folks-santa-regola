@@ -1,0 +1,41 @@
+{
+  "ad_row": "AD 7 props to make: brazier",
+  "bounds": {
+    "max": [
+      0.37,
+      0.815,
+      0.2663
+    ],
+    "min": [
+      -0.37,
+      -0.0029,
+      -0.2663
+    ],
+    "size": [
+      0.74,
+      0.8179,
+      0.5326
+    ]
+  },
+  "budget_triangles": 600,
+  "builder": "brazier",
+  "bytes": 1114184,
+  "file": "assets/forged/props/brazier.glb",
+  "id": "brazier",
+  "kind": "made",
+  "length_m": 0.8179,
+  "markers": {},
+  "materials": [
+    "held_ember",
+    "held_ink",
+    "held_iron",
+    "held_rust"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "bowl_radius": 0.28,
+    "height": 0.8
+  },
+  "triangles": 376,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

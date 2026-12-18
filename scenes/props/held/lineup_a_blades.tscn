@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/held/knife.tscn" id="0_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/throwing_knife.tscn" id="1_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/handaxe.tscn" id="2_s"]
+[ext_resource type="PackedScene" path="res://scenes/props/held/arming_sword.tscn" id="3_s"]
+
+[sub_resource type="BoxMesh" id="RulerSeg"]
+size = Vector3(0.1, 0.03, 0.03)
+
+[node name="Lineup" type="Node3D"]
+
+[node name="Knife" parent="." instance=ExtResource("0_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.0747, 0)
+freeze = true
+
+[node name="ThrowingKnife" parent="." instance=ExtResource("1_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.55, 0.062, 0)
+freeze = true
+
+[node name="Handaxe" parent="." instance=ExtResource("2_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 0.2013, 0)
+freeze = true
+
+[node name="ArmingSword" parent="." instance=ExtResource("3_s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.65, 0.1443, 0)
+freeze = true

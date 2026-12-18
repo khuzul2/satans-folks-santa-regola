@@ -1,0 +1,38 @@
+{
+  "id": "arming_sword",
+  "kind": "library",
+  "source": "quaternius-medieval-weapons/sword",
+  "scale": 0.175,
+  "target_length_m": 0.95,
+  "ad_row": "Arming sword",
+  "budget_triangles": 1600,
+  "axis": 2,
+  "grip_slice": {
+    "grip_main": 0.15
+  },
+  "classes": {
+    "by_material": [
+      [
+        "steel",
+        "iron"
+      ],
+      [
+        "gold",
+        "pewter"
+      ],
+      [
+        "wood",
+        "timber"
+      ],
+      [
+        "black",
+        "rust"
+      ],
+      [
+        "brown",
+        "timber"
+      ]
+    ],
+    "default": "iron"
+  }
+}

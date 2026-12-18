@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/watchman_staff.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.118, 1.6875, 0.042)
+
+[node name="WatchmanStaff" type="RigidBody3D"]
+collision_layer = 16
+collision_mask = 1
+mass = 1.5
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0.038, -0.1562, 0)
+shape = SubResource("Box")
+
+[node name="grip_main" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0)
+
+[node name="grip_off" type="Marker3D" parent="."]
+position = Vector3(0, 0.3, -0)

@@ -1,0 +1,50 @@
+{
+  "ad_row": "Club",
+  "bounds": {
+    "max": [
+      0.1146,
+      0.5746,
+      0.1168
+    ],
+    "min": [
+      -0.1151,
+      -0.218,
+      -0.1095
+    ],
+    "size": [
+      0.2297,
+      0.7926,
+      0.2263
+    ]
+  },
+  "budget_triangles": 1600,
+  "bytes": 533104,
+  "file": "assets/forged/held/club.glb",
+  "id": "club",
+  "kind": "library",
+  "length_error_pct": 0.33,
+  "length_m": 0.7926,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_rust",
+    "held_timber"
+  ],
+  "scale": 0.28,
+  "source": "quaternius-animated-knight/club",
+  "source_dims": [
+    0.8207,
+    0.8082,
+    2.8308
+  ],
+  "target_length_m": 0.79,
+  "tolerance_pct": 3.0,
+  "triangles": 456,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

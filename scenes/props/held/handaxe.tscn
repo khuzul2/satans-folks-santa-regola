@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/handaxe.glb" id="1_mesh"]
+
+[sub_resource type="BoxShape3D" id="Box"]
+size = Vector3(0.2049, 0.5173, 0.0434)
+
+[node name="Handaxe" type="RigidBody3D"]
+collision_layer = 16
+collision_mask = 1
+mass = 1.2
+
+[node name="Mesh" parent="." instance=ExtResource("1_mesh")]
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+position = Vector3(0.0785, 0.0583, 0)
+shape = SubResource("Box")
+
+[node name="grip_main" type="Marker3D" parent="."]
+position = Vector3(0, 0, -0)
