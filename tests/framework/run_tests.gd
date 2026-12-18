@@ -112,6 +112,7 @@ func _run_file(path: String, filter: String, only_method: String) -> void:
 		await tc.before_each()
 		await tc.call(method)
 		await tc.after_each()
+		await get_tree().process_frame   # let queue_free'd nodes leave the tree so the next test (any file, any worker) starts clean
 		var ms: int = Time.get_ticks_msec() - t0
 		_total += 1
 		if tc.failures.is_empty():
