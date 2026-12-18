@@ -71,7 +71,7 @@ uniform float splat_height_contrast : hint_range(0.01, 1.0) = 0.4;
 // alpine meadow, bare scree and dark needle floor. Textures keep the detail, the tint carries hue and value.
 uniform bool use_ctl = false;
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;
-uniform vec3 road_color : source_color = vec3(0.105, 0.058, 0.030);     // wet mud track
+uniform vec3 road_color : source_color = vec3(0.19, 0.118, 0.062);      // packed earth track: clearly lighter than the needle floor (PM1-F4)
 uniform vec3 grass_color : source_color = vec3(0.150, 0.175, 0.062);    // alpine meadow, desaturated
 uniform vec3 scree_color : source_color = vec3(0.230, 0.205, 0.160);    // dry earth and gravel
 uniform vec3 forest_color : source_color = vec3(0.050, 0.062, 0.038);   // pine black-green floor
@@ -274,7 +274,9 @@ void fragment() {
 			// wet ruts, a grassy hump between them, a darker trodden edge
 			albedo *= 1.0 - rut_depth * rut;
 			float hump = (1.0 - smoothstep(0.0, 0.28, road_c)) * road_k * smoothstep(0.35, 0.7, nz_fbm2(v_world_pos.xz * 0.8));
-			albedo = mix(albedo, grass_color * (0.7 + 0.6 * nz_value(v_world_pos.xz * 3.0)), hump * 0.55);
+			albedo = mix(albedo, grass_color * (0.7 + 0.6 * nz_value(v_world_pos.xz * 3.0)), hump * 0.25);
+			// packed pale earth along the track and between the ruts, so the road reads against the dark floor under the lantern
+			albedo *= 1.0 + 0.45 * road_k * (1.0 - smoothstep(0.0, 0.8, road_c)) * (1.0 - rut);
 			albedo *= 1.0 - 0.25 * smoothstep(0.75, 1.0, road_c) * road_k;
 			ao_v *= 1.0 - 0.35 * rut;
 			sheen_k = rut * (0.55 + 0.45 * nz_value(v_world_pos.xz * 0.9 + 4.0)) + 0.18 * road_k * smoothstep(0.55, 0.95, road_c);
@@ -372,13 +374,13 @@ void fragment() {
 	float thr = mix(1.05, 0.5, lvl);
 	float up = smoothstep(0.9, 0.985, v_world_n.y);
 	float puddle = smoothstep(thr, thr + 0.07, wet_n) * up * puddle_amount * step(0.01, g_wetness);
-	albedo *= mix(1.0, 0.62, wet);
-	rough = rough * (1.0 - 0.6 * wet);
+	albedo *= mix(1.0, 0.5, wet);
+	rough = rough * (1.0 - 0.35 * wet);
 	flat_k = max(wet * 0.5, puddle);
 	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * step(0.01, g_wetness);
-	albedo *= mix(1.0, 0.38, puddle) * mix(1.0, 0.72, rim);
+	albedo *= mix(1.0, 0.24, puddle) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
-	rough = mix(rough, 0.03, puddle);
+	rough = mix(rough, 0.10, puddle);     // not a mirror: a clear grey sky in a puddle made the ground read as snow (PM1-F4)
 	metal *= 1.0 - puddle;
 
 	if (own_normal) {
@@ -396,7 +398,7 @@ void fragment() {
 	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
 	EMISSION = emission_color * emission_energy + sheen;
 	METALLIC = metal;
-	SPECULAR = specular;
+	SPECULAR = specular * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet);   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

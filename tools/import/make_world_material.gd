@@ -10,6 +10,7 @@ extends Node
 
 const SHADER_PATH: String = "res://shaders/master_world.gdshader"
 const SET_DIR: String = "res://assets/forged/textures/"
+const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
 const MAPS: Dictionary = {
@@ -44,7 +45,14 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 
 ## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
-	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": Vector4(1.0, 0.6, 1.45, 0.62)})
+	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
+	var gain: Vector4 = Vector4(1.0, 1.0, 1.45, 0.42)
+	var current: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial if ResourceLoader.exists(TERRAIN_PATH) else null
+	if current != null:
+		var stored: Variant = current.get_shader_parameter(&"layer_gain")
+		if stored is Vector4:
+			gain = stored
+	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
 	mat.resource_name = "terrain_master"
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)
 	var layers: PackedStringArray = ["mud", "forest_floor", "rock", "cobble"]

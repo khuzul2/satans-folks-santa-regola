@@ -19,6 +19,7 @@ var _abs_s: float = 0.0              # world seconds since 05:00 of day 0
 var _seen_day: int = -1              # what we last wrote into Game.state.time
 var _seen_hour: float = -1.0
 var _last_phase: Enums.Phase = Enums.Phase.DUSK
+var _scripted_done_day: int = -1     # day on which the scripted clear dawn was applied (or beaten by a console command)
 
 
 func _ready() -> void:
@@ -34,6 +35,7 @@ func _process(delta: float) -> void:
 func reset_to_start() -> void:
 	_holds.clear()
 	_dialogue = false
+	_scripted_done_day = -1
 	var t: TimeState = Game.state.time
 	t.day = tuning.start_day
 	t.hour = tuning.start_hour
@@ -138,11 +140,27 @@ func wake_to_dawn() -> void:
 ## DEBUG ONLY (M0-15): forces the weather for the debug console. The seeded rotation resumes when it ends.
 func debug_set_weather(w: Enums.Weather) -> void:
 	_sync_from_state()
+	_scripted_done_day = Game.state.time.day      # a console command beats the scripted first dawn
 	Game.state.time.weather = w
 	Bus.weather_changed.emit(w)
 
 
 # --- internals ---
+
+## First dawn: a rain or storm that would be running in the scripted window is replaced by clear weather that lasts
+## until the window ends; the seeded stream is not consumed, so the rotation after it is unchanged.
+func _apply_scripted_clear(t: TimeState) -> void:
+	if tuning.scripted_clear_day < 0 or t.day != tuning.scripted_clear_day or _scripted_done_day == t.day:
+		return
+	if t.hour < tuning.day_start_hour or t.hour >= tuning.scripted_clear_until_hour:
+		return
+	_scripted_done_day = t.day
+	var mild: bool = t.weather == Enums.Weather.CLEAR or t.weather == Enums.Weather.FOG
+	if mild and absolute_hours() < t.weather_until:
+		return
+	t.weather = Enums.Weather.CLEAR
+	t.weather_until = float(t.day) * 24.0 + fposmod(tuning.scripted_clear_until_hour - tuning.day_start_hour, 24.0)
+	Bus.weather_changed.emit(Enums.Weather.CLEAR)
 
 func _sync_from_state() -> void:
 	var t: TimeState = Game.state.time
@@ -173,6 +191,7 @@ func _after_move() -> void:
 ## weather_until is stored in absolute in-game hours (TimeState contract).
 func _update_weather() -> void:
 	var t: TimeState = Game.state.time
+	_apply_scripted_clear(t)
 	var guard: int = 0
 	while absolute_hours() >= t.weather_until and guard < 8:
 		guard += 1

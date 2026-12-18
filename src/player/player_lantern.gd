@@ -8,9 +8,12 @@ extends Node3D
 
 const SCENE: String = "res://scenes/props/held/hand_lantern.tscn"
 const RAISE_S: float = 0.3
-const RAISED_POS: Vector3 = Vector3(-0.56, -0.30, -0.78)
-const LOWERED_POS: Vector3 = Vector3(-0.34, -0.70, -0.55)
-const ENERGY: float = 6.0   # the held light must read on a dark road; the forged scene's 1.0 is for display
+const TUNING_PATH: String = "res://content/moves/player_tuning.tres"
+const MAT_DIR: String = "res://assets/forged/materials/"
+## glTF material name of the forged mesh -> the shared kit material it takes (iron cage, pewter cap, wax).
+const MATERIALS: Dictionary[String, String] = {
+	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
+}
 const SWAY_FOLLOW: float = 6.0
 
 signal lit_changed(lit: bool)
@@ -19,6 +22,9 @@ var flame: HeldFlame
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var _base_range: float = 9.0
+var _tuning: PlayerTuning
+var _raised: Vector3 = Vector3.ZERO
+var _lowered: Vector3 = Vector3.ZERO
 var _sway: Vector3 = Vector3.ZERO
 var _time: float = 0.0
 var _player: Player
@@ -27,6 +33,9 @@ var _player: Player
 ## `player` supplies velocity for the sway; `start_lit` comes from Game.state.player.lantern_lit.
 func setup(player: Player, start_lit: bool) -> void:
 	_player = player
+	_tuning = player.tuning if player != null and player.tuning != null else load(TUNING_PATH) as PlayerTuning
+	_raised = _tuning.lantern_raised_pos
+	_lowered = _tuning.lantern_lowered_pos
 	var packed: PackedScene = load(SCENE) as PackedScene
 	var src: Node = packed.instantiate()
 	var mesh: Node = src.get_node("Mesh")
@@ -42,20 +51,51 @@ func setup(player: Player, start_lit: bool) -> void:
 	light.shadow_opacity = 1.0
 	light.layers = 1
 	flame = light
+	light.omni_range = _tuning.lantern_range
 	_base_range = light.omni_range
-	light.base_energy = ENERGY
-	_no_shadow_for_own_body(mesh)
+	light.base_energy = _tuning.lantern_energy
+	var body: Node3D = mesh as Node3D
+	if body != null:
+		body.scale = Vector3.ONE * _tuning.lantern_scale
+	_dress(mesh)
 	lit = start_lit
 	_t = 1.0 if lit else 0.0
 	_apply()
 
 
-func _no_shadow_for_own_body(node: Node) -> void:
-	var gi: GeometryInstance3D = node as GeometryInstance3D
-	if gi != null:
-		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+## No shadow from the own body, and the kit materials (dark iron, so the light 10 cm away cannot white it out) in place of the glTF flat colours.
+func _dress(node: Node) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh != null:
+			for s: int in range(mi.mesh.get_surface_count()):
+				var src: Material = mi.mesh.surface_get_material(s)
+				var key: String = src.resource_name if src != null else ""
+				if MATERIALS.has(key):
+					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
+				elif key == "held_flame":
+					mi.set_surface_override_material(s, _glow_material())
 	for c: Node in node.get_children():
-		_no_shadow_for_own_body(c)
+		_dress(c)
+
+
+func _kit(file: String) -> Material:
+	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
+	var tint: Variant = m.get_shader_parameter(&"tint")
+	if tint is Color:
+		var c: Color = tint
+		m.set_shader_parameter(&"tint", Color(c.r * 0.9, c.g * 0.8, c.b * 0.62))   # forged by firelight: warm, not blue
+	return m
+
+
+## Horn/glass and flame: amber emission, no more than lantern_glow_energy so the bloom never clips it.
+func _glow_material() -> Material:
+	var m: ShaderMaterial = (load(MAT_DIR + "mat_ember.tres") as ShaderMaterial).duplicate() as ShaderMaterial
+	m.set_shader_parameter(&"tint", Color(0.55, 0.32, 0.12))
+	m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
+	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy)
+	return m
 
 
 func set_lit(value: bool) -> void:
@@ -97,7 +137,7 @@ func _process(delta: float) -> void:
 	var walk: float = clampf(Vector2(local_v.x, local_v.z).length() / 3.0, 0.0, 1.5)
 	var swing: Vector3 = Vector3(sin(_time * 5.0) * 0.006, sin(_time * 10.0) * 0.008, 0.0) * walk
 	var eased: float = smoothstep(0.0, 1.0, _t)
-	position = LOWERED_POS.lerp(RAISED_POS, eased) + _sway + swing
+	position = _lowered.lerp(_raised, eased) + _sway + swing
 	rotation = Vector3(0.0, 0.0, deg_to_rad(sin(_time * 5.0) * 2.0 * walk) + _sway.x * 2.0)
 	_apply()
 

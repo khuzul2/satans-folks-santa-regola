@@ -132,6 +132,7 @@ func snap() -> void:
 	_fog_factor = 1.0 if _weather == Enums.Weather.FOG else 0.0
 	_wetness = 1.0 if is_raining() else _wetness
 	_push_wetness()
+	_lamp_mult = lerpf(1.0, Clock.tuning.rain_light_range_multiplier, _rain_factor)   # snap() jumps the lamp range too
 	_lamps_dirty = true
 	_apply_lamps()
 	_follow_camera()
