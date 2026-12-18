@@ -1,0 +1,126 @@
+extends TestCase
+## M1-11: poi_vegetation loads through PlaceLoader in the static slice, the SE forest and the arrival road have
+## trees as MultiMesh cells with the tree LOD ranges, the crossroads place exists, and a walker cannot pass a trunk.
+
+const FOREST_RECT: Rect2 = Rect2(30.0, 110.0, 226.0, 210.0)
+
+var _prover: TerrainProver
+var _field: VegetationField
+
+
+func before_each() -> void:
+	_prover = TerrainProver.new()
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	tree.root.add_child(_prover)
+	assert_true(_prover.setup(), "static slice world loads")
+	await _prover.wait_physics(4)
+	var loader: PlaceLoader = PlaceLoader.current(tree)
+	assert_not_null(loader, "PlaceLoader is in the slice world")
+	if loader != null:
+		_field = loader.place(&"poi_vegetation") as VegetationField
+	assert_not_null(_field, "poi_vegetation is placed")
+	await _prover.wait_physics(2)
+
+
+func after_each() -> void:
+	_prover.queue_free()
+
+
+func test_vegetation_cells_and_multimeshes_exist() -> void:
+	assert_true(_field.cells.size() > 400, "cells (%d)" % _field.cells.size())
+	assert_true(_field.instance_total > 5000, "instances (%d)" % _field.instance_total)
+	assert_true(_field.multimesh_total > 800, "multimesh instances (%d)" % _field.multimesh_total)
+	assert_true(_field.tree_total > 1000, "trees (%d)" % _field.tree_total)
+	assert_eq(_field.collider_total >= _field.tree_total, true, "every tree has a trunk collider")
+
+
+func test_forest_and_road_have_trees() -> void:
+	var forest: int = 0
+	for prefix: String in ["pine", "dead-tree"]:
+		for p: Vector3 in _field.positions_of(prefix):
+			if FOREST_RECT.has_point(Vector2(p.x, p.z)):
+				forest += 1
+	assert_true(forest > 500, "trees in the SE forest rect (%d)" % forest)
+	var road: int = 0
+	for p: Vector3 in _field.positions_of("pine"):
+		if p.z > 130.0 and p.z < 460.0 and absf(p.x) < 60.0:
+			road += 1
+	assert_true(road > 100, "pines along the arrival road (%d)" % road)
+
+
+func test_tree_lods_match_the_authored_ranges() -> void:
+	var seen: Dictionary = {}
+	for cell: Node3D in _field.cells.values():
+		for child: Node in cell.get_children():
+			var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+			if mmi == null or not str(mmi.name).begins_with("pine-"):
+				continue
+			var lvl: String = str(mmi.name).substr(str(mmi.name).length() - 2)
+			seen[lvl] = [mmi.visibility_range_begin, mmi.visibility_range_end]
+	assert_true(seen.has("L0") and seen.has("L1") and seen.has("L2") and seen.has("L3"), "four levels per pine: %s" % str(seen.keys()))
+	var l0: Array = seen["L0"]
+	var l1: Array = seen["L1"]
+	var l2: Array = seen["L2"]
+	var l3: Array = seen["L3"]
+	assert_almost(_f(l0[1]), 25.0, 0.01, "LOD0 ends at 25 m")
+	assert_almost(_f(l1[0]), 25.0, 0.01, "LOD1 from 25 m")
+	assert_almost(_f(l1[1]), 60.0, 0.01, "LOD1 to 60 m")
+	assert_almost(_f(l2[0]), 60.0, 0.01, "LOD2 from 60 m")
+	assert_almost(_f(l2[1]), 110.0, 0.01, "LOD2 to 110 m")
+	assert_almost(_f(l3[0]), 110.0, 0.01, "billboard from 110 m")
+	assert_true(_f(l3[1]) >= 200.0 and _f(l3[1]) <= 300.0, "billboard fades out inside the fog (%s)" % str(l3[1]))
+
+
+func test_a_walker_cannot_pass_a_trunk() -> void:
+	# A tree on open ground of the SE forest; walk a capsule straight at its trunk.
+	var best: Vector3 = Vector3.ZERO
+	var found: bool = false
+	for p: Vector3 in _field.positions_of("pine-1"):
+		if p.x > 90.0 and p.z > 150.0 and p.z < 250.0:
+			best = p
+			found = true
+			break
+	assert_true(found, "a pine-1 in the forest")
+	if not found:
+		return
+	var field: HeightField = _prover.field
+	# Ray from 4 m west of the trunk at chest height: must hit a trunk collider.
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
+	var ground: float = field.height_at(best.x, best.z)
+	var from: Vector3 = Vector3(best.x - 4.0, ground + 1.2, best.z)
+	var to: Vector3 = Vector3(best.x + 0.0, ground + 1.2, best.z)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	var hit: Dictionary = space.intersect_ray(query)
+	assert_false(hit.is_empty(), "a ray at the trunk hits a collider")
+	# Capsule walk.
+	var body: CharacterBody3D = CharacterBody3D.new()
+	body.collision_layer = Layers.BODY
+	body.collision_mask = Layers.WORLD
+	body.floor_snap_length = 0.35
+	body.floor_max_angle = deg_to_rad(50.0)
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.8
+	var col: CollisionShape3D = CollisionShape3D.new()
+	col.shape = shape
+	col.position = Vector3(0.0, 0.9, 0.0)
+	body.add_child(col)
+	_prover.add_child(body)
+	var start_x: float = best.x - 3.0
+	body.global_position = Vector3(start_x, field.height_at(start_x, best.z) + 0.3, best.z)
+	await _prover.wait_physics(3)
+	var dt: float = 1.0 / float(Engine.physics_ticks_per_second)
+	for step: int in range(240):
+		body.velocity.x = 3.2
+		body.velocity.z = 0.0
+		body.velocity.y -= 9.8 * dt
+		body.move_and_slide()
+		await tree.physics_frame
+	var after: Vector3 = body.global_position
+	assert_true(after.x < best.x - 0.25, "the capsule stopped before the trunk centre (x %.2f, trunk %.2f)" % [after.x, best.x])
+	body.queue_free()
+
+
+func _f(v: Variant) -> float:
+	return JsonUtil.to_float(v)

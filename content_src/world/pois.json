@@ -182,6 +182,13 @@
    "x": 0,
    "z": 470,
    "radius": 12
+  },
+  {
+   "id": "poi_vegetation",
+   "type": "vegetation",
+   "x": 0,
+   "z": 0,
+   "radius": 0
   }
  ]
 }

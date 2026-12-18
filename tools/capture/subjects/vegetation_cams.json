@@ -1,0 +1,167 @@
+[
+ {
+  "name": "road_460_day",
+  "position": [
+   0,
+   12.3,
+   460
+  ],
+  "look_at": [
+   -2,
+   9.24,
+   380
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "road_460_1830",
+  "position": [
+   0,
+   12.3,
+   460
+  ],
+  "look_at": [
+   -2,
+   9.24,
+   380
+  ],
+  "hour": 18.5,
+  "fov": 70
+ },
+ {
+  "name": "road_300_day",
+  "position": [
+   6,
+   5.93,
+   300
+  ],
+  "look_at": [
+   0,
+   5.06,
+   230
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "road_300_1830",
+  "position": [
+   6,
+   5.93,
+   300
+  ],
+  "look_at": [
+   0,
+   5.06,
+   230
+  ],
+  "hour": 18.5,
+  "fov": 70
+ },
+ {
+  "name": "road_380_1830",
+  "position": [
+   3,
+   9.28,
+   390
+  ],
+  "look_at": [
+   6,
+   7.24,
+   320
+  ],
+  "hour": 18.5,
+  "fov": 70
+ },
+ {
+  "name": "crossroads_day",
+  "position": [
+   -1,
+   4.69,
+   236
+  ],
+  "look_at": [
+   0,
+   5.33,
+   196
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "crossroads_60m",
+  "position": [
+   2,
+   5.47,
+   256
+  ],
+  "look_at": [
+   0,
+   5.33,
+   196
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "crossroads_night",
+  "position": [
+   3,
+   4.95,
+   226
+  ],
+  "look_at": [
+   0,
+   4.93,
+   196
+  ],
+  "hour": 23.0,
+  "fov": 70
+ },
+ {
+  "name": "forest_edge_day",
+  "position": [
+   114,
+   8.08,
+   210
+  ],
+  "look_at": [
+   190,
+   36.51,
+   232
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "forest_inside_day",
+  "position": [
+   150,
+   20.32,
+   232
+  ],
+  "look_at": [
+   190,
+   40.52,
+   250
+  ],
+  "hour": 12.0,
+  "fov": 70
+ },
+ {
+  "name": "forest_inside_night",
+  "position": [
+   150,
+   20.32,
+   232
+  ],
+  "look_at": [
+   190,
+   40.52,
+   250
+  ],
+  "hour": 23.0,
+  "fov": 70
+ }
+]

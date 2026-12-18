@@ -1,0 +1,77 @@
+[
+ {
+  "name": "overview_top",
+  "position": [
+   70,
+   190.0,
+   300
+  ],
+  "look_at": [
+   0,
+   0.56,
+   40
+  ],
+  "hour": 12.0,
+  "fov": 60
+ },
+ {
+  "name": "overview_se",
+  "position": [
+   -40,
+   90.0,
+   160
+  ],
+  "look_at": [
+   150,
+   21.73,
+   250
+  ],
+  "hour": 12.0,
+  "fov": 60
+ },
+ {
+  "name": "overview_road",
+  "position": [
+   0,
+   60.0,
+   520
+  ],
+  "look_at": [
+   0,
+   3.49,
+   250
+  ],
+  "hour": 12.0,
+  "fov": 60
+ },
+ {
+  "name": "crossroads_30m_nofog",
+  "position": [
+   -1,
+   5.2,
+   228
+  ],
+  "look_at": [
+   2,
+   3.5,
+   196
+  ],
+  "hour": 12.0,
+  "fov": 65
+ },
+ {
+  "name": "crossroads_60m_nofog",
+  "position": [
+   -3,
+   6.0,
+   258
+  ],
+  "look_at": [
+   2,
+   3.0,
+   196
+  ],
+  "hour": 12.0,
+  "fov": 65
+ }
+]
