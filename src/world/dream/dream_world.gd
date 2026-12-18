@@ -139,7 +139,9 @@ func _on_station(station: DreamStation) -> void:
 	_say(station.line_key)
 	station_used.emit(stations.find(station))
 	if used >= stations.size() and not is_finished:
-		await get_tree().create_timer(outro_delay_s).timeout
+		await get_tree().create_timer(outro_delay_s, false).timeout
+		if not is_inside_tree():
+			return
 		_finish()
 
 

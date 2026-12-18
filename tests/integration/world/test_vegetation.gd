@@ -50,12 +50,14 @@ func test_forest_and_road_have_trees() -> void:
 
 func test_tree_lods_match_the_authored_ranges() -> void:
 	var seen: Dictionary = {}
-	for cell: Node3D in _field.cells.values():
+	var holders: Array = _field.cells.values()
+	holders.append(_field.coarse_node)
+	for cell: Node3D in holders:
 		for child: Node in cell.get_children():
 			var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
-			if mmi == null or not str(mmi.name).begins_with("pine-"):
+			if mmi == null or not str(mmi.name).begins_with("pine-1_L"):
 				continue
-			var lvl: String = str(mmi.name).substr(str(mmi.name).length() - 2)
+			var lvl: String = str(mmi.name).substr(str(mmi.name).find("_L") + 1, 2)
 			seen[lvl] = [mmi.visibility_range_begin, mmi.visibility_range_end]
 	assert_true(seen.has("L0") and seen.has("L1") and seen.has("L2") and seen.has("L3"), "four levels per pine: %s" % str(seen.keys()))
 	var l0: Array = seen["L0"]
@@ -63,9 +65,9 @@ func test_tree_lods_match_the_authored_ranges() -> void:
 	var l2: Array = seen["L2"]
 	var l3: Array = seen["L3"]
 	assert_almost(_f(l0[1]), 25.0, 0.01, "LOD0 ends at 25 m")
-	assert_almost(_f(l1[0]), 25.0, 0.01, "LOD1 from 25 m")
+	assert_almost(_f(l1[0]), 25.0 - VegetationField.COARSE_BEGIN_SHIFT, 0.01, "LOD1 from 25 m minus the coarse-cell shift (no hole after LOD0)")
 	assert_almost(_f(l1[1]), 60.0, 0.01, "LOD1 to 60 m")
-	assert_almost(_f(l2[0]), 60.0, 0.01, "LOD2 from 60 m")
+	assert_almost(_f(l2[0]), 60.0, 0.01, "LOD2 from 60 m (same cells as LOD1)")
 	assert_almost(_f(l2[1]), 110.0, 0.01, "LOD2 to 110 m")
 	assert_almost(_f(l3[0]), 110.0, 0.01, "billboard from 110 m")
 	assert_true(_f(l3[1]) >= 200.0 and _f(l3[1]) <= 300.0, "billboard fades out inside the fog (%s)" % str(l3[1]))
@@ -120,6 +122,58 @@ func test_a_walker_cannot_pass_a_trunk() -> void:
 	var after: Vector3 = body.global_position
 	assert_true(after.x < best.x - 0.25, "the capsule stopped before the trunk centre (x %.2f, trunk %.2f)" % [after.x, best.x])
 	body.queue_free()
+
+
+func test_rock_colliders_are_no_taller_than_their_mesh() -> void:
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(VegetationField.RECIPE_PATH))
+	var infos: Dictionary = JsonUtil.get_dict(recipe, "species")
+	var checked: int = 0
+	for species_name: Variant in _field.species.keys():
+		var info: Dictionary = _field.species[species_name]
+		if info["kind"] != "rock":
+			continue
+		var packed: PackedScene = load(JsonUtil.get_string(JsonUtil.get_dict(infos, str(species_name)), "mesh")) as PackedScene
+		var root: Node3D = packed.instantiate() as Node3D
+		var mi: MeshInstance3D = VegetationField._first_mesh(root)
+		var mesh_h: float = (VegetationField._relative_transform(mi, root) * mi.mesh.get_aabb()).size.y
+		root.free()
+		var scale_range: Array = JsonUtil.get_array(JsonUtil.get_dict(infos, str(species_name)), "scale")
+		var max_scale: float = 1.0 if scale_range.size() < 2 else JsonUtil.to_float(scale_range[1])
+		var tallest: float = _field.collider_max_height.get(species_name, 0.0)
+		assert_true(tallest > 0.0, "%s has colliders" % species_name)
+		assert_true(tallest <= mesh_h * max_scale + 0.1, "%s collider %.2f m vs mesh %.2f m x %.2f" % [species_name, tallest, mesh_h, max_scale])
+		checked += 1
+	assert_true(checked >= 3, "rock species checked (%d)" % checked)
+
+
+func test_tree_colliders_follow_the_trunk_shape_offset() -> void:
+	var packed: PackedScene = load("res://scenes/props/nature/pine-1.tscn") as PackedScene
+	var root: Node3D = packed.instantiate() as Node3D
+	var shape_node: Node3D = root.get_node("Trunk/Shape") as Node3D
+	var want: Vector3 = VegetationField._relative_transform(shape_node, root).origin
+	root.free()
+	var info: Dictionary = _field.species["pine-1"]
+	var got: Vector3 = info["offset"]
+	assert_true(got.distance_to(want) < 0.001, "collider offset %s matches the Trunk/Shape node %s" % [got, want])
+
+
+func test_multimesh_node_count_stays_low() -> void:
+	assert_true(_field.multimesh_total <= 2600, "MultiMeshInstance3D count %d (was 3700 before the coarse cells)" % _field.multimesh_total)
+
+
+func test_coarse_levels_cover_every_tree() -> void:
+	var l2: int = 0
+	var l3: int = 0
+	for child: Node in _field.coarse_node.get_children():
+		var mmi: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if str(mmi.name).begins_with("pine-"):
+			if str(mmi.name).contains("_L2_"):
+				l2 += mmi.multimesh.instance_count
+			elif str(mmi.name).contains("_L3_"):
+				l3 += mmi.multimesh.instance_count
+	var pines: int = _field.positions_of("pine").size()
+	assert_eq(l2, pines, "every pine has a LOD2 instance")
+	assert_eq(l3, pines, "every pine has a billboard")
 
 
 func _f(v: Variant) -> float:

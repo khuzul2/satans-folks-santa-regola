@@ -27,6 +27,8 @@ var wake_yaw: float = 0.0
 var ground_y: Callable = Callable()
 var dream_node: Node = null          # the Dream scene or the placeholder while it is up
 var used_placeholder: bool = false
+## Which Dream scene to try first; tests point it at a missing path to exercise the placeholder.
+var dream_scene_path: String = DREAM_SCENE_PATH
 
 
 ## Called by the bed (SleepSpot.slept). Ignored outside ARRIVAL: beds are the only way to sleep, and the
@@ -54,8 +56,8 @@ func _run() -> void:
 
 
 func _play_dream() -> void:
-	var real: bool = ResourceLoader.exists(DREAM_SCENE_PATH)
-	var path: String = DREAM_SCENE_PATH if real else DREAM_PLACEHOLDER_PATH
+	var real: bool = ResourceLoader.exists(dream_scene_path)
+	var path: String = dream_scene_path if real else DREAM_PLACEHOLDER_PATH
 	var node: Node = (load(path) as PackedScene).instantiate()
 	if real and not node.has_signal(&"finished"):
 		Log.error(&"meta", &"dream_scene_without_finished", {"path": path})

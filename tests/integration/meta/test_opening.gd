@@ -76,6 +76,7 @@ func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
 	dream.skip()      # the three stations are proved in tests/integration/world/test_dream.gd
 	await _frames(40)
 	assert_eq(op.stage, OpeningDirector.Stage.DONE)
+	assert_false(_main.player.scripted, "the player has the controls back (real dream)")
 	assert_eq(Clock.day(), 1)
 	assert_almost(Clock.now_hours(), 5.0, 0.05)
 	assert_false(Clock.is_held(), "clock released")
@@ -91,6 +92,23 @@ func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
 	assert_true(face.dot(want) > 0.95, "faces into the room")
 	assert_almost(_main.fade.alpha(), 0.0, 0.01, "screen clear")
 	assert_false(_main.sleep_spot.interactable.enabled, "the opening bed is spent")
+
+
+func test_placeholder_dream_path_wakes_and_frees_the_player() -> void:
+	var op: OpeningDirector = _main.opening
+	op.dream_scene_path = "res://scenes/world/poi/__missing_dream__.tscn"
+	_main.sleep_spot.interactable.trigger(_main.player)
+	await _frames(40)
+	assert_true(op.used_placeholder, "the placeholder is used")
+	assert_true(Clock.is_held(), "clock held")
+	var node: Node = op.dream_node
+	assert_not_null(node)
+	node.emit_signal(&"finished")
+	await _frames(60)
+	assert_eq(op.stage, OpeningDirector.Stage.DONE)
+	assert_false(_main.player.scripted, "the player has the controls back (placeholder)")
+	assert_false(Clock.is_held(), "clock released")
+	assert_eq(Clock.day(), 1)
 
 
 func test_the_opening_uses_the_inn_bed() -> void:
@@ -122,6 +140,33 @@ func test_pausing_stops_the_clock() -> void:
 	assert_false(_tree.paused)
 	await _frames(60)
 	assert_true(Clock.now_hours() > before, "clock runs again")
+
+
+func test_closing_the_pause_menu_restores_the_previous_mouse_mode() -> void:
+	# The display server of a headless run ignores some modes, so compare with what the Input singleton reports.
+	var before: Input.MouseMode = Input.mouse_mode
+	_main.pause_menu.open()
+	assert_eq(_main.pause_menu.previous_mouse_mode, before, "open() remembers the mode")
+	assert_eq(Input.mouse_mode, Input.MOUSE_MODE_VISIBLE)
+	_main.pause_menu.close()
+	assert_eq(Input.mouse_mode, before, "close() restores it instead of forcing CAPTURED")
+
+
+func test_overlapping_fades_both_complete() -> void:
+	var fade: FadeOverlay = _main.fade
+	var done: Array[int] = [0]
+	var first: Callable = func() -> void:
+		await fade.fade_to(1.0, 0.5)
+		done[0] += 1
+	var second: Callable = func() -> void:
+		await fade.fade_to(0.0, 0.1)
+		done[0] += 10
+	first.call()
+	await _frames(3)
+	second.call()
+	await _frames(30)
+	assert_eq(done[0], 11, "both awaiters resumed")
+	assert_almost(fade.alpha(), 0.0, 0.01)
 
 
 func test_prompt_follows_focus_and_stamina_shows_only_when_spent() -> void:

@@ -2,6 +2,9 @@ class_name FadeOverlay
 extends CanvasLayer
 ## Full-screen black. `fade_to(alpha, seconds)` can be awaited. Above every other layer; keeps running while paused.
 
+## Emitted when a fade ends, finished or superseded by another fade or set_alpha (a killed Tween never emits `finished`).
+signal fade_done
+
 const LAYER_TOP: int = 100
 
 var rect: ColorRect
@@ -24,18 +27,33 @@ func alpha() -> float:
 
 
 func set_alpha(a: float) -> void:
-	if _tween != null:
-		_tween.kill()
+	_kill_tween()
 	rect.modulate.a = clampf(a, 0.0, 1.0)
 
 
-## Fades to `target_alpha` over `seconds`; the returned signal-less coroutine completes when done.
-func fade_to(target_alpha: float, seconds: float) -> void:
+func _kill_tween() -> void:
 	if _tween != null:
+		var running: bool = _tween.is_valid()
 		_tween.kill()
+		_tween = null
+		if running:
+			fade_done.emit()
+
+
+## Fades to `target_alpha` over `seconds`; the returned coroutine completes when done (or superseded).
+func fade_to(target_alpha: float, seconds: float) -> void:
+	_kill_tween()
 	if seconds <= 0.0:
 		rect.modulate.a = target_alpha
 		return
-	_tween = create_tween()
-	_tween.tween_property(rect, "modulate:a", target_alpha, seconds)
-	await _tween.finished
+	var tw: Tween = create_tween()
+	_tween = tw
+	tw.tween_property(rect, "modulate:a", target_alpha, seconds)
+	tw.finished.connect(_on_tween_finished.bind(tw))
+	await fade_done
+
+
+func _on_tween_finished(tw: Tween) -> void:
+	if tw == _tween:
+		_tween = null
+	fade_done.emit()

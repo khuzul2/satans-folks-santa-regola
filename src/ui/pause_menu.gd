@@ -18,6 +18,7 @@ var settings_page: VBoxContainer
 var resume_button: Button
 var back_button: Button
 var _open: bool = false
+var previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func open() -> void:
 	root.visible = true
 	_show_main()
 	get_tree().paused = true
+	previous_mouse_mode = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	opened.emit()
 
@@ -85,7 +87,7 @@ func close() -> void:
 	root.visible = false
 	Settings.save_settings()
 	get_tree().paused = false
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode = previous_mouse_mode
 	closed.emit()
 
 

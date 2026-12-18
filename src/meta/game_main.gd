@@ -39,7 +39,7 @@ func _ready() -> void:
 	Settings.load_settings()
 	PauseMenu.apply_volume()
 	Clock.hold(LOADING, true)
-	_field = HeightField.load_default()
+	_field = HeightField.shared()
 	_build_world()
 	_build_player()
 	_build_sleep_spot()

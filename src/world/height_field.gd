@@ -31,6 +31,16 @@ static func load_files(height_path: String, holes_path: String, extra_holes_path
 	return field
 
 
+static var _shared: HeightField = null
+
+
+## One cached read-only default field (no test holes) for runtime callers; `load_default` gives a fresh copy.
+static func shared() -> HeightField:
+	if _shared == null:
+		_shared = load_default()
+	return _shared
+
+
 ## `include_test_holes` adds test_holes.json; only the physics proofs ask for it.
 static func load_default(include_test_holes: bool = false) -> HeightField:
 	var extra: String = TerrainConsts.TEST_HOLES_PATH if include_test_holes else ""
