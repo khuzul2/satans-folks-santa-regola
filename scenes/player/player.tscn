@@ -1,8 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://src/player/player_input.gd" id="2"]
 [ext_resource type="Resource" path="res://content/moves/player_tuning.tres" id="3"]
+[ext_resource type="Script" path="res://src/world/player_interactor.gd" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="Capsule"]
 radius = 0.3
@@ -32,3 +33,6 @@ near = 0.05
 
 [node name="PlayerInput" type="Node" parent="."]
 script = ExtResource("2")
+
+[node name="PlayerInteractor" type="Node" parent="."]
+script = ExtResource("4")
