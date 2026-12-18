@@ -1,0 +1,213 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/container.tscn" id="cont"]
+
+[sub_resource type="StandardMaterial3D" id="Grey"]
+albedo_color = Color(0.55, 0.55, 0.52, 1)
+
+[sub_resource type="BoxShape3D" id="S0"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxMesh" id="M0"]
+material = SubResource("Grey")
+size = Vector3(60, 1, 60)
+
+[sub_resource type="BoxShape3D" id="S1"]
+size = Vector3(5.5, 3.0, 0.2)
+
+[sub_resource type="BoxMesh" id="M1"]
+material = SubResource("Grey")
+size = Vector3(5.5, 3.0, 0.2)
+
+[sub_resource type="BoxShape3D" id="S2"]
+size = Vector3(5.5, 3.0, 0.2)
+
+[sub_resource type="BoxMesh" id="M2"]
+material = SubResource("Grey")
+size = Vector3(5.5, 3.0, 0.2)
+
+[sub_resource type="BoxShape3D" id="S3"]
+size = Vector3(2.5, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxMesh" id="M3"]
+material = SubResource("Grey")
+size = Vector3(2.5, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxShape3D" id="S4"]
+size = Vector3(5.0, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxMesh" id="M4"]
+material = SubResource("Grey")
+size = Vector3(5.0, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxShape3D" id="S5"]
+size = Vector3(2.5, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxMesh" id="M5"]
+material = SubResource("Grey")
+size = Vector3(2.5, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxShape3D" id="S6"]
+size = Vector3(12, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxMesh" id="M6"]
+material = SubResource("Grey")
+size = Vector3(12, 3.0, 0.1999999999999993)
+
+[sub_resource type="BoxShape3D" id="S7"]
+size = Vector3(0.1999999999999993, 3.0, 12)
+
+[sub_resource type="BoxMesh" id="M7"]
+material = SubResource("Grey")
+size = Vector3(0.1999999999999993, 3.0, 12)
+
+[sub_resource type="BoxShape3D" id="S8"]
+size = Vector3(0.1999999999999993, 3.0, 12)
+
+[sub_resource type="BoxMesh" id="M8"]
+material = SubResource("Grey")
+size = Vector3(0.1999999999999993, 3.0, 12)
+
+[node name="InteractYard" type="Node3D"]
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 20, 0)
+
+[node name="Ground" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -6)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("S0")
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("M0")
+
+[node name="Walls" type="Node3D" parent="."]
+
+[node name="FrontL" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.25, 1.5, 0.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/FrontL"]
+shape = SubResource("S1")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/FrontL"]
+mesh = SubResource("M1")
+
+[node name="FrontR" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.25, 1.5, 0.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/FrontR"]
+shape = SubResource("S2")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/FrontR"]
+mesh = SubResource("M2")
+
+[node name="PartL" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.75, 1.5, -6.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/PartL"]
+shape = SubResource("S3")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/PartL"]
+mesh = SubResource("M3")
+
+[node name="PartM" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, -6.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/PartM"]
+shape = SubResource("S4")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/PartM"]
+mesh = SubResource("M4")
+
+[node name="PartR" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.75, 1.5, -6.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/PartR"]
+shape = SubResource("S5")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/PartR"]
+mesh = SubResource("M5")
+
+[node name="Back" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, -12.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/Back"]
+shape = SubResource("S6")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/Back"]
+mesh = SubResource("M6")
+
+[node name="SideW" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0, 1.5, -6.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/SideW"]
+shape = SubResource("S7")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/SideW"]
+mesh = SubResource("M7")
+
+[node name="SideE" type="StaticBody3D" parent="Walls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.0, 1.5, -6.0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Walls/SideE"]
+shape = SubResource("S8")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walls/SideE"]
+mesh = SubResource("M8")
+
+[node name="DoorA" parent="." instance=ExtResource("door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0)
+door_id = &"door_yard_front"
+
+[node name="DoorB" parent="." instance=ExtResource("door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -6)
+door_id = &"door_yard_simple"
+locked = true
+strength = 0
+
+[node name="DoorC" parent="." instance=ExtResource("door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -6)
+door_id = &"door_yard_strong"
+locked = true
+key_id = &"key_yard_strong"
+strength = 1
+
+[node name="Cabinet" parent="." instance=ExtResource("cont")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -3)
+container_id = &"container_yard_cabinet"
+contents = Dictionary[String, int]({
+"key_yard_strong": 1
+})
+
+[node name="Chest" parent="." instance=ExtResource("cont")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -3)
+container_id = &"container_yard_chest"
+contents = Dictionary[String, int]({
+"candle": 2
+})
+locked = true
+strength = 0
+size = Vector3(0.9, 0.6, 0.6)
+
+[node name="Start" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.02, 8)

@@ -1,0 +1,6 @@
+keys,en
+PROMPT_DOOR_OPEN,Open
+PROMPT_DOOR_CLOSE,Close
+PROMPT_UNLOCK,Unlock
+PROMPT_PICK,Pick the lock (hold)
+PROMPT_TAKE,Take
