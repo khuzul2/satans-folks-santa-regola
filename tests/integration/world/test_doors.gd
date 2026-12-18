@@ -37,7 +37,8 @@ func _spawn(at: Vector3) -> void:
 	_root.add_child(_yard)
 	_p = (load(PLAYER) as PackedScene).instantiate() as Player
 	_root.add_child(_p)
-	_p.add_child(PlayerInteractor.new())
+	if _interactor() == null:
+		_p.add_child(PlayerInteractor.new())
 	_p.global_position = at
 	_p.feed(PlayerCommand.new())
 	_prompts.clear()
