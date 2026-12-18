@@ -192,6 +192,44 @@ func test_the_suns_light_mask_is_restored() -> void:
 	assert_eq(ctrl.sun.light_cull_mask, before, "sun mask restored")
 
 
+func test_the_look_is_up_while_dreaming_and_gone_on_waking() -> void:
+	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
+	var tuning_before: PlayerTuning = _main.player.tuning
+	var bob_before: float = tuning_before.bob_frequency
+	var dream: DreamWorld = await _sleep()
+	await _frames(10)
+	assert_eq(ctrl.override_depth(), 1, "the Dream's environment is pushed")
+	assert_true(ctrl.world_environment.environment == dream.dream_environment, "the Dream's environment is shown")
+	assert_not_null(dream.post, "the post-process is up")
+	assert_eq(_tree.get_nodes_in_group(DreamPost.GROUP).size(), 1, "one DreamPost")
+	assert_not_null(dream.reflection, "the mirror viewport exists")
+	assert_almost(_main.player.tuning.bob_frequency, bob_before * DreamWorld.DREAM_BOB_FREQUENCY_MUL, 0.0001, "slower footstep cadence")
+	assert_almost(tuning_before.bob_frequency, bob_before, 0.0001, "the shared tuning resource is untouched")
+	dream.skip()
+	await _frames(60)
+	assert_eq(ctrl.override_depth(), 0, "the environment override is popped on waking")
+	assert_true(ctrl.world_environment.environment == ctrl.environment, "the world environment is back")
+	assert_eq(_tree.get_nodes_in_group(DreamPost.GROUP).size(), 0, "the post-process is gone")
+	assert_true(_main.player.tuning == tuning_before, "the player's tuning is back")
+
+
+func test_both_looks_build_and_leave_nothing_behind() -> void:
+	var ctrl: WorldEnvironmentController = WorldEnvironmentController.current()
+	for kind: DreamLook.Kind in [DreamLook.Kind.MIRROR, DreamLook.Kind.SMOKE]:
+		var dream: DreamWorld = (load(DreamWorld.SCENE_PATH) as PackedScene).instantiate() as DreamWorld
+		dream.look = kind
+		_main.add_child(dream)
+		dream.enter(_main.player)
+		await _frames(5)
+		assert_eq(ctrl.override_depth(), 1, "override up for %s" % DreamLook.kind_name(kind))
+		assert_eq(dream.dressing.fragments.size() > 0, kind == DreamLook.Kind.SMOKE, "fragments only in the smoke look")
+		dream.leave()
+		dream.queue_free()
+		await _frames(5)
+		assert_eq(ctrl.override_depth(), 0, "override gone after %s" % DreamLook.kind_name(kind))
+		assert_true(_main.world.visible, "overworld shown again")
+
+
 func _assert_woke_at_the_inn(dream: Variant) -> void:
 	assert_eq(_main.opening.stage, OpeningDirector.Stage.DONE)
 	assert_false(_main.player.scripted, "the player has the controls back")
