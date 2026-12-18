@@ -1,0 +1,86 @@
+class_name StateFree
+extends PlayerStateBase
+## Walk, sprint, crouch, jump and mantle (game-design.md 3).
+
+var _mantle_t: float = -1.0
+var _mantle_from: Vector3 = Vector3.ZERO
+var _mantle_to: Vector3 = Vector3.ZERO
+
+
+func is_mantling() -> bool:
+	return _mantle_t >= 0.0
+
+
+func enter(_from_id: int) -> void:
+	_mantle_t = -1.0
+
+
+func physics_update(delta: float, cmd: PlayerCommand) -> int:
+	var t: PlayerTuning = player.tuning
+	if is_mantling():
+		_update_mantle(delta)
+		return PlayerFsm.NO_CHANGE
+
+	var buffer: InputBuffer = player.input.buffer
+	var wounds: int = Game.state.player.wound_points
+
+	# Stance.
+	player.set_crouched(cmd.is_held(InputActions.CROUCH))
+	var wants_sprint: bool = cmd.is_held(InputActions.SPRINT) and cmd.move.y > 0.1 and not player.crouched
+	var may_sprint: bool = not player.stamina.is_winded() and PlayerRules.can_sprint(t, wounds)
+	player.set_sprinting(wants_sprint and may_sprint)
+
+	# Dodge.
+	if buffer.has(InputActions.DODGE) and player.request_state(PlayerFsm.Id.DODGE):
+		buffer.consume(InputActions.DODGE)
+		return PlayerFsm.NO_CHANGE
+
+	# Jump or mantle.
+	if buffer.has(InputActions.JUMP_MANTLE) and not player.crouched:
+		if _try_mantle():
+			buffer.consume(InputActions.JUMP_MANTLE)
+			return PlayerFsm.NO_CHANGE
+		if player.can_jump():
+			buffer.consume(InputActions.JUMP_MANTLE)
+			player.jump()
+
+	# Horizontal motion.
+	var wish: Vector3 = player.global_transform.basis * Vector3(cmd.move.x, 0.0, -cmd.move.y)
+	wish.y = 0.0
+	var target: float = PlayerRules.target_speed(t, player.crouched, player.sprinting, wounds, Soul.modifier(&"sprint_speed"))
+	player.accelerate_to(wish * target, delta)
+	player.apply_gravity(delta)
+	player.move_with_steps(delta)
+	player.after_move(delta)
+	return PlayerFsm.NO_CHANGE
+
+
+func _try_mantle() -> bool:
+	var ledge: LedgeProbe.Result = LedgeProbe.find(player)
+	if not ledge.found:
+		return false
+	_mantle_from = player.global_position
+	_mantle_to = ledge.target
+	_mantle_t = 0.0
+	player.velocity = Vector3.ZERO
+	player.set_sprinting(false)
+	player.mantle_started.emit(ledge.height)
+	return true
+
+
+func _update_mantle(delta: float) -> void:
+	var dur: float = player.tuning.mantle_duration
+	_mantle_t += delta
+	var k: float = clampf(_mantle_t / dur, 0.0, 1.0)
+	var up_part: float = clampf(k / 0.6, 0.0, 1.0)
+	var fwd_part: float = clampf((k - 0.6) / 0.4, 0.0, 1.0)
+	var pos: Vector3 = _mantle_from
+	pos.y = lerpf(_mantle_from.y, _mantle_to.y, up_part)
+	pos.x = lerpf(_mantle_from.x, _mantle_to.x, fwd_part)
+	pos.z = lerpf(_mantle_from.z, _mantle_to.z, fwd_part)
+	player.global_position = pos
+	player.velocity = Vector3.ZERO
+	player.update_head(delta, 0.0)
+	if k >= 1.0:
+		_mantle_t = -1.0
+		player.global_position = _mantle_to
