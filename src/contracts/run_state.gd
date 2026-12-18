@@ -1,0 +1,102 @@
+class_name RunState
+extends RefCounted
+## One character's run (architecture.md 9).
+
+const SIN_COUNT: int = 4
+
+var sins: Array[int] = [0, 0, 0, 0]                  # index = Enums.Sin, 0 to 6
+var last_ceded: Array[float] = [-1.0, -1.0, -1.0, -1.0]   # absolute in-game hours, -1 = never
+var marks: Dictionary[StringName, int] = {}          # mark id -> stage
+var standing_hundredths: int = 0                     # -200 to 200
+var shadow_points: int = 0
+var shadow_start: int = 1                            # Shadow level this run started at
+var deed_counts: Dictionary[String, int] = {}        # "deed_id:subject_id" -> n
+var deed_last: Dictionary[String, float] = {}        # same key -> absolute in-game hours
+var cap_totals: Dictionary[StringName, int] = {}     # cap group -> points booked
+var murder_ire_day: int = -1                         # day of the last murder Ire stain
+var truths_found: Array[StringName] = []
+var truths_spoken: Array[StringName] = []
+var formula_halves: Array[StringName] = []
+var flags: Dictionary[StringName, int] = {}          # story flags and counters, 1 = set
+var village_fear: float = 0.0
+var scapegoated: bool = false
+var temptation_ready_at: float = 0.0                 # absolute in-game hours
+var temptations_today: int = 0
+var effects: Array[Dictionary] = []                  # [{"id": String, "ends_at": float}]
+var ending: int = -1                                 # Enums.Ending, -1 = none chosen
+
+
+func to_dict() -> Dictionary:
+	var counts: Dictionary = {}
+	for k: String in deed_counts:
+		counts[k] = deed_counts[k]
+	var lasts: Dictionary = {}
+	for k: String in deed_last:
+		lasts[k] = deed_last[k]
+	var fx: Array = []
+	for e: Dictionary in effects:
+		fx.append(e.duplicate(true))
+	var sin_arr: Array = []
+	for s: int in sins:
+		sin_arr.append(s)
+	var ceded_arr: Array = []
+	for t: float in last_ceded:
+		ceded_arr.append(t)
+	return {
+		"sins": sin_arr,
+		"last_ceded": ceded_arr,
+		"marks": JsonUtil.int_dict_to_json(marks),
+		"standing_hundredths": standing_hundredths,
+		"shadow_points": shadow_points,
+		"shadow_start": shadow_start,
+		"deed_counts": counts,
+		"deed_last": lasts,
+		"cap_totals": JsonUtil.int_dict_to_json(cap_totals),
+		"murder_ire_day": murder_ire_day,
+		"truths_found": JsonUtil.names_to_array(truths_found),
+		"truths_spoken": JsonUtil.names_to_array(truths_spoken),
+		"formula_halves": JsonUtil.names_to_array(formula_halves),
+		"flags": JsonUtil.int_dict_to_json(flags),
+		"village_fear": village_fear,
+		"scapegoated": scapegoated,
+		"temptation_ready_at": temptation_ready_at,
+		"temptations_today": temptations_today,
+		"effects": fx,
+		"ending": ending,
+	}
+
+
+static func from_dict(d: Dictionary) -> RunState:
+	var out: RunState = RunState.new()
+	var sin_arr: Array = JsonUtil.get_array(d, "sins")
+	for i: int in mini(sin_arr.size(), SIN_COUNT):
+		out.sins[i] = JsonUtil.to_int(sin_arr[i])
+	var ceded_arr: Array = JsonUtil.get_array(d, "last_ceded")
+	for i: int in mini(ceded_arr.size(), SIN_COUNT):
+		out.last_ceded[i] = JsonUtil.to_float(ceded_arr[i])
+	out.marks = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "marks"))
+	out.standing_hundredths = JsonUtil.get_int(d, "standing_hundredths")
+	out.shadow_points = JsonUtil.get_int(d, "shadow_points")
+	out.shadow_start = JsonUtil.get_int(d, "shadow_start", 1)
+	var counts: Dictionary = JsonUtil.get_dict(d, "deed_counts")
+	for k: Variant in counts:
+		out.deed_counts[str(k)] = JsonUtil.to_int(counts[k])
+	var lasts: Dictionary = JsonUtil.get_dict(d, "deed_last")
+	for k: Variant in lasts:
+		out.deed_last[str(k)] = JsonUtil.to_float(lasts[k])
+	out.cap_totals = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "cap_totals"))
+	out.murder_ire_day = JsonUtil.get_int(d, "murder_ire_day", -1)
+	out.truths_found = JsonUtil.names_from_array(JsonUtil.get_array(d, "truths_found"))
+	out.truths_spoken = JsonUtil.names_from_array(JsonUtil.get_array(d, "truths_spoken"))
+	out.formula_halves = JsonUtil.names_from_array(JsonUtil.get_array(d, "formula_halves"))
+	out.flags = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "flags"))
+	out.village_fear = JsonUtil.get_float(d, "village_fear")
+	out.scapegoated = JsonUtil.get_bool(d, "scapegoated")
+	out.temptation_ready_at = JsonUtil.get_float(d, "temptation_ready_at")
+	out.temptations_today = JsonUtil.get_int(d, "temptations_today")
+	for v: Variant in JsonUtil.get_array(d, "effects"):
+		if v is Dictionary:
+			var e: Dictionary = v
+			out.effects.append(e.duplicate(true))
+	out.ending = JsonUtil.get_int(d, "ending", -1)
+	return out

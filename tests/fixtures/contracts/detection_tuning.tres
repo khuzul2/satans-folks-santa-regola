@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DetectionTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/detection_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+suspicion_investigate = 40.0
+suspicion_alerted = 100.0
+sight_cone_deg = 110.0
+sight_range_day = 25.0

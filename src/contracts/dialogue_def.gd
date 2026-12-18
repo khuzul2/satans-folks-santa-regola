@@ -1,0 +1,8 @@
+class_name DialogueDef
+extends Resource
+## A dialogue graph (architecture.md 10). Id prefix: dlg_. Compiled from content_src/dialogue/*.json.
+
+@export var id: StringName
+@export var npc_id: StringName
+@export var start_id: StringName
+@export var nodes: Array[DialogueNode] = []

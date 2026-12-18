@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DeedDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/deed_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deed_murder"
+name_key = &"DEED_MURDER_NAME"
+points_unseen = 2
+points_seen = 5
+cap_group = &"murder"
+cap = 30
+standing = -100
+repeat = 5

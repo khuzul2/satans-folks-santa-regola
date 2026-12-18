@@ -1,0 +1,20 @@
+class_name Layers
+extends RefCounted
+## Physics layers (architecture.md 5.5). NUMBER is the 1-based layer number used in
+## project.godot and set_collision_layer_value(); MASK is the bit for collision_layer/mask.
+
+const WORLD_NUMBER: int = 1
+const BODY_NUMBER: int = 2
+const HURTBOX_NUMBER: int = 3
+const INTERACT_NUMBER: int = 4
+const DEBRIS_NUMBER: int = 5
+const DOOR_NUMBER: int = 6
+const WATER_NUMBER: int = 7
+
+const WORLD: int = 1 << 0
+const BODY: int = 1 << 1
+const HURTBOX: int = 1 << 2
+const INTERACT: int = 1 << 3
+const DEBRIS: int = 1 << 4
+const DOOR: int = 1 << 5
+const WATER: int = 1 << 6

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ShadowTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/shadow_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+thresholds = Array[int]([10, 25, 45, 63])
+start_level = 1
+room_break_in_chance = Array[float]([0.15, 0.3, 0.5])

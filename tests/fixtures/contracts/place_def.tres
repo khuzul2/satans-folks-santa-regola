@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"poi_well"
+name_key = &"POI_WELL_NAME"
+chunk = Vector2i(1, 2)
+position = Vector3(10, 0, 20)
+facing = 1.5
+owner_id = &"npc_innkeeper"
+trespass_from = 20.0
+trespass_to = 5.0

@@ -1,0 +1,9 @@
+class_name DialogueChoice
+extends Resource
+## One choice in a dialogue node.
+
+@export var text_key: StringName
+@export var next_id: StringName = &""                # empty ends the conversation
+@export var conditions: Array[Cond] = []
+@export var effects: Array[Eff] = []
+@export var cede_sin: int = -1                       # Enums.Sin that can force this choice; -1 = none

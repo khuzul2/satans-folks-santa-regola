@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="RitualDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/ritual_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rit_first_rite"
+name_key = &"RIT_FIRST_RITE_NAME"
+order = 1
+min_shadow = 2
+chant_s = 30.0
+ingredients = Dictionary[StringName, int]({
+&"ing_chrism": 1
+})
+effect_id = &"eff_first_rite"
+botch_id = &"botch_first_rite"
+formula_halves = Array[StringName]([&"half_a"])

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BarkSet" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/bark_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"brk_innkeeper_greet"
+volume_db = -3.0
+max_distance = 15.0
+weight = 2.0
+subtitle_key = &"BRK_INNKEEPER_GREET"

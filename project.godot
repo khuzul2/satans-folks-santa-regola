@@ -205,6 +205,10 @@ debug_console={
 ])
 }
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation")
+
 [layer_names]
 
 3d_physics/layer_1="world"
