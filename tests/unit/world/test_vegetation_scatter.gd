@@ -1,0 +1,161 @@
+extends TestCase
+## M1-11: the vegetation scatter rules. The committed data file must be exactly what the recipe and seed
+## produce, and every instance obeys the rules: nothing on a road, inside a POI keep-out, on a hole or
+## outside the slice boundary margin. Rules are re-derived here from roads.json, pois.json and holes.
+
+const ROADS_PATH: String = "res://content_src/world/roads.json"
+const POIS_PATH: String = "res://content_src/world/pois.json"
+
+var _field: HeightField
+var _scatter: VegetationScatter
+var _data: Dictionary = {}
+var _items: Array[Dictionary] = []  # {name, x, z}
+
+
+func before_each() -> void:
+	_field = HeightField.load_default()
+	_scatter = VegetationScatter.create(_field)
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VegetationScatter.OUT_PATH))
+	_data = parsed
+	var names: Array = _data["species"]
+	_items.clear()
+	for cell_entry: Variant in JsonUtil.get_array(_data, "cells"):
+		var cell: Dictionary = cell_entry
+		var d: Array = JsonUtil.get_array(cell, "d")
+		var i: int = 0
+		while i + 5 < d.size():
+			_items.append({"name": str(names[JsonUtil.to_int(d[i])]), "x": JsonUtil.to_float(d[i + 1]), "z": JsonUtil.to_float(d[i + 3]),
+					"cx": JsonUtil.get_int(cell, "cx"), "cz": JsonUtil.get_int(cell, "cz")})
+			i += 6
+
+
+func test_setup_loads() -> void:
+	assert_not_null(_field, "height field")
+	assert_not_null(_scatter, "scatter setup")
+	assert_true(_items.size() > 5000, "data has instances (%d)" % _items.size())
+
+
+func test_data_file_is_what_the_recipe_produces() -> void:
+	var count: int = _scatter.scatter()
+	assert_eq(count, JsonUtil.get_int(_data, "count"), "instance count of the committed data")
+	var fresh: String = JSON.stringify(_scatter.to_dictionary())
+	var stored: String = FileAccess.get_file_as_string(VegetationScatter.OUT_PATH)
+	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json")
+
+
+func test_scatter_is_deterministic() -> void:
+	var again: VegetationScatter = VegetationScatter.create(_field)
+	_scatter.scatter()
+	again.scatter()
+	assert_eq(_scatter.out_species, again.out_species, "species identical")
+	assert_eq(_scatter.out_pos, again.out_pos, "positions identical")
+	assert_eq(_scatter.out_scale, again.out_scale, "scales identical")
+
+
+func test_cells_hold_their_instances() -> void:
+	for it: Dictionary in _items:
+		var x: float = it["x"]
+		var z: float = it["z"]
+		assert_eq(floori(x / 16.0), it["cx"], "cell x of %s" % it["name"])
+		assert_eq(floori(z / 16.0), it["cz"], "cell z of %s" % it["name"])
+		if failures.size() > 3:
+			return
+
+
+func test_nothing_on_a_road() -> void:
+	# Brute force against our own 1 m polylines of every road (centre line), not the scatter's index.
+	var roads: Array[Dictionary] = _roads()
+	var checked: int = 0
+	for n: int in range(_items.size()):
+		var it: Dictionary = _items[n]
+		var species_name: String = it["name"]
+		var small: bool = species_name.begins_with("fern") or species_name.begins_with("grass")
+		if small and n % 4 != 0:
+			continue
+		checked += 1
+		var px: float = it["x"]
+		var pz: float = it["z"]
+		var p: Vector2 = Vector2(px, pz)
+		for road: Dictionary in roads:
+			var half: float = road["half"]
+			var pts: PackedVector2Array = road["pts"]
+			for k: int in range(pts.size() - 1):
+				if absf(pts[k].x - p.x) > 30.0 or absf(pts[k].y - p.y) > 30.0:
+					continue
+				var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, pts[k], pts[k + 1]))
+				if d < half + 2.0:
+					fail("%s at (%.1f, %.1f) is %.2f m from %s (needs %.2f)" % [species_name, p.x, p.y, d, road["id"], half + 2.0])
+					return
+	assert_true(checked > 2000, "checked %d instances against the roads" % checked)
+
+
+func test_nothing_inside_a_poi_keep_out() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	var root: Dictionary = parsed
+	var recipe_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VegetationScatter.RECIPE_PATH))
+	var recipe: Dictionary = recipe_parsed
+	var keep_extra: float = JsonUtil.get_float(recipe, "poi_keepout_extra", 6.0)
+	assert_true(keep_extra >= 4.0, "keep-out margin is set")
+	for entry: Variant in JsonUtil.get_array(root, "pois"):
+		var poi: Dictionary = entry
+		var radius: float = JsonUtil.get_float(poi, "radius")
+		if radius <= 0.0:
+			continue
+		var c: Vector2 = Vector2(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"))
+		for it: Dictionary in _items:
+			var ix: float = it["x"]
+			var iz: float = it["z"]
+			var d: float = Vector2(ix, iz).distance_to(c)
+			if d < radius + keep_extra - 0.001:
+				fail("%s at (%.1f, %.1f) is %.1f m from %s (keep-out %.1f)" % [it["name"], ix, iz, d, poi["id"], radius + keep_extra])
+				return
+
+
+func test_nothing_on_a_hole_or_outside_the_slice() -> void:
+	var holes: int = 0
+	for it: Dictionary in _items:
+		var x: float = it["x"]
+		var z: float = it["z"]
+		if _field.is_hole_at(x, z):
+			holes += 1
+		var in_a: bool = x >= -123.0 and x <= 251.0 and z >= -123.0 and z <= 315.0
+		var in_b: bool = x >= -59.0 and x <= 59.0 and z >= 300.0 and z <= 507.0
+		if not (in_a or in_b):
+			fail("%s at (%.1f, %.1f) is outside the slice margin" % [it["name"], x, z])
+			return
+	assert_eq(holes, 0, "no instance on a hole")
+
+
+func test_zones_are_populated() -> void:
+	var forest: int = 0
+	var road_trees: int = 0
+	var square_ring_small: int = 0
+	for it: Dictionary in _items:
+		var species_name: String = it["name"]
+		var x: float = it["x"]
+		var z: float = it["z"]
+		var tree: bool = species_name.begins_with("pine") or species_name.begins_with("dead")
+		if tree and x > 30.0 and z > 110.0 and Vector2(x, z).length() > 120.0:
+			forest += 1
+		if tree and z > 130.0 and z < 460.0 and absf(x) < 50.0:
+			road_trees += 1
+		if (species_name.begins_with("grass") or species_name.begins_with("fern")) and Vector2(x, z).length() < 160.0:
+			square_ring_small += 1
+	assert_true(forest > 600, "SE forest has trees (%d)" % forest)
+	assert_true(road_trees > 100, "the arrival road has trees (%d)" % road_trees)
+	assert_true(square_ring_small > 100, "village edge has grass and ferns (%d)" % square_ring_small)
+
+
+func _roads() -> Array[Dictionary]:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROADS_PATH))
+	var root: Dictionary = parsed
+	var out: Array[Dictionary] = []
+	for entry: Variant in JsonUtil.get_array(root, "roads"):
+		var road: Dictionary = entry
+		var ctrl: PackedVector2Array = PackedVector2Array()
+		for p: Variant in JsonUtil.get_array(road, "points"):
+			var pa: Array = p
+			ctrl.append(Vector2(JsonUtil.to_float(pa[0]), JsonUtil.to_float(pa[1])))
+		out.append({"id": JsonUtil.get_string(road, "id"), "half": JsonUtil.get_float(road, "width") * 0.5,
+				"pts": VegetationScatter.catmull(ctrl, 1.0)})
+	return out

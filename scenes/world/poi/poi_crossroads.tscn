@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/world/crossroads_ruts.gd" id="1_ruts"]
+[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_cross-column_unrigged.glb" id="2_cross"]
+[ext_resource type="PackedScene" path="res://scenes/props/nature/dead-tree-3.tscn" id="3_tree"]
+[ext_resource type="PackedScene" path="res://scenes/props/forged/mandrake.tscn" id="4_mandrake"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cross"]
+size = Vector3(2.2, 7.2, 2.2)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_candle"]
+top_radius = 0.035
+bottom_radius = 0.045
+height = 0.16
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_candle"]
+albedo_color = Color(0.82, 0.72, 0.5, 1)
+emission_enabled = true
+emission = Color(1, 0.55, 0.2, 1)
+emission_energy_multiplier = 1.5
+
+[node name="PoiCrossroads" type="Node3D"]
+
+[node name="Ruts" type="Node3D" parent="."]
+script = ExtResource("1_ruts")
+
+[node name="CrossColumn" type="StaticBody3D" parent="."]
+transform = Transform3D(0.94, 0, -0.34, 0, 1, 0, 0.34, 0, 0.94, 4.2, 0, -4.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" parent="CrossColumn" instance=ExtResource("2_cross")]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="CrossColumn"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+shape = SubResource("BoxShape3D_cross")
+
+[node name="DeadTree" parent="." instance=ExtResource("3_tree")]
+transform = Transform3D(0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8, -8.5, 0, -6.5)
+
+[node name="Mandrake" parent="." instance=ExtResource("4_mandrake")]
+transform = Transform3D(0.5, 0, 0.87, 0, 1, 0, -0.87, 0, 0.5, 3.0, 0, -2.4)
+
+[node name="Candle" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.45, -1.8)
+light_color = Color(1, 0.62, 0.3, 1)
+light_energy = 0.9
+shadow_enabled = false
+omni_range = 9.0
+omni_attenuation = 1.6
+
+[node name="CandleWax" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, 0.08, -1.8)
+mesh = SubResource("CylinderMesh_candle")
+surface_material_override/0 = SubResource("StandardMaterial3D_candle")

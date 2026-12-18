@@ -153,6 +153,8 @@ def catmull(points, step=0.5):
 
 def stamp_poi(h, poi, masks):
     x, z, rad = poi["x"], poi["z"], float(poi["radius"])
+    if rad <= 0.0 or poi.get("type") == "vegetation":
+        return  # a place without ground of its own (poi_vegetation) never flattens terrain
     blend = max(8.0, rad * 0.6)
     reach = rad + blend
     ci, cj = int(round(x - ORIGIN)), int(round(z - ORIGIN))
