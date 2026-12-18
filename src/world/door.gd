@@ -1,0 +1,115 @@
+class_name Door
+extends AnimatableBody3D
+## A hinged door (origin at the hinge, the panel runs along local +X). Blocks movement and sight on
+## layer 6, swings away from whoever opens it, and keeps its state in Game.state.world.doors under
+## `door_id` (architecture.md 9). Locked doors open at once with the key or are picked (LockRules).
+## Navigation: the door's navigation link and lock state are deferred to M3-06 (needs the navmesh
+## of a finished building); until then NPC pathing treats a door like any wall opening.
+
+@export var door_id: StringName = &""
+## A door that starts locked (ignored once the id is in the saved state).
+@export var locked: bool = false
+@export var key_id: StringName = &""
+@export var strength: LockRules.Strength = LockRules.Strength.SIMPLE
+@export var tuning: InteractTuning
+@export var interactable: Interactable
+
+var _angle: float = 0.0
+var _target: float = 0.0
+var _base_yaw: float = 0.0
+
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = load("res://content/rules/interact_tuning.tres") as InteractTuning
+	collision_layer = Layers.DOOR
+	collision_mask = 0
+	sync_to_physics = true
+	_base_yaw = rotation.y
+	if not String(door_id).begins_with("door_"):
+		Log.error(&"world", &"bad_door_id", {"id": String(door_id)})
+	if not Game.state.world.doors.has(door_id):
+		Game.state.world.doors[door_id] = Enums.DoorState.LOCKED if locked else Enums.DoorState.CLOSED
+	interactable.interacted.connect(_on_interacted)
+	Bus.item_changed.connect(_on_item_changed)
+	_angle = _open_sign_angle() if state() == Enums.DoorState.OPEN else 0.0
+	_target = _angle
+	rotation.y = _base_yaw + _angle
+	_refresh()
+
+
+func _exit_tree() -> void:
+	if Bus.item_changed.is_connected(_on_item_changed):
+		Bus.item_changed.disconnect(_on_item_changed)
+
+
+func state() -> Enums.DoorState:
+	var v: int = Game.state.world.doors.get(door_id, Enums.DoorState.CLOSED)
+	return v as Enums.DoorState
+
+
+func is_open() -> bool:
+	return state() == Enums.DoorState.OPEN
+
+
+## True once the panel has stopped moving.
+func is_settled() -> bool:
+	return is_equal_approx(_angle, _target)
+
+
+## Saves state and shows it at once (also used by tests to force a state).
+func set_state(s: Enums.DoorState) -> void:
+	Game.state.world.doors[door_id] = s
+	if s == Enums.DoorState.OPEN:
+		_target = _open_sign_angle()
+	else:
+		_target = 0.0
+	_refresh()
+
+
+func _open_sign_angle() -> float:
+	return deg_to_rad(tuning.door_open_angle_deg)
+
+
+func _physics_process(delta: float) -> void:
+	if is_equal_approx(_angle, _target):
+		return
+	_angle = move_toward(_angle, _target, deg_to_rad(tuning.door_swing_deg_per_s) * delta)
+	rotation.y = _base_yaw + _angle
+
+
+func _on_interacted(actor: Node) -> void:
+	match state():
+		Enums.DoorState.CLOSED:
+			_open_away_from(actor)
+		Enums.DoorState.OPEN:
+			set_state(Enums.DoorState.CLOSED)
+		Enums.DoorState.LOCKED:
+			# Key or finished pick: unlocked for good, then opened.
+			_open_away_from(actor)
+
+
+func _open_away_from(actor: Node) -> void:
+	var a: Node3D = actor as Node3D
+	var side: float = 1.0
+	if a != null and to_local(a.global_position).z < 0.0:
+		side = -1.0   # the actor is on the -Z side, so the panel swings toward +Z
+	_target = side * deg_to_rad(tuning.door_open_angle_deg)
+	Game.state.world.doors[door_id] = Enums.DoorState.OPEN
+	_refresh()
+
+
+func _on_item_changed(_id: StringName, _count: int) -> void:
+	_refresh()
+
+
+func _refresh() -> void:
+	match state():
+		Enums.DoorState.CLOSED:
+			LockSupport.configure(interactable, false, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
+		Enums.DoorState.OPEN:
+			LockSupport.configure(interactable, false, key_id, strength, tuning, &"PROMPT_DOOR_CLOSE")
+		Enums.DoorState.LOCKED:
+			LockSupport.configure(interactable, true, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
+		Enums.DoorState.BROKEN:
+			interactable.enabled = false

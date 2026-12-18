@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="InteractTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/interact_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+reach_m = 2.2
+pick_simple_s = 6.0
+pick_strong_s = 12.0
+pick_noise_radius_m = 4.0
+pick_noise_interval_s = 1.0
+door_open_angle_deg = 90.0
+door_swing_deg_per_s = 180.0

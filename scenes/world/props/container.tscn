@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/world/loot_container.gd" id="1"]
+[ext_resource type="Script" path="res://src/world/interactable.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.3, 0.22, 0.14, 1)
+
+[sub_resource type="BoxMesh" id="BoxM"]
+material = SubResource("Wood")
+
+[node name="Container" type="StaticBody3D" node_paths=PackedStringArray("interactable", "body_shape", "reach_shape", "mesh")]
+collision_mask = 0
+script = ExtResource("1")
+interactable = NodePath("Interactable")
+body_shape = NodePath("Shape")
+reach_shape = NodePath("Interactable/Reach")
+mesh = NodePath("Mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxM")
+
+[node name="Interactable" type="Area3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("2")
+
+[node name="Reach" type="CollisionShape3D" parent="Interactable"]
