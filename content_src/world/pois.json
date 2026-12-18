@@ -41,7 +41,8 @@
    "type": "inn",
    "x": 18,
    "z": 92,
-   "radius": 12
+   "radius": 12,
+   "yaw": -50
   },
   {
    "id": "poi_gate",

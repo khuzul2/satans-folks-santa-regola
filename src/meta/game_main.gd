@@ -28,6 +28,7 @@ var world: Node3D
 var streamer: WorldStreamer
 var player: Player
 var sleep_spot: SleepSpot
+var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
 var _field: HeightField
 
@@ -100,12 +101,25 @@ func _build_player() -> void:
 	PauseMenu.apply_fov(get_tree())
 
 
-# TODO(M1-09): the bed of the inn room replaces this temporary spot near the inn.
+## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the
+## fallback for a world without that place.
 func _build_sleep_spot() -> void:
+	var inn: Node3D = _inn_place()
+	if inn != null:
+		var found: Array[Node] = inn.find_children("*", "SleepSpot", true, false)
+		if not found.is_empty():
+			sleep_spot = found[0] as SleepSpot
+			_wake_marker = inn.get_node_or_null("WakePoint") as Marker3D
+			return
 	sleep_spot = (load(SLEEP_SPOT_SCENE) as PackedScene).instantiate() as SleepSpot
 	sleep_spot.name = "SleepSpot"
 	add_child(sleep_spot)
 	sleep_spot.global_position = Vector3(INN_XZ.x, ground_y(INN_XZ.x, INN_XZ.y) + 1.0, INN_XZ.y)
+
+
+func _inn_place() -> Node3D:
+	var loader: PlaceLoader = PlaceLoader.current(get_tree())
+	return loader.place(&"poi_inn") if loader != null else null
 
 
 func _wire_opening() -> void:
@@ -114,6 +128,14 @@ func _wire_opening() -> void:
 	opening.host = self
 	opening.wake_xz = INN_XZ + Vector2(-2.0, -4.0)
 	opening.ground_y = ground_y
+	if _wake_marker != null:
+		var at: Vector3 = _wake_marker.global_position
+		opening.wake_xz = Vector2(at.x, at.z)
+		opening.wake_yaw = _wake_marker.global_rotation.y
+		var terrain: Callable = ground_y
+		var wake: Vector2 = opening.wake_xz
+		opening.ground_y = func(x: float, z: float) -> float:
+			return at.y if Vector2(x, z).is_equal_approx(wake) else terrain.call(x, z)
 	var hud: CanvasLayer = get_node_or_null(^"Hud") as CanvasLayer
 	if hud != null:
 		pause_menu.opened.connect(func() -> void: hud.visible = false)

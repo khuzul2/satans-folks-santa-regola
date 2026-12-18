@@ -20,6 +20,7 @@ const AMBIENCE_GROUP: StringName = &"ambience_director"
 const SPLASH_SHADER: String = "res://src/world/weather/rain_splash.gdshader"
 const SPLASH_DRAW_SHADER: String = "res://src/world/weather/rain_splash_draw.gdshader"
 const STREAM: StringName = &"weather_fx"
+const GROUP: StringName = &"weather_system"
 
 ## false: tests and tools drive the weather with force_weather() and call update() themselves.
 @export var follow_clock: bool = true
@@ -37,6 +38,7 @@ var _fog_factor: float = 0.0
 var _storm_factor: float = 0.0
 var _wetness: float = 0.0
 var _indoors: bool = false
+var _zones: int = 0                      # IndoorZone volumes the camera's body is in
 var _time: float = 0.0
 var _gust: float = 0.0
 var _lightning_left: float = 0.0
@@ -57,6 +59,7 @@ var _last_collider_cell: Vector2i = Vector2i(1 << 20, 1 << 20)
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	tuning = load(TUNING_PATH) as WeatherTuning
 	_build_rain()
 	_build_fog()
@@ -213,7 +216,7 @@ func update_indoors() -> void:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 			from, from + Vector3.UP * tuning.roof_ray_length, Layers.WORLD)
 	var hit: Dictionary = space.intersect_ray(query)
-	var now_indoors: bool = not hit.is_empty()
+	var now_indoors: bool = not hit.is_empty() or _zones > 0
 	if now_indoors == _indoors:
 		return
 	_indoors = now_indoors
@@ -222,6 +225,13 @@ func update_indoors() -> void:
 		ambience.call("set_indoors", _indoors)
 	indoors_changed.emit(_indoors)
 	_refresh_visuals()
+
+
+## An IndoorZone reports the player entering (+1) or leaving (-1): indoors without a roof overhead
+## (a doorway, a porch) still counts while a zone holds the player.
+func add_indoor_zone(delta: int) -> void:
+	_zones = maxi(_zones + delta, 0)
+	update_indoors()
 
 
 # --- lamps ---

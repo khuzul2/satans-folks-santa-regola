@@ -82,8 +82,23 @@ func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
 	assert_false(Clock.is_held(), "clock released")
 	var d: float = Vector2(_main.player.global_position.x - 18.0, _main.player.global_position.z - 92.0).length()
 	assert_true(d < 8.0, "woke at the inn, distance %s" % d)
+	var inn: Node3D = PlaceLoader.current(_tree).place(&"poi_inn")
+	var local: Vector3 = inn.to_local(_main.player.global_position)
+	assert_true(local.x > 0.0 and local.x < 4.0 and local.z > -6.0 and local.z < 0.0, "woke inside the inn room %s" % local)
+	assert_almost(local.y, 3.0, 0.3, "upstairs")
+	var wake: Marker3D = inn.get_node("WakePoint") as Marker3D
+	var face: Vector3 = -_main.player.camera.global_basis.z
+	var want: Vector3 = -wake.global_basis.z
+	assert_true(face.dot(want) > 0.95, "faces into the room")
 	assert_almost(_main.fade.alpha(), 0.0, 0.01, "screen clear")
 	assert_false(_main.sleep_spot.interactable.enabled, "the opening bed is spent")
+
+
+func test_the_opening_uses_the_inn_bed() -> void:
+	var inn: Node3D = PlaceLoader.current(_tree).place(&"poi_inn")
+	assert_not_null(inn, "inn placed")
+	assert_true(inn.is_ancestor_of(_main.sleep_spot), "the sleep spot is the inn's bed")
+	assert_null(_main.get_node_or_null("SleepSpot"), "no temporary spot")
 
 
 func test_a_second_sleep_does_nothing() -> void:
