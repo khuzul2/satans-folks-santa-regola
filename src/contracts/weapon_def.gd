@@ -14,3 +14,10 @@ extends Resource
 @export var parry_window_s: float = 0.18
 @export var move_ids: Array[StringName] = []         # MoveDef ids
 @export var model: PackedScene
+@export var tier: int = 1                            # 1 to 3, power tier (game-design.md combat)
+@export var guard: float = 0.0                       # shields: stamina-free block strength, 0 = none
+@export var draw_damage_min: float = 0.0             # bow: damage of a barely drawn shot
+@export var draw_damage_max: float = 0.0             # bow: damage of a fully drawn shot
+@export var ammo_item: StringName = &""              # item id consumed per shot, empty = none
+@export var throw_count: int = 0                     # throwing weapons: stack thrown per use, 0 = not thrown
+@export var parry_bonus_s: float = 0.0               # seconds added to the parry window

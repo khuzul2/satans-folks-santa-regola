@@ -30,12 +30,17 @@ func _discover(dir_path: String, out: Array[String]) -> void:
 		return
 	var subdirs: Array[String] = []
 	for sub: String in dir.get_directories():
+		if sub == "helpers" or sub == "fixtures":
+			continue                                  # support code, never test files
 		subdirs.append(sub)
 	subdirs.sort()
 	var files: Array[String] = []
 	for f: String in dir.get_files():
-		if f.begins_with("test_") and f.ends_with(".gd"):
-			files.append(f)
+		if f.ends_with(".gd"):
+			if f.begins_with("test_"):
+				files.append(f)
+			else:
+				_record_fail("[TEST] fail %s::<name> .gd file in a test tree without the test_ prefix (it would never run); rename it or move it to helpers/ or fixtures/" % dir_path.path_join(f))
 	files.sort()
 	for f: String in files:
 		out.append(dir_path.path_join(f))
@@ -70,10 +75,16 @@ func _run_file(path: String, filter: String) -> void:
 		_record_fail("[TEST] fail %s::<load> script failed to load or compile" % path)
 		return
 	var names: Array[String] = []
+	var any_tests: bool = false
 	for info: Dictionary in script.get_script_method_list():
 		var n: String = info["name"]
-		if n.begins_with("test_") and (filter == "" or path.contains(filter) or n.contains(filter)):
-			names.append(n)
+		if n.begins_with("test_"):
+			any_tests = true
+			if filter == "" or path.contains(filter) or n.contains(filter):
+				names.append(n)
+	if not any_tests:
+		_record_fail("[TEST] fail %s::<empty> test file has no test_ methods" % path)
+		return
 	names.sort()
 	for method: String in names:
 		var obj: Object = script.new()
@@ -82,9 +93,9 @@ func _run_file(path: String, filter: String) -> void:
 			_record_fail("[TEST] fail %s::%s does not extend TestCase" % [path, method])
 			continue
 		var t0: int = Time.get_ticks_msec()
-		tc.before_each()
+		await tc.before_each()
 		await tc.call(method)
-		tc.after_each()
+		await tc.after_each()
 		var ms: int = Time.get_ticks_msec() - t0
 		_total += 1
 		if tc.failures.is_empty():

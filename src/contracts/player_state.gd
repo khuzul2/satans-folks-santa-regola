@@ -9,13 +9,13 @@ var bleed_out_left_s: float = 0.0                    # > 0 while Grievous and un
 var infected: bool = false
 var bandage_charge: int = 1                          # one charge
 var bandage_used_tonight: bool = false
-var stamina: float = 100.0
+var stamina: float = 100.0                           # BALANCE (GD combat stamina): Game.new_game sets it from content/rules/combat.tres
 var items: Dictionary[StringName, int] = {}          # item id -> count
 var equipped: Dictionary[StringName, StringName] = {}   # slot -> item id; slots: weapon, offhand, head, hands, feet
 var coatings: Dictionary[StringName, int] = {}       # weapon id -> charges of coating
-var pennies: int = 12
+var pennies: int = 12                               # BALANCE (GD 15 economy): Game.new_game sets it from economy.tres start_pennies
 var blood: float = 0.0                               # seconds of blood left on skin and steel
-var rent_paid_until: int = 2                         # last day of rent paid, nights 0 to 2 are paid
+var rent_paid_until: int = 2                         # last day of rent paid. BALANCE (GD 15 economy): Game.new_game sets it from economy.tres rent_prepaid_nights - 1
 
 
 func to_dict() -> Dictionary:

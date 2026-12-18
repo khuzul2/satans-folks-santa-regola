@@ -3,12 +3,11 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://b7ikbts1ychok"
-path="res://.godot/imported/rain_ground.ogg-74767602039e780ece4af4638426dd75.oggvorbisstr"
+valid=false
 
 [deps]
 
 source_file="res://assets/audio/synth/rain_ground.ogg"
-dest_files=["res://.godot/imported/rain_ground.ogg-74767602039e780ece4af4638426dd75.oggvorbisstr"]
 
 [params]
 

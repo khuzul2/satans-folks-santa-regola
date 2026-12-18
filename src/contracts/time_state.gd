@@ -3,7 +3,7 @@ extends RefCounted
 ## In-game time (architecture.md 9). A new day begins at 05:00.
 
 var day: int = 0
-var hour: float = 18.5                               # 0 to 24; the run opens at 18:30 on day 0
+var hour: float = 18.5                               # 0 to 24. BALANCE (GD time): Game.new_game sets it from content/rules/clock.tres (run opens 18:30)
 var weather: Enums.Weather = Enums.Weather.CLEAR
 var weather_until: float = 0.0                       # absolute in-game hours
 var held_by: StringName = &""                        # who holds the clock (Dream, last night); empty = running

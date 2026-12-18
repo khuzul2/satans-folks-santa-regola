@@ -37,6 +37,19 @@ func test_sample_fields_survive_loading() -> void:
 	var mark: MarkDef = load(FIXTURE_DIR + "mark_def.tres") as MarkDef
 	assert_eq(mark.stages.size(), 1)
 	assert_almost(mark.stages[0].modifiers[&"bite_damage"], 1.5)
+	assert_eq(mark.sin_id, Enums.Sin.IRE)
+	var wpn: WeaponDef = load(FIXTURE_DIR + "weapon_def.tres") as WeaponDef
+	assert_eq(wpn.tier, 2)
+	assert_eq(wpn.ammo_item, &"itm_arrow")
+	assert_eq(wpn.throw_count, 3)
+	assert_almost(wpn.draw_damage_max, 30.0)
+	assert_almost(wpn.parry_bonus_s, 0.04)
+	var actor: ActorDef = load(FIXTURE_DIR + "actor_def.tres") as ActorDef
+	assert_eq(actor.severity, 2)
+	assert_eq(actor.weak_tags, Enums.TAG_FIRE)
+	assert_eq(actor.weapon_id, &"wpn_arming_sword")
+	assert_eq(actor.from_shadow, 3)
+	assert_almost(actor.aggression_on_blood, 0.5)
 	var dlg: DialogueDef = load(FIXTURE_DIR + "dialogue_def.tres") as DialogueDef
 	assert_eq(dlg.nodes[0].choices[0].conditions.size(), 1)
 	assert_true(dlg.nodes[0].choices[0].conditions[0] is CondFlag)
@@ -51,6 +64,7 @@ func test_enum_order_is_frozen() -> void:
 	assert_eq(Enums.Bell.MIDNIGHT, 5)
 	assert_eq(Enums.RunEnd.ENDING, 3)
 	assert_eq(Enums.TAG_FIRE, 16)
+	assert_eq(Enums.DoorState.BROKEN, 3)
 
 
 func test_deed_round_trips() -> void:
@@ -88,13 +102,22 @@ func test_game_state_default_round_trips() -> void:
 func test_game_state_full_round_trips() -> void:
 	var gs: GameState = _make_full_state()
 	var first: Dictionary = gs.to_dict()
-	var text: String = JSON.stringify(first)
+	var text: String = JSON.stringify(first, "", true, true)
 	var parsed: Variant = JSON.parse_string(text)
 	assert_true(parsed is Dictionary, "parses")
 	var back: GameState = GameState.from_dict(_through_json(first))
 	var second: Dictionary = back.to_dict()
 	assert_eq(second, first)
-	assert_eq(JSON.stringify(second), text)
+	assert_eq(JSON.stringify(second, "", true, true), text)
+	assert_eq(back.player.stamina, 33.333333333333336)
+	assert_eq(back.time.weather_until, 0.1 + 0.2)
+	assert_eq(back.world.next_evidence_id, 41)
+	assert_eq(back.world.doors[&"door_inn"], Enums.DoorState.LOCKED)
+	# GameState's own helpers keep full precision
+	var via_text: GameState = GameState.from_json(gs.to_json())
+	assert_eq(via_text.to_dict(), first)
+	assert_eq(via_text.player.stamina, 33.333333333333336)
+	assert_eq(via_text.time.weather_until, 0.1 + 0.2)
 	# spot checks on types that tend to break
 	assert_eq(back.run.standing_hundredths, -75)
 	assert_eq(back.run.sins[Enums.Sin.AVARICE], 4)
@@ -117,7 +140,7 @@ func test_to_dict_is_json_safe() -> void:
 # --- helpers -------------------------------------------------------------
 
 func _through_json(d: Dictionary) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(JSON.stringify(d))
+	var parsed: Variant = JSON.parse_string(JSON.stringify(d, "", true, true))
 	if parsed is Dictionary:
 		var out: Dictionary = parsed
 		return out
@@ -198,7 +221,7 @@ func _make_full_state() -> GameState:
 	gs.player.infected = true
 	gs.player.bandage_charge = 0
 	gs.player.bandage_used_tonight = true
-	gs.player.stamina = 61.5
+	gs.player.stamina = 33.333333333333336
 	gs.player.items[&"itm_garlic"] = 3
 	gs.player.equipped[&"weapon"] = &"wpn_arming_sword"
 	gs.player.coatings[&"wpn_arming_sword"] = 2
@@ -209,7 +232,7 @@ func _make_full_state() -> GameState:
 	gs.time.day = 4
 	gs.time.hour = 22.25
 	gs.time.weather = Enums.Weather.RAIN
-	gs.time.weather_until = 110.0
+	gs.time.weather_until = 0.1 + 0.2
 	gs.time.held_by = &"dream"
 
 	var priest: NpcState = NpcState.new()
@@ -237,13 +260,14 @@ func _make_full_state() -> GameState:
 	gs.church.arrival_day = 6
 	gs.church.pairs_alive = 3
 
-	gs.world.doors[&"door_inn"] = WorldState.DOOR_LOCKED
+	gs.world.doors[&"door_inn"] = Enums.DoorState.LOCKED
 	gs.world.containers[&"chest_smith"] = {"itm_garlic": 2}
 	gs.world.evidence.append(_make_evidence(1))
 	gs.world.evidence.append(_make_evidence(2))
 	gs.world.dropped_lights.append({"item_id": "itm_lantern", "position": [1.0, 2.0, 3.0], "lit": true})
 	gs.world.stuck_projectiles.append({"item_id": "itm_bolt", "position": [4.0, 1.0, 2.0], "direction": [0.0, 0.0, 1.0]})
 	gs.world.seal_chains_left = 2
+	gs.world.next_evidence_id = 41
 
 	gs.dialogue.npc_id = &"npc_priest"
 	gs.dialogue.node_id = &"start"

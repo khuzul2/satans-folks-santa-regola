@@ -23,6 +23,7 @@ enum CedeSituation { COMBAT, DIALOGUE, EXPLORE, DREAM }
 enum CedeRefusal { NONE, NO_USE, ON_COOLDOWN, WARDED, RENOUNCED, TARGET_FORBIDDEN }
 enum Ending { PRINCE, USURPER, PURGE, RENUNCIATION }
 enum RunEnd { DEATH, SURRENDER, CAPTURE, ENDING }
+enum DoorState { CLOSED, OPEN, LOCKED, BROKEN }     # WorldState.doors values
 
 # Damage tags are bit flags: HitInfo.tags and *.resist_tags
 const TAG_SLASH: int = 1
