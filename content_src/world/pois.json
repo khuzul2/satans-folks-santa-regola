@@ -244,6 +244,20 @@
    "x": 0,
    "z": 0,
    "radius": 0
+  },
+  {
+   "id": "poi_dressing",
+   "type": "dressing",
+   "x": 0,
+   "z": 0,
+   "radius": 0
+  },
+  {
+   "id": "poi_far_forest",
+   "type": "dressing",
+   "x": 0,
+   "z": 0,
+   "radius": 0
   }
  ]
 }

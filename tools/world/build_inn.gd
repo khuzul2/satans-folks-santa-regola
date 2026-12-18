@@ -596,7 +596,7 @@ func _hearth() -> void:
 func _furniture_upper() -> void:
 	var y: float = UY
 	# --- safe room (x 0..4, z -6..0) ---
-	_put(FURN % "bed-twin1", Vector3(2.75, y, -4.45))
+	_rough_bed(Vector3(2.75, y, -4.45))
 	_put(FURN % "stool", Vector3(0.42, y, -5.4))
 	_put(FPROP % "candle-stick", Vector3(0.42, y + 0.59, -5.4))
 	_put(FURN % "workbench", Vector3(2.0, y, -0.85), 180.0)
@@ -628,6 +628,23 @@ func _furniture_upper() -> void:
 	_put(FPROP % "farm-crate-empty", Vector3(-1.9, y, -0.8))
 	_put(ITEM % "bag", Vector3(-4.1, y + 0.93, -0.9))
 	_put(FPROP % "candle-stick-triple", Vector3(-2.2, y, -5.5) + Vector3(0.0, 1.0, 0.0))
+
+
+## PM1-L2: a poor man's bed instead of the kit's neat one: a plank frame on short posts (the straw tick, blanket and
+## bolster are the dressing mesh dr/straw_mattress laid on it by DressingField). Same footprint centre, same SleepSpot.
+func _rough_bed(at: Vector3) -> void:
+	var timber: Material = _m("mat_timber")
+	var planks: Material = _m("mat_planks")
+	var w: float = 1.25
+	var l: float = 2.1
+	_box(at + Vector3(0.0, 0.24, 0.0), Vector3(w, 0.1, l), planks, 0.0, true)
+	for sx: float in [-1.0, 1.0]:
+		_box(at + Vector3(sx * (w * 0.5 - 0.03), 0.38, 0.0), Vector3(0.06, 0.16, l), timber, 0.0, false)
+		for sz: float in [-1.0, 1.0]:
+			_box(at + Vector3(sx * (w * 0.5 - 0.04), 0.17, sz * (l * 0.5 - 0.05)), Vector3(0.09, 0.34, 0.09), timber, 0.0, false)
+	_box(at + Vector3(0.0, 0.33, -l * 0.5 + 0.03), Vector3(w, 0.2, 0.06), timber, 0.0, false)
+	_box(at + Vector3(0.0, 0.55, -l * 0.5 + 0.03), Vector3(w + 0.06, 0.34, 0.07), planks, 0.0, false)
+	_box(at + Vector3(0.0, 0.26, l * 0.5 - 0.03), Vector3(w, 0.18, 0.06), timber, 0.0, false)
 
 
 func _lantern_pole() -> void:

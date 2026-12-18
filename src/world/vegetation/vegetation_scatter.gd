@@ -12,6 +12,9 @@ const RECIPE_PATH: String = "res://content_src/world/vegetation.json"
 const ROADS_PATH: String = "res://content_src/world/roads.json"
 const POIS_PATH: String = "res://content_src/world/pois.json"
 const OUT_PATH: String = "res://content_src/world/out/vegetation.json"
+## Building footprints written by tools/world/author_dressing.py: species with "keepout": "footprint" keep out of
+## these (and of the plaza circles) instead of the whole POI circle, so lanes and yards get understory.
+const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const ROAD_SEGMENT_LENGTH: float = 2.0
 const ROAD_GRID: float = 16.0
 const SPACING_GRID: float = 2.5
@@ -25,6 +28,9 @@ var species_info: Dictionary = {}
 ## Roads: {id: String, half: float, a: PackedVector2Array (segment starts), b: PackedVector2Array (ends)}
 var roads: Array[Dictionary] = []
 var pois: Array[Dictionary] = []
+## Footprint rectangles in world space: {c: Vector2, h: Vector2 (half extents), t: float (yaw radians)} and plaza circles Vector3(x, z, r).
+var foot_rects: Array[Dictionary] = []
+var foot_circles: Array[Vector3] = []
 var _road_grid: Dictionary = {}  # Vector2i -> PackedInt32Array of (road * 100000 + segment)
 var _spacing: Dictionary = {}  # Vector2i -> Array[Vector3] (x, z, radius)
 var _noise: Dictionary = {}  # zone index -> FastNoiseLite
@@ -61,7 +67,7 @@ func setup(field_in: HeightField) -> bool:
 	for entry: Variant in JsonUtil.get_array(recipe, "slice_rects"):
 		var r: Array = entry
 		_slice_rects.append(Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]) - JsonUtil.to_float(r[0]), JsonUtil.to_float(r[3]) - JsonUtil.to_float(r[1])))
-	return _load_roads() and _load_pois()
+	return _load_roads() and _load_pois() and _load_footprints()
 
 
 func _load_pois() -> bool:
@@ -73,6 +79,43 @@ func _load_pois() -> bool:
 		var poi: Dictionary = entry
 		if JsonUtil.get_float(poi, "radius") > 0.0:
 			pois.append(poi)
+	return true
+
+
+func _load_footprints() -> bool:
+	if not FileAccess.file_exists(FOOTPRINTS_PATH):
+		return true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOOTPRINTS_PATH))
+	if not parsed is Dictionary:
+		return false
+	var root: Dictionary = parsed
+	for entry: Variant in JsonUtil.get_array(root, "rects"):
+		var r: Dictionary = entry
+		foot_rects.append({
+			"c": Vector2(JsonUtil.get_float(r, "x"), JsonUtil.get_float(r, "z")),
+			"h": Vector2(JsonUtil.get_float(r, "hx"), JsonUtil.get_float(r, "hz")),
+			"t": deg_to_rad(JsonUtil.get_float(r, "yaw")),
+		})
+	for entry: Variant in JsonUtil.get_array(root, "circles"):
+		var c: Dictionary = entry
+		foot_circles.append(Vector3(JsonUtil.get_float(c, "x"), JsonUtil.get_float(c, "z"), JsonUtil.get_float(c, "r")))
+	return true
+
+
+## True when (x, z) is outside every building footprint and plaza circle.
+func footprint_clear(x: float, z: float, margin: float) -> bool:
+	for c: Vector3 in foot_circles:
+		if Vector2(x, z).distance_to(Vector2(c.x, c.y)) < c.z + margin:
+			return false
+	for r: Dictionary in foot_rects:
+		var centre: Vector2 = r["c"]
+		var half: Vector2 = r["h"]
+		var yaw: float = r["t"]
+		var d: Vector2 = Vector2(x, z) - centre
+		var lx: float = d.x * cos(yaw) - d.y * sin(yaw)
+		var lz: float = d.x * sin(yaw) + d.y * cos(yaw)
+		if absf(lx) < half.x + margin and absf(lz) < half.y + margin:
+			return false
 	return true
 
 
@@ -224,6 +267,8 @@ func site_ok(x: float, z: float, species: String) -> bool:
 		return false
 	if not road_clear(x, z, footprint):
 		return false
+	if JsonUtil.get_string(info, "keepout") == "footprint" and not foot_rects.is_empty():
+		return footprint_clear(x, z, JsonUtil.get_float(info, "keepout_margin", 1.0) + footprint)
 	return poi_clear(x, z, 0.0)
 
 

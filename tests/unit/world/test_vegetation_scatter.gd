@@ -103,6 +103,9 @@ func test_nothing_inside_a_poi_keep_out() -> void:
 			continue
 		var c: Vector2 = Vector2(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"))
 		for it: Dictionary in _items:
+			var species_info: Dictionary = JsonUtil.get_dict(JsonUtil.get_dict(recipe, "species"), str(it["name"]))
+			if JsonUtil.get_string(species_info, "keepout") == "footprint":
+				continue  # understory dresses the yards; it keeps out of the building footprints instead
 			var ix: float = it["x"]
 			var iz: float = it["z"]
 			var d: float = Vector2(ix, iz).distance_to(c)

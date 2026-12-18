@@ -176,7 +176,269 @@
    ],
    "spacing": 0.0,
    "visible_end": 42.0,
-   "footprint": 0.0
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "bush-common": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common_unrigged.glb",
+   "scale": [
+    0.8,
+    1.7
+   ],
+   "spacing": 1.2,
+   "visible_end": 75,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "bush-common-flowers": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_bush-common-flowers_unrigged.glb",
+   "scale": [
+    0.7,
+    1.3
+   ],
+   "spacing": 1.2,
+   "visible_end": 65,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "plant-1": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_plant-1_unrigged.glb",
+   "scale": [
+    0.7,
+    1.3
+   ],
+   "spacing": 0.0,
+   "visible_end": 50,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "plant-7": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_plant-7_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 0.0,
+   "visible_end": 50,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "flower-4-group": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_flower-4-group_unrigged.glb",
+   "scale": [
+    0.3,
+    0.5
+   ],
+   "spacing": 0.0,
+   "visible_end": 42,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "mushroom-common": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_mushroom-common_unrigged.glb",
+   "scale": [
+    0.5,
+    1.0
+   ],
+   "spacing": 0.0,
+   "visible_end": 26,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "pebble-round-1": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pebble-round-1_unrigged.glb",
+   "scale": [
+    1.2,
+    2.6
+   ],
+   "spacing": 0.0,
+   "visible_end": 30,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "sapling-pine-1": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-1_unrigged.glb",
+   "scale": [
+    0.22,
+    0.5
+   ],
+   "spacing": 0.5,
+   "visible_end": 120,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "sapling-pine-2": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_pine-2_unrigged.glb",
+   "scale": [
+    0.22,
+    0.5
+   ],
+   "spacing": 0.5,
+   "visible_end": 120,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "common-sapling-1": {
+   "kind": "small",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-1_unrigged.glb",
+   "scale": [
+    0.2,
+    0.4
+   ],
+   "spacing": 0.5,
+   "visible_end": 90,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "old-tree-1": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-1_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 2.8800000000000003,
+   "collision_radius": 0.4,
+   "visible_end": 220,
+   "footprint": 1.8,
+   "keepout": "footprint"
+  },
+  "old-tree-2": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-2_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 2.8800000000000003,
+   "collision_radius": 0.4,
+   "visible_end": 220,
+   "footprint": 1.8,
+   "keepout": "footprint"
+  },
+  "old-tree-3": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-3_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 2.8800000000000003,
+   "collision_radius": 0.4,
+   "visible_end": 220,
+   "footprint": 1.8,
+   "keepout": "footprint"
+  },
+  "old-tree-4": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-4_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 2.8800000000000003,
+   "collision_radius": 0.4,
+   "visible_end": 220,
+   "footprint": 1.8,
+   "keepout": "footprint"
+  },
+  "old-tree-5": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_common-tree-5_unrigged.glb",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 2.8800000000000003,
+   "collision_radius": 0.4,
+   "visible_end": 220,
+   "footprint": 1.8,
+   "keepout": "footprint"
+  },
+  "gnarled-tree-1": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-1_unrigged.glb",
+   "scale": [
+    0.35,
+    0.6
+   ],
+   "spacing": 3.5200000000000005,
+   "collision_radius": 0.45,
+   "visible_end": 200,
+   "footprint": 2.2,
+   "keepout": "footprint"
+  },
+  "gnarled-tree-2": {
+   "kind": "rock",
+   "mesh": "res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-2_unrigged.glb",
+   "scale": [
+    0.35,
+    0.6
+   ],
+   "spacing": 3.5200000000000005,
+   "collision_radius": 0.45,
+   "visible_end": 200,
+   "footprint": 2.2,
+   "keepout": "footprint"
+  },
+  "fallen-log-1": {
+   "kind": "small",
+   "mesh": "res://scenes/world/props/dressing/fallen_log_1.tscn",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 0.0,
+   "visible_end": 70,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "stump-1": {
+   "kind": "rock",
+   "mesh": "res://scenes/world/props/dressing/stump_1.tscn",
+   "scale": [
+    0.8,
+    1.6
+   ],
+   "spacing": 0.0,
+   "visible_end": 60,
+   "footprint": 0.0,
+   "collision_radius": 0.3,
+   "collision_height": 0.5,
+   "keepout": "footprint"
+  },
+  "branch-pile": {
+   "kind": "small",
+   "mesh": "res://scenes/world/props/dressing/branch_pile.tscn",
+   "scale": [
+    0.9,
+    1.6
+   ],
+   "spacing": 0.0,
+   "visible_end": 45,
+   "footprint": 0.0,
+   "keepout": "footprint"
+  },
+  "nettles": {
+   "kind": "small",
+   "mesh": "res://scenes/world/props/dressing/nettles.tscn",
+   "scale": [
+    0.8,
+    1.4
+   ],
+   "spacing": 0.0,
+   "visible_end": 40,
+   "footprint": 0.0,
+   "keepout": "footprint"
   }
  },
  "zones": [
@@ -198,12 +460,12 @@
     9999.0,
     10000.0
    ],
-   "area_per_item": 30.0,
+   "area_per_item": 13.0,
    "slope_bias": 1.0,
    "clump": {
     "freq": 0.03,
-    "lo": 0.6,
-    "hi": 1.5,
+    "lo": 0.7,
+    "hi": 1.6,
     "edge0": 0.3,
     "edge1": 0.7
    },
@@ -221,7 +483,10 @@
     "dead-tree-5": 0.4,
     "rock-medium-1": 0.25,
     "rock-medium-2": 0.25,
-    "rock-medium-3": 0.2
+    "rock-medium-3": 0.2,
+    "old-tree-1": 0.12,
+    "old-tree-3": 0.12,
+    "gnarled-tree-1": 0.06
    }
   },
   {
@@ -277,7 +542,7 @@
     9999.0,
     10000.0
    ],
-   "area_per_item": 75.0,
+   "area_per_item": 30.0,
    "slope_bias": 0.6,
    "clump": {
     "freq": 0.022,
@@ -300,7 +565,11 @@
     "dead-tree-5": 0.3,
     "rock-medium-1": 0.5,
     "rock-medium-2": 0.5,
-    "rock-medium-3": 0.4
+    "rock-medium-3": 0.4,
+    "old-tree-2": 0.2,
+    "old-tree-4": 0.2,
+    "old-tree-5": 0.15,
+    "gnarled-tree-2": 0.08
    }
   },
   {
@@ -363,7 +632,7 @@
     9999.0,
     10000.0
    ],
-   "area_per_item": 90.0,
+   "area_per_item": 40.0,
    "slope_bias": 0.6,
    "clump": {
     "freq": 0.03,
@@ -381,7 +650,8 @@
     "dead-tree-2": 0.5,
     "dead-tree-3": 0.4,
     "rock-medium-1": 0.3,
-    "rock-medium-2": 0.3
+    "rock-medium-2": 0.3,
+    "old-tree-3": 0.2
    }
   },
   {
@@ -417,6 +687,359 @@
     "rock-medium-1": 0.05,
     "rock-medium-2": 0.05,
     "rock-medium-3": 0.05
+   }
+  },
+  {
+   "id": "forest_understory",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     24,
+     96,
+     256,
+     320
+    ],
+    "feather": 20.0
+   },
+   "ramp": [
+    100.0,
+    150.0,
+    9999.0,
+    10000.0
+   ],
+   "area_per_item": 6.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.05,
+    "lo": 0.3,
+    "hi": 2.0,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 5,
+   "mix": {
+    "fern-1": 1.0,
+    "bush-common": 0.8,
+    "bush-common-flowers": 0.15,
+    "plant-1": 0.5,
+    "plant-7": 0.5,
+    "mushroom-common": 0.15,
+    "sapling-pine-1": 0.5,
+    "sapling-pine-2": 0.5,
+    "common-sapling-1": 0.3,
+    "fallen-log-1": 0.2,
+    "stump-1": 0.15,
+    "branch-pile": 0.3,
+    "pebble-round-1": 0.2
+   }
+  },
+  {
+   "id": "roadside_understory",
+   "shape": {
+    "type": "corridor",
+    "roads": [
+     "south_road"
+    ],
+    "z_range": [
+     122.0,
+     470.0
+    ],
+    "inner": 2.0,
+    "outer": 34.0,
+    "feather": 14.0
+   },
+   "ramp": [
+    0.0,
+    1.0,
+    9999.0,
+    10000.0
+   ],
+   "area_per_item": 9.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.06,
+    "lo": 0.3,
+    "hi": 2.2,
+    "edge0": 0.35,
+    "edge1": 0.7
+   },
+   "palette": 5,
+   "mix": {
+    "fern-1": 1.0,
+    "bush-common": 0.8,
+    "bush-common-flowers": 0.15,
+    "plant-1": 0.5,
+    "plant-7": 0.5,
+    "mushroom-common": 0.15,
+    "sapling-pine-1": 0.5,
+    "sapling-pine-2": 0.5,
+    "common-sapling-1": 0.3,
+    "fallen-log-1": 0.2,
+    "stump-1": 0.15,
+    "branch-pile": 0.3,
+    "pebble-round-1": 0.2,
+    "nettles": 0.3,
+    "flower-4-group": 0.15
+   }
+  },
+  {
+   "id": "tracks_understory",
+   "shape": {
+    "type": "corridor",
+    "roads": [
+     "track_se",
+     "track_west"
+    ],
+    "z_range": [
+     -9999.0,
+     9999.0
+    ],
+    "inner": 2.0,
+    "outer": 20.0,
+    "feather": 10.0
+   },
+   "ramp": [
+    0.0,
+    1.0,
+    9999.0,
+    10000.0
+   ],
+   "area_per_item": 14.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.06,
+    "lo": 0.3,
+    "hi": 2.0,
+    "edge0": 0.35,
+    "edge1": 0.7
+   },
+   "palette": 5,
+   "mix": {
+    "fern-1": 1.0,
+    "bush-common": 0.8,
+    "bush-common-flowers": 0.15,
+    "plant-1": 0.5,
+    "plant-7": 0.5,
+    "mushroom-common": 0.15,
+    "sapling-pine-1": 0.5,
+    "sapling-pine-2": 0.5,
+    "common-sapling-1": 0.3,
+    "fallen-log-1": 0.2,
+    "stump-1": 0.15,
+    "branch-pile": 0.3,
+    "pebble-round-1": 0.2
+   }
+  },
+  {
+   "id": "village_trees",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     -125,
+     -125,
+     125,
+     190
+    ],
+    "feather": 0.0
+   },
+   "ramp": [
+    34.0,
+    60.0,
+    150.0,
+    200.0
+   ],
+   "area_per_item": 300.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.02,
+    "lo": 0.2,
+    "hi": 2.2,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 4,
+   "mix": {
+    "old-tree-1": 1.0,
+    "old-tree-2": 1.0,
+    "old-tree-3": 1.0,
+    "old-tree-4": 0.8,
+    "old-tree-5": 0.8,
+    "gnarled-tree-1": 0.4,
+    "gnarled-tree-2": 0.4,
+    "pine-1": 0.3,
+    "pine-2": 0.3
+   }
+  },
+  {
+   "id": "village_shrubs",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     -125,
+     -125,
+     125,
+     190
+    ],
+    "feather": 0.0
+   },
+   "ramp": [
+    24.0,
+    44.0,
+    150.0,
+    200.0
+   ],
+   "area_per_item": 22.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.05,
+    "lo": 0.2,
+    "hi": 2.2,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 5,
+   "mix": {
+    "fern-1": 1.0,
+    "bush-common": 0.8,
+    "bush-common-flowers": 0.15,
+    "plant-1": 0.5,
+    "plant-7": 0.5,
+    "mushroom-common": 0.15,
+    "sapling-pine-1": 0.5,
+    "sapling-pine-2": 0.5,
+    "common-sapling-1": 0.3,
+    "fallen-log-1": 0.1,
+    "stump-1": 0.15,
+    "branch-pile": 0.3,
+    "pebble-round-1": 0.2,
+    "nettles": 0.5,
+    "flower-4-group": 0.25
+   }
+  },
+  {
+   "id": "village_slopes",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     -125,
+     -125,
+     125,
+     190
+    ],
+    "feather": 0.0
+   },
+   "ramp": [
+    85.0,
+    115.0,
+    400.0,
+    500.0
+   ],
+   "area_per_item": 22.0,
+   "slope_bias": 1.0,
+   "clump": {
+    "freq": 0.035,
+    "lo": 0.3,
+    "hi": 1.8,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 4,
+   "mix": {
+    "pine-1": 1.0,
+    "pine-2": 1.0,
+    "pine-3": 1.0,
+    "pine-4": 0.8,
+    "pine-5": 0.8,
+    "dead-tree-1": 0.3,
+    "dead-tree-3": 0.3,
+    "old-tree-2": 0.2,
+    "rock-medium-1": 0.15,
+    "rock-medium-3": 0.15
+   }
+  },
+  {
+   "id": "slice_forest",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     -124,
+     -124,
+     252,
+     316
+    ],
+    "feather": 10.0
+   },
+   "ramp": [
+    120.0,
+    160.0,
+    9999.0,
+    10000.0
+   ],
+   "area_per_item": 17.0,
+   "slope_bias": 1.0,
+   "clump": {
+    "freq": 0.03,
+    "lo": 0.5,
+    "hi": 1.8,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 4,
+   "mix": {
+    "pine-1": 1.0,
+    "pine-2": 1.0,
+    "pine-3": 1.0,
+    "pine-4": 0.8,
+    "pine-5": 0.8,
+    "dead-tree-1": 0.3,
+    "dead-tree-2": 0.3,
+    "dead-tree-4": 0.3,
+    "old-tree-1": 0.15,
+    "old-tree-3": 0.15,
+    "gnarled-tree-2": 0.05,
+    "rock-medium-2": 0.12
+   }
+  },
+  {
+   "id": "slice_understory",
+   "shape": {
+    "type": "rect",
+    "rect": [
+     -124,
+     -124,
+     252,
+     316
+    ],
+    "feather": 10.0
+   },
+   "ramp": [
+    120.0,
+    160.0,
+    9999.0,
+    10000.0
+   ],
+   "area_per_item": 12.0,
+   "slope_bias": 0.0,
+   "clump": {
+    "freq": 0.05,
+    "lo": 0.3,
+    "hi": 2.0,
+    "edge0": 0.3,
+    "edge1": 0.7
+   },
+   "palette": 5,
+   "mix": {
+    "fern-1": 1.0,
+    "bush-common": 0.7,
+    "plant-1": 0.5,
+    "plant-7": 0.5,
+    "sapling-pine-1": 0.5,
+    "sapling-pine-2": 0.5,
+    "common-sapling-1": 0.3,
+    "branch-pile": 0.3,
+    "stump-1": 0.1,
+    "fallen-log-1": 0.15,
+    "mushroom-common": 0.1
    }
   }
  ]
