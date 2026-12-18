@@ -27,7 +27,7 @@ func _ready() -> void:
 		"hurdle": _hurdle, "laundry_line": _laundry_line, "garden_bed": _garden_bed, "wheelbarrow": _wheelbarrow,
 		"sacks": _sacks, "sack_one": _sack_one, "tool_pitchfork": _tool_fork, "tool_rake": _tool_rake, "tool_spade": _tool_spade,
 		"sign_inn": _sign_inn, "sign_smith": _sign_smith, "droppings": _droppings, "crockery_shards": _crockery,
-		"chamber_pot": _chamber_pot, "straw_mattress": _straw_mattress, "straw_floor": _straw_floor, "straw_clump": _straw_clump, "tallow_stub": _tallow_stub, "web_corner": _web_corner,
+		"chamber_pot": _chamber_pot, "straw_mattress": _straw_mattress, "inn_mug": _inn_mug, "inn_table_plate": _inn_plate, "inn_bucket": _inn_bucket, "straw_floor": _straw_floor, "straw_clump": _straw_clump, "tallow_stub": _tallow_stub, "web_corner": _web_corner,
 		"stain_1": _stain_a, "stain_2": _stain_b, "milestone": _milestone, "stile": _stile, "coal_heap": _coal_heap,
 		"drying_rack": _drying_rack, "wall_pegs": _wall_pegs, "plank_stack": _plank_stack, "grave_mound": _grave_mound,
 		"low_wall": _low_wall, "rubble": _rubble, "cart_broken": _cart_broken, "puddle_mud": _puddle_mud,
@@ -660,9 +660,9 @@ func _straw_mattress() -> void:
 
 ## Flat loose straw for interior floors (PM1-R2-I): trodden damp underlay and dry ochre blades lying in drifts. Never above 2 cm.
 func _straw_floor() -> void:
-	flat_poly("mat_inn_straw_trodden", Vector3(0.0, 0.004, 0.0), 0.62, 11, 301, 0.8)
-	flat_poly("mat_inn_straw_trodden", Vector3(0.38, 0.004, 0.18), 0.34, 8, 302, 0.9)
-	flat_poly("mat_inn_straw_trodden", Vector3(-0.3, 0.004, -0.22), 0.28, 8, 303, 0.9)
+	flat_poly("mat_inn_straw_trodden", Vector3(0.0, 0.003, 0.0), 0.62, 11, 301, 0.8)
+	flat_poly("mat_inn_straw_trodden", Vector3(0.38, 0.003, 0.18), 0.34, 8, 302, 0.9)
+	flat_poly("mat_inn_straw_trodden", Vector3(-0.3, 0.003, -0.22), 0.28, 8, 303, 0.9)
 	for g: int in range(5):
 		var gx: float = (h01(310, g) - 0.5) * 1.1
 		var gz: float = (h01(311, g) - 0.5) * 0.9
@@ -671,7 +671,7 @@ func _straw_floor() -> void:
 			var i: int = g * 14 + k
 			var off: Vector3 = Vector3(gx + (h01(313, i) - 0.5) * 0.45, 0.0, gz + (h01(314, i) - 0.5) * 0.35)
 			var mat: String = "mat_inn_straw" if h01(315, i) > 0.3 else "mat_inn_straw_trodden"
-			_blade(mat, Vector3(off.x, 0.007 + 0.0012 * float(i % 9), off.z), gyaw + (h01(316, i) - 0.5) * 1.3, 0.22 + h01(317, i) * 0.3, 0.012 + h01(318, i) * 0.008, (h01(319, i) - 0.5) * 0.5)
+			_blade(mat, Vector3(off.x, 0.005 + 0.0010 * float(i % 9), off.z), gyaw + (h01(316, i) - 0.5) * 1.3, 0.22 + h01(317, i) * 0.3, 0.012 + h01(318, i) * 0.008, (h01(319, i) - 0.5) * 0.5)
 
 
 ## A trodden mound of straw swept into a corner or against a wall: smooth bulk plus blades along its surface.
@@ -683,6 +683,55 @@ func _straw_clump() -> void:
 		var d: float = sqrt(h01(324, i)) * 0.45
 		var mat: String = "mat_inn_straw" if h01(325, i) > 0.35 else "mat_inn_straw_trodden"
 		_blade(mat, Vector3(cos(a) * d, 0.12 * pow(maxf(1.0 - d * d / 0.25, 0.0), 0.45) + 0.012 + 0.002 * float(i % 5), sin(a) * d * 0.8), h01(326, i) * TAU, 0.18 + h01(327, i) * 0.22, 0.013, (h01(328, i) - 0.5) * 0.6, 0.0, 1.0)
+
+
+## Kit pieces of the inn with the shared timber, planks and iron swapped for the aged inn materials (the kit iron reads blue
+## under warm light: the blue stripes of the taproom tables and mugs, PM1-R2-I). Same geometry, origin and size as the kit piece.
+const KIT_FANT: String = "res://assets/library/quaternius-fantasy-props-megakit/models/%s/quaternius-fantasy-props-megakit/lowpoly_%s_quaternius-fantasy-props-megakit_%s_unrigged.glb"
+
+
+func _kit_copy(category: String, kind: String, piece: String) -> void:
+	var packed: PackedScene = load(KIT_FANT % [category, kind, piece]) as PackedScene
+	var root: Node = packed.instantiate()
+	var swap: Dictionary = {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged"), _m("mat_iron"): _m("mat_inn_iron")}
+	_kit_walk(root, Transform3D.IDENTITY, swap)
+	root.free()
+
+
+func _kit_walk(node: Node, parent_xf: Transform3D, swap: Dictionary) -> void:
+	var xf: Transform3D = parent_xf
+	var n3: Node3D = node as Node3D
+	if n3 != null:
+		xf = parent_xf * n3.transform
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		_tris += roundi(float(mi.mesh.get_faces().size()) / 3.0)
+		for s: int in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.mesh.surface_get_material(s)
+			if mat == null:
+				continue
+			if swap.has(mat):
+				mat = swap[mat]
+			if not _surf.has(mat):
+				var st: SurfaceTool = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				_surf[mat] = st
+			var out: SurfaceTool = _surf[mat]
+			out.append_from(mi.mesh, s, xf)
+	for c: Node in node.get_children():
+		_kit_walk(c, xf, swap)
+
+
+func _inn_mug() -> void:
+	_kit_copy("items", "item", "mug")
+
+
+func _inn_plate() -> void:
+	_kit_copy("items", "item", "table-plate")
+
+
+func _inn_bucket() -> void:
+	_kit_copy("props", "prop", "bucket-wooden-1")
 
 
 func _tallow_stub() -> void:

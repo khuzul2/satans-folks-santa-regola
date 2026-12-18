@@ -1,7 +1,6 @@
 """PM1-R2-I: inn-only materials, derived from the shared kit materials (same textures, no new image files).
 Aged grey soot-darkened wood, dry-straw ochre and trodden straw, stained wool, sack cloth.
 Usage: python tools/forge/build_inn_materials.py   (deterministic; rewrites assets/forged/materials/mat_inn_*.tres)"""
-import json
 import re
 from pathlib import Path
 
@@ -16,6 +15,9 @@ SPECS = {
     "mat_inn_planks_aged": ("mat_planks", {
         "tint": "Color(0.3700, 0.3400, 0.3100, 1)", "saturation": "0.5", "normal_scale": "1.10",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.3"}),
+    "mat_inn_iron": ("mat_iron", {
+        "tint": "Color(0.3600, 0.3200, 0.2800, 1)", "saturation": "0.35", "metallic": "0.3", "roughness_min": "0.65",
+        "grime_amount": "1.0", "rough_floor": "0.75", "soot_amount": "0.4"}),
     "mat_inn_wool": ("mat_cloth", {
         "tint": "Color(0.5200, 0.4600, 0.3900, 1)", "saturation": "0.45", "tile_metres": "0.45",
         "grime_amount": "1.0", "rough_floor": "0.95", "soot_amount": "0.25", "macro_variation": "0.35", "normal_scale": "1.2"}),
@@ -55,8 +57,6 @@ def main() -> None:
         text = set_param(text, "rough_floor", "0.9")
         (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
         report[name] = "mat_hay"
-    out = ROOT / "assets" / "forged" / "materials" / "inn_materials_report.json"
-    out.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     print("[inn materials] wrote", len(report))
 
 

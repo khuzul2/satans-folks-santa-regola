@@ -130,7 +130,7 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 
 ## PM1-R2-I: the inn's furniture, props and chest are old, greyed, soot-darkened wood, not the clean shared timber.
 func _aged_swap() -> Dictionary:
-	return {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged")}
+	return {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged"), _m("mat_iron"): _m("mat_inn_iron")}
 
 
 func _surf_for(mat: Material) -> SurfaceTool:

@@ -1115,7 +1115,7 @@
    "id": "kit-shared-materials",
    "source": "made",
    "script": "tools/forge/build_kit_materials.py",
-   "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0)",
+   "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ)",
    "outputs": [
     "assets/forged/materials/*.tres",
     "assets/forged/textures/foliage/*.png",
@@ -1181,31 +1181,6 @@
    ],
    "source_material": "own modelling and painting; the lichen and rust colour variation samples the painted Poly Haven sets tex_rock_moss and tex_rust (CC0)",
    "source_licence": "original (CC0); inputs CC0 (Poly Haven)",
-   "license": "CC0"
-  },
-  {
-   "id": "inn-aged-materials",
-   "source": "made",
-   "script": "tools/forge/build_inn_materials.py",
-   "purpose": "PM1-R2-I: inn-only variants of the shared kit materials (greyed soot-darkened wood, dry/trodden straw, stained wool, sack cloth); same textures as the shared materials, only tint and grime parameters differ",
-   "inputs": [
-    "assets/forged/materials/mat_timber.tres",
-    "assets/forged/materials/mat_planks.tres",
-    "assets/forged/materials/mat_cloth.tres",
-    "assets/forged/materials/mat_hay.tres"
-   ],
-   "files": [
-    "assets/forged/materials/mat_inn_wood_aged.tres",
-    "assets/forged/materials/mat_inn_planks_aged.tres",
-    "assets/forged/materials/mat_inn_wool.tres",
-    "assets/forged/materials/mat_inn_sack.tres",
-    "assets/forged/materials/mat_inn_straw.tres",
-    "assets/forged/materials/mat_inn_straw_trodden.tres",
-    "assets/forged/materials/mat_inn_straw_tick.tres",
-    "assets/forged/materials/inn_materials_report.json"
-   ],
-   "source_material": "derived from kit-shared-materials (Quaternius CC0 kits, Poly Haven CC0 textures)",
-   "source_licence": "CC0",
    "license": "CC0"
   },
   {
