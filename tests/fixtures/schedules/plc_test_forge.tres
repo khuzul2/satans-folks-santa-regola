@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="PlaceDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/place_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"plc_test_forge"
+name_key = &"PLC_TEST_NAME"
+position = Vector3(0, 0, 0)

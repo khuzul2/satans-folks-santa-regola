@@ -12,9 +12,8 @@ func _ready() -> void:
 func new_game(valley_seed: int) -> void:
 	state = GameState.new()
 	state.valley.world_seed = valley_seed
-	state.time.day = 0
-	state.time.hour = 18.5   # provisional; the real start comes from clock.tres in M1-13
 	Rng.configure(valley_seed, state.valley.run_number)
+	Clock.reset_to_start()   # opening clock (18:30, day 0) from clock.tres
 	Log.info(&"game", &"new_game", {"seed": valley_seed})
 
 

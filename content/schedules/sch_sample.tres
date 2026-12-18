@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ScheduleDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/schedule_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/schedule_entry.gd" id="2"]
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+from_hour = 6.0
+activity = &"work"
+place_id = &"plc_test_forge"
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+from_hour = 12.0
+activity = &"eat"
+place_id = &"plc_test_home"
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+from_hour = 15.0
+activity = &"work"
+place_id = &"plc_test_forge"
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+from_hour = 21.0
+activity = &"sleep"
+place_id = &"plc_test_home"
+
+[resource]
+script = ExtResource("1")
+id = &"sch_sample"
+entries = Array[ExtResource("2")]([SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4")])
