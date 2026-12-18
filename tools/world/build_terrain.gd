@@ -282,6 +282,11 @@ func _build_slice_world(chunks: Array[Vector2i], packed_chunks: Array[PackedScen
 	weather_inst.name = "Weather"
 	root.add_child(weather_inst)
 	weather_inst.owner = root
+	# Authored places (scenes/world/poi/<poi id>.tscn) are instanced at run time by PlaceLoader.
+	var places: PlaceLoader = PlaceLoader.new()
+	places.name = "Places"
+	root.add_child(places)
+	places.owner = root
 	_add_boundary(root)
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(root)

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://src/render/world_environment_controller.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/world/weather/weather_system.tscn" id="4"]
 [ext_resource type="Script" path="res://src/world/weather/weather_system.gd" id="5"]
+[ext_resource type="Script" path="res://src/world/place_loader.gd" id="6"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_disb2"]
 size = Vector3(2, 240, 452)
@@ -144,3 +145,6 @@ shape = SubResource("BoxShape3D_fjb32")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 513)
 size = Vector3(168, 300, 90)
 material = SubResource("FogMaterial_shh65")
+
+[node name="Places" type="Node3D" parent="."]
+script = ExtResource("6")

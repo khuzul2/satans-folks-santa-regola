@@ -52,6 +52,7 @@
 [ext_resource type="Script" path="res://src/render/world_environment_controller.gd" id="50"]
 [ext_resource type="PackedScene" path="res://scenes/world/weather/weather_system.tscn" id="51"]
 [ext_resource type="Script" path="res://src/world/weather/weather_system.gd" id="52"]
+[ext_resource type="Script" path="res://src/world/place_loader.gd" id="53"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_qncto"]
 size = Vector3(2, 240, 452)
@@ -429,3 +430,6 @@ shape = SubResource("BoxShape3D_egala")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 513)
 size = Vector3(168, 300, 90)
 material = SubResource("FogMaterial_sv2qb")
+
+[node name="Places" type="Node3D" parent="."]
+script = ExtResource("53")
