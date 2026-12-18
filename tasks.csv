@@ -1,8 +1,8 @@
 id,title,status,agent,branch,needs,last_update
 M0-01,"project.godot, folders, .gitignore, .gitattributes, input map, layers",done,director,main,,2026-12-18
-M0-02,tools/gd.py with locks and log scan,todo,studio-dev-tools,,M0-01,2026-12-18
-M0-03,"src/contracts: enums, data classes, state classes, resource scripts, Bus",todo,studio-dev-tools,,M0-01,2026-12-18
-M0-04,"Test runner, TestCase, check",todo,studio-dev-tools,,M0-02,2026-12-18
+M0-02,tools/gd.py with locks and log scan,done,studio-dev-tools,merged,M0-01,2026-12-18
+M0-03,"src/contracts: enums, data classes, state classes, resource scripts, Bus",done,studio-dev-tools,merged,M0-01,2026-12-18
+M0-04,"Test runner, TestCase, check",done,studio-dev-tools,merged,M0-02,2026-12-18
 M0-05,"Autoloads: Log, Rng, Content, Game real; rest stubs",todo,studio-dev-core,,"M0-03,M0-04",2026-12-18
 M0-06,Pure rules and tuning files and DeedDefs,todo,studio-dev-core,,"M0-03,M0-04",2026-12-18
 M0-07,"fetch_assets.py, manifests, licences, fonts; fetch PM1 assets",todo,studio-asset-creator,,M0-02,2026-12-18
