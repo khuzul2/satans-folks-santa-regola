@@ -20,21 +20,24 @@
    "type": "house",
    "x": -34,
    "z": -42,
-   "radius": 9
+   "radius": 9,
+   "yaw": 85
   },
   {
    "id": "poi_housekeeper",
    "type": "house",
    "x": -54,
    "z": -18,
-   "radius": 8
+   "radius": 8,
+   "yaw": 70
   },
   {
    "id": "poi_rectory",
    "type": "house",
    "x": 36,
    "z": -44,
-   "radius": 12
+   "radius": 12,
+   "yaw": -80
   },
   {
    "id": "poi_inn",
@@ -55,77 +58,88 @@
    "type": "house",
    "x": -28,
    "z": 20,
-   "radius": 8
+   "radius": 8,
+   "yaw": 140
   },
   {
    "id": "poi_smith",
    "type": "forge",
    "x": 46,
    "z": 22,
-   "radius": 10
+   "radius": 10,
+   "yaw": -95
   },
   {
    "id": "poi_herbalist",
    "type": "garden",
    "x": -72,
    "z": 50,
-   "radius": 14
+   "radius": 14,
+   "yaw": 125
   },
   {
    "id": "poi_house_1",
    "type": "house",
    "x": -60,
    "z": -60,
-   "radius": 9
+   "radius": 9,
+   "yaw": 55
   },
   {
    "id": "poi_house_2",
    "type": "house",
    "x": 64,
    "z": -12,
-   "radius": 9
+   "radius": 9,
+   "yaw": -80
   },
   {
    "id": "poi_house_3",
    "type": "house",
    "x": 70,
    "z": 52,
-   "radius": 9
+   "radius": 9,
+   "yaw": -140
   },
   {
    "id": "poi_house_4",
    "type": "house",
    "x": -12,
    "z": 56,
-   "radius": 9
+   "radius": 9,
+   "yaw": 70
   },
   {
    "id": "poi_house_5",
    "type": "house",
    "x": -48,
    "z": 84,
-   "radius": 9
+   "radius": 9,
+   "yaw": 90
   },
   {
    "id": "poi_house_6",
    "type": "house",
    "x": 52,
    "z": 78,
-   "radius": 9
+   "radius": 9,
+   "yaw": -90
   },
   {
    "id": "poi_house_7",
    "type": "house",
    "x": -88,
    "z": 6,
-   "radius": 9
+   "radius": 9,
+   "yaw": 95
   },
   {
    "id": "poi_house_8",
    "type": "house",
    "x": 90,
    "z": 18,
-   "radius": 9
+   "radius": 9,
+   "yaw": -85
   },
   {
    "id": "poi_crossroads",

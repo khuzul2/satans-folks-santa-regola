@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/poi_square.tscn" id="1_building"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/poi_square__market.tscn" id="2_part"]
+
+[node name="poi_square" type="Node3D"]
+
+[node name="Building" parent="." instance=ExtResource("1_building")]
+
+[node name="Market" parent="." instance=ExtResource("2_part")]

@@ -1,0 +1,208 @@
+class_name VillageHouses
+extends RefCounted
+## Parametric house shells for the village (M1-10). One house = plinth, four walls of megakit modules
+## (door, windows with shutters, optional lit panes), corner posts, roof with gables, optional chimney,
+## awning and one closed Door. Everything follows the frame of VillageBuilder: the door wall is at
+## z = front_z looking along +Z, the house stands behind it, ridge along Z (or along X with ridge_x).
+
+class Spec:
+	extends RefCounted
+	var poi: String = ""
+	var w: int = 6                 # metres along X (even)
+	var d: int = 6                 # metres along Z (even)
+	var storeys: int = 1
+	var style: String = "plaster"      # ground floor walls: plaster | brick | grid | base
+	var style_up: String = ""          # upper storeys, "" = same as style
+	var arch: bool = false             # round-headed doors and windows
+	var ridge_x: bool = false          # ridge along X: the door is in a long wall
+	var door_i: int = 0                # module index along the front wall
+	var density: float = 0.6           # share of wall modules that carry a window
+	var shutters: String = "closed"    # closed | open | mix | none
+	var lit: float = 0.35              # share of windows with a glow pane
+	var chimney: int = 0               # stack height in 3 m pieces on the back wall (0 = none)
+	var chimney_x: float = 0.0
+	var awning: bool = true
+	var front_z: float = -1.0
+	var seed: int = 1
+	var corner_brick: bool = false
+
+
+## Builds the house into `b`. Returns the ridge height above the ground.
+static func build(b: VillageBuilder, s: Spec) -> float:
+	var z0: float = s.front_z
+	var half_w: float = s.w * 0.5
+	_plinth(b, s)
+	var style_up: String = s.style_up if s.style_up != "" else s.style
+	for st: int in range(s.storeys):
+		var style: String = s.style if st == 0 else style_up
+		var y: float = 3.0 * st
+		for side: int in range(4):
+			_wall_side(b, s, side, st, style, y)
+		_corners(b, s, style, y)
+		# Floors: the ground floor tile sits on the plinth, upper floors close each storey.
+		for ix: int in range(s.w >> 1):
+			for iz: int in range(s.d >> 1):
+				var fy: float = 0.12 if st == 0 else y
+				b.mod("mk/floor-wood-dark", Vector3(-half_w + 1.0 + 2.0 * ix, fy, z0 - 1.0 - 2.0 * iz))
+	var top: float = 3.0 * s.storeys
+	var ridge: float = _roof(b, s, top)
+	if s.chimney > 0:
+		for k: int in range(s.chimney):
+			b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(s.chimney_x, 3.0 * k, z0 - s.d - 0.45))
+	return ridge
+
+
+static func _plinth(b: VillageBuilder, s: Spec) -> void:
+	b.box(Vector3(s.w + 0.5, 0.5, s.d + 0.5), Vector3(0.0, -0.15, s.front_z - s.d * 0.5 + 0.05), "mat_church_stone")
+
+
+static func _style_key(style: String, kind: String) -> String:
+	var prefix: String = "wall-uneven-brick" if style == "brick" else "wall-plaster"
+	match kind:
+		"s":
+			match style:
+				"brick":
+					return "mk/wall-uneven-brick-straight"
+				"grid":
+					return "mk/wall-plaster-wood-grid"
+				"base":
+					return "mk/wall-plaster-straight-base"
+			return "mk/wall-plaster-straight"
+		"df":
+			return "mk/%s-door-flat" % prefix
+		"dr":
+			return "mk/%s-door-round" % prefix
+		"wf":
+			return "mk/%s-window-wide-flat" % prefix
+		"wr":
+			return "mk/%s-window-wide-round" % prefix
+		"tr":
+			return "mk/%s-window-thin-round" % prefix
+	return "mk/wall-plaster-straight"
+
+
+static func _window_kind(s: Spec, a: int, b2: int, c: int) -> String:
+	var r: float = VillageBuilder.hash01(s.seed, a, b2, c + 7)
+	if s.arch:
+		return "wr" if r < 0.55 else "tr"
+	if r < 0.55:
+		return "wf"
+	return "tr" if r < 0.8 else "wr"
+
+
+static func _wall_side(b: VillageBuilder, s: Spec, side: int, st: int, style: String, y: float) -> void:
+	var run: int = (s.w if side % 2 == 0 else s.d) >> 1
+	var half_w: float = s.w * 0.5
+	var z0: float = s.front_z
+	for i: int in range(run):
+		var pos: Vector3 = Vector3.ZERO
+		var yaw: float = 0.0
+		match side:
+			0:
+				pos = Vector3(-half_w + 1.0 + 2.0 * i, y, z0)
+				yaw = 0.0
+			1:
+				pos = Vector3(half_w, y, z0 - 1.0 - 2.0 * i)
+				yaw = 90.0
+			2:
+				pos = Vector3(half_w - 1.0 - 2.0 * i, y, z0 - s.d)
+				yaw = 180.0
+			3:
+				pos = Vector3(-half_w, y, z0 - s.d + 1.0 + 2.0 * i)
+				yaw = 270.0
+		var kind: String = "s"
+		var is_door: bool = side == 0 and st == 0 and i == s.door_i
+		if is_door:
+			kind = "dr" if s.arch else "df"
+		elif VillageBuilder.hash01(s.seed, side, i, st) < s.density:
+			kind = _window_kind(s, side, i, st)
+		b.mod(_style_key(style, kind), pos, yaw)
+		if is_door:
+			_door(b, s, pos, yaw)
+		elif kind != "s":
+			_window(b, s, kind, pos, yaw, side, i, st)
+
+
+static func _door(b: VillageBuilder, s: Spec, pos: Vector3, yaw: float) -> void:
+	var shape: String = "round" if s.arch else "flat"
+	b.mod("mk/door-frame-%s-wood-dark" % shape, pos, yaw)
+	var hinge: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.56, 0.0, 0.0)
+	b.door(StringName("door_%s_front" % s.poi.trim_prefix("poi_")), hinge, yaw, s.arch)
+	if s.awning:
+		b.mod("mk/overhang-roof-plaster", Vector3(pos.x, 2.45, pos.z + 1.0), 0.0)
+
+
+static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw: float, side: int, i: int, st: int) -> void:
+	var glass: String = "window-wide-flat1"
+	var shutter: String = "window-shutters-wide-flat"
+	var pane: Vector2 = Vector2(1.15, 1.0)
+	match kind:
+		"wr":
+			glass = "window-wide-round1"
+			shutter = "window-shutters-wide-round"
+		"tr":
+			glass = "window-thin-round1"
+			shutter = "window-shutters-thin-round"
+			pane = Vector2(0.6, 1.2)
+	b.mod("mk/" + glass, pos, yaw)
+	var shut: String = s.shutters
+	if shut == "mix":
+		shut = "open" if VillageBuilder.hash01(s.seed, side, i, st + 31) < 0.5 else "closed"
+	if shut != "none":
+		var key: String = "mk/%s-%s" % [shutter, shut]
+		if VillageBuilder.has_module(key):
+			b.mod(key, pos, yaw)
+	if VillageBuilder.hash01(s.seed, side, i, st + 53) < s.lit and shut != "closed":
+		var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 1.75, 0.2)
+		b.glow(pane, pos + out, yaw, "window_glow")
+
+
+static func _corners(b: VillageBuilder, s: Spec, style: String, y: float) -> void:
+	var half_w: float = s.w * 0.5
+	var z0: float = s.front_z
+	var spots: Array[Vector3] = [
+		Vector3(-half_w, y, z0), Vector3(half_w, y, z0),
+		Vector3(half_w, y, z0 - s.d), Vector3(-half_w, y, z0 - s.d)]
+	for k: int in range(4):
+		if style == "brick" or s.corner_brick:
+			# Stone quoins: a plain box carries the shared stone material at 12 triangles (the kit corner costs 3,100).
+			b.box(Vector3(0.42, 3.06, 0.42), spots[k] + Vector3(0.0, 1.53, 0.0), "mat_church_stone", 0.0, false)
+		else:
+			b.mod("mk/corner-exterior-wood", spots[k], 0.0)
+
+
+static func _roof(b: VillageBuilder, s: Spec, top: float) -> float:
+	var span: int = s.d if s.ridge_x else s.w
+	var length: int = s.w if s.ridge_x else s.d
+	var key: String = "mk/roof-round-tiles-%dx%d" % [span, length]
+	if not VillageBuilder.has_module(key):
+		push_error("VillageHouses: no roof %s for %s" % [key, s.poi])
+		return top
+	var z0: float = s.front_z
+	var centre: Vector3 = Vector3(0.0, top + 0.596, z0 - s.d * 0.5)
+	b.mod(key, centre, 90.0 if s.ridge_x else 0.0)
+	var gable: String = "mk/roof-front-brick%d" % span
+	if VillageBuilder.has_module(gable):
+		if s.ridge_x:
+			b.mod(gable, Vector3(s.w * 0.5, top + 0.1, z0 - s.d * 0.5), 90.0)
+			b.mod(gable, Vector3(-s.w * 0.5, top + 0.1, z0 - s.d * 0.5), 270.0)
+		else:
+			b.mod(gable, Vector3(0.0, top + 0.1, z0), 0.0)
+			b.mod(gable, Vector3(0.0, top + 0.1, z0 - s.d), 180.0)
+	var rise: float = 3.72
+	if span == 6:
+		rise = 4.89
+	elif span == 8:
+		rise = 6.0
+	return top + 0.596 + rise
+
+
+static func make(poi: String, w: int, d: int, storeys: int, style: String) -> Spec:
+	var s: Spec = Spec.new()
+	s.poi = poi
+	s.w = w
+	s.d = d
+	s.storeys = storeys
+	s.style = style
+	s.seed = poi.hash() & 0xFFFF
+	return s

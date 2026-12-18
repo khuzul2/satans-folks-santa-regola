@@ -1,0 +1,527 @@
+class_name AuthorVillage
+extends Node
+## Authors the village places (M1-10) as source scenes content_src/buildings/<poi id>.tscn:
+## kit modules, props, doors and lights, one scene per POI, in the frame of VillageBuilder
+## (origin = POI centre where the lane ends, door side towards +Z; PlaceLoader turns it by the POI's yaw).
+## tools/world/bake_buildings.gd merges them into scenes/world/buildings and scenes/world/poi.
+## Run: python tools/gd.py tool res://tools/world/author_village.tscn [-- --only=poi_baker]
+## then: python tools/gd.py tool res://tools/world/bake_buildings.tscn
+## Landmarks (art-direction.md 7, identity rule): church tower, forge glow, herbalist's hanging bundles.
+
+const SRC_DIR: String = "res://content_src/buildings/"
+const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
+const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
+
+var _only: String = ""
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			_only = arg.substr(7)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SRC_DIR))
+	var ok: bool = _author_all()
+	get_tree().quit(0 if ok else 1)
+
+
+func _wanted(id: String) -> bool:
+	return _only == "" or _only == id
+
+
+func _write(b: VillageBuilder, id: String) -> bool:
+	var ok: bool = b.save(SRC_DIR + id + ".tscn")
+	b.root.free()
+	print("[AUTHOR] %s ok=%s" % [id, ok])
+	return ok
+
+
+func _author_all() -> bool:
+	var ok: bool = true
+	var jobs: Array[String] = ["poi_square", "poi_church", "poi_smith", "poi_herbalist"]
+	var parts: Dictionary[String, String] = {
+		"poi_square": "market", "poi_church": "yard", "poi_smith": "yard", "poi_herbalist": "garden"}
+	for id: String in jobs:
+		if not _wanted(id):
+			continue
+		var b: VillageBuilder = VillageBuilder.new(id)
+		var part_id: String = id + "__" + parts[id]
+		var p: VillageBuilder = VillageBuilder.new(part_id)
+		match id:
+			"poi_square":
+				_square(b, p)
+			"poi_church":
+				_church(b, p)
+			"poi_smith":
+				_smith(b, p)
+			"poi_herbalist":
+				_herbalist(b, p)
+		ok = _write(b, id) and ok
+		ok = _write(p, part_id) and ok
+	for spec: VillageHouses.Spec in _house_specs():
+		if _wanted(spec.poi):
+			var hb: VillageBuilder = VillageBuilder.new(spec.poi)
+			VillageHouses.build(hb, spec)
+			_door_dressing(hb, spec)
+			ok = _write(hb, spec.poi) and ok
+	return ok
+
+
+# ----------------------------------------------------------------------------------------------- houses
+
+## Ten footprints and four wall mixes (plaster, brick, half-timber, brick-base), three heights.
+func _house_specs() -> Array[VillageHouses.Spec]:
+	var out: Array[VillageHouses.Spec] = []
+	var s: VillageHouses.Spec
+	# Baker: long plaster house on a brick base, arched, big chimney for the oven, lit windows.
+	s = VillageHouses.make("poi_baker", 6, 6, 1, "base")
+	s.arch = true
+	s.door_i = 1
+	s.chimney = 3
+	s.chimney_x = 1.5
+	s.lit = 0.8
+	s.shutters = "open"
+	out.append(s)
+	# Priest's house: tidy plaster cottage next to the church, shutters closed, one light.
+	s = VillageHouses.make("poi_priest_house", 6, 6, 1, "plaster")
+	s.door_i = 1
+	s.corner_brick = true
+	s.density = 0.7
+	s.lit = 0.6
+	s.shutters = "mix"
+	out.append(s)
+	# Housekeeper: small half-timbered house.
+	s = VillageHouses.make("poi_housekeeper", 4, 6, 1, "grid")
+	s.door_i = 1
+	s.arch = true
+	s.lit = 0.5
+	s.shutters = "mix"
+	out.append(s)
+	# Rectory: the grand house, two storeys, brick below and plaster above, arched, chimney.
+	s = VillageHouses.make("poi_rectory", 8, 10, 2, "brick")
+	s.style_up = "plaster"
+	s.arch = true
+	s.door_i = 2
+	s.chimney = 3
+	s.chimney_x = -2.5
+	s.density = 0.75
+	s.lit = 0.5
+	s.shutters = "open"
+	out.append(s)
+	# Houses 1..8
+	s = VillageHouses.make("poi_house_1", 4, 6, 1, "grid")
+	s.door_i = 0
+	s.shutters = "closed"
+	out.append(s)
+	s = VillageHouses.make("poi_house_2", 6, 8, 2, "plaster")
+	s.style_up = "grid"
+	s.door_i = 2
+	s.shutters = "mix"
+	s.chimney = 3
+	s.chimney_x = -1.5
+	out.append(s)
+	s = VillageHouses.make("poi_house_3", 6, 6, 1, "brick")
+	s.arch = true
+	s.door_i = 0
+	s.shutters = "closed"
+	s.density = 0.5
+	out.append(s)
+	s = VillageHouses.make("poi_house_4", 4, 4, 1, "plaster")
+	s.door_i = 1
+	s.shutters = "open"
+	s.awning = false
+	out.append(s)
+	s = VillageHouses.make("poi_house_5", 10, 6, 1, "base")
+	s.ridge_x = true
+	s.door_i = 3
+	s.shutters = "mix"
+	s.chimney = 3
+	s.chimney_x = 0.0
+	out.append(s)
+	s = VillageHouses.make("poi_house_6", 8, 8, 1, "brick")
+	s.arch = true
+	s.door_i = 1
+	s.shutters = "closed"
+	s.density = 0.5
+	out.append(s)
+	s = VillageHouses.make("poi_house_7", 4, 8, 1, "brick")
+	s.door_i = 1
+	s.shutters = "open"
+	s.awning = false
+	out.append(s)
+	s = VillageHouses.make("poi_house_8", 8, 6, 1, "grid")
+	s.ridge_x = true
+	s.arch = true
+	s.door_i = 1
+	s.shutters = "mix"
+	out.append(s)
+	return out
+
+
+## Barrels, crates, a bucket or hay beside the door: a different set at every house.
+func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
+	var side: float = 1.0 if VillageBuilder.hash01(s.seed, 5) < 0.5 else -1.0
+	var x: float = side * (s.w * 0.5 + 0.7)
+	var z: float = s.front_z + 0.6
+	var pick: int = int(VillageBuilder.hash01(s.seed, 9) * 4.0)
+	match pick:
+		0:
+			b.mod("fp/barrel", Vector3(x, 0.0, z), 20.0)
+			b.mod("fp/barrel", Vector3(x + side * 0.8, 0.0, z - 0.1), 80.0)
+		1:
+			b.mod("fp/crate-wooden", Vector3(x, 0.0, z), 15.0, 0.9)
+			b.mod("fp/bucket-wooden-1", Vector3(x + side * 0.7, 0.0, z + 0.3), 0.0)
+		2:
+			b.mod("gy/hay-bale", Vector3(x, 0.0, z), 30.0, 1.6)
+			b.mod("fp/barrel", Vector3(x + side * 1.0, 0.0, z - 0.2), 0.0)
+		_:
+			b.mod("fp/farm-crate-apple", Vector3(x, 0.0, z), 10.0, 1.2)
+			b.mod("fp/crate-wooden", Vector3(x + side * 0.9, 0.0, z - 0.2), 40.0, 0.8)
+	# A lantern by the door on some houses: a warm point of light for the lane at night.
+	if VillageBuilder.hash01(s.seed, 13) < 0.5:
+		var lamp_at: Vector3 = Vector3(-side * (s.w * 0.5 - 0.6), 2.2, s.front_z + 0.5)
+		b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0)
+		b.lamp(lamp_at, LAMP_WARM, 2.5, 10.0, "door_lamp")
+
+
+# ----------------------------------------------------------------------------------------------- square
+
+func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float) -> void:
+	var turn: Basis = Basis(Vector3.UP, deg_to_rad(yaw))
+	b.box(Vector3(0.16, 3.3, 0.16), Vector3(x, 1.65, z), "mat_timber")
+	var arm: Vector3 = turn * Vector3(0.55, 0.0, 0.0)
+	b.box(Vector3(1.1, 0.1, 0.1), Vector3(x + arm.x, 3.2, z + arm.z), "mat_timber", yaw, false)
+	var hang: Vector3 = turn * Vector3(1.05, 0.0, 0.0)
+	b.mod("gy/lantern-candle", Vector3(x + hang.x, 2.62, z + hang.z), 0.0, 1.5)
+	b.glow(Vector2(0.28, 0.34), Vector3(x + hang.x, 2.82, z + hang.z), 0.0, "window_glow")
+	b.glow(Vector2(0.28, 0.34), Vector3(x + hang.x, 2.82, z + hang.z), 90.0, "window_glow")
+	b.lamp(Vector3(x + hang.x, 2.8, z + hang.z), LAMP_WARM, 5.0, 18.0, "street_lamp")
+
+
+func _square(b: VillageBuilder, m: VillageBuilder) -> void:
+	# The terrain splat is already cobble inside the square (A channel of the splat map); no overlay needed.
+	b.mod("mv/well", Vector3.ZERO, 0.0, 2.0)
+	# Market stands on the north-west and north-east sides, an empty cart, a wagon.
+	m.mod("mv/market-stand-1", Vector3(-9.5, 0.0, -7.0), 25.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(9.0, 0.0, -8.0), -20.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(-12.0, 0.0, 4.5), 80.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(12.8, 0.0, 0.5), -85.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(6.5, 0.0, -12.5), 10.0, 2.2)
+	m.mod("fp/stall-cart-empty", Vector3(10.0, 0.0, 7.5), -60.0)
+	m.mod("mk/prop-wagon", Vector3(-6.5, 0.0, 10.5), 15.0)
+	m.forged("pillory", Vector3(5.5, 0.0, -3.5), 160.0)
+	# Stacks of goods round the stands.
+	m.mod("fp/barrel", Vector3(-7.4, 0.0, -9.6), 10.0)
+	m.mod("fp/barrel", Vector3(-6.7, 0.0, -9.2), 60.0)
+	m.mod("fp/crate-wooden", Vector3(-11.2, 0.0, -5.6), 30.0, 0.9)
+	m.mod("fp/crate-wooden", Vector3(11.4, 0.0, -9.6), 5.0, 0.9)
+	m.mod("fp/farm-crate-apple", Vector3(7.5, 0.0, -9.8), 20.0, 1.3)
+	m.mod("fp/barrel-apples", Vector3(12.2, 0.0, 5.0), 0.0)
+	m.mod("gy/hay-bale", Vector3(12.4, 0.0, 9.2), 40.0, 1.6)
+	m.mod("gy/hay-bale", Vector3(13.2, 0.0, 8.4), 70.0, 1.6)
+	m.mod("fp/crate-wooden", Vector3(-13.6, 0.0, 6.4), 50.0, 0.9)
+	# The market cross: a stone column on two steps, the square's second landmark.
+	b.box(Vector3(2.4, 0.2, 2.4), Vector3(-4.2, 0.1, -3.0), "mat_church_stone")
+	b.box(Vector3(1.6, 0.2, 1.6), Vector3(-4.2, 0.3, -3.0), "mat_church_stone")
+	b.mod("gy/cross-column", Vector3(-4.2, 0.4, -3.0), 0.0, 2.6)
+	# Three street lanterns carry the square at night.
+	_lantern_post(b, -12.5, 10.5, 0.0)
+	_lantern_post(b, 12.5, 11.0, 180.0)
+	_lantern_post(b, -3.5, -13.0, 90.0)
+
+
+# ----------------------------------------------------------------------------------------------- church
+
+func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float) -> void:
+	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between.
+	var z: float = z_from
+	b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
+	b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
+	z -= 2.0
+	while z - 4.0 >= z_to - 0.01:
+		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
+		var inward: float = -1.0 if x > 0.0 else 1.0
+		var pane: Vector3 = Vector3(x + inward * 0.12, 1.3, z - 2.0)
+		b.glow(Vector2(2.1, 2.3), pane, yaw, "window_glow")
+		z -= 4.0
+		b.box(Vector3(0.5, 4.0, 0.5), Vector3(x + (0.22 if x > 0.0 else -0.22), 2.0, z), "mat_ruin_stone")
+
+
+func _church(b: VillageBuilder, y: VillageBuilder) -> void:
+	var z0: float = -1.0
+	var nave_end: float = -15.0
+	# Plinth and floor of the nave and tower.
+	b.box(Vector3(8.6, 0.5, 14.6), Vector3(0.0, -0.15, (z0 + nave_end) * 0.5), "mat_church_stone")
+	b.box(Vector3(4.6, 0.5, 4.6), Vector3(-6.0, -0.15, z0 - 2.0), "mat_church_stone")
+	for ix: int in range(4):
+		for iz: int in range(7):
+			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
+	# Nave walls: ruins stone, 4 m high.
+	_church_bays_side(b, 4.0, 90.0, z0, nave_end)
+	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
+	# East wall behind the altar, with one arch window.
+	b.mod("ru/wall", Vector3(3.0, 0.0, nave_end), 180.0)
+	b.mod("ru/wall", Vector3(3.0, 2.0, nave_end), 180.0)
+	b.mod("ru/wall", Vector3(-3.0, 0.0, nave_end), 180.0)
+	b.mod("ru/wall", Vector3(-3.0, 2.0, nave_end), 180.0)
+	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, nave_end), 180.0)
+	b.glow(Vector2(2.1, 2.3), Vector3(0.0, 1.3, nave_end + 0.12), 180.0, "window_glow")
+	# West front with the great doors, closed.
+	b.mod("ru/wall", Vector3(3.0, 0.0, z0), 0.0)
+	b.mod("ru/wall", Vector3(3.0, 2.0, z0), 0.0)
+	b.mod("ru/wall", Vector3(-3.0, 0.0, z0), 0.0)
+	b.mod("ru/wall", Vector3(-3.0, 2.0, z0), 0.0)
+	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, z0), 0.0)
+	b.mod("ru/doors-gothic-arch", Vector3(0.0, 0.0, z0), 0.0)
+	b.box(Vector3(4.4, 0.16, 1.6), Vector3(0.0, 0.0, z0 + 0.55), "mat_church_stone")
+	# Altar and candles inside, seen through the windows.
+	b.mod("gy/altar-stone", Vector3(0.0, 0.1, nave_end + 1.4), 0.0, 2.0)
+	b.mod("ru/candles-1", Vector3(-0.7, 1.0, nave_end + 1.4), 0.0)
+	b.lamp(Vector3(0.0, 2.2, nave_end + 2.5), LAMP_WARM, 3.5, 14.0, "altar_light")
+	b.lamp(Vector3(0.0, 2.6, -6.0), LAMP_WARM, 3.0, 14.0, "nave_light")
+	# Roof and gables.
+	b.mod("mk/roof-round-tiles-8x14", Vector3(0.0, 4.6, (z0 + nave_end) * 0.5), 0.0)
+	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, z0), 0.0)
+	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, nave_end), 180.0)
+	_tower(b, Vector3(-6.0, 0.0, z0 - 2.0))
+	_churchyard(y)
+	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.0, 16.0, "porch_lamp")
+	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
+
+
+## The bell tower: four 3 m storeys of uneven brick, an open belfry with the bell, a round tiled roof.
+## `at` is the centre of its 4 x 4 m footprint.
+func _tower(b: VillageBuilder, at: Vector3) -> void:
+	var half: float = 2.0
+	b.box(Vector3(4.5, 0.5, 4.5), Vector3(at.x, -0.15, at.z), "mat_church_stone")
+	for st: int in range(4):
+		var y: float = 3.0 * st
+		for side: int in range(4):
+			for i: int in range(2):
+				var pos: Vector3 = Vector3.ZERO
+				var yaw: float = 0.0
+				match side:
+					0:
+						pos = Vector3(at.x - half + 1.0 + 2.0 * i, y, at.z + half)
+						yaw = 0.0
+					1:
+						pos = Vector3(at.x + half, y, at.z + half - 1.0 - 2.0 * i)
+						yaw = 90.0
+					2:
+						pos = Vector3(at.x + half - 1.0 - 2.0 * i, y, at.z - half)
+						yaw = 180.0
+					3:
+						pos = Vector3(at.x - half, y, at.z - half + 1.0 + 2.0 * i)
+						yaw = 270.0
+				var key: String = "mk/wall-uneven-brick-straight"
+				var door_here: bool = side == 0 and st == 0 and i == 1
+				if door_here:
+					key = "mk/wall-uneven-brick-door-round"
+				elif st >= 1 and ((i + st + side) % 2 == 0):
+					key = "mk/wall-uneven-brick-window-thin-round"
+				b.mod(key, pos, yaw)
+				if door_here:
+					b.mod("mk/door-frame-round-wood-dark", pos, yaw)
+					var hinge: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.56, 0.0, 0.0)
+					b.door(&"door_church_tower", hinge, yaw, true, true)
+				elif key.ends_with("thin-round"):
+					b.mod("mk/window-thin-round1", pos, yaw)
+					b.mod("mk/window-shutters-thin-round-closed", pos, yaw)
+		for k: int in range(4):
+			var cx: float = at.x + (half if k == 1 or k == 2 else -half)
+			var cz: float = at.z + (half if k < 2 else -half)
+			b.box(Vector3(0.5, 3.06, 0.5), Vector3(cx, y + 1.53, cz), "mat_church_stone", 0.0, false)
+	# Belfry: open arches on four sides, the bell inside.
+	var by: float = 12.0
+	for ix: int in range(2):
+		for iz: int in range(2):
+			b.mod("mk/floor-wood-dark", Vector3(at.x - 1.0 + 2.0 * ix, by, at.z - 1.0 + 2.0 * iz))
+	for side: int in range(4):
+		for i: int in range(2):
+			var pos2: Vector3 = Vector3.ZERO
+			var yaw2: float = 0.0
+			match side:
+				0:
+					pos2 = Vector3(at.x - half + 1.0 + 2.0 * i, by, at.z + half)
+					yaw2 = 0.0
+				1:
+					pos2 = Vector3(at.x + half, by, at.z + half - 1.0 - 2.0 * i)
+					yaw2 = 90.0
+				2:
+					pos2 = Vector3(at.x + half - 1.0 - 2.0 * i, by, at.z - half)
+					yaw2 = 180.0
+				3:
+					pos2 = Vector3(at.x - half, by, at.z - half + 1.0 + 2.0 * i)
+					yaw2 = 270.0
+			b.mod("mk/wall-arch", pos2, yaw2)
+	for k: int in range(4):
+		var bx: float = at.x + (half if k == 1 or k == 2 else -half)
+		var bz: float = at.z + (half if k < 2 else -half)
+		b.box(Vector3(0.5, 3.06, 0.5), Vector3(bx, by + 1.53, bz), "mat_church_stone", 0.0, false)
+	b.box(Vector3(3.4, 0.18, 0.18), Vector3(at.x, by + 2.4, at.z), "mat_timber")
+	b.mod("mv/bell", Vector3(at.x, by + 1.35, at.z), 0.0, 1.3)
+	b.mod("mk/roof-tower-round-tiles", Vector3(at.x, by + 3.5, at.z), 0.0)
+	b.lamp(Vector3(at.x, by + 1.2, at.z + 1.0), LAMP_WARM, 4.0, 16.0, "belfry_lamp")
+
+
+func _churchyard(b: VillageBuilder) -> void:
+	# Iron fence round the yard, a gate in front of the great doors, a path of cobbles.
+	var x0: float = -13.0
+	var x1: float = 13.0
+	var z_front: float = 12.0
+	var x: float = x0 + 0.5
+	while x < x1:
+		var gate: bool = absf(x) < 1.6
+		if gate:
+			if absf(x) < 0.6:
+				b.mod("gy/iron-fence-border-gate", Vector3(x, 0.0, z_front), 180.0)
+		else:
+			b.mod("gy/iron-fence-border", Vector3(x, 0.0, z_front), 180.0)
+		x += 1.0
+	var z: float = -9.5
+	while z < z_front:
+		b.mod("gy/iron-fence-border", Vector3(x0, 0.0, z), 90.0)
+		b.mod("gy/iron-fence-border", Vector3(x1, 0.0, z), 270.0)
+		z += 1.0
+	b.slab(Vector2(2.6, 12.0), 0.05, Vector3(0.0, 0.02, 6.0), "mat_ground_cobble")
+	# Gravestones in rows, leaving the path and the church free.
+	var stones: Array[String] = ["gravestone-bevel", "gravestone-broken", "gravestone-cross", "gravestone-cross-large",
+			"gravestone-decorative", "gravestone-roof", "gravestone-round", "gravestone-wide"]
+	for row: int in range(5):
+		for col: int in range(9):
+			var sx: float = -11.0 + 2.6 * col + 0.5 * VillageBuilder.hash01(row, col, 1)
+			var sz: float = 10.0 - 2.4 * row + 0.5 * VillageBuilder.hash01(row, col, 2)
+			if absf(sx) < 2.2:
+				continue
+			if VillageBuilder.hash01(row, col, 3) < 0.35:
+				continue
+			if sx > -9.0 and sx < 9.0 and sz < 0.0:
+				continue
+			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
+			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
+			b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+	for row2: int in range(4):
+		for col2: int in range(3):
+			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
+			var tz: float = -3.0 - 4.0 * row2
+			var pick2: int = int(VillageBuilder.hash01(row2, col2, 8) * stones.size())
+			b.mod("gy/" + stones[pick2], Vector3(tx, 0.0, tz), 180.0 + (VillageBuilder.hash01(row2, col2, 6) - 0.5) * 20.0)
+	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
+	_lantern_post(b, -2.6, 10.8, 0.0)
+	_lantern_post(b, 2.6, 10.8, 180.0)
+
+
+# ----------------------------------------------------------------------------------------------- smith
+
+func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
+	var z0: float = -1.0
+	var depth: float = 6.0
+	var zb: float = z0 - depth
+	b.box(Vector3(6.5, 0.5, 6.5), Vector3(0.0, -0.15, z0 - 3.0 + 0.05), "mat_church_stone")
+	for ix: int in range(3):
+		for iz: int in range(3):
+			b.mod("mk/floor-brick", Vector3(-2.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
+	# Brick back and side walls; the front stays open between two heavy posts.
+	for i: int in range(3):
+		b.mod("mk/wall-uneven-brick-straight", Vector3(-2.0 + 2.0 * i, 0.0, zb), 180.0)
+	for i: int in range(3):
+		var zz: float = z0 - 1.0 - 2.0 * i
+		b.mod("mk/wall-uneven-brick-straight" if i != 1 else "mk/wall-uneven-brick-window-wide-flat", Vector3(3.0, 0.0, zz), 90.0)
+		b.mod("mk/wall-uneven-brick-straight", Vector3(-3.0, 0.0, zz), 270.0)
+		if i == 1:
+			b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0)
+	b.box(Vector3(0.5, 3.06, 0.5), Vector3(3.0, 1.53, zb), "mat_church_stone", 0.0, false)
+	b.box(Vector3(0.5, 3.06, 0.5), Vector3(-3.0, 1.53, zb), "mat_church_stone", 0.0, false)
+	for sx: float in [-3.0, 3.0]:
+		b.mod("mk/corner-exterior-wide-wood", Vector3(sx, 0.0, z0), 0.0)
+		b.box(Vector3(0.36, 3.1, 0.36), Vector3(sx, 1.55, z0 + 0.1), "mat_timber")
+	b.box(Vector3(6.6, 0.3, 0.3), Vector3(0.0, 3.0, z0 + 0.1), "mat_timber", 0.0, false)
+	b.mod("mk/roof-round-tiles-6x6", Vector3(0.0, 3.6, z0 - 3.0), 0.0)
+	b.mod("mk/roof-front-brick6", Vector3(0.0, 3.1, z0), 0.0)
+	b.mod("mk/roof-front-brick6", Vector3(0.0, 3.1, zb), 180.0)
+	# The hearth on the back wall, left: a stone block with a glowing mouth, the forged brazier, the chimney.
+	b.box(Vector3(2.0, 1.1, 1.3), Vector3(-1.6, 0.65, zb + 0.75), "mat_ruin_stone")
+	b.box(Vector3(1.2, 0.6, 0.3), Vector3(-1.6, 0.75, zb + 0.12), "mat_church_stone", 0.0, false)
+	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
+	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
+	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
+	b.lamp(Vector3(0.0, 2.6, z0 - 1.0), Color(1.0, 0.55, 0.25), 3.0, 14.0, "forge_fill", 0.2)
+	for k: int in range(3):
+		b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(-1.6, 3.0 * k, zb - 0.45))
+	# Tools of the trade.
+	b.mod("fp/anvil-log", Vector3(0.6, 0.1, z0 - 3.2), 20.0, 1.2)
+	b.mod("fp/whetstone", Vector3(2.0, 0.1, z0 - 1.4), -70.0)
+	b.mod("fp/bucket-metal", Vector3(-0.6, 0.1, z0 - 3.0), 0.0)
+	b.mod("fp/weapon-stand", Vector3(1.8, 0.1, zb + 0.7), 180.0)
+	b.mod("fp/workbench", Vector3(2.5, 0.1, z0 - 3.6), 270.0)
+	b.mod("fp/barrel", Vector3(-2.3, 0.1, z0 - 1.5), 0.0)
+	y.forged("hanging_chains", Vector3(-0.4, 3.0, z0 - 0.4), 0.0)
+	# Yard: stacked crates and barrels, a cart, charcoal.
+	y.mod("fp/crate-wooden", Vector3(4.6, 0.0, z0 + 1.2), 20.0, 0.9)
+	y.mod("fp/crate-metal", Vector3(5.4, 0.0, z0 + 0.5), 80.0)
+	y.mod("fp/barrel", Vector3(-4.4, 0.0, z0 + 1.0), 40.0)
+	y.mod("fp/barrel", Vector3(-4.9, 0.0, z0 + 0.2), 100.0)
+	y.mod("mk/prop-wagon", Vector3(-6.0, 0.0, z0 - 4.2), 100.0)
+
+
+# ----------------------------------------------------------------------------------------------- herbalist
+
+func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
+	var s: VillageHouses.Spec = VillageHouses.make("poi_herbalist", 6, 6, 1, "plaster")
+	s.front_z = -7.0
+	s.arch = true
+	s.door_i = 1
+	s.shutters = "open"
+	s.density = 0.8
+	s.lit = 0.8
+	s.chimney = 2
+	s.chimney_x = -1.5
+	VillageHouses.build(b, s)
+	# Garden: wooden fence, a gate towards the lane, herb rows either side of a path.
+	var gx: float = 8.0
+	var gz_front: float = 6.0
+	var gz_back: float = -6.0
+	var x: float = -gx + 1.0
+	while x < gx:
+		if absf(x) > 1.2:
+			g.mod("mk/prop-wooden-fence-single", Vector3(x, 0.0, gz_front), 0.0)
+		x += 2.0
+	var z: float = gz_back + 1.0
+	while z < gz_front:
+		g.mod("mk/prop-wooden-fence-single", Vector3(-gx, 0.0, z), 90.0)
+		g.mod("mk/prop-wooden-fence-single", Vector3(gx, 0.0, z), 90.0)
+		z += 2.0
+	for col: int in range(2):
+		for row: int in range(4):
+			var rx: float = (-4.6 if col == 0 else 4.6) + (0.15 * VillageBuilder.hash01(col, row, 21))
+			var rz: float = 3.6 - 2.1 * row
+			g.forged("herb_rows", Vector3(rx, 0.0, rz), 90.0 if col == 0 else 90.0)
+			g.forged("herb_rows", Vector3(rx - 1.8 if col == 0 else rx + 1.8, 0.0, rz), 90.0)
+	g.slab(Vector2(2.0, 14.0), 0.04, Vector3(0.0, 0.02, 0.0), "mat_ground_mud")
+	# Plants and flowers between the rows and along the fence.
+	var plants: Array[String] = ["sn/plant-1", "sn/plant-7", "sn/plant-1", "sn/flower-3-group", "sn/bush-common-flowers"]
+	for i: int in range(16):
+		var px: float = -7.0 + 14.0 * VillageBuilder.hash01(i, 31)
+		var pz: float = -5.0 + 10.5 * VillageBuilder.hash01(i, 32)
+		if absf(px) < 1.6:
+			continue
+		var pick: int = int(VillageBuilder.hash01(i, 33) * plants.size())
+		g.mod(plants[pick], Vector3(px, 0.0, pz), VillageBuilder.hash01(i, 34) * 360.0, 0.55 + 0.35 * VillageBuilder.hash01(i, 35))
+	# The landmark: a drying gantry two storeys tall with hanging bundles on two beams, and bundles under the eaves.
+	var gantry_z: float = 1.8
+	for sx: float in [-3.6, 3.6]:
+		g.box(Vector3(0.22, 5.4, 0.22), Vector3(sx, 2.7, gantry_z), "mat_timber")
+	g.box(Vector3(7.6, 0.2, 0.2), Vector3(0.0, 5.0, gantry_z), "mat_timber", 0.0, false)
+	g.box(Vector3(7.6, 0.2, 0.2), Vector3(0.0, 3.9, gantry_z), "mat_timber", 0.0, false)
+	for k: int in range(4):
+		var bx: float = -2.7 + 1.8 * k
+		g.forged("hanging_bundles", Vector3(bx, 5.0, gantry_z), 0.0)
+		g.forged("hanging_bundles", Vector3(bx + 0.9, 3.9, gantry_z), 0.0)
+	for k: int in range(3):
+		g.forged("hanging_bundles", Vector3(-2.0 + 2.0 * k, 2.85, s.front_z + 0.95), 0.0)
+	g.box(Vector3(6.0, 0.12, 0.12), Vector3(0.0, 2.9, s.front_z + 0.95), "mat_timber", 0.0, false)
+	# Basin, barrels, lanterns for the night.
+	g.forged("washbasin", Vector3(5.8, 0.0, -1.5), 200.0)
+	g.mod("fp/barrel", Vector3(6.6, 0.0, 0.5), 0.0)
+	g.mod("fp/cauldron", Vector3(-6.2, 0.0, -2.2), 0.0)
+	g.lamp(Vector3(0.0, 3.6, gantry_z + 1.0), LAMP_WARM, 4.5, 16.0, "gantry_lamp")
+	g.lamp(Vector3(0.0, 2.4, s.front_z + 1.3), LAMP_WARM, 2.5, 10.0, "door_lamp")

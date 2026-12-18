@@ -1,0 +1,430 @@
+class_name BakeBuildings
+extends Node
+## Merges authored places into few draw calls (M1-10, art-direction.md 9: the M0-13 test street cost
+## ~2,300 draw calls because every house is dozens of module meshes).
+##
+## Source: content_src/buildings/<poi id>.tscn, an authored scene (see tools/world/village_builder.gd and
+## tools/world/author_village.gd) made of kit modules, forged props and boxes, plus nodes that must stay
+## separate: doors, lights (group `lamp`), anything with a script, an Area3D, a Marker3D or meta "keep".
+## Output, for every source scene:
+##   scenes/world/buildings/<id>.tscn      the source tree with every mergeable node replaced by
+##                                          "Mesh"  (one MeshInstance3D, one surface per shared material),
+##                                          "Glow"  (window/forge glow panes, no shadows; only if used),
+##                                          "Solid" (one StaticBody3D: one merged ConcavePolygonShape3D of
+##                                                   every trimesh module plus the convex shapes of props)
+##                                          and the kept nodes untouched (doors keep their door_id, lights their group)
+##   scenes/world/buildings/<id>_mesh.res, _glow.res, _solid.res    the merged resources
+##   scenes/world/poi/<id>.tscn            thin wrapper PlaceLoader instances at the POI centre
+## Draw calls of a baked place = surfaces of Mesh + Glow + the kept nodes' own meshes (door leaves).
+## Run: python tools/gd.py tool res://tools/world/bake_buildings.tscn [-- --only=poi_baker]
+## (idempotent; run author_village.tscn first when a layout changed). Prints one [BAKE] line per place.
+
+const SRC_DIR: String = "res://content_src/buildings/"
+const OUT_DIR: String = "res://scenes/world/buildings/"
+const POI_DIR: String = "res://scenes/world/poi/"
+const KEEP_META: StringName = &"keep"
+
+
+class MeshGroup:
+	extends RefCounted
+	var material: Material
+	var verts: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var tangents: PackedFloat32Array = PackedFloat32Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var indices: PackedInt32Array = PackedInt32Array()
+	var has_uv: bool = false
+	var has_tangent: bool = false
+	var has_color: bool = false
+
+
+class Merge:
+	extends RefCounted
+	var groups: Dictionary[String, MeshGroup] = {}
+	var faces: PackedVector3Array = PackedVector3Array()
+	var convex: Array[PackedVector3Array] = []
+	var nodes_merged: int = 0
+	var src_surfaces: int = 0
+	var kept: int = 0
+
+
+func _ready() -> void:
+	var only: String = ""
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.substr(7)
+	var ok: bool = _run(only)
+	get_tree().quit(0 if ok else 1)
+
+
+func _run(only: String) -> bool:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(POI_DIR))
+	var files: PackedStringArray = DirAccess.get_files_at(SRC_DIR)
+	var all_ok: bool = true
+	var count: int = 0
+	var draw_total: int = 0
+	for file: String in files:
+		if not file.ends_with(".tscn"):
+			continue
+		var id: String = file.get_basename()
+		if only != "" and id != only:
+			continue
+		var draws: int = bake(id)
+		if draws < 0:
+			all_ok = false
+		else:
+			draw_total += draws
+			count += 1
+	for file: String in files:
+		var base: String = file.get_basename()
+		if file.ends_with(".tscn") and not base.contains("__") and (only == "" or only.begins_with(base)):
+			_write_wrapper(base, files)
+	print("[BAKE] done places=%d surfaces_total=%d ok=%s" % [count, draw_total, all_ok])
+	return all_ok
+
+
+## Bakes one place; returns the number of mesh surfaces left in the baked scene, or -1 on failure.
+func bake(id: String) -> int:
+	var packed: PackedScene = load(SRC_DIR + id + ".tscn") as PackedScene
+	if packed == null:
+		push_error("BakeBuildings: cannot load source %s" % id)
+		return -1
+	var root: Node3D = packed.instantiate() as Node3D
+	var merge: Merge = Merge.new()
+	_process_children(root, root, merge)
+	var key_list: Array[String] = []
+	for key: String in merge.groups:
+		key_list.append(key)
+	key_list.sort()
+	var solid_mesh: ArrayMesh = ArrayMesh.new()
+	var glow_mesh: ArrayMesh = ArrayMesh.new()
+	var tris: int = 0
+	for key: String in key_list:
+		var group: MeshGroup = merge.groups[key]
+		var target: ArrayMesh = glow_mesh if _is_glow(group.material) else solid_mesh
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = group.verts
+		arrays[Mesh.ARRAY_NORMAL] = group.normals
+		if group.has_uv:
+			arrays[Mesh.ARRAY_TEX_UV] = group.uvs
+		if group.has_tangent:
+			arrays[Mesh.ARRAY_TANGENT] = group.tangents
+		if group.has_color:
+			arrays[Mesh.ARRAY_COLOR] = group.colors
+		arrays[Mesh.ARRAY_INDEX] = group.indices
+		target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		target.surface_set_material(target.get_surface_count() - 1, group.material)
+		tris += group.indices.size() / 3
+	var surfaces: int = 0
+	if solid_mesh.get_surface_count() > 0:
+		var mesh_node: MeshInstance3D = MeshInstance3D.new()
+		mesh_node.name = "Mesh"
+		mesh_node.mesh = _save_res(solid_mesh, id + "_mesh.res")
+		root.add_child(mesh_node)
+		mesh_node.owner = root
+		root.move_child(mesh_node, 0)
+		surfaces += solid_mesh.get_surface_count()
+	if glow_mesh.get_surface_count() > 0:
+		var glow_node: MeshInstance3D = MeshInstance3D.new()
+		glow_node.name = "Glow"
+		glow_node.mesh = _save_res(glow_mesh, id + "_glow.res")
+		glow_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(glow_node)
+		glow_node.owner = root
+		surfaces += glow_mesh.get_surface_count()
+	var shape_count: int = 0
+	if merge.faces.size() > 0 or not merge.convex.is_empty():
+		var body: StaticBody3D = StaticBody3D.new()
+		body.name = "Solid"
+		body.collision_layer = 1
+		body.collision_mask = 0
+		root.add_child(body)
+		body.owner = root
+		if merge.faces.size() > 0:
+			var trimesh: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
+			trimesh.set_faces(merge.faces)
+			var trimesh_node: CollisionShape3D = CollisionShape3D.new()
+			trimesh_node.name = "Trimesh"
+			trimesh_node.shape = _save_res(trimesh, id + "_solid.res")
+			body.add_child(trimesh_node)
+			trimesh_node.owner = root
+			shape_count += 1
+		var index: int = 0
+		for points: PackedVector3Array in merge.convex:
+			var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+			hull.points = points
+			var hull_node: CollisionShape3D = CollisionShape3D.new()
+			hull_node.name = "Hull_%d" % index
+			hull_node.shape = hull
+			body.add_child(hull_node)
+			hull_node.owner = root
+			index += 1
+			shape_count += 1
+	# Kept nodes with their own meshes (door leaves) are draw calls too.
+	var kept_surfaces: int = _count_surfaces(root, root)
+	var out: PackedScene = PackedScene.new()
+	if out.pack(root) != OK:
+		push_error("BakeBuildings: pack failed for %s" % id)
+		root.free()
+		return -1
+	var out_path: String = OUT_DIR + id + ".tscn"
+	if ResourceSaver.save(out, out_path) != OK:
+		push_error("BakeBuildings: save failed for %s" % out_path)
+		root.free()
+		return -1
+	print("[BAKE] %s merged_nodes=%d src_surfaces=%d baked_surfaces=%d (mesh=%d glow=%d) tris=%d faces=%d shapes=%d kept=%d" % [
+			id, merge.nodes_merged, merge.src_surfaces, surfaces + kept_surfaces, solid_mesh.get_surface_count(),
+			glow_mesh.get_surface_count(), tris, merge.faces.size() / 3, shape_count, merge.kept])
+	root.free()
+	return surfaces + kept_surfaces
+
+
+func _save_res(res: Resource, file: String) -> Resource:
+	var path: String = OUT_DIR + file
+	if ResourceSaver.save(res, path) != OK:
+		push_error("BakeBuildings: cannot save %s" % path)
+		return res
+	res.take_over_path(path)
+	return load(path)
+
+
+## The scene PlaceLoader instances: the building plus its parts (`<id>__<part>.tscn` sources, e.g. a garden or a yard
+## that carries its own materials so that each baked building stays within 12 draw calls).
+func _write_wrapper(id: String, sources: PackedStringArray) -> void:
+	var parts: Array[String] = []
+	for file: String in sources:
+		if file.ends_with(".tscn") and file.begins_with(id + "__"):
+			parts.append(file.get_basename())
+	parts.sort()
+	var text: String = "[gd_scene load_steps=%d format=3]\n\n" % (2 + parts.size())
+	text += "[ext_resource type=\"PackedScene\" path=\"%s%s.tscn\" id=\"1_building\"]\n" % [OUT_DIR, id]
+	for i: int in range(parts.size()):
+		text += "[ext_resource type=\"PackedScene\" path=\"%s%s.tscn\" id=\"%d_part\"]\n" % [OUT_DIR, parts[i], i + 2]
+	text += "\n[node name=\"%s\" type=\"Node3D\"]\n\n" % id
+	text += "[node name=\"Building\" parent=\".\" instance=ExtResource(\"1_building\")]\n"
+	for i: int in range(parts.size()):
+		var label: String = parts[i].substr(id.length() + 2).capitalize().replace(" ", "")
+		text += "\n[node name=\"%s\" parent=\".\" instance=ExtResource(\"%d_part\")]\n" % [label, i + 2]
+	var file: FileAccess = FileAccess.open(POI_DIR + id + ".tscn", FileAccess.WRITE)
+	if file == null:
+		push_error("BakeBuildings: cannot write wrapper for %s" % id)
+		return
+	file.store_string(text)
+	file.close()
+
+
+func _is_glow(mat: Material) -> bool:
+	return mat is ShaderMaterial and mat.resource_path.ends_with("_glow.tres")
+
+
+static func _is_keep(node: Node) -> bool:
+	return node.has_meta(KEEP_META) or node.get_script() != null or node is Light3D or node is Area3D \
+			or node is AnimatableBody3D or node is Marker3D or node is GPUParticles3D or node is AudioStreamPlayer3D \
+			or node is NavigationRegion3D or node is Camera3D or node is OccluderInstance3D
+
+
+static func _subtree_has_keep(node: Node) -> bool:
+	for child: Node in node.get_children():
+		if _is_keep(child) or _subtree_has_keep(child):
+			return true
+	return false
+
+
+func _process_children(parent: Node, root: Node3D, merge: Merge) -> void:
+	for child: Node in parent.get_children():
+		var node: Node3D = child as Node3D
+		if node == null:
+			continue
+		if _is_keep(node):
+			merge.kept += 1
+			continue
+		var is_item: bool = node.scene_file_path != "" or node is MeshInstance3D or node is CollisionObject3D \
+				or node is CollisionShape3D
+		if not is_item:
+			_process_children(node, root, merge)
+			continue
+		if _subtree_has_keep(node):
+			push_warning("BakeBuildings: %s holds a node that must stay separate; not merged" % node.name)
+			continue
+		if not node.visible:
+			continue
+		_gather(node, root, merge)
+		merge.nodes_merged += 1
+		parent.remove_child(node)
+		node.free()
+
+
+func _count_surfaces(node: Node, root: Node3D) -> int:
+	var total: int = 0
+	for child: Node in node.get_children():
+		if child == root.get_node_or_null("Mesh") or child == root.get_node_or_null("Glow"):
+			continue
+		var mesh_node: MeshInstance3D = child as MeshInstance3D
+		if mesh_node != null and mesh_node.mesh != null and mesh_node.visible:
+			total += mesh_node.mesh.get_surface_count()
+		total += _count_surfaces(child, root)
+	return total
+
+
+static func _relative(node: Node, root: Node) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != root:
+		var spatial: Node3D = cur as Node3D
+		if spatial != null:
+			xf = spatial.transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _gather(node: Node, root: Node3D, merge: Merge) -> void:
+	var spatial: Node3D = node as Node3D
+	if spatial != null and not spatial.visible:
+		return
+	var mesh_node: MeshInstance3D = node as MeshInstance3D
+	if mesh_node != null and mesh_node.mesh != null:
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge)
+	var shape_node: CollisionShape3D = node as CollisionShape3D
+	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
+		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
+		if body != null and (body.collision_layer & 1) != 0:
+			_add_shape(shape_node.shape, _relative(shape_node, root), merge)
+	for child: Node in node.get_children():
+		_gather(child, root, merge)
+
+
+func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge) -> void:
+	var mesh: Mesh = mesh_node.mesh
+	var normal_basis: Basis = xf.basis.inverse().transposed()
+	var flip: bool = xf.basis.determinant() < 0.0
+	for s: int in range(mesh.get_surface_count()):
+		var array_mesh: ArrayMesh = mesh as ArrayMesh
+		if array_mesh != null and array_mesh.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var mat: Material = mesh_node.material_override
+		if mat == null:
+			mat = mesh_node.get_surface_override_material(s)
+		if mat == null:
+			mat = mesh.surface_get_material(s)
+		if mat == null:
+			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
+			mat = VillageBuilder.material("mat_plaster")
+		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
+		var group: MeshGroup = merge.groups.get(key)
+		if group == null:
+			group = MeshGroup.new()
+			group.material = mat
+			merge.groups[key] = group
+		merge.src_surfaces += 1
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var count: int = verts.size()
+		var base: int = group.verts.size()
+		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+		var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
+		var tangents: Variant = arrays[Mesh.ARRAY_TANGENT]
+		var colors: Variant = arrays[Mesh.ARRAY_COLOR]
+		for i: int in range(count):
+			group.verts.append(xf * verts[i])
+			if normals is PackedVector3Array:
+				var normals_in: PackedVector3Array = normals
+				group.normals.append((normal_basis * normals_in[i]).normalized())
+			else:
+				group.normals.append(Vector3.UP)
+		# UV, tangent and colour channels: pad earlier or later surfaces so all stay the same length.
+		if uvs is PackedVector2Array and not group.has_uv:
+			group.has_uv = true
+			group.uvs.resize(base)
+		if group.has_uv:
+			if uvs is PackedVector2Array:
+				var uvs_in: PackedVector2Array = uvs
+				group.uvs.append_array(uvs_in)
+			else:
+				group.uvs.resize(base + count)
+		if tangents is PackedFloat32Array and not group.has_tangent:
+			group.has_tangent = true
+			for i: int in range(base):
+				group.tangents.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 1.0]))
+		if group.has_tangent:
+			if tangents is PackedFloat32Array:
+				var tangents_in: PackedFloat32Array = tangents
+				for i: int in range(count):
+					var tvec: Vector3 = xf.basis * Vector3(tangents_in[i * 4], tangents_in[i * 4 + 1], tangents_in[i * 4 + 2])
+					tvec = tvec.normalized()
+					var sign_w: float = -tangents_in[i * 4 + 3] if flip else tangents_in[i * 4 + 3]
+					group.tangents.append_array(PackedFloat32Array([tvec.x, tvec.y, tvec.z, sign_w]))
+			else:
+				for i: int in range(count):
+					group.tangents.append_array(PackedFloat32Array([1.0, 0.0, 0.0, 1.0]))
+		if colors is PackedColorArray and not group.has_color:
+			group.has_color = true
+			for i: int in range(base):
+				group.colors.append(Color.WHITE)
+		if group.has_color:
+			if colors is PackedColorArray:
+				var colors_in: PackedColorArray = colors
+				group.colors.append_array(colors_in)
+			else:
+				for i: int in range(count):
+					group.colors.append(Color.WHITE)
+		var index_in: Variant = arrays[Mesh.ARRAY_INDEX]
+		if index_in is PackedInt32Array:
+			var idx: PackedInt32Array = index_in
+			var n: int = idx.size()
+			for i: int in range(0, n, 3):
+				if flip:
+					group.indices.append(base + idx[i])
+					group.indices.append(base + idx[i + 2])
+					group.indices.append(base + idx[i + 1])
+				else:
+					group.indices.append(base + idx[i])
+					group.indices.append(base + idx[i + 1])
+					group.indices.append(base + idx[i + 2])
+		else:
+			for i: int in range(0, count, 3):
+				if flip:
+					group.indices.append(base + i)
+					group.indices.append(base + i + 2)
+					group.indices.append(base + i + 1)
+				else:
+					group.indices.append(base + i)
+					group.indices.append(base + i + 1)
+					group.indices.append(base + i + 2)
+
+
+func _add_shape(shape: Shape3D, xf: Transform3D, merge: Merge) -> void:
+	var concave: ConcavePolygonShape3D = shape as ConcavePolygonShape3D
+	if concave != null:
+		var faces: PackedVector3Array = concave.get_faces()
+		var flip: bool = xf.basis.determinant() < 0.0
+		for i: int in range(0, faces.size(), 3):
+			if flip:
+				merge.faces.append(xf * faces[i])
+				merge.faces.append(xf * faces[i + 2])
+				merge.faces.append(xf * faces[i + 1])
+			else:
+				merge.faces.append(xf * faces[i])
+				merge.faces.append(xf * faces[i + 1])
+				merge.faces.append(xf * faces[i + 2])
+		return
+	var convex: ConvexPolygonShape3D = shape as ConvexPolygonShape3D
+	if convex != null:
+		var points: PackedVector3Array = PackedVector3Array()
+		for p: Vector3 in convex.points:
+			points.append(xf * p)
+		merge.convex.append(points)
+		return
+	var box: BoxShape3D = shape as BoxShape3D
+	if box != null:
+		var half: Vector3 = box.size * 0.5
+		var corners: PackedVector3Array = PackedVector3Array()
+		for sx: float in [-1.0, 1.0]:
+			for sy: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					corners.append(xf * Vector3(half.x * sx, half.y * sy, half.z * sz))
+		merge.convex.append(corners)
+		return
+	push_warning("BakeBuildings: shape type %s is not merged" % shape.get_class())

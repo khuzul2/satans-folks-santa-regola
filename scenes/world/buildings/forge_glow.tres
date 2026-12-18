@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://scenes/world/buildings/glow.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "forge_glow"
+shader = ExtResource("1_shader")
+shader_parameter/glow_color = Color(1, 0.38, 0.1, 1)
+shader_parameter/glow_energy = 14.0
+shader_parameter/always_on = 1.0
+shader_parameter/flicker = 0.25
