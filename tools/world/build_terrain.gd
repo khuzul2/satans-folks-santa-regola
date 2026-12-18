@@ -15,6 +15,11 @@ const LOD_RANGES: Array[Vector4] = [
 	Vector4(96.0, 0.0, 232.0, 0.0),
 	Vector4(224.0, 0.0, 0.0, 0.0),
 ]
+const ENVIRONMENT_SCENE: String = "res://scenes/world/environment.tscn"
+const WEATHER_SCENE: String = "res://scenes/world/weather/weather_system.tscn"
+const FOG_EDGE_DENSITY: float = 0.06
+const FOG_EDGE_FADE: float = 2.0
+const FOG_EDGE_THICKNESS: float = 90.0
 const MUD: Color = Color(0.20, 0.13, 0.08)
 const FOREST: Color = Color(0.07, 0.10, 0.04)
 const ROCK: Color = Color(0.20, 0.19, 0.17)
@@ -273,36 +278,16 @@ func _build_slice_world(chunks: Array[Vector2i], packed_chunks: Array[PackedScen
 		streamer.name = "Streamer"
 		root.add_child(streamer)
 		streamer.owner = root
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-48.0, -35.0, 0.0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 160.0
-	sun.light_energy = 1.2
-	root.add_child(sun)
-	sun.owner = root
-	var env: Environment = Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.47, 0.52, 0.55)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.5, 0.56)
-	env.ambient_light_energy = 0.7
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_color = Color(0.47, 0.52, 0.55)
-	env.fog_depth_begin = 60.0
-	env.fog_depth_end = 420.0
-	env.fog_depth_curve = 1.5
-	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = 0.0
-	env.volumetric_fog_albedo = Color(0.55, 0.6, 0.64)
-	env.volumetric_fog_length = 80.0
-	var world_env: WorldEnvironment = WorldEnvironment.new()
-	world_env.name = "WorldEnvironment"
-	world_env.environment = env
-	root.add_child(world_env)
-	world_env.owner = root
+	# One environment in the game: the controller scene owns the WorldEnvironment, the sun and the moon.
+	var env_scene: PackedScene = load(ENVIRONMENT_SCENE) as PackedScene
+	var env_inst: Node = env_scene.instantiate()
+	env_inst.name = "Environment"
+	root.add_child(env_inst)
+	env_inst.owner = root
+	var weather_inst: Node = (load(WEATHER_SCENE) as PackedScene).instantiate()
+	weather_inst.name = "Weather"
+	root.add_child(weather_inst)
+	weather_inst.owner = root
 	_add_boundary(root)
 	var packed: PackedScene = PackedScene.new()
 	packed.pack(root)
@@ -319,9 +304,12 @@ func _add_boundary(root: Node3D) -> void:
 	root.add_child(holder)
 	holder.owner = root
 	var fog_material: FogMaterial = FogMaterial.new()
-	fog_material.density = 0.09
-	fog_material.albedo = Color(0.6, 0.64, 0.68)
-	fog_material.edge_fade = 0.4
+	# AD 2.2: the edge reads as thickening pale fog. The box is centred on the wall (densest there), tall
+	# enough that its top is never in view, with a soft power-law fade inwards and a pale albedo.
+	fog_material.density = FOG_EDGE_DENSITY
+	fog_material.albedo = Color(0.74, 0.78, 0.82)
+	fog_material.emission = Color(0.12, 0.13, 0.14)
+	fog_material.edge_fade = FOG_EDGE_FADE
 	for k: int in range(SLICE_RECT_SEGMENTS.size()):
 		var seg: Vector4 = SLICE_RECT_SEGMENTS[k]
 		var a: Vector2 = Vector2(seg.x, seg.y)
@@ -349,11 +337,10 @@ func _add_boundary(root: Node3D) -> void:
 		var fog: FogVolume = FogVolume.new()
 		fog.name = "Fog%d" % k
 		fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
-		var thickness: float = 40.0
-		fog.size = Vector3(length + 40.0, 80.0, thickness) if horizontal else Vector3(thickness, 80.0, length + 40.0)
+		var thickness: float = FOG_EDGE_THICKNESS
+		fog.size = Vector3(length + 40.0, 300.0, thickness) if horizontal else Vector3(thickness, 300.0, length + 40.0)
 		fog.material = fog_material
-		var fc: Vector2 = mid + inward * (thickness * 0.5 - 2.0)
-		fog.position = Vector3(fc.x, 25.0, fc.y)
+		fog.position = Vector3(wc.x, 100.0, wc.y)
 		holder.add_child(fog)
 		fog.owner = root
 

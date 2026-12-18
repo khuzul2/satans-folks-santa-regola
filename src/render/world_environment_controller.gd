@@ -58,6 +58,10 @@ var _weather_forced: bool = false
 var _grade_forced: bool = false
 var _wetness: float = 0.0
 var _hour: float = 12.0
+var _wind: Vector3 = Vector3.ZERO
+var _flash_strength: float = 0.0
+var _flash_duration: float = 1.0
+var _flash_t: float = 1.0                # >= 1: no flash running
 
 
 ## The controller of the running world (null in a scene without one).
@@ -105,8 +109,29 @@ func set_wetness(v: float) -> void:
 	RenderingServer.global_shader_parameter_set(&"g_wetness", _wetness)
 
 
+## The g_wind vector written last (read-only; global shader parameters cannot be read at run time).
+func wind() -> Vector3:
+	return _wind
+
+
 func wetness() -> float:
 	return _wetness
+
+
+## A brief lightning flash (storm weather, M1-15): the sun gets `strength` extra energy and a
+## cold tint that dies away over `duration` seconds (real time); the ambient light jumps with it.
+func flash(strength: float, duration: float) -> void:
+	_flash_strength = maxf(strength, 0.0)
+	_flash_duration = maxf(duration, 0.01)
+	_flash_t = 0.0
+
+
+## 0-1 envelope of the running flash (0 when none).
+func flash_level() -> float:
+	if _flash_t >= 1.0:
+		return 0.0
+	var fade: float = pow(1.0 - _flash_t, 2.0)
+	return fade * (0.65 + 0.35 * cos(_flash_t * 22.0))
 
 
 ## Captures and tests: pin the weather and the grade (no Bus, no fade). weather -1 / grade 0 release.
@@ -151,6 +176,7 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	_write_lights(hour, eff)
 	_write_environment(eff)
 	_write_globals(hour, layer)
+	_apply_flash(delta)
 
 
 func hour() -> float:
@@ -227,6 +253,17 @@ func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
 	return e
 
 
+func _apply_flash(delta: float) -> void:
+	if _flash_t >= 1.0:
+		return
+	_flash_t = minf(_flash_t + delta / _flash_duration, 1.0)
+	var level: float = flash_level()
+	sun.visible = true
+	sun.light_energy += _flash_strength * level
+	sun.light_color = sun.light_color.lerp(Color(0.80, 0.88, 1.0), clampf(level, 0.0, 1.0))
+	environment.ambient_light_energy += _flash_strength * 0.25 * level
+
+
 func _write_lights(hour_value: float, eff: LightKey) -> void:
 	var s: Vector2 = LightBlend.path_angles(hour_value, tuning.sun_rise_hour, tuning.sun_set_hour,
 			tuning.sun_azimuth_rise_deg, tuning.sun_azimuth_set_deg,
@@ -288,7 +325,8 @@ func _write_globals(hour_value: float, layer: LightKey) -> void:
 	RenderingServer.global_shader_parameter_set(&"g_shadow_level", lerpf(_grade_from, _grade_to, _smooth(_grade_t)))
 	var angle: float = hour_value * tuning.wind_drift_per_hour + 0.7 * sin(hour_value * 2.3)
 	var strength: float = tuning.base_wind_strength * layer.wind_strength
-	RenderingServer.global_shader_parameter_set(&"g_wind", Vector3(cos(angle), 0.0, sin(angle)) * strength)
+	_wind = Vector3(cos(angle), 0.0, sin(angle)) * strength
+	RenderingServer.global_shader_parameter_set(&"g_wind", _wind)
 
 
 func _build_environment() -> void:

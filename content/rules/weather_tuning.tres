@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="WeatherTuning" format=3]
+
+[ext_resource type="Script" path="res://src/world/weather/weather_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+wetness_rise_s = 60.0
+wetness_dry_s = 300.0
+intensity_fade_s = 4.0
+rain_amount = 14000
+rain_ratio = 0.5
+rain_half_extent = 22.0
+rain_height = 16.0
+rain_lifetime_s = 1.4
+rain_speed = 24.0
+storm_speed = 31.0
+rain_slant_per_wind = 0.25
+rain_streak_length = 0.6
+rain_streak_width = 0.010
+rain_alpha = 0.4
+splash_size = 0.14
+splash_lifetime_s = 0.3
+splash_alpha = 0.7
+gust_period_s = 7.0
+gust_strength = 0.6
+lightning_min_s = 9.0
+lightning_max_s = 26.0
+flash_strength = 3.0
+flash_duration_s = 0.45
+fog_volume_count = 4
+fog_volume_size = Vector3(34, 9, 34)
+fog_volume_density = 0.035
+fog_volume_drift = 0.7
+fog_volume_albedo = Color(0.78, 0.82, 0.86, 1)
+roof_ray_length = 14.0
+lamp_rescan_s = 0.5

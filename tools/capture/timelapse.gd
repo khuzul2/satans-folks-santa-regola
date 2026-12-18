@@ -13,6 +13,7 @@ const LAMP_SPOTS: Array[Vector2] = [Vector2(7.0, 448.0), Vector2(-9.0, 430.0), V
 const PILLAR_DISTANCES: Array[float] = [6.0, 12.0, 20.0, 30.0, 45.0, 60.0, 90.0, 130.0, 180.0, 250.0]
 
 var _registry: LampRegistry
+var _weather_system: WeatherSystem
 var _lamps: Array[OmniLight3D] = []
 var _glows: Array[StandardMaterial3D] = []
 var _field: HeightField
@@ -43,12 +44,18 @@ func _build_scene() -> void:
 	var world: Node3D = instance_subject(WORLD)
 	if world == null:
 		return
-	# The slice scene still carries its own WorldEnvironment and Sun; the controller is the only writer.
-	for type_name: String in ["WorldEnvironment", "DirectionalLight3D"]:
-		for node: Node in world.find_children("*", type_name, true, false):
-			node.get_parent().remove_child(node)
-			node.queue_free()
+	# The slice scene carries its own environment (one in the game); the capture installs the real one.
+	for baked_name: String in ["Environment", "Weather"]:
+		var baked: Node = world.get_node_or_null(baked_name)
+		if baked != null:
+			world.remove_child(baked)
+			baked.queue_free()
 	_field = HeightField.load_default()
+	_weather_system = (load("res://scenes/world/weather/weather_system.tscn") as PackedScene).instantiate() as WeatherSystem
+	_weather_system.follow_clock = false
+	_weather_system.camera_override = camera
+	viewport.add_child(_weather_system)
+	_weather_system.force_weather(weather)
 	_registry = light.get_node("LampRegistry") as LampRegistry
 	for spot: Vector2 in LAMP_SPOTS:
 		_add_lamp(spot)
@@ -104,8 +111,10 @@ func _run_shots() -> void:
 	var h: float = _from
 	while h < _to - 0.0001:
 		apply_hour(h)
+		_weather_system.snap()
 		_set_lamps(light.last.sun_energy)
 		_registry.update(1.0)
+		_weather_system.update(0.0)
 		var label: String = "tl_%02d%02d" % [floori(h), roundi((h - floorf(h)) * 60.0)]
 		var image: Image = await capture_image(label)
 		var eff: LightKey = light.last
