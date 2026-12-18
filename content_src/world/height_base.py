@@ -4,6 +4,16 @@ Writes content_src/world/out/height.r32: 1025 x 1025 little-endian float32,
 row-major with rows running along +Z. Sample (i, j) is the height at
 x = -512 + i, z = -512 + j (metres). The origin (the well) is at height 0.
 
+Also writes out/backdrop.r32 (257 x 257 floats, 16 m spacing, x and z from -2048 to 2048) and
+out/backdrop_col.png (the vertex colours of the far mountains): the same natural terrain function
+continued beyond the slice, so the mountain ring meets the built valley walls without a seam
+(tools/world/build_terrain.gd turns them into the far meshes).
+
+Shape of the land (L4): the village is a sloping shelf at the foot of the north wall (about 15 m of fall
+from the north houses to the gate), the valley floor is a ragged corridor (folds, hummocks, a gully) that
+climbs south to a saddle at the arrival point, and walls rise from the floor edge: forested slopes first,
+then steeper rock, then, beyond the slice, the far peaks.
+
 Run:  python content_src/world/height_base.py
 """
 import json
@@ -21,65 +31,168 @@ SEED = 20261217
 
 # The slice builds this union of rectangles (x0, z0, x1, z1); see M1-07.
 BUILT_RECTS = [(-128.0, -128.0, 256.0, 320.0), (-64.0, 320.0, 64.0, 512.0)]
-RIM_WIDTH = 44.0
-RIM_HEIGHT = 18.0
 
 AXIS = np.arange(N, dtype=np.float64) + ORIGIN
 XX, ZZ = np.meshgrid(AXIS, AXIS)  # ZZ[j, i] = z of row j
 
+BACK_HALF = 2048.0
+BACK_STEP = 16.0
+BACK_N = int(2 * BACK_HALF / BACK_STEP) + 1  # 257
+
 
 def smoothstep(e0, e1, x):
-    t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
+    t = np.clip((np.asarray(x, dtype=np.float64) - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
 
-def value_noise(seed, cell):
-    rng = np.random.default_rng(seed)
-    n = int(math.ceil(SIZE / cell)) + 3
-    lat = rng.random((n, n))
-    u = (XX - ORIGIN) / cell
-    v = (ZZ - ORIGIN) / cell
-    i0 = np.floor(u).astype(int)
-    j0 = np.floor(v).astype(int)
+_LAT = {}
+
+
+def _lattice(seed):
+    if seed not in _LAT:
+        _LAT[seed] = np.random.default_rng(seed).random((512, 512))
+    return _LAT[seed]
+
+
+def value_noise(seed, X, Z, cell_x, cell_z=None):
+    """Smooth lattice noise in [0, 1] at arbitrary coordinates; cells may be anisotropic."""
+    lat = _lattice(seed)
+    cz = cell_x if cell_z is None else cell_z
+    u = X / cell_x + 100.0
+    v = Z / cz + 100.0
+    i0 = np.floor(u).astype(np.int64)
+    j0 = np.floor(v).astype(np.int64)
     fu = u - i0
     fv = v - j0
     fu = fu * fu * (3.0 - 2.0 * fu)
     fv = fv * fv * (3.0 - 2.0 * fv)
-    a = lat[j0, i0] * (1 - fu) + lat[j0, i0 + 1] * fu
-    b = lat[j0 + 1, i0] * (1 - fu) + lat[j0 + 1, i0 + 1] * fu
+    i0 &= 511
+    j0 &= 511
+    i1 = (i0 + 1) & 511
+    j1 = (j0 + 1) & 511
+    a = lat[j0, i0] * (1 - fu) + lat[j0, i1] * fu
+    b = lat[j1, i0] * (1 - fu) + lat[j1, i1] * fu
     return a * (1 - fv) + b * fv
 
 
-def fbm(seed, cell, octaves=4):
-    total = np.zeros((N, N))
+def fbm(seed, X, Z, cell, octaves=4, cell_z=None):
+    total = 0.0
     amp = 1.0
     norm = 0.0
     for k in range(octaves):
-        total += amp * value_noise(seed + 101 * k, cell / (2 ** k))
+        total = total + amp * value_noise(seed + 101 * k, X, Z, cell / (2 ** k),
+                                          None if cell_z is None else cell_z / (2 ** k))
         norm += amp
         amp *= 0.5
     return total / norm * 2.0 - 1.0  # about [-1, 1]
 
 
-BOUNDARY = [((-128, -128), (-128, 320)), ((-128, -128), (256, -128)), ((256, -128), (256, 320)),
-            ((-128, 320), (-64, 320)), ((64, 320), (256, 320)),
-            ((-64, 320), (-64, 512)), ((64, 320), (64, 512)), ((-64, 512), (64, 512))]
+def blur1d(values, sigma):
+    r = int(sigma * 3)
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    k /= k.sum()
+    padded = np.concatenate([np.full(r, values[0]), values, np.full(r, values[-1])])
+    return np.convolve(padded, k, mode="valid")
 
 
-def built_inside_distance():
-    """Distance to the boundary of the built union, positive inside, negative outside."""
-    best = np.full((N, N), 1e9)
-    for (a, b) in BOUNDARY:
-        ax, az = a
-        bx, bz = b
-        dx, dz = bx - ax, bz - az
-        t = np.clip(((XX - ax) * dx + (ZZ - az) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
-        best = np.minimum(best, np.hypot(XX - (ax + t * dx), ZZ - (az + t * dz)))
-    inside = np.zeros((N, N), dtype=bool)
-    for (x0, z0, x1, z1) in BUILT_RECTS:
-        inside |= (XX >= x0) & (XX <= x1) & (ZZ >= z0) & (ZZ <= z1)
-    return np.where(inside, best, -best)
+# ---------------------------------------------------------------------------------------------
+# The land
+# ---------------------------------------------------------------------------------------------
 
+# Height of the valley floor along z (metres, the well is 0). Village shelf falls south, the floor then
+# rises along the road to the saddle at the arrival point (z 470) and beyond it.
+FLOOR_PROFILE = [(-2200, 22.0), (-128, 22.0), (-100, 19.0), (-75, 11.5), (-60, 6.3), (-50, 3.5), (-38, 1.7), (-18, 0.6),
+                 (0, 0.0), (24, -0.6), (60, -4.2), (92, -8.0), (118, -10.2), (150, -11.4), (196, -9.6), (250, -4.4),
+                 (320, 1.7), (400, 9.6), (470, 17.8), (490, 19.2), (2200, 19.8)]
+_PZ = np.arange(-2200.0, 2200.5, 1.0)
+_PH = blur1d(np.interp(_PZ, [p[0] for p in FLOOR_PROFILE], [p[1] for p in FLOOR_PROFILE]), 12.0)
+
+# Wall height above the floor against distance from the floor's edge (metres).
+WALL_PROFILE = [(0, 0.0), (8, 1.5), (25, 11.0), (60, 31.0), (110, 62.0), (200, 125.0), (320, 215.0), (500, 380.0),
+                (800, 700.0), (1200, 1170.0), (1800, 1760.0), (4000, 2300.0)]
+_WD = np.arange(0.0, 4001.0, 1.0)
+_WH = blur1d(np.interp(_WD, [p[0] for p in WALL_PROFILE], [p[1] for p in WALL_PROFILE]), 14.0)
+
+# Floor shapes: ("rect", cx, cz, ex, ez) or ("seg", ax, az, bx, bz, half_width_a, half_width_b).
+FLOOR_SHAPES = [
+    ("rect", 2.5, 25.0, 102.5, 100.0),            # the village shelf, x -100..105, z -75..125
+    ("seg", 0, 120, 0, 196, 40, 42),               # the gate and the road to the crossroads
+    ("seg", 0, 196, 0, 330, 42, 30),               # the road south: folds and a narrowing
+    ("seg", 0, 330, 0, 470, 20, 15),               # the pass road
+    ("seg", 0, 470, 0, 482, 15, 11),               # the saddle
+    ("seg", 0, 196, 195, 214, 38, 28),             # track east
+    ("seg", 195, 214, 212, 222, 28, 24),
+    ("seg", 0, 196, -95, 190, 38, 28),             # track west
+]
+SMOOTH_K = 18.0
+
+
+def seg_sd(X, Z, ax, az, bx, bz, wa, wb):
+    dx, dz = bx - ax, bz - az
+    t = np.clip(((X - ax) * dx + (Z - az) * dz) / (dx * dx + dz * dz), 0.0, 1.0)
+    return np.hypot(X - (ax + t * dx), Z - (az + t * dz)) - (wa + (wb - wa) * t)
+
+
+def rect_sd(X, Z, cx, cz, ex, ez):
+    qx = np.abs(X - cx) - ex
+    qz = np.abs(Z - cz) - ez
+    return np.hypot(np.maximum(qx, 0.0), np.maximum(qz, 0.0)) + np.minimum(np.maximum(qx, qz), 0.0)
+
+
+def floor_distance(X, Z):
+    """Signed distance to the valley floor: negative on it, positive on the walls (smooth union)."""
+    sds = []
+    for s in FLOOR_SHAPES:
+        if s[0] == "rect":
+            sds.append(rect_sd(X, Z, *s[1:]))
+        else:
+            sds.append(seg_sd(X, Z, *s[1:]))
+    stack = np.stack(sds)
+    m = stack.min(axis=0)
+    d = m - SMOOTH_K * np.log(np.exp(-(stack - m) / SMOOTH_K).sum(axis=0))
+    # Pinch points and bulges of the floor edge.
+    d = d + 8.0 * fbm(SEED + 7, X, Z, 70.0, 2) * smoothstep(-20.0, 10.0, d)
+    return d
+
+
+def natural_height(X, Z, with_parts=False):
+    """The land without roads, pads or streams."""
+    X = np.asarray(X, dtype=np.float64)
+    Z = np.asarray(Z, dtype=np.float64)
+    d = floor_distance(X, Z)
+    dp = np.maximum(d, 0.0)
+    floor = np.interp(Z, _PZ, _PH) + 0.012 * np.clip(X, -300, 300)
+    wall = np.interp(dp, _WD, _WH)
+    mod = 1.0 + 0.30 * fbm(SEED + 1, X, Z, 160.0, 3) * smoothstep(20.0, 140.0, dp) \
+        + 0.35 * fbm(SEED + 2, X, Z, 520.0, 3) * smoothstep(200.0, 700.0, dp)
+    wall = wall * np.maximum(mod, 0.4)
+    spurs = (1.0 - np.abs(fbm(SEED + 3, X, Z, 58.0, 3))) ** 2 * 15.0 * smoothstep(25.0, 110.0, dp)
+    peaks = (1.0 - np.abs(fbm(SEED + 4, X, Z, 300.0, 4))) ** 2.2 * 300.0 * smoothstep(300.0, 950.0, dp)
+    crags = 3.0 * fbm(SEED + 5, X, Z, 14.0, 2) * smoothstep(20.0, 90.0, dp)
+    # Folds across the road: low ridges and hollows that hide what is ahead.
+    calm = smoothstep(20.0, 62.0, np.hypot(X, Z - 196.0)) * smoothstep(30.0, 110.0, np.hypot(X, Z - 470.0))
+    fold_mask = calm * smoothstep(125.0, 200.0, Z) * (1.0 - smoothstep(25.0, 110.0, dp)) * (1.0 - smoothstep(470.0, 520.0, Z))
+    folds = 4.2 * fbm(SEED + 6, X, Z, 52.0, 3, cell_z=34.0) * fold_mask
+    knolls = 2.2 * fbm(SEED + 8, X, Z, 24.0, 2) * (1.0 - smoothstep(10.0, 90.0, dp)) \
+        * (0.35 + 0.65 * smoothstep(110.0, 190.0, Z)) * (0.2 + 0.8 * calm)
+    # Cliff bands between forested benches: the wall climbs in ledges, the rock shows where it is steep.
+    wd = dp + 14.0 * fbm(SEED + 10, X, Z, 40.0, 2)
+    t = np.maximum(wd, 0.0) / 46.0
+    ledge = (np.floor(t) + smoothstep(0.76, 1.0, t - np.floor(t))) * 15.0
+    ledge_mask = smoothstep(-0.25, 0.30, fbm(SEED + 11, X, Z, 46.0, 2)) * smoothstep(32.0, 70.0, dp)
+    ledges = ledge * ledge_mask * (1.0 - 0.6 * smoothstep(500.0, 1200.0, dp))
+    swell = 2.5 * fbm(SEED + 9, X, Z, 75.0, 2) * (1.0 - smoothstep(20.0, 70.0, dp)) * smoothstep(-30.0, 40.0, Z)
+    relief = wall + ledges + peaks
+    relief = np.where(relief < 700.0, relief, 700.0 + 800.0 * np.tanh((relief - 700.0) / 800.0))  # peaks top out near 1500 m
+    h = floor + swell + relief + spurs + crags + folds + knolls
+    if with_parts:
+        return h, dp
+    return h
+
+
+# ---------------------------------------------------------------------------------------------
+# Streams, pads, roads
+# ---------------------------------------------------------------------------------------------
 
 def load_json(name):
     with open(HERE / name, encoding="utf-8") as f:
@@ -98,24 +211,18 @@ def sample_bilinear(h, x, z):
     return a * (1 - fv) + b * fv
 
 
-def base_terrain():
-    r = np.hypot(XX, ZZ)
-    plane = 0.015 * ZZ + 0.006 * XX  # the village is gently sloped, well at 0
-    # South corridor: the road enters through a gap in the valley wall.
-    corridor = smoothstep(110, 240, ZZ) * (1.0 - smoothstep(45, 170, np.abs(XX)))
-    open_factor = 1.0 - 0.97 * corridor
-    t = np.clip((r - 160.0) / 340.0, 0, 1)
-    rise = 95.0 * t ** 1.7
-    cliff = 120.0 * np.clip((r - 440.0) / 200.0, 0, 1) ** 2
-    bowl = (rise + cliff) * open_factor
-    # Ridged noise: ridge lines on the valley walls.
-    n1 = fbm(SEED + 1, 220.0, 3)
-    ridged = 1.0 - np.abs(n1)
-    ridges = 22.0 * ridged ** 2 * smoothstep(200, 420, r) * open_factor
-    rough = 12.0 * fbm(SEED + 2, 90.0, 3) * smoothstep(130, 300, r) * (1 - 0.8 * corridor)
-    rolling = 0.3 * fbm(SEED + 3, 30.0, 2) * (1 - smoothstep(60, 140, r)) \
-        + 1.5 * fbm(SEED + 4, 50.0, 2) * smoothstep(60, 160, r) * (1 - smoothstep(260, 420, r))
-    return plane + bowl + ridges + rough + rolling
+def catmull(points, step=0.5):
+    p = np.array(points, dtype=np.float64)
+    ext = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    out = []
+    for k in range(1, len(ext) - 2):
+        p0, p1, p2, p3 = ext[k - 1], ext[k], ext[k + 1], ext[k + 2]
+        m = max(2, int(np.linalg.norm(p2 - p1) / step))
+        t = np.linspace(0.0, 1.0, m, endpoint=False)[:, None]
+        out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2
+                          + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(p[-1][None])
+    return np.vstack(out)
 
 
 def carve_stream(h, points, half_width, depth):
@@ -137,55 +244,137 @@ def carve_stream(h, points, half_width, depth):
     return dist
 
 
-def catmull(points, step=0.5):
-    p = np.array(points, dtype=np.float64)
-    ext = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
-    out = []
-    for k in range(1, len(ext) - 2):
-        p0, p1, p2, p3 = ext[k - 1], ext[k], ext[k + 1], ext[k + 2]
-        m = max(2, int(np.linalg.norm(p2 - p1) / step))
-        t = np.linspace(0.0, 1.0, m, endpoint=False)[:, None]
-        out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t ** 2
-                          + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
-    out.append(p[-1][None])
-    return np.vstack(out)
+def load_feet():
+    try:
+        return load_json("footprints.json")["feet"]
+    except FileNotFoundError:
+        return {}
 
 
-def stamp_poi(h, poi, masks):
+PAD_MARGIN = {"square": 2.0, "church": 3.0, "inn": 3.0, "house": 2.0, "forge": 2.5, "garden": 2.0, "gate": 3.0}
+PAD_BLEND = 7.0
+SOUTH_STRIP = {"poi_church": 7.0}
+# Houses up the hill sit a little into it (the cut bank behind them) so that their lanes stay gentle.
+PAD_OFFSET = {"poi_house_1": -2.7, "poi_rectory": -1.5, "poi_priest_house": -0.2}
+
+
+def rotated_rect_sd(X, Z, cx, cz, yaw_deg, foot, margin):
+    """Signed distance to the padded footprint (local rect turned by yaw about the POI centre)."""
+    a = math.radians(yaw_deg)
+    dx, dz = X - cx, Z - cz
+    # inverse of Basis(UP, yaw): local = R(-yaw) * world
+    lx = dx * math.cos(a) - dz * math.sin(a)
+    lz = dx * math.sin(a) + dz * math.cos(a)
+    ex = (foot["x1"] - foot["x0"]) * 0.5 + margin
+    ez = (foot["z1"] - foot["z0"]) * 0.5 + margin
+    ccx = (foot["x1"] + foot["x0"]) * 0.5
+    ccz = (foot["z1"] + foot["z0"]) * 0.5
+    return rect_sd(lx, lz, ccx, ccz, ex, ez)
+
+
+def stamp_poi(h, h0, poi, feet, masks, level=None, keep=None):
     x, z, rad = poi["x"], poi["z"], float(poi["radius"])
     if rad <= 0.0 or poi.get("type") == "vegetation":
         return  # a place without ground of its own (poi_vegetation) never flattens terrain
-    blend = max(8.0, rad * 0.6)
-    reach = rad + blend
+    pid = poi["id"]
+    foot = feet.get(pid)
+    use_rect = foot is not None and pid != "poi_crossroads"
+    if use_rect:
+        reach = max(abs(foot["x0"]), abs(foot["x1"]), abs(foot["z0"]), abs(foot["z1"])) * 1.5 \
+            + PAD_MARGIN.get(poi["type"], 2.0) + PAD_BLEND + 3
+        blend = PAD_BLEND
+    else:
+        pad = {"poi_crossroads": 14.0}.get(pid, rad)
+        blend = max(8.0, rad * 0.6)
+        reach = pad + blend
     ci, cj = int(round(x - ORIGIN)), int(round(z - ORIGIN))
     m = int(reach) + 2
     i0, i1 = max(0, ci - m), min(N, ci + m + 1)
     j0, j1 = max(0, cj - m), min(N, cj + m + 1)
     if i0 >= i1 or j0 >= j1:
         return
-    d = np.hypot(XX[j0:j1, i0:i1] - x, ZZ[j0:j1, i0:i1] - z)
-    if poi["id"] == "poi_square":
-        target = 0.0
+    X = XX[j0:j1, i0:i1]
+    Z = ZZ[j0:j1, i0:i1]
+    if use_rect:
+        sd = rotated_rect_sd(X, Z, x, z, float(poi.get("yaw", 0.0)), foot, PAD_MARGIN.get(poi["type"], 2.0))
+        inside = rotated_rect_sd(X, Z, x, z, float(poi.get("yaw", 0.0)), foot, 0.0) <= 0.0
     else:
-        core = d <= rad * 0.5
-        target = float(h[j0:j1, i0:i1][core].mean()) if core.any() else float(h[cj, ci])
-    w = 1.0 - smoothstep(rad, reach, d)
+        sd = np.hypot(X - x, Z - z) - pad
+        inside = sd <= -pad * 0.5
+    if pid == "poi_square":
+        target = 0.0
+    elif level is not None:
+        target = float(level)
+    else:
+        base = h0[j0:j1, i0:i1]
+        if use_rect and pid in SOUTH_STRIP:
+            # The church fronts the square: it takes the level of its south strip and is cut into the hill behind.
+            lx = (X - x) * math.cos(math.radians(float(poi.get("yaw", 0.0)))) - (Z - z) * math.sin(math.radians(float(poi.get("yaw", 0.0))))
+            lz = (X - x) * math.sin(math.radians(float(poi.get("yaw", 0.0)))) + (Z - z) * math.cos(math.radians(float(poi.get("yaw", 0.0))))
+            inside = inside & (lz >= foot["z1"] - SOUTH_STRIP[pid])
+        target = float(base[inside].mean()) if inside.any() else float(h0[cj, ci])
+    target += PAD_OFFSET.get(pid, 0.0)
+    w = 1.0 - smoothstep(0.0, blend, sd)
     sub = h[j0:j1, i0:i1]
     sub += (target - sub) * w
     mm = masks["poi"][j0:j1, i0:i1]
-    np.maximum(mm, 1.0 - smoothstep(rad, reach, d), out=mm)
+    np.maximum(mm, 1.0 - smoothstep(0.0, 6.0, sd), out=mm)
+    if use_rect and keep is not None:
+        keep.append((x, z, float(poi.get("yaw", 0.0)), foot, target))
 
 
-def stamp_road(h, road, masks):
+def limit_grade(hs, step, grade):
+    """Clamp the slope of a profile to `grade` (two passes), then round the kinks."""
+    out = hs.copy()
+    lim = grade * step
+    for i in range(1, len(out)):
+        out[i] = min(max(out[i], out[i - 1] - lim), out[i - 1] + lim)
+    for i in range(len(out) - 2, -1, -1):
+        out[i] = min(max(out[i], out[i + 1] - lim), out[i + 1] + lim)
+    return blur1d(out, 12.0)
+
+
+def road_profile(h, road, masks=None):
+    """Smoothed, grade-limited height along the road centreline (0.5 m spacing). With `masks` the profile keeps
+    the level of the pads it passes through."""
     pts = catmull(road["points"], 0.5)
-    hs = sample_bilinear(h, pts[:, 0], pts[:, 1])
-    k = 33  # +- 8 m grade smoothing at 0.5 m spacing
+    raw = sample_bilinear(h, pts[:, 0], pts[:, 1])
+    hs = raw
+    k = int(road.get("smooth", 16)) * 2 + 1  # half window in samples (0.5 m): grade smoothing
     padded = np.concatenate([np.full(k, hs[0]), hs, np.full(k, hs[-1])])
     kern = np.ones(2 * k + 1) / (2 * k + 1)
     hs = np.convolve(padded, kern, mode="same")[k:-k]
+    if road.get("max_grade", 0.0) > 0.0:
+        hs = limit_grade(hs, 0.5, float(road["max_grade"]))
+    if masks is not None:
+        # Inside a pad the road keeps the pad's level (smoothing would dig a trench under the building).
+        pad_k = np.clip(sample_bilinear(masks["poi"], pts[:, 0], pts[:, 1]) * 1.4, 0.0, 1.0)
+        pad_k = np.maximum(pad_k, blur1d(pad_k, 28.0) * 1.15).clip(0.0, 1.0)  # fade over ~25 m either side
+        hs = raw * pad_k + hs * (1.0 - pad_k)
+        if road["id"].startswith("lane_"):
+            # A lane links two places: an even grade from the edge of one pad to the edge of the other.
+            on_pad = sample_bilinear(masks["poi"], pts[:, 0], pts[:, 1]) > 0.5
+            ia = 0
+            while ia + 1 < len(pts) and on_pad[ia + 1]:
+                ia += 1
+            ib = len(pts) - 1
+            while ib - 1 > ia and on_pad[ib - 1]:
+                ib -= 1
+            if ib > ia:
+                t = np.linspace(0.0, 1.0, ib - ia + 1)
+                hs = raw.copy()
+                hs[ia:ib + 1] = raw[ia] + (raw[ib] - raw[ia]) * t
+    return pts, hs
+
+
+def stamp_road(h, road, masks, fixed=None):
+    if fixed is not None:
+        pts, hs = fixed
+    else:
+        pts, hs = road_profile(h, road, masks)
     half = road["width"] / 2.0
     shoulder = 4.0
-    reach = half + shoulder
+    reach = half + shoulder + 2.0
     dist = np.full(h.shape, 1e9)
     rh = np.zeros(h.shape)
     m = int(reach) + 2
@@ -201,8 +390,12 @@ def stamp_road(h, road, masks):
         sd[better] = d[better]
         srh = rh[j0:j1, i0:i1]
         srh[better] = ph
-    w = 1.0 - smoothstep(half, reach, dist)
+    w = 1.0 - smoothstep(half, half + shoulder, dist)
     h += (rh - h) * w
+    if road.get("bank", 0.0) > 0.0:
+        # A low verge on both sides: the road runs in a shallow cut.
+        bump = smoothstep(half + 0.4, half + 1.6, dist) * (1.0 - smoothstep(half + 1.6, half + 4.2, dist))
+        h += float(road["bank"]) * bump
     core = 1.0 - smoothstep(half, half + 1.5, dist)
     np.maximum(masks["road"], core, out=masks["road"])
     np.maximum(masks["road_wide"], w, out=masks["road_wide"])
@@ -211,20 +404,42 @@ def stamp_road(h, road, masks):
 def generate():
     pois = load_json("pois.json")["pois"]
     roads = load_json("roads.json")["roads"]
-    h = base_terrain()
-    inside = built_inside_distance()
-    t = np.clip(1.0 - inside / RIM_WIDTH, 0.0, 1.0)
-    h += RIM_HEIGHT * t * t * (3.0 - 2.0 * t) * (1.0 + 0.2 * fbm(SEED + 5, 30.0, 2))
+    feet = load_feet()
+    h, dp = natural_height(XX, ZZ, with_parts=True)
     # Streams cut a gully into the finished terrain; the road ford is stamped later.
-    carve_stream(h, [(-120, -128), (-112, -40), (-108, 40), (-112, 120), (-102, 200), (-108, 300), (-96, 420)], 3.5, 1.6)
-    carve_stream(h, [(200, -128), (168, -20), (150, 70), (154, 150), (150, 232), (162, 310), (200, 420)], 3.5, 1.6)
+    carve_stream(h, [(-120, -128), (-112, -40), (-108, 40), (-112, 120), (-102, 200), (-108, 262)], 3.5, 2.6)
+    carve_stream(h, [(200, -128), (168, -20), (150, 70), (154, 150), (150, 232), (162, 300)], 3.5, 2.6)
     # Re-anchor the well to exactly 0 before stamping.
+    h -= h[512, 512]
+    h0 = h.copy()
     masks = {"poi": np.zeros((N, N)), "road": np.zeros((N, N)), "road_wide": np.zeros((N, N))}
-    for poi in sorted(pois, key=lambda p: 0 if p["id"] == "poi_square" else 1):
-        stamp_poi(h, poi, masks)
+    # Roads flagged profile_first are graded on the land as it is; pads that sit on them take the road's level.
+    fixed = {}
     for road in roads:
-        stamp_road(h, road, masks)
-    return {"height": h.astype(np.float32), "masks": masks, "pois": pois, "roads": roads}
+        if road.get("profile_first"):
+            fixed[road["id"]] = road_profile(h0, road)
+    levels = {}
+    for poi in pois:
+        for rid, (pts, hs) in fixed.items():
+            d = np.hypot(pts[:, 0] - poi["x"], pts[:, 1] - poi["z"])
+            if d.min() <= 10.0 and poi["id"] != "poi_square":
+                levels[poi["id"]] = float(hs[int(np.argmin(d))])
+    keep = []
+    for poi in sorted(pois, key=lambda p: 0 if p["id"] == "poi_square" else 1):
+        stamp_poi(h, h0, poi, feet, masks, levels.get(poi["id"]), keep)
+    for road in roads:
+        stamp_road(h, road, masks, fixed.get(road["id"]))
+    # Last word: the ground under every footprint is its pad again, whatever a lane or a shoulder did to it.
+    for (x, z, yaw, foot, target) in keep:
+        m = int(max(abs(foot["x0"]), abs(foot["x1"]), abs(foot["z0"]), abs(foot["z1"])) * 1.5 + 6)
+        ci, cj = int(round(x - ORIGIN)), int(round(z - ORIGIN))
+        i0, i1 = max(0, ci - m), min(N, ci + m + 1)
+        j0, j1 = max(0, cj - m), min(N, cj + m + 1)
+        sd = rotated_rect_sd(XX[j0:j1, i0:i1], ZZ[j0:j1, i0:i1], x, z, yaw, foot, 0.4)
+        w = 1.0 - smoothstep(0.0, 1.2, sd)
+        sub = h[j0:j1, i0:i1]
+        sub += (target - sub) * w
+    return {"height": h.astype(np.float32), "masks": masks, "pois": pois, "roads": roads, "floor_d": dp}
 
 
 def write_preview(h, path):
@@ -236,13 +451,48 @@ def write_preview(h, path):
     Image.fromarray((img * 255).astype(np.uint8)).save(path)
 
 
+def backdrop():
+    """The far mountains: natural terrain on a coarse grid, plus per-vertex colours."""
+    from PIL import Image
+    ax = np.arange(BACK_N) * BACK_STEP - BACK_HALF
+    X, Z = np.meshgrid(ax, ax)
+    h, dp = natural_height(X, Z, with_parts=True)
+    h = h - float(natural_height(np.array([0.0]), np.array([0.0]))[0])  # same anchor as the well
+    gz, gx = np.gradient(h, BACK_STEP)
+    slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+    n_big = fbm(SEED + 21, X, Z, 90.0, 3)
+    n_small = fbm(SEED + 22, X, Z, 28.0, 2)
+    tree_line = 760.0 + 110.0 * n_big
+    rock_line = 1020.0 + 100.0 * n_small
+    forest = 1.0 - smoothstep(tree_line - 90.0, tree_line + 40.0, h)
+    forest *= 1.0 - smoothstep(56.0, 70.0, slope + 6.0 * n_small)
+    forest *= smoothstep(-5.0, 18.0, dp)
+    snow = smoothstep(rock_line, rock_line + 160.0, h + 40.0 * n_small) * (1.0 - smoothstep(52.0, 70.0, slope))
+    c_forest = np.array([0.036, 0.052, 0.034])
+    c_forest2 = np.array([0.060, 0.070, 0.036])
+    c_scree = np.array([0.10, 0.098, 0.09])
+    c_rock = np.array([0.16, 0.152, 0.145])
+    c_snow = np.array([0.74, 0.77, 0.82])
+    canopy = c_forest[None, None, :] * (0.7 + 0.5 * (n_small[..., None] * 0.5 + 0.5)) \
+        + c_forest2[None, None, :] * (0.35 * np.clip(n_big[..., None], 0, 1))
+    rock = c_scree[None, None, :] * (1.0 - smoothstep(30.0, 50.0, slope))[..., None] \
+        + c_rock[None, None, :] * smoothstep(30.0, 50.0, slope)[..., None]
+    col = rock * (1.0 - forest[..., None]) + canopy * forest[..., None]
+    col = col * (1.0 - snow[..., None]) + c_snow[None, None, :] * snow[..., None]
+    col = np.clip(col, 0.0, 1.0)
+    return h.astype(np.float32), (col * 255.0 + 0.5).astype(np.uint8), Image
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     res = generate()
     h = res["height"]
     h.astype("<f4").tofile(OUT / "height.r32")
     write_preview(h, OUT / "preview_height.png")
-    print("height min %.1f max %.1f well %.3f" % (h.min(), h.max(), h[512, 512]))
+    bh, bcol, Image = backdrop()
+    bh.astype("<f4").tofile(OUT / "backdrop.r32")
+    Image.fromarray(bcol, "RGB").save(OUT / "backdrop_col.png")
+    print("height min %.1f max %.1f well %.3f backdrop max %.0f" % (h.min(), h.max(), h[512, 512], bh.max()))
 
 
 if __name__ == "__main__":

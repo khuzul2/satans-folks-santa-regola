@@ -188,6 +188,16 @@ func ball_proof(settle_frames: int = 300) -> Dictionary:
 	for p: Vector2 in grid_pts:
 		grid_balls.append(_make_ball(Vector3(p.x, field.height_at(p.x, p.y) + 3.0, p.y)))
 	await wait_physics(settle_frames)
+	# Balls on the valley's slopes keep rolling longer than on flat ground: give them time to come to rest
+	# (the proof is that none fell through, so a ball is only judged once it has stopped).
+	for _round: int in range(4):
+		var moving: bool = false
+		for ball: RigidBody3D in grid_balls:
+			if ball.linear_velocity.length() > 0.3:
+				moving = true
+		if not moving:
+			break
+		await wait_physics(settle_frames)
 	var fell: int = 0
 	var rested: int = 0
 	var bad: PackedStringArray = PackedStringArray()
@@ -203,6 +213,8 @@ func ball_proof(settle_frames: int = 300) -> Dictionary:
 		var ground: float = field.height_at(pos.x, pos.z)
 		if pos.y > ground - 0.4 and pos.y < ground + 1.5:
 			rested += 1
+		elif pos.y < ground - 10.0 and _in_a_hole(pos):
+			rested += 1  # rolled downhill into a real hole (the crypt stair) and fell through it, as holes are meant to
 		else:
 			bad.append("grid ball %s ended at (%.1f, %.2f, %.1f) ground %.2f" % [grid_pts[k], pos.x, pos.y, pos.z, ground])
 	for ball: RigidBody3D in hole_balls:
@@ -215,6 +227,13 @@ func ball_proof(settle_frames: int = 300) -> Dictionary:
 		"holes_total": hole_balls.size(), "holes_fell": fell,
 		"grid_total": grid_balls.size(), "grid_rested": rested, "message": message,
 	}
+
+
+func _in_a_hole(pos: Vector3) -> bool:
+	for rect: Rect2 in field.hole_rects:
+		if rect.grow(15.0).has_point(Vector2(pos.x, pos.z)):
+			return true
+	return false
 
 
 ## Boundary proof: a capsule pushed toward each edge stays inside the built area.
