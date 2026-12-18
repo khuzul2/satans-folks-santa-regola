@@ -10,13 +10,13 @@ aiming and pressing interact. Full description in the header of each script.
 
 ```powershell
 # about 20 minutes; holds the capture lock; log to a file of your choice
-python tools/gd.py lock capture --wait 900 -- python tools/gd.py play res://tools/playtest/pm1_walk.tscn --out=<abs dir> > <abs dir>/run.log 2>&1
+python tools/gd.py lock capture --wait 900 -- python tools/gd.py play --background res://tools/playtest/pm1_walk.tscn --out=<abs dir> > <abs dir>/run.log 2>&1
 # only the Dream onward (debug shortcut: triggers the bed directly), no 60 s idle test
-python tools/gd.py lock capture --wait 900 -- python tools/gd.py play res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=dream --skip-idle
+python tools/gd.py lock capture --wait 900 -- python tools/gd.py play --background res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=dream --skip-idle
 # every Door: placed outside it, through and back, close behind, held-leaf test (stand in the swing, close)
-python tools/gd.py lock capture --wait 900 -- python tools/gd.py play res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=doors
+python tools/gd.py lock capture --wait 900 -- python tools/gd.py play --background res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=doors
 # the `dream` console command alone, yaw/pitch logged every 5 frames
-python tools/gd.py lock capture --wait 900 -- python tools/gd.py play res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=dreamcmd
+python tools/gd.py lock capture --wait 900 -- python tools/gd.py play --background res://tools/playtest/pm1_walk.tscn --out=<abs dir> --start=dreamcmd
 # one contact sheet per beat group
 python tools/capture/contact_sheet.py <abs dir>/1_opening --cols 4 --thumb 400
 ```
