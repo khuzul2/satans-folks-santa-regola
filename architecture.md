@@ -17,7 +17,6 @@ These were tested, not assumed. They explain several rules below.
 | Blender 5.1 and 5.3 are both installed, neither is on the path | Use `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, or `BLENDER_BIN` |
 | Blender's glTF export flips V in every UV channel: 0.2 arrives as 0.8 | The forge writes `1 − value` into `UV2.y` (§6.4) |
 | `core.autocrlf` is on for the whole machine; `git worktree add` in a repository without a commit gives an empty folder | `.gitattributes` forces LF; the first commit comes before any worktree |
-| `Engine.time_scale = 10` keeps 60 physics ticks per second and makes each step 0.167 s long | Resting also raises `physics_ticks_per_second` to 240 (§5.2) |
 | **A run whose script fails can still exit with code 0.** With `--quit-after`, a script error gave exit 0 | Never trust the exit code alone. Use `tools/gd.py` (§12.1), which also scans the log for `SCRIPT ERROR` and `Parse Error` |
 | Without `--quit-after`, a failed script leaves Godot running forever | Every run has both a timeout and `--quit-after` |
 | A new `class_name` is unknown until `godot --headless --path . --import` has run. The cache in `.godot/` is not in git | Run import after every checkout, merge, new worktree or new class |
@@ -37,6 +36,7 @@ These were tested, not assumed. They explain several rules below.
 | Engine | Godot 4.7 stable, Forward+, Vulkan, Jolt Physics, AgX tonemapper |
 | Language | Strictly typed GDScript. Rust (gdext) only after profiling proves a CPU bottleneck and the human agrees |
 | 3D processing | Blender 5.3, headless, deterministic Python scripts in `tools/forge/` |
+| Interactive 3D | Blender MCP and Tripo3D, both optional (§13.2). No task may depend on them without a fallback |
 | Other tools | Python 3.14 with numpy and Pillow; ffmpeg |
 | Third-party Godot addons | None. Anything needed is written here, so every agent can read it |
 | Version control | `https://github.com/khuzul2/satans-folks-santa-regola` (public), branch `main`. Git LFS for `.glb .png .jpg .exr .ogg .wav .blend .res .scn`. `* text=auto eol=lf`, `core.longpaths` on |
@@ -81,7 +81,7 @@ src/
   audio/
 content/          .tres data, one folder per type (§10)
 content_src/      sources compiled into content/ and assets/:
-                  characters/ materials/ world/ dialogue/ ui/ text/ assets/manifest/
+                  characters/ materials/ models/ world/ dialogue/ ui/ text/ assets/manifest/
 scenes/
   main.tscn  actors/  player/  props/  arenas/  ui/  world/chunks/  world/poi/
 shaders/
@@ -89,6 +89,7 @@ assets/
   library/        untouched copies from the asset library, original names
   forged/         outputs of tools/forge
   audio/  ui/
+inbox/            files the human downloaded, not in git, hidden from Godot by a .gdignore
 tools/
   gd.py           the only way to run Godot (§12.1)
   forge/  import/  audio/  capture/  validate/  world/
@@ -98,7 +99,7 @@ tests/
 
 **Who may change what** is defined in one place only: the table in implementation-plan.md §2. Everyone may read everything. A point of interest is its own scene, so each scene has exactly one owner at a time. **Chunk scenes are generated and never edited by hand** (§8.1).
 
-Godot writes `.uid` files next to scripts: commit them. Commit `.import` files. Never commit `.godot/`, `builds/`, `captures/`.
+Godot writes `.uid` files next to scripts: commit them. Commit `.import` files. Never commit `.godot/`, `builds/`, `captures/`, `inbox/`.
 
 ## 5. Autoloads and contracts
 
@@ -112,7 +113,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
 | 6 | `Game` | Holds the single `GameState` (§9); the only object that is saved |
-| 7 | `Clock` | In-game time, phases, bells, resting, holding the last night |
+| 7 | `Clock` | In-game time, phases, bells, holding the clock in the Dream and on the last night |
 | 8 | `Soul` | Shadow, Sin, Standing, marks and temptation: applies `src/rules/` to `Game.state`. (The *Fate Roll* is something else: it lives in `src/meta/`) |
 | 9 | `Saves` | Auto-save, load, legacy handover |
 | 10 | `Audio` | Buses, ambience layers, one-shots, barks |
@@ -184,8 +185,6 @@ func absolute_hours() -> float                # day * 24 + hours since 05:00
 func day() -> int                             # rolls over at 05:00
 func phase() -> Enums.Phase
 func set_dialogue(active: bool) -> void       # in-game hours at 25%, nothing else
-func begin_rest() -> void                     # time_scale 10, physics 240 ticks
-func end_rest(reason: StringName) -> void
 func hold(reason: StringName, active: bool) -> void   # Dream, last night
 func set_hour(hour: float) -> void            # captures, tests and the Dream only
 # Game
@@ -206,7 +205,7 @@ func play_at(cue_id: StringName, position: Vector3) -> void
 func bark(actor_id: StringName, bark_id: StringName) -> void
 ```
 
-- **Time:** only `set_dialogue` and `begin_rest` change speed. If dialogue starts during rest, rest ends.
+- **Time:** only `set_dialogue` changes how fast in-game hours pass. Game code never changes `Engine.time_scale`, because at 10× one physics step is 0.167 s long and fights break (tested). Only simulation tests may.
 - **Kills are booked in one place.** Whoever lands the blow calls `Game.kill_npc`. `Soul` listens to `actor_died` and commits the one murder deed that fits. Combat commits only `deed_execution_ire`.
 - **`Soul.modifier(stat)`** is how traits, Cede effects and Status reach other systems. The owner of a system multiplies its own value with it. Stats: `&"melee_damage" &"stagger_taken" &"stamina_regen" &"sprint_speed" &"footstep_noise" &"bleed_rate" &"bandage_time" &"lockpick_time" &"detection" &"price"`. An unknown stat is an error, not 1.0.
 - **Actor ids** are instance ids: the person's ID (`npc_baker`, `amb_07`) or profile and number (`en_wolf#17`).
@@ -489,7 +488,7 @@ Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high 
 
 ### 8.4 Interaction
 
-`Interactable` is a component: prompt key, hold time, conditions, `interacted(actor)`. Doors, containers, beds, basins, corpses, ingredients and NPCs all use it. The player ray is 2.2 m long.
+`Interactable` is a component: prompt key, hold time, conditions, `interacted(actor)`. Doors, containers, basins, corpses, ingredients and NPCs all use it. The player ray is 2.2 m long.
 
 ## 9. State and saving
 
@@ -585,8 +584,9 @@ python tools/gd.py check
 | `tool <scene>` | Runs a builder scene: terrain, navigation, dialogue, animation library |
 | `play [scene] [--build]` | Opens a window for a human, without a time limit |
 | `forge <script> <recipe>` | Runs a Blender or Python forge script, at most 3 Blender processes at once |
+| `lock <name>`, `unlock <name>` | Holds a shared tool, for example `blender_mcp` |
 
-**Locks** (one windowed capture, three Blender slots) are files in `%LOCALAPPDATA%\satans-folks\locks`, because every worktree must see the same ones. They hold process ID and start time, and a lock whose process is gone is taken over.
+**Locks** (one windowed capture, three Blender slots, one Blender MCP) are files in `%LOCALAPPDATA%\satans-folks\locks`, because every worktree must see the same ones. They hold process ID and start time, and a lock whose process is gone is taken over.
 
 `check` is the gate for every merge: import, parse all scripts, content validation, unit and integration tests, asset validation. Target time: under 3 minutes.
 
@@ -626,6 +626,8 @@ A console (key `F1`, debug builds only): `shadow 4`, `time 23.5`, `give wpn_cros
 
 ## 13. Asset pipeline
 
+The picture shows the main route. The other three (art-direction.md §4) join it at `assets/forged/` and obey the same checks.
+
 ```
 asset library (private repo, sparse clone)
    │  tools/import/fetch_assets.py     reads content_src/assets/manifest/*.json, copies exact files
@@ -645,6 +647,53 @@ content/*.tres                         refer to forged files only
 - Library clone location: `C:\dev\_assets_for_games`, or `ASSET_LIBRARY` if set.
 
 **Units:** metres, +Y up, characters face +Z in their files as the library does; the actor scene turns them to Godot's −Z. Origin on the ground between the feet, at the hinge for doors, at the grip for weapons.
+
+### 13.1 One manifest, four sources
+
+Every entry in a manifest has a `source`:
+
+| `source` | Extra fields |
+|---|---|
+| `library` | Path, commit |
+| `made` | Script and recipe, or the `.blend` in `content_src/models/` |
+| `web_cc0` (CC0 or public domain) | Page address, author, licence wording, date read, SHA-256 of the file |
+| `ofl_font` | Page address, path of its `OFL.txt` |
+| `tripo_paid` | Source picture and where it came from, settings, route (`studio_mcp` or `api`), task ID, date, cost in credits, `.blend` after rework |
+
+`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain. The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
+
+`content_src/models/` holds `.blend` files and contains a `.gdignore`, so that Godot does not try to import them.
+
+### 13.2 Blender MCP and Tripo3D
+
+**Set up on 2026-12-18**, in Claude Code's *local* scope: they exist only for sessions opened in the main checkout `C:\dev\satans-folks-santa-regola`, not in worktrees (see below). New tools appear only in sessions started after the setup. Accounts, sign-in and payment are the human's part. Agents never type, print or commit a key.
+
+| | Blender MCP | Tripo3D CLI (developer platform, unfunded) |
+|---|---|---|
+| Installed | `mcp-for-blender` 2.6.7 through `uvx`, on a uv-managed Python 3.11. Add-on 2.9 in Blender 5.3 only (`%APPDATA%\Blender Foundation\Blender\5.3\scripts\addons\blender_mcp.py`), enabled and saved in the preferences | `tripo-cli` 0.11.6, installed globally with npm |
+| Registered as | `uvx --python 3.11 mcp-for-blender`, environment `UV_PYTHON_PREFERENCE=only-managed`, `DISABLE_TELEMETRY=true`, `PYTHONIOENCODING=utf-8` | `cmd /c tripo mcp --toolset full --quiet --no-open`, environment `TRIPO_ANALYTICS_ENABLED=0`. `cmd /c` is needed on Windows. From Git Bash, set `MSYS_NO_PATHCONV=1` first, or `/c` becomes a path |
+| Tested | Blender 5.3 open: the add-on starts its server by itself on `127.0.0.1:9876` and nowhere else. Reading the scene and running code worked, directly and through the MCP server. Retested 2026-12-18: scene read, cube made and deleted through the MCP tools | The server starts and lists 26 tools, among them `tripo_image_to_3d`, `tripo_multiview_to_3d`, `tripo_rig_check`, `tripo_rig`, `tripo_decimate`, `tripo_smart_uv`, `tripo_download`. Signed in (region `ov`) on 2026-12-18 and `dry_run` works, but the developer-platform wallet holds **0 credits**: see the Studio route below |
+| Needs | An **open Blender window** | Internet and paid credit |
+| At once | One agent per Blender window; a second window needs its own port | Account limit; at most 2 jobs ◆ |
+| Rules | Remote access and telemetry stay off. The add-on's own web sources (Poly Haven, Sketchfab, Poly Pizza, paid generators, cloud rendering) are off by default and stay off: their licences differ | Every generation call first with `dry_run`, which gives the list price. Local pictures go up with `tripo_upload_image`. Download with `tripo_download` at once: results are deleted after 7 days. After a timeout, wait on the same task ID; starting again pays twice |
+
+**Tripo route: Studio MCP.** Decided 2026-12-18. Tripo bills its developer platform (what `tripo-cli` and the `tripo` server above spend) separately from Tripo Studio, the web app. The human's credits are on Studio, so generation goes through Tripo's own Studio MCP server. The `tripo` CLI server stays registered but unfunded: use it only if the human funds the developer wallet.
+
+| | Tripo Studio MCP |
+|---|---|
+| Registered as | `tripo-studio`, local scope, HTTP: `https://msapi.tripo3d.ai/mcp`. Sign-in is OAuth in the browser (`claude mcp login tripo-studio`, run by the human in an interactive terminal); no key on disk for agents to handle |
+| Sign-in lasts | 30 days, renewed by use. After 30 idle days the human signs in again. The human can revoke it under *Authorized apps* in the Tripo account |
+| Tools | `tripo_text_to_model`, `tripo_image_to_model`, `tripo_multiview_to_model` (HD or Smart Mesh), `tripo_smart_low_poly_model`, `tripo_segment_model`, `tripo_complete_model`, `tripo_uv_unwrap`, `tripo_texture_model`, `tripo_generate_pbr`, `tripo_rig_model`, `tripo_text_to_motion`, `tripo_retarget_model`, `tripo_generate_multiview_images`, `tripo_export_model`, `tripo_import_model`, and read-only `tripo_list_*` / `tripo_get_*` for assets, tasks and exports |
+| Cost | Studio credits, at the web app's price per task. **Each step is a separate job billed on its own** (generate, then texture, then rig, then export…). Example from Tripo's help page *How Do Credits Work with Tripo Studio MCP?* (https://www.tripo3d.ai/help/mcp/how-do-credits-work-with-tripo-studio-mcp, read 2026-12-18): an Ultra model with texture is 40 credits, as Single Image to Model 15 + Refine model 15 + Texture Generation 10. Studio's free trials and free retries do not apply: a retry is a new job at full price. No `dry_run`. Usage History on the Studio Membership page lists each step as its own line |
+| Rules | One step at a time, and look at the result before paying for the next. Use the cheapest route that serves: Smart Mesh for anything that will be reworked, HD only for final detail. If a call stalls, look up the task (`tripo_get_model_task`, `tripo_list_active_model_tasks`) and never submit again blind: that pays twice. Results do **not** appear in the Studio web library and download links expire within minutes: export and download at once into `content_src/`, then fill the `tripo_paid` provenance with the task ID and the credits each step cost |
+| Tested | 2026-12-18: the human signed in; `claude mcp get tripo-studio` shows Connected. A read-only tool call (list 5 models, read the balance) still has to be made from a session started after the sign-in |
+
+**Worktrees.** Agents in worktrees do not see any of these servers. That is deliberate until `gd.py lock` exists: only one agent may drive the Blender window. Then M0-16 decides whether to share them with a project-scope `.mcp.json` in the repository, which holds no secrets.
+
+- The Blender MCP runs any Python it is given. Save first, work on a copy, and open no `.blend` from the web with scripts enabled.
+- `tools/gd.py lock blender_mcp` takes the lock, like the other locks in §12.1.
+- Both tools are young. If one fails M0-16, its route closes and the plan goes on.
+- Undo: `claude mcp remove blender -s local`, `claude mcp remove tripo -s local`, `claude mcp remove tripo-studio -s local` (and revoke it under *Authorized apps* in the Tripo account), `npm uninstall -g tripo-cli`, and disable the add-on in Blender.
 
 ## 14. Performance
 

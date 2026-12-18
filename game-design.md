@@ -6,7 +6,7 @@ What the game is and how every system behaves. Sibling docs: [art-direction.md](
 
 **How to read this file**
 
-- Plain text restates the GDD. It is locked: do not change it without the human's approval.
+- Plain text restates the GDD. It is locked: do not change it without the human's approval. Decisions the human made later are marked with their date and are just as locked.
 - **◆** marks something the GDD leaves open and this document decides, so that it can be built. Numbers marked ◆ are starting values. They live in `.tres` files and may be tuned; the rule around them may not change silently.
 - If a number or rule is not in the GDD and has no ◆, that is a marking error: treat it as ◆.
 - §17 lists every place where the GDD contradicts itself, and the ruling used here.
@@ -49,8 +49,9 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **Bells** ◆: Prime 07:00, Mass 08:00, Sext 12:00, Vespers 18:00 (the dusk bell; villagers go home), Compline 20:00 (night rules begin), Midnight 00:00 (one stroke).
 - **A new day** ◆ begins at 05:00, not at midnight. Everything "per day", "per night" or "per cycle" resets then.
 - The clock stops only in the pause menu ◆. During dialogue, in-game hours pass at 25% speed ◆, but nothing else slows down. Journal, alchemy, bandaging and looting run in full real time.
-- **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them; resting runs through them faster.
-- **Rest** ◆: lying in the inn bed runs the world at 10× speed. Everything keeps simulating, so this is not a time skip (C13, Q8). Rest breaks when something knocks, attacks or searches the room. You cannot rest while hunted or with an untreated *Grievous* wound. Sleeping through the night is never safe later on: from Shadow 3 each night in bed risks one break-in, whatever your wounds: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
+- **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
+- **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
+- **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
 - **Weather** ◆: clear, fog, rain, storm, each lasting 4–10 real minutes, chosen by a seeded generator. Rain washes exterior blood and scent trails away and cuts the range of torches and lanterns to 70%.
 
 ## 3. World
@@ -65,7 +66,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_priest_house` | Priest's house | (−34, −42) | Private letters, church key |
 | `poi_housekeeper` | Housekeeper's home | (−54, −18) | Key to the Rectory, gossip |
 | `poi_rectory` | Rectory and library | (36, −44) | Parish registers, half of every ritual formula |
-| `poi_inn` | Inn, near the village entrance | (18, 92) | Safe room, bed, bench, mirror, healing |
+| `poi_inn` | Inn, near the village entrance | (18, 92) | Safe room: healing, bench, mirror, basin, storage |
 | `poi_gate` | Village entrance | (0, 118) | South road arrives here |
 | `poi_baker` | Bakery | (−28, 20) | Food, village mood |
 | `poi_smith` | Forge | (46, 22) | Steel, bolts, filings, chain ledger |
@@ -168,7 +169,7 @@ Deeds that change only Standing. They count when someone sees them, or when evid
 | `deed_body_found` | Body found, killer unknown. Village fear rises | −0.1 | Once per body |
 
 - **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain (60 s ◆).
-- **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They pillory you in the square until the next Vespers; those hours pass at 10× like resting. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
+- **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They drag you to the pillory on the square for 60 s. The village jeers and throws mud, and you can only look around. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
 - **Consecrated ground**: with high sin or an exposed trait, everyone there is suspicious of you. The numbers are in §7: wary looks from total sin 6, open hostility from 12 ◆. From 12, holy ground also halves stamina regeneration ◆. So holy ground becomes a stealth area, and other ways in must exist ◆: the crypt stair from the churchyard, the rectory cellar hatch and the bell-tower ladder.
 - **The priest** senses a total sin of 6 or more within 6 m ◆ and remembers it. What he does with it is in §10.
 
@@ -490,7 +491,7 @@ The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, ex
 
 These are hard rules for code, data, art and writing:
 
-- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. A build flag, `content/children_invulnerable`, makes them flee and never die, for stores or regions that require it ◆ (Q2).
+- **Children** can be killed, as the GDD requires, and the world treats it as the worst thing you can do. They are excluded by code from *Lust*, from any sexualised content, from dismemberment, executions and blood close-ups, and from use as ritual ingredients ◆. A build flag, `content/children_invulnerable`, makes them flee and never die, for stores or regions that require it. Both were confirmed by the human on 2026-12-17: killable, with this off switch.
 - ***Lust*** applies only to NPCs with `age_group = ADULT` and `can_lust = true`. It is words, looks and consequences: no nudity and no sexual acts on screen ◆.
 - Horror serves the story. The church and its faithful are people, not caricatures.
 
@@ -498,7 +499,7 @@ These are hard rules for code, data, art and writing:
 
 All four unlock at Shadow 5.
 
-**Satan's final command** ◆. The first rest at Shadow 5 returns you to the Dream. Satan shows you the cave and commands: open it and finish the Baron's mass. The four endings are the four answers to that, and the journal names the place where each begins. If you do not rest, the command comes as a whisper at the next Compline.
+**Satan's final command** ◆. At the first Compline after the Shadow reaches 5, as soon as you are out of combat, the ground under you turns to black water and a waking vision takes you back into the Dream for about a minute. The clock holds. Satan shows you the cave and commands: open it and finish the Baron's mass. The four endings are the four answers to that, and the journal names the place where each begins. Then you stand where you stood.
 
 Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. The clock then stops at 04:30 and dawn waits until the night is decided. There are no temptation checks at Shadow 6.
 
@@ -541,7 +542,7 @@ Target: 35–45 minutes ◆, one complete cycle plus the opening, replayable.
 
 | # | Beat | Must prove |
 |---|---|---|
-| 1 | Arrive by night, rent the room, sleep | Tone, first dialogue |
+| 1 | Arrive by night, rent the room, fall asleep (scripted) | Tone, first dialogue |
 | 2 | Dream: flooded inverted church, Satan's offer, one free Cede | The temptation is attractive |
 | 3 | Dawn at the inn, learn the day | Continuous light, waking village |
 | 4 | Talk to innkeeper, blacksmith, herbalist and housekeeper. One daytime Cede (Lust, Avarice or Pride) | Dialogue, Status, fallout the same day |
@@ -574,7 +575,7 @@ A player who stays quiet keeps Shadow 1 or 2 and never meets the ambush. That is
 | C10 | Content in `.tres`, saves as "`.tres` state deltas" | Saves as versioned JSON or Resource | Content in `.tres`, saves in JSON (architecture.md §9) |
 | C11 | Two different lists of typing rules | | The union of both (architecture.md §3) |
 | C12 | Death or capture is permadeath | "Scapegoat punishments" that you survive | Scapegoating is done by villagers, once, and is not capture (§6) |
-| C13 | A continuous 20-minute cycle without "artificial spins" | A bed and a safe room, but no word on sleeping | Resting runs the living world at 10×, and it can be interrupted (§2, Q8) |
+| C13 | A continuous 20-minute cycle without "artificial spins" | A rented safe room, but no word on sleeping | No sleeping and no way to speed up time (human, 2026-12-17). Only the scripted sleep into the Dream remains |
 | C14 | Three choices at Shadow 6, one of them a "three-way civil war" (§1) | Four endings (§6) | Four endings. The war is the fight of ending 4 |
 | C15 | You are "an ordinary, mud-caked villager" (§1) | You arrive as "an outsider who knows nothing" (§3, §6) | Outsider |
 | C16 | The blacksmith offers "steel maintenance" (§3) | No "repair chores" (§7) | No maintenance |
@@ -582,16 +583,27 @@ A player who stays quiet keeps Shadow 1 or 2 and never meets the ambush. That is
 
 ## 18. Questions for the human
 
+### 18.1 Answered on 2026-12-17
+
+These are as locked as the GDD.
+
+| # | Question | Answer |
+|---|---|---|
+| Q1 | May the name and setting of the tabletop game be used in this public repository and in a commercial release? | **Yes**, rights confirmed. The story and the endings may be public. The tabletop rule text itself still stays out: no task needs it |
+| Q2 | Should children stay killable? | **Yes, with the off switch** (§12.3) |
+| Q7 | Where do voices and animal sounds come from? | **CC0 recordings from the web** (art-direction.md §4.5, §11.3) |
+| Q8 | May sleeping speed up time? | **No. Sleeping is not a game mechanic** (§2) |
+| Q9 | May the two open-licence fonts be added? | **Yes** (art-direction.md §12) |
+| – | Where may models and textures come from? | The asset library, Blender by script or MCP, CC0 from the web, or Tripo3D from pictures (art-direction.md §4) |
+
+### 18.2 Open
+
 Work proceeds on the default. Changing one later costs what the last column says.
 
 | # | Question | Default | Cost of changing later |
 |---|---|---|---|
-| Q1 | Who holds the rights to the tabletop game, and may its name and setting be used in a commercial release? **Answered on 2026-12-17: the full story and the endings may stand in this public repository** | Assume yes for the release, keep the repository free of tabletop text | High if no |
-| Q2 | Children are killable. This can block console certification and some store or regional ratings. Keep it? | Keep, with the limits in §12.3 and a build flag | Low |
 | Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
 | Q4 | Names and stories for the ten key roles | Role names | Low: data only |
 | Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
 | Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
-| Q7 | Voice barks: the library has almost no usable human voices. Record, buy, or ship without? | Breaths, grunts and screams from the library, text for the rest. **This falls short of the GDD, which wants expressive barks at launch** | Low: hooks exist |
-| Q8 | May resting speed up the clock? | Yes, 10×, with the risk of a break-in | Low |
-| Q9 | May the two open-licence fonts in art-direction.md §12 be added? They are not in the asset library | Godot's built-in font until answered | Low |
+| Q10 | How much may Tripo3D cost in total, on a paid account that the human opens? | Nothing: the route stays closed | Low |

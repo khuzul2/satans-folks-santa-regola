@@ -28,7 +28,7 @@ One agent holds one role per task. **This table is the only authority on who may
 | **INTEGRATOR** | `project.godot`, `src/contracts/`, `scenes/main.tscn`, `tasks.csv`, git settings, these documents | Assigns tasks, merges, resolves conflicts. Writes no features |
 | **CORE** | `src/autoload/`, `src/rules/`, `content/rules/`, `content/deeds/` | Pure rules, state, clock, `Soul` |
 | **RENDER** | `shaders/`, `src/render/`, `content/light/`, `tools/capture/` | Materials, light, fog, performance |
-| **FORGE** | `tools/forge/`, `tools/import/`, `assets/library/`, `assets/forged/`, `scenes/props/`, `content_src/characters/`, `content_src/materials/` | Characters, creatures, kits, textures, imports |
+| **FORGE** | `tools/forge/`, `tools/import/`, `assets/library/`, `assets/forged/`, `scenes/props/`, `content_src/characters/`, `content_src/models/`, `content_src/materials/` | Characters, creatures, kits, textures, imports |
 | **WORLD** | `src/world/`, `scenes/world/`, `content_src/world/`, `content/places/`, `tools/world/` | Terrain, buildings, doors, locks, weather |
 | **COMBAT** | `src/player/`, `src/combat/`, `scenes/player/`, `scenes/arenas/`, `content/weapons/`, `content/moves/` | Controller, weapons, wounds |
 | **AI** | `src/ai/`, `src/fauna/`, `scenes/actors/`, `content/actors/`, `content/schedules/` | Brains, perception, schedules |
@@ -42,7 +42,7 @@ One agent holds one role per task. **This table is the only authority on who may
 
 **Two roles in one task:** the integrator gives it to two agents as `<ID>a` and `<ID>b`. The first role leads and merges last.
 
-**Capacity:** at most 6 writing agents at once, at most 1 windowed capture, at most 3 Blender processes. More agents than that cause merge conflicts, not speed.
+**Capacity:** at most 6 writing agents at once, at most 1 windowed capture, at most 3 Blender processes, 1 agent on the Blender MCP. More agents than that cause merge conflicts, not speed.
 
 ## 3. How to work
 
@@ -71,7 +71,7 @@ One agent holds one role per task. **This table is the only authority on who may
 |---|---|
 | A number is missing | Choose one, put it in `.tres`, list it in the report |
 | Two documents disagree | Follow AR's priority rule, report it to the integrator |
-| An asset is missing or unusable | Use the fallback in AD §6, §7 or §11.2; if none, a grey box named `PLACEHOLDER_<id>` and a new task |
+| An asset is missing or unusable | Go through the four routes of AD §4 in order, then the fallback in AD §6, §7 or §11.2; if none, a grey box named `PLACEHOLDER_<id>` and a new task |
 | A contract must change | Stop, write the proposal to the integrator, work on something else |
 | A question from GD §18 | Use the default, never wait |
 | A taste gate | Deliver the alternatives, stop that line of work, take other tasks |
@@ -88,7 +88,8 @@ One agent holds one role per task. **This table is the only authority on who may
 - Claim that something works without running it, or quote exit code 0 as proof (AR §1).
 - Change, skip or delete a test to get a merge through.
 - Invent asset names, proper names for the cast, or tabletop lore.
-- Commit anything from outside the asset library without the human's approval and a recorded licence.
+- Commit an asset that comes from none of the four routes in AD §4, or whose manifest entry lacks source and licence (AR §13.1).
+- Create an account, sign in, enter a key, buy credits or go over the Tripo3D budget. Those are the human's. Without a budget, Tripo3D stays unused.
 - Push tabletop rule text, secrets or the human's personal data: **the repository is public.**
 - Violate the content limits in GD §12.3.
 
@@ -104,7 +105,7 @@ Goal: after M0, six agents can work without colliding. Keep M0 strictly sequenti
 | M0-04 | QA | Test runner, `TestCase`, sample tests, `check` | M0-02 | A failing sample test makes `check` fail |
 | M0-05 | CORE | Autoloads of AR §5 with real `Log`, `Rng`, `Content`, `Game`; working stubs for the rest | M0-03, M0-04 | Every method in AR §5.2 can be called in a test |
 | M0-06 | CORE | Pure rules: `ClockRules`, `ShadowRules`, `SinRules`, `StandingRules`, `WoundTrack`, `DetectionRules`, `CombatRules`, their tuning files and all `DeedDef`s | M0-03, M0-04 | Every table in GD §2, §4, §6, §7, §8.2, §8.3, §10 has a unit test |
-| M0-07 | FORGE | `fetch_assets.py`, the manifests, import presets, licence copy. Fetch what M1–M3 need from the allowed packs of AD §4.2 | M0-02 | A fresh clone plus one command gives identical `assets/library/` |
+| M0-07 | FORGE | `fetch_assets.py` for library and web sources, the manifests with the fields of AR §13.1, import presets, licence copy. Fetch what M1–M3 need from the allowed packs of AD §4.2, and the two fonts | M0-02 | A fresh clone plus one command gives identical `assets/library/`; a file whose SHA-256 differs is refused |
 | M0-08 | FORGE | `paint_textures.py`, the texture sets of AD §4.3 and `tex_hatch` | M0-07 | Before and after sheet; roughness files unchanged byte for byte |
 | M0-09 | FORGE | Shared animation library resource with footstep and hit markers | M0-07 | Every clip plays on both bodies; the list of clips is exported to `content_src/assets/clips.md` |
 | M0-10 | RENDER | Capture tools: look-dev room, turntable, filmstrip, camera tour, report | M0-02, M0-03 | Each writes PNGs and `report.json` on this machine |
@@ -113,6 +114,7 @@ Goal: after M0, six agents can work without colliding. Keep M0 strictly sequenti
 | M0-13 | FORGE | Kit conversion: village, ruins, props and nature kits with shared textures (no copies inside each file), `remap.json`, collision, tree LODs and billboards | M0-07, M0-08 | A test street uses at most 30 materials; every module snaps; each tree has 3 levels and a billboard |
 | M0-14 | FORGE | Held items of AD §8 in metres, with `grip_main` and `grip_off` markers; garlic, relic, bandage, staff; forged props of AD §7; first-person arms cut from the library body | M0-07, M0-08 | Contact sheet with a 1 m ruler; sizes match AD §8 within 3% |
 | M0-15 | QA | Debug console, `--cmd`, `PerfProbe` | M0-05 | Every command of AR §12.4 runs from the command line |
+| M0-16 | FORGE | Blender MCP, the Tripo CLI server and Tripo Studio MCP are installed and registered (AR §13.2, 2026-12-18). Tripo generation goes through Studio MCP, on the human's Studio credits; the CLI server stays unfunded. Left: once the human has named a budget in Studio credits, make one relic and one hen with each tool, through the whole pipeline, one billed step at a time; decide on sharing them with worktrees | M0-08, M0-14 | Per tool: works or is closed, with time and cost per finished asset in the report. Nothing waits for this task |
 
 **Order:** 01 → (02, 03) → (04, 07) → (05, 08, 10) → the rest in parallel.
 **Exit:** 01–06 are merged: the contracts are frozen and gameplay work may start. `check` takes under 3 minutes. 07–15 may still be running; each later task names the ones it needs.
@@ -128,18 +130,19 @@ Goal: after M0, six agents can work without colliding. Keep M0 strictly sequenti
 | M1-05 | – | **TG2 People** | M1-04 | The human has chosen proportions and faces |
 | M1-06 | FORGE | Segments, stump caps, UV2 encoding (AR §6.4) | M1-04, M1-18 | All 13 segments can be hidden and shown alone; capture from 4 sides |
 | M1-07 | WORLD | Heightmap, splat, chunk builder, holes, for 48 chunks: `ix` 6–11 × `iz` 6–12, plus the arrival road `ix` 7–8 × `iz` 13–15. Placeholder material until M1-19 | M0-05, M0-08 | Walkable from the arrival point to the well; a ball falls through every hole and nowhere else; fog turns the player back at the edge |
-| M1-08 | WORLD | `Interactable`, doors, locks and keys, beds, containers as scenes | M1-09, M2-01 | A bot walks from the arrival point to the inn room and opens every door; picking takes 6 s and 12 s |
+| M1-08 | WORLD | `Interactable`, doors, locks and keys, containers as scenes | M1-09, M2-01 | A bot walks from the arrival point to the inn room and opens every door; picking takes 6 s and 12 s |
 | M1-09 | WORLD | Inn with safe room, common room, loft | M1-07, M0-13 | Every room reachable; snapped to the 2 m grid; no gaps in the capture tour |
 | M1-10 | WORLD | Square, well, church exterior with tower, forge, herbalist's house, 4 houses as shells | M1-07, M1-02, M0-13, M0-14 | Landmark rule of AD §7 holds at 60 m in fog |
 | M1-11 | WORLD | South-eastern forest edge, vegetation as MultiMesh with LOD and billboards | M1-07, M1-19, M0-13 | Forest camera within budget |
-| M1-12 | WORLD | Dream World: inverted flooded church, walkable, 3 stations for the dialogue | M1-02, M1-09, M1-19 | Runs from bed to waking, with placeholder text |
-| M1-13 | CORE | `Clock` with phases, bells and rest; `ScheduleRules` | M0-06 | Cycle lasts 1,200 s ± 1; rest runs 10× |
+| M1-12 | WORLD | Dream World: inverted flooded church, walkable, 3 stations for the dialogue | M1-02, M1-09, M1-19 | Runs from falling asleep to waking, with placeholder text; can also be entered for one minute and left again (final command) |
+| M1-13 | CORE | `Clock` with phases, bells and holding; `ScheduleRules` | M0-06 | Cycle lasts 1,200 s ± 1; nothing but dialogue changes its speed |
 | M1-14 | AUDIO | Bell, drone and ambience synthesis; ambience layers; bus layout; steps by surface | M0-05, M0-07, M0-09 | 3-minute recording for **TG5**; loudness values of AD §11.2 measured |
 | M1-15 | WORLD | Weather: rain, storm, fog, wetness, puddles | M1-02, M1-19 | Rain event in the time-lapse; wetness rises and dries |
 | M1-16 | WORLD | Chunk streaming with loading budget; `bake_nav` | M1-07 | Sprint through 400 m with no frame above 25 ms; a path exists from the arrival point to every door |
 | M1-17 | QA | Performance tour of the slice area | M1-09 … M1-16 | AD §9 limits hold, or the report names the cause |
 | M1-18 | RENDER | `master_skin` shader: segments, caps, wear mask, blood (AR §6.4) | M0-10 | A test mesh hides and shows each of 13 segments |
 | M1-19 | RENDER | `water`, `flame`, `billboard_tree` and the splat mode of `master_world` | M1-01 | Look-dev captures |
+| M1-20 | AUDIO | Voices and animals of AD §11.3: fetch what agents may fetch, give the human the list of the rest, then trim, clean and level what arrives in `inbox/audio/` | M0-07 | Each file has its page, author and licence wording in the manifest; spectrogram sheet for TG5. The task closes with what is there: missing sounds keep their placeholder |
 
 **Parallel lines:** RENDER 18, 01 → 19, 02 → 03; FORGE 04–06; WORLD 07 → 09 → 08, 10–12, 15, 16; AUDIO 14; CORE 13 first.
 **Exit:** a person walks from the arrival through the dream to the inn, and around the village for a full cycle. TG1, TG2 and TG5 are passed.
@@ -162,7 +165,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M2-10 | COMBAT | Off-hand: lantern, torch, ward, shield; dropping and picking up light; fire spread | M2-01, M1-02, M1-19 | Two-handed weapon drops the burning light; it can be picked up |
 | M2-11 | RENDER | Blood: particles, decals, drying, washing off by rain, `blood_amount` on skin, clothes, weapons | M0-10, M1-18 | Budget of AD §9 holds with 200 decals; rain clears the yard but not the inside |
 | M2-12 | COMBAT | Cede to Ire: surge, executions (3), dismemberment, `DismemberGuard`, aftermath | M1-06, M2-08, M2-11, M3-03 | Severs only under Ire and only adults; 24-limb limit |
-| M2-13 | UI | Woodcut indicators: wound, stamina, parry, Cede prompt | M0-05, M3-03 | Nothing visible while unhurt and idle |
+| M2-13 | UI | Woodcut indicators: wound, stamina, parry, Cede prompt; the two fonts as a theme | M0-05, M3-03 | Nothing visible while unhurt and idle |
 | M2-14 | AUDIO | Combat sound set with variation, occlusion and the mix under combat | M2-04 | No sound repeats twice in a row; peak values hold |
 | M2-15 | – | **TG3 Combat** and **TG4 Gore** as a playable build | M2-01 … M2-14 | The human says it is fun. If not, iterate here and nowhere else |
 | M2-16 | FORGE | Wolf, dog, hen, crow (AD §6) | M0-08, M1-18 | Filmstrip of each clip |
@@ -192,11 +195,11 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M3-16 | AI | `MicletDirector` for Shadow 2–5, wards, sink into the earth, silver and fire | M3-15, M3-05, M2-10 | One test per row of GD §8.7 |
 | M3-17 | UI | Journal, map, mirror, basin, inventory | M3-10 | Next lead is always readable in one sentence |
 | M3-18 | SYSTEMS | Status effects on prices, doors, greetings; scapegoating | M3-03, M3-06 | All rows of GD §6 tested |
-| M3-19 | AUDIO | Barks, Shadow drone layers 1–3, Miclet cues, Dream sound | M3-01, M1-14 | **TG5** second part |
+| M3-19 | AUDIO | Barks, Shadow drone layers 1–3, Miclet cues, Dream sound | M3-01, M1-14, M1-20 | **TG5** second part |
 | M3-20 | FORGE | Forged first-person arms with sleeves and gloves; the 4 traits at 2 stages on arms, body and eyes | M1-06, M0-14 | Contact sheet, each trait visible at its distance in GD §5 |
 | M3-21 | AI | `en_hollow` brain, using the weapon and traits of the dead character | M2-07, M3-07 | Fights with every slice weapon |
 | M3-22 | NARRATIVE | Errands of 3 kinds, market morning. The church stays closed in the slice | M3-01, M3-06 | Standing can rise to +1 in the slice without a crime |
-| M3-23 | SYSTEMS | Rest at 10×, break-ins, kettle and healing at the inn, herbalist healing | M1-13, M2-09, M3-06 | A full night in bed takes under 60 s; break-in chances of GD §2 hold over 1,000 seeded nights |
+| M3-23 | SYSTEMS | The inn room: kettle and healing, storage, break-ins; herbalist healing | M2-09, M3-06 | Both healings as in GD §8.3; break-in chances of GD §2 hold over 1,000 seeded nights; no input anywhere skips time |
 | M3-24 | SYSTEMS | Cede effects of Lust, Avarice and Pride in the world and in dialogue; proof that every trait modifier arrives | M3-01, M3-03, M3-10 | One integration test per cell of the tables in GD §4 and §5; gaps go to the folder owner |
 
 **Order:** 01, 03, 05, 06, 13 first. They unblock everything else.
@@ -266,22 +269,25 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | M7-01 | QA | Balance: 1,000 simulated runs per bot; length of a run | M6 | 24–30 cycles on average for a first ending |
 | M7-02 | RENDER | Performance in the whole valley, shader warm-up | M6 | AD §9 everywhere; real RTX 2060 measurement if the human can provide one |
 | M7-03 | UI | Accessibility audit, gamepad, text scaling, translation keys | M6 | Complete game playable with a gamepad and without sound |
-| M7-04 | AUDIO | Final mix, human-supplied voices and animals if available | M6, Q7 | Last TG5 |
+| M7-04 | AUDIO | Final mix; replace placeholder voices and animals with better CC0 recordings | M6 | Last TG5 |
 | M7-05 | QA | Soak: 4 hours of play without growing memory | M7-02 | Under 5% growth after the first hour |
 | M7-06 | QA | Bug bash: 10 agents, 10 playstyles | M7-01 | No blocker open |
-| M7-07 | INTEGRATOR | Credits from licences, build, version, store content description including GD §12.3 | M7-06 | The human releases it. No agent publishes |
+| M7-07 | INTEGRATOR | Credits from licences, build, version, store content description including GD §12.3; a draft for the store's question about AI-made content, covering agent-written dialogue and texts, agent-made models, textures and sounds, and Tripo3D models | M7-06 | The human releases it. No agent publishes |
 
 ## 12. Risks
 
 | Risk | Sign | Answer |
 |---|---|---|
 | Combat is correct but not fun | TG3 fails twice | Cut weapons to knife, pitchfork and crossbow; fix feel first |
-| Forged people look cheap | TG2 fails | Hoods, cloaks and darkness hide much; fewer, better recipes. Last resort: the human buys or commissions a medieval clothing set for the same skeleton |
+| Forged people look cheap | TG2 fails | Hoods, cloaks and darkness hide much; fewer, better recipes. Then garments made by hand with the Blender MCP, or Tripo pieces fitted to the same skeleton. Last resort: the human buys or commissions a set |
 | Monsters look silly | TG6 fails | Show less: fog, silhouette, sound. Miclet works best half-seen |
 | The woodcut look breaks on motion | Shimmering lines in video | Hatching anchored to surfaces, stronger distance fade |
 | Agents drift apart | Conflicts in contracts | Freeze after M0; integrator only |
 | Scope | M5 takes off | Cut order: squirrels, cats, R2 and R3, quiet-cultist variety, halberd, ending 2's road sequence. **Each of these is in the locked GDD, so each cut needs the human's yes first. Never cut:** Cede, day consequences, Legacy, any of the four endings |
-| Audio without ears | TG5 fails | Human supplies animal and voice recordings (Q7) |
+| Audio without ears | TG5 fails | More CC0 candidates per sound, chosen by the human at the gate |
+| Web finds with a false licence | Uploader does not own the sound | Rules of AD §4.5; every file traceable in the manifest, so it can be pulled |
+| Tripo3D costs or disappoints | Budget gone, meshes need hours of repair | Two bad tries in a row: back to routes 1–3 |
+| AI-made content must be declared | Store forms, for example on Steam | M7-07 drafts the answer from the manifests and the text files; the human checks the store's current rules and signs |
 | Asset library changes | Files moved | Manifest pins commit `b632f9e` |
 | Public repository | Lore or licence leak | §3.5; Q1 |
 
@@ -317,7 +323,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Dream opening | GD §12, §16 | M1-12, M4-03 |
 | PBR-woodcut look, fog, wet mud | AD §1–§3 | M0-08, M1-01, M1-02, M1-15, M1-18, M1-19 |
 | Diegetic UI, micro-indicators | GD §14 | M2-13, M3-17, M4-05 |
-| Soundscape, Shadow drones, bell | AD §11 | M1-14, M3-19, M5-17 |
+| Soundscape, Shadow drones, bell | AD §11 | M1-14, M1-20, M3-19, M5-17 |
 | Typed GDScript, `.tres`, JSON saves | AR §3, §9, §10 | M0-01, M0-03, M3-13 |
 
 ## 14. First day
@@ -326,5 +332,5 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 1. The integrator reads all four documents, then does M0-01 alone, directly on `main`.
 2. QA does M0-02 while the integrator does M0-03.
 3. After both merge: FORGE on M0-07, QA on M0-04, then CORE on M0-05 and M0-06.
-4. On day one the integrator puts Q1, Q2, Q8 and Q9 of GD §18 to the human. Work goes on with the defaults.
+4. On day one the integrator puts the open questions of GD §18 to the human. Work goes on with the defaults.
 5. Nobody writes gameplay code before `python tools/gd.py check` can fail for the right reasons.

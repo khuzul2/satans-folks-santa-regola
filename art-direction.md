@@ -74,11 +74,24 @@ One shader family, `res://shaders/master_world.gdshader`, covers every world sur
 - **Texture filtering** is linear with anisotropy; this is not a pixel-art game.
 - Global shader parameters (`g_wetness`, `g_shadow_level`, `g_time_of_day`, `g_wind`) are written only by `WorldEnvironmentController`.
 
-## 4. The asset library
+## 4. Where assets come from
+
+Four routes are allowed (human, 2026-12-17). Try them in this order ◆, because each step costs more time, money or legal care than the one before:
+
+| # | Route | Good for | Details |
+|---|---|---|---|
+| 1 | **Asset library**, used as it is or changed | Kits, props, weapons, bodies, clips | §4.1–§4.3 |
+| 2 | **Blender**: a forge script, or by hand through the Blender MCP | Everything made in numbers (script); one-off pieces (MCP) | §4.4 |
+| 3 | **CC0 from the web** | Sounds above all, also textures and models | §4.5 |
+| 4 | **Tripo3D from a picture**, then Blender | Organic one-offs the library lacks: monsters, animals, carved and broken things | §4.6 |
+
+Whatever the route, the result goes through the same master material, the same budgets, the same skeleton and the same taste gates. A player must not be able to tell which route a thing came by.
+
+### 4.0 The library
 
 Private repository: `https://github.com/khuzul2/assets_for_games`. 41,629 assets in 334 packs, **all CC0**, checked in `index/packs.json`. Because of that, copied files may live in the public game repository. Credit the authors in the game anyway.
 
-### 4.1 Getting assets
+### 4.1 Getting library assets
 
 Fetching was tested on this machine: 4 seconds for the index, 2 seconds per pack. Run it **in PowerShell**:
 
@@ -99,7 +112,7 @@ python tools/find_assets.py "barrel" --pack quaternius-fantasy-props-megakit
 - Fetch the files you need, not whole packs: the pack that holds the pitchfork is 61 MB. Only the village, ruins, props and nature kits are fetched complete.
 - The index is the truth. If a name is not in it, the asset does not exist. Do not guess names.
 
-### 4.2 Allowed packs
+### 4.2 Allowed library packs
 
 The library mixes many styles. Use only these packs; anything else needs an entry in this table first.
 
@@ -145,7 +158,50 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 | `tex_cloth` | `ambientcg` `fabric-030` |
 | `tex_hatch` | None: drawn by the script, 4 densities in one texture |
 
+### 4.4 Blender, by script or by MCP
+
+- **Script first.** A forge script with a recipe can be run again, reviewed and improved. Use it for everything that comes in more than one version: people, animals, kits, weapon scales.
+- **The Blender MCP** is for single pieces that need eyes and hands: sculpting a relic, repairing a Tripo mesh, posing, fitting a garment, keying a special animation.
+- Handwork cannot be repeated by a machine, so it must not get lost: commit the working file to `content_src/models/<asset>.blend` next to the exported `.glb`.
+- Setup and safety rules: architecture.md §13.2.
+
+### 4.5 CC0 from the web
+
+- **Only CC0 or public domain.** Not "free", not "royalty-free", not CC-BY. The two fonts in §12 are the only exception.
+- Open the asset's **own page** and read the licence there. Packs and search pages mix licences. If the page is unclear, or the uploader plainly does not own the thing (film, game or TV sounds), leave it.
+- Record page address, author, exact licence wording and date in the manifest.
+- **Respect the site.** Where a download needs an account, or the site's robots file closes it to robots, the human downloads. Agents only read pages there and add the file to the list for the human. They create no accounts and look for no way around.
+- Works of the US government are public domain in the USA and allowed here. Credit them, with the line "No claim to original U.S. Government works".
+- Nothing cloned: do not feed recorded voices to a voice generator. Several authors forbid it.
+
+### 4.6 Tripo3D
+
+Tripo turns one picture, or several views, into a textured mesh. Facts read in its terms and documentation on 2026-12-17, route and prices updated 2026-12-18:
+
+| Topic | Fact | Rule here |
+|---|---|---|
+| Licence | On free use, "Tripo retains all rights". Paid users get all rights to inputs and outputs, including distributing and licensing them | **Paid account only.** One free result in the game would be a legal hole |
+| Uniqueness | No guarantee that others do not get a similar model | Fine for props. Miclet must be reworked by hand anyway |
+| Route | Since 2026-12-18 through Tripo Studio MCP (AR §13.2), on the human's Studio credits. The developer-platform API (`tripo-cli`) has its own wallet and is unfunded | Studio MCP only, unless the human funds the API |
+| Price | Studio credits, the same per task as on the web, but **each step is billed on its own**. Example from Tripo's help page (*How Do Credits Work with Tripo Studio MCP?*, read 2026-12-18): an Ultra model with texture is 40 credits, as Single Image to Model 15 + Refine model 15 + Texture Generation 10. Free trials and free retries do not apply: a retry is a new job at full price | Budget below, counted in Studio credits. One step at a time, and look before paying for the next |
+| Size of mesh | Two routes: HD (surface detail) or Smart Mesh (clean structure for a DCC tool or engine); a separate low-poly step exists | Smart Mesh for anything that moves or will be reworked, at about twice the final triangles |
+| Light in the texture | Baked-in light must not survive | Ask for unlit, even albedo; fix in Blender if it comes back lit. Our light moves |
+| Rig | Biped with Unreal-style bone names, quadruped, bird and more | See below |
+| Results | Not in the Studio web library: only the agent that made them can fetch them. Download links expire within minutes | Export and download at once into `content_src/`, and record the task ID |
+
+**What a Tripo mesh still needs, in Blender:** real size in metres, origin, clean topology within budget, one 1024 px atlas, then the paint filter (§4.3), because raw results look like glossy photo scans. Nothing goes from Tripo straight into the game.
+
+**Skeletons.** Humanoids are bound to our 65 bones (§5.2), never to Tripo's own rig. Quadrupeds are fitted to the skeleton of `quaternius-animated-animals`, so that its clips keep working. Only a creature that fits neither may keep a Tripo rig.
+
+**Pictures to start from:** our own renders and sketches, pictures made with Tripo's own image tool on the same paid account, public-domain art such as old woodcuts, or pictures the human supplies. Never photos of real people, other games' art, or web pictures without a checked licence.
+
+**Where it is worth trying** ◆: Baron Miclet, the plague abominations, the demon, bear, goat and hen, relic, pillory, mandrake, church statues, individual faces for the key cast. **Where it is not:** walls, floors and roofs that must snap to the grid, weapons already in §8, whole dressed villagers.
+
+**Money** ◆: the human signs in, pays and names a budget. Until then this route is closed and everything has a fallback by routes 1–3. The budget is counted in Studio credits. For scale, at the 40-credit example above: 25 assets with 3 tries each cost about 3,000 credits, before rigging or extra steps.
+
 ## 5. Humans
+
+Bodies, clothes and skeleton stay with the forge. Faces may come from any route in §4 if they fit the head of the skeleton and the triangle budget.
 
 ### 5.1 What was proven
 
@@ -206,6 +262,8 @@ The player's arms are the forearms and hands of the body, on the same skeleton: 
 
 ## 6. Creatures
 
+Each creature below has a scripted recipe as its fallback. For those named in §4.6, also make one Tripo version once the budget is open, and take the better one to the taste gate.
+
 The library has no bear, goat, realistic hen, crow, squirrel, cat, werewolf, plague mutant or serious demon. Every quadruped in `quaternius-animated-animals` shares 38–51 bone names with the others, with clips for walk, gallop, attack, hit and death, so most gaps can be forged from them. **Scale for this pack: 0.32** (dogs 0.24). The target heights below are at the shoulder and decide in case of doubt.
 
 | Creature | Built from ◆ | How |
@@ -251,7 +309,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 | Forest | `pine-1…5`, `dead-tree-1…5`, `rock-medium-1…3`, `fern-1`, `grass-wispy-*`. Average one tree per 60 m², denser on slopes |
 | Dream | The church kit upside down over a black water plane, no sky, one amber light. Scene `poi_dream`, placed 300 m below the village, freed on waking |
 
-**Forged props**, because the library has no usable asset: washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier, each under 600 triangles. Hay is the graveyard kit's `hay-bale` ×1.6.
+**Props to make** by route 2, 3 or 4, because the library has no usable asset: washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier, each under 600 triangles. Hay is the graveyard kit's `hay-bale` ×1.6.
 
 **Identity rule:** each place has one unmistakable landmark visible at 60 m, measured at dawn and by day; at night its light must carry that far: church tower, inn lantern pole, forge glow, herbalist's hanging bundles, manor gate stags, hut smoke.
 
@@ -278,7 +336,7 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 | Hand lantern | `kenney-graveyard-kit` `lantern-candle` | 0.85 | 0.33 m |
 | Torch | `quaternius-fantasy-props-megakit` `torch-metal` | 1.0 | 0.65 m |
 | Bear trap | `quaternius-modular-ruins` `bear-trap-open`, `-closed` | 0.45 | 0.64 m |
-| Garlic, relic, bandage | No usable asset | – | Forge: simple meshes under 400 triangles |
+| Garlic, relic, bandage | No usable asset | – | Blender, or Tripo for the relic: under 400 triangles |
 | Staff and hand bell (watchman) | No usable asset | – | Forge: 1.7 m staff, 0.12 m bell |
 
 ## 9. Performance budget
@@ -340,17 +398,46 @@ Agents cannot hear. Choose by name, length and level, check the spectrogram, and
 | Subterranean rumbles | Layer below 60 Hz from Shadow 3, louder near crypts and the cave, `synth_drone.py` | Agent |
 | Smith's hammer | `kenney-impact-sounds` `impact-metal-heavy-*` plus a synthesised ring | Agent |
 | Bow string, arrow flight | Synthesised pluck plus whoosh | Agent |
-| Wolf howl, goat, sheep, pig, hen, cow, bear | Synthesis will not convince. Needs CC0 recordings | **Human** (Q7). Until then: the wolf is the beast sounds of `artisticdude-rpg-sound-pack` over `auldhame` `dog`, pitched; the others are silent |
-| Villager barks: greetings, warnings, pain, prayer | Needs recordings. Breaths and screams as placeholders | **Human** (Q7) |
+| Wolf, goat, sheep, pig, hen, cow, bear, dog | CC0 recordings from the web (§11.3). Until they are there: the wolf is the beast sounds of `artisticdude-rpg-sound-pack` over `auldhame` `dog`, pitched; the others are silent | Agent, downloads by the human |
+| Villager barks: greetings, warnings, pain, prayer | CC0 recordings from the web (§11.3). Until they are there: breaths and screams from the library | Agent, downloads by the human |
 | Whispers in the Dream | Breath samples, granular, reversed | Agent |
 
 Everything is exported as 48 kHz `.ogg`, mono for anything placed in the world. Loudness: ambience −30 LUFS, voices −20, combat peaks at −6 dBFS.
+
+### 11.3 CC0 shortlist for voices and animals
+
+The licence was read on each linked page on 2026-12-17: CC0, or US public domain for the two US services. **Nobody has listened to them yet**; they were chosen by title and description. TG5 decides.
+
+| Sound | Candidates | Download |
+|---|---|---|
+| Wolf howl | [Wolf howls](https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg), US Fish & Wildlife, 28 s; [Yellowstone wolves](https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm), US park service | Agent |
+| Wolf growl | [Dog growl](https://freesound.org/people/sofial1224/sounds/446928/), pitched down; [Werewolf growl](https://freesound.org/people/ketamineface/sounds/242057/), a human voice, for Miclet's beasts | Human |
+| Bear | [Grizzly growls and roar](https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm), US park service; [Bear angry growl](https://freesound.org/people/celldroid/sounds/763026/) | Agent; second one human |
+| Dogs | [Barking dog](https://bigsoundbank.com/barking-dog-s0916.html), [Pack of dogs](https://bigsoundbank.com/pack-of-dogs-s2953.html) | Human |
+| Goat | [Bleating goat](https://bigsoundbank.com/bleating-goat-1-s0279.html), [Goat and kid](https://bigsoundbank.com/goat-and-young-goat-s1377.html) | Human |
+| Sheep | [Sheep 1](https://bigsoundbank.com/sheep-1-s2343.html), [Sheep outdoors](https://freesound.org/people/Yuval/sounds/210511/) | Human |
+| Pig | [Pig grunting](https://freesound.org/people/felix.blume/sounds/158746/), [Pig squealing](https://freesound.org/people/TheAcidRomance/sounds/260640/) | Human |
+| Hen | [Henhouse](https://bigsoundbank.com/henhouse-s0282.html), [Hen scared](https://bigsoundbank.com/hen-scared-s1040.html) | Human |
+| Cow | [Cow moos](https://bigsoundbank.com/cow-moos-s0546.html), [Cows lowing](https://freesound.org/people/spurioustransients/sounds/513560/) | Human |
+| Man: pain | [Male grunts](https://freesound.org/people/Kodack/sounds/256603/), [Pain grunts, a numbered series](https://freesound.org/people/MrFossy/sounds/547209/) | Human |
+| Man: death | [Male death scream](https://freesound.org/people/Thanra/sounds/178313/), [Male death 3](https://freesound.org/people/scorpion67890/sounds/396800/), [Strangled man](https://bigsoundbank.com/strangled-man-1-s1639.html) | Human |
+| Woman: pain, scream | [Combat pain](https://freesound.org/people/mvVoiceActing/sounds/218190/), [Female hurt](https://freesound.org/people/birdOfTheNorth/sounds/577969/), [Scream of fear](https://freesound.org/people/The_Sound_Side/sounds/319258/) | Human |
+| Crowd in panic | [Crowd in panic](https://freesound.org/people/IENBA/sounds/491405/), [Crowd panic](https://freesound.org/people/belthazarus/sounds/435716/) | Human |
+| Crowd murmur, inn | [Crowd murmur](https://freesound.org/people/trezz77/sounds/546676/), a modern foyer: low in the mix, no clear words | Human |
+| Greetings | [Greetings](https://freesound.org/people/theuncertainman/sounds/429038/), [What can I do for you](https://freesound.org/people/theuncertainman/sounds/458074/), [Village girl lines](https://freesound.org/people/mvVoiceActing/sounds/368386/) | Human |
+| Whisper, cough | [Whisper](https://bigsoundbank.com/whisper-1-s3255.html), [Man cough](https://bigsoundbank.com/man-cough-s0488.html), [Woman cough](https://bigsoundbank.com/woman-cough-s0654.html) | Human |
+| Prayer in Latin | [Pater Noster](https://freesound.org/people/cormi/sounds/113654/), [Credo](https://freesound.org/people/cormi/sounds/113653/): layer several copies for a congregation | Human |
+
+- **Why the human downloads most of them:** Freesound asks for a login, and BigSoundBank closes its audio folder to robots.
+- **Barks are thin** ◆. No CC0 guard calls, threats, merchant lines or Italian lines were found. So villagers speak through short wordless sounds (gasp, grunt, scream, cough, murmured prayer) and the words appear as subtitles. The few spoken lines above are English and may break the tone: use them only if TG5 likes them.
+- **Not allowed, although they come up first:** `wolf-growl.wav` by newagesoup, all voice packs by SoundBiterSFX, "Well Met Friend" and "To Arms!" by theuncertainman, "Medieval market" by Metzik (all CC-BY). Also avoid "Crowded street at medieval market" by bolkmar (marked CC0, but the text asks for share-alike) and anything called Wilhelm scream.
+- Not searched: OpenGameArt, whose robots file turns AI agents away, and Kenney and itch.io, which refused access. The human can look there.
 
 ## 12. Interface
 
 - **Woodcut indicators:** white-on-ink linocut symbols, 1-colour, 64 px at 1080p, fading in over 0.2 s and out over 0.8 s. The library has no set that fits; draw them as SVG in `content_src/ui/`. Input glyphs from `kenney-input-prompts`, recoloured.
 - **Journal:** warm parchment, brown ink, hand-drawn map of the valley that fills in. Illustrations in the style of 15th-century woodcuts.
-- **Type:** one blackletter for titles only (UnifrakturCook) and one humanist serif for reading (EB Garamond). Both are under the Open Font License but come from outside the library, so they need the human's yes (Q9). Until then use Godot's built-in font. Body text at least 24 px at 1080p.
+- **Type:** one blackletter for titles only (UnifrakturCook) and one humanist serif for reading (EB Garamond). Both are approved (human, 2026-12-17) and come from `github.com/google/fonts`, folders `ofl/unifrakturcook` and `ofl/ebgaramond`. Keep each `OFL.txt` next to its font in `assets/ui/fonts/` and leave the files unchanged: the name UnifrakturCook is reserved. Body text at least 24 px at 1080p.
 - **The Cede prompt** is the only red element in the interface.
 
 ## 13. Reviews by the human
