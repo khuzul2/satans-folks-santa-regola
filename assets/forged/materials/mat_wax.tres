@@ -12,3 +12,5 @@ shader_parameter/saturation = 1.0
 shader_parameter/roughness = 0.70
 shader_parameter/specular = 0.50
 shader_parameter/macro_variation = 0.1
+shader_parameter/grime_amount = 0.2
+shader_parameter/rough_floor = 0.0
