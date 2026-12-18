@@ -107,6 +107,44 @@ func _house_specs() -> Array[VillageHouses.Spec]:
 	s.lit = 0.5
 	s.shutters = "open"
 	out.append(s)
+	# The square's row (PM1-F2): five fronts at the ring of the square, doors towards the well.
+	s = VillageHouses.make("poi_square_row_1", 6, 8, 2, "plaster")
+	s.style_up = "grid"
+	s.door_i = 1
+	s.chimney = 3
+	s.chimney_x = 1.5
+	s.lit = 0.6
+	s.shutters = "open"
+	out.append(s)
+	s = VillageHouses.make("poi_square_row_2", 8, 6, 1, "brick")
+	s.ridge_x = true
+	s.arch = true
+	s.door_i = 2
+	s.lit = 0.5
+	s.shutters = "mix"
+	out.append(s)
+	s = VillageHouses.make("poi_square_row_3", 6, 6, 2, "grid")
+	s.style_up = "plaster"
+	s.door_i = 1
+	s.chimney = 3
+	s.chimney_x = -1.5
+	s.lit = 0.5
+	s.shutters = "open"
+	out.append(s)
+	s = VillageHouses.make("poi_square_row_4", 8, 8, 1, "base")
+	s.arch = true
+	s.door_i = 1
+	s.lit = 0.4
+	s.shutters = "mix"
+	out.append(s)
+	s = VillageHouses.make("poi_square_row_5", 6, 6, 2, "plaster")
+	s.style_up = "brick"
+	s.door_i = 2
+	s.chimney = 3
+	s.chimney_x = 1.5
+	s.lit = 0.5
+	s.shutters = "open"
+	out.append(s)
 	# Houses 1..8
 	s = VillageHouses.make("poi_house_1", 4, 6, 1, "grid")
 	s.door_i = 0
@@ -223,6 +261,22 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	b.box(Vector3(2.4, 0.2, 2.4), Vector3(-4.2, 0.1, -3.0), "mat_church_stone")
 	b.box(Vector3(1.6, 0.2, 1.6), Vector3(-4.2, 0.3, -3.0), "mat_church_stone")
 	b.mod("gy/cross-column", Vector3(-4.2, 0.4, -3.0), 0.0, 2.6)
+	# Enclosure (PM1-F2): the row houses poi_square_row_1..5 close the ring at ~18 m; stalls, carts and crates fill the
+	# gaps beside the lane mouths so that the open cobble reads as a 36 m room, not a car park.
+	m.mod("mv/market-stand-1", Vector3(-15.5, 0.0, -9.5), 55.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(15.0, 0.0, -6.5), -60.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(15.6, 0.0, 11.5), -120.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(-4.5, 0.0, -16.5), 0.0, 2.2)
+	m.mod("fp/stall-cart-empty", Vector3(-15.8, 0.0, 15.5), 150.0)
+	m.mod("fp/stall-cart-empty", Vector3(3.5, 0.0, -17.0), 175.0)
+	m.mod("mk/prop-wagon", Vector3(16.5, 0.0, -13.0), -40.0)
+	m.mod("fp/barrel", Vector3(-15.2, 0.0, -11.0), 10.0)
+	m.mod("fp/crate-wooden", Vector3(-16.4, 0.0, -8.2), 30.0, 0.9)
+	m.mod("fp/crate-wooden", Vector3(-16.9, 0.0, -9.0), 80.0, 0.9)
+	m.mod("fp/barrel", Vector3(16.4, 0.0, -5.0), 40.0)
+	m.mod("fp/farm-crate-apple", Vector3(16.4, 0.0, 10.2), 20.0, 1.3)
+	m.mod("gy/hay-bale", Vector3(-16.6, 0.0, 17.0), 30.0, 1.6)
+	m.mod("fp/crate-wooden", Vector3(5.0, 0.0, -15.6), 15.0, 0.9)
 	# Three street lanterns carry the square at night.
 	_lantern_post(b, -12.5, 10.5, 0.0)
 	_lantern_post(b, 12.5, 11.0, 180.0)
@@ -326,6 +380,10 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 				elif key.ends_with("thin-round"):
 					b.mod("mk/window-thin-round1", pos, yaw)
 					b.mod("mk/window-shutters-thin-round-closed", pos, yaw)
+					if st >= 2:
+						# Lit lancets on the upper storeys: the tower keeps a column of amber at night.
+						var up: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 1.75, 0.22)
+						b.glow(Vector2(0.9, 1.7), pos + up, yaw, "window_glow")
 		for k: int in range(4):
 			var cx: float = at.x + (half if k == 1 or k == 2 else -half)
 			var cz: float = at.z + (half if k < 2 else -half)
@@ -360,7 +418,20 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	b.box(Vector3(3.4, 0.18, 0.18), Vector3(at.x, by + 2.4, at.z), "mat_timber")
 	b.mod("mv/bell", Vector3(at.x, by + 1.35, at.z), 0.0, 1.3)
 	b.mod("mk/roof-tower-round-tiles", Vector3(at.x, by + 3.5, at.z), 0.0)
-	b.lamp(Vector3(at.x, by + 1.2, at.z + 1.0), LAMP_WARM, 4.0, 16.0, "belfry_lamp")
+	# Lit belfry: an amber pane behind every arched side, a strong lamp inside (carries 60 m, also in rain) and a
+	# lantern hung from the spire (PM1-F2: the tower must read at night).
+	for side3: int in range(4):
+		var out_dir: Vector3 = Basis(Vector3.UP, deg_to_rad(90.0 * side3)) * Vector3(0.0, 0.0, 1.0)
+		var face: Vector3 = Vector3(at.x, by + 1.5, at.z) + out_dir * (half - 0.45)
+		b.glow(Vector2(3.0, 2.5), face, 90.0 * side3, "window_glow")
+	b.lamp(Vector3(at.x, by + 1.4, at.z), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
+	var lantern_at: Vector3 = Vector3(at.x, 18.2, at.z + 2.1)
+	b.box(Vector3(0.12, 0.12, 1.3), Vector3(at.x, 19.0, at.z + 1.5), "mat_timber", 0.0, false)
+	b.mod("gy/lantern-candle", Vector3(lantern_at.x, lantern_at.y - 0.4, lantern_at.z), 0.0, 2.0)
+	b.glow(Vector2(0.5, 0.7), lantern_at, 0.0, "window_glow")
+	b.glow(Vector2(0.5, 0.7), lantern_at, 90.0, "window_glow")
+	b.glow(Vector2(0.5, 0.7), lantern_at, 270.0, "window_glow")
+	b.lamp(lantern_at, LAMP_WARM, 16.0, 42.0, "spire_lantern")
 
 
 func _churchyard(b: VillageBuilder) -> void:

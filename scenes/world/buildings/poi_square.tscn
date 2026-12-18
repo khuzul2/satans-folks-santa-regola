@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="ArrayMesh" path="res://scenes/world/buildings/poi_square_mesh.res" id="1_ojeay"]
-[ext_resource type="Script" path="res://src/world/night_lamp.gd" id="2_t7j53"]
-[ext_resource type="ArrayMesh" path="res://scenes/world/buildings/poi_square_glow.res" id="3_78yki"]
-[ext_resource type="Shape3D" path="res://scenes/world/buildings/poi_square_solid.res" id="4_by4j2"]
+[ext_resource type="ArrayMesh" path="res://scenes/world/buildings/poi_square_glow.res" id="2_t7j53"]
+[ext_resource type="Shape3D" path="res://scenes/world/buildings/poi_square_solid.res" id="3_78yki"]
+[ext_resource type="Script" path="res://src/world/night_lights.gd" id="4_by4j2"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_j1vdt"]
 points = PackedVector3Array(-5.3999996, 0, -4.2, -5.3999996, 0, -1.8, -5.3999996, 0.2, -4.2, -5.3999996, 0.2, -1.8, -2.9999998, 0, -4.2, -2.9999998, 0, -1.8, -2.9999998, 0.2, -4.2, -2.9999998, 0.2, -1.8)
@@ -23,59 +23,59 @@ points = PackedVector3Array(12.42, 0, 10.92, 12.42, 0, 11.08, 12.42, 3.3, 10.92,
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_l0xft"]
 points = PackedVector3Array(-3.58, 0, -13.08, -3.58, 0, -12.92, -3.58, 3.3, -13.08, -3.58, 3.3, -12.92, -3.42, 0, -13.08, -3.42, 0, -12.92, -3.42, 3.3, -13.08, -3.42, 3.3, -12.92)
 
-[node name="poi_square" type="Node3D" unique_id=565824508]
+[node name="poi_square" type="Node3D" unique_id=2100142278]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2012019063]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=111331975]
 mesh = ExtResource("1_ojeay")
 
-[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=1599355639 groups=["lamp"]]
+[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=1309776663 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.8, 10.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
-script = ExtResource("2_t7j53")
 
-[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=522849639 groups=["lamp"]]
+[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=896900407 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.8, 11)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
-script = ExtResource("2_t7j53")
 
-[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=1751901579 groups=["lamp"]]
+[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=269808102 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.8, -14.05)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
-script = ExtResource("2_t7j53")
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1098681254]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=546441020]
 cast_shadow = 0
-mesh = ExtResource("3_78yki")
+mesh = ExtResource("2_t7j53")
 
-[node name="Solid" type="StaticBody3D" parent="." unique_id=298791861]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=710146793]
 collision_mask = 0
 
-[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=2135833454]
-shape = ExtResource("4_by4j2")
+[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=477835222]
+shape = ExtResource("3_78yki")
 
-[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=843371830]
+[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=529206100]
 shape = SubResource("ConvexPolygonShape3D_j1vdt")
 
-[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1761390179]
+[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1308156986]
 shape = SubResource("ConvexPolygonShape3D_t8p3k")
 
-[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=1855347444]
+[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=1693805980]
 shape = SubResource("ConvexPolygonShape3D_in5do")
 
-[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1764338421]
+[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1522036249]
 shape = SubResource("ConvexPolygonShape3D_0ovu0")
 
-[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=2133508922]
+[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=874178988]
 shape = SubResource("ConvexPolygonShape3D_pcngw")
 
-[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=550435018]
+[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=982660159]
 shape = SubResource("ConvexPolygonShape3D_l0xft")
+
+[node name="NightLights" type="Node" parent="." unique_id=822090423]
+script = ExtResource("4_by4j2")

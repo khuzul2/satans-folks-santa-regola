@@ -143,6 +143,46 @@
    "yaw": -85
   },
   {
+   "id": "poi_square_row_1",
+   "type": "house",
+   "x": 17.5,
+   "z": 4.0,
+   "radius": 6,
+   "yaw": -103
+  },
+  {
+   "id": "poi_square_row_2",
+   "type": "house",
+   "x": 7.3,
+   "z": 16.4,
+   "radius": 6,
+   "yaw": -156
+  },
+  {
+   "id": "poi_square_row_3",
+   "type": "house",
+   "x": -9.0,
+   "z": 15.6,
+   "radius": 6,
+   "yaw": 150
+  },
+  {
+   "id": "poi_square_row_4",
+   "type": "house",
+   "x": -11.1,
+   "z": -14.2,
+   "radius": 6,
+   "yaw": 38
+  },
+  {
+   "id": "poi_square_row_5",
+   "type": "house",
+   "x": 11.1,
+   "z": -14.2,
+   "radius": 6,
+   "yaw": -38
+  },
+  {
    "id": "poi_crossroads",
    "type": "crossroads",
    "x": 0,

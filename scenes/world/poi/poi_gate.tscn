@@ -12,10 +12,7 @@ size = Vector3(0.5, 5.2, 0.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_v0ufn"]
 size = Vector3(4.2, 3.2, 0.4)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_vv2uw"]
-size = Vector3(4.2, 3.2, 0.4)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wanb8"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vv2uw"]
 resource_name = "mat_gate_lantern"
 albedo_color = Color(0.38295, 0.24345, 0.10214999, 1)
 roughness = 0.5
@@ -23,58 +20,54 @@ emission_enabled = true
 emission = Color(0.851, 0.541, 0.227, 1)
 emission_energy_multiplier = 5.0
 
-[sub_resource type="ArrayMesh" id="ArrayMesh_rj4xu"]
+[sub_resource type="ArrayMesh" id="ArrayMesh_wanb8"]
 _surfaces = [{
-"aabb": AABB(-0.14, 3.06, -0.14, 0.28, 0.4000001, 0.28),
+"aabb": AABB(0.46000004, 3.06, -0.14, 0.27999997, 0.4000001, 0.28),
 "attribute_data": PackedByteArray("AAAAAAAAAACrqio/AAAAAKuqqj4AAAAAAACAPwAAAAAAAAAAAAAAP6uqKj8AAAA/q6qqPgAAAD8AAIA/AAAAP6uqqj4AAAAAAAAAAAAAAD+rqio/AAAAAKuqqj4AAAA/q6qqPgAAAD8AAAAAAACAP6uqKj8AAAA/q6qqPgAAgD+rqqo+AAAAP6uqKj8AAAA/q6oqPwAAAD8AAIA/AAAAP6uqqj4AAIA/q6oqPwAAgD+rqio/AACAPwAAgD8AAIA/"),
 "format": 34359742487,
 "index_count": 36,
 "index_data": PackedByteArray("AAACAAQAAgAGAAQAAQADAAUAAwAHAAUACAAKAAwACgAOAAwACQALAA0ACwAPAA0AEAASABQAEgAWABQAEQATABUAEwAXABUA"),
-"material": SubResource("StandardMaterial3D_wanb8"),
+"material": SubResource("StandardMaterial3D_vv2uw"),
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 24,
-"vertex_data": PackedByteArray("KVwPvqRwXUApXA8+KVwPPqRwXUApXA++KVwPPqRwXUApXA8+KVwPvqRwXUApXA++KVwPvgrXQ0ApXA8+KVwPPgrXQ0ApXA++KVwPPgrXQ0ApXA8+KVwPvgrXQ0ApXA++KVwPPqRwXUApXA8+KVwPvqRwXUApXA++KVwPPqRwXUApXA++KVwPvqRwXUApXA8+KVwPPgrXQ0ApXA8+KVwPvgrXQ0ApXA++KVwPPgrXQ0ApXA++KVwPvgrXQ0ApXA8+KVwPPqRwXUApXA8+KVwPvgrXQ0ApXA8+KVwPvqRwXUApXA8+KVwPPgrXQ0ApXA8+KVwPPqRwXUApXA++KVwPvgrXQ0ApXA++KVwPvqRwXUApXA++KVwPPgrXQ0ApXA++/3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
+"vertex_data": PackedByteArray("IIXrPqRwXUApXA8+pHA9P6RwXUApXA++pHA9P6RwXUApXA8+IIXrPqRwXUApXA++IIXrPgrXQ0ApXA8+pHA9PwrXQ0ApXA++pHA9PwrXQ0ApXA8+IIXrPgrXQ0ApXA++pHA9P6RwXUApXA8+IIXrPqRwXUApXA++pHA9P6RwXUApXA++IIXrPqRwXUApXA8+pHA9PwrXQ0ApXA8+IIXrPgrXQ0ApXA++pHA9PwrXQ0ApXA++IIXrPgrXQ0ApXA8+pHA9P6RwXUApXA8+IIXrPgrXQ0ApXA8+IIXrPqRwXUApXA8+pHA9PwrXQ0ApXA8+pHA9P6RwXUApXA++IIXrPgrXQ0ApXA++IIXrPqRwXUApXA++pHA9PwrXQ0ApXA++/3//f////7//////AAD/v/9//3////+//////wAA/7//f/9/////v/////8AAP+//3//f////7//////AAD/v///AID/////AAAAgP9//7///wCA/////wAAAID/f/+///8AgP////8AAACA/3//v///AID/////AAAAgP9//78AgP//AAD/vwCAAAD///+/AID//wAA/78AgAAA////vwCA//8AAP+/AIAAAP///78AgP//AAD/vwCAAAD///+/")
 }]
 
-[node name="PoiGate" type="Node3D" unique_id=569243105]
+[node name="PoiGate" type="Node3D" unique_id=759475989]
 
-[node name="Shell" type="MeshInstance3D" parent="." unique_id=371095787]
+[node name="Shell" type="MeshInstance3D" parent="." unique_id=208330393]
 mesh = ExtResource("1_urvb1")
 
-[node name="ShellBody" type="StaticBody3D" parent="." unique_id=723468336]
+[node name="ShellBody" type="StaticBody3D" parent="." unique_id=693368275]
 collision_mask = 0
 
-[node name="Solid0" type="CollisionShape3D" parent="ShellBody" unique_id=909230371]
+[node name="Solid0" type="CollisionShape3D" parent="ShellBody" unique_id=1912502705]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 2.1, 0)
 shape = SubResource("BoxShape3D_gistd")
 
-[node name="Solid1" type="CollisionShape3D" parent="ShellBody" unique_id=550159533]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.1, 0)
+[node name="Solid1" type="CollisionShape3D" parent="ShellBody" unique_id=1704496090]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2.1, 0)
 shape = SubResource("BoxShape3D_rfj0v")
 
-[node name="Solid2" type="CollisionShape3D" parent="ShellBody" unique_id=918756029]
+[node name="Solid2" type="CollisionShape3D" parent="ShellBody" unique_id=356648935]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, 1, 0)
 shape = SubResource("BoxShape3D_v0ufn")
 
-[node name="Solid3" type="CollisionShape3D" parent="ShellBody" unique_id=616481984]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.1, 1, 0)
-shape = SubResource("BoxShape3D_vv2uw")
-
-[node name="LanternGlass" type="MeshInstance3D" parent="." unique_id=739187382]
+[node name="LanternGlass" type="MeshInstance3D" parent="." unique_id=1209057300]
 cast_shadow = 0
-mesh = SubResource("ArrayMesh_rj4xu")
+mesh = SubResource("ArrayMesh_wanb8")
 
-[node name="Lamps" type="Node3D" parent="." unique_id=2093945073]
+[node name="Lamps" type="Node3D" parent="." unique_id=1757083929]
 
-[node name="GateLantern" type="OmniLight3D" parent="Lamps" unique_id=795151742 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.26, 0.4)
+[node name="GateLantern" type="OmniLight3D" parent="Lamps" unique_id=1887940711 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.26, 0.4)
 light_color = Color(0.851, 0.541, 0.227, 1)
 light_energy = 2.0
 omni_range = 32.0
 omni_attenuation = 1.4
 
-[node name="NightLights" type="Node" parent="." unique_id=1015265452 node_paths=PackedStringArray("lights")]
+[node name="NightLights" type="Node" parent="." unique_id=2084750842 node_paths=PackedStringArray("lights")]
 script = ExtResource("2_651u6")
 lights = [NodePath("../Lamps/GateLantern")]
-materials = Array[StandardMaterial3D]([SubResource("StandardMaterial3D_wanb8")])
+materials = Array[StandardMaterial3D]([SubResource("StandardMaterial3D_vv2uw")])

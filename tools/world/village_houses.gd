@@ -5,6 +5,10 @@ extends RefCounted
 ## awning and one closed Door. Everything follows the frame of VillageBuilder: the door wall is at
 ## z = front_z looking along +Z, the house stands behind it, ridge along Z (or along X with ridge_x).
 
+const LIT_BONUS: float = 0.3
+const SPILL_COLOR: Color = Color(1.0, 0.58, 0.26)
+
+
 class Spec:
 	extends RefCounted
 	var poi: String = ""
@@ -46,6 +50,9 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 				b.mod("mk/floor-wood-dark", Vector3(-half_w + 1.0 + 2.0 * ix, fy, z0 - 1.0 - 2.0 * iz))
 	var top: float = 3.0 * s.storeys
 	var ridge: float = _roof(b, s, top)
+	if s.shutters != "closed" and lit_share(s) > 0.0:
+		# A warm pool on the lane in front of the lit windows, no shadow.
+		b.lamp(Vector3(0.0, 1.7, z0 + 1.8), SPILL_COLOR, 1.8 + 0.6 * s.storeys, 9.0, "window_spill")
 	if s.chimney > 0:
 		for k: int in range(s.chimney):
 			b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(s.chimney_x, 3.0 * k, z0 - s.d - 0.45))
@@ -132,10 +139,16 @@ static func _door(b: VillageBuilder, s: Spec, pos: Vector3, yaw: float) -> void:
 		b.mod("mk/overhang-roof-plaster", Vector3(pos.x, 2.45, pos.z + 1.0), 0.0)
 
 
+## Share of windows that burn at night: the authored `lit` plus a bonus, so that windows carry across the lanes
+## (PM1-F2: pinpricks at 60 m became warm panes).
+static func lit_share(s: Spec) -> float:
+	return clampf(s.lit + LIT_BONUS, 0.0, 1.0)
+
+
 static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw: float, side: int, i: int, st: int) -> void:
 	var glass: String = "window-wide-flat1"
 	var shutter: String = "window-shutters-wide-flat"
-	var pane: Vector2 = Vector2(1.15, 1.0)
+	var pane: Vector2 = Vector2(1.5, 1.3)
 	match kind:
 		"wr":
 			glass = "window-wide-round1"
@@ -143,7 +156,7 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		"tr":
 			glass = "window-thin-round1"
 			shutter = "window-shutters-thin-round"
-			pane = Vector2(0.6, 1.2)
+			pane = Vector2(0.82, 1.55)
 	b.mod("mk/" + glass, pos, yaw)
 	var shut: String = s.shutters
 	if shut == "mix":
@@ -152,7 +165,7 @@ static func _window(b: VillageBuilder, s: Spec, kind: String, pos: Vector3, yaw:
 		var key: String = "mk/%s-%s" % [shutter, shut]
 		if VillageBuilder.has_module(key):
 			b.mod(key, pos, yaw)
-	if VillageBuilder.hash01(s.seed, side, i, st + 53) < s.lit and shut != "closed":
+	if VillageBuilder.hash01(s.seed, side, i, st + 53) < lit_share(s) and shut != "closed":
 		var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 1.75, 0.2)
 		b.glow(pane, pos + out, yaw, "window_glow")
 

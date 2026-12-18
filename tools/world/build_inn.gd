@@ -464,7 +464,7 @@ var _glow_mat: StandardMaterial3D
 
 func _glow_material() -> StandardMaterial3D:
 	if _glow_mat == null:
-		_glow_mat = _emissive(AMBER, 2.4)
+		_glow_mat = _emissive(AMBER, 4.2)
 		_glow_mat.resource_name = "mat_window_glow"
 	return _glow_mat
 
@@ -638,10 +638,11 @@ func _lantern_pole() -> void:
 	_box(base + Vector3(-0.55, 4.25, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
 	_box(base + Vector3(-0.35, 4.0, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
-	_box(lamp_c + Vector3(0.0, 0.0, 0.0), Vector3(0.05, 0.42, 0.05), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, 0.0 + 0.24, 0.0), Vector3(0.36, 0.06, 0.36), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, -0.24, 0.0), Vector3(0.32, 0.05, 0.32), iron, 0.0, false)
-	_special_box(&"LanternGlass", _lantern_material(), lamp_c, Vector3(0.34, 0.5, 0.34))
+	# PM1-F2: a bigger lantern (0.5 x 0.74 m glass) so that it reads at 60 m on a dark road.
+	_box(lamp_c + Vector3(0.0, 0.0, 0.0), Vector3(0.05, 0.6, 0.05), iron, 0.0, false)
+	_box(lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56), iron, 0.0, false)
+	_box(lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5), iron, 0.0, false)
+	_special_box(&"LanternGlass", _lantern_material(), lamp_c, Vector3(0.5, 0.74, 0.5))
 
 
 var _lantern_mat: StandardMaterial3D
@@ -649,7 +650,7 @@ var _lantern_mat: StandardMaterial3D
 
 func _lantern_material() -> StandardMaterial3D:
 	if _lantern_mat == null:
-		_lantern_mat = _emissive(AMBER, 12.0)
+		_lantern_mat = _emissive(AMBER, 16.0)
 		_lantern_mat.resource_name = "mat_inn_lantern"
 	return _lantern_mat
 
@@ -723,26 +724,29 @@ func _build_gate() -> bool:
 	var timber: Material = _m("mat_timber")
 	var planks: Material = _m("mat_planks")
 	var iron: Material = _m("mat_iron")
-	# two posts, a cross-beam, a lintel board, the lantern bracket
+	# two posts, a cross-beam, a lintel board, the lantern bracket. PM1-F2: the east post stands 1.2 m further out and
+	# the east palisade is left off, so that walking north through the gate the inn's lantern pole shows ahead-right.
+	var east_post: float = 4.6
+	var mid: float = (east_post - 3.4) * 0.5
 	_box(Vector3(-3.4, 2.1, 0.0), Vector3(0.5, 5.2, 0.5), timber)
-	_box(Vector3(3.4, 2.1, 0.0), Vector3(0.5, 5.2, 0.5), timber)
-	_box(Vector3(0.0, 4.35, 0.0), Vector3(7.8, 0.45, 0.45), timber, 0.0, false)
+	_box(Vector3(east_post, 2.1, 0.0), Vector3(0.5, 5.2, 0.5), timber)
+	_box(Vector3(mid, 4.35, 0.0), Vector3(east_post + 3.4 + 0.4, 0.45, 0.45), timber, 0.0, false)
 	_box(Vector3(-3.4, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
-	_box(Vector3(3.4, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
-	_box(Vector3(0.0, 3.85, 0.0), Vector3(0.05, 0.9, 0.05), iron, 0.0, false)
-	_box(Vector3(0.0, 3.5, 0.0), Vector3(0.36, 0.06, 0.36), iron, 0.0, false)
-	_box(Vector3(0.0, 3.0, 0.0), Vector3(0.32, 0.05, 0.32), iron, 0.0, false)
+	_box(Vector3(east_post, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
+	_box(Vector3(mid, 3.85, 0.0), Vector3(0.05, 0.9, 0.05), iron, 0.0, false)
+	_box(Vector3(mid, 3.5, 0.0), Vector3(0.36, 0.06, 0.36), iron, 0.0, false)
+	_box(Vector3(mid, 3.0, 0.0), Vector3(0.32, 0.05, 0.32), iron, 0.0, false)
 	var glass: StandardMaterial3D = _emissive(AMBER, 5.0)
 	glass.resource_name = "mat_gate_lantern"
-	_special_box(&"LanternGlass", glass, Vector3(0.0, 3.26, 0.0), Vector3(0.28, 0.40, 0.28))
-	# palisade on both sides: stakes (visual) and one collider each
-	for side: int in [-1, 1]:
-		for i: int in range(8):
-			var x: float = side * (4.1 + float(i) * 0.5)
-			var h: float = 2.5 + float((i * 5) % 3) * 0.25
-			_box(Vector3(x, h * 0.5 - 0.5, 0.0), Vector3(0.34, h + 1.0, 0.34), planks, float(i * 7 % 11), false)
-		_box(Vector3(side * 6.1, 1.0, 0.0), Vector3(4.2, 3.2, 0.4), planks, 0.0, true)
-		_box(Vector3(side * 6.1, 1.5, 0.0), Vector3(4.2, 0.12, 0.5), timber, 0.0, false)
+	_special_box(&"LanternGlass", glass, Vector3(mid, 3.26, 0.0), Vector3(0.28, 0.40, 0.28))
+	# palisade on the west side only: stakes (visual) and one collider
+	var side: int = -1
+	for i: int in range(8):
+		var x: float = side * (4.1 + float(i) * 0.5)
+		var h: float = 2.5 + float((i * 5) % 3) * 0.25
+		_box(Vector3(x, h * 0.5 - 0.5, 0.0), Vector3(0.34, h + 1.0, 0.34), planks, float(i * 7 % 11), false)
+	_box(Vector3(side * 6.1, 1.0, 0.0), Vector3(4.2, 3.2, 0.4), planks, 0.0, true)
+	_box(Vector3(side * 6.1, 1.5, 0.0), Vector3(4.2, 0.12, 0.5), timber, 0.0, false)
 	var shell_mesh: ArrayMesh = _commit_surfaces()
 	var shell: Resource = _save(shell_mesh, "poi_gate_shell.res")
 	var root: Node3D = Node3D.new()
@@ -768,7 +772,7 @@ func _build_gate() -> bool:
 		_node(root, root, mi, String(key))
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
-	var gate_light: OmniLight3D = _lamp(lamps, root, "GateLantern", Vector3(0.0, 3.26, 0.4), 2.0, 32.0)
+	var gate_light: OmniLight3D = _lamp(lamps, root, "GateLantern", Vector3(mid, 3.26, 0.4), 2.0, 32.0)
 	var night: NightLights = NightLights.new()
 	night.lights = [gate_light] as Array[Light3D]
 	night.materials = [glass] as Array[StandardMaterial3D]

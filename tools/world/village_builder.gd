@@ -190,11 +190,13 @@ func glow(size: Vector2, pos: Vector3, yaw_deg: float, mat_name: String) -> Mesh
 	return node
 
 
-## A lamp (group `lamp`: LampRegistry gives the nearest ones their shadows) that burns from dusk to dawn (NightLamp).
+## A lamp (group `lamp`: LampRegistry gives the nearest ones their shadows) that burns from dusk to dawn: the bake adds
+## the place's NightLights, which puts every lamp below it on the shared curve. `day_floor` keeps a share by day.
 func lamp(pos: Vector3, color: Color, energy: float, light_range: float, label: String = "lamp",
 		day_floor: float = 0.0) -> OmniLight3D:
-	var light: NightLamp = NightLamp.new()
-	light.day_floor = day_floor
+	var light: OmniLight3D = OmniLight3D.new()
+	if day_floor > 0.0:
+		light.set_meta(&"day_floor", day_floor)
 	light.light_color = color
 	light.light_energy = energy
 	light.omni_range = light_range
