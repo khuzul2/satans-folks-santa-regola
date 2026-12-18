@@ -1,0 +1,342 @@
+class_name Player
+extends CharacterBody3D
+## The first-person player body (architecture.md 6.3). Input comes in as PlayerCommand, from
+## PlayerInput.poll() in the game and from feed() in tests; nothing here reads `Input`.
+
+signal footstep(position: Vector3, radius: float, surface: Enums.Surface)
+signal state_changed(from_id: int, to_id: int)
+signal mantle_started(height: float)
+signal jumped()
+signal landed(speed: float)
+
+@export var tuning: PlayerTuning
+@export var head: Node3D
+@export var camera: Camera3D
+@export var body_shape: CollisionShape3D
+@export var input: PlayerInput
+
+var stamina: PlayerStamina
+var state_id: int = PlayerFsm.Id.FREE
+var crouched: bool = false
+var sprinting: bool = false
+var invulnerable_left: float = 0.0
+var time_since_grounded: float = 0.0
+var last_command: PlayerCommand = PlayerCommand.new()
+var scripted: bool = false
+var visited: Dictionary[Vector2i, bool] = {}
+
+var _states: Dictionary[int, PlayerStateBase] = {}
+var _fed: PlayerCommand = PlayerCommand.new()
+var _shape: CapsuleShape3D
+var _eye_h: float = 1.62
+var _pitch: float = 0.0
+var _floor_cos: float = 0.7
+var _was_on_floor: bool = true
+var _fall_speed: float = 0.0
+var _stride_acc: float = 0.0
+var _bob_phase: float = 0.0
+var _dip: float = 0.0
+var _last_ratio: float = -1.0
+var _last_winded: bool = false
+
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = load("res://content/moves/player_tuning.tres") as PlayerTuning
+	add_to_group(GroupNames.PLAYER)
+	collision_layer = Layers.BODY
+	collision_mask = Layers.WORLD | Layers.DOOR
+	floor_max_angle = deg_to_rad(tuning.floor_max_angle_deg)
+	floor_snap_length = tuning.floor_snap
+	floor_stop_on_slope = true
+	_floor_cos = cos(floor_max_angle)
+	_shape = body_shape.shape.duplicate() as CapsuleShape3D   # the scene's shape is shared by every instance
+	body_shape.shape = _shape
+	_shape.radius = tuning.radius
+	_apply_height(tuning.height_standing)
+	_eye_h = tuning.eye_height_standing
+	input.setup(tuning)
+	stamina = PlayerStamina.new(tuning, Game.state.player.stamina)
+	camera.fov = Settings.fov
+	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
+	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
+	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)
+	_states[PlayerFsm.Id.STAGGER] = StateStagger.new(self)
+	_states[PlayerFsm.Id.DODGE] = StateDodge.new(self)
+	_states[PlayerFsm.Id.AIM] = StateAim.new(self)
+	_states[PlayerFsm.Id.BANDAGE] = StateBandage.new(self)
+	_states[PlayerFsm.Id.INTERACT] = StateInteract.new(self)
+	_states[PlayerFsm.Id.DIALOGUE] = StateDialogue.new(self)
+	_states[PlayerFsm.Id.RITUAL] = StateRitual.new(self)
+	_states[PlayerFsm.Id.DOWN] = StateDown.new(self)
+	_states[state_id].enter(state_id)
+
+
+## Tests: from now on this node takes commands from here instead of the devices. Held actions and
+## movement persist from frame to frame; presses and look are used once.
+func feed(cmd: PlayerCommand) -> void:
+	scripted = true
+	_fed = cmd
+
+
+func _physics_process(delta: float) -> void:
+	var cmd: PlayerCommand
+	if scripted:
+		cmd = _fed
+		_fed = cmd.carried()
+	else:
+		cmd = input.poll(delta)
+	input.ingest(cmd, delta)
+	last_command = cmd
+	_apply_look(cmd.look)
+	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
+	var wounds: int = Game.state.player.wound_points
+	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
+		PlayerRules.max_stamina_factor(tuning, wounds))
+	var next_id: int = _states[state_id].physics_update(delta, cmd)
+	if next_id != PlayerFsm.NO_CHANGE:
+		request_state(next_id)
+	_sync_state()
+
+
+# --- state machine -------------------------------------------------------------------------------
+
+## Asks for a transition. False when the table forbids it or the target refuses.
+func request_state(to_id: int) -> bool:
+	if not PlayerFsm.allowed(state_id, to_id):
+		return false
+	var target: PlayerStateBase = _states[to_id]
+	if not target.can_enter():
+		return false
+	var from_id: int = state_id
+	_states[from_id].exit(to_id)
+	state_id = to_id
+	visited[Vector2i(from_id, to_id)] = true
+	target.enter(from_id)
+	state_changed.emit(from_id, to_id)
+	return true
+
+
+## Tests only: puts the machine in a state without the table or hooks.
+func debug_force_state(id: int) -> void:
+	state_id = id
+
+
+func is_mantling() -> bool:
+	var free: StateFree = _states[PlayerFsm.Id.FREE] as StateFree
+	return state_id == PlayerFsm.Id.FREE and free.is_mantling()
+
+
+func is_invulnerable() -> bool:
+	return invulnerable_left > 0.0
+
+
+func is_sprinting() -> bool:
+	return sprinting
+
+
+# --- stamina -------------------------------------------------------------------------------------
+
+func spend_stamina(amount: float) -> void:
+	stamina.spend(amount)
+	_sync_state()
+
+
+func _emit_stamina() -> void:
+	var r: float = snappedf(stamina.ratio(), 0.005)
+	var w: bool = stamina.is_winded()
+	if r != _last_ratio or w != _last_winded:
+		_last_ratio = r
+		_last_winded = w
+		Bus.stamina_changed.emit(stamina.ratio(), w)
+
+
+func _sync_state() -> void:
+	Game.state.player.stamina = stamina.value
+	Game.state.player.position = global_position
+	Game.state.player.yaw = rotation.y
+	_emit_stamina()
+
+
+# --- look and camera -----------------------------------------------------------------------------
+
+func _apply_look(look: Vector2) -> void:
+	if look == Vector2.ZERO:
+		return
+	rotate_y(look.x)
+	var limit: float = deg_to_rad(tuning.pitch_limit_deg)
+	_pitch = clampf(_pitch + look.y, -limit, limit)
+	head.rotation.x = _pitch
+
+
+func update_head(delta: float, horizontal_speed: float) -> void:
+	var target_eye: float = tuning.eye_height_crouched if crouched else tuning.eye_height_standing
+	_eye_h = lerpf(_eye_h, target_eye, clampf(tuning.eye_lerp_speed * delta, 0.0, 1.0))
+	var grounded: bool = is_on_floor()
+	var bob_y: float = 0.0
+	var sway: float = 0.0
+	if grounded and horizontal_speed > 0.1:
+		_bob_phase += horizontal_speed * delta * tuning.bob_frequency * TAU
+		var speed_scale: float = clampf(horizontal_speed / tuning.walk_speed, 0.0, 1.8)
+		bob_y = sin(_bob_phase * 2.0) * tuning.bob_amplitude * speed_scale
+		sway = sin(_bob_phase) * tuning.bob_sway * speed_scale
+	_dip = maxf(_dip - tuning.landing_recover_speed * delta, 0.0)
+	head.position = Vector3(sway, _eye_h + bob_y - _dip, 0.0)
+
+
+# --- body ----------------------------------------------------------------------------------------
+
+func _apply_height(h: float) -> void:
+	_shape.height = h
+	body_shape.position.y = h * 0.5
+
+
+func can_stand() -> bool:
+	var cap: CapsuleShape3D = CapsuleShape3D.new()
+	cap.radius = tuning.radius - 0.02
+	cap.height = tuning.height_standing - 0.06
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0.0, 0.03 + cap.height * 0.5, 0.0))
+	q.collision_mask = Layers.WORLD | Layers.DOOR
+	q.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Crouch on request; standing up waits until the head is clear.
+func set_crouched(want: bool) -> void:
+	if want == crouched:
+		return
+	if want:
+		crouched = true
+		_apply_height(tuning.height_crouched)
+	elif can_stand():
+		crouched = false
+		_apply_height(tuning.height_standing)
+
+
+func set_sprinting(value: bool) -> void:
+	sprinting = value
+
+
+func can_jump() -> bool:
+	return is_on_floor() or time_since_grounded <= tuning.coyote_time + 0.0001
+
+
+func jump() -> void:
+	velocity.y = tuning.jump_velocity
+	time_since_grounded = tuning.coyote_time + 1.0   # no second coyote jump in the air
+	jumped.emit()
+
+
+func apply_gravity(delta: float) -> void:
+	if is_on_floor() and velocity.y <= 0.0:
+		velocity.y = -0.5
+	else:
+		velocity.y -= tuning.gravity * delta
+
+
+func accelerate_to(wish_velocity: Vector3, delta: float) -> void:
+	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var rate: float = tuning.ground_accel
+	if not is_on_floor():
+		rate = tuning.air_accel
+	elif wish_velocity.length() < 0.01:
+		rate = tuning.ground_decel
+	horizontal = horizontal.move_toward(wish_velocity, rate * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+
+## Moves with the step assist: a ledge up to step_height in the way is climbed instead of blocking.
+func move_with_steps(delta: float) -> void:
+	_fall_speed = -velocity.y
+	_assist_step(delta)
+	move_and_slide()
+
+
+func _assist_step(delta: float) -> void:
+	if not is_on_floor() or velocity.y > 0.5:
+		return
+	var h: Vector3 = Vector3(velocity.x, 0.0, velocity.z) * delta
+	if h.length() < 0.0001:
+		return
+	var xf: Transform3D = global_transform
+	var blocked: KinematicCollision3D = KinematicCollision3D.new()
+	if not test_move(xf, h, blocked):
+		return
+	if blocked.get_normal().y >= _floor_cos:
+		return   # a slope we can walk; the engine handles it
+	var up: Vector3 = Vector3.UP * (tuning.step_height + tuning.step_margin)
+	if test_move(xf, up):
+		return
+	# Look a body radius ahead: the capsule rests on the edge's corner first, the flat top is further in.
+	var ahead: Vector3 = h.normalized() * (tuning.radius + 0.05)
+	var raised: Transform3D = xf.translated(up)
+	if test_move(raised, ahead):
+		return
+	var down_hit: KinematicCollision3D = KinematicCollision3D.new()
+	if not test_move(raised.translated(ahead), -up, down_hit):
+		return   # nothing to stand on up there
+	if down_hit.get_normal().y < _floor_cos:
+		return
+	var lift: float = up.y - down_hit.get_travel().length()
+	if lift < 0.005:
+		return
+	global_position.y += lift
+
+
+## Bookkeeping after the body moved: coyote clock, landing dip, footsteps, head.
+func after_move(delta: float) -> void:
+	var grounded: bool = is_on_floor()
+	if grounded:
+		time_since_grounded = 0.0
+		if not _was_on_floor and _fall_speed >= tuning.landing_min_speed:
+			_dip = minf(_fall_speed * tuning.landing_dip_per_speed, tuning.landing_dip_max)
+			landed.emit(_fall_speed)
+	else:
+		time_since_grounded += delta
+	_was_on_floor = grounded
+	var speed: float = Vector3(velocity.x, 0.0, velocity.z).length()
+	if grounded and speed > 0.3:
+		_stride_acc += speed * delta
+		var stride: float = PlayerRules.stride_length(tuning, crouched, sprinting)
+		if _stride_acc >= stride:
+			_stride_acc -= stride
+			_emit_footstep()
+	update_head(delta, speed if grounded else 0.0)
+
+
+func _emit_footstep() -> void:
+	var radius: float = PlayerRules.footstep_radius(tuning, crouched, sprinting, Soul.modifier(&"footstep_noise"))
+	var surface: Enums.Surface = current_surface()
+	footstep.emit(global_position, radius, surface)
+	Bus.noise_made.emit(global_position, radius, &"player")
+
+
+## Idle bookkeeping for stub states: stand still, keep falling, keep the clocks.
+func idle_motion(delta: float) -> void:
+	accelerate_to(Vector3.ZERO, delta)
+	apply_gravity(delta)
+	move_and_slide()
+	after_move(delta)
+
+
+## The surface under the feet: a `surface` meta on the collider ("MUD", "STONE"...); MUD otherwise.
+func current_surface() -> Enums.Surface:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6, Layers.WORLD, [get_rid()])
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return Enums.Surface.MUD
+	var collider: Object = hit["collider"]
+	var node: Node = collider as Node
+	while node != null:
+		if node.has_meta(&"surface"):
+			var label: String = str(node.get_meta(&"surface")).to_upper()
+			var idx: int = Enums.Surface.keys().find(label)
+			if idx >= 0:
+				return idx as Enums.Surface
+			break
+		node = node.get_parent()
+	return Enums.Surface.MUD

@@ -1,0 +1,57 @@
+class_name PlayerInput
+extends Node
+## The only place that reads `Input` (architecture.md 6.3). Turns devices into a PlayerCommand per
+## physics frame and keeps the 150 ms press buffer. Tests skip `poll()` and call `ingest()` directly.
+
+const ACTIONS: Array[StringName] = [
+	InputActions.ATTACK, InputActions.BLOCK, InputActions.SHOVE, InputActions.DODGE,
+	InputActions.JUMP_MANTLE, InputActions.SPRINT, InputActions.CROUCH, InputActions.INTERACT,
+	InputActions.CEDE, InputActions.BANDAGE, InputActions.DROP_LIGHT,
+	InputActions.QUICK_NEXT, InputActions.QUICK_PREV,
+	InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4,
+]
+
+var buffer: InputBuffer = InputBuffer.new()
+var tuning: PlayerTuning
+var _mouse_motion: Vector2 = Vector2.ZERO
+
+
+func setup(t: PlayerTuning) -> void:
+	tuning = t
+	buffer.window_s = t.input_buffer_s
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_mouse_motion += motion.relative
+
+
+func capture_mouse(captured: bool) -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if captured else Input.MOUSE_MODE_VISIBLE
+
+
+## Reads devices. Called once per physics frame by the player unless a test feeds commands.
+func poll(delta: float) -> PlayerCommand:
+	var cmd: PlayerCommand = PlayerCommand.new()
+	cmd.move = Input.get_vector(InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT, InputActions.MOVE_BACK, InputActions.MOVE_FORWARD)
+	var sign_y: float = -1.0 if Settings.invert_y else 1.0
+	var mouse: Vector2 = _mouse_motion * tuning.mouse_radians_per_pixel * Settings.mouse_sensitivity
+	_mouse_motion = Vector2.ZERO
+	var pad: Vector2 = Input.get_vector(InputActions.LOOK_LEFT, InputActions.LOOK_RIGHT, InputActions.LOOK_DOWN, InputActions.LOOK_UP)
+	pad = pad * tuning.pad_look_rad_per_s * Settings.mouse_sensitivity * delta
+	cmd.look = Vector2(-(mouse.x + pad.x), sign_y * (-mouse.y + pad.y))
+	for a: StringName in ACTIONS:
+		if Input.is_action_just_pressed(a):
+			cmd.pressed[a] = true
+		if Input.is_action_pressed(a):
+			cmd.held[a] = true
+		if Input.is_action_just_released(a):
+			cmd.released[a] = true
+	return cmd
+
+
+## Puts a command (real or fed) into the buffer. Returns it for chaining.
+func ingest(cmd: PlayerCommand, delta: float) -> PlayerCommand:
+	buffer.ingest(cmd, delta)
+	return cmd
