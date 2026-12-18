@@ -1,0 +1,6 @@
+{
+  "role": "world",
+  "entries": [],
+  "made": [],
+  "reused": "scenes/world/poi/dream.tscn builds only from kit pieces already in the repo (quaternius-modular-ruins, quaternius-medieval-village-megakit roof-tower-round-tiles, kenney-graveyard-kit altar-stone, candles) and shaders/water.gdshader (pool_black); the pews and the font are primitive meshes with mat_planks / mat_church_stone. No new asset."
+}

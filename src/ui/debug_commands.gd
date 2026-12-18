@@ -31,6 +31,8 @@ const HELP: Array[String] = [
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
+	"dream               enter the Dream World for testing",
+	"dream_skip          leave it again",
 	"quit                quit the game",
 	"help",
 ]
@@ -85,6 +87,10 @@ func run(cmd: String) -> Array[String]:
 			return _seed(args)
 		"state":
 			return state_lines()
+		"dream":
+			return _dream(true)
+		"dream_skip":
+			return _dream(false)
 		"quit":
 			quit_requested = true
 			if tree != null:
@@ -192,6 +198,15 @@ func _tp(args: PackedStringArray) -> Array[String]:
 		if node != null:
 			node.global_position = target + Vector3(0.0, 1.0, 0.0)   # 1 m up; the ground catches the player
 	return ["tp to (%.1f, %.1f, %.1f)" % [target.x, target.y, target.z]]
+
+
+func _dream(enter: bool) -> Array[String]:
+	if tree == null:
+		return _fail("no tree")
+	var line: String = DreamWorld.debug_enter(tree) if enter else DreamWorld.debug_skip(tree)
+	if line.begins_with("error: "):
+		return _fail(line.substr(7))
+	return [line]
 
 
 func _weather(args: PackedStringArray) -> Array[String]:
