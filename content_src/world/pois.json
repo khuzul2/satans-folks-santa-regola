@@ -1,0 +1,187 @@
+{
+ "_comment": "POI centres from game-design.md section 3 (x east, z south, metres). radius = flat stamp radius for the heightmap.",
+ "pois": [
+  {
+   "id": "poi_square",
+   "type": "square",
+   "x": 0,
+   "z": 0,
+   "radius": 24
+  },
+  {
+   "id": "poi_church",
+   "type": "church",
+   "x": 0,
+   "z": -38,
+   "radius": 18
+  },
+  {
+   "id": "poi_priest_house",
+   "type": "house",
+   "x": -34,
+   "z": -42,
+   "radius": 9
+  },
+  {
+   "id": "poi_housekeeper",
+   "type": "house",
+   "x": -54,
+   "z": -18,
+   "radius": 8
+  },
+  {
+   "id": "poi_rectory",
+   "type": "house",
+   "x": 36,
+   "z": -44,
+   "radius": 12
+  },
+  {
+   "id": "poi_inn",
+   "type": "inn",
+   "x": 18,
+   "z": 92,
+   "radius": 12
+  },
+  {
+   "id": "poi_gate",
+   "type": "gate",
+   "x": 0,
+   "z": 118,
+   "radius": 8
+  },
+  {
+   "id": "poi_baker",
+   "type": "house",
+   "x": -28,
+   "z": 20,
+   "radius": 8
+  },
+  {
+   "id": "poi_smith",
+   "type": "forge",
+   "x": 46,
+   "z": 22,
+   "radius": 10
+  },
+  {
+   "id": "poi_herbalist",
+   "type": "garden",
+   "x": -72,
+   "z": 50,
+   "radius": 14
+  },
+  {
+   "id": "poi_house_1",
+   "type": "house",
+   "x": -60,
+   "z": -60,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_2",
+   "type": "house",
+   "x": 64,
+   "z": -12,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_3",
+   "type": "house",
+   "x": 70,
+   "z": 52,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_4",
+   "type": "house",
+   "x": -12,
+   "z": 56,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_5",
+   "type": "house",
+   "x": -48,
+   "z": 84,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_6",
+   "type": "house",
+   "x": 52,
+   "z": 78,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_7",
+   "type": "house",
+   "x": -88,
+   "z": 6,
+   "radius": 9
+  },
+  {
+   "id": "poi_house_8",
+   "type": "house",
+   "x": 90,
+   "z": 18,
+   "radius": 9
+  },
+  {
+   "id": "poi_crossroads",
+   "type": "crossroads",
+   "x": 0,
+   "z": 196,
+   "radius": 10
+  },
+  {
+   "id": "poi_manor",
+   "type": "manor",
+   "x": 296,
+   "z": 288,
+   "radius": 28
+  },
+  {
+   "id": "poi_barracks",
+   "type": "barracks",
+   "x": 236,
+   "z": 330,
+   "radius": 18
+  },
+  {
+   "id": "poi_miclet_crypt",
+   "type": "crypt",
+   "x": 372,
+   "z": 352,
+   "radius": 10
+  },
+  {
+   "id": "poi_hunter",
+   "type": "hut",
+   "x": 292,
+   "z": -268,
+   "radius": 9
+  },
+  {
+   "id": "poi_plague_cave",
+   "type": "cave",
+   "x": 28,
+   "z": -432,
+   "radius": 16
+  },
+  {
+   "id": "poi_madman",
+   "type": "hut",
+   "x": -332,
+   "z": -306,
+   "radius": 8
+  },
+  {
+   "id": "poi_arrival",
+   "type": "arrival",
+   "x": 0,
+   "z": 470,
+   "radius": 12
+  }
+ ]
+}
