@@ -44,12 +44,18 @@ func test_data_file_is_what_the_recipe_produces() -> void:
 
 
 func test_scatter_is_deterministic() -> void:
+	# Two fresh scatters over the first two zones only: the full recipe (~27k items) takes about
+	# 30 s a run, and determinism does not depend on how many zones are scattered.
+	var one: VegetationScatter = VegetationScatter.create(_field)
 	var again: VegetationScatter = VegetationScatter.create(_field)
-	_scatter.scatter()
+	var zones: Array = JsonUtil.get_array(one.recipe, "zones")
+	one.recipe["zones"] = zones.slice(0, 2)
+	again.recipe["zones"] = JsonUtil.get_array(again.recipe, "zones").slice(0, 2)
+	assert_true(one.scatter() > 0, "the first zones scatter something")
 	again.scatter()
-	assert_eq(_scatter.out_species, again.out_species, "species identical")
-	assert_eq(_scatter.out_pos, again.out_pos, "positions identical")
-	assert_eq(_scatter.out_scale, again.out_scale, "scales identical")
+	assert_eq(one.out_species, again.out_species, "species identical")
+	assert_eq(one.out_pos, again.out_pos, "positions identical")
+	assert_eq(one.out_scale, again.out_scale, "scales identical")
 
 
 func test_cells_hold_their_instances() -> void:
