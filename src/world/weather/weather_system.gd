@@ -1,0 +1,448 @@
+class_name WeatherSystem
+extends Node3D
+## Weather as the player sees it (M1-15; game-design.md 2, 6; art-direction.md 2.2, 3): rain and storm
+## particles in a box that follows the camera, splashes where drops hit the ground, drifting local fog
+## volumes in fog weather, lightning flashes in storms, wetness of surfaces, shorter lamp ranges, and an
+## indoors test for the audio. The weather itself is the Clock's (Game.state.time.weather).
+##
+## The WorldEnvironmentController stays the only writer of the environment and the shader globals; this
+## node writes g_wetness through set_wetness() and asks for lightning through flash(). Wind gusts bend
+## the rain here; g_wind itself is the controller's.
+##
+## Blood (M2-11) listens to `rain_tick` and asks is_raining(): rain washes exterior blood in 60 s.
+
+signal rain_tick(delta: float)
+signal indoors_changed(indoors: bool)
+
+const TUNING_PATH: String = "res://content/rules/weather_tuning.tres"
+const META_BASE_RANGE: StringName = &"weather_base_range"
+const AMBIENCE_GROUP: StringName = &"ambience_director"
+const SPLASH_SHADER: String = "res://src/world/weather/rain_splash.gdshader"
+const SPLASH_DRAW_SHADER: String = "res://src/world/weather/rain_splash_draw.gdshader"
+const STREAM: StringName = &"weather_fx"
+
+## false: tests and tools drive the weather with force_weather() and call update() themselves.
+@export var follow_clock: bool = true
+## false: the node does not process by itself (tests call update() and update_indoors()).
+@export var follow_tree: bool = true
+## The node follows this camera; the viewport camera when null.
+@export var camera_override: Camera3D
+
+var tuning: WeatherTuning
+
+var _weather: int = Enums.Weather.CLEAR
+var _forced: bool = false
+var _rain_factor: float = 0.0            # 0-1, fades with the weather
+var _fog_factor: float = 0.0
+var _storm_factor: float = 0.0
+var _wetness: float = 0.0
+var _indoors: bool = false
+var _time: float = 0.0
+var _gust: float = 0.0
+var _lightning_left: float = 0.0
+var _lamp_mult: float = 1.0
+var _lamp_scan_left: float = 0.0
+var _lamps_dirty: bool = true
+var _rain: GPUParticles3D
+var _rain_material: ParticleProcessMaterial
+var _splash: GPUParticles3D
+var _splash_process: ShaderMaterial
+var _streak_material: StandardMaterial3D
+var _ring_material: ShaderMaterial
+var _collider: GPUParticlesCollisionHeightField3D
+var _fog_volumes: Array[FogVolume] = []
+var _fog_material: FogMaterial
+var _fog_offsets: Array[Vector2] = []
+var _last_collider_cell: Vector2i = Vector2i(1 << 20, 1 << 20)
+
+
+func _ready() -> void:
+	tuning = load(TUNING_PATH) as WeatherTuning
+	_build_rain()
+	_build_fog()
+	var rng: RandomNumberGenerator = Rng.stream(STREAM)
+	_lightning_left = rng.randf_range(tuning.lightning_min_s, tuning.lightning_max_s)
+	set_process(follow_tree)
+	set_physics_process(follow_tree)
+	_follow_camera()
+	_refresh_visuals()
+
+
+func _process(delta: float) -> void:
+	update(delta)
+
+
+func _physics_process(_delta: float) -> void:
+	update_indoors()
+
+
+# --- state ---
+
+## Pins the weather (tests, captures); release_weather() hands it back to the Clock.
+func force_weather(weather: int) -> void:
+	_forced = true
+	_weather = weather
+	_lamps_dirty = true
+
+
+func release_weather() -> void:
+	_forced = false
+
+
+func weather() -> int:
+	return _weather
+
+
+## Raining or storming (the target state, not the fade). Blood washing and audio ask this.
+func is_raining() -> bool:
+	return _weather == Enums.Weather.RAIN or _weather == Enums.Weather.STORM
+
+
+func is_storming() -> bool:
+	return _weather == Enums.Weather.STORM
+
+
+## 0-1 how much of the rain layer is shown now (fades in over intensity_fade_s).
+func rain_intensity() -> float:
+	return _rain_factor
+
+
+func wetness() -> float:
+	return _wetness
+
+
+## The camera is under a roof (a ray up hits the WORLD layer): no rain is shown, the audio muffles it.
+func is_indoors() -> bool:
+	return _indoors
+
+
+## Multiplier lamps have now (1.0 dry, ClockTuning.rain_light_range_multiplier in full rain).
+func lamp_range_multiplier() -> float:
+	return _lamp_mult
+
+
+## Jumps every fade to its target (captures): full rain, full wetness when it rains.
+func snap() -> void:
+	_sync_weather()
+	_rain_factor = 1.0 if is_raining() else 0.0
+	_storm_factor = 1.0 if is_storming() else 0.0
+	_fog_factor = 1.0 if _weather == Enums.Weather.FOG else 0.0
+	_wetness = 1.0 if is_raining() else _wetness
+	_push_wetness()
+	_lamps_dirty = true
+	_apply_lamps()
+	_follow_camera()
+	_refresh_visuals()
+	if _rain != null and _rain.emitting:
+		_rain.restart()
+
+
+## Advances everything by `delta` real seconds.
+func update(delta: float) -> void:
+	if tuning == null:
+		return
+	_time += delta
+	_sync_weather()
+	var step: float = delta / maxf(tuning.intensity_fade_s, 0.001)
+	_rain_factor = move_toward(_rain_factor, 1.0 if is_raining() else 0.0, step)
+	_storm_factor = move_toward(_storm_factor, 1.0 if is_storming() else 0.0, step)
+	_fog_factor = move_toward(_fog_factor, 1.0 if _weather == Enums.Weather.FOG else 0.0, step)
+	_update_wetness(delta)
+	if is_raining():
+		rain_tick.emit(delta)
+	_update_lightning(delta)
+	_update_gust()
+	_update_lamps(delta)
+	_follow_camera()
+	_refresh_visuals()
+
+
+## Rain wets the world in wetness_rise_s; it dries over wetness_dry_s.
+func _update_wetness(delta: float) -> void:
+	var before: float = _wetness
+	if is_raining():
+		_wetness = minf(_wetness + delta / maxf(tuning.wetness_rise_s, 0.001), 1.0)
+	else:
+		_wetness = maxf(_wetness - delta / maxf(tuning.wetness_dry_s, 0.001), 0.0)
+	if _wetness != before:
+		_push_wetness()
+
+
+func _push_wetness() -> void:
+	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+	if controller != null:
+		controller.set_wetness(_wetness)
+
+
+func _sync_weather() -> void:
+	if follow_clock and not _forced:
+		var w: int = Game.state.time.weather
+		if w != _weather:
+			_weather = w
+			_lamps_dirty = true
+
+
+func _update_lightning(delta: float) -> void:
+	if not is_storming():
+		return
+	_lightning_left -= delta
+	if _lightning_left > 0.0:
+		return
+	var rng: RandomNumberGenerator = Rng.stream(STREAM)
+	_lightning_left = rng.randf_range(tuning.lightning_min_s, tuning.lightning_max_s)
+	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+	if controller != null:
+		controller.flash(tuning.flash_strength * rng.randf_range(0.7, 1.0), tuning.flash_duration_s)
+
+
+func _update_gust() -> void:
+	var phase: float = fposmod(_time / maxf(tuning.gust_period_s, 0.1), 1.0)
+	var pulse: float = pow(maxf(sin(phase * TAU), 0.0), 2.0)
+	_gust = tuning.gust_strength * pulse * _storm_factor
+
+
+# --- indoors ---
+
+## Ray up from the camera. Called from _physics_process, or by tests after a physics frame.
+func update_indoors() -> void:
+	var cam: Camera3D = _camera()
+	if cam == null or not is_inside_tree():
+		return
+	var from: Vector3 = cam.global_position
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, from + Vector3.UP * tuning.roof_ray_length, Layers.WORLD)
+	var hit: Dictionary = space.intersect_ray(query)
+	var now_indoors: bool = not hit.is_empty()
+	if now_indoors == _indoors:
+		return
+	_indoors = now_indoors
+	var ambience: Node = get_tree().get_first_node_in_group(AMBIENCE_GROUP)
+	if ambience != null and ambience.has_method("set_indoors"):
+		ambience.call("set_indoors", _indoors)
+	indoors_changed.emit(_indoors)
+	_refresh_visuals()
+
+
+# --- lamps ---
+
+func _update_lamps(delta: float) -> void:
+	var target: float = lerpf(1.0, Clock.tuning.rain_light_range_multiplier, _rain_factor)
+	_lamp_scan_left -= delta
+	if _lamp_scan_left <= 0.0:
+		_lamp_scan_left = tuning.lamp_rescan_s
+		_lamps_dirty = true
+	if absf(target - _lamp_mult) > 0.0005 or _lamps_dirty:
+		_lamp_mult = target
+		_apply_lamps()
+
+
+## Lamps in group `lamp` keep their authored range in meta and get range x multiplier.
+func _apply_lamps() -> void:
+	_lamps_dirty = false
+	for node: Node in get_tree().get_nodes_in_group(GroupNames.LAMP):
+		var lamp: Light3D = node as Light3D
+		if lamp == null:
+			continue
+		var omni: OmniLight3D = lamp as OmniLight3D
+		var spot: SpotLight3D = lamp as SpotLight3D
+		if omni == null and spot == null:
+			continue
+		if not lamp.has_meta(META_BASE_RANGE):
+			lamp.set_meta(META_BASE_RANGE, omni.omni_range if omni != null else spot.spot_range)
+		var base: float = lamp.get_meta(META_BASE_RANGE)
+		if omni != null:
+			omni.omni_range = base * _lamp_mult
+		else:
+			spot.spot_range = base * _lamp_mult
+
+
+# --- visuals ---
+
+func _camera() -> Camera3D:
+	if camera_override != null:
+		return camera_override
+	if is_inside_tree():
+		return get_viewport().get_camera_3d()
+	return null
+
+
+func _follow_camera() -> void:
+	var cam: Camera3D = _camera()
+	if cam == null or _rain == null:
+		return
+	var p: Vector3 = cam.global_position
+	global_position = p
+	_rain.global_position = p + Vector3.UP * tuning.rain_height
+	_rain.global_rotation = Vector3.ZERO
+	_splash.global_position = p
+	# The height field that stops the drops: 2 m cells so it is not re-rendered every frame.
+	var cell: Vector2i = Vector2i(floori(p.x / 2.0), floori(p.z / 2.0))
+	if cell != _last_collider_cell:
+		_last_collider_cell = cell
+		_collider.global_position = Vector3(float(cell.x) * 2.0, p.y + 20.0, float(cell.y) * 2.0)
+	_collider.global_rotation = Vector3.ZERO
+	_splash_process.set_shader_parameter(&"center", Vector2(p.x, p.z))
+	_follow_fog(p)
+
+
+func _refresh_visuals() -> void:
+	if _rain == null:
+		return
+	var shown: float = _rain_factor
+	var show_rain: bool = shown > 0.01 and not _indoors
+	_rain.visible = show_rain
+	_rain.emitting = show_rain
+	_splash.visible = show_rain
+	_splash.emitting = show_rain
+	_collider.visible = show_rain
+	if show_rain:
+		var ratio: float = lerpf(tuning.rain_ratio, 1.0, _storm_factor) * shown
+		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
+		_splash.amount_ratio = clampf(ratio, 0.01, 1.0)
+		var speed: float = lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor)
+		_rain_material.initial_velocity_min = speed * 0.92
+		_rain_material.initial_velocity_max = speed * 1.08
+		_tint_drops()
+		var wind: Vector3 = _wind()
+		var slant: float = tuning.rain_slant_per_wind * (1.0 + _gust)
+		var dir: Vector3 = Vector3(wind.x * slant, -1.0, wind.z * slant)
+		_rain_material.direction = dir.normalized()
+	var fog_shown: float = _fog_factor
+	for fog: FogVolume in _fog_volumes:
+		fog.visible = fog_shown > 0.01
+		(fog.material as FogMaterial).density = tuning.fog_volume_density * fog_shown
+
+
+## Drops are unshaded, so they take the colour of the air: bright by day, nearly black at night.
+func _tint_drops() -> void:
+	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+	if controller == null or controller.last == null:
+		return
+	var air: Color = controller.last.sky_horizon_color * 1.15
+	_streak_material.albedo_color = Color(air.r, air.g, air.b, tuning.rain_alpha)
+	_ring_material.set_shader_parameter(&"tint", Color(air.r, air.g, air.b, tuning.splash_alpha))
+
+
+func _wind() -> Vector3:
+	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+	return controller.wind() if controller != null else Vector3.ZERO
+
+
+func _follow_fog(p: Vector3) -> void:
+	if _fog_factor <= 0.01:
+		return
+	var wind: Vector3 = _wind()
+	var drift: Vector2 = Vector2(wind.x, wind.z).normalized() * tuning.fog_volume_drift * _time
+	var span: float = tuning.fog_volume_size.x * 1.6
+	for i: int in range(_fog_volumes.size()):
+		var o: Vector2 = _fog_offsets[i] + drift
+		# Wrap around the camera so a volume that drifts out of range re-enters on the other side.
+		var wrapped: Vector2 = Vector2(fposmod(o.x + span * 0.5, span) - span * 0.5,
+				fposmod(o.y + span * 0.5, span) - span * 0.5)
+		_fog_volumes[i].global_position = Vector3(p.x + wrapped.x, p.y + tuning.fog_volume_size.y * 0.3, p.z + wrapped.y)
+
+
+# --- construction ---
+
+func _build_rain() -> void:
+	var half: float = tuning.rain_half_extent
+	_rain = GPUParticles3D.new()
+	_rain.name = "Rain"
+	_rain.amount = tuning.rain_amount
+	_rain.lifetime = tuning.rain_lifetime_s
+	_rain.preprocess = tuning.rain_lifetime_s
+	_rain.local_coords = false
+	_rain.emitting = false
+	_rain.visibility_aabb = AABB(Vector3(-half, -tuning.rain_height - 30.0, -half), Vector3(half * 2.0, tuning.rain_height + 40.0, half * 2.0))
+	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rain_material = ParticleProcessMaterial.new()
+	_rain_material.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	_rain_material.emission_box_extents = Vector3(half, 0.5, half)
+	_rain_material.direction = Vector3.DOWN
+	_rain_material.spread = 0.0
+	_rain_material.gravity = Vector3.ZERO
+	_rain_material.initial_velocity_min = tuning.rain_speed
+	_rain_material.initial_velocity_max = tuning.rain_speed
+	_rain_material.particle_flag_align_y = true
+	_rain_material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	_rain.process_material = _rain_material
+	var streak: QuadMesh = QuadMesh.new()
+	streak.size = Vector2(tuning.rain_streak_width, tuning.rain_streak_length)
+	var streak_mat: StandardMaterial3D = StandardMaterial3D.new()
+	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	streak_mat.billboard_keep_scale = true
+	streak_mat.albedo_color = Color(0.72, 0.79, 0.86, tuning.rain_alpha)
+	streak_mat.disable_fog = false
+	streak_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	streak_mat.distance_fade_min_distance = 0.7
+	streak_mat.distance_fade_max_distance = 6.0
+	_streak_material = streak_mat
+	streak.material = streak_mat
+	_rain.draw_pass_1 = streak
+	add_child(_rain)
+	_rain.top_level = true
+
+	_splash = GPUParticles3D.new()
+	_splash.name = "Splash"
+	_splash.amount = maxi(tuning.rain_amount / 4, 1)
+	_splash.lifetime = tuning.splash_lifetime_s
+	_splash.local_coords = false
+	_splash.emitting = true
+	_splash.one_shot = false
+	_splash.explosiveness = 0.0
+	_splash.visibility_aabb = AABB(Vector3(-half, -40.0, -half), Vector3(half * 2.0, 60.0, half * 2.0))
+	_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_splash_process = ShaderMaterial.new()
+	_splash_process.shader = load(SPLASH_SHADER) as Shader
+	_splash_process.set_shader_parameter(&"half_extent", half - 2.0)
+	var field: HeightField = HeightField.load_default()
+	if field != null:
+		var image: Image = Image.create_from_data(TerrainConsts.SAMPLES, TerrainConsts.SAMPLES, false,
+				Image.FORMAT_RF, field.heights.to_byte_array())
+		_splash_process.set_shader_parameter(&"height_tex", ImageTexture.create_from_image(image))
+	_splash.process_material = _splash_process
+	var ring: QuadMesh = QuadMesh.new()
+	ring.size = Vector2(tuning.splash_size, tuning.splash_size)
+	ring.orientation = PlaneMesh.FACE_Y
+	var ring_mat: ShaderMaterial = ShaderMaterial.new()
+	ring_mat.shader = load(SPLASH_DRAW_SHADER) as Shader
+	ring_mat.set_shader_parameter(&"tint", Color(0.8, 0.86, 0.92, tuning.splash_alpha))
+	_ring_material = ring_mat
+	ring.material = ring_mat
+	_splash.draw_pass_1 = ring
+	add_child(_splash)
+	_splash.top_level = true
+
+	_collider = GPUParticlesCollisionHeightField3D.new()
+	_collider.name = "RainCeiling"
+	_collider.size = Vector3(half * 2.0, 80.0, half * 2.0)
+	_collider.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	_collider.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
+	_collider.follow_camera_enabled = false
+	add_child(_collider)
+	_collider.top_level = true
+
+
+func _build_fog() -> void:
+	_fog_material = FogMaterial.new()
+	_fog_material.density = 0.0
+	_fog_material.albedo = tuning.fog_volume_albedo
+	_fog_material.edge_fade = 1.6
+	var count: int = tuning.fog_volume_count
+	var rng: RandomNumberGenerator = Rng.stream(STREAM)
+	var span: float = tuning.fog_volume_size.x * 1.6
+	for i: int in range(count):
+		var fog: FogVolume = FogVolume.new()
+		fog.name = "FogBank%d" % i
+		fog.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
+		fog.size = tuning.fog_volume_size
+		var mat: FogMaterial = _fog_material.duplicate() as FogMaterial
+		fog.material = mat
+		fog.visible = false
+		add_child(fog)
+		fog.top_level = true
+		_fog_volumes.append(fog)
+		_fog_offsets.append(Vector2(rng.randf_range(-span * 0.5, span * 0.5), rng.randf_range(-span * 0.5, span * 0.5)))

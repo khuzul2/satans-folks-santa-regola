@@ -48,53 +48,39 @@
 [ext_resource type="PackedScene" path="res://scenes/world/chunks/c_8_13.tscn" id="46"]
 [ext_resource type="PackedScene" path="res://scenes/world/chunks/c_8_14.tscn" id="47"]
 [ext_resource type="PackedScene" path="res://scenes/world/chunks/c_8_15.tscn" id="48"]
-
-[sub_resource type="Environment" id="Environment_f3aa2"]
-background_mode = 1
-background_color = Color(0.47, 0.52, 0.55, 1)
-ambient_light_source = 2
-ambient_light_color = Color(0.45, 0.5, 0.56, 1)
-ambient_light_energy = 0.7
-tonemap_mode = 4
-fog_enabled = true
-fog_mode = 1
-fog_light_color = Color(0.47, 0.52, 0.55, 1)
-fog_density = 1.0
-fog_depth_curve = 1.5
-fog_depth_begin = 60.0
-fog_depth_end = 420.0
-volumetric_fog_enabled = true
-volumetric_fog_density = 0.0
-volumetric_fog_albedo = Color(0.55, 0.6, 0.64, 1)
-volumetric_fog_length = 80.0
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_8aa0m"]
-size = Vector3(2, 240, 452)
-
-[sub_resource type="FogMaterial" id="FogMaterial_gjft2"]
-density = 0.09
-albedo = Color(0.6, 0.64, 0.68, 1)
-edge_fade = 0.4
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_yipdj"]
-size = Vector3(388, 240, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_d3jea"]
-size = Vector3(2, 240, 452)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_dc41s"]
-size = Vector3(68, 240, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_cpg3t"]
-size = Vector3(196, 240, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_kxaog"]
-size = Vector3(2, 240, 196)
+[ext_resource type="PackedScene" path="res://scenes/world/environment.tscn" id="49"]
+[ext_resource type="Script" path="res://src/render/world_environment_controller.gd" id="50"]
+[ext_resource type="PackedScene" path="res://scenes/world/weather/weather_system.tscn" id="51"]
+[ext_resource type="Script" path="res://src/world/weather/weather_system.gd" id="52"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_qncto"]
+size = Vector3(2, 240, 452)
+
+[sub_resource type="FogMaterial" id="FogMaterial_sv2qb"]
+density = 0.06
+albedo = Color(0.74, 0.78, 0.82, 1)
+emission = Color(0.12, 0.13, 0.14, 1)
+edge_fade = 2.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7iwht"]
+size = Vector3(388, 240, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ilkwu"]
+size = Vector3(2, 240, 452)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6vdgf"]
+size = Vector3(68, 240, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pt8dv"]
+size = Vector3(196, 240, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uuul6"]
 size = Vector3(2, 240, 196)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_sv2qb"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_2oicq"]
+size = Vector3(2, 240, 196)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_egala"]
 size = Vector3(132, 240, 2)
 
 [node name="SliceWorld" type="Node3D"]
@@ -340,14 +326,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 448)
 metadata/chunk_ix = 8
 metadata/chunk_iz = 15
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.81915206, 0.4262504, -0.38379753, 0, 0.66913056, 0.74314487, 0.57357645, -0.6087487, 0.54811966, 0, 0, 0)
-light_energy = 1.2
-shadow_enabled = true
-directional_shadow_max_distance = 160.0
+[node name="Environment" type="Node" parent="." instance=ExtResource("49")]
+script = ExtResource("50")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
-environment = SubResource("Environment_f3aa2")
+[node name="Weather" type="Node3D" parent="." instance=ExtResource("51")]
+script = ExtResource("52")
 
 [node name="Boundary" type="Node3D" parent="."]
 
@@ -356,93 +339,93 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -129, 60, 96)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall0"]
-shape = SubResource("BoxShape3D_8aa0m")
+shape = SubResource("BoxShape3D_qncto")
 
 [node name="Fog0" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 25, 96)
-size = Vector3(40, 80, 488)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -129, 100, 96)
+size = Vector3(90, 300, 488)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall1" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 60, -129)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall1"]
-shape = SubResource("BoxShape3D_yipdj")
+shape = SubResource("BoxShape3D_7iwht")
 
 [node name="Fog1" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 25, -110)
-size = Vector3(424, 80, 40)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 100, -129)
+size = Vector3(424, 300, 90)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall2" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 257, 60, 96)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall2"]
-shape = SubResource("BoxShape3D_d3jea")
+shape = SubResource("BoxShape3D_ilkwu")
 
 [node name="Fog2" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 238, 25, 96)
-size = Vector3(40, 80, 488)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 257, 100, 96)
+size = Vector3(90, 300, 488)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall3" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 60, 321)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall3"]
-shape = SubResource("BoxShape3D_dc41s")
+shape = SubResource("BoxShape3D_6vdgf")
 
 [node name="Fog3" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 25, 302)
-size = Vector3(104, 80, 40)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -96, 100, 321)
+size = Vector3(104, 300, 90)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall4" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 60, 321)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall4"]
-shape = SubResource("BoxShape3D_cpg3t")
+shape = SubResource("BoxShape3D_pt8dv")
 
 [node name="Fog4" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 25, 302)
-size = Vector3(232, 80, 40)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 160, 100, 321)
+size = Vector3(232, 300, 90)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall5" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 60, 416)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall5"]
-shape = SubResource("BoxShape3D_kxaog")
+shape = SubResource("BoxShape3D_uuul6")
 
 [node name="Fog5" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -46, 25, 416)
-size = Vector3(40, 80, 232)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -65, 100, 416)
+size = Vector3(90, 300, 232)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall6" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 60, 416)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall6"]
-shape = SubResource("BoxShape3D_qncto")
+shape = SubResource("BoxShape3D_2oicq")
 
 [node name="Fog6" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 25, 416)
-size = Vector3(40, 80, 232)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65, 100, 416)
+size = Vector3(90, 300, 232)
+material = SubResource("FogMaterial_sv2qb")
 
 [node name="Wall7" type="StaticBody3D" parent="Boundary"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 513)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape3D" parent="Boundary/Wall7"]
-shape = SubResource("BoxShape3D_sv2qb")
+shape = SubResource("BoxShape3D_egala")
 
 [node name="Fog7" type="FogVolume" parent="Boundary"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 25, 494)
-size = Vector3(168, 80, 40)
-material = SubResource("FogMaterial_gjft2")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 100, 513)
+size = Vector3(168, 300, 90)
+material = SubResource("FogMaterial_sv2qb")
