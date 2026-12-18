@@ -1,0 +1,62 @@
+[
+ {
+  "name": "far_se_from_crossroads",
+  "hour": 12,
+  "fov": 70,
+  "position": [
+   0,
+   5.2,
+   200
+  ],
+  "look_at": [
+   150,
+   30,
+   300
+  ]
+ },
+ {
+  "name": "far_ne_from_square",
+  "hour": 12,
+  "fov": 70,
+  "position": [
+   0,
+   1.7,
+   10
+  ],
+  "look_at": [
+   120,
+   25,
+   -80
+  ]
+ },
+ {
+  "name": "far_west_from_herbalist",
+  "hour": 12,
+  "fov": 70,
+  "position": [
+   -60,
+   3,
+   45
+  ],
+  "look_at": [
+   -200,
+   20,
+   60
+  ]
+ },
+ {
+  "name": "far_overview",
+  "hour": 12,
+  "fov": 60,
+  "position": [
+   0,
+   170,
+   120
+  ],
+  "look_at": [
+   0,
+   0,
+   40
+  ]
+ }
+]

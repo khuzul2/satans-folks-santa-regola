@@ -1,36 +1,70 @@
 {
-  "role": "world_village",
-  "entries": [
-    {
-      "id": "village_buildings_baked",
-      "source": "made",
-      "script": "tools/world/bake_buildings.gd",
-      "recipe": {
-        "author": "tools/world/author_village.gd (kit modules -> content_src/buildings/*.tscn)",
-        "bake": "python tools/gd.py tool res://tools/world/author_village.tscn; python tools/gd.py tool res://tools/world/bake_buildings.tscn",
-        "merge": "one surface per shared material, one merged concave collider, doors/lamps kept separate"
-      },
-      "purpose": "M1-10 village: square, church with tower, forge, herbalist and 13 houses, merged to at most 12 surfaces per building.",
-      "files": [
-        "scenes/world/poi/poi_square.tscn",
-        "scenes/world/poi/poi_church.tscn",
-        "scenes/world/poi/poi_smith.tscn",
-        "scenes/world/poi/poi_herbalist.tscn",
-        "scenes/world/poi/poi_baker.tscn",
-        "scenes/world/poi/poi_rectory.tscn"
-      ]
-    },
-    {
-      "id": "village_window_glow",
-      "source": "made",
-      "script": "tools/world/author_village.gd",
-      "recipe": {"shader": "scenes/world/buildings/glow.gdshader", "energy_window": 3.2, "energy_forge": 14.0},
-      "purpose": "Lit window panes and forge glow: dark by day, amber from dusk (reads g_time_of_day).",
-      "files": [
-        "scenes/world/buildings/glow.gdshader",
-        "scenes/world/buildings/window_glow.tres",
-        "scenes/world/buildings/forge_glow.tres"
-      ]
-    }
-  ]
+ "role": "world_village",
+ "entries": [
+  {
+   "id": "village_buildings_baked",
+   "source": "made",
+   "script": "tools/world/bake_buildings.gd",
+   "recipe": {
+    "author": "tools/world/author_village.gd (kit modules -> content_src/buildings/*.tscn)",
+    "bake": "python tools/gd.py tool res://tools/world/author_village.tscn; python tools/gd.py tool res://tools/world/bake_buildings.tscn",
+    "merge": "one surface per shared material, one merged concave collider, doors/lamps kept separate"
+   },
+   "purpose": "M1-10 village: square, church with tower, forge, herbalist and 13 houses, merged to at most 12 surfaces per building.",
+   "files": [
+    "scenes/world/poi/poi_square.tscn",
+    "scenes/world/poi/poi_church.tscn",
+    "scenes/world/poi/poi_smith.tscn",
+    "scenes/world/poi/poi_herbalist.tscn",
+    "scenes/world/poi/poi_baker.tscn",
+    "scenes/world/poi/poi_rectory.tscn"
+   ]
+  },
+  {
+   "id": "village_window_glow",
+   "source": "made",
+   "script": "tools/world/author_village.gd",
+   "recipe": {
+    "shader": "scenes/world/buildings/glow.gdshader",
+    "energy_window": 3.2,
+    "energy_forge": 14.0
+   },
+   "purpose": "Lit window panes and forge glow: dark by day, amber from dusk (reads g_time_of_day).",
+   "files": [
+    "scenes/world/buildings/glow.gdshader",
+    "scenes/world/buildings/window_glow.tres",
+    "scenes/world/buildings/forge_glow.tres"
+   ]
+  },
+  {
+   "id": "dressing_props_procedural",
+   "source": "made",
+   "script": "tools/world/make_dressing_props.gd",
+   "recipe": {
+    "run": "python tools/gd.py tool res://tools/world/make_dressing_props.tscn",
+    "method": "boxes, cylinders and lumpy ellipsoids merged into one ArrayMesh per prop, one surface per shared material of assets/forged/materials; two StandardMaterial3D (cobweb, stain) saved as .tres; no textures, no generated pixels"
+   },
+   "purpose": "PM1-L2: firewood, log piles, fallen logs, stumps, straw, troughs, hurdles, laundry line, garden bed, wheelbarrow, sacks, tools, hanging signs, inn clutter (mattress, pot, tallow, cobweb, stains), milestone, stile, drying rack, low wall, broken cart",
+   "files": [
+    "scenes/world/props/dressing/firewood_stack.tscn",
+    "scenes/world/props/dressing/straw_patch.tscn",
+    "scenes/world/props/dressing/cart_broken.tscn"
+   ]
+  },
+  {
+   "id": "dressing_placed_props",
+   "source": "made",
+   "script": "tools/world/author_dressing.py",
+   "recipe": {
+    "run": "python tools/world/author_dressing.py",
+    "reads": "content_src/world/pois.json, roads.json",
+    "method": "deterministic placement of kit pieces (quaternius megakits, kenney graveyard kit, registered in forge.json) and the procedural props, in POI-local coordinates with road, building and door keep-outs; heights are snapped to the terrain at load by src/world/dressing/dressing_field.gd"
+   },
+   "purpose": "PM1-L2 village, road and inn dressing",
+   "files": [
+    "content_src/world/out/dressing.json",
+    "scenes/world/poi/poi_dressing.tscn"
+   ]
+  }
+ ]
 }

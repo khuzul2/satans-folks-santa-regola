@@ -1,28 +1,28 @@
 {
-  "role": "world_nature",
-  "entries": [],
-  "made": [
-    {
-      "id": "vegetation_cells",
-      "script": "tools/world/scatter_vegetation.gd",
-      "recipe": "content_src/world/vegetation.json + fixed seed: instances of the M0-13 tree scenes (pine-1..5, dead-tree-1..5) and the quaternius-stylized-nature-megakit rock-medium-1..3, fern-1, grass-wispy-short/tall, per 16 m cell; rendered as MultiMesh by src/world/vegetation/vegetation_field.gd",
-      "source_material": "quaternius-stylized-nature-megakit (registered in forge.json)",
-      "source_licence": "CC0",
-      "paths": [
-        "content_src/world/out/vegetation.json"
-      ],
-      "purpose": "SE forest edge, roadside and village-edge vegetation (M1-11, art-direction 7 Forest)"
-    },
-    {
-      "id": "crossroads_ruts",
-      "script": "src/world/crossroads_ruts.gd",
-      "recipe": "two dark ribbon meshes per road laid on the height field at load time, mat_ground_mud tinted; no generated pixels",
-      "source_material": "assets/forged/materials/mat_ground_mud.tres",
-      "source_licence": "original (CC0)",
-      "paths": [
-        "scenes/world/poi/poi_crossroads.tscn"
-      ],
-      "purpose": "Crossroads: two ruts crossing (art-direction 7); the cross-column (kenney-graveyard-kit, CC0, registered in forge.json) x5 is the landmark, dead-tree-3 and the forged mandrake dress it"
-    }
-  ]
+ "role": "world_nature",
+ "entries": [],
+ "made": [
+  {
+   "id": "vegetation_cells",
+   "script": "tools/world/scatter_vegetation.gd",
+   "recipe": "content_src/world/vegetation.json + fixed seed: instances of the M0-13 tree scenes (pine-1..5, dead-tree-1..5), quaternius-stylized-nature-megakit rocks, ferns, grass, bushes, plants, saplings, old and gnarled broadleaf trees (common-tree, twisted-tree), pebbles, mushrooms, and the procedural logs, stumps, branch piles, nettles of scenes/world/props/dressing; per 16 m cell; rendered as MultiMesh by src/world/vegetation/vegetation_field.gd",
+   "source_material": "quaternius-stylized-nature-megakit (registered in forge.json)",
+   "source_licence": "CC0",
+   "paths": [
+    "content_src/world/out/vegetation.json"
+   ],
+   "purpose": "SE forest edge, roadside and village-edge vegetation (M1-11, art-direction 7 Forest)"
+  },
+  {
+   "id": "crossroads_ruts",
+   "script": "src/world/crossroads_ruts.gd",
+   "recipe": "two dark ribbon meshes per road laid on the height field at load time, mat_ground_mud tinted; no generated pixels",
+   "source_material": "assets/forged/materials/mat_ground_mud.tres",
+   "source_licence": "original (CC0)",
+   "paths": [
+    "scenes/world/poi/poi_crossroads.tscn"
+   ],
+   "purpose": "Crossroads: two ruts crossing (art-direction 7); the cross-column (kenney-graveyard-kit, CC0, registered in forge.json) x5 is the landmark, dead-tree-3 and the forged mandrake dress it"
+  }
+ ]
 }
