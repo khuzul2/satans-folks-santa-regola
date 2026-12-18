@@ -1,2 +1,11 @@
 extends Node
-## Autoload Saves (architecture.md §5). Stub from M0-01; filled by M0-03 and M0-05.
+## Autoload Saves (architecture.md 5, 9). Stub: does nothing yet.
+
+
+func save_now() -> bool:
+	return false   # real saving comes in a later task
+
+
+func load_slot(slot: StringName) -> bool:
+	Log.warn(&"saves", &"load_not_implemented", {"slot": slot})
+	return false   # real saving comes in a later task
