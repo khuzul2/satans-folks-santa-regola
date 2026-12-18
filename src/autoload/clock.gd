@@ -120,6 +120,13 @@ func set_hour(hour: float) -> void:
 	_after_move()
 
 
+## DEBUG ONLY (M0-15): forces the weather for the debug console. The seeded rotation resumes when it ends.
+func debug_set_weather(w: Enums.Weather) -> void:
+	_sync_from_state()
+	Game.state.time.weather = w
+	Bus.weather_changed.emit(w)
+
+
 # --- internals ---
 
 func _sync_from_state() -> void:

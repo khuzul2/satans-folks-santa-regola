@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="2"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="3"]
+
+[sub_resource type="Resource" id="c_a_0"]
+script = ExtResource("3")
+text_key = &"FX_OK"
+next_id = &"nope"
+
+[sub_resource type="Resource" id="c_a_1"]
+script = ExtResource("3")
+text_key = &"FX_OK"
+next_id = &""
+
+[sub_resource type="Resource" id="n_a"]
+script = ExtResource("2")
+id = &"a"
+text_key = &"FX_OK"
+next_id = &""
+choices = Array[ExtResource("3")]([SubResource("c_a_0"), SubResource("c_a_1")])
+
+[resource]
+script = ExtResource("1")
+id = &"dlg_a"
+npc_id = &"npc_a"
+start_id = &"a"
+nodes = Array[ExtResource("2")]([SubResource("n_a")])

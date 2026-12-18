@@ -1,0 +1,275 @@
+class_name ContentCheck
+extends RefCounted
+## The content rules of architecture.md 10, as pure functions over a content folder, a text folder and
+## the list of required deeds. Used by tools/validate/content.tscn (real tree and fixtures).
+## Every problem is one line `fail <rule> <detail>`; the rule names are the fixture names in
+## tests/fixtures/validate/content/.
+
+## Property -> what the id refers to. A reference may name any definition (`any`).
+const REF_SINGLE: Array[String] = [
+	"combat_profile", "schedule_id", "weapon_id", "item_id", "truth_id", "deed_id", "place_id",
+	"output_id", "ammo_item", "npc_id", "witness_id", "second_source_id",
+]
+const REF_ARRAY: Array[String] = ["loot", "move_ids", "next_moves"]
+const REF_DICT_KEYS: Array[String] = ["ingredients", "inputs"]
+const SCRIPT_VARIABLE: int = 4096     # PROPERTY_USAGE_SCRIPT_VARIABLE
+
+var failures: Array[String] = []
+var defs: Dictionary[StringName, Resource] = {}
+var text_keys: Dictionary[String, bool] = {}
+var waived_keys: Array[String] = []      # patterns (`*` allowed) of text keys known to be missing
+var waived_refs: Array[String] = []      # ids known to be unresolved
+var waived_used: int = 0
+
+
+func fail(rule: String, detail: String) -> void:
+	failures.append("fail %s %s" % [rule, detail])
+
+
+## Runs every rule. `deeds_file` is a JSON with arrays of deed ids ("" = none required).
+func run(content_dir: String, text_dir: String, deeds_file: String, waivers_file: String = "") -> void:
+	_load_waivers(waivers_file)
+	_load_text(text_dir)
+	_load_defs(content_dir)
+	_check_required_deeds(deeds_file)
+	for id: StringName in defs:
+		var res: Resource = defs[id]
+		_walk(res, str(id))
+	for id: StringName in defs:
+		var res: Resource = defs[id]
+		if res is ActorDef:
+			_check_actor(res as ActorDef)
+		elif res is TruthDef:
+			_check_truth(res as TruthDef)
+		elif res is DialogueDef:
+			_check_dialogue(res as DialogueDef)
+		elif res is RitualDef:
+			_check_ritual(res as RitualDef)
+
+
+# --- loading ---
+
+func _collect(dir_path: String, ext: String, out: Array[String]) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for sub: String in dir.get_directories():
+		_collect(dir_path.path_join(sub), ext, out)
+	for f: String in dir.get_files():
+		if f.ends_with(ext):
+			out.append(dir_path.path_join(f))
+
+
+func _load_defs(content_dir: String) -> void:
+	var files: Array[String] = []
+	_collect(content_dir, ".tres", files)
+	files.sort()
+	var first_path: Dictionary[StringName, String] = {}
+	for path: String in files:
+		var res: Resource = load(path)
+		if res == null:
+			fail("load_failed", path)
+			continue
+		var raw: Variant = res.get("id")
+		if raw == null:
+			continue                      # tuning resources and other id-less files are not indexed
+		var id: StringName = StringName(str(raw))
+		if id == &"":
+			fail("empty_id", path)
+			continue
+		if defs.has(id):
+			fail("duplicate_id", "%s in %s and %s" % [id, first_path[id], path])
+			continue
+		defs[id] = res
+		first_path[id] = path
+
+
+func _load_text(text_dir: String) -> void:
+	var files: Array[String] = []
+	_collect(text_dir, ".csv", files)
+	for path: String in files:
+		var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+		if f == null:
+			fail("text_unreadable", path)
+			continue
+		var header: PackedStringArray = f.get_csv_line()
+		if header.is_empty() or header[0] != "keys":
+			fail("text_header", "%s: first column must be `keys`" % path)
+			continue
+		while not f.eof_reached():
+			var row: PackedStringArray = f.get_csv_line()
+			if row.size() > 0 and not row[0].is_empty():
+				if text_keys.has(row[0]):
+					fail("text_key_duplicate", "%s in %s" % [row[0], path])
+				text_keys[row[0]] = true
+
+
+func _load_waivers(path: String) -> void:
+	if path.is_empty() or not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		var d: Dictionary = parsed
+		var keys: Variant = d.get("text_keys", {})
+		if keys is Dictionary:
+			var kd: Dictionary = keys
+			for k: Variant in kd:
+				waived_keys.append(str(k))
+		var refs: Variant = d.get("references", {})
+		if refs is Dictionary:
+			var rd: Dictionary = refs
+			for k: Variant in rd:
+				waived_refs.append(str(k))
+
+
+# --- rules ---
+
+func _check_required_deeds(deeds_file: String) -> void:
+	if deeds_file.is_empty() or not FileAccess.file_exists(deeds_file):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(deeds_file))
+	if not (parsed is Dictionary):
+		fail("deeds_file", "%s is not a JSON object" % deeds_file)
+		return
+	var d: Dictionary = parsed
+	for section: Variant in d:
+		var list: Variant = d[section]
+		if str(section).begins_with("_") or not (list is Array):
+			continue
+		var ids: Array = list
+		for deed_id: Variant in ids:
+			var id: StringName = StringName(str(deed_id))
+			if not defs.has(id):
+				fail("deed_missing", "%s (%s)" % [id, section])
+			elif not (defs[id] is DeedDef):
+				fail("deed_wrong_type", "%s is not a DeedDef" % id)
+
+
+func _walk(res: Resource, owner: String) -> void:
+	for p: Dictionary in res.get_property_list():
+		var usage: int = p["usage"]
+		if (usage & SCRIPT_VARIABLE) == 0:
+			continue
+		var name: String = p["name"]
+		var v: Variant = res.get(name)
+		if name.ends_with("_key"):
+			_check_text_key(str(v), owner, name)
+		elif name in REF_SINGLE:
+			_check_ref(str(v), owner, name)
+		if v is Array:
+			var arr: Array = v
+			for item: Variant in arr:
+				if name in REF_ARRAY:
+					_check_ref(str(item), owner, name)
+				if item is Resource:
+					var sub: Resource = item
+					_walk(sub, owner)
+		elif v is Dictionary:
+			var dict: Dictionary = v
+			if name in REF_DICT_KEYS:
+				for k: Variant in dict:
+					_check_ref(str(k), owner, name)
+		elif v is Resource:
+			var child: Resource = v
+			_walk(child, owner)
+
+
+func _check_text_key(key: String, owner: String, field: String) -> void:
+	if key.is_empty() or text_keys.has(key):
+		return
+	for pattern: String in waived_keys:
+		if key.match(pattern):
+			waived_used += 1
+			return
+	fail("text_key_missing", "%s.%s = %s" % [owner, field, key])
+
+
+func _check_ref(target: String, owner: String, field: String) -> void:
+	if target.is_empty():
+		return
+	if not defs.has(StringName(target)):
+		if target in waived_refs:
+			waived_used += 1
+			return
+		fail("missing_reference", "%s.%s -> %s" % [owner, field, target])
+
+
+func _check_actor(a: ActorDef) -> void:
+	if a.can_lust and a.age_group != Enums.AgeGroup.ADULT:
+		fail("lust_not_adult", "%s can_lust but age_group is not ADULT" % a.id)
+	if a.age_group == Enums.AgeGroup.CHILD and not a.loot.is_empty():
+		fail("child_loot", "%s is a child and has loot %s" % [a.id, str(a.loot)])
+	if a.age_group == Enums.AgeGroup.CHILD:
+		for id: StringName in defs:                     # no ingredient or recipe may name a child as its source
+			var r: Resource = defs[id]
+			if r is RecipeDef and (r as RecipeDef).inputs.has(a.id):
+				fail("child_ingredient", "%s is a child used as input of %s" % [a.id, id])
+			if r is RitualDef and (r as RitualDef).ingredients.has(a.id):
+				fail("child_ingredient", "%s is a child used as ingredient of %s" % [a.id, id])
+
+
+func _check_truth(t: TruthDef) -> void:
+	if t.witness_id == &"" or t.second_source_id == &"" or t.witness_id == t.second_source_id:
+		fail("truth_sources", "%s needs two different sources (witness_id, second_source_id)" % t.id)
+
+
+func _check_dialogue(d: DialogueDef) -> void:
+	var nodes: Dictionary[StringName, DialogueNode] = {}
+	for n: DialogueNode in d.nodes:
+		nodes[n.id] = n
+	if not nodes.has(d.start_id):
+		fail("dialogue_start", "%s start_id %s is not a node" % [d.id, d.start_id])
+		return
+	var reach: Dictionary[StringName, bool] = {}
+	var todo: Array[StringName] = [d.start_id]
+	while not todo.is_empty():
+		var cur: StringName = todo.pop_back()
+		if reach.has(cur):
+			continue
+		reach[cur] = true
+		for nxt: StringName in _nexts(nodes[cur]):
+			if nxt != &"" and not nodes.has(nxt):
+				fail("dialogue_dangling", "%s node %s -> %s does not exist" % [d.id, cur, nxt])
+			elif nxt != &"":
+				todo.append(nxt)
+	for id: StringName in nodes:
+		if not reach.has(id):
+			fail("dialogue_unreachable", "%s node %s cannot be reached from %s" % [d.id, id, d.start_id])
+	# every reached node must be able to end the conversation
+	var can_end: Dictionary[StringName, bool] = {}
+	var changed: bool = true
+	while changed:
+		changed = false
+		for id: StringName in reach:
+			if can_end.has(id) or not nodes.has(id):
+				continue
+			var n: DialogueNode = nodes[id]
+			var ends: bool = n.choices.is_empty() and n.next_id == &""
+			for c: DialogueChoice in n.choices:
+				if c.next_id == &"" or can_end.has(c.next_id):
+					ends = true
+			if n.choices.is_empty() and n.next_id != &"" and can_end.has(n.next_id):
+				ends = true
+			if ends:
+				can_end[id] = true
+				changed = true
+	for id: StringName in reach:
+		if not can_end.has(id):
+			fail("dialogue_no_exit", "%s node %s has no way to end the conversation" % [d.id, id])
+
+
+func _nexts(n: DialogueNode) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if n.choices.is_empty():
+		out.append(n.next_id)
+	for c: DialogueChoice in n.choices:
+		out.append(c.next_id)
+	return out
+
+
+func _check_ritual(r: RitualDef) -> void:
+	# Stub, M3: "every ritual ingredient obtainable" needs the harvest and trade data. Existence of the
+	# ingredient ids is already checked by the reference rule; here the set is only checked to be non-negative.
+	for k: StringName in r.ingredients:
+		if r.ingredients[k] <= 0:
+			fail("ritual_ingredient_count", "%s ingredient %s has count %d" % [r.id, k, r.ingredients[k]])

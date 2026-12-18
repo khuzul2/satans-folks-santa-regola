@@ -1,0 +1,220 @@
+class_name DebugCommands
+extends RefCounted
+## Debug command registry (architecture.md 12.4), shared by the F1 console and `--cmd`.
+## Commands change state only through the public methods of the owners (Clock, Game, Soul, Rng).
+## `run_line` takes one or several commands separated by `;` and returns the output lines.
+
+## POI centres (x, z) from game-design.md section 3; used by `tp` when no PlaceDef exists.
+const POI_TABLE: Dictionary[StringName, Vector2] = {
+	&"poi_square": Vector2(0.0, 0.0), &"poi_church": Vector2(0.0, -38.0),
+	&"poi_priest_house": Vector2(-34.0, -42.0), &"poi_housekeeper": Vector2(-54.0, -18.0),
+	&"poi_rectory": Vector2(36.0, -44.0), &"poi_inn": Vector2(18.0, 92.0), &"poi_gate": Vector2(0.0, 118.0),
+	&"poi_baker": Vector2(-28.0, 20.0), &"poi_smith": Vector2(46.0, 22.0), &"poi_herbalist": Vector2(-72.0, 50.0),
+	&"poi_house_1": Vector2(-60.0, -60.0), &"poi_house_2": Vector2(64.0, -12.0), &"poi_house_3": Vector2(70.0, 52.0),
+	&"poi_house_4": Vector2(-12.0, 56.0), &"poi_house_5": Vector2(-48.0, 84.0), &"poi_house_6": Vector2(52.0, 78.0),
+	&"poi_house_7": Vector2(-88.0, 6.0), &"poi_house_8": Vector2(90.0, 18.0),
+	&"poi_crossroads": Vector2(0.0, 196.0), &"poi_manor": Vector2(296.0, 288.0),
+	&"poi_barracks": Vector2(236.0, 330.0), &"poi_miclet_crypt": Vector2(372.0, 352.0),
+	&"poi_hunter": Vector2(292.0, -268.0), &"poi_plague_cave": Vector2(28.0, -432.0),
+	&"poi_madman": Vector2(-332.0, -306.0), &"poi_arrival": Vector2(0.0, 470.0),
+}
+const SIN_NAMES: Array[String] = ["ire", "lust", "avarice", "pride"]
+const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm"]
+const HELP: Array[String] = [
+	"shadow N            set the Shadow level (1-5)",
+	"time H              set the hour, e.g. time 23.5",
+	"give ID [N]         add N (default 1) of an item",
+	"sin <ire|lust|avarice|pride> N   set a Sin (0-6)",
+	"spawn ID N          spawn N actors (needs a spawner in the scene)",
+	"tp <poi_id | x z>   teleport the player",
+	"weather <clear|fog|rain|storm>",
+	"kill [npc_id]       kill the player, or the named NPC",
+	"seed N              reseed the random streams",
+	"state               print the current state",
+	"quit                quit the game",
+	"help",
+]
+
+var errors: int = 0                    # commands that failed since creation
+var quit_requested: bool = false
+var tree: SceneTree                    # needed by tp, spawn, kill, quit; may be null in unit contexts
+
+
+func _init(scene_tree: SceneTree = null) -> void:
+	tree = scene_tree
+
+
+## Runs `a; b; c`. Every output line is returned; failing commands add lines starting with "error:".
+func run_line(line: String) -> Array[String]:
+	var out: Array[String] = []
+	for part: String in line.split(";", false):
+		var cmd: String = part.strip_edges()
+		if cmd.is_empty():
+			continue
+		out.append_array(run(cmd))
+	return out
+
+
+## Runs one command.
+func run(cmd: String) -> Array[String]:
+	var words: PackedStringArray = cmd.strip_edges().split(" ", false)
+	if words.is_empty():
+		return []
+	var name: String = words[0].to_lower()
+	var args: PackedStringArray = words.slice(1)
+	match name:
+		"help":
+			return HELP.duplicate()
+		"shadow":
+			return _shadow(args)
+		"time":
+			return _time(args)
+		"give":
+			return _give(args)
+		"sin":
+			return _sin(args)
+		"spawn":
+			return _spawn(args)
+		"tp":
+			return _tp(args)
+		"weather":
+			return _weather(args)
+		"kill":
+			return _kill(args)
+		"seed":
+			return _seed(args)
+		"state":
+			return state_lines()
+		"quit":
+			quit_requested = true
+			if tree != null:
+				tree.quit()
+			return ["quit"]
+	return _fail("unknown command '%s' (try help)" % name)
+
+
+## One-line summary of the state the commands touch; the proof of `--cmd` runs.
+func state_lines() -> Array[String]:
+	var items: PackedStringArray = []
+	for k: StringName in Game.state.player.items:
+		items.append("%s:%d" % [k, Game.state.player.items[k]])
+	var p: Vector3 = Game.state.player.position
+	return ["state hour=%.2f day=%d weather=%s shadow=%d sins=%s items=[%s] pos=(%.1f,%.1f,%.1f) seed=%d" % [
+		Clock.now_hours(), Clock.day(), WEATHER_NAMES[int(Game.state.time.weather)], Soul.shadow(),
+		str(Game.state.run.sins), ", ".join(items), p.x, p.y, p.z, Game.state.valley.world_seed]]
+
+
+func _fail(msg: String) -> Array[String]:
+	errors += 1
+	return ["error: " + msg]
+
+
+func _int_arg(args: PackedStringArray, idx: int, out: Array[int]) -> bool:
+	if idx >= args.size() or not args[idx].is_valid_int():
+		return false
+	out.append(args[idx].to_int())
+	return true
+
+
+func _shadow(args: PackedStringArray) -> Array[String]:
+	var v: Array[int] = []
+	if not _int_arg(args, 0, v) or v[0] < 1 or v[0] > 5:
+		return _fail("usage: shadow N (1-5)")
+	Soul.debug_set_shadow(v[0])
+	return ["shadow = %d" % Soul.shadow()]
+
+
+func _time(args: PackedStringArray) -> Array[String]:
+	if args.is_empty() or not args[0].is_valid_float():
+		return _fail("usage: time H (0-24, e.g. 23.5)")
+	var h: float = args[0].to_float()
+	if h < 0.0 or h > 24.0:
+		return _fail("time must be 0-24")
+	Clock.set_hour(h)
+	return ["time = %.2f" % Clock.now_hours()]
+
+
+func _give(args: PackedStringArray) -> Array[String]:
+	if args.is_empty():
+		return _fail("usage: give ID [N]")
+	var n: Array[int] = []
+	if args.size() > 1 and not _int_arg(args, 1, n):
+		return _fail("N must be a whole number")
+	var count: int = 1 if n.is_empty() else n[0]
+	if count <= 0:
+		return _fail("N must be above 0")
+	var id: StringName = StringName(args[0])
+	Game.add_item(id, count)
+	var note: String = "" if Content.has_def(id) else " (no such item in content; added anyway)"
+	return ["gave %d x %s, now %d%s" % [count, id, Game.state.player.items[id], note]]
+
+
+func _sin(args: PackedStringArray) -> Array[String]:
+	var idx: int = SIN_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
+	var v: Array[int] = []
+	if idx < 0 or not _int_arg(args, 1, v) or v[0] < 0 or v[0] > 6:
+		return _fail("usage: sin <ire|lust|avarice|pride> N (0-6)")
+	Soul.debug_set_sin(idx as Enums.Sin, v[0])
+	return ["sin %s = %d" % [SIN_NAMES[idx], Soul.sin_value(idx as Enums.Sin)]]
+
+
+func _spawn(args: PackedStringArray) -> Array[String]:
+	var v: Array[int] = []
+	if args.is_empty() or (args.size() > 1 and not _int_arg(args, 1, v)):
+		return _fail("usage: spawn ID N")
+	var count: int = 1 if v.is_empty() else v[0]
+	if tree != null:
+		for n: Node in tree.get_nodes_in_group(&"debug_spawner"):
+			if n.has_method(&"debug_spawn"):
+				n.call(&"debug_spawn", StringName(args[0]), count)
+				return ["spawned %d x %s" % [count, args[0]]]
+	return ["spawn: not available yet (no spawner in the scene)"]
+
+
+func _tp(args: PackedStringArray) -> Array[String]:
+	var target: Vector3 = Vector3.ZERO
+	if args.size() == 1:
+		var id: StringName = StringName(args[0])
+		var place: PlaceDef = Content.place(id) if Content.has_def(id) else null
+		if place != null:
+			target = place.position
+		elif POI_TABLE.has(id):
+			target = Vector3(POI_TABLE[id].x, 0.0, POI_TABLE[id].y)
+		else:
+			return _fail("unknown place '%s'" % id)
+	elif args.size() == 2 and args[0].is_valid_float() and args[1].is_valid_float():
+		target = Vector3(args[0].to_float(), 0.0, args[1].to_float())
+	else:
+		return _fail("usage: tp <poi_id> | tp x z")
+	Game.state.player.position = target
+	if tree != null:
+		var node: Node3D = tree.get_first_node_in_group(GroupNames.PLAYER) as Node3D
+		if node != null:
+			node.global_position = target + Vector3(0.0, 1.0, 0.0)   # 1 m up; the ground catches the player
+	return ["tp to (%.1f, %.1f, %.1f)" % [target.x, target.y, target.z]]
+
+
+func _weather(args: PackedStringArray) -> Array[String]:
+	var idx: int = WEATHER_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: weather <clear|fog|rain|storm>")
+	Clock.debug_set_weather(idx as Enums.Weather)
+	return ["weather = %s" % WEATHER_NAMES[idx]]
+
+
+func _kill(args: PackedStringArray) -> Array[String]:
+	if args.is_empty():
+		Game.set_wounds(9, 0.0)
+		Game.end_run(Enums.RunEnd.DEATH)
+		return ["player killed"]
+	Game.kill_npc(StringName(args[0]), &"player", 0)
+	return ["killed %s" % args[0]]
+
+
+func _seed(args: PackedStringArray) -> Array[String]:
+	var v: Array[int] = []
+	if not _int_arg(args, 0, v):
+		return _fail("usage: seed N")
+	Game.state.valley.world_seed = v[0]
+	Rng.configure(v[0], Game.state.valley.run_number)
+	return ["seed = %d" % v[0]]

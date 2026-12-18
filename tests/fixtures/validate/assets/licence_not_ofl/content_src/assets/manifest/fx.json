@@ -1,0 +1,22 @@
+{
+ "role": "fx",
+ "entries": [
+  {
+   "id": "fx-font",
+   "source": "ofl_font",
+   "page": "https://example.org/f",
+   "author": "A",
+   "license": "All rights reserved",
+   "ofl_path": "assets/f/OFL.txt",
+   "date_read": "2026-01-01",
+   "purpose": "p",
+   "downloads": [
+    {
+     "url": "https://example.org/f.ttf",
+     "path": "assets/f/f.bin",
+     "sha256": "eac2a5a0837a324061f4b038b4c0af8c011bf9c47b595cda9459fd9c90651623"
+    }
+   ]
+  }
+ ]
+}

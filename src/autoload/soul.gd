@@ -89,3 +89,20 @@ func modifier(stat: StringName) -> float:
 		push_error("Soul.modifier: unknown stat '%s'" % stat)
 		return 1.0
 	return 1.0   # M3-03
+
+
+# --- DEBUG ONLY (M0-15): entry points for the debug console (architecture.md 12.4). M3-03 keeps or replaces them. ---
+
+## DEBUG ONLY. Sets the Shadow level directly (points follow the thresholds) and announces it.
+func debug_set_shadow(level: int) -> void:
+	var rules: ShadowTuning = load("res://content/rules/shadow.tres") as ShadowTuning
+	var old_level: int = shadow()
+	var lv: int = clampi(level, rules.start_level, rules.max_level)
+	Game.state.run.shadow_start = lv
+	Game.state.run.shadow_points = ShadowRules.points_for_level(lv, rules)
+	Bus.shadow_changed.emit(old_level, lv)
+
+
+## DEBUG ONLY. Sets one Sin to `value` (0 to 6).
+func debug_set_sin(sin_id: Enums.Sin, value: int) -> void:
+	Game.state.run.sins[int(sin_id)] = clampi(value, 0, 6)

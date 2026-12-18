@@ -1,0 +1,18 @@
+{
+ "role": "fx",
+ "entries": [
+  {
+   "id": "fx-lib",
+   "source": "library",
+   "pack": "pk",
+   "commit": "abc",
+   "paths": [
+    "m/*.bin"
+   ],
+   "purpose": "p",
+   "files": {
+    "m/x.bin": "eac2a5a0837a324061f4b038b4c0af8c011bf9c47b595cda9459fd9c90651623"
+   }
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+{
+ "_comment": "Every deed of game-design.md section 6 (standing only) and section 10 (Shadow points) must be defined once in content/deeds/.",
+ "section_6": [
+  "deed_errand", "deed_mass", "deed_seen_bloody", "deed_trespass", "deed_theft",
+  "deed_trait_exposed", "deed_violence", "deed_gossip", "deed_interrogated", "deed_body_found"
+ ],
+ "section_10": [
+  "deed_truth", "deed_ritual_first", "deed_ritual_new", "deed_ritual_repeat", "deed_crypt_opened",
+  "deed_book_taken", "deed_relic_taken", "deed_miclet_bargain", "deed_miclet_woken", "deed_cave_unsealed",
+  "deed_cultist_awakened", "deed_murder", "deed_murder_key", "deed_murder_child", "deed_execution_ire",
+  "deed_offering"
+ ]
+}

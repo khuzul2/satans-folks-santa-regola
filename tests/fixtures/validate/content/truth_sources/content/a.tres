@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="TruthDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/truth_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"tru_a"
+witness_id = &"npc_x"
+second_source_id = &"npc_x"
+journal_key = &"FX_OK"

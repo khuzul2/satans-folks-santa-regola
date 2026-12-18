@@ -363,7 +363,8 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
 
 def report(res: Result, quiet: bool = False) -> None:
     lines = res.text.splitlines()
-    interesting = [ln for ln in lines if "[TEST] fail" in ln or "[TEST] done" in ln or "[PARSE]" in ln]
+    interesting = [ln for ln in lines if "[TEST] fail" in ln or "[TEST] done" in ln or "[PARSE]" in ln
+                   or "[CONTENT]" in ln or "[ASSETS]" in ln]
     if not interesting:
         interesting = lines[-4:]
     verdict = "PASS" if res.ok else "FAIL"
@@ -470,7 +471,11 @@ def cmd_check(a: argparse.Namespace) -> int:
                                        a.timeout or 180, required=["[PARSE] done"], quiet=True))
     if ok and (ROOT / "tools/validate/content.tscn").exists():
         ok = step("content", run_process("check-content", godot_argv(True, 20000, "res://tools/validate/content.tscn", []),
-                                         a.timeout or 180, quiet=True))
+                                         a.timeout or 180, patterns=FAIL_PATTERNS + ["[CONTENT] fail"],
+                                         required=["[CONTENT] done errors=0 "], quiet=True))
+        if ok:   # each rule must still catch its deliberately broken sample (tests/fixtures/validate/content)
+            ok = step("content fixtures", run_process("check-content-fx", godot_argv(True, 20000, "res://tools/validate/content.tscn", ["--fixtures"]),
+                                                      a.timeout or 180, required=["[CONTENT] fixtures done"], quiet=True))
     for suite in ("unit", "integration"):
         if ok:
             ok = step(f"test {suite}", cmd_test(a, quiet=True, suite=suite))
@@ -481,7 +486,12 @@ def cmd_check(a: argparse.Namespace) -> int:
     assets = ROOT / "tools/validate/assets.py"
     if ok and assets.exists():
         ok = step("assets", run_process("check-assets", [sys.executable, "-I", str(assets)], a.timeout or 180,
-                                        patterns=["Traceback (most recent call last)"], quiet=True))
+                                        patterns=["Traceback (most recent call last)", "[ASSETS] fail"],
+                                        required=["[ASSETS] done errors=0 "], quiet=True))
+        if ok:   # each rule must still catch its deliberately broken sample (tests/fixtures/validate/assets)
+            ok = step("assets fixtures", run_process("check-assets-fx", [sys.executable, "-I", str(assets), "--fixtures"],
+                                                     a.timeout or 180, patterns=["Traceback (most recent call last)"],
+                                                     required=["[ASSETS] fixtures done"], quiet=True))
     total = time.time() - t0
     print("[gd] check summary: " + ", ".join(f"{n}={'ok' if s else 'FAIL'}" for n, s in steps))
     print(f"[gd] check {'PASSED' if ok else 'FAILED'} in {total:.1f}s" + ("" if total < 180 else "  (over the 3 minute target)"))
