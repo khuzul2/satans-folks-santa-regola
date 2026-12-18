@@ -87,6 +87,17 @@ def load_manifests(root: Path, rep: Report) -> list[tuple[str, dict]]:
         if not isinstance(entries, list):
             rep.fail("manifest_json", f"{f.name}: expected a list of entries or {{\"entries\": [...]}}")
             continue
+        if isinstance(data, dict) and isinstance(data.get("made"), list):
+            # Shorthand: {"made": [{id, script, recipe, paths: [globs]}]} = made entries.
+            for m in data["made"]:
+                if not isinstance(m, dict):
+                    continue
+                e = dict(m)
+                e.setdefault("source", "made")
+                e.setdefault("purpose", str(m.get("shader_uses") or m.get("id")))
+                if "paths" in e and "files" not in e:
+                    e["files"] = sorted({p.relative_to(root).as_posix() for g in e["paths"] for p in root.glob(g)})
+                entries = entries + [e]
         for i, e in enumerate(entries):
             if not isinstance(e, dict):
                 rep.fail("manifest_json", f"{f.name}[{i}]: entry is not an object")
