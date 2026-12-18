@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="LightKey" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/light_key.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"lit_w_fog"
+visibility_mul = 0.5
+volumetric_mul = 1.5
+sun_energy_mul = 0.7
+sky_energy_mul = 0.9
+wind_strength = 0.3
+fog_tint = Color(0.5490, 0.5922, 0.6275, 1)
+fog_tint_mix = 0.3
