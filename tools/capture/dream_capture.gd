@@ -1,0 +1,81 @@
+extends Node
+## M1-12: captures of the Dream World as the player sees it: the real game, the bed, the fade, the Dream.
+## `python tools/gd.py capture dream_capture --out captures/m1-12/dream`
+
+const MAIN: String = "res://scenes/main.tscn"
+const SETTLE_FRAMES: int = 90
+
+var _out: String = ""
+var _main: GameMain
+var _dream: DreamWorld
+var _shots: int = 0
+
+
+func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			_out = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
+	add_child(_main)
+	while not _main.is_ready_to_play:
+		await get_tree().process_frame
+	_main.opening.fade_out_s = 0.1
+	_main.opening.fade_in_s = 0.1
+	WorldEnvironmentController.current().force_state(Enums.Weather.CLEAR, 0)
+	_main.sleep_spot.interactable.trigger(_main.player)
+	for i: int in range(600):
+		await get_tree().process_frame
+		if _main.opening.dream_node is DreamWorld:
+			break
+	_dream = _main.opening.dream_node as DreamWorld
+	_dream.idle_timeout_s = 100000.0
+	await _frames(SETTLE_FRAMES)
+	await _shot("nave_from_entry")
+	await _stand(Vector3(-1.0, 0.0, -8.0), -1.3, 0.0)
+	await _shot("nave_midway")
+	await _stand(Vector3(-0.2, 0.0, -5.2), 0.0, 0.0, Vector3(-2.6, 0.55, -8.0))
+	await _shot("station_pew")
+	await _stand(Vector3(0.0, 0.0, -17.6), 0.0, -0.3, Vector3(0.0, 1.9, -20.0))
+	await _shot("station_font")
+	await _stand(Vector3(0.0, 0.0, -31.0), 0.0, 0.0, Vector3(0.0, 0.7, -34.0))
+	await _shot("station_altar")
+	await _stand(Vector3(0.0, 0.0, -28.5), 0.0, 1.1)
+	await _shot("tower_looking_up")
+	await _stand(Vector3(2.0, 0.0, -2.0), 3.0, 0.2)
+	await _shot("looking_back_to_entry")
+	_dream.skip()
+	print("[CAPTURE] done shots=%d" % _shots)
+	get_tree().quit()
+
+
+## Stands the player at `at` (relative to the Dream), turned `yaw`; looks at `look_at` (relative) or tilts by `pitch`.
+func _stand(at: Vector3, yaw: float, pitch: float, look_at: Vector3 = Vector3.INF) -> void:
+	var p: Player = _main.player
+	p.velocity = Vector3.ZERO
+	p.global_position = _dream.global_position + at + Vector3(0.0, 0.1, 0.0)
+	p.rotation.y = yaw
+	p.head.rotation.x = pitch
+	await _frames(4)
+	if look_at != Vector3.INF:
+		var d: Vector3 = (_dream.global_position + look_at) - p.camera.global_position
+		p.rotation.y = atan2(-d.x, -d.z)
+		p.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	await _frames(40)
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await get_tree().process_frame
+
+
+func _shot(shot_name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	img.save_png("%s/%s.png" % [_out, shot_name])
+	_shots += 1
+	print("[CAPTURE] shot %s %dx%d" % [shot_name, img.get_width(), img.get_height()])

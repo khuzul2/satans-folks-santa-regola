@@ -1,6 +1,6 @@
 extends TestCase
 ## PM1-01: the game shell. New game -> 18:30 on the south road; the bed starts the dream (clock held,
-## placeholder up); finishing it wakes the player on day 1 at 05:00 in the village; pausing stops the clock.
+## the Dream up); finishing it wakes the player on day 1 at 05:00 in the village; pausing stops the clock.
 
 const MAIN: String = "res://scenes/main.tscn"
 const DT: float = 1.0 / 60.0
@@ -70,11 +70,10 @@ func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
 	assert_eq(op.stage, OpeningDirector.Stage.DREAM)
 	assert_true(Clock.is_held(), "clock held during the dream")
 	assert_eq(Game.state.time.held_by, &"dream")
-	assert_true(op.dream_node is DreamPlaceholder, "placeholder shown")
-	assert_almost(_main.fade.alpha(), 1.0, 0.01, "screen black")
-	var dream: DreamPlaceholder = op.dream_node as DreamPlaceholder
-	for i: int in range(dream.line_count()):
-		dream.advance()
+	assert_true(op.dream_node is DreamWorld, "the real Dream is up, not the placeholder")
+	assert_false(op.used_placeholder)
+	var dream: DreamWorld = op.dream_node as DreamWorld
+	dream.skip()      # the three stations are proved in tests/integration/world/test_dream.gd
 	await _frames(40)
 	assert_eq(op.stage, OpeningDirector.Stage.DONE)
 	assert_eq(Clock.day(), 1)
@@ -89,9 +88,8 @@ func test_sleep_runs_dream_then_wakes_at_dawn_in_the_village() -> void:
 func test_a_second_sleep_does_nothing() -> void:
 	_main.sleep_spot.interactable.trigger(_main.player)
 	await _frames(40)
-	var dream: DreamPlaceholder = _main.opening.dream_node as DreamPlaceholder
-	for i: int in range(dream.line_count()):
-		dream.advance()
+	var dream: DreamWorld = _main.opening.dream_node as DreamWorld
+	dream.skip()
 	await _frames(40)
 	_main.opening.begin_sleep()
 	await _frames(5)

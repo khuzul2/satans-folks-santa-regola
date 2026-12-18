@@ -66,9 +66,12 @@ func _play_dream() -> void:
 	dream_node = node
 	host.add_child(node)
 	if real:
+		if node.has_method(&"enter"):
+			node.call(&"enter", player)      # the Dream moves the player in and gives them the controls
 		await fade.fade_to(0.0, fade_in_s)
 	await Signal(node, &"finished")
 	if real:
+		player.feed(PlayerCommand.new())     # no walking while the screen goes dark again
 		await fade.fade_to(1.0, fade_out_s)
 	dream_node = null
 	node.queue_free()
