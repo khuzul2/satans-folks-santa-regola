@@ -1,15 +1,60 @@
 extends Node
-## Autoload Audio (architecture.md 5). Stub: the API of 5.2, no sound yet (M1-14).
+## Autoload Audio (architecture.md 5). Thin: builds the pool, the ambience director, the bell tower and the
+## footstep player from src/audio/ and routes the public API to them. Every Player that enters the tree
+## gets its footsteps played.
 
 var last_cue: StringName = &""       # for tests
 var last_bark: StringName = &""
+var tuning: AudioTuning
+var pool: AudioPool
+var ambience: AmbienceDirector
+var bells: BellTower
+var footsteps: FootstepPlayer
+
+
+func _ready() -> void:
+	tuning = load(AudioTuning.PATH) as AudioTuning
+	pool = AudioPool.new()
+	pool.name = "Pool"
+	add_child(pool)
+	pool.setup(tuning)
+	ambience = AmbienceDirector.new()
+	ambience.name = "Ambience"
+	ambience.setup(tuning, pool)
+	add_child(ambience)
+	bells = BellTower.new()
+	bells.name = "Bells"
+	bells.setup(pool, tuning)
+	add_child(bells)
+	footsteps = FootstepPlayer.new()
+	footsteps.name = "Footsteps"
+	footsteps.setup(pool, tuning)
+	add_child(footsteps)
+	get_tree().node_added.connect(_on_node_added)
 
 
 func play_at(cue_id: StringName, position: Vector3) -> void:
 	last_cue = cue_id
-	Log.info(&"audio", &"play_at", {"cue": cue_id, "pos": position})   # M1-14
+	Log.info(&"audio", &"play_at", {"cue": cue_id, "pos": position})
+	if not Content.has_def(cue_id):
+		Log.warn(&"audio", &"missing_cue", {"cue": cue_id})
+		return
+	var cue: AudioCue = Content.get_def(cue_id) as AudioCue
+	if cue != null:
+		pool.play(cue, position)
 
 
 func bark(actor_id: StringName, bark_id: StringName) -> void:
 	last_bark = bark_id
-	Log.info(&"audio", &"bark", {"actor": actor_id, "bark": bark_id})   # M1-14
+	Log.info(&"audio", &"bark", {"actor": actor_id, "bark": bark_id})   # M1-14c (barks)
+
+
+## The listener is under a roof (interiors call this): rain on the roof instead of on the ground, muffled beds.
+func set_indoors(value: bool) -> void:
+	ambience.set_indoors(value)
+
+
+func _on_node_added(node: Node) -> void:
+	var p: Player = node as Player
+	if p != null:
+		footsteps.connect_player(p)

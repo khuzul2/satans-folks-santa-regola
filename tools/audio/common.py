@@ -183,3 +183,27 @@ def export(name: str, x: np.ndarray, target_lufs: float, peak_ceiling_db: float 
 
 def entry(name: str, script: str, recipe: dict, purpose: str) -> dict:
     return {"id": name, "source": "made", "script": script, "recipe": recipe, "purpose": purpose}
+
+
+# ---------------------------------------------------------------- short-term loudness for one-shots
+
+def momentary_max(x: np.ndarray) -> float:
+    """Loudest 400 ms K-weighted window (ungated, zero-padded below 400 ms), in LUFS.
+
+    The level measure for placed one-shots (steps, doors, calls), which are too short for gating.
+    """
+    y = k_weight(np.asarray(x, dtype=np.float64))
+    block = int(0.4 * SR)
+    hop = int(0.05 * SR)
+    y = np.concatenate([np.zeros(block - hop), y, np.zeros(block)])
+    cs = np.concatenate([[0.0], np.cumsum(y * y)])
+    starts = np.arange(0, len(y) - block + 1, hop)
+    ms = (cs[starts + block] - cs[starts]) / block
+    return float(-0.691 + 10 * np.log10(max(ms.max(), 1e-14)))
+
+
+def soft_limit(y: np.ndarray, ceil_db: float) -> np.ndarray:
+    ceil = 10 ** (ceil_db / 20)
+    th = 0.6 * ceil
+    a = np.abs(y)
+    return np.where(a > th, np.sign(y) * (th + (ceil - th) * np.tanh((a - th) / (ceil - th))), y)

@@ -1,6 +1,6 @@
 extends CaptureRunner
 ## Look-development room. Args: --scene=res://x.tscn (subject at the origin instead of spheres),
-## --hours=7,12,19,23 (one shot per hour; default one shot at --hour).
+## --hours=7,12,19,23 (one shot per hour; default one shot at --hour), --cam=x,y,z --look=x,y,z [--fov=] (explicit camera with --scene).
 
 var _hours: Array[float] = []
 
@@ -23,6 +23,12 @@ func _build_scene() -> void:
 			return
 		var box: AABB = subject_aabb(subject)
 		frame_box(box, Vector3(0.45, 0.25, 1.0), 1.25)
+		var cam_text: String = arg("cam", "")
+		if cam_text != "":
+			# --cam=x,y,z --look=x,y,z [--fov=deg]: explicit camera instead of the framed one
+			var look_text: String = arg("look", "0,1,0")
+			point_camera(_vec3(cam_text), _vec3(look_text), arg("fov", "55").to_float())
+			camera.near = 0.05
 	else:
 		_add_spheres()
 		point_camera(Vector3(0.0, 1.5, 6.5), Vector3(0.0, 0.8, 0.0), 55.0)
@@ -42,6 +48,13 @@ func _build_scene() -> void:
 	glow.emission = Color.html("#D98A3A")
 	glow.emission_energy_multiplier = 4.0
 	CaptureDemo.mesh(world_root, glass, glow, lantern.position, "LanternBody")
+
+
+static func _vec3(text: String) -> Vector3:
+	var parts: PackedStringArray = text.split(",")
+	if parts.size() != 3:
+		return Vector3.ZERO
+	return Vector3(parts[0].to_float(), parts[1].to_float(), parts[2].to_float())
 
 
 func _add_spheres() -> void:

@@ -1,238 +1,1428 @@
-[
-  {
-    "id": "bell_full",
-    "purpose": "Full church-bell stroke: hours, Mass, Vespers, Compline, alarm. Long inharmonic tail.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "partial_ratios": [
-        0.5,
-        1.0,
-        1.183,
-        1.506,
-        2.0,
-        2.514,
-        2.662,
-        3.011,
-        4.166,
-        5.433,
-        6.796,
-        8.215
+{
+  "role": "audio",
+  "entries": [
+    {
+      "id": "bell_full",
+      "source": "made",
+      "script": "tools/audio/synth_bell.py",
+      "recipe": {
+        "prime_hz": 196.0,
+        "seconds": 16.0,
+        "softness": 0.0,
+        "seed": 1101,
+        "partial_ratios": [
+          0.5,
+          1.0,
+          1.183,
+          1.506,
+          2.0,
+          2.514,
+          2.662,
+          3.011,
+          4.166,
+          5.433,
+          6.796,
+          8.215
+        ],
+        "target_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Full church-bell stroke: hours, Mass, Vespers, Compline, alarm. Long inharmonic tail."
+    },
+    {
+      "id": "bell_midnight",
+      "source": "made",
+      "script": "tools/audio/synth_bell.py",
+      "recipe": {
+        "prime_hz": 196.0,
+        "seconds": 14.0,
+        "softness": 0.7,
+        "seed": 1102,
+        "partial_ratios": [
+          0.5,
+          1.0,
+          1.183,
+          1.506,
+          2.0,
+          2.514,
+          2.662,
+          3.011,
+          4.166,
+          5.433,
+          6.796,
+          8.215
+        ],
+        "target_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Single softer stroke for midnight and for every Shadow rise (one bell stroke)."
+    },
+    {
+      "id": "drone_layer_1",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 1,
+        "seed": 2001,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 1 stem: one distant dark low string (D2), almost nothing."
+    },
+    {
+      "id": "drone_layer_2",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 2,
+        "seed": 2002,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 2 stem: a fifth and a second string a hair off the octave, 0.125 Hz beating."
+    },
+    {
+      "id": "drone_layer_3",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 3,
+        "seed": 2003,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 3 stem: dissonant minor second against the root, first sub-60 Hz rumble."
+    },
+    {
+      "id": "drone_layer_4",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 4,
+        "seed": 2004,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 4 stem: tritone string, slow trompette rasp (1.5/s), faster beating, sub rumble."
+    },
+    {
+      "id": "drone_layer_5",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 5,
+        "seed": 2005,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 5 stem: minor-second cluster, accented rasp (3/s), brighter bowing, stronger sub."
+    },
+    {
+      "id": "drone_layer_6",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "layer": 6,
+        "seed": 2006,
+        "root_hz": 73.416,
+        "target_lufs": -30.0,
+        "stacking": "stems; play layers 1..Shadow together",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Shadow 6 stem: wailing major seventh, dense irregular rasp, strongest sub. Densest layer."
+    },
+    {
+      "id": "fire_loop",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3004,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Hearth or brazier fire: low roar with flutter, clustered crackle and pops."
+    },
+    {
+      "id": "rain_ground",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3003,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Rain on mud and leaves: softer patter, low thumps, branch drips."
+    },
+    {
+      "id": "rain_roof",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3002,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Rain on a roof: dense hiss with hard tile patter and a few plank drops."
+    },
+    {
+      "id": "river",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3005,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "River or mill race: broad rush with gurgling bands."
+    },
+    {
+      "id": "rumble",
+      "source": "made",
+      "script": "tools/audio/synth_drone.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seeds": [
+          2100,
+          2101
+        ],
+        "tones_hz": [
+          36.7,
+          30.9
+        ],
+        "band_hz": [
+          14,
+          55
+        ],
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Subterranean sub-60 Hz layer, louder near crypts and the cave."
+    },
+    {
+      "id": "wind_bed",
+      "source": "made",
+      "script": "tools/audio/synth_ambience.py",
+      "recipe": {
+        "loop_seconds": 40.0,
+        "seed": 3001,
+        "target_lufs": -30.0,
+        "method": "FFT-shaped periodic noise, wrapped events",
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "purpose": "Wind through the valley: gusting low and mid bands, a faint drifting whistle."
+    },
+    {
+      "id": "lib-auldhame",
+      "source": "library",
+      "pack": "auldhame",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-1_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-2_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-1_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-2_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_tree_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_storm-1_ambient.mp3",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_storm-2_ambient.mp3",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_crow_oneshot.mp3",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_bird-in-tree_oneshot.mp3",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_dog_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-1_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-2_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-3_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-7_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-creaky_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-heavy_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-locked_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-cemetery_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-hall_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor-latch_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_keys_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_lock-break_oneshot.mp3",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_chain-unlock_oneshot.mp3"
       ],
-      "peak_ceiling_dbfs": -6.0,
-      "prime_hz": 196.0,
-      "seconds": 16.0,
-      "seed": 1101,
-      "softness": 0.0,
-      "target_lufs": -20.0
+      "purpose": "Forest/outdoor/storm beds, crows, dog, doors, gates, locks, keys, trapdoor (AD 11)",
+      "files": {
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-1_ambient.mp3": "91911b5e0b98b01e1ab6547250463f799741738d7094c845586607adf99bf07a",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-2_ambient.mp3": "3ea7067ebb9a7062f2e98ec4113578301cd4cd68e5cc505ad2b2b30890ce365d",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-1_ambient.mp3": "136d792a5865e01b739186b993beb71356b9af76d05338b670cd2c0a2cc109da",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-2_ambient.mp3": "c86c4e4a1b55b77a48c8edc64a941b8bce8bd6070185fbbc4562e922e34abb1a",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_storm-1_ambient.mp3": "bafc3cd5e644e26210202032603ab33ce698a340be44935726e1362194ed715b",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_storm-2_ambient.mp3": "6cafb1d6c3b5039db68384121992d0ccd766503cc24237ed2d805b19dab67a0f",
+        "sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_tree_ambient.mp3": "4921920906b7b2741e61d732a7c5f349ba38c8726ff1018f391f08ecabafddcc",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_bird-in-tree_oneshot.mp3": "dbc4a00483b2f2183a9e8c7ac75c3c5ebdf094141ba1efadc971d1d809878469",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_crow_oneshot.mp3": "c7afd554ea49e9fa2776e8b39c296853fe4ace4d49818d32570d695e279ea270",
+        "sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_dog_oneshot.mp3": "feaffa6f194bdbdeb468fad45142cefc3b0833770b1fe8534d566a88ae14c323",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_chain-unlock_oneshot.mp3": "27b415cb8501bab5bea378e2b57dfbbcfbf569c8c2ad33da2586b65391580ced",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-1_oneshot.mp3": "77ff28517f918f8aad2a869ad2ee8c30af207e952930110984192f1a5217c1c4",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-2_oneshot.mp3": "4ff564790a25f530ea73efe4d79e26cf7a17f40c8f26db2159c2a6c2b5b4129c",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-3_oneshot.mp3": "35e0163cc9377aaedd72caf3c0bf71290271783ce9a12fa83c60d838db942342",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-7_oneshot.mp3": "5da6e27d311998666a7f4a1303ba34e0fcf6f0528541538a0214cf2fc985a154",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-creaky_oneshot.mp3": "c870af240104b2859e4a2d044e58e389838b36e215f7cc7bc24d6964bb9c79d2",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-heavy_oneshot.mp3": "3460dcb024a55a576d4e92aa9d9e2e729018b3a19b7f417331b0fe9c43f21c6e",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-locked_oneshot.mp3": "4cd2774f6051f2cc547b575f43a242492b6fc6c1c3a7428341fc849cc86dfe12",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-cemetery_oneshot.mp3": "d2e8866c116f402c7d5228c190a126bfec385c4107daebdb991ffb6c1c7bd356",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-hall_oneshot.mp3": "c2739713aef9fdc69608244b0891e3ad918fd7151f2aa41c89c7514c85986670",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_keys_oneshot.mp3": "0f9ae81692edd01a744c4c8f5b3c6918934a6a72de9910938c51ceb46a038f99",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_lock-break_oneshot.mp3": "c3a131489901bb3f0b9b302b16d24f487ec070a0d87a399f67630127c6564b2f",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor-latch_oneshot.mp3": "0b03bef92b92845f111021080fb32a5a3718a38729ae99f09c50f66819460f77",
+        "sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor_oneshot.mp3": "5084bb8a8cda04317b6fec62d436b66e5d4987db7c275731bfab1e8585cfcb6e"
+      },
+      "godot_ignore": true
     },
-    "script": "tools/audio/synth_bell.py",
-    "source": "made"
-  },
-  {
-    "id": "bell_midnight",
-    "purpose": "Single softer stroke for midnight and for every Shadow rise (one bell stroke).",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "partial_ratios": [
-        0.5,
-        1.0,
-        1.183,
-        1.506,
-        2.0,
-        2.514,
-        2.662,
-        3.011,
-        4.166,
-        5.433,
-        6.796,
-        8.215
+    {
+      "id": "lib-owlishmedia-sound-effects",
+      "source": "library",
+      "pack": "owlishmedia-sound-effects",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/ambience/owlishmedia-sound-effects/recorded_sfx-ambience_owlishmedia-sound-effects_night-crickets-ambience-on-rural-property_ambient.ogg"
       ],
-      "peak_ceiling_dbfs": -6.0,
-      "prime_hz": 196.0,
-      "seconds": 14.0,
-      "seed": 1102,
-      "softness": 0.7,
-      "target_lufs": -20.0
+      "purpose": "Night crickets bed",
+      "files": {
+        "sound_effects/ambience/owlishmedia-sound-effects/recorded_sfx-ambience_owlishmedia-sound-effects_night-crickets-ambience-on-rural-property_ambient.ogg": "dc0545a9e983e45139caf4333d226d2425c78e840461ba38a14e75e2532c34db"
+      },
+      "godot_ignore": true
     },
-    "script": "tools/audio/synth_bell.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_1",
-    "purpose": "Shadow 1 stem: one distant dark low string (D2), almost nothing.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 1,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2001,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_2",
-    "purpose": "Shadow 2 stem: a fifth and a second string a hair off the octave, 0.125 Hz beating.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 2,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2002,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_3",
-    "purpose": "Shadow 3 stem: dissonant minor second against the root, first sub-60 Hz rumble.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 3,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2003,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_4",
-    "purpose": "Shadow 4 stem: tritone string, slow trompette rasp (1.5/s), faster beating, sub rumble.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 4,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2004,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_5",
-    "purpose": "Shadow 5 stem: minor-second cluster, accented rasp (3/s), brighter bowing, stronger sub.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 5,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2005,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "drone_layer_6",
-    "purpose": "Shadow 6 stem: wailing major seventh, dense irregular rasp, strongest sub. Densest layer.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "layer": 6,
-      "loop_seconds": 40.0,
-      "root_hz": 73.416,
-      "seed": 2006,
-      "stacking": "stems; play layers 1..Shadow together",
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "fire_loop",
-    "purpose": "Hearth or brazier fire: low roar with flutter, clustered crackle and pops.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "method": "FFT-shaped periodic noise, wrapped events",
-      "seed": 3004,
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_ambience.py",
-    "source": "made"
-  },
-  {
-    "id": "rain_ground",
-    "purpose": "Rain on mud and leaves: softer patter, low thumps, branch drips.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "method": "FFT-shaped periodic noise, wrapped events",
-      "seed": 3003,
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_ambience.py",
-    "source": "made"
-  },
-  {
-    "id": "rain_roof",
-    "purpose": "Rain on a roof: dense hiss with hard tile patter and a few plank drops.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "method": "FFT-shaped periodic noise, wrapped events",
-      "seed": 3002,
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_ambience.py",
-    "source": "made"
-  },
-  {
-    "id": "river",
-    "purpose": "River or mill race: broad rush with gurgling bands.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "method": "FFT-shaped periodic noise, wrapped events",
-      "seed": 3005,
-      "target_lufs": -30.0
-    },
-    "script": "tools/audio/synth_ambience.py",
-    "source": "made"
-  },
-  {
-    "id": "rumble",
-    "purpose": "Subterranean sub-60 Hz layer, louder near crypts and the cave.",
-    "recipe": {
-      "band_hz": [
-        14,
-        55
+    {
+      "id": "lib-kenney-rpg-audio",
+      "source": "library",
+      "pack": "kenney-rpg-audio",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-1_oneshot.ogg",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-2_oneshot.ogg",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-1_oneshot.ogg",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-2_oneshot.ogg",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-3_oneshot.ogg",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-4_oneshot.ogg"
       ],
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "seeds": [
-        2100,
-        2101
+      "purpose": "Door open/close",
+      "files": {
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-1_oneshot.ogg": "68eec543408b4c296fed6820df9b8e986ee9708289ce60145c4934aff514e4ee",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-2_oneshot.ogg": "757acb720051ac22624d8d3520283f29132a30f82e1763c01fca31cd4d90c964",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-3_oneshot.ogg": "c5612dc5ed837f9f88e1ef5f12e20d16f8f336128798c4dc6cf5bc609c8b84de",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-4_oneshot.ogg": "a0b40a11ffd7fc8c521085bcda1fafd7bf10d8e058beb72815754a3bcebb7319",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-1_oneshot.ogg": "a3f9deb5ac1b6e1cbb8f6a5de93f1940d4d00eb4a4424ae4f2f3f7a9170dd9b0",
+        "sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-2_oneshot.ogg": "378471f21245119d19d55b5c78bfffc72cf614da8781915d6903f13527cd5f50"
+      },
+      "godot_ignore": true
+    },
+    {
+      "id": "lib-rubberduck-80-rpg-sfx",
+      "source": "library",
+      "pack": "rubberduck-80-rpg-sfx",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-01_oneshot.ogg",
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-02_oneshot.ogg",
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-03_oneshot.ogg"
       ],
-      "target_lufs": -30.0,
-      "tones_hz": [
-        36.7,
-        30.9
-      ]
+      "purpose": "Small lock open",
+      "files": {
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-01_oneshot.ogg": "e828ad2a936e34a0212f3309c5ac706c0ded412b9b383a87f10bcfa1d1445271",
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-02_oneshot.ogg": "e183464a4e28c1764c70e980465faaf6ea8c33c8ea4a2b636a3ae2c58e8740f5",
+        "sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-03_oneshot.ogg": "5fdb74f95dc42dfd06eb89c548c2ab6a3c008a3c9ce3badcdb0e51409e0a4f44"
+      },
+      "godot_ignore": true
     },
-    "script": "tools/audio/synth_drone.py",
-    "source": "made"
-  },
-  {
-    "id": "wind_bed",
-    "purpose": "Wind through the valley: gusting low and mid bands, a faint drifting whistle.",
-    "recipe": {
-      "encode": "libvorbis q6, 48 kHz mono",
-      "loop_seconds": 40.0,
-      "method": "FFT-shaped periodic noise, wrapped events",
-      "seed": 3001,
-      "target_lufs": -30.0
+    {
+      "id": "lib-rubberduck-100-sfx-2",
+      "source": "library",
+      "pack": "rubberduck-100-sfx-2",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-01_oneshot.ogg",
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-02_oneshot.ogg",
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-03_oneshot.ogg"
+      ],
+      "purpose": "Wet footsteps for mud",
+      "files": {
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-01_oneshot.ogg": "c2663b62fc7239972c044719b95daec4004976fc9bd0a1678c06170d99a3d408",
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-02_oneshot.ogg": "b2cfbdd75ee970dcb68cc157fec818eda2f5802989b0da684aa67817cb914b52",
+        "sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-03_oneshot.ogg": "4d475dd54d72a862cb72fcff4d1970161e619352f500f8b75755a2f5e987513e"
+      },
+      "godot_ignore": true
     },
-    "script": "tools/audio/synth_ambience.py",
-    "source": "made"
-  }
-]
+    {
+      "id": "lib-kenney-impact-sounds",
+      "source": "library",
+      "pack": "kenney-impact-sounds",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-000_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-001_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-002_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-003_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-004_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-000_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-001_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-002_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-003_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-004_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-000_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-001_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-002_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-003_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-004_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-000_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-001_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-002_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-003_oneshot.ogg",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-004_oneshot.ogg"
+      ],
+      "purpose": "Footsteps: grass, concrete (stone), wood, snow",
+      "files": {
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-000_oneshot.ogg": "ee489cc4cb6162e2bfa3d9b5bbc46f1e8f099c9bff5d82b6698d72f45702d894",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-001_oneshot.ogg": "39bbc258801438aaee1fcd908ddd68abbcf6246729d586293011593551a47688",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-002_oneshot.ogg": "4526b8b9812680241c24370deee1758aa3dcaf017ae8118e77bac5602f859224",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-003_oneshot.ogg": "c8cf9a719aff28da446c54e02bb70ae68f14c52d719ec408a2c171f0b5f386ce",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-004_oneshot.ogg": "54aab47746b8a546feb9f077047941d07ebb259900e8faf5d530e98bbbb68fbc",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-000_oneshot.ogg": "de44d80f152915fc43aee6fbd7f5d26b921c392fec15ed7520f675712be53d2b",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-001_oneshot.ogg": "a0bc739d8b49c2e255c6ab0069aef2ae93bb2591121cee18eef2b03a1abee02a",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-002_oneshot.ogg": "7db0b66cf043a155fd3d7177716366c141681f2d0a530930e75d5d5cf6c0c440",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-003_oneshot.ogg": "ee3c60f827ea73909bbcffe46e4537282b8147cc3402d94189a37108323d0348",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-004_oneshot.ogg": "ccec0cba2c7bf537d817347d89f784c6519eaa3e538c8d8b266d2691ad72f574",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-000_oneshot.ogg": "54127a174ba5091a9f5981be49af84e95fdbc08d4be2224154d5404d98b8e9dd",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-001_oneshot.ogg": "8b76a08535492f55db5a57f929d75a387480bc764ce143e1bc8add83fde586de",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-002_oneshot.ogg": "bbda48db3b6e72d2c640d742f083a52d649f823f2bd9d47cbc36a7dc16ea3967",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-003_oneshot.ogg": "70e1fbaff5fe147ec7c230f05070ea3105e44666b90101d5c458322cd53ad47e",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-004_oneshot.ogg": "995b2ecc4c7ae84a433dcadc203d82c139f06ac62de04afe2065587f3f080288",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-000_oneshot.ogg": "1998aa35434a2418a44a34928131c943e7c0df5bdd011385b42a636734166e81",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-001_oneshot.ogg": "14d42456a69ea2ea0d6e2022ec2c614256e217b202c6e20bc087bdd38473aba2",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-002_oneshot.ogg": "8823e6162976292ff15c1fcd99280f16a7ad8ab629406fc0c60a1fe0a99db25d",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-003_oneshot.ogg": "c3209e44a8dbd4764142b6084572653dfb2232e765a914872324f95a6d0b58e0",
+        "sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-004_oneshot.ogg": "f9120bf3c1e14cee61032e94fbdaac87ad13383658f5b18ce23ca1149cb83eb3"
+      },
+      "godot_ignore": true
+    },
+    {
+      "id": "lib-pixelboy-western-fps-2d",
+      "source": "library",
+      "pack": "pixelboy-western-fps-2d",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-1_oneshot.ogg",
+        "sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-2_oneshot.ogg"
+      ],
+      "purpose": "Raven calls",
+      "files": {
+        "sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-1_oneshot.ogg": "6ceccbeb9f9d94e0b37fd7ddfdc7f75e14d723a7bcd45b66c1438819991f4554",
+        "sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-2_oneshot.ogg": "9d1f84719aa2e9146397ede6a1c132636cdd277cf396b6229bec80ab376f3aef"
+      },
+      "godot_ignore": true
+    },
+    {
+      "id": "bed_birds_day",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Birds in a tree, daytime sparse layer.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_bird-in-tree_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 45.0,
+        "crossfade_s": 4.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_forest_day",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Daytime forest bed (main).",
+      "derived_from": [
+        "auldhame:sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-1_ambient.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 39.6,
+        "crossfade_s": 3.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_forest_quiet",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Quieter forest bed, second layer for day and dusk.",
+      "derived_from": [
+        "auldhame:sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_forest-2_ambient.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 60.0,
+        "crossfade_s": 4.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_night_crickets",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Night crickets on a rural property.",
+      "derived_from": [
+        "owlishmedia-sound-effects:sound_effects/ambience/owlishmedia-sound-effects/recorded_sfx-ambience_owlishmedia-sound-effects_night-crickets-ambience-on-rural-property_ambient.ogg"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 4.0,
+        "length_s": 60.0,
+        "crossfade_s": 4.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_outdoor_day",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Windier outdoor bed for open ground, day.",
+      "derived_from": [
+        "auldhame:sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-2_ambient.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 60.0,
+        "crossfade_s": 4.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_outdoor_dusk",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Calm outdoor bed for dusk.",
+      "derived_from": [
+        "auldhame:sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_outdoor-1_ambient.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 35.9,
+        "crossfade_s": 3.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "bed_storm",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Storm wind layer, for bad weather.",
+      "derived_from": [
+        "auldhame:sound_effects/ambience/auldhame/recorded_sfx-ambience_auldhame_storm-2_ambient.mp3"
+      ],
+      "recipe": {
+        "loop": true,
+        "start_s": 0.0,
+        "length_s": 45.3,
+        "crossfade_s": 4.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "chain_unlock",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Chain unlocking (first 4.5 s).",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_chain-unlock_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 4.5,
+        "fade_out_s": 0.5,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "crow_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A single crow call.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_crow_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          4.15,
+          5.51
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "crow_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A single crow call.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_crow_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          5.63,
+          6.28
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "crow_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A single crow call.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_crow_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          6.38,
+          7.7
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "dog_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A dog barking.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_dog_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          0.89,
+          2.09
+        ],
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "dog_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A dog barking.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_dog_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          2.09,
+          3.31
+        ],
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "dog_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A dog barking.",
+      "derived_from": [
+        "auldhame:sound_effects/creatures/auldhame/recorded_sfx-creature_auldhame_dog_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          3.31,
+          4.59
+        ],
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_close_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door closing.",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-1_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_close_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door closing.",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-2_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_close_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door closing.",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-3_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_close_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door closing.",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-close-4_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_creaky",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Creaking door: inn, cottages.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-creaky_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 3.0,
+        "fade_out_s": 0.2,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_heavy",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Heavy door: church, rectory.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-heavy_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 4.0,
+        "fade_out_s": 0.3,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_locked",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Locked door rattled.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-locked_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.05,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_open_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door opening (plain).",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-1_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 2.0,
+        "fade_out_s": 0.05,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_open_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door opening (plain).",
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/mechanisms/kenney-rpg-audio/recorded_sfx-mechanism_kenney-rpg-audio_door-open-2_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 2.0,
+        "fade_out_s": 0.05,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_open_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door opening, older recording.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-1_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 3.0,
+        "fade_out_s": 0.15,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "door_open_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Door opening, older recording.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_door-2_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 3.0,
+        "fade_out_s": 0.15,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "gate_cemetery",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Cemetery gate.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-cemetery_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 4.0,
+        "fade_out_s": 0.3,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "gate_hall",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Hall gate.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_gate-hall_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 4.5,
+        "fade_out_s": 0.3,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "keys",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Key ring.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_keys_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.2,
+        "fade_out_s": 0.08,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "lock_break",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Lock pick snaps.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_lock-break_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.6,
+        "fade_out_s": 0.1,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "lock_pick_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Small lock opening, the lockpick cue.",
+      "derived_from": [
+        "rubberduck-80-rpg-sfx:sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-01_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 0.8,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "lock_pick_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Small lock opening, the lockpick cue.",
+      "derived_from": [
+        "rubberduck-80-rpg-sfx:sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-02_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 0.8,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "lock_pick_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Small lock opening, the lockpick cue.",
+      "derived_from": [
+        "rubberduck-80-rpg-sfx:sound_effects/foley/rubberduck-80-rpg-sfx/recorded_sfx-foley_rubberduck-80-rpg-sfx_lock-03_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 0.8,
+        "fade_out_s": 0.04,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "raven_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A raven call.",
+      "derived_from": [
+        "pixelboy-western-fps-2d:sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-1_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          0.59,
+          2.29
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "raven_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A raven call.",
+      "derived_from": [
+        "pixelboy-western-fps-2d:sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-1_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          2.29,
+          3.13
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "raven_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "A raven call.",
+      "derived_from": [
+        "pixelboy-western-fps-2d:sound_effects/creatures/pixelboy-western-fps-2d/recorded_sfx-creature_pixelboy-western-fps-2d_raven-1_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "slice_s": [
+          6.25,
+          7.41
+        ],
+        "target_momentary_lufs": -24.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_grass_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on grass.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-000_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_grass_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on grass.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-001_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_grass_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on grass.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-002_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_grass_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on grass.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-003_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_grass_5",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on grass.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-grass-004_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_mud_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on mud (wet).",
+      "derived_from": [
+        "rubberduck-100-sfx-2:sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-01_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.02,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_mud_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on mud (wet).",
+      "derived_from": [
+        "rubberduck-100-sfx-2:sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-02_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.02,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_mud_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on mud (wet).",
+      "derived_from": [
+        "rubberduck-100-sfx-2:sound_effects/footsteps/rubberduck-100-sfx-2/recorded_sfx-footstep_rubberduck-100-sfx-2_footstep-wet-03_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.02,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_snow_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on snow.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-000_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_snow_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on snow.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-001_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_snow_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on snow.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-002_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_snow_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on snow.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-003_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_snow_5",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on snow.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-snow-004_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_stone_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on stone.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-000_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_stone_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on stone.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-001_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_stone_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on stone.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-002_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_stone_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on stone.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-003_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_stone_5",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on stone.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-concrete-004_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_wood_1",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on wood.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-000_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_wood_2",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on wood.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-001_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_wood_3",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on wood.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-002_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_wood_4",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on wood.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-003_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "step_wood_5",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Footstep on wood.",
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/footsteps/kenney-impact-sounds/recorded_sfx-footstep_kenney-impact-sounds_footstep-wood-004_oneshot.ogg"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.0,
+        "fade_out_s": 0.03,
+        "target_momentary_lufs": -23.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "trapdoor",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Trapdoor lifted (first 3.5 s).",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 3.5,
+        "fade_out_s": 0.6,
+        "target_momentary_lufs": -21.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "trapdoor_latch",
+      "source": "made",
+      "script": "tools/audio/make_library.py",
+      "purpose": "Trapdoor latch.",
+      "derived_from": [
+        "auldhame:sound_effects/mechanisms/auldhame/recorded_sfx-mechanism_auldhame_trapdoor-latch_oneshot.mp3"
+      ],
+      "recipe": {
+        "loop": false,
+        "max_s": 1.5,
+        "fade_out_s": 0.08,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AudioCue" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/contracts/audio_cue.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/library/bed_forest_day.ogg" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"cue_bed_forest_day"
+streams = Array[AudioStream]([ExtResource("2")])
+bus = &"Ambience"
+volume_db = 0.0
+max_distance = 0.0
+pitch_variation = 0.0
