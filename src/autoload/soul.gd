@@ -1,2 +1,91 @@
 extends Node
-## Autoload Soul (architecture.md §5). Stub from M0-01; filled by M0-03 and M0-05.
+## Autoload Soul (architecture.md 5.2). Stub with the exact signatures; every body marked
+## `# M3-03` is replaced by the real rules (src/rules/) in that task. Values returned are safe.
+
+const STATS: Array[StringName] = [
+	&"melee_damage", &"stagger_taken", &"stamina_regen", &"sprint_speed", &"footstep_noise",
+	&"bleed_rate", &"bandage_time", &"lockpick_time", &"detection", &"price",
+]
+
+
+func commit_deed(id: StringName, position: Vector3, witnesses: int, subject_id: StringName = &"") -> void:
+	Log.info(&"soul", &"commit_deed_stub", {"id": id, "pos": position, "witnesses": witnesses, "subject": subject_id})   # M3-03
+
+
+func can_cede(_sin_id: Enums.Sin, _context: CedeContext) -> Enums.CedeRefusal:
+	return Enums.CedeRefusal.NO_USE   # M3-03
+
+
+func cede(_sin_id: Enums.Sin, _context: CedeContext, _forced: bool = false) -> CedeResult:
+	var r: CedeResult = CedeResult.new()   # M3-03
+	r.ok = false
+	r.refusal = Enums.CedeRefusal.NO_USE
+	return r
+
+
+func sin_value(sin_id: Enums.Sin) -> int:
+	return Game.state.run.sins[int(sin_id)]
+
+
+func total_sin() -> int:
+	var total: int = 0
+	for s: int in Game.state.run.sins:
+		total += s
+	return total
+
+
+func shadow() -> int:
+	return Game.state.run.shadow_start   # M3-03
+
+
+func status() -> int:
+	return 0   # M3-03
+
+
+func marks() -> Dictionary[StringName, int]:
+	return Game.state.run.marks
+
+
+func grant_mark(mark_id: StringName) -> void:
+	var stage: int = 1   # M3-03
+	if Game.state.run.marks.has(mark_id):
+		stage = maxi(Game.state.run.marks[mark_id], 1)
+	Game.state.run.marks[mark_id] = stage
+	Bus.mark_gained.emit(mark_id, stage)
+
+
+func grant_random_mark() -> void:
+	Log.info(&"soul", &"grant_random_mark_stub")   # M3-03
+
+
+func begin_temptation(_sin_id: Enums.Sin, _context: CedeContext) -> bool:
+	return false   # M3-03
+
+
+func resolve_temptation(_passed: bool) -> void:
+	pass   # M3-03
+
+
+func find_truth(truth_id: StringName) -> void:
+	if not Game.state.run.truths_found.has(truth_id):   # M3-03
+		Game.state.run.truths_found.append(truth_id)
+		Bus.truth_found.emit(truth_id)
+
+
+func speak_truth(truth_id: StringName, elder_id: StringName) -> void:
+	if not Game.state.run.truths_spoken.has(truth_id):   # M3-03
+		Game.state.run.truths_spoken.append(truth_id)
+		Bus.truth_spoken.emit(truth_id, elder_id)
+
+
+func begin_ending(_ending: Enums.Ending) -> bool:
+	return false   # M3-03
+
+
+## Product of all marks, sins, Status and Cede effects. An unknown stat is an error, not 1.0.
+func modifier(stat: StringName) -> float:
+	if not STATS.has(stat):
+		Log.error(&"soul", &"unknown_stat", {"stat": stat})
+		push_error("Soul.modifier: unknown stat '%s'" % stat)
+		return 1.0
+	return 1.0   # M3-03
