@@ -62,6 +62,7 @@ var _wind: Vector3 = Vector3.ZERO
 var _flash_strength: float = 0.0
 var _flash_duration: float = 1.0
 var _flash_t: float = 1.0                # >= 1: no flash running
+var _overrides: Array[Environment] = []  # push_override stack; the last one is shown
 
 
 ## The controller of the running world (null in a scene without one).
@@ -101,6 +102,41 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if follow_clock:
 		apply_hour(Clock.now_hours(), delta)
+
+
+## Shows `env` instead of the world environment (the Dream, interiors of other realities). Sun and moon are
+## hidden while any override is up. Overrides stack; the world keeps its clock, weather and grade underneath.
+func push_override(env: Environment) -> void:
+	if env == null:
+		return
+	_overrides.append(env)
+	_apply_override_state()
+
+
+## Removes the last override. When the stack is empty the world environment, sun, moon and fog are rewritten
+## from the current hour, weather and grade, exactly as if there had been no override.
+func pop_override() -> void:
+	if _overrides.is_empty():
+		return
+	_overrides.pop_back()
+	_apply_override_state()
+	if _overrides.is_empty():
+		apply_hour(_hour, 0.0)
+
+
+func override_depth() -> int:
+	return _overrides.size()
+
+
+func _apply_override_state() -> void:
+	if _overrides.is_empty():
+		world_environment.environment = environment
+		return
+	world_environment.environment = _overrides[_overrides.size() - 1]
+	sun.visible = false
+	sun.shadow_enabled = false
+	moon.visible = false
+	moon.shadow_enabled = false
 
 
 ## Wetness of surfaces 0-1, called by the weather system (M1-15).
@@ -173,9 +209,11 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	var grade: LightKey = _current_grade()
 	var eff: LightKey = _combine(base, layer, grade)
 	last = eff
+	_write_globals(hour, layer)
+	if not _overrides.is_empty():
+		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
-	_write_globals(hour, layer)
 	_apply_flash(delta)
 
 
@@ -312,9 +350,14 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_enabled = fog_on
 	env.fog_light_color = eff.fog_color
 	env.fog_light_energy = eff.fog_energy
-	env.fog_density = eff.fog_density
+	# Depth fog (not the exponential wall): the key's visibility is where the fog is about half; it is complete
+	# at visibility * fog_end_mult. eff.fog_density stays 4 / visibility for the tools that probe it.
+	env.fog_depth_begin = eff.visibility * tuning.fog_begin_frac
+	env.fog_depth_end = eff.visibility * tuning.fog_end_mult
+	env.fog_depth_curve = tuning.fog_curve
+	env.fog_density = tuning.fog_max
 	env.volumetric_fog_enabled = fog_on
-	env.volumetric_fog_density = eff.volumetric_density
+	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject
@@ -347,7 +390,7 @@ func _build_environment() -> void:
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
-	environment.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_sky_affect = tuning.fog_sky_affect
 	environment.fog_aerial_perspective = tuning.fog_aerial_perspective
 	environment.volumetric_fog_length = tuning.volumetric_length

@@ -1,0 +1,152 @@
+[
+ {
+  "name": "street_0600",
+  "position": [
+   0,
+   1.7,
+   14
+  ],
+  "look_at": [
+   0,
+   2.2,
+   -15
+  ],
+  "hour": 6,
+  "fov": 70
+ },
+ {
+  "name": "streetb_0600",
+  "position": [
+   -14,
+   1.7,
+   2
+  ],
+  "look_at": [
+   0,
+   3,
+   -18
+  ],
+  "hour": 6,
+  "fov": 70
+ },
+ {
+  "name": "street_1200",
+  "position": [
+   0,
+   1.7,
+   14
+  ],
+  "look_at": [
+   0,
+   2.2,
+   -15
+  ],
+  "hour": 12,
+  "fov": 70
+ },
+ {
+  "name": "streetb_1200",
+  "position": [
+   -14,
+   1.7,
+   2
+  ],
+  "look_at": [
+   0,
+   3,
+   -18
+  ],
+  "hour": 12,
+  "fov": 70
+ },
+ {
+  "name": "street_1830",
+  "position": [
+   0,
+   1.7,
+   14
+  ],
+  "look_at": [
+   0,
+   2.2,
+   -15
+  ],
+  "hour": 18.5,
+  "fov": 70
+ },
+ {
+  "name": "streetb_1830",
+  "position": [
+   -14,
+   1.7,
+   2
+  ],
+  "look_at": [
+   0,
+   3,
+   -18
+  ],
+  "hour": 18.5,
+  "fov": 70
+ },
+ {
+  "name": "street_2100",
+  "position": [
+   0,
+   1.7,
+   14
+  ],
+  "look_at": [
+   0,
+   2.2,
+   -15
+  ],
+  "hour": 21,
+  "fov": 70
+ },
+ {
+  "name": "streetb_2100",
+  "position": [
+   -14,
+   1.7,
+   2
+  ],
+  "look_at": [
+   0,
+   3,
+   -18
+  ],
+  "hour": 21,
+  "fov": 70
+ },
+ {
+  "name": "street_0100",
+  "position": [
+   0,
+   1.7,
+   14
+  ],
+  "look_at": [
+   0,
+   2.2,
+   -15
+  ],
+  "hour": 1,
+  "fov": 70
+ },
+ {
+  "name": "streetb_0100",
+  "position": [
+   -14,
+   1.7,
+   2
+  ],
+  "look_at": [
+   0,
+   3,
+   -18
+  ],
+  "hour": 1,
+  "fov": 70
+ }
+]

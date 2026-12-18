@@ -3,6 +3,14 @@
 Writes content_src/world/out/splat.png, RGBA 8-bit, 1024 x 1024, pixel (px, py)
 centred at x = -512 + px + 0.5, z = -512 + py + 0.5.
 Channels: R mud, G forest floor, B rock, A cobble. The four weights sum to 255.
+R "mud" is the wet track: roads, lanes and the POI yards only. Everything else that is not rock or cobble is
+"forest floor", which the shader tints per place (meadow, scree, forest) from ground_ctl.png.
+
+Also writes content_src/world/out/ground_ctl.png (RGBA 8-bit, 1024 x 1024, same pixel layout, linear):
+  R  signed distance to the nearest road edge, (edge_m + 3) / 8 (0.375 = the edge, below = on the road)
+  G  half width of that road / 4 m (the shader puts the wheel ruts at a share of it)
+  B  meadow share 0..1 (alpine grass .. bare scree/dry earth)
+  A  forest share 0..1 (dark needle floor under the pines)
 
 Run:  python content_src/world/splat.py
 """
@@ -27,7 +35,62 @@ def disc(cx, cz, radius, fade):
     return 1.0 - hb.smoothstep(radius, radius + fade, d)
 
 
-def weights(res):
+def road_edge(res):
+    """Distance to the nearest road edge in metres (negative on the road) and the half width of that road."""
+    edge = np.full(hb.XX.shape, 99.0)
+    half_w = np.full(hb.XX.shape, 2.5)
+    reach = 6.0
+    for road in res["roads"]:
+        pts = hb.catmull(road["points"], 0.5)
+        half = road["width"] / 2.0
+        m = int(reach + half) + 2
+        for px, pz in pts[::2]:
+            ci, cj = int(round(px - hb.ORIGIN)), int(round(pz - hb.ORIGIN))
+            i0, i1 = max(0, ci - m), min(hb.N, ci + m + 1)
+            j0, j1 = max(0, cj - m), min(hb.N, cj + m + 1)
+            if i0 >= i1 or j0 >= j1:
+                continue
+            e = np.hypot(hb.XX[j0:j1, i0:i1] - px, hb.ZZ[j0:j1, i0:i1] - pz) - half
+            se = edge[j0:j1, i0:i1]
+            better = e < se
+            se[better] = e[better]
+            half_w[j0:j1, i0:i1][better] = half
+    return edge, half_w
+
+
+def value_noise(seed, cell):
+    rng = np.random.default_rng(seed)
+    g = rng.random((hb.N // int(cell) + 3, hb.N // int(cell) + 3))
+    ys = (np.arange(hb.N) / cell)
+    i = ys.astype(int)
+    f = ys - i
+    f = f * f * (3 - 2 * f)
+    rows = g[i][:, :] * (1 - f)[:, None] + g[i + 1] * f[:, None]
+    return rows[:, i] * (1 - f)[None, :] + rows[:, i + 1] * f[None, :]
+
+
+def ctl_map(res, slope, edge, half_w):
+    h = res["height"].astype(np.float64)
+    r = np.hypot(hb.XX, hb.ZZ)
+    n_big = 0.6 * value_noise(11, 40) + 0.4 * value_noise(12, 14)
+    n_small = value_noise(13, 6)
+    meadow = 1.0 - hb.smoothstep(14.0, 30.0, slope)              # flat ground is grass
+    meadow *= 1.0 - hb.smoothstep(70.0, 130.0, h) * 0.8          # high ground is scree
+    meadow = np.clip(meadow + (n_big - 0.5) * 1.1 + 0.15, 0.0, 1.0)
+    meadow = np.clip(meadow * (0.85 + 0.3 * n_small), 0.0, 1.0)
+    forest = hb.smoothstep(105.0, 190.0, r) * (1.0 - hb.smoothstep(30.0, 90.0, h) * 0.5)
+    forest = np.clip(forest * 1.4 + (value_noise(14, 28) - 0.5) * 1.2 - 0.25, 0.0, 1.0)
+    forest *= 1.0 - np.maximum(0.0, 1.0 - hb.smoothstep(0.0, 6.0, edge + 1.0))
+    meadow *= 1.0 - forest * 0.8
+    out = np.zeros((hb.N, hb.N, 4))
+    out[..., 0] = np.clip((edge + 3.0) / 8.0, 0.0, 1.0)
+    out[..., 1] = np.clip(half_w / 4.0, 0.0, 1.0)
+    out[..., 2] = meadow
+    out[..., 3] = forest
+    return out
+
+
+def weights(res, edge):
     h = res["height"].astype(np.float64)
     masks = res["masks"]
     gz, gx = np.gradient(h)
@@ -35,7 +98,8 @@ def weights(res):
     r = np.hypot(hb.XX, hb.ZZ)
 
     village = 1.0 - hb.smoothstep(VILLAGE_RADIUS - 15.0, VILLAGE_RADIUS + 15.0, r)
-    mud = np.maximum.reduce([village * 0.85, masks["road"], masks["poi"] * 0.7])
+    track = 1.0 - hb.smoothstep(-0.3, 1.0, edge)                  # the whole width of every road and lane
+    mud = np.maximum.reduce([village * 0.18, track, masks["poi"] * 0.55])
     forest = 1.0 - mud
     rock = hb.smoothstep(ROCK_SLOPE_LOW, ROCK_SLOPE_HIGH, slope)
     rock = np.maximum(rock, hb.smoothstep(60.0, 120.0, h) * 0.6)
@@ -52,13 +116,18 @@ def weights(res):
 def to_pixels(w):
     # Vertices (1025) to pixel centres (1024): average the four corners.
     p = 0.25 * (w[:-1, :-1] + w[1:, :-1] + w[:-1, 1:] + w[1:, 1:])
-    p /= p.sum(axis=-1, keepdims=True)
+    p /= np.maximum(p.sum(axis=-1, keepdims=True), 1e-9)
     q = np.floor(p * 255.0 + 0.5).astype(np.int32)
     diff = 255 - q.sum(axis=-1)
     big = np.argmax(q, axis=-1)
     rows, cols = np.indices(big.shape)
     q[rows, cols, big] += diff
     return q.astype(np.uint8)
+
+
+def to_pixels_raw(c):
+    p = 0.25 * (c[:-1, :-1] + c[1:, :-1] + c[:-1, 1:] + c[1:, 1:])
+    return np.floor(np.clip(p, 0, 1) * 255.0 + 0.5).astype(np.uint8)
 
 
 def write_preview(px, path):
@@ -70,8 +139,14 @@ def write_preview(px, path):
 def main():
     hb.OUT.mkdir(exist_ok=True)
     res = hb.generate()
-    px = to_pixels(weights(res))
+    h = res["height"].astype(np.float64)
+    gz, gx = np.gradient(h)
+    slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+    edge, half_w = road_edge(res)
+    px = to_pixels(weights(res, edge))
     Image.fromarray(px, "RGBA").save(hb.OUT / "splat.png")
+    ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
+    Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))
 

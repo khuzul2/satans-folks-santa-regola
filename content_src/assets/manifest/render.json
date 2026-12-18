@@ -12,6 +12,17 @@
         "assets/forged/world/splat.png"
       ],
       "shader_uses": "terrain_master.tres splat_map"
+    },
+    {
+      "id": "world_ground_ctl",
+      "script": "content_src/world/splat.py",
+      "recipe": "generated with splat.png: RGBA 1024x1024 linear; R signed distance to the nearest road edge (m+3)/8, G road half width/4, B meadow share, A forest share",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/ground_ctl.png"
+      ],
+      "shader_uses": "terrain_master.tres ground_ctl"
     }
   ]
 }

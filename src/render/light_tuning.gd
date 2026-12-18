@@ -22,7 +22,12 @@ extends Resource
 @export var wind_drift_per_hour: float = 0.6         # radians of wind direction swing per in-game hour
 @export var volumetric_length: float = 96.0
 @export var volumetric_ambient_inject: float = 0.5
-@export var fog_sky_affect: float = 0.8
+@export var fog_sky_affect: float = 0.25            # the sky keeps its own gradient; only the far hills sink into the fog
+@export var fog_begin_frac: float = 0.04             # depth fog starts at this share of the visibility key ...
+@export var fog_end_mult: float = 1.7                # ... and is complete at visibility * this (the key is where it is about half)
+@export var fog_curve: float = 1.7                   # > 1: near and mid range stay clear, the far range thickens
+@export var fog_max: float = 0.95                    # the fog never reaches a full wall: far hills stay as darker shapes
+@export var volumetric_scale: float = 0.5            # volumetric fog is local mood, the depth fog carries the range
 @export var fog_aerial_perspective: float = 0.0
 @export var ssao_radius: float = 1.5
 @export var ssao_intensity: float = 2.0

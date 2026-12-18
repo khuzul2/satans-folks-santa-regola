@@ -5,10 +5,11 @@
    tiling painted set, because the leaf shapes live in them) ONCE each into assets/forged/textures/foliage/,
    desaturated to the AD 3 default (0.55) with alpha kept. No kit file keeps its own copy at run time: the import
    remap (tools/import/apply_remap.gd) swaps every kit material for the shared ones below.
-2. Writes assets/forged/materials/mat_*.tres. Every material is ONE file. M1-01 replaces a material by rewriting that one
-   file as a ShaderMaterial (same path, `shaders/master_world.gdshader`, uniforms named as in AD 3); nothing else changes.
-   StandardMaterial3D stand-ins: painted albedo/normal/roughness/ao(/metallic) from assets/forged/textures/<set>/,
-   triplanar in WORLD space for fixed things (the library packs have trim-sheet or flat-colour UVs).
+2. Writes assets/forged/materials/mat_*.tres. Every material is ONE file. PM1-R1: the tiled and flat materials are ShaderMaterials on
+   `shaders/master_world.gdshader` (uniforms named as in AD 3): painted albedo/normal/roughness/ao(/metallic) from
+   assets/forged/textures/<set>/, triplanar in WORLD space for fixed things (the library packs have trim-sheet or
+   flat-colour UVs). Anything that moves needs a duplicate with `triplanar_object_space = true`.
+   The alpha-cutout foliage cards stay StandardMaterial3D (two-sided scissor; the master shader is cull_back opaque).
 Usage: python tools/forge/build_kit_materials.py
 """
 from __future__ import annotations
@@ -34,16 +35,16 @@ TILED = {
     "mat_timber":       dict(tex="tex_timber",       tint=(0.62, 0.55, 0.48), tile=1.5),
     "mat_planks":       dict(tex="tex_planks",       tint=(0.80, 0.74, 0.68), tile=1.5),
     "mat_plaster":      dict(tex="tex_snow",         tint=(0.66, 0.62, 0.55), tile=2.0),
-    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.34, 0.40, 0.47), tile=1.6, normal_scale=0.45),
+    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.36, 0.38, 0.42), tile=1.6, normal_scale=0.35, specular=0.12, roughness_min=0.78, sat=1.0),
     "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5),
     "mat_church_stone": dict(tex="tex_church_stone", tint=(0.88, 0.87, 0.82), tile=2.5),
     "mat_brick":        dict(tex="tex_church_stone", tint=(0.74, 0.60, 0.55), tile=2.0),
-    "mat_iron":         dict(tex="tex_iron",         tint=(0.30, 0.32, 0.36), tile=1.0, metallic=0.55),
-    "mat_rust":         dict(tex="tex_rust",         tint=(0.72, 0.56, 0.44), tile=1.0, metallic=0.2),
+    "mat_iron":         dict(tex="tex_iron",         tint=(0.52, 0.54, 0.60), tile=1.0, metallic=0.55, sat=1.1, roughness_min=0.35),
+    "mat_rust":         dict(tex="tex_rust",         tint=(1.0, 0.82, 0.62), tile=1.0, metallic=0.2, sat=1.5, roughness_min=0.55),
     "mat_cloth":        dict(tex="tex_cloth",        tint=(1.30, 1.05, 0.85), tile=0.8),
     "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.80, 0.85, 0.80), tile=3.0),
     "mat_bark":         dict(tex="tex_timber",       tint=(0.40, 0.33, 0.27), tile=0.6),
-    "mat_ground_cobble": dict(tex="tex_cobble",      tint=(0.62, 0.62, 0.60), tile=3.0),
+    "mat_ground_cobble": dict(tex="tex_cobble",      tint=(0.62, 0.62, 0.60), tile=3.0, roughness_min=0.7),
     "mat_ground_mud":   dict(tex="tex_mud",          tint=(0.75, 0.70, 0.66), tile=4.0),
     "mat_bark_dead":    dict(tex="tex_timber",       tint=(0.52, 0.47, 0.42), tile=0.6),
 }
@@ -78,40 +79,51 @@ def col(c) -> str:
     return "Color(%.4f, %.4f, %.4f, 1)" % tuple(c)
 
 
+SHADER = "res://shaders/master_world.gdshader"
+HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
+
+
+def shader_tres(name: str, ext: list, params: list) -> str:
+    lines = ['[gd_resource type="ShaderMaterial" load_steps=%d format=3]' % (len(ext) + 1), ""]
+    lines += ext
+    lines += ["", "[resource]", 'resource_name = "%s"' % name, 'shader = ExtResource("1_shader")'] + params
+    return "\n".join(lines) + "\n"
+
+
+def base_ext() -> list:
+    return ['[ext_resource type="Shader" path="%s" id="1_shader"]' % SHADER,
+            '[ext_resource type="Texture2D" path="%s" id="2_hatch"]' % HATCH]
+
+
+def vec3(v) -> str:
+    return "Vector3(%.4f, %.4f, %.4f)" % tuple(v)
+
+
 def tiled_tres(name: str, d: dict) -> str:
     s = d["tex"]
-    ext = []
-    body = []
-
-    def add(slot: str, tex: str) -> str:
-        i = len(ext) + 1
-        ext.append('[ext_resource type="Texture2D" path="%s/%s/%s.png" id="%d_%s"]' % (TEX, s, tex, i, tex))
-        return 'ExtResource("%d_%s")' % (i, tex)
-
-    body.append('resource_name = "%s"' % name)
-    body.append("albedo_color = " + col(d["tint"]))
-    body.append("albedo_texture = " + add("albedo", "albedo"))
-    metal = d.get("metallic")
-    if metal is not None:
-        body.append("metallic = %.2f" % metal)
-        body.append("metallic_texture = " + add("metallic", "metallic"))
-        body.append("metallic_texture_channel = 0")
-    body.append("roughness_texture = " + add("roughness", "roughness"))
-    body.append("roughness_texture_channel = 0")
-    body.append("normal_enabled = true")
-    if "normal_scale" in d:
-        body.append("normal_scale = %.2f" % d["normal_scale"])
-    body.append("normal_texture = " + add("normal", "normal"))
-    body.append("ao_enabled = true")
-    body.append("ao_texture = " + add("ao", "ao"))
-    body.append("ao_texture_channel = 0")
-    k = 1.0 / d["tile"]
-    body.append("uv1_scale = Vector3(%.4f, %.4f, %.4f)" % (k, k, k))
-    body.append("uv1_triplanar = true")
-    body.append("uv1_triplanar_sharpness = 4.0")
-    body.append("uv1_world_triplanar = true")
-    body.append("texture_filter = 5")
-    return header(ext) + "\n" + "\n".join(body) + "\n"
+    ext = base_ext()
+    params = ['shader_parameter/tex_hatch = ExtResource("2_hatch")']
+    maps = [("albedo", "albedo_tex")]
+    if d.get("metallic") is not None:
+        maps.append(("metallic", "metallic_tex"))
+    maps += [("roughness", "roughness_tex"), ("normal", "normal_tex"), ("ao", "ao_tex")]
+    for i, (f, uniform) in enumerate(maps):
+        rid = "%d_%s" % (i + 3, f)
+        ext.append('[ext_resource type="Texture2D" path="%s/%s/%s.png" id="%s"]' % (TEX, s, f, rid))
+        params.append('shader_parameter/%s = ExtResource("%s")' % (uniform, rid))
+    params.append("shader_parameter/tint = " + col(d["tint"]))
+    params.append("shader_parameter/saturation = %.2f" % d.get("sat", 1.05))
+    if d.get("metallic") is not None:
+        params.append("shader_parameter/metallic = %.2f" % d["metallic"])
+    params.append("shader_parameter/specular = %.2f" % d.get("specular", 0.35))
+    if "roughness_min" in d:
+        params.append("shader_parameter/roughness_min = %.2f" % d["roughness_min"])
+    params.append("shader_parameter/normal_scale = %.2f" % d.get("normal_scale", 0.8))
+    params.append("shader_parameter/use_triplanar = true")
+    params.append("shader_parameter/triplanar_object_space = false")
+    params.append("shader_parameter/tile_metres = %.2f" % d["tile"])
+    params.append("shader_parameter/blend_sharpness = 4.0")
+    return shader_tres(name, ext, params)
 
 
 def header(ext: list) -> str:
@@ -130,12 +142,18 @@ def foliage_tres(name: str, d: dict) -> str:
 
 
 def flat_tres(name: str, d: dict) -> str:
-    body = ['resource_name = "%s"' % name, "albedo_color = " + col(d["color"]), "roughness = %.2f" % d["rough"]]
+    params = ['shader_parameter/tex_hatch = ExtResource("2_hatch")',
+              "shader_parameter/tint = " + col(d["color"]),
+              "shader_parameter/saturation = 1.0",
+              "shader_parameter/roughness = %.2f" % d["rough"],
+              "shader_parameter/specular = %.2f" % (0.5 if d.get("metallic") is None else 0.5),
+              "shader_parameter/macro_variation = 0.1"]
     if "metallic" in d:
-        body.append("metallic = %.2f" % d["metallic"])
+        params.append("shader_parameter/metallic = %.2f" % d["metallic"])
     if "emission" in d:
-        body += ["emission_enabled = true", "emission = " + col(d["emission"]), "emission_energy_multiplier = %.2f" % d["emission_energy"]]
-    return header([]) + "\n" + "\n".join(body) + "\n"
+        params.append("shader_parameter/emission_color = " + col(d["emission"]))
+        params.append("shader_parameter/emission_energy = %.2f" % d["emission_energy"])
+    return shader_tres(name, base_ext(), params)
 
 
 def glb_parts(p: Path):

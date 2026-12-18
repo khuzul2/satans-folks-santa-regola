@@ -1,0 +1,72 @@
+extends TestCase
+## PM1-R1: kit materials are ShaderMaterials on the master shader (except the alpha-cutout foliage cards);
+## the ground control map separates road from off-road; the fog is depth fog with a clear mid range.
+
+const MASTER: String = "res://shaders/master_world.gdshader"
+const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
+		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree"]
+
+
+func test_kit_materials_use_the_master_shader() -> void:
+	var dir: DirAccess = DirAccess.open("res://assets/forged/materials")
+	assert_not_null(dir)
+	if dir == null:
+		return
+	var seen: int = 0
+	for file: String in dir.get_files():
+		if not file.ends_with(".tres"):
+			continue
+		var base: String = file.get_basename()
+		var mat: Material = load("res://assets/forged/materials/" + file) as Material
+		assert_not_null(mat, file)
+		if mat == null:
+			continue
+		seen += 1
+		if CUTOUT.has(base):
+			continue
+		assert_true(mat is ShaderMaterial, base + " is a ShaderMaterial")
+		if mat is ShaderMaterial:
+			var sm: ShaderMaterial = mat
+			assert_eq(sm.shader.resource_path, MASTER, base + " uses the master shader")
+	assert_true(seen >= 35, "all kit materials found")
+
+
+func test_roofs_do_not_glitter() -> void:
+	var sm: ShaderMaterial = load("res://assets/forged/materials/mat_slate_roof.tres") as ShaderMaterial
+	var floor_v: float = sm.get_shader_parameter(&"roughness_min")
+	var spec: float = sm.get_shader_parameter(&"specular")
+	assert_true(floor_v >= 0.7, "roof roughness floor")
+	assert_true(spec <= 0.2, "roof specular low")
+
+
+func test_ground_control_map_separates_the_road() -> void:
+	var img: Image = (load("res://assets/forged/world/ground_ctl.png") as Texture2D).get_image()
+	var splat: Image = (load("res://assets/forged/world/splat.png") as Texture2D).get_image()
+	# the south road at z = 300 passes x = 0 (roads.json); a point 20 m off it is meadow or forest
+	var on_x: int = 512
+	var z_px: int = 512 + 300
+	var on_road: Color = img.get_pixel(on_x, z_px)
+	var off_road: Color = img.get_pixel(on_x + 40, z_px)
+	assert_true(on_road.r * 8.0 - 3.0 < 0.5, "edge distance on the road is about zero or less")
+	assert_true(off_road.r * 8.0 - 3.0 > 3.0, "20 m off the road the edge distance is large")
+	var road_mud: float = splat.get_pixel(on_x, z_px).r
+	var off_mud: float = splat.get_pixel(on_x + 40, z_px).r
+	assert_true(road_mud > 0.8, "mud weight on the road")
+	assert_true(off_mud < 0.1, "no mud weight off the road")
+
+
+func test_fog_is_depth_fog_with_a_clear_mid_range() -> void:
+	var root: Node3D = Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(root)
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	root.add_child(ctrl)
+	ctrl.apply_hour(18.5, 0.0)
+	var env: Environment = ctrl.environment
+	assert_eq(env.fog_mode, Environment.FOG_MODE_DEPTH)
+	# dusk visibility 120 m: the fog at 50 m (the road ahead) is well under half
+	var t: float = clampf((50.0 - env.fog_depth_begin) / (env.fog_depth_end - env.fog_depth_begin), 0.0, 1.0)
+	assert_true(pow(t, env.fog_depth_curve) * env.fog_density < 0.3, "road ahead at dusk stays readable")
+	assert_true(env.fog_density < 1.0, "never a full wall")
+	root.get_parent().remove_child(root)
+	root.free()

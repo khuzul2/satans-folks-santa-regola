@@ -1,8 +1,14 @@
-[gd_resource type="StandardMaterial3D" load_steps=1 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
-
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
 
 [resource]
 resource_name = "mat_black"
-albedo_color = Color(0.0400, 0.0400, 0.0450, 1)
-roughness = 0.80
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/tint = Color(0.0400, 0.0400, 0.0450, 1)
+shader_parameter/saturation = 1.0
+shader_parameter/roughness = 0.80
+shader_parameter/specular = 0.50
+shader_parameter/macro_variation = 0.1

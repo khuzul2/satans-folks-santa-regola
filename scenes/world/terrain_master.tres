@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/normal.png" id="14_gkskb"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/roughness.png" id="15_pnuko"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.png" id="16_kpflt"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="20_ctl"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.png" id="17_ob3uy"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.png" id="18_c64dn"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.png" id="19_xom4u"]
@@ -60,7 +61,9 @@ shader_parameter/splat_map = ExtResource("2_f0jbo")
 shader_parameter/splat_origin = null
 shader_parameter/splat_size = null
 shader_parameter/splat_tile = null
-shader_parameter/layer_gain = Vector4(1, 0.6, 1.45, 0.62)
+shader_parameter/layer_gain = Vector4(1, 1, 1.45, 0.62)
+shader_parameter/use_ctl = true
+shader_parameter/ground_ctl = ExtResource("20_ctl")
 shader_parameter/splat_warp = null
 shader_parameter/splat_height_contrast = null
 shader_parameter/tex_mud_albedo = ExtResource("12_42c2l")

@@ -17,7 +17,7 @@ const LOD_RANGES: Array[Vector4] = [
 ]
 const ENVIRONMENT_SCENE: String = "res://scenes/world/environment.tscn"
 const WEATHER_SCENE: String = "res://scenes/world/weather/weather_system.tscn"
-const FOG_EDGE_DENSITY: float = 0.06
+const FOG_EDGE_DENSITY: float = 0.012
 const FOG_EDGE_FADE: float = 2.0
 const FOG_EDGE_THICKNESS: float = 90.0
 const MUD: Color = Color(0.20, 0.13, 0.08)
@@ -306,8 +306,8 @@ func _add_boundary(root: Node3D) -> void:
 	# AD 2.2: the edge reads as thickening pale fog. The box is centred on the wall (densest there), tall
 	# enough that its top is never in view, with a soft power-law fade inwards and a pale albedo.
 	fog_material.density = FOG_EDGE_DENSITY
-	fog_material.albedo = Color(0.74, 0.78, 0.82)
-	fog_material.emission = Color(0.12, 0.13, 0.14)
+	fog_material.albedo = Color(0.43, 0.48, 0.53)
+	fog_material.emission = Color(0.0, 0.0, 0.0)
 	fog_material.edge_fade = FOG_EDGE_FADE
 	for k: int in range(SLICE_RECT_SEGMENTS.size()):
 		var seg: Vector4 = SLICE_RECT_SEGMENTS[k]
