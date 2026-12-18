@@ -120,6 +120,21 @@ func set_hour(hour: float) -> void:
 	_after_move()
 
 
+## Waking from the Dream (game-design.md 16): the next day begins at 05:00. Announces day_started and
+## phase_changed, but no bell (a jump is not a passage of time). Works while the clock is held.
+func wake_to_dawn() -> void:
+	_sync_from_state()
+	var t: TimeState = Game.state.time
+	if t.hour >= tuning.day_start_hour:
+		t.day += 1          # 00:00-05:00 still belong to the day that began at 05:00
+	t.hour = tuning.day_start_hour
+	_abs_s = ClockRules.absolute_seconds(t.day, t.hour, tuning)
+	_seen_day = t.day
+	_seen_hour = t.hour
+	Bus.day_started.emit(t.day)
+	_after_move()
+
+
 ## DEBUG ONLY (M0-15): forces the weather for the debug console. The seeded rotation resumes when it ends.
 func debug_set_weather(w: Enums.Weather) -> void:
 	_sync_from_state()

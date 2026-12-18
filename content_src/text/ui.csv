@@ -1,0 +1,17 @@
+keys,en
+PROMPT_SLEEP,Sleep
+UI_PAUSED,Paused
+UI_RESUME,Resume
+UI_SETTINGS,Settings
+UI_QUIT,Quit
+UI_BACK,Back
+UI_ON,On
+UI_OFF,Off
+UI_SENSITIVITY,Mouse sensitivity
+UI_INVERT_Y,Invert look Y
+UI_FOV,Field of view
+UI_VOLUME,Volume
+UI_CONTINUE_HINT,Press to go on
+DREAM_PLACEHOLDER_1,The dark is warm. Someone is counting you.
+DREAM_PLACEHOLDER_2,Satan does not raise his voice. He has never needed to.
+DREAM_PLACEHOLDER_3,Morning is a debt. Go and collect it.

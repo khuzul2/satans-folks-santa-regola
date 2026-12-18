@@ -1,8 +1,29 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/debug_boot.gd" id="1"]
+[ext_resource type="Script" path="res://src/meta/game_main.gd" id="2"]
+[ext_resource type="Script" path="res://src/meta/opening.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fade_overlay.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="6"]
 
-[node name="Main" type="Node3D"]
+[node name="Main" type="Node3D" node_paths=PackedStringArray("opening", "fade", "pause_menu", "systems")]
+script = ExtResource("2")
+opening = NodePath("Opening")
+fade = NodePath("FadeOverlay")
+pause_menu = NodePath("PauseMenu")
+systems = NodePath("Systems")
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="Opening" type="Node" parent="."]
+script = ExtResource("3")
+
+[node name="Hud" parent="." instance=ExtResource("4")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("6")]
+
+[node name="FadeOverlay" parent="." instance=ExtResource("5")]
 
 [node name="DebugBoot" type="Node" parent="."]
 script = ExtResource("1")
