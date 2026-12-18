@@ -17,6 +17,20 @@ var dialogue: DialogueState = DialogueState.new()
 var rng: Dictionary[StringName, int] = {}            # stream name -> RandomNumberGenerator.state
 
 
+## Serialise with full float precision (the default JSON.stringify rounds to ~14 digits and
+## breaks round trips). Saves must use this, never JSON.stringify(to_dict()) directly.
+func to_json() -> String:
+	return JSON.stringify(to_dict(), "", true, true)
+
+
+static func from_json(text: String) -> GameState:
+	var parsed: Variant = JSON.parse_string(text)
+	if parsed is Dictionary:
+		var d: Dictionary = parsed
+		return from_dict(d)
+	return GameState.new()
+
+
 func to_dict() -> Dictionary:
 	var npc_d: Dictionary = {}
 	for k: StringName in npcs:

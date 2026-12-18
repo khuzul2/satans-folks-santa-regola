@@ -3,12 +3,11 @@
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
 uid="uid://c3kmbesopma4f"
-path="res://.godot/imported/rumble.ogg-eec5cc2aa8d59335b0b75f4091e7660f.oggvorbisstr"
+valid=false
 
 [deps]
 
 source_file="res://assets/audio/synth/rumble.ogg"
-dest_files=["res://.godot/imported/rumble.ogg-eec5cc2aa8d59335b0b75f4091e7660f.oggvorbisstr"]
 
 [params]
 

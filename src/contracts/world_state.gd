@@ -2,17 +2,19 @@ class_name WorldState
 extends RefCounted
 ## Changes to the world that must survive a save (architecture.md 9).
 
-const DOOR_CLOSED: int = 0
-const DOOR_OPEN: int = 1
-const DOOR_LOCKED: int = 2
-const DOOR_BROKEN: int = 3
+# Aliases of Enums.DoorState; prefer the enum.
+const DOOR_CLOSED: int = Enums.DoorState.CLOSED
+const DOOR_OPEN: int = Enums.DoorState.OPEN
+const DOOR_LOCKED: int = Enums.DoorState.LOCKED
+const DOOR_BROKEN: int = Enums.DoorState.BROKEN
 
-var doors: Dictionary[StringName, int] = {}          # door id -> DOOR_* state
+var doors: Dictionary[StringName, int] = {}          # door id -> Enums.DoorState
 var containers: Dictionary[StringName, Dictionary] = {}   # container id -> {item id (String): count (int)}
 var evidence: Array[Evidence] = []
 var dropped_lights: Array[Dictionary] = []           # [{"item_id": String, "position": [x,y,z], "lit": bool}]
 var stuck_projectiles: Array[Dictionary] = []        # [{"item_id": String, "position": [x,y,z], "direction": [x,y,z]}]
 var seal_chains_left: int = 0
+var next_evidence_id: int = 1                        # counter for Evidence.id; never reused within a run
 
 
 func to_dict() -> Dictionary:
@@ -35,6 +37,7 @@ func to_dict() -> Dictionary:
 		"dropped_lights": lights,
 		"stuck_projectiles": shots,
 		"seal_chains_left": seal_chains_left,
+		"next_evidence_id": next_evidence_id,
 	}
 
 
@@ -63,4 +66,5 @@ static func from_dict(d: Dictionary) -> WorldState:
 			var pd: Dictionary = v
 			out.stuck_projectiles.append(pd.duplicate(true))
 	out.seal_chains_left = JsonUtil.get_int(d, "seal_chains_left")
+	out.next_evidence_id = JsonUtil.get_int(d, "next_evidence_id", 1)
 	return out

@@ -21,12 +21,19 @@ Usage:
   python tools/gd.py play [scene] [--build]         window for a human, no limit; --build imports first
   python tools/gd.py forge <script> <recipe> [extra] Blender (--background --factory-startup --python script -- recipe) in a
                                                      blender-0..2 slot; a script without `import bpy` runs with plain Python
-  python tools/gd.py lock <name> [--wait SEC] [--pid N]
-  python tools/gd.py unlock <name>                  manual locks (e.g. blender_mcp). The lock belongs to --pid (default: the
-                                                     calling shell); when that process dies the lock is taken over.
+  python tools/gd.py lock <name> [--wait SEC] -- <command...>
+                                                     manual lock (e.g. blender_mcp) held for the life of <command>, released when
+                                                     it exits (or gd.py dies and the stale lock is taken over). Exit code = the command's.
+  python tools/gd.py lock <name> [--wait SEC] --pid N
+                                                     lock owned by an already running WINDOWS process N (it must have a Windows start
+                                                     time; MSYS/Git Bash $$ pids do not); taken over when N dies.
+                                                     `lock <name>` with neither is refused: a short-lived shell owner would make it stale.
+  python tools/gd.py unlock <name>                  force-release a lock
 Global options (before the command): --timeout SEC overrides the wall-clock limit.
 Environment: GODOT_BIN, BLENDER_BIN override the executables.
 Locks: %LOCALAPPDATA%\\satans-folks\\locks\\<name>.lock = JSON {pid, start_time, cmd}; capture 1, blender-0..2, blender_mcp 1.
+Lock files are created atomically (full content written to a temp file, then hard-linked into place) and stale ones are
+taken over under a `<name>.takeover` guard with a re-read, so two processes can never both hold a lock.
 """
 from __future__ import annotations
 
@@ -53,9 +60,10 @@ FAIL_PATTERNS = ["SCRIPT ERROR", "Parse Error", "Compile Error", "Failed to load
 BLENDER_FAIL_PATTERNS = ["Traceback (most recent call last)", "Error: Python:"]
 ALLOW_PATTERNS = [  # harmless shutdown noise
     r"ObjectDB instances leaked at exit", r"resources still in use at exit", r"RID allocations? of type",
-    r"RIDs? of type .* leaked", r"Leaked instance", r"Orphan StringName", r"StringName",
-]
+    r"RIDs? of type .* leaked", r"Leaked instance", r"Orphan StringName",
+]  # NEVER a bare "StringName": it would hide real SCRIPT ERRORs about StringName values
 TEST_DONE = re.compile(r"\[TEST\] done total=(\d+) failed=(\d+)")
+ENGINE_ERROR = re.compile(r"^(?:\x1b\[[0-9;]*m)*ERROR:")
 
 
 # ----------------------------------------------------------------------------- Windows process helpers
@@ -134,30 +142,92 @@ def _lock_path(name: str) -> Path:
     return LOCK_DIR / f"{name}.lock"
 
 
-def lock_holder_alive(path: Path) -> bool:
+def _read_lock(path: Path) -> tuple[str, dict | None]:
+    """(raw text, parsed dict or None when missing/unreadable/invalid)."""
     try:
-        data = json.loads(path.read_text())
-        return process_start_time(int(data["pid"])) == int(data["start_time"])
-    except (OSError, ValueError, KeyError, TypeError):
-        return False  # unreadable lock counts as stale
+        raw = path.read_text()
+    except OSError:
+        return "", None
+    try:
+        data = json.loads(raw)
+        int(data["pid"])
+        int(data["start_time"])
+        return raw, data
+    except (ValueError, KeyError, TypeError):
+        return raw, None
 
 
-def try_lock(name: str, pid: int, cmd: str) -> bool:
-    LOCK_DIR.mkdir(parents=True, exist_ok=True)
-    path = _lock_path(name)
-    for _ in range(3):
+def _holder_alive(data: dict | None) -> bool:
+    if data is None:
+        return False  # unreadable/invalid lock counts as stale
+    return process_start_time(int(data["pid"])) == int(data["start_time"])
+
+
+def lock_holder_alive(path: Path) -> bool:
+    return _holder_alive(_read_lock(path)[1])
+
+
+def _create_exclusive(path: Path, content: str) -> bool:
+    """Atomically create path with its FULL content, or return False when it already exists.
+    Writes a private temp file and hard-links it into place: the link either fails (exists) or the file
+    appears complete, so no reader ever sees a half-written lock."""
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{time.monotonic_ns()}.tmp")
+    fd = os.open(tmp, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(content)
         try:
-            with open(path, "x") as f:
-                json.dump({"pid": pid, "start_time": process_start_time(pid) or 0, "cmd": cmd}, f)
+            os.link(tmp, path)
             return True
         except FileExistsError:
-            if lock_holder_alive(path):
-                return False
-            print(f"[gd] taking over stale lock '{name}': {path.read_text(errors='replace')}")
+            return False
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+def _takeover_stale(path: Path) -> None:
+    """Remove path only if it is stale, re-checked while holding the `<name>.takeover` guard, so that at most one
+    process at a time can remove a lock and nobody removes a lock that was legitimately taken after the first look."""
+    guard = path.with_name(path.name + ".takeover")
+    if not _create_exclusive(guard, str(os.getpid())):
+        try:  # guard left behind by a crashed process (it is held for microseconds)
+            if time.time() - guard.stat().st_mtime > 10:
+                guard.unlink()
+        except OSError:
+            pass
+        return
+    try:
+        raw, data = _read_lock(path)
+        if raw and not _holder_alive(data):
+            print(f"[gd] taking over stale lock '{path.stem}': {raw[:200]}")
             try:
                 path.unlink()
             except OSError:
                 pass
+    finally:
+        try:
+            guard.unlink()
+        except OSError:
+            pass
+
+
+def try_lock(name: str, pid: int, cmd: str) -> bool:
+    start = process_start_time(pid)
+    if start is None:
+        raise ValueError(f"pid {pid} is not a running Windows process with a start time (MSYS/Git Bash $$ pids do not count)")
+    LOCK_DIR.mkdir(parents=True, exist_ok=True)
+    path = _lock_path(name)
+    content = json.dumps({"pid": pid, "start_time": start, "cmd": cmd})
+    for _ in range(3):
+        if _create_exclusive(path, content):
+            return True
+        raw, data = _read_lock(path)
+        if raw and _holder_alive(data):
+            return False
+        _takeover_stale(path)
     return False
 
 
@@ -234,12 +304,15 @@ def scan_log(text: str, patterns: list[str], require_test_done: bool, required: 
             if any(p in ln for p in patterns) and not any(a.search(ln) for a in allow)]
     if hits:
         res.fail(f"{len(hits)} error line(s) in log, first: {hits[0].strip()[:200]}")
+    n_err = sum(1 for ln in text.splitlines() if ENGINE_ERROR.match(ln))
+    print(f"[gd] engine ERROR lines: {n_err}" + ("  (allowed unless they also match a failure pattern; review them in the log)" if n_err else ""))
     for marker in required:
         if marker not in text:
             res.fail(f"required line '{marker}' missing from log")
     if require_test_done:
-        m = TEST_DONE.search(text)
-        if not m:
+        found = list(TEST_DONE.finditer(text))
+        m = found[-1] if found else None
+        if m is None:
             res.fail("no '[TEST] done' line in log")
         elif int(m.group(2)) > 0:
             res.fail(f"[TEST] done reports failed={m.group(2)}")
@@ -401,6 +474,10 @@ def cmd_check(a: argparse.Namespace) -> int:
     for suite in ("unit", "integration"):
         if ok:
             ok = step(f"test {suite}", cmd_test(a, quiet=True, suite=suite))
+    lock_test = ROOT / "tools/validate/test_locks.py"
+    if ok and lock_test.exists():
+        ok = step("locks", run_process("check-locks", [sys.executable, "-I", str(lock_test)], a.timeout or 180,
+                                       patterns=["Traceback (most recent call last)", "NOT refused", "round "], quiet=True))
     assets = ROOT / "tools/validate/assets.py"
     if ok and assets.exists():
         ok = step("assets", run_process("check-assets", [sys.executable, "-I", str(assets)], a.timeout or 180,
@@ -412,14 +489,41 @@ def cmd_check(a: argparse.Namespace) -> int:
 
 
 def cmd_lock(a: argparse.Namespace) -> int:
-    pid = a.pid or os.getppid()
-    held = acquire([a.name], pid, "manual lock", a.wait)
+    command = [c for c in a.command]
+    if command and command[0] == "--":
+        command = command[1:]
+    if not command and not a.pid:
+        print("[gd] refusing: `lock <name>` needs `-- <command...>` (held while it runs) or `--pid <running Windows pid>`;\n"
+              "     a lock owned by a short-lived shell would be stale at once.")
+        return 2
+    if command:
+        owner, label = os.getpid(), "manual lock: " + " ".join(command)[:100]
+    else:
+        owner, label = a.pid, "manual lock (pid)"
+    try:
+        held = acquire([a.name], owner, label, a.wait)
+    except ValueError as e:
+        print(f"[gd] refusing: {e}")
+        return 2
     if held is None:
         path = _lock_path(a.name)
         print(f"[gd] lock '{a.name}' is held: {path.read_text(errors='replace') if path.exists() else '?'}")
         return 1
-    print(f"[gd] lock '{a.name}' taken for pid {pid}")
-    return 0
+    print(f"[gd] lock '{a.name}' taken for pid {owner}")
+    if not command:
+        return 0
+    try:
+        proc = subprocess.Popen(command, cwd=os.getcwd())
+        try:
+            return proc.wait()
+        except KeyboardInterrupt:
+            kill_tree(proc)
+            return 130
+    except OSError as e:
+        print(f"[gd] cannot run command: {e}")
+        return 127
+    finally:
+        release(held)
 
 
 def cmd_unlock(a: argparse.Namespace) -> int:
@@ -457,7 +561,13 @@ def main() -> int:
     ul = sub.add_parser("unlock")
     ul.add_argument("name")
 
-    a, extra = ap.parse_known_args()
+    argv = sys.argv[1:]
+    lock_command: list[str] = []
+    if "lock" in argv and "--" in argv:  # everything after the first `--` is the command a manual lock is held for
+        i = argv.index("--")
+        argv, lock_command = argv[:i], argv[i + 1:]
+    a, extra = ap.parse_known_args(argv)
+    a.command = lock_command
     if a.cmd == "import":
         return 0 if cmd_import(a).ok else 1
     if a.cmd == "test":
