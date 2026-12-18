@@ -34,9 +34,7 @@ var _pitch: float = 0.0
 var _floor_cos: float = 0.7
 var _was_on_floor: bool = true
 var _fall_speed: float = 0.0
-var _stride_acc: float = 0.0
-var _bob_phase: float = 0.0
-var _dip: float = 0.0
+var head_motion: HeadMotion
 var _last_ratio: float = -1.0
 var _last_winded: bool = false
 
@@ -57,6 +55,7 @@ func _ready() -> void:
 	_apply_height(tuning.height_standing)
 	_eye_h = tuning.eye_height_standing
 	input.setup(tuning)
+	head_motion = HeadMotion.new(tuning)
 	stamina = PlayerStamina.new(tuning, Game.state.player.stamina)
 	camera.fov = Settings.fov
 	lantern = PlayerLantern.new()
@@ -201,16 +200,14 @@ func set_look(yaw: float, pitch: float) -> void:
 func update_head(delta: float, horizontal_speed: float) -> void:
 	var target_eye: float = tuning.eye_height_crouched if crouched else tuning.eye_height_standing
 	_eye_h = lerpf(_eye_h, target_eye, clampf(tuning.eye_lerp_speed * delta, 0.0, 1.0))
-	var grounded: bool = is_on_floor()
-	var bob_y: float = 0.0
-	var sway: float = 0.0
-	if grounded and horizontal_speed > 0.1:
-		_bob_phase += horizontal_speed * delta * tuning.bob_frequency * TAU
-		var speed_scale: float = clampf(horizontal_speed / tuning.walk_speed, 0.0, 1.8)
-		bob_y = sin(_bob_phase * 2.0) * tuning.bob_amplitude * speed_scale
-		sway = sin(_bob_phase) * tuning.bob_sway * speed_scale
-	_dip = maxf(_dip - tuning.landing_recover_speed * delta, 0.0)
-	head.position = Vector3(sway, _eye_h + bob_y - _dip, 0.0)
+	var floor_now: bool = is_on_floor()
+	var carried: bool = floor_now or time_since_grounded < tuning.bob_coyote_s
+	head_motion.scale = Settings.head_bob_scale()
+	var feet: int = head_motion.advance(delta, horizontal_speed, carried)
+	if feet > 0 and floor_now:
+		_emit_footstep()
+	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y, 0.0)
+	head.rotation.z = head_motion.roll
 
 
 # --- body ----------------------------------------------------------------------------------------
@@ -321,19 +318,13 @@ func after_move(delta: float) -> void:
 	if grounded:
 		time_since_grounded = 0.0
 		if not _was_on_floor and _fall_speed >= tuning.landing_min_speed:
-			_dip = minf(_fall_speed * tuning.landing_dip_per_speed, tuning.landing_dip_max)
+			head_motion.land(_fall_speed)
 			landed.emit(_fall_speed)
 	else:
 		time_since_grounded += delta
 	_was_on_floor = grounded
 	var speed: float = Vector3(velocity.x, 0.0, velocity.z).length()
-	if grounded and speed > 0.3:
-		_stride_acc += speed * delta
-		var stride: float = PlayerRules.stride_length(tuning, crouched, sprinting)
-		if _stride_acc >= stride:
-			_stride_acc -= stride
-			_emit_footstep()
-	update_head(delta, speed if grounded else 0.0)
+	update_head(delta, speed)
 
 
 func _emit_footstep() -> void:

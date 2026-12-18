@@ -14,13 +14,13 @@ Usage:
                                                      runs res://tests/framework/run_tests.tscn headless with `--fixed-fps 60` (every frame
                                                      is exactly 1/60 s of game time, not throttled to wall-clock), the test files split over
                                                      N worker Godot processes (default CPU cores/2, max 6; --jobs 1 = one process, as before)
-  python tools/gd.py capture <name> [--out DIR] [extra args]
-                                                     windowed res://tools/capture/<name>.tscn under the `capture` lock;
+  python tools/gd.py capture <name> [--out DIR] [--visible] [extra args]
+                                                     res://tools/capture/<name>.tscn in an off-screen, unfocusable window (--visible shows it) under the `capture` lock;
                                                      user args after `--`: --out=<abs DIR> and the extra args
   python tools/gd.py check                           import, parse every .gd, content validation (if tools/validate/content.tscn),
                                                      unit+integration tests, tools/validate/assets.py (if present); prints total time
   python tools/gd.py tool <scene> [extra args]      headless builder scene, e.g. res://tools/world/build_terrain.tscn
-  python tools/gd.py play [scene] [--build]         window for a human, no limit; --build imports first
+  python tools/gd.py play [scene] [--build] [--background]  window for a human, no limit; --build imports first; --background = off-screen bot run
   python tools/gd.py forge <script> <recipe> [extra] Blender (--background --factory-startup --python script -- recipe) in a
                                                      blender-0..2 slot; a script without `import bpy` runs with plain Python
   python tools/gd.py lock <name> [--wait SEC] -- <command...>
@@ -382,11 +382,18 @@ def report(res: Result, quiet: bool = False) -> None:
         print(f"[gd]   reason: {r}")
 
 
+BACKGROUND_ARG = "--sr-background"  # read by src/autoload/background_mode.gd
+BACKGROUND_POS = "-20000,-20000"     # off every monitor: the window renders but is never seen
+
+
 def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
-               import_only: bool = False, fixed_fps: bool = False) -> list[str]:
+               import_only: bool = False, fixed_fps: bool = False, background: bool = False) -> list[str]:
     argv = [godot_bin(), "--path", str(ROOT)]
     if headless:
         argv.append("--headless")
+    elif background:  # rendering needs a real window (headless has no GPU renderer); keep it off-screen
+        argv += ["--position", BACKGROUND_POS]
+        user_args = [BACKGROUND_ARG] + list(user_args)
     if fixed_fps:  # deterministic 1/60 s frames, no wall-clock sync (NOT Engine.time_scale, architecture.md 5.2)
         argv += ["--fixed-fps", "60", "--disable-vsync"]
     if import_only:
@@ -533,7 +540,8 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
         print("[gd] could not get the capture lock")
         sys.exit(1)
     try:
-        res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user),
+        res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user,
+                                                             background=not a.visible),
                           a.timeout or 300)
     finally:
         release(held)
@@ -548,7 +556,7 @@ def cmd_tool(a: argparse.Namespace, extra: list[str]) -> Result:
 def cmd_play(a: argparse.Namespace, extra: list[str]) -> int:
     if a.build and not cmd_import(a).ok:
         return 1
-    argv = godot_argv(False, None, a.scene, extra)
+    argv = godot_argv(False, None, a.scene, extra, background=a.background)
     proc = subprocess.Popen(argv, cwd=str(ROOT))
     try:
         return proc.wait()
@@ -675,6 +683,7 @@ def main() -> int:
     c = sub.add_parser("capture")
     c.add_argument("name")
     c.add_argument("--out", default="")
+    c.add_argument("--visible", action="store_true", help="show the capture window (default: off-screen, unfocusable)")
     ck = sub.add_parser("check")
     ck.add_argument("--jobs", type=int, default=0)
     tl = sub.add_parser("tool")
@@ -682,6 +691,7 @@ def main() -> int:
     p = sub.add_parser("play")
     p.add_argument("scene", nargs="?", default="")
     p.add_argument("--build", action="store_true")
+    p.add_argument("--background", action="store_true", help="off-screen, unfocusable window that never grabs the mouse (bots, playtest harness)")
     f = sub.add_parser("forge")
     f.add_argument("script")
     f.add_argument("recipe")

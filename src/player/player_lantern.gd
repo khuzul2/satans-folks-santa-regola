@@ -26,7 +26,6 @@ var _tuning: PlayerTuning
 var _raised: Vector3 = Vector3.ZERO
 var _lowered: Vector3 = Vector3.ZERO
 var _sway: Vector3 = Vector3.ZERO
-var _time: float = 0.0
 var _player: Player
 
 
@@ -125,7 +124,6 @@ func animation_progress() -> float:
 func _process(delta: float) -> void:
 	if flame == null:
 		return
-	_time += delta
 	var goal: float = 1.0 if lit else 0.0
 	_t = move_toward(_t, goal, delta / RAISE_S)
 	# Sway: the lantern lags behind the body's velocity and swings a little while walking.
@@ -134,11 +132,19 @@ func _process(delta: float) -> void:
 		local_v = _player.global_transform.basis.inverse() * _player.velocity
 	var want: Vector3 = Vector3(-local_v.x, 0.0, -local_v.z) * 0.012
 	_sway = _sway.lerp(want, clampf(SWAY_FOLLOW * delta, 0.0, 1.0))
-	var walk: float = clampf(Vector2(local_v.x, local_v.z).length() / 3.0, 0.0, 1.5)
-	var swing: Vector3 = Vector3(sin(_time * 5.0) * 0.006, sin(_time * 10.0) * 0.008, 0.0) * walk
+	# The swing follows the footfalls of the body (HeadMotion phase, interpolated between physics ticks),
+	# trailing them a little: a dip per step, a swing and roll per stride.
+	var swing: Vector3 = Vector3.ZERO
+	var roll: float = 0.0
+	if _player != null and _player.head_motion != null:
+		var hm: HeadMotion = _player.head_motion
+		var ph: float = lerpf(hm.phase_prev, hm.phase, Engine.get_physics_interpolation_fraction()) - _tuning.lantern_swing_lag
+		var k: float = hm.intensity() * hm.scale
+		swing = Vector3(_tuning.lantern_swing_x * cos(PI * ph), -0.5 * _tuning.lantern_swing_y * cos(TAU * ph), 0.0) * k
+		roll = deg_to_rad(_tuning.lantern_swing_roll_deg) * cos(PI * ph) * k
 	var eased: float = smoothstep(0.0, 1.0, _t)
 	position = _lowered.lerp(_raised, eased) + _sway + swing
-	rotation = Vector3(0.0, 0.0, deg_to_rad(sin(_time * 5.0) * 2.0 * walk) + _sway.x * 2.0)
+	rotation = Vector3(0.0, 0.0, roll + _sway.x * 2.0)
 	_apply()
 
 
