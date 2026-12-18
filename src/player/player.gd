@@ -16,6 +16,7 @@ signal landed(speed: float)
 @export var input: PlayerInput
 
 var stamina: PlayerStamina
+var lantern: PlayerLantern
 var state_id: int = PlayerFsm.Id.FREE
 var crouched: bool = false
 var sprinting: bool = false
@@ -58,6 +59,10 @@ func _ready() -> void:
 	input.setup(tuning)
 	stamina = PlayerStamina.new(tuning, Game.state.player.stamina)
 	camera.fov = Settings.fov
+	lantern = PlayerLantern.new()
+	lantern.name = "HandLantern"
+	camera.add_child(lantern)
+	lantern.setup(self, Game.state.player.lantern_lit)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
 	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)
@@ -89,6 +94,8 @@ func _physics_process(delta: float) -> void:
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
+	if cmd.is_pressed(InputActions.TOGGLE_LIGHT) and state_id != PlayerFsm.Id.DOWN:
+		set_lantern_lit(not lantern.lit)
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
@@ -129,6 +136,17 @@ func is_mantling() -> bool:
 
 func is_invulnerable() -> bool:
 	return invulnerable_left > 0.0
+
+
+## True while the left hand holds a lit lantern: detection uses it for light level >= 0.8 and the
+## 45 m night sight range (DetectionRules.player_light / sight_range, carries_light).
+func carries_lit_light() -> bool:
+	return lantern != null and lantern.lit
+
+
+func set_lantern_lit(value: bool) -> void:
+	lantern.set_lit(value)
+	Game.state.player.lantern_lit = lantern.lit
 
 
 func is_sprinting() -> bool:
