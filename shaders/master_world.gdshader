@@ -22,6 +22,9 @@ uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
+uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
+uniform vec3 emission_color : source_color = vec3(0.0);    // embers, lit wax: warm and reserved (AD 2.1)
+uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
@@ -62,6 +65,18 @@ uniform vec4 splat_tile = vec4(3.0, 3.5, 5.0, 2.2);   // metres per tile: mud, f
 uniform vec4 layer_gain = vec4(1.0);   // brightness per layer: mud, forest floor, rock, cobble
 uniform float splat_warp = 2.5;        // metres of noise warp on the splat lookup: ragged layer borders
 uniform float splat_height_contrast : hint_range(0.01, 1.0) = 0.4;
+// Ground control map (content_src/world/splat.py): R signed distance to the road edge (m + 3) / 8, G road half width / 4,
+// B meadow share, A forest share. The tints below turn the texture sets into the valley's ground: wet rutted road,
+// alpine meadow, bare scree and dark needle floor. Textures keep the detail, the tint carries hue and value.
+uniform bool use_ctl = false;
+uniform sampler2D ground_ctl : filter_linear, repeat_disable;
+uniform vec3 road_color : source_color = vec3(0.105, 0.058, 0.030);     // wet mud track
+uniform vec3 grass_color : source_color = vec3(0.150, 0.175, 0.062);    // alpine meadow, desaturated
+uniform vec3 scree_color : source_color = vec3(0.230, 0.205, 0.160);    // dry earth and gravel
+uniform vec3 forest_color : source_color = vec3(0.050, 0.062, 0.038);   // pine black-green floor
+uniform vec4 layer_ref = vec4(0.11, 0.24, 0.1, 0.25);                   // mean linear luma of each ground texture
+uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
+uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
 uniform sampler2D tex_mud_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tex_mud_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -148,6 +163,12 @@ float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// Pull a texture sample toward a target colour while keeping its light/dark detail.
+vec3 retint(vec3 c, vec3 target, float ref_luma, float k) {
+	float rel = clamp(luma(c) / max(ref_luma, 0.001), 0.35, 2.4);
+	return mix(c, target * rel, k);
+}
+
 void fragment() {
 	float dist = length(VERTEX);
 	float fade = woodcut_fade(dist);
@@ -172,6 +193,26 @@ void fragment() {
 		vec2 suv = (v_world_pos.xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
 		vec4 sw = texture(splat_map, suv);
 		sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
+		float road_k = 0.0;
+		float rut = 0.0;
+		float meadow = 0.5;
+		float forest_k = 0.0;
+		float road_c = 0.0;     // 0 at the centre line, 1 at the edge
+		if (use_ctl) {
+			vec2 cuv = (v_world_pos.xz - splat_origin) / splat_size;
+			vec4 ctl = texture(ground_ctl, cuv);
+			float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(v_world_pos.xz * 1.1) - 0.5) * 0.7;
+			float half_w = max(ctl.g * 4.0, 0.5);
+			road_k = (1.0 - smoothstep(-0.45, 0.55, edge_m)) * step(0.01, ctl.g);
+			float dc = abs(edge_m + half_w);
+			road_c = clamp(dc / half_w, 0.0, 1.0);
+			float rw = 0.11 + 0.05 * half_w;
+			float rp = 0.38 * half_w;
+			rut = exp(-pow((dc - rp) / rw, 2.0)) * road_k * (0.75 + 0.5 * nz_value(v_world_pos.xz * 0.6));
+			meadow = clamp(ctl.b + (nz_fbm2(v_world_pos.xz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
+			forest_k = ctl.a;
+			sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), road_k);
+		}
 		vec4 ts = 1.0 / splat_tile;
 		vec3 wr = woodcut_weights(Ng, 3.0);
 		// pass 1: albedo and AO of the layers that matter, for the height blend
@@ -217,8 +258,26 @@ void fragment() {
 		float top = max(max(hb.r, hb.g), max(hb.b, hb.a));
 		vec4 bw = max(hb - (top - splat_height_contrast), 0.0) * step(0.004, sw);
 		bw /= max(bw.r + bw.g + bw.b + bw.a, 0.0001);
+		if (use_ctl) {
+			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
+			vec3 ground = mix(scree_color, grass_color, meadow);
+			ground = mix(ground, forest_color, forest_k);
+			c1.rgb = retint(c1.rgb, ground, layer_ref.y, 0.88);
+			c2.rgb = retint(c2.rgb, mix(c2.rgb, scree_color * 0.8, 0.3), layer_ref.z, 0.0);
+		}
 		albedo = (c0.rgb * bw.r + c1.rgb * bw.g + c2.rgb * bw.b + c3.rgb * bw.a);
 		ao_v = a0 * bw.r + a1 * bw.g + a2 * bw.b + a3 * bw.a;
+		if (use_ctl) {
+			// wet ruts, a grassy hump between them, a darker trodden edge
+			albedo *= 1.0 - rut_depth * rut;
+			float hump = (1.0 - smoothstep(0.0, 0.28, road_c)) * road_k * smoothstep(0.35, 0.7, nz_fbm2(v_world_pos.xz * 0.8));
+			albedo = mix(albedo, grass_color * (0.7 + 0.6 * nz_value(v_world_pos.xz * 3.0)), hump * 0.55);
+			albedo *= 1.0 - 0.25 * smoothstep(0.75, 1.0, road_c) * road_k;
+			ao_v *= 1.0 - 0.35 * rut;
+			float m1 = nz_fbm2(v_world_pos.xz * 0.021 + 5.3) - 0.5;
+			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
+			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);
+		}
 		// pass 2: roughness and normal only of layers that contribute
 		rough = 0.0;
 		vec3 nsum = Ng;
@@ -248,6 +307,9 @@ void fragment() {
 		}
 		n_world = normalize(nsum);
 		own_normal = true;
+		if (use_ctl) {
+			rough = mix(rough, 0.28, rut * 0.8);
+		}
 	} else if (use_triplanar) {
 		float s = 1.0 / tile_metres;
 		vec4 ca = tri(albedo_tex, P, dPx, dPy, w3, s);
@@ -323,7 +385,8 @@ void fragment() {
 	}
 
 	ALBEDO = albedo;
-	ROUGHNESS = clamp(rough, 0.02, 1.0);
+	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
+	EMISSION = emission_color * emission_energy;
 	METALLIC = metal;
 	SPECULAR = specular;
 	AO = mix(1.0, ao_v, ao_strength);

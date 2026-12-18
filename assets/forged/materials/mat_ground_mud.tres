@@ -1,23 +1,25 @@
-[gd_resource type="StandardMaterial3D" load_steps=5 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/albedo.png" id="1_albedo"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/roughness.png" id="2_roughness"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/normal.png" id="3_normal"]
-[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/ao.png" id="4_ao"]
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/albedo.png" id="3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/roughness.png" id="4_roughness"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/normal.png" id="5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/ao.png" id="6_ao"]
 
 [resource]
 resource_name = "mat_ground_mud"
-albedo_color = Color(0.7500, 0.7000, 0.6600, 1)
-albedo_texture = ExtResource("1_albedo")
-roughness_texture = ExtResource("2_roughness")
-roughness_texture_channel = 0
-normal_enabled = true
-normal_texture = ExtResource("3_normal")
-ao_enabled = true
-ao_texture = ExtResource("4_ao")
-ao_texture_channel = 0
-uv1_scale = Vector3(0.2500, 0.2500, 0.2500)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 4.0
-uv1_world_triplanar = true
-texture_filter = 5
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/albedo_tex = ExtResource("3_albedo")
+shader_parameter/roughness_tex = ExtResource("4_roughness")
+shader_parameter/normal_tex = ExtResource("5_normal")
+shader_parameter/ao_tex = ExtResource("6_ao")
+shader_parameter/tint = Color(0.7500, 0.7000, 0.6600, 1)
+shader_parameter/saturation = 1.05
+shader_parameter/specular = 0.35
+shader_parameter/normal_scale = 0.80
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_object_space = false
+shader_parameter/tile_metres = 4.00
+shader_parameter/blend_sharpness = 4.0

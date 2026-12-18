@@ -806,7 +806,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_mud/albedo.png",
     "assets/forged/textures/tex_mud/ao.png",
@@ -822,7 +822,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_mud_leaves/albedo.png",
     "assets/forged/textures/tex_mud_leaves/ao.png",
@@ -838,7 +838,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_forest_floor/albedo.png",
     "assets/forged/textures/tex_forest_floor/ao.png",
@@ -854,7 +854,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_forest_floor_b/albedo.png",
     "assets/forged/textures/tex_forest_floor_b/ao.png",
@@ -870,7 +870,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_needles/albedo.png",
     "assets/forged/textures/tex_needles/ao.png",
@@ -886,7 +886,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_cobble/albedo.png",
     "assets/forged/textures/tex_cobble/ao.png",
@@ -902,7 +902,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_cobble_moss/albedo.png",
     "assets/forged/textures/tex_cobble_moss/ao.png",
@@ -918,7 +918,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_rock/albedo.png",
     "assets/forged/textures/tex_rock/ao.png",
@@ -934,7 +934,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_rock_aerial/albedo.png",
     "assets/forged/textures/tex_rock_aerial/ao.png",
@@ -950,7 +950,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_rock_moss/albedo.png",
     "assets/forged/textures/tex_rock_moss/ao.png",
@@ -966,7 +966,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_church_stone/albedo.png",
     "assets/forged/textures/tex_church_stone/ao.png",
@@ -982,7 +982,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_ruin_stone/albedo.png",
     "assets/forged/textures/tex_ruin_stone/ao.png",
@@ -998,7 +998,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_timber/albedo.png",
     "assets/forged/textures/tex_timber/ao.png",
@@ -1014,7 +1014,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_planks/albedo.png",
     "assets/forged/textures/tex_planks/ao.png",
@@ -1030,7 +1030,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_iron/albedo.png",
     "assets/forged/textures/tex_iron/ao.png",
@@ -1046,7 +1046,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_rust/albedo.png",
     "assets/forged/textures/tex_rust/ao.png",
@@ -1062,7 +1062,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_snow/albedo.png",
     "assets/forged/textures/tex_snow/ao.png",
@@ -1078,7 +1078,7 @@
    "source": "made",
    "purpose": "Painted texture set (art-direction 4.3): albedo.png, normal.png (OpenGL), roughness.png (L, byte-identical to source arm G), ao.png, metallic.png",
    "script": "tools/forge/paint_textures.py",
-   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.6, palette pull 0.35 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
+   "recipe": "python tools/forge/paint_textures.py (Kuwahara r4 x2 wrap, desat 0.92, palette pull 0.18 to AD 2.1 non-reserved colours, median-cut 24 colours, saturation cap 0.35; normal low-pass sigma1.5 + edge sharpen; roughness/ao/metallic = G/R/B of arm unchanged)",
    "files": [
     "assets/forged/textures/tex_cloth/albedo.png",
     "assets/forged/textures/tex_cloth/ao.png",
