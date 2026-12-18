@@ -58,6 +58,7 @@ func _begin() -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	for i: int in range(LAND_FRAMES):
 		await get_tree().physics_frame             # let the body land on the terrain
+	await DreamWorld.prewarm(self)                 # the Dream's meshes and shaders, before the first minute is played
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true

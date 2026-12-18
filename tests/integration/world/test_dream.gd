@@ -72,6 +72,17 @@ func test_sleeping_loads_the_real_dream_and_puts_the_player_in_it() -> void:
 	assert_true(Clock.is_held(), "clock held")
 	assert_eq(dream.station_count(), 3)
 	assert_eq(_count_world_environments(_main), 1, "the Dream brings no WorldEnvironment")
+	# PM1-F5: the village is not drawn under the Dream, and the Dream itself is a handful of surfaces
+	assert_true(dream.world_hidden())
+	assert_false(_main.world.visible, "the overworld is hidden while the Dream is up")
+	var surfaces: int = 0
+	var stack: Array[Node] = [dream]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is MeshInstance3D:
+			surfaces += (node as MeshInstance3D).mesh.get_surface_count()
+		stack.append_array(node.get_children())
+	assert_true(surfaces <= 40, "the Dream draws at most 40 surfaces, has %d" % surfaces)
 
 
 func test_the_player_stands_on_the_water() -> void:
@@ -148,6 +159,7 @@ func test_dream_skip_command_ends_the_dream() -> void:
 	assert_true(done[0], "finished was emitted")
 	await _frames(60)
 	_assert_woke_at_the_inn(dream)
+	assert_true(_main.world.visible, "the overworld is shown again after waking")
 
 
 func test_dream_command_enters_and_leaves_and_puts_the_player_back() -> void:
@@ -159,10 +171,12 @@ func test_dream_command_enters_and_leaves_and_puts_the_player_back() -> void:
 	var dream: DreamWorld = DreamWorld.active(_tree)
 	assert_not_null(dream)
 	assert_true(_main.player.global_position.y < -250.0, "in the Dream")
+	assert_false(_main.world.visible, "the overworld is hidden in the `dream` command too")
 	assert_true(cmds.run("dream")[0].begins_with("error"), "no second Dream")
 	assert_false(cmds.run("dream_skip")[0].begins_with("error"))
 	await _frames(10)
 	assert_null(DreamWorld.active(_tree), "the Dream is gone")
+	assert_true(_main.world.visible, "the overworld is shown again")
 	assert_true(_main.player.global_position.distance_to(before) < 0.5, "back where they stood: %s" % _main.player.global_position)
 	assert_eq(_main.opening.stage, OpeningDirector.Stage.ARRIVAL, "the opening is untouched")
 	assert_true(cmds.run("dream_skip")[0].begins_with("error"), "nothing to skip")
