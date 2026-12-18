@@ -180,6 +180,7 @@ func test_the_suns_light_mask_is_restored() -> void:
 
 func _assert_woke_at_the_inn(dream: Variant) -> void:
 	assert_eq(_main.opening.stage, OpeningDirector.Stage.DONE)
+	assert_false(_main.player.scripted, "the player has the controls back")
 	assert_false(is_instance_valid(dream), "the Dream is freed")
 	assert_eq(Clock.day(), 1)
 	assert_almost(Clock.now_hours(), 5.0, 0.1)

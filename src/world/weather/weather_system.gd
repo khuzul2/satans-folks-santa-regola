@@ -408,7 +408,7 @@ func _build_rain() -> void:
 	_splash_process = ShaderMaterial.new()
 	_splash_process.shader = load(SPLASH_SHADER) as Shader
 	_splash_process.set_shader_parameter(&"half_extent", half - 2.0)
-	var field: HeightField = HeightField.load_default()
+	var field: HeightField = HeightField.shared()
 	if field != null:
 		var image: Image = Image.create_from_data(TerrainConsts.SAMPLES, TerrainConsts.SAMPLES, false,
 				Image.FORMAT_RF, field.heights.to_byte_array())

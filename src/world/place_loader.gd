@@ -28,7 +28,7 @@ func load_places() -> void:
 		push_error("PlaceLoader: cannot read %s" % POIS_PATH)
 		return
 	var root_dict: Dictionary = data
-	var field: HeightField = HeightField.load_default()
+	var field: HeightField = HeightField.shared()
 	if field == null:
 		return
 	var pois: Array = JsonUtil.get_array(root_dict, "pois")

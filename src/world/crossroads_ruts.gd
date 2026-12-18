@@ -22,7 +22,7 @@ func _ready() -> void:
 func build() -> void:
 	if ribbon_count > 0:
 		return
-	var field: HeightField = HeightField.load_default()
+	var field: HeightField = HeightField.shared()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROADS_PATH))
 	if field == null or not parsed is Dictionary:
 		return

@@ -5,7 +5,16 @@ extends Node3D
 ## Trees keep the LOD ranges authored in scenes/props/nature/<tree>.tscn (25 / 60 / 110 m, billboard after);
 ## the billboard fades out at recipe lod_ranges.billboard_end (inside the fog). Rocks and ferns and grass are
 ## a single level with their own visibility end. Trunks and rocks get one StaticBody3D per cell with one
-## cylinder per instance (static: cheaper to keep than to stream, 2 k shapes).
+## cylinder per instance (static: cheaper to keep than to stream, 2 k shapes). Rock colliders take their height and
+## centre from the mesh AABB (recipe `collision_height` overrides), tree colliders from the scene's Trunk/Shape node.
+## Tree levels LOD1, LOD2 and Billboard, and the single-level rocks, ferns and grass, are built in coarse 32 m cells
+## (COARSE_SIZE; recipe `coarse_size` overrides); LOD0 and the colliders stay in 16 m cells. Godot measures
+## visibility_range to the centre of a node's AABB, so a coarse cell switches as a whole: an instance's switch
+## distance is off by up to its distance from the cell centre (<= 22 m in a 32 m cell, ~11 m in a 16 m cell).
+## Consequences, chosen on purpose: LOD0's 25 m switch stays within ~11 m; LOD1 begins COARSE_BEGIN_SHIFT (the offset of
+## a 16 m cell centre inside its 32 m cell) before 25 m so there is never a hole where LOD0 has gone and LOD1 has not
+## come (<= 11 m of overlap); LOD1, LOD2 and the billboard share cells, so 60 m and 110 m are exact for each pair (the
+## pair swaps as a whole, up to 22 m off for an instance); ferns, grass and rocks pop by cell (ground cover, 38-130 m).
 ## Delivered as scenes/world/poi/poi_vegetation.tscn (PlaceLoader puts its origin on the ground at (0, 0);
 ## data holds absolute world coordinates, so children are offset by the node's global position).
 
@@ -14,6 +23,10 @@ const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const FLOATS_PER_INSTANCE: int = 12
 const TRUNK_HEIGHT: float = 4.0
+## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
+const COARSE_SIZE: float = 32.0
+## A 16 m cell centre lies at most this far from the centre of the 32 m cell that holds it (8 * sqrt(2)).
+const COARSE_BEGIN_SHIFT: float = 11.4
 
 ## Species name -> {kind, levels: Array[{mesh, xform, begin, begin_margin, end, end_margin, shadows}], radius, height}
 var species: Dictionary = {}
@@ -26,6 +39,9 @@ var billboard_end: float = 270.0
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
+var _coarse: Dictionary = {}     # "species|level|cx|cz" -> {species, level, key, list: Array[Transform3D]}
+var coarse_node: Node3D = null
+var collider_max_height: Dictionary = {}  # species -> tallest collider cylinder (tests)
 
 
 func _ready() -> void:
@@ -51,6 +67,7 @@ func build() -> void:
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	for entry: Variant in JsonUtil.get_array(data, "cells"):
 		_build_cell(entry, names, origin)
+	_build_coarse()
 
 
 func _load_species(species_name: String, info: Dictionary) -> void:
@@ -58,6 +75,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 	var levels: Array[Dictionary] = []
 	var radius: float = JsonUtil.get_float(info, "collision_radius", 0.0)
 	var height: float = TRUNK_HEIGHT
+	var shape_offset: Vector3 = Vector3(0.0, height * 0.5, 0.0)
 	if kind == "tree":
 		var packed: PackedScene = load(JsonUtil.get_string(info, "scene")) as PackedScene
 		if packed == null:
@@ -80,6 +98,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"end": end,
 				"end_margin": 10.0 if level_name == "Billboard" else mi.visibility_range_end_margin,
 				"shadows": level_name == "Lod0" or level_name == "Lod1",
+				"slot": LEVEL_NODES.find(level_name),
 			})
 		var shape_node: CollisionShape3D = root.get_node_or_null("Trunk/Shape") as CollisionShape3D
 		if shape_node != null:
@@ -87,6 +106,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			if cyl != null:
 				radius = cyl.radius
 				height = cyl.height
+				shape_offset = _relative_transform(shape_node, root).origin
 		root.free()
 	else:
 		var packed_mesh: PackedScene = load(JsonUtil.get_string(info, "mesh")) as PackedScene
@@ -96,6 +116,12 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 		var mesh_root: Node3D = packed_mesh.instantiate() as Node3D
 		var mi2: MeshInstance3D = _first_mesh(mesh_root)
 		if mi2 != null:
+			var box: AABB = _relative_transform(mi2, mesh_root) * mi2.mesh.get_aabb()
+			height = box.size.y
+			shape_offset = box.get_center()
+			if info.has("collision_height"):
+				height = JsonUtil.get_float(info, "collision_height", height)
+				shape_offset.y = box.position.y + height * 0.5
 			levels.append({
 				"mesh": mi2.mesh,
 				"xform": _relative_transform(mi2, mesh_root),
@@ -104,9 +130,10 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"end": JsonUtil.get_float(info, "visible_end", 60.0),
 				"end_margin": 4.0,
 				"shadows": kind == "rock",
+				"slot": 0,
 			})
 		mesh_root.free()
-	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height}
+	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset}
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -174,66 +201,113 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 				body.collision_layer = Layers.WORLD
 				body.collision_mask = 0
 				node.add_child(body)
-			_add_colliders(body, info, placed)
+			_add_colliders(body, species_name, info, placed)
 			if kind == "tree":
 				tree_total += placed.size()
 
 
+## Cell size in metres of level `slot` of a species of `kind`; 0 = the 16 m cell.
+func _coarse_size(kind: String, slot: int) -> float:
+	if kind == "tree" and slot < 1:
+		return 0.0
+	return JsonUtil.get_float(_recipe, "coarse_size", COARSE_SIZE)
+
+
+func _build_coarse() -> void:
+	if _coarse.is_empty():
+		return
+	coarse_node = Node3D.new()
+	coarse_node.name = "Coarse"
+	add_child(coarse_node)
+	var keys: Array = _coarse.keys()
+	keys.sort()
+	for k: Variant in keys:
+		var entry: Dictionary = _coarse[k]
+		var species_name: String = entry["species"]
+		var info: Dictionary = species[species_name]
+		var raw: Array = info["levels"]
+		var li: int = entry["level"]
+		var level: Dictionary = raw[li]
+		var key: Vector2i = entry["key"]
+		var list: Array = entry["list"]
+		var shifted: Dictionary = level.duplicate()
+		if info["kind"] == "tree" and li == 1:
+			var begin: float = shifted["begin"]
+			shifted["begin"] = maxf(0.0, begin - COARSE_BEGIN_SHIFT)
+		_add_level_multimesh(coarse_node, "%s_L%d_%d_%d" % [species_name, li, key.x, key.y], shifted, list)
+
+
 func _add_multimeshes(node: Node3D, species_name: String, info: Dictionary, placed: Array) -> void:
-	var levels: Array[Dictionary] = []
 	var raw: Array = info["levels"]
-	for lv: Variant in raw:
-		var d: Dictionary = lv
-		levels.append(d)
-	for li: int in range(levels.size()):
-		var level: Dictionary = levels[li]
-		var xform: Transform3D = level["xform"]
-		var buffer: PackedFloat32Array = PackedFloat32Array()
-		buffer.resize(placed.size() * FLOATS_PER_INSTANCE)
-		var o: int = 0
-		for t: Variant in placed:
-			var placed_xf: Transform3D = t
-			var m: Transform3D = placed_xf * xform
-			var b: Basis = m.basis
-			var p: Vector3 = m.origin
-			buffer[o] = b.x.x
-			buffer[o + 1] = b.y.x
-			buffer[o + 2] = b.z.x
-			buffer[o + 3] = p.x
-			buffer[o + 4] = b.x.y
-			buffer[o + 5] = b.y.y
-			buffer[o + 6] = b.z.y
-			buffer[o + 7] = p.y
-			buffer[o + 8] = b.x.z
-			buffer[o + 9] = b.y.z
-			buffer[o + 10] = b.z.z
-			buffer[o + 11] = p.z
-			o += FLOATS_PER_INSTANCE
-		var mm: MultiMesh = MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = level["mesh"]
-		mm.instance_count = placed.size()
-		mm.buffer = buffer
-		var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		mmi.name = "%s_L%d" % [species_name, li]
-		mmi.multimesh = mm
-		mmi.visibility_range_begin = level["begin"]
-		mmi.visibility_range_begin_margin = level["begin_margin"]
-		mmi.visibility_range_end = level["end"]
-		mmi.visibility_range_end_margin = level["end_margin"]
-		var shadows: bool = level["shadows"]
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.add_child(mmi)
-		multimesh_total += 1
+	for li: int in range(raw.size()):
+		var lv: Dictionary = raw[li]
+		var slot: int = lv["slot"]
+		var kind: String = info["kind"]
+		var size: float = _coarse_size(kind, slot)
+		if size > 0.0:
+			for t: Variant in placed:
+				var placed_xf: Transform3D = t
+				var ck: Vector2i = Vector2i(floori(placed_xf.origin.x / size), floori(placed_xf.origin.z / size))
+				var id: String = "%s|%d|%d|%d" % [species_name, li, ck.x, ck.y]
+				if not _coarse.has(id):
+					_coarse[id] = {"species": species_name, "level": li, "key": ck, "list": []}
+				var entry: Dictionary = _coarse[id]
+				var coarse_list: Array = entry["list"]
+				coarse_list.append(placed_xf)
+			continue
+		var level: Dictionary = raw[li]
+		_add_level_multimesh(node, "%s_L%d" % [species_name, li], level, placed)
 
 
-func _add_colliders(body: StaticBody3D, info: Dictionary, placed: Array) -> void:
+func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, placed: Array) -> void:
+	var xform: Transform3D = level["xform"]
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(placed.size() * FLOATS_PER_INSTANCE)
+	var o: int = 0
+	for t: Variant in placed:
+		var placed_xf: Transform3D = t
+		var m: Transform3D = placed_xf * xform
+		var b: Basis = m.basis
+		var p: Vector3 = m.origin
+		buffer[o] = b.x.x
+		buffer[o + 1] = b.y.x
+		buffer[o + 2] = b.z.x
+		buffer[o + 3] = p.x
+		buffer[o + 4] = b.x.y
+		buffer[o + 5] = b.y.y
+		buffer[o + 6] = b.z.y
+		buffer[o + 7] = p.y
+		buffer[o + 8] = b.x.z
+		buffer[o + 9] = b.y.z
+		buffer[o + 10] = b.z.z
+		buffer[o + 11] = p.z
+		o += FLOATS_PER_INSTANCE
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = level["mesh"]
+	mm.instance_count = placed.size()
+	mm.buffer = buffer
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.name = node_name
+	mmi.multimesh = mm
+	mmi.visibility_range_begin = level["begin"]
+	mmi.visibility_range_begin_margin = level["begin_margin"]
+	mmi.visibility_range_end = level["end"]
+	mmi.visibility_range_end_margin = level["end_margin"]
+	var shadows: bool = level["shadows"]
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.add_child(mmi)
+	multimesh_total += 1
+
+
+func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, placed: Array) -> void:
 	var radius: float = info["radius"]
 	var height: float = info["height"]
+	var offset: Vector3 = info["offset"]
 	for t: Variant in placed:
 		var xf: Transform3D = t
 		var s: float = xf.basis.get_scale().x
-		var shape_key: int = roundi(s * 20.0) * 1000 + roundi(radius * 100.0)
+		var shape_key: int = (roundi(s * 20.0) * 1000 + roundi(radius * 100.0)) * 1000 + roundi(height * 10.0)
 		var shape: CylinderShape3D = null
 		if _shape_cache.has(shape_key):
 			shape = _shape_cache[shape_key]
@@ -244,7 +318,9 @@ func _add_colliders(body: StaticBody3D, info: Dictionary, placed: Array) -> void
 			_shape_cache[shape_key] = shape
 		var col: CollisionShape3D = CollisionShape3D.new()
 		col.shape = shape
-		col.position = xf.origin + Vector3(0.0, shape.height * 0.5, 0.0)
+		col.position = xf.origin + xf.basis * offset
+		var tallest: float = collider_max_height.get(species_name, 0.0)
+		collider_max_height[species_name] = maxf(tallest, shape.height)
 		body.add_child(col)
 		collider_total += 1
 
