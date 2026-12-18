@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"npc_innkeeper"
+name_key = &"NPC_INNKEEPER_NAME"
+age_group = 0
+can_lust = true
+faction = 0
+brain = &"villager"
+health = 80.0
+armour = 0.1
+loot = Array[StringName]([&"itm_garlic"])
+schedule_id = &"sch_innkeeper"
+voice_id = &"voice_innkeeper"

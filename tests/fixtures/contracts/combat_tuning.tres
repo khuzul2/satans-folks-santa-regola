@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CombatTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/combat_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+stamina_max = 100.0
+stamina_regen_per_s = 22.0
+parry_window_s = 0.18
+wound_points_max = 9

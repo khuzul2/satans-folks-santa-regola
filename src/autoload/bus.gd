@@ -1,2 +1,38 @@
 extends Node
-## Autoload Bus (architecture.md §5). Stub from M0-01; filled by M0-03 and M0-05.
+## Autoload Bus (architecture.md 5.1). Signals only, no state.
+## A system changes state through the owner of that state; the owner emits here.
+
+@warning_ignore_start("unused_signal")
+signal phase_changed(phase: Enums.Phase)
+signal bell_rang(bell: Enums.Bell)
+signal day_started(day: int)
+signal deed_committed(deed: Deed)
+signal shadow_changed(old_level: int, new_level: int)
+signal sin_ceded(sin_id: Enums.Sin, value: int, forced: bool)
+signal brink_reached(sin_id: Enums.Sin)
+signal temptation_started(sin_id: Enums.Sin, band_width: float)
+signal temptation_ended(sin_id: Enums.Sin, passed: bool)
+signal cede_offered(sin_id: Enums.Sin, at_brink: bool)
+signal cede_withdrawn()
+signal mark_gained(mark_id: StringName, stage: int)
+signal standing_changed(standing: float, status: int)
+signal player_wounded(points: int, tier: Enums.WoundTier)
+signal bandage_progress(ratio: float)
+signal stamina_changed(ratio: float, winded: bool)
+signal parry_landed(position: Vector3)
+signal suspicion_changed(level: float, direction: Vector3)   # the highest observer
+signal focus_changed(prompt_key: StringName)                 # empty = nothing in reach
+signal weather_changed(weather: Enums.Weather)
+signal actor_damaged(actor_id: StringName, hit: HitResult)
+signal actor_died(actor_id: StringName, killer_id: StringName, witnesses: int)
+signal noise_made(position: Vector3, radius: float, source_id: StringName)
+signal evidence_found(evidence: Evidence, finder_id: StringName)
+signal truth_found(truth_id: StringName)
+signal truth_spoken(truth_id: StringName, elder_id: StringName)
+signal item_changed(item_id: StringName, count: int)
+signal ritual_finished(ritual_id: StringName, success: bool)
+signal dialogue_started(npc_id: StringName)
+signal dialogue_ended(npc_id: StringName)
+signal ending_begun(ending: Enums.Ending)
+signal run_ended(cause: Enums.RunEnd)
+@warning_ignore_restore("unused_signal")

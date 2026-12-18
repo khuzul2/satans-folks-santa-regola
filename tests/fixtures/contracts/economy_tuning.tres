@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="EconomyTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/economy_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+start_pennies = 12
+rent_per_night = 2
+rent_prepaid_nights = 3

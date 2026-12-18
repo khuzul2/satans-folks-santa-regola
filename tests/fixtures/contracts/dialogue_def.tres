@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="DialogueDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/dialogue_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_node.gd" id="2"]
+[ext_resource type="Script" path="res://src/contracts/dialogue_choice.gd" id="3"]
+[ext_resource type="Script" path="res://src/contracts/cond_flag.gd" id="4"]
+[ext_resource type="Script" path="res://src/contracts/eff_flag.gd" id="5"]
+
+[sub_resource type="Resource" id="cf"]
+script = ExtResource("4")
+flag = &"met_priest"
+
+[sub_resource type="Resource" id="ef"]
+script = ExtResource("5")
+flag = &"met_priest"
+
+[sub_resource type="Resource" id="ch"]
+script = ExtResource("3")
+text_key = &"DLG_SAMPLE_CHOICE"
+next_id = &""
+conditions = Array[ExtResource("4")]([SubResource("cf")])
+effects = Array[ExtResource("5")]([SubResource("ef")])
+cede_sin = 3
+
+[sub_resource type="Resource" id="n1"]
+script = ExtResource("2")
+id = &"start"
+text_key = &"DLG_SAMPLE_START"
+choices = Array[ExtResource("3")]([SubResource("ch")])
+bark_ids = Array[StringName]([&"brk_innkeeper_greet"])
+
+[resource]
+script = ExtResource("1")
+id = &"dlg_sample"
+npc_id = &"npc_innkeeper"
+start_id = &"start"
+nodes = Array[ExtResource("2")]([SubResource("n1")])

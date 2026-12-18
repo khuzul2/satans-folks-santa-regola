@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/mark_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/mark_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+stage = 1
+desc_key = &"MRK_FANGS_1"
+modifiers = Dictionary[StringName, float]({
+&"bite_damage": 1.5
+})
+
+[resource]
+script = ExtResource("1")
+id = &"mrk_ire_claws"
+name_key = &"MRK_IRE_CLAWS_NAME"
+sin = 0
+stages = Array[ExtResource("2")]([SubResource("s1")])
+exposure_distance = 3.0
+light_needed = 0.3
+hidden_by_slot = &"hands"

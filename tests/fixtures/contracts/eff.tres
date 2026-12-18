@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="Eff" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/eff.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+
