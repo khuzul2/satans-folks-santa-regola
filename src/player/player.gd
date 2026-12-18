@@ -183,7 +183,18 @@ func _apply_look(look: Vector2) -> void:
 		return
 	rotate_y(look.x)
 	var limit: float = deg_to_rad(tuning.pitch_limit_deg)
-	_pitch = clampf(_pitch + look.y, -limit, limit)
+	# The head is the single source of truth for pitch, so scripted views (set_look or a direct head
+	# write) never snap back on the next mouse move.
+	_pitch = clampf(head.rotation.x + look.y, -limit, limit)
+	head.rotation.x = _pitch
+
+
+## Sets where the player looks (radians): body yaw and head pitch (clamped), kept in step with the
+## look accumulator. Use this for every scripted view (waking, the Dream, cutscenes).
+func set_look(yaw: float, pitch: float) -> void:
+	var limit: float = deg_to_rad(tuning.pitch_limit_deg)
+	rotation.y = yaw
+	_pitch = clampf(pitch, -limit, limit)
 	head.rotation.x = _pitch
 
 

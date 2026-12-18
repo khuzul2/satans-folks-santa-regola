@@ -88,8 +88,7 @@ func enter(p_player: Player) -> void:
 	global_position = Vector3(player.global_position.x, DEPTH_M, player.global_position.z)
 	player.velocity = Vector3.ZERO
 	player.global_position = global_position + SPAWN
-	player.rotation.y = 0.0
-	player.head.rotation.x = 0.0
+	player.set_look(0.0, 0.0)
 	player.scripted = false
 	_last_position = player.global_position
 	_last_yaw = player.rotation.y

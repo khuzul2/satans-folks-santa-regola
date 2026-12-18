@@ -87,8 +87,7 @@ func _place_player() -> void:
 			y = v
 	player.velocity = Vector3.ZERO
 	player.global_position = Vector3(wake_xz.x, y + 0.05, wake_xz.y)
-	player.rotation.y = wake_yaw
-	player.head.rotation.x = 0.0
+	player.set_look(wake_yaw, 0.0)
 	Game.state.player.position = player.global_position
 
 
