@@ -11,6 +11,7 @@ What the game is and how every system behaves. Sibling docs: [art-direction.md](
 - If a number or rule is not in the GDD and has no ◆, that is a marking error: treat it as ◆.
 - §17 lists every place where the GDD contradicts itself, and the ruling used here.
 - §18 lists the questions only the human can answer. Each has a default, so none of them blocks work.
+- §19 records the human's decisions of 2026-12-18 that bring in the tabletop campaign's lore. They are locked; their numbers carry ◆ like any other.
 
 ---
 
@@ -73,15 +74,18 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_herbalist` | Herbalist's house and garden | (−72, 50) | True healing, herbs, brewing |
 | `poi_house_1`…`_8` | Villager houses | (−60,−60) (64,−12) (70,52) (−12,56) (−48,84) (52,78) (−88,6) (90,18) | Homes, loot, Tier 1 gear, quiet cultists |
 | `poi_crossroads` ◆ | Crossroads south of the gate | (0, 196) | Midnight harvest, first ritual |
-| `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula |
-| `poi_barracks` | Guards' barracks | (236, 330) | Tier 3 salvage |
+| `poi_manor` | Baron Miclet's manor and library | (296, 288) | Prohibited books, other half of every formula. From Shadow 4 the Inquisitor lodges here (§8.6). Its cellar holds the collapsed tunnel to the altar (human, 2026-12-18) |
+| `poi_barracks` | Guards' barracks of the Lord of the Valley | (236, 330) | Tier 3 salvage. Seat of the captain, Brucius (§12.2), and of the Lord's pact (§10) |
 | `poi_miclet_crypt` | Forgotten Miclet family crypt | (372, 352) | The Baron's coffin and unfinished circle. Its door is hidden behind brambles that must be cut or burnt |
+| `poi_miclet_altar` | The altar beneath the crypt | under the crypt | The Baron's pact stone, carved by Questema. Reached through the crypt floor where T6 is read; a collapsed tunnel, cleared from either side by 10 s of blows (noise 25 m) ◆, joins it to the manor cellar. Endings 2 and 3 begin here (§13) (human, 2026-12-18) |
 | `poi_hunter` | Hunter's hut | (292, −268) | Bow, crossbow, traps, bait |
 | `poi_plague_cave` | Plague Cave, the Missing Place | (28, −432) | Sealed horror |
-| `poi_madman` | Madman's hut | (−332, −306) | Witness, grimoire decoding |
+| `poi_madman` | Questema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
+| `poi_burned_house` ◆ | A burned plague house | a free plot inside the village, chosen by WORLD | Blackened ruin of a house burned in the plague thirty years ago; the elders tell its story differently (human, 2026-12-18) |
 | `poi_arrival` ◆ | South road, player arrival | (0, 470) | Opening walk |
 | `poi_dream` ◆ | The Dream World | 300 m below the village | Opening and the final command (§13); reached only by a fade |
 
+- **Beyond the valley** (human, 2026-12-18): the Lord of the Valley, the Bishop's court and two rival neighbouring villages exist only offscreen, through letters, the carter Sven, gossip and errands. No journey leaves the valley.
 - **Edges** ◆: steep forested slopes and cliffs on all sides. On the south road, fog thickens until the player walks out of it facing back. The road opens only for the Usurper ending.
 - **Movement** ◆: walk 3.2 m/s, sprint 5.4 m/s, crouch 1.6 m/s. The inn to the Plague Cave is about 100 s at a sprint, so any place is reachable within a day.
 - **The village** ◆, wherever a rule says "inside" or "outside" it, is the circle of 125 m around the well.
@@ -90,7 +94,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 - **Locks** ◆: a key opens at once. Without one, hold to pick for 6 s (simple) or 12 s (strong: crypt, rectory library, manor library), noise 4 m. Letting go or being hit starts over. No tool is needed.
 - **The seal of the Plague Cave** ◆ hangs on three chains. Each breaks after 10 s of blows with a handaxe, club or war hammer, noise 25 m. The third one unseals the cave.
 
-**Population.** 10 key cast (§12), 22 ambient villagers ◆ (GDD range 15–30), of whom 4 are quiet cultists, 4 are watchmen and 4 are children. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
+**Population.** 13 key cast (§12), 22 ambient villagers ◆ (GDD range 15–30), of whom 4 are quiet cultists, 4 are watchmen and 4 are children (one of them Sven's son). Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
 
 ## 4. Cede to Sin
 
@@ -167,9 +171,12 @@ Deeds that change only Standing. They count when someone sees them, or when evid
 | `deed_gossip` | An Obsessed or humbled person talks | −0.25 | Once per person and day |
 | `deed_interrogated` | Released after an interrogation (§7) | −0.25 | Once per day |
 | `deed_body_found` | Body found, killer unknown. Village fear rises | −0.1 | Once per body |
+| `deed_plague_burned` ◆ | Seen burning a house marked by the plague (below) | +0.25 | Once per house |
 
 - **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain (60 s ◆).
 - **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They drag you to the pillory on the square for 60 s. The village jeers and throws mud, and you can only look around. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
+- **Framing** ◆ (human, 2026-12-18: anyone can be framed). Plant something damning (a bloody rag, stolen goods, ritual leftovers) in another person's home or chest: hold 3 s, unseen. The next three times evidence would point to you, it points to them instead, and the Standing loss of each of those deeds is refunded. On the third, the village drags them to the pillory and the Inquisition (or, before Shadow 4, the watch) takes them away for good, like Fate Roll scar 2. A frame is found out if anyone sees the planting: then it counts as `deed_theft` and the frame is void. Children and the player's own Obsessed cannot be framed. `deed_framed` is in §10. The hunter is the natural target: he lives outside, sets traps and comes home bloody, so a frame on him needs only two pieces of evidence ◆.
+- **Arson of a plague house** ◆: burning a house marked by the plague (§10) with fire oil, seen, earns Standing +0.25 (`deed_plague_burned`), once per house, even with people inside. Anyone inside counts as murder for the Shadow, seen or not.
 - **Consecrated ground**: with high sin or an exposed trait, everyone there is suspicious of you. The numbers are in §7: wary looks from total sin 6, open hostility from 12 ◆. From 12, holy ground also halves stamina regeneration ◆. So holy ground becomes a stealth area, and other ways in must exist ◆: the crypt stair from the churchyard, the rectory cellar hatch and the bell-tower ladder.
 - **The priest** senses a total sin of 6 or more within 6 m ◆ and remembers it. What he does with it is in §10.
 
@@ -299,7 +306,7 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 | `en_villager` | Panicked villager | Status < 0 | 40 | 0 | 1 | Flees at 50% health or when an ally dies |
 | `en_watchman` | Watchman | 1 | 60 | 0.1 | 1 | Hostile only at Status < 0 or when they catch you red-handed. Lantern and bell; calls others |
 | `en_man_at_arms` | Inquisition man-at-arms | 4 | 120 | 0.5 | 2 | Lantern pairs, one shield and one crossbow. Can be shaken off through cellars and back doors. A dead pair is replaced after 2 nights |
-| `en_inquisitor` | The Inquisitor | arrives 4, hunts 5 | 420 | 0.6 | 3 | His ward blocks Cede within 8 m and drains 1 stamina per second for every 4 points of total sin, until broken by 3 heavy hits or a smoke vial. If he dies, a successor comes when Shadow 6 begins, or when a later run reaches Shadow 4 |
+| `en_inquisitor` | The Inquisitor | arrives 4, hunts 5 | 420 | 0.6 | 3 | Lodges at the Miclet manor and is obsessed with the Baron: from Shadow 5, on 1 night in 3 ◆ he hunts the Baron instead of you, and if they meet they fight. His ward blocks Cede within 8 m and drains 1 stamina per second for every 4 points of total sin, until broken by 3 heavy hits or a smoke vial. If he dies, a successor comes when Shadow 6 begins, or when a later run reaches Shadow 4 |
 | `en_hollow` | Legacy Hollow | any, after a death | 140 | gear | 2 | Uses the dead character's weapon and traits |
 | `en_miclet` | Baron Miclet | 2 | 600 | 0.3 | 3 | §8.7 |
 | `en_plague` | Plague abomination | cave unsealed | 110 | 0 | 2 | Slow, relentless. Contact adds 1 wound point and infects you: +1 point every 120 s, never past 6, until true healing. Fire ×3 |
@@ -311,15 +318,15 @@ At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle an
 
 | Shadow | Behaviour |
 |---|---|
-| 1 | Not present |
-| 2 | Watches from fog and tree line, never approaches. Seen 1–2 times per night, at 35 m or more ◆ |
+| 1 | Not present as the Baron. At most once per run, a lone grey wolf with a man's eyes is seen near the manor or the south-east woods (human, 2026-12-18) |
+| 2 | Watches from fog and tree line as that grey wolf, never approaches. Seen 1–2 times per night, at 35 m or more ◆ |
 | 3 | Stalks, then one brutal hit-and-run ambush per night ◆, then vanishes |
 | 4–5 | Actively hunts the player every night outside the village; inside it from Shadow 5 ◆ |
 | 6 | Wards no longer hold him |
 
 - **Ground** ◆: at Shadow 2–3 he keeps to the south-eastern woods and the village edge on that side. Later the whole valley.
 - **Wards:** carrying garlic (passive) or holding a relic in the off-hand keeps him at stalking behaviour at Shadow 3–5. A relic also costs the bearer: from total sin 6 it burns, draining 2 stamina per second ◆.
-- **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays in his coffin either way.
+- **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays on the altar beneath his crypt either way (§3).
 - **Bargaining** ◆: at Shadow ≥ 3, offer blood in his crypt (2 wound points). He stops hunting you, reveals Truth T6 and demands one murder within 3 cycles. Pay, and the truce lasts until Shadow 6; fail, and it ends. He can always be attacked in his crypt, where he sleeps by day. That also ends it.
 - **Waking him fully** ◆: at Shadow ≥ 3, pour beast heart-blood into his coffin. He has 900 health, no longer sleeps by day, and hunts everyone in the valley at night: you, villagers and the Inquisition alike. Nothing puts him back to sleep.
 
@@ -397,8 +404,15 @@ The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath i
 | `deed_murder_child` | Murder of a child | 12 | Each | To −2.0 at once |
 | `deed_execution_ire` | Ire execution, seen. Added on top of the murder | 4 | 20 in total | – |
 | `deed_offering` | Animal killed as an offering outside a ritual | 1 | 5 in total | −0.5 |
+| `deed_priest_ousted` | Oust the priest without killing him (below) | 8 | Once | −1.0 if seen setting it up |
+| `deed_framed` | A framed person is taken away (§6) | 6 | Once per victim | – |
+| `deed_lord_pact` | Seal the pact with the Lord of the Valley (below) | 6 | Once | – |
 
-**What counts as murder** ◆: killing any villager, also a watchman who attacked you first. Killing the Inquisition's soldiers, the Inquisitor, Miclet, the Hollow, beasts and monsters is not murder. Key cast means the eight roles from priest to madman in §12.2.
+**What counts as murder** ◆: killing any villager, also a watchman who attacked you first, and anyone who dies in a burning plague house. Killing the Inquisition's soldiers, the Inquisitor, Miclet, the Hollow, beasts and monsters is not murder. Key cast means the eleven roles in §12.2 other than Miclet and the Inquisitor.
+
+**Ousting the priest** ◆ (human, 2026-12-18). With the herbalist's help, or Timonio's, there are three ways: read the Baron's letters (T5) aloud at Mass; swap the priest's letter to the Inquisition for one to the Bishop's court that names him (Sven carries it); or slip him the herbalist's draught so that he raves at the altar. He leaves the valley the next dawn. Timonio takes his place as curate after 2 cycles, knowing the church's keys but none of the priest's secrets; T7 then comes only from the cave mouth.
+
+**The Lord's pact** ◆ (human, 2026-12-18). At Status +1 or better, the captain Brucius offers the Lord's protection for one favour: oust the priest, or kill a named rival. With the pact, the Inquisition sends one pair of men-at-arms fewer, and watchmen do not fine you after curfew. It breaks for good when Status falls below 0. If Brucius is dead, his sergeant offers it at Status +2 only.
 
 **Why this works for every playstyle.** A restrained investigator must open the crypt for one of the Truths (15) and needs six of the seven (48): that makes 63 and Shadow 5 without a ritual, a Cede or a murder, with one Truth to spare. A butcher who performs R1–R5 (34) and reaches the murder cap (30) has 64 points without speaking a single Truth, even if nobody ever sees him. The headless balance test in architecture.md §12 must prove both.
 
@@ -409,11 +423,13 @@ The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath i
 | 1 | Wolves and bears. Normal village |
 | 2 | Miclet watches. Dogs bark at nothing. R2, R3 |
 | 3 | Miclet ambushes. Blighted animals. Temptation checks. Villagers lock doors at dusk |
-| 4 | The Inquisitor arrives with 3 pairs of men-at-arms ◆. Curfew after Compline ◆. Miclet hunts |
+| 4 | The Inquisitor arrives with 3 pairs of men-at-arms ◆ and lodges at the manor. Curfew after Compline ◆. Miclet hunts. **The plague creeps back** (below) |
 | 5 | The Inquisitor hunts you in person. Lesser demons roam. Endings unlock |
 | 6 | The Reckoning: one last night. Wards fail. No dawn until it is resolved ◆ |
 
-**Who calls the Inquisition** ◆: the priest. At Shadow 3 he writes a letter, and a carter takes it south at the next Sext. At Shadow 4 they arrive. If the letter was stolen or the priest is dead, they come one cycle later, with 4 pairs instead of 3.
+**Who calls the Inquisition** ◆: the priest. At Shadow 3 he writes a letter, and Sven the carter takes it south at the next Sext. At Shadow 4 they arrive. If the letter was stolen or swapped, or the priest is dead or ousted, they come one cycle later, with 4 pairs instead of 3.
+
+**The plague creeps back** ◆ (human, 2026-12-18). From Shadow 4 the cave leaks. At each dawn one seeded house in the village is marked with a chalk cross. Its people cough, then keep to the house, then die after 3 cycles unless the herbalist treats them (6 pennies a person, which the player may pay). A marked house may be burned (§6). The player does not catch this plague: contact infection stays with the abominations (§8.6).
 
 **Acts:** Act I is Shadow 1–2, Act II is 3–4, Act III is 5–6.
 
@@ -432,19 +448,23 @@ The Shadow starts at 1 and never falls ◆. **No timer raises it.** Underneath i
 | 5 | *Your things were found.* The inn holds one weapon of yours, and the innkeeper knows why: he starts every day at suspicion 40 |
 | 6 | *Nobody answers after dark.* Doors are locked at dusk from Shadow 1, and one Truth's witness is gone |
 
-**What persists** ◆: dead NPCs stay dead; an open cave or crypt stays open; a killed or woken Miclet stays so; a taken book or relic stays gone. Player sins, traits, items and knowledge do not carry over, so the new cultist must find and speak the Truths again, and they count again.
+**What persists** ◆: dead NPCs stay dead; an open cave or crypt stays open; a killed or woken Miclet stays so; a taken book or relic stays gone. Player sins, traits and items do not carry over, so the new cultist must find and speak the Truths again, and they count again.
+
+**The heir** ◆ (human, 2026-12-18). The next character is the dead one's child, come up the south road to learn how their parent died; the Legacy Hollow is that parent. The heir carries one letter from the parent, which marks one Truth the parent had *found* as found again. It is not spoken: saying it aloud still earns its points. Nothing else about knowledge carries over.
 
 **Shadow at the start of the next run** ◆ = the larger of (a) the points of persistent deeds (crypt 15, cave 25, book 8, relic 6, Miclet woken 15) and (b) half the previous total, rounded down. The result is capped at 44 (Shadow 3), whatever the parts add up to. This keeps Shadow 5 reachable in every later run: an already open crypt still counts, so six Truths (48) still lead to 63.
 
 **The Legacy Hollow** ◆**:** the last character, with their weapon, shield and traits, roams at night. A character who Surrendered returns stronger: ×1.5 health and their sin's surge. Killing the Hollow returns the gear.
 
-**No dead ends** ◆: a dead key NPC is replaced after 2 cycles by an unnamed stand-in who trades but knows no secrets. Every Truth has a second source that is not a person, is read or heard in place, and can never be carried off or destroyed. If no elder lives, Truths are spoken to the mirror in the inn room. The fifth death in one valley empties it: the next game starts a fresh valley.
+**No dead ends** ◆: a dead key NPC is replaced after 2 cycles by an unnamed stand-in who trades but knows no secrets. A dead or ousted priest is replaced by Timonio, if he lives (§10). Every Truth has a second source that is not a person, is read or heard in place, and can never be carried off or destroyed. If no elder lives, Truths are spoken to the mirror in the inn room. The fifth death in one valley empties it: the next game starts a fresh valley.
 
 Reaching any ending closes the valley and records it in the main menu ◆.
 
 ## 12. Story
 
 **The secret.** Thirty years ago Baron Miclet, maddened by prohibited books, tried to turn a plague into a blood offering to complete a pact for eternal life. To stop him, the elders, the blacksmith and the priest sealed the still-living sick inside the northern cave behind forged chains and timber. The broken pact left Miclet a blood-starved vampire-werewolf asleep in the earth of his crypt. What was in the cave changed, and lives.
+
+**Campaign lore** (human, 2026-12-18). The madman is **Questema**, the forest sorcerer: he sold the Baron his books, carved the pact stone under the crypt and drew the circle, then fled into the woods when the cave was sealed. His madness is guilt and knowledge. Questema is the name the valley uses; his true name is the last line of his riddles and is never spoken. The herbalist is the village's witch in the villagers' mouths; the priest made her dose the sick and has preached against her since, so she will help against him first. The Inquisitor has hunted the thing in the manor in other valleys and is already breaking; his lines and his findable journal lose order as the Shadow rises. A three-hooked mark, the sign of the **Cult of the Three Witches**, appears at the crossroads, on the crypt door and in the herbalist's shed; Questema fears it; the game never explains it.
 
 **Opening.** Arrive at night on the south road, rent the room, sleep. In the Dream World, a flooded, inverted church, Satan seduces rather than commands, shows the valley's hidden sin and offers Cede to Sin. You wake at dawn on day 1, free to refuse everything.
 
@@ -464,28 +484,31 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 ### 12.2 Cast
 
-**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. Baron Miclet is the one fixed name.
+**Names, faces and biographies are intentionally open** for the tabletop campaign. Build everything against the role ID. Never invent a proper name in data; use the role as display name until the human supplies one. The fixed names are Baron Miclet and, from the campaign (human, 2026-12-18), Questema, Timonio, Brucius and Sven. Timonio, Brucius and Sven are NPCs key to the story, not the player: the player stays an unnamed outsider (C15). Their roles in the table are ◆.
 
 | ID | Role | By day ◆ | What they give | Pressure points |
 |---|---|---|---|---|
 | `npc_priest` | Priest | Mass 08:00; rectory; confession 16:00 | Rectory access, T7. Keeps the thirty-year ledger; senses high sin; calls the Inquisition (§10) | Pride, T5 |
 | `npc_housekeeper` | Housekeeper | Mass 08:00; market on the square 09:00–10:30; rectory until 13:00; home | Keys, T1 | Lust |
 | `npc_innkeeper` | Innkeeper | Inn, all day | Room, hot water, rumours | Avarice; notices blood |
-| `npc_herbalist` | Herbalist | Garden at dawn; shop | Healing, herbs, garlic, T3. Tended Miclet's estate thirty years ago | Guilt over T3 |
+| `npc_herbalist` | Herbalist, "the witch" | Garden at dawn; shop | Healing, herbs, garlic, T3, the draught for the priest. Tended Miclet's estate thirty years ago | Guilt over T3; hatred of the priest |
 | `npc_blacksmith` | Blacksmith | Forge 08:00–17:00 | Steel, bolts, filings, T2 | Avarice, T2 |
 | `npc_baker` | Baker | Bakery from 05:00 | Food, tallow, village mood | Gossip |
 | `npc_hunter` | Hunter | Hut; village at noon | Bow, crossbow, traps, T5 letter. Watches the northern path to the cave | Fear of the cave |
-| `npc_madman` | Madman | Hut | T4; decodes Miclet's Latin | Riddles change with Shadow |
+| `npc_madman` | **Questema**, the madman | Hut | T4; decodes Miclet's Latin; knows the altar | Riddles change with Shadow; fear of the three-hooked sign |
 | `npc_miclet` | Baron Miclet | Asleep in the earth | Bargain, T6 | – |
-| `npc_inquisitor` | Inquisitor | From Shadow 4: rectory, square | Interrogations | Evidence, exposed traits |
+| `npc_inquisitor` | Inquisitor | From Shadow 4: manor by night, square by day | Interrogations; his journal | Evidence, exposed traits, his obsession with the Baron |
+| `npc_sacristan` | **Timonio**, sacristan ◆ | Rings the bells; church and rectory; bell tower | Church keys, the priest's habits; ally in ousting him; curate if the priest goes | Pride, Avarice |
+| `npc_captain` | **Brucius**, captain of the Lord's garrison ◆ | Barracks; square at Sext; rounds with the watch at dusk | The Lord's pact; the watch looks away; muscle for a plot | Ire, Avarice |
+| `npc_carter` | **Sven**, carter ◆ | Inn yard from 05:00; leaves south at Sext, back the next dawn ◆ | Letters in and out (the priest's, the Bishop's, the Lord's), news of the court and the rival villages | Avarice; his son |
 
 The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
 
 **Quiet cultists** ◆: 4 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
 
-**Ambient villagers:** short everyday lines that react to time, weather, Shadow, Status and recent events. All are interactable and killable.
+**Ambient villagers:** short everyday lines that react to time, weather, Shadow, Status and recent events. All are interactable and killable. Their talk and errands name two rival villages up and down the road and the distant Lord and Bishop's court (§3).
 
-**Writing budget** ◆: about 35,000 words in total. Key cast 10 × 2,200; ambient 22 × 250; documents, journal and Dream 7,500. Style: short sentences, concrete nouns, no modern idiom, no mock-archaic "thee" and "thou".
+**Writing budget** ◆: about 42,000 words in total. Key cast 13 × 2,200; ambient 22 × 250; documents, journal, letters and Dream 8,000. Style: short sentences, concrete nouns, no modern idiom, no mock-archaic "thee" and "thou".
 
 ### 12.3 Content limits
 
@@ -506,11 +529,12 @@ Beginning one sets Shadow 6. This is possible only between 20:00 and 04:00 ◆. 
 | # | Ending | How it begins | How it is won |
 |---|---|---|---|
 | 1 | **The Prince's Victory** | Cave unsealed; begin R7 at the cave mouth at night | Finish the mass while the Inquisition attacks; hits pause the chant but never end it. Epilogue by highest sin (tie: the most recently ceded; no sin at all: Pride) ◆ |
-| 2 | **The Usurper** | At Miclet's coffin, choose *Take the pact* | **If he still lives he rises there, and no ward holds him.** Kill him with silver or fire in the crypt, take the pact, then leave by the burning south road, carrying his curse |
-| 3 | **The Butcher's Purge** | At Miclet's coffin, choose *Burn the pact*: Satan's command refused | The same fight if he still lives. Then burn out the cave with 3 fire-oil charges (break the seal first if it still stands), and kill the Inquisitor or last 450 s after the third charge ◆ |
+| 2 | **The Usurper** | At the altar beneath Miclet's crypt, choose *Take the pact* | **If he still lives he rises there, and no ward holds him.** Kill him with silver or fire in the crypt, take the pact, then leave by the burning south road, carrying his curse |
+| 3 | **The Butcher's Purge** | At the altar beneath Miclet's crypt, choose *Burn the pact*: Satan's command refused | The same fight if he still lives. Then burn out the cave with 3 fire-oil charges (break the seal first if it still stands), and kill the Inquisitor or last 450 s after the third charge ◆ |
 | 4 | **The Renunciation** | Kneel at the church altar and renounce | **The three-way war.** Survive 450 s in the church with Cede disabled, while three sides attack you and each other: the Inquisition through the west door, demons and the cultists you awakened from the crypt, and Miclet, if he lives, through the windows. Every sin point costs 3% maximum stamina and every trait 5% speed ◆ |
 
 - In ending 4, dying clean is also a victory, *Redemption at Great Cost*, but only with total sin ≤ 4, no trait ever gained, and after holding out for at least 240 s ◆. Otherwise it is a normal death with a Hollow.
+- **The Mitre** (human, 2026-12-18): an extra epilogue of ending 1. If you win it with the priest ousted, Status +1 or better and the Lord's pact unbroken, Timonio reads a letter from the Bishop's court at Mass naming you shepherd of Santa Regola.
 - Beginning an ending is always a clearly worded, two-step choice ◆. Failing the final night is permadeath like any other.
 
 ## 14. Interface
@@ -548,7 +572,7 @@ Target: 35–45 minutes ◆, one complete cycle plus the opening, replayable.
 | 4 | Talk to innkeeper, blacksmith, herbalist and housekeeper. One daytime Cede (Lust, Avarice or Pride) | Dialogue, Status, fallout the same day |
 | 5 | Buy or steal filings, garlic and bolts; brew silver-wax paste. A crossbow hangs behind the forge counter: steal it, or cede Avarice and the smith parts with it for 10 pennies | Alchemy loop, money is tight |
 | 6 | Vespers: bell, villagers go home, light drains | The dread of dusk |
-| 7 | The crossroads: harvest mandrake, perform R1 (+10 → Shadow 2) | Ritual loop. Miclet appears in the tree line |
+| 7 | The crossroads: harvest mandrake, perform R1 (+10 → Shadow 2) | Ritual loop. Miclet appears in the tree line as the grey wolf |
 | 8 | Wolves, then two watchmen who catch you bloody or with ritual goods. The second sees what you do in beat 9. Lantern or shield or crossbow | Combat and the off-hand decision |
 | 9 | Ire prompt in a losing fight: execution, dismemberment (seen: +9 → Shadow 3) | The signature moment |
 | 10 | Miclet's ambush at Shadow 3. Garlic turns him away once; when he returns, the wound and the 10 s bandage | Ward test, bandage tension |
@@ -594,6 +618,7 @@ These are as locked as the GDD.
 | Q7 | Where do voices and animal sounds come from? | **CC0 recordings from the web** (art-direction.md §4.5, §11.3) |
 | Q8 | May sleeping speed up time? | **No. Sleeping is not a game mechanic** (§2) |
 | Q9 | May the two open-licence fonts be added? | **Yes** (art-direction.md §12) |
+| – | How does the tabletop campaign enter the game? (2026-12-18) | Its lore, names and schemes, as recorded in §19 |
 | – | Where may models and textures come from? | The asset library, Blender by script or MCP, CC0 from the web, or Tripo3D from pictures (art-direction.md §4) |
 
 ### 18.2 Open
@@ -603,7 +628,32 @@ Work proceeds on the default. Changing one later costs what the last column says
 | # | Question | Default | Cost of changing later |
 |---|---|---|---|
 | Q3 | What are "Scapegoat punishments", the "Fate Roll" and the "Temptation Resistance Check" in the tabletop rules? | The definitions in §6, §11 and §4 | Medium |
-| Q4 | Names and stories for the ten key roles | Role names | Low: data only |
+| Q4 | Names and stories for the key roles still unnamed (priest, housekeeper, innkeeper, herbalist, blacksmith, baker, hunter, Inquisitor) | Role names. Questema, Timonio, Brucius and Sven are named (§19) | Low: data only |
 | Q5 | Are the seven rituals in §9.3 and the seven Truths in §12.1 acceptable? | Yes | Medium after Milestone 5 |
 | Q6 | Minimum PC | RTX 2060 class at 1080p, 60 FPS | High after Milestone 5 |
 | Q10 | How much may Tripo3D cost in total, on a paid account that the human opens? | Nothing: the route stays closed | Low |
+
+## 19. Campaign lore decisions (human, 2026-12-18)
+
+The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* onto this design and approved the following. Each is written into the section named; this list is the index.
+
+| # | Decision | Where |
+|---|---|---|
+| F1 | The madman is Questema, the forest sorcerer tied to the Miclets and the altar | §12, §12.2 |
+| F2 | The herbalist is the village's witch, the priest's enemy | §12, §12.2 |
+| F3 | The Baron is seen as a grey wolf at Shadow 1–2 | §8.7, §16 |
+| F4 | The Inquisitor is already breaking; his journal | §12 |
+| F5 | The Lord of the Valley and the Bishop's court stand offscreen; the garrison is the Lord's | §3, §12.2 |
+| F6 | Two rival neighbouring villages exist in talk and errands | §3, §12.2 |
+| F7 | The Cult of the Three Witches is a sign nobody explains | §12 |
+| F8 | A burned plague house stands in the village | §3 |
+| A1 | Oust the priest without killing him | §10, §12.2 |
+| A2 | Frame anyone (the hunter is the easiest) | §6, §10 |
+| A3 | The plague creeps back from Shadow 4; arson of plague houses | §6, §10 |
+| A4 | The Inquisitor lodges at the manor and hunts the Baron too | §3, §8.6, §12.2 |
+| A5 | A pact with the Lord of the Valley through his captain | §10, §12.2 |
+| A6 | The heir: the next character is the dead one's child | §11 |
+| D1 | Court and villages offscreen only; the world stays one valley | §3 |
+| D2 | The Mitre: an epilogue of ending 1, not a fifth ending | §13 |
+| D3 | Timonio, Brucius and Sven are key NPCs; the player stays an unnamed outsider | §12.2 |
+| D4 | The altar lies beneath the existing crypt, joined to the manor cellar | §3, §8.7, §13 |
