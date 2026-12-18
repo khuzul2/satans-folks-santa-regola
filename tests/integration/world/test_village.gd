@@ -1,0 +1,241 @@
+extends TestCase
+## M1-10: the village places load through PlaceLoader in the static slice world, every building is solid,
+## stays within its draw-call budget, the church tower is the landmark. Test methods await physics frames.
+
+const HOUSES: Array[String] = ["poi_baker", "poi_priest_house", "poi_housekeeper", "poi_rectory", "poi_herbalist",
+		"poi_house_1", "poi_house_2", "poi_house_3", "poi_house_4", "poi_house_5", "poi_house_6", "poi_house_7", "poi_house_8"]
+const OTHERS: Array[String] = ["poi_square", "poi_church", "poi_smith"]
+const HOUSE_SURFACE_LIMIT: int = 12
+const PLACE_SURFACE_LIMIT: int = 16
+const PART_SURFACE_LIMIT: int = 20
+const POIS_PATH: String = "res://content_src/world/pois.json"
+
+var _world: Node3D
+var _tree: SceneTree
+var _loader: PlaceLoader
+var _poi: Dictionary[String, Dictionary] = {}
+
+
+func _all_ids() -> Array[String]:
+	var ids: Array[String] = []
+	ids.append_array(HOUSES)
+	ids.append_array(OTHERS)
+	return ids
+
+
+## before_each is not awaited by the runner: each test awaits this itself.
+func _setup_world() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	Game.new_game(1)
+	var packed: PackedScene = load(TerrainConsts.SLICE_STATIC_PATH) as PackedScene
+	_world = packed.instantiate() as Node3D
+	_tree.root.add_child(_world)
+	_loader = PlaceLoader.current(_tree)
+	var root_dict: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
+	for entry: Variant in JsonUtil.get_array(root_dict, "pois"):
+		var poi: Dictionary = entry
+		_poi[JsonUtil.get_string(poi, "id")] = poi
+	for i: int in range(4):
+		await _tree.physics_frame
+
+
+func after_each() -> void:
+	if _world != null:
+		_world.queue_free()
+		_world = null
+	_poi.clear()
+
+
+func _surfaces(node: Node) -> int:
+	var total: int = 0
+	var mesh_node: MeshInstance3D = node as MeshInstance3D
+	if mesh_node != null and mesh_node.mesh != null and mesh_node.visible:
+		total += mesh_node.mesh.get_surface_count()
+	for child: Node in node.get_children():
+		total += _surfaces(child)
+	return total
+
+
+func _building(place: Node3D) -> Node3D:
+	return place.get_node("Building") as Node3D
+
+
+## Local-space bounds of the merged mesh of a building (its Mesh node).
+func _bounds(place: Node3D) -> AABB:
+	var mesh_node: MeshInstance3D = _building(place).get_node("Mesh") as MeshInstance3D
+	return mesh_node.get_aabb()
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.DOOR)
+	return _tree.root.world_3d.direct_space_state.intersect_ray(query)
+
+
+func test_every_place_loads_through_place_loader() -> void:
+	await _setup_world()
+	assert_not_null(_loader, "the slice world has a PlaceLoader")
+	for id: String in _all_ids():
+		var place: Node3D = _loader.place(StringName(id))
+		assert_not_null(place, "%s is placed" % id)
+		if place == null:
+			continue
+		var poi: Dictionary = _poi[id]
+		assert_almost(place.position.x, JsonUtil.get_float(poi, "x"), 0.001, id + " x")
+		assert_almost(place.position.z, JsonUtil.get_float(poi, "z"), 0.001, id + " z")
+		assert_almost(rad_to_deg(place.rotation.y), JsonUtil.get_float(poi, "yaw"), 0.01, id + " yaw")
+		assert_not_null(place.get_node_or_null("Building/Mesh"), id + " has a merged mesh")
+		assert_not_null(place.get_node_or_null("Building/Solid"), id + " has a merged collider")
+
+
+func test_every_building_is_solid() -> void:
+	await _setup_world()
+	for id: String in _all_ids():
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			fail("%s missing" % id)
+			continue
+		if id == "poi_square":
+			continue   # open ground: no roof, no walls; its solids (well, stands, pillory) are checked below
+		var box: AABB = _bounds(place)
+		var centre: Vector3 = box.get_center()
+		# Down onto the roof: from above the highest point, scanning the footprint for the first hit on the building.
+		var roof_ok: bool = false
+		var roof_h: float = 0.0
+		for fx: float in [0.5, 0.3, 0.7]:
+			for fz: float in [0.5, 0.3, 0.7]:
+				var px: float = box.position.x + box.size.x * fx
+				var pz: float = box.position.z + box.size.z * fz
+				var top: Vector3 = place.to_global(Vector3(px, box.end.y + 4.0, pz))
+				var bottom: Vector3 = place.to_global(Vector3(px, box.position.y - 1.0, pz))
+				var hit: Dictionary = _ray(top, bottom)
+				if hit.is_empty():
+					continue
+				var collider: Node = hit["collider"]
+				var hit_pos: Vector3 = hit["position"]
+				if place.is_ancestor_of(collider) and hit_pos.y > place.global_position.y + 2.5 and not roof_ok:
+					roof_ok = true
+					roof_h = hit_pos.y - place.global_position.y
+		assert_true(roof_ok, "%s: a down ray lands on the roof above head height" % id)
+		if roof_ok:
+			assert_true(roof_h < 30.0, "%s: roof height %.1f" % [id, roof_h])
+		# Horizontal at a wall: from each side, 3 m outside the footprint, at chest height, scanning along the wall.
+		var sides: int = 0
+		for dir: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var along: Vector3 = Vector3(dir.z, 0.0, dir.x)
+			var half: float = (box.size.x if dir.x != 0.0 else box.size.z) * 0.5
+			var side_hit: bool = false
+			for off: float in [0.0, -2.0, 2.0, -4.0, 4.0]:
+				var mid: Vector3 = Vector3(centre.x, 1.2, centre.z) + along * off
+				var origin: Vector3 = place.to_global(mid - dir * (half + 3.0))
+				var target: Vector3 = place.to_global(mid)
+				var wall: Dictionary = _ray(origin, target)
+				if wall.is_empty():
+					continue
+				var wall_body: Node = wall["collider"]
+				if place.is_ancestor_of(wall_body):
+					side_hit = true
+					break
+			if side_hit:
+				sides += 1
+		assert_true(sides >= 3, "%s: walls stop rays from at least 3 sides (%d)" % [id, sides])
+	# The square: the well is solid.
+	var square: Node3D = _loader.place(&"poi_square")
+	var well: Dictionary = _ray(square.to_global(Vector3(0.0, 1.0, 6.0)), square.to_global(Vector3(0.0, 1.0, 0.0)))
+	assert_false(well.is_empty(), "the well in the square stops a ray")
+
+
+func test_draw_call_budget_per_building() -> void:
+	await _setup_world()
+	for id: String in _all_ids():
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			fail("%s missing" % id)
+			continue
+		var surfaces: int = _surfaces(_building(place))
+		var limit: int = HOUSE_SURFACE_LIMIT if HOUSES.has(id) else PLACE_SURFACE_LIMIT
+		assert_true(surfaces <= limit, "%s: %d surfaces (limit %d)" % [id, surfaces, limit])
+		for child: Node in place.get_children():
+			if child.name != &"Building":
+				var part: int = _surfaces(child)
+				assert_true(part <= PART_SURFACE_LIMIT, "%s/%s: %d surfaces (limit %d)" % [id, child.name, part, PART_SURFACE_LIMIT])
+		assert_true(_building(place).get_node("Mesh") is MeshInstance3D, id + " one merged mesh node")
+
+
+func test_church_tower_is_the_landmark() -> void:
+	await _setup_world()
+	var church: Node3D = _loader.place(&"poi_church")
+	var box: AABB = _bounds(church)
+	assert_true(box.end.y >= 20.0, "the church mesh reaches %.1f m" % box.end.y)
+	assert_true(box.end.y <= 26.0, "the tower is not absurd (%.1f m)" % box.end.y)
+	# A ray down the tower axis hits its roof at 20 m or more, and the bell hangs below it.
+	var from: Vector3 = church.to_global(Vector3(-6.0, 40.0, -3.0))
+	var to: Vector3 = church.to_global(Vector3(-6.0, -1.0, -3.0))
+	var hit: Dictionary = _ray(from, to)
+	assert_false(hit.is_empty(), "the tower roof is solid")
+	if not hit.is_empty():
+		var hit_pos: Vector3 = hit["position"]
+		assert_true(hit_pos.y - church.global_position.y >= 20.0, "tower top is %.1f m above the ground" % (hit_pos.y - church.global_position.y))
+	var nave_height: float = 0.0
+	var side: Dictionary = _ray(church.to_global(Vector3(3.0, 40.0, -8.0)), church.to_global(Vector3(3.0, -1.0, -8.0)))
+	if not side.is_empty():
+		var nave_pos: Vector3 = side["position"]
+		nave_height = nave_pos.y - church.global_position.y
+	assert_true(nave_height > 5.0 and nave_height < 14.0, "the nave roof is %.1f m, well below the tower" % nave_height)
+
+
+func test_doors_are_closed_and_solid() -> void:
+	await _setup_world()
+	var count: int = 0
+	for id: String in _all_ids():
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			continue
+		var doors: Array[Node] = place.find_children("*", "Door", true, false)
+		if HOUSES.has(id) or id == "poi_church":
+			assert_true(doors.size() >= 1, "%s has a door" % id)
+		for node: Node in doors:
+			var door: Door = node as Door
+			assert_false(door.is_open(), "%s: %s starts closed" % [id, door.door_id])
+			assert_true(String(door.door_id).begins_with("door_"), "door id %s" % door.door_id)
+			count += 1
+	assert_true(count >= 14, "all doors found (%d)" % count)
+
+
+func test_night_lights_and_landmarks() -> void:
+	await _setup_world()
+	var square: Node3D = _loader.place(&"poi_square")
+	var lamps: int = 0
+	for node: Node in square.get_tree().get_nodes_in_group(&"lamp"):
+		if square.is_ancestor_of(node):
+			lamps += 1
+	assert_true(lamps >= 3, "the square has street lanterns (%d)" % lamps)
+	var smith: Node3D = _loader.place(&"poi_smith")
+	var forge_lamp: Node = null
+	for node: Node in smith.get_tree().get_nodes_in_group(&"lamp"):
+		if smith.is_ancestor_of(node) and String(node.name).begins_with("forge_fire"):
+			forge_lamp = node
+	assert_not_null(forge_lamp, "the forge glow is a lamp")
+	for id: String in _all_ids():
+		var place: Node3D = _loader.place(StringName(id))
+		if place != null and HOUSES.has(id):
+			var glow: Node = place.get_node_or_null("Building/Glow")
+			assert_true(glow != null or id in ["poi_house_1", "poi_house_3", "poi_house_6"], "%s has lit windows (or is shuttered for the night)" % id)
+	var herb: Node3D = _loader.place(&"poi_herbalist")
+	assert_not_null(herb.get_node_or_null("Garden"), "the herbalist's garden with its hanging bundles")
+
+
+func test_houses_vary() -> void:
+	await _setup_world()
+	var footprints: Dictionary[String, bool] = {}
+	var heights: Dictionary[int, bool] = {}
+	for id: String in HOUSES:
+		var place: Node3D = _loader.place(StringName(id))
+		if place == null:
+			continue
+		var box: AABB = _bounds(place)
+		var w: float = minf(box.size.x, box.size.z)
+		var d: float = maxf(box.size.x, box.size.z)
+		footprints["%d x %d" % [roundi(w / 2.0), roundi(d / 2.0)]] = true
+		heights[roundi(box.end.y / 2.0)] = true
+	assert_true(footprints.size() >= 6, "distinct footprints: %d" % footprints.size())
+	assert_true(heights.size() >= 3, "distinct heights: %d" % heights.size())

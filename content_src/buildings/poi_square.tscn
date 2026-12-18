@@ -1,0 +1,222 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village/models/buildings/quaternius-medieval-village/lowpoly_building_quaternius-medieval-village_well_unrigged.glb" id="1_bcn4q"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_church_stone.tres" id="2_nr08d"]
+[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_cross-column_unrigged.glb" id="3_bshcf"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_timber.tres" id="4_kiq84"]
+[ext_resource type="PackedScene" path="res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_lantern-candle_unrigged.glb" id="5_vjwav"]
+[ext_resource type="Material" path="res://scenes/world/buildings/window_glow.tres" id="6_mnmkm"]
+[ext_resource type="Script" path="res://src/world/night_lamp.gd" id="7_fiwus"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_0hv3v"]
+size = Vector3(2.4, 0.2, 2.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_3rhvr"]
+size = Vector3(2.4, 0.2, 2.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bd7xo"]
+size = Vector3(1.6, 0.2, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xslbh"]
+size = Vector3(1.6, 0.2, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_veqoy"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_7bpx6"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_eue3k"]
+size = Vector3(1.1, 0.1, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_4iq36"]
+size = Vector2(0.28, 0.34)
+
+[sub_resource type="QuadMesh" id="QuadMesh_8j3u1"]
+size = Vector2(0.28, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_eb1no"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_24egi"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j2n1a"]
+size = Vector3(1.1, 0.1, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_i5rht"]
+size = Vector2(0.28, 0.34)
+
+[sub_resource type="QuadMesh" id="QuadMesh_05yos"]
+size = Vector2(0.28, 0.34)
+
+[sub_resource type="BoxMesh" id="BoxMesh_e1kya"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_h4thd"]
+size = Vector3(0.16, 3.3, 0.16)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ngibb"]
+size = Vector3(1.1, 0.1, 0.1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_v0ntk"]
+size = Vector2(0.28, 0.34)
+
+[sub_resource type="QuadMesh" id="QuadMesh_r6lc4"]
+size = Vector2(0.28, 0.34)
+
+[node name="poi_square" type="Node3D" unique_id=565824508]
+
+[node name="mv_well_1" type="Node3D" parent="." unique_id=2072190176 instance=ExtResource("1_bcn4q")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="box_2" type="StaticBody3D" parent="." unique_id=298132326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.1, -3)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_2" unique_id=1664901097]
+material_override = ExtResource("2_nr08d")
+mesh = SubResource("BoxMesh_0hv3v")
+
+[node name="Shape" type="CollisionShape3D" parent="box_2" unique_id=771575045]
+shape = SubResource("BoxShape3D_3rhvr")
+
+[node name="box_3" type="StaticBody3D" parent="." unique_id=2068824155]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 0.3, -3)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_3" unique_id=158746467]
+material_override = ExtResource("2_nr08d")
+mesh = SubResource("BoxMesh_bd7xo")
+
+[node name="Shape" type="CollisionShape3D" parent="box_3" unique_id=206444871]
+shape = SubResource("BoxShape3D_xslbh")
+
+[node name="gy_cross-column_4" type="Node3D" parent="." unique_id=909588211 instance=ExtResource("3_bshcf")]
+transform = Transform3D(2.6, 0, 0, 0, 2.6, 0, 0, 0, 2.6, -4.2, 0.4, -3)
+
+[node name="box_5" type="StaticBody3D" parent="." unique_id=823389685]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.65, 10.5)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_5" unique_id=94893147]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_veqoy")
+
+[node name="Shape" type="CollisionShape3D" parent="box_5" unique_id=1548703541]
+shape = SubResource("BoxShape3D_7bpx6")
+
+[node name="box_6" type="StaticBody3D" parent="." unique_id=2114336493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.95, 3.2, 10.5)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_6" unique_id=1425029158]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_eue3k")
+
+[node name="gy_lantern-candle_7" type="Node3D" parent="." unique_id=1332102226 instance=ExtResource("5_vjwav")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -11.45, 2.62, 10.5)
+
+[node name="glow_8" type="MeshInstance3D" parent="." unique_id=82710745]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.82, 10.5)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_4iq36")
+
+[node name="glow_9" type="MeshInstance3D" parent="." unique_id=1238171381]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -11.45, 2.82, 10.5)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_8j3u1")
+
+[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=1599355639 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.8, 10.5)
+light_color = Color(1, 0.68, 0.34, 1)
+light_energy = 5.0
+omni_range = 18.0
+omni_attenuation = 1.4
+script = ExtResource("7_fiwus")
+
+[node name="box_11" type="StaticBody3D" parent="." unique_id=1231141965]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.65, 11)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_11" unique_id=539489646]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_eb1no")
+
+[node name="Shape" type="CollisionShape3D" parent="box_11" unique_id=1202386909]
+shape = SubResource("BoxShape3D_24egi")
+
+[node name="box_12" type="StaticBody3D" parent="." unique_id=236539216]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11.95, 3.2, 11)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_12" unique_id=1372010783]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_j2n1a")
+
+[node name="gy_lantern-candle_13" type="Node3D" parent="." unique_id=491740594 instance=ExtResource("5_vjwav")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 11.45, 2.62, 11)
+
+[node name="glow_14" type="MeshInstance3D" parent="." unique_id=1972008388]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.82, 11)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_i5rht")
+
+[node name="glow_15" type="MeshInstance3D" parent="." unique_id=1121351385]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 11.45, 2.82, 11)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_05yos")
+
+[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=522849639 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.8, 11)
+light_color = Color(1, 0.68, 0.34, 1)
+light_energy = 5.0
+omni_range = 18.0
+omni_attenuation = 1.4
+script = ExtResource("7_fiwus")
+
+[node name="box_17" type="StaticBody3D" parent="." unique_id=1005188468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.65, -13)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_17" unique_id=1744348091]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_e1kya")
+
+[node name="Shape" type="CollisionShape3D" parent="box_17" unique_id=493689180]
+shape = SubResource("BoxShape3D_h4thd")
+
+[node name="box_18" type="StaticBody3D" parent="." unique_id=310642406]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.5, 3.2, -13.55)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_18" unique_id=1574015220]
+material_override = ExtResource("4_kiq84")
+mesh = SubResource("BoxMesh_ngibb")
+
+[node name="gy_lantern-candle_19" type="Node3D" parent="." unique_id=1868170117 instance=ExtResource("5_vjwav")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -3.5, 2.62, -14.05)
+
+[node name="glow_20" type="MeshInstance3D" parent="." unique_id=1813794403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.82, -14.05)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_v0ntk")
+
+[node name="glow_21" type="MeshInstance3D" parent="." unique_id=644942198]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.5, 2.82, -14.05)
+material_override = ExtResource("6_mnmkm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_r6lc4")
+
+[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=1751901579 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.8, -14.05)
+light_color = Color(1, 0.68, 0.34, 1)
+light_energy = 5.0
+omni_range = 18.0
+omni_attenuation = 1.4
+script = ExtResource("7_fiwus")

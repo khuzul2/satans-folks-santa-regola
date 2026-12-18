@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/props/forged/brazier.tscn" id="1_7vdj0"]
+[ext_resource type="PackedScene" path="res://scenes/props/forged/hanging_chains.tscn" id="2_tbao7"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-wooden_unrigged.glb" id="3_hkeei"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-metal_unrigged.glb" id="4_c717o"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_barrel_unrigged.glb" id="5_hjvv6"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/vehicles/quaternius-medieval-village-megakit/lowpoly_vehicle_quaternius-medieval-village-megakit_prop-wagon_unrigged.glb" id="6_ra7lh"]
+
+[node name="poi_smith__yard" type="Node3D" unique_id=1509738472]
+
+[node name="brazier_1" type="StaticBody3D" parent="." unique_id=1660820944 instance=ExtResource("1_7vdj0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 1.2, -6.25)
+collision_mask = 0
+
+[node name="hanging_chains_2" type="StaticBody3D" parent="." unique_id=144793299 instance=ExtResource("2_tbao7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 3, -1.4)
+collision_mask = 0
+
+[node name="fp_crate-wooden_3" type="Node3D" parent="." unique_id=1368141628 instance=ExtResource("3_hkeei")]
+transform = Transform3D(0.84572333, 0, 0.3078181, 0, 0.9, 0, -0.3078181, 0, 0.84572333, 4.6, 0, 0.2)
+
+[node name="fp_crate-metal_4" type="Node3D" parent="." unique_id=1608676636 instance=ExtResource("4_c717o")]
+transform = Transform3D(0.17364822, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, 0.17364822, 5.4, 0, -0.5)
+
+[node name="fp_barrel_5" type="Node3D" parent="." unique_id=505606008 instance=ExtResource("5_hjvv6")]
+transform = Transform3D(0.76604444, 0, 0.6427876, 0, 1, 0, -0.6427876, 0, 0.76604444, -4.4, 0, 0)
+
+[node name="fp_barrel_6" type="Node3D" parent="." unique_id=1023916899 instance=ExtResource("5_hjvv6")]
+transform = Transform3D(-0.1736482, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, -0.1736482, -4.9, 0, -0.8)
+
+[node name="mk_prop-wagon_7" type="Node3D" parent="." unique_id=679046467 instance=ExtResource("6_ra7lh")]
+transform = Transform3D(-0.1736482, 0, 0.9848077, 0, 1, 0, -0.9848077, 0, -0.1736482, -6, 0, -5.2)

@@ -1,0 +1,36 @@
+{
+  "role": "world_village",
+  "entries": [
+    {
+      "id": "village_buildings_baked",
+      "source": "made",
+      "script": "tools/world/bake_buildings.gd",
+      "recipe": {
+        "author": "tools/world/author_village.gd (kit modules -> content_src/buildings/*.tscn)",
+        "bake": "python tools/gd.py tool res://tools/world/author_village.tscn; python tools/gd.py tool res://tools/world/bake_buildings.tscn",
+        "merge": "one surface per shared material, one merged concave collider, doors/lamps kept separate"
+      },
+      "purpose": "M1-10 village: square, church with tower, forge, herbalist and 13 houses, merged to at most 12 surfaces per building.",
+      "files": [
+        "scenes/world/poi/poi_square.tscn",
+        "scenes/world/poi/poi_church.tscn",
+        "scenes/world/poi/poi_smith.tscn",
+        "scenes/world/poi/poi_herbalist.tscn",
+        "scenes/world/poi/poi_baker.tscn",
+        "scenes/world/poi/poi_rectory.tscn"
+      ]
+    },
+    {
+      "id": "village_window_glow",
+      "source": "made",
+      "script": "tools/world/author_village.gd",
+      "recipe": {"shader": "scenes/world/buildings/glow.gdshader", "energy_window": 3.2, "energy_forge": 14.0},
+      "purpose": "Lit window panes and forge glow: dark by day, amber from dusk (reads g_time_of_day).",
+      "files": [
+        "scenes/world/buildings/glow.gdshader",
+        "scenes/world/buildings/window_glow.tres",
+        "scenes/world/buildings/forge_glow.tres"
+      ]
+    }
+  ]
+}

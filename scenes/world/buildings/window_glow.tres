@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://scenes/world/buildings/glow.gdshader" id="1_shader"]
+
+[resource]
+resource_name = "window_glow"
+shader = ExtResource("1_shader")
+shader_parameter/glow_color = Color(1, 0.6, 0.24, 1)
+shader_parameter/glow_energy = 3.2
+shader_parameter/always_on = 0.0
+shader_parameter/flicker = 0.1

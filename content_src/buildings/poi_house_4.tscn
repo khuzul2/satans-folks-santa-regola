@@ -1,0 +1,154 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://assets/forged/materials/mat_church_stone.tres" id="1_7hkld"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-window-wide-flat_unrigged.glb" id="2_gdwgc"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-flat1_unrigged.glb" id="3_decqp"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-flat-open_unrigged.glb" id="4_xfe2s"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-door-flat_unrigged.glb" id="5_3r4my"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_door-frame-flat-wood-dark_unrigged.glb" id="6_tuym5"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/village_door_flat.tscn" id="7_e084n"]
+[ext_resource type="Script" path="res://src/world/door.gd" id="8_igvoq"]
+[ext_resource type="Material" path="res://scenes/world/buildings/window_glow.tres" id="9_kg163"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-window-wide-round_unrigged.glb" id="10_aiek0"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-wide-round1_unrigged.glb" id="11_mgyje"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_window-shutters-wide-round-open_unrigged.glb" id="12_ro1qv"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_wall-plaster-straight_unrigged.glb" id="13_j41s1"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_corner-exterior-wood_unrigged.glb" id="14_6ot7v"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_floor-wood-dark_unrigged.glb" id="15_bosiq"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-round-tiles-4x4_unrigged.glb" id="16_vak4d"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-medieval-village-megakit/models/structures/quaternius-medieval-village-megakit/lowpoly_structure_quaternius-medieval-village-megakit_roof-front-brick4_unrigged.glb" id="17_guntj"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_crate-wooden_unrigged.glb" id="18_phlnv"]
+[ext_resource type="PackedScene" path="res://assets/library/quaternius-fantasy-props-megakit/models/props/quaternius-fantasy-props-megakit/lowpoly_prop_quaternius-fantasy-props-megakit_bucket-wooden-1_unrigged.glb" id="19_4j5cs"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_pnspj"]
+size = Vector3(4.5, 0.5, 4.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0fmqf"]
+size = Vector3(4.5, 0.5, 4.5)
+
+[sub_resource type="QuadMesh" id="QuadMesh_j6cvi"]
+size = Vector2(1.15, 1)
+
+[node name="poi_house_4" type="Node3D" unique_id=2038607612]
+
+[node name="box_1" type="StaticBody3D" parent="." unique_id=1171996883]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -2.95)
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="box_1" unique_id=652827079]
+material_override = ExtResource("1_7hkld")
+mesh = SubResource("BoxMesh_pnspj")
+
+[node name="Shape" type="CollisionShape3D" parent="box_1" unique_id=332515951]
+shape = SubResource("BoxShape3D_0fmqf")
+
+[node name="mk_wall-plaster-window-wide-flat_2" type="Node3D" parent="." unique_id=1942129512 instance=ExtResource("2_gdwgc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="mk_window-wide-flat1_3" type="Node3D" parent="." unique_id=296580363 instance=ExtResource("3_decqp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="mk_window-shutters-wide-flat-open_4" type="Node3D" parent="." unique_id=1708169821 instance=ExtResource("4_xfe2s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
+
+[node name="mk_wall-plaster-door-flat_5" type="Node3D" parent="." unique_id=701833872 instance=ExtResource("5_3r4my")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+
+[node name="mk_door-frame-flat-wood-dark_6" type="Node3D" parent="." unique_id=198838489 instance=ExtResource("6_tuym5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
+
+[node name="door_house_4_front_7" type="AnimatableBody3D" parent="." unique_id=1353676359 node_paths=PackedStringArray("interactable") instance=ExtResource("7_e084n")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44, 0, -1)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("8_igvoq")
+door_id = &"door_house_4_front"
+locked = true
+interactable = NodePath("Interactable")
+
+[node name="mk_wall-plaster-window-wide-flat_8" type="Node3D" parent="." unique_id=1085263972 instance=ExtResource("2_gdwgc")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -2)
+
+[node name="mk_window-wide-flat1_9" type="Node3D" parent="." unique_id=1612723942 instance=ExtResource("3_decqp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -2)
+
+[node name="mk_window-shutters-wide-flat-open_10" type="Node3D" parent="." unique_id=1088260173 instance=ExtResource("4_xfe2s")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -2)
+
+[node name="glow_11" type="MeshInstance3D" parent="." unique_id=483521004]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2.2, 1.75, -2)
+material_override = ExtResource("9_kg163")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_j6cvi")
+
+[node name="mk_wall-plaster-window-wide-flat_12" type="Node3D" parent="." unique_id=838620787 instance=ExtResource("2_gdwgc")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
+
+[node name="mk_window-wide-flat1_13" type="Node3D" parent="." unique_id=1842367544 instance=ExtResource("3_decqp")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
+
+[node name="mk_window-shutters-wide-flat-open_14" type="Node3D" parent="." unique_id=1594079428 instance=ExtResource("4_xfe2s")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 2, 0, -4)
+
+[node name="mk_wall-plaster-window-wide-round_15" type="Node3D" parent="." unique_id=885575417 instance=ExtResource("10_aiek0")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, -5)
+
+[node name="mk_window-wide-round1_16" type="Node3D" parent="." unique_id=563260098 instance=ExtResource("11_mgyje")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, -5)
+
+[node name="mk_window-shutters-wide-round-open_17" type="Node3D" parent="." unique_id=411372483 instance=ExtResource("12_ro1qv")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1, 0, -5)
+
+[node name="mk_wall-plaster-straight_18" type="Node3D" parent="." unique_id=1663388484 instance=ExtResource("13_j41s1")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -1, 0, -5)
+
+[node name="mk_wall-plaster-window-wide-round_19" type="Node3D" parent="." unique_id=2075688237 instance=ExtResource("10_aiek0")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -4)
+
+[node name="mk_window-wide-round1_20" type="Node3D" parent="." unique_id=912130798 instance=ExtResource("11_mgyje")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -4)
+
+[node name="mk_window-shutters-wide-round-open_21" type="Node3D" parent="." unique_id=1911011092 instance=ExtResource("12_ro1qv")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -4)
+
+[node name="mk_wall-plaster-straight_22" type="Node3D" parent="." unique_id=1257564207 instance=ExtResource("13_j41s1")]
+transform = Transform3D(1.1924881e-08, 0, -1, 0, 1, 0, 1, 0, 1.1924881e-08, -2, 0, -2)
+
+[node name="mk_corner-exterior-wood_23" type="Node3D" parent="." unique_id=647054260 instance=ExtResource("14_6ot7v")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -1)
+
+[node name="mk_corner-exterior-wood_24" type="Node3D" parent="." unique_id=1166086631 instance=ExtResource("14_6ot7v")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -1)
+
+[node name="mk_corner-exterior-wood_25" type="Node3D" parent="." unique_id=322988456 instance=ExtResource("14_6ot7v")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, -5)
+
+[node name="mk_corner-exterior-wood_26" type="Node3D" parent="." unique_id=1746089273 instance=ExtResource("14_6ot7v")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -5)
+
+[node name="mk_floor-wood-dark_27" type="Node3D" parent="." unique_id=1426520101 instance=ExtResource("15_bosiq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -2)
+
+[node name="mk_floor-wood-dark_28" type="Node3D" parent="." unique_id=1225310108 instance=ExtResource("15_bosiq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.12, -4)
+
+[node name="mk_floor-wood-dark_29" type="Node3D" parent="." unique_id=2105082316 instance=ExtResource("15_bosiq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -2)
+
+[node name="mk_floor-wood-dark_30" type="Node3D" parent="." unique_id=197234952 instance=ExtResource("15_bosiq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.12, -4)
+
+[node name="mk_roof-round-tiles-4x4_31" type="Node3D" parent="." unique_id=1573994252 instance=ExtResource("16_vak4d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.596, -3)
+
+[node name="mk_roof-front-brick4_32" type="Node3D" parent="." unique_id=1382424397 instance=ExtResource("17_guntj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, -1)
+
+[node name="mk_roof-front-brick4_33" type="Node3D" parent="." unique_id=821434523 instance=ExtResource("17_guntj")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 3.1, -5)
+
+[node name="fp_crate-wooden_34" type="Node3D" parent="." unique_id=1368141628 instance=ExtResource("18_phlnv")]
+transform = Transform3D(0.8693332, 0, 0.23293713, 0, 0.9, 0, -0.23293713, 0, 0.8693332, -2.7, 0, -0.4)
+
+[node name="fp_bucket-wooden-1_35" type="Node3D" parent="." unique_id=1704756274 instance=ExtResource("19_4j5cs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0, -0.1)

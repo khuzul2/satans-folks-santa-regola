@@ -1,0 +1,238 @@
+class_name VillageBuilder
+extends RefCounted
+## Editor-time authoring helper for the village places (M1-10). A VillageBuilder holds a scene root
+## and places kit modules, props, doors, lights and boxes into it; save() writes the source scene
+## content_src/buildings/<id>.tscn, which tools/world/bake_buildings.gd then merges (draw calls).
+## Frame of every place: origin = the POI centre on the ground (where the lane ends); the door side
+## looks along local +Z; the building stands behind the origin (towards -Z). Everything snaps to the
+## 2 m grid of art-direction.md 7. Rotation about Y: yaw 0 faces +Z, 90 faces +X, 180 -Z, 270 -X.
+
+const PACKS: Dictionary[String, String] = {
+	"mk": "quaternius-medieval-village-megakit",
+	"mv": "quaternius-medieval-village",
+	"fp": "quaternius-fantasy-props-megakit",
+	"ru": "quaternius-modular-ruins",
+	"gy": "kenney-graveyard-kit",
+	"sn": "quaternius-stylized-nature-megakit",
+}
+const MATERIAL_DIR: String = "res://assets/forged/materials/"
+const BUILDING_MATERIAL_DIR: String = "res://scenes/world/buildings/"
+const FORGED_PROPS: String = "res://scenes/props/forged/"
+const DOOR_FLAT: String = "res://scenes/world/props/village_door_flat.tscn"
+const DOOR_ROUND: String = "res://scenes/world/props/village_door_round.tscn"
+
+static var _index: Dictionary[String, String] = {}
+
+var root: Node3D
+var _count: int = 0
+
+
+func _init(root_name: String) -> void:
+	root = Node3D.new()
+	root.name = root_name
+
+
+## Path of a kit piece, key "<pack alias>/<piece>" (mk megakit, mv village, fp props, ru ruins, gy graveyard, sn nature).
+static func module_path(key: String) -> String:
+	if _index.is_empty():
+		_build_index()
+	if not _index.has(key):
+		push_error("VillageBuilder: unknown kit piece %s" % key)
+		return ""
+	return _index[key]
+
+
+static func has_module(key: String) -> bool:
+	if _index.is_empty():
+		_build_index()
+	return _index.has(key)
+
+
+static func _build_index() -> void:
+	for alias: String in PACKS:
+		var pack: String = PACKS[alias]
+		var models: String = "res://assets/library/%s/models" % pack
+		for category: String in DirAccess.get_directories_at(models):
+			var dir: String = "%s/%s/%s" % [models, category, pack]
+			for file: String in DirAccess.get_files_at(dir):
+				if not file.ends_with("_unrigged.glb"):
+					continue
+				var marker: String = "_" + pack + "_"
+				var at: int = file.find(marker)
+				if at < 0:
+					continue
+				var piece: String = file.substr(at + marker.length())
+				piece = piece.trim_suffix("_unrigged.glb")
+				_index[alias + "/" + piece] = dir + "/" + file
+
+
+static func material(name_or_path: String) -> Material:
+	var path: String = name_or_path
+	if not path.begins_with("res://"):
+		path = MATERIAL_DIR + name_or_path + ".tres"
+	var mat: Material = load(path) as Material
+	if mat == null:
+		push_error("VillageBuilder: missing material %s" % path)
+	return mat
+
+
+## Deterministic hash in 0..1 (no RNG in authoring: the same code gives the same village).
+static func hash01(a: int, b: int = 0, c: int = 0, d: int = 0) -> float:
+	var h: int = (a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (d * 2654435761)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(h & 0xFFFF) / 65535.0
+
+
+func _next_name(label: String) -> String:
+	_count += 1
+	return "%s_%d" % [label.replace("/", "_"), _count]
+
+
+func _place(node: Node3D, label: String, pos: Vector3, yaw_deg: float, scl: float) -> void:
+	node.name = _next_name(label)
+	node.position = pos
+	node.rotation_degrees.y = yaw_deg
+	if not is_equal_approx(scl, 1.0):
+		node.scale = Vector3.ONE * scl
+	root.add_child(node)
+	node.owner = root
+
+
+## One kit module (merged by the bake).
+func mod(key: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl: float = 1.0) -> Node3D:
+	var path: String = module_path(key)
+	if path == "":
+		return null
+	var packed: PackedScene = load(path) as PackedScene
+	var node: Node3D = packed.instantiate() as Node3D
+	_place(node, key, pos, yaw_deg, scl)
+	return node
+
+
+## Any scene (a forged prop, an authored sub-scene), merged by the bake unless it carries a script or a light.
+func scene(path: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl: float = 1.0) -> Node3D:
+	var packed: PackedScene = load(path) as PackedScene
+	if packed == null:
+		push_error("VillageBuilder: cannot load %s" % path)
+		return null
+	var node: Node3D = packed.instantiate() as Node3D
+	_place(node, path.get_file().get_basename(), pos, yaw_deg, scl)
+	return node
+
+
+func forged(prop: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl: float = 1.0) -> Node3D:
+	return scene(FORGED_PROPS + prop + ".tscn", pos, yaw_deg, scl)
+
+
+## A solid box (mesh with a shared material and a box collider), centre `pos`.
+func box(size: Vector3, pos: Vector3, mat_name: String, yaw_deg: float = 0.0, solid: bool = true) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, "box", pos, yaw_deg, 1.0)
+	var mesh_node: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = size
+	mesh_node.mesh = mesh
+	mesh_node.material_override = material(mat_name)
+	mesh_node.name = "Mesh"
+	body.add_child(mesh_node)
+	mesh_node.owner = root
+	if solid:
+		var shape_node: CollisionShape3D = CollisionShape3D.new()
+		var shape: BoxShape3D = BoxShape3D.new()
+		shape.size = size
+		shape_node.shape = shape
+		shape_node.name = "Shape"
+		body.add_child(shape_node)
+		shape_node.owner = root
+	return body
+
+
+## A flat disc (visual ground cover such as the square's cobbles). Top face at y = pos.y + height/2.
+func disc(radius: float, height: float, pos: Vector3, mat_name: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	var mesh: CylinderMesh = CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 48
+	mesh.rings = 1
+	node.mesh = mesh
+	node.material_override = material(mat_name)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(node, "disc", pos, 0.0, 1.0)
+	return node
+
+
+## A flat rectangle on the ground (visual only), size in X and Z.
+func slab(size_xz: Vector2, height: float, pos: Vector3, mat_name: String, yaw_deg: float = 0.0) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3(size_xz.x, height, size_xz.y)
+	node.mesh = mesh
+	node.material_override = material(mat_name)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(node, "slab", pos, yaw_deg, 1.0)
+	return node
+
+
+## A glowing pane (window, forge mouth). Faces local +Z; mat is window_glow or forge_glow.
+func glow(size: Vector2, pos: Vector3, yaw_deg: float, mat_name: String) -> MeshInstance3D:
+	var node: MeshInstance3D = MeshInstance3D.new()
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material(BUILDING_MATERIAL_DIR + mat_name + ".tres")
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(node, "glow", pos, yaw_deg, 1.0)
+	return node
+
+
+## A lamp (group `lamp`: LampRegistry gives the nearest ones their shadows) that burns from dusk to dawn (NightLamp).
+func lamp(pos: Vector3, color: Color, energy: float, light_range: float, label: String = "lamp",
+		day_floor: float = 0.0) -> OmniLight3D:
+	var light: NightLamp = NightLamp.new()
+	light.day_floor = day_floor
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = light_range
+	light.omni_attenuation = 1.4
+	light.shadow_enabled = false
+	light.name = _next_name(label)
+	light.position = pos
+	root.add_child(light)
+	light.owner = root
+	light.add_to_group(&"lamp", true)
+	return light
+
+
+## A hinged door, closed. `rounded` for the arched frame. Hinge at `pos`, panel runs along local +X.
+func door(door_id: StringName, pos: Vector3, yaw_deg: float, rounded: bool, locked: bool = true) -> Node3D:
+	var packed: PackedScene = load(DOOR_ROUND if rounded else DOOR_FLAT) as PackedScene
+	var node: Node3D = packed.instantiate() as Node3D
+	_place(node, String(door_id), pos, yaw_deg, 1.0)
+	node.set(&"door_id", door_id)
+	node.set(&"locked", locked)
+	return node
+
+
+## Plain grouping node (a named empty), for tidiness of the source scene.
+func group(label: String) -> Node3D:
+	var node: Node3D = Node3D.new()
+	_place(node, label, Vector3.ZERO, 0.0, 1.0)
+	return node
+
+
+func save(path: String) -> bool:
+	var packed: PackedScene = PackedScene.new()
+	var err: int = packed.pack(root)
+	if err != OK:
+		push_error("VillageBuilder: pack failed for %s (%d)" % [path, err])
+		return false
+	err = ResourceSaver.save(packed, path)
+	if err != OK:
+		push_error("VillageBuilder: save failed for %s (%d)" % [path, err])
+		return false
+	return true
