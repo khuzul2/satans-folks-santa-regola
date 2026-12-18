@@ -9,7 +9,7 @@ func _on(targets: Dictionary[StringName, float]) -> Array[StringName]:
 	for id: StringName in targets:
 		if targets[id] > _t.silent_db + 0.5:
 			out.append(id)
-	out.sort()
+	out.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))   # StringName's own < is not alphabetical
 	return out
 
 

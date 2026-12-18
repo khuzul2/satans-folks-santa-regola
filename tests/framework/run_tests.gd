@@ -1,6 +1,9 @@
 extends Node
 ## Test runner. Run via `python tools/gd.py test <unit|integration|sim|all> [--filter X]`.
 ## User args: --suite=unit|integration|sim|all  --filter=substring (matches file path or method name).
+## Worker args (set by gd.py when it splits a suite over several Godot processes):
+##   --files=res://a.gd,res://b.gd::test_x  run exactly these files (or one method, `file::method`) instead of discovering them
+##   --lint                         with --files: also walk the suite tree and report only the naming failures
 
 const SUITES: Dictionary = {
 	"unit": ["res://tests/unit"],
@@ -53,12 +56,23 @@ func _run() -> void:
 	var filter: String = _arg("filter", "")
 	var files: Array[String] = []
 	var roots: Array = SUITES.get(suite, [])
+	var explicit: String = _arg("files", "")
+	var lint_only: bool = explicit != "" and "--lint" in OS.get_cmdline_user_args()
 	if roots.is_empty():
 		_record_fail("[TEST] fail runner::suite unknown suite '%s'" % suite)
-	for root: String in roots:
-		_discover(root, files)
-	for path: String in files:
-		await _run_file(path, filter)
+	if explicit == "" or lint_only:
+		for root: String in roots:
+			_discover(root, files)
+	if explicit != "":
+		files.clear()
+		for f: String in explicit.split(",", false):
+			files.append(f)
+	for entry: String in files:
+		var cut: int = entry.find("::")
+		if cut >= 0:
+			await _run_file(entry.substr(0, cut), filter, entry.substr(cut + 2))
+		else:
+			await _run_file(entry, filter, "")
 	print("[TEST] done total=%d failed=%d" % [_total, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
 
@@ -69,7 +83,7 @@ func _record_fail(line: String) -> void:
 	print(line)
 
 
-func _run_file(path: String, filter: String) -> void:
+func _run_file(path: String, filter: String, only_method: String) -> void:
 	var script: GDScript = load(path) as GDScript
 	if script == null or not script.can_instantiate():
 		_record_fail("[TEST] fail %s::<load> script failed to load or compile" % path)
@@ -80,6 +94,8 @@ func _run_file(path: String, filter: String) -> void:
 		var n: String = info["name"]
 		if n.begins_with("test_"):
 			any_tests = true
+			if only_method != "" and n != only_method:
+				continue
 			if filter == "" or path.contains(filter) or n.contains(filter):
 				names.append(n)
 	if not any_tests:
@@ -96,6 +112,7 @@ func _run_file(path: String, filter: String) -> void:
 		await tc.before_each()
 		await tc.call(method)
 		await tc.after_each()
+		await get_tree().process_frame   # let queue_free'd nodes leave the tree so the next test (any file, any worker) starts clean
 		var ms: int = Time.get_ticks_msec() - t0
 		_total += 1
 		if tc.failures.is_empty():
