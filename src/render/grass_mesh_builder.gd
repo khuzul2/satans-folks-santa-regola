@@ -52,12 +52,12 @@ static func build(patch_m: float, clumps_per_m2: float, blades: int, segments: i
 				var facing: Vector2 = Vector2(cos(yaw), sin(yaw))
 				var perp: Vector2 = Vector2(-facing.y, facing.x)
 				var blade_rand: float = hash01(bid * 6.1)
-				var lean: float = 0.12 if b == 0 else 0.35 + 0.65 * hash01(bid * 7.3)
+				var lean: float = 0.12 if b == 0 else 0.15 + 1.0 * hash01(bid * 7.3)
 				var w0: float = half_width_m * width_scale * (0.75 + 0.5 * hash01(bid * 8.9))
 				var first: int = verts.size()
 				for l: int in range(segments + 1):
 					var v: float = float(l) / float(segments)
-					var half: float = w0 * (1.0 - pow(v, 1.7))
+					var half: float = w0 * (1.0 - pow(v, 3.0)) * (1.0 - 0.25 * v)
 					var tip: bool = l == segments
 					var across: Array[float] = _across(tip)
 					for side: float in across:

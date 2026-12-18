@@ -10,6 +10,7 @@ const SHADER_PATH: String = "res://shaders/grass.gdshader"
 const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
+const FERN_SHADER_PATH: String = "res://shaders/fern.gdshader"
 const GROUP: StringName = &"grass_field"
 const LODS: int = 3
 const MASK_SIZE: int = 1024
@@ -17,6 +18,7 @@ const NOISE_SIZE: int = 256
 const INSIDE_MARGIN_M: float = 0.25
 const RING_WIDTH_M: float = 1.3
 const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
+const FERN_FRAME: int = 6
 
 var tuning: GrassTuning
 var enabled: bool = true
@@ -193,6 +195,8 @@ func _process(delta: float) -> void:
 	_frames += 1
 	if REBUILD_MASK_FRAMES.has(_frames):
 		rebuild_mask()
+	if _frames == FERN_FRAME:
+		restyle_ferns()
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -350,3 +354,34 @@ static func base_density(x: float, z: float, splat: Image, ctl: Image, mask: Ima
 	dens *= 1.0 - inside_k
 	dens *= 1.0 - smoothstep(0.3, 0.6, m.g)
 	return clampf(dens, 0.0, 1.0)
+
+
+## The vegetation field's fern MultiMeshes get the foliage shader (kit albedo, desaturated, sway, translucency): the
+## recipe and the VegetationField are not touched.
+func restyle_ferns() -> int:
+	var shader: Shader = load(FERN_SHADER_PATH) as Shader
+	var done: int = 0
+	for node: Node in _find_fern_nodes(get_tree().root):
+		var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
+		if mmi == null or mmi.multimesh == null or mmi.multimesh.mesh == null:
+			continue
+		var mesh: Mesh = mmi.multimesh.mesh
+		var src: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = shader
+		if src != null:
+			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
+			mat.set_shader_parameter(&"tint", src.albedo_color)
+		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
+		mmi.material_override = mat
+		done += 1
+	return done
+
+
+static func _find_fern_nodes(node: Node) -> Array[Node]:
+	var out: Array[Node] = []
+	if node is MultiMeshInstance3D and node.name.begins_with("fern-"):
+		out.append(node)
+	for child: Node in node.get_children():
+		out.append_array(_find_fern_nodes(child))
+	return out

@@ -33,7 +33,7 @@ uniform vec4 player_pos = vec4(0.0, -1000.0, 0.0, 0.0);   // xyz, w = push radiu
 group_uniforms look;
 uniform vec3 col_base : source_color = vec3(0.060, 0.090, 0.035);
 uniform vec3 col_mid : source_color = vec3(0.150, 0.235, 0.065);
-uniform vec3 col_tip : source_color = vec3(0.300, 0.340, 0.115);
+uniform vec3 col_tip : source_color = vec3(0.330, 0.400, 0.140);
 uniform vec3 col_dry_tip : source_color = vec3(0.440, 0.370, 0.180);
 uniform vec3 col_clover : source_color = vec3(0.150, 0.300, 0.085);
 uniform vec3 col_dead : source_color = vec3(0.330, 0.250, 0.130);
@@ -91,7 +91,15 @@ void vertex() {
 	float verge = smoothstep(0.5, 2.2, edge_m);
 	float meadow = clamp(ctl.b + (gn(rxz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
 	float forest_k = ctl.a;
+	// paving is read wider than the splat itself (the terrain warps the splat; joints and edges must stay clear)
 	float cobble = sw.a;
+	{
+		vec2 tap = vec2(2.4) / world_size;
+		cobble = max(cobble, textureLod(splat_map, wuv + vec2(tap.x, 0.0), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv - vec2(tap.x, 0.0), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv + vec2(0.0, tap.y), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv - vec2(0.0, tap.y), 0.0).a);
+	}
 	float yard = sw.r * (1.0 - road_k);
 	float dens = 1.0;
 	dens *= mix(0.30, 1.0, smoothstep(0.12, 0.55, meadow));
@@ -104,9 +112,9 @@ void vertex() {
 	dens *= mix(1.0, verge, step(0.01, ctl.g));
 	// yards (mud off the road) and cobbles keep only sparse tufts, more where the two meet
 	float tuft = tuft_density * (0.5 + 0.8 * gn(rxz * 1.7 + 11.0));
-	float cob_edge = smoothstep(0.08, 0.35, cobble) * (1.0 - smoothstep(0.55, 0.92, cobble));
-	float sparse_k = max(smoothstep(0.35, 0.8, yard), smoothstep(0.3, 0.9, cobble)) * (1.0 - road_k);
-	dens = mix(dens, tuft * (0.45 + cob_edge * 1.4), sparse_k);
+	float cob_edge = smoothstep(0.04, 0.3, cobble) * (1.0 - smoothstep(0.5, 0.9, cobble));
+	float sparse_k = max(smoothstep(0.35, 0.8, yard), smoothstep(0.02, 0.35, cobble)) * (1.0 - road_k);
+	dens = mix(dens, tuft * (0.12 + cob_edge * 1.6), sparse_k);
 	// buildings: nothing inside, a thin tuft line at the wall base
 	float inside_k = smoothstep(0.62, 0.88, msk.r);
 	float ring_k = smoothstep(0.12, 0.4, msk.r) * (1.0 - inside_k);
@@ -118,17 +126,18 @@ void vertex() {
 
 	bool alive = seed < dens * lodk;
 
-	float dry = smoothstep(0.55, 0.82, gn(rxz * 0.04 + 9.0)) + (1.0 - meadow) * 0.2;
+	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
+	float dry = smoothstep(0.62, 0.86, gn(rxz * 0.04 + 9.0)) * 0.6 + (1.0 - meadow) * 0.15 + verge_dry * 0.8;
 	float tall_k = smoothstep(0.55, 0.82, gn(rxz * 0.06 + 2.0));
 	float flo_k = smoothstep(0.35, 0.6, meadow) * smoothstep(0.35, 0.65, gn(rxz * 0.11 + 31.0));
 	float pick = h11(seed * 91.7 + INSTANCE_CUSTOM.y * 13.0);
-	float p_dead = 0.02 + 0.08 * dry;
+	float p_dead = 0.015 + 0.06 * dry;
 	float p_clover = p_dead + 0.07 + 0.12 * (1.0 - tall_k) * smoothstep(0.3, 0.8, gn(rxz * 0.2 + 5.0));
 	float p_flower = p_clover + 0.040 * flo_k;
-	float p_tall = p_flower + mix(0.02, 0.30, tall_k) * (1.0 - forest_k * 0.7) * (1.0 - sparse_k * 0.8);
+	float p_tall = p_flower + mix(0.01, 0.20, tall_k) * (1.0 - forest_k * 0.7) * (1.0 - sparse_k * 0.8);
 	// species: 0 fine, 1 tall seed-head, 2 clover, 3 wildflower, 4 dead tuft
 	float species = 0.0;
-	float H = 0.27;
+	float H = 0.33;
 	float W = 1.0;
 	float L = 0.55;
 	if (pick < p_dead) {
@@ -140,14 +149,14 @@ void vertex() {
 	} else if (pick < p_tall) {
 		species = 1.0; H = 0.62; W = 0.85; L = 0.42;
 	}
-	float hvar = 0.7 + 0.6 * h11(seed * 53.1 + 1.0);
+	float hvar = 0.55 + 0.95 * h11(seed * 53.1 + 1.0);
 	H *= hvar;
 	H *= mix(1.0, 0.7, forest_k);
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	L += 0.22 * wet;
 
 	float central = COLOR.a;
-	float blade_h = H * (0.62 + 0.76 * COLOR.r);
+	float blade_h = H * (0.5 + 0.9 * COLOR.r);
 	if (species == 3.0) {
 		blade_h = mix(H * (0.8 + 0.5 * COLOR.r), (0.46 + 0.22 * hvar) * (0.9 + 0.2 * COLOR.r), central);
 	} else if (species == 1.0) {
@@ -183,7 +192,7 @@ void vertex() {
 
 	// lean arc (blades fan out and droop); the central stem stays upright
 	float lean = COLOR.b * L;
-	float theta = lean * v * 1.25;
+	float theta = lean * v * 2.0;
 	float arc = sin(theta * 0.5) * v;
 	vec3 lean_dir = normalize(rf + vec3(0.0001));
 	vec3 p = root_w + rb + ro;
@@ -225,9 +234,9 @@ void vertex() {
 	float tone = 0.78 + 0.44 * h11(seed * 17.3 + 3.0);
 	float patch_tone = 0.85 + 0.3 * gn(rxz * 0.12 + 40.0);
 	vec3 base_c = col_base * tone;
-	vec3 tip_c = mix(col_tip, col_dry_tip, clamp(dry * 0.5 + 0.25 * tall_k, 0.0, 1.0));
+	vec3 tip_c = mix(col_tip, col_dry_tip, clamp(dry * 0.7 + 0.12 * tall_k, 0.0, 1.0));
 	vec3 mid_c = col_mid * mix(1.0, 0.8, 0.7 * dry);
-	vec3 body_tip = mix(mid_c, tip_c, 0.3 + 0.25 * dry);
+	vec3 body_tip = mix(mid_c, tip_c, 0.35 + 0.4 * dry);
 	if (species == 2.0) {
 		base_c = col_base * 1.2;
 		body_tip = col_clover * (0.8 + 0.4 * h11(seed * 7.0));
@@ -237,8 +246,8 @@ void vertex() {
 		base_c = col_base * 0.9 + col_dead * 0.15;
 		tip_c = body_tip;
 	} else if (species == 1.0) {
-		body_tip = mix(mid_c, col_dry_tip, 0.6 + 0.3 * tall_k);
-		tip_c = col_dry_tip;
+		body_tip = mix(mid_c, col_dry_tip, 0.35 + 0.3 * tall_k);
+		tip_c = mix(col_tip, col_dry_tip, 0.6);
 	}
 	body_tip *= patch_tone;
 	float forest_dark = mix(1.0, 0.55, forest_k);
@@ -311,11 +320,12 @@ void light() {
 	vec3 N = NORMAL;
 	float ndl = dot(N, L);
 	float wrap = clamp((ndl + 0.45) / 1.45, 0.0, 1.0);
-	float diff = mix(max(ndl, 0.0), wrap, 0.45);
+	// grass is thin: light also reaches the side that faces away, more so from a lantern at hand
+	float diff = mix(max(ndl, 0.0), wrap, 0.45) + 0.38 * abs(ndl) * (1.0 - step(0.0, ndl) * 0.5);
 	// light passing through the blade towards the eye: strongest on the thin upper blade
 	float through = pow(clamp(dot(L, -VIEW), 0.0, 1.0), 2.5);
-	float thin = mix(0.35, 1.0, clamp(v_v, 0.0, 1.0));
-	float trans = through * thin * translucency;
+	float thin = mix(0.45, 1.0, clamp(v_v, 0.0, 1.0));
+	float trans = (through + 0.22 * (1.0 - abs(ndl))) * thin * translucency;
 	DIFFUSE_LIGHT += (diff + trans) * ATTENUATION * LIGHT_COLOR / PI;
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	vec3 hv = normalize(L + VIEW);
