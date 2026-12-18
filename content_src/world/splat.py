@@ -25,7 +25,7 @@ import height_base as hb
 VILLAGE_RADIUS = 125.0
 ROCK_SLOPE_LOW = 32.0   # degrees where rock starts to show
 ROCK_SLOPE_HIGH = 46.0  # degrees where the ground is fully rock
-SQUARE_COBBLE_RADIUS = 18.0
+SQUARE_COBBLE_RADIUS = 15.0
 CHURCHYARD_CENTRE = (0.0, -34.0)
 CHURCHYARD_RADIUS = 13.0
 

@@ -74,3 +74,11 @@ extends Resource
 @export var landing_dip_max: float = 0.18
 @export var landing_min_speed: float = 4.0
 @export var landing_recover_speed: float = 1.2
+
+@export_group("Hand lantern")
+@export var lantern_energy: float = 6.0          # the held light must read on a dark road; the forged scene's 1.0 is for display
+@export var lantern_range: float = 10.0          # m; useful reach on the road at 20:00 is about 8 m
+@export var lantern_scale: float = 0.72          # viewmodel size against the forged mesh (0.33 m)
+@export var lantern_raised_pos: Vector3 = Vector3(0.36, -0.27, -0.66)    # hangs low on the right of the view
+@export var lantern_lowered_pos: Vector3 = Vector3(0.30, -0.70, -0.50)
+@export var lantern_glow_energy: float = 0.75    # emission of the flame/horn surface: warm, never a white-out by day

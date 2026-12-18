@@ -21,3 +21,5 @@ weather_max_real_s = 600.0
 rain_light_range_multiplier = 0.7
 start_day = 0
 start_hour = 18.5
+scripted_clear_day = 1
+scripted_clear_until_hour = 12.0

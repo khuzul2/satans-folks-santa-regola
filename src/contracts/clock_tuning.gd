@@ -19,3 +19,7 @@ extends Resource
 @export var rain_light_range_multiplier: float = 0.0
 @export var start_day: int = 0
 @export var start_hour: float = 0.0
+## The first dawn (game-design.md 16 beat 3, "continuous light, waking village") is never a storm: on `scripted_clear_day`
+## the weather is clear until `scripted_clear_until_hour`. -1 turns the override off.
+@export var scripted_clear_day: int = -1
+@export var scripted_clear_until_hour: float = 0.0
