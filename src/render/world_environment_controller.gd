@@ -38,8 +38,11 @@ static var _current: WorldEnvironmentController = null
 @export var quality_high: bool = true
 ## false: the node does not follow the Clock itself (tests and tools call apply_hour()).
 @export var follow_clock: bool = true
+## The ground cover (GrassField) is added when a world is present. Captures can switch it off (--grass=0).
+@export var grass_on: bool = true
 
 var tuning: LightTuning
+var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
 var last: LightKey                       # the effective key written last frame (tests, tools)
@@ -98,6 +101,19 @@ func _ready() -> void:
 		_grade_from = float(Soul.shadow())
 		_grade_to = _grade_from
 	apply_hour(Clock.now_hours() if follow_clock else _hour, 0.0)
+	_add_grass.call_deferred()
+
+
+## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
+## is a world (a place loader or a streamer), and not when a tool turns it off with grass_on = false.
+func _add_grass() -> void:
+	if not grass_on or grass != null or not is_inside_tree():
+		return
+	if get_tree().get_first_node_in_group(PlaceLoader.GROUP) == null and WorldStreamer.current() == null:
+		return
+	grass = GrassField.new()
+	grass.name = "GrassField"
+	add_child(grass)
 
 
 func _process(delta: float) -> void:
