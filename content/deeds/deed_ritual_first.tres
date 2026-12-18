@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DeedDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/deed_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deed_ritual_first"
+name_key = &"DEED_RITUAL_FIRST_NAME"
+points_unseen = 10
+points_seen = 10
+cap_group = &""
+cap = 0
+standing = -100
+repeat = 0

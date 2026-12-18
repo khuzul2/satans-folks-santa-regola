@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ClockTuning" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/clock_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cycle_real_s = 1200.0
+day_start_hour = 5.0
+dawn_start_hour = 5.0
+day_phase_start_hour = 7.0
+dusk_start_hour = 18.0
+night_start_hour = 20.0
+dawn_real_s = 60.0
+day_real_s = 600.0
+dusk_real_s = 90.0
+night_real_s = 450.0
+dialogue_time_scale = 0.25
+bell_hours = Array[float]([7.0, 8.0, 12.0, 18.0, 20.0, 0.0])
+weather_min_real_s = 240.0
+weather_max_real_s = 600.0
+rain_light_range_multiplier = 0.7
+start_day = 0
+start_hour = 18.5

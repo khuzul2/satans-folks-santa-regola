@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DeedDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/deed_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deed_execution_ire"
+name_key = &"DEED_EXECUTION_IRE_NAME"
+points_unseen = 0
+points_seen = 4
+cap_group = &"execution_ire"
+cap = 20
+standing = 0
+repeat = 5

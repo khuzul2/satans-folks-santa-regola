@@ -25,3 +25,7 @@ extends Resource
 @export var temptation_cooldown_s: float = 0.0
 @export var temptations_per_day: int = 0
 @export var obsessed_gossip_standing_hundredths: int = 0
+# Added in M0-06 (fields only)
+@export var brink_at: int = 0
+@export var temptation_max_shadow: int = 0           # no checks above this Shadow
+@export var murder_ire_cycles_per_stain: int = 0     # a villager murder stains once per cycle
