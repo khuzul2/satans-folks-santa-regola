@@ -74,6 +74,7 @@ CLS = {
     "dr/sacks": dict(SMALL, r=0.5), "dr/sack_one": dict(SMALL, r=0.3), "dr/tool_pitchfork": dict(SMALL), "dr/tool_rake": dict(SMALL), "dr/tool_spade": dict(SMALL),
     "dr/sign_inn": dict(MID, end=90), "dr/sign_smith": dict(MID, end=90), "dr/droppings": dict(TINY, end=18, flat=True),
     "dr/crockery_shards": dict(TINY, end=18, flat=True), "dr/chamber_pot": dict(TINY, end=26), "dr/straw_mattress": dict(SMALL, end=30),
+    "dr/straw_floor": dict(TINY, end=34, flat=True), "dr/straw_clump": dict(TINY, end=34, flat=True),
     "dr/tallow_stub": dict(TINY, end=22), "dr/web_corner": dict(TINY, end=28), "dr/stain_1": dict(TINY, end=26, flat=True), "dr/stain_2": dict(TINY, end=26, flat=True),
     "dr/milestone": dict(MID, end=130, solid=True, box=(0.5, 1.0, 0.35), r=0.4), "dr/stile": dict(MID, solid=True, box=(1.6, 1.0, 0.7), r=0.0),
     "dr/coal_heap": dict(SMALL, end=40, r=0.5), "dr/drying_rack": dict(SMALL, end=70, r=0.0), "dr/wall_pegs": dict(SMALL, end=28),
@@ -591,7 +592,7 @@ def dress_inn_interior():
     # ---- taproom (x -4..4, z -8..0, floor FY)
     for (x, z, sc) in [(-1.5, -1.0, 1.3), (-2.5, -2.2, 1.0), (-1.6, -3.9, 1.1), (1.4, -4.0, 1.0), (1.4, -6.2, 1.1), (2.4, -4.6, 1.0),
                        (-0.2, -2.6, 1.2), (0.4, -7.1, 1.0), (-3.3, -5.0, 1.0), (3.0, -2.0, 0.9), (-3.0, -0.8, 1.0), (0.8, -1.1, 0.9)]:
-        f("dr/straw_patch", x, z, r.uniform(0, 360), sc, y=FY + 0.01, fl=FLOAT)
+        f("dr/straw_floor", x, z, r.uniform(0, 360), sc, y=FY + 0.002, fl=FLOAT)
     f("dr/puddle_mud", -1.5, -0.7, 20.0, 0.6, y=FY + 0.012, fl=FLOAT)
     f("dr/puddle_mud", -2.3, -1.7, 90.0, 0.5, y=FY + 0.012, fl=FLOAT)
     f("dr/stain_2", 0.4, -4.1, 20.0, 1.1, y=FY + 0.012, fl=FLOAT)
@@ -632,17 +633,26 @@ def dress_inn_interior():
     f("dr/web_corner", 3.88, -7.7, 90.0, 0.9, y=UY - 0.04)
     f("dr/web_corner", -3.9, -4.2, 270.0, 0.9, y=UY - 0.04)
     # ---- stair foot and landing
-    f("dr/straw_patch", -4.6, -1.2, 40.0, 1.2, y=FY + 0.01, fl=FLOAT)
+    f("dr/straw_floor", -4.6, -1.2, 40.0, 1.2, y=FY + 0.002, fl=FLOAT)
     f("dr/droppings", -5.5, -1.6, 0.0, 1.0, y=FY + 0.012, fl=FLOAT)
     f("fp/bucket-wooden-1", -5.3, -0.7, 0.0, 1.0, y=FY)
     f("dr/web_corner", -5.9, -1.9, 270.0, 1.0, y=UY - 0.04)
-    f("dr/straw_patch", -5.0, -6.9, 0.0, 1.0, y=UY + 0.01, fl=FLOAT)
+    f("dr/straw_floor", -5.0, -6.9, 0.0, 1.0, y=UY + 0.002, fl=FLOAT)
     f("dr/droppings", -5.7, -7.5, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/web_corner", -5.9, -7.88, 0.0, 1.0, y=UY + 2.95)
     # ---- the player's room (x 0..4, z -6..0, floor UY)
-    f("dr/straw_mattress", 2.75, -4.45, 0.0, 1.0, y=UY + 0.5)
+    f("dr/straw_mattress", 2.75, -4.45, 0.0, 1.0, y=UY + 0.29)
+    r2 = random.Random(231)          # R2-I: scattered straw under and around the bed, drifts against the walls (own stream: nothing above shifts)
+    for (x, z, sc) in [(2.0, -3.6, 1.3), (3.45, -3.5, 1.1), (2.1, -5.3, 1.2), (3.5, -5.2, 1.0), (1.5, -4.5, 1.1), (2.75, -2.2, 1.0)]:
+        f("dr/straw_floor", x + r2.uniform(-0.15, 0.15), z + r2.uniform(-0.15, 0.15), r2.uniform(0, 360), sc, y=UY + 0.002, fl=FLOAT)
+    f("dr/straw_clump", 3.55, -5.55, 30.0, 0.9, y=UY)
+    f("dr/straw_clump", 0.55, -3.1, 200.0, 0.7, y=UY)
+    for (x, z, sc) in [(-3.4, -6.4, 1.2), (3.2, -7.0, 1.1), (-1.2, -0.5, 1.2)]:
+        f("dr/straw_floor", x, z, r2.uniform(0, 360), sc, y=FY + 0.002, fl=FLOAT)
+    f("dr/straw_clump", -3.5, -7.1, 60.0, 1.0, y=FY)
+    f("dr/straw_clump", 3.3, -0.7, 250.0, 0.8, y=FY)
     for (x, z, yaw, sc) in [(2.75, -4.5, 0.0, 1.5), (2.75, -3.2, 20.0, 1.2), (1.6, -4.4, 80.0, 1.0), (3.6, -4.0, 10.0, 1.0), (0.8, -5.2, 0.0, 1.0), (3.2, -1.0, 40.0, 1.1)]:
-        f("dr/straw_patch", x, z, yaw, sc, y=UY + 0.01, fl=FLOAT)
+        f("dr/straw_floor", x, z, yaw, sc, y=UY + 0.002, fl=FLOAT)
     f("dr/chamber_pot", 3.65, -2.6, 0.0, 1.0, y=UY)
     f("dr/droppings", 0.3, -0.4, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/droppings", 3.7, -5.7, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
@@ -660,15 +670,15 @@ def dress_inn_interior():
     f("forged/hanging_bundles", 1.0, -3.0, 0.0, 0.7, y=2 * UY - 0.12)
     # ---- corridor (z -8..-6) and the loft (x -6..0, z -6..0)
     for (x, z) in [(-1.0, -7.2), (1.5, -6.6), (3.2, -7.5), (-2.8, -6.8)]:
-        f("dr/straw_patch", x, z, r.uniform(0, 360), 1.1, y=UY + 0.01, fl=FLOAT)
+        f("dr/straw_floor", x, z, r.uniform(0, 360), 1.1, y=UY + 0.002, fl=FLOAT)
     f("dr/droppings", 2.0, -7.8, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/droppings", -3.0, -7.8, 0.0, 1.0, y=UY + 0.012, fl=FLOAT)
     f("dr/sacks", -1.0, -7.4, 60.0, 1.0, y=UY)
     f("dr/web_corner", 3.9, -7.85, 180.0, 1.0, y=2 * UY - 0.04)
     f("dr/web_corner", -3.9, -7.85, 0.0, 1.0, y=2 * UY - 0.04)
     for (x, z, sc) in [(-2.0, -3.0, 1.5), (-3.2, -1.8, 1.3), (-1.3, -4.4, 1.2), (-4.8, -4.8, 1.2)]:
-        f("dr/straw_patch", x, z, r.uniform(0, 360), sc, y=UY + 0.01, fl=FLOAT)
-    f("dr/straw_heap", -2.4, -4.4, 20.0, 1.2, y=UY)
+        f("dr/straw_floor", x, z, r.uniform(0, 360), sc, y=UY + 0.002, fl=FLOAT)
+    f("dr/straw_clump", -2.4, -4.4, 20.0, 1.2, y=UY)
     f("dr/sacks", -1.0, -1.4, 100.0, 1.0, y=UY)
     f("fp/rope-1", -3.0, -0.8, 10.0, 1.0, y=UY)
     f("dr/web_corner", -5.9, -0.12, 0.0, 1.0, y=2 * UY - 0.04)

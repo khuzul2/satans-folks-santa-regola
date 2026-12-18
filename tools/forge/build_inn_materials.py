@@ -1,0 +1,64 @@
+"""PM1-R2-I: inn-only materials, derived from the shared kit materials (same textures, no new image files).
+Aged grey soot-darkened wood, dry-straw ochre and trodden straw, stained wool, sack cloth.
+Usage: python tools/forge/build_inn_materials.py   (deterministic; rewrites assets/forged/materials/mat_inn_*.tres)"""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+MAT = ROOT / "assets" / "forged" / "materials"
+
+# name -> (base material, {parameter: value text})
+SPECS = {
+    "mat_inn_wood_aged": ("mat_timber", {
+        "tint": "Color(0.3400, 0.3150, 0.2900, 1)", "saturation": "0.55", "normal_scale": "1.10",
+        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.3"}),
+    "mat_inn_planks_aged": ("mat_planks", {
+        "tint": "Color(0.3700, 0.3400, 0.3100, 1)", "saturation": "0.5", "normal_scale": "1.10",
+        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.3"}),
+    "mat_inn_wool": ("mat_cloth", {
+        "tint": "Color(0.5200, 0.4600, 0.3900, 1)", "saturation": "0.45", "tile_metres": "0.45",
+        "grime_amount": "1.0", "rough_floor": "0.95", "soot_amount": "0.25", "macro_variation": "0.35", "normal_scale": "1.2"}),
+    "mat_inn_sack": ("mat_cloth", {
+        "tint": "Color(0.6600, 0.5600, 0.4000, 1)", "saturation": "0.5", "tile_metres": "0.35",
+        "grime_amount": "0.9", "rough_floor": "0.95", "macro_variation": "0.3", "normal_scale": "1.3"}),
+}
+HAY = {
+    "mat_inn_straw": "Color(0.8200, 0.6600, 0.3400, 1)",          # dry straw ochre
+    "mat_inn_straw_trodden": "Color(0.4300, 0.3300, 0.1900, 1)",  # trodden and damp
+    "mat_inn_straw_tick": "Color(0.6600, 0.5300, 0.2900, 1)",     # the mattress tick: older, duller
+}
+
+
+def set_param(text: str, key: str, value: str) -> str:
+    pat = re.compile(r"^(shader_parameter/%s = ).*$" % re.escape(key), re.M)
+    if pat.search(text):
+        return pat.sub(lambda m: m.group(1) + value, text)
+    return text.rstrip("\n") + "\nshader_parameter/%s = %s\n" % (key, value)
+
+
+def main() -> None:
+    report = {}
+    for name, (base, params) in SPECS.items():
+        text = (MAT / (base + ".tres")).read_text(encoding="utf-8")
+        text = text.replace('resource_name = "%s"' % base, 'resource_name = "%s"' % name)
+        for k, v in params.items():
+            text = set_param(text, k, v)
+        (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
+        report[name] = base
+    for name, tint in HAY.items():
+        text = (MAT / "mat_hay.tres").read_text(encoding="utf-8")
+        text = text.replace('resource_name = "mat_hay"', 'resource_name = "%s"' % name)
+        text = set_param(text, "tint", tint)
+        text = set_param(text, "macro_variation", "0.25")
+        text = set_param(text, "grime_amount", "0.35")
+        text = set_param(text, "rough_floor", "0.9")
+        (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
+        report[name] = "mat_hay"
+    out = ROOT / "assets" / "forged" / "materials" / "inn_materials_report.json"
+    out.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    print("[inn materials] wrote", len(report))
+
+
+if __name__ == "__main__":
+    main()

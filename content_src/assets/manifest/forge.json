@@ -1182,6 +1182,46 @@
    "source_material": "own modelling and painting; the lichen and rust colour variation samples the painted Poly Haven sets tex_rock_moss and tex_rust (CC0)",
    "source_licence": "original (CC0); inputs CC0 (Poly Haven)",
    "license": "CC0"
+  },
+  {
+   "id": "inn-aged-materials",
+   "source": "made",
+   "script": "tools/forge/build_inn_materials.py",
+   "purpose": "PM1-R2-I: inn-only variants of the shared kit materials (greyed soot-darkened wood, dry/trodden straw, stained wool, sack cloth); same textures as the shared materials, only tint and grime parameters differ",
+   "inputs": [
+    "assets/forged/materials/mat_timber.tres",
+    "assets/forged/materials/mat_planks.tres",
+    "assets/forged/materials/mat_cloth.tres",
+    "assets/forged/materials/mat_hay.tres"
+   ],
+   "files": [
+    "assets/forged/materials/mat_inn_wood_aged.tres",
+    "assets/forged/materials/mat_inn_planks_aged.tres",
+    "assets/forged/materials/mat_inn_wool.tres",
+    "assets/forged/materials/mat_inn_sack.tres",
+    "assets/forged/materials/mat_inn_straw.tres",
+    "assets/forged/materials/mat_inn_straw_trodden.tres",
+    "assets/forged/materials/mat_inn_straw_tick.tres",
+    "assets/forged/materials/inn_materials_report.json"
+   ],
+   "source_material": "derived from kit-shared-materials (Quaternius CC0 kits, Poly Haven CC0 textures)",
+   "source_licence": "CC0",
+   "license": "CC0"
+  },
+  {
+   "id": "inn-bed-straw-props",
+   "source": "made",
+   "script": "tools/world/make_dressing_props.gd",
+   "recipe": "python tools/gd.py tool res://tools/world/make_dressing_props.tscn (straw_floor, straw_clump, straw_mattress: smooth-shaded superellipsoid soft bodies with sine lumps, flat straw blades; no textures)",
+   "purpose": "PM1-R2-I: flat floor straw drifts and mounds, lumpy straw mattress with wool blanket and sack pillow for the inn",
+   "files": [
+    "scenes/world/props/dressing/straw_floor.tscn",
+    "scenes/world/props/dressing/straw_clump.tscn",
+    "scenes/world/props/dressing/straw_mattress.tscn"
+   ],
+   "source_material": "own modelling (procedural)",
+   "source_licence": "original (CC0)",
+   "license": "CC0"
   }
  ]
 }
