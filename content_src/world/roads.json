@@ -1,0 +1,331 @@
+{
+ "_comment": "Road polylines (Catmull-Rom through points), width in metres. south_road runs from poi_arrival to the square.",
+ "roads": [
+  {
+   "id": "south_road",
+   "width": 5,
+   "points": [
+    [
+     0,
+     470
+    ],
+    [
+     -5,
+     430
+    ],
+    [
+     3,
+     390
+    ],
+    [
+     6,
+     350
+    ],
+    [
+     0,
+     300
+    ],
+    [
+     -6,
+     250
+    ],
+    [
+     0,
+     196
+    ],
+    [
+     2,
+     160
+    ],
+    [
+     0,
+     118
+    ],
+    [
+     0,
+     70
+    ],
+    [
+     0,
+     24
+    ]
+   ]
+  },
+  {
+   "id": "track_se",
+   "width": 3,
+   "points": [
+    [
+     0,
+     196
+    ],
+    [
+     45,
+     205
+    ],
+    [
+     95,
+     222
+    ],
+    [
+     145,
+     232
+    ],
+    [
+     195,
+     214
+    ]
+   ]
+  },
+  {
+   "id": "track_west",
+   "width": 3,
+   "points": [
+    [
+     0,
+     196
+    ],
+    [
+     -50,
+     200
+    ],
+    [
+     -95,
+     190
+    ]
+   ]
+  },
+  {
+   "id": "lane_inn",
+   "width": 3,
+   "points": [
+    [
+     0,
+     104
+    ],
+    [
+     10,
+     98
+    ],
+    [
+     17,
+     91
+    ]
+   ]
+  },
+  {
+   "id": "lane_smith",
+   "width": 3,
+   "points": [
+    [
+     22,
+     20
+    ],
+    [
+     46,
+     22
+    ]
+   ]
+  },
+  {
+   "id": "lane_church",
+   "width": 4,
+   "points": [
+    [
+     0,
+     -22
+    ],
+    [
+     0,
+     -38
+    ]
+   ]
+  },
+  {
+   "id": "lane_herbalist",
+   "width": 3,
+   "points": [
+    [
+     -22,
+     8
+    ],
+    [
+     -40,
+     28
+    ],
+    [
+     -72,
+     50
+    ]
+   ]
+  },
+  {
+   "id": "lane_baker",
+   "width": 3,
+   "points": [
+    [
+     -20,
+     10
+    ],
+    [
+     -28,
+     20
+    ]
+   ]
+  },
+  {
+   "id": "lane_priest",
+   "width": 3,
+   "points": [
+    [
+     -10,
+     -40
+    ],
+    [
+     -34,
+     -42
+    ]
+   ]
+  },
+  {
+   "id": "lane_rectory",
+   "width": 3,
+   "points": [
+    [
+     10,
+     -40
+    ],
+    [
+     36,
+     -44
+    ]
+   ]
+  },
+  {
+   "id": "lane_housekeeper",
+   "width": 3,
+   "points": [
+    [
+     -22,
+     -6
+    ],
+    [
+     -54,
+     -18
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_1",
+   "width": 3,
+   "points": [
+    [
+     -34,
+     -42
+    ],
+    [
+     -60,
+     -60
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_2",
+   "width": 3,
+   "points": [
+    [
+     22,
+     -6
+    ],
+    [
+     64,
+     -12
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_3",
+   "width": 3,
+   "points": [
+    [
+     46,
+     22
+    ],
+    [
+     70,
+     52
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_4",
+   "width": 3,
+   "points": [
+    [
+     0,
+     60
+    ],
+    [
+     -12,
+     56
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_5",
+   "width": 3,
+   "points": [
+    [
+     0,
+     84
+    ],
+    [
+     -48,
+     84
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_6",
+   "width": 3,
+   "points": [
+    [
+     0,
+     78
+    ],
+    [
+     52,
+     78
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_7",
+   "width": 3,
+   "points": [
+    [
+     -22,
+     2
+    ],
+    [
+     -88,
+     6
+    ]
+   ]
+  },
+  {
+   "id": "lane_house_8",
+   "width": 3,
+   "points": [
+    [
+     46,
+     22
+    ],
+    [
+     90,
+     18
+    ]
+   ]
+  }
+ ]
+}
