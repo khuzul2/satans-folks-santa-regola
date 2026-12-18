@@ -1,0 +1,342 @@
+// master_world: the one opaque world surface shader (art-direction.md 3). See shaders/README.md for the uniforms.
+// Modes: UV or triplanar texturing (world or object space) and a four-layer splat mode for terrain.
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/woodcut.gdshaderinc"
+
+global uniform float g_wetness;
+global uniform float g_shadow_level;
+
+// ---- Base ------------------------------------------------------------------------------------------------
+group_uniforms base;
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float saturation : hint_range(0.0, 1.5) = 0.55;
+uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
+uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
+uniform float specular : hint_range(0.0, 1.0) = 0.5;
+uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
+uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 uv_scale = vec3(1.0, 1.0, 1.0);
+uniform vec3 uv_offset = vec3(0.0);
+uniform float macro_variation : hint_range(0.0, 1.0) = 0.2; // slow brightness drift that hides tiling
+group_uniforms;
+
+// ---- Triplanar -------------------------------------------------------------------------------------------
+group_uniforms triplanar;
+uniform bool use_triplanar = false;
+uniform bool triplanar_object_space = false; // true for anything that moves: doors, weapons, animals
+uniform float tile_metres : hint_range(0.1, 32.0) = 2.0;
+uniform float blend_sharpness : hint_range(1.0, 16.0) = 4.0;
+group_uniforms;
+
+// ---- Wetness and grime -----------------------------------------------------------------------------------
+group_uniforms wetness;
+uniform float porosity : hint_range(0.0, 1.0) = 1.0;
+uniform float puddle_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float puddle_scale = 0.9;
+group_uniforms;
+group_uniforms grime;
+uniform float mud_line_height = 0.0;   // metres above ground_y; 0 = off
+uniform float mud_line_noise = 0.25;
+uniform vec3 mud_color : source_color = vec3(0.0423, 0.0284, 0.0194); // wet mud #3A2F26 (linear)
+uniform float soot_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec3 soot_color : source_color = vec3(0.0130, 0.0116, 0.0122);
+group_uniforms;
+instance uniform float ground_y = 0.0; // world height of the ground at this object (mud line)
+
+// ---- Splat mode (terrain) --------------------------------------------------------------------------------
+group_uniforms splat;
+uniform bool splat_mode = false;
+uniform sampler2D splat_map : filter_linear_mipmap, repeat_disable; // R mud, G forest floor, B rock, A cobble
+uniform vec2 splat_origin = vec2(-512.0, -512.0);
+uniform float splat_size = 1024.0;
+uniform vec4 splat_tile = vec4(3.0, 3.5, 5.0, 2.2);   // metres per tile: mud, forest floor, rock, cobble
+uniform vec4 layer_gain = vec4(1.0);   // brightness per layer: mud, forest floor, rock, cobble
+uniform float splat_warp = 2.5;        // metres of noise warp on the splat lookup: ragged layer borders
+uniform float splat_height_contrast : hint_range(0.01, 1.0) = 0.4;
+uniform sampler2D tex_mud_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_mud_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_mud_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_mud_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_forest_floor_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_forest_floor_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_forest_floor_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_forest_floor_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_rock_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_rock_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_rock_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_rock_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cobble_albedo : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cobble_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cobble_roughness : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_cobble_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+group_uniforms;
+
+varying vec3 v_world_pos;
+varying vec3 v_world_n;
+varying vec3 v_obj_pos;
+varying vec3 v_obj_n;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	v_obj_pos = VERTEX;
+	v_obj_n = NORMAL;
+	UV = UV * uv_scale.xy + uv_offset.xy;
+}
+
+// Triplanar sample of a sampler. dx, dy are derivatives of p computed in uniform control flow by the caller.
+vec4 tri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 w, float s) {
+	vec4 c = vec4(0.0);
+	if (w.x > 0.0) {
+		c += w.x * textureGrad(t, p.zy * s, dx.zy * s, dy.zy * s);
+	}
+	if (w.y > 0.0) {
+		c += w.y * textureGrad(t, p.xz * s, dx.xz * s, dy.xz * s);
+	}
+	if (w.z > 0.0) {
+		c += w.z * textureGrad(t, p.xy * s, dx.xy * s, dy.xy * s);
+	}
+	return c;
+}
+
+// Planar sample along the world Y axis (ground).
+vec4 flat_y(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s) {
+	return textureGrad(t, p.xz * s, dx.xz * s, dy.xz * s);
+}
+
+// Triplanar normal map, UDN blend with sign fix, result in the space of n (world or object). depth scales the tilt.
+vec3 tri_normal(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 w, float s, vec3 n, float depth) {
+	vec3 sg = vec3(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0, n.z >= 0.0 ? 1.0 : -1.0);
+	vec3 acc = n;
+	if (w.x > 0.0) {
+		vec2 tn = (textureGrad(t, p.zy * s, dx.zy * s, dy.zy * s).xy * 2.0 - 1.0) * depth;
+		acc += w.x * vec3(0.0, tn.y, tn.x * sg.x);
+	}
+	if (w.y > 0.0) {
+		vec2 tn = (textureGrad(t, p.xz * s, dx.xz * s, dy.xz * s).xy * 2.0 - 1.0) * depth;
+		acc += w.y * vec3(tn.x * sg.y, 0.0, tn.y);
+	}
+	if (w.z > 0.0) {
+		vec2 tn = (textureGrad(t, p.xy * s, dx.xy * s, dy.xy * s).xy * 2.0 - 1.0) * depth;
+		acc += w.z * vec3(tn.x * -sg.z, tn.y, 0.0);
+	}
+	return normalize(acc);
+}
+
+vec3 flat_y_normal(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s, vec3 n, float depth) {
+	vec2 tn = (textureGrad(t, p.xz * s, dx.xz * s, dy.xz * s).xy * 2.0 - 1.0) * depth;
+	return normalize(n + vec3(tn.x, 0.0, tn.y));
+}
+
+// Second, rotated and rescaled albedo sample for the far field: breaks the repeat of the tile.
+vec3 flat_y_far(sampler2D t, vec3 p, vec3 dx, vec3 dy, float s) {
+	mat2 r = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	float s2 = s * 0.29;
+	return textureGrad(t, r * p.xz * s2 + vec2(0.37, 0.11), r * dx.xz * s2, r * dy.xz * s2).rgb;
+}
+
+float luma(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+void fragment() {
+	float dist = length(VERTEX);
+	float fade = woodcut_fade(dist);
+	bool obj_space = use_triplanar && triplanar_object_space && !splat_mode;
+	vec3 P = obj_space ? v_obj_pos : v_world_pos;
+	vec3 Ng = normalize(obj_space ? v_obj_n : v_world_n);
+	vec3 dPx = dFdx(P);
+	vec3 dPy = dFdy(P);
+	vec3 w3 = woodcut_weights(Ng, blend_sharpness);
+
+	vec3 albedo;
+	float rough;
+	float metal = 0.0;
+	float ao_v;
+	vec3 n_world = v_world_n;     // final normal in world space when we compute it ourselves
+	bool own_normal = false;
+	float flat_k = 0.0;           // 0..1: how much the wet surface flattens the normal map
+	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
+
+	if (splat_mode) {
+		vec2 warp = vec2(nz_fbm2(v_world_pos.xz * 0.15), nz_fbm2(v_world_pos.xz * 0.15 + 31.0)) - 0.5;
+		vec2 suv = (v_world_pos.xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
+		vec4 sw = texture(splat_map, suv);
+		sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
+		vec4 ts = 1.0 / splat_tile;
+		vec3 wr = woodcut_weights(Ng, 3.0);
+		// pass 1: albedo and AO of the layers that matter, for the height blend
+		float far_k = smoothstep(7.0, 28.0, dist) * 0.55;
+		vec4 c0 = vec4(0.0), c1 = vec4(0.0), c2 = vec4(0.0), c3 = vec4(0.0);
+		vec4 h = vec4(-1.0);
+		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
+		if (sw.r > 0.004) {
+			c0 = flat_y(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x);
+			c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k) * layer_gain.x;
+			a0 = flat_y(tex_mud_ao, v_world_pos, dPx, dPy, ts.x).r;
+			h.r = a0 * 0.6 + luma(c0.rgb) * 0.4;
+		}
+		if (sw.g > 0.004) {
+			c1 = flat_y(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y);
+			c1.rgb = mix(c1.rgb, flat_y_far(tex_forest_floor_albedo, v_world_pos, dPx, dPy, ts.y), far_k) * layer_gain.y;
+			a1 = flat_y(tex_forest_floor_ao, v_world_pos, dPx, dPy, ts.y).r;
+			h.g = a1 * 0.6 + luma(c1.rgb) * 0.4;
+		}
+		// Rock: triplanar, and it also takes over where the ground is steep, whatever the splat says.
+		float steep = 1.0 - smoothstep(0.62, 0.82, Ng.y);
+		vec4 swr = sw;
+		swr.b = clamp(sw.b + steep * (1.0 - sw.b), 0.0, 1.0);
+		float keep = (1.0 - swr.b) / max(1.0 - sw.b, 0.0001);
+		swr.rga *= keep;
+		sw = swr;
+		if (sw.b > 0.004) {
+			c2 = tri(tex_rock_albedo, v_world_pos, dPx, dPy, wr, ts.z);
+			c2.rgb *= layer_gain.z;
+			a2 = tri(tex_rock_ao, v_world_pos, dPx, dPy, wr, ts.z).r;
+			h.b = a2 * 0.6 + luma(c2.rgb) * 0.4;
+		}
+		if (sw.a > 0.004) {
+			c3 = flat_y(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w);
+			c3.rgb = mix(c3.rgb, flat_y_far(tex_cobble_albedo, v_world_pos, dPx, dPy, ts.w), far_k * 0.5) * layer_gain.w;
+			a3 = flat_y(tex_cobble_ao, v_world_pos, dPx, dPy, ts.w).r;
+			h.a = a3 * 0.6 + luma(c3.rgb) * 0.4;
+		}
+		// A little noise on the weights so layer borders are not ruler-straight.
+		float edge_n = nz_value(v_world_pos.xz * 0.7) - 0.5;
+		vec4 hb = h + sw + edge_n * 0.25 * vec4(1.0);
+		hb = mix(vec4(-4.0), hb, step(0.004, sw));
+		float top = max(max(hb.r, hb.g), max(hb.b, hb.a));
+		vec4 bw = max(hb - (top - splat_height_contrast), 0.0) * step(0.004, sw);
+		bw /= max(bw.r + bw.g + bw.b + bw.a, 0.0001);
+		albedo = (c0.rgb * bw.r + c1.rgb * bw.g + c2.rgb * bw.b + c3.rgb * bw.a);
+		ao_v = a0 * bw.r + a1 * bw.g + a2 * bw.b + a3 * bw.a;
+		// pass 2: roughness and normal only of layers that contribute
+		rough = 0.0;
+		vec3 nsum = Ng;
+		if (bw.r > 0.02) {
+			rough += bw.r * flat_y(tex_mud_roughness, v_world_pos, dPx, dPy, ts.x).r;
+			nsum += bw.r * (flat_y_normal(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale) - Ng);
+		} else {
+			rough += bw.r * 0.9;
+		}
+		if (bw.g > 0.02) {
+			rough += bw.g * flat_y(tex_forest_floor_roughness, v_world_pos, dPx, dPy, ts.y).r;
+			nsum += bw.g * (flat_y_normal(tex_forest_floor_normal, v_world_pos, dPx, dPy, ts.y, Ng, normal_scale) - Ng);
+		} else {
+			rough += bw.g * 0.9;
+		}
+		if (bw.b > 0.02) {
+			rough += bw.b * tri(tex_rock_roughness, v_world_pos, dPx, dPy, wr, ts.z).r;
+			nsum += bw.b * (tri_normal(tex_rock_normal, v_world_pos, dPx, dPy, wr, ts.z, Ng, normal_scale) - Ng);
+		} else {
+			rough += bw.b * 0.9;
+		}
+		if (bw.a > 0.02) {
+			rough += bw.a * flat_y(tex_cobble_roughness, v_world_pos, dPx, dPy, ts.w).r;
+			nsum += bw.a * (flat_y_normal(tex_cobble_normal, v_world_pos, dPx, dPy, ts.w, Ng, normal_scale) - Ng);
+		} else {
+			rough += bw.a * 0.9;
+		}
+		n_world = normalize(nsum);
+		own_normal = true;
+	} else if (use_triplanar) {
+		float s = 1.0 / tile_metres;
+		vec4 ca = tri(albedo_tex, P, dPx, dPy, w3, s);
+		albedo = ca.rgb;
+		rough = tri(roughness_tex, P, dPx, dPy, w3, s).r * roughness;
+		ao_v = tri(ao_tex, P, dPx, dPy, w3, s).r;
+		metal = metallic > 0.0 ? tri(metallic_tex, P, dPx, dPy, w3, s).r * metallic : 0.0;
+		vec3 nn = tri_normal(normal_tex, P, dPx, dPy, w3, s, Ng, normal_scale);
+		n_world = obj_space ? normalize(mat3(MODEL_MATRIX) * nn) : nn;
+		own_normal = true;
+	} else {
+		vec2 uv = UV;
+		albedo = texture(albedo_tex, uv).rgb;
+		rough = texture(roughness_tex, uv).r * roughness;
+		ao_v = texture(ao_tex, uv).r;
+		metal = metallic > 0.0 ? texture(metallic_tex, uv).r * metallic : 0.0;
+		NORMAL_MAP = texture(normal_tex, uv).rgb;
+		NORMAL_MAP_DEPTH = normal_scale;
+	}
+	if (!splat_mode) {
+		albedo *= tint.rgb;
+	}
+
+	// macro variation: low-frequency brightness drift, world space, hides tiling
+	if (macro_variation > 0.0) {
+		float mv = nz_fbm2(v_world_pos.xz * 0.11 + v_world_pos.y * 0.07) - 0.5;
+		albedo *= 1.0 + mv * 2.0 * macro_variation;
+	}
+
+	// grade: palette saturation (and the Shadow level), value gain
+	float sat = saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0));
+	albedo = mix(vec3(luma(albedo)), albedo, sat) * value_gain;
+
+	// grime: mud line from the ground up, soot streaks
+	if (mud_line_height > 0.001) {
+		float hh = v_world_pos.y - ground_y;
+		float edge = mud_line_height + (nz_fbm2(v_world_pos.xz * 1.9 + v_world_pos.y * 0.5) - 0.5) * mud_line_noise;
+		float mud = 1.0 - smoothstep(edge * 0.55, edge, hh);
+		albedo = mix(albedo, mud_color * (0.8 + 0.5 * nz_value(v_world_pos.xz * 5.0)), mud * 0.9);
+		rough = mix(rough, 0.95, mud);
+		metal *= 1.0 - mud;
+	}
+	if (soot_amount > 0.001) {
+		float streak = nz_fbm2(vec2(v_world_pos.x + v_world_pos.z, v_world_pos.y * 0.35) * 1.3 + 11.0);
+		float sm = smoothstep(0.38, 0.72, streak) * (1.4 - ao_v) * soot_amount;
+		albedo = mix(albedo, soot_color, clamp(sm, 0.0, 0.92));
+	}
+
+	// crevice ink: AO map, up close only
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
+
+	// wetness: darker, glossier, flatter; puddles on up-facing ground
+	float wet_n = nz_fbm2(v_world_pos.xz * puddle_scale + 3.7);
+	float lvl = smoothstep(0.35, 1.0, g_wetness);
+	float thr = mix(1.05, 0.5, lvl);
+	float up = smoothstep(0.9, 0.985, v_world_n.y);
+	float puddle = smoothstep(thr, thr + 0.07, wet_n) * up * puddle_amount * step(0.01, g_wetness);
+	albedo *= mix(1.0, 0.62, wet);
+	rough = rough * (1.0 - 0.6 * wet);
+	flat_k = max(wet * 0.5, puddle);
+	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * step(0.01, g_wetness);
+	albedo *= mix(1.0, 0.38, puddle) * mix(1.0, 0.72, rim);
+	rough = mix(rough, rough * 0.6, rim);
+	rough = mix(rough, 0.03, puddle);
+	metal *= 1.0 - puddle;
+
+	if (own_normal) {
+		vec3 nf = normalize(mix(n_world, v_world_n, flat_k));
+		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
+	} else {
+		NORMAL_MAP_DEPTH = normal_scale * (1.0 - flat_k);
+	}
+
+	ALBEDO = albedo;
+	ROUGHNESS = clamp(rough, 0.02, 1.0);
+	METALLIC = metal;
+	SPECULAR = specular;
+	AO = mix(1.0, ao_v, ao_strength);
+	AO_LIGHT_AFFECT = 0.6;
+
+	// hatch sample for light(): world/object anchored, faded with distance
+	v_hatch = vec4(0.0);
+	if (hatch_strength > 0.001 && fade > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
+	}
+}
+
+void light() {
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+}
