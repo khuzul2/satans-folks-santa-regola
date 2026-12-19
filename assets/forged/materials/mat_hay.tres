@@ -7,8 +7,9 @@
 resource_name = "mat_hay"
 shader = ExtResource("1_shader")
 shader_parameter/tex_hatch = ExtResource("2_hatch")
-shader_parameter/tint = Color(0.4800, 0.4200, 0.2400, 1)
+shader_parameter/tint = Color(0.3000, 0.2200, 0.1100, 1)
 shader_parameter/saturation = 1.0
 shader_parameter/roughness = 1.00
 shader_parameter/specular = 0.50
 shader_parameter/macro_variation = 0.1
+shader_parameter/puddle_amount = 0.0

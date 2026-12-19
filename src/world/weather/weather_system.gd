@@ -325,13 +325,18 @@ func _refresh_visuals() -> void:
 		(fog.material as FogMaterial).density = tuning.fog_volume_density * fog_shown
 
 
-## Drops are unshaded, so they take the colour of the air: bright by day, nearly black at night.
+## Drops are lit (PM1-R5-R): translucent grey that takes the light of the scene, so they are faint by day and catch
+## lamp and lantern light at night. The ring tint stays the colour of the air.
 func _tint_drops() -> void:
 	var controller: WorldEnvironmentController = WorldEnvironmentController.current()
 	if controller == null or controller.last == null:
 		return
 	var air: Color = controller.last.sky_horizon_color * 1.15
-	_streak_material.albedo_color = Color(air.r, air.g, air.b, tuning.rain_alpha)
+	var air_luma: float = air.r * 0.299 + air.g * 0.587 + air.b * 0.114
+	var day_k: float = smoothstep(0.06, 0.32, air_luma)
+	var grey: Color = Color(air_luma, air_luma, air_luma).lerp(air, 0.35)
+	var base: Color = Color(0.62, 0.66, 0.70).lerp(grey.clamp(Color(0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0)), 0.4)
+	_streak_material.albedo_color = Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, tuning.rain_alpha_day, day_k))
 	_ring_material.set_shader_parameter(&"tint", Color(air.r, air.g, air.b, tuning.splash_alpha))
 
 
@@ -381,7 +386,9 @@ func _build_rain() -> void:
 	var streak: QuadMesh = QuadMesh.new()
 	streak.size = Vector2(tuning.rain_streak_width, tuning.rain_streak_length)
 	var streak_mat: StandardMaterial3D = StandardMaterial3D.new()
-	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	streak_mat.roughness = 1.0
+	streak_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	streak_mat.billboard_keep_scale = true
