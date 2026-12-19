@@ -396,11 +396,11 @@ func _fallen_log_b() -> void:
 
 
 func _stump_a() -> void:
-	cyl("mat_bark", Vector3(0.0, 0.0, 0.0), 0.32, 0.26, 0.5, Vector3.ZERO, 9, false, 0.12, 41)
+	cyl("mat_timber", Vector3(0.0, 0.0, 0.0), 0.32, 0.26, 0.5, Vector3.ZERO, 9, false, 0.12, 41)
 	cyl("mat_timber", Vector3(0.0, 0.5, 0.0), 0.26, 0.24, 0.02, Vector3.ZERO, 9, true, 0.1, 41)
 	for i: int in range(4):
 		var a: float = float(i) * 1.7 + 0.4
-		cyl("mat_bark", Vector3(cos(a) * 0.24, 0.0, sin(a) * 0.24), 0.07, 0.03, 0.3, Vector3(sin(a) * 55.0, 0.0, -cos(a) * 55.0), 5)
+		cyl("mat_timber", Vector3(cos(a) * 0.24, 0.0, sin(a) * 0.24), 0.07, 0.03, 0.3, Vector3(sin(a) * 55.0, 0.0, -cos(a) * 55.0), 5)
 
 
 func _stump_b() -> void:
@@ -480,8 +480,10 @@ func _rubble() -> void:
 	for i: int in range(9):
 		var a: float = h01(101, i) * TAU
 		var d: float = sqrt(h01(102, i)) * 0.5
-		blob("mat_rock", Vector3(cos(a) * d, 0.07, sin(a) * d), Vector3(0.1 + 0.1 * h01(103, i), 0.07 + 0.05 * h01(104, i), 0.1 + 0.08 * h01(105, i)),
-				Vector3(0.0, h01(106, i) * 360.0, 0.0), 3, 6, 0.25, i)
+		# boxes, not blobs: the blob mesh has no UVs and the master_world shader drew it black
+		var sz: Vector3 = Vector3(0.16 + 0.16 * h01(103, i), 0.1 + 0.08 * h01(104, i), 0.16 + 0.14 * h01(105, i))
+		box("mat_church_stone" if i % 3 != 0 else "mat_rock", Vector3(cos(a) * d, sz.y * 0.5 - 0.01, sin(a) * d), sz,
+				Vector3((h01(107, i) - 0.5) * 24.0, h01(106, i) * 360.0, (h01(108, i) - 0.5) * 24.0))
 
 
 # ------------------------------------------------------------------------------------------------ farm and yard
@@ -874,11 +876,11 @@ func _nettles() -> void:
 # ------------------------------------------------------------------------------------------------ plots (PM1-R2-V)
 ## A pollarded willow or lime: a short fat trunk with a knuckled head and a dozen straight shoots, a few muted leaf clusters.
 func _pollard_tree(seed_v: int, leaves: bool) -> void:
-	cyl("mat_bark", Vector3.ZERO, 0.46, 0.34, 2.1, Vector3(2.0, 0.0, -3.0), 9, false, 0.22, seed_v)
-	blob("mat_bark", Vector3(0.0, 2.2, 0.0), Vector3(0.5, 0.32, 0.5), Vector3.ZERO, 3, 8, 0.25, seed_v + 3)
+	cyl("mat_timber", Vector3.ZERO, 0.46, 0.34, 2.1, Vector3(2.0, 0.0, -3.0), 9, false, 0.22, seed_v)
+	blob("mat_timber", Vector3(0.0, 2.2, 0.0), Vector3(0.5, 0.32, 0.5), Vector3.ZERO, 3, 8, 0.25, seed_v + 3)
 	for i: int in range(5):
 		var a: float = float(i) * 1.25 + h01(seed_v, i) * 0.4
-		cyl("mat_bark", Vector3(cos(a) * 0.38, 0.05, sin(a) * 0.38), 0.12, 0.05, 0.9, Vector3(sin(a) * 40.0, 0.0, -cos(a) * 40.0), 5, false)
+		cyl("mat_timber", Vector3(cos(a) * 0.38, 0.05, sin(a) * 0.38), 0.12, 0.05, 0.9, Vector3(sin(a) * 40.0, 0.0, -cos(a) * 40.0), 5, false)
 	for i: int in range(13):
 		var a2: float = h01(seed_v + 1, i) * TAU
 		var d: float = 0.12 + 0.3 * h01(seed_v + 2, i)
@@ -886,7 +888,7 @@ func _pollard_tree(seed_v: int, leaves: bool) -> void:
 		var l: float = 1.4 + 1.2 * h01(seed_v + 4, i)
 		var base: Vector3 = Vector3(cos(a2) * d, 2.3, sin(a2) * d)
 		var rot: Vector3 = Vector3(sin(a2) * lean, 0.0, -cos(a2) * lean)
-		cyl("mat_bark", base, 0.045, 0.02, l, rot, 4, false)
+		cyl("mat_timber", base, 0.045, 0.02, l, rot, 4, false)
 		if leaves and i % 2 == 0:
 			var tip: Vector3 = base + _basis(rot) * Vector3(0.0, l * 0.85, 0.0)
 			blob("mat_leaves_twist", tip, Vector3(0.36, 0.2, 0.36), Vector3(0.0, h01(seed_v + 5, i) * 360.0, 10.0), 2, 6, 0.3, i)
