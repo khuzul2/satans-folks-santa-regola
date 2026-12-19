@@ -16,6 +16,7 @@ uniform sampler2D ground_ctl : filter_linear, repeat_disable;     // R road edge
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;       // R building footprint (1 inside, 0.5 wall ring), G hole
 uniform sampler2D cover_atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D sward_tex : source_color, filter_linear_mipmap, repeat_disable;   // turf seen from above, one big flat card
 uniform vec2 world_origin = vec2(-512.0, -512.0);
 uniform float world_size = 1024.0;
 uniform float height_texels = 1025.0;
@@ -26,6 +27,7 @@ uniform vec2 fade_out = vec2(9.0, 14.0);
 uniform float card_size_m = 0.4;
 uniform float gain = 0.78;
 uniform float desat = 0.62;
+uniform vec2 sward_size_m = vec2(0.85, 1.45);   // the continuous sward underlay: card size range (m)
 
 group_uniforms look;
 uniform vec3 terrain_grass : source_color = vec3(0.150, 0.175, 0.062);
@@ -101,6 +103,24 @@ void vertex() {
 	float dens = clamp(c, 0.0, 1.0);
 	bool alive = seed < dens * lodk && inside_k < 0.5;
 
+	// ---- the sward underlay: a few clumps carry one big flat turf card, so the soil between the rosettes reads as grass.
+	// Meadow and forest floor: nearly continuous; trodden yards, verges, roads, paving and floors: bare or a thin edge.
+	bool is_sward = COLOR.g > 0.5;
+	float sd = mix(0.82, 1.0, smoothstep(0.1, 0.5, meadow));
+	sd *= 1.0 - 0.25 * forest_k;
+	sd *= 1.0 - smoothstep(0.25, 0.75, sw.b);
+	sd *= mix(1.0, verge, step(0.01, ctl.g));
+	sd *= mix(0.72, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
+	sd = mix(sd, 0.32 * sd, yard_k);
+	sd *= 1.0 - smoothstep(0.02, 0.3, cobble);
+	sd = mix(sd, 0.5 * sd, ring_k);
+	sd *= 1.0 - inside_k;
+	sd *= 1.0 - smoothstep(0.3, 0.6, msk.g);
+	float seed_sw = h11(seed * 7.3 + 1.7);
+	if (is_sward) {
+		alive = seed_sw < clamp(sd, 0.0, 1.0) * lodk && inside_k < 0.5;
+	}
+
 	// ---- which species
 	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
 	float dry = smoothstep(0.62, 0.86, gn(rxz * 0.04 + 9.0)) * 0.6 + (1.0 - meadow) * 0.2 + verge_dry * 0.8;
@@ -122,7 +142,7 @@ void vertex() {
 	if (pick >= acc) { species = 3.0; acc += w3; }
 	if (pick >= acc) { species = 4.0; acc += w4; }
 	if (pick >= acc) { species = 5.0; }
-	v_species = species;
+	v_species = is_sward ? 6.0 : species;
 
 	// size and lift by species: rosettes arch at the rim, moss domes, stones lie flat
 	float size = card_size_m * (0.75 + 0.55 * h11(seed * 13.7 + 2.0));
@@ -135,6 +155,11 @@ void vertex() {
 	else if (species < 4.5) { size *= 1.2; lift = 0.16; }
 	else { size *= 0.85; lift = 0.0; base_h = 0.012; }
 
+	if (is_sward) {
+		size = mix(sward_size_m.x, sward_size_m.y, h11(seed * 13.7 + 2.0));
+		lift = 0.0;
+		base_h = 0.012 + 0.03 * COLOR.r;   // every card on its own level: no z-fighting between neighbours
+	}
 	vec2 corner = VERTEX.xz;
 	float rad = length(corner);
 	float yaw = h11(seed * 71.3 + 5.0) * 6.2832;
@@ -144,15 +169,18 @@ void vertex() {
 	vec3 p = root_w + rot * vec3(rc.x, 0.0, rc.y) * size * 0.5;
 	float gyc = ground_y(p.xz);
 	p.y = gyc + base_h + max(lift * size * rad, -0.02);
+	if (is_sward) {
+		p.y += 0.04 * (1.0 - rad * rad * 0.5);   // a low dome, so the edge tucks under its neighbours
+	}
 	// stems and twigs reach a little further than rosettes
 	// a breath of wind on the rim
 	float ws = length(g_wind.xz);
 	vec2 wdir = ws > 0.001 ? g_wind.xz / ws : vec2(1.0, 0.0);
 	float sway = sin(dot(rxz, wdir) * 0.7 - TIME * (1.8 + 2.0 * ws) + seed * 6.28);
-	if (species < 3.0 || (species > 3.5 && species < 4.5)) {
+	if (!is_sward && (species < 3.0 || (species > 3.5 && species < 4.5))) {
 		p.xz += wdir * sway * (0.004 + 0.02 * clamp(ws, 0.0, 1.4)) * rad * size;
 	}
-	v_rim = rad;
+	v_rim = is_sward ? 0.72 : rad;
 
 	// ---- colour of the card: zone tint x card tone
 	float tone = 0.72 + 0.5 * h11(seed * 17.3 + 3.0);
@@ -160,7 +188,11 @@ void vertex() {
 	vec3 tint = vec3(tone * patch_tone);
 	float dusty = clamp(verge_dry * 0.9 + yard_k * 0.4 + 0.4 * (1.0 - meadow), 0.0, 1.0);
 	tint *= mix(vec3(1.0), vec3(1.35, 1.2, 0.95), dusty * 0.6);   // dust on the leaves of verges and yards
-	if (species < 3.0) {
+	if (is_sward) {
+		// turf: greener in the lush meadow, straw in dry patches and near verges, dark under the trees
+		tint = vec3(tone * patch_tone) * mix(vec3(1.0, 1.0, 1.0), vec3(1.25, 1.1, 0.75), clamp(0.5 * dry + 0.5 * verge_dry, 0.0, 1.0));
+		tint *= mix(1.0, 0.7, forest_k);
+	} else if (species < 3.0) {
 		tint *= mix(vec3(1.0), vec3(1.25, 1.15, 0.7), 0.4 * dry);  // late summer: yellowing greens
 	}
 	tint *= mix(1.0, 0.65, forest_k);
@@ -174,7 +206,7 @@ void vertex() {
 	// atlas cell (3 x 2), a hair inside so mip levels do not bleed the neighbour
 	vec2 cell = vec2(mod(species, 3.0), floor(species / 3.0));
 	vec2 uvc = clamp(UV, vec2(0.003), vec2(0.997));
-	UV = (cell + uvc) / vec2(3.0, 2.0);
+	UV = is_sward ? uvc : (cell + uvc) / vec2(3.0, 2.0);
 
 	if (alive) {
 		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
@@ -186,7 +218,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 t = texture(cover_atlas, UV);
+	vec4 t = v_species > 5.5 ? texture(sward_tex, UV) : texture(cover_atlas, UV);
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	float wet = clamp(g_wetness, 0.0, 1.0);

@@ -44,7 +44,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("zczMvY/CdT3NzEw/HCFMPgrXozxqOoM/OaqFPgrXozzNzEw/zczMvY/CdT3NzEw/4js2vgrXozwWooA/HCFMPgrXozxqOoM/zczMvY/CdT3NzEw/O1zkvgrXozwQZWY/4js2vgrXozwWooA/zczMvY/CdT3NzEw/VAglvwrXozz/giQ/O1zkvgrXozwQZWY/zczMvY/CdT3NzEw/kixMvgrXozwv6gk/VAglvwrXozz/giQ/zczMvY/CdT3NzEw/QEFzPgrXozzNyAs/kixMvgrXozwv6gk/zczMvY/CdT3NzEw/OaqFPgrXozzNzEw/QEFzPgrXozzNyAs/OaqFPgrXozzNzEw/HCFMPgrXozxqOoM/zczMvQrXo7zNzEw/HCFMPgrXozxqOoM/4js2vgrXozwWooA/zczMvQrXo7zNzEw/4js2vgrXozwWooA/O1zkvgrXozwQZWY/zczMvQrXo7zNzEw/O1zkvgrXozwQZWY/VAglvwrXozz/giQ/zczMvQrXo7zNzEw/VAglvwrXozz/giQ/kixMvgrXozwv6gk/zczMvQrXo7zNzEw/kixMvgrXozwv6gk/QEFzPgrXozzNyAs/zczMvQrXo7zNzEw/QEFzPgrXozzNyAs/OaqFPgrXozzNzEw/zczMvQrXo7zNzEw/bIwq8DrznblsjCrwOvOduWyMKvA68525536G6rH+pcDnfobqsf6lwOd+huqx/qXAHHmG5wP4/cMceYbnA/j9wxx5hucD+P3DonWi7fH0hsWidaLt8fSGxaJ1ou3x9IbFFG1q/O77B8IUbWr87vsHwhRtavzu+wfCVZG2/6r/1b9Vkbb/qv/Vv1WRtv+q/9W/0Y1Y8zrznbnRjVjzOvOdudGNWPM68525bIzUDzrznTlsjNQPOvOdOWyM1A8685055354FbH+pkDnfngVsf6mQOd+eBWx/qZAHHl4GAP4/UMceXgYA/j9Qxx5eBgD+P1DonVcEvH0hkWidVwS8fSGRaJ1XBLx9IZFFG2UA+77CEIUbZQD7vsIQhRtlAPu+whCVZFIAKr/1T9VkUgAqv/VP1WRSACq/9U/0Y2mDDrznTnRjaYMOvOdOdGNpgw68505")
 }]
 
-[node name="HenCoop" type="Node3D" unique_id=1114831913]
+[node name="HenCoop" type="Node3D" unique_id=1737399908]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=909523714]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=411230044]
 mesh = SubResource("ArrayMesh_6k34e")

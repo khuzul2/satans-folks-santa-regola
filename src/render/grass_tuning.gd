@@ -30,8 +30,10 @@ extends Resource
 @export var wall_ring_density: float = 0.22
 ## Ground-cover cards (level with lod_cover 1): side of one card in metres, before the per-species scale.
 @export var cover_card_m: float = 0.40
+## Share of cover clumps that also carry one big flat turf card (the sward underlay: no bare soil between the rosettes).
+@export var cover_sward_share: float = 0.22
 ## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
-@export var fern_fronds: int = 9
-@export var fern_segments: int = 6
-@export var fern_radius_m: float = 0.62
-@export var fern_frond_half_width_m: float = 0.09
+@export var fern_fronds: int = 14
+@export var fern_segments: int = 8
+@export var fern_radius_m: float = 1.7
+@export var fern_frond_half_width_m: float = 0.10

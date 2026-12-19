@@ -4,11 +4,11 @@ extends TestCase
 
 func test_cover_mesh_is_no_dearer_than_the_old_blade_carpet() -> void:
 	var t: GrassTuning = load(GrassField.TUNING_PATH) as GrassTuning
-	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0)
+	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share)
 	var tris: int = mesh.get_faces().size() / 3
 	var per_m2: float = float(tris) / (t.lod_patch_m[3] * t.lod_patch_m[3])
-	# main carried 44 clumps/m2 x 2 blades x 1 triangle (88 per m2); the cards stay at or below that, with a 10 % grid margin
-	assert_true(per_m2 <= 88.0 * 1.1, "cover triangles per m2 (%f)" % per_m2)
+	# main carried 44 clumps/m2 x 2 blades x 1 triangle (88 per m2); the cards (plus the sward underlay, 2 triangles on a sixth of the clumps) stay within 25 % of that
+	assert_true(per_m2 <= 88.0 * 1.25, "cover triangles per m2 (%f)" % per_m2)
 	var arrays: Array = mesh.surface_get_arrays(0)
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	for i: int in range(0, uvs.size(), 31):
@@ -39,9 +39,10 @@ func test_fern_is_small_and_arches() -> void:
 	var t: GrassTuning = load(GrassField.TUNING_PATH) as GrassTuning
 	var mesh: ArrayMesh = GrassMeshBuilder.build_fern(t.fern_fronds, t.fern_segments, t.fern_radius_m, t.fern_frond_half_width_m)
 	var box: AABB = mesh.get_aabb()
-	assert_true(box.size.x < 1.5 and box.size.z < 1.5, "a fern is a metre across, not three (%s)" % str(box.size))
-	assert_true(box.size.y > 0.12 and box.size.y < 0.8, "arching, not flat (%f)" % box.size.y)
-	assert_true(mesh.get_faces().size() / 3 < 200, "light")
+	assert_true(box.size.x > 1.8 and box.size.x < 3.4 and box.size.z < 3.4, "a full clump like the kit fern (2.8 m across before the 1.2-2.2 scale), not a tuft (%s)" % str(box.size))
+	assert_true(box.size.y > 0.4 and box.size.y < 1.0, "arching, not flat (%f)" % box.size.y)
+	assert_true(mesh.get_faces().size() / 3 < 260, "light")
+	assert_true(t.fern_fronds >= 12, "many fronds: lacy, not an agave")
 	assert_not_null(load(GrassField.FERN_SHADER_PATH) as Shader)
 
 

@@ -14,7 +14,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("3xBrvqabRDxD2eO9vDHxve6oUTw6DB698HZSvqabRDzIyEY83xBrvqabRDxD2eO98HZSvqabRDzIyEY8vDHxve6oUTw6DB698bCDvaabRDwcnV68EvjQPCRUUTzxKdy9rG1uPaabRDzo+Gm88bCDvaabRDwcnV68rG1uPaabRDzo+Gm8EvjQPCRUUTzxKdy9Qv01vqabRDw2CHu9ajoTvgUuTDxP7QW+7fLdvaabRDzPsqu9Qv01vqabRDw2CHu97fLdvaabRDzPsqu9ajoTvgUuTDxP7QW+1FWfPqabRDyYacK88faIPre8TDzUOsG91SypPqabRDySCsy91FWfPqabRDyYacK81SypPqabRDySCsy98faIPre8TDzUOsG9GuDZPaabRDzjUcg9ZAAqPa8kSzxCiug9eORZPaabRDw1ZIM9GuDZPaabRDzjUcg9eORZPaabRDw1ZIM9ZAAqPa8kSzxCiug9mbFtvqabRDzokD++mstJvmWGTTzs8tK95ECIvqabRDz/nd29mbFtvqabRDzokD++5ECIvqabRDz/nd29mstJvmWGTTzs8tK9jrO5vaabRDwKUxy8h4tKvhU9Tzy+oQc86B0xvqabRDz8S5C9jrO5vaabRDwKUxy86B0xvqabRDz8S5C9h4tKvhU9Tzy+oQc8O4EIAfX+ez87gQgB9f57PzuBCAH1/ns/9n7C/vX+g8D2fsL+9f6DwPZ+wv71/oPA734BAP3/AEDvfgEA/f8AQO9+AQD9/wBAAYDv/v3//r8BgO/+/f/+vwGA7/79//6/q35TAKr/KUCrflMAqv8pQKt+UwCq/ylAUoCr/qr/1b9SgKv+qv/Vv1KAq/6q/9W/t34FAfn+gkC3fgUB+f6CQLd+BQH5/oJABIG3/vn+fL8Egbf++f58vwSBt/75/ny/b39zAW7/SEBvf3MBbv9IQG9/cwFu/0hAc4Fv/27/tr9zgW//bv+2v3OBb/9u/7a/9oBiAQb/gz/2gGIBBv+DP/aAYgEG/4M/nX4H/wb/e8Cdfgf/Bv97wJ1+B/8G/3vAX394AV3/UEBff3gBXf9QQF9/eAFd/1BAeIFe/13/rr94gV7/Xf+uv3iBXv9d/66/")
 }]
 
-[node name="CrockeryShards" type="Node3D" unique_id=1062296137]
+[node name="CrockeryShards" type="Node3D" unique_id=1883818464]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1153586395]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1456230163]
 mesh = SubResource("ArrayMesh_spwi8")

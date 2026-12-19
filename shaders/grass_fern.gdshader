@@ -11,7 +11,7 @@ uniform vec3 col_base : source_color = vec3(0.070, 0.110, 0.045);
 uniform vec3 col_tip : source_color = vec3(0.190, 0.250, 0.085);
 uniform vec3 col_dry : source_color = vec3(0.330, 0.270, 0.120);
 uniform float translucency : hint_range(0.0, 3.0) = 0.9;
-uniform float leaflets = 11.0;
+uniform float leaflets = 17.0;
 uniform float mesh_height = 0.5;
 
 varying float v_tone;
@@ -38,9 +38,9 @@ void fragment() {
 	float x = abs(UV.x);
 	float env = 1.0 - pow(along, 1.8);
 	// leaflets sweep forward along the rachis; between them the frond is open
-	float band = fract(along * leaflets - x * 1.7);
-	float leaf = step(x, env * (0.55 + 0.45 * (1.0 - band))) * step(band, 0.72);
-	float rachis = step(x, 0.07 * (1.0 - 0.6 * along) + 0.02);
+	float bandf = fract(along * leaflets - x * 2.2);
+	float leaf = step(bandf, 0.55 * (1.0 - 0.7 * x / max(env, 0.01))) * step(x, env);
+	float rachis = step(x, 0.05 * (1.0 - 0.6 * along) + 0.015);
 	float a = max(leaf * step(0.12, along + 0.1 * (1.0 - x)), rachis);
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;

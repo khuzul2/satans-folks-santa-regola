@@ -24,7 +24,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("CtejPHoUTr9mZmY+CtejPHoUTr/MzGw/CtejPI/Ctb7MzGw/CtejPHoUTr9mZmY+CtejPI/Ctb7MzGw/CtejPI/Ctb5mZmY+CtejvHoUTr/MzGw/CtejvHoUTr9mZmY+CtejvI/Ctb5mZmY+CtejvHoUTr/MzGw/CtejvI/Ctb5mZmY+CtejvI/Ctb7MzGw/CtejvI/Ctb5mZmY+CtejPI/Ctb5mZmY+CtejPI/Ctb7MzGw/CtejvI/Ctb5mZmY+CtejPI/Ctb7MzGw/CtejvI/Ctb7MzGw/CtejvHoUTr9mZmY+CtejvHoUTr/MzGw/CtejPHoUTr/MzGw/CtejvHoUTr9mZmY+CtejPHoUTr/MzGw/CtejPHoUTr9mZmY+CtejvHoUTr/MzGw/CtejvI/Ctb7MzGw/CtejPI/Ctb7MzGw/CtejvHoUTr/MzGw/CtejPI/Ctb7MzGw/CtejPHoUTr/MzGw/CtejvHoUTr9mZmY+CtejPHoUTr9mZmY+CtejPI/Ctb5mZmY+CtejvHoUTr9mZmY+CtejPI/Ctb5mZmY+CtejvI/Ctb5mZmY+AAD/f/9//z8AAP9//3//PwAA/3//f/8/AAD/f/9//z8AAP9//3//PwAA/3//f/8/////f/9//7////9//3//v////3//f/+/////f/9//7////9//3//v////3//f/+//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//////////7//////////v/////////+//////////7//////////v/////////+//3//f////z//f/9/////P/9//3////8//3//f////z//f/9/////P/9//3////8/")
 }]
 
-[node name="SignSmith" type="Node3D" unique_id=113631714]
+[node name="SignSmith" type="Node3D" unique_id=514751356]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=68136901]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=2069463908]
 mesh = SubResource("ArrayMesh_o7d2e")
