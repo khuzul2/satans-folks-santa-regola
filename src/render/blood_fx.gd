@@ -20,10 +20,13 @@ enum Kind { SLASH, PIERCE, BLUNT, STUMP }
 
 const TUNING_PATH: String = "res://content/light/blood_tuning.tres"
 const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
+const DROP_SHADER: String = "res://shaders/blood_drop.gdshader"
 const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
 const SPURT_NODE_AMOUNT: int = 32
 const MIST_NODE_AMOUNT: int = 40
 const DRIP_NODE_AMOUNT: int = 8
+const JET_NODE_AMOUNT: int = 28
+const PUMP_HZ: float = 1.6                 # a stump pumps like a pulse: spurts surge and slacken
 const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
@@ -47,13 +50,16 @@ var _age: PackedFloat32Array = PackedFloat32Array()
 var _wash: PackedFloat32Array = PackedFloat32Array()
 var _seed: PackedFloat32Array = PackedFloat32Array()
 var _wall: PackedFloat32Array = PackedFloat32Array()
+var _extent: PackedVector2Array = PackedVector2Array()    # width and length in metres (CPU copy: tests cannot read a MultiMesh back)
 var _sheltered: PackedByteArray = PackedByteArray()
 var _active: PackedByteArray = PackedByteArray()
 var _tick_acc: float = 0.0
+var _drop_mat: ShaderMaterial
 var _bursts: Array[Node3D] = []
 var _burst_next: int = 0
 var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, size}
 var _sprays: Array[Dictionary] = []
+var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
 var _rng: RandomNumberGenerator
@@ -185,27 +191,20 @@ func _build_decals() -> void:
 	_wash.resize(n)
 	_seed.resize(n)
 	_wall.resize(n)
+	_extent.resize(n)
 	_sheltered.resize(n)
 	_active.resize(n)
 
 
 func _build_bursts() -> void:
-	# a droplet is a thin streak along its velocity (align_y), dark red and matte: no specular, no emission, so a lantern or the
-	# sun cannot make it glow or shine
-	var spurt_mesh: CylinderMesh = CylinderMesh.new()
-	spurt_mesh.top_radius = 0.3
-	spurt_mesh.bottom_radius = 0.3
-	spurt_mesh.height = 0.6 * tuning.droplet_streak
-	spurt_mesh.radial_segments = 5
-	spurt_mesh.rings = 1
-	spurt_mesh.cap_top = false
-	spurt_mesh.cap_bottom = false
-	var spurt_mat: StandardMaterial3D = StandardMaterial3D.new()
-	spurt_mat.albedo_color = Color(0.26, 0.008, 0.012)
-	spurt_mat.roughness = 1.0
-	spurt_mat.metallic_specular = 0.0
-	spurt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	spurt_mesh.material = spurt_mat
+	# a droplet is a camera-facing teardrop that stretches along its velocity (shaders/blood_drop.gdshader): soft round alpha,
+	# dark maroon core, wet glint from the lights, never emissive
+	var drop_mesh: QuadMesh = QuadMesh.new()
+	drop_mesh.size = Vector2.ONE
+	_drop_mat = ShaderMaterial.new()
+	_drop_mat.shader = load(DROP_SHADER) as Shader
+	_drop_mat.set_shader_parameter(&"streak", tuning.droplet_streak)
+	drop_mesh.material = _drop_mat
 	var mist_mesh: QuadMesh = QuadMesh.new()
 	mist_mesh.size = Vector2.ONE
 	var mist_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -214,7 +213,7 @@ func _build_bursts() -> void:
 	mist_mat.particles_anim_h_frames = 1
 	mist_mat.particles_anim_v_frames = 1
 	mist_mat.vertex_color_use_as_albedo = true
-	mist_mat.albedo_color = Color(0.06, 0.006, 0.009, 0.8)   # a soft dark puff
+	mist_mat.albedo_color = Color(0.12, 0.008, 0.012, 0.5)   # a soft maroon puff, thin enough to see through
 	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mist_mat.roughness = 1.0
 	mist_mat.albedo_texture = _soft_dot()
@@ -222,13 +221,15 @@ func _build_bursts() -> void:
 	var spurt_proc: ParticleProcessMaterial = _spurt_process()
 	var mist_proc: ParticleProcessMaterial = _mist_process()
 	var drip_proc: ParticleProcessMaterial = _drip_process()
+	var jet_proc: ParticleProcessMaterial = _jet_process()
 	for i: int in range(tuning.burst_pool):
 		var root: Node3D = Node3D.new()
 		root.name = "Burst%d" % i
 		add_child(root)
-		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, tuning.spurt_life_s, spurt_proc, spurt_mesh))
+		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, tuning.spurt_life_s, spurt_proc, drop_mesh))
 		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, tuning.mist_life_s, mist_proc, mist_mesh))
-		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, tuning.drip_life_s, drip_proc, spurt_mesh))
+		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, tuning.drip_life_s, drip_proc, drop_mesh))
+		root.add_child(_particles("Jet", JET_NODE_AMOUNT, tuning.jet_life_s, jet_proc, drop_mesh))
 		_bursts.append(root)
 
 
@@ -238,7 +239,7 @@ func _particles(node_name: String, amount: int, life: float, proc: ParticleProce
 	p.amount = amount
 	p.lifetime = life
 	p.one_shot = true
-	p.explosiveness = 0.95 if node_name != "Drip" else 0.0
+	p.explosiveness = 0.95 if (node_name == "Spurt" or node_name == "Mist") else 0.0
 	p.emitting = false
 	p.local_coords = false
 	p.process_material = proc
@@ -270,11 +271,17 @@ func _mist_process() -> ParticleProcessMaterial:
 	m.gravity = Vector3(0.0, -0.8, 0.0)
 	m.damping_min = 1.5
 	m.damping_max = 3.0
-	m.scale_min = 0.05
-	m.scale_max = 0.2
+	m.scale_min = 0.08
+	m.scale_max = 0.26
+	var grow: Curve = Curve.new()
+	grow.add_point(Vector2(0.0, 0.5))
+	grow.add_point(Vector2(1.0, 1.4))
+	var grow_tex: CurveTexture = CurveTexture.new()
+	grow_tex.curve = grow
+	m.scale_curve = grow_tex
 	var ramp: Gradient = Gradient.new()
 	ramp.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
-	ramp.add_point(0.15, Color(1.0, 1.0, 1.0, 0.7))
+	ramp.add_point(0.15, Color(1.0, 1.0, 1.0, 0.6))
 	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 	var ramp_tex: GradientTexture1D = GradientTexture1D.new()
 	ramp_tex.gradient = ramp
@@ -295,10 +302,26 @@ func _drip_process() -> ParticleProcessMaterial:
 	return m
 
 
+## An arterial jet: a narrow, fast stream of small droplets that arcs and falls (a ribbon of beads, not a fan).
+func _jet_process() -> ParticleProcessMaterial:
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = tuning.jet_spread_deg
+	m.initial_velocity_min = tuning.jet_speed_min
+	m.initial_velocity_max = tuning.jet_speed_max
+	m.gravity = Vector3(0.0, -tuning.particle_gravity * 0.7, 0.0)
+	m.particle_flag_align_y = true
+	m.scale_min = tuning.jet_scale_min
+	m.scale_max = tuning.jet_scale_max
+	return m
+
+
 func _soft_dot() -> Texture2D:
 	var g: Gradient = Gradient.new()
 	g.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	g.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	g.add_point(0.45, Color(1.0, 1.0, 1.0, 0.55))
+	g.add_point(0.75, Color(1.0, 1.0, 1.0, 0.12))
+	g.set_color(g.get_point_count() - 1, Color(1.0, 1.0, 1.0, 0.0))
 	var t: GradientTexture2D = GradientTexture2D.new()
 	t.gradient = g
 	t.fill = GradientTexture2D.FILL_RADIAL
@@ -311,16 +334,19 @@ func _soft_dot() -> Texture2D:
 
 # ------------------------------------------------------------------------------------------------ hits
 func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind) -> void:
+	var reduced: bool = DismemberGuard.reduced_gore
 	var sev: float = clampf(severity, 0.0, 1.0)
+	if reduced:
+		sev *= tuning.reduced_gore_scale
 	var n: Vector3 = normal.normalized() if normal.length() > 0.001 else Vector3.UP
 	var mult: Vector3 = tuning.kind_mult[int(kind)]
-	_fire_burst(at, n, sev, mult)
+	_fire_burst(at, n, sev, mult, kind, reduced)
 	var rays: int = roundi(lerpf(float(tuning.droplet_rays_min), float(tuning.droplet_rays_max), sev) * mult.z)
 	for i: int in range(rays):
 		_throw_droplet(at, n, sev)
 
 
-func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3) -> void:
+func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind = Kind.SLASH, reduced: bool = false) -> void:
 	if _bursts.is_empty():
 		return
 	var root: Node3D = _bursts[_burst_next]
@@ -329,15 +355,23 @@ func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3) -> void:
 	var side: Vector3 = up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 	var fwd: Vector3 = side.cross(up).normalized()
 	root.global_transform = Transform3D(Basis(side, up, -fwd), at + n * 0.02)
+	_drop_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
 	var spurt: GPUParticles3D = root.get_node("Spurt") as GPUParticles3D
 	var mist: GPUParticles3D = root.get_node("Mist") as GPUParticles3D
 	var drip: GPUParticles3D = root.get_node("Drip") as GPUParticles3D
+	var jet: GPUParticles3D = root.get_node("Jet") as GPUParticles3D
 	spurt.amount_ratio = clampf(lerpf(float(tuning.spurt_count_min), float(tuning.spurt_count_max), sev) * mult.x / float(SPURT_NODE_AMOUNT), 0.02, 1.0)
 	mist.amount_ratio = clampf(lerpf(float(tuning.mist_count_min), float(tuning.mist_count_max), sev) * mult.y / float(MIST_NODE_AMOUNT), 0.02, 1.0)
 	drip.amount_ratio = clampf(lerpf(float(tuning.drip_count_min), float(tuning.drip_count_max), sev) / float(DRIP_NODE_AMOUNT), 0.02, 1.0)
 	spurt.restart()
 	mist.restart()
 	drip.restart()
+	# arterial jet: only a severed stump, never under reduced gore
+	if kind == Kind.STUMP and not reduced:
+		jet.amount_ratio = clampf(lerpf(0.3, 1.0, sev), 0.05, 1.0)
+		jet.restart()
+	else:
+		jet.emitting = false
 
 
 ## One droplet leaves the wound on a random ballistic path; where it lands (ground, wall, table) a decal appears
@@ -359,7 +393,7 @@ func _throw_droplet(at: Vector3, n: Vector3, sev: float) -> void:
 			var hit_pos: Vector3 = res["position"]
 			var hit_n: Vector3 = res["normal"]
 			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * _rng.randf_range(0.2, 1.0), 0.0, 1.0))
-			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size})
+			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size, "vel": v})
 			return
 		v += GRAVITY * dt
 		p = next_p
@@ -377,7 +411,7 @@ func _cone(axis: Vector3, angle: float) -> Vector3:
 
 # ------------------------------------------------------------------------------------------------ decals
 ## Puts one decal on a surface point. Returns its pool index. age_s: pretend it is already this old (tests).
-func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0) -> int:
+func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, flight: Vector3 = Vector3.ZERO, variant: float = -1.0) -> int:
 	var n: Vector3 = normal.normalized()
 	var i: int = _head
 	_head = (_head + 1) % tuning.max_decals
@@ -386,23 +420,32 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0) 
 	var wall: bool = absf(n.y) < 0.5
 	var y_axis: Vector3
 	var x_axis: Vector3
+	var elong: float = 1.0
+	var along: Vector3 = flight - n * flight.dot(n)       # the way the blood was flying, along the surface
 	if wall:
 		y_axis = (Vector3.UP - n * n.dot(Vector3.UP)).normalized()
 		x_axis = y_axis.cross(n).normalized()
 	else:
-		var a: float = _rng.randf() * TAU
-		var ref: Vector3 = Vector3.FORWARD if absf(n.y) > 0.9 else Vector3.UP
-		var u: Vector3 = n.cross(ref).normalized()
-		var w: Vector3 = n.cross(u).normalized()
-		x_axis = u * cos(a) + w * sin(a)
+		if along.length() > 0.05:
+			# a slanted hit smears out along the flight: the more grazing, the longer the splash
+			x_axis = along.normalized()
+			var grazing: float = clampf(1.0 - absf(flight.normalized().dot(n)), 0.0, 1.0)
+			elong = lerpf(1.0, tuning.splash_elong_max, grazing * grazing)
+		else:
+			var a: float = _rng.randf() * TAU
+			var ref: Vector3 = Vector3.FORWARD if absf(n.y) > 0.9 else Vector3.UP
+			var u: Vector3 = n.cross(ref).normalized()
+			var w: Vector3 = n.cross(u).normalized()
+			x_axis = u * cos(a) + w * sin(a)
 		y_axis = n.cross(x_axis).normalized()
-	var basis: Basis = Basis(x_axis * size, y_axis * size, n)
+	var basis: Basis = Basis(x_axis * size * sqrt(elong), y_axis * size / sqrt(elong), n)
 	var origin: Vector3 = at + n * tuning.decal_lift_m
 	_mm.set_instance_transform(i, Transform3D(basis, origin))
+	_extent[i] = Vector2(size * sqrt(elong), size / sqrt(elong))
 	_pos[i] = at
 	_age[i] = age_s
 	_wash[i] = 0.0
-	_seed[i] = _rng.randf()
+	_seed[i] = _rng.randf() if variant < 0.0 else variant
 	_wall[i] = 1.0 if wall else 0.0
 	_sheltered[i] = 1 if _is_sheltered(at + n * 0.1) else 0
 	_active[i] = 1
@@ -418,7 +461,13 @@ func place_pool(at: Vector3, radius: float) -> void:
 		return
 	var hit_pos: Vector3 = res["position"]
 	var hit_n: Vector3 = res["normal"]
-	place_decal(hit_pos, hit_n, maxf(radius * 2.0, tuning.pool_size_min_m))
+	var full: float = maxf(radius * 2.0, tuning.pool_size_min_m)
+	# one pool, round clot shape (variant 1), growing from a spot to full size
+	var i: int = place_decal(hit_pos, hit_n, full * 0.12, 0.0, Vector3.ZERO, 0.34 + _rng.randf() * 0.3)
+	var transform_now: Transform3D = _mm.get_instance_transform(i)
+	var bx: Vector3 = transform_now.basis.x.normalized()
+	var by: Vector3 = transform_now.basis.y.normalized()
+	_growing.append({"i": i, "at": hit_pos, "n": hit_n.normalized(), "x": bx, "y": by, "size": full, "t": 0.0})
 
 
 func _is_sheltered(from: Vector3) -> bool:
@@ -447,6 +496,11 @@ func decal_info(i: int) -> Dictionary:
 	return {"pos": _pos[i], "age": _age[i], "dry": _dry_of(_age[i]), "wash": _wash[i], "sheltered": _sheltered[i] == 1, "wall": _wall[i] > 0.5}
 
 
+## Width and length of decal i in metres.
+func decal_extent(i: int) -> Vector2:
+	return _extent[i]
+
+
 func pool_filled() -> int:
 	return _filled
 
@@ -463,6 +517,7 @@ func rain_level() -> float:
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
 	_advance_flight(delta)
+	_advance_pools(delta)
 	_advance_sprays(delta)
 	_tick_acc += delta
 	if _tick_acc >= tuning.tick_s:
@@ -481,6 +536,30 @@ func simulate(seconds: float) -> void:
 		var dt: float = minf(left, tuning.tick_s * 4.0)
 		_step(dt)
 		left -= dt
+
+
+func _advance_pools(delta: float) -> void:
+	if _growing.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for g: Dictionary in _growing:
+		var t0: float = g["t"]
+		var t: float = t0 + delta
+		g["t"] = t
+		var k: float = clampf(t / maxf(tuning.pool_grow_s, 0.1), 0.0, 1.0)
+		var eased: float = 1.0 - pow(1.0 - k, 2.0)      # fast at first, then slowing: blood spreading
+		var full: float = g["size"]
+		var size: float = full * lerpf(0.12, 1.0, eased)
+		var i: int = g["i"]
+		var nrm: Vector3 = g["n"]
+		var bx: Vector3 = g["x"]
+		var by: Vector3 = g["y"]
+		var at: Vector3 = g["at"]
+		_mm.set_instance_transform(i, Transform3D(Basis(bx * size, by * size, nrm), at + nrm * tuning.decal_lift_m))
+		_extent[i] = Vector2(size, size)
+		if k < 1.0:
+			keep.append(g)
+	_growing = keep
 
 
 func _advance_flight(delta: float) -> void:
@@ -502,7 +581,8 @@ func _land(p: Dictionary) -> void:
 	var at: Vector3 = p["pos"]
 	var n: Vector3 = p["normal"]
 	var size: float = p["size"]
-	place_decal(at, n, size)
+	var vel: Vector3 = p.get("vel", Vector3.ZERO)
+	place_decal(at, n, size, 0.0, vel)
 
 
 func _step(dt: float) -> void:
@@ -533,6 +613,7 @@ func clear_decals() -> void:
 	_filled = 0
 	_mm.visible_instance_count = 0
 	_pending.clear()
+	_growing.clear()
 
 
 # ------------------------------------------------------------------------------------------------ sprays
