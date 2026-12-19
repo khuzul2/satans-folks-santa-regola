@@ -1432,6 +1432,96 @@
     "assets/forged/materials/creatures/cr_wolf_fur.tres",
     "assets/forged/materials/creatures/cr_wolf_nose.tres"
    ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_villager_b",
+   "purpose": "M2-N variant of en_villager: woad tunic, brown hood and cape, leather apron, beard; same skeleton, 13 segments and UV2 layout",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_villager_b.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_villager_b/en_villager_b.glb",
+    "assets/forged/characters/en_villager_b/en_villager_b.json",
+    "content_src/characters/en_villager_b.json"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_villager_c",
+   "purpose": "M2-N variant of en_villager: bare head with hair, grey tunic with madder sleeves, short hem, stubble; same skeleton, 13 segments and UV2 layout",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_villager_c.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_villager_c/en_villager_c.glb",
+    "assets/forged/characters/en_villager_c/en_villager_c.json",
+    "content_src/characters/en_villager_c.json"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_villager_f_b",
+   "purpose": "M2-N variant of en_villager_f: woad kirtle, coif, no apron, short ragged hem; same skeleton, 13 segments and UV2 layout",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_villager_f_b.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-female-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b.glb",
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b.json",
+    "content_src/characters/en_villager_f_b.json"
+   ]
+  },
+  {
+   "id": "en_villager_b_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-N master_skin material of the en_villager_b body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_villager_b_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_b.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_b.glb",
+   "files": [
+    "assets/forged/characters/en_villager_b/en_villager_b_albedo.png",
+    "assets/forged/characters/en_villager_b/en_villager_b_rough.png",
+    "assets/forged/characters/en_villager_b/en_villager_b_normal.png",
+    "assets/forged/characters/en_villager_b/en_villager_b_bake.json",
+    "assets/forged/materials/characters/mat_en_villager_b_skin.tres"
+   ]
+  },
+  {
+   "id": "en_villager_c_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-N master_skin material of the en_villager_c body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_villager_c_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_c.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_c.glb",
+   "files": [
+    "assets/forged/characters/en_villager_c/en_villager_c_albedo.png",
+    "assets/forged/characters/en_villager_c/en_villager_c_rough.png",
+    "assets/forged/characters/en_villager_c/en_villager_c_normal.png",
+    "assets/forged/characters/en_villager_c/en_villager_c_bake.json",
+    "assets/forged/materials/characters/mat_en_villager_c_skin.tres"
+   ]
+  },
+  {
+   "id": "en_villager_f_b_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-N master_skin material of the en_villager_f_b body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_villager_f_b_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_f_b.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_f_b.glb",
+   "files": [
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b_albedo.png",
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b_rough.png",
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b_normal.png",
+    "assets/forged/characters/en_villager_f_b/en_villager_f_b_bake.json",
+    "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres"
+   ]
   }
  ]
 }

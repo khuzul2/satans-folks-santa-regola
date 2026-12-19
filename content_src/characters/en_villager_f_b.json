@@ -1,0 +1,69 @@
+{
+  "id": "en_villager_f_b",
+  "role": "Female villager variant: dark woad kirtle, undyed coif tied under the chin, no apron, short ragged hem, patched sleeves.",
+  "body": "female",
+  "seed": 31,
+  "target_triangles": 2050,
+  "style": "kirtle",
+  "colours": {
+    "skin": "#6C5A4E",
+    "tunic": "#2F3A40",
+    "shirt": "#58503F",
+    "sleeve": "#3A2E26",
+    "cuff": "#4A4437",
+    "hose": "#2A2724",
+    "wrap": "#40372B",
+    "shoes": "#1F1913",
+    "hair": "#2C241C",
+    "belt": "#221913",
+    "buckle": "#3C3C37",
+    "wimple": "#3E3A31",
+    "apron": "#3E3A31",
+    "coif": "#3F3B32"
+  },
+  "tunic": {
+    "belt_z": 1.03,
+    "hem_z": 0.52,
+    "offset_m": 0.012,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.014,
+    "cuff_roll_m": 0.01,
+    "fold_m": 0.006,
+    "skirt_base_m": 0.022,
+    "skirt_flare_m": 0.05,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.055,
+    "trunk_smooth": 2
+  },
+  "legs": {
+    "shoe_top_z": 0.09,
+    "wrap_top_z": 0.3,
+    "toe_m": 0.025
+  },
+  "head": {
+    "type": "coif"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.0,
+    "brow": 0.55,
+    "sockets": 0.7,
+    "age": 0.65
+  },
+  "texture": {
+    "patches": 3,
+    "stains": 0.7,
+    "soot": 0.2,
+    "sweat": 0.4
+  },
+  "slim": {
+    "torso_x": 0.92,
+    "torso_y": 0.94,
+    "arm": 0.86
+  }
+}

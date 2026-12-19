@@ -1,0 +1,27 @@
+{
+  "files": [
+    "en_villager_c_albedo.png",
+    "en_villager_c_rough.png",
+    "en_villager_c_normal.png"
+  ],
+  "fill_ratio": 0.6777,
+  "filled_texels": 710576,
+  "head": "hair",
+  "id": "en_villager_c",
+  "mean_albedo_srgb": [
+    0.2784,
+    0.2386,
+    0.2043
+  ],
+  "patches": 4,
+  "seed": 24561,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.15,
+    0.1022,
+    0.0762
+  ],
+  "skin_ratio": 0.2225,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_c.glb",
+  "style": "tunic"
+}

@@ -3,17 +3,69 @@
   "role": "Female villager body (ambient and panicked villagers): fitted kirtle bodice, knee-length belted skirt with a ragged hem, a stained apron, a linen wimple, wrapped hose and turnshoes.",
   "body": "female",
   "seed": 7,
-  "target_triangles": 2300,
+  "target_triangles": 2050,
   "style": "kirtle",
-  "colours": {"skin": "#8E7769", "tunic": "#4B4A3C", "shirt": "#8A8068", "sleeve": "#4B4A3C", "cuff": "#6E6850", "hose": "#3A3631",
-             "wrap": "#5E5442", "shoes": "#2A211B", "hair": "#3A2D22", "belt": "#2A1F18", "buckle": "#4A4A44", "wimple": "#7E775F", "apron": "#8C8470"},
-  "tunic": {"belt_z": 1.03, "hem_z": 0.46, "offset_m": 0.012, "blouse_m": 0.0, "sleeve_offset_m": 0.010, "cuff_roll_m": 0.010, "fold_m": 0.006,
-            "skirt_base_m": 0.022, "skirt_flare_m": 0.05, "skirt_fold_m": 0.03, "skirt_ragged_m": 0.035, "trunk_smooth": 2},
-  "legs": {"shoe_top_z": 0.09, "wrap_top_z": 0.30, "toe_m": 0.025},
-  "head": {"type": "wimple"},
-  "belt": {"pouch": false, "scabbard": false},
-  "apron": {"above_hem_m": 0.06, "half_angle_deg": 50},
+  "colours": {
+    "skin": "#6C5A4E",
+    "tunic": "#40302A",
+    "shirt": "#58503F",
+    "sleeve": "#40302A",
+    "cuff": "#4A4437",
+    "hose": "#2A2724",
+    "wrap": "#40372B",
+    "shoes": "#1F1913",
+    "hair": "#30251C",
+    "belt": "#221913",
+    "buckle": "#3C3C37",
+    "wimple": "#3E3A31",
+    "apron": "#3E3A31"
+  },
+  "tunic": {
+    "belt_z": 1.03,
+    "hem_z": 0.46,
+    "offset_m": 0.012,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.014,
+    "cuff_roll_m": 0.01,
+    "fold_m": 0.006,
+    "skirt_base_m": 0.022,
+    "skirt_flare_m": 0.05,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.045,
+    "trunk_smooth": 2
+  },
+  "legs": {
+    "shoe_top_z": 0.09,
+    "wrap_top_z": 0.3,
+    "toe_m": 0.025
+  },
+  "head": {
+    "type": "wimple"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": {
+    "above_hem_m": 0.06,
+    "half_angle_deg": 50
+  },
   "tabard": null,
-  "face": {"stubble": 0.0, "brow": 0.55, "sockets": 0.55, "age": 0.4},
-  "texture": {"patches": 2, "stains": 0.6, "soot": 0.15, "sweat": 0.4}
+  "face": {
+    "stubble": 0.0,
+    "brow": 0.55,
+    "sockets": 0.55,
+    "age": 0.4
+  },
+  "texture": {
+    "patches": 2,
+    "stains": 0.6,
+    "soot": 0.15,
+    "sweat": 0.4
+  },
+  "slim": {
+    "torso_x": 0.92,
+    "torso_y": 0.94,
+    "arm": 0.86
+  }
 }

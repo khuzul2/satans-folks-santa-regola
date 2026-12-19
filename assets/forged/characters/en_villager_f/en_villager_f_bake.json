@@ -4,24 +4,24 @@
     "en_villager_f_rough.png",
     "en_villager_f_normal.png"
   ],
-  "fill_ratio": 0.7928,
-  "filled_texels": 831272,
+  "fill_ratio": 0.7886,
+  "filled_texels": 826926,
   "head": "wimple",
   "id": "en_villager_f",
   "mean_albedo_srgb": [
-    0.3597,
-    0.3323,
-    0.275
+    0.2452,
+    0.2088,
+    0.1786
   ],
   "patches": 2,
   "seed": 8420,
   "size": 1024,
   "skin_colour_linear": [
-    0.2705,
-    0.1845,
-    0.1413
+    0.15,
+    0.1022,
+    0.0762
   ],
-  "skin_ratio": 0.1053,
+  "skin_ratio": 0.103,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f.glb",
   "style": "kirtle"
 }

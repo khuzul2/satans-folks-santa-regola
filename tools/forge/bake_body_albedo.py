@@ -164,6 +164,7 @@ def main() -> None:
     SEG = np.round(img_all[..., 7]).astype(int)
     NY = img_all[..., 9]
     col = {k: hex_lin(v) for k, v in rec["colours"].items()}
+    skin_c_pre = col["skin"]
     tex = rec.get("texture", {})
     face = rec.get("face", {})
     lg = rec["legs"]
@@ -219,8 +220,14 @@ def main() -> None:
     elif kind == "wimple":
         front = Y < -0.03
         in_oval = front & (((X / 0.066) ** 2 + ((u_head - 0.40) / 0.36) ** 2) < 1.0)
+        ov = (X / 0.066) ** 2 + ((u_head - 0.40) / 0.36) ** 2
         key("skin", head)
         key("wimple", head & ~in_oval)
+        key("hair", head & front & (ov >= 1.0) & (ov < 1.26) & (u_head > 0.50))     # a line of hair at the edge of the linen
+    if rec["head"].get("beard"):
+        bz = head & (Y < 0.015) & (ay < 0.082) & (u_head < 0.22 + 0.16 * smoothstep(0.025, 0.075, ay)) & ~((ay < 0.03) & (u_head > 0.235) & (u_head < 0.30))
+        bz &= (np.abs(img - skin_c_pre).sum(axis=2) < 0.05)                          # only over bare skin
+        key("hair", bz)
     torso_collar = (SEG == 0) & body_zone & (Z > meta["planes"]["z_neck"] - 0.05) & (np.abs(X) < 0.10)
     if style != "gambeson" and kind != "wimple":
         key("shirt", torso_collar)
@@ -267,52 +274,79 @@ def main() -> None:
     wear_k = np.clip((WEAR - 0.22) / 0.5, 0.0, 1.0)
     fray = wear_k * np.clip(rng.random((SIZE, SIZE)) * 1.6 - 0.35, 0.0, 1.0)
     cloth_rgb = cloth_rgb * (1.0 - 0.38 * wear_k)[..., None] + np.array([0.30, 0.26, 0.20]) * (0.16 * fray)[..., None]
-    # sewn patches on the tunic, sleeves and hose
+    # sewn patches on the tunic, sleeves and hose: torn, irregular outlines in other cloth, stitched unevenly
     patch_n = int(tex.get("patches", 2))
     patch_mask = np.zeros((SIZE, SIZE), dtype=bool)
     patch_edge = np.zeros((SIZE, SIZE), dtype=bool)
     patchable = body_zone & np.isin(SEG, (0, 2, 3, 4, 6, 7, 9, 11)) & (cloth > 0.9) & mask & (Z < 1.5)
     pys, pxs = np.nonzero(patchable)
-    if len(pys) > 0:
-        for i in range(patch_n):
-            j = int(rng.integers(0, len(pys)))
-            cy_, cx_ = pys[j], pxs[j]
-            hw, hh_ = int(rng.integers(14, 28)), int(rng.integers(12, 26))
-            y0, y1, x0, x1 = max(0, cy_ - hh_), min(SIZE, cy_ + hh_), max(0, cx_ - hw), min(SIZE, cx_ + hw)
-            reg = patchable[y0:y1, x0:x1]
-            if reg.mean() < 0.9:
-                continue
-            tintp = np.array([[0.86, 0.82, 0.72], [1.18, 1.08, 0.9], [0.82, 0.92, 0.88], [1.2, 1.16, 1.05]])[int(rng.integers(0, 4))]
-            cloth_rgb[y0:y1, x0:x1] = cloth_rgb[y0:y1, x0:x1] * tintp * (0.9 + 0.2 * wool[y0:y1, x0:x1, None] * 0.5 + 0.0)
-            patch_mask[y0:y1, x0:x1] = True
-            e = np.zeros((SIZE, SIZE), dtype=bool)
-            e[y0:y1, x0:x1] = True
-            e[y0 + 2:y1 - 2, x0 + 2:x1 - 2] = False
-            dash = ((np.arange(SIZE)[None, :] // 3 + np.arange(SIZE)[:, None] // 3) % 2) == 0
-            patch_edge |= e & dash
-    cloth_rgb[patch_edge] *= 0.4
+    patch_cloths = [hex_lin(h) for h in ("#5A5040", "#4A2B24", "#3C3C38", "#2E3A42", "#524632", "#6A6150")]
+    placed = 0
+    tries = 0
+    while len(pys) > 0 and placed < patch_n and tries < patch_n * 6:
+        tries += 1
+        j = int(rng.integers(0, len(pys)))
+        cy_, cx_ = int(pys[j]), int(pxs[j])
+        rad = int(rng.integers(13, 26))
+        sq_x, sq_y = 0.6 + 0.8 * rng.random(), 0.6 + 0.8 * rng.random()
+        y0, y1, x0, x1 = max(0, cy_ - 34), min(SIZE, cy_ + 34), max(0, cx_ - 34), min(SIZE, cx_ + 34)
+        gy_, gx_ = np.mgrid[y0:y1, x0:x1]
+        dx_, dy_ = (gx_ - cx_) / sq_x, (gy_ - cy_) / sq_y
+        ang = np.arctan2(dy_, dx_)
+        ph = rng.random(4) * 6.28
+        rr = rad * (1.0 + 0.30 * np.sin(2 * ang + ph[0]) + 0.22 * np.sin(3 * ang + ph[1]) + 0.12 * np.sin(5 * ang + ph[2])
+                    + 0.10 * np.sin(9 * ang + ph[3]) + 0.08 * (fine[y0:y1, x0:x1] - 0.5))
+        pm = np.hypot(dx_, dy_) < rr
+        if pm.sum() < 80 or patchable[y0:y1, x0:x1][pm].mean() < 0.95:
+            continue
+        pc = patch_cloths[int(rng.integers(0, len(patch_cloths)))] * (0.8 + 0.4 * rng.random())
+        sub = cloth_rgb[y0:y1, x0:x1]
+        sub[pm] = pc * (1.0 + 0.5 * wool[y0:y1, x0:x1][pm][:, None] * 0.6) * (0.9 + 0.3 * blot[y0:y1, x0:x1][pm][:, None])
+        patch_mask[y0:y1, x0:x1] |= pm
+        inner = pm.copy()
+        for _ in range(3):
+            inner = inner & np.roll(inner, 1, 0) & np.roll(inner, -1, 0) & np.roll(inner, 1, 1) & np.roll(inner, -1, 1)
+        rim = pm & ~inner
+        dash = (rng.random(pm.shape) < 0.55) & (((gx_ // 2 + gy_ // 2) % 3) != 0)          # uneven, hand-sewn stitches
+        patch_edge[y0:y1, x0:x1] |= rim & dash
+        halo = ~pm
+        outer = pm.copy()
+        for _ in range(2):
+            outer = outer | np.roll(outer, 1, 0) | np.roll(outer, -1, 0) | np.roll(outer, 1, 1) | np.roll(outer, -1, 1)
+        shadow = outer & ~pm
+        cloth_rgb[y0:y1, x0:x1][shadow] *= 0.7                                                # puckered, dirtied seam around it
+        placed += 1
+    cloth_rgb[patch_edge] *= 0.45
     # quilting lines (gambeson): vertical and horizontal channels about every 6 cm
     height_q = np.zeros((SIZE, SIZE))
     if style == "gambeson":
-        # torso: tall channels about 5 cm apart, short cross seams every ~9 cm, wobbling a little; arms: rings and runs about the arm axis
-        wob = 0.006 * (mid - 0.5)
-        ang = np.arctan2(Y - 0.02, X) * 0.16
-        qa = ((ang + wob * 3.0) / 0.052) % 1.0
-        qz = ((Z + wob) / 0.095) % 1.0
+        # hand-stitched quilting: channels wander (warped by the noise fields), spacing swells and tightens, every line has its own
+        # depth and some stitches are skipped. torso: tall channels about 5 cm apart with crooked cross seams; arms: runs about the axis
         arm = np.isin(SEG, (3, 4, 6, 7))
-        aang = np.arctan2(Z - 1.456, Y - 0.065) * 0.045
-        qa_arm = (aang / 0.045) % 1.0 * 1.0
-        qx = (ax / 0.07) % 1.0
-        qa = np.where(arm, ((aang + wob) / 0.04) % 1.0, qa)
-        qz = np.where(arm, qx, qz)
-        line = np.minimum(np.minimum(qz, 1.0 - qz) * np.where(arm, 0.07, 0.095), np.minimum(qa, 1.0 - qa) * np.where(arm, 0.04, 0.052))
-        line_v = np.minimum(qa, 1.0 - qa) * np.where(arm, 0.04, 0.052)
+        wz = 0.016 * (low - 0.5) + 0.007 * (mid - 0.5)
+        wa = 0.010 * (low - 0.5) + 0.005 * (mid - 0.5)
+        ang_t = np.arctan2(Y - 0.02, X) * 0.16 + wa
+        aang = np.arctan2(Z - 1.456, Y - 0.065) * 0.045 + wa * 0.5
+        ta = np.where(arm, aang / 0.04, ang_t / 0.052)
+        tz = np.where(arm, ax / 0.07, (Z + wz) / 0.095)
+        ta = ta + 0.20 * np.sin(2 * np.pi * (ta * 0.33 + 0.7 * tz * 0.21) + 1.3) + 0.08 * np.sin(2 * np.pi * (tz * 0.9) + 0.4)
+        tz = tz + 0.16 * np.sin(2 * np.pi * (tz * 0.41 + ta * 0.23) + 2.1) + 0.06 * np.sin(2 * np.pi * (ta * 1.1) + 0.9)
+        def line_hash(idx: np.ndarray, salt: float) -> np.ndarray:
+            return np.mod(np.abs(np.sin(idx * 12.9898 + salt)) * 43758.5453, 1.0)
+        fa, fz = np.floor(ta + 0.5), np.floor(tz + 0.5)
+        da = np.abs(ta - fa) * np.where(arm, 0.04, 0.052)
+        dz_ = np.abs(tz - fz) * np.where(arm, 0.07, 0.095)
+        depth_a = 0.55 + 0.7 * line_hash(fa, 1.7)
+        depth_z = 0.45 + 0.8 * line_hash(fz, 5.1)
+        skip = (line_hash(np.floor(Z / 0.03) + fa * 7.0, 3.3) < 0.22)        # a missed stitch: the groove fades out for a stretch
         qmask = (np.isin(SEG, (0, 2, 3, 4, 6, 7)) & body_zone).astype(float) * cloth
-        groove = np.clip(1.0 - line_v / 0.0028, 0.0, 1.0) * 0.8 + np.clip(1.0 - line / 0.0025, 0.0, 1.0) * 0.5
-        groove = np.clip(groove, 0.0, 1.0) * (0.55 + 0.6 * mid)
-        cloth_rgb *= (1.0 - 0.30 * groove * qmask)[..., None]
-        cloth_rgb *= (1.0 + 0.08 * (1.0 - groove) * qmask * (mid + 0.1))[..., None]
-        height_q = -groove * qmask
+        groove = (np.clip(1.0 - da / 0.0030, 0.0, 1.0) * 0.85 * depth_a * np.where(skip, 0.35, 1.0)
+                  + np.clip(1.0 - dz_ / 0.0026, 0.0, 1.0) * 0.55 * depth_z)
+        groove = np.clip(groove, 0.0, 1.0) * (0.45 + 0.7 * mid)
+        puff = np.clip(1.0 - np.maximum(da / 0.026, dz_ / 0.045), 0.0, 1.0) * 0.14              # padding swells between the seams
+        cloth_rgb *= (1.0 - 0.34 * groove * qmask)[..., None]
+        cloth_rgb *= (1.0 + (0.10 * puff + 0.05 * (1.0 - groove) * (mid - 0.3)) * qmask)[..., None]
+        height_q = (-groove + puff) * qmask
     if style == "kirtle":
         # front lacing: a dark seam with cross stitches
         lace = (SEG == 0) & body_zone & (NY < -0.3) & (np.abs(X) < 0.012) & (Z > float(tn["belt_z"]) + 0.02) & (Z < meta["planes"]["z_neck"] - 0.12)

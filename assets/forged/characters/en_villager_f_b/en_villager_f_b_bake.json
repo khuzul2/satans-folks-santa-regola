@@ -1,0 +1,27 @@
+{
+  "files": [
+    "en_villager_f_b_albedo.png",
+    "en_villager_f_b_rough.png",
+    "en_villager_f_b_normal.png"
+  ],
+  "fill_ratio": 0.6891,
+  "filled_texels": 722530,
+  "head": "coif",
+  "id": "en_villager_f_b",
+  "mean_albedo_srgb": [
+    0.2394,
+    0.2213,
+    0.2041
+  ],
+  "patches": 3,
+  "seed": 32829,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.15,
+    0.1022,
+    0.0762
+  ],
+  "skin_ratio": 0.1494,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f_b.glb",
+  "style": "kirtle"
+}

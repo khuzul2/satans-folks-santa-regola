@@ -1,0 +1,67 @@
+{
+  "id": "en_villager_c",
+  "role": "M2 enemy body variant: lean male villager bare-headed with long matted hair, undyed grey tunic with madder sleeves, short hem, no apron, heavy stubble.",
+  "body": "male",
+  "seed": 23,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6C5A4E",
+    "tunic": "#47443C",
+    "shirt": "#58533F",
+    "sleeve": "#4A2C25",
+    "cuff": "#3F3A30",
+    "hose": "#2D2A25",
+    "wrap": "#463C2E",
+    "shoes": "#1F1913",
+    "hair": "#4D463E",
+    "belt": "#2A2018",
+    "buckle": "#3C3C37",
+    "pouch": "#2E2217",
+    "cap": "#33291F"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.72,
+    "offset_m": 0.026,
+    "blouse_m": 0.04,
+    "sleeve_offset_m": 0.024,
+    "cuff_roll_m": 0.012,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.02,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.06,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.1,
+    "wrap_top_z": 0.34,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 1.0,
+    "brow": 0.8,
+    "sockets": 0.85,
+    "age": 0.8
+  },
+  "texture": {
+    "patches": 4,
+    "stains": 0.7,
+    "soot": 0.2,
+    "sweat": 0.7
+  },
+  "slim": {
+    "torso_x": 0.86,
+    "torso_y": 0.9,
+    "arm": 0.82
+  }
+}

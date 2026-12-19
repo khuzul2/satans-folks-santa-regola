@@ -1,0 +1,74 @@
+{
+  "id": "en_villager_b",
+  "role": "M2 enemy body variant: grim male villager in a faded woad tunic, brown hood with a short shoulder cape, leather apron, full dark beard.",
+  "body": "male",
+  "seed": 17,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6C5A4E",
+    "tunic": "#2B3236",
+    "shirt": "#58503F",
+    "sleeve": "#2E353A",
+    "cuff": "#463F33",
+    "hose": "#26231F",
+    "wrap": "#3A3228",
+    "shoes": "#1F1913",
+    "hair": "#3A322B",
+    "belt": "#1C1510",
+    "buckle": "#3C3C37",
+    "pouch": "#2E2217",
+    "cap": "#33291F",
+    "hood": "#3B2F23",
+    "cape": "#33281D",
+    "apron": "#3A2A1C"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.58,
+    "offset_m": 0.026,
+    "blouse_m": 0.04,
+    "sleeve_offset_m": 0.024,
+    "cuff_roll_m": 0.012,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.055,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.1,
+    "wrap_top_z": 0.34,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "hood",
+    "beard": true
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": {
+    "above_hem_m": 0.08,
+    "half_angle_deg": 42
+  },
+  "tabard": null,
+  "face": {
+    "stubble": 0.2,
+    "brow": 0.8,
+    "sockets": 0.75,
+    "age": 0.7
+  },
+  "texture": {
+    "patches": 2,
+    "stains": 0.7,
+    "soot": 0.35,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.9,
+    "torso_y": 0.93,
+    "arm": 0.88
+  }
+}
