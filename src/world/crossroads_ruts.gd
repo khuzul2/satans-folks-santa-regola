@@ -10,7 +10,7 @@ const REACH: float = 15.0
 const GAUGE_HALF: float = 0.75       # half the track gauge (m): the two grooves sit this far either side of the cart line
 const HALF_SPAN: float = 1.6         # the ribbon covers the grooves and the crown with soft margins
 const COLUMNS: int = 13              # vertices across the ribbon (about 0.27 m apart)
-const LIFT: float = 0.045            # above the terrain (the alpha edges hide it)
+const LIFT: float = 0.065            # above the terrain: must exceed SINK so a full groove still clears it
 const SINK: float = 0.045            # depth of a groove below the ribbon plane
 const CROWN: float = 0.02            # the crown between the tracks stands this far proud
 const STEP: float = 1.0
@@ -27,6 +27,7 @@ uniform vec3 mud_col : source_color = vec3(0.30, 0.25, 0.20);
 uniform vec3 groove_col : source_color = vec3(0.12, 0.09, 0.07);
 uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
 uniform float gauge_half = 0.75;
+global uniform float g_wetness;
 void fragment() {
 	float x = UV.x;
 	float d = abs(abs(x) - gauge_half);
@@ -40,8 +41,10 @@ void fragment() {
 	col = mix(col, crown_col * (0.75 + 0.5 * rag), crown * 0.8);
 	col = mix(col, groove_col * (0.8 + 0.4 * tex), groove);
 	float a = (groove * 0.92 + crown * 0.5 + lip * 0.3) * edge * COLOR.a;
+	float wet = clamp(g_wetness, 0.0, 1.0);
+	col *= 1.0 - wet * (0.35 + 0.2 * groove);   // wet mud darkens, standing water in the grooves most
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.5, groove);
+	ROUGHNESS = mix(mix(0.92, 0.5, groove), mix(0.6, 0.15, groove), wet);
 	SPECULAR = mix(0.3, 0.4, groove);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
