@@ -102,6 +102,10 @@ func _ready() -> void:
 		_grade_to = _grade_from
 	apply_hour(Clock.now_hours() if follow_clock else _hour, 0.0)
 	_add_grass.call_deferred()
+	var dressing: InnDressing = InnDressing.new()
+	dressing.name = "InnDressing"
+	dressing.tuning = tuning
+	add_child(dressing)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -355,6 +359,14 @@ static func _aim(light: DirectionalLight3D, towards: Vector3) -> void:
 	light.global_transform = Transform3D(Basis.looking_at(-towards, up), light.global_transform.origin)
 
 
+## 0-1: how much the far fog follows the sky at `hour_value` (dawn window of the tuning).
+static func fog_match_weight(hour_value: float, t: LightTuning) -> float:
+	var r: float = maxf(t.fog_match_ramp_h, 0.01)
+	var up: float = clampf((hour_value - t.fog_match_hour_in) / r, 0.0, 1.0)
+	var down: float = clampf((t.fog_match_hour_out - hour_value) / r, 0.0, 1.0)
+	return _smooth(minf(up, down))
+
+
 func _write_environment(eff: LightKey) -> void:
 	var env: Environment = environment
 	sky_material.sky_top_color = eff.sky_top_color
@@ -367,8 +379,21 @@ func _write_environment(eff: LightKey) -> void:
 	env.tonemap_exposure = eff.exposure
 	env.adjustment_saturation = eff.saturation
 	env.fog_enabled = fog_on
-	env.fog_light_color = eff.fog_color
-	env.fog_light_energy = eff.fog_energy
+	var fog_c: Color = eff.fog_color
+	var fog_e: float = eff.fog_energy
+	var match_w: float = fog_match_weight(_hour, tuning)
+	if match_w > 0.0 and fog_e > 0.0001:
+		# Far fog (the backdrop ring is fully fogged) follows the sky just above the ridges at dawn, so the ridges
+		# read as distant mountains slightly darker than the sky instead of a flat lid.
+		var sky_c: Color = eff.sky_horizon_color.lerp(eff.sky_top_color, tuning.fog_match_elevation)
+		var target: Color = sky_c * (eff.sky_energy * tuning.fog_match_gain)
+		var cur: Color = eff.fog_color * fog_e
+		var mixed: Color = cur.lerp(target, match_w)
+		fog_e = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
+		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0)
+	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
+	env.fog_light_color = fog_c
+	env.fog_light_energy = fog_e
 	# Depth fog (not the exponential wall): the key's visibility is where the fog is about half; it is complete
 	# at visibility * fog_end_mult. eff.fog_density stays 4 / visibility for the tools that probe it.
 	env.fog_depth_begin = eff.visibility * tuning.fog_begin_frac

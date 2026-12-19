@@ -29,6 +29,12 @@ extends Resource
 @export var fog_max: float = 0.86                    # the fog never reaches a full wall: far hills stay as darker shapes
 @export var volumetric_scale: float = 0.5            # volumetric fog is local mood, the depth fog carries the range
 @export var fog_follows_sky: float = 1.0             # 0-1: how much the weather's sky dimming also dims the fog light (fog never outshines the lit ground)
+@export var fog_match_hour_in: float = 3.0            # the far fog takes the sky's own colour in this window (dawn): ridges never form a lid
+@export var fog_match_hour_out: float = 8.5
+@export var fog_match_ramp_h: float = 2.0
+@export var fog_match_elevation: float = 0.7          # 0 = sky horizon colour, 1 = sky top colour: the sky seen just above the backdrop ridges
+@export var fog_match_gain: float = 0.85              # < 1: the ridges sit a little darker than the sky behind them
+@export var fog_match_sky_affect: float = 0.7        # inside the window the sky also takes the fog, so the ridges melt into it
 @export var fog_aerial_perspective: float = 0.0
 @export var ssao_radius: float = 1.5
 @export var ssao_intensity: float = 2.0
@@ -38,3 +44,13 @@ extends Resource
 @export var lamp_fade_s: float = 0.5
 @export var lamp_rescan_s: float = 0.25
 @export var lamp_hysteresis: float = 0.85            # a lamp that holds a shadow slot counts as this much nearer
+
+
+# Set dressing the RENDER role fixes at run time on generated meshes (InnDressing).
+@export var hearth_flicker_amount: float = 0.16       # share of the hearth light that flickers
+@export var hearth_flicker_hz: float = 7.0
+@export var hearth_flame_intensity: float = 1.7
+@export var hearth_embers: int = 14
+@export var hearth_ember_life_s: float = 1.7
+@export var mirror_albedo: Color = Color(0.13, 0.135, 0.13, 1.0)   # tarnished: it must not shine white
+@export var mirror_roughness: float = 0.55

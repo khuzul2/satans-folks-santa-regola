@@ -1,0 +1,187 @@
+class_name InnDressing
+extends Node
+## RENDER-side fixes for meshes the inn builder generates (tools/world/build_inn.gd, WORLD role): the hearth fire is
+## three flat boxes and the wall mirror is a bright metal quad that reads as a missing texture. Instead of editing the
+## generated scene, this node watches the tree, hides the boxes and builds a small fire (logs, coals, flame cards,
+## rising embers, a flickering hearth light), and swaps the mirror for a dull tarnished surface.
+
+const FLAME_SHADER: String = "res://shaders/flame.gdshader"
+const HEARTH_NAME: StringName = &"HearthFire"
+const MIRROR_NAME: StringName = &"Mirror"
+const HEARTH_LIGHT_NAME: StringName = &"Hearth"
+const CARD_SIZES: Array[Vector2] = [Vector2(0.42, 0.78), Vector2(0.32, 0.58), Vector2(0.30, 0.50)]
+const CARD_OFFSETS_Z: Array[float] = [0.0, -0.27, 0.26]
+
+var tuning: LightTuning
+class Fire:
+	var light: Light3D
+	var base: float = 0.0
+	var written: float = 0.0
+	var phase: float = 0.0
+
+
+var _fires: Array[Fire] = []
+var _flame_shader: Shader
+
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = load(WorldEnvironmentController.TUNING_PATH) as LightTuning
+	_flame_shader = load(FLAME_SHADER) as Shader
+	get_tree().node_added.connect(_on_node_added)
+	for n: Node in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		_on_node_added(n)
+
+
+func _on_node_added(n: Node) -> void:
+	var mi: MeshInstance3D = n as MeshInstance3D
+	if mi == null or mi.has_meta(&"inn_dressed"):
+		return
+	if mi.name == MIRROR_NAME:
+		mi.set_meta(&"inn_dressed", true)
+		mi.material_override = _mirror_material()
+	elif mi.name == HEARTH_NAME:
+		mi.set_meta(&"inn_dressed", true)
+		_build_fire.call_deferred(mi)
+
+
+func _mirror_material() -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.resource_name = "mat_mirror_tarnished"
+	m.albedo_color = tuning.mirror_albedo
+	m.metallic = 0.0
+	m.roughness = tuning.mirror_roughness
+	m.metallic_specular = 0.25
+	return m
+
+
+func _build_fire(src: MeshInstance3D) -> void:
+	if not is_instance_valid(src) or not src.is_inside_tree() or src.mesh == null:
+		return
+	src.visible = false
+	var box: AABB = src.mesh.get_aabb()
+	var root: Node3D = Node3D.new()
+	root.name = "HearthFx"
+	root.transform = src.transform
+	var centre: Vector3 = box.get_center()
+	var floor_y: float = box.position.y
+	src.get_parent().add_child(root)
+	_add_bed(root, Vector3(centre.x, floor_y, centre.z), box.size.z)
+	var phase_seed: float = float(absi(String(src.get_path()).hash()) % 1000) / 1000.0
+	for i: int in CARD_SIZES.size():
+		var size: Vector2 = CARD_SIZES[i]
+		var card: MeshInstance3D = MeshInstance3D.new()
+		card.name = "Flame%d" % i
+		var quad: QuadMesh = QuadMesh.new()
+		quad.size = size
+		card.mesh = quad
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = _flame_shader
+		mat.set_shader_parameter(&"intensity", tuning.hearth_flame_intensity)
+		card.material_override = mat
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		card.position = Vector3(centre.x, floor_y + 0.1 + size.y * 0.5, centre.z + CARD_OFFSETS_Z[i] * box.size.z)
+		root.add_child(card)
+		card.set_instance_shader_parameter(&"flame_phase", fposmod(phase_seed + 0.31 * float(i), 1.0))
+	_add_embers(root, Vector3(centre.x, floor_y + 0.12, centre.z), box.size.z)
+	var parent: Node = src.get_parent()
+	var lamp: Light3D = parent.find_child(String(HEARTH_LIGHT_NAME), true, false) as Light3D
+	if lamp != null:
+		var fire: Fire = Fire.new()
+		fire.light = lamp
+		fire.base = lamp.light_energy
+		fire.written = lamp.light_energy
+		fire.phase = phase_seed * TAU
+		_fires.append(fire)
+
+
+func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
+	var coal_mat: StandardMaterial3D = StandardMaterial3D.new()
+	coal_mat.albedo_color = Color(0.05, 0.03, 0.025, 1.0)
+	coal_mat.emission_enabled = true
+	coal_mat.emission = Color(1.0, 0.24, 0.04, 1.0)
+	coal_mat.emission_energy_multiplier = 0.55
+	coal_mat.roughness = 0.9
+	var bed: MeshInstance3D = MeshInstance3D.new()
+	bed.name = "Coals"
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.42, 0.07, length * 0.8)
+	bed.mesh = box
+	bed.material_override = coal_mat
+	bed.position = base + Vector3(0.0, 0.07, 0.0)
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(bed)
+	var log_mat: StandardMaterial3D = StandardMaterial3D.new()
+	log_mat.albedo_color = Color(0.06, 0.04, 0.03, 1.0)
+	log_mat.roughness = 1.0
+	for i: int in 2:
+		var log_mesh: MeshInstance3D = MeshInstance3D.new()
+		log_mesh.name = "Log%d" % i
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.top_radius = 0.065
+		cyl.bottom_radius = 0.075
+		cyl.height = length * 0.72
+		cyl.radial_segments = 8
+		cyl.rings = 1
+		log_mesh.mesh = cyl
+		log_mesh.material_override = log_mat
+		log_mesh.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+		log_mesh.position = base + Vector3(-0.09 + 0.18 * float(i), 0.16 + 0.07 * float(i), 0.0)
+		root.add_child(log_mesh)
+
+
+func _add_embers(root: Node3D, at: Vector3, length: float) -> void:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.name = "Embers"
+	p.amount = tuning.hearth_embers
+	p.lifetime = tuning.hearth_ember_life_s
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 3, 2))
+	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.12, 0.02, length * 0.3)
+	pm.direction = Vector3(0.0, 1.0, 0.0)
+	pm.spread = 28.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.7
+	pm.gravity = Vector3(0.0, 0.12, 0.0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.35
+	pm.scale_min = 0.5
+	pm.scale_max = 1.0
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.55, 0.15, 1.0))
+	ramp.set_color(1, Color(0.6, 0.1, 0.02, 0.0))
+	var tex: GradientTexture1D = GradientTexture1D.new()
+	tex.gradient = ramp
+	pm.color_ramp = tex
+	p.process_material = pm
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.018, 0.018)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.vertex_color_use_as_albedo = true
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_color = Color(2.0, 1.2, 0.5, 1.0)
+	quad.material = mat
+	p.draw_pass_1 = quad
+	p.position = at
+	root.add_child(p)
+
+
+func _process(_delta: float) -> void:
+	if _fires.is_empty():
+		return
+	var t: float = Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz
+	for f: Fire in _fires:
+		if not is_instance_valid(f.light):
+			continue
+		if not is_equal_approx(f.light.light_energy, f.written):
+			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
+		var ph: float = f.phase
+		var n: float = 0.5 * sin(t + ph) + 0.3 * sin(t * 1.93 + ph * 2.1 + 1.3) + 0.2 * sin(t * 3.71 + ph * 0.6 + 4.0)
+		f.light.light_energy = f.base * (1.0 + tuning.hearth_flicker_amount * n)
+		f.written = f.light.light_energy
