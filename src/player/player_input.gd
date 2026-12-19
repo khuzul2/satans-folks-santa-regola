@@ -9,6 +9,7 @@ const ACTIONS: Array[StringName] = [
 	InputActions.CEDE, InputActions.BANDAGE, InputActions.DROP_LIGHT, InputActions.TOGGLE_LIGHT,
 	InputActions.QUICK_NEXT, InputActions.QUICK_PREV,
 	InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4,
+	OffHand.ACTION_CYCLE, PlayerExecution.ACTION,
 ]
 
 const SLOT_ACTIONS: Array[StringName] = [InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4]
@@ -21,6 +22,16 @@ var _key_slot: int = 0                    # number keys 5-9 (the actions cover 1
 
 func setup(t: PlayerTuning) -> void:
 	tuning = t
+	if not InputMap.has_action(OffHand.ACTION_CYCLE):      # M2-10: cycles lantern, torch, ward and shield; the director may bind it in project.godot
+		InputMap.add_action(OffHand.ACTION_CYCLE)
+		var key: InputEventKey = InputEventKey.new()
+		key.physical_keycode = KEY_X
+		InputMap.action_add_event(OffHand.ACTION_CYCLE, key)
+	if not InputMap.has_action(PlayerExecution.ACTION):    # M2-K: the execution during Ire; also bound in project.godot
+		InputMap.add_action(PlayerExecution.ACTION)
+		var exe: InputEventKey = InputEventKey.new()
+		exe.physical_keycode = KEY_R
+		InputMap.action_add_event(PlayerExecution.ACTION, exe)
 	buffer.window_s = t.input_buffer_s
 
 

@@ -219,6 +219,44 @@ func is_alive() -> bool:
 	return body != Body.DEAD
 
 
+func is_dead() -> bool:
+	return body == Body.DEAD
+
+
+func is_staggered() -> bool:
+	return body == Body.STAGGER
+
+
+func is_down() -> bool:
+	return body == Body.KNOCKDOWN
+
+
+func is_child() -> bool:
+	return actor_def != null and actor_def.age_group == Enums.AgeGroup.CHILD
+
+
+## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
+func apply_knockback(dir: Vector3, metres: float) -> void:
+	if body == Body.DEAD or archetype.immortal:
+		return
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
+	velocity += flat * metres * archetype.shove_speed_per_m
+	if metres >= archetype.shove_knockdown_m:
+		knock_down(flat)
+	else:
+		apply_stagger(rules.stagger_duration_s * 0.5)
+
+
+## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
+func apply_fire(damage: float, dt: float) -> void:
+	if body == Body.DEAD or archetype.immortal:
+		return
+	health -= damage * dt
+	_pain_cue()
+	if health <= 0.0:
+		die(null)
+
+
 ## Alerted for good: knows where the player is.
 func aggro() -> void:
 	var t: Node3D = target()
@@ -529,6 +567,7 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
 	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
 	BloodFx.spawn_hit(at, normal, sev, kind, actor_def.age_group == Enums.AgeGroup.CHILD)
+	BloodFx.stain_at(model_root, at, sev)
 
 
 func _pain_cue() -> void:

@@ -8265,6 +8265,43 @@ _subresources={
 "slice_99/start_frame": 0,
 "slices/amount": 0
 }
+},
+"materials": {
+"cr_hen_beak": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_beak.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_beak.tres"
+},
+"cr_hen_comb": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_comb.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_comb.tres"
+},
+"cr_hen_dark": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_dark.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_dark.tres"
+},
+"cr_hen_eye": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_eye.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_eye.tres"
+},
+"cr_hen_feather": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_feather.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_feather.tres"
+},
+"cr_hen_leg": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_leg.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_leg.tres"
+},
+"cr_hen_wing": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_hen_wing.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_hen_wing.tres"
+}
 }
 }
 gltf/naming_version=2

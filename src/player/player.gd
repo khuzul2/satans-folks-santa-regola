@@ -9,6 +9,11 @@ signal mantle_started(height: float)
 signal jumped()
 signal landed(speed: float)
 signal hit_landed(info: HitInfo, result: HitResult, point: Vector3)   # one of the player's blows connected
+signal parried(info: HitInfo, result: HitResult)       # a blow was parried: the attacker must stagger for result.stagger_s
+signal blocked(info: HitInfo, result: HitResult)
+signal evaded(info: HitInfo)                           # a blow met the dodge frames
+signal struck(info: HitInfo, result: HitResult)        # a blow reached the player (after blocking)
+signal executed(target: Node, kind: StringName)        # an execution during Ire landed (deed booking listens: deed_execution_ire)
 
 @export var tuning: PlayerTuning
 @export var head: Node3D
@@ -19,6 +24,13 @@ signal hit_landed(info: HitInfo, result: HitResult, point: Vector3)   # one of t
 var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
+var off_hand: OffHand
+var wounds: PlayerWounds
+var ire: PlayerIre
+var execution: PlayerExecution
+var trail: BloodTrail
+var view_drop: float = 0.0     # metres the eye is lowered (knock-down, death); written by StateDown
+var view_roll: float = 0.0     # radians of extra head roll
 var state_id: int = PlayerFsm.Id.FREE
 var crouched: bool = false
 var sprinting: bool = false
@@ -67,7 +79,15 @@ func _ready() -> void:
 	lantern.name = "HandLantern"
 	camera.add_child(lantern)
 	lantern.setup(self, Game.state.player.lantern_lit)
+	trail = BloodTrail.new()
+	trail.name = "BloodTrail"
+	add_child(trail)
+	wounds = PlayerWounds.new(self)
+	wounds.bind_trail(trail)
+	ire = PlayerIre.new(self, wounds, trail)
+	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
+	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
 	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)
@@ -79,7 +99,16 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.DIALOGUE] = StateDialogue.new(self)
 	_states[PlayerFsm.Id.RITUAL] = StateRitual.new(self)
 	_states[PlayerFsm.Id.DOWN] = StateDown.new(self)
+	_states[PlayerFsm.Id.SHOVE] = StateShove.new(self)
+	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[state_id].enter(state_id)
+
+
+func _exit_tree() -> void:
+	if wounds != null:
+		wounds.release()
+	if ire != null:
+		ire.release()
 
 
 ## Tests: from now on this node takes commands from here instead of the devices. Held actions and
@@ -99,8 +128,22 @@ func _physics_process(delta: float) -> void:
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
-	if cmd.is_pressed(InputActions.TOGGLE_LIGHT) and state_id != PlayerFsm.Id.DOWN:
-		set_lantern_lit(not lantern.lit)
+	if state_id != PlayerFsm.Id.DOWN:
+		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
+			var held: PlayerLantern = off_hand.held_light()
+			if held != null:
+				set_lantern_lit(not held.lit)
+		if cmd.is_pressed(InputActions.DROP_LIGHT):
+			off_hand.drop_light()
+		if cmd.is_pressed(OffHand.ACTION_CYCLE):
+			off_hand.cycle()
+	off_hand.tick(delta)
+	wounds.tick(delta)
+	if state_id != PlayerFsm.Id.DOWN:
+		ire.tick(delta, cmd.is_pressed(InputActions.CEDE))
+		execution.tick()
+		if cmd.is_pressed(PlayerExecution.ACTION) and execution.can_start():
+			request_state(PlayerFsm.Id.EXECUTE)
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
@@ -153,12 +196,17 @@ func is_invulnerable() -> bool:
 ## True while the left hand holds a lit lantern: detection uses it for light level >= 0.8 and the
 ## 45 m night sight range (DetectionRules.player_light / sight_range, carries_light).
 func carries_lit_light() -> bool:
-	return lantern != null and lantern.lit
+	return off_hand != null and off_hand.carries_lit_light()
 
 
+## Lights or douses the light in the off hand (lantern or torch); the lantern's state is saved.
 func set_lantern_lit(value: bool) -> void:
-	lantern.set_lit(value)
-	Game.state.player.lantern_lit = lantern.lit
+	var held: PlayerLantern = off_hand.held_light()
+	if held == null:
+		return
+	held.set_lit(value)
+	if held == lantern:
+		Game.state.player.lantern_lit = lantern.lit
 
 
 func is_sprinting() -> bool:
@@ -220,8 +268,8 @@ func update_head(delta: float, horizontal_speed: float) -> void:
 	if feet > 0 and floor_now:
 		_emit_footstep()
 	_step_lag = move_toward(_step_lag, 0.0, tuning.step_cam_speed * delta)
-	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y + _step_lag, 0.0)
-	head.rotation.z = head_motion.roll
+	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y + _step_lag + view_drop, 0.0)
+	head.rotation.z = head_motion.roll + view_roll
 
 
 # --- body ----------------------------------------------------------------------------------------
@@ -403,3 +451,67 @@ func current_surface() -> Enums.Surface:
 			break
 		node = node.get_parent()
 	return Enums.Surface.MUD
+
+
+# --- receiving blows (the receiver contract of HitZone: defender_state, apply_hit) ------------------------------------
+
+## A value copy of the player for CombatRules.resolve (architecture.md 5.4).
+func defender_state() -> DefenderState:
+	var d: DefenderState = DefenderState.new()
+	var block: StateBlock = _states[PlayerFsm.Id.BLOCK] as StateBlock
+	d.is_player = true
+	d.wound_points = Game.state.player.wound_points
+	d.poise = wounds.poise if wounds != null else 100.0
+	d.stamina = stamina.value
+	d.blocking = state_id == PlayerFsm.Id.BLOCK
+	d.block_age_s = block.age_s if d.blocking else 99.0
+	d.parry_window_s = combat.parry_window() if combat != null else 0.18
+	d.guard = off_hand.guard_value() if off_hand != null else 0.0
+	d.invulnerable = is_invulnerable()
+	return d
+
+
+## Takes the answer of CombatRules.resolve: stamina and guard are paid, a parry opens the riposte, severity becomes wound
+## points. Attackers staggered by a parry listen to `parried` (or read HitResult.stagger_s of a PARRIED result).
+func apply_hit(info: HitInfo, result: HitResult) -> void:
+	if off_hand != null:
+		off_hand.note_combat()
+	wounds.note_combat()
+	match result.outcome:
+		Enums.HitOutcome.EVADED:
+			evaded.emit(info)
+			return
+		Enums.HitOutcome.PARRIED:
+			spend_stamina(result.stamina_cost)
+			combat.on_blocked(info.point, true)
+			parried.emit(info, result)
+			return
+		Enums.HitOutcome.BLOCKED:
+			if result.stamina_cost > 0.0:
+				spend_stamina(result.stamina_cost)
+			if result.guard_damage > 0.0:
+				off_hand.damage_guard(result.guard_damage)
+			var on_shield: bool = off_hand.holds_shield() or result.reaction == Enums.Reaction.GUARD_BREAK and off_hand.kind == OffHand.Kind.SHIELD
+			if on_shield:
+				combat.on_blocked(info.point, false)
+				Audio.play_cue(CombatCues.HIT_SHIELD_WOOD, info.point)
+			else:
+				combat.on_blocked(info.point, false)
+			blocked.emit(info, result)
+	if result.severity > 0:
+		wounds.hurt(result.severity)
+		combat.kick.impulse(Vector3(1.5, 0.0, 0.0) * float(result.severity), 1.0)
+		struck.emit(info, result)
+	wounds.react(info, result)
+
+
+## The AI calls this while it targets the player: it keeps the fight "on" (glancing wounds do not fade, the Ire prompt stays).
+func note_targeted() -> void:
+	wounds.note_combat()
+
+
+## Ire starts: a bandage in progress is dropped (no progress kept, the charge stays).
+func cancel_bandage_for_ire() -> void:
+	wounds.cancel_bandage()
+	if state_id == PlayerFsm.Id.BANDAGE:
+		request_state(PlayerFsm.Id.FREE)

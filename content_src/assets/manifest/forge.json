@@ -1347,6 +1347,91 @@
     "assets/forged/characters/humanoid_animations.res",
     "assets/forged/characters/humanoid_animations.json"
    ]
+  },
+  {
+   "id": "en_villager_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-E master_skin material of the en_villager body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_villager_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager.glb",
+   "files": [
+    "assets/forged/characters/en_villager/en_villager_albedo.png",
+    "assets/forged/characters/en_villager/en_villager_rough.png",
+    "assets/forged/characters/en_villager/en_villager_normal.png",
+    "assets/forged/characters/en_villager/en_villager_bake.json",
+    "assets/forged/materials/characters/mat_en_villager_skin.tres"
+   ]
+  },
+  {
+   "id": "en_villager_f_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-E master_skin material of the en_villager_f body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_villager_f_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_villager_f.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_villager_f.glb",
+   "files": [
+    "assets/forged/characters/en_villager_f/en_villager_f_albedo.png",
+    "assets/forged/characters/en_villager_f/en_villager_f_rough.png",
+    "assets/forged/characters/en_villager_f/en_villager_f_normal.png",
+    "assets/forged/characters/en_villager_f/en_villager_f_bake.json",
+    "assets/forged/materials/characters/mat_en_villager_f_skin.tres"
+   ]
+  },
+  {
+   "id": "en_watchman_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "M2-E master_skin material of the en_watchman body: COLOR_0 dress tint baked into UV0 with weave-free grime, skin flush, sweat-sheen roughness and a pore/fibre normal; assigned through the .glb.import remap (slot mat_en_watchman_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_watchman.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_watchman.glb",
+   "files": [
+    "assets/forged/characters/en_watchman/en_watchman_albedo.png",
+    "assets/forged/characters/en_watchman/en_watchman_rough.png",
+    "assets/forged/characters/en_watchman/en_watchman_normal.png",
+    "assets/forged/characters/en_watchman/en_watchman_bake.json",
+    "assets/forged/materials/characters/mat_en_watchman_skin.tres"
+   ]
+  },
+  {
+   "id": "creature_skin_materials",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/import/skin_materials.py",
+   "purpose": "M2-E master_skin fur, feather, horn and eye materials for the wolf, three village dogs, hen and crow; colours from the creature recipes; remap in each .glb.import; UV2 (segment 0 + wear mask) and double-sided faces written by tools/forge/creature_common.py prepare_for_skin()",
+   "recipe": "python tools/import/skin_materials.py (data: content_src/materials/skin_materials.json)",
+   "source_material": "parameters only, no source image",
+   "files": [
+    "content_src/materials/skin_materials.json",
+    "assets/forged/materials/creatures/cr_crow_beak.tres",
+    "assets/forged/materials/creatures/cr_crow_feather.tres",
+    "assets/forged/materials/creatures/cr_crow_leg.tres",
+    "assets/forged/materials/creatures/cr_crow_wing.tres",
+    "assets/forged/materials/creatures/cr_dog_dark_belly.tres",
+    "assets/forged/materials/creatures/cr_dog_dark_fur.tres",
+    "assets/forged/materials/creatures/cr_dog_eye.tres",
+    "assets/forged/materials/creatures/cr_dog_eye_white.tres",
+    "assets/forged/materials/creatures/cr_dog_grey_belly.tres",
+    "assets/forged/materials/creatures/cr_dog_grey_fur.tres",
+    "assets/forged/materials/creatures/cr_dog_nose.tres",
+    "assets/forged/materials/creatures/cr_dog_pupil.tres",
+    "assets/forged/materials/creatures/cr_dog_tan_belly.tres",
+    "assets/forged/materials/creatures/cr_dog_tan_fur.tres",
+    "assets/forged/materials/creatures/cr_hen_beak.tres",
+    "assets/forged/materials/creatures/cr_hen_comb.tres",
+    "assets/forged/materials/creatures/cr_hen_dark.tres",
+    "assets/forged/materials/creatures/cr_hen_eye.tres",
+    "assets/forged/materials/creatures/cr_hen_feather.tres",
+    "assets/forged/materials/creatures/cr_hen_leg.tres",
+    "assets/forged/materials/creatures/cr_hen_wing.tres",
+    "assets/forged/materials/creatures/cr_wolf_belly.tres",
+    "assets/forged/materials/creatures/cr_wolf_eye.tres",
+    "assets/forged/materials/creatures/cr_wolf_fur.tres",
+    "assets/forged/materials/creatures/cr_wolf_nose.tres"
+   ]
   }
  ]
 }

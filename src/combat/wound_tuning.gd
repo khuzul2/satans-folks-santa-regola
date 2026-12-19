@@ -1,0 +1,38 @@
+class_name WoundTuning
+extends Resource
+## Numbers of the player's wounds, Ire and executions that are not in CombatTuning (game-design.md 8.2, 8.3, 4).
+## Values live in content/rules/wounds.tres. Per-tier arrays are indexed by Enums.WoundTier
+## (UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD).
+
+## Camera sway of a wounded body: peak angle (deg) and rate (Hz) per tier, extra roll tilt (deg) per tier.
+@export var sway_deg: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+@export var sway_hz: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+@export var tilt_deg: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+## Seconds between blood drops on the ground per tier (0 = none): Minor "leaves blood drops", Major "steady trail".
+@export var drip_interval_s: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+@export var drip_radius_m: float = 0.09
+## Stagger and knock-down of the player.
+@export var down_s: float = 0.7
+@export var get_up_s: float = 0.5
+@export var knockdown_severity: int = 3          # a blow of this severity that staggers also knocks the player down
+@export var stagger_push_m: float = 0.0
+## Ire (game-design.md 4).
+@export var ire_offer_from_points: int = 5       # a fight is lost from this many wound points (Major) while in combat
+@export var ire_offer_hold_s: float = 6.0        # the prompt stays this long after the last blow
+@export var ire_exhausted_stamina: float = 0.0   # stamina left when the surge ends
+@export var trail_spacing_m: float = 1.4
+@export var trail_life_s: float = 60.0
+@export var trail_max_points: int = 90
+## Executions.
+@export var execute_reach_m: float = 2.3
+@export var execute_cone_deg: float = 38.0
+@export var execute_stand_m: float = 1.25        # the player steps to this distance from the target
+@export var execute_total_s: float = 1.15
+@export var execute_strike_s: float = 0.58
+@export var execute_turn_s: float = 0.28
+@export var execute_raise_pitch_deg: float = 62.0
+@export var execute_strike_pitch_deg: float = -48.0
+@export var execute_raise_lift_m: float = 0.22
+@export var execute_target_height_m: float = 1.45   # where the head of the camera aims (neck of a standing adult)
+@export var execute_axe_ids: Array[StringName] = [&"wpn_handaxe"]
+@export var execute_blood_severity: float = 1.0

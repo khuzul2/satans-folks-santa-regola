@@ -126,7 +126,7 @@ archetype("arch_wolf", 2, [], {"idle": "Idle", "walk": "Walk", "run": "Run", "st
           circle_speed=3.0, circle_flip_s=4.0, engage_range=30.0, lose_range=50.0, attack_cooldown_s=1.6,
           cooldown_jitter_s=1.2, retreat_after_hits=1, retreat_s=1.6, ragdoll=False, perception_beast=True,
           sight_cone_deg=140.0, eye_height=0.7, body_radius=0.35, body_height=0.9, cue_pain="wolf_yelp",
-          cue_death="wolf_death", cue_alert="wolf_growl", torch_hold_m=5.0, torch_hold_s=6.0, pack_flank=True,
+          cue_death="wolf_death", cue_alert="wolf_growl", torch_hold_m=5.0, trail_follow_m=30.0, torch_hold_s=6.0, pack_flank=True,
           lunge_from_m=2.8, knockdown_s=1.6, hit_flesh_cue="wolf_bite")
 
 actor("en_dummy", scene="res://scenes/actors/en_dummy.tscn", brain="dummy", combat_profile="en_dummy", health=120.0,

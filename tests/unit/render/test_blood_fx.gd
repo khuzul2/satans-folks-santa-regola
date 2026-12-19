@@ -14,9 +14,13 @@ func before_each() -> void:
 	_root.add_child(_box(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0)))
 	_root.add_child(_box(Vector3(20.0, 3.5, 0.0), Vector3(8.0, 0.4, 8.0)))
 	_fx = BloodFx.ensure(_root)
+	# ensure() may hand back a BloodFx an earlier test left in the tree, under whatever weather that test set:
+	# tests start dry, and the ones about rain set rain_override themselves.
+	_fx.rain_override = 0.0
 
 
 func after_each() -> void:
+	_fx.rain_override = -1.0
 	_root.queue_free()
 
 
@@ -102,6 +106,9 @@ func test_damp_ground_is_not_rain() -> void:
 
 func test_hit_leaves_decals_on_the_ground_and_children_leave_none() -> void:
 	await _tree.physics_frame
+	# Earlier tests in this worker may have left droplets in flight: start from an empty pool.
+	_fx.simulate(2.0)
+	_fx.clear_decals()
 	BloodFx.spawn_hit(Vector3(-5.0, 1.0, 0.0), Vector3.UP, 1.0, BloodFx.Kind.SLASH, true)
 	_fx.simulate(2.0)
 	assert_eq(_fx.decal_count(), 0, "a child leaves nothing")
@@ -149,3 +156,169 @@ func test_master_world_weapons_take_blood() -> void:
 	_root.add_child(mi)
 	BloodFx.stain(mi, 0.5)
 	assert_almost(_fx.stain_amount(mi), 0.5, 0.0001)
+
+
+# ---- M2-I: wounds, dried colour, opt-out, rain on actors
+func _skin_at(pos: Vector3) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = SkinTestBody.build()
+	mi.material_override = SkinMaterial.make()
+	mi.position = pos
+	_root.add_child(mi)
+	return mi
+
+
+func _vec4(mi: MeshInstance3D, key: StringName) -> Vector4:
+	var raw: Variant = mi.get_instance_shader_parameter(key)
+	if raw == null:
+		return Vector4.ZERO   # never written
+	var v: Vector4 = raw
+	return v
+
+
+func test_stain_at_writes_a_splat_in_model_space() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 3.0))
+	BloodFx.stain_at(mi, Vector3(-5.0, 1.2, 3.1), 0.5)
+	assert_eq(_fx.splat_count(mi), 1)
+	var w: Vector4 = _vec4(mi, &"wound_a")
+	assert_almost(w.x, 0.0, 0.0001, "model x = world x minus the mesh position")
+	assert_almost(w.y, 1.2, 0.0001)
+	assert_almost(w.z, 0.1, 0.0001)
+	assert_true(w.w > _fx.tuning.splat_radius_min_m and w.w < _fx.tuning.splat_radius_max_m, "radius from the amount: %f" % w.w)
+	assert_almost(_param(mi, &"blood_amount"), 0.5, 0.0001, "stain_at also adds the amount")
+
+
+func test_splats_cap_at_four_and_close_wounds_merge() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	for i: int in range(6):
+		BloodFx.stain_at(mi, Vector3(-5.0, 0.4 + float(i) * 0.2, 0.1), 0.1)
+	assert_eq(_fx.splat_count(mi), 4, "four slots, the oldest is recycled")
+	var before: int = _fx.splat_count(mi)
+	BloodFx.stain_at(mi, Vector3(-5.0, 1.4, 0.1), 0.1)
+	assert_eq(_fx.splat_count(mi), before, "a wound on top of another feeds it")
+
+
+func test_splat_run_ages_and_stops_growing() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	BloodFx.stain_at(mi, Vector3(-5.0, 1.2, 0.1), 0.5)
+	assert_almost(_vec4(mi, &"wound_age").x, 0.0, 0.0001)
+	_fx.simulate(10.0)
+	assert_true(_vec4(mi, &"wound_age").x > 9.0)
+	_fx.simulate(60.0)
+	assert_almost(_vec4(mi, &"wound_age").x, _fx.tuning.splat_run_s, 0.5)
+
+
+func test_stain_without_a_point_adds_no_splat() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	BloodFx.stain(mi, 0.6)
+	assert_eq(_fx.splat_count(mi), 0)
+	assert_almost(_vec4(mi, &"wound_a").w, 0.0, 0.0001)
+
+
+func test_stain_at_on_a_world_material_only_takes_the_amount() -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.material_override = MakeWorldMaterial.make("", {})
+	_root.add_child(mi)
+	BloodFx.stain_at(mi, Vector3.ZERO, 0.4)
+	assert_almost(_fx.stain_amount(mi), 0.4, 0.0001)
+	assert_eq(_fx.splat_count(mi), 0)
+
+
+## Default of a `uniform vec3 name ... = vec3(r, g, b)` line in blood.gdshaderinc, as a linear colour.
+func _inc_color(key: String) -> Color:
+	var re: RegEx = RegEx.create_from_string("uniform vec3 " + key + " [^=]*= vec3\\(([^)]*)\\)")
+	var m: RegExMatch = re.search(FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc"))
+	assert_not_null(m, key)
+	if m == null:
+		return Color.BLACK
+	var parts: PackedStringArray = m.get_string(1).split(",")
+	return Color(parts[0].to_float(), parts[1].to_float(), parts[2].to_float())
+
+
+func test_dried_blood_is_maroon_brown_not_grey() -> void:
+	for key: String in ["blood_dry_color", "blood_dry_thin_color"]:
+		var c: Color = _inc_color(key)
+		assert_true(c.r > c.g * 3.0 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
+		var luma: float = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+		assert_true(luma > 0.015 and luma < 0.09, "%s not black, not light: %f" % [key, luma])
+	var wet: Color = _inc_color("blood_wet_color")
+	assert_true(wet.r > wet.g * 20.0, "fresh blood is deep red")
+
+
+func test_beaks_and_eyes_opt_out_of_blood() -> void:
+	var dir: String = "res://assets/forged/materials/creatures/"
+	var checked: int = 0
+	for f: String in DirAccess.get_files_at(dir):
+		if not f.ends_with(".tres"):
+			continue
+		var m: ShaderMaterial = load(dir + f) as ShaderMaterial
+		var raw: Variant = m.get_shader_parameter(&"blood_mask_scale")
+		var v: float = 1.0
+		if raw != null:
+			v = raw
+		if f.contains("eye") or f.contains("pupil") or f.contains("beak"):
+			assert_almost(v, 0.0, 0.0001, f + " takes no blood")
+			checked += 1
+		else:
+			assert_almost(v, 1.0, 0.0001, f + " takes blood")
+	assert_true(checked >= 6, "eye and beak materials found: %d" % checked)
+
+
+func test_rain_washes_fresh_blood_off_an_actor_outdoors_not_indoors() -> void:
+	await _tree.physics_frame
+	var out_mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	var in_mi: MeshInstance3D = _skin_at(Vector3(20.0, 0.0, 0.0))
+	await _tree.physics_frame
+	BloodFx.stain_at(out_mi, Vector3(-5.0, 1.2, 0.1), 0.8)
+	BloodFx.stain_at(in_mi, Vector3(20.0, 1.2, 0.1), 0.8)
+	_fx.rain_override = 0.0
+	_fx.simulate(60.0)
+	assert_almost(_fx.stain_amount(out_mi), 0.8, 0.0001, "no rain, no wash")
+	_fx.rain_override = 1.0
+	_fx.simulate(30.0)
+	var out_left: float = _fx.stain_amount(out_mi)
+	assert_true(out_left < 0.8 and out_left > 0.2, "slowly: %f" % out_left)
+	assert_almost(_fx.stain_amount(in_mi), 0.8, 0.0001, "indoors the blood stays")
+	_fx.simulate(200.0)
+	assert_almost(_fx.stain_amount(out_mi), 0.0, 0.0001, "gone outdoors")
+	assert_eq(_fx.splat_count(out_mi), 0, "its splats go with it")
+	assert_almost(_param(out_mi, &"blood_amount"), 0.0, 0.0001)
+	assert_almost(_fx.stain_amount(in_mi), 0.8, 0.0001)
+	assert_eq(_fx.splat_count(in_mi), 1)
+
+
+func test_damp_is_not_rain_for_actors_and_dried_blood_washes_slower() -> void:
+	await _tree.physics_frame
+	var fresh: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	var old: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 6.0))
+	var young: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, -6.0))
+	await _tree.physics_frame
+	BloodFx.stain(fresh, 0.8)
+	_fx.rain_override = 0.3
+	_fx.simulate(300.0)
+	assert_almost(_fx.stain_amount(fresh), 0.8, 0.0001, "damp washes nothing")
+	BloodFx.stain(old, 0.8)
+	_fx.rain_override = 0.0
+	_fx.simulate(250.0)   # old is dried now
+	BloodFx.stain(young, 0.8)
+	_fx.rain_override = 1.0
+	var a0: float = _fx.stain_amount(old)
+	_fx.simulate(10.0)
+	var dried_loss: float = a0 - _fx.stain_amount(old)
+	var fresh_loss: float = 0.8 - _fx.stain_amount(young)
+	assert_true(dried_loss > 0.0 and dried_loss < fresh_loss * 0.6, "dried %f vs fresh %f" % [dried_loss, fresh_loss])
+
+
+func test_droplets_are_matte_streaks_without_glow() -> void:
+	var spurt: GPUParticles3D = _fx.get_node("Burst0/Spurt") as GPUParticles3D
+	var mesh: CylinderMesh = spurt.draw_pass_1 as CylinderMesh
+	assert_not_null(mesh, "streak mesh, not a sphere")
+	assert_true(mesh.height > mesh.top_radius * 2.0 * 1.5, "longer than wide")
+	var mat: StandardMaterial3D = mesh.material as StandardMaterial3D
+	assert_false(mat.emission_enabled, "no emission")
+	assert_almost(mat.metallic_specular, 0.0, 0.0001, "no specular glint")
+	var proc: ParticleProcessMaterial = spurt.process_material as ParticleProcessMaterial
+	assert_true(proc.particle_flag_align_y, "stretched along the velocity")
+	assert_true(spurt.lifetime <= 0.5, "short-lived")
+	assert_true(proc.gravity.y <= -12.0, "falls fast")

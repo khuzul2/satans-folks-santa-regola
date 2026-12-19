@@ -3,7 +3,8 @@
 Not run by itself. Blender 5.3 Python only. Everything is deterministic.
 
 Conventions: Blender Z up, creature faces +Y (the glTF exporter makes that Godot -Z), origin on the ground at the middle of
-the feet. Forged files are in metres. Materials are flat PBR for now (named cr_*): swap for master_skin when RENDER lands it.
+the feet. Forged files are in metres. Materials in the glb are flat PBR slots named cr_*; Godot replaces them with master_skin through the import remap
+(content_src/materials/skin_materials.json, tools/import/skin_materials.py). prepare_for_skin() makes the meshes fit master_skin.
 """
 from __future__ import annotations
 
@@ -50,6 +51,45 @@ def make_material(name: str, colour: str, rough: float = 0.9, double: bool = Fal
 
 
 # ------------------------------------------------------------------------------------------------ actions
+def prepare_for_skin(mesh_obj: bpy.types.Object) -> dict:
+    """Make a creature mesh fit master_skin (architecture.md 6.4, shaders/master_skin.gdshader).
+
+    master_skin is opaque and culls back faces, so single-sided materials (wings, comb: use_backface_culling False) get a reversed
+    duplicate of every face. UV2 is written in Godot terms (the exporter flips V, so Blender stores 1 - y): x = 0.5 / 16 (segment 0,
+    never hidden), y = a wear and blood mask 0..0.9 that is high on legs, belly and the lower body and low on the back.
+    """
+    me = mesh_obj.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    double_idx = {i for i, m in enumerate(me.materials) if m is not None and not m.use_backface_culling}
+    flip = [f for f in bm.faces if f.material_index in double_idx]
+    if flip:
+        res = bmesh.ops.duplicate(bm, geom=flip)
+        dup = [g for g in res["geom"] if isinstance(g, bmesh.types.BMFace)]
+        bmesh.ops.reverse_faces(bm, faces=dup)
+        for f in dup:
+            f.smooth = False
+        for f in flip:
+            f.smooth = False
+    bm.normal_update()
+    lo_z = min(v.co.z for v in bm.verts)
+    hi_z = max(v.co.z for v in bm.verts)
+    span = max(hi_z - lo_z, 1e-6)
+    uv0 = bm.loops.layers.uv.verify()
+    uv2 = bm.loops.layers.uv.get("UV2") or bm.loops.layers.uv.new("UV2")
+    for f in bm.faces:
+        for lo in f.loops:
+            c = lo.vert.co
+            h = (c.z - lo_z) / span
+            wob = 0.5 + 0.5 * math.sin(c.x * 61.0 + c.y * 47.0 + c.z * 83.0)
+            y = max(0.0, min(0.9, 0.10 + 0.62 * (1.0 - h) ** 1.4 + 0.14 * wob))
+            lo[uv2].uv = (0.5 / 16.0, 1.0 - y)
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    return {"double_sided_faces_duplicated": len(flip), "uv_layers": [u.name for u in me.uv_layers]}
+
+
 def fcurves_of(act: bpy.types.Action) -> list:
     if hasattr(act, "fcurves"):
         return list(act.fcurves)

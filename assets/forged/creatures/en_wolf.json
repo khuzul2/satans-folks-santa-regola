@@ -19,7 +19,7 @@
     ]
   },
   "budget_triangles": 2000,
-  "bytes": 674584,
+  "bytes": 740212,
   "clips": {
     "Attack": {
       "frames": 32,
@@ -94,7 +94,7 @@
   "file": "assets/forged/creatures/en_wolf.glb",
   "fps": 24,
   "id": "en_wolf",
-  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "material_note": "slots cr_* are replaced by master_skin materials in the .glb.import remap (content_src/materials/skin_materials.json); UV2 = segment 0 + wear mask",
   "materials": [
     "cr_wolf_fur",
     "cr_wolf_nose",
@@ -102,6 +102,13 @@
     "cr_wolf_eye"
   ],
   "scale_applied": 0.35318,
+  "skin_prep": {
+    "double_sided_faces_duplicated": 0,
+    "uv_layers": [
+      "Float2",
+      "UV2"
+    ]
+  },
   "source": "assets/library/quaternius-animated-animals/models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_wolf_rigged-animated.glb",
   "triangles": 1962,
   "units": "metres, Y up, forward -Z (Godot), origin at the feet",

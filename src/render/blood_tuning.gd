@@ -24,6 +24,11 @@ extends Resource
 @export var spurt_count_max: int = 30
 @export var spurt_speed_min: float = 2.0
 @export var spurt_speed_max: float = 5.0
+@export var spurt_life_s: float = 0.4                 # a droplet lives this long (short: it falls fast, then the decal takes over)
+@export var drip_life_s: float = 0.9
+@export var mist_life_s: float = 0.5
+@export var particle_gravity: float = 16.0             # m/s2 pulling spurts and drips down (faster than real: reads as heavy liquid)
+@export var droplet_streak: float = 3.0                # length / width of a droplet streak along its velocity
 @export var spurt_spread_deg: float = 24.0
 @export var mist_count_min: int = 6
 @export var mist_count_max: int = 38
@@ -42,3 +47,14 @@ extends Resource
 # ---- stains on skin, cloth and weapons
 @export var max_stained: int = 128
 @export var stain_max_amount: float = 1.0
+
+# ---- wounds on skin and cloth (BloodFx.stain_at, master_skin splats)
+@export var splat_radius_min_m: float = 0.05           # a light hit
+@export var splat_radius_max_m: float = 0.2            # a heavy one (amount 1.0)
+@export var splat_reach_m: float = 0.3                 # a mesh takes a splat when the point is within this of its bounds
+@export var splat_merge_m: float = 0.06                # a new wound this close to an old one feeds it instead of taking a slot
+@export var splat_run_s: float = 25.0                  # the run-down keeps lengthening for this long
+@export var actor_wash_full_rain_s: float = 90.0       # seconds of full rain until fresh blood is off an exposed actor
+@export var actor_wash_dried_k: float = 0.25           # dried blood washes at this fraction of the rate
+@export var actor_shelter_check_s: float = 3.0         # an upward ray this often per stained actor
+@export var actor_shelter_ray_m: float = 6.0

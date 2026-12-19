@@ -11,6 +11,23 @@ var _torch_left_s: float = -1.0
 var _torch_off_s: float = 0.0
 
 
+## Nobody in sight: a wolf follows the player's blood trail (game-design.md 8.6) toward the freshest drop it can smell.
+func _tick_idle(delta: float) -> void:
+	super._tick_idle(delta)
+	if state != S.IDLE or arch.trail_follow_m <= 0.0:
+		return
+	var trail: BloodTrail = actor.get_tree().get_first_node_in_group(&"blood_trail") as BloodTrail
+	if trail == null:
+		return
+	var next: Vector3 = trail.newest_near(actor.global_position, arch.trail_follow_m)
+	if next == BloodTrail.NONE:
+		return
+	actor.go_to(next, arch.walk_speed * 1.6)
+	actor.turn_toward(next, delta, 1.0)
+	if actor.global_position.distance_to(next) < 1.5:
+		actor.perception.alert_to(next)         # it found the one who bled
+
+
 func _tick_approach(delta: float) -> void:
 	if _torch_hold(delta):
 		return

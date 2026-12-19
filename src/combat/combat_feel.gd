@@ -48,6 +48,8 @@ extends Resource
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
 @export var lantern_grip: Vector3 = Vector3(0.0, 0.11, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
+@export var held_metallic_mult: float = 0.4       # held metal is less mirror-like, so that a lantern lights it
+@export var lantern_handle_dir: Vector3 = Vector3(0.0, 0.0, -1.0)   # the bail of the lantern runs across the view: the fingers wrap it
 @export var draw_s: float = 0.32                  # raising a drawn weapon
 @export var draw_drop_m: float = 0.55
 
@@ -63,3 +65,32 @@ extends Resource
 @export var bob_hz_per_ms: float = 0.55           # footfalls per second per m/s of ground speed
 @export var breathe_m: float = 0.002
 @export var breathe_hz: float = 0.23
+
+@export_group("Defence")
+@export var block_move_factor: float = 0.5        # walking speed while guarding or shoving
+@export var guard_raise_s: float = 0.09           # the weapon comes up into the guard
+@export var guard_pos: Vector3 = Vector3(0.10, -0.16, -0.42)    # grip frame, camera space (right hand)
+@export var guard_pos_two_hand: Vector3 = Vector3(0.0, -0.20, -0.40)
+@export var guard_roll_deg: float = 32.0          # the tip leans across the body
+@export var guard_roll_two_hand_deg: float = 80.0
+@export var guard_pitch_deg: float = -16.0
+@export var block_kick: Vector3 = Vector3(0.7, 0.0, -0.9)
+@export var parry_kick: Vector3 = Vector3(1.2, 0.5, -1.6)
+@export var parry_flash_energy: float = 9.0
+@export var parry_flash_s: float = 0.14
+@export var parry_flash_range: float = 3.5
+@export var shove_windup_s: float = 0.10
+@export var shove_active_s: float = 0.10
+@export var shove_recover_s: float = 0.24
+@export var shove_reach_m: float = 0.85
+@export var shove_radius_m: float = 0.55
+@export var shove_push_m: float = 1.2
+@export var shove_wall_m: float = 0.9
+@export var shove_edge_m: float = 0.9
+@export var shove_edge_drop_m: float = 1.3
+@export var shove_hand_travel: Vector3 = Vector3(0.0, 0.06, -0.34)   # how far the off-hand thrusts (camera space)
+
+@export_group("Blood")
+@export var blood_damage_full: float = 60.0       # damage that counts as a full-severity wound
+@export var blood_severity_min: float = 0.15
+@export var blood_stain_mult: float = 0.45        # stain on the weapon per unit of severity

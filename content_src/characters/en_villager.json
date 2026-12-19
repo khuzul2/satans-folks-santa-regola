@@ -1,10 +1,19 @@
 {
   "id": "en_villager",
-  "role": "M2 enemy body until the humanoid forge (M1-04) lands. Plain male villager: tunic, hose, boots.",
+  "role": "M2 enemy body: grim male villager. Belted tunic with a ragged skirt, rolled cuffs, leg wraps, turnshoes, felt cap over cropped hair, pouch.",
   "body": "male",
-  "target_triangles": 2500,
-  "colours": {"skin": "#8C7566", "tunic": "#5B4A38", "hose": "#3A3631", "boots": "#2A211B", "sleeve": "#5B4A38"},
-  "tunic_hem_z": 0.66,
-  "boot_top_z": 0.34,
-  "hood": null
+  "seed": 3,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {"skin": "#8C7566", "tunic": "#5B4A38", "shirt": "#8A8068", "sleeve": "#5B4A38", "cuff": "#6A6248", "hose": "#3A3631",
+             "wrap": "#6B5C44", "shoes": "#2A211B", "hair": "#2E2620", "belt": "#241C16", "buckle": "#4A4A44", "pouch": "#3A2A1C", "cap": "#4A3E30"},
+  "tunic": {"belt_z": 1.0, "hem_z": 0.62, "offset_m": 0.026, "blouse_m": 0.04, "sleeve_offset_m": 0.024, "cuff_roll_m": 0.012,
+            "fold_m": 0.012, "skirt_flare_m": 0.03, "skirt_fold_m": 0.03, "skirt_ragged_m": 0.04, "trunk_smooth": 6},
+  "legs": {"shoe_top_z": 0.10, "wrap_top_z": 0.34, "toe_m": 0.03},
+  "head": {"type": "cap"},
+  "belt": {"pouch": true, "scabbard": false},
+  "apron": null,
+  "tabard": null,
+  "face": {"stubble": 0.6, "brow": 0.7, "sockets": 0.7, "age": 0.5},
+  "texture": {"patches": 3, "stains": 0.6, "soot": 0.25, "sweat": 0.5}
 }

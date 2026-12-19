@@ -19,7 +19,7 @@
     ]
   },
   "budget_triangles": 200,
-  "bytes": 49236,
+  "bytes": 55732,
   "clips": {
     "Fly": {
       "frames": 12,
@@ -46,13 +46,20 @@
   "fps": 24,
   "id": "en_crow",
   "length_m_target": 0.45,
-  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "material_note": "slots cr_* are replaced by master_skin materials in the .glb.import remap (content_src/materials/skin_materials.json); UV2 = segment 0 + wear mask",
   "materials": [
     "cr_crow_feather",
     "cr_crow_beak",
     "cr_crow_wing",
     "cr_crow_leg"
   ],
-  "triangles": 107,
+  "skin_prep": {
+    "double_sided_faces_duplicated": 5,
+    "uv_layers": [
+      "Float2",
+      "UV2"
+    ]
+  },
+  "triangles": 120,
   "units": "metres, Y up, forward -Z (Godot), origin at the feet"
 }

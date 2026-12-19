@@ -119,6 +119,10 @@ func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
 	_watch_swings(delta)
+	if state != S.IDLE and state != S.FLEE and state != S.COWER and state != S.DISABLED:
+		var player: Node3D = _target()
+		if player != null and player.has_method(&"note_targeted"):
+			player.call(&"note_targeted")                 # keeps the player's wounds and the Ire offer alive
 	match state:
 		S.IDLE:
 			_tick_idle(delta)

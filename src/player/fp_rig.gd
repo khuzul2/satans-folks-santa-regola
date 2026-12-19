@@ -12,8 +12,10 @@ const MATERIALS: Dictionary[String, String] = {
 	"held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
-const DEFAULT_HAND: StringName = &"l"
-const OFF_HAND: StringName = &"r"
+## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
+## the viewer's right (the model is turned half round, see FpArms.setup).
+const DEFAULT_HAND: StringName = &"r"
+const OFF_HAND: StringName = &"l"
 
 var feel: CombatFeel
 var arms: FpArms
@@ -27,6 +29,8 @@ var sway: ViewSway
 var pose: Transform3D = Transform3D.IDENTITY      # grip frame of the move, camera space, before the layers
 var final_pose: Transform3D = Transform3D.IDENTITY
 var lantern: Node3D                # the off hand holds this when the weapon is one-handed
+var off_item: Node3D               # whatever else the off hand carries (shield, ward); wins over the lantern
+var off_item_grip: Vector3 = Vector3.ZERO     # where the hand takes it, from its origin (camera space)
 var layers_on: bool = true
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
@@ -120,9 +124,24 @@ func _dress(node: Node) -> void:
 				var src: Material = mi.mesh.surface_get_material(s)
 				var key: String = src.resource_name if src != null else ""
 				if MATERIALS.has(key):
-					mi.set_surface_override_material(s, load(MAT_DIR + MATERIALS[key]) as Material)
+					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
 	for c: Node in node.get_children():
 		_dress(c)
+
+
+## The forged kit material, tuned for a hand-held piece in firelight: warmer, less mirror-dark metal, so a lantern at arm's
+## length lights it (the kit values are for the world, where a metallic sword against a night sky reads as a blue cut-out).
+func _kit(file: String) -> Material:
+	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
+	var tint: Variant = m.get_shader_parameter(&"tint")
+	if tint is Color:
+		var c: Color = tint
+		m.set_shader_parameter(&"tint", Color(c.r * 1.25 + 0.06, c.g * 1.1 + 0.03, c.b * 0.85))
+	var metal: Variant = m.get_shader_parameter(&"metallic")
+	if metal is float:
+		var mv: float = metal
+		m.set_shader_parameter(&"metallic", mv * feel.held_metallic_mult)
+	return m
 
 
 ## A landed blow throws the weapon back.
@@ -188,7 +207,7 @@ func _shoulder_cam(s: StringName) -> Vector3:
 
 
 func _pole_world(s: StringName) -> Vector3:
-	var p: Vector3 = feel.pole_left if s == DEFAULT_HAND else feel.pole_right
+	var p: Vector3 = feel.pole_left if s == &"l" else feel.pole_right
 	return global_transform.basis * p
 
 
@@ -200,12 +219,17 @@ func _aim_arms() -> void:
 		var off_pos: Vector3 = grip_off.global_position
 		arms.aim(OFF_HAND, off_pos, tip_dir, _pole_world(OFF_HAND), 1.0)
 		return
+	if off_item != null and off_item.is_inside_tree() and off_item.visible:
+		arms.aim(OFF_HAND, off_item.global_position + global_transform.basis * off_item_grip, global_transform.basis.y,
+			_pole_world(OFF_HAND), 0.85)
+		return
 	if lantern != null and lantern.is_inside_tree():
-		arms.aim(OFF_HAND, lantern.global_position + global_transform.basis * feel.lantern_grip, global_transform.basis.y,
+		var handle: Vector3 = global_transform.basis * feel.lantern_handle_dir
+		arms.aim(OFF_HAND, lantern.global_position + global_transform.basis * feel.lantern_grip, handle.normalized(),
 			_pole_world(OFF_HAND), 0.8)
 		return
-	var rest: Vector3 = global_transform * feel.rest_hand_right
-	arms.aim(OFF_HAND, rest, global_transform.basis * Vector3(0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)
+	var rest: Vector3 = global_transform * feel.rest_hand_left
+	arms.aim(OFF_HAND, rest, global_transform.basis * Vector3(-0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)
 
 
 ## World-space frame of the blade box (grip frame of the weapon).

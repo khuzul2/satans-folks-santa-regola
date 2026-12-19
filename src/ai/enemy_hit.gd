@@ -45,4 +45,6 @@ static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTun
 		info.from_behind = behind
 	var result: HitResult = CombatRules.resolve(info, state, rules)
 	target.call(&"apply_hit", info, result)
+	if result.outcome == Enums.HitOutcome.PARRIED and attacker != null and attacker.has_method(&"apply_stagger"):
+		attacker.call(&"apply_stagger", maxf(result.stagger_s, 0.1))      # a parried blow throws the attacker off
 	return result

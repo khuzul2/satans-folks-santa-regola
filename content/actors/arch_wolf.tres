@@ -55,6 +55,7 @@ cue_pain = &"wolf_yelp"
 cue_death = &"wolf_death"
 cue_alert = &"wolf_growl"
 torch_hold_m = 5.0
+trail_follow_m = 30.0
 torch_hold_s = 6.0
 pack_flank = true
 lunge_from_m = 2.8

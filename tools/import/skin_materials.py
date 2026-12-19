@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""skin_materials.py (M2-E): master_skin materials for the forged bodies and creatures, and the import remap that assigns them.
+
+Usage: python tools/import/skin_materials.py [--check]
+Reads content_src/materials/skin_materials.json and the creature recipes in content_src/models/creatures. Writes
+  assets/forged/materials/characters/mat_<id>_skin.tres     (albedo_tex + roughness_tex baked by tools/forge/bake_body_albedo.py)
+  assets/forged/materials/creatures/<cr_name>.tres          (tint = the recipe colour, fur / feather / horn / eye parameters)
+and sets _subresources in assets/forged/{characters/<id>/<id>,creatures/<id>}.glb.import so the .glb keeps its slot name
+(mat_<id>_plain, cr_*) and Godot swaps in the external material. Idempotent and deterministic; --check exits 1 when a file would change.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+SRC = ROOT / "content_src" / "materials" / "skin_materials.json"
+MAT_DIR = ROOT / "assets" / "forged" / "materials"
+CHARS = ROOT / "assets" / "forged" / "characters"
+CREAT = ROOT / "assets" / "forged" / "creatures"
+
+
+def color(hexs: str) -> str:
+    h = hexs.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+    return "Color(%.4f, %.4f, %.4f, 1)" % (r, g, b)
+
+
+def num(v: object) -> str:
+    return ("%.3f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
+
+
+def tres(name: str, shader: str, hatch: str, textures: dict[str, str], params: dict, tint: str | None) -> str:
+    ext = [("Shader", shader), ("Texture2D", hatch)] + [("Texture2D", p) for p in textures.values()]
+    lines = ["[gd_resource type=\"ShaderMaterial\" load_steps=%d format=3]" % (len(ext) + 1), ""]
+    for i, (typ, path) in enumerate(ext, 1):
+        lines.append('[ext_resource type="%s" path="%s" id="%d"]' % (typ, path, i))
+    lines += ["", "[resource]", 'resource_name = "%s"' % name, 'shader = ExtResource("1")', 'shader_parameter/tex_hatch = ExtResource("2")']
+    for i, key in enumerate(textures, 3):
+        lines.append('shader_parameter/%s = ExtResource("%d")' % (key, i))
+    if tint:
+        lines.append("shader_parameter/tint = " + tint)
+    for k in sorted(params):
+        lines.append("shader_parameter/%s = %s" % (k, num(params[k])))
+    return "\n".join(lines) + "\n"
+
+
+def remap_text(old: str, mapping: dict[str, str]) -> str:
+    """Adds the external-material remap to _subresources without touching what is already there (creature imports hold animation settings)."""
+    if all(('"%s"' % p) in old for p in mapping.values()):
+        return old
+    body = ",\n".join('"%s": {\n"use_external/enabled": true,\n"use_external/path": "%s"\n}' % (k, mapping[k]) for k in sorted(mapping))
+    block = '"materials": {\n%s\n}' % body
+    if "_subresources={}" in old:
+        return old.replace("_subresources={}", "_subresources={\n%s\n}" % block, 1)
+    if '\n"materials": {' in old:
+        raise RuntimeError("a materials remap exists but differs: edit the import file by hand")
+    if "_subresources={\n" not in old:
+        raise RuntimeError("no _subresources in import file")
+    return old.replace("_subresources={\n", "_subresources={\n%s,\n" % block, 1)
+
+
+def main() -> int:
+    check = "--check" in sys.argv
+    cfg = json.loads(SRC.read_text(encoding="utf-8"))
+    out: dict[Path, str] = {}
+    shader, hatch = cfg["shader"], cfg["hatch"]
+    # bodies
+    b = cfg["bodies"]
+    for cid in b["ids"]:
+        params = dict(b["params"])
+        params.update(b.get("per_id", {}).get(cid, {}))
+        rel = "res://assets/forged/materials/characters/mat_%s_skin.tres" % cid
+        tex = {"albedo_tex": "res://assets/forged/characters/%s/%s_albedo.png" % (cid, cid),
+               "roughness_tex": "res://assets/forged/characters/%s/%s_rough.png" % (cid, cid),
+               "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid)}
+        out[MAT_DIR / "characters" / ("mat_%s_skin.tres" % cid)] = tres("mat_%s_skin" % cid, shader, hatch, tex, params, None)
+        imp = CHARS / cid / (cid + ".glb.import")
+        out[imp] = remap_text(imp.read_text(encoding="utf-8"), {b["glb_material_template"].format(id=cid): rel})
+    # creatures
+    c = cfg["creatures"]
+    for rid in c["recipes"]:
+        r = json.loads((ROOT / "content_src" / "models" / "creatures" / (rid + ".json")).read_text(encoding="utf-8"))
+        mats: dict[str, tuple[str, float]] = {}
+        if "palette" in r:
+            kind = r["kind"]
+            for key, col in r["palette"].items():
+                nm = "cr_%s_%s" % (kind, key)
+                mats[nm] = (col, c["bird_rough"][nm])
+        else:
+            for spec in r["materials"].values():
+                mats[spec["name"]] = (spec["colour"], spec.get("rough", 0.9))
+        mapping: dict[str, str] = {}
+        for nm, (col, rough) in sorted(mats.items()):
+            tail = nm.split("_")[-1]
+            if nm.endswith("_eye_white"):
+                tail = "eye_white"
+            cls = c["class_of"].get(tail)
+            if cls is None:
+                raise RuntimeError("no class for " + nm)
+            params = dict(c["classes"][cls])
+            params["roughness"] = float(rough)
+            if tail in c.get("no_blood_tails", []):
+                params["blood_mask_scale"] = 0.0   # beaks and eyes never take blood (a glint on them looks wrong)
+            path = MAT_DIR / "creatures" / (nm + ".tres")
+            text = tres(nm, shader, hatch, {}, params, color(col))
+            if path in out and out[path] != text:
+                raise RuntimeError("material %s differs between recipes" % nm)
+            out[path] = text
+            mapping[nm] = "res://assets/forged/materials/creatures/%s.tres" % nm
+        imp = CREAT / (rid + ".glb.import")
+        out[imp] = remap_text(imp.read_text(encoding="utf-8"), mapping)
+    changed = 0
+    for path, text in sorted(out.items()):
+        if not path.exists() or path.read_text(encoding="utf-8") != text:
+            changed += 1
+            if not check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8", newline="\n")
+    print("skin_materials: %d files, %d %s" % (len(out), changed, "would change" if check else "written"))
+    return 1 if (check and changed) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

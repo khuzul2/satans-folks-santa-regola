@@ -6,7 +6,7 @@
 //   UV2.y 0.0..0.9 = wear and blood mask; UV2.y = 1.0 + (partner + 0.5) / 16 = a stump cap of this segment that faces
 //   segment `partner`.
 // Instance uniforms: severed_mask (bit n = segment n hidden), keep_only (0 = off; else only these bits stay), blood_amount,
-// blood_dry. A hidden vertex collapses to the origin (degenerate triangles). A cap collapses unless its partner is hidden.
+// blood_dry, wound_a..wound_d (xyz model position, w radius; BloodFx.stain_at) and wound_age (seconds, x..w). A hidden vertex collapses to the origin (degenerate triangles). A cap collapses unless its partner is hidden.
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
@@ -18,6 +18,11 @@ global uniform float g_wetness;
 
 instance uniform int severed_mask = 0;
 instance uniform int keep_only = 0;
+instance uniform vec4 wound_a = vec4(0.0);
+instance uniform vec4 wound_b = vec4(0.0);
+instance uniform vec4 wound_c = vec4(0.0);
+instance uniform vec4 wound_d = vec4(0.0);
+instance uniform vec4 wound_age = vec4(0.0);
 
 group_uniforms base;
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -32,6 +37,7 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 
 uniform float specular : hint_range(0.0, 1.0) = 0.4;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
 uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+uniform bool use_vertex_tint = false;   // multiply by COLOR.rgb (bodies forged with COLOR_0 can skip the albedo bake)
 group_uniforms;
 
 group_uniforms skin;
@@ -47,6 +53,7 @@ group_uniforms;
 
 varying float v_wear;
 varying float v_cap;
+varying vec3 v_tint;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying vec3 v_world_n;
@@ -73,6 +80,7 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	}
 	v_cap = cap ? 1.0 : 0.0;
+	v_tint = COLOR.rgb;
 	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
@@ -92,6 +100,9 @@ void fragment() {
 	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
 
 	vec3 albedo = texture(albedo_tex, UV).rgb * tint.rgb;
+	if (use_vertex_tint) {
+		albedo *= v_tint;
+	}
 	float l = luma3(albedo);
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
 	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
@@ -115,10 +126,15 @@ void fragment() {
 		metal = 0.0;
 	}
 
-	// blood on skin and clothes (coverage pulled to the wounded zones by the mask)
-	float mask = v_cap > 0.5 ? 0.5 : v_wear;
-	float amount = v_cap > 0.5 ? max(blood_amount, 0.45) : blood_amount;
-	float cov = blood_apply(P, mask, amount, blood_dry, albedo, rough, spec_k);
+	// blood: raw cuts are always bloody; skin and cloth hold it at the wound splats and the runs below them
+	if (v_cap > 0.5) {
+		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, albedo, rough, spec_k);
+	} else if (blood_amount > 0.003) {
+		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
+		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
+		float b3 = nz_value(vec2(P.x * 71.0 + P.z * 53.0, P.y * 67.0));
+		blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec_k);
+	}
 
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);

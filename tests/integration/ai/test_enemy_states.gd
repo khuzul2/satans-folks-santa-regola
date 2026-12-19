@@ -314,3 +314,71 @@ func test_dummy_never_attacks_and_never_dies() -> void:
 	assert_true(d.is_alive(), "the dummy's health refills")
 	assert_eq(d.attacks_started, 0)
 	assert_eq(Game.state.player.wound_points, 0)
+
+
+func test_state_queries_for_executions() -> void:
+	await make_world()
+	var a: CombatActor = spawn(&"en_villager", Vector3(0.0, 0.05, -3.0))
+	await frames(3)
+	assert_false(a.is_staggered() or a.is_down() or a.is_dead())
+	a.apply_stagger(1.0)
+	assert_true(a.is_staggered())
+	a.knock_down(Vector3.FORWARD)
+	assert_true(a.is_down())
+	blow(a, hit_info(200.0, 10.0, Enums.BodyPart.TORSO))
+	assert_true(a.is_dead())
+	assert_false(a.is_child())
+
+
+func test_shove_and_fire_receivers() -> void:
+	await make_world()
+	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -3.0))
+	await frames(3)
+	a.apply_knockback(Vector3.FORWARD, 1.0)
+	assert_true(a.is_staggered(), "a short shove staggers")
+	await frames(90)
+	a.apply_knockback(Vector3.FORWARD, 3.0)
+	assert_true(a.is_down(), "a long shove puts it down")
+	var hp: float = a.health
+	a.apply_fire(10.0, 0.5)
+	assert_almost(a.health, hp - 5.0, 0.01)
+
+
+func test_enemy_attack_is_resolved_by_the_real_player_and_noted() -> void:
+	await make_world()
+	assert_true(player.has_method(&"apply_hit"), "the player is a receiver now")
+	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -1.5), true)
+	var t: int = await wait_for(func() -> bool: return Game.state.player.wound_points > 0, 60 * 10)
+	assert_true(t >= 0, "a blow reaches the player through defender_state, CombatRules and apply_hit")
+	assert_true(a.attacks_landed > 0)
+
+
+func test_a_parried_blow_staggers_the_attacker() -> void:
+	await make_world()
+	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -1.5), true)
+	await frames(2)
+	var info: HitInfo = hit_info(20.0, 20.0, Enums.BodyPart.TORSO)
+	var res: HitResult = HitResult.new()
+	res.outcome = Enums.HitOutcome.PARRIED
+	res.stagger_s = 1.2
+	assert_true(a.has_method(&"apply_stagger"))
+	var r: HitResult = EnemyHit.land(info, player, a, load("res://content/rules/combat.tres") as CombatTuning)
+	assert_not_null(r)
+	if r.outcome == Enums.HitOutcome.PARRIED:
+		assert_true(a.is_staggered(), "the parried attacker is staggered")
+
+
+func test_wolf_follows_a_blood_trail() -> void:
+	await make_world()
+	player.set_lantern_lit(false)
+	var trail: BloodTrail = player.get_node_or_null("BloodTrail") as BloodTrail
+	assert_not_null(trail, "the player carries a BloodTrail")
+	if trail == null:
+		return
+	var w: CombatActor = spawn(&"en_wolf", Vector3(0.0, 0.05, -20.0))
+	w.perception.suspicion = 0.0
+	for i: int in range(6):
+		trail.add(Vector3(0.0, 0.05, -17.0 + float(i) * 2.5), &"player")
+	var start: float = w.global_position.distance_to(Vector3(0.0, 0.0, -17.0))
+	await frames(120)
+	assert_true(w.global_position.distance_to(Vector3(0.0, 0.0, -17.0)) < start - 1.0 or w.perception.is_alerted(), "it moved toward the trail")

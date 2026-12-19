@@ -70,6 +70,34 @@ func test_uv2_segments_and_caps() -> void:
 		assert_eq(pairs.size(), CUTS.size() * 2, id + ": no cap without a partner")
 
 
+## M2-J: garments carry the segment of the body region they hang from: the skirt, belt and panels are pelvis (2) although they hang
+## below the hip cut, hood capes and wimple lappets are head (1) although they lie on the shoulders, so severing hides them with the body.
+func test_garment_extras_carry_body_segment_ids() -> void:
+	for id: String in BODIES:
+		var mi: MeshInstance3D = _mesh(_body(id))
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var skirt: int = 0
+		var below_neck_head: int = 0
+		var hidden_with_pelvis: int = 0
+		for i: int in range(verts.size()):
+			var seg: int = int(floorf(uv2[i].x * 16.0))
+			var is_cap: bool = uv2[i].y > 1.0
+			if is_cap:
+				continue
+			if seg == 2 and verts[i].y < 0.80:
+				skirt += 1
+				if SkinTestBody.is_hidden(uv2[i], SkinTestBody.segment_bit(2), 0):
+					hidden_with_pelvis += 1
+			if seg == 1 and verts[i].y < 1.50:
+				below_neck_head += 1
+		assert_true(skirt > 40, "%s: skirt vertices below the hip cut belong to the pelvis (%d)" % [id, skirt])
+		assert_eq(hidden_with_pelvis, skirt, id + ": severing the pelvis hides every skirt vertex")
+		if id != "en_villager":
+			assert_true(below_neck_head > 10, "%s: cape or lappet on the shoulders belongs to the head (%d)" % [id, below_neck_head])
+
+
 func test_budget_and_skeleton() -> void:
 	for id: String in BODIES:
 		var root: Node3D = _body(id)

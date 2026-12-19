@@ -30,9 +30,20 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	var may_sprint: bool = not player.stamina.is_winded() and PlayerRules.can_sprint(t, wounds)
 	player.set_sprinting(wants_sprint and may_sprint)
 
+	# The emergency bandage (Grievous only): hold the key.
+	if cmd.is_pressed(InputActions.BANDAGE) and player.wounds.can_bandage() and player.request_state(PlayerFsm.Id.BANDAGE):
+		return PlayerFsm.NO_CHANGE
+
 	# Attack: a buffered press starts the chain's next light move.
 	if buffer.has(InputActions.ATTACK) and player.combat.can_start() and player.request_state(PlayerFsm.Id.ATTACK):
 		buffer.consume(InputActions.ATTACK)
+		return PlayerFsm.NO_CHANGE
+
+	# Block (held) and shove.
+	if cmd.is_held(InputActions.BLOCK) and player.request_state(PlayerFsm.Id.BLOCK):
+		return PlayerFsm.NO_CHANGE
+	if buffer.has(InputActions.SHOVE) and player.request_state(PlayerFsm.Id.SHOVE):
+		buffer.consume(InputActions.SHOVE)
 		return PlayerFsm.NO_CHANGE
 
 	# Dodge.

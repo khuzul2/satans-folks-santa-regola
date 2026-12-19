@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/buckler.glb" id="1_buckler"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_def"]
+
+[resource]
+script = ExtResource("2_def")
+id = &"shd_buckler"
+name_key = &"SHD_BUCKLER_NAME"
+is_shield = true
+guard = 60.0
+parry_window_s = 0.18
+parry_bonus_s = 0.0
+model = ExtResource("1_buckler")
+tier = 1
