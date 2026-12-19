@@ -1630,7 +1630,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_light_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_light_2",
@@ -1644,7 +1647,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_light_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_light_3",
@@ -1658,7 +1664,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_light_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_light_4",
@@ -1672,7 +1681,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_light_4.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_heavy_1",
@@ -1686,7 +1698,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_heavy_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_heavy_2",
@@ -1700,7 +1715,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_heavy_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_knife_heavy_3",
@@ -1714,7 +1732,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_knife_heavy_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_light_1",
@@ -1728,7 +1749,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_light_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_light_2",
@@ -1742,7 +1766,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_light_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_light_3",
@@ -1756,7 +1783,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_light_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_light_4",
@@ -1770,7 +1800,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_light_4.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_heavy_1",
@@ -1784,7 +1817,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_heavy_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_heavy_2",
@@ -1798,7 +1834,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_heavy_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_pole_heavy_3",
@@ -1812,7 +1851,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_pole_heavy_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_light_1",
@@ -1826,7 +1868,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_light_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_light_2",
@@ -1840,7 +1885,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_light_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_light_3",
@@ -1854,7 +1902,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_light_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_light_4",
@@ -1868,7 +1919,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_light_4.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_heavy_1",
@@ -1882,7 +1936,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_heavy_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_heavy_2",
@@ -1896,7 +1953,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_heavy_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_club_heavy_3",
@@ -1910,7 +1970,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_club_heavy_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_light_1",
@@ -1924,7 +1987,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_light_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_light_2",
@@ -1938,7 +2004,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_light_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_light_3",
@@ -1952,7 +2021,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_light_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_light_4",
@@ -1966,7 +2038,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_light_4.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_heavy_1",
@@ -1980,7 +2055,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_heavy_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_heavy_2",
@@ -1994,7 +2072,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_heavy_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_axe_heavy_3",
@@ -2008,7 +2089,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_axe_heavy_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_light_1",
@@ -2022,7 +2106,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_light_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_light_2",
@@ -2036,7 +2123,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_light_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_light_3",
@@ -2050,7 +2140,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_light_3.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_light_4",
@@ -2064,7 +2157,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_light_4.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_heavy_1",
@@ -2078,7 +2174,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_heavy_1.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_heavy_2",
@@ -2092,7 +2191,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_heavy_2.ogg"
+      ]
     },
     {
       "id": "combat_swing_sword_heavy_3",
@@ -2106,7 +2208,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/swing_sword_heavy_3.ogg"
+      ]
     },
     {
       "id": "combat_hit_flesh_blade_1",
@@ -2123,6 +2228,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blade_1.ogg"
       ]
     },
     {
@@ -2140,6 +2248,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice-2_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blade_2.ogg"
       ]
     },
     {
@@ -2154,7 +2265,10 @@
         "target_momentary_lufs": -17.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/hit_flesh_blade_3.ogg"
+      ]
     },
     {
       "id": "combat_hit_flesh_blade_4",
@@ -2168,7 +2282,10 @@
         "target_momentary_lufs": -17.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/hit_flesh_blade_4.ogg"
+      ]
     },
     {
       "id": "combat_hit_flesh_blunt_1",
@@ -2185,6 +2302,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blunt_1.ogg"
       ]
     },
     {
@@ -2202,6 +2322,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blunt_2.ogg"
       ]
     },
     {
@@ -2219,6 +2342,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blunt_3.ogg"
       ]
     },
     {
@@ -2236,6 +2362,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_flesh_blunt_4.ogg"
       ]
     },
     {
@@ -2253,6 +2382,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_bone_1.ogg"
       ]
     },
     {
@@ -2270,6 +2402,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_bone_2.ogg"
       ]
     },
     {
@@ -2287,6 +2422,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_bone_3.ogg"
       ]
     },
     {
@@ -2304,6 +2442,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_bone_4.ogg"
       ]
     },
     {
@@ -2321,6 +2462,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_wood_1.ogg"
       ]
     },
     {
@@ -2338,6 +2482,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_wood_2.ogg"
       ]
     },
     {
@@ -2355,6 +2502,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_wood_3.ogg"
       ]
     },
     {
@@ -2372,6 +2522,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_wood_4.ogg"
       ]
     },
     {
@@ -2389,6 +2542,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_stone_1.ogg"
       ]
     },
     {
@@ -2406,6 +2562,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_stone_2.ogg"
       ]
     },
     {
@@ -2423,6 +2582,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_stone_3.ogg"
       ]
     },
     {
@@ -2440,6 +2602,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_stone_4.ogg"
       ]
     },
     {
@@ -2457,6 +2622,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_metal_1.ogg"
       ]
     },
     {
@@ -2474,6 +2642,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_metal_2.ogg"
       ]
     },
     {
@@ -2491,6 +2662,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_metal_3.ogg"
       ]
     },
     {
@@ -2508,6 +2682,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_metal_4.ogg"
       ]
     },
     {
@@ -2526,6 +2703,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-000_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_wood_1.ogg"
       ]
     },
     {
@@ -2544,6 +2724,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-001_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_wood_2.ogg"
       ]
     },
     {
@@ -2562,6 +2745,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-002_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_wood_3.ogg"
       ]
     },
     {
@@ -2580,6 +2766,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-003_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_wood_4.ogg"
       ]
     },
     {
@@ -2597,6 +2786,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_metal_1.ogg"
       ]
     },
     {
@@ -2614,6 +2806,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_metal_2.ogg"
       ]
     },
     {
@@ -2631,6 +2826,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_metal_3.ogg"
       ]
     },
     {
@@ -2648,6 +2846,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/hit_shield_metal_4.ogg"
       ]
     },
     {
@@ -2666,6 +2867,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-000_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/block_1.ogg"
       ]
     },
     {
@@ -2684,6 +2888,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-001_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/block_2.ogg"
       ]
     },
     {
@@ -2702,6 +2909,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-002_oneshot.ogg",
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/block_3.ogg"
       ]
     },
     {
@@ -2719,6 +2929,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/parry_ring_1.ogg"
       ]
     },
     {
@@ -2736,6 +2949,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/parry_ring_2.ogg"
       ]
     },
     {
@@ -2753,6 +2969,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/parry_ring_3.ogg"
       ]
     },
     {
@@ -2770,6 +2989,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/shove_1.ogg"
       ]
     },
     {
@@ -2787,6 +3009,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/shove_2.ogg"
       ]
     },
     {
@@ -2804,6 +3029,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-004_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/shove_3.ogg"
       ]
     },
     {
@@ -2821,6 +3049,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-1_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/dodge_1.ogg"
       ]
     },
     {
@@ -2838,6 +3069,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/dodge_2.ogg"
       ]
     },
     {
@@ -2855,6 +3089,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/dodge_3.ogg"
       ]
     },
     {
@@ -2872,6 +3109,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/dodge_4.ogg"
       ]
     },
     {
@@ -2890,6 +3130,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-000_oneshot.ogg",
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/body_fall_1.ogg"
       ]
     },
     {
@@ -2908,6 +3151,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-002_oneshot.ogg",
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/body_fall_2.ogg"
       ]
     },
     {
@@ -2926,6 +3172,9 @@
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-003_oneshot.ogg",
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/body_fall_3.ogg"
       ]
     },
     {
@@ -2940,7 +3189,10 @@
         "target_momentary_lufs": -26.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_draw_1.ogg"
+      ]
     },
     {
       "id": "combat_bow_draw_2",
@@ -2954,7 +3206,10 @@
         "target_momentary_lufs": -26.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_draw_2.ogg"
+      ]
     },
     {
       "id": "combat_bow_draw_3",
@@ -2968,7 +3223,10 @@
         "target_momentary_lufs": -26.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_draw_3.ogg"
+      ]
     },
     {
       "id": "combat_bow_release_1",
@@ -2982,7 +3240,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_release_1.ogg"
+      ]
     },
     {
       "id": "combat_bow_release_2",
@@ -2996,7 +3257,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_release_2.ogg"
+      ]
     },
     {
       "id": "combat_bow_release_3",
@@ -3010,7 +3274,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/bow_release_3.ogg"
+      ]
     },
     {
       "id": "combat_arrow_hit_1",
@@ -3027,6 +3294,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-000_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/arrow_hit_1.ogg"
       ]
     },
     {
@@ -3044,6 +3314,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/arrow_hit_2.ogg"
       ]
     },
     {
@@ -3061,6 +3334,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/arrow_hit_3.ogg"
       ]
     },
     {
@@ -3078,6 +3354,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/arrow_hit_4.ogg"
       ]
     },
     {
@@ -3092,7 +3371,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_1_1.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_1_2",
@@ -3106,7 +3388,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_1_2.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_2_1",
@@ -3120,7 +3405,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_2_1.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_2_2",
@@ -3134,7 +3422,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_2_2.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_3_1",
@@ -3148,7 +3439,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_3_1.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_3_2",
@@ -3162,7 +3456,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_3_2.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_4_1",
@@ -3176,7 +3473,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_4_1.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_crank_4_2",
@@ -3190,7 +3490,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_crank_4_2.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_release_1",
@@ -3204,7 +3507,10 @@
         "target_momentary_lufs": -16.5,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_release_1.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_release_2",
@@ -3218,7 +3524,10 @@
         "target_momentary_lufs": -16.5,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_release_2.ogg"
+      ]
     },
     {
       "id": "combat_crossbow_release_3",
@@ -3232,7 +3541,10 @@
         "target_momentary_lufs": -16.5,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/crossbow_release_3.ogg"
+      ]
     },
     {
       "id": "combat_throwing_knife_throw_1",
@@ -3246,7 +3558,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/throwing_knife_throw_1.ogg"
+      ]
     },
     {
       "id": "combat_throwing_knife_throw_2",
@@ -3260,7 +3575,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/throwing_knife_throw_2.ogg"
+      ]
     },
     {
       "id": "combat_throwing_knife_throw_3",
@@ -3274,7 +3592,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/throwing_knife_throw_3.ogg"
+      ]
     },
     {
       "id": "combat_throwing_knife_hit_1",
@@ -3291,6 +3612,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-003_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/throwing_knife_hit_1.ogg"
       ]
     },
     {
@@ -3308,6 +3632,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/throwing_knife_hit_2.ogg"
       ]
     },
     {
@@ -3325,6 +3652,9 @@
       },
       "derived_from": [
         "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/throwing_knife_hit_3.ogg"
       ]
     },
     {
@@ -3339,7 +3669,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_splat_1.ogg"
+      ]
     },
     {
       "id": "combat_blood_splat_2",
@@ -3353,7 +3686,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_splat_2.ogg"
+      ]
     },
     {
       "id": "combat_blood_splat_3",
@@ -3367,7 +3703,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_splat_3.ogg"
+      ]
     },
     {
       "id": "combat_blood_splat_4",
@@ -3381,7 +3720,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_splat_4.ogg"
+      ]
     },
     {
       "id": "combat_blood_drip_1",
@@ -3395,7 +3737,10 @@
         "target_momentary_lufs": -32.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_drip_1.ogg"
+      ]
     },
     {
       "id": "combat_blood_drip_2",
@@ -3409,7 +3754,10 @@
         "target_momentary_lufs": -32.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_drip_2.ogg"
+      ]
     },
     {
       "id": "combat_blood_drip_3",
@@ -3423,7 +3771,10 @@
         "target_momentary_lufs": -32.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_drip_3.ogg"
+      ]
     },
     {
       "id": "combat_blood_drip_4",
@@ -3437,7 +3788,10 @@
         "target_momentary_lufs": -32.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/blood_drip_4.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_glancing_1",
@@ -3454,6 +3808,9 @@
       },
       "derived_from": [
         "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_gasp-1_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/pain_breath_glancing_1.ogg"
       ]
     },
     {
@@ -3468,7 +3825,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_glancing_2.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_glancing_3",
@@ -3482,7 +3842,10 @@
         "target_momentary_lufs": -24.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_glancing_3.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_minor_1",
@@ -3499,6 +3862,9 @@
       },
       "derived_from": [
         "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-male_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/pain_breath_minor_1.ogg"
       ]
     },
     {
@@ -3513,7 +3879,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_minor_2.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_minor_3",
@@ -3527,7 +3896,10 @@
         "target_momentary_lufs": -23.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_minor_3.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_major_1",
@@ -3544,6 +3916,9 @@
       },
       "derived_from": [
         "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_freakedbreath_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/pain_breath_major_1.ogg"
       ]
     },
     {
@@ -3558,7 +3933,10 @@
         "target_momentary_lufs": -22.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_major_2.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_major_3",
@@ -3572,7 +3950,10 @@
         "target_momentary_lufs": -22.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_major_3.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_grievous_1",
@@ -3589,6 +3970,9 @@
       },
       "derived_from": [
         "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_scared-breathing_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/pain_breath_grievous_1.ogg"
       ]
     },
     {
@@ -3603,7 +3987,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_grievous_2.ogg"
+      ]
     },
     {
       "id": "combat_pain_breath_grievous_3",
@@ -3617,7 +4004,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/pain_breath_grievous_3.ogg"
+      ]
     },
     {
       "id": "combat_heartbeat_grievous_1",
@@ -3631,7 +4021,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/heartbeat_grievous_1.ogg"
+      ]
     },
     {
       "id": "combat_heartbeat_grievous_2",
@@ -3645,7 +4038,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/heartbeat_grievous_2.ogg"
+      ]
     },
     {
       "id": "combat_heartbeat_grievous_3",
@@ -3659,7 +4055,10 @@
         "target_momentary_lufs": -21.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/heartbeat_grievous_3.ogg"
+      ]
     },
     {
       "id": "combat_bandage_1",
@@ -3676,6 +4075,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt-2_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/bandage_1.ogg"
       ]
     },
     {
@@ -3693,6 +4095,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/bandage_2.ogg"
       ]
     },
     {
@@ -3710,6 +4115,9 @@
       },
       "derived_from": [
         "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/bandage_3.ogg"
       ]
     },
     {
@@ -3724,7 +4132,10 @@
         "target_momentary_lufs": -22.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/ire_surge_1.ogg"
+      ]
     },
     {
       "id": "combat_ire_surge_2",
@@ -3738,7 +4149,10 @@
         "target_momentary_lufs": -22.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/ire_surge_2.ogg"
+      ]
     },
     {
       "id": "combat_wolf_growl_1",
@@ -3752,7 +4166,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_growl_1.ogg"
+      ]
     },
     {
       "id": "combat_wolf_growl_2",
@@ -3766,7 +4183,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_growl_2.ogg"
+      ]
     },
     {
       "id": "combat_wolf_growl_3",
@@ -3780,7 +4200,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_growl_3.ogg"
+      ]
     },
     {
       "id": "combat_wolf_snarl_1",
@@ -3794,7 +4217,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_snarl_1.ogg"
+      ]
     },
     {
       "id": "combat_wolf_snarl_2",
@@ -3808,7 +4234,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_snarl_2.ogg"
+      ]
     },
     {
       "id": "combat_wolf_snarl_3",
@@ -3822,7 +4251,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_snarl_3.ogg"
+      ]
     },
     {
       "id": "combat_wolf_bite_1",
@@ -3836,7 +4268,10 @@
         "target_momentary_lufs": -18.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_bite_1.ogg"
+      ]
     },
     {
       "id": "combat_wolf_bite_2",
@@ -3850,7 +4285,10 @@
         "target_momentary_lufs": -18.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_bite_2.ogg"
+      ]
     },
     {
       "id": "combat_wolf_bite_3",
@@ -3864,7 +4302,10 @@
         "target_momentary_lufs": -18.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_bite_3.ogg"
+      ]
     },
     {
       "id": "combat_wolf_yelp_1",
@@ -3878,7 +4319,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_yelp_1.ogg"
+      ]
     },
     {
       "id": "combat_wolf_yelp_2",
@@ -3892,7 +4336,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_yelp_2.ogg"
+      ]
     },
     {
       "id": "combat_wolf_yelp_3",
@@ -3906,7 +4353,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_yelp_3.ogg"
+      ]
     },
     {
       "id": "combat_wolf_death_1",
@@ -3920,7 +4370,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_death_1.ogg"
+      ]
     },
     {
       "id": "combat_wolf_death_2",
@@ -3934,7 +4387,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/wolf_death_2.ogg"
+      ]
     },
     {
       "id": "combat_villager_pain_1",
@@ -3951,6 +4407,9 @@
       },
       "derived_from": [
         "pixelboy-western-fps-2d:sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-1_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/villager_pain_1.ogg"
       ]
     },
     {
@@ -3968,6 +4427,9 @@
       },
       "derived_from": [
         "pixelboy-western-fps-2d:sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-2_oneshot.ogg"
+      ],
+      "files": [
+        "assets/audio/combat/villager_pain_2.ogg"
       ]
     },
     {
@@ -3982,7 +4444,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_pain_3.ogg"
+      ]
     },
     {
       "id": "combat_villager_pain_4",
@@ -3996,7 +4461,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_pain_4.ogg"
+      ]
     },
     {
       "id": "combat_villager_death_1",
@@ -4010,7 +4478,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_death_1.ogg"
+      ]
     },
     {
       "id": "combat_villager_death_2",
@@ -4024,7 +4495,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_death_2.ogg"
+      ]
     },
     {
       "id": "combat_villager_death_3",
@@ -4038,7 +4512,10 @@
         "target_momentary_lufs": -20.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_death_3.ogg"
+      ]
     },
     {
       "id": "combat_villager_flee_1",
@@ -4052,7 +4529,10 @@
         "target_momentary_lufs": -19.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_flee_1.ogg"
+      ]
     },
     {
       "id": "combat_villager_flee_2",
@@ -4066,7 +4546,10 @@
         "target_momentary_lufs": -19.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_flee_2.ogg"
+      ]
     },
     {
       "id": "combat_villager_flee_3",
@@ -4080,7 +4563,10 @@
         "target_momentary_lufs": -19.0,
         "peak_ceiling_dbfs": -6.0,
         "encode": "libvorbis q6, 48 kHz mono"
-      }
+      },
+      "files": [
+        "assets/audio/combat/villager_flee_3.ogg"
+      ]
     }
   ]
 }
