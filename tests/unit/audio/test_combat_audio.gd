@@ -179,6 +179,9 @@ func test_combat_ping_times_out_after_eight_seconds() -> void:
 
 
 func test_heartbeat_loops_while_grievous() -> void:
+	# Start with the heartbeat off and settled: an earlier test may have left it running mid-interval.
+	Audio.set_heartbeat(false)
+	Audio.combat.step(5.0)
 	var before: int = Audio.combat.plays
 	Audio.set_heartbeat(true)
 	Audio.combat.step(0.01)

@@ -14,9 +14,13 @@ func before_each() -> void:
 	_root.add_child(_box(Vector3(0.0, -0.5, 0.0), Vector3(60.0, 1.0, 60.0)))
 	_root.add_child(_box(Vector3(20.0, 3.5, 0.0), Vector3(8.0, 0.4, 8.0)))
 	_fx = BloodFx.ensure(_root)
+	# ensure() may hand back a BloodFx an earlier test left in the tree, under whatever weather that test set:
+	# tests start dry, and the ones about rain set rain_override themselves.
+	_fx.rain_override = 0.0
 
 
 func after_each() -> void:
+	_fx.rain_override = -1.0
 	_root.queue_free()
 
 
