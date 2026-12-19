@@ -22,10 +22,10 @@ const TUNING_PATH: String = "res://content/light/blood_tuning.tres"
 const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
 const DROP_SHADER: String = "res://shaders/blood_drop.gdshader"
 const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
-const SPURT_NODE_AMOUNT: int = 32
+const SPURT_NODE_AMOUNT: int = 64
 const MIST_NODE_AMOUNT: int = 40
 const DRIP_NODE_AMOUNT: int = 8
-const JET_NODE_AMOUNT: int = 28
+const JET_NODE_AMOUNT: int = 44
 const PUMP_HZ: float = 1.6                 # a stump pumps like a pulse: spurts surge and slacken
 const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
@@ -55,6 +55,7 @@ var _sheltered: PackedByteArray = PackedByteArray()
 var _active: PackedByteArray = PackedByteArray()
 var _tick_acc: float = 0.0
 var _drop_mat: ShaderMaterial
+var _jet_mat: ShaderMaterial
 var _bursts: Array[Node3D] = []
 var _burst_next: int = 0
 var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, size}
@@ -205,6 +206,15 @@ func _build_bursts() -> void:
 	_drop_mat.shader = load(DROP_SHADER) as Shader
 	_drop_mat.set_shader_parameter(&"streak", tuning.droplet_streak)
 	drop_mesh.material = _drop_mat
+	# the jet: thin and long, a continuous stream that breaks into beads as it slows
+	var jet_mesh: QuadMesh = QuadMesh.new()
+	jet_mesh.size = Vector2.ONE
+	_jet_mat = ShaderMaterial.new()
+	_jet_mat.shader = _drop_mat.shader
+	_jet_mat.set_shader_parameter(&"streak", tuning.jet_streak)
+	_jet_mat.set_shader_parameter(&"speed_decay", 1.4)
+	_jet_mat.set_shader_parameter(&"size_skew", 1.5)
+	jet_mesh.material = _jet_mat
 	var mist_mesh: QuadMesh = QuadMesh.new()
 	mist_mesh.size = Vector2.ONE
 	var mist_mat: StandardMaterial3D = StandardMaterial3D.new()
@@ -213,7 +223,7 @@ func _build_bursts() -> void:
 	mist_mat.particles_anim_h_frames = 1
 	mist_mat.particles_anim_v_frames = 1
 	mist_mat.vertex_color_use_as_albedo = true
-	mist_mat.albedo_color = Color(0.12, 0.008, 0.012, 0.5)   # a soft maroon puff, thin enough to see through
+	mist_mat.albedo_color = Color(0.07, 0.004, 0.007, 0.4)   # a soft maroon puff, thin enough to see through
 	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mist_mat.roughness = 1.0
 	mist_mat.albedo_texture = _soft_dot()
@@ -229,7 +239,7 @@ func _build_bursts() -> void:
 		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, tuning.spurt_life_s, spurt_proc, drop_mesh))
 		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, tuning.mist_life_s, mist_proc, mist_mesh))
 		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, tuning.drip_life_s, drip_proc, drop_mesh))
-		root.add_child(_particles("Jet", JET_NODE_AMOUNT, tuning.jet_life_s, jet_proc, drop_mesh))
+		root.add_child(_particles("Jet", JET_NODE_AMOUNT, tuning.jet_life_s, jet_proc, jet_mesh))
 		_bursts.append(root)
 
 
@@ -356,6 +366,7 @@ func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind 
 	var fwd: Vector3 = side.cross(up).normalized()
 	root.global_transform = Transform3D(Basis(side, up, -fwd), at + n * 0.02)
 	_drop_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
+	_jet_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
 	var spurt: GPUParticles3D = root.get_node("Spurt") as GPUParticles3D
 	var mist: GPUParticles3D = root.get_node("Mist") as GPUParticles3D
 	var drip: GPUParticles3D = root.get_node("Drip") as GPUParticles3D
@@ -392,7 +403,7 @@ func _throw_droplet(at: Vector3, n: Vector3, sev: float) -> void:
 		if not res.is_empty():
 			var hit_pos: Vector3 = res["position"]
 			var hit_n: Vector3 = res["normal"]
-			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * _rng.randf_range(0.2, 1.0), 0.0, 1.0))
+			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * pow(_rng.randf(), 2.5), 0.0, 1.0))
 			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size, "vel": v})
 			return
 		v += GRAVITY * dt
@@ -463,7 +474,7 @@ func place_pool(at: Vector3, radius: float) -> void:
 	var hit_n: Vector3 = res["normal"]
 	var full: float = maxf(radius * 2.0, tuning.pool_size_min_m)
 	# one pool, round clot shape (variant 1), growing from a spot to full size
-	var i: int = place_decal(hit_pos, hit_n, full * 0.12, 0.0, Vector3.ZERO, 0.34 + _rng.randf() * 0.3)
+	var i: int = place_decal(hit_pos, hit_n, full * 0.12, 0.0, Vector3.ZERO, 0.27 + _rng.randf() * 0.2)
 	var transform_now: Transform3D = _mm.get_instance_transform(i)
 	var bx: Vector3 = transform_now.basis.x.normalized()
 	var by: Vector3 = transform_now.basis.y.normalized()

@@ -126,14 +126,13 @@ func _run_shots() -> void:
 	await _grab("31_sever_b", 0.2)
 	await _grab("32_sever_c", 0.25)
 	await _grab("33_sever_d", 0.2)
-	BloodFx.pool(v.global_position, 0.6)
+	BloodFx.pool(v.global_position + Vector3(-0.5, 0.0, 0.6), 0.6)   # beside the feet: right under him is in his own shadow
 	await _wait(0.6)
 	await _grab("39_pool_growing", 0.1)
-	await _wait(2.0)
+	await _wait(3.4)
 	await _grab("40_after_decals", 0.1)
 	_p.camera.make_current()
 	# stress: the whole burst pool firing at once, three stumps spraying
-	fx.clear_decals()
 	RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 	for k: int in range(10):
 		BloodFx.spawn_hit(chest + Vector3(float(k) * 0.03, 0.0, 0.0), out_dir_n, 1.0, BloodFx.Kind.STUMP)
@@ -147,3 +146,14 @@ func _run_shots() -> void:
 	print("[CAPTURE] stress gpu avg over 30 frames %.2f ms" % (gsum / 30.0))
 	_side_view(here + Vector3(2.2, 1.4, -1.6), v.global_position + Vector3(0.0, 0.9, 0.0))
 	await _grab("41_after_side", 0.2)
+	_side_view(here + Vector3(1.3, 2.2, -0.1), v.global_position + Vector3(0.0, 0.0, 0.0))
+	await _grab("42_pool_from_above", 0.2)
+	# wound close-up: blood on the cloth sits at the hit
+	fx.clear_decals()
+	BloodFx.stain_at(v, chest, 0.7)
+	BloodFx.stain_at(v, chest + Vector3(0.12, 0.25, 0.0), 0.4)
+	_side_view(chest + Vector3(0.1, 0.15, 0.9), chest)
+	camera.fov = 40.0
+	await _grab("50_wound_closeup", 0.3)
+	_side_view(here + Vector3(0.0, 1.5, -0.1), chest + Vector3(0.0, -0.2, 0.0))
+	await _grab("51_wound_torso", 0.3)

@@ -10,7 +10,7 @@ instance uniform float blood_amount : hint_range(0.0, 1.0) = 0.0;
 instance uniform float blood_dry : hint_range(0.0, 1.0) = 0.0;
 
 group_uniforms blood;
-uniform vec3 blood_wet_color : source_color = vec3(0.557, 0.059, 0.078);      // #8E0F14 arterial, fresh and wet
+uniform vec3 blood_wet_color : source_color = vec3(0.40, 0.045, 0.06);       // #8E0F14 arterial, fresh and wet
 uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // thick dried: #3D1412 (art-direction.md 1), maroon not grey
 uniform vec3 blood_dry_thin_color : source_color = vec3(0.30, 0.085, 0.06);   // thin dried: rust brown
 uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 = this material never takes blood
@@ -67,7 +67,7 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 		float edge = dist + (n1 - 0.5) * 0.7;
 		body = max(body, 1.0 - smoothstep(0.55, 1.1, edge));
 		near = max(near, 1.0 - smoothstep(1.2, 4.0, dist));
-		soak = max(soak, (1.0 - smoothstep(0.4, 2.4, dist + (n1 - 0.5) * 0.9)) * 0.75);
+		soak = max(soak, (1.0 - smoothstep(0.3, 1.5, dist + (n1 - 0.5) * 0.9)) * 0.45);
 		// run-down: below the wound (d.y < 0), narrow rivulets whose count comes from noise across the width
 		float len = r * (1.2 + 5.0 * clamp(ages[i] / 25.0, 0.0, 1.0));
 		float below = -d.y;
