@@ -14,7 +14,7 @@ func test_shader_loads_and_declares_the_contract() -> void:
 	assert_not_null(shader)
 	if shader == null:
 		return
-	for part: String in ["instance uniform int severed_mask", "instance uniform int keep_only", "UV2", "woodcut.gdshaderinc", "blood.gdshaderinc", "g_wetness"]:
+	for part: String in ["instance uniform int severed_mask", "instance uniform int keep_only", "UV2", "woodcut.gdshaderinc", "blood.gdshaderinc", "g_wetness", "uniform bool use_vertex_tint", "instance uniform vec4 wound_a", "instance uniform vec4 wound_d", "instance uniform vec4 wound_age", "blood_apply_splats"]:
 		assert_true(shader.code.contains(part), part)
 	var inc: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
 	assert_true(inc.contains("instance uniform float blood_amount") and inc.contains("instance uniform float blood_dry"), "blood uniforms")
@@ -100,3 +100,21 @@ func test_skin_material_builds() -> void:
 	var mat: ShaderMaterial = SkinMaterial.make({"tint": Color(0.8, 0.6, 0.5)})
 	assert_not_null(mat.shader)
 	assert_not_null(mat.get_shader_parameter(&"tex_hatch"))
+
+
+func test_vertex_tint_is_off_by_default_and_blood_mask_scale_is_one() -> void:
+	var shader: Shader = load("res://shaders/master_skin.gdshader") as Shader
+	assert_true(shader.code.contains("uniform bool use_vertex_tint = false"), "bodies keep their baked albedo")
+	assert_true(shader.code.contains("COLOR.rgb"), "vertex colour is read")
+	var inc: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	assert_true(inc.contains("uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0"), "default: takes blood")
+
+
+func test_instance_uniform_budget() -> void:
+	# Godot allows 16 instance uniform slots per shader: severed_mask, keep_only, blood_amount, blood_dry and 5 vec4 stay under it
+	var shader: Shader = load("res://shaders/master_skin.gdshader") as Shader
+	var count: int = 0
+	for line: String in (shader.code + FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")).split("\n"):
+		if line.begins_with("instance uniform"):
+			count += 1
+	assert_eq(count, 9)

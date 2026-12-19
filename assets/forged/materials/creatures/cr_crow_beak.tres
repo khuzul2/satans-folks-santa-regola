@@ -8,6 +8,7 @@ resource_name = "cr_crow_beak"
 shader = ExtResource("1")
 shader_parameter/tex_hatch = ExtResource("2")
 shader_parameter/tint = Color(0.1647, 0.1569, 0.1451, 1)
+shader_parameter/blood_mask_scale = 0
 shader_parameter/hatch_scale = 0.3
 shader_parameter/porosity = 0.3
 shader_parameter/roughness = 0.5
