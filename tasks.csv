@@ -47,9 +47,9 @@ M2-11,"Blood particles, decals, drying, rain wash, blood_amount",done,studio-dev
 M2-12,"Cede to Ire, executions, dismemberment, DismemberGuard",done,studio-dev-gameplay,,"M1-06,M2-08,M2-11,M3-03",2026-12-19
 M2-13,Woodcut indicators and font theme,done,,,"M0-05,M3-03",2026-12-19
 M2-14,"Combat sound set, occlusion, combat mix",done,studio-audio,,M2-04,2026-12-19
-M2-15,TG3 Combat and TG4 Gore packs,todo,,,M2-01..M2-14,2026-12-19
+M2-15,TG3 Combat and TG4 Gore packs,in-progress,,,M2-01..M2-14,2026-12-19
 M2-16,"Wolf, dog, hen, crow",done,studio-asset-creator,,"M0-08,M1-18",2026-12-19
 M2-17,pose_clips.py and missing clips,done,studio-asset-creator,,M0-09,2026-12-19
 M1-06,"Segments, stump caps, UV2 encoding (library body first)",done,studio-asset-creator,,"M1-04,M1-18",2026-12-19
 M3-03,Soul complete,done,studio-dev-core,,M0-06,2026-12-19
-M2-18,"Horde prototype: fodder token pool, grey-box fodder, debug wave",todo,,,"M2-07,M2-10",2026-12-19
+M2-18,"Horde prototype: fodder token pool, grey-box fodder, debug wave",done,,"task/M2-18-horde, task/M2-Z-horde-tune","M2-07,M2-10",2026-12-19
