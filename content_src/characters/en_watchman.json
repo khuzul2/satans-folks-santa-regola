@@ -1,11 +1,20 @@
 {
   "id": "en_watchman",
-  "role": "M2 watchman body: padded gambeson, grey hood, hose, boots. Staff, bell and lantern are held items, not part of this mesh.",
+  "role": "M2 watchman body: quilted gambeson with a short padded skirt, dark tabard panels, grey hood with a shoulder cape, belt with scabbard, hose, ankle boots. Staff, bell and lantern are held items, not part of this mesh.",
   "body": "male",
-  "target_triangles": 2700,
-  "colours": {"skin": "#85705F", "tunic": "#6A655B", "hose": "#2F2E2C", "boots": "#231C17", "sleeve": "#6A655B", "hood": "#4A4A47"},
-  "tunic_hem_z": 0.60,
-  "boot_top_z": 0.36,
-  "tunic_offset_m": 0.022,
-  "hood": {"offset_m": 0.018}
+  "seed": 11,
+  "target_triangles": 2300,
+  "style": "gambeson",
+  "colours": {"skin": "#85705F", "tunic": "#5C574C", "shirt": "#8A8068", "sleeve": "#5C574C", "cuff": "#5A564D", "hose": "#2F2E2C",
+             "wrap": "#3C3A34", "shoes": "#231C17", "hair": "#2A2622", "belt": "#1E1814", "buckle": "#55554F", "scabbard": "#2A2018",
+             "hood": "#4A4A47", "cape": "#44443F", "tabard": "#2B2B2E"},
+  "tunic": {"belt_z": 1.0, "hem_z": 0.68, "offset_m": 0.036, "blouse_m": 0.012, "sleeve_offset_m": 0.030, "cuff_roll_m": 0.006, "fold_m": 0.006,
+            "skirt_base_m": 0.034, "skirt_flare_m": 0.02, "skirt_fold_m": 0.014, "skirt_ragged_m": 0.02, "trunk_smooth": 6},
+  "legs": {"shoe_top_z": 0.18, "wrap_top_z": 0.18, "toe_m": 0.02},
+  "head": {"type": "hood"},
+  "belt": {"pouch": false, "scabbard": true},
+  "apron": null,
+  "tabard": {"hem_z": 0.50, "half_angle_deg": 38},
+  "face": {"stubble": 0.7, "brow": 0.8, "sockets": 0.8, "age": 0.7},
+  "texture": {"patches": 2, "stains": 0.55, "soot": 0.3, "sweat": 0.6}
 }

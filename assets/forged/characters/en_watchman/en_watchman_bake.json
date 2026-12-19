@@ -4,21 +4,24 @@
     "en_watchman_rough.png",
     "en_watchman_normal.png"
   ],
-  "fill_ratio": 0.6687,
-  "filled_texels": 701219,
+  "fill_ratio": 0.7803,
+  "filled_texels": 818218,
+  "head": "hood",
   "id": "en_watchman",
   "mean_albedo_srgb": [
-    0.3629,
-    0.3377,
-    0.303
+    0.303,
+    0.2787,
+    0.248
   ],
-  "seed": 1157,
+  "patches": 2,
+  "seed": 12256,
   "size": 1024,
   "skin_colour_linear": [
     0.2346,
     0.162,
     0.1144
   ],
-  "skin_ratio": 0.1087,
-  "source": "COLOR_0 + UV0 of en_watchman.glb"
+  "skin_ratio": 0.1344,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_watchman.glb",
+  "style": "gambeson"
 }
