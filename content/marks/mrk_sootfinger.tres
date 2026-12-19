@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/mark_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/mark_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+stage = 1
+desc_key = &"MRK_SOOTFINGER_1"
+modifiers = Dictionary[StringName, float]({
+&"lockpick_time": 0.7,
+&"black_prints": 1.0
+})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2")
+stage = 2
+desc_key = &"MRK_SOOTFINGER_2"
+modifiers = Dictionary[StringName, float]({
+&"prints_are_evidence": 1.0
+})
+
+[resource]
+script = ExtResource("1")
+id = &"mrk_sootfinger"
+name_key = &"MRK_SOOTFINGER_NAME"
+sin_id = 2
+stages = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2")])
+exposure_distance = 3.0
+light_needed = 0.35
+hidden_by_slot = &"hands"

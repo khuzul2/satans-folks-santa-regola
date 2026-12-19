@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/mark_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/mark_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+stage = 1
+desc_key = &"MRK_CLOVEN_HOOVES_1"
+modifiers = Dictionary[StringName, float]({
+&"sprint_speed": 1.08,
+&"footstep_noise_stone": 1.5
+})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2")
+stage = 2
+desc_key = &"MRK_CLOVEN_HOOVES_2"
+modifiers = Dictionary[StringName, float]({
+&"kick_knockdown": 1.0,
+&"hides_hooves_in_boots": 0.0
+})
+
+[resource]
+script = ExtResource("1")
+id = &"mrk_cloven_hooves"
+name_key = &"MRK_CLOVEN_HOOVES_NAME"
+sin_id = 1
+stages = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2")])
+exposure_distance = 10.0
+light_needed = 0.35
+hidden_by_slot = &"feet"

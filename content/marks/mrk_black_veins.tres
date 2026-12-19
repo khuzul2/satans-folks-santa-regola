@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="MarkDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/mark_def.gd" id="1"]
+[ext_resource type="Script" path="res://src/contracts/mark_stage.gd" id="2"]
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("2")
+stage = 1
+desc_key = &"MRK_BLACK_VEINS_1"
+modifiers = Dictionary[StringName, float]({
+&"bleed_rate": 0.75
+})
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("2")
+stage = 2
+desc_key = &"MRK_BLACK_VEINS_2"
+modifiers = Dictionary[StringName, float]({
+&"melee_damage": 1.1,
+&"bandage_time": 1.3
+})
+
+[resource]
+script = ExtResource("1")
+id = &"mrk_black_veins"
+name_key = &"MRK_BLACK_VEINS_NAME"
+sin_id = 0
+stages = Array[ExtResource("2")]([SubResource("s1"), SubResource("s2")])
+exposure_distance = 4.0
+light_needed = 0.35
+hidden_by_slot = &"hands"

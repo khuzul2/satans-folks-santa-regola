@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="SoulTuning" format=3]
+
+[ext_resource type="Script" path="res://src/rules/soul_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ire_melee_mult = 2.0
+ire_stagger_mult = 0.0
+ire_exhausted_regen_mult = 0.0
+ire_slow_regen_mult = 0.5
+avarice_lockpick_mult = 0.0
+avarice_price_mult = 0.5
+pride_stagger_mult = 0.0
+pride_detection_mult = 2.0
+renunciation_speed_per_mark = 0.05
+discovery_bells = Array[int]([0, 2, 3])
+discovery_witnesses = 1
+player_id = &"player"
+murder_factions = Array[int]([0, 1, 8])
+key_cast = Array[StringName]([&"npc_priest", &"npc_housekeeper", &"npc_innkeeper", &"npc_herbalist", &"npc_blacksmith", &"npc_baker", &"npc_hunter", &"npc_madman", &"npc_sacristan", &"npc_captain", &"npc_carter"])
+murder_deed = &"deed_murder"
+murder_key_deed = &"deed_murder_key"
+murder_child_deed = &"deed_murder_child"
+truth_deed = &"deed_truth"
+gossip_deed = &"deed_gossip"
+theft_deed = &"deed_theft"
+persistent_deeds = Array[StringName]([&"deed_crypt_opened", &"deed_cave_unsealed", &"deed_book_taken", &"deed_relic_taken", &"deed_miclet_woken"])
+obsessed_max_stage = 3
+ending_min_shadow = 5
+ending_shadow = 6

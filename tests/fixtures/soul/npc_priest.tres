@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"npc_priest"
+name_key = &"npc_priest"
+age_group = 0
+can_lust = false
+faction = 1
