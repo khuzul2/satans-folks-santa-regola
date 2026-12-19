@@ -124,7 +124,7 @@
       "source": "made",
       "script": "tools/forge/forge_held.py",
       "recipe": "content_src/models/held/<id>.json (kind made): deterministic Blender builders, under 400 triangles",
-      "purpose": "Garlic braid, relic, bandage roll, watchman staff 1.7 m, hand bell 0.12 m (M0-14, route 2)",
+      "purpose": "Garlic braid, relic, bandage roll, watchman staff 1.7 m, hand bell 0.12 m (M0-14, route 2); self bow 1 m and arrow 0.7 m (M2-06, made, CC0: no library source)",
       "files": [
         "assets/forged/held/garlic_braid.glb",
         "assets/forged/held/garlic_braid.json",
@@ -135,7 +135,11 @@
         "assets/forged/held/watchman_staff.glb",
         "assets/forged/held/watchman_staff.json",
         "assets/forged/held/hand_bell.glb",
-        "assets/forged/held/hand_bell.json"
+        "assets/forged/held/hand_bell.json",
+        "assets/forged/held/bow.glb",
+        "assets/forged/held/bow.json",
+        "assets/forged/held/arrow.glb",
+        "assets/forged/held/arrow.json"
       ]
     },
     {

@@ -258,7 +258,50 @@ def build_hand_bell(p: dict) -> tuple[fc.Builder, dict]:
     return b, {"grip_main": Vector((0, 0, 0.074 + (H - 0.074) * 0.5))}
 
 
-BUILDERS = {"garlic_braid": build_garlic_braid, "relic": build_relic, "bandage_roll": build_bandage_roll,
+def build_self_bow(p: dict) -> tuple[fc.Builder, dict]:
+    """A plain hunting self bow, 1 m stave, limbs swept back toward the archer (-Y here, +Z in Godot). Z up, grip at the origin.
+    The string is not modelled: the game draws it from the markers string_top / string_bottom and moves it with the draw."""
+    b = fc.Builder()
+    half = p["length"] / 2.0
+    sweep = p["sweep"]                       # how far the tips sit behind the grip (m)
+    n = 7
+    pts = []
+    for i in range(n + 1):
+        z = -half + 2.0 * half * i / n
+        k = abs(z) / half
+        pts.append((0.0, -sweep * k * k, z))
+    for i in range(n):
+        a, c = pts[i], pts[i + 1]
+        ka, kc = abs(a[2]) / half, abs(c[2]) / half
+        ra = 0.0125 - 0.0065 * min(ka, 1.0)
+        rc = 0.0125 - 0.0065 * min(kc, 1.0)
+        # radius1 is at the first point
+        b.bar("timber", a, c, rc, segments=5, radius1=ra)
+    b.cylinder("rust", 0.0185, 0.0185, 0.12, (0.0, 0.0, 0.0), axis="z", segments=6)          # leather grip wrap
+    b.box("rust", (0.008, 0.05, 0.03), (0.012, 0.012, 0.045))                                # arrow shelf
+    for sz in (-1, 1):                                                                       # horn nocks at the tips
+        b.cylinder("iron", 0.0075, 0.0055, 0.025, (0.0, pts[0 if sz < 0 else n][1], sz * (half + 0.004)), axis="z", segments=5)
+    tip_y = -sweep
+    return b, {"grip_main": Vector((0, 0, 0)), "grip_off": Vector((0, tip_y, 0)),
+               "string_top": Vector((0, tip_y, half)), "string_bottom": Vector((0, tip_y, -half))}
+
+
+def build_arrow(p: dict) -> tuple[fc.Builder, dict]:
+    """A 0.7 m arrow flying along +Y here (-Z in Godot): nock end at the origin (the fingers), head at +Y."""
+    b = fc.Builder()
+    L = p["length"]
+    head = p["head"]
+    b.cylinder("timber", 0.0035, 0.0035, L - head, (0, (L - head) / 2 + 0.01, 0), axis="y", segments=4)       # shaft
+    b.cylinder("iron", 0.0, 0.0075, head, (0, L - head / 2, 0), axis="y", segments=4)                          # broadhead (tip at +Y)
+    b.cylinder("rust", 0.0055, 0.0055, 0.014, (0, 0.007, 0), axis="y", segments=4)                             # horn nock
+    for k in range(3):
+        th = math.radians(90.0 + 120.0 * k)
+        r = 0.0085
+        b.box("bandage", (0.017, p["vane"], 0.0016), (r * math.cos(th), 0.03 + p["vane"] / 2, r * math.sin(th)), (0.0, -th, 0.0))
+    return b, {"grip_main": Vector((0, 0.0, 0))}
+
+
+BUILDERS = {"self_bow": build_self_bow, "arrow": build_arrow, "garlic_braid": build_garlic_braid, "relic": build_relic, "bandage_roll": build_bandage_roll,
             "watchman_staff": build_watchman_staff, "hand_bell": build_hand_bell}
 
 

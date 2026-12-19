@@ -1,0 +1,64 @@
+{
+  "ad_row": "Bow",
+  "bounds": {
+    "max": [
+      0.016,
+      0.5015,
+      0.1061
+    ],
+    "min": [
+      -0.016,
+      -0.5015,
+      -0.037
+    ],
+    "size": [
+      0.032,
+      1.003,
+      0.1431
+    ]
+  },
+  "budget_triangles": 400,
+  "builder": "self_bow",
+  "bytes": 560796,
+  "file": "assets/forged/held/bow.glb",
+  "id": "bow",
+  "kind": "made",
+  "length_error_pct": 0.3,
+  "length_m": 1.003,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ],
+    "grip_off": [
+      0.0,
+      0.0,
+      0.1
+    ],
+    "string_bottom": [
+      0.0,
+      -0.485,
+      0.1
+    ],
+    "string_top": [
+      0.0,
+      0.485,
+      0.1
+    ]
+  },
+  "materials": [
+    "held_iron",
+    "held_rust",
+    "held_timber"
+  ],
+  "params": {
+    "length": 0.97,
+    "sweep": 0.1
+  },
+  "target_length_m": 1.0,
+  "tolerance_pct": 3.0,
+  "triangles": 176,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

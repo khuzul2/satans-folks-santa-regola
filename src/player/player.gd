@@ -23,6 +23,7 @@ signal struck(info: HitInfo, result: HitResult)        # a blow reached the play
 var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
+var ranged: PlayerRanged
 var off_hand: OffHand
 var state_id: int = PlayerFsm.Id.FREE
 var crouched: bool = false
@@ -74,6 +75,8 @@ func _ready() -> void:
 	lantern.setup(self, Game.state.player.lantern_lit)
 	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
+	ranged = PlayerRanged.new(self)
+	combat.ranged = ranged
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
 	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)

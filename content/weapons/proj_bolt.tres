@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ProjectileSpec" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/bolt.glb" id="1_dpxcv"]
+[ext_resource type="Script" path="res://src/combat/ranged/projectile_spec.gd" id="2_c0pks"]
+
+[resource]
+script = ExtResource("2_c0pks")
+id = &"proj_bolt"
+name_key = &"PROJ_BOLT_NAME"
+item_id = &"itm_bolt"
+prompt_key = &"PROMPT_PULL_BOLT"
+model = ExtResource("1_dpxcv")
+drag = 0.0014
+stick_depth_m = 0.09
+damage = 90.0
+armour_pierce = 0.8
+stagger = 100.0
+severity = 3
+noise_m = 10.0

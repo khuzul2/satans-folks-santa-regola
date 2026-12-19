@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/item_def.gd" id="1_xavrc"]
+
+[resource]
+script = ExtResource("1_xavrc")
+id = &"itm_arrow"
+name_key = &"PROJ_ARROW_NAME"
+stack = 20
+price = 4

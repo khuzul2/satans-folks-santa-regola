@@ -1,0 +1,82 @@
+class_name RangedTuning
+extends Resource
+## Numbers of the ranged weapons and of projectile flight (game-design.md 8.2, 8.5). Lives in content/rules/ranged.tres.
+## Damage, armour pierce and ammo are the WeaponDef's; what is here is how the shots fly and how the hands move.
+
+@export_group("Flight")
+@export var gravity: float = 9.8                  # m/s^2, scaled per projectile by ProjectileSpec.gravity_scale
+@export var max_flight_s: float = 6.0             # a shot still flying after this is gone
+@export var kill_floor_y: float = -60.0           # below this it fell out of the world
+@export var max_ray_hops: int = 8                 # shooter's own zones and dodged bodies skipped per tick
+@export var head_height_m: float = 1.45           # a shot at the player above this over the feet is a head shot
+@export var zero_range_m: float = 25.0            # the arrow is aimed to cross the crosshair at the target's range, up to this
+@export var zero_range_min_m: float = 6.0
+@export var aim_ray_m: float = 120.0              # the ray from the eye that finds the aim point
+
+@export_group("Sticking")
+@export var stuck_cap: int = 48                   # at most this many stay in the world; the oldest is taken out
+@export var break_chance: float = 0.3             # pulled out again: 70 percent survive (game-design.md 8.5)
+@export var pickup_radius_m: float = 0.16
+@export var hit_noise_m: float = 8.0              # an arrow sticking is heard this far (silent for knives: spec noise 0)
+@export var drop_probe_m: float = 6.0             # a projectile whose body went away falls to the ground within this
+
+@export_group("Bow")
+@export var bow_nock_s: float = 0.30              # raising the bow and laying the arrow on the string
+@export var bow_draw_s: float = 0.85              # from the first pull to the full draw
+@export var bow_min_draw: float = 0.22            # share of the draw below which letting go only relaxes the string
+@export var bow_speed_min: float = 26.0           # m/s of a barely drawn arrow
+@export var bow_speed_max: float = 58.0           # m/s fully drawn
+@export var bow_hold_free_s: float = 1.0          # the draw is free for this long, then it drains (game-design.md 8.2)
+@export var bow_drain_per_s: float = 6.0
+@export var bow_release_s: float = 0.32           # the string comes home, the hand relaxes
+@export var bow_draw_len_m: float = 0.42          # how far the string is pulled
+@export var bow_noise_m: float = 5.0              # "Quiet"
+@export var bow_stagger: float = 25.0
+@export var bow_severity: int = 2
+
+@export_group("Crossbow")
+@export var crank_stages: int = 4
+@export var crank_stage_s: float = 1.0            # the crank takes 4 s in all (game-design.md 8.5)
+@export var crank_noise_m: float = 18.0           # game-design.md 7
+@export var crossbow_speed: float = 78.0
+@export var crossbow_release_s: float = 0.55
+@export var crossbow_noise_m: float = 25.0        # a shot is a combat noise
+@export var crossbow_hip_spread: float = 2.6      # sway multiplier when firing without steadying (block held)
+@export var crossbow_stagger_mult: float = 1.0
+
+@export_group("Throwing")
+@export var throw_windup_s: float = 0.14
+@export var throw_recover_s: float = 0.30
+@export var knife_speed: float = 24.0
+@export var knife_stagger: float = 25.0
+
+@export_group("Aim")
+@export var aim_linger_s: float = 0.45            # the weapon is lowered this long after the last aim input
+@export var aim_move_factor: float = 0.5          # walking speed factor while aiming or drawing
+@export var aim_fov_factor: float = 0.9           # field of view factor when steadied (block held)
+@export var aim_blend_per_s: float = 9.0
+@export var sway_base_deg: float = 0.30
+@export var sway_hold_deg_per_s: float = 0.55     # grows with the time at full draw
+@export var sway_max_deg: float = 3.0
+@export var sway_steady_mult: float = 0.35
+@export var sway_crouch_mult: float = 0.7
+@export var sway_move_mult: float = 2.2
+@export var sway_winded_mult: float = 2.5
+@export var sway_hz: float = 1.3
+@export var kick_bow: Vector3 = Vector3(0.7, 0.0, 0.2)
+@export var kick_crossbow: Vector3 = Vector3(2.4, 0.0, 0.6)
+@export var kick_throw: Vector3 = Vector3(0.8, -0.3, 0.0)
+@export var hit_kick: Vector3 = Vector3(0.5, 0.0, 0.0)
+
+@export_group("Poses")
+## Grip frame in camera space: [x, y, z, pitch_deg, yaw_deg, roll_deg]. Right hand holds the weapon.
+@export var bow_carried: PackedFloat32Array = PackedFloat32Array([0.24, -0.42, -0.70, 8.0, -6.0, -14.0])
+@export var bow_aim: PackedFloat32Array = PackedFloat32Array([0.12, -0.23, -0.95, 0.0, 0.0, 0.0])
+@export var crossbow_carried: PackedFloat32Array = PackedFloat32Array([0.17, -0.20, -0.34, -8.0, 4.0, -6.0])
+@export var crossbow_aim: PackedFloat32Array = PackedFloat32Array([0.05, -0.15, -0.30, 0.0, 0.0, 0.0])
+@export var crossbow_crank: PackedFloat32Array = PackedFloat32Array([0.12, -0.18, -0.40, -30.0, 6.0, -10.0])
+@export var knife_carried: PackedFloat32Array = PackedFloat32Array([0.22, -0.30, -0.42, -38.0, 0.0, 10.0])
+@export var knife_cock: PackedFloat32Array = PackedFloat32Array([0.30, -0.02, -0.16, 34.0, 0.0, 18.0])
+@export var knife_throw_pose: PackedFloat32Array = PackedFloat32Array([0.10, -0.18, -0.80, -86.0, 0.0, 0.0])
+@export var crossbow_off_hand: Vector3 = Vector3(0.0, -0.075, -0.62)   # the fore-end the left hand cradles (model space)
+@export var crossbow_bolt_rest: Vector3 = Vector3(0.0, 0.04, -0.60)    # where the loaded bolt lies (model space, tip direction -Z)
