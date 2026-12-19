@@ -39,8 +39,8 @@ M2-03,"MoveDef, weapon sweeps, hit-stop, camera kick",done,studio-dev-gameplay,,
 M2-04,"Knife, pitchfork, club, handaxe, arming sword",done,studio-dev-gameplay,,M2-03,2026-12-19
 M2-05,"Block, parry, riposte, shove, dodge, shields",done,studio-dev-gameplay,,M2-03,2026-12-19
 M2-06,"Bow, crossbow, throwing knives, retrievable projectiles",done,studio-dev-gameplay,,"M2-03,M2-07,M2-17",2026-12-19
-M2-07,"Combat dummy, en_villager, en_watchman, en_wolf, attack tokens",in_progress,studio-dev-gameplay,task/M2-G-ai,"M0-06,M2-03,M2-16",2026-12-19
-M2-08,"Hit zones, stagger, knock-down, disarm, shield break, ragdoll",in_progress,studio-dev-gameplay,task/M2-G-ai,"M2-04,M2-07",2026-12-19
+M2-07,"Combat dummy, en_villager, en_watchman, en_wolf, attack tokens",done,studio-dev-gameplay,,"M0-06,M2-03,M2-16",2026-12-19
+M2-08,"Hit zones, stagger, knock-down, disarm, shield break, ragdoll",done,studio-dev-gameplay,,"M2-04,M2-07",2026-12-19
 M2-09,"Wounds, bleeding, Emergency Bandage, bleed-out",done,studio-dev-gameplay,,M2-01,2026-12-19
 M2-10,"Off-hand lantern, torch, ward, shield; dropped light; fire",done,studio-dev-gameplay,,"M2-01,M1-02,M1-19",2026-12-19
 M2-11,"Blood particles, decals, drying, rain wash, blood_amount",done,studio-dev-render,,"M0-10,M1-18",2026-12-19
