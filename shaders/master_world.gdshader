@@ -103,6 +103,9 @@ uniform bool stochastic = true;                                  // hex-tiled al
 uniform float grime_amount : hint_range(0.0, 1.0) = 0.6;         // 0 = clean; stains, streaks, soot under ceilings, crevice dirt, scuffed floors
 uniform float rough_floor : hint_range(0.0, 1.0) = 0.5;          // weakest roughness a grimy surface may keep: nothing indoors shines
 uniform float ground_grunge : hint_range(0.0, 1.0) = 0.8;        // terrain: mud, litter and gravel patches, damp stains, dirt in the cobbles
+uniform float cobble_grime : hint_range(0.0, 1.0) = 0.85;        // PM1-R2-G: the plaza is trodden, wet and fouled: dark stones, mud in the joints, worn paths, stalls' straw and dung
+uniform vec2 plaza_center = vec2(0.0, 0.0);                      // world xz of the square: worn paths run through it, the well stands in it
+uniform float plaza_well_radius = 4.5;                           // metres of trampled wet mud around the well
 group_uniforms;
 
 varying vec3 v_world_pos;
@@ -276,6 +279,9 @@ void fragment() {
 	float flat_k = 0.0;           // 0..1: how much the wet surface flattens the normal map
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float spec_k = 1.0;           // grime dulls the specular
+	float cob_mud = 0.0;          // PM1-R2-G: wet mud on the plaza (rougher, damper), worn stone (smoother), straw/dung (dull)
+	float cob_worn = 0.0;
+	float cob_straw = 0.0;
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
@@ -390,7 +396,7 @@ void fragment() {
 			float patch_b = smoothstep(0.58, 0.8, nz_value(gp * 0.55 + 63.0));
 			float speck = nz_value(gp * 11.0);
 			vec3 litter = vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0));
-			vec3 gravel = scree_color * (0.55 + 0.9 * speck);
+			vec3 gravel = scree_color * (0.34 + 0.4 * nz_value(gp * 4.3 + 9.0));   // soft, dark and not pale: a pale 9 cm speck read as frost or asphalt (PM1-R2-G)
 			vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
 			vec3 mossc = vec3(0.040, 0.058, 0.024) * (0.7 + 0.8 * speck);
 			float on_road = use_ctl ? road_k : 0.0;
@@ -398,17 +404,47 @@ void fragment() {
 			albedo *= 1.0 - 0.38 * damp * gg;
 			albedo = mix(albedo, litter, patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg);
 			albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg);
-			albedo = mix(albedo, churn, patch_b * on_road * 0.6 * gg);
+			albedo = mix(albedo, churn, patch_b * on_road * 0.75 * gg);
+			albedo = mix(albedo, mud_color * (0.7 + 0.5 * nz_value(gp * 1.7 + 29.0)), on_road * smoothstep(0.45, 0.7, nz_value(gp * 0.45 + 51.0)) * 0.45 * gg);   // trodden slurry
 			if (bw.a > 0.01) {
 				float joints = 1.0 - smoothstep(0.35, 0.8, a3);
-				albedo = mix(albedo, churn, joints * bw.a * 0.5 * gg);
+				float cg = gg * cobble_grime;
+				vec2 pc = gp - plaza_center;
+				// stones: darker and warmer, a value per stone (the blue-grey, even stone read as a clean museum floor)
+				albedo = mix(vec3(luma(albedo)), albedo, mix(1.0, 0.45, cg));   // the blue-grey of the base stone out, brown in
+				albedo *= mix(vec3(1.0), vec3(0.6, 0.5, 0.4), cg);
+				// a film of trodden mud on the stone tops: smears at stone scale, patches at metre scale
+				float film = smoothstep(0.38, 0.72, nz_fbm2(gp * 1.9 + 3.0)) * (0.55 + 0.45 * smoothstep(0.35, 0.65, nz_fbm2(gp * 0.5 + 44.0)));
 				float stone = 0.8 + 0.4 * nz_value(gp * 4.7) + 0.1 * (speck - 0.5);
 				albedo *= mix(1.0, stone, bw.a * gg);
+				// mud and dark grime packed into the joints, wider in the damp
+				float joint_w = 1.0 - smoothstep(0.5, 0.9, a3);
+				albedo = mix(albedo, churn * 0.8, clamp(joints * 0.7 + joint_w * 0.7, 0.0, 0.95) * bw.a * cg);
+				// worn walking lines: bare, smoother, a little paler stone along the two main axes and the ring round the well
+				float lane = exp(-pow(pc.x / 2.6, 2.0)) + exp(-pow(pc.y / 2.6, 2.0));
+				float ring = exp(-pow((length(pc) - plaza_well_radius) / 1.6, 2.0));
+				float worn = clamp((lane * 0.7 + ring * 0.5) * (0.6 + 0.8 * nz_value(gp * 0.7 + 5.0)), 0.0, 1.0);
+				// wet trodden mud: slow basins and the verge of the plaza; less on the worn lines
+				float basin = smoothstep(0.36, 0.6, nz_fbm2(gp * 0.28 + 71.0));
+				float mudk = clamp(basin * (1.0 - 0.7 * worn) + 0.35 * (1.0 - smoothstep(0.0, 4.0, plaza_well_radius - length(pc) + 4.0)), 0.0, 1.0);
+				mudk = max(mudk, 0.25 * smoothstep(0.5, 0.85, nz_value(gp * 1.3 + 12.0)));
+				albedo = mix(albedo, mud_color * (0.9 + 0.7 * nz_value(gp * 3.0)), mudk * (0.5 + 0.5 * joints) * bw.a * cg);
+				albedo = mix(albedo, mud_color * (1.4 + 0.8 * nz_value(gp * 6.0)), film * (1.0 - 0.75 * worn) * 0.5 * bw.a * cg);
+				albedo *= 1.0 + 0.12 * worn * bw.a * cg;
+				// straw and dung stains: brown-yellow litter and dark foul patches, the kind trodden out of every stall and trough
+				float straw_n = smoothstep(0.64, 0.82, nz_value(gp * 0.62 + 91.0));
+				float dung_n = smoothstep(0.66, 0.84, nz_value(gp * 0.85 + 37.0));
+				vec3 straw = vec3(0.16, 0.11, 0.045) * (0.6 + 0.8 * nz_value(gp * 8.0 + 2.0));
+				albedo = mix(albedo, straw, straw_n * (1.0 - 0.6 * worn) * 0.55 * bw.a * cg);
+				albedo = mix(albedo, vec3(0.022, 0.016, 0.010), dung_n * 0.6 * bw.a * cg);
 				float edge_k = (1.0 - smoothstep(0.55, 0.95, sw.a)) * bw.a;
 				albedo = mix(albedo, mossc, clamp(edge_k * (0.45 + 0.9 * nz_value(gp * 2.3 + 3.0)), 0.0, 0.75) * gg);
 				float soft = smoothstep(0.7, 0.86, nz_value(gp * 0.8 + 77.0));
 				albedo *= 1.0 - 0.3 * soft * bw.a * gg;
 				ao_v *= 1.0 - 0.2 * joints * bw.a * gg;
+				cob_mud = mudk * bw.a;
+				cob_worn = worn * bw.a;
+				cob_straw = max(straw_n, dung_n) * bw.a;
 			}
 		}
 		// pass 2: roughness and normal only of layers that contribute
@@ -441,8 +477,12 @@ void fragment() {
 		n_world = normalize(nsum);
 		own_normal = true;
 		if (use_ctl) {
-			rough = mix(rough, 0.28, rut * 0.8);
+			rough = mix(rough, 0.4, rut * 0.7);   // wet ruts, but not a glaze in dry daylight (the old 0.28 read as frost)
 		}
+		// plaza: damp mud darkens/dulls less than stone gloss; worn stone is smoother; straw and dung are matte
+		rough = mix(rough, 0.55, cob_mud * 0.6 * cobble_grime);
+		rough = mix(rough, rough * 0.8, cob_worn * 0.5 * cobble_grime);
+		rough = mix(rough, 0.95, cob_straw * 0.6 * cobble_grime);
 	} else if (use_triplanar) {
 		float s = 1.0 / tile_metres;
 		vec4 ca = tri_a(albedo_tex, P, dPx, dPy, w3, s, st_fade(dist));

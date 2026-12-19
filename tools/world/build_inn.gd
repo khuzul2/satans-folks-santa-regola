@@ -43,6 +43,7 @@ var _shapes: Array = []                     # [{"shape": Shape3D, "xf": Transfor
 var _tris: float = 0.0
 var _failed: bool = false
 var _mats: Dictionary = {}                  # name -> Material
+var _swap: Dictionary = {}                  # shared Material -> Material: set while a kit furniture piece is merged (PM1-R2-I: aged inn wood)
 
 
 func _ready() -> void:
@@ -60,6 +61,13 @@ func _run() -> bool:
 
 
 # ------------------------------------------------------------------------------------------ helpers
+
+static func h01(a: int, b: int = 0) -> float:
+	var h: int = (a * 73856093) ^ (b * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	h = h ^ (h >> 16)
+	return float(h & 0xFFFF) / 65535.0
+
 
 func _reset() -> void:
 	_surf.clear()
@@ -91,7 +99,9 @@ func _put(path: String, pos: Vector3, yaw_deg: float = 0.0, flip: bool = false, 
 	var xf: Transform3D = _xf(pos, yaw_deg)
 	if flip:
 		xf.basis = xf.basis * Basis(Vector3.RIGHT, PI)
+	_swap = _aged_swap() if path.begins_with(FANT) else {}
 	_collect(root, xf, collide and not flip)
+	_swap = {}
 	root.free()
 
 
@@ -107,6 +117,8 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 			var mat: Material = mi.mesh.surface_get_material(s)
 			if mat == null:
 				mat = _m("mat_plaster")
+			if _swap.has(mat):
+				mat = _swap[mat]
 			var st: SurfaceTool = _surf_for(mat)
 			st.append_from(mi.mesh, s, xf)
 	var cs: CollisionShape3D = node as CollisionShape3D
@@ -114,6 +126,11 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 		_add_shape(cs.shape, xf)
 	for c: Node in node.get_children():
 		_collect(c, xf, collide)
+
+
+## PM1-R2-I: the inn's furniture, props and chest are old, greyed, soot-darkened wood, not the clean shared timber.
+func _aged_swap() -> Dictionary:
+	return {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged"), _m("mat_iron"): _m("mat_inn_iron")}
 
 
 func _surf_for(mat: Material) -> SurfaceTool:
@@ -281,7 +298,9 @@ func _mesh_of(path: String) -> Mesh:
 
 func _make_leaf_and_chest() -> void:
 	_save(_mesh_of(STRUCT % "door-1-flat"), "inn_door_leaf.res")
+	_swap = _aged_swap()
 	_save(_mesh_of(RUINS % "chest"), "inn_chest_mesh.res")
+	_swap = {}
 	var door: String = """[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/world/props/door.tscn" id="1"]
@@ -630,21 +649,33 @@ func _furniture_upper() -> void:
 	_put(FPROP % "candle-stick-triple", Vector3(-2.2, y, -5.5) + Vector3(0.0, 1.0, 0.0))
 
 
-## PM1-L2: a poor man's bed instead of the kit's neat one: a plank frame on short posts (the straw tick, blanket and
-## bolster are the dressing mesh dr/straw_mattress laid on it by DressingField). Same footprint centre, same SleepSpot.
+## PM1-L2 / R2-I: a poor man's bed instead of the kit's neat one: a worn, greyed plank frame on short posts (the straw tick, blanket
+## and sack pillow are the dressing mesh dr/straw_mattress laid on it by DressingField). Same footprint centre, same SleepSpot.
+## Boards are slightly crooked and uneven so that nothing reads as new timber.
 func _rough_bed(at: Vector3) -> void:
-	var timber: Material = _m("mat_timber")
-	var planks: Material = _m("mat_planks")
+	var timber: Material = _m("mat_inn_wood_aged")
+	var planks: Material = _m("mat_inn_planks_aged")
 	var w: float = 1.25
 	var l: float = 2.1
+	# slats: separate boards with gaps, each a little off true; the collision is one slab under them
 	_box(at + Vector3(0.0, 0.24, 0.0), Vector3(w, 0.1, l), planks, 0.0, true)
+	for i: int in range(7):
+		var z: float = -l * 0.5 + 0.17 + float(i) * 0.29
+		var tilt: float = (h01(31, i) - 0.5) * 5.0
+		_box(at + Vector3(0.0, 0.295, z), Vector3(w - 0.1, 0.02, 0.25 - 0.02 * h01(32, i)), planks, tilt, false)
 	for sx: float in [-1.0, 1.0]:
 		_box(at + Vector3(sx * (w * 0.5 - 0.03), 0.38, 0.0), Vector3(0.06, 0.16, l), timber, 0.0, false)
 		for sz: float in [-1.0, 1.0]:
-			_box(at + Vector3(sx * (w * 0.5 - 0.04), 0.17, sz * (l * 0.5 - 0.05)), Vector3(0.09, 0.34, 0.09), timber, 0.0, false)
+			_box(at + Vector3(sx * (w * 0.5 - 0.04), 0.17, sz * (l * 0.5 - 0.05)), Vector3(0.09, 0.34, 0.09), timber, float(sx * sz) * 6.0, false)
 	_box(at + Vector3(0.0, 0.33, -l * 0.5 + 0.03), Vector3(w, 0.2, 0.06), timber, 0.0, false)
-	_box(at + Vector3(0.0, 0.55, -l * 0.5 + 0.03), Vector3(w + 0.06, 0.34, 0.07), planks, 0.0, false)
+	# headboard: five unequal vertical boards
+	for i: int in range(5):
+		var hgt: float = 0.30 + 0.09 * h01(33, i)
+		_box(at + Vector3(-0.5 + float(i) * 0.25, 0.26 + hgt * 0.5, -l * 0.5 + 0.03), Vector3(0.235, hgt, 0.07), planks if i % 2 == 0 else timber, (h01(34, i) - 0.5) * 4.0, false)
 	_box(at + Vector3(0.0, 0.26, l * 0.5 - 0.03), Vector3(w, 0.18, 0.06), timber, 0.0, false)
+	# a cross-brace under the slats and a split-off board end on the floor beside the bed
+	_box(at + Vector3(0.0, 0.17, 0.2), Vector3(w - 0.1, 0.05, 0.07), timber, 0.0, false)
+	_box(at + Vector3(0.78, 0.02, 0.5), Vector3(0.04, 0.03, 0.5), planks, 25.0, false)
 
 
 func _lantern_pole() -> void:

@@ -249,6 +249,14 @@ def acquire(names: list[str], pid: int, cmd: str, wait: float) -> str | None:
         time.sleep(1.0)
 
 
+HELD_ENV = "SR_GD_HELD_LOCKS"
+
+
+def held_by_parent(name: str) -> bool:
+    """True when a `gd.py lock <name> -- ...` parent already holds this lock for us (re-entrant)."""
+    return name in os.environ.get(HELD_ENV, "").split(",")
+
+
 def release(name: str) -> None:
     try:
         _lock_path(name).unlink()
@@ -535,7 +543,8 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
     user = list(extra)
     if a.out:
         user.insert(0, f"--out={Path(a.out).resolve()}")
-    held = acquire(["capture"], os.getpid(), f"capture {a.name}", 900)
+    inherited = held_by_parent("capture")
+    held = "capture" if inherited else acquire(["capture"], os.getpid(), f"capture {a.name}", 900)
     if held is None:
         print("[gd] could not get the capture lock")
         sys.exit(1)
@@ -544,7 +553,8 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
                                                              background=not a.visible),
                           a.timeout or 300)
     finally:
-        release(held)
+        if not inherited:
+            release(held)
     return res
 
 
@@ -650,7 +660,9 @@ def cmd_lock(a: argparse.Namespace) -> int:
     if not command:
         return 0
     try:
-        proc = subprocess.Popen(command, cwd=os.getcwd())
+        env = dict(os.environ)
+        env[HELD_ENV] = ",".join(x for x in [env.get(HELD_ENV, ""), a.name] if x)
+        proc = subprocess.Popen(command, cwd=os.getcwd(), env=env)
         try:
             return proc.wait()
         except KeyboardInterrupt:

@@ -34,6 +34,7 @@ def run(args: list[str]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", type=int, default=0, help="run the build this many seconds and scan its log")
+    ap.add_argument("--visible", action="store_true", help="show the smoke run's window (default: off-screen, unfocusable)")
     a = ap.parse_args()
     godot = os.environ.get("GODOT", str(gd.GODOT_DEFAULT))
     OUT.mkdir(parents=True, exist_ok=True)
@@ -41,7 +42,11 @@ def main() -> None:
     run([godot, "--headless", "--path", str(ROOT), "--script", "res://tools/build/pack_world_data.gd", "--", str(OUT / "world_data.pck")])
     if a.smoke:
         log = OUT / "smoke.log"
-        proc = subprocess.Popen([str(EXE), "--log-file", str(log)], cwd=OUT)
+        argv = [str(EXE), "--log-file", str(log)]
+        if not a.visible:
+            argv[1:1] = ["--position", gd.BACKGROUND_POS]
+            argv += ["--", gd.BACKGROUND_ARG]
+        proc = subprocess.Popen(argv, cwd=OUT)
         try:
             proc.wait(timeout=a.smoke)
         except subprocess.TimeoutExpired:

@@ -10,6 +10,7 @@ const OUT_DIR: String = "res://scenes/world/props/dressing/"
 const MAT_DIR: String = "res://assets/forged/materials/"
 
 var _surf: Dictionary = {}        # Material -> SurfaceTool
+var _smooth: Dictionary = {}      # Material -> true: surfaces whose normals are generated smooth (soft_blob)
 var _mats: Dictionary = {}
 var _tris: int = 0
 var _written: int = 0
@@ -26,7 +27,7 @@ func _ready() -> void:
 		"hurdle": _hurdle, "laundry_line": _laundry_line, "garden_bed": _garden_bed, "wheelbarrow": _wheelbarrow,
 		"sacks": _sacks, "sack_one": _sack_one, "tool_pitchfork": _tool_fork, "tool_rake": _tool_rake, "tool_spade": _tool_spade,
 		"sign_inn": _sign_inn, "sign_smith": _sign_smith, "droppings": _droppings, "crockery_shards": _crockery,
-		"chamber_pot": _chamber_pot, "straw_mattress": _straw_mattress, "tallow_stub": _tallow_stub, "web_corner": _web_corner,
+		"chamber_pot": _chamber_pot, "straw_mattress": _straw_mattress, "inn_mug": _inn_mug, "inn_table_plate": _inn_plate, "inn_bucket": _inn_bucket, "straw_floor": _straw_floor, "straw_clump": _straw_clump, "tallow_stub": _tallow_stub, "web_corner": _web_corner,
 		"stain_1": _stain_a, "stain_2": _stain_b, "milestone": _milestone, "stile": _stile, "coal_heap": _coal_heap,
 		"drying_rack": _drying_rack, "wall_pegs": _wall_pegs, "plank_stack": _plank_stack, "grave_mound": _grave_mound,
 		"low_wall": _low_wall, "rubble": _rubble, "cart_broken": _cart_broken, "puddle_mud": _puddle_mud,
@@ -37,6 +38,7 @@ func _ready() -> void:
 	var ok: bool = true
 	for key: String in props.keys():
 		_surf.clear()
+		_smooth.clear()
 		_tris = 0
 		var builder: Callable = props[key]
 		builder.call()
@@ -170,6 +172,117 @@ func blob(mat: String, c: Vector3, r: Vector3, rot: Vector3 = Vector3.ZERO, rows
 				_quad(st, a0, a1, b1, b0)
 
 
+static func _spow(v: float, e: float) -> float:
+	return signf(v) * pow(absf(v), e)
+
+
+## Smooth-shaded lumpy soft body (mattress, blanket, pillow, straw mound): a superellipsoid with half-extents `h`
+## (boxy when `boxy` < 1), low-frequency sine lumps of relative size `lump`, edges pulled down by `droop` (x: long
+## edges, z: short edges, y: dip of the middle). Normals are generated smooth, so it never reads faceted.
+func soft_blob(mat: String, c: Vector3, h: Vector3, rot: Vector3, rows: int, sides: int, boxy: float, lump: float, seed_v: int, droop: Vector3 = Vector3.ZERO, clip_y: float = -1000.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	_smooth[_m(mat)] = true
+	var b: Basis = _basis(rot)
+	var ph1: float = h01(seed_v, 1) * TAU
+	var ph2: float = h01(seed_v, 2) * TAU
+	var ph3: float = h01(seed_v, 3) * TAU
+	var grid: Array = []
+	for i: int in range(rows + 1):
+		var phi: float = PI * float(i) / float(rows)
+		var line: Array[Vector3] = []
+		for j: int in range(sides + 1):
+			var th: float = TAU * float(j % sides) / float(sides)
+			var ux: float = _spow(sin(phi), boxy) * _spow(cos(th), boxy)
+			var uy: float = _spow(cos(phi), boxy)
+			var uz: float = _spow(sin(phi), boxy) * _spow(sin(th), boxy)
+			var n: float = sin(ux * 5.0 + ph1) * 0.5 + sin(uz * 6.5 + ph2) * 0.35 + sin((ux + uz) * 9.0 + ph3) * 0.15
+			var k: float = 1.0 + lump * n * (0.35 + 0.65 * maxf(uy, 0.0))
+			var p: Vector3 = Vector3(ux * h.x, uy * h.y, uz * h.z) * k
+			if uy > 0.0:
+				p.y -= droop.x * pow(absf(ux), 4.0) + droop.z * pow(absf(uz), 4.0) + droop.y * (1.0 - ux * ux) * (1.0 - uz * uz)
+			p.y = maxf(p.y, clip_y)
+			line.append(c + b * p)
+		grid.append(line)
+	for i: int in range(rows):
+		var l0: Array = grid[i]
+		var l1: Array = grid[i + 1]
+		for j: int in range(sides):
+			var a: Vector3 = l0[j]
+			var d: Vector3 = l0[j + 1]
+			var cc: Vector3 = l1[j + 1]
+			var bb: Vector3 = l1[j]
+			var uv_a: Vector2 = Vector2(float(j) / float(sides), float(i) / float(rows))
+			var du: Vector2 = Vector2(1.0 / float(sides), 0.0)
+			var dv: Vector2 = Vector2(0.0, 1.0 / float(rows))
+			if i > 0:
+				_vtx(st, a, uv_a)
+				_vtx(st, cc, uv_a + du + dv)
+				_vtx(st, d, uv_a + du)
+				_tris += 1
+			if i < rows - 1:
+				_vtx(st, a, uv_a)
+				_vtx(st, bb, uv_a + dv)
+				_vtx(st, cc, uv_a + du + dv)
+				_tris += 1
+
+
+func _vtx(st: SurfaceTool, p: Vector3, uv: Vector2) -> void:
+	st.set_smooth_group(0)
+	st.set_normal(Vector3.UP)      # placeholder: generate_normals replaces it
+	st.set_uv(uv)
+	st.add_vertex(p)
+
+
+## A flat blade of straw lying on the floor: three short segments with a small bend each, tapered at both ends.
+## `dome_h` / `dome_r`: the blade follows a mound of that height and radius around the prop origin (0 = flat floor).
+func _blade(mat: String, c: Vector3, yaw: float, len: float, wid: float, bend: float, dome_h: float = 0.0, dome_r: float = 1.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	var a: float = yaw
+	var p: Vector3 = c - Vector3(cos(a), 0.0, sin(a)) * len * 0.5
+	var widths: Array[float] = [0.3, 1.0, 1.0, 0.3]
+	var pts: Array[Vector3] = []
+	var sides: Array[Vector3] = []
+	for k: int in range(4):
+		var q: Vector3 = p
+		if dome_h > 0.0:
+			var r: float = Vector2(q.x, q.z).length() / dome_r
+			q.y = c.y + dome_h * maxf(1.0 - r * r, 0.0)
+		pts.append(q)
+		sides.append(Vector3(-sin(a), 0.0, cos(a)) * wid * 0.5 * widths[k])
+		a += bend * (1.0 if k % 2 == 0 else -0.6)
+		p += Vector3(cos(a), 0.0, sin(a)) * len / 3.0
+	for k: int in range(3):
+		_up_tri(st, pts[k] - sides[k], pts[k] + sides[k], pts[k + 1] + sides[k + 1])
+		_up_tri(st, pts[k] - sides[k], pts[k + 1] + sides[k + 1], pts[k + 1] - sides[k + 1])
+
+
+## An up-facing triangle (Godot front faces are clockwise seen from the front) with an up normal, for floor straw.
+func _up_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var n: Vector3 = (b - a).cross(c - a)
+	var p1: Vector3 = b
+	var p2: Vector3 = c
+	if n.y > 0.0:
+		p1 = c
+		p2 = b
+	for p: Vector3 in [a, p1, p2]:
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.z))
+		st.add_vertex(p)
+	_tris += 1
+
+
+## Irregular up-facing polygon fan on the floor (trodden straw underlay).
+func ground_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	var ring: Array[Vector3] = []
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n)
+		var rr: float = rad * (0.55 + 0.45 * h01(seed_v, i, 7))
+		ring.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr * squash))
+	for i: int in range(n):
+		_up_tri(st, c, ring[(i + 1) % n], ring[i])
+
+
 ## A flat quad in the XZ plane (up-facing), irregular polygon fan for stains. Both faces drawn.
 func flat_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0) -> void:
 	var st: SurfaceTool = _st(mat)
@@ -187,6 +300,8 @@ func _save(prop_name: String) -> bool:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	for m: Material in _surf.keys():
 		var st: SurfaceTool = _surf[m]
+		if _smooth.has(m):
+			st.generate_normals()
 		st.generate_tangents()
 		st.commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, m)
@@ -563,14 +678,91 @@ func _chamber_pot() -> void:
 
 
 func _straw_mattress() -> void:
-	# A coarse tick of straw 1.05 x 0.2 x 2.0 with a rough blanket thrown over the lower half and a rolled bolster.
-	blob("mat_hay", Vector3(0.0, 0.11, 0.0), Vector3(0.55, 0.12, 1.02), Vector3.ZERO, 4, 10, 0.08, 201)
-	blob("mat_cloth", Vector3(0.05, 0.21, 0.42), Vector3(0.52, 0.06, 0.55), Vector3(0.0, 6.0, 2.0), 3, 9, 0.18, 202)
-	blob("mat_cloth", Vector3(-0.2, 0.19, 0.2), Vector3(0.3, 0.06, 0.28), Vector3(0.0, 40.0, 0.0), 3, 7, 0.3, 203)
-	blob("mat_cloth", Vector3(0.0, 0.2, -0.78), Vector3(0.38, 0.09, 0.15), Vector3(0.0, 0.0, 0.0), 3, 8, 0.12, 204)
-	for i: int in range(10):
-		var a: float = h01(205, i) * TAU
-		_straw_stick(Vector3(cos(a) * 0.62, 0.012, sin(a) * 1.1), h01(206, i) * 360.0, 0.3 + h01(207, i) * 0.3, 0.0)
+	# PM1-R2-I: a coarse, lumpy straw tick 1.06 x 0.2 x 2.0 (base at y=0), a stained grey-brown wool blanket drooping over the
+	# lower two thirds and a sagging sack pillow at the head (-Z). Smooth shading; a few stalks poke out of the tick seams.
+	soft_blob("mat_inn_straw_tick", Vector3(0.0, 0.1, 0.0), Vector3(0.53, 0.105, 1.0), Vector3.ZERO, 16, 36, 0.5, 0.07, 201, Vector3(0.0, 0.025, 0.0))
+	soft_blob("mat_inn_wool", Vector3(0.02, 0.2, 0.42), Vector3(0.575, 0.05, 0.64), Vector3(0.0, 3.0, 0.0), 12, 32, 0.5, 0.18, 202, Vector3(0.10, 0.0, 0.12))
+	soft_blob("mat_inn_sack", Vector3(0.0, 0.255, -0.74), Vector3(0.3, 0.075, 0.17), Vector3(0.0, 2.0, 0.0), 10, 24, 0.7, 0.14, 204, Vector3(0.03, 0.03, 0.0))
+	for i: int in range(14):
+		var side: float = -1.0 if i % 2 == 0 else 1.0
+		var z: float = -0.9 + 1.8 * h01(205, i)
+		_blade("mat_inn_straw", Vector3(side * (0.47 + 0.05 * h01(206, i)), 0.1 + 0.05 * h01(208, i), z), (0.5 + side * 0.35) * PI + (h01(207, i) - 0.5) * 0.8, 0.2 + 0.1 * h01(209, i), 0.014, 0.12)
+
+
+## Flat loose straw for interior floors (PM1-R2-I): trodden damp underlay and dry ochre blades lying in drifts. Never above 2 cm.
+func _straw_floor() -> void:
+	ground_poly("mat_inn_straw_trodden", Vector3(0.0, 0.003, 0.0), 0.62, 11, 301, 0.8)
+	ground_poly("mat_inn_straw_trodden", Vector3(0.38, 0.003, 0.18), 0.34, 8, 302, 0.9)
+	ground_poly("mat_inn_straw_trodden", Vector3(-0.3, 0.003, -0.22), 0.28, 8, 303, 0.9)
+	for g: int in range(4):
+		var gx: float = (h01(310, g) - 0.5) * 1.1
+		var gz: float = (h01(311, g) - 0.5) * 0.9
+		var gyaw: float = h01(312, g) * TAU
+		for k: int in range(9):
+			var i: int = g * 9 + k
+			var off: Vector3 = Vector3(gx + (h01(313, i) - 0.5) * 0.45, 0.0, gz + (h01(314, i) - 0.5) * 0.35)
+			var mat: String = "mat_inn_straw" if h01(315, i) > 0.3 else "mat_inn_straw_trodden"
+			_blade(mat, Vector3(off.x, 0.005 + 0.0010 * float(i % 9), off.z), gyaw + (h01(316, i) - 0.5) * 1.3, 0.2 + h01(317, i) * 0.26, 0.010 + h01(318, i) * 0.006, (h01(319, i) - 0.5) * 0.5)
+
+
+## A trodden mound of straw swept into a corner or against a wall: smooth bulk plus blades along its surface.
+func _straw_clump() -> void:
+	soft_blob("mat_inn_straw_trodden", Vector3(0.0, 0.0, 0.0), Vector3(0.52, 0.12, 0.4), Vector3(0.0, 15.0, 0.0), 8, 20, 0.7, 0.18, 321, Vector3.ZERO, 0.004)
+	ground_poly("mat_inn_straw_trodden", Vector3(0.0, 0.004, 0.0), 0.8, 11, 322, 0.8)
+	for i: int in range(30):
+		var a: float = h01(323, i) * TAU
+		var d: float = sqrt(h01(324, i)) * 0.45
+		var mat: String = "mat_inn_straw" if h01(325, i) > 0.35 else "mat_inn_straw_trodden"
+		_blade(mat, Vector3(cos(a) * d, 0.12 * pow(maxf(1.0 - d * d / 0.25, 0.0), 0.45) + 0.012 + 0.002 * float(i % 5), sin(a) * d * 0.8), h01(326, i) * TAU, 0.18 + h01(327, i) * 0.22, 0.013, (h01(328, i) - 0.5) * 0.6, 0.0, 1.0)
+
+
+## Kit pieces of the inn with the shared timber, planks and iron swapped for the aged inn materials (the kit iron reads blue
+## under warm light: the blue stripes of the taproom tables and mugs, PM1-R2-I). Same geometry, origin and size as the kit piece.
+const KIT_FANT: String = "res://assets/library/quaternius-fantasy-props-megakit/models/%s/quaternius-fantasy-props-megakit/lowpoly_%s_quaternius-fantasy-props-megakit_%s_unrigged.glb"
+
+
+func _kit_copy(category: String, kind: String, piece: String) -> void:
+	var packed: PackedScene = load(KIT_FANT % [category, kind, piece]) as PackedScene
+	var root: Node = packed.instantiate()
+	var swap: Dictionary = {_m("mat_timber"): _m("mat_inn_wood_aged"), _m("mat_planks"): _m("mat_inn_planks_aged"), _m("mat_iron"): _m("mat_inn_iron")}
+	_kit_walk(root, Transform3D.IDENTITY, swap)
+	root.free()
+
+
+func _kit_walk(node: Node, parent_xf: Transform3D, swap: Dictionary) -> void:
+	var xf: Transform3D = parent_xf
+	var n3: Node3D = node as Node3D
+	if n3 != null:
+		xf = parent_xf * n3.transform
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		_tris += roundi(float(mi.mesh.get_faces().size()) / 3.0)
+		for s: int in range(mi.mesh.get_surface_count()):
+			var mat: Material = mi.mesh.surface_get_material(s)
+			if mat == null:
+				continue
+			if swap.has(mat):
+				mat = swap[mat]
+			if not _surf.has(mat):
+				var st: SurfaceTool = SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				_surf[mat] = st
+			var out: SurfaceTool = _surf[mat]
+			out.append_from(mi.mesh, s, xf)
+	for c: Node in node.get_children():
+		_kit_walk(c, xf, swap)
+
+
+func _inn_mug() -> void:
+	_kit_copy("items", "item", "mug")
+
+
+func _inn_plate() -> void:
+	_kit_copy("items", "item", "table-plate")
+
+
+func _inn_bucket() -> void:
+	_kit_copy("props", "prop", "bucket-wooden-1")
 
 
 func _tallow_stub() -> void:

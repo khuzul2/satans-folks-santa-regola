@@ -1115,7 +1115,7 @@
    "id": "kit-shared-materials",
    "source": "made",
    "script": "tools/forge/build_kit_materials.py",
-   "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0)",
+   "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ)",
    "outputs": [
     "assets/forged/materials/*.tres",
     "assets/forged/textures/foliage/*.png",
@@ -1181,6 +1181,21 @@
    ],
    "source_material": "own modelling and painting; the lichen and rust colour variation samples the painted Poly Haven sets tex_rock_moss and tex_rust (CC0)",
    "source_licence": "original (CC0); inputs CC0 (Poly Haven)",
+   "license": "CC0"
+  },
+  {
+   "id": "inn-bed-straw-props",
+   "source": "made",
+   "script": "tools/world/make_dressing_props.gd",
+   "recipe": "python tools/gd.py tool res://tools/world/make_dressing_props.tscn (straw_floor, straw_clump, straw_mattress: smooth-shaded superellipsoid soft bodies with sine lumps, flat straw blades; no textures)",
+   "purpose": "PM1-R2-I: flat floor straw drifts and mounds, lumpy straw mattress with wool blanket and sack pillow for the inn",
+   "files": [
+    "scenes/world/props/dressing/straw_floor.tscn",
+    "scenes/world/props/dressing/straw_clump.tscn",
+    "scenes/world/props/dressing/straw_mattress.tscn"
+   ],
+   "source_material": "own modelling (procedural)",
+   "source_licence": "original (CC0)",
    "license": "CC0"
   }
  ]
