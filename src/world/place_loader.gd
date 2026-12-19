@@ -16,6 +16,7 @@ var placed: Dictionary[StringName, Node3D] = {}
 
 func _ready() -> void:
 	add_to_group(GROUP)
+	TerrainConsts.tune_nav_map(get_world_3d())
 	load_places()
 
 

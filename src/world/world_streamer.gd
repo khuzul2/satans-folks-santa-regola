@@ -48,6 +48,7 @@ func _exit_tree() -> void:
 
 
 func _ready() -> void:
+	TerrainConsts.tune_nav_map(get_world_3d())
 	_scan_existing()
 
 

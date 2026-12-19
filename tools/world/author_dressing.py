@@ -254,6 +254,31 @@ stats = {"added": 0, "rejected": 0}
 rng = random.Random(20261218)
 
 
+import array as _array
+_HF = _array.array("f")
+_HF.frombytes(open(os.path.join(ROOT, "content_src/world/out/height.r32"), "rb").read())
+RELIEF_KEYS = {"dr/hurdle": 0.45, "dr/low_wall": 0.45, "dr/garden_bed": 0.4, "dr/cabbage_rows": 0.4, "dr/bean_poles": 0.5,
+               "dr/hen_coop": 0.4, "dr/woodshed": 0.4, "dr/midden": 0.5}
+
+
+def ground_h(x, z):
+    u, v = x + 512.0, z + 512.0
+    i, j = max(0, min(1023, int(u))), max(0, min(1023, int(v)))
+    fu, fv = u - i, v - j
+    a = _HF[j * 1025 + i] * (1 - fu) + _HF[j * 1025 + i + 1] * fu
+    b = _HF[(j + 1) * 1025 + i] * (1 - fu) + _HF[(j + 1) * 1025 + i + 1] * fu
+    return a * (1 - fv) + b * fv
+
+
+def too_steep(key, wx, wz):
+    """True when a fence panel, bed or shed would float at one end and sink at the other (terraces and ditch risers)."""
+    lim = RELIEF_KEYS.get(key)
+    if lim is None:
+        return False
+    hs = [ground_h(wx + dx, wz + dz) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (.75, .75), (-.75, -.75), (.75, -.75), (-.75, .75))]
+    return max(hs) - min(hs) > lim
+
+
 def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, check=True, radius=None, road_extra=0.0, own_foot=False, **kw):
     """Adds one item at local (x, z) of `poi` ("" = world). Returns True if placed."""
     c = CLS.get(key, SMALL)
@@ -263,6 +288,9 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
         wx, wz = x, z
     else:
         wx, wz = to_world(poi, x, z)
+    if not (flags & INDOOR) and too_steep(key, wx, wz):
+        stats["rejected"] += 1
+        return False
     if check and not (flags & INDOOR):
         if blocked(wx, wz, r, own=poi, ignore_own_foot=own_foot, road_extra=road_extra, **kw):
             stats["rejected"] += 1
