@@ -489,7 +489,7 @@ func on_blocked(point: Vector3, parried: bool) -> void:
 	_push_cue(CombatCues.PARRY if parried else CombatCues.BLOCK, point)
 	Audio.combat_ping()
 	if parried:
-		ParryFlash.spawn(player.camera, point, feel)
+		ParrySpark.spawn(player.camera, point, feel)
 		riposte_left = rules.parry_stagger_s
 		Bus.parry_landed.emit(point)
 	Bus.noise_made.emit(point, feel.hit_noise_radius, &"player")

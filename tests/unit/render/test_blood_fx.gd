@@ -102,6 +102,9 @@ func test_damp_ground_is_not_rain() -> void:
 
 func test_hit_leaves_decals_on_the_ground_and_children_leave_none() -> void:
 	await _tree.physics_frame
+	# Earlier tests in this worker may have left droplets in flight: start from an empty pool.
+	_fx.simulate(2.0)
+	_fx.clear_decals()
 	BloodFx.spawn_hit(Vector3(-5.0, 1.0, 0.0), Vector3.UP, 1.0, BloodFx.Kind.SLASH, true)
 	_fx.simulate(2.0)
 	assert_eq(_fx.decal_count(), 0, "a child leaves nothing")

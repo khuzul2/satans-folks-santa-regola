@@ -1,4 +1,4 @@
-class_name ParryFlash
+class_name ParrySpark
 extends Node3D
 ## The flash of a parry (game-design.md 8.2, art-direction.md): a short, bright steel-white light and a few sparks where
 ## the blades met. Lives 0.14 s, then frees itself.
@@ -10,9 +10,9 @@ var _energy: float = 5.0
 
 
 ## `at`: world point of the contact. Added under `parent` (the camera) so a first-person capture sees it.
-static func spawn(parent: Node, at: Vector3, feel: CombatFeel) -> ParryFlash:
-	var f: ParryFlash = ParryFlash.new()
-	f.name = "ParryFlash"
+static func spawn(parent: Node, at: Vector3, feel: CombatFeel) -> ParrySpark:
+	var f: ParrySpark = ParrySpark.new()
+	f.name = "ParrySpark"
 	f._left = feel.parry_flash_s
 	f._total = feel.parry_flash_s
 	f._energy = feel.parry_flash_energy
