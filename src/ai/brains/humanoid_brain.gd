@@ -45,3 +45,72 @@ func on_recovered() -> void:
 func _tick_cower(_delta: float) -> void:
 	if _dist() < 3.0:
 		_enter(S.FLEE)
+
+
+# --- the watchman's fencing: holds the sword's distance, raises the guard on its own, presses with a second cut ---
+
+var _guard_roll_left_s: float = 0.0
+var _proactive_guard: bool = false
+var _combo_done: bool = false
+
+
+func _ring_m() -> float:
+	return arch.spacing_m if arch.spacing_m > 0.0 else arch.circle_radius
+
+
+func _tick_circle(delta: float) -> void:
+	if _try_guard(delta):
+		return
+	super._tick_circle(delta)
+
+
+func _tick_approach(delta: float) -> void:
+	if _try_guard(delta):
+		return
+	super._tick_approach(delta)
+
+
+## Inside guard_range_m the guard goes up on its own now and then (against block_chance), before the player's swing lands;
+## raised just before a blow it parries, held through a blow it blocks.
+func _try_guard(delta: float) -> bool:
+	if arch.guard_range_m <= 0.0 or actor.disarmed or _dist() > arch.guard_range_m:
+		return false
+	_guard_roll_left_s -= delta
+	if _guard_roll_left_s > 0.0:
+		return false
+	_guard_roll_left_s = arch.guard_roll_s
+	if _block_cool_s <= 0.0 and _rng.randf() < arch.block_chance:
+		_proactive_guard = true
+		_release_token()
+		_enter(S.BLOCK)
+		return true
+	return false
+
+
+func _tick_block(delta: float) -> void:
+	if _proactive_guard:
+		if state_time >= arch.guard_hold_s:
+			_proactive_guard = false
+			_enter(S.CIRCLE)
+		return
+	super._tick_block(delta)
+
+
+func _enter(next: S) -> void:
+	if next != S.BLOCK:
+		_proactive_guard = false
+	super._enter(next)
+
+
+func _after_recover() -> void:
+	var t: Node3D = _target()
+	if t != null and not _combo_done and arch.combo_chance > 0.0 and attack != null and not actor.disarmed \
+			and _dist() <= attack.max_range + 0.4 and _rng.randf() < arch.combo_chance:
+		_combo_done = true
+		cooldown_s = 0.0
+		if _try_token():
+			attack = _choose_attack(_dist())
+			_enter(S.WINDUP)
+			return
+	_combo_done = false
+	super._after_recover()

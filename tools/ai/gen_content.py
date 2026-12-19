@@ -112,7 +112,7 @@ archetype("arch_watchman", 1, [W], dict(HUM_CLIPS),
                recover_floor_s=0.6, min_range=0.0, max_range=1.5, reach_m=1.5, arc_deg=90.0, weight=1.0,
                start_cue="swing_sword_heavy", hit_cue="hit_flesh_blade")],
           unarmed=PUNCH, walk_speed=1.4, run_speed=3.6, flee_speed=4.2, circle_radius=2.6, circle_speed=1.5,
-          attack_cooldown_s=1.0, cooldown_jitter_s=0.5, block_chance=0.55, block_react_min_s=0.08,
+          attack_cooldown_s=1.0, cooldown_jitter_s=0.5, block_chance=0.75, spacing_m=1.9, guard_range_m=2.6, guard_roll_s=0.5, guard_hold_s=1.0, combo_chance=0.5, block_react_min_s=0.08,
           block_react_max_s=0.32, block_hold_s=0.9, block_cooldown_s=1.1, block_budget=4.0, parry_window_s=0.22,
           cue_pain="villager_pain", cue_death="villager_death", hand_bone="hand_r", hand_rotation_deg=(0.0, 0.0, 0.0))
 

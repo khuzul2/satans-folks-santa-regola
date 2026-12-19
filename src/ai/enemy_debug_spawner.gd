@@ -1,7 +1,7 @@
 class_name EnemyDebugSpawner
 extends Node3D
-## Debug spawn keys for the combat arena (scenes/arenas/combat_arena_enemies.tscn). F1 dummy, F2 villager, F3 watchman,
-## F4 wolf pack of three, F5 six mixed enemies, F6 clears. Enemies appear 8 m in front of the player. Debug only:
+## Debug spawn keys for the combat arena (scenes/arenas/combat_arena_enemies.tscn). Shift+F1 dummy, Shift+F2 villager, Shift+F3 watchman,
+## Shift+F4 wolf pack of three, Shift+F5 six mixed enemies, Shift+F6 clears (plain F1 is the debug console). Enemies appear 8 m in front of the player. Debug only:
 ## it reads the keyboard itself (the game's one input reader is PlayerInput).
 
 @export var arena: CombatArena
@@ -12,7 +12,7 @@ var spawned: Array[CombatActor] = []
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	var k: InputEventKey = event as InputEventKey
-	if k == null or not k.pressed or k.echo:
+	if k == null or not k.pressed or k.echo or not k.shift_pressed:
 		return
 	match k.keycode:
 		KEY_F1:
