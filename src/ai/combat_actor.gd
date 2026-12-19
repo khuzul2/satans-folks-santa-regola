@@ -604,8 +604,11 @@ func _forward_dismemberment(info: HitInfo, result: HitResult) -> void:
 
 ## Hook: CombatRules asked for a sever (Ire, limb total over the threshold). The Dismemberment node decides (DismemberGuard)
 ## and does the cutting in its `on_hit`; this is only the notification for anything that wants to react (barks, morale).
-func _on_sever(_part: Enums.BodyPart) -> void:
+func _on_sever(part: Enums.BodyPart) -> void:
 	reacted.emit(&"sever")
+	var d: Node = get_node_or_null("Dismemberment")
+	if d != null and d.has_method(&"on_sever"):                 # an optional listener on the node (the real one reports by `severed`)
+		d.call(&"on_sever", part)
 
 
 ## Bones whose hit zones go with a severed segment (humanoid rig; the wolf is not cut).
