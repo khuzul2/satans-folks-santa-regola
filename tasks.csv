@@ -37,14 +37,14 @@ PM1,"Integration: main.tscn opening walk, playtest",todo,director,,all above,202
 M2-02,"First-person rig: arms, grip markers, two-bone IK, sway",done,studio-dev-gameplay,,"M0-09,M0-14",2026-12-19
 M2-03,"MoveDef, weapon sweeps, hit-stop, camera kick",done,studio-dev-gameplay,,"M2-01,M2-02",2026-12-19
 M2-04,"Knife, pitchfork, club, handaxe, arming sword",done,studio-dev-gameplay,,M2-03,2026-12-19
-M2-05,"Block, parry, riposte, shove, dodge, shields",in_progress,studio-dev-gameplay,task/M2-F-defence,M2-03,2026-12-19
-M2-06,"Bow, crossbow, throwing knives, retrievable projectiles",todo,,,"M2-03,M2-07,M2-17",2026-12-19
+M2-05,"Block, parry, riposte, shove, dodge, shields",done,studio-dev-gameplay,,M2-03,2026-12-19
+M2-06,"Bow, crossbow, throwing knives, retrievable projectiles",in_progress,studio-dev-gameplay,task/M2-L-ranged,"M2-03,M2-07,M2-17",2026-12-19
 M2-07,"Combat dummy, en_villager, en_watchman, en_wolf, attack tokens",in_progress,studio-dev-gameplay,task/M2-G-ai,"M0-06,M2-03,M2-16",2026-12-19
 M2-08,"Hit zones, stagger, knock-down, disarm, shield break, ragdoll",in_progress,studio-dev-gameplay,task/M2-G-ai,"M2-04,M2-07",2026-12-19
-M2-09,"Wounds, bleeding, Emergency Bandage, bleed-out",todo,,,M2-01,2026-12-19
-M2-10,"Off-hand lantern, torch, ward, shield; dropped light; fire",in_progress,studio-dev-gameplay,task/M2-F-defence,"M2-01,M1-02,M1-19",2026-12-19
+M2-09,"Wounds, bleeding, Emergency Bandage, bleed-out",in_progress,studio-dev-gameplay,task/M2-K-wounds-ire,M2-01,2026-12-19
+M2-10,"Off-hand lantern, torch, ward, shield; dropped light; fire",done,studio-dev-gameplay,,"M2-01,M1-02,M1-19",2026-12-19
 M2-11,"Blood particles, decals, drying, rain wash, blood_amount",done,studio-dev-render,,"M0-10,M1-18",2026-12-19
-M2-12,"Cede to Ire, executions, dismemberment, DismemberGuard",in_progress,studio-dev-gameplay,task/M2-H-dismember,"M1-06,M2-08,M2-11,M3-03",2026-12-19
+M2-12,"Cede to Ire, executions, dismemberment, DismemberGuard",in_progress,studio-dev-gameplay,task/M2-K-wounds-ire,"M1-06,M2-08,M2-11,M3-03",2026-12-19
 M2-13,Woodcut indicators and font theme,done,,,"M0-05,M3-03",2026-12-19
 M2-14,"Combat sound set, occlusion, combat mix",done,studio-audio,,M2-04,2026-12-19
 M2-15,TG3 Combat and TG4 Gore packs,todo,,,M2-01..M2-14,2026-12-19
