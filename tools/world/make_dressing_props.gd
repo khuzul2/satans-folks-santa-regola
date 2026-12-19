@@ -340,8 +340,8 @@ func _make_decal_materials() -> void:
 	var tex: Texture2D = load("res://assets/forged/textures/tex_mud/albedo.png")
 	var defs: Dictionary = {
 		"decal_earth": [Color(0.62, 0.55, 0.46, 0.85), 0.92, 0.1, tex],
-		"decal_mud": [Color(0.34, 0.29, 0.24, 0.8), 0.45, 0.5, tex],
-		"decal_water": [Color(0.16, 0.19, 0.22, 0.55), 0.04, 0.9, null],
+		"decal_mud": [Color(0.44, 0.38, 0.32, 0.7), 0.45, 0.5, tex],
+		"decal_water": [Color(0.27, 0.31, 0.35, 0.5), 0.04, 0.9, null],
 		"decal_stain": [Color(0.12, 0.09, 0.07, 0.5), 0.55, 0.4, tex],
 	}
 	for key: String in defs.keys():

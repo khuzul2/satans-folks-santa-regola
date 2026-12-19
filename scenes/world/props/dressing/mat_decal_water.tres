@@ -6,6 +6,6 @@ transparency = 1
 cull_mode = 2
 depth_draw_mode = 2
 vertex_color_use_as_albedo = true
-albedo_color = Color(0.16, 0.19, 0.22, 0.55)
+albedo_color = Color(0.27, 0.31, 0.35, 0.5)
 metallic_specular = 0.9
 roughness = 0.04
