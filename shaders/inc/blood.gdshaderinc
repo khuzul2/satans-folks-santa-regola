@@ -94,12 +94,12 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	cov = max(cov, speckle);
 	float thick = clamp(body * strength * smoothstep(0.1, 0.5, wet) * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)), 0.0, 1.0);
 	float dd = clamp(dry, 0.0, 1.0);
-	vec3 wet_c = blood_wet_color * mix(1.0, 0.45, thick);
+	vec3 wet_c = blood_wet_color * 0.72 * mix(1.0, 0.45, thick);   // dark wine like the weapon blood: wet cloth, not lacquer
 	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), dd);
 	col *= mix(1.0, 0.8, dd);
 	albedo = mix(albedo, col, cov * 0.9);
-	rough = mix(rough, mix(mix(0.42, 0.3, thick), 0.92, dd), cov);
-	spec_k = mix(spec_k, mix(0.6, 0.2, dd), cov);
+	rough = mix(rough, mix(mix(0.66, 0.52, thick), 0.92, dd), cov);   // soaked cloth is damp, not mirror-glossy
+	spec_k = mix(spec_k, mix(0.3, 0.15, dd), cov);
 	return cov;
 }
 

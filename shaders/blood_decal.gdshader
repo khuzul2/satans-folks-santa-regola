@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.30, 0.036, 0.046);   // wet: redder than #4A0C0F, glossy
+uniform vec3 blood_wet_color : source_color = vec3(0.19, 0.016, 0.027);   // wet: dark crimson near #4A0C0F once lit, never a flat orange-red; glossy
 uniform vec3 blood_dry_color : source_color = vec3(0.17, 0.052, 0.047);   // dried: #3D1412 pushed darker and flat
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
 
@@ -41,7 +41,7 @@ void fragment() {
 	float fing = pow(ring_noise(a, seed + 0.37, variant < 1.5 ? 3.4 : 2.6), 2.2);
 	float edge_n = nz_fbm2(p * 9.0 + seed * 53.0) - 0.5;
 	float core_r = (variant > 0.5 && variant < 1.5) ? 0.52 + 0.2 * lobe : 0.14 + 0.16 * lobe;
-	float body_r = core_r + fing * finger_k * (1.0 - smoothstep(0.0, 0.9, r));
+	float body_r = min(core_r + fing * finger_k * (1.0 - smoothstep(0.0, 0.9, r)), 0.8);   // the clot ends inside the quad at any size
 	float body = 1.0 - smoothstep(body_r - 0.025, body_r + 0.025, r + edge_n * 0.13);
 
 	// satellite droplets flung outwards
@@ -70,7 +70,8 @@ void fragment() {
 	float wash = v_data.y;
 	float nn = nz_fbm2(p * 6.0 + seed * 77.0);
 	float erode = smoothstep(wash * 1.15 - 0.15, wash * 1.15 + 0.05, nn * 0.75 + m * 0.25);
-	float alpha = m * erode * (1.0 - 0.4 * wash);
+	float box_fade = 1.0 - smoothstep(0.88, 0.99, length(p));      // never a hard cut at the quad's edge
+	float alpha = m * erode * (1.0 - 0.4 * wash) * box_fade;
 
 	float dry = v_data.x;
 	vec3 col = mix(blood_wet_color, blood_dry_color, dry);
@@ -78,7 +79,13 @@ void fragment() {
 	col *= mix(1.0, 0.55, smoothstep(0.35, 0.9, body) * (1.0 - dry) * (1.0 - smoothstep(0.0, 0.4, r)));  // thick middle
 	ALBEDO = col;
 	ALPHA = clamp(alpha * mix(0.94, 0.88, dry), 0.0, 1.0);
-	ROUGHNESS = mix(0.05, 0.95, smoothstep(0.0, 0.5, dry));
-	SPECULAR = mix(1.0, 0.08, smoothstep(0.0, 0.5, dry));
+	ROUGHNESS = mix(0.2, 0.95, smoothstep(0.0, 0.5, dry));
+	SPECULAR = mix(0.7, 0.08, smoothstep(0.0, 0.5, dry));
+	// a slightly uneven surface so a lantern glint breaks up across the pool instead of a flat sheet
+	vec2 wp = p * 7.0 + seed * 13.0;
+	float h0 = nz_fbm2(wp);
+	vec2 grad = vec2(nz_fbm2(wp + vec2(0.07, 0.0)) - h0, nz_fbm2(wp + vec2(0.0, 0.07)) - h0) * 5.0;
+	NORMAL_MAP = vec3(0.5 + grad.x * 0.5 * (1.0 - dry), 0.5 + grad.y * 0.5 * (1.0 - dry), 1.0);
+	NORMAL_MAP_DEPTH = 0.6;
 	METALLIC = 0.0;
 }

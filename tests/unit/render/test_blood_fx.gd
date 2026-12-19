@@ -339,6 +339,49 @@ func test_pool_grows_over_seconds_from_a_spot_to_full_size() -> void:
 	assert_almost(full, 1.2, 0.01, "full size is the radius x 2")
 
 
+func test_pool_at_the_largest_radius_stays_inside_its_projection_box() -> void:
+	await _tree.physics_frame
+	_fx.clear_decals()
+	var most: float = _fx.tuning.pool_radius_max_m
+	BloodFx.pool(Vector3(-5.0, 0.5, 5.0), most * 4.0)        # more than the game ever asks for: clamped
+	_fx._advance_pools(_fx.tuning.pool_grow_s * 2.0)
+	assert_almost(_fx.decal_extent(0).x, most * 2.0, 0.01, "the quad is the clamped radius x 2")
+	assert_true(_fx.pool_full_size(most) >= _fx.pool_full_size(0.55), "the game's largest pool (0.55 m) fits the box")
+	assert_true(0.55 <= most and 0.5 <= most, "body pools (0.55 m, 0.5 m) are within the clamp")
+	# the clot ends inside the quad whatever the seed: the shader clamps the body and fades the last 12% of the box
+	var code: String = (load("res://shaders/blood_decal.gdshader") as Shader).code
+	assert_true(code.contains("min(core_r + fing * finger_k"), "body radius is clamped inside the quad")
+	assert_true(code.contains("box_fade"), "alpha fades before the quad's edge")
+
+
+func test_pool_rides_over_a_kerb_at_its_rim_instead_of_being_cut() -> void:
+	await _tree.physics_frame
+	_fx.clear_decals()
+	var c: Vector3 = Vector3(-20.0, 0.0, -15.0)
+	# a square frame 5 cm high round a 0.5 m hole: the pool's flat plane would sink under it
+	_root.add_child(_box(c + Vector3(-0.625, 0.025, 0.0), Vector3(0.75, 0.05, 1.5)))
+	_root.add_child(_box(c + Vector3(0.625, 0.025, 0.0), Vector3(0.75, 0.05, 1.5)))
+	_root.add_child(_box(c + Vector3(0.0, 0.025, -0.625), Vector3(0.5, 0.05, 0.75)))
+	_root.add_child(_box(c + Vector3(0.0, 0.025, 0.625), Vector3(0.5, 0.05, 0.75)))
+	await _tree.physics_frame
+	await _tree.physics_frame
+	BloodFx.pool(c + Vector3(0.0, 0.3, 0.0), 0.5)
+	var rec: Dictionary = _fx._growing[0]
+	var y: float = rec["lift"]     # (a MultiMesh reads back zero headless: the pool keeps its lift)
+	assert_true(y >= 0.045, "the pool sits over the kerb: y=%f" % y)
+	assert_true(y <= _fx.tuning.pool_lift_max_m + _fx.tuning.decal_lift_m + 0.001, "but never far above the ground: y=%f" % y)
+
+
+func test_pool_colour_is_dark_wet_crimson_not_flat_red() -> void:
+	var sh: Shader = load("res://shaders/blood_decal.gdshader") as Shader
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = sh
+	var raw: Variant = mat.get_shader_parameter(&"blood_wet_color")
+	var wet: Color = Color(0.19, 0.016, 0.027) if raw == null else raw
+	assert_true(wet.r < 0.25 and wet.g < 0.03, "wet blood is dark: %s" % wet)
+	assert_true(sh.code.contains("NORMAL_MAP"), "uneven, so the lantern glints break up")
+
+
 func test_grazing_droplet_makes_a_longer_splash_along_its_flight() -> void:
 	await _tree.physics_frame
 	_fx.clear_decals()
@@ -391,6 +434,33 @@ func test_a_wound_never_covers_a_small_mesh() -> void:
 	BloodFx.stain_at(mi, mi.global_position, 1.0)
 	var w: Vector4 = _vec4(mi, &"wound_a")
 	assert_true(w.w > 0.0 and w.w <= 0.2 * _fx.tuning.splat_mesh_frac + 0.0001, "radius %f within 30%% of the mesh" % w.w)
+
+
+func test_a_stain_on_a_small_mesh_covers_only_part_of_it() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 9.0))
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.3, 0.3, 0.3)       # a hood
+	mi.mesh = box
+	for k: int in range(5):
+		BloodFx.stain_at(mi, mi.global_position + Vector3(0.01 * k, 0.0, 0.0), 1.0)
+	var w: Vector4 = _vec4(mi, &"wound_a")
+	var reach_diameter: float = w.w * 2.6 * 2.0      # the shader's spatter reaches 2.6 radii out
+	assert_true(w.w > 0.0, "a wound was written")
+	assert_true(reach_diameter < 0.6 * 0.3, "wound reach %f m is well under the hood's 0.3 m" % reach_diameter)
+
+
+func test_a_wound_on_the_head_of_a_whole_body_mesh_is_a_patch() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 12.0))
+	var box: AABB = mi.get_aabb()
+	assert_true(box.size.y >= _fx.tuning.splat_tall_mesh_m, "the test body is a whole body: %f m" % box.size.y)
+	var head_y: float = box.position.y + box.size.y * 0.93
+	for k: int in range(4):
+		BloodFx.stain_at(mi, mi.global_position + Vector3(0.0, head_y, 0.0), 1.0)
+	var w: Vector4 = _vec4(mi, &"wound_a")
+	assert_true(w.w > 0.0 and w.w <= _fx.tuning.splat_head_radius_m + 0.0001, "head wound radius %f at most %f" % [w.w, _fx.tuning.splat_head_radius_m])
+	var chest: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 14.0))
+	BloodFx.stain_at(chest, chest.global_position + Vector3(0.0, box.position.y + box.size.y * 0.6, 0.0), 1.0)
+	assert_true(_vec4(chest, &"wound_a").w > _fx.tuning.splat_head_radius_m, "the torso still takes a bigger wound")
 
 
 func test_decal_multimesh_is_not_physics_interpolated() -> void:

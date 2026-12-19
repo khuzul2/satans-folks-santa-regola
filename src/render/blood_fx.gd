@@ -503,13 +503,39 @@ func place_pool(at: Vector3, radius: float) -> void:
 		return
 	var hit_pos: Vector3 = res["position"]
 	var hit_n: Vector3 = res["normal"]
-	var full: float = maxf(radius * 2.0, tuning.pool_size_min_m)
+	var full: float = pool_full_size(radius)
 	# one pool, round clot shape (variant 1), growing from a spot to full size
 	var i: int = place_decal(hit_pos, hit_n, full * 0.12, 0.0, Vector3.ZERO, 0.27 + _rng.randf() * 0.2)
 	var transform_now: Transform3D = _mm.get_instance_transform(i)
 	var bx: Vector3 = transform_now.basis.x.normalized()
 	var by: Vector3 = transform_now.basis.y.normalized()
-	_growing.append({"i": i, "at": hit_pos, "n": hit_n.normalized(), "x": bx, "y": by, "size": full, "t": 0.0})
+	var nrm: Vector3 = hit_n.normalized()
+	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
+	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift})
+
+
+## Full diameter of a pool asked for with `radius`: never smaller than pool_size_min_m, never larger than the max radius.
+func pool_full_size(radius: float) -> float:
+	return maxf(minf(radius, tuning.pool_radius_max_m) * 2.0, tuning.pool_size_min_m)
+
+
+## A flat pool on the tangent plane is cut by any ground that rises above that plane at its rim (a bump, a kerb, a slope): that is
+## the hard straight edge. Probes the ground at four rim points and lifts the whole pool over the highest. Probes that land far
+## above the plane hit a body or a crate and are left alone (the pool really does go under those).
+func _pool_bump_lift(space: PhysicsDirectSpaceState3D, centre: Vector3, nrm: Vector3, bx: Vector3, by: Vector3, reach: float) -> float:
+	var lift: float = 0.0
+	var dirs: Array[Vector3] = [bx, -bx, by, -by]
+	for d: Vector3 in dirs:
+		var p: Vector3 = centre + d * reach
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + nrm * 0.4, p - nrm * 0.4, tuning.world_mask)
+		var r: Dictionary = space.intersect_ray(q)
+		if r.is_empty():
+			continue
+		var rp: Vector3 = r["position"]
+		var above: float = (rp - centre).dot(nrm)
+		if above > 0.0 and above <= tuning.pool_rim_slack_m:
+			lift = maxf(lift, above)
+	return minf(lift, tuning.pool_lift_max_m)
 
 
 func _is_sheltered(from: Vector3) -> bool:
@@ -597,7 +623,8 @@ func _advance_pools(delta: float) -> void:
 		var bx: Vector3 = g["x"]
 		var by: Vector3 = g["y"]
 		var at: Vector3 = g["at"]
-		_mm.set_instance_transform(i, Transform3D(Basis(bx * size, by * size, nrm), at + nrm * tuning.decal_lift_m))
+		var lift: float = g.get("lift", tuning.decal_lift_m)
+		_mm.set_instance_transform(i, Transform3D(Basis(bx * size, by * size, nrm), at + nrm * lift))
 		_extent[i] = Vector2(size, size)
 		if k < 1.0:
 			keep.append(g)
@@ -734,7 +761,12 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 	var splats: Array = raw
 	var radius: float = lerpf(tuning.splat_radius_min_m, tuning.splat_radius_max_m, clampf(amount, 0.0, 1.0))
 	# a wound never covers a small mesh (head, hood, hand): at most 30% of its longest side
-	var cap: float = maxf(mi.get_aabb().get_longest_axis_size() * tuning.splat_mesh_frac, 0.02)
+	var box: AABB = mi.get_aabb()
+	var cap: float = maxf(box.get_longest_axis_size() * tuning.splat_mesh_frac, 0.02)
+	# a whole actor is one mesh, so its head and hood are "small" only by where they sit: near the top of a tall mesh a wound
+	# is a patch the size of a hand, never a soak of the whole head
+	if box.size.y >= tuning.splat_tall_mesh_m and (local.y - box.position.y) / box.size.y >= tuning.splat_head_zone:
+		cap = minf(cap, tuning.splat_head_radius_m)
 	radius = minf(radius, cap)
 	for entry: Variant in splats:
 		var sp: Dictionary = entry
