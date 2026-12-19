@@ -1245,7 +1245,7 @@
   {
    "id": "tex_inn_plaster",
    "source": "made",
-   "purpose": "Aged inn interior plaster (PM1-R4-F): 6 m tile of two 3 m storeys; damp low band, scuffs, yellowed and smoke-stained plaster darkening to the ceiling, cracks, patches of exposed wattle; aligned to the baked inn by world height (mat_inn_plaster, tile_metres 6)",
+   "purpose": "Aged inn interior plaster (PM1-R4-F): 6 m tile of two 3 m storeys; damp low band, scuffs, yellowed and smoke-stained plaster darkening to the ceiling, hairline cracks, small patches of exposed wattle (PM1-R5-F: 2048 px albedo and normal, 1024 px roughness and AO); aligned to the baked inn by world height (mat_inn_plaster, tile_metres 6)",
    "script": "tools/forge/forge_inn_plaster.py",
    "recipe": "python tools/forge/forge_inn_plaster.py (procedural numpy/PIL, seeds 101 and 202; no source image)",
    "files": [

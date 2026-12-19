@@ -37,3 +37,12 @@ extends Resource
 @export var fern_segments: int = 8
 @export var fern_radius_m: float = 1.7
 @export var fern_frond_half_width_m: float = 0.10
+## Scrub bushes (PM1-R5-F, replace the kit bush models): leaf-cluster cards over a dome, metres.
+@export var bush_cards: int = 80
+@export var bush_radius_m: float = 0.78
+@export var bush_height_m: float = 1.0
+@export var bush_card_m: float = 0.5
+## Broad-leaved weeds (replace the kit plant-1 models): leaves per rosette, reach and crown height in metres.
+@export var weed_leaves: int = 9
+@export var weed_radius_m: float = 0.85
+@export var weed_height_m: float = 0.4

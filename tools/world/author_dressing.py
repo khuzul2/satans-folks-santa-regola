@@ -534,7 +534,7 @@ def dress_house(poi, idx):
         add(poi, vine, -side * (hw * 0.4), fz + 0.06, 0.0, 1.0, y=2.8, flags=FLOAT, own_foot=True, ignore_nogo=True, check=False)
     if r.random() < 0.5:
         vine = r.choice(["mk/prop-vine5", "mk/prop-vine6"])
-        add(poi, vine, side * (hw + 0.05), fz - d * 0.5, 90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)
+        add(poi, vine, side * (hw + 0.05), fz - d * 0.5, -90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)   # PM1-R5-F: the ivy hung inside the wall
 
 
 # ---------------------------------------------------------------------------------------------------- the square

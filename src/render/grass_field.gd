@@ -17,6 +17,11 @@ const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.pn
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const PLANT_SHADER_PATH: String = "res://shaders/fern.gdshader"
 const PLANT_PREFIXES: PackedStringArray = ["plant-"]
+const BUSH_SHADER_PATH: String = "res://shaders/bush.gdshader"
+const WEED_SHADER_PATH: String = "res://shaders/weed.gdshader"
+## Kit meshes swapped for procedural foliage (PM1-R5-F): the agave-like plant-1 models become dock and burdock, the two-tone
+## card bushes become scrub made of many small soft leaves.
+const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-common"
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
@@ -48,6 +53,10 @@ var _has_cells: bool = false
 var _fern_mesh: ArrayMesh = null
 var _fern_material: ShaderMaterial = null
 var _plant_materials: Dictionary = {}
+var _bush_mesh: ArrayMesh = null
+var _bush_materials: Dictionary = {}
+var _weed_meshes: Dictionary = {}
+var _weed_material: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -449,14 +458,61 @@ func _restyle_node(mmi: MultiMeshInstance3D) -> void:
 			mmi.multimesh.mesh = _fern_mesh
 			mmi.material_override = _fern_material
 		return
+	var mesh: Mesh = mmi.multimesh.mesh
+	# the dressing field's MultiMeshes carry no species name: the kit plants and bushes are told by their mesh file
+	var rp: String = mesh.resource_path if mesh != null else ""
+	if nm.begins_with("bush-") or rp.contains(BUSH_MESH_KEY):
+		_restyle_bush(mmi, nm.contains("flowers") or rp.contains("bush-common-flowers"))
+		return
+	if nm.begins_with("plant-1-big") or rp.contains("megakit_plant-1-big_"):
+		_restyle_weed(mmi, "dock")
+		return
+	if nm.begins_with("plant-1") or rp.contains("megakit_plant-1_"):
+		_restyle_weed(mmi, "burdock")
+		return
 	for prefix: String in PLANT_PREFIXES:
 		if nm.begins_with(prefix):
 			_restyle_plant(mmi)
 			return
-	# the dressing field's MultiMeshes carry no species name: the kit plants are told by their mesh file
-	var mesh: Mesh = mmi.multimesh.mesh
-	if mesh != null and mesh.resource_path.contains("_nature_quaternius-stylized-nature-megakit_plant-"):
+	if mesh != null and rp.contains("_nature_quaternius-stylized-nature-megakit_plant-"):
 		_restyle_plant(mmi)
+
+
+## Kit bushes (hard two-tone card blotches) become scrub: a dome of many small, soft-edged leaf clusters in dark green-brown.
+func _restyle_bush(mmi: MultiMeshInstance3D, flowers: bool) -> void:
+	if _bush_mesh == null:
+		_bush_mesh = FoliageMeshBuilder.build_bush(tuning.bush_cards, tuning.bush_radius_m, tuning.bush_height_m, tuning.bush_card_m)
+	var key: int = 1 if flowers else 0
+	var mat: ShaderMaterial = null
+	if _bush_materials.has(key):
+		mat = _bush_materials[key]
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = load(BUSH_SHADER_PATH) as Shader
+		mat.set_shader_parameter(&"blossom", 1.0 if flowers else 0.0)
+		mat.set_shader_parameter(&"mesh_height", maxf(_bush_mesh.get_aabb().size.y, 0.05))
+		_bush_materials[key] = mat
+	mmi.multimesh.mesh = _bush_mesh
+	mmi.material_override = mat
+
+
+## The agave-like kit plant-1 models become weeds with broad soft leaves: burdock (low and wide) and dock (with a seed stalk).
+func _restyle_weed(mmi: MultiMeshInstance3D, kind: String) -> void:
+	var mesh: ArrayMesh = null
+	if _weed_meshes.has(kind):
+		mesh = _weed_meshes[kind]
+	if mesh == null:
+		if kind == "dock":
+			mesh = FoliageMeshBuilder.build_weed(tuning.weed_leaves, tuning.weed_radius_m * 1.15, tuning.weed_height_m * 1.4, 0.35, true, 3)
+		else:
+			mesh = FoliageMeshBuilder.build_weed(tuning.weed_leaves, tuning.weed_radius_m, tuning.weed_height_m, 0.85, false, 5)
+		_weed_meshes[kind] = mesh
+	if _weed_material == null:
+		_weed_material = ShaderMaterial.new()
+		_weed_material.shader = load(WEED_SHADER_PATH) as Shader
+		_weed_material.set_shader_parameter(&"mesh_height", 0.5)
+	mmi.multimesh.mesh = mesh
+	mmi.material_override = _weed_material
 
 
 ## The kit's low plants (rosettes of broad leaves) keep their own albedo but lose the lime: same desaturating, darkening
