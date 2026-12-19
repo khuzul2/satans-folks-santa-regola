@@ -17,7 +17,7 @@ M0-15,"Debug console, --cmd, PerfProbe",done,studio-dev-tools,,M0-05,2026-12-18
 M0-16,Blender MCP and Tripo test assets (relic and hen),deferred,director,,"M0-08,M0-14",2026-12-18
 M1-01,master_world shader,done,studio-dev-render,,"M0-08,M0-10",2026-12-18
 M1-02,"WorldEnvironmentController, LightKeys, fog, LampRegistry",done,studio-dev-render,,"M0-05,M1-13",2026-12-18
-M1-03,TG1 Look pack for the human,todo,studio-art-director,,"M1-01,M1-02,M0-13,M0-14",2026-12-18
+M1-03,TG1 Look pack for the human,done,studio-art-director,,"M1-01,M1-02,M0-13,M0-14",2026-12-19
 M1-04,forge_humanoid.py villagers,stretch,studio-asset-creator,,"M0-08,M0-09,M1-18",2026-12-18
 M1-07,"Heightmap, splat, chunk builder for slice chunks",done,studio-dev-world,,"M0-05,M0-08",2026-12-18
 M1-08,"Interactable, doors, locks, containers",done,studio-dev-world,,"M1-09,M2-01",2026-12-18
@@ -29,8 +29,26 @@ M1-13,Clock and ScheduleRules,done,studio-dev-core,,M0-06,2026-12-18
 M1-14,"Bell, drone, ambience synthesis; steps by surface",done,studio-audio,,"M0-05,M0-07",2026-12-18
 M1-15,"Weather: rain, storm, fog, wetness",done,studio-dev-world,,"M1-02,M1-19",2026-12-18
 M1-16,Chunk streaming and bake_nav,done,studio-dev-world,,M1-07,2026-12-18
-M1-17,Performance tour,todo,studio-tester,,M1-09..M1-16,2026-12-18
-M1-18,master_skin shader,stretch,studio-dev-render,,M0-10,2026-12-18
+M1-17,Performance tour,done,studio-tester,,M1-09..M1-16,2026-12-19
+M1-18,master_skin shader,todo,studio-dev-render,,M0-10,2026-12-19
 M1-19,"water, flame, billboard_tree, splat mode",done,studio-dev-render,,M1-01,2026-12-18
 M2-01,Player controller and state machine,done,studio-dev-gameplay,,M0-05,2026-12-18
 PM1,"Integration: main.tscn opening walk, playtest",todo,director,,all above,2026-12-18
+M2-02,"First-person rig: arms, grip markers, two-bone IK, sway",todo,,,"M0-09,M0-14",2026-12-19
+M2-03,"MoveDef, weapon sweeps, hit-stop, camera kick",todo,,,"M2-01,M2-02",2026-12-19
+M2-04,"Knife, pitchfork, club, handaxe, arming sword",todo,,,M2-03,2026-12-19
+M2-05,"Block, parry, riposte, shove, dodge, shields",todo,,,M2-03,2026-12-19
+M2-06,"Bow, crossbow, throwing knives, retrievable projectiles",todo,,,"M2-03,M2-07,M2-17",2026-12-19
+M2-07,"Combat dummy, en_villager, en_watchman, en_wolf, attack tokens",todo,,,"M0-06,M2-03,M2-16",2026-12-19
+M2-08,"Hit zones, stagger, knock-down, disarm, shield break, ragdoll",todo,,,"M2-04,M2-07",2026-12-19
+M2-09,"Wounds, bleeding, Emergency Bandage, bleed-out",todo,,,M2-01,2026-12-19
+M2-10,"Off-hand lantern, torch, ward, shield; dropped light; fire",todo,,,"M2-01,M1-02,M1-19",2026-12-19
+M2-11,"Blood particles, decals, drying, rain wash, blood_amount",todo,,,"M0-10,M1-18",2026-12-19
+M2-12,"Cede to Ire, executions, dismemberment, DismemberGuard",todo,,,"M1-06,M2-08,M2-11,M3-03",2026-12-19
+M2-13,Woodcut indicators and font theme,todo,,,"M0-05,M3-03",2026-12-19
+M2-14,"Combat sound set, occlusion, combat mix",todo,,,M2-04,2026-12-19
+M2-15,TG3 Combat and TG4 Gore packs,todo,,,M2-01..M2-14,2026-12-19
+M2-16,"Wolf, dog, hen, crow",todo,,,"M0-08,M1-18",2026-12-19
+M2-17,pose_clips.py and missing clips,todo,,,M0-09,2026-12-19
+M1-06,"Segments, stump caps, UV2 encoding (library body first)",todo,,,"M1-04,M1-18",2026-12-19
+M3-03,Soul complete,todo,,,M0-06,2026-12-19
