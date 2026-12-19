@@ -1,0 +1,540 @@
+{
+  "clips": {
+    "A_TPose": {
+      "length": 2.5,
+      "loop": false,
+      "markers": []
+    },
+    "Bow_Draw": {
+      "length": 1.233,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Bow_Release": {
+      "length": 0.533,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Chest_Open": {
+      "length": 1.367,
+      "loop": false,
+      "markers": []
+    },
+    "ClimbUp_1m": {
+      "length": 0.667,
+      "loop": false,
+      "markers": []
+    },
+    "Consume": {
+      "length": 1.333,
+      "loop": false,
+      "markers": []
+    },
+    "Cower": {
+      "length": 2.033,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crossbow_Aim": {
+      "length": 1.233,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crossbow_Crank_1": {
+      "length": 0.733,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crossbow_Crank_2": {
+      "length": 0.833,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crossbow_Crank_3": {
+      "length": 0.833,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crossbow_Crank_4": {
+      "length": 0.933,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Crouch_Fwd": {
+      "length": 2.0,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Crouch_Idle": {
+      "length": 2.933,
+      "loop": true,
+      "markers": []
+    },
+    "Dance": {
+      "length": 1.0,
+      "loop": true,
+      "markers": []
+    },
+    "Death01": {
+      "length": 2.4,
+      "loop": false,
+      "markers": []
+    },
+    "Driving": {
+      "length": 1.667,
+      "loop": true,
+      "markers": []
+    },
+    "Farm_Harvest": {
+      "length": 2.5,
+      "loop": false,
+      "markers": []
+    },
+    "Farm_PlantSeed": {
+      "length": 2.767,
+      "loop": false,
+      "markers": []
+    },
+    "Farm_Watering": {
+      "length": 3.8,
+      "loop": false,
+      "markers": []
+    },
+    "Fixing_Kneeling": {
+      "length": 5.2,
+      "loop": false,
+      "markers": []
+    },
+    "Hit_Chest": {
+      "length": 0.333,
+      "loop": false,
+      "markers": []
+    },
+    "Hit_Head": {
+      "length": 0.433,
+      "loop": false,
+      "markers": []
+    },
+    "Hit_Knockback": {
+      "length": 0.833,
+      "loop": false,
+      "markers": []
+    },
+    "Idle": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_FoldArms": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_Lantern": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_No": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_Rail": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_Rail_Call": {
+      "length": 2.5,
+      "loop": false,
+      "markers": []
+    },
+    "Idle_Shield": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_Shield_Break": {
+      "length": 1.067,
+      "loop": false,
+      "markers": []
+    },
+    "Idle_Talking": {
+      "length": 2.933,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_TalkingPhone": {
+      "length": 2.933,
+      "loop": true,
+      "markers": []
+    },
+    "Idle_Torch": {
+      "length": 1.267,
+      "loop": true,
+      "markers": []
+    },
+    "Interact": {
+      "length": 2.0,
+      "loop": false,
+      "markers": []
+    },
+    "Jog_Fwd": {
+      "length": 0.933,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Jump": {
+      "length": 2.5,
+      "loop": true,
+      "markers": []
+    },
+    "Jump_Land": {
+      "length": 1.267,
+      "loop": false,
+      "markers": []
+    },
+    "Jump_Start": {
+      "length": 1.333,
+      "loop": false,
+      "markers": []
+    },
+    "Kneel_Pray": {
+      "length": 3.033,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "LayToIdle": {
+      "length": 1.533,
+      "loop": false,
+      "markers": []
+    },
+    "Melee_Hook": {
+      "length": 0.467,
+      "loop": false,
+      "markers": []
+    },
+    "Melee_Hook_Rec": {
+      "length": 0.6,
+      "loop": false,
+      "markers": []
+    },
+    "NinjaJump_Idle": {
+      "length": 2.0,
+      "loop": true,
+      "markers": []
+    },
+    "NinjaJump_Land": {
+      "length": 1.267,
+      "loop": false,
+      "markers": []
+    },
+    "NinjaJump_Start": {
+      "length": 0.967,
+      "loop": false,
+      "markers": []
+    },
+    "OverhandThrow": {
+      "length": 1.333,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "PickUp_Table": {
+      "length": 0.833,
+      "loop": false,
+      "markers": []
+    },
+    "Pistol_Aim_Down": {
+      "length": 0.167,
+      "loop": false,
+      "markers": []
+    },
+    "Pistol_Aim_Neutral": {
+      "length": 0.167,
+      "loop": false,
+      "markers": []
+    },
+    "Pistol_Aim_Up": {
+      "length": 0.167,
+      "loop": false,
+      "markers": []
+    },
+    "Pistol_Idle": {
+      "length": 1.667,
+      "loop": true,
+      "markers": []
+    },
+    "Pistol_Reload": {
+      "length": 1.667,
+      "loop": false,
+      "markers": []
+    },
+    "Pistol_Shoot": {
+      "length": 0.633,
+      "loop": false,
+      "markers": []
+    },
+    "Pole_Thrust": {
+      "length": 0.833,
+      "loop": false,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Punch_Cross": {
+      "length": 1.0,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Punch_Jab": {
+      "length": 0.867,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Push": {
+      "length": 2.667,
+      "loop": true,
+      "markers": []
+    },
+    "Roll": {
+      "length": 1.467,
+      "loop": false,
+      "markers": []
+    },
+    "Shield_Dash": {
+      "length": 1.1,
+      "loop": false,
+      "markers": []
+    },
+    "Shield_OneShot": {
+      "length": 0.833,
+      "loop": false,
+      "markers": []
+    },
+    "Sitting_Enter": {
+      "length": 1.3,
+      "loop": false,
+      "markers": []
+    },
+    "Sitting_Exit": {
+      "length": 1.033,
+      "loop": false,
+      "markers": []
+    },
+    "Sitting_Idle": {
+      "length": 1.667,
+      "loop": true,
+      "markers": []
+    },
+    "Sitting_Talking": {
+      "length": 2.933,
+      "loop": true,
+      "markers": []
+    },
+    "Slide": {
+      "length": 2.0,
+      "loop": true,
+      "markers": []
+    },
+    "Slide_Exit": {
+      "length": 0.5,
+      "loop": false,
+      "markers": []
+    },
+    "Slide_Start": {
+      "length": 0.833,
+      "loop": false,
+      "markers": []
+    },
+    "Spell_Simple_Enter": {
+      "length": 0.533,
+      "loop": false,
+      "markers": []
+    },
+    "Spell_Simple_Exit": {
+      "length": 0.433,
+      "loop": false,
+      "markers": []
+    },
+    "Spell_Simple_Idle": {
+      "length": 2.1,
+      "loop": true,
+      "markers": []
+    },
+    "Spell_Simple_Shoot": {
+      "length": 0.5,
+      "loop": false,
+      "markers": []
+    },
+    "Sprint": {
+      "length": 0.667,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Swim_Fwd": {
+      "length": 1.333,
+      "loop": true,
+      "markers": []
+    },
+    "Swim_Idle": {
+      "length": 3.333,
+      "loop": true,
+      "markers": []
+    },
+    "Sword_Attack": {
+      "length": 1.533,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Sword_Block": {
+      "length": 1.233,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Dash": {
+      "length": 1.567,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Heavy_Combo": {
+      "length": 4.333,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Idle": {
+      "length": 1.667,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Regular_A": {
+      "length": 0.433,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Sword_Regular_A_Rec": {
+      "length": 0.967,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Regular_B": {
+      "length": 0.533,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Sword_Regular_B_Rec": {
+      "length": 1.033,
+      "loop": false,
+      "markers": []
+    },
+    "Sword_Regular_C": {
+      "length": 2.0,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "Sword_Regular_Combo": {
+      "length": 3.0,
+      "loop": false,
+      "markers": [
+        "hit_start",
+        "hit_end"
+      ]
+    },
+    "TreeChopping": {
+      "length": 0.967,
+      "loop": true,
+      "markers": []
+    },
+    "Walk": {
+      "length": 1.333,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Walk_Carry": {
+      "length": 2.0,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Walk_Formal": {
+      "length": 1.333,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    },
+    "Yes": {
+      "length": 2.5,
+      "loop": false,
+      "markers": []
+    },
+    "Zombie_Idle": {
+      "length": 1.333,
+      "loop": true,
+      "markers": []
+    },
+    "Zombie_Scratch": {
+      "length": 1.8,
+      "loop": false,
+      "markers": []
+    },
+    "Zombie_Walk_Fwd": {
+      "length": 1.333,
+      "loop": true,
+      "markers": [
+        "footstep_l",
+        "footstep_r"
+      ]
+    }
+  },
+  "count": 95,
+  "sources": [
+    "lowpoly_character_quaternius-universal-animation-library_mannequin-animations_rigged-animated.glb",
+    "lowpoly_character_quaternius-universal-animation-library-2_mannequin-animations_rigged-animated.glb"
+  ]
+}

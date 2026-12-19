@@ -1269,6 +1269,84 @@
    ],
    "source_material": "procedural, drawn by script",
    "source_licence": "CC0"
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_villager",
+   "purpose": "M2 enemy and ambient body until M1-06/M1-04 full forge: plain villager body, tunic/hose/boots; 13 segments, stump caps, UV2 per architecture 6.4; one plain material slot; no eyes or hair",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_villager.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_villager/en_villager.glb",
+    "assets/forged/characters/en_villager/en_villager.json",
+    "content_src/characters/en_villager.json"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_villager_f",
+   "purpose": "M2 enemy and ambient body until M1-06/M1-04 full forge: plain female villager body, flared kirtle/hose/boots; 13 segments, stump caps, UV2 per architecture 6.4; one plain material slot; no eyes or hair",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_villager_f.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-female-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_villager_f/en_villager_f.glb",
+    "assets/forged/characters/en_villager_f/en_villager_f.json",
+    "content_src/characters/en_villager_f.json"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_watchman",
+   "purpose": "M2 enemy and ambient body until M1-06/M1-04 full forge: watchman body, gambeson/grey hood/hose/boots; 13 segments, stump caps, UV2 per architecture 6.4; one plain material slot; no eyes or hair",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_watchman.json",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, offset-dressed, bisected",
+   "files": [
+    "assets/forged/characters/en_watchman/en_watchman.glb",
+    "assets/forged/characters/en_watchman/en_watchman.json",
+    "content_src/characters/en_watchman.json"
+   ]
+  },
+  {
+   "id": "pose_clips",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/pose_clips.py",
+   "purpose": "Missing clips of AD 5.4 keyed on the 65-bone skeleton: bow draw/release, crossbow aim and four-stage crank, pole thrust, cower, kneel pray (sweeping, hammering, pillory not made)",
+   "recipe": "python tools/gd.py forge tools/forge/pose_clips.py content_src/characters/poses/Cower.json",
+   "source_material": "authored pose JSON on the library skeleton (CC0 rig)",
+   "files": [
+    "assets/forged/characters/pose_clips.glb",
+    "assets/forged/characters/pose_clips.json",
+    "content_src/characters/poses/Bow_Draw.json",
+    "content_src/characters/poses/Bow_Release.json",
+    "content_src/characters/poses/Cower.json",
+    "content_src/characters/poses/Crossbow_Aim.json",
+    "content_src/characters/poses/Crossbow_Crank_1.json",
+    "content_src/characters/poses/Crossbow_Crank_2.json",
+    "content_src/characters/poses/Crossbow_Crank_3.json",
+    "content_src/characters/poses/Crossbow_Crank_4.json",
+    "content_src/characters/poses/Kneel_Pray.json",
+    "content_src/characters/poses/Pole_Thrust.json"
+   ]
+  },
+  {
+   "id": "humanoid_animations",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/import/anim_library.gd",
+   "purpose": "Shared AnimationLibrary: the 85 clips of the two Quaternius mannequin-animation files plus pose_clips, with footstep_l/footstep_r and hit_start/hit_end markers (architecture 6.5)",
+   "recipe": "python tools/gd.py tool tools/import/anim_library.tscn",
+   "source_material": "library: quaternius-universal-animation-library and -2 (CC0), pose_clips",
+   "files": [
+    "assets/forged/characters/humanoid_animations.res",
+    "assets/forged/characters/humanoid_animations.json"
+   ]
   }
  ]
 }
