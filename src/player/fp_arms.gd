@@ -332,6 +332,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var inv: Transform3D = skeleton.global_transform.affine_inverse()
 	var grip_s: Vector3 = inv * grip
 	var g_d: Vector3 = (inv.basis * handle).normalized()
+	var hs: float = feel.hand_scale                  # the library hand is drawn larger than life (0.26 m at the arm scale): this brings it to a real 0.19 m
 	var shoulder: Vector3 = a.rest_upper.origin
 	var approach: Vector3 = grip_s - shoulder
 	var x_d: Vector3 = approach - g_d * approach.dot(g_d)
@@ -344,7 +345,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var a_l: Vector3 = Vector3.RIGHT
 	# Two passes: the palm offset depends on the hand frame, which depends on the forearm the first pass found.
 	for pass_index: int in range(5):
-		var wrist_target: Vector3 = grip_s - x_d * feel.palm_offset + p_d * a.palm_sign * feel.palm_depth
+		var wrist_target: Vector3 = grip_s - x_d * feel.palm_offset * hs + p_d * a.palm_sign * feel.palm_depth * hs
 		ik = TwoBoneIk.solve(shoulder, wrist_target, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
 		a_u = (ik.elbow - shoulder).normalized()
 		a_l = (ik.wrist - ik.elbow).normalized()
@@ -367,10 +368,11 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var lower_tf: Transform3D = Transform3D((f_low * a.lower_frame_rest.inverse()) * a.rest_lower.basis, ik.elbow)
 	var hand_basis: Basis = Basis(x_d, p_d, g_d) * a.hand_frame_rest.inverse() * a.rest_hand.basis
 	var hand_tf: Transform3D = Transform3D(hand_basis, ik.wrist)
-	a.grip_gap = (hand_tf.origin + x_d * feel.palm_offset - p_d * a.palm_sign * feel.palm_depth - grip_s).length()
+	a.grip_gap = (hand_tf.origin + x_d * feel.palm_offset * hs - p_d * a.palm_sign * feel.palm_depth * hs - grip_s).length()
 	_set_global(a.upper, a.rest_parent, upper_tf)
 	_set_global(a.lower, upper_tf, lower_tf)
 	_set_global(a.hand, lower_tf, hand_tf)
+	skeleton.set_bone_pose_scale(a.hand, Vector3.ONE * hs)       # the fingers are children: the whole hand shrinks about the wrist
 	var hand_delta: Transform3D = hand_tf * a.rest_hand.affine_inverse()
 	for ci: int in range(a.chains.size()):
 		var chain: PackedInt32Array = a.chains[ci]
@@ -399,7 +401,7 @@ func _set_global(bone: int, parent_global: Transform3D, global_tf: Transform3D) 
 func palm_world(s: StringName) -> Vector3:
 	var a: ArmSide = sides[s]
 	var x: Vector3 = (a.wrist - a.elbow).normalized()
-	return skeleton.global_transform * (a.wrist + x * feel.palm_offset)
+	return skeleton.global_transform * (a.wrist + x * feel.palm_offset * feel.hand_scale)
 
 
 func wrist_world(s: StringName) -> Vector3:

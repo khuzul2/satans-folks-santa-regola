@@ -244,6 +244,13 @@ var _tip_max: float = 0.0
 
 func _audit() -> void:
 	var arms: FpArms = _player.combat.rig.arms
+	if arg("shaftdbg", "") != "" and _steps % 3 == 1:
+		var rg2: FpRig = _player.combat.rig
+		var cm: Transform3D = _player.camera.global_transform.affine_inverse()
+		var bb2: AABB = rg2._mesh_bounds(rg2.model)
+		var top: Vector3 = cm * (rg2.anchor.global_transform * (bb2.position + bb2.size))
+		var bot: Vector3 = cm * (rg2.anchor.global_transform * bb2.position)
+		print("[SH] step=%d grip=%s tip_axis=%s off=%s bounds_hi=%s bounds_lo=%s" % [_steps, cm * rg2.anchor.global_position, cm.basis * rg2.anchor.global_transform.basis.y, cm * (rg2.anchor.global_transform * rg2.off_grip_local()), top, bot])
 	if arg("crankdbg", "") != "" and _steps % 8 == 1:
 		var rg: FpRig = _player.combat.rig
 		var cam: Transform3D = _player.camera.global_transform.affine_inverse()
