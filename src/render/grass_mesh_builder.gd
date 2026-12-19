@@ -105,8 +105,8 @@ static func _strip_indices(indices: PackedInt32Array, first: int, segments: int)
 static func _add_head(verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
 		uvs: PackedVector2Array, uv2s: PackedVector2Array, custom: PackedFloat32Array, indices: PackedInt32Array,
 		root: Vector3, clump_seed: float, base: Vector2, yaw: float, blade_rand: float, lean: float, w0: float) -> void:
-	var levels: Array[float] = [0.74, 0.88, 1.0]
-	var widths: Array[float] = [0.5, 1.5, 0.0]
+	var levels: Array[float] = [0.80, 0.91, 1.0]
+	var widths: Array[float] = [0.35, 0.85, 0.0]
 	for cross: int in range(1):
 		var facing: Vector2 = Vector2(cos(yaw + float(cross) * PI * 0.5), sin(yaw + float(cross) * PI * 0.5))
 		var perp: Vector2 = Vector2(-facing.y, facing.x)
@@ -157,8 +157,8 @@ static func _across(tip: bool) -> Array[float]:
 
 ## The ground-cover level: one small card per clump, a four-triangle bowl (centre vertex plus four corners) so the leaves arch up
 ## at the rim. Vertex layout (read by grass_cover.gdshader): VERTEX.xz the corner (-1..1, centre 0), UV the atlas cell uv 0..1,
-## COLOR.r card random, CUSTOM0 xyz clump root in the patch, w clump random.
-static func build_cover(patch_m: float, clumps_per_m2: float, variant: int) -> ArrayMesh:
+## COLOR.r card random, COLOR.g 1 for a sward card, CUSTOM0 xyz clump root in the patch, w clump random.
+static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, sward_share: float = 0.0) -> ArrayMesh:
 	var grid: int = maxi(1, ceili(sqrt(patch_m * patch_m * clumps_per_m2)))
 	var cell: float = patch_m / float(grid)
 	var verts: PackedVector3Array = PackedVector3Array()
@@ -185,6 +185,16 @@ static func build_cover(patch_m: float, clumps_per_m2: float, variant: int) -> A
 				custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
 			for k: int in range(4):
 				indices.append_array(PackedInt32Array([first, first + 1 + k, first + 1 + (k + 1) % 4]))
+			# a few clumps also carry one big flat sward card (COLOR.g = 1; the shader sizes, thins and tints it)
+			if hash01(id * 9.1) < sward_share:
+				var sfirst: int = verts.size()
+				for c: Vector2 in corners:
+					verts.append(Vector3(c.x, 0.0, c.y))
+					normals.append(Vector3(0.0, 1.0, 0.0))
+					colors.append(Color(rnd, 1.0, 0.0, 1.0))
+					uvs.append(c * 0.5 + Vector2(0.5, 0.5))
+					custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
+				indices.append_array(PackedInt32Array([sfirst, sfirst + 1, sfirst + 2, sfirst, sfirst + 2, sfirst + 3]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -213,8 +223,8 @@ static func build_fern(fronds: int, segments: int, radius_m: float, half_width_m
 		var yaw: float = TAU * (fr + 0.5 * hash01(fr * 3.1)) / float(fronds) + 0.3
 		var inner: bool = f % 3 == 2
 		var length: float = radius_m * (0.55 if inner else 0.8 + 0.3 * hash01(fr * 7.7))
-		var pitch0: float = deg_to_rad(82.0 if inner else 56.0 + 20.0 * hash01(fr * 2.3))   # start angle above horizontal
-		var bend: float = deg_to_rad(75.0 + 30.0 * hash01(fr * 4.9)) * (0.7 if inner else 1.0)
+		var pitch0: float = deg_to_rad(78.0 if inner else 55.0 + 22.0 * hash01(fr * 2.3))   # start angle above horizontal
+		var bend: float = deg_to_rad(80.0 + 40.0 * hash01(fr * 4.9)) * (0.7 if inner else 1.0)   # drooping: the tips fall below the crown
 		var dir: Vector3 = Vector3(cos(yaw), 0.0, sin(yaw))
 		var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
 		var pos: Vector3 = Vector3(0.0, 0.01, 0.0)

@@ -13,7 +13,10 @@ const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
+const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
 const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
+const PLANT_SHADER_PATH: String = "res://shaders/fern.gdshader"
+const PLANT_PREFIXES: PackedStringArray = ["plant-"]
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
@@ -43,6 +46,8 @@ var _frames: int = 0
 var _player: Node3D = null
 var _has_cells: bool = false
 var _fern_mesh: ArrayMesh = null
+var _fern_material: ShaderMaterial = null
+var _plant_materials: Dictionary = {}
 
 
 func _ready() -> void:
@@ -78,6 +83,7 @@ func build() -> void:
 		mat.shader = cover_shader if is_cover else shader
 		if is_cover:
 			mat.set_shader_parameter(&"cover_atlas", cover_atlas)
+			mat.set_shader_parameter(&"sward_tex", load(COVER_SWARD_PATH) as Texture2D)
 			mat.set_shader_parameter(&"card_size_m", tuning.cover_card_m)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
@@ -94,7 +100,7 @@ func build() -> void:
 		var variants: Array = []
 		for variant: int in range(maxi(tuning.mesh_variants, 1)):
 			if is_cover:
-				variants.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13))
+				variants.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13, tuning.cover_sward_share))
 				continue
 			variants.append(GrassMeshBuilder.build(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod],
 					tuning.lod_blades[lod], tuning.lod_segments[lod], tuning.lod_width_scale[lod], tuning.lod_heads[lod],
@@ -238,6 +244,9 @@ func _process(delta: float) -> void:
 		rebuild_mask()
 	if _frames == FERN_FRAME:
 		restyle_ferns()
+		if not get_tree().node_added.is_connected(_on_node_added):
+			# vegetation cells stream in for the whole walk: every fern MultiMesh that appears later gets the same foliage
+			get_tree().node_added.connect(_on_node_added)
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	if cam == null:
 		return
@@ -414,21 +423,66 @@ func restyle_ferns() -> int:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = shader
 	mat.set_shader_parameter(&"mesh_height", maxf(_fern_mesh.get_aabb().size.y, 0.05))
+	_fern_material = mat
 	var done: int = 0
 	for node: Node in _find_fern_nodes(get_tree().root):
 		var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
 		if mmi == null or mmi.multimesh == null:
 			continue
-		mmi.multimesh.mesh = _fern_mesh
-		mmi.material_override = mat
+		_restyle_node(mmi)
 		done += 1
 
 	return done
 
 
+func _on_node_added(node: Node) -> void:
+	var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
+	if mmi == null or mmi.multimesh == null:
+		return
+	_restyle_node(mmi)
+
+
+func _restyle_node(mmi: MultiMeshInstance3D) -> void:
+	var nm: String = String(mmi.name)
+	if nm.begins_with("fern-"):
+		if _fern_material != null and _fern_mesh != null:
+			mmi.multimesh.mesh = _fern_mesh
+			mmi.material_override = _fern_material
+		return
+	for prefix: String in PLANT_PREFIXES:
+		if nm.begins_with(prefix):
+			_restyle_plant(mmi)
+			return
+
+
+## The kit's low plants (rosettes of broad leaves) keep their own albedo but lose the lime: same desaturating, darkening
+## foliage shader as the old fern, with night lighting from the scene's lights like everything else.
+func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
+	var mesh: Mesh = mmi.multimesh.mesh
+	if mesh == null or mesh.get_surface_count() == 0:
+		return
+	var src: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
+	var key: int = mesh.get_instance_id()
+	var mat: ShaderMaterial = null
+	if _plant_materials.has(key):
+		mat = _plant_materials[key]
+	if mat == null:
+		mat = ShaderMaterial.new()
+		mat.shader = load(PLANT_SHADER_PATH) as Shader
+		if src != null and src.albedo_texture != null:
+			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
+		if src != null:
+			mat.set_shader_parameter(&"tint", src.albedo_color)
+		mat.set_shader_parameter(&"saturation", 0.32)
+		mat.set_shader_parameter(&"value_gain", 0.5)
+		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
+		_plant_materials[key] = mat
+	mmi.material_override = mat
+
+
 static func _find_fern_nodes(node: Node) -> Array[Node]:
 	var out: Array[Node] = []
-	if node is MultiMeshInstance3D and node.name.begins_with("fern-"):
+	if node is MultiMeshInstance3D and (node.name.begins_with("fern-") or node.name.begins_with("plant-")):
 		out.append(node)
 	for child: Node in node.get_children():
 		out.append_array(_find_fern_nodes(child))

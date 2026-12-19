@@ -35,9 +35,9 @@ group_uniforms look;
 uniform vec3 col_base : source_color = vec3(0.095, 0.125, 0.050);
 uniform vec3 col_mid : source_color = vec3(0.150, 0.235, 0.065);
 uniform vec3 col_tip : source_color = vec3(0.330, 0.400, 0.140);
-uniform vec3 col_dry_tip : source_color = vec3(0.440, 0.370, 0.180);
+uniform vec3 col_dry_tip : source_color = vec3(0.350, 0.315, 0.235);
 uniform vec3 col_clover : source_color = vec3(0.150, 0.300, 0.085);
-uniform vec3 col_dead : source_color = vec3(0.330, 0.250, 0.130);
+uniform vec3 col_dead : source_color = vec3(0.300, 0.250, 0.170);
 uniform vec3 terrain_grass : source_color = vec3(0.150, 0.175, 0.062);
 uniform vec3 terrain_scree : source_color = vec3(0.230, 0.205, 0.160);
 uniform vec3 terrain_forest : source_color = vec3(0.050, 0.062, 0.038);
@@ -155,7 +155,7 @@ void vertex() {
 	float p_dead = 0.015 + 0.06 * dry;
 	float p_clover = p_dead + 0.07 + 0.12 * (1.0 - tall_k) * smoothstep(0.3, 0.8, gn(rxz * 0.2 + 5.0));
 	float p_flower = p_clover + 0.040 * flo_k;
-	float p_tall = p_flower + mix(0.01, 0.20, tall_k) * (1.0 - forest_k * 0.7) * (1.0 - sparse_k * 0.8);
+	float p_tall = p_flower + mix(0.004, 0.085, tall_k) * (1.0 - forest_k * 0.7) * (1.0 - sparse_k * 0.8);
 	// species: 0 fine, 1 tall seed-head, 2 clover, 3 wildflower, 4 dead tuft
 	float species = 0.0;
 	float H = 0.33;
@@ -194,7 +194,7 @@ void vertex() {
 	vec3 base_local = vec3(UV2.x, 0.0, UV2.y);
 	vec3 face_local = vec3(NORMAL.x, 0.0, NORMAL.z);
 	float width_k = W / max(lod_width, 0.001);
-	float head_on = (species == 1.0 || (species == 0.0 && h11(seed * 37.0 + 1.0) > 0.68)) ? 1.0 : 0.0;
+	float head_on = (species == 1.0 || (species == 0.0 && h11(seed * 37.0 + 1.0) > 0.90)) ? 1.0 : 0.0;
 	float flower_on = (species == 3.0) ? 1.0 : 0.0;
 	float spread = (species == 2.0 || species == 3.0) ? 1.3 : 1.0;
 	// parts the species does not have fold onto the blade tip
@@ -228,6 +228,12 @@ void vertex() {
 	float cbend = (0.25 + 0.75 * h11(seed * 3.3 + 1.0)) * (species == 4.0 ? 1.4 : 1.0);
 	p.xz += vec2(cos(cang), sin(cang)) * blade_h * 0.24 * cbend * v * v;
 	p.y -= blade_h * 0.16 * COLOR.b * v * v * v;
+	if (part > 0.25 && part < 0.75 && head_on > 0.5) {
+		// the seed head nods: it hangs from the top of the stalk
+		float hv = clamp((v - 0.72) / 0.28, 0.0, 1.0);
+		p.xz += vec2(cos(cang), sin(cang)) * blade_h * 0.10 * hv;
+		p.y -= blade_h * 0.09 * hv;
+	}
 
 	// wind: gusts travelling in world space, flutter on top
 	float ws = length(g_wind.xz);
@@ -279,8 +285,8 @@ void vertex() {
 		base_c = col_base * 0.9 + col_dead * 0.15;
 		tip_c = body_tip;
 	} else if (species == 1.0) {
-		body_tip = mix(mid_c, col_dry_tip, 0.35 + 0.3 * tall_k);
-		tip_c = mix(col_tip, col_dry_tip, 0.6);
+		body_tip = mix(mid_c, col_dry_tip, 0.25 + 0.2 * tall_k);
+		tip_c = mix(col_tip, col_dry_tip, 0.45);
 	}
 	if (cover_k > 0.5) {
 		// desaturated, a little darker than the tufts, pulled to the ground tint: it reads as turf, not as blades
@@ -330,15 +336,15 @@ void fragment() {
 		col = pow(col, vec3(2.2)) * (0.9 + 0.3 * v_extra.y);
 		ao = 1.0;
 	} else if (v_part > 0.25) {
-		col = mix(v_tip, vec3(0.45, 0.34, 0.15), 0.5) * (0.8 + 0.5 * v_extra.y);
+		col = mix(v_tip, vec3(0.135, 0.118, 0.085), 0.65) * (0.75 + 0.4 * v_extra.y);   // dull straw-grey (linear), well under the 35 % saturation cap
 		ao = 1.0;
 	} else {
 		float g = smoothstep(0.0, 1.0, pow(v, 1.15));
 		col = mix(v_base, v_tip, g);
 		col *= 0.82 + 0.36 * v_rand;
 		// clump tone: yellower tips in some clumps; a few dry straw blades
-		col = mix(col, col * vec3(1.35, 1.2, 0.7), smoothstep(0.35, 1.0, v) * v_extra.y * 0.5);
-		col = mix(col, col_dead * (0.55 + 0.5 * v_rand) * mix(0.7, 1.1, v), v_dryk * smoothstep(0.0, 0.25, v));
+		col = mix(col, col * vec3(1.15, 1.08, 0.88), smoothstep(0.35, 1.0, v) * v_extra.y * 0.5);
+		col = mix(col, col_dead * vec3(0.9, 0.9, 0.95) * (0.55 + 0.5 * v_rand) * mix(0.7, 1.1, v), v_dryk * smoothstep(0.0, 0.25, v));
 		// a pale midrib along the blade
 		float rib = 1.0 - smoothstep(0.0, 0.35, abs(UV.x));
 		col *= 1.0 + 0.10 * rib * (1.0 - v);

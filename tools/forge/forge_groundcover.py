@@ -2,7 +2,7 @@
 Six 256 px cells (3 x 2) of one RGBA atlas, seen from above (the cards lie nearly flat, root at the cell centre):
   0 clover rosette   1 plantain rosette   2 low broadleaf weed   3 moss tuft   4 dry dead grass   5 stones and twigs
 Alpha is a hard cut-out (alpha scissor in shaders/grass.gdshader); colours are muted alpine, tinted per zone in the shader.
-Usage: python tools/forge/forge_groundcover.py   -> assets/forged/groundcover/cover_atlas.png + cover_atlas_report.json"""
+Usage: python tools/forge/forge_groundcover.py   -> assets/forged/groundcover/cover_atlas.png, cover_sward.png + cover_atlas_report.json"""
 import json
 import math
 import random
@@ -167,6 +167,39 @@ def stones(rng):
     return im
 
 
+def sward(rng):
+    """Turf seen from above: a ragged disc of fine blades, olive and brown, opaque in the middle (one card of the continuous
+    sward under the rosettes; 1-2 m of ground per card, overlapped by its neighbours)."""
+    im = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = N / 2
+    d.ellipse([c - N * 0.34, c - N * 0.34, c + N * 0.34, c + N * 0.34], fill=(40, 52, 26, 255))
+    palette = [(40, 54, 26), (56, 70, 32), (74, 88, 40), (64, 60, 36), (84, 76, 44), (34, 46, 24), (60, 80, 36)]
+    for i in range(2600):
+        a = rng.uniform(0, math.tau)
+        r0 = N * 0.46 * math.sqrt(rng.random())
+        x, y = c + math.cos(a) * r0, c + math.sin(a) * r0
+        # blades lean outward from the centre, scattered
+        da = a + rng.uniform(-0.9, 0.9)
+        ln = N * rng.uniform(0.04, 0.10) * (1.0 + 0.8 * r0 / (N * 0.46))
+        if r0 + ln * 0.6 > N * 0.49:
+            continue
+        sh = rng.uniform(0.8, 1.2)
+        col = palette[rng.randrange(len(palette))]
+        col = tuple(int(max(0, min(255, v * sh))) for v in col) + (255,)
+        bend = rng.uniform(-0.4, 0.4)
+        pts = [(x + math.cos(da + bend * t * t) * ln * t, y + math.sin(da + bend * t * t) * ln * t) for t in (0, 0.5, 1.0)]
+        d.line(pts, fill=col, width=max(2, int(N * rng.uniform(0.006, 0.011))))
+    # a few dry stems and earth flecks
+    for i in range(140):
+        a = rng.uniform(0, math.tau)
+        r0 = N * 0.42 * math.sqrt(rng.random())
+        x, y = c + math.cos(a) * r0, c + math.sin(a) * r0
+        da = rng.uniform(0, math.tau)
+        d.line([(x, y), (x + math.cos(da) * N * 0.05, y + math.sin(da) * N * 0.05)], fill=(96, 84, 52, 255), width=SS * 1)
+    return im
+
+
 MAKERS = [clover, plantain, weed, moss, dry, stones]
 NAMES = ["clover_rosette", "plantain_rosette", "broadleaf_weed", "moss_tuft", "dry_grass", "stones_twigs"]
 
@@ -203,6 +236,12 @@ def main() -> None:
         atlas.paste(cell, ((i % 3) * CELL, (i // 3) * CELL))
         stats[NAMES[i]] = {"cell": [i % 3, i // 3], "coverage": round(float((al > 127).mean()), 3)}
     atlas.save(OUT / "cover_atlas.png")
+    rng = random.Random(7100)
+    big = sward(rng)
+    big.putalpha(big.split()[3].point(lambda v: 255 if v > 127 else 0))
+    sw = bleed(big.resize((CELL, CELL), Image.LANCZOS))
+    sw.save(OUT / "cover_sward.png")
+    stats["sward"] = {"size": [CELL, CELL], "coverage": round(float((np.asarray(sw)[..., 3] > 127).mean()), 3)}
     (OUT / "cover_atlas_report.json").write_text(json.dumps({"size": list(atlas.size), "cells": stats}, indent=1) + "\n")
     print("[groundcover] wrote", OUT / "cover_atlas.png", stats)
 

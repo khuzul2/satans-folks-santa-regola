@@ -10,11 +10,19 @@ MAT = ROOT / "assets" / "forged" / "materials"
 # name -> (base material, {parameter: value text})
 SPECS = {
     "mat_inn_wood_aged": ("mat_timber", {
-        "tint": "Color(0.4600, 0.4300, 0.4100, 1)", "saturation": "0.22", "normal_scale": "1.25",
+        "tint": "Color(0.3300, 0.3150, 0.3050, 1)", "saturation": "0.14", "normal_scale": "1.25",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.45"}),
     "mat_inn_planks_aged": ("mat_planks", {
-        "tint": "Color(0.4800, 0.4500, 0.4300, 1)", "saturation": "0.22", "normal_scale": "1.25",
+        "tint": "Color(0.3400, 0.3250, 0.3150, 1)", "saturation": "0.14", "normal_scale": "1.25",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.45"}),
+    # PM1-R4-F: yellowed, smoke-stained, damp-footed plaster (tools/forge/forge_inn_plaster.py, 6 m tile, aligned to the baked inn)
+    "mat_inn_plaster": ("mat_plaster", {
+        "tint": "Color(0.8200, 0.7900, 0.7300, 1)", "saturation": "0.92", "normal_scale": "1.1", "tile_metres": "6.0",
+        "grime_amount": "0.45", "rough_floor": "0.85", "macro_variation": "0.25"}),
+    # the chimney breast and hearth stone: black with smoke
+    "mat_inn_hearth_stone": ("mat_ruin_stone", {
+        "tint": "Color(0.2600, 0.2500, 0.2400, 1)", "saturation": "0.4", "grime_amount": "1.0", "soot_amount": "1.0",
+        "rough_floor": "0.9", "macro_variation": "0.35"}),
     "mat_inn_iron": ("mat_iron", {
         "tint": "Color(0.3600, 0.3200, 0.2800, 1)", "saturation": "0.35", "metallic": "0.3", "roughness_min": "0.65",
         "grime_amount": "1.0", "rough_floor": "0.75", "soot_amount": "0.4"}),
@@ -33,7 +41,8 @@ HAY = {
 
 
 # PM1-R3-F: the aged wood sets (tools/forge/forge_inn_aging.py) replace the shared kit textures in these two materials
-AGED_TEX = {"mat_inn_wood_aged": ("tex_timber", "tex_inn_timber"), "mat_inn_planks_aged": ("tex_planks", "tex_inn_planks")}
+AGED_TEX = {"mat_inn_wood_aged": ("tex_timber", "tex_inn_timber"), "mat_inn_planks_aged": ("tex_planks", "tex_inn_planks"),
+            "mat_inn_plaster": ("tex_snow", "tex_inn_plaster")}
 
 
 def set_param(text: str, key: str, value: str) -> str:

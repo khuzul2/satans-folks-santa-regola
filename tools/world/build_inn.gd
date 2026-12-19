@@ -116,7 +116,7 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 		for s: int in range(mi.mesh.get_surface_count()):
 			var mat: Material = mi.mesh.surface_get_material(s)
 			if mat == null:
-				mat = _m("mat_plaster")
+				mat = _m("mat_inn_plaster")   # PM1-R4-F: yellowed, stained, damp-footed (tools/forge/forge_inn_plaster.py)
 			if _swap.has(mat):
 				mat = _swap[mat]
 			var st: SurfaceTool = _surf_for(mat)
@@ -591,8 +591,8 @@ func _furniture_ground() -> void:
 
 
 func _hearth() -> void:
-	var stone: Material = _m("mat_ruin_stone")
-	var timber: Material = _m("mat_timber")
+	var stone: Material = _m("mat_inn_hearth_stone")   # PM1-R4-F: sooted
+	var timber: Material = _m("mat_inn_wood_aged")
 	var black: Material = _m("mat_black")
 	var z0: float = -3.0
 	_box(Vector3(3.30, FY + 0.10, z0), Vector3(0.80, 0.20, 2.60), stone)
