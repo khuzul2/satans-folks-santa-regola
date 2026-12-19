@@ -12,7 +12,7 @@ uniform float warp = 0.0022;
 uniform float breathe = 0.006;
 uniform float vignette = 0.55;
 uniform float edge_blur = 1.6;                  // mip levels at the very edge
-uniform float fringe = 0.0022;
+uniform float fringe = 0.0006;
 uniform float ghost = 0.12;
 uniform float grain = 0.045;
 uniform float desat = 0.55;
@@ -44,7 +44,7 @@ void fragment() {
 	vec2 tuv = 0.5 + c * (1.0 - br * breathe * motion * intensity) + w * warp * motion * intensity * (0.35 + 0.65 * edge);
 	float vig = smoothstep(0.18, 0.95, r) * intensity;
 	float lod = vig * edge_blur;
-	vec2 fr = normalize(c + 1e-5) * fringe * (0.3 + 3.0 * r * r) * intensity;
+	vec2 fr = normalize(c + 1e-5) * fringe * (0.3 + 1.2 * r * r) * intensity;
 	vec3 col;
 	col.r = textureLod(screen_tex, tuv + fr, lod).r;
 	col.g = textureLod(screen_tex, tuv, lod).g;
