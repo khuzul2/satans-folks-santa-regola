@@ -189,6 +189,9 @@ func test_heartbeat_loops_while_grievous() -> void:
 
 
 func test_wound_signals_drive_pain_breath_and_heartbeat() -> void:
+	# Start unhurt: an earlier test or system may have left wound points behind, and only a rise breathes.
+	Bus.player_wounded.emit(0, Enums.WoundTier.UNHURT)
+	Audio.combat.last_cue = &""
 	Bus.player_wounded.emit(3, Enums.WoundTier.MINOR)
 	assert_eq(Audio.combat.last_cue, &"cue_pain_breath_minor")
 	assert_false(Audio.combat.heartbeat_on)
