@@ -86,7 +86,7 @@ func free_now() -> void:
 	if is_inside_tree():
 		queue_free()
 	else:
-		free()
+		call(&"free")    # a bare free() does not compile in a release export (the base-class method is not bound there)
 
 
 func mesh_instance() -> MeshInstance3D:
