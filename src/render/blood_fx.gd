@@ -30,6 +30,7 @@ const PUMP_HZ: float = 1.6                 # a stump pumps like a pulse: spurts 
 const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
+const ZONE_UNIFORM: StringName = &"blood_zone"
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const RNG_STREAM: StringName = &"blood_fx"
@@ -145,6 +146,34 @@ static func spray(attach: Node3D, local_pos: Vector3, local_dir: Vector3, second
 		fx.start_spray(attach, local_pos, local_dir, seconds)
 
 
+## The gore preset (BloodTuning.Preset) read from the project setting `sfsr/gore/blood_preset` (default STANDARD).
+static func preset() -> BloodTuning.Preset:
+	var raw: Variant = ProjectSettings.get_setting(BloodTuning.PRESET_SETTING, BloodTuning.Preset.STANDARD)
+	var v: int = raw
+	return clampi(v, 0, 2) as BloodTuning.Preset
+
+
+## Sets the preset and rebuilds the live BloodFx's tuning from the base .tres (new bursts use it at once).
+static func set_preset(p: BloodTuning.Preset) -> void:
+	ProjectSettings.set_setting(BloodTuning.PRESET_SETTING, int(p))
+	var fx: BloodFx = instance()
+	if fx == null:
+		return
+	var base: BloodTuning = load(TUNING_PATH) as BloodTuning
+	if base == null:
+		base = BloodTuning.new()
+	fx.tuning = BloodTuning.with_preset(base, p)
+	fx._rebuild_bursts()
+
+
+func _rebuild_bursts() -> void:
+	for b: Node3D in _bursts:
+		b.queue_free()
+	_bursts.clear()
+	_burst_next = 0
+	_build_bursts()
+
+
 # ------------------------------------------------------------------------------------------------ setup
 func _enter_tree() -> void:
 	_instance = self
@@ -159,9 +188,10 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	if tuning == null:
-		tuning = load(TUNING_PATH) as BloodTuning
-	if tuning == null:
-		tuning = BloodTuning.new()
+		var base: BloodTuning = load(TUNING_PATH) as BloodTuning
+		if base == null:
+			base = BloodTuning.new()
+		tuning = BloodTuning.with_preset(base, preset())
 	_rng = Rng.stream(RNG_STREAM)
 	_build_decals()
 	_build_bursts()
@@ -183,6 +213,7 @@ func _build_decals() -> void:
 	_mm.visible_instance_count = 0
 	_mmi = MultiMeshInstance3D.new()
 	_mmi.name = "Decals"
+	_mmi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # transforms are set from _process
 	_mmi.multimesh = _mm
 	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mmi.custom_aabb = AABB(Vector3(-2000.0, -300.0, -2000.0), Vector3(4000.0, 700.0, 4000.0))
@@ -378,7 +409,7 @@ func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind 
 	mist.restart()
 	drip.restart()
 	# arterial jet: only a severed stump, never under reduced gore
-	if kind == Kind.STUMP and not reduced:
+	if kind == Kind.STUMP and not reduced and tuning.jet_enabled:
 		jet.amount_ratio = clampf(lerpf(0.3, 1.0, sev), 0.05, 1.0)
 		jet.restart()
 	else:
@@ -702,12 +733,15 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 	var raw: Variant = rec.get("splats", [])
 	var splats: Array = raw
 	var radius: float = lerpf(tuning.splat_radius_min_m, tuning.splat_radius_max_m, clampf(amount, 0.0, 1.0))
+	# a wound never covers a small mesh (head, hood, hand): at most 30% of its longest side
+	var cap: float = maxf(mi.get_aabb().get_longest_axis_size() * tuning.splat_mesh_frac, 0.02)
+	radius = minf(radius, cap)
 	for entry: Variant in splats:
 		var sp: Dictionary = entry
 		var at: Vector3 = sp["pos"]
 		if at.distance_to(local) <= tuning.splat_merge_m:
 			var r0: float = sp["r"]
-			sp["r"] = minf(maxf(r0, radius) + radius * 0.25, tuning.splat_radius_max_m * 1.4)
+			sp["r"] = minf(maxf(r0, radius) + radius * 0.25, minf(tuning.splat_radius_max_m * 1.4, cap))
 			sp["t"] = 0.0
 			rec["splats"] = splats
 			_push_splats(mi, rec)
@@ -761,6 +795,10 @@ func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
 	rec["amount"] = total
 	_stained[id] = rec
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
+	if _has_zone_uniform(mi):
+		var box: AABB = mi.get_aabb()
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y))
+		rec["zone"] = true
 	var new_age: float = rec["age"]
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))
 
@@ -828,6 +866,15 @@ func _step_stains(dt: float) -> void:
 		if after != before:
 			mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, after)
 		_age_splats(mi, rec, dt)
+		if rec.get("zone", false) == true:
+			# blood on a weapon wipes off by itself over weapon_fade_s
+			var had: float = rec["amount"]
+			var left: float = maxf(had - dt * tuning.stain_max_amount / maxf(tuning.weapon_fade_s, 1.0), 0.0)
+			rec["amount"] = left
+			mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, left)
+			if left <= 0.0:
+				dead.append(_id_of(id))
+				continue
 		if rain > 0.0 and _rain_washes(mi, rec, rain, dt):
 			dead.append(_id_of(id))
 	for id: int in dead:
@@ -898,6 +945,22 @@ func splat_count(target: Node) -> int:
 			var splats: Array = raw
 			n += splats.size()
 	return n
+
+
+## A held piece (weapon): its blood is confined to the tip end (blood_zone) and fades away (tuning.weapon_fade_s).
+func _has_zone_uniform(mi: MeshInstance3D) -> bool:
+	var mats: Array[Material] = [mi.material_override]
+	if mi.mesh != null:
+		for s: int in range(mi.mesh.get_surface_count()):
+			var m: Material = mi.get_surface_override_material(s)
+			if m == null:
+				m = mi.mesh.surface_get_material(s)
+			mats.append(m)
+	for m: Material in mats:
+		var sm: ShaderMaterial = m as ShaderMaterial
+		if sm != null and sm.shader != null and sm.shader.code.contains("blood_zone_k("):
+			return true
+	return false
 
 
 func _has_wound_uniform(mi: MeshInstance3D) -> bool:

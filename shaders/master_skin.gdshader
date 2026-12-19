@@ -128,11 +128,11 @@ void fragment() {
 
 	// blood: raw cuts are always bloody; skin and cloth hold it at the wound splats and the runs below them
 	if (v_cap > 0.5) {
-		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, albedo, rough, spec_k);
+		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, spec_k);
 	} else if (blood_amount > 0.003) {
 		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
-		float b3 = nz_value(vec2(P.x * 71.0 + P.z * 53.0, P.y * 67.0));
+		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
 		blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec_k);
 	}
 

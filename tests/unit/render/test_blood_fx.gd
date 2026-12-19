@@ -363,3 +363,51 @@ func test_reduced_gore_fires_no_jet() -> void:
 		if jet != null and jet.emitting:
 			any_jet = true
 	assert_false(any_jet, "no sever spurt under reduced gore")
+
+
+func test_presets_order_the_amount_of_gore_and_restrained_has_no_jet() -> void:
+	var base: BloodTuning = load(BloodFx.TUNING_PATH) as BloodTuning
+	var a: BloodTuning = BloodTuning.with_preset(base, BloodTuning.Preset.RESTRAINED)
+	var b: BloodTuning = BloodTuning.with_preset(base, BloodTuning.Preset.STANDARD)
+	var c: BloodTuning = BloodTuning.with_preset(base, BloodTuning.Preset.HEAVY)
+	assert_false(a.jet_enabled, "restrained: no jet")
+	assert_true(b.jet_enabled and c.jet_enabled)
+	assert_true(a.spurt_count_max < b.spurt_count_max, "A fewer spurts than B")
+	assert_true(a.droplet_rays_max < b.droplet_rays_max and b.droplet_rays_max < c.droplet_rays_max, "rays A < B < C")
+	assert_true(a.kind_mult[3].x < b.kind_mult[3].x and b.kind_mult[3].x < c.kind_mult[3].x, "stump spurt A < B < C")
+	assert_almost(b.spurt_count_max, base.spurt_count_max, 0.0001, "B is the base")
+
+
+func test_droplets_are_tiny() -> void:
+	assert_true(_fx.tuning.spurt_scale_max <= 0.025, "spurt droplets at most 2.5 cm: %f" % _fx.tuning.spurt_scale_max)
+	assert_true(_fx.tuning.droplet_streak <= 2.0, "no long petals")
+
+
+func test_a_wound_never_covers_a_small_mesh() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 6.0))
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.2, 0.2, 0.2)       # a head
+	mi.mesh = box
+	BloodFx.stain_at(mi, mi.global_position, 1.0)
+	var w: Vector4 = _vec4(mi, &"wound_a")
+	assert_true(w.w > 0.0 and w.w <= 0.2 * _fx.tuning.splat_mesh_frac + 0.0001, "radius %f within 30%% of the mesh" % w.w)
+
+
+func test_decal_multimesh_is_not_physics_interpolated() -> void:
+	var mmi: MultiMeshInstance3D = _fx.get_node("Decals") as MultiMeshInstance3D
+	assert_eq(mmi.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF)
+
+
+func test_weapon_blood_is_zoned_to_the_tip_and_fades_away() -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.05, 1.0, 0.02)
+	mi.mesh = box
+	mi.material_override = MakeWorldMaterial.make("", {})
+	_root.add_child(mi)
+	BloodFx.stain(mi, 0.8)
+	var zone: Vector2 = mi.get_instance_shader_parameter(&"blood_zone")
+	assert_almost(zone.x, 0.5, 0.0001, "tip at the top of the mesh")
+	assert_almost(zone.y, 1.0, 0.0001, "length of the piece")
+	_fx.simulate(_fx.tuning.weapon_fade_s * 1.2)
+	assert_almost(_fx.stain_amount(mi), 0.0, 0.0001, "wiped off after weapon_fade_s")

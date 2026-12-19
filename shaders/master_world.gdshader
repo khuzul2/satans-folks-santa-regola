@@ -6,6 +6,9 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
+// Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
+// Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
+instance uniform vec2 blood_zone = vec2(0.0);
 
 global uniform float g_wetness;
 global uniform float g_time_of_day;
@@ -605,7 +608,10 @@ void fragment() {
 
 	// M2-11: blood on held weapons and other things that move (instance uniforms blood_amount, blood_dry)
 	float blood_spec = 1.0;
-	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, albedo, rough, blood_spec);
+	// only metal takes blood (blade, tines, spikes; grips, shafts and guards of wood never), from the tip down
+	float blood_metal = smoothstep(0.03, 0.08, metallic);
+	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
+	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
