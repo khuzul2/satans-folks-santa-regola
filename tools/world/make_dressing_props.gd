@@ -20,6 +20,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	_make_web_material()
 	_make_stain_material()
+	_make_decal_materials()
 	var props: Dictionary[String, Callable] = {
 		"firewood_stack": _firewood_stack, "firewood_stack_big": _firewood_big, "log_pile": _log_pile,
 		"fallen_log_1": _fallen_log_a, "fallen_log_2": _fallen_log_b, "stump_1": _stump_a, "stump_2": _stump_b,
@@ -296,6 +297,70 @@ func flat_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash:
 		_tri(st, c, ring[i], ring[k])
 
 
+## PM1-R3-W: a feathered decal that sits in the ground. Three rings: a solid core, a mid ring, a rim at alpha 0, so no polygon
+## outline shows. The vertex colour carries the alpha; `peak` is the core opacity. Up-facing, normal UP.
+func soft_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0, peak: float = 1.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	var core: Array[Vector3] = []
+	var mid: Array[Vector3] = []
+	var rim: Array[Vector3] = []
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n)
+		var wob: float = 0.72 + 0.28 * h01(seed_v, i, 7)
+		var rr: float = rad * wob
+		core.append(c + Vector3(cos(a) * rr * 0.45, 0.0, sin(a) * rr * 0.45 * squash))
+		mid.append(c + Vector3(cos(a) * rr * 0.78, 0.0, sin(a) * rr * 0.78 * squash))
+		rim.append(c + Vector3(cos(a) * rr * 1.12, 0.0, sin(a) * rr * 1.12 * squash))
+	for i: int in range(n):
+		var k: int = (i + 1) % n
+		_soft_tri(st, c, core[i], core[k], peak, peak, peak)
+		_soft_tri(st, core[i], mid[i], mid[k], peak, peak * 0.65, peak * 0.65)
+		_soft_tri(st, core[i], mid[k], core[k], peak, peak * 0.65, peak)
+		_soft_tri(st, mid[i], rim[i], rim[k], peak * 0.65, 0.0, 0.0)
+		_soft_tri(st, mid[i], rim[k], mid[k], peak * 0.65, 0.0, peak * 0.65)
+
+
+func _soft_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, aa: float, ab: float, ac: float) -> void:
+	var n: Vector3 = (b - a).cross(c - a)
+	var pts: Array[Vector3] = [a, b, c]
+	var als: Array[float] = [aa, ab, ac]
+	if n.y > 0.0:
+		pts = [a, c, b]
+		als = [aa, ac, ab]
+	for j: int in range(3):
+		st.set_color(Color(1.0, 1.0, 1.0, als[j]))
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(pts[j].x, pts[j].z) * 0.25)
+		st.add_vertex(pts[j])
+	_tris += 1
+
+
+func _make_decal_materials() -> void:
+	# wet mud: the trodden ground darkened and cooled, textured with the mud albedo; water: dark sky mirror, glossy, faint
+	var tex: Texture2D = load("res://assets/forged/textures/tex_mud/albedo.png")
+	var defs: Dictionary = {
+		"decal_earth": [Color(0.62, 0.55, 0.46, 0.85), 0.92, 0.1, tex],
+		"decal_mud": [Color(0.44, 0.38, 0.32, 0.7), 0.45, 0.5, tex],
+		"decal_water": [Color(0.27, 0.31, 0.35, 0.5), 0.04, 0.9, null],
+		"decal_stain": [Color(0.12, 0.09, 0.07, 0.5), 0.55, 0.4, tex],
+	}
+	for key: String in defs.keys():
+		var d: Array = defs[key]
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.resource_name = "mat_" + key
+		m.albedo_color = d[0]
+		m.vertex_color_use_as_albedo = true
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = d[1]
+		m.metallic_specular = d[2]
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		if d[3] != null:
+			m.albedo_texture = d[3]
+		ResourceSaver.save(m, OUT_DIR + "mat_" + key + ".tres")
+		_mats[key] = load(OUT_DIR + "mat_" + key + ".tres")
+
+
 func _save(prop_name: String) -> bool:
 	var mesh: ArrayMesh = ArrayMesh.new()
 	for m: Material in _surf.keys():
@@ -446,7 +511,7 @@ func _droppings() -> void:
 		var a: float = h01(81, i) * TAU
 		var d: float = h01(82, i) * 0.22
 		blob("mat_black", Vector3(cos(a) * d, 0.006, sin(a) * d), Vector3(0.012, 0.006, 0.006), Vector3(0.0, h01(83, i) * 360.0, 0.0), 2, 5, 0.1, i)
-	flat_poly("mat_ground_mud", Vector3(0.0, 0.004, 0.0), 0.28, 9, 85, 0.8)
+	soft_poly("decal_mud", Vector3(0.0, 0.004, 0.0), 0.3, 9, 85, 0.8, 1.0)
 
 
 func _crockery() -> void:
@@ -472,8 +537,8 @@ func _coal_heap() -> void:
 
 
 func _puddle_mud() -> void:
-	flat_poly("mat_ground_mud", Vector3(0.0, 0.01, 0.0), 0.9, 11, 97, 0.7)
-	flat_poly("stain", Vector3(0.0, 0.016, 0.0), 0.7, 11, 98, 0.7)
+	soft_poly("decal_mud", Vector3(0.0, 0.01, 0.0), 1.0, 14, 97, 0.7, 1.0)
+	soft_poly("decal_water", Vector3(0.0, 0.016, 0.0), 0.7, 14, 98, 0.7, 1.0)
 
 
 func _rubble() -> void:
@@ -496,7 +561,7 @@ func _trough() -> void:
 	box("mat_planks", Vector3(-0.95, 0.62, 0.0), Vector3(0.06, 0.35, 0.55))
 	box("mat_timber", Vector3(0.65, 0.21, 0.0), Vector3(0.1, 0.42, 0.5))
 	box("mat_timber", Vector3(-0.65, 0.21, 0.0), Vector3(0.1, 0.42, 0.5))
-	flat_poly("stain", Vector3(0.0, 0.7, 0.0), 0.42, 8, 107, 0.4)
+	soft_poly("decal_water", Vector3(0.0, 0.7, 0.0), 0.42, 8, 107, 0.4)
 
 
 func _hurdle() -> void:
@@ -801,14 +866,14 @@ func _strip(st: SurfaceTool, a: Vector3, b: Vector3, side: Vector3, w: float) ->
 
 
 func _stain_a() -> void:
-	flat_poly("stain", Vector3(0.0, 0.004, 0.0), 0.34, 9, 221, 0.7)
-	flat_poly("stain", Vector3(0.22, 0.004, 0.12), 0.12, 6, 222, 0.9)
+	soft_poly("decal_stain", Vector3(0.0, 0.004, 0.0), 0.34, 9, 221, 0.7)
+	soft_poly("decal_stain", Vector3(0.22, 0.004, 0.12), 0.12, 6, 222, 0.9)
 
 
 func _stain_b() -> void:
-	flat_poly("stain", Vector3(0.0, 0.004, 0.0), 0.5, 11, 223, 0.55)
-	flat_poly("stain", Vector3(-0.35, 0.004, 0.2), 0.14, 6, 224, 1.0)
-	flat_poly("stain", Vector3(0.4, 0.004, -0.15), 0.1, 6, 225, 1.0)
+	soft_poly("decal_stain", Vector3(0.0, 0.004, 0.0), 0.5, 11, 223, 0.55)
+	soft_poly("decal_stain", Vector3(-0.35, 0.004, 0.2), 0.14, 6, 224, 1.0)
+	soft_poly("decal_stain", Vector3(0.4, 0.004, -0.15), 0.1, 6, 225, 1.0)
 
 
 # ------------------------------------------------------------------------------------------------ road and church
@@ -936,7 +1001,7 @@ func _path_strip(len: float, wid: float, seed_v: int) -> void:
 	for i: int in range(n):
 		var z: float = (float(i) + 0.5) / float(n) * len
 		var w: float = wid * (0.8 + 0.3 * h01(seed_v, i))
-		flat_poly("mat_ground_mud", Vector3((h01(seed_v + 1, i) - 0.5) * 0.3, 0.012 + 0.002 * float(i % 2), z), w * 0.6, 10, seed_v + i, 1.0)
+		soft_poly("decal_earth", Vector3((h01(seed_v + 1, i) - 0.5) * 0.3, 0.012 + 0.002 * float(i % 2), z), w * 0.62, 10, seed_v + i, 1.0, 0.8)
 
 
 func _dirt_path() -> void:
@@ -959,7 +1024,7 @@ func _bean_poles() -> void:
 
 ## Four cabbage rows with a leek row, flat on the ground, no frame (a kitchen-garden field).
 func _cabbage_rows() -> void:
-	flat_poly("mat_ground_mud", Vector3(0.0, 0.01, 0.0), 1.9, 14, 361, 0.6)
+	soft_poly("decal_earth", Vector3(0.0, 0.01, 0.0), 1.9, 14, 361, 0.6, 0.9)
 	for r: int in range(4):
 		for c: int in range(6):
 			var x: float = -1.2 + 0.48 * float(c) + 0.04 * h01(362, r, c)

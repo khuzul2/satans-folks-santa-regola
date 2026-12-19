@@ -262,12 +262,38 @@ RELIEF_KEYS = {"dr/hurdle": 0.45, "dr/low_wall": 0.45, "dr/garden_bed": 0.4, "dr
 
 
 def ground_h(x, z):
-    u, v = x + 512.0, z + 512.0
-    i, j = max(0, min(1023, int(u))), max(0, min(1023, int(v)))
+    """The game's HeightField.height_at: sample (i, j) at x = i - 512, the quad split along its anti-diagonal."""
+    u = min(max(x + 512.0, 0.0), 1023.999)
+    v = min(max(z + 512.0, 0.0), 1023.999)
+    i, j = int(u), int(v)
     fu, fv = u - i, v - j
-    a = _HF[j * 1025 + i] * (1 - fu) + _HF[j * 1025 + i + 1] * fu
-    b = _HF[(j + 1) * 1025 + i] * (1 - fu) + _HF[(j + 1) * 1025 + i + 1] * fu
-    return a * (1 - fv) + b * fv
+    a = _HF[j * 1025 + i]
+    b = _HF[j * 1025 + i + 1]
+    c = _HF[(j + 1) * 1025 + i]
+    d = _HF[(j + 1) * 1025 + i + 1]
+    if fu + fv <= 1.0:
+        return a + (b - a) * fu + (c - a) * fv
+    return d + (c - d) * (1.0 - fu) + (b - d) * (1.0 - fv)
+
+
+FENCE_KEYS = ("dr/hurdle", "dr/low_wall")
+FENCE_HALF = 1.0      # panels are 2 m long (local X)
+FENCE_BURY = 0.02     # the base of a fitted panel sits this far under the ground at its ends
+
+
+def fence_fit(wx, wz, yaw_total_deg, half=FENCE_HALF):
+    """Roll (deg, about the panel's local Z) and y offset that lay a 2 m panel along the slope under it, so both ends meet
+    the ground. The panel's local +X points along (cos yaw, -sin yaw) in world x, z (Godot rotation about Y)."""
+    t = math.radians(yaw_total_deg)
+    dx, dz = math.cos(t), -math.sin(t)
+    reach = half
+    for _ in range(3):
+        ha = ground_h(wx - dx * reach, wz - dz * reach)
+        hb = ground_h(wx + dx * reach, wz + dz * reach)
+        roll = math.atan2(hb - ha, 2.0 * reach)
+        reach = half * math.cos(roll)
+    ly = (ha + hb) / 2.0 - ground_h(wx, wz) + 0.04 - FENCE_BURY    # 0.04: the game sinks every item that much
+    return math.degrees(roll), ly
 
 
 def too_steep(key, wx, wz):
@@ -288,7 +314,15 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
         wx, wz = x, z
     else:
         wx, wz = to_world(poi, x, z)
-    if not (flags & INDOOR) and too_steep(key, wx, wz):
+    if key in FENCE_KEYS and not (flags & INDOOR):
+        # PM1-R3-W: a fence panel is pitched to follow the slope under it (stepped down a terrace riser), never dropped
+        py = (POIS[poi].get("yaw", 0.0) if poi else 0.0) + yaw
+        fr, fy = fence_fit(wx, wz, py)
+        if abs(fr) > 40.0:
+            stats["rejected"] += 1
+            return False
+        roll, y = fr, y + fy
+    elif not (flags & INDOOR) and too_steep(key, wx, wz):
         stats["rejected"] += 1
         return False
     if check and not (flags & INDOOR):
@@ -504,7 +538,7 @@ def dress_house(poi, idx):
 
 
 # ---------------------------------------------------------------------------------------------------- the square
-STALLS = [(-9.5, -7.0, 25), (9.0, -8.0, -20), (-12.0, 4.5, 80), (12.8, 0.5, -85), (6.5, -12.5, 10), (-15.5, -9.5, 55),
+STALLS = [(-9.5, -7.0, 25), (9.0, -8.0, -20), (-12.0, 1.8, 80), (12.8, 0.5, -85), (6.5, -12.5, 10), (-15.5, -9.5, 55),
           (15.0, -6.5, -60), (15.6, 11.5, -120), (-4.5, -16.5, 0)]
 THEMES = ["grain", "veg", "apples", "pots", "wood", "grain", "veg", "pots", "apples"]
 
