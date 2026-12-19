@@ -1,0 +1,14 @@
+{
+  "id": "en_crow",
+  "scene_id": "en_crow",
+  "kind": "crow",
+  "ad_row": "AD 6 Creatures: Crows (new, low-poly rigged mesh; vertex-shader flap + MultiMesh flocks stay RENDER's)",
+  "mesh_name": "Crow",
+  "budget_triangles": 200,
+  "palette": {
+    "feather": "#1A1A1E",
+    "wing": "#16161A",
+    "beak": "#2A2825",
+    "leg": "#2A2825"
+  }
+}

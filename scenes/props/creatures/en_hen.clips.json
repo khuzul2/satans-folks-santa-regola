@@ -1,0 +1,28 @@
+{
+  "clips": {
+    "Flutter": {
+      "frames": 14,
+      "length_s": 0.5833,
+      "loop": true
+    },
+    "Idle": {
+      "frames": 48,
+      "length_s": 2.0,
+      "loop": true
+    },
+    "Peck": {
+      "frames": 36,
+      "length_s": 1.5,
+      "loop": true
+    },
+    "Walk": {
+      "frames": 17,
+      "length_s": 0.7083,
+      "loop": true
+    }
+  },
+  "fps": 24,
+  "id": "en_hen",
+  "model": "assets/forged/creatures/en_hen.glb",
+  "note": "hit.windup_s/active_s feed AttackDef windup_s/active_s; times from clip start"
+}

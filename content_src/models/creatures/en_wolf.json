@@ -1,0 +1,31 @@
+{
+  "id": "en_wolf",
+  "scene_id": "en_wolf",
+  "kind": "quadruped",
+  "ad_row": "AD 6 Creatures: Wolf",
+  "source": "assets/library/quaternius-animated-animals/models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_wolf_rigged-animated.glb",
+  "mesh_name": "Wolf",
+  "withers_m": 0.8,
+  "withers_band_y": [-1.0, -0.6],
+  "budget_triangles": 2000,
+  "gaunt": {"groups": ["Torso", "Torso2", "Torso3"], "waist": 0.10, "belly_z": 1.85, "tuck": 0.16},
+  "materials": {
+    "Main": {"name": "cr_wolf_fur", "colour": "#58524A", "rough": 0.95},
+    "Main_Light": {"name": "cr_wolf_belly", "colour": "#887F70", "rough": 0.95},
+    "Nose": {"name": "cr_wolf_nose", "colour": "#16130F", "rough": 0.6},
+    "Eyes_Black": {"name": "cr_wolf_eye", "colour": "#2B1D0E", "rough": 0.3}
+  },
+  "clips": {
+    "Idle": {"name": "Idle", "loop": true},
+    "Idle_2": {"name": "Idle_Look", "loop": true},
+    "Eating": {"name": "Eat", "loop": true},
+    "Walk": {"name": "Walk", "loop": true},
+    "Gallop": {"name": "Run", "loop": true},
+    "Gallop_Jump": {"name": "Leap", "loop": false},
+    "Attack": {"name": "Attack", "loop": false},
+    "Idle_HitReact1": {"name": "Hit", "loop": false},
+    "Idle_HitReact2": {"name": "Hit_Heavy", "loop": false},
+    "Death": {"name": "Death", "loop": false}
+  },
+  "hit_window": {"clip": "Attack", "bone": "Head", "fraction": 0.5}
+}

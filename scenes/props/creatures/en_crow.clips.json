@@ -1,0 +1,28 @@
+{
+  "clips": {
+    "Fly": {
+      "frames": 12,
+      "length_s": 0.5,
+      "loop": true
+    },
+    "Hop": {
+      "frames": 12,
+      "length_s": 0.5,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 36,
+      "length_s": 1.5,
+      "loop": true
+    },
+    "Takeoff": {
+      "frames": 24,
+      "length_s": 1.0,
+      "loop": false
+    }
+  },
+  "fps": 24,
+  "id": "en_crow",
+  "model": "assets/forged/creatures/en_crow.glb",
+  "note": "hit.windup_s/active_s feed AttackDef windup_s/active_s; times from clip start"
+}

@@ -1,0 +1,61 @@
+{
+  "ad_row": "AD 6 Creatures: Hen (new, ~250 triangles, 7 bones, peck/walk/flutter keyed by script)",
+  "bones": 7,
+  "bounds": {
+    "max": [
+      0.105,
+      0.416,
+      0.205
+    ],
+    "min": [
+      -0.105,
+      0.0,
+      -0.2357
+    ],
+    "size": [
+      0.21,
+      0.416,
+      0.4407
+    ]
+  },
+  "budget_triangles": 300,
+  "bytes": 59296,
+  "clips": {
+    "Flutter": {
+      "frames": 14,
+      "length_s": 0.5833,
+      "loop": true
+    },
+    "Idle": {
+      "frames": 48,
+      "length_s": 2.0,
+      "loop": true
+    },
+    "Peck": {
+      "frames": 36,
+      "length_s": 1.5,
+      "loop": true
+    },
+    "Walk": {
+      "frames": 17,
+      "length_s": 0.7083,
+      "loop": true
+    }
+  },
+  "file": "assets/forged/creatures/en_hen.glb",
+  "fps": 24,
+  "height_m": 0.4,
+  "id": "en_hen",
+  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "materials": [
+    "cr_hen_feather",
+    "cr_hen_beak",
+    "cr_hen_comb",
+    "cr_hen_eye",
+    "cr_hen_dark",
+    "cr_hen_wing",
+    "cr_hen_leg"
+  ],
+  "triangles": 228,
+  "units": "metres, Y up, forward -Z (Godot), origin at the feet"
+}
