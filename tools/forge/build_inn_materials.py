@@ -10,11 +10,11 @@ MAT = ROOT / "assets" / "forged" / "materials"
 # name -> (base material, {parameter: value text})
 SPECS = {
     "mat_inn_wood_aged": ("mat_timber", {
-        "tint": "Color(0.2800, 0.2650, 0.2500, 1)", "saturation": "0.40", "normal_scale": "1.10",
-        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.3"}),
+        "tint": "Color(0.4600, 0.4300, 0.4100, 1)", "saturation": "0.22", "normal_scale": "1.25",
+        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.45"}),
     "mat_inn_planks_aged": ("mat_planks", {
-        "tint": "Color(0.3000, 0.2850, 0.2700, 1)", "saturation": "0.38", "normal_scale": "1.10",
-        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.3"}),
+        "tint": "Color(0.4800, 0.4500, 0.4300, 1)", "saturation": "0.22", "normal_scale": "1.25",
+        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.45"}),
     "mat_inn_iron": ("mat_iron", {
         "tint": "Color(0.3600, 0.3200, 0.2800, 1)", "saturation": "0.35", "metallic": "0.3", "roughness_min": "0.65",
         "grime_amount": "1.0", "rough_floor": "0.75", "soot_amount": "0.4"}),
@@ -32,6 +32,10 @@ HAY = {
 }
 
 
+# PM1-R3-F: the aged wood sets (tools/forge/forge_inn_aging.py) replace the shared kit textures in these two materials
+AGED_TEX = {"mat_inn_wood_aged": ("tex_timber", "tex_inn_timber"), "mat_inn_planks_aged": ("tex_planks", "tex_inn_planks")}
+
+
 def set_param(text: str, key: str, value: str) -> str:
     pat = re.compile(r"^(shader_parameter/%s = ).*$" % re.escape(key), re.M)
     if pat.search(text):
@@ -46,6 +50,8 @@ def main() -> None:
         text = text.replace('resource_name = "%s"' % base, 'resource_name = "%s"' % name)
         for k, v in params.items():
             text = set_param(text, k, v)
+        if name in AGED_TEX:
+            text = text.replace("textures/%s/" % AGED_TEX[name][0], "textures/%s/" % AGED_TEX[name][1])
         (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
         report[name] = base
     for name, tint in HAY.items():

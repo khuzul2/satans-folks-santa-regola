@@ -387,13 +387,16 @@ func _save(prop_name: String) -> bool:
 
 
 func _make_web_material() -> void:
+	# PM1-R3-F: a soft, dusty, semi-transparent card (assets/forged/textures/tex_web/web.png), not a wireframe
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.resource_name = "mat_dressing_web"
-	m.albedo_color = Color(0.62, 0.6, 0.56, 0.55)
+	m.albedo_color = Color(0.72, 0.70, 0.64, 1.0)
+	m.albedo_texture = load("res://assets/forged/textures/tex_web/web.png") as Texture2D
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 1.0
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ResourceSaver.save(m, OUT_DIR + "mat_dressing_web.tres")
 	_mats["web"] = load(OUT_DIR + "mat_dressing_web.tres")
 
@@ -840,24 +843,16 @@ func _tallow_stub() -> void:
 
 
 func _web_corner() -> void:
-	# A cobweb in a corner: spokes and arcs from the corner point (0,0,0) along +X, -Y(down) and +Z; 0.6 m radius.
+	# A cobweb card in a corner: 0.7 m square from the corner point (0,0,0) along +X and -Y(down); the quarter web is in the texture.
 	var st: SurfaceTool = _st("web")
-	var spokes: int = 6
-	var r_max: float = 0.65
-	for i: int in range(spokes):
-		var t: float = float(i) / float(spokes - 1) * PI * 0.5
-		var dir: Vector3 = Vector3(cos(t), -sin(t), 0.0)
-		_strip(st, Vector3.ZERO, dir * r_max, Vector3(0.0, 0.0, 1.0), 0.008)
-	for ring: int in range(1, 4):
-		var rr: float = r_max * float(ring) / 3.0
-		for i: int in range(spokes - 1):
-			var t0: float = float(i) / float(spokes - 1) * PI * 0.5
-			var t1: float = float(i + 1) / float(spokes - 1) * PI * 0.5
-			var sag: float = 0.07 * rr
-			var a: Vector3 = Vector3(cos(t0), -sin(t0), 0.0) * rr
-			var b: Vector3 = Vector3(cos(t1), -sin(t1), 0.0) * rr
-			_strip(st, a, (a + b) * 0.5 * (1.0 - sag), Vector3(0.0, 0.0, 1.0), 0.006)
-			_strip(st, (a + b) * 0.5 * (1.0 - sag), b, Vector3(0.0, 0.0, 1.0), 0.006)
+	var r: float = 0.7
+	var pts: Array[Vector3] = [Vector3(0.0, 0.0, 0.0), Vector3(r, 0.0, 0.0), Vector3(r, -r, 0.0), Vector3(0.0, -r, 0.0)]
+	var uvs: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]
+	for idx: int in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(Vector3(0.0, 0.0, 1.0))
+		st.set_uv(uvs[idx])
+		st.add_vertex(pts[idx])
+	_tris += 2
 
 
 func _strip(st: SurfaceTool, a: Vector3, b: Vector3, side: Vector3, w: float) -> void:

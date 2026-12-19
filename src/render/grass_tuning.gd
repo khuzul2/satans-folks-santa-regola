@@ -6,18 +6,18 @@ extends Resource
 
 @export var lod_patch_m: PackedFloat32Array = PackedFloat32Array([4.0, 8.0, 16.0, 4.0])          # side of the baked patch mesh
 @export var lod_cell_m: PackedFloat32Array = PackedFloat32Array([8.0, 16.0, 32.0, 8.0])         # side of one MultiMesh (3 x 3 patches)
-@export var lod_clumps_per_m2: PackedFloat32Array = PackedFloat32Array([6.0, 1.8, 0.35, 44.0])
+@export var lod_clumps_per_m2: PackedFloat32Array = PackedFloat32Array([6.0, 1.8, 0.35, 22.0])
 @export var lod_blades: PackedInt32Array = PackedInt32Array([5, 3, 3, 2])
 @export var lod_segments: PackedInt32Array = PackedInt32Array([3, 2, 2, 1])
-@export var lod_width_scale: PackedFloat32Array = PackedFloat32Array([1.0, 2.1, 4.0, 3.4])     # blade width and clump spread multiplier
-@export var lod_heads: PackedInt32Array = PackedInt32Array([1, 1, 0, 0])                       # seed-head strips per clump
+@export var lod_width_scale: PackedFloat32Array = PackedFloat32Array([1.5, 2.4, 4.0, 3.4])     # blade width and clump spread multiplier
+@export var lod_heads: PackedInt32Array = PackedInt32Array([2, 1, 0, 0])                       # seed-head strips per clump
 @export var lod_flowers: PackedInt32Array = PackedInt32Array([1, 1, 0, 0])
 @export var lod_fade_in: PackedVector2Array = PackedVector2Array([Vector2(0.0, 0.0), Vector2(3.5, 6.0), Vector2(13.0, 18.0), Vector2(0.0, 0.0)])
 @export var lod_fade_out: PackedVector2Array = PackedVector2Array([Vector2(5.0, 8.0), Vector2(16.0, 22.0), Vector2(30.0, 42.0), Vector2(9.0, 14.0)])
 ## 1 for the ground-cover level (index 3): short, dense, desaturated, never discarded by the tuft rules of yards and cobbles.
 @export var lod_cover: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 1.0])
 @export var mesh_variants: int = 2
-@export var blade_half_width_m: float = 0.0085
+@export var blade_half_width_m: float = 0.0105
 @export var clump_radius_m: float = 0.10
 ## Cells are created within this distance of the camera plus the cell size, freed beyond `free_beyond_m` more.
 @export var free_beyond_m: float = 90.0
@@ -28,3 +28,10 @@ extends Resource
 ## Sparse cover where there is little ground to hold it (yards, cobbles' edges, wall bases).
 @export var tuft_density: float = 0.16
 @export var wall_ring_density: float = 0.22
+## Ground-cover cards (level with lod_cover 1): side of one card in metres, before the per-species scale.
+@export var cover_card_m: float = 0.40
+## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
+@export var fern_fronds: int = 9
+@export var fern_segments: int = 6
+@export var fern_radius_m: float = 0.62
+@export var fern_frond_half_width_m: float = 0.09

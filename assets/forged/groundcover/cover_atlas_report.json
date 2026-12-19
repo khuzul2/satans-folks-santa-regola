@@ -1,0 +1,50 @@
+{
+ "size": [
+  768,
+  512
+ ],
+ "cells": {
+  "clover_rosette": {
+   "cell": [
+    0,
+    0
+   ],
+   "coverage": 0.329
+  },
+  "plantain_rosette": {
+   "cell": [
+    1,
+    0
+   ],
+   "coverage": 0.248
+  },
+  "broadleaf_weed": {
+   "cell": [
+    2,
+    0
+   ],
+   "coverage": 0.201
+  },
+  "moss_tuft": {
+   "cell": [
+    0,
+    1
+   ],
+   "coverage": 0.317
+  },
+  "dry_grass": {
+   "cell": [
+    1,
+    1
+   ],
+   "coverage": 0.087
+  },
+  "stones_twigs": {
+   "cell": [
+    2,
+    1
+   ],
+   "coverage": 0.109
+  }
+ }
+}

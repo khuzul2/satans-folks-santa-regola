@@ -153,3 +153,98 @@ static func _across(tip: bool) -> Array[float]:
 		out.append(-1.0)
 		out.append(1.0)
 	return out
+
+
+## The ground-cover level: one small card per clump, a four-triangle bowl (centre vertex plus four corners) so the leaves arch up
+## at the rim. Vertex layout (read by grass_cover.gdshader): VERTEX.xz the corner (-1..1, centre 0), UV the atlas cell uv 0..1,
+## COLOR.r card random, CUSTOM0 xyz clump root in the patch, w clump random.
+static func build_cover(patch_m: float, clumps_per_m2: float, variant: int) -> ArrayMesh:
+	var grid: int = maxi(1, ceili(sqrt(patch_m * patch_m * clumps_per_m2)))
+	var cell: float = patch_m / float(grid)
+	var verts: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var custom: PackedFloat32Array = PackedFloat32Array()
+	var indices: PackedInt32Array = PackedInt32Array()
+	var corners: Array[Vector2] = [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]
+	for gz: int in range(grid):
+		for gx: int in range(grid):
+			var id: float = float(gz * grid + gx) + float(variant) * 6151.0
+			var root: Vector3 = Vector3((float(gx) + hash01(id * 1.31)) * cell, 0.0, (float(gz) + hash01(id * 2.17)) * cell)
+			var clump_seed: float = hash01(id * 3.77)
+			var rnd: float = hash01(id * 5.9)
+			var first: int = verts.size()
+			var all_pts: Array[Vector2] = [Vector2.ZERO]
+			all_pts.append_array(corners)
+			for c: Vector2 in all_pts:
+				verts.append(Vector3(c.x, 0.0, c.y))
+				normals.append(Vector3(0.0, 1.0, 0.0))
+				colors.append(Color(rnd, 0.0, 0.0, 1.0))
+				uvs.append(c * 0.5 + Vector2(0.5, 0.5))
+				custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
+			for k: int in range(4):
+				indices.append_array(PackedInt32Array([first, first + 1 + k, first + 1 + (k + 1) % 4]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_CUSTOM0] = custom
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var flags: int = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	mesh.custom_aabb = AABB(Vector3(-1.0, -1.0, -1.0), Vector3(patch_m + 2.0, 4.0, patch_m + 2.0))
+	return mesh
+
+
+## A fern: arching fronds from one crown (UV.x -1..1 across the frond, UV.y 0..1 along it; the shader cuts the leaflets).
+## `radius_m` is the reach of the longest frond, in metres. Origin at the crown on the ground.
+static func build_fern(fronds: int, segments: int, radius_m: float, half_width_m: float) -> ArrayMesh:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var normals: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var colors: PackedColorArray = PackedColorArray()
+	var indices: PackedInt32Array = PackedInt32Array()
+	for f: int in range(fronds):
+		var fr: float = float(f)
+		var yaw: float = TAU * (fr + 0.5 * hash01(fr * 3.1)) / float(fronds) + 0.3
+		var inner: bool = f % 3 == 2
+		var length: float = radius_m * (0.55 if inner else 0.8 + 0.3 * hash01(fr * 7.7))
+		var pitch0: float = deg_to_rad(82.0 if inner else 56.0 + 20.0 * hash01(fr * 2.3))   # start angle above horizontal
+		var bend: float = deg_to_rad(75.0 + 30.0 * hash01(fr * 4.9)) * (0.7 if inner else 1.0)
+		var dir: Vector3 = Vector3(cos(yaw), 0.0, sin(yaw))
+		var side: Vector3 = Vector3(-dir.z, 0.0, dir.x)
+		var pos: Vector3 = Vector3(0.0, 0.01, 0.0)
+		var first: int = verts.size()
+		var tone: float = 0.7 + 0.5 * hash01(fr * 9.1)
+		for l: int in range(segments + 1):
+			var t: float = float(l) / float(segments)
+			var hw: float = half_width_m * (0.35 + 0.65 * sin(minf(t * 1.1, 1.0) * PI * 0.62)) * (1.0 - 0.6 * pow(t, 3.0))
+			for sd: float in [-1.0, 1.0]:
+				var edge: Vector3 = pos + side * hw * sd
+				# leaflets droop a little away from the rachis
+				edge.y -= hw * 0.35 * t
+				verts.append(edge)
+				var ang: float = pitch0 - bend * t
+				var up: Vector3 = Vector3(-dir.x * sin(ang), cos(ang), -dir.z * sin(ang)).normalized()
+				normals.append(up)
+				uvs.append(Vector2(sd, t))
+				colors.append(Color(tone, hash01(fr * 1.9), t, 1.0))
+			var ang_step: float = pitch0 - bend * t
+			pos += dir * cos(ang_step) * (length / float(segments)) + Vector3(0.0, sin(ang_step) * (length / float(segments)), 0.0)
+		for l: int in range(segments):
+			var a: int = first + l * 2
+			indices.append_array(PackedInt32Array([a, a + 1, a + 2, a + 1, a + 3, a + 2]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

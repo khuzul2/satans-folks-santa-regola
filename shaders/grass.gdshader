@@ -32,7 +32,7 @@ group_uniforms player;
 uniform vec4 player_pos = vec4(0.0, -1000.0, 0.0, 0.0);   // xyz, w = push radius (0 = off)
 
 group_uniforms look;
-uniform vec3 col_base : source_color = vec3(0.060, 0.090, 0.035);
+uniform vec3 col_base : source_color = vec3(0.095, 0.125, 0.050);
 uniform vec3 col_mid : source_color = vec3(0.150, 0.235, 0.065);
 uniform vec3 col_tip : source_color = vec3(0.330, 0.400, 0.140);
 uniform vec3 col_dry_tip : source_color = vec3(0.440, 0.370, 0.180);
@@ -54,6 +54,7 @@ varying float v_far;
 varying float v_species;
 varying vec3 v_terrain;
 varying float v_up_mix;
+varying float v_dryk;     // share of dry straw colour: a few dead blades, some clumps more
 varying vec3 v_extra;     // x flower hue pick, y head tone, z clump tone
 
 float gn(vec2 p) {
@@ -180,7 +181,7 @@ void vertex() {
 	L += 0.22 * wet;
 
 	float central = COLOR.a;
-	float blade_h = H * (0.5 + 0.9 * COLOR.r);
+	float blade_h = H * (0.38 + 1.1 * COLOR.r * (0.6 + 0.6 * COLOR.r));
 	if (species == 3.0) {
 		blade_h = mix(H * (0.8 + 0.5 * COLOR.r), (0.46 + 0.22 * hvar) * (0.9 + 0.2 * COLOR.r), central);
 	} else if (species == 1.0) {
@@ -193,7 +194,7 @@ void vertex() {
 	vec3 base_local = vec3(UV2.x, 0.0, UV2.y);
 	vec3 face_local = vec3(NORMAL.x, 0.0, NORMAL.z);
 	float width_k = W / max(lod_width, 0.001);
-	float head_on = (species == 1.0) ? 1.0 : 0.0;
+	float head_on = (species == 1.0 || (species == 0.0 && h11(seed * 37.0 + 1.0) > 0.68)) ? 1.0 : 0.0;
 	float flower_on = (species == 3.0) ? 1.0 : 0.0;
 	float spread = (species == 2.0 || species == 3.0) ? 1.3 : 1.0;
 	// parts the species does not have fold onto the blade tip
@@ -222,6 +223,11 @@ void vertex() {
 	vec3 p = root_w + rb + ro;
 	p.xz += lean_dir.xz * blade_h * arc;
 	p.y = gy + blade_h * v * cos(theta * 0.5);
+	// the whole clump leans one way, the blades droop at the tip: tufts, not a fan of spikes
+	float cang = h11(seed * 23.0 + 7.0) * 6.2832;
+	float cbend = (0.25 + 0.75 * h11(seed * 3.3 + 1.0)) * (species == 4.0 ? 1.4 : 1.0);
+	p.xz += vec2(cos(cang), sin(cang)) * blade_h * 0.24 * cbend * v * v;
+	p.y -= blade_h * 0.16 * COLOR.b * v * v * v;
 
 	// wind: gusts travelling in world space, flutter on top
 	float ws = length(g_wind.xz);
@@ -291,6 +297,7 @@ void vertex() {
 	v_v = v;
 	v_part = part;
 	v_rand = COLOR.r;
+	v_dryk = max(step(0.9, fract(COLOR.r * 7.0 + 0.3)) * 0.85 * (1.0 - float(central > 0.5)), pow(h11(seed * 6.1 + 2.0), 5.0) * 0.8);
 	v_extra = vec3(h11(seed * 29.0 + 4.0), h11(seed * 3.0 + 8.0), tone);
 
 	float tmix = clamp(meadow, 0.0, 1.0);
@@ -329,6 +336,9 @@ void fragment() {
 		float g = smoothstep(0.0, 1.0, pow(v, 1.15));
 		col = mix(v_base, v_tip, g);
 		col *= 0.82 + 0.36 * v_rand;
+		// clump tone: yellower tips in some clumps; a few dry straw blades
+		col = mix(col, col * vec3(1.35, 1.2, 0.7), smoothstep(0.35, 1.0, v) * v_extra.y * 0.5);
+		col = mix(col, col_dead * (0.55 + 0.5 * v_rand) * mix(0.7, 1.1, v), v_dryk * smoothstep(0.0, 0.25, v));
 		// a pale midrib along the blade
 		float rib = 1.0 - smoothstep(0.0, 0.35, abs(UV.x));
 		col *= 1.0 + 0.10 * rib * (1.0 - v);

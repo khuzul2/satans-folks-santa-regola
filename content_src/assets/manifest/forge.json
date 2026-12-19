@@ -1197,6 +1197,61 @@
    "source_material": "own modelling (procedural)",
    "source_licence": "original (CC0)",
    "license": "CC0"
+  },
+  {
+   "id": "groundcover_cover_atlas",
+   "source": "made",
+   "purpose": "Ground-cover card atlas (PM1-R3-F): six alpha-cut cells, clover and plantain rosettes, broadleaf weed, moss tuft, dry grass, stones and twigs; 0.4 m cards, scale in metres set by tuning.cover_card_m",
+   "script": "tools/forge/forge_groundcover.py",
+   "recipe": "python tools/forge/forge_groundcover.py (procedural PIL drawing, seeds 7000..7005, 3x supersampled, alpha cut at 0.5, colour bleed; no source image)",
+   "files": [
+    "assets/forged/groundcover/cover_atlas.png",
+    "assets/forged/groundcover/cover_atlas_report.json"
+   ],
+   "source_material": "procedural, drawn by script",
+   "source_licence": "CC0"
+  },
+  {
+   "id": "tex_inn_planks",
+   "source": "made",
+   "purpose": "Aged inn table and bench wood (PM1-R3-F): uneven planks, dark worn top, grime in the grain, ale rings, wax drips, spills; albedo, normal, roughness, ao at the UV layout of tex_planks",
+   "script": "tools/forge/forge_inn_aging.py",
+   "recipe": "python tools/forge/forge_inn_aging.py (numpy/PIL on assets/forged/textures/tex_planks, seed 31, 13 boards)",
+   "files": [
+    "assets/forged/textures/tex_inn_planks/albedo.png",
+    "assets/forged/textures/tex_inn_planks/normal.png",
+    "assets/forged/textures/tex_inn_planks/roughness.png",
+    "assets/forged/textures/tex_inn_planks/ao.png"
+   ],
+   "source_material": "derived from tex_planks (polyhaven/rough-wood family, CC0)",
+   "source_licence": "CC0"
+  },
+  {
+   "id": "tex_inn_timber",
+   "source": "made",
+   "purpose": "Aged inn stair and post timber (PM1-R3-F): same treatment as tex_inn_planks on vertical grain",
+   "script": "tools/forge/forge_inn_aging.py",
+   "recipe": "python tools/forge/forge_inn_aging.py (numpy/PIL on assets/forged/textures/tex_timber, seed 57, 9 boards)",
+   "files": [
+    "assets/forged/textures/tex_inn_timber/albedo.png",
+    "assets/forged/textures/tex_inn_timber/normal.png",
+    "assets/forged/textures/tex_inn_timber/roughness.png",
+    "assets/forged/textures/tex_inn_timber/ao.png"
+   ],
+   "source_material": "derived from tex_timber (polyhaven/rough-wood, CC0)",
+   "source_licence": "CC0"
+  },
+  {
+   "id": "tex_web",
+   "source": "made",
+   "purpose": "Soft dusty cobweb card (PM1-R3-F): alpha-blended quarter web, 0.7 m, hung from its corner point; used by scenes/world/props/dressing/web_corner.tscn",
+   "script": "tools/forge/forge_inn_aging.py",
+   "recipe": "python tools/forge/forge_inn_aging.py (procedural PIL threads, blurred, dust noise, seed 404; no source image)",
+   "files": [
+    "assets/forged/textures/tex_web/web.png"
+   ],
+   "source_material": "procedural, drawn by script",
+   "source_licence": "CC0"
   }
  ]
 }

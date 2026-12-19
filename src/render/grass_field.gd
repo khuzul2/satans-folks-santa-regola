@@ -11,11 +11,13 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
-const FERN_SHADER_PATH: String = "res://shaders/fern.gdshader"
+const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
+const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
+const FERN_SHADER_PATH: String = "res://shaders/grass_fern.gdshader"
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
-const INSIDE_MARGIN_M: float = 0.25
+const INSIDE_MARGIN_M: float = 0.5
 const RING_WIDTH_M: float = 1.3
 const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
 const FERN_FRAME: int = 6
@@ -40,6 +42,7 @@ var _last_cam: Vector3 = Vector3(1.0e9, 0.0, 0.0)
 var _frames: int = 0
 var _player: Node3D = null
 var _has_cells: bool = false
+var _fern_mesh: ArrayMesh = null
 
 
 func _ready() -> void:
@@ -60,6 +63,8 @@ func build() -> void:
 		return
 	lod_count = mini(tuning.lod_patch_m.size(), tuning.lod_clumps_per_m2.size())
 	var shader: Shader = load(SHADER_PATH) as Shader
+	var cover_shader: Shader = load(COVER_SHADER_PATH) as Shader
+	var cover_atlas: Texture2D = load(COVER_ATLAS_PATH) as Texture2D
 	var splat: Texture2D = load(SPLAT_PATH) as Texture2D
 	var ctl: Texture2D = load(CTL_PATH) as Texture2D
 	_height_tex = _make_height_texture(_field)
@@ -69,7 +74,11 @@ func build() -> void:
 	_noise_tex = _make_noise_texture()
 	for lod: int in range(lod_count):
 		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = shader
+		var is_cover: bool = lod < tuning.lod_cover.size() and tuning.lod_cover[lod] > 0.5
+		mat.shader = cover_shader if is_cover else shader
+		if is_cover:
+			mat.set_shader_parameter(&"cover_atlas", cover_atlas)
+			mat.set_shader_parameter(&"card_size_m", tuning.cover_card_m)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
 		mat.set_shader_parameter(&"ground_ctl", ctl)
@@ -84,6 +93,9 @@ func build() -> void:
 		materials.append(mat)
 		var variants: Array = []
 		for variant: int in range(maxi(tuning.mesh_variants, 1)):
+			if is_cover:
+				variants.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13))
+				continue
 			variants.append(GrassMeshBuilder.build(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod],
 					tuning.lod_blades[lod], tuning.lod_segments[lod], tuning.lod_width_scale[lod], tuning.lod_heads[lod],
 					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
@@ -159,8 +171,8 @@ static func _building_boxes() -> Array[Dictionary]:
 		var r: Dictionary = entry
 		if JsonUtil.get_string(r, "poi").ends_with("_yard"):
 			continue
-		var hx: float = maxf(JsonUtil.get_float(r, "hx") - 0.3, 0.5)
-		var hz: float = maxf(JsonUtil.get_float(r, "hz") - 0.3, 0.5)
+		var hx: float = maxf(JsonUtil.get_float(r, "hx") + 0.2, 0.5)
+		var hz: float = maxf(JsonUtil.get_float(r, "hz") + 0.2, 0.5)
 		var basis: Basis = Basis(Vector3.UP, deg_to_rad(JsonUtil.get_float(r, "yaw")))
 		out.append({"xf": Transform3D(basis, Vector3(JsonUtil.get_float(r, "x"), 0.0, JsonUtil.get_float(r, "z"))), "size": Vector3(hx * 2.0, 1.0, hz * 2.0)})
 	return out
@@ -397,21 +409,20 @@ static func base_density(x: float, z: float, splat: Image, ctl: Image, mask: Ima
 ## recipe and the VegetationField are not touched.
 func restyle_ferns() -> int:
 	var shader: Shader = load(FERN_SHADER_PATH) as Shader
+	if _fern_mesh == null:
+		_fern_mesh = GrassMeshBuilder.build_fern(tuning.fern_fronds, tuning.fern_segments, tuning.fern_radius_m, tuning.fern_frond_half_width_m)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter(&"mesh_height", maxf(_fern_mesh.get_aabb().size.y, 0.05))
 	var done: int = 0
 	for node: Node in _find_fern_nodes(get_tree().root):
 		var mmi: MultiMeshInstance3D = node as MultiMeshInstance3D
-		if mmi == null or mmi.multimesh == null or mmi.multimesh.mesh == null:
+		if mmi == null or mmi.multimesh == null:
 			continue
-		var mesh: Mesh = mmi.multimesh.mesh
-		var src: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
-		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = shader
-		if src != null:
-			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
-			mat.set_shader_parameter(&"tint", src.albedo_color)
-		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
+		mmi.multimesh.mesh = _fern_mesh
 		mmi.material_override = mat
 		done += 1
+
 	return done
 
 
