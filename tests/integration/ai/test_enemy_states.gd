@@ -241,6 +241,9 @@ func test_villager_flees_when_an_ally_dies() -> void:
 func test_forwards_to_a_dismemberment_node() -> void:
 	await make_world()
 	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -3.0))
+	var real: Node = a.get_node("Dismemberment")      # the watchman scene carries the real one: the stub stands in for it
+	a.remove_child(real)
+	real.free()
 	var stub: DismemberStub = DismemberStub.new()
 	stub.name = "Dismemberment"
 	a.add_child(stub)

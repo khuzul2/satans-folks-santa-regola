@@ -1,3 +1,4 @@
+class_name BuildCombatContent
 extends Node
 ## Writes the M2-04 content: content/weapons/wpn_*.tres, content/moves/mv_*.tres and content/moves/combat_feel.tres.
 ## Run: python tools/gd.py tool res://tools/player/build_combat_content.tscn   (then python tools/gd.py import)
@@ -88,6 +89,10 @@ const STYLES: Dictionary = {
 		"kick": [[0.6, -0.5, -0.4], [0.6, 0.5, 0.4], [1.0, 0.0, 0.0], [2.2, 0.0, 0.0]],
 	},
 }
+## The forged arms: the shoulders sit this far either side of CombatFeel.shoulder_mid and an arm is this long before arms_scale
+## (tests/integration/combat/test_weapon_reach.gd checks both against the live rig).
+const SHOULDER_X: float = 0.265
+const ARM_LENGTH_M: float = 0.4947
 const CHAIN: Array[String] = ["light_1", "light_2", "light_3", "heavy"]
 
 
@@ -97,7 +102,7 @@ func _ready() -> void:
 		var style: Dictionary = STYLES[key]
 		var ids: Array[StringName] = []
 		for i: int in range(4):
-			var mv: MoveDef = author(key, style, i)
+			var mv: MoveDef = calibrated(key, style, i)
 			var path: String = MOVES_DIR + "%s.tres" % mv.id
 			var err: Error = ResourceSaver.save(mv, path)
 			print("[BUILD] move %s -> %s" % [mv.id, error_string(err)])
@@ -109,6 +114,14 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
+
+
+## A waypoint pushed `push` metres forward (-z).
+static func _pushed(raw: Variant, push: float) -> Array:
+	var src: Array = raw
+	var p: Array = src.duplicate()
+	p[2] = _f(p[2]) - push
+	return p
 
 
 static func _f(v: Variant) -> float:
@@ -137,7 +150,72 @@ static func pos_of(raw: Variant) -> Vector3:
 	return Vector3(_f(p[0]), _f(p[1]), _f(p[2]))
 
 
-func author(key: String, style: Dictionary, i: int) -> MoveDef:
+## Reach (game-design.md 8.5): the farthest the blade's tip gets from the eye (flat) over the active part of the move, the way
+## PlayerCombat.strike_reach measures it. The blade length comes from the held model (CombatFeel.held_scale), grown as WeaponSweep.for_bounds grows it,
+## plus how far down the shaft the hand slides (CombatFeel.held_slide_m).
+static func tip_reach(mv: MoveDef, blade_top: float, two_hands: bool) -> float:
+	var mp: MovePose = MovePose.new(mv)
+	var feel: CombatFeel = CombatFeel.new()
+	var limit: float = ARM_LENGTH_M * feel.arms_scale * feel.reach_margin * 0.97
+	var span: Vector3 = Vector3(0.0, feel.two_hand_span_m, 0.0)
+	var best: float = 0.0
+	for k: int in range(PlayerCombat.REACH_SAMPLES + 1):
+		var u: float = lerpf(mp.active_start(), mp.active_end(), float(k) / float(PlayerCombat.REACH_SAMPLES))
+		var tf: Transform3D = FpRig.fit_grip(mp.sample(u), feel.shoulder_mid + Vector3(SHOULDER_X, 0.0, 0.0), limit,
+				feel.shoulder_mid - Vector3(SHOULDER_X, 0.0, 0.0), limit, span, two_hands)
+		var tip: Vector3 = tf * Vector3(0.0, blade_top, 0.0)
+		best = maxf(best, Vector2(tip.x, tip.z).length())
+	return best
+
+
+func blade_top(key: String, style: Dictionary) -> float:
+	var feel: CombatFeel = CombatFeel.new()
+	var model: Node3D = (load(HELD + _s(style["model"]) + ".glb") as PackedScene).instantiate() as Node3D
+	var top: float = 0.0
+	var todo: Array = [[model, Transform3D.IDENTITY]]
+	while not todo.is_empty():
+		var item: Array = todo.pop_back()
+		var node: Node3D = item[0]
+		var xf: Transform3D = item[1]
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			top = maxf(top, (xf * mi.mesh.get_aabb()).end.y)
+		for c: Node in node.get_children():
+			var c3: Node3D = c as Node3D
+			if c3 != null:
+				todo.append([c3, xf * c3.transform])
+	model.free()
+	var wid: StringName = StringName("wpn_" + key)
+	var slide: float = feel.held_slide_m[wid] if feel.held_slide_m.has(wid) else 0.0
+	var scale_up: float = feel.held_scale[wid] if feel.held_scale.has(wid) else 1.0
+	return top * scale_up + slide + feel.sweep_grow
+
+
+## The move with its active part pushed forward (the hand goes further out, the elbows straighten) until the tip reaches the
+## weapon's table reach: bisection on the push. "reach_gap" in the style (negative: short of the table) is for what the arms
+## cannot extend to.
+func calibrated(key: String, style: Dictionary, i: int) -> MoveDef:
+	var top: float = blade_top(key, style)
+	var hands: int = _i(style["hands"])
+	var target: float = _f(style["reach"]) + (_f(style["reach_gap"][i]) if style.has("reach_gap") else 0.0)
+	var lo: float = -0.6
+	var hi: float = 1.2
+	var farthest: float = tip_reach(author(key, style, i, hi), top, hands == 2)
+	if farthest < target:
+		target = farthest - 0.004                       # the arms cannot take the tip further: stop at the push that gets there
+	for step: int in range(40):
+		var mid: float = (lo + hi) * 0.5
+		if tip_reach(author(key, style, i, mid), top, hands == 2) < target:
+			lo = mid
+		else:
+			hi = mid
+	var push: float = (lo + hi) * 0.5
+	var mv: MoveDef = author(key, style, i, push)
+	print("[BUILD] reach %s top %.3f push %.3f -> %.3f (table %.2f)" % [mv.id, top, push, tip_reach(mv, top, hands == 2), _f(style["reach"])])
+	return mv
+
+
+func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDef:
 	var heavy: bool = i == 3
 	var times: Array = style["time"][i]
 	var w: float = _f(times[0])
@@ -149,9 +227,9 @@ func author(key: String, style: Dictionary, i: int) -> MoveDef:
 	var m: Dictionary = move_set[i]
 	var wp: Array = [
 		[0.0, idle],
-		[w / total, m["cock"]],
-		[(w + a * 0.5) / total, m["mid"]],
-		[(w + a) / total, m["end"]],
+		[w / total, _pushed(m["cock"], push * 0.5)],
+		[(w + a * 0.5) / total, _pushed(m["mid"], push)],
+		[(w + a) / total, _pushed(m["end"], push)],
 		[1.0, idle],
 	]
 	var curve: Curve3D = Curve3D.new()
