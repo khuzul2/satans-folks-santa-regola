@@ -241,9 +241,9 @@ func test_dried_blood_is_maroon_brown_not_grey() -> void:
 		var c: Color = _inc_color(key)
 		assert_true(c.r > c.g * 3.0 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
 		var luma: float = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-		assert_true(luma > 0.015 and luma < 0.09, "%s not black, not light: %f" % [key, luma])
+		assert_true(luma > 0.05 and luma < 0.16, "%s not black, not light: %f" % [key, luma])
 	var wet: Color = _inc_color("blood_wet_color")
-	assert_true(wet.r > wet.g * 20.0, "fresh blood is deep red")
+	assert_true(wet.r > wet.g * 6.0 and wet.r > 0.4, "fresh blood is arterial red (#8E0F14)")
 
 
 func test_beaks_and_eyes_opt_out_of_blood() -> void:
@@ -310,15 +310,56 @@ func test_damp_is_not_rain_for_actors_and_dried_blood_washes_slower() -> void:
 	assert_true(dried_loss > 0.0 and dried_loss < fresh_loss * 0.6, "dried %f vs fresh %f" % [dried_loss, fresh_loss])
 
 
-func test_droplets_are_matte_streaks_without_glow() -> void:
+func test_droplets_are_lit_stretched_teardrops_without_glow() -> void:
 	var spurt: GPUParticles3D = _fx.get_node("Burst0/Spurt") as GPUParticles3D
-	var mesh: CylinderMesh = spurt.draw_pass_1 as CylinderMesh
-	assert_not_null(mesh, "streak mesh, not a sphere")
-	assert_true(mesh.height > mesh.top_radius * 2.0 * 1.5, "longer than wide")
-	var mat: StandardMaterial3D = mesh.material as StandardMaterial3D
-	assert_false(mat.emission_enabled, "no emission")
-	assert_almost(mat.metallic_specular, 0.0, 0.0001, "no specular glint")
+	var mesh: QuadMesh = spurt.draw_pass_1 as QuadMesh
+	assert_not_null(mesh, "a quad that the drop shader stretches along the velocity")
+	var mat: ShaderMaterial = mesh.material as ShaderMaterial
+	assert_not_null(mat, "drop shader")
+	var code: String = mat.shader.code
+	assert_false(code.contains("EMISSION"), "lit by lanterns and the sun, never emissive")
+	assert_true(code.contains("SPECULAR") and code.contains("ROUGHNESS"), "wet glint")
+	assert_true(code.contains("INSTANCE_CUSTOM"), "stretch follows the particle's life")
 	var proc: ParticleProcessMaterial = spurt.process_material as ParticleProcessMaterial
 	assert_true(proc.particle_flag_align_y, "stretched along the velocity")
 	assert_true(spurt.lifetime <= 0.5, "short-lived")
 	assert_true(proc.gravity.y <= -12.0, "falls fast")
+
+
+func test_pool_grows_over_seconds_from_a_spot_to_full_size() -> void:
+	await _tree.physics_frame
+	_fx.clear_decals()
+	BloodFx.pool(Vector3(-5.0, 0.5, 5.0), 0.6)
+	var start: float = _fx.decal_extent(0).x
+	_fx._advance_pools(_fx.tuning.pool_grow_s * 0.5)
+	var mid: float = _fx.decal_extent(0).x
+	_fx._advance_pools(_fx.tuning.pool_grow_s)
+	var full: float = _fx.decal_extent(0).x
+	assert_true(start < mid and mid < full, "pool spreads: %f < %f < %f" % [start, mid, full])
+	assert_almost(full, 1.2, 0.01, "full size is the radius x 2")
+
+
+func test_grazing_droplet_makes_a_longer_splash_along_its_flight() -> void:
+	await _tree.physics_frame
+	_fx.clear_decals()
+	var i: int = _fx.place_decal(Vector3(-5.0, 0.0, 0.0), Vector3.UP, 0.3, 0.0, Vector3(4.0, -0.4, 0.0))
+	var e: Vector2 = _fx.decal_extent(i)
+	assert_true(e.x > e.y * 1.5, "splash is longer along the flight: %s" % str(e))
+
+
+func test_particle_node_budget_stays_under_two_thousand() -> void:
+	var total: int = BloodFx.SPURT_NODE_AMOUNT + BloodFx.MIST_NODE_AMOUNT + BloodFx.DRIP_NODE_AMOUNT + BloodFx.JET_NODE_AMOUNT
+	assert_true(total * _fx.tuning.burst_pool <= 2000, "blood particles at most 2000: %d" % (total * _fx.tuning.burst_pool))
+
+
+func test_reduced_gore_fires_no_jet() -> void:
+	await _tree.physics_frame
+	DismemberGuard.reduced_gore = true
+	BloodFx.spawn_hit(Vector3(-5.0, 1.0, 0.0), Vector3.UP, 1.0, BloodFx.Kind.STUMP)
+	DismemberGuard.reduced_gore = false
+	var any_jet: bool = false
+	for b: Node in _fx.get_children():
+		var jet: GPUParticles3D = b.get_node_or_null("Jet") as GPUParticles3D
+		if jet != null and jet.emitting:
+			any_jet = true
+	assert_false(any_jet, "no sever spurt under reduced gore")

@@ -18,8 +18,8 @@ extends Resource
 @export var world_mask: int = 33                     # Layers.WORLD | Layers.DOOR
 
 # ---- hit effect (severity 0..1 scales the counts)
-@export var spurt_scale_min: float = 0.02
-@export var spurt_scale_max: float = 0.045
+@export var spurt_scale_min: float = 0.04
+@export var spurt_scale_max: float = 0.075
 @export var spurt_count_min: int = 5
 @export var spurt_count_max: int = 30
 @export var spurt_speed_min: float = 2.0
@@ -28,7 +28,7 @@ extends Resource
 @export var drip_life_s: float = 0.9
 @export var mist_life_s: float = 0.5
 @export var particle_gravity: float = 16.0             # m/s2 pulling spurts and drips down (faster than real: reads as heavy liquid)
-@export var droplet_streak: float = 3.0                # length / width of a droplet streak along its velocity
+@export var droplet_streak: float = 3.5                # length / width of a droplet streak along its velocity
 @export var spurt_spread_deg: float = 24.0
 @export var mist_count_min: int = 6
 @export var mist_count_max: int = 38
@@ -41,6 +41,15 @@ extends Resource
 ## Per kind (SLASH, PIERCE, BLUNT, STUMP): x spurt, y mist, z droplet decals.
 @export var kind_mult: PackedVector3Array = PackedVector3Array([Vector3(1.0, 1.0, 1.0), Vector3(0.55, 0.5, 0.6), Vector3(0.3, 1.5, 0.5), Vector3(1.5, 1.2, 1.4)])
 @export var pool_size_min_m: float = 0.5               # BloodFx.pool(): a body bleeding out, diameter of the decal (x radius)
+@export var jet_life_s: float = 0.55                  # arterial jet (severed stumps): a stream of droplets over this long
+@export var jet_spread_deg: float = 5.0
+@export var jet_speed_min: float = 3.6
+@export var jet_speed_max: float = 5.8
+@export var jet_scale_min: float = 0.02
+@export var jet_scale_max: float = 0.036
+@export var reduced_gore_scale: float = 0.4          # reduced gore: severity is multiplied by this (fewer droplets), darker, no jets
+@export var pool_grow_s: float = 4.0                  # a pool under a corpse grows from a spot to full size over this long (3-5 s)
+@export var splash_elong_max: float = 2.6              # a droplet landing at a slant makes a splash this much longer than wide
 @export var burst_pool: int = 8
 @export var spray_interval_s: float = 0.22           # a stump sprays a burst this often, weaker each time
 

@@ -6,8 +6,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.19, 0.0042, 0.0065);
-uniform vec3 blood_dry_color : source_color = vec3(0.062, 0.0125, 0.0085);
+uniform vec3 blood_wet_color : source_color = vec3(0.42, 0.045, 0.06);   // #8E0F14 darkened: wet pools are darker than a fresh arterial spurt
+uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // #3D1412
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
 
 varying vec4 v_data;
@@ -28,11 +28,16 @@ void fragment() {
 	float a = atan(p.y, p.x);
 
 	// body of the splash: lobed core with fingers running outwards
-	float lobe = ring_noise(a, seed, 1.5);
-	float fing = pow(ring_noise(a, seed + 0.37, 3.4), 2.2);
+	// three shapes by seed: 0 lobed with fingers, 1 round clot, 2 long-fingered splash. The quad itself is stretched along the
+	// way the blood was flying (BloodFx), so the splashes point at their source.
+	float variant = floor(clamp(seed, 0.0, 0.999) * 3.0);
+	float finger_k = variant < 0.5 ? 0.5 : (variant < 1.5 ? 0.12 : 0.9);
+	float dot_k = variant < 0.5 ? 0.55 : (variant < 1.5 ? 0.9 : 0.4);
+	float lobe = ring_noise(a, seed, variant < 1.5 ? 1.5 : 2.4);
+	float fing = pow(ring_noise(a, seed + 0.37, variant < 1.5 ? 3.4 : 2.6), 2.2);
 	float edge_n = nz_fbm2(p * 9.0 + seed * 53.0) - 0.5;
 	float core_r = 0.20 + 0.14 * lobe;
-	float body_r = core_r + fing * 0.50 * (1.0 - smoothstep(0.0, 0.9, r));
+	float body_r = core_r + fing * finger_k * (1.0 - smoothstep(0.0, 0.9, r));
 	float body = 1.0 - smoothstep(body_r - 0.025, body_r + 0.025, r + edge_n * 0.07);
 
 	// satellite droplets flung outwards
@@ -42,7 +47,7 @@ void fragment() {
 	float h = nz_hash21(gi + 5.0);
 	vec2 off = (vec2(nz_hash21(gi + 11.0), nz_hash21(gi + 23.0)) - 0.5) * 0.5;
 	float dr = 0.06 + 0.12 * nz_hash21(gi + 31.0);
-	float dots = (1.0 - smoothstep(dr * 0.75, dr, length(gf - off))) * step(0.55, h) * smoothstep(body_r * 0.9, body_r + 0.12, r) * (1.0 - smoothstep(0.7, 0.98, r));
+	float dots = (1.0 - smoothstep(dr * 0.75, dr, length(gf - off))) * step(dot_k, h) * smoothstep(body_r * 0.9, body_r + 0.12, r) * (1.0 - smoothstep(0.7, 0.98, r));
 
 	float m = max(body, dots * 0.9);
 
