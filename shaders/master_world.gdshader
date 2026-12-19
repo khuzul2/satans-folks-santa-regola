@@ -576,13 +576,14 @@ void fragment() {
 	// wetness: darker, glossier, flatter; puddles on up-facing ground
 	float wet_n = nz_fbm2(v_world_pos.xz * puddle_scale + 3.7);
 	float lvl = smoothstep(0.35, 1.0, g_wetness);
+	float wet_gate = smoothstep(0.2, 0.35, g_wetness);   // puddles and their rims need real rain: dry or merely damp ground shows none
 	float thr = mix(1.05, 0.5, lvl);
 	float up = smoothstep(0.9, 0.985, v_world_n.y);
-	float puddle = smoothstep(thr, thr + 0.07, wet_n) * up * puddle_amount * step(0.01, g_wetness);
+	float puddle = smoothstep(thr, thr + 0.07, wet_n) * up * puddle_amount * wet_gate;
 	albedo *= mix(1.0, 0.5, wet);
 	rough = rough * (1.0 - 0.35 * wet);
 	flat_k = max(wet * 0.5, puddle);
-	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * step(0.01, g_wetness);
+	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * wet_gate;
 	albedo *= mix(1.0, 0.24, puddle) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
 	rough = mix(rough, 0.10, puddle);     // not a mirror: a clear grey sky in a puddle made the ground read as snow (PM1-F4)

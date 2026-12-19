@@ -15,6 +15,7 @@ uniform float ink_fade_end = 42.0;
 uniform vec3 ink_color : source_color = vec3(0.0145, 0.0134, 0.0153); // palette Ink #0E0D0F
 uniform vec3 hatch_ambient : source_color = vec3(0.43, 0.48, 0.55); // hue of the light that fills sun/moon shadows (fog blue)
 uniform float hatch_fill : hint_range(0.0, 2.0) = 0.7; // share of sun/moon light that the sky fill in shadows amounts to
+uniform float hatch_fill_cap = 0.3; // the strokes engrave sky-fill light, never more than this: a noon sun must not black out every shaded wall
 uniform float hatch_light_ref = 2.5; // light energy that counts as "full" light for the shadow test
 group_uniforms;
 
@@ -94,7 +95,7 @@ void woodcut_light(vec3 n, vec3 l, vec3 v, vec3 lc, float att, vec3 albedo, floa
 		if (directional) {
 			// Sun or moon: the shadow is filled by sky light, so the strokes take that hue and a share of the key light
 			// that stands in for it (hatch_fill).
-			float ll = dot(lc, vec3(0.2126, 0.7152, 0.0722));
+			float ll = min(dot(lc, vec3(0.2126, 0.7152, 0.0722)), hatch_fill_cap);
 			vec3 sky = hatch_ambient * (ll / max(dot(hatch_ambient, vec3(0.2126, 0.7152, 0.0722)), 0.0001));
 			diffuse_light -= sky * (amount * hatch_fill / PI);
 		} else {

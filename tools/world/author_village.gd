@@ -241,7 +241,7 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	# Market stands on the north-west and north-east sides, an empty cart, a wagon.
 	m.mod("mv/market-stand-1", Vector3(-9.5, 0.0, -7.0), 25.0, 2.2)
 	m.mod("mv/market-stand-1", Vector3(9.0, 0.0, -8.0), -20.0, 2.2)
-	m.mod("mv/market-stand-1", Vector3(-12.0, 0.0, 4.5), 80.0, 2.2)
+	m.mod("mv/market-stand-1", Vector3(-12.0, 0.0, 1.8), 80.0, 2.2)   # PM1-R3-W: was z 4.5, in the herbalist-to-square lane
 	m.mod("mv/market-stand-1", Vector3(12.8, 0.0, 0.5), -85.0, 2.2)
 	m.mod("mv/market-stand-1", Vector3(6.5, 0.0, -12.5), 10.0, 2.2)
 	m.mod("fp/stall-cart-empty", Vector3(10.0, 0.0, 7.5), -60.0)
@@ -256,7 +256,6 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	m.mod("fp/barrel-apples", Vector3(12.2, 0.0, 5.0), 0.0)
 	m.mod("gy/hay-bale", Vector3(12.4, 0.0, 9.2), 40.0, 1.6)
 	m.mod("gy/hay-bale", Vector3(13.2, 0.0, 8.4), 70.0, 1.6)
-	m.mod("fp/crate-wooden", Vector3(-13.6, 0.0, 6.4), 50.0, 0.9)
 	# The market cross: a stone column on two steps, the square's second landmark.
 	b.box(Vector3(2.4, 0.2, 2.4), Vector3(-4.2, 0.1, -3.0), "mat_church_stone")
 	b.box(Vector3(1.6, 0.2, 1.6), Vector3(-4.2, 0.3, -3.0), "mat_church_stone")
