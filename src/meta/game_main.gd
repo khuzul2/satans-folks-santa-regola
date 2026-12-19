@@ -6,6 +6,8 @@ extends Node3D
 ## `Systems` is the slot for services that arrive later (weather, ...).
 
 signal ready_to_play
+signal yard_entered
+signal valley_entered
 
 const DEFAULT_SEED: int = 1
 const SEED_ARG: String = "--seed="
@@ -18,6 +20,12 @@ const ARRIVAL_XZ: Vector2 = Vector2(0.0, 470.0)
 const INN_XZ: Vector2 = Vector2(18.0, 92.0)
 const LAND_FRAMES: int = 10
 const REFERENCE_SIZE: Vector2i = Vector2i(1920, 1080)
+## The combat yard (M2-P): entered and left from the pause menu. Debug builds get the arena with the Shift+F1..F6 spawn keys.
+const YARD_SCENE: String = "res://scenes/arenas/combat_arena.tscn"
+const YARD_SCENE_DEBUG: String = "res://scenes/arenas/combat_arena_enemies.tscn"
+const YARD_ARG: String = "--yard"
+const SWITCH_FADE_S: float = 0.5
+const SETTLE_FRAMES: int = 3
 
 @export var opening: OpeningDirector
 @export var fade: FadeOverlay
@@ -30,7 +38,18 @@ var player: Player
 var sleep_spot: SleepSpot
 var _wake_marker: Marker3D
 var is_ready_to_play: bool = false
+var in_yard: bool = false
+var yard: CombatArena
+var yard_controller: YardController
 var _field: HeightField
+var _switching: bool = false
+var _prewarmed: bool = false
+var _stash_position: Vector3 = Vector3.ZERO
+var _stash_yaw: float = 0.0
+var _stash_hour: float = 0.0
+var _stash_deaths: int = 0
+var _stash_ended_by: int = 0
+var _stash_valid: bool = false
 
 
 func _ready() -> void:
@@ -40,10 +59,8 @@ func _ready() -> void:
 	PauseMenu.apply_volume()
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
-	_build_world()
-	_build_player()
-	_build_sleep_spot()
-	_wire_opening()
+	_wire_menu()
+	_build_valley(false)
 	_begin.call_deferred()
 
 
@@ -53,16 +70,36 @@ func ground_y(x: float, z: float) -> float:
 
 
 func _begin() -> void:
+	await _settle()
+	ready_to_play.emit()
+	if YARD_ARG in OS.get_cmdline_user_args():
+		var smoke: YardSmoke = YardSmoke.new()
+		smoke.name = "YardSmoke"
+		add_child(smoke)
+		smoke.run(self)
+
+
+## Waits for the ground, lets the body land and gives the player the world.
+func _settle() -> void:
 	if not streamer.is_settled():
 		await streamer.settled
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	for i: int in range(LAND_FRAMES):
 		await get_tree().physics_frame             # let the body land on the terrain
-	await DreamWorld.prewarm(self)                 # the Dream's meshes and shaders, before the first minute is played
+	if not _prewarmed:
+		_prewarmed = true
+		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true
-	ready_to_play.emit()
+
+
+## The world, the player, the bed. `back_at`: the player stands where they left (a return from the yard) instead of on the south road.
+func _build_valley(back: bool) -> void:
+	_build_world()
+	_build_player(back)
+	_build_sleep_spot()
+	_wire_opening()
 
 
 func _build_world() -> void:
@@ -90,13 +127,17 @@ func _find_streamer() -> WorldStreamer:
 	return world.get_node("Streamer") as WorldStreamer
 
 
-func _build_player() -> void:
+func _build_player(back: bool = false) -> void:
 	player = (load(PLAYER_SCENE) as PackedScene).instantiate() as Player
 	player.name = "Player"
 	player.process_mode = Node.PROCESS_MODE_DISABLED     # until the ground is there
 	add_child(player)
-	player.global_position = Vector3(ARRIVAL_XZ.x, ground_y(ARRIVAL_XZ.x, ARRIVAL_XZ.y) + 0.05, ARRIVAL_XZ.y)
-	player.rotation.y = 0.0                              # -Z is north
+	if back and _stash_valid:
+		player.global_position = _stash_position + Vector3(0.0, 0.1, 0.0)
+		player.rotation.y = _stash_yaw
+	else:
+		player.global_position = Vector3(ARRIVAL_XZ.x, ground_y(ARRIVAL_XZ.x, ARRIVAL_XZ.y) + 0.05, ARRIVAL_XZ.y)
+		player.rotation.y = 0.0                          # -Z is north
 	Game.state.player.position = player.global_position
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
@@ -123,6 +164,18 @@ func _inn_place() -> Node3D:
 	return loader.place(&"poi_inn") if loader != null else null
 
 
+## The pause menu and the HUD are wired once; the valley can be rebuilt after a visit to the yard.
+func _wire_menu() -> void:
+	var hud: CanvasLayer = get_node_or_null(^"Hud") as CanvasLayer
+	if hud != null:
+		pause_menu.opened.connect(func() -> void: hud.visible = false)
+		pause_menu.closed.connect(func() -> void: hud.visible = true)
+	pause_menu.yard_requested.connect(enter_yard)
+	pause_menu.valley_requested.connect(leave_yard)
+	pause_menu.fights_requested.connect(_open_fights)
+	opening.stage_changed.connect(_on_stage)
+
+
 func _wire_opening() -> void:
 	opening.player = player
 	opening.fade = fade
@@ -137,12 +190,9 @@ func _wire_opening() -> void:
 		var wake: Vector2 = opening.wake_xz
 		opening.ground_y = func(x: float, z: float) -> float:
 			return at.y if Vector2(x, z).is_equal_approx(wake) else terrain.call(x, z)
-	var hud: CanvasLayer = get_node_or_null(^"Hud") as CanvasLayer
-	if hud != null:
-		pause_menu.opened.connect(func() -> void: hud.visible = false)
-		pause_menu.closed.connect(func() -> void: hud.visible = true)
 	sleep_spot.slept.connect(_on_slept)
-	opening.stage_changed.connect(_on_stage)
+	if opening.stage == OpeningDirector.Stage.DONE:
+		sleep_spot.set_enabled(false)    # a valley rebuilt after the yard: the opening is over
 
 
 func _on_slept(_actor: Node) -> void:
@@ -166,3 +216,137 @@ func _configure_window() -> void:
 	w.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	w.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 	w.content_scale_size = REFERENCE_SIZE
+
+
+# --- the combat yard ---------------------------------------------------------------------------------------------------
+
+## Pause menu "The combat yard": the valley is put away (its place is kept), the yard takes its place at night.
+func enter_yard() -> void:
+	if in_yard or _switching or not is_ready_to_play:
+		return
+	if opening.stage != OpeningDirector.Stage.ARRIVAL and opening.stage != OpeningDirector.Stage.DONE:
+		return
+	_switching = true
+	pause_menu.blocked = true
+	await fade.fade_to(1.0, SWITCH_FADE_S)
+	_stash_valley()
+	await _free_valley()
+	_build_yard()
+	await _frames(SETTLE_FRAMES)
+	in_yard = true
+	pause_menu.set_in_yard(true)
+	await fade.fade_to(0.0, SWITCH_FADE_S)
+	pause_menu.blocked = false
+	_switching = false
+	yard_entered.emit()
+
+
+## Pause menu "Back to the valley": the yard and everything it made are freed; the valley is rebuilt where the player left it.
+func leave_yard() -> void:
+	if not in_yard or _switching:
+		return
+	_switching = true
+	pause_menu.blocked = true
+	await fade.fade_to(1.0, SWITCH_FADE_S)
+	_free_yard()
+	await _frames(SETTLE_FRAMES)
+	Clock.hold(LOADING, true)
+	_build_valley(true)
+	await _settle()
+	Clock.set_hour(_stash_hour)
+	Game.state.valley.deaths = _stash_deaths
+	Game.state.valley.ended_by = _stash_ended_by
+	in_yard = false
+	pause_menu.set_in_yard(false)
+	await fade.fade_to(0.0, SWITCH_FADE_S)
+	pause_menu.blocked = false
+	_switching = false
+	valley_entered.emit()
+
+
+## The player fell in the yard: a fresh yard, wounds closed.
+func restart_yard() -> void:
+	if not in_yard or _switching:
+		return
+	_switching = true
+	pause_menu.blocked = true
+	await fade.fade_to(1.0, SWITCH_FADE_S)
+	_free_yard()
+	await _frames(SETTLE_FRAMES)
+	YardFights.rest(null)
+	_build_yard()
+	await _frames(SETTLE_FRAMES)
+	await fade.fade_to(0.0, SWITCH_FADE_S)
+	pause_menu.blocked = false
+	_switching = false
+
+
+func _open_fights() -> void:
+	if in_yard and yard_controller != null:
+		yard_controller.open_panel()
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await get_tree().physics_frame
+
+
+func _stash_valley() -> void:
+	if not _stash_valid:
+		_stash_deaths = Game.state.valley.deaths
+		_stash_ended_by = Game.state.valley.ended_by
+	_stash_valid = true
+	_stash_position = player.global_position
+	_stash_yaw = player.rotation.y
+	_stash_hour = Game.state.time.hour
+
+
+func _free_valley() -> void:
+	is_ready_to_play = false
+	var doomed: Array[Node] = [world, player]
+	if sleep_spot != null and is_instance_valid(sleep_spot) and not world.is_ancestor_of(sleep_spot):
+		doomed.append(sleep_spot)
+	for n: Node in doomed:
+		if is_instance_valid(n) and n.get_parent() == self:
+			remove_child(n)
+			n.queue_free()
+	world = null
+	streamer = null
+	player = null
+	sleep_spot = null
+	_wake_marker = null
+	await _frames(SETTLE_FRAMES)
+
+
+func _build_yard() -> void:
+	var old_fx: BloodFx = BloodFx.instance()
+	if old_fx != null:
+		old_fx.get_parent().remove_child(old_fx)
+		old_fx.queue_free()
+	var path: String = YARD_SCENE_DEBUG if OS.is_debug_build() else YARD_SCENE
+	yard = (load(path) as PackedScene).instantiate() as CombatArena
+	yard.name = "Yard"
+	add_child(yard)                 # the arena sets the night, holds the clock and puts the player on the spawn
+	BloodFx.ensure(yard)
+	yard.player.set_lantern_lit(true)
+	PauseMenu.apply_fov(get_tree())
+	yard_controller = YardController.new()
+	yard_controller.name = "YardController"
+	yard_controller.setup(yard, pause_menu)
+	yard.add_child(yard_controller)
+	yard_controller.restart_requested.connect(restart_yard)
+
+
+func _free_yard() -> void:
+	if yard == null:
+		return
+	YardFights.clear(yard)
+	if yard.get_parent() == self:
+		remove_child(yard)
+	yard.queue_free()
+	yard = null
+	yard_controller = null
+	ProjectilePool.reset()
+	var coord: Node = get_tree().get_first_node_in_group(AttackCoordinator.GROUP)
+	if coord != null:
+		coord.queue_free()

@@ -20,3 +20,47 @@ CEDE_SIN_LUST,Cede to Lust
 CEDE_SIN_AVARICE,Cede to Avarice
 CEDE_SIN_PRIDE,Cede to Pride
 CEDE_BRINK,the Brink
+UI_YARD,The combat yard
+UI_YARD_BACK,Back to the valley
+UI_CHOOSE_FIGHT,Choose a fight
+UI_YARD_TITLE,The Yard
+UI_YARD_HINT,[%s]  Choose a fight        [%s]  Controls
+FIGHT_DUMMY,Training dummy
+FIGHT_VILLAGER,One villager
+FIGHT_VILLAGERS_3,Three villagers
+FIGHT_WATCHMAN,One watchman
+FIGHT_WATCHMEN_2,Two watchmen
+FIGHT_WOLVES,Wolf pack
+FIGHT_BRAWL,Mixed brawl
+FIGHT_CLEAR,Clear the yard
+UI_ARM,Arm yourself
+UI_ARM_WEAPONS,Weapons
+UI_ARM_OFFHAND,Off hand
+UI_REST,Rest
+UI_CLOSE,Close
+OFF_LANTERN,Lantern
+OFF_TORCH,Torch
+OFF_RELIC,Relic
+OFF_BUCKLER,Buckler
+YARD_TWO_HANDS,Both hands are on the weapon.
+YARD_RESTED,Wounds closed. Ammunition filled.
+YARD_ARMED,Taken up.
+UI_CONTROLS,Controls
+CTRL_STRIKE,Strike
+CTRL_HEAVY,Heavy blow (hold)
+CTRL_BLOCK,Block (just in time: parry)
+CTRL_SHOVE,Shove
+CTRL_DODGE,Dodge
+CTRL_WEAPONS,Weapons
+CTRL_WHEEL,Next weapon
+CTRL_OFFHAND,Off hand: next item
+CTRL_DROP_LIGHT,Drop the light
+CTRL_BANDAGE,Bandage
+CTRL_CEDE,Cede
+CTRL_EXECUTE,Execute
+CTRL_FIGHTS,Choose a fight
+CTRL_TOGGLE,This card
+KEY_MOUSE_LEFT,Left click
+KEY_MOUSE_RIGHT,Right click
+KEY_MOUSE_MIDDLE,Middle click
+KEY_WHEEL,Wheel

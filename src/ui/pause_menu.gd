@@ -5,6 +5,9 @@ extends CanvasLayer
 
 signal opened
 signal closed
+signal yard_requested
+signal valley_requested
+signal fights_requested
 
 const LAYER_MENU: int = 120
 const SENS_MIN: float = 0.25
@@ -17,6 +20,11 @@ var main_page: VBoxContainer
 var settings_page: VBoxContainer
 var resume_button: Button
 var back_button: Button
+var yard_button: Button
+var valley_button: Button
+var fights_button: Button
+## True while the game swaps between the valley and the yard: the menu stays shut.
+var blocked: bool = false
 var _open: bool = false
 var previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
@@ -51,6 +59,10 @@ func _ready() -> void:
 	main_page.add_theme_constant_override(&"separation", 12)
 	box.add_child(main_page)
 	resume_button = _button(main_page, &"UI_RESUME", close)
+	fights_button = _button(main_page, &"UI_CHOOSE_FIGHT", _request.bind(fights_requested))
+	yard_button = _button(main_page, &"UI_YARD", _request.bind(yard_requested))
+	valley_button = _button(main_page, &"UI_YARD_BACK", _request.bind(valley_requested))
+	set_in_yard(false)
 	_button(main_page, &"UI_SETTINGS", _show_settings)
 	_button(main_page, &"UI_QUIT", _quit)
 	settings_page = VBoxContainer.new()
@@ -68,8 +80,21 @@ func is_open() -> bool:
 	return _open
 
 
+## The valley shows "The combat yard"; the yard shows "Choose a fight" and "Back to the valley".
+func set_in_yard(in_yard: bool) -> void:
+	yard_button.visible = not in_yard
+	fights_button.visible = in_yard
+	valley_button.visible = in_yard
+
+
+## Closes the menu, then tells the game what was asked for.
+func _request(sig: Signal) -> void:
+	close()
+	sig.emit()
+
+
 func open() -> void:
-	if _open:
+	if _open or blocked:
 		return
 	_open = true
 	root.visible = true

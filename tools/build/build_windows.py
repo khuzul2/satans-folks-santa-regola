@@ -1,10 +1,12 @@
 """Builds the playable Windows release into builds/windows/.
 
-    python tools/build/build_windows.py [--smoke SECONDS]
+    python tools/build/build_windows.py [--smoke SECONDS] [--yard SECONDS]
 
 1. Exports the "Windows Desktop" preset (export_presets.cfg) to builds/windows/SantaRegola.exe + .pck.
 2. Packs the .gdignore'd world data into builds/windows/world_data.pck (mounted by src/autoload/data_pack.gd).
 3. Optionally runs the build for a few seconds and fails on SCRIPT ERROR or push_error lines.
+   --yard SECONDS runs the build with the user arg `--yard`: it enters the combat yard from the valley, starts the mixed brawl, swings a
+   bot for 20 s, returns to the valley and quits by itself (src/meta/yard_smoke.gd); the log must hold `[YARD] smoke_ok` and no errors.
 Needs the Godot 4.7 export templates installed. The engine path is the one tools/gd.py uses.
 """
 from __future__ import annotations
@@ -34,6 +36,7 @@ def run(args: list[str]) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke", type=int, default=0, help="run the build this many seconds and scan its log")
+    ap.add_argument("--yard", type=int, default=0, help="run the yard smoke (enter, mixed brawl, bot swings 20 s, leave) for at most this many seconds")
     ap.add_argument("--visible", action="store_true", help="show the smoke run's window (default: off-screen, unfocusable)")
     a = ap.parse_args()
     godot = os.environ.get("GODOT", str(gd.GODOT_DEFAULT))
@@ -64,6 +67,30 @@ def main() -> None:
         if bad:
             sys.exit(f"[build] smoke FAILED: {len(bad)} error lines in {log}")
         print("[build] smoke ok")
+    if a.yard:
+        log = OUT / "smoke_yard.log"
+        argv = [str(EXE), "--log-file", str(log)]
+        if not a.visible:
+            argv[1:1] = ["--position", gd.BACKGROUND_POS]
+        argv += ["--"] + ([] if a.visible else [gd.BACKGROUND_ARG]) + ["--yard"]
+        proc = subprocess.Popen(argv, cwd=OUT)
+        try:
+            proc.wait(timeout=a.yard)
+        except subprocess.TimeoutExpired:
+            subprocess.run(["taskkill", "/PID", str(proc.pid)], capture_output=True)
+            try:
+                proc.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+        text = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+        bad = [l for l in text.splitlines() if BAD.search(l)]
+        for l in bad[:20]:
+            print("[yard]", l)
+        if bad:
+            sys.exit(f"[build] yard smoke FAILED: {len(bad)} error lines in {log}")
+        if "[YARD] smoke_ok" not in text:
+            sys.exit(f"[build] yard smoke FAILED: no smoke_ok line ({log})")
+        print("[build] yard smoke ok")
     print(f"[build] done: {EXE}")
 
 
