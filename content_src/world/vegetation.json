@@ -28,8 +28,8 @@
   "lod2": 60.0,
   "billboard": 110.0,
   "margin": 3.0,
-  "billboard_end": 220.0,
-  "scale": 0.75
+  "billboard_end": 170.0,
+  "scale": 0.7
  },
  "species": {
   "pine-1": {
