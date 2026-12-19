@@ -11,7 +11,7 @@ height = 0.9
 collision_layer = 2
 collision_mask = 1
 script = ExtResource("1")
-actor_def_id = &"en_wolf"
+actor_def_id = &"en_wolf_timber"
 archetype_id = &"arch_wolf"
 
 [node name="Body" type="CollisionShape3D" parent="."]

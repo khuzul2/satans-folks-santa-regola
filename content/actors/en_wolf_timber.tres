@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1")
-id = &"en_wolf"
-name_key = &"EN_WOLF_NAME"
+id = &"en_wolf_timber"
+name_key = &"EN_WOLF_TIMBER_NAME"
 scene = ExtResource("2")
 brain = &"wolf"
 combat_profile = &"en_wolf"

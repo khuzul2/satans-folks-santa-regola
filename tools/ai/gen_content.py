@@ -135,6 +135,6 @@ actor("en_villager", scene="res://scenes/actors/en_villager.tscn", brain="villag
       health=40.0, armour=0.0, severity=1, poise_max=100.0, weapon_id="wpn_pitchfork", faction=0)
 actor("en_watchman", scene="res://scenes/actors/en_watchman.tscn", brain="watchman", combat_profile="en_watchman",
       health=60.0, armour=0.1, severity=1, poise_max=100.0, weapon_id="wpn_sword", from_shadow=1, faction=0)
-actor("en_wolf", scene="res://scenes/actors/en_wolf.tscn", brain="wolf", combat_profile="en_wolf", health=35.0,
+actor("en_wolf_timber", scene="res://scenes/actors/en_wolf.tscn", brain="wolf", combat_profile="en_wolf", health=35.0,
       armour=0.0, severity=1, poise_max=60.0, faction=3, age_group=2, from_shadow=1, aggression_on_blood=0.5)
 print("ok")

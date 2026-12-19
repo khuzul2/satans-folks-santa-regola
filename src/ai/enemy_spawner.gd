@@ -3,10 +3,16 @@ extends RefCounted
 ## Makes enemies from their ActorDef (`en_*`): the scene, the numbered id, the place.
 
 
+## en_wolf is also the id of the Soul tests' stand-in def, so the wolf's real def is en_wolf_timber; callers keep saying en_wolf.
+const ALIASES: Dictionary[StringName, StringName] = {&"en_wolf": &"en_wolf_timber"}
+
+
 ## Spawns `actor_id` (e.g. &"en_wolf") under `parent` at `where`, facing `face_to` if given. `aware`: knows the player at once.
+
+
 static func spawn(parent: Node, actor_id: StringName, where: Vector3, aware: bool = false, face_to: Vector3 = Vector3.INF,
 		variant: int = -1) -> CombatActor:
-	var def: ActorDef = Content.actor(actor_id)
+	var def: ActorDef = Content.actor(ALIASES[actor_id] if ALIASES.has(actor_id) else actor_id)
 	if def == null or def.scene == null:
 		push_error("EnemySpawner: no actor %s" % actor_id)
 		return null
