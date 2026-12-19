@@ -231,7 +231,7 @@ debug_console={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation")
+locale/translations=PackedStringArray("res://content_src/text/integrator.en.translation", "res://content_src/text/world.en.translation", "res://content_src/text/ui.en.translation", "res://content_src/text/dream.en.translation", "res://content_src/text/combat.en.translation", "res://content_src/text/core.en.translation")
 
 [layer_names]
 

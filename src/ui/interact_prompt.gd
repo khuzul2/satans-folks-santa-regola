@@ -75,7 +75,12 @@ func _on_focus_changed(prompt_key: StringName) -> void:
 		_tween.tween_property(label, "modulate:a", 0.0, FADE_OUT_S)
 		_tween.tween_property(plate, "modulate:a", 0.0, FADE_OUT_S)
 		return
-	label.text = "[%s]  %s" % [key_name(), tr(prompt_key)]
+	var key: String = key_name()
+	if prompt_key == &"PROMPT_EXECUTE":
+		# Executions have their own key (M2-12); every other prompt is the interact key.
+		var k: String = key_for(&"execute")
+		key = k if not k.is_empty() else "R"
+	label.text = "[%s]  %s" % [key, tr(prompt_key)]
 	plate.reset_size()
 	_tween.tween_property(label, "modulate:a", 1.0, FADE_IN_S)
 	_tween.tween_property(plate, "modulate:a", 1.0, FADE_IN_S)
