@@ -286,10 +286,12 @@ func _add_embers(root: Node3D, at: Vector3, length: float) -> void:
 func _process(_delta: float) -> void:
 	if _fires.is_empty():
 		return
+	# A re-instanced inn frees its old hearth light: drop that entry so the list does not grow.
+	for i: int in range(_fires.size() - 1, -1, -1):
+		if not is_instance_valid(_fires[i].light):
+			_fires.remove_at(i)
 	var t: float = Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz
 	for f: Fire in _fires:
-		if not is_instance_valid(f.light):
-			continue
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
 		var ph: float = f.phase
