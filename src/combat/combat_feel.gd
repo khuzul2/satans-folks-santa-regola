@@ -42,12 +42,12 @@ extends Resource
 @export_group("Arms")
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
-@export var palm_offset: float = 0.06             # wrist to palm centre along the forearm, in model metres
-@export var palm_depth: float = 0.035            # the handle lies this far into the palm from its centre, in model metres
+@export var palm_offset: float = 0.09             # wrist to palm centre along the forearm, in model metres
+@export var palm_depth: float = 0.02            # the handle lies this far into the palm from its centre, in model metres
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
-@export var finger_curl_rad: float = 2.5         # total curl of the four fingers round a handle
+@export var finger_curl_rad: float = 4.0         # total curl of the four fingers round a handle
 @export var thumb_curl_rad: float = 0.9
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)

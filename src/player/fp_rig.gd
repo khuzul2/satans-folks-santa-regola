@@ -40,6 +40,10 @@ var lantern: PlayerLantern         # the off hand holds this when the weapon is 
 var off_item: Node3D               # whatever else the off hand carries (shield, ward); wins over the lantern
 var off_item_grip: Vector3 = Vector3.ZERO     # where the hand takes it, from its origin (camera space)
 var layers_on: bool = true
+## Crossbow cranking (PlayerRanged sets these each tick): the left hand leaves the fore-end for the winding handle at the stock and
+## turns it round `crank_hand_local` (the weapon frame) by `crank_angle`; `crank_w` is 0 when not cranking.
+var crank_w: float = 0.0
+var crank_hand_local: Vector3 = Vector3.ZERO
 var weapon_fill: OmniLight3D
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
@@ -106,6 +110,7 @@ func unequip() -> void:
 	grip_main = null
 	grip_off = null
 	sweep = null
+	crank_w = 0.0
 	visible = false
 
 
@@ -269,6 +274,8 @@ func off_grip_local() -> Vector3:
 	var off: Vector3 = model.transform * grip_off.position
 	if not weapon.move_ids.is_empty():                 # a melee pole (the ranged weapons place their own off hand)
 		off.y = feel.two_hand_span_m                     # always this far forward of the main hand, however far the hand slid down the shaft
+	elif crank_w > 0.0 and weapon.id == &"wpn_crossbow":
+		off = off.lerp(crank_hand_local, crank_w)
 	return off
 
 
@@ -291,6 +298,8 @@ func _aim_arms() -> void:
 		var off_dir: Vector3 = tip_dir
 		if weapon.move_ids.is_empty() and model != null and weapon.id == &"wpn_crossbow":
 			off_dir = -anchor.global_transform.basis.z       # the left fist closes round the fore-end, which runs along the bolt
+			if crank_w > 0.0:                                 # the winding handle turns on an axle across the stock
+				off_dir = off_dir.lerp(anchor.global_transform.basis.x, crank_w).normalized()
 		arms.aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:

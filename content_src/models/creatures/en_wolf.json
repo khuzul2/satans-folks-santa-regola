@@ -10,10 +10,10 @@
   "budget_triangles": 2000,
   "gaunt": {"groups": ["Torso", "Torso2", "Torso3"], "waist": 0.10, "belly_z": 1.85, "tuck": 0.16},
   "materials": {
-    "Main": {"name": "cr_wolf_fur", "colour": "#58524A", "rough": 0.95},
-    "Main_Light": {"name": "cr_wolf_belly", "colour": "#887F70", "rough": 0.95},
+    "Main": {"name": "cr_wolf_fur", "colour": "#3C3731", "rough": 0.95},
+    "Main_Light": {"name": "cr_wolf_belly", "colour": "#403A32", "rough": 0.95},
     "Nose": {"name": "cr_wolf_nose", "colour": "#16130F", "rough": 0.6},
-    "Eyes_Black": {"name": "cr_wolf_eye", "colour": "#2B1D0E", "rough": 0.3}
+    "Eyes_Black": {"name": "cr_wolf_eye", "colour": "#B8862E", "rough": 0.3}
   },
   "clips": {
     "Idle": {"name": "Idle", "loop": true},

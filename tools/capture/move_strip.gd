@@ -113,6 +113,13 @@ func _step(with_cmd: bool) -> void:
 		_player.feed(cmd)
 		_player._physics_process(DT)
 		return
+	if with_cmd and arg("move", "light_1") == "crank":
+		var press: Array[StringName] = [InputActions.ATTACK]
+		cmd = PlayerCommand.make(_cmd_dir, press if _steps == 0 else _none, press if _steps == 0 else _none)
+		_steps += 1
+		_player.feed(cmd)
+		_player._physics_process(DT)
+		return
 	if with_cmd:
 		var mode: String = arg("move", "light_1")
 		var combat: PlayerCombat = _player.combat
@@ -149,6 +156,8 @@ func _expected_steps() -> int:
 			return 34
 		"riposte":
 			return 76
+		"crank":
+			return 110
 		"shove":
 			return 32
 		"dodge":
@@ -202,6 +211,7 @@ func _run_shots() -> void:
 		fail("could not save " + path)
 	else:
 		outputs.append(arg("name", "move") + ".png")
+	print("[STRIP] %s max_tip_gap=%.3f m" % [arg("name", "move"), _tip_max])
 	print("[STRIP] %s hits=%d max_grip_gap=%.4f m clamped_frames=%d" % [arg("name", "move"), _player.combat.hits_this_move, _gap_max, _clamped])
 	if chain_light < 0 or worst_gap < 0.0 or stretched or lens.is_empty() and clamped_frames < 0:
 		fail("never")
@@ -211,8 +221,64 @@ var _gap_max: float = 0.0
 var _clamped: int = 0
 
 
+## Distance (world metres) from the tip of the middle finger of the weapon hand to the handle axis (the grip frame's Y).
+func _tip_gap() -> float:
+	var arms: FpArms = _player.combat.rig.arms
+	var a: FpArms.ArmSide = arms.sides[FpRig.DEFAULT_HAND]
+	var chain: PackedInt32Array = a.chains[1]
+	var sk: Skeleton3D = arms.skeleton
+	var pose3: Transform3D = sk.get_bone_global_pose(chain[2])
+	var rest3: Transform3D = sk.get_bone_global_rest(chain[2])
+	var rest2: Transform3D = sk.get_bone_global_rest(chain[1])
+	var rest_dir: Vector3 = rest3.origin - rest2.origin
+	var along: Vector3 = (pose3.basis * rest3.basis.inverse()) * rest_dir.normalized()
+	var tip: Vector3 = sk.global_transform * (pose3.origin + along * rest_dir.length() * 0.7)
+	var anchor: Node3D = _player.combat.rig.anchor
+	var axis: Vector3 = anchor.global_transform.basis.y.normalized()
+	var rel: Vector3 = tip - anchor.global_position
+	return (rel - axis * rel.dot(axis)).length()
+
+
+var _tip_max: float = 0.0
+
+
 func _audit() -> void:
 	var arms: FpArms = _player.combat.rig.arms
+	if arg("crankdbg", "") != "" and _steps % 8 == 1:
+		var rg: FpRig = _player.combat.rig
+		var cam: Transform3D = _player.camera.global_transform.affine_inverse()
+		var ac: Transform3D = cam * rg.anchor.global_transform
+		var offp: Vector3 = cam * (rg.anchor.global_transform * rg.off_grip_local())
+		var l: FpArms.ArmSide = arms.sides[FpRig.OFF_HAND]
+		if _steps == 1:
+			print("[CR] bounds=%s grip_off=%s" % [rg._mesh_bounds(rg.model), rg.grip_off.position if rg.grip_off != null else Vector3.ZERO])
+		var bb: AABB = rg._mesh_bounds(rg.model)
+		print("[CR] body_centre_cam=%s fwd_cam=%s" % [cam * (rg.anchor.global_transform * bb.get_center()), cam.basis * (-rg.anchor.global_transform.basis.z)])
+		print("[CR] step=%d anchor=%s tipdir=%s off_grip=%s offwrist=%s gap=%.3f clamped=%s main_gap=%.3f" % [_steps, ac.origin, ac.basis.y, offp, cam * arms.wrist_world(FpRig.OFF_HAND), l.grip_gap * 1.25, l.clamped, arms.sides[FpRig.DEFAULT_HAND].grip_gap * 1.25])
+	var tg: float = _tip_gap()
+	_tip_max = maxf(_tip_max, tg)
+	if arg("tips", "") != "" and _steps % 3 == 1:
+		var aa: FpArms.ArmSide = arms.sides[FpRig.DEFAULT_HAND]
+		var sk: Skeleton3D = arms.skeleton
+		var h: Vector3 = sk.get_bone_global_pose(aa.hand).origin
+		var c1: PackedInt32Array = aa.chains[1]
+		var q0: Vector3 = sk.get_bone_global_pose(c1[0]).origin
+		var q1: Vector3 = sk.get_bone_global_pose(c1[1]).origin
+		var q2: Vector3 = sk.get_bone_global_pose(c1[2]).origin
+		if _steps == 1:
+			var anc: Node3D = _player.combat.rig.anchor
+			var inv: Transform3D = anc.global_transform.affine_inverse()
+			var msg: String = ""
+			for ci: int in range(5):
+				var c: PackedInt32Array = aa.chains[ci]
+				for k: int in range(3):
+					var pt: Vector3 = inv * (sk.global_transform * sk.get_bone_global_pose(c[k]).origin)
+					msg += " c%d%d=(%.3f,%.3f,%.3f)r=%.3f" % [ci, k, pt.x, pt.y, pt.z, Vector2(pt.x, pt.z).length()]
+				msg += "\n"
+			print("[FRAME] " + msg)
+		print("[DIAG] step=%d fist_deg=%.0f total_deg=%.0f" % [_steps, rad_to_deg((q1 - q0).angle_to(q2 - q1)), rad_to_deg((q0 - h).angle_to(q2 - q1))])
+	if arg("tips", "") != "":
+		print("[TIP] step=%d phase=%d tip_gap=%.3f" % [_steps, _player.combat.phase, tg])
 	for s: StringName in [FpRig.DEFAULT_HAND]:
 		var a: FpArms.ArmSide = arms.sides[s]
 		_gap_max = maxf(_gap_max, a.grip_gap * arms.feel.arms_scale)
@@ -235,6 +301,8 @@ func _shoot(view: String, shot_name: String) -> Image:
 		_side.make_current()
 	else:
 		pcam.make_current()
+	if arg("hidearms", "") != "":
+		_player.combat.rig.arms.visible = false
 	var img: Image = await capture_image(shot_name, 2, false)
 	pcam.make_current()
 	return img

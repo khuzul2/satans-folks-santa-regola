@@ -7,7 +7,7 @@
 resource_name = "cr_wolf_eye"
 shader = ExtResource("1")
 shader_parameter/tex_hatch = ExtResource("2")
-shader_parameter/tint = Color(0.1686, 0.1137, 0.0549, 1)
+shader_parameter/tint = Color(0.7216, 0.5255, 0.1804, 1)
 shader_parameter/blood_mask_scale = 0
 shader_parameter/hatch_scale = 0.3
 shader_parameter/porosity = 0

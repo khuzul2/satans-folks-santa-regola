@@ -116,6 +116,12 @@
       "loop": false,
       "markers": []
     },
+    "Guard_Block": {
+      "length": 1.233,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
     "Hit_Chest": {
       "length": 0.333,
       "loop": false,
@@ -532,7 +538,7 @@
       ]
     }
   },
-  "count": 95,
+  "count": 96,
   "sources": [
     "lowpoly_character_quaternius-universal-animation-library_mannequin-animations_rigged-animated.glb",
     "lowpoly_character_quaternius-universal-animation-library-2_mannequin-animations_rigged-animated.glb"
