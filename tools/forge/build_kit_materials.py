@@ -63,7 +63,7 @@ FLAT = {  # no texture: flat colour (small things where a tiling set would only 
     "mat_grass":    dict(color=(0.24, 0.29, 0.17), rough=0.95),
     "mat_moss":     dict(color=(0.19, 0.25, 0.14), rough=1.0),
     "mat_mushroom": dict(color=(0.42, 0.34, 0.28), rough=0.9),
-    "mat_hay":      dict(color=(0.48, 0.42, 0.24), rough=1.0),
+    "mat_hay":      dict(color=(0.30, 0.22, 0.11), rough=1.0),
     "mat_paper":    dict(color=(0.50, 0.46, 0.37), rough=0.95),
     "mat_bone":     dict(color=(0.55, 0.50, 0.40), rough=0.8),
     "mat_clay":     dict(color=(0.36, 0.26, 0.17), rough=0.9),

@@ -30,3 +30,5 @@ shader_parameter/blend_sharpness = 4.0
 shader_parameter/grime_amount = 1.0
 shader_parameter/rough_floor = 0.75
 shader_parameter/soot_amount = 0.4
+shader_parameter/puddle_amount = 0.0
+shader_parameter/porosity = 0.0
