@@ -6,6 +6,7 @@ extends Node
 ## rising embers, a flickering hearth light), and swaps the mirror for a dull tarnished surface.
 
 const FLAME_SHADER: String = "res://shaders/flame.gdshader"
+const EMBER_SHADER: String = "res://shaders/hearth_embers.gdshader"
 const HEARTH_NAME: StringName = &"HearthFire"
 const MIRROR_NAME: StringName = &"Mirror"
 const HEARTH_LIGHT_NAME: StringName = &"Hearth"
@@ -24,12 +25,14 @@ class Fire:
 
 var _fires: Array[Fire] = []
 var _flame_shader: Shader
+var _ember_shader: Shader
 
 
 func _ready() -> void:
 	if tuning == null:
 		tuning = load(WorldEnvironmentController.TUNING_PATH) as LightTuning
 	_flame_shader = load(FLAME_SHADER) as Shader
+	_ember_shader = load(EMBER_SHADER) as Shader
 	get_tree().node_added.connect(_on_node_added)
 	for n: Node in get_tree().root.find_children("*", "MeshInstance3D", true, false):
 		_on_node_added(n)
@@ -207,21 +210,22 @@ func _add_smoke(root: Node3D, at: Vector3, length: float) -> void:
 
 
 func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
-	var coal_mat: StandardMaterial3D = StandardMaterial3D.new()
-	coal_mat.albedo_color = Color(0.05, 0.03, 0.025, 1.0)
-	coal_mat.emission_enabled = true
-	coal_mat.emission = Color(1.0, 0.24, 0.04, 1.0)
-	coal_mat.emission_energy_multiplier = 0.55
-	coal_mat.roughness = 0.9
+	var coal_mat: ShaderMaterial = ShaderMaterial.new()
+	coal_mat.shader = _ember_shader
+	coal_mat.set_shader_parameter(&"half_extent", Vector2(0.21, length * 0.4))
 	var bed: MeshInstance3D = MeshInstance3D.new()
 	bed.name = "Coals"
 	var box: BoxMesh = BoxMesh.new()
 	box.size = Vector3(0.42, 0.07, length * 0.8)
+	box.subdivide_width = 14
+	box.subdivide_height = 1
+	box.subdivide_depth = 28
 	bed.mesh = box
 	bed.material_override = coal_mat
 	bed.position = base + Vector3(0.0, 0.07, 0.0)
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bed)
+	bed.set_instance_shader_parameter(&"ember_phase", fposmod(float(absi(String(root.get_path()).hash()) % 1000) / 1000.0, 1.0))
 	var log_mat: StandardMaterial3D = StandardMaterial3D.new()
 	log_mat.albedo_color = Color(0.06, 0.04, 0.03, 1.0)
 	log_mat.roughness = 1.0

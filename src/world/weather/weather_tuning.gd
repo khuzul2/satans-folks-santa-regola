@@ -20,7 +20,8 @@ extends Resource
 @export var rain_slant_per_wind: float = 0.0     # sideways drift per unit of g_wind
 @export var rain_streak_length: float = 0.0      # m
 @export var rain_streak_width: float = 0.0       # m
-@export var rain_alpha: float = 0.0
+@export var rain_alpha: float = 0.0              # drop opacity at night (lit: only what the lamps touch shows)
+@export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
 @export var splash_size: float = 0.0             # m
 @export var splash_lifetime_s: float = 0.0
 @export var splash_alpha: float = 0.0
