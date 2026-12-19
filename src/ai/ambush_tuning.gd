@@ -10,14 +10,20 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Wave")
 @export var fodder_actor: StringName = &"en_fodder_proto"
 @export var elite_actor: StringName = &"en_elite_proto"
-@export var fodder_min: int = 8
-@export var fodder_max: int = 14
+@export var fodder_min: int = 14                     # the total: two bursts of burst_fodder_min..max, plus the stragglers
+@export var fodder_max: int = 20
+@export var burst_fodder_min: int = 6                # fodder in each of the two bursts
+@export var burst_fodder_max: int = 8
+@export var burst_gap_min_s: float = 4.0             # first burst to the second
+@export var burst_gap_max_s: float = 6.0
+@export var straggler_min: int = 2                   # the loose ones that come after the second burst
+@export var straggler_max: int = 4
+@export var straggler_delay_s: float = 5.0           # second burst to the stragglers
 @export var elite_min: int = 1
 @export var elite_max: int = 2
 @export var alive_max: int = 16                      # wave actors alive at once
-@export var bursts_min: int = 2
+@export var bursts_min: int = 3                     # two bursts and the stragglers
 @export var bursts_max: int = 3
-@export var burst_span_s: float = 10.0               # first burst to last
 @export var spawn_min_m: float = 25.0                # from the player; clamped to what the yard allows
 @export var spawn_max_m: float = 40.0
 @export var spawn_fallback_min_m: float = 16.0       # when the yard has no spot as far as spawn_min_m
@@ -44,6 +50,12 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var heavy_cleave_bonus: int = 1              # a heavy swing hits this many more
 @export var shove_line_m: float = 2.5                # a shove knocks fodder down in a line this long
 @export var shove_line_half_width_m: float = 0.75
+@export_group("Pressure")
+@export var pressure_window_s: float = 4.5           # a fodder blow landing this soon after another one hurts the stamina, not the body
+@export var pressure_stamina: float = 8.0
+@export var wave_wound_cap: int = 6                   # a blow of an ambush stops wounding from this many points on: one wave never takes the player to Grievous
+@export var pressure_stagger_s: float = 0.35
+@export var pressure_stagger_free_s: float = 1.5      # after a stagger of the pressure, none for this long (no stun-lock)
 
 
 static func load_default() -> AmbushTuning:

@@ -31,7 +31,13 @@ static func build(actor_id: StringName, faction: Enums.Faction, atk: AttackDef, 
 
 
 ## Resolves and lands `info` on `target` (a Player, a CombatActor, a TrainingPost: anything with apply_hit). Returns the HitResult, or null when there was no receiver.
-static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTuning) -> HitResult:
+static var _last_stagger_s: Dictionary = {}          # ...and of the last stagger it caused (no stun-lock: a stagger is followed by a free second)
+static var _last_fodder_landed_s: Dictionary = {}   # target instance id -> simulated second of the last fodder blow that wounded it
+
+
+## `crowd`: the blow is a blow of a night ambush (8.8). One that lands within pressure_window_s of another fodder blow does not wound: it
+## drains stamina and staggers (so being surrounded is dangerous, and not at once deadly).
+static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTuning, crowd: bool = false) -> HitResult:
 	if target == null:
 		return null
 	if not target.has_method(&"apply_hit"):
@@ -41,7 +47,30 @@ static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTun
 		var behind: bool = target.call(&"is_behind", attacker.global_position)
 		info.from_behind = behind
 	var result: HitResult = CombatRules.resolve(info, state, rules)
+	if crowd and state.is_player and result.severity > 0 and (result.outcome == Enums.HitOutcome.HIT or result.outcome == Enums.HitOutcome.BLOCKED):
+		_press(target, result)
 	target.call(&"apply_hit", info, result)
 	if result.outcome == Enums.HitOutcome.PARRIED and attacker != null and attacker.has_method(&"apply_stagger"):
 		attacker.call(&"apply_stagger", maxf(result.stagger_s, 0.1))      # a parried blow throws the attacker off
 	return result
+
+
+static func _press(target: Node, result: HitResult) -> void:
+	var tuning: AmbushTuning = AmbushTuning.load_default()
+	var now_s: float = float(Engine.get_physics_frames()) * Engine.time_scale / float(Engine.physics_ticks_per_second)
+	var id: int = target.get_instance_id()
+	var last: float = _last_fodder_landed_s[id] if _last_fodder_landed_s.has(id) else -999.0
+	if (now_s - last >= tuning.pressure_window_s or now_s < last) and Game.state.player.wound_points < tuning.wave_wound_cap:
+		_last_fodder_landed_s[id] = now_s
+		return
+	result.severity = 0
+	result.killed = false
+	if result.outcome != Enums.HitOutcome.HIT:
+		return                          # a guard that broke under it: no wound either, the guard break is the price
+	var last_stagger: float = _last_stagger_s[id] if _last_stagger_s.has(id) else -999.0
+	if now_s - last_stagger >= tuning.pressure_stagger_s + tuning.pressure_stagger_free_s or now_s < last_stagger:
+		_last_stagger_s[id] = now_s
+		result.reaction = Enums.Reaction.STAGGER
+		result.stagger_s = tuning.pressure_stagger_s
+	if target.has_method(&"spend_stamina"):
+		target.call(&"spend_stamina", tuning.pressure_stamina)

@@ -34,10 +34,12 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	var weather_before: Enums.Weather = Game.state.time.weather
 	var d: WaveDirector = WaveDirector.start(arena, player, 0.25)
 	var tuning: AmbushTuning = d.tuning
+	var cap_before: int = tuning.alive_max
+	tuning.alive_max = 30                       # nobody fights here: let every burst come in whole
 	assert_eq(d.phase, WaveDirector.Phase.TELL)
-	assert_true(d.fodder_planned >= tuning.fodder_min and d.fodder_planned <= tuning.fodder_max, "8 to 14 fodder")
-	assert_true(d.elites_planned >= tuning.elite_min and d.elites_planned <= tuning.elite_max, "1 to 2 elites")
-	assert_true(d.bursts_planned >= 2 and d.bursts_planned <= 3, "2 or 3 bursts")
+	assert_true(d.fodder_planned >= tuning.fodder_min and d.fodder_planned <= tuning.fodder_max, "14 to 20 fodder")
+	assert_true(d.elites_planned >= tuning.elite_min and d.elites_planned <= tuning.elite_max, "one elite")
+	assert_true(d.bursts_planned == 3, "two bursts and the stragglers")
 	assert_eq(Game.state.time.weather, Enums.Weather.FOG, "the fog rolls in with the tell")
 	assert_true(d.subtitle_log.has(&"SUB_MOANING_MIST"), "a subtitle line opens the tell")
 	assert_eq(d.actors.size(), 0, "nobody yet")
@@ -52,12 +54,13 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	assert_true(d.moans_played >= 1, "moaned at least once")
 	assert_true(d.subtitle_log.has(&"SUB_SHUFFLING_NEAR"), "the second line")
 	assert_true(float(tell_frames) / 60.0 >= tuning.tell_s * 0.25 * 0.9, "the tell lasts its (scaled) length: %.1f s" % (float(tell_frames) / 60.0))
-	var all_in: int = await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 14)
+	var all_in: int = await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 25)
 	assert_true(all_in >= 0, "every burst came in")
 	assert_eq(bursts.size(), d.bursts_planned)
 	assert_eq(d.spawned_fodder, d.fodder_planned)
 	assert_eq(d.spawned_elites, d.elites_planned)
 	assert_true(d.peak_alive <= tuning.alive_max)
+	tuning.alive_max = cap_before
 	for a: CombatActor in d.actors:
 		var at: Vector3 = starts[a]
 		var far: float = Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
@@ -73,14 +76,14 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	assert_eq(Game.state.time.weather, weather_before, "the weather is put back")
 
 
-func test_never_more_than_sixteen_alive_and_the_rest_wait() -> void:
+func test_never_more_than_twelve_alive_and_the_rest_wait() -> void:
 	await make_world(34)
 	var d: WaveDirector = WaveDirector.start(arena, player, 0.02)
 	d.tuning.alive_max = 5
 	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 20)
 	assert_true(d.spawned_fodder < d.fodder_planned or d.alive_count() <= 5, "the cap holds back the rest")
 	assert_true(d.alive_count() <= 5)
-	d.tuning.alive_max = 16
+	d.tuning.alive_max = 12
 	for i: int in range(40):
 		for a: CombatActor in d.actors:
 			if is_instance_valid(a) and a.is_alive():

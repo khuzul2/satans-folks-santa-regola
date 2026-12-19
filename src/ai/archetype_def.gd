@@ -100,10 +100,15 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER }
 @export var skin_tint: Color = Color(1.0, 1.0, 1.0, 1.0)       # white = the body as forged; fodder is greyed through master_skin
 @export var skin_saturation: float = -1.0                       # < 0 = leave the material's own
 @export var skin_value_gain: float = -1.0
+@export var skin_sss_strength: float = -1.0                     # < 0 = leave the material's own (the warm wrap of light that reads as living flesh)
+@export var skin_wear_amount: float = -1.0                      # dark blotches in the zones the forge painted (knees, elbows, hems)
+@export var skin_wear_color: Color = Color(0.035, 0.028, 0.022, 1.0)
 @export var lurch_chance: float = 0.5                           # at each lurch roll, the chance to lurch
 @export var lurch_every_s: float = 2.2                          # seconds between rolls
 @export var lurch_s: float = 0.45
 @export var lurch_speed_mult: float = 1.9
+@export var sprint_m: float = 0.0                                # from this close, the body runs at sprint_speed (0 = never): the rush of the horde
+@export var sprint_speed: float = 0.0
 @export var flank_min_deg: float = 80.0                         # the angle from the player's facing a fodder body likes to strike from
 @export var flank_max_deg: float = 170.0
 @export var flank_close_m: float = 7.0                          # from here in, the walk bends round to that angle

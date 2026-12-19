@@ -160,6 +160,9 @@ func _make_brain() -> Brain:
 	return HumanoidBrain.new()
 
 
+var in_wave: bool = false        # a body of a night ambush (WaveDirector sets it): its blows share the pressure window of EnemyHit
+
+
 ## Fodder of a night ambush (8.8): hit by up to 2 or 3 to a swing, knocked down in a line by a shove, tokens from its own pool.
 func is_fodder() -> bool:
 	return archetype != null and archetype.brain == ArchetypeDef.BrainKind.FODDER
@@ -168,7 +171,7 @@ func is_fodder() -> bool:
 ## Greys the body: the archetype's tint, saturation and value on a copy of each master_skin material of the model.
 func _apply_skin_look() -> void:
 	var a: ArchetypeDef = archetype
-	if model_root == null or (a.skin_tint == Color.WHITE and a.skin_saturation < 0.0 and a.skin_value_gain < 0.0):
+	if model_root == null or (a.skin_tint == Color.WHITE and a.skin_saturation < 0.0 and a.skin_value_gain < 0.0 and a.skin_sss_strength < 0.0 and a.skin_wear_amount < 0.0):
 		return
 	for node: Node in model_root.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
@@ -184,6 +187,11 @@ func _apply_skin_look() -> void:
 				look.set_shader_parameter(&"saturation", a.skin_saturation)
 			if a.skin_value_gain >= 0.0:
 				look.set_shader_parameter(&"value_gain", a.skin_value_gain)
+			if a.skin_sss_strength >= 0.0:
+				look.set_shader_parameter(&"sss_strength", a.skin_sss_strength)
+			if a.skin_wear_amount >= 0.0:
+				look.set_shader_parameter(&"wear_amount", a.skin_wear_amount)
+				look.set_shader_parameter(&"wear_color", a.skin_wear_color)
 			mi.set_surface_override_material(s, look)
 
 
@@ -909,7 +917,7 @@ func strike(atk: AttackDef) -> HitResult:
 	info.part = _strike_part(roll)
 	info.point = t.global_position + Vector3.UP * 1.1
 	info.direction = to.normalized() if dist > 0.01 else forward()
-	var result: HitResult = EnemyHit.land(info, t, self, rules)
+	var result: HitResult = EnemyHit.land(info, t, self, rules, in_wave)
 	attacks_landed += 1
 	if result != null:
 		var cue: StringName = atk.hit_cue if atk.hit_cue != &"" else archetype.hit_flesh_cue

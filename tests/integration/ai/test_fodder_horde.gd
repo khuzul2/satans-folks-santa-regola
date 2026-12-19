@@ -65,9 +65,9 @@ func test_fodder_is_grey_and_slow() -> void:
 	await frames(3)
 	assert_true(f.is_fodder())
 	assert_false(v.is_fodder())
-	assert_true(f.actor_def.health >= 25.0 and f.actor_def.health <= 40.0, "fodder health 25 to 40")
+	assert_true(f.actor_def.health >= 10.0 and f.actor_def.health <= 20.0, "fodder dies to one light blow of any weapon (the knife does 14)")
 	assert_eq(f.actor_def.severity, 1)
-	assert_true(f.archetype.attacks[0].windup_s >= 0.7 and f.archetype.attacks[0].windup_s <= 0.9, "windup 0.7 to 0.9 s")
+	assert_true(f.archetype.attacks[0].windup_s >= 0.5 and f.archetype.attacks[0].windup_s <= 0.65, "windup 0.5 to 0.65 s")
 	assert_true(f.archetype.run_speed < v.archetype.run_speed, "slower than a villager")
 	var tinted: int = 0
 	for node: Node in f.model_root.find_children("*", "MeshInstance3D", true, false):

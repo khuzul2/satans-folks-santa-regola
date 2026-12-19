@@ -32,7 +32,10 @@ func is_lurching() -> bool:
 
 
 func _speed() -> float:
-	return arch.run_speed * (arch.lurch_speed_mult if _lurch_left_s > 0.0 else 1.0)
+	var base: float = arch.run_speed
+	if arch.sprint_m > 0.0 and _dist() <= arch.sprint_m:
+		base = arch.sprint_speed
+	return base * (arch.lurch_speed_mult if _lurch_left_s > 0.0 else 1.0)
 
 
 func _update_lurch(delta: float) -> void:
