@@ -177,7 +177,7 @@ static func _spow(v: float, e: float) -> float:
 ## Smooth-shaded lumpy soft body (mattress, blanket, pillow, straw mound): a superellipsoid with half-extents `h`
 ## (boxy when `boxy` < 1), low-frequency sine lumps of relative size `lump`, edges pulled down by `droop` (x: long
 ## edges, z: short edges, y: dip of the middle). Normals are generated smooth, so it never reads faceted.
-func soft_blob(mat: String, c: Vector3, h: Vector3, rot: Vector3, rows: int, sides: int, boxy: float, lump: float, seed_v: int, droop: Vector3 = Vector3.ZERO) -> void:
+func soft_blob(mat: String, c: Vector3, h: Vector3, rot: Vector3, rows: int, sides: int, boxy: float, lump: float, seed_v: int, droop: Vector3 = Vector3.ZERO, clip_y: float = -1000.0) -> void:
 	var st: SurfaceTool = _st(mat)
 	_smooth[_m(mat)] = true
 	var b: Basis = _basis(rot)
@@ -198,6 +198,7 @@ func soft_blob(mat: String, c: Vector3, h: Vector3, rot: Vector3, rows: int, sid
 			var p: Vector3 = Vector3(ux * h.x, uy * h.y, uz * h.z) * k
 			if uy > 0.0:
 				p.y -= droop.x * pow(absf(ux), 4.0) + droop.z * pow(absf(uz), 4.0) + droop.y * (1.0 - ux * ux) * (1.0 - uz * uz)
+			p.y = maxf(p.y, clip_y)
 			line.append(c + b * p)
 		grid.append(line)
 	for i: int in range(rows):
@@ -213,13 +214,13 @@ func soft_blob(mat: String, c: Vector3, h: Vector3, rot: Vector3, rows: int, sid
 			var dv: Vector2 = Vector2(0.0, 1.0 / float(rows))
 			if i > 0:
 				_vtx(st, a, uv_a)
-				_vtx(st, d, uv_a + du)
 				_vtx(st, cc, uv_a + du + dv)
+				_vtx(st, d, uv_a + du)
 				_tris += 1
 			if i < rows - 1:
 				_vtx(st, a, uv_a)
-				_vtx(st, cc, uv_a + du + dv)
 				_vtx(st, bb, uv_a + dv)
+				_vtx(st, cc, uv_a + du + dv)
 				_tris += 1
 
 
@@ -249,7 +250,35 @@ func _blade(mat: String, c: Vector3, yaw: float, len: float, wid: float, bend: f
 		a += bend * (1.0 if k % 2 == 0 else -0.6)
 		p += Vector3(cos(a), 0.0, sin(a)) * len / 3.0
 	for k: int in range(3):
-		_quad(st, pts[k] - sides[k], pts[k] + sides[k], pts[k + 1] + sides[k + 1], pts[k + 1] - sides[k + 1])
+		_up_tri(st, pts[k] - sides[k], pts[k] + sides[k], pts[k + 1] + sides[k + 1])
+		_up_tri(st, pts[k] - sides[k], pts[k + 1] + sides[k + 1], pts[k + 1] - sides[k + 1])
+
+
+## An up-facing triangle (Godot front faces are clockwise seen from the front) with an up normal, for floor straw.
+func _up_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var n: Vector3 = (b - a).cross(c - a)
+	var p1: Vector3 = b
+	var p2: Vector3 = c
+	if n.y > 0.0:
+		p1 = c
+		p2 = b
+	for p: Vector3 in [a, p1, p2]:
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.z))
+		st.add_vertex(p)
+	_tris += 1
+
+
+## Irregular up-facing polygon fan on the floor (trodden straw underlay).
+func ground_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	var ring: Array[Vector3] = []
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n)
+		var rr: float = rad * (0.55 + 0.45 * h01(seed_v, i, 7))
+		ring.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr * squash))
+	for i: int in range(n):
+		_up_tri(st, c, ring[(i + 1) % n], ring[i])
 
 
 ## A flat quad in the XZ plane (up-facing), irregular polygon fan for stains. Both faces drawn.
@@ -660,25 +689,25 @@ func _straw_mattress() -> void:
 
 ## Flat loose straw for interior floors (PM1-R2-I): trodden damp underlay and dry ochre blades lying in drifts. Never above 2 cm.
 func _straw_floor() -> void:
-	flat_poly("mat_inn_straw_trodden", Vector3(0.0, 0.003, 0.0), 0.62, 11, 301, 0.8)
-	flat_poly("mat_inn_straw_trodden", Vector3(0.38, 0.003, 0.18), 0.34, 8, 302, 0.9)
-	flat_poly("mat_inn_straw_trodden", Vector3(-0.3, 0.003, -0.22), 0.28, 8, 303, 0.9)
-	for g: int in range(5):
+	ground_poly("mat_inn_straw_trodden", Vector3(0.0, 0.003, 0.0), 0.62, 11, 301, 0.8)
+	ground_poly("mat_inn_straw_trodden", Vector3(0.38, 0.003, 0.18), 0.34, 8, 302, 0.9)
+	ground_poly("mat_inn_straw_trodden", Vector3(-0.3, 0.003, -0.22), 0.28, 8, 303, 0.9)
+	for g: int in range(4):
 		var gx: float = (h01(310, g) - 0.5) * 1.1
 		var gz: float = (h01(311, g) - 0.5) * 0.9
 		var gyaw: float = h01(312, g) * TAU
-		for k: int in range(14):
-			var i: int = g * 14 + k
+		for k: int in range(9):
+			var i: int = g * 9 + k
 			var off: Vector3 = Vector3(gx + (h01(313, i) - 0.5) * 0.45, 0.0, gz + (h01(314, i) - 0.5) * 0.35)
 			var mat: String = "mat_inn_straw" if h01(315, i) > 0.3 else "mat_inn_straw_trodden"
-			_blade(mat, Vector3(off.x, 0.005 + 0.0010 * float(i % 9), off.z), gyaw + (h01(316, i) - 0.5) * 1.3, 0.22 + h01(317, i) * 0.3, 0.012 + h01(318, i) * 0.008, (h01(319, i) - 0.5) * 0.5)
+			_blade(mat, Vector3(off.x, 0.005 + 0.0010 * float(i % 9), off.z), gyaw + (h01(316, i) - 0.5) * 1.3, 0.2 + h01(317, i) * 0.26, 0.010 + h01(318, i) * 0.006, (h01(319, i) - 0.5) * 0.5)
 
 
 ## A trodden mound of straw swept into a corner or against a wall: smooth bulk plus blades along its surface.
 func _straw_clump() -> void:
-	soft_blob("mat_inn_straw_trodden", Vector3(0.0, 0.0, 0.0), Vector3(0.52, 0.12, 0.4), Vector3(0.0, 15.0, 0.0), 8, 20, 0.7, 0.18, 321)
-	flat_poly("mat_inn_straw_trodden", Vector3(0.0, 0.004, 0.0), 0.8, 11, 322, 0.8)
-	for i: int in range(48):
+	soft_blob("mat_inn_straw_trodden", Vector3(0.0, 0.0, 0.0), Vector3(0.52, 0.12, 0.4), Vector3(0.0, 15.0, 0.0), 8, 20, 0.7, 0.18, 321, Vector3.ZERO, 0.004)
+	ground_poly("mat_inn_straw_trodden", Vector3(0.0, 0.004, 0.0), 0.8, 11, 322, 0.8)
+	for i: int in range(30):
 		var a: float = h01(323, i) * TAU
 		var d: float = sqrt(h01(324, i)) * 0.45
 		var mat: String = "mat_inn_straw" if h01(325, i) > 0.35 else "mat_inn_straw_trodden"

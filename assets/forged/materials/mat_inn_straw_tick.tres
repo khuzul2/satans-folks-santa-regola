@@ -7,7 +7,7 @@
 resource_name = "mat_inn_straw_tick"
 shader = ExtResource("1_shader")
 shader_parameter/tex_hatch = ExtResource("2_hatch")
-shader_parameter/tint = Color(0.6600, 0.5300, 0.2900, 1)
+shader_parameter/tint = Color(0.3600, 0.2800, 0.1600, 1)
 shader_parameter/saturation = 1.0
 shader_parameter/roughness = 1.00
 shader_parameter/specular = 0.50

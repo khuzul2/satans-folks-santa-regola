@@ -10,25 +10,25 @@ MAT = ROOT / "assets" / "forged" / "materials"
 # name -> (base material, {parameter: value text})
 SPECS = {
     "mat_inn_wood_aged": ("mat_timber", {
-        "tint": "Color(0.3400, 0.3150, 0.2900, 1)", "saturation": "0.55", "normal_scale": "1.10",
+        "tint": "Color(0.2800, 0.2650, 0.2500, 1)", "saturation": "0.40", "normal_scale": "1.10",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.3"}),
     "mat_inn_planks_aged": ("mat_planks", {
-        "tint": "Color(0.3700, 0.3400, 0.3100, 1)", "saturation": "0.5", "normal_scale": "1.10",
+        "tint": "Color(0.3000, 0.2850, 0.2700, 1)", "saturation": "0.38", "normal_scale": "1.10",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.3"}),
     "mat_inn_iron": ("mat_iron", {
         "tint": "Color(0.3600, 0.3200, 0.2800, 1)", "saturation": "0.35", "metallic": "0.3", "roughness_min": "0.65",
         "grime_amount": "1.0", "rough_floor": "0.75", "soot_amount": "0.4"}),
     "mat_inn_wool": ("mat_cloth", {
-        "tint": "Color(0.5200, 0.4600, 0.3900, 1)", "saturation": "0.45", "tile_metres": "0.45",
+        "tint": "Color(0.4400, 0.4100, 0.3700, 1)", "saturation": "0.35", "tile_metres": "0.45",
         "grime_amount": "1.0", "rough_floor": "0.95", "soot_amount": "0.25", "macro_variation": "0.35", "normal_scale": "1.2"}),
     "mat_inn_sack": ("mat_cloth", {
-        "tint": "Color(0.6600, 0.5600, 0.4000, 1)", "saturation": "0.5", "tile_metres": "0.35",
+        "tint": "Color(0.5000, 0.4500, 0.3600, 1)", "saturation": "0.4", "tile_metres": "0.35",
         "grime_amount": "0.9", "rough_floor": "0.95", "macro_variation": "0.3", "normal_scale": "1.3"}),
 }
 HAY = {
-    "mat_inn_straw": "Color(0.8200, 0.6600, 0.3400, 1)",          # dry straw ochre
-    "mat_inn_straw_trodden": "Color(0.4300, 0.3300, 0.1900, 1)",  # trodden and damp
-    "mat_inn_straw_tick": "Color(0.6600, 0.5300, 0.2900, 1)",     # the mattress tick: older, duller
+    "mat_inn_straw": "Color(0.5600, 0.4400, 0.2200, 1)",          # dry straw ochre
+    "mat_inn_straw_trodden": "Color(0.3000, 0.2300, 0.1300, 1)",  # trodden and damp
+    "mat_inn_straw_tick": "Color(0.3600, 0.2800, 0.1600, 1)",     # the mattress tick: older, duller
 }
 
 

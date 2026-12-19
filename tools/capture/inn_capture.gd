@@ -10,7 +10,7 @@ const UY: float = 3.0
 const SHOTS: Array[Dictionary] = [
 	{"name": "bed_2155", "hour": 21.92, "at": Vector3(1.0, UY, -2.7), "look": Vector3(2.75, UY + 0.35, -4.45)},
 	{"name": "bed_close_2155", "hour": 21.92, "at": Vector3(0.9, UY, -3.7), "look": Vector3(2.75, UY + 0.3, -4.45)},
-	{"name": "doorway_2155", "hour": 21.92, "at": Vector3(1.56, UY, -6.3), "look": Vector3(2.75, UY + 0.6, -4.0)},
+	{"name": "doorway_2155", "hour": 21.92, "at": Vector3(1.3, UY, -5.7), "look": Vector3(2.75, UY + 0.3, -3.6)},
 	{"name": "taproom_a_2100", "hour": 21.0, "at": Vector3(-3.0, FY, -0.9), "look": Vector3(2.0, 1.0, -5.5)},
 	{"name": "taproom_b_2100", "hour": 21.0, "at": Vector3(3.2, FY, -6.5), "look": Vector3(-2.5, 1.0, -2.0)},
 	{"name": "stair_2100", "hour": 21.0, "at": Vector3(-3.2, FY, -1.2), "look": Vector3(-5.0, 2.8, -5.0)},
