@@ -14,6 +14,9 @@ const MATERIALS: Dictionary[String, String] = {
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
 ## the viewer's right (the model is turned half round, see FpArms.setup).
+## Held weapons are also on a render layer of their own (the 13th), which a soft warm fill lights while a flame burns in the left
+## hand: a flat blade held side-on to the lantern would otherwise take no light at all and read as a blue cut-out.
+const WEAPON_LAYER: int = 1 << 12
 const DEFAULT_HAND: StringName = &"r"
 const OFF_HAND: StringName = &"l"
 
@@ -28,10 +31,11 @@ var sweep: WeaponSweep
 var sway: ViewSway
 var pose: Transform3D = Transform3D.IDENTITY      # grip frame of the move, camera space, before the layers
 var final_pose: Transform3D = Transform3D.IDENTITY
-var lantern: Node3D                # the off hand holds this when the weapon is one-handed
+var lantern: PlayerLantern         # the off hand holds this when the weapon is one-handed (the lantern or the torch)
 var off_item: Node3D               # whatever else the off hand carries (shield, ward); wins over the lantern
 var off_item_grip: Vector3 = Vector3.ZERO     # where the hand takes it, from its origin (camera space)
 var layers_on: bool = true
+var weapon_fill: OmniLight3D
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
 var _idle_pose: Transform3D = Transform3D.IDENTITY
@@ -48,6 +52,16 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	anchor = Node3D.new()
 	anchor.name = "Weapon"
 	add_child(anchor)
+	weapon_fill = OmniLight3D.new()
+	weapon_fill.name = "WeaponFill"
+	weapon_fill.light_cull_mask = WEAPON_LAYER
+	weapon_fill.shadow_enabled = false
+	weapon_fill.light_color = feel.weapon_fill_color
+	weapon_fill.omni_range = feel.weapon_fill_range
+	weapon_fill.omni_attenuation = 1.0
+	weapon_fill.position = feel.weapon_fill_pos
+	weapon_fill.light_energy = 0.0
+	add_child(weapon_fill)
 	visible = false
 
 
@@ -119,6 +133,7 @@ func _dress(node: Node) -> void:
 	var mi: MeshInstance3D = node as MeshInstance3D
 	if mi != null:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers |= WEAPON_LAYER
 		if mi.mesh != null:
 			for s: int in range(mi.mesh.get_surface_count()):
 				var src: Material = mi.mesh.surface_get_material(s)
@@ -129,18 +144,36 @@ func _dress(node: Node) -> void:
 		_dress(c)
 
 
-## The forged kit material, tuned for a hand-held piece in firelight: warmer, less mirror-dark metal, so a lantern at arm's
-## length lights it (the kit values are for the world, where a metallic sword against a night sky reads as a blue cut-out).
+## The forged kit material, tuned for a hand-held piece in firelight (see make_kit).
 func _kit(file: String) -> Material:
+	return make_kit(file, feel.held_metallic_mult)
+
+
+## The kit material of a held piece. The kit values are for the world, where a metallic sword against a night sky reads as a blue
+## cut-out; in hand it must catch the flame: warmer, a lighter steel with a tight highlight and dark grime in the crevices,
+## wood with a worn grain. Object-space triplanar: the weapon moves, the weave and the grime must not swim over it.
+static func make_kit(file: String, metallic_mult: float) -> Material:
 	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
 	var tint: Variant = m.get_shader_parameter(&"tint")
+	var steel: bool = file == "mat_iron.tres"
 	if tint is Color:
 		var c: Color = tint
-		m.set_shader_parameter(&"tint", Color(c.r * 1.25 + 0.06, c.g * 1.1 + 0.03, c.b * 0.85))
+		if steel:
+			m.set_shader_parameter(&"tint", Color(0.80, 0.76, 0.68))
+		else:
+			m.set_shader_parameter(&"tint", Color(c.r * 1.25 + 0.06, c.g * 1.1 + 0.03, c.b * 0.85))
 	var metal: Variant = m.get_shader_parameter(&"metallic")
 	if metal is float:
 		var mv: float = metal
-		m.set_shader_parameter(&"metallic", mv * feel.held_metallic_mult)
+		m.set_shader_parameter(&"metallic", mv * metallic_mult)
+	m.set_shader_parameter(&"triplanar_object_space", true)
+	m.set_shader_parameter(&"tile_metres", 0.30 if steel else 0.45)
+	if steel:
+		m.set_shader_parameter(&"specular", 0.85)
+		m.set_shader_parameter(&"roughness_min", 0.20)
+		m.set_shader_parameter(&"rough_floor", 0.05)
+		m.set_shader_parameter(&"grime_amount", 0.55)
+		m.set_shader_parameter(&"normal_scale", 0.55)
 	return m
 
 
@@ -173,6 +206,8 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	if layers_on:
 		layer = sway.tick(delta, look, local_vel, ground_speed, grounded, walk)
 	var tf: Transform3D = layer * final_pose
+	var burning: bool = lantern != null and lantern.is_inside_tree() and lantern.is_burning()
+	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_fit_reach(tf)
 	_aim_arms()
@@ -201,6 +236,15 @@ func _fit_reach(tf: Transform3D) -> void:
 	anchor.transform = tf
 
 
+## The off-hand grip of a two-handed weapon in the anchor's space: on the shaft, at least feel.two_hand_span_m forward of the main
+## hand, so that the left hand leads and the two hands do not touch (the forged marker of the pitchfork is 17 cm away).
+func off_grip_local() -> Vector3:
+	var off: Vector3 = grip_off.position
+	if not weapon.move_ids.is_empty():                 # a melee pole (the ranged weapons place their own off hand)
+		off.y = maxf(off.y, feel.two_hand_span_m)
+	return off + model.position
+
+
 func _shoulder_cam(s: StringName) -> Vector3:
 	var a: FpArms.ArmSide = arms.sides[s]
 	return arms.transform * a.rest_upper.origin
@@ -216,17 +260,21 @@ func _aim_arms() -> void:
 	var main_pos: Vector3 = anchor.global_position
 	arms.aim(DEFAULT_HAND, main_pos, tip_dir, _pole_world(DEFAULT_HAND), 1.0)
 	if weapon != null and weapon.hands >= 2 and grip_off != null:
-		var off_pos: Vector3 = grip_off.global_position
-		arms.aim(OFF_HAND, off_pos, tip_dir, _pole_world(OFF_HAND), 1.0)
+		var off_pos: Vector3 = anchor.global_transform * off_grip_local()
+		var off_dir: Vector3 = tip_dir
+		if weapon.move_ids.is_empty() and model != null and weapon.id == &"wpn_crossbow":
+			off_dir = -anchor.global_transform.basis.z       # the left fist closes round the fore-end, which runs along the bolt
+		arms.aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
 		arms.aim(OFF_HAND, off_item.global_position + global_transform.basis * off_item_grip, global_transform.basis.y,
 			_pole_world(OFF_HAND), 0.85)
 		return
 	if lantern != null and lantern.is_inside_tree():
-		var handle: Vector3 = global_transform.basis * feel.lantern_handle_dir
-		arms.aim(OFF_HAND, lantern.global_position + global_transform.basis * feel.lantern_grip, handle.normalized(),
-			_pole_world(OFF_HAND), 0.8)
+		var torch: bool = lantern.kind == PlayerLantern.KIND_TORCH
+		var grip: Vector3 = feel.torch_grip if torch else feel.lantern_grip
+		var handle: Vector3 = lantern.global_transform.basis * (feel.torch_handle_dir if torch else feel.lantern_handle_dir)   # the bail swings with the lantern
+		arms.aim(OFF_HAND, lantern.global_transform * grip, handle.normalized(), _pole_world(OFF_HAND), 1.0 if not torch else 0.9)
 		return
 	var rest: Vector3 = global_transform * feel.rest_hand_left
 	arms.aim(OFF_HAND, rest, global_transform.basis * Vector3(-0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)

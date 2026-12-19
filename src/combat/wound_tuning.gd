@@ -33,6 +33,11 @@ extends Resource
 @export var execute_raise_pitch_deg: float = 62.0
 @export var execute_strike_pitch_deg: float = -48.0
 @export var execute_raise_lift_m: float = 0.22
+@export var execute_raise_roll_deg: float = 24.0     # the blade leans out over the right shoulder at the top of the raise
+@export var execute_strike_roll_deg: float = -18.0   # and cuts down across the body
+@export var execute_raise_side_m: float = 0.10
+@export var execute_strike_side_m: float = -0.09
+@export var execute_wind_back_m: float = 0.06        # a short pull back before the raise: the anticipation of a cut
 @export var execute_target_height_m: float = 1.45   # where the head of the camera aims (neck of a standing adult)
 @export var execute_axe_ids: Array[StringName] = [&"wpn_handaxe"]
 @export var execute_blood_severity: float = 1.0

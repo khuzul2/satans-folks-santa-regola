@@ -94,15 +94,19 @@ extends Resource
 @export var lantern_swing_x: float = 0.008       # m per stride
 @export var lantern_swing_roll_deg: float = 1.5
 @export var lantern_swing_lag: float = 0.12      # steps the lantern trails the footfall by
+@export var lantern_pendulum_hz: float = 1.3     # the lantern hangs from the fist and swings: its own frequency,
+@export var lantern_pendulum_damping: float = 0.16  # damping ratio
+@export var lantern_pendulum_gain: float = 0.35     # radians per second of swing per m/s^2 of body acceleration
 @export var lantern_energy: float = 6.0          # the held light must read on a dark road; the forged scene's 1.0 is for display
+@export var hand_fill_energy: float = 2.4        # the flame as the arms see it: capped, so that a hand a few centimetres from it does not blow out
 @export var lantern_range: float = 10.0          # m; useful reach on the road at 20:00 is about 8 m
 @export var lantern_scale: float = 0.72          # viewmodel size against the forged mesh (0.33 m)
-@export var lantern_raised_pos: Vector3 = Vector3(-0.36, -0.27, -0.66)   # hangs low on the left of the view (game-design.md 8.4: the left hand)
+@export var lantern_raised_pos: Vector3 = Vector3(-0.34, -0.22, -0.56)   # hangs low on the left of the view (game-design.md 8.4: the left hand)
 @export var lantern_lowered_pos: Vector3 = Vector3(-0.30, -0.70, -0.50)
 @export var lantern_glow_energy: float = 0.75    # emission of the flame/horn surface: warm, never a white-out by day
 
 @export_group("Off hand")
-@export var torch_raised_pos: Vector3 = Vector3(-0.34, -0.30, -0.62)
+@export var torch_raised_pos: Vector3 = Vector3(-0.33, -0.22, -0.60)
 @export var torch_lowered_pos: Vector3 = Vector3(-0.30, -0.72, -0.50)
 @export var torch_scale: float = 0.8
 @export var torch_energy: float = 4.5
@@ -110,8 +114,8 @@ extends Resource
 @export var torch_burn_s: float = 300.0           # game-design.md alchemy: the pitch torch burns 5 minutes
 @export var ward_pos: Vector3 = Vector3(-0.30, -0.26, -0.50)
 @export var shield_pos: Vector3 = Vector3(-0.36, -0.32, -0.50)    # carried
-@export var shield_guard_pos: Vector3 = Vector3(-0.14, -0.14, -0.55)   # raised in a block
-@export var shield_scale: float = 0.8
+@export var shield_guard_pos: Vector3 = Vector3(-0.19, -0.17, -0.60)   # raised in a block
+@export var shield_scale: float = 0.66
 @export var shield_guard_regen_per_s: float = 6.0 # regenerates out of combat (game-design.md 8.5)
 @export var drop_forward_m: float = 0.7
 @export var drop_speed: float = 1.8

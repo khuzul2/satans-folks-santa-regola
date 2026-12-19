@@ -222,16 +222,22 @@ func _move_and_look(n3: Node3D, delta: float) -> void:
 
 
 func _pose_weapon() -> void:
-	var raise: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tuning.execute_raise_pitch_deg)),
-			Vector3(0.0, tuning.execute_raise_lift_m, 0.04))
-	var strike: Transform3D = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tuning.execute_strike_pitch_deg)),
-			Vector3(0.0, -0.1, -0.22))
+	var raise: Transform3D = Transform3D(
+			Basis(Vector3.RIGHT, deg_to_rad(tuning.execute_raise_pitch_deg)) * Basis(Vector3.BACK, deg_to_rad(tuning.execute_raise_roll_deg)),
+			Vector3(tuning.execute_raise_side_m, tuning.execute_raise_lift_m, 0.04))
+	var strike: Transform3D = Transform3D(
+			Basis(Vector3.RIGHT, deg_to_rad(tuning.execute_strike_pitch_deg)) * Basis(Vector3.BACK, deg_to_rad(tuning.execute_strike_roll_deg)),
+			Vector3(tuning.execute_strike_side_m, -0.1, -0.22))
 	var strike_end: float = tuning.execute_strike_s + 0.1
 	var tf: Transform3D
 	if t < tuning.execute_strike_s:
-		tf = (_idle).interpolate_with(_idle * raise, smoothstep(0.0, 1.0, t / tuning.execute_strike_s))
+		var k: float = clampf(t / tuning.execute_strike_s, 0.0, 1.0)
+		tf = _idle.interpolate_with(_idle * raise, smoothstep(0.0, 1.0, k))
+		# the weapon dips back first, then rises: a cut is wound up, not lifted
+		tf.origin += _idle.basis * Vector3(0.0, 0.0, tuning.execute_wind_back_m * sin(k * PI))
 	elif t < strike_end:
-		tf = (_idle * raise).interpolate_with(_idle * strike, clampf((t - tuning.execute_strike_s) / 0.1, 0.0, 1.0))
+		var d: float = clampf((t - tuning.execute_strike_s) / 0.1, 0.0, 1.0)
+		tf = (_idle * raise).interpolate_with(_idle * strike, d * d)         # the cut accelerates into the blow
 	else:
 		var back: float = clampf((t - strike_end) / maxf(tuning.execute_total_s - strike_end, 0.05), 0.0, 1.0)
 		tf = (_idle * strike).interpolate_with(_idle, smoothstep(0.0, 1.0, back))
