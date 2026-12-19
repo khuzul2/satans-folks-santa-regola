@@ -214,7 +214,8 @@ func test_blood_stains_an_adult_but_not_a_child() -> void:
 	await _tree.physics_frame
 	kid.actor_def = kid.actor_def.duplicate() as ActorDef
 	kid.actor_def.age_group = Enums.AgeGroup.CHILD
+	var before: int = fx._stained.size()      # an earlier test in this worker may leave stains on its own actors
 	_wound(kid)
-	assert_eq(fx._stained.size(), 0, "no stain and no splat on the child")
+	assert_eq(fx._stained.size(), before, "no stain and no splat on the child")
 	_wound(adult)
-	assert_true(fx._stained.size() > 0, "the adult takes the stain")
+	assert_true(fx._stained.size() > before, "the adult takes the stain")
