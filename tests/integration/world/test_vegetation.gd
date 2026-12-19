@@ -75,7 +75,9 @@ func test_tree_lods_match_the_authored_ranges() -> void:
 	assert_almost(_f(l2[0]), 60.0 * k, 0.01, "LOD2 from 60 m x scale (same cells as LOD1)")
 	assert_almost(_f(l2[1]), 110.0 * k, 0.01, "LOD2 to 110 m x scale")
 	assert_almost(_f(l3[0]), 110.0 * k, 0.01, "billboard from 110 m x scale")
-	assert_true(_f(l3[1]) >= 200.0 and _f(l3[1]) <= 300.0, "billboard fades out inside the fog (%s)" % str(l3[1]))
+	var bb_end: float = JsonUtil.get_float(JsonUtil.get_dict(recipe, "lod_ranges"), "billboard_end", 270.0)
+	assert_almost(_f(l3[1]), bb_end, 0.01, "billboard ends at the recipe's billboard_end")
+	assert_true(bb_end >= 150.0 and bb_end <= 300.0, "billboards hand over to the far forest (150 m) before they end (%s)" % str(bb_end))
 
 
 func test_a_walker_cannot_pass_a_trunk() -> void:
