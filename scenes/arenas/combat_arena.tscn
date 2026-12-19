@@ -3,22 +3,71 @@
 [ext_resource type="Script" path="res://src/combat/combat_arena.gd" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/world/environment.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/arenas/training_post.tscn" id="3"]
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="c_1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="c_2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/albedo.png" id="c_3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/roughness.png" id="c_4_roughness"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/normal.png" id="c_5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_cobble/ao.png" id="c_6_ao"]
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="r_1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="r_2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ruin_stone/albedo.png" id="r_3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ruin_stone/roughness.png" id="r_4_roughness"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ruin_stone/normal.png" id="r_5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_ruin_stone/ao.png" id="r_6_ao"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_timber.tres" id="m_timber"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_ground_mud.tres" id="m_mud"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_iron.tres" id="m_iron"]
+[ext_resource type="PackedScene" path="res://assets/forged/held/torch.glb" id="torch_mesh"]
+[ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="flame"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/puddle_mud.tscn" id="puddle"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/cart_broken.tscn" id="d_cart_broken"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/boards_leaning.tscn" id="d_boards_leaning"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/log_pile.tscn" id="d_log_pile"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/low_wall.tscn" id="d_low_wall"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/sacks.tscn" id="d_sacks"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/sack_one.tscn" id="d_sack_one"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/firewood_stack_big.tscn" id="d_firewood_stack_big"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/hurdle.tscn" id="d_hurdle"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/midden.tscn" id="d_midden"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/rubble.tscn" id="d_rubble"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/trough.tscn" id="d_trough"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/wheelbarrow.tscn" id="d_wheelbarrow"]
+[ext_resource type="PackedScene" path="res://scenes/world/props/dressing/plank_stack.tscn" id="d_plank_stack"]
 
-[sub_resource type="StandardMaterial3D" id="Cobble"]
-albedo_color = Color(0.2, 0.2, 0.19, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="Cobble"]
+shader = ExtResource("c_1_shader")
+shader_parameter/tex_hatch = ExtResource("c_2_hatch")
+shader_parameter/albedo_tex = ExtResource("c_3_albedo")
+shader_parameter/roughness_tex = ExtResource("c_4_roughness")
+shader_parameter/normal_tex = ExtResource("c_5_normal")
+shader_parameter/ao_tex = ExtResource("c_6_ao")
+shader_parameter/saturation = 1.05
+shader_parameter/specular = 0.35
+shader_parameter/roughness_min = 0.70
+shader_parameter/normal_scale = 0.80
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_object_space = false
+shader_parameter/blend_sharpness = 4.0
+shader_parameter/tile_metres = 2.0
+shader_parameter/tint = Color(0.55, 0.53, 0.5, 1)
 
-[sub_resource type="StandardMaterial3D" id="Mud"]
-albedo_color = Color(0.17, 0.12, 0.08, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Plaster"]
-albedo_color = Color(0.3, 0.28, 0.25, 1)
-roughness = 0.95
-
-[sub_resource type="StandardMaterial3D" id="Wood"]
-albedo_color = Color(0.27, 0.19, 0.12, 1)
-roughness = 0.95
+[sub_resource type="ShaderMaterial" id="Plaster"]
+shader = ExtResource("r_1_shader")
+shader_parameter/tex_hatch = ExtResource("r_2_hatch")
+shader_parameter/albedo_tex = ExtResource("r_3_albedo")
+shader_parameter/roughness_tex = ExtResource("r_4_roughness")
+shader_parameter/normal_tex = ExtResource("r_5_normal")
+shader_parameter/ao_tex = ExtResource("r_6_ao")
+shader_parameter/saturation = 1.05
+shader_parameter/specular = 0.35
+shader_parameter/normal_scale = 0.80
+shader_parameter/use_triplanar = true
+shader_parameter/triplanar_object_space = false
+shader_parameter/blend_sharpness = 4.0
+shader_parameter/puddle_amount = 0.0
+shader_parameter/tile_metres = 2.0
+shader_parameter/tint = Color(0.74, 0.71, 0.66, 1)
 
 [sub_resource type="BoxShape3D" id="S0"]
 size = Vector3(40, 1, 40)
@@ -31,7 +80,7 @@ size = Vector3(40, 1, 40)
 size = Vector3(7, 0.02, 6)
 
 [sub_resource type="BoxMesh" id="M1"]
-material = SubResource("Mud")
+material = ExtResource("m_mud")
 size = Vector3(7, 0.02, 6)
 
 [sub_resource type="BoxShape3D" id="S2"]
@@ -143,29 +192,78 @@ size = Vector3(7, 3, 0.4)
 size = Vector3(0.8, 0.8, 0.8)
 
 [sub_resource type="BoxMesh" id="M17"]
-material = SubResource("Wood")
+material = ExtResource("m_timber")
 size = Vector3(0.8, 0.8, 0.8)
 
 [sub_resource type="BoxShape3D" id="S18"]
 size = Vector3(0.9, 0.8, 0.9)
 
 [sub_resource type="BoxMesh" id="M18"]
-material = SubResource("Wood")
+material = ExtResource("m_timber")
 size = Vector3(0.9, 0.8, 0.9)
 
 [sub_resource type="BoxShape3D" id="S19"]
 size = Vector3(0.9, 0.8, 0.9)
 
 [sub_resource type="BoxMesh" id="M19"]
-material = SubResource("Wood")
+material = ExtResource("m_timber")
 size = Vector3(0.9, 0.8, 0.9)
 
 [sub_resource type="BoxShape3D" id="S20"]
 size = Vector3(0.7, 0.9, 0.7)
 
 [sub_resource type="BoxMesh" id="M20"]
-material = SubResource("Wood")
+material = ExtResource("m_timber")
 size = Vector3(0.7, 0.9, 0.7)
+
+[sub_resource type="BoxMesh" id="BracketArm"]
+material = ExtResource("m_iron")
+size = Vector3(0.06, 0.05, 0.34)
+
+[sub_resource type="BoxMesh" id="BracketBand"]
+material = ExtResource("m_iron")
+size = Vector3(0.14, 0.05, 0.14)
+
+[sub_resource type="BoxMesh" id="BracketPlate"]
+material = ExtResource("m_iron")
+size = Vector3(0.22, 0.3, 0.04)
+
+[sub_resource type="BoxShape3D" id="SFront"]
+size = Vector3(40, 4, 0.6)
+
+[sub_resource type="BoxMesh" id="MFront"]
+material = SubResource("Plaster")
+size = Vector3(40, 4, 0.6)
+
+[sub_resource type="BoxShape3D" id="DShape_Cart"]
+size = Vector3(2.0, 0.9, 1.1)
+
+[sub_resource type="BoxShape3D" id="DShape_Boards"]
+size = Vector3(0.8, 1.4, 0.34)
+
+[sub_resource type="BoxShape3D" id="DShape_LowWallE"]
+size = Vector3(2.2, 0.6, 0.52)
+
+[sub_resource type="BoxShape3D" id="DShape_Sacks"]
+size = Vector3(0.9, 1.0, 1.0)
+
+[sub_resource type="BoxShape3D" id="DShape_SackOne"]
+size = Vector3(0.46, 0.65, 0.44)
+
+[sub_resource type="BoxShape3D" id="DShape_Firewood"]
+size = Vector3(2.3, 1.25, 0.6)
+
+[sub_resource type="BoxShape3D" id="DShape_Hurdle"]
+size = Vector3(2.0, 1.0, 0.1)
+
+[sub_resource type="BoxShape3D" id="DShape_Trough"]
+size = Vector3(1.9, 0.8, 0.6)
+
+[sub_resource type="BoxShape3D" id="DShape_Wheelbarrow"]
+size = Vector3(1.4, 0.7, 0.7)
+
+[sub_resource type="BoxShape3D" id="DShape_Planks"]
+size = Vector3(2.0, 0.32, 0.34)
 
 [node name="CombatArena" type="Node3D"]
 script = ExtResource("1")
@@ -445,6 +543,342 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
 
 [node name="PostNear" parent="Posts" instance=ExtResource("3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -1.5)
+
+
+[node name="FrontWall" type="StaticBody3D" parent="Boxes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 19.7)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "STONE"
+
+[node name="Shape" type="CollisionShape3D" parent="Boxes/FrontWall"]
+shape = SubResource("SFront")
+
+[node name="Mesh" type="MeshInstance3D" parent="Boxes/FrontWall"]
+mesh = SubResource("MFront")
+
+[node name="MoonFill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.25, -0.433, 0, 0.866, 0.5, 0.5, -0.433, 0.75, 0, 12, 0)
+light_color = Color(0.55, 0.66, 0.92, 1)
+light_energy = 0.65
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 50.0
+
+
+[node name="Dressing" type="Node3D" parent="."]
+
+[node name="Cart" parent="Dressing" instance=ExtResource("d_cart_broken")]
+transform = Transform3D(0.99756, 0, -0.06976, 0, 1, 0, 0.06976, 0, 0.99756, -9.0, 0.0, -13.1)
+
+[node name="CartBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.99756, 0, -0.06976, 0, 1, 0, 0.06976, 0, 0.99756, -9.0, 0.45, -13.1)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/CartBody"]
+shape = SubResource("DShape_Cart")
+
+[node name="Boards" parent="Dressing" instance=ExtResource("d_boards_leaning")]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, -1.0, 0.0, -13.75)
+
+[node name="BoardsBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, -1.0, 0.7, -13.75)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/BoardsBody"]
+shape = SubResource("DShape_Boards")
+
+[node name="LogPile" parent="Dressing" instance=ExtResource("d_log_pile")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 7.5, 0.0, -13.6)
+
+[node name="LowWallE" parent="Dressing" instance=ExtResource("d_low_wall")]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 16.8, 0.0, -13.3)
+
+[node name="LowWallEBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 16.8, 0.3, -13.3)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/LowWallEBody"]
+shape = SubResource("DShape_LowWallE")
+
+[node name="Sacks" parent="Dressing" instance=ExtResource("d_sacks")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -18.8, 0.0, 4.5)
+
+[node name="SacksBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -18.8, 0.5, 4.5)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/SacksBody"]
+shape = SubResource("DShape_Sacks")
+
+[node name="SackOne" parent="Dressing" instance=ExtResource("d_sack_one")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -18.9, 0.0, -6.8)
+
+[node name="SackOneBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -18.9, 0.325, -6.8)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/SackOneBody"]
+shape = SubResource("DShape_SackOne")
+
+[node name="Firewood" parent="Dressing" instance=ExtResource("d_firewood_stack_big")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -19.0, 0.0, -2.5)
+
+[node name="FirewoodBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -19.0, 0.625, -2.5)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/FirewoodBody"]
+shape = SubResource("DShape_Firewood")
+
+[node name="Hurdle" parent="Dressing" instance=ExtResource("d_hurdle")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -19.0, 0.0, 11.0)
+
+[node name="HurdleBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, -19.0, 0.5, 11.0)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/HurdleBody"]
+shape = SubResource("DShape_Hurdle")
+
+[node name="Midden" parent="Dressing" instance=ExtResource("d_midden")]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, -17.0, 0.0, 14.0)
+
+[node name="Rubble" parent="Dressing" instance=ExtResource("d_rubble")]
+transform = Transform3D(0.86603, 0, -0.5, 0, 1, 0, 0.5, 0, 0.86603, -18.0, 0.0, 0.6)
+
+[node name="Trough" parent="Dressing" instance=ExtResource("d_trough")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 18.8, 0.0, 6.0)
+
+[node name="TroughBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 18.8, 0.4, 6.0)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/TroughBody"]
+shape = SubResource("DShape_Trough")
+
+[node name="Wheelbarrow" parent="Dressing" instance=ExtResource("d_wheelbarrow")]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, 18.4, 0.0, -11.0)
+
+[node name="WheelbarrowBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.34202, 0, -0.93969, 0, 1, 0, 0.93969, 0, 0.34202, 18.4, 0.35, -11.0)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/WheelbarrowBody"]
+shape = SubResource("DShape_Wheelbarrow")
+
+[node name="Planks" parent="Dressing" instance=ExtResource("d_plank_stack")]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 18.7, 0.0, -2.5)
+
+[node name="PlanksBody" type="StaticBody3D" parent="Dressing"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 18.7, 0.16, -2.5)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "WOOD"
+
+[node name="Shape" type="CollisionShape3D" parent="Dressing/PlanksBody"]
+shape = SubResource("DShape_Planks")
+
+[node name="MudEdge" type="Node3D" parent="."]
+
+[node name="Mud0" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(0.0, 0, -2.0, 0, 2.0, 0, 2.0, 0, 0.0, -10.4, 0.012, 3.0)
+
+[node name="Mud1" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(0.3126, 0, -1.7727, 0, 1.8, 0, 1.7727, 0, 0.3126, -3.6, 0.012, 2.2)
+
+[node name="Mud2" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(2.6, 0, -0.0, 0, 2.6, 0, 0.0, 0, 2.6, -7.0, 0.012, 6.1)
+
+[node name="Mud3" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(-2.4, 0, -0.0, 0, 2.4, 0, 0.0, 0, -2.4, -7.0, 0.012, -0.1)
+
+[node name="Mud4" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(1.0725, 0, -0.8999, 0, 1.4, 0, 0.8999, 0, 1.0725, -10.2, 0.012, 5.7)
+
+[node name="Mud5" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(-0.8999, 0, -1.0725, 0, 1.4, 0, 1.0725, 0, -0.8999, -3.9, 0.012, -0.1)
+
+[node name="Mud6" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(1.1276, 0, -0.4104, 0, 1.2, 0, 0.4104, 0, 1.1276, -10.1, 0.012, 0.3)
+
+[node name="Mud7" parent="MudEdge" instance=ExtResource("puddle")]
+transform = Transform3D(0.4104, 0, -1.1276, 0, 1.2, 0, 1.1276, 0, 0.4104, -3.8, 0.012, 5.8)
+
+[node name="WallTorches" type="Node3D" parent="."]
+
+[node name="TorchWest" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0.0, 5.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchWest"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchWest"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchWest"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchWest"]
+transform = Transform3D(0.95106, -0.30902, 0.0, 0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, 0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchWest/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchWest/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchEast" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 0.0, -2.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchEast"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchEast"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchEast"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, -0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchEast"]
+transform = Transform3D(0.95106, 0.30902, 0.0, -0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, -0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchEast/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchEast/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchBack" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 0.0, -14.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchBack"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 2.0, 0.02)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchBack"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 1.9, 0.17)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchBack"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.0, 1.9, 0.3)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchBack"]
+transform = Transform3D(1.0, 0.0, 0.0, 0.0, 0.95106, 0.30902, 0.0, -0.30902, 0.95106, 0.0, 1.9, 0.3)
+
+[node name="Mesh" parent="WallTorches/TorchBack/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchBack/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchWestFront" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0.0, 13.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.95106, -0.30902, 0.0, 0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, 0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchWestFront/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchWestFront/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchEastFront" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 0.0, 12.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, -0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.95106, 0.30902, 0.0, -0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, -0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchEastFront/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchEastFront/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
 
 [node name="PlayerSpawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
