@@ -8,9 +8,10 @@ const INTERIOR: Array[String] = ["mat_planks", "mat_plaster", "mat_timber", "mat
 
 func _param(mat: ShaderMaterial, key: StringName, fallback: float) -> float:
 	var v: Variant = mat.get_shader_parameter(key)
-	if v == null:
-		return fallback
-	return float(v)
+	if v is float:
+		var out: float = v
+		return out
+	return fallback
 
 
 func test_interior_materials_have_no_puddles() -> void:
