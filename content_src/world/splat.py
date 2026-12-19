@@ -92,6 +92,68 @@ def ctl_map(res, slope, edge, half_w):
     return out
 
 
+DOOR_YARD_RADIUS = 3.2
+
+
+def worn_earth(res):
+    """Worn ground (0..1): a ragged apron round the cobble square, lane mouths, and a doorstep on the road side
+    of every house (R2-T). The edge is noisy, never a clean circle."""
+    X, Z = hb.XX, hb.ZZ
+    n1 = hb.fbm(hb.SEED + 51, X, Z, 5.0, 2)
+    n2 = hb.fbm(hb.SEED + 52, X, Z, 2.2, 2)
+    wear = np.zeros_like(X)
+    # Apron round the square: starts at the cobble edge, 2..4 m wide, ragged.
+    d = np.hypot(X, Z)
+    reach = SQUARE_COBBLE_RADIUS + 3.0 + 1.4 * n1 + 0.5 * n2
+    apron = 1.0 - hb.smoothstep(SQUARE_COBBLE_RADIUS + 0.5, reach + 1.2, d)
+    wear = np.maximum(wear, apron * (0.85 + 0.15 * n2))
+    # Same round the churchyard.
+    dc = np.hypot(X - CHURCHYARD_CENTRE[0], Z - CHURCHYARD_CENTRE[1])
+    reach_c = CHURCHYARD_RADIUS + 2.6 + 1.2 * n1
+    wear = np.maximum(wear, (1.0 - hb.smoothstep(CHURCHYARD_RADIUS + 0.5, reach_c + 1.0, dc)) * 0.8)
+    spots = []
+    # Lane mouths: both ends of every lane.
+    for road in res["roads"]:
+        if road["id"].startswith("lane_"):
+            spots.append((road["points"][0][0], road["points"][0][1], 5.0))
+            spots.append((road["points"][-1][0], road["points"][-1][1], 4.0))
+    # Doorsteps: the footprint edge midpoint that faces the nearest road, lane or the square.
+    feet = hb.load_feet()
+    pts_all = []
+    for road in res["roads"]:
+        if road["id"] == "south_road" or road["id"].startswith("lane_"):
+            pts_all.append(hb.catmull(road["points"], 2.0))
+    pts_all.append(np.array([[0.0, 0.0]]))
+    pts_all = np.vstack(pts_all)
+    for poi in res["pois"]:
+        foot = feet.get(poi["id"])
+        if foot is None or poi["id"] in ("poi_square", "poi_crossroads"):
+            continue
+        a = math.radians(float(poi.get("yaw", 0.0)))
+        cx, cz = (foot["x0"] + foot["x1"]) * 0.5, (foot["z0"] + foot["z1"]) * 0.5
+        ca, sa = math.cos(a), math.sin(a)
+        wx = poi["x"] + cx * ca + cz * sa
+        wz = poi["z"] - cx * sa + cz * ca
+        k = int(np.argmin(np.hypot(pts_all[:, 0] - wx, pts_all[:, 1] - wz)))
+        dx, dz = pts_all[k, 0] - wx, pts_all[k, 1] - wz
+        ln = math.hypot(dx, dz)
+        if ln < 1e-6:
+            continue
+        # Distance from the centre to the footprint edge along that direction (rotate into the local frame).
+        lx = dx * ca - dz * sa
+        lz = dx * sa + dz * ca
+        ex = (foot["x1"] - foot["x0"]) * 0.5
+        ez = (foot["z1"] - foot["z0"]) * 0.5
+        t = min(ex / max(abs(lx), 1e-6) * ln, ez / max(abs(lz), 1e-6) * ln) + 0.8
+        t = min(t, ln)
+        spots.append((wx + dx / ln * t, wz + dz / ln * t, DOOR_YARD_RADIUS))
+    for sx, sz, rad in spots:
+        dd = np.hypot(X - sx, Z - sz)
+        rr = rad + 1.2 * n1 + 0.5 * n2
+        wear = np.maximum(wear, (1.0 - hb.smoothstep(rr * 0.45, rr, dd)) * 0.9)
+    return np.clip(wear, 0.0, 1.0)
+
+
 def weights(res, edge):
     h = res["height"].astype(np.float64)
     masks = res["masks"]
@@ -101,14 +163,17 @@ def weights(res, edge):
 
     village = 1.0 - hb.smoothstep(VILLAGE_RADIUS - 15.0, VILLAGE_RADIUS + 15.0, r)
     track = 1.0 - hb.smoothstep(-0.3, 1.0, edge)                  # the whole width of every road and lane
-    mud = np.maximum.reduce([village * 0.18, track, masks["poi"] * 0.55])
+    wear = worn_earth(res)
+    mud = np.maximum.reduce([village * 0.18, track, masks["poi"] * 0.55, wear * 0.9])
     forest = 1.0 - mud
     rock = hb.smoothstep(ROCK_SLOPE_LOW, ROCK_SLOPE_HIGH, slope)
     rock = np.maximum(rock, hb.smoothstep(110.0, 230.0, h) * 0.6)
     mud *= 1.0 - rock
     forest *= 1.0 - rock
-    cobble = np.maximum(disc(0.0, 0.0, SQUARE_COBBLE_RADIUS, 3.0),
-                        disc(CHURCHYARD_CENTRE[0], CHURCHYARD_CENTRE[1], CHURCHYARD_RADIUS, 3.0))
+    # The cobble edge is ragged too: a stone or two missing, a little spill into the apron.
+    rag = 1.1 * hb.fbm(hb.SEED + 53, hb.XX, hb.ZZ, 4.0, 2)
+    cobble = np.maximum(disc(0.0, 0.0, SQUARE_COBBLE_RADIUS + rag, 2.0),
+                        disc(CHURCHYARD_CENTRE[0], CHURCHYARD_CENTRE[1], CHURCHYARD_RADIUS + rag, 2.0))
     mud *= 1.0 - cobble
     forest *= 1.0 - cobble
     rock *= 1.0 - cobble

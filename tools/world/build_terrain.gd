@@ -33,12 +33,12 @@ const SLICE_RECT_SEGMENTS: Array[Vector4] = [
 
 const BACKDROP_HEIGHTS: String = "res://content_src/world/out/backdrop.r32"
 const BACKDROP_COLOURS: String = "res://content_src/world/out/backdrop_col.png"
-const BACKDROP_N: int = 257            # samples per side, 16 m apart, x and z from -2048 to 2048
-const BACKDROP_STEP: float = 16.0
+const BACKDROP_N: int = 513            # samples per side, 8 m apart, x and z from -2048 to 2048
+const BACKDROP_STEP: float = 8.0
 const BACKDROP_HALF: float = 2048.0
-const BACKDROP_NEAR_HALF: int = 48     # cells (of 16 m) of the fine ring: 768 m
-const BACKDROP_FAR_STRIDE: int = 4     # the far ring is 64 m
-const BACKDROP_TILE_M: float = 380.0   # metres per tile of the canopy detail texture
+const BACKDROP_NEAR_HALF: int = 96     # samples (of 8 m) of the near ring: 768 m, 16 m cells
+const BACKDROP_MID_HALF: int = 160     # the middle ring reaches 1280 m, 32 m cells
+const BACKDROP_ROCK_SHADER: String = "res://src/world/backdrop_rock.gdshader"
 
 var _field: HeightField
 var _backdrop_heights: PackedFloat32Array = PackedFloat32Array()
@@ -453,43 +453,9 @@ func _backdrop_ring(stride: int, outer: int, inner: int, skirt: float) -> ArrayM
 	return mesh
 
 
-## A seamless dark canopy mottle: tree crowns and clumps, mean about 0.75. Multiplies the vertex colours.
-func _canopy_texture() -> ImageTexture:
-	var size: int = 256
-	var crowns: FastNoiseLite = FastNoiseLite.new()
-	crowns.noise_type = FastNoiseLite.TYPE_CELLULAR
-	crowns.frequency = 0.07
-	crowns.seed = 4411
-	crowns.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
-	var clumps: FastNoiseLite = FastNoiseLite.new()
-	clumps.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	clumps.frequency = 0.012
-	clumps.fractal_octaves = 4
-	clumps.seed = 902
-	var a: Image = crowns.get_seamless_image(size, size, false, false, 0.2, true)
-	var b: Image = clumps.get_seamless_image(size, size, false, false, 0.2, true)
-	var img: Image = Image.create(size, size, false, Image.FORMAT_RGB8)
-	for y: int in range(size):
-		for x: int in range(size):
-			var crown: float = a.get_pixel(x, y).r
-			var clump: float = b.get_pixel(x, y).r
-			var v: float = clampf(0.50 + 0.55 * (1.0 - crown) * 0.5 + 0.40 * clump - 0.12, 0.2, 1.0)
-			img.set_pixel(x, y, Color(v, v, v))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
-func _backdrop_material() -> StandardMaterial3D:
-	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.albedo_texture = _canopy_texture()
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE / BACKDROP_TILE_M
-	m.roughness = 1.0
-	m.metallic_specular = 0.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+func _backdrop_material() -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load(BACKDROP_ROCK_SHADER) as Shader
 	return m
 
 
@@ -512,10 +478,11 @@ func _add_backdrop(root: Node3D) -> void:
 	if _backdrop_nodes.is_empty():
 		if not _load_backdrop():
 			return
-		var material: StandardMaterial3D = _backdrop_material()
+		var material: ShaderMaterial = _backdrop_material()
 		var specs: Array[Dictionary] = [
-			{"name": "BackdropNear", "stride": 1, "outer": BACKDROP_NEAR_HALF, "inner": 0, "skirt": 30.0},
-			{"name": "BackdropFar", "stride": BACKDROP_FAR_STRIDE, "outer": (BACKDROP_N - 1) / 2, "inner": BACKDROP_NEAR_HALF, "skirt": 120.0},
+			{"name": "BackdropNear", "stride": 2, "outer": BACKDROP_NEAR_HALF, "inner": 0, "skirt": 30.0},
+			{"name": "BackdropMid", "stride": 4, "outer": BACKDROP_MID_HALF, "inner": BACKDROP_NEAR_HALF, "skirt": 60.0},
+			{"name": "BackdropFar", "stride": 8, "outer": (BACKDROP_N - 1) / 2, "inner": BACKDROP_MID_HALF, "skirt": 120.0},
 		]
 		for spec: Dictionary in specs:
 			var stride: int = spec["stride"]
