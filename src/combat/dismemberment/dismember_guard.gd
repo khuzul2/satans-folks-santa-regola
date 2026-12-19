@@ -63,15 +63,21 @@ static func live_limbs() -> Array[SeveredLimb]:
 
 ## Frees every live limb now (tests, scene changes).
 static func clear() -> void:
-	for limb: SeveredLimb in _live.duplicate():
-		if is_instance_valid(limb):
-			limb.free_now()
+	# Iterate untyped: a limb freed elsewhere (its scene unloaded) cannot be assigned to a typed variable.
+	for v: Variant in _live.duplicate():
+		if is_instance_valid(v):
+			var o: Object = v
+			(o as SeveredLimb).free_now()
 	_live.clear()
 
 
 static func _purge() -> void:
 	var keep: Array[SeveredLimb] = []
-	for limb: SeveredLimb in _live:
-		if is_instance_valid(limb) and not limb.is_queued_for_deletion() and not limb.retiring:
+	for v: Variant in _live:
+		if not is_instance_valid(v):
+			continue
+		var o: Object = v
+		var limb: SeveredLimb = o as SeveredLimb
+		if not limb.is_queued_for_deletion() and not limb.retiring:
 			keep.append(limb)
 	_live = keep
