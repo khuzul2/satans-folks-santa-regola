@@ -9,6 +9,8 @@ var _hud: CanvasLayer
 
 func before_each() -> void:
 	_tree = Engine.get_main_loop() as SceneTree
+	# A fresh run: an earlier test in this worker may have left Soul effects (Ire) or wounds behind.
+	Game.new_game(1)
 	Game.state.player.wound_points = 0
 	Game.state.player.bleed_out_left_s = 0.0
 	_hud = (load(HUD) as PackedScene).instantiate() as CanvasLayer
