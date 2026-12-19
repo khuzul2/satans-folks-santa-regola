@@ -1,13 +1,20 @@
-[gd_scene format=3]
+[gd_scene format=4]
 
-[ext_resource type="Material" path="res://scenes/world/props/dressing/mat_dressing_web.tres" id="1_web"]
+[ext_resource type="Material" path="res://scenes/world/props/dressing/mat_dressing_web.tres" id="1_ljrfr"]
 
-[sub_resource type="QuadMesh" id="QuadMesh_web"]
-material = ExtResource("1_web")
-size = Vector2(0.7, 0.7)
-center_offset = Vector3(0.35, -0.35, 0)
+[sub_resource type="ArrayMesh" id="ArrayMesh_1oxq1"]
+_surfaces = [{
+"aabb": AABB(0, -0.7, 0, 0.7, 0.7, 1e-05),
+"attribute_data": PackedByteArray("AAAAAAAAAAAAAIA/AAAAAAAAgD8AAIA/AAAAAAAAAAAAAIA/AACAPwAAAAAAAIA/"),
+"format": 34359738391,
+"material": ExtResource("1_ljrfr"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 6,
+"vertex_data": PackedByteArray("AAAAAAAAAAAAAAAAMzMzPwAAAAAAAAAAMzMzPzMzM78AAAAAAAAAAAAAAAAAAAAAMzMzPzMzM78AAAAAAAAAADMzM78AAAAA/3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+/")
+}]
 
-[node name="WebCorner" type="Node3D"]
+[node name="WebCorner" type="Node3D" unique_id=1738194280]
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-mesh = SubResource("QuadMesh_web")
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1593529421]
+mesh = SubResource("ArrayMesh_1oxq1")
