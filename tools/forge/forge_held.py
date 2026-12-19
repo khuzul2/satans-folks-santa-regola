@@ -97,7 +97,8 @@ def build_library(rec: dict) -> dict:
         body_length = round(max(hi2[i] - lo2[i] for i in range(3)), 4)          # the AD length is the item without its flame
         fp = xf @ flame_top
         pos = Vector((fp.x, fp.y, hi2.z - extra["height"] * s * 0.55))
-        obj = add_flame(obj, pos, extra["radius"] * s, extra["height"] * s)
+        if not extra.get("no_geometry"):          # M2-U: the torch flame is particles (scenes/props/held/torch_flame.gd), only the marker stays
+            obj = add_flame(obj, pos, extra["radius"] * s, extra["height"] * s)
         markers["flame"] = pos + Vector((0, 0, extra["height"] * s * 0.45))
     fc.box_uv(obj)
     origin = markers["grip_main"].copy()

@@ -1,8 +1,13 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/ai/combat_actor.gd" id="1"]
 [ext_resource type="Script" path="res://src/combat/dismemberment/dismemberment.gd" id="3"]
 [ext_resource type="PackedScene" path="res://assets/forged/characters/en_watchman/en_watchman.glb" id="2"]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/hand_lantern.glb" id="4"]
+[ext_resource type="PackedScene" path="res://assets/forged/held/hand_bell.glb" id="5"]
+[ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="6"]
+[ext_resource type="Material" path="res://assets/forged/materials/held/mat_held_steel.tres" id="7"]
 
 [sub_resource type="CapsuleShape3D" id="Shape"]
 radius = 0.34
@@ -31,3 +36,37 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 [node name="Dismemberment" type="Node" parent="."]
 script = ExtResource("3")
+
+[node name="HipLantern" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D"]
+bone_name = "pelvis"
+
+[node name="Hang" type="Node3D" parent="Model/Armature/Skeleton3D/HipLantern"]
+transform = Transform3D(1, 0, 0, 0, 0.95947, 0.28183, 0, -0.28183, 0.95947, 0.27, 0.0457, 0.0105)
+
+[node name="Lantern" parent="Model/Armature/Skeleton3D/HipLantern/Hang" instance=ExtResource("4")]
+
+[node name="hand_lantern" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="0"]
+surface_material_override/1 = ExtResource("7")
+
+[node name="Flame" type="OmniLight3D" parent="Model/Armature/Skeleton3D/HipLantern/Hang" groups=["lamp"]]
+position = Vector3(0, -0.1244, 0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 1.1
+omni_range = 3.0
+omni_attenuation = 1.6
+shadow_enabled = false
+script = ExtResource("6")
+base_energy = 1.1
+flicker_depth = 0.15
+flicker_hz = 5.0
+
+[node name="BeltBell" type="BoneAttachment3D" parent="Model/Armature/Skeleton3D"]
+bone_name = "pelvis"
+
+[node name="Hang" type="Node3D" parent="Model/Armature/Skeleton3D/BeltBell"]
+transform = Transform3D(1, 0, 0, 0, 0.95947, 0.28183, 0, -0.28183, 0.95947, -0.25, 0.0373, -0.0182)
+
+[node name="Bell" parent="Model/Armature/Skeleton3D/BeltBell/Hang" instance=ExtResource("5")]
+
+[editable path="Model"]
+[editable path="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern"]

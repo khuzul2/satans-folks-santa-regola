@@ -1,0 +1,41 @@
+{
+  "mat_held_rust": {
+    "slot": "held_rust",
+    "target_albedo_srgb": [
+      0.3,
+      0.236,
+      0.2
+    ],
+    "tint": [
+      0.4857,
+      0.416,
+      0.4331
+    ]
+  },
+  "mat_held_steel": {
+    "slot": "held_iron",
+    "target_albedo_srgb": [
+      0.22,
+      0.214,
+      0.198
+    ],
+    "tint": [
+      0.485,
+      0.4344,
+      0.3719
+    ]
+  },
+  "mat_held_wood": {
+    "slot": "held_timber",
+    "target_albedo_srgb": [
+      0.19,
+      0.15,
+      0.118
+    ],
+    "tint": [
+      0.4986,
+      0.428,
+      0.3771
+    ]
+  }
+}

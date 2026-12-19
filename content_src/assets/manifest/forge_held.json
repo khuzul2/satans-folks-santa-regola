@@ -178,6 +178,18 @@
         "assets/forged/fp_arms/fp_arms.glb",
         "assets/forged/fp_arms/fp_arms.json"
       ]
+    },
+    {
+      "id": "held_materials_m2u",
+      "source": "made",
+      "script": "tools/import/held_materials.py",
+      "recipe": "M2-U: dark pitted steel, rust and greasy wood master_world materials (tint solved from the painted tex_iron/tex_rust/tex_timber sets), external-material remap in the held .glb.import files",
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/materials/held/mat_held_steel.tres",
+        "assets/forged/materials/held/mat_held_rust.tres",
+        "assets/forged/materials/held/mat_held_wood.tres"
+      ]
     }
   ]
 }

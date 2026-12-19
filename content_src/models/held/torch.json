@@ -25,7 +25,8 @@
       0.37
     ],
     "radius": 0.04,
-    "height": 0.16
+    "height": 0.16,
+    "no_geometry": true
   },
   "drop_polys": {
     "axis": 1,

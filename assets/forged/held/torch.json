@@ -4,7 +4,7 @@
   "bounds": {
     "max": [
       0.1118,
-      0.5581,
+      0.4861,
       0.1311
     ],
     "min": [
@@ -14,12 +14,12 @@
     ],
     "size": [
       0.2231,
-      0.7201,
+      0.6481,
       0.2234
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 97532,
+  "bytes": 87540,
   "file": "assets/forged/held/torch.glb",
   "id": "torch",
   "kind": "library",
@@ -40,8 +40,7 @@
     ]
   },
   "materials": [
-    "held_iron",
-    "held_flame"
+    "held_iron"
   ],
   "scale": 1.0,
   "source": "quaternius-fantasy-props-megakit/torch-metal",
@@ -52,6 +51,6 @@
   ],
   "target_length_m": 0.65,
   "tolerance_pct": 3.0,
-  "triangles": 882,
+  "triangles": 852,
   "units": "metres, Y up, forward -Z (Godot)"
 }
