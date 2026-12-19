@@ -145,8 +145,12 @@ func _physics_process(delta: float) -> void:
 	if state_id != PlayerFsm.Id.DOWN:
 		ire.tick(delta, cmd.is_pressed(InputActions.CEDE))
 		execution.tick()
-		if cmd.is_pressed(PlayerExecution.ACTION) and execution.can_start():
-			request_state(PlayerFsm.Id.EXECUTE)
+		if input.buffer.has(PlayerExecution.ACTION):
+			if execution.can_start():
+				if request_state(PlayerFsm.Id.EXECUTE):
+					input.buffer.consume(PlayerExecution.ACTION)
+			elif state_id == PlayerFsm.Id.FREE or state_id == PlayerFsm.Id.BLOCK:
+				input.buffer.consume(PlayerExecution.ACTION)      # a plain refused press is not kept; only a busy moment (a shove, a swing) carries it
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),

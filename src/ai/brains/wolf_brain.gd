@@ -7,6 +7,7 @@ extends Brain
 static var _ring_clock: float = 0.0
 static var _ring_frame: int = -1
 
+var _torch_armed: bool = false
 var _torch_left_s: float = -1.0
 var _torch_off_s: float = 0.0
 
@@ -112,15 +113,17 @@ func _torch_hold(delta: float) -> bool:
 		_torch_off_s += delta
 		if _torch_off_s > 3.0:
 			_torch_left_s = -1.0
+			_torch_armed = false
 		return false
 	_torch_off_s = 0.0
-	if _torch_left_s < 0.0:
+	if not _torch_armed:
 		if _dist() > arch.torch_hold_m + 2.0:
 			return false
 		_torch_left_s = arch.torch_hold_s
+		_torch_armed = true
 	if _torch_left_s <= 0.0:
-		return false
-	_torch_left_s -= delta
+		return false       # the hold is spent: the wolf attacks (it is re-armed only after 3 s without light)
+	_torch_left_s = maxf(_torch_left_s - delta, 0.0)
 	var to: Vector3 = actor.global_position - t.global_position
 	to.y = 0.0
 	var d: float = to.length()

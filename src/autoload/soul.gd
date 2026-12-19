@@ -41,6 +41,7 @@ var _pending: Dictionary = {}            # {"sin": int, "ctx": CedeContext} prov
 var _check: Dictionary = {}              # {"sin", "ctx", "elapsed", "outside"} while a check runs
 var _last_tier: Enums.WoundTier = Enums.WoundTier.UNHURT
 var _offered: bool = false
+var _held_s: float = 0.0                 # real seconds that passed while the world clock was held (see effect_seconds)
 
 
 func _ready() -> void:
@@ -50,7 +51,9 @@ func _ready() -> void:
 	Bus.dialogue_ended.connect(_on_dialogue_ended)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if Clock.is_held():
+		_held_s += delta
 	update_effects()
 
 
@@ -59,6 +62,13 @@ func _process(_delta: float) -> void:
 ## World seconds since 05:00 of day 0.
 func world_seconds() -> float:
 	return ClockRules.absolute_seconds(Clock.day(), Clock.now_hours(), Clock.tuning)
+
+
+## The time the effect windows run on: world seconds plus the real seconds the clock spent held (the combat yard, the
+## Dream, the last night). Effects that last seconds of combat (Ire 12 s) must end in real time even then; the
+## game-hour data (`last_ceded`, deeds, `temptation_ready_at`) stays on the clock.
+func effect_seconds() -> float:
+	return world_seconds() + _held_s
 
 
 func _run() -> RunState:
@@ -190,7 +200,7 @@ func cede(sin_id: Enums.Sin, context: CedeContext, forced: bool = false) -> Cede
 		Log.info(&"soul", &"surrender", {"sin": int(sin_id), "forced": forced})
 		Game.end_run(Enums.RunEnd.SURRENDER)
 		return r
-	var now: float = world_seconds()
+	var now: float = effect_seconds()
 	var new_level: int = SinRules.add_cede(level, sin_tuning)
 	run.last_ceded[int(sin_id)] = Clock.absolute_hours()
 	var situation: Enums.CedeSituation = context.situation
@@ -307,7 +317,7 @@ func withdraw_cede() -> void:
 
 ## Ids of the Cede effects that run now.
 func active_effects() -> Array[StringName]:
-	return CedeRules.active_ids(_typed_windows(), world_seconds())
+	return CedeRules.active_ids(_typed_windows(), effect_seconds())
 
 
 func is_effect_active(effect_id: StringName) -> bool:
@@ -320,7 +330,7 @@ func is_in_ire() -> bool:
 
 ## Seconds left of a timed effect, 0 when it is not running or has no end.
 func effect_time_left(effect_id: StringName) -> float:
-	var now: float = world_seconds()
+	var now: float = effect_seconds()
 	for w: Dictionary in _typed_windows():
 		if str(w["id"]) == String(effect_id) and CedeRules.is_active(w, now):
 			var ends: float = w["ends_at"]
@@ -342,7 +352,7 @@ func consume_effect(effect_id: StringName) -> bool:
 ## Drops windows that are over and announces effects that began or ended. Called each frame.
 func update_effects() -> void:
 	var run: RunState = _run()
-	var now: float = world_seconds()
+	var now: float = effect_seconds()
 	var keep: Array[Dictionary] = []
 	for w: Dictionary in run.effects:
 		if _is_pending(w) or not CedeRules.is_expired(w, now):

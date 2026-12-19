@@ -4,6 +4,12 @@ extends RefCounted
 
 var window_s: float = 0.15
 var _left: Dictionary[StringName, float] = {}
+var _windows: Dictionary[StringName, float] = {}     # per-action window, when it differs from window_s
+
+
+## A longer (or shorter) memory for one action.
+func set_window(action: StringName, seconds: float) -> void:
+	_windows[action] = seconds
 
 
 func _init(window: float = 0.15) -> void:
@@ -18,7 +24,7 @@ func ingest(cmd: PlayerCommand, delta: float) -> void:
 		else:
 			_left[a] = t
 	for a: StringName in cmd.pressed:
-		_left[a] = window_s
+		_left[a] = _windows[a] if _windows.has(a) else window_s
 
 
 func has(action: StringName) -> bool:

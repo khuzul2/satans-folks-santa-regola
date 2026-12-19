@@ -33,6 +33,7 @@ func setup(t: PlayerTuning) -> void:
 		exe.physical_keycode = KEY_R
 		InputMap.action_add_event(PlayerExecution.ACTION, exe)
 	buffer.window_s = t.input_buffer_s
+	buffer.set_window(PlayerExecution.ACTION, t.execute_buffer_s)
 
 
 func _unhandled_input(event: InputEvent) -> void:

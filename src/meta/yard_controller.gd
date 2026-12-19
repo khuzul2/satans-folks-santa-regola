@@ -24,6 +24,11 @@ var last_fight: StringName = &""
 var _restart_left_s: float = -1.0
 
 
+## True from the player's fall until the yard has been rebuilt.
+func is_dying() -> bool:
+	return _restart_left_s >= 0.0
+
+
 func setup(p_arena: CombatArena, p_pause_menu: PauseMenu = null) -> void:
 	arena = p_arena
 	pause_menu = p_pause_menu

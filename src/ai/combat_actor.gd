@@ -588,8 +588,10 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var at: Vector3 = info.point if info.point != Vector3.ZERO else chest()
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
 	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
-	BloodFx.spawn_hit(at, normal, sev, kind, actor_def.age_group == Enums.AgeGroup.CHILD)
-	BloodFx.stain_at(model_root, at, sev)
+	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
+	BloodFx.spawn_hit(at, normal, sev, kind, child)
+	if not child:
+		BloodFx.stain_at(model_root, at, sev)       # GD 12.3: no blood close-ups on a child
 
 
 func _pain_cue() -> void:

@@ -47,7 +47,9 @@ const REACH_SAMPLES: int = 40
 var _riposte_blow: bool = false
 var _shove_probed: bool = false
 var _blend_len: float = 0.22
+const CHAIN_QUEUE_MAX: int = 2
 var _press_age: float = 0.0
+var _chain_queued: int = 0           # attack presses made during a swing wait for the chain window (combo buffer, at most two)
 var _hold_age: float = 0.0
 var _recover_t: float = 0.0
 var _since_end: float = 99.0
@@ -250,6 +252,8 @@ func cancel() -> void:
 ## One physics tick of an attack in progress. Returns the next FSM state or PlayerFsm.NO_CHANGE.
 func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	_press_age += delta
+	if cmd.is_pressed(InputActions.ATTACK) and _chain_queued < CHAIN_QUEUE_MAX and move != null and not move.next_moves.is_empty():
+		_chain_queued += 1
 	var attack_held: bool = cmd.is_held(InputActions.ATTACK)
 	# Cancels: dodge from anywhere in a recover, block from a recover.
 	if phase == Phase.RECOVER:
@@ -293,9 +297,10 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		Phase.RECOVER:
 			t_move += delta
 			_recover_t += delta
-			if _recover_t >= move.recover_s * feel.chain_open_frac and buffer.has(InputActions.ATTACK) \
+			if _recover_t >= move.recover_s * feel.chain_open_frac and (buffer.has(InputActions.ATTACK) or _chain_queued > 0) \
 					and not move.next_moves.is_empty() and player.stamina.can_spend():
 				buffer.consume(InputActions.ATTACK)
+				_chain_queued = maxi(_chain_queued - 1, 0)
 				_press_age = 0.0
 				_hold_age = 0.0
 				_riposte_blow = false                       # the bonus is for the first blow only, not the chain
@@ -321,6 +326,7 @@ func _enter_active() -> void:
 
 func _finish(natural: bool) -> void:
 	phase = Phase.NONE
+	_chain_queued = 0
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
 	_since_end = 0.0
