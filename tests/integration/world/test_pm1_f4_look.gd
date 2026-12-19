@@ -111,7 +111,7 @@ func test_lantern_takes_its_numbers_from_the_tuning_and_wears_kit_materials() ->
 	var tuning: PlayerTuning = p.tuning
 	assert_almost(p.lantern.flame.base_energy, tuning.lantern_energy, 0.0001)
 	assert_almost(p.lantern.flame.omni_range, tuning.lantern_range, 0.001)
-	assert_true(tuning.lantern_raised_pos.x > 0.0, "hangs on the right")
+	assert_true(tuning.lantern_raised_pos.x < 0.0, "hangs on the left: the off hand holds the light (game-design.md 8.4)")
 	var kit: int = 0
 	var stack: Array[Node] = [p.lantern]
 	while not stack.is_empty():
