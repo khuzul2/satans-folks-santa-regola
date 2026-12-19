@@ -7,6 +7,7 @@ from __future__ import annotations
 import sys
 
 import common as C
+import make_combat
 
 OUT = C.ROOT / "content" / "audio"
 LIB = "res://assets/audio/library/"
@@ -66,6 +67,8 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     # --- creatures
     "cue_crow": (lib("crow", 3) + lib("raven", 3), "World", 0.0, 140.0, 0.08),
     "cue_dog_bark": (lib("dog", 3), "World", 0.0, 120.0, 0.06),
+    # --- combat (M2-14): table and files from make_combat.py; bus Combat, max_distance 0 = flat
+    **make_combat.cue_table(),
 }
 
 

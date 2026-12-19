@@ -4,6 +4,8 @@ extends Node
 ## allocated once in warm_up(); play() reuses a finished one, or steals the oldest when all are busy,
 ## so no node is ever created while the game runs. Variants of a cue never repeat back to back.
 
+const DEFAULT_CUTOFF_HZ: float = 5000.0      # AudioStreamPlayer3D's own distance filter; occlusion lowers it
+
 var tuning: AudioTuning
 var plays: int = 0
 var steals: int = 0
@@ -60,6 +62,7 @@ func play(cue: AudioCue, position: Vector3, stream: AudioStream = null, extra_db
 	p.unit_size = maxf(cue.max_distance * tuning.unit_size_ratio, 1.0)
 	var pv: float = cue.pitch_variation
 	p.pitch_scale = 1.0 + (Rng.stream(&"audio_pitch").randf_range(-pv, pv) if pv > 0.0 else 0.0)
+	p.attenuation_filter_cutoff_hz = DEFAULT_CUTOFF_HZ
 	p.global_position = position
 	p.play()
 	plays += 1

@@ -27,3 +27,15 @@ python tools/audio/measure.py        # also checks the library derivatives (beds
 python tools/audio/render_tg5.py     # 3-minute TG5 mix -> captures/tg5/ (not committed), uses content/audio/audio_tuning.tres
 ```
 Loop beds need `loop=true` in their `.import` (set for `bed_*` and the synth loops). Bells play through the `Bells` bus (valley echo + reverb).
+
+## Combat sounds (M2-14)
+
+```
+python tools/audio/make_combat.py     # 162 files -> assets/audio/combat/<cue>_<n>.ogg, manifest entries, content/audio/COMBAT_CUES.md
+python tools/audio/make_cues.py       # content/audio/cue_*.tres (merges make_combat.cue_table(): bus Combat)
+python tools/audio/render_combat.py C:/dev/sfsr-review/m2-14   # 60 s scripted fight, loudness and peaks, spectrogram sheets
+```
+Sources: recorded CC0 layers from `kenney-impact-sounds` (hits), `kenney-rpg-audio` (knife slices, cloth), `owlishmedia-sound-effects` (breaths),
+`pixelboy-western-fps-2d` (short cries) fetched by `tools/import/fetch_assets.py`; everything else is synthesised in `make_combat.py`
+(whooshes, bow and crossbow, blood, heartbeat, Ire surge, wolf and villager voices as formant placeholders). The cue list and the playback
+API (`Audio.play_cue`, `set_combat`, `combat_ping`, `set_heartbeat`) are in `content/audio/COMBAT_CUES.md`; the logic is in `src/audio/combat_audio.gd`.
