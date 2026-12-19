@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+
+[resource]
+resource_name = "mat_inn_straw"
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/tint = Color(0.5600, 0.4400, 0.2200, 1)
+shader_parameter/saturation = 1.0
+shader_parameter/roughness = 1.00
+shader_parameter/specular = 0.50
+shader_parameter/macro_variation = 0.25
+shader_parameter/grime_amount = 0.35
+shader_parameter/rough_floor = 0.9
