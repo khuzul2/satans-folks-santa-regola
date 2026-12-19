@@ -453,6 +453,10 @@ func _restyle_node(mmi: MultiMeshInstance3D) -> void:
 		if nm.begins_with(prefix):
 			_restyle_plant(mmi)
 			return
+	# the dressing field's MultiMeshes carry no species name: the kit plants are told by their mesh file
+	var mesh: Mesh = mmi.multimesh.mesh
+	if mesh != null and mesh.resource_path.contains("_nature_quaternius-stylized-nature-megakit_plant-"):
+		_restyle_plant(mmi)
 
 
 ## The kit's low plants (rosettes of broad leaves) keep their own albedo but lose the lime: same desaturating, darkening
@@ -461,7 +465,9 @@ func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
 	var mesh: Mesh = mmi.multimesh.mesh
 	if mesh == null or mesh.get_surface_count() == 0:
 		return
-	var src: BaseMaterial3D = mesh.surface_get_material(0) as BaseMaterial3D
+	var src_mat: Material = mesh.surface_get_material(0)
+	var src: BaseMaterial3D = src_mat as BaseMaterial3D
+	var src_sh: ShaderMaterial = src_mat as ShaderMaterial
 	var key: int = mesh.get_instance_id()
 	var mat: ShaderMaterial = null
 	if _plant_materials.has(key):
@@ -473,8 +479,12 @@ func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
 			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
 		if src != null:
 			mat.set_shader_parameter(&"tint", src.albedo_color)
-		mat.set_shader_parameter(&"saturation", 0.32)
-		mat.set_shader_parameter(&"value_gain", 0.5)
+		if src_sh != null:
+			var tex: Variant = src_sh.get_shader_parameter(&"albedo_tex")
+			if tex is Texture2D:
+				mat.set_shader_parameter(&"albedo_tex", tex)
+		mat.set_shader_parameter(&"saturation", 0.45)
+		mat.set_shader_parameter(&"value_gain", 0.7)
 		mat.set_shader_parameter(&"mesh_height", maxf(mesh.get_aabb().size.y, 0.05))
 		_plant_materials[key] = mat
 	mmi.material_override = mat
@@ -482,7 +492,7 @@ func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
 
 static func _find_fern_nodes(node: Node) -> Array[Node]:
 	var out: Array[Node] = []
-	if node is MultiMeshInstance3D and (node.name.begins_with("fern-") or node.name.begins_with("plant-")):
+	if node is MultiMeshInstance3D:
 		out.append(node)
 	for child: Node in node.get_children():
 		out.append_array(_find_fern_nodes(child))

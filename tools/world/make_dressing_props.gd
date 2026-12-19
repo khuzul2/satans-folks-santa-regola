@@ -92,6 +92,15 @@ func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 	_tris += 1
 
 
+## A triangle with an explicit normal (for faces whose winding must differ from the normal the cross product gives).
+func _tri_n(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	for p: Vector3 in [a, b, c]:
+		st.set_normal(n)
+		st.set_uv(_uv(p, n))
+		st.add_vertex(p)
+	_tris += 1
+
+
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
 	_tri(st, a, b, c)
 	_tri(st, a, c, d)
@@ -136,8 +145,9 @@ func cyl(mat: String, c: Vector3, r0: float, r1: float, h: float, rot: Vector3 =
 		var bot: Vector3 = c
 		for i: int in range(sides):
 			var k: int = (i + 1) % sides
-			_tri(st, top, ring1[k], ring1[i])
-			_tri(st, bot, ring0[i], ring0[k])
+			# PM1-R4-F: the caps wound the wrong way and were culled (firewood stacks showed hollow, black-and-white zigzag ends)
+			_tri_n(st, top, ring1[i], ring1[k], b * Vector3.UP)
+			_tri_n(st, bot, ring0[k], ring0[i], b * Vector3.DOWN)
 
 
 ## Lumpy ellipsoid blob centred at `c` with radii `r`.

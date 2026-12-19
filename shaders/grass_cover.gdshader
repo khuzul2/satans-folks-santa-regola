@@ -111,7 +111,7 @@ void vertex() {
 	sd *= 1.0 - smoothstep(0.25, 0.75, sw.b);
 	sd *= mix(1.0, verge, step(0.01, ctl.g));
 	sd *= mix(0.72, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
-	sd = mix(sd, 0.10 * sd, yard_k);
+	sd = mix(sd, 0.32 * sd, yard_k);
 	sd *= 1.0 - smoothstep(0.02, 0.3, cobble);
 	sd = mix(sd, 0.5 * sd, ring_k);
 	sd *= 1.0 - inside_k;

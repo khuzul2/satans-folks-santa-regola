@@ -24,7 +24,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("AAAAAHsULj7NzMw9PyaCPs3MzD2ZVy4/Myq5Ps3MzD3NzMw9AAAAAHsULj7NzMw9TRKiI83MzD0ZhkE/PyaCPs3MzD2ZVy4/AAAAAHsULj7NzMw9C+1/vs3MzD3q1ys/TRKiI83MzD0ZhkE/AAAAAHsULj7NzMw9Eyaivs3MzD3NzMw9C+1/vs3MzD3q1ys/AAAAAHsULj7NzMw9WWdLvs3MzD3qQrW+Eyaivs3MzD3NzMw9AAAAAHsULj7NzMw9F++tpM3MzD2or1a/WWdLvs3MzD3qQrW+AAAAAHsULj7NzMw9kiZtPs3MzD1R1Nu+F++tpM3MzD2or1a/AAAAAHsULj7NzMw9Myq5Ps3MzD3NzMw9kiZtPs3MzD1R1Nu+Myq5Ps3MzD3NzMw9PyaCPs3MzD2ZVy4/malFJJDC9TzNzMw9PyaCPs3MzD2ZVy4/TRKiI83MzD0ZhkE/vMQLJJDC9TzNzMw9TRKiI83MzD0ZhkE/C+1/vs3MzD3q1ys/8wZaCZDC9TzNzMw9C+1/vs3MzD3q1ys/Eyaivs3MzD3NzMw9vMQLpJDC9TzNzMw9Eyaivs3MzD3NzMw9WWdLvs3MzD3qQrW+malFpJDC9TzNzMw9WWdLvs3MzD3qQrW+F++tpM3MzD2or1a/vMQLpJDC9TzNzMw9F++tpM3MzD2or1a/kiZtPs3MzD1R1Nu+NoUjipDC9TzNzMw9kiZtPs3MzD1R1Nu+Myq5Ps3MzD3NzMw9vMQLJJDC9TzNzMw9JpQd6D3rnrUmlB3oPeuetSaUHeg96561iYN18Bf8C76Jg3XwF/wLvomDdfAX/Au+8nv+74f7O8Lye/7vh/s7wvJ7/u+H+zvCTmmn5tPolctOaafm0+iVy05pp+bT6JXLHWTe6dPolcsdZN7p0+iVyx1k3unT6JXL3mV27Uvs2cneZXbtS+zZyd5ldu1L7NnJ5JUD8hfxi7jklQPyF/GLuOSVA/IX8Yu43ZgI7D3rnrXdmAjsPeuetd2YCOw96561JpThFz3rnjUmlOEXPeueNSaU4Rc96541iYOJDxf8DD6Jg4kPF/wMPomDiQ8X/Aw+8nsAEIf7O0LyewAQh/s7QvJ7ABCH+ztCTmlXGdPolUtOaVcZ0+iVS05pVxnT6JVLHWQgFtPolUsdZCAW0+iVSx1kIBbT6JVL3mWIEkvs2UneZYgSS+zZSd5liBJL7NlJ5JX7DRfxizjklfsNF/GLOOSV+w0X8Ys43Zj2Ez3rnjXdmPYTPeueNd2Y9hM96541")
 }]
 
-[node name="GraveMound" type="Node3D" unique_id=664979094]
+[node name="GraveMound" type="Node3D" unique_id=632121623]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1606520471]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1947896926]
 mesh = SubResource("ArrayMesh_a1rwf")

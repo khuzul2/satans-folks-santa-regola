@@ -119,6 +119,10 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 				mat = _m("mat_inn_plaster")   # PM1-R4-F: yellowed, stained, damp-footed (tools/forge/forge_inn_plaster.py)
 			if _swap.has(mat):
 				mat = _swap[mat]
+			if mat == _m("mat_plaster"):
+				mat = _m("mat_inn_plaster")   # PM1-R4-F: every kit wall of the inn, inside and out
+			elif mat == _m("mat_timber"):
+				mat = _m("mat_inn_wood_aged")
 			var st: SurfaceTool = _surf_for(mat)
 			st.append_from(mi.mesh, s, xf)
 	var cs: CollisionShape3D = node as CollisionShape3D

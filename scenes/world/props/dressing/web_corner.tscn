@@ -14,7 +14,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("AAAAAAAAAAAAAAAAMzMzPwAAAAAAAAAAMzMzPzMzM78AAAAAAAAAAAAAAAAAAAAAMzMzPzMzM78AAAAAAAAAADMzM78AAAAA/3//f////7//f/9/////v/9//3////+//3//f////7//f/9/////v/9//3////+/")
 }]
 
-[node name="WebCorner" type="Node3D" unique_id=1738194280]
+[node name="WebCorner" type="Node3D" unique_id=504161911]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1593529421]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=449525799]
 mesh = SubResource("ArrayMesh_1oxq1")

@@ -34,7 +34,7 @@ _surfaces = [{
 "vertex_data": PackedByteArray("zczMPQAAQD8AAAAAOBkhPzMzMz/+2ho+OigePzMzMz8AAAAAzczMPQAAQD8AAAAAzczMPTMzMz8Fn1s+OBkhPzMzMz/+2ho+zczMPQAAQD8AAAAA4ULmvjMzMz/D1SA+zczMPTMzMz8Fn1s+zczMPQAAQD8AAAAA8qw3vzMzMz8d6AMk4ULmvjMzMz/D1SA+zczMPQAAQD8AAAAAO2y3vjMzMz/2EQa+8qw3vzMzMz8d6AMkzczMPQAAQD8AAAAAzczMPTMzMz/HqDK+O2y3vjMzMz/2EQa+zczMPQAAQD8AAAAABlYRPzMzMz9Y1wi+zczMPTMzMz/HqDK+zczMPQAAQD8AAAAAOigePzMzMz8AAAAABlYRPzMzMz9Y1wi+OigePzMzMz8AAAAAOBkhPzMzMz/+2ho+zczMPWZmJj8AAAAAOBkhPzMzMz/+2ho+zczMPTMzMz8Fn1s+zczMPWZmJj9FvJ8jzczMPTMzMz8Fn1s+4ULmvjMzMz/D1SA+zczMPWZmJj9n5uEj4ULmvjMzMz/D1SA+8qw3vzMzMz8d6AMkzczMPWZmJj9FvJ8j8qw3vzMzMz8d6AMkO2y3vjMzMz/2EQa+zczMPWZmJj+DLHkJO2y3vjMzMz/2EQa+zczMPTMzMz/HqDK+zczMPWZmJj9FvJ+jzczMPTMzMz/HqDK+BlYRPzMzMz9Y1wi+zczMPWZmJj9n5uGjBlYRPzMzMz9Y1wi+OigePzMzMz8AAAAAzczMPWZmJj9FvJ+jC4zM9Ln0XLoLjMz0ufRcuguMzPS59Fy604KB5Yb8Q77TgoHlhvxDvtOCgeWG/EO+hX3J5fT8hMGFfcnl9PyEwYV9yeX0/ITBR3nT7Z74r8NHedPtnvivw0d50+2e+K/DJmig+Z74r8MmaKD5nvivwyZooPme+K/DbGFX/Zr8scFsYVf9mvyxwWxhV/2a/LHBaJ6N/d/8b75ono393/xvvmiejf3f/G++/44V9bn0XLr/jhX1ufRcuv+OFfW59Fy6C4wyC7n0XToLjDILufRdOguMMgu59F0604J9Gob8Qz7Tgn0ahvxDPtOCfRqG/EM+hX01GvT8hUGFfTUa9PyFQYV9NRr0/IVBR3krEp74sENHeSsSnviwQ0d5KxKe+LBDJmheBp74sEMmaF4GnviwQyZoXgae+LBDbGGnApr8skFsYacCmvyyQWxhpwKa/LJBaJ5xAt/8bz5onnEC3/xvPmiecQLf/G8+/47pCrn0XTr/jukKufRdOv+O6Qq59F06")
 }]
 
-[node name="LowWall" type="Node3D" unique_id=2073784542]
+[node name="LowWall" type="Node3D" unique_id=699263090]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=210332948]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1772649216]
 mesh = SubResource("ArrayMesh_8k8uf")
