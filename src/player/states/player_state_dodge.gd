@@ -20,6 +20,7 @@ func enter(_from_id: int) -> void:
 	_dir.y = 0.0
 	_dir = _dir.normalized()
 	player.spend_stamina(player.tuning.dodge_cost)
+	Audio.play_cue(CombatCues.DODGE, player.global_position)
 	player.invulnerable_left = player.tuning.dodge_immunity_s
 	player.set_sprinting(false)
 

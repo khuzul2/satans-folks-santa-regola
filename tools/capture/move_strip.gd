@@ -1,6 +1,7 @@
 extends CaptureRunner
 ## Filmstrip of a player melee move in the combat arena (M2-02 to M2-04), through the real Player, rig and IK. Time is
 ## stepped by hand (the player's physics tick is called once per step), so the frames are exact.
+## Defence modes: --move=block|parry|riposte|shove|dodge (a blow is delivered through the receiver contract); --offhand=lantern|torch|ward|shield
 ## Args: --weapon=wpn_sword --move=light_1|light_2|light_3|heavy|chain --frames=10 --tile=480 --dir=fwd|left|right|back
 ##       --views=fp,side (rows of the strip) --name=<file stem> --hour=23
 ## Writes <name>.png: one row per view, one column per frame, and prints the arm check of the whole move.
@@ -42,6 +43,12 @@ func _build_scene() -> void:
 	var id: StringName = StringName(arg("weapon", "wpn_sword"))
 	var idx: int = _arena.WEAPON_IDS.find(id)
 	_player.combat.equip_slot(maxi(idx, 0))
+	var off: String = arg("offhand", "lantern")
+	var kinds: Dictionary = {"lantern": OffHand.Kind.LANTERN, "torch": OffHand.Kind.TORCH, "ward": OffHand.Kind.WARD, "shield": OffHand.Kind.SHIELD}
+	if kinds.has(off):
+		var k: OffHand.Kind = kinds[off]
+		_player.off_hand.grant(k)
+		_player.off_hand.select(k)
 	var dirs: Dictionary = {"fwd": Vector2.ZERO, "left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, -1)}
 	_cmd_dir = dirs.get(arg("dir", "fwd"), Vector2.ZERO)
 	_side = Camera3D.new()
@@ -59,8 +66,53 @@ func _step_n(n: int, with_cmd: bool) -> void:
 		_step(with_cmd)
 
 
+var _none: Array[StringName] = []
+const DEFENCE: Array[String] = ["block", "parry", "riposte", "shove", "dodge"]
+
+
+func _strike_player() -> void:
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"strip"
+	info.severity = 1
+	info.point = _player.camera.global_position + _player.camera.global_transform.basis * Vector3(0.1, -0.15, -0.7)
+	var result: HitResult = CombatRules.resolve(info, _player.defender_state(), _player.combat.rules)
+	_player.apply_hit(info, result)
+	print("[STRIP] blow at step %d -> %s" % [_steps, Enums.HitOutcome.keys()[result.outcome]])
+
+
+func _defence_cmd(mode: String) -> PlayerCommand:
+	var block: Array[StringName] = [InputActions.BLOCK]
+	var cmd: PlayerCommand = PlayerCommand.make(_cmd_dir)
+	match mode:
+		"block":
+			cmd = PlayerCommand.make(_cmd_dir, block, block if _steps == 0 else _none)
+			if _steps == 26:
+				_strike_player()
+		"parry", "riposte":
+			var down: bool = _steps < 28
+			cmd = PlayerCommand.make(_cmd_dir, block if down else _none, block if _steps == 0 else _none)
+			if _steps == 4:
+				_strike_player()
+			if mode == "riposte" and _steps == 30:
+				var atk: Array[StringName] = [InputActions.ATTACK]
+				cmd = PlayerCommand.make(_cmd_dir, atk, atk)
+		"shove":
+			var sh: Array[StringName] = [InputActions.SHOVE]
+			cmd = PlayerCommand.make(_cmd_dir, sh if _steps == 0 else _none, sh if _steps == 0 else _none)
+		"dodge":
+			var dg: Array[StringName] = [InputActions.DODGE]
+			cmd = PlayerCommand.make(_cmd_dir, dg if _steps == 0 else _none, dg if _steps == 0 else _none)
+	_steps += 1
+	return cmd
+
+
 func _step(with_cmd: bool) -> void:
 	var cmd: PlayerCommand = PlayerCommand.make(_cmd_dir)
+	if with_cmd and arg("move", "light_1") in DEFENCE:
+		cmd = _defence_cmd(arg("move", "light_1"))
+		_player.feed(cmd)
+		_player._physics_process(DT)
+		return
 	if with_cmd:
 		var mode: String = arg("move", "light_1")
 		var combat: PlayerCombat = _player.combat
@@ -91,6 +143,16 @@ func _expected_steps() -> int:
 	var mode: String = arg("move", "light_1")
 	var total: float = 0.0
 	match mode:
+		"block":
+			return 46
+		"parry":
+			return 34
+		"riposte":
+			return 76
+		"shove":
+			return 32
+		"dodge":
+			return 30
 		"chain":
 			for i: int in range(3):
 				var m: MoveDef = combat.move_of(w, i)
@@ -151,7 +213,7 @@ var _clamped: int = 0
 
 func _audit() -> void:
 	var arms: FpArms = _player.combat.rig.arms
-	for s: StringName in [&"l"]:
+	for s: StringName in [FpRig.DEFAULT_HAND]:
 		var a: FpArms.ArmSide = arms.sides[s]
 		_gap_max = maxf(_gap_max, a.grip_gap * arms.feel.arms_scale)
 		if a.grip_gap * arms.feel.arms_scale > 0.03:

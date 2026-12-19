@@ -35,8 +35,16 @@ class ArmSide:
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
+const SLEEVE_RADIUS: float = 0.036          # model metres, a little wider than the arm
+const SLEEVE_FOREARM_FRAC: float = 0.58     # the cuff ends this far along the forearm
+const SLEEVE_BEHIND_M: float = 0.10         # the sleeve runs this far behind the shoulder: the open cut of the mesh is hidden
+const SKIN_TINT: Color = Color(0.58, 0.40, 0.31)
+const SLEEVE_TINT: Color = Color(0.52, 0.42, 0.32)
+const CLOTH_PATH: String = "res://assets/forged/materials/mat_cloth.tres"
+
 var skeleton: Skeleton3D
 var mesh: MeshInstance3D
+var sleeves: Dictionary = {}     # side -> [upper MeshInstance3D, lower MeshInstance3D]
 var feel: CombatFeel
 var sides: Dictionary[StringName, ArmSide] = {}
 var _shoulder_mid_skel: Vector3 = Vector3.ZERO
@@ -52,8 +60,11 @@ func setup(c: CombatFeel) -> void:
 	if mesh != null:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.extra_cull_margin = 4.0
+		mesh.material_override = SkinMaterial.make({"tint": SKIN_TINT, "saturation": 0.75, "roughness": 0.78, "sss_strength": 0.08})
 	for s: StringName in SIDES:
 		sides[s] = _build_side(s)
+	for s: StringName in SIDES:
+		sleeves[s] = _build_sleeves()
 	var l: ArmSide = sides[&"l"]
 	var r: ArmSide = sides[&"r"]
 	_shoulder_mid_skel = (l.rest_upper.origin + r.rest_upper.origin) * 0.5
@@ -67,6 +78,54 @@ func setup(c: CombatFeel) -> void:
 func place() -> void:
 	var rot: Basis = Basis(Vector3.UP, PI)
 	position = feel.shoulder_mid - rot * (_shoulder_mid_skel * feel.arms_scale)
+
+
+## Two cloth cylinders per arm, in skeleton space: shoulder to elbow and elbow to the cuff. They hide the open cut of the cut
+## library mesh and give the forearm a sleeve (art-direction.md 5.5).
+func _build_sleeves() -> Array[MeshInstance3D]:
+	var cloth: ShaderMaterial = (load(CLOTH_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
+	cloth.set_shader_parameter(&"tint", SLEEVE_TINT)
+	var out: Array[MeshInstance3D] = []
+	for k: int in range(2):
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.top_radius = 1.0
+		cyl.bottom_radius = 1.0
+		cyl.height = 1.0
+		cyl.radial_segments = 14
+		cyl.rings = 1
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = cyl
+		mi.material_override = cloth
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 4.0
+		skeleton.add_child(mi)
+		out.append(mi)
+	return out
+
+
+func _place_sleeves(s: StringName, a: ArmSide) -> void:
+	var parts: Array[MeshInstance3D] = []
+	var raw: Array = sleeves[s]
+	parts.assign(raw)
+	var upper_dir: Vector3 = (a.elbow - a.shoulder).normalized()
+	var start: Vector3 = a.shoulder - upper_dir * SLEEVE_BEHIND_M
+	var cuff: Vector3 = a.elbow.lerp(a.wrist, SLEEVE_FOREARM_FRAC)
+	_cylinder(parts[0], start, a.elbow, SLEEVE_RADIUS * 1.12)
+	_cylinder(parts[1], a.elbow, cuff, SLEEVE_RADIUS)
+
+
+static func _cylinder(mi: MeshInstance3D, from: Vector3, to: Vector3, radius: float) -> void:
+	var axis: Vector3 = to - from
+	var length: float = axis.length()
+	if length < 0.001:
+		mi.visible = false
+		return
+	mi.visible = true
+	var y: Vector3 = axis / length
+	var ref: Vector3 = Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT
+	var x: Vector3 = y.cross(ref).normalized()
+	var z: Vector3 = x.cross(y)
+	mi.transform = Transform3D(Basis(x * radius, y * length, z * radius), (from + to) * 0.5)
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -174,6 +233,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	a.elbow = ik.elbow
 	a.wrist = ik.wrist
 	a.clamped = ik.clamped
+	_place_sleeves(s, a)
 	var c: Vector3 = ik.plane_normal
 	var f_up: Basis = Basis(a_u, c.cross(a_u), c)
 	var f_low: Basis = Basis(a_l, c.cross(a_l), c)

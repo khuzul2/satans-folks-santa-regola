@@ -7,6 +7,9 @@ extends Node3D
 ## the rain multiplier of the WeatherSystem is applied here instead. Raise/lower takes RAISE_S.
 
 const SCENE: String = "res://scenes/props/held/hand_lantern.tscn"
+const TORCH_SCENE: String = "res://scenes/props/held/torch.tscn"
+const KIND_LANTERN: StringName = &"lantern"
+const KIND_TORCH: StringName = &"torch"
 const RAISE_S: float = 0.3
 const TUNING_PATH: String = "res://content/moves/player_tuning.tres"
 const MAT_DIR: String = "res://assets/forged/materials/"
@@ -19,6 +22,10 @@ const SWAY_FOLLOW: float = 6.0
 signal lit_changed(lit: bool)
 
 var flame: HeldFlame
+var kind: StringName = KIND_LANTERN
+var held: bool = true                # false while the off hand holds something else, or the light lies on the ground
+var hand_offset: Vector3 = Vector3.ZERO   # the off hand pushes (a shove) or raises it, camera space
+var burn_left_s: float = -1.0        # torches: seconds of pitch left (negative = burns for ever, the lantern)
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var _base_range: float = 9.0
@@ -30,12 +37,16 @@ var _player: Player
 
 
 ## `player` supplies velocity for the sway; `start_lit` comes from Game.state.player.lantern_lit.
-func setup(player: Player, start_lit: bool) -> void:
+func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTERN) -> void:
 	_player = player
+	kind = light_kind
 	_tuning = player.tuning if player != null and player.tuning != null else load(TUNING_PATH) as PlayerTuning
-	_raised = _tuning.lantern_raised_pos
-	_lowered = _tuning.lantern_lowered_pos
-	var packed: PackedScene = load(SCENE) as PackedScene
+	var torch: bool = kind == KIND_TORCH
+	_raised = _tuning.torch_raised_pos if torch else _tuning.lantern_raised_pos
+	_lowered = _tuning.torch_lowered_pos if torch else _tuning.lantern_lowered_pos
+	if torch:
+		burn_left_s = _tuning.torch_burn_s
+	var packed: PackedScene = load(TORCH_SCENE if torch else SCENE) as PackedScene
 	var src: Node = packed.instantiate()
 	var mesh: Node = src.get_node("Mesh")
 	var light: HeldFlame = src.get_node("Light") as HeldFlame
@@ -45,17 +56,17 @@ func setup(player: Player, start_lit: bool) -> void:
 	add_child(mesh)
 	add_child(light)
 	light.remove_from_group(GroupNames.LAMP)
-	light.position = Vector3(0.0, -0.1244, 0.0)
+	light.position = light.position * _tuning.torch_scale if torch else Vector3(0.0, -0.1244, 0.0)
 	light.shadow_enabled = true
 	light.shadow_opacity = 1.0
 	light.layers = 1
 	flame = light
-	light.omni_range = _tuning.lantern_range
+	light.omni_range = _tuning.torch_range if torch else _tuning.lantern_range
 	_base_range = light.omni_range
-	light.base_energy = _tuning.lantern_energy
+	light.base_energy = _tuning.torch_energy if torch else _tuning.lantern_energy
 	var body: Node3D = mesh as Node3D
 	if body != null:
-		body.scale = Vector3.ONE * _tuning.lantern_scale
+		body.scale = Vector3.ONE * (_tuning.torch_scale if torch else _tuning.lantern_scale)
 	_dress(mesh)
 	lit = start_lit
 	_t = 1.0 if lit else 0.0
@@ -114,7 +125,7 @@ func current_range() -> float:
 
 
 func is_burning() -> bool:
-	return lit and _t > 0.0
+	return lit and held and _t > 0.0
 
 
 func animation_progress() -> float:
@@ -124,7 +135,12 @@ func animation_progress() -> float:
 func _process(delta: float) -> void:
 	if flame == null:
 		return
-	var goal: float = 1.0 if lit else 0.0
+	visible = held
+	if lit and held and burn_left_s >= 0.0:
+		burn_left_s = maxf(burn_left_s - delta, 0.0)
+		if burn_left_s <= 0.0:
+			set_lit(false)                  # the pitch is spent
+	var goal: float = 1.0 if (lit and held) else 0.0
 	_t = move_toward(_t, goal, delta / RAISE_S)
 	# Sway: the lantern lags behind the body's velocity and swings a little while walking.
 	var local_v: Vector3 = Vector3.ZERO
@@ -143,7 +159,7 @@ func _process(delta: float) -> void:
 		swing = Vector3(_tuning.lantern_swing_x * cos(PI * ph), -0.5 * _tuning.lantern_swing_y * cos(TAU * ph), 0.0) * k
 		roll = deg_to_rad(_tuning.lantern_swing_roll_deg) * cos(PI * ph) * k
 	var eased: float = smoothstep(0.0, 1.0, _t)
-	position = _lowered.lerp(_raised, eased) + _sway + swing
+	position = _lowered.lerp(_raised, eased) + _sway + swing + hand_offset
 	rotation = Vector3(0.0, 0.0, roll + _sway.x * 2.0)
 	_apply()
 

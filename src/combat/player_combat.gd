@@ -15,9 +15,7 @@ signal weapon_changed(weapon: WeaponDef)
 enum Phase { NONE, WINDUP, HOLD, ACTIVE, RECOVER }
 enum Dir { FORWARD, RIGHT, LEFT, BACK }
 
-## Cue ids sent to Audio (the AUDIO role builds the sounds): swing_{light,heavy}_{blade,blunt,pierce},
-## hit_{flesh,wood,stone,metal}_{blade,blunt,pierce}, weapon_draw. Audio.play_at is called only for ids that exist.
-const CUE_DRAW: StringName = &"weapon_draw"
+## Cue ids come from CombatCues (the real ids of content/audio/COMBAT_CUES.md) and go to Audio.play_cue.
 
 var player: Player
 var feel: CombatFeel
@@ -37,6 +35,14 @@ var hit_stop_left: float = 0.0
 var hits_this_move: int = 0
 var cue_log: Array[StringName] = []     # the last cues sent, for tests
 var last_hit_at_s: float = -1.0         # seconds from the press to the blow, for tests
+var guarding: bool = false             # BLOCK state: the guard is up
+var riposte_left: float = 0.0          # seconds in which the next blow is a riposte (after a parry)
+var shove_phase: Phase = Phase.NONE    # the shove runs on its own small timeline
+var shove_t: float = 0.0
+var shoves_landed: int = 0
+var _riposte_blow: bool = false
+var _shove_probed: bool = false
+var _blend_len: float = 0.22
 var _press_age: float = 0.0
 var _hold_age: float = 0.0
 var _recover_t: float = 0.0
@@ -90,8 +96,10 @@ func equip_slot(index: int) -> void:
 		_moves_by_id[id] = Content.get_def(id) as MoveDef
 	rig.equip(weapon, idle_pose(weapon))
 	phase = Phase.NONE
-	_push_cue(CUE_DRAW)
+	_blend_len = feel.return_idle_s
 	weapon_changed.emit(weapon)
+	if player.off_hand != null:
+		player.off_hand.on_weapon_changed(weapon)
 
 
 ## Mouse wheel: the next or previous weapon of the loadout.
@@ -114,6 +122,8 @@ func _ensure_rig() -> void:
 	player.camera.add_child(rig)
 	rig.setup(feel, player.tuning)
 	rig.lantern = player.lantern
+	if player.off_hand != null:
+		player.off_hand.bind_rig(rig)
 
 
 ## The guard pose of a weapon: the first point of its first light move.
@@ -121,9 +131,17 @@ func idle_pose(w: WeaponDef) -> Transform3D:
 	if _idle_cache.has(w.id):
 		return _idle_cache[w.id]
 	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
-	var tf: Transform3D = MovePose.new(first).sample(0.0)
+	var tf: Transform3D = mirror_x(MovePose.new(first).sample(0.0))
 	_idle_cache[w.id] = tf
 	return tf
+
+
+## The moves are authored for a hand on the left of the view; the weapon is in the right hand (game-design.md 8.4), so
+## every pose is reflected in the view's left-right plane (a proper rotation stays one: M * B * M).
+static func mirror_x(tf: Transform3D) -> Transform3D:
+	var b: Basis = tf.basis
+	var mirrored: Basis = Basis(Vector3(b.x.x, -b.x.y, -b.x.z), Vector3(-b.y.x, b.y.y, b.y.z), Vector3(-b.z.x, b.z.y, b.z.z))
+	return Transform3D(mirrored, Vector3(-tf.origin.x, tf.origin.y, tf.origin.z))
 
 
 func move_of(w: WeaponDef, index: int) -> MoveDef:
@@ -152,13 +170,17 @@ func begin(cmd: PlayerCommand) -> void:
 	_hold_age = 0.0
 	_wants_heavy = false
 	var next: int = 0
-	if chain_index >= 0 and chain_index < 2 and _since_end <= feel.chain_reset_s:
+	_riposte_blow = riposte_left > 0.0
+	if _riposte_blow:
+		riposte_left = 0.0                     # a riposte is the first move of the chain, struck at once
+	elif chain_index >= 0 and chain_index < 2 and _since_end <= feel.chain_reset_s:
 		next = chain_index + 1
 	_start_move(next, cmd.move)
 
 
 func _start_move(index: int, move_axis: Vector2) -> void:
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
+	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
 	chain_index = index if index < 3 else chain_index
@@ -173,7 +195,8 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	player.spend_stamina(move.stamina)
 	_prev_frame = rig.weapon_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
-	_push_cue(StringName("swing_%s_%s" % ["heavy" if move.kind == Enums.MoveKind.HEAVY else "light", _style_of(weapon.tags)]))
+	_push_cue(CombatCues.swing(weapon, move.kind == Enums.MoveKind.HEAVY))
+	Audio.combat_ping()
 
 
 func _escalate_to_heavy(move_axis: Vector2) -> void:
@@ -187,6 +210,7 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	_blend_t = 0.0
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
+	_push_cue(CombatCues.swing(weapon, true))
 
 
 func is_busy() -> bool:
@@ -272,6 +296,7 @@ func _enter_active() -> void:
 
 func _finish(natural: bool) -> void:
 	phase = Phase.NONE
+	_blend_len = feel.return_idle_s
 	_since_end = 0.0
 	if not natural:
 		_blend_from = rig.final_pose
@@ -283,6 +308,7 @@ func _finish(natural: bool) -> void:
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
 func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	_since_end += delta
+	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
 	if weapon == null or phase != Phase.NONE:
@@ -305,9 +331,9 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		return
 	var target: Transform3D
 	if phase == Phase.NONE or pose == null:
-		target = idle_pose(weapon)
+		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
 		if _blend_t < 1.0:
-			_blend_t = minf(_blend_t + delta / maxf(feel.return_idle_s, 0.01), 1.0)
+			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	else:
 		_blend_t = minf(_blend_t + delta / maxf(feel.blend_s, 0.01), 1.0)
@@ -322,16 +348,17 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
 func _directed(tf: Transform3D) -> Transform3D:
 	var angle_deg: float = 0.0
+	# Worked out for the authored (left-hand) side and reflected afterwards, so the physical right takes the "left" roll.
 	match dir:
 		Dir.RIGHT:
-			angle_deg = feel.dir_roll_right_deg
-		Dir.LEFT:
 			angle_deg = feel.dir_roll_left_deg
+		Dir.LEFT:
+			angle_deg = feel.dir_roll_right_deg
 		Dir.BACK:
 			angle_deg = feel.dir_roll_back_deg
 		_:
 			return tf
-	var pivot: Vector3 = idle_pose(weapon).origin
+	var pivot: Vector3 = mirror_x(idle_pose(weapon)).origin
 	var rot: Basis = Basis(Vector3.BACK, deg_to_rad(angle_deg))
 	var turned: Transform3D = Transform3D(rot, pivot - rot * pivot)
 	return turned * tf
@@ -375,6 +402,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		return
 	_hit_targets[key] = true
 	var info: HitInfo = HitBuilder.build(weapon, move, Soul.modifier(&"melee_damage"))
+	if _riposte_blow:
+		info.kind = Enums.MoveKind.RIPOSTE
 	info.part = part
 	info.point = c.point
 	info.direction = direction
@@ -395,23 +424,187 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	hit_stop_left = maxf(hit_stop_left, stop)
 	kick.impulse(move.camera_kick, feel.kick_hit_frac)
 	rig.recoil(1.6 if heavy else 1.0)
-	_push_cue(StringName("hit_%s_%s" % [surface, _style_of(weapon.tags)]), c.point)
+	var cue_surface: StringName = surface
+	if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
+		cue_surface = &"bone"
+	_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
+	Audio.combat_ping()
+	_bleed(c, direction, result, recv, surface)
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")
 	player.hit_landed.emit(info, result, c.point)
 	hit_landed.emit(info, result, c.point)
 
 
-static func _style_of(tags: int) -> String:
-	if (tags & Enums.TAG_BLUNT) != 0:
-		return "blunt"
-	if (tags & Enums.TAG_SLASH) != 0:
-		return "blade"
-	return "pierce"
+## Blood on a flesh blow: spray from the wound, a stain on the held weapon (rain and the basin wash it off).
+func _bleed(c: WeaponSweep.Contact, direction: Vector3, result: HitResult, recv: Node, surface: StringName) -> void:
+	if (surface != &"flesh" and surface != &"bone") or result.outcome != Enums.HitOutcome.HIT:
+		return
+	var child: bool = recv.has_method(&"is_child") and recv.call(&"is_child") == true
+	var severity: float = clampf(result.damage_dealt / feel.blood_damage_full, feel.blood_severity_min, 1.0)
+	var kind: BloodFx.Kind = BloodFx.Kind.BLUNT if (weapon.tags & Enums.TAG_BLUNT) != 0 \
+			else (BloodFx.Kind.PIERCE if (weapon.tags & Enums.TAG_PIERCE) != 0 and (weapon.tags & Enums.TAG_SLASH) == 0 else BloodFx.Kind.SLASH)
+	BloodFx.spawn_hit(c.point, direction, severity, kind, child)
+	if rig != null and rig.model != null and not child:
+		BloodFx.stain(rig.model, severity * feel.blood_stain_mult)
+
+
+# --- guard, parry, shove ----------------------------------------------------------------------------------------
+
+## Parry window of the weapon in hand: the rule's 180 ms plus the weapon's own bonus (arming sword +40 ms).
+func parry_window() -> float:
+	var bonus: float = weapon.parry_bonus_s if weapon != null else 0.0
+	if player.off_hand != null and player.off_hand.shield_def() != null:
+		bonus = maxf(bonus, player.off_hand.shield_def().parry_bonus_s)
+	return rules.parry_window_s + bonus
+
+
+func _weapon_guards() -> bool:
+	return guarding and (player.off_hand == null or not player.off_hand.holds_shield())
+
+
+## The blocking pose: the weapon held up across the body; two-handers cross the haft.
+func guard_pose(w: WeaponDef) -> Transform3D:
+	var two: bool = w.hands >= 2
+	var roll: float = feel.guard_roll_two_hand_deg if two else feel.guard_roll_deg
+	var basis: Basis = Basis(Vector3.BACK, deg_to_rad(roll)) * Basis(Vector3.RIGHT, deg_to_rad(feel.guard_pitch_deg))
+	var at: Vector3 = feel.guard_pos_two_hand if two else feel.guard_pos
+	return Transform3D(basis, at)
+
+
+func set_guard(on: bool) -> void:
+	if on == guarding:
+		return
+	guarding = on
+	if rig != null and rig.has_weapon() and phase == Phase.NONE:
+		_blend_from = rig.final_pose
+		_blend_t = 0.0
+		_blend_len = feel.guard_raise_s if on else feel.return_idle_s
+
+
+## A blow was turned aside by the guard or the parry: flash, ring, camera shake, weapon recoil.
+func on_blocked(point: Vector3, parried: bool) -> void:
+	kick.impulse(feel.parry_kick if parried else feel.block_kick, 1.0)
+	if rig != null:
+		rig.recoil(1.3 if parried else 0.8)
+	_push_cue(CombatCues.PARRY if parried else CombatCues.BLOCK, point)
+	Audio.combat_ping()
+	if parried:
+		ParryFlash.spawn(player.camera, point, feel)
+		riposte_left = rules.parry_stagger_s
+		Bus.parry_landed.emit(point)
+	Bus.noise_made.emit(point, feel.hit_noise_radius, &"player")
+
+
+func is_shoving() -> bool:
+	return shove_phase != Phase.NONE
+
+
+## 0 to 1 of the thrust of the off-hand, for the rig.
+func shove_amount() -> float:
+	if shove_phase == Phase.NONE:
+		return 0.0
+	var wind: float = feel.shove_windup_s
+	var act: float = feel.shove_active_s
+	if shove_t < wind:
+		return -0.35 * (shove_t / maxf(wind, 0.001))        # the arm draws back
+	if shove_t < wind + act:
+		return lerpf(-0.35, 1.0, (shove_t - wind) / maxf(act, 0.001))
+	return maxf(1.0 - (shove_t - wind - act) / maxf(feel.shove_recover_s, 0.001), 0.0)
+
+
+func begin_shove() -> void:
+	shove_phase = Phase.WINDUP
+	shove_t = 0.0
+	_shove_probed = false
+	player.spend_stamina(player.tuning.shove_cost)
+	_push_cue(CombatCues.SHOVE)
+
+
+## One tick of a shove. True while it runs.
+func step_shove(delta: float) -> bool:
+	if shove_phase == Phase.NONE:
+		return false
+	shove_t += delta
+	if not _shove_probed and shove_t >= feel.shove_windup_s:
+		_shove_probed = true
+		shove_phase = Phase.ACTIVE
+		_shove_hit()
+	if shove_t >= feel.shove_windup_s + feel.shove_active_s:
+		shove_phase = Phase.RECOVER
+	if shove_t >= feel.shove_windup_s + feel.shove_active_s + feel.shove_recover_s:
+		shove_phase = Phase.NONE
+		return false
+	return true
+
+
+func cancel_shove() -> void:
+	shove_phase = Phase.NONE
+	shove_t = 0.0
+
+
+func _shove_hit() -> void:
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var fwd: Vector3 = -player.camera.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var shape: SphereShape3D = SphereShape3D.new()
+	shape.radius = feel.shove_radius_m
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis.IDENTITY, player.camera.global_position + fwd * feel.shove_reach_m + Vector3.DOWN * 0.25)
+	q.collision_mask = Layers.HURTBOX
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var seen: Dictionary[int, bool] = {}
+	for hit_dict: Dictionary in space.intersect_shape(q, 8):
+		var collider: Object = hit_dict["collider"]
+		var zone: HitZone = collider as HitZone
+		if zone == null:
+			continue
+		var recv: Node = zone.receiver()
+		if recv == null or recv == player or seen.has(recv.get_instance_id()):
+			continue
+		seen[recv.get_instance_id()] = true
+		_shove_one(recv, zone, fwd)
+
+
+func _shove_one(recv: Node, zone: HitZone, fwd: Vector3) -> void:
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.kind = Enums.MoveKind.SHOVE
+	info.damage = 0.0
+	info.stagger = CombatRules.stagger_for(Enums.MoveKind.SHOVE, 0, rules)
+	info.part = zone.part
+	info.point = zone.global_position
+	info.direction = fwd
+	var state: DefenderState = recv.call(&"defender_state")
+	var result: HitResult = CombatRules.resolve(info, state, rules)
+	var node3: Node3D = recv as Node3D
+	if result.outcome == Enums.HitOutcome.HIT and node3 != null:
+		var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+		var from: Vector3 = node3.global_position + Vector3.UP * 0.9
+		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + fwd * feel.shove_wall_m, Layers.WORLD | Layers.DOOR)
+		var ahead: Vector3 = node3.global_position + fwd * feel.shove_edge_m
+		var drop: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ahead + Vector3.UP * 0.3, ahead + Vector3.DOWN * feel.shove_edge_drop_m, Layers.WORLD)
+		if not space.intersect_ray(wall).is_empty():
+			result.stagger_s = maxf(result.stagger_s, rules.head_stun_s)          # into a wall: stunned
+			result.reaction = Enums.Reaction.STAGGER
+		elif space.intersect_ray(drop).is_empty():
+			result.reaction = Enums.Reaction.KNOCKDOWN                           # at an edge or a stair: down
+	recv.call(&"apply_hit", info, result)
+	if recv.has_method(&"apply_knockback"):
+		recv.call(&"apply_knockback", fwd, feel.shove_push_m)
+	shoves_landed += 1
+	kick.impulse(Vector3(0.5, 0.0, -0.8), 1.0)
+	_push_cue(CombatCues.SHOVE, zone.global_position)
+	Audio.combat_ping()
+	Bus.noise_made.emit(zone.global_position, feel.hit_noise_radius, &"player")
+	player.hit_landed.emit(info, result, zone.global_position)
+	hit_landed.emit(info, result, zone.global_position)
 
 
 func _push_cue(cue: StringName, at: Vector3 = Vector3.ZERO) -> void:
 	cue_log.append(cue)
 	if cue_log.size() > 32:
 		cue_log.remove_at(0)
-	if Content.has_def(cue):
-		Audio.play_at(cue, at if at != Vector3.ZERO else player.global_position)
+	Audio.play_cue(cue, at if at != Vector3.ZERO else player.global_position)

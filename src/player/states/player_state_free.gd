@@ -35,6 +35,13 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 		buffer.consume(InputActions.ATTACK)
 		return PlayerFsm.NO_CHANGE
 
+	# Block (held) and shove.
+	if cmd.is_held(InputActions.BLOCK) and player.request_state(PlayerFsm.Id.BLOCK):
+		return PlayerFsm.NO_CHANGE
+	if buffer.has(InputActions.SHOVE) and player.request_state(PlayerFsm.Id.SHOVE):
+		buffer.consume(InputActions.SHOVE)
+		return PlayerFsm.NO_CHANGE
+
 	# Dodge.
 	if buffer.has(InputActions.DODGE) and player.request_state(PlayerFsm.Id.DODGE):
 		buffer.consume(InputActions.DODGE)
