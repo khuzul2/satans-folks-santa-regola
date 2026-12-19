@@ -396,3 +396,18 @@ func test_a_wound_never_covers_a_small_mesh() -> void:
 func test_decal_multimesh_is_not_physics_interpolated() -> void:
 	var mmi: MultiMeshInstance3D = _fx.get_node("Decals") as MultiMeshInstance3D
 	assert_eq(mmi.physics_interpolation_mode, Node.PHYSICS_INTERPOLATION_MODE_OFF)
+
+
+func test_weapon_blood_is_zoned_to_the_tip_and_fades_away() -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(0.05, 1.0, 0.02)
+	mi.mesh = box
+	mi.material_override = MakeWorldMaterial.make("", {})
+	_root.add_child(mi)
+	BloodFx.stain(mi, 0.8)
+	var zone: Vector2 = mi.get_instance_shader_parameter(&"blood_zone")
+	assert_almost(zone.x, 0.5, 0.0001, "tip at the top of the mesh")
+	assert_almost(zone.y, 1.0, 0.0001, "length of the piece")
+	_fx.simulate(_fx.tuning.weapon_fade_s * 1.2)
+	assert_almost(_fx.stain_amount(mi), 0.0, 0.0001, "wiped off after weapon_fade_s")

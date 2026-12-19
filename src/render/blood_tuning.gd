@@ -97,6 +97,7 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 
 # ---- stains on skin, cloth and weapons
 @export var max_stained: int = 128
+@export var weapon_fade_s: float = 60.0              # blood on a held weapon wipes off by itself over this long (full coat)
 @export var stain_max_amount: float = 1.0
 
 # ---- wounds on skin and cloth (BloodFx.stain_at, master_skin splats)

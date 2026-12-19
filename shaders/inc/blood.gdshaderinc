@@ -8,6 +8,7 @@
 
 instance uniform float blood_amount : hint_range(0.0, 1.0) = 0.0;
 instance uniform float blood_dry : hint_range(0.0, 1.0) = 0.0;
+// (blood_zone, the weapon zone, is an instance uniform of master_world only: master_skin is at its instance-uniform budget.)
 
 group_uniforms blood;
 uniform vec3 blood_wet_color : source_color = vec3(0.40, 0.045, 0.06);       // #8E0F14 arterial, fresh and wet
@@ -19,7 +20,7 @@ group_uniforms;
 
 // p: object-space position (metres). mask 0..1: where the surface collects blood (skin: UV2.y, else 0.5).
 // Returns coverage 0..1 and edits albedo, roughness, specular scale.
-float blood_apply(vec3 p, float mask, float amount, float dry, inout vec3 albedo, inout float rough, inout float spec_k) {
+float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float held, inout vec3 albedo, inout float rough, inout float spec_k) {
 	amount = clamp(amount, 0.0, 1.0) * blood_mask_scale;
 	if (amount < 0.003) {
 		return 0.0;
@@ -31,15 +32,20 @@ float blood_apply(vec3 p, float mask, float amount, float dry, inout vec3 albedo
 	float blot = nz_fbm2(q.xz * 8.0 + vec2(q.y * 5.0, 1.7));
 	float streak = nz_fbm2(vec2(q.x * 5.0 + q.z * 4.0, q.y * 0.9) + 8.2);    // long streaks along the blade
 	float field = mix(blot, runs, 0.45) * 0.55 + streak * 0.3 + mask * 0.15;
-	float thr = 1.0 - amount * 0.85;
-	float cov = smoothstep(thr - 0.08, thr + 0.08, field) * 0.92;
+	float thr = 1.0 - amount * 0.85 - 0.14 * zone;
+	float cov = smoothstep(thr - 0.08, thr + 0.08, field) * 0.92 * zone;
 	float thick = smoothstep(thr, thr + 0.25, field);       // the middle of a patch is thicker
-	vec3 wet_c = blood_wet_color * mix(1.0, 0.45, thick);
+	vec3 wet_c = blood_wet_color * 0.72 * mix(1.0, 0.45, thick);     // dark wine, about #4D0A0C: lit by the lantern it must not turn bright red
 	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), clamp(dry, 0.0, 1.0));
 	col *= mix(1.0, 0.7, clamp(dry, 0.0, 1.0));              // dried blood darkens
+	col *= mix(1.0, 0.42, held);                  // on a held piece the lantern is a hand away: darker, so it stays wine and not orange
 	albedo = mix(albedo, col, cov * 0.9);
-	rough = mix(rough, mix(mix(0.34, 0.24, thick), 0.9, clamp(dry, 0.0, 1.0)), cov);
-	spec_k = mix(spec_k, mix(0.8, 0.25, clamp(dry, 0.0, 1.0)), cov);
+	float rough_b = mix(mix(0.34, 0.24, thick), 0.9, clamp(dry, 0.0, 1.0));
+	float spec_b = mix(0.8, 0.25, clamp(dry, 0.0, 1.0));
+	rough_b = mix(rough_b, max(rough_b, 0.55), held);         // held pieces sit a hand from the lantern: a sheen there turns the wine to orange
+	spec_b = mix(spec_b, spec_b * 0.3, held);
+	rough = mix(rough, rough_b, cov);
+	spec_k = mix(spec_k, spec_b, cov);
 	return cov;
 }
 
@@ -95,4 +101,15 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	rough = mix(rough, mix(mix(0.42, 0.3, thick), 0.92, dd), cov);
 	spec_k = mix(spec_k, mix(0.6, 0.2, dd), cov);
 	return cov;
+}
+
+// How much of a piece the blood reaches: 1 inside the zone measured from the tip down, 0 below it. The reach grows with the
+// amount (0 .. 50% of the piece), with a ragged lower edge. zone = (tip y, length); length 0 = no zone.
+float blood_zone_k(vec3 p, float amount, vec2 zone, float edge_noise) {
+	if (zone.y <= 0.0001) {
+		return 1.0;
+	}
+	float t = (zone.x - p.y) / zone.y;                          // 0 at the tip, 1 at the far end
+	float reach = 0.5 * clamp(amount / 0.6, 0.0, 1.0);
+	return 1.0 - smoothstep(reach - 0.12, reach, t + (edge_noise - 0.5) * 0.12);
 }

@@ -30,6 +30,7 @@ const PUMP_HZ: float = 1.6                 # a stump pumps like a pulse: spurts 
 const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
+const ZONE_UNIFORM: StringName = &"blood_zone"
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const RNG_STREAM: StringName = &"blood_fx"
@@ -794,6 +795,10 @@ func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
 	rec["amount"] = total
 	_stained[id] = rec
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
+	if _has_zone_uniform(mi):
+		var box: AABB = mi.get_aabb()
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y))
+		rec["zone"] = true
 	var new_age: float = rec["age"]
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))
 
@@ -861,6 +866,15 @@ func _step_stains(dt: float) -> void:
 		if after != before:
 			mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, after)
 		_age_splats(mi, rec, dt)
+		if rec.get("zone", false) == true:
+			# blood on a weapon wipes off by itself over weapon_fade_s
+			var had: float = rec["amount"]
+			var left: float = maxf(had - dt * tuning.stain_max_amount / maxf(tuning.weapon_fade_s, 1.0), 0.0)
+			rec["amount"] = left
+			mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, left)
+			if left <= 0.0:
+				dead.append(_id_of(id))
+				continue
 		if rain > 0.0 and _rain_washes(mi, rec, rain, dt):
 			dead.append(_id_of(id))
 	for id: int in dead:
@@ -931,6 +945,22 @@ func splat_count(target: Node) -> int:
 			var splats: Array = raw
 			n += splats.size()
 	return n
+
+
+## A held piece (weapon): its blood is confined to the tip end (blood_zone) and fades away (tuning.weapon_fade_s).
+func _has_zone_uniform(mi: MeshInstance3D) -> bool:
+	var mats: Array[Material] = [mi.material_override]
+	if mi.mesh != null:
+		for s: int in range(mi.mesh.get_surface_count()):
+			var m: Material = mi.get_surface_override_material(s)
+			if m == null:
+				m = mi.mesh.surface_get_material(s)
+			mats.append(m)
+	for m: Material in mats:
+		var sm: ShaderMaterial = m as ShaderMaterial
+		if sm != null and sm.shader != null and sm.shader.code.contains("blood_zone_k("):
+			return true
+	return false
 
 
 func _has_wound_uniform(mi: MeshInstance3D) -> bool:
