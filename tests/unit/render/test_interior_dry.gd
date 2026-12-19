@@ -4,6 +4,8 @@ extends TestCase
 const DIR: String = "res://assets/forged/materials/"
 const INTERIOR: Array[String] = ["mat_planks", "mat_plaster", "mat_timber", "mat_brick", "mat_cloth", "mat_hay", "mat_iron", "mat_black",
 		"mat_wax", "mat_paper", "mat_glass", "mat_clay", "mat_bone", "mat_brass", "mat_rust", "mat_ember"]
+## The building kits floor every house, the church and the inn taproom with these stones (one mesh, inside and out).
+const STONE_FLOORS: Array[String] = ["mat_church_stone", "mat_ruin_stone"]
 
 
 func _param(mat: ShaderMaterial, key: StringName, fallback: float) -> float:
@@ -20,6 +22,7 @@ func test_interior_materials_have_no_puddles() -> void:
 	if dir == null:
 		return
 	var names: Array[String] = INTERIOR.duplicate()
+	names.append_array(STONE_FLOORS)
 	for file: String in dir.get_files():
 		if file.begins_with("mat_inn_") and file.ends_with(".tres"):
 			names.append(file.get_basename())

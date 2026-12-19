@@ -653,9 +653,10 @@ def dress_church():
     # ivy on the nave walls and the tower
     for z in (-3.0, -7.0, -11.5):
         add(poi, "mk/prop-vine6", 4.35, z, 90.0, 1.0, y=3.4, flags=FLOAT, check=False)
-        add(poi, "mk/prop-vine5", -4.35, z - 1.5, 270.0, 1.0, y=3.3, flags=FLOAT, check=False)
+        if z < -4.0:   # the first bay of the north wall is where the tower meets the nave: ivy there hangs inside the tower
+            add(poi, "mk/prop-vine5", -4.35, z - 1.5, 270.0, 1.0, y=3.3, flags=FLOAT, check=False)
     add(poi, "mk/prop-vine9", -6.0, -5.4, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine6", -8.3, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine6", -8.45, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
     # straw, mud, rubble, candles (offerings) at the doors
     for k in range(7):
         add(poi, "dr/straw_patch", r.uniform(-10, 10), r.uniform(-8, 11), r.uniform(0, 360), r.uniform(1.0, 1.6))
@@ -759,7 +760,7 @@ def dress_inn_exterior():
     for k in range(8):
         add(poi, r.choice(BUSHES + WEEDS), r.uniform(-8, 7), -8.9 - r.random() * 0.6, r.uniform(0, 360), r.uniform(0.5, 0.9))
     for z in (-2.5, -6.0):
-        add(poi, "mk/prop-vine6", -6.05, z, 270.0, 1.0, y=3.6, flags=FLOAT, check=False)
+        add(poi, "mk/prop-vine6", -6.5, z, 270.0, 1.0, y=3.6, flags=FLOAT, check=False)
     # hurdle fence of the backyard
     for k in range(-3, 3):
         add(poi, "dr/hurdle", k * 2.05 - 1.0, -10.5, 0.0, 1.0)
