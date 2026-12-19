@@ -7,6 +7,9 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `master_world.gdshader` | PBR + woodcut + wetness + grime; UV, triplanar (world or object space) or four-layer **splat** terrain mode |
 | `inc/woodcut.gdshaderinc` | hatch uniforms, stroke selection, `woodcut_light()` (replaces the default light model: Lambert + GGX + hatching) |
 | `inc/noise.gdshaderinc` | procedural value noise (`nz_value`, `nz_fbm2`) |
+| `master_skin.gdshader` | characters and creatures: PBR skin/cloth + woodcut + dismemberment (`severed_mask`, `keep_only`, UV2 segment ids and stump caps, architecture.md 6.4) + wear mask + blood |
+| `inc/blood.gdshaderinc` | `blood_apply()`: instance uniforms `blood_amount`, `blood_dry`; used by master_skin and master_world (held weapons) |
+| `blood_decal.gdshader` | pooled blood decal quads (one MultiMesh, per-instance custom data dry / wash / seed / wall); driven by `BloodFx` |
 | `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
@@ -41,3 +44,8 @@ In code: `MakeWorldMaterial.make("tex_cobble", {"use_triplanar": true})`.
 ## Known limits
 
 Puddles and wet gloss need something to reflect (sky or a ReflectionProbe from M1-02); with a flat background they read as smooth patches. Hatching strength scales with the key light, so at night only lantern-lit penumbrae show strokes. Splat rock layer uses 4 triplanar maps; keep the terrain on one material.
+
+## master_skin and blood (M1-18, M2-11)
+
+Mesh contract (values inside Godot): `UV2.x = (segment + 0.5) / 16`; `UV2.y` 0..0.9 = wear and blood mask, `1.0 + (partner + 0.5) / 16` = stump cap facing `partner`. **Instance uniforms** (`MeshInstance3D.set_instance_shader_parameter`): `severed_mask: int` (bit n = segment n hidden), `keep_only: int` (0 = off, else only these bits stay: a severed limb), `blood_amount` 0..1, `blood_dry` 0..1. A hidden vertex collapses to the origin; a cap shows only while its partner is hidden. Parameters: base maps like master_world, `sss_*` (light wrapped round the terminator), `wear_*`, `stump_color`, `porosity` (rain), the woodcut group (object-space hatching, `hatch_scale` 0.35 via `SkinMaterial.make()`).
+`SkinTestBody.build()` is a procedural segmented test body; `SkinTestBody.is_hidden()` mirrors the vertex rule for tests. Blood API: `src/render/blood_fx.gd` (see its header). Proof: `python tools/gd.py capture skin_capture` and `capture blood_capture`.

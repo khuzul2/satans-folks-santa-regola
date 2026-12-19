@@ -21,3 +21,5 @@ Light: `capture_light.gd` instances `scenes/world/environment.tscn` (the real co
 python tools/gd.py capture timelapse --out captures/x/tl --step=0.5 [--weather=rain] [--cam=0,330,0,-3]   # 24 h, report.json luma_curve + luma_jump
 python tools/gd.py capture timelapse --out captures/x/fog --visibility=1 --hours=6,12,19,23              # fog probe: measured visibility
 ```
+
+`skin_capture` (M1-18): the 13 segments hidden one by one from 4 sides (`segments_sheet_a/b.png`, row 0 = whole, row n = segment n-1 hidden), stump caps, severed limbs, blood clean / dried / fresh. Args `--tile=320`. `blood_capture` (M2-11): hit particles, decals on cobbles and a wall, drying, rain wash outdoors vs a roofed hut, 0 vs 200 decals perf (report.json `rain_wash`, `perf_decals`).

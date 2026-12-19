@@ -1,0 +1,44 @@
+class_name BloodTuning
+extends Resource
+## Numbers of the blood effects (BloodFx, shaders/blood_decal.gdshader, shaders/inc/blood.gdshaderinc).
+## content/light/blood_tuning.tres. art-direction.md 10: wet red for 120 s, then dried brown; rain erases it outdoors.
+
+# ---- decals
+@export var max_decals: int = 256                    # pooled ring: the oldest is recycled; at most 200 are in view (art-direction.md 9: 200 in view, pool of 256)
+@export var tick_s: float = 0.25                     # drying and washing are stepped at this interval
+@export var wet_s: float = 120.0                     # glossy and red for this long
+@export var dry_s: float = 60.0                      # then dries to dark matte over this long
+@export var wash_full_rain_s: float = 40.0           # seconds of full rain until an exposed decal is gone
+@export var rain_gate_low: float = 0.35              # g_wetness below this washes nothing (damp ground)
+@export var rain_gate_high: float = 0.9              # and at or above this washes at the full rate
+@export var shelter_ray_m: float = 14.0              # the upward ray that decides "under a roof"
+@export var decal_lift_m: float = 0.012              # quad offset along the normal against z-fighting
+@export var decal_size_min_m: float = 0.14
+@export var decal_size_max_m: float = 0.6
+@export var world_mask: int = 33                     # Layers.WORLD | Layers.DOOR
+
+# ---- hit effect (severity 0..1 scales the counts)
+@export var spurt_scale_min: float = 0.02
+@export var spurt_scale_max: float = 0.045
+@export var spurt_count_min: int = 5
+@export var spurt_count_max: int = 30
+@export var spurt_speed_min: float = 2.0
+@export var spurt_speed_max: float = 5.0
+@export var spurt_spread_deg: float = 24.0
+@export var mist_count_min: int = 6
+@export var mist_count_max: int = 38
+@export var drip_count_min: int = 1
+@export var drip_count_max: int = 6
+@export var droplet_rays_min: int = 3                # ballistic droplets traced to the ground and walls per hit
+@export var droplet_rays_max: int = 14
+@export var trace_steps: int = 12
+@export var trace_dt: float = 0.1
+## Per kind (SLASH, PIERCE, BLUNT, STUMP): x spurt, y mist, z droplet decals.
+@export var kind_mult: PackedVector3Array = PackedVector3Array([Vector3(1.0, 1.0, 1.0), Vector3(0.55, 0.5, 0.6), Vector3(0.3, 1.5, 0.5), Vector3(1.5, 1.2, 1.4)])
+@export var pool_size_min_m: float = 0.5               # BloodFx.pool(): a body bleeding out, diameter of the decal (x radius)
+@export var burst_pool: int = 8
+@export var spray_interval_s: float = 0.22           # a stump sprays a burst this often, weaker each time
+
+# ---- stains on skin, cloth and weapons
+@export var max_stained: int = 128
+@export var stain_max_amount: float = 1.0
