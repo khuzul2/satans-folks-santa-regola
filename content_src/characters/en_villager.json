@@ -3,17 +3,65 @@
   "role": "M2 enemy body: grim male villager. Belted tunic with a ragged skirt, rolled cuffs, leg wraps, turnshoes, felt cap over cropped hair, pouch.",
   "body": "male",
   "seed": 3,
-  "target_triangles": 2300,
+  "target_triangles": 2150,
   "style": "tunic",
-  "colours": {"skin": "#8C7566", "tunic": "#5B4A38", "shirt": "#8A8068", "sleeve": "#5B4A38", "cuff": "#6A6248", "hose": "#3A3631",
-             "wrap": "#6B5C44", "shoes": "#2A211B", "hair": "#2E2620", "belt": "#241C16", "buckle": "#4A4A44", "pouch": "#3A2A1C", "cap": "#4A3E30"},
-  "tunic": {"belt_z": 1.0, "hem_z": 0.62, "offset_m": 0.026, "blouse_m": 0.04, "sleeve_offset_m": 0.024, "cuff_roll_m": 0.012,
-            "fold_m": 0.012, "skirt_flare_m": 0.03, "skirt_fold_m": 0.03, "skirt_ragged_m": 0.04, "trunk_smooth": 6},
-  "legs": {"shoe_top_z": 0.10, "wrap_top_z": 0.34, "toe_m": 0.03},
-  "head": {"type": "cap"},
-  "belt": {"pouch": true, "scabbard": false},
+  "colours": {
+    "skin": "#6C5A4E",
+    "tunic": "#43372A",
+    "shirt": "#5A5243",
+    "sleeve": "#47392B",
+    "cuff": "#4A4336",
+    "hose": "#2A2724",
+    "wrap": "#40372B",
+    "shoes": "#1F1913",
+    "hair": "#2A221C",
+    "belt": "#1E1712",
+    "buckle": "#3C3C37",
+    "pouch": "#2E2217",
+    "cap": "#33291F"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.62,
+    "offset_m": 0.026,
+    "blouse_m": 0.04,
+    "sleeve_offset_m": 0.024,
+    "cuff_roll_m": 0.012,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.05,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.1,
+    "wrap_top_z": 0.34,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "cap"
+  },
+  "belt": {
+    "pouch": true,
+    "scabbard": false
+  },
   "apron": null,
   "tabard": null,
-  "face": {"stubble": 0.6, "brow": 0.7, "sockets": 0.7, "age": 0.5},
-  "texture": {"patches": 3, "stains": 0.6, "soot": 0.25, "sweat": 0.5}
+  "face": {
+    "stubble": 0.6,
+    "brow": 0.7,
+    "sockets": 0.7,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 3,
+    "stains": 0.6,
+    "soot": 0.25,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.88,
+    "torso_y": 0.92,
+    "arm": 0.84
+  }
 }

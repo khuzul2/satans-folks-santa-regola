@@ -3,7 +3,7 @@ extends TestCase
 ## partner), stay inside the 4,000-triangle villager budget and keep the 65-bone skeleton; the shared animation library
 ## plays on them (every track resolves to a bone) and carries the pose clips and marker tracks.
 
-const BODIES: Array[String] = ["en_villager", "en_villager_f", "en_watchman"]
+const BODIES: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman"]
 const BODY_DIR: String = "res://assets/forged/characters/"
 const LIB_PATH: String = "res://assets/forged/characters/humanoid_animations.res"
 const TRIANGLE_BUDGET: int = 4000
@@ -94,7 +94,7 @@ func test_garment_extras_carry_body_segment_ids() -> void:
 				below_neck_head += 1
 		assert_true(skirt > 40, "%s: skirt vertices below the hip cut belong to the pelvis (%d)" % [id, skirt])
 		assert_eq(hidden_with_pelvis, skirt, id + ": severing the pelvis hides every skirt vertex")
-		if id != "en_villager":
+		if id in ["en_villager_b", "en_villager_f", "en_watchman"]:       # hood cape and wimple lappet
 			assert_true(below_neck_head > 10, "%s: cape or lappet on the shoulders belongs to the head (%d)" % [id, below_neck_head])
 
 

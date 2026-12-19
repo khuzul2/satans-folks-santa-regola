@@ -157,6 +157,7 @@ class Frame:
         self.z_arm_min = self.z_waist + 0.1
         self.z_head_top = b["Head"].tail_local.z
         self.z_ankle = b["foot_l"].head_local.z
+        self.arm_axis = ((b["upperarm_l"].head_local.z + b["hand_l"].head_local.z) / 2.0, (b["upperarm_l"].head_local.y + b["hand_l"].head_local.y) / 2.0)
 
     def seg(self, p: Vector) -> int:
         x, z = p.x, p.z
@@ -199,8 +200,29 @@ def seg_of_head_u(fr: Frame, z: float, head_h: float) -> float:
     return (z - fr.z_neck) / head_h
 
 
+def beard_zone(p: Vector, u: float) -> bool:
+    """Beard region of a male head (same rule in bake_body_albedo.py): jaw, chin and cheeks, a gap at the mouth."""
+    ax = abs(p.x)
+    if p.y > 0.015 or ax > 0.082:
+        return False
+    if u > 0.22 + 0.16 * gk.smooth(0.025, 0.075, ax):
+        return False
+    return not (ax < 0.03 and 0.235 < u < 0.30)
+
+
+def wimple_oval(p: Vector, u: float) -> float:
+    return (p.x / 0.066) ** 2 + ((u - 0.40) / 0.36) ** 2
+
+
 def head_rule(kind: str, p: Vector, u: float, hs: dict) -> tuple[str, float, float, Vector]:
-    """Head dress by type: (colour key, offset, wear, position shift). Face texels stay skin."""
+    """Head dress by type: (colour key, offset, wear, position shift). Face texels stay skin. A beard overrides bare skin only."""
+    res = _head_rule(kind, p, u, hs)
+    if hs.get("beard") and res[0] == "skin" and beard_zone(p, u):
+        return ("hair", 0.009 + 0.006 * gk.n3(p, hs["seed"] + 2.0, 45.0, 45.0, 30.0) + 0.006 * gk.smooth(0.12, 0.0, u), 0.35, Vector())
+    return res
+
+
+def _head_rule(kind: str, p: Vector, u: float, hs: dict) -> tuple[str, float, float, Vector]:
     skin = ("skin", 0.0, 0.1, Vector())
     y = p.y
     ax = abs(p.x)
@@ -229,11 +251,56 @@ def head_rule(kind: str, p: Vector, u: float, hs: dict) -> tuple[str, float, flo
         return skin
     if kind == "wimple":
         front = y < -0.03
-        in_oval = front and ((p.x / 0.066) ** 2 + ((u - 0.40) / 0.36) ** 2) < 1.0
-        if not in_oval:
-            return ("wimple", 0.014 + 0.012 * gk.smooth(0.85, 1.0, u) + 0.004 * gk.n3(p, hs["seed"], 30.0), 0.30, Vector())
+        ov = wimple_oval(p, u)
+        if front and 1.0 <= ov < 1.26 and u > 0.50:        # a line of hair showing at the edge of the linen
+            return ("hair", 0.010, 0.30, Vector())
+        if not (front and ov < 1.0):
+            fold = 0.007 * gk.n3(p, hs["seed"] + 1.0, 14.0, 14.0, 3.5)           # vertical folds
+            return ("wimple", 0.022 + 0.014 * gk.smooth(0.80, 1.0, u) + 0.006 * gk.smooth(0.55, 0.7, u) + fold, 0.30, Vector())
         return skin
     return skin
+
+
+def slim_body(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> None:
+    """Less muscle under the cloth: narrows the chest and shoulders, thins the arms around their axis. Segment planes stay where
+    the skeleton puts them (the arms from the elbow out are not moved, only thinned)."""
+    sl = rec.get("slim")
+    if not sl:
+        return
+    sx = float(sl.get("torso_x", 1.0))
+    sy = float(sl.get("torso_y", 1.0))
+    af = float(sl.get("arm", 1.0))
+    trunk = [v for v in bm.verts if fr.z_waist - 0.05 < v.co.z < fr.z_neck and abs(v.co.x) < fr.x_shoulder + 0.02]
+    cy = sum(v.co.y for v in trunk) / max(1, len(trunk))
+    ax0 = fr.x_shoulder
+    arm_axis_z = fr.arm_axis[0]
+    arm_axis_y = fr.arm_axis[1]
+    for v in bm.verts:
+        p = v.co
+        ax = abs(p.x)
+        sgn = 1.0 if p.x >= 0 else -1.0
+        tw = gk.smooth(fr.z_waist - 0.15, fr.z_waist + 0.06, p.z) * (1.0 - gk.smooth(fr.z_neck - 0.10, fr.z_neck + 0.01, p.z))
+        if tw > 0.0:
+            sxz = 1.0 - (1.0 - sx) * tw
+            delta = (1.0 - sxz) * ax0
+            if ax <= ax0:
+                nx = ax * sxz
+            else:
+                nx = ax - delta * (1.0 - gk.smooth(ax0, ax0 + 0.07, ax))
+            if ax < ax0:                                 # arm roots keep their own centre line
+                p.y = cy + (p.y - cy) * (1.0 - (1.0 - sy) * tw)
+            p.x = sgn * nx
+        # arms: radial thinning about the arm axis from the shoulder to just above the wrist
+        if af < 1.0 and ax > ax0 - 0.04:
+            dz = p.z - arm_axis_z
+            dy = p.y - arm_axis_y
+            dist = math.hypot(dz, dy)
+            near = 1.0 - gk.smooth(0.085, 0.135, dist)
+            ramp = gk.smooth(ax0 - 0.04, ax0 + 0.05, ax) * (1.0 - gk.smooth(fr.x_wrist - 0.07, fr.x_wrist + 0.01, ax))
+            f = 1.0 - (1.0 - af) * near * ramp
+            p.z = arm_axis_z + dz * f
+            p.y = arm_axis_y + dy * f
+    bm.normal_update()
 
 
 def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
@@ -255,6 +322,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     trunk = [v for v in bm.verts if fr.z_waist - 0.12 < v.co.z < fr.z_neck - 0.03]
     for _ in range(int(rec["tunic"].get("trunk_smooth", 6))):
         bmesh.ops.smooth_vert(bm, verts=trunk, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    slim_body(bm, fr, rec)
     bm.normal_update()
     head_z = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
     head_top = max(head_z)
@@ -269,7 +337,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     shoe_top = float(lg["shoe_top_z"])
     toe = float(lg.get("toe_m", 0.03))
     crotch = fr.z_hip + 0.05
-    hs = {"seed": seed}
+    hs = {"seed": seed, "beard": bool(head.get("beard"))}
     new_pos: dict[int, Vector] = {}
     for v in bm.verts:
         p = v.co.copy()
@@ -296,7 +364,8 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
                 off += bl
                 off += fold_m * gk.n3(p, seed, 7.0, 7.0, 2.2) * gk.smooth(fr.z_neck - 0.15, belt + 0.1, p.z)
                 if style == "gambeson":
-                    qd = 0.5 + 0.5 * math.sin(p.z * 2.0 * math.pi / 0.06)
+                    ph = p.z / 0.062 + 0.45 * gk.n3(p, seed + 9.0, 6.0, 6.0, 3.0) + 0.12 * math.sin(p.z * 31.0 + seed)
+                    qd = 0.5 + 0.5 * math.sin(ph * 2.0 * math.pi)
                     off += 0.005 * qd * gk.smooth(belt, belt + 0.12, p.z)
                 if rec.get("head", {}).get("type") == "wimple" and p.z > fr.z_neck - 0.07:
                     key = "wimple"
@@ -402,7 +471,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
 
     # ---- skirt (tunic skirt, kirtle skirt, gambeson skirt)
     z_top = belt + 0.02 if style != "kirtle" else fr.z_waist - 0.02
-    n_cols = 24
+    n_cols = int(tn.get("skirt_cols", 36))
     rings_n = int(tn.get("skirt_rings", 5))
     base = float(tn.get("skirt_base_m", 0.026))
     flare = float(tn.get("skirt_flare_m", 0.045))
@@ -411,9 +480,15 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     hems = []
     for i in range(n_cols):
         th = 2.0 * math.pi * i / n_cols
-        h = hem + rag * gk.n3(Vector((th * 1.7, seed, 0.3)), seed, 1.0)
-        if gk.n3(Vector((th, seed * 0.7, 1.1)), seed, 2.1) > 0.5:
-            h -= rag * 1.2                              # a torn lappet
+        # three octaves of wear plus a per-thread jitter: long slow droop, short tears, fine fraying
+        h = hem + rag * (0.7 * gk.n3(Vector((th * 1.7, seed, 0.3)), seed, 1.0) + 0.45 * gk.n3(Vector((th * 5.3, seed, 0.9)), seed, 1.0)
+                         + 0.30 * gk.n3(Vector((th * 13.0, seed, 1.7)), seed, 1.0))
+        h += rag * 0.5 * (math.modf(abs(math.sin(i * 12.9898 + seed * 78.233)) * 43758.5453)[0] - 0.5)
+        tear = gk.n3(Vector((th, seed * 0.7, 1.1)), seed, 2.1)
+        if tear > 0.42:
+            h -= rag * (0.6 + 2.0 * (tear - 0.42))      # a torn lappet, deeper the more the noise peaks
+        elif tear < -0.5:
+            h += rag * 0.5 * (-0.5 - tear) * 4.0          # a bitten-off bit: the hem rides up
         hems.append(h)
     skirt_rings = []
     for k in range(rings_n + 1):
@@ -446,7 +521,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     if ap:
         a_top = z_top - 0.005
         a_hem = hem + float(ap.get("above_hem_m", 0.07))
-        cols_n = 11
+        cols_n = 17
         span = math.radians(float(ap.get("half_angle_deg", 52))) * 2.0
         start = -math.pi / 2 - span / 2
         rings = []
@@ -455,7 +530,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
             ring = []
             for i in range(cols_n):
                 th = start + span * i / (cols_n - 1)
-                z_h = a_hem + 0.012 * gk.n3(Vector((th * 2, seed, 0.5)), seed, 1.0)
+                z_h = a_hem + 0.012 * gk.n3(Vector((th * 2, seed, 0.5)), seed, 1.0) + 0.010 * gk.n3(Vector((th * 9, seed, 0.5)), seed, 1.0) + 0.006 * (math.modf(abs(math.sin(i * 7.31 + seed)) * 991.7)[0] - 0.5)
                 ring.append(skirt_point(a_top, a_hem, t, th, z_h, base + 0.016, flare * 0.9, foldm * 0.8, 4.0, seed) + Vector((0, 0, 0)))
             rings.append(ring)
         kit.loft(rings, 2, col["apron"], lambda k, i: 0.30 + 0.4 * (k / 4) ** 2, "panel", wrap=False, weights=skirt_weights(a_top, a_hem),

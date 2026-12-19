@@ -3,7 +3,7 @@ extends TestCase
 ## segment of a body can be severed with the right vertices collapsing and stump caps appearing, creatures carry UV2 that never collapses,
 ## and BloodFx.stain reaches every mesh.
 
-const BODIES: Array[String] = ["en_villager", "en_villager_f", "en_watchman"]
+const BODIES: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman"]
 const CREATURES: Array[String] = ["en_wolf", "en_dog", "en_dog_grey", "en_dog_dark", "en_hen", "en_crow"]
 const SHADER_PATH: String = "res://shaders/master_skin.gdshader"
 

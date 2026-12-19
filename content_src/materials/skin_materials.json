@@ -4,7 +4,7 @@
   "hatch": "res://assets/forged/textures/tex_hatch/hatch.png",
   "bodies": {
     "glb_material_template": "mat_{id}_plain",
-    "ids": ["en_villager", "en_villager_f", "en_watchman"],
+    "ids": ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman"],
     "params": {
       "saturation": 0.85, "value_gain": 1.3, "roughness": 1.0, "specular": 0.32, "sss_strength": 0.15, "sss_wrap": 0.4,
       "porosity": 0.75, "wear_amount": 0.7, "ao_strength": 1.0, "normal_scale": 0.5, "hatch_scale": 0.35
