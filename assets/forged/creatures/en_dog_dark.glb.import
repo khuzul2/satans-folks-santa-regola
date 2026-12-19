@@ -16489,6 +16489,38 @@ _subresources={
 "slice_99/start_frame": 0,
 "slices/amount": 0
 }
+},
+"materials": {
+"cr_dog_dark_belly": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_dark_belly.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_dark_belly.tres"
+},
+"cr_dog_dark_fur": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_dark_fur.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_dark_fur.tres"
+},
+"cr_dog_eye": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_eye.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_eye.tres"
+},
+"cr_dog_eye_white": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_eye_white.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_eye_white.tres"
+},
+"cr_dog_nose": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_nose.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_nose.tres"
+},
+"cr_dog_pupil": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/creatures/cr_dog_pupil.tres",
+"use_external/path": "res://assets/forged/materials/creatures/cr_dog_pupil.tres"
+}
 }
 }
 gltf/naming_version=2

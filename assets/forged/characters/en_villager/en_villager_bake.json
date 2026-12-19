@@ -1,0 +1,24 @@
+{
+  "files": [
+    "en_villager_albedo.png",
+    "en_villager_rough.png",
+    "en_villager_normal.png"
+  ],
+  "fill_ratio": 0.6668,
+  "filled_texels": 699207,
+  "id": "en_villager",
+  "mean_albedo_srgb": [
+    0.3891,
+    0.3207,
+    0.2656
+  ],
+  "seed": 1160,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.2623,
+    0.1779,
+    0.1329
+  ],
+  "skin_ratio": 0.2891,
+  "source": "COLOR_0 + UV0 of en_villager.glb"
+}

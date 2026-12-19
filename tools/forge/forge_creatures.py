@@ -362,6 +362,8 @@ def finish_bird(r: dict, mesh, arm, ps, extra: dict) -> dict:
 
 
 def finish(r: dict, mesh, arm, clips: dict, extra: dict) -> dict:
+    extra = dict(extra)
+    extra["skin_prep"] = cc.prepare_for_skin(mesh)
     lo, hi = cc.mesh_bounds_world(mesh)
     for act in bpy.data.actions:
         act.name = act.name                                      # keep names exact (no |armature suffix)
@@ -373,7 +375,7 @@ def finish(r: dict, mesh, arm, clips: dict, extra: dict) -> dict:
         "bounds": {"min": [round(lo.x,4), round(lo.z,4), round(-hi.y,4)], "max": [round(hi.x,4), round(hi.z,4), round(-lo.y,4)], "size": [round(abs(hi.x - lo.x), 4), round(hi.z - lo.z, 4), round(hi.y - lo.y, 4)]},
         "materials": [m.name for m in mesh.data.materials], "clips": clips, "units": "metres, Y up, forward -Z (Godot), origin at the feet",
         "file": glb.relative_to(cc.ROOT).as_posix(), "bytes": glb.stat().st_size, "ad_row": r["ad_row"], "fps": bpy.context.scene.render.fps,
-        "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+        "material_note": "slots cr_* are replaced by master_skin materials in the .glb.import remap (content_src/materials/skin_materials.json); UV2 = segment 0 + wear mask",
     }
     rep.update(extra)
     cc.write_json(cc.OUT_DIR / (r["id"] + ".json"), rep)

@@ -19,7 +19,7 @@
     ]
   },
   "budget_triangles": 300,
-  "bytes": 59296,
+  "bytes": 70796,
   "clips": {
     "Flutter": {
       "frames": 14,
@@ -46,7 +46,7 @@
   "fps": 24,
   "height_m": 0.4,
   "id": "en_hen",
-  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "material_note": "slots cr_* are replaced by master_skin materials in the .glb.import remap (content_src/materials/skin_materials.json); UV2 = segment 0 + wear mask",
   "materials": [
     "cr_hen_feather",
     "cr_hen_beak",
@@ -56,6 +56,13 @@
     "cr_hen_wing",
     "cr_hen_leg"
   ],
-  "triangles": 228,
+  "skin_prep": {
+    "double_sided_faces_duplicated": 4,
+    "uv_layers": [
+      "Float2",
+      "UV2"
+    ]
+  },
+  "triangles": 241,
   "units": "metres, Y up, forward -Z (Godot), origin at the feet"
 }
