@@ -13,7 +13,7 @@ mass = 1.5
 [node name="Mesh" parent="." instance=ExtResource("1_mesh")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0, -0.0551)
+position = Vector3(0, 0, -0.1627)
 shape = SubResource("Box")
 
 [node name="grip_main" type="Marker3D" parent="."]

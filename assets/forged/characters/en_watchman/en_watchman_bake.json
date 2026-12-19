@@ -1,4 +1,6 @@
 {
+  "cloth_median_saturation": 0.0742,
+  "cloth_median_value": 0.1545,
   "files": [
     "en_watchman_albedo.png",
     "en_watchman_rough.png",
@@ -9,9 +11,9 @@
   "head": "hood",
   "id": "en_watchman",
   "mean_albedo_srgb": [
-    0.2437,
-    0.2032,
-    0.1753
+    0.2074,
+    0.1729,
+    0.1504
   ],
   "patches": 2,
   "seed": 12256,

@@ -1,4 +1,6 @@
 {
+  "cloth_median_saturation": 0.1095,
+  "cloth_median_value": 0.1953,
   "files": [
     "en_villager_c_albedo.png",
     "en_villager_c_rough.png",
@@ -9,9 +11,9 @@
   "head": "hair",
   "id": "en_villager_c",
   "mean_albedo_srgb": [
-    0.2784,
-    0.2386,
-    0.2043
+    0.246,
+    0.2063,
+    0.1773
   ],
   "patches": 4,
   "seed": 24561,

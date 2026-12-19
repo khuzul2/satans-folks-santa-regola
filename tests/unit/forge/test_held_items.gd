@@ -105,7 +105,32 @@ func test_painted_materials_have_textures() -> void:
 				var m: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
 				if m != null and m.albedo_texture != null and m.normal_texture != null:
 					textured += 1
+				var sm: ShaderMaterial = mi.mesh.surface_get_material(s) as ShaderMaterial    # M2-U: the metal and wood are external master_world materials
+				if sm != null and sm.get_shader_parameter(&"albedo_tex") != null and sm.get_shader_parameter(&"normal_tex") != null:
+					textured += 1
 		assert_true(textured > 0, id + " has painted (textured) materials")
+
+
+func test_m2u_metal_is_dark_and_the_torch_flame_is_particles() -> void:
+	var steel: ShaderMaterial = load("res://assets/forged/materials/held/mat_held_steel.tres") as ShaderMaterial
+	var rust: ShaderMaterial = load("res://assets/forged/materials/held/mat_held_rust.tres") as ShaderMaterial
+	assert_not_null(steel, "steel material")
+	assert_not_null(rust, "rust material")
+	var metal: float = steel.get_shader_parameter(&"metallic")
+	assert_true(metal >= 0.7, "steel is metal")
+	var rough: float = steel.get_shader_parameter(&"roughness_min")
+	assert_true(rough >= 0.45 and rough <= 0.6, "steel roughness floor 0.45-0.6")
+	var torch: Node3D = _spawn(HELD_DIR + "torch.tscn")
+	var flame: CPUParticles3D = torch.find_child("Flame", true, false) as CPUParticles3D
+	assert_not_null(flame, "torch flame is a particle emitter")
+	assert_true(flame is TorchFlame, "torch flame has the burn script")
+	var cone: bool = false
+	for n: Node in torch.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		for s: int in range(mi.mesh.get_surface_count()):
+			if mi.mesh.surface_get_material(s).resource_name == "held_flame":
+				cone = true
+	assert_false(cone, "no opaque flame cone in the torch mesh")
 
 
 func test_lamps() -> void:

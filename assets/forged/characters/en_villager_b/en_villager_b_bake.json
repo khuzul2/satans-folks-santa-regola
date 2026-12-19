@@ -1,4 +1,6 @@
 {
+  "cloth_median_saturation": 0.123,
+  "cloth_median_value": 0.1533,
   "files": [
     "en_villager_b_albedo.png",
     "en_villager_b_rough.png",
@@ -9,9 +11,9 @@
   "head": "hood",
   "id": "en_villager_b",
   "mean_albedo_srgb": [
-    0.2219,
-    0.2019,
-    0.1833
+    0.1927,
+    0.169,
+    0.1515
   ],
   "patches": 2,
   "seed": 18506,

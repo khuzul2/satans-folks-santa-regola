@@ -42,7 +42,8 @@ def tres(name: str, shader: str, hatch: str, textures: dict[str, str], params: d
     if tint:
         lines.append("shader_parameter/tint = " + tint)
     for k in sorted(params):
-        lines.append("shader_parameter/%s = %s" % (k, num(params[k])))
+        v = params[k]
+        lines.append("shader_parameter/%s = %s" % (k, color(v) if isinstance(v, str) else num(v)))
     return "\n".join(lines) + "\n"
 
 

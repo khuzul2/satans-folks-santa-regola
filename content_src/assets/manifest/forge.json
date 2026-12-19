@@ -1522,6 +1522,27 @@
     "assets/forged/characters/en_villager_f_b/en_villager_f_b_bake.json",
     "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres"
    ]
+  },
+  {
+   "id": "kenney-particle-pack-flame",
+   "source": "library",
+   "pack": "kenney-particle-pack",
+   "commit": "b632f9e",
+   "paths": [
+    "2d_assets/vfx/particles/kenney-particle-pack/*_flame-0[1-6]_single.png",
+    "2d_assets/vfx/particles/kenney-particle-pack/*_fire-0[12]_single.png"
+   ],
+   "purpose": "M2-U: torch flame sprites (art-direction 10): recoloured to tallow amber by the particle material",
+   "files": {
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_fire-01_single.png": "9727a9743ac6ab8dd4dd79f5fc5b0266290efae45f4d4452279eb5e4bcf3a978",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_fire-02_single.png": "e2677330b0668033b0744276da74de605164aa5d58203bf251a8ec84e62c2108",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-01_single.png": "92a70bcb90b1e21c57b2dae42843135703b2e988abee97433f84c3119723d144",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-02_single.png": "7afff66979a5a30319d4fa491b13a9027223ebbdadfa38fae4ae76e31d05d9c5",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-03_single.png": "366678a08a7d22ebb87baa7b42005aaaeb0fd51ab751f2d4e7c9edfa61a33e38",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-04_single.png": "71deb274feea6ae5e6bb82c802a6e4d22f168397aa36b7a9e89de863948f3cf5",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-05_single.png": "4c5cc587260010e4bb58b03cc2561ca0e96409e7db25ea4183cd3fb1d0237dc8",
+    "2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-06_single.png": "fc95ac4d0e61b22d079aeb5feabf2914d380858ad95852e5b1638ad820526948"
+   }
   }
  ]
 }

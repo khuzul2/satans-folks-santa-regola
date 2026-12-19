@@ -26,6 +26,30 @@ HELD_ORDER = ["knife", "throwing_knife", "handaxe", "arming_sword", "club", "buc
               "hand_lantern", "torch", "garlic_braid", "relic", "bandage_roll", "watchman_staff", "hand_bell"]
 
 
+FLAME_TEX = "res://assets/library/kenney-particle-pack/2d_assets/vfx/particles/kenney-particle-pack/vector_vfx-particle_kenney-particle-pack_flame-05_single.png"
+# M2-U: the torch flame is particles, not a mesh. CPU particles (no GPU state to keep in sync with a dropped or held node), additive and
+# unshaded, the Kenney flame sprite tinted by the colour ramp (tallow amber, AD 2.1/10), billboarded; scale and alpha die away along the life.
+TORCH_SUBRES = [
+    '[sub_resource type="Gradient" id="FlameRamp"]', "offsets = PackedFloat32Array(0, 0.18, 0.6, 1)",
+    "colors = PackedColorArray(0.85, 0.5, 0.18, 0, 0.95, 0.58, 0.2, 0.85, 0.7, 0.28, 0.08, 0.55, 0.25, 0.08, 0.04, 0)", "",
+    '[sub_resource type="Curve" id="FlameScale"]', "_data = [Vector2(0, 0.55), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.25), 0.0, 0.0, 0, 0]",
+    "point_count = 3", "",
+    '[sub_resource type="StandardMaterial3D" id="FlameMat"]', "transparency = 1", "blend_mode = 1", "shading_mode = 0",
+    "vertex_color_use_as_albedo = true", "albedo_color = Color(1, 0.7, 0.32, 1)", 'albedo_texture = ExtResource("4_ftex")',
+    "billboard_mode = 3", "billboard_keep_scale = true", "no_depth_test = false", "disable_receive_shadows = true", "",
+    '[sub_resource type="QuadMesh" id="FlameQuad"]', 'material = SubResource("FlameMat")', "size = Vector2(0.30, 0.46)", "center_offset = Vector3(0, 0.12, 0)", "",
+]
+
+
+def torch_flame_node(flame_pos) -> list[str]:
+    return ['[node name="Flame" type="CPUParticles3D" parent="Mesh"]', "position = " + vec(flame_pos), "cast_shadow = 0",
+            "amount = 10", "lifetime = 0.55", "local_coords = true", "draw_order = 2", 'mesh = SubResource("FlameQuad")',
+            "direction = Vector3(0, 1, 0)", "spread = 14.0", "gravity = Vector3(0, 0.35, 0)", "initial_velocity_min = 0.06",
+            "initial_velocity_max = 0.16", "angle_min = -12.0", "angle_max = 12.0", "scale_amount_min = 0.7", "scale_amount_max = 1.15",
+            'scale_amount_curve = SubResource("FlameScale")', 'color_ramp = SubResource("FlameRamp")',
+            "emission_shape = 1", "emission_sphere_radius = 0.018", 'script = ExtResource("3_tflame")', ""]
+
+
 def f(x: float) -> str:
     return ("%.4f" % x).rstrip("0").rstrip(".") if "." in ("%.4f" % x) else "%.4f" % x
 
@@ -46,16 +70,23 @@ def item_scene(item: str, rep: dict, folder: str, body: str) -> str:
     ext = [("PackedScene", "res://" + rep["file"], "1_mesh")]
     if lamp:
         ext.append(("Script", "res://scenes/props/held/held_flame.gd", "2_flame"))
+    if item == "torch":
+        ext += [("Script", "res://scenes/props/held/torch_flame.gd", "3_tflame"),
+                ("Texture2D", FLAME_TEX, "4_ftex")]
     lines = ["[gd_scene format=3]", ""]
     for t, p, i in ext:
         lines.append('[ext_resource type="%s" path="%s" id="%s"]' % (t, p, i))
     lines += ["", '[sub_resource type="BoxShape3D" id="Box"]', "size = " + vec(size), ""]
+    if item == "torch":
+        lines += TORCH_SUBRES
     if body == "RigidBody3D":
         lines += ['[node name="%s" type="RigidBody3D"]' % node_name(item), "collision_layer = 16", "collision_mask = 1",
                   "mass = %s" % f(MASS.get(item, 1.0)), ""]
     else:
         lines += ['[node name="%s" type="StaticBody3D"]' % node_name(item), "collision_layer = 1", "collision_mask = 0", ""]
     lines += ['[node name="Mesh" parent="." instance=ExtResource("1_mesh")]', ""]
+    if item == "torch":
+        lines += torch_flame_node(rep["markers"]["flame"])
     lines += ['[node name="Shape" type="CollisionShape3D" parent="."]', "position = " + vec(centre), 'shape = SubResource("Box")', ""]
     for name, pos in sorted(rep["markers"].items()):
         lines += ['[node name="%s" type="Marker3D" parent="."]' % name, "position = " + vec(pos), ""]
