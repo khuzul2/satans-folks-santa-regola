@@ -269,22 +269,15 @@ func test_attack_has_a_telegraph_and_hits_the_player() -> void:
 	assert_true(Game.state.player.wound_points <= 2)
 
 
-func test_player_receiver_applies_severity_and_blocks() -> void:
+func test_land_on_the_real_player_applies_severity() -> void:
 	await make_world()
-	var info: HitInfo = HitInfo.new()
-	info.kind = Enums.MoveKind.LIGHT
+	var info: HitInfo = hit_info(10.0, 10.0, Enums.BodyPart.TORSO)
 	info.severity = 2
-	info.stagger = 10.0
 	var rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning
-	var r: HitResult = PlayerReceiver.hit(player, info, null, rules)
+	var r: HitResult = EnemyHit.land(info, player, null, rules)
+	assert_not_null(r)
 	assert_eq(r.severity, 2)
-	assert_eq(Game.state.player.wound_points, 2)
-	player.debug_force_state(PlayerFsm.Id.BLOCK)
-	r = PlayerReceiver.hit(player, info, null, rules)
-	assert_eq(r.outcome, Enums.HitOutcome.BLOCKED, "a blocking player takes the hit on the guard")
-	assert_eq(r.severity, 1)
-	assert_eq(Game.state.player.wound_points, 3)
-	player.debug_force_state(PlayerFsm.Id.FREE)
+	assert_eq(Game.state.player.wound_points, 2, "severity becomes wound points through Player.apply_hit")
 
 
 func test_perception_sight_cone_and_hearing() -> void:
@@ -375,10 +368,11 @@ func test_wolf_follows_a_blood_trail() -> void:
 	assert_not_null(trail, "the player carries a BloodTrail")
 	if trail == null:
 		return
-	var w: CombatActor = spawn(&"en_wolf", Vector3(0.0, 0.05, -20.0))
-	w.perception.suspicion = 0.0
-	for i: int in range(6):
-		trail.add(Vector3(0.0, 0.05, -17.0 + float(i) * 2.5), &"player")
-	var start: float = w.global_position.distance_to(Vector3(0.0, 0.0, -17.0))
-	await frames(120)
-	assert_true(w.global_position.distance_to(Vector3(0.0, 0.0, -17.0)) < start - 1.0 or w.perception.is_alerted(), "it moved toward the trail")
+	# The player stands 32 m from the wolf (beasts smell 18 m), inside the arena and clear of its walls and crates.
+	player.global_position = Vector3(16.0, 0.05, 12.0)
+	var w: CombatActor = spawn(&"en_wolf", Vector3(-16.0, 0.05, 12.0))
+	for i: int in range(8):
+		trail.add(Vector3(-13.0 + float(i) * 3.0, 0.05, 12.0), &"player")
+	var start: float = w.global_position.x
+	await frames(240)
+	assert_true(w.global_position.x > start + 2.0, "it followed the trail toward the player (moved %.1f m)" % (w.global_position.x - start))

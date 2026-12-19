@@ -67,6 +67,11 @@ enum BrainKind { DUMMY, HUMANOID, WOLF }
 @export var flee_on_disarm: bool = false
 @export var torch_hold_m: float = 0.0                 # beasts: a lit torch or lantern holds them at this distance...
 @export var torch_hold_s: float = 0.0                 # ...for this long
+@export var spacing_m: float = 0.0                    # swordsmen: hold this distance (just outside the player's reach), 0 = circle_radius
+@export var guard_range_m: float = 0.0                # swordsmen: inside this range the guard goes up on its own...
+@export var guard_roll_s: float = 0.6                 # ...rolled this often against block_chance
+@export var guard_hold_s: float = 0.7                 # ...and held this long
+@export var combo_chance: float = 0.0                 # after a blow the next follows at once (once) with this chance
 @export var shove_speed_per_m: float = 4.0            # a shove of 1 m adds this much speed
 @export var shove_knockdown_m: float = 2.5            # a shove this long puts it on the ground
 @export var trail_follow_m: float = 0.0               # beasts: follow the player's blood trail from this far

@@ -30,17 +30,14 @@ static func build(actor_id: StringName, faction: Enums.Faction, atk: AttackDef, 
 	return h
 
 
-## Resolves and lands `info` on `target` (a Player, a CombatActor, a TrainingPost: anything with apply_hit, or the
-## Player through PlayerReceiver). Returns the HitResult, or null when there was no receiver.
+## Resolves and lands `info` on `target` (a Player, a CombatActor, a TrainingPost: anything with apply_hit). Returns the HitResult, or null when there was no receiver.
 static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTuning) -> HitResult:
 	if target == null:
 		return null
-	if target is Player and not target.has_method(&"apply_hit"):
-		return PlayerReceiver.hit(target as Player, info, attacker, rules)
 	if not target.has_method(&"apply_hit"):
 		return null
 	var state: DefenderState = target.call(&"defender_state")
-	if target.has_method(&"is_behind"):
+	if attacker != null and target.has_method(&"is_behind"):
 		var behind: bool = target.call(&"is_behind", attacker.global_position)
 		info.from_behind = behind
 	var result: HitResult = CombatRules.resolve(info, state, rules)

@@ -397,10 +397,15 @@ func _circle_move(delta: float, t: Node3D) -> void:
 	var d: float = maxf(to.length(), 0.01)
 	var radial: Vector3 = to / d
 	var tangent: Vector3 = Vector3(-radial.z, 0.0, radial.x) * circle_dir
-	var correct: float = clampf((arch.circle_radius - d) * 1.2, -1.0, 1.0)
+	var correct: float = clampf((_ring_m() - d) * 1.2, -1.0, 1.0)
 	actor.wish(tangent + radial * correct, arch.circle_speed)
 	actor.turn_toward(t.global_position, delta)
 	actor.play_locomotion()
+
+
+## Distance the circle holds from the target.
+func _ring_m() -> float:
+	return arch.circle_radius
 
 
 func _tick_windup(delta: float) -> void:
