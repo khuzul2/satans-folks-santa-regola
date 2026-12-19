@@ -34,6 +34,10 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	if cmd.is_pressed(InputActions.BANDAGE) and player.wounds.can_bandage() and player.request_state(PlayerFsm.Id.BANDAGE):
 		return PlayerFsm.NO_CHANGE
 
+	# A drawn bow, crossbow or throwing knife takes the attack press and the held block (M2-06).
+	if player.ranged.wants_aim(cmd, buffer) and player.request_state(PlayerFsm.Id.AIM):
+		return PlayerFsm.NO_CHANGE
+
 	# Attack: a buffered press starts the chain's next light move.
 	if buffer.has(InputActions.ATTACK) and player.combat.can_start() and player.request_state(PlayerFsm.Id.ATTACK):
 		buffer.consume(InputActions.ATTACK)

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ProjectileSpec" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/arrow.glb" id="1_5ts6h"]
+[ext_resource type="Script" path="res://src/combat/ranged/projectile_spec.gd" id="2_2lfxm"]
+
+[resource]
+script = ExtResource("2_2lfxm")
+id = &"proj_arrow"
+name_key = &"PROJ_ARROW_NAME"
+item_id = &"itm_arrow"
+prompt_key = &"PROMPT_PULL_ARROW"
+model = ExtResource("1_5ts6h")
+drag = 0.0022

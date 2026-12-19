@@ -1,0 +1,13 @@
+{
+  "id": "arrow",
+  "kind": "made",
+  "builder": "arrow",
+  "params": {
+    "length": 0.7,
+    "head": 0.05,
+    "vane": 0.11
+  },
+  "ad_row": "Arrow",
+  "budget_triangles": 200,
+  "target_length_m": 0.7
+}

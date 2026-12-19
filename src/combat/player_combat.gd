@@ -24,6 +24,7 @@ var rig: FpRig
 var kick: CameraKick
 var weapons: Array[WeaponDef] = []
 var weapon: WeaponDef
+var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
 var phase: Phase = Phase.NONE
 var move: MoveDef
@@ -132,6 +133,10 @@ func _ensure_rig() -> void:
 func idle_pose(w: WeaponDef) -> Transform3D:
 	if _idle_cache.has(w.id):
 		return _idle_cache[w.id]
+	if w.move_ids.is_empty():
+		var carried: Transform3D = PlayerRanged.carried_pose(w)
+		_idle_cache[w.id] = carried
+		return carried
 	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
 	var tf: Transform3D = mirror_x(MovePose.new(first).sample(0.0))
 	_idle_cache[w.id] = tf
@@ -154,7 +159,7 @@ func move_of(w: WeaponDef, index: int) -> MoveDef:
 
 ## True when a press may start an attack now.
 func can_start() -> bool:
-	return weapon != null and phase == Phase.NONE and player.stamina.can_spend()
+	return weapon != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend()
 
 
 func direction_of(move_axis: Vector2) -> Dir:
@@ -356,7 +361,9 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		rig.tick(delta, scripted_pose, cmd.look, lv, player.is_on_floor())
 		return
 	var target: Transform3D
-	if phase == Phase.NONE or pose == null:
+	if ranged != null and ranged.drives_pose():
+		target = ranged.pose(delta)
+	elif phase == Phase.NONE or pose == null:
 		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
 		if _blend_t < 1.0:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)

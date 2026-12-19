@@ -7,3 +7,12 @@ WPN_SWORD_NAME,Arming sword
 SHD_BUCKLER_NAME,Wooden buckler
 PROMPT_PICK_UP_LIGHT,Pick up the light
 PROMPT_EXECUTE,Execute
+WPN_BOW_NAME,Hunting bow
+WPN_CROSSBOW_NAME,Heavy crossbow
+WPN_THROWING_KNIFE_NAME,Throwing knife
+PROJ_ARROW_NAME,Arrow
+PROJ_BOLT_NAME,Bolt
+PROJ_THROWING_KNIFE_NAME,Throwing knife
+PROMPT_PULL_ARROW,Pull out the arrow
+PROMPT_PULL_BOLT,Pull out the bolt
+PROMPT_TAKE_KNIFE,Take the knife

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/item_def.gd" id="1_g201g"]
+
+[resource]
+script = ExtResource("1_g201g")
+id = &"itm_throwing_knife"
+name_key = &"PROJ_THROWING_KNIFE_NAME"
+stack = 8
+price = 30

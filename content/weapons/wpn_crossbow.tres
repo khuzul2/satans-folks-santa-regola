@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/crossbow.glb" id="1_lo108"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_4j5ru"]
+
+[resource]
+script = ExtResource("2_4j5ru")
+id = &"wpn_crossbow"
+name_key = &"WPN_CROSSBOW_NAME"
+hands = 2
+reach = 0.0
+damage_light = 90.0
+damage_heavy = 90.0
+armour_pierce = 0.8
+tags = 4
+model = ExtResource("1_lo108")
+tier = 2
+ammo_item = &"itm_bolt"

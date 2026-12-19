@@ -1,0 +1,12 @@
+{
+  "id": "bow",
+  "kind": "made",
+  "builder": "self_bow",
+  "params": {
+    "length": 0.97,
+    "sweep": 0.1
+  },
+  "ad_row": "Bow",
+  "budget_triangles": 400,
+  "target_length_m": 1.0
+}

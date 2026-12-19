@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/throwing_knife.glb" id="1_6caag"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_qdyro"]
+
+[resource]
+script = ExtResource("2_qdyro")
+id = &"wpn_throwing_knife"
+name_key = &"WPN_THROWING_KNIFE_NAME"
+reach = 0.0
+damage_light = 22.0
+damage_heavy = 22.0
+tags = 4
+model = ExtResource("1_6caag")
+tier = 2
+ammo_item = &"itm_throwing_knife"
+throw_count = 1

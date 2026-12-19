@@ -24,6 +24,7 @@ signal executed(target: Node, kind: StringName)        # an execution during Ire
 var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
+var ranged: PlayerRanged
 var off_hand: OffHand
 var wounds: PlayerWounds
 var ire: PlayerIre
@@ -87,6 +88,8 @@ func _ready() -> void:
 	ire = PlayerIre.new(self, wounds, trail)
 	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
+	ranged = PlayerRanged.new(self)
+	combat.ranged = ranged
 	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)

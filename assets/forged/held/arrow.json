@@ -1,0 +1,51 @@
+{
+  "ad_row": "Arrow",
+  "bounds": {
+    "max": [
+      0.0151,
+      0.017,
+      0.0
+    ],
+    "min": [
+      -0.0151,
+      -0.0092,
+      -0.7
+    ],
+    "size": [
+      0.0302,
+      0.0262,
+      0.7
+    ]
+  },
+  "budget_triangles": 200,
+  "builder": "arrow",
+  "bytes": 554652,
+  "file": "assets/forged/held/arrow.glb",
+  "id": "arrow",
+  "kind": "made",
+  "length_error_pct": 0.0,
+  "length_m": 0.7,
+  "length_ok": true,
+  "markers": {
+    "grip_main": [
+      0.0,
+      0.0,
+      -0.0
+    ]
+  },
+  "materials": [
+    "held_bandage",
+    "held_iron",
+    "held_rust",
+    "held_timber"
+  ],
+  "params": {
+    "head": 0.05,
+    "length": 0.7,
+    "vane": 0.11
+  },
+  "target_length_m": 0.7,
+  "tolerance_pct": 3.0,
+  "triangles": 66,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
