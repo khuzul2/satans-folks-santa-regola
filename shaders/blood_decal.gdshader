@@ -6,7 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.42, 0.045, 0.06);   // #8E0F14 darkened: wet pools are darker than a fresh arterial spurt
+uniform vec3 blood_wet_color : source_color = vec3(0.29, 0.047, 0.059);   // #4A0C0F wet
 uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // #3D1412
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
 
@@ -24,21 +24,25 @@ float ring_noise(float a, float seed, float freq) {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float seed = v_data.z;
-	float r = length(p);
-	float a = atan(p.y, p.x);
+	float variant = floor(clamp(seed, 0.0, 0.999) * 4.0);
+	vec2 q = p;
+	if (variant > 2.5) {
+		q.y *= 2.4;       // 3: a smear, long along the flight
+	}
+	float r = length(q);
+	float a = atan(q.y, q.x);
 
 	// body of the splash: lobed core with fingers running outwards
 	// three shapes by seed: 0 lobed with fingers, 1 round clot, 2 long-fingered splash. The quad itself is stretched along the
 	// way the blood was flying (BloodFx), so the splashes point at their source.
-	float variant = floor(clamp(seed, 0.0, 0.999) * 3.0);
-	float finger_k = variant < 0.5 ? 0.5 : (variant < 1.5 ? 0.12 : 0.9);
-	float dot_k = variant < 0.5 ? 0.55 : (variant < 1.5 ? 0.9 : 0.4);
+	float finger_k = variant < 0.5 ? 0.5 : (variant < 1.5 ? 0.12 : (variant < 2.5 ? 0.9 : 0.25));
+	float dot_k = variant < 0.5 ? 0.5 : (variant < 1.5 ? 0.9 : (variant < 2.5 ? 0.4 : 0.7));
 	float lobe = ring_noise(a, seed, variant < 1.5 ? 1.5 : 2.4);
 	float fing = pow(ring_noise(a, seed + 0.37, variant < 1.5 ? 3.4 : 2.6), 2.2);
 	float edge_n = nz_fbm2(p * 9.0 + seed * 53.0) - 0.5;
-	float core_r = 0.20 + 0.14 * lobe;
+	float core_r = (variant > 0.5 && variant < 1.5) ? 0.52 + 0.2 * lobe : 0.14 + 0.16 * lobe;
 	float body_r = core_r + fing * finger_k * (1.0 - smoothstep(0.0, 0.9, r));
-	float body = 1.0 - smoothstep(body_r - 0.025, body_r + 0.025, r + edge_n * 0.07);
+	float body = 1.0 - smoothstep(body_r - 0.025, body_r + 0.025, r + edge_n * 0.13);
 
 	// satellite droplets flung outwards
 	vec2 g = p * 4.5 + seed * 40.0;
