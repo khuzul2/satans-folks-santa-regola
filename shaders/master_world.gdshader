@@ -587,7 +587,9 @@ void fragment() {
 	albedo *= mix(1.0, 0.7, wet * road_w);   // wet gravel is darker than dry, never paler
 	flat_k = max(wet * 0.5, puddle);
 	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * wet_gate;
-	albedo *= mix(1.0, 0.24, puddle) * mix(1.0, 0.72, rim);
+	// PM1-R5-R: by day a puddle is a pale overcast sky, not a hole: lighter body, plus a sky-tinted sheen added below
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	albedo *= mix(1.0, mix(0.24, 0.30, day_k), puddle) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
 	rough = mix(rough, 0.10, puddle);     // not a mirror: a clear grey sky in a puddle made the ground read as snow (PM1-F4)
 	metal *= 1.0 - puddle;
@@ -606,7 +608,9 @@ void fragment() {
 	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
 	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
-	EMISSION = emission_color * emission_energy + sheen;
+	// water by day: the overcast sky and a hint of the tree line in the puddle, strongest at grazing view; night keeps the dark water
+	vec3 sky_puddle = vec3(0.016, 0.019, 0.022) * puddle * day_k * (0.35 + 0.65 * graze) * (0.8 + 0.4 * nz_value(v_world_pos.xz * 1.3));
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
