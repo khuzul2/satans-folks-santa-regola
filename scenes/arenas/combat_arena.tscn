@@ -228,6 +228,13 @@ size = Vector3(0.14, 0.05, 0.14)
 material = ExtResource("m_iron")
 size = Vector3(0.22, 0.3, 0.04)
 
+[sub_resource type="BoxShape3D" id="SFront"]
+size = Vector3(40, 4, 0.6)
+
+[sub_resource type="BoxMesh" id="MFront"]
+material = SubResource("Plaster")
+size = Vector3(40, 4, 0.6)
+
 [sub_resource type="BoxShape3D" id="DShape_Cart"]
 size = Vector3(2.0, 0.9, 1.1)
 
@@ -538,6 +545,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -1.5)
 
 
+[node name="FrontWall" type="StaticBody3D" parent="Boxes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 19.7)
+collision_layer = 1
+collision_mask = 0
+metadata/surface = "STONE"
+
+[node name="Shape" type="CollisionShape3D" parent="Boxes/FrontWall"]
+shape = SubResource("SFront")
+
+[node name="Mesh" type="MeshInstance3D" parent="Boxes/FrontWall"]
+mesh = SubResource("MFront")
+
+[node name="MoonFill" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.25, -0.433, 0, 0.866, 0.5, 0.5, -0.433, 0.75, 0, 12, 0)
+light_color = Color(0.55, 0.66, 0.92, 1)
+light_energy = 0.65
+shadow_enabled = true
+shadow_blur = 2.0
+directional_shadow_max_distance = 50.0
+
+
 [node name="Dressing" type="Node3D" parent="."]
 
 [node name="Cart" parent="Dressing" instance=ExtResource("d_cart_broken")]
@@ -780,6 +808,68 @@ transform = Transform3D(1.0, 0.0, 0.0, 0.0, 0.95106, 0.30902, 0.0, -0.30902, 0.9
 [node name="Mesh" parent="WallTorches/TorchBack/Torch" instance=ExtResource("torch_mesh")]
 
 [node name="Light" type="OmniLight3D" parent="WallTorches/TorchBack/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchWestFront" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.4, 0.0, 13.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.0, 0, -1.0, 0, 1, 0, 1.0, 0, 0.0, 0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, 0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchWestFront"]
+transform = Transform3D(0.95106, -0.30902, 0.0, 0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, 0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchWestFront/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchWestFront/Torch" groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
+light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
+light_energy = 6.0
+omni_range = 7.0
+omni_attenuation = 1.6
+script = ExtResource("flame")
+base_energy = 6.0
+flicker_depth = 0.35
+flicker_hz = 7.0
+
+[node name="TorchEastFront" type="Node3D" parent="WallTorches"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.4, 0.0, 12.0)
+
+[node name="Plate" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.02, 2.0, 0.0)
+mesh = SubResource("BracketPlate")
+
+[node name="Arm" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, -0.17, 1.9, 0.0)
+mesh = SubResource("BracketArm")
+
+[node name="Band" type="MeshInstance3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(1.0, 0, -0.0, 0, 1, 0, 0.0, 0, 1.0, -0.3, 1.9, 0.0)
+mesh = SubResource("BracketBand")
+
+[node name="Torch" type="Node3D" parent="WallTorches/TorchEastFront"]
+transform = Transform3D(0.95106, 0.30902, 0.0, -0.30902, 0.95106, 0.0, 0.0, 0.0, 1.0, -0.3, 1.9, 0.0)
+
+[node name="Mesh" parent="WallTorches/TorchEastFront/Torch" instance=ExtResource("torch_mesh")]
+
+[node name="Light" type="OmniLight3D" parent="WallTorches/TorchEastFront/Torch" groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.62, 0.0)
 light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
 light_energy = 6.0

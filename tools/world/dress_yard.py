@@ -1,5 +1,5 @@
 """M2-T: one-off editor of scenes/arenas/combat_arena.tscn and training_post.tscn (world materials, dressing, wall torches).
-Run from the repo root: python tools/world/dress_yard.py   (idempotent: works from the git HEAD copy of both scenes)."""
+Run from the repo root: python tools/world/dress_yard.py   (idempotent: works from the cde8a3e (main before M2-T) copy of both scenes)."""
 import math, re, subprocess
 
 ARENA = "scenes/arenas/combat_arena.tscn"
@@ -8,7 +8,7 @@ MATS = "res://assets/forged/materials/"
 
 
 def head(path):
-    return subprocess.check_output(["git", "show", "HEAD:" + path], text=True).replace("\r\n", "\n")
+    return subprocess.check_output(["git", "show", "cde8a3e:" + path], text=True).replace("\r\n", "\n")
 
 
 def world_mat(mat, sub_id, prefix, overrides):
@@ -100,6 +100,8 @@ TORCHES = [
     ("TorchWest", (-19.4, 5.0), 2.0, (1.0, 0.0, 0.0)),
     ("TorchEast", (19.4, -2.0), 2.0, (-1.0, 0.0, 0.0)),
     ("TorchBack", (3.0, -14.0), 2.0, (0.0, 0.0, 1.0)),
+    ("TorchWestFront", (-19.4, 13.0), 2.0, (1.0, 0.0, 0.0)),
+    ("TorchEastFront", (19.4, 12.0), 2.0, (-1.0, 0.0, 0.0)),
 ]
 
 
@@ -133,8 +135,13 @@ def build_arena():
     subs = ['[sub_resource type="BoxMesh" id="BracketArm"]\nmaterial = ExtResource("m_iron")\nsize = Vector3(0.06, 0.05, 0.34)\n',
             '[sub_resource type="BoxMesh" id="BracketBand"]\nmaterial = ExtResource("m_iron")\nsize = Vector3(0.14, 0.05, 0.14)\n',
             '[sub_resource type="BoxMesh" id="BracketPlate"]\nmaterial = ExtResource("m_iron")\nsize = Vector3(0.22, 0.3, 0.04)\n']
-    shapes = []
-    nodes = ['\n[node name="Dressing" type="Node3D" parent="."]\n']
+    shapes = ['[sub_resource type="BoxShape3D" id="SFront"]\nsize = Vector3(40, 4, 0.6)\n',
+              '[sub_resource type="BoxMesh" id="MFront"]\nmaterial = SubResource("Plaster")\nsize = Vector3(40, 4, 0.6)\n']
+    nodes = ['\n[node name="FrontWall" type="StaticBody3D" parent="Boxes"]\ntransform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 19.7)\ncollision_layer = 1\ncollision_mask = 0\nmetadata/surface = "STONE"\n',
+             '[node name="Shape" type="CollisionShape3D" parent="Boxes/FrontWall"]\nshape = SubResource("SFront")\n',
+             '[node name="Mesh" type="MeshInstance3D" parent="Boxes/FrontWall"]\nmesh = SubResource("MFront")\n',
+             '[node name="MoonFill" type="DirectionalLight3D" parent="."]\ntransform = Transform3D(0.866, 0.25, -0.433, 0, 0.866, 0.5, 0.5, -0.433, 0.75, 0, 12, 0)\nlight_color = Color(0.55, 0.66, 0.92, 1)\nlight_energy = 0.65\nshadow_enabled = true\nshadow_blur = 2.0\ndirectional_shadow_max_distance = 50.0\n',
+             '\n[node name="Dressing" type="Node3D" parent="."]\n']
     for name, scene, (x, z), yaw, box in DRESSING:
         nodes.append('[node name="%s" parent="Dressing" instance=ExtResource("d_%s")]\ntransform = %s\n' % (name, scene, xf(yaw_basis(yaw), (x, 0.0, z))))
         if box:
