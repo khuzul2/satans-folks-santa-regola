@@ -3,6 +3,46 @@ extends Resource
 ## Numbers of the blood effects (BloodFx, shaders/blood_decal.gdshader, shaders/inc/blood.gdshaderinc).
 ## content/light/blood_tuning.tres. art-direction.md 10: wet red for 120 s, then dried brown; rain erases it outdoors.
 
+## Gore presets (one value for the human to try; project setting `sfsr/gore/blood_preset`, or BloodFx.set_preset()):
+## RESTRAINED = a small spray, few droplets, no jet; STANDARD = art-direction.md 10 (default); HEAVY = more of everything.
+enum Preset { RESTRAINED, STANDARD, HEAVY }
+const PRESET_SETTING: String = "sfsr/gore/blood_preset"
+
+
+## A copy of `base` with the preset's numbers applied (STANDARD returns an untouched copy).
+static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
+	var t: BloodTuning = base.duplicate() as BloodTuning
+	var km: PackedVector3Array = t.kind_mult.duplicate()
+	if preset == Preset.RESTRAINED:
+		t.spurt_count_max = 18
+		t.spurt_count_min = 6
+		t.mist_count_max = 8
+		t.droplet_rays_max = 3
+		t.droplet_rays_min = 1
+		t.decal_size_max_m = 0.3
+		t.spurt_scale_max = 0.016
+		t.spurt_speed_max = 3.5
+		t.jet_enabled = false
+		t.spray_interval_s = 0.4
+		km[3] = Vector3(0.6, 0.5, 0.5)
+		t.kind_mult = km
+	elif preset == Preset.HEAVY:
+		t.spurt_scale_min = 0.016
+		t.spurt_scale_max = 0.03
+		t.droplet_rays_max = 16
+		t.decal_size_max_m = 0.9
+		t.jet_life_s = 0.8
+		t.jet_speed_min = 4.5
+		t.jet_speed_max = 7.5
+		t.jet_scale_max = 0.024
+		t.jet_spread_deg = 4.0
+		t.spray_interval_s = 0.14
+		t.mist_count_max = 40
+		km[3] = Vector3(2.0, 1.6, 2.2)
+		t.kind_mult = km
+	return t
+
+
 # ---- decals
 @export var max_decals: int = 256                    # pooled ring: the oldest is recycled; at most 200 are in view (art-direction.md 9: 200 in view, pool of 256)
 @export var tick_s: float = 0.25                     # drying and washing are stepped at this interval
@@ -18,8 +58,8 @@ extends Resource
 @export var world_mask: int = 33                     # Layers.WORLD | Layers.DOOR
 
 # ---- hit effect (severity 0..1 scales the counts)
-@export var spurt_scale_min: float = 0.03
-@export var spurt_scale_max: float = 0.05
+@export var spurt_scale_min: float = 0.012          # droplets are tiny: most are a fraction of this (blood_drop.gdshader size skew)
+@export var spurt_scale_max: float = 0.022
 @export var spurt_count_min: int = 12
 @export var spurt_count_max: int = 64
 @export var spurt_speed_min: float = 2.0
@@ -28,7 +68,7 @@ extends Resource
 @export var drip_life_s: float = 0.9
 @export var mist_life_s: float = 0.5
 @export var particle_gravity: float = 16.0             # m/s2 pulling spurts and drips down (faster than real: reads as heavy liquid)
-@export var droplet_streak: float = 3.5                # length / width of a droplet streak along its velocity
+@export var droplet_streak: float = 1.6                # length / width of a droplet streak along its velocity
 @export var spurt_spread_deg: float = 24.0
 @export var mist_count_min: int = 6
 @export var mist_count_max: int = 38
@@ -41,6 +81,7 @@ extends Resource
 ## Per kind (SLASH, PIERCE, BLUNT, STUMP): x spurt, y mist, z droplet decals.
 @export var kind_mult: PackedVector3Array = PackedVector3Array([Vector3(1.0, 1.0, 1.0), Vector3(0.55, 0.5, 0.6), Vector3(0.3, 1.5, 0.5), Vector3(1.5, 1.2, 1.4)])
 @export var pool_size_min_m: float = 0.5               # BloodFx.pool(): a body bleeding out, diameter of the decal (x radius)
+@export var jet_enabled: bool = true                  # false: a stump does not spray a jet (restrained preset)
 @export var jet_life_s: float = 0.45                  # arterial jet (severed stumps): a stream of droplets over this long
 @export var jet_spread_deg: float = 2.5
 @export var jet_streak: float = 7.0
@@ -59,10 +100,11 @@ extends Resource
 @export var stain_max_amount: float = 1.0
 
 # ---- wounds on skin and cloth (BloodFx.stain_at, master_skin splats)
-@export var splat_radius_min_m: float = 0.05           # a light hit
-@export var splat_radius_max_m: float = 0.2            # a heavy one (amount 1.0)
-@export var splat_reach_m: float = 0.3                 # a mesh takes a splat when the point is within this of its bounds
-@export var splat_merge_m: float = 0.06                # a new wound this close to an old one feeds it instead of taking a slot
+@export var splat_radius_min_m: float = 0.03           # a light hit
+@export var splat_radius_max_m: float = 0.1            # a heavy one (amount 1.0)
+@export var splat_mesh_frac: float = 0.3                # a wound is at most this fraction of the mesh's longest side across
+@export var splat_reach_m: float = 0.05                 # a mesh takes a splat when the point is within this of its bounds
+@export var splat_merge_m: float = 0.05                # a new wound this close to an old one feeds it instead of taking a slot
 @export var splat_run_s: float = 25.0                  # the run-down keeps lengthening for this long
 @export var actor_wash_full_rain_s: float = 90.0       # seconds of full rain until fresh blood is off an exposed actor
 @export var actor_wash_dried_k: float = 0.25           # dried blood washes at this fraction of the rate

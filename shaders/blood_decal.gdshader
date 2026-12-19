@@ -6,8 +6,8 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.29, 0.047, 0.059);   // #4A0C0F wet
-uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // #3D1412
+uniform vec3 blood_wet_color : source_color = vec3(0.30, 0.036, 0.046);   // wet: redder than #4A0C0F, glossy
+uniform vec3 blood_dry_color : source_color = vec3(0.17, 0.052, 0.047);   // dried: #3D1412 pushed darker and flat
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
 
 varying vec4 v_data;
@@ -78,7 +78,7 @@ void fragment() {
 	col *= mix(1.0, 0.55, smoothstep(0.35, 0.9, body) * (1.0 - dry) * (1.0 - smoothstep(0.0, 0.4, r)));  // thick middle
 	ALBEDO = col;
 	ALPHA = clamp(alpha * mix(0.94, 0.88, dry), 0.0, 1.0);
-	ROUGHNESS = mix(0.10, 0.8, dry);
-	SPECULAR = mix(0.9, 0.3, dry);
+	ROUGHNESS = mix(0.05, 0.95, smoothstep(0.0, 0.5, dry));
+	SPECULAR = mix(1.0, 0.08, smoothstep(0.0, 0.5, dry));
 	METALLIC = 0.0;
 }
