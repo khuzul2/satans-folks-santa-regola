@@ -8,6 +8,7 @@ signal state_changed(from_id: int, to_id: int)
 signal mantle_started(height: float)
 signal jumped()
 signal landed(speed: float)
+signal hit_landed(info: HitInfo, result: HitResult, point: Vector3)   # one of the player's blows connected
 
 @export var tuning: PlayerTuning
 @export var head: Node3D
@@ -17,6 +18,7 @@ signal landed(speed: float)
 
 var stamina: PlayerStamina
 var lantern: PlayerLantern
+var combat: PlayerCombat
 var state_id: int = PlayerFsm.Id.FREE
 var crouched: bool = false
 var sprinting: bool = false
@@ -65,6 +67,7 @@ func _ready() -> void:
 	lantern.name = "HandLantern"
 	camera.add_child(lantern)
 	lantern.setup(self, Game.state.player.lantern_lit)
+	combat = PlayerCombat.new(self)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
 	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)
@@ -102,9 +105,16 @@ func _physics_process(delta: float) -> void:
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
 		PlayerRules.max_stamina_factor(tuning, wounds))
+	if cmd.slot > 0:
+		combat.switch_to(cmd.slot)
+	if cmd.cycle != 0:
+		combat.cycle(cmd.cycle)
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
 		request_state(next_id)
+	if state_id != PlayerFsm.Id.ATTACK:
+		combat.idle_tick(delta, cmd)
+	combat.tick_camera(delta)
 	_sync_state()
 
 

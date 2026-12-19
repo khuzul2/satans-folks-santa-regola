@@ -1,0 +1,73 @@
+class_name MovePose
+extends RefCounted
+## Reads a MoveDef (architecture.md 6.2): normalised time u in 0..1 over windup, active and recover goes through
+## `timing` to a position along `grip_path` (0..1 of its length); the orientation is interpolated between the
+## per-point `grip_rotation`s by arc length. The result is the grip frame in camera space, in metres.
+
+var move: MoveDef
+var _length: float = 0.0
+var _offsets: PackedFloat32Array = PackedFloat32Array()
+
+
+func _init(m: MoveDef) -> void:
+	move = m
+	var path: Curve3D = m.grip_path
+	if path == null or path.point_count == 0:
+		return
+	_length = path.get_baked_length()
+	for i: int in range(path.point_count):
+		_offsets.append(path.get_closest_offset(path.get_point_position(i)) if i > 0 and i < path.point_count - 1
+			else (0.0 if i == 0 else _length))
+
+
+## Total move time: windup + active + recover.
+func duration() -> float:
+	return move.windup_s + move.active_s + move.recover_s
+
+
+## Normalised time at the end of the windup and of the active part.
+func active_start() -> float:
+	return move.windup_s / duration()
+
+
+func active_end() -> float:
+	return (move.windup_s + move.active_s) / duration()
+
+
+func progress(u: float) -> float:
+	var c: float = clampf(u, 0.0, 1.0)
+	if move.timing == null:
+		return c
+	return clampf(move.timing.sample_baked(c), 0.0, 1.0)
+
+
+func sample(u: float) -> Transform3D:
+	var path: Curve3D = move.grip_path
+	if path == null or path.point_count == 0:
+		return Transform3D.IDENTITY
+	var off: float = progress(u) * _length
+	var pos: Vector3 = path.sample_baked(off) if path.point_count > 1 else path.get_point_position(0)
+	return Transform3D(Basis(_rotation_at(off)), pos)
+
+
+func _rotation_at(off: float) -> Quaternion:
+	var rots: Array[Quaternion] = move.grip_rotation
+	var n: int = mini(rots.size(), _offsets.size())
+	if n == 0:
+		return Quaternion.IDENTITY
+	if n == 1 or off <= _offsets[0]:
+		return rots[0]
+	for i: int in range(1, n):
+		if off <= _offsets[i]:
+			var span: float = _offsets[i] - _offsets[i - 1]
+			var k: float = (off - _offsets[i - 1]) / span if span > 0.00001 else 1.0
+			return rots[i - 1].slerp(rots[i], clampf(k, 0.0, 1.0))
+	return rots[n - 1]
+
+
+## The farthest the grip goes from `origin` over the whole move (a check that the arms can follow it).
+func max_distance_from(origin: Vector3, steps: int = 48) -> float:
+	var far: float = 0.0
+	for i: int in range(steps + 1):
+		far = maxf(far, (sample(float(i) / float(steps)).origin - origin).length())
+	return far

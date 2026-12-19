@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="MoveDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/move_def.gd" id="1_e4bae"]
+
+[sub_resource type="Curve3D" id="Curve3D_dpx48"]
+bake_interval = 0.01
+_data = {
+"points": PackedVector3Array(-0.049999997, 0.010000001, -0.013333331, 0.049999997, -0.010000001, 0.013333331, -0.24, -0.3, -0.42, -0.02, -0.00666667, 0.010000001, 0.02, 0.00666667, -0.010000001, 0.06, -0.36, -0.34, 0.06666667, -0.040000003, 0.010000001, -0.06666667, 0.040000003, -0.010000001, -0.12, -0.26, -0.48, 0.02, 0.00666667, -0.010000001, -0.02, -0.00666667, 0.010000001, -0.34, -0.12, -0.4, -0.016666668, 0.030000001, 0.0033333302, 0.016666668, -0.030000001, -0.0033333302, -0.24, -0.3, -0.42),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_jcynv"]
+bake_resolution = 200
+_data = [Vector2(0, 0), 0.0, 1.3868467, 1, 1, Vector2(0.21568628, 0.2991238), 1.3868467, 1.7621007, 1, 1, Vector2(0.3529412, 0.54098076), 1.7621007, 1.8999281, 1, 1, Vector2(0.49019608, 0.8017552), 1.8999281, 0.38886485, 1, 1, Vector2(1, 1), 0.38886485, 0.0, 1, 1]
+point_count = 5
+
+[resource]
+script = ExtResource("1_e4bae")
+id = &"mv_sword_light_2"
+windup_s = 0.11
+active_s = 0.14
+recover_s = 0.26
+grip_path = SubResource("Curve3D_dpx48")
+grip_rotation = Array[Quaternion]([Quaternion(-0.3078411, 0.026932605, 0.08289003, 0.9474375), Quaternion(-0.4462696, -0.1894302, -0.34174114, 0.80509174), Quaternion(-0.40673664, 0, 0, 0.9135454), Quaternion(-0.24337333, 0.1294039, 0.45128503, 0.8487437), Quaternion(-0.3078411, 0.026932605, 0.08289003, 0.9474375)])
+timing = SubResource("Curve_jcynv")
+camera_kick = Vector3(0.6, 0.5, 0.4)
+hit_stop_s = 0.055
+next_moves = Array[StringName]([&"mv_sword_light_3"])
