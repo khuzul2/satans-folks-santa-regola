@@ -4,3 +4,8 @@ WPN_PITCHFORK_NAME,Pitchfork
 WPN_CLUB_NAME,Spiked club
 WPN_HANDAXE_NAME,Handaxe
 WPN_SWORD_NAME,Arming sword
+EN_DUMMY_NAME,Straw dummy
+EN_VILLAGER_NAME,Panicked villager
+EN_WATCHMAN_NAME,Watchman
+EN_WOLF_NAME,Timber wolf
+PROMPT_PICK_UP_WEAPON,Pick up

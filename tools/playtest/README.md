@@ -6,6 +6,7 @@ aiming and pressing interact. Full description in the header of each script.
 
 | Script | What it plays |
 |---|---|
+| `duel_bot.tscn` | M2-07 duel bot: a scripted player fights seeded duels in the combat arena (`--archetype=dummy, villager, watchman, wolf or all --count=20 --seed=1 --enemies=1 --weapon=5 --sidestep=0.5 --out=<abs json>`); `[DUEL]` lines and a summary per archetype. The same `DuelBot` class runs in `tests/sim/test_duel_bot.gd` |
 | `pm1_walk.tscn` | PM1 "First Night Walk" end to end: road at 18:30, inn, bed, the Dream, wake at 05:00, village loop, the rest of the cycle (bells, night, storm, rain, lantern), the `dream` console command |
 
 ```powershell

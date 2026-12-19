@@ -1,0 +1,71 @@
+class_name ArchetypeDef
+extends Resource
+## How one kind of enemy moves, perceives, fights and reacts: the numbers of a brain (game-design.md 8.6; architecture.md 7).
+## Health, armour, severity, poise and weapon live in the ActorDef (`en_*`); this file holds the behaviour.
+
+enum BrainKind { DUMMY, HUMANOID, WOLF }
+
+@export var id: StringName
+@export var brain: BrainKind = BrainKind.HUMANOID
+@export var models: Array[PackedScene] = []           # bodies to pick from by seed
+@export var clips: Dictionary[StringName, StringName] = {}   # logical name -> clip of the library
+@export var attacks: Array[AttackDef] = []
+@export var hand_bone: StringName = &"hand_r"
+@export var hand_offset: Vector3 = Vector3.ZERO
+@export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
+# Movement
+@export var walk_speed: float = 1.4
+@export var run_speed: float = 3.6
+@export var flee_speed: float = 4.2
+@export var accel: float = 14.0
+@export var turn_rate_deg: float = 420.0
+@export var gravity: float = 24.0
+# Behaviour ranges (metres between bodies)
+@export var engage_range: float = 22.0               # an alerted actor goes for the target from here
+@export var lose_range: float = 40.0
+@export var approach_stop: float = 1.2               # stops moving in when this close
+@export var circle_radius: float = 3.2               # waits at this distance when it has no token
+@export var circle_speed: float = 1.8
+@export var circle_flip_s: float = 3.5               # seconds between changes of circling direction
+@export var token_retry_s: float = 0.6
+@export var attack_cooldown_s: float = 1.1           # after a blow, before the next token request
+@export var cooldown_jitter_s: float = 0.5
+# Defence
+@export_range(0.0, 1.0) var block_chance: float = 0.0
+@export var block_react_min_s: float = 0.12          # time between seeing a blow start and the guard going up
+@export var block_react_max_s: float = 0.4
+@export var block_hold_s: float = 0.9
+@export var block_cooldown_s: float = 1.4
+@export var block_budget: float = 3.0                # blocked blows before the guard breaks (heavy counts 2)
+@export var parry_window_s: float = 0.18
+@export var guard: float = 0.0                       # a shield's guard value; 0 = none
+# Morale
+@export_range(0.0, 1.0) var flee_health_frac: float = 0.0     # flees below this share of health (villager 0.5)
+@export var flee_on_ally_death: bool = false
+@export var flee_min_s: float = 4.0
+@export var flee_cower_s: float = 2.5                # after getting away: cowers for this long
+@export var retreat_after_hits: int = 0              # wolf: bites before it backs off
+@export var retreat_s: float = 2.0
+@export var pack_aggression_on_blood: float = 0.5
+# Reactions
+@export var immortal: bool = false                   # the dummy: health refills when it would die
+@export var ragdoll: bool = true
+@export var knockdown_s: float = 2.2
+@export var stagger_clip_by_part: bool = true
+@export var perception_beast: bool = false           # smells within 18 m (DetectionRules.effective_light)
+@export var sight_cone_deg: float = 110.0
+@export var eye_height: float = 1.6
+@export var body_radius: float = 0.32
+@export var body_height: float = 1.8
+@export var cue_pain: StringName = &""
+@export var cue_death: StringName = &""
+@export var cue_flee: StringName = &""
+@export var cue_alert: StringName = &""
+@export var cue_attack: StringName = &""
+@export var hit_flesh_cue: StringName = &"hit_flesh_blunt"
+@export var unarmed_attack: AttackDef                 # what a disarmed humanoid does
+@export var flee_on_disarm: bool = false
+@export var torch_hold_m: float = 0.0                 # beasts: a lit torch or lantern holds them at this distance...
+@export var torch_hold_s: float = 0.0                 # ...for this long
+@export var pack_flank: bool = false                  # circle on a slot of the ring around the target
+@export var lunge_from_m: float = 2.6

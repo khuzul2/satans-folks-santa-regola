@@ -1,0 +1,715 @@
+class_name CombatActor
+extends CharacterBody3D
+## An enemy (M2-07, M2-08): a CharacterBody3D with a body from the forge, hit zones on its bones, an AnimationTree, a
+## Perception, a Brain and the receiver contract of combat (`defender_state`, `apply_hit`, `is_behind`). Which enemy it
+## is comes from two resources: the ActorDef (`en_*`: health, armour, severity, poise, weapon) and the ArchetypeDef
+## (how it moves and fights). Scenes: scenes/actors/en_dummy, en_villager, en_watchman, en_wolf.
+##
+## The body reacts to blows by itself (poise, stagger, knockdown, disarm, guard break, death); the Brain decides only
+## what to do when the body is free. Dismemberment: a child node named "Dismemberment" (src/combat/dismemberment) is
+## handed every applied hit through `on_hit(info, result)`; `_on_sever(part)` is the hook a severing blow calls.
+
+signal damaged(info: HitInfo, result: HitResult)
+signal died(actor: CombatActor, info: HitInfo)
+signal reacted(kind: StringName)          # stagger, knockdown, disarm, guard_break, flinch, flee, parried
+signal got_up()
+
+enum Body { LIVE, STAGGER, KNOCKDOWN, DEAD }
+
+const RULES_PATH: String = "res://content/rules/combat.tres"
+const DETECTION_PATH: String = "res://content/rules/detection.tres"
+const PAIN_COOLDOWN_S: float = 0.7
+const CORPSE_LIMIT: int = 8
+const MIN_FLINCH_DAMAGE: float = 1.0
+
+static var _serial: int = 0
+
+
+static func reset_serial() -> void:
+	_serial = 0
+static var _corpses: Array[CombatActor] = []
+
+@export var actor_def_id: StringName = &""        # looked up in Content (ActorDef.scene points back here, so no direct reference)
+@export var archetype_id: StringName = &""
+@export var actor_def: ActorDef
+@export var archetype: ArchetypeDef
+@export var variant: int = -1
+@export var start_aware: bool = false
+
+var actor_id: StringName = &""
+var weapon_def: WeaponDef
+var health: float = 100.0
+var poise: float = 100.0
+var poise_max: float = 100.0
+var part_damage: Dictionary[Enums.BodyPart, float] = {}
+var body: Body = Body.LIVE
+var body_left_s: float = 0.0
+var blocking: bool = false
+var block_age_s: float = 99.0
+var guard: float = 0.0
+var guard_broken_left_s: float = 0.0
+var slowed: bool = false
+var disarmed: bool = false
+var last_hit_age_s: float = 99.0
+var hits_taken: int = 0
+var ragdoll: ActorRagdoll
+var skeleton: Skeleton3D
+var zones: Array[HitZone] = []
+var animator: ActorAnimator
+var brain: Brain
+var perception: Perception
+var rules: CombatTuning
+var detection: DetectionTuning
+var nav: NavigationAgent3D
+var model_root: Node3D
+var hand_mount: Node3D
+var weapon_node: Node3D
+var swing_id: int = 0              # increments per attack: tests count blows
+var attacks_landed: int = 0
+var attacks_started: int = 0
+var last_info: HitInfo
+var last_result: HitResult
+
+var _wish: Vector3 = Vector3.ZERO
+var _target: Node3D
+var _pain_left_s: float = 0.0
+var _rng: RandomNumberGenerator
+var _dead_timer_s: float = 0.0
+var _stuck_s: float = 0.0
+var _detour_left_s: float = 0.0
+var _detour_sign: float = 1.0
+
+
+func _ready() -> void:
+	if actor_def == null and actor_def_id != &"":
+		actor_def = Content.actor(actor_def_id)
+	if archetype == null and archetype_id != &"":
+		archetype = Content.get_def(archetype_id) as ArchetypeDef
+	assert(actor_def != null and archetype != null, "CombatActor needs an ActorDef and an ArchetypeDef")
+	_serial += 1
+	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
+	name = String(actor_id).replace("#", "_")
+	rules = load(RULES_PATH) as CombatTuning
+	detection = load(DETECTION_PATH) as DetectionTuning
+	_rng = Rng.stream(&"ai_actor")
+	health = actor_def.health
+	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
+	poise = poise_max
+	guard = archetype.guard
+	add_to_group(GroupNames.ACTOR)
+	add_to_group(GroupNames.HOSTILE)
+	add_to_group(&"combat_actor")
+	collision_layer = Layers.BODY
+	collision_mask = Layers.WORLD
+	floor_snap_length = 0.3
+	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	_pick_variant()
+	model_root = get_node_or_null("Model") as Node3D
+	skeleton = _find_skeleton(self)
+	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
+		weapon_def = Content.weapon(actor_def.weapon_id)
+	var is_wolf: bool = archetype.brain == ArchetypeDef.BrainKind.WOLF
+	if skeleton != null:
+		zones = ActorZones.build(skeleton, ActorZones.wolf() if is_wolf else ActorZones.humanoid(), self)
+		_build_animator()
+		_mount_weapon()
+	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
+	brain = _make_brain()
+	brain.setup(self)
+	Bus.actor_died.connect(_on_actor_died)
+	if start_aware:
+		aggro()
+
+
+func _exit_tree() -> void:
+	_corpses.erase(self)
+	if perception != null:
+		perception.detach()
+	if Bus.actor_died.is_connected(_on_actor_died):
+		Bus.actor_died.disconnect(_on_actor_died)
+	var coord: Node = get_tree().get_first_node_in_group(AttackCoordinator.GROUP) if is_inside_tree() else null
+	if coord != null:
+		(coord as AttackCoordinator).release(self)
+
+
+func _make_brain() -> Brain:
+	match archetype.brain:
+		ArchetypeDef.BrainKind.WOLF:
+			return WolfBrain.new()
+		ArchetypeDef.BrainKind.DUMMY:
+			return DummyBrain.new()
+	return HumanoidBrain.new()
+
+
+func _pick_variant() -> void:
+	if archetype.models.size() < 2:
+		return
+	var idx: int = variant if variant >= 0 else _rng.randi_range(0, archetype.models.size() - 1)
+	var old: Node = get_node_or_null("Model")
+	if old != null:
+		var xf: Transform3D = (old as Node3D).transform
+		old.free()
+		var fresh: Node3D = archetype.models[idx % archetype.models.size()].instantiate() as Node3D
+		fresh.name = "Model"
+		fresh.transform = xf
+		add_child(fresh)
+
+
+func _find_skeleton(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n as Skeleton3D
+	for c: Node in n.get_children():
+		var r: Skeleton3D = _find_skeleton(c)
+		if r != null:
+			return r
+	return null
+
+
+func _build_animator() -> void:
+	var root: Node = skeleton.get_parent().get_parent()
+	var library: AnimationLibrary = null
+	var own: AnimationPlayer = root.get_node_or_null("AnimationPlayer") as AnimationPlayer
+	if own != null:
+		library = own.get_animation_library(&"")
+		own.stop()
+		own.free()
+	var wanted: Array[StringName] = []
+	for logical: StringName in archetype.clips:
+		wanted.append(archetype.clips[logical])
+	for atk: AttackDef in archetype.attacks:
+		wanted.append(atk.clip)
+	if archetype.unarmed_attack != null:
+		wanted.append(archetype.unarmed_attack.clip)
+	animator = ActorAnimator.new(self, root, library, wanted)
+
+
+func _mount_weapon() -> void:
+	if weapon_def == null or weapon_def.model == null or skeleton.find_bone(archetype.hand_bone) < 0:
+		return
+	var attach: BoneAttachment3D = BoneAttachment3D.new()
+	attach.name = "HandMount"
+	attach.bone_name = archetype.hand_bone
+	skeleton.add_child(attach)
+	hand_mount = attach
+	weapon_node = weapon_def.model.instantiate() as Node3D
+	weapon_node.name = "Weapon"
+	weapon_node.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(archetype.hand_rotation_deg.x),
+			deg_to_rad(archetype.hand_rotation_deg.y), deg_to_rad(archetype.hand_rotation_deg.z))), archetype.hand_offset)
+	attach.add_child(weapon_node)
+
+
+# --- the world around ------------------------------------------------------------------------------------------
+
+func target() -> Node3D:
+	if _target == null or not is_instance_valid(_target) or not _target.is_inside_tree():
+		_target = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	return _target
+
+
+func distance_to_target() -> float:
+	var t: Node3D = target()
+	if t == null:
+		return INF
+	var d: Vector3 = t.global_position - global_position
+	d.y = 0.0
+	return d.length()
+
+
+func is_alive() -> bool:
+	return body != Body.DEAD
+
+
+## Alerted for good: knows where the player is.
+func aggro() -> void:
+	var t: Node3D = target()
+	if t != null:
+		perception.alert_to(t.global_position)
+
+
+func forward() -> Vector3:
+	return -global_transform.basis.z
+
+
+func chest() -> Vector3:
+	return global_position + Vector3.UP * 1.2
+
+
+# --- movement: the brain asks, the body integrates -------------------------------------------------------------
+
+## Wish for this frame: `dir` (world, flat) at `speed` m/s.
+func wish(dir: Vector3, speed: float) -> void:
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z)
+	if flat.length() < 0.001:
+		return
+	_wish = flat.normalized() * speed * (0.6 if slowed else 1.0)
+
+
+## A burst of speed along `dir` (the wolf's spring): sets the velocity at once instead of accelerating to it.
+func lunge(dir: Vector3, speed: float) -> void:
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized() * speed
+	velocity.x = flat.x
+	velocity.z = flat.z
+	_wish = flat
+
+
+## Toward a point, by the navigation mesh when the map has one, straight otherwise.
+func go_to(point: Vector3, speed: float) -> void:
+	var dest: Vector3 = point
+	if nav != null and _nav_has_map():
+		nav.target_position = point
+		if not nav.is_navigation_finished():
+			dest = nav.get_next_path_position()
+	wish(dest - global_position, speed)
+
+
+func _nav_has_map() -> bool:
+	var map: RID = get_world_3d().navigation_map
+	return NavigationServer3D.map_get_regions(map).size() > 0
+
+
+func turn_toward(point: Vector3, delta: float, rate_mult: float = 1.0) -> void:
+	var d: Vector3 = point - global_position
+	d.y = 0.0
+	if d.length() < 0.01:
+		return
+	var want: float = atan2(-d.x, -d.z)
+	rotation.y = rotate_toward(rotation.y, want, deg_to_rad(archetype.turn_rate_deg) * rate_mult * delta)
+
+
+func facing_error_deg(point: Vector3) -> float:
+	var d: Vector3 = point - global_position
+	d.y = 0.0
+	if d.length() < 0.01:
+		return 0.0
+	var want: float = atan2(-d.x, -d.z)
+	return absf(rad_to_deg(angle_difference(rotation.y, want)))
+
+
+func _physics_process(delta: float) -> void:
+	if body == Body.DEAD:
+		_tick_corpse(delta)
+		return
+	last_hit_age_s += delta
+	_pain_left_s = maxf(_pain_left_s - delta, 0.0)
+	block_age_s += delta
+	poise = CombatRules.poise_regen(poise, poise_max, delta, rules)
+	if guard_broken_left_s > 0.0:
+		guard_broken_left_s -= delta
+		if guard_broken_left_s <= 0.0:
+			guard = archetype.guard
+	if body_left_s > 0.0:
+		body_left_s -= delta
+		if body_left_s <= 0.0:
+			_body_free()
+	_wish = Vector3.ZERO
+	if animator != null:
+		animator.tick(delta)
+	perception.tick(delta, target())
+	brain.tick(delta)
+	_integrate(delta)
+
+
+func _integrate(delta: float) -> void:
+	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	if body == Body.LIVE:
+		horizontal = horizontal.move_toward(_steer_around(_wish, horizontal, delta) + _separation(), archetype.accel * delta)
+	else:
+		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+	if is_on_floor():
+		velocity.y = -0.5
+	else:
+		velocity.y -= archetype.gravity * delta
+	move_and_slide()
+
+
+## Without a navigation mesh the body only slides along what is in its way; when it has pushed against something for a
+## moment it side-steps for a while (alternating sides), which is enough to get round a low wall or a post.
+func _steer_around(wished: Vector3, current: Vector3, delta: float) -> Vector3:
+	if wished.length() < 0.5:
+		_stuck_s = 0.0
+		return wished
+	if _detour_left_s > 0.0:
+		_detour_left_s -= delta
+		return wished.rotated(Vector3.UP, deg_to_rad(75.0) * _detour_sign)
+	if current.length() < wished.length() * 0.25 and get_slide_collision_count() > 0:
+		_stuck_s += delta
+		if _stuck_s > 0.3:
+			_stuck_s = 0.0
+			_detour_left_s = 0.8
+			_detour_sign = -_detour_sign
+	else:
+		_stuck_s = maxf(_stuck_s - delta, 0.0)
+	return wished
+
+
+const HEADING_SWEEP_DEG: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 150.0, -150.0]
+const HEADING_LOOK_M: float = 3.0          # how far ahead a heading must be free of walls and have floor under it
+const HEADING_DROP_M: float = 1.2          # floor must be within this far below the probe point
+
+
+## The heading closest to `dir` that has no wall within HEADING_LOOK_M and floor ahead of it (no navmesh: the fleeing and
+## wandering bodies must not run into a wall or off an edge). Returns the zero vector when every heading is blocked.
+func clear_heading(dir: Vector3) -> Vector3:
+	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z)
+	if flat.length() < 0.01:
+		return Vector3.ZERO
+	flat = flat.normalized()
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var from: Vector3 = global_position + Vector3.UP * 0.6
+	for deg: float in HEADING_SWEEP_DEG:
+		var h: Vector3 = flat.rotated(Vector3.UP, deg_to_rad(deg))
+		var ahead: Vector3 = from + h * HEADING_LOOK_M
+		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, ahead, Layers.WORLD)
+		if not space.intersect_ray(wall).is_empty():
+			continue
+		var floor_q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(ahead, ahead + Vector3.DOWN * (0.6 + HEADING_DROP_M), Layers.WORLD)
+		if space.intersect_ray(floor_q).is_empty():
+			continue
+		return h
+	return Vector3.ZERO
+
+
+func _separation() -> Vector3:
+	var push: Vector3 = Vector3.ZERO
+	for other: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		if other == self:
+			continue
+		var o: CombatActor = other as CombatActor
+		if o == null or not o.is_alive():
+			continue
+		var away: Vector3 = global_position - o.global_position
+		away.y = 0.0
+		var d: float = away.length()
+		if d < 1.1 and d > 0.001:
+			push += away / d * (1.1 - d) * 3.0
+	return push
+
+
+func horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func clip_of(logical: StringName) -> StringName:
+	return archetype.clips[logical] if archetype.clips.has(logical) else &""
+
+
+func play(logical: StringName, time_scale: float = 1.0, restart: bool = false) -> void:
+	if animator == null:
+		return
+	var clip: StringName = archetype.clips[logical] if archetype.clips.has(logical) else logical
+	animator.play(clip, time_scale, restart)
+
+
+## Idle, walk or run by the speed the body actually has.
+func play_locomotion() -> void:
+	var s: float = horizontal_speed()
+	if s < 0.25:
+		play(&"idle")
+	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
+		play(&"walk", clampf(s / maxf(archetype.walk_speed, 0.1), 0.7, 1.4))
+	else:
+		play(&"run", clampf(s / maxf(archetype.run_speed, 0.1), 0.8, 1.3))
+
+
+# --- being hit: the receiver contract of combat ----------------------------------------------------------------
+
+func defender_state() -> DefenderState:
+	var d: DefenderState = DefenderState.new()
+	d.is_player = false
+	d.age_group = actor_def.age_group
+	d.health = health
+	d.health_max = actor_def.health
+	d.armour = actor_def.armour
+	d.poise = poise
+	d.part_damage = part_damage.duplicate()
+	d.blocking = blocking and body == Body.LIVE
+	d.block_age_s = block_age_s
+	d.parry_window_s = archetype.parry_window_s
+	d.guard = guard if guard_broken_left_s <= 0.0 else 0.0
+	d.resist_tags = actor_def.resist_tags
+	d.weak_tags = actor_def.weak_tags
+	return d
+
+
+## The blow came from behind and nothing here is alerted to its attacker.
+func is_behind(from: Vector3) -> bool:
+	if perception.is_alerted():
+		return false
+	var to: Vector3 = from - global_position
+	to.y = 0.0
+	return to.length() > 0.01 and forward().dot(to.normalized()) < -0.2
+
+
+func apply_hit(info: HitInfo, result: HitResult) -> void:
+	if body == Body.DEAD:
+		return
+	last_info = info
+	last_result = result
+	hits_taken += 1
+	last_hit_age_s = 0.0
+	var t: Node3D = target()
+	if info.attacker_id == &"player" and t != null:
+		perception.alert_to(t.global_position)
+		_call_for_help()
+	match result.outcome:
+		Enums.HitOutcome.EVADED:
+			return
+		Enums.HitOutcome.PARRIED:
+			Audio.play_cue(&"parry_ring", global_position + Vector3.UP * 1.2)
+			if t != null and t.has_method(&"on_parried"):
+				t.call(&"on_parried", self, result.stagger_s)
+			reacted.emit(&"parried")
+			return
+		Enums.HitOutcome.BLOCKED:
+			Audio.play_cue(&"hit_shield_wood" if guard > 0.0 else &"block", info.point if info.point != Vector3.ZERO else chest())
+			if brain != null:
+				brain.on_blocked(info, result)
+			if result.guard_damage > 0.0:
+				guard = maxf(guard - result.guard_damage, 0.0)
+			if result.reaction == Enums.Reaction.GUARD_BREAK:
+				_shield_break()
+			_forward_dismemberment(info, result)
+			damaged.emit(info, result)
+			return
+	# A blow that lands.
+	health -= result.damage_dealt
+	if result.damage_dealt > 0.0:
+		var before: float = part_damage[result.part] if part_damage.has(result.part) else 0.0
+		part_damage[result.part] = before + result.damage_dealt
+	poise = CombatRules.poise_after(poise, info.stagger)
+	if result.part_disabled and _is_leg(result.part):
+		slowed = true
+	_blood(info, result)
+	Bus.actor_damaged.emit(actor_id, result)
+	Log.info(&"combat", &"actor_hit", {"actor": actor_id, "move": info.move_id, "part": Enums.BodyPart.keys()[result.part],
+			"damage": result.damage_dealt, "health": maxf(health, 0.0), "reaction": Enums.Reaction.keys()[result.reaction]})
+	_forward_dismemberment(info, result)
+	if result.wants_sever:
+		_on_sever(result.part)
+	if result.killed:
+		die(info)
+		damaged.emit(info, result)
+		return
+	if result.stagger_s > 0.0 or result.reaction == Enums.Reaction.STAGGER:
+		apply_stagger(maxf(result.stagger_s, rules.stagger_duration_s), result.part == Enums.BodyPart.HEAD)
+		poise = poise_max
+	match result.reaction:
+		Enums.Reaction.KNOCKDOWN:
+			knock_down(info.direction)
+		Enums.Reaction.DISARM:
+			disarm(info.direction)
+		Enums.Reaction.GUARD_BREAK:
+			_shield_break()
+	if body == Body.LIVE and result.damage_dealt >= MIN_FLINCH_DAMAGE:
+		_pain_cue()
+		brain.on_flinch(info, result)
+	damaged.emit(info, result)
+
+
+func _call_for_help() -> void:
+	for other: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var o: CombatActor = other as CombatActor
+		if o != null and o != self and o.is_alive() and o.global_position.distance_to(global_position) < 18.0:
+			o.perception.alert_to(target().global_position)
+
+
+func _is_leg(part: Enums.BodyPart) -> bool:
+	return part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R
+
+
+func _blood(info: HitInfo, result: HitResult) -> void:
+	var kind: BloodFx.Kind = BloodFx.Kind.SLASH
+	if (info.tags & Enums.TAG_BLUNT) != 0:
+		kind = BloodFx.Kind.BLUNT
+	elif (info.tags & Enums.TAG_PIERCE) != 0:
+		kind = BloodFx.Kind.PIERCE
+	var at: Vector3 = info.point if info.point != Vector3.ZERO else chest()
+	var normal: Vector3 = info.direction + Vector3.UP * 0.25
+	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
+	BloodFx.spawn_hit(at, normal, sev, kind, actor_def.age_group == Enums.AgeGroup.CHILD)
+
+
+func _pain_cue() -> void:
+	if _pain_left_s > 0.0 or archetype.cue_pain == &"":
+		return
+	_pain_left_s = PAIN_COOLDOWN_S
+	Audio.play_cue(archetype.cue_pain, global_position + Vector3.UP * 1.0)
+
+
+func _forward_dismemberment(info: HitInfo, result: HitResult) -> void:
+	var d: Node = get_node_or_null("Dismemberment")
+	if d != null and d.has_method(&"on_hit"):
+		d.call(&"on_hit", info, result)
+
+
+## Hook: CombatRules asked for a sever (Ire, limb total over the threshold). The Dismemberment node decides (DismemberGuard)
+## and does the cutting in its `on_hit`; this is only the notification for anything that wants to react (barks, morale).
+func _on_sever(part: Enums.BodyPart) -> void:
+	reacted.emit(&"sever")
+	var d: Node = get_node_or_null("Dismemberment")
+	if d != null and d.has_method(&"on_sever"):
+		d.call(&"on_sever", part)
+
+
+# --- reactions of the body -------------------------------------------------------------------------------------
+
+func apply_stagger(seconds: float, head: bool = false) -> void:
+	if body == Body.DEAD or body == Body.KNOCKDOWN:
+		return
+	body = Body.STAGGER
+	body_left_s = maxf(body_left_s, seconds)
+	blocking = false
+	brain.on_disabled()
+	if animator != null:
+		animator.play_then(clip_of(&"stagger_head" if head and archetype.clips.has(&"stagger_head") else &"stagger"), clip_of(&"idle"))
+	reacted.emit(&"stagger")
+
+
+func knock_down(push_dir: Vector3) -> void:
+	if body == Body.DEAD:
+		return
+	body = Body.KNOCKDOWN
+	body_left_s = archetype.knockdown_s
+	blocking = false
+	slowed = false if part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage else slowed
+	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
+	if flat.length() > 0.01:
+		velocity += flat.normalized() * 2.5
+	brain.on_disabled()
+	play(&"knockdown", 1.0, true)
+	Audio.play_cue(&"body_fall", global_position)
+	reacted.emit(&"knockdown")
+
+
+func _body_free() -> void:
+	var was_down: bool = body == Body.KNOCKDOWN
+	body = Body.LIVE
+	poise = poise_max
+	if was_down:
+		part_damage.erase(Enums.BodyPart.LEG_L)
+		part_damage.erase(Enums.BodyPart.LEG_R)
+		got_up.emit()
+	brain.on_recovered()
+
+
+func disarm(push_dir: Vector3) -> void:
+	if disarmed or weapon_def == null:
+		return
+	disarmed = true
+	var where: Transform3D = weapon_node.global_transform if weapon_node != null else Transform3D(Basis.IDENTITY, chest())
+	if weapon_node != null:
+		weapon_node.queue_free()
+		weapon_node = null
+	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
+	var push: Vector3 = (flat.normalized() * 1.5 if flat.length() > 0.01 else Vector3.ZERO) + Vector3.UP * 1.2
+	DroppedWeapon.spawn(get_parent(), weapon_def, where, push)
+	reacted.emit(&"disarm")
+	brain.on_disarmed()
+
+
+## Hook (M2-08 "shield break"): a shield or the weapon guard was broken by a heavy swing.
+func _shield_break() -> void:
+	guard = 0.0
+	guard_broken_left_s = rules.guard_broken_s
+	blocking = false
+	reacted.emit(&"guard_break")
+	apply_stagger(rules.stagger_duration_s * 0.75)
+	Audio.play_cue(&"hit_shield_wood", chest())
+
+
+func die(info: HitInfo) -> void:
+	if body == Body.DEAD:
+		return
+	if archetype.immortal:
+		health = actor_def.health
+		part_damage.clear()
+		return
+	body = Body.DEAD
+	blocking = false
+	health = 0.0
+	brain.on_death()
+	ActorZones.set_enabled(zones, false)
+	collision_layer = 0
+	if archetype.cue_death != &"":
+		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
+	Audio.play_cue(&"body_fall", global_position)
+	Bus.actor_died.emit(actor_id, info.attacker_id, 0)
+	died.emit(self, info)
+	if archetype.ragdoll and skeleton != null:
+		_start_ragdoll(info)
+	else:
+		play(&"death", 1.0, true)
+	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
+	_register_corpse()
+
+
+func _start_ragdoll(info: HitInfo) -> void:
+	if animator != null:
+		animator.stop()
+	ragdoll = ActorRagdoll.new()
+	var push: Vector3 = info.direction.normalized() * 6.0 + Vector3.UP * 1.5 if info.direction.length() > 0.01 else Vector3.UP
+	ragdoll.start(skeleton, push)
+
+
+func _register_corpse() -> void:
+	_corpses.append(self)
+	while _corpses.size() > CORPSE_LIMIT:
+		var old: CombatActor = _corpses.pop_front()
+		if is_instance_valid(old):
+			old.queue_free()
+
+
+func _tick_corpse(delta: float) -> void:
+	_dead_timer_s += delta
+	if is_on_floor() or _dead_timer_s > 0.0:
+		velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
+
+
+func _on_actor_died(who: StringName, _killer: StringName, _witnesses: int) -> void:
+	if who == actor_id or body == Body.DEAD or brain == null:
+		return
+	for other: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var o: CombatActor = other as CombatActor
+		if o != null and o.actor_id == who:
+			if o.global_position.distance_to(global_position) < 14.0:
+				brain.on_ally_died(o)
+			return
+
+
+# --- striking ---------------------------------------------------------------------------------------------------
+
+## One blow of `atk` against the target, if it is in reach and in front. Returns the HitResult, or null for a miss.
+func strike(atk: AttackDef) -> HitResult:
+	var t: Node3D = target()
+	if t == null:
+		return null
+	var to: Vector3 = t.global_position - global_position
+	var dy: float = to.y
+	to.y = 0.0
+	var dist: float = to.length()
+	if dist > atk.reach_m + archetype.body_radius or absf(dy) > 1.4:
+		return null
+	if dist > 0.05 and forward().dot(to.normalized()) < cos(deg_to_rad(atk.arc_deg * 0.5)):
+		return null
+	var armed: WeaponDef = null if disarmed else weapon_def
+	var info: HitInfo = EnemyHit.build(actor_id, actor_def.faction, atk, armed, actor_def.severity)
+	var roll: float = _rng.randf()
+	info.part = Enums.BodyPart.TORSO if roll < 0.7 else (Enums.BodyPart.ARM_L if roll < 0.8 else (Enums.BodyPart.LEG_L if roll < 0.9 else Enums.BodyPart.HEAD))
+	info.point = t.global_position + Vector3.UP * 1.1
+	info.direction = to.normalized() if dist > 0.01 else forward()
+	var result: HitResult = EnemyHit.land(info, t, self, rules)
+	attacks_landed += 1
+	if result != null:
+		var cue: StringName = atk.hit_cue if atk.hit_cue != &"" else archetype.hit_flesh_cue
+		if result.outcome == Enums.HitOutcome.HIT:
+			Audio.play_cue(cue, info.point)
+		elif result.outcome == Enums.HitOutcome.BLOCKED:
+			Audio.play_cue(&"block", info.point)
+		elif result.outcome == Enums.HitOutcome.PARRIED:
+			Audio.play_cue(&"parry_ring", info.point)
+		Bus.noise_made.emit(global_position, detection.hearing_combat_m, actor_id)
+		Audio.combat_ping()
+	return result

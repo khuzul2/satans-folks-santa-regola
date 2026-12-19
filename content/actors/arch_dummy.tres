@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_villager/en_villager.glb" id="m0"]
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_dummy"
+brain = 0
+models = Array[PackedScene]([ExtResource("m0")])
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Jog_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Hit_Chest", &"death": &"Death01"})
+attacks = Array[ExtResource("atk")]([])
+block_chance = 0.4
+block_hold_s = 0.7
+block_cooldown_s = 1.0
+immortal = true
+ragdoll = true
+cue_pain = &"villager_pain"
+hit_flesh_cue = &"hit_flesh_blunt"
+turn_rate_deg = 240.0

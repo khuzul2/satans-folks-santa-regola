@@ -1,0 +1,120 @@
+class_name WolfBrain
+extends Brain
+## The wolf (game-design.md 8.6): packs of 3 to 4 flank on a ring around the player, one at a time lunges and bites
+## (the AttackCoordinator lets two), then backs off. Hunting is +50% eager once the player bleeds. A lit torch or
+## lantern holds them at 5 m for 6 s.
+
+static var _ring_clock: float = 0.0
+static var _ring_frame: int = -1
+
+var _torch_left_s: float = -1.0
+var _torch_off_s: float = 0.0
+
+
+func _tick_approach(delta: float) -> void:
+	if _torch_hold(delta):
+		return
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	# A wolf with a token runs straight in, crouches at lunge distance and springs.
+	if has_token:
+		if attack == null:
+			attack = _choose_attack(_dist())
+		var d: float = _dist()
+		actor.turn_toward(t.global_position, delta, 1.4)
+		if d <= arch.lunge_from_m and actor.facing_error_deg(t.global_position) < 30.0:
+			_enter(S.WINDUP)
+			return
+		actor.go_to(t.global_position, arch.run_speed)
+		actor.play_locomotion()
+		return
+	super._tick_approach(delta)
+
+
+func _tick_circle(delta: float) -> void:
+	if _torch_hold(delta):
+		return
+	super._tick_circle(delta)
+
+
+## The ring: every wolf of the pack has a slot; the whole ring turns slowly, so the pack closes round the player.
+func _circle_move(delta: float, t: Node3D) -> void:
+	var frame: int = Engine.get_physics_frames()
+	if frame != _ring_frame:
+		_ring_frame = frame
+		_ring_clock += delta
+	var pack: Array[CombatActor] = _pack()
+	var idx: int = pack.find(actor)
+	var slots: int = maxi(pack.size(), 1)
+	var phase: float = TAU * float(maxi(idx, 0)) / float(slots)
+	var angle: float = phase + _ring_clock * (arch.circle_speed / maxf(arch.circle_radius, 1.0))
+	var ring: Vector3 = t.global_position + Vector3(cos(angle), 0.0, sin(angle)) * arch.circle_radius
+	var to_slot: Vector3 = ring - actor.global_position
+	to_slot.y = 0.0
+	var speed: float = arch.run_speed if to_slot.length() > 2.5 else arch.circle_speed * 1.2
+	actor.go_to(ring, speed)
+	if actor.horizontal_speed() > 0.6:
+		actor.turn_toward(actor.global_position + Vector3(actor.velocity.x, 0.0, actor.velocity.z), delta, 1.0)
+	else:
+		actor.turn_toward(t.global_position, delta, 1.0)
+	actor.play_locomotion()
+
+
+func _pack() -> Array[CombatActor]:
+	var out: Array[CombatActor] = []
+	for n: Node in actor.get_tree().get_nodes_in_group(&"combat_actor"):
+		var o: CombatActor = n as CombatActor
+		if o != null and o.is_alive() and o.archetype.brain == ArchetypeDef.BrainKind.WOLF:
+			out.append(o)
+	out.sort_custom(func(a: CombatActor, b: CombatActor) -> bool: return a.get_instance_id() < b.get_instance_id())
+	return out
+
+
+func _on_struck() -> void:
+	pass
+
+
+func _after_recover() -> void:
+	_enter(S.RETREAT)
+
+
+func _tick_recover(delta: float) -> void:
+	# After the lunge the wolf slides on, then breaks off.
+	super._tick_recover(delta)
+
+
+## True while a torch holds this wolf back (it stays out of reach and takes no token).
+func _torch_hold(delta: float) -> bool:
+	if arch.torch_hold_m <= 0.0:
+		return false
+	var t: Node3D = _target()
+	var lit: bool = t is Player and (t as Player).carries_lit_light()
+	if not lit:
+		_torch_off_s += delta
+		if _torch_off_s > 3.0:
+			_torch_left_s = -1.0
+		return false
+	_torch_off_s = 0.0
+	if _torch_left_s < 0.0:
+		if _dist() > arch.torch_hold_m + 2.0:
+			return false
+		_torch_left_s = arch.torch_hold_s
+	if _torch_left_s <= 0.0:
+		return false
+	_torch_left_s -= delta
+	var to: Vector3 = actor.global_position - t.global_position
+	to.y = 0.0
+	var d: float = to.length()
+	var away: Vector3 = to.normalized() if d > 0.01 else Vector3.BACK
+	var tangent: Vector3 = Vector3(-away.z, 0.0, away.x) * circle_dir
+	if d < arch.torch_hold_m:
+		actor.wish(away + tangent * 0.3, arch.run_speed)
+	else:
+		actor.wish(tangent * 0.8 + away * clampf((arch.torch_hold_m + 0.8 - d), -0.5, 0.5), arch.circle_speed)
+	actor.turn_toward(t.global_position, delta, 1.0)
+	actor.play_locomotion()
+	if has_token:
+		_release_token()
+	return true
