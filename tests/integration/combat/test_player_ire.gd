@@ -365,3 +365,45 @@ func test_execution_cuts_by_weapon_class() -> void:
 		DismemberGuard.clear()
 		_step(5)
 		print("[EXEC] slot %d kind %s mask %x" % [slot, kind, mask])
+
+
+func test_an_execution_books_the_ire_deed() -> void:
+	await _setup()
+	var booked: Array[StringName] = []
+	var on_deed: Callable = func(d: Deed) -> void: booked.append(d.id)
+	Bus.deed_committed.connect(on_deed)
+	var victim: StandInActor = _execute_with(SWORD_SLOT)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	victim.staggered = true
+	_cede()
+	_step(3)
+	_press(PlayerExecution.ACTION)
+	_step(90)
+	Bus.deed_committed.disconnect(on_deed)
+	assert_eq(_executed.size(), 1, "executed")
+	assert_eq(booked.count(&"deed_execution_ire"), 1, "deed_execution_ire booked once: %s" % str(booked))
+
+
+func test_an_execution_does_not_cut_when_ire_ended_before_the_strike() -> void:
+	await _setup()
+	var booked: Array[StringName] = []
+	var on_deed: Callable = func(d: Deed) -> void: booked.append(d.id)
+	Bus.deed_committed.connect(on_deed)
+	var victim: StandInActor = _execute_with(SWORD_SLOT)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	victim.staggered = true
+	_cede()
+	_step(3)
+	_press(PlayerExecution.ACTION)
+	assert_eq(_p.state_id, PlayerFsm.Id.EXECUTE, "execution begun")
+	Clock.advance(3600.0)                      # Ire is long over by the strike
+	Soul.update_effects()
+	assert_false(Soul.is_in_ire(), "Ire ended")
+	_step(90)
+	Bus.deed_committed.disconnect(on_deed)
+	assert_eq(victim.dismemberment.severed_mask, 0, "nothing was cut")
+	var last: HitInfo = victim.hits.back()
+	assert_false(last.is_ire, "the blow is not an Ire blow")
+	assert_eq(booked.count(&"deed_execution_ire"), 0, "no Ire deed either")

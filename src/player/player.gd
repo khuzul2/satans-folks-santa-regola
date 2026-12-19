@@ -474,6 +474,19 @@ func defender_state() -> DefenderState:
 	return d
 
 
+## A blow that starts at `from` comes from behind the eyes (the guard cannot cover it): more than ~100 degrees off the view.
+func is_behind(from: Vector3) -> bool:
+	var to: Vector3 = from - global_position
+	to.y = 0.0
+	if to.length() < 0.01:
+		return false
+	var view: Vector3 = -(camera.global_transform.basis.z if camera != null else global_transform.basis.z)
+	view.y = 0.0
+	if view.length() < 0.001:
+		return false
+	return view.normalized().dot(to.normalized()) < tuning.behind_dot
+
+
 ## Takes the answer of CombatRules.resolve: stamina and guard are paid, a parry opens the riposte, severity becomes wound
 ## points. Attackers staggered by a parry listen to `parried` (or read HitResult.stagger_s of a PARRIED result).
 func apply_hit(info: HitInfo, result: HitResult) -> void:
@@ -495,17 +508,18 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			if result.guard_damage > 0.0:
 				off_hand.damage_guard(result.guard_damage)
 			var on_shield: bool = off_hand.holds_shield() or result.reaction == Enums.Reaction.GUARD_BREAK and off_hand.kind == OffHand.Kind.SHIELD
-			if on_shield:
-				combat.on_blocked(info.point, false)
-				Audio.play_cue(CombatCues.HIT_SHIELD_WOOD, info.point)
-			else:
-				combat.on_blocked(info.point, false)
+			combat.on_blocked(info.point, false, CombatCues.HIT_SHIELD_WOOD if on_shield else CombatCues.BLOCK)
 			blocked.emit(info, result)
 	if result.severity > 0:
 		wounds.hurt(result.severity)
 		combat.kick.impulse(Vector3(1.5, 0.0, 0.0) * float(result.severity), 1.0)
 		struck.emit(info, result)
 	wounds.react(info, result)
+
+
+## The receiver of one of the player's blows parried it: the player is staggered for `seconds` (game-design.md 8.2).
+func on_parried(_by: Node, seconds: float) -> void:
+	wounds.stagger_for(seconds)
 
 
 ## The AI calls this while it targets the player: it keeps the fight "on" (glancing wounds do not fade, the Ire prompt stays).

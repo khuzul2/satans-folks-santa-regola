@@ -43,6 +43,7 @@ var shove_t: float = 0.0
 var shoves_landed: int = 0
 var scripted_pose_on: bool = false     # the execution drives the weapon
 var scripted_pose: Transform3D = Transform3D.IDENTITY
+const REACH_SAMPLES: int = 40
 var _riposte_blow: bool = false
 var _shove_probed: bool = false
 var _blend_len: float = 0.22
@@ -149,6 +150,22 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 	var b: Basis = tf.basis
 	var mirrored: Basis = Basis(Vector3(b.x.x, -b.x.y, -b.x.z), Vector3(-b.y.x, b.y.y, b.y.z), Vector3(-b.z.x, b.z.y, b.z.z))
 	return Transform3D(mirrored, Vector3(-tf.origin.x, tf.origin.y, tf.origin.z))
+
+
+## How far from the eye (flat) the blade's tip really gets during the first light move of the equipped weapon, from the
+## grip path and the blade length. WeaponDef.reach is the design number; this is what the sweep can touch (a knife that
+## says 0.9 m reaches 0.73 m): AI-facing tools and the duel bot stand at this distance.
+func strike_reach() -> float:
+	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
+		return 0.0
+	var mp: MovePose = MovePose.new(move_of(weapon, 0))
+	var top: float = rig.sweep.centre.y + rig.sweep.box.size.y * 0.5
+	var best: float = 0.0
+	for i: int in range(REACH_SAMPLES + 1):
+		var u: float = lerpf(mp.active_start(), mp.active_end(), float(i) / float(REACH_SAMPLES))
+		var tip: Vector3 = mp.sample(u) * Vector3(0.0, top, 0.0)
+		best = maxf(best, Vector2(tip.x, tip.z).length())
+	return best
 
 
 func move_of(w: WeaponDef, index: int) -> MoveDef:
@@ -281,6 +298,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				buffer.consume(InputActions.ATTACK)
 				_press_age = 0.0
 				_hold_age = 0.0
+				_riposte_blow = false                       # the bonus is for the first blow only, not the chain
 				_start_move(chain_index + 1, cmd.move)
 			elif t_move >= pose.duration():
 				_finish(true)
@@ -303,6 +321,7 @@ func _enter_active() -> void:
 
 func _finish(natural: bool) -> void:
 	phase = Phase.NONE
+	_riposte_blow = false
 	_blend_len = feel.return_idle_s
 	_since_end = 0.0
 	if not natural:
@@ -452,22 +471,37 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		info.from_behind = behind
 	var state: DefenderState = recv.call(&"defender_state")
 	var result: HitResult = CombatRules.resolve(info, state, rules)
+	var struck_with: MoveDef = move                  # a parry staggers the player at once, which ends the move
 	recv.call(&"apply_hit", info, result)
 	hits_this_move += 1
 	last_hit_at_s = _press_age
-	var heavy: bool = move.kind == Enums.MoveKind.HEAVY
-	var stop: float = move.hit_stop_s
-	if part == Enums.BodyPart.HEAD:
-		stop *= feel.hit_stop_head_mult
-	if heavy:
-		stop *= feel.hit_stop_heavy_mult
-	hit_stop_left = maxf(hit_stop_left, stop)
-	kick.impulse(move.camera_kick, feel.kick_hit_frac)
-	rig.recoil(1.6 if heavy else 1.0)
-	var cue_surface: StringName = surface
-	if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
-		cue_surface = &"bone"
-	_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
+	var heavy: bool = struck_with.kind == Enums.MoveKind.HEAVY
+	match result.outcome:
+		Enums.HitOutcome.PARRIED:
+			# The receiver rang the parry (one owner of the cue); the blow bounces off and the arm is thrown back.
+			_log_cue(CombatCues.PARRY)
+			kick.impulse(struck_with.camera_kick * -1.0, feel.kick_hit_frac)
+			rig.recoil(feel.parried_recoil)
+		Enums.HitOutcome.BLOCKED:
+			_log_cue(CombatCues.BLOCK)
+			hit_stop_left = maxf(hit_stop_left, struck_with.hit_stop_s * feel.blocked_hit_stop_frac)
+			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac * feel.blocked_kick_frac)
+			rig.recoil(feel.blocked_recoil)
+		Enums.HitOutcome.EVADED:
+			pass
+		_:
+			var stop: float = struck_with.hit_stop_s
+			if part == Enums.BodyPart.HEAD:
+				stop *= feel.hit_stop_head_mult
+			if heavy:
+				stop *= feel.hit_stop_heavy_mult
+			hit_stop_left = maxf(hit_stop_left, stop)
+			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac)
+			rig.recoil(1.6 if heavy else 1.0)
+			var cue_surface: StringName = surface
+			if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
+				cue_surface = &"bone"
+			_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
 	Audio.combat_ping()
 	_bleed(c, direction, result, recv, surface)
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")
@@ -522,11 +556,14 @@ func set_guard(on: bool) -> void:
 
 
 ## A blow was turned aside by the guard or the parry: flash, ring, camera shake, weapon recoil.
-func on_blocked(point: Vector3, parried: bool) -> void:
+func on_blocked(point: Vector3, parried: bool, cue: StringName = CombatCues.BLOCK) -> void:
 	kick.impulse(feel.parry_kick if parried else feel.block_kick, 1.0)
 	if rig != null:
 		rig.recoil(1.3 if parried else 0.8)
-	_push_cue(CombatCues.PARRY if parried else CombatCues.BLOCK, point)
+	if parried:
+		_log_cue(CombatCues.PARRY)             # the ring is played by CombatAudio on Bus.parry_landed
+	else:
+		_push_cue(cue, point)
 	Audio.combat_ping()
 	if parried:
 		ParrySpark.spawn(player.camera, point, feel)
@@ -643,8 +680,13 @@ func _shove_one(recv: Node, zone: HitZone, fwd: Vector3) -> void:
 	hit_landed.emit(info, result, zone.global_position)
 
 
-func _push_cue(cue: StringName, at: Vector3 = Vector3.ZERO) -> void:
+## Records a cue somebody else plays (the receiver of a blow, the Bus listener of a parry): tests and the HUD read the log.
+func _log_cue(cue: StringName) -> void:
 	cue_log.append(cue)
 	if cue_log.size() > 32:
 		cue_log.remove_at(0)
+
+
+func _push_cue(cue: StringName, at: Vector3 = Vector3.ZERO) -> void:
+	_log_cue(cue)
 	Audio.play_cue(cue, at if at != Vector3.ZERO else player.global_position)

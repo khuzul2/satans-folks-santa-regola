@@ -400,7 +400,7 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 	h.damage = damage
 	h.armour_pierce = w.armour_pierce
 	h.stagger = stagger
-	h.severity = 2
+	h.severity = t.shot_severity
 	h.tags = w.tags
 	return h
 

@@ -205,11 +205,11 @@ func _drive(target: CombatActor, frame: int) -> void:
 	to.y = 0.0
 	var dist: float = to.length()
 	player.set_look(atan2(-to.x, -to.z), -atan2(AIM_DROP_M, maxf(dist, 0.8)))
-	var reach: float = player.combat.weapon.reach if player.combat.weapon != null else 1.2
+	var reach: float = player.combat.strike_reach() if player.combat.weapon != null else 1.0   # what the blade touches, not the table's reach
 	var move: Vector2 = Vector2.ZERO
 	if dist > reach * 0.9:
 		move.y = 1.0
-	elif dist < reach * 0.55:
+	elif dist < reach * 0.45:
 		move.y = -1.0
 	# A telegraphed blow: sometimes step out of its arc.
 	if target.brain.state == Brain.S.WINDUP and target.swing_id != _swing_seen:
@@ -221,7 +221,7 @@ func _drive(target: CombatActor, frame: int) -> void:
 		move.x = _side
 	var attack: Array[StringName] = []
 	_tap_cooldown -= 1
-	if dist <= reach + 0.35 and not player.combat.is_busy() and _tap_cooldown <= 0 and frame >= _side_until - 20:
+	if dist <= reach + 0.2 and not player.combat.is_busy() and _tap_cooldown <= 0 and frame >= _side_until - 20:
 		attack = [InputActions.ATTACK] as Array[StringName]
 		_tap_cooldown = 4
 	var held: Array[StringName] = []

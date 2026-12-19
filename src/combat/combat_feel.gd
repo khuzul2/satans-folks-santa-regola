@@ -27,6 +27,10 @@ extends Resource
 @export var hit_stop_heavy_mult: float = 1.6
 @export var kick_swing_frac: float = 0.3          # share of MoveDef.camera_kick at the start of the swing
 @export var kick_hit_frac: float = 1.0
+@export var parried_recoil: float = 2.0           # the weapon bounces off a parry (HitOutcome.PARRIED on the player's blow)
+@export var blocked_recoil: float = 1.2
+@export var blocked_hit_stop_frac: float = 0.5    # share of the move's hit-stop when the blow is blocked
+@export var blocked_kick_frac: float = 0.5
 @export var kick_stiffness: float = 220.0
 @export var kick_damping: float = 20.0
 @export var kick_max_deg: float = 6.0

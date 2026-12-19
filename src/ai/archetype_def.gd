@@ -77,3 +77,15 @@ enum BrainKind { DUMMY, HUMANOID, WOLF }
 @export var trail_follow_m: float = 0.0               # beasts: follow the player's blood trail from this far
 @export var pack_flank: bool = false                  # circle on a slot of the ring around the target
 @export var lunge_from_m: float = 2.6
+@export var max_speed_mps: float = 16.0               # no push (shove, lunge, ragdoll impulse) makes the body faster than this
+@export var fall_limit_m: float = 3.0                 # below its last floor by this much it was lost: put back where it last stood
+@export var slowed_speed_mult: float = 0.6            # a ruined or severed leg: speed multiplier
+@export var call_for_help_m: float = 18.0             # struck by the player: everybody this near is alerted
+@export var ally_death_hear_m: float = 14.0           # an ally dying this near is noticed (morale)
+@export var block_budget_regen_per_s: float = 0.5     # blocked-blow budget regained per second
+@export var flee_safe_m: float = 10.0                 # a fleeing body that is this far away (after flee_min_s) cowers
+@export var flee_max_s: float = 14.0                  # ...and always after this long
+@export_group("Strike aim")
+@export_range(0.0, 1.0) var strike_torso_frac: float = 0.7   # share of enemy blows that go to the torso
+@export_range(0.0, 1.0) var strike_arm_frac: float = 0.1     # ...to the arm; legs the same, the rest to the head
+@export_range(0.0, 1.0) var strike_leg_frac: float = 0.1

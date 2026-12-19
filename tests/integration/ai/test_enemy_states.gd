@@ -346,19 +346,7 @@ func test_enemy_attack_is_resolved_by_the_real_player_and_noted() -> void:
 	assert_true(a.attacks_landed > 0)
 
 
-func test_a_parried_blow_staggers_the_attacker() -> void:
-	await make_world()
-	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -1.5), true)
-	await frames(2)
-	var info: HitInfo = hit_info(20.0, 20.0, Enums.BodyPart.TORSO)
-	var res: HitResult = HitResult.new()
-	res.outcome = Enums.HitOutcome.PARRIED
-	res.stagger_s = 1.2
-	assert_true(a.has_method(&"apply_stagger"))
-	var r: HitResult = EnemyHit.land(info, player, a, load("res://content/rules/combat.tres") as CombatTuning)
-	assert_not_null(r)
-	if r.outcome == Enums.HitOutcome.PARRIED:
-		assert_true(a.is_staggered(), "the parried attacker is staggered")
+# test_a_parried_blow_staggers_the_attacker lives in test_review_fixes.gd (M2-Q): it parries for real.
 
 
 func test_wolf_follows_a_blood_trail() -> void:

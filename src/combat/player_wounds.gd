@@ -144,6 +144,14 @@ func react(info: HitInfo, result: HitResult) -> void:
 		player.request_state(PlayerFsm.Id.STAGGER)
 
 
+## Thrown off balance for `seconds` (a blow of the player's was parried: game-design.md 8.2). Ire takes no stagger.
+func stagger_for(seconds: float) -> void:
+	if dead or seconds <= 0.0 or Soul.modifier(&"stagger_taken") <= 0.0:
+		return
+	stagger_left = maxf(stagger_left, seconds)
+	player.request_state(PlayerFsm.Id.STAGGER)
+
+
 # --- the clock -------------------------------------------------------------------------------------------------
 
 func tick(delta: float) -> void:

@@ -115,10 +115,12 @@ func tick(delta: float) -> void:
 	state_time += delta
 	cooldown_s -= delta
 	_block_cool_s -= delta
-	block_budget = minf(block_budget + 0.5 * delta, arch.block_budget)
+	block_budget = minf(block_budget + arch.block_budget_regen_per_s * delta, arch.block_budget)
 	if state == S.DEAD:
 		return
 	_watch_swings(delta)
+	if has_token and not _coordinator.request(actor, AttackCoordinator.Kind.MELEE):
+		has_token = false                                  # the lease lapsed and the slot went to somebody else
 	if state != S.IDLE and state != S.FLEE and state != S.COWER and state != S.DISABLED:
 		var player: Node3D = _target()
 		if player != null and player.has_method(&"note_targeted"):
@@ -474,7 +476,7 @@ func _tick_flee(delta: float) -> void:
 	actor.wish(heading, arch.flee_speed)
 	actor.turn_toward(actor.global_position + heading, delta, 1.0)
 	actor.play_locomotion()
-	if (state_time >= arch.flee_min_s and _dist() > 10.0) or state_time > 14.0:
+	if (state_time >= arch.flee_min_s and _dist() > arch.flee_safe_m) or state_time > arch.flee_max_s:
 		_enter(S.COWER)
 
 

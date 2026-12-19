@@ -90,13 +90,17 @@ func _flames() -> CPUParticles3D:
 func _physics_process(delta: float) -> void:
 	age_s += delta
 	_light.light_energy = 3.0 * (0.75 + 0.25 * sin(age_s * 31.0) * sin(age_s * 17.0 + 1.0)) * clampf((tuning.fire_burn_s - age_s) / 1.5, 0.0, 1.0)
+	var burning: Dictionary[int, bool] = {}                  # a 13-zone body is hurt once per tick, not once per zone
+	var per_s: float = CombatRules.fire_damage(1.0, false, rules)
 	for zone_area: Area3D in get_overlapping_areas():
 		var zone: HitZone = zone_area as HitZone
 		if zone == null:
 			continue
 		var recv: Node = zone.receiver()
-		if recv != null and recv.has_method(&"apply_fire"):
-			recv.call(&"apply_fire", CombatRules.fire_damage(delta, false, rules), delta)
+		if recv == null or not recv.has_method(&"apply_fire") or burning.has(recv.get_instance_id()):
+			continue
+		burning[recv.get_instance_id()] = true
+		recv.call(&"apply_fire", per_s, delta)             # damage per second, for `delta` seconds
 	if not _spread_done and age_s >= tuning.fire_spread_delay_s:
 		_spread_done = true
 		_spread()

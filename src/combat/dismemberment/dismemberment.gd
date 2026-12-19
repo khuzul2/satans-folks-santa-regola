@@ -30,6 +30,7 @@ var _body: MeshInstance3D
 var _map: SegmentMap
 var _bind_bone: PackedInt32Array = PackedInt32Array()   # bind index -> skeleton bone index
 var _bound: bool = false
+var _mute_cues: bool = false
 
 
 func _ready() -> void:
@@ -107,10 +108,13 @@ func execute(kind: StringName, direction: Vector3 = Vector3.ZERO) -> bool:
 	for seg: int in DismemberRules.execution_segments(kind):
 		if sever(seg, info, 60.0):
 			any = true
+			_mute_cues = true                           # one bone crack and one splash for the whole execution
+	_mute_cues = false
 	return any
 
 
-## Cuts `segment` and everything below it. `info` null counts as an Ire cut (used by executions and tests).
+## Cuts `segment` and everything below it. `info` null counts as an Ire cut: a test hook, the game always passes the blow
+## (a blow that is not Ire never gets here: PlayerExecution checks Soul.is_in_ire() at the strike).
 func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 	if not _bound or not DismemberRules.can_cut(segment):
 		return false
@@ -300,8 +304,9 @@ func _gore(segment: int, parent_seg: int, limb: SeveredLimb, pose: Array[Transfo
 	if DismemberGuard.reduced_gore:
 		return
 	var world_pos: Vector3 = _stump_world(segment, parent_seg, pose)
-	Audio.play_cue(&"hit_bone", world_pos)
-	Audio.play_cue(&"blood_splat", world_pos)
+	if not _mute_cues:
+		Audio.play_cue(&"hit_bone", world_pos)
+		Audio.play_cue(&"blood_splat", world_pos)
 	# the stump on the body: a bone attachment on the parent segment follows the (falling) body
 	var pb: int = _map.main_bind[parent_seg] if parent_seg >= 0 else -1
 	var k_body: int = SegmentMap.key_of(parent_seg, segment)
