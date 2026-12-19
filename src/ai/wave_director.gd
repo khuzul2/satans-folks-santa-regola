@@ -57,6 +57,7 @@ var _next_burst: int = 0
 var _backlog_fodder: int = 0
 var _backlog_elites: int = 0
 var _fog_on: bool = false
+var _fade_saved_s: float = -1.0
 var _weather_before: Enums.Weather = Enums.Weather.CLEAR
 var _subtitle_layer: CanvasLayer
 var _subtitle: Label
@@ -91,8 +92,6 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	player = p_player
 	tuning = AmbushTuning.load_default()
 	_rng = Rng.stream(&"ambush")
-	fodder_planned = _rng.randi_range(tuning.fodder_min, tuning.fodder_max)
-	fodder_planned = maxi(roundi(float(fodder_planned) * tuning.first_wave_fodder_scale), 1)
 	elites_planned = _rng.randi_range(tuning.elite_min, tuning.elite_max)
 	bursts_planned = _rng.randi_range(tuning.bursts_min, tuning.bursts_max)
 	_plan_bursts()
@@ -130,21 +129,30 @@ func gates() -> Array[Vector3]:
 	return _gates
 
 
+## Two bursts of 6 to 8 close together, then the stragglers; the elite comes in the second burst, so that the horde is read before its captain.
 func _plan_bursts() -> void:
 	_burst_fodder.clear()
 	_burst_elites.clear()
 	_burst_at_s.clear()
-	var left: int = fodder_planned
+	var at: float = 0.0
+	var total: int = 0
 	for i: int in range(bursts_planned):
-		var share: int = ceili(float(left) / float(bursts_planned - i))
-		_burst_fodder.append(share)
-		left -= share
+		var n: int
+		if i < bursts_planned - 1 or bursts_planned < 2:
+			n = _rng.randi_range(tuning.burst_fodder_min, tuning.burst_fodder_max)
+		else:
+			n = _rng.randi_range(tuning.straggler_min, tuning.straggler_max)
+		if i == 1:
+			at += _rng.randf_range(tuning.burst_gap_min_s, tuning.burst_gap_max_s)
+		elif i >= 2:
+			at += tuning.straggler_delay_s
+		_burst_fodder.append(n)
 		_burst_elites.append(0)
-		_burst_at_s.append(tuning.burst_span_s * float(i) / float(maxi(bursts_planned - 1, 1)))
-	# the elites come with the later bursts: the first one is all fodder, so that the horde is read before its captain
-	var late: int = bursts_planned - 1
+		_burst_at_s.append(at)
+		total += n
+	fodder_planned = total
 	for e: int in range(elites_planned):
-		_burst_elites[maxi(late - e, 1 if bursts_planned > 1 else 0)] += 1
+		_burst_elites[mini(1, bursts_planned - 1)] += 1
 
 
 func _physics_process(delta: float) -> void:
@@ -229,6 +237,7 @@ func _spawn_backlog() -> void:
 func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
 	var a: CombatActor = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)
 	if a != null:
+		a.in_wave = true
 		actors.append(a)
 		a.died.connect(func(_who: CombatActor, _info: HitInfo) -> void: kills += 1)
 	return a
@@ -407,6 +416,7 @@ func _set_fog(on: bool) -> void:
 	if on == _fog_on:
 		return
 	_fog_on = on
+	_fade_controllers(on)
 	if on:
 		_weather_before = Game.state.time.weather
 		Game.state.time.weather = Enums.Weather.FOG
@@ -414,6 +424,25 @@ func _set_fog(on: bool) -> void:
 	else:
 		Game.state.time.weather = _weather_before
 		Bus.weather_changed.emit(_weather_before)
+
+
+## The weather cross-fade of the world's light takes 20 s: too slow for a tell of 12. While the ambush's fog is up the fade runs at
+## `tell_fog_in_s`; when the fog is put away the old fade comes back (so the fog clears slowly).
+func _fade_controllers(fast: bool) -> void:
+	if not is_inside_tree():
+		return
+	for node: Node in get_tree().root.find_children("*", "WorldEnvironmentController", true, false):
+		var ctl: WorldEnvironmentController = node as WorldEnvironmentController
+		if ctl == null or ctl.tuning == null:
+			continue
+		if fast:
+			if _fade_saved_s < 0.0:
+				_fade_saved_s = ctl.tuning.weather_fade_s
+			ctl.tuning.weather_fade_s = tuning.tell_fog_in_s
+		elif _fade_saved_s >= 0.0:
+			ctl.tuning.weather_fade_s = _fade_saved_s
+	if not fast:
+		_fade_saved_s = -1.0
 
 
 func _say(key: StringName) -> void:
