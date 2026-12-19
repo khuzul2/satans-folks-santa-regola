@@ -48,16 +48,18 @@ func test_fern_is_small_and_arches() -> void:
 func test_building_footprints_reach_past_the_walls() -> void:
 	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(GrassField.FOOTPRINTS_PATH))
 	assert_true(raw is Dictionary)
-	var rects: Array = (raw as Dictionary)["rects"]
+	var root: Dictionary = raw
+	var rects: Array = JsonUtil.get_array(root, "rects")
 	var boxes: Array[Dictionary] = GrassField._building_boxes()
 	assert_true(boxes.size() > 5, "buildings found")
 	var checked: int = 0
 	for r: Variant in rects:
 		var rd: Dictionary = r
-		if str(rd["poi"]).ends_with("_yard"):
+		var poi: String = JsonUtil.get_string(rd, "poi")
+		if poi.ends_with("_yard"):
 			continue
 		var size: Vector3 = boxes[checked]["size"]
-		assert_true(size.x >= float(rd["hx"]) * 2.0 - 0.001, "footprint is not shrunk inside the wall (%s)" % str(rd["poi"]))
+		assert_true(size.x >= JsonUtil.get_float(rd, "hx") * 2.0 - 0.001, "footprint is not shrunk inside the wall (%s)" % poi)
 		checked += 1
 		if checked >= boxes.size():
 			break

@@ -100,13 +100,13 @@ def age(name, src, vertical, seed, boards, out_scale):
     stain = np.zeros((S, S), np.float32)
     rings = np.zeros((S, S), np.float32)
     wax = np.zeros((S, S), np.float32)
-    ring_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(26, 50)) for _ in range(9)]
-    wax_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(8, 24)) for _ in range(11)]
-    spill_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(40, 110)) for _ in range(5)]
+    ring_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(55, 100)) for _ in range(6)]
+    wax_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(16, 38)) for _ in range(8)]
+    spill_pos = [(rng.integers(0, S), rng.integers(0, S), rng.integers(90, 190)) for _ in range(5)]
 
     def f_rings(d, dx, dy):
         for x, y, r in ring_pos:
-            d.ellipse([x + dx - r, y + dy - r * 0.92, x + dx + r, y + dy + r * 0.92], outline=255, width=int(rng.integers(5, 10)))
+            d.ellipse([x + dx - r, y + dy - r * 0.92, x + dx + r, y + dy + r * 0.92], outline=255, width=int(rng.integers(8, 14)))
 
     def f_wax(d, dx, dy):
         for x, y, r in wax_pos:
