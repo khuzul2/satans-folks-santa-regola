@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WoundTuning" format=3]
+
+[ext_resource type="Script" path="res://src/combat/wound_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+sway_deg = Array[float]([0.0, 0.0, 0.18, 0.55, 1.4, 0.0])
+sway_hz = Array[float]([0.0, 0.0, 0.45, 0.6, 0.8, 0.0])
+tilt_deg = Array[float]([0.0, 0.0, 0.0, 0.6, 2.6, 0.0])
+drip_interval_s = Array[float]([0.0, 0.0, 3.5, 1.4, 0.55, 0.0])
+drip_radius_m = 0.09
+down_s = 0.7
+get_up_s = 0.5
+knockdown_severity = 3
+stagger_push_m = 0.0
+ire_offer_from_points = 5
+ire_offer_hold_s = 6.0
+ire_exhausted_stamina = 0.0
+trail_spacing_m = 1.4
+trail_life_s = 60.0
+trail_max_points = 90
+execute_reach_m = 2.3
+execute_cone_deg = 38.0
+execute_stand_m = 1.25
+execute_total_s = 1.15
+execute_strike_s = 0.58
+execute_turn_s = 0.28
+execute_raise_pitch_deg = 62.0
+execute_strike_pitch_deg = -48.0
+execute_raise_lift_m = 0.22
+execute_target_height_m = 1.45
+execute_axe_ids = Array[StringName]([&"wpn_handaxe"])
+execute_blood_severity = 1.0

@@ -13,6 +13,7 @@ signal parried(info: HitInfo, result: HitResult)       # a blow was parried: the
 signal blocked(info: HitInfo, result: HitResult)
 signal evaded(info: HitInfo)                           # a blow met the dodge frames
 signal struck(info: HitInfo, result: HitResult)        # a blow reached the player (after blocking)
+signal executed(target: Node, kind: StringName)        # an execution during Ire landed (deed booking listens: deed_execution_ire)
 
 @export var tuning: PlayerTuning
 @export var head: Node3D
@@ -24,6 +25,12 @@ var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
 var off_hand: OffHand
+var wounds: PlayerWounds
+var ire: PlayerIre
+var execution: PlayerExecution
+var trail: BloodTrail
+var view_drop: float = 0.0     # metres the eye is lowered (knock-down, death); written by StateDown
+var view_roll: float = 0.0     # radians of extra head roll
 var state_id: int = PlayerFsm.Id.FREE
 var crouched: bool = false
 var sprinting: bool = false
@@ -72,8 +79,15 @@ func _ready() -> void:
 	lantern.name = "HandLantern"
 	camera.add_child(lantern)
 	lantern.setup(self, Game.state.player.lantern_lit)
+	trail = BloodTrail.new()
+	trail.name = "BloodTrail"
+	add_child(trail)
+	wounds = PlayerWounds.new(self)
+	wounds.bind_trail(trail)
+	ire = PlayerIre.new(self, wounds, trail)
 	off_hand = OffHand.new(self)
 	combat = PlayerCombat.new(self)
+	execution = PlayerExecution.new(self, wounds)
 	_states[PlayerFsm.Id.FREE] = StateFree.new(self)
 	_states[PlayerFsm.Id.ATTACK] = StateAttack.new(self)
 	_states[PlayerFsm.Id.BLOCK] = StateBlock.new(self)
@@ -86,7 +100,15 @@ func _ready() -> void:
 	_states[PlayerFsm.Id.RITUAL] = StateRitual.new(self)
 	_states[PlayerFsm.Id.DOWN] = StateDown.new(self)
 	_states[PlayerFsm.Id.SHOVE] = StateShove.new(self)
+	_states[PlayerFsm.Id.EXECUTE] = StateExecute.new(self)
 	_states[state_id].enter(state_id)
+
+
+func _exit_tree() -> void:
+	if wounds != null:
+		wounds.release()
+	if ire != null:
+		ire.release()
 
 
 ## Tests: from now on this node takes commands from here instead of the devices. Held actions and
@@ -116,6 +138,12 @@ func _physics_process(delta: float) -> void:
 		if cmd.is_pressed(OffHand.ACTION_CYCLE):
 			off_hand.cycle()
 	off_hand.tick(delta)
+	wounds.tick(delta)
+	if state_id != PlayerFsm.Id.DOWN:
+		ire.tick(delta, cmd.is_pressed(InputActions.CEDE))
+		execution.tick()
+		if cmd.is_pressed(PlayerExecution.ACTION) and execution.can_start():
+			request_state(PlayerFsm.Id.EXECUTE)
 	invulnerable_left = maxf(invulnerable_left - delta, 0.0)
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
@@ -240,8 +268,8 @@ func update_head(delta: float, horizontal_speed: float) -> void:
 	if feet > 0 and floor_now:
 		_emit_footstep()
 	_step_lag = move_toward(_step_lag, 0.0, tuning.step_cam_speed * delta)
-	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y + _step_lag, 0.0)
-	head.rotation.z = head_motion.roll
+	head.position = Vector3(head_motion.offset.x, _eye_h + head_motion.offset.y + _step_lag + view_drop, 0.0)
+	head.rotation.z = head_motion.roll + view_roll
 
 
 # --- body ----------------------------------------------------------------------------------------
@@ -433,6 +461,7 @@ func defender_state() -> DefenderState:
 	var block: StateBlock = _states[PlayerFsm.Id.BLOCK] as StateBlock
 	d.is_player = true
 	d.wound_points = Game.state.player.wound_points
+	d.poise = wounds.poise if wounds != null else 100.0
 	d.stamina = stamina.value
 	d.blocking = state_id == PlayerFsm.Id.BLOCK
 	d.block_age_s = block.age_s if d.blocking else 99.0
@@ -447,6 +476,7 @@ func defender_state() -> DefenderState:
 func apply_hit(info: HitInfo, result: HitResult) -> void:
 	if off_hand != null:
 		off_hand.note_combat()
+	wounds.note_combat()
 	match result.outcome:
 		Enums.HitOutcome.EVADED:
 			evaded.emit(info)
@@ -469,11 +499,19 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 				combat.on_blocked(info.point, false)
 			blocked.emit(info, result)
 	if result.severity > 0:
-		var rules: CombatTuning = combat.rules
-		var points: int = WoundTrack.add_hit(Game.state.player.wound_points, result.severity, rules)
-		Game.state.player.wound_points = points
-		Bus.player_wounded.emit(points, WoundTrack.tier(points, rules))
+		wounds.hurt(result.severity)
 		combat.kick.impulse(Vector3(1.5, 0.0, 0.0) * float(result.severity), 1.0)
 		struck.emit(info, result)
-	if result.stagger_s > 0.0 and result.outcome == Enums.HitOutcome.HIT:
-		request_state(PlayerFsm.Id.STAGGER)
+	wounds.react(info, result)
+
+
+## The AI calls this while it targets the player: it keeps the fight "on" (glancing wounds do not fade, the Ire prompt stays).
+func note_targeted() -> void:
+	wounds.note_combat()
+
+
+## Ire starts: a bandage in progress is dropped (no progress kept, the charge stays).
+func cancel_bandage_for_ire() -> void:
+	wounds.cancel_bandage()
+	if state_id == PlayerFsm.Id.BANDAGE:
+		request_state(PlayerFsm.Id.FREE)

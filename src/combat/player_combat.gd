@@ -40,6 +40,8 @@ var riposte_left: float = 0.0          # seconds in which the next blow is a rip
 var shove_phase: Phase = Phase.NONE    # the shove runs on its own small timeline
 var shove_t: float = 0.0
 var shoves_landed: int = 0
+var scripted_pose_on: bool = false     # the execution drives the weapon
+var scripted_pose: Transform3D = Transform3D.IDENTITY
 var _riposte_blow: bool = false
 var _shove_probed: bool = false
 var _blend_len: float = 0.22
@@ -317,17 +319,41 @@ func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 
 
 func tick_camera(delta: float) -> void:
-	if kick.is_still() and not _kick_written:
+	var sway: Vector3 = player.wounds.sway_rotation() if player.wounds != null else Vector3.ZERO
+	if kick.is_still() and not _kick_written and sway == Vector3.ZERO:
 		return
 	var k: Vector3 = kick.tick(delta)
-	player.camera.rotation = k
-	_kick_written = not kick.is_still()
+	player.camera.rotation = k + sway
+	_kick_written = not kick.is_still() or sway != Vector3.ZERO
 	if not _kick_written:
 		player.camera.rotation = Vector3.ZERO
 
 
+## The execution (PlayerExecution) takes the weapon pose for itself: set each tick, ended with a blend back to the guard.
+func begin_scripted_pose() -> void:
+	scripted_pose_on = true
+
+
+func set_scripted_pose(tf: Transform3D) -> void:
+	scripted_pose = tf
+
+
+func end_scripted_pose() -> void:
+	if not scripted_pose_on:
+		return
+	scripted_pose_on = false
+	if rig != null:
+		_blend_from = rig.final_pose
+		_blend_t = 0.0
+		_blend_len = feel.return_idle_s
+
+
 func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	if rig == null or weapon == null:
+		return
+	if scripted_pose_on:
+		var lv: Vector3 = player.global_transform.basis.inverse() * player.velocity
+		rig.tick(delta, scripted_pose, cmd.look, lv, player.is_on_floor())
 		return
 	var target: Transform3D
 	if phase == Phase.NONE or pose == null:
@@ -401,7 +427,14 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if _hit_targets.has(key):
 		return
 	_hit_targets[key] = true
-	var info: HitInfo = HitBuilder.build(weapon, move, Soul.modifier(&"melee_damage"))
+	# Ire doubles damage once: CombatRules applies ire_damage_multiplier to a blow marked is_ire, so the Soul modifier is
+	# taken without its Ire share here (other marks, e.g. Black Veins +10%, stay).
+	var in_ire: bool = Soul.is_in_ire()
+	var melee_mult: float = Soul.modifier(&"melee_damage")
+	if in_ire:
+		melee_mult /= maxf(Soul.soul_tuning.ire_melee_mult, 0.001)
+	var info: HitInfo = HitBuilder.build(weapon, move, melee_mult)
+	info.is_ire = in_ire
 	if _riposte_blow:
 		info.kind = Enums.MoveKind.RIPOSTE
 	info.part = part
