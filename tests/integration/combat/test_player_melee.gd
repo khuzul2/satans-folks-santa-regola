@@ -163,7 +163,7 @@ func test_hit_feel_hooks() -> void:
 
 
 func test_arms_never_stretch_and_hold_the_grip() -> void:
-	for slot: int in [2, 5]:   # the two-handed pitchfork and the sword
+	for slot: int in [2, 5]:   # the two-handed pitchfork (left hand forward on the shaft) and the sword
 		await _setup(slot)
 		var arms: FpArms = _p.combat.rig.arms
 		var worst_gap: float = 0.0

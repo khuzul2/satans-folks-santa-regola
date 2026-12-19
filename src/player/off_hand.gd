@@ -127,6 +127,7 @@ func _dress(node: Node, table: Dictionary[String, String]) -> void:
 	var mi: MeshInstance3D = node as MeshInstance3D
 	if mi != null:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers |= FpRig.WEAPON_LAYER
 		if mi.mesh != null:
 			for s: int in range(mi.mesh.get_surface_count()):
 				var src: Material = mi.mesh.surface_get_material(s)
@@ -138,16 +139,7 @@ func _dress(node: Node, table: Dictionary[String, String]) -> void:
 
 
 func _kit(file: String) -> Material:
-	var m: ShaderMaterial = (load(FpRig.MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
-	var tint: Variant = m.get_shader_parameter(&"tint")
-	if tint is Color:
-		var c: Color = tint
-		m.set_shader_parameter(&"tint", Color(c.r * 1.25 + 0.06, c.g * 1.1 + 0.03, c.b * 0.85))
-	var metal: Variant = m.get_shader_parameter(&"metallic")
-	if metal is float:
-		var mv: float = metal
-		m.set_shader_parameter(&"metallic", mv * 0.4)
-	return m
+	return FpRig.make_kit(file, (load(FpRig.FEEL_PATH) as CombatFeel).held_metallic_mult)
 
 
 # --- switching ----------------------------------------------------------------------------------------------------

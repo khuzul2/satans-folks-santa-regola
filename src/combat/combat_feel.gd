@@ -47,9 +47,16 @@ extends Resource
 @export var thumb_curl_rad: float = 0.9
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
-@export var lantern_grip: Vector3 = Vector3(0.0, 0.11, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
-@export var held_metallic_mult: float = 0.4       # held metal is less mirror-like, so that a lantern lights it
-@export var lantern_handle_dir: Vector3 = Vector3(0.0, 0.0, -1.0)   # the bail of the lantern runs across the view: the fingers wrap it
+@export var lantern_grip: Vector3 = Vector3(0.0, 0.083, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
+@export var torch_grip: Vector3 = Vector3(0.0, -0.07, 0.0)    # where the off hand takes the torch, from its origin (the torch node's space)
+@export var torch_handle_dir: Vector3 = Vector3(0.0, 1.0, 0.0)   # a torch is held up, the fist round its shaft
+@export var two_hand_span_m: float = 0.22         # the left hand holds the shaft this far forward of the right (a pitchfork is held wide)
+@export var held_metallic_mult: float = 0.55      # held metal is less mirror-like, so that a lantern lights it
+@export var lantern_handle_dir: Vector3 = Vector3(-1.0, 0.0, 0.0)   # the bail of the lantern runs across the view: the fist closes round it from above
+@export var weapon_fill_energy: float = 0.55     # warm fill on the held weapon while a flame burns in the left hand
+@export var weapon_fill_color: Color = Color(0.85, 0.55, 0.24)
+@export var weapon_fill_range: float = 1.6
+@export var weapon_fill_pos: Vector3 = Vector3(-0.15, 0.05, 0.1)   # behind and left of the eye, camera space
 @export var draw_s: float = 0.32                  # raising a drawn weapon
 @export var draw_drop_m: float = 0.55
 

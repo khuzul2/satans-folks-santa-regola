@@ -71,6 +71,31 @@ func test_left_hand_holds_the_lantern_and_the_weapon_is_in_the_right() -> void:
 	assert_true(rig.arms.sides[&"r"].grip_gap * rig.feel.arms_scale < 0.03, "right hand on the sword grip")
 
 
+func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() -> void:
+	await _setup()
+	var arms: FpArms = _p.combat.rig.arms
+	var feel: CombatFeel = _p.combat.rig.feel
+	var worst: float = 0.0
+	var none: Array[StringName] = []
+	var sprint: Array[StringName] = [InputActions.SPRINT]
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	var block: Array[StringName] = [InputActions.BLOCK]
+	var moves: Array[Vector2] = [Vector2.ZERO, Vector2(0.0, -1.0), Vector2(0.0, -1.0), Vector2.ZERO, Vector2.ZERO]
+	var helds: Array[Array] = [[none, none], [none, none], [sprint, none], [attack, none], [block, none]]
+	var counts: Array[int] = [20, 70, 70, 90, 30]
+	for st: int in range(moves.size()):
+		for i: int in range(counts[st]):
+			var held: Array[StringName] = helds[st][0]
+			_p.feed(PlayerCommand.make(moves[st], held, held if i == 0 else none))
+			await _frames(1)
+			if _p.off_hand.kind != OffHand.Kind.LANTERN:
+				continue
+			worst = maxf(worst, arms.sides[FpRig.OFF_HAND].grip_gap * feel.arms_scale)
+			var bail: Vector3 = _p.lantern.global_transform * feel.lantern_grip
+			worst = maxf(worst, arms.palm_world(FpRig.OFF_HAND).distance_to(bail) - 0.08)   # the palm centre sits half a hand from the bail line
+	assert_true(worst < 0.03, "the left fist strays %.3f m from the bail" % worst)
+
+
 func test_two_handed_weapon_drops_the_burning_light_and_it_can_be_picked_up() -> void:
 	await _setup()
 	var d: DroppedLight = await _drop_with_pitchfork()

@@ -18,10 +18,15 @@ const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
 const SWAY_FOLLOW: float = 6.0
+const BAIL_RADIUS: float = 0.026    # metres, viewmodel scale: the ring the hand holds
+const BAIL_TUBE: float = 0.0042
+const MAX_PENDULUM_RAD: float = 0.30
+const BAIL_TOP: float = 0.083       # height of the top bar above the lantern origin
 
 signal lit_changed(lit: bool)
 
 var flame: HeldFlame
+var fill: OmniLight3D                # lights the arms only: the flame itself is a hand's breadth from them
 var kind: StringName = KIND_LANTERN
 var held: bool = true                # false while the off hand holds something else, or the light lies on the ground
 var hand_offset: Vector3 = Vector3.ZERO   # the off hand pushes (a shove) or raises it, camera space
@@ -34,6 +39,9 @@ var _raised: Vector3 = Vector3.ZERO
 var _lowered: Vector3 = Vector3.ZERO
 var _sway: Vector3 = Vector3.ZERO
 var _player: Player
+var _pend: Vector2 = Vector2.ZERO         # swing of the hanging lantern about the fist: x = pitch, y = roll (radians)
+var _pend_vel: Vector2 = Vector2.ZERO
+var _prev_local_v: Vector3 = Vector3.ZERO
 
 
 ## `player` supplies velocity for the sway; `start_lit` comes from Game.state.player.lantern_lit.
@@ -61,6 +69,14 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	light.shadow_opacity = 1.0
 	light.layers = 1
 	flame = light
+	light.light_cull_mask = 0xFFFFF & ~FpArms.LAYER_MASK
+	fill = OmniLight3D.new()
+	fill.name = "HandFill"
+	fill.light_cull_mask = FpArms.LAYER_MASK
+	fill.shadow_enabled = false
+	fill.omni_attenuation = 1.6
+	fill.position = light.position
+	add_child(fill)
 	light.omni_range = _tuning.torch_range if torch else _tuning.lantern_range
 	_base_range = light.omni_range
 	light.base_energy = _tuning.torch_energy if torch else _tuning.lantern_energy
@@ -68,9 +84,40 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	if body != null:
 		body.scale = Vector3.ONE * (_tuning.torch_scale if torch else _tuning.lantern_scale)
 	_dress(mesh)
+	_on_arms_layer(mesh)
+	if not torch:
+		_add_bail()
 	lit = start_lit
 	_t = 1.0 if lit else 0.0
 	_apply()
+
+
+## The body of the light is lit like the arms: by the capped fill, not by the flame in its middle (which would white the horn out).
+func _on_arms_layer(node: Node) -> void:
+	var gi: GeometryInstance3D = node as GeometryInstance3D
+	if gi != null:
+		gi.layers = FpArms.LAYER_MASK
+	for c: Node in node.get_children():
+		_on_arms_layer(c)
+
+
+## The bail: an iron ring on the cap, across the view. The fist closes on its top bar and the lantern hangs below it
+## (CombatFeel.lantern_grip is that top bar). The forged mesh has the cap only.
+func _add_bail() -> void:
+	var ring: TorusMesh = TorusMesh.new()
+	ring.inner_radius = BAIL_RADIUS - BAIL_TUBE
+	ring.outer_radius = BAIL_RADIUS + BAIL_TUBE
+	ring.rings = 20
+	ring.ring_segments = 6
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "Bail"
+	mi.mesh = ring
+	mi.material_override = _kit("mat_iron.tres")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = FpArms.LAYER_MASK
+	mi.rotation = Vector3(PI * 0.5, 0.0, 0.0)               # the torus lies flat: stand it up, its hole facing along the view
+	mi.position = Vector3(0.0, BAIL_TOP - BAIL_RADIUS, 0.0)
+	add_child(mi)
 
 
 ## No shadow from the own body, and the kit materials (dark iron, so the light 10 cm away cannot white it out) in place of the glTF flat colours.
@@ -158,10 +205,29 @@ func _process(delta: float) -> void:
 		var k: float = hm.intensity() * hm.scale
 		swing = Vector3(_tuning.lantern_swing_x * cos(PI * ph), -0.5 * _tuning.lantern_swing_y * cos(TAU * ph), 0.0) * k
 		roll = deg_to_rad(_tuning.lantern_swing_roll_deg) * cos(PI * ph) * k
+	_tick_pendulum(delta, local_v)
 	var eased: float = smoothstep(0.0, 1.0, _t)
-	position = _lowered.lerp(_raised, eased) + _sway + swing + hand_offset
-	rotation = Vector3(0.0, 0.0, roll + _sway.x * 2.0)
+	rotation = Vector3(_pend.x, 0.0, roll + _sway.x * 2.0 + _pend.y)
+	# The lantern swings about the top bar of the bail, which stays in the fist: the origin moves, the hand does not.
+	var pivot: Vector3 = Vector3(0.0, BAIL_TOP, 0.0)
+	position = _lowered.lerp(_raised, eased) + _sway + swing + hand_offset + pivot - basis * pivot
 	_apply()
+
+
+## A damped pendulum hung from the fist: a start, a stop or a turn of the walk throws the lantern, and it settles in a couple
+## of swings. Driven by the change of the body's velocity in its own frame.
+func _tick_pendulum(delta: float, local_v: Vector3) -> void:
+	if delta <= 0.0:
+		return
+	var accel: Vector3 = (local_v - _prev_local_v) / delta
+	_prev_local_v = local_v
+	var w: float = TAU * _tuning.lantern_pendulum_hz
+	var drive: Vector2 = Vector2(accel.z, -accel.x) * _tuning.lantern_pendulum_gain          # pitch back when speeding up, roll away from a sidestep
+	var spring: Vector2 = -_pend * w * w
+	var damp: Vector2 = -_pend_vel * 2.0 * _tuning.lantern_pendulum_damping * w
+	_pend_vel += (spring + damp + drive) * delta
+	_pend += _pend_vel * delta
+	_pend = Vector2(clampf(_pend.x, -MAX_PENDULUM_RAD, MAX_PENDULUM_RAD), clampf(_pend.y, -MAX_PENDULUM_RAD, MAX_PENDULUM_RAD))
 
 
 func _apply() -> void:
@@ -174,3 +240,7 @@ func _apply() -> void:
 	if flame.lit != on:
 		flame.lit = on
 	flame.light_energy = flame.base_energy * smoothstep(0.0, 1.0, _t) if on else 0.0
+	fill.visible = on
+	fill.light_color = flame.light_color
+	fill.omni_range = _base_range * mult
+	fill.light_energy = minf(flame.light_energy, _tuning.hand_fill_energy)
