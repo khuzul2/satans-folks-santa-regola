@@ -9,8 +9,10 @@ const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 const HEARTH_NAME: StringName = &"HearthFire"
 const MIRROR_NAME: StringName = &"Mirror"
 const HEARTH_LIGHT_NAME: StringName = &"Hearth"
-const CARD_SIZES: Array[Vector2] = [Vector2(0.42, 0.78), Vector2(0.32, 0.58), Vector2(0.30, 0.50)]
-const CARD_OFFSETS_Z: Array[float] = [0.0, -0.27, 0.26]
+const CARD_COUNT: int = 9
+const CARD_WIDTH: float = 0.2
+const CARD_HEIGHT_MIN: float = 0.38
+const CARD_HEIGHT_MAX: float = 0.82
 
 var tuning: LightTuning
 class Fire:
@@ -68,22 +70,33 @@ func _build_fire(src: MeshInstance3D) -> void:
 	src.get_parent().add_child(root)
 	_add_bed(root, Vector3(centre.x, floor_y, centre.z), box.size.z)
 	var phase_seed: float = float(absi(String(src.get_path()).hash()) % 1000) / 1000.0
-	for i: int in CARD_SIZES.size():
-		var size: Vector2 = CARD_SIZES[i]
+	_add_glow(root, Vector3(centre.x, floor_y + 0.22, centre.z), box.size.z)
+	for i: int in CARD_COUNT:
+		# A cluster of small flames: the tall ones sit in the middle of the bed, the short ones toward the ends, so the
+		# fire has a body instead of three flat sheets. Every card has its own phase, so they never pulse together.
+		var along: float = (_hash01(i, 1) * 2.0 - 1.0) * 0.36
+		var across: float = (_hash01(i, 2) * 2.0 - 1.0) * 0.1
+		var tall: float = 1.0 - absf(along) / 0.36 * 0.55
+		var height: float = lerpf(CARD_HEIGHT_MIN, CARD_HEIGHT_MAX, _hash01(i, 3)) * tall
+		var width: float = CARD_WIDTH * (0.7 + 0.6 * _hash01(i, 4))
 		var card: MeshInstance3D = MeshInstance3D.new()
 		card.name = "Flame%d" % i
 		var quad: QuadMesh = QuadMesh.new()
-		quad.size = size
+		quad.size = Vector2(width, height)
 		card.mesh = quad
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = _flame_shader
-		mat.set_shader_parameter(&"intensity", tuning.hearth_flame_intensity)
+		mat.set_shader_parameter(&"intensity", tuning.hearth_flame_intensity * 0.62)
+		mat.set_shader_parameter(&"turbulence", 0.8)
+		mat.set_shader_parameter(&"flicker_speed", 2.4 + 2.0 * _hash01(i, 5))
+		mat.set_shader_parameter(&"flicker_amount", 0.5)
 		card.material_override = mat
 		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		card.position = Vector3(centre.x, floor_y + 0.1 + size.y * 0.5, centre.z + CARD_OFFSETS_Z[i] * box.size.z)
+		card.position = Vector3(centre.x + across, floor_y + 0.1 + height * 0.5, centre.z + along * box.size.z)
 		root.add_child(card)
-		card.set_instance_shader_parameter(&"flame_phase", fposmod(phase_seed + 0.31 * float(i), 1.0))
+		card.set_instance_shader_parameter(&"flame_phase", fposmod(phase_seed + 0.137 * float(i) + _hash01(i, 6), 1.0))
 	_add_embers(root, Vector3(centre.x, floor_y + 0.12, centre.z), box.size.z)
+	_add_smoke(root, Vector3(centre.x, floor_y + 0.75, centre.z), box.size.z)
 	var parent: Node = src.get_parent()
 	var lamp: Light3D = parent.find_child(String(HEARTH_LIGHT_NAME), true, false) as Light3D
 	if lamp != null:
@@ -93,6 +106,104 @@ func _build_fire(src: MeshInstance3D) -> void:
 		fire.written = lamp.light_energy
 		fire.phase = phase_seed * TAU
 		_fires.append(fire)
+
+
+## Deterministic 0..1 hash of (card index, channel): no global random stream is touched by a look-only node.
+static func _hash01(i: int, channel: int) -> float:
+	var h: int = ((i + 1) * 73856093) ^ ((channel + 1) * 19349663)
+	h = (h ^ (h >> 13)) * 1274126177
+	return float(absi(h) % 10000) / 10000.0
+
+
+## A soft additive glow over the flames: the light the fire throws on its own smoke and on the hearth back.
+func _add_glow(root: Node3D, at: Vector3, length: float) -> void:
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(1.0, 0.62, 0.22, 1.0))
+	grad.set_color(1, Color(1.0, 0.3, 0.05, 0.0))
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(1.0, 1.0, 1.0, tuning.hearth_glow_alpha)
+	mat.vertex_color_use_as_albedo = false
+	mat.no_depth_test = false
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(length * 1.1, length * 0.9)
+	quad.material = mat
+	var glow: MeshInstance3D = MeshInstance3D.new()
+	glow.name = "FlameGlow"
+	glow.mesh = quad
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position = at
+	root.add_child(glow)
+
+
+## A little dark smoke that climbs from the flame tips into the chimney and thins out.
+func _add_smoke(root: Node3D, at: Vector3, length: float) -> void:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.name = "Smoke"
+	p.amount = tuning.hearth_smoke
+	p.lifetime = tuning.hearth_smoke_life_s
+	p.local_coords = false
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-1, -0.5, -1), Vector3(2, 4, 2))
+	var pm: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(0.08, 0.02, length * 0.2)
+	pm.direction = Vector3(0.0, 1.0, 0.0)
+	pm.spread = 12.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.45
+	pm.gravity = Vector3(0.0, 0.05, 0.0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.25
+	pm.scale_min = 0.6
+	pm.scale_max = 1.1
+	var scale_curve: Curve = Curve.new()
+	scale_curve.add_point(Vector2(0.0, 0.5))
+	scale_curve.add_point(Vector2(1.0, 1.8))
+	var scale_tex: CurveTexture = CurveTexture.new()
+	scale_tex.curve = scale_curve
+	pm.scale_curve = scale_tex
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, Color(0.16, 0.13, 0.11, 0.0))
+	ramp.add_point(0.2, Color(0.16, 0.13, 0.11, tuning.hearth_smoke_alpha))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.1, 0.09, 0.08, 0.0))
+	var tex: GradientTexture1D = GradientTexture1D.new()
+	tex.gradient = ramp
+	pm.color_ramp = tex
+	p.process_material = pm
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.3, 0.3)
+	var soft: Gradient = Gradient.new()
+	soft.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+	soft.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var soft_tex: GradientTexture2D = GradientTexture2D.new()
+	soft_tex.gradient = soft
+	soft_tex.fill = GradientTexture2D.FILL_RADIAL
+	soft_tex.fill_from = Vector2(0.5, 0.5)
+	soft_tex.fill_to = Vector2(1.0, 0.5)
+	soft_tex.width = 64
+	soft_tex.height = 64
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = soft_tex
+	quad.material = mat
+	p.draw_pass_1 = quad
+	p.position = at
+	root.add_child(p)
 
 
 func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
