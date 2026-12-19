@@ -223,6 +223,16 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	vec3 col = t.rgb * v_tint;
+	if (v_species > 5.5) {
+		// PM1-R5-F: the turf card is a ragged disc, never a square (corner texels cut), darker than the ground it lies on at night
+		// (it read as a pale mat under the lantern), and its rim takes the colour of the ground so no card edge shows.
+		float rr = length(UV - 0.5) * 2.0;
+		if (rr > 0.98) {
+			discard;
+		}
+		col *= 0.62;
+		col = mix(col, v_terrain * 0.7, smoothstep(0.5, 0.95, rr) * 0.75);
+	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
 	col *= mix(1.0, 0.6, wet);
 	// the rim of a leaf is lit, the heart of the rosette sits in its own shade

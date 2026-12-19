@@ -26,3 +26,4 @@ shader_parameter/blend_sharpness = 4.0
 shader_parameter/grime_amount = 0.45
 shader_parameter/rough_floor = 0.85
 shader_parameter/macro_variation = 0.25
+shader_parameter/hatch_strength = 0.2
