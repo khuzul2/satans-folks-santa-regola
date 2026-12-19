@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD_DIR = ROOT / "builds" / "windows"
-DEFAULT_TARGET = "khuzul/santa-regola"
+DEFAULT_TARGET = "khuzul/satans-folks-santa-regola"
 DEFAULT_CHANNEL = "windows"
 # Local logs from smoke runs stay on this machine.
 IGNORE = ["*.log"]
