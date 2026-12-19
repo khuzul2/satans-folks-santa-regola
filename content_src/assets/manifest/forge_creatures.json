@@ -1,0 +1,104 @@
+{
+  "role": "forge_creatures",
+  "entries": [
+    {
+      "id": "quaternius-animated-animals",
+      "source": "library",
+      "pack": "quaternius-animated-animals",
+      "commit": "b632f9e",
+      "paths": [
+        "models/animals/quaternius-animated-animals/*_wolf_rigged-animated.glb",
+        "models/animals/quaternius-animated-animals/*_shiba-inu_rigged-animated.glb"
+      ],
+      "purpose": "M2-16 creatures: wolf (en_wolf) and village dog (en_dog*, shiba-inu rig); forge scales, restyles and renames the clips",
+      "files": {
+        "models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_shiba-inu_rigged-animated.glb": "5fb79d1ea3246a02eb50e424d715e69a0c45ed3bde36f6eefd3315d9765cc44f",
+        "models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_wolf_rigged-animated.glb": "b04368584816bfeb1a2002b8afeea4b1d7fc4386e88c6bf891db27c316303d95"
+      }
+    },
+    {
+      "id": "en_wolf",
+      "source": "made",
+      "purpose": "Wolf, 0.8 m withers, gaunt ribs, ash fur; clips Idle Idle_Look Eat Walk Run Leap Attack Hit Hit_Heavy Death; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_wolf.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_wolf.glb",
+        "assets/forged/creatures/en_wolf.json",
+        "assets/forged/creatures/en_wolf.glb.import"
+      ],
+      "source_material": "library quaternius-animated-animals wolf (CC0), restyled",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_dog",
+      "source": "made",
+      "purpose": "Village dog coat, 0.6 m withers; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_dog.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_dog.glb",
+        "assets/forged/creatures/en_dog.json",
+        "assets/forged/creatures/en_dog.glb.import"
+      ],
+      "source_material": "library quaternius-animated-animals shiba-inu (CC0), recoloured",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_dog_grey",
+      "source": "made",
+      "purpose": "Village dog coat, 0.6 m withers; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_dog_grey.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_dog_grey.glb",
+        "assets/forged/creatures/en_dog_grey.json",
+        "assets/forged/creatures/en_dog_grey.glb.import"
+      ],
+      "source_material": "library quaternius-animated-animals shiba-inu (CC0), recoloured",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_dog_dark",
+      "source": "made",
+      "purpose": "Village dog coat, 0.6 m withers; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_dog_dark.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_dog_dark.glb",
+        "assets/forged/creatures/en_dog_dark.json",
+        "assets/forged/creatures/en_dog_dark.glb.import"
+      ],
+      "source_material": "library quaternius-animated-animals shiba-inu (CC0), recoloured",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_hen",
+      "source": "made",
+      "purpose": "Hen, 228 triangles, 7 bones; clips Idle Peck Walk Flutter; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_hen.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_hen.glb",
+        "assets/forged/creatures/en_hen.json",
+        "assets/forged/creatures/en_hen.glb.import"
+      ],
+      "source_material": "built by script",
+      "source_licence": "CC0"
+    },
+    {
+      "id": "en_crow",
+      "source": "made",
+      "purpose": "Crow, 107 triangles, 9 bones; clips Idle Hop Takeoff Fly; materials are flat PBR placeholders (cr_*), swap for master_skin when RENDER lands it",
+      "script": "tools/forge/forge_creatures.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_creatures.py content_src/models/creatures/en_crow.json, then tools/import/creature_loops.py",
+      "files": [
+        "assets/forged/creatures/en_crow.glb",
+        "assets/forged/creatures/en_crow.json",
+        "assets/forged/creatures/en_crow.glb.import"
+      ],
+      "source_material": "built by script",
+      "source_licence": "CC0"
+    }
+  ]
+}

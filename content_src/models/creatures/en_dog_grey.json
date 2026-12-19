@@ -1,0 +1,85 @@
+{
+  "id": "en_dog_grey",
+  "scene_id": "en_dog_grey",
+  "kind": "quadruped",
+  "ad_row": "AD 6 Creatures: Village dogs (shiba-inu rig of the same pack; husky is too tall-eared and white-marked, shiba reads as a cur)",
+  "source": "assets/library/quaternius-animated-animals/models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_shiba-inu_rigged-animated.glb",
+  "mesh_name": "Dog",
+  "withers_m": 0.6,
+  "withers_band_y": [
+    -1.0,
+    -0.6
+  ],
+  "budget_triangles": 2000,
+  "materials": {
+    "Main": {
+      "name": "cr_dog_grey_fur",
+      "colour": "#6A6760",
+      "rough": 0.95
+    },
+    "Main_Light": {
+      "name": "cr_dog_grey_belly",
+      "colour": "#9C978A",
+      "rough": 0.95
+    },
+    "Black": {
+      "name": "cr_dog_nose",
+      "colour": "#16130F",
+      "rough": 0.6
+    },
+    "Eyes_Black": {
+      "name": "cr_dog_eye",
+      "colour": "#1F150C",
+      "rough": 0.3
+    },
+    "Eyes_White": {
+      "name": "cr_dog_eye_white",
+      "colour": "#8A8372",
+      "rough": 0.4
+    },
+    "Eyes_Pupil": {
+      "name": "cr_dog_pupil",
+      "colour": "#0E0A06",
+      "rough": 0.3
+    }
+  },
+  "clips": {
+    "Idle": {
+      "name": "Idle",
+      "loop": true
+    },
+    "Idle_2": {
+      "name": "Idle_Look",
+      "loop": true
+    },
+    "Eating": {
+      "name": "Eat",
+      "loop": true
+    },
+    "Walk": {
+      "name": "Walk",
+      "loop": true
+    },
+    "Gallop": {
+      "name": "Run",
+      "loop": true
+    },
+    "Attack": {
+      "name": "Attack",
+      "loop": false
+    },
+    "Idle_HitReact1": {
+      "name": "Hit",
+      "loop": false
+    },
+    "Death": {
+      "name": "Death",
+      "loop": false
+    }
+  },
+  "hit_window": {
+    "clip": "Attack",
+    "bone": "Head",
+    "fraction": 0.5
+  }
+}

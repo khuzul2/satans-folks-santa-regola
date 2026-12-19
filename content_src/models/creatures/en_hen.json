@@ -1,0 +1,17 @@
+{
+  "id": "en_hen",
+  "scene_id": "en_hen",
+  "kind": "hen",
+  "ad_row": "AD 6 Creatures: Hen (new, ~250 triangles, 7 bones, peck/walk/flutter keyed by script)",
+  "mesh_name": "Hen",
+  "budget_triangles": 300,
+  "palette": {
+    "feather": "#6B5842",
+    "dark": "#3A3026",
+    "comb": "#5A2A25",
+    "beak": "#8A7440",
+    "leg": "#8A7C58",
+    "eye": "#0E0D0F",
+    "wing": "#58472F"
+  }
+}

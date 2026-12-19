@@ -1,0 +1,77 @@
+{
+  "clips": {
+    "Attack": {
+      "frames": 32,
+      "hit": {
+        "active_s": 0.125,
+        "bone": "Head",
+        "peak_s": 0.375,
+        "reach_m": 0.131,
+        "recover_s": 0.917,
+        "rule": "from the frame the head thrust passes 0.5 of its travel (min before peak to peak) until one frame after the peak",
+        "windup_s": 0.292
+      },
+      "length_s": 1.3333,
+      "loop": false,
+      "source_clip": "Attack"
+    },
+    "Death": {
+      "frames": 25,
+      "length_s": 1.0417,
+      "loop": false,
+      "source_clip": "Death"
+    },
+    "Eat": {
+      "frames": 60,
+      "length_s": 2.5,
+      "loop": true,
+      "source_clip": "Eating"
+    },
+    "Hit": {
+      "frames": 16,
+      "length_s": 0.6667,
+      "loop": false,
+      "source_clip": "Idle_HitReact1"
+    },
+    "Hit_Heavy": {
+      "frames": 16,
+      "length_s": 0.6667,
+      "loop": false,
+      "source_clip": "Idle_HitReact2"
+    },
+    "Idle": {
+      "frames": 80,
+      "length_s": 3.3333,
+      "loop": true,
+      "source_clip": "Idle"
+    },
+    "Idle_Look": {
+      "frames": 80,
+      "length_s": 3.3333,
+      "loop": true,
+      "source_clip": "Idle_2"
+    },
+    "Leap": {
+      "frames": 22,
+      "length_s": 0.9167,
+      "loop": false,
+      "source_clip": "Gallop_Jump"
+    },
+    "Run": {
+      "frames": 13,
+      "length_s": 0.5417,
+      "loop": true,
+      "source_clip": "Gallop"
+    },
+    "Walk": {
+      "frames": 25,
+      "length_s": 1.0417,
+      "loop": true,
+      "source_clip": "Walk"
+    }
+  },
+  "fps": 24,
+  "id": "en_wolf",
+  "model": "assets/forged/creatures/en_wolf.glb",
+  "note": "hit.windup_s/active_s feed AttackDef windup_s/active_s; times from clip start"
+}

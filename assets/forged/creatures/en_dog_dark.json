@@ -1,0 +1,99 @@
+{
+  "ad_row": "AD 6 Creatures: Village dogs (shiba-inu rig of the same pack; husky is too tall-eared and white-marked, shiba reads as a cur)",
+  "bones": 46,
+  "bounds": {
+    "max": [
+      0.138,
+      0.7976,
+      0.3747
+    ],
+    "min": [
+      -0.138,
+      0.0,
+      -0.6426
+    ],
+    "size": [
+      0.276,
+      0.7976,
+      1.0173
+    ]
+  },
+  "budget_triangles": 2000,
+  "bytes": 544744,
+  "clips": {
+    "Attack": {
+      "frames": 28,
+      "hit": {
+        "active_s": 0.125,
+        "bone": "Head",
+        "peak_s": 0.375,
+        "reach_m": 0.142,
+        "recover_s": 0.75,
+        "rule": "from the frame the head thrust passes 0.5 of its travel (min before peak to peak) until one frame after the peak",
+        "windup_s": 0.292
+      },
+      "length_s": 1.1667,
+      "loop": false,
+      "source_clip": "Attack"
+    },
+    "Death": {
+      "frames": 25,
+      "length_s": 1.0417,
+      "loop": false,
+      "source_clip": "Death"
+    },
+    "Eat": {
+      "frames": 64,
+      "length_s": 2.6667,
+      "loop": true,
+      "source_clip": "Eating"
+    },
+    "Hit": {
+      "frames": 16,
+      "length_s": 0.6667,
+      "loop": false,
+      "source_clip": "Idle_HitReact1"
+    },
+    "Idle": {
+      "frames": 80,
+      "length_s": 3.3333,
+      "loop": true,
+      "source_clip": "Idle"
+    },
+    "Idle_Look": {
+      "frames": 80,
+      "length_s": 3.3333,
+      "loop": true,
+      "source_clip": "Idle_2"
+    },
+    "Run": {
+      "frames": 13,
+      "length_s": 0.5417,
+      "loop": true,
+      "source_clip": "Gallop"
+    },
+    "Walk": {
+      "frames": 25,
+      "length_s": 1.0417,
+      "loop": true,
+      "source_clip": "Walk"
+    }
+  },
+  "file": "assets/forged/creatures/en_dog_dark.glb",
+  "fps": 24,
+  "id": "en_dog_dark",
+  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "materials": [
+    "cr_dog_dark_fur",
+    "cr_dog_nose",
+    "cr_dog_dark_belly",
+    "cr_dog_eye",
+    "cr_dog_eye_white",
+    "cr_dog_pupil"
+  ],
+  "scale_applied": 0.25765,
+  "source": "assets/library/quaternius-animated-animals/models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_shiba-inu_rigged-animated.glb",
+  "triangles": 1950,
+  "units": "metres, Y up, forward -Z (Godot), origin at the feet",
+  "withers_m": 0.6
+}

@@ -1,0 +1,58 @@
+{
+  "ad_row": "AD 6 Creatures: Crows (new, low-poly rigged mesh; vertex-shader flap + MultiMesh flocks stay RENDER's)",
+  "bones": 9,
+  "bounds": {
+    "max": [
+      0.07,
+      0.313,
+      0.215
+    ],
+    "min": [
+      -0.07,
+      0.0,
+      -0.2057
+    ],
+    "size": [
+      0.14,
+      0.313,
+      0.4207
+    ]
+  },
+  "budget_triangles": 200,
+  "bytes": 49236,
+  "clips": {
+    "Fly": {
+      "frames": 12,
+      "length_s": 0.5,
+      "loop": true
+    },
+    "Hop": {
+      "frames": 12,
+      "length_s": 0.5,
+      "loop": false
+    },
+    "Idle": {
+      "frames": 36,
+      "length_s": 1.5,
+      "loop": true
+    },
+    "Takeoff": {
+      "frames": 24,
+      "length_s": 1.0,
+      "loop": false
+    }
+  },
+  "file": "assets/forged/creatures/en_crow.glb",
+  "fps": 24,
+  "id": "en_crow",
+  "length_m_target": 0.45,
+  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "materials": [
+    "cr_crow_feather",
+    "cr_crow_beak",
+    "cr_crow_wing",
+    "cr_crow_leg"
+  ],
+  "triangles": 107,
+  "units": "metres, Y up, forward -Z (Godot), origin at the feet"
+}
