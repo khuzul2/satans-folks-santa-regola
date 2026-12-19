@@ -1,0 +1,10 @@
+{
+  "id": "en_villager_f",
+  "role": "Female villager body (ambient and panicked villagers). Flared kirtle to the upper thigh, hose, boots.",
+  "body": "female",
+  "target_triangles": 2500,
+  "colours": {"skin": "#8E7769", "tunic": "#4B4A3C", "hose": "#3A3631", "boots": "#2A211B", "sleeve": "#4B4A3C"},
+  "tunic_hem_z": 0.64,
+  "boot_top_z": 0.32,
+  "hood": null
+}

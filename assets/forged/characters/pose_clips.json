@@ -1,0 +1,115 @@
+{
+  "clips": {
+    "Bow_Draw": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.4,
+        1.0,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": false
+    },
+    "Bow_Release": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.08,
+        0.5
+      ],
+      "length": 0.5,
+      "loop": false
+    },
+    "Cower": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "length": 2.0,
+      "loop": true
+    },
+    "Crossbow_Aim": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.6,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": true
+    },
+    "Crossbow_Crank_1": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.7
+      ],
+      "length": 0.7,
+      "loop": false
+    },
+    "Crossbow_Crank_2": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "length": 0.8,
+      "loop": false
+    },
+    "Crossbow_Crank_3": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.2,
+        0.4,
+        0.6,
+        0.8
+      ],
+      "length": 0.8,
+      "loop": false
+    },
+    "Crossbow_Crank_4": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.4,
+        0.9
+      ],
+      "length": 0.9,
+      "loop": false
+    },
+    "Kneel_Pray": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        1.5,
+        3.0
+      ],
+      "length": 3.0,
+      "loop": true
+    },
+    "Pole_Thrust": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.25,
+        0.4,
+        0.55,
+        0.8
+      ],
+      "length": 0.8,
+      "loop": false
+    }
+  },
+  "file": "assets/forged/characters/pose_clips.glb",
+  "fps": 30,
+  "skeleton_bones": 65
+}

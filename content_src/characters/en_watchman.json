@@ -1,0 +1,11 @@
+{
+  "id": "en_watchman",
+  "role": "M2 watchman body: padded gambeson, grey hood, hose, boots. Staff, bell and lantern are held items, not part of this mesh.",
+  "body": "male",
+  "target_triangles": 2700,
+  "colours": {"skin": "#85705F", "tunic": "#6A655B", "hose": "#2F2E2C", "boots": "#231C17", "sleeve": "#6A655B", "hood": "#4A4A47"},
+  "tunic_hem_z": 0.60,
+  "boot_top_z": 0.36,
+  "tunic_offset_m": 0.022,
+  "hood": {"offset_m": 0.018}
+}

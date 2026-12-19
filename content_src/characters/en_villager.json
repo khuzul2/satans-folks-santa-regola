@@ -1,0 +1,10 @@
+{
+  "id": "en_villager",
+  "role": "M2 enemy body until the humanoid forge (M1-04) lands. Plain male villager: tunic, hose, boots.",
+  "body": "male",
+  "target_triangles": 2500,
+  "colours": {"skin": "#8C7566", "tunic": "#5B4A38", "hose": "#3A3631", "boots": "#2A211B", "sleeve": "#5B4A38"},
+  "tunic_hem_z": 0.66,
+  "boot_top_z": 0.34,
+  "hood": null
+}
