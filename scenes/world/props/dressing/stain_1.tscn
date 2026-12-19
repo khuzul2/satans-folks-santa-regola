@@ -5,16 +5,16 @@
 [sub_resource type="ArrayMesh" id="ArrayMesh_p5q7t"]
 _surfaces = [{
 "aabb": AABB(-0.28147632, 0.004, -0.15676384, 0.6171718, 1e-05, 0.35599527),
-"attribute_data": PackedByteArray("AAAAAAAAAACJf2g++o8IPrG1nz4AAAAAAAAAAAAAAABaj009UwNMPol/aD76jwg+AAAAAAAAAADw8sO9VJPtPVqPTT1TA0w+AAAAAAAAAACqHZC+896SPfDyw71Uk+09AAAAAAAAAABculK+osFWvaodkL7z3pI9AAAAAAAAAAA/MNG9pqD9vVy6Ur6iwVa9AAAAAAAAAABQviE9s4Ygvj8w0b2moP29AAAAAAAAAABZiCk+GyjHvVC+IT2zhiC+AAAAAAAAAACxtZ8+AAAAAFmIKT4bKMe9rkdhPo/C9T2p9IM+sxk3Pkjgqz6PwvU9rkdhPo/C9T2Yfzo+o1U3Pqn0gz6zGTc+rkdhPo/C9T0QmfM9j8L1PZh/Oj6jVTc+rkdhPo/C9T2sCy8+CkoyPRCZ8z2PwvU9rkdhPo/C9T0mHo4+uNH3PKwLLz4KSjI9rkdhPo/C9T1I4Ks+j8L1PSYejj640fc8"),
+"attribute_data": PackedByteArray("AAAAAAAAAACxtZ8+AAAAAIl/aD76jwg+AAAAAAAAAACJf2g++o8IPlqPTT1TA0w+AAAAAAAAAABaj009UwNMPvDyw71Uk+09AAAAAAAAAADw8sO9VJPtPaodkL7z3pI9AAAAAAAAAACqHZC+896SPVy6Ur6iwVa9AAAAAAAAAABculK+osFWvT8w0b2moP29AAAAAAAAAAA/MNG9pqD9vVC+IT2zhiC+AAAAAAAAAABQviE9s4YgvlmIKT4bKMe9AAAAAAAAAABZiCk+GyjHvbG1nz4AAAAArkdhPo/C9T1I4Ks+j8L1Pan0gz6zGTc+rkdhPo/C9T2p9IM+sxk3Pph/Oj6jVTc+rkdhPo/C9T2Yfzo+o1U3PhCZ8z2PwvU9rkdhPo/C9T0QmfM9j8L1PawLLz4KSjI9rkdhPo/C9T2sCy8+CkoyPSYejj640fc8rkdhPo/C9T0mHo4+uNH3PEjgqz6PwvU9"),
 "format": 34359738391,
 "material": ExtResource("1_6qays"),
 "primitive": 3,
 "uv_scale": Vector4(0, 0, 0, 0),
 "vertex_count": 45,
-"vertex_data": PackedByteArray("AAAAAG8SgzsAAAAAiX9oPm8Sgzv6jwg+sbWfPm8SgzsAAAAAAAAAAG8SgzsAAAAAWo9NPW8SgztTA0w+iX9oPm8Sgzv6jwg+AAAAAG8SgzsAAAAA8PLDvW8SgztUk+09Wo9NPW8SgztTA0w+AAAAAG8SgzsAAAAAqh2Qvm8Sgzvz3pI98PLDvW8SgztUk+09AAAAAG8SgzsAAAAAXLpSvm8SgzuiwVa9qh2Qvm8Sgzvz3pI9AAAAAG8SgzsAAAAAPzDRvW8SgzumoP29XLpSvm8SgzuiwVa9AAAAAG8SgzsAAAAAUL4hPW8SgzuzhiC+PzDRvW8SgzumoP29AAAAAG8SgzsAAAAAWYgpPm8SgzsbKMe9UL4hPW8SgzuzhiC+AAAAAG8SgzsAAAAAsbWfPm8SgzsAAAAAWYgpPm8SgzsbKMe9rkdhPm8SgzuPwvU9qfSDPm8SgzuzGTc+SOCrPm8SgzuPwvU9rkdhPm8SgzuPwvU9mH86Pm8SgzujVTc+qfSDPm8SgzuzGTc+rkdhPm8SgzuPwvU9EJnzPW8SgzuPwvU9mH86Pm8SgzujVTc+rkdhPm8SgzuPwvU9rAsvPm8SgzsKSjI9EJnzPW8SgzuPwvU9rkdhPm8SgzuPwvU9Jh6OPm8Sgzu40fc8rAsvPm8SgzsKSjI9rkdhPm8SgzuPwvU9SOCrPm8SgzuPwvU9Jh6OPm8Sgzu40fc8/3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+//3///////7//f///////v/9///////+/")
+"vertex_data": PackedByteArray("AAAAAG8SgzsAAAAAsbWfPm8SgzsAAAAAiX9oPm8Sgzv6jwg+AAAAAG8SgzsAAAAAiX9oPm8Sgzv6jwg+Wo9NPW8SgztTA0w+AAAAAG8SgzsAAAAAWo9NPW8SgztTA0w+8PLDvW8SgztUk+09AAAAAG8SgzsAAAAA8PLDvW8SgztUk+09qh2Qvm8Sgzvz3pI9AAAAAG8SgzsAAAAAqh2Qvm8Sgzvz3pI9XLpSvm8SgzuiwVa9AAAAAG8SgzsAAAAAXLpSvm8SgzuiwVa9PzDRvW8SgzumoP29AAAAAG8SgzsAAAAAPzDRvW8SgzumoP29UL4hPW8SgzuzhiC+AAAAAG8SgzsAAAAAUL4hPW8SgzuzhiC+WYgpPm8SgzsbKMe9AAAAAG8SgzsAAAAAWYgpPm8SgzsbKMe9sbWfPm8SgzsAAAAArkdhPm8SgzuPwvU9SOCrPm8SgzuPwvU9qfSDPm8SgzuzGTc+rkdhPm8SgzuPwvU9qfSDPm8SgzuzGTc+mH86Pm8SgzujVTc+rkdhPm8SgzuPwvU9mH86Pm8SgzujVTc+EJnzPW8SgzuPwvU9rkdhPm8SgzuPwvU9EJnzPW8SgzuPwvU9rAsvPm8SgzsKSjI9rkdhPm8SgzuPwvU9rAsvPm8SgzsKSjI9Jh6OPm8Sgzu40fc8rkdhPm8SgzuPwvU9Jh6OPm8Sgzu40fc8SOCrPm8SgzuPwvU9/38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8//38AAP///z//fwAA////P/9/AAD///8/")
 }]
 
-[node name="Stain1" type="Node3D" unique_id=560798513]
+[node name="Stain1" type="Node3D" unique_id=2122259414]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=32646116]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=429064101]
 mesh = SubResource("ArrayMesh_p5q7t")

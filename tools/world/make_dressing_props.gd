@@ -293,7 +293,7 @@ func flat_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash:
 		ring.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr * squash))
 	for i: int in range(n):
 		var k: int = (i + 1) % n
-		_tri(st, c, ring[k], ring[i])
+		_tri(st, c, ring[i], ring[k])
 
 
 func _save(prop_name: String) -> bool:
