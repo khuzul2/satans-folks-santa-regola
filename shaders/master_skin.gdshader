@@ -1,0 +1,154 @@
+// master_skin: characters and creatures (art-direction.md 3, architecture.md 6.4 and 11). PBR skin and cloth with the
+// woodcut treatment of master_world, plus dismemberment, wear, blood and stump caps. Opaque only.
+//
+// Mesh contract (architecture.md 6.4), values as seen INSIDE Godot (the forge writes 1 - value in V):
+//   UV2.x = (segment + 0.5) / 16, segments 0..12;
+//   UV2.y 0.0..0.9 = wear and blood mask; UV2.y = 1.0 + (partner + 0.5) / 16 = a stump cap of this segment that faces
+//   segment `partner`.
+// Instance uniforms: severed_mask (bit n = segment n hidden), keep_only (0 = off; else only these bits stay), blood_amount,
+// blood_dry. A hidden vertex collapses to the origin (degenerate triangles). A cap collapses unless its partner is hidden.
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/woodcut.gdshaderinc"
+#include "res://shaders/inc/blood.gdshaderinc"
+
+global uniform float g_wetness;
+
+instance uniform int severed_mask = 0;
+instance uniform int keep_only = 0;
+
+group_uniforms base;
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float saturation : hint_range(0.0, 1.5) = 0.6;
+uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
+uniform float roughness : hint_range(0.0, 1.0) = 0.85;   // multiplies roughness_tex
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 on a material of their own
+uniform float specular : hint_range(0.0, 1.0) = 0.4;
+uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
+uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+group_uniforms;
+
+group_uniforms skin;
+uniform float sss_strength : hint_range(0.0, 1.0) = 0.22;   // warm light wrapped round the terminator
+uniform float sss_wrap : hint_range(0.05, 1.0) = 0.45;
+uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
+uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
+uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
+uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
+uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
+uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
+group_uniforms;
+
+varying float v_wear;
+varying float v_cap;
+varying vec3 v_obj_pos;
+varying vec3 v_obj_n;
+varying vec3 v_world_n;
+
+bool seg_hidden(int seg, int sev, int keep) {
+	bool gone = ((sev >> seg) & 1) == 1;
+	if (keep != 0 && ((keep >> seg) & 1) == 0) {
+		gone = true;
+	}
+	return gone;
+}
+
+void vertex() {
+	int sev = severed_mask;
+	int keep = keep_only;
+	int seg = clamp(int(floor(UV2.x * 16.0)), 0, 15);
+	bool cap = UV2.y > 0.95;
+	bool hide = seg_hidden(seg, sev, keep);
+	if (cap && !hide) {
+		int partner = clamp(int(floor((UV2.y - 1.0) * 16.0)), 0, 15);
+		hide = !seg_hidden(partner, sev, keep);   // a cap shows only where its partner is gone
+	}
+	if (hide) {
+		VERTEX = vec3(0.0);
+	}
+	v_cap = cap ? 1.0 : 0.0;
+	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
+	v_obj_pos = VERTEX;
+	v_obj_n = NORMAL;
+	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+float luma3(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+void fragment() {
+	float dist = length(VERTEX);
+	float fade = woodcut_fade(dist);
+	vec3 P = v_obj_pos;
+	vec3 dPx = dFdx(P);
+	vec3 dPy = dFdy(P);
+	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
+
+	vec3 albedo = texture(albedo_tex, UV).rgb * tint.rgb;
+	float l = luma3(albedo);
+	albedo = mix(vec3(l), albedo, saturation) * value_gain;
+	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
+	float ao_v = texture(ao_tex, UV).r;
+	float spec_k = 1.0;
+	float metal = metallic;
+
+	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
+	float wear = v_wear * wear_amount;
+	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
+	rough = mix(rough, 0.95, wear);
+	metal *= 1.0 - wear;
+
+	// stump cap: raw flesh with a pale bone disc in the middle of the cut
+	if (v_cap > 0.5) {
+		float mott = nz_fbm2(P.xz * 27.0 + P.y * 19.0);
+		vec3 flesh = stump_color * (0.55 + 0.9 * mott);
+		float cx = nz_fbm2(P.xy * 40.0 + P.z * 23.0);
+		albedo = mix(flesh, stump_bone * 0.5 * (0.7 + 0.5 * cx), smoothstep(0.62, 0.7, nz_fbm2(P.zy * 17.0 + P.x * 13.0)) * 0.55);
+		rough = 0.35;
+		metal = 0.0;
+	}
+
+	// blood on skin and clothes (coverage pulled to the wounded zones by the mask)
+	float mask = v_cap > 0.5 ? 0.5 : v_wear;
+	float amount = v_cap > 0.5 ? max(blood_amount, 0.45) : blood_amount;
+	float cov = blood_apply(P, mask, amount, blood_dry, albedo, rough, spec_k);
+
+	// rain: darker, glossier
+	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
+	albedo *= mix(1.0, 0.62, wet);
+	rough *= 1.0 - 0.3 * wet;
+
+	// crevice ink: AO map, up close only (woodcut)
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
+
+	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	NORMAL_MAP_DEPTH = normal_scale;
+	ALBEDO = albedo;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = specular * spec_k;
+	AO = mix(1.0, ao_v, ao_strength);
+	AO_LIGHT_AFFECT = 0.6;
+
+	v_hatch = vec4(0.0);
+	if (hatch_strength > 0.001 && fade > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
+	}
+}
+
+void light() {
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
+	float ndl = dot(NORMAL, LIGHT);
+	float wrap = max((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0) - max(ndl, 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
+}

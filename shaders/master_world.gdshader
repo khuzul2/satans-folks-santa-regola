@@ -5,6 +5,7 @@ render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
+#include "res://shaders/inc/blood.gdshaderinc"
 
 global uniform float g_wetness;
 global uniform float g_time_of_day;
@@ -602,6 +603,10 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale * (1.0 - flat_k);
 	}
 
+	// M2-11: blood on held weapons and other things that move (instance uniforms blood_amount, blood_dry)
+	float blood_spec = 1.0;
+	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, albedo, rough, blood_spec);
+	metal *= 1.0 - blood_cov * 0.9;
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
@@ -612,7 +617,7 @@ void fragment() {
 	vec3 sky_puddle = vec3(0.016, 0.019, 0.022) * puddle * day_k * (0.35 + 0.65 * graze) * (0.8 + 0.4 * nz_value(v_world_pos.xz * 1.3));
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle;
 	METALLIC = metal;
-	SPECULAR = specular * spec_k * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

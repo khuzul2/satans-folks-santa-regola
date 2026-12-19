@@ -1,0 +1,672 @@
+class_name BloodFx
+extends Node3D
+## M2-11: blood. One node per world (add with BloodFx.ensure(parent), or let the static calls add it to the current scene).
+##
+##   BloodFx.spawn_hit(position, normal, severity, kind)   hit particles (spurt, mist, drip) and, a moment later, decals
+##                                                          where the droplets land on the ground and walls
+##   BloodFx.stain(target, amount)                          blood on skin, clothes and weapons (blood_amount, fresh)
+##   BloodFx.spray(attach, local_pos, local_dir, seconds)   a stump spraying for `seconds` (Ire cuts: 3 s)
+##   BloodFx.pool(position, radius)                         a pool under a body (one big decal on the ground below)
+##   BloodFx.wash(target, amount)                           takes blood off a target (a bucket, a river)
+##
+## Decals are ONE MultiMesh of at most tuning.max_decals quads (a ring: the oldest is recycled), one draw call. They are wet red
+## for tuning.wet_s, then dry to dark matte over tuning.dry_s. Rain erases the ones that are exposed to the sky: at spawn an
+## upward ray (shelter_ray_m) marks a decal under a roof or an eave as sheltered, and sheltered decals never wash.
+## Rain comes from g_wetness (the WorldEnvironmentController); `rain_override` >= 0 replaces it (tests and captures).
+## Children never spray or leave close-up decals: pass `child = true` and nothing happens.
+
+enum Kind { SLASH, PIERCE, BLUNT, STUMP }
+
+const TUNING_PATH: String = "res://content/light/blood_tuning.tres"
+const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
+const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
+const SPURT_NODE_AMOUNT: int = 32
+const MIST_NODE_AMOUNT: int = 40
+const DRIP_NODE_AMOUNT: int = 8
+const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
+const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
+const RNG_STREAM: StringName = &"blood_fx"
+const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
+
+static var _instance: BloodFx = null
+
+var tuning: BloodTuning
+## >= 0 replaces the rain read from g_wetness (0..1).
+var rain_override: float = -1.0
+
+var _mm: MultiMesh
+var _mmi: MultiMeshInstance3D
+var _head: int = 0
+var _filled: int = 0
+var _pos: PackedVector3Array = PackedVector3Array()
+var _age: PackedFloat32Array = PackedFloat32Array()
+var _wash: PackedFloat32Array = PackedFloat32Array()
+var _seed: PackedFloat32Array = PackedFloat32Array()
+var _wall: PackedFloat32Array = PackedFloat32Array()
+var _sheltered: PackedByteArray = PackedByteArray()
+var _active: PackedByteArray = PackedByteArray()
+var _tick_acc: float = 0.0
+var _bursts: Array[Node3D] = []
+var _burst_next: int = 0
+var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, size}
+var _sprays: Array[Dictionary] = []
+var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
+var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
+var _rng: RandomNumberGenerator
+
+
+# ------------------------------------------------------------------------------------------------ static API
+static func instance() -> BloodFx:
+	if _instance != null and is_instance_valid(_instance):
+		return _instance
+	return null
+
+
+## The BloodFx of this tree, created under `parent` if there is none.
+static func ensure(parent: Node) -> BloodFx:
+	var current: BloodFx = instance()
+	if current != null:
+		return current
+	var fx: BloodFx = BloodFx.new()
+	fx.name = "BloodFx"
+	parent.add_child(fx)
+	return fx
+
+
+static func _auto() -> BloodFx:
+	var current: BloodFx = instance()
+	if current != null:
+		return current
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	if tree == null or tree.current_scene == null:
+		return null
+	return ensure(tree.current_scene)
+
+
+## Hit effect at `at` (world), `normal` = the way the blood leaves the wound (surface normal or the weapon's push).
+## severity 0..1. child = true: nothing at all (game-design.md 8).
+static func spawn_hit(at: Vector3, normal: Vector3, severity: float = 0.5, kind: Kind = Kind.SLASH, child: bool = false) -> void:
+	if child:
+		return
+	var fx: BloodFx = _auto()
+	if fx != null:
+		fx.hit(at, normal, severity, kind)
+
+
+## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
+## master_world). Fresh blood dries over time like the decals.
+static func stain(target: Node, amount: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null:
+		fx.stain_target(target, amount)
+
+
+## Takes `amount` of blood off every mesh under `target` (1.0 = all).
+static func wash(target: Node, amount: float = 1.0) -> void:
+	var fx: BloodFx = instance()
+	if fx != null:
+		fx.wash_target(target, amount)
+
+
+## A pool of blood under a body: one big decal where a ray from `at` straight down meets the ground. radius in metres.
+static func pool(at: Vector3, radius: float = 0.6, child: bool = false) -> void:
+	if child:
+		return
+	var fx: BloodFx = _auto()
+	if fx != null:
+		fx.place_pool(at, radius)
+
+
+## A stump (or any wound) that sprays for `seconds`. local_pos and local_dir are in `attach`'s frame.
+static func spray(attach: Node3D, local_pos: Vector3, local_dir: Vector3, seconds: float = 3.0, child: bool = false) -> void:
+	if child:
+		return
+	var fx: BloodFx = _auto()
+	if fx != null:
+		fx.start_spray(attach, local_pos, local_dir, seconds)
+
+
+# ------------------------------------------------------------------------------------------------ setup
+func _enter_tree() -> void:
+	_instance = self
+
+
+func _exit_tree() -> void:
+	if _instance == self:
+		_instance = null
+
+
+func _ready() -> void:
+	top_level = true
+	global_transform = Transform3D.IDENTITY
+	if tuning == null:
+		tuning = load(TUNING_PATH) as BloodTuning
+	if tuning == null:
+		tuning = BloodTuning.new()
+	_rng = Rng.stream(RNG_STREAM)
+	_build_decals()
+	_build_bursts()
+
+
+func _build_decals() -> void:
+	var n: int = tuning.max_decals
+	_mm = MultiMesh.new()
+	_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_mm.use_custom_data = true
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2.ONE
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load(DECAL_SHADER) as Shader
+	mat.render_priority = -1
+	quad.material = mat
+	_mm.mesh = quad
+	_mm.instance_count = n
+	_mm.visible_instance_count = 0
+	_mmi = MultiMeshInstance3D.new()
+	_mmi.name = "Decals"
+	_mmi.multimesh = _mm
+	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mmi.custom_aabb = AABB(Vector3(-2000.0, -300.0, -2000.0), Vector3(4000.0, 700.0, 4000.0))
+	add_child(_mmi)
+	_pos.resize(n)
+	_age.resize(n)
+	_wash.resize(n)
+	_seed.resize(n)
+	_wall.resize(n)
+	_sheltered.resize(n)
+	_active.resize(n)
+
+
+func _build_bursts() -> void:
+	var spurt_mesh: SphereMesh = SphereMesh.new()
+	spurt_mesh.radius = 0.5
+	spurt_mesh.height = 1.0
+	spurt_mesh.radial_segments = 6
+	spurt_mesh.rings = 3
+	var spurt_mat: StandardMaterial3D = StandardMaterial3D.new()
+	spurt_mat.albedo_color = Color(0.2, 0.011, 0.015)
+	spurt_mat.roughness = 0.35
+	spurt_mat.metallic_specular = 0.9
+	spurt_mesh.material = spurt_mat
+	var mist_mesh: QuadMesh = QuadMesh.new()
+	mist_mesh.size = Vector2.ONE
+	var mist_mat: StandardMaterial3D = StandardMaterial3D.new()
+	mist_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mist_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mist_mat.particles_anim_h_frames = 1
+	mist_mat.particles_anim_v_frames = 1
+	mist_mat.vertex_color_use_as_albedo = true
+	mist_mat.albedo_color = Color(0.1, 0.011, 0.015, 1.0)
+	mist_mat.roughness = 1.0
+	mist_mat.albedo_texture = _soft_dot()
+	mist_mesh.material = mist_mat
+	var spurt_proc: ParticleProcessMaterial = _spurt_process()
+	var mist_proc: ParticleProcessMaterial = _mist_process()
+	var drip_proc: ParticleProcessMaterial = _drip_process()
+	for i: int in range(tuning.burst_pool):
+		var root: Node3D = Node3D.new()
+		root.name = "Burst%d" % i
+		add_child(root)
+		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, 0.7, spurt_proc, spurt_mesh))
+		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, 0.55, mist_proc, mist_mesh))
+		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, 2.2, drip_proc, spurt_mesh))
+		_bursts.append(root)
+
+
+func _particles(node_name: String, amount: int, life: float, proc: ParticleProcessMaterial, mesh: Mesh) -> GPUParticles3D:
+	var p: GPUParticles3D = GPUParticles3D.new()
+	p.name = node_name
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 0.95 if node_name != "Drip" else 0.0
+	p.emitting = false
+	p.local_coords = false
+	p.process_material = proc
+	p.draw_pass_1 = mesh
+	p.visibility_aabb = AABB(Vector3(-4.0, -4.0, -4.0), Vector3(8.0, 8.0, 8.0))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+
+func _spurt_process() -> ParticleProcessMaterial:
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = tuning.spurt_spread_deg
+	m.initial_velocity_min = tuning.spurt_speed_min
+	m.initial_velocity_max = tuning.spurt_speed_max
+	m.gravity = GRAVITY
+	m.scale_min = tuning.spurt_scale_min
+	m.scale_max = tuning.spurt_scale_max
+	return m
+
+
+func _mist_process() -> ParticleProcessMaterial:
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = 55.0
+	m.initial_velocity_min = 0.6
+	m.initial_velocity_max = 2.0
+	m.gravity = Vector3(0.0, -1.2, 0.0)
+	m.damping_min = 1.5
+	m.damping_max = 3.0
+	m.scale_min = 0.05
+	m.scale_max = 0.2
+	var ramp: Gradient = Gradient.new()
+	ramp.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	ramp.add_point(0.15, Color(1.0, 1.0, 1.0, 0.7))
+	ramp.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var ramp_tex: GradientTexture1D = GradientTexture1D.new()
+	ramp_tex.gradient = ramp
+	m.color_ramp = ramp_tex
+	return m
+
+
+func _drip_process() -> ParticleProcessMaterial:
+	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = 12.0
+	m.initial_velocity_min = 0.05
+	m.initial_velocity_max = 0.35
+	m.gravity = GRAVITY
+	m.scale_min = 0.012
+	m.scale_max = 0.022
+	return m
+
+
+func _soft_dot() -> Texture2D:
+	var g: Gradient = Gradient.new()
+	g.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
+	g.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var t: GradientTexture2D = GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	return t
+
+
+# ------------------------------------------------------------------------------------------------ hits
+func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind) -> void:
+	var sev: float = clampf(severity, 0.0, 1.0)
+	var n: Vector3 = normal.normalized() if normal.length() > 0.001 else Vector3.UP
+	var mult: Vector3 = tuning.kind_mult[int(kind)]
+	_fire_burst(at, n, sev, mult)
+	var rays: int = roundi(lerpf(float(tuning.droplet_rays_min), float(tuning.droplet_rays_max), sev) * mult.z)
+	for i: int in range(rays):
+		_throw_droplet(at, n, sev)
+
+
+func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3) -> void:
+	if _bursts.is_empty():
+		return
+	var root: Node3D = _bursts[_burst_next]
+	_burst_next = (_burst_next + 1) % _bursts.size()
+	var up: Vector3 = n
+	var side: Vector3 = up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var fwd: Vector3 = side.cross(up).normalized()
+	root.global_transform = Transform3D(Basis(side, up, -fwd), at + n * 0.02)
+	var spurt: GPUParticles3D = root.get_node("Spurt") as GPUParticles3D
+	var mist: GPUParticles3D = root.get_node("Mist") as GPUParticles3D
+	var drip: GPUParticles3D = root.get_node("Drip") as GPUParticles3D
+	spurt.amount_ratio = clampf(lerpf(float(tuning.spurt_count_min), float(tuning.spurt_count_max), sev) * mult.x / float(SPURT_NODE_AMOUNT), 0.02, 1.0)
+	mist.amount_ratio = clampf(lerpf(float(tuning.mist_count_min), float(tuning.mist_count_max), sev) * mult.y / float(MIST_NODE_AMOUNT), 0.02, 1.0)
+	drip.amount_ratio = clampf(lerpf(float(tuning.drip_count_min), float(tuning.drip_count_max), sev) / float(DRIP_NODE_AMOUNT), 0.02, 1.0)
+	spurt.restart()
+	mist.restart()
+	drip.restart()
+
+
+## One droplet leaves the wound on a random ballistic path; where it lands (ground, wall, table) a decal appears
+## after its flight time.
+func _throw_droplet(at: Vector3, n: Vector3, sev: float) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var spread: float = deg_to_rad(tuning.spurt_spread_deg * 1.8)
+	var dir: Vector3 = _cone(n, spread)
+	var speed: float = _rng.randf_range(tuning.spurt_speed_min, tuning.spurt_speed_max) * lerpf(0.55, 1.0, sev)
+	var v: Vector3 = dir * speed
+	var p: Vector3 = at + n * 0.04
+	var t: float = 0.0
+	for i: int in range(tuning.trace_steps):
+		var dt: float = tuning.trace_dt
+		var next_p: Vector3 = p + v * dt + 0.5 * GRAVITY * dt * dt
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p, next_p, tuning.world_mask)
+		var res: Dictionary = space.intersect_ray(query)
+		if not res.is_empty():
+			var hit_pos: Vector3 = res["position"]
+			var hit_n: Vector3 = res["normal"]
+			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * _rng.randf_range(0.2, 1.0), 0.0, 1.0))
+			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size})
+			return
+		v += GRAVITY * dt
+		p = next_p
+		t += dt
+
+
+func _cone(axis: Vector3, angle: float) -> Vector3:
+	var ref: Vector3 = Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT
+	var u: Vector3 = axis.cross(ref).normalized()
+	var w: Vector3 = axis.cross(u).normalized()
+	var a: float = _rng.randf() * TAU
+	var tilt: float = angle * sqrt(_rng.randf())
+	return (axis * cos(tilt) + (u * cos(a) + w * sin(a)) * sin(tilt)).normalized()
+
+
+# ------------------------------------------------------------------------------------------------ decals
+## Puts one decal on a surface point. Returns its pool index. age_s: pretend it is already this old (tests).
+func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0) -> int:
+	var n: Vector3 = normal.normalized()
+	var i: int = _head
+	_head = (_head + 1) % tuning.max_decals
+	_filled = mini(_filled + 1, tuning.max_decals)
+	_mm.visible_instance_count = _filled
+	var wall: bool = absf(n.y) < 0.5
+	var y_axis: Vector3
+	var x_axis: Vector3
+	if wall:
+		y_axis = (Vector3.UP - n * n.dot(Vector3.UP)).normalized()
+		x_axis = y_axis.cross(n).normalized()
+	else:
+		var a: float = _rng.randf() * TAU
+		var ref: Vector3 = Vector3.FORWARD if absf(n.y) > 0.9 else Vector3.UP
+		var u: Vector3 = n.cross(ref).normalized()
+		var w: Vector3 = n.cross(u).normalized()
+		x_axis = u * cos(a) + w * sin(a)
+		y_axis = n.cross(x_axis).normalized()
+	var basis: Basis = Basis(x_axis * size, y_axis * size, n)
+	var origin: Vector3 = at + n * tuning.decal_lift_m
+	_mm.set_instance_transform(i, Transform3D(basis, origin))
+	_pos[i] = at
+	_age[i] = age_s
+	_wash[i] = 0.0
+	_seed[i] = _rng.randf()
+	_wall[i] = 1.0 if wall else 0.0
+	_sheltered[i] = 1 if _is_sheltered(at + n * 0.1) else 0
+	_active[i] = 1
+	_push_custom(i)
+	return i
+
+
+func place_pool(at: Vector3, radius: float) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.3, at + Vector3.DOWN * 3.0, tuning.world_mask)
+	var res: Dictionary = space.intersect_ray(query)
+	if res.is_empty():
+		return
+	var hit_pos: Vector3 = res["position"]
+	var hit_n: Vector3 = res["normal"]
+	place_decal(hit_pos, hit_n, maxf(radius * 2.0, tuning.pool_size_min_m))
+
+
+func _is_sheltered(from: Vector3) -> bool:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * tuning.shelter_ray_m, tuning.world_mask)
+	return not space.intersect_ray(query).is_empty()
+
+
+func _dry_of(age_s: float) -> float:
+	return clampf((age_s - tuning.wet_s) / maxf(tuning.dry_s, 0.001), 0.0, 1.0)
+
+
+func _push_custom(i: int) -> void:
+	_mm.set_instance_custom_data(i, Color(_dry_of(_age[i]), _wash[i], _seed[i], _wall[i]))
+
+
+func decal_count() -> int:
+	var n: int = 0
+	for i: int in range(_filled):
+		if _active[i] == 1 and _wash[i] < 0.999:
+			n += 1
+	return n
+
+
+func decal_info(i: int) -> Dictionary:
+	return {"pos": _pos[i], "age": _age[i], "dry": _dry_of(_age[i]), "wash": _wash[i], "sheltered": _sheltered[i] == 1, "wall": _wall[i] > 0.5}
+
+
+func pool_filled() -> int:
+	return _filled
+
+
+## Strength of the rain right now, 0..1 (g_wetness gated: damp is not rain).
+func rain_level() -> float:
+	var wet: float = rain_override
+	if wet < 0.0:
+		var env: WorldEnvironmentController = WorldEnvironmentController.current()
+		wet = env.wetness() if env != null else 0.0
+	return smoothstep(tuning.rain_gate_low, tuning.rain_gate_high, wet)
+
+
+# ------------------------------------------------------------------------------------------------ time
+func _process(delta: float) -> void:
+	_advance_flight(delta)
+	_advance_sprays(delta)
+	_tick_acc += delta
+	if _tick_acc >= tuning.tick_s:
+		var dt: float = _tick_acc
+		_tick_acc = 0.0
+		_step(dt)
+
+
+## Runs `seconds` of drying and washing at once (tests and captures). Droplets in flight land first.
+func simulate(seconds: float) -> void:
+	for p: Dictionary in _pending:
+		_land(p)
+	_pending.clear()
+	var left: float = seconds
+	while left > 0.0:
+		var dt: float = minf(left, tuning.tick_s * 4.0)
+		_step(dt)
+		left -= dt
+
+
+func _advance_flight(delta: float) -> void:
+	if _pending.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for p: Dictionary in _pending:
+		var t: float = p["t"]
+		t -= delta
+		if t <= 0.0:
+			_land(p)
+		else:
+			p["t"] = t
+			keep.append(p)
+	_pending = keep
+
+
+func _land(p: Dictionary) -> void:
+	var at: Vector3 = p["pos"]
+	var n: Vector3 = p["normal"]
+	var size: float = p["size"]
+	place_decal(at, n, size)
+
+
+func _step(dt: float) -> void:
+	var rain: float = rain_level()
+	var wash_rate: float = rain / maxf(tuning.wash_full_rain_s, 0.001)
+	for i: int in range(_filled):
+		if _active[i] == 0:
+			continue
+		var changed: bool = false
+		var old_dry: float = _dry_of(_age[i])
+		_age[i] += dt
+		if _dry_of(_age[i]) != old_dry:
+			changed = true
+		if wash_rate > 0.0 and _sheltered[i] == 0 and _wash[i] < 1.0:
+			_wash[i] = minf(_wash[i] + wash_rate * dt, 1.0)
+			changed = true
+		if changed:
+			_push_custom(i)
+	_step_stains(dt)
+
+
+## Forgets every decal (new level, tests).
+func clear_decals() -> void:
+	for i: int in range(tuning.max_decals):
+		_active[i] = 0
+		_mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	_head = 0
+	_filled = 0
+	_mm.visible_instance_count = 0
+	_pending.clear()
+
+
+# ------------------------------------------------------------------------------------------------ sprays
+func start_spray(attach: Node3D, local_pos: Vector3, local_dir: Vector3, seconds: float) -> void:
+	_sprays.append({"node": attach, "pos": local_pos, "dir": local_dir.normalized(), "left": seconds, "total": seconds, "next": 0.0})
+
+
+func _advance_sprays(delta: float) -> void:
+	if _sprays.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for s: Dictionary in _sprays:
+		var raw: Variant = s["node"]
+		if not is_instance_valid(raw):
+			continue
+		var node: Node3D = raw
+		if not node.is_inside_tree():
+			continue
+		var left: float = s["left"]
+		var next: float = s["next"]
+		left -= delta
+		next -= delta
+		if next <= 0.0:
+			next = tuning.spray_interval_s
+			var total: float = s["total"]
+			var lp: Vector3 = s["pos"]
+			var ld: Vector3 = s["dir"]
+			var sev: float = clampf(0.25 + 0.75 * left / maxf(total, 0.01), 0.0, 1.0)
+			hit(node.to_global(lp), (node.global_transform.basis * ld).normalized(), sev, Kind.STUMP)
+		s["left"] = left
+		s["next"] = next
+		if left > 0.0:
+			keep.append(s)
+	_sprays = keep
+
+
+# ------------------------------------------------------------------------------------------------ stains
+func stain_target(target: Node, amount: float) -> void:
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var id: int = mi.get_instance_id()
+		var rec: Dictionary = {}
+		if _stained.has(id):
+			rec = _stained[id]
+		else:
+			if _stained.size() >= tuning.max_stained:
+				_forget_oldest_stain()
+			rec = {"node": mi, "amount": 0.0, "age": 0.0}
+		var old: float = rec["amount"]
+		var age_s: float = rec["age"]
+		var total: float = clampf(old + amount, 0.0, tuning.stain_max_amount)
+		# the new blood is fresh: the mix is as old as the weighted average of old and new
+		rec["age"] = age_s * (old / maxf(total, 0.0001))
+		rec["amount"] = total
+		_stained[id] = rec
+		mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
+		var new_age: float = rec["age"]
+		mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))
+
+
+func wash_target(target: Node, amount: float) -> void:
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var id: int = mi.get_instance_id()
+		if not _stained.has(id):
+			continue
+		var rec: Dictionary = _stained[id]
+		var had: float = rec["amount"]
+		var left: float = maxf(had - amount, 0.0)
+		rec["amount"] = left
+		mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, left)
+		if left <= 0.0:
+			_stained.erase(id)
+
+
+## Current blood_amount we set on the first bloody mesh under target (tests, UI).
+func stain_amount(target: Node) -> float:
+	var best: float = 0.0
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var id: int = mi.get_instance_id()
+		if _stained.has(id):
+			var rec: Dictionary = _stained[id]
+			var got: float = rec["amount"]
+			best = maxf(best, got)
+	return best
+
+
+func _forget_oldest_stain() -> void:
+	var oldest: int = -1
+	var oldest_age: float = -1.0
+	for id: Variant in _stained:
+		var rec: Dictionary = _stained[id]
+		var a: float = rec["age"]
+		if a > oldest_age:
+			oldest_age = a
+			oldest = _id_of(id)
+	if oldest != -1:
+		_stained.erase(oldest)
+
+
+func _id_of(key: Variant) -> int:
+	var i: int = key
+	return i
+
+
+func _step_stains(dt: float) -> void:
+	var dead: Array[int] = []
+	for id: Variant in _stained:
+		var rec: Dictionary = _stained[id]
+		var raw: Variant = rec["node"]
+		if not is_instance_valid(raw):
+			dead.append(_id_of(id))
+			continue
+		var mi: MeshInstance3D = raw
+		var age_s: float = rec["age"]
+		var before: float = _dry_of(age_s)
+		age_s += dt
+		rec["age"] = age_s
+		var after: float = _dry_of(age_s)
+		if after != before:
+			mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, after)
+	for id: int in dead:
+		_stained.erase(id)
+
+
+func _bloody_meshes(target: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var todo: Array[Node] = [target]
+	while not todo.is_empty():
+		var n: Node = todo.pop_back()
+		for c: Node in n.get_children():
+			todo.append(c)
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi != null and _has_blood_uniform(mi):
+			out.append(mi)
+	return out
+
+
+func _has_blood_uniform(mi: MeshInstance3D) -> bool:
+	var mats: Array[Material] = [mi.material_override]
+	if mi.mesh != null:
+		for s: int in range(mi.mesh.get_surface_count()):
+			var m: Material = mi.get_surface_override_material(s)
+			if m == null:
+				m = mi.mesh.surface_get_material(s)
+			mats.append(m)
+	for m: Material in mats:
+		var sm: ShaderMaterial = m as ShaderMaterial
+		if sm == null or sm.shader == null:
+			continue
+		var sid: int = sm.shader.get_instance_id()
+		if not _shader_ok.has(sid):
+			_shader_ok[sid] = sm.shader.code.contains("blood_amount") or _includes_blood(sm.shader.code)
+		if _shader_ok[sid]:
+			return true
+	return false
+
+
+func _includes_blood(code: String) -> bool:
+	return code.contains("blood.gdshaderinc")
