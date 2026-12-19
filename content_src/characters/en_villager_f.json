@@ -1,10 +1,19 @@
 {
   "id": "en_villager_f",
-  "role": "Female villager body (ambient and panicked villagers). Flared kirtle to the upper thigh, hose, boots.",
+  "role": "Female villager body (ambient and panicked villagers): fitted kirtle bodice, knee-length belted skirt with a ragged hem, a stained apron, a linen wimple, wrapped hose and turnshoes.",
   "body": "female",
-  "target_triangles": 2500,
-  "colours": {"skin": "#8E7769", "tunic": "#4B4A3C", "hose": "#3A3631", "boots": "#2A211B", "sleeve": "#4B4A3C"},
-  "tunic_hem_z": 0.64,
-  "boot_top_z": 0.32,
-  "hood": null
+  "seed": 7,
+  "target_triangles": 2300,
+  "style": "kirtle",
+  "colours": {"skin": "#8E7769", "tunic": "#4B4A3C", "shirt": "#8A8068", "sleeve": "#4B4A3C", "cuff": "#6E6850", "hose": "#3A3631",
+             "wrap": "#5E5442", "shoes": "#2A211B", "hair": "#3A2D22", "belt": "#2A1F18", "buckle": "#4A4A44", "wimple": "#7E775F", "apron": "#8C8470"},
+  "tunic": {"belt_z": 1.03, "hem_z": 0.46, "offset_m": 0.012, "blouse_m": 0.0, "sleeve_offset_m": 0.010, "cuff_roll_m": 0.010, "fold_m": 0.006,
+            "skirt_base_m": 0.022, "skirt_flare_m": 0.05, "skirt_fold_m": 0.03, "skirt_ragged_m": 0.035, "trunk_smooth": 2},
+  "legs": {"shoe_top_z": 0.09, "wrap_top_z": 0.30, "toe_m": 0.025},
+  "head": {"type": "wimple"},
+  "belt": {"pouch": false, "scabbard": false},
+  "apron": {"above_hem_m": 0.06, "half_angle_deg": 50},
+  "tabard": null,
+  "face": {"stubble": 0.0, "brow": 0.55, "sockets": 0.55, "age": 0.4},
+  "texture": {"patches": 2, "stains": 0.6, "soot": 0.15, "sweat": 0.4}
 }

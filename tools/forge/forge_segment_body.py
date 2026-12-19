@@ -29,10 +29,11 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
+import garment_kit as gk  # noqa: E402
 
 OUT_DIR = fc.ROOT / "assets" / "forged" / "characters"
 SEGMENT_NAMES = ["torso", "head", "pelvis", "upper_arm_l", "lower_arm_l", "hand_l", "upper_arm_r", "lower_arm_r",
@@ -194,97 +195,350 @@ def find_crotch_z(body: bpy.types.Object) -> float:
     return zs[0]
 
 
-def dress(body: bpy.types.Object, fr: Frame, rec: dict) -> dict[int, tuple[float, float, float, float]]:
-    """Smooths the muscle, offsets garment regions along the normal and returns per-vertex colour and wear."""
+def seg_of_head_u(fr: Frame, z: float, head_h: float) -> float:
+    return (z - fr.z_neck) / head_h
+
+
+def head_rule(kind: str, p: Vector, u: float, hs: dict) -> tuple[str, float, float, Vector]:
+    """Head dress by type: (colour key, offset, wear, position shift). Face texels stay skin."""
+    skin = ("skin", 0.0, 0.1, Vector())
+    y = p.y
+    ax = abs(p.x)
+    side_back = (ax > 0.07 and u > 0.30 and y > -0.045)
+    if kind == "hair":
+        if u > 0.80 or (y > 0.012 and u > 0.40) or (ax > 0.07 and u > 0.60 and y > -0.03):
+            tuft = 0.005 * gk.n3(p, hs["seed"], 38.0)
+            return ("hair", 0.007 + tuft + 0.005 * gk.smooth(0.8, 1.0, u), 0.35, Vector())
+        return skin
+    if kind == "cap":
+        if u > 0.72:
+            return ("cap", 0.012 + 0.006 * gk.smooth(0.82, 1.0, u), 0.40, Vector())
+        if (y > 0.012 and u > 0.40) or side_back and u > 0.55:
+            return ("hair", 0.006 + 0.004 * gk.n3(p, hs["seed"], 40.0), 0.35, Vector())
+        return skin
+    if kind == "coif":
+        if u > 0.68 or (y > -0.005 and u > 0.03) or (ax > 0.075 and u > 0.25 and y > -0.045):
+            return ("coif", 0.013 + 0.004 * gk.n3(p, hs["seed"], 30.0), 0.30, Vector())
+        return skin
+    if kind == "hood":
+        if u > 0.62 or (y > -0.03 and u > 0.02) or (ax > 0.07 and u > 0.22 and y > -0.06):
+            rim = gk.smooth(-0.02, -0.075, y) * 0.5
+            peak = gk.smooth(0.78, 1.0, u) * gk.smooth(-0.02, 0.09, y)
+            sh = Vector((0.0, 0.05 * peak, 0.085 * peak))
+            return ("hood", 0.026 + 0.009 * rim + 0.012 * peak, 0.30 if u < 0.3 else 0.15, sh)
+        return skin
+    if kind == "wimple":
+        front = y < -0.03
+        in_oval = front and ((p.x / 0.066) ** 2 + ((u - 0.40) / 0.36) ** 2) < 1.0
+        if not in_oval:
+            return ("wimple", 0.014 + 0.012 * gk.smooth(0.85, 1.0, u) + 0.004 * gk.n3(p, hs["seed"], 30.0), 0.30, Vector())
+        return skin
+    return skin
+
+
+def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
+    """Smooths the muscle, then sets colour, wear and the garment offset of every body vertex (one surface: the body is the cloth).
+    Returns measures the extras and the report need."""
     col = {k: hex_linear(v) for k, v in rec["colours"].items()}
-    bm = bmesh.new()
-    bm.from_mesh(body.data)
+    cl = bm.verts.layers.float_color["Col"]
+    wl = bm.verts.layers.float["wear"]
+    seed = float(rec.get("seed", 1))
+    style = rec["style"]
+    tn = rec["tunic"]
+    lg = rec["legs"]
+    head = rec["head"]
     bm.verts.ensure_lookup_table()
-    # 1. soften the heroic muscle on torso and limbs (not the head, hands, feet)
     soft = [v for v in bm.verts if fr.z_ankle + 0.04 < v.co.z < fr.z_neck and not (abs(v.co.x) > fr.x_wrist - 0.02 and v.co.z > fr.z_arm_min)]
     for _ in range(3):
         bmesh.ops.smooth_vert(bm, verts=soft, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    # a loose garment hides the heroic muscle: torso and arms get a harder smoothing (limbs below the knee keep their shape)
+    trunk = [v for v in bm.verts if fr.z_waist - 0.12 < v.co.z < fr.z_neck - 0.03]
+    for _ in range(int(rec["tunic"].get("trunk_smooth", 6))):
+        bmesh.ops.smooth_vert(bm, verts=trunk, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.normal_update()
-    hem = float(rec["tunic_hem_z"])
-    boot = float(rec["boot_top_z"])
-    t_off = float(rec.get("tunic_offset_m", 0.014))
-    hood = rec.get("hood")
-    colour: dict[int, tuple] = {}
-    wear: dict[int, float] = {}
-    offs: dict[int, Vector] = {}
-    cy = 0.04
+    head_z = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
+    head_top = max(head_z)
+    head_h = head_top - fr.z_neck
+    belt = float(tn["belt_z"])
+    t_off = float(tn["offset_m"])
+    s_off = float(tn["sleeve_offset_m"])
+    blouse = float(tn.get("blouse_m", 0.0))
+    fold_m = float(tn.get("fold_m", 0.01))
+    cuff_x = fr.x_wrist - float(tn.get("cuff_back_m", 0.075))
+    roll = float(tn.get("cuff_roll_m", 0.01))
+    shoe_top = float(lg["shoe_top_z"])
+    toe = float(lg.get("toe_m", 0.03))
+    crotch = fr.z_hip + 0.05
+    hs = {"seed": seed}
+    new_pos: dict[int, Vector] = {}
     for v in bm.verts:
         p = v.co.copy()
         s = fr.seg(p)
         ax = abs(p.x)
         n = v.normal.copy()
-        c = col["skin"]
+        key = "skin"
         off = 0.0
-        w = 0.1
+        w = 0.10
+        shift = Vector()
         if s == 1:
-            if hood is not None and (p.z > fr.z_head_top - 0.065 or p.y > 0.01) and p.z > fr.z_neck + 0.01:
-                c = col["hood"]
-                off = float(hood["offset_m"])
-                w = 0.3 if p.z < fr.z_neck + 0.05 else 0.1
-            elif hood is not None and p.z < fr.z_neck + 0.035 and p.y > -0.02:
-                c = col["hood"]
-                off = float(hood["offset_m"]) * 0.6
-        elif s in (0, 3, 6):
-            c = col["tunic"]
+            u = (p.z - fr.z_neck) / head_h
+            key, off, w, shift = head_rule(head["type"], p, u, hs)
+        elif s == 0:
+            key = "tunic"
             off = t_off
-        elif s in (4, 7):
-            if ax < fr.x_wrist - 0.05:
-                c = col["sleeve"]
-                off = t_off * 0.7
-                if ax > fr.x_wrist - 0.09:
-                    w = 0.55
-        elif s == 2:
-            c = col["tunic"] if p.z > hem - 0.0 or p.z > fr.z_hip else col["hose"]
-            off = t_off
-        elif s in (9, 11, 10, 12):
-            if p.z > hem:
-                c = col["tunic"]
-                off = t_off
-            elif p.z < boot:
-                c = col["boots"]
-                off = 0.013 + 0.006 * max(0.0, (boot - p.z) / boot)
-                if p.z < 0.06:
-                    w = 0.6
-                if p.z > boot - 0.04:
-                    w = 0.5
+            w = 0.22
+            if p.z > fr.z_neck - 0.05 and ax < 0.10:    # shirt collar showing at the neck
+                key = "shirt" if style != "gambeson" else "tunic"
+                off = t_off * (0.55 if style != "gambeson" else 1.25)
+                w = 0.35
             else:
-                c = col["hose"]
+                bl = blouse * gk.smooth(belt + 0.0, belt + 0.06, p.z) * (1.0 - gk.smooth(belt + 0.10, belt + 0.26, p.z))
+                off += bl
+                off += fold_m * gk.n3(p, seed, 7.0, 7.0, 2.2) * gk.smooth(fr.z_neck - 0.15, belt + 0.1, p.z)
+                if style == "gambeson":
+                    qd = 0.5 + 0.5 * math.sin(p.z * 2.0 * math.pi / 0.06)
+                    off += 0.005 * qd * gk.smooth(belt, belt + 0.12, p.z)
+                if rec.get("head", {}).get("type") == "wimple" and p.z > fr.z_neck - 0.07:
+                    key = "wimple"
+                    off = t_off * 0.9 + 0.008
+                if style == "gambeson" and abs(p.x) < 0.14 and rec.get("tabard") and p.z < fr.z_neck - 0.16:
+                    key = "tabard"
+                    off += 0.006
+        elif s == 2:
+            key = "tunic" if p.z > belt - 0.03 else "hose"
+            off = t_off * 0.55 if p.z < belt else t_off
+            w = 0.2
+            if style == "gambeson" and rec.get("tabard") and abs(p.x) < 0.14 and p.z > belt - 0.03:
+                key = "tabard"
+        elif s in (3, 6):
+            key = "sleeve"
+            off = s_off
+            w = 0.2
+            off += 0.35 * fold_m * gk.n3(p, seed + 4.0, 9.0, 9.0, 9.0)
+        elif s in (4, 7):
+            if ax < cuff_x - 0.05:
+                key = "sleeve"
+                off = s_off * 0.85
+                w = 0.2
+                off += 0.35 * fold_m * gk.n3(p, seed + 4.0, 9.0, 9.0, 9.0)
+            elif ax < cuff_x:
+                key = "cuff"
+                off = s_off * 0.85 + roll
+                w = 0.6
+            else:
+                key = "skin"
+                if ax < cuff_x + 0.03:
+                    w = 0.4
+        elif s in (5, 8):
+            key = "skin"
+        else:                                           # legs
+            if p.z < shoe_top:
+                key = "shoes"
+                off = 0.011 + 0.003 * max(0.0, (shoe_top - p.z) / shoe_top)
+                w = 0.65 if p.z < 0.035 else 0.4
+                cx = 0.114 if p.x > 0 else -0.114
+                t = gk.smooth(-0.03, -0.13, p.y)
+                shift = Vector(((cx - p.x) * 0.30 * t, -toe * t, -p.z * 0.30 * t))
+            elif p.z < float(lg["wrap_top_z"]) and s in (10, 12):
+                key = "wrap"
+                off = 0.009
+                w = 0.30
+            else:
+                key = "hose"
                 off = 0.007
-            if abs(p.z - hem) < 0.04:
-                w = 0.55
-        colour[v.index] = c
-        wear[v.index] = w
-        if s in (2, 9, 11) and hem < p.z < hem + 0.28:
-            # flared tunic skirt: widest at the hem, pushed outward only where the normal already points away from the axis
-            radial = Vector((p.x, p.y - cy, 0.0))
-            if radial.length > 1e-4:
-                radial.normalize()
-                out = max(0.0, n.x * radial.x + n.y * radial.y)
-                t = 1.0 - (p.z - hem) / 0.28
-                n = n + radial * out
-                off += 0.045 * out * t ** 1.5
-        offs[v.index] = n.normalized() * off if n.length > 1e-6 else Vector()
+                w = 0.22
+        v_col = col.get(key) or col["skin"]
+        if style == "kirtle" and key == "tunic":
+            key = "tunic"
+        v[cl] = v_col
+        v[wl] = w
+        new_pos[v.index] = p + (n.normalized() * off if n.length > 1e-6 else Vector()) + shift
     for v in bm.verts:
+        pos = new_pos[v.index]
         side = 1.0 if v.co.x > 0 else -1.0
-        v.co += offs[v.index]
-        if fr.seg(Vector((side * 1.0, 0, v.co.z - offs[v.index].z))) in (9, 11, 10, 12) and v.co.x * side < 0.012:
-            v.co.x = side * 0.012          # padding must not push the thighs through each other
-    bm.to_mesh(body.data)
-    bm.free()
-    body.data.update()
-    return {k: (colour[k], wear[k]) for k in colour}  # type: ignore[return-value]
+        if fr.seg(Vector((side * 1.0, 0, v.co.z))) in (9, 11, 10, 12) and pos.x * side < 0.012:
+            pos.x = side * 0.012          # padding must not push the thighs through each other
+        v.co = pos
+    bm.normal_update()
+    return {"head_top": head_top, "head_h": head_h, "crotch": crotch}
 
+
+# ------------------------------------------------------------------------------------------------ extras
+
+def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
+    """Skirt, belt, pouch, scabbard, apron, tabard panels, hood cape, cap brim, wimple lappet: lofts with a forced segment id."""
+    col = {k: hex_linear(v) for k, v in rec["colours"].items()}
+    tn = rec["tunic"]
+    style = rec["style"]
+    seed = float(rec.get("seed", 1))
+    belt = float(tn["belt_z"])
+    hem = float(tn["hem_z"])
+    crotch = dm["crotch"]
+    head = rec["head"]
+    head_top = dm["head_top"]
+    head_h = dm["head_h"]
+    notes: dict = {}
+
+    def skirt_point(z_top: float, z_hem: float, t: float, th: float, hem_z_col: float, base: float, flare: float, fold: float, k: float,
+                    phase: float) -> Vector:
+        z = z_top + (hem_z_col - z_top) * t
+        cx, cy, ax, ay = kit.section(z)
+        f = 1.04 + 0.28 * gk.smooth(crotch + 0.04, crotch - 0.05, z)
+        ax = max(ax * f, 0.15)
+        ay = max(ay * f, 0.10)
+        r = base + flare * t ** 1.4 + fold * math.sin(k * th + phase + 1.2 * gk.n3(Vector((th, seed, z)), seed, 1.3)) * t ** 0.8
+        return Vector((cx + (ax + r) * math.cos(th), cy + (ay + r) * math.sin(th), z))
+
+    def skirt_weights(z_top: float, z_hem: float):
+        def fn(p: Vector, k: int, i: int) -> dict:
+            t = gk.clamp01((z_top - p.z) / max(0.05, (z_top - min(z_hem, 0.55))))
+            side = gk.clamp01(0.5 + p.x / 0.10)
+            wl = t * 0.80 * side
+            wr = t * 0.80 * (1.0 - side)
+            low = p.z < fr.z_knee
+            return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (0.55 if low else 1.0), "calf_l": wl * (0.45 if low else 0.0),
+                    "thigh_r": wr * (0.55 if low else 1.0), "calf_r": wr * (0.45 if low else 0.0)}
+        return fn
+
+    # ---- skirt (tunic skirt, kirtle skirt, gambeson skirt)
+    z_top = belt + 0.02 if style != "kirtle" else fr.z_waist - 0.02
+    n_cols = 24
+    rings_n = int(tn.get("skirt_rings", 5))
+    base = float(tn.get("skirt_base_m", 0.026))
+    flare = float(tn.get("skirt_flare_m", 0.045))
+    foldm = float(tn.get("skirt_fold_m", 0.018))
+    rag = float(tn.get("skirt_ragged_m", 0.03))
+    hems = []
+    for i in range(n_cols):
+        th = 2.0 * math.pi * i / n_cols
+        h = hem + rag * gk.n3(Vector((th * 1.7, seed, 0.3)), seed, 1.0)
+        if gk.n3(Vector((th, seed * 0.7, 1.1)), seed, 2.1) > 0.5:
+            h -= rag * 1.2                              # a torn lappet
+        hems.append(h)
+    skirt_rings = []
+    for k in range(rings_n + 1):
+        t = k / rings_n
+        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, 4.0, seed) for i in range(n_cols)])
+    skirt_col = col["tunic"]
+    kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
+             "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
+    notes["skirt_tris"] = 2 * n_cols * rings_n
+
+    # ---- belt
+    cx, cy, ax, ay = kit.section(belt)
+    bz0, bz1 = belt + 0.026, belt - 0.026
+    nb = 18
+    belt_rings = [kit.ellipse_ring(bz0, cx, cy, ax + 0.012, ay + 0.012, nb), kit.ellipse_ring(bz0 - 0.004, cx, cy, ax + 0.034, ay + 0.034, nb),
+                  kit.ellipse_ring(bz1 + 0.004, cx, cy, ax + 0.034, ay + 0.034, nb), kit.ellipse_ring(bz1, cx, cy, ax + 0.012, ay + 0.012, nb)]
+    kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=None)
+    # buckle: a small bright-ish box at the front
+    kit.box(Vector((cx, cy - ay - 0.040, belt)), Vector((0.035, 0.012, 0.042)), Matrix.Identity(3), 2, col.get("buckle", col["belt"]), 0.5)
+    if rec.get("belt", {}).get("pouch"):
+        kit.box(Vector((-(ax + 0.030), cy - 0.045, belt - 0.075)), Vector((0.05, 0.085, 0.10)), Matrix.Rotation(math.radians(-6), 3, "Y"), 2,
+                col.get("pouch", col["belt"]), 0.5)
+    if rec.get("belt", {}).get("scabbard"):
+        kit.box(Vector((ax + 0.055, cy + 0.03, belt - 0.30)), Vector((0.034, 0.030, 0.58)), Matrix.Rotation(math.radians(-14), 3, "X"), 2,
+                col.get("scabbard", col["belt"]), 0.45)
+        kit.box(Vector((ax + 0.055, cy + 0.075, belt - 0.02)), Vector((0.05, 0.05, 0.05)), Matrix.Identity(3), 2, col.get("scabbard", col["belt"]), 0.45)
+
+    # ---- apron (front panel over the skirt)
+    ap = rec.get("apron")
+    if ap:
+        a_top = z_top - 0.005
+        a_hem = hem + float(ap.get("above_hem_m", 0.07))
+        cols_n = 11
+        span = math.radians(float(ap.get("half_angle_deg", 52))) * 2.0
+        start = -math.pi / 2 - span / 2
+        rings = []
+        for k in range(5):
+            t = k / 4
+            ring = []
+            for i in range(cols_n):
+                th = start + span * i / (cols_n - 1)
+                z_h = a_hem + 0.012 * gk.n3(Vector((th * 2, seed, 0.5)), seed, 1.0)
+                ring.append(skirt_point(a_top, a_hem, t, th, z_h, base + 0.016, flare * 0.9, foldm * 0.8, 4.0, seed) + Vector((0, 0, 0)))
+            rings.append(ring)
+        kit.loft(rings, 2, col["apron"], lambda k, i: 0.30 + 0.4 * (k / 4) ** 2, "panel", wrap=False, weights=skirt_weights(a_top, a_hem),
+                 uv_z=(a_hem, a_top))
+        notes["apron"] = True
+
+    # ---- tabard panels (watchman): front and back
+    tb = rec.get("tabard")
+    if tb:
+        t_hem = float(tb["hem_z"])
+        for centre in (-math.pi / 2, math.pi / 2):
+            cols_n = 9
+            span = math.radians(float(tb.get("half_angle_deg", 40))) * 2.0
+            start = centre - span / 2
+            rings = []
+            for k in range(6):
+                t = k / 5
+                ring = []
+                for i in range(cols_n):
+                    th = start + span * i / (cols_n - 1)
+                    z_h = t_hem + 0.02 * gk.n3(Vector((th * 2.3, seed + (centre > 0), 0.5)), seed, 1.0)
+                    ring.append(skirt_point(belt + 0.03, t_hem, t, th, z_h, base + 0.020, flare * 0.7, foldm * 0.7, 3.0, seed))
+                rings.append(ring)
+            kit.loft(rings, 2, col["tabard"], lambda k, i: 0.28 + 0.5 * (k / 5) ** 2, "panel", wrap=False,
+                     weights=skirt_weights(belt + 0.03, t_hem), uv_z=(t_hem, belt + 0.03))
+        notes["tabard"] = True
+
+    # ---- headwear extras
+    ht = head["type"]
+    if ht == "cap":
+        zb = fr.z_neck + 0.70 * head_h
+        cx, cy, ax, ay = kit.section(zb, band=0.012)
+        r0 = 0.016
+        rings = [kit.ellipse_ring(zb + 0.004, cx, cy, ax + r0, ay + r0, 16), kit.ellipse_ring(zb - 0.016, cx, cy, ax + r0 + 0.034, ay + r0 + 0.040, 16),
+                 kit.ellipse_ring(zb - 0.026, cx, cy, ax + r0 + 0.036, ay + r0 + 0.042, 16)]
+        kit.loft(rings, 1, col["cap"], 0.45, "head", double=True)
+    if ht in ("hood",):
+        zt = fr.z_neck + 0.03
+        cx, cy, ax, ay = kit.section(zt, band=0.02)
+        z1, z2 = fr.z_neck - 0.055, fr.z_neck - 0.125
+        s1 = kit.section(z1, band=0.02, xmax=0.20)
+        n_c = 18
+        hood_hem = []
+        for i in range(n_c):
+            th = 2.0 * math.pi * i / n_c
+            hood_hem.append(z2 - 0.02 * (0.5 + 0.5 * gk.n3(Vector((th * 2.0, seed, 0.2)), seed, 1.0)) - (0.03 if gk.n3(Vector((th, seed, 2.0)), seed, 1.7) > 0.45 else 0.0))
+        rings = [kit.ellipse_ring(zt, cx, cy, ax + 0.03, ay + 0.03, n_c),
+                 kit.ellipse_ring(z1, cx, cy + 0.0, max(s1[2], 0.14) + 0.06, s1[3] + 0.05, n_c),
+                 [Vector((cx + (0.245 + 0.015 * gk.n3(Vector((i, 0, 0)), seed, 1.9)) * math.cos(2 * math.pi * i / n_c), cy + 0.150 * math.sin(2 * math.pi * i / n_c),
+                          hood_hem[i])) for i in range(n_c)]]
+        kit.loft(rings, 1, col["cape"], lambda k, i: 0.3 + 0.35 * k / 2, "head")
+        notes["cape"] = True
+    if ht == "wimple":
+        n_c = 9
+        span = math.radians(150)
+        start = math.pi / 2 - span / 2
+        z_a = fr.z_neck + 0.06
+        z_b = fr.z_neck - 0.14
+        rings = []
+        for k in range(5):
+            t = k / 4
+            z = z_a + (z_b - z_a) * t
+            cx, cy, ax, ay = kit.section(min(z, fr.z_neck + 0.03), band=0.02, xmax=0.18)
+            rad = 0.028 + 0.025 * t
+            ring = []
+            for i in range(n_c):
+                th = start + span * i / (n_c - 1)
+                hem_j = 0.012 * gk.n3(Vector((th * 3.0, seed, 0.3)), seed, 1.0) * t
+                ring.append(Vector((cx + (ax + rad + 0.05 * t) * math.cos(th), cy + (ay + rad + 0.01) * math.sin(th) + 0.012 * t, z + hem_j)))
+            rings.append(ring)
+        kit.loft(rings, 1, col["wimple"], lambda k, i: 0.3 + 0.3 * k / 4, "head", wrap=False, uv_z=(z_b, z_a))
+        notes["lappet"] = True
+    return notes
 
 # -------------------------------------------------------------------------------------------- slice and caps
 
 def bisect_all(bm: bmesh.types.BMesh, fr: Frame) -> None:
+    force = bm.faces.layers.int["force1"]
     for co, no in fr.planes():
-        geom = list(bm.verts) + list(bm.edges) + list(bm.faces)
+        fl = [f for f in bm.faces if f[force] == 0]
+        ed = {e for f in fl for e in f.edges}
+        vs = {v for f in fl for v in f.verts}
+        geom = list(vs) + list(ed) + fl
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=co, plane_no=no, dist=1e-6, clear_inner=False, clear_outer=False)
     bm.verts.ensure_lookup_table()
 
@@ -310,21 +564,16 @@ def order_ring(edges: list) -> list:
     return ring
 
 
-def build_segments(body: bpy.types.Object, fr: Frame, colours: dict, rec: dict) -> dict:
-    bm = bmesh.new()
-    bm.from_mesh(body.data)
+def build_segments(body: bpy.types.Object, bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     bm.verts.ensure_lookup_table()
-    col_layer = bm.verts.layers.float_color.new("Col")
-    # carry the dress colours over the bisect: store them on the vertices before they are split
-    for v in bm.verts:
-        v[col_layer] = colours[v.index][0]
-    wear_layer = bm.verts.layers.float.new("wear")
-    for v in bm.verts:
-        v[wear_layer] = colours[v.index][1]
+    col_layer = bm.verts.layers.float_color["Col"]
+    wear_layer = bm.verts.layers.float["wear"]
+    force_layer = bm.faces.layers.int["force1"]
     bisect_all(bm, fr)
     seg_layer = bm.faces.layers.int.new("seg")
     for f in bm.faces:
-        f[seg_layer] = fr.seg(f.calc_center_median())
+        forced = f[force_layer]
+        f[seg_layer] = forced - 1 if forced > 0 else fr.seg(f.calc_center_median())
     # cut edges, grouped by pair
     pairs: dict[tuple[int, int], list] = {}
     for e in bm.edges:
@@ -359,7 +608,7 @@ def build_segments(body: bpy.types.Object, fr: Frame, colours: dict, rec: dict) 
         centre_pos = sum((v.co for v in ring), Vector()) / len(ring)
         seg_centre = {}
         for seg in (a, b):
-            sv = [lo.vert.co for f in bm.faces if f[seg_layer] == seg for lo in f.loops]
+            sv = [lo.vert.co for f in bm.faces if f[seg_layer] == seg and f[force_layer] == 0 for lo in f.loops]
             seg_centre[seg] = sum(sv, Vector()) / len(sv)
         for own, partner in ((a, b), (b, a)):
             d = seg_centre[partner] - seg_centre[own]
@@ -443,12 +692,24 @@ def main() -> None:
     crotch = find_crotch_z(body)
     fr = Frame(arm, crotch)
     dec = decimate(body, arm, int(rec["target_triangles"]))
-    cols = dress(body, fr, rec)
-    fr.z_hip = find_crotch_z(body) - 0.05                 # the crotch moves with the padding: cut below where it ended up
-    report_extra = build_segments(body, fr, cols, rec)
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.layers.float_color.new("Col")
+    bm.verts.layers.float.new("wear")
+    bm.faces.layers.int.new("force1")
+    uv0 = bm.loops.layers.uv.verify()
+    for f in bm.faces:
+        for lo in f.loops:
+            lo[uv0].uv = (lo[uv0].uv[0], lo[uv0].uv[1] * gk.BODY_V)     # the strip above holds the extras (garment_kit.LANES)
+    gi = {g.name: g.index for g in body.vertex_groups}
+    dm = dress(bm, fr, rec)
+    fr.z_hip = min(v.co.z for v in bm.verts if abs(v.co.x) < 0.006 and 0.45 < v.co.z < 1.0) - 0.05   # the crotch moves with the padding
+    bm.verts.ensure_lookup_table()
+    kit = gk.Kit(bm, fr, rec, gi, float(rec.get("seed", 1)))
+    notes = build_extras(kit, fr, rec, dm)
+    report_extra = build_segments(body, bm, fr, rec)
+    bm.free()
     make_material(body, cid)
-    for m in list(body.modifiers):
-        pass
     limit_weights(body)
     body.name = "Body"
     body.data.name = cid
@@ -469,14 +730,17 @@ def main() -> None:
            "planes": {"z_neck": round(fr.z_neck, 4), "z_waist": round(fr.z_waist, 4), "x_shoulder": round(fr.x_shoulder, 4),
                       "x_elbow": round(fr.x_elbow, 4), "x_wrist": round(fr.x_wrist, 4), "z_hip": round(fr.z_hip, 4),
                       "z_knee": round(fr.z_knee, 4), "crotch_z": round(crotch, 4)},
+           "head": {"z_neck": round(fr.z_neck, 4), "z_top": round(dm["head_top"], 4), "height": round(dm["head_h"], 4)},
+           "extras": notes, "extra_triangles": kit.extra_tris,
+           "atlas": {"body_v": gk.BODY_V, "strip_v": [gk.STRIP_V0, gk.STRIP_V1], "lanes": gk.LANES},
            "segments": SEGMENT_NAMES, "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y",
            "materials": [m.name for m in body.data.materials], "file": glb.relative_to(fc.ROOT).as_posix(),
-           "bytes": glb.stat().st_size, "garments": "surface offset and vertex tint (tunic, sleeves, hose, boots"
-           + (", hood" if rec.get("hood") else "") + "); eyes, brows and hair left to M1-04",
+           "bytes": glb.stat().st_size, "garments": f"style {rec['style']}: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head {rec['head']['type']}) "
+           "plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
            "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)"}
     rep.update(report_extra)
     fc.write_report(out / (cid + ".json"), rep)
-    fc.log(f"{cid}: tris={tris} (target {rec['target_triangles']}, source {dec['source_triangles']}) caps={len(rep['caps'])} bytes={rep['bytes']}")
+    fc.log(f"{cid}: tris={tris} (target {rec['target_triangles']}, source {dec['source_triangles']}) extras={kit.extra_tris} caps={len(rep['caps'])} bytes={rep['bytes']}")
 
 
 main()

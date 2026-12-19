@@ -4,21 +4,24 @@
     "en_villager_rough.png",
     "en_villager_normal.png"
   ],
-  "fill_ratio": 0.6668,
-  "filled_texels": 699207,
+  "fill_ratio": 0.7375,
+  "filled_texels": 773290,
+  "head": "cap",
   "id": "en_villager",
   "mean_albedo_srgb": [
-    0.3891,
-    0.3207,
-    0.2656
+    0.3475,
+    0.2921,
+    0.2388
   ],
-  "seed": 1160,
+  "patches": 3,
+  "seed": 4187,
   "size": 1024,
   "skin_colour_linear": [
     0.2623,
     0.1779,
     0.1329
   ],
-  "skin_ratio": 0.2891,
-  "source": "COLOR_0 + UV0 of en_villager.glb"
+  "skin_ratio": 0.1977,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager.glb",
+  "style": "tunic"
 }
