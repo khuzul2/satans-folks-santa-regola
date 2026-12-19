@@ -92,3 +92,52 @@ func _solids() -> Array[StaticBody3D]:
 		if body != null:
 			out.append(body)
 	return out
+
+
+## PM1-R2-V: the ex-voto candles stand at the foot of the wayside cross (poi_crossroads CrossColumn at local 4.2, -4.2),
+## and no rubble lies in the rut junction.
+func test_candles_at_the_cross_and_no_rubble_in_the_ruts() -> void:
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DressingField.DATA_PATH))
+	var data: Dictionary = parsed
+	var meshes: Array = JsonUtil.get_array(data, "meshes")
+	var cross: Vector2 = Vector2(4.2, 196.0 - 4.2)
+	var junction: Vector2 = Vector2(0.0, 196.0)
+	var candles: int = 0
+	for g: Variant in JsonUtil.get_array(data, "groups"):
+		var group: Dictionary = g
+		if JsonUtil.get_string(group, "poi") != "":
+			continue
+		for it: Variant in JsonUtil.get_array(group, "items"):
+			var a: Array = it
+			var mesh_entry: Dictionary = meshes[roundi(JsonUtil.to_float(a[0]))]
+			var path: String = JsonUtil.get_string(mesh_entry, "path")
+			var p: Vector2 = Vector2(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]))
+			if path.ends_with("candle-1_unrigged.glb") or path.ends_with("tallow_stub.tscn"):
+				if p.distance_to(junction) < 12.0:
+					candles += 1
+					assert_true(p.distance_to(cross) < 1.6, "a candle at %s is within 1.6 m of the cross foot" % p)
+			if path.ends_with("rubble.tscn"):
+				assert_true(p.distance_to(junction) > 5.0, "rubble at %s is clear of the rut junction" % p)
+	assert_true(candles >= 5, "ex-voto candles at the cross (%d)" % candles)
+
+
+## PM1-R2-V: the village has no cartoon broadleaf: the recipe carries no old-tree or common-sapling species, and the authored
+## plot trees (gnarled, pollard, pine, snag) are in the scatter's input.
+func test_village_trees_match_the_pine_style() -> void:
+	var recipe_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VegetationScatter.RECIPE_PATH))
+	var recipe: Dictionary = recipe_parsed
+	var species: Dictionary = JsonUtil.get_dict(recipe, "species")
+	for k: Variant in species.keys():
+		var species_name: String = str(k)
+		assert_false(species_name.begins_with("old-tree") or species_name.begins_with("common-sapling"), "no lollipop species (%s)" % species_name)
+	var authored_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(JsonUtil.get_string(recipe, "authored")))
+	var authored: Dictionary = authored_parsed
+	var trees: Array = JsonUtil.get_array(authored, "trees")
+	assert_true(trees.size() > 40, "authored village trees (%d)" % trees.size())
+	var kinds: Dictionary = {}
+	for t: Variant in trees:
+		var row: Array = t
+		var tree_name: String = str(row[0])
+		assert_true(species.has(tree_name), "authored species %s is in the recipe" % tree_name)
+		kinds[tree_name.split("-")[0]] = true
+	assert_true(kinds.has("pine") and kinds.has("gnarled") and kinds.has("pollard"), "pines, gnarled trees and pollards are planted")

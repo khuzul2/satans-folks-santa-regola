@@ -28,6 +28,9 @@ var _built: bool = false
 
 func _ready() -> void:
 	build()
+	var cull: IndoorCull = IndoorCull.new()
+	cull.name = "IndoorCull"
+	add_child(cull)
 
 
 func build() -> void:

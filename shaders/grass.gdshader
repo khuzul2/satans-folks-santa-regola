@@ -26,6 +26,7 @@ uniform vec2 fade_out = vec2(10.0, 15.0);
 uniform float tuft_density = 0.16;
 uniform float wall_ring_density = 0.22;
 uniform float lod_width = 1.0;
+uniform float cover = 0.0;               // 1: the ground-cover level (short, dense, never a bare-ground tuft)
 
 group_uniforms player;
 uniform vec4 player_pos = vec4(0.0, -1000.0, 0.0, 0.0);   // xyz, w = push radius (0 = off)
@@ -41,7 +42,7 @@ uniform vec3 terrain_grass : source_color = vec3(0.150, 0.175, 0.062);
 uniform vec3 terrain_scree : source_color = vec3(0.230, 0.205, 0.160);
 uniform vec3 terrain_forest : source_color = vec3(0.050, 0.062, 0.038);
 uniform float translucency : hint_range(0.0, 3.0) = 1.1;
-uniform vec2 terrain_blend = vec2(30.0, 95.0);
+uniform vec2 terrain_blend = vec2(24.0, 70.0);
 
 varying vec3 v_base;
 varying vec3 v_tip;
@@ -114,7 +115,8 @@ void vertex() {
 	float tuft = tuft_density * (0.5 + 0.8 * gn(rxz * 1.7 + 11.0));
 	float cob_edge = smoothstep(0.04, 0.3, cobble) * (1.0 - smoothstep(0.5, 0.9, cobble));
 	float sparse_k = max(smoothstep(0.35, 0.8, yard), smoothstep(0.02, 0.35, cobble)) * (1.0 - road_k);
-	dens = mix(dens, tuft * (0.12 + cob_edge * 1.6), sparse_k);
+	// mid-cobble stays clean: tufts only on the paving edge and in joints (cob_edge), and a thin share in yards
+	dens = mix(dens, tuft * (0.12 * (1.0 - smoothstep(0.02, 0.5, cobble)) + cob_edge * 1.6), sparse_k);
 	// buildings: nothing inside, a thin tuft line at the wall base
 	float inside_k = smoothstep(0.62, 0.88, msk.r);
 	float ring_k = smoothstep(0.12, 0.4, msk.r) * (1.0 - inside_k);
@@ -124,6 +126,24 @@ void vertex() {
 	dens *= 1.0 - smoothstep(0.3, 0.6, msk.g);
 	dens = clamp(dens, 0.0, 1.0);
 
+	float cover_k = 0.0;
+	if (cover > 0.5) {
+		// the cover level: continuous where the ground is soil (meadow, verge, forest floor), gone on roads, rock,
+		// paving and inside buildings; a thin edge on the paving where the tufts also grow
+		float c = mix(0.7, 1.0, smoothstep(0.1, 0.5, meadow));
+		c *= 1.0 - 0.35 * forest_k;
+		c *= 1.0 - smoothstep(0.25, 0.75, sw.b);
+		c *= mix(1.0, verge, step(0.01, ctl.g));
+		c *= mix(0.8, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
+		float yard_k = smoothstep(0.35, 0.8, yard);
+		c = mix(c, 0.22 * c, yard_k);
+		c = mix(c, cob_edge * 0.55, smoothstep(0.02, 0.35, cobble) * (1.0 - road_k));
+		c = mix(c, 0.25 * c, ring_k);
+		c *= 1.0 - inside_k;
+		c *= 1.0 - smoothstep(0.3, 0.6, msk.g);
+		dens = clamp(c, 0.0, 1.0);
+		cover_k = 1.0;
+	}
 	bool alive = seed < dens * lodk;
 
 	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
@@ -150,6 +170,10 @@ void vertex() {
 		species = 1.0; H = 0.62; W = 0.85; L = 0.42;
 	}
 	float hvar = 0.55 + 0.95 * h11(seed * 53.1 + 1.0);
+	if (cover_k > 0.5) {
+		species = 0.0; H = 0.08; W = 4.0; L = 0.5;
+		hvar = 0.7 + 0.6 * h11(seed * 53.1 + 1.0);
+	}
 	H *= hvar;
 	H *= mix(1.0, 0.7, forest_k);
 	float wet = clamp(g_wetness, 0.0, 1.0);
@@ -229,6 +253,9 @@ void vertex() {
 	vec3 nf = rf;
 	v_nface = nf;
 	v_up_mix = mix(0.7, 0.3, v);
+	if (cover_k > 0.5) {
+		v_up_mix = 1.0;   // the carpet is lit like the ground it lies on, not blade by blade
+	}
 
 	// colours of the clump
 	float tone = 0.78 + 0.44 * h11(seed * 17.3 + 3.0);
@@ -248,6 +275,13 @@ void vertex() {
 	} else if (species == 1.0) {
 		body_tip = mix(mid_c, col_dry_tip, 0.35 + 0.3 * tall_k);
 		tip_c = mix(col_tip, col_dry_tip, 0.6);
+	}
+	if (cover_k > 0.5) {
+		// desaturated, a little darker than the tufts, pulled to the ground tint: it reads as turf, not as blades
+		vec3 turf = mix(col_mid * 0.85, terrain_grass * 1.1, 0.5);
+		body_tip = mix(turf, vec3(dot(turf, vec3(0.333))), 0.5) * (0.92 + 0.2 * h11(seed * 9.0 + 2.0));
+		base_c = body_tip * 0.7;
+		tip_c = body_tip;
 	}
 	body_tip *= patch_tone;
 	float forest_dark = mix(1.0, 0.55, forest_k);

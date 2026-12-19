@@ -69,8 +69,8 @@ CLS = {
     "dr/log_pile": dict(MID, solid=True, box=(1.4, 1.0, 2.2), r=1.2), "dr/fallen_log_1": dict(SMALL, end=70, r=0.0), "dr/fallen_log_2": dict(SMALL, end=70, r=0.0),
     "dr/stump_1": dict(MID, solid=True, box=(0.6, 0.5, 0.6), r=0.4), "dr/stump_2": dict(SMALL, r=0.3), "dr/branch_pile": dict(SMALL),
     "dr/straw_patch": dict(TINY, end=34, flat=True), "dr/straw_heap": dict(SMALL, end=55, r=0.0), "dr/trough": dict(MID, solid=True, box=(1.9, 0.8, 0.6), r=1.0),
-    "dr/hurdle": dict(MID, solid=True, box=(2.0, 0.95, 0.12), r=0.0), "dr/laundry_line": dict(SMALL, end=70, r=0.0),
-    "dr/garden_bed": dict(SMALL, end=60, r=0.0), "dr/wheelbarrow": dict(MID, solid=True, box=(1.3, 0.7, 0.6), r=0.7),
+    "dr/hurdle": dict(SMALL, end=70, solid=True, box=(2.0, 0.95, 0.12), r=0.0), "dr/laundry_line": dict(SMALL, end=70, r=0.0),
+    "dr/garden_bed": dict(SMALL, end=50, r=0.0), "dr/wheelbarrow": dict(MID, solid=True, box=(1.3, 0.7, 0.6), r=0.7),
     "dr/sacks": dict(SMALL, r=0.5), "dr/sack_one": dict(SMALL, r=0.3), "dr/tool_pitchfork": dict(SMALL), "dr/tool_rake": dict(SMALL), "dr/tool_spade": dict(SMALL),
     "dr/sign_inn": dict(MID, end=90), "dr/sign_smith": dict(MID, end=90), "dr/droppings": dict(TINY, end=18, flat=True),
     "dr/crockery_shards": dict(TINY, end=18, flat=True), "dr/chamber_pot": dict(TINY, end=26), "dr/straw_mattress": dict(SMALL, end=30),
@@ -83,6 +83,10 @@ CLS = {
     "dr/rubble": dict(SMALL, end=44, flat=True), "dr/cart_broken": dict(BIG, end=110, solid=True, box=(3.6, 1.0, 1.5), r=1.8),
     "dr/puddle_mud": dict(SMALL, end=40, flat=True), "dr/nettles": dict(SMALL, end=44), "dr/boards_leaning": dict(SMALL, end=44),
     "forged/hanging_bundles": dict(TINY, end=34),
+    "dr/hen_coop": dict(SMALL, end=60, solid=True, box=(1.6, 1.0, 0.9), r=0.7), "dr/midden": dict(SMALL, end=50, r=0.0),
+    "dr/dirt_path": dict(TINY, end=40, flat=True), "dr/dirt_path_long": dict(TINY, end=40, flat=True),
+    "dr/bean_poles": dict(SMALL, end=50, r=0.0), "dr/cabbage_rows": dict(SMALL, end=44, r=0.0),
+    "dr/woodshed": dict(MID, end=80, solid=True, box=(2.9, 1.8, 1.3), r=1.2),
 }
 FLATS = {k for k, v in CLS.items() if v.get("flat")}
 meshes = []
@@ -182,12 +186,16 @@ HOUSES = {  # poi: (w, d, front_z, door_i)
     "poi_house_4": (4, 4, -1, 1), "poi_house_5": (10, 6, -1, 3), "poi_house_6": (8, 8, -1, 1), "poi_house_7": (4, 8, -1, 1),
     "poi_house_8": (8, 6, -1, 1), "poi_herbalist": (6, 6, -7, 1),
 }
+# The real footprints of the baked buildings (tools/world/report_footprints.tscn) and their door leaves (report_zones.tscn).
+REAL_FEET = json.load(open(os.path.join(ROOT, "content_src/world/footprints.json")))["feet"]
+DOORS = json.load(open(os.path.join(ROOT, "content_src/world/out/doors.json")))["doors"]
 FOOT = {}
 NOGO = {}   # poi -> list of local rects that stay free (doors, paths)
 for pid, (w, d, fz, di) in HOUSES.items():
-    FOOT[pid] = [(-w / 2 - 0.5, fz - d - 0.5, w / 2 + 0.5, fz + 0.3)]
-    dx = -w / 2 + 1 + 2 * di
-    NOGO[pid] = [(dx - 1.5, fz - 0.3, dx + 1.5, fz + 3.8)]
+    ft = REAL_FEET[pid]
+    FOOT[pid] = [(ft["x0"] - 0.3, ft["z0"] - 0.3, ft["x1"] + 0.3, ft["z1"] + 0.3)]
+    dx = DOORS[pid][0][0]
+    NOGO[pid] = [(dx - 1.5, DOORS[pid][0][1] - 0.3, dx + 1.5, DOORS[pid][0][1] + 3.8)]
 FOOT["poi_smith"] = [(-3.6, -7.6, 3.6, -0.2)]
 NOGO["poi_smith"] = [(-3.5, -1.2, 3.5, 3.0)]
 FOOT["poi_church"] = [(-4.6, -15.6, 4.6, -0.3), (-8.5, -5.4, -3.6, -0.6)]
@@ -198,6 +206,21 @@ FOOT["poi_gate"] = [(-7.0, -1.2, 7.0, 1.2)]
 NOGO["poi_herbalist"] = NOGO.get("poi_herbalist", []) + [(-1.4, -7.0, 1.4, 7.0)]
 FOOT["poi_herbalist"] = FOOT["poi_herbalist"]
 SQUARE_CORRIDOR = (-2.8, 2.8)   # x range kept free through the square (the PM1 route runs through the middle)
+
+
+DOOR_POINTS = []     # world (x, z) of every door leaf, filled below once to_world exists
+for _pid, _lst in DOORS.items():
+    for _d in _lst:
+        DOOR_POINTS.append(to_world(_pid, _d[0], _d[1]))
+DOOR_CLEAR = 2.0     # solid dressing keeps this far (plus its own half-size) from every door
+
+
+for _poi, _x, _z in (("poi_inn", -1.4, 0.0), ("poi_church", 0.0, -0.3), ("poi_smith", 0.0, -0.2)):
+    DOOR_POINTS.append(to_world(_poi, _x, _z))
+
+
+def near_door(wx, wz, reach):
+    return any(math.hypot(wx - dx, wz - dz) < DOOR_CLEAR + reach for (dx, dz) in DOOR_POINTS)
 
 
 def blocked(wx, wz, radius=0.0, own=None, ignore_own_foot=False, ignore_road=False, road_extra=0.0, ignore_nogo=False):
@@ -231,6 +254,31 @@ stats = {"added": 0, "rejected": 0}
 rng = random.Random(20261218)
 
 
+import array as _array
+_HF = _array.array("f")
+_HF.frombytes(open(os.path.join(ROOT, "content_src/world/out/height.r32"), "rb").read())
+RELIEF_KEYS = {"dr/hurdle": 0.45, "dr/low_wall": 0.45, "dr/garden_bed": 0.4, "dr/cabbage_rows": 0.4, "dr/bean_poles": 0.5,
+               "dr/hen_coop": 0.4, "dr/woodshed": 0.4, "dr/midden": 0.5}
+
+
+def ground_h(x, z):
+    u, v = x + 512.0, z + 512.0
+    i, j = max(0, min(1023, int(u))), max(0, min(1023, int(v)))
+    fu, fv = u - i, v - j
+    a = _HF[j * 1025 + i] * (1 - fu) + _HF[j * 1025 + i + 1] * fu
+    b = _HF[(j + 1) * 1025 + i] * (1 - fu) + _HF[(j + 1) * 1025 + i + 1] * fu
+    return a * (1 - fv) + b * fv
+
+
+def too_steep(key, wx, wz):
+    """True when a fence panel, bed or shed would float at one end and sink at the other (terraces and ditch risers)."""
+    lim = RELIEF_KEYS.get(key)
+    if lim is None:
+        return False
+    hs = [ground_h(wx + dx, wz + dz) for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (.75, .75), (-.75, -.75), (.75, -.75), (-.75, .75))]
+    return max(hs) - min(hs) > lim
+
+
 def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, check=True, radius=None, road_extra=0.0, own_foot=False, **kw):
     """Adds one item at local (x, z) of `poi` ("" = world). Returns True if placed."""
     c = CLS.get(key, SMALL)
@@ -240,6 +288,9 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
         wx, wz = x, z
     else:
         wx, wz = to_world(poi, x, z)
+    if not (flags & INDOOR) and too_steep(key, wx, wz):
+        stats["rejected"] += 1
+        return False
     if check and not (flags & INDOOR):
         if blocked(wx, wz, r, own=poi, ignore_own_foot=own_foot, road_extra=road_extra, **kw):
             stats["rejected"] += 1
@@ -249,6 +300,11 @@ def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, che
                 if math.hypot(ox - wx, oz - wz) < r + orr:
                     stats["rejected"] += 1
                     return False
+    if c.get("solid") and not (flags & INDOOR) and check:
+        box = c.get("box", (0.0, 0.0, 0.0))
+        if near_door(wx, wz, max(r, 0.5 * max(box[0], box[2])) * s):
+            stats["rejected"] += 1
+            return False
     if key in FLATS and not (flags & INDOOR):
         flags |= FLOAT
         if y == 0.0:
@@ -291,66 +347,153 @@ TOOLS = ["dr/tool_pitchfork", "dr/tool_rake", "dr/tool_spade"]
 TREES = ["sn/common-tree-1", "sn/common-tree-2", "sn/common-tree-3", "sn/common-tree-4", "sn/common-tree-5"]
 
 
+VILLAGE_TREES = []   # [species, wx, wz, yaw, scale] authored trees, consumed by the vegetation scatter
+OUT_TREES = os.path.join(ROOT, "content_src", "world", "out", "village_trees.json")
+GNARLED = ["gnarled-tree-1", "gnarled-tree-2", "gnarled-tree-3", "gnarled-tree-4", "gnarled-tree-5"]
+PINES = ["pine-1", "pine-2", "pine-3", "pine-4", "pine-5"]
+SNAGS = ["dead-tree-1", "dead-tree-2", "dead-tree-3", "dead-tree-4", "dead-tree-5"]
+TREE_R = {"gnarled": 1.6, "orchard": 1.8, "pollard": 1.0, "pine": 1.1, "snag": 1.0}
+
+
+def tree(poi, kind, x, z, rng, scale=None, check=True, radius=None):
+    """Plants one authored tree at (x, z) local to `poi` ("" = world). kind: gnarled, orchard, pollard, pollard-bare, pine, snag."""
+    wx, wz = (x, z) if poi == "" else to_world(poi, x, z)
+    if kind == "gnarled":
+        sp, sc = rng.choice(GNARLED), rng.uniform(0.34, 0.5)
+    elif kind == "orchard":
+        sp, sc = rng.choice(GNARLED), rng.uniform(0.19, 0.25)
+    elif kind in ("pollard", "pollard-bare"):
+        sp, sc = kind, rng.uniform(0.95, 1.35)
+    elif kind == "pine":
+        sp, sc = rng.choice(PINES), rng.uniform(0.8, 1.25)
+    else:
+        sp, sc = rng.choice(SNAGS), rng.uniform(0.75, 1.1)
+    if scale:
+        sc = scale
+    rr = TREE_R.get(kind.split("-")[0], 1.2) * (sc if kind == "gnarled" else 1.0) if radius is None else radius
+    if check:
+        if blocked(wx, wz, rr * 0.6, ignore_nogo=False) or road_margin(wx, wz) < 2.1:
+            stats["rejected"] += 1
+            return False
+        for (ox, oz, orr) in placed.get("world", ()):
+            if math.hypot(ox - wx, oz - wz) < rr + orr:
+                stats["rejected"] += 1
+                return False
+    placed.setdefault("world", []).append((wx, wz, rr))
+    VILLAGE_TREES.append([sp, round(wx, 2), round(wz, 2), round(rng.uniform(0, 6.28), 3), round(sc, 3)])
+    return True
+
+
+def fence_line(poi, x0, z0, x1, z1, rng, key="dr/hurdle", gap_at=None):
+    """A row of 2 m panels from (x0, z0) to (x1, z1) local to poi; `gap_at` (0..1) leaves a gate-wide gap."""
+    length = math.hypot(x1 - x0, z1 - z0)
+    n = max(1, int(length / 2.04))
+    yaw = -math.degrees(math.atan2(z1 - z0, x1 - x0))
+    for i in range(n):
+        t = (i + 0.5) / n
+        if gap_at is not None and abs(t - gap_at) < 0.9 / max(n, 1):
+            continue
+        add(poi, key, x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, yaw + rng.uniform(-2, 2), 1.0, own_foot=True)
+
+
+PLOT_KINDS = ["kitchen", "orchard", "husbandry", "kitchen", "husbandry", "orchard"]
+
+
 def dress_house(poi, idx):
-    w, d, fz, di = HOUSES[poi]
-    r = random.Random(hash(poi) & 0xFFFF if False else sum(ord(ch) * (i + 3) for i, ch in enumerate(poi)))
-    side = 1 if r.random() < 0.5 else -1          # the side of my work yard (the door dressing uses a hash-chosen side)
+    """One plot per house: a fenced yard, a kitchen garden behind, a woodpile at the wall, a worn path from the door,
+    and by the plot's kind an orchard, or hens and a midden. Fewer, placed items; weeds only where the garden meets the fence."""
+    ft = REAL_FEET[poi]
+    fz = DOORS[poi][0][1]
+    cx = (ft["x0"] + ft["x1"]) / 2.0     # the baked building is not centred on its door: every x below is relative to cx
+    w = ft["x1"] - ft["x0"] - 0.6
+    d = fz - (ft["z0"] + 0.3)
+    r = random.Random(sum(ord(ch) * (i + 3) for i, ch in enumerate(poi)))
+    kind = PLOT_KINDS[idx % len(PLOT_KINDS)]
+    side = 1 if r.random() < 0.5 else -1
     hw = w / 2
-    door_x = -hw + 1 + 2 * di
-    # --- front wall: tools leaning, a sack, weeds at the foot
-    for dx in (-1.9, 1.9):
+    door_x = DOORS[poi][0][0] - cx
+    back = fz - d                        # z of the back wall
+    _g = globals()
+    _add, _tree, _fence = _g["add"], _g["tree"], _g["fence_line"]
+
+    def add(p_, key_, x_, *a_, **k_):
+        return _add(p_, key_, x_ + cx, *a_, **k_)
+
+    def tree(p_, kind_, x_, *a_, **k_):
+        return _tree(p_, kind_, x_ + cx, *a_, **k_)
+
+    def fence_line(p_, x0_, z0_, x1_, z1_, *a_, **k_):
+        return _fence(p_, x0_ + cx, z0_, x1_ + cx, z1_, *a_, **k_)
+    fence_x = hw + 3.6
+    depth = 8.5 if kind != "orchard" else 15.0
+    zb = back - depth                    # the back fence
+    zf = fz + 0.6                        # the front corners of the yard
+    # --- the worn path from the door to the lane, tools at the wall, a sack
+    add(poi, "dr/dirt_path", door_x, fz + 0.1, r.uniform(-6, 6), r.uniform(0.9, 1.15), own_foot=True, check=False)
+    for dx in (-1.7, 1.7):
         x = door_x + dx
-        if abs(x) < hw - 0.5 and r.random() < 0.7:
+        if abs(x) < hw - 0.5 and r.random() < 0.6:
             add(poi, r.choice(TOOLS), x, fz + 0.2, 0.0, 1.0, own_foot=True, ignore_nogo=True)
-    if r.random() < 0.6:
-        add(poi, "dr/sack_one", door_x - 1.5 * (1 if r.random() < 0.5 else -1), fz + 0.45, r.uniform(0, 360), own_foot=True, ignore_nogo=True)
-    for k in range(5):
-        x = -hw + 0.4 + (w - 0.8) * r.random()
-        add(poi, r.choice(WEEDS), x, fz + 0.5 + r.random() * 0.25, r.uniform(0, 360), r.uniform(0.35, 0.65), own_foot=True)
-    # --- side yard: wood, a hurdle fence, a trough or a cart
+    if r.random() < 0.5:
+        add(poi, "dr/sack_one", door_x + 1.6 * (1 if r.random() < 0.5 else -1), fz + 0.45, r.uniform(0, 360), own_foot=True, ignore_nogo=True)
+    # --- the fence: both sides and the back, the front left open, a gate gap at the back; low stone wall on some plots
+    key = "dr/low_wall" if idx % 5 == 3 else "dr/hurdle"
+    fence_line(poi, -fence_x, zf, -fence_x, zb, r, key)
+    fence_line(poi, fence_x, zf, fence_x, zb, r, key)
+    fence_line(poi, -fence_x, zb, fence_x, zb, r, key, gap_at=r.choice([0.25, 0.75]))
+    for sx in (-1, 1):
+        fence_line(poi, sx * fence_x, zf, sx * (hw + 1.2), zf, r, key)
+    # --- woodpile against the side wall, sometimes a lean-to shed
     sx = side * (hw + 0.7)
-    wood_z = fz - 1.2
-    add(poi, "dr/firewood_stack_big" if r.random() < 0.35 else "dr/firewood_stack", sx + side * 0.05, wood_z, 90.0 * side, 1.0, own_foot=True)
-    extra = r.choice(["trough", "wheelbarrow", "cart", "hay", "barrels", "logpile", "none"])
-    ex, ez = side * (hw + 2.4), fz - 2.0 - r.random() * 1.5
-    if extra == "trough":
-        add(poi, "dr/trough", ex + side * 0.3, ez + 1.0, 90.0, own_foot=True)
-    elif extra == "wheelbarrow":
-        add(poi, "dr/wheelbarrow", ex, ez + 0.5, r.uniform(0, 360), own_foot=True)
-        add(poi, "dr/straw_patch", ex, ez + 0.5, r.uniform(0, 360), 1.2, own_foot=True)
-    elif extra == "cart":
-        add(poi, "dr/cart_broken", side * (hw + 3.6), fz - d * 0.6, 90.0 + (20 if side > 0 else -20), 1.0, own_foot=True)
-    elif extra == "hay":
-        add(poi, "dr/straw_heap", ex, ez, r.uniform(0, 360), 1.3, own_foot=True)
-        add(poi, "gy/hay-bale", ex + 1.0, ez + 0.7, r.uniform(0, 360), 1.6, own_foot=True)
-    elif extra == "barrels":
-        add(poi, "fp/barrel", ex, ez, 0, 1.0, own_foot=True)
-        add(poi, "fp/barrel", ex + 0.8, ez - 0.2, 0, 1.0, own_foot=True)
-        add(poi, "fp/bucket-wooden-1", ex + 0.4, ez + 0.7, 0, 1.0, own_foot=True)
-    elif extra == "logpile":
-        add(poi, "dr/log_pile", ex + side * 0.5, ez - 0.5, 0.0, 1.0, own_foot=True)
-    # --- mud and straw in front of the door
-    add(poi, "dr/puddle_mud", door_x + r.uniform(-0.8, 0.8) + 2.2 * side, fz + 2.8 + r.random(), r.uniform(0, 360), r.uniform(0.7, 1.3), own_foot=True, ignore_nogo=True)
-    add(poi, "dr/straw_patch", door_x + r.uniform(-1.8, 1.8), fz + 1.6 + r.random() * 1.2, r.uniform(0, 360), r.uniform(0.8, 1.3), own_foot=True, ignore_nogo=True)
-    # --- bushes and weeds at the sides and corners
-    for sgn in (-1, 1):
-        for k in range(2):
-            z = fz - 0.8 - r.random() * (d - 1.2)
-            add(poi, r.choice(BUSHES), sgn * (hw + 0.35 + r.random() * 0.25), z, r.uniform(0, 360), r.uniform(0.45, 0.85), own_foot=True)
+    if r.random() < 0.4:
+        add(poi, "dr/woodshed", side * (hw + 1.9), fz - 2.0, 90.0 * side + 90.0 * (1 if side < 0 else -1), 1.0, own_foot=True)
+    else:
+        add(poi, "dr/firewood_stack_big" if r.random() < 0.35 else "dr/firewood_stack", sx, fz - 1.4, 90.0 * side, 1.0, own_foot=True)
+    # --- kitchen garden behind the house: beds, cabbage rows, bean poles, a stake or two
+    gz = back - 2.2
+    add(poi, "dr/garden_bed", -hw + 1.6, gz, 0.0, 1.0, own_foot=True)
+    add(poi, "dr/garden_bed", -hw + 4.4, gz, 0.0, 1.0, own_foot=True)
+    add(poi, "dr/cabbage_rows", hw - 1.0 - 0.4, gz - 2.6, 0.0, 1.0, own_foot=True)
+    add(poi, "dr/bean_poles", -hw + 2.2, gz - 2.6, r.uniform(-8, 8), 1.0, own_foot=True)
+    if r.random() < 0.5:
+        add(poi, "dr/laundry_line", side * 1.0, gz - 4.6, 0.0, 1.0, own_foot=True)
+    # --- by kind
+    if kind == "husbandry":
+        add(poi, "dr/hen_coop", -side * (hw + 1.6), fz - 1.8, 90.0 * -side, 1.0, own_foot=True)
         for k in range(3):
-            z = fz - 0.5 - r.random() * (d - 1.0)
-            add(poi, r.choice(WEEDS), sgn * (hw + 0.5 + r.random() * 0.4), z, r.uniform(0, 360), r.uniform(0.4, 0.8), own_foot=True)
-    add(poi, "dr/nettles", -side * (hw + 0.7), fz - d - 0.6, r.uniform(0, 360), 1.1, own_foot=True)
-    # --- back garden: beds, a hurdle fence, a tree, sometimes a laundry line
-    bz = fz - d - 2.0
-    for k in range(r.choice([1, 2, 2, 3])):
-        add(poi, "dr/garden_bed", -hw + 1.6 + k * 3.0 - (0 if w > 4 else 0.3), bz - 0.2, 0.0, 1.0, own_foot=True)
-    if r.random() < 0.55:
-        add(poi, "dr/laundry_line", 0.0, bz - 3.6, 0.0, 1.0, own_foot=True)
-    for k in range(-2, 3):
-        add(poi, "dr/hurdle", k * 2.05, bz - 5.2 if r.random() < 2 else bz - 5.2, 0.0, 1.0, own_foot=True)
-    if r.random() < 0.75:
-        add(poi, r.choice(TREES), side * (hw + 0.5) + r.uniform(-1, 1), bz - 2.5 - r.random() * 1.5, r.uniform(0, 360), r.uniform(0.5, 0.75), own_foot=True)
+            add(poi, "dr/droppings" if k else "dr/straw_patch", -side * (hw + 1.6) + r.uniform(-0.8, 0.8), fz - 0.5 + r.uniform(-0.4, 0.8), r.uniform(0, 360), r.uniform(0.9, 1.3), own_foot=True)
+        add(poi, "dr/midden", side * (hw + 2.0), zb + 2.0, r.uniform(0, 360), r.uniform(0.9, 1.2), own_foot=True)
+        add(poi, r.choice(["dr/trough", "dr/wheelbarrow", "gy/hay-bale"]), -side * (hw + 1.8), back + 0.6, r.uniform(0, 360), own_foot=True)
+    elif kind == "orchard":
+        # two staggered rows of old fruit trees behind the garden
+        for row in range(2):
+            for col in range(3):
+                tx = -hw + 1.0 + col * 4.6 + (2.3 if row else 0.0) + r.uniform(-0.6, 0.6)
+                tz = back - 8.2 - row * 4.2 + r.uniform(-0.5, 0.5)
+                tree(poi, "orchard", tx, tz, r)
+        add(poi, "dr/straw_patch", 0.0, back - 9.0, r.uniform(0, 360), 1.3, own_foot=True)
+    else:
+        add(poi, "dr/midden", -side * (hw + 2.2), zb + 2.0, r.uniform(0, 360), 1.0, own_foot=True)
+        add(poi, "fp/barrel", side * (hw + 1.0), back + 0.5, 0.0, 1.0, own_foot=True)
+        add(poi, "fp/bucket-wooden-1", side * (hw + 1.0) + 0.7, back + 0.9, 0.0, 1.0, own_foot=True)
+    # --- trees: a pair or a small grove at one back corner, a pollard at a front corner of some plots
+    corner = side * (fence_x + 2.2)
+    roll = r.random()
+    if roll < 0.35:
+        tree(poi, "pine", corner, zb + 1.0, r); tree(poi, "snag", corner + side * 2.6, zb + 3.2, r)
+    elif roll < 0.6:
+        tree(poi, "gnarled", corner, zb + 2.5, r); tree(poi, "pine", corner + side * 3.0, zb + 0.5, r)
+    elif roll < 0.8:
+        tree(poi, "snag", corner, zb + 2.0, r); tree(poi, "snag", corner - side * 0.6, zb + 5.0, r, scale=0.8)
+    if r.random() < 0.45:
+        tree(poi, r.choice(["pollard", "pollard-bare"]), -side * (fence_x + 1.0), fz + 2.0, r)
+    # --- bushes only where they have a reason: the two fence corners at the lane
+    for sgn in (-1, 1):
+        if r.random() < 0.6:
+            add(poi, r.choice(BUSHES), sgn * (fence_x - 0.7), zf - 0.6, r.uniform(0, 360), r.uniform(0.55, 0.85), own_foot=True)
+    for k in range(3):                  # a few weeds at the wall foot, in a bunch
+        add(poi, r.choice(WEEDS), door_x + 2.6 * side + r.uniform(-0.5, 0.5), fz + 0.5 + r.random() * 0.2, r.uniform(0, 360), r.uniform(0.4, 0.65), own_foot=True, ignore_nogo=True)
+    add(poi, "dr/puddle_mud", door_x + r.uniform(-0.8, 0.8) + 1.4 * side, fz + 3.0 + r.random(), r.uniform(0, 360), r.uniform(0.7, 1.2), own_foot=True, ignore_nogo=True)
     # --- vines up the walls
     if r.random() < 0.7:
         vine = r.choice(["mk/prop-vine1", "mk/prop-vine2", "mk/prop-vine4"])
@@ -424,12 +567,15 @@ def dress_square():
     add(poi, "dr/sacks", -6.2, 13.2, 80.0)
     add(poi, "dr/stile", 0.0, 0.0, 0.0) if False else None
     # weeds and bushes round the rim of the cobble (the splat is cobble to 18 m), nothing in the middle
-    for k in range(70):
-        a = r.uniform(0, 2 * math.pi)
-        rad = r.uniform(18.5, 22.5)
-        x, z = math.cos(a) * rad, math.sin(a) * rad
-        key = r.choice(WEEDS + WEEDS + ["sn/pebble-round-1", "sn/pebble-square-2", "dr/nettles"])
-        add(poi, key, x, z, r.uniform(0, 360), r.uniform(0.35, 0.75))
+    for c in range(6):                       # a handful of weedy corners instead of an even sprinkle
+        ca = r.uniform(0, 2 * math.pi)
+        for k in range(5):
+            a = ca + r.uniform(-0.12, 0.12)
+            rad = r.uniform(18.8, 21.5)
+            x, z = math.cos(a) * rad, math.sin(a) * rad
+            add(poi, r.choice(WEEDS + ["sn/pebble-round-1", "dr/nettles"]), x, z, r.uniform(0, 360), r.uniform(0.4, 0.75))
+    # the square's old trees: a lime pollard by the well side and a gnarled pair at the north-west corner
+    tree(poi, "pollard", -21.5, 7.5, r); tree(poi, "pollard", 22.0, -6.0, r); tree(poi, "gnarled", -24.0, -9.0, r, scale=0.4)
     # a wall-foot weed line in front of the row houses
     for k in range(1, 6):
         pid = "poi_square_row_%d" % k
@@ -464,9 +610,12 @@ def dress_church():
         add(poi, "dr/low_wall", 14.8, 11.0 - 2.0 * k - 1.0, 90.0, 1.0, check=False)
     for k in range(-3, 4):
         add(poi, "dr/low_wall", k * 2.0, -10.5, 0.0, 1.0, check=False)
-    for (x, z, key, sc) in [(-16.5, 10.0, "sn/common-tree-3", 1.45), (16.0, 6.0, "sn/common-tree-4", 1.3), (-17.0, -6.0, "sn/common-tree-1", 1.5),
-                            (17.0, -9.0, "sn/common-tree-5", 1.35), (-5.0, -18.0, "sn/common-tree-2", 1.2)]:
-        add(poi, key, x, z, r.uniform(0, 360), sc, check=False)
+    # old trees at the churchyard: a gnarled yew-like pair west, a lime (pollard) and a snag east, a grove of pines behind
+    tree(poi, "gnarled", -16.8, 9.0, r, scale=0.52, check=False); tree(poi, "pollard", -15.8, 5.2, r, check=False)
+    tree(poi, "gnarled", 16.5, 7.0, r, scale=0.46, check=False); tree(poi, "snag", 17.5, 3.5, r, check=False)
+    tree(poi, "pine", -17.0, -8.0, r, check=False); tree(poi, "pine", -18.5, -11.0, r, check=False); tree(poi, "snag", -15.0, -12.0, r, check=False)
+    tree(poi, "pollard", 16.0, -9.5, r, check=False); tree(poi, "pine", 18.0, -12.5, r, check=False)
+    tree(poi, "pine", -5.0, -19.0, r, check=False); tree(poi, "pine", -2.5, -21.0, r, check=False); tree(poi, "snag", 3.0, -19.5, r, check=False)
     # ivy on the nave walls and the tower
     for z in (-3.0, -7.0, -11.5):
         add(poi, "mk/prop-vine6", 4.35, z, 90.0, 1.0, y=3.4, flags=FLOAT, check=False)
@@ -521,7 +670,7 @@ def dress_smith():
         add(poi, "dr/straw_patch" if k % 2 else "dr/droppings", r.uniform(-7, 7), r.uniform(1, 8), r.uniform(0, 360), r.uniform(1.0, 1.5))
     for k in range(5):
         add(poi, "sn/bush-common", r.choice([-8, 8]) + r.uniform(-1, 1), r.uniform(-8, 6), r.uniform(0, 360), r.uniform(0.7, 1.1))
-    add(poi, "sn/common-tree-4", -9.5, -6.0, 0.0, 1.4)
+    tree(poi, "pine", -9.5, -6.0, r); tree(poi, "snag", -11.5, -4.0, r); tree(poi, "pollard-bare", 9.5, 7.5, r)
 
 
 def dress_herbalist():
@@ -540,8 +689,8 @@ def dress_herbalist():
     for k in range(10):
         add(poi, "sn/bush-common-flowers" if k % 3 == 0 else r.choice(["sn/flower-3-group", "sn/flower-4-group", "sn/plant-7-big"]),
             r.choice([-1, 1]) * r.uniform(8.6, 10.5), r.uniform(-6, 6), r.uniform(0, 360), r.uniform(0.5, 0.9))
-    add(poi, "sn/common-tree-2", -9.0, -5.0, 0.0, 0.7)
-    add(poi, "sn/common-tree-5", 9.5, 2.0, 0.0, 0.65)
+    tree(poi, "gnarled", -9.5, -6.0, r, scale=0.36); tree(poi, "pollard", -8.0, -3.0, r)
+    tree(poi, "pollard-bare", 9.8, 3.0, r)
     add(poi, "dr/firewood_stack", -4.6, -13.4, 180.0, 1.0, own_foot=True)
     add(poi, "dr/hurdle", 3.5, -14.4, 0.0, 1.0, own_foot=True)
     add(poi, "dr/laundry_line", 0.0, -16.0, 0.0, 1.0, own_foot=True)
@@ -571,8 +720,8 @@ def dress_inn_exterior():
         add(poi, "dr/straw_patch", r.uniform(-9, 7), r.uniform(0.8, 8.5), r.uniform(0, 360), r.uniform(1.0, 1.6), ignore_nogo=False)
     for k in range(8):
         add(poi, "dr/droppings" if k % 2 else "dr/crockery_shards", r.uniform(-6, 5), r.uniform(1.0, 5), r.uniform(0, 360), 1.2)
-    for (x, z, key, sc) in [(-11.0, -1.0, "sn/common-tree-2", 1.3), (8.5, -7.0, "sn/common-tree-3", 1.15), (-3.0, -13.0, "sn/common-tree-5", 1.2)]:
-        add(poi, key, x, z, r.uniform(0, 360), sc)
+    tree(poi, "gnarled", -11.0, -1.0, r, scale=0.42); tree(poi, "pine", -13.0, -3.5, r)
+    tree(poi, "pollard", 8.5, 5.0, r); tree(poi, "snag", 9.0, -7.0, r); tree(poi, "pine", -3.0, -13.0, r); tree(poi, "pine", -0.5, -14.5, r)
     for k in range(8):
         add(poi, r.choice(BUSHES + WEEDS), r.uniform(-8, 7), -8.9 - r.random() * 0.6, r.uniform(0, 360), r.uniform(0.5, 0.9))
     for z in (-2.5, -6.0):
@@ -700,9 +849,12 @@ def lane_clutter():
         for i in range(1, len(pts)):
             seg = math.dist(pts[i - 1], pts[i])
             acc += seg
-            if acc < 2.6:
+            if acc < 3.2:
                 continue
             acc = 0.0
+            # clumps: a stretch of verge carries weeds and stones, the next one is clean
+            if hash01(int(pts[i][0] // 9), int(pts[i][1] // 9), 41) < 0.45:
+                continue
             x0, z0 = pts[i]
             if rid == "south_road" and z0 > 135.0:
                 continue
@@ -760,11 +912,13 @@ def road_features():
     add("", "dr/straw_heap", road_x_at(148.0) + 10.5, 148.0, 0.0, 1.4)
     # the crossroads: ex-voto candles and offerings round the cross, fallen things, a cart, a woodpile. (CrossColumn untouched.)
     cx, cz = POIS["poi_crossroads"]["x"], POIS["poi_crossroads"]["z"]
+    # the wayside cross stands at local (4.2, -4.2) (poi_crossroads.tscn): the ex-voto candles at its foot, on the side facing the ruts
+    kx, kz = cx + 4.2, cz - 4.2
     for k in range(7):
-        a = k * 0.9 + 0.3
-        add("", "fp/candle-1" if k % 2 else "dr/tallow_stub", cx + math.cos(a) * 1.7, cz + math.sin(a) * 1.7, 0.0, 1.5, y=0.1, flags=FLOAT, check=False)
-    add("", "dr/rubble", cx + 1.0, cz + 2.0, 20.0, 1.3, check=False)
-    add("", "dr/stain_2", cx + 0.4, cz + 1.4, 0.0, 1.0, check=False)
+        a = math.radians(15 + k * 22.0)
+        add("", "fp/candle-1" if k % 2 else "dr/tallow_stub", kx + math.cos(a) * 1.05, kz + math.sin(a) * 1.05, 0.0, 1.5, y=0.1, flags=FLOAT, check=False)
+    add("", "dr/stain_2", kx + 0.2, kz + 0.9, 0.0, 0.9, check=False)
+    add("", "dr/rubble", cx + 8.0, cz + 6.5, 20.0, 1.3)
     add("", "dr/cart_broken", cx + 9.0, cz - 5.5, 40.0)
     add("", "dr/firewood_stack_big", cx - 9.5, cz - 6.0, 90.0)
     add("", "dr/fallen_log_1", cx - 8.0, cz + 7.0, 20.0, 1.3)
@@ -872,6 +1026,9 @@ def main():
     with open(OUT, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     write_footprints()
+    with open(OUT_TREES, "w") as fh:
+        json.dump({"_comment": "Generated by tools/world/author_dressing.py: authored village trees [species, x, z, yaw, scale]", "trees": VILLAGE_TREES}, fh, separators=(",", ":"))
+    print("authored trees=%d" % len(VILLAGE_TREES))
     print("items=%d rejected=%d meshes=%d groups=%d bytes=%d" % (stats["added"], stats["rejected"], len(meshes), len(groups), os.path.getsize(OUT)))
 
 

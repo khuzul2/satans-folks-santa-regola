@@ -95,6 +95,19 @@ func test_nothing_on_a_road() -> void:
 	assert_true(checked > 2000, "checked %d instances against the roads" % checked)
 
 
+func _authored_keys(recipe: Dictionary) -> Dictionary:
+	var keys: Dictionary = {}
+	var path: String = JsonUtil.get_string(recipe, "authored")
+	if path == "" or not FileAccess.file_exists(path):
+		return keys
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var root: Dictionary = parsed
+	for entry: Variant in JsonUtil.get_array(root, "trees"):
+		var a: Array = entry
+		keys["%s|%.2f|%.2f" % [str(a[0]), JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2])]] = true
+	return keys
+
+
 func test_nothing_inside_a_poi_keep_out() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS_PATH))
 	var root: Dictionary = parsed
@@ -102,6 +115,7 @@ func test_nothing_inside_a_poi_keep_out() -> void:
 	var recipe: Dictionary = recipe_parsed
 	var keep_extra: float = JsonUtil.get_float(recipe, "poi_keepout_extra", 6.0)
 	assert_true(keep_extra >= 4.0, "keep-out margin is set")
+	var authored: Dictionary = _authored_keys(recipe)
 	for entry: Variant in JsonUtil.get_array(root, "pois"):
 		var poi: Dictionary = entry
 		var radius: float = JsonUtil.get_float(poi, "radius")
@@ -112,6 +126,8 @@ func test_nothing_inside_a_poi_keep_out() -> void:
 			var species_info: Dictionary = JsonUtil.get_dict(JsonUtil.get_dict(recipe, "species"), str(it["name"]))
 			if JsonUtil.get_string(species_info, "keepout") == "footprint":
 				continue  # understory dresses the yards; it keeps out of the building footprints instead
+			if authored.has("%s|%.2f|%.2f" % [it["name"], it["x"], it["z"]]):
+				continue  # hand-placed yard trees (author_dressing.py) stand inside the plots on purpose
 			var ix: float = it["x"]
 			var iz: float = it["z"]
 			var d: float = Vector2(ix, iz).distance_to(c)

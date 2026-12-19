@@ -64,13 +64,20 @@ func test_tree_lods_match_the_authored_ranges() -> void:
 	var l1: Array = seen["L1"]
 	var l2: Array = seen["L2"]
 	var l3: Array = seen["L3"]
-	assert_almost(_f(l0[1]), 25.0, 0.01, "LOD0 ends at 25 m")
-	assert_almost(_f(l1[0]), 25.0 - VegetationField.COARSE_BEGIN_SHIFT, 0.01, "LOD1 from 25 m minus the coarse-cell shift (no hole after LOD0)")
-	assert_almost(_f(l1[1]), 60.0, 0.01, "LOD1 to 60 m")
-	assert_almost(_f(l2[0]), 60.0, 0.01, "LOD2 from 60 m (same cells as LOD1)")
-	assert_almost(_f(l2[1]), 110.0, 0.01, "LOD2 to 110 m")
-	assert_almost(_f(l3[0]), 110.0, 0.01, "billboard from 110 m")
-	assert_true(_f(l3[1]) >= 200.0 and _f(l3[1]) <= 300.0, "billboard fades out inside the fog (%s)" % str(l3[1]))
+	# The authored 25 / 60 / 110 m ranges are shortened together by recipe lod_ranges.scale (PM1-R2-V performance pass).
+	var recipe_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VegetationField.RECIPE_PATH))
+	var recipe: Dictionary = recipe_parsed
+	var k: float = JsonUtil.get_float(JsonUtil.get_dict(recipe, "lod_ranges"), "scale", 1.0)
+	assert_true(k > 0.5 and k <= 1.0, "the range scale is sane (%f)" % k)
+	assert_almost(_f(l0[1]), 25.0 * k, 0.01, "LOD0 ends at 25 m x scale")
+	assert_almost(_f(l1[0]), 25.0 * k - VegetationField.COARSE_BEGIN_SHIFT, 0.01, "LOD1 from there minus the coarse-cell shift (no hole after LOD0)")
+	assert_almost(_f(l1[1]), 60.0 * k, 0.01, "LOD1 to 60 m x scale")
+	assert_almost(_f(l2[0]), 60.0 * k, 0.01, "LOD2 from 60 m x scale (same cells as LOD1)")
+	assert_almost(_f(l2[1]), 110.0 * k, 0.01, "LOD2 to 110 m x scale")
+	assert_almost(_f(l3[0]), 110.0 * k, 0.01, "billboard from 110 m x scale")
+	var bb_end: float = JsonUtil.get_float(JsonUtil.get_dict(recipe, "lod_ranges"), "billboard_end", 270.0)
+	assert_almost(_f(l3[1]), bb_end, 0.01, "billboard ends at the recipe's billboard_end")
+	assert_true(bb_end >= 150.0 and bb_end <= 300.0, "billboards hand over to the far forest (150 m) before they end (%s)" % str(bb_end))
 
 
 func test_a_walker_cannot_pass_a_trunk() -> void:

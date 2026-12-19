@@ -32,6 +32,8 @@ func _ready() -> void:
 		"drying_rack": _drying_rack, "wall_pegs": _wall_pegs, "plank_stack": _plank_stack, "grave_mound": _grave_mound,
 		"low_wall": _low_wall, "rubble": _rubble, "cart_broken": _cart_broken, "puddle_mud": _puddle_mud,
 		"nettles": _nettles, "boards_leaning": _boards_leaning,
+		"pollard": _pollard, "pollard_bare": _pollard_bare, "hen_coop": _hen_coop, "midden": _midden, "dirt_path": _dirt_path,
+		"dirt_path_long": _dirt_path_long, "bean_poles": _bean_poles, "cabbage_rows": _cabbage_rows, "woodshed": _woodshed,
 	}
 	var ok: bool = true
 	for key: String in props.keys():
@@ -291,7 +293,7 @@ func flat_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash:
 		ring.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr * squash))
 	for i: int in range(n):
 		var k: int = (i + 1) % n
-		_tri(st, c, ring[k], ring[i])
+		_tri(st, c, ring[i], ring[k])
 
 
 func _save(prop_name: String) -> bool:
@@ -394,11 +396,11 @@ func _fallen_log_b() -> void:
 
 
 func _stump_a() -> void:
-	cyl("mat_bark", Vector3(0.0, 0.0, 0.0), 0.32, 0.26, 0.5, Vector3.ZERO, 9, false, 0.12, 41)
+	cyl("mat_timber", Vector3(0.0, 0.0, 0.0), 0.32, 0.26, 0.5, Vector3.ZERO, 9, false, 0.12, 41)
 	cyl("mat_timber", Vector3(0.0, 0.5, 0.0), 0.26, 0.24, 0.02, Vector3.ZERO, 9, true, 0.1, 41)
 	for i: int in range(4):
 		var a: float = float(i) * 1.7 + 0.4
-		cyl("mat_bark", Vector3(cos(a) * 0.24, 0.0, sin(a) * 0.24), 0.07, 0.03, 0.3, Vector3(sin(a) * 55.0, 0.0, -cos(a) * 55.0), 5)
+		cyl("mat_timber", Vector3(cos(a) * 0.24, 0.0, sin(a) * 0.24), 0.07, 0.03, 0.3, Vector3(sin(a) * 55.0, 0.0, -cos(a) * 55.0), 5)
 
 
 func _stump_b() -> void:
@@ -478,8 +480,10 @@ func _rubble() -> void:
 	for i: int in range(9):
 		var a: float = h01(101, i) * TAU
 		var d: float = sqrt(h01(102, i)) * 0.5
-		blob("mat_rock", Vector3(cos(a) * d, 0.07, sin(a) * d), Vector3(0.1 + 0.1 * h01(103, i), 0.07 + 0.05 * h01(104, i), 0.1 + 0.08 * h01(105, i)),
-				Vector3(0.0, h01(106, i) * 360.0, 0.0), 3, 6, 0.25, i)
+		# boxes, not blobs: the blob mesh has no UVs and the master_world shader drew it black
+		var sz: Vector3 = Vector3(0.16 + 0.16 * h01(103, i), 0.1 + 0.08 * h01(104, i), 0.16 + 0.14 * h01(105, i))
+		box("mat_church_stone" if i % 3 != 0 else "mat_rock", Vector3(cos(a) * d, sz.y * 0.5 - 0.01, sin(a) * d), sz,
+				Vector3((h01(107, i) - 0.5) * 24.0, h01(106, i) * 360.0, (h01(108, i) - 0.5) * 24.0))
 
 
 # ------------------------------------------------------------------------------------------------ farm and yard
@@ -867,3 +871,113 @@ func _nettles() -> void:
 		cyl("mat_leaves", base, 0.008, 0.005, hgt, Vector3((h01(274, i) - 0.5) * 24.0, 0.0, (h01(275, i) - 0.5) * 24.0), 4, false)
 		for k: int in range(3):
 			blob("mat_leaves", base + Vector3(0.0, hgt * (0.35 + 0.25 * float(k)), 0.0), Vector3(0.1, 0.012, 0.07), Vector3(0.0, h01(276, i, k) * 360.0, 12.0), 2, 5, 0.15, i + k)
+
+
+# ------------------------------------------------------------------------------------------------ plots (PM1-R2-V)
+## A pollarded willow or lime: a short fat trunk with a knuckled head and a dozen straight shoots, a few muted leaf clusters.
+func _pollard_tree(seed_v: int, leaves: bool) -> void:
+	cyl("mat_timber", Vector3.ZERO, 0.46, 0.34, 2.1, Vector3(2.0, 0.0, -3.0), 9, false, 0.22, seed_v)
+	blob("mat_timber", Vector3(0.0, 2.2, 0.0), Vector3(0.5, 0.32, 0.5), Vector3.ZERO, 3, 8, 0.25, seed_v + 3)
+	for i: int in range(5):
+		var a: float = float(i) * 1.25 + h01(seed_v, i) * 0.4
+		cyl("mat_timber", Vector3(cos(a) * 0.38, 0.05, sin(a) * 0.38), 0.12, 0.05, 0.9, Vector3(sin(a) * 40.0, 0.0, -cos(a) * 40.0), 5, false)
+	for i: int in range(13):
+		var a2: float = h01(seed_v + 1, i) * TAU
+		var d: float = 0.12 + 0.3 * h01(seed_v + 2, i)
+		var lean: float = 8.0 + 30.0 * h01(seed_v + 3, i)
+		var l: float = 1.4 + 1.2 * h01(seed_v + 4, i)
+		var base: Vector3 = Vector3(cos(a2) * d, 2.3, sin(a2) * d)
+		var rot: Vector3 = Vector3(sin(a2) * lean, 0.0, -cos(a2) * lean)
+		cyl("mat_timber", base, 0.045, 0.02, l, rot, 4, false)
+		if leaves and i % 2 == 0:
+			var tip: Vector3 = base + _basis(rot) * Vector3(0.0, l * 0.85, 0.0)
+			blob("mat_leaves_twist", tip, Vector3(0.36, 0.2, 0.36), Vector3(0.0, h01(seed_v + 5, i) * 360.0, 10.0), 2, 6, 0.3, i)
+
+
+func _pollard() -> void:
+	_pollard_tree(301, true)
+
+
+func _pollard_bare() -> void:
+	_pollard_tree(311, false)
+
+
+## A hen coop: a plank box on four legs under a pitched lid, a ramp and a perch, 1.5 x 0.9 m.
+func _hen_coop() -> void:
+	for sx: float in [-0.65, 0.65]:
+		for sz: float in [-0.32, 0.32]:
+			box("mat_timber", Vector3(sx, 0.2, sz), Vector3(0.07, 0.4, 0.07))
+	box("mat_planks", Vector3(0.0, 0.62, 0.0), Vector3(1.5, 0.44, 0.84))
+	box("mat_planks", Vector3(0.0, 0.93, -0.22), Vector3(1.62, 0.05, 0.62), Vector3(-24.0, 0.0, 0.0))
+	box("mat_planks", Vector3(0.0, 0.93, 0.22), Vector3(1.62, 0.05, 0.62), Vector3(24.0, 0.0, 0.0))
+	box("mat_black", Vector3(0.45, 0.58, 0.425), Vector3(0.26, 0.3, 0.02))
+	box("mat_planks", Vector3(0.45, 0.25, 0.7), Vector3(0.22, 0.02, 0.8), Vector3(-30.0, 0.0, 0.0))
+	for i: int in range(4):
+		box("mat_timber", Vector3(0.45, 0.2 + 0.1 * float(i), 0.52 + 0.17 * float(i)), Vector3(0.22, 0.015, 0.03))
+	box("mat_timber", Vector3(-0.2, 0.2, 0.62), Vector3(0.8, 0.03, 0.03))
+	blob("mat_hay", Vector3(-0.1, 0.02, 0.8), Vector3(0.5, 0.04, 0.3), Vector3.ZERO, 2, 7, 0.3, 17)
+
+
+## A midden: a low heap of rotting straw, dung, shards and bones in a shallow hollow.
+func _midden() -> void:
+	blob("mat_ground_mud", Vector3(0.0, 0.02, 0.0), Vector3(1.5, 0.22, 1.2), Vector3(0.0, 10.0, 0.0), 3, 9, 0.2, 321)
+	blob("mat_bark_dead", Vector3(0.1, 0.18, 0.0), Vector3(1.0, 0.2, 0.8), Vector3.ZERO, 3, 8, 0.3, 322)
+	blob("mat_hay", Vector3(-0.5, 0.26, 0.2), Vector3(0.5, 0.1, 0.4), Vector3.ZERO, 2, 7, 0.3, 323)
+	for i: int in range(9):
+		var a: float = h01(324, i) * TAU
+		var d: float = 0.2 + h01(325, i) * 1.0
+		var key: String = "mat_bone" if i % 3 == 0 else ("mat_clay" if i % 3 == 1 else "mat_planks")
+		box(key, Vector3(cos(a) * d, 0.2, sin(a) * d * 0.8), Vector3(0.14 + 0.1 * h01(326, i), 0.03, 0.05 + 0.05 * h01(327, i)), Vector3(0.0, h01(328, i) * 360.0, (h01(329, i) - 0.5) * 30.0))
+
+
+## Trodden earth from a door to the lane: overlapping ragged ovals, 1.6 m wide, 3 m long (long axis along +Z).
+func _path_strip(len: float, wid: float, seed_v: int) -> void:
+	var n: int = maxi(3, roundi(len / 0.9))
+	for i: int in range(n):
+		var z: float = (float(i) + 0.5) / float(n) * len
+		var w: float = wid * (0.8 + 0.3 * h01(seed_v, i))
+		flat_poly("mat_ground_mud", Vector3((h01(seed_v + 1, i) - 0.5) * 0.3, 0.012 + 0.002 * float(i % 2), z), w * 0.6, 10, seed_v + i, 1.0)
+
+
+func _dirt_path() -> void:
+	_path_strip(3.0, 1.5, 331)
+
+
+func _dirt_path_long() -> void:
+	_path_strip(5.5, 1.4, 341)
+
+
+## Bean poles: three tripods of hazel stakes tied at the top, with a little dead bine.
+func _bean_poles() -> void:
+	for k: int in range(3):
+		var cx: float = (float(k) - 1.0) * 0.85
+		for i: int in range(3):
+			var a: float = float(i) * TAU / 3.0 + 0.3 * float(k)
+			cyl("mat_bark_dead", Vector3(cx + cos(a) * 0.3, 0.0, sin(a) * 0.3), 0.02, 0.012, 1.85, Vector3(sin(a) * 9.0, 0.0, -cos(a) * 9.0).rotated(Vector3.UP, 0.0), 4, false)
+		blob("mat_leaves", Vector3(cx, 0.8, 0.0), Vector3(0.18, 0.5, 0.18), Vector3.ZERO, 3, 6, 0.3, 350 + k)
+
+
+## Four cabbage rows with a leek row, flat on the ground, no frame (a kitchen-garden field).
+func _cabbage_rows() -> void:
+	flat_poly("mat_ground_mud", Vector3(0.0, 0.01, 0.0), 1.9, 14, 361, 0.6)
+	for r: int in range(4):
+		for c: int in range(6):
+			var x: float = -1.2 + 0.48 * float(c) + 0.04 * h01(362, r, c)
+			var z: float = -0.7 + 0.46 * float(r)
+			if r == 3:
+				cyl("mat_leaves", Vector3(x, 0.0, z), 0.015, 0.05, 0.42, Vector3((h01(363, r, c) - 0.5) * 20.0, 0.0, (h01(364, r, c) - 0.5) * 20.0), 5, false)
+			else:
+				blob("mat_leaves", Vector3(x, 0.14, z), Vector3(0.17, 0.12, 0.17), Vector3.ZERO, 3, 7, 0.2, r * 7 + c)
+
+
+## A lean-to woodshed: two posts, a sloped board roof, a stack of split logs under it, 2.6 x 1.2 m.
+func _woodshed() -> void:
+	for sx: float in [-1.25, 1.25]:
+		box("mat_timber", Vector3(sx, 0.9, 0.5), Vector3(0.1, 1.8, 0.1))
+		box("mat_timber", Vector3(sx, 0.7, -0.5), Vector3(0.1, 1.4, 0.1))
+	box("mat_planks", Vector3(0.0, 1.62, 0.0), Vector3(2.9, 0.05, 1.4), Vector3(-17.0, 0.0, 0.0))
+	box("mat_planks", Vector3(0.0, 0.7, -0.62), Vector3(2.5, 1.2, 0.04))
+	for r: int in range(5):
+		for c: int in range(12):
+			var x: float = -1.12 + 0.2 * float(c)
+			cyl("mat_timber" if h01(371, r, c) < 0.5 else "mat_bark_dead", Vector3(x, 0.08 + 0.17 * float(r), -0.3), 0.075, 0.075, 0.55, Vector3(90.0, 0.0, 0.0), 6, true)
