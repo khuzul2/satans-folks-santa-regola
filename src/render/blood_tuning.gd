@@ -90,6 +90,10 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var jet_scale_min: float = 0.012
 @export var jet_scale_max: float = 0.02
 @export var reduced_gore_scale: float = 0.4          # reduced gore: severity is multiplied by this (fewer droplets), darker, no jets
+@export var pool_radius_max_m: float = 0.9             # BloodFx.pool(): the largest radius asked for is clamped to this
+@export var pool_rim_probe: float = 0.8                # the ground is probed at this fraction of the pool radius, four ways round
+@export var pool_rim_slack_m: float = 0.15             # a probe that lands more than this above the pool plane hit a body or a crate: ignored
+@export var pool_lift_max_m: float = 0.08              # the whole pool rides at most this far above the surface so bumps never poke through
 @export var pool_grow_s: float = 4.0                  # a pool under a corpse grows from a spot to full size over this long (3-5 s)
 @export var splash_elong_max: float = 2.6              # a droplet landing at a slant makes a splash this much longer than wide
 @export var burst_pool: int = 8
@@ -103,7 +107,10 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 # ---- wounds on skin and cloth (BloodFx.stain_at, master_skin splats)
 @export var splat_radius_min_m: float = 0.03           # a light hit
 @export var splat_radius_max_m: float = 0.1            # a heavy one (amount 1.0)
-@export var splat_mesh_frac: float = 0.3                # a wound is at most this fraction of the mesh's longest side across
+@export var splat_mesh_frac: float = 0.1                # a wound is at most this fraction of the mesh's longest side across (its spatter and soak reach 2.6x)
+@export var splat_tall_mesh_m: float = 1.0              # a mesh at least this tall is a whole body (head, hood and hair are part of it)
+@export var splat_head_zone: float = 0.82               # wounds above this fraction of a body mesh's height are on the head
+@export var splat_head_radius_m: float = 0.03           # a head wound is at most this big: a patch on the hood, not a soak
 @export var splat_reach_m: float = 0.05                 # a mesh takes a splat when the point is within this of its bounds
 @export var splat_merge_m: float = 0.05                # a new wound this close to an old one feeds it instead of taking a slot
 @export var splat_run_s: float = 25.0                  # the run-down keeps lengthening for this long
