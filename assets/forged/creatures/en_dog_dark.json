@@ -19,7 +19,7 @@
     ]
   },
   "budget_triangles": 2000,
-  "bytes": 544744,
+  "bytes": 610308,
   "clips": {
     "Attack": {
       "frames": 28,
@@ -82,7 +82,7 @@
   "file": "assets/forged/creatures/en_dog_dark.glb",
   "fps": 24,
   "id": "en_dog_dark",
-  "material_note": "flat PBR placeholders named cr_*; swap for master_skin when RENDER lands it",
+  "material_note": "slots cr_* are replaced by master_skin materials in the .glb.import remap (content_src/materials/skin_materials.json); UV2 = segment 0 + wear mask",
   "materials": [
     "cr_dog_dark_fur",
     "cr_dog_nose",
@@ -92,6 +92,13 @@
     "cr_dog_pupil"
   ],
   "scale_applied": 0.25765,
+  "skin_prep": {
+    "double_sided_faces_duplicated": 0,
+    "uv_layers": [
+      "Float2",
+      "UV2"
+    ]
+  },
   "source": "assets/library/quaternius-animated-animals/models/animals/quaternius-animated-animals/lowpoly_animal_quaternius-animated-animals_shiba-inu_rigged-animated.glb",
   "triangles": 1950,
   "units": "metres, Y up, forward -Z (Godot), origin at the feet",
