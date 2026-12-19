@@ -4,7 +4,7 @@ Writes content_src/world/out/height.r32: 1025 x 1025 little-endian float32,
 row-major with rows running along +Z. Sample (i, j) is the height at
 x = -512 + i, z = -512 + j (metres). The origin (the well) is at height 0.
 
-Also writes out/backdrop.r32 (257 x 257 floats, 16 m spacing, x and z from -2048 to 2048) and
+Also writes out/backdrop.r32 (513 x 513 floats, 8 m spacing, x and z from -2048 to 2048) and
 out/backdrop_col.png (the vertex colours of the far mountains): the same natural terrain function
 continued beyond the slice, so the mountain ring meets the built valley walls without a seam
 (tools/world/build_terrain.gd turns them into the far meshes).
@@ -36,8 +36,8 @@ AXIS = np.arange(N, dtype=np.float64) + ORIGIN
 XX, ZZ = np.meshgrid(AXIS, AXIS)  # ZZ[j, i] = z of row j
 
 BACK_HALF = 2048.0
-BACK_STEP = 16.0
-BACK_N = int(2 * BACK_HALF / BACK_STEP) + 1  # 257
+BACK_STEP = 8.0
+BACK_N = int(2 * BACK_HALF / BACK_STEP) + 1  # 513
 
 
 def smoothstep(e0, e1, x):
@@ -188,6 +188,36 @@ def natural_height(X, Z, with_parts=False):
     if with_parts:
         return h, dp
     return h
+
+
+def village_relief(X, Z):
+    """Micro-relief of the village basin (R2-T): plot terraces, hummocks and a few hollows, within ~150 m of the
+    square, faded out on the walls. Added to the natural land before the pads and roads are stamped, so every
+    building pad and every road grade is still set afterwards."""
+    X = np.asarray(X, dtype=np.float64)
+    Z = np.asarray(Z, dtype=np.float64)
+    r = np.hypot(X - 10.0, Z - 25.0)
+    m = 1.0 - smoothstep(105.0, 165.0, r)
+    # The square and the churchyard stay level: their pads read the ground round them, and the church steps are fixed.
+    m = m * smoothstep(40.0, 58.0, np.hypot(X, Z)) * smoothstep(22.0, 38.0, np.hypot(X, Z + 38.0))
+    # Terraces: the shelf steps down south in irregular plot steps (a riser of 0.5..1.6 m, treads that lean back).
+    warp = 22.0 * fbm(SEED + 31, X, Z, 46.0, 2)
+    t = (Z + warp + 0.18 * X) / 19.0
+    f = t - np.floor(t)
+    saw = f - smoothstep(0.55, 1.0, f)                  # tread rising, then a quick riser
+    patch = smoothstep(-0.30, 0.15, fbm(SEED + 32, X, Z, 38.0, 2))     # terraces only on some plots
+    amp = 1.0 + 0.6 * fbm(SEED + 33, X, Z, 30.0, 2)
+    terr = 1.7 * (saw - 0.5) * amp * patch              # treads level out the fall of the shelf, risers drop
+    # Hummocks and furrows between the plots.
+    hum = 0.85 * fbm(SEED + 34, X, Z, 15.0, 3) + 0.45 * fbm(SEED + 35, X, Z, 6.5, 2)
+    # Two gentle hollows and a rise.
+    shape = 0.0
+    for (cx, cz, rad, dep) in ((38.0, 36.0, 15.0, -1.9), (-34.0, 100.0, 17.0, -2.2), (-52.0, -34.0, 12.0, -1.4),
+                               (66.0, 92.0, 14.0, 1.6)):
+        shape = shape + dep * np.exp(-((X - cx) ** 2 + (Z - cz) ** 2) / (2.0 * (rad * 0.5) ** 2))
+    dp = floor_distance(X, Z)
+    m = m * (1.0 - 0.85 * np.exp(-((X - 20.0) ** 2 + (Z + 44.0) ** 2) / (2.0 * 17.0 ** 2)))  # the rectory lane stays gentle
+    return (terr + hum + shape) * m * (1.0 - smoothstep(0.0, 30.0, dp))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -399,6 +429,49 @@ def stamp_road(h, road, masks, fixed=None):
     core = 1.0 - smoothstep(half, half + 1.5, dist)
     np.maximum(masks["road"], core, out=masks["road"])
     np.maximum(masks["road_wide"], w, out=masks["road_wide"])
+    return dist
+
+
+def village_verges(h, road, dist, masks, others):
+    """Ditch and raised verge along the village lanes, and a deeper cut where the south road enters the village:
+    the surface of the road itself is not touched (grades stay as stamped), only the ground beside it."""
+    half = road["width"] / 2.0
+    if road["id"] == "south_road":
+        # Cut deepens towards the gate (z 118) and stays until the square apron.
+        zmask = smoothstep(190.0, 140.0, ZZ) * smoothstep(30.0, 52.0, ZZ)
+        bank, ditch = 1.0, 0.30
+    elif road["id"].startswith("lane_"):
+        zmask = np.ones_like(h)
+        bank, ditch = 0.45, 0.22
+    else:
+        return
+    n = 0.65 + 0.7 * (value_noise(SEED + 41, XX, ZZ, 9.0) )
+    free = (1.0 - np.clip(masks["poi"] * 1.3, 0.0, 1.0)) * smoothstep(19.0, 27.0, np.hypot(XX, ZZ))
+    gutter = smoothstep(half + 0.3, half + 1.3, dist) * (1.0 - smoothstep(half + 1.5, half + 3.0, dist))
+    verge = smoothstep(half + 1.6, half + 4.2, dist) * (1.0 - smoothstep(half + 4.8, half + 9.0, dist))
+    for od, ohalf in others:
+        free = free * smoothstep(ohalf + 0.3, ohalf + 3.0, od)
+    h += (verge * bank * n - gutter * ditch) * zmask * free
+
+
+def ease_steep(h, masks):
+    """Relief + pad blends can meet in a bank steeper than the navigation agent climbs (45 deg): ease any slope over
+    ~36 deg in the village (not on roads, not on the wall of the valley) by a few passes of local averaging."""
+    r = np.hypot(XX - 10.0, ZZ - 25.0)
+    zone = (1.0 - smoothstep(110.0, 160.0, r)) * (1.0 - np.clip(masks["road"] * 2.0, 0.0, 1.0))
+    for _ in range(14):
+        gz, gx = np.gradient(h)
+        slope = np.degrees(np.arctan(np.hypot(gx, gz)))
+        bad = smoothstep(33.0, 41.0, slope)
+        bad = np.maximum(bad, np.roll(bad, 1, 0) * 0.7)
+        bad = np.maximum(bad, np.roll(bad, -1, 0) * 0.7)
+        bad = np.maximum(bad, np.roll(bad, 1, 1) * 0.7)
+        bad = np.maximum(bad, np.roll(bad, -1, 1) * 0.7)
+        if float((bad * zone).max()) < 0.05:
+            break
+        pad = np.pad(h, 1, mode="edge")
+        avg = (pad[:-2, 1:-1] + pad[2:, 1:-1] + pad[1:-1, :-2] + pad[1:-1, 2:] + 4.0 * h) / 8.0
+        h += (avg - h) * bad * zone * 0.8
 
 
 def generate():
@@ -406,6 +479,15 @@ def generate():
     roads = load_json("roads.json")["roads"]
     feet = load_feet()
     h, dp = natural_height(XX, ZZ, with_parts=True)
+    # Relief stays off the ground just round every building (its yard is level): it starts ~12 m from the footprint.
+    yard = np.ones_like(h)
+    for poi in pois:
+        foot = feet.get(poi["id"])
+        if foot is None or poi["id"] in ("poi_square", "poi_crossroads"):
+            continue
+        sd = rotated_rect_sd(XX, ZZ, poi["x"], poi["z"], float(poi.get("yaw", 0.0)), foot, PAD_MARGIN.get(poi["type"], 2.0))
+        np.minimum(yard, smoothstep(2.0, 13.0, sd), out=yard)
+    h = h + village_relief(XX, ZZ) * yard
     # Streams cut a gully into the finished terrain; the road ford is stamped later.
     carve_stream(h, [(-120, -128), (-112, -40), (-108, 40), (-112, 120), (-102, 200), (-108, 262)], 3.5, 2.6)
     carve_stream(h, [(200, -128), (168, -20), (150, 70), (154, 150), (150, 232), (162, 300)], 3.5, 2.6)
@@ -427,8 +509,13 @@ def generate():
     keep = []
     for poi in sorted(pois, key=lambda p: 0 if p["id"] == "poi_square" else 1):
         stamp_poi(h, h0, poi, feet, masks, levels.get(poi["id"]), keep)
+    dists = {}
     for road in roads:
-        stamp_road(h, road, masks, fixed.get(road["id"]))
+        dists[road["id"]] = stamp_road(h, road, masks, fixed.get(road["id"]))
+    for road in roads:
+        village_verges(h, road, dists[road["id"]], masks,
+                       [(dists[o["id"]], o["width"] / 2.0) for o in roads if o["id"] != road["id"]])
+    ease_steep(h, masks)
     # Last word: the ground under every footprint is its pad again, whatever a lane or a shoulder did to it.
     for (x, z, yaw, foot, target) in keep:
         m = int(max(abs(foot["x0"]), abs(foot["x1"]), abs(foot["z0"]), abs(foot["z1"])) * 1.5 + 6)
@@ -451,34 +538,51 @@ def write_preview(h, path):
     Image.fromarray((img * 255).astype(np.uint8)).save(path)
 
 
+VIEW_EYE = (0.0, 20.0, 6.0)  # the village centre (x, z, eye height): the far mountains never rise more than ~26 deg here
+BACK_MAX_ELEV = math.radians(23.0)
+
+
 def backdrop():
-    """The far mountains: natural terrain on a coarse grid, plus per-vertex colours."""
+    """The far mountains: natural terrain on a coarse grid with ragged crests and spurs, lowered so that nothing
+    reads overhead from inside the village (R2-T), plus per-vertex masks (R forest, G snow, B steep rock)."""
     from PIL import Image
     ax = np.arange(BACK_N) * BACK_STEP - BACK_HALF
     X, Z = np.meshgrid(ax, ax)
     h, dp = natural_height(X, Z, with_parts=True)
     h = h - float(natural_height(np.array([0.0]), np.array([0.0]))[0])  # same anchor as the well
-    gz, gx = np.gradient(h, BACK_STEP)
+    h_nat = h.copy()
+    slice_d = np.minimum.reduce([rect_sd(X, Z, (r[0] + r[2]) * 0.5, (r[1] + r[3]) * 0.5, (r[2] - r[0]) * 0.5, (r[3] - r[1]) * 0.5)
+                                 for r in BUILT_RECTS])
+    # Never overhead: the elevation angle seen from the village is squeezed to a soft ceiling (identity for gentle ground,
+    # so the slice walls join without a seam; the squeeze fades in from the slice edge outwards).
+    ex, ez, eh = VIEW_EYE
+    dist = np.maximum(np.hypot(X - ex, Z - ez), 1.0)
+    elev = (h - eh) / dist
+    emax = math.tan(BACK_MAX_ELEV)
+    pos = np.maximum(elev, 0.0)
+    squeezed = np.where(elev > 0.0, pos / (1.0 + (pos / emax) ** 3) ** (1.0 / 3.0), elev)
+    w = smoothstep(0.0, 110.0, slice_d)
+    h = eh + (elev * (1.0 - w) + squeezed * w) * dist
+    # Ragged crests: with the ceiling, the silhouette is broken by noise measured in degrees of elevation (so it reads
+    # the same at every distance): crest wobble, spurs running down the flanks, and a few notches.
+    far = smoothstep(100.0, 400.0, slice_d)
+    ridged = (1.0 - np.abs(fbm(SEED + 63, X, Z, 170.0, 3))) ** 3
+    crest = 0.55 * fbm(SEED + 61, X, Z, 120.0, 4) + 0.45 * fbm(SEED + 62, X, Z, 44.0, 3)
+    notch = -(1.0 - np.abs(fbm(SEED + 64, X, Z, 75.0, 3))) ** 6
+    high = smoothstep(0.08, 0.30, elev)  # only where there is a mountain to carve
+    h = h + dist * 0.05 * (crest + 0.9 * ridged + 0.8 * notch) * far * high
+    gz, gx = np.gradient(h_nat, BACK_STEP)   # the masks follow the natural land, not the squeezed one
     slope = np.degrees(np.arctan(np.hypot(gx, gz)))
     n_big = fbm(SEED + 21, X, Z, 90.0, 3)
     n_small = fbm(SEED + 22, X, Z, 28.0, 2)
     tree_line = 760.0 + 110.0 * n_big
     rock_line = 1020.0 + 100.0 * n_small
-    forest = 1.0 - smoothstep(tree_line - 90.0, tree_line + 40.0, h)
-    forest *= 1.0 - smoothstep(56.0, 70.0, slope + 6.0 * n_small)
+    forest = 1.0 - smoothstep(tree_line - 90.0, tree_line + 40.0, h_nat)
+    forest *= 1.0 - smoothstep(30.0, 44.0, slope + 4.0 * n_small)
     forest *= smoothstep(-5.0, 18.0, dp)
-    snow = smoothstep(rock_line, rock_line + 160.0, h + 40.0 * n_small) * (1.0 - smoothstep(52.0, 70.0, slope))
-    c_forest = np.array([0.036, 0.052, 0.034])
-    c_forest2 = np.array([0.060, 0.070, 0.036])
-    c_scree = np.array([0.10, 0.098, 0.09])
-    c_rock = np.array([0.16, 0.152, 0.145])
-    c_snow = np.array([0.74, 0.77, 0.82])
-    canopy = c_forest[None, None, :] * (0.7 + 0.5 * (n_small[..., None] * 0.5 + 0.5)) \
-        + c_forest2[None, None, :] * (0.35 * np.clip(n_big[..., None], 0, 1))
-    rock = c_scree[None, None, :] * (1.0 - smoothstep(30.0, 50.0, slope))[..., None] \
-        + c_rock[None, None, :] * smoothstep(30.0, 50.0, slope)[..., None]
-    col = rock * (1.0 - forest[..., None]) + canopy * forest[..., None]
-    col = col * (1.0 - snow[..., None]) + c_snow[None, None, :] * snow[..., None]
+    snow = smoothstep(rock_line - 80.0, rock_line + 120.0, h_nat + 40.0 * n_small) * (1.0 - smoothstep(34.0, 48.0, slope))
+    rock = smoothstep(24.0, 40.0, slope)
+    col = np.stack([forest, snow, rock], axis=-1)
     col = np.clip(col, 0.0, 1.0)
     return h.astype(np.float32), (col * 255.0 + 0.5).astype(np.uint8), Image
 

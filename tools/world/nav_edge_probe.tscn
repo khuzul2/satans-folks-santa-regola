@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/world/nav_edge_probe.gd" id="1"]
+
+[node name="NavEdgeProbe" type="Node"]
+script = ExtResource("1")

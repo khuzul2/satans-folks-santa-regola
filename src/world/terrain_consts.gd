@@ -21,6 +21,9 @@ const STREAM_LOAD_RADIUS: float = 192.0
 const STREAM_UNLOAD_RADIUS: float = 256.0
 const STREAM_BUDGET_USEC: int = 2000  # node work per frame
 const ARRIVAL_POINT: Vector3 = Vector3(0.0, 0.0, 470.0)
+## Navigation: scale of the map's edge-merge rasterizer cell. The engine default (0.1 here) is so fine that the border
+## polygons of the baked chunks report "Navigation region synchronization had N edge error(s)"; 1.0 cuts them by 5x.
+const NAV_MERGE_CELL_SCALE: float = 1.0
 
 ## Chunks of the slice: ix 6-11 x iz 6-12 plus the arrival road ix 7-8 x iz 13-15 (48 chunks).
 static func slice_chunks() -> Array[Vector2i]:
@@ -45,3 +48,9 @@ static func chunk_origin(ix: int, iz: int) -> Vector3:
 ## The village chunks (ix 6-9, iz 7-9) never unload.
 static func is_village(ix: int, iz: int) -> bool:
 	return ix >= 6 and ix <= 9 and iz >= 7 and iz <= 9
+
+
+## Sets the merge tolerance of the world's navigation map (call from the node that owns the world; idempotent).
+static func tune_nav_map(world: World3D) -> void:
+	if world != null:
+		NavigationServer3D.map_set_merge_rasterizer_cell_scale(world.navigation_map, NAV_MERGE_CELL_SCALE)
