@@ -20,6 +20,11 @@ const WEAPON_LAYER: int = 1 << 12
 const DEFAULT_HAND: StringName = &"r"
 const OFF_HAND: StringName = &"l"
 
+## Kit materials are made once and kept. A weapon drawn and put away within one frame (the loadout equips twice at the start)
+## would otherwise free its fresh materials while the renderer still has an instance update queued for them, and the engine
+## logs `Parameter "material" is null` (material_casts_shadows) once per surface.
+static var _kit_cache: Dictionary[String, Material] = {}
+
 var feel: CombatFeel
 var arms: FpArms
 var anchor: Node3D                 # the grip frame of the weapon, in this node's space (the camera's)
@@ -79,8 +84,10 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	anchor.add_child(model)
 	grip_main = model.get_node_or_null("grip_main") as Node3D
 	grip_off = model.get_node_or_null("grip_off") as Node3D
-	if grip_main != null:
-		model.position = -grip_main.position
+	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
+	model.scale = Vector3.ONE * scale_up
+	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
+	model.position = (-grip_main.position if grip_main != null else Vector3.ZERO) + Vector3(0.0, slide, 0.0)
 	_dress(model)
 	var bounds: AABB = _mesh_bounds(model)
 	sweep = WeaponSweep.for_bounds(bounds, feel)
@@ -153,6 +160,9 @@ func _kit(file: String) -> Material:
 ## cut-out; in hand it must catch the flame: warmer, a lighter steel with a tight highlight and dark grime in the crevices,
 ## wood with a worn grain. Object-space triplanar: the weapon moves, the weave and the grime must not swim over it.
 static func make_kit(file: String, metallic_mult: float) -> Material:
+	var key: String = "%s|%.4f" % [file, metallic_mult]
+	if _kit_cache.has(key):
+		return _kit_cache[key]
 	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
 	var tint: Variant = m.get_shader_parameter(&"tint")
 	var steel: bool = file == "mat_iron.tres"
@@ -174,6 +184,7 @@ static func make_kit(file: String, metallic_mult: float) -> Material:
 		m.set_shader_parameter(&"rough_floor", 0.05)
 		m.set_shader_parameter(&"grime_amount", 0.55)
 		m.set_shader_parameter(&"normal_scale", 0.55)
+	_kit_cache[key] = m
 	return m
 
 
@@ -216,33 +227,49 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 ## The grips never go further from their shoulders than the arms reach: the weapon follows the hands. With two hands
 ## the weapon is shifted until both are in reach (a few rounds are enough).
 func _fit_reach(tf: Transform3D) -> void:
+	anchor.transform = fit_pose(tf)
+
+
+## `tf` (the grip frame in camera space) as the arms can hold it.
+func fit_pose(tf: Transform3D) -> Transform3D:
 	var two: bool = weapon != null and weapon.hands >= 2 and grip_off != null
+	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
+	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
+	var k: float = feel.arms_scale * feel.reach_margin * 0.97
+	return fit_grip(tf, _shoulder_cam(DEFAULT_HAND), (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_grip_local() if two else Vector3.ZERO, two)
+
+
+## The grip frame `tf` (camera space) moved until the main hand (at its origin) and, with `two`, the off hand (`off_local` in the
+## frame) are within each arm's `limit` of its shoulder (a few rounds are enough). Static so that PlayerCombat.strike_reach and the
+## content builder see the same limit the rig applies.
+static func fit_grip(tf: Transform3D, shoulder_main: Vector3, limit_main: float, shoulder_off: Vector3, limit_off: float,
+		off_local: Vector3, two: bool) -> Transform3D:
+	var out: Transform3D = tf
 	for round_index: int in range(4):
 		var moved: bool = false
-		var pairs: Array = [[DEFAULT_HAND, Vector3.ZERO]]
+		var d: Vector3 = out.origin - shoulder_main
+		if d.length() > limit_main:
+			out.origin = shoulder_main + d.normalized() * limit_main
+			moved = true
 		if two:
-			pairs.append([OFF_HAND, tf.basis * (grip_off.position + model.position)])
-		for pair: Array in pairs:
-			var s: StringName = pair[0]
-			var offset: Vector3 = pair[1]
-			var a: FpArms.ArmSide = arms.sides[s]
-			var limit: float = (a.upper_len + a.lower_len) * feel.arms_scale * feel.reach_margin * 0.97
-			var d: Vector3 = tf.origin + offset - _shoulder_cam(s)
-			if d.length() > limit:
-				tf.origin = _shoulder_cam(s) + d.normalized() * limit - offset
+			var offset: Vector3 = out.basis * off_local
+			var e: Vector3 = out.origin + offset - shoulder_off
+			if e.length() > limit_off:
+				out.origin = shoulder_off + e.normalized() * limit_off - offset
 				moved = true
 		if not moved:
 			break
-	anchor.transform = tf
+	return out
 
 
 ## The off-hand grip of a two-handed weapon in the anchor's space: on the shaft, at least feel.two_hand_span_m forward of the main
 ## hand, so that the left hand leads and the two hands do not touch (the forged marker of the pitchfork is 17 cm away).
 func off_grip_local() -> Vector3:
-	var off: Vector3 = grip_off.position
+	var off: Vector3 = model.transform * grip_off.position
 	if not weapon.move_ids.is_empty():                 # a melee pole (the ranged weapons place their own off hand)
-		off.y = maxf(off.y, feel.two_hand_span_m)
-	return off + model.position
+		off.y = feel.two_hand_span_m                     # always this far forward of the main hand, however far the hand slid down the shaft
+	return off
 
 
 func _shoulder_cam(s: StringName) -> Vector3:

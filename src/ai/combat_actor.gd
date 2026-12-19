@@ -112,6 +112,9 @@ func _ready() -> void:
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
 	skeleton = _find_skeleton(self)
+	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
+	if cutter != null and skeleton != null:
+		cutter.bind_auto()                              # the body may have just been swapped (variants): bind to the one worn
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
 	var is_wolf: bool = archetype.brain == ArchetypeDef.BrainKind.WOLF
