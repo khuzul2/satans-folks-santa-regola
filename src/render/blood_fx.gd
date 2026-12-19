@@ -5,6 +5,7 @@ extends Node3D
 ##   BloodFx.spawn_hit(position, normal, severity, kind)   hit particles (spurt, mist, drip) and, a moment later, decals
 ##                                                          where the droplets land on the ground and walls
 ##   BloodFx.stain(target, amount)                          blood on skin, clothes and weapons (blood_amount, fresh)
+##   BloodFx.stain_at(target, world_pos, amount)            a wound: blood gathers at that point (up to 4 splats per mesh) and runs down
 ##   BloodFx.spray(attach, local_pos, local_dir, seconds)   a stump spraying for `seconds` (Ire cuts: 3 s)
 ##   BloodFx.pool(position, radius)                         a pool under a body (one big decal on the ground below)
 ##   BloodFx.wash(target, amount)                           takes blood off a target (a bucket, a river)
@@ -25,6 +26,9 @@ const MIST_NODE_AMOUNT: int = 40
 const DRIP_NODE_AMOUNT: int = 8
 const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
+const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
+const WOUND_AGE_UNIFORM: StringName = &"wound_age"
+const MAX_SPLATS: int = 4
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 
@@ -99,6 +103,14 @@ static func stain(target: Node, amount: float) -> void:
 	var fx: BloodFx = _auto()
 	if fx != null:
 		fx.stain_target(target, amount)
+
+
+## A wound at `world_pos`: adds `amount` of fresh blood like stain(), and a splat there that runs down and spatters around
+## (master_skin only; other shaders just take the amount). Without stain_at a body only freckles, however much stain() adds.
+static func stain_at(target: Node, world_pos: Vector3, amount: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null:
+		fx.stain_target_at(target, world_pos, amount)
 
 
 ## Takes `amount` of blood off every mesh under `target` (1.0 = all).
@@ -178,15 +190,21 @@ func _build_decals() -> void:
 
 
 func _build_bursts() -> void:
-	var spurt_mesh: SphereMesh = SphereMesh.new()
-	spurt_mesh.radius = 0.5
-	spurt_mesh.height = 1.0
-	spurt_mesh.radial_segments = 6
-	spurt_mesh.rings = 3
+	# a droplet is a thin streak along its velocity (align_y), dark red and matte: no specular, no emission, so a lantern or the
+	# sun cannot make it glow or shine
+	var spurt_mesh: CylinderMesh = CylinderMesh.new()
+	spurt_mesh.top_radius = 0.3
+	spurt_mesh.bottom_radius = 0.3
+	spurt_mesh.height = 0.6 * tuning.droplet_streak
+	spurt_mesh.radial_segments = 5
+	spurt_mesh.rings = 1
+	spurt_mesh.cap_top = false
+	spurt_mesh.cap_bottom = false
 	var spurt_mat: StandardMaterial3D = StandardMaterial3D.new()
-	spurt_mat.albedo_color = Color(0.2, 0.011, 0.015)
-	spurt_mat.roughness = 0.35
-	spurt_mat.metallic_specular = 0.9
+	spurt_mat.albedo_color = Color(0.26, 0.008, 0.012)
+	spurt_mat.roughness = 1.0
+	spurt_mat.metallic_specular = 0.0
+	spurt_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	spurt_mesh.material = spurt_mat
 	var mist_mesh: QuadMesh = QuadMesh.new()
 	mist_mesh.size = Vector2.ONE
@@ -196,7 +214,8 @@ func _build_bursts() -> void:
 	mist_mat.particles_anim_h_frames = 1
 	mist_mat.particles_anim_v_frames = 1
 	mist_mat.vertex_color_use_as_albedo = true
-	mist_mat.albedo_color = Color(0.1, 0.011, 0.015, 1.0)
+	mist_mat.albedo_color = Color(0.06, 0.006, 0.009, 0.8)   # a soft dark puff
+	mist_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mist_mat.roughness = 1.0
 	mist_mat.albedo_texture = _soft_dot()
 	mist_mesh.material = mist_mat
@@ -207,9 +226,9 @@ func _build_bursts() -> void:
 		var root: Node3D = Node3D.new()
 		root.name = "Burst%d" % i
 		add_child(root)
-		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, 0.7, spurt_proc, spurt_mesh))
-		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, 0.55, mist_proc, mist_mesh))
-		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, 2.2, drip_proc, spurt_mesh))
+		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, tuning.spurt_life_s, spurt_proc, spurt_mesh))
+		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, tuning.mist_life_s, mist_proc, mist_mesh))
+		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, tuning.drip_life_s, drip_proc, spurt_mesh))
 		_bursts.append(root)
 
 
@@ -235,7 +254,8 @@ func _spurt_process() -> ParticleProcessMaterial:
 	m.spread = tuning.spurt_spread_deg
 	m.initial_velocity_min = tuning.spurt_speed_min
 	m.initial_velocity_max = tuning.spurt_speed_max
-	m.gravity = GRAVITY
+	m.gravity = Vector3(0.0, -tuning.particle_gravity, 0.0)
+	m.particle_flag_align_y = true
 	m.scale_min = tuning.spurt_scale_min
 	m.scale_max = tuning.spurt_scale_max
 	return m
@@ -247,7 +267,7 @@ func _mist_process() -> ParticleProcessMaterial:
 	m.spread = 55.0
 	m.initial_velocity_min = 0.6
 	m.initial_velocity_max = 2.0
-	m.gravity = Vector3(0.0, -1.2, 0.0)
+	m.gravity = Vector3(0.0, -0.8, 0.0)
 	m.damping_min = 1.5
 	m.damping_max = 3.0
 	m.scale_min = 0.05
@@ -268,7 +288,8 @@ func _drip_process() -> ParticleProcessMaterial:
 	m.spread = 12.0
 	m.initial_velocity_min = 0.05
 	m.initial_velocity_max = 0.35
-	m.gravity = GRAVITY
+	m.gravity = Vector3(0.0, -tuning.particle_gravity, 0.0)
+	m.particle_flag_align_y = true
 	m.scale_min = 0.012
 	m.scale_max = 0.022
 	return m
@@ -551,24 +572,105 @@ func _advance_sprays(delta: float) -> void:
 # ------------------------------------------------------------------------------------------------ stains
 func stain_target(target: Node, amount: float) -> void:
 	for mi: MeshInstance3D in _bloody_meshes(target):
-		var id: int = mi.get_instance_id()
-		var rec: Dictionary = {}
-		if _stained.has(id):
-			rec = _stained[id]
-		else:
-			if _stained.size() >= tuning.max_stained:
-				_forget_oldest_stain()
-			rec = {"node": mi, "amount": 0.0, "age": 0.0}
-		var old: float = rec["amount"]
-		var age_s: float = rec["age"]
-		var total: float = clampf(old + amount, 0.0, tuning.stain_max_amount)
-		# the new blood is fresh: the mix is as old as the weighted average of old and new
-		rec["age"] = age_s * (old / maxf(total, 0.0001))
-		rec["amount"] = total
-		_stained[id] = rec
-		mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
-		var new_age: float = rec["age"]
-		mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))
+		_stain_mesh(mi, amount)
+
+
+## Adds the wound to the meshes whose bounds are within splat_reach_m of the point (the nearest one if none is).
+func stain_target_at(target: Node, world_pos: Vector3, amount: float) -> void:
+	var meshes: Array[MeshInstance3D] = _bloody_meshes(target)
+	if meshes.is_empty():
+		return
+	var best: MeshInstance3D = null
+	var best_d: float = INF
+	var hits: int = 0
+	for mi: MeshInstance3D in meshes:
+		var local: Vector3 = mi.global_transform.affine_inverse() * world_pos
+		var d: float = _aabb_distance(mi.get_aabb(), local)
+		if d < best_d:
+			best_d = d
+			best = mi
+		if d <= tuning.splat_reach_m:
+			hits += 1
+			_stain_mesh(mi, amount)
+			_add_splat(mi, local, amount)
+	if hits == 0 and best != null:
+		_stain_mesh(best, amount)
+		_add_splat(best, best.global_transform.affine_inverse() * world_pos, amount)
+
+
+func _aabb_distance(box: AABB, p: Vector3) -> float:
+	var c: Vector3 = p.clamp(box.position, box.end)
+	return c.distance_to(p)
+
+
+func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
+	var rec: Dictionary = _stained.get(mi.get_instance_id(), {})
+	if rec.is_empty() or not _has_wound_uniform(mi):
+		return
+	var raw: Variant = rec.get("splats", [])
+	var splats: Array = raw
+	var radius: float = lerpf(tuning.splat_radius_min_m, tuning.splat_radius_max_m, clampf(amount, 0.0, 1.0))
+	for entry: Variant in splats:
+		var sp: Dictionary = entry
+		var at: Vector3 = sp["pos"]
+		if at.distance_to(local) <= tuning.splat_merge_m:
+			var r0: float = sp["r"]
+			sp["r"] = minf(maxf(r0, radius) + radius * 0.25, tuning.splat_radius_max_m * 1.4)
+			sp["t"] = 0.0
+			rec["splats"] = splats
+			_push_splats(mi, rec)
+			return
+	if splats.size() >= MAX_SPLATS:
+		var oldest: int = 0
+		for i: int in range(splats.size()):
+			var a: Dictionary = splats[i]
+			var b: Dictionary = splats[oldest]
+			var ta: float = a["t"]
+			var tb: float = b["t"]
+			if ta > tb:
+				oldest = i
+		splats.remove_at(oldest)
+	splats.append({"pos": local, "r": radius, "t": 0.0})
+	rec["splats"] = splats
+	_push_splats(mi, rec)
+
+
+func _push_splats(mi: MeshInstance3D, rec: Dictionary) -> void:
+	var raw: Variant = rec.get("splats", [])
+	var splats: Array = raw
+	var ages: Vector4 = Vector4.ZERO
+	for i: int in range(MAX_SPLATS):
+		var v: Vector4 = Vector4.ZERO
+		if i < splats.size():
+			var sp: Dictionary = splats[i]
+			var at: Vector3 = sp["pos"]
+			var r: float = sp["r"]
+			var t: float = sp["t"]
+			v = Vector4(at.x, at.y, at.z, r)
+			ages[i] = minf(t, tuning.splat_run_s)
+		mi.set_instance_shader_parameter(WOUND_UNIFORMS[i], v)
+	mi.set_instance_shader_parameter(WOUND_AGE_UNIFORM, ages)
+
+
+func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
+	var id: int = mi.get_instance_id()
+	var rec: Dictionary = {}
+	if _stained.has(id):
+		rec = _stained[id]
+	else:
+		if _stained.size() >= tuning.max_stained:
+			_forget_oldest_stain()
+		rec = {"node": mi, "amount": 0.0, "age": 0.0, "splats": [], "shelter_t": 0.0, "sheltered": false}
+	var old: float = rec["amount"]
+	var age_s: float = rec["age"]
+	var total: float = clampf(old + amount, 0.0, tuning.stain_max_amount)
+	# the new blood is fresh: the mix is as old as the weighted average of old and new
+	rec["age"] = age_s * (old / maxf(total, 0.0001))
+	rec["amount"] = total
+	_stained[id] = rec
+	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
+	var new_age: float = rec["age"]
+	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))
 
 
 func wash_target(target: Node, amount: float) -> void:
@@ -582,6 +684,7 @@ func wash_target(target: Node, amount: float) -> void:
 		rec["amount"] = left
 		mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, left)
 		if left <= 0.0:
+			_clear_splats(mi, rec)
 			_stained.erase(id)
 
 
@@ -617,6 +720,7 @@ func _id_of(key: Variant) -> int:
 
 func _step_stains(dt: float) -> void:
 	var dead: Array[int] = []
+	var rain: float = rain_level()
 	for id: Variant in _stained:
 		var rec: Dictionary = _stained[id]
 		var raw: Variant = rec["node"]
@@ -631,8 +735,92 @@ func _step_stains(dt: float) -> void:
 		var after: float = _dry_of(age_s)
 		if after != before:
 			mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, after)
+		_age_splats(mi, rec, dt)
+		if rain > 0.0 and _rain_washes(mi, rec, rain, dt):
+			dead.append(_id_of(id))
 	for id: int in dead:
 		_stained.erase(id)
+
+
+func _age_splats(mi: MeshInstance3D, rec: Dictionary, dt: float) -> void:
+	var raw: Variant = rec.get("splats", [])
+	var splats: Array = raw
+	var grew: bool = false
+	for entry: Variant in splats:
+		var sp: Dictionary = entry
+		var t: float = sp["t"]
+		if t < tuning.splat_run_s:
+			sp["t"] = t + dt
+			grew = true
+	if grew:
+		_push_splats(mi, rec)
+
+
+## Rain takes fresh blood off an actor that stands under the open sky (an upward ray every actor_shelter_check_s). Returns
+## true when the stain is gone.
+func _rain_washes(mi: MeshInstance3D, rec: Dictionary, rain: float, dt: float) -> bool:
+	var t: float = rec["shelter_t"]
+	t -= dt
+	if t <= 0.0:
+		t = tuning.actor_shelter_check_s
+		rec["sheltered"] = _actor_sheltered(mi)
+	rec["shelter_t"] = t
+	var sheltered: bool = rec["sheltered"]
+	if sheltered:
+		return false
+	var age_s: float = rec["age"]
+	var k: float = lerpf(1.0, tuning.actor_wash_dried_k, _dry_of(age_s))
+	var had: float = rec["amount"]
+	var left: float = maxf(had - rain * k * dt / maxf(tuning.actor_wash_full_rain_s, 0.001), 0.0)
+	rec["amount"] = left
+	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, left)
+	if left <= 0.0:
+		_clear_splats(mi, rec)
+		return true
+	return false
+
+
+func _actor_sheltered(mi: MeshInstance3D) -> bool:
+	if not mi.is_inside_tree():
+		return false
+	var box: AABB = mi.global_transform * mi.get_aabb()
+	var top: Vector3 = box.get_center() + Vector3.UP * (box.size.y * 0.5 + 0.05)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(top, top + Vector3.UP * tuning.actor_shelter_ray_m, tuning.world_mask)
+	return not space.intersect_ray(query).is_empty()
+
+
+func _clear_splats(mi: MeshInstance3D, rec: Dictionary) -> void:
+	rec["splats"] = []
+	if is_instance_valid(mi) and _has_wound_uniform(mi):
+		_push_splats(mi, rec)
+
+
+## Splats on a mesh (tests).
+func splat_count(target: Node) -> int:
+	var n: int = 0
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var rec: Dictionary = _stained.get(mi.get_instance_id(), {})
+		if not rec.is_empty():
+			var raw: Variant = rec["splats"]
+			var splats: Array = raw
+			n += splats.size()
+	return n
+
+
+func _has_wound_uniform(mi: MeshInstance3D) -> bool:
+	var mats: Array[Material] = [mi.material_override]
+	if mi.mesh != null:
+		for s: int in range(mi.mesh.get_surface_count()):
+			var m: Material = mi.get_surface_override_material(s)
+			if m == null:
+				m = mi.mesh.surface_get_material(s)
+			mats.append(m)
+	for m: Material in mats:
+		var sm: ShaderMaterial = m as ShaderMaterial
+		if sm != null and sm.shader != null and sm.shader.code.contains("instance uniform vec4 wound_a"):
+			return true
+	return false
 
 
 func _bloody_meshes(target: Node) -> Array[MeshInstance3D]:

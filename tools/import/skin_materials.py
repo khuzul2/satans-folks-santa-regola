@@ -101,6 +101,8 @@ def main() -> int:
                 raise RuntimeError("no class for " + nm)
             params = dict(c["classes"][cls])
             params["roughness"] = float(rough)
+            if tail in c.get("no_blood_tails", []):
+                params["blood_mask_scale"] = 0.0   # beaks and eyes never take blood (a glint on them looks wrong)
             path = MAT_DIR / "creatures" / (nm + ".tres")
             text = tres(nm, shader, hatch, {}, params, color(col))
             if path in out and out[path] != text:
