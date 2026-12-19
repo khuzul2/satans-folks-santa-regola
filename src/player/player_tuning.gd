@@ -35,6 +35,7 @@ extends Resource
 @export var jump_velocity: float = 6.0
 @export var coyote_time: float = 0.12
 @export var input_buffer_s: float = 0.15
+@export var execute_buffer_s: float = 0.25   # R pressed a moment early (during a shove's recovery) still counts
 
 @export_group("Mantle")
 @export var mantle_max_height: float = 1.2

@@ -47,9 +47,8 @@ var _prewarmed: bool = false
 var _stash_position: Vector3 = Vector3.ZERO
 var _stash_yaw: float = 0.0
 var _stash_hour: float = 0.0
-var _stash_deaths: int = 0
-var _stash_ended_by: int = 0
 var _stash_valid: bool = false
+var _run_snapshot: Dictionary = {}       # the valley's run state while the yard is open (the yard is a training ground)
 
 
 func _ready() -> void:
@@ -230,6 +229,7 @@ func enter_yard() -> void:
 	pause_menu.blocked = true
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	_stash_valley()
+	_snapshot_run()
 	await _free_valley()
 	_build_yard()
 	await _frames(SETTLE_FRAMES)
@@ -249,13 +249,12 @@ func leave_yard() -> void:
 	pause_menu.blocked = true
 	await fade.fade_to(1.0, SWITCH_FADE_S)
 	_free_yard()
+	_restore_run()                  # nothing from the yard reaches the valley, a fall in the middle of the restart included: wounds, sins, deeds, items, effects
 	await _frames(SETTLE_FRAMES)
 	Clock.hold(LOADING, true)
 	_build_valley(true)
 	await _settle()
 	Clock.set_hour(_stash_hour)
-	Game.state.valley.deaths = _stash_deaths
-	Game.state.valley.ended_by = _stash_ended_by
 	in_yard = false
 	pause_menu.set_in_yard(false)
 	await fade.fade_to(0.0, SWITCH_FADE_S)
@@ -292,13 +291,37 @@ func _frames(n: int) -> void:
 
 
 func _stash_valley() -> void:
-	if not _stash_valid:
-		_stash_deaths = Game.state.valley.deaths
-		_stash_ended_by = Game.state.valley.ended_by
 	_stash_valid = true
 	_stash_position = player.global_position
 	_stash_yaw = player.rotation.y
 	_stash_hour = Game.state.time.hour
+
+
+## The yard shares Game.state with the valley, so the run is put away when the yard opens and put back when it closes.
+func _snapshot_run() -> void:
+	var st: GameState = Game.state
+	var npc_d: Dictionary = {}
+	for k: StringName in st.npcs:
+		npc_d[k] = st.npcs[k].to_dict()
+	_run_snapshot = {"valley": st.valley.to_dict(), "run": st.run.to_dict(), "player": st.player.to_dict(), "npcs": npc_d}
+
+
+func _restore_run() -> void:
+	if _run_snapshot.is_empty():
+		return
+	var st: GameState = Game.state
+	var valley_d: Dictionary = _run_snapshot["valley"]
+	var run_d: Dictionary = _run_snapshot["run"]
+	var player_d: Dictionary = _run_snapshot["player"]
+	var npc_d: Dictionary = _run_snapshot["npcs"]
+	st.valley = ValleyState.from_dict(valley_d)
+	st.run = RunState.from_dict(run_d)
+	st.player = PlayerState.from_dict(player_d)
+	st.npcs.clear()
+	for k: StringName in npc_d:
+		var one: Dictionary = npc_d[k]
+		st.npcs[k] = NpcState.from_dict(one)
+	_run_snapshot = {}
 
 
 func _free_valley() -> void:
