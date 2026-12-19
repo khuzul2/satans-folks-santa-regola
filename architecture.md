@@ -380,7 +380,7 @@ WeaponSweep or Projectile  →  HitInfo  →  CombatRules.resolve()  →  HitRes
 - `CombatRules.resolve(hit: HitInfo, defender: DefenderState, rules: CombatTuning) -> HitResult` is pure. It decides block, parry, armour, body part effect, stagger, sever and death.
 - NPCs have health. The **player has no health**, only wound points (game-design.md §8.3). `WoundTrack` is pure: it computes tiers, bleed-out time and the bandage from values that live in `PlayerState`.
 - Hit zones are capsules on bones: head, torso, arms, legs, shield.
-- **Attack tokens:** `AttackCoordinator` gives out at most 2 melee and 1 ranged token at a time.
+- **Attack tokens:** `AttackCoordinator` gives out at most 2 melee and 1 ranged token at a time, plus a separate pool of 4 melee tokens for ambush fodder (game-design.md §8.8).
 
 ### 6.2 Weapon moves are data
 
@@ -450,6 +450,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 **Navigation:** one `NavigationRegion3D` per chunk, baked offline by `tools/world/bake_nav.tscn` and committed as `.res`. Doors are navigation links with a lock state. Animals use the same mesh with larger agent radii.
 
 **Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
+
+**Ambushes** are driven by `NightDirector`, a service like `MicletDirector`. It rolls the night's count at Vespers and picks the wave type when a slot opens, all through the pure `AmbushRules` and `ambush_tuning.tres` (game-design.md §8.8). It owns the tell, the spawn (never in view, never in a lamp's light, never on consecrated ground) and the dissolve when the player reaches safety, and shares one threat clock with `MicletDirector` so their gaps hold.
 
 **Witnesses:** `WitnessService.count(position: Vector3, kind: Enums.WitnessKind) -> int` is the only source of the `witnesses` number passed to `commit_deed`.
 

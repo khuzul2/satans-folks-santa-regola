@@ -12,6 +12,7 @@ What the game is and how every system behaves. Sibling docs: [art-direction.md](
 - §17 lists every place where the GDD contradicts itself, and the ruling used here.
 - §18 lists the questions only the human can answer. Each has a default, so none of them blocks work.
 - §19 records the human's decisions of 2026-12-18 that bring in the tabletop campaign's lore. They are locked; their numbers carry ◆ like any other.
+- §20 records the human's decisions of 2026-12-19 on night ambushes (§8.8). Locked the same way.
 
 ---
 
@@ -82,6 +83,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 | `poi_plague_cave` | Plague Cave, the Missing Place | (28, −432) | Sealed horror |
 | `poi_madman` | Questema's hut (the madman) | (−332, −306) | Witness, grimoire decoding. Charts, bones, a broken altar stone |
 | `poi_burned_house` ◆ | A burned plague house | a free plot inside the village, chosen by WORLD | Blackened ruin of a house burned in the plague thirty years ago; the elders tell its story differently (human, 2026-12-18) |
+| `poi_graveyard` ◆ | The old graveyard | (−20, −150) | Burial ground of the plague dead and the unshriven, put in the earth without rites, 110 m north of the church on the path toward the cave and outside the consecrated circle. The Revived rise here (§8.8) (human, 2026-12-19) |
 | `poi_arrival` ◆ | South road, player arrival | (0, 470) | Opening walk |
 | `poi_dream` ◆ | The Dream World | 300 m below the village | Opening and the final command (§13); reached only by a fade |
 
@@ -312,7 +314,9 @@ Health, armour, severity and all other numbers in this table are ◆. Armour is 
 | `en_plague` | Plague abomination | cave unsealed | 110 | 0 | 2 | Slow, relentless. Contact adds 1 wound point and infects you: +1 point every 120 s, never past 6, until true healing. Fire ×3 |
 | `en_demon` | Lesser demon | botch, or 5 | 160 | 0.2 | 2 | Erratic blinks, sulphur trail. Hurt fully only by silver |
 
-At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle and threaten.
+At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle and threaten. Ambush fodder has its own pool of 4 more melee tokens (§8.8).
+
+**Ambush enemies** ◆ (§8.8). Fodder: `en_straw_man` 30, `en_penitent` 35, `en_revived` 40, `en_struck` 30, `en_shade` 25, `en_thrall` 35 health, armour 0, severity 1. Elites: `en_cross_bearer` 120 health, armour 0.1, severity 2; `en_sister` 90, armour 0, severity 2; `en_brigand` 60, armour 0.1, severity 1, flees at 50% like `en_villager`.
 
 ### 8.7 Baron Miclet
 
@@ -329,6 +333,59 @@ At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle an
 - **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays on the altar beneath his crypt either way (§3).
 - **Bargaining** ◆: at Shadow ≥ 3, offer blood in his crypt (2 wound points). He stops hunting you, reveals Truth T6 and demands one murder within 3 cycles. Pay, and the truce lasts until Shadow 6; fail, and it ends. He can always be attacked in his crypt, where he sleeps by day. That also ends it.
 - **Waking him fully** ◆: at Shadow ≥ 3, pour beast heart-blood into his coffin. He has 900 health, no longer sleeps by day, and hunts everyone in the valley at night: you, villagers and the Inquisition alike. Nothing puts him back to sleep.
+
+### 8.8 Night ambushes (human, 2026-12-19)
+
+Nights bring **ambushes**: packs that come out of the dark and the mist for a short, frantic fight in the line of *Vermintide*. Each wave type has a **tell**, a sign seen or heard before it strikes, and a **perk** that changes how it is fought. None of them are animals: beasts and the grey wolf belong to Miclet's own haunting (§8.7), which comes on top of the ambushes and is not counted with them.
+
+**How many** ◆. At the Vespers bell the `NightDirector` rolls the night's count from the row of the current Shadow. The window runs from Vespers (18:00) to 05:00, about 540 real seconds. The percentages are starting values, to be tuned after the human plays them.
+
+| Shadow | 0 | 1 | 2 | 3 | 4 | Average |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 55% | 35% | 10% | 0% | 0% | 0.6 |
+| 2 | 35% | 40% | 20% | 5% | 0% | 1.0 |
+| 3 | 15% | 30% | 35% | 15% | 5% | 1.7 |
+| 4 | 5% | 15% | 30% | 35% | 15% | 2.4 |
+| 5 | 0% | 10% | 20% | 35% | 35% | 3.0 |
+| 6 | The Reckoning: waves keep coming until it is resolved | | | | | |
+
+**When** ◆
+
+- The window is cut into as many equal slices as the night's count; each ambush starts at a seeded moment in its slice. If the player is indoors or on safe ground when a slot opens, it waits for them and lapses at the end of its slice.
+- The wave type is chosen when the slot opens, from the player's region (below) and the types open at the current Shadow. The same type never comes twice in a row in one night.
+- At least 60 s between the end of one ambush and the tell of the next, and 60 s clear of a Miclet ambush or an Inquisition fight. While the player is at *Major* wounds or bandaging, the next slot holds, except at Shadow 6.
+- **The Mob is not rolled.** Its cause calls it (below). It takes the next slot or adds one, but a night never holds more than 4.
+- Weights by state, which change the type and never the count: blood on the player, the Struck and the Revived ×1.5; noise heard beyond 18 m in the last 30 s, the Struck ×1.5; a Cede or ritual in the last 120 s, Red Eyes in the Night and the Penitents ×2; a lit light, the Brigands ×1.3, the Straw Men and Red Eyes in the Night ×0.7.
+
+**Where** ◆
+
+- Never in the inn, in any interior, or on consecrated ground, until Shadow 6. A wave spawns 25–40 m away, out of sight and outside every lamp's light. The Revived come from the graveyard and the Mob from the square instead.
+- The valley is split into regions (village core, village edge and fields, graveyard, south road and crossroads, south-east woods and manor, north woods and cave path, north-west woods and Questema's hut, east and the hunter's hut). Each gives a weight per wave type in `ambush_tuning.tres`.
+
+**The tell** ◆ lasts 20–60 s in three steps: faint, clear, close. The first meeting with a wave type always gets the full 60 s and a smaller wave. During the tell the player can prepare, strike first and choose the ground, or reach safety: then the wave dissolves and its slot is spent. Every sound in a tell has a visual twin and a subtitle (§14).
+
+| ID | Wave | Enemies ◆ | Tell | Where | From Shadow | Perk |
+|---|---|---|---|---|---:|---|
+| `wave_straw` | The Straw Men | 5–8 `en_straw_man` | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. Fire destroys one at a touch but sets the field alight. A severed piece keeps crawling |
+| `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
+| `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. Downing the zealot breaks the mob. Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
+| `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned or salted (salt is sold by the baker). Sink into the earth at dawn. One that reaches its family's house stops at the door, and that house's mood darkens the next day |
+| `wave_struck` | The Struck | 8–14 `en_struck`; after the cave is unsealed, 1–2 `en_plague` lead | Moaning in the mist; low fog rolls in; lost names muttered | North woods, the cave path, hollows; from Shadow 4 also the burned house and marked houses | 3 | Near blind: they hunt by sound, and a crouched, still player is passed by. A crossbow crank or a bell draws them all. Two that grab hold the player until a shove. Fire ×3 and spreads from one to the next. Infection (as `en_plague`) only on a grab. Reading a name from the T1 page aloud makes the nearest one stop and weep for 10 s |
+| `wave_red_eyes` | Red Eyes in the Night | 6–10 `en_shade`, 1 `en_demon` | Pairs of red eyes at 20–40 m, more every few seconds; a lantern flame gutters blue; sulphur haze | At 3, where the player performed a ritual or a murder; at 5, anywhere unlit | 3 | Never enter a lamp's light or 4 m around a held flame; they strike from the dark side. A light turned on a pair makes it blink elsewhere. Size grows with total sin. A Cede during the wave freezes them for 3 s |
+| `wave_sisters` | The Three Sisters | 3 `en_sister`, 4–6 `en_thrall` | Three lights in a triangle around the player; a lullaby in three voices | The crossroads, the crypt door, the herbalist's shed: where the three-hooked sign is | 4 | The sisters can be killed only in the order they appeared; a blow out of order does nothing and the lullaby rises. Thralls fight until the last sister dies, then fall as if asleep. Nothing about the cult is explained (§12) |
+| `wave_brigands` | The Brigands | 4–6 `en_brigand` | Torches moving between trees; a hunting horn; a felled tree across the road | The south road, the crossroads, roads between places | 1 | Men of a rival village (§3). Avarice buys them off, Pride cows them, and they flee at half strength |
+
+- **The Struck** (human, 2026-12-19) are the plague sick who were already in the woods, or crawled out through a fissure, when the cave was sealed. Thirty years on they live in the northern mist and moan the names struck from the register (T1). They are not the abominations, which are what changed inside the cave.
+- **Red Eyes in the Night** appear before Shadow 5 only where the player sinned, so §10's "lesser demons roam" at 5 still holds.
+- **Not murder** (human, 2026-12-19): the Struck, the Revived, the Straw Men, shades, Penitents (pilgrims from outside the valley), the Sisters' thralls, and Brigands. Killing a Penitent, thrall or Brigand in front of a villager still costs Standing as violence seen (§6). The Mob is villagers: every kill is murder.
+- **Rewards** ◆: straw-man bone charms, grave dirt from the Revived, demon ichor and shade ash for alchemy, the Struck's tokens that carry names toward T1 and T4, the Brigands' purses. No Shadow points for anything but the Mob.
+
+**Hordes in combat** ◆ (human, 2026-12-19: start here, adjust after playtests)
+
+- Two tiers. *Fodder* (`en_straw_man`, `en_penitent`, `en_revived`, `en_struck`, `en_shade`, `en_thrall`) has 25–40 health, severity 1 and slow, readable wind-ups, and dies to one light chain. *Elites* keep the numbers of their table row.
+- Fodder takes its melee tokens from a **separate pool of 4**; elites and humans keep the 2 melee and 1 ranged of §8.6. Fodder strikes mostly from the flanks and behind.
+- Light chains hit up to 2 fodder in their arc, the longsword 3. A shove knocks fodder down in a line.
+- At most 16 wave actors at once. A wave is tuned so that a medium player ends it with 3–5 wound points and a skilled one with 0–2, never past *Grievous* from one wave.
 
 ## 9. Alchemy and rituals
 
@@ -561,6 +618,7 @@ Target: 35–45 minutes ◆, one complete cycle plus the opening, replayable.
 
 - The normal table cannot reach Shadow 2–3 in one day, so the thresholds are **2 at 5** and **3 at 12**. The Shadow cannot rise above 3.
 - You wake from the Dream holding the corpse-tallow candle and the written formula of R1, because the Rectory and the barracks are outside the slice. The mandrake can be pulled from 20:00 to 04:00. A botch costs neither of them.
+- Ambushes (§8.8) use the same table, but only the Brigands (at the crossroads and the south road) and the Mob can come; at Shadow 3 Red Eyes in the Night show as a tell that never attacks (human, 2026-12-19).
 - No blighted animals, no scapegoating, and the Fate Roll uses only scars 1, 2, 5 and 6, because the rest of the content does not exist yet.
 - The garlic braid withers after turning Miclet away once. His first hit that lands makes you Grievous at once, so that everyone meets the bandage. He then withdraws.
 
@@ -579,7 +637,7 @@ Target: 35–45 minutes ◆, one complete cycle plus the opening, replayable.
 | 11 | Reach the inn; dawn; wash off the blood; the village reacts to last night | Consequence loop |
 | 12 | If you die: Fate Roll, and the next run begins in the changed village | Legacy |
 
-A player who stays quiet keeps Shadow 1 or 2 and never meets the ambush. That is allowed: the Shadow rises by deeds, and the slice never raises it by itself.
+A player who stays quiet keeps Shadow 1 or 2 and never meets Miclet's ambush, though Brigands may still find them on the road. That is allowed: the Shadow rises by deeds, and the slice never raises it by itself.
 
 **Slice pass criteria:** every beat is reachable without debug tools; 60 FPS on the target machine (art-direction.md §9); the human says the combat is fun and the Cede tempting.
 
@@ -657,3 +715,18 @@ The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* on
 | D2 | The Mitre: an epilogue of ending 1, not a fifth ending | §13 |
 | D3 | Timonio, Brucius and Sven are key NPCs; the player stays an unnamed outsider | §12.2 |
 | D4 | The altar lies beneath the existing crypt, joined to the manor cellar | §3, §8.7, §13 |
+
+## 20. Night ambush decisions (human, 2026-12-19)
+
+| # | Decision | Where |
+|---|---|---|
+| N1 | Night ambushes: 0–4 per night by a roll weighted by Shadow, on top of Miclet; tells and perks per wave | §8.8 |
+| N2 | No animal waves: beasts stay with Miclet | §8.8 |
+| N3 | Waves: the Straw Men, the Penitents, the Mob, the Revived, the Struck, Red Eyes in the Night, the Three Sisters, the Brigands | §8.8 |
+| N4 | Fodder gets its own pool of 4 melee tokens; adjust after playtests | §8.6, §8.8 |
+| N5 | The Struck are a new kind, separate from the abominations | §8.8 |
+| N6 | A new place, the old graveyard, outside the consecrated circle and farther from the church | §3 |
+| N7 | Red Eyes in the Night from Shadow 3, only where the player sinned; anywhere at 5 | §8.8 |
+| N8 | Penitents, thralls and Brigands are not murder | §8.8 |
+| N9 | The slice gets the Brigands and the Mob, and the red eyes as a tell only | §16 |
+| N10 | The roll table is tuned after playing | §8.8 |

@@ -4,6 +4,8 @@ How a swarm of AI agents builds the game, in which order, and how each piece pro
 
 **2026-12-18, campaign lore:** the human approved the decisions in GD §19 (Questema, the herbalist witch, the wolf, ousting the priest, framing, the creeping plague, the Inquisitor at the manor, the Lord's pact, the heir, Timonio, Brucius and Sven, the altar, the Mitre epilogue). They are folded into the tasks below: new tasks M3-25, M3-26, M5-21 … M5-24 and M6-11 … M6-13, and wider *Task* or *Done when* text on M3-08, M3-14, M3-15, M3-16, M5-05, M5-06, M5-08, M5-11, M5-12, M6-01, M6-03, M6-06 … M6-10. Nothing changes in M2 or in the order of milestones.
 
+**2026-12-19, night ambushes:** the human approved GD §8.8 and §20. New tasks M2-18, M3-27 … M3-31, M5-25 … M5-30; wider *Task* or *Done when* text on M4-01, M4-04 and M7-01. The order of milestones does not change.
+
 ---
 
 ## 1. Roadmap
@@ -171,6 +173,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M2-14 | AUDIO | Combat sound set with variation, occlusion and the mix under combat | M2-04 | No sound repeats twice in a row; peak values hold |
 | M2-15 | – | **TG3 Combat** and **TG4 Gore** as a playable build | M2-01 … M2-14 | The human says it is fun. If not, iterate here and nowhere else |
 | M2-16 | FORGE | Wolf, dog, hen, crow (AD §6) | M0-08, M1-18 | Filmstrip of each clip |
+| M2-18 | COMBAT, AI | Horde prototype in the arena: the fodder token pool of 4 (GD §8.8), grey-box fodder, a humanoid elite; a debug key spawns a wave. Part of the TG3 pack, so the human judges the frenzy | M2-07, M2-10 | A bot fights 50 seeded waves without errors; never more than 2 elite and 4 fodder melee attackers at once |
 | M2-17 | FORGE | `pose_clips.py` and the missing clips of AD §5.4: bow, crossbow, pole thrust, kneeling, cowering, sweeping, hammering, pillory | M0-09 | Filmstrip of each clip on both bodies |
 
 **Exit:** TG3 and TG4 passed. A bot fights 100 seeded duels without errors.
@@ -204,6 +207,11 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M3-23 | SYSTEMS | The inn room: kettle and healing, storage, break-ins; herbalist healing | M2-09, M3-06 | Both healings as in GD §8.3; break-in chances of GD §2 hold over 1,000 seeded nights; no input anywhere skips time |
 | M3-25 | WORLD | The burned plague house in the village; the three-hooked sign of the Three Witches at the crossroads (GD §3, §12) | M1-08, M1-11 | Capture tour; the ruin reads as old fire, not new; the sign is found, never pointed at |
 | M3-26 | CORE | Deeds of GD §19: `deed_priest_ousted`, `deed_framed`, `deed_lord_pact`, `deed_plague_burned`; plague murder counted as murder | M3-03 | Unit test per deed; the §10 balance test still proves both playstyles |
+| M3-27 | CORE | `AmbushRules` (pure) and `ambush_tuning.tres`: the nightly roll, slots, Shadow gates, gaps, region weights, weights by state (GD §8.8) | M3-03, M1-13 | Over 10,000 seeded nights the counts match the table within 2 points; never more than 4; gaps always hold |
+| M3-28 | AI | `NightDirector`: quiet, tell, ambush, relax; spawning in darkness; reaching safety dissolves a wave; save and load | M3-27, M3-05, M3-13 | A test per state change; over 1,000 seeded spawns none is in view, in a lamp's light or on consecrated ground |
+| M3-29 | AUDIO, RENDER | Tell kit: crows fleeing, the bell rung out of hours or tolling alone, whips and chant with "Sinner!" barks, moaning, red eyes, the three-voice lullaby, a hunting horn; a subtitle and a visual twin for each | M1-14, M1-15, M2-16, M3-19 | Each tell readable with sound off; **TG5** for the sounds |
+| M3-30 | AI | The Mob: zealot leader, kills booked as murder, breaking when he falls, a 60 s search, the cultist and pact ways out | M3-28, M3-09, M3-18 | A test per rule; a mob never forms without its cause |
+| M3-31 | AI | The Brigands: bribe with Avarice, cow with Pride, flee at half strength | M3-28, M3-24, M2-07 | A test for each way out of the fight |
 | M3-24 | SYSTEMS | Cede effects of Lust, Avarice and Pride in the world and in dialogue; proof that every trait modifier arrives | M3-01, M3-03, M3-10 | One integration test per cell of the tables in GD §4 and §5; gaps go to the folder owner |
 
 **Order:** 01, 03, 05, 06, 13 first. They unblock everything else.
@@ -213,10 +221,10 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 
 | ID | Owner | Task | Needs | Done when |
 |---|---|---|---|---|
-| M4-01 | SYSTEMS | `SliceDirector` and `shadow_rules_slice.tres`; the 12 beats of GD §16 | M1, M2, M3 | A scripted bot passes all beats in one run |
+| M4-01 | SYSTEMS | `SliceDirector` and `shadow_rules_slice.tres`; the 12 beats of GD §16; slice ambushes: the Brigands, the Mob, red eyes as a tell only | M1, M2, M3 | A scripted bot passes all beats in one run |
 | M4-02 | WORLD | Final dressing of the slice area, light pass, sight lines | M1-03, M1-17 | Camera tour reviewed image by image |
 | M4-03 | NARRATIVE | Dream: final text, pacing, the free Cede | M1-12, M3-08 | 4–6 minutes |
-| M4-04 | COMBAT | Balance of the slice night | M4-01 | Bot of medium skill survives 40–60% of 200 seeded nights ◆ |
+| M4-04 | COMBAT | Balance of the slice night, ambushes included | M4-01 | Bot of medium skill survives 40–60% of 200 seeded nights ◆ |
 | M4-05 | UI | Title screen, pause, settings, accessibility, controls | M3-17 | Every option in GD §14 works and persists |
 | M4-06 | RENDER | Performance | M4-02 | AD §9 over the whole slice; no frame above 33 ms |
 | M4-07 | QA | Windows export, crash log, 10 complete runs by agents on different seeds | M4-01 | No blocker, no soft lock |
@@ -252,6 +260,12 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-21 | SYSTEMS | Framing: planting, evidence redirected three times (two for the hunter), the pillory and the taking away, found-out frames (GD §6) | M3-10, M3-18, M5-12 | One test per rule; a framed hunter loses T5 but the manor desk still gives it |
 | M5-22 | AI, SYSTEMS | The creeping plague from Shadow 4: chalk crosses, coughing, keeping indoors, death after 3 cycles, herbalist treatment; burning a marked house (GD §6, §10) | M5-04, M5-15, M3-26 | A simulated week at Shadow 4 marks 7 houses; arson standing and murder counted as specified |
 | M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Brucius (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
+| M5-25 | FORGE | Ambush enemies: Straw Men, penitents and the cross-bearer, the Revived, the Struck, shades, the Three Sisters and their thralls, brigands (GD §8.8) | M1-06, M4-08 | **TG6** for each; each reads as wrong at 20 m in fog |
+| M5-26 | WORLD | The old graveyard (`poi_graveyard`) and the ambush region map of the whole valley | M5-01, M5-02 | Every point of the map belongs to one region; the graveyard lies outside consecrated ground |
+| M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned or salted, and sink at dawn |
+| M5-28 | AI | The Penitents | M5-25, M5-15 | Pain makes them stronger below half health; a relic kneels the weak ones; the cross-bearer's death kneels all |
+| M5-29 | AI | The Struck, and their leak into the village from Shadow 4 | M5-25, M5-07, M5-22 | Crouched and still, a player is passed by 10 Struck 9 times in 10; fire spreads between them |
+| M5-30 | AI | Red Eyes in the Night and the Three Sisters | M5-13, M5-25 | No shade enters a lamp's light; the sisters die only in order |
 | M5-24 | NARRATIVE | Letters and news from offscreen: the Bishop's court, the Lord of the Valley, two rival villages; errands that name them (GD §3) | M3-22 | At least one piece of outside news reaches the village every 2 cycles |
 
 Places are separate scenes, so M5-02 to M5-08 can run in parallel.
@@ -278,7 +292,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 
 | ID | Owner | Task | Needs | Done when |
 |---|---|---|---|---|
-| M7-01 | QA | Balance: 1,000 simulated runs per bot; length of a run | M6 | 24–30 cycles on average for a first ending |
+| M7-01 | QA | Balance: 1,000 simulated runs per bot; length of a run; ambush survival at every Shadow | M6 | 24–30 cycles on average for a first ending; a medium bot survives 70–85% of ambushes |
 | M7-02 | RENDER | Performance in the whole valley, shader warm-up | M6 | AD §9 everywhere; real RTX 2060 measurement if the human can provide one |
 | M7-03 | UI | Accessibility audit, gamepad, text scaling, translation keys | M6 | Complete game playable with a gamepad and without sound |
 | M7-04 | AUDIO | Final mix; replace placeholder voices and animals with better CC0 recordings | M6 | Last TG5 |
@@ -345,6 +359,7 @@ Places are separate scenes, so M5-02 to M5-08 can run in parallel.
 | Inquisitor at the manor | GD §8.6 | M5-05, M5-12 |
 | Timonio, Brucius, Sven | GD §12.2 | M5-11, M5-23, M6-01 |
 | The heir, the Mitre epilogue | GD §11, §13 | M3-14, M6-08, M6-09 |
+| Night ambushes | GD §8.8, §20 | M2-18, M3-27 … M3-31, M4-01, M4-04, M5-25 … M5-30, M7-01 |
 
 ## 14. First day
 
