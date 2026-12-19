@@ -59,6 +59,12 @@ func _step(n: int, cmd: PlayerCommand = null) -> void:
 		_p._physics_process(DT)
 
 
+func _hold(action: StringName, frames: int = 30) -> void:
+	var held: Array[StringName] = [action]
+	_step(frames, PlayerCommand.make(Vector2.ZERO, held, [] as Array[StringName]))
+	_step(1)
+
+
 func _press(action: StringName, n_after: int = 1) -> void:
 	var held: Array[StringName] = [action]
 	_step(1, PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], held))
@@ -131,7 +137,7 @@ func test_execute_is_accepted_during_a_shove() -> void:
 	_p.wounds._set_points(5)
 	_p.wounds.note_combat()
 	_step(2)
-	_press(InputActions.CEDE)
+	_hold(InputActions.CEDE)
 	_step(3)
 	assert_eq(_p.execution.candidate, victim, "a candidate in reach")
 	_press(InputActions.SHOVE, 0)

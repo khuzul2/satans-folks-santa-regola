@@ -19,6 +19,7 @@ extends Resource
 ## Ire (game-design.md 4).
 @export var ire_offer_from_points: int = 5       # a fight is lost from this many wound points (Major) while in combat
 @export var ire_offer_hold_s: float = 6.0        # the prompt stays this long after the last blow
+@export var ire_cede_hold_s: float = 0.4        # the Cede key is held this long to cede (game-design.md 4); a tap does nothing
 @export var ire_exhausted_stamina: float = 0.0   # stamina left when the surge ends
 @export var trail_spacing_m: float = 1.4
 @export var trail_life_s: float = 60.0

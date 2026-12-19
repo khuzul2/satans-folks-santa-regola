@@ -23,6 +23,7 @@ var label: Label
 var sin_id: Enums.Sin = Enums.Sin.IRE
 var at_brink: bool = false
 var offered: bool = false
+var fill: ProgressBar                      # the hold: fills while the Cede key is down (player_ire.gd hold_fraction)
 var _tween: Tween = null
 
 
@@ -45,7 +46,25 @@ func _ready() -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_color_override(&"font_color", WoodcutDraw.BONE)
-	plate.add_child(label)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override(&"separation", 4)
+	column.add_child(label)
+	fill = ProgressBar.new()
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fill.show_percentage = false
+	fill.min_value = 0.0
+	fill.max_value = 1.0
+	fill.step = 0.001
+	fill.custom_minimum_size = Vector2(0.0, 6.0)
+	var bar_back: StyleBoxFlat = StyleBoxFlat.new()
+	bar_back.bg_color = Color(0.0, 0.0, 0.0, 0.55)
+	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
+	bar_fill.bg_color = PLATE_RED
+	fill.add_theme_stylebox_override(&"background", bar_back)
+	fill.add_theme_stylebox_override(&"fill", bar_fill)
+	column.add_child(fill)
+	plate.add_child(column)
 	add_child(plate)
 	_layout()
 	resized.connect(_layout)
@@ -69,6 +88,14 @@ func _layout() -> void:
 	plate.offset_bottom = h * TOP_PER_HEIGHT
 	plate.offset_left = 0.0
 	plate.offset_right = 0.0
+
+
+func _process(_delta: float) -> void:
+	if not offered:
+		fill.value = 0.0
+		return
+	var player: Player = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Player
+	fill.value = player.ire.hold_fraction() if player != null and player.ire != null else 0.0
 
 
 func is_showing() -> bool:

@@ -104,6 +104,12 @@ func _step(n: int, cmd: PlayerCommand = null, dt: float = DT) -> void:
 		_p._physics_process(dt)
 
 
+func _hold(action: StringName, frames: int = 30) -> void:
+	var held: Array[StringName] = [action]
+	_step(frames, PlayerCommand.make(Vector2.ZERO, held, [] as Array[StringName]))
+	_step(1)
+
+
 func _press(action: StringName) -> void:
 	var held: Array[StringName] = [action]
 	_step(1, PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], held))
@@ -129,7 +135,7 @@ func _lose_the_fight() -> void:
 
 func _cede() -> void:
 	_lose_the_fight()
-	_press(InputActions.CEDE)
+	_hold(InputActions.CEDE)
 
 
 func test_prompt_in_a_losing_fight_then_cede_starts_ire() -> void:
@@ -140,12 +146,41 @@ func test_prompt_in_a_losing_fight_then_cede_starts_ire() -> void:
 	_lose_the_fight()
 	assert_eq(_offered, 1, "the prompt shows at Major in combat")
 	assert_true(_p.ire.offered)
-	_press(InputActions.CEDE)
+	_hold(InputActions.CEDE)
 	assert_true(Soul.is_in_ire(), "Ire is on")
 	assert_true(_started.has(CedeRules.IRE_SURGE))
 	assert_eq(_withdrawn, 1, "prompt withdrawn")
 	assert_almost(Soul.effect_time_left(CedeRules.IRE_SURGE), 12.0, 0.2, "12 s")
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1, "the Cede counted")
+
+
+func test_a_tap_does_not_cede_and_a_hold_fills_then_cedes() -> void:
+	await _setup()
+	_lose_the_fight()
+	_press(InputActions.CEDE)
+	_step(5)
+	assert_false(Soul.is_in_ire(), "one tap is not a Cede")
+	assert_almost(_p.ire.hold_fraction(), 0.0, 0.01, "and leaves no fill")
+	var held: Array[StringName] = [InputActions.CEDE]
+	_step(12, PlayerCommand.make(Vector2.ZERO, held, [] as Array[StringName]))
+	assert_almost(_p.ire.hold_fraction(), 0.5, 0.1, "0.2 s of 0.4 s is half the fill")
+	assert_false(Soul.is_in_ire(), "not yet")
+	_step(1)                                        # released: the fill starts over
+	assert_almost(_p.ire.hold_fraction(), 0.0, 0.01, "release resets the hold")
+	_hold(InputActions.CEDE)
+	assert_true(Soul.is_in_ire(), "0.4 s held cedes")
+
+
+func test_the_offer_is_withdrawn_when_the_player_goes_down() -> void:
+	await _setup()
+	_lose_the_fight()
+	assert_true(_p.ire.offered, "offered while fighting")
+	var w: int = _withdrawn
+	_p.wounds._set_points(9)
+	_p.request_state(PlayerFsm.Id.DOWN)
+	_step(2)
+	assert_false(_p.ire.offered, "no offer while down")
+	assert_eq(_withdrawn, w + 1, "the prompt was withdrawn")
 
 
 func test_no_prompt_out_of_combat_and_without_a_losing_fight() -> void:
@@ -159,7 +194,7 @@ func test_no_prompt_out_of_combat_and_without_a_losing_fight() -> void:
 	assert_eq(_offered, 1, "in combat: prompt")
 	_step(60 * 8)
 	assert_eq(_withdrawn, 1, "fight over: prompt withdrawn after the hold time")
-	_press(InputActions.CEDE)
+	_hold(InputActions.CEDE)
 	assert_false(Soul.is_in_ire(), "no Cede without the prompt")
 
 

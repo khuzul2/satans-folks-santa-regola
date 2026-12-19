@@ -131,6 +131,8 @@ func _physics_process(delta: float) -> void:
 	input.ingest(cmd, delta)
 	last_command = cmd
 	_apply_look(cmd.look)
+	if state_id == PlayerFsm.Id.DOWN or wounds.dead:
+		ire.withdraw()                                  # a downed or dead player is not offered the Cede
 	if state_id != PlayerFsm.Id.DOWN:
 		if cmd.is_pressed(InputActions.TOGGLE_LIGHT):
 			var held: PlayerLantern = off_hand.held_light()
@@ -143,7 +145,7 @@ func _physics_process(delta: float) -> void:
 	off_hand.tick(delta)
 	wounds.tick(delta)
 	if state_id != PlayerFsm.Id.DOWN:
-		ire.tick(delta, cmd.is_pressed(InputActions.CEDE))
+		ire.tick(delta, cmd.is_held(InputActions.CEDE))
 		execution.tick()
 		if input.buffer.has(PlayerExecution.ACTION):
 			if execution.can_start():

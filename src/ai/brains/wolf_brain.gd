@@ -6,6 +6,7 @@ extends Brain
 
 static var _ring_clock: float = 0.0
 static var _ring_frame: int = -1
+static var _last_lunge_end_s: float = -100.0      # Clock-free: physics time of the last lunge of any wolf
 
 var _torch_armed: bool = false
 var _torch_left_s: float = -1.0
@@ -43,12 +44,58 @@ func _tick_approach(delta: float) -> void:
 		var d: float = _dist()
 		actor.turn_toward(t.global_position, delta, 1.4)
 		if d <= arch.lunge_from_m and actor.facing_error_deg(t.global_position) < 30.0:
+			var cap: int = _lunge_cap(t)
+			var since_s: float = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second) - _last_lunge_end_s
+			if (cap > 0 and _others_lunging() >= cap) or since_s < arch.lunge_gap_s:
+				_wait_for_the_pack(delta, t)          # one lunge at a time: this one stalks until the other is over
+				return
 			_enter(S.WINDUP)
 			return
 		actor.go_to(t.global_position, arch.run_speed)
 		actor.play_locomotion()
 		return
 	super._tick_approach(delta)
+
+
+func _enter(next: S) -> void:
+	super._enter(next)
+	if next == S.RECOVER:
+		_last_lunge_end_s = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+
+
+## How many of the pack may lunge together: fewer while the player carries a light (0 = the tokens decide).
+func _lunge_cap(t: Node3D) -> int:
+	var lit: bool = t is Player and (t as Player).carries_lit_light()
+	return arch.lit_lunge_max_at_once if lit and arch.lit_lunge_max_at_once > 0 else arch.lunge_max_at_once
+
+
+## Packmates in a crouch or a lunge now.
+func _others_lunging() -> int:
+	var n: int = 0
+	for o: CombatActor in _pack():
+		if o != actor and o.brain != null and (o.brain.state == S.WINDUP or o.brain.state == S.ACTIVE):
+			n += 1
+	return n
+
+
+## Holds on the lunge ring, facing the player, until the pack's lunge is over.
+func _wait_for_the_pack(delta: float, t: Node3D) -> void:
+	var to: Vector3 = actor.global_position - t.global_position
+	to.y = 0.0
+	var d: float = maxf(to.length(), 0.01)
+	var radial: Vector3 = to / d
+	var tangent: Vector3 = Vector3(-radial.z, 0.0, radial.x) * circle_dir
+	actor.wish(tangent + radial * clampf((arch.lunge_from_m + 0.6 - d), -1.0, 1.0), arch.circle_speed)
+	actor.turn_toward(t.global_position, delta, 1.0)
+	actor.play_locomotion()
+
+
+## A lit light makes the pack wary: longer waits between lunges.
+func _aggression() -> float:
+	var t: Node3D = _target()
+	var lit: bool = t is Player and (t as Player).carries_lit_light()
+	var alone: float = arch.lone_aggression if _pack().size() <= 1 else 0.0
+	return (super._aggression() + alone) / (arch.lit_cooldown_mult if lit else 1.0)
 
 
 func _tick_circle(delta: float) -> void:
@@ -68,7 +115,9 @@ func _circle_move(delta: float, t: Node3D) -> void:
 	var slots: int = maxi(pack.size(), 1)
 	var phase: float = TAU * float(maxi(idx, 0)) / float(slots)
 	var angle: float = phase + _ring_clock * (arch.circle_speed / maxf(arch.circle_radius, 1.0))
-	var ring: Vector3 = t.global_position + Vector3(cos(angle), 0.0, sin(angle)) * arch.circle_radius
+	var lit: bool = t is Player and (t as Player).carries_lit_light()
+	var radius: float = arch.circle_radius + (arch.lit_ring_bonus_m if lit else 0.0)
+	var ring: Vector3 = t.global_position + Vector3(cos(angle), 0.0, sin(angle)) * radius
 	var to_slot: Vector3 = ring - actor.global_position
 	to_slot.y = 0.0
 	var speed: float = arch.run_speed if to_slot.length() > 2.5 else arch.circle_speed * 1.2

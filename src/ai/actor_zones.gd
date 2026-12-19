@@ -45,10 +45,10 @@ static func wolf() -> Array[Spec]:
 	var LL: Enums.BodyPart = Enums.BodyPart.LEG_L
 	var LR: Enums.BodyPart = Enums.BodyPart.LEG_R
 	var out: Array[Spec] = [
-		Spec.new("Head", "", H, 0.14), Spec.new("Neck1", "Head", T, 0.13),
-		Spec.new("Body", "Torso", T, 0.22), Spec.new("Torso", "Neck1", T, 0.22),
-		Spec.new("FrontUpperLeg.L", "FrontLowerLeg.L", LL, 0.07), Spec.new("FrontUpperLeg.R", "FrontLowerLeg.R", LR, 0.07),
-		Spec.new("BackUpperLeg.L", "BackLowerLeg.L", LL, 0.08), Spec.new("BackUpperLeg.R", "BackLowerLeg.R", LR, 0.08),
+		Spec.new("Head", "", H, 0.2), Spec.new("Neck1", "Head", T, 0.17),
+		Spec.new("Body", "Torso", T, 0.32), Spec.new("Torso", "Neck1", T, 0.3),
+		Spec.new("FrontUpperLeg.L", "FrontLowerLeg.L", LL, 0.11), Spec.new("FrontUpperLeg.R", "FrontLowerLeg.R", LR, 0.11),
+		Spec.new("BackUpperLeg.L", "BackLowerLeg.L", LL, 0.12), Spec.new("BackUpperLeg.R", "BackLowerLeg.R", LR, 0.12),
 	]
 	return out
 

@@ -77,6 +77,12 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER }
 @export var trail_follow_m: float = 0.0               # beasts: follow the player's blood trail from this far
 @export var pack_flank: bool = false                  # circle on a slot of the ring around the target
 @export var lunge_from_m: float = 2.6
+@export var lunge_max_at_once: int = 0                ## packs: at most this many of the pack in a windup or lunge together (0 = the tokens decide)
+@export var lit_lunge_max_at_once: int = 0            ## ...and at most this many lunge together (0 = same as lunge_max_at_once)
+@export var lunge_gap_s: float = 0.0                ## packs: nobody starts a crouch until this long after the last lunge of the pack ended
+@export var lone_aggression: float = 0.0             ## beasts: extra eagerness (cooldowns shorter) of the last of a pack
+@export var lit_ring_bonus_m: float = 0.0             ## beasts: the pack circles this much wider while the player carries a lit light
+@export var lit_cooldown_mult: float = 1.0            ## beasts: ...and waits this many times longer between lunges
 @export var max_speed_mps: float = 16.0               # no push (shove, lunge, ragdoll impulse) makes the body faster than this
 @export var fall_limit_m: float = 3.0                 # below its last floor by this much it was lost: put back where it last stood
 @export var slowed_speed_mult: float = 0.6            # a ruined or severed leg: speed multiplier
