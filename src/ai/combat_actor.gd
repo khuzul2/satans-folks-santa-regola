@@ -21,6 +21,7 @@ const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const MIN_FLINCH_DAMAGE: float = 1.0
+const KILLER_FIRE: StringName = &"fire"
 
 static var _serial: int = 0
 
@@ -49,6 +50,9 @@ var block_age_s: float = 99.0
 var guard: float = 0.0
 var guard_broken_left_s: float = 0.0
 var slowed: bool = false
+var legs_lost: int = 0               # severed legs: the body never runs again, whatever it recovers from
+var arms_lost: int = 0
+var _legs_cut: Dictionary[bool, bool] = {}
 var disarmed: bool = false
 var last_hit_age_s: float = 99.0
 var hits_taken: int = 0
@@ -89,6 +93,7 @@ func _ready() -> void:
 	_serial += 1
 	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
 	name = String(actor_id).replace("#", "_")
+	Game.npc(actor_id).alive = true                     # a fresh body: ids repeat when a harness restarts the serial
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
@@ -117,8 +122,15 @@ func _ready() -> void:
 	brain = _make_brain()
 	brain.setup(self)
 	Bus.actor_died.connect(_on_actor_died)
+	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
 		aggro()
+
+
+## Listens to the cuts of a Dismemberment child (an actor scene may carry one; tests add it after the fact).
+func bind_dismemberment(cutter: Dismemberment) -> void:
+	if cutter != null and not cutter.severed.is_connected(_on_severed):
+		cutter.severed.connect(_on_severed)
 
 
 func _exit_tree() -> void:
@@ -279,7 +291,7 @@ func wish(dir: Vector3, speed: float) -> void:
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z)
 	if flat.length() < 0.001:
 		return
-	_wish = flat.normalized() * speed * (0.6 if slowed else 1.0)
+	_wish = flat.normalized() * speed * (archetype.slowed_speed_mult if slowed else 1.0)
 
 
 ## A burst of speed along `dir` (the wolf's spring): sets the velocity at once instead of accelerating to it.
@@ -549,7 +561,7 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 func _call_for_help() -> void:
 	for other: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var o: CombatActor = other as CombatActor
-		if o != null and o != self and o.is_alive() and o.global_position.distance_to(global_position) < 18.0:
+		if o != null and o != self and o.is_alive() and o.global_position.distance_to(global_position) < archetype.call_for_help_m:
 			o.perception.alert_to(target().global_position)
 
 
@@ -585,11 +597,50 @@ func _forward_dismemberment(info: HitInfo, result: HitResult) -> void:
 
 ## Hook: CombatRules asked for a sever (Ire, limb total over the threshold). The Dismemberment node decides (DismemberGuard)
 ## and does the cutting in its `on_hit`; this is only the notification for anything that wants to react (barks, morale).
-func _on_sever(part: Enums.BodyPart) -> void:
+func _on_sever(_part: Enums.BodyPart) -> void:
 	reacted.emit(&"sever")
-	var d: Node = get_node_or_null("Dismemberment")
-	if d != null and d.has_method(&"on_sever"):
-		d.call(&"on_sever", part)
+
+
+## Bones whose hit zones go with a severed segment (humanoid rig; the wolf is not cut).
+const SEVER_BONES: Dictionary[int, Array] = {
+	DismemberRules.ARM_UP_L: ["upperarm_l", "lowerarm_l"], DismemberRules.ARM_LO_L: ["lowerarm_l"],
+	DismemberRules.ARM_UP_R: ["upperarm_r", "lowerarm_r"], DismemberRules.ARM_LO_R: ["lowerarm_r"],
+	DismemberRules.LEG_UP_L: ["thigh_l", "calf_l"], DismemberRules.LEG_LO_L: ["calf_l"],
+	DismemberRules.LEG_UP_R: ["thigh_r", "calf_r"], DismemberRules.LEG_LO_R: ["calf_r"],
+	DismemberRules.HEAD: ["Head", "neck_01"],
+}
+
+
+## Dismemberment cut `segment` (and what hangs below it): its hit zones go dead, a lost weapon arm drops the weapon, a lost
+## leg puts the body on the ground for good: it crawls at the slowed speed, and with both legs gone it bleeds out.
+func _on_severed(segment: int) -> void:
+	if body == Body.DEAD:
+		return
+	var bones: Array = SEVER_BONES[segment] if SEVER_BONES.has(segment) else []
+	for z: HitZone in zones:
+		var attach: BoneAttachment3D = z.get_parent() as BoneAttachment3D
+		if is_instance_valid(z) and attach != null and bones.has(String(attach.bone_name)):
+			z.collision_layer = 0
+	var leg: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_UP_R \
+			or segment == DismemberRules.LEG_LO_L or segment == DismemberRules.LEG_LO_R
+	var arm: bool = segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_UP_R \
+			or segment == DismemberRules.ARM_LO_L or segment == DismemberRules.ARM_LO_R
+	if leg:
+		var left: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_LO_L
+		if not _legs_cut.has(left):                      # the lower leg after the upper one is the same leg
+			_legs_cut[left] = true
+			legs_lost = _legs_cut.size()
+		slowed = true
+		if legs_lost >= 2:
+			die(last_info)
+			return
+		knock_down(last_info.direction if last_info != null else Vector3.ZERO)
+	elif arm:
+		arms_lost += 1
+		var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R
+		if right == String(archetype.hand_bone).ends_with("_r"):
+			disarm(last_info.direction if last_info != null else Vector3.ZERO)
+	reacted.emit(&"sever")
 
 
 # --- reactions of the body -------------------------------------------------------------------------------------
@@ -612,7 +663,8 @@ func knock_down(push_dir: Vector3) -> void:
 	body = Body.KNOCKDOWN
 	body_left_s = archetype.knockdown_s
 	blocking = false
-	slowed = false if part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage else slowed
+	if legs_lost == 0 and part_damage.get(Enums.BodyPart.LEG_L, 0.0) + part_damage.get(Enums.BodyPart.LEG_R, 0.0) < rules.leg_knockdown_damage:
+		slowed = false
 	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
 	if flat.length() > 0.01:
 		velocity += flat.normalized() * 2.5
@@ -658,6 +710,7 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
+## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`.
 func die(info: HitInfo) -> void:
 	if body == Body.DEAD:
 		return
@@ -674,7 +727,8 @@ func die(info: HitInfo) -> void:
 	if archetype.cue_death != &"":
 		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
 	Audio.play_cue(&"body_fall", global_position)
-	Bus.actor_died.emit(actor_id, info.attacker_id, 0)
+	var killer: StringName = info.attacker_id if info != null else KILLER_FIRE
+	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
 		_start_ragdoll(info)
@@ -688,7 +742,9 @@ func _start_ragdoll(info: HitInfo) -> void:
 	if animator != null:
 		animator.stop()
 	ragdoll = ActorRagdoll.new()
-	var push: Vector3 = info.direction.normalized() * 6.0 + Vector3.UP * 1.5 if info.direction.length() > 0.01 else Vector3.UP
+	var push: Vector3 = Vector3.UP
+	if info != null and info.direction.length() > 0.01:
+		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
 	ragdoll.start(skeleton, push)
 
 
@@ -713,12 +769,26 @@ func _on_actor_died(who: StringName, _killer: StringName, _witnesses: int) -> vo
 	for other: Node in get_tree().get_nodes_in_group(&"combat_actor"):
 		var o: CombatActor = other as CombatActor
 		if o != null and o.actor_id == who:
-			if o.global_position.distance_to(global_position) < 14.0:
+			if o.global_position.distance_to(global_position) < archetype.ally_death_hear_m:
 				brain.on_ally_died(o)
 			return
 
 
 # --- striking ---------------------------------------------------------------------------------------------------
+
+## The part of the player an enemy blow aims at, from a roll in 0..1 (shares in the ArchetypeDef).
+func _strike_part(roll: float) -> Enums.BodyPart:
+	var edge: float = archetype.strike_torso_frac
+	if roll < edge:
+		return Enums.BodyPart.TORSO
+	edge += archetype.strike_arm_frac
+	if roll < edge:
+		return Enums.BodyPart.ARM_L
+	edge += archetype.strike_leg_frac
+	if roll < edge:
+		return Enums.BodyPart.LEG_L
+	return Enums.BodyPart.HEAD
+
 
 ## One blow of `atk` against the target, if it is in reach and in front. Returns the HitResult, or null for a miss.
 func strike(atk: AttackDef) -> HitResult:
@@ -736,19 +806,15 @@ func strike(atk: AttackDef) -> HitResult:
 	var armed: WeaponDef = null if disarmed else weapon_def
 	var info: HitInfo = EnemyHit.build(actor_id, actor_def.faction, atk, armed, actor_def.severity)
 	var roll: float = _rng.randf()
-	info.part = Enums.BodyPart.TORSO if roll < 0.7 else (Enums.BodyPart.ARM_L if roll < 0.8 else (Enums.BodyPart.LEG_L if roll < 0.9 else Enums.BodyPart.HEAD))
+	info.part = _strike_part(roll)
 	info.point = t.global_position + Vector3.UP * 1.1
 	info.direction = to.normalized() if dist > 0.01 else forward()
 	var result: HitResult = EnemyHit.land(info, t, self, rules)
 	attacks_landed += 1
 	if result != null:
 		var cue: StringName = atk.hit_cue if atk.hit_cue != &"" else archetype.hit_flesh_cue
-		if result.outcome == Enums.HitOutcome.HIT:
+		if result.outcome == Enums.HitOutcome.HIT:       # a block or a parry is rung by the one who turned it aside
 			Audio.play_cue(cue, info.point)
-		elif result.outcome == Enums.HitOutcome.BLOCKED:
-			Audio.play_cue(&"block", info.point)
-		elif result.outcome == Enums.HitOutcome.PARRIED:
-			Audio.play_cue(&"parry_ring", info.point)
 		Bus.noise_made.emit(global_position, detection.hearing_combat_m, actor_id)
 		Audio.combat_ping()
 	return result

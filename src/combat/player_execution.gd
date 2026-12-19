@@ -17,6 +17,7 @@ signal executed(target: Node, kind: StringName)
 const ACTION: StringName = &"execute"
 const PROMPT_KEY: StringName = &"PROMPT_EXECUTE"
 const KIND_CRUSH: StringName = &"crush"
+const DEED_EXECUTION_IRE: StringName = &"deed_execution_ire"
 
 var player: Player
 var wounds: PlayerWounds
@@ -253,7 +254,8 @@ func _strike(n3: Node3D) -> void:
 	var info: HitInfo = HitInfo.new()
 	info.attacker_id = &"player"
 	info.kind = Enums.MoveKind.EXECUTION
-	info.is_ire = true
+	var in_ire: bool = Soul.is_in_ire()                 # Ire may have ended between the start and the strike
+	info.is_ire = in_ire
 	info.damage = w.damage_heavy * Soul.modifier(&"melee_damage") / maxf(Soul.soul_tuning.ire_melee_mult, 0.001)
 	info.armour_pierce = 1.0
 	info.stagger = 100.0
@@ -266,15 +268,23 @@ func _strike(n3: Node3D) -> void:
 		var result: HitResult = CombatRules.resolve(info, state, rules)
 		target.call(&"apply_hit", info, result)
 	var dism: Dismemberment = target.get_node_or_null("Dismemberment") as Dismemberment
-	if kind != KIND_CRUSH and dism != null:
-		dism.execute(kind, _fwd)
-	else:
+	var severed: bool = false
+	if kind != KIND_CRUSH and dism != null and in_ire:
+		severed = dism.execute(kind, _fwd)
+	if not severed:
 		BloodFx.spawn_hit(neck, _fwd, tuning.execute_blood_severity, BloodFx.Kind.BLUNT)
 		BloodFx.pool(n3.global_position, 0.5)
 	player.combat.kick.impulse(Vector3(-5.5, 0.0, 1.8), 1.0)
-	Audio.play_cue(CombatCues.hit(&"bone", w.tags), neck)
+	if not severed:                                     # a sever plays its own crack at the stump
+		Audio.play_cue(CombatCues.hit(&"bone", w.tags), neck)
 	Audio.combat_ping()
 	Bus.noise_made.emit(neck, player.combat.feel.hit_noise_radius, &"player")
+	if in_ire:                                          # the one deed combat books itself (architecture.md 5.2)
+		var subject: StringName = &""
+		var raw_id: Variant = target.get(&"actor_id")
+		if raw_id is StringName:
+			subject = raw_id
+		Soul.commit_deed(DEED_EXECUTION_IRE, n3.global_position, 0, subject)
 	executed.emit(target, kind)
 	player.executed.emit(target, kind)
 

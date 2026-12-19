@@ -33,6 +33,7 @@ extends Resource
 @export var bow_noise_m: float = 5.0              # "Quiet"
 @export var bow_stagger: float = 25.0
 @export var bow_severity: int = 2
+@export var shot_severity: int = 2                # wound severity of any thrown or shot blow (HitInfo.severity)
 
 @export_group("Crossbow")
 @export var crank_stages: int = 4

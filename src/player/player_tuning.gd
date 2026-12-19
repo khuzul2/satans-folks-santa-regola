@@ -21,6 +21,9 @@ extends Resource
 @export var floor_max_angle_deg: float = 45.0
 @export var floor_snap: float = 0.4
 
+@export_group("Defence")
+@export var behind_dot: float = -0.2  # a blow whose origin is behind the view by more than this dot product ignores the guard
+
 @export_group("Speed")
 @export var walk_speed: float = 3.2
 @export var sprint_speed: float = 5.4

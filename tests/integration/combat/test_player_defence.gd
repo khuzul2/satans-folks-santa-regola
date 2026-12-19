@@ -172,6 +172,26 @@ func test_parry_opens_a_riposte_that_hits_harder() -> void:
 	assert_almost(_p.combat.riposte_left, 0.0, 0.0001, "window spent")
 
 
+func test_the_riposte_bonus_is_for_the_first_blow_only() -> void:
+	await _setup(SWORD_SLOT)
+	_step(1.0 / 60.0, 1, PlayerCommand.make(Vector2.ZERO, BLOCK_HELD, BLOCK_HELD))
+	_step(1.0 / 60.0, 3, PlayerCommand.make(Vector2.ZERO, BLOCK_HELD))
+	assert_eq(_strike().outcome, Enums.HitOutcome.PARRIED)
+	var post: TrainingPost = _arena.get_node("Posts/Post3") as TrainingPost
+	_p.global_position = post.global_position + Vector3(0.0, 0.05, 1.0)
+	_step(1.0 / 60.0, 4)
+	var kinds: Array[Enums.MoveKind] = []
+	_p.combat.hit_landed.connect(func(i: HitInfo, _r: HitResult, _pt: Vector3) -> void: kinds.append(i.kind))
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	for n: int in range(240):                       # keep pressing: the chain follows the riposte
+		_p.stamina.value = 100.0
+		_step(1.0 / 60.0, 1, PlayerCommand.make(Vector2.ZERO, atk, atk) if n % 6 == 0 else null)
+	assert_true(kinds.size() >= 2, "the chain landed more than one blow (%d)" % kinds.size())
+	assert_eq(kinds[0], Enums.MoveKind.RIPOSTE, "the first is the riposte")
+	for i: int in range(1, kinds.size()):
+		assert_ne(kinds[i], Enums.MoveKind.RIPOSTE, "blow %d of the chain is an ordinary blow" % i)
+
+
 func test_dodge_frames_evade_for_200ms() -> void:
 	await _setup(KNIFE_SLOT)
 	var dodge: Array[StringName] = [InputActions.DODGE]

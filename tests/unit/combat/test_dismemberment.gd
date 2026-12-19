@@ -372,3 +372,11 @@ func test_reduced_gore_still_cuts() -> void:
 	var d: Dismemberment = _actor()
 	assert_true(d.sever(DismemberRules.ARM_UP_L))
 	assert_eq(_body_mask(d), 0b111 << 3)
+
+
+func test_an_execution_plays_one_bone_crack_and_one_splash() -> void:
+	var d: Dismemberment = _actor()
+	var before: int = Audio.combat.plays
+	assert_true(d.execute(DismemberRules.EXECUTE_LIMBS))
+	assert_true(d.limbs_made >= 3, "several limbs came off (%d)" % d.limbs_made)
+	assert_eq(Audio.combat.plays - before, 2, "hit_bone and blood_splat once, not once per limb")
