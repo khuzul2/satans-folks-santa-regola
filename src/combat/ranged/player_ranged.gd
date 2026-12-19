@@ -552,11 +552,23 @@ func _crossbow_target(delta: float, smooth_aim: float) -> Transform3D:
 	_crank_w = move_toward(_crank_w, want, delta * 6.0)
 	var crank: Transform3D = transform_of(t.crossbow_crank)
 	var out: Transform3D = base.interpolate_with(crank, smoothstep(0.0, 1.0, _crank_w))
+	_drive_crank_hand()
 	if _crank_w > 0.01:
 		var wob: float = sin(phase_t * TAU * (1.4 + 0.35 * float(crank_stage)))
 		out.basis = out.basis * Basis.from_euler(Vector3(0.0, 0.0, deg_to_rad(4.0) * wob * _crank_w))
 		out.origin += Vector3(0.0, 0.012 * absf(wob) * _crank_w, 0.0)
 	return out
+
+
+## The left hand works the winding handle: it leaves the fore-end and turns a circle on the stock (FpRig.crank_hand_local), one turn
+## per stage-quarter. Held outside the CRANK phase it hands the hand back to the fore-end.
+func _drive_crank_hand() -> void:
+	var rig: FpRig = player.combat.rig if player != null and player.combat != null else null
+	if rig == null:
+		return
+	var turn: float = phase_t * TAU * t.crank_turns_per_s
+	rig.crank_w = smoothstep(0.0, 1.0, _crank_w)
+	rig.crank_hand_local = t.crank_hand_centre + Vector3(0.0, cos(turn), sin(turn)) * t.crank_hand_radius
 
 
 func _knife_target(_delta: float) -> Transform3D:

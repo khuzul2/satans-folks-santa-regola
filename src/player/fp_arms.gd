@@ -7,7 +7,9 @@ extends Node3D
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-const FINGER_WEIGHT: Array[float] = [0.42, 0.34, 0.24]
+const FINGER_WEIGHT: Array[float] = [0.30, 0.40, 0.30]
+## The ring and little finger sit lower on the arch of the knuckles: they close less: the arch of the knuckles brings them nearer the handle.
+const FINGER_CURL_MULT: Array[float] = [1.0, 1.0, 0.9, 0.8, 1.0]
 
 ## One arm: bone indices, rest data and the last solution.
 class ArmSide:
@@ -201,7 +203,7 @@ func _wool(tint: Color) -> ShaderMaterial:
 ## A small bump on the back of each finger's first joint: the fist shows its knuckles.
 func _build_knuckles(a: ArmSide) -> void:
 	var skin: Material = mesh.material_override if mesh != null else null
-	var back: Vector3 = -a.palm_sign * a.hand_frame_rest.y
+	var back: Vector3 = a.palm_sign * a.hand_frame_rest.y
 	for ci: int in range(a.thumb_chain):
 		var chain: PackedInt32Array = a.chains[ci]
 		var rest0: Transform3D = skeleton.get_bone_global_rest(chain[0])
@@ -342,7 +344,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var a_l: Vector3 = Vector3.RIGHT
 	# Two passes: the palm offset depends on the hand frame, which depends on the forearm the first pass found.
 	for pass_index: int in range(5):
-		var wrist_target: Vector3 = grip_s - x_d * feel.palm_offset - p_d * a.palm_sign * feel.palm_depth
+		var wrist_target: Vector3 = grip_s - x_d * feel.palm_offset + p_d * a.palm_sign * feel.palm_depth
 		ik = TwoBoneIk.solve(shoulder, wrist_target, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
 		a_u = (ik.elbow - shoulder).normalized()
 		a_l = (ik.wrist - ik.elbow).normalized()
@@ -365,14 +367,14 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var lower_tf: Transform3D = Transform3D((f_low * a.lower_frame_rest.inverse()) * a.rest_lower.basis, ik.elbow)
 	var hand_basis: Basis = Basis(x_d, p_d, g_d) * a.hand_frame_rest.inverse() * a.rest_hand.basis
 	var hand_tf: Transform3D = Transform3D(hand_basis, ik.wrist)
-	a.grip_gap = (hand_tf.origin + x_d * feel.palm_offset + p_d * a.palm_sign * feel.palm_depth - grip_s).length()
+	a.grip_gap = (hand_tf.origin + x_d * feel.palm_offset - p_d * a.palm_sign * feel.palm_depth - grip_s).length()
 	_set_global(a.upper, a.rest_parent, upper_tf)
 	_set_global(a.lower, upper_tf, lower_tf)
 	_set_global(a.hand, lower_tf, hand_tf)
 	var hand_delta: Transform3D = hand_tf * a.rest_hand.affine_inverse()
 	for ci: int in range(a.chains.size()):
 		var chain: PackedInt32Array = a.chains[ci]
-		var total: float = feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad
+		var total: float = feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * FINGER_CURL_MULT[ci]
 		var parent_new: Transform3D = hand_tf
 		var delta: Transform3D = hand_delta
 		for k: int in range(chain.size()):

@@ -86,6 +86,10 @@ func _run_shots() -> void:
 		await _face_close()
 	if "watchman" in modes:
 		await _watchman_views()
+	if "guard" in modes:
+		await _guard_views()
+	if "wolf8" in modes:
+		await _wolf8()
 	extra_report["measures"] = _measures
 
 
@@ -166,6 +170,60 @@ func _face_close() -> void:
 
 
 ## The watchman from the front, side and back at 4 m, in daylight and at night with only his own hip lantern.
+## M2-W: the watchman's guard clip against the old block clip, from the front and from the side (a pose held at 0.4 s).
+func _guard_views() -> void:
+	apply_hour(12.0)
+	_lantern.visible = false
+	for clip: StringName in [&"idle", &"block"]:
+		var s: Node3D = _spawn("en_watchman", Vector3.ZERO)
+		var actor: CombatActor = s as CombatActor
+		if actor != null:
+			actor.play(clip, 1.0, true)
+			for i: int in range(40):
+				await get_tree().process_frame
+		var dirs: Array[Vector3] = [Vector3(0.5, 0, 1).normalized(), Vector3(1, 0, 0)]
+		for k: int in range(dirs.size()):
+			var from: Vector3 = Vector3(0.0, 1.2, 0.0) + dirs[k] * 3.2
+			point_camera(from, Vector3(0.0, 0.95, 0.0), 32.0)
+			await save_shot("guard_%s_%d" % [String(clip), k])
+		s.queue_free()
+		await get_tree().process_frame
+
+
+## M2-W: a wolf at 8 m at night in lantern light, new coat against the old recipe colours (median value of a box about the body).
+func _wolf8() -> void:
+	var s: Node3D = instance_subject("res://scenes/actors/en_wolf.tscn")
+	s.set_physics_process(false)
+	s.rotation_degrees = Vector3(0.0, 180.0, 0.0)
+	for old: bool in [false, true]:
+		if old:
+			for mi: Node in s.find_children("*", "MeshInstance3D", true, false):
+				var m: MeshInstance3D = mi as MeshInstance3D
+				for k: int in range(m.get_surface_override_material_count()):
+					var mat: Material = m.get_active_material(k)
+					var sm: ShaderMaterial = mat as ShaderMaterial
+					if sm != null and str(sm.resource_name) in ["cr_wolf_fur", "cr_wolf_belly"]:
+						var dup: ShaderMaterial = sm.duplicate() as ShaderMaterial
+						dup.set_shader_parameter(&"tint", Color(0.345, 0.322, 0.29) if str(sm.resource_name) == "cr_wolf_fur" else Color(0.533, 0.498, 0.44))
+						m.set_surface_override_material(k, dup)
+		apply_hour(23.0)
+		_lantern.visible = true
+		_lantern.light_energy = 6.0
+		_lantern.omni_range = 12.0
+		var from: Vector3 = Vector3(0.0, 1.4, 8.0)
+		_lantern.global_position = from + Vector3(-0.35, -0.15, -0.2)
+		point_camera(from, Vector3(0.0, 0.6, 0.0), 30.0)
+		var img: Image = await capture_image("wolf8m_%s" % ("old" if old else "new"))
+		var c: Vector2 = camera.unproject_position(Vector3(0.0, 0.6, 0.0))
+		var vals: Array[float] = []
+		for y: int in range(int(c.y) - 50, int(c.y) + 50):
+			for x: int in range(int(c.x) - 90, int(c.x) + 90):
+				vals.append(img.get_pixel(x, y).v)
+		vals.sort()
+		print("[WOLF8] %s median_value=%.3f p90=%.3f" % ["old" if old else "new", vals[vals.size() / 2], vals[int(vals.size() * 0.9)]])
+	s.queue_free()
+
+
 func _watchman_views() -> void:
 	var s: Node3D = _spawn("en_watchman", Vector3.ZERO)
 	var dirs: Array[Vector3] = [Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, -1)]

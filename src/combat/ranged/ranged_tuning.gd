@@ -79,5 +79,8 @@ extends Resource
 @export var knife_carried: PackedFloat32Array = PackedFloat32Array([0.22, -0.30, -0.42, -38.0, 0.0, 10.0])
 @export var knife_cock: PackedFloat32Array = PackedFloat32Array([0.30, -0.02, -0.16, 34.0, 0.0, 18.0])
 @export var knife_throw_pose: PackedFloat32Array = PackedFloat32Array([0.10, -0.18, -0.80, -86.0, 0.0, 0.0])
+@export var crank_hand_centre: Vector3 = Vector3(-0.04, 0.06, -0.24)   # the winding handle's axle at the stock (weapon frame)
+@export var crank_hand_radius: float = 0.04                         # the left hand's circle round it, in metres
+@export var crank_turns_per_s: float = 1.6
 @export var crossbow_off_hand: Vector3 = Vector3(0.0, -0.075, -0.62)   # the fore-end the left hand cradles (model space)
 @export var crossbow_bolt_rest: Vector3 = Vector3(0.0, 0.04, -0.60)    # where the loaded bolt lies (model space, tip direction -Z)

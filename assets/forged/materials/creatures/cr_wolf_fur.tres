@@ -7,7 +7,7 @@
 resource_name = "cr_wolf_fur"
 shader = ExtResource("1")
 shader_parameter/tex_hatch = ExtResource("2")
-shader_parameter/tint = Color(0.3451, 0.3216, 0.2902, 1)
+shader_parameter/tint = Color(0.2353, 0.2157, 0.1922, 1)
 shader_parameter/hatch_scale = 0.3
 shader_parameter/porosity = 0.85
 shader_parameter/roughness = 0.95

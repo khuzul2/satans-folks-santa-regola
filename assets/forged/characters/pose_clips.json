@@ -86,6 +86,16 @@
       "length": 0.9,
       "loop": false
     },
+    "Guard_Block": {
+      "bones_keyed": 65,
+      "key_times": [
+        0,
+        0.6,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": true
+    },
     "Kneel_Pray": {
       "bones_keyed": 65,
       "key_times": [
