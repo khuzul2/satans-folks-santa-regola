@@ -23,3 +23,4 @@ shader_parameter/use_triplanar = true
 shader_parameter/triplanar_object_space = false
 shader_parameter/tile_metres = 2.00
 shader_parameter/blend_sharpness = 4.0
+shader_parameter/puddle_amount = 0.0

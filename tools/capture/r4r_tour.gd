@@ -1,6 +1,6 @@
 extends Node
 ## PM1-R4-R: camera tour of the REAL game with per-camera weather. `python tools/gd.py capture r4r_tour --out <dir> --cameras=res://tools/capture/r4r_cams.json [--only=a,b]`
-## Camera fields: name, hour, fov, position, look_at, weather (clear|rain|storm), wetness (0..1, rain only, pinned after the snap), frames (extra settle frames).
+## Camera fields: name, agl (optional: eye height above terrain; look_at.y then also relative to terrain), hour, fov, position, look_at, weather (clear|rain|storm), wetness (0..1, rain only, pinned after the snap), frames (extra settle frames).
 ## Prints "[SHOT] cam=.. draws=.. prims=.." (peak over 36 frames, shadow passes included) and saves <cam>.png. Writes report.json.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -71,6 +71,11 @@ func _run() -> void:
 		var look: Array = JsonUtil.get_array(c, "look_at")
 		var eye: Vector3 = Vector3(JsonUtil.to_float(pos[0]), JsonUtil.to_float(pos[1]), JsonUtil.to_float(pos[2]))
 		var target: Vector3 = Vector3(JsonUtil.to_float(look[0]), JsonUtil.to_float(look[1]), JsonUtil.to_float(look[2]))
+		if c.has("agl"):
+			# PM1-R5-R: y fields are metres above the terrain at the eye (interiors whose height is not known)
+			var gy0: float = _main.ground_y(eye.x, eye.z)
+			eye.y = gy0 + JsonUtil.get_float(c, "agl", 1.6)
+			target.y = gy0 + target.y
 		_peak_all = 0
 		await _teleport(eye)
 		_cam.fov = JsonUtil.get_float(c, "fov", 70.0)
@@ -80,7 +85,7 @@ func _run() -> void:
 		await _frames(SETTLE_FRAMES + JsonUtil.get_int(c, "frames", 0))
 		env.snap()
 		weather.snap()
-		if wid != Enums.Weather.CLEAR and c.has("wetness"):
+		if c.has("wetness"):
 			weather.set("_wetness", JsonUtil.get_float(c, "wetness", 1.0))
 			weather.call("_push_wetness")
 		for gn: Node in _all(get_tree().root):

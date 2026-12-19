@@ -12,3 +12,4 @@ shader_parameter/saturation = 1.0
 shader_parameter/roughness = 0.80
 shader_parameter/specular = 0.50
 shader_parameter/macro_variation = 0.1
+shader_parameter/puddle_amount = 0.0

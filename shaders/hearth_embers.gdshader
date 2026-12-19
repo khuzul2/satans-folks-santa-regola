@@ -12,7 +12,7 @@ uniform vec3 ash_color : source_color = vec3(0.075, 0.07, 0.065);
 uniform vec3 char_color : source_color = vec3(0.022, 0.018, 0.016);
 uniform vec3 hot_color : source_color = vec3(1.0, 0.30, 0.06);
 uniform vec3 core_color : source_color = vec3(1.0, 0.62, 0.22);
-uniform float glow : hint_range(0.0, 6.0) = 1.7;
+uniform float glow : hint_range(0.0, 6.0) = 3.2;
 uniform float pulse_speed : hint_range(0.0, 6.0) = 1.3;
 group_uniforms;
 instance uniform float ember_phase = 0.0;
@@ -36,7 +36,7 @@ void fragment() {
 	float heat = across * along;                         // hottest under the logs
 	// Cracks: thin bands where a low-frequency noise crosses a level, broken up by a second one.
 	float n1 = nz_fbm2(p * 38.0);
-	float crack = 1.0 - smoothstep(0.0, 0.07, abs(n1 - 0.5));
+	float crack = 1.0 - smoothstep(0.0, 0.1, abs(n1 - 0.5));
 	float spots = smoothstep(0.76, 0.9, nz_fbm2(p * 55.0 + 11.0));
 	float broken = smoothstep(0.35, 0.65, nz_fbm2(p * 17.0 + 5.0));
 	float cell = clamp(crack * broken + spots, 0.0, 1.0);

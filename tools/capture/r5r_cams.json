@@ -327,5 +327,38 @@
    2.5
   ],
   "lantern": true
+ },
+ {
+  "name": "hearth_bed",
+  "hour": 21,
+  "fov": 70,
+  "position": [
+   21.2,
+   -6.55,
+   92.5
+  ],
+  "look_at": [
+   21.2,
+   -7.45,
+   94.3
+  ]
+ },
+ {
+  "name": "house3_floor_noon",
+  "hour": 12,
+  "fov": 75,
+  "agl": 1.5,
+  "position": [
+   68.0,
+   0,
+   50.4
+  ],
+  "look_at": [
+   72.5,
+   0.1,
+   54.5
+  ],
+  "weather": "clear",
+  "wetness": 1.0
  }
 ]
