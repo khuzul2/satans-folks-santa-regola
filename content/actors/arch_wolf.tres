@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+
+[sub_resource type="Resource" id="Atk0"]
+script = ExtResource("atk")
+id = &"wolf_bite"
+clip = &"Attack"
+kind = 0
+windup_s = 0.45
+recover_floor_s = 0.45
+clip_hit_start_s = 0.292
+clip_hit_end_s = 0.417
+active_min_s = 0.28
+min_range = 0.0
+max_range = 2.8
+reach_m = 1.3
+arc_deg = 90.0
+damage = 10.0
+stagger = 25.0
+severity = 1
+weight = 1.0
+lunge_speed = 8.0
+start_cue = &"wolf_snarl"
+hit_cue = &"wolf_bite"
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_wolf"
+brain = 2
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Run", &"stagger": &"Hit", &"knockdown": &"Hit_Heavy", &"death": &"Death", &"flinch": &"Hit"})
+attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
+walk_speed = 1.6
+run_speed = 6.2
+flee_speed = 6.5
+accel = 30.0
+turn_rate_deg = 540.0
+circle_radius = 4.2
+circle_speed = 3.0
+circle_flip_s = 4.0
+engage_range = 30.0
+lose_range = 50.0
+attack_cooldown_s = 1.6
+cooldown_jitter_s = 1.2
+retreat_after_hits = 1
+retreat_s = 1.6
+ragdoll = false
+perception_beast = true
+sight_cone_deg = 140.0
+eye_height = 0.7
+body_radius = 0.35
+body_height = 0.9
+cue_pain = &"wolf_yelp"
+cue_death = &"wolf_death"
+cue_alert = &"wolf_growl"
+torch_hold_m = 5.0
+trail_follow_m = 30.0
+torch_hold_s = 6.0
+pack_flank = true
+lunge_from_m = 2.8
+knockdown_s = 1.6
+hit_flesh_cue = &"wolf_bite"

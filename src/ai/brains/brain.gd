@@ -1,0 +1,478 @@
+class_name Brain
+extends RefCounted
+## One hierarchical state machine per archetype (architecture.md 7), shared here; WolfBrain, HumanoidBrain and
+## DummyBrain override only what differs. States: IDLE (stands, watches), ALERT (turns to the player), APPROACH (closes in;
+## asks the AttackCoordinator for a token near the target), CIRCLE (no token: threatens at a distance), WINDUP (the
+## telegraph: the clip's raise, slowed to the AttackDef's windup), ACTIVE (the hit window; one strike), RECOVER (open
+## to a counter), BLOCK, RETREAT (back off after a bite), FLEE, COWER, DISABLED (staggered or knocked down: the body
+## decides how long), DEAD. A small score picks between attacking, circling and blocking.
+
+enum S { IDLE, ALERT, APPROACH, CIRCLE, WINDUP, ACTIVE, RECOVER, BLOCK, RETREAT, FLEE, COWER, DISABLED, DEAD }
+
+## The timeline of one attack, from the clip's markers and the AttackDef (seconds, and the clip speed during the windup).
+class Plan:
+	var windup: float = 0.5
+	var wind_speed: float = 1.0
+	var active: float = 0.14
+	var recover: float = 0.4
+
+
+const ATTACK_STATES: Array[int] = [S.WINDUP, S.ACTIVE]
+
+var actor: CombatActor
+var arch: ArchetypeDef
+var state: S = S.IDLE
+var state_time: float = 0.0
+var cooldown_s: float = 0.0
+var circle_dir: float = 1.0
+var attack: AttackDef
+var plan: Plan = Plan.new()
+var struck: bool = false
+var has_token: bool = false
+var block_budget: float = 3.0
+var fled: bool = false
+var swings_seen: int = 0
+var history: Array[int] = []           # states entered, for tests and the duel bot (capped)
+
+var _coordinator: AttackCoordinator
+var _rng: RandomNumberGenerator
+var _circle_left_s: float = 0.0
+var _token_retry_left_s: float = 0.0
+var _alert_left_s: float = 0.0
+var _block_in_s: float = -1.0
+var _block_cool_s: float = 0.0
+var _target_was_swinging: bool = false
+var _swing_quiet_s: float = 0.0
+var _resume_state: S = S.APPROACH
+var _alert_cue_done: bool = false
+
+
+func setup(a: CombatActor) -> void:
+	actor = a
+	arch = a.archetype
+	_coordinator = AttackCoordinator.of(a)
+	_rng = Rng.stream(&"ai_brain")
+	block_budget = arch.block_budget
+	circle_dir = 1.0 if _rng.randf() < 0.5 else -1.0
+	_circle_left_s = arch.circle_flip_s * (0.5 + _rng.randf())
+	_enter(S.IDLE)
+
+
+func state_name() -> String:
+	return S.keys()[state]
+
+
+func is_attacking() -> bool:
+	return ATTACK_STATES.has(int(state))
+
+
+# --- hooks the body calls ---------------------------------------------------------------------------------------
+
+func on_blocked(info: HitInfo, _result: HitResult) -> void:
+	block_budget -= 2.0 if info.kind == Enums.MoveKind.HEAVY else 1.0
+	if block_budget <= 0.0 and arch.block_budget > 0.0:
+		block_budget = arch.block_budget
+		actor.apply_stagger(actor.rules.stagger_duration_s * 0.8)
+
+
+func on_flinch(_info: HitInfo, _result: HitResult) -> void:
+	pass
+
+
+func on_disabled() -> void:
+	_release_token()
+	if state != S.DEAD:
+		if state == S.FLEE or state == S.COWER:
+			_resume_state = S.FLEE
+		else:
+			_resume_state = S.APPROACH
+		_enter(S.DISABLED)
+
+
+func on_recovered() -> void:
+	if state == S.DEAD:
+		return
+	cooldown_s = maxf(cooldown_s, 0.4)
+	_enter(_resume_state if _resume_state == S.FLEE else S.APPROACH)
+
+
+func on_disarmed() -> void:
+	pass
+
+
+func on_death() -> void:
+	_release_token()
+	_enter(S.DEAD)
+
+
+func on_ally_died(_ally: CombatActor) -> void:
+	pass
+
+
+# --- the loop ---------------------------------------------------------------------------------------------------
+
+func tick(delta: float) -> void:
+	state_time += delta
+	cooldown_s -= delta
+	_block_cool_s -= delta
+	block_budget = minf(block_budget + 0.5 * delta, arch.block_budget)
+	if state == S.DEAD:
+		return
+	_watch_swings(delta)
+	if state != S.IDLE and state != S.FLEE and state != S.COWER and state != S.DISABLED:
+		var player: Node3D = _target()
+		if player != null and player.has_method(&"note_targeted"):
+			player.call(&"note_targeted")                 # keeps the player's wounds and the Ire offer alive
+	match state:
+		S.IDLE:
+			_tick_idle(delta)
+		S.ALERT:
+			_tick_alert(delta)
+		S.APPROACH:
+			_tick_approach(delta)
+		S.CIRCLE:
+			_tick_circle(delta)
+		S.WINDUP:
+			_tick_windup(delta)
+		S.ACTIVE:
+			_tick_active(delta)
+		S.RECOVER:
+			_tick_recover(delta)
+		S.BLOCK:
+			_tick_block(delta)
+		S.RETREAT:
+			_tick_retreat(delta)
+		S.FLEE:
+			_tick_flee(delta)
+		S.COWER:
+			_tick_cower(delta)
+		S.DISABLED:
+			pass
+
+
+func _enter(next: S) -> void:
+	var previous: S = state
+	state = next
+	state_time = 0.0
+	history.append(int(next))
+	if history.size() > 64:
+		history.remove_at(0)
+	match next:
+		S.IDLE:
+			actor.blocking = false
+		S.ALERT:
+			_alert_left_s = 0.35 + _rng.randf() * 0.35
+			if not _alert_cue_done and arch.cue_alert != &"":
+				_alert_cue_done = true
+				Audio.play_cue(arch.cue_alert, actor.global_position + Vector3.UP)
+		S.WINDUP:
+			_begin_windup()
+		S.ACTIVE:
+			actor.play(attack.clip, 1.0)
+		S.RECOVER:
+			_release_token()
+			cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) / _aggression()
+		S.BLOCK:
+			actor.blocking = true
+			actor.block_age_s = 0.0
+			actor.play(&"block", 1.0, true)
+		S.FLEE:
+			_release_token()
+			actor.blocking = false
+			fled = true
+			actor.reacted.emit(&"flee")
+			if arch.cue_flee != &"":
+				Audio.play_cue(arch.cue_flee, actor.global_position + Vector3.UP * 1.4)
+		S.COWER:
+			_release_token()
+			actor.play(&"cower", 1.0, true)
+		S.DISABLED, S.DEAD:
+			actor.blocking = false
+			_release_token()
+	if previous == S.BLOCK and next != S.BLOCK:
+		actor.blocking = false
+		_block_cool_s = arch.block_cooldown_s
+
+
+func _aggression() -> float:
+	var hurt: bool = Game.state.player.wound_points > 0
+	return 1.0 + (arch.pack_aggression_on_blood if hurt and arch.perception_beast else 0.0)
+
+
+# --- helpers ----------------------------------------------------------------------------------------------------
+
+func _target() -> Node3D:
+	return actor.target()
+
+
+func _dist() -> float:
+	return actor.distance_to_target()
+
+
+func _release_token() -> void:
+	if has_token:
+		has_token = false
+	_coordinator.release(actor)
+
+
+func _try_token() -> bool:
+	if cooldown_s > 0.0 or (actor.disarmed and arch.unarmed_attack == null):
+		return false
+	if _coordinator.request(actor, AttackCoordinator.Kind.MELEE):
+		has_token = true
+		return true
+	return false
+
+
+func _choose_attack(distance: float) -> AttackDef:
+	var pool: Array[AttackDef] = []
+	if actor.disarmed and arch.unarmed_attack != null:
+		pool.append(arch.unarmed_attack)
+	else:
+		pool.append_array(arch.attacks)
+	var fits: Array[AttackDef] = []
+	var total: float = 0.0
+	for a: AttackDef in pool:
+		if distance >= a.min_range and distance <= a.max_range + 0.8:
+			fits.append(a)
+			total += a.weight
+	if fits.is_empty():
+		var best: AttackDef = null
+		for a: AttackDef in pool:
+			if best == null or absf(a.max_range - distance) < absf(best.max_range - distance):
+				best = a
+		return best
+	var roll: float = _rng.randf() * total
+	for a: AttackDef in fits:
+		roll -= a.weight
+		if roll <= 0.0:
+			return a
+	return fits[0]
+
+
+func _plan(atk: AttackDef) -> Plan:
+	var length: float = actor.animator.length_of(atk.clip) if actor.animator != null else 1.0
+	var hs: float = atk.clip_hit_start_s
+	var he: float = atk.clip_hit_end_s
+	if hs <= 0.0 and actor.animator != null:
+		hs = actor.animator.marker_time(atk.clip, &"hit_start")
+		he = actor.animator.marker_time(atk.clip, &"hit_end")
+	if hs <= 0.0:
+		hs = length * 0.4
+		he = hs + 0.15
+	if he <= hs:
+		he = hs + 0.15
+	var p: Plan = Plan.new()
+	p.windup = atk.windup_s
+	p.wind_speed = clampf(hs / maxf(atk.windup_s, 0.05), 0.2, 2.5)
+	p.active = maxf(he - hs, atk.active_min_s)
+	p.recover = maxf(length - he, atk.recover_floor_s)
+	return p
+
+
+func _begin_windup() -> void:
+	plan = _plan(attack)
+	struck = false
+	actor.attacks_started += 1
+	actor.swing_id += 1
+	actor.play(attack.clip, plan.wind_speed, true)
+	if attack.start_cue != &"":
+		Audio.play_cue(attack.start_cue, actor.global_position + Vector3.UP)
+	elif arch.cue_attack != &"":
+		Audio.play_cue(arch.cue_attack, actor.global_position + Vector3.UP)
+
+
+func _target_swinging() -> bool:
+	var t: Node3D = _target()
+	if t is Player:
+		var p: Player = t as Player
+		return p.combat != null and p.combat.is_busy()
+	return false
+
+
+## Blocks: sees the player's swing begin (a rising edge), maybe raises the guard after a reaction time.
+func _watch_swings(delta: float) -> void:
+	if arch.block_chance <= 0.0:
+		return
+	var swinging: bool = _target_swinging()
+	if swinging and not _target_was_swinging:
+		swings_seen += 1
+		if _block_cool_s <= 0.0 and _dist() < 3.2 and not actor.disarmed and _can_block_now() \
+				and _rng.randf() < arch.block_chance:
+			_block_in_s = lerpf(arch.block_react_min_s, arch.block_react_max_s, _rng.randf())
+	_target_was_swinging = swinging
+	if swinging:
+		_swing_quiet_s = 0.0
+	else:
+		_swing_quiet_s += delta
+	if _block_in_s >= 0.0:
+		_block_in_s -= delta
+		if _block_in_s < 0.0:
+			_block_in_s = -1.0
+			if _can_block_now() and swinging:
+				_enter(S.BLOCK)
+
+
+func _can_block_now() -> bool:
+	return state == S.APPROACH or state == S.CIRCLE or state == S.RECOVER or state == S.IDLE or state == S.ALERT
+
+
+# --- states -----------------------------------------------------------------------------------------------------
+
+func _tick_idle(delta: float) -> void:
+	actor.play_locomotion()
+	if actor.perception.is_alerted():
+		_enter(S.ALERT)
+		return
+	if actor.perception.state() == Enums.Alert.INVESTIGATE and actor.perception.has_last_known:
+		actor.turn_toward(actor.perception.last_known, delta, 0.5)
+
+
+func _tick_alert(delta: float) -> void:
+	var t: Node3D = _target()
+	if t != null:
+		actor.turn_toward(t.global_position, delta)
+	actor.play(&"idle")
+	_alert_left_s -= delta
+	if _alert_left_s <= 0.0:
+		_enter(S.APPROACH)
+
+
+func _tick_approach(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	var d: float = _dist()
+	if d > arch.lose_range and not actor.perception.is_alerted():
+		_enter(S.IDLE)
+		return
+	actor.turn_toward(t.global_position, delta)
+	if has_token:
+		var reach_to: float = attack.max_range if attack != null else arch.approach_stop
+		if attack == null:
+			attack = _choose_attack(d)
+			reach_to = attack.max_range
+		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0:
+			_enter(S.WINDUP)
+			return
+		actor.go_to(t.global_position, arch.run_speed)
+		actor.play_locomotion()
+		return
+	if d <= arch.circle_radius + 2.5 and cooldown_s <= 0.0 and _try_token():
+		attack = _choose_attack(d)
+		return
+	if d <= arch.circle_radius + 0.4:
+		_enter(S.CIRCLE)
+		return
+	actor.go_to(t.global_position, arch.run_speed)
+	actor.play_locomotion()
+
+
+func _tick_circle(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	_circle_left_s -= delta
+	if _circle_left_s <= 0.0:
+		circle_dir = -circle_dir
+		_circle_left_s = arch.circle_flip_s * (0.6 + _rng.randf() * 0.8)
+	_circle_move(delta, t)
+	_token_retry_left_s -= delta
+	if _token_retry_left_s <= 0.0:
+		_token_retry_left_s = arch.token_retry_s
+		if _dist() <= arch.circle_radius + 3.0 and _try_token():
+			attack = _choose_attack(_dist())
+			_enter(S.APPROACH)
+			return
+	if _dist() > arch.circle_radius + 4.0:
+		_enter(S.APPROACH)
+
+
+## Default: strafe on the circle around the target, facing it.
+func _circle_move(delta: float, t: Node3D) -> void:
+	var to: Vector3 = actor.global_position - t.global_position
+	to.y = 0.0
+	var d: float = maxf(to.length(), 0.01)
+	var radial: Vector3 = to / d
+	var tangent: Vector3 = Vector3(-radial.z, 0.0, radial.x) * circle_dir
+	var correct: float = clampf((arch.circle_radius - d) * 1.2, -1.0, 1.0)
+	actor.wish(tangent + radial * correct, arch.circle_speed)
+	actor.turn_toward(t.global_position, delta)
+	actor.play_locomotion()
+
+
+func _tick_windup(delta: float) -> void:
+	var t: Node3D = _target()
+	if t != null:
+		actor.turn_toward(t.global_position, delta, 0.6)
+	if state_time >= plan.windup:
+		_enter(S.ACTIVE)
+
+
+func _tick_active(_delta: float) -> void:
+	if attack.lunge_speed > 0.0:
+		actor.lunge(actor.forward(), attack.lunge_speed)
+	if not struck and actor.strike(attack) != null:
+		struck = true
+		_on_struck()
+	if state_time >= plan.active:
+		_enter(S.RECOVER)
+
+
+func _on_struck() -> void:
+	pass
+
+
+func _tick_recover(delta: float) -> void:
+	var t: Node3D = _target()
+	if t != null and state_time > 0.25:
+		actor.turn_toward(t.global_position, delta, 0.3)
+	if state_time >= plan.recover:
+		_after_recover()
+
+
+func _after_recover() -> void:
+	_enter(S.CIRCLE)
+
+
+func _tick_block(_delta: float) -> void:
+	if state_time >= arch.block_hold_s or (_swing_quiet_s > 0.3 and state_time > 0.3):
+		_enter(S.CIRCLE if _dist() < arch.circle_radius + 2.0 else S.APPROACH)
+
+
+func _tick_retreat(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	var away: Vector3 = actor.global_position - t.global_position
+	actor.wish(away, arch.run_speed)
+	actor.turn_toward(actor.global_position + away, delta, 0.8)
+	actor.play_locomotion()
+	if state_time >= arch.retreat_s or _dist() > arch.circle_radius + 1.5:
+		_enter(S.CIRCLE)
+
+
+func _tick_flee(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.COWER)
+		return
+	var away: Vector3 = actor.global_position - t.global_position
+	away.y = 0.0
+	var heading: Vector3 = actor.clear_heading(away)
+	if heading == Vector3.ZERO:
+		_enter(S.COWER)            # cornered: it crouches where it is
+		return
+	actor.wish(heading, arch.flee_speed)
+	actor.turn_toward(actor.global_position + heading, delta, 1.0)
+	actor.play_locomotion()
+	if (state_time >= arch.flee_min_s and _dist() > 10.0) or state_time > 14.0:
+		_enter(S.COWER)
+
+
+func _tick_cower(_delta: float) -> void:
+	if _dist() < 3.0:
+		_enter(S.FLEE)
