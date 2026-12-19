@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/albedo.png" id="1_fsm7l"]
+
+[resource]
+resource_name = "mat_decal_earth"
+transparency = 1
+cull_mode = 2
+depth_draw_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.62, 0.55, 0.46, 0.85)
+albedo_texture = ExtResource("1_fsm7l")
+metallic_specular = 0.1
+roughness = 0.92

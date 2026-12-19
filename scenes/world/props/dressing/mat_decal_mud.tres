@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_mud/albedo.png" id="1_xqx1w"]
+
+[resource]
+resource_name = "mat_decal_mud"
+transparency = 1
+cull_mode = 2
+depth_draw_mode = 2
+vertex_color_use_as_albedo = true
+albedo_color = Color(0.34, 0.29, 0.24, 0.8)
+albedo_texture = ExtResource("1_xqx1w")
+roughness = 0.45

@@ -13,6 +13,11 @@ const LIFT: float = 0.035           # above the terrain: just enough not to z-fi
 const SINK: float = 0.02            # the middle of the ribbon dips this far (m), so the rut has a profile
 const UV_PER_M: float = 0.5
 const STEP: float = 1.0
+const WANDER: float = 1.0          # slow sideways drift of a rut (m)
+const WOBBLE: float = 0.3          # quick wobble (m)
+const BREAK_BELOW: float = -0.12   # presence noise under this: the rut is worn away (a gap)
+const TAPER_FROM: float = 8.0      # ruts thin out between here and REACH (m from the crossing)
+const BRANCH_SPACING: float = 6.5
 
 var ribbon_count: int = 0
 
@@ -57,17 +62,95 @@ func build() -> void:
 				near.append(q)
 		if near.size() < 2:
 			continue
-		for side: float in [-1.0, 1.0]:
-			_add_ribbon(near, side * RUT_OFFSET, field, origin, material)
+		var road_index: int = ROAD_IDS.find(JsonUtil.get_string(road, "id"))
+		for side_i: int in range(2):
+			var side: float = -1.0 if side_i == 0 else 1.0
+			_lay_rut(near, side, road_index * 2 + side_i, centre, field, origin, material)
 
 
-func _add_ribbon(line: PackedVector2Array, offset: float, field: HeightField, origin: Vector3, material: Material) -> void:
+func _noise(seed_v: int, freq: float) -> FastNoiseLite:
+	var n: FastNoiseLite = FastNoiseLite.new()
+	n.seed = seed_v
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = freq
+	return n
+
+
+## One wheel rut of a road: it drifts off the road line, widens and narrows, deepens and fades, breaks where it has worn
+## away (each piece thins to a point at both ends) and throws a short spur now and then where a cart swung wide.
+func _lay_rut(line: PackedVector2Array, side: float, key: int, centre: Vector2, field: HeightField, origin: Vector3, material: Material) -> void:
+	var n_drift: FastNoiseLite = _noise(101 + key * 13, 0.11)
+	var n_wob: FastNoiseLite = _noise(211 + key * 13, 0.38)
+	var n_here: FastNoiseLite = _noise(307 + key * 13, 0.15)
+	var n_wid: FastNoiseLite = _noise(401 + key * 13, 0.22)
+	var n_dep: FastNoiseLite = _noise(503 + key * 13, 0.2)
+	var n_br: FastNoiseLite = _noise(601 + key * 13, 0.3)
+	var n_common: FastNoiseLite = _noise(11 + (key >> 1) * 31, 0.07)     # both ruts of a road swing together: the cart took a line
+	var pts: PackedVector2Array = PackedVector2Array()
+	var wids: PackedFloat32Array = PackedFloat32Array()
+	var deps: PackedFloat32Array = PackedFloat32Array()
+	var last_branch: float = -BRANCH_SPACING
+	var s: float = 0.0
+	for i: int in range(line.size()):
+		if i > 0:
+			s += line[i].distance_to(line[i - 1])
+		var prev: Vector2 = line[maxi(i - 1, 0)]
+		var next: Vector2 = line[mini(i + 1, line.size() - 1)]
+		var dir: Vector2 = (next - prev).normalized()
+		var perp: Vector2 = Vector2(-dir.y, dir.x)
+		var off: float = side * RUT_OFFSET + 2.4 * n_common.get_noise_1d(s) + WANDER * n_drift.get_noise_1d(s) + WOBBLE * n_wob.get_noise_1d(s)
+		var here: float = n_here.get_noise_1d(s)
+		var present: float = clampf((here - BREAK_BELOW) / 0.25, 0.0, 1.0)
+		var far: float = 1.0 - smoothstep(TAPER_FROM, REACH, line[i].distance_to(centre))
+		var w: float = RUT_WIDTH * (0.45 + 0.8 * (n_wid.get_noise_1d(s) * 0.5 + 0.5)) * present * far
+		var d: float = (0.45 + 0.9 * (n_dep.get_noise_1d(s) * 0.5 + 0.5)) * present * far
+		pts.append(line[i] + perp * off)
+		wids.append(w)
+		deps.append(d)
+	# split at the worn-away spots into pieces of at least 4 points
+	var start: int = -1
+	for i: int in range(pts.size() + 1):
+		var live: bool = i < pts.size() and wids[i] > 0.01
+		if live and start < 0:
+			start = i
+		elif not live and start >= 0:
+			if i - start >= 4:
+				_add_ribbon(pts.slice(start, i), wids.slice(start, i), deps.slice(start, i), field, origin, material)
+				# a spur where the noise peaks, leaving the rut at a shallow angle and thinning out
+				for j: int in range(start + 1, i - 5):
+					var at_s: float = float(j) * STEP
+					if n_br.get_noise_1d(at_s) > 0.42 and at_s - last_branch >= BRANCH_SPACING and wids[j] > 0.2:
+						last_branch = at_s
+						_add_spur(pts[j], pts[j + 1] - pts[j], side * (1.0 if n_br.get_noise_1d(at_s + 50.0) > 0.0 else -1.0), wids[j], field, origin, material, key + j)
+			start = -1
+
+
+func _add_spur(from: Vector2, dir_in: Vector2, turn: float, width: float, field: HeightField, origin: Vector3, material: Material, seed_v: int) -> void:
+	var n: FastNoiseLite = _noise(701 + seed_v, 0.35)
+	var dir: Vector2 = dir_in.normalized()
+	var pts: PackedVector2Array = PackedVector2Array()
+	var wids: PackedFloat32Array = PackedFloat32Array()
+	var deps: PackedFloat32Array = PackedFloat32Array()
+	var count: int = 6
+	var p: Vector2 = from
+	var heading: float = deg_to_rad(10.0) * turn
+	for k: int in range(count):
+		var t: float = float(k) / float(count - 1)
+		heading += deg_to_rad(4.0) * turn + 0.08 * n.get_noise_1d(float(k))
+		pts.append(p)
+		wids.append(width * 0.8 * (1.0 - t) * (1.0 - t * 0.2))
+		deps.append(0.7 * (1.0 - t))
+		p += dir.rotated(heading) * STEP
+	_add_ribbon(pts, wids, deps, field, origin, material)
+
+
+## A ribbon of three vertices across (edge, groove, edge); `wids` and `deps` give each point's width and depth scale.
+func _add_ribbon(line: PackedVector2Array, wids: PackedFloat32Array, deps: PackedFloat32Array, field: HeightField, origin: Vector3, material: Material) -> void:
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
 	var indices: PackedInt32Array = PackedInt32Array()
 	var run: float = 0.0
-	# three vertices across: edge, groove, edge; the groove is SINK lower than the edges
 	for i: int in range(line.size()):
 		var prev: Vector2 = line[maxi(i - 1, 0)]
 		var next: Vector2 = line[mini(i + 1, line.size() - 1)]
@@ -77,9 +160,10 @@ func _add_ribbon(line: PackedVector2Array, offset: float, field: HeightField, or
 			run += line[i].distance_to(line[i - 1])
 		for k: int in range(3):
 			var edge: float = float(k - 1) * 0.5
-			var w: Vector2 = line[i] + side * (offset + edge * RUT_WIDTH)
-			var dip: float = SINK * (1.0 - absf(edge) * 2.0)
-			verts.append(Vector3(w.x - origin.x, field.height_at(w.x, w.y) + LIFT - dip - origin.y, w.y - origin.z))
+			var w: Vector2 = line[i] + side * (edge * wids[i])
+			var dip: float = SINK * deps[i] * (1.0 - absf(edge) * 2.0)
+			var lift: float = LIFT - (1.0 - minf(deps[i], 1.0)) * 0.012     # a thin end lies almost in the ground
+			verts.append(Vector3(w.x - origin.x, field.height_at(w.x, w.y) + lift - dip - origin.y, w.y - origin.z))
 			normals.append(Vector3.UP)
 			uvs.append(Vector2(float(k) * 0.5, run * UV_PER_M))
 	for i: int in range(line.size() - 1):
