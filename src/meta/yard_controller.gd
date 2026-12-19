@@ -10,8 +10,8 @@ signal fight_started(fight_id: StringName, actors: Array[CombatActor])
 const DEATH_PAUSE_S: float = 3.0
 const HINT_LAYER: int = 8
 const HINT_MARGIN_PX: float = 28.0
-const HINT_FONT_SIZE: int = 22
-const HINT_COLOR: Color = Color(0.62, 0.58, 0.5, 0.8)
+const HINT_FONT_SIZE: int = 26
+const HINT_COLOR: Color = Color(0.78, 0.73, 0.63, 0.9)
 
 var arena: CombatArena
 var pause_menu: PauseMenu

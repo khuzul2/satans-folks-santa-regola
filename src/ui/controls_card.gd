@@ -7,7 +7,7 @@ const LAYER_CARD: int = 9
 const RULE_COLOR: Color = Color(0.42, 0.37, 0.29, 1.0)
 const KEY_COLOR: Color = Color(0.93, 0.89, 0.78, 1.0)
 const TEXT_COLOR: Color = Color(0.7, 0.65, 0.55, 1.0)
-const ROW_FONT_SIZE: int = 24
+const ROW_FONT_SIZE: int = 26   # AD §12: body text at least 24 px at 1080p, with margin
 const TITLE_FONT_SIZE: int = 44
 const MARGIN_PX: float = 36.0
 ## Rows: the text key, the actions whose keys are shown (all of them, joined), and extra literal keys that have no action.
