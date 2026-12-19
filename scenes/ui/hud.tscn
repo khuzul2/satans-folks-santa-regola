@@ -1,10 +1,21 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://src/ui/interact_prompt.gd" id="1"]
 [ext_resource type="Script" path="res://src/ui/stamina_indicator.gd" id="2"]
+[ext_resource type="Script" path="res://src/ui/ire_vignette.gd" id="3"]
+[ext_resource type="Script" path="res://src/ui/wound_indicator.gd" id="4"]
+[ext_resource type="Script" path="res://src/ui/parry_flash.gd" id="5"]
+[ext_resource type="Script" path="res://src/ui/cede_prompt.gd" id="6"]
 
 [node name="Hud" type="CanvasLayer"]
 layer = 10
+
+[node name="IreVignette" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("3")
 
 [node name="InteractPrompt" type="Control" parent="."]
 layout_mode = 3
@@ -19,3 +30,24 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("2")
+
+[node name="WoundIndicator" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("4")
+
+[node name="ParryFlash" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("5")
+
+[node name="CedePrompt" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("6")

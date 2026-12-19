@@ -83,11 +83,17 @@ func _on_focus_changed(prompt_key: StringName) -> void:
 
 ## The keyboard key bound to interact, as the player would read it on the keycap.
 static func key_name() -> String:
-	for ev: InputEvent in InputMap.action_get_events(InputActions.INTERACT):
+	var k: String = key_for(InputActions.INTERACT)
+	return k if not k.is_empty() else "E"
+
+
+## The keyboard key bound to `action`, as the player would read it on the keycap.
+static func key_for(action: StringName) -> String:
+	for ev: InputEvent in InputMap.action_get_events(action):
 		var k: InputEventKey = ev as InputEventKey
 		if k != null:
 			var code: Key = k.physical_keycode
 			if DisplayServer.get_name() != "headless":
 				code = DisplayServer.keyboard_get_keycode_from_physical(k.physical_keycode)
 			return OS.get_keycode_string(code)
-	return "E"
+	return ""
