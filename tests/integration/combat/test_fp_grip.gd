@@ -6,6 +6,7 @@ extends TestCase
 const DT: float = 1.0 / 60.0
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const MAX_TIP_M: float = 0.03
+const HANDLE_HALF_M: float = 0.05
 const MELEE: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword"]
 
 const NONE: Array[StringName] = []
@@ -61,7 +62,8 @@ func _tip_gap(s: StringName, grip: Vector3, axis: Vector3) -> float:
 		var along: Vector3 = (pose3.basis * rest3.basis.inverse()) * rest_dir.normalized()
 		var tip: Vector3 = sk.global_transform * (pose3.origin + along * rest_dir.length() * 0.7)
 		var rel: Vector3 = tip - grip
-		var g: float = (rel - axis * rel.dot(axis)).length()
+		var along_m: float = clampf(rel.dot(axis), -HANDLE_HALF_M, HANDLE_HALF_M)     # the fingers close on the handle, not on the air beside it
+		var g: float = (rel - axis * along_m).length()
 		worst = maxf(worst, g)
 	return worst
 
@@ -70,11 +72,14 @@ func _sample(tag: String) -> void:
 	var rig: FpRig = _p.combat.rig
 	var axis: Vector3 = rig.anchor.global_transform.basis.y.normalized()
 	var gap: float = _tip_gap(FpRig.DEFAULT_HAND, rig.anchor.global_position, axis)
-	if _p.combat.weapon.hands >= 2 and rig.grip_off != null:
+	if _p.combat.weapon.hands >= 2 and rig.grip_off != null and not _p.combat.weapon.move_ids.is_empty():   # a melee pole: both hands on one axis
 		gap = maxf(gap, _tip_gap(FpRig.OFF_HAND, rig.anchor.global_transform * rig.off_grip_local(), axis))
+	if _p.combat.weapon.id == &"wpn_crossbow" and rig.crank_w > 0.97:      # the left hand on the winding handle (its axle runs across the stock)
+		gap = maxf(gap, _tip_gap(FpRig.OFF_HAND, rig.anchor.global_transform * rig.crank_hand_local, rig.anchor.global_transform.basis.x.normalized()))
 	if gap > _worst:
 		_worst = gap
-		_worst_where = tag
+		var al: FpArms.ArmSide = rig.arms.sides[FpRig.OFF_HAND]
+		_worst_where = "%s (off hand gap %.3f clamped %s crank_w %.2f)" % [tag, al.grip_gap, str(al.clamped), rig.crank_w]
 
 
 func _run(frames: int, tag: String, held: Array[StringName]) -> void:
@@ -119,6 +124,19 @@ func test_every_move_holds_the_handle() -> void:
 		await _run(40, "riposte", atk)
 		await _frames(50)
 		await _run(30, "shove", shv)
+		_check(id)
+		after_each()
+		await _frames(2)
+	await _ranged_grips()
+
+
+func _ranged_grips() -> void:
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	for id: StringName in [&"wpn_crossbow", &"wpn_bow"]:
+		await _setup(CombatArena.WEAPON_IDS.find(id))
+		_sample("idle")
+		await _run(90, "crank_or_draw", atk)
+		await _run(30, "hold", NONE)
 		_check(id)
 		after_each()
 		await _frames(2)
