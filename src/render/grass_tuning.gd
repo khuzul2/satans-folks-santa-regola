@@ -6,7 +6,7 @@ extends Resource
 
 @export var lod_patch_m: PackedFloat32Array = PackedFloat32Array([4.0, 8.0, 16.0, 4.0])          # side of the baked patch mesh
 @export var lod_cell_m: PackedFloat32Array = PackedFloat32Array([8.0, 16.0, 32.0, 8.0])         # side of one MultiMesh (3 x 3 patches)
-@export var lod_clumps_per_m2: PackedFloat32Array = PackedFloat32Array([6.0, 1.8, 0.35, 30.0])
+@export var lod_clumps_per_m2: PackedFloat32Array = PackedFloat32Array([6.0, 1.8, 0.35, 44.0])
 @export var lod_blades: PackedInt32Array = PackedInt32Array([5, 3, 3, 2])
 @export var lod_segments: PackedInt32Array = PackedInt32Array([3, 2, 2, 1])
 @export var lod_width_scale: PackedFloat32Array = PackedFloat32Array([1.0, 2.1, 4.0, 3.4])     # blade width and clump spread multiplier

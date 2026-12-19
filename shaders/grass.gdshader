@@ -171,7 +171,7 @@ void vertex() {
 	}
 	float hvar = 0.55 + 0.95 * h11(seed * 53.1 + 1.0);
 	if (cover_k > 0.5) {
-		species = 0.0; H = 0.08; W = 5.5; L = 0.5;
+		species = 0.0; H = 0.08; W = 4.0; L = 0.5;
 		hvar = 0.7 + 0.6 * h11(seed * 53.1 + 1.0);
 	}
 	H *= hvar;
@@ -253,6 +253,9 @@ void vertex() {
 	vec3 nf = rf;
 	v_nface = nf;
 	v_up_mix = mix(0.7, 0.3, v);
+	if (cover_k > 0.5) {
+		v_up_mix = 1.0;   // the carpet is lit like the ground it lies on, not blade by blade
+	}
 
 	// colours of the clump
 	float tone = 0.78 + 0.44 * h11(seed * 17.3 + 3.0);
@@ -276,8 +279,8 @@ void vertex() {
 	if (cover_k > 0.5) {
 		// desaturated, a little darker than the tufts, pulled to the ground tint: it reads as turf, not as blades
 		vec3 turf = mix(col_mid * 0.85, terrain_grass * 1.1, 0.5);
-		base_c = col_base * 1.1;
-		body_tip = mix(turf, vec3(dot(turf, vec3(0.333))), 0.35) * (0.92 + 0.2 * h11(seed * 9.0 + 2.0));
+		body_tip = mix(turf, vec3(dot(turf, vec3(0.333))), 0.5) * (0.92 + 0.2 * h11(seed * 9.0 + 2.0));
+		base_c = body_tip * 0.7;
 		tip_c = body_tip;
 	}
 	body_tip *= patch_tone;
