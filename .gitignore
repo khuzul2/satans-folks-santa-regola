@@ -9,6 +9,11 @@ inbox/
 # Python
 __pycache__/
 *.pyc
+# Local secrets (the itch.io key lives in the BUTLER_API_KEY user variable, never here)
+.env
+.env.*
+*.secret
+butler_creds
 # Local Claude settings and agent worktrees
 .claude/settings.local.json
 .claude/worktrees/
