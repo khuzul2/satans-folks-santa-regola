@@ -1,0 +1,213 @@
+shader_type spatial;
+render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
+// Ground cover cards (PM1-R3-F). Baked patches of small cards (GrassMeshBuilder.build_cover) are laid on the terrain like the
+// tufts of grass.gdshader (same masks, same density rules) but each card is one of six alpha-tested species from the atlas
+// (assets/forged/groundcover/cover_atlas.png): 0 clover rosette, 1 plantain rosette, 2 broadleaf weed, 3 moss tuft,
+// 4 dry grass, 5 stones and twigs. Which species grows where: yards trodden and bare (plantain, dry grass, stones), meadow
+// lush (clover, weeds, plantain), road verges dusty (dry grass, stones), forest floor and wall bases mossy.
+
+global uniform vec3 g_wind;
+global uniform float g_wetness;
+
+group_uniforms world;
+uniform sampler2D height_tex : filter_linear, repeat_disable;
+uniform sampler2D splat_map : filter_linear, repeat_disable;      // R mud, G forest floor, B rock, A cobble
+uniform sampler2D ground_ctl : filter_linear, repeat_disable;     // R road edge distance, G road half width, B meadow, A forest
+uniform sampler2D noise_tex : filter_linear, repeat_enable;
+uniform sampler2D mask_tex : filter_linear, repeat_disable;       // R building footprint (1 inside, 0.5 wall ring), G hole
+uniform sampler2D cover_atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform vec2 world_origin = vec2(-512.0, -512.0);
+uniform float world_size = 1024.0;
+uniform float height_texels = 1025.0;
+
+group_uniforms level;
+uniform vec2 fade_in = vec2(0.0, 0.0);
+uniform vec2 fade_out = vec2(9.0, 14.0);
+uniform float card_size_m = 0.4;
+uniform float gain = 0.78;
+uniform float desat = 0.62;
+
+group_uniforms look;
+uniform vec3 terrain_grass : source_color = vec3(0.150, 0.175, 0.062);
+uniform vec3 terrain_scree : source_color = vec3(0.230, 0.205, 0.160);
+uniform vec3 terrain_forest : source_color = vec3(0.050, 0.062, 0.038);
+uniform vec2 terrain_blend = vec2(6.0, 15.0);
+
+varying float v_far;
+varying vec3 v_terrain;
+varying vec3 v_tint;
+varying float v_rim;
+varying float v_species;
+
+float gn(vec2 p) {
+	return textureLod(noise_tex, p * 0.125, 0.0).r;
+}
+
+float h11(float n) {
+	return fract(sin(n * 12.9898 + 78.233) * 43758.5453);
+}
+
+float ground_y(vec2 xz) {
+	return textureLod(height_tex, (xz - world_origin + 0.5) / height_texels, 0.0).r;
+}
+
+void vertex() {
+	float seed = fract(CUSTOM0.w + INSTANCE_CUSTOM.x);
+	mat3 rot = mat3(MODEL_MATRIX);
+	vec3 root_w = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
+	vec2 rxz = root_w.xz;
+	float cd = length(rxz - CAMERA_POSITION_WORLD.xz);
+	float lodk = 1.0 - smoothstep(fade_out.x, fade_out.y, cd);
+
+	vec2 wuv = (rxz - world_origin) / world_size;
+	float gy = ground_y(rxz);
+
+	// ---- what grows here (the density rules of grass.gdshader's cover level)
+	vec4 sw = textureLod(splat_map, wuv, 0.0);
+	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
+	vec4 ctl = textureLod(ground_ctl, wuv, 0.0);
+	vec4 msk = textureLod(mask_tex, wuv, 0.0);
+	float edge_m = ctl.r * 8.0 - 3.0;
+	float road_k = (1.0 - smoothstep(-0.2, 0.7, edge_m)) * step(0.01, ctl.g);
+	float verge = smoothstep(0.5, 2.2, edge_m);
+	float meadow = clamp(ctl.b + (gn(rxz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
+	float forest_k = ctl.a;
+	float cobble = sw.a;
+	{
+		vec2 tap = vec2(2.4) / world_size;
+		cobble = max(cobble, textureLod(splat_map, wuv + vec2(tap.x, 0.0), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv - vec2(tap.x, 0.0), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv + vec2(0.0, tap.y), 0.0).a);
+		cobble = max(cobble, textureLod(splat_map, wuv - vec2(0.0, tap.y), 0.0).a);
+	}
+	float yard = sw.r * (1.0 - road_k);
+	float yard_k = smoothstep(0.35, 0.8, yard);
+	float cob_edge = smoothstep(0.04, 0.3, cobble) * (1.0 - smoothstep(0.5, 0.9, cobble));
+	float inside_k = smoothstep(0.62, 0.88, msk.r);
+	float ring_k = smoothstep(0.12, 0.4, msk.r) * (1.0 - inside_k);
+
+	float c = mix(0.7, 1.0, smoothstep(0.1, 0.5, meadow));
+	c *= 1.0 - 0.35 * forest_k;
+	c *= 1.0 - smoothstep(0.25, 0.75, sw.b);
+	c *= mix(1.0, verge, step(0.01, ctl.g));
+	c *= mix(0.8, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
+	c = mix(c, 0.30 * c, yard_k);
+	c = mix(c, cob_edge * 0.55, smoothstep(0.02, 0.35, cobble) * (1.0 - road_k));
+	c = mix(c, 0.25 * c, ring_k);
+	c *= 1.0 - inside_k;
+	c *= 1.0 - smoothstep(0.3, 0.6, msk.g);
+	// bare trodden patches and slow clearings
+	c *= mix(0.55, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
+	float dens = clamp(c, 0.0, 1.0);
+	bool alive = seed < dens * lodk && inside_k < 0.5;
+
+	// ---- which species
+	float verge_dry = smoothstep(0.4, 1.6, edge_m) * (1.0 - smoothstep(2.4, 5.0, edge_m)) * step(0.01, ctl.g);
+	float dry = smoothstep(0.62, 0.86, gn(rxz * 0.04 + 9.0)) * 0.6 + (1.0 - meadow) * 0.2 + verge_dry * 0.8;
+	float lush = smoothstep(0.2, 0.7, meadow) * (1.0 - yard_k) * (1.0 - 0.6 * verge_dry);
+	float patch_a = gn(rxz * 0.35 + 3.0);       // slow patches so one species forms drifts, not noise
+	float patch_b = gn(rxz * 0.31 + 61.0);
+	float w0 = lush * (0.35 + 1.1 * patch_a);                                                    // clover
+	float w1 = 0.25 * lush + 0.65 * yard_k + 0.15;                                               // plantain
+	float w2 = lush * (0.25 + 0.9 * patch_b) + 0.08;                                             // broadleaf weeds
+	float w3 = forest_k * 1.4 + ring_k * 1.2 + 0.12 * smoothstep(0.55, 0.9, patch_a);            // moss
+	float w4 = dry * 0.65 + verge_dry * 1.6 + yard_k * 0.55;                                      // dry grass
+	float w5 = yard_k * 0.6 + verge_dry * 0.9 + cob_edge * 0.6 + 0.04 + smoothstep(0.1, 0.5, sw.b) * 1.0;   // stones, twigs
+	float tot = w0 + w1 + w2 + w3 + w4 + w5;
+	float pick = h11(seed * 91.7 + INSTANCE_CUSTOM.y * 13.0) * tot;
+	float species = 0.0;
+	float acc = w0;
+	if (pick >= acc) { species = 1.0; acc += w1; }
+	if (pick >= acc) { species = 2.0; acc += w2; }
+	if (pick >= acc) { species = 3.0; acc += w3; }
+	if (pick >= acc) { species = 4.0; acc += w4; }
+	if (pick >= acc) { species = 5.0; }
+	v_species = species;
+
+	// size and lift by species: rosettes arch at the rim, moss domes, stones lie flat
+	float size = card_size_m * (0.75 + 0.55 * h11(seed * 13.7 + 2.0));
+	float lift = 0.0;
+	float base_h = 0.006;
+	if (species < 0.5) { size *= 0.9; lift = 0.09; }
+	else if (species < 1.5) { size *= 1.1; lift = 0.14; }
+	else if (species < 2.5) { size *= 1.15; lift = 0.10; }
+	else if (species < 3.5) { size *= 0.8; lift = -0.05; base_h = 0.035; }
+	else if (species < 4.5) { size *= 1.2; lift = 0.16; }
+	else { size *= 0.85; lift = 0.0; base_h = 0.012; }
+
+	vec2 corner = VERTEX.xz;
+	float rad = length(corner);
+	float yaw = h11(seed * 71.3 + 5.0) * 6.2832;
+	float cy = cos(yaw);
+	float sy = sin(yaw);
+	vec2 rc = vec2(corner.x * cy - corner.y * sy, corner.x * sy + corner.y * cy);
+	vec3 p = root_w + rot * vec3(rc.x, 0.0, rc.y) * size * 0.5;
+	float gyc = ground_y(p.xz);
+	p.y = gyc + base_h + max(lift * size * rad, -0.02);
+	// stems and twigs reach a little further than rosettes
+	// a breath of wind on the rim
+	float ws = length(g_wind.xz);
+	vec2 wdir = ws > 0.001 ? g_wind.xz / ws : vec2(1.0, 0.0);
+	float sway = sin(dot(rxz, wdir) * 0.7 - TIME * (1.8 + 2.0 * ws) + seed * 6.28);
+	if (species < 3.0 || (species > 3.5 && species < 4.5)) {
+		p.xz += wdir * sway * (0.004 + 0.02 * clamp(ws, 0.0, 1.4)) * rad * size;
+	}
+	v_rim = rad;
+
+	// ---- colour of the card: zone tint x card tone
+	float tone = 0.72 + 0.5 * h11(seed * 17.3 + 3.0);
+	float patch_tone = 0.85 + 0.3 * gn(rxz * 0.12 + 40.0);
+	vec3 tint = vec3(tone * patch_tone);
+	float dusty = clamp(verge_dry * 0.9 + yard_k * 0.4 + 0.4 * (1.0 - meadow), 0.0, 1.0);
+	tint *= mix(vec3(1.0), vec3(1.35, 1.2, 0.95), dusty * 0.6);   // dust on the leaves of verges and yards
+	if (species < 3.0) {
+		tint *= mix(vec3(1.0), vec3(1.25, 1.15, 0.7), 0.4 * dry);  // late summer: yellowing greens
+	}
+	tint *= mix(1.0, 0.65, forest_k);
+	v_tint = tint * gain;
+	float tmix = clamp(meadow, 0.0, 1.0);
+	vec3 terr = mix(terrain_scree, terrain_grass, tmix);
+	terr = mix(terr, terrain_forest, forest_k);
+	v_terrain = terr;
+	v_far = smoothstep(terrain_blend.x, terrain_blend.y, cd);
+
+	// atlas cell (3 x 2), a hair inside so mip levels do not bleed the neighbour
+	vec2 cell = vec2(mod(species, 3.0), floor(species / 3.0));
+	vec2 uvc = clamp(UV, vec2(0.003), vec2(0.997));
+	UV = (cell + uvc) / vec2(3.0, 2.0);
+
+	if (alive) {
+		VERTEX = (VIEW_MATRIX * vec4(p, 1.0)).xyz;
+		NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	} else {
+		VERTEX = (VIEW_MATRIX * vec4(root_w.x, gy - 6.0, root_w.z, 1.0)).xyz;
+		NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	}
+}
+
+void fragment() {
+	vec4 t = texture(cover_atlas, UV);
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.5;
+	float wet = clamp(g_wetness, 0.0, 1.0);
+	vec3 col = t.rgb * v_tint;
+	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
+	col *= mix(1.0, 0.6, wet);
+	// the rim of a leaf is lit, the heart of the rosette sits in its own shade
+	col *= mix(0.62, 1.0, smoothstep(0.0, 0.8, v_rim));
+	col = mix(col, v_terrain * (0.75 + 0.4 * clamp(v_rim, 0.0, 1.0)), v_far * 0.7);
+	ALBEDO = col;
+	ROUGHNESS = mix(0.85, 0.5, wet);
+	SPECULAR = 0.12;
+	AO = mix(0.45, 1.0, smoothstep(0.0, 0.7, v_rim));
+	AO_LIGHT_AFFECT = 0.7;
+	vec3 nv = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	NORMAL = normalize(nv);
+}
+
+void light() {
+	vec3 L = LIGHT;
+	float ndl = dot(NORMAL, L);
+	float diff = mix(max(ndl, 0.0), clamp((ndl + 0.5) / 1.5, 0.0, 1.0), 0.5);
+	DIFFUSE_LIGHT += diff * ATTENUATION * LIGHT_COLOR / PI;
+}
