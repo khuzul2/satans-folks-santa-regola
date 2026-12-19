@@ -256,3 +256,31 @@ func test_a_severed_weapon_arm_disarms() -> void:
 	assert_true(d.sever(DismemberRules.ARM_UP_R, _ire_cut(), 40.0))
 	assert_true(a.disarmed, "the weapon arm is gone")
 	assert_false(_zone_live(a, "lowerarm_r"))
+
+
+# M2-Q (duel exit run): a body that falls out of the yard is put back; no push makes it faster than its cap ----------
+
+func test_an_actor_below_the_world_is_put_back() -> void:
+	await make_world()
+	var a: CombatActor = spawn(&"en_wolf", Vector3(5.0, 0.05, -5.0))
+	await frames(30)
+	var home: Vector3 = a.global_position
+	a.global_position = home + Vector3(0.0, -20.0, 0.0)
+	await frames(3)
+	assert_true(a.global_position.y > home.y - 1.0, "back on its feet (y %.2f)" % a.global_position.y)
+	a.velocity = Vector3(500.0, 0.0, 0.0)
+	await frames(2)
+	assert_true(a.horizontal_speed() <= a.archetype.max_speed_mps + 0.01, "speed capped (%.1f)" % a.horizontal_speed())
+
+
+func test_strike_reach_is_what_the_blade_touches() -> void:
+	await make_world()
+	var reaches: Array[float] = []
+	for slot: int in range(5):
+		player.combat.equip_slot(slot)
+		await frames(3)
+		var r: float = player.combat.strike_reach()
+		assert_true(r > 0.3, "slot %d has a reach (%.2f)" % [slot, r])
+		reaches.append(r)
+	assert_true(reaches[0] < reaches[1], "the pitchfork out-reaches the knife")
+	assert_true(reaches[4] < player.combat.weapon.reach + 0.01, "no weapon strikes further than its table reach")

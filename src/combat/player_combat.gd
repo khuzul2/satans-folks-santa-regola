@@ -43,6 +43,7 @@ var shove_t: float = 0.0
 var shoves_landed: int = 0
 var scripted_pose_on: bool = false     # the execution drives the weapon
 var scripted_pose: Transform3D = Transform3D.IDENTITY
+const REACH_SAMPLES: int = 40
 var _riposte_blow: bool = false
 var _shove_probed: bool = false
 var _blend_len: float = 0.22
@@ -149,6 +150,22 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 	var b: Basis = tf.basis
 	var mirrored: Basis = Basis(Vector3(b.x.x, -b.x.y, -b.x.z), Vector3(-b.y.x, b.y.y, b.y.z), Vector3(-b.z.x, b.z.y, b.z.z))
 	return Transform3D(mirrored, Vector3(-tf.origin.x, tf.origin.y, tf.origin.z))
+
+
+## How far from the eye (flat) the blade's tip really gets during the first light move of the equipped weapon, from the
+## grip path and the blade length. WeaponDef.reach is the design number; this is what the sweep can touch (a knife that
+## says 0.9 m reaches 0.73 m): AI-facing tools and the duel bot stand at this distance.
+func strike_reach() -> float:
+	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
+		return 0.0
+	var mp: MovePose = MovePose.new(move_of(weapon, 0))
+	var top: float = rig.sweep.centre.y + rig.sweep.box.size.y * 0.5
+	var best: float = 0.0
+	for i: int in range(REACH_SAMPLES + 1):
+		var u: float = lerpf(mp.active_start(), mp.active_end(), float(i) / float(REACH_SAMPLES))
+		var tip: Vector3 = mp.sample(u) * Vector3(0.0, top, 0.0)
+		best = maxf(best, Vector2(tip.x, tip.z).length())
+	return best
 
 
 func move_of(w: WeaponDef, index: int) -> MoveDef:

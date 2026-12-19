@@ -82,6 +82,7 @@ var _dead_timer_s: float = 0.0
 var _stuck_s: float = 0.0
 var _detour_left_s: float = 0.0
 var _detour_sign: float = 1.0
+var _last_floor: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
@@ -365,13 +366,19 @@ func _integrate(delta: float) -> void:
 		horizontal = horizontal.move_toward(_steer_around(_wish, horizontal, delta) + _separation(), archetype.accel * delta)
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
+	horizontal = horizontal.limit_length(archetype.max_speed_mps)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():
 		velocity.y = -0.5
 	else:
-		velocity.y -= archetype.gravity * delta
+		velocity.y = maxf(velocity.y - archetype.gravity * delta, -archetype.max_speed_mps)
 	move_and_slide()
+	if _last_floor != Vector3.INF and global_position.y < _last_floor.y - archetype.fall_limit_m:
+		global_position = _last_floor                       # through the floor or off the world: back to the last safe spot
+		velocity = Vector3.ZERO
+	elif is_on_floor():
+		_last_floor = global_position
 
 
 ## Without a navigation mesh the body only slides along what is in its way; when it has pushed against something for a
