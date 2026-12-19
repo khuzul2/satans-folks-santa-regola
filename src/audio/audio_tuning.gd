@@ -44,3 +44,21 @@ const PATH: String = "res://content/audio/audio_tuning.tres"
 @export var step_db_crouch: float = -9.0
 @export var step_db_walk: float = 0.0
 @export var step_db_sprint: float = 3.0
+
+@export_group("Combat")
+@export var combat_volume_jitter_db: float = 1.5        # each combat one-shot is +-this louder or quieter
+@export var combat_flat_voices: int = 6                 # non-positional players (heartbeat, bandage, Ire)
+@export var duck_ambience_db: float = -9.0              # under combat: beds
+@export var duck_bells_db: float = -12.0                # under combat: the bell
+@export var duck_drone_db: float = -3.0                 # under combat: the Shadow drone
+@export var duck_attack_db_per_s: float = 30.0          # the mix sinks fast when a fight starts
+@export var duck_release_db_per_s: float = 4.0          # and returns slowly
+@export var combat_release_hold_s: float = 1.5          # the ducks stay this long after set_combat(false)
+@export var combat_timeout_s: float = 8.0               # combat_ping() keeps "in combat" this long (game-design.md 8.2)
+@export var heartbeat_interval_s: float = 1.05          # Grievous
+@export_subgroup("Occlusion")
+@export var occlusion_max_walls: int = 3
+@export var occlusion_db: Array[float] = [0.0, -5.0, -9.0, -14.0]          # by walls between sound and listener
+@export var occlusion_cutoff_hz: Array[float] = [5000.0, 2200.0, 900.0, 450.0]
+@export var occlusion_min_distance_m: float = 1.5       # closer than this nothing is in the way
+@export var occlusion_max_distance_m: float = 80.0      # farther sounds are not traced (cost); distance filters them anyway

@@ -108,3 +108,61 @@ static func pick_no_repeat(count: int, last: int, rng: RandomNumberGenerator) ->
 	if last >= 0 and idx >= last:
 		idx += 1
 	return idx
+
+
+# ---- combat (M2-14) --------------------------------------------------------------------------------
+
+const BUS_AMBIENCE: StringName = &"Ambience"
+const BUS_BELLS: StringName = &"Bells"
+const BUS_DRONE: StringName = &"Drone"
+
+
+## Level cut (dB, <= 0) of a sound with `walls` solid things between it and the listener.
+static func occlusion_db(t: AudioTuning, walls: int) -> float:
+	return t.occlusion_db[clampi(walls, 0, t.occlusion_db.size() - 1)]
+
+
+## Low-pass cutoff (Hz) of a sound with `walls` solid things in the way: it gets duller with every wall.
+static func occlusion_cutoff_hz(t: AudioTuning, walls: int) -> float:
+	return t.occlusion_cutoff_hz[clampi(walls, 0, t.occlusion_cutoff_hz.size() - 1)]
+
+
+## The bus offsets (dB) in a fight: beds, the bell and the drone sink, everything else stays.
+static func duck_targets(t: AudioTuning, in_combat: bool) -> Dictionary[StringName, float]:
+	var out: Dictionary[StringName, float] = {BUS_AMBIENCE: 0.0, BUS_BELLS: 0.0, BUS_DRONE: 0.0}
+	if in_combat:
+		out[BUS_AMBIENCE] = t.duck_ambience_db
+		out[BUS_BELLS] = t.duck_bells_db
+		out[BUS_DRONE] = t.duck_drone_db
+	return out
+
+
+## One step of a duck toward its target: it falls at the attack speed and rises at the release speed (dB per s).
+static func duck_step(t: AudioTuning, current_db: float, target_db: float, delta: float) -> float:
+	if target_db < current_db:
+		return maxf(current_db - t.duck_attack_db_per_s * delta, target_db)
+	return minf(current_db + t.duck_release_db_per_s * delta, target_db)
+
+
+## The cue that goes with a wound tier when a hit lands (empty = silent: unhurt, dead).
+static func pain_cue(tier: Enums.WoundTier) -> StringName:
+	match tier:
+		Enums.WoundTier.GLANCING:
+			return &"cue_pain_breath_glancing"
+		Enums.WoundTier.MINOR:
+			return &"cue_pain_breath_minor"
+		Enums.WoundTier.MAJOR:
+			return &"cue_pain_breath_major"
+		Enums.WoundTier.GRIEVOUS:
+			return &"cue_pain_breath_grievous"
+	return &""
+
+
+## "swing" ids by weapon class: `cue_swing_<class>_<light|heavy>`.
+static func swing_cue(weapon_class: StringName, heavy: bool) -> StringName:
+	return StringName("cue_swing_%s_%s" % [weapon_class, "heavy" if heavy else "light"])
+
+
+## Cue ids are written with or without the `cue_` prefix.
+static func cue_id(id: StringName) -> StringName:
+	return id if String(id).begins_with("cue_") else StringName("cue_" + String(id))

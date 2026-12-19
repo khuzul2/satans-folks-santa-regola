@@ -1423,6 +1423,2664 @@
         "target_momentary_lufs": -22.0,
         "encode": "libvorbis q6, 48 kHz mono"
       }
+    },
+    {
+      "id": "lib-kenney-impact-sounds-combat",
+      "source": "library",
+      "pack": "kenney-impact-sounds",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-00?_oneshot.ogg",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-00?_oneshot.ogg"
+      ],
+      "purpose": "Combat hits by material (wood, stone via mining, metal, plate, plank, punch, soft)",
+      "godot_ignore": true,
+      "files": {
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-000_oneshot.ogg": "cbf986108a30f9bd2575094062e4e217b9f1401aba194d90c7a379a3d59d25e0",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-001_oneshot.ogg": "55adffbeea7b64c64f58aae628c08640d08c7fa8f9c1f4470dd8978e0f23120b",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-002_oneshot.ogg": "5a768fd3a6a37ab0643378e98f8873765110125a8525e45df6c5b8e6a2947415",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-003_oneshot.ogg": "318582b411933cf3f4fdb2f6106491e7945211a75ed7ecca9f4e8ddd7863e762",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-generic-light-004_oneshot.ogg": "aed9a95ff83d1809211e957663bb3fa6fdfa02023531abbe838375580cf81780",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-000_oneshot.ogg": "ec1b9c089ba5415a3c407a50849f8b735be159631185f0f207955aa8c07cb1e0",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-001_oneshot.ogg": "42fb0b4519f1f875ef29a80aa99b13f2b49af34829be2bfd474f5ea8c3df1590",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-002_oneshot.ogg": "f21166aa5d63c1c4420d4425326b202e1a27e223c5ea0344de67079b6b08977e",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-003_oneshot.ogg": "e051f148ecdae9684995302f7d0befff6389538363fc4ff59e0abe5fbd51a55f",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-004_oneshot.ogg": "090cfc7268960aa934f6d1a88267e9ba8be664a43fa615e395c3b224ffd39e0a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-000_oneshot.ogg": "3fd6289d5b23077db8607811f9f80c3a8b113434de08260d0366b24729f5b530",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-001_oneshot.ogg": "f092b75cc53083af839dc72e245d6b0daea6cd417a9abf707c67d91348483bce",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-002_oneshot.ogg": "0d9cc7901cbd5cea390cfff2c2efdfc9bffe14b21e169ad56f25211ee66bd48a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-003_oneshot.ogg": "55b5aaf50e2420baa7d1a13d33b5bef173f782e4116d2217865cb70ad395a550",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-004_oneshot.ogg": "0d9d386ceea1ddec86946556f71f181794f7e961bd0a62c9a1fd1c0b291346ba",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-000_oneshot.ogg": "6ce05d1a4788a73182b1345fcbb067c7a8d7ff2c173d8e2273b20cc79b084c54",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-001_oneshot.ogg": "a0c2a9fe43640e64ae07ce57b9b69db0def2d02dd6a2f1bffaafa638eb269d79",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-002_oneshot.ogg": "4521cd5e9be5b2f3f23eae725860c2a1501afcdb883939589a1c5cb07602a6bd",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-003_oneshot.ogg": "f536a89cc2cb0f7861c6323ad8845905061d8e8f9dfa19e31f088a91e22e7364",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-004_oneshot.ogg": "beccb93ee68aabc917fefb7d00ca529e4c01e6e3f8a01865a3766ec0a935d39e",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-000_oneshot.ogg": "9110431df3df7eec39a9850bd0564575d4f2453444ab34b454452d31e7878e42",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-001_oneshot.ogg": "3a4c3a0d14a84740bb494f5a86ec2428affec263d8412935fd9a620db3cbd0a0",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-002_oneshot.ogg": "db595729fe32658bcc9d8dad37a57801e68b015cefe1d2d1c0ec47c41571e235",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-003_oneshot.ogg": "b11024637a2ac3c551bb7b5afd8d4c9269a7fe96f250ba0c1c510360ff5ecced",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-004_oneshot.ogg": "0c169cdfc2e821fa9231c10761964e1be43e4b611de20bd5f15c1f0cb85ec2fa",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-000_oneshot.ogg": "b3ebc3441ac65db4276ddb771ac4819ebcc04346b5fc9e7244bdca37b9bf01ae",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-001_oneshot.ogg": "6666c0d6a91a832fce2f816d6bd2127b8d417c1a5e21814b8df42770deada89a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-002_oneshot.ogg": "5ea9af72eea353c4661f072281ed2c8867e84c439f8a9a83b583f7501d8cc141",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-003_oneshot.ogg": "06ee018f57307c4da78103d34e616045e6a7ef2a60aa9ca681293f6c3be5092d",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-004_oneshot.ogg": "29eb0131d8f5bf2f0b1af816e0635146c738d48d980ea09775ebda8e70155169",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-000_oneshot.ogg": "fdd4ac88bd87b59a937fccd19f16db87466cbf17c808c2834387ec064cc5df8a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-001_oneshot.ogg": "b03ff55eb5e6b5a552fcc4e33b62ef9ce074691c4d062a4b4b105028a4d3d8c7",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-002_oneshot.ogg": "abf4e3fe8f4dcfc2e9a79cc19f0edf11b065cb0489c3ee2a26a8dd36a10f5a14",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-003_oneshot.ogg": "6abf11dd99e267472b45992584e8aeadce3cef8201157ef6703b2829aad90636",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-004_oneshot.ogg": "e084a8e80784425d1657e60308efb9aa1065477071a2256df3a4e82948ac57d1",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-000_oneshot.ogg": "9b9b74d46c2d55562d5909ddaf38f8ca9fefcfb8cd5a6c4851ae2909d97d91fe",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-001_oneshot.ogg": "da834fac377bc3edd090361506f9fb0c2e40c2a28a50642d11fd5cf6824db857",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-002_oneshot.ogg": "b141ca67122273f0717b63515f68c48bd257d55fb5026f798962f714d96fae47",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-003_oneshot.ogg": "ba86537246ed072fa3e8dc2f306c106bf0b1b9af2860bac53aa54ab65ae1c23b",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-004_oneshot.ogg": "9e76c5aed7a65777756271dfa82b036ed4683ab293c8280e0831d33606f186de",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-000_oneshot.ogg": "624d79a78bd856a67b9ac192aed3801f9e1415bbc4110a689762645bf4d6377a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-001_oneshot.ogg": "2ccb481f4a44c968540196e63d7b18738723e74d3c2e02127b4a92a816f716d4",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-002_oneshot.ogg": "312ba6ff1979ad11d4fc5fb3ccf40562e59c3843a468dfb642484c3f9fd770f8",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-003_oneshot.ogg": "541c5943aa8965d18d16030732bc61180ae24d34573fec86466e26f5ea24725d",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-004_oneshot.ogg": "30e724ad660d0ca68f8279441e8702184b1ce6172b9cedda96a1b37149b524c7",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-000_oneshot.ogg": "ff099bdcaffcb13f13c932a2a02de0885089523908cb5f965fec977508e73c7c",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-001_oneshot.ogg": "dd3cb705f4628ee74bf7b53f21f564bbc157923ce9d23a44345d8180d462cdd5",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-002_oneshot.ogg": "e4644c152f34d7430abf1d053725b7c7c90f9e32a8b21b1f89e6f719b8969a79",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-003_oneshot.ogg": "688d327fe487e4106beb38051d56885ec09b0d742f72f55f791d5719553dda88",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-004_oneshot.ogg": "2f6add56716dad3f686cccbd1f2590c9e60c88f81c86ffb54a69ca0ce17a4d80",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-000_oneshot.ogg": "c85dd74a77526a792109926ce0698f131f6de988627351504072c7f6c5ce19da",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-001_oneshot.ogg": "d47307d8bf17d3db0e4fdc781c06af80413c28be97172ae52ff24f29a681fe89",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-002_oneshot.ogg": "d0145950499835bc3e77ebc556e14667278a671811ebc421fa631efae6b01903",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-003_oneshot.ogg": "7504b65f5a26e31ad075aa4699226a4000f0a0d10b7d4d0add16bd7565bd65b8",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-004_oneshot.ogg": "fea5246cd91fb06fb31cea94e9f9e8a91cdfb11b5f94b19a8c207ec466cf21e9",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-000_oneshot.ogg": "5103f2616bd97a74daef0c0dd801873a334a92120a787467d131826e4a8a2650",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-001_oneshot.ogg": "2b36cd469413095d397f46370b84cea5e362e0719b53defe9898696947e141ff",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-002_oneshot.ogg": "79f3fb671aed42551c7e7d0035388011a763046bd0f33c97d19d7c4356e71f20",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-003_oneshot.ogg": "528eabe0e19ae223d716e4e0ea6b00bc113c4b5b058267217d09a3e379945857",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-004_oneshot.ogg": "537c9cbb06c4cc261ea1f3231ae11cc17748b909ab51efb7cbc83c7ab85b1edf",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-000_oneshot.ogg": "976b7a3ff7f6181a72704836a225a3fce938b1058a574b66801f17a4d61dce06",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-001_oneshot.ogg": "df5f98f7dd01e974a97cb1282ba73323314910aa66888fc823b840089e4694be",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-002_oneshot.ogg": "3c1fce0d7b26e958f4887ffd9edc2d087dc477e81147750e79422ca1535cfa5a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-003_oneshot.ogg": "8229c8d60baf48762f1747c2bfad95e319cdf82491fae4bcf7b76a884f625837",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-medium-004_oneshot.ogg": "3b2d3d29f728d4509dd9470ac4c62f86fcd81c969d9528fce66bdc2ed8c3dd1d",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-000_oneshot.ogg": "0b58af520d6ab9ff893ae79929764ebb073474dbbcacb1d6b7a085a44ec033be",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-001_oneshot.ogg": "b4903bfff0e231a5a7aee41a39f421dbcc11f73bf2be234a4cf4905ae629c314",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-002_oneshot.ogg": "3a5f5db40939e48700c70249bd04148ef1b409f435814b2abb26c2500421debd",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-003_oneshot.ogg": "3465bc412f5c4e16b5222b6c6637ed70b520f907b27ec7ecb27f531950f34838",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-004_oneshot.ogg": "1f6123aa2e82c9d2bf11847a6e82ea0fec2fa3f85bca28f7bce812cd05698d42",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-000_oneshot.ogg": "dced23f4708dbe08ae517902a4a4b2357ab0b88d737477f18560fbffee0a7a31",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg": "f2945c60d4c8bc939c7d9e73df7c3b620e4788c863b9e8628262f63664349386",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg": "64d181339ecb33c7781f04f18036d6d8625176834e0b1d9d752a28390d89f91b",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-003_oneshot.ogg": "d4e3acdadfe7f63dd06d96efb443058dcb914b43f117ed8ed078c740c71ccf6a",
+        "sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-004_oneshot.ogg": "506caa98d6dbca245fb922853b16471412458a7b9a88423b0adc17916caf4582"
+      }
+    },
+    {
+      "id": "lib-kenney-rpg-audio-combat",
+      "source": "library",
+      "pack": "kenney-rpg-audio",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-1_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt-2_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_handle-small-leather_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_handle-small-leather-2_oneshot.ogg",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_drop-leather_oneshot.ogg",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice_oneshot.ogg",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice-2_oneshot.ogg",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-1_oneshot.ogg",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-2_oneshot.ogg",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-3_oneshot.ogg"
+      ],
+      "purpose": "Cloth, leather and knife slices for dodge, bandage, blade flesh hits",
+      "godot_ignore": true,
+      "files": {
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-1_oneshot.ogg": "3598f30f9afa294e4834fab7a3b1b76fbd0588607fdcd848fc87c2c9a0011d3f",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg": "0ddc67e4cdf09740232c4d2f4a0e7b49b0d7d76268da6fc10431107f0fc742d1",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg": "05c08d8093545dd18cd057da71cb36377469bfa2b9487098000c99844e599631",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg": "319705aab5795c4c514cb7c62e0611926011ec9566f50525350e32863e47c29b",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt-2_oneshot.ogg": "0478e09c1e86af49d56a4e7b399c38025cdf66d78517219327be50c27c8512c7",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt_oneshot.ogg": "ae53b7c3a69c4258e4aeac46884d4c56d807d74eac1dc6b38ff99bdf58df4217",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_drop-leather_oneshot.ogg": "1d4d88b55a72654af8c1239ad45117848126bc5121acdfe4b544bc3fb913f840",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_handle-small-leather-2_oneshot.ogg": "19d30666fb3b53cb68c120c87e102ed4f784cd278ee1c746a8d43d3493253f85",
+        "sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_handle-small-leather_oneshot.ogg": "37fde28abdd317a47e0c02d5ce9a33201a93833b97fa43b40d7b38dffc3bc949",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-1_oneshot.ogg": "e2b749609e66292a38811687c7010e76767e725bde03adeffca5391dbcddf208",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-2_oneshot.ogg": "25a80a53df0c40b086048f0a8036fa80f3ca5c535f9f2d8e37c061ea8ae5c53e",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_draw-knife-3_oneshot.ogg": "3cc931cadecae73c620c74716175f7d0fc92457919342efd7ca404de5c5f3201",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice-2_oneshot.ogg": "35c95edd8622b87f12f09190e3e3ac46472014e8ec0a749956fdcad6244031ef",
+        "sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice_oneshot.ogg": "a642871216213bd4df7e9ceb1ab421066392d459a7e2f16f6f0cf87a94cb6307"
+      }
+    },
+    {
+      "id": "lib-owlishmedia-voices-combat",
+      "source": "library",
+      "pack": "owlishmedia-sound-effects",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-male_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-female_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_scared-breathing_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_freakedbreath_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_gasp-1_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-1_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-2_oneshot.ogg",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-3_oneshot.ogg"
+      ],
+      "purpose": "Player pain breaths per wound tier (layer sources)",
+      "godot_ignore": true,
+      "files": {
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-female_oneshot.ogg": "2a5eb9679be7272864cd8bd7acc2597050237ebace6b9778494f5df6c5560cbb",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-male_oneshot.ogg": "86e1565b143a6933e0f399ea33b795d7573de46dc69c71e67d00b344c2571a6a",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-1_oneshot.ogg": "063bcd74d504d7ae9ec6f249e4b8b3c3f89195c78f34c24bd692eecc063b98e4",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-2_oneshot.ogg": "ca1e592bff636392e3b7f731888a6d0086a812a9649abcec132b89fd7a7e44ca",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_cough-3_oneshot.ogg": "af2acf8bf43d3df3fa91793942356e2aba972317ecd7dad5f927195832d2f144",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_freakedbreath_oneshot.ogg": "0bc475559e9882fedb7a7419c37a13888366670a249db6a72262c3e869eb73d8",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_gasp-1_oneshot.ogg": "fb6bd17e18fed356dca7b2e46b773b55a6631b6de432884454bd4bd69936c611",
+        "sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_scared-breathing_oneshot.ogg": "5e2602e30155e52e30b1ba52f96f2f4c931e6e1c74d19e587cfd528a89730fc6"
+      }
+    },
+    {
+      "id": "lib-pixelboy-screams-combat",
+      "source": "library",
+      "pack": "pixelboy-western-fps-2d",
+      "commit": "b632f9e",
+      "paths": [
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-1_oneshot.ogg",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-2_oneshot.ogg",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-3_oneshot.ogg",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-4_oneshot.ogg",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-5_oneshot.ogg",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-6_oneshot.ogg"
+      ],
+      "purpose": "Villager flee shouts (non-verbal placeholders until the CC0 recordings of art-direction 11.3 arrive)",
+      "godot_ignore": true,
+      "files": {
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-1_oneshot.ogg": "3bbbab58d22f010afbf25464d3fcd30b00cead096d71581ed839adef169329e5",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-2_oneshot.ogg": "e5131b94565de10f860560c3148f24f0fc0a6a7129d2f80bc5351425aaedc732",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-3_oneshot.ogg": "ca52a28fcb4405bc4f7fa5e03b2aabae957a4c3237d1f54089dc54751d0d0914",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-4_oneshot.ogg": "b9547741f20af579398dc254480d01d09d472d1a1952e239ef6bf08efda11cd3",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-5_oneshot.ogg": "484d05ae6916195ea89d377578bb0a10a74edf8c57c62ea2962c40dbdd414056",
+        "sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-6_oneshot.ogg": "bf62f8baca207b78ac4c475134dd1065ded29c11b03b86a16f328c71ad8b1d7d"
+      }
+    },
+    {
+      "id": "combat_swing_knife_light_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_light",
+        "variant": 1,
+        "seed": 984249211,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_light_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_light",
+        "variant": 2,
+        "seed": 1303200749,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_light_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_light",
+        "variant": 3,
+        "seed": 1420038743,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_light_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_light",
+        "variant": 4,
+        "seed": 597893825,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_heavy_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_heavy",
+        "variant": 1,
+        "seed": 242864460,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_heavy_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_heavy",
+        "variant": 2,
+        "seed": 2038358490,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_knife_heavy_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Knife heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_knife_heavy",
+        "variant": 3,
+        "seed": 1618456672,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_light_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_light",
+        "variant": 1,
+        "seed": 143374404,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_light_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_light",
+        "variant": 2,
+        "seed": 2139916498,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_light_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_light",
+        "variant": 3,
+        "seed": 1720047976,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_light_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_light",
+        "variant": 4,
+        "seed": 293792254,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_heavy_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_heavy",
+        "variant": 1,
+        "seed": 1012406899,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_heavy_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_heavy",
+        "variant": 2,
+        "seed": 1264528101,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_pole_heavy_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Pole heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_pole_heavy",
+        "variant": 3,
+        "seed": 1381399391,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_light_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_light",
+        "variant": 1,
+        "seed": 1429546658,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_light_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_light",
+        "variant": 2,
+        "seed": 573707828,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_light_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_light",
+        "variant": 3,
+        "seed": 993740686,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_light_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_light",
+        "variant": 4,
+        "seed": 1279031064,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_heavy_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_heavy",
+        "variant": 1,
+        "seed": 1642497173,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_heavy_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_heavy",
+        "variant": 2,
+        "seed": 383890435,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_club_heavy_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Club heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_club_heavy",
+        "variant": 3,
+        "seed": 266921401,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_light_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_light",
+        "variant": 1,
+        "seed": 1900214671,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_light_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_light",
+        "variant": 2,
+        "seed": 105236761,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_light_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_light",
+        "variant": 3,
+        "seed": 525113507,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_light_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_light",
+        "variant": 4,
+        "seed": 1749788725,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_heavy_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_heavy",
+        "variant": 1,
+        "seed": 1167154104,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_heavy_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_heavy",
+        "variant": 2,
+        "seed": 848718638,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_axe_heavy_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Axe heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_axe_heavy",
+        "variant": 3,
+        "seed": 731855508,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_light_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_light",
+        "variant": 1,
+        "seed": 345255475,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_light_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_light",
+        "variant": 2,
+        "seed": 1670586021,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_light_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_light",
+        "variant": 3,
+        "seed": 2056933151,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_light_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword light swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_light",
+        "variant": 4,
+        "seed": 228425609,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_heavy_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_heavy",
+        "variant": 1,
+        "seed": 541559812,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_heavy_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_heavy",
+        "variant": 2,
+        "seed": 1463860370,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_swing_sword_heavy_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Sword heavy swing (whoosh through the air)",
+      "recipe": {
+        "cue": "cue_swing_sword_heavy",
+        "variant": 3,
+        "seed": 1313467688,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_hit_flesh_blade_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blade into flesh: wet slice over a short thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blade",
+        "variant": 1,
+        "seed": 1147064254,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_flesh_blade_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blade into flesh: wet slice over a short thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blade",
+        "variant": 2,
+        "seed": 861536040,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/weapons/kenney-rpg-audio/recorded_sfx-weapon_kenney-rpg-audio_knife-slice-2_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_flesh_blade_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blade into flesh: wet slice over a short thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blade",
+        "variant": 3,
+        "seed": 709930642,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_hit_flesh_blade_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blade into flesh: wet slice over a short thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blade",
+        "variant": 4,
+        "seed": 1566023172,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_hit_flesh_blunt_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A club, fist or haft into flesh: dull thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blunt",
+        "variant": 1,
+        "seed": 594008031,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_flesh_blunt_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A club, fist or haft into flesh: dull thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blunt",
+        "variant": 2,
+        "seed": 1415636809,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-medium-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_flesh_blunt_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A club, fist or haft into flesh: dull thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blunt",
+        "variant": 3,
+        "seed": 1298773747,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_flesh_blunt_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A club, fist or haft into flesh: dull thud",
+      "recipe": {
+        "cue": "cue_hit_flesh_blunt",
+        "variant": 4,
+        "seed": 980321893,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_bone_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bone crunch: head, joint or limb struck hard",
+      "recipe": {
+        "cue": "cue_hit_bone",
+        "variant": 1,
+        "seed": 1560023832,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_bone_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bone crunch: head, joint or limb struck hard",
+      "recipe": {
+        "cue": "cue_hit_bone",
+        "variant": 2,
+        "seed": 737878926,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_bone_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bone crunch: head, joint or limb struck hard",
+      "recipe": {
+        "cue": "cue_hit_bone",
+        "variant": 3,
+        "seed": 854749748,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_bone_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bone crunch: head, joint or limb struck hard",
+      "recipe": {
+        "cue": "cue_hit_bone",
+        "variant": 4,
+        "seed": 1173701282,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-punch-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_wood_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon into wood: door, shutter, table",
+      "recipe": {
+        "cue": "cue_hit_wood",
+        "variant": 1,
+        "seed": 916032866,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_wood_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon into wood: door, shutter, table",
+      "recipe": {
+        "cue": "cue_hit_wood",
+        "variant": 2,
+        "seed": 1100922356,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_wood_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon into wood: door, shutter, table",
+      "recipe": {
+        "cue": "cue_hit_wood",
+        "variant": 3,
+        "seed": 1486351438,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_wood_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon into wood: door, shutter, table",
+      "recipe": {
+        "cue": "cue_hit_wood",
+        "variant": 4,
+        "seed": 798022872,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_stone_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon on stone: wall, step",
+      "recipe": {
+        "cue": "cue_hit_stone",
+        "variant": 1,
+        "seed": 358971007,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_stone_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon on stone: wall, step",
+      "recipe": {
+        "cue": "cue_hit_stone",
+        "variant": 2,
+        "seed": 1650607849,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_stone_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon on stone: wall, step",
+      "recipe": {
+        "cue": "cue_hit_stone",
+        "variant": 3,
+        "seed": 2070615891,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_stone_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A weapon on stone: wall, step",
+      "recipe": {
+        "cue": "cue_hit_stone",
+        "variant": 4,
+        "seed": 208414661,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-mining-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_metal_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Steel on steel or mail: clang",
+      "recipe": {
+        "cue": "cue_hit_metal",
+        "variant": 1,
+        "seed": 713870744,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_metal_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Steel on steel or mail: clang",
+      "recipe": {
+        "cue": "cue_hit_metal",
+        "variant": 2,
+        "seed": 1569455374,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-medium-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_metal_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Steel on steel or mail: clang",
+      "recipe": {
+        "cue": "cue_hit_metal",
+        "variant": 3,
+        "seed": 1149414580,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-medium-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_metal_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Steel on steel or mail: clang",
+      "recipe": {
+        "cue": "cue_hit_metal",
+        "variant": 4,
+        "seed": 864394274,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_wood_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a wooden shield",
+      "recipe": {
+        "cue": "cue_hit_shield_wood",
+        "variant": 1,
+        "seed": 46660058,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-000_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_wood_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a wooden shield",
+      "recipe": {
+        "cue": "cue_hit_shield_wood",
+        "variant": 2,
+        "seed": 1975568716,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-001_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_wood_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a wooden shield",
+      "recipe": {
+        "cue": "cue_hit_shield_wood",
+        "variant": 3,
+        "seed": 1825151222,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-002_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_wood_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a wooden shield",
+      "recipe": {
+        "cue": "cue_hit_shield_wood",
+        "variant": 4,
+        "seed": 466528352,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plank-medium-003_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_metal_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a metal-faced shield",
+      "recipe": {
+        "cue": "cue_hit_shield_metal",
+        "variant": 1,
+        "seed": 1862445138,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_metal_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a metal-faced shield",
+      "recipe": {
+        "cue": "cue_hit_shield_metal",
+        "variant": 2,
+        "seed": 403019972,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_metal_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a metal-faced shield",
+      "recipe": {
+        "cue": "cue_hit_shield_metal",
+        "variant": 3,
+        "seed": 17615230,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_hit_shield_metal_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow on a metal-faced shield",
+      "recipe": {
+        "cue": "cue_hit_shield_metal",
+        "variant": 4,
+        "seed": 1980496360,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_block_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow caught on the guard (weapon or forearm)",
+      "recipe": {
+        "cue": "cue_block",
+        "variant": 1,
+        "seed": 609490352,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-000_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_block_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow caught on the guard (weapon or forearm)",
+      "recipe": {
+        "cue": "cue_block",
+        "variant": 2,
+        "seed": 1397957926,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-001_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_block_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A blow caught on the guard (weapon or forearm)",
+      "recipe": {
+        "cue": "cue_block",
+        "variant": 3,
+        "seed": 1247442076,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-plate-light-002_oneshot.ogg",
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_parry_ring_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Parry: bright steel ring",
+      "recipe": {
+        "cue": "cue_parry_ring",
+        "variant": 1,
+        "seed": 1338200082,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_parry_ring_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Parry: bright steel ring",
+      "recipe": {
+        "cue": "cue_parry_ring",
+        "variant": 2,
+        "seed": 952393860,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_parry_ring_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Parry: bright steel ring",
+      "recipe": {
+        "cue": "cue_parry_ring",
+        "variant": 3,
+        "seed": 567095614,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-metal-light-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_shove_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Shove or kick: body thud with cloth",
+      "recipe": {
+        "cue": "cue_shove",
+        "variant": 1,
+        "seed": 322259579,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_shove_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Shove or kick: body thud with cloth",
+      "recipe": {
+        "cue": "cue_shove",
+        "variant": 2,
+        "seed": 1681029869,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_shove_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Shove or kick: body thud with cloth",
+      "recipe": {
+        "cue": "cue_shove",
+        "variant": 3,
+        "seed": 2101029719,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-004_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_dodge_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Dodge: cloth and a short rush of air",
+      "recipe": {
+        "cue": "cue_dodge",
+        "variant": 1,
+        "seed": 859625832,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-1_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_dodge_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Dodge: cloth and a short rush of air",
+      "recipe": {
+        "cue": "cue_dodge",
+        "variant": 2,
+        "seed": 1144777214,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_dodge_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Dodge: cloth and a short rush of air",
+      "recipe": {
+        "cue": "cue_dodge",
+        "variant": 3,
+        "seed": 1563605060,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_dodge_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Dodge: cloth and a short rush of air",
+      "recipe": {
+        "cue": "cue_dodge",
+        "variant": 4,
+        "seed": 708151506,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_body_fall_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A body hits the ground",
+      "recipe": {
+        "cue": "cue_body_fall",
+        "variant": 1,
+        "seed": 904317441,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-000_oneshot.ogg",
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-2_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_body_fall_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A body hits the ground",
+      "recipe": {
+        "cue": "cue_body_fall",
+        "variant": 2,
+        "seed": 1122106007,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-002_oneshot.ogg",
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_body_fall_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A body hits the ground",
+      "recipe": {
+        "cue": "cue_body_fall",
+        "variant": 3,
+        "seed": 1541974829,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-soft-heavy-003_oneshot.ogg",
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_bow_draw_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bow drawn: limb creak",
+      "recipe": {
+        "cue": "cue_bow_draw",
+        "variant": 1,
+        "seed": 1067657950,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bow_draw_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bow drawn: limb creak",
+      "recipe": {
+        "cue": "cue_bow_draw",
+        "variant": 2,
+        "seed": 1218714184,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bow_draw_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bow drawn: limb creak",
+      "recipe": {
+        "cue": "cue_bow_draw",
+        "variant": 3,
+        "seed": 1370311666,
+        "target_momentary_lufs": -26.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bow_release_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bowstring release: twang and the arrow's rush",
+      "recipe": {
+        "cue": "cue_bow_release",
+        "variant": 1,
+        "seed": 1244933765,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bow_release_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bowstring release: twang and the arrow's rush",
+      "recipe": {
+        "cue": "cue_bow_release",
+        "variant": 2,
+        "seed": 1026760211,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bow_release_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Bowstring release: twang and the arrow's rush",
+      "recipe": {
+        "cue": "cue_bow_release",
+        "variant": 3,
+        "seed": 607801257,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_arrow_hit_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "An arrow or bolt sticks: thunk and shaft quiver",
+      "recipe": {
+        "cue": "cue_arrow_hit",
+        "variant": 1,
+        "seed": 1820779546,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-000_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_arrow_hit_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "An arrow or bolt sticks: thunk and shaft quiver",
+      "recipe": {
+        "cue": "cue_arrow_hit",
+        "variant": 2,
+        "seed": 461493388,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_arrow_hit_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "An arrow or bolt sticks: thunk and shaft quiver",
+      "recipe": {
+        "cue": "cue_arrow_hit",
+        "variant": 3,
+        "seed": 42501430,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_arrow_hit_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "An arrow or bolt sticks: thunk and shaft quiver",
+      "recipe": {
+        "cue": "cue_arrow_hit",
+        "variant": 4,
+        "seed": 1972352416,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_crossbow_crank_1_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 1 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_1",
+        "variant": 1,
+        "seed": 1554768174,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_1_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 1 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_1",
+        "variant": 2,
+        "seed": 732746168,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_2_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 2 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_2",
+        "variant": 1,
+        "seed": 1592614775,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_2_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 2 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_2",
+        "variant": 2,
+        "seed": 703229921,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_3_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 3 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_3",
+        "variant": 1,
+        "seed": 1596929344,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_3_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 3 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_3",
+        "variant": 2,
+        "seed": 673711574,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_4_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 4 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_4",
+        "variant": 1,
+        "seed": 1516250053,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_crank_4_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow crank, stage 4 of 4: ratchet clicks climbing in pitch, spring creak",
+      "recipe": {
+        "cue": "cue_crossbow_crank_4",
+        "variant": 2,
+        "seed": 761729875,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_release_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow release: heavy twang and thump",
+      "recipe": {
+        "cue": "cue_crossbow_release",
+        "variant": 1,
+        "seed": 1369411686,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_release_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow release: heavy twang and thump",
+      "recipe": {
+        "cue": "cue_crossbow_release",
+        "variant": 2,
+        "seed": 647536880,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_crossbow_release_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Crossbow release: heavy twang and thump",
+      "recipe": {
+        "cue": "cue_crossbow_release",
+        "variant": 3,
+        "seed": 1066529098,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_throwing_knife_throw_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife leaves the hand",
+      "recipe": {
+        "cue": "cue_throwing_knife_throw",
+        "variant": 1,
+        "seed": 779325643,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_throwing_knife_throw_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife leaves the hand",
+      "recipe": {
+        "cue": "cue_throwing_knife_throw",
+        "variant": 2,
+        "seed": 1500815453,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_throwing_knife_throw_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife leaves the hand",
+      "recipe": {
+        "cue": "cue_throwing_knife_throw",
+        "variant": 3,
+        "seed": 1081995751,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_throwing_knife_hit_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife sticks: thunk and steel tink",
+      "recipe": {
+        "cue": "cue_throwing_knife_hit",
+        "variant": 1,
+        "seed": 2045981185,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-003_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_throwing_knife_hit_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife sticks: thunk and steel tink",
+      "recipe": {
+        "cue": "cue_throwing_knife_hit",
+        "variant": 2,
+        "seed": 250872471,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-002_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_throwing_knife_hit_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Throwing knife sticks: thunk and steel tink",
+      "recipe": {
+        "cue": "cue_throwing_knife_hit",
+        "variant": 3,
+        "seed": 402477869,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-impact-sounds:sound_effects/impacts/kenney-impact-sounds/recorded_sfx-impact_kenney-impact-sounds_impact-wood-light-001_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_blood_splat_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Blood spatter: wet burst and pops",
+      "recipe": {
+        "cue": "cue_blood_splat",
+        "variant": 1,
+        "seed": 1465041504,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_splat_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Blood spatter: wet burst and pops",
+      "recipe": {
+        "cue": "cue_blood_splat",
+        "variant": 2,
+        "seed": 542503670,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_splat_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Blood spatter: wet burst and pops",
+      "recipe": {
+        "cue": "cue_blood_splat",
+        "variant": 3,
+        "seed": 962372428,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_splat_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Blood spatter: wet burst and pops",
+      "recipe": {
+        "cue": "cue_blood_splat",
+        "variant": 4,
+        "seed": 1314624474,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_drip_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A drop of blood falls (wound trail, bleeding)",
+      "recipe": {
+        "cue": "cue_blood_drip",
+        "variant": 1,
+        "seed": 1242836907,
+        "target_momentary_lufs": -32.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_drip_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A drop of blood falls (wound trail, bleeding)",
+      "recipe": {
+        "cue": "cue_blood_drip",
+        "variant": 2,
+        "seed": 1024663357,
+        "target_momentary_lufs": -32.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_drip_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A drop of blood falls (wound trail, bleeding)",
+      "recipe": {
+        "cue": "cue_blood_drip",
+        "variant": 3,
+        "seed": 605703815,
+        "target_momentary_lufs": -32.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_blood_drip_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "A drop of blood falls (wound trail, bleeding)",
+      "recipe": {
+        "cue": "cue_blood_drip",
+        "variant": 4,
+        "seed": 1394441745,
+        "target_momentary_lufs": -32.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_glancing_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Glancing (1-2): a sharp breath through the teeth",
+      "recipe": {
+        "cue": "cue_pain_breath_glancing",
+        "variant": 1,
+        "seed": 1318054988,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_gasp-1_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_pain_breath_glancing_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Glancing (1-2): a sharp breath through the teeth",
+      "recipe": {
+        "cue": "cue_pain_breath_glancing",
+        "variant": 2,
+        "seed": 965270746,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_glancing_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Glancing (1-2): a sharp breath through the teeth",
+      "recipe": {
+        "cue": "cue_pain_breath_glancing",
+        "variant": 3,
+        "seed": 545361248,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_minor_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Minor (3-4): a held, hurt breath",
+      "recipe": {
+        "cue": "cue_pain_breath_minor",
+        "variant": 1,
+        "seed": 1053507267,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_breath-male_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_pain_breath_minor_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Minor (3-4): a held, hurt breath",
+      "recipe": {
+        "cue": "cue_pain_breath_minor",
+        "variant": 2,
+        "seed": 1238109781,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_minor_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Minor (3-4): a held, hurt breath",
+      "recipe": {
+        "cue": "cue_pain_breath_minor",
+        "variant": 3,
+        "seed": 1355112431,
+        "target_momentary_lufs": -23.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_major_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Major (5-6): a ragged, frightened breath",
+      "recipe": {
+        "cue": "cue_pain_breath_major",
+        "variant": 1,
+        "seed": 655891054,
+        "target_momentary_lufs": -22.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_freakedbreath_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_pain_breath_major_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Major (5-6): a ragged, frightened breath",
+      "recipe": {
+        "cue": "cue_pain_breath_major",
+        "variant": 2,
+        "seed": 1344219896,
+        "target_momentary_lufs": -22.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_major_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Major (5-6): a ragged, frightened breath",
+      "recipe": {
+        "cue": "cue_pain_breath_major",
+        "variant": 3,
+        "seed": 1226210114,
+        "target_momentary_lufs": -22.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_grievous_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Grievous (7-8): labored, wet, slow breathing",
+      "recipe": {
+        "cue": "cue_pain_breath_grievous",
+        "variant": 1,
+        "seed": 990087002,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "owlishmedia-sound-effects:sound_effects/voices/owlishmedia-sound-effects/recorded_sfx-voice_owlishmedia-sound-effects_scared-breathing_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_pain_breath_grievous_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Grievous (7-8): labored, wet, slow breathing",
+      "recipe": {
+        "cue": "cue_pain_breath_grievous",
+        "variant": 2,
+        "seed": 1275377612,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_pain_breath_grievous_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wound tier Grievous (7-8): labored, wet, slow breathing",
+      "recipe": {
+        "cue": "cue_pain_breath_grievous",
+        "variant": 3,
+        "seed": 1426974326,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_heartbeat_grievous_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "One heartbeat (lub-dub) for Grievous; repeated by Audio.set_heartbeat()",
+      "recipe": {
+        "cue": "cue_heartbeat_grievous",
+        "variant": 1,
+        "seed": 1404087607,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_heartbeat_grievous_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "One heartbeat (lub-dub) for Grievous; repeated by Audio.set_heartbeat()",
+      "recipe": {
+        "cue": "cue_heartbeat_grievous",
+        "variant": 2,
+        "seed": 616013217,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_heartbeat_grievous_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "One heartbeat (lub-dub) for Grievous; repeated by Audio.set_heartbeat()",
+      "recipe": {
+        "cue": "cue_heartbeat_grievous",
+        "variant": 3,
+        "seed": 1035914267,
+        "target_momentary_lufs": -21.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_bandage_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "The Emergency Bandage: cloth torn and wound round the wound",
+      "recipe": {
+        "cue": "cue_bandage",
+        "variant": 1,
+        "seed": 571793100,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-belt-2_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_bandage_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "The Emergency Bandage: cloth torn and wound round the wound",
+      "recipe": {
+        "cue": "cue_bandage",
+        "variant": 2,
+        "seed": 1427369562,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-3_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_bandage_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "The Emergency Bandage: cloth torn and wound round the wound",
+      "recipe": {
+        "cue": "cue_bandage",
+        "variant": 3,
+        "seed": 1276821472,
+        "target_momentary_lufs": -24.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "kenney-rpg-audio:sound_effects/foley/kenney-rpg-audio/recorded_sfx-foley_kenney-rpg-audio_cloth-4_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_ire_surge_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "The Ire surge: a low drone swell with distorted breath (no music)",
+      "recipe": {
+        "cue": "cue_ire_surge",
+        "variant": 1,
+        "seed": 507136654,
+        "target_momentary_lufs": -22.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_ire_surge_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "The Ire surge: a low drone swell with distorted breath (no music)",
+      "recipe": {
+        "cue": "cue_ire_surge",
+        "variant": 2,
+        "seed": 1765636632,
+        "target_momentary_lufs": -22.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_growl_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf growl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 1,
+        "seed": 737653261,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_growl_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf growl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 2,
+        "seed": 1559265947,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_growl_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf growl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 3,
+        "seed": 1174000417,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_snarl_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snarl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 1,
+        "seed": 1151108707,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_snarl_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snarl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 2,
+        "seed": 865842933,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_snarl_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snarl (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 3,
+        "seed": 714270543,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_bite_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snaps and bites",
+      "recipe": {
+        "cue": "cue_wolf_bite",
+        "variant": 1,
+        "seed": 1167683135,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_bite_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snaps and bites",
+      "recipe": {
+        "cue": "cue_wolf_bite",
+        "variant": 2,
+        "seed": 849239721,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_bite_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf snaps and bites",
+      "recipe": {
+        "cue": "cue_wolf_bite",
+        "variant": 3,
+        "seed": 731320083,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_yelp_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf hurt: a short yelp (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_yelp",
+        "variant": 1,
+        "seed": 1714974605,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_yelp_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf hurt: a short yelp (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_yelp",
+        "variant": 2,
+        "seed": 289365787,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_yelp_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf hurt: a short yelp (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_yelp",
+        "variant": 3,
+        "seed": 137760417,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_death_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf dying whine (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_death",
+        "variant": 1,
+        "seed": 775955424,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_wolf_death_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Wolf dying whine (formant placeholder)",
+      "recipe": {
+        "cue": "cue_wolf_death",
+        "variant": 2,
+        "seed": 1497830262,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_pain_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager hurt: a short non-verbal cry",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 1,
+        "seed": 1404178296,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "pixelboy-western-fps-2d:sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-1_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_villager_pain_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager hurt: a short non-verbal cry",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 2,
+        "seed": 615858158,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "derived_from": [
+        "pixelboy-western-fps-2d:sound_effects/voices/pixelboy-western-fps-2d/recorded_sfx-voice_pixelboy-western-fps-2d_scream-2_oneshot.ogg"
+      ]
+    },
+    {
+      "id": "combat_villager_pain_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager hurt: a short non-verbal cry",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 3,
+        "seed": 1035759188,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_pain_4",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager hurt: a short non-verbal cry",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 4,
+        "seed": 1253793474,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_death_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager dying: a failing groan and breath (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_death",
+        "variant": 1,
+        "seed": 353175306,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_death_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager dying: a failing groan and breath (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_death",
+        "variant": 2,
+        "seed": 1644836764,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_death_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager dying: a failing groan and breath (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_death",
+        "variant": 3,
+        "seed": 2063820326,
+        "target_momentary_lufs": -20.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_flee_1",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager flees: a non-verbal shout (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_flee",
+        "variant": 1,
+        "seed": 942570006,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_flee_2",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager flees: a non-verbal shout (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_flee",
+        "variant": 2,
+        "seed": 1328106112,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
+    },
+    {
+      "id": "combat_villager_flee_3",
+      "source": "made",
+      "script": "tools/audio/make_combat.py",
+      "purpose": "Villager flees: a non-verbal shout (placeholder)",
+      "recipe": {
+        "cue": "cue_villager_flee",
+        "variant": 3,
+        "seed": 1444944698,
+        "target_momentary_lufs": -19.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      }
     }
   ]
 }
