@@ -414,5 +414,23 @@
   ],
   "weather": "clear",
   "wetness": 1.0
+ },
+ {
+  "name": "house3_floor_noon",
+  "hour": 12,
+  "fov": 75,
+  "agl": 1.4,
+  "position": [
+   72.49,
+   0,
+   54.42
+  ],
+  "look_at": [
+   72.49,
+   -1.0,
+   57.42
+  ],
+  "weather": "clear",
+  "wetness": 1.0
  }
 ]
