@@ -87,9 +87,9 @@ func _on_wounded(points: int, _tier: Enums.WoundTier) -> void:
 		_wounded_events += 1
 
 
-func _reset_player(yaw: float) -> void:
+func _reset_player(yaw: float, at: Vector3 = Vector3(0.0, 0.05, 0.0)) -> void:
 	Game.set_wounds(0, 0.0)
-	player.global_position = Vector3(0.0, 0.05, 0.0)
+	player.global_position = at
 	player.velocity = Vector3.ZERO
 	player.set_look(yaw, 0.0)
 	player.stamina.value = 100.0
@@ -247,6 +247,292 @@ func _audit(res: Result, actors: Array[CombatActor], coord: AttackCoordinator) -
 			res.errors.append("%s left the arena" % a.actor_id)
 		if is_nan(a.health):
 			res.errors.append("%s health NaN" % a.actor_id)
+
+
+# --- night ambush waves (M2-18) -----------------------------------------------------------------------------------------
+
+## What one wave did to the bot.
+class WaveResult:
+	var weapon: StringName = &""
+	var seed_value: int = 0
+	var outcome: StringName = &""          # win, loss, timeout
+	var time_s: float = 0.0                # first burst to the last body down
+	var wounds_end: int = 0                # wound points when the wave ended
+	var wounds_peak: int = 0
+	var hits_taken: int = 0
+	var peak_fodder_attackers: int = 0
+	var peak_elite_attackers: int = 0
+	var peak_fodder_tokens: int = 0
+	var peak_melee_tokens: int = 0
+	var peak_alive: int = 0
+	var fodder: int = 0
+	var elites: int = 0
+	var landed_fodder: int = 0             # blows of fodder and of elites that reached the player (blocked ones included)
+	var landed_elite: int = 0
+	var started_fodder: int = 0            # blows begun
+	var started_elite: int = 0
+	var kills: int = 0
+	var errors: Array[String] = []
+
+
+var shove_skill: float = 0.5               # chance to shove when three or more are close
+var block_skill: float = 0.4               # chance to raise the guard against a blow that is winding up near
+var kite_skill: float = 0.0                # chance to back away from a crowd of three or more
+var wave_tell_scale: float = 0.1           # the bot plays the tell at a tenth of its length
+var wave_timeout_s: float = 150.0
+var trace_s: float = 0.0                   # > 0: a line about the crowd every so many seconds
+var _shove_cooldown: int = 0
+var _last_probe: Vector3 = Vector3.ZERO
+var _kite_until: int = 0
+var _block_until: int = 0
+var _kite_away: Vector3 = Vector3.ZERO
+var _wounds_peak: int = 0
+
+
+## One seeded wave in the yard against the bot with `weapon_slot`'s weapon.
+func run_wave(slot: int, seed_value: int) -> WaveResult:
+	var res: WaveResult = WaveResult.new()
+	res.seed_value = seed_value
+	weapon_slot = slot
+	Rng.configure(seed_value, 1)
+	_rng = Rng.stream(&"duel_bot")
+	CombatActor.reset_serial()
+	await _build()
+	res.weapon = player.combat.weapon.id if player.combat.weapon != null else &""
+	var coord: AttackCoordinator = AttackCoordinator.of(player)
+	coord.reset()
+	var spawn_at: Vector3 = (arena.get_node("PlayerSpawn") as Marker3D).global_position
+	_reset_player(0.0, spawn_at)
+	res.weapon = player.combat.weapon.id
+	_wounded_events = 0
+	_wounds_peak = 0
+	_side = 0.0
+	_side_until = 0
+	_swing_seen = -1
+	_tap_cooldown = 0
+	_shove_cooldown = 0
+	await _tree.physics_frame
+	var director: WaveDirector = WaveDirector.start(arena, player, wave_tell_scale)
+	var rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning
+	var frames_left: int = int(wave_timeout_s / DT)
+	var frame: int = 0
+	var started: int = -1
+	while frame < frames_left:
+		if director.is_done():
+			res.outcome = &"win"
+			break
+		if Game.state.player.wound_points >= rules.wound_points_max:
+			res.outcome = &"loss"
+			break
+		if started < 0 and director.phase != WaveDirector.Phase.TELL:
+			started = frame
+		_drive_wave(director, frame)
+		await _tree.physics_frame
+		frame += 1
+		_wounds_peak = maxi(_wounds_peak, Game.state.player.wound_points)
+		_audit_wave(res, director, coord)
+		if trace_s > 0.0 and frame % int(trace_s / DT) == 0:
+			_trace_wave(director, frame)
+	if res.outcome == &"":
+		res.outcome = &"timeout"
+	res.time_s = float(frame - maxi(started, 0)) * DT
+	res.wounds_end = Game.state.player.wound_points
+	res.wounds_peak = _wounds_peak
+	res.hits_taken = _wounded_events
+	res.peak_fodder_attackers = director.peak_fodder_attackers
+	res.peak_elite_attackers = director.peak_elite_attackers
+	res.peak_fodder_tokens = coord.peak_fodder
+	res.peak_melee_tokens = coord.peak_melee
+	res.peak_alive = director.peak_alive
+	res.fodder = director.spawned_fodder
+	res.kills = director.kills
+	for a: CombatActor in director.actors:
+		if not is_instance_valid(a):
+			continue
+		if a.is_fodder():
+			res.landed_fodder += a.attacks_landed
+			res.started_fodder += a.attacks_started
+		else:
+			res.landed_elite += a.attacks_landed
+			res.started_elite += a.attacks_started
+	res.elites = director.spawned_elites
+	if res.peak_fodder_attackers > 4 or res.peak_fodder_tokens > 4:
+		res.errors.append("more than 4 fodder attackers (%d, tokens %d)" % [res.peak_fodder_attackers, res.peak_fodder_tokens])
+	if res.peak_elite_attackers > 2 or res.peak_melee_tokens > 2:
+		res.errors.append("more than 2 elite attackers (%d, tokens %d)" % [res.peak_elite_attackers, res.peak_melee_tokens])
+	if res.peak_alive > director.tuning.alive_max:
+		res.errors.append("more than %d wave actors alive (%d)" % [director.tuning.alive_max, res.peak_alive])
+	player.feed(PlayerCommand.new())
+	await _tree.physics_frame
+	return res
+
+
+func _trace_wave(director: WaveDirector, frame: int) -> void:
+	var states: Dictionary[String, int] = {}
+	var nearest: float = INF
+	var alive: int = 0
+	for a: CombatActor in director.actors:
+		if not is_instance_valid(a) or not a.is_alive():
+			continue
+		alive += 1
+		var key: String = "%s%s" % ["F" if a.is_fodder() else "E", a.brain.state_name()]
+		states[key] = states.get(key, 0) + 1
+		nearest = minf(nearest, a.global_position.distance_to(player.global_position))
+	var first: String = ""
+	for a: CombatActor in director.actors:
+		if is_instance_valid(a) and a.is_alive() and first.length() < 120:
+			first += " %s@(%.1f,%.1f)v%.1f" % [a.actor_id, a.global_position.x, a.global_position.z, a.horizontal_speed()]
+	print("[WAVE] t=%.0fs phase=%s alive=%d/%d nearest=%.1f wounds=%d %s player=%s state=%d busy=%s ts=%.2f%s" % [float(frame) * DT, WaveDirector.Phase.keys()[director.phase],
+			alive, director.actors.size(), nearest, Game.state.player.wound_points, JSON.stringify(states), player.global_position, player.state_id,
+			player.combat.is_busy(), Engine.time_scale, first])
+
+
+func _nearest_alive(director: WaveDirector) -> CombatActor:
+	var best: CombatActor = null
+	var best_d: float = INF
+	for a: CombatActor in director.actors:
+		if not is_instance_valid(a) or not a.is_alive():
+			continue
+		var d: float = a.global_position.distance_to(player.global_position)
+		if d < best_d:
+			best_d = d
+			best = a
+	return best
+
+
+## Drives the player against a crowd: turns to the nearest, closes to the weapon's reach, taps attack, steps out of the
+## arc of a body that starts a blow, shoves when three or more are close.
+func _drive_wave(director: WaveDirector, frame: int) -> void:
+	var target: CombatActor = _nearest_alive(director)
+	if target == null:
+		player.feed(PlayerCommand.new())
+		return
+	var to: Vector3 = target.global_position - player.global_position
+	to.y = 0.0
+	var dist: float = to.length()
+	player.set_look(atan2(-to.x, -to.z), -atan2(AIM_DROP_M, maxf(dist, 0.8)))
+	var reach: float = player.combat.strike_reach() if player.combat.weapon != null else 1.0
+	var move: Vector2 = Vector2.ZERO
+	var close: int = 0
+	var crowd: Vector3 = Vector3.ZERO
+	var threat: CombatActor = null
+	for a: CombatActor in director.actors:
+		if not is_instance_valid(a) or not a.is_alive():
+			continue
+		var d: float = a.global_position.distance_to(player.global_position)
+		if d < 2.2:
+			close += 1
+			crowd += a.global_position - player.global_position
+		if d < 2.8 and a.brain.state == Brain.S.WINDUP and a.swing_id != _swing_seen and threat == null:
+			threat = a
+	if dist > reach * 0.9:
+		move.y = 1.0
+	elif dist < reach * 0.45:
+		move.y = -1.0
+	if threat != null:
+		_swing_seen = threat.swing_id
+		if _rng.randf() < block_skill:
+			_block_until = frame + 28
+		elif _rng.randf() < sidestep_skill:
+			var away: Vector3 = player.global_position - threat.global_position
+			away.y = 0.0
+			var right: Vector3 = player.global_transform.basis.x
+			_side = 1.0 if away.dot(right) >= 0.0 else -1.0
+			_side_until = frame + 36
+	# A wall in the way (the yard has crates and a platform): when walking forward gets nowhere, slide along it for a moment.
+	if frame % 30 == 0:
+		if move.y > 0.5 and frame >= _side_until and player.global_position.distance_to(_last_probe) < 0.25:
+			_side = 1.0 if _rng.randf() < 0.5 else -1.0
+			_side_until = frame + 60
+		_last_probe = player.global_position
+	if close >= 3 and frame >= _kite_until and _rng.randf() < kite_skill * 0.1:
+		_kite_until = frame + 45
+		var away: Vector3 = -crowd
+		away.y = 0.0
+		_kite_away = away.normalized() if away.length() > 0.01 else Vector3.ZERO
+	if frame < _kite_until and _kite_away != Vector3.ZERO:
+		var local: Vector3 = player.global_transform.basis.inverse() * _kite_away
+		move = Vector2(local.x, -local.z)
+	elif frame < _side_until:
+		move.x = _side
+	var pressed: Array[StringName] = []
+	var held: Array[StringName] = []
+	_tap_cooldown -= 1
+	_shove_cooldown -= 1
+	if close >= 3 and _shove_cooldown <= 0 and not player.combat.is_busy() and not player.combat.is_shoving() and _rng.randf() < shove_skill:
+		pressed = [InputActions.SHOVE] as Array[StringName]
+		_shove_cooldown = 150
+	elif dist <= reach + 0.2 and not player.combat.is_busy() and not player.combat.is_shoving() and _tap_cooldown <= 0 and frame >= _side_until - 20:
+		pressed = [InputActions.ATTACK] as Array[StringName]
+		_tap_cooldown = 4
+	held.append_array(pressed)
+	if dist > reach * 3.0:
+		held.append(InputActions.SPRINT)
+	if frame < _block_until and pressed.is_empty() and not player.combat.is_busy():
+		held.append(InputActions.BLOCK)
+	player.feed(PlayerCommand.make(move.normalized() if move.length() > 1.0 else move, held, pressed))
+
+
+func _audit_wave(res: WaveResult, director: WaveDirector, coord: AttackCoordinator) -> void:
+	if res.errors.size() > 8:
+		return
+	if not player.global_position.is_finite():
+		res.errors.append("player position not finite")
+	if coord.count(AttackCoordinator.Kind.MELEE) > 2:
+		res.errors.append("more than 2 melee tokens")
+	if coord.count(AttackCoordinator.Kind.FODDER) > 4:
+		res.errors.append("more than 4 fodder tokens")
+	for a: CombatActor in director.actors:
+		if not is_instance_valid(a):
+			continue
+		if not a.global_position.is_finite() or is_nan(a.health):
+			res.errors.append("%s position or health not finite" % a.actor_id)
+		elif a.global_position.y < -5.0 or absf(a.global_position.x) > 40.0 or absf(a.global_position.z) > 40.0:
+			res.errors.append("%s left the yard" % a.actor_id)
+
+
+func run_waves(slots: Array[int], count: int, base_seed: int) -> Array[WaveResult]:
+	var out: Array[WaveResult] = []
+	for slot: int in slots:
+		for i: int in range(count):
+			out.append(await run_wave(slot, base_seed + i))
+	return out
+
+
+## Wins, losses, wounds (mean and max, end of wave), the biggest crowds and the time to clear.
+static func summarize_waves(results: Array[WaveResult]) -> Dictionary:
+	var wins: int = 0
+	var losses: int = 0
+	var timeouts: int = 0
+	var errors: int = 0
+	var wound_sum: float = 0.0
+	var wound_max: int = 0
+	var peak_f: int = 0
+	var peak_e: int = 0
+	var clear: Array[float] = []
+	for r: WaveResult in results:
+		match r.outcome:
+			&"win":
+				wins += 1
+				clear.append(r.time_s)
+			&"loss":
+				losses += 1
+			&"timeout":
+				timeouts += 1
+		errors += r.errors.size()
+		wound_sum += float(r.wounds_end)
+		wound_max = maxi(wound_max, r.wounds_peak)
+		peak_f = maxi(peak_f, r.peak_fodder_attackers)
+		peak_e = maxi(peak_e, r.peak_elite_attackers)
+	clear.sort()
+	var clear_mean: float = 0.0
+	for t: float in clear:
+		clear_mean += t
+	clear_mean = clear_mean / maxf(float(clear.size()), 1.0)
+	return {"waves": results.size(), "wins": wins, "losses": losses, "timeouts": timeouts, "errors": errors,
+			"wounds_end_mean": snappedf(wound_sum / maxf(float(results.size()), 1.0), 0.01), "wounds_peak_max": wound_max,
+			"peak_fodder_attackers": peak_f, "peak_elite_attackers": peak_e,
+			"clear_mean_s": snappedf(clear_mean, 0.1), "clear_max_s": snappedf(clear[clear.size() - 1] if not clear.is_empty() else 0.0, 0.1)}
 
 
 func run_batch(archetype: StringName, count: int, base_seed: int) -> Array[Result]:

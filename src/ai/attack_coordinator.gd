@@ -4,18 +4,21 @@ extends Node
 ## at once; everybody else circles, threatens or waits. Actors ask `request()` before they start a windup and `release()`
 ## when the blow is over (or they die, flee or are staggered). A token nobody renews expires after `lease_s`, so a
 ## stuck brain cannot starve the rest. Waiting actors are served in the order they first asked, so nobody is starved.
+## Ambush fodder (8.8) has its own pool, FODDER, of `fodder_max` (4) more melee tokens: it never takes one of the 2.
 
-enum Kind { MELEE, RANGED }
+enum Kind { MELEE, RANGED, FODDER }
 
 const GROUP: StringName = &"attack_coordinator"
 const WAIT_TIMEOUT_S: float = 2.0       # somebody who stopped asking leaves the queue
 
 @export var melee_max: int = 2
 @export var ranged_max: int = 1
+@export var fodder_max: int = 4
 @export var lease_s: float = 5.0
 
 var peak_melee: int = 0
 var peak_ranged: int = 0
+var peak_fodder: int = 0
 var granted_total: int = 0
 
 class Lease:
@@ -43,6 +46,9 @@ static func of(node: Node) -> AttackCoordinator:
 		return found as AttackCoordinator
 	var c: AttackCoordinator = AttackCoordinator.new()
 	c.name = "AttackCoordinator"
+	var ambush: AmbushTuning = AmbushTuning.load_default()
+	if ambush != null:
+		c.fodder_max = ambush.fodder_pool
 	tree.root.add_child(c)
 	return c
 
@@ -75,7 +81,12 @@ func holds(who: Object) -> bool:
 
 
 func capacity(kind: Kind) -> int:
-	return melee_max if kind == Kind.MELEE else ranged_max
+	match kind:
+		Kind.MELEE:
+			return melee_max
+		Kind.FODDER:
+			return fodder_max
+	return ranged_max
 
 
 ## True when `who` now holds a token of this kind. Asking again while holding renews the lease.
@@ -111,6 +122,7 @@ func request(who: Object, kind: Kind = Kind.MELEE) -> bool:
 	granted_total += 1
 	peak_melee = maxi(peak_melee, count(Kind.MELEE))
 	peak_ranged = maxi(peak_ranged, count(Kind.RANGED))
+	peak_fodder = maxi(peak_fodder, count(Kind.FODDER))
 	return true
 
 
@@ -130,6 +142,7 @@ func reset() -> void:
 	_waiting.clear()
 	peak_melee = 0
 	peak_ranged = 0
+	peak_fodder = 0
 	granted_total = 0
 
 

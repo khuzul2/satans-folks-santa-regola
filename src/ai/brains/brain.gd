@@ -119,7 +119,7 @@ func tick(delta: float) -> void:
 	if state == S.DEAD:
 		return
 	_watch_swings(delta)
-	if has_token and not _coordinator.request(actor, AttackCoordinator.Kind.MELEE):
+	if has_token and not _coordinator.request(actor, _token_kind()):
 		has_token = false                                  # the lease lapsed and the slot went to somebody else
 	if state != S.IDLE and state != S.FLEE and state != S.COWER and state != S.DISABLED:
 		var player: Node3D = _target()
@@ -211,6 +211,11 @@ func _dist() -> float:
 	return actor.distance_to_target()
 
 
+## The pool this body's melee tokens come from: the 2 of 8.6, or the fodder pool of 8.8.
+func _token_kind() -> AttackCoordinator.Kind:
+	return AttackCoordinator.Kind.MELEE
+
+
 func _release_token() -> void:
 	if has_token:
 		has_token = false
@@ -220,7 +225,7 @@ func _release_token() -> void:
 func _try_token() -> bool:
 	if cooldown_s > 0.0 or (actor.disarmed and arch.unarmed_attack == null):
 		return false
-	if _coordinator.request(actor, AttackCoordinator.Kind.MELEE):
+	if _coordinator.request(actor, _token_kind()):
 		has_token = true
 		return true
 	return false

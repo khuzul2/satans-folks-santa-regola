@@ -32,6 +32,9 @@ FIGHT_WATCHMAN,One watchman
 FIGHT_WATCHMEN_2,Two watchmen
 FIGHT_WOLVES,Wolf pack
 FIGHT_BRAWL,Mixed brawl
+FIGHT_AMBUSH,Night ambush (prototype)
+SUB_MOANING_MIST,[moaning in the mist]
+SUB_SHUFFLING_NEAR,[shuffling feet all around]
 FIGHT_CLEAR,Clear the yard
 UI_ARM,Arm yourself
 UI_ARM_WEAPONS,Weapons

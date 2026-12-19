@@ -111,6 +111,7 @@ func _ready() -> void:
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
+	_apply_skin_look()
 	skeleton = _find_skeleton(self)
 	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
 	if cutter != null and skeleton != null:
@@ -154,7 +155,36 @@ func _make_brain() -> Brain:
 			return WolfBrain.new()
 		ArchetypeDef.BrainKind.DUMMY:
 			return DummyBrain.new()
+		ArchetypeDef.BrainKind.FODDER:
+			return FodderBrain.new()
 	return HumanoidBrain.new()
+
+
+## Fodder of a night ambush (8.8): hit by up to 2 or 3 to a swing, knocked down in a line by a shove, tokens from its own pool.
+func is_fodder() -> bool:
+	return archetype != null and archetype.brain == ArchetypeDef.BrainKind.FODDER
+
+
+## Greys the body: the archetype's tint, saturation and value on a copy of each master_skin material of the model.
+func _apply_skin_look() -> void:
+	var a: ArchetypeDef = archetype
+	if model_root == null or (a.skin_tint == Color.WHITE and a.skin_saturation < 0.0 and a.skin_value_gain < 0.0):
+		return
+	for node: Node in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var mat: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
+			if mat == null:
+				continue
+			var look: ShaderMaterial = mat.duplicate() as ShaderMaterial
+			look.set_shader_parameter(&"tint", a.skin_tint)
+			if a.skin_saturation >= 0.0:
+				look.set_shader_parameter(&"saturation", a.skin_saturation)
+			if a.skin_value_gain >= 0.0:
+				look.set_shader_parameter(&"value_gain", a.skin_value_gain)
+			mi.set_surface_override_material(s, look)
 
 
 func _pick_variant() -> void:
@@ -306,14 +336,66 @@ func lunge(dir: Vector3, speed: float) -> void:
 	_wish = flat
 
 
-## Toward a point, by the navigation mesh when the map has one, straight otherwise.
+## Toward a point, by the navigation mesh when the map has one, straight otherwise (with feelers when the archetype has them).
 func go_to(point: Vector3, speed: float) -> void:
 	var dest: Vector3 = point
 	if nav != null and _nav_has_map():
 		nav.target_position = point
 		if not nav.is_navigation_finished():
 			dest = nav.get_next_path_position()
+	elif archetype.feeler_steering:
+		var way: Vector3 = _feel_way(dest - global_position)
+		wish(way, speed)
+		return
 	wish(dest - global_position, speed)
+
+
+## The heading to walk for `want` when the archetype feels its way (see go_to); `want` itself otherwise.
+func steer_clear(want: Vector3) -> Vector3:
+	if archetype.feeler_steering and not (nav != null and _nav_has_map()):
+		return _feel_way(want)
+	return want
+
+
+const FEEL_LOOK_M: float = 1.6
+const FEEL_ANGLES_DEG: Array[float] = [40.0, 80.0, 120.0, 160.0]
+const FEEL_COMMIT_FRAMES: int = 36
+var _feel_dir: Vector3 = Vector3.ZERO
+var _feel_until: int = -1
+var _feel_side: float = 1.0
+
+
+## A heading to walk without a navigation mesh: straight when the way is open, else the nearest open heading to it, kept for
+## FEEL_COMMIT_FRAMES so that the body follows a wall instead of shaking in front of it (the horde of M2-18 crosses a yard
+## full of crates and platforms). Rays at knee height against the world layer.
+func _feel_way(want: Vector3) -> Vector3:
+	var flat: Vector3 = Vector3(want.x, 0.0, want.z)
+	if flat.length() < 0.01:
+		return flat
+	flat = flat.normalized()
+	var frame: int = Engine.get_physics_frames()
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if _way_open(space, flat):
+		_feel_until = -1
+		return flat
+	if frame < _feel_until:
+		return _feel_dir
+	for deg: float in FEEL_ANGLES_DEG:
+		for side: float in [_feel_side, -_feel_side]:
+			var h: Vector3 = flat.rotated(Vector3.UP, deg_to_rad(deg) * side)
+			if _way_open(space, h):
+				_feel_dir = h
+				_feel_side = side
+				_feel_until = frame + FEEL_COMMIT_FRAMES
+				return h
+	_feel_side = -_feel_side
+	return flat
+
+
+func _way_open(space: PhysicsDirectSpaceState3D, dir: Vector3) -> bool:
+	var from: Vector3 = global_position + Vector3.UP * 0.5
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + dir * (FEEL_LOOK_M + archetype.body_radius), Layers.WORLD)
+	return space.intersect_ray(q).is_empty()
 
 
 func _nav_has_map() -> bool:

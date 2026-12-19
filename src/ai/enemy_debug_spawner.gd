@@ -1,7 +1,7 @@
 class_name EnemyDebugSpawner
 extends Node3D
 ## Debug spawn keys for the combat arena (scenes/arenas/combat_arena_enemies.tscn). Shift+F1 dummy, Shift+F2 villager, Shift+F3 watchman,
-## Shift+F4 wolf pack of three, Shift+F5 six mixed enemies, Shift+F6 clears (plain F1 is the debug console). Enemies appear 8 m in front of the player. Debug only:
+## Shift+F4 wolf pack of three, Shift+F5 six mixed enemies, Shift+F6 clears, Shift+F7 starts a night ambush (M2-18) (plain F1 is the debug console). Enemies appear 8 m in front of the player. Debug only:
 ## it reads the keyboard itself (the game's one input reader is PlayerInput).
 
 @export var arena: CombatArena
@@ -27,6 +27,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			spawn_mixed()
 		KEY_F6:
 			clear()
+		KEY_F7:
+			ambush()
 
 
 func _player() -> Player:
@@ -58,7 +60,20 @@ func spawn_mixed() -> void:
 		spawn_ahead(id, float(spawned.size() % 3 - 1) * 4.0)
 
 
+## Shift+F7: the prototype night ambush (tell, then a wave from the dark edges of the yard).
+func ambush() -> WaveDirector:
+	var p: Player = _player()
+	if p == null:
+		return null
+	return WaveDirector.start(arena, p)
+
+
 func clear() -> void:
+	for director: Node in arena.get_tree().get_nodes_in_group(WaveDirector.GROUP):
+		for a: CombatActor in (director as WaveDirector).actors:
+			if is_instance_valid(a):
+				a.queue_free()
+		director.queue_free()
 	for a: CombatActor in spawned:
 		if is_instance_valid(a):
 			a.queue_free()
