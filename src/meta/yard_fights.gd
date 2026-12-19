@@ -11,6 +11,8 @@ const FIGHT_WATCHMAN: StringName = &"fight_watchman"
 const FIGHT_WATCHMEN_2: StringName = &"fight_watchmen_2"
 const FIGHT_WOLVES: StringName = &"fight_wolves"
 const FIGHT_BRAWL: StringName = &"fight_brawl"
+## The night ambush (prototype, M2-18, game-design.md 8.8): not in FIGHTS (it is no roster at 8 to 15 m), listed after them.
+const FIGHT_AMBUSH: StringName = &"fight_ambush"
 
 ## The chooser's order. "Clear the yard" is not a fight: it is its own entry in the panel.
 const FIGHTS: Array[StringName] = [FIGHT_DUMMY, FIGHT_VILLAGER, FIGHT_VILLAGERS_3, FIGHT_WATCHMAN, FIGHT_WATCHMEN_2,
@@ -18,7 +20,7 @@ const FIGHTS: Array[StringName] = [FIGHT_DUMMY, FIGHT_VILLAGER, FIGHT_VILLAGERS_
 const NAME_KEYS: Dictionary[StringName, StringName] = {
 	FIGHT_DUMMY: &"FIGHT_DUMMY", FIGHT_VILLAGER: &"FIGHT_VILLAGER", FIGHT_VILLAGERS_3: &"FIGHT_VILLAGERS_3",
 	FIGHT_WATCHMAN: &"FIGHT_WATCHMAN", FIGHT_WATCHMEN_2: &"FIGHT_WATCHMEN_2", FIGHT_WOLVES: &"FIGHT_WOLVES",
-	FIGHT_BRAWL: &"FIGHT_BRAWL",
+	FIGHT_BRAWL: &"FIGHT_BRAWL", FIGHT_AMBUSH: &"FIGHT_AMBUSH",
 }
 
 const DUMMY: StringName = &"en_dummy"
@@ -85,6 +87,10 @@ static func roster(fight_id: StringName) -> Array[StringName]:
 static func start(arena: Node3D, player: Player, fight_id: StringName) -> Array[CombatActor]:
 	clear(arena)
 	var made: Array[CombatActor] = []
+	if fight_id == FIGHT_AMBUSH:
+		if player == null:
+			return made
+		return WaveDirector.start(arena, player).actors      # the list fills as the bursts come in
 	var ids: Array[StringName] = roster(fight_id)
 	if ids.is_empty() or player == null:
 		return made
@@ -189,6 +195,9 @@ static func _ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
 static func clear(arena: Node) -> int:
 	var tree: SceneTree = arena.get_tree()
 	var n: int = 0
+	for director: Node in tree.get_nodes_in_group(WaveDirector.GROUP):
+		if arena.is_ancestor_of(director):
+			director.queue_free()
 	for node: Node in tree.get_nodes_in_group(&"combat_actor"):
 		if arena.is_ancestor_of(node):
 			node.queue_free()

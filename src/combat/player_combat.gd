@@ -54,6 +54,9 @@ var _hold_age: float = 0.0
 var _recover_t: float = 0.0
 var _since_end: float = 99.0
 var _hit_targets: Dictionary[int, bool] = {}
+var _fodder_hits: int = 0            # fodder (8.8) struck by this swing: 2 to a light chain, 3 with the arming sword
+var _single_hits: int = 0            # everything else keeps single-target blows
+var _ambush: AmbushTuning
 var _blend_from: Transform3D = Transform3D.IDENTITY
 var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
@@ -69,6 +72,7 @@ func _init(owner_player: Player) -> void:
 	feel = load(FpRig.FEEL_PATH) as CombatFeel
 	rules = load("res://content/rules/combat.tres") as CombatTuning
 	kick = CameraKick.new(feel.kick_stiffness, feel.kick_damping, feel.kick_max_deg)
+	_ambush = AmbushTuning.load_default()
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -215,6 +219,8 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	hits_this_move = 0
 	hit_stop_left = 0.0
 	_hit_targets.clear()
+	_fodder_hits = 0
+	_single_hits = 0
 	_blend_from = from_pose
 	_blend_t = 0.0
 	phase = Phase.WINDUP
@@ -460,6 +466,14 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var key: int = recv.get_instance_id()
 	if _hit_targets.has(key):
 		return
+	if recv.has_method(&"is_fodder") and recv.call(&"is_fodder") == true:
+		if _fodder_hits >= _fodder_cap():
+			return
+		_fodder_hits += 1
+	else:
+		if _single_hits >= 1:
+			return                                       # humans and elites: one body to a swing
+		_single_hits += 1
 	_hit_targets[key] = true
 	# Ire doubles damage once: CombatRules applies ire_damage_multiplier to a blow marked is_ire, so the Soul modifier is
 	# taken without its Ire share here (other marks, e.g. Black Veins +10%, stay).
@@ -515,6 +529,13 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")
 	player.hit_landed.emit(info, result, c.point)
 	hit_landed.emit(info, result, c.point)
+
+
+## Fodder this swing may still strike in all: the weapon's number from ambush_tuning.tres, one more for a heavy.
+func _fodder_cap() -> int:
+	if _ambush == null or weapon == null or move == null:
+		return 1
+	return _ambush.cleave_for(weapon.id, move.kind == Enums.MoveKind.HEAVY)
 
 
 ## Blood on a flesh blow: spray from the wound, a stain on the held weapon (rain and the basin wash it off).
@@ -651,6 +672,35 @@ func _shove_hit() -> void:
 			continue
 		seen[recv.get_instance_id()] = true
 		_shove_one(recv, zone, fwd)
+	_shove_line(fwd, seen)
+
+
+## A shove sweeps a line in front of the player and puts fodder (8.8) on the ground all along it.
+func _shove_line(fwd: Vector3, seen: Dictionary[int, bool]) -> void:
+	if _ambush == null:
+		return
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(_ambush.shove_line_half_width_m * 2.0, 1.9, _ambush.shove_line_m)
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	var mid: Vector3 = player.camera.global_position + fwd * (_ambush.shove_line_m * 0.5) + Vector3.DOWN * 0.7
+	q.transform = Transform3D(Basis.looking_at(fwd, Vector3.UP), mid)
+	q.collision_mask = Layers.HURTBOX
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	for hit_dict: Dictionary in space.intersect_shape(q, 96):
+		var collider: Object = hit_dict["collider"]
+		var zone: HitZone = collider as HitZone
+		if zone == null:
+			continue
+		var recv: Node = zone.receiver()
+		if recv == null or recv == player or seen.has(recv.get_instance_id()):
+			continue
+		if not (recv.has_method(&"is_fodder") and recv.call(&"is_fodder") == true):
+			continue
+		seen[recv.get_instance_id()] = true
+		_shove_one(recv, zone, fwd)
 
 
 func _shove_one(recv: Node, zone: HitZone, fwd: Vector3) -> void:
@@ -659,6 +709,8 @@ func _shove_one(recv: Node, zone: HitZone, fwd: Vector3) -> void:
 	info.kind = Enums.MoveKind.SHOVE
 	info.damage = 0.0
 	info.stagger = CombatRules.stagger_for(Enums.MoveKind.SHOVE, 0, rules)
+	if recv.has_method(&"is_fodder") and recv.call(&"is_fodder") == true:
+		info.severity = 0                                # a shove lays fodder down; it does not cut it (severity x 18 would)
 	info.part = zone.part
 	info.point = zone.global_position
 	info.direction = fwd

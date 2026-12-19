@@ -1,0 +1,448 @@
+class_name WaveDirector
+extends Node
+## A night ambush, prototype (game-design.md 8.8; M2-18): a short tell (fog rolls in, moaning comes closer, a subtitle line),
+## then a seeded wave of fodder and elites in 2 or 3 bursts from the dark edges of the yard, at most `alive_max` alive at once.
+## It spawns everything under `arena` (so "Clear the yard" frees it), counts what the fight does (peaks for the bot and the tests)
+## and puts the weather back when it is over or when it is freed. Numbers: content/rules/ambush_tuning.tres. Seeded by the
+## `ambush` random stream, so one seed is one wave.
+
+signal tell_started
+signal burst_spawned(index: int, actors: Array[CombatActor])
+signal cleared
+
+enum Phase { IDLE, TELL, BURSTS, FIGHT, DONE }
+
+const GROUP: StringName = &"wave_director"
+const SUBTITLE_LAYER: int = 9
+const SUBTITLE_SIZE: int = 30
+const SUBTITLE_COLOR: Color = Color(0.86, 0.82, 0.72, 0.95)
+const SPOT_TRIES: int = 80
+const GATE_TRIES: int = 120
+const GATE_MIN_SEPARATION_RAD: float = 0.7
+const GROUND_TOP_M: float = 0.25
+const RAY_TOP_M: float = 6.0
+const RAY_BOTTOM_M: float = -1.0
+const LAMP_MARGIN_M: float = 2.0
+
+var tuning: AmbushTuning
+var arena: Node3D
+var player: Player
+var phase: Phase = Phase.IDLE
+var actors: Array[CombatActor] = []        # every wave actor spawned so far (the yard controller's fight list)
+var fodder_planned: int = 0
+var elites_planned: int = 0
+var bursts_planned: int = 0
+var tell_scale: float = 1.0                # the bot plays the tell at a fraction of its length
+var subtitle_host: Node = null             # where the subtitle line is drawn; the tree root when null (a capture passes its viewport)
+var time_s: float = 0.0                    # since begin()
+var fight_time_s: float = 0.0              # since the first burst
+var peak_alive: int = 0
+var peak_fodder_attackers: int = 0
+var peak_elite_attackers: int = 0
+var spawned_fodder: int = 0
+var spawned_elites: int = 0
+var kills: int = 0
+var subtitle_log: Array[StringName] = []
+var moans_played: int = 0
+
+var _rng: RandomNumberGenerator
+var _tell_left_s: float = 0.0
+var _moan_left_s: float = 0.0
+var _subtitle_two_done: bool = false
+var _burst_fodder: Array[int] = []
+var _burst_elites: Array[int] = []
+var _burst_at_s: Array[float] = []
+var _gates: Array[Vector3] = []
+var _next_burst: int = 0
+var _backlog_fodder: int = 0
+var _backlog_elites: int = 0
+var _fog_on: bool = false
+var _weather_before: Enums.Weather = Enums.Weather.CLEAR
+var _subtitle_layer: CanvasLayer
+var _subtitle: Label
+var _subtitle_left_s: float = 0.0
+
+
+## A wave under `arena` against `p`. `scale_tell`: 1 = the tuned length; a bot passes a small number.
+static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0) -> WaveDirector:
+	for old: Node in p_arena.get_tree().get_nodes_in_group(GROUP):
+		old.queue_free()
+	var d: WaveDirector = WaveDirector.new()
+	d.name = "WaveDirector"
+	d.tell_scale = scale_tell
+	p_arena.add_child(d)
+	d.begin(p_arena, p_player)
+	return d
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
+func _exit_tree() -> void:
+	_set_fog(false)
+	if is_instance_valid(_subtitle_layer):
+		_subtitle_layer.queue_free()
+
+
+## Plans the wave from the random stream (counts, bursts, gates) and starts the tell.
+func begin(p_arena: Node3D, p_player: Player) -> void:
+	arena = p_arena
+	player = p_player
+	tuning = AmbushTuning.load_default()
+	_rng = Rng.stream(&"ambush")
+	fodder_planned = _rng.randi_range(tuning.fodder_min, tuning.fodder_max)
+	fodder_planned = maxi(roundi(float(fodder_planned) * tuning.first_wave_fodder_scale), 1)
+	elites_planned = _rng.randi_range(tuning.elite_min, tuning.elite_max)
+	bursts_planned = _rng.randi_range(tuning.bursts_min, tuning.bursts_max)
+	_plan_bursts()
+	_gates = _pick_gates(bursts_planned)
+	_tell_left_s = tuning.tell_s * tell_scale
+	_moan_left_s = 0.0
+	phase = Phase.TELL
+	_set_fog(true)
+	_say(&"SUB_MOANING_MIST")
+	tell_started.emit()
+
+
+func is_done() -> bool:
+	return phase == Phase.DONE
+
+
+func alive_count() -> int:
+	var n: int = 0
+	for a: CombatActor in actors:
+		if is_instance_valid(a) and a.is_alive():
+			n += 1
+	return n
+
+
+func fodder_alive() -> int:
+	var n: int = 0
+	for a: CombatActor in actors:
+		if is_instance_valid(a) and a.is_alive() and a.is_fodder():
+			n += 1
+	return n
+
+
+## The burst gates (where the bursts will come in), for tests and captures.
+func gates() -> Array[Vector3]:
+	return _gates
+
+
+func _plan_bursts() -> void:
+	_burst_fodder.clear()
+	_burst_elites.clear()
+	_burst_at_s.clear()
+	var left: int = fodder_planned
+	for i: int in range(bursts_planned):
+		var share: int = ceili(float(left) / float(bursts_planned - i))
+		_burst_fodder.append(share)
+		left -= share
+		_burst_elites.append(0)
+		_burst_at_s.append(tuning.burst_span_s * float(i) / float(maxi(bursts_planned - 1, 1)))
+	# the elites come with the later bursts: the first one is all fodder, so that the horde is read before its captain
+	var late: int = bursts_planned - 1
+	for e: int in range(elites_planned):
+		_burst_elites[maxi(late - e, 1 if bursts_planned > 1 else 0)] += 1
+
+
+func _physics_process(delta: float) -> void:
+	time_s += delta
+	_tick_subtitle(delta)
+	match phase:
+		Phase.TELL:
+			_tick_tell(delta)
+		Phase.BURSTS:
+			fight_time_s += delta
+			_tick_bursts()
+			_sample()
+		Phase.FIGHT:
+			fight_time_s += delta
+			_sample()
+			if alive_count() == 0:
+				_finish()
+
+
+func _tick_tell(delta: float) -> void:
+	_tell_left_s -= delta
+	var total: float = maxf(tuning.tell_s * tell_scale, 0.01)
+	var progress: float = clampf(1.0 - _tell_left_s / total, 0.0, 1.0)
+	_moan_left_s -= delta
+	if _moan_left_s <= 0.0:
+		_moan_left_s = tuning.tell_moan_every_s * tell_scale
+		_moan(progress)
+	if progress > 0.6 and not _subtitle_two_done:
+		_subtitle_two_done = true
+		_say(&"SUB_SHUFFLING_NEAR")
+	if _tell_left_s <= 0.0:
+		phase = Phase.BURSTS
+		_next_burst = 0
+		fight_time_s = 0.0
+
+
+func _tick_bursts() -> void:
+	while _next_burst < bursts_planned and fight_time_s >= _burst_at_s[_next_burst]:
+		_spawn_burst(_next_burst)
+		_next_burst += 1
+	if _next_burst >= bursts_planned:
+		if _backlog_fodder > 0 or _backlog_elites > 0:
+			_spawn_backlog()
+		else:
+			phase = Phase.FIGHT
+
+
+## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places.
+func _spawn_burst(index: int, planned: bool = true) -> void:
+	var gate: Vector3 = _gates[index] if index < _gates.size() else _gates[_gates.size() - 1]
+	var made: Array[CombatActor] = []
+	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
+	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
+	var room: int = tuning.alive_max - alive_count()
+	var n_e: int = mini(want_e, maxi(room, 0))
+	var n_f: int = mini(want_f, maxi(room - n_e, 0))
+	_backlog_fodder = want_f - n_f
+	_backlog_elites = want_e - n_e
+	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
+	var i: int = 0
+	for e: int in range(n_e):
+		var a: CombatActor = _spawn(tuning.elite_actor, spots[i])
+		i += 1
+		if a != null:
+			made.append(a)
+			spawned_elites += 1
+	for f: int in range(n_f):
+		var b: CombatActor = _spawn(tuning.fodder_actor, spots[i])
+		i += 1
+		if b != null:
+			made.append(b)
+			spawned_fodder += 1
+	burst_spawned.emit(index, made)
+
+
+func _spawn_backlog() -> void:
+	if alive_count() >= tuning.alive_max:
+		return
+	_spawn_burst(bursts_planned - 1, false)
+
+
+func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
+	var a: CombatActor = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)
+	if a != null:
+		actors.append(a)
+		a.died.connect(func(_who: CombatActor, _info: HitInfo) -> void: kills += 1)
+	return a
+
+
+func _sample() -> void:
+	var f: int = 0
+	var e: int = 0
+	var alive: int = 0
+	for a: CombatActor in actors:
+		if not is_instance_valid(a) or not a.is_alive():
+			continue
+		alive += 1
+		if a.brain != null and a.brain.is_attacking():
+			if a.is_fodder():
+				f += 1
+			else:
+				e += 1
+	peak_alive = maxi(peak_alive, alive)
+	peak_fodder_attackers = maxi(peak_fodder_attackers, f)
+	peak_elite_attackers = maxi(peak_elite_attackers, e)
+
+
+func _finish() -> void:
+	phase = Phase.DONE
+	_set_fog(false)
+	cleared.emit()
+
+
+# --- where --------------------------------------------------------------------------------------------------------------
+
+## Spots on the yard's perimeter, as far from the player as the yard allows (25 to 40 m when it has room), not under a lamp,
+## spread round the player.
+func _pick_gates(count: int) -> Array[Vector3]:
+	var cands: Array[Vector3] = []
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var centre: Vector3 = player.global_position
+	for i: int in range(GATE_TRIES):
+		var p: Vector3 = _perimeter_point(_rng.randf())
+		var ground: Vector3 = _ground_at(space, p)
+		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
+			continue
+		cands.append(ground)
+	var far: Array[Vector3] = _within(cands, centre, tuning.spawn_min_m, tuning.spawn_max_m)
+	if far.size() < count:
+		far = _within(cands, centre, tuning.spawn_fallback_min_m, INF)
+	if far.is_empty():
+		far = cands
+	if far.is_empty():
+		far.append(centre + Vector3(0.0, 0.05, -tuning.spawn_fallback_min_m))
+	var chosen: Array[Vector3] = []
+	for c: Vector3 in far:
+		if chosen.size() >= count:
+			break
+		var apart: bool = true
+		for o: Vector3 in chosen:
+			if absf(angle_difference(atan2(c.x - centre.x, c.z - centre.z), atan2(o.x - centre.x, o.z - centre.z))) < GATE_MIN_SEPARATION_RAD:
+				apart = false
+		if apart:
+			chosen.append(c)
+	for c: Vector3 in far:
+		if chosen.size() >= count:
+			break
+		if not chosen.has(c):
+			chosen.append(c)
+	while chosen.size() < count:
+		chosen.append(chosen[chosen.size() - 1])
+	return chosen
+
+
+## No wall or crate between `from` and `to` at knee height: a gate in a walled nook, or behind the platform, would hold the horde in.
+func _open_to(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> bool:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from + Vector3.UP * 0.5, Vector3(to.x, from.y + 0.5, to.z), Layers.WORLD)
+	return space.intersect_ray(q).is_empty()
+
+
+func _within(cands: Array[Vector3], centre: Vector3, lo: float, hi: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for c: Vector3 in cands:
+		var d: float = Vector2(c.x - centre.x, c.z - centre.z).length()
+		if d >= lo and d <= hi:
+			out.append(c)
+	return out
+
+
+## A point of the yard's edge (inset), `u` 0..1 once round.
+func _perimeter_point(u: float) -> Vector3:
+	var x0: float = tuning.yard_min_x + tuning.edge_inset_m
+	var x1: float = tuning.yard_max_x - tuning.edge_inset_m
+	var z0: float = tuning.yard_min_z + tuning.edge_inset_m
+	var z1: float = tuning.yard_max_z - tuning.edge_inset_m
+	var w: float = x1 - x0
+	var h: float = z1 - z0
+	var s: float = u * 2.0 * (w + h)
+	if s < w:
+		return Vector3(x0 + s, 0.0, z0)
+	s -= w
+	if s < h:
+		return Vector3(x1, 0.0, z0 + s)
+	s -= h
+	if s < w:
+		return Vector3(x1 - s, 0.0, z1)
+	s -= w
+	return Vector3(x0, 0.0, z1 - s)
+
+
+## `count` spots round `gate`, on bare ground, `cluster_gap_m` apart, inside the yard.
+func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	for i: int in range(count):
+		var spot: Vector3 = Vector3.INF
+		for t: int in range(SPOT_TRIES):
+			var ang: float = _rng.randf() * TAU
+			var rad: float = tuning.cluster_radius_m * sqrt(_rng.randf()) * (1.0 + float(t) / float(SPOT_TRIES))
+			var p: Vector3 = gate + Vector3(cos(ang), 0.0, sin(ang)) * rad
+			p.x = clampf(p.x, tuning.yard_min_x + 1.0, tuning.yard_max_x - 1.0)
+			p.z = clampf(p.z, tuning.yard_min_z + 1.0, tuning.yard_max_z - 1.0)
+			var ground: Vector3 = _ground_at(space, p)
+			if ground == Vector3.INF:
+				continue
+			var ok: bool = true
+			for o: Vector3 in out:
+				if o.distance_to(ground) < tuning.cluster_gap_m:
+					ok = false
+					break
+			if ok:
+				spot = ground
+				break
+		out.append(spot if spot != Vector3.INF else gate + Vector3(float(i) * 0.4, 0.0, 0.0))
+	return out
+
+
+static func _ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(p.x, RAY_TOP_M, p.z), Vector3(p.x, RAY_BOTTOM_M, p.z), Layers.WORLD)
+	var hit: Dictionary = space.intersect_ray(q)
+	if hit.is_empty():
+		return Vector3.INF
+	var at: Vector3 = hit["position"]
+	var n: Vector3 = hit["normal"]
+	if at.y > GROUND_TOP_M or n.y < 0.9:
+		return Vector3.INF
+	return Vector3(at.x, at.y + 0.05, at.z)
+
+
+## Inside the light of a lamp of the yard (a torch on a wall, a lantern)?
+func _lit(p: Vector3) -> bool:
+	for node: Node in arena.get_tree().get_nodes_in_group(&"lamp"):
+		var l: OmniLight3D = node as OmniLight3D
+		if l != null and l.is_visible_in_tree() and l.global_position.distance_to(p) < l.omni_range + LAMP_MARGIN_M:
+			return true
+	return false
+
+
+# --- the tell ----------------------------------------------------------------------------------------------------------
+
+## A moan from the first gate's side, nearer each time: the villager's death groan pitched down, with the fog as its visual twin.
+func _moan(progress: float) -> void:
+	var cue: AudioCue = Content.get_def(AudioRules.cue_id(&"villager_death")) as AudioCue
+	if cue == null or Audio.pool == null:
+		return
+	var gate: Vector3 = _gates[0]
+	var dir: Vector3 = gate - player.global_position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	dir = dir.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5))
+	var dist: float = lerpf(tuning.tell_moan_start_m, tuning.tell_moan_end_m, progress)
+	var at: Vector3 = player.global_position + dir * dist
+	var p: AudioStreamPlayer3D = Audio.pool.play(cue, at, null, tuning.tell_moan_db)
+	moans_played += 1
+	if p != null:
+		p.pitch_scale = tuning.tell_moan_pitch
+
+
+func _set_fog(on: bool) -> void:
+	if on == _fog_on:
+		return
+	_fog_on = on
+	if on:
+		_weather_before = Game.state.time.weather
+		Game.state.time.weather = Enums.Weather.FOG
+		Bus.weather_changed.emit(Enums.Weather.FOG)
+	else:
+		Game.state.time.weather = _weather_before
+		Bus.weather_changed.emit(_weather_before)
+
+
+func _say(key: StringName) -> void:
+	subtitle_log.append(key)
+	if not Settings.subtitles or not is_inside_tree():
+		return
+	if _subtitle == null:
+		_subtitle_layer = CanvasLayer.new()
+		_subtitle_layer.layer = SUBTITLE_LAYER
+		(subtitle_host if subtitle_host != null else get_tree().root).add_child(_subtitle_layer)
+		_subtitle = Label.new()
+		_subtitle.add_theme_font_size_override(&"font_size", SUBTITLE_SIZE)
+		_subtitle.add_theme_color_override(&"font_color", SUBTITLE_COLOR)
+		_subtitle.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+		_subtitle.add_theme_constant_override(&"outline_size", 6)
+		_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_subtitle.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_subtitle.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_subtitle.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_subtitle.offset_bottom = -120.0
+		_subtitle_layer.add_child(_subtitle)
+	_subtitle.text = tr(key)
+	_subtitle.visible = true
+	_subtitle_left_s = tuning.subtitle_s
+
+
+func _tick_subtitle(delta: float) -> void:
+	if _subtitle_left_s <= 0.0:
+		return
+	_subtitle_left_s -= delta
+	if _subtitle_left_s <= 0.0 and _subtitle != null:
+		_subtitle.visible = false

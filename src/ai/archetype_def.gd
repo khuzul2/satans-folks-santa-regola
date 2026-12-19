@@ -3,7 +3,7 @@ extends Resource
 ## How one kind of enemy moves, perceives, fights and reacts: the numbers of a brain (game-design.md 8.6; architecture.md 7).
 ## Health, armour, severity, poise and weapon live in the ActorDef (`en_*`); this file holds the behaviour.
 
-enum BrainKind { DUMMY, HUMANOID, WOLF }
+enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER }
 
 @export var id: StringName
 @export var brain: BrainKind = BrainKind.HUMANOID
@@ -80,6 +80,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF }
 @export var max_speed_mps: float = 16.0               # no push (shove, lunge, ragdoll impulse) makes the body faster than this
 @export var fall_limit_m: float = 3.0                 # below its last floor by this much it was lost: put back where it last stood
 @export var slowed_speed_mult: float = 0.6            # a ruined or severed leg: speed multiplier
+@export var feeler_steering: bool = false             # no navigation mesh: feel for walls ahead and follow them round (the horde, M2-18)
 @export var call_for_help_m: float = 18.0             # struck by the player: everybody this near is alerted
 @export var ally_death_hear_m: float = 14.0           # an ally dying this near is noticed (morale)
 @export var block_budget_regen_per_s: float = 0.5     # blocked-blow budget regained per second
@@ -89,3 +90,17 @@ enum BrainKind { DUMMY, HUMANOID, WOLF }
 @export_range(0.0, 1.0) var strike_torso_frac: float = 0.7   # share of enemy blows that go to the torso
 @export_range(0.0, 1.0) var strike_arm_frac: float = 0.1     # ...to the arm; legs the same, the rest to the head
 @export_range(0.0, 1.0) var strike_leg_frac: float = 0.1
+@export_group("Fodder (8.8)")
+@export var skin_tint: Color = Color(1.0, 1.0, 1.0, 1.0)       # white = the body as forged; fodder is greyed through master_skin
+@export var skin_saturation: float = -1.0                       # < 0 = leave the material's own
+@export var skin_value_gain: float = -1.0
+@export var lurch_chance: float = 0.5                           # at each lurch roll, the chance to lurch
+@export var lurch_every_s: float = 2.2                          # seconds between rolls
+@export var lurch_s: float = 0.45
+@export var lurch_speed_mult: float = 1.9
+@export var flank_min_deg: float = 80.0                         # the angle from the player's facing a fodder body likes to strike from
+@export var flank_max_deg: float = 170.0
+@export var flank_close_m: float = 7.0                          # from here in, the walk bends round to that angle
+@export var flank_tangent_gain: float = 0.9
+@export var windup_track_frac: float = 0.6                       # the share of the windup in which the body still turns toward the player
+@export var windup_track_rate: float = 0.3                       # ...and how fast, as a share of turn_rate_deg
