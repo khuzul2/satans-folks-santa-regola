@@ -7,6 +7,8 @@ var look: Vector2 = Vector2.ZERO          # x: yaw delta (rad, positive turns le
 var pressed: Dictionary[StringName, bool] = {}
 var held: Dictionary[StringName, bool] = {}
 var released: Dictionary[StringName, bool] = {}
+var slot: int = 0                         # a number key pressed this frame (1-based), 0 = none
+var cycle: int = 0                        # mouse wheel: +1 next weapon, -1 previous
 
 
 func is_pressed(action: StringName) -> bool:

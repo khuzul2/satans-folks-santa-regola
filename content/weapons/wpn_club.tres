@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/club.glb" id="1_884ws"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_wx8ie"]
+
+[resource]
+script = ExtResource("2_wx8ie")
+id = &"wpn_club"
+name_key = &"WPN_CLUB_NAME"
+reach = 1.1
+damage_light = 18.0
+damage_heavy = 36.0
+armour_pierce = 0.2
+tags = 2
+move_ids = Array[StringName]([&"mv_club_light_1", &"mv_club_light_2", &"mv_club_light_3", &"mv_club_heavy"])
+model = ExtResource("1_884ws")

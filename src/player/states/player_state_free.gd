@@ -30,6 +30,11 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	var may_sprint: bool = not player.stamina.is_winded() and PlayerRules.can_sprint(t, wounds)
 	player.set_sprinting(wants_sprint and may_sprint)
 
+	# Attack: a buffered press starts the chain's next light move.
+	if buffer.has(InputActions.ATTACK) and player.combat.can_start() and player.request_state(PlayerFsm.Id.ATTACK):
+		buffer.consume(InputActions.ATTACK)
+		return PlayerFsm.NO_CHANGE
+
 	# Dodge.
 	if buffer.has(InputActions.DODGE) and player.request_state(PlayerFsm.Id.DODGE):
 		buffer.consume(InputActions.DODGE)

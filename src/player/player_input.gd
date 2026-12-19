@@ -11,9 +11,12 @@ const ACTIONS: Array[StringName] = [
 	InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4,
 ]
 
+const SLOT_ACTIONS: Array[StringName] = [InputActions.QUICK_1, InputActions.QUICK_2, InputActions.QUICK_3, InputActions.QUICK_4]
+
 var buffer: InputBuffer = InputBuffer.new()
 var tuning: PlayerTuning
 var _mouse_motion: Vector2 = Vector2.ZERO
+var _key_slot: int = 0                    # number keys 5-9 (the actions cover 1-4)
 
 
 func setup(t: PlayerTuning) -> void:
@@ -22,6 +25,9 @@ func setup(t: PlayerTuning) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode >= KEY_5 and key.physical_keycode <= KEY_9:
+		_key_slot = key.physical_keycode - KEY_0
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not BackgroundMode.active():
 		_mouse_motion += motion.relative
@@ -50,6 +56,15 @@ func poll(delta: float) -> PlayerCommand:
 			cmd.held[a] = true
 		if Input.is_action_just_released(a):
 			cmd.released[a] = true
+	cmd.slot = _key_slot
+	_key_slot = 0
+	for i: int in range(SLOT_ACTIONS.size()):
+		if cmd.is_pressed(SLOT_ACTIONS[i]):
+			cmd.slot = i + 1
+	if cmd.is_pressed(InputActions.QUICK_NEXT):
+		cmd.cycle = 1
+	elif cmd.is_pressed(InputActions.QUICK_PREV):
+		cmd.cycle = -1
 	return cmd
 
 

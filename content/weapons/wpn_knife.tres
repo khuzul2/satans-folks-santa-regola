@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/knife.glb" id="1_xbkq2"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_d0wjs"]
+
+[resource]
+script = ExtResource("2_d0wjs")
+id = &"wpn_knife"
+name_key = &"WPN_KNIFE_NAME"
+reach = 0.9
+damage_light = 14.0
+damage_heavy = 24.0
+tags = 37
+move_ids = Array[StringName]([&"mv_knife_light_1", &"mv_knife_light_2", &"mv_knife_light_3", &"mv_knife_heavy"])
+model = ExtResource("1_xbkq2")

@@ -1,0 +1,137 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://src/combat/training_post.gd" id="1"]
+[ext_resource type="Script" path="res://src/combat/hit_zone.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.30, 0.22, 0.15, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Straw"]
+albedo_color = Color(0.45, 0.38, 0.2, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderShape3D" id="Col"]
+height = 1.8
+radius = 0.3
+
+[sub_resource type="CylinderMesh" id="Post"]
+material = SubResource("Wood")
+top_radius = 0.07
+bottom_radius = 0.09
+height = 1.9
+
+[sub_resource type="CylinderMesh" id="Torso"]
+material = SubResource("Straw")
+top_radius = 0.2
+bottom_radius = 0.2
+height = 0.62
+
+[sub_resource type="SphereMesh" id="HeadMesh"]
+material = SubResource("Straw")
+radius = 0.12
+height = 0.24
+
+[sub_resource type="CylinderMesh" id="ArmMesh"]
+material = SubResource("Wood")
+top_radius = 0.045
+bottom_radius = 0.045
+height = 0.8
+
+[sub_resource type="SphereShape3D" id="HeadShape"]
+radius = 0.14
+
+[sub_resource type="CapsuleShape3D" id="TorsoShape"]
+radius = 0.21
+height = 0.7
+
+[sub_resource type="CapsuleShape3D" id="ArmShape"]
+radius = 0.07
+height = 0.5
+
+[sub_resource type="CapsuleShape3D" id="LegShape"]
+radius = 0.09
+height = 0.8
+
+
+[node name="TrainingPost" type="StaticBody3D" node_paths=PackedStringArray("visual")]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1")
+visual = NodePath("Visual")
+
+[node name="Col" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Col")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Pole" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+mesh = SubResource("Post")
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+mesh = SubResource("Torso")
+
+[node name="HeadMesh" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+mesh = SubResource("HeadMesh")
+
+[node name="Arms" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1.45, 0)
+mesh = SubResource("ArmMesh")
+
+[node name="Head" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, 0)
+script = ExtResource("2")
+part = 0
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="Head"]
+shape = SubResource("HeadShape")
+
+[node name="Torso" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.22, 0)
+script = ExtResource("2")
+part = 1
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="Torso"]
+shape = SubResource("TorsoShape")
+
+[node name="ArmL" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 1.4, 0)
+script = ExtResource("2")
+part = 2
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="ArmL"]
+shape = SubResource("ArmShape")
+
+[node name="ArmR" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 1.4, 0)
+script = ExtResource("2")
+part = 3
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="ArmR"]
+shape = SubResource("ArmShape")
+
+[node name="LegL" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 0.45, 0)
+script = ExtResource("2")
+part = 4
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="LegL"]
+shape = SubResource("LegShape")
+
+[node name="LegR" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 0.45, 0)
+script = ExtResource("2")
+part = 5
+surface = &"wood"
+
+[node name="Shape" type="CollisionShape3D" parent="LegR"]
+shape = SubResource("LegShape")

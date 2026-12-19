@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="WeaponDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/forged/held/handaxe.glb" id="1_53oq6"]
+[ext_resource type="Script" path="res://src/contracts/weapon_def.gd" id="2_2nuax"]
+
+[resource]
+script = ExtResource("2_2nuax")
+id = &"wpn_handaxe"
+name_key = &"WPN_HANDAXE_NAME"
+damage_light = 22.0
+damage_heavy = 38.0
+armour_pierce = 0.1
+move_ids = Array[StringName]([&"mv_handaxe_light_1", &"mv_handaxe_light_2", &"mv_handaxe_light_3", &"mv_handaxe_heavy"])
+model = ExtResource("1_53oq6")
