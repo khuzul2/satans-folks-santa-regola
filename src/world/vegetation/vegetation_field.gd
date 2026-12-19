@@ -36,6 +36,8 @@ var multimesh_total: int = 0
 var collider_total: int = 0
 var tree_total: int = 0
 var billboard_end: float = 270.0
+## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
+var lod_scale: float = 1.0
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
@@ -60,6 +62,7 @@ func build() -> void:
 	_recipe = recipe_parsed
 	var data: Dictionary = data_parsed
 	billboard_end = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "billboard_end", 270.0)
+	lod_scale = JsonUtil.get_float(JsonUtil.get_dict(_recipe, "lod_ranges"), "scale", 1.0)
 	var names: Array = JsonUtil.get_array(data, "species")
 	var infos: Dictionary = JsonUtil.get_dict(_recipe, "species")
 	for n: Variant in names:
@@ -93,11 +96,11 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			levels.append({
 				"mesh": mi.mesh,
 				"xform": _relative_transform(mi, root),
-				"begin": mi.visibility_range_begin,
+				"begin": mi.visibility_range_begin * lod_scale,
 				"begin_margin": mi.visibility_range_begin_margin,
-				"end": end,
+				"end": end if level_name == "Billboard" else end * lod_scale,
 				"end_margin": 10.0 if level_name == "Billboard" else mi.visibility_range_end_margin,
-				"shadows": level_name == "Lod0" or level_name == "Lod1",
+				"shadows": level_name == "Lod0",
 				"slot": LEVEL_NODES.find(level_name),
 			})
 		var shape_node: CollisionShape3D = root.get_node_or_null("Trunk/Shape") as CollisionShape3D
@@ -129,7 +132,7 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"begin_margin": 0.0,
 				"end": JsonUtil.get_float(info, "visible_end", 60.0),
 				"end_margin": 4.0,
-				"shadows": kind == "rock",
+				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,
 			})
 		mesh_root.free()

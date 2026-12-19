@@ -429,6 +429,7 @@ func scatter() -> int:
 	out_scale.clear()
 	_spacing.clear()
 	var step: float = JsonUtil.get_float(recipe, "candidate_step", 2.5)
+	_place_authored()
 	var zones: Array = JsonUtil.get_array(recipe, "zones")
 	for zi: int in range(zones.size()):
 		var zone: Dictionary = zones[zi]
@@ -442,6 +443,35 @@ func scatter() -> int:
 			for gz: int in range(gz0, gz1):
 				_candidate(zone, zi, gx, gz, step, area_per_item)
 	return out_species.size()
+
+
+## Trees authored by tools/world/author_dressing.py (recipe key `authored`): [species, x, z, yaw, scale] at fixed places
+## (plots, churchyard, square). They go in first so the random zones keep their distance from them.
+func _place_authored() -> void:
+	var path: String = JsonUtil.get_string(recipe, "authored")
+	if path == "" or not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not parsed is Dictionary:
+		return
+	var root: Dictionary = parsed
+	for entry: Variant in JsonUtil.get_array(root, "trees"):
+		var a: Array = entry
+		var species: String = str(a[0])
+		var idx: int = species_names.find(species)
+		if idx < 0:
+			push_warning("VegetationScatter: authored species %s is not in the recipe" % species)
+			continue
+		var x: float = JsonUtil.to_float(a[1])
+		var z: float = JsonUtil.to_float(a[2])
+		var info: Dictionary = JsonUtil.get_dict(species_info, species)
+		var spacing: float = JsonUtil.get_float(info, "spacing")
+		if spacing > 0.0:
+			_register_spacing(x, z, spacing)
+		out_species.append(idx)
+		out_pos.append(Vector3(snappedf(x, 0.01), snappedf(field.height_at(x, z), 0.001), snappedf(z, 0.01)))
+		out_yaw.append(snappedf(JsonUtil.to_float(a[3]), 0.001))
+		out_scale.append(snappedf(JsonUtil.to_float(a[4]), 0.01))
 
 
 func _candidate(zone: Dictionary, zi: int, gx: int, gz: int, step: float, area_per_item: float) -> void:

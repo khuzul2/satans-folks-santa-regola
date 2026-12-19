@@ -8,11 +8,11 @@ extends Node3D
 
 const SHADER_PATH: String = "res://shaders/grass.gdshader"
 const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
+const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
 const FERN_SHADER_PATH: String = "res://shaders/fern.gdshader"
 const GROUP: StringName = &"grass_field"
-const LODS: int = 3
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
 const INSIDE_MARGIN_M: float = 0.25
@@ -21,6 +21,7 @@ const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
 const FERN_FRAME: int = 6
 
 var tuning: GrassTuning
+var lod_count: int = 3
 var enabled: bool = true
 var materials: Array[ShaderMaterial] = []
 ## [lod][variant] -> ArrayMesh
@@ -57,6 +58,7 @@ func build() -> void:
 		push_warning("GrassField: no tuning or no height field; no grass")
 		enabled = false
 		return
+	lod_count = mini(tuning.lod_patch_m.size(), tuning.lod_clumps_per_m2.size())
 	var shader: Shader = load(SHADER_PATH) as Shader
 	var splat: Texture2D = load(SPLAT_PATH) as Texture2D
 	var ctl: Texture2D = load(CTL_PATH) as Texture2D
@@ -65,7 +67,7 @@ func build() -> void:
 	rebuild_mask()
 	_mask_tex = ImageTexture.create_from_image(mask_image)
 	_noise_tex = _make_noise_texture()
-	for lod: int in range(LODS):
+	for lod: int in range(lod_count):
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = shader
 		mat.set_shader_parameter(&"height_tex", _height_tex)
@@ -76,6 +78,7 @@ func build() -> void:
 		mat.set_shader_parameter(&"fade_in", tuning.lod_fade_in[lod])
 		mat.set_shader_parameter(&"fade_out", tuning.lod_fade_out[lod])
 		mat.set_shader_parameter(&"lod_width", tuning.lod_width_scale[lod])
+		mat.set_shader_parameter(&"cover", tuning.lod_cover[lod] if lod < tuning.lod_cover.size() else 0.0)
 		mat.set_shader_parameter(&"tuft_density", tuning.tuft_density)
 		mat.set_shader_parameter(&"wall_ring_density", tuning.wall_ring_density)
 		materials.append(mat)
@@ -131,10 +134,36 @@ func rebuild_mask() -> void:
 				var box: BoxShape3D = shape_node.shape as BoxShape3D
 				if box != null:
 					_paint_box(shape_node.global_transform, box.size)
+	for b: Dictionary in _building_boxes():
+		var bxf: Transform3D = b["xf"]
+		var bsize: Vector3 = b["size"]
+		_paint_box(bxf, bsize)
 	for rect: Rect2 in _field.hole_rects:
 		_paint_rect(rect.grow(0.5), 1)
 	if _mask_tex != null:
 		_mask_tex.update(mask_image)
+
+
+## The baked houses have no IndoorZone: their footprints (content_src/world/out/footprints.json, written by
+## tools/world/author_dressing.py from the real buildings) keep the ground cover off their floors. Returns one
+## {xf, size} per building.
+static func _building_boxes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not FileAccess.file_exists(FOOTPRINTS_PATH):
+		return out
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(FOOTPRINTS_PATH))
+	if not parsed is Dictionary:
+		return out
+	var root: Dictionary = parsed
+	for entry: Variant in JsonUtil.get_array(root, "rects"):
+		var r: Dictionary = entry
+		if JsonUtil.get_string(r, "poi").ends_with("_yard"):
+			continue
+		var hx: float = maxf(JsonUtil.get_float(r, "hx") - 0.3, 0.5)
+		var hz: float = maxf(JsonUtil.get_float(r, "hz") - 0.3, 0.5)
+		var basis: Basis = Basis(Vector3.UP, deg_to_rad(JsonUtil.get_float(r, "yaw")))
+		out.append({"xf": Transform3D(basis, Vector3(JsonUtil.get_float(r, "x"), 0.0, JsonUtil.get_float(r, "z"))), "size": Vector3(hx * 2.0, 1.0, hz * 2.0)})
+	return out
 
 
 static func _find_zones(node: Node) -> Array[IndoorZone]:
@@ -227,7 +256,15 @@ func _push_player() -> void:
 ## `unlimited` builds every missing cell now (the first update); otherwise tuning.cells_per_frame per call, nearest first.
 func update_cells(centre: Vector2, unlimited: bool = false) -> void:
 	var made: int = 0
-	for lod: int in range(LODS):
+	# The ground cover (the continuous carpet) is built before the tufts, so a teleport never shows bare earth first.
+	var order: Array[int] = []
+	for lod: int in range(lod_count):
+		if lod < tuning.lod_cover.size() and tuning.lod_cover[lod] > 0.5:
+			order.append(lod)
+	for lod: int in range(lod_count):
+		if not order.has(lod):
+			order.append(lod)
+	for lod: int in order:
 		var cs: float = tuning.lod_cell_m[lod]
 		var out_end: float = tuning.lod_fade_out[lod].y
 		var in_begin: float = tuning.lod_fade_in[lod].x

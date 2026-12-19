@@ -44,6 +44,11 @@ func _on_exit(body: Node3D) -> void:
 static var _held: int = 0   # zones holding the player right now, across all instances
 
 
+## True while the player stands in any indoor zone (the far outdoor layers are hidden then: IndoorCull).
+static func player_is_indoors() -> bool:
+	return _held > 0
+
+
 func _report(delta: int) -> void:
 	_held = maxi(_held + delta, 0)
 	Audio.set_indoors(_held > 0)
