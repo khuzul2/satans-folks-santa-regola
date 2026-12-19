@@ -284,8 +284,11 @@ func forward() -> Vector3:
 	return -global_transform.basis.z
 
 
+const CHEST_FRACTION: float = 2.0 / 3.0       # the chest sits two thirds up the body: 1.2 m on a man, about 0.6 m on a wolf
+
+
 func chest() -> Vector3:
-	return global_position + Vector3.UP * 1.2
+	return global_position + Vector3.UP * (archetype.body_height * CHEST_FRACTION if archetype != null else 1.2)
 
 
 # --- movement: the brain asks, the body integrates -------------------------------------------------------------

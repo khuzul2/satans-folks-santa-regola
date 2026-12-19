@@ -46,6 +46,7 @@ const RAY_BOTTOM_M: float = -1.0
 const WOLVES_MIN: int = 3
 const WOLVES_MAX: int = 4
 const STREAM: StringName = &"yard"
+const WALL_MARGIN_M: float = 1.2         # enemies stand at least this far inside the yard walls
 
 ## Off-hand entries of "Arm yourself", in the order shown: name key, OffHand.Kind.
 const OFF_HAND_ENTRIES: Array[Dictionary] = [
@@ -146,6 +147,7 @@ static func places(arena: Node3D, player: Player, count: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var centre: Vector3 = player.global_position
 	var fwd: Vector3 = -player.global_transform.basis.z
+	var inside: Rect2 = walls_inside(arena)
 	for i: int in range(count):
 		var found: bool = false
 		for t: int in range(PLACE_TRIES):
@@ -153,7 +155,7 @@ static func places(arena: Node3D, player: Player, count: int) -> Array[Vector3]:
 			var dist: float = rng.randf_range(MIN_DISTANCE_M, MAX_DISTANCE_M)
 			var xz: Vector3 = centre + Vector3(cos(ang), 0.0, sin(ang)) * dist
 			var ground: Vector3 = _ground_at(space, xz)
-			if ground == Vector3.INF or not _apart(out, ground):
+			if ground == Vector3.INF or not _apart(out, ground) or not _within(inside, ground):
 				continue
 			out.append(ground)
 			found = true
@@ -161,8 +163,36 @@ static func places(arena: Node3D, player: Player, count: int) -> Array[Vector3]:
 		if not found:
 			var side: float = (float(i) - float(count - 1) * 0.5) * MIN_SEPARATION_M * 1.5
 			var right: Vector3 = player.global_transform.basis.x
-			out.append(centre + fwd * FALLBACK_DISTANCE_M + right * side)
+			var fallback: Vector3 = centre + fwd * FALLBACK_DISTANCE_M + right * side
+			if inside.has_area():
+				fallback.x = clampf(fallback.x, inside.position.x, inside.end.x)
+				fallback.z = clampf(fallback.z, inside.position.y, inside.end.y)
+			out.append(fallback)
 	return out
+
+
+## The floor inside the yard's walls (x, z), shrunk by WALL_MARGIN_M; an empty Rect2 when the arena has no BackWall/WestWall/EastWall
+## (the strip of ground behind them is sealed off: nobody may be put there).
+static func walls_inside(arena: Node3D) -> Rect2:
+	var back: Node3D = arena.get_node_or_null("Boxes/BackWall") as Node3D
+	var west: Node3D = arena.get_node_or_null("Boxes/WestWall") as Node3D
+	var east: Node3D = arena.get_node_or_null("Boxes/EastWall") as Node3D
+	if back == null or west == null or east == null:
+		return Rect2()
+	var z0: float = back.global_position.z + _half_thickness(back, 2) + WALL_MARGIN_M
+	var x0: float = west.global_position.x + _half_thickness(west, 0) + WALL_MARGIN_M
+	var x1: float = east.global_position.x - _half_thickness(east, 0) - WALL_MARGIN_M
+	return Rect2(x0, z0, x1 - x0, 1000.0)
+
+
+static func _half_thickness(wall: Node3D, axis: int) -> float:
+	var shape: CollisionShape3D = wall.get_node_or_null("Shape") as CollisionShape3D
+	var box: BoxShape3D = shape.shape as BoxShape3D if shape != null else null
+	return box.size[axis] * 0.5 if box != null else 0.3
+
+
+static func _within(inside: Rect2, p: Vector3) -> bool:
+	return not inside.has_area() or inside.has_point(Vector2(p.x, p.z))
 
 
 static func _apart(spots: Array[Vector3], p: Vector3) -> bool:

@@ -128,6 +128,25 @@ func test_each_fight_spawns_the_right_enemies_around_the_player() -> void:
 	assert_eq(_tree.get_nodes_in_group(&"combat_actor").size(), 0, "Clear the yard")
 
 
+func test_nobody_spawns_in_the_sealed_strip_behind_the_walls() -> void:
+	await _make_yard()
+	var player: Player = _arena.player
+	var inside: Rect2 = YardFights.walls_inside(_arena)
+	assert_true(inside.has_area(), "the yard knows its walls")
+	var outside: int = 0
+	var total: int = 0
+	for spot: Vector3 in [Vector3(0.0, 0.0, -11.5), Vector3(-17.0, 0.0, 0.0), Vector3(17.0, 0.0, 5.0), Vector3(0.0, 0.0, 16.5)]:
+		player.global_position = Vector3(spot.x, player.global_position.y, spot.z)
+		for k: int in range(6):
+			var made: Array[CombatActor] = _yard.start_fight(YardFights.FIGHT_BRAWL)
+			for a: CombatActor in made:
+				total += 1
+				if not inside.has_point(Vector2(a.global_position.x, a.global_position.z)):
+					outside += 1
+	assert_true(total > 0, "enemies were made")
+	assert_eq(outside, 0, "no enemy outside the walls (%d of %d)" % [outside, total])
+
+
 func test_villagers_wear_different_bodies() -> void:
 	await _make_yard()
 	var made: Array[CombatActor] = _yard.start_fight(YardFights.FIGHT_VILLAGERS_3)

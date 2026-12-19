@@ -16,6 +16,7 @@ var player: Player
 var wounds: PlayerWounds
 var tuning: WoundTuning
 var offered: bool = false
+var hold_s: float = 0.0                 # how long the Cede key has been held while the prompt is up
 var surges: int = 0
 var exhaustions: int = 0
 var _trail: BloodTrail
@@ -60,20 +61,38 @@ func context() -> CedeContext:
 	return ctx
 
 
-## Once per physics frame. `cede_pressed`: the cede action was pressed this frame.
-func tick(delta: float, cede_pressed: bool) -> void:
-	_tick_offer(cede_pressed)
+## Once per physics frame. `cede_held`: the cede action is down this frame (the Cede is made after a hold, not a tap).
+func tick(delta: float, cede_held: bool) -> void:
+	_tick_offer(delta, cede_held)
 	_tick_trail()
 
 
-func _tick_offer(cede_pressed: bool) -> void:
+## Takes the offer back (the player is down or dead): the prompt goes and the hold starts over.
+func withdraw() -> void:
+	hold_s = 0.0
+	if offered:
+		offered = false
+		Soul.withdraw_cede()
+
+
+## 0 to 1: how much of the hold the key has made.
+func hold_fraction() -> float:
+	return clampf(hold_s / maxf(tuning.ire_cede_hold_s, 0.01), 0.0, 1.0) if offered else 0.0
+
+
+func _tick_offer(delta: float, cede_held: bool) -> void:
 	if is_losing() and not Soul.is_in_ire():
 		offered = Soul.offer_cede(Enums.Sin.IRE, context())
 	elif offered:
 		offered = false
 		Soul.withdraw_cede()
-	if offered and cede_pressed:
-		cede()
+	if offered and cede_held:
+		hold_s += delta
+		if hold_s >= tuning.ire_cede_hold_s:
+			hold_s = 0.0
+			cede()
+	else:
+		hold_s = 0.0
 
 
 ## Cedes to Ire now (the prompt is up). Returns Soul's answer.

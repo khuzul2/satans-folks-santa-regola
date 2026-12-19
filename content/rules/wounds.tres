@@ -15,6 +15,7 @@ knockdown_severity = 3
 stagger_push_m = 0.0
 ire_offer_from_points = 5
 ire_offer_hold_s = 6.0
+ire_cede_hold_s = 0.4
 ire_exhausted_stamina = 0.0
 trail_spacing_m = 1.4
 trail_life_s = 60.0
