@@ -1,23 +1,51 @@
 class_name CrossroadsRuts
 extends Node3D
-## Wheel ruts of poi_crossroads (art-direction.md 7: two ruts crossing): a pair of dark ribbons along every
-## road that meets at the crossing, laid on the terrain. Built at load from roads.json and the height field.
+## Wheel ruts of poi_crossroads (art-direction.md 7: two ruts crossing): a pair of parallel wheel tracks along every
+## road that meets at the crossing (gauge 1.5 m, soft-edged grooves, a grassy crown between), laid on the terrain. Built at load from roads.json and the height field.
 
 const ROADS_PATH: String = "res://content_src/world/roads.json"
 const ROAD_IDS: Array[String] = ["south_road", "track_se", "track_west"]
 const MUD_PATH: String = "res://assets/forged/materials/mat_ground_mud.tres"
 const REACH: float = 15.0
-const RUT_OFFSET: float = 0.9
-const RUT_WIDTH: float = 0.45
-const LIFT: float = 0.035           # above the terrain: just enough not to z-fight; the groove is the shading
-const SINK: float = 0.02            # the middle of the ribbon dips this far (m), so the rut has a profile
-const UV_PER_M: float = 0.5
+const GAUGE_HALF: float = 0.75       # half the track gauge (m): the two grooves sit this far either side of the cart line
+const HALF_SPAN: float = 1.6         # the ribbon covers the grooves and the crown with soft margins
+const COLUMNS: int = 13              # vertices across the ribbon (about 0.27 m apart)
+const LIFT: float = 0.045            # above the terrain (the alpha edges hide it)
+const SINK: float = 0.045            # depth of a groove below the ribbon plane
+const CROWN: float = 0.02            # the crown between the tracks stands this far proud
 const STEP: float = 1.0
-const WANDER: float = 1.0          # slow sideways drift of a rut (m)
-const WOBBLE: float = 0.3          # quick wobble (m)
-const BREAK_BELOW: float = -0.12   # presence noise under this: the rut is worn away (a gap)
-const TAPER_FROM: float = 8.0      # ruts thin out between here and REACH (m from the crossing)
-const BRANCH_SPACING: float = 6.5
+const SWING: float = 1.6             # slow sideways swing of the cart line (m), only low frequencies: no kinks
+const SMOOTH_SPAN: int = 3           # points either side used for the heading (smooth curvature)
+const TAPER_FROM: float = 8.0        # tracks thin out between here and REACH (m from the crossing)
+const WIDEN_R: float = 3.0           # the road widens round the crossing: the tracks pale inside this radius
+
+const SHADER_CODE: String = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, specular_schlick_ggx;
+uniform sampler2D albedo_tex : source_color, repeat_enable, filter_linear_mipmap;
+uniform vec3 mud_col : source_color = vec3(0.30, 0.25, 0.20);
+uniform vec3 groove_col : source_color = vec3(0.12, 0.09, 0.07);
+uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
+uniform float gauge_half = 0.75;
+void fragment() {
+	float x = UV.x;
+	float d = abs(abs(x) - gauge_half);
+	vec3 tex = texture(albedo_tex, vec2(x, UV.y) * 0.45).rgb;
+	float rag = texture(albedo_tex, vec2(x, UV.y) * 0.9 + vec2(0.37, 0.11)).g;
+	float groove = 1.0 - smoothstep(0.05, 0.27, d + (rag - 0.5) * 0.08);
+	float lip = smoothstep(0.12, 0.3, d) * (1.0 - smoothstep(0.3, 0.55, d));
+	float crown = 1.0 - smoothstep(gauge_half - 0.4, gauge_half - 0.12, abs(x));
+	float edge = 1.0 - smoothstep(1.15, 1.6, abs(x));
+	vec3 col = mud_col * (0.7 + 0.6 * tex);
+	col = mix(col, crown_col * (0.75 + 0.5 * rag), crown * 0.8);
+	col = mix(col, groove_col * (0.8 + 0.4 * tex), groove);
+	float a = (groove * 0.92 + crown * 0.5 + lip * 0.3) * edge * COLOR.a;
+	ALBEDO = col;
+	ROUGHNESS = mix(0.92, 0.5, groove);
+	SPECULAR = mix(0.3, 0.4, groove);
+	ALPHA = clamp(a, 0.0, 1.0);
+}
+"""
 
 var ribbon_count: int = 0
 
@@ -36,17 +64,7 @@ func build() -> void:
 	var root: Dictionary = parsed
 	var origin: Vector3 = global_position if is_inside_tree() else position
 	var centre: Vector2 = Vector2(origin.x, origin.z)
-	var material: Material = null
-	var base: ShaderMaterial = load(MUD_PATH) as ShaderMaterial
-	if base != null:
-		var wet: ShaderMaterial = base.duplicate() as ShaderMaterial
-		wet.set_shader_parameter(&"tint", Color(0.42, 0.37, 0.33))     # churned wet mud, darker than the road
-		wet.set_shader_parameter(&"normal_scale", 1.2)
-		material = wet
-	else:
-		var fallback: StandardMaterial3D = StandardMaterial3D.new()
-		fallback.albedo_color = Color(0.16, 0.12, 0.09)
-		material = fallback
+	var material: ShaderMaterial = _make_material()
 	for entry: Variant in JsonUtil.get_array(root, "roads"):
 		var road: Dictionary = entry
 		if not ROAD_IDS.has(JsonUtil.get_string(road, "id")):
@@ -60,12 +78,24 @@ func build() -> void:
 		for q: Vector2 in curve:
 			if q.distance_to(centre) <= REACH:
 				near.append(q)
-		if near.size() < 2:
+		if near.size() < 2 * SMOOTH_SPAN + 2:
 			continue
 		var road_index: int = ROAD_IDS.find(JsonUtil.get_string(road, "id"))
-		for side_i: int in range(2):
-			var side: float = -1.0 if side_i == 0 else 1.0
-			_lay_rut(near, side, road_index * 2 + side_i, centre, field, origin, material)
+		_lay_track(near, road_index, false, centre, field, origin, material)
+		_lay_track(near, road_index, true, centre, field, origin, material)     # where a cart swerved: a fainter second pair
+
+
+func _make_material() -> ShaderMaterial:
+	var shader: Shader = Shader.new()
+	shader.code = SHADER_CODE
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = shader
+	mat.render_priority = 1
+	var base: ShaderMaterial = load(MUD_PATH) as ShaderMaterial
+	if base != null:
+		mat.set_shader_parameter(&"albedo_tex", base.get_shader_parameter(&"albedo_tex"))
+	mat.set_shader_parameter(&"gauge_half", GAUGE_HALF)
+	return mat
 
 
 func _noise(seed_v: int, freq: float) -> FastNoiseLite:
@@ -76,106 +106,78 @@ func _noise(seed_v: int, freq: float) -> FastNoiseLite:
 	return n
 
 
-## One wheel rut of a road: it drifts off the road line, widens and narrows, deepens and fades, breaks where it has worn
-## away (each piece thins to a point at both ends) and throws a short spur now and then where a cart swung wide.
-func _lay_rut(line: PackedVector2Array, side: float, key: int, centre: Vector2, field: HeightField, origin: Vector3, material: Material) -> void:
-	var n_drift: FastNoiseLite = _noise(101 + key * 13, 0.11)
-	var n_wob: FastNoiseLite = _noise(211 + key * 13, 0.38)
-	var n_here: FastNoiseLite = _noise(307 + key * 13, 0.15)
-	var n_wid: FastNoiseLite = _noise(401 + key * 13, 0.22)
-	var n_dep: FastNoiseLite = _noise(503 + key * 13, 0.2)
-	var n_br: FastNoiseLite = _noise(601 + key * 13, 0.3)
-	var n_common: FastNoiseLite = _noise(11 + (key >> 1) * 31, 0.07)     # both ruts of a road swing together: the cart took a line
-	var pts: PackedVector2Array = PackedVector2Array()
-	var wids: PackedFloat32Array = PackedFloat32Array()
-	var deps: PackedFloat32Array = PackedFloat32Array()
-	var last_branch: float = -BRANCH_SPACING
-	var s: float = 0.0
+## One pair of wheel tracks along a road as a single ribbon. The cart line swings gently off the road line (low
+## frequency only), the heading is taken over a span of points so the curvature is smooth. `doubled` makes the
+## swerve pass: shifted sideways, fainter, present only where the noise says a cart wandered.
+func _lay_track(line: PackedVector2Array, road_index: int, doubled: bool, centre: Vector2, field: HeightField, origin: Vector3, material: Material) -> void:
+	var key: int = road_index * 2 + (1 if doubled else 0)
+	var n_swing: FastNoiseLite = _noise(101 + road_index * 17, 0.045)
+	var n_swerve: FastNoiseLite = _noise(211 + road_index * 17, 0.05)
+	var n_pres: FastNoiseLite = _noise(307 + key * 13, 0.08)
+	var n_wear: FastNoiseLite = _noise(401 + key * 13, 0.2)
+	# the line sampled with its running distance, then the heading from a span either side
+	var base_pts: PackedVector2Array = PackedVector2Array()
 	for i: int in range(line.size()):
-		if i > 0:
-			s += line[i].distance_to(line[i - 1])
-		var prev: Vector2 = line[maxi(i - 1, 0)]
-		var next: Vector2 = line[mini(i + 1, line.size() - 1)]
-		var dir: Vector2 = (next - prev).normalized()
+		var a: Vector2 = line[maxi(i - SMOOTH_SPAN, 0)]
+		var b: Vector2 = line[mini(i + SMOOTH_SPAN, line.size() - 1)]
+		var dir: Vector2 = (b - a).normalized()
 		var perp: Vector2 = Vector2(-dir.y, dir.x)
-		var off: float = side * RUT_OFFSET + 2.4 * n_common.get_noise_1d(s) + WANDER * n_drift.get_noise_1d(s) + WOBBLE * n_wob.get_noise_1d(s)
-		var here: float = n_here.get_noise_1d(s)
-		var present: float = clampf((here - BREAK_BELOW) / 0.25, 0.0, 1.0)
-		var far: float = 1.0 - smoothstep(TAPER_FROM, REACH, line[i].distance_to(centre))
-		var w: float = RUT_WIDTH * (0.45 + 0.8 * (n_wid.get_noise_1d(s) * 0.5 + 0.5)) * present * far
-		var d: float = (0.45 + 0.9 * (n_dep.get_noise_1d(s) * 0.5 + 0.5)) * present * far
-		pts.append(line[i] + perp * off)
-		wids.append(w)
-		deps.append(d)
-	# split at the worn-away spots into pieces of at least 4 points
-	var start: int = -1
-	for i: int in range(pts.size() + 1):
-		var live: bool = i < pts.size() and wids[i] > 0.01
-		if live and start < 0:
-			start = i
-		elif not live and start >= 0:
-			if i - start >= 4:
-				_add_ribbon(pts.slice(start, i), wids.slice(start, i), deps.slice(start, i), field, origin, material)
-				# a spur where the noise peaks, leaving the rut at a shallow angle and thinning out
-				for j: int in range(start + 1, i - 5):
-					var at_s: float = float(j) * STEP
-					if n_br.get_noise_1d(at_s) > 0.42 and at_s - last_branch >= BRANCH_SPACING and wids[j] > 0.2:
-						last_branch = at_s
-						_add_spur(pts[j], pts[j + 1] - pts[j], side * (1.0 if n_br.get_noise_1d(at_s + 50.0) > 0.0 else -1.0), wids[j], field, origin, material, key + j)
-			start = -1
-
-
-func _add_spur(from: Vector2, dir_in: Vector2, turn: float, width: float, field: HeightField, origin: Vector3, material: Material, seed_v: int) -> void:
-	var n: FastNoiseLite = _noise(701 + seed_v, 0.35)
-	var dir: Vector2 = dir_in.normalized()
-	var pts: PackedVector2Array = PackedVector2Array()
-	var wids: PackedFloat32Array = PackedFloat32Array()
-	var deps: PackedFloat32Array = PackedFloat32Array()
-	var count: int = 6
-	var p: Vector2 = from
-	var heading: float = deg_to_rad(10.0) * turn
-	for k: int in range(count):
-		var t: float = float(k) / float(count - 1)
-		heading += deg_to_rad(4.0) * turn + 0.08 * n.get_noise_1d(float(k))
-		pts.append(p)
-		wids.append(width * 0.8 * (1.0 - t) * (1.0 - t * 0.2))
-		deps.append(0.7 * (1.0 - t))
-		p += dir.rotated(heading) * STEP
-	_add_ribbon(pts, wids, deps, field, origin, material)
-
-
-## A ribbon of three vertices across (edge, groove, edge); `wids` and `deps` give each point's width and depth scale.
-func _add_ribbon(line: PackedVector2Array, wids: PackedFloat32Array, deps: PackedFloat32Array, field: HeightField, origin: Vector3, material: Material) -> void:
+		var s: float = float(i) * STEP
+		var off: float = SWING * n_swing.get_noise_1d(s)
+		if doubled:
+			off += 0.55 * signf(n_swerve.get_noise_1d(s + 40.0) + 0.001) + 0.5 * n_swerve.get_noise_1d(s)
+		base_pts.append(line[i] + perp * off)
+	# smooth the offset line once more so a sampled kink cannot survive
+	var pts: PackedVector2Array = base_pts.duplicate()
+	for pass_i: int in range(2):
+		var next_pts: PackedVector2Array = pts.duplicate()
+		for i: int in range(1, pts.size() - 1):
+			next_pts[i] = pts[i - 1] * 0.25 + pts[i] * 0.5 + pts[i + 1] * 0.25
+		pts = next_pts
 	var verts: PackedVector3Array = PackedVector3Array()
 	var normals: PackedVector3Array = PackedVector3Array()
 	var uvs: PackedVector2Array = PackedVector2Array()
+	var colors: PackedColorArray = PackedColorArray()
 	var indices: PackedInt32Array = PackedInt32Array()
 	var run: float = 0.0
-	for i: int in range(line.size()):
-		var prev: Vector2 = line[maxi(i - 1, 0)]
-		var next: Vector2 = line[mini(i + 1, line.size() - 1)]
-		var dir: Vector2 = (next - prev).normalized()
+	for i: int in range(pts.size()):
+		var a: Vector2 = pts[maxi(i - 1, 0)]
+		var b: Vector2 = pts[mini(i + 1, pts.size() - 1)]
+		var dir: Vector2 = (b - a).normalized()
 		var side: Vector2 = Vector2(-dir.y, dir.x)
 		if i > 0:
-			run += line[i].distance_to(line[i - 1])
-		for k: int in range(3):
-			var edge: float = float(k - 1) * 0.5
-			var w: Vector2 = line[i] + side * (edge * wids[i])
-			var dip: float = SINK * deps[i] * (1.0 - absf(edge) * 2.0)
-			var lift: float = LIFT - (1.0 - minf(deps[i], 1.0)) * 0.012     # a thin end lies almost in the ground
-			verts.append(Vector3(w.x - origin.x, field.height_at(w.x, w.y) + lift - dip - origin.y, w.y - origin.z))
+			run += pts[i].distance_to(pts[i - 1])
+		var s: float = float(i) * STEP
+		var dist: float = pts[i].distance_to(centre)
+		var far: float = 1.0 - smoothstep(TAPER_FROM, REACH, dist)
+		var widen: float = 0.45 + 0.55 * smoothstep(0.0, WIDEN_R, dist)       # pale where the road widens at the crossing
+		var strength: float = far * widen
+		if doubled:
+			strength *= smoothstep(0.05, 0.4, n_pres.get_noise_1d(s)) * 0.55
+		else:
+			strength *= 0.78 + 0.22 * smoothstep(-0.3, 0.3, n_wear.get_noise_1d(s))     # worn a little, never broken
+		for k: int in range(COLUMNS):
+			var x: float = (float(k) / float(COLUMNS - 1) * 2.0 - 1.0) * HALF_SPAN
+			var w: Vector2 = pts[i] + side * x
+			var dd: float = absf(absf(x) - GAUGE_HALF)
+			var groove: float = 1.0 - smoothstep(0.05, 0.27, dd)
+			var crown: float = 1.0 - smoothstep(GAUGE_HALF - 0.4, GAUGE_HALF - 0.12, absf(x))
+			var dy: float = LIFT - SINK * groove * strength + CROWN * crown * strength
+			verts.append(Vector3(w.x - origin.x, field.height_at(w.x, w.y) + dy - origin.y, w.y - origin.z))
 			normals.append(Vector3.UP)
-			uvs.append(Vector2(float(k) * 0.5, run * UV_PER_M))
-	for i: int in range(line.size() - 1):
-		var a: int = i * 3
-		for k: int in range(2):
-			var b: int = a + k
-			indices.append_array([b, b + 3, b + 1, b + 1, b + 3, b + 4])
+			uvs.append(Vector2(x, run))
+			colors.append(Color(1.0, 1.0, 1.0, strength))
+	for i: int in range(pts.size() - 1):
+		var a0: int = i * COLUMNS
+		for k: int in range(COLUMNS - 1):
+			var b0: int = a0 + k
+			indices.append_array([b0, b0 + COLUMNS, b0 + 1, b0 + 1, b0 + COLUMNS, b0 + COLUMNS + 1])
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh: ArrayMesh = ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
