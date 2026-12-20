@@ -287,6 +287,11 @@ def subdivide(obj: bpy.types.Object) -> None:
 
 # ------------------------------------------------------------------------------------------------ sleeve
 
+def smoothstep_scalar(x: float) -> float:
+    x = min(1.0, max(0.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
 def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Object:
     """A wool sleeve tube round the skin forearm, rolled at the cuff, with folds. Left arm, skeleton space."""
     e = lh["lowerarm_l"]
@@ -345,22 +350,24 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     wall = 0.0028                      # wool thickness plus slack over the skin, skeleton metres
     n_main = SLEEVE_RINGS + SLEEVE_UPPER_RINGS
     for ri in range(n_main):
-        profile.append((ring_t[ri], wall, ri))
+        profile.append((ring_t[ri], wall, ri, 1.14))
     # rolled cuff: a half circle going out, over, and back in on the inside
     last = n_main - 1
     for k in range(1, 7):
         a = math.pi * k / 6.0
-        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + 0.0045 * math.sin(a), last))
-    # the inside wall comes back along the skin for a centimetre
-    for k in range(1, 4):
-        profile.append((ring_t[last] - 0.02 * k / 3.0, wall * 0.35, last))
+        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + 0.0045 * math.sin(a), last, 1.14))
+    # the inside wall comes back along the skin for two centimetres and closes onto it (P2-I: it used to stay 14 % of the radius off the
+    # skin, and the cuff showed a hollow rim)
+    for k in range(1, 5):
+        f = k / 4.0
+        profile.append((ring_t[last] - 0.02 * f, wall * 0.35 * (1.0 - f), last, 1.14 + (1.003 - 1.14) * smoothstep_scalar(f)))
     rings = len(profile)
     folds = 0.0
-    for pi, (t, extra, ri) in enumerate(profile):
+    for pi, (t, extra, ri, scale) in enumerate(profile):
         along_frac = min(1.0, max(0.0, (t - t_start) / (t_end - t_start)))
         for si in range(bins):
             a = -math.pi + 2 * math.pi * (si + 0.5) / bins
-            base = skin_rad[ri, si] * 1.14
+            base = skin_rad[ri, si] * scale
             # folds are always outward of the skin: slack cloth, a long slow crumple that does not read as teeth
             fold = 0.0018 * (0.5 + 0.5 * math.sin(a * 3 + phase[0] + 9.0 * t)) + 0.0012 * (0.5 + 0.5 * math.sin(a * 2 - phase[1] - 13.0 * t))
             sag = 0.0018 * (0.5 + 0.5 * math.sin(a + phase[3]))

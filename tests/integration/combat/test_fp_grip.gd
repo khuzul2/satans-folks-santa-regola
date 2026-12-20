@@ -72,7 +72,10 @@ func _tip_gap(s: StringName, grip: Vector3, axis: Vector3) -> float:
 func _sample(tag: String) -> void:
 	var rig: FpRig = _p.combat.rig
 	var axis: Vector3 = rig.anchor.global_transform.basis.y.normalized()
-	var gap: float = _tip_gap(FpRig.DEFAULT_HAND, rig.anchor.global_position, axis)
+	var main_axis: Vector3 = axis
+	if _p.combat.weapon.id == &"wpn_crossbow":                              # P2-I: the right fist closes round the stock, which runs along the bolt
+		main_axis = -rig.anchor.global_transform.basis.z.normalized()
+	var gap: float = _tip_gap(FpRig.DEFAULT_HAND, rig.anchor.global_position, main_axis)
 	if _p.combat.weapon.hands >= 2 and rig.grip_off != null and not _p.combat.weapon.move_ids.is_empty():   # a melee pole: both hands on one axis
 		gap = maxf(gap, _tip_gap(FpRig.OFF_HAND, rig.anchor.global_transform * rig.off_grip_local(), axis))
 	if _p.combat.weapon.id == &"wpn_crossbow" and rig.crank_w > 0.97:      # the left hand on the winding handle (its axle runs across the stock)
