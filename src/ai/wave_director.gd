@@ -1,10 +1,11 @@
 class_name WaveDirector
 extends Node
-## A night ambush, prototype (game-design.md 8.8; M2-18): a short tell (fog rolls in, moaning comes closer, a subtitle line),
-## then a seeded wave of fodder and elites in 2 or 3 bursts from the dark edges of the yard, at most `alive_max` alive at once.
+## A night ambush (game-design.md 8.8; M2-18, P2-D): a tell (sound, its visual twin and a subtitle line; over its last 10 s a thick mist
+## closes in round the player), then a seeded wave of fodder and elites in 2 or 3 bursts out of the mist, at most `alive_max` alive at once.
+## Four kinds (AmbushType in content/rules/ambush_tuning.tres): the Struck (moaning), Red Eyes in the Night, the Brigands, the Revived.
 ## It spawns everything under `arena` (so "Clear the yard" frees it), counts what the fight does (peaks for the bot and the tests)
-## and puts the weather back when it is over or when it is freed. Numbers: content/rules/ambush_tuning.tres. Seeded by the
-## `ambush` random stream, so one seed is one wave.
+## and puts the weather back when it is over or when it is freed; the mist thins over 15 s after the last one. Seeded by the `ambush`
+## random stream, so one seed is one wave.
 
 signal tell_started
 signal burst_spawned(index: int, actors: Array[CombatActor])
@@ -23,8 +24,17 @@ const GROUND_TOP_M: float = 0.25
 const RAY_TOP_M: float = 6.0
 const RAY_BOTTOM_M: float = -1.0
 const LAMP_MARGIN_M: float = 2.0
+const ROUTED_WAIT_S: float = 2.0            # everyone left has run: the wave is over after this long
+const TYPE_STRUCK: StringName = &"struck"
+const TYPE_RED_EYES: StringName = &"red_eyes"
+const TYPE_BRIGANDS: StringName = &"brigands"
+const TYPE_REVIVED: StringName = &"revived"
+const TYPES: Array[StringName] = [TYPE_STRUCK, TYPE_RED_EYES, TYPE_BRIGANDS, TYPE_REVIVED]
 
 var tuning: AmbushTuning
+var type: AmbushType
+var mist: AmbushMist
+var tell: AmbushTell
 var arena: Node3D
 var player: Player
 var phase: Phase = Phase.IDLE
@@ -44,10 +54,14 @@ var spawned_elites: int = 0
 var kills: int = 0
 var subtitle_log: Array[StringName] = []
 var moans_played: int = 0
+var escaped: int = 0                       # brigands that ran off into the dark
+var sound_log: Array[StringName] = []      # cue ids of the tell, in order
 
+var type_id: StringName = TYPE_STRUCK
 var _rng: RandomNumberGenerator
 var _tell_left_s: float = 0.0
-var _moan_left_s: float = 0.0
+var _tell_total_s: float = 1.0
+var _routed_wait_s: float = 0.0
 var _subtitle_two_done: bool = false
 var _burst_fodder: Array[int] = []
 var _burst_elites: Array[int] = []
@@ -65,12 +79,13 @@ var _subtitle_left_s: float = 0.0
 
 
 ## A wave under `arena` against `p`. `scale_tell`: 1 = the tuned length; a bot passes a small number.
-static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0) -> WaveDirector:
+static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, type_id: StringName = TYPE_STRUCK) -> WaveDirector:
 	for old: Node in p_arena.get_tree().get_nodes_in_group(GROUP):
 		old.queue_free()
 	var d: WaveDirector = WaveDirector.new()
 	d.name = "WaveDirector"
 	d.tell_scale = scale_tell
+	d.type_id = type_id
 	p_arena.add_child(d)
 	d.begin(p_arena, p_player)
 	return d
@@ -82,6 +97,10 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	_set_fog(false)
+	if tell != null:
+		tell.cleanup()
+	if phase != Phase.DONE and mist != null and is_instance_valid(mist):
+		mist.queue_free()                  # freed before it was over (Clear the yard): the mist goes with it
 	if is_instance_valid(_subtitle_layer):
 		_subtitle_layer.queue_free()
 
@@ -91,21 +110,80 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	arena = p_arena
 	player = p_player
 	tuning = AmbushTuning.load_default()
+	type = tuning.type_def(type_id)
 	_rng = Rng.stream(&"ambush")
-	elites_planned = _rng.randi_range(tuning.elite_min, tuning.elite_max)
-	bursts_planned = _rng.randi_range(tuning.bursts_min, tuning.bursts_max)
+	elites_planned = _rng.randi_range(_i(type.elite_min, tuning.elite_min), _i(type.elite_max, tuning.elite_max))
+	bursts_planned = _rng.randi_range(_i(type.bursts_min, tuning.bursts_min), _i(type.bursts_max, tuning.bursts_max))
 	_plan_bursts()
 	_gates = _pick_gates(bursts_planned)
-	_tell_left_s = tuning.tell_s * tell_scale
-	_moan_left_s = 0.0
+	_tell_total_s = maxf(_f(type.tell_s, tuning.tell_s) * tell_scale, 0.01)
+	_tell_left_s = _tell_total_s
 	phase = Phase.TELL
+	mist = AmbushMist.make(arena, player, tuning)
+	mist.color = type.mist_color
+	mist.density_scale = _f(type.mist_density, tuning.mist_density) / maxf(tuning.mist_density, 0.001)
+	mist.emission_scale = _f(type.mist_emission, tuning.mist_emission) / maxf(tuning.mist_emission, 0.001)
+	tell = AmbushTell.create(type.tell)
+	tell.begin(self, type)
 	_set_fog(true)
-	_say(&"SUB_MOANING_MIST")
+	_say(type.subtitle_open)
 	tell_started.emit()
+
+
+func _i(own: int, base: int) -> int:
+	return own if own >= 0 else base
+
+
+func _f(own: float, base: float) -> float:
+	return own if own >= 0.0 else base
+
+
+func rng() -> RandomNumberGenerator:
+	return _rng
+
+
+func alive_cap() -> int:
+	return _i(type.alive_max, tuning.alive_max)
+
+
+## Spots for the visual twins of the tell, far from the player and in the dark (the gates first, then more of the same kind).
+func mark_spots(count: int) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if count <= 0:
+		return out
+	out.append_array(_pick_gates(count))
+	for i: int in range(mini(_gates.size(), out.size())):
+		out[i] = _gates[i]
+	return out
+
+
+## One sound of the tell: the cue at `at`, `extra_db` louder, with the attenuation unit set to `unit_m` (0 = the pool's own) so that it carries.
+func play_tell(cue_id: StringName, at: Vector3, extra_db: float = 0.0, unit_m: float = 0.0) -> AudioStreamPlayer3D:
+	sound_log.append(cue_id)
+	if cue_id == type.tell_cue:
+		moans_played += 1
+	var cue: AudioCue = Content.get_def(AudioRules.cue_id(cue_id)) as AudioCue
+	if cue == null or Audio.pool == null:
+		return null
+	var p: AudioStreamPlayer3D = Audio.pool.play(cue, at, null, extra_db)
+	if p != null:
+		if unit_m > 0.0:
+			p.unit_size = unit_m
+		p.pitch_scale *= tuning.tell_moan_pitch
+	return p
 
 
 func is_done() -> bool:
 	return phase == Phase.DONE
+
+
+## Alive and not yet run off: what a wave still has to beat. Brigands that broke and ran count as beaten.
+func unresolved_count() -> int:
+	var n: int = 0
+	for a: CombatActor in actors:
+		if is_instance_valid(a) and a.is_alive() and not a.is_routed():
+			n += 1
+	return n
 
 
 func alive_count() -> int:
@@ -139,9 +217,9 @@ func _plan_bursts() -> void:
 	for i: int in range(bursts_planned):
 		var n: int
 		if i < bursts_planned - 1 or bursts_planned < 2:
-			n = _rng.randi_range(tuning.burst_fodder_min, tuning.burst_fodder_max)
+			n = _rng.randi_range(_i(type.burst_fodder_min, tuning.burst_fodder_min), _i(type.burst_fodder_max, tuning.burst_fodder_max))
 		else:
-			n = _rng.randi_range(tuning.straggler_min, tuning.straggler_max)
+			n = _rng.randi_range(_i(type.straggler_min, tuning.straggler_min), _i(type.straggler_max, tuning.straggler_max))
 		if i == 1:
 			at += _rng.randf_range(tuning.burst_gap_min_s, tuning.burst_gap_max_s)
 		elif i >= 2:
@@ -170,20 +248,27 @@ func _physics_process(delta: float) -> void:
 			_sample()
 			if alive_count() == 0:
 				_finish()
+			elif unresolved_count() == 0:
+				_routed_wait_s += delta
+				if _routed_wait_s >= ROUTED_WAIT_S:
+					_finish()
+			else:
+				_routed_wait_s = 0.0
 
 
 func _tick_tell(delta: float) -> void:
 	_tell_left_s -= delta
-	var total: float = maxf(tuning.tell_s * tell_scale, 0.01)
-	var progress: float = clampf(1.0 - _tell_left_s / total, 0.0, 1.0)
-	_moan_left_s -= delta
-	if _moan_left_s <= 0.0:
-		_moan_left_s = tuning.tell_moan_every_s * tell_scale
-		_moan(progress)
+	var progress: float = clampf(1.0 - _tell_left_s / _tell_total_s, 0.0, 1.0)
+	tell.tick(delta, progress)
+	# The mist closes in over the last `mist_in_s` of the tell (a share of it, for a tell the bot plays short).
+	var mist_share: float = clampf(tuning.mist_in_s * tell_scale / _tell_total_s, 0.05, 1.0)
+	mist.set_strength(clampf((progress - (1.0 - mist_share)) / mist_share, 0.0, 1.0))
 	if progress > 0.6 and not _subtitle_two_done:
 		_subtitle_two_done = true
-		_say(&"SUB_SHUFFLING_NEAR")
+		_say(type.subtitle_close)
 	if _tell_left_s <= 0.0:
+		mist.set_strength(1.0)
+		tell.finish()
 		phase = Phase.BURSTS
 		_next_burst = 0
 		fight_time_s = 0.0
@@ -206,7 +291,7 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	var made: Array[CombatActor] = []
 	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
 	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
-	var room: int = tuning.alive_max - alive_count()
+	var room: int = alive_cap() - alive_count()
 	var n_e: int = mini(want_e, maxi(room, 0))
 	var n_f: int = mini(want_f, maxi(room - n_e, 0))
 	_backlog_fodder = want_f - n_f
@@ -214,13 +299,13 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
 	var i: int = 0
 	for e: int in range(n_e):
-		var a: CombatActor = _spawn(tuning.elite_actor, spots[i])
+		var a: CombatActor = _spawn(type.elite_actor, spots[i])
 		i += 1
 		if a != null:
 			made.append(a)
 			spawned_elites += 1
 	for f: int in range(n_f):
-		var b: CombatActor = _spawn(tuning.fodder_actor, spots[i])
+		var b: CombatActor = _spawn(type.fodder_actor, spots[i])
 		i += 1
 		if b != null:
 			made.append(b)
@@ -229,7 +314,7 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 
 
 func _spawn_backlog() -> void:
-	if alive_count() >= tuning.alive_max:
+	if alive_count() >= alive_cap():
 		return
 	_spawn_burst(bursts_planned - 1, false)
 
@@ -240,6 +325,11 @@ func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
 		a.in_wave = true
 		actors.append(a)
 		a.died.connect(func(_who: CombatActor, _info: HitInfo) -> void: kills += 1)
+		a.reacted.connect(func(kind: StringName) -> void:
+			if kind == &"escaped":
+				escaped += 1)
+		if type.rises:
+			a.begin_rise(tuning.rise_s)
 	return a
 
 
@@ -263,6 +353,14 @@ func _sample() -> void:
 
 func _finish() -> void:
 	phase = Phase.DONE
+	for a: CombatActor in actors:
+		if is_instance_valid(a) and a.is_alive() and a.is_routed():
+			escaped += 1
+			a.queue_free()                    # the men that ran are gone into the dark
+	if tell != null:
+		tell.cleanup()
+	if mist != null and is_instance_valid(mist):
+		mist.thin_out(tuning.mist_out_s)
 	_set_fog(false)
 	cleared.emit()
 
@@ -277,7 +375,7 @@ func _pick_gates(count: int) -> Array[Vector3]:
 	var centre: Vector3 = player.global_position
 	for i: int in range(GATE_TRIES):
 		var p: Vector3 = _perimeter_point(_rng.randf())
-		var ground: Vector3 = _ground_at(space, p)
+		var ground: Vector3 = ground_at(space, p)
 		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
 			continue
 		cands.append(ground)
@@ -356,7 +454,7 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 			var p: Vector3 = gate + Vector3(cos(ang), 0.0, sin(ang)) * rad
 			p.x = clampf(p.x, tuning.yard_min_x + 1.0, tuning.yard_max_x - 1.0)
 			p.z = clampf(p.z, tuning.yard_min_z + 1.0, tuning.yard_max_z - 1.0)
-			var ground: Vector3 = _ground_at(space, p)
+			var ground: Vector3 = ground_at(space, p)
 			if ground == Vector3.INF:
 				continue
 			var ok: bool = true
@@ -371,7 +469,7 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 	return out
 
 
-static func _ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
+static func ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(p.x, RAY_TOP_M, p.z), Vector3(p.x, RAY_BOTTOM_M, p.z), Layers.WORLD)
 	var hit: Dictionary = space.intersect_ray(q)
 	if hit.is_empty():
@@ -393,24 +491,6 @@ func _lit(p: Vector3) -> bool:
 
 
 # --- the tell ----------------------------------------------------------------------------------------------------------
-
-## A moan from the first gate's side, nearer each time: the villager's death groan pitched down, with the fog as its visual twin.
-func _moan(progress: float) -> void:
-	var cue: AudioCue = Content.get_def(AudioRules.cue_id(&"villager_death")) as AudioCue
-	if cue == null or Audio.pool == null:
-		return
-	var gate: Vector3 = _gates[0]
-	var dir: Vector3 = gate - player.global_position
-	dir.y = 0.0
-	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-	dir = dir.rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5))
-	var dist: float = lerpf(tuning.tell_moan_start_m, tuning.tell_moan_end_m, progress)
-	var at: Vector3 = player.global_position + dir * dist
-	var p: AudioStreamPlayer3D = Audio.pool.play(cue, at, null, tuning.tell_moan_db)
-	moans_played += 1
-	if p != null:
-		p.pitch_scale = tuning.tell_moan_pitch
-
 
 func _set_fog(on: bool) -> void:
 	if on == _fog_on:

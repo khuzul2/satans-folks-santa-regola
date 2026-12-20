@@ -33,6 +33,7 @@ var hand_offset: Vector3 = Vector3.ZERO   # the off hand pushes (a shove) or rai
 var burn_left_s: float = -1.0        # torches: seconds of pitch left (negative = burns for ever, the lantern)
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
+var range_scale: float = 1.0         # the reach of the light, as a share of its own: a thick mist (AmbushMist) shortens it
 var _base_range: float = 9.0
 var _tuning: PlayerTuning
 var _raised: Vector3 = Vector3.ZERO
@@ -235,6 +236,7 @@ func _apply() -> void:
 	var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem if is_inside_tree() else null
 	if weather != null:
 		mult = weather.lamp_range_multiplier()
+	mult *= range_scale
 	flame.omni_range = _base_range * mult
 	var on: bool = _t > 0.001
 	if flame.lit != on:

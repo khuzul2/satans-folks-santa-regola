@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+
+[sub_resource type="Resource" id="Atk0"]
+script = ExtResource("atk")
+id = &"slash"
+clip = &"Sword_Regular_A"
+weapon_move = &"mv_club_light_1"
+kind = 0
+windup_s = 0.7
+recover_floor_s = 0.5
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.5
+arc_deg = 100.0
+weight = 3.0
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="Atk1"]
+script = ExtResource("atk")
+id = &"overhead"
+clip = &"Sword_Attack"
+weapon_move = &"mv_club_heavy"
+kind = 1
+windup_s = 0.85
+recover_floor_s = 0.6
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.5
+arc_deg = 90.0
+weight = 1.0
+start_cue = &"swing_club_heavy"
+hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="Atk2"]
+script = ExtResource("atk")
+id = &"punch"
+clip = &"Punch_Jab"
+kind = 0
+windup_s = 0.5
+recover_floor_s = 0.3
+min_range = 0.0
+max_range = 1.1
+reach_m = 1.0
+arc_deg = 70.0
+damage = 6.0
+stagger = 15.0
+severity = 1
+weight = 1.0
+melee_token = true
+hit_cue = &"hit_flesh_blunt"
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_brigand"
+brain = 5
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Jog_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Guard_Block", &"flinch": &"Hit_Chest", &"death": &"Death01"})
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+unarmed_attack = SubResource("Atk2")
+walk_speed = 1.4
+run_speed = 3.5
+flee_speed = 4.6
+flee_health_frac = 0.5
+circle_radius = 2.6
+circle_speed = 1.5
+attack_cooldown_s = 1.0
+cooldown_jitter_s = 0.5
+block_chance = 0.35
+spacing_m = 1.9
+guard_range_m = 2.8
+guard_roll_s = 0.5
+guard_hold_s = 1.0
+combo_chance = 0.15
+block_react_min_s = 0.08
+block_react_max_s = 0.32
+block_hold_s = 0.9
+block_cooldown_s = 1.1
+block_budget = 4.0
+parry_window_s = 0.22
+cue_pain = &"villager_pain"
+cue_death = &"villager_death"
+cue_flee = &"villager_flee"
+cue_alert = &"ambush_shout"
+hand_bone = &"hand_r"
+hand_rotation_deg = Vector3(0.0, 0.0, 0.0)
+model_candidates = Array[String](["res://assets/forged/characters/en_brigand/en_brigand.glb"])
+carries_torch = true
+feeler_steering = true
+flee_min_s = 3.0
+flee_cower_s = 2.5

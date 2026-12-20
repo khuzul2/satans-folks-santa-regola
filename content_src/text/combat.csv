@@ -23,3 +23,17 @@ PROJ_THROWING_KNIFE_NAME,Throwing knife
 PROMPT_PULL_ARROW,Pull out the arrow
 PROMPT_PULL_BOLT,Pull out the bolt
 PROMPT_TAKE_KNIFE,Take the knife
+EN_STRUCK_NAME,The Struck
+EN_SHADE_NAME,Shade
+EN_DEMON_NAME,Lesser demon
+EN_BRIGAND_NAME,Brigand
+EN_REVIVED_NAME,The Revived
+FIGHT_AMBUSH_RED_EYES,Red Eyes in the Night
+FIGHT_AMBUSH_BRIGANDS,The Brigands
+FIGHT_AMBUSH_REVIVED,The Revived
+SUB_RED_EYES_OPEN,[whispers in the dark; the flame gutters blue]
+SUB_RED_EYES_CLOSE,"[red eyes, nearer]"
+SUB_HORN_OPEN,"[a hunting horn, far off]"
+SUB_HORN_CLOSE,[torches moving through the trees]
+SUB_BELL_OPEN,[a bell tolls by itself]
+SUB_BELL_CLOSE,[spades; the earth breaking]

@@ -7,6 +7,7 @@ from __future__ import annotations
 import sys
 
 import common as C
+import make_ambush
 import make_combat
 
 OUT = C.ROOT / "content" / "audio"
@@ -69,6 +70,8 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     "cue_dog_bark": (lib("dog", 3), "World", 0.0, 120.0, 0.06),
     # --- combat (M2-14): table and files from make_combat.py; bus Combat, max_distance 0 = flat
     **make_combat.cue_table(),
+    # --- night ambushes (P2-D): table and files from make_ambush.py
+    **make_ambush.cue_table(),
 }
 
 

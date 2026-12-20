@@ -17,6 +17,9 @@ class Result:
 	var enemy_swings: int = 0
 	var peak_melee: int = 0
 	var errors: Array[String] = []
+	var type: StringName = &""
+	var escaped: int = 0                   # brigands that ran off into the dark
+	var risen: int = 0                     # times a Revived got up again
 
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -273,6 +276,9 @@ class WaveResult:
 	var started_elite: int = 0
 	var kills: int = 0
 	var errors: Array[String] = []
+	var type: StringName = &""
+	var escaped: int = 0                   # brigands that ran off into the dark
+	var risen: int = 0                     # times a Revived got up again
 
 
 var shove_skill: float = 0.5               # chance to shove when three or more are close
@@ -280,6 +286,8 @@ var block_skill: float = 0.4               # chance to raise the guard against a
 var kite_skill: float = 0.0                # chance to back away from a crowd of three or more
 var wave_tell_scale: float = 0.1           # the bot plays the tell at a tenth of its length
 var wave_timeout_s: float = 150.0
+var wave_type: StringName = WaveDirector.TYPE_STRUCK   # P2-D: which night ambush the bot fights
+var lights_out: bool = false               # the arena torches are put out first (the shades keep out of every light, so the bot fights them in the dark)
 var trace_s: float = 0.0                   # > 0: a line about the crowd every so many seconds
 var _shove_cooldown: int = 0
 var _last_probe: Vector3 = Vector3.ZERO
@@ -312,7 +320,11 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 	_tap_cooldown = 0
 	_shove_cooldown = 0
 	await _tree.physics_frame
-	var director: WaveDirector = WaveDirector.start(arena, player, wave_tell_scale)
+	if lights_out or wave_type == WaveDirector.TYPE_RED_EYES:
+		for lamp: Node in _tree.get_nodes_in_group(GroupNames.LAMP):
+			(lamp as Light3D).visible = false
+	var director: WaveDirector = WaveDirector.start(arena, player, wave_tell_scale, wave_type)
+	res.type = wave_type
 	var rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning
 	var frames_left: int = int(wave_timeout_s / DT)
 	var frame: int = 0
@@ -346,9 +358,11 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 	res.peak_alive = director.peak_alive
 	res.fodder = director.spawned_fodder
 	res.kills = director.kills
+	res.escaped = director.escaped
 	for a: CombatActor in director.actors:
 		if not is_instance_valid(a):
 			continue
+		res.risen += a.revives_used
 		if a.is_fodder():
 			res.landed_fodder += a.attacks_landed
 			res.started_fodder += a.attacks_started
@@ -390,13 +404,18 @@ func _trace_wave(director: WaveDirector, frame: int) -> void:
 func _nearest_alive(director: WaveDirector) -> CombatActor:
 	var best: CombatActor = null
 	var best_d: float = INF
-	for a: CombatActor in director.actors:
-		if not is_instance_valid(a) or not a.is_alive():
-			continue
-		var d: float = a.global_position.distance_to(player.global_position)
-		if d < best_d:
-			best_d = d
-			best = a
+	for pass_no: int in range(2):                      # first the ones that stand, then (nothing else left) the downed and the routed
+		for a: CombatActor in director.actors:
+			if not is_instance_valid(a) or not a.is_alive():
+				continue
+			if pass_no == 0 and (a.body == CombatActor.Body.DOWNED or a.body == CombatActor.Body.RISING or a.is_routed()):
+				continue
+			var d: float = a.global_position.distance_to(player.global_position)
+			if d < best_d:
+				best_d = d
+				best = a
+		if best != null:
+			break
 	return best
 
 

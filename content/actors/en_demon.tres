@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/en_demon.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"en_demon"
+name_key = &"EN_DEMON_NAME"
+scene = ExtResource("2")
+brain = &"shade"
+combat_profile = &"en_demon"
+health = 90.0
+armour = 0.2
+severity = 2
+poise_max = 120.0
+faction = 5

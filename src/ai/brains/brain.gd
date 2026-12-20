@@ -109,6 +109,11 @@ func on_ally_died(_ally: CombatActor) -> void:
 	pass
 
 
+## The body's wish for this frame as the brain lets it stand (the shades never step into a light). Default: as asked.
+func filter_wish(wished: Vector3, _delta: float) -> Vector3:
+	return wished
+
+
 # --- the loop ---------------------------------------------------------------------------------------------------
 
 func tick(delta: float) -> void:
