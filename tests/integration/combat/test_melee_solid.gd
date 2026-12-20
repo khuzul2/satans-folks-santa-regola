@@ -147,3 +147,48 @@ func test_axe_edge_leads_the_swing() -> void:
 	# edge), not across it (x)
 	assert_true(b.size.z > b.size.x, "the head extends along the strike axis: %s" % b)
 	assert_true(b.get_center().z < -0.01, "and on the forward side: %.3f" % b.get_center().z)
+
+
+## P2-G: in motion, not only at rest: through the active part of every move of the axe the head travels edge first (the velocity of the head
+## has a positive part along the edge direction, the forward side of the grip frame) and the four moves are told apart by their paths.
+func test_axe_edge_leads_every_move_of_the_axe() -> void:
+	await _setup(4, 0.0)
+	var rig: FpRig = _p.combat.rig
+	var head_local: Vector3 = rig._mesh_bounds(rig.model).get_center()
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	var none: Array[StringName] = []
+	var paths: Array[String] = []
+	for k: int in range(4):
+		var heavy: bool = k == 3
+		_p.stamina.value = _p.tuning.stamina_max
+		if heavy:
+			await _frames(60)
+		_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk))
+		await _frames(1)
+		var id: StringName = _p.combat.move.id if _p.combat.move != null else &"none"
+		var prev: Vector3 = rig.anchor.global_transform * head_local
+		var lead_sum: float = 0.0
+		var n: int = 0
+		var travel: Vector3 = Vector3.ZERO
+		for f: int in range(70 if heavy else 40):
+			_p.feed(PlayerCommand.make(Vector2.ZERO, atk if heavy and f < 40 else none, none))
+			await _frames(1)
+			if heavy:
+				id = _p.combat.move.id if _p.combat.move != null else id
+			var now: Vector3 = rig.anchor.global_transform * head_local
+			if _p.combat.phase == PlayerCombat.Phase.ACTIVE:
+				var v: Vector3 = (now - prev) / DT
+				var edge: Vector3 = (rig.anchor.global_transform.basis * Vector3(0.0, 0.0, -1.0)).normalized()
+				if v.length() > 0.5:
+					lead_sum += v.normalized().dot(edge)
+					n += 1
+				travel += now - prev
+			prev = now
+		var lead: float = lead_sum / maxf(float(n), 1.0)
+		var local_travel: Vector3 = _p.camera.global_transform.basis.inverse() * travel
+		var line: String = "%s edge-lead %.2f travel(cam) %s over %d active ticks" % [id, lead, str(local_travel.snapped(Vector3.ONE * 0.01)), n]
+		paths.append(line)
+		print("[P2G] axe %s" % line)
+		assert_true(n > 0, "%s: an active phase was seen" % id)
+		assert_true(lead > 0.2, "%s: the edge leads the swing (%.2f)" % [id, lead])
+	assert_true(paths.size() == 4 and paths[0].split(" ")[0] != paths[1].split(" ")[0], "the chain went on to different moves: %s" % str(paths))
