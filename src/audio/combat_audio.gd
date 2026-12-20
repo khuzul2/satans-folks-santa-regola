@@ -50,6 +50,7 @@ func setup(p_tuning: AudioTuning, p_pool: AudioPool) -> void:
 	Bus.player_wounded.connect(_on_wounded)
 	Bus.parry_landed.connect(_on_parry)
 	Bus.bandage_progress.connect(_on_bandage)
+	Soul.effect_started.connect(_on_effect_started)
 
 
 func _process(delta: float) -> void:
@@ -203,6 +204,13 @@ func _on_wounded(points: int, tier: Enums.WoundTier) -> void:
 		var cue: StringName = AudioRules.pain_cue(tier)
 		if cue != &"":
 			play(cue, FLAT)
+
+
+## The Cede to Ire is made: the roar, and the heart behind it (P2-C).
+func _on_effect_started(effect_id: StringName) -> void:
+	if effect_id == CedeRules.IRE_SURGE:
+		play(&"cue_ire_surge", FLAT)
+		play(&"cue_heartbeat_grievous", FLAT)
 
 
 func _on_parry(position: Vector3) -> void:

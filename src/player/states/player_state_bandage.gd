@@ -1,8 +1,8 @@
 class_name StateBandage
 extends PlayerStateBase
-## The emergency bandage (game-design.md 8.3): only when Grievous, one charge, once a night. Hold the bandage key for 10 s
-## (x Soul bandage_time), walking at 1 m/s. Releasing the key cancels it; a blow loses the progress, not the charge.
-## Done: wound points 6 (Major), the charge is spent. Progress goes out on Bus.bandage_progress every frame (0 on cancel).
+## The bandage (game-design.md 8.3, P2-C): any wound, one charge each (a Grievous one is the emergency bandage: 10 s, once a night,
+## down to Major). Hold the key (4 s on a lighter wound, x Soul bandage_time), walking at 1 m/s. Releasing the key, attacking or
+## blocking cancels it; a blow loses the progress, not the charge. Done: one wound point is cured, the bleeding stops, one charge spent. Progress goes out on Bus.bandage_progress every frame (0 on cancel).
 ## Entering without the right to bandage leaves again on the first frame (the transition table is still total).
 
 
@@ -20,7 +20,8 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	if not w.bandaging or w.bandage_interrupted:
 		player.idle_motion(delta)
 		return PlayerFsm.Id.FREE
-	if not cmd.is_held(InputActions.BANDAGE):
+	var fights: bool = cmd.is_pressed(InputActions.ATTACK) or cmd.is_held(InputActions.BLOCK) or cmd.is_pressed(InputActions.SHOVE)
+	if not cmd.is_held(InputActions.BANDAGE) or fights:
 		w.cancel_bandage()
 		player.idle_motion(delta)
 		return PlayerFsm.Id.FREE

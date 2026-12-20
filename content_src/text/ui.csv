@@ -46,7 +46,7 @@ OFF_TORCH,Torch
 OFF_RELIC,Relic
 OFF_BUCKLER,Buckler
 YARD_TWO_HANDS,Both hands are on the weapon.
-YARD_RESTED,Wounds closed. Ammunition filled.
+YARD_RESTED,Wounds closed. Bandages and ammunition filled.
 YARD_ARMED,Taken up.
 UI_CONTROLS,Controls
 CTRL_STRIKE,Strike
@@ -67,3 +67,9 @@ KEY_MOUSE_LEFT,Left click
 KEY_MOUSE_RIGHT,Right click
 KEY_MOUSE_MIDDLE,Middle click
 KEY_WHEEL,Wheel
+BANDAGE_BINDING,Binding the wound
+BANDAGE_NONE,No bandages left.
+BANDAGE_UNHURT,Nothing to bind.
+BANDAGE_TONIGHT,A deep wound has been bound tonight already.
+BANDAGES_LEFT,Bandages
+IRE_ACTIVE,Ire

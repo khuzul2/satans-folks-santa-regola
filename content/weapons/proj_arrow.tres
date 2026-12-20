@@ -10,4 +10,5 @@ name_key = &"PROJ_ARROW_NAME"
 item_id = &"itm_arrow"
 prompt_key = &"PROMPT_PULL_ARROW"
 model = ExtResource("1_5ts6h")
+damage = 40.0
 drag = 0.0022

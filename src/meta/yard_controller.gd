@@ -32,6 +32,7 @@ func is_dying() -> bool:
 func setup(p_arena: CombatArena, p_pause_menu: PauseMenu = null) -> void:
 	arena = p_arena
 	pause_menu = p_pause_menu
+	YardFights.give_bandages()
 
 
 func _ready() -> void:

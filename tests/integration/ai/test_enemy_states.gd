@@ -276,6 +276,7 @@ func test_land_on_the_real_player_applies_severity() -> void:
 	await make_world()
 	var info: HitInfo = hit_info(10.0, 10.0, Enums.BodyPart.TORSO)
 	info.severity = 2
+	info.damage = 40.0                          # two blood bars of 20 (WoundTuning.blood_per_point)
 	var rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning
 	var r: HitResult = EnemyHit.land(info, player, null, rules)
 	assert_not_null(r)

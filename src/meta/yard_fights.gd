@@ -254,6 +254,7 @@ static func weapon_ids() -> Array[StringName]:
 
 
 static func arm_weapon(player: Player, index: int) -> bool:
+	give_bandages()
 	if player == null or player.combat == null or index < 0 or index >= player.combat.weapons.size():
 		return false
 	player.combat.cancel()
@@ -263,10 +264,17 @@ static func arm_weapon(player: Player, index: int) -> bool:
 
 ## False when a two-handed weapon keeps the hand busy.
 static func arm_off_hand(player: Player, kind: OffHand.Kind) -> bool:
+	give_bandages()
 	if player == null or player.off_hand == null:
 		return false
 	player.off_hand.grant(kind)
 	return player.off_hand.select(kind)
+
+
+## "Arm yourself" and Rest hand out bandages up to the yard's count (WoundTuning.bandage_count_max): never fewer than the player has.
+static func give_bandages() -> void:
+	var tuning: WoundTuning = load("res://content/rules/wounds.tres") as WoundTuning
+	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge, tuning.bandage_count_max)
 
 
 ## Fills the quiver, closes the wounds, gives the stamina back and lights the lantern.
@@ -276,7 +284,7 @@ static func rest(player: Player) -> void:
 		if have < CombatArena.AMMO[item]:
 			Game.add_item(item, CombatArena.AMMO[item] - have)
 	Game.set_wounds(0, 0.0)
-	Game.state.player.bandage_charge = 1
+	give_bandages()
 	Game.state.player.bandage_used_tonight = false
 	if player == null:
 		return
