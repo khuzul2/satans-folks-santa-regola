@@ -111,7 +111,7 @@ func test_heavy_on_hold_and_stamina() -> void:
 	assert_true(_post.hit_count > 0, "the heavy lands")
 	assert_eq(_post.last_info.move_id, &"mv_club_heavy")
 	assert_almost(_post.last_info.damage, 36.0, 0.001, "heavy damage of the club")
-	assert_almost(_post.last_info.stagger, 90.0, 0.001, "club heavy stagger")
+	assert_almost(_post.last_info.stagger, 90.0 * MeleeProfile.for_weapon(&"wpn_club").stagger_mult, 0.001, "club heavy stagger (90, the club profile's poise multiplier on it)")
 
 
 func test_swing_follows_movement_keys() -> void:

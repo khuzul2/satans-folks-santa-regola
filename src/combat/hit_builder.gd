@@ -24,3 +24,11 @@ static func base_damage(weapon: WeaponDef, move: MoveDef) -> float:
 	if move.kind == Enums.MoveKind.HEAVY or move.kind == Enums.MoveKind.EXECUTION:
 		return weapon.damage_heavy
 	return weapon.damage_light
+
+
+## The weapon's own character on a blow whose `part` is set: damage by body part and the poise it takes off (MeleeProfile).
+static func apply_profile(info: HitInfo, profile: MeleeProfile) -> void:
+	if profile == null:
+		return
+	info.damage *= profile.zone_mult(info.part)
+	info.stagger *= profile.stagger_mult

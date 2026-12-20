@@ -13,6 +13,15 @@ class Contact:
 	var frame: Transform3D = Transform3D.IDENTITY
 
 
+## The first solid thing the blade met (a wall, a door, a crate): where, which way the surface faces, and how far along the motion.
+class SolidContact:
+	var collider: Object = null
+	var point: Vector3 = Vector3.ZERO
+	var normal: Vector3 = Vector3.UP
+	var t: float = 0.0
+	var frame: Transform3D = Transform3D.IDENTITY
+
+
 var box: BoxShape3D = BoxShape3D.new()
 var centre: Vector3 = Vector3.ZERO     # box centre in the weapon frame
 var radius: float = 0.1                # farthest corner from the weapon frame origin
@@ -96,3 +105,57 @@ func cast(space: PhysicsDirectSpaceState3D, from: Transform3D, to: Transform3D, 
 			c.point = pt
 			out.append(c)
 	return out
+
+
+## Like `cast`, for solid bodies: the first one in `mask` that is not a receiver of blows (a node with apply_hit up its parents is
+## a target, not a wall: those come back in `targets` instead, for the caller to strike). Null when the way is clear.
+func cast_solid(space: PhysicsDirectSpaceState3D, from: Transform3D, to: Transform3D, exclude: Array[RID], mask: int,
+		include_start: bool, targets: Array[Object]) -> SolidContact:
+	var n: int = steps_for(from, to)
+	var q_from: Quaternion = from.basis.get_rotation_quaternion()
+	var q_to: Quaternion = to.basis.get_rotation_quaternion()
+	var params: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	params.shape = box
+	params.collision_mask = mask
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	params.margin = 0.0
+	var skipped: Array[RID] = exclude.duplicate()
+	for i: int in range(0 if include_start else 1, n + 1):
+		var t: float = float(i) / float(n)
+		var frame: Transform3D = Transform3D(Basis(q_from.slerp(q_to, t)), from.origin.lerp(to.origin, t))
+		params.transform = frame * Transform3D(Basis.IDENTITY, centre)
+		for attempt: int in range(5):
+			params.exclude = skipped
+			var rest: Dictionary = space.get_rest_info(params)
+			if rest.is_empty():
+				break
+			var cid: int = rest["collider_id"]
+			var obj: Object = instance_from_id(cid)
+			if obj == null:
+				break
+			if _is_receiver(obj):
+				if not targets.has(obj):
+					targets.append(obj)
+				var rid: RID = rest["rid"]
+				skipped.append(rid)
+				continue
+			var c: SolidContact = SolidContact.new()
+			c.collider = obj
+			c.point = rest["point"]
+			var nrm: Vector3 = rest["normal"]
+			var toward: Vector3 = params.transform.origin - c.point
+			c.normal = (-nrm if nrm.dot(toward) < 0.0 else nrm).normalized()
+			c.t = t
+			c.frame = frame
+			return c
+	return null
+
+
+static func _is_receiver(obj: Object) -> bool:
+	var n: Node = obj as Node
+	while n != null:
+		if n.has_method(&"apply_hit"):
+			return true
+		n = n.get_parent()
+	return false

@@ -45,6 +45,11 @@ var layers_on: bool = true
 var crank_w: float = 0.0
 var crank_hand_local: Vector3 = Vector3.ZERO
 var weapon_fill: OmniLight3D
+## P2-B: pressed to a wall, the weapon is drawn back toward the body and its tip raised so that it does not poke through. PlayerCombat
+## switches it off while the blade strikes (the sweep then meets the wall and the swing stops there).
+var wall_pull_on: bool = true
+var wall_pull: float = 0.0          # 0..1 of the most the weapon is drawn back (smoothed)
+var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
 var _idle_pose: Transform3D = Transform3D.IDENTITY
@@ -89,9 +94,11 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	grip_main = model.get_node_or_null("grip_main") as Node3D
 	grip_off = model.get_node_or_null("grip_off") as Node3D
 	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
-	model.scale = Vector3.ONE * scale_up
 	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
-	model.position = (-grip_main.position if grip_main != null else Vector3.ZERO) + Vector3(0.0, slide, 0.0)
+	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
+	model.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
+	var grip_at: Vector3 = grip_main.position if grip_main != null else Vector3.ZERO
+	model.position = -(model.basis * grip_at) + Vector3(0.0, slide, 0.0)
 	_dress(model)
 	var bounds: AABB = _mesh_bounds(model)
 	sweep = WeaponSweep.for_bounds(bounds, feel)
@@ -222,11 +229,48 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	if layers_on:
 		layer = sway.tick(delta, look, local_vel, ground_speed, grounded, walk)
 	var tf: Transform3D = layer * final_pose
+	if delta > 0.0:
+		tf = _pull_from_wall(tf, delta)
 	var burning: bool = lantern != null and lantern.is_inside_tree() and lantern.is_burning()
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_fit_reach(tf)
 	_aim_arms()
+
+
+## Draws the weapon back from a wall it would poke into: three rays from the eye to the grip, the middle and the tip of the blade
+## against the world and the doors; the deepest the weapon would be inside is the pull (smoothed), which moves the grip toward the
+## body and tips the blade up. 0 when nothing is near, or when `wall_pull_on` is off.
+func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
+	var want: float = 0.0
+	wall_pull_depth_m = 0.0
+	if wall_pull_on and sweep != null and is_inside_tree():
+		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+		var eye: Vector3 = global_position
+		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
+		var world_tf: Transform3D = global_transform * tf
+		var worst: float = 0.0
+		for along: float in [0.0, 0.5, 1.0]:
+			var point: Vector3 = world_tf * Vector3(0.0, top * along, 0.0)
+			var span: Vector3 = point - eye
+			var length: float = span.length()
+			if length < 0.05:
+				continue
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * feel.wall_pull_margin_m, Layers.WORLD | Layers.DOOR)
+			var found: Dictionary = space.intersect_ray(q)
+			if not found.is_empty():
+				var hit_at: Vector3 = found["position"]
+				worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
+		wall_pull_depth_m = worst
+		want = clampf(worst / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
+	var rate: float = feel.wall_pull_in_rate if want > wall_pull else feel.wall_pull_out_rate
+	wall_pull = move_toward(wall_pull, want, rate * delta)
+	if wall_pull <= 0.0001:
+		return tf
+	var out: Transform3D = tf
+	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * wall_pull) * out.basis   # the tip comes up
+	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull                           # and the grip comes back
+	return out
 
 
 ## The grips never go further from their shoulders than the arms reach: the weapon follows the hands. With two hands
