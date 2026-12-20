@@ -23,6 +23,7 @@ var scapegoated: bool = false
 var temptation_ready_at: float = 0.0                 # absolute in-game hours
 var temptations_today: int = 0
 var effects: Array[Dictionary] = []                  # [{"id": String, "ends_at": float}]
+var effect_held_s: float = 0.0                       # real seconds the world clock was held this run; effect windows run on world seconds + this (Soul.effect_seconds)
 var ending: int = -1                                 # Enums.Ending, -1 = none chosen
 
 
@@ -62,6 +63,7 @@ func to_dict() -> Dictionary:
 		"temptation_ready_at": temptation_ready_at,
 		"temptations_today": temptations_today,
 		"effects": fx,
+		"effect_held_s": effect_held_s,
 		"ending": ending,
 	}
 
@@ -98,5 +100,6 @@ static func from_dict(d: Dictionary) -> RunState:
 		if v is Dictionary:
 			var e: Dictionary = v
 			out.effects.append(e.duplicate(true))
+	out.effect_held_s = JsonUtil.get_float(d, "effect_held_s")
 	out.ending = JsonUtil.get_int(d, "ending", -1)
 	return out

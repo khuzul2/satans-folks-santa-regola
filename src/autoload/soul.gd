@@ -41,7 +41,6 @@ var _pending: Dictionary = {}            # {"sin": int, "ctx": CedeContext} prov
 var _check: Dictionary = {}              # {"sin", "ctx", "elapsed", "outside"} while a check runs
 var _last_tier: Enums.WoundTier = Enums.WoundTier.UNHURT
 var _offered: bool = false
-var _held_s: float = 0.0                 # real seconds that passed while the world clock was held (see effect_seconds)
 
 
 func _ready() -> void:
@@ -53,7 +52,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if Clock.is_held():
-		_held_s += delta
+		_run().effect_held_s += delta
 	update_effects()
 
 
@@ -65,10 +64,10 @@ func world_seconds() -> float:
 
 
 ## The time the effect windows run on: world seconds plus the real seconds the clock spent held (the combat yard, the
-## Dream, the last night). Effects that last seconds of combat (Ire 12 s) must end in real time even then; the
+## Dream, the last night), kept in RunState.effect_held_s so it saves and a new run starts at 0. Effects that last seconds of combat (Ire 12 s) must end in real time even then; the
 ## game-hour data (`last_ceded`, deeds, `temptation_ready_at`) stays on the clock.
 func effect_seconds() -> float:
-	return world_seconds() + _held_s
+	return world_seconds() + _run().effect_held_s
 
 
 func _run() -> RunState:

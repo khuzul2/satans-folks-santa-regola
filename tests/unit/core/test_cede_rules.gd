@@ -130,3 +130,9 @@ func test_obsession_three_stages_then_stays() -> void:
 	assert_eq(CedeRules.next_obsession_stage(1, t), 2)
 	assert_eq(CedeRules.next_obsession_stage(2, t), 3)
 	assert_eq(CedeRules.next_obsession_stage(3, t), 3)
+
+
+func test_a_window_that_starts_now_is_active_despite_a_one_ulp_save_error() -> void:
+	var w: Dictionary = CedeRules.window(&"x", 374.870328544364, 386.870328544364)
+	assert_true(CedeRules.is_active(w, 374.870328544364 - 0.0000000001))
+	assert_false(CedeRules.is_active(w, 374.0))
