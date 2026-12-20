@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/en_brigand.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"en_brigand"
+name_key = &"EN_BRIGAND_NAME"
+scene = ExtResource("2")
+brain = &"brigand"
+combat_profile = &"en_brigand"
+health = 45.0
+armour = 0.1
+severity = 1
+poise_max = 70.0
+weapon_id = &"wpn_club"
+faction = 5

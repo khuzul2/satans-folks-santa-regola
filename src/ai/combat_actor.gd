@@ -14,7 +14,7 @@ signal died(actor: CombatActor, info: HitInfo)
 signal reacted(kind: StringName)          # stagger, knockdown, disarm, guard_break, flinch, flee, parried
 signal got_up()
 
-enum Body { LIVE, STAGGER, KNOCKDOWN, DEAD }
+enum Body { LIVE, STAGGER, KNOCKDOWN, DEAD, RISING, DOWNED }
 
 const RULES_PATH: String = "res://content/rules/combat.tres"
 const DETECTION_PATH: String = "res://content/rules/detection.tres"
@@ -22,6 +22,8 @@ const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const MIN_FLINCH_DAMAGE: float = 1.0
 const KILLER_FIRE: StringName = &"fire"
+const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
+const HEAD_BONE: StringName = &"Head"
 
 static var _serial: int = 0
 
@@ -83,6 +85,16 @@ var _stuck_s: float = 0.0
 var _detour_left_s: float = 0.0
 var _detour_sign: float = 1.0
 var _last_floor: Vector3 = Vector3.INF
+var _wears_forged: bool = false
+var revives_used: int = 0                  # the Revived: times it has got up again
+var rises_made: int = 0                    # ...and times it came up out of the ground or off the floor
+var eyes: EyePair                          # the shades' glowing eyes
+var torch_light: OmniLight3D               # the brigands' torch
+var _burned: bool = false                  # fire touched it: it does not get up again
+var _rise_total_s: float = 0.0
+var _rise_sinks: bool = false
+var _rest_y: float = 0.0
+var _tuning_ambush: AmbushTuning
 
 
 func _ready() -> void:
@@ -111,6 +123,7 @@ func _ready() -> void:
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
+	_rest_y = model_root.position.y if model_root != null else 0.0
 	_apply_skin_look()
 	skeleton = _find_skeleton(self)
 	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
@@ -123,6 +136,8 @@ func _ready() -> void:
 		zones = ActorZones.build(skeleton, ActorZones.wolf() if is_wolf else ActorZones.humanoid(), self)
 		_build_animator()
 		_mount_weapon()
+		_mount_torch()
+	_mount_eyes()
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
 	brain = _make_brain()
 	brain.setup(self)
@@ -157,6 +172,10 @@ func _make_brain() -> Brain:
 			return DummyBrain.new()
 		ArchetypeDef.BrainKind.FODDER:
 			return FodderBrain.new()
+		ArchetypeDef.BrainKind.SHADE:
+			return ShadeBrain.new()
+		ArchetypeDef.BrainKind.BRIGAND:
+			return BrigandBrain.new()
 	return HumanoidBrain.new()
 
 
@@ -165,12 +184,14 @@ var in_wave: bool = false        # a body of a night ambush (WaveDirector sets i
 
 ## Fodder of a night ambush (8.8): hit by up to 2 or 3 to a swing, knocked down in a line by a shove, tokens from its own pool.
 func is_fodder() -> bool:
-	return archetype != null and archetype.brain == ArchetypeDef.BrainKind.FODDER
+	return archetype != null and (archetype.brain == ArchetypeDef.BrainKind.FODDER or archetype.fodder_tier)
 
 
 ## Greys the body: the archetype's tint, saturation and value on a copy of each master_skin material of the model.
 func _apply_skin_look() -> void:
 	var a: ArchetypeDef = archetype
+	if _wears_forged:
+		return                                    # a forged body carries its own colours; the grey tints are for the borrowed villager skins
 	if model_root == null or (a.skin_tint == Color.WHITE and a.skin_saturation < 0.0 and a.skin_value_gain < 0.0 and a.skin_sss_strength < 0.0 and a.skin_wear_amount < 0.0):
 		return
 	for node: Node in model_root.find_children("*", "MeshInstance3D", true, false):
@@ -196,17 +217,31 @@ func _apply_skin_look() -> void:
 
 
 func _pick_variant() -> void:
-	if archetype.models.size() < 2:
+	var forged: Array[PackedScene] = _forged_bodies()
+	var list: Array[PackedScene] = forged if not forged.is_empty() else archetype.models
+	_wears_forged = not forged.is_empty()
+	if list.size() < 2 and forged.is_empty():
 		return
-	var idx: int = variant if variant >= 0 else _rng.randi_range(0, archetype.models.size() - 1)
+	var idx: int = variant if variant >= 0 else _rng.randi_range(0, list.size() - 1)
 	var old: Node = get_node_or_null("Model")
 	if old != null:
 		var xf: Transform3D = (old as Node3D).transform
 		old.free()
-		var fresh: Node3D = archetype.models[idx % archetype.models.size()].instantiate() as Node3D
+		var fresh: Node3D = list[idx % list.size()].instantiate() as Node3D
 		fresh.name = "Model"
 		fresh.transform = xf
 		add_child(fresh)
+
+
+## The bodies of `model_candidates` that exist on disk (the forge delivers them one by one); empty when none does: the archetype's own models are worn.
+func _forged_bodies() -> Array[PackedScene]:
+	var out: Array[PackedScene] = []
+	for path: String in archetype.model_candidates:
+		if ResourceLoader.exists(path):
+			var packed: PackedScene = load(path) as PackedScene
+			if packed != null:
+				out.append(packed)
+	return out
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -252,6 +287,42 @@ func _mount_weapon() -> void:
 	attach.add_child(weapon_node)
 
 
+## The shades' pair of glowing eyes, on the head (the actor's root at the eye height; it does not follow the head bone).
+func _mount_eyes() -> void:
+	if archetype.eye_glow.a <= 0.0:
+		return
+	eyes = EyePair.make(archetype.eye_glow, archetype.eye_size_m)
+	eyes.name = "Eyes"
+	eyes.position = Vector3(0.0, archetype.eye_height, -0.11)
+	add_child(eyes)
+
+
+## The brigands' torch: the forged torch of the held scene (mesh and flame light), in the left hand.
+func _mount_torch() -> void:
+	if not archetype.carries_torch or skeleton == null or skeleton.find_bone(&"hand_l") < 0:
+		return
+	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
+	var mesh: Node3D = src.get_node("Mesh") as Node3D
+	var light: HeldFlame = src.get_node("Light") as HeldFlame
+	src.remove_child(mesh)
+	src.remove_child(light)
+	src.free()
+	var attach: BoneAttachment3D = BoneAttachment3D.new()
+	attach.name = "TorchMount"
+	attach.bone_name = &"hand_l"
+	skeleton.add_child(attach)
+	mesh.scale = Vector3.ONE * 0.8
+	attach.add_child(mesh)
+	light.remove_from_group(GroupNames.LAMP)
+	light.omni_range = archetype.torch_range_m
+	light.base_energy = archetype.torch_energy
+	light.flicker_depth = 0.35
+	light.shadow_enabled = false
+	attach.add_child(light)
+	light.position = mesh.position + Vector3(0.0, 0.38, 0.0)
+	torch_light = light
+
+
 # --- the world around ------------------------------------------------------------------------------------------
 
 func target() -> Node3D:
@@ -267,6 +338,11 @@ func distance_to_target() -> float:
 	var d: Vector3 = t.global_position - global_position
 	d.y = 0.0
 	return d.length()
+
+
+## It has broken and run (a brigand at half its health, or with half its band down): it is beaten though it lives.
+func is_routed() -> bool:
+	return brain != null and brain.fled and is_alive() and (brain.state == Brain.S.FLEE or brain.state == Brain.S.COWER or body != Body.LIVE)
 
 
 func is_alive() -> bool:
@@ -291,7 +367,7 @@ func is_child() -> bool:
 
 ## A shove (HitInfo kind SHOVE): the body is pushed `metres` along `dir`; a long shove or a slowed leg puts it on the ground.
 func apply_knockback(dir: Vector3, metres: float) -> void:
-	if body == Body.DEAD or archetype.immortal:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED or archetype.immortal:
 		return
 	var flat: Vector3 = Vector3(dir.x, 0.0, dir.z).normalized()
 	velocity += flat * metres * archetype.shove_speed_per_m
@@ -305,6 +381,7 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 func apply_fire(damage: float, dt: float) -> void:
 	if body == Body.DEAD or archetype.immortal:
 		return
+	_burned = true
 	health -= damage * dt
 	_pain_cue()
 	if health <= 0.0:
@@ -454,12 +531,16 @@ func _physics_process(delta: float) -> void:
 	perception.tick(delta, target())
 	brain.tick(delta)
 	_integrate(delta)
+	_tick_rise()
 
 
 func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
-		horizontal = horizontal.move_toward(_steer_around(_wish, horizontal, delta) + _separation(), archetype.accel * delta)
+		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
+		if brain != null:
+			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
+		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
 	horizontal = horizontal.limit_length(archetype.max_speed_mps)
@@ -754,7 +835,7 @@ func _on_severed(segment: int) -> void:
 # --- reactions of the body -------------------------------------------------------------------------------------
 
 func apply_stagger(seconds: float, head: bool = false) -> void:
-	if body == Body.DEAD or body == Body.KNOCKDOWN:
+	if body == Body.DEAD or body == Body.KNOCKDOWN or body == Body.RISING or body == Body.DOWNED:
 		return
 	body = Body.STAGGER
 	body_left_s = maxf(body_left_s, seconds)
@@ -766,7 +847,7 @@ func apply_stagger(seconds: float, head: bool = false) -> void:
 
 
 func knock_down(push_dir: Vector3) -> void:
-	if body == Body.DEAD:
+	if body == Body.DEAD or body == Body.RISING or body == Body.DOWNED:
 		return
 	body = Body.KNOCKDOWN
 	body_left_s = archetype.knockdown_s
@@ -783,6 +864,12 @@ func knock_down(push_dir: Vector3) -> void:
 
 
 func _body_free() -> void:
+	if body == Body.RISING:
+		_finish_rise()
+		return
+	if body == Body.DOWNED:
+		_get_up_again()
+		return
 	var was_down: bool = body == Body.KNOCKDOWN
 	body = Body.LIVE
 	poise = poise_max
@@ -826,6 +913,9 @@ func die(info: HitInfo) -> void:
 		health = actor_def.health
 		part_damage.clear()
 		return
+	if archetype.revives and _wants_to_get_up(info):
+		_go_down()
+		return
 	body = Body.DEAD
 	blocking = false
 	health = 0.0
@@ -844,6 +934,92 @@ func die(info: HitInfo) -> void:
 		play(&"death", 1.0, true)
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
+
+
+# --- the Revived (8.8): up out of the ground, down, and up again unless beheaded or burned ---------------------------
+
+## Comes up out of the ground over `seconds`: the model rises from RISE_DEPTH_M under the floor, nothing hits it and it hits nothing.
+func begin_rise(seconds: float, from_ground: bool = true) -> void:
+	if body == Body.DEAD or model_root == null:
+		return
+	body = Body.RISING
+	_rise_total_s = maxf(seconds, 0.1)
+	_rise_sinks = from_ground
+	body_left_s = _rise_total_s
+	blocking = false
+	rises_made += 1
+	ActorZones.set_enabled(zones, false)
+	collision_layer = 0
+	brain.on_disabled()
+	if from_ground:
+		model_root.position.y = _rest_y - RISE_DEPTH_M
+	play(&"rise", 1.0, true)
+	Audio.play_cue(&"ambush_rise", global_position)
+	reacted.emit(&"rise")
+
+
+func _tick_rise() -> void:
+	if body != Body.RISING or not _rise_sinks or model_root == null:
+		return
+	var p: float = clampf(1.0 - body_left_s / maxf(_rise_total_s, 0.01), 0.0, 1.0)
+	model_root.position.y = _rest_y - RISE_DEPTH_M * (1.0 - smoothstep(0.0, 0.75, p))
+
+
+func _finish_rise() -> void:
+	body = Body.LIVE
+	poise = poise_max
+	if model_root != null:
+		model_root.position.y = _rest_y
+	ActorZones.set_enabled(zones, true)
+	collision_layer = Layers.BODY
+	play(&"idle", 1.0, true)
+	brain.on_recovered()
+
+
+func is_beheaded() -> bool:
+	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
+	return cutter != null and (cutter.severed_mask & DismemberRules.bit(DismemberRules.HEAD)) != 0
+
+
+func is_burned() -> bool:
+	return _burned
+
+
+func _wants_to_get_up(info: HitInfo) -> bool:
+	if _burned or legs_lost >= 2 or info == null or (info.tags & Enums.TAG_FIRE) != 0 or is_beheaded():
+		return false
+	if body == Body.DOWNED:
+		return true                                     # a blow on one that lies keeps it down, and does not end it
+	if _tuning_ambush == null:
+		_tuning_ambush = AmbushTuning.load_default()
+	return revives_used < _tuning_ambush.revive_max
+
+
+func _go_down() -> void:
+	if body == Body.DOWNED:
+		return
+	if _tuning_ambush == null:
+		_tuning_ambush = AmbushTuning.load_default()
+	revives_used += 1
+	body = Body.DOWNED
+	body_left_s = _tuning_ambush.revive_s
+	blocking = false
+	health = 0.0
+	collision_layer = 0
+	brain.on_disabled()
+	play(&"death", 1.0, true)
+	if archetype.cue_death != &"":
+		Audio.play_cue(archetype.cue_death, global_position + Vector3.UP * 0.8)
+	Audio.play_cue(&"body_fall", global_position)
+	reacted.emit(&"down")
+
+
+func _get_up_again() -> void:
+	if _tuning_ambush == null:
+		_tuning_ambush = AmbushTuning.load_default()
+	health = actor_def.health * _tuning_ambush.revive_health_frac
+	part_damage.clear()
+	begin_rise(_tuning_ambush.rise_s * 0.5, false)
 
 
 func _start_ragdoll(info: HitInfo) -> void:

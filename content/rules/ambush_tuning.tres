@@ -1,12 +1,115 @@
 [gd_resource type="Resource" script_class="AmbushTuning" format=3]
 
 [ext_resource type="Script" path="res://src/ai/ambush_tuning.gd" id="1"]
+[ext_resource type="Script" path="res://src/ai/ambush_type.gd" id="2"]
+
+[sub_resource type="Resource" id="TypeStruck"]
+script = ExtResource("2")
+id = &"struck"
+name_key = &"FIGHT_AMBUSH"
+tell = 0
+fodder_actor = &"en_struck"
+elite_actor = &"en_elite_proto"
+subtitle_open = &"SUB_MOANING_MIST"
+subtitle_close = &"SUB_SHUFFLING_NEAR"
+tell_cue = &"ambush_moan"
+tell_unit_m = 30.0
+mist_color = Color(0.62, 0.66, 0.72, 1)
+
+[sub_resource type="Resource" id="TypeRedEyes"]
+script = ExtResource("2")
+id = &"red_eyes"
+name_key = &"FIGHT_AMBUSH_RED_EYES"
+tell = 1
+fodder_actor = &"en_shade"
+elite_actor = &"en_demon"
+fodder_min = 6
+fodder_max = 10
+elite_min = 1
+elite_max = 1
+burst_fodder_min = 4
+burst_fodder_max = 6
+straggler_min = 2
+straggler_max = 4
+bursts_min = 2
+bursts_max = 2
+subtitle_open = &"SUB_RED_EYES_OPEN"
+subtitle_close = &"SUB_RED_EYES_CLOSE"
+tell_every_s = 2.2
+tell_start_m = 28.0
+tell_end_m = 9.0
+tell_cue = &"ambush_whisper"
+tell_unit_m = 20.0
+tell_visuals = 8
+mist_color = Color(0.74, 0.7, 0.34, 1)
+
+[sub_resource type="Resource" id="TypeBrigands"]
+script = ExtResource("2")
+id = &"brigands"
+name_key = &"FIGHT_AMBUSH_BRIGANDS"
+tell = 2
+fodder_actor = &"en_brigand"
+elite_actor = &"en_elite_proto"
+fodder_min = 4
+fodder_max = 6
+elite_min = 0
+elite_max = 0
+burst_fodder_min = 3
+burst_fodder_max = 4
+straggler_min = 1
+straggler_max = 2
+bursts_min = 2
+bursts_max = 2
+alive_max = 8
+subtitle_open = &"SUB_HORN_OPEN"
+subtitle_close = &"SUB_HORN_CLOSE"
+tell_every_s = 8.0
+tell_start_m = 55.0
+tell_end_m = 35.0
+tell_cue = &"ambush_horn"
+tell_unit_m = 60.0
+tell_cue2 = &"ambush_shout"
+tell_cue2_every_s = 3.2
+tell_cue2_db = -3.0
+tell_cue2_at_marks = true
+tell_visuals = 4
+mist_color = Color(0.7, 0.68, 0.62, 1)
+
+[sub_resource type="Resource" id="TypeRevived"]
+script = ExtResource("2")
+id = &"revived"
+name_key = &"FIGHT_AMBUSH_REVIVED"
+tell = 3
+fodder_actor = &"en_revived"
+elite_actor = &"en_elite_proto"
+fodder_min = 6
+fodder_max = 10
+elite_min = 0
+elite_max = 0
+burst_fodder_min = 4
+burst_fodder_max = 6
+straggler_min = 2
+straggler_max = 4
+bursts_min = 2
+bursts_max = 2
+rises = true
+subtitle_open = &"SUB_BELL_OPEN"
+subtitle_close = &"SUB_BELL_CLOSE"
+tell_every_s = 6.0
+tell_start_m = 40.0
+tell_end_m = 30.0
+tell_cue = &"bell_midnight"
+tell_cue_db = -2.0
+tell_unit_m = 80.0
+tell_cue2 = &"ambush_dig"
+tell_cue2_every_s = 3.0
+tell_cue2_at_marks = true
+tell_visuals = 6
+mist_color = Color(0.56, 0.63, 0.59, 1)
 
 [resource]
 script = ExtResource("1")
 fodder_pool = 4
-fodder_actor = &"en_fodder_proto"
-elite_actor = &"en_elite_proto"
 fodder_min = 14
 fodder_max = 20
 burst_fodder_min = 6
@@ -32,12 +135,12 @@ yard_max_z = 19.4
 cluster_radius_m = 3.0
 cluster_gap_m = 1.3
 first_wave_fodder_scale = 1.0
-tell_s = 12.0
+tell_s = 20.0
 tell_moan_every_s = 2.6
 tell_moan_start_m = 38.0
 tell_moan_end_m = 20.0
-tell_moan_pitch = 0.62
-tell_moan_db = -4.0
+tell_moan_pitch = 1.0
+tell_moan_db = 0.0
 tell_fog_in_s = 5.0
 subtitle_s = 3.2
 light_cleave = 2
@@ -50,3 +153,4 @@ pressure_stamina = 8.0
 pressure_stagger_s = 0.35
 wave_wound_cap = 6
 pressure_stagger_free_s = 1.5
+types = Array[ExtResource("2")]([SubResource("TypeStruck"), SubResource("TypeRedEyes"), SubResource("TypeBrigands"), SubResource("TypeRevived")])

@@ -32,6 +32,7 @@ Loop beds need `loop=true` in their `.import` (set for `bed_*` and the synth loo
 
 ```
 python tools/audio/make_combat.py     # 162 files -> assets/audio/combat/<cue>_<n>.ogg, manifest entries, content/audio/COMBAT_CUES.md
+python tools/audio/make_ambush.py     # P2-D: 25 files -> assets/audio/ambush/, manifest ambush_audio.json, content/audio/cue_ambush_*.tres (the tells of the four night ambushes; moan -13.5 LUFS, max distance 95 m)
 python tools/audio/make_cues.py       # content/audio/cue_*.tres (merges make_combat.cue_table(): bus Combat)
 python tools/audio/render_combat.py C:/dev/sfsr-review/m2-14   # 60 s scripted fight, loudness and peaks, spectrogram sheets
 ```

@@ -3,11 +3,12 @@ extends Resource
 ## How one kind of enemy moves, perceives, fights and reacts: the numbers of a brain (game-design.md 8.6; architecture.md 7).
 ## Health, armour, severity, poise and weapon live in the ActorDef (`en_*`); this file holds the behaviour.
 
-enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER }
+enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND }
 
 @export var id: StringName
 @export var brain: BrainKind = BrainKind.HUMANOID
 @export var models: Array[PackedScene] = []           # bodies to pick from by seed
+@export var model_candidates: Array[String] = []      # res:// paths of forged bodies tried first; the ones that exist replace `models` (the forge delivers them later)
 @export var clips: Dictionary[StringName, StringName] = {}   # logical name -> clip of the library
 @export var attacks: Array[AttackDef] = []
 @export var hand_bone: StringName = &"hand_r"
@@ -115,3 +116,14 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER }
 @export var flank_tangent_gain: float = 0.9
 @export var windup_track_frac: float = 0.6                       # the share of the windup in which the body still turns toward the player
 @export var windup_track_rate: float = 0.3                       # ...and how fast, as a share of turn_rate_deg
+@export_group("Night ambush kinds (8.8)")
+@export var fodder_tier: bool = false                           # counts as fodder of the ambush (its own token pool, hit by cleave) whatever its brain
+@export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded or burned
+@export var eye_glow: Color = Color(0.0, 0.0, 0.0, 0.0)         # alpha > 0: a pair of glowing eyes on the head (the shades)
+@export var eye_size_m: float = 0.07
+@export var avoids_light: bool = false                          # shades: never enters a lamp's light nor a ring round the player's held flame
+@export var blink_self_every_s: float = 0.0                     # the lesser demon: now and then it blinks to the dark near the player (0 = never)
+@export var carries_torch: bool = false                         # the brigands: a lit torch in the left hand
+@export var torch_range_m: float = 6.0
+@export var torch_energy: float = 1.6
+@export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike

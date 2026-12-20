@@ -28,7 +28,8 @@ var status: Label
 var fights_page: VBoxContainer
 var arm_page: HBoxContainer
 var fight_buttons: Dictionary[StringName, Button] = {}
-var ambush_button: Button                    # the night ambush (prototype, M2-18) is listed after the fights
+var ambush_button: Button                    # the night ambushes (M2-18, P2-D) are listed after the fights: the Struck first
+var ambush_buttons: Dictionary[StringName, Button] = {}   # fight id -> button, all four kinds
 var clear_button: Button
 var arm_button: Button
 var close_button: Button
@@ -102,7 +103,9 @@ func _build_fights(box: VBoxContainer) -> void:
 	box.add_child(fights_page)
 	for id: StringName in YardFights.FIGHTS:
 		fight_buttons[id] = _button(fights_page, YardFights.NAME_KEYS[id], _on_fight.bind(id))
-	ambush_button = _button(fights_page, YardFights.NAME_KEYS[YardFights.FIGHT_AMBUSH], _on_fight.bind(YardFights.FIGHT_AMBUSH))
+	for fight_id: StringName in YardFights.AMBUSH_FIGHTS:
+		ambush_buttons[fight_id] = _button(fights_page, YardFights.NAME_KEYS[fight_id], _on_fight.bind(fight_id))
+	ambush_button = ambush_buttons[YardFights.FIGHT_AMBUSH]
 	clear_button = _button(fights_page, &"FIGHT_CLEAR", func() -> void: clear_chosen.emit())
 	arm_button = _button(fights_page, &"UI_ARM", func() -> void: show_page(Page.ARM))
 	close_button = _button(fights_page, &"UI_CLOSE", close)

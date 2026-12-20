@@ -8,8 +8,6 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Tokens")
 @export var fodder_pool: int = 4                     # melee tokens of the fodder tier, separate from the 2 melee and 1 ranged of 8.6
 @export_group("Wave")
-@export var fodder_actor: StringName = &"en_fodder_proto"
-@export var elite_actor: StringName = &"en_elite_proto"
 @export var fodder_min: int = 14                     # the total: two bursts of burst_fodder_min..max, plus the stragglers
 @export var fodder_max: int = 20
 @export var burst_fodder_min: int = 6                # fodder in each of the two bursts
@@ -36,14 +34,39 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var cluster_gap_m: float = 1.3
 @export var first_wave_fodder_scale: float = 1.0     # the first meeting with a wave type (8.8): a smaller wave
 @export_group("Tell")
-@export var tell_s: float = 12.0                     # prototype 10 to 15 s (GD 20 to 60 s)
+@export var tell_s: float = 20.0                     # prototype 20 s (GD 20 to 60 s); the mist closes in over the last mist_in_s of it
 @export var tell_moan_every_s: float = 2.6
 @export var tell_moan_start_m: float = 38.0          # the first moan comes from this far, the last from tell_moan_end_m
 @export var tell_moan_end_m: float = 20.0
-@export var tell_moan_pitch: float = 0.62            # the pain cue pitched down
-@export var tell_moan_db: float = -4.0
-@export var tell_fog_in_s: float = 5.0               # the fog rolls in over this long
+@export var tell_moan_pitch: float = 1.0
+@export var tell_moan_db: float = 0.0
+@export var tell_fog_in_s: float = 5.0               # the weather's fog rolls in over this long
 @export var subtitle_s: float = 3.2
+@export_group("Mist")
+@export var mist_in_s: float = 10.0                  # the local mist thickens over this long, the last part of the tell
+@export var mist_out_s: float = 15.0                 # ...and thins this long after the wave
+@export var mist_radius_m: float = 15.0              # the ellipsoid of fog round the player (half the size)
+@export var mist_height_m: float = 5.0
+@export var mist_density: float = 0.3                # FogMaterial density at full strength (a few metres of sight)
+@export var mist_edge_fade: float = 0.35
+@export var mist_emission: float = 0.0               # a little self-light so the mist reads in the dark: the lantern lights the rest
+@export var mist_lantern_scale: float = 0.55         # the held light reaches this share of its range at full mist
+@export var mist_visibility_m: float = 6.0           # the mist is "thick" when the player sees this far: tests and the proof harness read it
+@export_group("Types")
+@export var types: Array[AmbushType] = []
+@export var shade_flame_hold_m: float = 4.0          # shades never come this close to a held flame
+@export var shade_lamp_margin_m: float = 0.0         # ...nor inside a lamp's light plus this much
+@export var shade_blink_cone_deg: float = 28.0       # a held light turned on a shade within this angle...
+@export var shade_blink_range_m: float = 11.0        # ...and this far, for blink_after_s, makes it blink elsewhere
+@export var shade_blink_after_s: float = 0.45
+@export var shade_blink_cooldown_s: float = 2.5
+@export var shade_blink_min_m: float = 7.0
+@export var revive_s: float = 4.5                    # the Revived lie this long, then stand again (unless beheaded or burned)
+@export var revive_max: int = 1                      # ...at the most this many times (a wave must end)
+@export var revive_health_frac: float = 0.6
+@export var rise_s: float = 2.4                      # coming up out of the ground
+@export var brigand_rout_frac: float = 0.5           # the band flees when this share of it is down
+@export var brigand_escape_m: float = 16.0           # a brigand that flees this far is gone into the dark
 @export_group("Multi-hit")
 @export var light_cleave: int = 2                    # fodder one light swing may hit
 @export var weapon_cleave: Dictionary[StringName, int] = {&"wpn_sword": 3}   # the arming sword (the longsword of the design)
@@ -60,6 +83,14 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 
 static func load_default() -> AmbushTuning:
 	return load(PATH) as AmbushTuning
+
+
+## The type `id` (`struck`, `red_eyes`, `brigands`, `revived`); the first one when it is unknown.
+func type_def(id: StringName) -> AmbushType:
+	for t: AmbushType in types:
+		if t.id == id:
+			return t
+	return types[0] if not types.is_empty() else null
 
 
 ## Fodder one swing of `weapon_id` may hit: the weapon's number, plus the bonus for a heavy.

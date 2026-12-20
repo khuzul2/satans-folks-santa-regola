@@ -1,9 +1,9 @@
 extends Node
 ## Runs the DuelBot from the command line.
 ##   python tools/gd.py play --background res://tools/playtest/duel_bot.tscn -- --archetype=all --count=20 --seed=1 [--enemies=1]
-##        [--weapon=5] [--sidestep=0.5] [--out=<abs file.json>] [--speed=1]
+##        [--weapon=5] [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--sidestep=0.5] [--out=<abs file.json>] [--speed=1]
 ##   python tools/gd.py play --background res://tools/playtest/duel_bot.tscn -- --wave --count=10 --seed=1 [--weapons=1,2,3,4,5]
-##        [--sidestep=0.5] [--shove=0.5] [--kite=0] [--block=0.4] [--speed=4] [--out=<abs file.json>]     (M2-18: seeded night-ambush waves in the yard)
+##        [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--sidestep=0.5] [--shove=0.5] [--kite=0] [--block=0.4] [--speed=4] [--out=<abs file.json>]     (M2-18: seeded night-ambush waves in the yard)
 ## Prints one `[DUEL]` line per duel and a `[DUEL] summary` per archetype; the process ends when it is done.
 
 const ALL: Array[StringName] = [&"dummy", &"villager", &"watchman", &"wolf"]
@@ -70,6 +70,8 @@ func _run_waves(bot: DuelBot) -> void:
 	bot.block_skill = _arg("block", "0.4").to_float()
 	bot.kite_skill = _arg("kite", "0.0").to_float()
 	bot.trace_s = _arg("trace", "0").to_float()
+	bot.wave_type = StringName(_arg("type", String(WaveDirector.TYPE_STRUCK)))
+	bot.lights_out = _arg("lights_out", "0") == "1"
 	var slots: Array[int] = []
 	for part: String in _arg("weapons", "1,2,3,4,5").split(","):
 		slots.append(part.to_int())
@@ -80,10 +82,10 @@ func _run_waves(bot: DuelBot) -> void:
 	for slot: int in slots:
 		var results: Array[DuelBot.WaveResult] = await bot.run_waves([slot] as Array[int], count, base_seed)
 		for r: DuelBot.WaveResult in results:
-			print("[WAVE] %s seed=%d %s clear=%.1fs wounds=%d (peak %d) hits=%d landed f/e=%d/%d of %d/%d fodder=%d/%d elite=%d/%d alive=%d kills=%d errors=%d" % [r.weapon,
+			print("[WAVE] %s %s seed=%d %s clear=%.1fs wounds=%d (peak %d) hits=%d landed f/e=%d/%d of %d/%d fodder=%d/%d elite=%d/%d alive=%d kills=%d escaped=%d risen=%d errors=%d" % [r.type, r.weapon,
 					r.seed_value, r.outcome, r.time_s, r.wounds_end, r.wounds_peak, r.hits_taken, r.landed_fodder, r.landed_elite,
 					r.started_fodder, r.started_elite, r.peak_fodder_attackers, r.fodder, r.peak_elite_attackers, r.elites, r.peak_alive,
-					r.kills, r.errors.size()])
+					r.kills, r.escaped, r.risen, r.errors.size()])
 			for e: String in r.errors.slice(0, 2):
 				print("[WAVE] error %s seed=%d: %s" % [r.weapon, r.seed_value, e])
 		all.append_array(results)

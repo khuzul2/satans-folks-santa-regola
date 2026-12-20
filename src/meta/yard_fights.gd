@@ -12,7 +12,15 @@ const FIGHT_WATCHMEN_2: StringName = &"fight_watchmen_2"
 const FIGHT_WOLVES: StringName = &"fight_wolves"
 const FIGHT_BRAWL: StringName = &"fight_brawl"
 ## The night ambush (prototype, M2-18, game-design.md 8.8): not in FIGHTS (it is no roster at 8 to 15 m), listed after them.
-const FIGHT_AMBUSH: StringName = &"fight_ambush"
+const FIGHT_AMBUSH: StringName = &"fight_ambush"                       # The Struck (moaning)
+const FIGHT_AMBUSH_RED_EYES: StringName = &"fight_ambush_red_eyes"
+const FIGHT_AMBUSH_BRIGANDS: StringName = &"fight_ambush_brigands"
+const FIGHT_AMBUSH_REVIVED: StringName = &"fight_ambush_revived"
+## The ambush entries of the chooser, in order: fight id -> the wave type of WaveDirector.
+const AMBUSH_FIGHTS: Dictionary[StringName, StringName] = {
+	FIGHT_AMBUSH: WaveDirector.TYPE_STRUCK, FIGHT_AMBUSH_RED_EYES: WaveDirector.TYPE_RED_EYES,
+	FIGHT_AMBUSH_BRIGANDS: WaveDirector.TYPE_BRIGANDS, FIGHT_AMBUSH_REVIVED: WaveDirector.TYPE_REVIVED,
+}
 
 ## The chooser's order. "Clear the yard" is not a fight: it is its own entry in the panel.
 const FIGHTS: Array[StringName] = [FIGHT_DUMMY, FIGHT_VILLAGER, FIGHT_VILLAGERS_3, FIGHT_WATCHMAN, FIGHT_WATCHMEN_2,
@@ -20,7 +28,8 @@ const FIGHTS: Array[StringName] = [FIGHT_DUMMY, FIGHT_VILLAGER, FIGHT_VILLAGERS_
 const NAME_KEYS: Dictionary[StringName, StringName] = {
 	FIGHT_DUMMY: &"FIGHT_DUMMY", FIGHT_VILLAGER: &"FIGHT_VILLAGER", FIGHT_VILLAGERS_3: &"FIGHT_VILLAGERS_3",
 	FIGHT_WATCHMAN: &"FIGHT_WATCHMAN", FIGHT_WATCHMEN_2: &"FIGHT_WATCHMEN_2", FIGHT_WOLVES: &"FIGHT_WOLVES",
-	FIGHT_BRAWL: &"FIGHT_BRAWL", FIGHT_AMBUSH: &"FIGHT_AMBUSH",
+	FIGHT_BRAWL: &"FIGHT_BRAWL", FIGHT_AMBUSH: &"FIGHT_AMBUSH", FIGHT_AMBUSH_RED_EYES: &"FIGHT_AMBUSH_RED_EYES",
+	FIGHT_AMBUSH_BRIGANDS: &"FIGHT_AMBUSH_BRIGANDS", FIGHT_AMBUSH_REVIVED: &"FIGHT_AMBUSH_REVIVED",
 }
 
 const DUMMY: StringName = &"en_dummy"
@@ -88,10 +97,10 @@ static func roster(fight_id: StringName) -> Array[StringName]:
 static func start(arena: Node3D, player: Player, fight_id: StringName) -> Array[CombatActor]:
 	clear(arena)
 	var made: Array[CombatActor] = []
-	if fight_id == FIGHT_AMBUSH:
+	if AMBUSH_FIGHTS.has(fight_id):
 		if player == null:
 			return made
-		return WaveDirector.start(arena, player).actors      # the list fills as the bursts come in
+		return WaveDirector.start(arena, player, 1.0, AMBUSH_FIGHTS[fight_id]).actors      # the list fills as the bursts come in
 	var ids: Array[StringName] = roster(fight_id)
 	if ids.is_empty() or player == null:
 		return made

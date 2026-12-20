@@ -1,0 +1,430 @@
+{
+  "role": "gameplay",
+  "entries": [
+    {
+      "id": "ambush_ambush_moan_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Struck moan in the mist: a chorus of three low groans",
+      "recipe": {
+        "cue": "cue_ambush_moan",
+        "variant": 1,
+        "seed": 857655701,
+        "target_momentary_lufs": -12.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_moan_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_moan_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Struck moan in the mist: a chorus of three low groans",
+      "recipe": {
+        "cue": "cue_ambush_moan",
+        "variant": 2,
+        "seed": 1142552835,
+        "target_momentary_lufs": -12.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_moan_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_moan_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Struck moan in the mist: a chorus of three low groans",
+      "recipe": {
+        "cue": "cue_ambush_moan",
+        "variant": 3,
+        "seed": 1561372857,
+        "target_momentary_lufs": -12.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_moan_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_moan_4",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Struck moan in the mist: a chorus of three low groans",
+      "recipe": {
+        "cue": "cue_ambush_moan",
+        "variant": 4,
+        "seed": 706189359,
+        "target_momentary_lufs": -12.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_moan_4.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whisper_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 1,
+        "seed": 2114092927,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whisper_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whisper_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 2,
+        "seed": 151343081,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whisper_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whisper_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 3,
+        "seed": 269229651,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whisper_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_blink_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A pair of red eyes goes out and comes back elsewhere",
+      "recipe": {
+        "cue": "cue_ambush_blink",
+        "variant": 1,
+        "seed": 241746983,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_blink_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_blink_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A pair of red eyes goes out and comes back elsewhere",
+      "recipe": {
+        "cue": "cue_ambush_blink",
+        "variant": 2,
+        "seed": 2037380273,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_blink_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_wail_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A shade cries out (pain and death): a thin wail",
+      "recipe": {
+        "cue": "cue_ambush_wail",
+        "variant": 1,
+        "seed": 1750313608,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_wail_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_wail_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A shade cries out (pain and death): a thin wail",
+      "recipe": {
+        "cue": "cue_ambush_wail",
+        "variant": 2,
+        "seed": 525638174,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_wail_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_wail_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A shade cries out (pain and death): a thin wail",
+      "recipe": {
+        "cue": "cue_ambush_wail",
+        "variant": 3,
+        "seed": 106810276,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_wail_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_roar_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The lesser demon: a low rough growl",
+      "recipe": {
+        "cue": "cue_ambush_roar",
+        "variant": 1,
+        "seed": 1419912143,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_roar_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_roar_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The lesser demon: a low rough growl",
+      "recipe": {
+        "cue": "cue_ambush_roar",
+        "variant": 2,
+        "seed": 598020953,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_roar_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_horn_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Brigands' hunting horn (two calls, an echo off the valley)",
+      "recipe": {
+        "cue": "cue_ambush_horn",
+        "variant": 1,
+        "seed": 562012247,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_horn_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_horn_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Brigands' hunting horn (two calls, an echo off the valley)",
+      "recipe": {
+        "cue": "cue_ambush_horn",
+        "variant": 2,
+        "seed": 1450741953,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_horn_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_shout_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A brigand shouts to another across the dark",
+      "recipe": {
+        "cue": "cue_ambush_shout",
+        "variant": 1,
+        "seed": 1265815608,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_shout_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_shout_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A brigand shouts to another across the dark",
+      "recipe": {
+        "cue": "cue_ambush_shout",
+        "variant": 2,
+        "seed": 1014358190,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_shout_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_shout_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A brigand shouts to another across the dark",
+      "recipe": {
+        "cue": "cue_ambush_shout",
+        "variant": 3,
+        "seed": 628928788,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_shout_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_dig_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A spade biting earth three times, soil thrown aside (the Revived tell)",
+      "recipe": {
+        "cue": "cue_ambush_dig",
+        "variant": 1,
+        "seed": 1061550400,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_dig_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_dig_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A spade biting earth three times, soil thrown aside (the Revived tell)",
+      "recipe": {
+        "cue": "cue_ambush_dig",
+        "variant": 2,
+        "seed": 1212336598,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_dig_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_dig_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A spade biting earth three times, soil thrown aside (the Revived tell)",
+      "recipe": {
+        "cue": "cue_ambush_dig",
+        "variant": 3,
+        "seed": 1363908716,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_dig_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_rise_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Earth giving way: one of the Revived comes up out of the ground",
+      "recipe": {
+        "cue": "cue_ambush_rise",
+        "variant": 1,
+        "seed": 949746830,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_rise_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_rise_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Earth giving way: one of the Revived comes up out of the ground",
+      "recipe": {
+        "cue": "cue_ambush_rise",
+        "variant": 2,
+        "seed": 1335675928,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_rise_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_rise_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Earth giving way: one of the Revived comes up out of the ground",
+      "recipe": {
+        "cue": "cue_ambush_rise",
+        "variant": 3,
+        "seed": 1452645794,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_rise_3.ogg"
+      ]
+    }
+  ]
+}
