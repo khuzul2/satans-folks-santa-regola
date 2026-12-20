@@ -416,12 +416,23 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		if _blend_t >= 1.0:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
-		target = _directed(pose.sample(u))
+		target = _level_attack(_directed(pose.sample(u)))
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
 	rig.wall_pull_on = phase != Phase.ACTIVE
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor())
+
+
+## A blow is authored for a level view. With the view tipped down (a belly or a low target) the same path would drive into the floor and fall short
+## of the target horizontally, so the move is turned back up about the shoulders by a share of the pitch (`feel.attack_pitch_comp`).
+func _level_attack(tf: Transform3D) -> Transform3D:
+	var pitch: float = player.camera.rotation.x + player.head.rotation.x
+	if pitch >= 0.0 or feel.attack_pitch_comp <= 0.0:
+		return tf
+	var pivot: Vector3 = feel.shoulder_mid
+	var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
+	return Transform3D(rot, pivot - rot * pivot) * tf
 
 
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
