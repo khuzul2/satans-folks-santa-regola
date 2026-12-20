@@ -34,6 +34,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
+import ambush_forms as af  # noqa: E402
 
 OUT_DIR = fc.ROOT / "assets" / "forged" / "characters"
 SEGMENT_NAMES = ["torso", "head", "pelvis", "upper_arm_l", "lower_arm_l", "hand_l", "upper_arm_r", "lower_arm_r",
@@ -494,7 +495,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     for k in range(rings_n + 1):
         t = k / rings_n
         skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, 4.0, seed) for i in range(n_cols)])
-    skirt_col = col["tunic"]
+    skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
     notes["skirt_tris"] = 2 * n_cols * rings_n
@@ -567,7 +568,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
         rings = [kit.ellipse_ring(zb + 0.004, cx, cy, ax + r0, ay + r0, 16), kit.ellipse_ring(zb - 0.016, cx, cy, ax + r0 + 0.034, ay + r0 + 0.040, 16),
                  kit.ellipse_ring(zb - 0.026, cx, cy, ax + r0 + 0.036, ay + r0 + 0.042, 16)]
         kit.loft(rings, 1, col["cap"], 0.45, "head", double=True)
-    if ht in ("hood",):
+    if ht in ("hood",) and not head.get("no_cape"):
         zt = fr.z_neck + 0.03
         cx, cy, ax, ay = kit.section(zt, band=0.02)
         z1, z2 = fr.z_neck - 0.055, fr.z_neck - 0.125
@@ -732,7 +733,7 @@ def build_segments(body: bpy.types.Object, bm: bmesh.types.BMesh, fr: Frame, rec
     return {"caps": caps, "triangles_per_segment": {SEGMENT_NAMES[k]: seg_counts[k] for k in sorted(seg_counts)}}
 
 
-def make_material(body: bpy.types.Object, mid: str) -> None:
+def make_material(body: bpy.types.Object, mid: str, has_eyes: bool = False) -> None:
     """One plain slot. master_skin will replace it; COLOR_0 carries the dress tint for the proof renders."""
     mat = bpy.data.materials.new(f"mat_{mid}_plain")
     mat.use_nodes = True
@@ -746,6 +747,15 @@ def make_material(body: bpy.types.Object, mid: str) -> None:
     body.data.materials.append(mat)
     for p in body.data.polygons:
         p.material_index = 0
+    if has_eyes:
+        eye = bpy.data.materials.new(f"mat_{mid}_eyes")
+        eye.use_nodes = True
+        body.data.materials.append(eye)
+        ca = body.data.color_attributes["Col"]
+        for p in body.data.polygons:
+            if all(abs(ca.data[body.data.loops[li].vertex_index].color[2] - af.EYE_SENTINEL[2]) < 0.0008 and ca.data[body.data.loops[li].vertex_index].color[0] < 0.0005
+                   for li in p.loop_indices):
+                p.material_index = 1
     body.data.attributes.active_color_name = "Col"
     body.data.color_attributes.active_color = body.data.color_attributes["Col"]
 
@@ -778,19 +788,38 @@ def main() -> None:
             lo[uv0].uv = (lo[uv0].uv[0], lo[uv0].uv[1] * gk.BODY_V)     # the strip above holds the extras (garment_kit.LANES)
     gi = {g.name: g.index for g in body.vertex_groups}
     dm = dress(bm, fr, rec)
+    deform_notes = {}
+    if rec.get("deform") or rec.get("mask"):
+        deform_notes = af.deform(bm, fr, rec, dm)
+        tops = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
+        dm["head_top"] = max(tops)
+        dm["head_h"] = dm["head_top"] - fr.z_neck
+        af.dress_head_mask(bm, fr, rec, dm)
     fr.z_hip = min(v.co.z for v in bm.verts if abs(v.co.x) < 0.006 and 0.45 < v.co.z < 1.0) - 0.05   # the crotch moves with the padding
     bm.verts.ensure_lookup_table()
     kit = gk.Kit(bm, fr, rec, gi, float(rec.get("seed", 1)))
     notes = build_extras(kit, fr, rec, dm)
+    notes.update(deform_notes)
+    for nm, fn in (("horn_tris", af.add_horns), ("claw_tris", af.add_claws), ("eye_tris", af.add_eyes)):
+        n_t = fn(kit, fr, rec, dm)
+        if n_t:
+            notes[nm] = n_t
+    for blk in ("tatters", "rags"):
+        n_t = af.add_strips(kit, fr, rec, dm, blk)
+        if n_t:
+            notes[blk + "_tris"] = n_t
     report_extra = build_segments(body, bm, fr, rec)
     bm.free()
-    make_material(body, cid)
+    make_material(body, cid, bool(rec.get("eyes")))
     limit_weights(body)
     body.name = "Body"
     body.data.name = cid
     assert [b.name for b in arm.data.bones] == bones_before and len(bones_before) == SKELETON_BONES
     assert len(body.data.uv_layers) == 2
     arm.name = "Armature"          # the library clips address Armature/Skeleton3D:<bone>
+    if rec.get("armature_scale"):  # a bigger creature: the Armature node scales, the clips still play (bone tracks are local)
+        k = float(rec["armature_scale"])
+        arm.scale = (k, k, k)
     out = OUT_DIR / cid
     out.mkdir(parents=True, exist_ok=True)
     glb = out / (cid + ".glb")

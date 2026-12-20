@@ -1,0 +1,112 @@
+{
+  "id": "en_shade",
+  "role": "P2-E night-ambush body: a Shade, a man-shaped shadow. Near-black soft body, long ragged tatters streaming from shoulders, forearms and hem, two glowing red eyes in a blank face.",
+  "body": "male",
+  "seed": 47,
+  "target_triangles": 1700,
+  "style": "tunic",
+  "colours": {
+    "skin": "#08090B",
+    "tunic": "#08090B",
+    "shirt": "#08090B",
+    "sleeve": "#08090B",
+    "cuff": "#08090B",
+    "hose": "#08090B",
+    "wrap": "#08090B",
+    "shoes": "#08090B",
+    "hair": "#08090B",
+    "belt": "#08090B",
+    "buckle": "#08090B",
+    "tatter": "#0B0C0F"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.55,
+    "offset_m": 0.012,
+    "blouse_m": 0.03,
+    "sleeve_offset_m": 0.012,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.03,
+    "skirt_base_m": 0.02,
+    "skirt_flare_m": 0.07,
+    "skirt_fold_m": 0.05,
+    "skirt_ragged_m": 0.22,
+    "trunk_smooth": 6,
+    "skirt_cols": 32
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.0,
+    "brow": 0.0,
+    "sockets": 0.0,
+    "age": 0.0
+  },
+  "texture": {
+    "patches": 0,
+    "stains": 0.0,
+    "soot": 0.0,
+    "sweat": 0.0
+  },
+  "slim": {
+    "torso_x": 0.88,
+    "torso_y": 0.9,
+    "arm": 0.78
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.05,
+      "upper_fwd_m": 0.03,
+      "hump_m": 0.0,
+      "head_pitch_deg": 6
+    },
+    "leg_scale": 0.92
+  },
+  "eyes": {
+    "glow": true,
+    "size_m": 0.026,
+    "gap_m": 0.034,
+    "slit": 0.5,
+    "recess_m": -0.008,
+    "colour": "#FF2A14"
+  },
+  "tatters": {
+    "count": 34,
+    "length_m": 0.42,
+    "width_m": 0.075,
+    "colour": "tatter",
+    "kinds": [
+      "hem",
+      "hem",
+      "arm",
+      "shoulder",
+      "hem"
+    ],
+    "seed": 9
+  },
+  "paint": {
+    "skin_mul": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "smoke": {
+      "tone": "#050608",
+      "streak": 0.6
+    },
+    "cloth_sat": 1.0,
+    "cloth_value": 1.0
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "cloth_median_saturation": 0.2206,
+  "cloth_median_value": 0.0789,
+  "files": [
+    "en_demon_albedo.png",
+    "en_demon_rough.png",
+    "en_demon_normal.png"
+  ],
+  "fill_ratio": 0.6831,
+  "filled_texels": 716328,
+  "head": "hair",
+  "id": "en_demon",
+  "mean_albedo_srgb": [
+    0.1618,
+    0.08,
+    0.0699
+  ],
+  "paint": {},
+  "patches": 0,
+  "seed": 59359,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.0513,
+    0.0137,
+    0.0103
+  ],
+  "skin_ratio": 0.6556,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_demon.glb",
+  "style": "tunic"
+}
