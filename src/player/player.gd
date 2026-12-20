@@ -25,6 +25,7 @@ var stamina: PlayerStamina
 var lantern: PlayerLantern
 var combat: PlayerCombat
 var ranged: PlayerRanged
+var bandage_wanted: bool = false      # the bandage key was pressed and not yet answered; kept while the key is down (StateFree)
 var off_hand: OffHand
 var wounds: PlayerWounds
 var ire: PlayerIre
@@ -157,6 +158,10 @@ func _physics_process(delta: float) -> void:
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
 		PlayerRules.max_stamina_factor(tuning, wounds))
+	if cmd.is_pressed(InputActions.BANDAGE) and state_id != PlayerFsm.Id.BANDAGE:
+		bandage_wanted = true
+	elif not cmd.is_held(InputActions.BANDAGE):
+		bandage_wanted = false
 	var may_switch: bool = not ranged.locks_switch()       # the crossbow is winding: no switching (PlayerRanged)
 	if cmd.slot > 0 and may_switch:
 		combat.switch_to(cmd.slot)

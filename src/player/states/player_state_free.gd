@@ -31,11 +31,15 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	player.set_sprinting(wants_sprint and may_sprint)
 
 	# The bandage: hold the key (any wound, one charge each; the hint says why when it cannot).
-	if cmd.is_pressed(InputActions.BANDAGE):
+	# P2-G: a press made while the player was not free (a swing's recover, a stagger, a dodge) is kept for as long as the key stays
+	# down (Player.bandage_wanted), so it is not lost on the frame it was made.
+	if player.bandage_wanted and cmd.is_held(InputActions.BANDAGE):
 		if player.wounds.can_bandage():
 			if player.request_state(PlayerFsm.Id.BANDAGE):
+				player.bandage_wanted = false
 				return PlayerFsm.NO_CHANGE
 		else:
+			player.bandage_wanted = false
 			player.wounds.refuse_bandage()
 
 	# A drawn bow, crossbow or throwing knife takes the attack press and the held block (M2-06).
