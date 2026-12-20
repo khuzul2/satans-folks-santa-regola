@@ -196,19 +196,24 @@ func test_shades_keep_four_metres_from_a_held_flame_on_its_lit_side_and_strike_f
 	var tuning: AmbushTuning = AmbushTuning.load_default()
 	var nearest_lit_side: float = INF
 	var struck_at: int = -1
+	var braved: bool = false
 	for f: int in range(60 * 40):
 		player.feed(PlayerCommand.new())
 		await frames(1)
 		var flame: Vector3 = AmbushLight.flame_position(player)
 		var fwd: Vector3 = -player.global_transform.basis.z
 		for a: CombatActor in shades:
+			var sb: ShadeBrain = a.brain as ShadeBrain
+			if sb.brave_left_s > 0.0:
+				braved = true                     # a shade that has gathered its nerve is not held by the flame (it is held by a lamp)
+				continue
 			var off: Vector3 = a.global_position - player.global_position
 			if absf(rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(off.x, off.z)))) <= tuning.shade_flame_cone_deg - 5.0:
 				nearest_lit_side = minf(nearest_lit_side, a.global_position.distance_to(flame))
 		if struck_at < 0 and Game.state.player.wound_points > 0:
 			struck_at = f
 			break
-	assert_true(nearest_lit_side >= 3.6, "never inside 4 m of the flame on its lit side (%.2f)" % nearest_lit_side)
+	assert_true(nearest_lit_side >= 3.6, "never inside 4 m of the flame on its lit side until it has braved it (%.2f)" % nearest_lit_side)
 	assert_true(struck_at >= 0, "with the lantern held they still strike: from the dark side, behind the player (frame %d)" % struck_at)
 	assert_true(struck_at < 60 * 30, "and within about half a minute (%.1f s)" % (float(struck_at) / 60.0))
 
@@ -289,7 +294,7 @@ func test_the_demon_blinks_of_its_own_accord() -> void:
 
 # --- the Brigands --------------------------------------------------------------------------------------------------
 
-func test_a_brigand_carries_a_torch_guards_and_flees_at_half() -> void:
+func test_a_brigand_carries_a_torch_guards_and_flees_when_badly_hurt() -> void:
 	await make_world(59)
 	_dark_lamps()
 	var b: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
@@ -298,10 +303,10 @@ func test_a_brigand_carries_a_torch_guards_and_flees_at_half() -> void:
 	assert_eq(b.weapon_def.id, &"wpn_club", "a simple weapon")
 	assert_true(b.archetype.guard_range_m > 0.0 and b.archetype.block_chance > 0.0, "it guards")
 	assert_false(b.is_fodder())
-	var h: HitInfo = hit_info(b.actor_def.health * 0.75, 10.0, Enums.BodyPart.TORSO)
+	var h: HitInfo = hit_info(b.actor_def.health * (1.0 - b.archetype.flee_health_frac * 0.5), 10.0, Enums.BodyPart.TORSO)
 	blow(b, h)
 	await frames(2)
-	assert_true(b.health < b.actor_def.health * 0.5, "below half")
+	assert_true(b.health < b.actor_def.health * b.archetype.flee_health_frac, "below its flee line (%.2f of its health)" % b.archetype.flee_health_frac)
 	var ran: bool = await wait_for(func() -> bool: return b.brain.fled, 60 * 3) >= 0
 	assert_true(ran, "it breaks and runs")
 	assert_true(b.is_alive())
