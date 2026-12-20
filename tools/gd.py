@@ -402,8 +402,8 @@ def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_a
     elif background:  # rendering needs a real window (headless has no GPU renderer); keep it off-screen
         argv += ["--position", BACKGROUND_POS]
         user_args = [BACKGROUND_ARG] + list(user_args)
-    if fixed_fps:  # deterministic 1/60 s frames, no wall-clock sync (NOT Engine.time_scale, architecture.md 5.2)
-        argv += ["--fixed-fps", "60", "--disable-vsync"]
+    if fixed_fps:  # deterministic 1/60 s frames (or 1/N s, P3-A: a render rate that is not the physics rate), no wall-clock sync (NOT Engine.time_scale, architecture.md 5.2)
+        argv += ["--fixed-fps", str(fixed_fps) if isinstance(fixed_fps, int) and fixed_fps > 1 else "60", "--disable-vsync"]
     if import_only:
         argv.append("--import")
     if quit_after is not None:
@@ -541,6 +541,10 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
 
 def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
     user = list(extra)
+    fixed = 0
+    for item in list(user):  # P3-A: --fixed-fps=N renders N deterministic frames per second (physics stays at its own rate)
+        if item.startswith("--fixed-fps="):
+            fixed = int(item.split("=", 1)[1])
     if a.out:
         user.insert(0, f"--out={Path(a.out).resolve()}")
     inherited = held_by_parent("capture")
@@ -550,7 +554,7 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
         sys.exit(1)
     try:
         res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user,
-                                                             background=not a.visible),
+                                                             fixed_fps=fixed, background=not a.visible),
                           a.timeout or 300)
     finally:
         if not inherited:
