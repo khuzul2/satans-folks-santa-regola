@@ -353,7 +353,13 @@ func _p2a_crank_only() -> void:
 		return PlayerCommand.new()
 	var rg: FpRig = _player.combat.rig
 	print("[SHOTS] model_pos=%s scale=%s grip_main=%s grip_off=%s bounds=%s off_local=%s" % [str(rg.model.position), str(rg.model.scale), str(rg.grip_main.position), str(rg.grip_off.position), str(rg._mesh_bounds(rg.model)), str(rg.off_grip_local())])
-	await _strip(arg("name", "p2a_crank_try"), crank_cmd, [50, 95], ["fp", "side"])
+	var frames: Array[int] = []
+	for piece: String in arg("at", "50,95").split(","):
+		frames.append(piece.to_int())
+	await _strip(arg("name", "p2a_crank_try"), crank_cmd, frames, ["fp", "side"])
+	for sd: StringName in [&"l", &"r"]:
+		var arm: FpArms.ArmSide = rg.arms.sides[sd]
+		print("[SHOTS] crank arm=%s grip_gap=%.3f clamped=%s palm=%s" % [sd, arm.grip_gap, str(arm.clamped), str(rg.arms.palm_world(sd))])
 
 
 func _have(id: StringName) -> int:

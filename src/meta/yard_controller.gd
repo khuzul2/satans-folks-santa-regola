@@ -87,7 +87,7 @@ func _key(action: StringName) -> String:
 
 func _refresh_hint() -> void:
 	var menu_open: bool = pause_menu != null and pause_menu.is_open()
-	hint_layer.visible = not menu_open and not panel.is_open()
+	hint_layer.visible = not menu_open and not panel.is_open() and not (card != null and card.is_shown())
 
 
 func player() -> Player:
@@ -97,6 +97,8 @@ func player() -> Player:
 
 
 func _process(delta: float) -> void:
+	if hint_layer != null:                       # P2-I: the controls card covers the hint: it waits until the card is put away
+		_refresh_hint()
 	if _restart_left_s >= 0.0:
 		_restart_left_s -= delta
 		if _restart_left_s < 0.0:

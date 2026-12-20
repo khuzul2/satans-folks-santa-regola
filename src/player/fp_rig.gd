@@ -409,7 +409,10 @@ func _pole_world(s: StringName) -> Vector3:
 func _aim_arms() -> void:
 	var tip_dir: Vector3 = anchor.global_transform.basis.y
 	var main_pos: Vector3 = anchor.global_position
-	_aim(DEFAULT_HAND, main_pos, tip_dir, _pole_world(DEFAULT_HAND), 1.0)
+	var main_dir: Vector3 = tip_dir
+	if weapon != null and weapon.move_ids.is_empty() and weapon.id == &"wpn_crossbow":
+		main_dir = -anchor.global_transform.basis.z       # P2-I: the fist closes round the stock, which runs along the bolt: the thumb lies along it, not up in the air
+	_aim(DEFAULT_HAND, main_pos, main_dir, _pole_world(DEFAULT_HAND), 1.0)
 	if weapon != null and weapon.hands >= 2 and grip_off != null:
 		var off_pos: Vector3 = anchor.global_transform * off_grip_local()
 		var off_dir: Vector3 = tip_dir

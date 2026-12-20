@@ -21,11 +21,12 @@ const RULE_COLOR: Color = Color(0.42, 0.37, 0.29, 1.0)
 const DIM: Color = Color(0.0, 0.0, 0.0, 0.7)
 const TITLE_SIZE: int = 60
 const BUTTON_WIDTH: float = 400.0
+const MARGIN_PX: int = 90
 
 var root: Control
 var title: Label
 var status: Label
-var fights_page: VBoxContainer
+var fights_page: GridContainer
 var arm_page: HBoxContainer
 var fight_buttons: Dictionary[StringName, Button] = {}
 var ambush_button: Button                    # the night ambushes (M2-18, P2-D) are listed after the fights: the Struck first
@@ -71,9 +72,15 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
+	var margin: MarginContainer = MarginContainer.new()     # P2-I: the panel keeps clear of the screen edges
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, MARGIN_PX)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(margin)
 	var center: CenterContainer = CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
+	margin.add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
 	center.add_child(panel)
 	var box: VBoxContainer = VBoxContainer.new()
@@ -98,8 +105,10 @@ func _ready() -> void:
 
 
 func _build_fights(box: VBoxContainer) -> void:
-	fights_page = VBoxContainer.new()
-	fights_page.add_theme_constant_override(&"separation", 8)
+	fights_page = GridContainer.new()      # P2-I: two columns: fourteen buttons in one column filled the whole 1080 px
+	fights_page.columns = 2
+	fights_page.add_theme_constant_override(&"h_separation", 12)
+	fights_page.add_theme_constant_override(&"v_separation", 8)
 	box.add_child(fights_page)
 	for id: StringName in YardFights.FIGHTS:
 		fight_buttons[id] = _button(fights_page, YardFights.NAME_KEYS[id], _on_fight.bind(id))

@@ -19,7 +19,7 @@
     ]
   },
   "budget_triangles": 20000,
-  "bytes": 748344,
+  "bytes": 752496,
   "file": "assets/forged/fp_arms/fp_arms.glb",
   "hand_scale_assumed": 0.69,
   "humanoid": true,
@@ -40,6 +40,6 @@
     "size": 1024,
     "uv_coverage": 0.498
   },
-  "triangles": 18704,
+  "triangles": 18816,
   "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body; hand vertices are pre-divided by the game's hand_scale bone scale (see header)"
 }
