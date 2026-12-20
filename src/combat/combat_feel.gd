@@ -53,7 +53,7 @@ extends Resource
 @export var wall_kick_frac: float = 0.9
 @export var wall_bounce_s: float = 0.16           # the weapon eases from where it struck back into the recovery
 @export var wall_back_frac: float = 0.55          # the recovery resumes at this share of its length
-@export var attack_pitch_comp: float = 0.8         # a blow with the view tipped down is turned back up by this share of the pitch (it reaches a belly, not the floor)
+@export var attack_pitch_comp: float = 0.08         # a blow with the view tipped down is turned back up by this share of the pitch (it reaches a belly, not the floor)
 @export var wall_depth_max_m: float = 0.5          # the weapon is brought out of the wall by how deep its blade went, at the most this
 @export var wall_back_m: float = 0.04             # the bounce starts this far back from the contact
 @export var wall_pull_max_m: float = 0.4          # most the weapon is drawn back toward the body when pressed to a wall
