@@ -65,14 +65,15 @@ extends Resource
 @export_group("Arms")
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
-@export var hand_scale: float = 0.75              # the hand bones' scale: the library hand is 0.26 m at arms_scale, a real one 0.19 m
+@export var hand_scale: float = 0.69              # the hand bones' scale: the forged hand is built for it: 0.19 m at arms_scale (forge_fp_hands.py HAND_SCALE)
 @export var palm_offset: float = 0.09             # wrist to palm centre along the forearm, in model metres
 @export var palm_depth: float = 0.02            # the handle lies this far into the palm from its centre, in model metres
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
 @export var finger_curl_rad: float = 4.0         # total curl of the four fingers round a handle
-@export var thumb_curl_rad: float = 1.5
+@export var thumb_curl_rad: float = 2.0
+@export var thumb_swing_rad: float = 0.5          # the thumb first swings across the palm about its normal, then curls: it folds against the handle, not out sideways (P2-F)
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
 @export var lantern_grip: Vector3 = Vector3(0.0, 0.083, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
