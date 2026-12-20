@@ -43,6 +43,9 @@ func _build_scene() -> void:
 	_player.off_hand.grant(OffHand.Kind.WARD)
 	_player.off_hand.grant(OffHand.Kind.SHIELD)
 	_step(50)
+	if arg("vm", "0") == "0":     # P3-G: the close-ups are shot by a side camera: the viewmodel projection belongs to the player's own view only
+		_player.combat.rig.viewmodel_params = Vector4.ZERO
+		_player.combat.rig.mark_viewmodel(_player.camera)
 	if arg("curl0", "") != "":
 		_player.combat.rig.feel.finger_curl_rad = 0.0
 		_player.combat.rig.feel.thumb_curl_rad = 0.0

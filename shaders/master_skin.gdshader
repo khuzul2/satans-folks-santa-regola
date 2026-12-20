@@ -13,6 +13,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
+#include "res://shaders/inc/viewmodel.gdshaderinc"
 
 global uniform float g_wetness;
 
@@ -85,6 +86,11 @@ void vertex() {
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (vm_params.x > 0.0) {
+		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	}
 }
 
 float luma3(vec3 c) {

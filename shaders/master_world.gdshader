@@ -6,6 +6,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
+#include "res://shaders/inc/viewmodel.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
@@ -123,6 +124,11 @@ void vertex() {
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
 	UV = UV * uv_scale.xy + uv_offset.xy;
+	if (vm_params.x > 0.0) {
+		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+	} else {
+		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	}
 }
 
 // Triplanar sample of a sampler. dx, dy are derivatives of p computed in uniform control flow by the caller.
@@ -621,7 +627,25 @@ void fragment() {
 	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
 	// water by day: the overcast sky and a hint of the tree line in the puddle, strongest at grazing view; night keeps the dark water
 	vec3 sky_puddle = vec3(0.016, 0.019, 0.022) * puddle * day_k * (0.35 + 0.65 * graze) * (0.8 + 0.4 * nz_value(v_world_pos.xz * 1.3));
-	EMISSION = emission_color * emission_energy + sheen + sky_puddle;
+	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
+	// pass a soft studio sky, a bright band along the horizon and a dark floor, is reflected by whatever is metal.
+	vec3 vm_env = vec3(0.0);
+	if (vm_params.x > 0.0 && metallic > 0.03) {
+		vec3 rv = reflect(-normalize(VIEW), normalize(NORMAL));
+		// A forged plate is flat: its reflection would be one colour. Brushed, slightly dished steel: the lookup drifts along the piece and with the grain.
+		float along = v_obj_pos.y * 5.0 + nz_value(v_obj_pos.xz * 28.0) * 2.4;
+		float grain = nz_value(vec2(v_obj_pos.x * 90.0, v_obj_pos.y * 7.0 + v_obj_pos.z * 90.0)) - 0.5;
+		float up = rv.y + 0.85 * sin(along) + 0.8 * grain;
+		float side = rv.x + 0.3 * cos(along * 0.7 + v_obj_pos.x * 60.0);
+		float sky = smoothstep(-0.55, 0.85, up);
+		float band = exp(-pow((up - 0.15) * 3.0, 2.0)) * (0.5 + 0.5 * smoothstep(-0.6, 0.6, side));
+		float dark_k = smoothstep(0.05, -0.8, up);
+		vec3 hi = mix(vec3(1.0, 0.76, 0.52), vec3(0.86, 0.92, 1.0), day_k);
+		vec3 lo = mix(vec3(0.38, 0.45, 0.58), vec3(0.50, 0.55, 0.62), day_k);
+		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
+		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32));
+	}
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);

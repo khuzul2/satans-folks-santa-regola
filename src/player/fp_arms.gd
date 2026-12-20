@@ -10,7 +10,11 @@ extends Node3D
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-const FINGER_WEIGHT: Array[float] = [0.30, 0.40, 0.30]
+const FINGER_WEIGHT: Array[float] = [0.26, 0.40, 0.34]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
+const THUMB_WEIGHT: Array[float] = [0.10, 0.42, 0.48]     # the thumb's base joint turns the whole thumb: most of the curl is in its two joints, so that the tip wraps and does not stand up
+## A little fan and a little difference in curl between the fingers: parallel, equally curled fingers read as a mannequin. Index, middle, ring, little.
+const FINGER_SPLAY: Array[float] = [-0.03, 0.0, 0.03, 0.07]       # radians about the palm normal at the knuckle
+const FINGER_JITTER: Array[float] = [0.97, 1.02, 1.0, 1.04]
 ## The ring and little finger sit lower on the arch of the knuckles: they close less: the arch of the knuckles brings them nearer the handle.
 const FINGER_CURL_MULT: Array[float] = [1.0, 1.0, 0.9, 0.8, 1.0]
 
@@ -47,7 +51,7 @@ const SKIN_TINT: Color = Color(0.56, 0.42, 0.30)          # P3-A: a weathered la
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 1.7                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
-const WOOL_TINT: Color = Color(0.44, 0.31, 0.20)        # dark undyed wool, art-direction.md 5.5
+const WOOL_TINT: Color = Color(0.62, 0.42, 0.24)        # dark undyed wool, art-direction.md 5.5
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
 const SURFACE_SKIN: int = 0
 const SURFACE_SLEEVE: int = 1
@@ -110,6 +114,8 @@ func _sleeve_material() -> ShaderMaterial:
 	m.set_shader_parameter(&"triplanar_object_space", false)
 	m.set_shader_parameter(&"normal_scale", 0.85)                   # a weave seen from ten centimetres: worn wool with a visible grain
 	m.set_shader_parameter(&"macro_variation", 0.3)
+	m.set_shader_parameter(&"saturation", 1.35)                      # P3-G: the project wool is a desaturated slate: by day the sleeve read as grey cloth; undyed wool is brown
+	m.set_shader_parameter(&"grime_amount", 0.35)
 	return m
 
 
@@ -254,10 +260,12 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 			var bone: int = chain[k]
 			var rest: Transform3D = skeleton.get_bone_global_rest(bone)
 			var follow: Transform3D = delta * rest
-			var angle: float = -a.palm_sign * total * curl * FINGER_WEIGHT[k]
+			var angle: float = -a.palm_sign * total * curl * (THUMB_WEIGHT[k] if ci == a.thumb_chain else FINGER_WEIGHT[k] * FINGER_JITTER[ci])
 			var swing: Basis = Basis.IDENTITY
 			if ci == a.thumb_chain and k == 0:
 				swing = Basis(p_d, -a.palm_sign * feel.thumb_swing_rad * curl)     # across the palm first, then round the handle
+			elif ci != a.thumb_chain and k == 0:
+				swing = Basis(p_d, -a.palm_sign * FINGER_SPLAY[ci] * curl)
 			var now: Transform3D = Transform3D(Basis(g_d, angle) * swing * follow.basis, follow.origin)
 			_set_global(bone, parent_new, now)
 			delta = now * rest.affine_inverse()
