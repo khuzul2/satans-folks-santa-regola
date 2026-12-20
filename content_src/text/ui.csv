@@ -79,3 +79,15 @@ BANDAGE_UNHURT,Nothing to bind.
 BANDAGE_TONIGHT,A deep wound has been bound tonight already.
 BANDAGES_LEFT,Bandages
 IRE_ACTIVE,Ire
+WOUND_UNHURT,Unhurt
+WOUND_GLANCING,Glancing wound
+WOUND_MINOR,Minor wound
+WOUND_MAJOR,Major wound
+WOUND_GRIEVOUS,Grievous wound
+WOUND_DEAD,Dead
+WOUND_FX_GLANCING,"A graze. It closes by itself while you stay out of the fight."
+WOUND_FX_MINOR,"Your breath comes slower. Blood drips behind you."
+WOUND_FX_MAJOR,"Weaker and slower: less stamina, shorter strides. A blood trail follows you."
+WOUND_FX_GRIEVOUS,"You cannot run and walk at half pace. You bleed out in %d s unless you bind it."
+WOUND_BIND,"Hold [%s] %d s: bind the wound, one point less"
+WOUND_BIND_GRIEVOUS,"Hold [%s] %d s: stop bleeding, to Major"
