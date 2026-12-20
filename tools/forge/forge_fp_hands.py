@@ -37,10 +37,10 @@ import fp_hands_paint as paint  # noqa: E402
 SOURCE = "quaternius-universal-base-characters/superhero-male-full-body_rigged"
 MPFB_MODULE = "bl_ext.user_default.mpfb"
 HAND_SCALE = 0.69                 # must equal CombatFeel.hand_scale (asserted by tests/unit/forge/test_held_items.gd)
-FOREARM_SCALE = 0.84              # MPFB metres to skeleton metres across the forearm: sturdy, 1.25 viewmodel scale makes it 1.1x a real arm
+FOREARM_SCALE = 0.95              # MPFB metres to skeleton metres across the forearm: sturdy, 1.25 viewmodel scale makes it 1.1x a real arm
 HAND_FIT_JOINT = "middle"         # fingers are fitted so that this finger's knuckle and tip land on the library's
 SKIN_CUT_FRAC = 0.28              # skin starts this far down the forearm (inside the sleeve)
-SLEEVE_END_FRAC = 0.66            # the cuff ends this far down the forearm: "mid-forearm"
+SLEEVE_END_FRAC = 0.76            # the cuff ends this far down the forearm: "mid-forearm"
 SLEEVE_START_BEHIND = 0.015       # skeleton metres behind the elbow joint
 SLEEVE_RINGS = 22
 SLEEVE_UPPER_RINGS = 12
@@ -341,8 +341,8 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     verts = []
     uvs_cyl = []
     profile = []                       # (t, extra radius, ring index into skin_rad, inner flag)
-    cuff_roll = 0.010
-    wall = 0.0022                      # wool thickness plus slack over the skin, skeleton metres
+    cuff_roll = 0.012
+    wall = 0.0028                      # wool thickness plus slack over the skin, skeleton metres
     n_main = SLEEVE_RINGS + SLEEVE_UPPER_RINGS
     for ri in range(n_main):
         profile.append((ring_t[ri], wall, ri))
@@ -350,7 +350,7 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     last = n_main - 1
     for k in range(1, 7):
         a = math.pi * k / 6.0
-        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + cuff_roll * (1.0 - math.cos(a)) * 0.5 + 0.006 * math.sin(a), last))
+        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + 0.0045 * math.sin(a), last))
     # the inside wall comes back along the skin for a centimetre
     for k in range(1, 4):
         profile.append((ring_t[last] - 0.02 * k / 3.0, wall * 0.35, last))
@@ -360,7 +360,7 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
         along_frac = min(1.0, max(0.0, (t - t_start) / (t_end - t_start)))
         for si in range(bins):
             a = -math.pi + 2 * math.pi * (si + 0.5) / bins
-            base = skin_rad[ri, si] * 0.93
+            base = skin_rad[ri, si] * 1.14
             # folds are always outward of the skin: slack cloth, a long slow crumple that does not read as teeth
             fold = 0.0018 * (0.5 + 0.5 * math.sin(a * 3 + phase[0] + 9.0 * t)) + 0.0012 * (0.5 + 0.5 * math.sin(a * 2 - phase[1] - 13.0 * t))
             sag = 0.0018 * (0.5 + 0.5 * math.sin(a + phase[3]))
@@ -510,7 +510,7 @@ def build_final(skin_l: dict, sleeve_l: dict, lh: dict[str, Vector], hs: float) 
         for fi, f in enumerate(part["faces"]):
             idx = tuple(base + v for v in f)
             uvs = part["loop_uv"][fi]
-            if mirror:
+            if mirror != (material == 1):                          # build_sleeve winds the sleeve inside out: flip it, and the mirror flips every part once more
                 idx = idx[::-1]
                 uvs = uvs[::-1]
             faces.append(idx)

@@ -184,9 +184,9 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
             jd = (P - jp) @ axu
             envelope = np.exp(-(jd / 0.0055) ** 2) * on_finger
             lines = np.zeros(len(P))
-            for oi, off in enumerate((-0.0042, -0.0015, 0.0012, 0.0038)):
+            for oi, off in enumerate((-0.0018, 0.0020)):
                 wob = (vnoise(P, 260.0, rng_seed + 70 + oi + 7 * ji) - 0.5) * 0.0016
-                lines = np.maximum(lines, np.exp(-((jd - off + wob) / 0.00055) ** 2) * (0.55 + 0.45 * vnoise(P, 140.0, rng_seed + 90 + oi)))
+                lines = np.maximum(lines, np.exp(-((jd - off + wob) / 0.0011) ** 2) * (0.55 + 0.45 * vnoise(P, 140.0, rng_seed + 90 + oi)))
             wr += envelope * lines * (0.55 if ji == 0 else 1.0)               # the knuckle (first joint) is smoother
         tip = _smooth(ax_len * 0.72, ax_len * 0.98, along) * on_finger
         tip_w = np.maximum(tip_w, tip)
@@ -237,7 +237,7 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
         palm_lines = np.maximum(palm_lines, np.exp(-(d / 0.0016) ** 2) * palmar * (1 - forearm))
     crease = np.clip(wr + palm_lines * 0.9, 0.0, 1.0)
     grime_n = fbm(P + 5.0, 55.0, rng_seed + 51, 4)
-    grime = np.clip(_smooth(0.45, 0.8, grime_n) * 0.55 + crease * 0.65 + tip_w * 0.25 + (1 - dorsal) * 0.08, 0.0, 1.0)
+    grime = np.clip(_smooth(0.45, 0.8, grime_n) * 0.55 + crease * 0.35 + tip_w * 0.25 + (1 - dorsal) * 0.08, 0.0, 1.0)
     # scuffed grey-black soot smudge on the back of the hand and near the wrist
     soot = _smooth(0.6, 0.85, fbm(P + 11.0, 22.0, rng_seed + 53, 3)) * dorsal * 0.5
     dirt_col = np.array([0.26, 0.19, 0.14])
@@ -270,10 +270,10 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
     col = np.clip(col, 0.02, 0.95)
 
     # --- height (normal map): pores, creases, veins, nail plates, scars, pad softness
-    h = (pores - 0.5) * 0.10 + (grain - 0.5) * 0.05 + (n_mid - 0.5) * 0.10
-    h -= wr * 0.85
-    h -= palm_lines * 0.9
-    h += veins * 0.35
+    h = (pores - 0.5) * 0.03 + (grain - 0.5) * 0.02 + (n_mid - 0.5) * 0.06
+    h -= wr * 0.35
+    h -= palm_lines * 0.4
+    h += veins * 0.05
     h -= scars * 0.5
     h += nail * 0.35 + rim * 0.2
     h += ruddy_knuckle * dorsal * 0.35
@@ -291,8 +291,10 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
 
     alb_img = dilate(to_img(col, 3), valid)
     h_img = dilate(to_img(h, 1)[..., 0], valid)
+    for _ in range(2):
+        h_img = (h_img + np.roll(h_img, 1, 0) + np.roll(h_img, -1, 0) + np.roll(h_img, 1, 1) + np.roll(h_img, -1, 1)) / 5.0
     gy, gx = np.gradient(h_img)
-    strength = 16.0
+    strength = 9.0
     nx, ny = -gx * strength, -gy * strength                                 # height gradient, V up (OpenGL convention, as Godot reads it)
     nz = np.ones_like(nx)
     ln = np.sqrt(nx * nx + ny * ny + nz * nz)

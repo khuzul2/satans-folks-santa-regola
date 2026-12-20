@@ -45,6 +45,14 @@ func _build_scene() -> void:
 		_player.combat.rig.feel.thumb_swing_rad = arg("swing", "").to_float()
 	if arg("tcurl", "") != "":
 		_player.combat.rig.feel.thumb_curl_rad = arg("tcurl", "").to_float()
+	if arg("diag", "") != "":
+		var m0: StandardMaterial3D = StandardMaterial3D.new()
+		m0.albedo_color = Color(0.1, 0.3, 1.0)
+		var m1: StandardMaterial3D = StandardMaterial3D.new()
+		m1.albedo_color = Color(1.0, 0.2, 0.1)
+		m1.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_player.combat.rig.arms.mesh.set_surface_override_material(0, m0)
+		_player.combat.rig.arms.mesh.set_surface_override_material(1, m1)
 	_step(50)
 	if arg("curl0", "") != "":
 		_player.combat.rig.feel.finger_curl_rad = 0.0
