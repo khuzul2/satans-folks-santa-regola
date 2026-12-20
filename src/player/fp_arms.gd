@@ -59,6 +59,7 @@ var sleeves: Dictionary = {}     # side -> [upper MeshInstance3D, lower MeshInst
 var feel: CombatFeel
 var sides: Dictionary[StringName, ArmSide] = {}
 var _shoulder_mid_skel: Vector3 = Vector3.ZERO
+var freeze_sleeves: bool = false   # set while the rig re-aims the hands between two physics ticks: the sleeves are nodes the engine interpolates itself
 
 
 func setup(c: CombatFeel) -> void:
@@ -227,6 +228,8 @@ func _build_knuckles(a: ArmSide) -> void:
 
 
 func _place_sleeves(s: StringName, a: ArmSide) -> void:
+	if freeze_sleeves:
+		return
 	var parts: Array[MeshInstance3D] = []
 	var raw: Array = sleeves[s]
 	parts.assign(raw)

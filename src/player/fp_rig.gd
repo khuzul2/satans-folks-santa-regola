@@ -50,6 +50,20 @@ var weapon_fill: OmniLight3D
 var wall_pull_on: bool = true
 var wall_pull: float = 0.0          # 0..1 of the most the weapon is drawn back (smoothed)
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
+## P2-G: the engine interpolates the weapon (a node) between two physics ticks, but a bone pose set in the tick is not interpolated: at a
+## render frame between two ticks the weapon would be up to a tick of swing ahead of the hand (the hand opened off the haft of the axe and the
+## sword in the playtest). Every aim request of the tick is kept with the one before it, and each render frame the hands are put on the
+## request interpolated by the fraction the engine uses (the sleeves stay as the tick placed them: they are nodes, and are interpolated).
+class AimRequest:
+	var side: StringName = &"r"
+	var grip: Vector3 = Vector3.ZERO
+	var handle: Vector3 = Vector3.UP
+	var pole: Vector3 = Vector3.ZERO
+	var curl: float = 1.0
+
+var interpolate_bones: bool = true
+var _req_prev: Array[AimRequest] = []
+var _req_cur: Array[AimRequest] = []
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
 var _idle_pose: Transform3D = Transform3D.IDENTITY
@@ -235,7 +249,56 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_fit_reach(tf)
+	_req_prev = _req_cur
+	_req_cur = []
 	_aim_arms()
+	if delta <= 0.0 or _req_prev.is_empty():
+		_req_prev = _req_cur
+
+
+func _process(_delta: float) -> void:
+	if interpolate_bones and weapon != null and is_physics_interpolated_and_enabled():
+		blend_hands(Engine.get_physics_interpolation_fraction())
+
+
+## The hands `fraction` of the way from the previous tick's aim to this tick's (what the renderer does to the weapon node).
+func blend_hands(fraction: float) -> void:
+	if _req_prev.size() != _req_cur.size() or _req_cur.is_empty():
+		return
+	var f: float = clampf(fraction, 0.0, 1.0)
+	arms.freeze_sleeves = true
+	for i: int in range(_req_cur.size()):
+		var a: AimRequest = _req_prev[i]
+		var b: AimRequest = _req_cur[i]
+		if a.side != b.side:
+			continue
+		var handle: Vector3 = a.handle.lerp(b.handle, f)
+		arms.aim(b.side, a.grip.lerp(b.grip, f), handle.normalized() if handle.length() > 0.001 else b.handle, a.pole.lerp(b.pole, f), lerpf(a.curl, b.curl, f))
+	arms.freeze_sleeves = false
+
+
+## Where the engine draws the weapon's grip `fraction` of the way between the last two ticks (world space).
+func grip_at(fraction: float) -> Vector3:
+	if _req_cur.is_empty() or _req_prev.size() != _req_cur.size():
+		return anchor.global_position
+	return _req_prev[0].grip.lerp(_req_cur[0].grip, clampf(fraction, 0.0, 1.0))
+
+
+## The hands as the last tick put them (tests read them there).
+func restore_tick_hands() -> void:
+	blend_hands(1.0)
+
+
+## Puts a hand on a grip and remembers the request for the render frames between ticks.
+func _aim(side: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: float) -> void:
+	var r: AimRequest = AimRequest.new()
+	r.side = side
+	r.grip = grip
+	r.handle = handle
+	r.pole = pole
+	r.curl = curl
+	_req_cur.append(r)
+	arms.aim(side, grip, handle, pole, curl)
 
 
 ## Draws the weapon back from a wall it would poke into: three rays from the eye to the grip, the middle and the tip of the blade
@@ -336,7 +399,7 @@ func _pole_world(s: StringName) -> Vector3:
 func _aim_arms() -> void:
 	var tip_dir: Vector3 = anchor.global_transform.basis.y
 	var main_pos: Vector3 = anchor.global_position
-	arms.aim(DEFAULT_HAND, main_pos, tip_dir, _pole_world(DEFAULT_HAND), 1.0)
+	_aim(DEFAULT_HAND, main_pos, tip_dir, _pole_world(DEFAULT_HAND), 1.0)
 	if weapon != null and weapon.hands >= 2 and grip_off != null:
 		var off_pos: Vector3 = anchor.global_transform * off_grip_local()
 		var off_dir: Vector3 = tip_dir
@@ -344,20 +407,20 @@ func _aim_arms() -> void:
 			off_dir = -anchor.global_transform.basis.z       # the left fist closes round the fore-end, which runs along the bolt
 			if crank_w > 0.0:                                 # the winding handle turns on an axle across the stock
 				off_dir = off_dir.lerp(anchor.global_transform.basis.x, crank_w).normalized()
-		arms.aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
+		_aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
-		arms.aim(OFF_HAND, off_item.global_position + global_transform.basis * off_item_grip, global_transform.basis.y,
+		_aim(OFF_HAND, off_item.global_position + global_transform.basis * off_item_grip, global_transform.basis.y,
 			_pole_world(OFF_HAND), 0.85)
 		return
 	if lantern != null and lantern.is_inside_tree():
 		var torch: bool = lantern.kind == PlayerLantern.KIND_TORCH
 		var grip: Vector3 = feel.torch_grip if torch else feel.lantern_grip
 		var handle: Vector3 = lantern.global_transform.basis * (feel.torch_handle_dir if torch else feel.lantern_handle_dir)   # the bail swings with the lantern
-		arms.aim(OFF_HAND, lantern.global_transform * grip, handle.normalized(), _pole_world(OFF_HAND), 1.0 if not torch else 0.9)
+		_aim(OFF_HAND, lantern.global_transform * grip, handle.normalized(), _pole_world(OFF_HAND), 1.0 if not torch else 0.9)
 		return
 	var rest: Vector3 = global_transform * feel.rest_hand_left
-	arms.aim(OFF_HAND, rest, global_transform.basis * Vector3(-0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)
+	_aim(OFF_HAND, rest, global_transform.basis * Vector3(-0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)
 
 
 ## World-space frame of the blade box (grip frame of the weapon).
