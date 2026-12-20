@@ -148,11 +148,10 @@ func _blink_to(ground: Vector3) -> void:
 	if t != null:
 		actor.turn_toward(t.global_position, 1.0, 100.0)
 	Audio.play_cue(&"ambush_blink", ground + Vector3.UP * 1.5)
-	if actor.eyes != null:
-		actor.eyes.set_open(false)
-		actor.get_tree().create_timer(0.18).timeout.connect(_reopen_eyes)
+	actor.set_eyes_open(false)
+	actor.get_tree().create_timer(0.18).timeout.connect(_reopen_eyes)
 
 
 func _reopen_eyes() -> void:
-	if is_instance_valid(actor) and actor.eyes != null:
-		actor.eyes.set_open(true)
+	if is_instance_valid(actor) and actor.body != CombatActor.Body.DEAD:
+		actor.set_eyes_open(true)

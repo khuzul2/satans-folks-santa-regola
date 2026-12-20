@@ -286,3 +286,16 @@ func test_the_yard_arms_with_a_stock_and_rest_refills_it() -> void:
 	assert_eq(_have(&"itm_arrow"), CombatArena.AMMO[&"itm_arrow"])
 	assert_eq(_have(&"itm_bolt"), CombatArena.AMMO[&"itm_bolt"])
 	assert_eq(_have(&"itm_throwing_knife"), CombatArena.AMMO[&"itm_throwing_knife"])
+
+
+## P2-G: a bolt laid in the crossbow must not add itself to the arrow or knife count after a weapon switch.
+func test_a_laid_bolt_is_counted_only_for_the_crossbow() -> void:
+	await _setup_player(CROSSBOW_SLOT)
+	_p.ranged.loaded = true
+	assert_eq(_p.ranged.ammo_shown(), _have(&"itm_bolt") + 1, "a laid bolt shows with the crossbow")
+	_p.combat.equip_slot(BOW_SLOT)
+	_step(3)
+	assert_eq(_p.ranged.ammo_shown(), _have(&"itm_arrow"), "the bow shows only its arrows")
+	_p.combat.equip_slot(KNIFE_SLOT)
+	_step(3)
+	assert_eq(_p.ranged.ammo_shown(), _have(&"itm_throwing_knife"), "the knives show only their count")

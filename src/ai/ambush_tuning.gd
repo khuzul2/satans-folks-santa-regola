@@ -55,6 +55,8 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Types")
 @export var types: Array[AmbushType] = []
 @export var shade_flame_hold_m: float = 4.0          # shades never come this close to a held flame
+@export var shade_flame_cone_deg: float = 110.0      # the 4 m ring holds only on the lit side of a held flame: this far either side of where the player looks...
+@export var shade_flame_back_m: float = 0.6          # ...behind that the dark side comes to within this of the flame, so a shade can strike from there
 @export var shade_lamp_margin_m: float = 0.0         # ...nor inside a lamp's light plus this much
 @export var shade_blink_cone_deg: float = 28.0       # a held light turned on a shade within this angle...
 @export var shade_blink_range_m: float = 11.0        # ...and this far, for blink_after_s, makes it blink elsewhere

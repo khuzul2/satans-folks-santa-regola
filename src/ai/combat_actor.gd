@@ -88,7 +88,9 @@ var _last_floor: Vector3 = Vector3.INF
 var _wears_forged: bool = false
 var revives_used: int = 0                  # the Revived: times it has got up again
 var rises_made: int = 0                    # ...and times it came up out of the ground or off the floor
-var eyes: EyePair                          # the shades' glowing eyes
+var eyes: EyePair                          # the shades' glowing eyes, only when the body has none of its own (see _find_model_eyes)
+var _eyes_on: bool = true
+var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
@@ -137,7 +139,9 @@ func _ready() -> void:
 		_build_animator()
 		_mount_weapon()
 		_mount_torch()
-	_mount_eyes()
+	_find_model_eyes()
+	if _eye_meshes.is_empty():
+		_mount_eyes()
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
 	brain = _make_brain()
 	brain.setup(self)
@@ -285,6 +289,54 @@ func _mount_weapon() -> void:
 	weapon_node.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(archetype.hand_rotation_deg.x),
 			deg_to_rad(archetype.hand_rotation_deg.y), deg_to_rad(archetype.hand_rotation_deg.z))), archetype.hand_offset)
 	attach.add_child(weapon_node)
+
+
+const EYE_SHADER: String = "res://content/actors/eye_glow.gdshader"
+static var _eye_shader: Shader = null
+
+
+## A forged shade or demon carries its own eyes (the "_eyes" surface of its body). They are lit by a shader that follows the head and the
+## life of the body, and no second pair is mounted over them (P2-G: two pairs of eyes).
+func _find_model_eyes() -> void:
+	_eye_meshes.clear()
+	if archetype.eye_glow.a <= 0.0 or model_root == null:
+		return
+	if _eye_shader == null:
+		_eye_shader = load(EYE_SHADER) as Shader
+	for node: Node in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var base: Material = mi.mesh.surface_get_material(s)
+			if base == null or not base.resource_name.ends_with("_eyes"):
+				continue
+			var mat: ShaderMaterial = ShaderMaterial.new()
+			mat.shader = _eye_shader
+			mat.set_shader_parameter(&"glow", archetype.eye_glow)
+			mat.set_shader_parameter(&"head_mask", DismemberRules.bit(DismemberRules.HEAD) | DismemberRules.bit(DismemberRules.TORSO))
+			mi.set_surface_override_material(s, mat)
+			if not _eye_meshes.has(mi):
+				_eye_meshes.append(mi)
+
+
+## Eyes lit or dark: a blink, and the end of the body (the shade's eyes go out with it).
+func set_eyes_open(open: bool) -> void:
+	_eyes_on = open
+	if eyes != null:
+		eyes.set_open(open)
+	for mi: MeshInstance3D in _eye_meshes:
+		if is_instance_valid(mi):
+			mi.set_instance_shader_parameter(&"eye_level", 1.0 if open else 0.0)
+
+
+## True while some eye of this body is lit (a pair mounted, or the model's own, not put out).
+func eyes_lit() -> bool:
+	if eyes != null:
+		return eyes.open
+	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
+	var headless: bool = cutter != null and (cutter.severed_mask & DismemberRules.bit(DismemberRules.HEAD)) != 0
+	return not _eye_meshes.is_empty() and _eyes_on and not headless
 
 
 ## The shades' pair of glowing eyes, on the head (the actor's root at the eye height; it does not follow the head bone).
@@ -919,6 +971,7 @@ func die(info: HitInfo) -> void:
 	body = Body.DEAD
 	blocking = false
 	health = 0.0
+	set_eyes_open(false)
 	brain.on_death()
 	ActorZones.set_enabled(zones, false)
 	collision_layer = 0

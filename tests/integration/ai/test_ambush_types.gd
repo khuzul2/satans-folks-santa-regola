@@ -186,24 +186,73 @@ func test_shades_never_enter_a_lamps_light() -> void:
 	assert_true(reached, "with the lamp out they come in")
 
 
-func test_shades_keep_four_metres_from_a_held_flame_and_a_dark_player_is_theirs() -> void:
+func test_shades_keep_four_metres_from_a_held_flame_on_its_lit_side_and_strike_from_the_dark_side() -> void:
 	await make_world(56)
 	_dark_lamps()
 	_lantern_on()
 	var shades: Array[CombatActor] = []
 	for i: int in range(4):
 		shades.append(spawn(&"en_shade", Vector3(cos(float(i) * 1.6) * 10.0, 0.05, sin(float(i) * 1.6) * 10.0), true))
-	var nearest: float = INF
-	for f: int in range(60 * 12):
+	var tuning: AmbushTuning = AmbushTuning.load_default()
+	var nearest_lit_side: float = INF
+	var struck_at: int = -1
+	for f: int in range(60 * 40):
 		player.feed(PlayerCommand.new())
 		await frames(1)
 		var flame: Vector3 = AmbushLight.flame_position(player)
+		var fwd: Vector3 = -player.global_transform.basis.z
 		for a: CombatActor in shades:
-			nearest = minf(nearest, a.global_position.distance_to(flame))
-	assert_true(nearest >= 3.6, "never inside 4 m of the flame (%.2f)" % nearest)
-	player.set_lantern_lit(false)
-	var struck: bool = await wait_for(func() -> bool: return Game.state.player.wound_points > 0, 60 * 20) >= 0
-	assert_true(struck, "the flame put out, they strike")
+			var off: Vector3 = a.global_position - player.global_position
+			if absf(rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(off.x, off.z)))) <= tuning.shade_flame_cone_deg - 5.0:
+				nearest_lit_side = minf(nearest_lit_side, a.global_position.distance_to(flame))
+		if struck_at < 0 and Game.state.player.wound_points > 0:
+			struck_at = f
+			break
+	assert_true(nearest_lit_side >= 3.6, "never inside 4 m of the flame on its lit side (%.2f)" % nearest_lit_side)
+	assert_true(struck_at >= 0, "with the lantern held they still strike: from the dark side, behind the player (frame %d)" % struck_at)
+	assert_true(struck_at < 60 * 30, "and within about half a minute (%.1f s)" % (float(struck_at) / 60.0))
+
+
+func test_a_fixed_lamp_still_keeps_shades_out_while_a_lantern_is_held() -> void:
+	await make_world(61)
+	_dark_lamps()
+	_lantern_on()
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.omni_range = 6.0
+	lamp.light_energy = 2.0
+	lamp.add_to_group(GroupNames.LAMP)
+	arena.add_child(lamp)
+	lamp.global_position = player.global_position + Vector3(0.0, 1.5, 0.0)
+	var shade: CombatActor = spawn(&"en_shade", Vector3(0.0, 0.05, 11.0), true)
+	var nearest: float = INF
+	for f: int in range(60 * 10):
+		player.feed(PlayerCommand.new())
+		await frames(1)
+		nearest = minf(nearest, shade.global_position.distance_to(player.global_position))
+	assert_true(nearest >= 5.0, "a lamp's light still holds them off (%.1f m)" % nearest)
+
+
+func test_the_eyes_of_a_shade_are_its_own_and_go_out_with_it() -> void:
+	await make_world(62)
+	_dark_lamps()
+	var shade: CombatActor = spawn(&"en_shade", Vector3(0.0, 0.05, -12.0), false)
+	assert_null(shade.eyes, "no second pair mounted over the body's own eyes")
+	assert_true(shade.eyes_lit(), "its eyes burn")
+	shade.set_eyes_open(false)
+	assert_false(shade.eyes_lit(), "a blink puts them out")
+	shade.set_eyes_open(true)
+	shade.die(null)
+	assert_false(shade.eyes_lit(), "dead, the eyes are dark")
+	var headless: CombatActor = spawn(&"en_shade", Vector3(3.0, 0.05, -12.0), false)
+	assert_true(headless.eyes_lit())
+	var cutter: Dismemberment = headless.get_node("Dismemberment") as Dismemberment
+	assert_true(cutter.sever(DismemberRules.HEAD), "the head comes off")
+	assert_false(headless.eyes_lit(), "and the eyes go with the head")
+	var demon: CombatActor = spawn(&"en_demon", Vector3(-3.0, 0.05, -12.0), false)
+	assert_null(demon.eyes, "the demon too wears only its own")
+	assert_true(demon.eyes_lit())
+	demon.die(null)
+	assert_false(demon.eyes_lit())
 
 
 func test_a_light_turned_on_a_shade_makes_it_blink_elsewhere() -> void:
@@ -223,7 +272,9 @@ func test_a_light_turned_on_a_shade_makes_it_blink_elsewhere() -> void:
 	assert_true(brain.blinks >= 1, "it blinked")
 	assert_true(shade.global_position.distance_to(at) > 4.0, "elsewhere (%.1f m)" % shade.global_position.distance_to(at))
 	assert_false(AmbushLight.lit(tree, shade.global_position, player, AmbushTuning.load_default()), "and in the dark")
-	assert_true(shade.eyes != null and shade.eyes.get_child_count() == 2, "it has its eyes")
+	assert_null(shade.eyes, "one pair of eyes: the body's own, no second pair over it")
+	await frames(20)
+	assert_true(shade.eyes_lit(), "and they open again after the blink")
 
 
 func test_the_demon_blinks_of_its_own_accord() -> void:

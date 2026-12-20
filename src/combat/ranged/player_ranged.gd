@@ -174,7 +174,8 @@ func aim_dot_visible() -> bool:
 
 ## Rounds the HUD shows for the weapon in hand: the stock, plus the bolt laid on a wound crossbow.
 func ammo_shown() -> int:
-	return ammo_count() + (1 if loaded else 0)
+	# Only the crossbow carries a laid bolt; a bow or knife must not inherit it after a weapon switch.
+	return ammo_count() + (1 if loaded and kind == Kind.CROSSBOW else 0)
 
 
 func move_factor() -> float:
