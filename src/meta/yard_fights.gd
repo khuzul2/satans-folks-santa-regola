@@ -258,7 +258,18 @@ static func arm_weapon(player: Player, index: int) -> bool:
 		return false
 	player.combat.cancel()
 	player.combat.equip_slot(index)
+	_restock(player.combat.weapon)
 	return player.combat.slot == index
+
+
+## Arming a bow, crossbow or throwing knives with less than half the yard's stock of its ammunition tops the quiver up to it.
+static func _restock(w: WeaponDef) -> void:
+	if w == null or not CombatArena.AMMO.has(w.ammo_item):
+		return
+	var have: int = Game.state.player.items[w.ammo_item] if Game.state.player.items.has(w.ammo_item) else 0
+	var stock: int = CombatArena.AMMO[w.ammo_item]
+	if have * 2 < stock:
+		Game.add_item(w.ammo_item, stock - have)
 
 
 ## False when a two-handed weapon keeps the hand busy.

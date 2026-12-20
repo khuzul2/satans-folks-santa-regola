@@ -77,3 +77,8 @@ static func sway(time_s: float, hz: float, amplitude_rad: float) -> Vector2:
 ## Damage and speed of a bow shot at draw fraction `f` (0..1): linear between the weapon's two values.
 static func draw_value(low: float, high: float, f: float) -> float:
 	return lerpf(low, high, clampf(f, 0.0, 1.0))
+
+
+## A draw share (0..1) shaped by a power curve: above 1 a short draw gives little, a full one everything.
+static func draw_curve(f: float, exponent: float) -> float:
+	return pow(clampf(f, 0.0, 1.0), maxf(exponent, 0.01))

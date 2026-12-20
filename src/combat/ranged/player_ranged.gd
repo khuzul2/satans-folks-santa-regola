@@ -5,19 +5,21 @@ extends RefCounted
 ##
 ## Bow        hold ATTACK to draw (free for 1 s, then 6 stamina per second; at 0 the string relaxes), let go to loose. The
 ##            shot's speed and damage grow with the draw, the sway with the time held at full draw. Needs both hands.
-## Crossbow   four crank stages, ATTACK starts each one (a stage takes crank_stage_s and is noisy); a hit, a sprint, a
-##            dodge or putting the weapon away interrupts the stage in progress (its progress is lost, the stages already
-##            wound stay); the fourth lays the bolt. ATTACK then looses it. Slow and strong.
+## Crossbow   one ATTACK press starts the crank (crank_s, noisy); meanwhile the player can only move: no attack, block, aim or
+##            weapon switch. A hit, a sprint or a dodge loses the progress. When done the bolt is laid; ATTACK then looses it.
 ## Knives     ATTACK throws one, quickly, silently. One hand.
+## Close range  with an enemy within stab_reach_m, ATTACK stabs with what is in the hand (arrow, bolt, throwing knife) for much
+##            less than the shot, through the melee hit path (HitInfo, hit zones, blood).
 ## BLOCK held = steady aim (narrower view, a third of the sway). All numbers: content/rules/ranged.tres and the WeaponDef.
 
 signal shot(spec_id: StringName, speed: float, damage: float)
-signal stage_done(stage: int)
-signal crank_interrupted(stage: int, reason: StringName)
+signal crank_done
+signal crank_interrupted(progress: float, reason: StringName)
 signal loaded_changed(is_loaded: bool)
+signal stabbed(damage: float, hit: bool)
 
 enum Kind { NONE, BOW, CROSSBOW, KNIFE }
-enum Phase { READY, NOCK, DRAW, RECOVER, CRANK, WINDUP }
+enum Phase { READY, NOCK, DRAW, RECOVER, CRANK, WINDUP, STAB }
 
 const SPEC_ARROW: StringName = &"proj_arrow"
 const SPEC_BOLT: StringName = &"proj_bolt"
@@ -27,6 +29,7 @@ const CUE_BOW_RELEASE: StringName = &"bow_release"
 const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
 const STRING_COLOR: Color = Color(0.78, 0.72, 0.58)
+const CRANK_WOBBLE_HZ: float = 1.6        # the body rocks with the handle
 
 var player: Player
 var t: RangedTuning
@@ -38,7 +41,6 @@ var draw: float = 0.0                    # bow: 0..1
 var hold_s: float = 0.0                  # bow: seconds at full draw
 var nocked: bool = false                 # an arrow lies on the string
 var loaded: bool = false                 # crossbow: cord latched and bolt laid
-var crank_stage: int = 0                 # crossbow: stages wound so far (0..4)
 var aiming: bool = false                 # the AIM state is running
 var aim_t: float = 0.0                   # 0 carried .. 1 raised
 var steady_t: float = 0.0
@@ -48,6 +50,10 @@ var last_projectile: Projectile
 var last_speed: float = 0.0
 var last_damage: float = 0.0
 var last_sway_deg: float = 0.0
+var stabs: int = 0                       # stabs made (hit or not)
+var last_stab_damage: float = 0.0
+var last_stab_hit: bool = false
+var stab_vis: Node3D                     # the arrow or bolt held for a stab (bow, crossbow)
 var cue_log: Array[StringName] = []
 var arrow_vis: Node3D
 var bolt_vis: Node3D
@@ -66,6 +72,10 @@ var _spec_arrow: ProjectileSpec
 var _spec_bolt: ProjectileSpec
 var _spec_knife: ProjectileSpec
 var _fov_set: bool = false
+var _crank_cues: int = 0
+var _stab_struck: bool = false
+var _stab_probe_tick: int = -1
+var _stab_probe: bool = false
 
 
 func _init(owner_player: Player) -> void:
@@ -122,10 +132,49 @@ func can_aim() -> bool:
 
 
 ## StateFree's hook: a ranged weapon takes the attack press and the held block. Nothing is consumed here.
+## An attack press with an enemy in reach is taken too (the stab), whatever the quiver holds.
 func wants_aim(cmd: PlayerCommand, buffer: InputBuffer) -> bool:
 	if kind == Kind.NONE:
 		return false
+	if buffer.has(InputActions.ATTACK) and enemy_in_reach():
+		return true
 	return (buffer.has(InputActions.ATTACK) or cmd.is_held(InputActions.BLOCK)) and can_aim()
+
+
+## StateAim.can_enter: raising the weapon, or stabbing with what is in the hand.
+func can_enter_aim() -> bool:
+	return can_aim() or enemy_in_reach()
+
+
+## True while the crank runs: the player can only move.
+func is_cranking() -> bool:
+	return phase == Phase.CRANK
+
+
+## Weapon switching is refused while the crossbow winds (PlayerCombat or Player asks before equipping).
+func locks_switch() -> bool:
+	return kind == Kind.CROSSBOW and phase == Phase.CRANK
+
+
+## 0..1 of the crank in progress (0 when none).
+func crank_progress() -> float:
+	if kind != Kind.CROSSBOW or phase != Phase.CRANK:
+		return 0.0
+	return clampf(phase_t / maxf(t.crank_s, 0.01), 0.0, 1.0)
+
+
+## The aim dot shows while a ranged weapon is held up with the aim key (RMB) down, and not while the crossbow winds or stabs.
+func aim_dot_visible() -> bool:
+	if kind == Kind.NONE or not aiming:
+		return false
+	if phase == Phase.CRANK or phase == Phase.STAB:
+		return false
+	return player.last_command.is_held(InputActions.BLOCK)
+
+
+## Rounds the HUD shows for the weapon in hand: the stock, plus the bolt laid on a wound crossbow.
+func ammo_shown() -> int:
+	return ammo_count() + (1 if loaded else 0)
 
 
 func move_factor() -> float:
@@ -137,7 +186,7 @@ func is_busy() -> bool:
 
 
 func is_steady() -> bool:
-	return aiming and player.last_command.is_held(InputActions.BLOCK)
+	return aiming and phase != Phase.CRANK and phase != Phase.STAB and player.last_command.is_held(InputActions.BLOCK)
 
 
 # --- state entry and exit --------------------------------------------------------------------------------------------
@@ -152,7 +201,7 @@ func begin(_cmd: PlayerCommand) -> void:
 
 ## Leaving AIM: a stage, a draw or a throw in progress is dropped; the string relaxes and the arrow goes back.
 func end() -> void:
-	if aiming and (phase == Phase.CRANK or phase == Phase.DRAW or phase == Phase.WINDUP):
+	if aiming and (phase == Phase.CRANK or phase == Phase.DRAW or phase == Phase.WINDUP or phase == Phase.STAB):
 		interrupt(&"exit")
 	aiming = false
 	if kind == Kind.BOW:
@@ -168,7 +217,9 @@ func interrupt(reason: StringName) -> void:
 	match phase:
 		Phase.CRANK:
 			interrupts += 1
-			crank_interrupted.emit(crank_stage, reason)
+			crank_interrupted.emit(crank_progress(), reason)
+			_set_phase(Phase.READY)
+		Phase.STAB:
 			_set_phase(Phase.READY)
 		Phase.DRAW:
 			interrupts += 1
@@ -214,6 +265,16 @@ func _set_phase(p: Phase) -> void:
 	phase_t = 0.0
 
 
+## Speed and damage of a bow shot at draw share `f` (0..1 above the minimum draw): a power curve, so that a short draw lobs
+## and hits lightly and a full one flies flat and hits hard.
+static func bow_speed_at(f: float, tun: RangedTuning) -> float:
+	return ProjectileRules.draw_value(tun.bow_speed_min, tun.bow_speed_max, ProjectileRules.draw_curve(f, tun.bow_speed_curve))
+
+
+static func bow_damage_at(f: float, tun: RangedTuning, w: WeaponDef) -> float:
+	return ProjectileRules.draw_value(w.draw_damage_min, w.draw_damage_max, ProjectileRules.draw_curve(f, tun.bow_damage_curve))
+
+
 # --- the tick of the AIM state ---------------------------------------------------------------------------------------
 
 ## Returns PlayerFsm.NO_CHANGE, or the state to leave for.
@@ -230,13 +291,22 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	if buffer.has(InputActions.DODGE) and player.stamina.can_spend():
 		interrupt(&"dodge")
 		return PlayerFsm.Id.DODGE
-	match kind:
-		Kind.BOW:
-			_step_bow(delta, attack_held, buffer)
-		Kind.CROSSBOW:
-			_step_crossbow(buffer)
-		Kind.KNIFE:
-			_step_knife(buffer)
+	if phase == Phase.CRANK:
+		buffer.consume(InputActions.ATTACK)              # nothing but moving while the crank turns: presses are not kept for later
+		buffer.consume(InputActions.SHOVE)
+	if phase == Phase.STAB:
+		_step_stab()
+	elif buffer.has(InputActions.ATTACK) and (phase == Phase.READY or phase == Phase.NOCK) and enemy_in_reach():
+		buffer.consume(InputActions.ATTACK)
+		_start_stab()
+	else:
+		match kind:
+			Kind.BOW:
+				_step_bow(delta, attack_held, buffer)
+			Kind.CROSSBOW:
+				_step_crossbow(buffer)
+			Kind.KNIFE:
+				_step_knife(buffer)
 	var idle: bool = phase == Phase.READY and not attack_held and not block_held and not buffer.has(InputActions.ATTACK)
 	_idle_s = _idle_s + delta if idle else 0.0
 	if _idle_s >= t.aim_linger_s:
@@ -250,6 +320,8 @@ func _step_bow(delta: float, attack_held: bool, buffer: InputBuffer) -> void:
 			if phase_t >= t.bow_nock_s:
 				_set_phase(Phase.READY)
 		Phase.READY:
+			if attack_held and not buffer.has(InputActions.ATTACK) and enemy_in_reach():
+				return                                 # a held press does not draw the bow at arm's length (a fresh press stabs)
 			if not nocked:
 				if ammo_count() > 0 and (attack_held or buffer.has(InputActions.ATTACK)):
 					nocked = true
@@ -286,10 +358,11 @@ func _step_bow(delta: float, attack_held: bool, buffer: InputBuffer) -> void:
 
 func _loose_bow() -> void:
 	var f: float = clampf((draw - t.bow_min_draw) / maxf(1.0 - t.bow_min_draw, 0.001), 0.0, 1.0)
-	var speed: float = ProjectileRules.draw_value(t.bow_speed_min, t.bow_speed_max, f)
-	var damage: float = ProjectileRules.draw_value(weapon.draw_damage_min, weapon.draw_damage_max, f)
+	var speed: float = bow_speed_at(f, t)
+	var damage: float = bow_damage_at(f, t, weapon)
 	var info: HitInfo = _info(weapon, Enums.MoveKind.SHOT, damage, t.bow_stagger)
-	_shoot(SPEC_ARROW, _arrow_muzzle(), speed, info, 1.0, t.bow_noise_m)
+	var zero: float = lerpf(t.bow_zero_min_m, t.zero_range_m, ProjectileRules.draw_curve(f, t.bow_speed_curve))
+	_shoot(SPEC_ARROW, _arrow_muzzle(), speed, info, 1.0, t.bow_noise_m, zero)
 	Game.take_item(weapon.ammo_item, 1)
 	nocked = false
 	draw = 0.0
@@ -303,8 +376,12 @@ func _loose_bow() -> void:
 func _step_crossbow(buffer: InputBuffer) -> void:
 	match phase:
 		Phase.CRANK:
-			if phase_t >= t.crank_stage_s:
-				_finish_stage()
+			var done: int = mini(int(floorf(crank_progress() * 3.0)), 2)
+			if done > _crank_cues:
+				_crank_cues = done
+				_cue(StringName("crossbow_crank_%d" % (done + 1)))
+			if phase_t >= t.crank_s:
+				_finish_crank()
 		Phase.RECOVER:
 			if phase_t >= t.crossbow_release_s:
 				_set_phase(Phase.READY)
@@ -313,38 +390,31 @@ func _step_crossbow(buffer: InputBuffer) -> void:
 				if loaded:
 					buffer.consume(InputActions.ATTACK)
 					_loose_crossbow()
-				elif can_start_stage():
+				elif can_start_crank():
 					buffer.consume(InputActions.ATTACK)
-					_start_stage()
+					_start_crank()
 
 
-## The next stage may start: the fourth lays the bolt, so it needs one.
-func can_start_stage() -> bool:
-	if loaded or kind != Kind.CROSSBOW:
-		return false
-	if crank_stage + 1 >= t.crank_stages and ammo_count() <= 0:
-		return false
-	return true
+## The crank may start: the bolt is laid when it is done, so one must be in the quiver.
+func can_start_crank() -> bool:
+	return kind == Kind.CROSSBOW and not loaded and ammo_count() > 0
 
 
-func _start_stage() -> void:
+func _start_crank() -> void:
 	_set_phase(Phase.CRANK)
-	var n: int = crank_stage + 1
-	_cue(StringName("crossbow_crank_%d" % n))
+	_crank_cues = 0
+	_cue(&"crossbow_crank_1")
 	Bus.noise_made.emit(player.global_position, t.crank_noise_m, &"player")
 
 
-func _finish_stage() -> void:
-	crank_stage += 1
+func _finish_crank() -> void:
 	_set_phase(Phase.READY)
-	stage_done.emit(crank_stage)
-	if crank_stage >= t.crank_stages:
-		if Game.take_item(weapon.ammo_item, 1):
-			loaded = true
-			loaded_changed.emit(true)
-			_refresh_bolt()
-		else:
-			crank_stage = t.crank_stages - 1          # the bolt is gone: the last stage was not done
+	if Game.take_item(weapon.ammo_item, 1):
+		loaded = true
+		_cue(&"crossbow_crank_4")
+		crank_done.emit()
+		loaded_changed.emit(true)
+		_refresh_bolt()
 
 
 func _loose_crossbow() -> void:
@@ -355,7 +425,6 @@ func _loose_crossbow() -> void:
 	var muzzle: Vector3 = bolt_vis.global_position if bolt_vis != null else player.camera.global_position
 	_shoot(SPEC_BOLT, muzzle, t.crossbow_speed, info, spread, t.crossbow_noise_m)
 	loaded = false
-	crank_stage = 0
 	loaded_changed.emit(false)
 	_refresh_bolt()
 	_cue(CUE_CROSSBOW_RELEASE, muzzle)
@@ -391,6 +460,144 @@ func _throw_knife() -> void:
 	_apply_knife_visible(false)
 
 
+# --- the stab: what is in the hand, used when an enemy is too close to shoot -------------------------------------------
+
+## The enemy hurt zone the point would meet now (nearest the line of sight within stab_reach_m, not behind a wall), or null.
+func stab_target() -> HitZone:
+	if kind == Kind.NONE or player == null or player.camera == null or not player.is_inside_tree():
+		return null
+	var cam: Camera3D = player.camera
+	var eye: Vector3 = cam.global_position
+	var fwd: Vector3 = -cam.global_basis.z
+	var shape: CapsuleShape3D = CapsuleShape3D.new()
+	shape.radius = t.stab_radius_m
+	shape.height = maxf(t.stab_reach_m, t.stab_radius_m * 2.0 + 0.01)
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = Transform3D(Basis(Quaternion(Vector3.UP, fwd)), eye + fwd * (shape.height * 0.5))
+	q.collision_mask = Layers.HURTBOX
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var best: HitZone = null
+	var best_miss: float = INF
+	for hit_dict: Dictionary in space.intersect_shape(q, 24):
+		var collider: Object = hit_dict["collider"]
+		var zone: HitZone = collider as HitZone
+		if zone == null:
+			continue
+		var recv: Node = zone.receiver()
+		if recv == null or recv == player or not recv.has_method(&"apply_hit") or not recv.has_method(&"defender_state"):
+			continue
+		if recv.has_method(&"is_dead") and recv.call(&"is_dead") == true:
+			continue
+		var to: Vector3 = zone.global_position - eye
+		var miss: float = (to - fwd * to.dot(fwd)).length()
+		if miss >= best_miss:
+			continue
+		var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, zone.global_position, Layers.WORLD | Layers.DOOR)
+		var body: CollisionObject3D = recv as CollisionObject3D
+		if body != null:
+			wall.exclude = [body.get_rid()]                  # a post stands on the world layer itself
+		if not space.intersect_ray(wall).is_empty():
+			continue
+		best = zone
+		best_miss = miss
+	return best
+
+
+func enemy_in_reach() -> bool:
+	return stab_target() != null
+
+
+func stab_damage() -> float:
+	match kind:
+		Kind.BOW:
+			return t.stab_damage_bow
+		Kind.CROSSBOW:
+			return t.stab_damage_crossbow
+		Kind.KNIFE:
+			return t.stab_damage_knife
+	return 0.0
+
+
+func _start_stab() -> void:
+	_set_phase(Phase.STAB)
+	_stab_struck = false
+	if player.combat.rig != null:
+		player.combat.rig.recoil(0.2)
+	_cue(CUE_KNIFE_THROW)
+
+
+func _step_stab() -> void:
+	if not _stab_struck and phase_t >= t.stab_s * t.stab_hit_frac:
+		_stab_struck = true
+		_stab_hit()
+	if phase_t >= t.stab_s:
+		_set_phase(Phase.READY)
+
+
+## The point lands: the same HitInfo, zone, resolution, blood and reactions as a melee blow (PlayerCombat._hit).
+func _stab_hit() -> void:
+	var dmg: float = stab_damage()
+	stabs += 1
+	last_stab_damage = dmg
+	last_stab_hit = false
+	var zone: HitZone = stab_target()
+	if zone == null:
+		stabbed.emit(dmg, false)
+		return
+	var recv: Node = zone.receiver()
+	var fwd: Vector3 = -player.camera.global_basis.z
+	var feel: CombatFeel = player.combat.feel
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.attacker_faction = Enums.Faction.VILLAGE
+	info.move_id = StringName("stab_%s" % weapon.id)
+	info.kind = Enums.MoveKind.LIGHT
+	info.damage = dmg
+	info.armour_pierce = 0.0
+	info.stagger = t.stab_stagger
+	info.severity = t.stab_severity
+	info.tags = Enums.TAG_PIERCE
+	info.part = zone.part
+	info.point = zone.global_position
+	info.direction = fwd
+	info.is_ire = Soul.is_in_ire()
+	if recv.has_method(&"is_behind"):
+		var behind: bool = recv.call(&"is_behind", player.global_position)
+		info.from_behind = behind
+	var state: DefenderState = recv.call(&"defender_state")
+	var result: HitResult = CombatRules.resolve(info, state, Projectile.combat_rules())
+	recv.call(&"apply_hit", info, result)
+	last_stab_hit = result.outcome == Enums.HitOutcome.HIT
+	match result.outcome:
+		Enums.HitOutcome.PARRIED:
+			_cue(CombatCues.PARRY, info.point)
+			player.combat.rig.recoil(1.2)
+		Enums.HitOutcome.BLOCKED:
+			_cue(CombatCues.BLOCK, info.point)
+			player.combat.rig.recoil(0.8)
+		Enums.HitOutcome.EVADED:
+			pass
+		_:
+			_cue(CombatCues.hit(zone.surface, info.tags), info.point)
+			player.combat.kick.impulse(t.kick_stab, 1.0)
+			player.combat.rig.recoil(0.7)
+			if zone.surface == &"flesh" or zone.surface == &"bone":
+				var child: bool = recv.has_method(&"is_child") and recv.call(&"is_child") == true
+				var severity: float = clampf(result.damage_dealt / feel.blood_damage_full, feel.blood_severity_min, 1.0)
+				BloodFx.spawn_hit(info.point, fwd, severity, BloodFx.Kind.PIERCE, child)
+				var held: Node = stab_vis if (stab_vis != null and stab_vis.visible) else player.combat.rig.model
+				if held != null and not child:
+					BloodFx.stain(held, severity * feel.blood_stain_mult)
+	Audio.combat_ping()
+	Bus.noise_made.emit(info.point, feel.hit_noise_radius, &"player")
+	player.hit_landed.emit(info, result, info.point)
+	player.combat.hit_landed.emit(info, result, info.point)
+	stabbed.emit(dmg, last_stab_hit)
+
+
 func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> HitInfo:
 	var h: HitInfo = HitInfo.new()
 	h.attacker_id = &"player"
@@ -406,9 +613,9 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 
 
 ## The shot: aim point from the eye (sway included), arc solved for the muzzle, projectile fired.
-func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, spread: float, noise_m: float) -> void:
+func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, spread: float, noise_m: float, zero_cap: float = -1.0) -> void:
 	var spec: ProjectileSpec = Content.get_def(spec_id) as ProjectileSpec
-	var dir: Vector3 = aim_direction(muzzle, speed, spec, spread)
+	var dir: Vector3 = aim_direction(muzzle, speed, spec, spread, zero_cap)
 	var p: Projectile = Projectile.fire(player, spec_id, muzzle, dir * speed, info, player)
 	if p == null:
 		return
@@ -424,7 +631,7 @@ func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, s
 
 ## The direction a shot from `muzzle` takes: toward what the crosshair is on (up to zero_range_m, at least
 ## zero_range_min_m), lifted for the drop, turned by the sway.
-func aim_direction(muzzle: Vector3, speed: float, spec: ProjectileSpec, spread: float) -> Vector3:
+func aim_direction(muzzle: Vector3, speed: float, spec: ProjectileSpec, spread: float, zero_cap: float = -1.0) -> Vector3:
 	var cam: Camera3D = player.camera
 	var eye: Vector3 = cam.global_position
 	var sw: Vector2 = current_sway() * spread
@@ -435,10 +642,11 @@ func aim_direction(muzzle: Vector3, speed: float, spec: ProjectileSpec, spread: 
 		Layers.WORLD | Layers.DOOR | Layers.HURTBOX, [player.get_rid()])
 	q.collide_with_areas = true
 	var r: Dictionary = space.intersect_ray(q)
-	var reach: float = t.zero_range_m
+	var far: float = t.zero_range_m if zero_cap < 0.0 else minf(zero_cap, t.zero_range_m)
+	var reach: float = far
 	if not r.is_empty():
 		var at: Vector3 = r["position"]
-		reach = clampf(eye.distance_to(at), t.zero_range_min_m, t.zero_range_m)
+		reach = clampf(eye.distance_to(at), minf(t.zero_range_min_m, far), far)
 	var target: Vector3 = eye + fwd * reach
 	return ProjectileRules.aim_direction(muzzle, target, speed, t.gravity, spec.gravity_scale, spec.drag)
 
@@ -510,19 +718,26 @@ func pose(delta: float) -> Transform3D:
 	steady_t = move_toward(steady_t, steady, delta * t.aim_blend_per_s)
 	var target: Transform3D
 	var smooth_aim: float = smoothstep(0.0, 1.0, aim_t)
+	if phase == Phase.STAB:
+		target = _stab_target()
+	else:
+		target = Transform3D.IDENTITY
 	match kind:
 		Kind.BOW:
-			target = transform_of(t.bow_carried).interpolate_with(transform_of(t.bow_aim), smooth_aim)
+			if phase != Phase.STAB:
+				target = transform_of(t.bow_carried).interpolate_with(transform_of(t.bow_aim), smooth_aim)
 		Kind.CROSSBOW:
-			target = _crossbow_target(delta, smooth_aim)
+			var cb: Transform3D = _crossbow_target(delta, smooth_aim)
+			if phase != Phase.STAB:
+				target = cb
 		Kind.KNIFE:
-			target = _knife_target(delta)
-		_:
-			target = Transform3D.IDENTITY
-	var rate: float = 1.0 - exp(-delta * (22.0 if kind == Kind.KNIFE else 16.0))
+			var kn: Transform3D = _knife_target(delta)
+			if phase != Phase.STAB:
+				target = kn
+	var rate: float = 1.0 - exp(-delta * (22.0 if (kind == Kind.KNIFE or phase == Phase.STAB) else 16.0))
 	_pose_cur = _pose_cur.interpolate_with(target, rate)
 	var out: Transform3D = _pose_cur
-	if aiming and kind != Kind.KNIFE:
+	if aiming and kind != Kind.KNIFE and phase != Phase.STAB:
 		var sw: Vector2 = current_sway() * 0.5
 		out.basis = Basis.from_euler(Vector3(sw.x, sw.y, 0.0)) * out.basis
 	_update_visuals()
@@ -533,6 +748,8 @@ func pose(delta: float) -> Transform3D:
 ## Outside the AIM state the recover of a shot still runs out (the knife comes back into the hand).
 func _tick_idle(delta: float) -> void:
 	phase_t += delta
+	if phase == Phase.STAB and phase_t >= t.stab_s:
+		_set_phase(Phase.READY)
 	if phase != Phase.RECOVER:
 		return
 	var span: float = t.bow_release_s
@@ -542,6 +759,22 @@ func _tick_idle(delta: float) -> void:
 		span = t.throw_recover_s
 	if phase_t >= span:
 		_set_phase(Phase.READY)
+
+
+## The stab: the hand draws back, the point is driven forward, and it comes home.
+func _stab_target() -> Transform3D:
+	var carried: Transform3D = carried_transform()
+	var wind: Transform3D = transform_of(t.stab_wind)
+	var thrust: Transform3D = transform_of(t.stab_thrust)
+	var u: float = phase_t / maxf(t.stab_s, 0.01)
+	var hit_u: float = clampf(t.stab_hit_frac, 0.2, 0.9)
+	var wind_u: float = hit_u * 0.6
+	if u < wind_u:
+		return carried.interpolate_with(wind, smoothstep(0.0, 1.0, u / wind_u))
+	if u < hit_u:
+		return wind.interpolate_with(thrust, smoothstep(0.0, 1.0, (u - wind_u) / (hit_u - wind_u)))
+	var back: float = clampf((u - hit_u - 0.08) / maxf(1.0 - hit_u - 0.08, 0.05), 0.0, 1.0)
+	return thrust.interpolate_with(carried, smoothstep(0.0, 1.0, back))
 
 
 func _crossbow_target(delta: float, smooth_aim: float) -> Transform3D:
@@ -554,7 +787,7 @@ func _crossbow_target(delta: float, smooth_aim: float) -> Transform3D:
 	var out: Transform3D = base.interpolate_with(crank, smoothstep(0.0, 1.0, _crank_w))
 	_drive_crank_hand()
 	if _crank_w > 0.01:
-		var wob: float = sin(phase_t * TAU * (1.4 + 0.35 * float(crank_stage)))
+		var wob: float = sin(phase_t * TAU * CRANK_WOBBLE_HZ)
 		out.basis = out.basis * Basis.from_euler(Vector3(0.0, 0.0, deg_to_rad(4.0) * wob * _crank_w))
 		out.origin += Vector3(0.0, 0.012 * absf(wob) * _crank_w, 0.0)
 	return out
@@ -626,6 +859,12 @@ func _build_visuals() -> void:
 			bolt_vis.position = t.crossbow_bolt_rest
 			rig.model.add_child(bolt_vis)
 			_refresh_bolt()
+	if kind == Kind.BOW or kind == Kind.CROSSBOW:
+		stab_vis = ProjectileModel.build(_spec_arrow if kind == Kind.BOW else _spec_bolt)
+		stab_vis.name = "StabPoint"
+		stab_vis.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, t.stab_point_m, 0.0))
+		stab_vis.visible = false
+		rig.anchor.add_child(stab_vis)
 	_update_visuals()
 
 
@@ -645,13 +884,14 @@ func _make_string(node_name: String) -> MeshInstance3D:
 
 
 func _clear_visuals() -> void:
-	for n: Node3D in [arrow_vis, bolt_vis, string_a, string_b]:
+	for n: Node3D in [arrow_vis, bolt_vis, string_a, string_b, stab_vis]:
 		if n != null and is_instance_valid(n):
 			n.queue_free()
 	arrow_vis = null
 	bolt_vis = null
 	string_a = null
 	string_b = null
+	stab_vis = null
 
 
 func _refresh_bolt() -> void:
@@ -668,6 +908,14 @@ func _apply_knife_visible(v: bool) -> void:
 func _update_visuals() -> void:
 	var rig: FpRig = player.combat.rig
 	if rig == null or rig.model == null:
+		return
+	var stabbing: bool = phase == Phase.STAB
+	if kind != Kind.KNIFE:
+		rig.model.visible = not stabbing                  # the bow or crossbow is put aside: the point in the hand does the work
+	if stab_vis != null:
+		stab_vis.visible = stabbing
+	if stabbing and rig.grip_off != null:
+		rig.grip_off.position = rig.model.transform.affine_inverse() * t.stab_off_hand
 		return
 	match kind:
 		Kind.BOW:
@@ -691,7 +939,7 @@ func _update_visuals() -> void:
 			if rig.grip_off != null:
 				var pump: float = 0.0
 				if phase == Phase.CRANK:
-					pump = sin(phase_t * TAU * (1.4 + 0.35 * float(crank_stage))) * 0.06
+					pump = sin(phase_t * TAU * CRANK_WOBBLE_HZ) * 0.06
 				rig.grip_off.position = t.crossbow_off_hand + Vector3(0.0, pump * 0.5, pump)
 		Kind.KNIFE:
 			if phase == Phase.RECOVER and phase_t / maxf(t.throw_recover_s, 0.01) > 0.62:

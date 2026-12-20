@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://src/ui/wound_indicator.gd" id="4"]
 [ext_resource type="Script" path="res://src/ui/parry_flash.gd" id="5"]
 [ext_resource type="Script" path="res://src/ui/cede_prompt.gd" id="6"]
+[ext_resource type="Script" path="res://src/ui/ranged_hud.gd" id="ranged_hud"]
 
 [node name="Hud" type="CanvasLayer"]
 layer = 10
@@ -30,6 +31,13 @@ anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("2")
+
+[node name="RangedHud" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("ranged_hud")
 
 [node name="WoundIndicator" type="Control" parent="."]
 layout_mode = 3
