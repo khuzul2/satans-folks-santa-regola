@@ -359,7 +359,79 @@ func _p2a_crank_only() -> void:
 	await _strip(arg("name", "p2a_crank_try"), crank_cmd, frames, ["fp", "side"])
 	for sd: StringName in [&"l", &"r"]:
 		var arm: FpArms.ArmSide = rg.arms.sides[sd]
-		print("[SHOTS] crank arm=%s grip_gap=%.3f clamped=%s palm=%s" % [sd, arm.grip_gap, str(arm.clamped), str(rg.arms.palm_world(sd))])
+		print("[SHOTS] crank arm=%s grip_gap=%.3f clamped=%s palm=%s local=%s" % [sd, arm.grip_gap, str(arm.clamped), str(rg.arms.palm_world(sd)), str(rg.anchor.global_transform.affine_inverse() * rg.arms.palm_world(sd))])
+
+
+## P2-J: six frames across the 3 s crank at normal play framing (one press), each saved whole and a 3x2 sheet of them.
+## `--scene=crankfilm --size=1920x1080 --out=<dir> [--prefix=name]`
+func _crank_film() -> void:
+	var hud: Node = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
+	world_root.add_child(hud)
+	_player.global_position = Vector3(0.0, 0.05, 4.0)
+	_step(5)
+	_equip(6)
+	_step(80)
+	var prefix: String = arg("prefix", "crank")
+	var total: int = roundi(Projectile.tuning().crank_s / DT)
+	var done: int = 0
+	var tiles: Array[Image] = []
+	for k: int in range(6):
+		var want: int = int(float(total) * (float(k) + 0.5) / 6.0)
+		while done < want:
+			_player.feed(PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK) if done == 0 else PlayerCommand.new())
+			_player._physics_process(DT)
+			_tick_interactor()
+			done += 1
+		var img: Image = await _shoot("fp", "%s_%d" % [prefix, k])
+		img.save_png(out_dir.path_join("%s_%d.png" % [prefix, k]))
+		img.convert(Image.FORMAT_RGBA8)
+		tiles.append(img)
+	var tw: int = size.x / 3
+	var th: int = tw * size.y / size.x
+	var sheet: Image = Image.create(tw * 3, th * 2, false, Image.FORMAT_RGBA8)
+	for k: int in range(tiles.size()):
+		var tile: Image = tiles[k].duplicate()
+		tile.resize(tw, th, Image.INTERPOLATE_LANCZOS)
+		sheet.blit_rect(tile, Rect2i(0, 0, tw, th), Vector2i((k % 3) * tw, (k / 3) * th))
+	sheet.save_png(out_dir.path_join(prefix + "_film.png"))
+	outputs.append(prefix + "_film.png")
+	_step(total - done + 20)
+	await _save(prefix + "_carried")
+	_step(40, PlayerCommand.make(Vector2.ZERO, BLOCK))
+	await _save(prefix + "_aim")
+
+
+## P2-J: the string hand of the bow at rest, mid draw and full draw: the whole view and a close view of the left hand.
+## `--scene=bowhand --size=1920x1080 --out=<dir> --prefix=name`
+func _bow_hand() -> void:
+	_equip(5)
+	var prefix: String = arg("prefix", "bowhand")
+	var t: RangedTuning = Projectile.tuning()
+	var full: int = roundi((t.bow_nock_s + t.bow_draw_s) / DT)
+	var at: Array[int] = [2, full / 2, full + 8]
+	var done: int = 0
+	var k: int = 0
+	for target: int in at:
+		while done < target:
+			_player.feed(PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK) if done == 0 else PlayerCommand.make(Vector2.ZERO, ATTACK))
+			_player._physics_process(DT)
+			_tick_interactor()
+			done += 1
+		await _save("%s_%d_fp" % [prefix, k])
+		var rig: FpRig = _player.combat.rig
+		var palm: Vector3 = rig.arms.palm_world(&"l")
+		var basis: Basis = _player.camera.global_transform.basis
+		var views: Array[Vector3] = [Vector3(0.12, 0.10, 0.22), Vector3(0.28, 0.02, -0.12)]
+		for v: int in range(views.size()):
+			_side.global_position = palm + basis * views[v]
+			_side.look_at(palm, Vector3.UP)
+			_side.make_current()
+			var hand_name: String = "%s_%d_%s" % [prefix, k, "hand" if v == 0 else "hand2"]
+			var img: Image = await capture_image(hand_name, 2, false)
+			img.save_png(out_dir.path_join(hand_name + ".png"))
+			outputs.append(hand_name + ".png")
+		_player.camera.make_current()
+		k += 1
 
 
 func _have(id: StringName) -> int:
@@ -381,5 +453,9 @@ func _run_shots() -> void:
 		await _retrieval()
 	if which == "all" or which == "p2a":
 		await _p2a()
+	if which == "bowhand":
+		await _bow_hand()
+	if which == "crankfilm":
+		await _crank_film()
 	if which == "crank":
 		await _p2a_crank_only()

@@ -58,6 +58,10 @@ extends Resource
 @export var wall_back_m: float = 0.04             # the bounce starts this far back from the contact
 @export var wall_pull_max_m: float = 0.4          # most the weapon is drawn back toward the body when pressed to a wall
 @export var wall_pull_pitch_deg: float = 80.0     # and the tip raised by this much at the most
+@export var wall_pull_long_len_m: float = 1.0      # P2-J: a weapon longer than this (the pitchfork) is not tipped up against a wall: the shaft slides back through the hands ...
+@export var wall_pull_long_slide_m: float = 0.9    # ... by this much at the most (the hands take it nearer the tines, the butt goes behind the body), and ...
+@export var wall_pull_long_dir: Vector3 = Vector3(-0.3, 0.6, -0.8)   # ... is laid toward this direction (camera space: left, a little up, forward), so that the tines stay in view and short of the wall
+@export var wall_pull_long_clear_m: float = 0.25  # the tines stop this far short of the wall
 @export var wall_pull_margin_m: float = 0.04
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
 @export var wall_pull_in_rate: float = 30.0
@@ -84,6 +88,8 @@ extends Resource
 @export var torch_handle_dir: Vector3 = Vector3(0.0, 1.0, 0.0)   # a torch is held up, the fist round its shaft
 @export var two_hand_span_m: float = 0.22         # the left hand holds the shaft this far forward of the right (a pitchfork is held wide)
 @export var held_slide_m: Dictionary[StringName, float] = {&"wpn_pitchfork": 0.56, &"wpn_handaxe": 0.17, &"wpn_knife": 0.05}   # the hand takes the shaft this far nearer the butt than the model's origin, so that the weapon reaches its table reach (game-design.md 8.5)
+@export var string_hand_curl: PackedFloat32Array = PackedFloat32Array([1.1, 1.15, 1.15, 1.6, 2.2])   # P2-J: the hand on a bowstring: the first three fingers hook it, the little finger and the thumb are tucked (share of the full curl: index, middle, ring, pinky, thumb)
+@export var held_grip_at: Dictionary[StringName, Vector3] = {&"wpn_crossbow": Vector3(0.01, -0.125, -0.30)}   # P2-J: where the main hand takes the piece, in the model's own space, when it is not the forged grip marker (the crossbow's marker floats behind the butt: the fist closes on the thin of the stock)
 @export var held_scale: Dictionary[StringName, float] = {&"wpn_pitchfork": 1.25}   # a held piece drawn larger than life: the forged pitchfork is 1.7 m and the arms reach 0.5 m, game-design.md 8.5 says 2.2 m
 @export var held_metallic_mult: float = 0.55      # held metal is less mirror-like, so that a lantern lights it
 @export var lantern_handle_dir: Vector3 = Vector3(-1.0, 0.0, 0.0)   # the bail of the lantern runs across the view: the fist closes round it from above

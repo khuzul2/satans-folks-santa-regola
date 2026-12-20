@@ -44,11 +44,14 @@ var layers_on: bool = true
 ## turns it round `crank_hand_local` (the weapon frame) by `crank_angle`; `crank_w` is 0 when not cranking.
 var crank_w: float = 0.0
 var crank_hand_local: Vector3 = Vector3.ZERO
+var crank_axle_local: Vector3 = Vector3.ZERO     # P2-J: the axle of the winding handle (the weapon frame); the handle prop turns about it
+var crank_prop: Node3D                           # the handle itself, drawn while the crank turns: the left fist closes round its knob
 var weapon_fill: OmniLight3D
 ## P2-B: pressed to a wall, the weapon is drawn back toward the body and its tip raised so that it does not poke through. PlayerCombat
 ## switches it off while the blade strikes (the sweep then meets the wall and the swing stops there).
 var wall_pull_on: bool = true
 var wall_pull: float = 0.0          # 0..1 of the most the weapon is drawn back (smoothed)
+var wall_forward_m: float = 100.0   # P2-J: how far ahead of the eye the nearest wall under the weapon's rays is (what a long weapon laid across the body may reach)
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
 ## P2-G: the engine interpolates the weapon (a node) between two physics ticks, but a bone pose set in the tick is not interpolated: at a
 ## render frame between two ticks the weapon would be up to a tick of swing ahead of the hand (the hand opened off the haft of the axe and the
@@ -67,6 +70,7 @@ var _req_cur: Array[AimRequest] = []
 var _draw_t: float = 1.0
 var _tuning: PlayerTuning
 var _idle_pose: Transform3D = Transform3D.IDENTITY
+var _model_base: Vector3 = Vector3.ZERO     # where equip put the model (the wall pull slides it along the shaft from there)
 
 
 func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
@@ -112,8 +116,12 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
 	model.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
 	var grip_at: Vector3 = grip_main.position if grip_main != null else Vector3.ZERO
+	if feel.held_grip_at.has(w.id):
+		grip_at = feel.held_grip_at[w.id]
 	model.position = -(model.basis * grip_at) + Vector3(0.0, slide, 0.0)
+	_model_base = model.position
 	_dress(model)
+	_build_crank_prop(w)
 	var bounds: AABB = _mesh_bounds(model)
 	sweep = WeaponSweep.for_bounds(bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
@@ -123,6 +131,9 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 
 
 func unequip() -> void:
+	if crank_prop != null:
+		crank_prop.queue_free()
+		crank_prop = null
 	if model != null:
 		anchor.remove_child(model)
 		model.queue_free()
@@ -133,6 +144,59 @@ func unequip() -> void:
 	sweep = null
 	crank_w = 0.0
 	visible = false
+
+
+## P2-J: the crossbow's winding handle (the forged model has none, so the left hand wound the air): an axle out of the side of the stock,
+## a crank arm and a knob the fist closes on. Shown and turned only while the crank runs.
+func _build_crank_prop(w: WeaponDef) -> void:
+	if w.id != &"wpn_crossbow" or not w.move_ids.is_empty():
+		return
+	crank_prop = Node3D.new()
+	crank_prop.name = "CrankHandle"
+	crank_prop.visible = false
+	anchor.add_child(crank_prop)
+	var iron: Material = make_kit("mat_iron.tres", feel.held_metallic_mult)
+	var wood: Material = make_kit("mat_timber.tres", feel.held_metallic_mult)
+	for part: String in ["Axle", "Arm", "Knob"]:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.name = part
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.radial_segments = 10
+		cyl.rings = 1
+		cyl.top_radius = 0.011
+		cyl.bottom_radius = cyl.top_radius
+		cyl.height = 1.0
+		mi.mesh = cyl
+		mi.material_override = wood if part == "Knob" else iron
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers = WEAPON_LAYER
+		crank_prop.add_child(mi)
+
+
+func _update_crank_prop() -> void:
+	if crank_prop == null:
+		return
+	crank_prop.visible = crank_w > 0.02
+	if not crank_prop.visible:
+		return
+	var axle: Vector3 = crank_axle_local
+	var knob: Vector3 = crank_hand_local
+	# axle: from the stock out to the arm plane (x runs across the stock)
+	var stock_x: float = -0.02
+	var plane_x: float = axle.x + 0.05
+	_place_rod(crank_prop.get_node("Axle") as MeshInstance3D, Vector3(stock_x, axle.y, axle.z), Vector3(plane_x, axle.y, axle.z), 0.011)
+	_place_rod(crank_prop.get_node("Arm") as MeshInstance3D, Vector3(plane_x, axle.y, axle.z), Vector3(plane_x, knob.y, knob.z), 0.009)
+	_place_rod(crank_prop.get_node("Knob") as MeshInstance3D, Vector3(plane_x, knob.y, knob.z), Vector3(plane_x - 0.10, knob.y, knob.z), 0.019)
+
+
+## A rod of `radius` from `a` to `b` (the weapon frame): a unit cylinder scaled and turned.
+func _place_rod(mi: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> void:
+	var d: Vector3 = b - a
+	var length: float = maxf(d.length(), 0.002)
+	var up: Vector3 = d / length
+	var side: Vector3 = up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.UP).normalized()
+	var fwd: Vector3 = side.cross(up)
+	mi.transform = Transform3D(Basis(side * (radius / 0.011), up * length, fwd * (radius / 0.011)), (a + b) * 0.5)
 
 
 func _mesh_bounds(n: Node) -> AABB:
@@ -249,6 +313,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_fit_reach(tf)
+	_update_crank_prop()
 	_req_prev = _req_cur
 	_req_cur = []
 	_aim_arms()
@@ -323,6 +388,7 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
 		var world_tf: Transform3D = global_transform * tf
 		var worst: float = 0.0
+		var nearest: float = 100.0
 		for along: float in [0.0, 0.5, 1.0]:
 			var point: Vector3 = world_tf * Vector3(0.0, top * along, 0.0)
 			var span: Vector3 = point - eye
@@ -334,16 +400,42 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 			if not found.is_empty():
 				var hit_at: Vector3 = found["position"]
 				worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
+				nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
 		wall_pull_depth_m = worst
+		if nearest < 99.0:
+			wall_forward_m = nearest
 		want = clampf(worst / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
 	var rate: float = feel.wall_pull_in_rate if want > wall_pull else feel.wall_pull_out_rate
 	wall_pull = move_toward(wall_pull, want, rate * delta)
 	if wall_pull <= 0.0001:
+		_slide_model(0.0)
 		return tf
 	var out: Transform3D = tf
+	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 if sweep != null else 0.0
+	if reach_m > feel.wall_pull_long_len_m:
+		# P2-J: a long shaft is not tipped up (it left the view, tines and all): it is slid back through the hands, so that less of it is in
+		# front of them, and laid across toward the left and forward
+		var shaft: Vector3 = out.basis.y.normalized()
+		var slide: float = feel.wall_pull_long_slide_m
+		var forward: float = clampf((wall_forward_m - feel.wall_pull_long_clear_m + out.origin.z + feel.wall_pull_max_m * wall_pull) / maxf(reach_m - slide, 0.1), 0.0, -feel.wall_pull_long_dir.z)
+		var lateral: Vector3 = Vector3(feel.wall_pull_long_dir.x, feel.wall_pull_long_dir.y, 0.0).normalized()
+		var want_dir: Vector3 = lateral * sqrt(maxf(1.0 - forward * forward, 0.0)) + Vector3(0.0, 0.0, -forward)
+		var across: Quaternion = Quaternion(shaft, want_dir)
+		var target: Quaternion = across * Quaternion(out.basis.orthonormalized())
+		out.basis = Basis(Quaternion(out.basis.orthonormalized()).slerp(target, wall_pull))
+		out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull
+		_slide_model(feel.wall_pull_long_slide_m * wall_pull)
+		return out
+	_slide_model(0.0)
 	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * wall_pull) * out.basis   # the tip comes up
 	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull                           # and the grip comes back
 	return out
+
+
+## The model slid `distance` back along the shaft through the hands (toward the tip: the hands hold it nearer the tines).
+func _slide_model(distance: float) -> void:
+	if model != null:
+		model.position = _model_base + Vector3(0.0, -distance, 0.0)
 
 
 ## The grips never go further from their shoulders than the arms reach: the weapon follows the hands. With two hands
@@ -407,6 +499,8 @@ func _pole_world(s: StringName) -> Vector3:
 
 
 func _aim_arms() -> void:
+	var string_hand: bool = weapon != null and weapon.id == &"wpn_bow" and weapon.move_ids.is_empty()
+	arms.sides[OFF_HAND].curl_mult = feel.string_hand_curl if string_hand else PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])
 	var tip_dir: Vector3 = anchor.global_transform.basis.y
 	var main_pos: Vector3 = anchor.global_position
 	var main_dir: Vector3 = tip_dir

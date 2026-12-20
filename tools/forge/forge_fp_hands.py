@@ -46,6 +46,7 @@ SLEEVE_RINGS = 22
 SLEEVE_UPPER_RINGS = 12
 SLEEVE_BEHIND_SHOULDER = 0.10     # skeleton metres: the open top of the sleeve ends this far behind the shoulder joint
 SLEEVE_SEGMENTS = 28
+CUFF_TAPER_RINGS = 7              # P2-J: the last rings of the sleeve close onto the wrist
 BODY = "SuperHero"
 MACRO = {"gender": 1.0, "age": 0.62, "muscle": 0.60, "weight": 0.50, "proportions": 0.5, "height": 0.5}
 TARGETS = {                       # MPFB targets: a labourer's thick fingers and forearms
@@ -346,24 +347,27 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     verts = []
     uvs_cyl = []
     profile = []                       # (t, extra radius, ring index into skin_rad, inner flag)
-    cuff_roll = 0.012
+    cuff_roll = 0.008
     wall = 0.0028                      # wool thickness plus slack over the skin, skeleton metres
     n_main = SLEEVE_RINGS + SLEEVE_UPPER_RINGS
+    # P2-J: the sleeve hugs the wrist: over the last CUFF_TAPER_RINGS rings the slack of 14 % closes to the skin and the wool thins, so no
+    # hollow shows between the cuff and the wrist; the roll at the end is a small lip of the same tube, closed on the skin behind it.
     for ri in range(n_main):
-        profile.append((ring_t[ri], wall, ri, 1.14))
-    # rolled cuff: a half circle going out, over, and back in on the inside
+        k = (ri - (n_main - CUFF_TAPER_RINGS)) / float(CUFF_TAPER_RINGS - 1)
+        close = smoothstep_scalar(k) if k > 0.0 else 0.0
+        profile.append((ring_t[ri], wall * (1.0 - 0.45 * close), ri, 1.14 + (1.0 - 1.14) * close, 1.0 - 0.85 * close))
     last = n_main - 1
+    lip = wall * 0.55
     for k in range(1, 7):
         a = math.pi * k / 6.0
-        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + 0.0045 * math.sin(a), last, 1.14))
-    # the inside wall comes back along the skin for two centimetres and closes onto it (P2-I: it used to stay 14 % of the radius off the
-    # skin, and the cuff showed a hollow rim)
-    for k in range(1, 5):
-        f = k / 4.0
-        profile.append((ring_t[last] - 0.02 * f, wall * 0.35 * (1.0 - f), last, 1.14 + (1.003 - 1.14) * smoothstep_scalar(f)))
+        profile.append((ring_t[last] + cuff_roll * math.sin(a), lip + 0.0035 * math.sin(a), last, 1.0, 0.15))
+    # the inside of the lip folds back onto the skin for a centimetre and lies on it
+    for k in range(1, 4):
+        f = k / 3.0
+        profile.append((ring_t[last] - 0.010 * f, lip * 0.30 * (1.0 - f) + 0.0004, last, 1.0, 0.0))
     rings = len(profile)
     folds = 0.0
-    for pi, (t, extra, ri, scale) in enumerate(profile):
+    for pi, (t, extra, ri, scale, fold_k) in enumerate(profile):
         along_frac = min(1.0, max(0.0, (t - t_start) / (t_end - t_start)))
         for si in range(bins):
             a = -math.pi + 2 * math.pi * (si + 0.5) / bins
@@ -372,7 +376,7 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
             fold = 0.0018 * (0.5 + 0.5 * math.sin(a * 3 + phase[0] + 9.0 * t)) + 0.0012 * (0.5 + 0.5 * math.sin(a * 2 - phase[1] - 13.0 * t))
             sag = 0.0018 * (0.5 + 0.5 * math.sin(a + phase[3]))
             flare = 0.004 * (1.0 - along_frac) ** 2
-            r = base + extra + (fold * (0.6 + 0.7 * along_frac) + sag + flare) * (1.0 if pi < n_main else 0.4)
+            r = base + extra + (fold * (0.6 + 0.7 * along_frac) + sag + flare) * fold_k
             c = centre[ri]
             py = c[0] + r * math.cos(a)
             pz = c[1] + r * math.sin(a)
