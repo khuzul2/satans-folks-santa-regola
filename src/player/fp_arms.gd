@@ -1,8 +1,11 @@
 class_name FpArms
 extends Node3D
-## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5): the skinned library
-## cut, in T-pose. Two-bone IK places each arm so that the palm sits on a grip; the fingers curl round the handle.
+## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5, P2-F): a labourer's forearms and hands
+## (MakeHuman base mesh, CC0) with a wool sleeve ending mid-forearm, skinned to the 65-bone library skeleton, in T-pose. Two-bone IK
+## places each arm so that the palm sits on a grip; the fingers curl round the handle.
 ## All maths run in skeleton space, so the viewmodel scale and the node's own movement cancel out.
+## The hand vertices of the file are pre-divided by hand_scale (tools/forge/forge_fp_hands.py): the hand bone is scaled by hand_scale in
+## game and the mesh then has exactly its designed shape. Change CombatFeel.hand_scale and the forge's HAND_SCALE together.
 
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
@@ -37,25 +40,20 @@ class ArmSide:
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
-const SLEEVE_RADIUS: float = 0.047          # model metres: a loose wool sleeve, wide enough to take in the flat library forearm
-const SLEEVE_FOREARM_FRAC: float = 0.90     # the rolled cuff sits just short of the wrist: the library forearm is a thin wedge, the wool hides it
-const SLEEVE_BEHIND_M: float = 0.10         # the sleeve runs this far behind the shoulder: the open cut of the mesh is hidden
-const SKIN_TINT: Color = Color(0.58, 0.40, 0.31)
+const SKIN_TINT: Color = Color(0.66, 0.55, 0.47)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const LAYER_MASK: int = 1 << 11
-const COLLAPSE_BEHIND_WRIST: float = 0.012            # model metres: the skin this far short of the wrist and beyond is hidden
 const WOOL_GAIN: float = 2.6                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
-const WOOL_TINT: Color = Color(0.62, 0.51, 0.38)        # dark undyed wool, art-direction.md 5.5
-const CUFF_TINT: Color = Color(0.78, 0.68, 0.52)        # the turned-back lining of the cuff: paler
-const CUFF_LEN: float = 0.030                           # model metres, the rolled cuff
-const CUFF_BULGE: float = 1.20
-const KNUCKLE_FRAC: float = 0.26                        # knuckle radius as a share of the first finger bone
+const WOOL_TINT: Color = Color(0.56, 0.46, 0.35)        # dark undyed wool, art-direction.md 5.5
+const SKIN_DIR: String = "res://assets/forged/fp_arms/"
+const SURFACE_SKIN: int = 0
+const SURFACE_SLEEVE: int = 1
 
 var skeleton: Skeleton3D
 var mesh: MeshInstance3D
-var sleeves: Dictionary = {}     # side -> [upper MeshInstance3D, lower MeshInstance3D]
+var sleeves: Dictionary = {}     # side -> Array of sleeve MeshInstance3D: empty, the sleeves are part of the skinned mesh (kept for capture tools)
 var feel: CombatFeel
 var sides: Dictionary[StringName, ArmSide] = {}
 var _shoulder_mid_skel: Vector3 = Vector3.ZERO
@@ -72,13 +70,11 @@ func setup(c: CombatFeel) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.layers = LAYER_MASK
 		mesh.extra_cull_margin = 4.0
-		mesh.material_override = SkinMaterial.make({"tint": SKIN_TINT, "saturation": 0.75, "roughness": 0.78, "sss_strength": 0.08})
-	_repair_library_arms()
+		mesh.set_surface_override_material(SURFACE_SKIN, _skin_material())
+		mesh.set_surface_override_material(SURFACE_SLEEVE, _sleeve_material())
 	for s: StringName in SIDES:
 		sides[s] = _build_side(s)
-	for s: StringName in SIDES:
-		sleeves[s] = _build_sleeves()
-		_build_knuckles(sides[s])
+		sleeves[s] = []
 	var l: ArmSide = sides[&"l"]
 	var r: ArmSide = sides[&"r"]
 	_shoulder_mid_skel = (l.rest_upper.origin + r.rest_upper.origin) * 0.5
@@ -94,100 +90,28 @@ func place() -> void:
 	position = feel.shoulder_mid - rot * (_shoulder_mid_skel * feel.arms_scale)
 
 
-## Two repairs of the forged library arms, which are a flat cut of the body.
-## 1. master_skin reads UV2 as segment and stump-cap flags (architecture.md 6.4) and collapses a "cap" vertex onto the model
-##    origin, a metre below the camera. The arms carry caps at their cut ends, so their rim triangles stretched down to the floor in
-##    long pale slabs. UV2 is rewritten to plain segment 0 with a little wear: the arms take no dismemberment.
-## 2. The forearm of the cut is a wide thin plate that would poke out of a round sleeve: everything behind the wrist is collapsed
-##    onto the elbow (all its weight on a lower-arm bind scaled to nothing), so the wool sleeve is the arm and the hand grows out
-##    of its cuff.
-func _repair_library_arms() -> void:
-	if mesh == null or mesh.skin == null or not (mesh.mesh is ArrayMesh):
-		return
-	var skin: Skin = mesh.skin.duplicate() as Skin
-	var lower_bind: Dictionary = {}                 # side suffix -> bind index of the lower arm
-	for i: int in range(skin.get_bind_count()):
-		var bone: int = skin.get_bind_bone(i)
-		if bone < 0:
-			bone = skeleton.find_bone(skin.get_bind_name(i))
-		if bone < 0:
-			continue
-		var bone_name: String = skeleton.get_bone_name(bone)
-		if bone_name.begins_with("upperarm") or bone_name.begins_with("lowerarm"):
-			skin.set_bind_pose(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3.ZERO))
-		if bone_name.begins_with("lowerarm"):
-			lower_bind[bone_name.substr(bone_name.length() - 1)] = i
-	var src: ArrayMesh = mesh.mesh as ArrayMesh
-	var arrays: Array = src.surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
-	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-	var uv2: PackedVector2Array = PackedVector2Array()
-	uv2.resize(verts.size())
-	uv2.fill(Vector2(0.5 / 16.0, 0.2))
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2
-	if not verts.is_empty() and not bones.is_empty() and lower_bind.has("l") and lower_bind.has("r"):
-		var per: int = bones.size() / verts.size()
-		var wrist_l: float = skeleton.get_bone_global_rest(skeleton.find_bone("hand_l")).origin.x
-		var wrist_r: float = skeleton.get_bone_global_rest(skeleton.find_bone("hand_r")).origin.x
-		var bind_l: int = lower_bind["l"]
-		var bind_r: int = lower_bind["r"]
-		for v: int in range(verts.size()):
-			var x: float = verts[v].x
-			var side_bind: int = -1
-			if x > 0.12 and x < wrist_l - COLLAPSE_BEHIND_WRIST:
-				side_bind = bind_l
-			elif x < -0.12 and x > wrist_r + COLLAPSE_BEHIND_WRIST:
-				side_bind = bind_r
-			if side_bind < 0:
-				continue
-			for k: int in range(per):
-				bones[v * per + k] = side_bind if k == 0 else 0
-				weights[v * per + k] = 1.0 if k == 0 else 0.0
-		arrays[Mesh.ARRAY_BONES] = bones
-		arrays[Mesh.ARRAY_WEIGHTS] = weights
-	var fixed: ArrayMesh = ArrayMesh.new()
-	fixed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	mesh.mesh = fixed
-	mesh.skin = skin
+## master_skin on the painted skin set of the forge: albedo, normal, roughness, occlusion (forge_fp_hands.py, fp_hands_paint.py).
+func _skin_material() -> ShaderMaterial:
+	return SkinMaterial.make({
+		"tint": SKIN_TINT, "saturation": 0.8, "roughness": 1.0, "sss_strength": 0.10, "normal_scale": 1.0,
+		"albedo_tex": load(SKIN_DIR + "fp_skin_albedo.png") as Texture2D,
+		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
+		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,
+		"ao_tex": load(SKIN_DIR + "fp_skin_ao.png") as Texture2D,
+	})
 
 
-## Per arm: wool sleeve from the shoulder to the elbow, a tapering forearm sleeve rolled back to a pale cuff, and a ball that
-## closes the elbow joint. They hide the open cut of the library mesh (art-direction.md 5.5). Order: upper, lower, cuff, elbow.
-func _build_sleeves() -> Array[MeshInstance3D]:
-	var wool: ShaderMaterial = _wool(WOOL_TINT)
-	var lining: ShaderMaterial = _wool(CUFF_TINT)
-	var out: Array[MeshInstance3D] = []
-	for k: int in range(4):
-		var mesh: Mesh
-		if k == 3:
-			var ball: SphereMesh = SphereMesh.new()
-			ball.radius = 1.0
-			ball.height = 2.0
-			ball.radial_segments = 12
-			ball.rings = 6
-			mesh = ball
-		else:
-			var cyl: CylinderMesh = CylinderMesh.new()
-			cyl.top_radius = 1.0                             # the forearm sleeve opens towards the cuff
-			cyl.bottom_radius = 0.82 if k == 1 else 1.0
-			cyl.height = 1.0
-			cyl.radial_segments = 16
-			cyl.rings = 1
-			mesh = cyl
-		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = mesh
-		mi.material_override = lining if k == 2 else wool
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.extra_cull_margin = 4.0
-		mi.layers = LAYER_MASK
-		skeleton.add_child(mi)
-		out.append(mi)
-	return out
+## The sleeve of the mesh wears the project's wool set through its UVs (one tile is 0.09 skeleton metres).
+func _sleeve_material() -> ShaderMaterial:
+	var m: ShaderMaterial = _wool(WOOL_TINT)
+	m.set_shader_parameter(&"use_triplanar", false)
+	m.set_shader_parameter(&"triplanar_object_space", false)
+	m.set_shader_parameter(&"normal_scale", 0.25)                  # a weave seen from ten centimetres: soft, not a zebra
+	m.set_shader_parameter(&"macro_variation", 0.0)
+	return m
 
 
-## Wool on master_world, in object space (it moves with the arm; world space would let the weave swim) at the scale of a unit
-## cylinder: a weave a few centimetres wide on the real sleeve.
+## The project's wool on master_world.
 func _wool(tint: Color) -> ShaderMaterial:
 	var m: ShaderMaterial = (load(WOOL_PATH) as ShaderMaterial).duplicate() as ShaderMaterial
 	m.set_shader_parameter(&"tint", tint)
@@ -198,60 +122,6 @@ func _wool(tint: Color) -> ShaderMaterial:
 	m.set_shader_parameter(&"soot_amount", 0.0)
 	m.set_shader_parameter(&"value_gain", WOOL_GAIN)
 	return m
-
-
-## A small bump on the back of each finger's first joint: the fist shows its knuckles.
-func _build_knuckles(a: ArmSide) -> void:
-	var skin: Material = mesh.material_override if mesh != null else null
-	var back: Vector3 = a.palm_sign * a.hand_frame_rest.y
-	for ci: int in range(a.thumb_chain):
-		var chain: PackedInt32Array = a.chains[ci]
-		var rest0: Transform3D = skeleton.get_bone_global_rest(chain[0])
-		var rest1: Transform3D = skeleton.get_bone_global_rest(chain[1])
-		var radius: float = (rest1.origin - rest0.origin).length() * KNUCKLE_FRAC
-		var att: BoneAttachment3D = BoneAttachment3D.new()
-		att.bone_name = skeleton.get_bone_name(chain[0])
-		skeleton.add_child(att)
-		var ball: SphereMesh = SphereMesh.new()
-		ball.radius = radius
-		ball.height = radius * 2.0
-		ball.radial_segments = 8
-		ball.rings = 4
-		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = ball
-		mi.material_override = skin
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.layers = LAYER_MASK
-		mi.position = rest0.basis.inverse() * back * radius * 0.7
-		att.add_child(mi)
-
-
-func _place_sleeves(s: StringName, a: ArmSide) -> void:
-	var parts: Array[MeshInstance3D] = []
-	var raw: Array = sleeves[s]
-	parts.assign(raw)
-	var upper_dir: Vector3 = (a.elbow - a.shoulder).normalized()
-	var start: Vector3 = a.shoulder - upper_dir * SLEEVE_BEHIND_M
-	var cuff: Vector3 = a.elbow.lerp(a.wrist, SLEEVE_FOREARM_FRAC)
-	var fore_dir: Vector3 = (a.wrist - a.elbow).normalized()
-	_cylinder(parts[0], start, a.elbow, SLEEVE_RADIUS * 1.12)
-	_cylinder(parts[1], a.elbow, cuff - fore_dir * CUFF_LEN * 0.5, SLEEVE_RADIUS)
-	_cylinder(parts[2], cuff - fore_dir * CUFF_LEN, cuff + fore_dir * 0.004, SLEEVE_RADIUS * CUFF_BULGE * 0.92)
-	parts[3].transform = Transform3D(Basis.from_scale(Vector3.ONE * SLEEVE_RADIUS * 1.12), a.elbow)
-
-
-static func _cylinder(mi: MeshInstance3D, from: Vector3, to: Vector3, radius: float) -> void:
-	var axis: Vector3 = to - from
-	var length: float = axis.length()
-	if length < 0.001:
-		mi.visible = false
-		return
-	mi.visible = true
-	var y: Vector3 = axis / length
-	var ref: Vector3 = Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT
-	var x: Vector3 = y.cross(ref).normalized()
-	var z: Vector3 = x.cross(y)
-	mi.transform = Transform3D(Basis(x * radius, y * length, z * radius), (from + to) * 0.5)
 
 
 func _find_skeleton(n: Node) -> Skeleton3D:
@@ -360,7 +230,6 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	a.elbow = ik.elbow
 	a.wrist = ik.wrist
 	a.clamped = ik.clamped
-	_place_sleeves(s, a)
 	var c: Vector3 = ik.plane_normal
 	var f_up: Basis = Basis(a_u, c.cross(a_u), c)
 	var f_low: Basis = Basis(a_l, c.cross(a_l), c)
@@ -384,7 +253,10 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 			var rest: Transform3D = skeleton.get_bone_global_rest(bone)
 			var follow: Transform3D = delta * rest
 			var angle: float = -a.palm_sign * total * curl * FINGER_WEIGHT[k]
-			var now: Transform3D = Transform3D(Basis(g_d, angle) * follow.basis, follow.origin)
+			var swing: Basis = Basis.IDENTITY
+			if ci == a.thumb_chain and k == 0:
+				swing = Basis(p_d, a.palm_sign * feel.thumb_swing_rad * curl)     # across the palm first, then round the handle
+			var now: Transform3D = Transform3D(Basis(g_d, angle) * swing * follow.basis, follow.origin)
 			_set_global(bone, parent_new, now)
 			delta = now * rest.affine_inverse()
 			parent_new = now

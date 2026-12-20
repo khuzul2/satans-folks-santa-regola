@@ -196,3 +196,18 @@ func test_first_person_arms_keep_the_humanoid_skeleton() -> void:
 	assert_true(sk.find_bone("hand_l") >= 0 and sk.find_bone("hand_r") >= 0, "hands")
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	assert_true(meshes.size() >= 1 and (meshes[0] as MeshInstance3D).skin != null, "skinned mesh")
+
+
+## P2-F: the forearm and hand mesh is within the first-person budget, has a skin and a sleeve surface and its painted skin set, and
+## was forged for the hand_scale the game uses (its hand vertices are pre-divided by it).
+func test_first_person_arms_mesh_budget_and_hand_scale() -> void:
+	var rep: Dictionary = _report("res://assets/forged/fp_arms/fp_arms.json")
+	assert_true(int(_num(rep, "triangles")) <= int(_num(rep, "budget_triangles")), "fp_arms within its triangle budget")
+	assert_true(int(_num(rep, "budget_triangles")) <= 20000, "fp_arms budget is at most 20000")
+	assert_true(is_equal_approx(_num(rep, "hand_scale_assumed"), CombatFeel.new().hand_scale), "forge hand scale equals CombatFeel.hand_scale")
+	for tex: String in ["albedo", "normal", "roughness", "ao"]:
+		assert_true(ResourceLoader.exists("res://assets/forged/fp_arms/fp_skin_%s.png" % tex), "skin " + tex)
+	var node: Node3D = _spawn(HELD_DIR + "fp_arms.tscn")
+	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+	var mi: MeshInstance3D = meshes[0] as MeshInstance3D
+	assert_eq(mi.mesh.get_surface_count(), 2, "skin and sleeve surfaces")

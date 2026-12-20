@@ -3,33 +3,43 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.9294,
-      1.5114,
-      0.0264
+      0.919,
+      1.4949,
+      0.011
     ],
     "min": [
-      -0.9294,
-      1.3675,
-      -0.1389
+      -0.919,
+      1.3915,
+      -0.1225
     ],
     "size": [
-      1.8588,
-      0.1439,
-      0.1653
+      1.838,
+      0.1034,
+      0.1335
     ]
   },
-  "budget_triangles": 6000,
-  "bytes": 248660,
+  "budget_triangles": 20000,
+  "bytes": 742344,
   "file": "assets/forged/fp_arms/fp_arms.glb",
+  "hand_scale_assumed": 0.69,
   "humanoid": true,
   "id": "fp_arms",
-  "keep_rule": "sum of weights on lowerarm_, hand_, index_, middle_, pinky_, ring_, thumb_* > 0.5",
-  "kind": "library_cut",
+  "kind": "mpfb_forearms_hands",
   "materials": [
-    "held_skin"
+    "held_skin",
+    "held_cloth"
   ],
-  "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3992,
-  "triangles_source_body": 12566,
-  "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body"
+  "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged (skeleton only); MPFB 2.0.18 base mesh",
+  "textures": {
+    "files": [
+      "fp_skin_albedo.png",
+      "fp_skin_ao.png",
+      "fp_skin_normal.png",
+      "fp_skin_roughness.png"
+    ],
+    "size": 1024,
+    "uv_coverage": 0.443
+  },
+  "triangles": 18704,
+  "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body; hand vertices are pre-divided by the game's hand_scale bone scale (see header)"
 }

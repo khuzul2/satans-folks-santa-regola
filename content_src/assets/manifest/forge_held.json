@@ -168,16 +168,25 @@
     {
       "id": "fp_arms",
       "source": "made",
-      "script": "tools/forge/forge_arms.py",
-      "recipe": "forearms and hands cut from quaternius-universal-base-characters superhero-male-full-body (vertices with weight >0.5 on lowerarm/hand/finger bones), skinned, all 65 bones kept in library order",
-      "purpose": "First-person arms (art-direction 5.2, 5.5, M0-14)",
+      "script": "tools/forge/forge_fp_hands.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_fp_hands.py content_src/models/held/fp_arms.recipe.json. MPFB 2.0.18 builds a male human (gender 1.0, age 0.62, muscle 0.60, weight 0.50; targets l/r-hand-fingers-diameter-incr 0.35, l/r-lowerarm-muscle-incr 0.45, l/r-lowerarm-fat-decr 0.3), adds its default_no_toes rig with weights; the left arm bones are posed onto the library T-pose, forearm and hand are cut, fitted to the library joints (hand about the wrist at HAND_SCALE 0.69, forearm 0.84), subdivided once and decimated to 7000 triangles, MPFB weights renamed onto the library bones (65 bones kept, order unchanged), hand vertices pre-divided by the game's hand scale; a wool sleeve tube (upper arm to mid-forearm, rolled cuff, elbow blend) is built round it, UVs unwrapped in two sheets (back, palm), the skin set painted by tools/forge/fp_hands_paint.py, the left side mirrored to the right",
+      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5, M0-14, P2-F)",
+      "provenance": "Mesh: MakeHuman base mesh (data/3dobjs/base.obj of the MPFB extension; its header states it was explicitly released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier) and the CC0 MakeHuman modifier targets, rig and weights shipped in the same extension (rig and weight files carry license CC0). Skeleton: quaternius-universal-base-characters superhero-male-full-body (CC0), bones only. Textures painted by script from noise, no photographs; the sleeve wears the project's cloth set (tex_cloth) at run time. Tool: MPFB 2.0.18 from extensions.blender.org (sha256 c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad), add-on code GPL-3.0-or-later, used as a tool only and not redistributed; no MakeHuman skin or clothing asset pack was used",
       "source_assets": [
         "quaternius-universal-base-characters"
       ],
+      "tools": [
+        "MPFB 2.0.18 (extensions.blender.org, GPL-3.0-or-later add-on; generated mesh is CC0)"
+      ],
       "files": [
         "assets/forged/fp_arms/fp_arms.glb",
-        "assets/forged/fp_arms/fp_arms.json"
-      ]
+        "assets/forged/fp_arms/fp_arms.json",
+        "assets/forged/fp_arms/fp_skin_albedo.png",
+        "assets/forged/fp_arms/fp_skin_normal.png",
+        "assets/forged/fp_arms/fp_skin_roughness.png",
+        "assets/forged/fp_arms/fp_skin_ao.png"
+      ],
+      "source_licence": "CC0 (generated mesh and painted textures; MPFB 2.0.18 add-on code is GPL-3.0-or-later and not redistributed)"
     },
     {
       "id": "held_materials_m2u",
