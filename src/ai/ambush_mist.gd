@@ -40,9 +40,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_material = FogMaterial.new()
-	_material.albedo = color
+	_material.albedo = _albedo()
+	_material.density_texture = _noise_texture()
 	_material.density = 0.0
-	_material.emission = Color(color.r, color.g, color.b) * tuning.mist_emission
+	_material.emission = _albedo() * tuning.mist_emission
 	_material.edge_fade = tuning.mist_edge_fade
 	_material.height_falloff = 0.0
 	_volume = FogVolume.new()
@@ -56,6 +57,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	follow()
+	if _volume != null:
+		_volume.rotate_y(tuning.mist_swirl_rad_s * delta)
 	if _rate_per_s != 0.0:
 		strength = move_toward(strength, _target, _rate_per_s * delta)
 		set_strength(strength)
@@ -77,9 +80,9 @@ func follow() -> void:
 func set_strength(s: float) -> void:
 	strength = clampf(s, 0.0, 1.0)
 	if _material != null:
-		_material.albedo = color
+		_material.albedo = _albedo()
 		_material.density = tuning.mist_density * density_scale * strength
-		_material.emission = Color(color.r, color.g, color.b) * (tuning.mist_emission * emission_scale * strength)
+		_material.emission = _albedo() * (tuning.mist_emission * emission_scale * strength)
 	if _volume != null:
 		_volume.visible = strength > 0.001
 	_shrink_light(strength)
@@ -108,9 +111,38 @@ func is_thick() -> bool:
 	return strength >= 0.95
 
 
+func _albedo() -> Color:
+	return Color(color.r, color.g, color.b) * tuning.mist_albedo_scale
+
+
+## Cloud noise for the density: rolling, never empty (a floor), seamless.
+func _noise_texture() -> NoiseTexture3D:
+	var n: FastNoiseLite = FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = tuning.mist_noise_frequency
+	n.fractal_octaves = 3
+	n.seed = 7
+	var g: Gradient = Gradient.new()
+	g.set_color(0, Color(tuning.mist_noise_floor, tuning.mist_noise_floor, tuning.mist_noise_floor, 1.0))
+	g.set_color(1, Color.WHITE)
+	var t: NoiseTexture3D = NoiseTexture3D.new()
+	t.width = 48
+	t.height = 24
+	t.depth = 48
+	t.seamless = true
+	t.noise = n
+	t.color_ramp = g
+	return t
+
+
 func _shrink_light(s: float) -> void:
 	if player == null or not is_instance_valid(player) or player.lantern == null:
 		return
+	var fog_e: float = lerpf(1.0, tuning.mist_flame_fog_energy, clampf(s * 4.0, 0.0, 1.0))
 	player.lantern.range_scale = lerpf(1.0, tuning.mist_lantern_scale, s)
+	if player.lantern.flame != null:
+		player.lantern.flame.light_volumetric_fog_energy = fog_e
 	if player.off_hand != null and player.off_hand.torch != null:
 		player.off_hand.torch.range_scale = lerpf(1.0, tuning.mist_lantern_scale, s)
+		if player.off_hand.torch.flame != null:
+			player.off_hand.torch.flame.light_volumetric_fog_energy = fog_e

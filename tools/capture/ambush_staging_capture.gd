@@ -91,6 +91,8 @@ func _run_shots() -> void:
 		await _revived()
 	if "veil" in modes:
 		await _veil()
+	if "wave" in modes:
+		await _wave(StringName(arg("type", "struck")))
 
 
 func _red_eyes() -> void:
@@ -151,6 +153,50 @@ func _red_eyes() -> void:
 	await _until(func() -> bool: return _dir.post_runner.finished)
 	await _frames(60)
 	await save_shot("11_after")
+
+
+## P3-H: a night ambush without the veil (struck, brigands, revived; --hour=12 for a wave by day): the mist rolling in, the attack, the fight, the mist dissolving.
+func _wave(type_id: StringName) -> void:
+	_dir = WaveDirector.start(_arena, _p, 1.0, type_id)
+	_dir.subtitle_host = viewport
+	if _dir._subtitle_layer != null:
+		_dir._subtitle_layer.reparent(viewport)
+	light.force_state(Enums.Weather.CLEAR, shadow_grade)
+	var to: Vector3 = _dir.gates()[0] - _p.global_position
+	_p.set_look(atan2(-to.x, -to.z), 0.02)
+	var tag: String = String(type_id)
+	await save_shot("%s_01_before" % tag)
+	await _until(func() -> bool: return _dir.mist != null and _dir.mist.strength >= 0.4)
+	await save_shot("%s_02_mist_rising" % tag)
+	await _until(func() -> bool: return _dir.mist.strength >= 0.95)
+	await save_shot("%s_03_mist_thick" % tag)
+	await _until(func() -> bool: return _dir.phase == WaveDirector.Phase.BURSTS)
+	_driving = true
+	await _until(func() -> bool: return _dir.actors.size() >= 4 and _alive_within(7.0) >= 2)
+	await save_shot("%s_04_attack" % tag)
+	await _frames(90)
+	await save_shot("%s_05_fight" % tag)
+	_driving = false
+	for i: int in range(40 * 60):
+		if _dir.phase == WaveDirector.Phase.FIGHT:
+			break
+		await get_tree().physics_frame
+		for a: CombatActor in _dir.actors:
+			if is_instance_valid(a) and a.is_alive():
+				a.die(null)
+	for a: CombatActor in _dir.actors:
+		if is_instance_valid(a) and a.is_alive():
+			a.die(null)
+	await _until(func() -> bool: return _dir.mist != null and _dir.mist._dying)
+	_p.global_position = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 0.0)
+	_p.velocity = Vector3.ZERO
+	_p.feed(PlayerCommand.new())
+	_p.set_look(atan2(-to.x, -to.z), 0.02)
+	await _frames(100)
+	await save_shot("%s_06_dissolving" % tag)
+	await _until(func() -> bool: return _dir.is_done())
+	await _frames(60)
+	await save_shot("%s_07_after" % tag)
 
 
 func _revived() -> void:
