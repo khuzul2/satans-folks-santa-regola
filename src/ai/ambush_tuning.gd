@@ -50,8 +50,13 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var mist_height_m: float = 5.0
 @export var mist_density: float = 0.3                # FogMaterial density at full strength (a few metres of sight)
 @export var mist_edge_fade: float = 0.35
-@export var mist_emission: float = 0.0               # a little self-light so the mist reads in the dark: the lantern lights the rest
+@export var mist_emission: float = 0.08              # a little self-light so the mist reads in the dark: the lantern lights the rest
 @export var mist_lantern_scale: float = 0.55         # the held light reaches this share of its range at full mist
+@export var mist_albedo_scale: float = 0.5           # the mist's colour is darkened by this: night mist is dim grey-blue, it is not a lit backdrop
+@export var mist_flame_fog_energy: float = 0.45     # how much the held flame scatters in the mist (1 = a full lamp; far less, or a halo fills the screen)
+@export var mist_noise_floor: float = 0.3            # the noise of the mist never thins below this share of its density
+@export var mist_noise_frequency: float = 0.07       # of the 3D noise that makes the mist roll
+@export var mist_swirl_rad_s: float = 0.12           # the volume turns on its axis at this speed: the density rolls past the eye
 @export var mist_visibility_m: float = 6.0           # the mist is "thick" when the player sees this far: tests and the proof harness read it
 @export_group("Darkness")
 @export var darkness_in_s: float = 8.0               # "Darkness falls deeper...": closes in over this long
