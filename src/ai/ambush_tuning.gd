@@ -40,11 +40,12 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var tell_moan_end_m: float = 20.0
 @export var tell_moan_pitch: float = 1.0
 @export var tell_moan_db: float = 0.0
+@export var mark_min_m: float = 12.0                 # the extra marks of a tell (eyes, torches, graves) stand at least this far from the player
 @export var tell_fog_in_s: float = 5.0               # the weather's fog rolls in over this long
 @export var subtitle_s: float = 3.2
 @export_group("Mist")
 @export var mist_in_s: float = 10.0                  # the local mist thickens over this long, the last part of the tell
-@export var mist_out_s: float = 15.0                 # ...and thins this long after the wave
+@export var mist_out_s: float = 6.0                  # ...and thins this long after the wave
 @export var mist_radius_m: float = 15.0              # the ellipsoid of fog round the player (half the size)
 @export var mist_height_m: float = 5.0
 @export var mist_density: float = 0.3                # FogMaterial density at full strength (a few metres of sight)
@@ -52,6 +53,16 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var mist_emission: float = 0.0               # a little self-light so the mist reads in the dark: the lantern lights the rest
 @export var mist_lantern_scale: float = 0.55         # the held light reaches this share of its range at full mist
 @export var mist_visibility_m: float = 6.0           # the mist is "thick" when the player sees this far: tests and the proof harness read it
+@export_group("Darkness")
+@export var darkness_in_s: float = 8.0               # "Darkness falls deeper...": closes in over this long
+@export var darkness_start_m: float = 3.5            # at full darkness the dark starts this far from the player...
+@export var darkness_black_m: float = 10.0           # ...and is near pitch black from here
+@export var darkness_open_inner_m: float = 70.0      # before it begins, the dark is out beyond this
+@export var darkness_open_outer_m: float = 130.0
+@export var darkness_max_alpha: float = 0.985
+@export var darkness_glow_lo: float = 0.25           # pixels brighter than this are spared (eyes, lamp flames)
+@export var darkness_glow_hi: float = 0.55
+@export var darkness_out_s: float = 6.0              # after the mist has gone, the dark lifts over this long
 @export_group("Types")
 @export var types: Array[AmbushType] = []
 @export var shade_flame_hold_m: float = 4.0          # shades never come this close to a held flame
@@ -68,7 +79,14 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var revive_s: float = 4.5                    # the Revived lie this long, then stand again (unless beheaded or burned)
 @export var revive_max: int = 1                      # ...at the most this many times (a wave must end)
 @export var revive_health_frac: float = 0.6
-@export var rise_s: float = 2.4                      # coming up out of the ground
+@export var rise_s: float = 3.2                      # coming up out of the ground: hands first, then head and torso, then it stands
+@export var rise_stagger_s: float = 2.5              # the Revived of one burst begin their rise up to this long apart
+@export var rise_spawn_min_m: float = 9.0            # the graves of the Revived are this near to the player, to be seen, at the least...
+@export var rise_spawn_max_m: float = 20.0
+@export var rise_clearance_m: float = 1.1            # a grave has this much open ground round it (no wall, no crate)
+@export var rise_sink_s: float = 1.4                 # a Revived that is struck down is taken by the earth over this long, then rises again
+@export var rise_depth_m: float = 1.9                # it starts this far under the ground
+@export var grave_burst_keep: int = 24               # earth bursts kept in the yard at once
 @export var brigand_rout_frac: float = 0.75          # the band flees when this share of it is down
 @export var brigand_escape_m: float = 16.0           # a brigand that flees this far is gone into the dark
 @export_group("Multi-hit")

@@ -95,6 +95,9 @@ var torch_light: OmniLight3D               # the brigands' torch
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
 var _rise_sinks: bool = false
+var _rise_started: bool = true             # false while a delayed rise still waits under the ground
+var _rise_depth_m: float = RISE_DEPTH_M
+var _sunk: bool = false                    # a downed Revived being taken by the earth
 var _rest_y: float = 0.0
 var _tuning_ambush: AmbushTuning
 
@@ -991,35 +994,98 @@ func die(info: HitInfo) -> void:
 
 # --- the Revived (8.8): up out of the ground, down, and up again unless beheaded or burned ---------------------------
 
-## Comes up out of the ground over `seconds`: the model rises from RISE_DEPTH_M under the floor, nothing hits it and it hits nothing.
-func begin_rise(seconds: float, from_ground: bool = true) -> void:
+## Comes up out of the ground over `seconds` (after `delay_s` under it): the earth bursts, the model climbs from `rise_depth_m` under the
+## floor (hands first, then head and torso, then it stands), nothing hits it and it hits nothing, and the brain does not act until it is up.
+func begin_rise(seconds: float, from_ground: bool = true, delay_s: float = 0.0) -> void:
 	if body == Body.DEAD or model_root == null:
 		return
+	var tun: AmbushTuning = _ambush_tuning()
 	body = Body.RISING
 	_rise_total_s = maxf(seconds, 0.1)
 	_rise_sinks = from_ground
-	body_left_s = _rise_total_s
+	_rise_depth_m = tun.rise_depth_m
+	body_left_s = _rise_total_s + maxf(delay_s, 0.0)
 	blocking = false
 	rises_made += 1
 	ActorZones.set_enabled(zones, false)
 	collision_layer = 0
 	brain.on_disabled()
 	if from_ground:
-		model_root.position.y = _rest_y - RISE_DEPTH_M
-	play(&"rise", 1.0, true)
+		model_root.position.y = _rest_y - _rise_depth_m
+	_rise_started = delay_s <= 0.0
+	if _rise_started:
+		_start_rise_show()
+	else:
+		play(&"idle", 1.0, true)
+
+
+## The earth breaks, the clip starts, the cue sounds.
+func _start_rise_show() -> void:
+	_rise_started = true
+	var tun: AmbushTuning = _ambush_tuning()
+	var ground: Vector3 = global_position + Vector3(0.0, -0.04, 0.0)
+	if _rise_sinks and is_inside_tree():
+		GraveBurst.make(get_parent(), ground, tun.grave_burst_keep, get_instance_id())
+		Audio.play_cue(&"ambush_dig", global_position)
+	var clip: StringName = archetype.clips[&"rise"] if archetype.clips.has(&"rise") else &"rise"
+	var len_s: float = animator.length_of(clip) if animator != null else 0.0
+	play(&"rise", len_s / _rise_total_s if len_s > 0.0 else 1.0, true)
 	Audio.play_cue(&"ambush_rise", global_position)
 	reacted.emit(&"rise")
 
 
+func _ambush_tuning() -> AmbushTuning:
+	if _tuning_ambush == null:
+		_tuning_ambush = AmbushTuning.load_default()
+	return _tuning_ambush
+
+
+## True while it is coming up out of the earth (or waiting under it): it cannot attack or be hit.
+func is_rising() -> bool:
+	return body == Body.RISING
+
+
+## Progress of the climb 0..1 (0 while it waits under the ground).
+func rise_progress() -> float:
+	if body != Body.RISING or not _rise_started:
+		return 0.0 if body == Body.RISING else 1.0
+	return clampf(1.0 - body_left_s / maxf(_rise_total_s, 0.01), 0.0, 1.0)
+
+
 func _tick_rise() -> void:
-	if body != Body.RISING or not _rise_sinks or model_root == null:
+	if model_root == null:
 		return
-	var p: float = clampf(1.0 - body_left_s / maxf(_rise_total_s, 0.01), 0.0, 1.0)
-	model_root.position.y = _rest_y - RISE_DEPTH_M * (1.0 - smoothstep(0.0, 0.75, p))
+	if body == Body.DOWNED:
+		_tick_sink()
+		return
+	if body != Body.RISING:
+		return
+	if not _rise_started:
+		if body_left_s > _rise_total_s:
+			return
+		_start_rise_show()
+	if not _rise_sinks:
+		return
+	var p: float = rise_progress()
+	model_root.position.y = _rest_y - _rise_depth_m * (1.0 - smoothstep(0.08, 0.82, p))
+
+
+## A downed Revived is taken by the earth over the last `rise_sink_s` of its lying, to come up again out of it.
+func _tick_sink() -> void:
+	var sink_s: float = _ambush_tuning().rise_sink_s
+	_rise_depth_m = _ambush_tuning().rise_depth_m
+	if body_left_s > sink_s:
+		return
+	if not _sunk:
+		_sunk = true
+		GraveBurst.make(get_parent(), global_position + Vector3(0.0, -0.04, 0.0), _ambush_tuning().grave_burst_keep, get_instance_id())
+		Audio.play_cue(&"ambush_dig", global_position)
+	model_root.position.y = _rest_y - _rise_depth_m * smoothstep(0.0, 1.0, 1.0 - body_left_s / maxf(sink_s, 0.01))
 
 
 func _finish_rise() -> void:
 	body = Body.LIVE
+	_sunk = false
 	poise = poise_max
 	if model_root != null:
 		model_root.position.y = _rest_y
@@ -1072,7 +1138,7 @@ func _get_up_again() -> void:
 		_tuning_ambush = AmbushTuning.load_default()
 	health = actor_def.health * _tuning_ambush.revive_health_frac
 	part_damage.clear()
-	begin_rise(_tuning_ambush.rise_s * 0.5, false)
+	begin_rise(_tuning_ambush.rise_s, true)
 
 
 func _start_ragdoll(info: HitInfo) -> void:

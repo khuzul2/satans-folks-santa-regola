@@ -27,6 +27,10 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 	tree.add_animation_library(&"", _library)
 	parent.add_child(tree)
 	tree.root_node = tree.get_path_to(root)
+	if library == null:
+		var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
+		if not skels.is_empty():
+			RiseClip.ensure(_library, root, skels[0] as Skeleton3D)
 	for c: StringName in clips:
 		if _library.has_animation(c) and not _clips.has(c):
 			_clips.append(c)

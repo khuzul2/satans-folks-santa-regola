@@ -189,7 +189,7 @@ func _run() -> void:
 	await _shot("01_tell_faint")
 	await _until(func() -> bool: return _dir.time_s >= 9.0)
 	await _shot("02_tell_building")
-	await _until(func() -> bool: return _dir.time_s >= _dir._tell_total_s - 1.0)
+	await _until(func() -> bool: return _dir.time_s >= _dir.tell_total_s() - 1.0)
 	await _shot("03_tell_mist_thick")
 	_log("MIST strength=%.2f vis=%.1f lantern_scale=%.2f" % [_dir.mist.strength, _dir.mist.visibility_m(), _main.yard.player.lantern.range_scale])
 	await _until(func() -> bool: return _dir.phase == WaveDirector.Phase.BURSTS)

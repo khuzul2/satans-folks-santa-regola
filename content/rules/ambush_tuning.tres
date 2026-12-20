@@ -2,6 +2,36 @@
 
 [ext_resource type="Script" path="res://src/ai/ambush_tuning.gd" id="1"]
 [ext_resource type="Script" path="res://src/ai/ambush_type.gd" id="2"]
+[ext_resource type="Script" path="res://src/ai/ambush_stage.gd" id="3"]
+
+
+[sub_resource type="Resource" id="StageDark"]
+script = ExtResource("3")
+kind = &"darkness_in"
+duration_s = -1.0
+subtitle = &"SUB_DARKNESS_DEEPER"
+
+[sub_resource type="Resource" id="StageEyes"]
+script = ExtResource("3")
+kind = &"eyes"
+duration_s = 14.0
+subtitle = &"SUB_RED_EYES_OPEN"
+
+[sub_resource type="Resource" id="StageMist"]
+script = ExtResource("3")
+kind = &"mist_in"
+duration_s = 7.0
+subtitle = &"SUB_RED_EYES_CLOSE"
+
+[sub_resource type="Resource" id="StageMistOut"]
+script = ExtResource("3")
+kind = &"mist_out"
+duration_s = -1.0
+
+[sub_resource type="Resource" id="StageDarkOut"]
+script = ExtResource("3")
+kind = &"darkness_out"
+duration_s = -1.0
 
 [sub_resource type="Resource" id="TypeStruck"]
 script = ExtResource("2")
@@ -49,6 +79,8 @@ tell_end_m = 9.0
 tell_cue = &"ambush_whisper"
 tell_unit_m = 20.0
 tell_visuals = 8
+pre_stages = Array[ExtResource("3")]([SubResource("StageDark"), SubResource("StageEyes"), SubResource("StageMist")])
+post_stages = Array[ExtResource("3")]([SubResource("StageMistOut"), SubResource("StageDarkOut")])
 mist_color = Color(0.74, 0.7, 0.34, 1)
 
 [sub_resource type="Resource" id="TypeBrigands"]
@@ -101,6 +133,8 @@ straggler_max = 4
 bursts_min = 2
 bursts_max = 2
 rises = true
+spawn_min_m = 9.0
+spawn_max_m = 20.0
 subtitle_open = &"SUB_BELL_OPEN"
 subtitle_close = &"SUB_BELL_CLOSE"
 tell_every_s = 6.0

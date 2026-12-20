@@ -6,10 +6,21 @@ extends Node
 ## It spawns everything under `arena` (so "Clear the yard" frees it), counts what the fight does (peaks for the bot and the tests)
 ## and puts the weather back when it is over or when it is freed; the mist thins over 15 s after the last one. Seeded by the `ambush`
 ## random stream, so one seed is one wave.
+##
+## Staging API (P3-B). Before the first burst the director runs the type's `pre_stages`, after the fight it runs `post_stages`
+## (AmbushStage lists in the AmbushType; empty = one classic tell stage, then the mist thins out). Each stage is a `kind` with a
+## length. To add a kind (or replace one), register a handler before the wave begins:
+##     WaveDirector.start(arena, player, 1.0, &"my_type", func(d: WaveDirector) -> void:
+##         d.register_stage(&"my_kind", enter, tick, exit))
+## with enter(stage: AmbushStage), tick(stage: AmbushStage, delta: float, progress: float) and exit(stage: AmbushStage); tick gets
+## progress 0..1, the last call before exit has 1.0. A handler reads `mist`, `darkness`, `tell`, `say()` and `set_weather_fog()`.
+## Signals `stage_started(kind)` and `stage_finished(kind)` tell the world; `stage_log` keeps (kind, time) for tests.
 
 signal tell_started
 signal burst_spawned(index: int, actors: Array[CombatActor])
 signal cleared
+signal stage_started(kind: StringName)
+signal stage_finished(kind: StringName)
 
 enum Phase { IDLE, TELL, BURSTS, FIGHT, DONE }
 
@@ -34,6 +45,7 @@ const TYPES: Array[StringName] = [TYPE_STRUCK, TYPE_RED_EYES, TYPE_BRIGANDS, TYP
 var tuning: AmbushTuning
 var type: AmbushType
 var mist: AmbushMist
+var darkness: AmbushDarkness
 var tell: AmbushTell
 var arena: Node3D
 var player: Player
@@ -56,11 +68,15 @@ var subtitle_log: Array[StringName] = []
 var moans_played: int = 0
 var escaped: int = 0                       # brigands that ran off into the dark
 var sound_log: Array[StringName] = []      # cue ids of the tell, in order
+var post_scale: float = 1.0                # the stages after the fight at this share of their length (tests)
+var stage_log: Array[Dictionary] = []      # {"kind": StringName, "at_s": float, "post": bool}, every stage entered
+var pre_runner: AmbushStageRunner
+var post_runner: AmbushStageRunner
 
 var type_id: StringName = TYPE_STRUCK
 var _rng: RandomNumberGenerator
-var _tell_left_s: float = 0.0
-var _tell_total_s: float = 1.0
+var _handlers: Dictionary[StringName, AmbushStageRunner.Handler] = {}
+var _tell_begun: bool = false
 var _routed_wait_s: float = 0.0
 var _stranded: Dictionary[int, float] = {}   # actor instance id -> seconds it has stood near the player behind a wall
 var _stranded_from: Dictionary[int, float] = {}   # ...and how far from the player it was when that window began
@@ -82,7 +98,7 @@ var _subtitle_left_s: float = 0.0
 
 
 ## A wave under `arena` against `p`. `scale_tell`: 1 = the tuned length; a bot passes a small number.
-static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, type_id: StringName = TYPE_STRUCK) -> WaveDirector:
+static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, type_id: StringName = TYPE_STRUCK, setup: Callable = Callable()) -> WaveDirector:
 	for old: Node in p_arena.get_tree().get_nodes_in_group(GROUP):
 		old.queue_free()
 	var d: WaveDirector = WaveDirector.new()
@@ -90,6 +106,8 @@ static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, ty
 	d.tell_scale = scale_tell
 	d.type_id = type_id
 	p_arena.add_child(d)
+	if setup.is_valid():
+		setup.call(d)
 	d.begin(p_arena, p_player)
 	return d
 
@@ -99,11 +117,13 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
-	_set_fog(false)
+	set_weather_fog(false)
 	if tell != null:
 		tell.cleanup()
 	if phase != Phase.DONE and mist != null and is_instance_valid(mist):
 		mist.queue_free()                  # freed before it was over (Clear the yard): the mist goes with it
+	if darkness != null and is_instance_valid(darkness):
+		darkness.queue_free()
 	if is_instance_valid(_subtitle_layer):
 		_subtitle_layer.queue_free()
 
@@ -119,17 +139,17 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	bursts_planned = _rng.randi_range(_i(type.bursts_min, tuning.bursts_min), _i(type.bursts_max, tuning.bursts_max))
 	_plan_bursts()
 	_gates = _pick_gates(bursts_planned)
-	_tell_total_s = maxf(_f(type.tell_s, tuning.tell_s) * tell_scale, 0.01)
-	_tell_left_s = _tell_total_s
 	phase = Phase.TELL
 	mist = AmbushMist.make(arena, player, tuning)
 	mist.color = type.mist_color
 	mist.density_scale = _f(type.mist_density, tuning.mist_density) / maxf(tuning.mist_density, 0.001)
 	mist.emission_scale = _f(type.mist_emission, tuning.mist_emission) / maxf(tuning.mist_emission, 0.001)
 	tell = AmbushTell.create(type.tell)
-	tell.begin(self, type)
-	_set_fog(true)
-	_say(type.subtitle_open)
+	_register_builtin_stages()
+	pre_runner = AmbushStageRunner.new(_handlers)
+	post_runner = AmbushStageRunner.new(_handlers)
+	var list: Array[AmbushStage] = _stage_list(type.pre_stages, AmbushStage.TELL)
+	pre_runner.start(list, _durations(list, tell_scale))
 	tell_started.emit()
 
 
@@ -149,15 +169,49 @@ func alive_cap() -> int:
 	return _i(type.alive_max, tuning.alive_max)
 
 
-## Spots for the visual twins of the tell, far from the player and in the dark (the gates first, then more of the same kind).
+## Spots for the visual twins of the tell, far from the player and in the dark: the gates first, then more spots of the same kind,
+## each at least `tell_visual_gap_m` from the others (a yard with few good places gives fewer spots rather than the same one twice).
 func mark_spots(count: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if count <= 0:
 		return out
-	out.append_array(_pick_gates(count))
-	for i: int in range(mini(_gates.size(), out.size())):
-		out[i] = _gates[i]
+	var gap: float = maxf(type.tell_visual_gap_m, 0.5)
+	for g: Vector3 in _gates:
+		if out.size() >= count:
+			break
+		if _apart(out, g, gap * 0.5):
+			out.append(g)
+	if out.size() >= count:
+		return out
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var centre: Vector3 = player.global_position
+	var cands: Array[Vector3] = []
+	for i: int in range(GATE_TRIES):
+		var ground: Vector3 = ground_at(space, _perimeter_point(_rng.randf()))
+		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
+			continue
+		if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+			continue
+		cands.append(ground)
+	var far_enough: Array[Vector3] = []
+	for c: Vector3 in cands:
+		if c.distance_to(centre) >= tuning.mark_min_m:
+			far_enough.append(c)
+	cands = far_enough
+	cands.sort_custom(func(l: Vector3, r: Vector3) -> bool: return l.distance_to(centre) > r.distance_to(centre))
+	for c: Vector3 in cands:
+		if out.size() >= count:
+			break
+		if _apart(out, c, gap):
+			out.append(c)
 	return out
+
+
+func _apart(spots: Array[Vector3], p: Vector3, gap_m: float) -> bool:
+	for o: Vector3 in spots:
+		if o.distance_to(p) < gap_m:
+			return false
+	return true
 
 
 ## One sound of the tell: the cue at `at`, `extra_db` louder, with the attenuation unit set to `unit_m` (0 = the pool's own) so that it carries.
@@ -239,9 +293,11 @@ func _plan_bursts() -> void:
 func _physics_process(delta: float) -> void:
 	time_s += delta
 	_tick_subtitle(delta)
+	if post_runner != null and not post_runner.finished:
+		post_runner.tick(delta)
 	match phase:
 		Phase.TELL:
-			_tick_tell(delta)
+			_tick_stages(delta)
 		Phase.BURSTS:
 			fight_time_s += delta
 			_tick_bursts()
@@ -288,22 +344,174 @@ func _rescue_stranded(delta: float) -> void:
 		_stranded_from[id] = d
 
 
-func _tick_tell(delta: float) -> void:
-	_tell_left_s -= delta
-	var progress: float = clampf(1.0 - _tell_left_s / _tell_total_s, 0.0, 1.0)
+func _tick_stages(delta: float) -> void:
+	if not pre_runner.tick(delta):
+		_begin_bursts()
+
+
+func _begin_bursts() -> void:
+	if mist != null and is_instance_valid(mist):
+		mist.set_strength(1.0)
+	if tell != null:
+		tell.finish()
+	phase = Phase.BURSTS
+	_next_burst = 0
+	fight_time_s = 0.0
+
+
+# --- stages (P3-B) -------------------------------------------------------------------------------------------------------
+
+## Plugs a stage kind in (see the header). Replaces a handler of the same kind.
+func register_stage(kind: StringName, enter: Callable, tick: Callable = Callable(), exit: Callable = Callable()) -> void:
+	var h: AmbushStageRunner.Handler = AmbushStageRunner.Handler.new()
+	h.enter = enter
+	h.tick = tick
+	h.exit = exit
+	_handlers[kind] = h
+
+
+func _register_builtin_stages() -> void:
+	_register_default(AmbushStage.TELL, _tell_enter, _tell_tick)
+	_register_default(AmbushStage.DARKNESS_IN, _darkness_in_enter, _darkness_in_tick)
+	_register_default(AmbushStage.EYES, _eyes_enter, _eyes_tick)
+	_register_default(AmbushStage.MIST_IN, _mist_in_enter, _mist_in_tick)
+	_register_default(AmbushStage.MIST_OUT, _mist_out_enter)
+	_register_default(AmbushStage.DARKNESS_OUT, _darkness_out_enter, _darkness_out_tick, _darkness_out_exit)
+
+
+## A built-in handler unless a setup callable already registered one for the kind.
+func _register_default(kind: StringName, enter: Callable, tick: Callable = Callable(), exit: Callable = Callable()) -> void:
+	if not _handlers.has(kind):
+		register_stage(kind, enter, tick, exit)
+
+
+## The type's own stages, or one stage of `default_kind`.
+func _stage_list(own: Array[AmbushStage], default_kind: StringName) -> Array[AmbushStage]:
+	if not own.is_empty():
+		return own
+	var out: Array[AmbushStage] = [AmbushStage.make(default_kind)]
+	return out
+
+
+## Real lengths of `list`, in seconds: the stage's own, else the default of its kind; `scale` is the bot's fraction.
+func _durations(list: Array[AmbushStage], scale: float) -> Array[float]:
+	var out: Array[float] = []
+	for st: AmbushStage in list:
+		var d: float = st.duration_s
+		if d < 0.0:
+			match st.kind:
+				AmbushStage.TELL:
+					d = _f(type.tell_s, tuning.tell_s)
+				AmbushStage.DARKNESS_IN:
+					d = tuning.darkness_in_s
+				AmbushStage.MIST_IN:
+					d = tuning.mist_in_s
+				AmbushStage.MIST_OUT:
+					d = tuning.mist_out_s
+				AmbushStage.DARKNESS_OUT:
+					d = tuning.darkness_out_s
+				_:
+					d = tuning.tell_s
+		out.append(maxf(d * scale, 0.01))
+	return out
+
+
+func _stage_entered(st: AmbushStage, post: bool) -> void:
+	stage_log.append({"kind": st.kind, "at_s": time_s, "post": post})
+	if st.subtitle != &"":
+		say(st.subtitle)
+	stage_started.emit(st.kind)
+
+
+func _begin_tell() -> void:
+	if _tell_begun:
+		return
+	_tell_begun = true
+	tell.begin(self, type)
+
+
+# The classic tell: moans or horns or the bell, the mist closing in over its last `mist_in_s`.
+func _tell_enter(st: AmbushStage) -> void:
+	_stage_entered(st, false)
+	_begin_tell()
+	set_weather_fog(true)
+	if st.subtitle == &"":
+		say(type.subtitle_open)
+	_subtitle_two_done = false
+
+
+func _tell_tick(_st: AmbushStage, delta: float, progress: float) -> void:
 	tell.tick(delta, progress)
-	# The mist closes in over the last `mist_in_s` of the tell (a share of it, for a tell the bot plays short).
-	var mist_share: float = clampf(tuning.mist_in_s * tell_scale / _tell_total_s, 0.05, 1.0)
+	var total: float = pre_runner.durations_s[pre_runner.index]
+	var mist_share: float = clampf(tuning.mist_in_s * tell_scale / total, 0.05, 1.0)
 	mist.set_strength(clampf((progress - (1.0 - mist_share)) / mist_share, 0.0, 1.0))
 	if progress > 0.6 and not _subtitle_two_done:
 		_subtitle_two_done = true
-		_say(type.subtitle_close)
-	if _tell_left_s <= 0.0:
-		mist.set_strength(1.0)
-		tell.finish()
-		phase = Phase.BURSTS
-		_next_burst = 0
-		fight_time_s = 0.0
+		say(type.subtitle_close)
+
+
+func _darkness_in_enter(st: AmbushStage) -> void:
+	_stage_entered(st, false)
+	if darkness == null or not is_instance_valid(darkness):
+		darkness = AmbushDarkness.make(player, tuning)
+
+
+func _darkness_in_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
+	darkness.set_amount(progress)
+
+
+func _eyes_enter(st: AmbushStage) -> void:
+	_stage_entered(st, false)
+	_begin_tell()
+
+
+func _eyes_tick(_st: AmbushStage, delta: float, progress: float) -> void:
+	tell.tick(delta, progress)
+
+
+func _mist_in_enter(st: AmbushStage) -> void:
+	_stage_entered(st, false)
+	set_weather_fog(true)
+
+
+func _mist_in_tick(_st: AmbushStage, delta: float, progress: float) -> void:
+	mist.set_strength(progress)
+	tell.tick(delta, 1.0)
+
+
+func _mist_out_enter(st: AmbushStage) -> void:
+	_stage_entered(st, true)
+	if mist != null and is_instance_valid(mist):
+		mist.thin_out(post_runner.durations_s[post_runner.index])
+	set_weather_fog(false)
+
+
+func _darkness_out_enter(st: AmbushStage) -> void:
+	_stage_entered(st, true)
+
+
+func _darkness_out_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
+	if darkness != null and is_instance_valid(darkness):
+		darkness.set_amount(1.0 - progress)
+
+
+func _darkness_out_exit(_st: AmbushStage) -> void:
+	if darkness != null and is_instance_valid(darkness):
+		darkness.queue_free()
+	darkness = null
+
+
+## Real length of everything before the first burst, in seconds.
+func tell_total_s() -> float:
+	var t: float = 0.0
+	for d: float in pre_runner.durations_s:
+		t += d
+	return t
+
+
+## True while the staging of this wave still has a stage to run (before the fight or after it).
+func is_staging() -> bool:
+	return not pre_runner.finished or (post_runner != null and not post_runner.finished)
 
 
 func _tick_bursts() -> void:
@@ -331,13 +539,13 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
 	var i: int = 0
 	for e: int in range(n_e):
-		var a: CombatActor = _spawn(type.elite_actor, spots[i])
+		var a: CombatActor = _spawn(type.elite_actor, spots[i], i == 0)
 		i += 1
 		if a != null:
 			made.append(a)
 			spawned_elites += 1
 	for f: int in range(n_f):
-		var b: CombatActor = _spawn(type.fodder_actor, spots[i])
+		var b: CombatActor = _spawn(type.fodder_actor, spots[i], i == 0)
 		i += 1
 		if b != null:
 			made.append(b)
@@ -351,7 +559,7 @@ func _spawn_backlog() -> void:
 	_spawn_burst(bursts_planned - 1, false)
 
 
-func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
+func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false) -> CombatActor:
 	var a: CombatActor = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)
 	if a != null:
 		a.in_wave = true
@@ -361,7 +569,7 @@ func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
 			if kind == &"escaped":
 				escaped += 1)
 		if type.rises:
-			a.begin_rise(tuning.rise_s)
+			a.begin_rise(tuning.rise_s, true, 0.0 if first_of_burst else _rng.randf() * tuning.rise_stagger_s)
 	return a
 
 
@@ -391,9 +599,8 @@ func _finish() -> void:
 			a.queue_free()                    # the men that ran are gone into the dark
 	if tell != null:
 		tell.cleanup()
-	if mist != null and is_instance_valid(mist):
-		mist.thin_out(tuning.mist_out_s)
-	_set_fog(false)
+	var after: Array[AmbushStage] = _stage_list(type.post_stages, AmbushStage.MIST_OUT)
+	post_runner.start(after, _durations(after, post_scale))
 	cleared.emit()
 
 
@@ -410,8 +617,10 @@ func _pick_gates(count: int) -> Array[Vector3]:
 		var ground: Vector3 = ground_at(space, p)
 		if ground == Vector3.INF or _lit(ground) or not _open_to(space, ground, centre):
 			continue
+		if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+			continue
 		cands.append(ground)
-	var far: Array[Vector3] = _within(cands, centre, tuning.spawn_min_m, tuning.spawn_max_m)
+	var far: Array[Vector3] = _within(cands, centre, _f(type.spawn_min_m, tuning.spawn_min_m), _f(type.spawn_max_m, tuning.spawn_max_m))
 	if far.size() < count:
 		far = _within(cands, centre, tuning.spawn_fallback_min_m, INF)
 	if far.is_empty():
@@ -487,7 +696,7 @@ func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 			p.x = clampf(p.x, tuning.yard_min_x + 1.0, tuning.yard_max_x - 1.0)
 			p.z = clampf(p.z, tuning.yard_min_z + 1.0, tuning.yard_max_z - 1.0)
 			var ground: Vector3 = ground_at(space, p)
-			if ground == Vector3.INF:
+			if ground == Vector3.INF or (type.rises and not has_clearance(space, ground, tuning.rise_clearance_m)):
 				continue
 			var ok: bool = true
 			for o: Vector3 in out:
@@ -513,6 +722,17 @@ static func ground_at(space: PhysicsDirectSpaceState3D, p: Vector3) -> Vector3:
 	return Vector3(at.x, at.y + 0.05, at.z)
 
 
+## Open ground round `p`: no wall, crate or post within `radius_m` at knee and chest height (a grave is dug in the open).
+static func has_clearance(space: PhysicsDirectSpaceState3D, p: Vector3, radius_m: float) -> bool:
+	for h: float in [0.4, 1.2]:
+		for i: int in range(8):
+			var a: float = TAU * float(i) / 8.0
+			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3(0.0, h, 0.0), p + Vector3(cos(a) * radius_m, h, sin(a) * radius_m), Layers.WORLD)
+			if not space.intersect_ray(q).is_empty():
+				return false
+	return true
+
+
 ## Inside the light of a lamp of the yard (a torch on a wall, a lantern)?
 func _lit(p: Vector3) -> bool:
 	for node: Node in arena.get_tree().get_nodes_in_group(&"lamp"):
@@ -524,7 +744,8 @@ func _lit(p: Vector3) -> bool:
 
 # --- the tell ----------------------------------------------------------------------------------------------------------
 
-func _set_fog(on: bool) -> void:
+## The weather goes to fog (its light fades in `tell_fog_in_s`) or back to what it was.
+func set_weather_fog(on: bool) -> void:
 	if on == _fog_on:
 		return
 	_fog_on = on
@@ -557,7 +778,8 @@ func _fade_controllers(fast: bool) -> void:
 		_fade_saved_s = -1.0
 
 
-func _say(key: StringName) -> void:
+## Puts `key` on screen as a subtitle line (and keeps it in `subtitle_log`).
+func say(key: StringName) -> void:
 	subtitle_log.append(key)
 	if not Settings.subtitles or not is_inside_tree():
 		return

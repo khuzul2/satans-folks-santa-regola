@@ -26,6 +26,11 @@ enum Tell { MOAN, EYES, TORCHES, BELL }
 @export var burst_gap_max_s: float = -1.0
 @export var straggler_delay_s: float = -1.0            # last burst to the stragglers
 @export var rises: bool = false                        # the bodies come up out of the ground (the Revived)
+@export var spawn_min_m: float = -1.0                  # how far from the player the gates are (-1 = the base's); the Revived rise near
+@export var spawn_max_m: float = -1.0
+@export_group("Stages")
+@export var pre_stages: Array[AmbushStage] = []        # before the first burst; empty = one tell stage of tell_s
+@export var post_stages: Array[AmbushStage] = []       # after the fight; empty = the mist thins out
 @export_group("Tell")
 @export var tell_s: float = -1.0
 @export var subtitle_open: StringName = &"SUB_MOANING_MIST"
