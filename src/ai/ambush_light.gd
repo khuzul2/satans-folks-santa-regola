@@ -5,8 +5,10 @@ extends RefCounted
 
 
 ## True when `p` is inside the light of a lamp (its range plus `margin`) or inside the ring round the player's held, lit flame.
-static func lit(tree: SceneTree, p: Vector3, player: Player, tuning: AmbushTuning) -> bool:
-	return lamp_lit(tree, p, tuning.shade_lamp_margin_m) or near_held_flame(player, p, tuning.shade_flame_hold_m, tuning.shade_flame_cone_deg, tuning.shade_flame_back_m)
+static func lit(tree: SceneTree, p: Vector3, player: Player, tuning: AmbushTuning, ignore_held: bool = false) -> bool:
+	if lamp_lit(tree, p, tuning.shade_lamp_margin_m):
+		return true
+	return not ignore_held and near_held_flame(player, p, tuning.shade_flame_hold_m, tuning.shade_flame_cone_deg, tuning.shade_flame_back_m)
 
 
 static func lamp_lit(tree: SceneTree, p: Vector3, margin_m: float) -> bool:

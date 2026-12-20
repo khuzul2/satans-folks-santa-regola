@@ -63,6 +63,7 @@ var _tell_left_s: float = 0.0
 var _tell_total_s: float = 1.0
 var _routed_wait_s: float = 0.0
 var _stranded: Dictionary[int, float] = {}   # actor instance id -> seconds it has stood near the player behind a wall
+var _stranded_from: Dictionary[int, float] = {}   # ...and how far from the player it was when that window began
 var stranded_moved: int = 0                  # bodies brought round again (a nook, the back of the platform)
 var _subtitle_two_done: bool = false
 var _burst_fodder: Array[int] = []
@@ -259,26 +260,32 @@ func _physics_process(delta: float) -> void:
 				_routed_wait_s = 0.0
 
 
-## A body that has stood close to the player with a wall between them for `stranded_s` (the yard's nook has a gap too narrow to walk
-## through) comes in again from a gate that is open to the player: a wave must be finishable.
+## A body that has had a wall between it and the player for `stranded_s` without getting `stranded_progress_m` nearer (the yard's nook has a
+## gap too narrow to walk through) comes in again from a gate that is open to the player: a wave must be finishable.
 func _rescue_stranded(delta: float) -> void:
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	for a: CombatActor in actors:
 		if not is_instance_valid(a) or not a.is_alive() or a.is_routed():
 			continue
 		var id: int = a.get_instance_id()
-		var near: bool = a.global_position.distance_to(player.global_position) <= tuning.stranded_range_m
-		if near and not _open_to(space, a.global_position, player.global_position):
-			_stranded[id] = (_stranded[id] if _stranded.has(id) else 0.0) + delta
-		else:
+		var d: float = a.global_position.distance_to(player.global_position)
+		if _open_to(space, a.global_position, player.global_position):
 			_stranded.erase(id)
+			_stranded_from.erase(id)
 			continue
-		if _stranded[id] >= tuning.stranded_s:
-			_stranded.erase(id)
+		if not _stranded.has(id):
+			_stranded[id] = 0.0
+			_stranded_from[id] = d
+		_stranded[id] += delta
+		if _stranded[id] < tuning.stranded_s:
+			continue
+		if d > _stranded_from[id] - tuning.stranded_progress_m:
 			var gates: Array[Vector3] = _pick_gates(1)
 			a.global_position = gates[0]
 			a.velocity = Vector3.ZERO
 			stranded_moved += 1
+		_stranded[id] = 0.0
+		_stranded_from[id] = d
 
 
 func _tick_tell(delta: float) -> void:

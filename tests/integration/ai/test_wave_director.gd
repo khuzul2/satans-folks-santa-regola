@@ -34,6 +34,8 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	var tuning: AmbushTuning = d.tuning
 	var cap_before: int = tuning.alive_max
 	tuning.alive_max = 30                       # nobody fights here: let every burst come in whole
+	var type_cap_before: int = d.type.alive_max
+	d.type.alive_max = 30
 	assert_eq(d.phase, WaveDirector.Phase.TELL)
 	assert_true(d.fodder_planned >= tuning.fodder_min and d.fodder_planned <= tuning.fodder_max, "14 to 20 fodder")
 	assert_true(d.elites_planned >= tuning.elite_min and d.elites_planned <= tuning.elite_max, "one elite")
@@ -57,8 +59,9 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	assert_eq(bursts.size(), d.bursts_planned)
 	assert_eq(d.spawned_fodder, d.fodder_planned)
 	assert_eq(d.spawned_elites, d.elites_planned)
-	assert_true(d.peak_alive <= tuning.alive_max)
+	assert_true(d.peak_alive <= 30)
 	tuning.alive_max = cap_before
+	d.type.alive_max = type_cap_before
 	for a: CombatActor in d.actors:
 		var at: Vector3 = starts[a]
 		var far: float = Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
@@ -78,10 +81,12 @@ func test_never_more_than_twelve_alive_and_the_rest_wait() -> void:
 	await make_world(34)
 	var d: WaveDirector = WaveDirector.start(arena, player, 0.02)
 	d.tuning.alive_max = 5
+	d.type.alive_max = 5
 	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 20)
 	assert_true(d.spawned_fodder < d.fodder_planned or d.alive_count() <= 5, "the cap holds back the rest")
 	assert_true(d.alive_count() <= 5)
 	d.tuning.alive_max = 12
+	d.type.alive_max = 12
 	for i: int in range(40):
 		for a: CombatActor in d.actors:
 			if is_instance_valid(a) and a.is_alive():
