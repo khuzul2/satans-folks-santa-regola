@@ -1,0 +1,159 @@
+{
+  "id": "en_struck",
+  "role": "P2-E night-ambush body: a Struck, a survivor of the plague of thirty years ago. Gaunt and hunched, left shoulder high, goitre on the right of the neck, swollen jaw, right arm too long, grey-green mottled skin with weeping sores, a torn rag shirt and rag breeches, bare feet.",
+  "body": "male",
+  "seed": 21,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6C7863",
+    "tunic": "#4A4437",
+    "shirt": "#4A4437",
+    "sleeve": "#6C7863",
+    "cuff": "#6C7863",
+    "hose": "#6C7863",
+    "wrap": "#6C7863",
+    "shoes": "#6C7863",
+    "hair": "#2A2823",
+    "belt": "#2B241B",
+    "buckle": "#3C3C37",
+    "pouch": "#2E2217",
+    "tatter": "#3F3A2E"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.74,
+    "offset_m": 0.008,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.0,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.02,
+    "skirt_base_m": 0.012,
+    "skirt_flare_m": 0.02,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.13,
+    "trunk_smooth": 6,
+    "skirt_cols": 30
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.38,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.2,
+    "brow": 0.9,
+    "sockets": 1.0,
+    "age": 1.0
+  },
+  "texture": {
+    "patches": 0,
+    "stains": 0.8,
+    "soot": 0.3,
+    "sweat": 0.7
+  },
+  "slim": {
+    "torso_x": 0.78,
+    "torso_y": 0.84,
+    "arm": 0.66
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.13,
+      "upper_fwd_m": 0.06,
+      "hump_m": 0.05,
+      "head_pitch_deg": 12
+    },
+    "shoulder_high": {
+      "side": "left",
+      "raise_m": 0.065
+    },
+    "long_arm": {
+      "side": "right",
+      "extra_m": 0.15
+    },
+    "swellings": [
+      {
+        "centre": [
+          0.07,
+          -0.04,
+          0.0
+        ],
+        "radius": 0.04,
+        "push": 0.035
+      },
+      {
+        "centre": [
+          -0.045,
+          -0.07,
+          0.075
+        ],
+        "radius": 0.035,
+        "push": 0.03
+      }
+    ],
+    "leg_scale": 0.86
+  },
+  "rags": {
+    "count": 9,
+    "length_m": 0.26,
+    "width_m": 0.07,
+    "colour": "tatter",
+    "kinds": [
+      "hem"
+    ],
+    "seed": 4
+  },
+  "paint": {
+    "skin_mul": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "mottle": {
+      "colours": [
+        "#566A4D",
+        "#8C9080",
+        "#444C42"
+      ],
+      "amount": 0.6,
+      "scale": 6
+    },
+    "veins": {
+      "colour": "#2F3E36",
+      "amount": 0.55,
+      "scale": 9
+    },
+    "sores": {
+      "count": 34,
+      "radius": [
+        9,
+        24
+      ],
+      "core": "#3A1511",
+      "rim": "#8A7B45"
+    },
+    "dirt": {
+      "colour": "#2D241B",
+      "amount": 0.55,
+      "up_to_z": 1.0
+    },
+    "hollows": {
+      "amount": 1.0
+    },
+    "cloth_spots": {
+      "colour": "#2B2A1F",
+      "amount": 0.5
+    },
+    "cloth_value": 0.95
+  }
+}

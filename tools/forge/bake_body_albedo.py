@@ -23,6 +23,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
+import ambush_forms as af  # noqa: E402
+import ambush_paint as ap  # noqa: E402
 
 SIZE = 1024
 DILATE = 6
@@ -233,6 +235,9 @@ def main() -> None:
     torso_collar = (SEG == 0) & body_zone & (Z > meta["planes"]["z_neck"] - 0.05) & (np.abs(X) < 0.10)
     if style != "gambeson" and kind != "wimple":
         key("shirt", torso_collar)
+    if rec.get("mask"):                                   # P2-E: a scarf over the lower face and the neck (rule shared with the forge)
+        key("scarf", head & af.mask_zone(X, Y, u_head, rec["mask"]))
+        key("scarf", (SEG <= 1) & body_zone & (Z > meta["planes"]["z_neck"] - 0.04) & (Z < meta["planes"]["z_neck"] + 0.03) & (ay < 0.10))
     if rec.get("tabard") and style == "gambeson":
         tabm = np.isin(SEG, (0, 2)) & body_zone & (np.abs(X) < 0.14) & (Z < meta["planes"]["z_neck"] - 0.16) & (Z > float(tn["belt_z"]) - 0.03)
         key("tabard", tabm)
@@ -424,7 +429,8 @@ def main() -> None:
     # M2-U: the shader no longer lifts value or saturation (value_gain 1.0), so the baked albedo is what is measured. Skin is warmed (a
     # little more red than the recipe colour, the waxy grey is gone) and carries grime where a person is never clean: the neck, the
     # hairline and the hands. Cloth is soot-brown: desaturated and darkened, value <= 0.25 and saturation <= 0.30 (checked in the report).
-    skin_rgb = skin_rgb * np.array([1.18, 1.02, 0.86])
+    paint_cfg = rec.get("paint") or {}
+    skin_rgb = skin_rgb * np.array(paint_cfg.get("skin_mul", [1.18, 1.02, 0.86]))
     neck_z = meta["planes"]["z_neck"]
     neck = (SEG <= 1) & body_zone & (skin_w > 0.5) & (np.abs(Z - neck_z) < 0.045) & (ay < 0.09)
     hair_or_cloth_head = head & (skin_w < 0.5)
@@ -435,8 +441,17 @@ def main() -> None:
     grime_n = np.clip(0.55 + 0.9 * (fbm(rng, SIZE, 14, 3) - 0.5) + 0.3 * (fine - 0.5), 0.0, 1.0)
     grime_zone = np.where(neck, 0.62, 0.0) + np.where(hairline, 0.5, 0.0)
     skin_rgb = skin_rgb * (1.0 - np.clip(grime_zone, 0.0, 0.7) * grime_n)[..., None] + mud * (np.clip(grime_zone, 0.0, 0.7) * grime_n * 0.5)[..., None]
+    extra_h = np.zeros((SIZE, SIZE))
+    rough_delta = np.zeros((SIZE, SIZE))
+    paint_notes: dict = {}
+    if paint_cfg:
+        ctx = {"SIZE": SIZE, "X": X, "Y": Y, "Z": Z, "SEG": SEG, "skin_w": skin_w, "skin_rgb": skin_rgb, "cloth_rgb": cloth_rgb, "body_zone": body_zone,
+               "head": head, "fine": fine, "mid": mid, "hz0": hz0, "hh": hh, "fh": fh, "WEAR": WEAR}
+        res = ap.apply(rec, ctx, value_noise)
+        skin_rgb, cloth_rgb = ctx["skin_rgb"], ctx["cloth_rgb"]
+        extra_h, rough_delta, paint_notes = res["height"], res["rough_delta"], res["notes"]
     lum_c = (cloth_rgb * np.array([0.2126, 0.7152, 0.0722])).sum(axis=2, keepdims=True)
-    cloth_rgb = (lum_c + (cloth_rgb - lum_c) * CLOTH_SAT) * CLOTH_VALUE
+    cloth_rgb = (lum_c + (cloth_rgb - lum_c) * float(paint_cfg.get("cloth_sat", CLOTH_SAT))) * float(paint_cfg.get("cloth_value", CLOTH_VALUE))
     alb = skin_rgb * skin_w[..., None] + cloth_rgb * (1.0 - skin_w[..., None])
     alb = np.clip(alb, 0.0, 1.0)
 
@@ -447,6 +462,7 @@ def main() -> None:
     sweat = np.clip((fbm(rng, SIZE, 6) - 0.46) * 4.0, 0.0, 1.0)
     skin_rough = 0.74 - 0.20 * sweat + 0.10 * (mid - 0.5) + 0.12 * (fine - 0.5) - 0.10 * (low - 0.5)   # M2-U: oily patches and dry patches, no uniform wax sheen
     rough = rough * (1.0 - skin_w) + skin_rough * skin_w
+    rough = rough + rough_delta
     rough = np.clip(rough, 0.05, 1.0)[..., None] * np.ones((1, 1, 3))
 
     def save(a: np.ndarray, name: str, srgb: bool) -> None:
@@ -462,7 +478,7 @@ def main() -> None:
     # ---- normal map: fibre, quilt grooves, wrap ridges, stitches, pores (tangent space, +Y up)
     fine_s = 0.25 * (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1)))
     height = (0.55 * mid + 0.25 * fine_s + 0.35 * (streak_v - 0.5)) * (1.0 - skin_w) + (0.2 * fine_s + 0.8 * mid) * skin_w
-    height = height + 0.9 * height_q * 0.05 * 10.0 + 0.5 * height_w * 0.2 - 0.12 * patch_edge - 0.25 * crack * leather
+    height = height + extra_h * 0.06 + 0.9 * height_q * 0.05 * 10.0 + 0.5 * height_w * 0.2 - 0.12 * patch_edge - 0.25 * crack * leather
     gy, gx = np.gradient(height)
     nrm = np.stack([-gx * 3.0, gy * 3.0, np.ones_like(gx)], axis=2)
     nrm = nrm / np.linalg.norm(nrm, axis=2, keepdims=True)
@@ -479,7 +495,7 @@ def main() -> None:
            "skin_colour_linear": [round(float(x), 4) for x in skin_c],
            "mean_albedo_srgb": [round(float(x), 4) for x in lin_to_srgb(alb[mask].mean(axis=0))],
            "cloth_median_value": cloth_stats[0], "cloth_median_saturation": cloth_stats[1],
-           "patches": patch_n, "style": style, "head": kind,
+           "patches": patch_n, "style": style, "head": kind, "paint": paint_notes,
            "source": "COLOR_0 + UV0 + UV2 + rest positions of " + cid + ".glb", "files": [cid + "_albedo.png", cid + "_rough.png", cid + "_normal.png"]}
     fc.write_report(out / (cid + "_bake.json"), rep)
     print("[forge] baked", cid, rep["fill_ratio"], rep["skin_ratio"], flush=True)

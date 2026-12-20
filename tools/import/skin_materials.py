@@ -47,6 +47,12 @@ def tres(name: str, shader: str, hatch: str, textures: dict[str, str], params: d
     return "\n".join(lines) + "\n"
 
 
+def eye_tres(name: str, colour: str, energy: float) -> str:
+    c = color(colour)
+    return ("[gd_resource type=\"StandardMaterial3D\" format=3]\n\n[resource]\nresource_name = \"%s\"\nshading_mode = 0\nalbedo_color = %s\n"
+            "emission_enabled = true\nemission = %s\nemission_energy_multiplier = %s\n" % (name, c, c, num(energy)))
+
+
 def remap_text(old: str, mapping: dict[str, str]) -> str:
     """Adds the external-material remap to _subresources without touching what is already there (creature imports hold animation settings)."""
     if all(('"%s"' % p) in old for p in mapping.values()):
@@ -78,7 +84,13 @@ def main() -> int:
                "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid)}
         out[MAT_DIR / "characters" / ("mat_%s_skin.tres" % cid)] = tres("mat_%s_skin" % cid, shader, hatch, tex, params, None)
         imp = CHARS / cid / (cid + ".glb.import")
-        out[imp] = remap_text(imp.read_text(encoding="utf-8"), {b["glb_material_template"].format(id=cid): rel})
+        mapping = {b["glb_material_template"].format(id=cid): rel}
+        eye = b.get("eyes", {}).get(cid)
+        if eye:                                         # P2-E: glowing eyes are a second material slot, unshaded and emissive
+            erel = "res://assets/forged/materials/characters/mat_%s_eyes.tres" % cid
+            mapping["mat_%s_eyes" % cid] = erel
+            out[MAT_DIR / "characters" / ("mat_%s_eyes.tres" % cid)] = eye_tres("mat_%s_eyes" % cid, eye["colour"], float(eye["energy"]))
+        out[imp] = remap_text(imp.read_text(encoding="utf-8"), mapping)
     # creatures
     c = cfg["creatures"]
     for rid in c["recipes"]:

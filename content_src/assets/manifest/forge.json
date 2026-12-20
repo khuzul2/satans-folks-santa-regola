@@ -1313,6 +1313,158 @@
    ]
   },
   {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_struck",
+   "purpose": "P2-E night-ambush enemy: a Struck, plague survivor. Gaunt, hunched (head shear and hump), left shoulder raised, goitre and swollen jaw, right arm 15 cm too long, grey-green mottled skin with weeping sores and veins, torn rag shirt, bare feet. 13 segments, stump caps, UV2 per architecture 6.4; one master_skin slot",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_struck.json; python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_struck.json; python tools/import/skin_materials.py",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, deformed and dressed by script (deform, mottle, sores, rags in tools/forge/ambush_forms.py and ambush_paint.py); textures painted procedurally; no other library piece, no download",
+   "files": [
+    "assets/forged/characters/en_struck/en_struck.glb",
+    "assets/forged/characters/en_struck/en_struck.json",
+    "content_src/characters/en_struck.json"
+   ]
+  },
+  {
+   "id": "en_struck_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "P2-E master_skin material of the en_struck body: vertex tint baked into UV0 and painted per texel by tools/forge/ambush_paint.py; assigned through the .glb.import remap (slot mat_en_struck_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_struck.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_struck.glb",
+   "files": [
+    "assets/forged/characters/en_struck/en_struck_albedo.png",
+    "assets/forged/characters/en_struck/en_struck_rough.png",
+    "assets/forged/characters/en_struck/en_struck_normal.png",
+    "assets/forged/characters/en_struck/en_struck_bake.json",
+    "assets/forged/materials/characters/mat_en_struck_skin.tres"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_shade",
+   "purpose": "P2-E night-ambush enemy: a Shade, man-shaped shadow. Near-black soft body, 34 ragged tatter strips at hem, forearms and shoulders, two proud red emissive eyes in a second material slot (unshaded StandardMaterial3D, assigned by the import remap); 13 segments, caps, UV2; master_skin body slot",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_shade.json; python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_shade.json; python tools/import/skin_materials.py",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, deformed and dressed by script (tatters, emissive eyes, smoke paint in tools/forge/ambush_forms.py and ambush_paint.py); textures painted procedurally; no other library piece, no download",
+   "files": [
+    "assets/forged/characters/en_shade/en_shade.glb",
+    "assets/forged/characters/en_shade/en_shade.json",
+    "content_src/characters/en_shade.json"
+   ]
+  },
+  {
+   "id": "en_shade_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "P2-E master_skin material of the en_shade body: vertex tint baked into UV0 and painted per texel by tools/forge/ambush_paint.py; assigned through the .glb.import remap (slot mat_en_shade_plain); slot mat_en_shade_eyes is an unshaded emissive StandardMaterial3D for the glowing eyes",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_shade.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_shade.glb",
+   "files": [
+    "assets/forged/characters/en_shade/en_shade_albedo.png",
+    "assets/forged/characters/en_shade/en_shade_rough.png",
+    "assets/forged/characters/en_shade/en_shade_normal.png",
+    "assets/forged/characters/en_shade/en_shade_bake.json",
+    "assets/forged/materials/characters/mat_en_shade_skin.tres",
+    "assets/forged/materials/characters/mat_en_shade_eyes.tres"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_demon",
+   "purpose": "P2-E night-ambush enemy: a demon at 1.25 scale (Armature node scale). Bulked torso, arms and neck, brow and jaw swellings, swept-back horns, clawed hands, burnt black-red hide with dark ember fissures, charred loincloth, glowing red eyes in a second material slot; 13 segments, caps, UV2; master_skin body slot",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_demon.json; python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_demon.json; python tools/import/skin_materials.py",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, deformed and dressed by script (bulk, horns, claws, emissive eyes, cracks paint in tools/forge/ambush_forms.py and ambush_paint.py); textures painted procedurally; no other library piece, no download",
+   "files": [
+    "assets/forged/characters/en_demon/en_demon.glb",
+    "assets/forged/characters/en_demon/en_demon.json",
+    "content_src/characters/en_demon.json"
+   ]
+  },
+  {
+   "id": "en_demon_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "P2-E master_skin material of the en_demon body: vertex tint baked into UV0 and painted per texel by tools/forge/ambush_paint.py; assigned through the .glb.import remap (slot mat_en_demon_plain); slot mat_en_demon_eyes is an unshaded emissive StandardMaterial3D for the glowing eyes",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_demon.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_demon.glb",
+   "files": [
+    "assets/forged/characters/en_demon/en_demon_albedo.png",
+    "assets/forged/characters/en_demon/en_demon_rough.png",
+    "assets/forged/characters/en_demon/en_demon_normal.png",
+    "assets/forged/characters/en_demon/en_demon_bake.json",
+    "assets/forged/materials/characters/mat_en_demon_skin.tres",
+    "assets/forged/materials/characters/mat_en_demon_eyes.tres"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_brigand",
+   "purpose": "P2-E night-ambush enemy: a Brigand of the rival village. Oiled leather jerkin, indigo wool sleeves, indigo hood, ochre scarf over nose and mouth (mesh smoothed and thickened, painted by the shared mask rule), crossed belt with knife and pouch, knee-high leather boots; 13 segments, caps, UV2; one master_skin slot",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_brigand.json; python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_brigand.json; python tools/import/skin_materials.py",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, deformed and dressed by script (hood, mask, scabbard, boots in tools/forge/ambush_forms.py and ambush_paint.py); textures painted procedurally; no other library piece, no download",
+   "files": [
+    "assets/forged/characters/en_brigand/en_brigand.glb",
+    "assets/forged/characters/en_brigand/en_brigand.json",
+    "content_src/characters/en_brigand.json"
+   ]
+  },
+  {
+   "id": "en_brigand_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "P2-E master_skin material of the en_brigand body: vertex tint baked into UV0 and painted per texel by tools/forge/ambush_paint.py; assigned through the .glb.import remap (slot mat_en_brigand_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_brigand.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_brigand.glb",
+   "files": [
+    "assets/forged/characters/en_brigand/en_brigand_albedo.png",
+    "assets/forged/characters/en_brigand/en_brigand_rough.png",
+    "assets/forged/characters/en_brigand/en_brigand_normal.png",
+    "assets/forged/characters/en_brigand/en_brigand_bake.json",
+    "assets/forged/materials/characters/mat_en_brigand_skin.tres"
+   ]
+  },
+  {
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/forge_segment_body.py",
+   "id": "en_revived",
+   "purpose": "P2-E night-ambush enemy: a Revived, corpse risen from the graveyard. Pale grey-blue skin with veins, sunken eyes, grave soil, mould-spotted linen burial shroud torn to strips at the hem, bare arms and feet; 13 segments, caps, UV2; one master_skin slot",
+   "recipe": "python tools/gd.py forge tools/forge/forge_segment_body.py content_src/characters/en_revived.json; python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_revived.json; python tools/import/skin_materials.py",
+   "source_material": "library: quaternius-universal-base-characters/superhero-male-full-body_rigged (CC0), decimated, deformed and dressed by script (shroud, hollows, dirt paint in tools/forge/ambush_forms.py and ambush_paint.py); textures painted procedurally; no other library piece, no download",
+   "files": [
+    "assets/forged/characters/en_revived/en_revived.glb",
+    "assets/forged/characters/en_revived/en_revived.json",
+    "content_src/characters/en_revived.json"
+   ]
+  },
+  {
+   "id": "en_revived_skin",
+   "source": "made",
+   "source_licence": "CC0",
+   "script": "tools/forge/bake_body_albedo.py",
+   "purpose": "P2-E master_skin material of the en_revived body: vertex tint baked into UV0 and painted per texel by tools/forge/ambush_paint.py; assigned through the .glb.import remap (slot mat_en_revived_plain)",
+   "recipe": "python tools/gd.py forge tools/forge/bake_body_albedo.py content_src/characters/en_revived.json ; python tools/import/skin_materials.py",
+   "source_material": "procedural (seeded numpy noise) over the vertex tint of en_revived.glb",
+   "files": [
+    "assets/forged/characters/en_revived/en_revived_albedo.png",
+    "assets/forged/characters/en_revived/en_revived_rough.png",
+    "assets/forged/characters/en_revived/en_revived_normal.png",
+    "assets/forged/characters/en_revived/en_revived_bake.json",
+    "assets/forged/materials/characters/mat_en_revived_skin.tres"
+   ]
+  },
+  {
    "id": "pose_clips",
    "source": "made",
    "source_licence": "CC0",

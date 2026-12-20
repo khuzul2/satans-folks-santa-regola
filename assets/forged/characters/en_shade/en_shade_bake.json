@@ -1,0 +1,30 @@
+{
+  "cloth_median_saturation": NaN,
+  "cloth_median_value": NaN,
+  "files": [
+    "en_shade_albedo.png",
+    "en_shade_rough.png",
+    "en_shade_normal.png"
+  ],
+  "fill_ratio": 0.6904,
+  "filled_texels": 723939,
+  "head": "hair",
+  "id": "en_shade",
+  "mean_albedo_srgb": [
+    0.0385,
+    0.0459,
+    0.0588
+  ],
+  "paint": {},
+  "patches": 0,
+  "seed": 48246,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.0024,
+    0.0027,
+    0.0033
+  ],
+  "skin_ratio": 1.0,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_shade.glb",
+  "style": "tunic"
+}

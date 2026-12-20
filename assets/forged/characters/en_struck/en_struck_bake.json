@@ -1,0 +1,33 @@
+{
+  "cloth_median_saturation": 0.1457,
+  "cloth_median_value": 0.2513,
+  "files": [
+    "en_struck_albedo.png",
+    "en_struck_rough.png",
+    "en_struck_normal.png"
+  ],
+  "fill_ratio": 0.6988,
+  "filled_texels": 732734,
+  "head": "hair",
+  "id": "en_struck",
+  "mean_albedo_srgb": [
+    0.3262,
+    0.3468,
+    0.2895
+  ],
+  "paint": {
+    "mottle": 3,
+    "sores": 34
+  },
+  "patches": 0,
+  "seed": 22163,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.15,
+    0.1878,
+    0.1248
+  ],
+  "skin_ratio": 0.6259,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_struck.glb",
+  "style": "tunic"
+}
