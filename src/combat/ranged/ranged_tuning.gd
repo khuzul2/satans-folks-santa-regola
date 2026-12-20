@@ -59,9 +59,9 @@ extends Resource
 @export var stab_radius_m: float = 0.4            # radius of the probe sphere
 @export var stab_s: float = 0.5                   # the whole stab
 @export var stab_hit_frac: float = 0.5            # share of it at which the point lands
-@export var stab_damage_bow: float = 7.0          # arrow in hand (a knife's light blow is 14)
-@export var stab_damage_crossbow: float = 8.0     # bolt in hand
-@export var stab_damage_knife: float = 12.0       # the throwing knife in hand
+@export var stab_damage_bow: float = 5.0          # arrow in hand (a knife's light blow is 9)
+@export var stab_damage_crossbow: float = 6.0     # bolt in hand
+@export var stab_damage_knife: float = 8.0       # the throwing knife in hand
 @export var stab_stagger: float = 12.0
 @export var stab_severity: int = 1
 @export var stab_point_m: float = 0.40            # how far the point of the held arrow or bolt stands out of the fist
