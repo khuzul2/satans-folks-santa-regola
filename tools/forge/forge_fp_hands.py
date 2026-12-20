@@ -37,7 +37,7 @@ import fp_hands_paint as paint  # noqa: E402
 SOURCE = "quaternius-universal-base-characters/superhero-male-full-body_rigged"
 MPFB_MODULE = "bl_ext.user_default.mpfb"
 HAND_SCALE = 0.69                 # must equal CombatFeel.hand_scale (asserted by tests/unit/forge/test_held_items.gd)
-FOREARM_SCALE = 0.95              # MPFB metres to skeleton metres across the forearm: sturdy, 1.25 viewmodel scale makes it 1.1x a real arm
+FOREARM_SCALE = 0.74              # P3-A: was 0.95, a thigh in a sleeve beside a real-sized hand; the forearm is now 1.5x the width of the hand, not 2x
 HAND_FIT_JOINT = "middle"         # fingers are fitted so that this finger's knuckle and tip land on the library's
 SKIN_CUT_FRAC = 0.28              # skin starts this far down the forearm (inside the sleeve)
 SLEEVE_END_FRAC = 0.76            # the cuff ends this far down the forearm: "mid-forearm"

@@ -41,13 +41,13 @@ class ArmSide:
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
-const SKIN_TINT: Color = Color(0.62, 0.50, 0.42)
+const SKIN_TINT: Color = Color(0.56, 0.42, 0.30)          # P3-A: a weathered labourer's tan: it was a pale pink that read as plastic
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const LAYER_MASK: int = 1 << 11
-const WOOL_GAIN: float = 2.6                           # the cloth texture is dark: a hand-held sleeve in firelight must read
+const WOOL_GAIN: float = 1.7                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
-const WOOL_TINT: Color = Color(0.62, 0.51, 0.38)        # dark undyed wool, art-direction.md 5.5
+const WOOL_TINT: Color = Color(0.44, 0.31, 0.20)        # dark undyed wool, art-direction.md 5.5
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
 const SURFACE_SKIN: int = 0
 const SURFACE_SLEEVE: int = 1
@@ -95,7 +95,7 @@ func place() -> void:
 ## master_skin on the painted skin set of the forge: albedo, normal, roughness, occlusion (forge_fp_hands.py, fp_hands_paint.py).
 func _skin_material() -> ShaderMaterial:
 	return SkinMaterial.make({
-		"tint": SKIN_TINT, "saturation": 0.6, "roughness": 1.0, "sss_strength": 0.10, "normal_scale": 0.4,
+		"tint": SKIN_TINT, "saturation": 0.85, "roughness": 1.0, "sss_strength": 0.10, "normal_scale": 0.4,
 		"albedo_tex": load(SKIN_DIR + "fp_skin_albedo.png") as Texture2D,
 		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
 		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,

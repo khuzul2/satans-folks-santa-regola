@@ -59,7 +59,7 @@ var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wal
 ## request interpolated by the fraction the engine uses (the sleeves stay as the tick placed them: they are nodes, and are interpolated).
 class AimRequest:
 	var side: StringName = &"r"
-	var grip: Vector3 = Vector3.ZERO
+	var grip: Vector3 = Vector3.ZERO      # P3-A: in the rig's own space (the camera's), never in the world: see blend_hands
 	var handle: Vector3 = Vector3.UP
 	var pole: Vector3 = Vector3.ZERO
 	var curl: float = 1.0
@@ -94,6 +94,16 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	weapon_fill.position = feel.weapon_fill_pos
 	weapon_fill.light_energy = 0.0
 	add_child(weapon_fill)
+	var arms_fill: OmniLight3D = OmniLight3D.new()
+	arms_fill.name = "ArmsFill"
+	arms_fill.light_cull_mask = FpArms.LAYER_MASK
+	arms_fill.shadow_enabled = false
+	arms_fill.light_color = feel.arms_fill_color
+	arms_fill.omni_range = feel.arms_fill_range
+	arms_fill.omni_attenuation = 1.0
+	arms_fill.light_energy = feel.arms_fill_energy
+	arms_fill.position = feel.arms_fill_pos
+	add_child(arms_fill)
 	visible = false
 
 
@@ -332,13 +342,19 @@ func blend_hands(fraction: float) -> void:
 		return
 	var f: float = clampf(fraction, 0.0, 1.0)
 	arms.freeze_sleeves = true
+	# P3-A: the requests are in the rig's own space. In the world they were two tick positions of the body: between ticks the camera and the
+	# skeleton are drawn interpolated while `global_transform` stays at the last tick, so a world-space blend put the hands one stride
+	# (5 cm walking) behind the weapon at the start of every tick and on it at the end: the hands sawed back and forth against the render rate.
+	var to_world: Transform3D = global_transform
 	for i: int in range(_req_cur.size()):
 		var a: AimRequest = _req_prev[i]
 		var b: AimRequest = _req_cur[i]
 		if a.side != b.side:
 			continue
 		var handle: Vector3 = a.handle.lerp(b.handle, f)
-		arms.aim(b.side, a.grip.lerp(b.grip, f), handle.normalized() if handle.length() > 0.001 else b.handle, a.pole.lerp(b.pole, f), lerpf(a.curl, b.curl, f))
+		if handle.length() < 0.001:
+			handle = b.handle
+		arms.aim(b.side, to_world * a.grip.lerp(b.grip, f), (to_world.basis * handle).normalized(), to_world.basis * a.pole.lerp(b.pole, f), lerpf(a.curl, b.curl, f))
 	arms.freeze_sleeves = false
 
 
@@ -356,7 +372,7 @@ func push_out(offset: Vector3) -> void:
 func grip_at(fraction: float) -> Vector3:
 	if _req_cur.is_empty() or _req_prev.size() != _req_cur.size():
 		return anchor.global_position
-	return _req_prev[0].grip.lerp(_req_cur[0].grip, clampf(fraction, 0.0, 1.0))
+	return global_transform * _req_prev[0].grip.lerp(_req_cur[0].grip, clampf(fraction, 0.0, 1.0))
 
 
 ## The hands as the last tick put them (tests read them there).
@@ -367,10 +383,11 @@ func restore_tick_hands() -> void:
 ## Puts a hand on a grip and remembers the request for the render frames between ticks.
 func _aim(side: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: float) -> void:
 	var r: AimRequest = AimRequest.new()
+	var to_local: Transform3D = global_transform.affine_inverse()
 	r.side = side
-	r.grip = grip
-	r.handle = handle
-	r.pole = pole
+	r.grip = to_local * grip
+	r.handle = to_local.basis * handle
+	r.pole = to_local.basis * pole
 	r.curl = curl
 	_req_cur.append(r)
 	arms.aim(side, grip, handle, pole, curl)
