@@ -1,9 +1,9 @@
 extends Node
 ## Runs the DuelBot from the command line.
 ##   python tools/gd.py play --background res://tools/playtest/duel_bot.tscn -- --archetype=all --count=20 --seed=1 [--enemies=1]
-##        [--weapon=5] [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--sidestep=0.5] [--out=<abs file.json>] [--speed=1]
+##        [--weapon=5] [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--lantern=1] [--sidestep=0.5] [--out=<abs file.json>] [--speed=1]
 ##   python tools/gd.py play --background res://tools/playtest/duel_bot.tscn -- --wave --count=10 --seed=1 [--weapons=1,2,3,4,5]
-##        [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--sidestep=0.5] [--shove=0.5] [--kite=0] [--block=0.4] [--speed=4] [--out=<abs file.json>]     (M2-18: seeded night-ambush waves in the yard)
+##        [--type=struck|red_eyes|brigands|revived] [--lights_out=1] [--lantern=1] [--sidestep=0.5] [--shove=0.5] [--kite=0] [--block=0.4] [--speed=4] [--out=<abs file.json>]     (M2-18: seeded night-ambush waves in the yard)
 ## Prints one `[DUEL]` line per duel and a `[DUEL] summary` per archetype; the process ends when it is done.
 
 const ALL: Array[StringName] = [&"dummy", &"villager", &"watchman", &"wolf"]
@@ -72,6 +72,7 @@ func _run_waves(bot: DuelBot) -> void:
 	bot.trace_s = _arg("trace", "0").to_float()
 	bot.wave_type = StringName(_arg("type", String(WaveDirector.TYPE_STRUCK)))
 	bot.lights_out = _arg("lights_out", "0") == "1"
+	bot.torch = _arg("lantern", "0") == "1"                 # P2-G: the player holds a lit lantern (the shades keep out of its light)
 	var slots: Array[int] = []
 	for part: String in _arg("weapons", "1,2,3,4,5").split(","):
 		slots.append(part.to_int())

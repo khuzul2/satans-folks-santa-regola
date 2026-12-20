@@ -25,5 +25,5 @@ func test_waves_are_fought_without_errors() -> void:
 	assert_true(elite_peak <= 2, "elite attackers %d" % elite_peak)
 	for r: DuelBot.WaveResult in results:
 		assert_true(r.peak_alive <= 16, "alive %d" % r.peak_alive)
-		assert_true(r.fodder >= 8 and r.fodder <= 14 and r.elites >= 1 and r.elites <= 2 or r.outcome == &"loss", "the planned wave came (%d, %d)" % [r.fodder, r.elites])
+		assert_true(r.fodder >= 14 and r.fodder <= 24 and r.elites >= 1 and r.elites <= 2 or r.outcome == &"loss", "the planned wave came (%d, %d)" % [r.fodder, r.elites])
 	bot.teardown()

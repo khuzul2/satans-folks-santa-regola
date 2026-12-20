@@ -99,6 +99,8 @@ func _reset_player(yaw: float, at: Vector3 = Vector3(0.0, 0.05, 0.0)) -> void:
 	player.stamina.winded_left = 0.0
 	player.debug_force_state(PlayerFsm.Id.FREE)
 	player.combat.equip_slot(weapon_slot - 1)
+	if torch:
+		YardFights.arm_off_hand(player, OffHand.Kind.LANTERN)
 	player.set_lantern_lit(torch)
 	player.feed(PlayerCommand.new())
 

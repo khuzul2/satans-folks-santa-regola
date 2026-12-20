@@ -33,6 +33,7 @@ func _setup(slot: int) -> void:
 	_p.set_look(0.0, 0.0)
 	_p.feed(PlayerCommand.new())
 	_p.combat.equip_slot(slot)
+	_p.combat.rig.interpolate_bones = false         # the tick's own poses are measured here; the blend has its own test
 	await _frames(45)
 	_worst = 0.0
 
@@ -138,5 +139,87 @@ func _ranged_grips() -> void:
 		await _run(90, "crank_or_draw", atk)
 		await _run(30, "hold", NONE)
 		_check(id)
+		after_each()
+		await _frames(2)
+
+
+## P2-G: the pitched, chained attack of a real fight (a target 1.3 m away, the view tipped down at its chest, light presses chained
+## four times, then a heavy): the palm stays on the haft within 1.5 cm, the arm never runs out of reach (the hand opened off the haft
+## of the axe and the sword in the playtest), and the fingers still close round it.
+func test_the_grip_holds_in_a_chained_attack_at_a_target_below_the_eyes() -> void:
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	for slot: int in range(MELEE.size()):
+		await _setup(slot)
+		var id: StringName = _p.combat.weapon.id
+		var rig: FpRig = _p.combat.rig
+		var arm: FpArms.ArmSide = rig.arms.sides[FpRig.DEFAULT_HAND]
+		var worst_gap: float = 0.0
+		var worst_at: String = ""
+		for press: int in range(4):
+			_p.set_look(0.7 if press % 2 == 0 else -0.7, -0.3)         # the view snaps to the next target between presses
+			_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk))
+			for f: int in range(26):
+				await _frames(1)
+				_p.feed(PlayerCommand.new())
+				_sample("chain%d@%d" % [press, f])
+				if arm.grip_gap > worst_gap:
+					worst_gap = arm.grip_gap
+					worst_at = "chain%d@%d clamped %s" % [press, f, str(arm.clamped)]
+		_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk))
+		await _run(70, "heavy", atk)
+		await _run(1, "release", NONE)
+		for f: int in range(60):
+			await _frames(1)
+			_sample("heavy_recover@%d" % f)
+			if arm.grip_gap > worst_gap:
+				worst_gap = arm.grip_gap
+				worst_at = "heavy_recover@%d" % f
+		assert_true(worst_gap < 0.015, "%s: the palm is %.3f m off the haft at %s" % [id, worst_gap, worst_at])
+		_check(id)
+		after_each()
+		await _frames(2)
+
+
+## P2-G: between two physics ticks the engine draws the weapon part-way along its tick-to-tick path; the hand's bones are blended by the same
+## fraction, so the palm stays on the haft at any point of a fast swing (without it the axe floated a hand's width off the hand).
+## Where the hand's bones, as they stand now, hold the handle: the point FpArms.aim was asked for (a wrist, then the hand's own axes).
+func _palm_from_bones(rig: FpRig) -> Vector3:
+	var a: FpArms.ArmSide = rig.arms.sides[FpRig.DEFAULT_HAND]
+	var sk: Skeleton3D = rig.arms.skeleton
+	var hand: Transform3D = sk.get_bone_global_pose(a.hand)
+	var turn: Basis = hand.basis.orthonormalized() * a.rest_hand.basis.orthonormalized().inverse()
+	var x_d: Vector3 = turn * a.hand_frame_rest.x
+	var p_d: Vector3 = turn * a.hand_frame_rest.y
+	var hs: float = rig.feel.hand_scale
+	return sk.global_transform * (hand.origin + x_d * rig.feel.palm_offset * hs - p_d * a.palm_sign * rig.feel.palm_depth * hs)
+
+
+func test_the_hand_follows_the_interpolated_weapon_between_ticks() -> void:
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	var unblended_worst: float = 0.0
+	for slot: int in range(MELEE.size()):
+		await _setup(slot)
+		var id: StringName = _p.combat.weapon.id
+		var rig: FpRig = _p.combat.rig
+		var worst: float = 0.0
+		var worst_at: String = ""
+		for press: int in range(3):
+			_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk))
+			for f: int in range(24):
+				await _frames(1)
+				_p.feed(PlayerCommand.new())
+				for frac: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+					rig.blend_hands(frac)
+					var at: Vector3 = rig.grip_at(frac)
+					var palm: Vector3 = _palm_from_bones(rig)
+					var gap: float = palm.distance_to(at)
+					if gap > worst:
+						worst = gap
+						worst_at = "press %d tick %d fraction %.2f" % [press, f, frac]
+					rig.restore_tick_hands()                    # the hand as it was before the blend: where the tick left it
+					unblended_worst = maxf(unblended_worst, _palm_from_bones(rig).distance_to(at))
+				rig.restore_tick_hands()
+		assert_true(worst < 0.035, "%s: the palm strays %.3f m from the interpolated haft at %s (unblended it would stray %.3f m)" % [id, worst, worst_at, unblended_worst])
+		print("[P2G] grip %s blended worst %.3f unblended worst %.3f" % [id, worst, unblended_worst])
 		after_each()
 		await _frames(2)

@@ -19,6 +19,8 @@ var blinks: int = 0
 var held_back_s: float = 0.0                 # time it was stopped by light, for tests
 var _tuning: AmbushTuning
 var _lit_s: float = 0.0
+var _held_off_s: float = 0.0                # how long the held flame alone has kept it out
+var brave_left_s: float = 0.0               # while above 0 the held flame does not hold it (a lamp still does)
 var _blink_cool_s: float = 0.0
 var _self_blink_s: float = 0.0
 
@@ -38,6 +40,7 @@ func tick(delta: float) -> void:
 	if state == S.DEAD or actor.body != CombatActor.Body.LIVE:
 		return
 	_blink_cool_s -= delta
+	brave_left_s = maxf(brave_left_s - delta, 0.0)
 	_watch_light(delta)
 	if _self_blink_s > 0.0:
 		_self_blink_s -= delta
@@ -52,25 +55,31 @@ func filter_wish(wished: Vector3, delta: float) -> Vector3:
 	var player: Player = _target() as Player
 	var here: Vector3 = actor.global_position
 	var tree: SceneTree = actor.get_tree()
-	if AmbushLight.lit(tree, here, player, _tuning):
+	var brave: bool = brave_left_s > 0.0
+	if AmbushLight.lit(tree, here, player, _tuning, brave):
 		# Already in the light (the player walked it onto this one, or a lamp came on): back out of it, away from the flame.
 		var flame: Vector3 = AmbushLight.flame_position(player)
 		var away: Vector3 = here - (flame if flame != Vector3.INF else (player.global_position if player != null else here))
 		away.y = 0.0
 		held_back_s += delta
+		if not brave and not AmbushLight.lamp_lit(tree, here, _tuning.shade_lamp_margin_m):
+			_build_nerve(delta)
 		return away.normalized() * maxf(wished.length(), arch.run_speed) if away.length() > 0.01 else Vector3.ZERO
 	if wished.length() < 0.01:
 		return wished
 	var dir: Vector3 = wished.normalized()
 	var look: float = LOOK_BASE_M + LOOK_PER_MS * maxf(wished.length(), actor.horizontal_speed())
-	if not _path_lit(tree, here, dir, look, player):
+	if not _path_lit(tree, here, dir, look, player, brave):
+		_held_off_s = maxf(_held_off_s - delta, 0.0)
 		return wished
 	held_back_s += delta
+	if not brave and not _path_lit_by_lamp(tree, here, dir, look):
+		_build_nerve(delta)                     # kept out by the held flame alone
 	actor.velocity.x *= BRAKE                  # the edge is near: it brakes hard, so its weight does not carry it in
 	actor.velocity.z *= BRAKE
 	for deg: float in BEND_DEG:
 		var h: Vector3 = dir.rotated(Vector3.UP, deg_to_rad(deg))
-		if not _path_lit(tree, here, h, look, player):
+		if not _path_lit(tree, here, h, look, player, brave):
 			return h * wished.length() * 0.7
 	actor.velocity.x = 0.0                     # no way round: it stops where it stands, at the edge of the light
 	actor.velocity.z = 0.0
@@ -79,9 +88,24 @@ func filter_wish(wished: Vector3, delta: float) -> Vector3:
 
 ## True when the path of `look` m from `here` along `dir` meets the light anywhere (sampled in thirds: a path along the edge of a circle
 ## starts and ends outside it and still cuts a corner).
-func _path_lit(tree: SceneTree, here: Vector3, dir: Vector3, look: float, player: Player) -> bool:
+func _path_lit(tree: SceneTree, here: Vector3, dir: Vector3, look: float, player: Player, ignore_held: bool = false) -> bool:
 	for k: int in range(1, PATH_SAMPLES + 1):
-		if AmbushLight.lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), player, _tuning):
+		if AmbushLight.lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), player, _tuning, ignore_held):
+			return true
+	return false
+
+
+## Kept out by a held flame alone: after `shade_nerve_s` (a little different for each) the shade braves it for `shade_brave_s`.
+func _build_nerve(delta: float) -> void:
+	_held_off_s += delta
+	if _held_off_s >= _tuning.shade_nerve_s * (0.7 + 0.6 * _rng.randf()):
+		_held_off_s = 0.0
+		brave_left_s = _tuning.shade_brave_s
+
+
+func _path_lit_by_lamp(tree: SceneTree, here: Vector3, dir: Vector3, look: float) -> bool:
+	for k: int in range(1, PATH_SAMPLES + 1):
+		if AmbushLight.lamp_lit(tree, here + dir * (look * float(k) / float(PATH_SAMPLES)), _tuning.shade_lamp_margin_m):
 			return true
 	return false
 
@@ -89,7 +113,7 @@ func _path_lit(tree: SceneTree, here: Vector3, dir: Vector3, look: float, player
 ## The held light, raised at this shade and close enough, for a moment: it blinks away.
 func _watch_light(delta: float) -> void:
 	var player: Player = _target() as Player
-	if player == null or arch.eye_glow.a <= 0.0 or AmbushLight.flame_position(player) == Vector3.INF:
+	if player == null or arch.eye_glow.a <= 0.0 or AmbushLight.flame_position(player) == Vector3.INF or brave_left_s > 0.0:
 		_lit_s = 0.0
 		return
 	var to: Vector3 = actor.global_position - player.global_position
@@ -148,11 +172,10 @@ func _blink_to(ground: Vector3) -> void:
 	if t != null:
 		actor.turn_toward(t.global_position, 1.0, 100.0)
 	Audio.play_cue(&"ambush_blink", ground + Vector3.UP * 1.5)
-	if actor.eyes != null:
-		actor.eyes.set_open(false)
-		actor.get_tree().create_timer(0.18).timeout.connect(_reopen_eyes)
+	actor.set_eyes_open(false)
+	actor.get_tree().create_timer(0.18).timeout.connect(_reopen_eyes)
 
 
 func _reopen_eyes() -> void:
-	if is_instance_valid(actor) and actor.eyes != null:
-		actor.eyes.set_open(true)
+	if is_instance_valid(actor) and actor.body != CombatActor.Body.DEAD:
+		actor.set_eyes_open(true)

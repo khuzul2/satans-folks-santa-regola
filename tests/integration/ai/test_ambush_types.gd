@@ -186,24 +186,78 @@ func test_shades_never_enter_a_lamps_light() -> void:
 	assert_true(reached, "with the lamp out they come in")
 
 
-func test_shades_keep_four_metres_from_a_held_flame_and_a_dark_player_is_theirs() -> void:
+func test_shades_keep_four_metres_from_a_held_flame_on_its_lit_side_and_strike_from_the_dark_side() -> void:
 	await make_world(56)
 	_dark_lamps()
 	_lantern_on()
 	var shades: Array[CombatActor] = []
 	for i: int in range(4):
 		shades.append(spawn(&"en_shade", Vector3(cos(float(i) * 1.6) * 10.0, 0.05, sin(float(i) * 1.6) * 10.0), true))
-	var nearest: float = INF
-	for f: int in range(60 * 12):
+	var tuning: AmbushTuning = AmbushTuning.load_default()
+	var nearest_lit_side: float = INF
+	var struck_at: int = -1
+	var braved: bool = false
+	for f: int in range(60 * 40):
 		player.feed(PlayerCommand.new())
 		await frames(1)
 		var flame: Vector3 = AmbushLight.flame_position(player)
+		var fwd: Vector3 = -player.global_transform.basis.z
 		for a: CombatActor in shades:
-			nearest = minf(nearest, a.global_position.distance_to(flame))
-	assert_true(nearest >= 3.6, "never inside 4 m of the flame (%.2f)" % nearest)
-	player.set_lantern_lit(false)
-	var struck: bool = await wait_for(func() -> bool: return Game.state.player.wound_points > 0, 60 * 20) >= 0
-	assert_true(struck, "the flame put out, they strike")
+			var sb: ShadeBrain = a.brain as ShadeBrain
+			if sb.brave_left_s > 0.0:
+				braved = true                     # a shade that has gathered its nerve is not held by the flame (it is held by a lamp)
+				continue
+			var off: Vector3 = a.global_position - player.global_position
+			if absf(rad_to_deg(Vector2(fwd.x, fwd.z).angle_to(Vector2(off.x, off.z)))) <= tuning.shade_flame_cone_deg - 5.0:
+				nearest_lit_side = minf(nearest_lit_side, a.global_position.distance_to(flame))
+		if struck_at < 0 and Game.state.player.wound_points > 0:
+			struck_at = f
+			break
+	assert_true(nearest_lit_side >= 3.6, "never inside 4 m of the flame on its lit side until it has braved it (%.2f)" % nearest_lit_side)
+	assert_true(struck_at >= 0, "with the lantern held they still strike: from the dark side, behind the player (frame %d)" % struck_at)
+	assert_true(struck_at < 60 * 30, "and within about half a minute (%.1f s)" % (float(struck_at) / 60.0))
+
+
+func test_a_fixed_lamp_still_keeps_shades_out_while_a_lantern_is_held() -> void:
+	await make_world(61)
+	_dark_lamps()
+	_lantern_on()
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.omni_range = 6.0
+	lamp.light_energy = 2.0
+	lamp.add_to_group(GroupNames.LAMP)
+	arena.add_child(lamp)
+	lamp.global_position = player.global_position + Vector3(0.0, 1.5, 0.0)
+	var shade: CombatActor = spawn(&"en_shade", Vector3(0.0, 0.05, 11.0), true)
+	var nearest: float = INF
+	for f: int in range(60 * 10):
+		player.feed(PlayerCommand.new())
+		await frames(1)
+		nearest = minf(nearest, shade.global_position.distance_to(player.global_position))
+	assert_true(nearest >= 5.0, "a lamp's light still holds them off (%.1f m)" % nearest)
+
+
+func test_the_eyes_of_a_shade_are_its_own_and_go_out_with_it() -> void:
+	await make_world(62)
+	_dark_lamps()
+	var shade: CombatActor = spawn(&"en_shade", Vector3(0.0, 0.05, -12.0), false)
+	assert_null(shade.eyes, "no second pair mounted over the body's own eyes")
+	assert_true(shade.eyes_lit(), "its eyes burn")
+	shade.set_eyes_open(false)
+	assert_false(shade.eyes_lit(), "a blink puts them out")
+	shade.set_eyes_open(true)
+	shade.die(null)
+	assert_false(shade.eyes_lit(), "dead, the eyes are dark")
+	var headless: CombatActor = spawn(&"en_shade", Vector3(3.0, 0.05, -12.0), false)
+	assert_true(headless.eyes_lit())
+	var cutter: Dismemberment = headless.get_node("Dismemberment") as Dismemberment
+	assert_true(cutter.sever(DismemberRules.HEAD), "the head comes off")
+	assert_false(headless.eyes_lit(), "and the eyes go with the head")
+	var demon: CombatActor = spawn(&"en_demon", Vector3(-3.0, 0.05, -12.0), false)
+	assert_null(demon.eyes, "the demon too wears only its own")
+	assert_true(demon.eyes_lit())
+	demon.die(null)
+	assert_false(demon.eyes_lit())
 
 
 func test_a_light_turned_on_a_shade_makes_it_blink_elsewhere() -> void:
@@ -223,7 +277,9 @@ func test_a_light_turned_on_a_shade_makes_it_blink_elsewhere() -> void:
 	assert_true(brain.blinks >= 1, "it blinked")
 	assert_true(shade.global_position.distance_to(at) > 4.0, "elsewhere (%.1f m)" % shade.global_position.distance_to(at))
 	assert_false(AmbushLight.lit(tree, shade.global_position, player, AmbushTuning.load_default()), "and in the dark")
-	assert_true(shade.eyes != null and shade.eyes.get_child_count() == 2, "it has its eyes")
+	assert_null(shade.eyes, "one pair of eyes: the body's own, no second pair over it")
+	await frames(20)
+	assert_true(shade.eyes_lit(), "and they open again after the blink")
 
 
 func test_the_demon_blinks_of_its_own_accord() -> void:
@@ -238,7 +294,7 @@ func test_the_demon_blinks_of_its_own_accord() -> void:
 
 # --- the Brigands --------------------------------------------------------------------------------------------------
 
-func test_a_brigand_carries_a_torch_guards_and_flees_at_half() -> void:
+func test_a_brigand_carries_a_torch_guards_and_flees_when_badly_hurt() -> void:
 	await make_world(59)
 	_dark_lamps()
 	var b: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
@@ -247,10 +303,10 @@ func test_a_brigand_carries_a_torch_guards_and_flees_at_half() -> void:
 	assert_eq(b.weapon_def.id, &"wpn_club", "a simple weapon")
 	assert_true(b.archetype.guard_range_m > 0.0 and b.archetype.block_chance > 0.0, "it guards")
 	assert_false(b.is_fodder())
-	var h: HitInfo = hit_info(b.actor_def.health * 0.75, 10.0, Enums.BodyPart.TORSO)
+	var h: HitInfo = hit_info(b.actor_def.health * (1.0 - b.archetype.flee_health_frac * 0.5), 10.0, Enums.BodyPart.TORSO)
 	blow(b, h)
 	await frames(2)
-	assert_true(b.health < b.actor_def.health * 0.5, "below half")
+	assert_true(b.health < b.actor_def.health * b.archetype.flee_health_frac, "below its flee line (%.2f of its health)" % b.archetype.flee_health_frac)
 	var ran: bool = await wait_for(func() -> bool: return b.brain.fled, 60 * 3) >= 0
 	assert_true(ran, "it breaks and runs")
 	assert_true(b.is_alive())
@@ -355,3 +411,23 @@ func test_a_downed_one_in_a_fire_does_not_get_up() -> void:
 	await frames(3)
 	assert_eq(a.body, CombatActor.Body.DEAD, "burned where it lay")
 	assert_true(a.is_burned())
+
+
+## P2-G: every wave's elite wears its own forged body, bigger than the fodder's, not the watchman of the prototype.
+func test_each_waves_elite_is_its_own_body() -> void:
+	await make_world(64)
+	_dark_lamps()
+	var wanted: Dictionary[StringName, String] = {&"struck": "en_struck", &"brigands": "en_brigand", &"revived": "en_revived"}
+	var tuning: AmbushTuning = AmbushTuning.load_default()
+	var x: float = -6.0
+	for type_id: StringName in wanted:
+		var t: AmbushType = tuning.type_def(type_id)
+		assert_ne(t.elite_actor, &"en_elite_proto", "%s: no prototype elite" % type_id)
+		var elite: CombatActor = spawn(t.elite_actor, Vector3(x, 0.05, -12.0), false)
+		var fodder: CombatActor = spawn(t.fodder_actor, Vector3(x, 0.05, -15.0), false)
+		x += 6.0
+		assert_not_null(elite, "%s: the elite spawns" % type_id)
+		assert_true(elite.archetype.model_candidates[0].contains(wanted[type_id]), "%s: it wears %s" % [type_id, wanted[type_id]])
+		assert_true(elite.model_root.scale.y > fodder.model_root.scale.y + 0.04, "%s: bigger than its fodder (%.2f vs %.2f)" % [type_id, elite.model_root.scale.y, fodder.model_root.scale.y])
+		assert_true(elite.actor_def.health > fodder.actor_def.health * 2.0, "%s: tougher" % type_id)
+	assert_true(spawn(&"en_elite_revived", Vector3(0.0, 0.05, -20.0), false).archetype.revives, "the revived elite gets up again")

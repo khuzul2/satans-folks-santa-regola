@@ -266,6 +266,8 @@ static func arm_weapon(player: Player, index: int) -> bool:
 	give_bandages()
 	if player == null or player.combat == null or index < 0 or index >= player.combat.weapons.size():
 		return false
+	if player.ranged != null and player.ranged.locks_switch():
+		return false                                  # the crossbow is winding: refused like the number keys
 	player.combat.cancel()
 	player.combat.equip_slot(index)
 	_restock(player.combat.weapon)
@@ -286,6 +288,8 @@ static func _restock(w: WeaponDef) -> void:
 static func arm_off_hand(player: Player, kind: OffHand.Kind) -> bool:
 	give_bandages()
 	if player == null or player.off_hand == null:
+		return false
+	if player.ranged != null and player.ranged.locks_switch():
 		return false
 	player.off_hand.grant(kind)
 	return player.off_hand.select(kind)

@@ -55,6 +55,10 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Types")
 @export var types: Array[AmbushType] = []
 @export var shade_flame_hold_m: float = 4.0          # shades never come this close to a held flame
+@export var shade_flame_cone_deg: float = 110.0      # the 4 m ring holds only on the lit side of a held flame: this far either side of where the player looks...
+@export var shade_flame_back_m: float = 0.6          # ...behind that the dark side comes to within this of the flame, so a shade can strike from there
+@export var shade_nerve_s: float = 2.2              # a shade held off by a held flame this long gathers its nerve...
+@export var shade_brave_s: float = 8.0              # ...and ignores that flame (never a lamp's) for this long: it runs in, strikes, and is driven out again
 @export var shade_lamp_margin_m: float = 0.0         # ...nor inside a lamp's light plus this much
 @export var shade_blink_cone_deg: float = 28.0       # a held light turned on a shade within this angle...
 @export var shade_blink_range_m: float = 11.0        # ...and this far, for blink_after_s, makes it blink elsewhere
@@ -65,7 +69,7 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var revive_max: int = 1                      # ...at the most this many times (a wave must end)
 @export var revive_health_frac: float = 0.6
 @export var rise_s: float = 2.4                      # coming up out of the ground
-@export var brigand_rout_frac: float = 0.5           # the band flees when this share of it is down
+@export var brigand_rout_frac: float = 0.75          # the band flees when this share of it is down
 @export var brigand_escape_m: float = 16.0           # a brigand that flees this far is gone into the dark
 @export_group("Multi-hit")
 @export var light_cleave: int = 2                    # fodder one light swing may hit
@@ -76,6 +80,8 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Pressure")
 @export var pressure_window_s: float = 4.5           # a fodder blow landing this soon after another one hurts the stamina, not the body
 @export var pressure_stamina: float = 8.0
+@export var stranded_s: float = 6.0                   # a body with a wall between it and the player for this long, and no nearer than stranded_progress_m than it was, is brought round again by a gate
+@export var stranded_progress_m: float = 1.5
 @export var wave_wound_cap: int = 6                   # a blow of an ambush stops wounding from this many points on: one wave never takes the player to Grievous
 @export var pressure_stagger_s: float = 0.35
 @export var pressure_stagger_free_s: float = 1.5      # after a stagger of the pressure, none for this long (no stun-lock)

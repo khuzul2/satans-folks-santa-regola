@@ -207,3 +207,23 @@ func test_ire_flash_timer_and_seeing_red_on_and_off() -> void:
 	await _frames(140)
 	assert_false(ire.red_showing(), "the red has faded back")
 	print("[P2C] ire: flash, timer and red pass on/off ok")
+
+
+## P2-G: a press made a few frames before the player is free again (a swing's recover just after a fight) is not lost.
+func test_a_bandage_press_made_in_a_swings_recover_still_starts() -> void:
+	await _setup()
+	Game.state.player.bandage_charge = 3
+	_p.wounds._set_points(2)
+	var atk: Array[StringName] = [InputActions.ATTACK]
+	_step(1, PlayerCommand.make(Vector2.ZERO, atk, atk))
+	_step(2, PlayerCommand.make(Vector2.ZERO, atk))
+	_step(1)
+	assert_ne(_p.state_id, PlayerFsm.Id.FREE, "a swing is under way")
+	var started: bool = false
+	_hold(InputActions.BANDAGE, 2)
+	for i: int in range(90):
+		_step(1, PlayerCommand.make(Vector2.ZERO, [InputActions.BANDAGE] as Array[StringName]))
+		if _p.state_id == PlayerFsm.Id.BANDAGE:
+			started = true
+			break
+	assert_true(started, "the held key starts the bandage as soon as the swing is over (state %s)" % PlayerFsm.Id.keys()[_p.state_id])

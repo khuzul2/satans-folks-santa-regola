@@ -75,10 +75,9 @@ func _build_hint() -> void:
 	hint.text = tr(&"UI_YARD_HINT") % [_key(FightPanel.ACTION_FIGHTS), _key(FightPanel.ACTION_CONTROLS)]
 	hint.add_theme_font_size_override(&"font_size", HINT_FONT_SIZE)
 	hint.add_theme_color_override(&"font_color", HINT_COLOR)
-	hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hint.set_anchors_preset(Control.PRESET_TOP_LEFT)             # P2-G: the wound indicator holds the bottom-left corner
 	hint.offset_left = HINT_MARGIN_PX
-	hint.offset_bottom = -HINT_MARGIN_PX
+	hint.offset_top = HINT_MARGIN_PX
 	root.add_child(hint)
 
 
@@ -139,14 +138,19 @@ func rest() -> void:
 	panel.set_status(tr(&"YARD_RESTED"))
 
 
+func _winding() -> bool:
+	var p: Player = player()
+	return p != null and p.ranged != null and p.ranged.locks_switch()
+
+
 func _on_weapon(index: int) -> void:
 	var ok: bool = YardFights.arm_weapon(player(), index)
-	panel.set_status(tr(&"YARD_ARMED") if ok else "")
+	panel.set_status(tr(&"YARD_ARMED") if ok else (tr(&"YARD_WINDING") if _winding() else ""))
 
 
 func _on_off_hand(kind: int) -> void:
 	var ok: bool = YardFights.arm_off_hand(player(), kind as OffHand.Kind)
-	panel.set_status(tr(&"YARD_ARMED") if ok else tr(&"YARD_TWO_HANDS"))
+	panel.set_status(tr(&"YARD_ARMED") if ok else (tr(&"YARD_WINDING") if _winding() else tr(&"YARD_TWO_HANDS")))
 
 
 ## Live enemies of the current fight.

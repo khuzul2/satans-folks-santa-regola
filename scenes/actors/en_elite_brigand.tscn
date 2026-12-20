@@ -1,0 +1,34 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/ai/combat_actor.gd" id="1"]
+[ext_resource type="Script" path="res://src/combat/dismemberment/dismemberment.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_brigand/en_brigand.glb" id="2"]
+
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.34
+height = 1.9
+
+[node name="EnEliteBrigand" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1")
+actor_def_id = &"en_elite_brigand"
+archetype_id = &"arch_elite_brigand"
+
+[node name="Body" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
+shape = SubResource("Shape")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+radius = 0.34
+height = 1.9
+path_desired_distance = 0.5
+target_desired_distance = 0.8
+avoidance_enabled = false
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1.08, 0, 0, 0, 1.08, 0, 0, 0, -1.08, 0, 0, 0)
+
+[node name="Dismemberment" type="Node" parent="."]
+script = ExtResource("3")

@@ -416,12 +416,23 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		if _blend_t >= 1.0:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
-		target = _directed(pose.sample(u))
+		target = _level_attack(_directed(pose.sample(u)))
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
 	rig.wall_pull_on = phase != Phase.ACTIVE
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor())
+
+
+## A blow is authored for a level view. With the view tipped down (a belly or a low target) the same path would drive into the floor and fall short
+## of the target horizontally, so the move is turned back up about the shoulders by a share of the pitch (`feel.attack_pitch_comp`).
+func _level_attack(tf: Transform3D) -> Transform3D:
+	var pitch: float = player.camera.rotation.x + player.head.rotation.x
+	if pitch >= 0.0 or feel.attack_pitch_comp <= 0.0:
+		return tf
+	var pivot: Vector3 = feel.shoulder_mid
+	var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
+	return Transform3D(rot, pivot - rot * pivot) * tf
 
 
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
@@ -516,6 +527,19 @@ static func surface_of(collider: Object) -> StringName:
 ## The blade met something solid (a wall, a door, a crate): the swing stops there with a bounce, a thud and sparks or chips, the arms
 ## are thrown off for a moment, and whatever can take a push or a blow is given one (a physics body an impulse, a node with a
 ## `on_struck(point, direction, weight)` hook that, a node with `apply_hit` a real blow through _hit).
+## How far the swept box of the blade, at the frame it met the surface, goes behind that surface (along its normal): the corner that is deepest.
+func _box_depth_behind(sc: WeaponSweep.SolidContact, frame: Transform3D) -> float:
+	var box_tf: Transform3D = frame * Transform3D(Basis.IDENTITY, rig.sweep.centre)
+	var half: Vector3 = rig.sweep.box.size * 0.5
+	var deepest: float = 0.0
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				var corner: Vector3 = box_tf * Vector3(half.x * sx, half.y * sy, half.z * sz)
+				deepest = maxf(deepest, -(corner - sc.point).dot(sc.normal))
+	return deepest
+
+
 func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	var surface: StringName = surface_of(sc.collider)
 	var struck_with: MoveDef = move
@@ -540,6 +564,10 @@ func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	rig.recoil(feel.wall_recoil * weight)
 	var contact_pose: Transform3D = rig.final_pose
 	contact_pose.origin -= direction * feel.wall_back_m
+	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m)
+	contact_pose.origin += sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
+	rig.push_out(sc.normal * depth)                                                               # ...and this very tick: the weapon is not drawn inside it
+	rig.wall_pull = maxf(rig.wall_pull, feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
 	_blend_from = contact_pose
 	_blend_t = 0.0
 	_bump_len = feel.wall_bounce_s
