@@ -22,6 +22,9 @@ enum Tell { MOAN, EYES, TORCHES, BELL }
 @export var alive_max: int = -1
 @export var bursts_min: int = -1                       # bursts: all but the last come in burst_fodder_min..max, the last in straggler_min..max
 @export var bursts_max: int = -1
+@export var burst_gap_min_s: float = -1.0              # first burst to the second (-1 = the pool's own)
+@export var burst_gap_max_s: float = -1.0
+@export var straggler_delay_s: float = -1.0            # last burst to the stragglers
 @export var rises: bool = false                        # the bodies come up out of the ground (the Revived)
 @export_group("Tell")
 @export var tell_s: float = -1.0

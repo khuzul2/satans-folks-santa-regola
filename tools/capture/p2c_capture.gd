@@ -8,6 +8,7 @@ const HOUR_NAMES: Array[String] = ["night"]
 const SETTLE_S: float = 1.1
 
 var _hud: CanvasLayer
+var _player: Player                       # a real player: the indicator reads its blood bar and hint, nothing is forced on the indicator
 
 
 func _build_scene() -> void:
@@ -27,6 +28,11 @@ func _build_scene() -> void:
 	wall.position = Vector3(0.0, 1.5, -6.0)
 	world_root.add_child(wall)
 	point_camera(Vector3(0.0, 1.65, 2.0), Vector3(0.0, 1.5, -6.0), 70.0)
+	_player = (load("res://scenes/player/player.tscn") as PackedScene).instantiate() as Player
+	world_root.add_child(_player)
+	_player.global_position = Vector3(40.0, 0.05, 40.0)               # off to the side, out of every shot
+	_player.visible = false
+	camera.make_current()
 	_hud = (load(HUD) as PackedScene).instantiate() as CanvasLayer
 	viewport.add_child(_hud)
 	# the HUD hides itself under the pause menu only; nothing to wire here
@@ -37,15 +43,16 @@ func _settle() -> void:
 
 
 func _bar(points: int, blood: float, bandages: int, hint: String, tag: String) -> void:
-	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
-	wound.set_process(false)
 	Game.state.player.wound_points = points
+	Game.state.player.bandage_charge = bandages
+	_player.wounds.blood = blood
+	_player.wounds.hint_key = StringName(hint)
+	_player.wounds.hint_left_s = 30.0 if hint != "" else 0.0
 	Bus.player_wounded.emit(points, Game.tier_of(points))
-	wound.blood = blood
-	wound.bandages = bandages
-	wound.hint = hint
-	wound._refresh()
-	await _settle()
+	await _settle()                                                    # the indicator polls the player ten times a second
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	if not is_equal_approx(wound.blood, blood):
+		fail("the blood bar shows %.2f, not %.2f" % [wound.blood, blood])
 	await save_shot(tag)
 
 
@@ -59,7 +66,7 @@ func _run_shots() -> void:
 	await _bar(2, 0.5, 3, "", "03_bar_glancing_50pct")
 	await _bar(4, 0.12, 2, "", "04_bar_minor_12pct")
 	await _bar(6, 0.7, 1, "", "05_bar_major_70pct")
-	await _bar(3, 1.0, 0, tr(&"BANDAGE_NONE"), "06_hint_no_bandages")
+	await _bar(3, 1.0, 0, "BANDAGE_NONE", "06_hint_no_bandages")
 	await _bar(3, 0.4, 3, "", "07_bandage_count_3")
 	Bus.bandage_progress.emit(0.62)
 	await _settle()

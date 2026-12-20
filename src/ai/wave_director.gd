@@ -224,9 +224,9 @@ func _plan_bursts() -> void:
 		else:
 			n = _rng.randi_range(_i(type.straggler_min, tuning.straggler_min), _i(type.straggler_max, tuning.straggler_max))
 		if i == 1:
-			at += _rng.randf_range(tuning.burst_gap_min_s, tuning.burst_gap_max_s)
+			at += _rng.randf_range(_f(type.burst_gap_min_s, tuning.burst_gap_min_s), _f(type.burst_gap_max_s, tuning.burst_gap_max_s))
 		elif i >= 2:
-			at += tuning.straggler_delay_s
+			at += _f(type.straggler_delay_s, tuning.straggler_delay_s)
 		_burst_fodder.append(n)
 		_burst_elites.append(0)
 		_burst_at_s.append(at)

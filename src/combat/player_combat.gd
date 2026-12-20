@@ -602,7 +602,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		if _fodder_hits >= _fodder_cap():
 			return
 		_fodder_hits += 1
-	else:
+	elif not (recv is TrainingPost):                     # a training post takes its blow but never uses up the swing's one body (a dummy stands behind a post)
 		if _single_hits >= 1:
 			return                                       # humans and elites: one body to a swing
 		_single_hits += 1
