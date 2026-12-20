@@ -277,6 +277,16 @@ func blend_hands(fraction: float) -> void:
 	arms.freeze_sleeves = false
 
 
+## Moves the weapon `offset` (world space) at once and puts the hands back on it: a blade found inside a wall is brought out of it this tick.
+func push_out(offset: Vector3) -> void:
+	if weapon == null or offset.length() < 0.0005:
+		return
+	anchor.global_position += offset
+	_req_cur = []
+	_aim_arms()
+	_req_prev = _req_cur
+
+
 ## Where the engine draws the weapon's grip `fraction` of the way between the last two ticks (world space).
 func grip_at(fraction: float) -> Vector3:
 	if _req_cur.is_empty() or _req_prev.size() != _req_cur.size():
