@@ -1127,6 +1127,16 @@ func _strike_part(roll: float) -> Enums.BodyPart:
 	return Enums.BodyPart.HEAD
 
 
+## A wall, a door or a crate between this body's chest and `t`'s (the world layers; bodies do not count).
+func _wall_between(t: Node3D) -> bool:
+	if not is_inside_tree():
+		return false
+	var from: Vector3 = global_position + Vector3.UP * 1.0
+	var to: Vector3 = t.global_position + Vector3.UP * 1.0
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.DOOR)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 ## One blow of `atk` against the target, if it is in reach and in front. Returns the HitResult, or null for a miss.
 func strike(atk: AttackDef) -> HitResult:
 	var t: Node3D = target()
@@ -1140,6 +1150,8 @@ func strike(atk: AttackDef) -> HitResult:
 		return null
 	if dist > 0.05 and forward().dot(to.normalized()) < cos(deg_to_rad(atk.arc_deg * 0.5)):
 		return null
+	if _wall_between(t):
+		return null                                      # a blow does not go through a wall (a nook, a crate, the platform)
 	var armed: WeaponDef = null if disarmed else weapon_def
 	var info: HitInfo = EnemyHit.build(actor_id, actor_def.faction, atk, armed, actor_def.severity)
 	var roll: float = _rng.randf()

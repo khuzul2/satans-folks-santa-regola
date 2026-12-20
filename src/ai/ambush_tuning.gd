@@ -78,6 +78,8 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export_group("Pressure")
 @export var pressure_window_s: float = 4.5           # a fodder blow landing this soon after another one hurts the stamina, not the body
 @export var pressure_stamina: float = 8.0
+@export var stranded_s: float = 6.0                   # a body near the player (within stranded_range_m) with a wall between them this long is brought round again by a gate
+@export var stranded_range_m: float = 6.0
 @export var wave_wound_cap: int = 6                   # a blow of an ambush stops wounding from this many points on: one wave never takes the player to Grievous
 @export var pressure_stagger_s: float = 0.35
 @export var pressure_stagger_free_s: float = 1.5      # after a stagger of the pressure, none for this long (no stun-lock)

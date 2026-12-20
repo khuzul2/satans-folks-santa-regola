@@ -3,8 +3,6 @@ extends AiTestBase
 ## a subtitle line), spawns far from the player and on the yard's floor, never more than 16 wave actors alive, the weather
 ## put back at the end, and the same seed makes the same wave.
 
-const ELITE: StringName = &"en_elite_proto"
-
 
 func _plan_of(seed_value: int) -> Dictionary:
 	await make_world(seed_value)
@@ -66,7 +64,7 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 		var far: float = Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
 		assert_true(far >= tuning.spawn_fallback_min_m - 4.0, "%s starts %.1f m away" % [a.actor_id, far])
 		assert_true(absf(at.x) <= 20.0 and at.z >= -15.0 and at.z <= 20.5, "%s starts inside the yard" % a.actor_id)
-		assert_true(a.is_fodder() or a.actor_def.id == ELITE)
+		assert_true(a.is_fodder() or a.actor_def.id == d.type.elite_actor)
 	var cleared: Array[bool] = [false]
 	d.cleared.connect(func() -> void: cleared[0] = true)
 	for a: CombatActor in d.actors:
@@ -108,3 +106,22 @@ func test_clearing_the_yard_frees_the_wave_and_the_fog() -> void:
 	assert_false(is_instance_valid(d) and d.is_inside_tree(), "the director is gone")
 	assert_eq(tree.get_nodes_in_group(&"combat_actor").size(), 0)
 	assert_eq(Game.state.time.weather, before)
+
+
+## P2-G: a body shut in the yard's nook (its gap is too narrow) with the player on the other side of the wall cannot wound through it,
+## and is brought round by a gate after a few seconds, so the wave can end.
+func test_a_body_stranded_behind_a_wall_is_brought_round_and_cannot_strike_through_it() -> void:
+	await make_world(36)
+	player.global_position = Vector3(-17.0, 0.05, -7.6)
+	player.velocity = Vector3.ZERO
+	var d: WaveDirector = WaveDirector.start(arena, player, 0.05)
+	var held: CombatActor = spawn(&"en_struck", Vector3(-17.0, 0.05, -10.4), true)
+	await frames(3)
+	var wounds_before: int = Game.state.player.wound_points
+	assert_eq(held.strike(held.archetype.attacks[0]), null, "a blow does not go through the nook's wall")
+	assert_eq(Game.state.player.wound_points, wounds_before, "no wound")
+	d.actors.append(held)
+	d.phase = WaveDirector.Phase.FIGHT
+	var moved: int = await wait_for(func() -> bool: return d.stranded_moved > 0, 60 * 12)
+	assert_true(moved >= 0, "brought round again after being shut out of the fight")
+	assert_true(held.global_position.distance_to(Vector3(-17.0, 0.05, -10.4)) > 3.0, "it stands somewhere else now")
