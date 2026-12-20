@@ -40,7 +40,7 @@ HAND_SCALE = 0.69                 # must equal CombatFeel.hand_scale (asserted b
 FOREARM_SCALE = 0.84              # MPFB metres to skeleton metres across the forearm: sturdy, 1.25 viewmodel scale makes it 1.1x a real arm
 HAND_FIT_JOINT = "middle"         # fingers are fitted so that this finger's knuckle and tip land on the library's
 SKIN_CUT_FRAC = 0.28              # skin starts this far down the forearm (inside the sleeve)
-SLEEVE_END_FRAC = 0.58            # the cuff ends this far down the forearm: "mid-forearm"
+SLEEVE_END_FRAC = 0.66            # the cuff ends this far down the forearm: "mid-forearm"
 SLEEVE_START_BEHIND = 0.015       # skeleton metres behind the elbow joint
 SLEEVE_RINGS = 22
 SLEEVE_UPPER_RINGS = 12
@@ -102,45 +102,67 @@ def _frame(x: Vector, across: Vector) -> Matrix:
     return Matrix((x, y, x.cross(y))).transposed()
 
 
-def pose_to_library(rig: bpy.types.Object, lh: dict[str, Vector]) -> dict[str, Vector]:
-    """Poses the MPFB left arm onto the library T-pose; returns the MPFB joint heads afterwards (armature space)."""
+def pose_to_library(rig: bpy.types.Object, lh: dict[str, Vector]) -> dict:
+    """Poses the MPFB left arm bone by bone onto the library skeleton in the game's hand-scaled state: every joint head lands on the
+    library joint (hand joints on wrist + (joint - wrist) * HAND_SCALE), each bone is stretched along itself to reach the next joint
+    and scaled across by the forearm or hand factor. The mesh then deforms with MPFB's own weights, 1:1 onto the library bones."""
     bpy.context.view_layer.objects.active = rig
     bpy.ops.object.mode_set(mode="POSE")
     pbs = rig.pose.bones
+    bpy.context.view_layer.update()
+    wl = lh["hand_l"]
 
-    def upd() -> None:
+    def dz(name: str) -> Vector:
+        """designed (game-space) position of a library joint"""
+        return wl + (lh[name] - wl) * HAND_SCALE
+
+    wm = pbs["wrist.L"].head.copy()
+    mcp_m = (pbs["finger3-1.L"].head - wm).length
+    tip_m = (pbs["finger3-3.L"].tail - wm).length
+    s_w = 0.5 * (((lh["middle_01_l"] - wl).length * HAND_SCALE) / mcp_m + ((lh["middle_04_leaf_l"] - wl).length * HAND_SCALE) / tip_m)
+    log = {}
+
+    def place(b: bpy.types.PoseBone, head: Vector | None, tail: Vector, across: float) -> None:
+        cur = b.matrix.to_3x3().normalized()
+        y = cur @ Vector((0.0, 1.0, 0.0))
+        d = tail - (head if head is not None else b.matrix.translation)
+        rot = y.rotation_difference(d.normalized()).to_matrix() @ cur
+        scale = Matrix.Diagonal((across, d.length / b.length, across)).to_3x3()
+        h = head if head is not None else b.matrix.translation.copy()
+        b.matrix = Matrix.Translation(h) @ (rot @ scale).to_4x4()
         bpy.context.view_layer.update()
+        log[b.name] = (b.matrix.translation - h).length
 
-    def rot_about_head(b: bpy.types.PoseBone, rot: Matrix) -> None:
-        m = b.matrix.copy()
-        hd = m.translation.copy()
-        b.matrix = Matrix.Translation(hd) @ rot.to_4x4() @ Matrix.Translation(-hd) @ m
-        upd()
-
-    def align(b: bpy.types.PoseBone, direction: Vector) -> None:
-        cur = (b.matrix.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized()
-        rot_about_head(b, cur.rotation_difference(direction.normalized()).to_matrix())
-
-    axis = (lh["hand_l"] - lh["lowerarm_l"]).normalized()
-    for n in ("lowerarm01.L", "lowerarm02.L"):
-        align(pbs[n], axis)
-    x_lib = (lh["middle_01_l"] - lh["hand_l"]).normalized()
+    mid = (lh["lowerarm_l"] + wl) * 0.5
+    place(pbs["lowerarm01.L"], lh["lowerarm_l"], mid, FOREARM_SCALE)
+    place(pbs["lowerarm02.L"], mid, wl, FOREARM_SCALE)
+    # the wrist: roll its frame onto the library hand frame, then put it at the library wrist
+    x_lib = (lh["middle_01_l"] - wl).normalized()
     across_lib = lh["pinky_01_l"] - lh["index_01_l"]
     x_m = pbs["finger3-1.L"].matrix.translation - pbs["wrist.L"].matrix.translation
     across_m = pbs["finger5-1.L"].matrix.translation - pbs["finger2-1.L"].matrix.translation
-    rot_about_head(pbs["wrist.L"], _frame(x_lib, across_lib) @ _frame(x_m, across_m).inverted())
+    w = pbs["wrist.L"]
+    m = w.matrix.copy()
+    hd = m.translation.copy()
+    rot = (_frame(x_lib, across_lib) @ _frame(x_m, across_m).inverted()).to_4x4()
+    w.matrix = Matrix.Translation(hd) @ rot @ Matrix.Translation(-hd) @ m
+    bpy.context.view_layer.update()
+    place(w, wl, wl + (w.matrix.to_3x3() @ Vector((0.0, 1.0, 0.0))).normalized() * w.length * s_w, s_w)
     for name, n in FINGERS.items():
-        align(pbs[f"metacarpal{n - 1}.L"], lh[f"{name}_01_l"] - lh["hand_l"])
+        mc = pbs[f"metacarpal{n - 1}.L"]
+        place(mc, None, dz(f"{name}_01_l"), s_w)
         for k in (1, 2, 3):
-            nxt = lh[f"{name}_0{k + 1}_l"] if k < 3 else lh[f"{name}_04_leaf_l"]
-            align(pbs[f"finger{n}-{k}.L"], nxt - lh[f"{name}_0{k}_l"])
+            nxt = dz(f"{name}_0{k + 1}_l") if k < 3 else dz(f"{name}_04_leaf_l")
+            place(pbs[f"finger{n}-{k}.L"], dz(f"{name}_0{k}_l"), nxt, s_w)
     for k in (1, 2, 3):
-        nxt = lh[f"thumb_0{k + 1}_l"] if k < 3 else lh["thumb_04_leaf_l"]
-        align(pbs[f"finger1-{k}.L"], nxt - lh[f"thumb_0{k}_l"])
+        nxt = dz(f"thumb_0{k + 1}_l") if k < 3 else dz("thumb_04_leaf_l")
+        place(pbs[f"finger1-{k}.L"], dz(f"thumb_0{k}_l"), nxt, s_w)
     heads = {b.name: b.matrix.translation.copy() for b in pbs}
     tails = {b.name: (b.matrix @ Vector((0.0, b.length, 0.0))) for b in pbs}
     bpy.ops.object.mode_set(mode="OBJECT")
-    return {"heads": heads, "tails": tails}  # type: ignore[return-value]
+    bad = {k: round(v, 4) for k, v in log.items() if v > 0.002}
+    fc.log(f"pose: s_w={s_w:.3f} head misses over 2 mm: {bad}")
+    return {"heads": heads, "tails": tails, "s_w": s_w}
 
 
 # ------------------------------------------------------------------------------------------------ weights, cut and fit
@@ -201,26 +223,10 @@ def extract_left_arm(human: bpy.types.Object, lh: dict[str, Vector], posed: dict
     x0 = elbow.x + SKIN_CUT_FRAC * fore_len
     keep = in_body & (left > 0.5) & (P[:, 0] >= x0)
     # fit into skeleton space: hand about the wrist, forearm to the library forearm length
-    wl = lh["hand_l"]
-    fore_lib = (lh["hand_l"] - lh["lowerarm_l"]).length
-    s_f = FOREARM_SCALE
-    k_len = fore_lib / fore_len
-    mcp_m = (heads["finger3-1.L"] - wm).length
-    tip_m = (tails["finger3-3.L"] - wm).length if False else None
-    del tip_m
-    mcp_l = (lh["middle_01_l"] - lh["hand_l"]).length * HAND_SCALE
-    tip_l = (lh["middle_04_leaf_l"] - lh["hand_l"]).length * HAND_SCALE
-    tip_m = (posed["tails"]["finger3-3.L"] - wm).length
-    s_h = 0.5 * (mcp_l / mcp_m + tip_l / tip_m)
-    rel = P - np.array([wm.x, wm.y, wm.z])
-    t = smoothstep(-0.035, 0.02, rel[:, 0])                         # 0 forearm .. 1 hand
-    fore = np.stack([rel[:, 0] * k_len, rel[:, 1] * s_f, rel[:, 2] * s_f], axis=1)
-    hand = rel * s_h
-    G = np.array([wl.x, wl.y, wl.z]) + fore * (1.0 - t)[:, None] + hand * t[:, None]
+    G = P.copy()                                                       # already in game space: the bones carry the fit
     faces = [tuple(p.vertices) for p in me.polygons]
     human.evaluated_get(dg).to_mesh_clear()
-    return {"G": G, "faces": faces, "keep": keep, "W": W, "nail": nail, "s_h": s_h, "k_len": k_len, "mcp_m": mcp_m,
-            "fore_len_m": fore_len}
+    return {"G": G, "faces": faces, "keep": keep, "W": W, "nail": nail}
 
 
 # ------------------------------------------------------------------------------------------------ build the skin object
@@ -335,7 +341,7 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     verts = []
     uvs_cyl = []
     profile = []                       # (t, extra radius, ring index into skin_rad, inner flag)
-    cuff_roll = 0.0055
+    cuff_roll = 0.010
     wall = 0.0022                      # wool thickness plus slack over the skin, skeleton metres
     n_main = SLEEVE_RINGS + SLEEVE_UPPER_RINGS
     for ri in range(n_main):
@@ -344,10 +350,10 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     last = n_main - 1
     for k in range(1, 7):
         a = math.pi * k / 6.0
-        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + cuff_roll * (1.0 - math.cos(a)) * 0.5 + 0.0045 * math.sin(a), last))
+        profile.append((ring_t[last] + cuff_roll * math.sin(a), wall + cuff_roll * (1.0 - math.cos(a)) * 0.5 + 0.006 * math.sin(a), last))
     # the inside wall comes back along the skin for a centimetre
     for k in range(1, 4):
-        profile.append((ring_t[last] - 0.012 * k / 3.0, wall * 0.35, last))
+        profile.append((ring_t[last] - 0.02 * k / 3.0, wall * 0.35, last))
     rings = len(profile)
     folds = 0.0
     for pi, (t, extra, ri) in enumerate(profile):

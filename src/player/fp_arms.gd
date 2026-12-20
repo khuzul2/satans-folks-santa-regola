@@ -46,7 +46,7 @@ const SKIN_TINT: Color = Color(0.66, 0.55, 0.47)
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 2.6                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
-const WOOL_TINT: Color = Color(0.56, 0.46, 0.35)        # dark undyed wool, art-direction.md 5.5
+const WOOL_TINT: Color = Color(0.42, 0.38, 0.33)        # dark undyed wool, art-direction.md 5.5
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
 const SURFACE_SKIN: int = 0
 const SURFACE_SLEEVE: int = 1
@@ -106,8 +106,8 @@ func _sleeve_material() -> ShaderMaterial:
 	var m: ShaderMaterial = _wool(WOOL_TINT)
 	m.set_shader_parameter(&"use_triplanar", false)
 	m.set_shader_parameter(&"triplanar_object_space", false)
-	m.set_shader_parameter(&"normal_scale", 0.25)                  # a weave seen from ten centimetres: soft, not a zebra
-	m.set_shader_parameter(&"macro_variation", 0.0)
+	m.set_shader_parameter(&"normal_scale", 0.9)                   # a weave seen from ten centimetres: worn wool with a visible grain
+	m.set_shader_parameter(&"macro_variation", 0.6)
 	return m
 
 
@@ -255,7 +255,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 			var angle: float = -a.palm_sign * total * curl * FINGER_WEIGHT[k]
 			var swing: Basis = Basis.IDENTITY
 			if ci == a.thumb_chain and k == 0:
-				swing = Basis(p_d, a.palm_sign * feel.thumb_swing_rad * curl)     # across the palm first, then round the handle
+				swing = Basis(p_d, -a.palm_sign * feel.thumb_swing_rad * curl)     # across the palm first, then round the handle
 			var now: Transform3D = Transform3D(Basis(g_d, angle) * swing * follow.basis, follow.origin)
 			_set_global(bone, parent_new, now)
 			delta = now * rest.affine_inverse()
