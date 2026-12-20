@@ -802,6 +802,7 @@ func _drive_crank_hand() -> void:
 		return
 	var turn: float = phase_t * TAU * t.crank_turns_per_s
 	rig.crank_w = smoothstep(0.0, 1.0, _crank_w)
+	rig.crank_axle_local = t.crank_hand_centre
 	rig.crank_hand_local = t.crank_hand_centre + Vector3(0.0, cos(turn), sin(turn)) * t.crank_hand_radius
 
 

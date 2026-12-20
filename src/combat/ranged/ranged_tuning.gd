@@ -98,8 +98,8 @@ extends Resource
 @export var stab_wind: PackedFloat32Array = PackedFloat32Array([0.20, -0.17, -0.20, -58.0, 6.0, 14.0])      # hand drawn back
 @export var stab_thrust: PackedFloat32Array = PackedFloat32Array([0.07, -0.15, -0.62, -86.0, -2.0, 0.0])    # point driven forward
 @export var stab_off_hand: Vector3 = Vector3(-0.26, -0.16, -0.06)         # where the left hand waits during a stab, in the grip frame's own axes (x right, y back along the point, z up)
-@export var crank_hand_centre: Vector3 = Vector3(-0.04, 0.06, -0.24)   # the winding handle's axle at the stock (weapon frame)
-@export var crank_hand_radius: float = 0.04                         # the left hand's circle round it, in metres
+@export var crank_hand_centre: Vector3 = Vector3(-0.125, 0.0, -0.20)   # the winding handle's axle at the stock (weapon frame)
+@export var crank_hand_radius: float = 0.045                        # the left hand's circle round it, in metres
 @export var crank_turns_per_s: float = 1.6
-@export var crossbow_off_hand: Vector3 = Vector3(0.0, -0.075, -0.62)   # the fore-end the left hand cradles (model space)
+@export var crossbow_off_hand: Vector3 = Vector3(-0.055, -0.06, -0.52)   # the fore-end the left hand cradles (model space)
 @export var crossbow_bolt_rest: Vector3 = Vector3(0.0, 0.04, -0.60)    # where the loaded bolt lies (model space, tip direction -Z)

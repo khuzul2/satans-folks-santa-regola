@@ -37,6 +37,7 @@ class ArmSide:
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
 	var clamped: bool = false
+	var curl_mult: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])   # P2-J: per chain (index, middle, ring, pinky, thumb) share of the full curl: a hook on a string closes some fingers and tucks the others
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
@@ -246,7 +247,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var hand_delta: Transform3D = hand_tf * a.rest_hand.affine_inverse()
 	for ci: int in range(a.chains.size()):
 		var chain: PackedInt32Array = a.chains[ci]
-		var total: float = feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * FINGER_CURL_MULT[ci]
+		var total: float = (feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * FINGER_CURL_MULT[ci]) * a.curl_mult[ci]
 		var parent_new: Transform3D = hand_tf
 		var delta: Transform3D = hand_delta
 		for k: int in range(chain.size()):
