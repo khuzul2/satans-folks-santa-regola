@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MeleeProfile" format=3]
+
+[ext_resource type="Script" path="res://src/combat/melee_profile.gd" id="1_4afb7"]
+
+[resource]
+script = ExtResource("1_4afb7")
+weapon_id = &"wpn_handaxe"
+arm_mult = 1.5
+leg_mult = 1.5
+stagger_mult = 0.9
+knockback_heavy_m = 0.3
+feel_mult = 1.15
+chain_open = PackedFloat32Array(0.45, 0.45, 0.5, 0.65)
+cancel_open = PackedFloat32Array(0.3, 0.3, 0.35, 0.5)

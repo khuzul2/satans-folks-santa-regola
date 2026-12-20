@@ -23,7 +23,6 @@ extends Resource
 @export var sweep_grow: float = 0.02              # the box is this much larger on every side (m)
 
 @export_group("Hit feel")
-@export var hit_stop_head_mult: float = 1.5       # head hits freeze a little longer
 @export var hit_stop_heavy_mult: float = 1.6
 @export var kick_swing_frac: float = 0.3          # share of MoveDef.camera_kick at the start of the swing
 @export var kick_hit_frac: float = 1.0
@@ -38,6 +37,30 @@ extends Resource
 @export var recoil_pitch_deg: float = 7.0
 @export var recoil_stiffness: float = 260.0
 @export var recoil_damping: float = 22.0
+
+@export_group("Weight")
+@export var weight_ref_damage: float = 24.0       # damage dealt that counts as weight 1: hit-stop, camera kick, recoil and stagger time scale with it
+@export var weight_min: float = 0.45
+@export var weight_max: float = 2.2
+@export var heavy_layer_weight: float = 1.4       # from this weight a second thud is layered under the hit cue
+@export var hit_stop_max_s: float = 0.26
+@export var stagger_time_max_mult: float = 1.8    # most a weighty blow lengthens a staggered target's time down
+
+@export_group("Solid")
+@export var wall_stagger_hard_s: float = 0.4      # stone, iron: the arms are thrown off for this long (no attack, no chain)
+@export var wall_stagger_soft_s: float = 0.18     # wood
+@export var wall_recoil: float = 2.4
+@export var wall_kick_frac: float = 0.9
+@export var wall_bounce_s: float = 0.16           # the weapon eases from where it struck back into the recovery
+@export var wall_back_frac: float = 0.55          # the recovery resumes at this share of its length
+@export var wall_back_m: float = 0.04             # the bounce starts this far back from the contact
+@export var wall_pull_max_m: float = 0.3          # most the weapon is drawn back toward the body when pressed to a wall
+@export var wall_pull_pitch_deg: float = 38.0     # and the tip raised by this much at the most
+@export var wall_pull_margin_m: float = 0.04
+@export var wall_pull_in_rate: float = 16.0
+@export var wall_pull_out_rate: float = 9.0
+@export var prop_impulse: float = 3.0             # impulse of a swing of weight 1 on a physics prop
+@export var held_yaw_deg: Dictionary[StringName, float] = {&"wpn_handaxe": 90.0}   # the held model turned about its shaft, so that the edge leads the swing
 
 @export_group("Arms")
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms

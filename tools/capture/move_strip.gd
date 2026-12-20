@@ -51,6 +51,27 @@ func _build_scene() -> void:
 		_player.off_hand.select(k)
 	var dirs: Dictionary = {"fwd": Vector2.ZERO, "left": Vector2(-1, 0), "right": Vector2(1, 0), "back": Vector2(0, -1)}
 	_cmd_dir = dirs.get(arg("dir", "fwd"), Vector2.ZERO)
+	var wall_gap: float = arg("wall", "0").to_float()
+	if wall_gap > 0.0:                      # P2-B: a stone wall this far in front of the eye (the swing stops on it)
+		var wall: StaticBody3D = StaticBody3D.new()
+		wall.name = "StoneWall"
+		wall.collision_layer = Layers.WORLD
+		var cs: CollisionShape3D = CollisionShape3D.new()
+		var box: BoxShape3D = BoxShape3D.new()
+		box.size = Vector3(6.0, 4.0, 0.3)
+		cs.shape = box
+		wall.add_child(cs)
+		var mesh: MeshInstance3D = MeshInstance3D.new()
+		var bm: BoxMesh = BoxMesh.new()
+		bm.size = box.size
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.31, 0.3)
+		bm.material = mat
+		mesh.mesh = bm
+		wall.add_child(mesh)
+		_arena.add_child(wall)
+		var eye: Vector3 = _player.camera.global_position
+		wall.global_position = Vector3(eye.x, eye.y, eye.z - wall_gap - 0.15)
 	_side = Camera3D.new()
 	_side.name = "SideCamera"
 	_side.fov = 50.0

@@ -11,6 +11,7 @@ extends RefCounted
 signal hit_landed(info: HitInfo, result: HitResult, point: Vector3)
 signal move_started(move_id: StringName)
 signal weapon_changed(weapon: WeaponDef)
+signal solid_struck(collider: Object, point: Vector3, surface: StringName)     # the blade met a wall, a door, a prop: the swing stopped (P2-B)
 
 enum Phase { NONE, WINDUP, HOLD, ACTIVE, RECOVER }
 enum Dir { FORWARD, RIGHT, LEFT, BACK }
@@ -24,6 +25,7 @@ var rig: FpRig
 var kick: CameraKick
 var weapons: Array[WeaponDef] = []
 var weapon: WeaponDef
+var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
 var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
 var phase: Phase = Phase.NONE
@@ -34,6 +36,9 @@ var chain_index: int = -1               # which light move ran last; -1 = none
 var t_move: float = 0.0                 # seconds into the current move
 var hit_stop_left: float = 0.0
 var hits_this_move: int = 0
+var arms_stagger_left: float = 0.0     # the arms thrown off by a wall: no attack for this long
+var solid_hits: int = 0                # walls struck (tests)
+var last_solid_surface: StringName = &""
 var cue_log: Array[StringName] = []     # the last cues sent, for tests
 var last_hit_at_s: float = -1.0         # seconds from the press to the blow, for tests
 var guarding: bool = false             # BLOCK state: the guard is up
@@ -47,6 +52,8 @@ const REACH_SAMPLES: int = 40
 var _riposte_blow: bool = false
 var _shove_probed: bool = false
 var _blend_len: float = 0.22
+var _bump_len: float = 0.0             # > 0: the blend after a wall strike takes this long
+var _move_idx: int = 0                 # index in the weapon's move list of the move in progress
 const CHAIN_QUEUE_MAX: int = 2
 var _press_age: float = 0.0
 var _chain_queued: int = 0           # attack presses made during a swing wait for the chain window (combo buffer, at most two)
@@ -104,6 +111,7 @@ func equip_slot(index: int) -> void:
 	chain_index = -1
 	for id: StringName in weapon.move_ids:
 		_moves_by_id[id] = Content.get_def(id) as MoveDef
+	profile = MeleeProfile.for_weapon(weapon.id)
 	rig.equip(weapon, idle_pose(weapon))
 	phase = Phase.NONE
 	_blend_len = feel.return_idle_s
@@ -182,7 +190,7 @@ func move_of(w: WeaponDef, index: int) -> MoveDef:
 
 ## True when a press may start an attack now.
 func can_start() -> bool:
-	return weapon != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend()
+	return weapon != null and not weapon.move_ids.is_empty() and phase == Phase.NONE and player.stamina.can_spend() and arms_stagger_left <= 0.0
 
 
 func direction_of(move_axis: Vector2) -> Dir:
@@ -214,6 +222,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
 	chain_index = index if index < 3 else chain_index
+	_move_idx = index
 	dir = direction_of(move_axis)
 	t_move = 0.0
 	hits_this_move = 0
@@ -235,6 +244,7 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	var from_pose: Transform3D = rig.final_pose
 	var paid: float = move.stamina
 	move = move_of(weapon, 3)
+	_move_idx = 3
 	pose = MovePose.new(move)
 	dir = direction_of(move_axis)
 	t_move = 0.0
@@ -258,11 +268,12 @@ func cancel() -> void:
 ## One physics tick of an attack in progress. Returns the next FSM state or PlayerFsm.NO_CHANGE.
 func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	_press_age += delta
+	arms_stagger_left = maxf(arms_stagger_left - delta, 0.0)
 	if cmd.is_pressed(InputActions.ATTACK) and _chain_queued < CHAIN_QUEUE_MAX and move != null and not move.next_moves.is_empty():
 		_chain_queued += 1
 	var attack_held: bool = cmd.is_held(InputActions.ATTACK)
 	# Cancels: dodge from anywhere in a recover, block from a recover.
-	if phase == Phase.RECOVER:
+	if phase == Phase.RECOVER and _recover_t >= move.recover_s * profile.cancel_open_for(_move_idx):
 		if buffer.has(InputActions.DODGE) and player.stamina.can_spend():
 			buffer.consume(InputActions.DODGE)
 			_finish(false)
@@ -303,8 +314,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		Phase.RECOVER:
 			t_move += delta
 			_recover_t += delta
-			if _recover_t >= move.recover_s * feel.chain_open_frac and (buffer.has(InputActions.ATTACK) or _chain_queued > 0) \
-					and not move.next_moves.is_empty() and player.stamina.can_spend():
+			if _recover_t >= move.recover_s * profile.chain_open_for(_move_idx) and (buffer.has(InputActions.ATTACK) or _chain_queued > 0) \
+					and not move.next_moves.is_empty() and player.stamina.can_spend() and arms_stagger_left <= 0.0:
 				buffer.consume(InputActions.ATTACK)
 				_chain_queued = maxi(_chain_queued - 1, 0)
 				_press_age = 0.0
@@ -346,6 +357,7 @@ func _finish(natural: bool) -> void:
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
 func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	_since_end += delta
+	arms_stagger_left = maxf(arms_stagger_left - delta, 0.0)
 	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
@@ -400,12 +412,15 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	else:
-		_blend_t = minf(_blend_t + delta / maxf(feel.blend_s, 0.01), 1.0)
+		_blend_t = minf(_blend_t + delta / maxf(_bump_len if _bump_len > 0.0 else feel.blend_s, 0.01), 1.0)
+		if _blend_t >= 1.0:
+			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
 		target = _directed(pose.sample(u))
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
+	rig.wall_pull_on = phase != Phase.ACTIVE
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor())
 
 
@@ -433,7 +448,10 @@ func _directed(tf: Transform3D) -> Transform3D:
 func _sweep() -> void:
 	var now: Transform3D = rig.weapon_frame()
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
-	var contacts: Array[WeaponSweep.Contact] = rig.sweep.cast(space, _prev_frame, now, [player.get_rid()], Layers.HURTBOX, _first_active_tick)
+	var exclude: Array[RID] = [player.get_rid()]
+	var contacts: Array[WeaponSweep.Contact] = rig.sweep.cast(space, _prev_frame, now, exclude, Layers.HURTBOX, _first_active_tick)
+	var struck_bodies: Array[Object] = []
+	var solid: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, _prev_frame, now, exclude, Layers.WORLD | Layers.DOOR, _first_active_tick, struck_bodies)
 	_first_active_tick = false
 	var tip_dir: Vector3 = (now.origin - _prev_frame.origin)
 	var tip_dir_n: Vector3 = tip_dir.normalized() if tip_dir.length() > 0.0001 else -player.global_transform.basis.z
@@ -444,8 +462,93 @@ func _sweep() -> void:
 	for c: WeaponSweep.Contact in contacts:
 		if move == null:                                  # an earlier contact's blow ended the move (a kill, a disarm)
 			break
+		if solid != null and c.t > solid.t + 0.0001:      # the wall is in the way: nothing behind it is reached
+			continue
 		_hit(c, tip_dir_n)
+	for body: Object in struck_bodies:                      # a prop or post that takes blows but has no hurtbox: struck through its body
+		if move == null:
+			break
+		var owner_node: Node = body as Node
+		while owner_node != null and not owner_node.has_method(&"apply_hit"):
+			owner_node = owner_node.get_parent()
+		if owner_node == null or not owner_node.find_children("*", "HitZone", true, false).is_empty():
+			continue                                        # a body with hurtboxes is struck through them, not through its collider
+		var bc: WeaponSweep.Contact = WeaponSweep.Contact.new()
+		bc.collider = body
+		bc.point = solid.point if solid != null else now.origin
+		bc.t = 1.0
+		bc.frame = now
+		_hit(bc, tip_dir_n)
+	if solid != null and move != null:
+		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
+
+
+## How hard a blow that took `damage` off lands, for the hit-stop, camera kick, recoil, layered thud and stagger time.
+func blow_weight(damage: float) -> float:
+	return clampf(damage / maxf(feel.weight_ref_damage, 0.001), feel.weight_min, feel.weight_max) * profile.feel_mult
+
+
+## What a solid thing is made of, for the cue and the sparks: its `surface` meta, else its name, else wood for a door and stone.
+static func surface_of(collider: Object) -> StringName:
+	var n: Node = collider as Node
+	if n == null:
+		return &"stone"
+	if n.has_meta(&"surface"):
+		var meta: StringName = n.get_meta(&"surface")
+		return meta
+	var cur: Node = n
+	while cur != null:
+		var low: String = String(cur.name).to_lower()
+		for word: String in ["iron", "metal", "gate", "grate", "bell"]:
+			if low.contains(word):
+				return &"metal"
+		for word: String in ["wood", "crate", "barrel", "fence", "plank", "door", "shutter", "table", "cart", "chest", "beam"]:
+			if low.contains(word):
+				return &"wood"
+		cur = cur.get_parent()
+	var co: CollisionObject3D = n as CollisionObject3D
+	if co != null and (co.collision_layer & (Layers.DOOR | Layers.DEBRIS)) != 0:
+		return &"wood"
+	return &"stone"
+
+
+## The blade met something solid (a wall, a door, a crate): the swing stops there with a bounce, a thud and sparks or chips, the arms
+## are thrown off for a moment, and whatever can take a push or a blow is given one (a physics body an impulse, a node with a
+## `on_struck(point, direction, weight)` hook that, a node with `apply_hit` a real blow through _hit).
+func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
+	var surface: StringName = surface_of(sc.collider)
+	var struck_with: MoveDef = move
+	var weight: float = blow_weight(HitBuilder.base_damage(weapon, struck_with) * struck_with.damage_scale)
+	solid_hits += 1
+	last_solid_surface = surface
+	_push_cue(CombatCues.hit(surface, weapon.tags), sc.point)
+	var parent: Node = player.get_parent()
+	if parent != null:
+		SolidImpact.spawn(parent, sc.point, sc.normal, surface, weight)
+	var body: RigidBody3D = sc.collider as RigidBody3D
+	if body != null:
+		body.apply_impulse(direction * feel.prop_impulse * weight, sc.point - body.global_position)
+	var node: Node = sc.collider as Node
+	if node != null and node.has_method(&"on_struck"):
+		node.call(&"on_struck", sc.point, direction, weight)
+	# the swing stops: back into the recovery, half way along it, eased from where the blade struck
+	var hard: bool = surface != &"wood"
+	arms_stagger_left = maxf(arms_stagger_left, feel.wall_stagger_hard_s if hard else feel.wall_stagger_soft_s)
+	hit_stop_left = maxf(hit_stop_left, minf(struck_with.hit_stop_s * weight, feel.hit_stop_max_s))
+	kick.impulse(struck_with.camera_kick * -0.8, feel.wall_kick_frac * weight)
+	rig.recoil(feel.wall_recoil * weight)
+	var contact_pose: Transform3D = rig.final_pose
+	contact_pose.origin -= direction * feel.wall_back_m
+	_blend_from = contact_pose
+	_blend_t = 0.0
+	_bump_len = feel.wall_bounce_s
+	phase = Phase.RECOVER
+	_recover_t = struck_with.recover_s * feel.wall_back_frac
+	t_move = struck_with.windup_s + struck_with.active_s + struck_with.recover_s * feel.wall_back_frac
+	Audio.combat_ping()
+	Bus.noise_made.emit(sc.point, feel.hit_noise_radius * 0.6, &"player")
+	solid_struck.emit(sc.collider, sc.point, surface)
 
 
 func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
@@ -461,6 +564,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		while n != null and not n.has_method(&"apply_hit"):
 			n = n.get_parent()
 		recv = n
+		surface = surface_of(c.collider)
 	if recv == null or recv == player:
 		return
 	var key: int = recv.get_instance_id()
@@ -482,6 +586,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if in_ire:
 		melee_mult /= maxf(Soul.soul_tuning.ire_melee_mult, 0.001)
 	var info: HitInfo = HitBuilder.build(weapon, move, melee_mult)
+	info.part = part
+	HitBuilder.apply_profile(info, profile)
 	info.is_ire = in_ire
 	if _riposte_blow:
 		info.kind = Enums.MoveKind.RIPOSTE
@@ -498,6 +604,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	hits_this_move += 1
 	last_hit_at_s = _press_age
 	var heavy: bool = struck_with.kind == Enums.MoveKind.HEAVY
+	var weight: float = blow_weight(result.damage_dealt)
 	match result.outcome:
 		Enums.HitOutcome.PARRIED:
 			# The receiver rang the parry (one owner of the cue); the blow bounces off and the arm is thrown back.
@@ -512,18 +619,27 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		Enums.HitOutcome.EVADED:
 			pass
 		_:
-			var stop: float = struck_with.hit_stop_s
-			if part == Enums.BodyPart.HEAD:
-				stop *= feel.hit_stop_head_mult
+			# The weight of the blow (what it really took off) sets the freeze, the camera kick, the recoil, the layered thud and how long
+			# a staggered target stays down: a knife prick is a tick, a club on the head is felt in the wrists.
+			var stop: float = minf(struck_with.hit_stop_s * weight, feel.hit_stop_max_s)
 			if heavy:
 				stop *= feel.hit_stop_heavy_mult
-			hit_stop_left = maxf(hit_stop_left, stop)
-			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac)
-			rig.recoil(1.6 if heavy else 1.0)
+			hit_stop_left = maxf(hit_stop_left, minf(stop, feel.hit_stop_max_s))
+			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac * weight)
+			rig.recoil((1.6 if heavy else 1.0) * weight)
 			var cue_surface: StringName = surface
 			if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
 				cue_surface = &"bone"
 			_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
+			if weight >= feel.heavy_layer_weight and (surface == &"flesh" or surface == &"bone"):
+				_push_cue(&"hit_bone" if (weapon.tags & Enums.TAG_BLUNT) != 0 else &"hit_flesh_blunt", c.point)
+			if result.stagger_s > 0.0:
+				result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)
+			var push: float = profile.knockback_heavy_m if heavy else profile.knockback_light_m
+			if push > 0.0 and not result.killed and recv.has_method(&"apply_knockback"):
+				var flat: Vector3 = Vector3(direction.x, 0.0, direction.z)
+				if flat.length() > 0.001:
+					recv.call(&"apply_knockback", flat.normalized(), push)
 	Audio.combat_ping()
 	_bleed(c, direction, result, recv, surface)
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")

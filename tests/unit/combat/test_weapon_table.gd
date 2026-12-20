@@ -1,13 +1,13 @@
 extends TestCase
-## M2-04: the five slice weapons against game-design.md 8.5 and 8.2, through HitBuilder and CombatRules.resolve.
+## M2-04, P2-B: the five slice weapons against game-design.md 8.5 and 8.2 (P2-B spread the light and heavy values apart so that the weapons feel different; the reach, AP and hands are unchanged), through HitBuilder and CombatRules.resolve.
 ## Columns: id, light, heavy, reach, armour pierce, hands.
 
 const TABLE: Array = [
-	[&"wpn_knife", 14.0, 24.0, 0.9, 0.0, 1],
-	[&"wpn_pitchfork", 20.0, 34.0, 2.2, 0.1, 2],
-	[&"wpn_club", 18.0, 36.0, 1.1, 0.2, 1],
+	[&"wpn_knife", 9.0, 20.0, 0.9, 0.0, 1],
+	[&"wpn_pitchfork", 14.0, 28.0, 2.2, 0.1, 2],
+	[&"wpn_club", 13.0, 36.0, 1.1, 0.2, 1],
 	[&"wpn_handaxe", 22.0, 38.0, 1.0, 0.1, 1],
-	[&"wpn_sword", 26.0, 44.0, 1.3, 0.2, 1],
+	[&"wpn_sword", 24.0, 42.0, 1.3, 0.2, 1],
 ]
 var _rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning
 
@@ -53,7 +53,7 @@ func test_damage_through_combat_rules() -> void:
 		var w: WeaponDef = Content.weapon(wid)
 		for i: int in range(4):
 			var mv: MoveDef = Content.get_def(w.move_ids[i]) as MoveDef
-			var want: float = _f(row, "heavy") if i == 3 else _f(row, "light")
+			var want: float = (_f(row, "heavy") if i == 3 else _f(row, "light")) * mv.damage_scale
 			var hit: HitInfo = HitBuilder.build(w, mv, 1.0)
 			var res: HitResult = CombatRules.resolve(hit, _npc(), _rules)
 			assert_almost(res.damage_dealt, want, 0.0001, "%s damage" % mv.id)
