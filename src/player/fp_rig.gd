@@ -94,6 +94,16 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	weapon_fill.position = feel.weapon_fill_pos
 	weapon_fill.light_energy = 0.0
 	add_child(weapon_fill)
+	var arms_fill: OmniLight3D = OmniLight3D.new()
+	arms_fill.name = "ArmsFill"
+	arms_fill.light_cull_mask = FpArms.LAYER_MASK
+	arms_fill.shadow_enabled = false
+	arms_fill.light_color = feel.arms_fill_color
+	arms_fill.omni_range = feel.arms_fill_range
+	arms_fill.omni_attenuation = 1.0
+	arms_fill.light_energy = feel.arms_fill_energy
+	arms_fill.position = feel.arms_fill_pos
+	add_child(arms_fill)
 	visible = false
 
 

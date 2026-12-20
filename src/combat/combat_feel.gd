@@ -97,6 +97,10 @@ extends Resource
 @export var weapon_fill_color: Color = Color(0.85, 0.55, 0.24)
 @export var weapon_fill_range: float = 1.6
 @export var weapon_fill_pos: Vector3 = Vector3(-0.15, 0.05, 0.1)   # behind and left of the eye, camera space
+@export var arms_fill_energy: float = 0.22       # P3-A: a faint, always-on fill on the arms layer only, so that hands and sleeves read in the dark and without a flame
+@export var arms_fill_color: Color = Color(0.95, 0.72, 0.5)
+@export var arms_fill_range: float = 1.4
+@export var arms_fill_pos: Vector3 = Vector3(0.05, 0.12, 0.15)   # above and behind the eye, camera space
 @export var draw_s: float = 0.32                  # raising a drawn weapon
 @export var draw_drop_m: float = 0.55
 
