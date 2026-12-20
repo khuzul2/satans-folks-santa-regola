@@ -53,3 +53,14 @@ M2-17,pose_clips.py and missing clips,done,studio-asset-creator,,M0-09,2026-12-1
 M1-06,"Segments, stump caps, UV2 encoding (library body first)",done,studio-asset-creator,,"M1-04,M1-18",2026-12-19
 M3-03,Soul complete,done,studio-dev-core,,M0-06,2026-12-19
 M2-18,"Horde prototype: fodder token pool, grey-box fodder, debug wave",done,,"task/M2-18-horde, task/M2-Z-horde-tune","M2-07,M2-10",2026-12-19
+P2-A,"PM2 playtest: ranged aim dot, ammo, bow curves, one-press crank, stab",done,,task/P2-A-ranged,M2-15,2026-12-20
+P2-B,"PM2 playtest: melee damage spread, move sets, axe, solid swings",done,,task/P2-B-melee,M2-15,2026-12-20
+P2-C,"PM2 playtest: wound bar per tier, Ire VFX and timer, bandage hold",done,,task/P2-C-wounds-ire,M2-15,2026-12-20
+P2-D,"PM2 playtest: ambush mist, moan cue, four ambush types",done,,task/P2-D-ambush-types,M2-15,2026-12-20
+P2-E,PM2 playtest: ambush enemy models,done,,task/P2-E-ambush-models,M2-15,2026-12-20
+P2-F,PM2 playtest: MPFB2 first-person hands,done,,task/P2-F-fp-hands,M2-15,2026-12-20
+P2-G,PM2 playtest re-test fixes,done,,task/P2-G-playtest-fixes,M2-15,2026-12-20
+P2-H,"Dummy hit regression, wave rebalance, elites",done,,task/P2-H-combat-regress,M2-15,2026-12-20
+P2-I,"Crossbow grip, yard UI",done,,task/P2-I-hands-ui,M2-15,2026-12-20
+P2-J,"Crank pose, bow string hand, cuff, long weapons at walls",done,,task/P2-J-hand-polish,M2-15,2026-12-20
+P2-K,Ire window survives a save (flaky test),done,,task/P2-K-soul-flake,M2-15,2026-12-20

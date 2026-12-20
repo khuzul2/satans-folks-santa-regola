@@ -273,18 +273,18 @@ The left hand holds one thing: **lantern or torch**, **ward** (holy relic) or **
 
 ### 8.5 Arsenal
 
-Weapons never degrade or break, and steel needs no upkeep (C16). There is no gunpowder anywhere, not even as a sound. Values ◆: damage is against NPC health (§8.6), AP is the share of armour ignored.
+Weapons never degrade or break, and steel needs no upkeep (C16). There is no gunpowder anywhere, not even as a sound. Values ◆: damage is against NPC health (§8.6), AP is the share of armour ignored. Light / heavy is the base value; each move in the weapon's move set scales it (`content/combat/mp_*.tres`). Ranged weapons held at point-blank range stab instead (arrow 5, bolt 6, throwing knife 8).
 
 | ID | Weapon | Tier, hands | Light / heavy | Reach | AP | Signature | Found |
 |---|---|---|---|---:|---:|---|---|
-| `wpn_knife` | Rusty knife or cleaver | 1, 1H | 14 / 24 | 0.9 | 0 | Bleed; backstab ×2 | Inn |
-| `wpn_pitchfork` | Iron pitchfork | 1, 2H | 20 / 34 | 2.2 | 0.1 | Knock back, pins | Houses |
-| `wpn_club` | Spiked club | 1, 1H | 18 / 36 | 1.1 | 0.2 | Heavy stagger | Houses |
-| `wpn_handaxe` | Handaxe | 1, 1H | 22 / 38 | 1.0 | 0.1 | Breaks shutters and shields | Houses |
-| `wpn_bow` | Hunting bow | 2, 2H | 16–45 by draw | – | 0.1 | Quiet | Hunter |
+| `wpn_knife` | Rusty knife or cleaver | 1, 1H | 9 / 20 | 0.9 | 0 | Bleed; backstab ×2 | Inn |
+| `wpn_pitchfork` | Iron pitchfork | 1, 2H | 14 / 28 | 2.2 | 0.1 | Knock back, pins | Houses |
+| `wpn_club` | Spiked club | 1, 1H | 13 / 36 | 1.1 | 0.2 | Heavy stagger | Houses |
+| `wpn_handaxe` | Handaxe | 1, 1H | 22 / 38 | 1.0 | 0.1 | Limbs ×1.5; breaks shutters and shields | Houses |
+| `wpn_bow` | Hunting bow | 2, 2H | 6–48 by draw | – | 0.1 | Quiet | Hunter |
 | `wpn_crossbow` | Heavy crossbow | 2, 2H | 90 | – | 0.8 | Staggers beasts; loud 4 s crank | Hunter, smith |
 | `wpn_throwing_knife` | Throwing knife ×6 | 2, 1H | 22 | – | 0 | Silent interrupt | Smith |
-| `wpn_sword` | Arming sword | 3, 1H | 26 / 44 | 1.3 | 0.2 | Parry window +40 ms | Barracks |
+| `wpn_sword` | Arming sword | 3, 1H | 24 / 42 | 1.3 | 0.2 | Parry window +40 ms | Barracks |
 | `wpn_falchion` | Falchion | 3, 1H | 30 / 50 | 1.2 | 0.1 | Severs at half the threshold | Church crypt |
 | `wpn_hammer` | War hammer or mace | 3, 1H | 24 / 52 | 1.1 | 0.7 | Crushes shields and mail | Smith, Status ≥ +1 |
 | `wpn_longsword` | Longsword | 3, 2H | 36 / 64 | 1.6 | 0.3 | Cleaves two targets | Barracks |
