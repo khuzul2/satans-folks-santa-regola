@@ -63,6 +63,64 @@ func test_wound_shows_per_tier_and_hides_when_unhurt() -> void:
 	assert_false(wound.is_showing())
 
 
+func test_life_bar_reads_points_and_the_blood_bar() -> void:
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	assert_almost(wound.life(), 1.0, 0.001, "unhurt is a full bar")
+	Game.state.player.wound_points = 3
+	wound.blood = 0.5
+	assert_almost(wound.level(), 3.5, 0.001, "points plus the used part of the next bar")
+	assert_almost(wound.life(), 1.0 - 3.5 / 9.0, 0.001)
+	Game.state.player.wound_points = 9
+	wound.blood = 1.0
+	assert_almost(wound.life(), 0.0, 0.001, "dead is an empty bar")
+	var total: float = 0.0
+	for pts: float in WoundIndicator.SEG_POINTS:
+		total += pts
+	assert_almost(total, WoundIndicator.MAX_POINTS, 0.001, "the five segments span the nine points")
+	assert_eq(WoundIndicator.SEGMENTS.size(), 5)
+
+
+func test_losing_a_tier_flares_and_tells_the_effect() -> void:
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	Game.state.player.wound_points = 3
+	Bus.player_wounded.emit(3, Enums.WoundTier.MINOR)
+	assert_almost(wound.pulse, 1.0, 0.001, "a worse tier pulses the plate")
+	assert_almost(wound.vignette, 1.0, 0.05, "and washes the screen edges (full unless flashes are reduced)")
+	await _frames(40)
+	assert_true(wound.fx_alpha > 0.9, "the line about the tier is told")
+	assert_eq(wound.fx_text, tr(&"WOUND_FX_MINOR"))
+	assert_eq(wound.tier, Enums.WoundTier.MINOR)
+	# a better tier: no flare
+	wound.pulse = 0.0
+	wound.vignette = 0.0
+	Game.state.player.wound_points = 1
+	Bus.player_wounded.emit(1, Enums.WoundTier.GLANCING)
+	assert_almost(wound.pulse, 0.0, 0.001, "healing does not flare")
+	assert_almost(wound.vignette, 0.0, 0.001)
+
+
+func test_the_bandage_line_says_when_and_what() -> void:
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	Game.state.player.bandage_charge = 2
+	Game.state.player.wound_points = 4
+	Bus.player_wounded.emit(4, Enums.WoundTier.MINOR)
+	await _frames(20)
+	assert_true(wound.can_bind, "a wound and a bandage: binding is possible")
+	assert_true(wound.bind_line.begins_with("Hold ["), "the line names the key: %s" % wound.bind_line)
+	assert_eq(wound.bandages, 2)
+	Game.state.player.bandage_charge = 0
+	await _frames(20)
+	assert_false(wound.can_bind, "no bandage: dim")
+	assert_eq(wound.bind_line, tr(&"BANDAGE_NONE"))
+	Game.state.player.bandage_charge = 1
+	Game.state.player.wound_points = 8
+	Game.state.player.bleed_out_left_s = 30.0
+	Bus.player_wounded.emit(8, Enums.WoundTier.GRIEVOUS)
+	await _frames(20)
+	assert_true(wound.bind_line.contains("Major"), "the Grievous bandage says where it leads: %s" % wound.bind_line)
+	assert_true(wound.fx_alpha > 0.9, "the Grievous line stays while bleeding out")
+
+
 func test_grievous_countdown_follows_bleed_out_and_bandage_shows() -> void:
 	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
 	Game.state.player.bleed_out_left_s = 45.0
