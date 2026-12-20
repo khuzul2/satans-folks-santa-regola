@@ -157,9 +157,10 @@ func _physics_process(delta: float) -> void:
 	var wounds: int = Game.state.player.wound_points
 	stamina.tick(delta, Soul.modifier(&"stamina_regen") * PlayerRules.regen_factor(tuning, wounds),
 		PlayerRules.max_stamina_factor(tuning, wounds))
-	if cmd.slot > 0:
+	var may_switch: bool = not ranged.locks_switch()       # the crossbow is winding: no switching (PlayerRanged)
+	if cmd.slot > 0 and may_switch:
 		combat.switch_to(cmd.slot)
-	if cmd.cycle != 0:
+	if cmd.cycle != 0 and may_switch:
 		combat.cycle(cmd.cycle)
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:

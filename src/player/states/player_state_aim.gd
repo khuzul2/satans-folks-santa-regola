@@ -7,7 +7,7 @@ extends PlayerStateBase
 
 func can_enter() -> bool:
 	# Without a ranged weapon the state ends on its first tick (PlayerRanged.step); StateFree only asks when it wants aim.
-	return player.ranged != null and (player.ranged.kind == PlayerRanged.Kind.NONE or player.ranged.can_aim())
+	return player.ranged != null and (player.ranged.kind == PlayerRanged.Kind.NONE or player.ranged.can_enter_aim())
 
 
 func enter(_from_id: int) -> void:

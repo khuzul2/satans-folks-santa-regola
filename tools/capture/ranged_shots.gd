@@ -142,22 +142,20 @@ func _bow_strip() -> void:
 func _crossbow_strip() -> void:
 	_equip(6)
 	var t: RangedTuning = Projectile.tuning()
-	var stage: int = roundi(t.crank_stage_s / DT) + 4
-	var fire_at: int = stage * 4 + 20
+	var wound: int = roundi(t.crank_s / DT) + 4
+	var fire_at: int = wound + 40
 	var cmd_of: Callable = func(i: int) -> PlayerCommand:
-		for n: int in range(4):
-			if i == n * stage:
-				return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
+		if i == 0:
+			return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
 		if i >= fire_at - 25:
 			if i == fire_at:
 				return PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK, InputActions.BLOCK] as Array[StringName],
 						[InputActions.ATTACK, InputActions.BLOCK] as Array[StringName])
 			return PlayerCommand.make(Vector2.ZERO, BLOCK)
 		return PlayerCommand.new()
-	var at: Array[int] = [8, 40, stage + 20, stage + 50, stage * 2 + 20, stage * 2 + 50, stage * 3 + 20, stage * 3 + 50,
-			fire_at - 6, fire_at + 3, fire_at + 14, fire_at + 40]
+	var at: Array[int] = [8, 30, 60, 90, 120, 150, wound - 4, wound + 10, fire_at - 6, fire_at + 3, fire_at + 14, fire_at + 40]
 	await _strip("m2l_crossbow_crank_and_shot", cmd_of, at, ["fp", "side"])
-	print("[SHOTS] crossbow stage=%d loaded=%s shots=%d" % [_player.ranged.crank_stage, str(_player.ranged.loaded), _player.ranged.shots_fired])
+	print("[SHOTS] crossbow loaded=%s shots=%d" % [str(_player.ranged.loaded), _player.ranged.shots_fired])
 
 
 func _knife_strip() -> void:
@@ -194,9 +192,8 @@ func _volley_knife(yaw_deg: float, pitch_deg: float) -> void:
 
 func _volley_crossbow(yaw_deg: float, pitch_deg: float) -> void:
 	_player.set_look(deg_to_rad(yaw_deg), deg_to_rad(pitch_deg))
-	for n: int in range(4):
-		_step(1, PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK))
-		_step(66)
+	_step(1, PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK))
+	_step(roundi(Projectile.tuning().crank_s / DT) + 6)
 	_step(1, PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK, InputActions.BLOCK] as Array[StringName],
 			[InputActions.ATTACK, InputActions.BLOCK] as Array[StringName]))
 	_step(10)
@@ -297,6 +294,68 @@ func _retrieval() -> void:
 	await _save("m2l_retrieve_2_after")
 
 
+## P2-A: the crank (progress bar, pose), the aim dot and the ammunition count on the HUD, and a close-range stab of each ranged weapon
+## at a post (first person above, side view below).
+func _p2a() -> void:
+	var hud: Node = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
+	world_root.add_child(hud)
+	var t: RangedTuning = Projectile.tuning()
+	_player.global_position = Vector3(0.0, 0.05, 4.0)
+	_step(5)
+	_equip(6)
+	_step(80)
+	var crank_cmd: Callable = func(i: int) -> PlayerCommand:
+		if i == 0:
+			return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
+		return PlayerCommand.new()
+	await _strip("p2a_crank_progress", crank_cmd, [20, 60, 100, 140, 170], ["fp", "side"])
+	var rh: RangedHud = hud.get_node("RangedHud") as RangedHud
+	print("[SHOTS] crank phase=%d progress=%.2f loaded=%s hud_crank=%s" % [_player.ranged.phase, _player.ranged.crank_progress(), str(_player.ranged.loaded), str(rh.is_crank_showing())])
+	_step(40)
+	for entry: Array in [["bow", 5], ["crossbow", 6], ["knife", 7]]:
+		var label: String = entry[0]
+		var slot_of: int = entry[1]
+		_equip(slot_of)
+		if label == "crossbow" and not _player.ranged.loaded:
+			_step(1, PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK))
+			_step(roundi(t.crank_s / DT) + 6)
+		_step(40, PlayerCommand.make(Vector2.ZERO, BLOCK))
+		await _save("p2a_aim_dot_" + label)
+		_step(80)
+		await _save("p2a_ammo_hip_" + label)
+	var post: Node3D = _arena.get_node("Posts/Post3") as Node3D
+	for entry: Array in [["bow", 5], ["crossbow", 6], ["knife", 7]]:
+		var label: String = entry[0]
+		var slot_of: int = entry[1]
+		_player.global_position = post.global_position + Vector3(0.0, 0.05, 1.25)
+		_player.set_look(0.0, deg_to_rad(-6.0))
+		_equip(slot_of)
+		_step(30)
+		var stab_cmd: Callable = func(i: int) -> PlayerCommand:
+			if i == 0:
+				return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
+			return PlayerCommand.new()
+		await _strip("p2a_stab_" + label, stab_cmd, [0, 4, 8, 12, 15, 18, 24, 34], ["fp", "side"])
+		print("[SHOTS] stab %s stabs=%d hit=%s damage=%.1f shots=%d" % [label, _player.ranged.stabs, str(_player.ranged.last_stab_hit), _player.ranged.last_stab_damage, _player.ranged.shots_fired])
+		_step(60)
+
+
+func _p2a_crank_only() -> void:
+	var hud: Node = (load("res://scenes/ui/hud.tscn") as PackedScene).instantiate()
+	world_root.add_child(hud)
+	_player.global_position = Vector3(0.0, 0.05, 4.0)
+	_step(5)
+	_equip(6)
+	_step(80)
+	var crank_cmd: Callable = func(i: int) -> PlayerCommand:
+		if i == 0:
+			return PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK)
+		return PlayerCommand.new()
+	var rg: FpRig = _player.combat.rig
+	print("[SHOTS] model_pos=%s scale=%s grip_main=%s grip_off=%s bounds=%s off_local=%s" % [str(rg.model.position), str(rg.model.scale), str(rg.grip_main.position), str(rg.grip_off.position), str(rg._mesh_bounds(rg.model)), str(rg.off_grip_local())])
+	await _strip(arg("name", "p2a_crank_try"), crank_cmd, [50, 95], ["fp", "side"])
+
+
 func _have(id: StringName) -> int:
 	var items: Dictionary[StringName, int] = Game.state.player.items
 	return items[id] if items.has(id) else 0
@@ -314,3 +373,7 @@ func _run_shots() -> void:
 		await _night_still()
 	if which == "all" or which == "retrieve":
 		await _retrieval()
+	if which == "all" or which == "p2a":
+		await _p2a()
+	if which == "crank":
+		await _p2a_crank_only()

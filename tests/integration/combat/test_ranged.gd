@@ -328,14 +328,14 @@ func test_bow_draw_is_free_for_a_second_then_costs_six_per_second() -> void:
 func test_bow_loose_scales_damage_and_speed_with_the_draw() -> void:
 	await _setup_player(BOW_SLOT)
 	var w: WeaponDef = _p.combat.weapon
-	assert_almost(w.draw_damage_min, 16.0, 0.001)
-	assert_almost(w.draw_damage_max, 45.0, 0.001)
+	assert_almost(w.draw_damage_min, 6.0, 0.001)
+	assert_almost(w.draw_damage_max, 48.0, 0.001)
 	var arrows: int = _have(&"itm_arrow")
 	_press()
 	_hold(0.3 + 0.9)
 	_step(1)                                   # let go
 	assert_eq(_p.ranged.shots_fired, 1, "loosed")
-	assert_almost(_p.ranged.last_damage, 45.0, 0.001, "fully drawn: 45")
+	assert_almost(_p.ranged.last_damage, 48.0, 0.001, "fully drawn: 48")
 	assert_almost(_p.ranged.last_speed, Projectile.tuning().bow_speed_max, 0.001)
 	assert_eq(_have(&"itm_arrow"), arrows - 1, "an arrow is spent")
 	# A short draw.
@@ -344,7 +344,7 @@ func test_bow_loose_scales_damage_and_speed_with_the_draw() -> void:
 	_hold(0.3 + 0.35)
 	_step(1)
 	assert_eq(_p.ranged.shots_fired, 2)
-	assert_true(_p.ranged.last_damage > 16.0 and _p.ranged.last_damage < 30.0, "a short draw is weak (%.1f)" % _p.ranged.last_damage)
+	assert_true(_p.ranged.last_damage > 6.0 and _p.ranged.last_damage < 24.0, "a short draw is well under half of a full one (%.1f)" % _p.ranged.last_damage)
 	assert_true(_p.ranged.cue_log.has(&"bow_draw") and _p.ranged.cue_log.has(&"bow_release"), "draw and release cues")
 	# Too short: only relaxes.
 	_step(60)
@@ -415,39 +415,64 @@ func test_the_number_keys_and_wheel_reach_the_ranged_weapons() -> void:
 
 # --- the crossbow ---------------------------------------------------------------------------------------------------
 
-func test_crossbow_needs_four_stages_each_an_input() -> void:
+func _wind() -> void:
+	_press()
+	_step(roundi(Projectile.tuning().crank_s * 60.0) + 4)
+
+
+func test_crossbow_is_wound_by_one_press_in_three_seconds() -> void:
 	await _setup_player(CROSSBOW_SLOT)
 	Bus.noise_made.connect(_on_noise)
 	var bolts: int = _have(&"itm_bolt")
 	var t: RangedTuning = Projectile.tuning()
+	assert_almost(t.crank_s, 3.0, 0.0001, "a 3 s crank")
 	assert_false(_p.ranged.loaded)
-	for stage: int in range(1, 5):
-		_press()
-		_step(1)
-		assert_eq(_p.state_id, PlayerFsm.Id.AIM)
-		assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK, "stage %d runs" % stage)
-		assert_eq(_p.ranged.crank_stage, stage - 1)
-		_step(roundi(t.crank_stage_s * 60.0) + 2)
-		assert_eq(_p.ranged.crank_stage, stage, "stage %d wound" % stage)
-		assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY, "and it waits for the next input")
-		if stage < 4:
-			assert_false(_p.ranged.loaded)
-	assert_true(_p.ranged.loaded, "the fourth stage lays the bolt")
+	_press()
+	_step(1)
+	assert_eq(_p.state_id, PlayerFsm.Id.AIM)
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK, "one press starts the crank")
+	_step(roundi(t.crank_s * 60.0) - 20)
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK, "still winding just before 3 s")
+	assert_false(_p.ranged.loaded)
+	_step(25)
+	assert_true(_p.ranged.loaded, "done at 3 s: the bolt is laid")
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY)
 	assert_eq(_have(&"itm_bolt"), bolts - 1, "a bolt is spent when it is laid")
-	for n: int in range(1, 5):
-		assert_true(_p.ranged.cue_log.has(StringName("crossbow_crank_%d" % n)), "cue of stage %d" % n)
-	assert_eq(_noises.size(), 4, "every stage is a noise")
+	assert_true(_p.ranged.cue_log.has(&"crossbow_crank_1") and _p.ranged.cue_log.has(&"crossbow_crank_4"), "ratchet cues")
+	assert_eq(_noises.size(), 1, "the crank is one noise")
 	assert_almost(_noises[0], 18.0, 0.001, "of 18 m (game-design.md 7)")
 
 
-func test_a_hit_a_sprint_a_dodge_and_a_switch_interrupt_a_stage_but_keep_the_wound_ones() -> void:
+func test_during_the_crank_only_moving_is_possible() -> void:
+	await _setup_player(CROSSBOW_SLOT)
+	_press()
+	_step(20)
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK)
+	var held: Array[StringName] = [InputActions.ATTACK, InputActions.BLOCK]
+	_step(30, PlayerCommand.make(Vector2(0.0, 1.0), held, held))
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK, "attack and block do not touch it")
+	assert_false(_p.ranged.is_steady(), "no steadied aim while winding")
+	assert_false(_p.ranged.aim_dot_visible(), "and no aim dot")
+	assert_true(Vector2(_p.velocity.x, _p.velocity.z).length() > 0.2, "the player walks meanwhile")
+	var cmd: PlayerCommand = PlayerCommand.new()
+	cmd.slot = 1
+	_p.feed(cmd)
+	_p._physics_process(1.0 / 60.0)
+	assert_eq(_p.combat.weapon.id, &"wpn_crossbow", "no weapon switch while winding")
+	cmd = PlayerCommand.new()
+	cmd.cycle = 1
+	_p.feed(cmd)
+	_p._physics_process(1.0 / 60.0)
+	assert_eq(_p.combat.weapon.id, &"wpn_crossbow", "nor with the wheel")
+	assert_almost(_p.ranged.crank_progress(), 53.0 / 180.0, 0.05, "progress follows the clock")
+	_step(roundi(Projectile.tuning().crank_s * 60.0))
+	assert_true(_p.ranged.loaded, "the buffered presses did not shoot it away")
+	assert_eq(_p.ranged.shots_fired, 0, "no bolt left while winding")
+
+
+func test_a_hit_a_sprint_or_a_dodge_loses_the_crank() -> void:
 	await _setup_player(CROSSBOW_SLOT)
 	var t: RangedTuning = Projectile.tuning()
-	var full: int = roundi(t.crank_stage_s * 60.0) + 2
-	_press()
-	_step(full)
-	assert_eq(_p.ranged.crank_stage, 1)
-	# a hit in the middle of stage 2
 	_press()
 	_step(20)
 	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK)
@@ -456,49 +481,36 @@ func test_a_hit_a_sprint_a_dodge_and_a_switch_interrupt_a_stage_but_keep_the_wou
 	info.point = _p.camera.global_position + Vector3(0.0, -0.2, -0.6)
 	var result: HitResult = CombatRules.resolve(info, _p.defender_state(), _p.combat.rules)
 	_p.apply_hit(info, result)
-	assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY, "a hit interrupts the stage")
-	assert_eq(_p.ranged.crank_stage, 1, "the stage already wound stays")
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY, "a hit interrupts the crank")
+	assert_eq(_p.ranged.crank_progress(), 0.0, "and the progress is lost")
 	assert_eq(_p.ranged.interrupts, 1)
-	# sprint: interrupts the next stage and leaves the aim
 	_step(80)
 	_press()
 	_step(20)
 	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK)
 	_step(2, PlayerCommand.make(Vector2(0.0, 1.0), SPRINT))
 	assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY, "sprinting interrupts")
-	assert_eq(_p.ranged.crank_stage, 1)
 	assert_ne(_p.state_id, PlayerFsm.Id.AIM, "and takes the weapon down")
 	_step(30)
-	# resumes at stage 2 and finishes the chain with a dodge in between
-	_press()
-	_step(full)
-	assert_eq(_p.ranged.crank_stage, 2, "the crank resumes where it was")
 	_press()
 	_step(10)
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.CRANK)
 	_step(1, PlayerCommand.make(Vector2.ZERO, [] as Array[StringName], [InputActions.DODGE] as Array[StringName]))
 	assert_eq(_p.state_id, PlayerFsm.Id.DODGE, "a dodge")
-	assert_eq(_p.ranged.crank_stage, 2, "interrupted the stage, kept the winding")
+	assert_eq(_p.ranged.phase, PlayerRanged.Phase.READY, "cancels the crank")
+	assert_false(_p.ranged.loaded)
 	_step(60)
-	# put the weapon away mid-stage
+	# and a whole crank still works afterwards
 	_press()
-	_step(15)
-	_p.combat.equip_slot(0)
-	assert_eq(_p.ranged.crank_stage, 2, "the weapon keeps its winding while away")
-	_p.combat.equip_slot(CROSSBOW_SLOT)
-	_step(30)
-	_press()
-	_step(full)
-	_press()
-	_step(full)
+	_step(roundi(t.crank_s * 60.0) + 4)
 	assert_true(_p.ranged.loaded, "wound up at last")
 
 
 func test_crossbow_shot_is_slow_strong_and_staggers() -> void:
 	await _setup_player(CROSSBOW_SLOT)
 	var t: RangedTuning = Projectile.tuning()
-	for i: int in range(4):
-		_press()
-		_step(roundi(t.crank_stage_s * 60.0) + 2)
+	_wind()
+	assert_true(t.crank_s > 0.0)
 	assert_true(_p.ranged.loaded)
 	var plate: TrainingPost = _plate(_p.global_position + Vector3(0.0, 1.5, -12.0), Vector3(2.0, 3.0, 0.1))
 	await _frames(3)
@@ -507,7 +519,6 @@ func test_crossbow_shot_is_slow_strong_and_staggers() -> void:
 	_press()
 	assert_eq(_p.ranged.shots_fired, 1, "loosed")
 	assert_false(_p.ranged.loaded, "and empty again")
-	assert_eq(_p.ranged.crank_stage, 0, "the crank starts over")
 	var p: Projectile = _p.ranged.last_projectile
 	p.set_physics_process(false)
 	_fly(p, 1.0 / 30.0)
@@ -521,18 +532,13 @@ func test_crossbow_shot_is_slow_strong_and_staggers() -> void:
 	assert_true(_noises.is_empty() or true)
 
 
-func test_crossbow_cannot_lay_a_bolt_it_does_not_have() -> void:
+func test_crossbow_cannot_be_wound_without_a_bolt() -> void:
 	await _setup_player(CROSSBOW_SLOT)
 	Game.state.player.items.erase(&"itm_bolt")
-	var t: RangedTuning = Projectile.tuning()
-	for i: int in range(3):
-		_press()
-		_step(roundi(t.crank_stage_s * 60.0) + 2)
-	assert_eq(_p.ranged.crank_stage, 3)
-	_step(60)
 	_press()
 	_step(20)
-	assert_eq(_p.ranged.crank_stage, 3, "no fourth stage without a bolt")
+	assert_ne(_p.ranged.phase, PlayerRanged.Phase.CRANK, "no crank without a bolt to lay")
+	_step(roundi(Projectile.tuning().crank_s * 60.0))
 	assert_false(_p.ranged.loaded)
 
 
@@ -581,7 +587,7 @@ func test_throwing_one_knife_after_another_empties_the_stack() -> void:
 
 func test_the_ranged_weapon_table() -> void:
 	var rows: Array = [
-		[&"wpn_bow", 2, 0.1, 16.0, 45.0, &"itm_arrow", 0],
+		[&"wpn_bow", 2, 0.1, 6.0, 48.0, &"itm_arrow", 0],
 		[&"wpn_crossbow", 2, 0.8, 90.0, 90.0, &"itm_bolt", 0],
 		[&"wpn_throwing_knife", 1, 0.0, 22.0, 22.0, &"itm_throwing_knife", 1],
 	]
@@ -615,4 +621,4 @@ func test_the_ranged_weapon_table() -> void:
 	assert_almost(Projectile.tuning().break_chance, 0.3, 0.0001, "70 percent survive")
 	assert_almost(Projectile.tuning().crank_noise_m, 18.0, 0.0001)
 	assert_almost(Projectile.tuning().bow_drain_per_s, 6.0, 0.0001)
-	assert_almost(Projectile.tuning().crank_stage_s * float(Projectile.tuning().crank_stages), 4.0, 0.0001, "a 4 s crank")
+	assert_almost(Projectile.tuning().crank_s, 3.0, 0.0001, "a 3 s crank")
