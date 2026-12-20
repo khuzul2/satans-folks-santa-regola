@@ -1,0 +1,73 @@
+{
+  "clips": {
+    "Straw_Attack": {
+      "hit": [
+        0.34,
+        0.6
+      ],
+      "key_times": [
+        0.0,
+        0.3,
+        0.34,
+        0.62,
+        1.1
+      ],
+      "length": 1.1,
+      "loop": false
+    },
+    "Straw_Death": {
+      "key_times": [
+        0.0,
+        0.4,
+        0.9,
+        1.4
+      ],
+      "length": 1.4,
+      "loop": false
+    },
+    "Straw_Hit": {
+      "key_times": [
+        0.0,
+        0.06,
+        0.3,
+        0.34
+      ],
+      "length": 0.34,
+      "loop": false
+    },
+    "Straw_Idle": {
+      "key_times": [
+        0.0,
+        1.2,
+        1.25,
+        1.6,
+        1.64,
+        2.5,
+        2.54,
+        3.2,
+        3.26
+      ],
+      "length": 3.26,
+      "loop": true
+    },
+    "Straw_Walk": {
+      "key_times": [
+        0.0,
+        0.3,
+        0.34,
+        0.64,
+        0.68
+      ],
+      "length": 0.68,
+      "loop": true,
+      "steps": [
+        0.0,
+        0.34
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/straw_man_clips.glb",
+  "fps": 30,
+  "set": "straw_man",
+  "skeleton_bones": 65
+}

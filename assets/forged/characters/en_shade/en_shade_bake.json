@@ -6,14 +6,14 @@
     "en_shade_rough.png",
     "en_shade_normal.png"
   ],
-  "fill_ratio": 0.6904,
-  "filled_texels": 723939,
+  "fill_ratio": 0.703,
+  "filled_texels": 737153,
   "head": "hair",
   "id": "en_shade",
   "mean_albedo_srgb": [
-    0.0385,
-    0.0459,
-    0.0588
+    0.039,
+    0.0464,
+    0.0593
   ],
   "paint": {},
   "patches": 0,

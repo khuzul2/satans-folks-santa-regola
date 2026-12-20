@@ -1,0 +1,79 @@
+{
+  "clips": {
+    "Sister_Attack": {
+      "hit": [
+        0.64,
+        0.9
+      ],
+      "key_times": [
+        0.0,
+        0.5,
+        0.7,
+        0.95,
+        1.6
+      ],
+      "length": 1.6,
+      "loop": false
+    },
+    "Sister_Death": {
+      "key_times": [
+        0.0,
+        0.7,
+        1.6
+      ],
+      "length": 1.6,
+      "loop": false
+    },
+    "Sister_Hit": {
+      "key_times": [
+        0.0,
+        0.12,
+        0.9
+      ],
+      "length": 0.9,
+      "loop": false
+    },
+    "Sister_Idle": {
+      "key_times": [
+        0.0,
+        0.75,
+        1.5,
+        2.25,
+        3.0,
+        3.75,
+        4.5,
+        5.25,
+        6.0
+      ],
+      "length": 6.0,
+      "loop": true,
+      "steps": [
+        0.0,
+        3.0
+      ]
+    },
+    "Sister_Walk": {
+      "key_times": [
+        0.0,
+        0.225,
+        0.45,
+        0.675,
+        0.9,
+        1.125,
+        1.35,
+        1.575,
+        1.8
+      ],
+      "length": 1.8,
+      "loop": true,
+      "steps": [
+        0.2,
+        1.1
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/sister_clips.glb",
+  "fps": 30,
+  "set": "sister",
+  "skeleton_bones": 65
+}

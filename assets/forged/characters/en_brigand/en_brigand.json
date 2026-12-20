@@ -28,220 +28,228 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.8911,
-      1.882,
+      0.8887,
+      2.0855,
       0.1703
     ],
     "min": [
-      -0.8911,
+      -0.8887,
       -0.0221,
-      -0.2386
+      -0.3272
     ],
     "size": [
-      1.7822,
-      1.9041,
-      0.4089
+      1.7774,
+      2.1076,
+      0.4975
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 287740,
+  "bytes": 298156,
   "caps": [
     {
-      "cap_vertices": 10,
+      "cap_vertices": 12,
       "partner": 1,
-      "ring_vertices": 39,
+      "ring_vertices": 34,
       "segment": 0,
-      "triangles": 10
+      "triangles": 12
     },
     {
-      "cap_vertices": 10,
+      "cap_vertices": 12,
       "partner": 0,
-      "ring_vertices": 39,
+      "ring_vertices": 34,
       "segment": 1,
-      "triangles": 10
+      "triangles": 12
     },
     {
-      "cap_vertices": 10,
+      "cap_vertices": 12,
       "partner": 2,
-      "ring_vertices": 39,
+      "ring_vertices": 36,
       "segment": 0,
-      "triangles": 10
+      "triangles": 12
     },
     {
-      "cap_vertices": 10,
+      "cap_vertices": 12,
       "partner": 0,
-      "ring_vertices": 39,
+      "ring_vertices": 36,
       "segment": 2,
-      "triangles": 10
+      "triangles": 12
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 3,
-      "ring_vertices": 24,
+      "ring_vertices": 22,
       "segment": 0,
-      "triangles": 12
+      "triangles": 11
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 24,
+      "ring_vertices": 22,
       "segment": 3,
-      "triangles": 12
+      "triangles": 11
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 6,
-      "ring_vertices": 24,
+      "ring_vertices": 22,
       "segment": 0,
-      "triangles": 12
+      "triangles": 11
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 24,
+      "ring_vertices": 22,
       "segment": 6,
-      "triangles": 12
+      "triangles": 11
     },
     {
       "cap_vertices": 10,
       "partner": 9,
-      "ring_vertices": 29,
+      "ring_vertices": 28,
       "segment": 2,
       "triangles": 10
     },
     {
       "cap_vertices": 10,
       "partner": 2,
-      "ring_vertices": 29,
+      "ring_vertices": 28,
       "segment": 9,
       "triangles": 10
     },
     {
-      "cap_vertices": 10,
+      "cap_vertices": 9,
       "partner": 11,
-      "ring_vertices": 28,
+      "ring_vertices": 27,
       "segment": 2,
-      "triangles": 10
+      "triangles": 9
     },
     {
-      "cap_vertices": 10,
+      "cap_vertices": 9,
       "partner": 2,
-      "ring_vertices": 28,
+      "ring_vertices": 27,
       "segment": 11,
-      "triangles": 10
+      "triangles": 9
     },
     {
       "cap_vertices": 12,
       "partner": 4,
-      "ring_vertices": 24,
+      "ring_vertices": 23,
       "segment": 3,
       "triangles": 12
     },
     {
       "cap_vertices": 12,
       "partner": 3,
-      "ring_vertices": 24,
+      "ring_vertices": 23,
       "segment": 4,
       "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 5,
-      "ring_vertices": 21,
+      "ring_vertices": 20,
       "segment": 4,
-      "triangles": 11
+      "triangles": 10
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 4,
-      "ring_vertices": 21,
+      "ring_vertices": 20,
       "segment": 5,
-      "triangles": 11
+      "triangles": 10
     },
     {
       "cap_vertices": 12,
       "partner": 7,
-      "ring_vertices": 24,
+      "ring_vertices": 23,
       "segment": 6,
       "triangles": 12
     },
     {
       "cap_vertices": 12,
       "partner": 6,
-      "ring_vertices": 24,
+      "ring_vertices": 23,
       "segment": 7,
       "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 8,
-      "ring_vertices": 21,
+      "ring_vertices": 20,
       "segment": 7,
-      "triangles": 11
+      "triangles": 10
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 7,
-      "ring_vertices": 21,
+      "ring_vertices": 20,
       "segment": 8,
-      "triangles": 11
+      "triangles": 10
     },
     {
       "cap_vertices": 11,
       "partner": 10,
-      "ring_vertices": 22,
+      "ring_vertices": 21,
       "segment": 9,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 9,
-      "ring_vertices": 22,
+      "ring_vertices": 21,
       "segment": 10,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 12,
-      "ring_vertices": 22,
+      "ring_vertices": 21,
       "segment": 11,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 11,
-      "ring_vertices": 22,
+      "ring_vertices": 21,
       "segment": 12,
       "triangles": 11
     }
   ],
   "decimate": {
-    "after_decimate": 2288,
-    "ratio": 0.1821,
+    "after_decimate": 1936,
+    "ratio": 0.1542,
     "source_triangles": 12566
   },
-  "extra_triangles": 516,
+  "extra_triangles": 1076,
   "extras": {
+    "pieces": {
+      "0_cloak": 340,
+      "1_pauldron": 80,
+      "2_band": 28,
+      "3_torch": 112,
+      "pieces_total": 560
+    },
     "skirt_tris": 360
   },
   "file": "assets/forged/characters/en_brigand/en_brigand.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hood) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
-    "height": 0.3218,
+    "height": 0.3198,
     "z_neck": 1.5602,
-    "z_top": 1.882
+    "z_top": 1.8799
   },
   "id": "en_brigand",
   "kind": "library_derived",
   "materials": [
-    "mat_en_brigand_plain"
+    "mat_en_brigand_plain",
+    "mat_en_brigand_eyes"
   ],
   "planes": {
     "crotch_z": 0.8963,
     "x_elbow": 0.463,
     "x_shoulder": 0.237,
     "x_wrist": 0.7065,
-    "z_hip": 0.8025,
+    "z_hip": 0.7972,
     "z_knee": 0.5424,
     "z_neck": 1.5602,
     "z_waist": 1.072
@@ -263,21 +271,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3702,
+  "triangles": 3868,
   "triangles_per_segment": {
-    "hand_l": 232,
-    "hand_r": 232,
-    "head": 429,
-    "lower_arm_l": 148,
-    "lower_arm_r": 148,
-    "lower_leg_l": 269,
-    "lower_leg_r": 269,
-    "pelvis": 814,
-    "torso": 598,
-    "upper_arm_l": 154,
-    "upper_arm_r": 154,
-    "upper_leg_l": 128,
-    "upper_leg_r": 127
+    "hand_l": 250,
+    "hand_r": 202,
+    "head": 414,
+    "lower_arm_l": 129,
+    "lower_arm_r": 131,
+    "lower_leg_l": 232,
+    "lower_leg_r": 232,
+    "pelvis": 1134,
+    "torso": 564,
+    "upper_arm_l": 212,
+    "upper_arm_r": 130,
+    "upper_leg_l": 120,
+    "upper_leg_r": 118
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"

@@ -1,6 +1,6 @@
 {
   "id": "en_shade",
-  "role": "P2-E night-ambush body: a Shade, a man-shaped shadow. Near-black soft body, long ragged tatters streaming from shoulders, forearms and hem, two glowing red eyes in a blank face.",
+  "role": "P3-E night-ambush body: a Shade, the stretched one. A third taller than a man and thin, arms to the knees, a long ragged cloak of smoke from the shoulders, tatters trailing from the forearms and hem, two red eyes in a blank face.",
   "body": "male",
   "seed": 47,
   "target_triangles": 1700,
@@ -72,7 +72,11 @@
       "hump_m": 0.0,
       "head_pitch_deg": 6
     },
-    "leg_scale": 0.92
+    "leg_scale": 0.84,
+    "long_arm": {
+      "side": "both",
+      "extra_m": 0.28
+    }
   },
   "eyes": {
     "glow": true,
@@ -83,9 +87,9 @@
     "colour": "#FF2A14"
   },
   "tatters": {
-    "count": 34,
-    "length_m": 0.42,
-    "width_m": 0.075,
+    "count": 40,
+    "length_m": 0.52,
+    "width_m": 0.07,
     "colour": "tatter",
     "kinds": [
       "hem",
@@ -108,5 +112,26 @@
     },
     "cloth_sat": 1.0,
     "cloth_value": 1.0
-  }
+  },
+  "armature_scale": 1.27,
+  "shape": {
+    "arm_scale": 0.72
+  },
+  "pieces": [
+    {
+      "type": "cloak",
+      "key": "tatter",
+      "hem_z": 0.12,
+      "span_deg": 310,
+      "off_top": 0.03,
+      "off_hem": 0.16,
+      "rag": 0.16,
+      "cols": 20,
+      "rows": 5,
+      "sway": 0.07,
+      "size": "xl",
+      "seed": 6
+    }
+  ],
+  "tri_budget": 3950
 }

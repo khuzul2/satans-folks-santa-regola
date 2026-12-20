@@ -1,0 +1,116 @@
+{
+  "clips": {
+    "Demon_Death": {
+      "key_times": [
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0
+      ],
+      "length": 2.0,
+      "loop": false
+    },
+    "Demon_Hit": {
+      "key_times": [
+        0.0,
+        0.12,
+        0.6
+      ],
+      "length": 0.6,
+      "loop": false
+    },
+    "Demon_Idle": {
+      "key_times": [
+        0.0,
+        0.4,
+        0.8,
+        1.2,
+        1.6,
+        2.0,
+        2.4,
+        2.8,
+        3.2
+      ],
+      "length": 3.2,
+      "loop": true,
+      "steps": [
+        0.0,
+        1.6
+      ]
+    },
+    "Demon_Run": {
+      "key_times": [
+        0.0,
+        0.1075,
+        0.215,
+        0.3225,
+        0.43,
+        0.5375,
+        0.645,
+        0.7525,
+        0.86
+      ],
+      "length": 0.86,
+      "loop": true,
+      "steps": [
+        0.08,
+        0.5
+      ]
+    },
+    "Demon_Smash": {
+      "hit": [
+        0.8,
+        1.05
+      ],
+      "key_times": [
+        0.0,
+        0.55,
+        0.7,
+        0.86,
+        1.15,
+        1.7
+      ],
+      "length": 1.7,
+      "loop": false
+    },
+    "Demon_Swipe": {
+      "hit": [
+        0.48,
+        0.72
+      ],
+      "key_times": [
+        0.0,
+        0.4,
+        0.58,
+        0.8,
+        1.4
+      ],
+      "length": 1.4,
+      "loop": false
+    },
+    "Demon_Walk": {
+      "key_times": [
+        0.0,
+        0.2125,
+        0.425,
+        0.6375,
+        0.85,
+        1.0625,
+        1.275,
+        1.4875,
+        1.7
+      ],
+      "length": 1.7,
+      "loop": true,
+      "steps": [
+        0.18,
+        1.03
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/demon_clips.glb",
+  "fps": 30,
+  "set": "demon",
+  "skeleton_bones": 65
+}

@@ -1,0 +1,143 @@
+{
+  "id": "en_elite_brigand",
+  "role": "P3-E elite: the Brigand captain. A crested iron helm with a nasal, a long blood-dark cloak, spiked pauldrons, breast and back plates, a beard, a fine red-dyed sleeve.",
+  "body": "male",
+  "seed": 79,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6A594D",
+    "tunic": "#251F1C",
+    "shirt": "#2B2522",
+    "sleeve": "#6A2A24",
+    "cuff": "#2E2A22",
+    "hose": "#2A2A28",
+    "wrap": "#2E2A22",
+    "shoes": "#241E18",
+    "hair": "#2B2520",
+    "belt": "#3A2A1B",
+    "buckle": "#55554D",
+    "pouch": "#2F2519",
+    "scabbard": "#1C1712",
+    "hood": "#3E4E64",
+    "cape": "#2B3643",
+    "scarf": "#A8905A",
+    "wood": "#3E2E1C",
+    "leather": "#3A2A1B",
+    "cloak": "#4A1614",
+    "iron": "#6A6D70",
+    "iron_dark": "#45484B",
+    "crest": "#7A1E1A"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.68,
+    "offset_m": 0.03,
+    "blouse_m": 0.01,
+    "sleeve_offset_m": 0.026,
+    "cuff_roll_m": 0.01,
+    "fold_m": 0.012,
+    "skirt_base_m": 0.03,
+    "skirt_flare_m": 0.02,
+    "skirt_fold_m": 0.02,
+    "skirt_ragged_m": 0.04,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.44,
+    "wrap_top_z": 0.44,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "hair",
+    "no_cape": true,
+    "beard": true
+  },
+  "belt": {
+    "pouch": true,
+    "scabbard": true
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.8,
+    "brow": 0.9,
+    "sockets": 0.9,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 2,
+    "stains": 0.7,
+    "soot": 0.3,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.92,
+    "torso_y": 0.95,
+    "arm": 0.9
+  },
+  "paint": {
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.55,
+      "up_to_z": 0.9
+    }
+  },
+  "pieces": [
+    {
+      "type": "helm",
+      "key": "iron",
+      "brim_m": 0.0,
+      "crown_m": 0.06,
+      "low_u": 0.34,
+      "crest": true,
+      "crest_key": "crest",
+      "size": "m"
+    },
+    {
+      "type": "cloak",
+      "key": "cloak",
+      "hem_z": 0.22,
+      "span_deg": 270,
+      "off_top": 0.04,
+      "off_hem": 0.17,
+      "rag": 0.06,
+      "cols": 20,
+      "rows": 6,
+      "size": "xl",
+      "seed": 8
+    },
+    {
+      "type": "chest",
+      "key": "iron",
+      "back": true,
+      "size": "m"
+    },
+    {
+      "type": "pauldron",
+      "key": "iron_dark",
+      "side": "l",
+      "r": [
+        0.17,
+        0.14,
+        0.08
+      ],
+      "spike": true,
+      "spike_key": "iron",
+      "size": "m"
+    },
+    {
+      "type": "pauldron",
+      "key": "iron_dark",
+      "side": "r",
+      "r": [
+        0.17,
+        0.14,
+        0.08
+      ],
+      "spike": true,
+      "spike_key": "iron"
+    }
+  ],
+  "tri_budget": 3950
+}

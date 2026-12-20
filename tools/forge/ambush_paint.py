@@ -18,6 +18,8 @@ paint block keys (all optional):
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 
@@ -169,6 +171,28 @@ def apply(rec: dict, c: dict, vn) -> dict:
         skin_rgb = both
         cloth_rgb = both * (0.9 + 0.2 * c["fine"][..., None])
         rough_delta += 0.1
+
+    la = pt.get("lashes")
+    if la:                                                   # scourge welts across the bare back: slanting stripes, raw red with a bruised rim
+        back = sk & (Y > 0.0) & (np.abs(X) < 0.22) & (Z > float(la.get("z0", 1.0))) & (Z < float(la.get("z1", 1.52))) & (SEG == 0)
+        welt = np.zeros((size, size))
+        core, rim = _hex_lin(la.get("core", "#5A0E0A")), _hex_lin(la.get("rim", "#4A2A3A"))
+        for k in range(int(la.get("count", 16))):
+            cx_ = (float(rng.random()) - 0.5) * 0.30
+            cz_ = float(la.get("z0", 1.0)) + 0.10 + float(rng.random()) * (float(la.get("z1", 1.52)) - float(la.get("z0", 1.0)) - 0.2)
+            ang = math.radians(25.0 + 40.0 * float(rng.random())) * (1.0 if rng.random() < 0.5 else -1.0)
+            ln = 0.09 + 0.12 * float(rng.random())
+            wd = 0.004 + 0.004 * float(rng.random())
+            along = (X - cx_) * math.cos(ang) + (Z - cz_) * math.sin(ang)
+            across = np.abs(-(X - cx_) * math.sin(ang) + (Z - cz_) * math.cos(ang))
+            welt = np.maximum(welt, np.clip(1.0 - across / wd, 0.0, 1.0) * np.clip(1.0 - np.abs(along) / ln, 0.0, 1.0) ** 0.5)
+        welt *= back
+        halo = np.clip(welt * 3.0, 0.0, 1.0) * 0.0 + np.clip(_smooth(0.0, 0.5, welt), 0.0, 1.0)
+        skin_rgb = skin_rgb * (1.0 - 0.6 * halo[..., None]) + rim * (0.6 * halo[..., None])
+        hard = _smooth(0.4, 0.8, welt)
+        skin_rgb = skin_rgb * (1.0 - 0.9 * hard[..., None]) + core * (0.9 * hard[..., None])
+        height += 0.5 * hard
+        notes["lashes"] = int(la.get("count", 16))
 
     skin_rgb = np.clip(skin_rgb, 0.0, 1.0)
     cloth_rgb = np.clip(cloth_rgb, 0.0, 4.0)

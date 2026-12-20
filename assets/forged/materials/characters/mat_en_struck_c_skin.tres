@@ -1,0 +1,27 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_skin.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_struck_c/en_struck_c_albedo.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_struck_c/en_struck_c_rough.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_struck_c/en_struck_c_normal.png" id="5"]
+
+[resource]
+resource_name = "mat_en_struck_c_skin"
+shader = ExtResource("1")
+shader_parameter/tex_hatch = ExtResource("2")
+shader_parameter/albedo_tex = ExtResource("3")
+shader_parameter/roughness_tex = ExtResource("4")
+shader_parameter/normal_tex = ExtResource("5")
+shader_parameter/ao_strength = 1
+shader_parameter/hatch_scale = 0.35
+shader_parameter/normal_scale = 0.5
+shader_parameter/porosity = 0.9
+shader_parameter/roughness = 1
+shader_parameter/saturation = 1
+shader_parameter/specular = 0.2
+shader_parameter/sss_color = Color(0.3529, 0.4157, 0.2510, 1)
+shader_parameter/sss_strength = 0.15
+shader_parameter/sss_wrap = 0.5
+shader_parameter/value_gain = 1
+shader_parameter/wear_amount = 0.8

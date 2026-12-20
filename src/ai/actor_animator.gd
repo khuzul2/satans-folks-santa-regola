@@ -20,8 +20,16 @@ var _clips: Array[StringName] = []
 
 ## `root`: the node the clip tracks are relative to (the glb root for the humanoids, the Model for the wolf).
 ## `library`: null = the humanoid library; otherwise the creature's own.
-func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[StringName]) -> void:
+func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[StringName], extra_library_path: String = "") -> void:
 	_library = library if library != null else (load(LIBRARY_PATH) as AnimationLibrary)
+	if library == null and extra_library_path != "" and ResourceLoader.exists(extra_library_path):
+		var extra: AnimationLibrary = load(extra_library_path) as AnimationLibrary
+		var merged: AnimationLibrary = AnimationLibrary.new()
+		for shared: StringName in _library.get_animation_list():
+			merged.add_animation(shared, _library.get_animation(shared))
+		for own: StringName in extra.get_animation_list():
+			merged.add_animation(own, extra.get_animation(own))
+		_library = merged
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
 	tree.add_animation_library(&"", _library)

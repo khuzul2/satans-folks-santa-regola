@@ -61,8 +61,12 @@ def remap_text(old: str, mapping: dict[str, str]) -> str:
     block = '"materials": {\n%s\n}' % body
     if "_subresources={}" in old:
         return old.replace("_subresources={}", "_subresources={\n%s\n}" % block, 1)
-    if '\n"materials": {' in old:
-        raise RuntimeError("a materials remap exists but differs: edit the import file by hand")
+    if '\n"materials": {' in old:                       # P3-E: a slot is added to an existing remap (a flame on a body that had only its skin)
+        missing = [k for k in sorted(mapping) if ('"%s"' % k) not in old]
+        if not missing:
+            raise RuntimeError("a materials remap exists but differs: edit the import file by hand")
+        extra = ",\n".join('"%s": {\n"use_external/enabled": true,\n"use_external/path": "%s"\n}' % (k, mapping[k]) for k in missing)
+        return old.replace('"materials": {\n', '"materials": {\n%s,\n' % extra, 1)
     if "_subresources={\n" not in old:
         raise RuntimeError("no _subresources in import file")
     return old.replace("_subresources={\n", "_subresources={\n%s,\n" % block, 1)

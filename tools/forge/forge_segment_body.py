@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
 import ambush_forms as af  # noqa: E402
+import enemy_forms as ef  # noqa: E402
 
 OUT_DIR = fc.ROOT / "assets" / "forged" / "characters"
 SEGMENT_NAMES = ["torso", "head", "pelvis", "upper_arm_l", "lower_arm_l", "hand_l", "upper_arm_r", "lower_arm_r",
@@ -680,6 +681,8 @@ def build_segments(body: bpy.types.Object, bm: bmesh.types.BMesh, fr: Frame, rec
     for (a, b), edges in sorted(pairs.items()):
         ring = order_ring(edges)
         if len(ring) != len(edges):
+            dbg = [(round(e.verts[0].co.x, 2), round(e.verts[0].co.y, 2), round(e.verts[0].co.z, 2), e.link_faces[0][force_layer], e.link_faces[1][force_layer]) for e in edges[:60]]
+            fc.log("DEBUG edges " + str(dbg))
             raise RuntimeError(f"cut {a}-{b}: ring of {len(ring)} verts from {len(edges)} edges (not one closed loop)")
         centre_pos = sum((v.co for v in ring), Vector()) / len(ring)
         seg_centre = {}
@@ -770,6 +773,25 @@ def limit_weights(body: bpy.types.Object) -> None:
 def main() -> None:
     args = fc.recipe_args()
     rec = fc.load_json(Path(args[0]) if os.path.isabs(args[0]) else fc.ROOT / args[0])
+    budget = int(rec.get("tri_budget", 0))
+    rec = dict(rec)
+    tris = 0
+    for attempt in range(10):          # P3-E: some decimation targets leave a head or crotch that cannot be cut cleanly; the next target (a little lower) does
+        try:
+            tris = run(rec)
+        except RuntimeError as err:
+            fc.log(f"{rec['id']}: target {rec['target_triangles']} failed ({str(err)[:60]}), trying {int(rec['target_triangles']) - 37}")
+            rec["target_triangles"] = int(rec["target_triangles"]) - 37
+            continue
+        if budget and tris > budget:   # dressed creatures give the body what the extras and caps leave of the budget
+            fc.log(f"{rec['id']}: {tris} over the budget {budget}, body target now {int(rec['target_triangles']) - (tris - budget) - 40}")
+            rec["target_triangles"] = int(rec["target_triangles"]) - (tris - budget) - 40
+            continue
+        return
+    raise RuntimeError("no decimation target worked for " + rec["id"])
+
+
+def run(rec: dict) -> int:
     cid = rec["id"]
     arm, body = import_body(rec["body"])
     bones_before = [b.name for b in arm.data.bones]
@@ -789,8 +811,10 @@ def main() -> None:
     gi = {g.name: g.index for g in body.vertex_groups}
     dm = dress(bm, fr, rec)
     deform_notes = {}
-    if rec.get("deform") or rec.get("mask"):
-        deform_notes = af.deform(bm, fr, rec, dm)
+    if rec.get("deform") or rec.get("mask") or rec.get("shape"):
+        deform_notes = af.deform(bm, fr, rec, dm) if rec.get("deform") or rec.get("mask") else {}
+        if rec.get("shape"):
+            deform_notes.update(ef.shape(bm, fr, rec, dm))
         tops = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
         dm["head_top"] = max(tops)
         dm["head_h"] = dm["head_top"] - fr.z_neck
@@ -808,9 +832,12 @@ def main() -> None:
         n_t = af.add_strips(kit, fr, rec, dm, blk)
         if n_t:
             notes[blk + "_tris"] = n_t
+    piece_notes = ef.build(kit, fr, rec, dm)
+    if piece_notes:
+        notes["pieces"] = piece_notes
     report_extra = build_segments(body, bm, fr, rec)
     bm.free()
-    make_material(body, cid, bool(rec.get("eyes")))
+    make_material(body, cid, bool(rec.get("eyes")) or bool(rec.get("flame")))
     limit_weights(body)
     body.name = "Body"
     body.data.name = cid
@@ -818,8 +845,8 @@ def main() -> None:
     assert len(body.data.uv_layers) == 2
     arm.name = "Armature"          # the library clips address Armature/Skeleton3D:<bone>
     if rec.get("armature_scale"):  # a bigger creature: the Armature node scales, the clips still play (bone tracks are local)
-        k = float(rec["armature_scale"])
-        arm.scale = (k, k, k)
+        k = rec["armature_scale"]
+        arm.scale = tuple(float(x) for x in k) if isinstance(k, list) else (float(k),) * 3     # [width, depth, height] stretches the whole body
     out = OUT_DIR / cid
     out.mkdir(parents=True, exist_ok=True)
     glb = out / (cid + ".glb")
@@ -845,6 +872,7 @@ def main() -> None:
     rep.update(report_extra)
     fc.write_report(out / (cid + ".json"), rep)
     fc.log(f"{cid}: tris={tris} (target {rec['target_triangles']}, source {dec['source_triangles']}) extras={kit.extra_tris} caps={len(rep['caps'])} bytes={rep['bytes']}")
+    return tris
 
 
 main()

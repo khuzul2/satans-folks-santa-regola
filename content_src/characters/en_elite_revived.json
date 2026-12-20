@@ -1,0 +1,199 @@
+{
+  "id": "en_elite_revived",
+  "role": "P3-E elite: the Revived priest. A rotten black cassock to the ground, a high peaked cowl, a mouldy green stole, a heavy iron cross on the chest, grey skin and grave soil.",
+  "body": "male",
+  "seed": 36,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#76858B",
+    "tunic": "#1E1B22",
+    "shirt": "#1E1B22",
+    "sleeve": "#1E1B22",
+    "cuff": "#6C6F70",
+    "hose": "#76858B",
+    "wrap": "#76858B",
+    "shoes": "#76858B",
+    "hair": "#566970",
+    "belt": "#5E5A4C",
+    "buckle": "#5E5A4C",
+    "tatter": "#A59F8B",
+    "linen": "#26222A",
+    "soil": "#3A2C1E",
+    "cowlb": "#26222A",
+    "stole": "#3C4A33",
+    "iron": "#5A5C5E"
+  },
+  "tunic": {
+    "belt_z": 1.05,
+    "hem_z": 0.1,
+    "offset_m": 0.022,
+    "blouse_m": 0.03,
+    "sleeve_offset_m": 0.03,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.03,
+    "skirt_base_m": 0.02,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.04,
+    "skirt_ragged_m": 0.1,
+    "trunk_smooth": 6,
+    "skirt_cols": 32
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.1,
+    "brow": 0.5,
+    "sockets": 1.0,
+    "age": 1.0
+  },
+  "texture": {
+    "patches": 0,
+    "stains": 1.0,
+    "soot": 0.1,
+    "sweat": 0.2
+  },
+  "slim": {
+    "torso_x": 0.86,
+    "torso_y": 0.9,
+    "arm": 0.8
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.07,
+      "upper_fwd_m": 0.03,
+      "hump_m": 0.0,
+      "head_pitch_deg": 8
+    },
+    "leg_scale": 0.94
+  },
+  "paint": {
+    "skin_mul": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "mottle": {
+      "colours": [
+        "#5E6E72",
+        "#8E9696",
+        "#505A62"
+      ],
+      "amount": 0.55,
+      "scale": 5
+    },
+    "veins": {
+      "colour": "#2D3C4A",
+      "amount": 0.45,
+      "scale": 9
+    },
+    "sores": {
+      "count": 5,
+      "radius": [
+        8,
+        16
+      ],
+      "core": "#241A1A",
+      "rim": "#4B5248"
+    },
+    "dirt": {
+      "colour": "#2A2017",
+      "amount": 0.8,
+      "up_to_z": 1.2
+    },
+    "hollows": {
+      "amount": 1.0
+    },
+    "cloth_spots": {
+      "colour": "#272E22",
+      "amount": 0.6
+    },
+    "fray_pale": {
+      "amount": 0.5
+    },
+    "cloth_value": 0.85
+  },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "cowlb",
+      "peak_m": 0.2,
+      "lean_m": 0.05,
+      "open_deg": 75,
+      "fall_m": 0.24,
+      "size": "l"
+    },
+    {
+      "type": "beam",
+      "key": "stole",
+      "a": [
+        0.1,
+        -0.15,
+        1.5
+      ],
+      "b": [
+        0.1,
+        -0.17,
+        0.45
+      ],
+      "w": 0.06,
+      "d": 0.012,
+      "bone": "spine_02"
+    },
+    {
+      "type": "beam",
+      "key": "stole",
+      "a": [
+        -0.1,
+        -0.15,
+        1.5
+      ],
+      "b": [
+        -0.1,
+        -0.17,
+        0.45
+      ],
+      "w": 0.06,
+      "d": 0.012,
+      "bone": "spine_02"
+    },
+    {
+      "type": "cross",
+      "key": "iron",
+      "foot": [
+        0.0,
+        -0.17,
+        1.1
+      ],
+      "top": [
+        0.0,
+        -0.17,
+        1.4
+      ],
+      "arm_t": 0.7,
+      "arm_half": 0.07,
+      "w": 0.028,
+      "d": 0.022,
+      "across": [
+        1,
+        0,
+        0
+      ],
+      "bone": "spine_02"
+    }
+  ],
+  "tri_budget": 3950,
+  "armature_scale": 1.1
+}

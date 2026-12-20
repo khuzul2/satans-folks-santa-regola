@@ -1,6 +1,6 @@
 {
   "id": "en_revived",
-  "role": "P2-E night-ambush body: a Revived, a corpse risen from the old graveyard. Pale grey-blue dead skin, sunken eyes, grave soil clinging, a rotten burial shroud torn to strips at the hem, bare arms and feet.",
+  "role": "P3-E night-ambush body: a Revived, the shrouded dead. Grey-green skin, a burial shroud over the back of the head and shoulders, long loose strips from the arms and hem, linen bands on the forearms, grave soil clinging.",
   "body": "male",
   "seed": 33,
   "target_triangles": 2300,
@@ -17,7 +17,9 @@
     "hair": "#566970",
     "belt": "#5E5A4C",
     "buckle": "#5E5A4C",
-    "tatter": "#A59F8B"
+    "tatter": "#A59F8B",
+    "linen": "#B3AD99",
+    "soil": "#3A2C1E"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -129,5 +131,76 @@
       "amount": 0.5
     },
     "cloth_value": 0.85
-  }
+  },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "linen",
+      "peak_m": 0.0,
+      "lean_m": 0.0,
+      "open_deg": 110,
+      "fall_m": 0.26,
+      "size": "l"
+    },
+    {
+      "type": "strips",
+      "key": "linen",
+      "width_m": 0.045,
+      "anchors": [
+        {
+          "at": [
+            0.56,
+            0.0,
+            1.4
+          ],
+          "dir": [
+            0.35,
+            0.0,
+            -1.0
+          ],
+          "count": 3,
+          "len": 0.55,
+          "spread": 0.2
+        },
+        {
+          "at": [
+            -0.56,
+            0.0,
+            1.4
+          ],
+          "dir": [
+            -0.35,
+            0.0,
+            -1.0
+          ],
+          "count": 3,
+          "len": 0.55,
+          "spread": 0.2
+        }
+      ]
+    },
+    {
+      "type": "bandages",
+      "key": "linen",
+      "list": [
+        {
+          "axis": "x",
+          "side": "l",
+          "p0": 0.5,
+          "p1": 0.64,
+          "steps": 3,
+          "grow": 0.008
+        },
+        {
+          "axis": "x",
+          "side": "r",
+          "p0": 0.52,
+          "p1": 0.68,
+          "steps": 3,
+          "grow": 0.008
+        }
+      ]
+    }
+  ],
+  "tri_budget": 3950
 }

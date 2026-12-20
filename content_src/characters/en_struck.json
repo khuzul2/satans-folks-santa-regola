@@ -1,6 +1,6 @@
 {
   "id": "en_struck",
-  "role": "P2-E night-ambush body: a Struck, a survivor of the plague of thirty years ago. Gaunt and hunched, left shoulder high, goitre on the right of the neck, swollen jaw, right arm too long, grey-green mottled skin with weeping sores, a torn rag shirt and rag breeches, bare feet.",
+  "role": "P3-E night-ambush body: a Struck, the lurcher. Gaunt and hunched, left shoulder high with a great tumour on it, goitre on the neck, right arm too long and bandaged, left shin wound in dirty linen, grey-green skin with weeping sores, rag breeches, bare feet.",
   "body": "male",
   "seed": 21,
   "target_triangles": 2300,
@@ -18,7 +18,10 @@
     "belt": "#2B241B",
     "buckle": "#3C3C37",
     "pouch": "#2E2217",
-    "tatter": "#3F3A2E"
+    "tatter": "#3F3A2E",
+    "linen": "#8F8A76",
+    "growth": "#7C8458",
+    "growth2": "#5E3A32"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -33,7 +36,8 @@
     "skirt_fold_m": 0.03,
     "skirt_ragged_m": 0.13,
     "trunk_smooth": 6,
-    "skirt_cols": 30
+    "skirt_cols": 24,
+    "skirt_rings": 3
   },
   "legs": {
     "shoe_top_z": 0.004,
@@ -104,7 +108,7 @@
     "leg_scale": 0.86
   },
   "rags": {
-    "count": 9,
+    "count": 6,
     "length_m": 0.26,
     "width_m": 0.07,
     "colour": "tatter",
@@ -155,5 +159,104 @@
       "amount": 0.5
     },
     "cloth_value": 0.95
-  }
+  },
+  "pieces": [
+    {
+      "type": "growths",
+      "key": "growth",
+      "noise": 0.3,
+      "list": [
+        {
+          "at": [
+            0.2,
+            0.0,
+            1.55
+          ],
+          "r": [
+            0.095,
+            0.075,
+            0.075
+          ]
+        },
+        {
+          "at": [
+            0.27,
+            0.03,
+            1.48
+          ],
+          "r": [
+            0.05,
+            0.045,
+            0.045
+          ]
+        },
+        {
+          "at": [
+            -0.1,
+            0.1,
+            1.4
+          ],
+          "r": [
+            0.06,
+            0.05,
+            0.06
+          ]
+        }
+      ]
+    },
+    {
+      "type": "growths",
+      "key": "growth2",
+      "noise": 0.4,
+      "list": [
+        {
+          "at": [
+            0.12,
+            -0.09,
+            1.5
+          ],
+          "r": [
+            0.025,
+            0.02,
+            0.025
+          ]
+        },
+        {
+          "at": [
+            -0.16,
+            -0.02,
+            1.58
+          ],
+          "r": [
+            0.03,
+            0.03,
+            0.03
+          ]
+        }
+      ]
+    },
+    {
+      "type": "bandages",
+      "key": "linen",
+      "list": [
+        {
+          "axis": "x",
+          "side": "r",
+          "p0": 0.52,
+          "p1": 0.7,
+          "steps": 4,
+          "grow": 0.01
+        },
+        {
+          "axis": "z",
+          "side": "l",
+          "p0": 0.08,
+          "p1": 0.4,
+          "steps": 5,
+          "grow": 0.01
+        }
+      ]
+    }
+  ],
+  "tri_budget": 3950
 }

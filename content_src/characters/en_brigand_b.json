@@ -1,0 +1,144 @@
+{
+  "id": "en_brigand_b",
+  "role": "P3-E night-ambush body: a Brigand, the iron-capped axeman. Rust-red wool sleeves, kettle helm, scavenged breastplate, one huge iron pauldron and a small leather one, a beard, an axe strapped across the back.",
+  "body": "male",
+  "seed": 74,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6A594D",
+    "tunic": "#2A2622",
+    "shirt": "#5C4A38",
+    "sleeve": "#6A3A2A",
+    "cuff": "#2E2A22",
+    "hose": "#3A3A32",
+    "wrap": "#2E2A22",
+    "shoes": "#241E18",
+    "hair": "#2B2520",
+    "belt": "#3A2A1B",
+    "buckle": "#55554D",
+    "pouch": "#2F2519",
+    "scabbard": "#1C1712",
+    "hood": "#3E4E64",
+    "cape": "#2B3643",
+    "scarf": "#A8905A",
+    "wood": "#4A3622",
+    "leather": "#3A2A1B",
+    "cloak": "#232C38",
+    "iron": "#5A5D60",
+    "iron_dark": "#3A3C3F"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.72,
+    "offset_m": 0.03,
+    "blouse_m": 0.01,
+    "sleeve_offset_m": 0.026,
+    "cuff_roll_m": 0.01,
+    "fold_m": 0.012,
+    "skirt_base_m": 0.03,
+    "skirt_flare_m": 0.02,
+    "skirt_fold_m": 0.02,
+    "skirt_ragged_m": 0.04,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.44,
+    "wrap_top_z": 0.44,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "hair",
+    "no_cape": true,
+    "beard": true
+  },
+  "belt": {
+    "pouch": true,
+    "scabbard": true
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.8,
+    "brow": 0.9,
+    "sockets": 0.9,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 2,
+    "stains": 0.7,
+    "soot": 0.3,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.92,
+    "torso_y": 0.95,
+    "arm": 0.9
+  },
+  "paint": {
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.55,
+      "up_to_z": 0.9
+    }
+  },
+  "pieces": [
+    {
+      "type": "helm",
+      "key": "iron",
+      "brim_m": 0.035,
+      "crown_m": 0.05,
+      "low_u": 0.4,
+      "size": "m"
+    },
+    {
+      "type": "chest",
+      "key": "iron_dark",
+      "back": true,
+      "size": "m"
+    },
+    {
+      "type": "pauldron",
+      "key": "iron",
+      "side": "l",
+      "r": [
+        0.19,
+        0.15,
+        0.085
+      ],
+      "roll_deg": -30,
+      "spike": true,
+      "spike_key": "iron_dark",
+      "size": "m"
+    },
+    {
+      "type": "pauldron",
+      "key": "leather",
+      "side": "r",
+      "r": [
+        0.12,
+        0.1,
+        0.055
+      ],
+      "size": "s"
+    },
+    {
+      "type": "axe",
+      "key": "wood",
+      "blade_key": "iron",
+      "at": [
+        0.0,
+        0.17,
+        1.1
+      ],
+      "dir": [
+        0.55,
+        0.0,
+        1.0
+      ],
+      "len_m": 0.95,
+      "size": "s"
+    }
+  ],
+  "tri_budget": 3950
+}

@@ -1,0 +1,80 @@
+{
+  "clips": {
+    "Cross_Attack": {
+      "hit": [
+        0.72,
+        1.0
+      ],
+      "key_times": [
+        0.0,
+        0.55,
+        0.8,
+        1.0,
+        1.7
+      ],
+      "length": 1.7,
+      "loop": false
+    },
+    "Cross_Death": {
+      "key_times": [
+        0.0,
+        0.5,
+        1.1,
+        1.7
+      ],
+      "length": 1.7,
+      "loop": false
+    },
+    "Cross_Hit": {
+      "key_times": [
+        0.0,
+        0.1,
+        0.6
+      ],
+      "length": 0.6,
+      "loop": false
+    },
+    "Cross_Idle": {
+      "key_times": [
+        0.0,
+        0.375,
+        0.75,
+        1.125,
+        1.5,
+        1.875,
+        2.25,
+        2.625,
+        3.0
+      ],
+      "length": 3.0,
+      "loop": true,
+      "steps": [
+        0.0,
+        1.5
+      ]
+    },
+    "Cross_Walk": {
+      "key_times": [
+        0.0,
+        0.2375,
+        0.475,
+        0.7125,
+        0.95,
+        1.1875,
+        1.425,
+        1.6625,
+        1.9
+      ],
+      "length": 1.9,
+      "loop": true,
+      "steps": [
+        0.1,
+        0.95
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/cross_bearer_clips.glb",
+  "fps": 30,
+  "set": "cross_bearer",
+  "skeleton_bones": 65
+}

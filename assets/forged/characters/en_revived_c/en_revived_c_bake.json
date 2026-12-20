@@ -1,0 +1,33 @@
+{
+  "cloth_median_saturation": 0.1599,
+  "cloth_median_value": 0.2126,
+  "files": [
+    "en_revived_c_albedo.png",
+    "en_revived_c_rough.png",
+    "en_revived_c_normal.png"
+  ],
+  "fill_ratio": 0.7618,
+  "filled_texels": 798753,
+  "head": "cap",
+  "id": "en_revived_c",
+  "mean_albedo_srgb": [
+    0.2781,
+    0.2859,
+    0.2796
+  ],
+  "paint": {
+    "mottle": 3,
+    "sores": 1
+  },
+  "patches": 0,
+  "seed": 39599,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.1812,
+    0.2346,
+    0.2582
+  ],
+  "skin_ratio": 0.2231,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_revived_c.glb",
+  "style": "tunic"
+}

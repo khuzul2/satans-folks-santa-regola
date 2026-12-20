@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "mat_en_brigand_eyes"
+shading_mode = 0
+albedo_color = Color(1.0000, 0.5412, 0.1176, 1)
+emission_enabled = true
+emission = Color(1.0000, 0.5412, 0.1176, 1)
+emission_energy_multiplier = 4.5

@@ -1,0 +1,254 @@
+{
+  "id": "en_revived_c",
+  "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, roots and clods hanging from the limbs, one forearm stripped to bone, jaw slack.",
+  "body": "male",
+  "seed": 38,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#76858B",
+    "tunic": "#4A3F30",
+    "shirt": "#5A5040",
+    "sleeve": "#4A3F30",
+    "cuff": "#6A6552",
+    "hose": "#3A3A32",
+    "wrap": "#3A3A32",
+    "shoes": "#3A3A32",
+    "hair": "#566970",
+    "belt": "#5E5A4C",
+    "buckle": "#5E5A4C",
+    "tatter": "#A59F8B",
+    "linen": "#B3AD99",
+    "soil": "#3B2D1F",
+    "cap": "#3A2E22",
+    "root": "#2E2214",
+    "bone": "#A89F86"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.55,
+    "offset_m": 0.024,
+    "blouse_m": 0.02,
+    "sleeve_offset_m": 0.0,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.03,
+    "skirt_base_m": 0.02,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.04,
+    "skirt_ragged_m": 0.08,
+    "trunk_smooth": 6,
+    "skirt_cols": 32
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "cap"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.1,
+    "brow": 0.5,
+    "sockets": 1.0,
+    "age": 1.0
+  },
+  "texture": {
+    "patches": 0,
+    "stains": 1.0,
+    "soot": 0.1,
+    "sweat": 0.2
+  },
+  "slim": {
+    "torso_x": 0.86,
+    "torso_y": 0.9,
+    "arm": 0.8
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.07,
+      "upper_fwd_m": 0.03,
+      "hump_m": 0.0,
+      "head_pitch_deg": 8
+    },
+    "leg_scale": 0.94
+  },
+  "paint": {
+    "skin_mul": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "mottle": {
+      "colours": [
+        "#5E6E72",
+        "#8E9696",
+        "#505A62"
+      ],
+      "amount": 0.55,
+      "scale": 5
+    },
+    "veins": {
+      "colour": "#2D3C4A",
+      "amount": 0.45,
+      "scale": 9
+    },
+    "sores": {
+      "count": 5,
+      "radius": [
+        8,
+        16
+      ],
+      "core": "#241A1A",
+      "rim": "#4B5248"
+    },
+    "dirt": {
+      "colour": "#2A2017",
+      "amount": 0.8,
+      "up_to_z": 1.2
+    },
+    "hollows": {
+      "amount": 1.0
+    },
+    "cloth_spots": {
+      "colour": "#272E22",
+      "amount": 0.6
+    },
+    "fray_pale": {
+      "amount": 0.5
+    },
+    "cloth_value": 0.85
+  },
+  "pieces": [
+    {
+      "type": "growths",
+      "key": "soil",
+      "noise": 0.5,
+      "list": [
+        {
+          "at": [
+            0.22,
+            0.05,
+            1.5
+          ],
+          "r": [
+            0.08,
+            0.07,
+            0.05
+          ]
+        },
+        {
+          "at": [
+            -0.12,
+            0.13,
+            1.35
+          ],
+          "r": [
+            0.1,
+            0.06,
+            0.08
+          ]
+        },
+        {
+          "at": [
+            0.0,
+            -0.12,
+            0.95
+          ],
+          "r": [
+            0.07,
+            0.05,
+            0.06
+          ]
+        },
+        {
+          "at": [
+            -0.2,
+            0.0,
+            0.62
+          ],
+          "r": [
+            0.06,
+            0.06,
+            0.07
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tufts",
+      "key": "root",
+      "width_m": 0.012,
+      "anchors": [
+        {
+          "at": [
+            0.22,
+            0.05,
+            1.5
+          ],
+          "dir": [
+            0.3,
+            0.0,
+            -1.0
+          ],
+          "count": 5,
+          "len": 0.5,
+          "spread": 0.5
+        },
+        {
+          "at": [
+            -0.5,
+            0.0,
+            1.4
+          ],
+          "dir": [
+            -0.2,
+            0.0,
+            -1.0
+          ],
+          "count": 5,
+          "len": 0.5,
+          "spread": 0.5
+        },
+        {
+          "at": [
+            0.0,
+            0.0,
+            0.7
+          ],
+          "dir": [
+            0.0,
+            0.2,
+            -1.0
+          ],
+          "count": 6,
+          "len": 0.4,
+          "spread": 0.9
+        }
+      ]
+    },
+    {
+      "type": "bandages",
+      "key": "bone",
+      "list": [
+        {
+          "axis": "x",
+          "side": "r",
+          "p0": 0.52,
+          "p1": 0.68,
+          "steps": 3,
+          "grow": -0.012,
+          "jag": 0.4
+        }
+      ]
+    }
+  ],
+  "tri_budget": 3950,
+  "armature_scale": 1.0
+}

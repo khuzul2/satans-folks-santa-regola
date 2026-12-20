@@ -1,0 +1,115 @@
+{
+  "clips": {
+    "Struck_Death": {
+      "key_times": [
+        0.0,
+        0.3,
+        0.7,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": false
+    },
+    "Struck_Flail": {
+      "hit": [
+        0.4,
+        0.85
+      ],
+      "key_times": [
+        0.0,
+        0.25,
+        0.45,
+        0.62,
+        0.82,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": false
+    },
+    "Struck_Grab": {
+      "hit": [
+        0.55,
+        0.9
+      ],
+      "key_times": [
+        0.0,
+        0.35,
+        0.62,
+        0.85,
+        1.3
+      ],
+      "length": 1.3,
+      "loop": false
+    },
+    "Struck_Hit": {
+      "key_times": [
+        0.0,
+        0.1,
+        0.55
+      ],
+      "length": 0.55,
+      "loop": false
+    },
+    "Struck_Idle": {
+      "key_times": [
+        0.0,
+        0.45,
+        0.9,
+        1.35,
+        1.8,
+        2.25,
+        2.7,
+        3.15,
+        3.6
+      ],
+      "length": 3.6,
+      "loop": true,
+      "steps": [
+        0.0,
+        1.8
+      ]
+    },
+    "Struck_Run": {
+      "key_times": [
+        0.0,
+        0.0875,
+        0.175,
+        0.2625,
+        0.35,
+        0.4375,
+        0.525,
+        0.6125,
+        0.7
+      ],
+      "length": 0.7,
+      "loop": true,
+      "steps": [
+        0.05,
+        0.4
+      ]
+    },
+    "Struck_Walk": {
+      "key_times": [
+        0.0,
+        0.1875,
+        0.375,
+        0.5625,
+        0.75,
+        0.9375,
+        1.125,
+        1.3125,
+        1.5
+      ],
+      "length": 1.5,
+      "loop": true,
+      "steps": [
+        0.1,
+        0.85
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/struck_clips.glb",
+  "fps": 30,
+  "set": "struck",
+  "skeleton_bones": 65
+}

@@ -35,16 +35,16 @@
     "min": [
       -1.0411,
       -0.0285,
-      -0.25
+      -0.2444
     ],
     "size": [
       1.9322,
       1.852,
-      0.5133
+      0.5077
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 298236,
+  "bytes": 299724,
   "caps": [
     {
       "cap_vertices": 12,
@@ -220,7 +220,7 @@
     "ratio": 0.1821,
     "source_triangles": 12566
   },
-  "extra_triangles": 600,
+  "extra_triangles": 704,
   "extras": {
     "hunch": {
       "head_fwd_m": 0.13,
@@ -233,12 +233,18 @@
       "extra_m": 0.15,
       "side": "right"
     },
-    "rags_tris": 180,
+    "pieces": {
+      "0_growths": 192,
+      "1_growths": 128,
+      "2_bandages": 0,
+      "pieces_total": 320
+    },
+    "rags_tris": 120,
     "shoulder_high": {
       "raise_m": 0.065,
       "side": "left"
     },
-    "skirt_tris": 300,
+    "skirt_tris": 144,
     "swellings": 2
   },
   "file": "assets/forged/characters/en_struck/en_struck.glb",
@@ -280,18 +286,18 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3820,
+  "triangles": 3924,
   "triangles_per_segment": {
     "hand_l": 232,
     "hand_r": 265,
-    "head": 461,
+    "head": 525,
     "lower_arm_l": 148,
     "lower_arm_r": 124,
     "lower_leg_l": 269,
     "lower_leg_r": 269,
-    "pelvis": 873,
-    "torso": 618,
-    "upper_arm_l": 150,
+    "pelvis": 657,
+    "torso": 810,
+    "upper_arm_l": 214,
     "upper_arm_r": 141,
     "upper_leg_l": 135,
     "upper_leg_r": 135

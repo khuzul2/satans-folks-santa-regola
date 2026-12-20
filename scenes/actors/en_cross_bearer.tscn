@@ -1,0 +1,33 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/ai/combat_actor.gd" id="1"]
+[ext_resource type="Script" path="res://src/combat/dismemberment/dismemberment.gd" id="3"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_cross_bearer/en_cross_bearer.glb" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="Shape"]
+radius = 0.42
+height = 1.8
+
+[node name="EnCrossBearer" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1")
+actor_def_id = &"en_cross_bearer"
+archetype_id = &"arch_cross_bearer"
+
+[node name="Body" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("Shape")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+radius = 0.42
+height = 1.8
+path_desired_distance = 0.5
+target_desired_distance = 0.8
+avoidance_enabled = false
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
+
+[node name="Dismemberment" type="Node" parent="."]
+script = ExtResource("3")
