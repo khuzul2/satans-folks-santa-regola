@@ -299,3 +299,18 @@ func test_a_laid_bolt_is_counted_only_for_the_crossbow() -> void:
 	_p.combat.equip_slot(KNIFE_SLOT)
 	_step(3)
 	assert_eq(_p.ranged.ammo_shown(), _have(&"itm_throwing_knife"), "the knives show only their count")
+
+
+## P2-G: the "Arm yourself" panel is refused in the middle of the crank, like the number keys, and works again once it is done.
+func test_arming_from_the_panel_is_refused_mid_crank() -> void:
+	await _setup_player(CROSSBOW_SLOT)
+	_press()
+	_step(40)
+	assert_true(_p.ranged.locks_switch(), "the crank is turning")
+	assert_false(YardFights.arm_weapon(_p, BOW_SLOT), "the panel's weapon is refused")
+	assert_eq(_p.combat.weapon.id, &"wpn_crossbow", "still the crossbow")
+	assert_false(YardFights.arm_off_hand(_p, OffHand.Kind.LANTERN), "and so is a change of the off hand")
+	_step(160)
+	assert_false(_p.ranged.locks_switch(), "the crank is done")
+	assert_true(YardFights.arm_weapon(_p, BOW_SLOT), "now it is taken up")
+	assert_eq(_p.combat.weapon.id, &"wpn_bow")

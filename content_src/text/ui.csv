@@ -48,6 +48,7 @@ OFF_BUCKLER,Buckler
 YARD_TWO_HANDS,Both hands are on the weapon.
 YARD_RESTED,Wounds closed. Bandages and ammunition filled.
 YARD_ARMED,Taken up.
+YARD_WINDING,The crossbow is winding.
 UI_CONTROLS,Controls
 CTRL_STRIKE,Strike
 CTRL_HEAVY,Heavy blow (hold)
