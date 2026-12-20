@@ -669,3 +669,29 @@ func test_state_lives_in_game_state_and_survives_a_save() -> void:
 	assert_eq(Game.state.run.shadow_points, 8)
 	assert_eq(Soul.mark_stage(&"mrk_goat_eyes"), 1)
 	assert_eq(Soul.sin_value(Enums.Sin.IRE), 1)
+
+
+func test_ire_window_survives_a_save_with_a_held_offset() -> void:
+	# Root cause of the full-run flake: a leaked fractional held offset made a saved window start one ulp after "now".
+	var bad: int = 0
+	for i: int in range(200):
+		Game.new_game(777)
+		Clock.set_hour(10.0)
+		Game.state.run.effect_held_s = 100.0 + float(i) * 7.318273645 + float(i * i) * 0.000123457
+		Soul.cede(Enums.Sin.IRE, _ctx(Enums.CedeSituation.COMBAT))
+		Game.state = GameState.from_json(Game.state.to_json())
+		if not Soul.is_in_ire():
+			bad += 1
+	assert_eq(bad, 0, "every saved surge is still on")
+
+
+func test_held_offset_is_saved_and_reset_by_a_new_game() -> void:
+	Game.state.run.effect_held_s = 40.0
+	Soul.cede(Enums.Sin.IRE, _ctx(Enums.CedeSituation.COMBAT))
+	var left: float = Soul.effect_time_left(&"ire_surge")
+	Game.state = GameState.from_json(Game.state.to_json())
+	assert_almost(Game.state.run.effect_held_s, 40.0)
+	assert_almost(Soul.effect_time_left(&"ire_surge"), left, 0.001)   # the same 12 s window after a load in a fresh process
+	Game.new_game(777)
+	assert_almost(Game.state.run.effect_held_s, 0.0)
+	assert_false(Soul.is_in_ire())

@@ -5,6 +5,7 @@ extends RefCounted
 ## means "until it is used" (a forced confession, one intimidation).
 
 const ENDS_NEVER: float = -1.0
+const TIME_EPSILON: float = 0.000001   # seconds; slack for a start time that went through a JSON save
 
 const IRE_SURGE: StringName = &"ire_surge"
 const IRE_EXHAUSTED: StringName = &"ire_exhausted"
@@ -114,7 +115,8 @@ static func window(id: StringName, starts_at: float, ends_at: float) -> Dictiona
 static func is_active(w: Dictionary, now: float) -> bool:
 	var starts: float = w["starts_at"]
 	var ends: float = w["ends_at"]
-	return now >= starts and (ends == ENDS_NEVER or now < ends)
+	# A saved start time can come back one ulp later (JSON float parsing); never let that hide a window that began "now".
+	return now >= starts - TIME_EPSILON and (ends == ENDS_NEVER or now < ends)
 
 
 static func is_expired(w: Dictionary, now: float) -> bool:
