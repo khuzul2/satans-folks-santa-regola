@@ -31,12 +31,13 @@ func test_every_type_tells_thickens_the_mist_and_comes_with_its_own_bodies() -> 
 		var t: AmbushType = d.type
 		assert_eq(t.id, type_id)
 		assert_eq(d.phase, WaveDirector.Phase.TELL, "%s: the tell opens" % type_id)
-		assert_true(d.subtitle_log.has(t.subtitle_open), "%s: the first subtitle line" % type_id)
+		var first_line: StringName = t.pre_stages[0].subtitle if not t.pre_stages.is_empty() else t.subtitle_open
+		assert_true(d.subtitle_log.has(first_line), "%s: the first subtitle line" % type_id)
 		assert_eq(d.actors.size(), 0, "%s: nobody yet" % type_id)
 		var mist: AmbushMist = d.mist
 		assert_not_null(mist)
 		assert_almost(mist.strength, 0.0, 0.01, "%s: the mist starts clear" % type_id)
-		var half: int = int(d._tell_total_s * 0.35 * 60.0)
+		var half: int = int(d.tell_total_s() * 0.35 * 60.0)
 		await frames(half)
 		assert_true(mist.strength < 0.2, "%s: no mist yet in the first third of the tell (%.2f)" % [type_id, mist.strength])
 		var last: float = mist.strength

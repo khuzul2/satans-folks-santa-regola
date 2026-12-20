@@ -7,6 +7,8 @@ const GLOW: Color = Color(1.0, 0.07, 0.03, 1.0)
 const FLAME_BLUE: Color = Color(0.35, 0.5, 1.0, 1.0)
 const GUTTER_DEPTH: float = 0.6
 const EYE_HEIGHT_M: float = 1.6
+const FAR_EYE_UNIT_M: float = 6.0          # a pair this far or nearer is life size; farther it grows with the distance...
+const FAR_EYE_MAX_SCALE: float = 5.0       # ...up to this many times
 
 var pairs: Array[EyePair] = []
 var _flame_color: Color = Color.WHITE
@@ -44,8 +46,10 @@ func _tick(delta: float, progress: float) -> void:
 	for i: int in range(_shown):
 		var e: EyePair = pairs[i]
 		if is_instance_valid(e):
+			var far: float = e.global_position.distance_to(director.player.global_position)
+			e.scale = Vector3.ONE * clampf(far / FAR_EYE_UNIT_M, 1.0, FAR_EYE_MAX_SCALE)      # a pair at 30 m must be more than a speck
 			e.position.y = marks[i].y + EYE_HEIGHT_M + 0.05 * sin(_time_s * 0.9 + float(i))
-			e.set_level(0.6 + 0.4 * sin(_time_s * 1.7 + float(i) * 2.3))
+			e.set_level(0.8 + 0.2 * sin(_time_s * 1.7 + float(i) * 2.3))
 
 
 ## The shades are out of the dark: the pairs of the tell are theirs now, the standing ones go.
