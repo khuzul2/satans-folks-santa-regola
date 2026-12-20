@@ -11,6 +11,14 @@ extends Resource
 ## Seconds between blood drops on the ground per tier (0 = none): Minor "leaves blood drops", Major "steady trail".
 @export var drip_interval_s: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 @export var drip_radius_m: float = 0.09
+## The blood bar of each wound point (P2-C): `blood_per_point` damage empties one bar; the overflow of a heavy blow carries into the
+## next bars. A blow with no damage value (a bare severity) is worth `severity x blood_per_point`.
+@export var blood_per_point: float = 20.0
+## The bandage (P2-C): any wound can be bound; it takes `bandage_light_s` (a Grievous one keeps combat.bandage_s) and cures `bandage_cure_points`.
+@export var bandage_light_s: float = 4.0
+@export var bandage_cure_points: int = 1
+@export var bandage_count_max: int = 3          # what "Arm yourself" and "Rest" give
+@export var bandage_hint_s: float = 2.6         # how long the "cannot bandage" line stays
 ## Stagger and knock-down of the player.
 @export var down_s: float = 0.7
 @export var get_up_s: float = 0.5
@@ -20,6 +28,8 @@ extends Resource
 @export var ire_offer_from_points: int = 5       # a fight is lost from this many wound points (Major) while in combat
 @export var ire_offer_hold_s: float = 6.0        # the prompt stays this long after the last blow
 @export var ire_cede_hold_s: float = 0.4        # the Cede key is held this long to cede (game-design.md 4); a tap does nothing
+@export var ire_flash_s: float = 0.45           # the red pulse from the screen edges when the surge begins
+@export var ire_fade_out_s: float = 1.6         # the red leaves over this long when it ends
 @export var ire_exhausted_stamina: float = 0.0   # stamina left when the surge ends
 @export var trail_spacing_m: float = 1.4
 @export var trail_life_s: float = 60.0

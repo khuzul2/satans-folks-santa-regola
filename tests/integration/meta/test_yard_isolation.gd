@@ -123,5 +123,5 @@ func test_rest_and_the_death_reset_give_the_bandage_back() -> void:
 	Game.state.player.bandage_charge = 0
 	Game.state.player.bandage_used_tonight = true
 	YardFights.rest(null)
-	assert_eq(Game.state.player.bandage_charge, 1)
+	assert_eq(Game.state.player.bandage_charge, 3, "the yard hands out three")
 	assert_false(Game.state.player.bandage_used_tonight, "usable again")

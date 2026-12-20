@@ -518,7 +518,7 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			combat.on_blocked(info.point, false, CombatCues.HIT_SHIELD_WOOD if on_shield else CombatCues.BLOCK)
 			blocked.emit(info, result)
 	if result.severity > 0:
-		wounds.hurt(result.severity)
+		wounds.hurt_by(info, result)
 		combat.kick.impulse(Vector3(1.5, 0.0, 0.0) * float(result.severity), 1.0)
 		struck.emit(info, result)
 	wounds.react(info, result)

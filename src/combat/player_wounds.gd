@@ -27,6 +27,10 @@ var dead: bool = false
 var bandaging: bool = false
 var bandage_s: float = 0.0            # seconds of the bandage done
 var bandage_interrupted: bool = false
+var blood: float = 1.0                # the bar behind the current wound point, 1 = full (WoundBlood); not saved: a load starts it full
+var hint_key: StringName = &""        # why the bandage cannot be used, shown by the wound indicator for tuning.bandage_hint_s
+var hint_left_s: float = 0.0
+var bandages_used: int = 0
 var drips_made: int = 0
 var drip_log: Array[Vector3] = []
 var _seen_points: int = 0
@@ -79,8 +83,9 @@ func in_combat() -> bool:
 
 # --- taking wounds ---------------------------------------------------------------------------------------------
 
-## A blow of `severity` lands (after blocking). Returns the new wound points.
-func hurt(severity: int) -> int:
+## A blow of `severity` lands (after blocking). With `damage` >= 0 the blood bars decide how many points it is worth (WoundBlood);
+## without it the blow is worth `severity` whole points. Returns the new wound points.
+func hurt(severity: int, damage: float = -1.0) -> int:
 	if dead:
 		return points()
 	note_combat()
@@ -88,14 +93,27 @@ func hurt(severity: int) -> int:
 	if bandaging:
 		bandage_interrupted = true
 		_end_bandage(false)
-	var after: int = WoundTrack.add_hit(points(), severity, rules)
-	_set_points(after)
-	return after
+	if damage < 0.0:
+		var after: int = WoundTrack.add_hit(points(), severity, rules)
+		_set_points(after)
+		return after
+	var step: WoundBlood.Step = WoundBlood.drain(points(), blood, damage, tuning.blood_per_point, rules)
+	_set_points(step.points)
+	blood = step.blood
+	return step.points
+
+
+## A blow of the world as the receiver gets it: `info.damage` scaled by what the block took away from `severity`.
+func hurt_by(info: HitInfo, result: HitResult) -> int:
+	var d: float = WoundBlood.blow_damage(info.damage, result.severity, clampi(info.severity, 1, 3), tuning.blood_per_point)
+	return hurt(result.severity, d)
 
 
 ## Sets the points (clamped), emits Bus.player_wounded, starts or stops the bleed-out clock, and kills at the maximum.
 func _set_points(value: int) -> void:
 	var p: int = clampi(value, 0, rules.wound_points_max)
+	if p != Game.state.player.wound_points:
+		blood = 1.0
 	Game.state.player.wound_points = p
 	_seen_points = p
 	var t: Enums.WoundTier = WoundTrack.tier(p, rules)
@@ -168,6 +186,7 @@ func tick(delta: float) -> void:
 	if dead:
 		return
 	_tick_fade(delta)
+	hint_left_s = maxf(hint_left_s - delta, 0.0)
 	_tick_drips(delta)
 	_phase += delta
 	if _trail != null:
@@ -243,13 +262,38 @@ func aim_sway_deg() -> float:
 
 # --- the emergency bandage -------------------------------------------------------------------------------------
 
+## Any wound can be bound while a bandage is left (P2-C); a Grievous one is the emergency bandage and keeps its night limit.
 func can_bandage() -> bool:
-	return not dead and WoundTrack.can_bandage(points(), Game.state.player.bandage_charge > 0,
-			Game.state.player.bandage_used_tonight, rules)
+	return bandage_block_reason() == &""
+
+
+## Why the bandage cannot be used now: a text key, or &"" when it can.
+func bandage_block_reason() -> StringName:
+	if dead:
+		return &"BANDAGE_NONE"
+	if Game.state.player.bandage_charge <= 0:
+		return &"BANDAGE_NONE"
+	if points() <= 0:
+		return &"BANDAGE_UNHURT"
+	if WoundTrack.is_grievous(points(), rules) and Game.state.player.bandage_used_tonight:
+		return &"BANDAGE_TONIGHT"
+	return &""
+
+
+## The key was pressed and the bandage cannot start: say why (the wound indicator shows it).
+func refuse_bandage() -> void:
+	var why: StringName = bandage_block_reason()
+	if why == &"":
+		return
+	hint_key = why
+	hint_left_s = tuning.bandage_hint_s
 
 
 func bandage_duration() -> float:
-	return rules.bandage_s * Soul.modifier(&"bandage_time")
+	var base: float = rules.bandage_s
+	if points() > 0 and not WoundTrack.is_grievous(points(), rules):
+		base = tuning.bandage_light_s
+	return base * Soul.modifier(&"bandage_time")
 
 
 func bandage_ratio() -> float:
@@ -264,6 +308,7 @@ func begin_bandage() -> bool:
 	bandaging = true
 	bandage_interrupted = false
 	bandage_s = 0.0
+	hint_left_s = 0.0
 	Soul.set_check_blocked(&"bandage", true)
 	Bus.bandage_progress.emit(0.0)
 	return true
@@ -294,13 +339,20 @@ func _end_bandage(done: bool) -> void:
 		Bus.bandage_progress.emit(0.0)
 
 
+## One wound point is cured and the bleeding stops. A Grievous wound drops to Major at least (the emergency bandage).
 func _finish_bandage() -> void:
-	Game.state.player.bandage_charge = 0
-	Game.state.player.bandage_used_tonight = true
+	var was_grievous: bool = WoundTrack.is_grievous(points(), rules)
+	var cured: int = maxi(points() - tuning.bandage_cure_points, 0)
+	if was_grievous:
+		cured = mini(cured, WoundTrack.bandage_result_points(rules))
+		Game.state.player.bandage_used_tonight = true
+	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge - 1, 0)
+	bandages_used += 1
 	_end_bandage(true)
 	Bus.bandage_progress.emit(1.0)
 	Game.state.player.bleed_out_left_s = 0.0
-	_set_points(WoundTrack.bandage_result_points(rules))
+	blood = 1.0
+	_set_points(cured)
 
 
 ## True healing (inn room, herbalist; game-design.md 8.3): the points go down to `to_points` and the bandage charge is back.
@@ -308,7 +360,7 @@ func _finish_bandage() -> void:
 func apply_true_healing(to_points: int) -> void:
 	if dead:
 		return
-	Game.state.player.bandage_charge = 1
+	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge, 1)
 	_set_points(mini(points(), to_points))
 
 

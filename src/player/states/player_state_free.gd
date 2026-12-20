@@ -30,9 +30,13 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	var may_sprint: bool = not player.stamina.is_winded() and PlayerRules.can_sprint(t, wounds)
 	player.set_sprinting(wants_sprint and may_sprint)
 
-	# The emergency bandage (Grievous only): hold the key.
-	if cmd.is_pressed(InputActions.BANDAGE) and player.wounds.can_bandage() and player.request_state(PlayerFsm.Id.BANDAGE):
-		return PlayerFsm.NO_CHANGE
+	# The bandage: hold the key (any wound, one charge each; the hint says why when it cannot).
+	if cmd.is_pressed(InputActions.BANDAGE):
+		if player.wounds.can_bandage():
+			if player.request_state(PlayerFsm.Id.BANDAGE):
+				return PlayerFsm.NO_CHANGE
+		else:
+			player.wounds.refuse_bandage()
 
 	# A drawn bow, crossbow or throwing knife takes the attack press and the held block (M2-06).
 	if player.ranged.wants_aim(cmd, buffer) and player.request_state(PlayerFsm.Id.AIM):
