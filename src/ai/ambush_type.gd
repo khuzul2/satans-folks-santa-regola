@@ -47,6 +47,7 @@ enum Tell { MOAN, EYES, TORCHES, BELL, CROWS, CANDLES, LIGHTS }
 @export var tell_cue2_every_s: float = 3.0
 @export var tell_cue2_db: float = 0.0
 @export var tell_cue2_at_marks: bool = true            # it comes from the marks (the graves, the torches) instead of the bearing of the wave
+@export var tell_mark_min_m: float = -1.0             # -1 = the base's mark_min_m: Red Eyes' eyes stand 20 m out at the least
 @export var tell_visuals: int = 6                      # eyes, torches: how many marks there are at the end of the tell
 @export var tell_visual_gap_m: float = 5.0             # spread of the marks: this far apart, at the least
 @export_group("Mist")

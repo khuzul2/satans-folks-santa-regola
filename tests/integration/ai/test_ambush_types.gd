@@ -110,6 +110,56 @@ func test_the_mist_is_a_soft_fog_volume_that_follows_the_player() -> void:
 	assert_true(d.mist.global_position.distance_to(player.global_position + Vector3.UP * d.tuning.mist_height_m * 0.4) < 0.2, "it follows")
 
 
+func test_the_mist_is_thick_with_a_ground_layer_and_every_burst_stands_inside_it() -> void:
+	for type_id: StringName in WaveDirector.TYPES:
+		await make_world(54)
+		var d: WaveDirector = _start(type_id, 0.05)
+		var t: AmbushTuning = d.tuning
+		assert_true(t.mist_density >= 0.8 and t.mist_noise_floor >= 0.5 and t.mist_radius_m >= 24.0, "the mist is thick")
+		d.mist.set_strength(1.0)
+		assert_true(d.mist.is_thick(), "%s: thick at full strength" % type_id)
+		assert_true(d.mist.visibility_m() >= t.mist_thick_min_m and d.mist.visibility_m() <= t.mist_thick_max_m, "%s: the player sees %.1f m (6 to 8)" % [type_id, d.mist.visibility_m()])
+		d.mist.set_strength(0.5)
+		assert_false(d.mist.is_thick(), "half-way is not thick")
+		assert_true(d.mist.visibility_m() > t.mist_thick_max_m, "half-way sees farther (%.1f m)" % d.mist.visibility_m())
+		d.mist.set_strength(0.0)
+		assert_almost(d.mist.visibility_m(), 45.0, 0.01, "clear")
+		d.mist.set_strength(1.0)
+		var ground: FogVolume = d.mist.get_node("GroundFog") as FogVolume
+		assert_not_null(ground, "%s: a ground layer" % type_id)
+		assert_eq(ground.shape, RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID)
+		assert_true(ground.size.y <= t.mist_ground_height_m * 2.0 + 0.01, "%s: the layer is shallow" % type_id)
+		assert_almost((ground.material as FogMaterial).density, t.mist_density * d.mist.density_scale * t.mist_ground_density_x * d.mist.strength, 0.001, "%s: twice the density" % type_id)
+		var spawn: Array[Vector3] = d.spawn_gates()
+		assert_eq(spawn.size(), d.gates().size(), "%s: a spawn spot for each gate" % type_id)
+		for g: Vector3 in spawn:
+			var far: float = Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length()
+			var lo: float = d.type.spawn_min_m if d.type.spawn_min_m > 0.0 else t.ring_min_m
+			var hi: float = d.type.spawn_max_m if d.type.spawn_max_m > 0.0 else t.ring_max_m
+			assert_true(far >= lo - 0.5 and far <= hi + 0.5, "%s: bursts stand %.1f m out (%.0f to %.0f), in the mist" % [type_id, far, lo, hi])
+		root.queue_free()
+		root = null
+		await frames(2)
+
+
+func test_the_revived_graves_are_in_view_and_the_eyes_stand_far() -> void:
+	await make_world(55)
+	player.set_look(0.0, 0.0)
+	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
+	var facing: Vector3 = -player.camera.global_transform.basis.z
+	var to: Vector3 = d.spawn_gates()[0] - player.global_position
+	to.y = 0.0
+	assert_true(to.normalized().dot(Vector3(facing.x, 0.0, facing.z).normalized()) > 0.6, "the first grave is where the player looks")
+	assert_true(to.length() >= 5.5 and to.length() <= 9.5, "6 to 9 m: %.1f" % to.length())
+	root.queue_free()
+	root = null
+	await frames(2)
+	await make_world(56)
+	var e: WaveDirector = _start(WaveDirector.TYPE_RED_EYES, 0.05)
+	for m: Vector3 in e.mark_spots(e.type.tell_visuals):
+		assert_true(Vector2(m.x - player.global_position.x, m.z - player.global_position.z).length() >= e.type.tell_mark_min_m - 0.1, "an eye pair stands 20 m out at the least")
+
+
 func test_the_moan_is_loud_wide_and_not_pitched_down() -> void:
 	await make_world(53)
 	var d: WaveDirector = _start(WaveDirector.TYPE_STRUCK, 0.05)

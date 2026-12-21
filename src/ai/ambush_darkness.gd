@@ -37,6 +37,8 @@ func _ready() -> void:
 	_material = ShaderMaterial.new()
 	_material.shader = load(SHADER_PATH) as Shader
 	_material.set_shader_parameter(&"max_alpha", tuning.darkness_max_alpha)
+	_material.set_shader_parameter(&"sky_horizon_m", tuning.darkness_sky_horizon_m)
+	_material.set_shader_parameter(&"sky_zenith_m", tuning.darkness_sky_zenith_m)
 	_material.set_shader_parameter(&"glow_lo", tuning.darkness_glow_lo)
 	_material.set_shader_parameter(&"glow_hi", tuning.darkness_glow_hi)
 	var mesh: QuadMesh = QuadMesh.new()
@@ -49,6 +51,13 @@ func _ready() -> void:
 	_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_quad)
 	set_amount(amount)
+
+
+func _process(_delta: float) -> void:
+	if _material == null or not is_inside_tree():
+		return
+	var m: AmbushMist = get_tree().get_first_node_in_group(AmbushMist.GROUP) as AmbushMist
+	_material.set_shader_parameter(&"mist_lift", tuning.darkness_mist_lift * (m.strength if m != null else 0.0))
 
 
 ## 0..1. The dark closes in by the same share of its distance every moment (a geometric ease), so that the change shows from the first second.

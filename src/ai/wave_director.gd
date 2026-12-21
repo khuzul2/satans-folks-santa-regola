@@ -90,7 +90,8 @@ var _subtitle_two_done: bool = false
 var _burst_fodder: Array[int] = []
 var _burst_elites: Array[int] = []
 var _burst_at_s: Array[float] = []
-var _gates: Array[Vector3] = []
+var _gates: Array[Vector3] = []          # where the tell points: the far edge of the yard
+var _spawn_gates: Array[Vector3] = []    # P3-L: where the bursts stand: a ring of ring_min_m..ring_max_m round the player, inside the thick mist, on the bearing of its gate
 var _next_burst: int = 0
 var _backlog_fodder: int = 0
 var _backlog_elites: int = 0
@@ -145,6 +146,7 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	bursts_planned = _rng.randi_range(_i(type.bursts_min, tuning.bursts_min), _i(type.bursts_max, tuning.bursts_max))
 	_plan_bursts()
 	_gates = _pick_gates(bursts_planned)
+	_spawn_gates = _pick_ring_gates(_gates)
 	phase = Phase.TELL
 	mist = AmbushMist.make(arena, player, tuning)
 	mist.color = type.mist_color
@@ -184,10 +186,11 @@ func mark_spots(count: int) -> Array[Vector3]:
 	if count <= 0:
 		return out
 	var gap: float = maxf(type.tell_visual_gap_m, 0.5)
+	var mark_min: float = _f(type.tell_mark_min_m, tuning.mark_min_m)
 	for g: Vector3 in _gates:
 		if out.size() >= count:
 			break
-		if _apart(out, g, gap * 0.5):
+		if _apart(out, g, gap * 0.5) and Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length() >= mark_min:
 			out.append(g)
 	if out.size() >= count:
 		return out
@@ -203,7 +206,7 @@ func mark_spots(count: int) -> Array[Vector3]:
 		cands.append(ground)
 	var far_enough: Array[Vector3] = []
 	for c: Vector3 in cands:
-		if c.distance_to(centre) >= tuning.mark_min_m:
+		if c.distance_to(centre) >= mark_min:
 			far_enough.append(c)
 	cands = far_enough
 	cands.sort_custom(func(l: Vector3, r: Vector3) -> bool: return l.distance_to(centre) > r.distance_to(centre))
@@ -212,6 +215,18 @@ func mark_spots(count: int) -> Array[Vector3]:
 			break
 		if _apart(out, c, gap):
 			out.append(c)
+	# P3-L: a type that wants its marks far (Red Eyes: 20 to 40 m, game-design.md 8.8) in a yard smaller than that: the rest stand beyond the
+	# walls, high, looming out of the dark over the wall tops.
+	if type.tell_mark_min_m > 0.0 and out.size() < count:
+		var k: int = 0
+		while out.size() < count and k < GATE_TRIES:
+			var ang: float = TAU * fposmod(float(k) * 0.618034 + _rng.randf() * 0.05, 1.0)
+			var far_m: float = _rng.randf_range(maxf(type.tell_mark_min_m + 2.0, 22.0), 36.0)
+			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * far_m
+			p.y = centre.y + tuning.far_mark_rise_m
+			k += 1
+			if _apart(out, p, gap):
+				out.append(p)
 	return out
 
 
@@ -270,6 +285,11 @@ func fodder_alive() -> int:
 ## The burst gates (where the bursts will come in), for tests and captures.
 func gates() -> Array[Vector3]:
 	return _gates
+
+
+## P3-L: where the bursts stand when they come out of the mist (a ring round the player, on the bearing of each gate).
+func spawn_gates() -> Array[Vector3]:
+	return _spawn_gates
 
 
 ## Two bursts of 6 to 8 close together, then the stragglers; the elite comes in the second burst, so that the horde is read before its captain.
@@ -347,7 +367,7 @@ func _rescue_stranded(delta: float) -> void:
 		if _stranded[id] < tuning.stranded_s:
 			continue
 		if d > _stranded_from[id] - tuning.stranded_progress_m:
-			var gates: Array[Vector3] = _pick_gates(1)
+			var gates: Array[Vector3] = _pick_ring_gates(_pick_gates(1))
 			a.global_position = gates[0]
 			a.velocity = Vector3.ZERO
 			stranded_moved += 1
@@ -538,7 +558,7 @@ func _tick_bursts() -> void:
 
 ## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places.
 func _spawn_burst(index: int, planned: bool = true) -> void:
-	var gate: Vector3 = _gates[index] if index < _gates.size() else _gates[_gates.size() - 1]
+	var gate: Vector3 = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
 	var made: Array[CombatActor] = []
 	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
 	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
@@ -548,6 +568,8 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	_backlog_fodder = want_f - n_f
 	_backlog_elites = want_e - n_e
 	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
+	if type.rises and not spots.is_empty():
+		play_tell(&"ambush_dig", spots[0], tuning.rise_announce_db, 8.0)      # the spades are heard before the earth breaks
 	var i: int = 0
 	for e: int in range(n_e):
 		var a: CombatActor = _spawn(type.elite_actor, spots[i], i == 0)
@@ -698,12 +720,58 @@ func _perimeter_point(u: float) -> Vector3:
 	return Vector3(x0, 0.0, z1 - s)
 
 
+## P3-L: for each far gate, a spot `ring_min_m`..`ring_max_m` from the player on about the same bearing: the bodies stand just inside the
+## thick mist, a grey shape that comes into sight as it comes, not a man standing at the yard's wall. Bare, open ground (and clear of
+## graves' neighbours for the Revived); out of a lamp's light when it can be; the far gate itself when the yard has nothing.
+func _pick_ring_gates(far_gates: Array[Vector3]) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var centre: Vector3 = player.global_position
+	var ring_lo: float = _f(type.spawn_min_m, tuning.ring_min_m)
+	var ring_hi: float = _f(type.spawn_max_m, tuning.ring_max_m)
+	var facing: Vector3 = -player.camera.global_transform.basis.z if player.camera != null else -player.global_transform.basis.z
+	for gi: int in range(far_gates.size()):
+		var gate: Vector3 = far_gates[gi]
+		var base: float = atan2(gate.x - centre.x, gate.z - centre.z)
+		if type.rises and gi == 0:
+			base = atan2(facing.x, facing.z)          # the first graves are dug where the player looks: at least one rise is seen
+		var best: Vector3 = Vector3.INF
+		var lit_pick: Vector3 = Vector3.INF
+		for t: int in range(GATE_TRIES):
+			var spread: float = 0.35 if (type.rises and gi == 0) else 0.15 + float(t) * 0.03
+			var ang: float = base + _rng.randf_range(-1.0, 1.0) * minf(spread, PI)
+			var rad: float = _rng.randf_range(ring_lo, ring_hi)
+			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
+			if p.x < tuning.yard_min_x + 1.0 or p.x > tuning.yard_max_x - 1.0 or p.z < tuning.yard_min_z + 1.0 or p.z > tuning.yard_max_z - 1.0:
+				continue
+			var ground: Vector3 = ground_at(space, p)
+			if ground == Vector3.INF or not _open_to(space, ground, centre):
+				continue
+			if type.rises and not has_clearance(space, ground, tuning.rise_clearance_m):
+				continue
+			if _lit(ground):
+				if lit_pick == Vector3.INF:
+					lit_pick = ground
+				continue
+			best = ground
+			break
+		if best == Vector3.INF:
+			best = lit_pick if lit_pick != Vector3.INF else gate
+		out.append(best)
+	if out.is_empty():
+		out.append(centre + Vector3(0.0, 0.05, -tuning.ring_min_m))
+	return out
+
+
 ## `count` spots round `gate`, on bare ground, `cluster_gap_m` apart, inside the yard.
 func _cluster(gate: Vector3, count: int) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
 	for i: int in range(count):
 		var spot: Vector3 = Vector3.INF
+		if i == 0 and type.rises and ground_at(space, gate) != Vector3.INF:
+			out.append(ground_at(space, gate))         # the first grave is at the gate itself: in view, in the visible ring
+			continue
 		for t: int in range(SPOT_TRIES):
 			var ang: float = _rng.randf() * TAU
 			var rad: float = tuning.cluster_radius_m * sqrt(_rng.randf()) * (1.0 + float(t) / float(SPOT_TRIES))
