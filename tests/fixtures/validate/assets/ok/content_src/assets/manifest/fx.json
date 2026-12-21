@@ -30,6 +30,20 @@
     "assets/forged/x.json",
     "assets/forged/y.bin"
    ]
+  },
+  {
+   "id": "fx-by",
+   "source": "web_cc_by",
+   "page": "https://example.org/model",
+   "author": "Fixture Author",
+   "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+   "credit_line": "\"Model\" by Fixture Author (https://example.org/model), licensed under CC BY 4.0",
+   "date_read": "2026-01-01",
+   "script": "tools/s.py",
+   "purpose": "fixture",
+   "files": [
+    "assets/fx/c.bin"
+   ]
   }
  ]
 }

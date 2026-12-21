@@ -60,11 +60,22 @@ func test_held_things_are_in_the_viewmodel_and_the_world_is_not() -> void:
 			break
 
 
-func test_sleeve_wool_is_brown() -> void:
-	var arms: FpArms = FpArms.new()
-	var m: ShaderMaterial = arms._sleeve_material()
-	var tint: Color = m.get_shader_parameter(&"tint")
-	assert_true(tint.r > tint.g and tint.g > tint.b, "the wool tint is a warm brown")
-	var sat: float = m.get_shader_parameter(&"saturation")
-	assert_true(sat >= 0.4, "P3-O: a dark umber wool, desaturated so the lantern fill does not turn it orange, but not the slate grey of the project default (0.35)")
-	arms.free()
+## P3-R: the graded map set of the artist's arms: the sleeve and gloves read as worn warm-brown wool and leather (not the source's black), and nothing shines.
+func test_arm_maps_are_graded_warm_and_matte() -> void:
+	var albedo: Image = Image.load_from_file(ProjectSettings.globalize_path(FpArms.SKIN_DIR + "fp_skin_albedo.png"))
+	var rough: Image = Image.load_from_file(ProjectSettings.globalize_path(FpArms.SKIN_DIR + "fp_skin_roughness.png"))
+	assert_true(albedo != null and rough != null, "the graded maps exist")
+	albedo.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+	rough.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+	var sum: Color = Color(0.0, 0.0, 0.0)
+	var rsum: float = 0.0
+	for y: int in range(64):
+		for x: int in range(64):
+			var c: Color = albedo.get_pixel(x, y)
+			sum += c
+			rsum += rough.get_pixel(x, y).r
+	var n: float = 64.0 * 64.0
+	var mean: Color = sum / n
+	assert_true(mean.r > mean.b, "the arms are warm (brown wool, leather and skin), not the source's neutral black: %s" % str(mean))
+	assert_true(mean.get_luminance() > 0.1, "lifted out of the source's black: %f" % mean.get_luminance())
+	assert_true(rsum / n >= 0.8, "matte: mean roughness %f" % (rsum / n))

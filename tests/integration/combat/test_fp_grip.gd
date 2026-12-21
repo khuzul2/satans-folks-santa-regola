@@ -56,12 +56,8 @@ func _tip_gap(s: StringName, grip: Vector3, axis: Vector3) -> float:
 	var sk: Skeleton3D = arms.skeleton
 	var worst: float = 0.0
 	for ci: int in range(a.thumb_chain):
-		var chain: PackedInt32Array = a.chains[ci]
-		var pose3: Transform3D = sk.get_bone_global_pose(chain[2])
-		var rest3: Transform3D = sk.get_bone_global_rest(chain[2])
-		var rest_dir: Vector3 = rest3.origin - sk.get_bone_global_rest(chain[1]).origin
-		var along: Vector3 = (pose3.basis * rest3.basis.inverse()) * rest_dir.normalized()
-		var tip: Vector3 = sk.global_transform * (pose3.origin + along * rest_dir.length() * 0.7)
+		var leaf: int = sk.find_bone("%s_04_leaf_%s" % [FpArms.FINGERS[ci], String(s)])       # P3-R: the artist's rig has a real tip bone at the end of each finger
+		var tip: Vector3 = sk.global_transform * sk.get_bone_global_pose(leaf).origin
 		var rel: Vector3 = tip - grip
 		var along_m: float = clampf(rel.dot(axis), -HANDLE_HALF_M, HANDLE_HALF_M)     # the fingers close on the handle, not on the air beside it
 		var g: float = (rel - axis * along_m).length()

@@ -76,9 +76,9 @@ extends Resource
 @export var vm_squash: float = 0.9               # how far the viewmodel's depth is pulled to the front of the world (0 = real depth, 1 = always in front)
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
-@export var hand_scale: float = 0.82              # P3-K: was 0.69 (a doll's hand, narrower than the grip). The hand bones' scale: the forged hand is built for it (forge_fp_hands.py HAND_SCALE)
-@export var palm_offset: float = 0.09             # wrist to palm centre along the forearm, in model metres
-@export var palm_depth: float = 0.02            # the handle lies this far into the palm from its centre, in model metres
+@export var hand_scale: float = 1.0               # P3-R: the artist's hand is forged at its final size (forge_fp_arms_artist.py HAND_K); this is only a tuning multiplier on the hand bone (was 0.82 with pre-divided vertices)
+@export var palm_offset: float = 0.076            # wrist to palm centre along the forearm, in model metres
+@export var palm_depth: float = 0.0233           # the handle lies this far into the palm from its centre, in model metres
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)

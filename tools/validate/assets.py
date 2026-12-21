@@ -15,6 +15,10 @@ Coverage by source:
                (CC0 or public domain wording, nothing restrictive), date_read, purpose.
   ofl_font     every "downloads" item as above. Needs page, author, license (SIL Open Font License),
                ofl_path (existing file), date_read, purpose.
+  web_cc_by    "files" (list: the files made from the work, which is often a private library asset that is not committed). Needs script (an
+               existing file), page, author, license (Creative Commons Attribution 4.0; NC, ND and SA are rejected), credit_line (names the
+               author and the page), date_read, purpose. The repository's CREDITS.md must exist and name the author and the page.
+               Optional: pack and library_commit (the private asset library pack it came from), modified (what was changed).
   tripo_paid   "files" (list). Needs source_image, source_origin, settings, route (studio_mcp|api), task_id,
                date, cost_credits, blend (the reworked .blend, existing file), purpose.
 Other checks: size per file and in total, forged reports (assets/forged/**/*.json: triangles against
@@ -35,7 +39,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SOURCES = ("library", "made", "web_cc0", "ofl_font", "tripo_paid")
+SOURCES = ("library", "made", "web_cc0", "web_cc_by", "ofl_font", "tripo_paid")
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_TOTAL_BYTES = 1500 * 1024 * 1024
 MAX_ASSET_TRIANGLES = 100_000          # sanity cap for one forged asset; the scene budget is 2.0 M (AD 9)
@@ -47,12 +51,15 @@ REQUIRED = {
     "library": ("pack", "commit", "paths", "files", "purpose"),
     "made": ("purpose",),
     "web_cc0": ("page", "author", "license", "date_read", "downloads", "purpose"),
+    "web_cc_by": ("page", "author", "license", "credit_line", "date_read", "script", "files", "purpose"),
     "ofl_font": ("page", "author", "license", "ofl_path", "date_read", "downloads", "purpose"),
     "tripo_paid": ("source_image", "source_origin", "settings", "route", "task_id", "date", "cost_credits",
                    "blend", "files", "purpose"),
 }
 CC0_OK = re.compile(r"\bCC0\b|public\s+domain|creative\s+commons\s+zero|publicdomain/zero", re.I)
 CC_RESTRICTED = re.compile(r"\bCC[\s-]*BY\b|attribution|non[\s-]?commercial|no[\s-]?derivatives|share[\s-]?alike", re.I)
+CC_BY_OK = re.compile(r"\bCC[\s-]*BY[\s-]*4\.0\b|creative\s+commons\s+attribution(?:\s+4\.0)?\s+international|creative\s+commons\s+attribution\s+4\.0", re.I)
+CC_BY_BAD = re.compile(r"non[\s-]?commercial|no[\s-]?derivativ|share[\s-]?alike|\bBY[\s-]*(NC|ND|SA)\b", re.I)
 OFL_OK = re.compile(r"open\s+font\s+licen[sc]e", re.I)
 
 
@@ -170,6 +177,26 @@ def check_entry(root: Path, fname: str, e: dict, covered: dict[str, str], rep: R
                 cover(str(p))
         else:
             e["__stem_cover__"] = True      # resolved against the file list by the caller
+    elif src == "web_cc_by":
+        lic = str(e.get("license", ""))
+        if lic and (not CC_BY_OK.search(lic) or CC_BY_BAD.search(lic)):
+            rep.fail("licence_not_cc_by", f"{where} license={lic!r} is not Creative Commons Attribution 4.0 (NC, ND and SA are not allowed)")
+        script = e.get("script")
+        if script and not (root / str(script)).is_file():
+            rep.fail("manifest_file_missing", f"{where} refers to {script} which does not exist")
+        author = str(e.get("author", ""))
+        page = str(e.get("page", ""))
+        credit = str(e.get("credit_line", ""))
+        if credit and (not author or author not in credit or not page or page not in credit):
+            rep.fail("credit_line", f"{where} credit_line must name the author and give the page")
+        credits = root / "CREDITS.md"
+        if not credits.is_file():
+            rep.fail("credits_missing", f"{where} CREDITS.md does not exist")
+        elif author and page and (author not in credits.read_text(encoding="utf-8", errors="replace")
+                                  or page not in credits.read_text(encoding="utf-8", errors="replace")):
+            rep.fail("credits_missing", f"{where} CREDITS.md does not name {author!r} with {page}")
+        for p in e.get("files") or []:
+            cover(str(p))
     elif src in ("web_cc0", "ofl_font"):
         lic = str(e.get("license", ""))
         if src == "web_cc0":
