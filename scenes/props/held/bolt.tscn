@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/forged/held/bolt.glb" id="1_mesh"]
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(0.0586, 0.0508, 0.3742)
+size = Vector3(0.0592, 0.0515, 0.3746)
 
 [node name="Bolt" type="RigidBody3D"]
 collision_layer = 16
@@ -13,8 +13,8 @@ mass = 0.1
 [node name="Mesh" parent="." instance=ExtResource("1_mesh")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-position = Vector3(0, 0.0085, -0.0065)
+position = Vector3(0, 0.0083, -0.0063)
 shape = SubResource("Box")
 
 [node name="grip_main" type="Marker3D" parent="."]
-position = Vector3(0, 0, -0)
+position = Vector3(0, 0, 0)

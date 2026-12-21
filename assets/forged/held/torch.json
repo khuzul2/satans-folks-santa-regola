@@ -1,31 +1,32 @@
 {
   "ad_row": "Torch",
-  "body_length_m": 0.6482,
+  "body_length_m": 0.6496,
   "bounds": {
     "max": [
-      0.1118,
-      0.4861,
-      0.1311
+      0.0527,
+      0.486,
+      0.0994
     ],
     "min": [
-      -0.1113,
-      -0.162,
-      -0.0923
+      -0.0527,
+      -0.1636,
+      -0.0189
     ],
     "size": [
-      0.2231,
-      0.6481,
-      0.2234
+      0.1054,
+      0.6496,
+      0.1183
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 87540,
+  "builder": "held_sculpt.torch",
+  "bytes": 25920,
   "file": "assets/forged/held/torch.glb",
   "id": "torch",
-  "kind": "library",
-  "length_error_pct": -0.28,
+  "kind": "made",
+  "length_error_pct": -0.06,
   "length_excludes_flame_mesh": true,
-  "length_m": 0.6482,
+  "length_m": 0.6496,
   "length_ok": true,
   "markers": {
     "flame": [
@@ -36,21 +37,17 @@
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
-    "held_iron"
+    "held_forged",
+    "held_timber",
+    "held_tow"
   ],
-  "scale": 1.0,
-  "source": "quaternius-fantasy-props-megakit/torch-metal",
-  "source_dims": [
-    0.2232,
-    0.3884,
-    0.6482
-  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.65,
   "tolerance_pct": 3.0,
-  "triangles": 852,
+  "triangles": 546,
   "units": "metres, Y up, forward -Z (Godot)"
 }

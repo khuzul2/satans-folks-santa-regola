@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/forged/held/knife.glb" id="1_mesh"]
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(0.0726, 0.3391, 0.027)
+size = Vector3(0.0589, 0.3395, 0.0352)
 
 [node name="Knife" type="RigidBody3D"]
 collision_layer = 16
@@ -13,8 +13,8 @@ mass = 0.3
 [node name="Mesh" parent="." instance=ExtResource("1_mesh")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-position = Vector3(-0.0005, 0.0959, 0)
+position = Vector3(-0.0034, 0.0953, 0)
 shape = SubResource("Box")
 
 [node name="grip_main" type="Marker3D" parent="."]
-position = Vector3(0, 0, -0)
+position = Vector3(0, 0, 0)

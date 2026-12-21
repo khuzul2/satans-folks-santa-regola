@@ -1,0 +1,502 @@
+"""First-person quality models for the held weapons (P3-I). Blender 5.3 Python only; imported by forge_held.py (kind "sculpt").
+
+Every builder works in GODOT coordinates (x right, y up = blade/shaft direction, -z forward) and returns (Sculpt, markers). `Sculpt`
+lofts bevelled blade sections, swept shafts and lathes into one bmesh with a material class per face, splits the edges sharper than
+SPLIT_DEG (crisp bevels, smooth curves) and writes glTF-ready normals. Deterministic: the only randomness is `random.Random(seed)`.
+Material classes (the glTF material is named held_<class>; the game swaps it for a kit shader, see FpRig.MATERIALS):
+  blade (worn steel), iron (blackened forged iron), pewter (brass rivets), timber, ash, leather, horn, wax, flame, rust, cloth.
+"""
+from __future__ import annotations
+
+import math
+import random
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+
+SPLIT_DEG = 38.0
+
+
+def V(x: float = 0.0, y: float = 0.0, z: float = 0.0) -> Vector:
+    return Vector((x, y, z))
+
+
+class Sculpt:
+    def __init__(self) -> None:
+        self.bm = bmesh.new()
+        self.lay = self.bm.faces.layers.int.new("cls")
+        self.names: dict[str, int] = {}
+
+    # ------------------------------------------------------------------ plumbing
+    def _vert(self, p: Vector, m: Matrix | None):
+        q = (m @ p) if m is not None else p
+        return self.bm.verts.new((q.x, -q.z, q.y))            # Godot (x, y, z) -> Blender (x, -z, y)
+
+    def _tag(self, faces: list, cls: str) -> None:
+        idx = self.names.setdefault(cls, len(self.names))
+        for f in faces:
+            f[self.lay] = idx
+        bmesh.ops.recalc_face_normals(self.bm, faces=faces)
+
+    # ------------------------------------------------------------------ primitives
+    def loft(self, cls: str, rings: list, m: Matrix | None = None, cap0: bool = True, cap1: bool = True) -> None:
+        """rings: lists of Godot points, all the same length; the last may be a single Vector (a point tip)."""
+        vr = []
+        for r in rings:
+            vr.append([self._vert(r, m)] if isinstance(r, Vector) else [self._vert(p, m) for p in r])
+        faces = []
+        for a, b in zip(vr[:-1], vr[1:]):
+            n = max(len(a), len(b))
+            for i in range(n):
+                j = (i + 1) % n
+                if len(b) == 1:
+                    faces.append(self.bm.faces.new((a[i], a[j], b[0])))
+                elif len(a) == 1:
+                    faces.append(self.bm.faces.new((a[0], b[j], b[i])))
+                else:
+                    faces.append(self.bm.faces.new((a[i], a[j], b[j], b[i])))
+        if cap0 and len(vr[0]) > 2:
+            faces.append(self.bm.faces.new(vr[0]))
+        if cap1 and len(vr[-1]) > 2:
+            faces.append(self.bm.faces.new(list(reversed(vr[-1]))))
+        self._tag(faces, cls)
+
+    def sweep(self, cls: str, path: list[Vector], sections, hint: Vector = Vector((0, 0, 1)), m: Matrix | None = None,
+              cap0: bool = True, cap1: bool = True, tip: bool = False) -> None:
+        """Rings of `sections[i]` (2D points (a, b) in the frame side/normal of the path) at each path point."""
+        rings = []
+        n = len(path)
+        for i, c in enumerate(path):
+            t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+            side = t.cross(hint)
+            if side.length < 1e-6:
+                side = t.cross(Vector((1, 0, 0)))
+            side.normalize()
+            nrm = side.cross(t).normalized()
+            sec = sections[i] if isinstance(sections[0], list) and isinstance(sections[0][0], tuple) else sections
+            rings.append([c + side * a + nrm * b for (a, b) in sec])
+        if tip:
+            rings[-1] = path[-1].copy()
+        self.loft(cls, rings, m, cap0, cap1 and not tip)
+
+    def lathe(self, cls: str, prof: list[tuple[float, float]], n: int = 10, c: Vector = Vector((0, 0, 0)),
+              squash: tuple[float, float] = (1.0, 1.0), m: Matrix | None = None, rot: float = 0.0, close_ends: bool = True) -> None:
+        """Surface of revolution about the y axis through c. prof = [(radius, y)] bottom to top; radius 0 = a point."""
+        rings: list = []
+        for (r, y) in prof:
+            if r <= 1e-6:
+                rings.append(c + V(0, y, 0))
+            else:
+                rings.append([c + V(r * squash[0] * math.cos(rot + math.tau * k / n), y, r * squash[1] * math.sin(rot + math.tau * k / n)) for k in range(n)])
+        if isinstance(rings[0], Vector):               # a point at the start: flip so the point is last
+            rings.reverse()
+        self.loft(cls, rings, m, cap0=close_ends, cap1=close_ends)
+
+    def bevbox(self, cls: str, c: Vector, size, bevel: float = 0.002, m: Matrix | None = None) -> None:
+        """A box with chamfered edges, centred on c."""
+        bm2 = bmesh.new()
+        bmesh.ops.create_cube(bm2, size=1.0)
+        for v in bm2.verts:
+            v.co.x *= size[0]
+            v.co.y *= size[1]
+            v.co.z *= size[2]
+        bmesh.ops.bevel(bm2, geom=list(bm2.edges), offset=bevel, segments=1, affect="EDGES")
+        faces = []
+        vmap = {}
+        for f in bm2.faces:
+            vs = []
+            for v in f.verts:
+                if v not in vmap:
+                    vmap[v] = self._vert(c + Vector(v.co), m)         # bm2 is built in Godot axes: x, y, z as given
+                vs.append(vmap[v])
+            faces.append(self.bm.faces.new(vs))
+        bm2.free()
+        self._tag(faces, cls)
+
+    def ring_torus(self, cls: str, c: Vector, major: float, minor: float, plane: str = "xy", n: int = 14, k: int = 5,
+                   m: Matrix | None = None) -> None:
+        """A torus lying in the plane (xy: axis z, yz: axis x, xz: axis y)."""
+        rings = []
+        for i in range(n):
+            a = math.tau * i / n
+            ring = []
+            for j in range(k):
+                b = math.tau * j / k
+                r = major + minor * math.cos(b)
+                z = minor * math.sin(b)
+                if plane == "xy":
+                    ring.append(c + V(r * math.cos(a), r * math.sin(a), z))
+                elif plane == "yz":
+                    ring.append(c + V(z, r * math.cos(a), r * math.sin(a)))
+                else:
+                    ring.append(c + V(r * math.cos(a), z, r * math.sin(a)))
+            rings.append(ring)
+        faces = []
+        vr = [[self._vert(p, m) for p in ring] for ring in rings]
+        for i in range(n):
+            a, b = vr[i], vr[(i + 1) % n]
+            for j in range(k):
+                jj = (j + 1) % k
+                faces.append(self.bm.faces.new((a[j], b[j], b[jj], a[jj])))
+        self._tag(faces, cls)
+
+    # ------------------------------------------------------------------ output
+    def to_object(self, name: str) -> bpy.types.Object:
+        bm = self.bm
+        bm.normal_update()
+        # split every edge sharper than SPLIT_DEG (and every class boundary), the rest stay smooth
+        cut = []
+        lim = math.radians(SPLIT_DEG)
+        for e in bm.edges:
+            if len(e.link_faces) == 2:
+                f0, f1 = e.link_faces
+                if f0[self.lay] != f1[self.lay] or f0.normal.angle(f1.normal, 0.0) > lim:
+                    cut.append(e)
+        bmesh.ops.split_edges(bm, edges=cut)
+        inv = {v: k for k, v in self.names.items()}
+        per_poly = [inv[f[self.lay]] for f in bm.faces]
+        bm.faces.layers.int.remove(self.lay)
+        me = bpy.data.meshes.new(name)
+        bm.to_mesh(me)
+        bm.free()
+        me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
+        obj = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(obj)
+        bpy.context.view_layer.objects.active = obj
+        return obj, per_poly
+
+
+# =============================================================================================== sections
+
+def ell(rx: float, ry: float, n: int = 10, rot: float = 0.0) -> list[tuple[float, float]]:
+    return [(rx * math.cos(rot + math.tau * k / n), ry * math.sin(rot + math.tau * k / n)) for k in range(n)]
+
+
+def blade_sec(hw: float, ht: float, fw: float = 0.0, fd: float = 0.0) -> list[tuple[float, float]]:
+    """Double-edged section, 14 points: lenticular facets and, when fd > 0, a fuller groove of half-width fw on both faces."""
+    g = max(fd, 1e-5)
+    fw = max(fw, 1e-4)
+    return [(hw, 0.0), (hw * 0.58, ht), (fw + 0.0018, ht), (fw, ht - g), (-fw, ht - g), (-fw - 0.0018, ht), (-hw * 0.58, ht),
+            (-hw, 0.0), (-hw * 0.58, -ht), (-fw - 0.0018, -ht), (-fw, -(ht - g)), (fw, -(ht - g)), (fw + 0.0018, -ht), (hw * 0.58, -ht)]
+
+
+def knife_sec(xe: float, xs: float, ht: float) -> list[tuple[float, float]]:
+    """Single-edge section from the edge at xe (negative side) to the spine at xs: a secondary bevel, a flat, a squared spine."""
+    w = xs - xe
+    return [(xe, 0.0), (xe + 0.30 * w, ht * 0.92), (xs - 0.006, ht), (xs, ht * 0.55), (xs, -ht * 0.55), (xs - 0.006, -ht), (xe + 0.30 * w, -ht * 0.92)]
+
+
+def lens_sec(hw: float, ht: float) -> list[tuple[float, float]]:
+    return [(hw, 0.0), (hw * 0.5, ht * 0.8), (0.0, ht), (-hw * 0.5, ht * 0.8), (-hw, 0.0), (-hw * 0.5, -ht * 0.8), (0.0, -ht), (hw * 0.5, -ht * 0.8)]
+
+
+def lerp_table(tab: list[tuple[float, float]], y: float) -> float:
+    if y <= tab[0][0]:
+        return tab[0][1]
+    for (a, va), (b, vb) in zip(tab[:-1], tab[1:]):
+        if y <= b:
+            return va + (vb - va) * (y - a) / max(b - a, 1e-9)
+    return tab[-1][1]
+
+
+def wrapped(r: float, ridge: float, y0: float, y1: float, step: float, ends: float = 0.0) -> list[tuple[float, float]]:
+    """Lathe profile of a cord-wrapped grip: radius alternates between r and r+ridge every half step."""
+    out = [(r - ends, y0)]
+    y = y0 + step * 0.5
+    up = True
+    while y < y1 - step * 0.25:
+        out.append((r + (ridge if up else 0.0), y))
+        up = not up
+        y += step * 0.5
+    out.append((r - ends, y1))
+    return out
+
+
+def wrap_sweep(s: Sculpt, cls: str, pf, y0: float, y1: float, r: float, ridge: float, step: float, n: int = 8,
+               sq: tuple[float, float] = (1.0, 1.0), ends: float = 0.0) -> None:
+    """A cord-wound grip that follows the path function pf(y) -> Vector (the shaft centre)."""
+    prof = wrapped(r, ridge, y0, y1, step, ends)
+    s.sweep(cls, [pf(y) for (_r, y) in prof], [ell(rr * sq[0], rr * sq[1], n) for (rr, _y) in prof], hint=V(0, 0, 1))
+
+
+def ring4(z: float, w: float, h: float) -> list[Vector]:
+    return [V(w, h, z), V(-w, h, z), V(-w, -h, z), V(w, -h, z)]
+
+
+# =============================================================================================== weapons
+
+def build_sword(p: dict):
+    s = Sculpt()
+    top = 0.811
+    st = [(0.113, 0.0265, 0.0048, 0.0), (0.128, 0.0264, 0.0046, 0.0), (0.150, 0.0262, 0.0046, 0.0013), (0.35, 0.0248, 0.0040, 0.0014),
+          (0.52, 0.0225, 0.0035, 0.0014), (0.60, 0.0205, 0.0032, 0.0004), (0.64, 0.0185, 0.0030, 0.0), (0.72, 0.0125, 0.0026, 0.0),
+          (0.775, 0.0075, 0.0020, 0.0), (0.803, 0.0028, 0.0012, 0.0)]
+    rings = [blade_sec(hw, ht, 0.0062 * (hw / 0.0262), fd) for (_y, hw, ht, fd) in st]
+    s.sweep("blade", [V(0, y, 0) for (y, *_r) in st] + [V(0, top, 0)], rings + [rings[-1]], tip=True)
+    # crossguard: a bar with quillons that droop toward the blade and end in turned balls, a boss over the blade root
+    gp, gs = [], []
+    for k in range(-8, 9):
+        x = 0.0800 * k / 8.0
+        gp.append(V(x, 0.1005 + 0.012 * (abs(x) / 0.08) ** 2, 0))
+        gs.append(ell(0.0150 - 0.0055 * abs(k) / 8.0, 0.0125 - 0.0035 * abs(k) / 8.0, 8))
+    s.sweep("forged", gp, gs)
+    for sx in (-1, 1):
+        s.lathe("forged", [(0.0, 0.0), (0.0075, 0.0025), (0.0105, 0.0090), (0.0105, 0.0125), (0.0070, 0.0190), (0.0, 0.0215)], 8,
+                m=Matrix.Translation(V(sx * 0.0785, 0.1005 + 0.012, 0)) @ Matrix.Rotation(math.radians(-90.0 * sx), 4, "Z"))
+    s.bevbox("forged", V(0, 0.1005, 0), (0.040, 0.034, 0.030), 0.005)
+    # leather wound in cord over the grip, iron ferrules at both ends, a wheel pommel
+    s.lathe("leather", wrapped(0.0172, 0.0016, -0.090, 0.082, 0.0125, ends=0.0014), 8, squash=(1.0, 0.88))
+    s.lathe("forged", [(0.0140, 0.080), (0.0185, 0.083), (0.0185, 0.0905), (0.0165, 0.094)], 10, squash=(1.0, 0.9))
+    s.lathe("forged", [(0.0185, -0.088), (0.0165, -0.095), (0.0185, -0.0965)], 10, squash=(1.0, 0.9))
+    s.lathe("forged", [(0.0, -0.0955), (0.0165, -0.0965), (0.0225, -0.104), (0.0235, -0.116), (0.0215, -0.128), (0.0150, -0.1365),
+                       (0.0095, -0.1395), (0.0095, -0.1433), (0.0, -0.1433)], 12)
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+def build_knife(p: dict):
+    s = Sculpt()
+    tip = 0.265
+    spine = [(0.040, 0.026), (0.10, 0.026), (0.17, 0.0255), (0.21, 0.0225), (0.240, 0.0140), (0.258, 0.0035), (tip, 0.0)]
+    edge = [(0.040, -0.0305), (0.08, -0.0330), (0.13, -0.0328), (0.18, -0.0300), (0.215, -0.0235), (0.240, -0.0150), (0.258, -0.0055), (tip, 0.0)]
+    ys = [0.040, 0.060, 0.10, 0.14, 0.18, 0.21, 0.235, 0.252, 0.262]
+    rings = [knife_sec(lerp_table(edge, y), lerp_table(spine, y), max(0.0032 - 0.0025 * max(0.0, (y - 0.15) / 0.115), 0.0007)) for y in ys]
+    s.sweep("blade", [V(0, y, 0) for y in ys] + [V(0, tip, 0)], rings + [rings[-1]], tip=True)
+    # steel bolster, a wooden handle swelling to the palm with three brass rivets a side, a steel butt cap
+    s.sweep("blade", [V(0, 0.026, 0), V(0, 0.046, 0)], [ell(0.0168, 0.0138, 10)] * 2)
+    s.lathe("timber", [(0.0105, -0.0665), (0.0128, -0.060), (0.0143, -0.045), (0.0150, -0.020), (0.0148, 0.000), (0.0140, 0.018), (0.0128, 0.027)], 10,
+            squash=(0.92, 1.0))
+    s.lathe("blade", [(0.0, -0.0745), (0.0090, -0.0745), (0.0125, -0.0700), (0.0125, -0.0665)], 10, squash=(0.92, 1.0))
+    for yy in (-0.038, -0.012, 0.012):
+        for sz in (-1, 1):
+            s.lathe("pewter", [(0.0, 0.0), (0.0042, 0.0), (0.0034, 0.0020), (0.0, 0.0030)], 6,
+                    m=Matrix.Translation(V(0, yy, sz * 0.0146)) @ Matrix.Rotation(math.radians(90.0 * sz), 4, "X"))
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+def build_throwing_knife(p: dict):
+    s = Sculpt()
+    ys = [0.062, 0.082, 0.115, 0.15, 0.18, 0.20, 0.211]
+    wid = [0.0105, 0.0150, 0.0160, 0.0135, 0.0090, 0.0048, 0.0022]
+    s.sweep("blade", [V(0, y, 0) for y in ys] + [V(0, 0.2185, 0)], [lens_sec(w, 0.0024) for w in wid] + [lens_sec(wid[-1], 0.0024)], tip=True)
+    s.bevbox("forged", V(0, 0.0635, 0), (0.0580, 0.0120, 0.0130), 0.0028)
+    s.lathe("leather", wrapped(0.0100, 0.0013, -0.030, 0.058, 0.0115, ends=0.0010), 8)
+    s.lathe("forged", [(0.0080, -0.030), (0.0105, -0.034), (0.0125, -0.043), (0.0115, -0.054), (0.0070, -0.061), (0.0, -0.061)], 10)
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+HAFT = [(-0.200, -0.020), (-0.185, -0.016), (-0.165, -0.012), (-0.140, -0.008), (-0.08, -0.002), (0.0, 0.004), (0.10, 0.010), (0.20, 0.013),
+        (0.27, 0.014), (0.312, 0.0145)]
+
+
+def build_handaxe(p: dict):
+    s = Sculpt()
+    pf = lambda y: V(lerp_table(HAFT, y), y, 0.0)
+    rad = [(0.0150, 0.0140), (0.0225, 0.0170), (0.0185, 0.0150), (0.0150, 0.0130), (0.0140, 0.0118), (0.0145, 0.0122), (0.0150, 0.0125),
+           (0.0158, 0.0130), (0.0160, 0.0132), (0.0160, 0.0132)]
+    s.sweep("ash", [pf(y) for (y, _x) in HAFT], [ell(rx, rz, 10) for (rx, rz) in rad])
+    wrap_sweep(s, "leather", pf, -0.115, 0.040, 0.0152, 0.0013, 0.0125, 8, (1.0, 0.86))
+    # iron head: an eye block round the haft, a poll behind it, a flared bearded bit whose edge is ground to a line
+    s.bevbox("forged", V(0.0125, 0.2750, 0), (0.0640, 0.0880, 0.0400), 0.0045)
+    xs = [0.040, 0.075, 0.110, 0.145, 0.172, 0.181]
+    ht = [0.0220, 0.0190, 0.0145, 0.0090, 0.0042, 0.0010]
+    top = [0.3170, 0.3170, 0.3150, 0.3090, 0.3000, 0.2900]
+    bot = [0.2350, 0.2050, 0.1750, 0.1500, 0.1300, 0.1200]
+    rings = []
+    for i in range(len(xs)):
+        yt, yb, t = top[i], bot[i], ht[i]
+        d, ym = 0.22 * (yt - yb), 0.5 * (yt + yb)
+        rings.append([(yt, 0.0), (yt - d, t * 0.85), (ym, t), (yb + d, t * 0.85), (yb, 0.0), (yb + d, -t * 0.85), (ym, -t), (yt - d, -t * 0.85)])
+    s.sweep("blade", [V(x, 0, 0) for x in xs], rings, hint=V(0, 0, -1))
+    s.bevbox("forged", V(-0.012, 0.2740, 0), (0.026, 0.040, 0.030), 0.004)
+    s.bevbox("forged", V(0.0140, 0.3175, 0), (0.0360, 0.0050, 0.0300), 0.0012)
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+def build_club(p: dict):
+    rng = random.Random(41)
+    s = Sculpt()
+    ys = [-0.215, -0.20, -0.17, -0.12, -0.05, 0.04, 0.12, 0.20, 0.27, 0.34, 0.41, 0.47, 0.525, 0.553, 0.570, 0.5775]
+    rr = [0.020, 0.0300, 0.0300, 0.0230, 0.0215, 0.0235, 0.0290, 0.0300, 0.0345, 0.0405, 0.0470, 0.0510, 0.0500, 0.0440, 0.0300, 0.0120]
+    knot = {0.12: 0.009, 0.27: 0.011, 0.41: 0.013, 0.34: -0.006}
+    n = 12
+    phase = [rng.uniform(0, math.tau) for _ in ys]
+    pf = lambda y: V(0.006 * math.sin(y * 7.0) + 0.004 * math.sin(y * 17.0 + 1.0), y, 0.005 * math.cos(y * 6.0 + 0.5))
+    sections = []
+    for i, y in enumerate(ys):
+        sec = []
+        for k in range(n):
+            a = math.tau * k / n
+            bump = 1.0 + 0.10 * math.sin(a * 2 + phase[i]) + 0.05 * math.sin(a * 3 + phase[i] * 1.7)
+            kn = sum(v * math.exp(-((y - ky) / 0.03) ** 2) * max(0.0, math.cos(a - ky * 40.0)) for ky, v in knot.items())
+            sec.append(((rr[i] * bump + kn) * math.cos(a), (rr[i] * bump + kn) * math.sin(a)))
+        sections.append(sec)
+    s.sweep("timber", [pf(y) for y in ys], sections)
+    wrap_sweep(s, "leather", pf, -0.150, 0.020, 0.0245, 0.0014, 0.0130, 10)
+    # iron nails driven in a spiral round the head: a flat head sunk in the wood, a square spike standing out
+    for i, y in enumerate([0.255, 0.30, 0.335, 0.37, 0.405, 0.435, 0.465, 0.495, 0.525, 0.318, 0.455, 0.35]):
+        a = i * 2.399 + 0.4
+        r_here = lerp_table(list(zip(ys, rr)), y) * 0.86
+        c = pf(y)
+        m = Matrix.Translation(c + V(r_here * math.cos(a), 0, r_here * math.sin(a))) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Rotation(-math.pi / 2, 4, "Z")
+        s.lathe("forged", [(0.0125, -0.004), (0.0125, 0.0015), (0.0078, 0.003), (0.0070, 0.010), (0.0, 0.056)], 4, m=m, rot=0.4)
+    s.lathe("forged", [(0.0, -0.2185), (0.0070, -0.2185), (0.0090, -0.2120), (0.0040, -0.200)], 4)
+    for (y, a) in ((0.155, 1.0), (0.385, 3.9), (0.23, 5.2)):                                       # stubs of cut-off twigs
+        c = pf(y)
+        r0 = lerp_table(list(zip(ys, rr)), y) * 0.8
+        m = Matrix.Translation(c + V(r0 * math.cos(a), 0, r0 * math.sin(a))) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Rotation(-math.pi / 2 + 0.3, 4, "Z")
+        s.lathe("timber", [(0.0150, 0.0), (0.0120, 0.012), (0.0100, 0.026), (0.0, 0.030)], 6, m=m)
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+def build_pitchfork(p: dict):
+    s = Sculpt()
+    ys = [-0.472, -0.45, -0.30, -0.05, 0.20, 0.45, 0.62, 0.80]
+    rr = [0.0150, 0.0170, 0.0172, 0.0175, 0.0170, 0.0165, 0.0160, 0.0155]
+    s.sweep("ash", [V(0, y, 0) for y in ys], [ell(r, r * 0.97, 10) for r in rr])
+    s.lathe("forged", [(0.0, -0.4745), (0.0175, -0.4745), (0.0195, -0.4600), (0.0185, -0.4300), (0.0165, -0.4300)], 10)
+    wrap_sweep(s, "leather", lambda y: V(0, y, 0), -0.075, 0.075, 0.0182, 0.0013, 0.0130, 8)
+    s.lathe("forged", [(0.0175, 0.640), (0.0225, 0.655), (0.0245, 0.690), (0.0230, 0.740), (0.0195, 0.775), (0.0185, 0.800)], 10)
+    for sx in (-1, 1):
+        s.bevbox("forged", V(sx * 0.0215, 0.600, 0), (0.0040, 0.1300, 0.0170), 0.0012)
+        for yy in (0.555, 0.600, 0.640):
+            s.lathe("forged", [(0.0, 0.0), (0.0042, 0.0), (0.0036, 0.0018), (0.0, 0.0028)], 6,
+                    m=Matrix.Translation(V(sx * 0.0236, yy, 0)) @ Matrix.Rotation(math.radians(-90.0 * sx), 4, "Z"))
+    s.bevbox("forged", V(0, 0.810, 0), (0.3480, 0.0300, 0.0260), 0.005)
+    for (x0, ytop) in ((-0.165, 1.188), (0.0, 1.2195 - 0.034), (0.165, 1.188)):
+        path, sec = [], []
+        n = 9
+        for k in range(n):
+            t = k / (n - 1)
+            path.append(V(x0 * (1.0 + 0.03 * math.sin(math.pi * t)), 0.822 + (ytop - 0.822) * t, 0.0))
+            w = 0.0105 * (1.0 - 0.72 * t) + 0.0022
+            th = 0.0095 * (1.0 - 0.60 * t) + 0.0022
+            sec.append([(w, 0.0), (w * 0.72, th), (-w * 0.72, th), (-w, 0.0), (-w * 0.72, -th), (w * 0.72, -th)])
+        path.append(V(x0, ytop + 0.034, 0.0))
+        s.sweep("forged", path, sec + [sec[-1]], tip=True)
+    return s, {"grip_main": V(0, 0, 0), "grip_off": V(0, 0.1705, 0)}
+
+
+def build_bow(p: dict):
+    s = Sculpt()
+    half = float(p["length"]) / 2.0
+    sweep = float(p["sweep"])
+    n = 15
+    path, sec = [], []
+    for i in range(n + 1):
+        y = -half + 2.0 * half * i / n
+        k = abs(y) / half
+        path.append(V(0.0, y, sweep * k ** 2.2))
+        w, d = 0.0175 - 0.0090 * k, 0.0125 - 0.0060 * k
+        sec.append([(w, -d * 0.2), (w * 0.8, d * 0.65), (0.0, d), (-w * 0.8, d * 0.65), (-w, -d * 0.2), (-w * 0.7, -d * 0.7), (w * 0.7, -d * 0.7)])
+    s.sweep("ash", path, sec, hint=V(1, 0, 0))
+    s.lathe("leather", wrapped(0.0200, 0.0015, -0.066, 0.066, 0.0130, ends=0.0016), 9, squash=(1.0, 1.15))
+    s.bevbox("ash", V(0.014, 0.046, -0.002), (0.0140, 0.0500, 0.0200), 0.003)
+    s.bevbox("leather", V(0.014, 0.0475, 0.0045), (0.0150, 0.0520, 0.0035), 0.0008)
+    for sgn in (-1, 1):
+        tip = path[0 if sgn < 0 else n]
+        m = Matrix.Translation(V(0, sgn * (half - 0.010), tip.z)) @ (Matrix.Rotation(math.pi, 4, "Z") if sgn < 0 else Matrix.Identity(4))
+        s.lathe("horn", [(0.0075, -0.010), (0.0090, -0.002), (0.0065, 0.006), (0.0035, 0.0105), (0.0, 0.011)], 6, m=m)
+    return s, {"grip_main": V(0, 0, 0), "grip_off": V(0, 0, sweep), "string_top": V(0, half - 0.016, sweep), "string_bottom": V(0, -half + 0.016, sweep)}
+
+
+def build_crossbow(p: dict):
+    s = Sculpt()
+    zs = [-0.150, -0.18, -0.24, -0.33, -0.42, -0.50, -0.60, -0.72, -0.86, -0.97, -1.005]
+    top = [0.024, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.026, 0.020]
+    bot = [-0.150, -0.185, -0.190, -0.185, -0.150, -0.095, -0.060, -0.045, -0.040, -0.034, -0.030]
+    wid = [0.020, 0.028, 0.030, 0.030, 0.028, 0.026, 0.025, 0.024, 0.023, 0.020, 0.015]
+    rings = []
+    for z, t, b, w in zip(zs, top, bot, wid):
+        h = t - b
+        pts = [(w * 0.6, t), (w, t - 0.25 * h), (w, b + 0.45 * h), (w * 0.55, b), (-w * 0.55, b), (-w, b + 0.45 * h), (-w, t - 0.25 * h), (-w * 0.6, t)]
+        rings.append([V(a, bb, z) for (a, bb) in pts])
+    s.loft("ash", rings)
+    s.bevbox("horn", V(0, 0.034, -0.27), (0.026, 0.020, 0.050), 0.004)                                  # the nut the string catches on
+    s.bevbox("forged", V(0, 0.0300, -0.64), (0.011, 0.007, 0.700), 0.0015)                              # the flight rail
+    # iron prod: a flat strip bow across the stock, tips bent toward the archer, horn nocks, a leather binding at the centre
+    pz, half_x = -0.66, 0.340
+    pp, ps = [], []
+    for k in range(-12, 13):
+        t = abs(k) / 12.0
+        pp.append(V(half_x * k / 12.0, 0.004, pz + 0.075 * t ** 2))
+        wz, hy = 0.0085 * (1.0 - 0.4 * t), 0.018 * (1.0 - 0.45 * t)
+        ps.append([(wz, 0.0), (wz * 0.5, hy), (-wz * 0.5, hy), (-wz, 0.0), (-wz * 0.5, -hy), (wz * 0.5, -hy)])
+    s.sweep("forged", pp, ps, hint=V(0, 1, 0))
+    for sx in (-1, 1):
+        s.lathe("horn", [(0.0085, 0.0), (0.0095, 0.010), (0.0070, 0.020), (0.0, 0.028)], 6,
+                m=Matrix.Translation(V(sx * half_x, 0.004, pz + 0.075)) @ Matrix.Rotation(math.radians(-90.0 * sx), 4, "Z"))
+    s.bevbox("leather", V(0, 0.003, pz), (0.115, 0.040, 0.050), 0.007)
+    s.ring_torus("forged", V(0, -0.005, -1.005), 0.034, 0.0075, "xy", 14, 5)                           # the stirrup
+    s.bevbox("forged", V(0, 0.012, -0.955), (0.060, 0.044, 0.030), 0.006)
+    for sx in (-1, 1):                                                                                # the string, drawn back to the nut
+        a = [V(sx * half_x + x, 0.006 + y, pz + 0.075) for (x, y) in ell(0.0020, 0.0020, 4)]
+        b = [V(sx * 0.012 + x, 0.030 + y, -0.27) for (x, y) in ell(0.0020, 0.0020, 4)]
+        s.loft("leather", [a, b])
+    s.bevbox("forged", V(0, -0.165, -0.395), (0.010, 0.060, 0.014), 0.003)                            # trigger
+    s.bevbox("forged", V(0, -0.063, -0.1565), (0.042, 0.182, 0.010), 0.003)                            # butt plate
+    s.lathe("forged", [(0.0, 0.0), (0.0225, 0.0), (0.0225, 0.0085), (0.0140, 0.0110), (0.0140, 0.026)], 10,
+            m=Matrix.Translation(V(-0.026, 0.0, -0.20)) @ Matrix.Rotation(math.radians(90), 4, "Z"))   # the winding boss the crank handle turns on
+    return s, {"grip_main": V(0, 0, 0), "grip_off": V(-0.0096, -0.0463, -0.1971)}
+
+
+def build_bolt(p: dict):
+    s = Sculpt()
+    s.loft("forged", [V(0, 0, -0.1936), ring4(-0.171, 0.0085, 0.0085), ring4(-0.150, 0.0125, 0.0125), ring4(-0.146, 0.0100, 0.0100)])
+    s.sweep("ash", [V(0, 0, -0.147), V(0, 0, 0.116)], [ell(0.0078, 0.0078, 8)] * 2, hint=V(0, 1, 0))
+    for k in range(3):                                                                                 # three leather vanes, one up
+        s.bevbox("leather", V(0, 0.021, 0.151), (0.0016, 0.026, 0.060), 0.0004, m=Matrix.Rotation(math.radians(120.0 * k), 4, "Z"))
+    s.lathe("horn", [(0.0, 0.0), (0.0085, 0.0), (0.0095, 0.006), (0.0060, 0.012)], 8,
+            m=Matrix.Translation(V(0, 0, 0.1160)) @ Matrix.Rotation(math.radians(90), 4, "X"))
+    return s, {"grip_main": V(0, 0, 0)}
+
+
+def build_hand_lantern(p: dict):
+    s = Sculpt()
+    r_post, zt, zb = 0.062, 0.0, -0.2260
+    s.lathe("forged", [(0.0, -0.2690), (0.0700, -0.2690), (0.1020, -0.2600), (0.1020, -0.2530), (0.0760, -0.2420), (0.0680, -0.2260), (0.0, -0.2260)], 12)
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        a2 = a + math.pi / 2
+        px, pz = r_post * math.cos(a), r_post * math.sin(a)
+        s.sweep("forged", [V(px, zb, pz), V(px, zt, pz)], [ell(0.0050, 0.0050, 6)] * 2)
+        c0, c1 = V(px, 0, pz), V(r_post * math.cos(a2), 0, r_post * math.sin(a2))
+        mid = (c0 + c1) * 0.5
+        out = V(mid.x, 0, mid.z).normalized()
+        tang = c1 - c0
+        rings = []
+        for yy in (zb + 0.012, zb + 0.060, zt - 0.040, zt - 0.010):
+            bow = 0.006 if yy > zb + 0.02 else 0.0012
+            rin = []
+            for (u, o) in [(-0.46, 0.0), (0.46, 0.0), (0.46, -0.004), (-0.46, -0.004)]:
+                rin.append(mid + tang * u + out * (o + bow * (1 - (u / 0.46) ** 2)) + V(0, yy, 0))
+            rings.append(rin)
+        s.loft("pane", rings)
+        s.sweep("forged", [c0 + V(0, -0.110, 0), c1 + V(0, -0.110, 0)], [ell(0.0035, 0.0035, 6)] * 2, hint=V(0, 1, 0))
+    s.lathe("forged", [(0.0, 0.0), (0.0740, 0.0), (0.0760, 0.0060), (0.0660, 0.0100), (0.0560, 0.0200), (0.0300, 0.0420), (0.0220, 0.0500),
+                       (0.0300, 0.0520), (0.0300, 0.0560), (0.0130, 0.0600), (0.0, 0.0610)], 12)
+    s.lathe("wax", [(0.0, -0.2260), (0.0185, -0.2260), (0.0180, -0.2000), (0.0165, -0.1750), (0.0190, -0.1620), (0.0150, -0.1540), (0.0, -0.1520)], 10)
+    s.lathe("forged", [(0.0014, -0.1530), (0.0014, -0.1400), (0.0, -0.1380)], 4)
+    s.lathe("flame", [(0.0, -0.1520), (0.0050, -0.1480), (0.0095, -0.1390), (0.0090, -0.1330), (0.0050, -0.1270), (0.0, -0.1200)], 8)
+    return s, {"grip_main": V(0, 0, 0), "flame": V(0, -0.1244, 0)}
+
+
+def build_torch(p: dict):
+    s = Sculpt()
+    zc = lambda y: 0.060 * ((y + 0.162) / 0.648)
+    ys = [-0.162, -0.15, -0.10, 0.0, 0.10, 0.20, 0.28]
+    rr = [0.0170, 0.0210, 0.0220, 0.0200, 0.0205, 0.0215, 0.0225]
+    s.sweep("timber", [V(0.0, y, zc(y)) for y in ys], [ell(r, r * 0.96, 9, 0.3) for r in rr], hint=V(1, 0, 0))
+    head = [(0.0, 0.268), (0.0300, 0.285), (0.0440, 0.320), (0.0500, 0.370), (0.0470, 0.420), (0.0360, 0.462), (0.0190, 0.484), (0.0, 0.486)]
+    s.lathe("tow", head, 10, c=V(0, 0, zc(0.37)), rot=0.3)
+    for (r, y) in [(0.0475, 0.332), (0.0512, 0.372), (0.0495, 0.412)]:
+        s.lathe("forged", [(r - 0.0012, y - 0.0050), (r + 0.0015, y - 0.0040), (r + 0.0015, y + 0.0040), (r - 0.0012, y + 0.0050)], 10, c=V(0, 0, zc(0.37)),
+                close_ends=False)
+    s.lathe("forged", [(0.0225, 0.2500), (0.0300, 0.2600), (0.0300, 0.2780), (0.0225, 0.2880)], 10, c=V(0, 0, zc(0.27)))
+    s.lathe("forged", [(0.0, 0.268), (0.0280, 0.274), (0.0330, 0.300), (0.0210, 0.318), (0.0, 0.318)], 8, c=V(0, 0, zc(0.29)), rot=0.5)
+    return s, {"grip_main": V(0, 0, 0), "flame": V(0.0003, 0.4701, 0.0645)}
+
+
+BUILDERS = {"sword": build_sword, "knife": build_knife, "throwing_knife": build_throwing_knife, "handaxe": build_handaxe, "club": build_club,
+            "pitchfork": build_pitchfork, "bow": build_bow, "crossbow": build_crossbow, "bolt": build_bolt, "hand_lantern": build_hand_lantern,
+            "torch": build_torch}

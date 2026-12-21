@@ -85,7 +85,7 @@
       "source": "made",
       "script": "tools/forge/forge_held.py",
       "recipe": "content_src/models/held/<id>.json (kind library): import the library glb, AD 8 scale, painted iron/rust/timber (tex_* sets, 256 px), box UVs, origin at grip_main, markers grip_main/grip_off/flame",
-      "purpose": "Held items of art-direction 8 in metres with grip markers (M0-14)",
+      "purpose": "Held items of art-direction 8 in metres with grip markers (M0-14) (P3-I: knife..torch now built by held_sculpt, see held_sculpted_p3i)",
       "source_assets": [
         "quaternius-medieval-weapons",
         "kenney-animated-characters-bundle",
@@ -95,28 +95,8 @@
         "quaternius-fantasy-props-megakit"
       ],
       "files": [
-        "assets/forged/held/knife.glb",
-        "assets/forged/held/knife.json",
-        "assets/forged/held/throwing_knife.glb",
-        "assets/forged/held/throwing_knife.json",
-        "assets/forged/held/handaxe.glb",
-        "assets/forged/held/handaxe.json",
-        "assets/forged/held/arming_sword.glb",
-        "assets/forged/held/arming_sword.json",
         "assets/forged/held/buckler.glb",
-        "assets/forged/held/buckler.json",
-        "assets/forged/held/pitchfork.glb",
-        "assets/forged/held/pitchfork.json",
-        "assets/forged/held/club.glb",
-        "assets/forged/held/club.json",
-        "assets/forged/held/crossbow.glb",
-        "assets/forged/held/crossbow.json",
-        "assets/forged/held/bolt.glb",
-        "assets/forged/held/bolt.json",
-        "assets/forged/held/hand_lantern.glb",
-        "assets/forged/held/hand_lantern.json",
-        "assets/forged/held/torch.glb",
-        "assets/forged/held/torch.json"
+        "assets/forged/held/buckler.json"
       ]
     },
     {
@@ -136,8 +116,6 @@
         "assets/forged/held/watchman_staff.json",
         "assets/forged/held/hand_bell.glb",
         "assets/forged/held/hand_bell.json",
-        "assets/forged/held/bow.glb",
-        "assets/forged/held/bow.json",
         "assets/forged/held/arrow.glb",
         "assets/forged/held/arrow.json"
       ]
@@ -170,7 +148,7 @@
       "source": "made",
       "script": "tools/forge/forge_fp_hands.py",
       "recipe": "python tools/gd.py forge tools/forge/forge_fp_hands.py content_src/models/held/fp_arms.recipe.json. MPFB 2.0.18 builds a male human (gender 1.0, age 0.62, muscle 0.60, weight 0.50; targets l/r-hand-fingers-diameter-incr 0.35, l/r-lowerarm-muscle-incr 0.45, l/r-lowerarm-fat-decr 0.3), adds its default_no_toes rig with weights; the left arm bones are posed onto the library T-pose, forearm and hand are cut, fitted to the library joints (hand about the wrist at HAND_SCALE 0.69, forearm 0.84), subdivided once and decimated to 7000 triangles, MPFB weights renamed onto the library bones (65 bones kept, order unchanged), hand vertices pre-divided by the game's hand scale; a wool sleeve tube (upper arm to mid-forearm, rolled cuff, elbow blend) is built round it, UVs unwrapped in two sheets (back, palm), the skin set painted by tools/forge/fp_hands_paint.py, the left side mirrored to the right",
-      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5, M0-14, P2-F)",
+      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5, M0-14, P2-F) (glb and report re-forged in P3-I, see fp_arms_p3i)",
       "provenance": "Mesh: MakeHuman base mesh (data/3dobjs/base.obj of the MPFB extension; its header states it was explicitly released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier) and the CC0 MakeHuman modifier targets, rig and weights shipped in the same extension (rig and weight files carry license CC0). Skeleton: quaternius-universal-base-characters superhero-male-full-body (CC0), bones only. Textures painted by script from noise, no photographs; the sleeve wears the project's cloth set (tex_cloth) at run time. Tool: MPFB 2.0.18 from extensions.blender.org (sha256 c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad), add-on code GPL-3.0-or-later, used as a tool only and not redistributed; no MakeHuman skin or clothing asset pack was used",
       "source_assets": [
         "quaternius-universal-base-characters"
@@ -179,8 +157,6 @@
         "MPFB 2.0.18 (extensions.blender.org, GPL-3.0-or-later add-on; generated mesh is CC0)"
       ],
       "files": [
-        "assets/forged/fp_arms/fp_arms.glb",
-        "assets/forged/fp_arms/fp_arms.json",
         "assets/forged/fp_arms/fp_skin_albedo.png",
         "assets/forged/fp_arms/fp_skin_normal.png",
         "assets/forged/fp_arms/fp_skin_roughness.png",
@@ -200,6 +176,67 @@
         "assets/forged/materials/held/mat_held_rust.tres",
         "assets/forged/materials/held/mat_held_wood.tres",
         "assets/forged/materials/held/report.json"
+      ]
+    },
+    {
+      "id": "held_sculpted_p3i",
+      "source": "made",
+      "script": "tools/forge/forge_held.py",
+      "builder": "tools/forge/held_sculpt.py",
+      "recipe": "content_src/models/held/<id>.json (kind sculpt): procedural Blender sections, sweeps and lathes (bevelled blade with fuller, wrapped grips, nails, tines, horn panes), no third-party geometry; markers and lengths kept from the earlier recipes",
+      "source_licence": "original (CC0)",
+      "purpose": "P3-I: first-person quality held weapons (art-direction 8)",
+      "files": [
+        "assets/forged/held/knife.glb",
+        "assets/forged/held/knife.json",
+        "assets/forged/held/throwing_knife.glb",
+        "assets/forged/held/throwing_knife.json",
+        "assets/forged/held/handaxe.glb",
+        "assets/forged/held/handaxe.json",
+        "assets/forged/held/arming_sword.glb",
+        "assets/forged/held/arming_sword.json",
+        "assets/forged/held/pitchfork.glb",
+        "assets/forged/held/pitchfork.json",
+        "assets/forged/held/club.glb",
+        "assets/forged/held/club.json",
+        "assets/forged/held/crossbow.glb",
+        "assets/forged/held/crossbow.json",
+        "assets/forged/held/bolt.glb",
+        "assets/forged/held/bolt.json",
+        "assets/forged/held/hand_lantern.glb",
+        "assets/forged/held/hand_lantern.json",
+        "assets/forged/held/torch.glb",
+        "assets/forged/held/torch.json",
+        "assets/forged/held/bow.glb",
+        "assets/forged/held/bow.json"
+      ]
+    },
+    {
+      "id": "held_materials_p3i",
+      "source": "made",
+      "script": "tools/forge/build_held_materials.py",
+      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_planks, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, weathered_brown_planks, all CC0)",
+      "source_licence": "CC0 (ambientCG, Poly Haven) and original",
+      "purpose": "P3-I held material classes",
+      "files": [
+        "assets/forged/materials/held/mat_held_blade.tres",
+        "assets/forged/materials/held/mat_held_forged.tres",
+        "assets/forged/materials/held/mat_held_ash.tres",
+        "assets/forged/materials/held/mat_held_leather.tres",
+        "assets/forged/materials/held/mat_held_horn.tres",
+        "assets/forged/materials/held/mat_held_tow.tres"
+      ]
+    },
+    {
+      "id": "fp_arms_p3i",
+      "source": "made",
+      "script": "tools/forge/forge_fp_hands.py",
+      "recipe": "P3-I: sleeve now ends in front of the shoulder joint (no open flap drawn by the viewmodel remap)",
+      "source_licence": "CC0 (MPFB base mesh)",
+      "purpose": "P3-I arm fix",
+      "files": [
+        "assets/forged/fp_arms/fp_arms.glb",
+        "assets/forged/fp_arms/fp_arms.json"
       ]
     }
   ]

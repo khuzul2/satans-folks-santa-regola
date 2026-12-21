@@ -3,55 +3,50 @@
   "bounds": {
     "max": [
       0.102,
-      0.0606,
+      0.061,
       0.102
     ],
     "min": [
       -0.102,
-      -0.2689,
+      -0.269,
       -0.102
     ],
     "size": [
       0.204,
-      0.3295,
+      0.33,
       0.204
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 71420,
+  "builder": "held_sculpt.hand_lantern",
+  "bytes": 40492,
   "file": "assets/forged/held/hand_lantern.glb",
   "id": "hand_lantern",
-  "kind": "library",
-  "length_error_pct": -0.15,
-  "length_m": 0.3295,
+  "kind": "made",
+  "length_error_pct": 0.0,
+  "length_m": 0.33,
   "length_ok": true,
   "markers": {
     "flame": [
       0.0,
       -0.1244,
-      -0.0
+      0.0
     ],
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
     "held_flame",
-    "held_iron",
-    "held_pewter",
+    "held_forged",
+    "held_pane",
     "held_wax"
   ],
-  "scale": 0.85,
-  "source": "kenney-graveyard-kit/lantern-candle",
-  "source_dims": [
-    0.24,
-    0.24,
-    0.3877
-  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.33,
   "tolerance_pct": 3.0,
-  "triangles": 224,
+  "triangles": 674,
   "units": "metres, Y up, forward -Z (Godot)"
 }

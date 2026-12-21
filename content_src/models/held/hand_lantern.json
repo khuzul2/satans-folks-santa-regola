@@ -1,27 +1,11 @@
 {
   "id": "hand_lantern",
-  "kind": "library",
-  "source": "kenney-graveyard-kit/lantern-candle",
-  "scale": 0.85,
-  "target_length_m": 0.33,
+  "kind": "sculpt",
+  "builder": "hand_lantern",
+  "params": {},
   "ad_row": "Hand lantern",
   "budget_triangles": 1600,
-  "axis": 2,
-  "grip_slice": {
-    "grip_main": 0.96
-  },
-  "classes": {
-    "palette": {
-      "224,160,128": "wax",
-      "192,96,64": "flame",
-      "192,128,64": "flame",
-      "224,160,96": "pewter"
-    },
-    "default": "iron"
-  },
-  "flame": [
-    0,
-    0,
-    0.17
-  ]
+  "target_length_m": 0.33,
+  "split_class": "pane",
+  "split_name": "Panes"
 }

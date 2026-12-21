@@ -23,6 +23,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
+import held_sculpt as hs  # noqa: E402
 
 fc.TEX_SIZE = 256                  # a held item is 0.1 to 1.7 m: 256 px per half metre tile is enough
 
@@ -60,6 +61,64 @@ def classify_by_palette(obj: bpy.types.Object, table: dict[str, str], default: s
         key = ",".join(str(int(x * 255) // 32 * 32) for x in c)
         out.append(table.get(key, default))
     return out
+
+
+# ------------------------------------------------------------------------------------------------ sculpt (P3-I)
+# Flat glTF fallback colours of the sculpted weapons' material classes (class -> colour, roughness, metallic, emission, double sided). The game replaces
+# every one of these by a kit shader material (FpRig.MATERIALS), whose textures are the CC0 tex_* sets; the flat colour only matters outside the game.
+SCULPT_FLAT = {
+    "blade": ("#5F6368", 0.45, 0.85, None, False), "forged": ("#26242A", 0.62, 0.70, None, False), "ash": ("#A29478", 0.75, 0.0, None, False),
+    "leather": ("#4A2F1C", 0.70, 0.0, None, False), "horn": ("#3A2C1E", 0.40, 0.0, None, False), "tow": ("#5A4A36", 0.95, 0.0, None, False),
+    "pane": ("#C98A3C", 0.30, 0.0, ("#C98A3C", 0.8), True), "timber": ("#6B5136", 0.80, 0.0, None, False), "rust": ("#6B3E22", 0.85, 0.5, None, False),
+}
+
+
+_orig_material = fc.material
+
+
+def sculpt_material(cls: str) -> bpy.types.Material:
+    if cls in SCULPT_FLAT:
+        fc.FLAT[cls] = SCULPT_FLAT[cls]
+        return fc.flat_material(cls)
+    return _orig_material(cls)
+
+
+def split_class(obj: bpy.types.Object, cls: str, node_name: str) -> bpy.types.Object:
+    """Moves every face of material held_<cls> into a second mesh object `node_name`; returns the object that keeps the rest."""
+    idx = [i for i, m in enumerate(obj.data.materials) if m.name == "held_" + cls]
+    other = obj.copy()
+    other.data = obj.data.copy()
+    other.name = node_name
+    bpy.context.scene.collection.objects.link(other)
+    for ob, keep_cls in ((obj, False), (other, True)):
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        kill = [f for f in bm.faces if (f.material_index in idx) != keep_cls]
+        bmesh.ops.delete(bm, geom=kill, context="FACES")
+        bm.to_mesh(ob.data)
+        bm.free()
+    return obj
+
+
+def build_sculpt(rec: dict) -> dict:
+    fc.material = sculpt_material                         # set_materials looks it up by name at call time
+    fc._painted_cache.clear()
+    builder = hs.BUILDERS[rec["builder"]]
+    sc, markers = builder(rec.get("params", {}))
+    obj, per_poly = sc.to_object(rec["id"])
+    fc.set_materials(obj, per_poly)
+    fc.box_uv(obj)
+    fc.material = _orig_material
+    if rec.get("split_class"):                   # a class that becomes its own node (the lantern's horn panes: the game puts it on a render layer of its own)
+        obj = split_class(obj, rec["split_class"], rec.get("split_name", "Panes"))
+    mk = {k: Vector((v.x, -v.z, v.y)) for k, v in markers.items()}   # Godot -> Blender for finish_item
+    rep = {"kind": "made", "builder": "held_sculpt." + rec["builder"], "ad_row": rec["ad_row"], "budget_triangles": rec["budget_triangles"],
+           "source": rec.get("source", "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)")}
+    if "flame" in markers and rec["id"] == "torch":
+        rep["length_excludes_flame_mesh"] = True
+        lo, hi = fc.bounds(obj)
+        rep["body_length_m"] = round(float(max(hi[i] - lo[i] for i in range(3))), 4)
+    return finish(obj, rec, mk, rep)
 
 
 # ------------------------------------------------------------------------------------------------ library
@@ -329,7 +388,9 @@ def main() -> None:
         rec = fc.load_json(path)
         fc.reset_scene()
         fc.log("recipe " + path.name)
-        if rec["kind"] == "library":
+        if rec["kind"] == "sculpt":
+            build_sculpt(rec)
+        elif rec["kind"] == "library":
             build_library(rec)
         else:
             build_made(rec)

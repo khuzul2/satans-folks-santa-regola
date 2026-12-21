@@ -28,6 +28,7 @@ uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
+uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
 uniform vec3 emission_color : source_color = vec3(0.0);    // embers, lit wax: warm and reserved (AD 2.1)
 uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
@@ -643,7 +644,7 @@ void fragment() {
 		vec3 hi = mix(vec3(1.0, 0.76, 0.52), vec3(0.86, 0.92, 1.0), day_k);
 		vec3 lo = mix(vec3(0.38, 0.45, 0.58), vec3(0.50, 0.55, 0.62), day_k);
 		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
-		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32));
+		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32)) * vm_env_gain;
 	}
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env;
 	METALLIC = metal;

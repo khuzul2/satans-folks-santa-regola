@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
+
+[resource]
+resource_name = "mat_held_horn"
+shader = ExtResource("1")
+shader_parameter/tex_hatch = ExtResource("2")
+shader_parameter/puddle_amount = 0.0
+shader_parameter/macro_variation = 0.1
+shader_parameter/tint = Color(0.20, 0.14, 0.08, 1)
+shader_parameter/saturation = 1.0
+shader_parameter/metallic = 0.0
+shader_parameter/specular = 0.7
+shader_parameter/roughness = 0.45
+shader_parameter/roughness_min = 0.25
+shader_parameter/grime_amount = 0.2
+shader_parameter/rough_floor = 0.0

@@ -1,38 +1,9 @@
 {
   "id": "club",
-  "kind": "library",
-  "source": "quaternius-animated-knight/club",
-  "scale": 0.28,
-  "target_length_m": 0.79,
+  "kind": "sculpt",
+  "builder": "club",
+  "params": {},
   "ad_row": "Club",
   "budget_triangles": 1600,
-  "axis": 2,
-  "grip_slice": {
-    "grip_main": 0.3
-  },
-  "classes": {
-    "by_material": [
-      [
-        "steel",
-        "iron"
-      ],
-      [
-        "gold",
-        "pewter"
-      ],
-      [
-        "wood",
-        "timber"
-      ],
-      [
-        "black",
-        "rust"
-      ],
-      [
-        "brown",
-        "timber"
-      ]
-    ],
-    "default": "iron"
-  }
+  "target_length_m": 0.79
 }

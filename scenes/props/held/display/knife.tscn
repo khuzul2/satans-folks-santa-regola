@@ -8,5 +8,5 @@ size = Vector3(0.1, 0.03, 0.03)
 [node name="Lineup" type="Node3D"]
 
 [node name="Knife" parent="." instance=ExtResource("0_s")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.0747, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.0755, 0)
 freeze = true

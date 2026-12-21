@@ -1,36 +1,36 @@
 {
-  "ad_row": "Bow",
+  "ad_row": "Hunting bow",
   "bounds": {
     "max": [
-      0.016,
-      0.5015,
-      0.1061
+      0.0215,
+      0.5032,
+      0.1079
     ],
     "min": [
-      -0.016,
-      -0.5015,
-      -0.037
+      -0.0202,
+      -0.5032,
+      -0.0243
     ],
     "size": [
-      0.032,
-      1.003,
-      0.1431
+      0.0417,
+      1.0064,
+      0.1322
     ]
   },
-  "budget_triangles": 400,
-  "builder": "self_bow",
-  "bytes": 560796,
+  "budget_triangles": 1600,
+  "builder": "held_sculpt.bow",
+  "bytes": 34032,
   "file": "assets/forged/held/bow.glb",
   "id": "bow",
   "kind": "made",
-  "length_error_pct": 0.3,
-  "length_m": 1.003,
+  "length_error_pct": 0.64,
+  "length_m": 1.0064,
   "length_ok": true,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ],
     "grip_off": [
       0.0,
@@ -39,26 +39,23 @@
     ],
     "string_bottom": [
       0.0,
-      -0.485,
+      -0.484,
       0.1
     ],
     "string_top": [
       0.0,
-      0.485,
+      0.484,
       0.1
     ]
   },
   "materials": [
-    "held_iron",
-    "held_rust",
-    "held_timber"
+    "held_ash",
+    "held_horn",
+    "held_leather"
   ],
-  "params": {
-    "length": 0.97,
-    "sweep": 0.1
-  },
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 1.0,
   "tolerance_pct": 3.0,
-  "triangles": 176,
+  "triangles": 774,
   "units": "metres, Y up, forward -Z (Godot)"
 }

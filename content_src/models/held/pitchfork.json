@@ -1,39 +1,9 @@
 {
   "id": "pitchfork",
-  "kind": "library",
-  "source": "kenney-animated-characters-bundle/accessory-pitchfork",
-  "scale": 0.42,
-  "target_length_m": 1.69,
+  "kind": "sculpt",
+  "builder": "pitchfork",
+  "params": {},
   "ad_row": "Pitchfork",
   "budget_triangles": 1600,
-  "axis": 2,
-  "grip_slice": {
-    "grip_main": 0.17,
-    "grip_off": 0.41
-  },
-  "classes": {
-    "by_material": [
-      [
-        "steel",
-        "iron"
-      ],
-      [
-        "gold",
-        "pewter"
-      ],
-      [
-        "wood",
-        "timber"
-      ],
-      [
-        "black",
-        "rust"
-      ],
-      [
-        "brown",
-        "timber"
-      ]
-    ],
-    "default": "iron"
-  }
+  "target_length_m": 1.69
 }
