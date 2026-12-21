@@ -20,6 +20,7 @@ var _anim_name: String = ""
 var _subject: Node3D
 var _onion: bool = true
 var _time_scale: float = 1.0           # clip seconds per game second
+var _profile: WindupProfile            # AN-6: the windup as the brain plays it (ease, hold, strike); --profile=0 = one constant speed
 var _windup_s: float = 0.0             # game seconds; 0 = no phases
 var _active_s: float = 0.0
 var _window_guessed: bool = false      # the active window is not data (no clip_hit_* and no marker): drawn grey
@@ -76,6 +77,15 @@ func _find_player(root: Node, wanted: String) -> AnimationPlayer:
 	return null
 
 
+## Clip seconds reached `game_t` game seconds after the attack began: the brain's windup profile up to windup_s, then the clip at its own speed.
+func _clip_t(game_t: float) -> float:
+	if _profile == null:
+		return game_t * _time_scale
+	if game_t < _windup_s:
+		return _profile.clip_time(game_t)
+	return _profile.hit_s + (game_t - _windup_s)
+
+
 func _seek(t: float) -> void:
 	if _player.current_animation != String(_anim_name):
 		_player.play(_anim_name)
@@ -92,7 +102,7 @@ func _run_shots() -> void:
 	var anim: Animation = _player.get_animation(_anim_name)
 	var looping: bool = anim.loop_mode != Animation.LOOP_NONE
 	var clip_len: float = anim.length
-	var game_len: float = clip_len / _time_scale
+	var game_len: float = (_windup_s + clip_len - _profile.hit_s) if _profile != null else clip_len / _time_scale
 	var step: float = game_len / float(count if looping else count - 1)
 	_find_tip()
 	var points: Array[Vector3] = []
@@ -101,7 +111,7 @@ func _run_shots() -> void:
 	if _onion:
 		points = _sample_tip(game_len)
 	for i: int in range(count):
-		_seek(minf(step * float(i) * _time_scale, clip_len))
+		_seek(minf(_clip_t(step * float(i)), clip_len))
 		var pose: AABB = subject_aabb(_subject)
 		if arg("actor", "") != "":
 			pose = AABB(_subject.global_position + Vector3(-0.8, 0.0, -0.8), Vector3(1.6, 2.1, 1.6))
@@ -117,7 +127,7 @@ func _run_shots() -> void:
 	var strip: Image = Image.create(tile_w * columns, tile_h, false, Image.FORMAT_RGBA8)
 	for i: int in range(count):
 		var t: float = step * float(i)
-		_seek(minf(t * _time_scale, clip_len))
+		_seek(minf(_clip_t(t), clip_len))
 		var frame: Image = await capture_image("frame_%02d" % i, 3, false)
 		frame.convert(Image.FORMAT_RGBA8)
 		frame.resize(tile_w, tile_h, Image.INTERPOLATE_LANCZOS)
@@ -127,7 +137,7 @@ func _run_shots() -> void:
 		strip.blit_rect(frame, Rect2i(0, 0, tile_w, tile_h), Vector2i(i * tile_w, 0))
 	if _onion:
 		var end_t: float = _windup_s + _active_s if _windup_s > 0.0 else game_len * 0.5
-		_seek(minf(end_t * _time_scale, clip_len))
+		_seek(minf(_clip_t(end_t), clip_len))
 		var sum_img: Image = await capture_image("summary", 3, false)
 		sum_img.convert(Image.FORMAT_RGBA8)
 		sum_img.resize(tile_w, tile_h, Image.INTERPOLATE_LANCZOS)
@@ -198,6 +208,12 @@ func _setup_actor() -> void:
 			_windup_s = d.windup_s
 			if hit_start > 0.0 and d.windup_s > 0.0:
 				_time_scale = hit_start / d.windup_s    # played so that hit_start lands on windup_s
+			if hit_start > 0.0 and d.windup_s > 0.0 and arg("profile", "1") != "0":
+				var he: float = hit_end if hit_end > hit_start else hit_start + 0.15
+				var apex: float = WindupProfile.apex_for("film/%s" % _anim_name, actor.skeleton, actor.archetype.hand_bone, clip_anim, hit_start, he)
+				_profile = WindupProfile.build(d.windup_s, hit_start, apex)
+				print("[FILM] profile apex=%.2f ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx" % [apex, _profile.ease_s, _profile.ease_mean_speed(), _profile.hold_s, _profile.strike_s, _profile.strike_speed()])
+				_time_scale = 1.0
 			var window: float = (hit_end - hit_start) if hit_end > hit_start else d.active_min_s * _time_scale
 			_active_s = maxf(window / _time_scale, d.active_min_s)
 			print("[FILM] AttackDef %s windup_s=%.2f clip_hit=[%.2f,%.2f] time_scale=%.2f active_s=%.2f" % [d.id, d.windup_s, hit_start, hit_end, _time_scale, _active_s])
@@ -299,7 +315,7 @@ func _sample_tip(game_len: float) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var n: int = int(ceilf(game_len * 60.0)) + 1
 	for i: int in range(n):
-		_seek(minf(float(i) / 60.0 * _time_scale, _player.get_animation(_anim_name).length))
+		_seek(minf(_clip_t(float(i) / 60.0), _player.get_animation(_anim_name).length))
 		out.append(_tip_world())
 	return out
 
