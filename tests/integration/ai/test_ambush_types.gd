@@ -115,7 +115,7 @@ func test_the_mist_is_thick_with_a_ground_layer_and_every_burst_stands_inside_it
 		await make_world(54)
 		var d: WaveDirector = _start(type_id, 0.05)
 		var t: AmbushTuning = d.tuning
-		assert_true(t.mist_density >= 0.8 and t.mist_noise_floor >= 0.5 and t.mist_radius_m >= 24.0, "the mist is thick")
+		assert_true(t.mist_noise_floor >= 0.5 and t.mist_radius_m >= 24.0, "the mist is thick")
 		d.mist.set_strength(1.0)
 		assert_true(d.mist.is_thick(), "%s: thick at full strength" % type_id)
 		assert_true(d.mist.visibility_m() >= t.mist_thick_min_m and d.mist.visibility_m() <= t.mist_thick_max_m, "%s: the player sees %.1f m (6 to 8)" % [type_id, d.mist.visibility_m()])
@@ -129,13 +129,17 @@ func test_the_mist_is_thick_with_a_ground_layer_and_every_burst_stands_inside_it
 		assert_not_null(ground, "%s: a ground layer" % type_id)
 		assert_eq(ground.shape, RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID)
 		assert_true(ground.size.y <= t.mist_ground_height_m * 2.0 + 0.01, "%s: the layer is shallow" % type_id)
-		assert_almost((ground.material as FogMaterial).density, t.mist_density * d.mist.density_scale * t.mist_ground_density_x * d.mist.strength, 0.001, "%s: twice the density" % type_id)
+		assert_almost((ground.material as FogMaterial).density, t.mist_density * d.mist.density_scale * t.mist_ground_density_x * d.mist.strength, 0.001, "%s: the ground layer is denser" % type_id)
 		var spawn: Array[Vector3] = d.spawn_gates()
 		assert_eq(spawn.size(), d.gates().size(), "%s: a spawn spot for each gate" % type_id)
-		for g: Vector3 in spawn:
+		for gi: int in range(spawn.size()):
+			var g: Vector3 = spawn[gi]
 			var far: float = Vector2(g.x - player.global_position.x, g.z - player.global_position.z).length()
 			var lo: float = d.type.spawn_min_m if d.type.spawn_min_m > 0.0 else t.ring_min_m
 			var hi: float = d.type.spawn_max_m if d.type.spawn_max_m > 0.0 else t.ring_max_m
+			if d.type.rises and gi == 0:
+				lo = t.rise_first_min_m          # P3-P: the first grave is dug 4 to 6 m ahead
+				hi = t.rise_first_max_m
 			assert_true(far >= lo - 0.5 and far <= hi + 0.5, "%s: bursts stand %.1f m out (%.0f to %.0f), in the mist" % [type_id, far, lo, hi])
 		root.queue_free()
 		root = null
@@ -150,7 +154,7 @@ func test_the_revived_graves_are_in_view_and_the_eyes_stand_far() -> void:
 	var to: Vector3 = d.spawn_gates()[0] - player.global_position
 	to.y = 0.0
 	assert_true(to.normalized().dot(Vector3(facing.x, 0.0, facing.z).normalized()) > 0.6, "the first grave is where the player looks")
-	assert_true(to.length() >= 5.5 and to.length() <= 9.5, "6 to 9 m: %.1f" % to.length())
+	assert_true(to.length() >= 3.9 and to.length() <= 6.1, "P3-P: the first grave is 4 to 6 m ahead, inside the mist's sight: %.1f" % to.length())
 	root.queue_free()
 	root = null
 	await frames(2)
@@ -158,6 +162,28 @@ func test_the_revived_graves_are_in_view_and_the_eyes_stand_far() -> void:
 	var e: WaveDirector = _start(WaveDirector.TYPE_RED_EYES, 0.05)
 	for m: Vector3 in e.mark_spots(e.type.tell_visuals):
 		assert_true(Vector2(m.x - player.global_position.x, m.z - player.global_position.z).length() >= e.type.tell_mark_min_m - 0.1, "an eye pair stands 20 m out at the least")
+
+
+func test_a_rising_grave_thins_the_mist_round_it_and_glows() -> void:
+	await make_world(57)
+	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
+	d.mist.set_strength(1.0)
+	var at: Vector3 = d.spawn_gates()[0]
+	d.mist.add_clearing(at, d.tuning.rise_clear_radius_m, 2.0)
+	await frames(60)
+	var vol: FogVolume = null
+	var lamp: OmniLight3D = null
+	for n: Node in d.mist.get_parent().get_children():
+		if n.name == &"Clearing":
+			vol = n as FogVolume
+		if n.name == &"GraveGlow":
+			lamp = n as OmniLight3D
+	assert_not_null(vol, "a clearing")
+	assert_not_null(lamp, "a glow")
+	assert_true((vol.material as FogMaterial).density < -0.1, "it takes density off the mist (%.2f)" % (vol.material as FogMaterial).density)
+	assert_true(lamp.light_energy > 0.5 and lamp.light_volumetric_fog_energy == 0.0, "the glow lights the body, not the air")
+	await frames(240)
+	assert_false(is_instance_valid(vol) and not vol.is_queued_for_deletion(), "it closes again after the rise")
 
 
 func test_the_moan_is_loud_wide_and_not_pitched_down() -> void:

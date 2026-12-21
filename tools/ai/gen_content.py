@@ -88,9 +88,9 @@ V = "res://assets/forged/characters/en_villager/en_villager.glb"
 VF = "res://assets/forged/characters/en_villager_f/en_villager_f.glb"
 W = "res://assets/forged/characters/en_watchman/en_watchman.glb"
 
-PUNCH = Atk(id="punch", clip="Punch_Jab", kind=0, windup_s=0.5, recover_floor_s=0.3, min_range=0.0, max_range=1.1,
+PUNCH = Atk(id="punch", clip="Melee_Hook", clip_hit_start_s=0.2, clip_hit_end_s=0.34, kind=0, windup_s=0.5, recover_floor_s=0.3, min_range=0.0, max_range=1.1,
             reach_m=1.0, arc_deg=70.0, damage=6.0, stagger=15.0, severity=1, weight=1.0, melee_token=True,
-            hit_cue="hit_flesh_blunt")
+            start_cue="swing_knife_light", hit_cue="hit_flesh_blunt")
 
 archetype("arch_dummy", 0, [V], dict(HUM_CLIPS), [], block_chance=0.4, block_hold_s=0.7, block_cooldown_s=1.0,
           immortal=True, ragdoll=True, cue_pain="villager_pain", hit_flesh_cue="hit_flesh_blunt", turn_rate_deg=240.0)
@@ -105,7 +105,7 @@ archetype("arch_villager", 1, [V, VF], dict(HUM_CLIPS, flee="Jog_Fwd"),
           hand_bone="hand_r", hand_offset=(0.0, 0.0, 0.0), hand_rotation_deg=(0.0, 0.0, 0.0))
 
 archetype("arch_watchman", 1, [W], dict(HUM_CLIPS),
-          [Atk(id="slash", clip="Sword_Regular_A", weapon_move="mv_sword_light_1", kind=0, windup_s=0.5,
+          [Atk(id="slash", clip="Sword_Regular_C", weapon_move="mv_sword_light_1", kind=0, windup_s=0.5,
                recover_floor_s=0.5, min_range=0.0, max_range=1.5, reach_m=1.5, arc_deg=100.0, weight=3.0,
                start_cue="swing_sword_light", hit_cue="hit_flesh_blade"),
            Atk(id="overhead", clip="Sword_Attack", weapon_move="mv_sword_heavy", kind=1, windup_s=0.85,

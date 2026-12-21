@@ -6,10 +6,12 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"slash"
-clip = &"Sword_Regular_A"
+clip = &"Sword_Attack"
 weapon_move = &"mv_club_light_1"
 kind = 0
 windup_s = 0.7
+clip_hit_start_s = 0.33
+clip_hit_end_s = 0.6
 recover_floor_s = 0.5
 min_range = 0.0
 max_range = 1.5
@@ -34,13 +36,17 @@ arc_deg = 90.0
 weight = 1.0
 start_cue = &"swing_club_heavy"
 hit_cue = &"hit_flesh_blunt"
+clip_hit_start_s = 0.32
+clip_hit_end_s = 0.62
 
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Punch_Jab"
+clip = &"Pole_Thrust"
 kind = 0
 windup_s = 0.5
+clip_hit_start_s = 0.33
+clip_hit_end_s = 0.48
 recover_floor_s = 0.3
 min_range = 0.0
 max_range = 1.1
@@ -52,6 +58,7 @@ severity = 1
 weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
+start_cue = &"swing_knife_light"
 
 [resource]
 script = ExtResource("arch")

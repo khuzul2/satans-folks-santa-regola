@@ -16,6 +16,11 @@ const TAG_HOLD: StringName = &"hold"
 @export var fodder_windup_min_s: float = 0.45           # AttackDef.windup_s of ambush fodder
 @export var enemy_hand_travel_min_m: float = 0.25       # the weapon hand moves at least this far during the windup
 @export var enemy_hold_min_s: float = 0.1               # held pose at the top of an enemy windup (AN-6)
+@export var enemy_hold_share: float = 0.2               # the hold is at least this share of windup_s
+@export var enemy_ease_in_min_s: float = 0.15           # the clip eases into the apex over at least this long
+@export var enemy_strike_max_s: float = 0.15            # apex to the hit window lasts at most this long (the blow is fast)
+@export var enemy_ease_speed_max: float = 4.0           # peak clip speed of the ease-in (a longer windup or a shorter clip raise)
+@export var enemy_ease_speed_min: float = 0.35          # mean clip speed of the ease-in (a clip raise too short for the windup floats)
 
 @export_group("Slow in and slow out")
 @export var flat_max_s: float = 0.06                    # longest flat stretch of a timing curve outside a `hold` tag
@@ -68,4 +73,7 @@ const TAG_HOLD: StringName = &"hold"
 
 @export_group("Lint tolerances")
 @export var curve_back_eps: float = 0.0005              # a timing curve may step back by this much (sampling noise) before it counts as going backwards
-@export var clip_timing_eps_s: float = 0.03             # an attack clip's blow may land this far from windup_s (Brain.WIND_SPEED_MIN/MAX clamp the clip speed)
+@export var enemy_peak_eps_s: float = 0.03              # the blow's speed peak lies at least this far inside the active window (an edge peak is a windup peak)
+@export var enemy_blow_over_windup: float = 0.9          # the played windup may reach at most this share of the blow's own peak speed
+@export var enemy_peak_speed_min_mps: float = 6.0       # the weapon hand's peak speed in an attack clip (a weaker blow is no strike)
+@export var enemy_apex_min_clip_s: float = 0.1          # a clip whose apex is earlier than this starts at the top: the ease is the crossfade, no crawl rule

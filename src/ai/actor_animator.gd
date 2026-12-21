@@ -29,6 +29,8 @@ var _library: AnimationLibrary
 var _clips: Array[StringName] = []
 var _slot_node: Array[AnimationNodeAnimation] = []
 var _slot_clip: Array[StringName] = [&"", &""]
+var _slot_time: Array[float] = [0.0, 0.0]               # seconds into the clip of each slot (what the TimeScale nodes have carried it by)
+var _slot_scale: Array[float] = [1.0, 1.0]
 var _target_slot: int = 0
 var _mix: float = 0.0                       # weight of slot B (0 = A only)
 var _mix_from: float = 0.0
@@ -164,6 +166,15 @@ func length_of(clip: StringName) -> float:
 	return _library.get_animation(clip).length if _library.has_animation(clip) else 0.0
 
 
+## Seconds into the current clip (the playhead of the state machine).
+func playhead() -> float:
+	return _slot_time[_target_slot]
+
+
+func animation_of(clip: StringName) -> Animation:
+	return _library.get_animation(clip) if _library.has_animation(clip) else null
+
+
 func marker_time(clip: StringName, marker: StringName) -> float:
 	if not _library.has_animation(clip):
 		return -1.0
@@ -217,11 +228,13 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 ## The playing speed of the clip in `slot`; the other slot (the one fading out) keeps its own.
 func _set_scale(slot: int, time_scale: float) -> void:
 	speed = time_scale
+	_slot_scale[slot] = time_scale
 	tree.set(&"parameters/ts_%s/scale" % ("a" if slot == 0 else "b"), time_scale)
 
 
 func _start_slot(slot: int, clip: StringName) -> void:
 	_slot_clip[slot] = clip
+	_slot_time[slot] = 0.0
 	_slot_node[slot].animation = clip
 	tree.set(&"parameters/seek_%s/seek_request" % ("a" if slot == 0 else "b"), 0.0)
 
@@ -234,6 +247,8 @@ func play_then(clip: StringName, next: StringName, time_scale: float = 1.0) -> v
 
 
 func tick(delta: float) -> void:
+	for i: int in range(2):
+		_slot_time[i] += delta * _slot_scale[i]
 	_tick_fade(delta)
 	_tick_flinch(delta)
 	_tick_spring(delta)

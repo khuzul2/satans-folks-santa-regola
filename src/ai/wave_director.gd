@@ -605,6 +605,8 @@ func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false) 
 				escaped += 1)
 		if type.rises:
 			a.begin_rise(tuning.rise_s, true, 0.0 if first_of_burst else _rng.randf() * tuning.rise_stagger_s)
+			if first_of_burst and mist != null and is_instance_valid(mist):
+				mist.add_clearing(where, tuning.rise_clear_radius_m, tuning.rise_s + tuning.rise_clear_extra_s)    # P3-P: the mist thins round the grave and the earth glows
 		controller.on_spawn(a)
 	return a
 
@@ -733,14 +735,19 @@ func _pick_ring_gates(far_gates: Array[Vector3]) -> Array[Vector3]:
 	for gi: int in range(far_gates.size()):
 		var gate: Vector3 = far_gates[gi]
 		var base: float = atan2(gate.x - centre.x, gate.z - centre.z)
-		if type.rises and gi == 0:
+		var first_grave: bool = type.rises and gi == 0
+		var lo_m: float = ring_lo
+		var hi_m: float = ring_hi
+		if first_grave:
 			base = atan2(facing.x, facing.z)          # the first graves are dug where the player looks: at least one rise is seen
+			lo_m = tuning.rise_first_min_m            # P3-P: 4 to 6 m ahead, not in the far fog: the player's own eyes see the whole rise
+			hi_m = tuning.rise_first_max_m
 		var best: Vector3 = Vector3.INF
 		var lit_pick: Vector3 = Vector3.INF
 		for t: int in range(GATE_TRIES):
-			var spread: float = 0.35 if (type.rises and gi == 0) else 0.15 + float(t) * 0.03
+			var spread: float = tuning.rise_first_spread_rad if first_grave else 0.15 + float(t) * 0.03
 			var ang: float = base + _rng.randf_range(-1.0, 1.0) * minf(spread, PI)
-			var rad: float = _rng.randf_range(ring_lo, ring_hi)
+			var rad: float = _rng.randf_range(lo_m, hi_m)
 			var p: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
 			if p.x < tuning.yard_min_x + 1.0 or p.x > tuning.yard_max_x - 1.0 or p.z < tuning.yard_min_z + 1.0 or p.z > tuning.yard_max_z - 1.0:
 				continue

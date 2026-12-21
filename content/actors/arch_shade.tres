@@ -7,10 +7,10 @@
 script = ExtResource("atk")
 id = &"rake"
 clip = &"Shade_Lunge"
-clip_hit_start_s = 0.42
-clip_hit_end_s = 0.66
 kind = 0
-windup_s = 0.42
+windup_s = 0.45
+clip_hit_start_s = 0.36
+clip_hit_end_s = 0.6
 recover_floor_s = 0.55
 min_range = 0.0
 max_range = 1.5

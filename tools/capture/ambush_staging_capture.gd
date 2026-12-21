@@ -92,6 +92,8 @@ func _run_shots() -> void:
 		await _red_eyes()
 	if "revived" in modes:
 		await _revived()
+	if "darkstrip" in modes:
+		await _dark_strip()
 	if "veil" in modes:
 		await _veil()
 	if "wave" in modes:
@@ -239,6 +241,24 @@ func _revived() -> void:
 		i += 1
 		print("[CAPTURE] rise p=", snappedf(a.rise_progress(), 0.01), " model y ", snappedf(a.model_root.position.y, 0.01), " pos ", a.global_position)
 		await save_shot("rise_%d_p%02d" % [i, int(m * 100.0)])
+
+
+## P3-P: the darkness falling, from the player's eyes at a lit yard: the sky and the ground go down together (no hard band).
+func _dark_strip() -> void:
+	var tuning: AmbushTuning = AmbushTuning.load_default()
+	if arg("sky_h", "") != "":
+		tuning.darkness_sky_horizon_m = arg("sky_h").to_float()          # --sky_h=1500 --sky_z=500: the P3-L values, for a before strip
+		tuning.darkness_sky_zenith_m = arg("sky_z", "500").to_float()
+	var d: AmbushDarkness = AmbushDarkness.make(_p, tuning)
+	light.force_state(Enums.Weather.CLEAR, shadow_grade)
+	_p.set_look(float(arg("yaw", "0.0")), 0.02)
+	var amounts: PackedStringArray = arg("amounts", "0,0.3,0.5,0.65,0.8,0.9,1").split(",")
+	var i: int = 0
+	for a: String in amounts:
+		d.set_amount(a.to_float())
+		await _frames(6)
+		await save_shot("dark_%d_a%03d" % [i, int(a.to_float() * 100.0)])
+		i += 1
 
 
 ## Proof of the veil alone: a pair of eyes 22 m ahead and a lit post, the darkness down.

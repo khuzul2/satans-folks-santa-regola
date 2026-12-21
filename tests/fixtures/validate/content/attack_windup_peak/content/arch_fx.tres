@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="PackedScene" path="res://assets/forged/characters/en_watchman/en_watchman.glb" id="m0"]
+
+[sub_resource type="Resource" id="Atk0"]
+script = ExtResource("atk")
+id = &"slash"
+clip = &"Sword_Attack"
+windup_s = 0.9
+clip_hit_start_s = 0.6
+clip_hit_end_s = 0.8
+start_cue = &"swing_sword_light"
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_fx"
+brain = 1
+models = Array[PackedScene]([ExtResource("m0")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
+hand_bone = &"hand_r"
