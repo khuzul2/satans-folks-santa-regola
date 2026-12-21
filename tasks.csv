@@ -65,16 +65,19 @@ P2-I,"Crossbow grip, yard UI",done,,task/P2-I-hands-ui,M2-15,2026-12-20
 P2-J,"Crank pose, bow string hand, cuff, long weapons at walls",done,,task/P2-J-hand-polish,M2-15,2026-12-20
 P2-K,Ire window survives a save (flaky test),done,,task/P2-K-soul-flake,M2-15,2026-12-20
 AN-1,"Motion rules: art-direction.md 5.6, architecture.md 6.5, reviewer checklists",done,director,main,,2026-12-21
-AN-2,"Motion lint of MoveDef and AttackDef in content_check (motion_rules.tres): windups, timing curve shape, tip arc, peak tip speed, chain continuity, start cue",doing,studio-dev-tools,task/AN-2-motion-lint,AN-1,2026-12-21
-AN-3,"Motion tests: no pops at 60 Hz on every player and NPC transition, camera budget",doing,studio-dev-tools,task/AN-3-motion-tests,AN-1,2026-12-21
-AN-4,"Tip onion-skin in move_strip and filmstrip, side view of first-person moves",doing,studio-dev-render,task/AN-4-onion-skin,AN-1,2026-12-21
-AN-5,"Directional additive NPC hit reactions (spring lean away from the blow), per-transition crossfades",todo,studio-dev-gameplay,,AN-3,2026-12-21
-AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on every attack",todo,studio-dev-gameplay,,AN-2,2026-12-21
+AN-2,"Motion lint of MoveDef and AttackDef in content_check (motion_rules.tres): windups, timing curve shape, tip arc, peak tip speed, chain continuity, start cue",done,studio-dev-tools,task/AN-2-motion-lint,AN-1,2026-12-21
+AN-3,"Motion tests: no pops at 60 Hz on every player and NPC transition, camera budget",done,studio-dev-tools,task/AN-3-motion-tests,AN-1,2026-12-21
+AN-4,"Tip onion-skin in move_strip and filmstrip, side view of first-person moves",done,studio-dev-render,task/AN-4-onion-skin,AN-1,2026-12-21
+AN-5,"Directional additive NPC hit reactions (spring lean away from the blow), per-transition crossfades",done,studio-dev-gameplay,task/AN-5-hit-reactions,AN-3,2026-12-21
+AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on every attack",done,studio-dev-gameplay,task/AN-6-telegraphs,AN-2,2026-12-21
 AN-7,"Viewmodel field of view independent of the world FOV",done,studio-dev-render,task/P3-G-viewmodel,AN-1,2026-12-21
 AN-8,"First-person overlap and secondary layers: kick trails recoil, winded heave, wound tremor, Ire tremble",later,studio-dev-gameplay,,AN-3,2026-12-21
 AN-9,"Motion settings: camera kick and shake, weapon sway (0-100 %)",later,studio-dev-systems,,AN-3,2026-12-21
-AN-10,"Crowd desync and foot IK within 15 m",later,studio-dev-gameplay,,AN-3,2026-12-21
+AN-10,"Crowd desync and foot IK within 15 m; done when no foot slide at the hit-reaction peak in hit_react_strip (AN-5)",later,studio-dev-gameplay,,AN-3,2026-12-21
 AN-11,"Motion review in the exit playtest against art-direction.md 5.6",later,studio-tester,,AN-5,2026-12-21
 AN-12,"Player motion pops: swing end snaps to guard, knife hand-IK flip, dodge camera start, pitchfork equip (AN-3 waivers)",todo,studio-dev-gameplay,,AN-3,2026-12-21
-AN-13,"Clip-content snaps in the animation library: shade run, thrall and straw man cower (AN-3 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
+AN-13,"Animation library clip fixes: clip-content snaps (run, walk, cower, block, finger bones), enemy attack clips with no usable strike, straw man silhouette dominated by the back cross (AN-3, AN-5, AN-6 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
 AN-14,"Carried-pose redesign: club, handaxe and pitchfork chains end within 5 cm and 10 deg of guard without wall poke or reach regressions (AN-2 waivers)",todo,studio-dev-gameplay,,AN-2,2026-12-21
+AN-15,"Ragdoll hand-over pops: joint limits and damping in ActorRagdoll so the 0.15 s blend lands without joint snaps (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
+AN-16,"Poise-break blend: inertialized or pose-space blend into stagger and knockdown so the hand-over has no velocity jump (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
+AN-17,"Enemy telegraph poses: a distinct overhead pose (not the slash clip retimed) and a readable armed-punch telegraph at 10-20 m in the dark (AN-6 art follow-up; before the M2 exit)",todo,studio-dev-gameplay,,AN-6,2026-12-21

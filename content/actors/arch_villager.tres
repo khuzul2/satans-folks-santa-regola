@@ -13,8 +13,8 @@ weapon_move = &"mv_pitchfork_light_1"
 kind = 0
 windup_s = 0.7
 recover_floor_s = 0.55
-clip_hit_start_s = 0.4
-clip_hit_end_s = 0.52
+clip_hit_start_s = 0.33
+clip_hit_end_s = 0.45
 min_range = 0.6
 max_range = 2.0
 reach_m = 2.2
@@ -26,9 +26,11 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Punch_Jab"
+clip = &"Zombie_Scratch"
 kind = 0
 windup_s = 0.5
+clip_hit_start_s = 0.56
+clip_hit_end_s = 0.71
 recover_floor_s = 0.3
 min_range = 0.0
 max_range = 1.1
@@ -40,6 +42,7 @@ severity = 1
 weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
+start_cue = &"swing_knife_light"
 
 [resource]
 script = ExtResource("arch")

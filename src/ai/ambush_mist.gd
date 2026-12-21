@@ -24,6 +24,10 @@ var _dying: bool = false
 var _lights: Array[Light3D] = []          # P3-L: every other light near the mist scatters in it less (a torch must not turn the mist orange)
 var _light_e0: Array[float] = []
 var _rescan_s: float = 0.0
+var _clearings: Array[Dictionary] = []    # P3-P: a rising grave thins the mist round it and glows: {volume, light, age, hold, base_density, base_energy}
+
+const CLEARING_FADE_S: float = 0.8
+const CLEARINGS_MAX: int = 2
 
 
 ## A mist under `parent` that follows `p_player`.
@@ -84,6 +88,7 @@ func _physics_process(delta: float) -> void:
 		_volume.rotate_y(tuning.mist_swirl_rad_s * delta)
 	if _ground != null:
 		_ground.rotate_y(-tuning.mist_swirl_rad_s * 0.7 * delta)
+	_tick_clearings(delta)
 	if _rate_per_s != 0.0:
 		strength = move_toward(strength, _target, _rate_per_s * delta)
 		set_strength(strength)
@@ -92,6 +97,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	for c: Dictionary in _clearings:
+		_free_clearing(c)
+	_clearings.clear()
 	_shrink_light(0.0)
 	_scatter_lights(0.0)
 
@@ -122,6 +130,66 @@ func set_strength(s: float) -> void:
 	_scatter_lights(strength)
 
 
+## P3-P: the mist thins in a sphere round `at` (a grave about to open) for `hold_s`, and a faint cold light of the disturbed earth shows
+## what rises in it. The sphere is a FogVolume of negative density (it takes density off the mist and the ground layer; the fog cannot go
+## below nothing), the light does not scatter in the fog (volumetric energy 0): it lights the body, not the air.
+func add_clearing(at: Vector3, radius_m: float, hold_s: float) -> void:
+	if _clearings.size() >= CLEARINGS_MAX:
+		var old: Dictionary = _clearings.pop_front()
+		_free_clearing(old)
+	var mat: FogMaterial = FogMaterial.new()
+	mat.density = 0.0
+	mat.albedo = Color.BLACK
+	mat.emission = Color.BLACK
+	mat.edge_fade = 0.6
+	mat.height_falloff = 0.0
+	var vol: FogVolume = FogVolume.new()
+	vol.name = "Clearing"
+	vol.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	vol.size = Vector3(radius_m * 2.0, radius_m * 1.6, radius_m * 2.0)
+	vol.material = mat
+	get_parent().add_child(vol)
+	vol.global_position = at + Vector3.UP * (radius_m * 0.8 - 0.4)
+	var lamp: OmniLight3D = OmniLight3D.new()
+	lamp.name = "GraveGlow"
+	lamp.light_color = tuning.rise_glow_color
+	lamp.light_energy = 0.0
+	lamp.omni_range = tuning.rise_glow_range_m
+	lamp.light_volumetric_fog_energy = 0.0
+	lamp.shadow_enabled = false
+	get_parent().add_child(lamp)
+	lamp.global_position = at + Vector3.UP * 0.6
+	_clearings.append({"volume": vol, "light": lamp, "age": 0.0, "hold": hold_s})
+
+
+func _tick_clearings(delta: float) -> void:
+	for i: int in range(_clearings.size() - 1, -1, -1):
+		var c: Dictionary = _clearings[i]
+		var age: float = c["age"]
+		age += delta
+		c["age"] = age
+		var hold: float = c["hold"]
+		var fade: float = minf(age / CLEARING_FADE_S, 1.0) * clampf((hold + CLEARING_FADE_S - age) / CLEARING_FADE_S, 0.0, 1.0)
+		var vol: FogVolume = c["volume"]
+		var lamp: OmniLight3D = c["light"]
+		if not is_instance_valid(vol) or not is_instance_valid(lamp) or age >= hold + CLEARING_FADE_S:
+			_free_clearing(c)
+			_clearings.remove_at(i)
+			continue
+		var mat: FogMaterial = vol.material as FogMaterial
+		mat.density = -tuning.mist_density * density_scale * tuning.rise_clear_k * strength * fade
+		lamp.light_energy = tuning.rise_glow_energy * fade
+
+
+func _free_clearing(c: Dictionary) -> void:
+	var vol: FogVolume = c["volume"]
+	var lamp: OmniLight3D = c["light"]
+	if is_instance_valid(vol):
+		vol.queue_free()
+	if is_instance_valid(lamp):
+		lamp.queue_free()
+
+
 ## The thickness follows `s` over `seconds` (the director calls this once at the start of the mist phase).
 func thicken_to(s: float, seconds: float) -> void:
 	_target = clampf(s, 0.0, 1.0)
@@ -136,13 +204,13 @@ func thin_out(seconds: float) -> void:
 	_dying = true
 
 
-## How far the player sees in it, in metres: 45 m clear; in the mist the distance where a white pillar falls to 5% contrast, ln(20) over the
-## extinction (density x strength x `mist_extinction_k`, the k fitted to the timelapse --visibility=1 --mist=1 probe: 7.7 m measured at full).
+## How far the player sees in it, in metres: 45 m clear; in the mist the distance where a man-shape has lost three quarters of its contrast,
+## ln(4) over the extinction (density x strength x `mist_extinction_k`). P3-P: checked against the image, not the formula alone: tools/capture/mist_posts.
 func visibility_m() -> float:
 	var sigma: float = tuning.mist_extinction_k * tuning.mist_density * density_scale * strength
 	if sigma <= 0.0001:
 		return 45.0
-	return minf(45.0, log(20.0) / sigma)
+	return minf(45.0, log(4.0) / sigma)
 
 
 ## Thick = it closes the view to the 6 to 8 m of the tuning (and has come all the way in).

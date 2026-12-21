@@ -427,7 +427,7 @@ Verified in a prototype. Each character is one mesh with one surface:
 - `assets/library` holds the two files `mannequin-animations` once (not the `-root-motion` versions). `tools/import/anim_library.gd` saves them as one shared `AnimationLibrary` resource with a marker track for footsteps and hit windows.
 - Every humanoid uses an `AnimationTree` with the same graph: locomotion blend, upper-body layer, full-body one-shots, additive hit reactions.
 - **Hit reactions are additive and directional:** a flinch is an additive upper-body layer plus a spring lean of spine and pelvis away from `HitInfo.direction`, scaled by weight and body part, so an attack in progress keeps playing under it. Full-body clips (stagger, knockdown) only for poise breaks.
-- **Crossfades per transition**, not one fixed time: into a hit reaction ≈ 0.05 s, between locomotion clips ≈ 0.25 s, the rest 0.15 s; numbers in `motion_rules.tres`. One-shots start at a random phase offset and ±8 % speed in crowds.
+- **Crossfades per transition**, not one fixed time: into the additive flinch ≈ 0.05 s, into a full-body stagger or knock-down (poise break) ≈ 0.25 s, into idle, walk, run and the stances (block, cower, kneel) ≈ 0.30 s, the rest 0.15 s; numbers in `motion_rules.tres` (AN-5 measured the longer two against the no-pop test; they change the look only, the brain keeps the timing). One-shots start at a random phase offset and ±8 % speed in crowds.
 - Foot IK runs within 15 m only. Hand IK runs when a two-handed weapon or lantern is held.
 - Death is a 0.15 s blend from animation to ragdoll.
 - **Motion checks** (art-direction.md §5.6) run in `python tools/gd.py check`: `tools/validate/content_check.gd` lints every `MoveDef` and `AttackDef` (windup limits, timing curve shape, tip arc, peak tip speed in the active window, chain continuity, start cue); `tests/integration/player/test_motion_no_pops.gd` samples every player and NPC transition at 60 Hz; `test_motion_camera_budget.gd` checks camera rotation limits and settings scaling; `test_motion_crowd_desync.gd` checks phase offsets.
@@ -662,10 +662,11 @@ Every entry in a manifest has a `source`:
 | `library` | Path, commit |
 | `made` | Script and recipe, or the `.blend` in `content_src/models/` |
 | `web_cc0` (CC0 or public domain) | Page address, author, licence wording, date read, SHA-256 of the file |
+| `web_cc_by` (CC BY 4.0 or 3.0; never NC, ND or SA) | Page address, author, licence wording, credit line, date read, purpose; the asset is in the library as a CC BY pack |
 | `ofl_font` | Page address, path of its `OFL.txt` |
 | `tripo_paid` | Source picture and where it came from, settings, route (`studio_mcp` or `api`), task ID, date, cost in credits, `.blend` after rework |
 
-`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain. The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
+`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
 
 `content_src/models/` holds `.blend` files and contains a `.gdignore`, so that Godot does not try to import them.
 

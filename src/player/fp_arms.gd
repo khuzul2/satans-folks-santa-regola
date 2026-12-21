@@ -1,16 +1,16 @@
 class_name FpArms
 extends Node3D
-## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5, P2-F): a labourer's forearms and hands
-## (MakeHuman base mesh, CC0) with a wool sleeve ending mid-forearm, skinned to the 65-bone library skeleton, in T-pose. Two-bone IK
-## places each arm so that the palm sits on a grip; the fingers curl round the handle.
+## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5, P3-R): an artist's model (fingerless aged leather gloves,
+## bare fingers, a long creased wool sleeve; "First Person arms" by DJMaesen, CC BY 4.0, see CREDITS.md) rescaled and re-bone-named by
+## tools/forge/forge_fp_arms_artist.py. Its rest pose is the artist's own (arms forward, palms down). Two-bone IK places each arm so that the palm
+## sits on a grip; the fingers curl round the handle.
 ## All maths run in skeleton space, so the viewmodel scale and the node's own movement cancel out.
-## The hand vertices of the file are pre-divided by hand_scale (tools/forge/forge_fp_hands.py): the hand bone is scaled by hand_scale in
-## game and the mesh then has exactly its designed shape. Change CombatFeel.hand_scale and the forge's HAND_SCALE together.
+## The forge builds the hand at its final size: CombatFeel.hand_scale is 1.0 (the bone scale is kept for tests and tuning, and is not pre-divided).
 
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-const FINGER_WEIGHT: Array[float] = [0.26, 0.40, 0.34]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
+const FINGER_WEIGHT: Array[float] = [0.31, 0.38, 0.31]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
 const THUMB_WEIGHT: Array[float] = [0.10, 0.42, 0.48]     # the thumb's base joint turns the whole thumb: most of the curl is in its two joints, so that the tip wraps and does not stand up
 ## A little fan and a little difference in curl between the fingers: parallel, equally curled fingers read as a mannequin. Index, middle, ring, little.
 const FINGER_SPLAY: Array[float] = [-0.03, 0.0, 0.03, 0.07]       # radians about the palm normal at the knuckle
@@ -44,18 +44,16 @@ class ArmSide:
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
-const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)               # P3-O: the hands are worn leather work gloves: the painted set carries the colour
+const SKIN_TINT: Color = Color(0.68, 0.68, 0.68)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim()
-const SKIN_ROUGHNESS: float = 1.0                      # times the painted roughness map (about 0.74): a mean of about 0.55
+const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 0.5                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
-const WOOL_TINT: Color = Color(0.34, 0.32, 0.31)        # P3-O: dark grey-umber wool (it read orange at night under the lantern), art-direction.md 5.5
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
-const SURFACE_SKIN: int = 0
-const SURFACE_SLEEVE: int = 1
+const SURFACE: int = 0                                  # the artist's mesh is one surface: gloves, skin and sleeve share one UV sheet
 
 var skeleton: Skeleton3D
 var mesh: MeshInstance3D
@@ -82,8 +80,7 @@ func setup(c: CombatFeel) -> void:
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.layers = LAYER_MASK
 		mesh.extra_cull_margin = 4.0
-		mesh.set_surface_override_material(SURFACE_SKIN, _skin_material())
-		mesh.set_surface_override_material(SURFACE_SLEEVE, _sleeve_material())
+		mesh.set_surface_override_material(SURFACE, _skin_material())
 	for s: StringName in SIDES:
 		sides[s] = _build_side(s)
 		sleeves[s] = []
@@ -103,29 +100,15 @@ func place() -> void:
 	position = feel.shoulder_mid - rot * (_shoulder_mid_skel * feel.arms_scale)
 
 
-## master_skin on the painted skin set of the forge: albedo, normal, roughness, occlusion (forge_fp_hands.py, fp_hands_paint.py).
+## master_skin on the graded map set of the forge: albedo, normal, roughness, occlusion (forge_fp_arms_artist.py, fp_arms_grade.py).
 func _skin_material() -> ShaderMaterial:
 	return SkinMaterial.make({
-		"tint": SKIN_TINT, "saturation": 1.0, "roughness": SKIN_ROUGHNESS, "sss_strength": 0.0, "specular": 0.2, "normal_scale": 0.8,
+		"tint": SKIN_TINT, "saturation": 1.0, "roughness": SKIN_ROUGHNESS, "sss_strength": 0.0, "specular": 0.05, "normal_scale": 0.8,
 		"albedo_tex": load(SKIN_DIR + "fp_skin_albedo.png") as Texture2D,
 		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
 		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,
 		"ao_tex": load(SKIN_DIR + "fp_skin_ao.png") as Texture2D,
 	})
-
-
-## The sleeve of the mesh wears the project's wool set through its UVs (one tile is 0.09 skeleton metres).
-func _sleeve_material() -> ShaderMaterial:
-	var m: ShaderMaterial = _wool(WOOL_TINT)
-	m.set_shader_parameter(&"use_triplanar", false)
-	m.set_shader_parameter(&"triplanar_object_space", false)
-	m.set_shader_parameter(&"normal_scale", 1.4)                   # a weave seen from ten centimetres: worn wool with a visible grain
-	m.set_shader_parameter(&"macro_variation", 0.3)
-	m.set_shader_parameter(&"saturation", 0.45)                      # P3-G: the project wool is a desaturated slate: by day the sleeve read as grey cloth; undyed wool is brown
-	m.set_shader_parameter(&"grime_amount", 0.35)
-	m.set_shader_parameter(&"specular", 0.0)
-	m.set_shader_parameter(&"roughness_min", 1.0)
-	return m
 
 
 ## P3-O: undyed linen of the bandage (the wrap and the roll): the project's wool, light, with a low gain so that it reads dim at night.
@@ -200,7 +183,7 @@ func _build_side(s: StringName) -> ArmSide:
 	a.rest_hand = skeleton.get_bone_global_rest(a.hand)
 	a.upper_len = (a.rest_lower.origin - a.rest_upper.origin).length()
 	a.lower_len = (a.rest_hand.origin - a.rest_lower.origin).length()
-	var apex: Vector3 = Vector3(0.0, 0.0, -1.0)   # the elbow of a T-posed arm would bend towards -Z
+	var apex: Vector3 = Vector3.DOWN   # the artist's arms point forward and down in the rest pose: the elbow's point lies below the line shoulder-wrist
 	a.upper_frame_rest = _ortho(a.rest_lower.origin - a.rest_upper.origin, apex)
 	a.lower_frame_rest = _ortho(a.rest_hand.origin - a.rest_lower.origin, apex)
 	for f: String in FINGERS:
@@ -235,7 +218,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 		g_raw = a.last_handle if a.last_handle.length() > 0.5 else a.hand_frame_rest.z
 	var g_d: Vector3 = g_raw.normalized()
 	a.last_handle = g_d
-	var hs: float = feel.hand_scale                  # the library hand is drawn larger than life (0.26 m at the arm scale): this brings it to a real 0.19 m
+	var hs: float = feel.hand_scale                  # 1.0: the forged hand is built at its final size
 	var shoulder: Vector3 = a.rest_upper.origin
 	var approach: Vector3 = grip_s - shoulder
 	var x_d: Vector3 = approach - g_d * approach.dot(g_d)
@@ -271,7 +254,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var hand_basis: Basis = Basis(x_d, p_d, g_d) * a.hand_frame_rest.inverse() * a.rest_hand.basis
 	# P3-K: a hand closed on a haft is rolled a long way about the forearm axis against the forearm bone (up to 150 degrees): the skin between them
 	# was twisted into spikes. The forearm takes FOREARM_ROLL_SHARE of that roll (it turns about its own axis: the elbow does not move), the
-	# skin's twist ramp at the wrist (forge_fp_hands.py) takes the rest.
+	# skin's twist ramp at the wrist (forge_fp_arms_artist.py: the artist's skin weights) takes the rest.
 	var roll_world: Basis = (hand_basis * a.rest_hand.basis.inverse()) * (lower_tf.basis * a.rest_lower.basis.inverse()).inverse()
 	var q_roll: Quaternion = roll_world.get_rotation_quaternion()
 	var twist: float = 2.0 * atan2(Vector3(q_roll.x, q_roll.y, q_roll.z).dot(a_l), q_roll.w)

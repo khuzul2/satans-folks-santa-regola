@@ -41,7 +41,7 @@ func _build_scene() -> void:
 	_step(30)
 	for key: String in args.keys():
 		if key.begins_with("skin."):                      # a look-dev override of the skin material: --skin.tint=0.5,0.5,0.5 --skin.roughness=0.8
-			var mat: ShaderMaterial = _player.combat.rig.arms.mesh.get_surface_override_material(FpArms.SURFACE_SKIN) as ShaderMaterial
+			var mat: ShaderMaterial = _player.combat.rig.arms.mesh.get_surface_override_material(FpArms.SURFACE) as ShaderMaterial
 			var parts: PackedStringArray = arg(key).split(",", false)
 			if parts.size() == 3:
 				mat.set_shader_parameter(StringName(key.substr(5)), Color(parts[0].to_float(), parts[1].to_float(), parts[2].to_float()))

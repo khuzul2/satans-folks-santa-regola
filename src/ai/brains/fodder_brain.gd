@@ -87,6 +87,7 @@ func _tick_windup(delta: float) -> void:
 	var t: Node3D = _target()
 	if t != null and state_time < plan.windup * arch.windup_track_frac:
 		actor.turn_toward(t.global_position, delta, arch.windup_track_rate)
+	_drive_windup_clip(delta)
 	if state_time >= plan.windup:
 		_enter(S.ACTIVE)
 

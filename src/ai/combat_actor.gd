@@ -21,6 +21,8 @@ const DETECTION_PATH: String = "res://content/rules/detection.tres"
 const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const MIN_FLINCH_DAMAGE: float = 1.0
+const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel"]    # long crossfades into these (fade_locomotion_s)
+const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
 const HEAD_BONE: StringName = &"Head"
@@ -288,6 +290,17 @@ func _build_animator() -> void:
 		wanted.append(archetype.unarmed_attack.clip)
 	animator = ActorAnimator.new(self, root, library, wanted, archetype.clip_library)
 	animator.tree.mixer_applied.connect(_on_pose_applied)      # P3-Q: the pose of this frame is checked against the camera before it is drawn
+	var loco: Array[StringName] = []
+	for logical: StringName in LOCOMOTION_LOGICAL:
+		if archetype.clips.has(logical):
+			loco.append(archetype.clips[logical])
+	var reactions: Array[StringName] = []
+	for logical: StringName in REACTION_LOGICAL:
+		if archetype.clips.has(logical):
+			reactions.append(archetype.clips[logical])
+	animator.set_roles(loco, reactions)
+	if archetype.clips.has(&"flinch"):
+		animator.set_flinch_clip(archetype.clips[&"flinch"])
 
 
 func _mount_weapon() -> void:
@@ -930,10 +943,26 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 			disarm(info.direction)
 		Enums.Reaction.GUARD_BREAK:
 			_shield_break()
+	if result.damage_dealt >= MIN_FLINCH_DAMAGE:
+		_react_to_blow(info, result)
 	if body == Body.LIVE and result.damage_dealt >= MIN_FLINCH_DAMAGE:
 		_pain_cue()
 		brain.on_flinch(info, result)
 	damaged.emit(info, result)
+
+
+## The body takes the blow (AN-5, art-direction.md 5.6): it leans away from it, by its weight and the part hit (the lean also rides on a
+## stagger or a knock-down). A flinch (the additive upper-body layer) only plays on a body that is up: whatever it is doing, an attack in
+## progress included, goes on underneath. Full-body clips are for the poise breaks (apply_stagger, knock_down).
+func _react_to_blow(info: HitInfo, result: HitResult) -> void:
+	if animator == null or body == Body.DEAD:
+		return
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	var strength: float = hr.strength_of(result.damage_dealt if result.damage_dealt > 0.0 else info.damage, info.stagger, info.kind)
+	var dir: Vector3 = info.direction
+	if dir.length() < 0.01 and info.attacker_id == &"player" and target() != null:
+		dir = global_position - target().global_position
+	animator.hit(dir, strength, result.part, body == Body.LIVE)
 
 
 func _call_for_help() -> void:
@@ -1281,13 +1310,17 @@ func _get_up_again() -> void:
 
 
 func _start_ragdoll(info: HitInfo) -> void:
-	if animator != null:
-		animator.stop()
 	ragdoll = ActorRagdoll.new()
 	var push: Vector3 = Vector3.UP
 	if info != null and info.direction.length() > 0.01:
 		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
-	ragdoll.start(skeleton, push)
+	var fade: float = ActorAnimator.rules().fade_ragdoll_s
+	if animator != null and fade > 0.0:
+		ragdoll.start(skeleton, push, "spine_03", fade, animator.stop)       # the animation runs on while the bodies take over
+	else:
+		if animator != null:
+			animator.stop()
+		ragdoll.start(skeleton, push)
 
 
 func _register_corpse() -> void:
