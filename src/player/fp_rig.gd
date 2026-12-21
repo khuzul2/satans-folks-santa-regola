@@ -73,6 +73,8 @@ class AimRequest:
 	var pole: Vector3 = Vector3.ZERO
 	var curl: float = 1.0
 
+var _grip_main: GripSpec = null      # P3-T: how the hands take the weapon's handle (WeaponDef.grip)
+var _grip_off: GripSpec = null
 var interpolate_bones: bool = true
 var _req_prev: Array[AimRequest] = []
 var _req_cur: Array[AimRequest] = []
@@ -182,6 +184,8 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_idle_pose = idle
 	pose = idle
 	model = w.model.instantiate() as Node3D
+	_grip_main = GripSpec.from_array(w.grip, 0)
+	_grip_off = GripSpec.from_array(w.grip, 1)
 	anchor.add_child(model)
 	grip_main = model.get_node_or_null("grip_main") as Node3D
 	grip_off = model.get_node_or_null("grip_off") as Node3D
@@ -213,6 +217,8 @@ func unequip() -> void:
 		model.queue_free()
 	model = null
 	weapon = null
+	_grip_main = null
+	_grip_off = null
 	grip_main = null
 	grip_off = null
 	sweep = null
@@ -589,6 +595,8 @@ func _pole_world(s: StringName) -> Vector3:
 func _aim_arms() -> void:
 	var string_hand: bool = weapon != null and weapon.id == &"wpn_bow" and weapon.move_ids.is_empty()
 	arms.sides[OFF_HAND].curl_mult = feel.string_hand_curl if string_hand else PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])
+	arms.set_grip(DEFAULT_HAND, _grip_main if weapon != null else null)
+	arms.set_grip(OFF_HAND, null)
 	var tip_dir: Vector3 = anchor.global_transform.basis.y
 	var main_pos: Vector3 = anchor.global_position
 	var main_dir: Vector3 = tip_dir
@@ -602,6 +610,8 @@ func _aim_arms() -> void:
 			off_dir = -anchor.global_transform.basis.z       # the left fist closes round the fore-end, which runs along the bolt
 			if crank_w > 0.0:                                 # the winding handle turns on an axle across the stock
 				off_dir = off_dir.lerp(anchor.global_transform.basis.x, crank_w).normalized()
+		if not string_hand and crank_w < 0.5:
+			arms.set_grip(OFF_HAND, _grip_off)
 		_aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:

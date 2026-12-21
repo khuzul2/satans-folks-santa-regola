@@ -9,6 +9,19 @@ const MOVES_DIR: String = "res://content/moves/"
 const WEAPONS_DIR: String = "res://content/weapons/"
 const HELD: String = "res://assets/forged/held/"
 
+## P3-T: how the hands take each handle, WeaponDef.grip (see GripSpec): [radius, slide, side, depth, roll_deg, skew_deg] (world metres, degrees) for the right hand,
+## then six more for the off hand of a two-handed weapon. Also read by build_ranged_content.gd. Tuned with tests/integration/combat/test_fp_grip_wrap.gd.
+const GRIPS: Dictionary[String, Array] = {
+	"knife": [0.0150, 0.0, 0.0, 0.004, -45.0, 0.0],
+	"pitchfork": [0.0195, 0.0, 0.0, 0.008, 0.0, 0.0, 0.0195, 0.0, 0.0, 0.008, 0.0, 0.0],
+	"club": [0.0260, 0.0, 0.005, 0.010, -60.0, 0.0],
+	"handaxe": [0.0165, 0.0, 0.0, 0.004, -45.0, 0.0],
+	"sword": [0.0188, 0.0, 0.0, 0.004, -45.0, 0.0],
+	"bow": [0.0215, 0.0, 0.0, 0.008, -45.0, 0.0],
+	"crossbow": [0.0300, 0.0, 0.005, 0.008, 0.0, 0.0, 0.0300, 0.0, 0.005, 0.008, 0.0, 0.0],
+	"throwing_knife": [0.0115, 0.0, -0.005, 0.0, -45.0, 0.0],
+}
+
 # Poses are [x, y, z, pitch_deg, yaw_deg, roll_deg]: metres from the camera (right, up, forward is -z), then the weapon
 # turned about X (negative tips the blade forward), Y and Z (positive tips it to the left).
 # Keys: idle, cock (end of windup), mid (middle of the active part), end (end of the active part), then idle again.
@@ -164,6 +177,7 @@ func _ready() -> void:
 			count += 1
 		_write_weapon(key, style, ids)
 		_write_profile(key, style)
+	_write_ranged_grips()
 	_write_feel()
 	print("[BUILD] done moves=%d" % count)
 	get_tree().quit(0)
@@ -370,6 +384,17 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 	return mv
 
 
+## P3-T: the bow, the crossbow and the throwing knife are written by build_ranged_content.gd (stale: later tuned by hand in the .tres); their grips are set here
+## on the files as they are.
+func _write_ranged_grips() -> void:
+	for key: String in ["bow", "crossbow", "throwing_knife"]:
+		var path: String = WEAPONS_DIR + "wpn_%s.tres" % key
+		var w: WeaponDef = load(path) as WeaponDef
+		w.grip = PackedFloat32Array(GRIPS[key] as Array)
+		var err: Error = ResourceSaver.save(w, path)
+		print("[BUILD] grip %s -> %s" % [key, error_string(err)])
+
+
 func _write_weapon(key: String, style: Dictionary, move_ids: Array[StringName]) -> void:
 	var w: WeaponDef = WeaponDef.new()
 	w.id = StringName("wpn_" + key)
@@ -387,6 +412,7 @@ func _write_weapon(key: String, style: Dictionary, move_ids: Array[StringName]) 
 		var ri: Array = style["rig_idle"]
 		w.idle_pose = PackedFloat32Array([_f(ri[0]), _f(ri[1]), _f(ri[2]), _f(ri[3]), _f(ri[4]), _f(ri[5])])
 	w.model = load(HELD + _s(style["model"]) + ".glb") as PackedScene
+	w.grip = PackedFloat32Array(GRIPS[key] as Array)
 	var err: Error = ResourceSaver.save(w, WEAPONS_DIR + "%s.tres" % w.id)
 	print("[BUILD] weapon %s -> %s" % [w.id, error_string(err)])
 

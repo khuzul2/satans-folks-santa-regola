@@ -86,6 +86,8 @@ extends Resource
 @export var finger_curl_mult: PackedFloat32Array = PackedFloat32Array([1.12, 0.9, 0.78, 0.6, 1.0])   # P3-K: share of the full curl per finger (index, middle, ring, little, thumb): so that the tips rest on the handle and do not pass through it
 @export var thumb_curl_rad: float = -2.0
 @export var thumb_axis_mix: float = 1.0           # P3-K: 0 = the thumb curls about the handle (a thumb along the handle only rolls); 1 = about the forearm axis, so that it folds across the palm onto the handle
+@export var finger_radius_m: float = 0.0010       # P3-T: half the thickness of a finger of the forged hand (skeleton metres): the fingers close until a joint is this far from the handle's surface
+@export var thumb_radius_m: float = 0.0085        # P3-T: half the thickness of the thumb's end (skeleton metres): it lies this far above a finger
 @export var thumb_swing_rad: float = -0.3          # the thumb first swings across the palm about its normal, then curls: it folds against the handle, not out sideways (P2-F)
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)

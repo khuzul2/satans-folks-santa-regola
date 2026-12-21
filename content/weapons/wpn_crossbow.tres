@@ -16,3 +16,5 @@ tags = 4
 model = ExtResource("1_lo108")
 tier = 2
 ammo_item = &"itm_bolt"
+idle_pose = PackedFloat32Array()
+grip = PackedFloat32Array(0.03, 0, 0.005, 0.008, 0, 0, 0.03, 0, 0.005, 0.008, 0, 0)
