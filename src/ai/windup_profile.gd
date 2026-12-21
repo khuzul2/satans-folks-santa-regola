@@ -53,7 +53,7 @@ func clip_time(t: float) -> float:
 		return 0.0
 	var top: float = apex_s - creep_s
 	if t < ease_s:
-		return top * sin(PI * 0.5 * t / ease_s)
+		return top * 0.5 * (1.0 - cos(PI * t / ease_s))      # slow out of the guard, slow into the apex
 	var u: float = t - ease_s
 	if u < hold_s:
 		return top + creep_s * u / hold_s

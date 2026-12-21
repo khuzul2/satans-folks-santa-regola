@@ -37,9 +37,11 @@ func test_it_never_runs_backwards_and_holds_at_the_apex() -> void:
 func test_it_eases_in_and_strikes_fast() -> void:
 	for s: Vector3 in SHAPES:
 		var p: WindupProfile = WindupProfile.build(s.x, s.y, s.z, _rules())
+		var mid: float = p.speed_at(p.ease_s * 0.5, 0.016)
 		var start: float = p.speed_at(0.0, 0.016)
 		var near_top: float = p.speed_at(p.ease_s - 0.02, 0.016)
-		assert_true(near_top < start * 0.3, "slow in: %.2f at the top against %.2f at the start" % [near_top, start])
+		assert_true(near_top < mid * 0.3, "slow in: %.2f at the top against %.2f midway" % [near_top, mid])
+		assert_true(start < mid * 0.3, "slow out of the guard: %.2f at the start against %.2f midway" % [start, mid])
 		var strike: float = p.speed_at(p.ease_s + p.hold_s + 0.001, 0.016)
 		assert_true(strike >= 1.0 - 0.001, "the strike is not slower than the clip: %.2f" % strike)
 

@@ -17,21 +17,17 @@ func test_a_watchman_eases_into_the_top_of_its_windup_holds_and_strikes() -> voi
 		guard += 1
 	var plan: Brain.Plan = a.brain.plan
 	assert_not_null(plan.profile, "the windup has a profile")
+	var peak_i: int = 0
+	for i: int in range(speeds.size()):
+		if speeds[i] > speeds[peak_i]:
+			peak_i = i
 	var slow: int = 0
 	var longest: int = 0
-	var peak_before: float = 0.0
-	var first_slow: int = -1
-	for i: int in range(speeds.size()):
-		if speeds[i] < 0.2:
-			slow += 1
-			if first_slow < 0:
-				first_slow = i
-			longest = maxi(longest, slow)
-		else:
-			slow = 0
-			if first_slow < 0:
-				peak_before = maxf(peak_before, speeds[i])
+	for i: int in range(peak_i, speeds.size()):
+		slow = slow + 1 if speeds[i] < 0.2 else 0
+		longest = maxi(longest, slow)
 	assert_true(float(longest) * DT >= rules.enemy_hold_min_s - 2.0 * DT, "held at the apex for %.3f s" % (float(longest) * DT))
-	assert_true(peak_before > 0.5, "it came in at %.2fx before slowing" % peak_before)
+	assert_true(speeds[peak_i] > 0.5, "it eased in with a peak of %.2fx" % speeds[peak_i])
+	assert_true(speeds[0] < speeds[peak_i] * 0.3, "slow out of the guard (%.2fx)" % speeds[0])
 	assert_true(speeds[speeds.size() - 1] >= 1.0 - 0.01, "and struck at %.2fx of the clip" % speeds[speeds.size() - 1])
 	assert_true(float(speeds.size()) * DT >= rules.enemy_windup_min_s - 2.0 * DT, "the windup lasted %.2f s" % (float(speeds.size()) * DT))
