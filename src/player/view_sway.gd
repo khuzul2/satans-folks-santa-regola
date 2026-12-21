@@ -42,7 +42,8 @@ func tick(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float, 
 	var moving: float = clampf(ground_speed / maxf(walk_speed, 0.1), 0.0, 1.6) if grounded else 0.0
 	_bob = lerpf(_bob, moving, 1.0 - exp(-8.0 * delta))
 	_phase += delta * feel.bob_hz_per_ms * ground_speed if grounded else 0.0
-	var bob: Vector3 = Vector3(sin(PI * _phase) * feel.bob_x_m, -absf(sin(PI * _phase)) * feel.bob_y_m, 0.0) * _bob
+	# P3-K: the dip is sin squared, not |sin|: the absolute value has a cusp at every footfall (the wrist's speed flipped sign there: it showed as a snap at 60 fps)
+	var bob: Vector3 = Vector3(sin(PI * _phase) * feel.bob_x_m, -sin(PI * _phase) * sin(PI * _phase) * feel.bob_y_m, 0.0) * _bob
 	var breathe: float = sin(_clock * TAU * feel.breathe_hz) * feel.breathe_m
 	# Recoil spring, semi-implicit.
 	_rc_vel += (-feel.recoil_stiffness * _rc_pos - feel.recoil_damping * _rc_vel) * delta

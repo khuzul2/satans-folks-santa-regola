@@ -276,9 +276,9 @@ def build_bandage_roll(p: dict) -> tuple[fc.Builder, dict]:
     """A roll of cloth on its side (axis along X), a loose tail, a stained turn. Origin at the centre of the roll."""
     b = fc.Builder()
     r, wd = p["radius"], p["width"]
-    b.cylinder("bandage", r, r, wd, (0, 0, 0), axis="x", segments=10)
-    b.cylinder("stain", r * 1.015, r * 1.015, wd * 0.18, (wd * 0.28, 0, 0), axis="x", segments=10)
-    b.cylinder("cloth", r * 0.28, r * 0.28, wd * 1.02, (0, 0, 0), axis="x", segments=6)   # rolled-up core shows at the ends
+    b.cylinder("bandage", r, r, wd, (0, 0, 0), axis="x", segments=28)
+    b.cylinder("stain", r * 1.015, r * 1.015, wd * 0.18, (wd * 0.28, 0, 0), axis="x", segments=28)
+    b.cylinder("cloth", r * 0.28, r * 0.28, wd * 1.02, (0, 0, 0), axis="x", segments=12)   # rolled-up core shows at the ends
     t = p["tail"]
     b.quad("bandage", (-wd / 2, -r, 0.0), (wd / 2, -r, 0.0), (wd / 2, -r - t * 0.7, -r * 0.85), (-wd / 2, -r - t * 0.7, -r * 0.85))
     b.quad("bandage", (-wd / 2, -r - t * 0.7, -r * 0.85), (wd / 2, -r - t * 0.7, -r * 0.85), (wd / 2, -r - t, -r * 0.93), (-wd / 2, -r - t, -r * 0.93))

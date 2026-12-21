@@ -32,7 +32,8 @@ extends Resource
 @export var bow_hold_free_s: float = 1.0          # the draw is free for this long, then it drains (game-design.md 8.2)
 @export var bow_drain_per_s: float = 6.0
 @export var bow_release_s: float = 0.32           # the string comes home, the hand relaxes
-@export var bow_draw_len_m: float = 0.42          # how far the string is pulled
+@export var bow_draw_len_m: float = 0.17          # how far the string is pulled (P3-K: was 0.42, which put the string hand at the camera: it was drawn as a huge claw; the string hand stays 0.3 m or more from the eye)
+@export var bow_draw_side_m: float = 0.07         # P3-K: the string hand also draws out to the right (the bow's own x), so that it is not at the camera
 @export var bow_noise_m: float = 5.0              # "Quiet"
 @export var bow_stagger: float = 25.0
 @export var bow_severity: int = 2

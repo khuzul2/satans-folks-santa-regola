@@ -5,6 +5,12 @@ knee 0.54. Hands at rest (T-pose) are at |x| 0.77, z about 1.43. Colour keys of 
 """
 from __future__ import annotations
 
+def dim(hexs: str, k: float) -> str:
+    """A colour darkened by k (P3-M: the revived and the thralls must read as night shapes, albedo below 0.35)."""
+    h = hexs.lstrip("#")
+    return "#" + "".join("%02X" % int(int(h[i:i + 2], 16) * k) for i in (0, 2, 4))
+
+
 SKIN_SORE = "#8A8F5A"
 LINEN = "#A59F8B"
 
@@ -12,13 +18,14 @@ LINEN = "#A59F8B"
 BRIGAND = [
     ("en_brigand", None, {
         "role": "P3-E night-ambush body: a Brigand of the rival village, the hooded raider. Indigo hood and a long dark cape, ochre scarf over the face, one leather pauldron, a crossed strap, a lit torch in the left hand, oiled leather jerkin, mud to the knees.",
-        "flame": True,
-        "colours": {"wood": "#3E2E1C", "leather": "#3A2A1B", "cloak": "#232C38"},
+        "flame": None,                       # P3-M: the torch is the mounted one (CombatActor: stick, flame particles, OmniLight), not a baked orange blob
+        "colours": {"wood": "#3E2E1C", "leather": "#3A2A1B", "cloak": "#232C38", "hatc": "#2A2A2E", "shieldw": "#4A3A26", "shieldr": "#5A5E62"},
         "pieces": [
-            {"type": "cloak", "key": "cloak", "hem_z": 0.50, "span_deg": 250, "off_top": 0.035, "off_hem": 0.14, "rag": 0.07, "size": "xl", "seed": 3},
-            {"type": "pauldron", "key": "leather", "side": "l", "r": [0.14, 0.12, 0.065], "size": "s"},
+            {"type": "cloak", "key": "cloak", "hem_z": 0.50, "span_deg": 250, "off_top": 0.035, "off_hem": 0.14, "rag": 0.07, "size": "l", "seed": 3},
+            {"type": "hat", "key": "hatc", "brim_m": 0.17, "crown_m": 0.07, "size": "m"},
+            {"type": "shield", "key": "shieldw", "rim_key": "shieldr", "side": "l", "r_m": 0.21, "size": "m"},
+            {"type": "pauldron", "key": "leather", "side": "r", "r": [0.14, 0.12, 0.065], "size": "s"},
             {"type": "band", "key": "belt", "z": 1.30, "tilt_m": 0.30, "w": 0.06, "size": "s"},
-            {"type": "torch", "key": "wood", "side": "l", "size": "s"},
         ],
     }),
     ("en_brigand_b", "en_brigand", {
@@ -32,6 +39,7 @@ BRIGAND = [
             {"type": "pauldron", "key": "iron", "side": "l", "r": [0.19, 0.15, 0.085], "roll_deg": -30, "spike": True, "spike_key": "iron_dark", "size": "m"},
             {"type": "pauldron", "key": "leather", "side": "r", "r": [0.12, 0.10, 0.055], "size": "s"},
             {"type": "axe", "key": "wood", "blade_key": "iron", "at": [0.0, 0.17, 1.10], "dir": [0.55, 0.0, 1.0], "len_m": 0.95, "size": "s"},
+            {"type": "shield", "key": "wood", "rim_key": "iron", "side": "l", "r_m": 0.20, "size": "m"},
         ],
     }),
     ("en_brigand_c", "en_brigand", {
@@ -49,14 +57,15 @@ BRIGAND = [
     ("en_elite_brigand", "en_brigand", {
         "role": "P3-E elite: the Brigand captain. A crested iron helm with a nasal, a long blood-dark cloak, spiked pauldrons, breast and back plates, a beard, a fine red-dyed sleeve.",
         "seed": 79, "flame": None, "mask": None, 
-        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hair": "#2B2520"},
+        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "tabard": "#6A2420", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "tunic": {"hem_z": 0.68},
         "pieces": [
-            {"type": "helm", "key": "iron", "brim_m": 0.0, "crown_m": 0.06, "low_u": 0.34, "crest": True, "crest_key": "crest", "size": "m"},
-            {"type": "cloak", "key": "cloak", "hem_z": 0.22, "span_deg": 270, "off_top": 0.04, "off_hem": 0.17, "rag": 0.06, "cols": 20, "rows": 6, "size": "xl", "seed": 8},
-            {"type": "chest", "key": "iron", "back": True, "size": "m"},
-            {"type": "pauldron", "key": "iron_dark", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "m"},
+            {"type": "helm", "key": "iron", "brim_m": 0.085, "crown_m": 0.045, "low_u": 0.30, "nasal": False, "size": "m"},        # a kettle helm: a dome and a wide brim
+            {"type": "cloak", "key": "cloak", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
+            {"type": "tabard", "key": "tabard", "hem_z": 0.40, "flare_m": 0.24, "size": "m"},
+            {"type": "chest", "key": "iron", "back": True, "size": "s"},
+            {"type": "pauldron", "key": "iron_dark", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "r", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron"},
         ],
     }),
@@ -69,6 +78,8 @@ STRUCK = [
     ("en_struck", None, {
         "role": "P3-E night-ambush body: a Struck, the lurcher. Gaunt and hunched, left shoulder high with a great tumour on it, goitre on the neck, right arm too long and bandaged, left shin wound in dirty linen, grey-green skin with weeping sores, rag breeches, bare feet.",
         "colours": {"linen": "#8F8A76", "growth": "#7C8458", "growth2": "#5E3A32"},
+        "deform": {"hunch": {"head_fwd_m": 0.16, "upper_fwd_m": 0.08, "hump_m": 0.06, "head_pitch_deg": 14}},      # P3-M: hunched forward 25 degrees, the clips bend it further
+        "shape": {"stoop_legs": {"knee_fwd_m": 0.08}},
         "tunic": {"skirt_rings": 3, "skirt_cols": 24},
         "rags": {"count": 6},
         "pieces": [
@@ -112,10 +123,10 @@ STRUCK = [
     }),
     ("en_elite_struck", "en_struck", {
         "role": "P3-E elite: the Bloom, a plague lead. Huge and bent, a great swollen arm, tumours on the back and shoulders of yellow and bruise red, bound hands with long fingers, a bald head.",
-        "seed": 29, "armature_scale": 1.10,
-        "colours": {"skin": "#738060", "sleeve": "#738060", "cuff": "#738060", "hose": "#738060", "wrap": "#738060", "shoes": "#738060", "hair": "#738060", "tunic": "#3C3226", "shirt": "#3C3226", "growth": "#B2AA62", "growth2": "#6A2A28", "nail": "#B4A66A"},
-        "shape": {"shoulders": {"width": 1.20, "drop_m": 0.02}, "arm_scale": 1.18},
-        "deform": {"leg_scale": 0.9},
+        "seed": 29, "armature_scale": 1.12,
+        "colours": {"skin": "#738060", "sleeve": "#738060", "cuff": "#738060", "hose": "#738060", "wrap": "#738060", "shoes": "#738060", "hair": "#738060", "tunic": "#3C3226", "shirt": "#3C3226", "growth": "#B2AA62", "growth2": "#6A2A28", "nail": "#B4A66A", "yokew": "#3E2E1C", "chain": "#4A4C4E"},
+        "shape": {"shoulders": {"width": 1.34, "drop_m": 0.02}, "arm_scale": 1.18},
+        "deform": {"leg_scale": 0.9, "hunch": {"head_fwd_m": 0.13, "upper_fwd_m": 0.06, "hump_m": 0.05, "head_pitch_deg": 12}},
         "pieces": [
             {"type": "growths", "key": "growth", "noise": 0.35, "list": [
                 {"at": [0.0, 0.14, 1.34], "r": [0.15, 0.10, 0.13]}, {"at": [0.18, 0.08, 1.50], "r": [0.10, 0.09, 0.09]}, {"at": [-0.19, 0.07, 1.48], "r": [0.09, 0.08, 0.09]},
@@ -124,6 +135,7 @@ STRUCK = [
                 {"at": [0.0, -0.10, 1.40], "r": [0.05, 0.04, 0.05]}, {"at": [-0.14, 0.12, 1.22], "r": [0.06, 0.05, 0.06]}, {"at": [0.37, 0.0, 1.46], "r": [0.06, 0.06, 0.06]},
                 {"at": [-0.40, 0.0, 1.45], "r": [0.05, 0.05, 0.05]}]},
             {"type": "fingers", "key": "nail", "len_m": 0.12},
+            {"type": "yoke", "key": "yokew", "chain_key": "chain", "half_m": 0.40, "hang_z": 0.78, "size": "m"},
         ],
     }),
 ]
@@ -183,12 +195,15 @@ DEMON = [
 # ---------------------------------------------------------------------------------------------------- Revived: dead villagers from the graveyard
 REVIVED = [
     ("en_revived", None, {
-        "role": "P3-E night-ambush body: a Revived, the shrouded dead. Grey-green skin, a burial shroud over the back of the head and shoulders, long loose strips from the arms and hem, linen bands on the forearms, grave soil clinging.",
-        "colours": {"linen": "#B3AD99", "soil": "#3A2C1E"},
+        "role": "P3-E night-ambush body: a Revived, the shrouded dead. Grey-green skin, a ragged burial shroud over the back of the head and shoulders and down to the shins, solid bone and rust splinters hanging from the forearms, linen bands on the forearms, grave soil clinging. P3-M: dark (albedo below 0.35) so it reads as a night shape.",
+        "colours": {"skin": dim("#76858B", 0.60), "sleeve": dim("#76858B", 0.60), "cuff": dim("#76858B", 0.60), "hose": dim("#76858B", 0.60), "wrap": dim("#76858B", 0.60),
+                    "shoes": dim("#76858B", 0.60), "hair": "#2A3438", "tunic": dim("#B3AD99", 0.52), "shirt": dim("#B3AD99", 0.52), "tatter": dim("#A59F8B", 0.50),
+                    "linen": dim("#B3AD99", 0.52), "soil": "#2C2218", "bone": "#7A7260", "rust": "#5A3420"},
         "pieces": [
             {"type": "cowl", "key": "linen", "peak_m": 0.0, "lean_m": 0.0, "open_deg": 110, "fall_m": 0.26, "size": "l"},
-            {"type": "strips", "key": "linen", "width_m": 0.045, "anchors": [
-                {"at": [0.56, 0.0, 1.40], "dir": [0.35, 0.0, -1.0], "count": 3, "len": 0.55, "spread": 0.2}, {"at": [-0.56, 0.0, 1.40], "dir": [-0.35, 0.0, -1.0], "count": 3, "len": 0.55, "spread": 0.2}]},
+            {"type": "cloak", "key": "linen", "hem_z": 0.40, "span_deg": 290, "off_top": 0.035, "off_hem": 0.13, "rag": 0.15, "cols": 12, "rows": 4, "sway": 0.06, "size": "xl", "seed": 11},
+            {"type": "blades", "key": "bone", "alt_key": "rust", "width_m": 0.024, "anchors": [
+                {"at": [0.56, 0.0, 1.40], "dir": [0.35, 0.0, -1.0], "count": 3, "len": 0.50, "spread": 0.25}, {"at": [-0.56, 0.0, 1.40], "dir": [-0.35, 0.0, -1.0], "count": 3, "len": 0.50, "spread": 0.25}], "size": "m"},
             {"type": "bandages", "key": "linen", "list": [
                 {"axis": "x", "side": "l", "p0": 0.50, "p1": 0.64, "steps": 3, "grow": 0.008}, {"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": 0.008}]},
         ],
@@ -196,7 +211,7 @@ REVIVED = [
     ("en_revived_b", "en_revived", {
         "role": "P3-E night-ambush body: a Revived, the wound one. Wrapped from the crown to the knees in a stained winding sheet, a sack-like head tied at the neck, arms bound at the wrists, only the hands and feet bare.",
         "seed": 35, "armature_scale": 1.03,
-        "colours": {"linen": "#A39D88", "rope": "#4A3A28"},
+        "colours": {"linen": dim("#A39D88", 0.52), "rope": "#3A2C1E"},
         "tunic": {"hem_z": 0.62},
         "pieces": [
             {"type": "veil", "key": "linen", "hem_z": 0.30, "grow": [0.0, 0.03, 0.035, 0.07, 0.10, 0.12], "size": "xl"},
@@ -268,24 +283,27 @@ NEW = [
     }),
     ("en_penitent", "en_villager", {
         "role": "P3-E new night enemy: a penitent, a hooded flagellant. Bare back and chest scored with lash marks, a rough grey hair-shirt cowl, a rope belt over a torn skirt, bare feet, a scourge of knotted cords in the right hand.",
-        "seed": 85,
+        "seed": 85, "target_triangles": 2000,
         "colours": {"skin": "#8A6E62", "tunic": "#8A6E62", "shirt": "#8A6E62", "sleeve": "#8A6E62", "cuff": "#8A6E62", "hose": "#3E382F", "wrap": "#3E382F", "shoes": "#8A6E62", "hair": "#2A221C", "belt": "#3A2C1A",
-                    "buckle": "#3A2C1A", "pouch": "#3A2C1A", "cap": "#4A4338", "hairshirt": "#4A4338", "rope": "#6A5A3C", "cord": "#3A2A1C", "handle": "#2E2218"},
+                    "buckle": "#3A2C1A", "pouch": "#3A2C1A", "cap": "#4A4338", "hairshirt": "#4A4338", "rope": "#6A5A3C", "cord": "#4A4C4E", "handle": "#2E2218", "iron": "#4E5052"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
         "tunic": {"hem_z": 0.62, "belt_z": 0.98, "offset_m": 0.004, "blouse_m": 0.0, "sleeve_offset_m": 0.0, "cuff_roll_m": 0.0, "skirt_ragged_m": 0.12, "skirt_key": "hairshirt"},
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
-        "slim": {"torso_x": 0.84, "torso_y": 0.9, "arm": 0.8},
-        "deform": {"hunch": {"head_fwd_m": 0.06, "upper_fwd_m": 0.04, "hump_m": 0.03, "head_pitch_deg": 14}},
+        "slim": {"torso_x": 1.06, "torso_y": 1.06, "arm": 1.0},                    # P3-M: a heavier, broad man (the villagers are lean)
+        "armature_scale": 1.05,
+        "shape": {"shoulders": {"width": 1.14, "drop_m": 0.01}, "belly": {"push_m": 0.07, "z": 1.0}, "arm_scale": 1.1},
+        "head": {"type": "hair", "beard": True},
+        "deform": {"hunch": {"head_fwd_m": 0.10, "upper_fwd_m": 0.06, "hump_m": 0.05, "head_pitch_deg": 14}},
         "paint": {"lashes": {"count": 22}, "dirt": {"colour": "#2B2218", "amount": 0.4, "up_to_z": 0.7}},
         "pieces": [
-            {"type": "cowl", "key": "hairshirt", "peak_m": 0.17, "lean_m": 0.04, "open_deg": 60, "fall_m": 0.26, "size": "l"},
+            {"type": "cowl", "key": "hairshirt", "peak_m": 0.10, "lean_m": 0.04, "open_deg": 60, "fall_m": 0.26, "size": "l"},
             {"type": "rope", "key": "rope", "z": 1.0, "size": "s"},
-            {"type": "whip", "key": "handle", "cord_key": "cord", "side": "r", "len_m": 0.95},
+            {"type": "flail", "key": "handle", "cord_key": "cord", "ball_key": "iron", "side": "r", "haft_m": 0.34, "size": "s"},
         ],
     }),
     ("en_cross_bearer", "en_penitent", {
         "role": "P3-E new night enemy: a cross-bearer, a penitent under a huge rough-hewn cross lashed upright to the back, the foot dragging low, ropes crossing the bare chest, a black cowl.",
-        "seed": 87,
+        "seed": 87, "target_triangles": 2150, "shape": None, "head": {"type": "hair", "beard": None}, "slim": {"torso_x": 0.84, "torso_y": 0.9, "arm": 0.8}, "armature_scale": None,
         "colours": {"hairshirt": "#2E2924", "wood": "#4A3824", "rope": "#6A5A3C", "cord": "#5A4A30"},
         "deform": {"hunch": {"head_fwd_m": 0.12, "upper_fwd_m": 0.09, "hump_m": 0.0, "head_pitch_deg": 10}},
         "pieces": [
@@ -314,7 +332,8 @@ NEW = [
     ("en_thrall", "en_villager", {
         "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a red cord whose ends trail.",
         "seed": 91,
-        "colours": {"skin": "#A59C96", "tunic": "#8E897C", "shirt": "#8E897C", "sleeve": "#8E897C", "cuff": "#8E897C", "hose": "#A59C96", "wrap": "#A59C96", "shoes": "#A59C96", "hair": "#3A322B", "cord": "#6A1E18"},
+        "colours": {"skin": dim("#A59C96", 0.56), "tunic": dim("#8E897C", 0.55), "shirt": dim("#8E897C", 0.55), "sleeve": dim("#8E897C", 0.55), "cuff": dim("#8E897C", 0.55), "hose": dim("#A59C96", 0.56),
+                    "wrap": dim("#A59C96", 0.56), "shoes": dim("#A59C96", 0.56), "hair": "#2A241E", "cord": "#7A2418"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
         "tunic": {"hem_z": 0.30, "belt_z": 1.0, "offset_m": 0.03, "blouse_m": 0.05, "skirt_ragged_m": 0.08, "skirt_flare_m": 0.04},
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
@@ -324,6 +343,8 @@ NEW = [
         "shape": {"shoulders": {"width": 0.96, "drop_m": 0.04}},
         "paint": {"hollows": {"amount": 0.7}, "dirt": {"colour": "#2B2218", "amount": 0.25, "up_to_z": 0.5}},
         "pieces": [
+            {"type": "bandages", "key": "cord", "list": [
+                {"axis": "x", "side": "l", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}, {"axis": "x", "side": "r", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}]},
             {"type": "tufts", "key": "cord", "width_m": 0.008, "anchors": [
                 {"at": [0.70, 0.0, 1.40], "dir": [0.2, 0.0, -1.0], "count": 2, "len": 0.45, "spread": 0.12}, {"at": [-0.70, 0.0, 1.40], "dir": [-0.2, 0.0, -1.0], "count": 2, "len": 0.45, "spread": 0.12}]},
         ],
@@ -338,7 +359,6 @@ _LIKE = {"en_struck_b": "en_struck", "en_struck_c": "en_struck", "en_elite_struc
          "en_elite_revived": "en_revived", "en_straw_man": "en_villager", "en_penitent": "en_villager", "en_cross_bearer": "en_villager", "en_sister": "en_villager_f",
          "en_thrall": "en_villager"}
 MATERIALS = {k: {"like": v} for k, v in _LIKE.items()}
-MATERIALS["en_brigand"] = {"eyes": {"colour": "#FF8A1E", "energy": 4.5}}
 MATERIALS["en_demon_b"]["eyes"] = {"colour": "#FF7A10", "energy": 4.0}
 MATERIALS["en_shade_b"]["eyes"] = {"colour": "#FF2A14", "energy": 5.0}
 MATERIALS["en_straw_man"]["params"] = {"wear_amount": 0.6, "sss_strength": 0.0}

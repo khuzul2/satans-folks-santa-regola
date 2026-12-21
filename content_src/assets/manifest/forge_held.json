@@ -118,7 +118,8 @@
         "assets/forged/held/hand_bell.json",
         "assets/forged/held/arrow.glb",
         "assets/forged/held/arrow.json"
-      ]
+      ],
+      "p3k_note": "P3-K: bandage roll and the bow limb section re-forged (roll 264 tris, rounded bow limb); scripts unchanged in kind, outputs CC0 made assets."
     },
     {
       "id": "forged_props",
@@ -162,7 +163,8 @@
         "assets/forged/fp_arms/fp_skin_roughness.png",
         "assets/forged/fp_arms/fp_skin_ao.png"
       ],
-      "source_licence": "CC0 (generated mesh and painted textures; MPFB 2.0.18 add-on code is GPL-3.0-or-later and not redistributed)"
+      "source_licence": "CC0 (generated mesh and painted textures; MPFB 2.0.18 add-on code is GPL-3.0-or-later and not redistributed)",
+      "p3k": "P3-K: hand scale 0.82, forearm scale 0.86, tapered soft sleeve end overlapping the skin, wrist twist ramp with weight smoothing (no spikes on big swings), skin repaint 25% toward #8C857A with knuckle redness, veins and nails. Same MPFB 2.0.18 base (CC0) and library skeleton; licence unchanged (CC0)."
     },
     {
       "id": "held_materials_m2u",

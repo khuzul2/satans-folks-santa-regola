@@ -1,25 +1,27 @@
 {
   "id": "en_revived",
-  "role": "P3-E night-ambush body: a Revived, the shrouded dead. Grey-green skin, a burial shroud over the back of the head and shoulders, long loose strips from the arms and hem, linen bands on the forearms, grave soil clinging.",
+  "role": "P3-E night-ambush body: a Revived, the shrouded dead. Grey-green skin, a ragged burial shroud over the back of the head and shoulders and down to the shins, solid bone and rust splinters hanging from the forearms, linen bands on the forearms, grave soil clinging. P3-M: dark (albedo below 0.35) so it reads as a night shape.",
   "body": "male",
   "seed": 33,
   "target_triangles": 2300,
   "style": "tunic",
   "colours": {
-    "skin": "#76858B",
-    "tunic": "#B3AD99",
-    "shirt": "#B3AD99",
-    "sleeve": "#76858B",
-    "cuff": "#76858B",
-    "hose": "#76858B",
-    "wrap": "#76858B",
-    "shoes": "#76858B",
-    "hair": "#566970",
+    "skin": "#464F53",
+    "tunic": "#5D594F",
+    "shirt": "#5D594F",
+    "sleeve": "#464F53",
+    "cuff": "#464F53",
+    "hose": "#464F53",
+    "wrap": "#464F53",
+    "shoes": "#464F53",
+    "hair": "#2A3438",
     "belt": "#5E5A4C",
     "buckle": "#5E5A4C",
-    "tatter": "#A59F8B",
-    "linen": "#B3AD99",
-    "soil": "#3A2C1E"
+    "tatter": "#524F45",
+    "linen": "#5D594F",
+    "soil": "#2C2218",
+    "bone": "#7A7260",
+    "rust": "#5A3420"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -143,9 +145,24 @@
       "size": "l"
     },
     {
-      "type": "strips",
+      "type": "cloak",
       "key": "linen",
-      "width_m": 0.045,
+      "hem_z": 0.4,
+      "span_deg": 290,
+      "off_top": 0.035,
+      "off_hem": 0.13,
+      "rag": 0.15,
+      "cols": 12,
+      "rows": 4,
+      "sway": 0.06,
+      "size": "xl",
+      "seed": 11
+    },
+    {
+      "type": "blades",
+      "key": "bone",
+      "alt_key": "rust",
+      "width_m": 0.024,
       "anchors": [
         {
           "at": [
@@ -159,8 +176,8 @@
             -1.0
           ],
           "count": 3,
-          "len": 0.55,
-          "spread": 0.2
+          "len": 0.5,
+          "spread": 0.25
         },
         {
           "at": [
@@ -174,10 +191,11 @@
             -1.0
           ],
           "count": 3,
-          "len": 0.55,
-          "spread": 0.2
+          "len": 0.5,
+          "spread": 0.25
         }
-      ]
+      ],
+      "size": "m"
     },
     {
       "type": "bandages",

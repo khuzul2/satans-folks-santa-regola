@@ -72,10 +72,10 @@
   },
   "deform": {
     "hunch": {
-      "head_fwd_m": 0.13,
-      "upper_fwd_m": 0.06,
-      "hump_m": 0.05,
-      "head_pitch_deg": 12
+      "head_fwd_m": 0.16,
+      "upper_fwd_m": 0.08,
+      "hump_m": 0.06,
+      "head_pitch_deg": 14
     },
     "shoulder_high": {
       "side": "left",
@@ -258,5 +258,10 @@
       ]
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "shape": {
+    "stoop_legs": {
+      "knee_fwd_m": 0.08
+    }
+  }
 }

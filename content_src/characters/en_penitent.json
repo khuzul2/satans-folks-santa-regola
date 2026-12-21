@@ -3,7 +3,7 @@
   "role": "P3-E new night enemy: a penitent, a hooded flagellant. Bare back and chest scored with lash marks, a rough grey hair-shirt cowl, a rope belt over a torn skirt, bare feet, a scourge of knotted cords in the right hand.",
   "body": "male",
   "seed": 85,
-  "target_triangles": 2150,
+  "target_triangles": 2000,
   "style": "tunic",
   "colours": {
     "skin": "#8A6E62",
@@ -21,8 +21,9 @@
     "cap": "#4A4338",
     "hairshirt": "#4A4338",
     "rope": "#6A5A3C",
-    "cord": "#3A2A1C",
-    "handle": "#2E2218"
+    "cord": "#4A4C4E",
+    "handle": "#2E2218",
+    "iron": "#4E5052"
   },
   "tunic": {
     "belt_z": 0.98,
@@ -44,7 +45,8 @@
     "toe_m": 0.0
   },
   "head": {
-    "type": "hair"
+    "type": "hair",
+    "beard": true
   },
   "belt": {
     "pouch": false,
@@ -65,15 +67,27 @@
     "sweat": 0.5
   },
   "slim": {
-    "torso_x": 0.84,
-    "torso_y": 0.9,
-    "arm": 0.8
+    "torso_x": 1.06,
+    "torso_y": 1.06,
+    "arm": 1.0
+  },
+  "armature_scale": 1.05,
+  "shape": {
+    "shoulders": {
+      "width": 1.14,
+      "drop_m": 0.01
+    },
+    "belly": {
+      "push_m": 0.07,
+      "z": 1.0
+    },
+    "arm_scale": 1.1
   },
   "deform": {
     "hunch": {
-      "head_fwd_m": 0.06,
-      "upper_fwd_m": 0.04,
-      "hump_m": 0.03,
+      "head_fwd_m": 0.1,
+      "upper_fwd_m": 0.06,
+      "hump_m": 0.05,
       "head_pitch_deg": 14
     }
   },
@@ -91,7 +105,7 @@
     {
       "type": "cowl",
       "key": "hairshirt",
-      "peak_m": 0.17,
+      "peak_m": 0.1,
       "lean_m": 0.04,
       "open_deg": 60,
       "fall_m": 0.26,
@@ -104,11 +118,13 @@
       "size": "s"
     },
     {
-      "type": "whip",
+      "type": "flail",
       "key": "handle",
       "cord_key": "cord",
+      "ball_key": "iron",
       "side": "r",
-      "len_m": 0.95
+      "haft_m": 0.34,
+      "size": "s"
     }
   ],
   "tri_budget": 3950

@@ -14,6 +14,7 @@ const HELD: String = "res://assets/forged/held/"
 # Keys: idle, cock (end of windup), mid (middle of the active part), end (end of the active part), then idle again.
 const STYLES: Dictionary = {
 	"knife": {
+		"rig_idle": [0.22, -0.3, -0.42, -72.0, 0.0, -10.0],
 		"model": "knife", "name": "KNIFE", "hands": 1, "reach": 0.9, "light": 9.0, "heavy": 20.0, "ap": 0.0,
 		"tags": 37, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [8.0, 8.0, 9.0, 20.0],
@@ -39,6 +40,7 @@ const STYLES: Dictionary = {
 			"move": 1.35, "lunge": [0.0, 0.0, 0.0, 0.9]},
 	},
 	"pitchfork": {
+		"rig_idle": [0.15, -0.32, -0.30, -88.0, 24.0, -4.0],
 		"model": "pitchfork", "name": "PITCHFORK", "hands": 2, "reach": 2.2, "light": 14.0, "heavy": 28.0, "ap": 0.1,
 		"tags": 4, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
@@ -63,6 +65,7 @@ const STYLES: Dictionary = {
 			"hit_stop_mult": 1.0, "shake": 0.9, "hit_cue": "hit_pole"},
 	},
 	"club": {
+		"rig_idle": [0.17, -0.24, -0.48, -34.0, 0.0, -14.0],
 		"model": "club", "name": "CLUB", "hands": 1, "reach": 1.1, "light": 13.0, "heavy": 36.0, "ap": 0.2,
 		"tags": 2, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
@@ -88,6 +91,7 @@ const STYLES: Dictionary = {
 			"flinch": [0.4, 1.0], "knockdown_heavy": true, "move": 0.9, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
 	},
 	"handaxe": {
+		"rig_idle": [0.23, -0.29, -0.43, -40.0, 0.0, -22.0],
 		"model": "handaxe", "name": "HANDAXE", "hands": 1, "reach": 1.0, "light": 22.0, "heavy": 38.0, "ap": 0.1,
 		"tags": 1, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [12.0, 12.0, 13.0, 26.0],
@@ -113,6 +117,7 @@ const STYLES: Dictionary = {
 			"drag_s": 0.3, "drag_rate": 0.2, "flinch": [0.25, 0.7], "move": 1.0, "lunge": [0.0, 0.0, 0.0, 0.4]},
 	},
 	"sword": {
+		"rig_idle": [0.22, -0.28, -0.45, -42.0, 0.0, -22.0],
 		"model": "arming_sword", "name": "SWORD", "hands": 1, "reach": 1.3, "light": 24.0, "heavy": 42.0, "ap": 0.2,
 		"tags": 1, "tier": 3, "parry_bonus": 0.04,
 		"stamina": [9.0, 9.0, 10.0, 24.0],
@@ -368,6 +373,9 @@ func _write_weapon(key: String, style: Dictionary, move_ids: Array[StringName]) 
 	w.tier = _i(style["tier"])
 	w.parry_bonus_s = _f(style["parry_bonus"])
 	w.move_ids = move_ids
+	if style.has("rig_idle"):      # P3-K: the carried pose (WeaponDef.idle_pose), right hand, camera space
+		var ri: Array = style["rig_idle"]
+		w.idle_pose = PackedFloat32Array([_f(ri[0]), _f(ri[1]), _f(ri[2]), _f(ri[3]), _f(ri[4]), _f(ri[5])])
 	w.model = load(HELD + _s(style["model"]) + ".glb") as PackedScene
 	var err: Error = ResourceSaver.save(w, WEAPONS_DIR + "%s.tres" % w.id)
 	print("[BUILD] weapon %s -> %s" % [w.id, error_string(err)])

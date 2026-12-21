@@ -25,9 +25,13 @@
     "wood": "#3E2E1C",
     "leather": "#3A2A1B",
     "cloak": "#4A1614",
+    "hatc": "#2A2A2E",
+    "shieldw": "#4A3A26",
+    "shieldr": "#5A5E62",
     "iron": "#6A6D70",
     "iron_dark": "#45484B",
-    "crest": "#7A1E1A"
+    "crest": "#7A1E1A",
+    "tabard": "#6A2420"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -87,31 +91,37 @@
     {
       "type": "helm",
       "key": "iron",
-      "brim_m": 0.0,
-      "crown_m": 0.06,
-      "low_u": 0.34,
-      "crest": true,
-      "crest_key": "crest",
+      "brim_m": 0.085,
+      "crown_m": 0.045,
+      "low_u": 0.3,
+      "nasal": false,
       "size": "m"
     },
     {
       "type": "cloak",
       "key": "cloak",
-      "hem_z": 0.22,
-      "span_deg": 270,
+      "hem_z": 0.6,
+      "span_deg": 200,
       "off_top": 0.04,
-      "off_hem": 0.17,
+      "off_hem": 0.12,
       "rag": 0.06,
-      "cols": 20,
-      "rows": 6,
-      "size": "xl",
+      "cols": 16,
+      "rows": 5,
+      "size": "l",
       "seed": 8
+    },
+    {
+      "type": "tabard",
+      "key": "tabard",
+      "hem_z": 0.4,
+      "flare_m": 0.24,
+      "size": "m"
     },
     {
       "type": "chest",
       "key": "iron",
       "back": true,
-      "size": "m"
+      "size": "s"
     },
     {
       "type": "pauldron",
@@ -124,7 +134,7 @@
       ],
       "spike": true,
       "spike_key": "iron",
-      "size": "m"
+      "size": "s"
     },
     {
       "type": "pauldron",

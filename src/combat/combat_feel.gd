@@ -76,15 +76,17 @@ extends Resource
 @export var vm_squash: float = 0.9               # how far the viewmodel's depth is pulled to the front of the world (0 = real depth, 1 = always in front)
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
-@export var hand_scale: float = 0.69              # the hand bones' scale: the forged hand is built for it: 0.19 m at arms_scale (forge_fp_hands.py HAND_SCALE)
+@export var hand_scale: float = 0.82              # P3-K: was 0.69 (a doll's hand, narrower than the grip). The hand bones' scale: the forged hand is built for it (forge_fp_hands.py HAND_SCALE)
 @export var palm_offset: float = 0.09             # wrist to palm centre along the forearm, in model metres
 @export var palm_depth: float = 0.02            # the handle lies this far into the palm from its centre, in model metres
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
 @export var finger_curl_rad: float = 4.0         # total curl of the four fingers round a handle
-@export var thumb_curl_rad: float = 2.1
-@export var thumb_swing_rad: float = 0.5          # the thumb first swings across the palm about its normal, then curls: it folds against the handle, not out sideways (P2-F)
+@export var finger_curl_mult: PackedFloat32Array = PackedFloat32Array([1.12, 0.9, 0.78, 0.6, 1.0])   # P3-K: share of the full curl per finger (index, middle, ring, little, thumb): so that the tips rest on the handle and do not pass through it
+@export var thumb_curl_rad: float = -2.0
+@export var thumb_axis_mix: float = 1.0           # P3-K: 0 = the thumb curls about the handle (a thumb along the handle only rolls); 1 = about the forearm axis, so that it folds across the palm onto the handle
+@export var thumb_swing_rad: float = -0.3          # the thumb first swings across the palm about its normal, then curls: it folds against the handle, not out sideways (P2-F)
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
 @export var lantern_grip: Vector3 = Vector3(0.0, 0.083, 0.0)   # where the off hand takes the lantern, from its origin (camera space)

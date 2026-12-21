@@ -36,9 +36,11 @@ import fp_hands_paint as paint  # noqa: E402
 
 SOURCE = "quaternius-universal-base-characters/superhero-male-full-body_rigged"
 MPFB_MODULE = "bl_ext.user_default.mpfb"
-HAND_SCALE = 0.69                 # must equal CombatFeel.hand_scale (asserted by tests/unit/forge/test_held_items.gd)
-FOREARM_SCALE = 0.74              # P3-A: was 0.95, a thigh in a sleeve beside a real-sized hand; the forearm is now 1.5x the width of the hand, not 2x
+HAND_SCALE = 0.82                 # P3-K: was 0.69 (a doll's hand narrower than the grips); must equal CombatFeel.hand_scale (asserted by tests/unit/forge/test_held_items.gd)
+FOREARM_SCALE = 0.86              # P3-A: was 0.95, a thigh in a sleeve beside a real-sized hand; P3-K: 0.74 -> 0.86 with the hand (0.69 -> 0.82)
 HAND_FIT_JOINT = "middle"         # fingers are fitted so that this finger's knuckle and tip land on the library's
+TWIST_RAMP_M = 0.09               # P3-K: the bare forearm behind the wrist turns into the hand over this length (a twist bone: a hand rolled on the haft pinched the wrist into a dark crease)
+TWIST_AHEAD_M = 0.03             # ... and on into the back of the hand
 SKIN_CUT_FRAC = 0.28              # skin starts this far down the forearm (inside the sleeve)
 SLEEVE_END_FRAC = 0.76            # the cuff ends this far down the forearm: "mid-forearm"
 SLEEVE_START_BEHIND = 0.015       # skeleton metres behind the elbow joint
@@ -347,7 +349,6 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     verts = []
     uvs_cyl = []
     profile = []                       # (t, extra radius, ring index into skin_rad, inner flag)
-    cuff_roll = 0.008
     wall = 0.0028                      # wool thickness plus slack over the skin, skeleton metres
     n_main = SLEEVE_RINGS + SLEEVE_UPPER_RINGS
     # P2-J: the sleeve hugs the wrist: over the last CUFF_TAPER_RINGS rings the slack of 14 % closes to the skin and the wool thins, so no
@@ -357,14 +358,11 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
         close = smoothstep_scalar(k) if k > 0.0 else 0.0
         profile.append((ring_t[ri], wall * (1.0 - 0.45 * close), ri, 1.14 + (1.0 - 1.14) * close, 1.0 - 0.85 * close))
     last = n_main - 1
-    lip = wall * 0.55
-    for k in range(1, 7):
-        a = math.pi * k / 6.0
-        profile.append((ring_t[last] + cuff_roll * math.sin(a), lip + 0.0035 * math.sin(a), last, 1.0, 0.15))
-    # the inside of the lip folds back onto the skin for a centimetre and lies on it
+    # P3-K: no rolled lip (it stood off the arm as a hard flat band): the wool thins to a soft edge that lies on the skin; the edge is
+    # ragged (it ends at a different place round the arm) and the sleeve overlaps the skin by far more than 2 cm (the skin starts at SKIN_CUT_FRAC).
     for k in range(1, 4):
         f = k / 3.0
-        profile.append((ring_t[last] - 0.010 * f, lip * 0.30 * (1.0 - f) + 0.0004, last, 1.0, 0.0))
+        profile.append((ring_t[last] + 0.0035 * f, wall * 0.55 * (1.0 - 0.8 * f) + 0.0004, last, 1.0, 0.25 * (1.0 - f)))
     rings = len(profile)
     folds = 0.0
     for pi, (t, extra, ri, scale, fold_k) in enumerate(profile):
@@ -380,6 +378,8 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
             c = centre[ri]
             py = c[0] + r * math.cos(a)
             pz = c[1] + r * math.sin(a)
+            if pi >= n_main:                       # the soft edge is ragged: it ends further or less far along the arm round the circumference
+                t = t + 0.0035 * ((pi - n_main + 1) / 3.0) * (math.sin(a * 3 + phase[2]) * 0.6 + math.sin(a * 5 + phase[4]) * 0.4)
             verts.append(Vector(e) + axis * t + Vector((0.0, 1.0, 0.0)) * py + Vector((0.0, 0.0, 1.0)) * pz)
             uvs_cyl.append((si / bins, pi))
     faces = []
@@ -458,6 +458,57 @@ def nail_weights(obj: bpy.types.Object) -> np.ndarray:
         for g in v.groups:
             if g.group == gi:
                 out[v.index] = g.weight
+    return out
+
+
+def twist_ramp(co: np.ndarray, faces: list, weights: list[dict[str, float]], lh: dict[str, Vector]) -> list[dict[str, float]]:
+    """P3-K: the bare forearm behind the wrist takes a growing share of the hand bone (a twist bone): the roll between the forearm and a hand
+    closed on a haft is spread over TWIST_RAMP_M instead of pinching the wrist ring (a dark crease at the wrist seam)."""
+    wl = np.array([lh["hand_l"].x, lh["hand_l"].y, lh["hand_l"].z])
+    axis = np.array(lh["hand_l"] - lh["lowerarm_l"])
+    axis /= np.linalg.norm(axis)
+    out = []
+    changed = 0
+    for i, w in enumerate(weights):
+        d = float((co[i] - wl) @ axis)
+        fingers = sum(v for k, v in w.items() if not (k.startswith("lowerarm") or k.startswith("hand")))
+        if fingers < 0.01 and -TWIST_RAMP_M < d < TWIST_AHEAD_M:
+            t = min(max((d + TWIST_RAMP_M) / (TWIST_RAMP_M + TWIST_AHEAD_M), 0.0), 1.0)
+            h = t * t * (3.0 - 2.0 * t)                # a smooth share of the hand bone, from the bare forearm to just past the wrist: no edge takes the whole twist
+            out.append({"hand_l": h, "lowerarm_l": 1.0 - h} if h < 0.999 else {"hand_l": 1.0})
+            changed += 1
+        else:
+            out.append(w)
+    # neighbours in the zone take the same share of the hand bone within a few millimetres: MPFB's own weights jump by a third between two
+    # vertices 4 mm apart at the base of the hand, and a hand rolled on a haft turned that into spikes (a 4x stretched edge)
+    nbr: dict[int, set] = {}
+    for f in faces:
+        for a in f:
+            nbr.setdefault(a, set()).update(b for b in f if b != a)
+    zone = []
+    hand_w = np.zeros(len(out))
+    for i, w in enumerate(out):
+        d = float((co[i] - wl) @ axis)
+        mix = {k: v for k, v in w.items() if k in ("hand_l", "lowerarm_l")}
+        other = sum(v for k, v in w.items() if k not in ("hand_l", "lowerarm_l"))
+        if other < 0.06 and d < 0.06 and mix:
+            zone.append(i)
+            hand_w[i] = mix.get("hand_l", 0.0) / max(sum(mix.values()), 1e-6)
+    zs = set(zone)
+    for _ in range(24):
+        nxt = hand_w.copy()
+        for i in zone:
+            ns = [hand_w[j] for j in nbr.get(i, ()) if j in zs]
+            if ns:
+                nxt[i] = 0.5 * hand_w[i] + 0.5 * (sum(ns) / len(ns))
+        hand_w = nxt
+    for i in zone:
+        h = float(min(max(hand_w[i], 0.0), 1.0))
+        out[i] = {"hand_l": h, "lowerarm_l": 1.0 - h} if 0.001 < h < 0.999 else ({"hand_l": 1.0} if h >= 0.999 else {"lowerarm_l": 1.0})
+    def hw(i: int) -> float:
+        return out[i].get("hand_l", 0.0)
+    worst = max(((abs(hw(a) - hw(b)), a, b) for a in nbr for b in nbr[a] if a < b and (a in zs or b in zs)), default=(0.0, 0, 0))
+    fc.log(f"twist ramp: {changed} skin vertices, {len(zone)} smoothed; worst hand-weight step across an edge {worst[0]:.3f} at vertices {worst[1]}-{worst[2]} d={float((co[worst[1]] - wl) @ axis):.3f}")
     return out
 
 
@@ -563,7 +614,7 @@ def main() -> None:
     subdivide(skin)
     smart_uv(skin)
     skin_arr = mesh_arrays(skin)
-    skin_arr["weights"] = weights_of(skin)
+    skin_arr["weights"] = twist_ramp(skin_arr["co"], skin_arr["faces"], weights_of(skin), lh)
     skin_arr["nails"] = nail_weights(skin)
     sleeve = build_sleeve(skin, lh)
     orient_outward(sleeve)

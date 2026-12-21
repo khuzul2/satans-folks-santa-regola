@@ -26,6 +26,9 @@ func _build_scene() -> void:
 	Game.new_game(5)
 	Rng.configure(5, 1)
 	_arena = (load(ARENA) as PackedScene).instantiate() as CombatArena
+	# P3-L: CombatArena sets the Clock to its own `hour` (23, a night yard) when it enters the tree, over the --hour of the run (and new_game
+	# has put the clock back to the opening dusk): the arena is told the hour, so a wave by day (--hour=12) is rendered by day.
+	_arena.hour = hour
 	_arena.spawn_player = false
 	var baked: Node = _arena.get_node_or_null("Environment")
 	if baked != null and use_env:
@@ -162,7 +165,7 @@ func _wave(type_id: StringName) -> void:
 	if _dir._subtitle_layer != null:
 		_dir._subtitle_layer.reparent(viewport)
 	light.force_state(Enums.Weather.CLEAR, shadow_grade)
-	var to: Vector3 = _dir.gates()[0] - _p.global_position
+	var to: Vector3 = _dir.spawn_gates()[0] - _p.global_position
 	_p.set_look(atan2(-to.x, -to.z), 0.02)
 	var tag: String = String(type_id)
 	await save_shot("%s_01_before" % tag)
@@ -171,9 +174,20 @@ func _wave(type_id: StringName) -> void:
 	await _until(func() -> bool: return _dir.mist.strength >= 0.95)
 	await save_shot("%s_03_mist_thick" % tag)
 	await _until(func() -> bool: return _dir.phase == WaveDirector.Phase.BURSTS)
+	await _until(func() -> bool: return _dir.actors.size() >= 1)
+	await save_shot("%s_04_spawn" % tag)
+	if _dir.type.rises:
+		# the player stands and watches the first rise (the bot does not yet fight): hands, head and torso, then it stands
+		for k: int in range(4):
+			await _frames(40)
+			await save_shot("%s_04r%d_rise" % [tag, k + 1])
 	_driving = true
+	await _frames(45)
+	await save_shot("%s_04b_emerging" % tag)
+	await _frames(45)
+	await save_shot("%s_04c_emerging" % tag)
 	await _until(func() -> bool: return _dir.actors.size() >= 4 and _alive_within(7.0) >= 2)
-	await save_shot("%s_04_attack" % tag)
+	await save_shot("%s_04d_attack" % tag)
 	await _frames(90)
 	await save_shot("%s_05_fight" % tag)
 	_driving = false

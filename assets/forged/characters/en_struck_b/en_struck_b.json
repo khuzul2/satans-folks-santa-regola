@@ -245,6 +245,9 @@
       "width": 1.06
     },
     "skirt_tris": 132,
+    "stoop_legs": {
+      "knee_fwd_m": 0.08
+    },
     "swellings": 1
   },
   "file": "assets/forged/characters/en_struck_b/en_struck_b.glb",

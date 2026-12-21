@@ -19,7 +19,7 @@
   },
   "budget_triangles": 1600,
   "builder": "held_sculpt.bow",
-  "bytes": 34032,
+  "bytes": 36848,
   "file": "assets/forged/held/bow.glb",
   "id": "bow",
   "kind": "made",
@@ -56,6 +56,6 @@
   "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 1.0,
   "tolerance_pct": 3.0,
-  "triangles": 774,
+  "triangles": 934,
   "units": "metres, Y up, forward -Z (Godot)"
 }

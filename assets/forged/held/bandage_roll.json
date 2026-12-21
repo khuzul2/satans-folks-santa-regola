@@ -3,23 +3,23 @@
   "bounds": {
     "max": [
       0.0357,
-      0.029,
+      0.0304,
       0.12
     ],
     "min": [
       -0.0357,
-      -0.029,
+      -0.0304,
       -0.0304
     ],
     "size": [
       0.0714,
-      0.058,
+      0.0608,
       0.1504
     ]
   },
   "budget_triangles": 400,
   "builder": "bandage_roll",
-  "bytes": 290356,
+  "bytes": 308044,
   "file": "assets/forged/held/bandage_roll.glb",
   "id": "bandage_roll",
   "kind": "made",
@@ -41,6 +41,6 @@
     "tail": 0.09,
     "width": 0.07
   },
-  "triangles": 96,
+  "triangles": 264,
   "units": "metres, Y up, forward -Z (Godot)"
 }

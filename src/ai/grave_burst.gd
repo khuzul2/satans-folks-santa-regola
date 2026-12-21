@@ -6,6 +6,7 @@ extends Node3D
 
 const GROUP: StringName = &"grave_burst"
 const SOIL: Color = Color(0.17, 0.12, 0.08, 1.0)
+const STONE: Color = Color(0.30, 0.30, 0.31, 1.0)
 const SOIL_DARK: Color = Color(0.05, 0.035, 0.025, 1.0)
 const CRACK_RADIUS_M: float = 0.85
 const CLODS: int = 7
@@ -56,8 +57,8 @@ func _build(seed_value: int) -> void:
 	var clod_mesh: SphereMesh = SphereMesh.new()
 	clod_mesh.radius = 0.22
 	clod_mesh.height = 0.32
-	clod_mesh.radial_segments = 7
-	clod_mesh.rings = 4
+	clod_mesh.radial_segments = 6
+	clod_mesh.rings = 3
 	clod_mesh.material = _material(SOIL)
 	var spin: float = float(seed_value % 360) * 0.017453
 	for i: int in range(CLODS):
@@ -83,14 +84,50 @@ func _build(seed_value: int) -> void:
 	_particles.gravity = Vector3(0.0, -11.0, 0.0)
 	_particles.scale_amount_min = 0.5
 	_particles.scale_amount_max = 1.4
-	var bit: BoxMesh = BoxMesh.new()
-	bit.size = Vector3(0.09, 0.07, 0.09)
-	bit.material = _material(SOIL)
-	_particles.mesh = bit
+	# P3-L: the flying bits are clods (lumpy, soft-edged, dark soil) and a few stones (grey, faceted), not cubes.
+	var clod_bit: SphereMesh = SphereMesh.new()
+	clod_bit.radius = 0.06
+	clod_bit.height = 0.09
+	clod_bit.radial_segments = 6
+	clod_bit.rings = 3
+	clod_bit.material = _material(SOIL)
+	_particles.mesh = clod_bit
 	_particles.position = Vector3(0.0, 0.1, 0.0)
 	_particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_particles.angular_velocity_min = -240.0
+	_particles.angular_velocity_max = 240.0
 	add_child(_particles)
 	_particles.emitting = true
+	var stones: CPUParticles3D = CPUParticles3D.new()
+	stones.name = "Stones"
+	stones.amount = 12
+	stones.lifetime = PARTICLE_LIFE_S
+	stones.one_shot = true
+	stones.explosiveness = 0.95
+	stones.direction = Vector3.UP
+	stones.spread = 50.0
+	stones.initial_velocity_min = 2.5
+	stones.initial_velocity_max = 5.0
+	stones.gravity = Vector3(0.0, -11.0, 0.0)
+	stones.scale_amount_min = 0.6
+	stones.scale_amount_max = 1.5
+	stones.angular_velocity_min = -400.0
+	stones.angular_velocity_max = 400.0
+	var stone_bit: SphereMesh = SphereMesh.new()      # four segments and two rings: a faceted pebble
+	stone_bit.radius = 0.05
+	stone_bit.height = 0.08
+	stone_bit.radial_segments = 5
+	stone_bit.rings = 2
+	stone_bit.material = _material(STONE)
+	stones.mesh = stone_bit
+	stones.position = Vector3(0.0, 0.1, 0.0)
+	stones.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stones)
+	stones.emitting = true
+	# a few of the ring that stays are stones too
+	for k: int in range(0, _clods.size(), 3):
+		var m: StandardMaterial3D = _material(STONE)
+		_clods[k].material_override = m
 
 
 func _material(color: Color) -> StandardMaterial3D:

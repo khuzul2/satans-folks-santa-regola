@@ -189,8 +189,10 @@
     }
   ],
   "tri_budget": 3950,
-  "armature_scale": 0.94,
   "shape": {
+    "stoop_legs": {
+      "knee_fwd_m": 0.08
+    },
     "belly": {
       "push_m": 0.2,
       "z": 1.0
@@ -201,5 +203,6 @@
       "width": 1.06,
       "drop_m": 0.03
     }
-  }
+  },
+  "armature_scale": 0.94
 }

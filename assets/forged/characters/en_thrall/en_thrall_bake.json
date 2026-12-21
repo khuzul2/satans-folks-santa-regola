@@ -1,30 +1,30 @@
 {
-  "cloth_median_saturation": 0.0726,
-  "cloth_median_value": 0.4098,
+  "cloth_median_saturation": 0.0785,
+  "cloth_median_value": 0.2249,
   "files": [
     "en_thrall_albedo.png",
     "en_thrall_rough.png",
     "en_thrall_normal.png"
   ],
   "fill_ratio": 0.6996,
-  "filled_texels": 733550,
+  "filled_texels": 733552,
   "head": "hair",
   "id": "en_thrall",
   "mean_albedo_srgb": [
-    0.4988,
-    0.4538,
-    0.4113
+    0.2829,
+    0.2549,
+    0.2295
   ],
   "paint": {},
   "patches": 3,
   "seed": 92772,
   "size": 1024,
   "skin_colour_linear": [
-    0.3763,
-    0.3325,
-    0.305
+    0.107,
+    0.0953,
+    0.0887
   ],
-  "skin_ratio": 0.4902,
+  "skin_ratio": 0.4963,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_thrall.glb",
   "style": "tunic"
 }

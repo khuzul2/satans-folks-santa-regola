@@ -65,7 +65,7 @@ func test_a_wave_tells_then_comes_in_bursts_and_ends() -> void:
 	for a: CombatActor in d.actors:
 		var at: Vector3 = starts[a]
 		var far: float = Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
-		assert_true(far >= tuning.spawn_fallback_min_m - 4.0, "%s starts %.1f m away" % [a.actor_id, far])
+		assert_true(far >= 2.5 and far <= tuning.ring_max_m + tuning.cluster_radius_m * 2.0 + 1.0, "%s starts %.1f m away: out of the mist, near" % [a.actor_id, far])
 		assert_true(absf(at.x) <= 20.0 and at.z >= -15.0 and at.z <= 20.5, "%s starts inside the yard" % a.actor_id)
 		assert_true(a.is_fodder() or a.actor_def.id == d.type.elite_actor)
 	var cleared: Array[bool] = [false]
