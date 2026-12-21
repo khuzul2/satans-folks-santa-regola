@@ -498,7 +498,7 @@ func _sample() -> void:
 	s.off_c = inv * s.off_w
 	var wanted: bool = combat.phase != PlayerCombat.Phase.NONE and (_target() == 0 or combat._move_idx == _target())
 	if wanted:
-		s.blow = combat._move_idx
+		s.blow = 0 if arg("move", "light_1") == "heavy" else combat._move_idx    # a heavy is one blow: the charge hold and its release
 		_samples.append(s)
 	elif _samples.is_empty():
 		s.phase = PlayerCombat.Phase.NONE
@@ -598,13 +598,14 @@ func _arc_report(stem: String) -> void:
 					list.append(smp)
 					lead += 1
 		else:
-			var prev: OnionSample = null
+			var tail: Array[OnionSample] = []
 			for smp: OnionSample in _samples:
 				if smp.blow == order[bi - 1]:
-					prev = smp
-			if prev != null:
-				list.append(prev)
-				lead = 1
+					tail.append(smp)
+			var from_i: int = maxi(tail.size() - 10, 0)
+			for ti: int in range(from_i, tail.size()):
+				list.append(tail[ti])    # the earlier blow's last 10 ticks (its recover) are this blow's guard
+				lead += 1
 		for smp: OnionSample in _samples:
 			if smp.blow == order[bi]:
 				list.append(smp)
