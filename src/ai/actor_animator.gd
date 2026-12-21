@@ -14,8 +14,8 @@ const RULES_PATH: String = "res://content/moves/motion_rules.tres"
 const ADD_SUFFIX: String = "~add"
 const DRIVE_S: float = 0.05                # how long a blow pulls the lean spring (a pulse, so that the speed starts at 0 and grows)
 const HZ: float = 60.0                      # sample rate of the generated flinch clip
-## Bones the flinch layer leaves alone: a flinch is an upper-body layer (the legs and the root keep walking).
-const LOWER_BODY: PackedStringArray = ["thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"]
+## Bones the flinch layer leaves alone: the legs and the root keep walking, and spine and pelvis belong to the directional lean (a blow from the front must lean the body back, not double it over).
+const LOWER_BODY: PackedStringArray = ["spine", "thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"]
 
 static var _rules: MotionRules
 
@@ -413,6 +413,10 @@ func _make_delta(clip: StringName) -> StringName:
 				break
 		if skip:
 			continue
+		var bone_idx: int = _skeleton.find_bone(StringName(src.track_get_path(i).get_concatenated_subnames())) if _skeleton != null else -1
+		if bone_idx < 0:
+			continue
+		var rest: Quaternion = _skeleton.get_bone_rest(bone_idx).basis.get_rotation_quaternion()   # the mixer adds a track's change from the rest pose
 		var t: int = out.add_track(Animation.TYPE_ROTATION_3D)
 		out.track_set_path(t, src.track_get_path(i))
 		var q0: Quaternion = src.rotation_track_interpolate(i, 0.0)
@@ -420,11 +424,11 @@ func _make_delta(clip: StringName) -> StringName:
 		var steps: int = maxi(ceili(src.length * HZ), 1)
 		var deltas: Array[Quaternion] = []
 		for k: int in range(steps + 1):
-			deltas.append(src.rotation_track_interpolate(i, minf(float(k) / HZ, src.length)) * inv0)
+			deltas.append(inv0 * src.rotation_track_interpolate(i, minf(float(k) / HZ, src.length)))
 		for pass_i: int in range(HitReactionRules.load_default().flinch_smooth_passes):
 			deltas = _smooth(deltas)
 		for k: int in range(steps + 1):
-			out.rotation_track_insert_key(t, minf(float(k) / HZ, src.length), deltas[k])
+			out.rotation_track_insert_key(t, minf(float(k) / HZ, src.length), rest * deltas[k])
 		made += 1
 	if made == 0:
 		return &""

@@ -44,7 +44,13 @@ func is_at_rest() -> bool:
 	return lean_vec.length_squared() < 0.0004 and absf(buckle) < 0.002
 
 
-func _process_modification() -> void:
+func _process_modification_with_delta(_delta: float) -> void:
+	apply_lean()
+
+
+## Tips the bones by the current lean. Run by the skeleton every frame after the animation; tests that step the AnimationTree by hand call it
+## themselves (Skeleton3D.advance does not reach it there).
+func apply_lean() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or is_at_rest():
 		return

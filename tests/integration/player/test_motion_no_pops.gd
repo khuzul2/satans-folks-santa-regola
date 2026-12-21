@@ -452,7 +452,8 @@ func _actor_ids() -> Array[StringName]:
 func _npc_advance(sampled: bool) -> void:
 	_actor.animator.tick(DT)
 	_actor.animator.tree.advance(DT)
-	_actor.skeleton.advance(DT)                 # the skeleton modifiers (the hit lean) run on top of the pose, as they do every frame in the game
+	if _actor.animator.lean != null:
+		_actor.animator.lean.apply_lean()       # on top of the pose, as the skeleton does every frame in the game
 	if sampled:
 		_npc_sample()
 

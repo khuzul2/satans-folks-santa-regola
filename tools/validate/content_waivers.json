@@ -38,70 +38,52 @@
  "motion_pops": {
   "_comment": "Transitions that pop at 60 Hz today (test_motion_no_pops.gd; limits per class in content/moves/motion_rules.tres). A waiver is pinned: it names the worst track and its worst jump and the number of tracks that pop, and fails if the jump grows by more than 10 percent or more tracks pop. A waiver nothing uses fails: delete it when its owner fixes the pop.",
   "en_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 37.0,
-   "worst_speed": 37.38,
-   "worst_rot": 2972.76,
-   "tracks": 61
+   "worst": 11.13,
+   "worst_speed": 11.13,
+   "worst_rot": 0.0,
+   "tracks": 43
   },
   "en_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 37.0,
-   "worst_speed": 37.38,
-   "worst_rot": 2972.76,
-   "tracks": 61
-  },
-  "en_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 11.13,
+   "worst_speed": 11.13,
+   "worst_rot": 0.0,
+   "tracks": 46
   },
   "en_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "026_ring_04_leaf_l",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
-  },
-  "en_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 48.96,
-   "worst_speed": 58.56,
-   "worst_rot": 7972.9,
-   "tracks": 61
+   "worst": 9.91,
+   "worst_speed": 9.91,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 48.96,
-   "worst_speed": 58.56,
-   "worst_rot": 7972.9,
-   "tracks": 61
+   "worst": 8.12,
+   "worst_speed": 8.12,
+   "worst_rot": 0.0,
+   "tracks": 41
   },
   "en_brigand:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "026_ring_04_leaf_l",
    "kind": "speed",
-   "worst": 10.54,
-   "worst_speed": 10.54,
+   "worst": 13.23,
+   "worst_speed": 13.23,
    "worst_rot": 0.0,
    "tracks": 45
   },
   "en_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 11.13,
@@ -120,159 +102,114 @@
   },
   "en_brigand:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 5.62,
-   "worst_speed": 6.63,
+   "worst": 7.73,
+   "worst_speed": 7.73,
    "worst_rot": 1505.48,
-   "tracks": 10
-  },
-  "en_brigand:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
-   "worst_rot": 0.0,
-   "tracks": 21
+   "tracks": 25
   },
   "en_brigand:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.75,
-   "worst_speed": 56.66,
-   "worst_rot": 12381.73,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_brigand:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 2522.31,
-   "worst_speed": 0.0,
-   "worst_rot": 2522.31,
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_lowerarm_l",
+   "kind": "speed",
+   "worst": 5.87,
+   "worst_speed": 5.87,
+   "worst_rot": 1589.67,
    "tracks": 2
   },
   "en_brigand:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
+   "worst": 9.85,
+   "worst_speed": 9.85,
    "worst_rot": 0.0,
-   "tracks": 21
-  },
-  "en_brigand:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 44.63,
-   "worst_speed": 44.63,
-   "worst_rot": 10508.74,
-   "tracks": 61
-  },
-  "en_cross_bearer:attack_cross_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 52.97,
-   "worst_speed": 60.82,
-   "worst_rot": 3403.56,
-   "tracks": 64
+   "tracks": 22
   },
   "en_cross_bearer:attack_cross_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
-   "worst": 52.97,
-   "worst_speed": 60.82,
-   "worst_rot": 3403.56,
-   "tracks": 64
-  },
-  "en_cross_bearer:attack_cross_swing->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 76.66,
-   "worst_speed": 76.66,
-   "worst_rot": 7896.46,
-   "tracks": 57
+   "worst": 5.91,
+   "worst_speed": 7.44,
+   "worst_rot": 0.0,
+   "tracks": 20
   },
   "en_cross_bearer:attack_cross_swing->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 76.66,
-   "worst_speed": 76.66,
-   "worst_rot": 7896.46,
-   "tracks": 57
+   "worst": 7.5,
+   "worst_speed": 7.5,
+   "worst_rot": 0.0,
+   "tracks": 19
   },
   "en_cross_bearer:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "042_middle_04_leaf_r",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 9.97,
-   "worst_speed": 9.97,
+   "worst": 13.47,
+   "worst_speed": 13.47,
    "worst_rot": 0.0,
    "tracks": 42
   },
   "en_cross_bearer:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.54,
-   "worst_speed": 9.54,
+   "worst": 10.3,
+   "worst_speed": 10.3,
    "worst_rot": 0.0,
    "tracks": 43
   },
   "en_cross_bearer:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 52.18,
-   "worst_speed": 52.18,
-   "worst_rot": 10321.83,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_cross_bearer:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_lowerarm_l",
    "kind": "rot",
-   "worst": 1835.18,
+   "worst": 1734.39,
    "worst_speed": 0.0,
-   "worst_rot": 1835.18,
-   "tracks": 2
-  },
-  "en_cross_bearer:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 20.42,
-   "worst_speed": 23.28,
-   "worst_rot": 9451.58,
-   "tracks": 62
+   "worst_rot": 1734.39,
+   "tracks": 1
   },
   "en_demon:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 81.28,
-   "worst_speed": 81.28,
-   "worst_rot": 9530.79,
-   "tracks": 60
+   "worst": 10.62,
+   "worst_speed": 10.62,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_demon:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 81.28,
-   "worst_speed": 81.28,
-   "worst_rot": 9530.79,
-   "tracks": 60
+   "worst": 15.14,
+   "worst_speed": 15.14,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_demon:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 11.91,
@@ -281,94 +218,58 @@
    "tracks": 44
   },
   "en_demon:idle->death": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "058_ball_l",
    "kind": "rot",
    "worst": 2066.35,
    "worst_speed": 11.56,
    "worst_rot": 2066.35,
-   "tracks": 23
-  },
-  "en_demon:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 7.97,
-   "worst_speed": 7.97,
-   "worst_rot": 0.0,
-   "tracks": 20
+   "tracks": 3
   },
   "en_demon:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 55.78,
-   "worst_speed": 55.78,
-   "worst_rot": 11129.03,
-   "tracks": 64
-  },
-  "en_demon:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 7.97,
-   "worst_speed": 7.97,
-   "worst_rot": 0.0,
-   "tracks": 20
-  },
-  "en_demon:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 17.42,
-   "worst_speed": 28.48,
-   "worst_rot": 9975.97,
-   "tracks": 58
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_dummy:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
+   "worst": 16.01,
+   "worst_speed": 16.01,
    "worst_rot": 1575.23,
    "tracks": 46
   },
   "en_dummy:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "010_hand_l",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 9.15,
-   "worst_rot": 1600.41,
-   "tracks": 44
+   "worst": 11.09,
+   "worst_speed": 12.46,
+   "worst_rot": 2085.81,
+   "tracks": 45
   },
   "en_dummy:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
+   "worst": 16.23,
+   "worst_speed": 16.23,
    "worst_rot": 1617.47,
    "tracks": 44
   },
-  "en_dummy:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
   "en_dummy:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_dummy:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -378,24 +279,6 @@
    "worst_speed": 6.42,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_dummy:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_dummy:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_dummy:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -425,70 +308,61 @@
    "tracks": 3
   },
   "en_elite_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 79.78,
-   "worst_speed": 79.78,
-   "worst_rot": 10353.12,
-   "tracks": 64
+   "worst": 25.34,
+   "worst_speed": 25.34,
+   "worst_rot": 0.0,
+   "tracks": 50
   },
   "en_elite_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 79.78,
-   "worst_speed": 79.78,
-   "worst_rot": 10353.12,
-   "tracks": 64
-  },
-  "en_elite_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 17.49,
+   "worst_speed": 17.49,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_elite_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "026_ring_04_leaf_l",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 9.91,
+   "worst_speed": 9.91,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 77.6,
-   "worst_speed": 77.6,
-   "worst_rot": 8751.29,
-   "tracks": 64
+   "worst": 17.58,
+   "worst_speed": 17.58,
+   "worst_rot": 0.0,
+   "tracks": 43
   },
   "en_elite_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 77.6,
-   "worst_speed": 77.6,
-   "worst_rot": 8751.29,
-   "tracks": 64
+   "worst": 21.6,
+   "worst_speed": 21.6,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_brigand:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "026_ring_04_leaf_l",
    "kind": "speed",
-   "worst": 10.54,
-   "worst_speed": 10.54,
+   "worst": 13.23,
+   "worst_speed": 13.23,
    "worst_rot": 0.0,
    "tracks": 45
   },
   "en_elite_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 17.1,
@@ -497,7 +371,7 @@
    "tracks": 50
   },
   "en_elite_brigand:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 12.93,
@@ -516,210 +390,120 @@
   },
   "en_elite_brigand:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 5.62,
-   "worst_speed": 6.63,
+   "worst": 7.73,
+   "worst_speed": 7.73,
    "worst_rot": 1505.48,
-   "tracks": 10
-  },
-  "en_elite_brigand:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
-   "worst_rot": 0.0,
-   "tracks": 21
+   "tracks": 25
   },
   "en_elite_brigand:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.75,
-   "worst_speed": 56.66,
-   "worst_rot": 12381.73,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_elite_brigand:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 2522.31,
-   "worst_speed": 0.0,
-   "worst_rot": 2522.31,
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_lowerarm_l",
+   "kind": "speed",
+   "worst": 5.87,
+   "worst_speed": 5.87,
+   "worst_rot": 1589.67,
    "tracks": 2
   },
   "en_elite_brigand:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
+   "worst": 9.85,
+   "worst_speed": 9.85,
    "worst_rot": 0.0,
-   "tracks": 21
-  },
-  "en_elite_brigand:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 44.63,
-   "worst_speed": 44.63,
-   "worst_rot": 10508.74,
-   "tracks": 61
-  },
-  "en_elite_proto:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.87,
-   "worst_rot": 10859.03,
-   "tracks": 64
+   "tracks": 22
   },
   "en_elite_proto:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.87,
-   "worst_rot": 10859.03,
-   "tracks": 64
-  },
-  "en_elite_proto:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_elite_proto:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
+   "worst": 9.15,
+   "worst_speed": 10.18,
    "worst_rot": 0.0,
-   "tracks": 4
-  },
-  "en_elite_proto:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_elite_proto:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
-   "tracks": 64
+   "tracks": 43
   },
   "en_elite_proto:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
+   "worst": 17.06,
+   "worst_speed": 19.87,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_proto:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
-   "tracks": 64
+   "worst": 15.79,
+   "worst_speed": 17.47,
+   "worst_rot": 1928.46,
+   "tracks": 50
   },
   "en_elite_proto:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
+   "worst": 16.01,
+   "worst_speed": 16.01,
    "worst_rot": 1575.23,
    "tracks": 46
   },
   "en_elite_proto:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "040_middle_02_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10616.51,
-   "tracks": 58
-  },
-  "en_elite_proto:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
-   "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
-  },
-  "en_elite_proto:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
-   "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
+   "worst": 14.18,
+   "worst_speed": 14.18,
    "worst_rot": 0.0,
-   "tracks": 5
+   "tracks": 23
   },
   "en_elite_proto:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "010_hand_l",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 9.15,
-   "worst_rot": 1600.41,
-   "tracks": 44
+   "worst": 11.09,
+   "worst_speed": 12.46,
+   "worst_rot": 2085.81,
+   "tracks": 45
   },
   "en_elite_proto:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
+   "worst": 16.23,
+   "worst_speed": 16.23,
    "worst_rot": 1617.47,
    "tracks": 44
   },
-  "en_elite_proto:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
   "en_elite_proto:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_elite_proto:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_elite_proto:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -729,24 +513,6 @@
    "worst_speed": 6.42,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_elite_proto:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_elite_proto:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_elite_proto:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -776,205 +542,124 @@
    "tracks": 3
   },
   "en_elite_revived:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.51,
-   "worst_speed": 73.51,
-   "worst_rot": 6981.71,
-   "tracks": 58
+   "worst": 12.73,
+   "worst_speed": 12.73,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.51,
-   "worst_speed": 73.51,
-   "worst_rot": 6981.71,
-   "tracks": 58
-  },
-  "en_elite_revived:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 23.3,
-   "worst_speed": 27.06,
-   "worst_rot": 1642.24,
-   "tracks": 64
-  },
-  "en_elite_revived:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 23.3,
-   "worst_speed": 27.06,
-   "worst_rot": 1642.24,
-   "tracks": 64
-  },
-  "en_elite_revived:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 34.62,
-   "worst_speed": 34.62,
-   "worst_rot": 2993.24,
-   "tracks": 51
-  },
-  "en_elite_revived:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 34.62,
-   "worst_speed": 34.62,
-   "worst_rot": 2993.24,
-   "tracks": 51
-  },
-  "en_elite_revived:block->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.71,
-   "worst_speed": 6.71,
+   "worst": 10.04,
+   "worst_speed": 10.04,
    "worst_rot": 0.0,
-   "tracks": 14
+   "tracks": 21
   },
   "en_elite_revived:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 11.89,
-   "worst_speed": 11.89,
+   "worst": 17.77,
+   "worst_speed": 17.77,
    "worst_rot": 1614.47,
    "tracks": 48
   },
   "en_elite_revived:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 40.82,
-   "worst_speed": 40.82,
-   "worst_rot": 3852.86,
-   "tracks": 35
-  },
-  "en_elite_revived:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 40.84,
-   "worst_speed": 40.84,
-   "worst_rot": 3853.32,
-   "tracks": 35
-  },
-  "en_elite_revived:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 40.81,
-   "worst_speed": 40.81,
-   "worst_rot": 3849.26,
-   "tracks": 35
+   "worst": 10.64,
+   "worst_speed": 10.64,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "017_middle_03_l",
    "kind": "speed",
-   "worst": 11.78,
-   "worst_speed": 11.78,
-   "worst_rot": 1607.0,
-   "tracks": 27
+   "worst": 14.37,
+   "worst_speed": 14.37,
+   "worst_rot": 2173.88,
+   "tracks": 45
   },
   "en_elite_revived:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 8.92,
-   "worst_speed": 8.92,
+   "worst": 12.25,
+   "worst_speed": 12.25,
    "worst_rot": 0.0,
    "tracks": 44
   },
   "en_elite_revived:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 61.41,
-   "worst_speed": 63.43,
-   "worst_rot": 11913.68,
-   "tracks": 64
-  },
-  "en_elite_revived:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 39.27,
-   "worst_speed": 47.78,
-   "worst_rot": 10817.6,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_elite_struck:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 89.31,
-   "worst_speed": 89.31,
-   "worst_rot": 10139.73,
-   "tracks": 61
+   "worst": 24.58,
+   "worst_speed": 24.58,
+   "worst_rot": 0.0,
+   "tracks": 52
   },
   "en_elite_struck:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 89.31,
-   "worst_speed": 89.31,
-   "worst_rot": 10139.73,
-   "tracks": 61
+   "worst": 19.4,
+   "worst_speed": 19.4,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_elite_struck:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 37.49,
-   "worst_speed": 41.74,
-   "worst_rot": 2671.02,
-   "tracks": 64
+   "worst": 5.85,
+   "worst_speed": 7.06,
+   "worst_rot": 0.0,
+   "tracks": 40
   },
   "en_elite_struck:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 37.49,
-   "worst_speed": 41.74,
-   "worst_rot": 2671.02,
-   "tracks": 64
-  },
-  "en_elite_struck:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 9.09,
-   "worst_speed": 10.64,
+   "worst": 7.56,
+   "worst_speed": 9.0,
    "worst_rot": 0.0,
-   "tracks": 49
+   "tracks": 46
   },
   "en_elite_struck:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 9.09,
-   "worst_speed": 10.64,
+   "worst": 7.07,
+   "worst_speed": 8.89,
    "worst_rot": 0.0,
-   "tracks": 49
+   "tracks": 22
   },
   "en_elite_struck:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 10.08,
-   "worst_speed": 10.08,
+   "worst": 13.54,
+   "worst_speed": 13.54,
    "worst_rot": 0.0,
    "tracks": 42
   },
   "en_elite_struck:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "038_index_04_leaf_r",
    "kind": "speed",
    "worst": 18.03,
@@ -983,223 +668,133 @@
    "tracks": 52
   },
   "en_elite_struck:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 6.14,
+   "worst": 5.85,
    "worst_speed": 7.06,
    "worst_rot": 0.0,
-   "tracks": 45
-  },
-  "en_elite_struck:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 6.14,
-   "worst_speed": 6.14,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "tracks": 40
   },
   "en_elite_struck:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 10.96,
-   "worst_speed": 10.96,
-   "worst_rot": 1612.27,
-   "tracks": 24
+   "worst": 11.17,
+   "worst_speed": 14.05,
+   "worst_rot": 2161.23,
+   "tracks": 45
   },
   "en_elite_struck:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "026_ring_04_leaf_l",
    "kind": "speed",
-   "worst": 9.54,
-   "worst_speed": 9.54,
+   "worst": 10.46,
+   "worst_speed": 10.46,
    "worst_rot": 0.0,
    "tracks": 42
   },
-  "en_elite_struck:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
   "en_elite_struck:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 45.46,
-   "worst_speed": 45.46,
-   "worst_rot": 13024.55,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 58
   },
   "en_elite_struck:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "rd_lowerarm_r",
    "kind": "speed",
-   "worst": 4.78,
-   "worst_speed": 4.78,
+   "worst": 5.52,
+   "worst_speed": 5.52,
    "worst_rot": 0.0,
    "tracks": 1
   },
-  "en_elite_struck:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.79,
-   "worst_speed": 6.79,
-   "worst_rot": 0.0,
-   "tracks": 12
-  },
   "en_elite_struck:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
-  "en_elite_struck:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 27.1,
-   "worst_rot": 9058.34,
-   "tracks": 62
-  },
-  "en_elite_struck:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.52,
-   "worst_speed": 6.52,
+   "worst": 5.14,
+   "worst_speed": 6.3,
    "worst_rot": 0.0,
    "tracks": 8
   },
   "en_fodder_proto:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 53.94,
-   "worst_speed": 60.11,
-   "worst_rot": 9804.29,
-   "tracks": 64
-  },
-  "en_fodder_proto:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 53.94,
-   "worst_speed": 60.11,
-   "worst_rot": 9804.29,
-   "tracks": 64
-  },
-  "en_fodder_proto:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 24.9,
    "worst_speed": 24.9,
    "worst_rot": 2239.24,
-   "tracks": 50
+   "tracks": 47
   },
-  "en_fodder_proto:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+  "en_fodder_proto:attack_rake->stagger": {
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 30.39,
-   "worst_speed": 30.39,
-   "worst_rot": 10010.66,
-   "tracks": 57
+   "worst": 24.9,
+   "worst_speed": 24.9,
+   "worst_rot": 2239.24,
+   "tracks": 47
+  },
+  "en_fodder_proto:idle->attack_rake": {
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 24.9,
+   "worst_speed": 24.9,
+   "worst_rot": 2239.24,
+   "tracks": 47
   },
   "en_fodder_proto:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 37.9,
-   "worst_speed": 37.9,
-   "worst_rot": 11776.13,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 58
   },
   "en_fodder_proto:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 1771.59,
+   "worst": 2643.25,
    "worst_speed": 0.0,
-   "worst_rot": 1771.59,
-   "tracks": 1
-  },
-  "en_fodder_proto:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 30.39,
-   "worst_speed": 30.39,
-   "worst_rot": 10010.66,
-   "tracks": 57
-  },
-  "en_fodder_proto:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 24.45,
-   "worst_speed": 24.45,
-   "worst_rot": 10070.87,
-   "tracks": 57
+   "worst_rot": 2643.25,
+   "tracks": 2
   },
   "en_penitent:attack_club_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 53.92,
-   "worst_speed": 62.11,
-   "worst_rot": 4034.16,
-   "tracks": 64
+   "worst": 23.06,
+   "worst_speed": 23.06,
+   "worst_rot": 1566.78,
+   "tracks": 52
   },
   "en_penitent:attack_club_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 53.92,
-   "worst_speed": 62.11,
-   "worst_rot": 4034.16,
-   "tracks": 64
-  },
-  "en_penitent:attack_lash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 46.97,
-   "worst_speed": 56.54,
-   "worst_rot": 3667.8,
-   "tracks": 61
-  },
-  "en_penitent:attack_lash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 46.97,
-   "worst_speed": 56.54,
-   "worst_rot": 3667.8,
-   "tracks": 61
+   "worst": 23.06,
+   "worst_speed": 23.06,
+   "worst_rot": 1566.78,
+   "tracks": 52
   },
   "en_penitent:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "042_middle_04_leaf_r",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 10.63,
-   "worst_speed": 10.63,
+   "worst": 15.14,
+   "worst_speed": 15.14,
    "worst_rot": 1504.66,
    "tracks": 44
   },
   "en_penitent:idle->attack_club_down": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 23.06,
@@ -1211,127 +806,73 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 10.86,
-   "worst_speed": 10.86,
+   "worst": 12.19,
+   "worst_speed": 12.19,
    "worst_rot": 0.0,
    "tracks": 43
   },
   "en_penitent:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 55.07,
-   "worst_speed": 55.07,
-   "worst_rot": 10452.66,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_penitent:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_l",
    "kind": "rot",
-   "worst": 2237.09,
+   "worst": 2868.82,
    "worst_speed": 0.0,
-   "worst_rot": 2237.09,
-   "tracks": 2
-  },
-  "en_penitent:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 16.93,
-   "worst_speed": 23.28,
-   "worst_rot": 9501.68,
-   "tracks": 62
-  },
-  "en_revived:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 18.69,
-   "worst_speed": 18.69,
-   "worst_rot": 1533.54,
-   "tracks": 58
-  },
-  "en_revived:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 18.69,
-   "worst_speed": 18.69,
-   "worst_rot": 1533.54,
-   "tracks": 58
+   "worst_rot": 2868.82,
+   "tracks": 4
   },
   "en_revived:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 61.41,
-   "worst_speed": 63.43,
-   "worst_rot": 11913.68,
-   "tracks": 64
-  },
-  "en_revived:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 39.27,
-   "worst_speed": 47.78,
-   "worst_rot": 10817.6,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_shade:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "061_calf_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 41.63,
-   "worst_speed": 51.33,
-   "worst_rot": 4454.8,
-   "tracks": 60
+   "worst": 17.1,
+   "worst_speed": 17.1,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_shade:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "061_calf_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 41.63,
-   "worst_speed": 51.33,
-   "worst_rot": 4454.8,
-   "tracks": 60
+   "worst": 23.21,
+   "worst_speed": 23.21,
+   "worst_rot": 0.0,
+   "tracks": 50
   },
   "en_shade:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 12.07,
    "worst_speed": 12.07,
    "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->death": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.98,
-   "worst_speed": 9.98,
-   "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 18.57,
-   "worst_speed": 18.57,
-   "worst_rot": 0.0,
-   "tracks": 58
+   "tracks": 44
   },
   "en_shade:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 42.1,
-   "worst_speed": 42.1,
-   "worst_rot": 11038.44,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 58
   },
   "en_shade:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1343,40 +884,31 @@
    "tracks": 13
   },
   "en_shade:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 18.57,
-   "worst_speed": 18.57,
+   "worst": 18.04,
+   "worst_speed": 18.04,
    "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 26.52,
-   "worst_speed": 32.87,
-   "worst_rot": 10255.49,
-   "tracks": 64
+   "tracks": 44
   },
   "en_shade:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 9
+   "worst": 21.09,
+   "worst_speed": 21.09,
+   "worst_rot": 2194.28,
+   "tracks": 16
   },
   "en_shade:run->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 11
+   "worst": 21.43,
+   "worst_speed": 21.43,
+   "worst_rot": 2218.44,
+   "tracks": 18
   },
   "en_shade:walk->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1388,49 +920,22 @@
    "tracks": 14
   },
   "en_sister:attack_claw->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.76,
-   "worst_speed": 54.76,
-   "worst_rot": 7117.47,
-   "tracks": 52
+   "worst": 10.66,
+   "worst_speed": 10.66,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_sister:attack_claw->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.76,
-   "worst_speed": 54.76,
-   "worst_rot": 7117.47,
-   "tracks": 52
-  },
-  "en_sister:attack_rend->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
-   "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
-   "worst_rot": 5067.19,
-   "tracks": 50
-  },
-  "en_sister:attack_rend->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
-   "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
-   "worst_rot": 5067.19,
-   "tracks": 50
-  },
-  "en_sister:block->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.59,
-   "worst_speed": 6.59,
+   "worst": 12.76,
+   "worst_speed": 12.76,
    "worst_rot": 0.0,
-   "tracks": 5
+   "tracks": 22
   },
   "en_sister:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1442,7 +947,7 @@
    "tracks": 45
   },
   "en_sister:idle->attack_claw": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 10.27,
@@ -1450,104 +955,77 @@
    "worst_rot": 0.0,
    "tracks": 21
   },
-  "en_sister:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 8.55,
-   "worst_speed": 8.55,
-   "worst_rot": 1638.98,
-   "tracks": 44
-  },
   "en_sister:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 64.71,
-   "worst_speed": 74.21,
-   "worst_rot": 11908.78,
-   "tracks": 64
+   "worst": 13.97,
+   "worst_speed": 13.97,
+   "worst_rot": 1507.61,
+   "tracks": 56
   },
   "en_sister:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_l",
    "kind": "rot",
-   "worst": 1655.56,
+   "worst": 2302.35,
    "worst_speed": 0.0,
-   "worst_rot": 1655.56,
+   "worst_rot": 2302.35,
    "tracks": 2
   },
-  "en_sister:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+  "en_straw_man:attack_rake->flinch": {
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 50.74,
-   "worst_speed": 50.74,
-   "worst_rot": 10360.08,
-   "tracks": 63
-  },
-  "en_straw_man:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 63.47,
-   "worst_speed": 71.4,
-   "worst_rot": 10976.76,
-   "tracks": 64
+   "worst": 65.46,
+   "worst_speed": 65.46,
+   "worst_rot": 6152.8,
+   "tracks": 55
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 63.47,
-   "worst_speed": 71.4,
-   "worst_rot": 10976.76,
-   "tracks": 64
+   "worst": 65.46,
+   "worst_speed": 65.46,
+   "worst_rot": 6152.8,
+   "tracks": 55
   },
   "en_straw_man:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 10.82,
-   "worst_speed": 10.82,
+   "worst": 17.24,
+   "worst_speed": 17.24,
    "worst_rot": 1552.58,
    "tracks": 46
   },
   "en_straw_man:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 65.46,
    "worst_speed": 65.46,
-   "worst_rot": 7930.89,
-   "tracks": 64
+   "worst_rot": 6152.8,
+   "tracks": 55
   },
   "en_straw_man:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 12.87,
-   "worst_speed": 12.87,
+   "worst": 16.26,
+   "worst_speed": 16.26,
    "worst_rot": 0.0,
    "tracks": 46
   },
-  "en_straw_man:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 7.18,
-   "worst_rot": 0.0,
-   "tracks": 20
-  },
   "en_straw_man:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 61.27,
-   "worst_speed": 61.27,
-   "worst_rot": 11997.05,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_straw_man:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1559,22 +1037,13 @@
    "tracks": 8
   },
   "en_straw_man:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.88,
    "worst_speed": 7.18,
    "worst_rot": 0.0,
    "tracks": 20
-  },
-  "en_straw_man:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "044_pinky_02_r",
-   "kind": "rot",
-   "worst": 10643.3,
-   "worst_speed": 23.98,
-   "worst_rot": 10643.3,
-   "tracks": 63
   },
   "en_straw_man:idle->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1589,8 +1058,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.24,
-   "worst_speed": 9.15,
+   "worst": 5.84,
+   "worst_speed": 10.23,
    "worst_rot": 0.0,
    "tracks": 8
   },
@@ -1598,98 +1067,44 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.24,
-   "worst_speed": 9.15,
+   "worst": 5.84,
+   "worst_speed": 10.23,
    "worst_rot": 0.0,
    "tracks": 8
   },
-  "en_struck:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 49.69,
-   "worst_speed": 62.27,
-   "worst_rot": 6277.86,
-   "tracks": 64
-  },
   "en_struck:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 49.69,
-   "worst_speed": 62.27,
-   "worst_rot": 6277.86,
-   "tracks": 64
-  },
-  "en_struck:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
+   "worst": 6.25,
+   "worst_speed": 7.66,
+   "worst_rot": 0.0,
+   "tracks": 31
   },
   "en_struck:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 45.46,
-   "worst_speed": 45.46,
-   "worst_rot": 13024.55,
-   "tracks": 64
-  },
-  "en_struck:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.79,
-   "worst_speed": 6.79,
-   "worst_rot": 0.0,
-   "tracks": 12
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 58
   },
   "en_struck:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
-  "en_struck:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 27.1,
-   "worst_rot": 9058.34,
-   "tracks": 62
-  },
-  "en_thrall:attack_grasp->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 37.55,
-   "worst_speed": 37.55,
-   "worst_rot": 4061.18,
-   "tracks": 64
-  },
-  "en_thrall:attack_grasp->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 37.55,
-   "worst_speed": 37.55,
-   "worst_rot": 4061.18,
-   "tracks": 64
+   "worst": 5.14,
+   "worst_speed": 6.3,
+   "worst_rot": 0.0,
+   "tracks": 8
   },
   "en_thrall:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 13.13,
-   "worst_speed": 13.13,
+   "worst": 18.66,
+   "worst_speed": 18.66,
    "worst_rot": 1654.38,
    "tracks": 44
   },
@@ -1697,163 +1112,73 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 15.99,
-   "worst_speed": 15.99,
+   "worst": 18.56,
+   "worst_speed": 18.56,
    "worst_rot": 1518.81,
    "tracks": 45
   },
-  "en_thrall:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 31.59,
-   "worst_speed": 31.59,
-   "worst_rot": 2589.44,
-   "tracks": 46
-  },
   "en_thrall:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 60.49,
-   "worst_speed": 69.25,
-   "worst_rot": 11674.97,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_thrall:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "rd_lowerarm_r",
    "kind": "rot",
-   "worst": 2050.96,
-   "worst_speed": 0.0,
-   "worst_rot": 2050.96,
+   "worst": 2458.78,
+   "worst_speed": 4.85,
+   "worst_rot": 2458.78,
    "tracks": 2
   },
-  "en_thrall:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 31.59,
-   "worst_speed": 31.59,
-   "worst_rot": 2589.44,
-   "tracks": 46
-  },
-  "en_thrall:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 32.19,
-   "worst_speed": 32.19,
-   "worst_rot": 10165.52,
-   "tracks": 62
-  },
-  "en_villager:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_villager:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
-   "worst_rot": 0.0,
-   "tracks": 4
-  },
-  "en_villager:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_villager:attack_thrust->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 31.61,
-   "worst_speed": 38.14,
-   "worst_rot": 10539.81,
-   "tracks": 60
-  },
   "en_villager:attack_thrust->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 31.61,
-   "worst_speed": 38.14,
-   "worst_rot": 10539.81,
-   "tracks": 60
+   "worst": 13.08,
+   "worst_speed": 13.08,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_villager:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
+   "worst": 16.01,
+   "worst_speed": 16.01,
    "worst_rot": 1575.23,
    "tracks": 46
   },
-  "en_villager:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
-   "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
-  },
-  "en_villager:idle->attack_thrust": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 17.48,
-   "worst_speed": 22.1,
-   "worst_rot": 10010.14,
-   "tracks": 53
-  },
   "en_villager:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
+   "worst": 16.23,
+   "worst_speed": 16.23,
    "worst_rot": 1617.47,
    "tracks": 44
   },
-  "en_villager:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
   "en_villager:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_villager:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_villager:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1863,24 +1188,6 @@
    "worst_speed": 6.42,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_villager:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_villager:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_villager:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1909,149 +1216,77 @@
    "worst_rot": 0.0,
    "tracks": 3
   },
-  "en_watchman:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
-   "tracks": 64
-  },
   "en_watchman:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
-   "tracks": 64
-  },
-  "en_watchman:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_watchman:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
+   "worst": 9.15,
+   "worst_speed": 10.18,
    "worst_rot": 0.0,
-   "tracks": 4
-  },
-  "en_watchman:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_watchman:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
-   "tracks": 64
+   "tracks": 43
   },
   "en_watchman:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 11.67,
-   "worst_speed": 14.32,
-   "worst_rot": 1640.6,
-   "tracks": 27
+   "worst": 17.06,
+   "worst_speed": 19.87,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_watchman:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
-   "tracks": 64
+   "worst": 14.65,
+   "worst_speed": 16.32,
+   "worst_rot": 1761.58,
+   "tracks": 50
   },
   "en_watchman:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
+   "worst": 16.01,
+   "worst_speed": 16.01,
    "worst_rot": 1575.23,
    "tracks": 46
   },
   "en_watchman:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10617.77,
-   "tracks": 58
-  },
-  "en_watchman:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
-   "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
-  },
-  "en_watchman:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
-   "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
+   "worst": 12.55,
+   "worst_speed": 12.55,
    "worst_rot": 0.0,
-   "tracks": 5
+   "tracks": 22
   },
   "en_watchman:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
+   "worst": 16.23,
+   "worst_speed": 16.23,
    "worst_rot": 1617.47,
    "tracks": 44
   },
-  "en_watchman:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
   "en_watchman:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_watchman:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_watchman:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2061,24 +1296,6 @@
    "worst_speed": 6.42,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_watchman:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_watchman:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_watchman:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2107,33 +1324,6 @@
    "worst_rot": 0.0,
    "tracks": 3
   },
-  "en_wolf_timber:attack_wolf_bite->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "037_Ear4.R",
-   "kind": "speed",
-   "worst": 28.22,
-   "worst_speed": 28.22,
-   "worst_rot": 3352.72,
-   "tracks": 45
-  },
-  "en_wolf_timber:attack_wolf_bite->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "037_Ear4.R",
-   "kind": "speed",
-   "worst": 28.22,
-   "worst_speed": 28.22,
-   "worst_rot": 3352.72,
-   "tracks": 45
-  },
-  "en_wolf_timber:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_Ear4.L",
-   "kind": "rot",
-   "worst": 1803.36,
-   "worst_speed": 0.0,
-   "worst_rot": 1803.36,
-   "tracks": 3
-  },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "046_FFB.R",
@@ -2142,15 +1332,6 @@
    "worst_speed": 9.09,
    "worst_rot": 2149.08,
    "tracks": 7
-  },
-  "en_wolf_timber:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_Ear4.L",
-   "kind": "rot",
-   "worst": 1803.36,
-   "worst_speed": 0.0,
-   "worst_rot": 1803.36,
-   "tracks": 3
   },
   "en_wolf_timber:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2179,149 +1360,77 @@
    "worst_rot": 2149.08,
    "tracks": 7
   },
-  "en_zealot:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
-   "tracks": 64
-  },
   "en_zealot:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
-   "tracks": 64
-  },
-  "en_zealot:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_zealot:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
+   "worst": 9.15,
+   "worst_speed": 10.18,
    "worst_rot": 0.0,
-   "tracks": 4
-  },
-  "en_zealot:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_zealot:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
-   "tracks": 64
+   "tracks": 43
   },
   "en_zealot:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
+   "worst": 17.06,
+   "worst_speed": 19.87,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_zealot:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "010_hand_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
-   "tracks": 64
+   "worst": 15.79,
+   "worst_speed": 17.47,
+   "worst_rot": 1928.46,
+   "tracks": 50
   },
   "en_zealot:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
+   "worst": 16.01,
+   "worst_speed": 16.01,
    "worst_rot": 1575.23,
    "tracks": 46
   },
   "en_zealot:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10617.77,
-   "tracks": 58
-  },
-  "en_zealot:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
-   "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
-  },
-  "en_zealot:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
-   "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
+   "worst": 12.55,
+   "worst_speed": 12.55,
    "worst_rot": 0.0,
-   "tracks": 5
+   "tracks": 22
   },
   "en_zealot:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
+   "worst": 16.23,
+   "worst_speed": 16.23,
    "worst_rot": 1617.47,
    "tracks": 44
   },
-  "en_zealot:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
   "en_zealot:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_zealot:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_zealot:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2331,24 +1440,6 @@
    "worst_speed": 6.42,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_zealot:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_zealot:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_zealot:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",

@@ -35,8 +35,8 @@ static func load_default() -> HitReactionRules:
 @export var leg_buckle_deg: float = 16.0        # knees give: thigh forward, calf back, at full strength, on the leg hit
 
 @export_group("Lean chain")
-@export var share_pelvis: float = 0.3           # of the lean angle, per bone (pelvis, then spine bones share the rest)
-@export var share_spine: float = 0.7
+@export var share_pelvis: float = 0.2           # of the lean angle, per bone (pelvis, then spine bones share the rest)
+@export var share_spine: float = 0.8
 
 
 ## The (pelvis, spine, head) multipliers of the part hit.
