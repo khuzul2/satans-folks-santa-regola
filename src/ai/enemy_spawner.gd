@@ -19,6 +19,9 @@ static func spawn(parent: Node, actor_id: StringName, where: Vector3, aware: boo
 	var a: CombatActor = def.scene.instantiate() as CombatActor
 	a.variant = variant
 	a.start_aware = aware
+	var home: Node3D = parent as Node3D
+	if home != null:
+		a.position = home.to_local(where)      # P3-Q: placed before it enters the tree: a body born at the origin would shove the player (solid to bodies) aside
 	parent.add_child(a)
 	a.global_position = where
 	if face_to != Vector3.INF:

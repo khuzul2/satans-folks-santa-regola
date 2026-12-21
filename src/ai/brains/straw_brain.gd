@@ -8,9 +8,14 @@ var seen: bool = false
 var frozen_total_s: float = 0.0      # for tests: how long it stood frozen
 var burned_by_flame: bool = false
 var burning_left_s: float = 0.0          # P3-N: a flame at a touch sets it alight: it burns for straw_burn_s and runs at the holder meanwhile
+var pounces: int = 0                  # P3-Q: times it sprang from stillness when the eye left it, for tests
 var _tuning: AmbushTuning
 var _rustle_left_s: float = 0.0
 var _was_frozen: bool = false
+var _held_run_s: float = 0.0          # how long it has been held without a break
+var _pounce_left_s: float = 0.0
+static var _last_pounce_s: float = -100.0   # physics time of the last pounce of any straw man
+var _pounce_blow: bool = false       # the next blow is the one it sprang for (the rake, which stings two points)
 
 const FREEZE_STATES: Array[int] = [Brain.S.IDLE, Brain.S.ALERT, Brain.S.APPROACH, Brain.S.CIRCLE, Brain.S.WINDUP]
 
@@ -42,11 +47,32 @@ func tick(delta: float) -> void:
 			_release_token()                 # a blow half drawn is dropped when the eye falls on it
 			attack = null
 			_enter(S.APPROACH)
+		_held_run_s += delta
 		_freeze(delta)
 		return
 	if _was_frozen:
 		_was_frozen = false
 		actor.play_locomotion()
+		var now_s: float = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+		if _held_run_s >= _tuning.straw_pounce_min_held_s and _dist() <= _tuning.straw_pounce_m and burning_left_s <= 0.0 \
+				and (now_s - _last_pounce_s >= _tuning.straw_pounce_gap_s or now_s < _last_pounce_s):
+			_last_pounce_s = now_s
+			_pounce_left_s = _tuning.straw_pounce_s          # the eye left it: it springs from where it stood
+			pounces += 1
+			_pounce_blow = true
+			if state == S.APPROACH:
+				attack = null                              # chosen again: the pounce's own blow
+			Audio.play_cue(&"ambush_rustle", actor.global_position + Vector3.UP)
+	_held_run_s = 0.0
+	if _pounce_left_s > 0.0:
+		_pounce_left_s -= delta
+		var t: Node3D = _target()
+		if t != null and state != S.WINDUP and state != S.ACTIVE and state != S.RECOVER:
+			actor.turn_toward(t.global_position, delta)
+			if actor.distance_to_target() > actor.archetype.standoff_m:
+				actor.lunge(actor.forward(), _tuning.straw_pounce_speed)
+				if state == S.CIRCLE or state == S.IDLE or state == S.ALERT:
+					_enter(S.APPROACH)
 	if not seen and actor.horizontal_speed() > 0.3:
 		_rustle_left_s -= delta
 		if _rustle_left_s <= 0.0:
@@ -55,7 +81,13 @@ func tick(delta: float) -> void:
 	super.tick(delta)
 
 
+func _on_struck() -> void:
+	_pounce_blow = false
+
+
 func _speed() -> float:
+	if _pounce_left_s > 0.0:
+		return _tuning.straw_pounce_speed
 	return super._speed() * (_tuning.straw_burn_speed_mult if burning_left_s > 0.0 else 1.0)
 
 

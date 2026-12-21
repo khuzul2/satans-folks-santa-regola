@@ -22,6 +22,7 @@ func _on_severed(segment: int) -> void:
 func stats() -> Dictionary:
 	var burned: int = 0
 	var frozen_s: float = 0.0
+	var pounced: int = 0
 	for a: CombatActor in director.actors:
 		if not is_instance_valid(a):
 			continue
@@ -30,4 +31,5 @@ func stats() -> Dictionary:
 		var b: StrawBrain = a.brain as StrawBrain
 		if b != null:
 			frozen_s += b.frozen_total_s
-	return {"burned": burned, "crawlers": crawlers, "frozen_s": frozen_s}
+			pounced += b.pounces
+	return {"burned": burned, "crawlers": crawlers, "frozen_s": frozen_s, "pounces": pounced}

@@ -1,8 +1,8 @@
 class_name WoundIndicator
 extends Control
-## The wound as a life bar at the bottom centre (game-design.md 8.3, 14; P3-C redo, P3-N: where the eye is, plain words, named segments). No numbers, no health pack: a woodcut plate that says
+## The wound as a compact life bar at the bottom left (game-design.md 8.3, 14; P3-C redo, P3-N: plain words, P3-Q: small and out of the fight view, at the edge of the screen). No numbers, no health pack: a woodcut plate that says
 ##  1. how hurt you are: one bar that is full when unhurt and drains to the left; five segments, one per tier (Unhurt, Glancing, Minor,
-##     Major, Grievous), worse tiers redder; the segment you are in is framed and a small arrow marks the edge of the life;
+##     Major, Grievous), worse tiers redder; the segment you are in is framed;
 ##  2. how near the next tier is: the bar drains inside the segment with every blow (the blood behind the current wound point);
 ##  3. what the tier means: its name in words, and under the plate a line saying what it does to you (shown for a few seconds when
 ##     the tier changes, and for good while bleeding out, with the seconds left);
@@ -23,14 +23,14 @@ const VIGNETTE_S: float = 1.6
 const VIGNETTE_BANDS: int = 36
 const UNHURT_LINGER_S: float = 5.0
 const MAX_POINTS: float = 9.0
-const PLATE_W: float = 660.0                    # design px at 1080p; the plate stands at the bottom centre, above the stamina line
-const MARGIN_Y: float = 132.0
-const PAD: float = 18.0
-const BAR_H: float = 22.0
-const TIER_FS: float = 34.0                     # the tier name, serif, design px (at least 26 at 1080p)
-const FX_FS: float = 26.0
-const SEG_FS: float = 21.0
-const BIND_FS: float = 24.0
+const PLATE_W: float = 420.0                    # design px at 1080p (22% of the width at most); the plate stands at the bottom left corner
+const MARGIN_X: float = 28.0
+const MARGIN_Y: float = 26.0
+const PAD: float = 7.0
+const BAR_H: float = 12.0
+const TIER_FS: float = 29.0                     # the tier name, serif, design px (at least 28 at 1080p)
+const FX_FS: float = 18.0
+const BIND_FS: float = 17.0
 const BLOOD_RED: Color = Color(0.62, 0.05, 0.04, 1.0)
 
 ## Segments from the left (the worst) to the right (unhurt): tier, wound points it spans, fill colour.
@@ -40,7 +40,6 @@ const SEG_POINTS: Array[float] = [2.0, 2.0, 2.0, 2.0, 1.0]
 const SEG_COLOURS: Array[Color] = [Color(0.74, 0.09, 0.08), Color(0.8, 0.23, 0.15), Color(0.86, 0.46, 0.28),
 		Color(0.9, 0.72, 0.52), Color(0.93, 0.89, 0.78)]
 const TIER_KEYS: Array[StringName] = [&"WOUND_UNHURT", &"WOUND_GLANCING", &"WOUND_MINOR", &"WOUND_MAJOR", &"WOUND_GRIEVOUS", &"WOUND_DEAD"]
-const SEG_KEYS: Array[StringName] = [&"WOUND_SEG_GRIEVOUS", &"WOUND_SEG_MAJOR", &"WOUND_SEG_MINOR", &"WOUND_SEG_GLANCING", &"WOUND_SEG_UNHURT"]   # same order as SEGMENTS
 const FX_KEYS: Array[StringName] = [&"", &"WOUND_FX_GLANCING", &"WOUND_FX_MINOR", &"WOUND_FX_MAJOR", &"WOUND_FX_GRIEVOUS", &""]
 
 var tier: Enums.WoundTier = Enums.WoundTier.UNHURT
@@ -284,17 +283,15 @@ func _draw() -> void:
 	var pad: float = PAD * s
 	var hurt: bool = _hurt()
 	var tier_fs: int = maxi(roundi(TIER_FS * s), 22)
-	var fx_fs: int = maxi(roundi(FX_FS * s), 17)
-	var seg_fs: int = maxi(roundi(SEG_FS * s), 14)
-	var bind_fs: int = maxi(roundi(BIND_FS * s), 16)
-	var row_a: float = (40.0 if hurt else 54.0) * s
+	var fx_fs: int = maxi(roundi(FX_FS * s), 14)
+	var bind_fs: int = maxi(roundi(BIND_FS * s), 13)
+	var row_a: float = tier_fs + 4.0 * s
 	var bar_h: float = BAR_H * s
-	var cur_extra: float = 8.0 * s                      # the segment you are in stands this much taller than the rest
-	var row_fx: float = (fx_fs + 22.0 * s) if hurt else 0.0
-	var row_lbl: float = seg_fs + 8.0 * s
-	var row_bind: float = (bind_fs + 12.0 * s) if hurt else 0.0
-	var h: float = pad * 2.0 + row_a + row_fx + bar_h + cur_extra + row_lbl + row_bind
-	var x0: float = (size.x - w) * 0.5
+	var cur_extra: float = 4.0 * s                      # the segment you are in stands this much taller than the rest
+	var row_fx: float = (fx_fs + 3.0 * s) if hurt else 0.0
+	var row_bind: float = (bind_fs + 3.0 * s) if hurt else 0.0
+	var h: float = pad * 2.0 + row_a + row_fx + bar_h + cur_extra + row_bind
+	var x0: float = MARGIN_X * s
 	var y0: float = size.y - MARGIN_Y * s - h
 	_draw_vignette()
 	var plate: Rect2 = Rect2(x0, y0, w, h)
@@ -305,7 +302,7 @@ func _draw() -> void:
 	# row A: the tier in a plain serif, the bandages (icon and count) at the right
 	var name_col: Color = WoodcutDraw.BONE.lerp(Color(1.0, 0.35, 0.28), pulse)
 	var tier_name: String = tr(TIER_KEYS[clampi(tier, 0, TIER_KEYS.size() - 1)])
-	_text(body, Vector2(x0 + pad, cy + row_a * 0.78), tier_name, tier_fs, name_col, 6)
+	_text(body, Vector2(x0 + pad, cy + tier_fs * 0.95), tier_name, tier_fs, name_col, 5)
 	_draw_bandage_chip(Vector2(x0 + w - pad, cy + 2.0 * s), s, body)
 	cy += row_a
 	# row B: what the tier does, in plain words (for good while hurt; Grievous shows the clock)
@@ -315,11 +312,12 @@ func _draw() -> void:
 		if tier == Enums.WoundTier.GRIEVOUS:
 			text = text % maxi(ceili(Game.state.player.bleed_out_left_s if Game.state != null else 0.0), 0)
 		var fx_col: Color = WoodcutDraw.BONE.lerp(Color(1.0, 0.8, 0.6), 0.5 * fx_alpha)
-		_text(body, Vector2(x0 + pad, cy + fx_fs * 0.86), text, fx_fs, fx_col, 4)
+		_text(body, Vector2(x0 + pad, cy + fx_fs * 0.9), text, fx_fs, fx_col, 3)
 		cy += row_fx
-	# row C: the life bar, the segments named under it
-	_draw_bar(Rect2(x0 + pad, cy, w - pad * 2.0, bar_h), s, cur_extra, seg_fs, body)
-	cy += bar_h + cur_extra + row_lbl
+	# row C: the life bar (the tier is named above it)
+	cy += cur_extra
+	_draw_bar(Rect2(x0 + pad, cy, w - pad * 2.0, bar_h), s, cur_extra)
+	cy += bar_h
 	# row D: the bandage line
 	if hurt:
 		var lit: bool = can_bind or hint != ""
@@ -330,13 +328,13 @@ func _draw() -> void:
 
 ## A rolled cloth and the count, right aligned to `right_top`. Lit (bone, framed) when binding is possible; dim otherwise.
 func _draw_bandage_chip(right_top: Vector2, s: float, body: Font) -> void:
-	var fs: int = maxi(roundi(28.0 * s), 18)
+	var fs: int = maxi(roundi(22.0 * s), 14)
 	var count: String = "x %d" % bandages
 	var tw: float = body.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
 	var lit: bool = can_bind
 	var col: Color = WoodcutDraw.BONE if lit else WoodcutDraw.BONE_DIM
 	col.a = 1.0 if (lit or bandages > 0) else 0.45
-	var roll: Rect2 = Rect2(right_top.x - tw - 12.0 * s - 26.0 * s, right_top.y, 26.0 * s, 32.0 * s)
+	var roll: Rect2 = Rect2(right_top.x - tw - 8.0 * s - 18.0 * s, right_top.y + 4.0 * s, 18.0 * s, 22.0 * s)
 	if lit:
 		var glow: Color = WoodcutDraw.BONE
 		glow.a = 0.22 + 0.1 * sin(float(Time.get_ticks_msec()) * 0.006)
@@ -350,12 +348,12 @@ func _draw_bandage_chip(right_top: Vector2, s: float, body: Font) -> void:
 		var gone: float = roll.size.y * bandage_ratio
 		draw_rect(Rect2(roll.position.x, roll.position.y, roll.size.x, gone), WoodcutDraw.INK, true)
 		draw_rect(roll, col, false, maxf(2.0 * s, 1.5))
-	_text(body, Vector2(right_top.x - tw, right_top.y + 27.0 * s), count, fs, col, 4)
+	_text(body, Vector2(right_top.x - tw, right_top.y + 24.0 * s), count, fs, col, 3)
 
 
-## Five named segments of life. Filled up to the edge of the life; the segment you are in is taller, framed, and split in its two wound
-## steps; the arrow marks the edge. The name of every segment stands under it (the one you are in in bone, the others dim).
-func _draw_bar(r: Rect2, s: float, extra: float, seg_fs: int, body: Font) -> void:
+## Five segments of life. Filled up to the edge of the life; the segment you are in is taller, framed, and split in its two wound
+## steps.
+func _draw_bar(r: Rect2, s: float, extra: float) -> void:
 	var gap: float = maxf(3.0 * s, 2.0)
 	var total_gap: float = gap * float(SEGMENTS.size() - 1)
 	var unit: float = (r.size.x - total_gap) / MAX_POINTS
@@ -364,8 +362,6 @@ func _draw_bar(r: Rect2, s: float, extra: float, seg_fs: int, body: Font) -> voi
 	if bandage_ratio > 0.0:
 		restored = life_pts + bandage_ratio * _bind_gain()
 	var from_pts: float = 0.0
-	var edge_x: float = r.position.x
-	var cur_rect: Rect2 = Rect2()
 	for i: int in range(SEGMENTS.size()):
 		var span: float = SEG_POINTS[i]
 		var inside: bool = SEGMENTS[i] == tier
@@ -395,18 +391,7 @@ func _draw_bar(r: Rect2, s: float, extra: float, seg_fs: int, body: Font) -> voi
 			var mid_x: float = seg.position.x + seg.size.x * 0.5
 			draw_line(Vector2(mid_x, seg.position.y), Vector2(mid_x, seg.end.y), WoodcutDraw.INK, maxf(2.0 * s, 1.5))
 		draw_rect(seg, WoodcutDraw.BONE if inside else WoodcutDraw.BONE_DIM, false, maxf(3.0 * s, 2.0) if inside else maxf(1.5 * s, 1.0))
-		var label: String = tr(SEG_KEYS[i])
-		var lw: float = body.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1.0, seg_fs).x
-		var lx: float = seg.position.x + (seg.size.x - lw) * 0.5
-		_text(body, Vector2(lx, r.end.y + 4.0 * s + seg_fs * 0.95), label, seg_fs, WoodcutDraw.BONE if inside else WoodcutDraw.BONE_DIM, 3)
-		if inside:
-			cur_rect = seg
-			edge_x = seg.position.x + fill_pts * unit
 		from_pts += span
-	if cur_rect.size.x > 0.0:                                          # the arrow above the edge of the life, in the taller segment
-		var a: float = 6.0 * s
-		var tip: Vector2 = Vector2(clampf(edge_x, cur_rect.position.x, cur_rect.end.x), r.position.y - extra - 1.0 * s)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-a, -a * 1.4), tip + Vector2(a, -a * 1.4)]), WoodcutDraw.BONE)
 
 
 ## Wound points the bandage in hand would give back.
