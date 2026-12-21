@@ -5,7 +5,7 @@ extends RefCounted
 ## first time a body is seen, cached by mesh for every later spawn of the same variant.
 
 const SLACK_M: float = 0.04                       # a blended vertex lies a little off every one of its bones
-const MIN_WEIGHT: float = 0.2                     # a bone counts every vertex it moves by at least this much
+const MIN_WEIGHT: float = 0.45                    # a bone counts every vertex it moves by at least this much
 
 static var _cache: Dictionary[Mesh, Dictionary] = {}      # mesh -> Dictionary[StringName, AABB]
 

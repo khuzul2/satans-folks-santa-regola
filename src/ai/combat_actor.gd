@@ -699,7 +699,7 @@ func engage_range_m(atk: AttackDef) -> float:
 ## In a blow (the arms are thrown at the player): only then is the mesh held off the camera. Walking in, or standing, the body comes as near as the
 ## standoff and no nearer, so a short blade still reaches it.
 func _swinging() -> bool:
-	return brain != null and (brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE or brain.state == Brain.S.RECOVER)
+	return brain != null and (brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE)
 
 
 func _on_pose_applied() -> void:
