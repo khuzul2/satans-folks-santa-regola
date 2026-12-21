@@ -16,10 +16,16 @@ const FIGHT_AMBUSH: StringName = &"fight_ambush"                       # The Str
 const FIGHT_AMBUSH_RED_EYES: StringName = &"fight_ambush_red_eyes"
 const FIGHT_AMBUSH_BRIGANDS: StringName = &"fight_ambush_brigands"
 const FIGHT_AMBUSH_REVIVED: StringName = &"fight_ambush_revived"
+const FIGHT_AMBUSH_STRAW: StringName = &"fight_ambush_straw"           # P3-F: the other four waves of 8.8
+const FIGHT_AMBUSH_PENITENTS: StringName = &"fight_ambush_penitents"
+const FIGHT_AMBUSH_MOB: StringName = &"fight_ambush_mob"
+const FIGHT_AMBUSH_SISTERS: StringName = &"fight_ambush_sisters"
 ## The ambush entries of the chooser, in order: fight id -> the wave type of WaveDirector.
 const AMBUSH_FIGHTS: Dictionary[StringName, StringName] = {
 	FIGHT_AMBUSH: WaveDirector.TYPE_STRUCK, FIGHT_AMBUSH_RED_EYES: WaveDirector.TYPE_RED_EYES,
 	FIGHT_AMBUSH_BRIGANDS: WaveDirector.TYPE_BRIGANDS, FIGHT_AMBUSH_REVIVED: WaveDirector.TYPE_REVIVED,
+	FIGHT_AMBUSH_STRAW: WaveDirector.TYPE_STRAW, FIGHT_AMBUSH_PENITENTS: WaveDirector.TYPE_PENITENTS,
+	FIGHT_AMBUSH_MOB: WaveDirector.TYPE_MOB, FIGHT_AMBUSH_SISTERS: WaveDirector.TYPE_SISTERS,
 }
 
 ## The chooser's order. "Clear the yard" is not a fight: it is its own entry in the panel.
@@ -30,6 +36,8 @@ const NAME_KEYS: Dictionary[StringName, StringName] = {
 	FIGHT_WATCHMAN: &"FIGHT_WATCHMAN", FIGHT_WATCHMEN_2: &"FIGHT_WATCHMEN_2", FIGHT_WOLVES: &"FIGHT_WOLVES",
 	FIGHT_BRAWL: &"FIGHT_BRAWL", FIGHT_AMBUSH: &"FIGHT_AMBUSH", FIGHT_AMBUSH_RED_EYES: &"FIGHT_AMBUSH_RED_EYES",
 	FIGHT_AMBUSH_BRIGANDS: &"FIGHT_AMBUSH_BRIGANDS", FIGHT_AMBUSH_REVIVED: &"FIGHT_AMBUSH_REVIVED",
+	FIGHT_AMBUSH_STRAW: &"FIGHT_AMBUSH_STRAW", FIGHT_AMBUSH_PENITENTS: &"FIGHT_AMBUSH_PENITENTS",
+	FIGHT_AMBUSH_MOB: &"FIGHT_AMBUSH_MOB", FIGHT_AMBUSH_SISTERS: &"FIGHT_AMBUSH_SISTERS",
 }
 
 const DUMMY: StringName = &"en_dummy"

@@ -94,6 +94,20 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var grave_burst_keep: int = 24               # earth bursts kept in the yard at once
 @export var brigand_rout_frac: float = 0.75          # the band flees when this share of it is down
 @export var brigand_escape_m: float = 16.0           # a brigand that flees this far is gone into the dark
+@export_group("P3-F waves")
+@export var straw_seen_half_deg: float = 60.0         # the Straw Men: seen from this far off the player's line of sight (the view of a wide screen)
+@export var straw_rustle_every_s: float = 1.6         # a straw man that moves unseen rustles this often
+@export var straw_crawl_speed: float = 0.7            # a severed piece of a straw man crawls toward the player at this speed...
+@export var straw_crawl_s: float = 12.0               # ...for this long
+@export var straw_crows: int = 14                     # crows that burst from the field in the tell
+@export var penitent_cross_kneel_s: float = 10.0      # the cross-bearer dead: all kneel this long
+@export var penitent_notice_stagger_s: float = 0.35   # the penitents turn on the player one after another, this far apart
+@export var mob_break_flee: bool = true               # the zealot downed: the mob flees
+@export var sister_lullaby_every_s: float = 7.0       # the lullaby while the sisters live
+@export var sister_lullaby_rise_db: float = 3.0       # each blow out of order makes it louder by this much...
+@export var sister_lullaby_max_db: float = 9.0        # ...up to this
+@export var sister_triangle_m: float = 8.0            # the three lights stand this far from the player
+@export var sister_light_next: float = 2.6            # the light of the sister who must die next (the others burn at 0.6)
 @export_group("Multi-hit")
 @export var light_cleave: int = 2                    # fodder one light swing may hit
 @export var weapon_cleave: Dictionary[StringName, int] = {&"wpn_sword": 3}   # the arming sword (the longsword of the design)

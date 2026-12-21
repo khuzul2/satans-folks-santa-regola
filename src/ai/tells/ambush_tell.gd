@@ -21,6 +21,12 @@ static func create(kind: AmbushType.Tell) -> AmbushTell:
 			return TellTorches.new()
 		AmbushType.Tell.BELL:
 			return TellBell.new()
+		AmbushType.Tell.CROWS:
+			return TellCrows.new()
+		AmbushType.Tell.CANDLES:
+			return TellCandles.new()
+		AmbushType.Tell.LIGHTS:
+			return TellLights.new()
 	return AmbushTell.new()
 
 

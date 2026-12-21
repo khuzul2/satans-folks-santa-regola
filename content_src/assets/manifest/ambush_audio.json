@@ -425,6 +425,244 @@
       "files": [
         "assets/audio/ambush/ambush_rise_3.ogg"
       ]
+    },
+    {
+      "id": "ambush_ambush_rustle_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Dry straw rustling: a straw man moving where nobody looks",
+      "recipe": {
+        "cue": "cue_ambush_rustle",
+        "variant": 1,
+        "seed": 2050980439,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_rustle_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_rustle_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "Dry straw rustling: a straw man moving where nobody looks",
+      "recipe": {
+        "cue": "cue_ambush_rustle",
+        "variant": 2,
+        "seed": 221792961,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_rustle_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whip_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent's scourge: the lash, the crack and the blow on a bare back",
+      "recipe": {
+        "cue": "cue_ambush_whip",
+        "variant": 1,
+        "seed": 1887408877,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whip_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whip_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent's scourge: the lash, the crack and the blow on a bare back",
+      "recipe": {
+        "cue": "cue_ambush_whip",
+        "variant": 2,
+        "seed": 125346427,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whip_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_whip_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent's scourge: the lash, the crack and the blow on a bare back",
+      "recipe": {
+        "cue": "cue_ambush_whip",
+        "variant": 3,
+        "seed": 510784449,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_whip_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_miserere_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Penitents' chant: a chorus of low voices intoning in a minor mode, with the echo of a stone church",
+      "recipe": {
+        "cue": "cue_ambush_miserere",
+        "variant": 1,
+        "seed": 117610245,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_miserere_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_miserere_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Penitents' chant: a chorus of low voices intoning in a minor mode, with the echo of a stone church",
+      "recipe": {
+        "cue": "cue_ambush_miserere",
+        "variant": 2,
+        "seed": 1879418771,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_miserere_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_miserere_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Penitents' chant: a chorus of low voices intoning in a minor mode, with the echo of a stone church",
+      "recipe": {
+        "cue": "cue_ambush_miserere",
+        "variant": 3,
+        "seed": 1762457129,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_miserere_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_sinner_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent screams at the sinner (Sinner! Repent!): a shrill, cracked shout",
+      "recipe": {
+        "cue": "cue_ambush_sinner",
+        "variant": 1,
+        "seed": 1737681002,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_sinner_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_sinner_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent screams at the sinner (Sinner! Repent!): a shrill, cracked shout",
+      "recipe": {
+        "cue": "cue_ambush_sinner",
+        "variant": 2,
+        "seed": 278255868,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_sinner_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_sinner_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "A penitent screams at the sinner (Sinner! Repent!): a shrill, cracked shout",
+      "recipe": {
+        "cue": "cue_ambush_sinner",
+        "variant": 3,
+        "seed": 161253702,
+        "target_momentary_lufs": -15.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_sinner_3.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_lullaby_1",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Three Sisters' lullaby: three thin voices singing one slow tune, never quite together",
+      "recipe": {
+        "cue": "cue_ambush_lullaby",
+        "variant": 1,
+        "seed": 1536389546,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_lullaby_1.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_lullaby_2",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Three Sisters' lullaby: three thin voices singing one slow tune, never quite together",
+      "recipe": {
+        "cue": "cue_ambush_lullaby",
+        "variant": 2,
+        "seed": 747913532,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_lullaby_2.ogg"
+      ]
+    },
+    {
+      "id": "ambush_ambush_lullaby_3",
+      "source": "made",
+      "script": "tools/audio/make_ambush.py",
+      "purpose": "The Three Sisters' lullaby: three thin voices singing one slow tune, never quite together",
+      "recipe": {
+        "cue": "cue_ambush_lullaby",
+        "variant": 3,
+        "seed": 899485830,
+        "target_momentary_lufs": -16.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/ambush/ambush_lullaby_3.ogg"
+      ]
     }
   ]
 }

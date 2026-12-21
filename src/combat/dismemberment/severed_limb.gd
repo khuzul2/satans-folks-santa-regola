@@ -12,6 +12,11 @@ var retiring: bool = false
 var tuning: DismemberTuning
 var reduced_gore: bool = false
 
+var crawl_target: Node3D = null      # P3-F: a piece of a straw man crawls on toward this body...
+var crawl_speed_mps: float = 0.0
+var crawl_left_s: float = 0.0
+var crawled_m: float = 0.0           # ...and how far it has got, for tests
+
 var _age_s: float = 0.0
 var _retire_left: float = 0.0
 var _sink_speed: float = 0.0
@@ -52,9 +57,30 @@ func _process(delta: float) -> void:
 		if _retire_left <= 0.0:
 			free_now()
 		return
+	_crawl(delta)
 	_age_s += delta
 	if tuning != null and _age_s >= tuning.limb_life_s:
 		retire()
+
+
+## The Straw Men (8.8): a severed piece keeps crawling toward `target` for `seconds` once it has landed.
+func start_crawl(target: Node3D, speed_mps: float, seconds: float) -> void:
+	crawl_target = target
+	crawl_speed_mps = speed_mps
+	crawl_left_s = seconds
+
+
+func _crawl(delta: float) -> void:
+	if crawl_left_s <= 0.0 or crawl_target == null or not is_instance_valid(crawl_target) or not _landed:
+		return
+	crawl_left_s -= delta
+	var to: Vector3 = crawl_target.global_position - global_position
+	to.y = 0.0
+	if to.length() < 0.6:
+		return
+	var step: Vector3 = to.normalized() * crawl_speed_mps * delta
+	global_position += step
+	crawled_m += step.length()
 
 
 func _on_sleep_changed() -> void:

@@ -281,6 +281,7 @@ class WaveResult:
 	var type: StringName = &""
 	var escaped: int = 0                   # brigands that ran off into the dark
 	var risen: int = 0                     # times a Revived got up again
+	var perk: Dictionary = {}              # P3-F: what the type's controller did (blows warded, kneels, burned straw men, whether the mob broke)
 
 
 var shove_skill: float = 0.5               # chance to shove when three or more are close
@@ -297,6 +298,8 @@ var _kite_until: int = 0
 var _block_until: int = 0
 var _kite_away: Vector3 = Vector3.ZERO
 var _wounds_peak: int = 0
+var _stuck_health: float = 0.0
+var _stuck_frames: int = 0
 
 
 ## One seeded wave in the yard against the bot with `weapon_slot`'s weapon.
@@ -372,6 +375,7 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 			res.landed_elite += a.attacks_landed
 			res.started_elite += a.attacks_started
 	res.elites = director.spawned_elites
+	res.perk = director.controller.stats()
 	if res.peak_fodder_attackers > 4 or res.peak_fodder_tokens > 4:
 		res.errors.append("more than 4 fodder attackers (%d, tokens %d)" % [res.peak_fodder_attackers, res.peak_fodder_tokens])
 	if res.peak_elite_attackers > 2 or res.peak_melee_tokens > 2:
@@ -424,7 +428,9 @@ func _nearest_alive(director: WaveDirector) -> CombatActor:
 ## Drives the player against a crowd: turns to the nearest, closes to the weapon's reach, taps attack, steps out of the
 ## arc of a body that starts a blow, shoves when three or more are close.
 func _drive_wave(director: WaveDirector, frame: int) -> void:
-	var target: CombatActor = _nearest_alive(director)
+	var target: CombatActor = director.controller.preferred_target(director.actors, player.global_position)      # P3-F: who a player who knows the rules goes for
+	if target == null:
+		target = _nearest_alive(director)
 	if target == null:
 		player.feed(PlayerCommand.new())
 		return
@@ -433,6 +439,23 @@ func _drive_wave(director: WaveDirector, frame: int) -> void:
 	var dist: float = to.length()
 	player.set_look(atan2(-to.x, -to.z), -atan2(AIM_DROP_M, maxf(dist, 0.8)))
 	var reach: float = player.combat.strike_reach() if player.combat.weapon != null else 1.0
+	# P3-F: a body that stands still against a wall can be out of the sweep of a player who stands against the same wall: after 10 s in which
+	# nobody of the wave lost any health, the bot steps back toward the middle of the yard for two seconds (as a person would).
+	var signature: float = 0.0
+	for a: CombatActor in director.actors:
+		if is_instance_valid(a):
+			signature += (a.health if a.is_alive() else -1.0)
+	if absf(signature - _stuck_health) < 0.01:
+		_stuck_frames += 1
+	else:
+		_stuck_health = signature
+		_stuck_frames = 0
+	if _stuck_frames > 600:
+		_stuck_frames = 0
+		_kite_until = frame + 120
+		var centre: Vector3 = Vector3(0.0, 0.0, 2.0) - player.global_position
+		centre.y = 0.0
+		_kite_away = centre.normalized()
 	var move: Vector2 = Vector2.ZERO
 	var close: int = 0
 	var crowd: Vector3 = Vector3.ZERO

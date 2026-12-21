@@ -3,7 +3,7 @@ extends Resource
 ## One kind of night ambush (game-design.md 8.8): who comes, how it announces itself (the tell), and the numbers that differ from the
 ## base wave. Lives as a sub-resource of content/rules/ambush_tuning.tres. A number of -1 means "the base value of AmbushTuning".
 
-enum Tell { MOAN, EYES, TORCHES, BELL }
+enum Tell { MOAN, EYES, TORCHES, BELL, CROWS, CANDLES, LIGHTS }
 
 @export var id: StringName = &"struck"
 @export var name_key: StringName = &"FIGHT_AMBUSH"
@@ -25,6 +25,8 @@ enum Tell { MOAN, EYES, TORCHES, BELL }
 @export var burst_gap_min_s: float = -1.0              # first burst to the second (-1 = the pool's own)
 @export var burst_gap_max_s: float = -1.0
 @export var straggler_delay_s: float = -1.0            # last burst to the stragglers
+@export var controller: StringName = &""               # P3-F: the type's own rules (WaveController.create): straw, penitents, mob, sisters
+@export var elite_burst: int = 1                       # the burst the elites come in (the sisters come in the first)
 @export var rises: bool = false                        # the bodies come up out of the ground (the Revived)
 @export var spawn_min_m: float = -1.0                  # how far from the player the gates are (-1 = the base's); the Revived rise near
 @export var spawn_max_m: float = -1.0
