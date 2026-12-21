@@ -66,5 +66,5 @@ func test_sleeve_wool_is_brown() -> void:
 	var tint: Color = m.get_shader_parameter(&"tint")
 	assert_true(tint.r > tint.g and tint.g > tint.b, "the wool tint is a warm brown")
 	var sat: float = m.get_shader_parameter(&"saturation")
-	assert_true(sat >= 1.0, "the project wool's desaturation (0.35) turns the sleeve slate grey by day")
+	assert_true(sat >= 0.4, "P3-O: a dark umber wool, desaturated so the lantern fill does not turn it orange, but not the slate grey of the project default (0.35)")
 	arms.free()
