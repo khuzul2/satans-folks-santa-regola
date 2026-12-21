@@ -112,13 +112,8 @@ func test_a_straw_man_held_still_springs_when_the_eye_leaves_it_and_its_first_bl
 	assert_eq(b.pounces, 1, "it pounced when the eye left it")
 	var sprang: float = s.global_position.distance_to(from)
 	assert_true(sprang > 2.0, "in under half a second it covered %.2f m (a walk would be %.2f)" % [sprang, s.archetype.run_speed * 25.0 / 60.0])
-	assert_eq(b.attack.id if b.attack != null else &"", &"pounce", "the blow it sprang for is the pounce")
-	var pounce: AttackDef = null
-	for a: AttackDef in s.archetype.attacks:
-		if a.id == &"pounce":
-			pounce = a
-	assert_not_null(pounce)
-	assert_eq(pounce.severity, 2, "it stings for two wound points")
+	assert_eq(b.attack.id if b.attack != null else &"", &"rake", "the blow it sprang for is the rake")
+	assert_eq(b.attack.severity, 2, "it stings for two wound points")
 
 
 func test_a_glance_that_never_held_a_straw_man_gives_it_no_pounce() -> void:

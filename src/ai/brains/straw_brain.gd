@@ -15,7 +15,7 @@ var _was_frozen: bool = false
 var _held_run_s: float = 0.0          # how long it has been held without a break
 var _pounce_left_s: float = 0.0
 static var _last_pounce_s: float = -100.0   # physics time of the last pounce of any straw man
-var _pounce_blow: bool = false       # the next blow is the one it sprang for: harder (the `pounce` attack)
+var _pounce_blow: bool = false       # the next blow is the one it sprang for (the rake, which stings two points)
 
 const FREEZE_STATES: Array[int] = [Brain.S.IDLE, Brain.S.ALERT, Brain.S.APPROACH, Brain.S.CIRCLE, Brain.S.WINDUP]
 
@@ -81,17 +81,8 @@ func tick(delta: float) -> void:
 	super.tick(delta)
 
 
-func _choose_attack(distance: float) -> AttackDef:
-	if _pounce_blow:
-		for a: AttackDef in arch.attacks:
-			if a.id == &"pounce":
-				return a
-	return super._choose_attack(distance)
-
-
 func _on_struck() -> void:
-	if attack != null and attack.id == &"pounce":
-		_pounce_blow = false
+	_pounce_blow = false
 
 
 func _speed() -> float:

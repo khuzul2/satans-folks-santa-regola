@@ -8,7 +8,7 @@ script = ExtResource("atk")
 id = &"rake"
 clip = &"Zombie_Scratch"
 kind = 0
-windup_s = 0.45
+windup_s = 0.55
 recover_floor_s = 0.4
 clip_hit_start_s = 0.52
 clip_hit_end_s = 0.72
@@ -23,32 +23,12 @@ weight = 1.0
 hit_cue = &"hit_flesh_blunt"
 start_cue = &"ambush_dig"
 
-[sub_resource type="Resource" id="Atk1"]
-script = ExtResource("atk")
-id = &"pounce"
-clip = &"Zombie_Scratch"
-kind = 0
-windup_s = 0.45
-recover_floor_s = 0.4
-clip_hit_start_s = 0.9
-clip_hit_end_s = 1.1
-min_range = 90.0
-max_range = 1.5
-reach_m = 1.4
-arc_deg = 100
-damage = 18.0
-stagger = 20.0
-severity = 2
-weight = 0.0
-start_cue = &"ambush_rustle"
-hit_cue = &"hit_flesh_blunt"
-
 [resource]
 script = ExtResource("arch")
 id = &"arch_straw_man"
 brain = 6
 clips = Dictionary[StringName, StringName]({&"idle": &"Straw_Idle", &"walk": &"Straw_Walk", &"run": &"Straw_Walk", &"stagger": &"Straw_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Straw_Hit", &"death": &"Straw_Death", &"flee": &"Jog_Fwd", &"rise": &"LayToIdle"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
 walk_speed = 1.5
 run_speed = 4.2
 flee_speed = 3.0
