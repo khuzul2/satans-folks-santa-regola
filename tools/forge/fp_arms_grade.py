@@ -16,7 +16,7 @@ SEED = 20261221
 SLEEVE_BASE = np.array([0.29, 0.235, 0.18])      # sRGB: dark grey-umber wool
 LEATHER_BASE = np.array([0.27, 0.175, 0.11])     # sRGB: aged dark-brown leather
 SKIN_TARGET_MUL = np.array([0.60, 0.55, 0.52])     # plain working man's skin: darker and flatter than the source's pink
-SKIN_DESAT = 0.35
+SKIN_DESAT = 0.5
 GRIME = np.array([0.20, 0.145, 0.105])             # dirt and soot, sRGB
 
 
