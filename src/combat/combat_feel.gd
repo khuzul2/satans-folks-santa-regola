@@ -81,6 +81,7 @@ extends Resource
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
+@export var overhand_knuckles: Vector3 = Vector3(-0.25, -0.55, -1.0)   # P3-U: the way the back of the hand faces in the carried pose (camera space, right hand; mirrored for the left): towards the eye, a little up and out
 @export var rest_hand_dir: Vector3 = Vector3(0.25, -0.35, -1.0)   # P3-U: the way the fingers of the empty left hand point (camera space; mirrored for the right)
 @export var rest_hand_roll_deg: float = 0.0       # ... turned about that by this much
 @export var off_item_roll_deg: float = 0.0        # P3-U: the fist on a shield, ward or bandage roll, turned about the handle
@@ -88,7 +89,7 @@ extends Resource
 @export var torch_roll_deg: float = 0.0
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
-@export var lantern_grip: Vector3 = Vector3(0.0, 0.083, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
+@export var lantern_grip: Vector3 = Vector3(0.0, 0.07, 0.0)   # where the off hand takes the lantern, from its origin (camera space)
 @export var torch_grip: Vector3 = Vector3(0.0, -0.07, 0.0)    # where the off hand takes the torch, from its origin (the torch node's space)
 @export var torch_handle_dir: Vector3 = Vector3(0.0, 1.0, 0.0)   # a torch is held up, the fist round its shaft
 @export var two_hand_span_m: float = 0.22         # the left hand holds the shaft this far forward of the right (a pitchfork is held wide)

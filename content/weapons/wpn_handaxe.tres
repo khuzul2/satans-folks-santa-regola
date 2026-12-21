@@ -12,5 +12,5 @@ damage_heavy = 38.0
 armour_pierce = 0.1
 move_ids = Array[StringName]([&"mv_handaxe_light_1", &"mv_handaxe_light_2", &"mv_handaxe_light_3", &"mv_handaxe_heavy"])
 model = ExtResource("1_53oq6")
-idle_pose = PackedFloat32Array(0.25, -0.3, -0.4, -98, 0, 12)
-grip = PackedFloat32Array(1, -0.05, 0, 0, 0, 0)
+idle_pose = PackedFloat32Array(0.25, -0.3, -0.4, -38, 0, 12)
+grip = PackedFloat32Array(1, -0.06, 0, 0, 0, 0)

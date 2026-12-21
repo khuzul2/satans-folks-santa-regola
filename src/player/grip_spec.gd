@@ -21,6 +21,7 @@ var roll_deg: float = 0.0
 var shift_x: float = 0.0
 var shift_z: float = 0.0
 var axis: int = AXIS_Y
+var auto_roll_deg: float = 0.0     # set by FpRig when the weapon is drawn: turns the fist overhand in the carried pose (see overhand_roll); roll_deg comes on top
 
 
 static func pose_index(pose_name: StringName) -> int:
@@ -47,10 +48,28 @@ static func from_array(arr: PackedFloat32Array, group: int) -> GripSpec:
 
 ## The handle's frame for a weapon whose own frame is `base` (world): origin on the handle's axis, Y along it, Z where the knuckles face.
 func frame(base: Transform3D) -> Transform3D:
-	return frame_axis(base, axis)
+	return frame_axis(base, axis, true)
 
 
-func frame_axis(base: Transform3D, along: int) -> Transform3D:
+## The roll (degrees) about the handle that puts the knuckle direction of the frame (its Z) as near as it can to `knuckles` (a direction in the space of `idle`, the
+## carried pose of the weapon's frame): an overhand grip, the back of the hand towards the camera. The same for any weapon, whichever way its model is turned.
+func overhand_roll(idle: Basis, knuckles: Vector3) -> float:
+	var b: Basis = idle.orthonormalized()
+	var f0: Basis = _base_basis(b, axis)
+	var k: Vector3 = knuckles.normalized()
+	return rad_to_deg(atan2(k.dot(f0.x), k.dot(f0.z)))
+
+
+static func _base_basis(b: Basis, along: int) -> Basis:
+	match along:
+		AXIS_NEG_Z:
+			return Basis(b.x, -b.z, b.y)
+		AXIS_X:
+			return Basis(b.z, b.x, b.y)
+	return b
+
+
+func frame_axis(base: Transform3D, along: int, auto: bool = false) -> Transform3D:
 	var b: Basis = base.basis.orthonormalized()
 	var x: Vector3 = b.x
 	var y: Vector3 = b.y
@@ -61,9 +80,9 @@ func frame_axis(base: Transform3D, along: int) -> Transform3D:
 			f = Basis(x, -z, y)           # the stock runs along -Z; the knuckles face up (the weapon's Y)
 		AXIS_X:
 			f = Basis(z, x, y)
-	f = f * Basis(Vector3.UP, deg_to_rad(roll_deg))
+	f = f * Basis(Vector3.UP, deg_to_rad(roll_deg + (auto_roll_deg if auto else 0.0)))
 	return Transform3D(f, base.origin + f * Vector3(shift_x, slide, shift_z))
 
 
 func key() -> String:
-	return "%s,%.5f,%.3f,%.5f,%.5f,%d" % [pose, slide, roll_deg, shift_x, shift_z, axis]
+	return "%s,%.5f,%.3f,%.5f,%.5f,%d,%.2f" % [pose, slide, roll_deg, shift_x, shift_z, axis, auto_roll_deg]

@@ -15,5 +15,5 @@ move_ids = Array[StringName]([&"mv_sword_light_1", &"mv_sword_light_2", &"mv_swo
 model = ExtResource("1_3x46k")
 tier = 3
 parry_bonus_s = 0.04
-idle_pose = PackedFloat32Array(0.24, -0.3, -0.42, -50, 0, 40)
+idle_pose = PackedFloat32Array(0.24, -0.3, -0.42, -28, 0, 16)
 grip = PackedFloat32Array(2, 0, 0, 0, 0, 0)
