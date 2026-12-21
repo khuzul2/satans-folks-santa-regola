@@ -65,7 +65,7 @@
    "tracks": 43
   },
   "en_brigand:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -83,7 +83,7 @@
    "tracks": 2
   },
   "en_cross_bearer:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.12,
@@ -137,7 +137,7 @@
    "tracks": 3
   },
   "en_demon:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -146,7 +146,7 @@
    "tracks": 56
   },
   "en_dummy:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -245,7 +245,7 @@
    "tracks": 23
   },
   "en_elite_brigand:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -272,7 +272,7 @@
    "tracks": 23
   },
   "en_elite_proto:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -353,7 +353,7 @@
    "tracks": 22
   },
   "en_elite_revived:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.2,
@@ -416,7 +416,7 @@
    "tracks": 40
   },
   "en_elite_struck:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.13,
@@ -461,7 +461,7 @@
    "tracks": 47
   },
   "en_fodder_proto:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.49,
@@ -506,7 +506,7 @@
    "tracks": 52
   },
   "en_penitent:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.98,
@@ -524,7 +524,7 @@
    "tracks": 4
   },
   "en_revived:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.2,
@@ -560,7 +560,7 @@
    "tracks": 44
   },
   "en_shade:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.02,
@@ -632,7 +632,7 @@
    "tracks": 21
   },
   "en_sister:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 13.97,
@@ -677,7 +677,7 @@
    "tracks": 55
   },
   "en_straw_man:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -731,7 +731,7 @@
    "tracks": 8
   },
   "en_struck:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.13,
@@ -740,7 +740,7 @@
    "tracks": 56
   },
   "en_thrall:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 15.06,
@@ -758,7 +758,7 @@
    "tracks": 2
   },
   "en_villager:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -821,7 +821,7 @@
    "tracks": 22
   },
   "en_watchman:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -920,7 +920,7 @@
    "tracks": 22
   },
   "en_zealot:idle->knockdown": {
-   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-5",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
