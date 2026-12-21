@@ -107,10 +107,14 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var brigand_rout_frac: float = 0.75          # the band flees when this share of it is down
 @export var brigand_escape_m: float = 16.0           # a brigand that flees this far is gone into the dark
 @export_group("P3-F waves")
-@export var straw_seen_half_deg: float = 60.0         # the Straw Men: seen from this far off the player's line of sight (the view of a wide screen)
+@export var straw_seen_half_deg: float = 42.0         # the Straw Men: seen from this far off the player's line of sight (the view of a wide screen)
+@export var straw_free_m: float = 2.6                 # P3-N: nearer than this a straw man is no longer held by the eye: the stare keeps the far ones still, not the ones at your throat
 @export var straw_rustle_every_s: float = 1.6         # a straw man that moves unseen rustles this often
 @export var straw_crawl_speed: float = 0.7            # a severed piece of a straw man crawls toward the player at this speed...
 @export var straw_crawl_s: float = 12.0               # ...for this long
+@export var straw_burn_s: float = 2.6                 # P3-N: a straw man set alight burns this long before it falls...
+@export var straw_burn_speed_mult: float = 1.35       # ...and runs this much faster at the player meanwhile
+@export var straw_flame_margin_m: float = 0.15        # the flame reaches this far past ArchetypeDef.fire_touch_m
 @export var straw_crows: int = 14                     # crows that burst from the field in the tell
 @export var penitent_cross_kneel_s: float = 10.0      # the cross-bearer dead: all kneel this long
 @export var penitent_notice_stagger_s: float = 0.35   # the penitents turn on the player one after another, this far apart

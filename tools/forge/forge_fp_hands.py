@@ -32,12 +32,14 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
+import fp_glove as glove  # noqa: E402
+import fp_glove_paint as glove_paint  # noqa: E402
 import fp_hands_paint as paint  # noqa: E402
 
 SOURCE = "quaternius-universal-base-characters/superhero-male-full-body_rigged"
 MPFB_MODULE = "bl_ext.user_default.mpfb"
 HAND_SCALE = 0.82                 # P3-K: was 0.69 (a doll's hand narrower than the grips); must equal CombatFeel.hand_scale (asserted by tests/unit/forge/test_held_items.gd)
-FOREARM_SCALE = 0.86              # P3-A: was 0.95, a thigh in a sleeve beside a real-sized hand; P3-K: 0.74 -> 0.86 with the hand (0.69 -> 0.82)
+FOREARM_SCALE = 0.74              # P3-A: was 0.95, a thigh in a sleeve beside a real-sized hand; P3-K: 0.74 -> 0.86 with the hand (0.69 -> 0.82)
 HAND_FIT_JOINT = "middle"         # fingers are fitted so that this finger's knuckle and tip land on the library's
 TWIST_RAMP_M = 0.09               # P3-K: the bare forearm behind the wrist turns into the hand over this length (a twist bone: a hand rolled on the haft pinched the wrist into a dark crease)
 TWIST_AHEAD_M = 0.03             # ... and on into the back of the hand
@@ -356,7 +358,7 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
     for ri in range(n_main):
         k = (ri - (n_main - CUFF_TAPER_RINGS)) / float(CUFF_TAPER_RINGS - 1)
         close = smoothstep_scalar(k) if k > 0.0 else 0.0
-        profile.append((ring_t[ri], wall * (1.0 - 0.45 * close), ri, 1.14 + (1.0 - 1.14) * close, 1.0 - 0.85 * close))
+        profile.append((ring_t[ri], wall * (1.0 - 0.45 * close), ri, 1.08 + (1.0 - 1.08) * close, 1.0 - 0.85 * close))
     last = n_main - 1
     # P3-K: no rolled lip (it stood off the arm as a hard flat band): the wool thins to a soft edge that lies on the skin; the edge is
     # ragged (it ends at a different place round the arm) and the sleeve overlaps the skin by far more than 2 cm (the skin starts at SKIN_CUT_FRAC).
@@ -371,8 +373,13 @@ def build_sleeve(skin: bpy.types.Object, lh: dict[str, Vector]) -> bpy.types.Obj
             a = -math.pi + 2 * math.pi * (si + 0.5) / bins
             base = skin_rad[ri, si] * scale
             # folds are always outward of the skin: slack cloth, a long slow crumple that does not read as teeth
-            fold = 0.0018 * (0.5 + 0.5 * math.sin(a * 3 + phase[0] + 9.0 * t)) + 0.0012 * (0.5 + 0.5 * math.sin(a * 2 - phase[1] - 13.0 * t))
-            sag = 0.0018 * (0.5 + 0.5 * math.sin(a + phase[3]))
+            # P3-O: real folds: long drape creases that spiral a little along the arm, a second set crossing them, and short diagonal wrinkles that bunch near
+            # the cuff and the elbow (the sleeve is a smooth tube no longer)
+            bunch = 0.55 + 0.45 * max(smoothstep_scalar((along_frac - 0.55) / 0.45), smoothstep_scalar((0.25 - along_frac) / 0.25))
+            fold = (0.0042 * (0.5 + 0.5 * math.sin(a * 3 + phase[0] + 9.0 * t))
+                    + 0.0030 * (0.5 + 0.5 * math.sin(a * 2 - phase[1] - 13.0 * t))
+                    + 0.0026 * bunch * (0.5 + 0.5 * math.sin(a * 5 + phase[5] + 62.0 * t)))
+            sag = 0.0030 * (0.5 + 0.5 * math.sin(a + phase[3]))
             flare = 0.004 * (1.0 - along_frac) ** 2
             r = base + extra + (fold * (0.6 + 0.7 * along_frac) + sag + flare) * fold_k
             c = centre[ri]
@@ -444,7 +451,7 @@ def weights_of(obj: bpy.types.Object, limit: int = 4) -> list[dict[str, float]]:
     names = {g.index: g.name for g in obj.vertex_groups}
     out: list[dict[str, float]] = []
     for v in obj.data.vertices:
-        d = {names[g.group]: g.weight for g in v.groups if names[g.group] != "nails" and g.weight > 0.01}
+        d = {names[g.group]: g.weight for g in v.groups if names[g.group] not in ("nails", "bracer", "wrap") and g.weight > 0.01}
         top = dict(sorted(d.items(), key=lambda kv: -kv[1])[:limit])
         tot = sum(top.values()) or 1.0
         out.append({k: w / tot for k, w in top.items()})
@@ -453,6 +460,16 @@ def weights_of(obj: bpy.types.Object, limit: int = 4) -> list[dict[str, float]]:
 
 def nail_weights(obj: bpy.types.Object) -> np.ndarray:
     gi = obj.vertex_groups["nails"].index
+    out = np.zeros(len(obj.data.vertices))
+    for v in obj.data.vertices:
+        for g in v.groups:
+            if g.group == gi:
+                out[v.index] = g.weight
+    return out
+
+
+def tag_weights(obj: bpy.types.Object, tag: str) -> np.ndarray:
+    gi = obj.vertex_groups[tag].index
     out = np.zeros(len(obj.data.vertices))
     for v in obj.data.vertices:
         for g in v.groups:
@@ -612,12 +629,18 @@ def main() -> None:
     data = extract_left_arm(human, lh, posed)
     skin = make_skin_object(data)
     subdivide(skin)
+    pre = np.array([tuple(v.co) for v in skin.data.vertices])
+    glove_info = glove.inflate_glove(skin, lh, HAND_SCALE)
+    sleeve = build_sleeve(skin, lh)
+    orient_outward(sleeve)
+    straps = glove.build_straps(sleeve, skin, lh, SLEEVE_SEGMENTS)
     smart_uv(skin)
     skin_arr = mesh_arrays(skin)
     skin_arr["weights"] = twist_ramp(skin_arr["co"], skin_arr["faces"], weights_of(skin), lh)
     skin_arr["nails"] = nail_weights(skin)
-    sleeve = build_sleeve(skin, lh)
-    orient_outward(sleeve)
+    skin_arr["bracer"] = tag_weights(skin, "bracer")
+    skin_arr["wrap"] = tag_weights(skin, "wrap")
+    hand_v = np.array([tuple(v.co) for v in skin.data.vertices])[: len(pre)]
     sl_arr = mesh_arrays(sleeve)
     sl_arr["loop_uv"] = sleeve_uv(sleeve, lh["lowerarm_l"], (lh["hand_l"] - lh["lowerarm_l"]).normalized())
     axis = (lh["hand_l"] - lh["lowerarm_l"]).normalized()
@@ -628,7 +651,15 @@ def main() -> None:
         sl_w.append({"lowerarm_l": lower, "upperarm_l": 1.0 - lower} if lower < 0.999 else {"lowerarm_l": 1.0})
     sl_arr["weights"] = sl_w
     sl_arr["bind"] = False
-    tex = paint.paint_skin(skin_arr, lh, HAND_SCALE, SKIN_DIR)
+    wl_np = np.array(lh["hand_l"])
+    width_before = float(np.ptp(pre[:, 1][np.linalg.norm(pre - wl_np, axis=1) < 0.12]))
+    width_after = float(np.ptp(hand_v[:, 1][np.linalg.norm(hand_v - wl_np, axis=1) < 0.12]))
+    thick_before = float(np.ptp(pre[:, 2][np.linalg.norm(pre - wl_np, axis=1) < 0.12]))
+    thick_after = float(np.ptp(hand_v[:, 2][np.linalg.norm(hand_v - wl_np, axis=1) < 0.12]))
+    glove_info.update({"hand_width_before_m": round(width_before, 4), "hand_width_after_m": round(width_after, 4),
+                       "hand_thickness_before_m": round(thick_before, 4), "hand_thickness_after_m": round(thick_after, 4)})
+    fc.log(f"glove: {glove_info}")
+    tex = glove_paint.paint_glove(skin_arr, lh, HAND_SCALE, SKIN_DIR, straps)
     final = build_final(skin_arr, sl_arr, lh, HAND_SCALE)
     for o in (human, rig, skin, sleeve):
         bpy.data.objects.remove(o)
@@ -651,7 +682,7 @@ def main() -> None:
     rep = {"id": "fp_arms", "kind": "mpfb_forearms_hands", "source": SOURCE + " (skeleton only); MPFB 2.0.18 base mesh",
            "humanoid": True, "bones": len(bones_after), "bone_order_unchanged": True, "triangles": tris,
            "budget_triangles": TRI_BUDGET, "hand_scale_assumed": HAND_SCALE, "textures": tex,
-           "bounds": fc.bounds_godot(lo, hi), "materials": ["held_skin", "held_cloth"],
+           "bounds": fc.bounds_godot(lo, hi), "materials": ["held_skin", "held_cloth"], "glove": glove_info,
            "file": glb.relative_to(fc.ROOT).as_posix(), "bytes": glb.stat().st_size,
            "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body; hand vertices are pre-divided by the "
                     "game's hand_scale bone scale (see header)"}

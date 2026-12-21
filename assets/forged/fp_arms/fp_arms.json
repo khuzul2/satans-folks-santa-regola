@@ -3,24 +3,32 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.9204,
-      1.5049,
-      0.0291
+      0.9245,
+      1.5123,
+      0.0337
     ],
     "min": [
-      -0.9204,
-      1.356,
-      -0.1267
+      -0.9245,
+      1.3502,
+      -0.1344
     ],
     "size": [
-      1.8408,
-      0.1489,
-      0.1558
+      1.849,
+      0.1621,
+      0.1681
     ]
   },
   "budget_triangles": 20000,
-  "bytes": 718272,
+  "bytes": 810004,
   "file": "assets/forged/fp_arms/fp_arms.glb",
+  "glove": {
+    "hand_thickness_after_m": 0.0972,
+    "hand_thickness_before_m": 0.0855,
+    "hand_width_after_m": 0.1052,
+    "hand_width_before_m": 0.0998,
+    "max_offset_m": 0.010200003523013949,
+    "mean_offset_m": 0.004580328995139516
+  },
   "hand_scale_assumed": 0.82,
   "humanoid": true,
   "id": "fp_arms",
@@ -38,8 +46,8 @@
       "fp_skin_roughness.png"
     ],
     "size": 1024,
-    "uv_coverage": 0.434
+    "uv_coverage": 0.618
   },
-  "triangles": 18032,
+  "triangles": 19420,
   "units": "metres, Y up, forward -Z (Godot); skeleton rest pose of the library body; hand vertices are pre-divided by the game's hand_scale bone scale (see header)"
 }
