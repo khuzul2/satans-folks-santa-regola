@@ -7,12 +7,11 @@ extends RefCounted
 ## additive upper-body layer (the delta of the actor's flinch clip) plus a spring lean of spine and pelvis away from the blow (ActorHitLean):
 ## it plays over whatever runs, so an attack in progress goes on.
 ##
-## Graph: slot A and slot B (animation -> time seek) -> Blend2 "mix" -> TimeScale "ts" -> Add2 "add" (+ the flinch delta) -> output.
+## Graph: slot A and slot B (animation -> time seek -> own TimeScale) -> Blend2 "mix" -> Add2 "add" (+ the flinch delta) -> output.
 
 const LIBRARY_PATH: String = "res://assets/forged/characters/humanoid_animations.res"
 const RULES_PATH: String = "res://content/moves/motion_rules.tres"
 const ADD_SUFFIX: String = "~add"
-const DRIVE_S: float = 0.05                # how long a blow pulls the lean spring (a pulse, so that the speed starts at 0 and grows)
 const HZ: float = 60.0                      # sample rate of the generated flinch clip
 ## Bones the flinch layer leaves alone: the legs and the root keep walking, and spine and pelvis belong to the directional lean (a blow from the front must lean the body back, not double it over).
 const LOWER_BODY: PackedStringArray = ["spine", "thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"]
@@ -57,6 +56,7 @@ var _buckle: float = 0.0
 var _buckle_v: float = 0.0
 var _buckle_to: float = 0.0
 var _drive_left_s: float = 0.0
+var _peak_sig: Vector3 = Vector3.ZERO
 var _peak_per_drive: float = -1.0           # peak of the spring's reply to a unit drive of `_drive_s`, measured once per tuning
 
 
@@ -83,6 +83,7 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 	tree.name = "AnimationTree"
 	tree.add_animation_library(&"", _library)
 	parent.add_child(tree)
+	parent.move_child(tree, 0)                  # the tree poses the skeleton first in every frame, then the skeleton runs its modifiers (the hit lean) on that pose
 	tree.root_node = tree.get_path_to(root)
 	var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
 	if not skels.is_empty():
@@ -124,17 +125,18 @@ func _build_graph() -> void:
 		blend.add_node(StringName("seek_" + tag), AnimationNodeTimeSeek.new(), Vector2(200.0, float(s) * 120.0))
 		blend.connect_node(StringName("seek_" + tag), 0, StringName("slot_" + tag))
 	var mix: AnimationNodeBlend2 = AnimationNodeBlend2.new()
-	blend.add_node(&"mix", mix, Vector2(400.0, 0.0))
-	blend.connect_node(&"mix", 0, &"seek_a")
-	blend.connect_node(&"mix", 1, &"seek_b")
-	blend.add_node(&"ts", AnimationNodeTimeScale.new(), Vector2(600.0, 0.0))
-	blend.connect_node(&"ts", 0, &"mix")
+	blend.add_node(&"mix", mix, Vector2(600.0, 0.0))
+	for tag: String in ["a", "b"]:       # the time scale belongs to the slot: the clip that fades out keeps the speed it had
+		blend.add_node(StringName("ts_" + tag), AnimationNodeTimeScale.new(), Vector2(400.0, 0.0))
+		blend.connect_node(StringName("ts_" + tag), 0, StringName("seek_" + tag))
+	blend.connect_node(&"mix", 0, &"ts_a")
+	blend.connect_node(&"mix", 1, &"ts_b")
 	_flinch_node = AnimationNodeAnimation.new()
 	blend.add_node(&"flinch", _flinch_node, Vector2(400.0, 300.0))
 	blend.add_node(&"flinch_seek", AnimationNodeTimeSeek.new(), Vector2(600.0, 300.0))
 	blend.connect_node(&"flinch_seek", 0, &"flinch")
 	blend.add_node(&"add", AnimationNodeAdd2.new(), Vector2(800.0, 0.0))
-	blend.connect_node(&"add", 0, &"ts")
+	blend.connect_node(&"add", 0, &"mix")
 	blend.connect_node(&"add", 1, &"flinch_seek")
 	blend.connect_node(&"output", 0, &"add")
 	tree.tree_root = blend
@@ -169,12 +171,13 @@ func marker_time(clip: StringName, marker: StringName) -> float:
 	return a.get_marker_time(marker) if a.has_marker(marker) else -1.0
 
 
-## Seconds of the crossfade from `from` to `to`: MotionRules by the kind of change.
+## Seconds of the crossfade to `to`: MotionRules by the kind of change (a poise break fades in over fade_poise_break_s; the additive flinch layer
+## has its own, fade_hit_s).
 func fade_between(from: StringName, to: StringName) -> float:
 	var r: MotionRules = rules()
 	if _hit_clips.has(to):
-		return r.fade_hit_s
-	if _loco.has(from) and _loco.has(to):
+		return r.fade_poise_break_s
+	if _loco.has(to):                                   # into idle, walk, run or a stance (block, cower, kneel), from anything: the slow fade
 		return r.fade_locomotion_s
 	return r.fade_default_s
 
@@ -184,15 +187,14 @@ func fade_between(from: StringName, to: StringName) -> float:
 func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> void:
 	if not _clips.has(clip) or tree == null:
 		return
-	if time_scale != speed:
-		speed = time_scale
-		tree.set(&"parameters/ts/scale", time_scale)
 	if clip == current and not restart:
+		_set_scale(_target_slot, time_scale)
 		return
 	_then_in_s = -1.0
 	var fade: float = fade_between(current, clip)
 	if current == &"":
 		_start_slot(0, clip)
+		_set_scale(0, time_scale)
 		_target_slot = 0
 		_mix = 0.0
 		_fade_t = _fade_s
@@ -201,6 +203,7 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 		if _fade_t >= _fade_s:                            # settled: the one that is not on screen
 			low = 1 - _target_slot
 		_start_slot(low, clip)
+		_set_scale(low, time_scale)
 		_target_slot = low
 		_mix_from = _mix
 		_fade_t = 0.0
@@ -209,6 +212,12 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 			_mix = float(low)
 			_fade_t = 0.0
 	current = clip
+
+
+## The playing speed of the clip in `slot`; the other slot (the one fading out) keeps its own.
+func _set_scale(slot: int, time_scale: float) -> void:
+	speed = time_scale
+	tree.set(&"parameters/ts_%s/scale" % ("a" if slot == 0 else "b"), time_scale)
 
 
 func _start_slot(slot: int, clip: StringName) -> void:
@@ -258,7 +267,7 @@ func hit(direction: Vector3, strength: float, part: Enums.BodyPart, flinch: bool
 	var r: MotionRules = rules()
 	var hr: HitReactionRules = HitReactionRules.load_default()
 	if flinch and _flinch_name != &"":
-		var peak: float = clampf(r.hit_flinch_weight * strength, 0.0, 1.5)
+		var peak: float = clampf(r.hit_flinch_weight * strength, 0.0, hr.strength_max)
 		if _fl_t >= 0.0 and _fl_w > 0.02:
 			_fl_restart_peak = peak                       # the second blow: the first fades out, then the layer runs again
 			_fl_fading_out = true
@@ -285,24 +294,30 @@ func hit(direction: Vector3, strength: float, part: Enums.BodyPart, flinch: bool
 	lean.head_mult = prof.z
 	var peak_deg: float = r.hit_lean_max_deg * strength
 	_spring_to += d * _drive_of(peak_deg)
-	_drive_left_s = DRIVE_S
+	_drive_left_s = r.hit_lean_hold_s
 	if part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R:
 		lean.buckle_leg_left = part == Enums.BodyPart.LEG_L
 		lean.buckle_deg = hr.leg_buckle_deg
+		lean.calf_ratio = hr.buckle_calf_ratio
 		_buckle_to += _drive_of(strength)
-		_drive_left_s = DRIVE_S
+		_drive_left_s = r.hit_lean_hold_s
 
 
-## The drive (a level held for DRIVE_S) that makes the lean peak at `peak`: the reply of the spring to a unit pulse is measured once.
+## The drive (a level held for hit_lean_hold_s) that makes the lean peak at `peak`: the reply of the spring to a unit pulse, measured again
+## whenever the tuning changes.
 func _drive_of(peak: float) -> float:
-	if _peak_per_drive < 0.0:
+	var r: MotionRules = rules()
+	var sig: Vector3 = Vector3(r.hit_lean_spring_hz, r.hit_lean_damping, r.hit_lean_hold_s)
+	if _peak_per_drive < 0.0 or sig != _peak_sig:
+		_peak_sig = sig
 		var x: float = 0.0
 		var v: float = 0.0
 		var top: float = 0.0
 		var step: float = 1.0 / 480.0
 		var t: float = 0.0
-		while t < 0.8:
-			var pulled: float = 1.0 if t < DRIVE_S else 0.0
+		var window: float = r.hit_lean_hold_s + 3.0 / maxf(r.hit_lean_spring_hz, 0.1)       # long enough for the first peak whatever the frequency
+		while t < window:
+			var pulled: float = 1.0 if t < r.hit_lean_hold_s else 0.0
 			var res: Vector2 = _spring_step(x, v, pulled, step)
 			x = res.x
 			v = res.y
@@ -369,7 +384,7 @@ func _tick_flinch(delta: float) -> void:
 	var r: MotionRules = rules()
 	var hr: HitReactionRules = HitReactionRules.load_default()
 	if _fl_fading_out:
-		_fl_w = move_toward(_fl_w, 0.0, _fl_peak * delta / maxf(hr.flinch_in_s, 0.001))
+		_fl_w = move_toward(_fl_w, 0.0, _fl_peak * delta / maxf(r.fade_hit_s, 0.001))
 		if _fl_w <= 0.001:
 			if _fl_restart_peak >= 0.0:
 				_flinch_start(_fl_restart_peak)
@@ -378,7 +393,7 @@ func _tick_flinch(delta: float) -> void:
 				_fl_w = 0.0
 	else:
 		_fl_t += delta
-		_fl_in = minf(_fl_in + delta / maxf(hr.flinch_in_s, 0.001), 1.0)
+		_fl_in = minf(_fl_in + delta / maxf(r.fade_hit_s, 0.001), 1.0)
 		var out_s: float = r.fade_default_s
 		var left: float = _flinch_len - _fl_t
 		var out: float = clampf(left / maxf(out_s, 0.001), 0.0, 1.0)

@@ -158,3 +158,19 @@ func test_a_second_blow_blends_instead_of_cutting() -> void:
 	assert_true(a.animator._fl_w < w_before, "the layer eases out before it restarts (%.2f -> %.2f), no jump" % [w_before, a.animator._fl_w])
 	_step(a, 10)
 	assert_true(a.animator._fl_w > 0.1, "and then plays again")
+
+
+## The in-game path: real frames, the skeleton runs ActorHitLean itself (no manual modifier mode, no hand-stepped tree). The pose is read in
+## `skeleton_updated`, after the modifiers, which is what is skinned and drawn.
+func test_the_lean_shows_in_real_frames() -> void:
+	await make_world(1)
+	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -4.0))
+	await frames(30)
+	var rest: Vector3 = _head_offset(a)
+	var seen: Array[float] = [0.0]
+	a.skeleton.skeleton_updated.connect(func() -> void: seen[0] = maxf(seen[0], (_head_offset(a) - rest).dot(Vector3.RIGHT)))
+	var info: HitInfo = hit_info(3.0, 2.0, Enums.BodyPart.TORSO)
+	info.direction = a.global_basis * Vector3.RIGHT
+	blow(a, info)
+	await frames(45)
+	assert_true(seen[0] > 0.03, "the head leans to the actor's right in real frames: %.3f m" % seen[0])

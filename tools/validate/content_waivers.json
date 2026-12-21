@@ -38,7 +38,7 @@
  "motion_pops": {
   "_comment": "Transitions that pop at 60 Hz today (test_motion_no_pops.gd; limits per class in content/moves/motion_rules.tres). A waiver is pinned: it names the worst track and its worst jump and the number of tracks that pop, and fails if the jump grows by more than 10 percent or more tracks pop. A waiver nothing uses fails: delete it when its owner fixes the pop.",
   "en_brigand:attack_overhead->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 11.13,
@@ -47,43 +47,7 @@
    "tracks": 43
   },
   "en_brigand:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 11.13,
-   "worst_speed": 11.13,
-   "worst_rot": 0.0,
-   "tracks": 46
-  },
-  "en_brigand:attack_punch->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_brigand:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 8.12,
-   "worst_speed": 8.12,
-   "worst_rot": 0.0,
-   "tracks": 41
-  },
-  "en_brigand:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 13.23,
-   "worst_speed": 13.23,
-   "worst_rot": 0.0,
-   "tracks": 45
-  },
-  "en_brigand:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 11.13,
@@ -91,26 +55,17 @@
    "worst_rot": 0.0,
    "tracks": 43
   },
-  "en_brigand:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
+  "en_brigand:idle->attack_overhead": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 8.54,
-   "worst_speed": 8.54,
+   "worst": 11.13,
+   "worst_speed": 11.13,
    "worst_rot": 0.0,
-   "tracks": 31
-  },
-  "en_brigand:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 7.73,
-   "worst_rot": 1505.48,
-   "tracks": 25
+   "tracks": 43
   },
   "en_brigand:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -119,7 +74,7 @@
    "tracks": 56
   },
   "en_brigand:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_lowerarm_l",
    "kind": "speed",
    "worst": 5.87,
@@ -127,62 +82,17 @@
    "worst_rot": 1589.67,
    "tracks": 2
   },
-  "en_brigand:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.85,
-   "worst_speed": 9.85,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_cross_bearer:attack_cross_down->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 5.91,
-   "worst_speed": 7.44,
-   "worst_rot": 0.0,
-   "tracks": 20
-  },
-  "en_cross_bearer:attack_cross_swing->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 7.5,
-   "worst_speed": 7.5,
-   "worst_rot": 0.0,
-   "tracks": 19
-  },
-  "en_cross_bearer:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 13.47,
-   "worst_speed": 13.47,
-   "worst_rot": 0.0,
-   "tracks": 42
-  },
-  "en_cross_bearer:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 10.3,
-   "worst_speed": 10.3,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
   "en_cross_bearer:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.12,
+   "worst_speed": 15.12,
    "worst_rot": 1509.16,
    "tracks": 56
   },
   "en_cross_bearer:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_lowerarm_l",
    "kind": "rot",
    "worst": 1734.39,
@@ -191,25 +101,25 @@
    "tracks": 1
   },
   "en_demon:attack_rake->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 10.62,
-   "worst_speed": 10.62,
+   "worst": 11.22,
+   "worst_speed": 11.22,
    "worst_rot": 0.0,
    "tracks": 44
   },
   "en_demon:attack_rake->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 15.14,
-   "worst_speed": 15.14,
+   "worst": 12.73,
+   "worst_speed": 12.73,
    "worst_rot": 0.0,
    "tracks": 44
   },
   "en_demon:idle->attack_rake": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 11.91,
@@ -218,7 +128,7 @@
    "tracks": 44
   },
   "en_demon:idle->death": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "058_ball_l",
    "kind": "rot",
    "worst": 2066.35,
@@ -227,7 +137,7 @@
    "tracks": 3
   },
   "en_demon:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -235,35 +145,8 @@
    "worst_rot": 1509.16,
    "tracks": 56
   },
-  "en_dummy:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.01,
-   "worst_speed": 16.01,
-   "worst_rot": 1575.23,
-   "tracks": 46
-  },
-  "en_dummy:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.09,
-   "worst_speed": 12.46,
-   "worst_rot": 2085.81,
-   "tracks": 45
-  },
-  "en_dummy:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.23,
-   "worst_speed": 16.23,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
   "en_dummy:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -275,8 +158,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
   },
@@ -303,66 +186,48 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_elite_brigand:attack_overhead->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 25.34,
-   "worst_speed": 25.34,
+   "worst": 21.58,
+   "worst_speed": 21.58,
    "worst_rot": 0.0,
-   "tracks": 50
+   "tracks": 49
   },
   "en_elite_brigand:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 17.49,
-   "worst_speed": 17.49,
+   "worst": 16.73,
+   "worst_speed": 16.73,
    "worst_rot": 0.0,
    "tracks": 44
   },
-  "en_elite_brigand:attack_punch->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
   "en_elite_brigand:attack_slash->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 17.58,
-   "worst_speed": 17.58,
+   "worst": 17.09,
+   "worst_speed": 17.09,
    "worst_rot": 0.0,
-   "tracks": 43
+   "tracks": 35
   },
   "en_elite_brigand:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 21.6,
-   "worst_speed": 21.6,
+   "worst": 17.82,
+   "worst_speed": 17.82,
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_elite_brigand:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 13.23,
-   "worst_speed": 13.23,
-   "worst_rot": 0.0,
-   "tracks": 45
-  },
   "en_elite_brigand:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 17.1,
@@ -371,7 +236,7 @@
    "tracks": 50
   },
   "en_elite_brigand:idle->attack_slash": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 12.93,
@@ -379,26 +244,8 @@
    "worst_rot": 0.0,
    "tracks": 23
   },
-  "en_elite_brigand:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.54,
-   "worst_speed": 8.54,
-   "worst_rot": 0.0,
-   "tracks": 31
-  },
-  "en_elite_brigand:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 7.73,
-   "worst_rot": 1505.48,
-   "tracks": 25
-  },
   "en_elite_brigand:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -407,7 +254,7 @@
    "tracks": 56
   },
   "en_elite_brigand:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_lowerarm_l",
    "kind": "speed",
    "worst": 5.87,
@@ -415,53 +262,8 @@
    "worst_rot": 1589.67,
    "tracks": 2
   },
-  "en_elite_brigand:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.85,
-   "worst_speed": 9.85,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_elite_proto:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 9.15,
-   "worst_speed": 10.18,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
-  "en_elite_proto:attack_slash->idle": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 17.06,
-   "worst_speed": 19.87,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_elite_proto:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 15.79,
-   "worst_speed": 17.47,
-   "worst_rot": 1928.46,
-   "tracks": 50
-  },
-  "en_elite_proto:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.01,
-   "worst_speed": 16.01,
-   "worst_rot": 1575.23,
-   "tracks": 46
-  },
   "en_elite_proto:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "040_middle_02_r",
    "kind": "speed",
    "worst": 14.18,
@@ -469,26 +271,8 @@
    "worst_rot": 0.0,
    "tracks": 23
   },
-  "en_elite_proto:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.09,
-   "worst_speed": 12.46,
-   "worst_rot": 2085.81,
-   "tracks": 45
-  },
-  "en_elite_proto:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.23,
-   "worst_speed": 16.23,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
   "en_elite_proto:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -497,7 +281,7 @@
    "tracks": 56
   },
   "en_elite_proto:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
    "worst": 1964.25,
@@ -509,8 +293,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
   },
@@ -537,39 +321,30 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_elite_revived:attack_overhead->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 12.73,
-   "worst_speed": 12.73,
+   "worst": 11.22,
+   "worst_speed": 11.22,
    "worst_rot": 0.0,
    "tracks": 22
   },
   "en_elite_revived:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 10.04,
-   "worst_speed": 10.04,
+   "worst": 6.93,
+   "worst_speed": 6.93,
    "worst_rot": 0.0,
-   "tracks": 21
-  },
-  "en_elite_revived:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 17.77,
-   "worst_speed": 17.77,
-   "worst_rot": 1614.47,
-   "tracks": 48
+   "tracks": 19
   },
   "en_elite_revived:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 10.64,
@@ -577,53 +352,35 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_elite_revived:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "017_middle_03_l",
-   "kind": "speed",
-   "worst": 14.37,
-   "worst_speed": 14.37,
-   "worst_rot": 2173.88,
-   "tracks": 45
-  },
-  "en_elite_revived:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 12.25,
-   "worst_speed": 12.25,
-   "worst_rot": 0.0,
-   "tracks": 44
-  },
   "en_elite_revived:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.2,
+   "worst_speed": 15.2,
    "worst_rot": 1509.16,
    "tracks": 56
   },
   "en_elite_struck:attack_overhead->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 24.58,
-   "worst_speed": 24.58,
+   "worst": 23.02,
+   "worst_speed": 23.02,
    "worst_rot": 0.0,
    "tracks": 52
   },
   "en_elite_struck:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 19.4,
-   "worst_speed": 19.4,
+   "worst": 16.48,
+   "worst_speed": 16.48,
    "worst_rot": 0.0,
    "tracks": 44
   },
   "en_elite_struck:attack_punch->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.85,
@@ -632,34 +389,16 @@
    "tracks": 40
   },
   "en_elite_struck:attack_punch->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 7.56,
-   "worst_speed": 9.0,
+   "worst": 5.99,
+   "worst_speed": 7.22,
    "worst_rot": 0.0,
-   "tracks": 46
-  },
-  "en_elite_struck:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 7.07,
-   "worst_speed": 8.89,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_elite_struck:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 13.54,
-   "worst_speed": 13.54,
-   "worst_rot": 0.0,
-   "tracks": 42
+   "tracks": 43
   },
   "en_elite_struck:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "038_index_04_leaf_r",
    "kind": "speed",
    "worst": 18.03,
@@ -668,7 +407,7 @@
    "tracks": 52
   },
   "en_elite_struck:idle->attack_punch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.85,
@@ -676,35 +415,17 @@
    "worst_rot": 0.0,
    "tracks": 40
   },
-  "en_elite_struck:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 11.17,
-   "worst_speed": 14.05,
-   "worst_rot": 2161.23,
-   "tracks": 45
-  },
-  "en_elite_struck:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 10.46,
-   "worst_speed": 10.46,
-   "worst_rot": 0.0,
-   "tracks": 42
-  },
   "en_elite_struck:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.13,
+   "worst_speed": 15.13,
    "worst_rot": 1509.16,
-   "tracks": 58
+   "tracks": 56
   },
   "en_elite_struck:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_lowerarm_r",
    "kind": "speed",
    "worst": 5.52,
@@ -712,17 +433,8 @@
    "worst_rot": 0.0,
    "tracks": 1
   },
-  "en_elite_struck:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 5.14,
-   "worst_speed": 6.3,
-   "worst_rot": 0.0,
-   "tracks": 8
-  },
   "en_fodder_proto:attack_rake->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 24.9,
@@ -731,16 +443,16 @@
    "tracks": 47
   },
   "en_fodder_proto:attack_rake->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 24.9,
    "worst_speed": 24.9,
-   "worst_rot": 2239.24,
+   "worst_rot": 2238.56,
    "tracks": 47
   },
   "en_fodder_proto:idle->attack_rake": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 24.9,
@@ -749,16 +461,16 @@
    "tracks": 47
   },
   "en_fodder_proto:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.49,
+   "worst_speed": 15.49,
    "worst_rot": 1509.16,
-   "tracks": 58
+   "tracks": 56
   },
   "en_fodder_proto:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
    "worst": 2643.25,
@@ -767,7 +479,7 @@
    "tracks": 2
   },
   "en_penitent:attack_club_down->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 23.06,
@@ -776,25 +488,16 @@
    "tracks": 52
   },
   "en_penitent:attack_club_down->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 23.06,
    "worst_speed": 23.06,
    "worst_rot": 1566.78,
    "tracks": 52
-  },
-  "en_penitent:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 15.14,
-   "worst_speed": 15.14,
-   "worst_rot": 1504.66,
-   "tracks": 44
   },
   "en_penitent:idle->attack_club_down": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
    "worst": 23.06,
@@ -802,26 +505,17 @@
    "worst_rot": 1566.78,
    "tracks": 52
   },
-  "en_penitent:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 12.19,
-   "worst_speed": 12.19,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
   "en_penitent:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 14.98,
+   "worst_speed": 14.98,
    "worst_rot": 1509.16,
    "tracks": 56
   },
   "en_penitent:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_l",
    "kind": "rot",
    "worst": 2868.82,
@@ -830,34 +524,34 @@
    "tracks": 4
   },
   "en_revived:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.2,
+   "worst_speed": 15.2,
    "worst_rot": 1509.16,
    "tracks": 56
   },
   "en_shade:attack_rake->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 17.1,
-   "worst_speed": 17.1,
+   "worst": 16.26,
+   "worst_speed": 16.26,
    "worst_rot": 0.0,
    "tracks": 44
   },
   "en_shade:attack_rake->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "018_middle_04_leaf_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 23.21,
-   "worst_speed": 23.21,
+   "worst": 13.33,
+   "worst_speed": 13.33,
    "worst_rot": 0.0,
-   "tracks": 50
+   "tracks": 44
   },
   "en_shade:idle->attack_rake": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 12.07,
@@ -866,13 +560,13 @@
    "tracks": 44
   },
   "en_shade:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.02,
+   "worst_speed": 15.02,
    "worst_rot": 1509.16,
-   "tracks": 58
+   "tracks": 56
   },
   "en_shade:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -883,32 +577,23 @@
    "worst_rot": 2133.79,
    "tracks": 13
   },
-  "en_shade:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 18.04,
-   "worst_speed": 18.04,
-   "worst_rot": 0.0,
-   "tracks": 44
-  },
   "en_shade:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 21.09,
-   "worst_speed": 21.09,
-   "worst_rot": 2194.28,
-   "tracks": 16
+   "worst": 20.93,
+   "worst_speed": 20.93,
+   "worst_rot": 2176.12,
+   "tracks": 13
   },
   "en_shade:run->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 21.43,
-   "worst_speed": 21.43,
-   "worst_rot": 2218.44,
-   "tracks": 18
+   "worst": 21.16,
+   "worst_speed": 21.16,
+   "worst_rot": 2193.02,
+   "tracks": 17
   },
   "en_shade:walk->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -917,37 +602,28 @@
    "worst": 20.55,
    "worst_speed": 20.55,
    "worst_rot": 2133.79,
-   "tracks": 14
+   "tracks": 13
   },
   "en_sister:attack_claw->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 10.66,
-   "worst_speed": 10.66,
+   "worst": 10.83,
+   "worst_speed": 10.83,
    "worst_rot": 0.0,
-   "tracks": 22
+   "tracks": 21
   },
   "en_sister:attack_claw->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 12.76,
-   "worst_speed": 12.76,
+   "worst": 10.25,
+   "worst_speed": 10.25,
    "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_sister:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 11.45,
-   "worst_speed": 11.45,
-   "worst_rot": 0.0,
-   "tracks": 45
+   "tracks": 21
   },
   "en_sister:idle->attack_claw": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 10.27,
@@ -956,16 +632,16 @@
    "tracks": 21
   },
   "en_sister:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 13.97,
    "worst_speed": 13.97,
    "worst_rot": 1507.61,
-   "tracks": 56
+   "tracks": 55
   },
   "en_sister:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_l",
    "kind": "rot",
    "worst": 2302.35,
@@ -974,7 +650,7 @@
    "tracks": 2
   },
   "en_straw_man:attack_rake->flinch": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 65.46,
@@ -983,25 +659,16 @@
    "tracks": 55
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 65.46,
-   "worst_speed": 65.46,
-   "worst_rot": 6152.8,
+   "worst": 65.44,
+   "worst_speed": 65.44,
+   "worst_rot": 6152.02,
    "tracks": 55
-  },
-  "en_straw_man:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 17.24,
-   "worst_speed": 17.24,
-   "worst_rot": 1552.58,
-   "tracks": 46
   },
   "en_straw_man:idle->attack_rake": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 65.46,
@@ -1009,17 +676,8 @@
    "worst_rot": 6152.8,
    "tracks": 55
   },
-  "en_straw_man:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "042_middle_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.26,
-   "worst_speed": 16.26,
-   "worst_rot": 0.0,
-   "tracks": 46
-  },
   "en_straw_man:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -1037,7 +695,7 @@
    "tracks": 8
   },
   "en_straw_man:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.88,
@@ -1058,8 +716,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.84,
-   "worst_speed": 10.23,
+   "worst": 6.02,
+   "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
   },
@@ -1067,67 +725,31 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.84,
-   "worst_speed": 10.23,
+   "worst": 6.02,
+   "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
-  },
-  "en_struck:attack_rake->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 6.25,
-   "worst_speed": 7.66,
-   "worst_rot": 0.0,
-   "tracks": 31
   },
   "en_struck:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.13,
+   "worst_speed": 15.13,
    "worst_rot": 1509.16,
-   "tracks": 58
-  },
-  "en_struck:idle->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 5.14,
-   "worst_speed": 6.3,
-   "worst_rot": 0.0,
-   "tracks": 8
-  },
-  "en_thrall:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 18.66,
-   "worst_speed": 18.66,
-   "worst_rot": 1654.38,
-   "tracks": 44
-  },
-  "en_thrall:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 18.56,
-   "worst_speed": 18.56,
-   "worst_rot": 1518.81,
-   "tracks": 45
+   "tracks": 56
   },
   "en_thrall:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 14.97,
-   "worst_speed": 14.97,
+   "worst": 15.06,
+   "worst_speed": 15.06,
    "worst_rot": 1509.16,
    "tracks": 56
   },
   "en_thrall:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_lowerarm_r",
    "kind": "rot",
    "worst": 2458.78,
@@ -1135,35 +757,8 @@
    "worst_rot": 2458.78,
    "tracks": 2
   },
-  "en_villager:attack_thrust->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 13.08,
-   "worst_speed": 13.08,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_villager:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.01,
-   "worst_speed": 16.01,
-   "worst_rot": 1575.23,
-   "tracks": 46
-  },
-  "en_villager:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.23,
-   "worst_speed": 16.23,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
   "en_villager:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -1172,7 +767,7 @@
    "tracks": 56
   },
   "en_villager:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
    "worst": 1964.25,
@@ -1184,8 +779,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
   },
@@ -1212,48 +807,12 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
-  },
-  "en_watchman:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 9.15,
-   "worst_speed": 10.18,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
-  "en_watchman:attack_slash->idle": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 17.06,
-   "worst_speed": 19.87,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_watchman:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 14.65,
-   "worst_speed": 16.32,
-   "worst_rot": 1761.58,
-   "tracks": 50
-  },
-  "en_watchman:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.01,
-   "worst_speed": 16.01,
-   "worst_rot": 1575.23,
-   "tracks": 46
+   "tracks": 2
   },
   "en_watchman:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
    "worst": 12.55,
@@ -1261,17 +820,8 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_watchman:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.23,
-   "worst_speed": 16.23,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
   "en_watchman:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -1280,7 +830,7 @@
    "tracks": 56
   },
   "en_watchman:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
    "worst": 1964.25,
@@ -1292,8 +842,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
   },
@@ -1320,9 +870,9 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1360,44 +910,8 @@
    "worst_rot": 2149.08,
    "tracks": 7
   },
-  "en_zealot:attack_overhead->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 9.15,
-   "worst_speed": 10.18,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
-  "en_zealot:attack_slash->idle": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 17.06,
-   "worst_speed": 19.87,
-   "worst_rot": 0.0,
-   "tracks": 22
-  },
-  "en_zealot:attack_slash->stagger": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 15.79,
-   "worst_speed": 17.47,
-   "worst_rot": 1928.46,
-   "tracks": 50
-  },
-  "en_zealot:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.01,
-   "worst_speed": 16.01,
-   "worst_rot": 1575.23,
-   "tracks": 46
-  },
   "en_zealot:idle->attack_overhead": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
    "worst": 12.55,
@@ -1405,17 +919,8 @@
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_zealot:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 16.23,
-   "worst_speed": 16.23,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
   "en_zealot:idle->knockdown": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
    "worst": 14.97,
@@ -1424,7 +929,7 @@
    "tracks": 56
   },
   "en_zealot:idle->ragdoll": {
-   "reason": "clip content snaps that no crossfade can hide (finger and leaf bones inside the attack, stagger and knockdown clips; ragdoll joint rotation on landing); the crossfades are in since AN-5; owner AN-13",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: still pops at fade_ragdoll_s 0.4 (9 of 12 archetypes), so it is body tuning in ActorRagdoll, not the crossfade; owner AN-13",
    "track": "rd_upperarm_r",
    "kind": "rot",
    "worst": 1964.25,
@@ -1436,8 +941,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
   },
@@ -1464,9 +969,9 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "player:body:crouch": {
    "reason": "player body or render-rate pop (locomotion, hit reaction, defence or hand blend); owner AN-12",

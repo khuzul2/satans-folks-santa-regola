@@ -47,18 +47,20 @@ const TAG_HOLD: StringName = &"hold"
 @export var pop_foot_dps: float = 1500.0
 
 @export_group("Crossfades")
-@export var fade_hit_s: float = 0.05                    # into an additive hit reaction
-@export var fade_locomotion_s: float = 0.25             # between locomotion clips
+@export var fade_hit_s: float = 0.05                    # into an additive hit reaction (the flinch layer rises over it)
+@export var fade_poise_break_s: float = 0.25            # into a full-body stagger or knock-down (a poise break)
+@export var fade_locomotion_s: float = 0.30             # into idle, walk, run and the stances (block, cower, kneel), from any clip
 @export var fade_default_s: float = 0.15                # every other clip change
 @export var fade_ragdoll_s: float = 0.15                # animation to ragdoll at death
 @export var crowd_phase_min_s: float = 0.1              # two actors of one archetype never play one clip closer in phase
 @export var crowd_speed_jitter: float = 0.08            # one-shots play at 1 +- this in crowds
 
 @export_group("Hit reactions")
-@export var hit_lean_max_deg: float = 12.0              # spine and pelvis lean away from HitInfo.direction, full weight
-@export var hit_lean_spring_hz: float = 5.0
-@export var hit_lean_damping: float = 0.45              # damping ratio of the lean spring
-@export var hit_flinch_weight: float = 0.8              # additive upper-body flinch blend amount
+@export var hit_lean_max_deg: float = 26.0              # spine and pelvis lean away from HitInfo.direction, full weight
+@export var hit_lean_spring_hz: float = 2.5
+@export var hit_lean_hold_s: float = 0.10                # how long a blow pulls the lean spring (a pulse: the speed starts at 0 and grows)
+@export var hit_lean_damping: float = 0.30              # damping ratio of the lean spring
+@export var hit_flinch_weight: float = 1.0              # additive upper-body flinch blend amount
 
 @export_group("Camera")
 @export var camera_kick_max_deg: float = 6.0            # largest camera kick of any move or hit

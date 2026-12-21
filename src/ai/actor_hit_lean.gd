@@ -19,8 +19,9 @@ var _pelvis: int = -1
 var _spines: Array[int] = []
 var _head: Array[int] = []
 var _legs: Dictionary[bool, Array] = {}     # left? -> [thigh, calf]
-var _share_pelvis: float = 0.3
-var _share_spine: float = 0.7
+var _share_pelvis: float = 0.2
+var _share_spine: float = 0.8
+var calf_ratio: float = 1.8
 
 
 ## Finds the bones of `sk`; false when it has no spine (then the node does nothing).
@@ -50,6 +51,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 ## Tips the bones by the current lean. Run by the skeleton every frame after the animation; tests that step the AnimationTree by hand call it
 ## themselves (Skeleton3D.advance does not reach it there).
+
+
 func apply_lean() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or is_at_rest():
@@ -75,7 +78,7 @@ func apply_lean() -> void:
 			var side: Vector3 = up_dir.cross(forward_dir).normalized()        # rotating `up` about it tips the top forward
 			var a: float = deg_to_rad(buckle_deg) * buckle
 			_tip(sk, thigh, side, -a)                                           # knee forward
-			_tip(sk, calf, side, a * 1.8)                                       # shin back
+			_tip(sk, calf, side, a * calf_ratio)                                       # shin back
 
 
 ## Turns bone `idx` by `rad` about `axis` (skeleton space), keeping its position.

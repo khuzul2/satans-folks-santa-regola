@@ -36,6 +36,7 @@ func after_each() -> void:
 		root = null
 	var coord: Node = tree.get_first_node_in_group(AttackCoordinator.GROUP) if tree != null else null
 	if coord != null:
+		coord.remove_from_group(AttackCoordinator.GROUP)      # a coordinator that only waits to be freed must not be found by the next test's make_world
 		coord.queue_free()
 
 
