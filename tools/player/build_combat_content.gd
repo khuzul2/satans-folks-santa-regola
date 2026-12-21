@@ -91,7 +91,7 @@ const STYLES: Dictionary = {
 			"flinch": [0.4, 1.0], "knockdown_heavy": true, "move": 0.9, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
 	},
 	"handaxe": {
-		"rig_idle": [0.25, -0.3, -0.4, -98.0, 0.0, 12.0],
+		"keep_idle": true, "rig_idle": [0.25, -0.3, -0.4, -98.0, 0.0, 12.0],
 		"model": "handaxe", "name": "HANDAXE", "hands": 1, "reach": 1.0, "light": 22.0, "heavy": 38.0, "ap": 0.1,
 		"tags": 1, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [12.0, 12.0, 13.0, 26.0],
@@ -290,8 +290,8 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 	var r: float = _f(times[2])
 	var total: float = w + a + r
 	var idle: Array = style["idle"]
-	# keep_idle (pitchfork, club): a carried pose that holds the tines 2.3 m out front (test_weapon_reach) or the club raised (the swing then pokes
-	# 0.11 m into a wall 0.3 m away, test_melee_solid) cannot also be where every swing starts; they keep their authored guard (waived as chain_continuity)
+	# keep_idle (pitchfork, club, handaxe): a carried pose that holds the tines 2.3 m out front (test_weapon_reach) or the club raised or the axe levelled forward (the swing then pokes
+	# 0.11-0.13 m into a wall 0.3 m away, test_melee_solid) cannot also be where every swing starts; they keep their authored guard (waived as chain_continuity)
 	if style.has("rig_idle") and not style.has("keep_idle"):
 		# AN-2: every move starts and ends in the carried pose (WeaponDef.idle_pose, right hand), reflected to the authored left hand,
 		# so a chain and the return to the guard have no jump (art-direction.md 5.6, chain_continuity)
