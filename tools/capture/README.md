@@ -23,3 +23,10 @@ python tools/gd.py capture timelapse --out captures/x/fog --visibility=1 --hours
 ```
 
 `skin_capture` (M1-18): the 13 segments hidden one by one from 4 sides (`segments_sheet_a/b.png`, row 0 = whole, row n = segment n-1 hidden), stump caps, severed limbs, blood clean / dried / fresh. Args `--tile=320`. `blood_capture` (M2-11): hit particles, decals on cobbles and a wall, drying, rain wash outdoors vs a roofed hut, 0 vs 200 decals perf (report.json `rain_wash`, `perf_decals`).
+
+`move_strip` / `filmstrip` tip onion-skin (AN-4, art-direction 5.6 Evidence and Arcs): the weapon tip is sampled every tick (60 Hz) over the whole move and drawn as one dot per sample: sky blue = windup (small), orange = active (large), reddish purple = recover (small), a white ring every 6th sample (100 ms); wide gaps = fast. Last column = summary tile (the frame at the end of the blow); the frame tiles carry the samples already played as faint dots and a ring at the current tip. `move_strip` also draws the weapon hand (grey) and off hand (teal) wrist every 3rd tick on the summary. Rows: `--views=fp,side`; fp dots are in the eye's frame through the viewmodel projection, side is a true side camera of the body with the viewmodel projection off. `--onion=0` switches it off. Both tools print `[ARC]` lines (active path, chord, bow, peak speed and its phase, flat spots, largest speed jump).
+```powershell
+python tools/gd.py capture move_strip --out captures/x --weapon=wpn_sword --move=light_1|light_2|light_3|heavy|chain --name=sword_light_1 --tile=400
+python tools/gd.py capture filmstrip --out captures/x --actor=en_brigand --attack=Brigand_Overhead --name=brigand_overhead --size=640x720 [--tip=<bone or node path>] [--onion=0]
+python tools/gd.py capture filmstrip --out captures/x --scene=res://rig.tscn --anim=swing --tip=hand_r --windup=0.4 --active=0.2   # any AnimationPlayer scene
+```
