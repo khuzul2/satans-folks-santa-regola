@@ -321,7 +321,7 @@ def scan_log(text: str, patterns: list[str], require_test_done: bool, required: 
         print(f"[gd] engine ERROR lines: {n_err}" + ("  (allowed unless they also match a failure pattern; review them in the log)" if n_err else ""))
     for marker in required:
         if marker not in text:
-            res.fail(f"required line '{marker}' missing from log")
+            res.fail(f"required line '{marker}' missing from log" + (" (the capture did not finish: cut short by --quit-after or crashed; its PNGs are incomplete)" if marker == "[CAPTURE] done" else ""))
     if require_test_done:
         found = list(TEST_DONE.finditer(text))
         m = found[-1] if found else None
@@ -560,7 +560,7 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
     try:
         res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user,
                                                              fixed_fps=fixed, background=not a.visible),
-                          a.timeout or 300)
+                          a.timeout or 300, required=["[CAPTURE] done"])   # P3-Q: a run cut short by --quit-after never prints it: that is a FAIL
     finally:
         if not inherited:
             release(held)

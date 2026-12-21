@@ -368,10 +368,10 @@ func _tick_approach(delta: float) -> void:
 		return
 	actor.turn_toward(t.global_position, delta)
 	if has_token:
-		var reach_to: float = attack.max_range if attack != null else arch.approach_stop
+		var reach_to: float = actor.engage_range_m(attack) if attack != null else arch.approach_stop
 		if attack == null:
 			attack = _choose_attack(d)
-			reach_to = attack.max_range
+			reach_to = actor.engage_range_m(attack)
 		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0:
 			_enter(S.WINDUP)
 			return

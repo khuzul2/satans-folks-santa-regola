@@ -80,7 +80,7 @@ CRANK_WINDING,Winding the crossbow
 BANDAGE_BINDING,Binding the wound
 BANDAGE_NONE,No bandages left.
 BANDAGE_UNHURT,Nothing to bind.
-BANDAGE_TONIGHT,A deep wound has been bound tonight already.
+BANDAGE_TONIGHT,Bound deep once tonight already.
 BANDAGES_LEFT,Bandages
 IRE_ACTIVE,Ire
 WOUND_UNHURT,Unhurt
@@ -94,9 +94,9 @@ WOUND_SEG_GLANCING,Glancing
 WOUND_SEG_MINOR,Minor
 WOUND_SEG_MAJOR,Major
 WOUND_SEG_GRIEVOUS,Grievous
-WOUND_FX_GLANCING,"A graze. It heals by itself if you stay out of the fight."
-WOUND_FX_MINOR,"Stamina comes back slower. Blood drips behind you."
-WOUND_FX_MAJOR,"Less stamina and a slower walk. A blood trail follows you."
-WOUND_FX_GRIEVOUS,"No running, half speed. You bleed out in %d s."
-WOUND_BIND,"Hold [%s] for %d s to bandage: one step better"
-WOUND_BIND_GRIEVOUS,"Hold [%s] for %d s to stop the bleeding: back to Major"
+WOUND_FX_GLANCING,"A graze. It heals if you rest."
+WOUND_FX_MINOR,"Slow stamina. You drip blood."
+WOUND_FX_MAJOR,"Slower, weaker. You leave blood."
+WOUND_FX_GRIEVOUS,"No running. Bleeding out: %d s"
+WOUND_BIND,"Hold [%s] %d s: bandage"
+WOUND_BIND_GRIEVOUS,"Hold [%s] %d s: stop the bleeding"

@@ -287,6 +287,7 @@ func _build_animator() -> void:
 	if archetype.unarmed_attack != null:
 		wanted.append(archetype.unarmed_attack.clip)
 	animator = ActorAnimator.new(self, root, library, wanted, archetype.clip_library)
+	animator.tree.mixer_applied.connect(_on_pose_applied)      # P3-Q: the pose of this frame is checked against the camera before it is drawn
 
 
 func _mount_weapon() -> void:
@@ -636,11 +637,99 @@ func _integrate(delta: float) -> void:
 	else:
 		velocity.y = maxf(velocity.y - archetype.gravity * delta, -archetype.max_speed_mps)
 	move_and_slide()
+	_keep_standoff(delta)
 	if _last_floor != Vector3.INF and global_position.y < _last_floor.y - archetype.fall_limit_m:
 		global_position = _last_floor                       # through the floor or off the world: back to the last safe spot
 		velocity = Vector3.ZERO
 	elif is_on_floor():
 		_last_floor = global_position
+
+
+var _reach_bones: PackedInt32Array = PackedInt32Array()      # P3-Q: joints that carry mesh, and the box of it round each (BodyReach)
+var _reach_boxes: Array[AABB] = []
+var _reach_measured: bool = false
+var _gap_flat: float = 1.0
+var _held_off_m: float = 0.0
+var _held_age_s: float = 0.0
+const HELD_MEMORY_S: float = 0.5           # held out this recently: the blow may still start and land from where it is held
+const MIN_GAP_FLAT: float = 0.4
+const STANDOFF_PUSH_MPS: float = 40.0      # how fast a body too near the player is put back out (no jump: a lunge ends against it)
+const STANDOFF_LIMB_REACH_M: float = 2.6   # the joints are looked at while the centre is within the standoff plus this (the longest arm)
+
+
+## Estimated distance from `eye` to the nearest vertex of the body: the nearest of the boxes the mesh occupies round each joint (BodyReach).
+## `_gap_flat` is left as the share of the line to that joint that lies on the ground (a hand above the camera is not cleared by stepping back much).
+func camera_gap_m(eye: Vector3) -> float:
+	if not _reach_measured and skeleton != null:
+		_measure_reach()
+	var nearest: float = INF
+	var skel_xf: Transform3D = skeleton.global_transform
+	for i: int in range(_reach_bones.size()):
+		var xf: Transform3D = skel_xf * skeleton.get_bone_global_pose(_reach_bones[i])
+		var gap: float = BodyReach.distance_to_box(xf.affine_inverse() * eye, _reach_boxes[i])
+		if gap < nearest:
+			nearest = gap
+			var line: Vector3 = xf.origin - eye
+			_gap_flat = Vector2(line.x, line.z).length() / maxf(line.length(), 0.001)
+	return nearest
+
+
+func _measure_reach() -> void:
+	_reach_measured = true
+	var boxes: Dictionary[StringName, AABB] = BodyReach.boxes(skeleton)
+	for key: StringName in boxes:
+		var idx: int = skeleton.find_bone(key)
+		if idx >= 0:
+			_reach_bones.append(idx)
+			_reach_boxes.append(boxes[key])
+
+
+## How far from the target a blow of `atk` may begin and land: its own reach, or the distance the camera clearance holds this body at (a
+## robe or a long arm keeps it further out than its blow would reach: it must not stand there harmless).
+func blow_reach_m(atk: AttackDef) -> float:
+	var own: float = atk.reach_m + archetype.body_radius
+	return maxf(own, _held_off_m + archetype.held_reach_slack_m) if _held_off_m > 0.0 else own
+
+
+func engage_range_m(atk: AttackDef) -> float:
+	var own: float = atk.max_range
+	return maxf(own, _held_off_m + archetype.held_reach_slack_m) if _held_off_m > 0.0 else own
+
+
+func _on_pose_applied() -> void:
+	_keep_standoff(get_process_delta_time())
+
+
+## P3-Q: the body never fills the camera. Two rules, both answered by carrying it back out along the line between the player and it, at
+## STANDOFF_PUSH_MPS, stopping at walls (a lunge ends against them, nothing teleports): the centres stay `standoff_m` apart, and no part of
+## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera. What moves toward the player at that moment is cancelled.
+## Runs after every physics move and after every pose the animation applies, so a swing is cleared in the frame it is drawn.
+func _keep_standoff(delta: float) -> void:
+	if body != Body.LIVE:
+		return
+	_held_age_s += delta
+	if _held_age_s > HELD_MEMORY_S:
+		_held_off_m = 0.0
+	var p: Player = target() as Player
+	if p == null:
+		return
+	var away: Vector3 = global_position - p.global_position
+	away.y = 0.0
+	var d: float = away.length()
+	var need: float = archetype.standoff_m - d
+	if skeleton != null and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
+		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
+		need = maxf(need, short / maxf(_gap_flat, MIN_GAP_FLAT))      # stepping back clears a hand level with the camera, hardly one above it
+	if need <= 0.0:
+		return
+	var dir: Vector3 = away / d if d > 0.001 else -p.global_transform.basis.z
+	var inward: float = Vector3(velocity.x, 0.0, velocity.z).dot(-dir)
+	if inward > 0.0:
+		velocity.x += dir.x * inward
+		velocity.z += dir.z * inward
+	move_and_collide(dir * minf(need, STANDOFF_PUSH_MPS * delta))
+	_held_off_m = distance_to_target()
+	_held_age_s = 0.0
 
 
 ## Without a navigation mesh the body only slides along what is in its way; when it has pushed against something for a
@@ -1252,7 +1341,7 @@ func strike(atk: AttackDef) -> HitResult:
 	var dy: float = to.y
 	to.y = 0.0
 	var dist: float = to.length()
-	if dist > atk.reach_m + archetype.body_radius or absf(dy) > 1.4:
+	if dist > blow_reach_m(atk) or absf(dy) > 1.4:
 		return null
 	if dist > 0.05 and forward().dot(to.normalized()) < cos(deg_to_rad(atk.arc_deg * 0.5)):
 		return null
