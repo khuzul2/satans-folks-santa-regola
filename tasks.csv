@@ -79,3 +79,4 @@ AN-12,"Player motion pops: swing end snaps to guard, knife hand-IK flip, dodge c
 AN-13,"Animation library clip fixes: clip-content snaps (run, walk, cower, block, finger bones), enemy attack clips with no usable strike, straw man silhouette dominated by the back cross (AN-3, AN-5, AN-6 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
 AN-14,"Carried-pose redesign: club, handaxe and pitchfork chains end within 5 cm and 10 deg of guard without wall poke or reach regressions (AN-2 waivers)",todo,studio-dev-gameplay,,AN-2,2026-12-21
 AN-15,"Ragdoll hand-over pops: joint limits and damping in ActorRagdoll so the 0.15 s blend lands without joint snaps (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
+AN-16,"Poise-break blend: inertialized or pose-space blend into stagger and knockdown so the hand-over has no velocity jump (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
