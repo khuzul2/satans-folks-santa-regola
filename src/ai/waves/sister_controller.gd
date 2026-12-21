@@ -13,6 +13,7 @@ var _lullaby_left_s: float = 0.0
 var _all_down: bool = false
 var _time_s: float = 0.0
 var _said_rise: bool = false
+var _last_rise_s: float = -100.0
 
 
 func _on_spawn(a: CombatActor) -> void:
@@ -25,6 +26,7 @@ func _on_spawn(a: CombatActor) -> void:
 			var d: Vector3 = director.player.global_position - spots[i]
 			a.rotation.y = atan2(-d.x, -d.z)
 		a.hit_gate = _gate.bind(a)
+		a.hit_ward = _is_ward.bind(a)
 		var light: OmniLight3D = OmniLight3D.new()
 		light.light_color = Color(0.78, 0.85, 1.0, 1.0)
 		light.omni_range = 5.0
@@ -45,10 +47,17 @@ func next_sister() -> CombatActor:
 	return null
 
 
+func _is_ward(who: CombatActor) -> bool:
+	return who != next_sister()
+
+
 func _gate(_info: HitInfo, who: CombatActor) -> bool:
 	if who == next_sister():
 		return true
 	denied += 1
+	if _time_s - _last_rise_s < tuning.sister_lullaby_rise_gap_s:
+		return false                               # P3-J: a club sweeps two sisters at once: one rise for the swing, not one for each body
+	_last_rise_s = _time_s
 	lullaby_db = minf(lullaby_db + tuning.sister_lullaby_rise_db, tuning.sister_lullaby_max_db)
 	_lullaby_left_s = 0.0                          # it rises at once
 	Audio.play_cue(&"block", who.global_position + Vector3.UP * 1.2)

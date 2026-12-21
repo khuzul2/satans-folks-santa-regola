@@ -193,6 +193,7 @@ func _make_brain() -> Brain:
 
 
 var damage_mult: float = 1.0     # P3-F: the penitents hit harder below half health
+var hit_ward: Callable = Callable()   # P3-J: () -> bool, no side effects; true = a blow on this body would be warded (the swing neither spends its one body on it nor moves it)
 var hit_gate: Callable = Callable()   # P3-F: (info: HitInfo) -> bool; false = the blow does nothing (the Three Sisters die in order)
 
 var in_wave: bool = false        # a body of a night ambush (WaveDirector sets it): its blows share the pressure window of EnemyHit
@@ -758,6 +759,11 @@ func is_behind(from: Vector3) -> bool:
 	var to: Vector3 = from - global_position
 	to.y = 0.0
 	return to.length() > 0.01 and forward().dot(to.normalized()) < -0.2
+
+
+## True while a blow on this body does nothing (the Three Sisters out of order): no knock-back, flinch or fall, and the swing goes on to the next body.
+func is_warded() -> bool:
+	return hit_ward.is_valid() and hit_ward.call() == true
 
 
 func apply_hit(info: HitInfo, result: HitResult) -> void:
