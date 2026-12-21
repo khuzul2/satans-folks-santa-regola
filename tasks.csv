@@ -77,3 +77,4 @@ AN-10,"Crowd desync and foot IK within 15 m",later,studio-dev-gameplay,,AN-3,202
 AN-11,"Motion review in the exit playtest against art-direction.md 5.6",later,studio-tester,,AN-5,2026-12-21
 AN-12,"Player motion pops: swing end snaps to guard, knife hand-IK flip, dodge camera start, pitchfork equip (AN-3 waivers)",todo,studio-dev-gameplay,,AN-3,2026-12-21
 AN-13,"Clip-content snaps in the animation library: shade run, thrall and straw man cower (AN-3 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
+AN-14,"Carried-pose redesign: club, handaxe and pitchfork chains end within 5 cm and 10 deg of guard without wall poke or reach regressions (AN-2 waivers)",todo,studio-dev-gameplay,,AN-2,2026-12-21
