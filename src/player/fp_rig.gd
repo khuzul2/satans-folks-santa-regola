@@ -11,6 +11,11 @@ const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_timber": "mat_timber.tres", "held_rust": "mat_rust.tres",
 	"held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
+const HELD_STEEL_GAIN: float = 0.9          # P3-G, see make_kit
+const HELD_STEEL_METAL_MULT: float = 0.9
+const HELD_WOOD_GAIN: float = 1.8
+const HELD_STEEL_ROUGH: float = 0.34
+const CORD_SHADER: String = "res://shaders/viewmodel_cord.gdshader"
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
 ## the viewer's right (the model is turned half round, see FpArms.setup).
@@ -47,6 +52,7 @@ var crank_hand_local: Vector3 = Vector3.ZERO
 var crank_axle_local: Vector3 = Vector3.ZERO     # P2-J: the axle of the winding handle (the weapon frame); the handle prop turns about it
 var crank_prop: Node3D                           # the handle itself, drawn while the crank turns: the left fist closes round its knob
 var weapon_fill: OmniLight3D
+var viewmodel_params: Vector4 = Vector4.ZERO   # P3-G: shaders/inc/viewmodel.gdshaderinc (x = 0: off)
 ## P2-B: pressed to a wall, the weapon is drawn back toward the body and its tip raised so that it does not poke through. PlayerCombat
 ## switches it off while the blade strikes (the sweep then meets the wall and the swing stops there).
 var wall_pull_on: bool = true
@@ -105,6 +111,61 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	arms_fill.position = feel.arms_fill_pos
 	add_child(arms_fill)
 	visible = false
+	viewmodel_params = Vector4(feel.vm_fov_deg, feel.vm_ref_depth_m, feel.vm_squash, feel.vm_scale)
+	if is_inside_tree():
+		get_tree().node_added.connect(_on_node_added)
+		mark_viewmodel(get_parent())
+
+
+## P3-G: everything under the camera that is drawn (arms, weapon, lantern, torch, shield, strings, bolts) goes through the viewmodel projection of
+## shaders/inc/viewmodel.gdshaderinc: a narrower camera set back from the eye, in front of the world. Nodes are marked as they enter the tree.
+func _on_node_added(node: Node) -> void:
+	var gi: GeometryInstance3D = node as GeometryInstance3D
+	if gi != null:
+		var cam: Node = get_parent()
+		if cam != null and cam.is_ancestor_of(gi):
+			_mark_one(gi)
+
+
+func mark_viewmodel(root: Node) -> void:
+	if root == null:
+		return
+	var gi: GeometryInstance3D = root as GeometryInstance3D
+	if gi != null:
+		_mark_one(gi)
+	for c: Node in root.get_children():
+		mark_viewmodel(c)
+
+
+## A held piece with a plain StandardMaterial3D (the bowstring) has no viewmodel projection: it takes the cord shader in the same colour.
+func _cordify(gi: GeometryInstance3D) -> void:
+	var std: StandardMaterial3D = gi.material_override as StandardMaterial3D
+	if std != null:
+		gi.material_override = _cord(std.albedo_color)
+	var mi: MeshInstance3D = gi as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for k: int in range(mi.mesh.get_surface_count()):
+			if mi.get_surface_override_material(k) == null:
+				var own: StandardMaterial3D = mi.mesh.surface_get_material(k) as StandardMaterial3D
+				if own != null:
+					mi.set_surface_override_material(k, _cord(own.albedo_color))
+
+
+static func _cord(color: Color) -> ShaderMaterial:
+	var key: String = "cord|" + color.to_html()
+	if _kit_cache.has(key):
+		return _kit_cache[key] as ShaderMaterial
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load(CORD_SHADER) as Shader
+	m.set_shader_parameter(&"color", color)
+	_kit_cache[key] = m
+	return m
+
+
+func _mark_one(gi: GeometryInstance3D) -> void:
+	_cordify(gi)
+	gi.set_instance_shader_parameter(&"vm_params", viewmodel_params)
+	gi.extra_cull_margin = maxf(gi.extra_cull_margin, 3.0)     # the picture is moved on the screen: the engine's frustum test must not drop it
 
 
 func has_weapon() -> bool:
@@ -269,21 +330,24 @@ static func make_kit(file: String, metallic_mult: float) -> Material:
 	if tint is Color:
 		var c: Color = tint
 		if steel:
-			m.set_shader_parameter(&"tint", Color(0.80, 0.76, 0.68))
+			m.set_shader_parameter(&"tint", Color(0.66, 0.72, 0.80))
 		else:
 			m.set_shader_parameter(&"tint", Color(c.r * 1.25 + 0.06, c.g * 1.1 + 0.03, c.b * 0.85))
 	var metal: Variant = m.get_shader_parameter(&"metallic")
 	if metal is float:
 		var mv: float = metal
-		m.set_shader_parameter(&"metallic", mv * metallic_mult)
+		m.set_shader_parameter(&"metallic", mv * (maxf(metallic_mult, HELD_STEEL_METAL_MULT) if steel else metallic_mult))
 	m.set_shader_parameter(&"triplanar_object_space", true)
 	m.set_shader_parameter(&"tile_metres", 0.30 if steel else 0.45)
+	# P3-G: a held piece in firelight is seen from 40 cm and only ever lit by one small flame: the textures (a mean of 0.2 linear) swallow it,
+	# so it is brought up (value_gain) and its shine spread (roughness): steel is satin, wood is worn and honey-brown.
+	m.set_shader_parameter(&"value_gain", HELD_STEEL_GAIN if steel else HELD_WOOD_GAIN)
 	if steel:
 		m.set_shader_parameter(&"specular", 0.85)
-		m.set_shader_parameter(&"roughness_min", 0.20)
+		m.set_shader_parameter(&"roughness_min", HELD_STEEL_ROUGH)
 		m.set_shader_parameter(&"rough_floor", 0.05)
-		m.set_shader_parameter(&"grime_amount", 0.55)
-		m.set_shader_parameter(&"normal_scale", 0.55)
+		m.set_shader_parameter(&"grime_amount", 0.45)
+		m.set_shader_parameter(&"normal_scale", 0.7)
 	_kit_cache[key] = m
 	return m
 

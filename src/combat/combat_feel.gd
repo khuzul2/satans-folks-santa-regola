@@ -70,6 +70,10 @@ extends Resource
 @export var held_yaw_deg: Dictionary[StringName, float] = {&"wpn_handaxe": 90.0}   # the held model turned about its shaft, so that the edge leads the swing
 
 @export_group("Arms")
+@export var vm_fov_deg: float = 58.0          # P3-G: the arms and what they hold are drawn by a narrower camera (vertical degrees; 0 = the world camera): see shaders/inc/viewmodel.gdshaderinc
+@export var vm_ref_depth_m: float = 0.7         # the distance at which the viewmodel keeps the size the world camera would give it
+@export var vm_scale: float = 0.9                # the picture of the viewmodel is drawn this much smaller than the world camera would draw it at the reference depth
+@export var vm_squash: float = 0.9               # how far the viewmodel's depth is pulled to the front of the world (0 = real depth, 1 = always in front)
 @export var arms_scale: float = 1.25              # viewmodel scale of the forged arms
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
 @export var hand_scale: float = 0.69              # the hand bones' scale: the forged hand is built for it: 0.19 m at arms_scale (forge_fp_hands.py HAND_SCALE)
@@ -79,7 +83,7 @@ extends Resource
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
 @export var finger_curl_rad: float = 4.0         # total curl of the four fingers round a handle
-@export var thumb_curl_rad: float = 2.0
+@export var thumb_curl_rad: float = 2.1
 @export var thumb_swing_rad: float = 0.5          # the thumb first swings across the palm about its normal, then curls: it folds against the handle, not out sideways (P2-F)
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
@@ -93,10 +97,10 @@ extends Resource
 @export var held_scale: Dictionary[StringName, float] = {&"wpn_pitchfork": 1.25}   # a held piece drawn larger than life: the forged pitchfork is 1.7 m and the arms reach 0.5 m, game-design.md 8.5 says 2.2 m
 @export var held_metallic_mult: float = 0.55      # held metal is less mirror-like, so that a lantern lights it
 @export var lantern_handle_dir: Vector3 = Vector3(-1.0, 0.0, 0.0)   # the bail of the lantern runs across the view: the fist closes round it from above
-@export var weapon_fill_energy: float = 0.55     # warm fill on the held weapon while a flame burns in the left hand
-@export var weapon_fill_color: Color = Color(0.85, 0.55, 0.24)
-@export var weapon_fill_range: float = 1.6
-@export var weapon_fill_pos: Vector3 = Vector3(-0.15, 0.05, 0.1)   # behind and left of the eye, camera space
+@export var weapon_fill_energy: float = 1.2     # warm fill on the held weapon while a flame burns in the left hand
+@export var weapon_fill_color: Color = Color(0.92, 0.72, 0.5)
+@export var weapon_fill_range: float = 2.2
+@export var weapon_fill_pos: Vector3 = Vector3(0.05, 0.12, 0.2)   # behind and left of the eye, camera space
 @export var arms_fill_energy: float = 0.22       # P3-A: a faint, always-on fill on the arms layer only, so that hands and sleeves read in the dark and without a flame
 @export var arms_fill_color: Color = Color(0.95, 0.72, 0.5)
 @export var arms_fill_range: float = 1.4
