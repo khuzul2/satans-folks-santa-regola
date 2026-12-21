@@ -26,6 +26,9 @@ static func weapon_class(weapon: WeaponDef) -> String:
 	return "sword"
 
 
+const WEAPON_HITS: Array[StringName] = [&"hit_knife", &"hit_club", &"hit_axe", &"hit_sword", &"hit_pole"]   # P3-D: each weapon's own voice on a body (MeleeProfile.hit_cue)
+
+
 static func swing(weapon: WeaponDef, heavy: bool) -> StringName:
 	return StringName("swing_%s_%s" % [weapon_class(weapon), "heavy" if heavy else "light"])
 
@@ -51,6 +54,7 @@ static func hit(surface: StringName, tags: int) -> StringName:
 
 static func all_ids() -> Array[StringName]:
 	var out: Array[StringName] = [BLOCK, PARRY, SHOVE, DODGE, BODY_FALL, HIT_SHIELD_WOOD, HIT_SHIELD_METAL]
+	out.append_array(WEAPON_HITS)
 	for c: String in CLASSES:
 		for kind: String in ["light", "heavy"]:
 			out.append(StringName("swing_%s_%s" % [c, kind]))

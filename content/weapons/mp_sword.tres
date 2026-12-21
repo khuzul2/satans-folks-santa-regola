@@ -5,6 +5,14 @@
 [resource]
 script = ExtResource("1_sbrwg")
 weapon_id = &"wpn_sword"
-knockback_heavy_m = 0.2
-chain_open = PackedFloat32Array(0.35, 0.35, 0.45, 0.55)
-cancel_open = PackedFloat32Array(0.2, 0.2, 0.3, 0.4)
+knockback_heavy_m = 0.5
+feel_mult = 0.9
+hit_stop_mult = 0.8
+shake_mult = 0.8
+flinch_light_s = 0.2
+flinch_heavy_s = 0.45
+hit_cue = &"hit_sword"
+move_mult = 1.1
+lunge_m = PackedFloat32Array(0, 0, 0, 0.7)
+chain_open = PackedFloat32Array(0.28, 0.28, 0.35, 0.5)
+cancel_open = PackedFloat32Array(0.15, 0.15, 0.2, 0.35)

@@ -20,7 +20,14 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	var wish: Vector3 = player.global_transform.basis * Vector3(cmd.move.x, 0.0, -cmd.move.y)
 	wish.y = 0.0
 	var speed: float = PlayerRules.target_speed(t, player.crouched, false, wounds, Soul.modifier(&"sprint_speed"))
-	player.accelerate_to(wish * speed * player.combat.feel.attack_move_factor, delta)
+	player.accelerate_to(wish * speed * player.combat.move_factor(), delta)
+	var lunge: float = player.combat.lunge_speed()
+	if lunge > 0.0:                                   # P3-D: a stab or thrust carries the body forward
+		var ahead: Vector3 = -player.global_transform.basis.z
+		ahead.y = 0.0
+		var run: Vector3 = ahead.normalized() * lunge
+		player.velocity.x = run.x
+		player.velocity.z = run.z
 	player.apply_gravity(delta)
 	player.move_with_steps(delta)
 	player.after_move(delta)

@@ -98,14 +98,16 @@ func test_chain_of_three_and_reset() -> void:
 func test_heavy_on_hold_and_stamina() -> void:
 	await _setup(3)   # club
 	var s0: float = _p.stamina.value
+	var light_cost: float = (Content.get_def(&"mv_club_light_1") as MoveDef).stamina     # P3-D: from the data, not a literal
+	var heavy_cost: float = (Content.get_def(&"mv_club_heavy") as MoveDef).stamina
 	var held: Array[StringName] = [InputActions.ATTACK]
 	_p.feed(PlayerCommand.make(Vector2.ZERO, held, held))
 	await _frames(12)
-	assert_almost(_p.stamina.value, s0 - 12.0, 0.5, "light cost is paid at the press")
+	assert_almost(_p.stamina.value, s0 - light_cost, 0.5, "light cost is paid at the press")
 	await _frames(25)   # past 0.35 s from the press
 	await _frames(12)
 	assert_eq(_p.combat.move.id, &"mv_club_heavy", "held 0.35 s makes the heavy")
-	assert_true(_p.stamina.value < s0 - 26.0 + 1.0, "heavy cost on top: %.1f" % _p.stamina.value)
+	assert_true(_p.stamina.value < s0 - heavy_cost + 1.0, "heavy cost on top: %.1f" % _p.stamina.value)
 	await _frames(60)
 	_p.feed(PlayerCommand.make(Vector2.ZERO))
 	assert_true(_post.hit_count > 0, "the heavy lands")

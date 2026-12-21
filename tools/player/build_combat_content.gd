@@ -18,8 +18,8 @@ const STYLES: Dictionary = {
 		"tags": 37, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [8.0, 8.0, 9.0, 20.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
-		"time": [[0.07, 0.08, 0.17], [0.07, 0.09, 0.18], [0.08, 0.08, 0.20], [0.17, 0.12, 0.34]],
-		"hit_stop": [0.03, 0.03, 0.04, 0.07],
+		"time": [[0.05, 0.07, 0.15], [0.05, 0.07, 0.15], [0.06, 0.07, 0.17], [0.22, 0.12, 0.32]],
+		"hit_stop": [0.02, 0.02, 0.025, 0.04],
 		"idle": [-0.22, -0.30, -0.42, -42.0, 0.0, 12.0],
 		"moves": [
 			# stab straight out
@@ -31,9 +31,11 @@ const STYLES: Dictionary = {
 			# lunge
 			{"cock": [-0.22, -0.34, -0.14, -18.0, 0.0, 14.0], "mid": [-0.12, -0.26, -0.52, -80.0, 0.0, 4.0], "end": [-0.08, -0.22, -0.70, -90.0, 0.0, 0.0]},
 		],
-		"kick": [[0.3, -0.2, -0.2], [-0.3, 0.2, 0.2], [0.6, 0.0, 0.0], [1.2, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.6, "stagger_time": 0.8, "kb_light": 0.0, "kb_heavy": 0.15, "feel": 0.8,
-			"chain": [0.28, 0.28, 0.35, 0.5], "cancel": [0.12, 0.12, 0.2, 0.3]},
+		"kick": [[0.2, -0.1, -0.2], [-0.2, 0.2, 0.3], [0.3, 0.0, 0.0], [0.7, 0.0, 0.0]],
+		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.4, "stagger_time": 0.7, "kb_light": 0.0, "kb_heavy": 0.1, "feel": 0.6,
+			"chain": [0.2, 0.2, 0.25, 0.4], "cancel": [0.08, 0.08, 0.12, 0.25],
+			"hit_stop_mult": 0.8, "shake": 0.7, "blood": 0.7, "cleave": [1, 1], "bleeds": true, "hit_cue": "hit_knife",
+			"move": 1.35, "lunge": [0.0, 0.0, 0.0, 0.9]},
 	},
 	"pitchfork": {
 		"model": "pitchfork", "name": "PITCHFORK", "hands": 2, "reach": 2.2, "light": 14.0, "heavy": 28.0, "ap": 0.1,
@@ -55,15 +57,16 @@ const STYLES: Dictionary = {
 		],
 		"kick": [[0.3, -0.4, -0.3], [0.3, 0.5, 0.4], [0.9, 0.0, 0.0], [1.8, 0.0, 0.0]],
 		"profile": {"torso": 1.0, "arm": 0.9, "leg": 0.9, "stagger": 0.8, "stagger_time": 1.0, "kb_light": 0.3, "kb_heavy": 1.1, "feel": 1.0,
-			"chain": [0.4, 0.4, 0.5, 0.6], "cancel": [0.3, 0.3, 0.35, 0.4]},
+			"chain": [0.4, 0.4, 0.5, 0.6], "cancel": [0.3, 0.3, 0.35, 0.4],
+			"hit_cue": "hit_pole"},
 	},
 	"club": {
 		"model": "club", "name": "CLUB", "hands": 1, "reach": 1.1, "light": 13.0, "heavy": 36.0, "ap": 0.2,
 		"tags": 2, "tier": 1, "parry_bonus": 0.0,
-		"stamina": [12.0, 12.0, 13.0, 26.0],
+		"stamina": [14.0, 14.0, 14.0, 30.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
-		"time": [[0.14, 0.15, 0.34], [0.16, 0.15, 0.36], [0.18, 0.14, 0.38], [0.36, 0.20, 0.58]],
-		"hit_stop": [0.08, 0.08, 0.09, 0.15],
+		"time": [[0.14, 0.15, 0.38], [0.16, 0.15, 0.42], [0.20, 0.16, 0.46], [0.55, 0.22, 0.80]],
+		"hit_stop": [0.10, 0.10, 0.11, 0.2],
 		"idle": [-0.24, -0.28, -0.40, -30.0, 0.0, 14.0],
 		"moves": [
 			# big overhead
@@ -73,19 +76,21 @@ const STYLES: Dictionary = {
 			# diagonal slam from high left
 			{"cock": [-0.38, 0.10, -0.22, 34.0, 0.0, 50.0], "mid": [-0.12, -0.20, -0.48, -34.0, 0.0, 12.0], "end": [0.06, -0.40, -0.52, -84.0, 0.0, -24.0]},
 			# the great overhead
-			{"cock": [-0.18, 0.16, -0.14, 48.0, 0.0, 12.0], "mid": [-0.12, -0.12, -0.46, -26.0, 0.0, 2.0], "end": [-0.08, -0.46, -0.54, -90.0, 0.0, 0.0]},
+			{"cock": [-0.16, 0.24, -0.08, 66.0, 0.0, 10.0], "mid": [-0.12, -0.10, -0.46, -24.0, 0.0, 2.0], "end": [-0.08, -0.48, -0.54, -90.0, 0.0, 0.0]},
 		],
-		"kick": [[1.0, -0.5, -0.4], [0.8, 0.8, 0.8], [1.6, 0.4, 0.2], [3.4, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 0.9, "leg": 1.1, "stagger": 1.3, "stagger_time": 1.5, "kb_light": 0.35, "kb_heavy": 1.0, "feel": 1.35,
-			"chain": [0.5, 0.5, 0.55, 0.7], "cancel": [0.4, 0.4, 0.45, 0.55]},
+		"kick": [[1.6, -0.6, -0.6], [1.0, 1.4, 1.4], [2.0, 0.6, 0.5], [5.0, 0.0, 0.0]],
+		"profile": {"torso": 1.0, "arm": 0.9, "leg": 1.1, "stagger": 1.3, "stagger_time": 1.5, "kb_light": 0.2, "kb_heavy": 1.4, "feel": 1.5,
+			"chain": [0.5, 0.5, 0.55, 0.75], "cancel": [0.4, 0.4, 0.45, 0.55],
+			"hit_stop_mult": 1.2, "shake": 1.5, "blood": 1.0, "cleave": [2, 3], "hit_cue": "hit_club",
+			"flinch": [0.4, 1.0], "knockdown_heavy": true, "move": 0.95, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
 	},
 	"handaxe": {
 		"model": "handaxe", "name": "HANDAXE", "hands": 1, "reach": 1.0, "light": 22.0, "heavy": 38.0, "ap": 0.1,
 		"tags": 1, "tier": 1, "parry_bonus": 0.0,
-		"stamina": [11.0, 11.0, 12.0, 24.0],
+		"stamina": [12.0, 12.0, 13.0, 26.0],
 		"scale": [1.0, 1.0, 1.1, 1.0],
-		"time": [[0.12, 0.12, 0.30], [0.12, 0.12, 0.30], [0.14, 0.12, 0.32], [0.30, 0.16, 0.50]],
-		"hit_stop": [0.06, 0.06, 0.07, 0.12],
+		"time": [[0.13, 0.12, 0.34], [0.13, 0.12, 0.34], [0.15, 0.12, 0.36], [0.36, 0.16, 0.56]],
+		"hit_stop": [0.045, 0.045, 0.05, 0.09],
 		"idle": [-0.24, -0.28, -0.40, -34.0, 0.0, 12.0],
 		"moves": [
 			# chop from high left to low right
@@ -95,33 +100,37 @@ const STYLES: Dictionary = {
 			# straight overhead chop
 			{"cock": [-0.20, 0.08, -0.22, 30.0, 0.0, 10.0], "mid": [-0.14, -0.16, -0.46, -36.0, 0.0, 4.0], "end": [-0.10, -0.40, -0.54, -86.0, 0.0, 0.0]},
 			# the cleaving diagonal
-			{"cock": [-0.36, 0.10, -0.20, 38.0, 0.0, 52.0], "mid": [-0.12, -0.14, -0.46, -30.0, 0.0, 10.0], "end": [0.06, -0.44, -0.54, -88.0, 0.0, -30.0]},
+			{"cock": [0.22, 0.04, -0.16, 26.0, 0.0, -58.0], "mid": [-0.14, -0.18, -0.46, -30.0, 0.0, 6.0], "end": [-0.26, -0.32, -0.50, -78.0, 0.0, 42.0]},
 		],
-		"kick": [[0.7, -0.5, -0.4], [0.7, 0.5, 0.4], [1.2, 0.0, 0.0], [2.6, -0.3, -0.3]],
-		"profile": {"torso": 1.0, "arm": 1.5, "leg": 1.5, "stagger": 0.9, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": 0.3, "feel": 1.15,
-			"chain": [0.45, 0.45, 0.5, 0.65], "cancel": [0.3, 0.3, 0.35, 0.5]},
+		"kick": [[0.9, -0.8, -0.8], [0.9, 0.8, 0.8], [1.5, 0.0, 0.0], [3.2, -0.8, -0.8]],
+		"profile": {"torso": 1.0, "arm": 1.5, "leg": 1.5, "stagger": 0.9, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": -0.35, "feel": 1.15,
+			"chain": [0.5, 0.5, 0.55, 0.7], "cancel": [0.35, 0.35, 0.4, 0.5],
+			"hit_stop_mult": 0.9, "shake": 1.1, "blood": 1.4, "cleave": [2, 2], "hit_cue": "hit_axe",
+			"drag_s": 0.18, "drag_rate": 0.25, "flinch": [0.25, 0.7], "move": 1.0, "lunge": [0.0, 0.0, 0.0, 0.4]},
 	},
 	"sword": {
 		"model": "arming_sword", "name": "SWORD", "hands": 1, "reach": 1.3, "light": 24.0, "heavy": 42.0, "ap": 0.2,
 		"tags": 1, "tier": 3, "parry_bonus": 0.04,
-		"stamina": [10.0, 10.0, 11.0, 22.0],
+		"stamina": [9.0, 9.0, 10.0, 24.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
-		"time": [[0.10, 0.12, 0.24], [0.10, 0.12, 0.24], [0.12, 0.11, 0.30], [0.26, 0.15, 0.44]],
-		"hit_stop": [0.05, 0.05, 0.06, 0.1],
+		"time": [[0.09, 0.12, 0.18], [0.09, 0.12, 0.18], [0.10, 0.12, 0.20], [0.22, 0.14, 0.34]],
+		"hit_stop": [0.04, 0.04, 0.045, 0.07],
 		"idle": [-0.24, -0.30, -0.42, -36.0, 0.0, 10.0],
 		"moves": [
 			# diagonal cut, high left to low right
 			{"cock": [-0.34, -0.08, -0.30, 16.0, 0.0, 50.0], "mid": [-0.08, -0.24, -0.48, -42.0, 0.0, 6.0], "end": [0.10, -0.38, -0.44, -72.0, 0.0, -42.0]},
-			# the return cut, low right to high left
-			{"cock": [0.08, -0.34, -0.34, -58.0, 0.0, -46.0], "mid": [-0.12, -0.26, -0.48, -48.0, 0.0, 0.0], "end": [-0.34, -0.12, -0.40, -32.0, 0.0, 56.0]},
+			# the horizontal return cut, from where the first ended, low right across to the left
+			{"cock": [0.10, -0.30, -0.34, -50.0, 0.0, -60.0], "mid": [-0.12, -0.26, -0.48, -46.0, 0.0, 0.0], "end": [-0.34, -0.20, -0.40, -40.0, 0.0, 60.0]},
 			# the thrust
 			{"cock": [-0.22, -0.30, -0.22, -34.0, 0.0, 10.0], "mid": [-0.14, -0.30, -0.44, -72.0, 0.0, 5.0], "end": [-0.10, -0.28, -0.60, -84.0, 0.0, 0.0]},
-			# the overhead cleave
-			{"cock": [-0.20, 0.08, -0.22, 30.0, 0.0, 14.0], "mid": [-0.12, -0.14, -0.46, -34.0, 0.0, 2.0], "end": [-0.08, -0.42, -0.52, -88.0, 0.0, 0.0]},
+			# the heavy thrust: drawn far back, then the whole body goes with it
+			{"cock": [-0.26, -0.26, -0.06, -26.0, 0.0, 14.0], "mid": [-0.14, -0.30, -0.44, -72.0, 0.0, 5.0], "end": [0.00, -0.20, -0.62, -88.0, 0.0, -8.0]},
 		],
-		"kick": [[0.6, -0.5, -0.4], [0.6, 0.5, 0.4], [1.0, 0.0, 0.0], [2.2, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 1.0, "leg": 1.0, "stagger": 1.0, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": 0.2, "feel": 1.0,
-			"chain": [0.35, 0.35, 0.45, 0.55], "cancel": [0.2, 0.2, 0.3, 0.4]},
+		"kick": [[0.4, -0.7, -0.8], [0.4, 0.7, 0.8], [0.3, -0.6, -1.0], [1.2, 0.0, 0.0]],
+		"profile": {"torso": 1.0, "arm": 1.0, "leg": 1.0, "stagger": 1.0, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": 0.5, "feel": 0.9,
+			"chain": [0.28, 0.28, 0.35, 0.5], "cancel": [0.15, 0.15, 0.2, 0.35],
+			"hit_stop_mult": 0.8, "shake": 0.8, "blood": 1.0, "hit_cue": "hit_sword",
+			"flinch": [0.2, 0.45], "move": 1.1, "lunge": [0.0, 0.0, 0.0, 0.7]},
 	},
 }
 ## The forged arms: the shoulders sit this far either side of CombatFeel.shoulder_mid and an arm is this long before arms_scale
@@ -171,6 +180,10 @@ static func _mix(a: Array, b: Array, t: float) -> Array:
 static func _f(v: Variant) -> float:
 	var x: float = v
 	return x
+
+
+static func _opt(d: Dictionary, key: String, fallback: float) -> float:
+	return _f(d[key]) if d.has(key) else fallback
 
 
 static func _s(v: Variant) -> String:
@@ -371,6 +384,30 @@ func _write_profile(key: String, style: Dictionary) -> void:
 	var cancel: Array = raw["cancel"]
 	p.chain_open = PackedFloat32Array([_f(chain[0]), _f(chain[1]), _f(chain[2]), _f(chain[3])])
 	p.cancel_open = PackedFloat32Array([_f(cancel[0]), _f(cancel[1]), _f(cancel[2]), _f(cancel[3])])
+	# P3-D: weight, reaction, body of the swing (every key is optional; the defaults are the MeleeProfile's)
+	p.hit_stop_mult = _opt(raw, "hit_stop_mult", 1.0)
+	p.shake_mult = _opt(raw, "shake", 1.0)
+	p.drag_s = _opt(raw, "drag_s", 0.0)
+	p.drag_rate = _opt(raw, "drag_rate", 1.0)
+	p.blood_mult = _opt(raw, "blood", 1.0)
+	p.move_mult = _opt(raw, "move", 1.0)
+	p.knockdown_heavy = raw.has("knockdown_heavy")
+	p.bleeds = raw.has("bleeds")
+	p.hit_cue = StringName(_s(raw["hit_cue"])) if raw.has("hit_cue") else &""
+	if raw.has("flinch"):
+		var fl: Array = raw["flinch"]
+		p.flinch_light_s = _f(fl[0])
+		p.flinch_heavy_s = _f(fl[1])
+	if raw.has("cleave"):
+		var cl: Array = raw["cleave"]
+		p.cleave_light = _i(cl[0])
+		p.cleave_heavy = _i(cl[1])
+	if raw.has("lunge"):
+		var lg: Array = raw["lunge"]
+		p.lunge_m = PackedFloat32Array([_f(lg[0]), _f(lg[1]), _f(lg[2]), _f(lg[3])])
+	if raw.has("windup_kick"):
+		var wk: Array = raw["windup_kick"]
+		p.windup_kick_heavy = Vector3(_f(wk[0]), _f(wk[1]), _f(wk[2]))
 	var err: Error = ResourceSaver.save(p, WEAPONS_DIR + "mp_%s.tres" % key)
 	print("[BUILD] profile %s -> %s" % [key, error_string(err)])
 
