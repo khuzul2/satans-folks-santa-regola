@@ -4,3 +4,5 @@
 
 [resource]
 script = ExtResource("1_mrul")
+pop_speed_jump_mps = 12.0
+pop_rot_jump_dps = 3000.0
