@@ -1775,30 +1775,30 @@
    "tracks": 8
   },
   "player:render:light_1_at_144hz": {
-   "reason": "player body or render-rate pop (locomotion, hit reaction, defence or hand blend); owner AN-12",
+   "reason": "P3-U authored grips: player body or render-rate pop (locomotion, hit reaction, defence or hand blend); owner AN-12",
    "track": "hand_r",
-   "kind": "rot",
-   "worst": 21348.24,
-   "worst_speed": 36.9,
-   "worst_rot": 21348.24,
+   "kind": "speed",
+   "worst": 59.49,
+   "worst_speed": 59.49,
+   "worst_rot": 9050.58,
    "tracks": 3
   },
   "player:wpn_bow:draw_release": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "hand_l",
    "kind": "speed",
-   "worst": 9.08,
-   "worst_speed": 9.08,
-   "worst_rot": 0.0,
+   "worst": 11.01,
+   "worst_speed": 11.01,
+   "worst_rot": 1569.14,
    "tracks": 2
   },
   "player:wpn_bow:steady_aim": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "hand_l",
    "kind": "speed",
-   "worst": 9.09,
-   "worst_speed": 9.09,
-   "worst_rot": 0.0,
+   "worst": 11.01,
+   "worst_speed": 11.01,
+   "worst_rot": 15611.01,
    "tracks": 2
   },
   "player:wpn_club:chain": {
@@ -1829,13 +1829,13 @@
    "tracks": 4
   },
   "player:wpn_club:recover->block": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "tip",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "track": "hand_r",
    "kind": "speed",
-   "worst": 16.31,
-   "worst_speed": 16.31,
-   "worst_rot": 1622.7,
-   "tracks": 2
+   "worst": 7.42,
+   "worst_speed": 16.98,
+   "worst_rot": 1574.43,
+   "tracks": 3
   },
   "player:wpn_club:recover->dodge": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
@@ -1854,15 +1854,6 @@
    "worst_speed": 44.25,
    "worst_rot": 11274.13,
    "tracks": 4
-  },
-  "player:wpn_handaxe:equip": {
-   "reason": "weapon and hands jump in the first frames after equip; owner AN-12",
-   "track": "hand_r",
-   "kind": "rot",
-   "worst": 9632.59,
-   "worst_speed": 11.11,
-   "worst_rot": 9632.59,
-   "tracks": 2
   },
   "player:wpn_handaxe:heavy": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
@@ -1901,39 +1892,39 @@
    "tracks": 9
   },
   "player:wpn_knife:chain": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 12492.65,
-   "worst_speed": 21.22,
-   "worst_rot": 12492.65,
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "track": "hand_r",
+   "kind": "speed",
+   "worst": 29.04,
+   "worst_speed": 27.69,
+   "worst_rot": 4933.49,
    "tracks": 4
   },
   "player:wpn_knife:heavy": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "hand_r",
-   "kind": "rot",
-   "worst": 9822.38,
-   "worst_speed": 18.25,
-   "worst_rot": 9822.38,
+   "kind": "speed",
+   "worst": 25.17,
+   "worst_speed": 23.41,
+   "worst_rot": 3775.46,
    "tracks": 9
   },
   "player:wpn_knife:light_1": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 10398.7,
-   "worst_speed": 25.96,
-   "worst_rot": 10398.7,
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "track": "hand_r",
+   "kind": "speed",
+   "worst": 33.65,
+   "worst_speed": 32.35,
+   "worst_rot": 5167.03,
    "tracks": 4
   },
   "player:wpn_knife:recover->block": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 10395.56,
-   "worst_speed": 15.63,
-   "worst_rot": 10395.56,
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "track": "hand_r",
+   "kind": "speed",
+   "worst": 10.61,
+   "worst_speed": 17.20,
+   "worst_rot": 1988.03,
    "tracks": 3
   },
   "player:wpn_knife:recover->dodge": {
@@ -1973,13 +1964,13 @@
    "tracks": 7
   },
   "player:wpn_pitchfork:light_1": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "tip",
    "kind": "speed",
    "worst": 88.86,
    "worst_speed": 88.86,
    "worst_rot": 9768.46,
-   "tracks": 6
+   "tracks": 7
   },
   "player:wpn_pitchfork:recover->block": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
@@ -2027,13 +2018,13 @@
    "tracks": 4
   },
   "player:wpn_sword:recover->block": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "tip",
    "kind": "speed",
-   "worst": 20.42,
-   "worst_speed": 20.42,
-   "worst_rot": 2331.13,
-   "tracks": 2
+   "worst": 20.59,
+   "worst_speed": 20.59,
+   "worst_rot": 0.00,
+   "tracks": 3
   },
   "player:wpn_sword:recover->dodge": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
@@ -2045,22 +2036,13 @@
    "tracks": 9
   },
   "player:wpn_throwing_knife:throw": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
    "kind": "rot",
    "worst": 9726.48,
    "worst_speed": 21.45,
    "worst_rot": 9726.48,
-   "tracks": 3
-  },
-  "player:wpn_throwing_knife:equip": {
-   "reason": "weapon and hands jump in the first frames after equip; owner AN-12 (P3-R: surfaced by the new arm rig's hand frame, same hand-IK flip as the other equips)",
-   "track": "hand_r",
-   "kind": "rot",
-   "worst": 5646.47,
-   "worst_speed": 9.53,
-   "worst_rot": 5646.47,
-   "tracks": 2
+   "tracks": 4
   }
  },
  "motion_camera": {

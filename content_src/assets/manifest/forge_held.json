@@ -228,6 +228,7 @@
       "files": [
         "assets/forged/fp_arms/fp_arms.glb",
         "assets/forged/fp_arms/fp_arms.json",
+        "assets/forged/fp_arms/fp_arms_poses.json",
         "assets/forged/fp_arms/fp_skin_albedo.png",
         "assets/forged/fp_arms/fp_skin_normal.png",
         "assets/forged/fp_arms/fp_skin_roughness.png",

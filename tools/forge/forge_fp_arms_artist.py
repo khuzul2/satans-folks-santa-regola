@@ -20,6 +20,9 @@ Method, in order:
     palm_l/r, clavicle_l/r, spine_03). The fourth finger bone is a tip with no weights: it becomes an unused leaf at the fingertip (index_04_leaf_l ...; the tip rides on joint 3). ring and
     pinky are parented to the hand, not to the palm bone, so that FpArms' chains (parent = hand) are exact.
  4. One mesh, one surface, UV "UVW" kept. The maps are graded to the art direction by fp_arms_grade.py.
+ 5. P3-U: the hand poses (fist round a 3 cm handle, pole grip, bow grip, string hook, lantern bail, relaxed) are solved by fp_arms_poses.py against test cylinders and written
+    to fp_arms_poses.json with each pose's grip socket (the handle's frame). `python tools/gd.py forge tools/forge/fp_arms_pose_lab.py x -- ...` or Blender directly
+    runs the pose lab, which renders the poses with their cylinders (see fp_arms_pose_lab.py).
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import fp_arms_grade as grade  # noqa: E402
+import fp_arms_poses as poses  # noqa: E402
 
 LIB = Path(os.environ.get("ASSET_LIBRARY", r"C:\dev\_assets_for_games"))
 SRC = LIB / "incoming" / "djmaesen_first_person_arms"
@@ -362,6 +366,8 @@ def main() -> None:
     lo, hi = fc.bounds(obj)
     glb = OUT / "fp_arms.glb"
     fc.export_glb(glb)
+    table = poses.write_all({side: poses.Hand(arm, obj, side) for side in ("r", "l")}, OUT / "fp_arms_poses.json", fc.log)       # P3-U: the authored grips (slow the first time: cached)
+    fc.log(f"poses: {sorted(table['poses'])}")
     rep = {"id": "fp_arms", "kind": "artist_model_regraded", "bones": bones, "triangles": tris, "budget_triangles": TRI_BUDGET,
            "hand_scale_assumed": 1.0, "hand_k": HAND_K, "measures": meas, "textures": tex,
            "bounds": fc.bounds_godot(lo, hi), "materials": ["arms"], "file": glb.relative_to(fc.ROOT).as_posix(), "bytes": glb.stat().st_size,
@@ -372,4 +378,5 @@ def main() -> None:
     fc.log(f"fp_arms: tris={tris} bones={bones} bytes={rep['bytes']}")
 
 
-main()
+if os.environ.get("FP_ARMS_NO_MAIN") != "1":
+    main()

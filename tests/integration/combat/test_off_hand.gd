@@ -90,9 +90,12 @@ func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() 
 			await _frames(1)
 			if _p.off_hand.kind != OffHand.Kind.LANTERN:
 				continue
-			worst = maxf(worst, arms.sides[FpRig.OFF_HAND].grip_gap * feel.arms_scale)
+			var reach_gap: float = arms.sides[FpRig.OFF_HAND].grip_gap * feel.arms_scale
+			if reach_gap > worst:
+				print("[P3U] lantern reach gap %.3f at step %d frame %d" % [reach_gap, st, i])
+			worst = maxf(worst, reach_gap)
 			var bail: Vector3 = _p.lantern.global_transform * feel.lantern_grip
-			worst = maxf(worst, arms.palm_world(FpRig.OFF_HAND).distance_to(bail) - 0.08)   # the palm centre sits half a hand from the bail line
+			worst = maxf(worst, (arms.skeleton.global_transform * arms.sides[FpRig.OFF_HAND].grip_skel).origin.distance_to(bail))   # P3-U: the frame the fist was aimed at is on the bail
 	assert_true(worst < 0.03, "the left fist strays %.3f m from the bail" % worst)
 
 
