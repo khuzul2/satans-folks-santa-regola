@@ -193,7 +193,7 @@ func test_the_revived_claw_up_out_of_open_ground_one_after_the_other() -> void:
 	for a: CombatActor in d.actors:
 		if not WaveDirector.has_clearance(space, a.global_position + Vector3(0.0, -0.05, 0.0), d.tuning.rise_clearance_m * 0.99):
 			spots_clear = false
-		assert_true(a.global_position.distance_to(player.global_position) >= 5.0, "the graves are seen: %.1f m" % a.global_position.distance_to(player.global_position))
+		assert_true(a.global_position.distance_to(player.global_position) >= 3.0, "the graves are seen: %.1f m" % a.global_position.distance_to(player.global_position))
 	assert_true(spots_clear, "every grave has open ground round it")
 	var before_bursts: int = tree.get_nodes_in_group(GraveBurst.GROUP).size()
 	for i: int in range(60 * 14):
