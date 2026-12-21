@@ -24,6 +24,7 @@ var _release_after: int = -1
 class OnionSample extends RefCounted:
 	var step: int = 0
 	var phase: int = 0
+	var blow: int = -1                  # the blow (the combat's move index) the sample belongs to; -1 = the guard ticks before the first blow
 	var tip_w: Vector3 = Vector3.ZERO
 	var tip_c: Vector3 = Vector3.ZERO
 	var hand_w: Vector3 = Vector3.ZERO
@@ -36,12 +37,14 @@ const PHASE_COLOURS: Dictionary = {
 	PlayerCombat.Phase.WINDUP: Color(0.34, 0.71, 0.91),
 	PlayerCombat.Phase.HOLD: Color(0.34, 0.71, 0.91),
 	PlayerCombat.Phase.ACTIVE: Color(1.0, 0.62, 0.05),
-	PlayerCombat.Phase.RECOVER: Color(0.86, 0.45, 0.78),
+	PlayerCombat.Phase.RECOVER: Color(0.96, 0.62, 0.98),
 }
 const HAND_COLOUR: Color = Color(0.82, 0.82, 0.82)
 const OFF_COLOUR: Color = Color(0.1, 0.78, 0.66)
 var _onion: bool = true
 var _samples: Array[OnionSample] = []
+var _guard: Array[OnionSample] = []
+var _blows: int = 1                  # 3 for a chain (tints)
 var _tip_local: Vector3 = Vector3.ZERO
 var _tip_local_ready: bool = false
 var _was_active: bool = false
@@ -256,13 +259,20 @@ func _run_shots() -> void:
 		shot_at.append(roundi(float(total) * float(i) / float(count - 1)))
 	var kk: float = float(tile_w) / float(size.x)
 	var ends_wanted: int = 3 if arg("move", "light_1") == "chain" else 1
+	_blows = ends_wanted
 	var done: int = 0
+	if _onion and _target() == 0:
+		for g: int in range(12):    # guard ticks: the rig at rest, the tip sampled (the last 10 are kept)
+			_step(false)
+			_sample()
 	if _target() > 0:
 		# run the earlier lights of the chain unseen (and unsampled), up to the first tick of the wanted move
 		var guard: int = 0
 		while guard < 900 and not (_player.combat._move_idx == _target() and _player.combat.phase != PlayerCombat.Phase.NONE and _player.combat.chain_index == _target()):
 			_step(true)
 			guard += 1
+			if _onion:
+				_sample()    # the last 10 ticks before the wanted blow (the tail of the earlier blow) are its guard
 		_was_active = false
 	var next_shot: int = 0
 	while next_shot < count:
@@ -474,9 +484,7 @@ func _tip_point() -> Vector3:
 
 func _sample() -> void:
 	var combat: PlayerCombat = _player.combat
-	if combat.phase == PlayerCombat.Phase.NONE or combat.rig.model == null:
-		return
-	if _target() > 0 and combat._move_idx != _target():
+	if combat.rig.model == null:
 		return
 	var inv: Transform3D = _player.camera.global_transform.affine_inverse()
 	var s: OnionSample = OnionSample.new()
@@ -488,7 +496,15 @@ func _sample() -> void:
 	s.tip_c = inv * s.tip_w
 	s.hand_c = inv * s.hand_w
 	s.off_c = inv * s.off_w
-	_samples.append(s)
+	var wanted: bool = combat.phase != PlayerCombat.Phase.NONE and (_target() == 0 or combat._move_idx == _target())
+	if wanted:
+		s.blow = combat._move_idx
+		_samples.append(s)
+	elif _samples.is_empty():
+		s.phase = PlayerCombat.Phase.NONE
+		_guard.append(s)    # the ticks before the blow (10 are kept): the entry pop is read against them
+		if _guard.size() > 10:
+			_guard.pop_front()
 
 
 ## Screen position (in the 960x540 render) of a sample point; Vector2(INF, INF) if behind the camera.
@@ -533,9 +549,19 @@ func _draw_onion(img: Image, view: String, upto: int, full: bool, cam_inv: Trans
 	for s: OnionSample in _samples:
 		if s.step > upto:
 			break
+		if s.blow < 0:
+			continue
 		var pos: Vector2 = _project(view, s.tip_w, s.tip_c, cam_inv, fov) * k
 		var colour: Color = PHASE_COLOURS.get(s.phase, Color.WHITE)
+		var tints: Array[float] = [0.0, 0.3, 0.55]
+		var tint: float = tints[clampi(s.blow, 0, 2)] if _blows > 1 else 0.0
+		colour = colour.lerp(Color.WHITE, tint)    # a chain: each blow a lighter tint
 		var active: bool = s.phase == PlayerCombat.Phase.ACTIVE
+		var out_of_frame: bool = pos.x < 0.0 or pos.y < 0.0 or pos.x > float(img.get_width()) or pos.y > float(img.get_height()) or not is_finite(pos.x)
+		if out_of_frame:    # the tip left the picture: shown on the edge with a white square mark
+			pos = Vector2(clampf(pos.x if is_finite(pos.x) else 0.0, 4.0 * u, float(img.get_width()) - 4.0 * u), clampf(pos.y if is_finite(pos.y) else 0.0, 4.0 * u, float(img.get_height()) - 4.0 * u))
+			if full:
+				OnionDraw.disc(img, pos, 6.5 * u, Color.WHITE, 0.9)
 		if full:
 			var r: float = (3.2 if active else 2.2) * u
 			OnionDraw.disc(img, pos, r + 1.2 * u, Color(0.0, 0.0, 0.0), 0.85)
@@ -551,26 +577,65 @@ func _draw_onion(img: Image, view: String, upto: int, full: bool, cam_inv: Trans
 		fail("never")
 
 
-## The numbers behind the dots, for the motion lint: per phase path length, the active arc's bow, speeds, flat spots, pops.
+## The numbers behind the dots, one [ARC] line per blow (a chain has three): path, bow, peak speed and its phase, longest flat run in ms,
+## largest speed jump, and the entry pop (speed of the first tick of the blow against the 10 guard ticks before it: guard_peak ~ 0 and a big
+## entry speed = a real pop in the move; the guard moving too = a capture artefact such as sway).
 func _arc_report(stem: String) -> void:
-	var n: int = _samples.size()
-	if n < 3:
-		print("[ARC] %s samples=%d" % [stem, n])
+	var all: Array[OnionSample] = []
+	all.append_array(_guard)
+	all.append_array(_samples)
+	_samples = all
+	var order: Array[int] = []
+	for smp: OnionSample in _samples:
+		if smp.blow >= 0 and not order.has(smp.blow):
+			order.append(smp.blow)
+	for bi: int in range(order.size()):
+		var list: Array[OnionSample] = []
+		var lead: int = 0
+		if bi == 0:
+			for smp: OnionSample in _samples:
+				if smp.blow < 0:
+					list.append(smp)
+					lead += 1
+		else:
+			var prev: OnionSample = null
+			for smp: OnionSample in _samples:
+				if smp.blow == order[bi - 1]:
+					prev = smp
+			if prev != null:
+				list.append(prev)
+				lead = 1
+		for smp: OnionSample in _samples:
+			if smp.blow == order[bi]:
+				list.append(smp)
+		_blow_report("%s#%d" % [stem, bi + 1] if order.size() > 1 else stem, list, lead, bi == 0 and _target() == 0)
+
+
+func _blow_report(label: String, list: Array[OnionSample], lead: int, from_rest: bool) -> void:
+	var n: int = list.size()
+	if n - lead < 3:
+		print("[ARC] %s samples=%d" % [label, n - lead])
 		return
 	var speed: PackedFloat32Array = PackedFloat32Array()
 	speed.resize(n)
 	var peak: float = 0.0
 	var peak_i: int = 0
 	for i: int in range(1, n):
-		speed[i] = _samples[i].tip_w.distance_to(_samples[i - 1].tip_w) / DT
-		if speed[i] > peak:
+		speed[i] = list[i].tip_w.distance_to(list[i - 1].tip_w) / DT
+		if i >= lead and speed[i] > peak:
 			peak = speed[i]
 			peak_i = i
+	var guard_peak: float = 0.0
+	for i: int in range(1, lead):
+		guard_peak = maxf(guard_peak, speed[i])
+	var entry: float = 0.0    # the fastest of the first 3 ticks of the blow
+	for i: int in range(lead, mini(lead + 3, n)):
+		entry = maxf(entry, speed[i])
+	var counts: Array[int] = [0, 0, 0, 0, 0]
 	var first_active: int = -1
 	var last_active: int = -1
-	var counts: Array[int] = [0, 0, 0, 0, 0]
-	for i: int in range(n):
-		var ph: int = _samples[i].phase
+	for i: int in range(lead, n):
+		var ph: int = list[i].phase
 		if ph == PlayerCombat.Phase.HOLD:
 			ph = PlayerCombat.Phase.WINDUP
 		counts[ph] += 1
@@ -581,29 +646,38 @@ func _arc_report(stem: String) -> void:
 	var bow: float = 0.0
 	var chord: float = 0.0
 	var path_active: float = 0.0
-	var flat: int = 0
 	var a_peak: float = 0.0
+	var flat_run: int = 0
 	if first_active >= 0:
-		var a: Vector3 = _samples[first_active].tip_w
-		var b: Vector3 = _samples[last_active].tip_w
+		var a: Vector3 = list[first_active].tip_w
+		var b: Vector3 = list[last_active].tip_w
 		chord = a.distance_to(b)
 		for i: int in range(first_active, last_active + 1):
 			if i > first_active:
 				path_active += speed[i] * DT
 				a_peak = maxf(a_peak, speed[i])
 			if chord > 0.001:
-				var t: Vector3 = _samples[i].tip_w
+				var t: Vector3 = list[i].tip_w
 				var along: float = clampf((t - a).dot(b - a) / (chord * chord), 0.0, 1.0)
 				bow = maxf(bow, t.distance_to(a.lerp(b, along)))
+		var run: int = 0
 		for i: int in range(first_active + 1, last_active + 1):
 			if speed[i] < 0.15 * maxf(a_peak, 0.001):
-				flat += 1
+				run += 1
+				flat_run = maxi(flat_run, run)
+			else:
+				run = 0
 	var pop: float = 0.0
 	var pop_i: int = 0
-	for i: int in range(2, n):
+	for i: int in range(maxi(lead, 2), n):
 		var jump: float = absf(speed[i] - speed[i - 1])
 		if jump > pop:
 			pop = jump
 			pop_i = i
-	var windup_end_speed: float = speed[first_active] if first_active > 0 else 0.0
-	print("[ARC] %s samples=%d windup=%d active=%d recover=%d active_path=%.2f chord=%.2f bow=%.3f bow_ratio=%.2f peak=%.2f m/s at %d (phase %s) active_peak=%.2f flat_active=%d max_jump=%.2f m/s at %d (phase %s) speed_at_active_start=%.2f" % [stem, n, counts[PlayerCombat.Phase.WINDUP], counts[PlayerCombat.Phase.ACTIVE], counts[PlayerCombat.Phase.RECOVER], path_active, chord, bow, bow / maxf(chord, 0.001), peak, peak_i, PlayerCombat.Phase.keys()[_samples[peak_i].phase], a_peak, flat, pop, pop_i, PlayerCombat.Phase.keys()[_samples[pop_i].phase], windup_end_speed])
+	var kind: String = "n/a"
+	if lead > 0 and entry > 8.0:
+		if from_rest:
+			kind = "REAL_ENTRY_POP(guard still)" if guard_peak < 0.25 * entry else "ARTEFACT?(guard moves too)"
+		else:
+			kind = "TRANSITION_POP(from the earlier blow's recover)"
+	print("[ARC] %s samples=%d windup=%d active=%d recover=%d active_path=%.2f chord=%.2f bow=%.3f bow_ratio=%.2f peak=%.2f m/s at %d (phase %s) active_peak=%.2f longest_flat_active_ms=%.0f max_jump=%.2f m/s at %d (phase %s) entry3_speed=%.2f guard_peak=%.2f entry=%s" % [label, n - lead, counts[PlayerCombat.Phase.WINDUP], counts[PlayerCombat.Phase.ACTIVE], counts[PlayerCombat.Phase.RECOVER], path_active, chord, bow, bow / maxf(chord, 0.001), peak, peak_i - lead, PlayerCombat.Phase.keys()[list[peak_i].phase], a_peak, float(flat_run) * DT * 1000.0, pop, pop_i - lead, PlayerCombat.Phase.keys()[list[pop_i].phase], entry, guard_peak, kind])

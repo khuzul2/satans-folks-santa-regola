@@ -22,6 +22,7 @@ var _onion: bool = true
 var _time_scale: float = 1.0           # clip seconds per game second
 var _windup_s: float = 0.0             # game seconds; 0 = no phases
 var _active_s: float = 0.0
+var _window_guessed: bool = false      # the active window is not data (no clip_hit_* and no marker): drawn grey
 var _tip_bone: String = ""
 var _tip_node: Node3D
 var _tip_local: Vector3 = Vector3.ZERO
@@ -187,6 +188,13 @@ func _setup_actor() -> void:
 		if d.clip == StringName(_anim_name):
 			var hit_start: float = d.clip_hit_start_s
 			var hit_end: float = d.clip_hit_end_s
+			var clip_anim: Animation = one.get_animation(_anim_name)
+			if hit_start <= 0.0 and clip_anim.has_marker(&"hit_start"):
+				hit_start = clip_anim.get_marker_time(&"hit_start")    # the clip's own marker is data
+				hit_end = clip_anim.get_marker_time(&"hit_end") if clip_anim.has_marker(&"hit_end") else 0.0
+			_window_guessed = hit_start <= 0.0
+			if _window_guessed:
+				print("[WARN] %s: clip_hit_* unset and no hit_start marker in %s: the active window is a GUESS (active_min_s at windup_s), drawn grey; the real blow may be elsewhere" % [d.id, _anim_name])
 			_windup_s = d.windup_s
 			if hit_start > 0.0 and d.windup_s > 0.0:
 				_time_scale = hit_start / d.windup_s    # played so that hit_start lands on windup_s
@@ -281,6 +289,8 @@ func _phase_at(game_t: float) -> int:
 
 
 func _phase_colour(phase: int) -> Color:
+	if phase == 1 and _window_guessed:
+		return OnionDraw.GUESS
 	return [OnionDraw.WINDUP, OnionDraw.ACTIVE, OnionDraw.RECOVER][phase]
 
 
@@ -312,9 +322,16 @@ func _speed_report(points: Array[Vector3], game_len: float) -> void:
 			jump = absf(v - prev)
 			jump_i = i
 		prev = v
+	var a_peak: float = 0.0
 	for i: int in range(maxi(a0, 1), mini(a1, points.size() - 1)):
-		if points[i].distance_to(points[i - 1]) * 60.0 < 0.15 * peak:
-			flat += 1
+		a_peak = maxf(a_peak, points[i].distance_to(points[i - 1]) * 60.0)
+	var run: int = 0
+	for i: int in range(maxi(a0, 1), mini(a1, points.size() - 1)):
+		if points[i].distance_to(points[i - 1]) * 60.0 < 0.15 * a_peak:
+			run += 1
+			flat = maxi(flat, run)
+		else:
+			run = 0
 	var bow: float = 0.0
 	var chord: float = 0.0
 	if a1 > a0 and a1 < points.size():
@@ -322,7 +339,7 @@ func _speed_report(points: Array[Vector3], game_len: float) -> void:
 		for i: int in range(a0, a1 + 1):
 			var along: float = clampf((points[i] - points[a0]).dot(points[a1] - points[a0]) / maxf(chord * chord, 0.0001), 0.0, 1.0)
 			bow = maxf(bow, points[i].distance_to(points[a0].lerp(points[a1], along)))
-	print("[ARC] %s clip=%s game_len=%.2f samples=%d windup_s=%.2f active_s=%.2f chord=%.2f bow=%.3f peak=%.2f m/s at t=%.2f (phase %d) flat_active=%d max_jump=%.2f m/s at t=%.2f (phase %d)" % [arg("actor", "scene"), _anim_name, game_len, points.size(), _windup_s, _active_s, chord, bow, peak, float(peak_i) / 60.0, _phase_at(float(peak_i) / 60.0), flat, jump, float(jump_i) / 60.0, _phase_at(float(jump_i) / 60.0)])
+	print("[ARC] %s clip=%s game_len=%.2f samples=%d windup_s=%.2f active_s=%.2f chord=%.2f bow=%.3f peak=%.2f m/s at t=%.2f (phase %d) longest_flat_active_ms=%.0f active_window=%s max_jump=%.2f m/s at t=%.2f (phase %d)" % [arg("actor", "scene"), _anim_name, game_len, points.size(), _windup_s, _active_s, chord, bow, peak, float(peak_i) / 60.0, _phase_at(float(peak_i) / 60.0), float(flat) * 1000.0 / 60.0, "GUESSED" if _window_guessed else "data", jump, float(jump_i) / 60.0, _phase_at(float(jump_i) / 60.0)])
 
 
 func _draw_samples(img: Image, points: Array[Vector3], upto: int, full: bool, k: float) -> void:
@@ -345,7 +362,9 @@ func _draw_samples(img: Image, points: Array[Vector3], upto: int, full: bool, k:
 func _phase_bar(img: Image, game_t: float) -> void:
 	if _windup_s <= 0.0:
 		return
-	var colour: Color = _phase_colour(_phase_at(game_t))
+	var phase: int = _phase_at(game_t)
+	var colour: Color = _phase_colour(phase)
+	var hatch: bool = phase == 1 and _window_guessed    # a guessed window is hatched grey/black
 	for y: int in range(img.get_height() - 8, img.get_height()):
 		for x: int in range(img.get_width()):
-			img.set_pixel(x, y, colour)
+			img.set_pixel(x, y, Color(0.1, 0.1, 0.1) if hatch and ((x + y) / 4) % 2 == 0 else colour)

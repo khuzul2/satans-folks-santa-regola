@@ -5,7 +5,8 @@ extends RefCounted
 
 const WINDUP: Color = Color(0.34, 0.71, 0.91)
 const ACTIVE: Color = Color(1.0, 0.62, 0.05)
-const RECOVER: Color = Color(0.86, 0.45, 0.78)
+const RECOVER: Color = Color(0.96, 0.62, 0.98)
+const GUESS: Color = Color(0.62, 0.62, 0.62)    # a phase boundary that is a guess, not data
 const HAND: Color = Color(0.82, 0.82, 0.82)
 const OFF_HAND: Color = Color(0.1, 0.78, 0.66)
 
