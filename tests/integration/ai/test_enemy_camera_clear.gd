@@ -2,7 +2,7 @@ extends AiTestBase
 ## P3-Q: no enemy mesh gets within its clearance of the player's camera, whatever it does (approach, windup, blow, recover), for every
 ## enemy type. The skinned vertices are rebuilt on the CPU each sampled frame (a body's AABB is far too coarse). The player stands still.
 
-## The limit of each body is its own clearance (ArchetypeDef.camera_clear_m: 0.45 m, and 0.27 m for the long-armed robed penitents, sisters and
+## The limit of each body is its own clearance (ArchetypeDef.camera_clear_m: 0.45 m, and 0.27 m for the long-armed robed penitents and 0.25 m for sisters and
 ## thralls, whose arm reaches the camera from a body that must still stand within a club's reach) less TOLERANCE_M (the reach boxes are an estimate),
 ## and never less than the camera's near plane plus NEAR_MARGIN_M: nearer than that the arm is cut by the near plane and fills the screen.
 const TOLERANCE_M: float = 0.04
