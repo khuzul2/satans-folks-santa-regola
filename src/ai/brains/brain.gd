@@ -288,7 +288,7 @@ func _plan(atk: AttackDef) -> Plan:
 	p.apex_s = hs * WindupProfile.FALLBACK_APEX_FRAC
 	if actor.animator != null:
 		var anim: Animation = actor.animator.animation_of(atk.clip)
-		p.apex_s = WindupProfile.measure(arch.id, atk.clip, actor.skeleton, arch.hand_bone, anim, hs, he).x
+		p.apex_s = WindupProfile.measure(arch.id, atk.clip, actor.skeleton, arch.hand_bone, WeaponTip.of(arch), anim, hs, he).x
 	p.active = maxf(he - hs, atk.active_min_s)
 	p.recover = maxf(length - he, atk.recover_floor_s)
 	return p

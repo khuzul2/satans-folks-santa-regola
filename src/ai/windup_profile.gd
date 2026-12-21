@@ -18,6 +18,7 @@ const MIN_STRIKE_DIR_M: float = 0.00001         # a strike direction shorter tha
 const APEX_MIN_FRAC: float = 0.2               # the apex is at least this share of the way to the hit
 const HOLD_MAX_SHARE: float = 0.4               # the hold is at most this share of the windup
 const CREEP_SHARE: float = 0.15                 # the creep is at most this share of the strike's clip span
+const STRIKE_LOOKAHEAD_S: float = 0.08           # the strike's fast burst may start this far after the hit window opens (the hit is early in the blow)
 const MIN_STRIKE_CLIP_S: float = 0.04           # the strike covers at least this much clip
 
 static var _rules: MotionRules
@@ -92,8 +93,8 @@ func strike_speed() -> float:
 
 # --- measuring the hand ---
 
-## Model-space positions of `bone` at `samples` + 1 evenly spaced clip times from 0 to `upto`.
-static func hand_points(skeleton: Skeleton3D, bone: int, anim: Animation, upto: float, samples: int = SAMPLES) -> PackedVector3Array:
+## Model-space positions of `tip` (a point in the local frame of `bone`: the far end of a held weapon; zero = the bone itself) at `samples` + 1 evenly spaced clip times from 0 to `upto`.
+static func hand_points(skeleton: Skeleton3D, bone: int, anim: Animation, upto: float, samples: int = SAMPLES, tip: Vector3 = Vector3.ZERO) -> PackedVector3Array:
 	var tracks: Dictionary[String, Array] = {}        # bone name -> [position track, rotation track, scale track]
 	for t: int in range(anim.get_track_count()):
 		var kind: int = anim.track_get_type(t)
@@ -129,7 +130,7 @@ static func hand_points(skeleton: Skeleton3D, bone: int, anim: Animation, upto: 
 			if scale_track >= 0:
 				sc = anim.scale_track_interpolate(scale_track, at)
 			model = model * Transform3D(Basis(rot).scaled(sc), pos)
-		points.append(model.origin)
+		points.append(model * tip)
 	return points
 
 
@@ -148,7 +149,7 @@ static func apex_of(points: PackedVector3Array, end: float, hit: float) -> float
 			vmax = v
 			peak = i
 	var last_fast: int = peak
-	for i: int in range(peak + 1, mini(n, int(floorf(hit / end * float(n)))) + 1):
+	for i: int in range(peak + 1, mini(n, int(floorf((hit + STRIKE_LOOKAHEAD_S) / end * float(n)))) + 1):
 		if points[i].distance_to(points[i - 1]) >= STRIKE_SHARE * vmax:
 			last_fast = i
 	peak = last_fast
@@ -190,6 +191,21 @@ static func peak_of(points: PackedVector3Array, end: float) -> float:
 	return end * float(peak) / float(maxi(n, 1))
 
 
+## Fastest speed (m/s) of the point in the windup AS PLAYED: the samples of `points` (0 to `end`) before `hit`, each at its clip speed times the
+## profile's speed there (the raise is slowed by the ease, the strike plays at strike_speed). The blow must be faster than this.
+func played_windup_peak(points: PackedVector3Array, end: float) -> float:
+	var n: int = points.size() - 1
+	var dt: float = end / float(maxi(n, 1))
+	var best: float = 0.0
+	for i: int in range(1, n + 1):
+		var t: float = dt * float(i)
+		if t >= hit_s:
+			break
+		var scale: float = ease_peak_speed() if t < apex_s else strike_speed()
+		best = maxf(best, points[i].distance_to(points[i - 1]) / dt * scale)
+	return best
+
+
 ## Mean hand speed (m/s) of the fastest stretch of `points`, which cover the clip from 0 to `end`.
 static func peak_speed_of(points: PackedVector3Array, end: float) -> float:
 	var n: int = points.size() - 1
@@ -201,7 +217,7 @@ static func peak_speed_of(points: PackedVector3Array, end: float) -> float:
 
 ## (apex, peak) of `anim` in clip seconds for the hand `bone_name` of `skeleton` and the hit window [hit, win_end], measured on the clip
 ## up to PEAK_TAIL_S past the window. Cached by archetype, clip and window; without a body: the fallback apex and a peak at the hit.
-static func measure(arch_id: StringName, clip: StringName, skeleton: Skeleton3D, bone_name: StringName, anim: Animation, hit: float, win_end: float) -> Vector2:
+static func measure(arch_id: StringName, clip: StringName, skeleton: Skeleton3D, bone_name: StringName, tip: Vector3, anim: Animation, hit: float, win_end: float) -> Vector2:
 	var key: String = "%s/%s/%.3f/%.3f" % [arch_id, clip, hit, win_end]
 	if _measure_cache.has(key):
 		return _measure_cache[key]
@@ -210,7 +226,7 @@ static func measure(arch_id: StringName, clip: StringName, skeleton: Skeleton3D,
 		var bone: int = skeleton.find_bone(bone_name)
 		if bone >= 0:
 			var end: float = minf(anim.length, win_end + PEAK_TAIL_S)
-			var pts: PackedVector3Array = hand_points(skeleton, bone, anim, end, APEX_SAMPLES)
+			var pts: PackedVector3Array = hand_points(skeleton, bone, anim, end, APEX_SAMPLES, tip)
 			out = Vector2(apex_of(pts, end, hit), peak_of(pts, end))
 	_measure_cache[key] = out
 	return out

@@ -6,7 +6,7 @@ extends CaptureRunner
 ## right hand bone) is sampled at 60 Hz of GAME time; the last tile is a summary (the frame at the end of the blow) with one dot per sample (sky blue =
 ## windup, orange = active, purple = recover; a white ring every 100 ms) and the frame tiles carry the samples already played. Phases: --windup=<s>
 ## --active=<s> (game seconds), or from an actor's AttackDef. --onion=0 switches it off. A bar under every tile shows the phase.
-## Actor mode: --actor=en_brigand --attack=Brigand_Overhead [--attack_id=<AttackDef id> when several AttackDefs share the clip] (the AttackDef of the archetype gives windup_s and the hit window; the clip plays at the
+## Actor mode: --actor=en_brigand --attack=Brigand_Overhead or --attack_id=<AttackDef id> (alone, or with --attack when several AttackDefs share the clip) (the AttackDef of the archetype gives windup_s and the hit window; the clip plays at the
 ## speed that lands hit_start on windup_s, as in game). The clip library is the archetype's, over the humanoid base.
 
 
@@ -178,6 +178,13 @@ func _setup_actor() -> void:
 		for c2: StringName in extra.get_animation_list():
 			lib.add_animation(c2, extra.get_animation(c2))
 	_anim_name = arg("attack", "")
+	if _anim_name == "" and arg("attack_id", "") != "":      # --attack_id alone: the clip of that AttackDef
+		var all_defs: Array[AttackDef] = actor.archetype.attacks.duplicate()
+		if actor.archetype.unarmed_attack != null:
+			all_defs.append(actor.archetype.unarmed_attack)
+		for ad: AttackDef in all_defs:
+			if String(ad.id) == arg("attack_id", ""):
+				_anim_name = String(ad.clip)
 	if _anim_name == "" or not lib.has_animation(_anim_name):
 		fail("clip not found: " + _anim_name)
 		return
@@ -210,7 +217,7 @@ func _setup_actor() -> void:
 				_time_scale = hit_start / d.windup_s    # played so that hit_start lands on windup_s
 			if hit_start > 0.0 and d.windup_s > 0.0 and arg("profile", "1") != "0":
 				var he: float = hit_end if hit_end > hit_start else hit_start + 0.15
-				var apex: float = WindupProfile.measure(actor.archetype.id, _anim_name, actor.skeleton, actor.archetype.hand_bone, clip_anim, hit_start, he).x
+				var apex: float = WindupProfile.measure(actor.archetype.id, _anim_name, actor.skeleton, actor.archetype.hand_bone, WeaponTip.of(actor.archetype), clip_anim, hit_start, he).x
 				_profile = WindupProfile.build(d.windup_s, hit_start, apex)
 				print("[FILM] profile apex=%.2f ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx" % [apex, _profile.ease_s, _profile.ease_mean_speed(), _profile.hold_s, _profile.strike_s, _profile.strike_speed()])
 				_time_scale = 1.0

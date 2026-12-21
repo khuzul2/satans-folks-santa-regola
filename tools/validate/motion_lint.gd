@@ -20,6 +20,9 @@ var _tops: Dictionary[StringName, float] = {}
 var _humanoid_library: AnimationLibrary
 var _last_hit: float = -1.0                  # hit start (clip seconds) of the clip hand_travel measured last
 var _last_apex: float = 0.0                  # apex (clip seconds) of the clip hand_travel measured last
+var _tip: Vector3 = Vector3.ZERO      # the far end of the held weapon in the hand bone's frame: what the rules measure (zero for natural attacks)
+var _last_long: PackedVector3Array = PackedVector3Array()   # the tip's samples from the clip's start to past the hit window
+var _last_long_end: float = 0.0
 var _last_peak: float = 0.0                  # clip second of the hand's fastest stretch
 var _last_peak_mps: float = 0.0              # and its speed
 var _last_end: float = 0.0                   # end of the hit window (clip seconds)
@@ -249,12 +252,15 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 		var prof: WindupProfile = WindupProfile.build(atk.windup_s, _last_hit, _last_apex, rules)
 		out.append_array(check_profile(id, prof))
 		if _last_peak >= 0.0:
-			if _last_peak < _last_hit - rules.enemy_peak_eps_s or _last_peak > _last_end + rules.enemy_peak_eps_s:
-				out.append(finding("attack_peak", id, "%s clip %s: the %s hand is fastest at %.2f s of clip, the active window is %.2f to %.2f s: the blow peaks %s the window" % [id, atk.clip, arch.hand_bone, _last_peak, _last_hit, _last_end, "before" if _last_peak < _last_hit else "after"]))
+			if _last_peak < _last_hit + rules.enemy_peak_eps_s or _last_peak > _last_end:
+				out.append(finding("attack_peak", id, "%s clip %s: the %s tip is fastest at %.2f s of clip, the active window is %.2f to %.2f s: the blow peaks %s the window" % [id, atk.clip, arch.hand_bone, _last_peak, _last_hit, _last_end, "before" if _last_peak < _last_hit else "after"]))
+			var windup_mps: float = prof.played_windup_peak(_last_long, _last_long_end)
+			if windup_mps > _last_peak_mps * rules.enemy_blow_over_windup:
+				out.append(finding("attack_peak", id, "%s clip %s: the tip moves faster in the windup as played (%.1f m/s) than in the blow (%.1f m/s): the fastest part is before the active window" % [id, atk.clip, windup_mps, _last_peak_mps]))
 			if _last_peak_mps < rules.enemy_peak_speed_min_mps - EPS:
-				out.append(finding("attack_peak_speed", id, "%s clip %s: the %s hand peaks at %.1f m/s (needs %.1f m/s): a weak strike" % [id, atk.clip, arch.hand_bone, _last_peak_mps, rules.enemy_peak_speed_min_mps]))
+				out.append(finding("attack_peak_speed", id, "%s clip %s: the %s tip peaks at %.1f m/s (needs %.1f m/s): a weak strike" % [id, atk.clip, arch.hand_bone, _last_peak_mps, rules.enemy_peak_speed_min_mps]))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
-		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s hand %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
+		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s tip %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
 	return out
 
 
@@ -282,6 +288,7 @@ func hand_travel(arch: ArchetypeDef, atk: AttackDef) -> float:
 		var bone: int = skeleton.find_bone(arch.hand_bone)
 		var library: AnimationLibrary = _library_of(arch, root)
 		if bone >= 0 and library != null and library.has_animation(atk.clip):
+			_tip = WeaponTip.of(arch)
 			travel = _travel(skeleton, bone, library.get_animation(atk.clip), atk)
 	root.free()
 	return travel
@@ -308,15 +315,17 @@ func _library_of(arch: ArchetypeDef, root: Node) -> AnimationLibrary:
 func _travel(skeleton: Skeleton3D, bone: int, anim: Animation, atk: AttackDef) -> float:
 	var hit: float = _hit_of(anim, atk)
 	_last_hit = hit
-	var points: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, hit)
+	var points: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, hit, WindupProfile.SAMPLES, _tip)
 	_last_points = points
 	var end_win: float = _hit_end_of(anim, atk, hit)
 	var end: float = minf(anim.length, end_win + WindupProfile.PEAK_TAIL_S)
-	var long_pts: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, end, WindupProfile.APEX_SAMPLES)
+	var long_pts: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, end, WindupProfile.APEX_SAMPLES, _tip)
 	_last_apex = WindupProfile.apex_of(long_pts, end, hit)
 	_last_peak = WindupProfile.peak_of(long_pts, end)
 	_last_peak_mps = WindupProfile.peak_speed_of(long_pts, end)
 	_last_end = end_win
+	_last_long = long_pts
+	_last_long_end = end
 	var far: float = 0.0
 	for i: int in range(points.size()):
 		for j: int in range(i + 1, points.size()):
