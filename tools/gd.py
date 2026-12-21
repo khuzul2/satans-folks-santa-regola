@@ -65,6 +65,8 @@ ALLOW_PATTERNS = [  # harmless shutdown noise
     r"ObjectDB instances leaked at exit", r"resources still in use at exit", r"RID allocations? of type",
     r"RIDs? of type .* leaked", r"Leaked instance", r"Orphan StringName",
 ]  # NEVER a bare "StringName": it would hide real SCRIPT ERRORs about StringName values
+# P3-Q: a worker that runs out of frames quits without its done line; the suite grew past 30000 frames a worker (and fewer workers means more each), so the cap is a safety net, the wall-clock timeout is the guard
+TEST_QUIT_FRAMES = 150000
 TEST_DONE = re.compile(r"\[TEST\] done total=(\d+) failed=(\d+)")
 ENGINE_ERROR = re.compile(r"^(?:\x1b\[[0-9;]*m)*ERROR:")
 
@@ -486,12 +488,12 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
     scene = "res://tests/framework/run_tests.tscn"
     timeout = a.timeout or 180
     if jobs <= 1:
-        return run_process(f"test-{suite}", godot_argv(True, 30000, scene, base_user, fixed_fps=True), timeout,
+        return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
     files = discover_test_files(suite)
     groups = balance(files, jobs)
     if len(groups) <= 1:
-        return run_process(f"test-{suite}", godot_argv(True, 30000, scene, base_user, fixed_fps=True), timeout,
+        return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
     t0 = time.time()
     results: list[Result] = []
@@ -499,7 +501,7 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
         futs = []
         for i, g in enumerate(groups):
             user = base_user + ["--files=" + ",".join(g)] + (["--lint"] if i == 0 else [])
-            futs.append(pool.submit(run_process, f"test-{suite}-w{i}", godot_argv(True, 30000, scene, user, fixed_fps=True),
+            futs.append(pool.submit(run_process, f"test-{suite}-w{i}", godot_argv(True, TEST_QUIT_FRAMES, scene, user, fixed_fps=True),
                                     timeout, None, True, None, True, True))
         results = [f.result() for f in futs]
     merged = Result(f"test-{suite}")
