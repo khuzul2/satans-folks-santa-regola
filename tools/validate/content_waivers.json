@@ -2664,6 +2664,15 @@
    "worst_speed": 21.45,
    "worst_rot": 9726.48,
    "tracks": 3
+  },
+  "player:wpn_throwing_knife:equip": {
+   "reason": "weapon and hands jump in the first frames after equip; owner AN-12 (P3-R: surfaced by the new arm rig's hand frame, same hand-IK flip as the other equips)",
+   "track": "hand_r",
+   "kind": "rot",
+   "worst": 5646.47,
+   "worst_speed": 9.53,
+   "worst_rot": 5646.47,
+   "tracks": 2
   }
  },
  "motion_camera": {
