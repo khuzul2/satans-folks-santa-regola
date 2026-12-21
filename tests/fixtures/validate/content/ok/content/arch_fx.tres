@@ -10,6 +10,8 @@ id = &"slash"
 clip = &"Sword_Attack"
 windup_s = 0.5
 start_cue = &"swing_sword_light"
+clip_hit_start_s = 0.3
+clip_hit_end_s = 0.5
 
 [resource]
 script = ExtResource("arch")

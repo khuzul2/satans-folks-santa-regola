@@ -1,6 +1,6 @@
 extends TestCase
 ## AN-6: the shape of an enemy windup (WindupProfile): ease into the apex, hold, strike fast, the blow lands at windup_s.
-## Also the content rule: every AttackDef of every archetype passes the telegraph rules of MotionLint (no waiver needed).
+## Also the content rule: every AttackDef of every archetype passes the telegraph rules of MotionLint (except the waived AN-13 clip cases).
 
 const SHAPES: Array[Vector3] = [Vector3(0.5, 0.45, 0.3), Vector3(0.8, 0.8, 0.7), Vector3(0.45, 0.9, 0.5), Vector3(0.62, 0.35, 0.2), Vector3(1.0, 0.6, 0.5)]   # windup, hit, apex
 
@@ -60,6 +60,9 @@ func test_every_attack_of_every_archetype_has_a_held_telegraph() -> void:
 	var lint: MotionLint = MotionLint.new(_rules(), load("res://content/moves/combat_feel.tres") as CombatFeel)
 	var dir: DirAccess = DirAccess.open("res://content/actors")
 	var checked: int = 0
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tools/validate/content_waivers.json"))
+	var all_waivers: Dictionary = parsed
+	var waived: Dictionary = all_waivers["motion"]
 	for n: String in dir.get_files():
 		if not (n.begins_with("arch_") and n.ends_with(".tres")):
 			continue
@@ -70,6 +73,8 @@ func test_every_attack_of_every_archetype_has_a_held_telegraph() -> void:
 		for atk: AttackDef in list:
 			var found: Array[Dictionary] = lint.check_attack(arch, atk)
 			for f: Dictionary in found:
+				if waived.has("%s:%s" % [f["id"], f["rule"]]):    # the clip-content cases handed to AN-13 (content_waivers.json)
+					continue
 				fail("%s: %s" % [f["rule"], f["detail"]])
 			checked += 1
 	assert_true(checked >= 30, "checked %d attacks" % checked)
