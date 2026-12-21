@@ -73,6 +73,15 @@ func length_of(clip: StringName) -> float:
 	return _library.get_animation(clip).length if _library.has_animation(clip) else 0.0
 
 
+## Seconds into the current clip (the playhead of the state machine).
+func playhead() -> float:
+	return _playback.get_current_play_position() if _playback != null else 0.0
+
+
+func animation_of(clip: StringName) -> Animation:
+	return _library.get_animation(clip) if _library.has_animation(clip) else null
+
+
 func marker_time(clip: StringName, marker: StringName) -> float:
 	if not _library.has_animation(clip):
 		return -1.0

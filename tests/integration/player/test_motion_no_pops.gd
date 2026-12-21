@@ -438,6 +438,10 @@ var _det: MotionPopDetector
 var _npc_frames: int = 0
 var _model_sig: String = ""
 var _verdicts: Dictionary[String, Array] = {}
+var _drive: WindupProfile              # the windup profile that sets the attack clip's speed frame by frame (null = constant speed)
+var _drive_next: WindupProfile
+var _drive_t: float = 0.0
+var _drive_clip: StringName = &""
 
 
 func _actor_ids() -> Array[StringName]:
@@ -450,6 +454,9 @@ func _actor_ids() -> Array[StringName]:
 
 
 func _npc_advance(sampled: bool) -> void:
+	if _drive != null:      # an enemy windup as the brain plays it (AN-6): ease into the apex, hold, strike, then the clip at its own speed
+		_actor.animator.play(_drive_clip, _drive.speed_at(_drive_t, DT) if _drive_t < _drive.wind_s else 1.0)
+		_drive_t += DT
 	_actor.animator.tick(DT)
 	_actor.animator.tree.advance(DT)
 	if sampled:
@@ -471,11 +478,15 @@ func _npc_frames_run(n: int, sampled: bool) -> void:
 func _npc_begin(from_logical: StringName, from_scale: float, warm: int = WARM_FRAMES) -> void:
 	_det = MotionPopDetector.new()
 	_npc_frames = 0
+	_drive = _drive_next
+	_drive_t = 0.0
 	_actor.play(from_logical, from_scale, true)
 	_npc_frames_run(warm, false)
 
 
 func _npc_end(key: String) -> void:
+	_drive = null
+	_drive_next = null
 	_record(key, _det, _npc_frames)
 
 
@@ -485,6 +496,7 @@ func _npc_case(key: String, sig_extra: String, from_logical: StringName, from_sc
 	# Archetypes that share a model and play the same clips give the same samples: the first one's verdict stands for the others.
 	var sig: String = "%s|%s|%s|%.3f|%d|%s" % [_model_sig, _actor.clip_of(from_logical), sig_extra, from_scale, warm, key.get_slice(":", 1)]
 	if _verdicts.has(sig):
+		_drive_next = null
 		var seen: Array = _verdicts[sig]
 		var copy: Array[MotionPopDetector.Pop] = []
 		for p: MotionPopDetector.Pop in seen[0]:
@@ -498,6 +510,12 @@ func _npc_case(key: String, sig_extra: String, from_logical: StringName, from_sc
 	_npc_frames_run(tail, true)
 	_npc_end(key)
 	_verdicts[sig] = [cases[key], _npc_frames]
+
+
+func _start_attack(a: CombatActor, clip: StringName, speed: float, prof: WindupProfile) -> void:
+	a.animator.play(clip, speed, true)
+	_drive = prof
+	_drive_t = 0.0
 
 
 func _spawn_npc(id: StringName) -> bool:
@@ -540,21 +558,24 @@ func _npc_clips_of(id: StringName) -> void:
 		if not a.animator.has_clip(atk.clip):
 			continue
 		var length: float = a.animator.length_of(atk.clip)
-		var hs: float = a.animator.marker_time(atk.clip, &"hit_start")
-		if hs <= 0.0:
-			hs = length * 0.4
-		var speed: float = clampf(hs / maxf(atk.windup_s, 0.05), 0.2, 2.5)
-		var frames_total: int = ceili(length / speed / DT)
+		var plan: Brain.Plan = a.brain._plan(atk)
+		var prof: WindupProfile = WindupProfile.build(atk.windup_s, plan.hit_s, plan.apex_s)
+		var speed: float = prof.speed_at(0.0, DT)
+		var frames_total: int = ceili((atk.windup_s + maxf(length - plan.hit_s, 0.0)) / DT)
 		var aid: String = String(atk.id)
+		var psig: String = "prof%.3f/%.3f/%.3f" % [atk.windup_s, plan.hit_s, plan.apex_s]
+		_drive_clip = atk.clip
 		if _has(&"idle"):
-			_npc_case("%s:idle->attack_%s" % [key, aid], "%s@%.3f" % [atk.clip, speed], &"idle", 1.0, LEAD_FRAMES, func() -> void: a.animator.play(atk.clip, speed, true), mini(frames_total, 150))
+			_npc_case("%s:idle->attack_%s" % [key, aid], "%s@%s" % [atk.clip, psig], &"idle", 1.0, LEAD_FRAMES, func() -> void: _start_attack(a, atk.clip, speed, prof), mini(frames_total, 150))
 			# the end of the attack: the brain returns to locomotion when the recovery is over
-			_npc_case("%s:attack_%s->idle" % [key, aid], "%s@%.3f" % [atk.clip, speed], atk.clip, speed, LEAD_FRAMES, func() -> void: a.play(&"idle", 1.0),
+			_drive_next = prof
+			_npc_case("%s:attack_%s->idle" % [key, aid], "%s@%s" % [atk.clip, psig], atk.clip, speed, LEAD_FRAMES, func() -> void: a.play(&"idle", 1.0),
 					TAIL_FRAMES, maxi(frames_total - LEAD_FRAMES, 0))
 		for react: StringName in [&"flinch", &"stagger"]:
 			if _has(react):
 				var at: int = clampi(int(float(frames_total) * 0.45), LEAD_FRAMES, 120)
-				_npc_case("%s:attack_%s->%s" % [key, aid, react], "%s@%.3f>%s" % [atk.clip, speed, a.clip_of(react)], atk.clip, speed, LEAD_FRAMES,
+				_drive_next = prof
+				_npc_case("%s:attack_%s->%s" % [key, aid, react], "%s@%s>%s" % [atk.clip, psig, a.clip_of(react)], atk.clip, speed, LEAD_FRAMES,
 						func() -> void: a.play(react, 1.0, true), TAIL_FRAMES + 10, at - LEAD_FRAMES)
 	for react: StringName in [&"flinch", &"stagger", &"stagger_head", &"knockdown"]:
 		if _has(react) and _has(&"idle"):

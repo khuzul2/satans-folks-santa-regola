@@ -9,86 +9,68 @@
  },
  "motion": {
   "_comment": "Reviewed exceptions to the motion lint (art-direction.md 5.6). Key `<def id>:<rule>` (attacks: `<archetype id>/<attack id>`), value `reason; owner task`. A waiver that no longer fires fails as motion_waiver_unused: delete it when its task lands.",
-  "arch_brigand/slash:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_brigand/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_elite_brigand/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_elite_proto/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_elite_proto/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_elite_revived/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_elite_struck/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_shade/rake:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_straw_man/rake:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_struck/rake:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_thrall/grasp:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_villager/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_villager/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_watchman/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_watchman/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_zealot/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
-  "mv_pitchfork_light_3:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner AN-14",
-  "mv_pitchfork_heavy:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner AN-14",
-  "mv_club_light_3:chain_continuity": "the carried pose rests the club raised (pitch +12 deg, P3-O); swings starting from it poke the mesh 0.11 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the club keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
+  "arch_elite_struck/slash:attack_peak_speed": "Struck_Chain: the sword tip peaks at 5.7 m/s (needs 6.0) at 0.69 s of clip; it is a slow chain drag with no strike anywhere in the clip, so no window can be retimed onto one; owner AN-13 (attack clips)",
   "mv_club_heavy:chain_continuity": "the carried pose rests the club raised (pitch +12 deg, P3-O); swings starting from it poke the mesh 0.11 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the club keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
-  "arch_straw_man/rake:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
-  "mv_handaxe_light_3:chain_continuity": "the carried pose holds the axe levelled forward (pitch -98 deg, P3-O); swings starting from it poke the mesh 0.13 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the axe keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
+  "mv_club_light_3:chain_continuity": "the carried pose rests the club raised (pitch +12 deg, P3-O); swings starting from it poke the mesh 0.11 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the club keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
   "mv_handaxe_heavy:chain_continuity": "the carried pose holds the axe levelled forward (pitch -98 deg, P3-O); swings starting from it poke the mesh 0.13 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the axe keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
-  "arch_elite_proto/slash:attack_clip_timing": "the clip's hit (0.14 s) needs a speed below the 0.2 clamp for a 0.80 s windup, so the blow lands at 0.69 s; the telegraph pass sets windup or clip_hit (owner AN-6)",
-  "arch_straw_man/rake:attack_clip_timing": "Zombie_Scratch hits at 0.90 s; the 2.5 speed clamp makes the blow land at 0.36 s, not 0.30; owner AN-6"
+  "mv_handaxe_light_3:chain_continuity": "the carried pose holds the axe levelled forward (pitch -98 deg, P3-O); swings starting from it poke the mesh 0.13 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the axe keeps its authored guard and the 0.22 s return blend closes the gap; owner AN-14",
+  "mv_pitchfork_heavy:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner AN-14",
+  "mv_pitchfork_light_3:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner AN-14"
  },
  "motion_pops": {
   "_comment": "Transitions that pop at 60 Hz today (test_motion_no_pops.gd; limits per class in content/moves/motion_rules.tres). A waiver is pinned: it names the worst track and its worst jump and the number of tracks that pop, and fails if the jump grows by more than 10 percent or more tracks pop. A waiver nothing uses fails: delete it when its owner fixes the pop.",
   "en_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "033_lowerarm_r",
    "kind": "speed",
-   "worst": 37.0,
-   "worst_speed": 37.38,
-   "worst_rot": 2972.76,
+   "worst": 34.84,
+   "worst_speed": 34.84,
+   "worst_rot": 3499.31,
    "tracks": 61
   },
   "en_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "033_lowerarm_r",
    "kind": "speed",
-   "worst": 37.0,
-   "worst_speed": 37.38,
-   "worst_rot": 2972.76,
+   "worst": 34.84,
+   "worst_speed": 34.84,
+   "worst_rot": 3499.31,
    "tracks": 61
   },
   "en_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 24.17,
+   "worst_speed": 24.17,
+   "worst_rot": 2894.59,
+   "tracks": 56
   },
   "en_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 24.17,
+   "worst_speed": 24.17,
+   "worst_rot": 2894.59,
+   "tracks": 56
   },
   "en_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 48.96,
-   "worst_speed": 58.56,
-   "worst_rot": 7972.9,
+   "worst": 52.44,
+   "worst_speed": 52.44,
+   "worst_rot": 7006.76,
    "tracks": 61
   },
   "en_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 48.96,
-   "worst_speed": 58.56,
-   "worst_rot": 7972.9,
+   "worst": 52.44,
+   "worst_speed": 52.44,
+   "worst_rot": 7006.76,
    "tracks": 61
   },
   "en_brigand:cower->idle": {
@@ -101,13 +83,13 @@
    "tracks": 45
   },
   "en_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 11.13,
-   "worst_speed": 11.13,
+   "worst": 7.64,
+   "worst_speed": 7.64,
    "worst_rot": 0.0,
-   "tracks": 43
+   "tracks": 40
   },
   "en_brigand:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -173,40 +155,40 @@
    "tracks": 61
   },
   "en_cross_bearer:attack_cross_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 52.97,
-   "worst_speed": 60.82,
-   "worst_rot": 3403.56,
-   "tracks": 64
+   "worst": 74.62,
+   "worst_speed": 74.62,
+   "worst_rot": 8514.35,
+   "tracks": 52
   },
   "en_cross_bearer:attack_cross_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 52.97,
-   "worst_speed": 60.82,
-   "worst_rot": 3403.56,
-   "tracks": 64
+   "worst": 74.62,
+   "worst_speed": 74.62,
+   "worst_rot": 8514.35,
+   "tracks": 52
   },
   "en_cross_bearer:attack_cross_swing->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 76.66,
-   "worst_speed": 76.66,
-   "worst_rot": 7896.46,
-   "tracks": 57
+   "worst": 49.01,
+   "worst_speed": 49.01,
+   "worst_rot": 4985.88,
+   "tracks": 52
   },
   "en_cross_bearer:attack_cross_swing->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 76.66,
-   "worst_speed": 76.66,
-   "worst_rot": 7896.46,
-   "tracks": 57
+   "worst": 49.01,
+   "worst_speed": 49.01,
+   "worst_rot": 4985.88,
+   "tracks": 52
   },
   "en_cross_bearer:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -216,6 +198,24 @@
    "worst_speed": 9.97,
    "worst_rot": 0.0,
    "tracks": 42
+  },
+  "en_cross_bearer:idle->attack_cross_down": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "011_index_01_l",
+   "kind": "speed",
+   "worst": 6.35,
+   "worst_speed": 6.35,
+   "worst_rot": 0.0,
+   "tracks": 35
+  },
+  "en_cross_bearer:idle->attack_cross_swing": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 7.81,
+   "worst_speed": 7.81,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_cross_bearer:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -254,31 +254,31 @@
    "tracks": 62
   },
   "en_demon:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 81.28,
-   "worst_speed": 81.28,
-   "worst_rot": 9530.79,
-   "tracks": 60
+   "worst": 78.12,
+   "worst_speed": 78.12,
+   "worst_rot": 8995.37,
+   "tracks": 61
   },
   "en_demon:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 81.28,
-   "worst_speed": 81.28,
-   "worst_rot": 9530.79,
-   "tracks": 60
+   "worst": 78.12,
+   "worst_speed": 78.12,
+   "worst_rot": 8995.37,
+   "tracks": 61
   },
   "en_demon:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 11.91,
-   "worst_speed": 11.91,
+   "worst": 7.52,
+   "worst_speed": 7.52,
    "worst_rot": 0.0,
-   "tracks": 44
+   "tracks": 42
   },
   "en_demon:idle->death": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -425,57 +425,57 @@
    "tracks": 3
   },
   "en_elite_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 79.78,
-   "worst_speed": 79.78,
-   "worst_rot": 10353.12,
+   "worst": 78.8,
+   "worst_speed": 78.8,
+   "worst_rot": 10345.96,
    "tracks": 64
   },
   "en_elite_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 79.78,
-   "worst_speed": 79.78,
-   "worst_rot": 10353.12,
+   "worst": 78.8,
+   "worst_speed": 78.8,
+   "worst_rot": 10345.96,
    "tracks": 64
   },
   "en_elite_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "045_pinky_03_r",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 32.57,
+   "worst_speed": 32.57,
+   "worst_rot": 3725.55,
+   "tracks": 58
   },
   "en_elite_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "045_pinky_03_r",
    "kind": "speed",
-   "worst": 48.31,
-   "worst_speed": 52.67,
-   "worst_rot": 3922.25,
-   "tracks": 64
+   "worst": 32.57,
+   "worst_speed": 32.57,
+   "worst_rot": 3725.55,
+   "tracks": 58
   },
   "en_elite_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 77.6,
-   "worst_speed": 77.6,
-   "worst_rot": 8751.29,
+   "worst": 73.4,
+   "worst_speed": 73.4,
+   "worst_rot": 8164.63,
    "tracks": 64
   },
   "en_elite_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 77.6,
-   "worst_speed": 77.6,
-   "worst_rot": 8751.29,
+   "worst": 73.4,
+   "worst_speed": 73.4,
+   "worst_rot": 8164.63,
    "tracks": 64
   },
   "en_elite_brigand:cower->idle": {
@@ -488,22 +488,31 @@
    "tracks": 45
   },
   "en_elite_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 17.1,
-   "worst_speed": 17.1,
+   "worst": 15.62,
+   "worst_speed": 15.62,
    "worst_rot": 0.0,
    "tracks": 50
   },
-  "en_elite_brigand:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+  "en_elite_brigand:idle->attack_punch": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "033_lowerarm_r",
    "kind": "speed",
-   "worst": 12.93,
-   "worst_speed": 12.93,
+   "worst": 4.83,
+   "worst_speed": 4.83,
    "worst_rot": 0.0,
-   "tracks": 23
+   "tracks": 2
+  },
+  "en_elite_brigand:idle->attack_slash": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "013_index_03_l",
+   "kind": "speed",
+   "worst": 11.81,
+   "worst_speed": 11.81,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_brigand:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -569,75 +578,57 @@
    "tracks": 61
   },
   "en_elite_proto:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.87,
-   "worst_rot": 10859.03,
+   "worst": 45.99,
+   "worst_speed": 45.99,
+   "worst_rot": 10765.2,
    "tracks": 64
   },
   "en_elite_proto:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.87,
-   "worst_rot": 10859.03,
+   "worst": 45.99,
+   "worst_speed": 45.99,
+   "worst_rot": 10765.2,
    "tracks": 64
   },
   "en_elite_proto:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_elite_proto:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
-   "worst_rot": 0.0,
-   "tracks": 4
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_elite_proto:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_elite_proto:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
-   "tracks": 64
-  },
-  "en_elite_proto:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "034_hand_r",
    "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
+   "worst": 59.21,
+   "worst_speed": 59.21,
+   "worst_rot": 10794.39,
+   "tracks": 64
   },
   "en_elite_proto:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 59.21,
+   "worst_speed": 59.21,
+   "worst_rot": 10794.39,
    "tracks": 64
   },
   "en_elite_proto:cower->idle": {
@@ -650,31 +641,31 @@
    "tracks": 46
   },
   "en_elite_proto:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
    "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10616.51,
-   "tracks": 58
+   "worst": 30.96,
+   "worst_speed": 30.96,
+   "worst_rot": 10598.22,
+   "tracks": 60
   },
   "en_elite_proto:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "022_pinky_04_leaf_l",
    "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
+   "worst": 22.1,
+   "worst_speed": 22.1,
+   "worst_rot": 9692.75,
+   "tracks": 53
   },
   "en_elite_proto:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 30.59,
+   "worst_speed": 30.59,
+   "worst_rot": 10598.22,
+   "tracks": 59
   },
   "en_elite_proto:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -776,58 +767,58 @@
    "tracks": 3
   },
   "en_elite_revived:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 73.51,
-   "worst_speed": 73.51,
-   "worst_rot": 6981.71,
+   "worst": 73.98,
+   "worst_speed": 73.98,
+   "worst_rot": 6939.09,
    "tracks": 58
   },
   "en_elite_revived:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 73.51,
-   "worst_speed": 73.51,
-   "worst_rot": 6981.71,
+   "worst": 73.98,
+   "worst_speed": 73.98,
+   "worst_rot": 6939.09,
    "tracks": 58
   },
   "en_elite_revived:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "037_index_03_r",
    "kind": "speed",
-   "worst": 23.3,
-   "worst_speed": 27.06,
-   "worst_rot": 1642.24,
-   "tracks": 64
+   "worst": 56.18,
+   "worst_speed": 56.18,
+   "worst_rot": 5911.53,
+   "tracks": 57
   },
   "en_elite_revived:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "037_index_03_r",
    "kind": "speed",
-   "worst": 23.3,
-   "worst_speed": 27.06,
-   "worst_rot": 1642.24,
-   "tracks": 64
+   "worst": 56.18,
+   "worst_speed": 56.18,
+   "worst_rot": 5911.53,
+   "tracks": 57
   },
   "en_elite_revived:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 34.62,
-   "worst_speed": 34.62,
-   "worst_rot": 2993.24,
-   "tracks": 51
+   "worst": 63.08,
+   "worst_speed": 63.08,
+   "worst_rot": 10368.56,
+   "tracks": 64
   },
   "en_elite_revived:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 34.62,
-   "worst_speed": 34.62,
-   "worst_rot": 2993.24,
-   "tracks": 51
+   "worst": 63.08,
+   "worst_speed": 63.08,
+   "worst_rot": 10368.56,
+   "tracks": 64
   },
   "en_elite_revived:block->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -848,31 +839,31 @@
    "tracks": 48
   },
   "en_elite_revived:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 40.82,
-   "worst_speed": 40.82,
-   "worst_rot": 3852.86,
+   "worst": 40.16,
+   "worst_speed": 40.16,
+   "worst_rot": 3849.26,
    "tracks": 35
   },
   "en_elite_revived:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 40.84,
-   "worst_speed": 40.84,
-   "worst_rot": 3853.32,
-   "tracks": 35
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 6291.11,
+   "tracks": 51
   },
   "en_elite_revived:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 40.81,
-   "worst_speed": 40.81,
-   "worst_rot": 3849.26,
-   "tracks": 35
+   "worst": 64.08,
+   "worst_speed": 64.08,
+   "worst_rot": 10737.86,
+   "tracks": 64
   },
   "en_elite_revived:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -911,58 +902,58 @@
    "tracks": 64
   },
   "en_elite_struck:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 89.31,
-   "worst_speed": 89.31,
-   "worst_rot": 10139.73,
+   "worst": 84.27,
+   "worst_speed": 84.27,
+   "worst_rot": 9321.91,
    "tracks": 61
   },
   "en_elite_struck:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 89.31,
-   "worst_speed": 89.31,
-   "worst_rot": 10139.73,
+   "worst": 84.27,
+   "worst_speed": 84.27,
+   "worst_rot": 9321.91,
    "tracks": 61
   },
   "en_elite_struck:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 37.49,
-   "worst_speed": 41.74,
-   "worst_rot": 2671.02,
+   "worst": 16.65,
+   "worst_speed": 16.65,
+   "worst_rot": 2310.62,
    "tracks": 64
   },
   "en_elite_struck:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 37.49,
-   "worst_speed": 41.74,
-   "worst_rot": 2671.02,
+   "worst": 16.65,
+   "worst_speed": 16.65,
+   "worst_rot": 2310.62,
    "tracks": 64
   },
   "en_elite_struck:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 9.09,
-   "worst_speed": 10.64,
-   "worst_rot": 0.0,
-   "tracks": 49
+   "worst": 30.4,
+   "worst_speed": 30.4,
+   "worst_rot": 2249.47,
+   "tracks": 55
   },
   "en_elite_struck:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 9.09,
-   "worst_speed": 10.64,
-   "worst_rot": 0.0,
-   "tracks": 49
+   "worst": 30.4,
+   "worst_speed": 30.4,
+   "worst_rot": 2249.47,
+   "tracks": 55
   },
   "en_elite_struck:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -974,29 +965,29 @@
    "tracks": 42
   },
   "en_elite_struck:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "012_index_02_l",
    "kind": "speed",
-   "worst": 18.03,
-   "worst_speed": 18.03,
+   "worst": 16.06,
+   "worst_speed": 16.06,
    "worst_rot": 0.0,
-   "tracks": 52
+   "tracks": 51
   },
   "en_elite_struck:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
    "track": "006_Head",
    "kind": "speed",
-   "worst": 6.14,
-   "worst_speed": 7.06,
+   "worst": 6.13,
+   "worst_speed": 6.13,
    "worst_rot": 0.0,
-   "tracks": 45
+   "tracks": 5
   },
   "en_elite_struck:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
    "track": "006_Head",
    "kind": "speed",
-   "worst": 6.14,
-   "worst_speed": 6.14,
+   "worst": 6.13,
+   "worst_speed": 6.13,
    "worst_rot": 0.0,
    "tracks": 5
   },
@@ -1082,31 +1073,31 @@
    "tracks": 8
   },
   "en_fodder_proto:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 53.94,
-   "worst_speed": 60.11,
-   "worst_rot": 9804.29,
+   "worst": 57.81,
+   "worst_speed": 57.81,
+   "worst_rot": 9033.39,
    "tracks": 64
   },
   "en_fodder_proto:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 53.94,
-   "worst_speed": 60.11,
-   "worst_rot": 9804.29,
+   "worst": 57.81,
+   "worst_speed": 57.81,
+   "worst_rot": 9033.39,
    "tracks": 64
   },
   "en_fodder_proto:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 24.9,
-   "worst_speed": 24.9,
-   "worst_rot": 2239.24,
-   "tracks": 50
+   "worst": 16.21,
+   "worst_speed": 16.21,
+   "worst_rot": 1603.79,
+   "tracks": 49
   },
   "en_fodder_proto:idle->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -1154,39 +1145,39 @@
    "tracks": 57
   },
   "en_penitent:attack_club_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 53.92,
-   "worst_speed": 62.11,
-   "worst_rot": 4034.16,
-   "tracks": 64
+   "worst": 84.63,
+   "worst_speed": 84.63,
+   "worst_rot": 10691.73,
+   "tracks": 58
   },
   "en_penitent:attack_club_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 53.92,
-   "worst_speed": 62.11,
-   "worst_rot": 4034.16,
-   "tracks": 64
+   "worst": 84.63,
+   "worst_speed": 84.63,
+   "worst_rot": 10691.73,
+   "tracks": 58
   },
   "en_penitent:attack_lash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 46.97,
-   "worst_speed": 56.54,
-   "worst_rot": 3667.8,
+   "worst": 68.19,
+   "worst_speed": 68.19,
+   "worst_rot": 6463.09,
    "tracks": 61
   },
   "en_penitent:attack_lash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 46.97,
-   "worst_speed": 56.54,
-   "worst_rot": 3667.8,
+   "worst": 68.19,
+   "worst_speed": 68.19,
+   "worst_rot": 6463.09,
    "tracks": 61
   },
   "en_penitent:cower->idle": {
@@ -1199,13 +1190,22 @@
    "tracks": 44
   },
   "en_penitent:idle->attack_club_down": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 23.06,
-   "worst_speed": 23.06,
-   "worst_rot": 1566.78,
-   "tracks": 52
+   "worst": 18.08,
+   "worst_speed": 18.08,
+   "worst_rot": 0.0,
+   "tracks": 50
+  },
+  "en_penitent:idle->attack_lash": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "037_index_03_r",
+   "kind": "speed",
+   "worst": 7.9,
+   "worst_speed": 7.9,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_penitent:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1244,22 +1244,31 @@
    "tracks": 62
   },
   "en_revived:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 18.69,
-   "worst_speed": 18.69,
-   "worst_rot": 1533.54,
+   "worst": 73.97,
+   "worst_speed": 73.97,
+   "worst_rot": 6941.1,
    "tracks": 58
   },
   "en_revived:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 18.69,
-   "worst_speed": 18.69,
-   "worst_rot": 1533.54,
+   "worst": 73.97,
+   "worst_speed": 73.97,
+   "worst_rot": 6941.1,
    "tracks": 58
+  },
+  "en_revived:idle->attack_rake": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "038_index_04_leaf_r",
+   "kind": "speed",
+   "worst": 40.16,
+   "worst_speed": 40.16,
+   "worst_rot": 3849.26,
+   "tracks": 35
   },
   "en_revived:idle->knockdown": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -1280,29 +1289,29 @@
    "tracks": 64
   },
   "en_shade:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "061_calf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "062_foot_r",
    "kind": "speed",
-   "worst": 41.63,
-   "worst_speed": 51.33,
-   "worst_rot": 4454.8,
-   "tracks": 60
+   "worst": 31.99,
+   "worst_speed": 31.99,
+   "worst_rot": 3702.9,
+   "tracks": 61
   },
   "en_shade:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "061_calf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "062_foot_r",
    "kind": "speed",
-   "worst": 41.63,
-   "worst_speed": 51.33,
-   "worst_rot": 4454.8,
-   "tracks": 60
+   "worst": 31.99,
+   "worst_speed": 31.99,
+   "worst_rot": 3702.9,
+   "tracks": 61
   },
   "en_shade:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 12.07,
-   "worst_speed": 12.07,
+   "worst": 9.53,
+   "worst_speed": 9.53,
    "worst_rot": 0.0,
    "tracks": 58
   },
@@ -1388,40 +1397,49 @@
    "tracks": 14
   },
   "en_sister:attack_claw->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.76,
-   "worst_speed": 54.76,
-   "worst_rot": 7117.47,
-   "tracks": 52
+   "worst": 91.86,
+   "worst_speed": 91.86,
+   "worst_rot": 10602.87,
+   "tracks": 64
   },
   "en_sister:attack_claw->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.76,
-   "worst_speed": 54.76,
-   "worst_rot": 7117.47,
-   "tracks": 52
+   "worst": 91.86,
+   "worst_speed": 91.86,
+   "worst_rot": 10602.87,
+   "tracks": 64
   },
   "en_sister:attack_rend->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
-   "worst_rot": 5067.19,
-   "tracks": 50
+   "worst": 65.12,
+   "worst_speed": 65.12,
+   "worst_rot": 10044.46,
+   "tracks": 64
+  },
+  "en_sister:attack_rend->idle": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "035_index_01_r",
+   "kind": "speed",
+   "worst": 32.91,
+   "worst_speed": 32.91,
+   "worst_rot": 2539.37,
+   "tracks": 51
   },
   "en_sister:attack_rend->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
-   "worst_rot": 5067.19,
-   "tracks": 50
+   "worst": 65.12,
+   "worst_speed": 65.12,
+   "worst_rot": 10044.46,
+   "tracks": 64
   },
   "en_sister:block->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1442,13 +1460,22 @@
    "tracks": 45
   },
   "en_sister:idle->attack_claw": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "013_index_03_l",
    "kind": "speed",
-   "worst": 10.27,
-   "worst_speed": 10.27,
-   "worst_rot": 0.0,
-   "tracks": 21
+   "worst": 67.83,
+   "worst_speed": 67.83,
+   "worst_rot": 10606.14,
+   "tracks": 64
+  },
+  "en_sister:idle->attack_rend": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "035_index_01_r",
+   "kind": "speed",
+   "worst": 32.91,
+   "worst_speed": 32.91,
+   "worst_rot": 9576.88,
+   "tracks": 64
   },
   "en_sister:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1487,21 +1514,21 @@
    "tracks": 63
   },
   "en_straw_man:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "037_index_03_r",
    "kind": "speed",
-   "worst": 63.47,
-   "worst_speed": 71.4,
-   "worst_rot": 10976.76,
+   "worst": 69.96,
+   "worst_speed": 69.96,
+   "worst_rot": 10226.7,
    "tracks": 64
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "037_index_03_r",
    "kind": "speed",
-   "worst": 63.47,
-   "worst_speed": 71.4,
-   "worst_rot": 10976.76,
+   "worst": 69.96,
+   "worst_speed": 69.96,
+   "worst_rot": 10226.7,
    "tracks": 64
   },
   "en_straw_man:cower->idle": {
@@ -1514,12 +1541,12 @@
    "tracks": 46
   },
   "en_straw_man:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "050_ring_04_leaf_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "006_Head",
    "kind": "speed",
-   "worst": 65.46,
-   "worst_speed": 65.46,
-   "worst_rot": 7930.89,
+   "worst": 29.95,
+   "worst_speed": 29.95,
+   "worst_rot": 7798.78,
    "tracks": 64
   },
   "en_straw_man:idle->cower": {
@@ -1604,21 +1631,21 @@
    "tracks": 8
   },
   "en_struck:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 49.69,
-   "worst_speed": 62.27,
-   "worst_rot": 6277.86,
+   "worst": 59.56,
+   "worst_speed": 59.56,
+   "worst_rot": 5787.87,
    "tracks": 64
   },
   "en_struck:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "038_index_04_leaf_r",
    "kind": "speed",
-   "worst": 49.69,
-   "worst_speed": 62.27,
-   "worst_rot": 6277.86,
+   "worst": 59.56,
+   "worst_speed": 59.56,
+   "worst_rot": 5787.87,
    "tracks": 64
   },
   "en_struck:idle->flinch": {
@@ -1667,21 +1694,21 @@
    "tracks": 62
   },
   "en_thrall:attack_grasp->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 37.55,
-   "worst_speed": 37.55,
-   "worst_rot": 4061.18,
+   "worst": 53.38,
+   "worst_speed": 53.38,
+   "worst_rot": 10384.53,
    "tracks": 64
   },
   "en_thrall:attack_grasp->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 37.55,
-   "worst_speed": 37.55,
-   "worst_rot": 4061.18,
+   "worst": 53.38,
+   "worst_speed": 53.38,
+   "worst_rot": 10384.53,
    "tracks": 64
   },
   "en_thrall:cower->idle": {
@@ -1692,6 +1719,15 @@
    "worst_speed": 13.13,
    "worst_rot": 1654.38,
    "tracks": 44
+  },
+  "en_thrall:idle->attack_grasp": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
+   "track": "013_index_03_l",
+   "kind": "speed",
+   "worst": 41.93,
+   "worst_speed": 41.93,
+   "worst_rot": 6288.31,
+   "tracks": 64
   },
   "en_thrall:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1748,49 +1784,40 @@
    "tracks": 62
   },
   "en_villager:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_villager:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
-   "worst_rot": 0.0,
-   "tracks": 4
+   "worst": 58.45,
+   "worst_speed": 58.45,
+   "worst_rot": 9211.42,
+   "tracks": 64
   },
   "en_villager:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 58.45,
+   "worst_speed": 58.45,
+   "worst_rot": 9211.42,
+   "tracks": 64
   },
   "en_villager:attack_thrust->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 31.61,
-   "worst_speed": 38.14,
-   "worst_rot": 10539.81,
-   "tracks": 60
+   "worst": 27.35,
+   "worst_speed": 27.35,
+   "worst_rot": 9205.27,
+   "tracks": 59
   },
   "en_villager:attack_thrust->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 31.61,
-   "worst_speed": 38.14,
-   "worst_rot": 10539.81,
-   "tracks": 60
+   "worst": 27.35,
+   "worst_speed": 27.35,
+   "worst_rot": 9205.27,
+   "tracks": 59
   },
   "en_villager:cower->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1802,21 +1829,21 @@
    "tracks": 46
   },
   "en_villager:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "006_Head",
    "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
+   "worst": 25.2,
+   "worst_speed": 25.2,
+   "worst_rot": 8538.67,
+   "tracks": 57
   },
   "en_villager:idle->attack_thrust": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "022_pinky_04_leaf_l",
    "kind": "speed",
-   "worst": 17.48,
+   "worst": 22.1,
    "worst_speed": 22.1,
-   "worst_rot": 10010.14,
+   "worst_rot": 9692.75,
    "tracks": 53
   },
   "en_villager:idle->cower": {
@@ -1910,75 +1937,57 @@
    "tracks": 3
   },
   "en_watchman:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
+   "worst": 67.02,
+   "worst_speed": 67.02,
+   "worst_rot": 10895.85,
    "tracks": 64
   },
   "en_watchman:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
+   "worst": 67.02,
+   "worst_speed": 67.02,
+   "worst_rot": 10895.85,
    "tracks": 64
   },
   "en_watchman:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_watchman:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
-   "worst_rot": 0.0,
-   "tracks": 4
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_watchman:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_watchman:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
+   "worst": 61.53,
+   "worst_speed": 61.53,
+   "worst_rot": 10795.81,
    "tracks": 64
   },
-  "en_watchman:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.67,
-   "worst_speed": 14.32,
-   "worst_rot": 1640.6,
-   "tracks": 27
-  },
   "en_watchman:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
+   "worst": 61.53,
+   "worst_speed": 61.53,
+   "worst_rot": 10795.81,
    "tracks": 64
   },
   "en_watchman:cower->idle": {
@@ -1991,31 +2000,31 @@
    "tracks": 46
   },
   "en_watchman:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
    "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10617.77,
-   "tracks": 58
+   "worst": 31.03,
+   "worst_speed": 31.03,
+   "worst_rot": 10598.22,
+   "tracks": 61
   },
   "en_watchman:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "022_pinky_04_leaf_l",
    "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
+   "worst": 22.1,
+   "worst_speed": 22.1,
+   "worst_rot": 9692.75,
+   "tracks": 53
   },
   "en_watchman:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 29.55,
+   "worst_speed": 29.55,
+   "worst_rot": 10598.22,
+   "tracks": 58
   },
   "en_watchman:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2108,21 +2117,21 @@
    "tracks": 3
   },
   "en_wolf_timber:attack_wolf_bite->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "037_Ear4.R",
    "kind": "speed",
-   "worst": 28.22,
-   "worst_speed": 28.22,
-   "worst_rot": 3352.72,
+   "worst": 22.27,
+   "worst_speed": 22.27,
+   "worst_rot": 2722.09,
    "tracks": 45
   },
   "en_wolf_timber:attack_wolf_bite->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
    "track": "037_Ear4.R",
    "kind": "speed",
-   "worst": 28.22,
-   "worst_speed": 28.22,
-   "worst_rot": 3352.72,
+   "worst": 22.27,
+   "worst_speed": 22.27,
+   "worst_rot": 2722.09,
    "tracks": 45
   },
   "en_wolf_timber:idle->flinch": {
@@ -2180,75 +2189,57 @@
    "tracks": 7
   },
   "en_zealot:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
+   "worst": 67.02,
+   "worst_speed": 67.02,
+   "worst_rot": 10895.85,
    "tracks": 64
   },
   "en_zealot:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 57.21,
-   "worst_speed": 61.81,
-   "worst_rot": 10852.25,
+   "worst": 67.02,
+   "worst_speed": 67.02,
+   "worst_rot": 10895.85,
    "tracks": 64
   },
   "en_zealot:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
-  },
-  "en_zealot:attack_punch->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "024_ring_02_l",
-   "kind": "speed",
-   "worst": 6.1,
-   "worst_speed": 6.1,
-   "worst_rot": 0.0,
-   "tracks": 4
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_zealot:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "014_index_04_leaf_l",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 27.58,
+   "worst_speed": 27.58,
+   "worst_rot": 9467.15,
+   "tracks": 60
   },
   "en_zealot:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 62.26,
+   "worst_speed": 62.26,
+   "worst_rot": 11076.94,
    "tracks": 64
   },
-  "en_zealot:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
-  },
   "en_zealot:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 62.26,
+   "worst_speed": 62.26,
+   "worst_rot": 11076.94,
    "tracks": 64
   },
   "en_zealot:cower->idle": {
@@ -2261,31 +2252,31 @@
    "tracks": 46
   },
   "en_zealot:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
    "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 24.66,
-   "worst_rot": 10617.77,
-   "tracks": 58
+   "worst": 31.03,
+   "worst_speed": 31.03,
+   "worst_rot": 10598.22,
+   "tracks": 61
   },
   "en_zealot:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "019_pinky_01_l",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "022_pinky_04_leaf_l",
    "kind": "speed",
-   "worst": 45.53,
-   "worst_speed": 45.53,
-   "worst_rot": 8592.99,
-   "tracks": 49
+   "worst": 22.1,
+   "worst_speed": 22.1,
+   "worst_rot": 9692.75,
+   "tracks": 53
   },
   "en_zealot:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+   "track": "035_index_01_r",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 30.4,
+   "worst_speed": 30.4,
+   "worst_rot": 10598.22,
+   "tracks": 59
   },
   "en_zealot:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
