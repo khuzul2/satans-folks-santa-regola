@@ -696,13 +696,19 @@ func engage_range_m(atk: AttackDef) -> float:
 	return maxf(own, _held_off_m + archetype.held_reach_slack_m) if _held_off_m > 0.0 else own
 
 
+## In a blow (the arms are thrown at the player): only then is the mesh held off the camera. Walking in, or standing, the body comes as near as the
+## standoff and no nearer, so a short blade still reaches it.
+func _swinging() -> bool:
+	return brain != null and (brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE or brain.state == Brain.S.RECOVER)
+
+
 func _on_pose_applied() -> void:
 	_keep_standoff(get_process_delta_time())
 
 
 ## P3-Q: the body never fills the camera. Two rules, both answered by carrying it back out along the line between the player and it, at
 ## STANDOFF_PUSH_MPS, stopping at walls (a lunge ends against them, nothing teleports): the centres stay `standoff_m` apart, and no part of
-## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera. What moves toward the player at that moment is cancelled.
+## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What moves toward the player is cancelled.
 ## Runs after every physics move and after every pose the animation applies, so a swing is cleared in the frame it is drawn.
 func _keep_standoff(delta: float) -> void:
 	if body != Body.LIVE:
@@ -717,7 +723,7 @@ func _keep_standoff(delta: float) -> void:
 	away.y = 0.0
 	var d: float = away.length()
 	var need: float = archetype.standoff_m - d
-	if skeleton != null and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
+	if skeleton != null and _swinging() and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
 		need = maxf(need, short / maxf(_gap_flat, MIN_GAP_FLAT))      # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:

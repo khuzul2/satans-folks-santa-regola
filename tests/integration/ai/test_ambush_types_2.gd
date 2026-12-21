@@ -51,7 +51,7 @@ func test_every_new_type_has_a_tell_a_visual_twin_its_bodies_and_a_name() -> voi
 		assert_eq(d.spawned_elites, d.elites_planned)
 		match type_id:
 			WaveDirector.TYPE_STRAW:
-				assert_true(d.spawned_fodder >= 6 and d.spawned_fodder <= 8, "6 to 8 straw men (%d)" % d.spawned_fodder)
+				assert_true(d.spawned_fodder >= 10 and d.spawned_fodder <= 13, "10 to 13 straw men (%d)" % d.spawned_fodder)
 				assert_eq(d.spawned_elites, 0)
 			WaveDirector.TYPE_PENITENTS:
 				assert_true(d.spawned_fodder >= 6 and d.spawned_fodder <= 10, "6 to 10 penitents (%d)" % d.spawned_fodder)
@@ -95,6 +95,44 @@ func test_a_straw_man_stands_still_in_view_and_walks_when_nobody_looks() -> void
 	await frames(120)
 	assert_false((s.brain as StrawBrain).seen)
 	assert_true(s.global_position.distance_to(from) > 1.5, "it comes on when unseen (%.2f m)" % s.global_position.distance_to(from))
+
+
+func test_a_straw_man_held_still_springs_when_the_eye_leaves_it_and_its_first_blow_stings_twice() -> void:
+	await make_world(73)
+	_dark_lamps()
+	var s: CombatActor = spawn(&"en_straw_man", Vector3(1.0, 0.05, -6.5), true)
+	var b: StrawBrain = s.brain as StrawBrain
+	player.set_look(0.0, 0.0)              # held: the player looks at it
+	await frames(90)
+	assert_true(b.seen and b.frozen_total_s > b._tuning.straw_pounce_min_held_s, "held still")
+	assert_eq(b.pounces, 0)
+	var from: Vector3 = s.global_position
+	player.set_look(PI, 0.0)               # the player turns his back: it is let go
+	await frames(25)
+	assert_eq(b.pounces, 1, "it pounced when the eye left it")
+	var sprang: float = s.global_position.distance_to(from)
+	assert_true(sprang > 2.0, "in under half a second it covered %.2f m (a walk would be %.2f)" % [sprang, s.archetype.run_speed * 25.0 / 60.0])
+	assert_eq(b.attack.id if b.attack != null else &"", &"pounce", "the blow it sprang for is the pounce")
+	var pounce: AttackDef = null
+	for a: AttackDef in s.archetype.attacks:
+		if a.id == &"pounce":
+			pounce = a
+	assert_not_null(pounce)
+	assert_eq(pounce.severity, 2, "it stings for two wound points")
+
+
+func test_a_glance_that_never_held_a_straw_man_gives_it_no_pounce() -> void:
+	await make_world(74)
+	_dark_lamps()
+	var s: CombatActor = spawn(&"en_straw_man", Vector3(1.0, 0.05, -6.5), true)
+	var b: StrawBrain = s.brain as StrawBrain
+	player.set_look(PI, 0.0)
+	await frames(30)
+	player.set_look(0.0, 0.0)              # a glance of a few frames
+	await frames(15)
+	player.set_look(PI, 0.0)
+	await frames(30)
+	assert_eq(b.pounces, 0, "held for less than the minimum: no pounce")
 
 
 func test_a_wall_hides_a_straw_man_from_the_player() -> void:
