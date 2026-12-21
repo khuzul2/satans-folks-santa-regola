@@ -1780,7 +1780,7 @@
    "kind": "speed",
    "worst": 59.49,
    "worst_speed": 59.49,
-   "worst_rot": 7189.02,
+   "worst_rot": 9050.58,
    "tracks": 3
   },
   "player:wpn_bow:draw_release": {
@@ -1896,8 +1896,8 @@
    "track": "hand_r",
    "kind": "speed",
    "worst": 29.04,
-   "worst_speed": 29.04,
-   "worst_rot": 3925.24,
+   "worst_speed": 27.69,
+   "worst_rot": 4933.49,
    "tracks": 4
   },
   "player:wpn_knife:heavy": {
@@ -1905,8 +1905,8 @@
    "track": "hand_r",
    "kind": "speed",
    "worst": 25.17,
-   "worst_speed": 25.17,
-   "worst_rot": 2908.47,
+   "worst_speed": 23.41,
+   "worst_rot": 3775.46,
    "tracks": 9
   },
   "player:wpn_knife:light_1": {
@@ -1914,8 +1914,8 @@
    "track": "hand_r",
    "kind": "speed",
    "worst": 33.65,
-   "worst_speed": 33.65,
-   "worst_rot": 4310.17,
+   "worst_speed": 32.35,
+   "worst_rot": 5167.03,
    "tracks": 4
   },
   "player:wpn_knife:recover->block": {
