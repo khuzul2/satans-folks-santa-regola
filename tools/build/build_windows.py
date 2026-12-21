@@ -45,7 +45,7 @@ def main() -> None:
     run([godot, "--headless", "--path", str(ROOT), "--script", "res://tools/build/pack_world_data.gd", "--", str(OUT / "world_data.pck")])
     if a.smoke:
         log = OUT / "smoke.log"
-        argv = [str(EXE), "--log-file", str(log)]
+        argv = [str(EXE), "--log-file", str(log), "--audio-driver", "Dummy"]  # smoke runs are silent
         if not a.visible:
             argv[1:1] = ["--position", gd.BACKGROUND_POS]
             argv += ["--", gd.BACKGROUND_ARG]
