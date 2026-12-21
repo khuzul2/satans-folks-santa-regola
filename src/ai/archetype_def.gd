@@ -59,8 +59,9 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var eye_height: float = 1.6
 @export var body_radius: float = 0.32
 @export var standoff_m: float = 0.62                 ## P3-Q: nearest this body's centre comes to the player's (a lunge, a push, a crowd never carry it nearer)
+@export_range(0.0, 1.0) var clear_from_windup: float = 0.0     ## P3-Q: the share of the wind-up after which the mesh is held off the camera (the arm is raised and aimed late)
 @export var held_reach_slack_m: float = 0.15         ## P3-Q: a body the clearance holds out at some distance may begin and land its blow from that far (plus this)
-@export var camera_clear_m: float = 0.5             ## P3-Q: no vertex of the body comes nearer than this to the player's camera (via the joints and the reach of the mesh round them)
+@export var camera_clear_m: float = 0.5            ## P3-Q: no vertex of the body comes nearer than this to the player's camera (via the joints and the reach of the mesh round them)
 @export var body_height: float = 1.8
 @export var cue_pain: StringName = &""
 @export var cue_death: StringName = &""

@@ -699,7 +699,11 @@ func engage_range_m(atk: AttackDef) -> float:
 ## In a blow (the arms are thrown at the player): only then is the mesh held off the camera. Walking in, or standing, the body comes as near as the
 ## standoff and no nearer, so a short blade still reaches it.
 func _swinging() -> bool:
-	return brain != null and (brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE)
+	if brain == null:
+		return false
+	if brain.state == Brain.S.ACTIVE:
+		return true
+	return brain.state == Brain.S.WINDUP and brain.state_time >= brain.plan.windup * archetype.clear_from_windup      # the arm is up and aimed only late in the wind-up
 
 
 func _on_pose_applied() -> void:
