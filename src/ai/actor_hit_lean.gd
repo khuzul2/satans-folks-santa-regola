@@ -19,8 +19,8 @@ var _pelvis: int = -1
 var _spines: Array[int] = []
 var _head: Array[int] = []
 var _legs: Dictionary[bool, Array] = {}     # left? -> [thigh, calf]
-var _share_pelvis: float = 0.2
-var _share_spine: float = 0.8
+var _share_pelvis: float = 0.1
+var _share_spine: float = 0.9
 var calf_ratio: float = 1.8
 
 

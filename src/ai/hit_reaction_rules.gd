@@ -35,8 +35,8 @@ static func load_default() -> HitReactionRules:
 @export var buckle_calf_ratio: float = 1.8      # the calf turns this much more than the thigh
 
 @export_group("Lean chain")
-@export var share_pelvis: float = 0.2           # of the lean angle, per bone (pelvis, then spine bones share the rest)
-@export var share_spine: float = 0.8
+@export var share_pelvis: float = 0.1           # of the lean angle, per bone (pelvis, then spine bones share the rest)
+@export var share_spine: float = 0.9
 
 
 ## The (pelvis, spine, head) multipliers of the part hit.
