@@ -260,6 +260,26 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 
 The player's arms are the forearms and hands of the body, on the same skeleton: first cut from the library body, later replaced by the forged one with sleeves and gloves. Each of the four traits has two visible stages on them. **The weapon leads and the arms follow:** each move is a curve of weapon positions and rotations stored in data (architecture.md §6.2), and two-bone IK places the hands on grip markers. This suits agents, because a swing is tuned by changing numbers and looking at a filmstrip, not by hand-animating.
 
+### 5.6 Motion ◆
+
+How everything that moves should move: the twelve principles of animation (Thomas and Johnston, *The Illusion of Life*), adapted to a real-time first-person game. Plan and research: the human's doc "Animation principles for Satan's Folks" (2026-12-20). **Control wins:** when a principle and responsiveness conflict, responsiveness wins for the player and readability wins for enemies. Numbers live in `content/moves/motion_rules.tres`; `python tools/gd.py check` enforces the ones marked ✓ (architecture.md §6.5). A reviewed exception is one line with a reason in `tools/validate/content_waivers.json`.
+
+| Principle | Rule |
+|---|---|
+| Anticipation | **Player:** a light attack reaches its active window ≤ 250 ms after input, blend included ✓; a heavy ≤ 400 ms after its hold ✓. Anticipation lives in the heavy's hold, the guard pose and a pull-back inside the windup, never in a longer windup. **Enemies:** windup ≥ 0.5 s (ambush fodder ≥ 0.45 s) ✓, with a start cue or a tell ✓, and the weapon hand moving ≥ 25 cm during it ✓ |
+| Slow in and slow out | Timing curves run from 0 to 1 and never go backwards; no flat stretch over 60 ms outside a tagged hold ✓. Player strikes leave the windup fast and ease into the recovery; enemies ease into the top of the windup (the readable hold) and strike fast. Every blend of a visible pose eases (spring or smoothstep), never linear |
+| Timing | One source: `MoveDef` and `AttackDef` drive both the rules and the look. The weapon tip is fastest inside the active window ✓. Heavier weapons take longer; hit-stop, camera kick and recoil scale with damage |
+| Arcs | A swing's tip path bows ≥ 15 % of its chord ✓. Thrusts (knife stab, pitchfork) are straight on purpose and tagged `thrust` |
+| Follow-through and overlap | Recovery, recoil spring and sway lag carry the weight. Camera kick, weapon recoil and off hand peak 1–3 frames apart, not on one frame. Follow-through never locks control: any recovery cancels into block or dodge (game-design.md §8.1). Nothing is fully still: breathing stays on |
+| Fluidity | No pops: every transition, sampled at 60 Hz, keeps weapon, hands and bones within the per-frame speed jump of `motion_rules.tres` ✓. A chain move ends within 5 cm and 10° of the guard or the next move's start ✓ |
+| Secondary action | Additive layers only: breathing, winded heave, hand tremor by wound tier, Ire tremble, lantern swing, NPC fidgets. All are muted during the active window |
+| Exaggeration | Grounded for the player and ordinary fights. Exaggerate the **enemy's reaction** (direction-matched stagger, ragdoll, blood, hit-stop), never the player's own body. Ire is the one licensed exception. Squash and stretch only as camera compression, smear on heavy and Ire swings, and in-character monsters |
+| Staging | The viewmodel frames the centre of the screen and never covers it during the active window. Camera rotation only when the player cannot aim anyway (melee, reload, sprint, a heavy hit), and every camera effect scales with its setting ✓ |
+| Solid posing | Hands on grips, no weapon through an arm, no hand through a hand: first-person moves are also captured from the side. No "twins": two actors of one archetype never play one clip within 0.1 s of the same phase ✓ |
+| Appeal | The hands and the weapon are the player's character (traits on the arms, §5.5); enemy silhouettes and telegraphs stay readable in the dark at 10–20 m |
+
+**Evidence:** every motion task delivers `move_strip` or `filmstrip` captures with the weapon tip onion-skinned (dots per frame show spacing and arcs), next to the previous version (§13).
+
 ## 6. Creatures
 
 Each creature below has a scripted recipe as its fallback. For those named in §4.6, also make one Tripo version once the budget is open, and take the better one to the taste gate.
