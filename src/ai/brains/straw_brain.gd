@@ -51,7 +51,10 @@ func _freeze(delta: float) -> void:
 	frozen_total_s += delta
 	_was_frozen = true
 	if actor.animator != null and actor.animator.speed != 0.0:
-		actor.animator.play(actor.animator.current if actor.animator.current != &"" else &"idle", 0.0)
+		var held: StringName = actor.animator.current
+		if held == &"":
+			held = actor.archetype.clips[&"idle"] if actor.archetype.clips.has(&"idle") else &"idle"     # P3-J: the logical "idle" is not a clip name since the own clip sets
+		actor.animator.play(held, 0.0)
 
 
 ## Inside the view of the player (`straw_seen_half_deg` off the line of sight), in range, with no wall between.

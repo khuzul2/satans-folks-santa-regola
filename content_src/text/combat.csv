@@ -46,11 +46,6 @@ SUB_HORN_OPEN,"[a hunting horn, far off]"
 SUB_HORN_CLOSE,[torches moving through the trees]
 SUB_BELL_OPEN,[a bell tolls by itself]
 SUB_BELL_CLOSE,[spades; the earth breaking]
-EN_STRAW_MAN_NAME,Straw man
-EN_PENITENT_NAME,Penitent
-EN_CROSS_BEARER_NAME,Cross-bearer
-EN_SISTER_NAME,Sister
-EN_THRALL_NAME,Thrall
 EN_ZEALOT_NAME,Zealot
 FIGHT_AMBUSH_STRAW,The Straw Men
 FIGHT_AMBUSH_PENITENTS,The Penitents

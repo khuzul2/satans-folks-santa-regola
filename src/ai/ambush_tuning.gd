@@ -105,6 +105,7 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var mob_break_flee: bool = true               # the zealot downed: the mob flees
 @export var sister_lullaby_every_s: float = 7.0       # the lullaby while the sisters live
 @export var sister_lullaby_rise_db: float = 3.0       # each blow out of order makes it louder by this much...
+@export var sister_lullaby_rise_gap_s: float = 0.8      # P3-J: blows out of order within this time raise it once (one swing, two bodies)
 @export var sister_lullaby_max_db: float = 9.0        # ...up to this
 @export var sister_triangle_m: float = 8.0            # the three lights stand this far from the player
 @export var sister_light_next: float = 2.6            # the light of the sister who must die next (the others burn at 0.6)

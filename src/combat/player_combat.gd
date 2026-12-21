@@ -633,7 +633,10 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var key: int = recv.get_instance_id()
 	if _hit_targets.has(key):
 		return
-	if recv.has_method(&"is_fodder") and recv.call(&"is_fodder") == true:
+	var warded: bool = recv.has_method(&"is_warded") and recv.call(&"is_warded") == true     # P3-J: a warded body takes no part in the swing's count
+	if warded:
+		pass
+	elif recv.has_method(&"is_fodder") and recv.call(&"is_fodder") == true:
 		if _fodder_hits >= _fodder_cap():
 			return
 		_fodder_hits += 1
@@ -668,6 +671,9 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if result.outcome == Enums.HitOutcome.HIT and result.stagger_s > 0.0:
 		result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)   # before the blow lands: the target takes it
 	recv.call(&"apply_hit", info, result)
+	if warded:
+		Audio.combat_ping()                          # P3-J: it did nothing: no hit-stop, no knock-back, no flinch, no hit count
+		return
 	hits_this_move += 1
 	last_hit_at_s = _press_age
 	match result.outcome:

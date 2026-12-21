@@ -311,6 +311,7 @@ func _physics_process(delta: float) -> void:
 			_tick_bursts()
 			controller.tick(delta)
 			_sample()
+			_rescue_stranded(delta)    # P3-J: bodies shut in the nook also count while a backlog waits for room (alive_max), or the wave never ends
 		Phase.FIGHT:
 			fight_time_s += delta
 			controller.tick(delta)

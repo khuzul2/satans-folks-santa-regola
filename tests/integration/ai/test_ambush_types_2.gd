@@ -79,7 +79,7 @@ func test_every_new_type_has_a_tell_a_visual_twin_its_bodies_and_a_name() -> voi
 func test_a_straw_man_stands_still_in_view_and_walks_when_nobody_looks() -> void:
 	await make_world(72)
 	_dark_lamps()
-	var s: CombatActor = spawn(&"en_straw_man", Vector3(0.0, 0.05, -6.0), true)
+	var s: CombatActor = spawn(&"en_straw_man", Vector3(1.5, 0.05, -8.0), true)   # P3-J: not in the line of the training post at z = -6
 	assert_true(s.is_fodder())
 	player.set_look(0.0, 0.0)              # the player looks down -Z, at it
 	await frames(5)
@@ -100,7 +100,7 @@ func test_a_straw_man_stands_still_in_view_and_walks_when_nobody_looks() -> void
 func test_a_wall_hides_a_straw_man_from_the_player() -> void:
 	await make_world(73)
 	_dark_lamps()
-	var s: CombatActor = spawn(&"en_straw_man", Vector3(0.0, 0.05, -6.0), true)
+	var s: CombatActor = spawn(&"en_straw_man", Vector3(1.5, 0.05, -8.0), true)   # P3-J: not in the line of the training post at z = -6
 	player.set_look(0.0, 0.0)
 	await frames(5)
 	assert_true((s.brain as StrawBrain).seen, "in plain sight")
@@ -322,6 +322,10 @@ func test_the_sisters_stand_in_the_triangle_and_die_only_in_order() -> void:
 	await frames(2)
 	assert_almost(second.health, health, 0.001, "a blow out of order does nothing")
 	assert_eq(c.denied, 1)
+	assert_true(second.is_warded() and not first.is_warded(), "P3-J: only the sisters out of order are warded (a swing passes on, no knock-back)")
+	blow(c.order[2], hit_info(30.0, 10.0, Enums.BodyPart.TORSO))
+	assert_eq(c.denied, 2, "every blow out of order is denied...")
+	assert_almost(c.lullaby_db, 3.0, 0.001, "...but one swing raises the lullaby once (P3-J)")
 	assert_true(c.lullaby_db > 0.0, "and the lullaby rises")
 	assert_true(d.subtitle_log.has(&"SUB_LULLABY_RISES"))
 	var before: float = first.health
