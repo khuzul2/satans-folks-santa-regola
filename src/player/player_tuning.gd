@@ -102,7 +102,7 @@ extends Resource
 @export var lantern_pendulum_damping: float = 0.16  # damping ratio
 @export var lantern_pendulum_gain: float = 0.35     # radians per second of swing per m/s^2 of body acceleration
 @export var lantern_energy: float = 6.0          # the held light must read on a dark road; the forged scene's 1.0 is for display
-@export var hand_fill_energy: float = 2.4        # the flame as the arms see it: capped, so that a hand a few centimetres from it does not blow out
+@export var hand_fill_energy: float = 1.1        # the flame as the arms see it: capped, so that a hand a few centimetres from it does not blow out
 @export var lantern_range: float = 10.0          # m; useful reach on the road at 20:00 is about 8 m
 @export var lantern_scale: float = 0.72          # viewmodel size against the forged mesh (0.33 m)
 @export var lantern_raised_pos: Vector3 = Vector3(-0.34, -0.22, -0.56)   # hangs low on the left of the view (game-design.md 8.4: the left hand)

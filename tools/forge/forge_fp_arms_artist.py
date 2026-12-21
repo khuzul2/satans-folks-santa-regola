@@ -234,6 +234,36 @@ def build_armature(src: dict, sides: dict[str, Side]) -> bpy.types.Object:
     return arm
 
 
+SMOOTH_FACTOR = 0.6               # P3-S: the artist's finger joints are near-hard weights (one bone per segment): at a curl of several radians they fold like
+SMOOTH_PASSES = 6                 # cracked plates. A light smoothing of the finger groups only (not the palm, wrist or forearm) rounds the knuckles.
+
+
+def smooth_finger_weights(src: dict) -> list[dict[str, float]]:
+    """Returns the source weights with the finger groups smoothed over the mesh edges (the palm, wrist and forearm groups are untouched)."""
+    n = len(src["weights"])
+    nb: list[set[int]] = [set() for _ in range(n)]
+    for f in src["faces"]:
+        for i in range(len(f)):
+            nb[f[i]].add(f[(i + 1) % len(f)])
+            nb[f[i]].add(f[i - 1])
+    wts = [dict(w) for w in src["weights"]]
+    fingers = sorted({g for w in wts for g in w if g[2:].startswith(("thumb", "point", "middle", "ring", "pink"))})
+    for _ in range(SMOOTH_PASSES):
+        cur = [dict(w) for w in wts]
+        for v in range(n):
+            if not nb[v]:
+                continue
+            for g in fingers:
+                mean = sum(cur[u].get(g, 0.0) for u in nb[v]) / len(nb[v])
+                val = cur[v].get(g, 0.0) * (1.0 - SMOOTH_FACTOR) + mean * SMOOTH_FACTOR
+                if val > 1e-4:
+                    wts[v][g] = val
+                else:
+                    wts[v].pop(g, None)
+    fc.log(f"smoothed finger weights: {SMOOTH_FACTOR} x {SMOOTH_PASSES}")
+    return wts
+
+
 def make_mesh(src: dict, co: np.ndarray, arm: bpy.types.Object) -> bpy.types.Object:
     me = bpy.data.meshes.new("FPArms")
     me.from_pydata([tuple(c) for c in co], [], src["faces"])
@@ -251,12 +281,12 @@ def make_mesh(src: dict, co: np.ndarray, arm: bpy.types.Object) -> bpy.types.Obj
     bpy.context.scene.collection.objects.link(obj)
     groups: dict[str, bpy.types.VertexGroup] = {}
     dropped = 0
-    for vi, w in enumerate(src["weights"]):
+    for vi, w in enumerate(smooth_finger_weights(src)):
         for g, val in w.items():
             nn = new_name(g)
-            if nn is None:
+            if nn is None:                                  # the artist's tip joint (4) has no bone in the game: its weight rides on joint 3
+                nn = new_name(g[:-1] + "3")
                 dropped += 1
-                continue
             if nn not in groups:
                 groups[nn] = obj.vertex_groups.new(name=nn)
             groups[nn].add([vi], val, "ADD")
@@ -299,7 +329,7 @@ def forge_textures(src: dict) -> dict:
         for j in range(1, len(f) - 1):
             tris.append([uvs[0], uvs[j], uvs[j + 1]])
             labs.append(lab)
-    labels = grade.fill_gaps(grade.rasterise_labels(size, np.array(tris), np.array(labs)), 10)
+    labels = grade.fill_gaps(grade.rasterise_labels(size, np.array(tris), np.array(labs)), 160)
     graded, stats = grade.grade_albedo(colour, labels)
     OUT.mkdir(parents=True, exist_ok=True)
     write_png(OUT / "fp_skin_albedo.png", shrink(graded, ALBEDO_SIZE))

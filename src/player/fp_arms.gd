@@ -10,7 +10,7 @@ extends Node3D
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-const FINGER_WEIGHT: Array[float] = [0.26, 0.40, 0.34]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
+const FINGER_WEIGHT: Array[float] = [0.31, 0.38, 0.31]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
 const THUMB_WEIGHT: Array[float] = [0.10, 0.42, 0.48]     # the thumb's base joint turns the whole thumb: most of the curl is in its two joints, so that the tip wraps and does not stand up
 ## A little fan and a little difference in curl between the fingers: parallel, equally curled fingers read as a mannequin. Index, middle, ring, little.
 const FINGER_SPLAY: Array[float] = [-0.03, 0.0, 0.03, 0.07]       # radians about the palm normal at the knuckle
@@ -44,7 +44,7 @@ class ArmSide:
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
-const SKIN_TINT: Color = Color(0.75, 0.75, 0.75)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
+const SKIN_TINT: Color = Color(0.68, 0.68, 0.68)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim()
