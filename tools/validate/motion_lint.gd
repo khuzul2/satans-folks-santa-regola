@@ -17,6 +17,7 @@ var rules: MotionRules
 var feel: CombatFeel
 var _tops: Dictionary[StringName, float] = {}
 var _humanoid_library: AnimationLibrary
+var _last_hit: float = -1.0                  # hit start (clip seconds) of the clip hand_travel measured last
 
 
 func _init(motion_rules: MotionRules, combat_feel: CombatFeel) -> void:
@@ -226,7 +227,14 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 	# the tell: the attack's own start cue, or the archetype's attack cue the brain falls back to (Brain._begin_windup)
 	if atk.start_cue == &"" and arch.cue_attack == &"":
 		out.append(finding("attack_cue", id, "%s has no start_cue (and the archetype has no cue_attack): nothing tells the player the blow is coming" % id))
+	_last_hit = -1.0
 	var travel: float = hand_travel(arch, atk)
+	# the clip is played at hit/windup_s (Brain._plan clamps that speed to 0.2..2.5): when the clamp bites, the blow lands off windup_s
+	if _last_hit > 0.0 and atk.windup_s > 0.0:
+		var speed: float = clampf(_last_hit / maxf(atk.windup_s, 0.05), 0.2, 2.5)
+		var real: float = _last_hit / speed
+		if absf(real - atk.windup_s) > 0.03:
+			out.append(finding("attack_clip_timing", id, "%s clip %s hits at %.2f s of clip; its speed is clamped, so the blow lands %.2f s after the start, not the windup_s %.2f s" % [id, atk.clip, _last_hit, real, atk.windup_s]))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
 		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s hand %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
 	return out
@@ -282,6 +290,7 @@ func _travel(skeleton: Skeleton3D, bone: int, anim: Animation, atk: AttackDef) -
 		hit = anim.get_marker_time(&"hit_start")
 	if hit <= 0.0:
 		hit = anim.length * 0.4                       # Brain._plan's fallback
+	_last_hit = hit
 	var tracks: Dictionary[String, Array] = {}        # bone name -> [position track, rotation track, scale track]
 	for t: int in range(anim.get_track_count()):
 		var kind: int = anim.track_get_type(t)
