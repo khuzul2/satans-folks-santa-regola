@@ -81,7 +81,8 @@ extends Resource
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
-@export var overhand_knuckles: Vector3 = Vector3(-0.25, -0.55, -1.0)   # P3-U: the way the back of the hand faces in the carried pose (camera space, right hand; mirrored for the left): towards the eye, a little up and out
+@export var overhand_knuckles: Vector3 = Vector3(0.25, 0.55, 1.0)   # P3-U: the way the back of the hand faces in the carried pose (camera space, right hand; mirrored for the left): towards the eye, a little up and out
+@export var overhand_flip: bool = true     # P3-U: the thumb towards the butt and the fingers pointing inward, the forearm coming in from outside (the references)
 @export var rest_hand_dir: Vector3 = Vector3(0.25, -0.35, -1.0)   # P3-U: the way the fingers of the empty left hand point (camera space; mirrored for the right)
 @export var rest_hand_roll_deg: float = 0.0       # ... turned about that by this much
 @export var off_item_roll_deg: float = 0.0        # P3-U: the fist on a shield, ward or bandage roll, turned about the handle

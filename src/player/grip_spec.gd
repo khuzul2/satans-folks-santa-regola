@@ -21,6 +21,7 @@ var roll_deg: float = 0.0
 var shift_x: float = 0.0
 var shift_z: float = 0.0
 var axis: int = AXIS_Y
+var auto_flip: bool = false         # set by FpRig: the hand takes the handle with the thumb towards the butt, the fingers pointing inward (CombatFeel.overhand_flip)
 var auto_roll_deg: float = 0.0     # set by FpRig when the weapon is drawn: turns the fist overhand in the carried pose (see overhand_roll); roll_deg comes on top
 
 
@@ -81,8 +82,11 @@ func frame_axis(base: Transform3D, along: int, auto: bool = false) -> Transform3
 		AXIS_X:
 			f = Basis(z, x, y)
 	f = f * Basis(Vector3.UP, deg_to_rad(roll_deg + (auto_roll_deg if auto else 0.0)))
-	return Transform3D(f, base.origin + f * Vector3(shift_x, slide, shift_z))
+	var origin: Vector3 = base.origin + f * Vector3(shift_x, slide, shift_z)
+	if auto and auto_flip:
+		f = f * Basis(Vector3.BACK, PI)          # a half turn about the knuckle direction: Y and X reversed, Z kept
+	return Transform3D(f, origin)
 
 
 func key() -> String:
-	return "%s,%.5f,%.3f,%.5f,%.5f,%d,%.2f" % [pose, slide, roll_deg, shift_x, shift_z, axis, auto_roll_deg]
+	return "%s,%.5f,%.3f,%.5f,%.5f,%d,%.2f,%s" % [pose, slide, roll_deg, shift_x, shift_z, axis, auto_roll_deg, str(auto_flip)]

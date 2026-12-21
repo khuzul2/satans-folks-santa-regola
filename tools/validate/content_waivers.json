@@ -1780,7 +1780,7 @@
    "kind": "speed",
    "worst": 59.49,
    "worst_speed": 59.49,
-   "worst_rot": 6530.89,
+   "worst_rot": 7189.02,
    "tracks": 3
   },
   "player:wpn_bow:draw_release": {
@@ -1915,7 +1915,7 @@
    "kind": "speed",
    "worst": 33.65,
    "worst_speed": 33.65,
-   "worst_rot": 3721.58,
+   "worst_rot": 4310.17,
    "tracks": 4
   },
   "player:wpn_knife:recover->block": {
@@ -1964,13 +1964,13 @@
    "tracks": 7
   },
   "player:wpn_pitchfork:light_1": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "tip",
    "kind": "speed",
    "worst": 88.86,
    "worst_speed": 88.86,
    "worst_rot": 9768.46,
-   "tracks": 6
+   "tracks": 7
   },
   "player:wpn_pitchfork:recover->block": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
@@ -2036,13 +2036,13 @@
    "tracks": 9
   },
   "player:wpn_throwing_knife:throw": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
+   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
    "kind": "rot",
    "worst": 9726.48,
    "worst_speed": 21.45,
    "worst_rot": 9726.48,
-   "tracks": 3
+   "tracks": 4
   }
  },
  "motion_camera": {

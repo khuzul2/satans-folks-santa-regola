@@ -191,8 +191,10 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_grip_main = GripSpec.from_array(w.grip, 0)
 	_grip_off = GripSpec.from_array(w.grip, 1)
 	if _grip_main != null:
+		_grip_main.auto_flip = feel.overhand_flip
 		_grip_main.auto_roll_deg = _grip_main.overhand_roll(idle.basis, feel.overhand_knuckles)
 	if _grip_off != null:
+		_grip_off.auto_flip = feel.overhand_flip
 		_grip_off.auto_roll_deg = _grip_off.overhand_roll(idle.basis, feel.overhand_knuckles * Vector3(-1.0, 1.0, 1.0))
 	anchor.add_child(model)
 	grip_main = model.get_node_or_null("grip_main") as Node3D
@@ -550,7 +552,7 @@ func fit_pose(tf: Transform3D) -> Transform3D:
 	var two: bool = weapon != null and weapon.hands >= 2 and grip_off != null
 	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
 	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
-	var k: float = feel.arms_scale * feel.reach_margin * 0.97
+	var k: float = feel.arms_scale * feel.reach_margin * 0.985
 	var wrist: Vector3 = ar.socket.affine_inverse().origin * feel.arms_scale        # P3-U: it is the wrist the arm has to reach, and the socket puts it behind the grip
 	if _grip_main != null:
 		var g: Transform3D = _grip_main.frame(Transform3D.IDENTITY)                 # ... turned by the weapon's own roll, slide and shift (the frame in the anchor's space)
