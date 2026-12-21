@@ -4,7 +4,8 @@
 
 1. Exports the "Windows Desktop" preset (export_presets.cfg) to builds/windows/SantaRegola.exe + .pck.
 2. Packs the .gdignore'd world data into builds/windows/world_data.pck (mounted by src/autoload/data_pack.gd).
-3. Optionally runs the build for a few seconds and fails on SCRIPT ERROR or push_error lines.
+3. Copies CREDITS.md next to the exe (the CC BY credit of the first-person arms).
+4. Optionally runs the build for a few seconds and fails on SCRIPT ERROR or push_error lines.
    --yard SECONDS runs the build with the user arg `--yard`: it enters the combat yard from the valley, starts the mixed brawl, swings a
    bot for 20 s, returns to the valley and quits by itself (src/meta/yard_smoke.gd); the log must hold `[YARD] smoke_ok` and no errors.
 Needs the Godot 4.7 export templates installed. The engine path is the one tools/gd.py uses.
@@ -14,6 +15,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -43,6 +45,8 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     run([godot, "--headless", "--path", str(ROOT), "--export-release", "Windows Desktop", str(EXE)])
     run([godot, "--headless", "--path", str(ROOT), "--script", "res://tools/build/pack_world_data.gd", "--", str(OUT / "world_data.pck")])
+    shutil.copy2(ROOT / "CREDITS.md", OUT / "CREDITS.md")      # CC BY 4.0 credit for the first-person arms (P3-R): ships next to the exe
+    print("[build] CREDITS.md copied next to the exe")
     if a.smoke:
         log = OUT / "smoke.log"
         argv = [str(EXE), "--log-file", str(log), "--audio-driver", "Dummy"]  # smoke runs are silent

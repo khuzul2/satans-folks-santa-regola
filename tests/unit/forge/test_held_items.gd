@@ -175,31 +175,28 @@ func test_props_stand_on_the_ground() -> void:
 		assert_true(absf(box.position.y) < 0.02, "%s bottom at y=%f" % [id, box.position.y])
 
 
-func test_first_person_arms_keep_the_humanoid_skeleton() -> void:
+## P3-R: the artist's rig, renamed to the bones FpArms reads: two arms of clavicle, upper arm, forearm, hand, three joints per finger and thumb, one
+## shared chest; the fourth finger bones (tips without weights) are gone.
+func test_first_person_arms_have_the_bones_fparms_reads() -> void:
 	var node: Node3D = _spawn(HELD_DIR + "fp_arms.tscn")
 	var skels: Array[Node] = node.find_children("*", "Skeleton3D", true, false)
 	assert_eq(skels.size(), 1, "one skeleton")
 	var sk: Skeleton3D = skels[0] as Skeleton3D
-	assert_eq(sk.get_bone_count(), 65, "65 bones")
-	var lib_scene: PackedScene = load("res://assets/library/quaternius-universal-base-characters/models/characters/quaternius-universal-base-characters/lowpoly_character_quaternius-universal-base-characters_superhero-male-full-body_rigged.glb") as PackedScene
-	var lib: Node3D = lib_scene.instantiate() as Node3D
-	_holder.add_child(lib)
-	var lsk: Skeleton3D = lib.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var a: PackedStringArray = PackedStringArray()
-	var b: PackedStringArray = PackedStringArray()
-	for i: int in range(sk.get_bone_count()):
-		a.append(sk.get_bone_name(i))
-		b.append(lsk.get_bone_name(i))
-	assert_eq(a, b, "bone names and order equal the library body")
-	assert_eq(sk.get_bone_name(0), "root")
-	assert_eq(sk.get_bone_name(6), "Head")
-	assert_true(sk.find_bone("hand_l") >= 0 and sk.find_bone("hand_r") >= 0, "hands")
+	assert_eq(sk.get_bone_count(), 41, "41 bones: a chest and 20 per arm")
+	for side: String in ["_l", "_r"]:
+		for b: String in ["clavicle", "upperarm", "lowerarm", "hand", "palm"]:
+			assert_true(sk.find_bone(b + side) >= 0, b + side)
+		for f: String in ["index", "middle", "ring", "pinky", "thumb"]:
+			for k: int in range(1, 4):
+				assert_true(sk.find_bone("%s_0%d%s" % [f, k, side]) >= 0, "%s_0%d%s" % [f, k, side])
+		assert_eq(sk.get_bone_parent(sk.find_bone("ring_01" + side)), sk.find_bone("hand" + side), "the chains hang on the hand bone")
+		assert_eq(sk.get_bone_parent(sk.find_bone("upperarm" + side)), sk.find_bone("clavicle" + side), "the clavicle is the arm's parent")
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	assert_true(meshes.size() >= 1 and (meshes[0] as MeshInstance3D).skin != null, "skinned mesh")
 
 
-## P2-F: the forearm and hand mesh is within the first-person budget, has a skin and a sleeve surface and its painted skin set, and
-## was forged for the hand_scale the game uses (its hand vertices are pre-divided by it).
+## P2-F, P3-R: the forearm and hand mesh is within the first-person budget, is one surface, has its graded map set and was forged for
+## the hand_scale the game uses (1.0: the hand is built at its final size, nothing is pre-divided).
 func test_first_person_arms_mesh_budget_and_hand_scale() -> void:
 	var rep: Dictionary = _report("res://assets/forged/fp_arms/fp_arms.json")
 	assert_true(int(_num(rep, "triangles")) <= int(_num(rep, "budget_triangles")), "fp_arms within its triangle budget")
@@ -210,4 +207,4 @@ func test_first_person_arms_mesh_budget_and_hand_scale() -> void:
 	var node: Node3D = _spawn(HELD_DIR + "fp_arms.tscn")
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
 	var mi: MeshInstance3D = meshes[0] as MeshInstance3D
-	assert_eq(mi.mesh.get_surface_count(), 2, "skin and sleeve surfaces")
+	assert_eq(mi.mesh.get_surface_count(), 1, "the artist's mesh is one surface")

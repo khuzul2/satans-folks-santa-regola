@@ -145,28 +145,6 @@
       ]
     },
     {
-      "id": "fp_arms",
-      "source": "made",
-      "script": "tools/forge/forge_fp_hands.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_fp_hands.py content_src/models/held/fp_arms.recipe.json. MPFB 2.0.18 builds a male human (gender 1.0, age 0.62, muscle 0.60, weight 0.50; targets l/r-hand-fingers-diameter-incr 0.35, l/r-lowerarm-muscle-incr 0.45, l/r-lowerarm-fat-decr 0.3), adds its default_no_toes rig with weights; the left arm bones are posed onto the library T-pose, forearm and hand are cut, fitted to the library joints (hand about the wrist at HAND_SCALE 0.69, forearm 0.84), subdivided once and decimated to 7000 triangles, MPFB weights renamed onto the library bones (65 bones kept, order unchanged), hand vertices pre-divided by the game's hand scale; a wool sleeve tube (upper arm to mid-forearm, rolled cuff, elbow blend) is built round it, UVs unwrapped in two sheets (back, palm), the skin set painted by tools/forge/fp_hands_paint.py, the left side mirrored to the right",
-      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5, M0-14, P2-F) (glb and report re-forged in P3-I, see fp_arms_p3i). P3-O: re-forged as worn dark leather work gloves (inflated hand, knuckle row, flared cuff by tools/forge/fp_glove.py), leather bracer and wrap-strip, deeper sleeve folds; skin set repainted by tools/forge/fp_glove_paint.py (stitching, scuffs, patches). Same CC0 MPFB base, same file names",
-      "provenance": "Mesh: MakeHuman base mesh (data/3dobjs/base.obj of the MPFB extension; its header states it was explicitly released as CC0 in September 2020 by Data Collection AB, Joel Palmius and Jonas Hauquier) and the CC0 MakeHuman modifier targets, rig and weights shipped in the same extension (rig and weight files carry license CC0). Skeleton: quaternius-universal-base-characters superhero-male-full-body (CC0), bones only. Textures painted by script from noise, no photographs; the sleeve wears the project's cloth set (tex_cloth) at run time. Tool: MPFB 2.0.18 from extensions.blender.org (sha256 c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad), add-on code GPL-3.0-or-later, used as a tool only and not redistributed; no MakeHuman skin or clothing asset pack was used",
-      "source_assets": [
-        "quaternius-universal-base-characters"
-      ],
-      "tools": [
-        "MPFB 2.0.18 (extensions.blender.org, GPL-3.0-or-later add-on; generated mesh is CC0)"
-      ],
-      "files": [
-        "assets/forged/fp_arms/fp_skin_albedo.png",
-        "assets/forged/fp_arms/fp_skin_normal.png",
-        "assets/forged/fp_arms/fp_skin_roughness.png",
-        "assets/forged/fp_arms/fp_skin_ao.png"
-      ],
-      "source_licence": "CC0 (generated mesh and painted textures; MPFB 2.0.18 add-on code is GPL-3.0-or-later and not redistributed)",
-      "p3k": "P3-K: hand scale 0.82, forearm scale 0.86, tapered soft sleeve end overlapping the skin, wrist twist ramp with weight smoothing (no spikes on big swings), skin repaint 25% toward #8C857A with knuckle redness, veins and nails. Same MPFB 2.0.18 base (CC0) and library skeleton; licence unchanged (CC0)."
-    },
-    {
       "id": "held_materials_m2u",
       "source": "made",
       "script": "tools/import/held_materials.py",
@@ -230,15 +208,30 @@
       ]
     },
     {
-      "id": "fp_arms_p3i",
-      "source": "made",
-      "script": "tools/forge/forge_fp_hands.py",
-      "recipe": "P3-I: sleeve now ends in front of the shoulder joint (no open flap drawn by the viewmodel remap)",
-      "source_licence": "CC0 (MPFB base mesh)",
-      "purpose": "P3-I arm fix",
+      "id": "fp_arms",
+      "source": "web_cc_by",
+      "script": "tools/forge/forge_fp_arms_artist.py",
+      "grade": "tools/forge/fp_arms_grade.py",
+      "page": "https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987",
+      "author": "DJMaesen",
+      "title": "First Person arms",
+      "license": "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit_line": "\"First Person arms\" by DJMaesen (https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Rescaled, re-rigged to the game's bone names and colour graded for this game.",
+      "date_read": "2026-12-21",
+      "pack": "djmaesen-first-person-arms",
+      "library_commit": "05b1ddfe",
+      "source_private": "The original FBX and maps are in the private asset library (C:\\dev\\_assets_for_games, models/characters/djmaesen-first-person-arms and incoming/djmaesen_first_person_arms) and are not committed here; only the modified files below are.",
+      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged dark-brown leather, black sleeve to grey-umber wool, pale skin to a working man's tone with grime, matte roughness), deterministic, seed fixed",
+      "modified": "Rescaled and lengthened, bones renamed and reduced, one mesh normal set rebuilt (smooth), maps colour graded and roughness raised, AO kept, normal map unchanged. Not the artist's original.",
+      "purpose": "First-person forearms and hands (art-direction 5.2, 5.5; P3-R): replaces the three procedural MakeHuman attempts",
       "files": [
         "assets/forged/fp_arms/fp_arms.glb",
-        "assets/forged/fp_arms/fp_arms.json"
+        "assets/forged/fp_arms/fp_arms.json",
+        "assets/forged/fp_arms/fp_skin_albedo.png",
+        "assets/forged/fp_arms/fp_skin_normal.png",
+        "assets/forged/fp_arms/fp_skin_roughness.png",
+        "assets/forged/fp_arms/fp_skin_ao.png"
       ]
     }
   ]
