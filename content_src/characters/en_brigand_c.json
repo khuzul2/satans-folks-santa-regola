@@ -25,6 +25,9 @@
     "wood": "#4A3622",
     "leather": "#3A2A1B",
     "cloak": "#232C38",
+    "hatc": "#2A2A2E",
+    "shieldw": "#4A3A26",
+    "shieldr": "#5A5E62",
     "cowlg": "#2A3526",
     "fletch": "#B8B0A0"
   },

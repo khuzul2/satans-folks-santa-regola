@@ -29,8 +29,8 @@
   "bounds": {
     "max": [
       0.8911,
-      1.8235,
-      0.2633
+      1.8224,
+      0.2998
     ],
     "min": [
       -1.0411,
@@ -39,26 +39,26 @@
     ],
     "size": [
       1.9322,
-      1.852,
-      0.5077
+      1.8509,
+      0.5442
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 299724,
+  "bytes": 298032,
   "caps": [
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 1,
-      "ring_vertices": 59,
+      "ring_vertices": 51,
       "segment": 0,
-      "triangles": 12
+      "triangles": 11
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 59,
+      "ring_vertices": 51,
       "segment": 1,
-      "triangles": 12
+      "triangles": 11
     },
     {
       "cap_vertices": 10,
@@ -223,10 +223,10 @@
   "extra_triangles": 704,
   "extras": {
     "hunch": {
-      "head_fwd_m": 0.13,
-      "head_pitch_deg": 12,
-      "hump_m": 0.05,
-      "upper_fwd_m": 0.06
+      "head_fwd_m": 0.16,
+      "head_pitch_deg": 14,
+      "hump_m": 0.06,
+      "upper_fwd_m": 0.08
     },
     "leg_scale": 0.86,
     "long_arm": {
@@ -245,14 +245,17 @@
       "side": "left"
     },
     "skirt_tris": 144,
+    "stoop_legs": {
+      "knee_fwd_m": 0.08
+    },
     "swellings": 2
   },
   "file": "assets/forged/characters/en_struck/en_struck.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
-    "height": 0.2633,
+    "height": 0.2622,
     "z_neck": 1.5602,
-    "z_top": 1.8235
+    "z_top": 1.8224
   },
   "id": "en_struck",
   "kind": "library_derived",
@@ -286,17 +289,17 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3924,
+  "triangles": 3906,
   "triangles_per_segment": {
     "hand_l": 232,
     "hand_r": 265,
-    "head": 525,
+    "head": 516,
     "lower_arm_l": 148,
     "lower_arm_r": 124,
     "lower_leg_l": 269,
     "lower_leg_r": 269,
     "pelvis": 657,
-    "torso": 810,
+    "torso": 801,
     "upper_arm_l": 214,
     "upper_arm_r": 141,
     "upper_leg_l": 135,

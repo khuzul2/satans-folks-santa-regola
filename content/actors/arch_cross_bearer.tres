@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"cross_swing"
-clip = &"Sword_Regular_A"
+clip = &"Cross_Sweep"
 kind = 0
 windup_s = 0.8
 recover_floor_s = 0.6
@@ -26,7 +26,7 @@ hit_cue = &"hit_flesh_blunt"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"cross_down"
-clip = &"Sword_Attack"
+clip = &"Cross_Topple"
 kind = 1
 windup_s = 1.0
 recover_floor_s = 0.8

@@ -6,7 +6,7 @@
   "target_triangles": 2300,
   "style": "tunic",
   "colours": {
-    "skin": "#76858B",
+    "skin": "#464F53",
     "tunic": "#4A3F30",
     "shirt": "#5A5040",
     "sleeve": "#4A3F30",
@@ -14,15 +14,16 @@
     "hose": "#3A3A32",
     "wrap": "#3A3A32",
     "shoes": "#3A3A32",
-    "hair": "#566970",
+    "hair": "#2A3438",
     "belt": "#5E5A4C",
     "buckle": "#5E5A4C",
-    "tatter": "#A59F8B",
-    "linen": "#B3AD99",
+    "tatter": "#524F45",
+    "linen": "#5D594F",
     "soil": "#3B2D1F",
+    "bone": "#A89F86",
+    "rust": "#5A3420",
     "cap": "#3A2E22",
-    "root": "#2E2214",
-    "bone": "#A89F86"
+    "root": "#2E2214"
   },
   "tunic": {
     "belt_z": 1.0,
