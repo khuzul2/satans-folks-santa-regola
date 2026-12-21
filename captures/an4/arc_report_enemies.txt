@@ -1,0 +1,28 @@
+en_brigand [FILM] AttackDef overhead windup_s=0.52 clip_hit=[0.52,0.72] time_scale=1.00 active_s=0.20
+en_brigand [ARC] en_brigand clip=Brigand_Overhead game_len=1.33 samples=82 windup_s=0.52 active_s=0.20 chord=1.34 bow=0.210 peak=28.94 m/s at t=0.52 (phase 0) longest_flat_active_ms=100 active_window=data max_jump=14.25 m/s at t=0.52 (phase 0)
+en_brigand [FILM] AttackDef slash windup_s=0.45 clip_hit=[0.45,0.62] time_scale=1.00 active_s=0.17
+en_brigand [ARC] en_brigand clip=Brigand_Sweep game_len=1.43 samples=87 windup_s=0.45 active_s=0.17 chord=1.03 bow=0.224 peak=13.61 m/s at t=0.42 (phase 0) longest_flat_active_ms=0 active_window=data max_jump=7.02 m/s at t=0.38 (phase 0)
+en_elite_brigand [FILM] AttackDef overhead windup_s=0.90 clip_hit=[0.90,1.12] time_scale=1.00 active_s=0.22
+en_elite_brigand [ARC] en_elite_brigand clip=Brigand_Hew game_len=1.93 samples=117 windup_s=0.90 active_s=0.22 chord=3.19 bow=1.068 peak=47.34 m/s at t=0.95 (phase 1) longest_flat_active_ms=67 active_window=data max_jump=27.08 m/s at t=0.95 (phase 1)
+en_cross_bearer [FILM] AttackDef cross_swing windup_s=0.80 clip_hit=[0.40,0.55] time_scale=0.50 active_s=0.30
+en_cross_bearer [ARC] en_cross_bearer clip=Cross_Sweep game_len=2.87 samples=173 windup_s=0.80 active_s=0.30 chord=0.70 bow=0.178 peak=7.83 m/s at t=0.75 (phase 0) longest_flat_active_ms=17 active_window=data max_jump=4.14 m/s at t=0.75 (phase 0)
+en_villager [FILM] AttackDef thrust windup_s=0.70 clip_hit=[0.40,0.52] time_scale=0.57 active_s=0.21
+en_villager [ARC] en_villager clip=Pole_Thrust game_len=1.46 samples=89 windup_s=0.70 active_s=0.21 chord=0.48 bow=0.018 peak=19.92 m/s at t=0.70 (phase 1) longest_flat_active_ms=133 active_window=data max_jump=11.57 m/s at t=0.72 (phase 1)
+en_watchman [FILM] AttackDef overhead windup_s=0.85 clip_hit=[0.49,0.89] time_scale=0.58 active_s=0.69
+en_watchman [ARC] en_watchman clip=Sword_Attack game_len=2.66 samples=161 windup_s=0.85 active_s=0.69 chord=1.81 bow=0.477 peak=49.86 m/s at t=0.67 (phase 0) longest_flat_active_ms=467 active_window=data max_jump=25.81 m/s at t=0.65 (phase 0)
+en_zealot [FILM] AttackDef overhead windup_s=0.85 clip_hit=[0.49,0.89] time_scale=0.58 active_s=0.69
+en_zealot [ARC] en_zealot clip=Sword_Attack game_len=2.66 samples=161 windup_s=0.85 active_s=0.69 chord=1.39 bow=0.357 peak=40.18 m/s at t=0.67 (phase 0) longest_flat_active_ms=467 active_window=data max_jump=18.79 m/s at t=0.65 (phase 0)
+en_revived [FILM] AttackDef rake windup_s=0.88 clip_hit=[0.88,1.10] time_scale=1.00 active_s=0.22
+en_revived [ARC] en_revived clip=Revived_Swipe game_len=1.97 samples=120 windup_s=0.88 active_s=0.22 chord=0.51 bow=0.015 peak=4.00 m/s at t=0.93 (phase 1) longest_flat_active_ms=17 active_window=data max_jump=1.43 m/s at t=1.02 (phase 1)
+en_elite_revived [FILM] AttackDef overhead windup_s=0.90 clip_hit=[0.90,1.12] time_scale=1.00 active_s=0.22
+en_elite_revived [ARC] en_elite_revived clip=Revived_Smite game_len=1.93 samples=117 windup_s=0.90 active_s=0.22 chord=3.09 bow=1.095 peak=39.39 m/s at t=0.98 (phase 1) longest_flat_active_ms=33 active_window=data max_jump=19.66 m/s at t=0.95 (phase 1)
+en_thrall [FILM] AttackDef grasp windup_s=0.55 clip_hit=[0.30,0.45] time_scale=0.55 active_s=0.28
+en_thrall [ARC] en_thrall clip=Thrall_Attack game_len=2.44 samples=148 windup_s=0.55 active_s=0.28 chord=0.33 bow=0.005 peak=7.70 m/s at t=0.52 (phase 0) longest_flat_active_ms=200 active_window=data max_jump=3.30 m/s at t=0.57 (phase 1)
+en_penitent [FILM] AttackDef club_down windup_s=0.85 clip_hit=[0.60,0.75] time_scale=0.71 active_s=0.21
+en_penitent [ARC] en_penitent clip=Penitent_Slam game_len=2.17 samples=132 windup_s=0.85 active_s=0.21 chord=1.07 bow=0.078 peak=13.39 m/s at t=0.87 (phase 1) longest_flat_active_ms=100 active_window=data max_jump=9.73 m/s at t=0.87 (phase 1)
+en_sister [FILM] AttackDef rend windup_s=0.85 clip_hit=[0.60,0.75] time_scale=0.71 active_s=0.21
+en_sister [ARC] en_sister clip=Sister_Rend game_len=1.89 samples=115 windup_s=0.85 active_s=0.21 chord=0.01 bow=0.002 peak=3.54 m/s at t=1.27 (phase 2) longest_flat_active_ms=50 active_window=data max_jump=1.30 m/s at t=1.15 (phase 2)
+en_struck [FILM] AttackDef rake windup_s=0.40 clip_hit=[0.40,0.85] time_scale=1.00 active_s=0.45
+en_struck [ARC] en_struck clip=Struck_Flail game_len=1.43 samples=87 windup_s=0.40 active_s=0.45 chord=0.19 bow=0.492 peak=9.42 m/s at t=0.35 (phase 0) longest_flat_active_ms=133 active_window=data max_jump=3.69 m/s at t=0.28 (phase 0)
+en_demon [FILM] AttackDef rake windup_s=0.80 clip_hit=[0.80,1.05] time_scale=1.00 active_s=0.25
+en_demon [ARC] en_demon clip=Demon_Smash game_len=1.73 samples=106 windup_s=0.80 active_s=0.25 chord=1.36 bow=0.206 peak=23.74 m/s at t=0.82 (phase 1) longest_flat_active_ms=133 active_window=data max_jump=11.65 m/s at t=0.78 (phase 0)
