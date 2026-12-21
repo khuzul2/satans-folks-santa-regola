@@ -20,7 +20,6 @@ blood_mult = 1.4
 cleave_light = 2
 cleave_heavy = 2
 hit_cue = &"hit_axe"
-move_mult = 0.85
 lunge_m = PackedFloat32Array(0, 0, 0, 0.4)
 chain_open = PackedFloat32Array(0.5, 0.5, 0.55, 0.7)
 cancel_open = PackedFloat32Array(0.35, 0.35, 0.4, 0.5)

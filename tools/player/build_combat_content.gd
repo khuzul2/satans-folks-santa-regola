@@ -65,7 +65,7 @@ const STYLES: Dictionary = {
 		"tags": 2, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
-		"time": [[0.14, 0.15, 0.42], [0.16, 0.15, 0.46], [0.20, 0.16, 0.50], [0.55, 0.22, 0.80]],
+		"time": [[0.14, 0.15, 0.38], [0.16, 0.15, 0.42], [0.20, 0.16, 0.46], [0.55, 0.22, 0.80]],
 		"hit_stop": [0.10, 0.10, 0.11, 0.2],
 		"idle": [-0.24, -0.28, -0.40, -30.0, 0.0, 14.0],
 		"moves": [
@@ -79,10 +79,10 @@ const STYLES: Dictionary = {
 			{"cock": [-0.16, 0.24, -0.08, 66.0, 0.0, 10.0], "mid": [-0.12, -0.10, -0.46, -24.0, 0.0, 2.0], "end": [-0.08, -0.48, -0.54, -90.0, 0.0, 0.0]},
 		],
 		"kick": [[1.6, -0.6, -0.6], [1.0, 1.4, 1.4], [2.0, 0.6, 0.5], [5.0, 0.0, 0.0]],
-		"profile": {"torso": 1.0, "arm": 0.9, "leg": 1.1, "stagger": 1.3, "stagger_time": 1.5, "kb_light": 0.5, "kb_heavy": 1.8, "feel": 1.5,
+		"profile": {"torso": 1.0, "arm": 0.9, "leg": 1.1, "stagger": 1.3, "stagger_time": 1.5, "kb_light": 0.2, "kb_heavy": 1.4, "feel": 1.5,
 			"chain": [0.5, 0.5, 0.55, 0.75], "cancel": [0.4, 0.4, 0.45, 0.55],
 			"hit_stop_mult": 1.2, "shake": 1.5, "blood": 1.0, "cleave": [2, 3], "hit_cue": "hit_club",
-			"flinch": [0.55, 1.0], "knockdown_heavy": true, "move": 0.6, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
+			"flinch": [0.4, 1.0], "knockdown_heavy": true, "move": 0.95, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
 	},
 	"handaxe": {
 		"model": "handaxe", "name": "HANDAXE", "hands": 1, "reach": 1.0, "light": 22.0, "heavy": 38.0, "ap": 0.1,
@@ -106,7 +106,7 @@ const STYLES: Dictionary = {
 		"profile": {"torso": 1.0, "arm": 1.5, "leg": 1.5, "stagger": 0.9, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": -0.35, "feel": 1.15,
 			"chain": [0.5, 0.5, 0.55, 0.7], "cancel": [0.35, 0.35, 0.4, 0.5],
 			"hit_stop_mult": 0.9, "shake": 1.1, "blood": 1.4, "cleave": [2, 2], "hit_cue": "hit_axe",
-			"drag_s": 0.18, "drag_rate": 0.25, "flinch": [0.25, 0.7], "move": 0.85, "lunge": [0.0, 0.0, 0.0, 0.4]},
+			"drag_s": 0.18, "drag_rate": 0.25, "flinch": [0.25, 0.7], "move": 1.0, "lunge": [0.0, 0.0, 0.0, 0.4]},
 	},
 	"sword": {
 		"model": "arming_sword", "name": "SWORD", "hands": 1, "reach": 1.3, "light": 24.0, "heavy": 42.0, "ap": 0.2,
