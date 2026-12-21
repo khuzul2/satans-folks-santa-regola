@@ -73,7 +73,7 @@ AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on ev
 AN-7,"Viewmodel field of view independent of the world FOV",done,studio-dev-render,task/P3-G-viewmodel,AN-1,2026-12-21
 AN-8,"First-person overlap and secondary layers: kick trails recoil, winded heave, wound tremor, Ire tremble",later,studio-dev-gameplay,,AN-3,2026-12-21
 AN-9,"Motion settings: camera kick and shake, weapon sway (0-100 %)",later,studio-dev-systems,,AN-3,2026-12-21
-AN-10,"Crowd desync and foot IK within 15 m",later,studio-dev-gameplay,,AN-3,2026-12-21
+AN-10,"Crowd desync and foot IK within 15 m; done when no foot slide at the hit-reaction peak in hit_react_strip (AN-5)",later,studio-dev-gameplay,,AN-3,2026-12-21
 AN-11,"Motion review in the exit playtest against art-direction.md 5.6",later,studio-tester,,AN-5,2026-12-21
 AN-12,"Player motion pops: swing end snaps to guard, knife hand-IK flip, dodge camera start, pitchfork equip (AN-3 waivers)",todo,studio-dev-gameplay,,AN-3,2026-12-21
 AN-13,"Animation library clip fixes: clip-content snaps (run, walk, cower, block, finger bones), enemy attack clips with no usable strike, straw man silhouette dominated by the back cross (AN-3, AN-5, AN-6 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
