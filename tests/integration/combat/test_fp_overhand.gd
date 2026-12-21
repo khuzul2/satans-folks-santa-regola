@@ -59,9 +59,11 @@ func test_the_back_of_the_hand_faces_the_camera_in_the_carried_pose() -> void:
 			var f: Array[float] = _facing(s)
 			print("[P3U] overhand %s %s: back.cam %.2f hand_side %.2f fingers_side %.2f" % [id, s, f[0], f[1], f[2]])
 			var grip: Transform3D = _p.combat.rig.arms.skeleton.global_transform * _p.combat.rig.arms.sides[s].grip_skel
-			var fingers_cam: Vector3 = _p.camera.global_transform.basis.inverse() * grip.basis.x.normalized()     # the way the fingers point, camera space
-			var inward: float = -fingers_cam.x          # the frame's X is the way the fingers point for the right hand and the way back from them for the left (a mirrored hand): both give a negative x
-			assert_true(inward > 0.3, "%s %s: the fingers point towards the screen centre (%.2f, needs > 0.3)" % [id, s, inward])
+			var head: Vector3 = _p.combat.rig.anchor.global_transform.basis.y.normalized()   # pommel to blade
+			var thumb_h: float = (_p.combat.rig.arms.pad_world(s, "thumb") - grip.origin).dot(head)
+			var little_h: float = (_p.combat.rig.arms.pad_world(s, "pinky") - grip.origin).dot(head)
+			print("[P3U] thumb %s %s: thumb %.3f little %.3f" % [id, s, thumb_h, little_h])
+			assert_true(thumb_h > little_h, "%s %s: the thumb is towards the head (%.3f vs %.3f)" % [id, s, thumb_h, little_h])
 			assert_true(f[0] > MIN_FACING, "%s %s: the back of the hand faces the camera by %.2f (needs > %.2f)" % [id, s, f[0], MIN_FACING])
 		after_each()
 		await _tree.physics_frame
