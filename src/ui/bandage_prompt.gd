@@ -29,7 +29,8 @@ func _exit_tree() -> void:
 
 
 func _layout() -> void:
-	plate.place(get_viewport_rect().size.y)
+	var h: float = get_viewport_rect().size.y
+	plate.place(h, -h * 0.08)                    # P3-N: the wound plate stands at the bottom centre: the hold bar sits above it
 
 
 func is_showing() -> bool:

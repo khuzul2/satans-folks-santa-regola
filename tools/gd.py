@@ -394,9 +394,14 @@ BACKGROUND_ARG = "--sr-background"  # read by src/autoload/background_mode.gd
 BACKGROUND_POS = "-20000,-20000"     # off every monitor: the window renders but is never seen
 
 
+SOUND_ON = os.environ.get("SFSR_SOUND", "") == "1"
+
+
 def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
                import_only: bool = False, fixed_fps: bool = False, background: bool = False) -> list[str]:
     argv = [godot_bin(), "--path", str(ROOT)]
+    if not SOUND_ON:  # the human's rule: tools run silent unless a sound test asks for it (--sound or SFSR_SOUND=1)
+        argv += ["--audio-driver", "Dummy"]
     if headless:
         argv.append("--headless")
     elif background:  # rendering needs a real window (headless has no GPU renderer); keep it off-screen
@@ -690,6 +695,7 @@ def main() -> int:
         sys.stdout.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(prog="gd.py", description="Godot runner (see module docstring)")
     ap.add_argument("--timeout", type=float, default=0, help="wall-clock timeout in seconds")
+    ap.add_argument("--sound", action="store_true", help="real audio output (default: silent Dummy audio driver)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("import")
     t = sub.add_parser("test")
@@ -724,6 +730,8 @@ def main() -> int:
         i = argv.index("--")
         argv, lock_command = argv[:i], argv[i + 1:]
     a, extra = ap.parse_known_args(argv)
+    global SOUND_ON
+    SOUND_ON = SOUND_ON or a.sound
     a.command = lock_command
     if a.cmd == "import":
         return 0 if cmd_import(a).ok else 1
