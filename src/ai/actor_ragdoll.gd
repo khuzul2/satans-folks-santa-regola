@@ -19,6 +19,29 @@ class Spec:
 		mass = m
 
 
+## Runs under the simulator while the hand-over lasts (MotionRules.fade_ragdoll_s): the animation's pose and the simulated one cross over
+## (the simulator's influence 0 to 1) and the first push is given in slices by the same curve, so the bodies speed up instead of jerking.
+class Handover extends Node:
+	var ragdoll: ActorRagdoll
+	var pushes: Dictionary[PhysicalBone3D, Vector3] = {}
+	var seconds: float = 0.15
+	var elapsed: float = 0.0
+	var on_done: Callable
+
+	func _physics_process(delta: float) -> void:
+		var before: float = smoothstep(0.0, 1.0, elapsed / seconds)
+		elapsed += delta
+		var after: float = smoothstep(0.0, 1.0, minf(elapsed / seconds, 1.0))
+		for pb: PhysicalBone3D in pushes:
+			if is_instance_valid(pb):
+				pb.apply_central_impulse(pushes[pb] * (after - before))
+		ragdoll.simulator.influence = after
+		if elapsed >= seconds:
+			if on_done.is_valid():
+				on_done.call()
+			queue_free()
+
+
 var bones: Array[PhysicalBone3D] = []
 var simulator: PhysicalBoneSimulator3D
 var active: bool = false
@@ -46,7 +69,8 @@ static func plan() -> Array[Spec]:
 
 
 ## Builds the bodies and starts the simulation. `push`: impulse (N s) given to the body hit.
-func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03") -> void:
+## `handover_s` > 0: the simulation takes over from the animation over that long (see Handover); `on_done` is called when it has.
+func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03", handover_s: float = 0.0, on_done: Callable = Callable()) -> void:
 	if active:
 		return
 	simulator = PhysicalBoneSimulator3D.new()
@@ -87,6 +111,18 @@ func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03") ->
 		bones.append(pb)
 	simulator.physical_bones_start_simulation()
 	active = true
+	if handover_s > 0.0:
+		simulator.influence = 0.0
+		var h: Handover = Handover.new()
+		h.name = "Handover"
+		h.ragdoll = self
+		h.seconds = handover_s
+		h.on_done = on_done
+		for pb: PhysicalBone3D in bones:
+			var label: String = pb.get(&"bone_name")
+			h.pushes[pb] = push if label == at_bone else push * 0.25
+		simulator.add_child(h)
+		return
 	for pb: PhysicalBone3D in bones:
 		var bone_label: String = pb.get(&"bone_name")
 		pb.apply_central_impulse(push if bone_label == at_bone else push * 0.25)

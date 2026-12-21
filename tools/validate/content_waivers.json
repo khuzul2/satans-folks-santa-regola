@@ -20,382 +20,247 @@
  "motion_pops": {
   "_comment": "Transitions that pop at 60 Hz today (test_motion_no_pops.gd; limits per class in content/moves/motion_rules.tres). A waiver is pinned: it names the worst track and its worst jump and the number of tracks that pop, and fails if the jump grows by more than 10 percent or more tracks pop. A waiver nothing uses fails: delete it when its owner fixes the pop.",
   "en_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "033_lowerarm_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 34.84,
-   "worst_speed": 34.84,
-   "worst_rot": 3499.31,
-   "tracks": 61
-  },
-  "en_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 34.84,
-   "worst_speed": 34.84,
-   "worst_rot": 3499.31,
-   "tracks": 61
-  },
-  "en_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 24.17,
-   "worst_speed": 24.17,
-   "worst_rot": 2894.59,
-   "tracks": 56
-  },
-  "en_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 24.17,
-   "worst_speed": 24.17,
-   "worst_rot": 2894.59,
-   "tracks": 56
-  },
-  "en_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 52.44,
-   "worst_speed": 52.44,
-   "worst_rot": 7006.76,
-   "tracks": 61
-  },
-  "en_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 52.44,
-   "worst_speed": 52.44,
-   "worst_rot": 7006.76,
-   "tracks": 61
-  },
-  "en_brigand:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 10.54,
-   "worst_speed": 10.54,
-   "worst_rot": 0.0,
-   "tracks": 45
-  },
-  "en_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "036_index_02_r",
-   "kind": "speed",
-   "worst": 7.64,
-   "worst_speed": 7.64,
+   "worst": 8.2,
+   "worst_speed": 8.2,
    "worst_rot": 0.0,
    "tracks": 40
   },
-  "en_brigand:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.54,
-   "worst_speed": 8.54,
-   "worst_rot": 0.0,
-   "tracks": 31
-  },
-  "en_brigand:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.62,
-   "worst_speed": 6.63,
-   "worst_rot": 1505.48,
-   "tracks": 10
-  },
-  "en_brigand:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
-   "worst_rot": 0.0,
-   "tracks": 21
-  },
-  "en_brigand:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 54.75,
-   "worst_speed": 56.66,
-   "worst_rot": 12381.73,
-   "tracks": 64
-  },
-  "en_brigand:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 2522.31,
-   "worst_speed": 0.0,
-   "worst_rot": 2522.31,
-   "tracks": 2
-  },
-  "en_brigand:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
-   "worst_rot": 0.0,
-   "tracks": 21
-  },
-  "en_brigand:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 44.63,
-   "worst_speed": 44.63,
-   "worst_rot": 10508.74,
-   "tracks": 61
-  },
-  "en_cross_bearer:attack_cross_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 74.62,
-   "worst_speed": 74.62,
-   "worst_rot": 8514.35,
-   "tracks": 52
-  },
-  "en_cross_bearer:attack_cross_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 74.62,
-   "worst_speed": 74.62,
-   "worst_rot": 8514.35,
-   "tracks": 52
-  },
-  "en_cross_bearer:attack_cross_swing->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 49.01,
-   "worst_speed": 49.01,
-   "worst_rot": 4985.88,
-   "tracks": 52
-  },
-  "en_cross_bearer:attack_cross_swing->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 49.01,
-   "worst_speed": 49.01,
-   "worst_rot": 4985.88,
-   "tracks": 52
-  },
-  "en_cross_bearer:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
+  "en_brigand:attack_overhead->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 9.97,
-   "worst_speed": 9.97,
+   "worst": 11.13,
+   "worst_speed": 11.13,
    "worst_rot": 0.0,
-   "tracks": 42
+   "tracks": 43
+  },
+  "en_brigand:attack_overhead->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 11.13,
+   "worst_speed": 11.13,
+   "worst_rot": 0.0,
+   "tracks": 43
+  },
+  "en_brigand:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 5.54,
+   "worst_speed": 5.54,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
+  "en_brigand:attack_punch->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 5.54,
+   "worst_speed": 5.54,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
+  "en_brigand:attack_slash->stagger": {
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 6.86,
+   "worst_speed": 6.86,
+   "worst_rot": 0.0,
+   "tracks": 13
+  },
+  "en_brigand:idle->attack_overhead": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 8.2,
+   "worst_speed": 8.2,
+   "worst_rot": 0.0,
+   "tracks": 40
+  },
+  "en_brigand:idle->knockdown": {
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
+  },
+  "en_brigand:idle->ragdoll": {
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_lowerarm_l",
+   "kind": "speed",
+   "worst": 5.87,
+   "worst_speed": 5.87,
+   "worst_rot": 1589.67,
+   "tracks": 2
+  },
+  "en_cross_bearer:attack_cross_down->flinch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "014_index_04_leaf_l",
+   "kind": "speed",
+   "worst": 7.07,
+   "worst_speed": 7.07,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_cross_bearer:attack_cross_down->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "010_hand_l",
+   "kind": "speed",
+   "worst": 5.75,
+   "worst_speed": 6.99,
+   "worst_rot": 0.0,
+   "tracks": 43
+  },
+  "en_cross_bearer:attack_cross_down->stagger": {
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 7.63,
+   "worst_speed": 7.63,
+   "worst_rot": 0.0,
+   "tracks": 43
+  },
+  "en_cross_bearer:attack_cross_swing->flinch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 8.48,
+   "worst_speed": 8.48,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_cross_bearer:attack_cross_swing->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 10.8,
+   "worst_speed": 10.8,
+   "worst_rot": 0.0,
+   "tracks": 22
+  },
+  "en_cross_bearer:attack_cross_swing->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 10.8,
+   "worst_speed": 10.8,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_cross_bearer:idle->attack_cross_down": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "011_index_01_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 6.35,
-   "worst_speed": 6.35,
+   "worst": 5.55,
+   "worst_speed": 6.75,
    "worst_rot": 0.0,
    "tracks": 35
   },
   "en_cross_bearer:idle->attack_cross_swing": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "036_index_02_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 7.81,
-   "worst_speed": 7.81,
+   "worst": 8.48,
+   "worst_speed": 8.48,
    "worst_rot": 0.0,
    "tracks": 21
   },
-  "en_cross_bearer:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 9.54,
-   "worst_speed": 9.54,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
   "en_cross_bearer:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 52.18,
-   "worst_speed": 52.18,
-   "worst_rot": 10321.83,
-   "tracks": 64
+   "worst": 15.12,
+   "worst_speed": 15.12,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_cross_bearer:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_lowerarm_l",
    "kind": "rot",
-   "worst": 1835.18,
+   "worst": 1734.39,
    "worst_speed": 0.0,
-   "worst_rot": 1835.18,
-   "tracks": 2
-  },
-  "en_cross_bearer:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 20.42,
-   "worst_speed": 23.28,
-   "worst_rot": 9451.58,
-   "tracks": 62
+   "worst_rot": 1734.39,
+   "tracks": 1
   },
   "en_demon:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 78.12,
-   "worst_speed": 78.12,
-   "worst_rot": 8995.37,
-   "tracks": 61
+   "worst": 7.45,
+   "worst_speed": 7.45,
+   "worst_rot": 0.0,
+   "tracks": 29
+  },
+  "en_demon:attack_rake->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 11.91,
+   "worst_speed": 11.91,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_demon:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 78.12,
-   "worst_speed": 78.12,
-   "worst_rot": 8995.37,
-   "tracks": 61
+   "worst": 14.25,
+   "worst_speed": 14.25,
+   "worst_rot": 0.0,
+   "tracks": 44
   },
   "en_demon:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 7.52,
-   "worst_speed": 7.52,
+   "worst": 7.73,
+   "worst_speed": 7.73,
    "worst_rot": 0.0,
    "tracks": 42
   },
   "en_demon:idle->death": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "058_ball_l",
    "kind": "rot",
    "worst": 2066.35,
    "worst_speed": 11.56,
    "worst_rot": 2066.35,
-   "tracks": 23
-  },
-  "en_demon:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 7.97,
-   "worst_speed": 7.97,
-   "worst_rot": 0.0,
-   "tracks": 20
+   "tracks": 3
   },
   "en_demon:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 55.78,
-   "worst_speed": 55.78,
-   "worst_rot": 11129.03,
-   "tracks": 64
-  },
-  "en_demon:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 7.97,
-   "worst_speed": 7.97,
-   "worst_rot": 0.0,
-   "tracks": 20
-  },
-  "en_demon:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 17.42,
-   "worst_speed": 28.48,
-   "worst_rot": 9975.97,
-   "tracks": 58
-  },
-  "en_dummy:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 1575.23,
-   "tracks": 46
-  },
-  "en_dummy:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 9.15,
-   "worst_rot": 1600.41,
-   "tracks": 44
-  },
-  "en_dummy:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
-   "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
-  "en_dummy:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
+   "worst": 15.17,
+   "worst_speed": 15.17,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_dummy:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_dummy:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_dummy:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_dummy:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_dummy:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -420,324 +285,261 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_elite_brigand:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 78.8,
-   "worst_speed": 78.8,
-   "worst_rot": 10345.96,
-   "tracks": 64
-  },
-  "en_elite_brigand:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 78.8,
-   "worst_speed": 78.8,
-   "worst_rot": 10345.96,
-   "tracks": 64
-  },
-  "en_elite_brigand:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "045_pinky_03_r",
-   "kind": "speed",
-   "worst": 32.57,
-   "worst_speed": 32.57,
-   "worst_rot": 3725.55,
-   "tracks": 58
-  },
-  "en_elite_brigand:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "045_pinky_03_r",
-   "kind": "speed",
-   "worst": 32.57,
-   "worst_speed": 32.57,
-   "worst_rot": 3725.55,
-   "tracks": 58
-  },
-  "en_elite_brigand:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 73.4,
-   "worst_speed": 73.4,
-   "worst_rot": 8164.63,
-   "tracks": 64
-  },
-  "en_elite_brigand:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 73.4,
-   "worst_speed": 73.4,
-   "worst_rot": 8164.63,
-   "tracks": 64
-  },
-  "en_elite_brigand:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 10.54,
-   "worst_speed": 10.54,
+   "worst": 20.72,
+   "worst_speed": 20.72,
    "worst_rot": 0.0,
-   "tracks": 45
+   "tracks": 48
+  },
+  "en_elite_brigand:attack_overhead->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 17.1,
+   "worst_speed": 17.1,
+   "worst_rot": 0.0,
+   "tracks": 50
+  },
+  "en_elite_brigand:attack_punch->flinch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 4.92,
+   "worst_speed": 4.92,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
+  "en_elite_brigand:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 5.54,
+   "worst_speed": 5.54,
+   "worst_rot": 0.0,
+   "tracks": 2
+  },
+  "en_elite_brigand:attack_punch->stagger": {
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 6.51,
+   "worst_speed": 7.39,
+   "worst_rot": 0.0,
+   "tracks": 30
+  },
+  "en_elite_brigand:attack_slash->flinch": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 19.85,
+   "worst_speed": 19.85,
+   "worst_rot": 0.0,
+   "tracks": 22
+  },
+  "en_elite_brigand:attack_slash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 12.16,
+   "worst_speed": 12.16,
+   "worst_rot": 0.0,
+   "tracks": 23
+  },
+  "en_elite_brigand:attack_slash->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 12.93,
+   "worst_speed": 12.93,
+   "worst_rot": 0.0,
+   "tracks": 23
   },
   "en_elite_brigand:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 15.62,
-   "worst_speed": 15.62,
+   "worst": 15.75,
+   "worst_speed": 15.75,
    "worst_rot": 0.0,
    "tracks": 50
   },
   "en_elite_brigand:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "033_lowerarm_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 4.83,
-   "worst_speed": 4.83,
+   "worst": 4.92,
+   "worst_speed": 4.92,
    "worst_rot": 0.0,
    "tracks": 2
   },
   "en_elite_brigand:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 11.81,
-   "worst_speed": 11.81,
+   "worst": 12.65,
+   "worst_speed": 12.65,
    "worst_rot": 0.0,
    "tracks": 22
   },
-  "en_elite_brigand:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.54,
-   "worst_speed": 8.54,
-   "worst_rot": 0.0,
-   "tracks": 31
-  },
-  "en_elite_brigand:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "061_calf_r",
-   "kind": "speed",
-   "worst": 5.62,
-   "worst_speed": 6.63,
-   "worst_rot": 1505.48,
-   "tracks": 10
-  },
-  "en_elite_brigand:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 8.11,
-   "worst_speed": 8.11,
-   "worst_rot": 0.0,
-   "tracks": 21
-  },
   "en_elite_brigand:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 54.75,
-   "worst_speed": 56.66,
-   "worst_rot": 12381.73,
-   "tracks": 64
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_elite_brigand:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 2522.31,
-   "worst_speed": 0.0,
-   "worst_rot": 2522.31,
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_lowerarm_l",
+   "kind": "speed",
+   "worst": 5.87,
+   "worst_speed": 5.87,
+   "worst_rot": 1589.67,
    "tracks": 2
   },
-  "en_elite_brigand:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+  "en_elite_proto:attack_overhead->flinch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 31.95,
+   "worst_speed": 31.95,
+   "worst_rot": 2259.21,
+   "tracks": 49
+  },
+  "en_elite_proto:attack_overhead->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
+  },
+  "en_elite_proto:attack_overhead->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
+  },
+  "en_elite_proto:attack_punch->flinch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
    "worst": 8.11,
    "worst_speed": 8.11,
    "worst_rot": 0.0,
    "tracks": 21
   },
-  "en_elite_brigand:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
+  "en_elite_proto:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 44.63,
-   "worst_speed": 44.63,
-   "worst_rot": 10508.74,
-   "tracks": 61
-  },
-  "en_elite_proto:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 45.99,
-   "worst_speed": 45.99,
-   "worst_rot": 10765.2,
-   "tracks": 64
-  },
-  "en_elite_proto:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 45.99,
-   "worst_speed": 45.99,
-   "worst_rot": 10765.2,
-   "tracks": 64
-  },
-  "en_elite_proto:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_proto:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_proto:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 59.21,
-   "worst_speed": 59.21,
-   "worst_rot": 10794.39,
-   "tracks": 64
+   "worst": 31.24,
+   "worst_speed": 31.24,
+   "worst_rot": 2197.64,
+   "tracks": 48
+  },
+  "en_elite_proto:attack_slash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_elite_proto:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 59.21,
-   "worst_speed": 59.21,
-   "worst_rot": 10794.39,
-   "tracks": 64
-  },
-  "en_elite_proto:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 1575.23,
-   "tracks": 46
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_elite_proto:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 30.96,
-   "worst_speed": 30.96,
-   "worst_rot": 10598.22,
-   "tracks": 60
+   "worst": 31.6,
+   "worst_speed": 31.6,
+   "worst_rot": 2296.41,
+   "tracks": 49
   },
   "en_elite_proto:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "022_pinky_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 22.1,
-   "worst_speed": 22.1,
-   "worst_rot": 9692.75,
-   "tracks": 53
+   "worst": 6.16,
+   "worst_speed": 7.75,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_elite_proto:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 30.59,
-   "worst_speed": 30.59,
-   "worst_rot": 10598.22,
-   "tracks": 59
-  },
-  "en_elite_proto:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "010_hand_l",
-   "kind": "speed",
-   "worst": 7.73,
-   "worst_speed": 9.15,
-   "worst_rot": 1600.41,
-   "tracks": 44
-  },
-  "en_elite_proto:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
-   "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
-  "en_elite_proto:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
+   "worst": 31.24,
+   "worst_speed": 31.24,
+   "worst_rot": 2197.64,
+   "tracks": 47
   },
   "en_elite_proto:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_elite_proto:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_elite_proto:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_elite_proto:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_elite_proto:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_elite_proto:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -762,585 +564,414 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_elite_revived:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.98,
-   "worst_speed": 73.98,
-   "worst_rot": 6939.09,
-   "tracks": 58
+   "worst": 10.35,
+   "worst_speed": 10.35,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.98,
-   "worst_speed": 73.98,
-   "worst_rot": 6939.09,
-   "tracks": 58
+   "worst": 12.06,
+   "worst_speed": 12.06,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_index_03_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.18,
-   "worst_speed": 56.18,
-   "worst_rot": 5911.53,
-   "tracks": 57
+   "worst": 8.47,
+   "worst_speed": 8.47,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_elite_revived:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_index_03_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 56.18,
-   "worst_speed": 56.18,
-   "worst_rot": 5911.53,
-   "tracks": 57
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_elite_revived:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 63.08,
-   "worst_speed": 63.08,
-   "worst_rot": 10368.56,
-   "tracks": 64
-  },
-  "en_elite_revived:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 63.08,
-   "worst_speed": 63.08,
-   "worst_rot": 10368.56,
-   "tracks": 64
-  },
-  "en_elite_revived:block->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.71,
-   "worst_speed": 6.71,
-   "worst_rot": 0.0,
-   "tracks": 14
-  },
-  "en_elite_revived:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 11.89,
-   "worst_speed": 11.89,
-   "worst_rot": 1614.47,
+   "worst": 31.24,
+   "worst_speed": 31.24,
+   "worst_rot": 2197.64,
    "tracks": 48
   },
-  "en_elite_revived:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 40.16,
-   "worst_speed": 40.16,
-   "worst_rot": 3849.26,
-   "tracks": 35
-  },
-  "en_elite_revived:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "014_index_04_leaf_l",
+  "en_elite_revived:attack_slash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
    "worst": 35.51,
    "worst_speed": 35.51,
-   "worst_rot": 6291.11,
+   "worst_rot": 2772.99,
    "tracks": 51
   },
-  "en_elite_revived:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+  "en_elite_revived:attack_slash->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 64.08,
-   "worst_speed": 64.08,
-   "worst_rot": 10737.86,
-   "tracks": 64
-  },
-  "en_elite_revived:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 11.78,
-   "worst_speed": 11.78,
-   "worst_rot": 1607.0,
-   "tracks": 27
-  },
-  "en_elite_revived:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "046_pinky_04_leaf_r",
-   "kind": "speed",
-   "worst": 8.92,
-   "worst_speed": 8.92,
-   "worst_rot": 0.0,
-   "tracks": 44
-  },
-  "en_elite_revived:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 61.41,
-   "worst_speed": 63.43,
-   "worst_rot": 11913.68,
-   "tracks": 64
-  },
-  "en_elite_revived:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 39.27,
-   "worst_speed": 47.78,
-   "worst_rot": 10817.6,
-   "tracks": 64
-  },
-  "en_elite_struck:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 84.27,
-   "worst_speed": 84.27,
-   "worst_rot": 9321.91,
-   "tracks": 61
-  },
-  "en_elite_struck:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 84.27,
-   "worst_speed": 84.27,
-   "worst_rot": 9321.91,
-   "tracks": 61
-  },
-  "en_elite_struck:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 16.65,
-   "worst_speed": 16.65,
-   "worst_rot": 2310.62,
-   "tracks": 64
-  },
-  "en_elite_struck:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 16.65,
-   "worst_speed": 16.65,
-   "worst_rot": 2310.62,
-   "tracks": 64
-  },
-  "en_elite_struck:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 30.4,
-   "worst_speed": 30.4,
-   "worst_rot": 2249.47,
-   "tracks": 55
-  },
-  "en_elite_struck:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 30.4,
-   "worst_speed": 30.4,
-   "worst_rot": 2249.47,
-   "tracks": 55
-  },
-  "en_elite_struck:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 10.08,
-   "worst_speed": 10.08,
-   "worst_rot": 0.0,
-   "tracks": 42
-  },
-  "en_elite_struck:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "012_index_02_l",
-   "kind": "speed",
-   "worst": 16.06,
-   "worst_speed": 16.06,
-   "worst_rot": 0.0,
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
    "tracks": 51
   },
-  "en_elite_struck:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 6.13,
-   "worst_speed": 6.13,
-   "worst_rot": 0.0,
-   "tracks": 5
-  },
-  "en_elite_struck:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 6.13,
-   "worst_speed": 6.13,
-   "worst_rot": 0.0,
-   "tracks": 5
-  },
-  "en_elite_struck:idle->block": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 10.96,
-   "worst_speed": 10.96,
-   "worst_rot": 1612.27,
-   "tracks": 24
-  },
-  "en_elite_struck:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "026_ring_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.54,
-   "worst_speed": 9.54,
-   "worst_rot": 0.0,
-   "tracks": 42
-  },
-  "en_elite_struck:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
-  "en_elite_struck:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 45.46,
-   "worst_speed": 45.46,
-   "worst_rot": 13024.55,
-   "tracks": 64
-  },
-  "en_elite_struck:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_lowerarm_r",
-   "kind": "speed",
-   "worst": 4.78,
-   "worst_speed": 4.78,
-   "worst_rot": 0.0,
-   "tracks": 1
-  },
-  "en_elite_struck:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.79,
-   "worst_speed": 6.79,
-   "worst_rot": 0.0,
-   "tracks": 12
-  },
-  "en_elite_struck:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
-  "en_elite_struck:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 27.1,
-   "worst_rot": 9058.34,
-   "tracks": 62
-  },
-  "en_elite_struck:walk->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.52,
-   "worst_speed": 6.52,
-   "worst_rot": 0.0,
-   "tracks": 8
-  },
-  "en_fodder_proto:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 57.81,
-   "worst_speed": 57.81,
-   "worst_rot": 9033.39,
-   "tracks": 64
-  },
-  "en_fodder_proto:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 57.81,
-   "worst_speed": 57.81,
-   "worst_rot": 9033.39,
-   "tracks": 64
-  },
-  "en_fodder_proto:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
+  "en_elite_revived:idle->attack_overhead": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 16.21,
-   "worst_speed": 16.21,
-   "worst_rot": 1603.79,
-   "tracks": 49
+   "worst": 9.84,
+   "worst_speed": 9.84,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
-  "en_fodder_proto:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+  "en_elite_revived:idle->attack_punch": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 30.39,
-   "worst_speed": 30.39,
-   "worst_rot": 10010.66,
-   "tracks": 57
+   "worst": 6.16,
+   "worst_speed": 7.75,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
-  "en_fodder_proto:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+  "en_elite_revived:idle->attack_slash": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 37.9,
-   "worst_speed": 37.9,
-   "worst_rot": 11776.13,
-   "tracks": 64
+   "worst": 31.24,
+   "worst_speed": 31.24,
+   "worst_rot": 2197.64,
+   "tracks": 47
   },
-  "en_fodder_proto:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
-   "kind": "rot",
-   "worst": 1771.59,
-   "worst_speed": 0.0,
-   "worst_rot": 1771.59,
+  "en_elite_revived:idle->knockdown": {
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 15.2,
+   "worst_speed": 15.2,
+   "worst_rot": 1509.16,
+   "tracks": 56
+  },
+  "en_elite_struck:attack_overhead->flinch": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 22.97,
+   "worst_speed": 22.97,
+   "worst_rot": 0.0,
+   "tracks": 51
+  },
+  "en_elite_struck:attack_overhead->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "038_index_04_leaf_r",
+   "kind": "speed",
+   "worst": 18.03,
+   "worst_speed": 18.03,
+   "worst_rot": 0.0,
+   "tracks": 52
+  },
+  "en_elite_struck:attack_punch->flinch": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 6.89,
+   "worst_speed": 6.89,
+   "worst_rot": 0.0,
+   "tracks": 17
+  },
+  "en_elite_struck:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "010_hand_l",
+   "kind": "speed",
+   "worst": 5.85,
+   "worst_speed": 7.06,
+   "worst_rot": 0.0,
+   "tracks": 40
+  },
+  "en_elite_struck:attack_punch->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "010_hand_l",
+   "kind": "speed",
+   "worst": 5.85,
+   "worst_speed": 7.06,
+   "worst_rot": 0.0,
+   "tracks": 40
+  },
+  "en_elite_struck:idle->attack_overhead": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "038_index_04_leaf_r",
+   "kind": "speed",
+   "worst": 17.33,
+   "worst_speed": 17.33,
+   "worst_rot": 0.0,
+   "tracks": 51
+  },
+  "en_elite_struck:idle->knockdown": {
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 15.69,
+   "worst_speed": 15.69,
+   "worst_rot": 1509.16,
+   "tracks": 56
+  },
+  "en_elite_struck:idle->ragdoll": {
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_lowerarm_r",
+   "kind": "speed",
+   "worst": 5.52,
+   "worst_speed": 5.52,
+   "worst_rot": 0.0,
    "tracks": 1
   },
-  "en_fodder_proto:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+  "en_fodder_proto:attack_rake->flinch": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 30.39,
-   "worst_speed": 30.39,
-   "worst_rot": 10010.66,
-   "tracks": 57
+   "worst": 16.4,
+   "worst_speed": 16.4,
+   "worst_rot": 1603.79,
+   "tracks": 35
   },
-  "en_fodder_proto:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+  "en_fodder_proto:attack_rake->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 24.45,
-   "worst_speed": 24.45,
-   "worst_rot": 10070.87,
-   "tracks": 57
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
+  },
+  "en_fodder_proto:attack_rake->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
+  },
+  "en_fodder_proto:idle->attack_rake": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "046_pinky_04_leaf_r",
+   "kind": "speed",
+   "worst": 16.52,
+   "worst_speed": 16.52,
+   "worst_rot": 1603.79,
+   "tracks": 36
+  },
+  "en_fodder_proto:idle->knockdown": {
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 15.42,
+   "worst_speed": 15.42,
+   "worst_rot": 1509.16,
+   "tracks": 56
+  },
+  "en_fodder_proto:idle->ragdoll": {
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_r",
+   "kind": "rot",
+   "worst": 2643.25,
+   "worst_speed": 0.0,
+   "worst_rot": 2643.25,
+   "tracks": 2
   },
   "en_penitent:attack_club_down->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 84.63,
-   "worst_speed": 84.63,
-   "worst_rot": 10691.73,
+   "worst": 18.95,
+   "worst_speed": 18.95,
+   "worst_rot": 0.0,
+   "tracks": 48
+  },
+  "en_penitent:attack_club_down->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "018_middle_04_leaf_l",
+   "kind": "speed",
+   "worst": 32.66,
+   "worst_speed": 32.66,
+   "worst_rot": 2249.68,
    "tracks": 58
   },
   "en_penitent:attack_club_down->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 84.63,
-   "worst_speed": 84.63,
-   "worst_rot": 10691.73,
+   "worst": 32.66,
+   "worst_speed": 32.66,
+   "worst_rot": 2249.68,
    "tracks": 58
   },
   "en_penitent:attack_lash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 68.19,
-   "worst_speed": 68.19,
-   "worst_rot": 6463.09,
-   "tracks": 61
-  },
-  "en_penitent:attack_lash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 68.19,
-   "worst_speed": 68.19,
-   "worst_rot": 6463.09,
-   "tracks": 61
-  },
-  "en_penitent:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 10.63,
-   "worst_speed": 10.63,
-   "worst_rot": 1504.66,
-   "tracks": 44
+   "worst": 8.37,
+   "worst_speed": 8.37,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_penitent:attack_lash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 8.67,
+   "worst_speed": 8.67,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_penitent:attack_lash->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 9.22,
+   "worst_speed": 9.22,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_penitent:idle->attack_club_down": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 18.08,
-   "worst_speed": 18.08,
+   "worst": 18.59,
+   "worst_speed": 18.59,
    "worst_rot": 0.0,
    "tracks": 50
   },
   "en_penitent:idle->attack_lash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "037_index_03_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 7.9,
-   "worst_speed": 7.9,
+   "worst": 8.37,
+   "worst_speed": 8.37,
    "worst_rot": 0.0,
    "tracks": 21
   },
-  "en_penitent:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "050_ring_04_leaf_r",
-   "kind": "speed",
-   "worst": 10.86,
-   "worst_speed": 10.86,
-   "worst_rot": 0.0,
-   "tracks": 43
-  },
   "en_penitent:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 55.07,
-   "worst_speed": 55.07,
-   "worst_rot": 10452.66,
-   "tracks": 64
+   "worst": 14.98,
+   "worst_speed": 14.98,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_penitent:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_l",
    "kind": "rot",
-   "worst": 2237.09,
+   "worst": 2868.82,
    "worst_speed": 0.0,
-   "worst_rot": 2237.09,
-   "tracks": 2
-  },
-  "en_penitent:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 16.93,
-   "worst_speed": 23.28,
-   "worst_rot": 9501.68,
-   "tracks": 62
+   "worst_rot": 2868.82,
+   "tracks": 4
   },
   "en_revived:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.97,
-   "worst_speed": 73.97,
-   "worst_rot": 6941.1,
-   "tracks": 58
+   "worst": 10.37,
+   "worst_speed": 10.37,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_revived:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 73.97,
-   "worst_speed": 73.97,
-   "worst_rot": 6941.1,
-   "tracks": 58
+   "worst": 11.37,
+   "worst_speed": 11.37,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_revived:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 40.16,
-   "worst_speed": 40.16,
-   "worst_rot": 3849.26,
-   "tracks": 35
+   "worst": 9.85,
+   "worst_speed": 9.85,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_revived:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 61.41,
-   "worst_speed": 63.43,
-   "worst_rot": 11913.68,
-   "tracks": 64
-  },
-  "en_revived:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 39.27,
-   "worst_speed": 47.78,
-   "worst_rot": 10817.6,
-   "tracks": 64
+   "worst": 15.2,
+   "worst_speed": 15.2,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_shade:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "062_foot_r",
-   "kind": "speed",
-   "worst": 31.99,
-   "worst_speed": 31.99,
-   "worst_rot": 3702.9,
-   "tracks": 61
-  },
-  "en_shade:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "062_foot_r",
-   "kind": "speed",
-   "worst": 31.99,
-   "worst_speed": 31.99,
-   "worst_rot": 3702.9,
-   "tracks": 61
-  },
-  "en_shade:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "011_index_01_l",
-   "kind": "speed",
-   "worst": 9.53,
-   "worst_speed": 9.53,
-   "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->death": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "014_index_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.98,
-   "worst_speed": 9.98,
-   "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 18.57,
-   "worst_speed": 18.57,
+   "worst": 11.4,
+   "worst_speed": 11.4,
    "worst_rot": 0.0,
-   "tracks": 58
+   "tracks": 42
+  },
+  "en_shade:attack_rake->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 12.07,
+   "worst_speed": 12.07,
+   "worst_rot": 0.0,
+   "tracks": 44
+  },
+  "en_shade:attack_rake->stagger": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 12.07,
+   "worst_speed": 12.07,
+   "worst_rot": 0.0,
+   "tracks": 44
+  },
+  "en_shade:idle->attack_rake": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "042_middle_04_leaf_r",
+   "kind": "speed",
+   "worst": 8.69,
+   "worst_speed": 8.69,
+   "worst_rot": 0.0,
+   "tracks": 42
   },
   "en_shade:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 42.1,
-   "worst_speed": 42.1,
-   "worst_rot": 11038.44,
-   "tracks": 64
+   "worst": 15.42,
+   "worst_speed": 15.42,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_shade:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1352,40 +983,31 @@
    "tracks": 13
   },
   "en_shade:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "018_middle_04_leaf_l",
    "kind": "speed",
-   "worst": 18.57,
-   "worst_speed": 18.57,
+   "worst": 7.28,
+   "worst_speed": 7.28,
    "worst_rot": 0.0,
-   "tracks": 58
-  },
-  "en_shade:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 26.52,
-   "worst_speed": 32.87,
-   "worst_rot": 10255.49,
-   "tracks": 64
+   "tracks": 19
   },
   "en_shade:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 9
+   "worst": 20.93,
+   "worst_speed": 20.93,
+   "worst_rot": 2176.12,
+   "tracks": 13
   },
   "en_shade:run->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "057_foot_l",
    "kind": "speed",
-   "worst": 20.55,
-   "worst_speed": 20.55,
-   "worst_rot": 2133.79,
-   "tracks": 11
+   "worst": 21.16,
+   "worst_speed": 21.16,
+   "worst_rot": 2193.02,
+   "tracks": 17
   },
   "en_shade:walk->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1394,187 +1016,142 @@
    "worst": 20.55,
    "worst_speed": 20.55,
    "worst_rot": 2133.79,
-   "tracks": 14
+   "tracks": 13
   },
   "en_sister:attack_claw->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 91.86,
-   "worst_speed": 91.86,
-   "worst_rot": 10602.87,
-   "tracks": 64
+   "worst": 13.64,
+   "worst_speed": 13.64,
+   "worst_rot": 0.0,
+   "tracks": 22
+  },
+  "en_sister:attack_claw->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 16.05,
+   "worst_speed": 16.05,
+   "worst_rot": 1739.71,
+   "tracks": 30
   },
   "en_sister:attack_claw->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "042_middle_04_leaf_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 91.86,
-   "worst_speed": 91.86,
-   "worst_rot": 10602.87,
-   "tracks": 64
+   "worst": 16.05,
+   "worst_speed": 16.05,
+   "worst_rot": 1739.71,
+   "tracks": 30
   },
   "en_sister:attack_rend->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 65.12,
-   "worst_speed": 65.12,
-   "worst_rot": 10044.46,
-   "tracks": 64
+   "worst": 30.38,
+   "worst_speed": 35.08,
+   "worst_rot": 2556.16,
+   "tracks": 51
   },
   "en_sister:attack_rend->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 32.91,
+   "worst": 39.69,
+   "worst_speed": 44.08,
+   "worst_rot": 3983.43,
+   "tracks": 54
+  },
+  "en_sister:attack_rend->stagger": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 34.08,
+   "worst_speed": 38.15,
+   "worst_rot": 3182.27,
+   "tracks": 52
+  },
+  "en_sister:idle->attack_claw": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 13.64,
+   "worst_speed": 13.64,
+   "worst_rot": 0.0,
+   "tracks": 22
+  },
+  "en_sister:idle->attack_rend": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 28.72,
    "worst_speed": 32.91,
    "worst_rot": 2539.37,
    "tracks": 51
   },
-  "en_sister:attack_rend->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 65.12,
-   "worst_speed": 65.12,
-   "worst_rot": 10044.46,
-   "tracks": 64
-  },
-  "en_sister:block->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.59,
-   "worst_speed": 6.59,
-   "worst_rot": 0.0,
-   "tracks": 5
-  },
-  "en_sister:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 11.45,
-   "worst_speed": 11.45,
-   "worst_rot": 0.0,
-   "tracks": 45
-  },
-  "en_sister:idle->attack_claw": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "013_index_03_l",
-   "kind": "speed",
-   "worst": 67.83,
-   "worst_speed": 67.83,
-   "worst_rot": 10606.14,
-   "tracks": 64
-  },
-  "en_sister:idle->attack_rend": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "035_index_01_r",
-   "kind": "speed",
-   "worst": 32.91,
-   "worst_speed": 32.91,
-   "worst_rot": 9576.88,
-   "tracks": 64
-  },
-  "en_sister:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 8.55,
-   "worst_speed": 8.55,
-   "worst_rot": 1638.98,
-   "tracks": 44
-  },
   "en_sister:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 64.71,
-   "worst_speed": 74.21,
-   "worst_rot": 11908.78,
-   "tracks": 64
+   "worst": 13.97,
+   "worst_speed": 13.97,
+   "worst_rot": 1507.61,
+   "tracks": 55
   },
   "en_sister:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_r",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_l",
    "kind": "rot",
-   "worst": 1655.56,
+   "worst": 2302.35,
    "worst_speed": 0.0,
-   "worst_rot": 1655.56,
+   "worst_rot": 2302.35,
    "tracks": 2
   },
-  "en_sister:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+  "en_straw_man:attack_rake->flinch": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 50.74,
-   "worst_speed": 50.74,
-   "worst_rot": 10360.08,
-   "tracks": 63
+   "worst": 16.4,
+   "worst_speed": 16.4,
+   "worst_rot": 1603.79,
+   "tracks": 35
   },
-  "en_straw_man:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_index_03_r",
+  "en_straw_man:attack_rake->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 69.96,
-   "worst_speed": 69.96,
-   "worst_rot": 10226.7,
-   "tracks": 64
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
   "en_straw_man:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_index_03_r",
-   "kind": "speed",
-   "worst": 69.96,
-   "worst_speed": 69.96,
-   "worst_rot": 10226.7,
-   "tracks": 64
-  },
-  "en_straw_man:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 10.82,
-   "worst_speed": 10.82,
-   "worst_rot": 1552.58,
-   "tracks": 46
-  },
-  "en_straw_man:idle->attack_rake": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 29.95,
-   "worst_speed": 29.95,
-   "worst_rot": 7798.78,
-   "tracks": 64
-  },
-  "en_straw_man:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
    "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 12.87,
-   "worst_speed": 12.87,
-   "worst_rot": 0.0,
-   "tracks": 46
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
-  "en_straw_man:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+  "en_straw_man:idle->attack_rake": {
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 5.88,
-   "worst_speed": 7.18,
-   "worst_rot": 0.0,
-   "tracks": 20
+   "worst": 16.52,
+   "worst_speed": 16.52,
+   "worst_rot": 1603.79,
+   "tracks": 36
   },
   "en_straw_man:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 61.27,
-   "worst_speed": 61.27,
-   "worst_rot": 11997.05,
-   "tracks": 64
+   "worst": 15.04,
+   "worst_speed": 15.04,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_straw_man:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1586,22 +1163,13 @@
    "tracks": 8
   },
   "en_straw_man:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
+   "reason": "poise-break crossfade into stagger: with fades twice as long the pop disappears or most tracks stop popping (AN-5 re-audit), so the hand-over is velocity-bound; owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
    "track": "010_hand_l",
    "kind": "speed",
    "worst": 5.88,
    "worst_speed": 7.18,
    "worst_rot": 0.0,
    "tracks": 20
-  },
-  "en_straw_man:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "044_pinky_02_r",
-   "kind": "rot",
-   "worst": 10643.3,
-   "worst_speed": 23.98,
-   "worst_rot": 10643.3,
-   "tracks": 63
   },
   "en_straw_man:idle->walk": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1616,8 +1184,8 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.24,
-   "worst_speed": 9.15,
+   "worst": 6.02,
+   "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
   },
@@ -1625,289 +1193,181 @@
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 5.24,
-   "worst_speed": 9.15,
+   "worst": 6.02,
+   "worst_speed": 10.54,
    "worst_rot": 0.0,
    "tracks": 8
   },
-  "en_struck:attack_rake->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
-   "kind": "speed",
-   "worst": 59.56,
-   "worst_speed": 59.56,
-   "worst_rot": 5787.87,
-   "tracks": 64
-  },
   "en_struck:attack_rake->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "038_index_04_leaf_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 59.56,
-   "worst_speed": 59.56,
-   "worst_rot": 5787.87,
-   "tracks": 64
-  },
-  "en_struck:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
+   "worst": 6.33,
+   "worst_speed": 6.33,
+   "worst_rot": 0.0,
+   "tracks": 8
   },
   "en_struck:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 45.46,
-   "worst_speed": 45.46,
-   "worst_rot": 13024.55,
-   "tracks": 64
-  },
-  "en_struck:idle->run": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 6.79,
-   "worst_speed": 6.79,
-   "worst_rot": 0.0,
-   "tracks": 12
-  },
-  "en_struck:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 25.89,
-   "worst_speed": 25.89,
-   "worst_rot": 2983.03,
-   "tracks": 55
-  },
-  "en_struck:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_lowerarm_r",
-   "kind": "speed",
-   "worst": 24.66,
-   "worst_speed": 27.1,
-   "worst_rot": 9058.34,
-   "tracks": 62
+   "worst": 15.69,
+   "worst_speed": 15.69,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_thrall:attack_grasp->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "036_index_02_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 53.38,
-   "worst_speed": 53.38,
-   "worst_rot": 10384.53,
-   "tracks": 64
+   "worst": 16.4,
+   "worst_speed": 16.4,
+   "worst_rot": 1603.79,
+   "tracks": 35
+  },
+  "en_thrall:attack_grasp->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
   "en_thrall:attack_grasp->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "036_index_02_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 53.38,
-   "worst_speed": 53.38,
-   "worst_rot": 10384.53,
-   "tracks": 64
-  },
-  "en_thrall:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 13.13,
-   "worst_speed": 13.13,
-   "worst_rot": 1654.38,
-   "tracks": 44
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
   "en_thrall:idle->attack_grasp": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the enemy windup runs at the brain's profile speed (AN-6); owner AN-5",
-   "track": "013_index_03_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "046_pinky_04_leaf_r",
    "kind": "speed",
-   "worst": 41.93,
-   "worst_speed": 41.93,
-   "worst_rot": 6288.31,
-   "tracks": 64
-  },
-  "en_thrall:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 15.99,
-   "worst_speed": 15.99,
-   "worst_rot": 1518.81,
-   "tracks": 45
-  },
-  "en_thrall:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 31.59,
-   "worst_speed": 31.59,
-   "worst_rot": 2589.44,
-   "tracks": 46
+   "worst": 16.52,
+   "worst_speed": 16.52,
+   "worst_rot": 1603.79,
+   "tracks": 36
   },
   "en_thrall:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 60.49,
-   "worst_speed": 69.25,
-   "worst_rot": 11674.97,
-   "tracks": 64
+   "worst": 15.3,
+   "worst_speed": 15.3,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_thrall:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
    "track": "rd_lowerarm_r",
    "kind": "rot",
-   "worst": 2050.96,
-   "worst_speed": 0.0,
-   "worst_rot": 2050.96,
+   "worst": 2458.78,
+   "worst_speed": 4.85,
+   "worst_rot": 2458.78,
    "tracks": 2
   },
-  "en_thrall:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 31.59,
-   "worst_speed": 31.59,
-   "worst_rot": 2589.44,
-   "tracks": 46
-  },
-  "en_thrall:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 32.19,
-   "worst_speed": 32.19,
-   "worst_rot": 10165.52,
-   "tracks": 62
-  },
   "en_villager:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 58.45,
-   "worst_speed": 58.45,
-   "worst_rot": 9211.42,
-   "tracks": 64
+   "worst": 11.67,
+   "worst_speed": 11.67,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_villager:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
+   "kind": "speed",
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
   "en_villager:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 58.45,
-   "worst_speed": 58.45,
-   "worst_rot": 9211.42,
-   "tracks": 64
+   "worst": 17.75,
+   "worst_speed": 17.75,
+   "worst_rot": 1736.73,
+   "tracks": 40
   },
   "en_villager:attack_thrust->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 27.35,
-   "worst_speed": 27.35,
-   "worst_rot": 9205.27,
-   "tracks": 59
+   "worst": 5.48,
+   "worst_speed": 6.68,
+   "worst_rot": 0.0,
+   "tracks": 16
+  },
+  "en_villager:attack_thrust->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_villager:attack_thrust->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 27.35,
-   "worst_speed": 27.35,
-   "worst_rot": 9205.27,
-   "tracks": 59
-  },
-  "en_villager:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 1575.23,
-   "tracks": 46
+   "worst": 6.02,
+   "worst_speed": 7.58,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_villager:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "006_Head",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 25.2,
-   "worst_speed": 25.2,
-   "worst_rot": 8538.67,
-   "tracks": 57
+   "worst": 15.03,
+   "worst_speed": 15.03,
+   "worst_rot": 0.0,
+   "tracks": 34
   },
   "en_villager:idle->attack_thrust": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "022_pinky_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 22.1,
-   "worst_speed": 22.1,
-   "worst_rot": 9692.75,
-   "tracks": 53
-  },
-  "en_villager:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
-   "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
-  "en_villager:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
+   "worst": 6.39,
+   "worst_speed": 8.07,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_villager:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_villager:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_villager:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_villager:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_villager:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_villager:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1932,162 +1392,144 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "en_watchman:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 67.02,
-   "worst_speed": 67.02,
-   "worst_rot": 10895.85,
-   "tracks": 64
+   "worst": 31.91,
+   "worst_speed": 31.91,
+   "worst_rot": 2304.88,
+   "tracks": 50
+  },
+  "en_watchman:attack_overhead->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_watchman:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 67.02,
-   "worst_speed": 67.02,
-   "worst_rot": 10895.85,
-   "tracks": 64
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_watchman:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.11,
+   "worst_speed": 8.11,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_watchman:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_watchman:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_watchman:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "011_index_01_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 61.53,
-   "worst_speed": 61.53,
-   "worst_rot": 10795.81,
-   "tracks": 64
+   "worst": 30.19,
+   "worst_speed": 30.19,
+   "worst_rot": 1764.92,
+   "tracks": 30
+  },
+  "en_watchman:attack_slash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_watchman:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "011_index_01_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 61.53,
-   "worst_speed": 61.53,
-   "worst_rot": 10795.81,
-   "tracks": 64
-  },
-  "en_watchman:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 1575.23,
-   "tracks": 46
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_watchman:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 31.03,
-   "worst_speed": 31.03,
-   "worst_rot": 10598.22,
-   "tracks": 61
+   "worst": 31.67,
+   "worst_speed": 31.67,
+   "worst_rot": 2304.88,
+   "tracks": 50
   },
   "en_watchman:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "022_pinky_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 22.1,
-   "worst_speed": 22.1,
-   "worst_rot": 9692.75,
-   "tracks": 53
+   "worst": 6.16,
+   "worst_speed": 7.75,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_watchman:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 29.55,
-   "worst_speed": 29.55,
-   "worst_rot": 10598.22,
-   "tracks": 58
-  },
-  "en_watchman:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
-   "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
-  "en_watchman:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
+   "worst": 30.19,
+   "worst_speed": 30.19,
+   "worst_rot": 2049.91,
+   "tracks": 46
   },
   "en_watchman:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_watchman:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_watchman:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_watchman:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_watchman:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_watchman:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2112,36 +1554,9 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
-  },
-  "en_wolf_timber:attack_wolf_bite->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_Ear4.R",
-   "kind": "speed",
-   "worst": 22.27,
-   "worst_speed": 22.27,
-   "worst_rot": 2722.09,
-   "tracks": 45
-  },
-  "en_wolf_timber:attack_wolf_bite->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "037_Ear4.R",
-   "kind": "speed",
-   "worst": 22.27,
-   "worst_speed": 22.27,
-   "worst_rot": 2722.09,
-   "tracks": 45
-  },
-  "en_wolf_timber:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_Ear4.L",
-   "kind": "rot",
-   "worst": 1803.36,
-   "worst_speed": 0.0,
-   "worst_rot": 1803.36,
-   "tracks": 3
+   "tracks": 2
   },
   "en_wolf_timber:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2151,15 +1566,6 @@
    "worst_speed": 9.09,
    "worst_rot": 2149.08,
    "tracks": 7
-  },
-  "en_wolf_timber:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "033_Ear4.L",
-   "kind": "rot",
-   "worst": 1803.36,
-   "worst_speed": 0.0,
-   "worst_rot": 1803.36,
-   "tracks": 3
   },
   "en_wolf_timber:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2189,157 +1595,139 @@
    "tracks": 7
   },
   "en_zealot:attack_overhead->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 67.02,
-   "worst_speed": 67.02,
-   "worst_rot": 10895.85,
-   "tracks": 64
+   "worst": 31.91,
+   "worst_speed": 31.91,
+   "worst_rot": 2304.88,
+   "tracks": 50
+  },
+  "en_zealot:attack_overhead->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_zealot:attack_overhead->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
    "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 67.02,
-   "worst_speed": 67.02,
-   "worst_rot": 10895.85,
-   "tracks": 64
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_zealot:attack_punch->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "050_ring_04_leaf_r",
    "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.11,
+   "worst_speed": 8.11,
+   "worst_rot": 0.0,
+   "tracks": 21
+  },
+  "en_zealot:attack_punch->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_zealot:attack_punch->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "014_index_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 27.58,
-   "worst_speed": 27.58,
-   "worst_rot": 9467.15,
-   "tracks": 60
+   "worst": 8.17,
+   "worst_speed": 10.14,
+   "worst_rot": 0.0,
+   "tracks": 22
   },
   "en_zealot:attack_slash->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "011_index_01_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 62.26,
-   "worst_speed": 62.26,
-   "worst_rot": 11076.94,
-   "tracks": 64
+   "worst": 31.05,
+   "worst_speed": 31.05,
+   "worst_rot": 2171.15,
+   "tracks": 47
+  },
+  "en_zealot:attack_slash->idle": {
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
+   "kind": "speed",
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_zealot:attack_slash->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack leaves from the AN-6 windup profile strike, which is faster than the clip at constant speed; owner AN-5",
-   "track": "011_index_01_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 62.26,
-   "worst_speed": 62.26,
-   "worst_rot": 11076.94,
-   "tracks": 64
-  },
-  "en_zealot:cower->idle": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "018_middle_04_leaf_l",
-   "kind": "speed",
-   "worst": 9.91,
-   "worst_speed": 9.91,
-   "worst_rot": 1575.23,
-   "tracks": 46
+   "worst": 35.51,
+   "worst_speed": 35.51,
+   "worst_rot": 2772.99,
+   "tracks": 51
   },
   "en_zealot:idle->attack_overhead": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "clip content snaps that a crossfade does not move (finger and leaf bones inside the attack, stagger and knockdown clips): the worst jump stays within 0.7 to 1.3 times at fades 1.5 to 2 times longer (AN-5 measurement); owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 31.03,
-   "worst_speed": 31.03,
-   "worst_rot": 10598.22,
-   "tracks": 61
+   "worst": 31.67,
+   "worst_speed": 31.67,
+   "worst_rot": 2304.88,
+   "tracks": 50
   },
   "en_zealot:idle->attack_punch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "022_pinky_04_leaf_l",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "034_hand_r",
    "kind": "speed",
-   "worst": 22.1,
-   "worst_speed": 22.1,
-   "worst_rot": 9692.75,
-   "tracks": 53
+   "worst": 6.16,
+   "worst_speed": 7.75,
+   "worst_rot": 0.0,
+   "tracks": 21
   },
   "en_zealot:idle->attack_slash": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; the attack plays through the AN-6 windup profile; owner AN-5",
-   "track": "035_index_01_r",
+   "reason": "pop is in the attack clip itself (the strike of the AN-6 windup profile and finger and leaf bones inside the clip): the same worst track and a worst jump within 0.87 to 1.07 times with every fade twice as long (AN-5 re-audit), so no crossfade moves it; owner AN-13",
+   "track": "036_index_02_r",
    "kind": "speed",
-   "worst": 30.4,
-   "worst_speed": 30.4,
-   "worst_rot": 10598.22,
-   "tracks": 59
-  },
-  "en_zealot:idle->cower": {
-   "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
-   "track": "020_pinky_02_l",
-   "kind": "speed",
-   "worst": 9.56,
-   "worst_speed": 9.56,
-   "worst_rot": 1617.47,
-   "tracks": 44
-  },
-  "en_zealot:idle->flinch": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
+   "worst": 31.05,
+   "worst_speed": 31.05,
+   "worst_rot": 2171.15,
+   "tracks": 47
   },
   "en_zealot:idle->knockdown": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "reason": "poise-break crossfade into knockdown: the pop frame moves with the fade (fodder_proto, fade 0.25 s: peak 23 m/s at frame 28; fade 0.5 s: peak 9.7 m/s at frame 33), but 0.5 s is too slow for an impact and makes the attack->stagger cases worse (more tracks pop), 0.35 s barely helps (jump 15.5 to 14.8); owner AN-16 (poise-break blend: inertialized or pose-space blend into stagger and knockdown)",
+   "track": "042_middle_04_leaf_r",
    "kind": "speed",
-   "worst": 56.55,
-   "worst_speed": 56.55,
-   "worst_rot": 6971.94,
-   "tracks": 61
+   "worst": 14.97,
+   "worst_speed": 14.97,
+   "worst_rot": 1509.16,
+   "tracks": 56
   },
   "en_zealot:idle->ragdoll": {
-   "reason": "animation hands the body to the physical bones at death (fade_ragdoll_s): bone velocity restarts from the simulation; owner AN-5",
-   "track": "rd_upperarm_l",
+   "reason": "ragdoll joint rotation of the physical bodies as they take over: tried fade_ragdoll_s 0.4 (code is 0.15), 9 of 12 archetypes still pop, so it is joint tuning in ActorRagdoll, not the crossfade; owner AN-15",
+   "track": "rd_upperarm_r",
    "kind": "rot",
-   "worst": 2101.57,
+   "worst": 1964.25,
    "worst_speed": 0.0,
-   "worst_rot": 2101.57,
-   "tracks": 4
+   "worst_rot": 1964.25,
+   "tracks": 1
   },
   "en_zealot:idle->run": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
    "track": "061_calf_r",
    "kind": "speed",
-   "worst": 6.42,
-   "worst_speed": 6.42,
+   "worst": 5.88,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
    "tracks": 2
-  },
-  "en_zealot:idle->stagger": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 13.88,
-   "worst_speed": 13.88,
-   "worst_rot": 2418.48,
-   "tracks": 33
-  },
-  "en_zealot:idle->stagger_head": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
-   "kind": "speed",
-   "worst": 4.86,
-   "worst_speed": 4.86,
-   "worst_rot": 1607.87,
-   "tracks": 1
   },
   "en_zealot:run->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2364,9 +1752,9 @@
    "track": "061_calf_r",
    "kind": "speed",
    "worst": 5.88,
-   "worst_speed": 8.54,
+   "worst_speed": 5.88,
    "worst_rot": 0.0,
-   "tracks": 3
+   "tracks": 2
   },
   "player:body:crouch": {
    "reason": "player body or render-rate pop (locomotion, hit reaction, defence or hand blend); owner AN-12",
