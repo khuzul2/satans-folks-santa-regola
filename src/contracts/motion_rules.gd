@@ -19,7 +19,7 @@ const TAG_HOLD: StringName = &"hold"
 
 @export_group("Slow in and slow out")
 @export var flat_max_s: float = 0.06                    # longest flat stretch of a timing curve outside a `hold` tag
-@export var flat_slope_eps: float = 0.02                # a stretch is flat where the curve's slope is below this (per unit time)
+@export var flat_slope_eps: float = 0.05                # a stretch is flat where the curve's slope is below this share of its mean slope (1 / duration)
 @export var curve_end_eps: float = 0.01                 # timing curves start at 0 and end at 1 within this
 
 @export_group("Arcs and timing")
@@ -61,3 +61,7 @@ const TAG_HOLD: StringName = &"hold"
 @export_group("Camera")
 @export var camera_kick_max_deg: float = 6.0            # largest camera kick of any move or hit
 @export var camera_aimed_rot_max_deg: float = 0.0       # camera rotation added while a bow or crossbow is aimed
+
+@export_group("Lint tolerances")
+@export var curve_back_eps: float = 0.0005              # a timing curve may step back by this much (sampling noise) before it counts as going backwards
+@export var clip_timing_eps_s: float = 0.03             # an attack clip's blow may land this far from windup_s (Brain.WIND_SPEED_MIN/MAX clamp the clip speed)

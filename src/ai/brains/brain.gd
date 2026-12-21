@@ -262,6 +262,13 @@ func _choose_attack(distance: float) -> AttackDef:
 	return fits[0]
 
 
+## The attack clip is played at hit_start / windup_s, clamped to this range; a clip without a hit marker hits at this share of its length.
+## MotionLint (attack_clip_timing) reads the same constants.
+const WIND_SPEED_MIN: float = 0.2
+const WIND_SPEED_MAX: float = 2.5
+const HIT_FALLBACK_FRAC: float = 0.4
+
+
 func _plan(atk: AttackDef) -> Plan:
 	var length: float = actor.animator.length_of(atk.clip) if actor.animator != null else 1.0
 	var hs: float = atk.clip_hit_start_s
@@ -270,13 +277,13 @@ func _plan(atk: AttackDef) -> Plan:
 		hs = actor.animator.marker_time(atk.clip, &"hit_start")
 		he = actor.animator.marker_time(atk.clip, &"hit_end")
 	if hs <= 0.0:
-		hs = length * 0.4
+		hs = length * HIT_FALLBACK_FRAC
 		he = hs + 0.15
 	if he <= hs:
 		he = hs + 0.15
 	var p: Plan = Plan.new()
 	p.windup = atk.windup_s
-	p.wind_speed = clampf(hs / maxf(atk.windup_s, 0.05), 0.2, 2.5)
+	p.wind_speed = clampf(hs / maxf(atk.windup_s, 0.05), WIND_SPEED_MIN, WIND_SPEED_MAX)
 	p.active = maxf(he - hs, atk.active_min_s)
 	p.recover = maxf(length - he, atk.recover_floor_s)
 	return p
