@@ -4,13 +4,15 @@ extends CaptureRunner
 ##       --shadow=1..3 --cam=x,z,yaw_deg,pitch_deg (default 0,330,0,-3) --ground=fx,fy,fw,fh (frame fractions
 ##       of the unlit-ground probe; --road= the same for the road probe) --max-step=0.12 (luma jump threshold) --out=DIR
 ##       --visibility=1 : instead, the fog probe: white pillars at known distances on a flat plane, for the hours of
-##       --hours=6,12,19,23, writes visibility.json (distance where contrast falls to 5%).
+##       --hours=6,12,19,23, writes visibility.json (distance where contrast falls to 5%). --mist=S (P3-L, with --visibility=1): the
+##       ambush mist at strength S (0..1) round the camera, pillars at 2..60 m: the sight in the thick mist, per hour.
 ## report.json gets "luma_curve" (hour, mean, p10, ground), "luma_jump" and the lamp-shadow count per frame.
 
 const WORLD: String = "res://scenes/world/slice_world_static.tscn"
 const LAMP_SPOTS: Array[Vector2] = [Vector2(7.0, 448.0), Vector2(-9.0, 430.0), Vector2(12.0, 410.0), Vector2(-14.0, 390.0),
 		Vector2(4.0, 370.0), Vector2(-6.0, 352.0), Vector2(15.0, 336.0), Vector2(-3.0, 318.0)]
 const PILLAR_DISTANCES: Array[float] = [6.0, 12.0, 20.0, 30.0, 45.0, 60.0, 90.0, 130.0, 180.0, 250.0]
+const MIST_PILLAR_DISTANCES: Array[float] = [2.0, 3.5, 5.0, 6.5, 8.0, 10.0, 12.5, 16.0, 20.0, 26.0, 34.0, 45.0, 60.0]
 
 var _registry: LampRegistry
 var _weather_system: WeatherSystem
@@ -24,6 +26,10 @@ var _ground: Rect2 = Rect2(0.06, 0.78, 0.22, 0.14)
 var _road: Rect2 = Rect2(0.62, 0.80, 0.30, 0.15)
 var _max_step: float = 0.12
 var _visibility_mode: bool = false
+var _pillars: Array[float] = PILLAR_DISTANCES
+var _mist_strength: float = -1.0
+var _pillar_nodes: Array[MeshInstance3D] = []
+var _pillar_y: float = 4.0                # the middle of a pillar (the mist is a low layer: its pillars stand at eye height)
 
 
 func _build_scene() -> void:
@@ -32,6 +38,10 @@ func _build_scene() -> void:
 	_to = arg("to", "24").to_float()
 	_max_step = arg("max-step", "0.12").to_float()
 	_visibility_mode = arg("visibility", "0") == "1"
+	_mist_strength = arg("mist", "-1").to_float()
+	if _mist_strength >= 0.0:
+		_pillars = MIST_PILLAR_DISTANCES
+		_pillar_y = 1.5
 	var g: PackedStringArray = arg("ground", "").split(",", false)
 	if g.size() == 4:
 		_ground = Rect2(g[0].to_float(), g[1].to_float(), g[2].to_float(), g[3].to_float())
@@ -190,17 +200,23 @@ func _build_probe() -> void:
 	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	white.albedo_color = Color.WHITE
 	var box: BoxMesh = BoxMesh.new()
-	box.size = Vector3(1.2, 8.0, 1.2)
-	var count: int = PILLAR_DISTANCES.size()
+	box.size = Vector3(1.2 if _mist_strength < 0.0 else 0.6, _pillar_y * 2.0, 1.2 if _mist_strength < 0.0 else 0.6)
+	var count: int = _pillars.size()
 	for i: int in range(count):
-		var d: float = PILLAR_DISTANCES[i]
-		var bearing: float = deg_to_rad(-30.0 + 60.0 * float(i) / float(count - 1))
-		var pillar: MeshInstance3D = CaptureDemo.mesh(world_root, box, white, Vector3(sin(bearing) * d, 4.0, -cos(bearing) * d), "Pillar%d" % i)
+		var d: float = _pillars[i]
+		var bearing: float = deg_to_rad(-30.0 + 60.0 * float(i) / float(count - 1)) if _mist_strength < 0.0 else 0.0
+		var pillar: MeshInstance3D = CaptureDemo.mesh(world_root, box, white, Vector3(sin(bearing) * d, _pillar_y, -cos(bearing) * d), "Pillar%d" % i)
 		pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pillar_nodes.append(pillar)
 	camera.global_position = Vector3(0.0, 1.7, 0.0)
 	camera.rotation_degrees = Vector3(0.0, 0.0, 0.0)
 	camera.fov = 70.0
 	camera.far = 600.0
+	if _mist_strength >= 0.0:
+		var m: AmbushMist = AmbushMist.make(world_root, null, AmbushTuning.load_default())
+		m.global_position = Vector3(0.0, m.tuning.mist_height_m * 0.4, 0.0)
+		m.set_physics_process(false)
+		m.set_strength(_mist_strength)
 
 
 func _run_visibility() -> void:
@@ -210,20 +226,25 @@ func _run_visibility() -> void:
 		apply_hour(part.to_float())
 		var image: Image = await capture_image("fog_h%02d" % part.to_int())
 		var contrasts: Array[float] = []
-		for i: int in range(PILLAR_DISTANCES.size()):
-			var d: float = PILLAR_DISTANCES[i]
-			var bearing: float = deg_to_rad(-30.0 + 60.0 * float(i) / float(PILLAR_DISTANCES.size() - 1))
-			var centre: Vector3 = Vector3(sin(bearing) * d, 4.0, -cos(bearing) * d)
-			var beside: Vector3 = centre + Vector3(cos(bearing) * 2.5, 0.0, sin(bearing) * 2.5)
+		for i: int in range(_pillars.size()):
+			if _mist_strength >= 0.0:
+				# one pillar at a time, dead ahead: a nearer one never hides a farther one
+				for k: int in range(_pillar_nodes.size()):
+					_pillar_nodes[k].visible = k == i
+				image = await capture_image("fog_h%02d_%02d" % [part.to_int(), i])
+			var d: float = _pillars[i]
+			var bearing: float = deg_to_rad(-30.0 + 60.0 * float(i) / float(_pillars.size() - 1)) if _mist_strength < 0.0 else 0.0
+			var centre: Vector3 = Vector3(sin(bearing) * d, _pillar_y, -cos(bearing) * d)
+			var beside: Vector3 = centre + Vector3(cos(bearing) * (2.5 if _mist_strength < 0.0 else 1.3), 0.0, sin(bearing) * (2.5 if _mist_strength < 0.0 else 1.3))
 			contrasts.append(absf(_luma_at(image, centre) - _luma_at(image, beside)))
 		var near: float = maxf(contrasts[0], 0.0001)
-		var vis: float = PILLAR_DISTANCES[PILLAR_DISTANCES.size() - 1]
+		var vis: float = _pillars[_pillars.size() - 1]
 		for i: int in range(1, contrasts.size()):
 			if contrasts[i] / near <= 0.05:
 				var a: float = contrasts[i - 1] / near
 				var b: float = contrasts[i] / near
 				var t: float = clampf((a - 0.05) / maxf(a - b, 0.0001), 0.0, 1.0)
-				vis = lerpf(PILLAR_DISTANCES[i - 1], PILLAR_DISTANCES[i], t)
+				vis = lerpf(_pillars[i - 1], _pillars[i], t)
 				break
 		var entry: Dictionary = {
 			"hour": part.to_float(), "set_visibility_m": snappedf(light.last.visibility, 0.1),

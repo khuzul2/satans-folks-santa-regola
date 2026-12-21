@@ -16,9 +16,14 @@ var emission_scale: float = 1.0
 
 var _volume: FogVolume
 var _material: FogMaterial
+var _ground: FogVolume                    # P3-L: a shallow layer at the feet, twice the density: the mist pools on the ground
+var _ground_material: FogMaterial
 var _target: float = 0.0                  # where strength is heading
 var _rate_per_s: float = 0.0              # how fast (strength per second); 0 = it is set by the caller every frame
 var _dying: bool = false
+var _lights: Array[Light3D] = []          # P3-L: every other light near the mist scatters in it less (a torch must not turn the mist orange)
+var _light_e0: Array[float] = []
+var _rescan_s: float = 0.0
 
 
 ## A mist under `parent` that follows `p_player`.
@@ -52,13 +57,33 @@ func _ready() -> void:
 	_volume.size = Vector3(tuning.mist_radius_m * 2.0, tuning.mist_height_m * 2.0, tuning.mist_radius_m * 2.0)
 	_volume.material = _material
 	add_child(_volume)
+	_ground_material = FogMaterial.new()
+	_ground_material.albedo = _albedo()
+	_ground_material.density_texture = _material.density_texture
+	_ground_material.density = 0.0
+	_ground_material.emission = Color(0.0, 0.0, 0.0, 1.0)
+	_ground_material.edge_fade = tuning.mist_edge_fade
+	_ground_material.height_falloff = 0.0
+	_ground = FogVolume.new()
+	_ground.name = "GroundFog"
+	_ground.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	_ground.size = Vector3(tuning.mist_radius_m * 2.0, tuning.mist_ground_height_m * 2.0, tuning.mist_radius_m * 2.0)
+	_ground.material = _ground_material
+	add_child(_ground)
 	set_strength(strength)
 
 
 func _physics_process(delta: float) -> void:
 	follow()
+	_rescan_s -= delta
+	if _rescan_s <= 0.0:
+		_rescan_s = 0.4
+		_collect_lights()
+		_scatter_lights(strength)
 	if _volume != null:
 		_volume.rotate_y(tuning.mist_swirl_rad_s * delta)
+	if _ground != null:
+		_ground.rotate_y(-tuning.mist_swirl_rad_s * 0.7 * delta)
 	if _rate_per_s != 0.0:
 		strength = move_toward(strength, _target, _rate_per_s * delta)
 		set_strength(strength)
@@ -68,6 +93,7 @@ func _physics_process(delta: float) -> void:
 
 func _exit_tree() -> void:
 	_shrink_light(0.0)
+	_scatter_lights(0.0)
 
 
 ## The mist sits on the player, its middle at chest height.
@@ -83,9 +109,17 @@ func set_strength(s: float) -> void:
 		_material.albedo = _albedo()
 		_material.density = tuning.mist_density * density_scale * strength
 		_material.emission = _albedo() * (tuning.mist_emission * emission_scale * strength)
+	if _ground_material != null:
+		_ground_material.albedo = _albedo()
+		_ground_material.density = tuning.mist_density * density_scale * tuning.mist_ground_density_x * strength
+		_ground_material.emission = _albedo() * (tuning.mist_emission * emission_scale * strength / maxf(tuning.mist_ground_density_x, 1.0))   # the layer shuts the view, it does not glow twice
 	if _volume != null:
 		_volume.visible = strength > 0.001
+	if _ground != null:
+		_ground.visible = strength > 0.001
+		_ground.position = Vector3.DOWN * (tuning.mist_height_m * 0.4 - tuning.mist_ground_height_m * 0.5)
 	_shrink_light(strength)
+	_scatter_lights(strength)
 
 
 ## The thickness follows `s` over `seconds` (the director calls this once at the start of the mist phase).
@@ -102,13 +136,19 @@ func thin_out(seconds: float) -> void:
 	_dying = true
 
 
-## How far the player sees in it, in metres (a straight reading of the strength: 45 m clear down to `mist_visibility_m`).
+## How far the player sees in it, in metres: 45 m clear; in the mist the distance where a white pillar falls to 5% contrast, ln(20) over the
+## extinction (density x strength x `mist_extinction_k`, the k fitted to the timelapse --visibility=1 --mist=1 probe: 7.7 m measured at full).
 func visibility_m() -> float:
-	return lerpf(45.0, tuning.mist_visibility_m, strength)
+	var sigma: float = tuning.mist_extinction_k * tuning.mist_density * density_scale * strength
+	if sigma <= 0.0001:
+		return 45.0
+	return minf(45.0, log(20.0) / sigma)
 
 
+## Thick = it closes the view to the 6 to 8 m of the tuning (and has come all the way in).
 func is_thick() -> bool:
-	return strength >= 0.95
+	var v: float = visibility_m()
+	return strength >= 0.95 and v <= tuning.mist_thick_max_m and v >= tuning.mist_thick_min_m
 
 
 func _albedo() -> Color:
@@ -142,7 +182,41 @@ func _shrink_light(s: float) -> void:
 	player.lantern.range_scale = lerpf(1.0, tuning.mist_lantern_scale, s)
 	if player.lantern.flame != null:
 		player.lantern.flame.light_volumetric_fog_energy = fog_e
+	if player.lantern.fill != null:
+		player.lantern.fill.light_volumetric_fog_energy = fog_e    # the arm fill is a light too: left at 1 it fills the mist with amber
 	if player.off_hand != null and player.off_hand.torch != null:
 		player.off_hand.torch.range_scale = lerpf(1.0, tuning.mist_lantern_scale, s)
 		if player.off_hand.torch.flame != null:
 			player.off_hand.torch.flame.light_volumetric_fog_energy = fog_e
+
+
+## The omni and spot lights within reach of the mist (the player's own are set by _shrink_light).
+func _collect_lights() -> void:
+	if not is_inside_tree():
+		return
+	var reach: float = tuning.mist_radius_m * 1.5
+	for node: Node in get_tree().get_nodes_in_group(&"lamp"):
+		var l: Light3D = node as Light3D
+		if l == null or l is DirectionalLight3D or _lights.has(l):
+			continue
+		if l.global_position.distance_to(global_position) <= reach:
+			_lights.append(l)
+			_light_e0.append(l.light_volumetric_fog_energy)
+	for node: Node in get_parent().find_children("*", "Light3D", true, false):
+		var l: Light3D = node as Light3D
+		if l == null or l is DirectionalLight3D or _lights.has(l) or l.global_position.distance_to(global_position) > reach:
+			continue
+		if player != null and is_instance_valid(player) and player.is_ancestor_of(l):
+			continue
+		_lights.append(l)
+		_light_e0.append(l.light_volumetric_fog_energy)
+
+
+func _scatter_lights(s: float) -> void:
+	var k: float = lerpf(1.0, tuning.mist_flame_fog_energy, clampf(s * 4.0, 0.0, 1.0))
+	for i: int in range(_lights.size() - 1, -1, -1):
+		if not is_instance_valid(_lights[i]):
+			_lights.remove_at(i)
+			_light_e0.remove_at(i)
+			continue
+		_lights[i].light_volumetric_fog_energy = _light_e0[i] * k
