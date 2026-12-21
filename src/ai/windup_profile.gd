@@ -12,10 +12,16 @@ const APEX_SAMPLES: int = 64                   # samples of the clip from its st
 const FALLBACK_APEX_FRAC: float = 0.7           # apex when the hand cannot be measured (creatures without a hand bone)
 const CREEP_CLIP_S: float = 0.01                # clip seconds that still pass during the hold: a held pose, not a freeze
 const STRIKE_SHARE: float = 0.6                 # the strike is the last stretch whose hand speed reaches this share of the fastest
+const PEAK_TAIL_S: float = 0.2                 # clip seconds measured after the hit window, to see a speed peak that falls behind it
+const BURST_SHARE: float = 0.3                 # a burst extends back from its last fast sample while the speed stays above this share of the top
+const MIN_STRIKE_DIR_M: float = 0.00001         # a strike direction shorter than this is no direction
+const APEX_MIN_FRAC: float = 0.2               # the apex is at least this share of the way to the hit
+const HOLD_MAX_SHARE: float = 0.4               # the hold is at most this share of the windup
+const CREEP_SHARE: float = 0.15                 # the creep is at most this share of the strike's clip span
 const MIN_STRIKE_CLIP_S: float = 0.04           # the strike covers at least this much clip
 
 static var _rules: MotionRules
-static var _apex_cache: Dictionary[String, float] = {}
+static var _measure_cache: Dictionary[String, Vector2] = {}      # "arch/clip/hs/he" -> (apex, peak) in clip seconds
 
 var wind_s: float = 0.5        # windup_s: from the attack's start to the hit window
 var hit_s: float = 0.4         # clip seconds of hit_start
@@ -38,12 +44,12 @@ static func build(windup_s: float, hit_clip_s: float, apex_clip_s: float, r: Mot
 	var p: WindupProfile = WindupProfile.new()
 	p.wind_s = maxf(windup_s, 0.05)
 	p.hit_s = maxf(hit_clip_s, 0.05)
-	p.apex_s = clampf(apex_clip_s, p.hit_s * 0.2, maxf(p.hit_s - MIN_STRIKE_CLIP_S, p.hit_s * 0.2))
+	p.apex_s = clampf(apex_clip_s, p.hit_s * APEX_MIN_FRAC, maxf(p.hit_s - MIN_STRIKE_CLIP_S, p.hit_s * APEX_MIN_FRAC))
 	var span: float = maxf(p.hit_s - p.apex_s, 0.01)
-	p.hold_s = minf(maxf(mr.enemy_hold_min_s, mr.enemy_hold_share * p.wind_s), p.wind_s * 0.4)
+	p.hold_s = minf(maxf(mr.enemy_hold_min_s, mr.enemy_hold_share * p.wind_s), p.wind_s * HOLD_MAX_SHARE)
 	p.strike_s = minf(span, mr.enemy_strike_max_s)
 	p.ease_s = maxf(p.wind_s - p.hold_s - p.strike_s, 0.01)
-	p.creep_s = minf(0.15 * span, CREEP_CLIP_S)
+	p.creep_s = minf(CREEP_SHARE * span, CREEP_CLIP_S)
 	return p
 
 
@@ -147,7 +153,7 @@ static func apex_of(points: PackedVector3Array, end: float, hit: float) -> float
 			last_fast = i
 	peak = last_fast
 	var d: Vector3 = points[mini(peak + 1, n)] - points[maxi(peak - 2, 0)]
-	if d.length() < 0.00001:
+	if d.length() < MIN_STRIKE_DIR_M:
 		return hit * FALLBACK_APEX_FRAC
 	d = d.normalized()
 	var last: int = mini(peak, int(floorf(hit / end * float(n))))
@@ -161,14 +167,50 @@ static func apex_of(points: PackedVector3Array, end: float, hit: float) -> float
 	return end * float(best) / float(n)
 
 
-## The apex of `anim` for the hand `bone_name` of `skeleton`, cached under `key`.
-static func apex_for(key: String, skeleton: Skeleton3D, bone_name: StringName, anim: Animation, hit: float, end: float) -> float:
-	if _apex_cache.has(key):
-		return _apex_cache[key]
-	var apex: float = hit * FALLBACK_APEX_FRAC
+## Clip time (s) of the blow's speed peak in `points`, which cover the clip from 0 to `end`: the fastest sample of the LAST fast burst
+## (a stretch of at least STRIKE_SHARE of the top speed), so that a raise faster than the strike does not count as the blow.
+static func peak_of(points: PackedVector3Array, end: float) -> float:
+	var n: int = points.size() - 1
+	var vmax: float = 0.0
+	for i: int in range(1, n + 1):
+		vmax = maxf(vmax, points[i].distance_to(points[i - 1]))
+	var last: int = 1
+	for i: int in range(1, n + 1):
+		if points[i].distance_to(points[i - 1]) >= STRIKE_SHARE * vmax:
+			last = i
+	var peak: int = last
+	var v_peak: float = points[last].distance_to(points[last - 1])
+	var i2: int = last - 1
+	while i2 >= 1 and points[i2].distance_to(points[i2 - 1]) >= BURST_SHARE * vmax:
+		var v: float = points[i2].distance_to(points[i2 - 1])
+		if v > v_peak:
+			v_peak = v
+			peak = i2
+		i2 -= 1
+	return end * float(peak) / float(maxi(n, 1))
+
+
+## Mean hand speed (m/s) of the fastest stretch of `points`, which cover the clip from 0 to `end`.
+static func peak_speed_of(points: PackedVector3Array, end: float) -> float:
+	var n: int = points.size() - 1
+	var vmax: float = 0.0
+	for i: int in range(1, n + 1):
+		vmax = maxf(vmax, points[i].distance_to(points[i - 1]))
+	return vmax / (end / float(maxi(n, 1)))
+
+
+## (apex, peak) of `anim` in clip seconds for the hand `bone_name` of `skeleton` and the hit window [hit, win_end], measured on the clip
+## up to PEAK_TAIL_S past the window. Cached by archetype, clip and window; without a body: the fallback apex and a peak at the hit.
+static func measure(arch_id: StringName, clip: StringName, skeleton: Skeleton3D, bone_name: StringName, anim: Animation, hit: float, win_end: float) -> Vector2:
+	var key: String = "%s/%s/%.3f/%.3f" % [arch_id, clip, hit, win_end]
+	if _measure_cache.has(key):
+		return _measure_cache[key]
+	var out: Vector2 = Vector2(hit * FALLBACK_APEX_FRAC, hit)
 	if skeleton != null and anim != null:
 		var bone: int = skeleton.find_bone(bone_name)
 		if bone >= 0:
-			apex = apex_of(hand_points(skeleton, bone, anim, end, APEX_SAMPLES), end, hit)
-	_apex_cache[key] = apex
-	return apex
+			var end: float = minf(anim.length, win_end + PEAK_TAIL_S)
+			var pts: PackedVector3Array = hand_points(skeleton, bone, anim, end, APEX_SAMPLES)
+			out = Vector2(apex_of(pts, end, hit), peak_of(pts, end))
+	_measure_cache[key] = out
+	return out

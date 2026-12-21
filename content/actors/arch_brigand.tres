@@ -56,7 +56,9 @@ severity = 1
 weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
-start_cue = &"shove"
+start_cue = &"swing_club_heavy"
+clip_hit_start_s = 0.39
+clip_hit_end_s = 0.53
 
 [resource]
 script = ExtResource("arch")

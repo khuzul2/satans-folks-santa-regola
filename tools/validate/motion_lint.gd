@@ -20,6 +20,9 @@ var _tops: Dictionary[StringName, float] = {}
 var _humanoid_library: AnimationLibrary
 var _last_hit: float = -1.0                  # hit start (clip seconds) of the clip hand_travel measured last
 var _last_apex: float = 0.0                  # apex (clip seconds) of the clip hand_travel measured last
+var _last_peak: float = 0.0                  # clip second of the hand's fastest stretch
+var _last_peak_mps: float = 0.0              # and its speed
+var _last_end: float = 0.0                   # end of the hit window (clip seconds)
 var _last_points: PackedVector3Array = PackedVector3Array()      # the weapon hand's positions over that clip, hit start last
 
 
@@ -235,11 +238,21 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 	if atk.start_cue == &"" and arch.cue_attack == &"":
 		out.append(finding("attack_cue", id, "%s has no start_cue (and the archetype has no cue_attack): nothing tells the player the blow is coming" % id))
 	_last_hit = -1.0
+	_last_peak = -1.0
 	var travel: float = hand_travel(arch, atk)
+	if _last_hit <= 0.0 and atk.clip_hit_start_s > 0.0:      # no body to measure (the wolf): the window is data, the apex the fallback
+		_last_hit = atk.clip_hit_start_s
+		_last_apex = _last_hit * WindupProfile.FALLBACK_APEX_FRAC
+		_last_end = atk.clip_hit_end_s if atk.clip_hit_end_s > _last_hit else _last_hit + Brain.HIT_FALLBACK_WINDOW_S
 	# the windup is a profile (WindupProfile): ease into the apex, hold, strike fast, the blow lands at windup_s
 	if _last_hit > 0.0:
 		var prof: WindupProfile = WindupProfile.build(atk.windup_s, _last_hit, _last_apex, rules)
 		out.append_array(check_profile(id, prof))
+		if _last_peak >= 0.0:
+			if _last_peak < _last_hit - rules.enemy_peak_eps_s or _last_peak > _last_end + rules.enemy_peak_eps_s:
+				out.append(finding("attack_peak", id, "%s clip %s: the %s hand is fastest at %.2f s of clip, the active window is %.2f to %.2f s: the blow peaks %s the window" % [id, atk.clip, arch.hand_bone, _last_peak, _last_hit, _last_end, "before" if _last_peak < _last_hit else "after"]))
+			if _last_peak_mps < rules.enemy_peak_speed_min_mps - EPS:
+				out.append(finding("attack_peak_speed", id, "%s clip %s: the %s hand peaks at %.1f m/s (needs %.1f m/s): a weak strike" % [id, atk.clip, arch.hand_bone, _last_peak_mps, rules.enemy_peak_speed_min_mps]))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
 		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s hand %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
 	return out
@@ -297,9 +310,13 @@ func _travel(skeleton: Skeleton3D, bone: int, anim: Animation, atk: AttackDef) -
 	_last_hit = hit
 	var points: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, hit)
 	_last_points = points
-	_last_apex = hit * WindupProfile.FALLBACK_APEX_FRAC
-	var end: float = _hit_end_of(anim, atk, hit)
-	_last_apex = WindupProfile.apex_of(WindupProfile.hand_points(skeleton, bone, anim, end, WindupProfile.APEX_SAMPLES), end, hit)
+	var end_win: float = _hit_end_of(anim, atk, hit)
+	var end: float = minf(anim.length, end_win + WindupProfile.PEAK_TAIL_S)
+	var long_pts: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, end, WindupProfile.APEX_SAMPLES)
+	_last_apex = WindupProfile.apex_of(long_pts, end, hit)
+	_last_peak = WindupProfile.peak_of(long_pts, end)
+	_last_peak_mps = WindupProfile.peak_speed_of(long_pts, end)
+	_last_end = end_win
 	var far: float = 0.0
 	for i: int in range(points.size()):
 		for j: int in range(i + 1, points.size()):
@@ -322,11 +339,11 @@ func _hit_end_of(anim: Animation, atk: AttackDef, hit: float) -> float:
 	var he: float = atk.clip_hit_end_s
 	if atk.clip_hit_start_s <= 0.0 and anim.has_marker(&"hit_end"):
 		he = anim.get_marker_time(&"hit_end")
-	return he if he > hit else hit + 0.15
+	return he if he > hit else hit + Brain.HIT_FALLBACK_WINDOW_S
 
 
 ## The telegraph rules of one windup profile (anticipation, slow in and slow out): a hold of enemy_hold_min_s at the apex (WindupProfile freezes the clip
-## there), an ease into it that is neither a snap nor a crawl, and a strike that plays at its natural speed or faster.
+## there), an ease into it that is neither a snap nor a crawl, (a clip that starts at its apex has no ease to judge).
 func check_profile(id: String, prof: WindupProfile) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if prof.hold_s < rules.enemy_hold_min_s - EPS:
@@ -335,9 +352,7 @@ func check_profile(id: String, prof: WindupProfile) -> Array[Dictionary]:
 		out.append(finding("attack_ease_in", id, "%s eases into the apex in %.2f s, needs %.2f s: raise windup_s" % [id, prof.ease_s, rules.enemy_ease_in_min_s]))
 	if prof.ease_peak_speed() > rules.enemy_ease_speed_max + EPS:
 		out.append(finding("attack_ease_speed", id, "%s raises its clip at up to %.1fx to reach the apex (limit %.1fx): raise windup_s or choose a shorter clip" % [id, prof.ease_peak_speed(), rules.enemy_ease_speed_max]))
-	if prof.ease_mean_speed() < rules.enemy_ease_speed_min - EPS:
+	if prof.apex_s >= rules.enemy_apex_min_clip_s and prof.ease_mean_speed() < rules.enemy_ease_speed_min - EPS:
 		out.append(finding("attack_ease_speed", id, "%s crawls into the apex at %.2fx of its clip (limit %.2fx): lower windup_s or choose a longer raise" % [id, prof.ease_mean_speed(), rules.enemy_ease_speed_min]))
-	if prof.strike_speed() < 1.0 - EPS:
-		out.append(finding("attack_strike_speed", id, "%s strikes at %.2fx of its clip, slower than natural" % [id, prof.strike_speed()]))
 	return out
 

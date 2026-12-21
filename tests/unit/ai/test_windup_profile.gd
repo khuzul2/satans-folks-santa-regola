@@ -87,3 +87,28 @@ func test_the_lint_flags_a_windup_that_cannot_hold() -> void:
 	for f: Dictionary in lint.check_profile("y", crawl):
 		rules_hit.append(str(f["rule"]))
 	assert_true(rules_hit.has("attack_ease_speed"), "a 0.14 s raise stretched over 0.5 s crawls: %s" % str(rules_hit))
+
+
+func test_the_peak_is_the_last_fast_burst_not_a_faster_raise() -> void:
+	# a raise at 10 m/s (0.1 s), a still stretch, then the blow at 8 m/s: the peak is the blow
+	var pts: PackedVector3Array = PackedVector3Array()
+	var y: float = 0.0
+	var n: int = WindupProfile.APEX_SAMPLES
+	for i: int in range(n + 1):
+		var u: float = float(i) / float(n)
+		var v: float = 10.0 if u > 0.1 and u < 0.2 else (8.0 if u > 0.6 and u < 0.7 else 0.0)
+		y += v * (1.0 / float(n))
+		pts.append(Vector3(0.0, y, 0.0))
+	var peak: float = WindupProfile.peak_of(pts, 1.0)
+	assert_true(peak > 0.55 and peak < 0.75, "the blow at 0.6 to 0.7 s, got %.2f" % peak)
+
+
+func test_the_lint_reads_the_wolfs_profile_too() -> void:
+	var lint: MotionLint = MotionLint.new(_rules(), load("res://content/moves/combat_feel.tres") as CombatFeel)
+	var arch: ArchetypeDef = load("res://content/actors/arch_wolf.tres") as ArchetypeDef
+	var atk: AttackDef = (arch.attacks[0] as AttackDef).duplicate() as AttackDef
+	atk.windup_s = 0.2
+	var seen: Array[String] = []
+	for f: Dictionary in lint.check_attack(arch, atk):
+		seen.append(str(f["rule"]))
+	assert_true(seen.has("attack_ease_in"), "a 0.2 s wolf windup cannot ease in: %s" % str(seen))

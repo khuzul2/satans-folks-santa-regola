@@ -71,4 +71,6 @@ const TAG_HOLD: StringName = &"hold"
 
 @export_group("Lint tolerances")
 @export var curve_back_eps: float = 0.0005              # a timing curve may step back by this much (sampling noise) before it counts as going backwards
-@export var clip_timing_eps_s: float = 0.03             # an attack clip's blow may land this far from windup_s (Brain.WIND_SPEED_MIN/MAX clamp the clip speed)
+@export var enemy_peak_eps_s: float = 0.03              # the blow's speed peak may fall this far outside the active window
+@export var enemy_peak_speed_min_mps: float = 6.0       # the weapon hand's peak speed in an attack clip (a weaker blow is no strike)
+@export var enemy_apex_min_clip_s: float = 0.1          # a clip whose apex is earlier than this starts at the top: the ease is the crossfade, no crawl rule

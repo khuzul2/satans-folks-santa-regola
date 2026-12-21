@@ -6,7 +6,7 @@ extends CaptureRunner
 ## right hand bone) is sampled at 60 Hz of GAME time; the last tile is a summary (the frame at the end of the blow) with one dot per sample (sky blue =
 ## windup, orange = active, purple = recover; a white ring every 100 ms) and the frame tiles carry the samples already played. Phases: --windup=<s>
 ## --active=<s> (game seconds), or from an actor's AttackDef. --onion=0 switches it off. A bar under every tile shows the phase.
-## Actor mode: --actor=en_brigand --attack=Brigand_Overhead (the AttackDef of the archetype gives windup_s and the hit window; the clip plays at the
+## Actor mode: --actor=en_brigand --attack=Brigand_Overhead [--attack_id=<AttackDef id> when several AttackDefs share the clip] (the AttackDef of the archetype gives windup_s and the hit window; the clip plays at the
 ## speed that lands hit_start on windup_s, as in game). The clip library is the archetype's, over the humanoid base.
 
 
@@ -195,7 +195,7 @@ func _setup_actor() -> void:
 	if actor.archetype.unarmed_attack != null:
 		defs.append(actor.archetype.unarmed_attack)
 	for d: AttackDef in defs:
-		if d.clip == StringName(_anim_name):
+		if d.clip == StringName(_anim_name) and (arg("attack_id", "") == "" or String(d.id) == arg("attack_id", "")):
 			var hit_start: float = d.clip_hit_start_s
 			var hit_end: float = d.clip_hit_end_s
 			var clip_anim: Animation = one.get_animation(_anim_name)
@@ -210,7 +210,7 @@ func _setup_actor() -> void:
 				_time_scale = hit_start / d.windup_s    # played so that hit_start lands on windup_s
 			if hit_start > 0.0 and d.windup_s > 0.0 and arg("profile", "1") != "0":
 				var he: float = hit_end if hit_end > hit_start else hit_start + 0.15
-				var apex: float = WindupProfile.apex_for("film/%s" % _anim_name, actor.skeleton, actor.archetype.hand_bone, clip_anim, hit_start, he)
+				var apex: float = WindupProfile.measure(actor.archetype.id, _anim_name, actor.skeleton, actor.archetype.hand_bone, clip_anim, hit_start, he).x
 				_profile = WindupProfile.build(d.windup_s, hit_start, apex)
 				print("[FILM] profile apex=%.2f ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx" % [apex, _profile.ease_s, _profile.ease_mean_speed(), _profile.hold_s, _profile.strike_s, _profile.strike_speed()])
 				_time_scale = 1.0

@@ -7,8 +7,8 @@
 script = ExtResource("atk")
 id = &"rake"
 clip = &"Struck_Flail"
-clip_hit_start_s = 0.4
-clip_hit_end_s = 0.85
+clip_hit_start_s = 0.28
+clip_hit_end_s = 0.58
 kind = 0
 windup_s = 0.5
 recover_floor_s = 0.55

@@ -6,12 +6,12 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"grasp"
-clip = &"Thrall_Attack"
+clip = &"Zombie_Scratch"
 kind = 0
 windup_s = 0.55
 recover_floor_s = 0.45
-clip_hit_start_s = 0.3
-clip_hit_end_s = 0.45
+clip_hit_start_s = 0.52
+clip_hit_end_s = 0.72
 min_range = 0.0
 max_range = 1.4
 reach_m = 1.3

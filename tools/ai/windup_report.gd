@@ -44,5 +44,5 @@ func _run() -> void:
 					var sp: float = pts[i].distance_to(pts[maxi(i - 1, 0)]) / (hit / float(WindupProfile.SAMPLES))
 					line += " %.2f:(%.2f,%.2f,%.2f)%.1f" % [hit * float(i) / float(WindupProfile.SAMPLES), pts[i].x, pts[i].y, pts[i].z, sp]
 				print("[WP] %s/%s%s" % [arch.id, atk.id, line])
-			print("[WR] %s/%s clip=%s W=%.2f hit=%.2f apex=%.2f travel=%.0fcm peak@%.2f(%.1fm/s) ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx cue=%s %s" % [arch.id, atk.id, atk.clip, atk.windup_s, hit, apex, travel * 100.0, hit * float(peak_i) / float(WindupProfile.SAMPLES), peak_v, prof.ease_s, prof.ease_mean_speed(), prof.hold_s, prof.strike_s, prof.strike_speed(), str(atk.start_cue != &"" or arch.cue_attack != &""), ",".join(rules_hit)])
+			print("[WR] %s/%s clip=%s W=%.2f hit=%.2f-%.2f peak=%.2f@%.1fm/s apex=%.2f travel=%.0fcm peak@%.2f(%.1fm/s) ease=%.2f@%.1fx hold=%.2f strike=%.2f@%.1fx cue=%s %s" % [arch.id, atk.id, atk.clip, atk.windup_s, hit, lint._last_end, lint._last_peak, lint._last_peak_mps, apex, travel * 100.0, hit * float(peak_i) / float(WindupProfile.SAMPLES), peak_v, prof.ease_s, prof.ease_mean_speed(), prof.hold_s, prof.strike_s, prof.strike_speed(), str(atk.start_cue != &"" or arch.cue_attack != &""), ",".join(rules_hit)])
 	get_tree().quit(0)

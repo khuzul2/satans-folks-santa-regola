@@ -53,6 +53,8 @@ weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
 start_cue = &"wolf_snarl"
+clip_hit_start_s = 0.42
+clip_hit_end_s = 0.58
 
 [resource]
 script = ExtResource("arch")
