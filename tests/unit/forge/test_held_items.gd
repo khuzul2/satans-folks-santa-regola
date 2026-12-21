@@ -176,19 +176,20 @@ func test_props_stand_on_the_ground() -> void:
 
 
 ## P3-R: the artist's rig, renamed to the bones FpArms reads: two arms of clavicle, upper arm, forearm, hand, three joints per finger and thumb, one
-## shared chest; the fourth finger bones (tips without weights) are gone.
+## shared chest; the fourth finger bones (tips without weights) are unused leaves at the fingertips.
 func test_first_person_arms_have_the_bones_fparms_reads() -> void:
 	var node: Node3D = _spawn(HELD_DIR + "fp_arms.tscn")
 	var skels: Array[Node] = node.find_children("*", "Skeleton3D", true, false)
 	assert_eq(skels.size(), 1, "one skeleton")
 	var sk: Skeleton3D = skels[0] as Skeleton3D
-	assert_eq(sk.get_bone_count(), 41, "41 bones: a chest and 20 per arm")
+	assert_eq(sk.get_bone_count(), 51, "51 bones: a chest and 25 per arm (the five fingertip leaves included)")
 	for side: String in ["_l", "_r"]:
 		for b: String in ["clavicle", "upperarm", "lowerarm", "hand", "palm"]:
 			assert_true(sk.find_bone(b + side) >= 0, b + side)
 		for f: String in ["index", "middle", "ring", "pinky", "thumb"]:
 			for k: int in range(1, 4):
 				assert_true(sk.find_bone("%s_0%d%s" % [f, k, side]) >= 0, "%s_0%d%s" % [f, k, side])
+			assert_true(sk.find_bone("%s_04_leaf%s" % [f, side]) >= 0, "the %s tip leaf" % f)
 		assert_eq(sk.get_bone_parent(sk.find_bone("ring_01" + side)), sk.find_bone("hand" + side), "the chains hang on the hand bone")
 		assert_eq(sk.get_bone_parent(sk.find_bone("upperarm" + side)), sk.find_bone("clavicle" + side), "the clavicle is the arm's parent")
 	var meshes: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)

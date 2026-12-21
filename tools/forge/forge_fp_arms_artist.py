@@ -17,7 +17,7 @@ Method, in order:
     BuildCombatContent.ARM_LENGTH_M). The mesh follows by linear blend skinning of the artist's own weights. The hand is never
     scaled separately from the wrist: CombatFeel.hand_scale is 1.0, nothing is pre-divided.
  3. A new skeleton is built with the names FpArms reads (upperarm_l/r, lowerarm_l/r, hand_l/r, index_/middle_/ring_/pinky_ 01..03, thumb_ 01..03,
-    palm_l/r, clavicle_l/r, spine_03). The fourth finger bone is a tip with no weights: it is dropped (the tip rides on joint 3). ring and
+    palm_l/r, clavicle_l/r, spine_03). The fourth finger bone is a tip with no weights: it becomes an unused leaf at the fingertip (index_04_leaf_l ...; the tip rides on joint 3). ring and
     pinky are parented to the hand, not to the palm bone, so that FpArms' chains (parent = hand) are exact.
  4. One mesh, one surface, UV "UVW" kept. The maps are graded to the art direction by fp_arms_grade.py.
 """
@@ -225,6 +225,11 @@ def build_armature(src: dict, sides: dict[str, Side]) -> bpy.types.Object:
                 tail = np.array(h[nxt]) if k < 3 else np.array(t[nxt])
                 add(new_name(old), sd.hand(np.array(h[old])), sd.hand(tail),
                     "hand" + sfx if k == 1 else new_name(f"{p}{src_name}{k - 1}"))
+            # the tip: a leaf with no weights at the end of joint 3 (the tests and captures read the fingertip from it)
+            leaf = new_name(f"{p}{src_name}1").replace("_01", "_04_leaf")
+            tip = sd.hand(np.array(t[f"{p}{src_name}4"]))
+            add(leaf, tip, tip + (tip - sd.hand(np.array(h[f"{p}{src_name}4"]))) * 0.3,
+                new_name(f"{p}{src_name}3"))
     bpy.ops.object.mode_set(mode="OBJECT")
     return arm
 

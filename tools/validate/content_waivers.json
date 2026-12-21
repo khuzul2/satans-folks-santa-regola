@@ -2458,24 +2458,6 @@
    "worst_rot": 4114.96,
    "tracks": 4
   },
-  "player:wpn_crossbow:crank_loose": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_l_lower",
-   "kind": "rot",
-   "worst": 8646.57,
-   "worst_speed": 0.0,
-   "worst_rot": 8646.57,
-   "tracks": 1
-  },
-  "player:wpn_crossbow:equip": {
-   "reason": "weapon and hands jump in the first frames after equip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 8658.47,
-   "worst_speed": 0.0,
-   "worst_rot": 8658.47,
-   "tracks": 2
-  },
   "player:wpn_handaxe:chain": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
@@ -2534,9 +2516,9 @@
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
    "kind": "rot",
-   "worst": 10414.43,
+   "worst": 12492.65,
    "worst_speed": 21.22,
-   "worst_rot": 10414.43,
+   "worst_rot": 12492.65,
    "tracks": 4
   },
   "player:wpn_knife:heavy": {
@@ -2581,7 +2563,7 @@
    "kind": "speed",
    "worst": 89.63,
    "worst_speed": 89.63,
-   "worst_rot": 9792.53,
+   "worst_rot": 11024.67,
    "tracks": 7
   },
   "player:wpn_pitchfork:equip": {
@@ -2615,10 +2597,10 @@
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
    "kind": "rot",
-   "worst": 10771.26,
+   "worst": 8986.9,
    "worst_speed": 23.82,
-   "worst_rot": 10771.26,
-   "tracks": 4
+   "worst_rot": 8986.9,
+   "tracks": 5
   },
   "player:wpn_pitchfork:recover->dodge": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
@@ -2671,7 +2653,7 @@
    "kind": "speed",
    "worst": 16.2,
    "worst_speed": 20.4,
-   "worst_rot": 2317.48,
+   "worst_rot": 2580.55,
    "tracks": 9
   },
   "player:wpn_throwing_knife:throw": {

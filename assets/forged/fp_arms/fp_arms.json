@@ -1,5 +1,5 @@
 {
-  "bones": 41,
+  "bones": 51,
   "bounds": {
     "max": [
       0.3362,
@@ -18,7 +18,7 @@
     ]
   },
   "budget_triangles": 20000,
-  "bytes": 311248,
+  "bytes": 314432,
   "file": "assets/forged/fp_arms/fp_arms.glb",
   "hand_k": 0.85,
   "hand_scale_assumed": 1.0,
