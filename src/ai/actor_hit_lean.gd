@@ -51,8 +51,6 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 ## Tips the bones by the current lean. Run by the skeleton every frame after the animation; tests that step the AnimationTree by hand call it
 ## themselves (Skeleton3D.advance does not reach it there).
-
-
 func apply_lean() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or is_at_rest():

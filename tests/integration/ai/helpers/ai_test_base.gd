@@ -13,6 +13,7 @@ var tree: SceneTree
 
 func make_world(seed_value: int = 1) -> void:
 	tree = Engine.get_main_loop() as SceneTree
+	_free_world()
 	Game.new_game(seed_value)
 	root = Node.new()
 	tree.root.add_child(root)
@@ -31,6 +32,11 @@ func make_world(seed_value: int = 1) -> void:
 
 
 func after_each() -> void:
+	_free_world()
+
+
+## Frees the world of a previous make_world call (a test may build several) and the coordinator that would otherwise outlive it.
+func _free_world() -> void:
 	if root != null:
 		root.queue_free()
 		root = null
