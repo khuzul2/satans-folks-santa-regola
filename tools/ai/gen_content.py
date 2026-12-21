@@ -105,7 +105,7 @@ archetype("arch_villager", 1, [V, VF], dict(HUM_CLIPS, flee="Jog_Fwd"),
           hand_bone="hand_r", hand_offset=(0.0, 0.0, 0.0), hand_rotation_deg=(0.0, 0.0, 0.0))
 
 archetype("arch_watchman", 1, [W], dict(HUM_CLIPS),
-          [Atk(id="slash", clip="Sword_Regular_C", weapon_move="mv_sword_light_1", kind=0, windup_s=0.5,
+          [Atk(id="slash", clip="Sword_Attack", weapon_move="mv_sword_light_1", kind=0, windup_s=0.5,
                recover_floor_s=0.5, min_range=0.0, max_range=1.5, reach_m=1.5, arc_deg=100.0, weight=3.0,
                start_cue="swing_sword_light", hit_cue="hit_flesh_blade"),
            Atk(id="overhead", clip="Sword_Attack", weapon_move="mv_sword_heavy", kind=1, windup_s=0.85,

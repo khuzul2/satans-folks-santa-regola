@@ -569,12 +569,12 @@
   },
   "en_elite_proto:attack_punch->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_elite_proto:attack_punch->idle": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -587,38 +587,29 @@
   },
   "en_elite_proto:attack_punch->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_elite_proto:attack_slash->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 59.28,
+   "worst_speed": 59.28,
+   "worst_rot": 10571.46,
    "tracks": 64
-  },
-  "en_elite_proto:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
   },
   "en_elite_proto:attack_slash->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 59.28,
+   "worst_speed": 59.28,
+   "worst_rot": 10571.46,
    "tracks": 64
   },
   "en_elite_proto:cower->idle": {
@@ -650,12 +641,12 @@
   },
   "en_elite_proto:idle->attack_slash": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "track": "012_index_02_l",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 28.0,
+   "worst_speed": 28.0,
+   "worst_rot": 11000.0,
+   "tracks": 60
   },
   "en_elite_proto:idle->block": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1269,6 +1260,15 @@
    "worst_rot": 4454.8,
    "tracks": 60
   },
+  "en_shade:attack_rake->idle": {
+   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; AN-6 raised windup_s 0.42 to the fodder floor 0.45, so the test plays the clip at 0.93x and the hand lands 0.04 over the limit; owner AN-5",
+   "track": "034_hand_r",
+   "kind": "speed",
+   "worst": 4.74,
+   "worst_speed": 4.74,
+   "worst_rot": 0.0,
+   "tracks": 1
+  },
   "en_shade:attack_rake->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
    "track": "061_calf_r",
@@ -1388,21 +1388,21 @@
   },
   "en_sister:attack_rend->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
+   "worst": 24.63,
+   "worst_speed": 24.63,
    "worst_rot": 5067.19,
-   "tracks": 50
+   "tracks": 61
   },
   "en_sister:attack_rend->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "009_lowerarm_l",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 18.49,
-   "worst_speed": 18.49,
+   "worst": 24.63,
+   "worst_speed": 24.63,
    "worst_rot": 5067.19,
-   "tracks": 50
+   "tracks": 61
   },
   "en_sister:block->idle": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -1730,12 +1730,12 @@
   },
   "en_villager:attack_punch->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_villager:attack_punch->idle": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -1748,12 +1748,12 @@
   },
   "en_villager:attack_punch->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_villager:attack_thrust->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -1910,12 +1910,12 @@
   },
   "en_watchman:attack_punch->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_watchman:attack_punch->idle": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -1928,38 +1928,29 @@
   },
   "en_watchman:attack_punch->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_watchman:attack_slash->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
+   "worst": 59.41,
+   "worst_speed": 59.41,
+   "worst_rot": 10557.44,
    "tracks": 64
-  },
-  "en_watchman:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.67,
-   "worst_speed": 14.32,
-   "worst_rot": 1640.6,
-   "tracks": 27
   },
   "en_watchman:attack_slash->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.81,
-   "worst_speed": 52.81,
-   "worst_rot": 9134.42,
+   "worst": 59.41,
+   "worst_speed": 59.41,
+   "worst_rot": 10557.44,
    "tracks": 64
   },
   "en_watchman:cower->idle": {
@@ -1991,12 +1982,12 @@
   },
   "en_watchman:idle->attack_slash": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "track": "012_index_02_l",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 28.0,
+   "worst_speed": 28.0,
+   "worst_rot": 11000.0,
+   "tracks": 60
   },
   "en_watchman:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",
@@ -2180,12 +2171,12 @@
   },
   "en_zealot:attack_punch->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_zealot:attack_punch->idle": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
@@ -2198,38 +2189,29 @@
   },
   "en_zealot:attack_punch->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "010_hand_l",
+   "track": "039_middle_01_r",
    "kind": "speed",
-   "worst": 43.64,
-   "worst_speed": 48.43,
-   "worst_rot": 6151.48,
-   "tracks": 53
+   "worst": 53.94,
+   "worst_speed": 53.94,
+   "worst_rot": 8962.32,
+   "tracks": 55
   },
   "en_zealot:attack_slash->flinch": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 59.13,
+   "worst_speed": 59.13,
+   "worst_rot": 10600.3,
    "tracks": 64
-  },
-  "en_zealot:attack_slash->idle": {
-   "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "034_hand_r",
-   "kind": "speed",
-   "worst": 11.63,
-   "worst_speed": 14.33,
-   "worst_rot": 1659.33,
-   "tracks": 28
   },
   "en_zealot:attack_slash->stagger": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "006_Head",
+   "track": "011_index_01_l",
    "kind": "speed",
-   "worst": 52.67,
-   "worst_speed": 52.67,
-   "worst_rot": 9119.76,
+   "worst": 59.13,
+   "worst_speed": 59.13,
+   "worst_rot": 10600.3,
    "tracks": 64
   },
   "en_zealot:cower->idle": {
@@ -2261,12 +2243,12 @@
   },
   "en_zealot:idle->attack_slash": {
    "reason": "hard cut or too short a crossfade: ActorAnimator.play(restart=true), 0.18 s fade; owner AN-5",
-   "track": "001_pelvis",
+   "track": "012_index_02_l",
    "kind": "speed",
-   "worst": 4.57,
-   "worst_speed": 4.57,
-   "worst_rot": 0.0,
-   "tracks": 5
+   "worst": 28.0,
+   "worst_speed": 28.0,
+   "worst_rot": 11000.0,
+   "tracks": 60
   },
   "en_zealot:idle->cower": {
    "reason": "clip content snaps inside the clip (finger bones of cower and block, run foot of shade and straw_man, wolf paw); owner AN-13",

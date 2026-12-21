@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"slash"
-clip = &"Sword_Regular_C"
+clip = &"Sword_Attack"
 weapon_move = &"mv_club_light_1"
 kind = 0
 windup_s = 0.7
