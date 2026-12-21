@@ -452,6 +452,7 @@ func _actor_ids() -> Array[StringName]:
 func _npc_advance(sampled: bool) -> void:
 	_actor.animator.tick(DT)
 	_actor.animator.tree.advance(DT)
+	_actor.skeleton.advance(DT)                 # the skeleton modifiers (the hit lean) run on top of the pose, as they do every frame in the game
 	if sampled:
 		_npc_sample()
 
@@ -518,6 +519,15 @@ func _spawn_npc(id: StringName) -> bool:
 	return true
 
 
+## What the actor does on a blow: a flinch is the additive layer and the spring lean (CombatActor._react_to_blow), a stagger the full-body clip
+## through apply_stagger's own call.
+func _react(a: CombatActor, react: StringName) -> void:
+	if react == &"flinch":
+		a.animator.hit(Vector3(0.6, 0.0, -0.8), 1.0, Enums.BodyPart.TORSO)
+	else:
+		a.animator.play_then(a.clip_of(react), a.clip_of(&"idle"))
+
+
 func _has(logical: StringName) -> bool:
 	return _actor.archetype.clips.has(logical) and _actor.animator.has_clip(_actor.clip_of(logical))
 
@@ -555,12 +565,12 @@ func _npc_clips_of(id: StringName) -> void:
 			if _has(react):
 				var at: int = clampi(int(float(frames_total) * 0.45), LEAD_FRAMES, 120)
 				_npc_case("%s:attack_%s->%s" % [key, aid, react], "%s@%.3f>%s" % [atk.clip, speed, a.clip_of(react)], atk.clip, speed, LEAD_FRAMES,
-						func() -> void: a.play(react, 1.0, true), TAIL_FRAMES + 10, at - LEAD_FRAMES)
+						func() -> void: _react(a, react), TAIL_FRAMES + 10, at - LEAD_FRAMES)
 	for react: StringName in [&"flinch", &"stagger", &"stagger_head", &"knockdown"]:
 		if _has(react) and _has(&"idle"):
 			var len_frames: int = ceili(a.animator.length_of(a.clip_of(react)) / DT)
 			if react == &"flinch":
-				_npc_case("%s:idle->%s" % [key, react], String(a.clip_of(react)), &"idle", 1.0, LEAD_FRAMES, func() -> void: a.play(react, 1.0, true), TAIL_FRAMES + 20)
+				_npc_case("%s:idle->%s" % [key, react], String(a.clip_of(react)), &"idle", 1.0, LEAD_FRAMES, func() -> void: _react(a, react), TAIL_FRAMES + 20)
 			else:
 				# stagger and knockdown run out and go back to idle (play_then / the get-up of the brain)
 				_npc_case("%s:idle->%s" % [key, react], String(a.clip_of(react)), &"idle", 1.0, LEAD_FRAMES, func() -> void:

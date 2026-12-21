@@ -1,21 +1,69 @@
 class_name ActorAnimator
 extends RefCounted
-## The AnimationTree of an actor (architecture.md 6.5): one state machine over the clips of the shared humanoid library
-## (or the creature's own), a TimeScale node in front so that an attack clip can be stretched until its hit marker lands
-## on the AttackDef's windup, and crossfades between any two clips. Locomotion is chosen by the brain by speed.
+## The AnimationTree of an actor (architecture.md 6.5). Full-body clips play in two slots with a crossfade between them (so that a
+## restart, a second hit or an attack that starts blends instead of cutting): the length of every fade comes from MotionRules by the kind
+## of change (into a hit reaction fade_hit_s, between locomotion clips fade_locomotion_s, every other fade_default_s). A TimeScale node in
+## front of the slots lets an attack clip be stretched until its hit marker lands on the AttackDef's windup. On top of that, a flinch is an
+## additive upper-body layer (the delta of the actor's flinch clip) plus a spring lean of spine and pelvis away from the blow (ActorHitLean):
+## it plays over whatever runs, so an attack in progress goes on.
+##
+## Graph: slot A and slot B (animation -> time seek) -> Blend2 "mix" -> TimeScale "ts" -> Add2 "add" (+ the flinch delta) -> output.
 
 const LIBRARY_PATH: String = "res://assets/forged/characters/humanoid_animations.res"
-const FADE_S: float = 0.18
+const RULES_PATH: String = "res://content/moves/motion_rules.tres"
+const ADD_SUFFIX: String = "~add"
+const DRIVE_S: float = 0.05                # how long a blow pulls the lean spring (a pulse, so that the speed starts at 0 and grows)
+const HZ: float = 60.0                      # sample rate of the generated flinch clip
+## Bones the flinch layer leaves alone: a flinch is an upper-body layer (the legs and the root keep walking).
+const LOWER_BODY: PackedStringArray = ["thigh", "calf", "foot", "ball", "toe", "pelvis", "hips", "root", "leg"]
+
+static var _rules: MotionRules
 
 var tree: AnimationTree
 var current: StringName = &""
 var speed: float = 1.0
+var lean: ActorHitLean
 
-var _playback: AnimationNodeStateMachinePlayback
 var _then_clip: StringName = &""
 var _then_in_s: float = -1.0
 var _library: AnimationLibrary
 var _clips: Array[StringName] = []
+var _slot_node: Array[AnimationNodeAnimation] = []
+var _slot_clip: Array[StringName] = [&"", &""]
+var _target_slot: int = 0
+var _mix: float = 0.0                       # weight of slot B (0 = A only)
+var _mix_from: float = 0.0
+var _fade_s: float = 0.0
+var _fade_t: float = 0.0
+var _loco: Array[StringName] = []
+var _hit_clips: Array[StringName] = []
+var _skeleton: Skeleton3D
+var _owner_node: Node3D
+# The flinch layer.
+var _flinch_node: AnimationNodeAnimation
+var _flinch_name: StringName = &""
+var _flinch_len: float = 0.0
+var _fl_w: float = 0.0                      # current weight of the layer
+var _fl_peak: float = 0.0                   # weight it rises to
+var _fl_t: float = -1.0                     # time in the delta clip; -1 = off
+var _fl_in: float = 0.0                     # fade-in progress 0..1
+var _fl_restart_peak: float = -1.0          # a second flinch waits for the first to fade out
+var _fl_fading_out: bool = false
+# The spring of the lean (skeleton-space degrees).
+var _spring_x: Vector3 = Vector3.ZERO
+var _spring_v: Vector3 = Vector3.ZERO
+var _spring_to: Vector3 = Vector3.ZERO      # what the spring is pulled to: a blow sets it for a moment, so the lean starts with no jump in speed
+var _buckle: float = 0.0
+var _buckle_v: float = 0.0
+var _buckle_to: float = 0.0
+var _drive_left_s: float = 0.0
+var _peak_per_drive: float = -1.0           # peak of the spring's reply to a unit drive of `_drive_s`, measured once per tuning
+
+
+static func rules() -> MotionRules:
+	if _rules == null:
+		_rules = load(RULES_PATH) as MotionRules
+	return _rules
 
 
 ## `root`: the node the clip tracks are relative to (the glb root for the humanoids, the Model for the wolf).
@@ -30,39 +78,83 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 		for own: StringName in extra.get_animation_list():
 			merged.add_animation(own, extra.get_animation(own))
 		_library = merged
+	_owner_node = parent as Node3D
 	tree = AnimationTree.new()
 	tree.name = "AnimationTree"
 	tree.add_animation_library(&"", _library)
 	parent.add_child(tree)
 	tree.root_node = tree.get_path_to(root)
-	if library == null:
-		var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
-		if not skels.is_empty():
-			RiseClip.ensure(_library, root, skels[0] as Skeleton3D)
+	var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		_skeleton = skels[0] as Skeleton3D
+	if library == null and _skeleton != null:
+		RiseClip.ensure(_library, root, _skeleton)
 	for c: StringName in clips:
 		if _library.has_animation(c) and not _clips.has(c):
 			_clips.append(c)
-	var machine: AnimationNodeStateMachine = AnimationNodeStateMachine.new()
-	var i: int = 0
-	for c: StringName in _clips:
-		var node: AnimationNodeAnimation = AnimationNodeAnimation.new()
-		node.animation = c
-		machine.add_node(c, node, Vector2(float(i % 6) * 220.0, floorf(float(i) / 6.0) * 90.0))
-		i += 1
-	for a: StringName in _clips:
-		for b: StringName in _clips:
-			if a != b:
-				var t: AnimationNodeStateMachineTransition = AnimationNodeStateMachineTransition.new()
-				t.xfade_time = FADE_S
-				machine.add_transition(a, b, t)
-	var blend: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
-	blend.add_node(&"sm", machine, Vector2(0.0, 0.0))
-	blend.add_node(&"ts", AnimationNodeTimeScale.new(), Vector2(300.0, 0.0))
-	blend.connect_node(&"ts", 0, &"sm")
-	blend.connect_node(&"output", 0, &"ts")
-	tree.tree_root = blend
+	_build_graph()
+	_build_lean()
 	tree.active = true
-	_playback = tree.get(&"parameters/sm/playback")
+
+
+## Which clips are locomotion (a long fade between them) and which are hit reactions (a short fade into them).
+func set_roles(locomotion: Array[StringName], hit_reactions: Array[StringName]) -> void:
+	_loco = locomotion.duplicate()
+	_hit_clips = hit_reactions.duplicate()
+
+
+## The additive flinch layer is made from `clip` (the actor's flinch clip) when the library has it.
+func set_flinch_clip(clip: StringName) -> void:
+	if _flinch_node == null or not _library.has_animation(clip):
+		return
+	_flinch_name = _make_delta(clip)
+	if _flinch_name == &"":
+		return
+	_flinch_node.animation = _flinch_name
+	_flinch_len = _library.get_animation(_flinch_name).length
+
+
+func _build_graph() -> void:
+	var first: StringName = _clips[0] if not _clips.is_empty() else &""
+	var blend: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+	for s: int in range(2):
+		var node: AnimationNodeAnimation = AnimationNodeAnimation.new()
+		node.animation = first
+		_slot_node.append(node)
+		var tag: String = "a" if s == 0 else "b"
+		blend.add_node(StringName("slot_" + tag), node, Vector2(0.0, float(s) * 120.0))
+		blend.add_node(StringName("seek_" + tag), AnimationNodeTimeSeek.new(), Vector2(200.0, float(s) * 120.0))
+		blend.connect_node(StringName("seek_" + tag), 0, StringName("slot_" + tag))
+	var mix: AnimationNodeBlend2 = AnimationNodeBlend2.new()
+	blend.add_node(&"mix", mix, Vector2(400.0, 0.0))
+	blend.connect_node(&"mix", 0, &"seek_a")
+	blend.connect_node(&"mix", 1, &"seek_b")
+	blend.add_node(&"ts", AnimationNodeTimeScale.new(), Vector2(600.0, 0.0))
+	blend.connect_node(&"ts", 0, &"mix")
+	_flinch_node = AnimationNodeAnimation.new()
+	_flinch_node.animation = first
+	blend.add_node(&"flinch", _flinch_node, Vector2(400.0, 300.0))
+	blend.add_node(&"flinch_seek", AnimationNodeTimeSeek.new(), Vector2(600.0, 300.0))
+	blend.connect_node(&"flinch_seek", 0, &"flinch")
+	blend.add_node(&"add", AnimationNodeAdd2.new(), Vector2(800.0, 0.0))
+	blend.connect_node(&"add", 0, &"ts")
+	blend.connect_node(&"add", 1, &"flinch_seek")
+	blend.connect_node(&"output", 0, &"add")
+	tree.tree_root = blend
+	tree.set(&"parameters/add/add_amount", 0.0)
+
+
+func _build_lean() -> void:
+	if _skeleton == null:
+		return
+	var l: ActorHitLean = ActorHitLean.new()
+	l.name = "HitLean"
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	if not l.setup(_skeleton, hr.share_pelvis, hr.share_spine):
+		l.free()
+		return
+	_skeleton.add_child(l)
+	lean = l
 
 
 func has_clip(clip: StringName) -> bool:
@@ -80,9 +172,20 @@ func marker_time(clip: StringName, marker: StringName) -> float:
 	return a.get_marker_time(marker) if a.has_marker(marker) else -1.0
 
 
-## Plays `clip` at `time_scale`. Asking for the clip that is already playing keeps it going unless `restart`.
+## Seconds of the crossfade from `from` to `to`: MotionRules by the kind of change.
+func fade_between(from: StringName, to: StringName) -> float:
+	var r: MotionRules = rules()
+	if _hit_clips.has(to):
+		return r.fade_hit_s
+	if _loco.has(from) and _loco.has(to):
+		return r.fade_locomotion_s
+	return r.fade_default_s
+
+
+## Plays `clip` at `time_scale`. Asking for the clip that is already playing keeps it going unless `restart`; a restart, like any change of
+## clip, is a crossfade (the new run starts in the slot that is less visible now), never a cut.
 func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> void:
-	if not _clips.has(clip) or _playback == null:
+	if not _clips.has(clip) or tree == null:
 		return
 	if time_scale != speed:
 		speed = time_scale
@@ -90,13 +193,31 @@ func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> v
 	if clip == current and not restart:
 		return
 	_then_in_s = -1.0
-	if restart or _playback.get_current_node() == StringName(""):
-		_playback.start(clip, true)
-	elif clip == current:
-		_playback.start(clip, true)
+	var fade: float = fade_between(current, clip)
+	if current == &"":
+		_start_slot(0, clip)
+		_target_slot = 0
+		_mix = 0.0
+		_fade_t = _fade_s
 	else:
-		_playback.travel(clip)
+		var low: int = 0 if _mix > 0.5 else 1             # the slot that weighs less now takes the new clip
+		if _fade_t >= _fade_s:                            # settled: the one that is not on screen
+			low = 1 - _target_slot
+		_start_slot(low, clip)
+		_target_slot = low
+		_mix_from = _mix
+		_fade_t = 0.0
+		_fade_s = fade
+		if fade <= 0.0:
+			_mix = float(low)
+			_fade_t = 0.0
 	current = clip
+
+
+func _start_slot(slot: int, clip: StringName) -> void:
+	_slot_clip[slot] = clip
+	_slot_node[slot].animation = clip
+	tree.set(&"parameters/seek_%s/seek_request" % ("a" if slot == 0 else "b"), 0.0)
 
 
 ## Plays `clip`, and `next` when it has run out (a stagger that ends in an idle instead of holding its last frame).
@@ -107,6 +228,9 @@ func play_then(clip: StringName, next: StringName, time_scale: float = 1.0) -> v
 
 
 func tick(delta: float) -> void:
+	_tick_fade(delta)
+	_tick_flinch(delta)
+	_tick_spring(delta)
 	if _then_in_s < 0.0:
 		return
 	_then_in_s -= delta
@@ -115,5 +239,209 @@ func tick(delta: float) -> void:
 		play(_then_clip, 1.0)
 
 
+func _tick_fade(delta: float) -> void:
+	if _fade_t >= _fade_s:
+		_mix = float(_target_slot)
+	else:
+		_fade_t += delta
+		var k: float = smoothstep(0.0, 1.0, clampf(_fade_t / maxf(_fade_s, 0.0001), 0.0, 1.0))
+		_mix = lerpf(_mix_from, float(_target_slot), k)
+	tree.set(&"parameters/mix/blend_amount", _mix)
+
+
 func stop() -> void:
 	tree.active = false
+
+
+# --- the flinch: additive upper-body layer and a spring lean ----------------------------------------------------
+
+## A blow lands: `direction` is the way it travels (world), `strength` 0..1.5 its weight, `part` where. The flinch clip is layered on top
+## (never replacing the clip that runs) and the body leans away from the blow, more at the head for a head shot, at the hips for the legs.
+func hit(direction: Vector3, strength: float, part: Enums.BodyPart, flinch: bool = true) -> void:
+	var r: MotionRules = rules()
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	if flinch and _flinch_name != &"":
+		var peak: float = clampf(r.hit_flinch_weight * strength, 0.0, 1.5)
+		if _fl_t >= 0.0 and _fl_w > 0.02:
+			_fl_restart_peak = peak                       # the second blow: the first fades out, then the layer runs again
+			_fl_fading_out = true
+		else:
+			_flinch_start(peak)
+	if lean == null or _skeleton == null:
+		return
+	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z)
+	if flat.length() < 0.01:
+		return
+	var inv: Basis = _skeleton.global_transform.basis.orthonormalized().inverse()
+	var d: Vector3 = inv * flat.normalized()
+	var up: Vector3 = (inv * Vector3.UP).normalized()
+	d = (d - up * d.dot(up))
+	if d.length_squared() < 0.0001:
+		return
+	d = d.normalized()
+	lean.up_dir = up
+	if _owner_node != null:
+		lean.forward_dir = (inv * (-_owner_node.global_transform.basis.z)).normalized()
+	var prof: Vector3 = hr.profile_of(part)
+	lean.pelvis_mult = prof.x
+	lean.spine_mult = prof.y
+	lean.head_mult = prof.z
+	var peak_deg: float = r.hit_lean_max_deg * strength
+	_spring_to += d * _drive_of(peak_deg)
+	_drive_left_s = DRIVE_S
+	if part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R:
+		lean.buckle_leg_left = part == Enums.BodyPart.LEG_L
+		lean.buckle_deg = hr.leg_buckle_deg
+		_buckle_to += _drive_of(strength)
+		_drive_left_s = DRIVE_S
+
+
+## The drive (a level held for DRIVE_S) that makes the lean peak at `peak`: the reply of the spring to a unit pulse is measured once.
+func _drive_of(peak: float) -> float:
+	if _peak_per_drive < 0.0:
+		var x: float = 0.0
+		var v: float = 0.0
+		var top: float = 0.0
+		var step: float = 1.0 / 480.0
+		var t: float = 0.0
+		while t < 0.8:
+			var pulled: float = 1.0 if t < DRIVE_S else 0.0
+			var res: Vector2 = _spring_step(x, v, pulled, step)
+			x = res.x
+			v = res.y
+			top = maxf(top, x)
+			t += step
+		_peak_per_drive = maxf(top, 0.0001)
+	return peak / _peak_per_drive
+
+
+## One step of the lean spring towards `to`: x'' = -2 z w x' - w^2 (x - to), exact for a constant `to`.
+func _spring_step(x: float, v: float, to: float, delta: float) -> Vector2:
+	var r: MotionRules = rules()
+	var w: float = TAU * maxf(r.hit_lean_spring_hz, 0.1)
+	var z: float = clampf(r.hit_lean_damping, 0.0, 0.95)
+	var wd: float = w * sqrt(1.0 - z * z)
+	var a: float = z * w
+	var e: float = exp(-a * delta)
+	var c: float = cos(wd * delta)
+	var s: float = sin(wd * delta)
+	var y: float = x - to
+	var nx: float = (y * c + (v + a * y) / wd * s) * e
+	var nv: float = (v * c - (a * v + w * w * y) / wd * s) * e
+	return Vector2(nx + to, nv)
+
+
+func _tick_spring(delta: float) -> void:
+	if lean == null:
+		return
+	if _drive_left_s > 0.0:
+		_drive_left_s -= delta
+		if _drive_left_s <= 0.0:
+			_spring_to = Vector3.ZERO
+			_buckle_to = 0.0
+	if _spring_x.length_squared() < 0.0001 and _spring_v.length_squared() < 0.01 and _spring_to == Vector3.ZERO \
+			and absf(_buckle) < 0.0005 and absf(_buckle_v) < 0.001 and _buckle_to == 0.0:
+		if not lean.is_at_rest():
+			lean.lean_vec = Vector3.ZERO
+			lean.buckle = 0.0
+		return
+	var sx: Vector2 = _spring_step(_spring_x.x, _spring_v.x, _spring_to.x, delta)
+	var sy: Vector2 = _spring_step(_spring_x.y, _spring_v.y, _spring_to.y, delta)
+	var sz: Vector2 = _spring_step(_spring_x.z, _spring_v.z, _spring_to.z, delta)
+	_spring_x = Vector3(sx.x, sy.x, sz.x)
+	_spring_v = Vector3(sx.y, sy.y, sz.y)
+	var sb: Vector2 = _spring_step(_buckle, _buckle_v, _buckle_to, delta)
+	_buckle = sb.x
+	_buckle_v = sb.y
+	lean.lean_vec = _spring_x
+	lean.buckle = maxf(_buckle, 0.0)
+
+
+func _flinch_start(peak: float) -> void:
+	_fl_peak = peak
+	_fl_t = 0.0
+	_fl_in = 0.0
+	_fl_fading_out = false
+	_fl_restart_peak = -1.0
+	tree.set(&"parameters/flinch_seek/seek_request", 0.0)
+
+
+func _tick_flinch(delta: float) -> void:
+	if _fl_t < 0.0:
+		return
+	var r: MotionRules = rules()
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	if _fl_fading_out:
+		_fl_w = move_toward(_fl_w, 0.0, _fl_peak * delta / maxf(hr.flinch_in_s, 0.001))
+		if _fl_w <= 0.001:
+			if _fl_restart_peak >= 0.0:
+				_flinch_start(_fl_restart_peak)
+			else:
+				_fl_t = -1.0
+				_fl_w = 0.0
+	else:
+		_fl_t += delta
+		_fl_in = minf(_fl_in + delta / maxf(hr.flinch_in_s, 0.001), 1.0)
+		var out_s: float = r.fade_default_s
+		var left: float = _flinch_len - _fl_t
+		var out: float = clampf(left / maxf(out_s, 0.001), 0.0, 1.0)
+		_fl_w = _fl_peak * smoothstep(0.0, 1.0, _fl_in) * smoothstep(0.0, 1.0, out)
+		if left <= 0.0:
+			_fl_t = -1.0
+			_fl_w = 0.0
+	tree.set(&"parameters/add/add_amount", _fl_w)
+
+
+## The additive version of `clip`: the rotation of the bones above the hips as a change from the clip's first frame, added to whatever runs.
+func _make_delta(clip: StringName) -> StringName:
+	var name: StringName = StringName(String(clip) + ADD_SUFFIX)
+	if _library.has_animation(name):
+		return name
+	var src: Animation = _library.get_animation(clip)
+	var out: Animation = Animation.new()
+	out.length = src.length
+	out.loop_mode = Animation.LOOP_NONE
+	var made: int = 0
+	for i: int in range(src.get_track_count()):
+		if src.track_get_type(i) != Animation.TYPE_ROTATION_3D or src.track_get_key_count(i) == 0:
+			continue
+		var bone: String = String(src.track_get_path(i).get_concatenated_subnames()).to_lower()
+		var skip: bool = false
+		for low: String in LOWER_BODY:
+			if bone.contains(low):
+				skip = true
+				break
+		if skip:
+			continue
+		var t: int = out.add_track(Animation.TYPE_ROTATION_3D)
+		out.track_set_path(t, src.track_get_path(i))
+		var q0: Quaternion = src.rotation_track_interpolate(i, 0.0)
+		var inv0: Quaternion = q0.inverse()
+		var steps: int = maxi(ceili(src.length * HZ), 1)
+		var deltas: Array[Quaternion] = []
+		for k: int in range(steps + 1):
+			deltas.append(src.rotation_track_interpolate(i, minf(float(k) / HZ, src.length)) * inv0)
+		for pass_i: int in range(HitReactionRules.load_default().flinch_smooth_passes):
+			deltas = _smooth(deltas)
+		for k: int in range(steps + 1):
+			out.rotation_track_insert_key(t, minf(float(k) / HZ, src.length), deltas[k])
+		made += 1
+	if made == 0:
+		return &""
+	_library.add_animation(name, out)
+	return name
+
+
+## One binomial pass [1 2 1] / 4 over rotations near the identity (component average, normalised); the ends stay.
+static func _smooth(q: Array[Quaternion]) -> Array[Quaternion]:
+	var out: Array[Quaternion] = q.duplicate()
+	for k: int in range(1, q.size() - 1):
+		var a: Quaternion = q[k - 1]
+		var b: Quaternion = q[k]
+		var c: Quaternion = q[k + 1]
+		if a.dot(b) < 0.0:
+			a = -a
+		if c.dot(b) < 0.0:
+			c = -c
+		out[k] = Quaternion(a.x + 2.0 * b.x + c.x, a.y + 2.0 * b.y + c.y, a.z + 2.0 * b.z + c.z, a.w + 2.0 * b.w + c.w).normalized()
+	return out

@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_mrul")
+fade_hit_s = 0.15
