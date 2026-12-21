@@ -13,6 +13,8 @@ signal shield_broken()
 enum Kind { NONE, LANTERN, TORCH, WARD, SHIELD }
 
 const ACTION_CYCLE: StringName = &"offhand_cycle"
+const BANDAGE_SCENE: String = "res://scenes/props/held/bandage_roll.tscn"
+const GRIP_BANDAGE: Vector3 = Vector3(0.0, 0.0, 0.03)
 const WARD_SCENE: String = "res://scenes/props/held/relic.tscn"
 const WARD_MATERIALS: Dictionary[String, String] = {"held_pewter": "mat_brass.tres", "held_rust": "mat_rust.tres"}
 const SHIELD_PATH: StringName = &"shd_buckler"
@@ -25,6 +27,8 @@ var owned: Array[Kind] = [Kind.LANTERN]
 var torch: PlayerLantern
 var ward_node: Node3D
 var shield_node: Node3D
+var bandage_node: Node3D
+var _bandage_on: bool = false
 var shield: WeaponDef
 var shield_guard: float = 0.0
 var shield_broken_left: float = 0.0
@@ -108,6 +112,45 @@ func _make_ward() -> void:
 	_dress(ward_node, WARD_MATERIALS)
 	player.camera.add_child(ward_node)
 	ward_node.visible = false
+
+
+func _make_bandage() -> void:
+	if bandage_node != null:
+		return
+	var src: Node = (load(BANDAGE_SCENE) as PackedScene).instantiate()
+	var mesh: Node3D = src.get_node("Mesh") as Node3D
+	src.remove_child(mesh)
+	src.free()
+	bandage_node = Node3D.new()
+	bandage_node.name = "BandageRoll"
+	bandage_node.add_child(mesh)
+	bandage_node.scale = Vector3.ONE * _tuning.bandage_scale
+	player.camera.add_child(bandage_node)
+	bandage_node.visible = false
+
+
+## P3-K: while the bandage key is held the off hand puts the lantern aside and winds a roll round the wrist: the roll rides a small ring
+## about the forearm and turns, by the progress of the bandaging. Returns the push (camera space) that lowers the light.
+func _tick_bandage() -> Vector3:
+	var on: bool = player.wounds != null and player.wounds.bandaging
+	if on != _bandage_on:
+		_bandage_on = on
+		_make_bandage()
+		bandage_node.visible = on
+		if _rig != null:
+			if on:
+				_rig.off_item = bandage_node
+				_rig.off_item_grip = GRIP_BANDAGE
+			else:
+				_refresh_rig()
+	if not on:
+		return Vector3.ZERO
+	var r: float = player.wounds.bandage_ratio()
+	var a: float = r * TAU * _tuning.bandage_turns
+	bandage_node.position = _tuning.bandage_pos + Vector3(cos(a) * _tuning.bandage_circle_m, sin(a) * _tuning.bandage_circle_m * 0.6, 0.0)
+	# the roll lies along the hand's handle axis (camera Y) and turns about its own axis
+	bandage_node.basis = Basis(Vector3(1.0, 0.0, 0.0), deg_to_rad(-25.0)) * Basis(Vector3(0.0, 0.0, 1.0), PI * 0.5) * Basis(Vector3(1.0, 0.0, 0.0), a)
+	return Vector3(0.0, -_tuning.bandage_lantern_drop_m * minf(r * 8.0 + 0.5, 1.0), 0.0)
 
 
 func _make_shield() -> void:
@@ -299,6 +342,7 @@ func tick(delta: float) -> void:
 	if player.combat != null:
 		var amount: float = player.combat.shove_amount()
 		push = player.combat.feel.shove_hand_travel * amount
+	push += _tick_bandage()
 	if player.lantern != null:
 		player.lantern.hand_offset = push
 	if torch != null:

@@ -928,13 +928,16 @@ func _update_visuals() -> void:
 			if phase == Phase.DRAW and hold_s > 0.0:
 				var amp: float = 0.0016 * minf(hold_s, 3.0)
 				tremble = Vector3(sin(_clock * 31.0), cos(_clock * 27.0), 0.0) * amp
-			var nock: Vector3 = _off_rest + Vector3(0.0, 0.0, hand * t.bow_draw_len_m) + tremble
+			var nock: Vector3 = _off_rest + Vector3(hand * t.bow_draw_side_m, 0.0, hand * t.bow_draw_len_m) + tremble
 			if rig.grip_off != null:
 				rig.grip_off.position = nock
 			var arrow_len: float = ProjectileModel.length_of(arrow_vis) if arrow_vis != null else 0.7
 			if arrow_vis != null:
 				arrow_vis.visible = nocked
-				arrow_vis.position = nock + Vector3(0.0, 0.0, -arrow_len)
+				# P3-K: the arrow lies from the nock on the string to the rest on the bow (it is no longer parallel to the bow when the hand draws out)
+				var rest_point: Vector3 = Vector3(0.0, 0.025, 0.0)
+				var along: Vector3 = (rest_point - nock).normalized()
+				arrow_vis.transform = Transform3D(Basis.looking_at(along, Vector3.UP), nock + along * arrow_len)
 			_set_string(string_a, _string_top, nock)
 			_set_string(string_b, nock, _string_bottom)
 		Kind.CROSSBOW:

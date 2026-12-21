@@ -21,3 +21,4 @@ extends Resource
 @export var ammo_item: StringName = &""              # item id consumed per shot, empty = none
 @export var throw_count: int = 0                     # throwing weapons: stack thrown per use, 0 = not thrown
 @export var parry_bonus_s: float = 0.0               # seconds added to the parry window
+@export var idle_pose: PackedFloat32Array = PackedFloat32Array()   # P3-K: the carried pose of the weapon in the right hand, camera space: [x, y, z, pitch, yaw, roll] (metres, degrees; the layout of RangedTuning.bow_carried). Empty = the first point of the first light move

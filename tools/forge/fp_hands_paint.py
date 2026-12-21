@@ -205,17 +205,19 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
     grain = vnoise(P, 1400.0, rng_seed + 11)
 
     # --- base colour: sunburnt, weathered male skin, palms paler and yellower
-    base_back = np.array([0.60, 0.43, 0.34])
-    base_palm = np.array([0.68, 0.52, 0.43])
+    # P3-K: the art director found the hands saturated orange plastic: the base is 25 % nearer #8C857A (0.55, 0.52, 0.48) and the shader's tint is white
+    grey = np.array([0.549, 0.522, 0.478])
+    base_back = np.array([0.60, 0.43, 0.34]) * 0.75 + grey * 0.25
+    base_palm = np.array([0.68, 0.52, 0.43]) * 0.75 + grey * 0.25
     col = base_back * dorsal[:, None] + base_palm * palmar[:, None]
     tone = (n_low - 0.5) * 0.12 + (n_mid - 0.5) * 0.06
     col = col * (1.0 + tone[:, None])
     sun = _smooth(0.25, 0.75, fbm(P + 3.1, 16.0, rng_seed + 21, 3)) * dorsal
-    col = col + sun[:, None] * np.array([0.05, -0.012, -0.025])                # ruddy, sun-baked patches on the back
+    col = col + sun[:, None] * np.array([0.035, -0.010, -0.018])                # ruddy, sun-baked patches on the back
     ruddy_knuckle = np.zeros(len(P))
     for fname, pts in chains.items():
         ruddy_knuckle = np.maximum(ruddy_knuckle, np.exp(-(np.linalg.norm(P - pts[0], axis=1) / 0.011) ** 2))
-    col = col + (ruddy_knuckle * dorsal)[:, None] * np.array([0.05, -0.02, -0.02])
+    col = col + (ruddy_knuckle * dorsal)[:, None] * np.array([0.07, -0.025, -0.02])      # knuckle redness
     col = col * (1.0 + (pores - 0.5)[:, None] * 0.07 + (grain - 0.5)[:, None] * 0.04)
     # callused pads: paler, yellowish and a touch grey
     cal = np.clip(callus * palmar, 0.0, 1.0) + _smooth(0.4, 0.8, fbm(P + 9.0, 40.0, rng_seed + 31, 2)) * palmar * 0.35 * (1 - forearm)
@@ -225,8 +227,8 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
     vein_n = np.abs(vnoise(P, 36.0, rng_seed + 41, (0.35, 1.0, 1.0)) - 0.5) * 2.0
     vein_n2 = np.abs(vnoise(P + 1.7, 52.0, rng_seed + 43, (0.4, 1.0, 1.0)) - 0.5) * 2.0
     veins = np.clip(1.0 - np.minimum(vein_n, vein_n2) * 9.0, 0.0, 1.0) * dorsal * _smooth(-0.1, 0.02, rel[:, 0] * -1.0 + 0.02)
-    veins *= 0.85
-    col = col * (1 - veins[:, None] * 0.22) + veins[:, None] * 0.22 * np.array([0.40, 0.42, 0.50])
+    veins *= 1.0
+    col = col * (1 - veins[:, None] * 0.30) + veins[:, None] * 0.30 * np.array([0.40, 0.44, 0.52])
 
     # --- creases, grime, soot
     palm_lines = np.zeros(len(P))
@@ -273,9 +275,9 @@ def paint_skin(arr: dict, lh: dict, hs: float, out_dir: Path) -> dict:
     h = (pores - 0.5) * 0.03 + (grain - 0.5) * 0.02 + (n_mid - 0.5) * 0.06
     h -= wr * 0.35
     h -= palm_lines * 0.4
-    h += veins * 0.05
+    h += veins * 0.09
     h -= scars * 0.5
-    h += nail * 0.35 + rim * 0.2
+    h += nail * 0.12 + rim * 0.05                                           # P3-K: a nail plate is nearly flat: the strong relief lit thin bright slivers along the finger edges
     h += ruddy_knuckle * dorsal * 0.35
     h *= (1.0 - cal * 0.5)
     # --- roughness: dry skin, oily tendons, smooth nails, dirty creases rougher

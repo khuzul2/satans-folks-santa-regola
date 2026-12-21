@@ -387,8 +387,9 @@ def build_bow(p: dict):
         y = -half + 2.0 * half * i / n
         k = abs(y) / half
         path.append(V(0.0, y, sweep * k ** 2.2))
-        w, d = 0.0175 - 0.0090 * k, 0.0125 - 0.0060 * k
-        sec.append([(w, -d * 0.2), (w * 0.8, d * 0.65), (0.0, d), (-w * 0.8, d * 0.65), (-w, -d * 0.2), (-w * 0.7, -d * 0.7), (w * 0.7, -d * 0.7)])
+        w, d = 0.0175 - 0.0090 * k, 0.0150 - 0.0070 * k
+        # P3-K: a rounded limb (a flattened oval, a little flatter on the belly facing the archer), not the flat plank of the first sections
+        sec.append([(w * math.cos(a), d * math.sin(a) * (1.0 if math.sin(a) > 0 else 0.85)) for a in (math.tau * j / 12.0 for j in range(12))])
     s.sweep("ash", path, sec, hint=V(1, 0, 0))
     s.lathe("leather", wrapped(0.0200, 0.0015, -0.066, 0.066, 0.0130, ends=0.0016), 9, squash=(1.0, 1.15))
     s.bevbox("ash", V(0.014, 0.046, -0.002), (0.0140, 0.0500, 0.0200), 0.003)

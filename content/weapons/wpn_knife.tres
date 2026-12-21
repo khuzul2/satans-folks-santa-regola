@@ -12,3 +12,4 @@ damage_light = 9.0
 tags = 37
 move_ids = Array[StringName]([&"mv_knife_light_1", &"mv_knife_light_2", &"mv_knife_light_3", &"mv_knife_heavy"])
 model = ExtResource("1_xbkq2")
+idle_pose = PackedFloat32Array(0.22, -0.3, -0.42, -72.0, 0.0, -10.0)
