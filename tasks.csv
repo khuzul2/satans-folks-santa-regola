@@ -64,3 +64,14 @@ P2-H,"Dummy hit regression, wave rebalance, elites",done,,task/P2-H-combat-regre
 P2-I,"Crossbow grip, yard UI",done,,task/P2-I-hands-ui,M2-15,2026-12-20
 P2-J,"Crank pose, bow string hand, cuff, long weapons at walls",done,,task/P2-J-hand-polish,M2-15,2026-12-20
 P2-K,Ire window survives a save (flaky test),done,,task/P2-K-soul-flake,M2-15,2026-12-20
+AN-1,"Motion rules: art-direction.md 5.6, architecture.md 6.5, reviewer checklists",done,director,main,,2026-12-21
+AN-2,"Motion lint of MoveDef and AttackDef in content_check (motion_rules.tres): windups, timing curve shape, tip arc, peak tip speed, chain continuity, start cue",todo,studio-dev-tools,,AN-1,2026-12-21
+AN-3,"Motion tests: no pops at 60 Hz on every player and NPC transition, camera budget",todo,studio-dev-tools,,AN-1,2026-12-21
+AN-4,"Tip onion-skin in move_strip and filmstrip, side view of first-person moves",todo,studio-dev-render,,AN-1,2026-12-21
+AN-5,"Directional additive NPC hit reactions (spring lean away from the blow), per-transition crossfades",todo,studio-dev-gameplay,,AN-3,2026-12-21
+AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on every attack",todo,studio-dev-gameplay,,AN-2,2026-12-21
+AN-7,"Viewmodel field of view independent of the world FOV",done,studio-dev-render,task/P3-G-viewmodel,AN-1,2026-12-21
+AN-8,"First-person overlap and secondary layers: kick trails recoil, winded heave, wound tremor, Ire tremble",later,studio-dev-gameplay,,AN-3,2026-12-21
+AN-9,"Motion settings: camera kick and shake, weapon sway (0-100 %)",later,studio-dev-systems,,AN-3,2026-12-21
+AN-10,"Crowd desync and foot IK within 15 m",later,studio-dev-gameplay,,AN-3,2026-12-21
+AN-11,"Motion review in the exit playtest against art-direction.md 5.6",later,studio-tester,,AN-5,2026-12-21
