@@ -29,8 +29,20 @@ const TAG_HOLD: StringName = &"hold"
 
 @export_group("Fluidity")
 @export var sample_hz: float = 60.0
-@export var pop_speed_jump_mps: float = 3.0             # weapon tip, hands and bones: change of speed between two 60 Hz frames
-@export var pop_rot_jump_dps: float = 600.0             # bones and weapon: change of angular speed between two 60 Hz frames
+## A pop is a frame where the velocity of a point (or the angular velocity of a bone) changes by more than the limit of its class between two
+## 60 Hz frames (length of the change of the velocity vector, so a teleport counts: a one-frame excursion of d metres costs 2 d sample_hz at the
+## way back). 4.5 m/s catches a 3.75 cm excursion (architecture.md 6.5: 4 cm). Classes: camera, hands (hand and arm bones, held light),
+## weapon tip, body bones, finger and leaf bones. Calibrated by tests/integration/player/test_motion_no_pops.gd.
+@export var pop_camera_mps: float = 4.5
+@export var pop_camera_dps: float = 300.0
+@export var pop_hand_mps: float = 4.5
+@export var pop_hand_dps: float = 1500.0
+@export var pop_tip_mps: float = 11.0
+@export var pop_tip_dps: float = 1500.0
+@export var pop_bone_mps: float = 4.5
+@export var pop_bone_dps: float = 1500.0
+@export var pop_leaf_mps: float = 6.0
+@export var pop_leaf_dps: float = 3000.0
 
 @export_group("Crossfades")
 @export var fade_hit_s: float = 0.05                    # into an additive hit reaction

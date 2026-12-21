@@ -11,6 +11,8 @@ const SECTION_CAMERA: String = "motion_camera"
 const PLAYER_PREFIX: String = "player:"
 
 var entries: Dictionary[String, String] = {}
+var pins: Dictionary[String, Dictionary] = {}      # key -> {"track", "kind", "worst", "tracks"} of a pinned waiver (value is an object)
+const GROWTH: float = 1.1
 var used: Dictionary[String, bool] = {}
 
 
@@ -26,8 +28,15 @@ func _init(section: String = SECTION, path: String = PATH) -> void:
 		var d: Dictionary = sec
 		for k: Variant in d:
 			var key: String = str(k)
-			if not key.begins_with("_"):
-				entries[key] = str(d[k])
+			if key.begins_with("_"):
+				continue
+			var v: Variant = d[k]
+			if v is Dictionary:
+				var obj: Dictionary = v
+				entries[key] = str(obj.get("reason", ""))
+				pins[key] = obj
+			else:
+				entries[key] = str(v)
 
 
 ## True when a waiver names the case: exactly, or as a pattern (`*` any run, `?` one character: "*:idle->attack_*").
@@ -54,10 +63,10 @@ func _find(key: String) -> String:
 
 
 ## Waivers of one side (player or NPC) that no case used.
-func unused(player_side: bool) -> Array[String]:
+func unused(player_side: bool, prefix: String = "") -> Array[String]:
 	var out: Array[String] = []
 	for k: String in entries:
-		if k.begins_with(PLAYER_PREFIX) == player_side and not used.has(k):
+		if k.begins_with(PLAYER_PREFIX) == player_side and k.begins_with(prefix) and not used.has(k):
 			out.append(k)
 	out.sort()
 	return out
@@ -71,3 +80,28 @@ func unused_matching(prefix: String) -> Array[String]:
 			out.append(k)
 	out.sort()
 	return out
+
+
+## A pinned waiver names the track that pops worst and the size of its worst jump, and the number of tracks that pop. Returns "" when the
+## pops are within the pin, else why not: the worst jump grew by more than 10 percent, or more tracks pop than when it was pinned.
+## A waiver without a pin (a plain string) accepts anything.
+func check_pin(key: String, pops: Array[MotionPopDetector.Pop]) -> String:
+	var hit: String = _find(key)
+	if hit == "" or not pins.has(hit):
+		return ""
+	var pin: Dictionary = pins[hit]
+	var tracks: Dictionary[String, bool] = {}
+	var worst: float = 0.0
+	var pin_track: String = str(pin.get("track", ""))
+	var pin_kind: String = str(pin.get("kind", ""))
+	for p: MotionPopDetector.Pop in pops:
+		tracks[p.track] = true
+		if p.track == pin_track and p.kind == pin_kind:
+			worst = maxf(worst, p.jump)
+	var pinned_worst: float = JsonUtil.to_float(pin.get("worst", 0.0))
+	var pinned_tracks: int = JsonUtil.to_int(pin.get("tracks", 0))
+	if tracks.size() > pinned_tracks:
+		return "%d tracks pop (pinned %d)" % [tracks.size(), pinned_tracks]
+	if worst > pinned_worst * GROWTH:
+		return "%s %s jump %.2f grew past the pinned %.2f (+10 percent allowed)" % [pin_track, pin_kind, worst, pinned_worst]
+	return ""

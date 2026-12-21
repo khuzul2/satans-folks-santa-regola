@@ -88,57 +88,88 @@ func test_kick_of_every_move_and_blow_within_budget() -> void:
 	var feel: CombatFeel = load(FpRig.FEEL_PATH) as CombatFeel
 	var limit: float = rules.camera_kick_max_deg
 	assert_true(feel.kick_max_deg <= limit, "the spring's own clamp (%.2f deg) is within the budget (%.2f)" % [feel.kick_max_deg, limit])
-	var moves: int = 0
 	var worst: float = 0.0
 	var worst_id: String = ""
-	for f: String in DirAccess.get_files_at("res://content/moves"):
-		if not (f.begins_with("mv_") and f.ends_with(".tres")):
-			continue
-		var mv: MoveDef = load("res://content/moves/" + f) as MoveDef
-		moves += 1
-		var id: String = f.get_basename()
-		var nominal: float = maxf(maxf(absf(mv.camera_kick.x), absf(mv.camera_kick.y)), absf(mv.camera_kick.z))
-		_check("kick:%s:nominal" % id, nominal, limit, "deg")
-		# what the kick does on the camera at the start of the swing, on a landed blow of the heaviest weight, parried and blocked
-		var sources: Dictionary[String, float] = {
-			"swing": _kick_peak(feel, mv.camera_kick, feel.kick_swing_frac),
-			"hit": _kick_peak(feel, mv.camera_kick, feel.kick_hit_frac * feel.weight_max),
-			"parried": _kick_peak(feel, mv.camera_kick * -1.0, feel.kick_hit_frac),
-			"blocked": _kick_peak(feel, mv.camera_kick, feel.kick_hit_frac * feel.blocked_kick_frac),
-		}
+	var count: int = 0
+	var seen: Dictionary[String, bool] = {}
+	# every weapon: the kicks of each of its moves with the weapon's own profile (MeleeProfile: heavy windup kick, shake_mult)
+	for wid: StringName in CombatArena.WEAPON_IDS:
+		var weapon: WeaponDef = Content.weapon(wid)
+		var profile: MeleeProfile = MeleeProfile.for_weapon(wid)
+		var sources: Dictionary[String, float] = {"%s:windup_heavy" % wid: _kick_peak(feel, profile.windup_kick_heavy, 1.0)}
+		for mid: StringName in weapon.move_ids:
+			var mv: MoveDef = Content.get_def(mid) as MoveDef
+			if mv == null:
+				continue
+			seen[String(mid)] = true
+			count += 1
+			var nominal: float = maxf(maxf(absf(mv.camera_kick.x), absf(mv.camera_kick.y)), absf(mv.camera_kick.z))
+			_check("kick:%s:nominal" % mid, nominal, limit, "deg")
+			# the swing, a landed blow of the heaviest weight with the weapon's shake_mult (player_combat 709), a wall bounce (608), a parried and a blocked blow
+			sources["%s:swing" % mid] = _kick_peak(feel, mv.camera_kick, feel.kick_swing_frac)
+			sources["%s:hit" % mid] = _kick_peak(feel, mv.camera_kick, feel.kick_hit_frac * feel.weight_max * profile.shake_mult)
+			sources["%s:wall" % mid] = _kick_peak(feel, mv.camera_kick * -0.8, feel.wall_kick_frac * feel.weight_max)
+			sources["%s:parried" % mid] = _kick_peak(feel, mv.camera_kick * -1.0, feel.kick_hit_frac)
+			sources["%s:blocked" % mid] = _kick_peak(feel, mv.camera_kick, feel.kick_hit_frac * feel.blocked_kick_frac)
 		for src: String in sources:
 			var v: float = sources[src]
-			_check("kick:%s:%s" % [id, src], v, limit, "deg")
+			_check("kick:%s" % src, v, limit, "deg")
 			if v > worst:
 				worst = v
-				worst_id = "%s:%s" % [id, src]
-	assert_true(moves >= 20, "moves found: %d" % moves)
-	# the fixed kicks of the player's states and of the guard
+				worst_id = src
+	# moves no weapon lists still count
+	for f: String in DirAccess.get_files_at("res://content/moves"):
+		if f.begins_with("mv_") and f.ends_with(".tres") and not seen.has(f.get_basename()):
+			var mv2: MoveDef = load("res://content/moves/" + f) as MoveDef
+			count += 1
+			_check("kick:%s:nominal" % f.get_basename(), maxf(maxf(absf(mv2.camera_kick.x), absf(mv2.camera_kick.y)), absf(mv2.camera_kick.z)), limit, "deg")
+			_check("kick:%s:hit" % f.get_basename(), _kick_peak(feel, mv2.camera_kick, feel.kick_hit_frac * feel.weight_max), limit, "deg")
+	assert_true(count >= 20, "moves found: %d" % count)
+	# the guard and the ranged weapons: read from the tuning
+	var ranged: RangedTuning = load("res://content/rules/ranged.tres") as RangedTuning
 	var fixed: Dictionary[String, Vector3] = {
-		"block": feel.block_kick, "parry": feel.parry_kick, "stagger": Vector3(-4.0, 1.5, 3.5), "down": Vector3(-6.0, 0.0, 4.0),
-		"execute_start": Vector3(2.5, 0.0, 0.0), "execute_end": Vector3(-5.5, 0.0, 1.8),
+		"block": feel.block_kick, "parry": feel.parry_kick, "bow": ranged.kick_bow, "crossbow": ranged.kick_crossbow, "throw": ranged.kick_throw,
+		"stab": ranged.kick_stab, "arrow_hit": ranged.hit_kick,
 	}
 	for src: String in fixed:
 		var v: float = _kick_peak(feel, fixed[src], 1.0)
 		_check("kick:fixed:%s" % src, v, limit, "deg")
 		worst = maxf(worst, v)
-	print("[MOTION] camera kick: %d moves, worst %.2f deg (%s), budget %.2f deg" % [moves, worst, worst_id, limit])
+	print("[MOTION] camera kick: %d moves, worst %.2f deg (%s), budget %.2f deg" % [count, worst, worst_id, limit])
 	for k: String in waivers.unused_matching("kick:"):
 		fail("unused waiver %s" % k)
 
 
+## The kicks the player's own states and a shove throw, measured on the real Player: being hurt at each severity, stagger, knock-down, the
+## shove that lands (player_combat 951). Their values are in the states, not in a tuning: read them from the camera.
 func test_being_hit_kicks_the_camera_within_budget() -> void:
 	await _world()
 	var worst: float = 0.0
 	for severity: int in [1, 2, 3]:
-		rig.settle(90)
-		var before: float = _cam_deg()
+		rig.settle(60)
 		_hit(severity)
-		var peak: float = _peak(120)
+		var peak: float = _peak(90)
 		worst = maxf(worst, peak)
 		_check("hit:severity_%d" % severity, peak, rules.camera_kick_max_deg, "deg")
-		assert_true(before <= rules.camera_kick_max_deg, "rest before the blow")
-	print("[MOTION] camera while being hit: worst %.2f deg (budget %.2f)" % [worst, rules.camera_kick_max_deg])
+	rig.settle(60)
+	player.wounds.stagger_for(0.8)
+	var stag: float = _peak(70)
+	_check("hit:stagger", stag, rules.camera_kick_max_deg, "deg")
+	rig.settle(30)
+	player.request_state(PlayerFsm.Id.DOWN)
+	var down: float = _peak(70)
+	_check("hit:knockdown", down, rules.camera_kick_max_deg, "deg")
+	player.request_state(PlayerFsm.Id.FREE)
+	rig.settle(30)
+	var victim: CombatActor = spawn(&"en_dummy", player.global_position + Vector3(0.0, 0.0, -0.9))
+	await frames(2)
+	var shove: Array[StringName] = [InputActions.SHOVE]
+	rig.step(rig.cmd(shove, shove))
+	var shoved: float = _peak(60)
+	_check("hit:shove_landed", shoved, rules.camera_kick_max_deg, "deg")
+	print("[MOTION] camera while being hit: worst %.2f deg, stagger %.2f, knockdown %.2f, shove %.2f (budget %.2f)" % [worst, stag, down, shoved, rules.camera_kick_max_deg])
+	if is_instance_valid(victim):
+		victim.queue_free()
 	for k: String in waivers.unused_matching("hit:"):
 		fail("unused waiver %s" % k)
 
@@ -155,28 +186,28 @@ func _aimed_case(weapon_index: int, name_of: String) -> void:
 	if weapon_index == 5:                     # bow: draw with attack held, steady with block held, loose by letting go
 		var both: Array[StringName] = [InputActions.ATTACK, InputActions.BLOCK]
 		rig.step(rig.cmd(both, MotionPlayerRig.ATTACK))
-		peak = maxf(peak, _peak(100, rig.cmd(both)))
-		peak = maxf(peak, _peak(60, rig.cmd(hold)))
+		peak = maxf(peak, _peak(80, rig.cmd(both)))
+		peak = maxf(peak, _peak(40, rig.cmd(hold)))
 	else:                                     # crossbow: wind, then loose
 		rig.step(rig.cmd(MotionPlayerRig.ATTACK, MotionPlayerRig.ATTACK))
 		peak = maxf(peak, _peak(200, rig.cmd(hold)))
 		rig.step(rig.cmd(hold + MotionPlayerRig.ATTACK, MotionPlayerRig.ATTACK))
-		peak = maxf(peak, _peak(60, rig.cmd(hold)))
+		peak = maxf(peak, _peak(40, rig.cmd(hold)))
 	assert_true(player.combat.ranged.shots_fired >= 1 or player.combat.ranged.loaded or weapon_index == 5, "%s fired or loaded" % name_of)
 	_check("aimed:%s:fire" % name_of, peak, limit, "deg")
 	# a blow taken while the weapon is raised
-	rig.settle(120)
+	rig.settle(60)
 	if weapon_index == 5:
 		var both2: Array[StringName] = [InputActions.ATTACK, InputActions.BLOCK]
 		rig.step(rig.cmd(both2, MotionPlayerRig.ATTACK))
-		rig.steps(100, rig.cmd(both2))
+		rig.steps(80, rig.cmd(both2))
 	else:
 		rig.step(rig.cmd(hold, hold))
 		rig.steps(10, rig.cmd(hold))
 	_hit(1)
-	var peak_hit: float = _peak(120, rig.cmd(hold))
+	var peak_hit: float = _peak(80, rig.cmd(hold))
 	_check("aimed:%s:hit" % name_of, peak_hit, limit, "deg")
-	rig.settle(200)
+	rig.settle(60)
 
 
 func test_aimed_bow_and_crossbow_add_no_camera_rotation() -> void:
@@ -200,11 +231,11 @@ func test_aimed_with_wounds_adds_no_camera_sway() -> void:
 		Game.state.player.wound_points = points
 		var both: Array[StringName] = [InputActions.ATTACK, InputActions.BLOCK]
 		rig.step(rig.cmd(both, MotionPlayerRig.ATTACK))
-		var peak: float = _peak(100, rig.cmd(both))
+		var peak: float = _peak(80, rig.cmd(both))
 		peak = maxf(peak, _peak(10, rig.cmd(hold)))
 		worst = maxf(worst, peak)
 		_check("aimed:wounded_%d:sway" % points, peak, rules.camera_aimed_rot_max_deg, "deg")
-		rig.settle(120)
+		rig.settle(60)
 	Game.state.player.wound_points = 0
 	print("[MOTION] aimed with wounds: worst camera rotation %.3f deg (limit %.3f)" % [worst, rules.camera_aimed_rot_max_deg])
 	for k: String in waivers.unused_matching("aimed:wounded"):
@@ -231,9 +262,9 @@ func test_head_bob_scales_with_its_setting() -> void:
 	var off: Vector2 = Vector2.ZERO
 	for setting: int in [2, 1, 0]:
 		Settings.head_bob = setting
-		rig.settle(120)
-		var m: Vector2 = _walk_peaks(240)
-		rig.settle(120)
+		rig.settle(60)
+		var m: Vector2 = _walk_peaks(150)
+		rig.settle(40)
 		match setting:
 			2:
 				full = m

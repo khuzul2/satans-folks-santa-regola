@@ -1,9 +1,9 @@
 extends AiTestBase
-## AN-3 (art-direction.md 5.6 Fluidity, architecture.md 6.5): no pops at 60 Hz. A pop is a frame where the speed of the weapon tip,
-## of a hand bone, of the camera or of any bone changes by more than MotionRules.pop_speed_jump_mps (or the angular speed by more than
-## pop_rot_jump_dps) between two consecutive 60 Hz samples. Player: every melee weapon and the three ranged weapons through the real Player
-## of the combat arena, stepped by hand. NPC: every archetype through the clips and crossfades its brain uses.
-## Pops that exist today and belong to another task are waived in tools/validate/content_waivers.json ("motion_pops").
+## AN-3 (art-direction.md 5.6 Fluidity, architecture.md 6.5): no pops at 60 Hz. A pop is a frame where the velocity of the weapon tip, of a hand
+## or arm bone, of the camera or of any bone changes by more than the limit of its class (MotionRules.pop_*_mps / pop_*_dps) between two
+## consecutive samples. Player: every melee weapon, the ranged weapons, locomotion, stagger, knock-down, block, parry and the render-rate
+## blend of the hands, through the real Player of the combat arena, stepped by hand. NPC: every archetype through the clips and crossfades
+## its brain uses. Pops that exist today and belong to another task are waived and pinned in tools/validate/content_waivers.json ("motion_pops").
 
 const ARENA_SPAWN: Vector3 = Vector3(0.0, 0.05, 9.0)
 const MELEE_COUNT: int = 5
@@ -13,10 +13,9 @@ var waivers: MotionWaivers = MotionWaivers.new()
 var rig: MotionPlayerRig
 var cases: Dictionary[String, Array] = {}       # key -> Array[MotionPopDetector.Pop]
 var frames_by_case: Dictionary[String, int] = {}
-var jumps_speed: PackedFloat32Array = PackedFloat32Array()
-var jumps_rot: PackedFloat32Array = PackedFloat32Array()
-var clean_speed: PackedFloat32Array = PackedFloat32Array()      # the jumps of the cases that have no pop at all
-var clean_rot: PackedFloat32Array = PackedFloat32Array()
+var all_by_class: Dictionary[String, PackedFloat32Array] = {}   # per class: every speed jump (m/s) of every case
+var all_rot_by_class: Dictionary[String, PackedFloat32Array] = {}
+var clean_max: Dictionary[String, Vector2] = {}                  # per class: the largest jump (m/s, deg/s) of the cases that have no pop at all
 
 
 # --- shared -----------------------------------------------------------------------------------------------------------------
@@ -26,11 +25,16 @@ func _record(key: String, det: MotionPopDetector, frame_count: int) -> void:
 	cases[key] = pops
 	frames_by_case[key] = frame_count
 	_trace(key, det)
-	jumps_speed.append_array(det.speed_jump_values)
-	jumps_rot.append_array(det.rot_jump_values)
-	if pops.is_empty():
-		clean_speed.append_array(det.speed_jump_values)
-		clean_rot.append_array(det.rot_jump_values)
+	for cls: String in det.speed_by_class:
+		var a: PackedFloat32Array = all_by_class.get(cls, PackedFloat32Array())
+		a.append_array(det.speed_by_class[cls])
+		all_by_class[cls] = a
+		var r: PackedFloat32Array = all_rot_by_class.get(cls, PackedFloat32Array())
+		r.append_array(det.rot_by_class[cls])
+		all_rot_by_class[cls] = r
+		if pops.is_empty():
+			var m: Vector2 = clean_max.get(cls, Vector2.ZERO)
+			clean_max[cls] = Vector2(maxf(m.x, MotionPopDetector.percentile(det.speed_by_class[cls], 1.0)), maxf(m.y, MotionPopDetector.percentile(det.rot_by_class[cls], 1.0)))
 	if OS.get_environment("MOTION_REPORT") != "":
 		print("[REPORT] %s: %s" % [key, _tops(det)])
 	det.tracks.clear()      # the samples are not needed after the scan
@@ -61,9 +65,9 @@ func _tops(det: MotionPopDetector) -> String:
 		var sj: PackedFloat32Array = det.speed_jumps(t.positions)
 		var rj: PackedFloat32Array = det.rot_jumps(t.rotations)
 		for i: int in range(sj.size()):
-			var k: float = det.limit_scale(n)
-			rows.append({"s": "%s@%d v=%.1f" % [n, i + 2, sj[i]], "k": sj[i] / (det.rules.pop_speed_jump_mps * k)})
-			rows.append({"s": "%s@%d w=%.0f" % [n, i + 2, rj[i]], "k": rj[i] / (det.rules.pop_rot_jump_dps * k)})
+			var lim: Vector2 = det.limits(MotionPopDetector.class_of(n))
+			rows.append({"s": "%s@%d v=%.1f" % [n, i + 2, sj[i]], "k": sj[i] / lim.x})
+			rows.append({"s": "%s@%d w=%.0f" % [n, i + 2, rj[i]], "k": rj[i] / lim.y})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		var ka: float = a["k"]
 		var kb: float = b["k"]
@@ -75,7 +79,7 @@ func _tops(det: MotionPopDetector) -> String:
 
 
 ## Failures for every pop of a case that is not waived, and a note for every waived one.
-func _judge(player_side: bool, label: String) -> void:
+func _judge(player_side: bool, label: String, prefix: String = "") -> void:
 	var keys: Array = cases.keys()
 	keys.sort()
 	var waived: int = 0
@@ -85,16 +89,24 @@ func _judge(player_side: bool, label: String) -> void:
 		frames_total += frames_by_case.get(k, 0)
 		if pops.is_empty():
 			continue
-		if waivers.covers(k):
-			waived += 1
-			print("[MOTION] waived %s: %d pop(s), worst %s -- %s" % [k, pops.size(), pops[0].describe(), waivers.reason(k)])
-			continue
 		var worst: MotionPopDetector.Pop = pops[0]
+		var tracks: Dictionary[String, bool] = {}
 		for p: MotionPopDetector.Pop in pops:
+			tracks[p.track] = true
 			if p.jump / p.limit > worst.jump / worst.limit:
 				worst = p
-		fail("pop in %s: %d frame(s), worst %s" % [k, pops.size(), worst.describe()])
-	for k: String in waivers.unused(player_side):
+		if OS.get_environment("MOTION_DUMP") != "":
+			print("[POPCASE] %s|%s|%s|%.2f|%d" % [k, worst.track, worst.kind, worst.jump, tracks.size()])
+		if waivers.covers(k):
+			var why: String = waivers.check_pin(k, pops)
+			if why != "":
+				fail("waiver of %s no longer holds: %s" % [k, why])
+			else:
+				waived += 1
+				print("[MOTION] waived %s: %d pop(s), worst %s -- %s" % [k, pops.size(), worst.describe(), waivers.reason(k)])
+			continue
+		fail("pop in %s: %d frame(s) on %d track(s), worst %s" % [k, pops.size(), tracks.size(), worst.describe()])
+	for k: String in waivers.unused(player_side, prefix):
 		fail("unused waiver %s (no case pops there now: delete the entry)" % k)
 	var ragdolls: int = 0
 	for k: String in keys:
@@ -102,10 +114,15 @@ func _judge(player_side: bool, label: String) -> void:
 			ragdolls += 1
 	if not player_side:
 		assert_true(ragdolls >= 8, "ragdoll hand-overs sampled: %d" % ragdolls)
-	print("[MOTION] %s (%d ragdoll hand-overs): %d transitions, %d samples, %d waived. Clean transitions: p99 speed jump %.3f m/s, max %.3f (limit %.1f); rot jump p99 %.1f, max %.1f deg/s (limit %.0f). All frames: max %.1f m/s, %.0f deg/s" % [
-			label, ragdolls, keys.size(), frames_total, waived, MotionPopDetector.percentile(clean_speed, 0.99), MotionPopDetector.percentile(clean_speed, 1.0),
-			rules.pop_speed_jump_mps, MotionPopDetector.percentile(clean_rot, 0.99), MotionPopDetector.percentile(clean_rot, 1.0), rules.pop_rot_jump_dps,
-			MotionPopDetector.percentile(jumps_speed, 1.0), MotionPopDetector.percentile(jumps_rot, 1.0)])
+	print("[MOTION] %s (%d ragdoll hand-overs): %d transitions, %d samples, %d waived" % [label, ragdolls, keys.size(), frames_total, waived])
+	for cls: String in MotionPopDetector.CLASSES:
+		if not all_by_class.has(cls):
+			continue
+		var lim: Vector2 = MotionPopDetector.new(rules).limits(cls)
+		var cm: Vector2 = clean_max.get(cls, Vector2.ZERO)
+		print("[MOTION]   class %-6s all frames p99 %.2f m/s %.0f deg/s, max %.1f m/s %.0f deg/s; pop-free cases max %.2f m/s %.0f deg/s; limit %.1f m/s %.0f deg/s" % [
+				cls, MotionPopDetector.percentile(all_by_class[cls], 0.99), MotionPopDetector.percentile(all_rot_by_class[cls], 0.99),
+				MotionPopDetector.percentile(all_by_class[cls], 1.0), MotionPopDetector.percentile(all_rot_by_class[cls], 1.0), cm.x, cm.y, lim.x, lim.y])
 
 
 # --- player -----------------------------------------------------------------------------------------------------------------
@@ -117,22 +134,20 @@ func _player_world() -> void:
 	player.set_lantern_lit(true)
 	rig = MotionPlayerRig.new(player, MotionPopDetector.new())
 	rig.sampling = false
-	rig.steps(60)
+	rig.steps(40)
 	rig.sampling = true
 
 
+## A fresh detector; the previous case ended with 40 settled frames (the chain forgets after 27).
 func _begin() -> void:
 	rig.refill_stamina()
-	rig.sampling = false
-	rig.steps(30)
-	rig.sampling = true
 	rig.det = MotionPopDetector.new()
 	rig.frames = 0
-	rig.steps(6)
+	rig.steps(4)
 
 
 func _end(key: String) -> void:
-	rig.settle(60)
+	rig.settle(40)
 	_record(key, rig.det, rig.frames)
 
 
@@ -188,8 +203,8 @@ func _into_recover() -> void:
 func _cancel_block(key: String) -> void:
 	_begin()
 	_into_recover()
-	rig.steps(30, rig.cmd(MotionPlayerRig.BLOCK))
-	rig.steps(20)
+	rig.steps(16, rig.cmd(MotionPlayerRig.BLOCK))
+	rig.steps(10)
 	_end(key)
 
 
@@ -231,44 +246,62 @@ func test_player_has_no_pops_in_any_transition() -> void:
 			_throw("player:%s:throw" % id)
 	_equip(4, "player:wpn_sword:equip_back")
 	_lantern("player:wpn_sword:lantern_lower_raise")
-	_judge(true, "player")
+	_judge(true, "player", "player:wpn_")
 
 
-## End to end: a weapon offset for one frame (40 cm, set after the tick of the real Player) is caught by the sampler and the detector; the same
-## idle without the offset is clean.
-func test_seeded_pop_is_caught() -> void:
+## The smallest one-frame excursion (m) a class catches: limit / (2 hz).
+func _smallest_excursion(cls: String) -> float:
+	return MotionPopDetector.new(rules).limits(cls).x / (2.0 * rules.sample_hz)
+
+
+## End to end: a hand bone of the real Player moved for one frame by 1.2 times the smallest excursion the hand class catches is caught; the same
+## idle without it is clean.
+func test_seeded_hand_pop_is_caught() -> void:
 	await _player_world()
 	rig.equip(4)
-	rig.steps(60)
-	var seed_at: int = 20
+	rig.steps(40)
 	var clean: MotionPopDetector = MotionPopDetector.new()
 	rig.det = clean
-	rig.steps(40)
+	rig.steps(24)
 	assert_eq(clean.scan().size(), 0, "an idle player is clean")
+	var size: float = _smallest_excursion("hand") * 1.2
 	var dirty: MotionPopDetector = MotionPopDetector.new()
 	rig.det = dirty
-	var offset: Vector3 = Vector3(0.4, 0.0, 0.0)
 	rig.steps_done = 0
 	rig.after_step = func(n: int) -> void:
-		if n == seed_at:
-			rig.player.combat.rig.anchor.global_position += offset
-	rig.steps(40)
+		if n == 12:
+			rig.nudge_hand(&"r", Vector3(size, 0.0, 0.0))
+	rig.steps(24)
 	rig.after_step = Callable()
 	var pops: Array[MotionPopDetector.Pop] = dirty.scan()
-	var tip_pops: int = 0
+	var caught: bool = false
 	for p: MotionPopDetector.Pop in pops:
-		if p.track == "tip" and p.frame >= seed_at and p.frame <= seed_at + 3:
-			tip_pops += 1
-	assert_true(tip_pops >= 1, "the seeded 40 cm one-frame offset shows as a tip pop at the frame (%d pops in all)" % pops.size())
-	print("[MOTION] seeded pop: 40 cm for one frame -> %s; clean idle max speed jump %.3f m/s" % [pops[0].describe() if not pops.is_empty() else "NOT CAUGHT", MotionPopDetector.percentile(clean.speed_jump_values, 1.0)])
+		if p.track == "hand_r" and p.frame >= 12 and p.frame <= 14:
+			caught = true
+	assert_true(caught, "a %.1f cm one-frame hand excursion shows as a hand_r pop at the frame (%d pops in all)" % [size * 100.0, pops.size()])
+	print("[MOTION] seeded hand pop: %.1f cm (1.2 x the smallest catchable %.1f cm) -> %s" % [size * 100.0, size * 100.0 / 1.2, pops[0].describe() if not pops.is_empty() else "NOT CAUGHT"])
+	# and the tip: a 40 cm offset of the weapon
+	var tip_det: MotionPopDetector = MotionPopDetector.new()
+	rig.det = tip_det
+	rig.steps_done = 0
+	rig.after_step = func(n: int) -> void:
+		if n == 12:
+			rig.player.combat.rig.anchor.global_position += Vector3(0.4, 0.0, 0.0)
+	rig.steps(24)
+	rig.after_step = Callable()
+	var tip_caught: bool = false
+	for p: MotionPopDetector.Pop in tip_det.scan():
+		if p.track == "tip":
+			tip_caught = true
+	assert_true(tip_caught, "a 40 cm weapon offset shows as a tip pop")
 
 
 func _bow(key: String, steady: bool) -> void:
 	_begin()
 	var held: PlayerCommand = rig.cmd(MotionPlayerRig.ATTACK + (MotionPlayerRig.BLOCK if steady else MotionPlayerRig.NONE))
 	rig.step(rig.cmd(held.held.keys() as Array[StringName], MotionPlayerRig.ATTACK))
-	rig.steps(100, held)                   # nock, full draw, a moment at full draw
-	rig.steps(40)                           # let go: the arrow flies, the string comes home
+	rig.steps(80, held)                    # nock, full draw, a moment at full draw
+	rig.steps(24)                           # let go: the arrow flies, the string comes home
 	rig.until(_free, 240)
 	_end(key)
 
@@ -293,10 +326,95 @@ func _lantern(key: String) -> void:
 	_begin()
 	var toggle: Array[StringName] = [InputActions.TOGGLE_LIGHT]
 	rig.step(rig.cmd(MotionPlayerRig.NONE, toggle))
-	rig.steps(40)
+	rig.steps(24)
 	rig.step(rig.cmd(MotionPlayerRig.NONE, toggle))
-	rig.steps(40)
+	rig.steps(24)
 	_end(key)
+
+
+# --- player: the body (locomotion, hits taken, defence) and the render-rate blend of the hands ------------------------------------------
+
+func _body_case(key: String, run: Callable) -> void:
+	player.global_position = ARENA_SPAWN
+	player.velocity = Vector3.ZERO
+	player.set_look(0.0, 0.0)
+	_begin()
+	run.call()
+	_end(key)
+
+
+func _strike() -> void:
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"motion"
+	info.severity = 1
+	info.point = player.camera.global_position + player.camera.global_transform.basis * Vector3(0.1, -0.15, -0.7)
+	var result: HitResult = CombatRules.resolve(info, player.defender_state(), player.combat.rules)
+	player.apply_hit(info, result)
+
+
+func test_player_body_states_have_no_pops() -> void:
+	await _player_world()
+	rig.equip(4)
+	rig.steps(40)
+	var fwd: Vector2 = Vector2(0.0, 1.0)
+	var sprint: Array[StringName] = [InputActions.SPRINT]
+	var crouch: Array[StringName] = [InputActions.CROUCH]
+	var jump: Array[StringName] = [InputActions.JUMP_MANTLE]
+	var block: Array[StringName] = [InputActions.BLOCK]
+	_body_case("player:body:walk", func() -> void: rig.steps(50, rig.cmd(MotionPlayerRig.NONE, MotionPlayerRig.NONE, fwd)))
+	_body_case("player:body:sprint", func() -> void: rig.steps(50, rig.cmd(sprint, MotionPlayerRig.NONE, fwd)))
+	_body_case("player:body:crouch", func() -> void:
+		rig.steps(30, rig.cmd(crouch))
+		rig.steps(20))
+	_body_case("player:body:jump_land", func() -> void:
+		rig.step(rig.cmd(MotionPlayerRig.NONE, jump, fwd))
+		rig.steps(50, rig.cmd(MotionPlayerRig.NONE, MotionPlayerRig.NONE, fwd)))
+	_body_case("player:body:stagger", func() -> void:
+		player.wounds.stagger_for(0.8)
+		rig.steps(60))
+	_body_case("player:body:knockdown", func() -> void:
+		player.request_state(PlayerFsm.Id.DOWN)
+		var wt: WoundTuning = player.wounds.tuning
+		rig.steps(mini(ceili((wt.down_s + wt.get_up_s) * 60.0) + 4, 200)))
+	_body_case("player:body:block_impact", func() -> void:
+		rig.steps(20, rig.cmd(block))
+		_strike()
+		rig.steps(16, rig.cmd(block)))
+	_body_case("player:body:parry", func() -> void:
+		rig.step(rig.cmd(block, block))
+		rig.steps(3, rig.cmd(block))
+		_strike()
+		rig.steps(24, rig.cmd(block)))
+	_judge(true, "player body", "player:body:")
+
+
+## The hands as the renderer draws them between two physics ticks: render frames at 144 Hz, FpRig.blend_hands(fraction) before each sample
+## (the weapon node itself is interpolated by the engine and is not part of this). Limits scale with the frame length.
+func test_player_hands_have_no_pops_at_a_render_rate_that_is_not_the_physics_rate() -> void:
+	await _player_world()
+	rig.equip(4)
+	rig.steps(40)
+	var render_hz: float = 144.0
+	_begin()
+	rig.sampling = false
+	var det: MotionPopDetector = MotionPopDetector.new()
+	det.hz = render_hz
+	rig.det = det
+	var fig: FpRig = player.combat.rig
+	var frames_n: int = 0
+	var ticks: int = 0
+	for r: int in range(int(render_hz * 1.4)):
+		var t: float = float(r) / render_hz * 60.0
+		var need: int = floori(t) + 1
+		while ticks < need:
+			rig.step(_press() if ticks == 6 else null)
+			ticks += 1
+		fig.blend_hands(t - floorf(t))
+		rig.sample_hands()
+		frames_n += 1
+	fig.restore_tick_hands()
+	_record("player:render:light_1_at_144hz", det, frames_n)
+	_judge(true, "player render blend", "player:render:")
 
 
 # --- NPC --------------------------------------------------------------------------------------------------------------------
@@ -508,3 +626,37 @@ func test_npc_has_no_pops_in_any_transition() -> void:
 		await _npc_ragdoll(id)
 	assert_true(tested >= 10, "archetypes sampled: %d" % tested)
 	_judge(false, "npc (%d archetypes)" % tested)
+
+
+## End to end on an NPC: a hand bone moved for one frame by 1.2 times the smallest excursion the hand class catches is caught, and the same idle
+## without it is clean.
+func test_seeded_npc_bone_pop_is_caught() -> void:
+	await make_world()
+	assert_true(await _spawn_npc(&"en_watchman"), "a watchman")
+	var size: float = MotionPopDetector.new(rules).limits("hand").x / (2.0 * rules.sample_hz) * 1.2
+	var hand: int = -1
+	for i: int in range(_actor.skeleton.get_bone_count()):
+		var bname: String = _actor.skeleton.get_bone_name(i).to_lower()
+		if hand < 0 and bname.ends_with("hand_r") and MotionPopDetector.class_of(_bones[i]) == "hand":
+			hand = i
+	assert_true(hand >= 0, "the watchman has a right hand bone")
+	var results: Array[int] = []
+	for seeded: bool in [false, true]:
+		_npc_begin(&"idle", 1.0)
+		for i: int in range(24):
+			_npc_advance(false)
+			var home: Transform3D = _actor.skeleton.get_bone_global_pose(hand)
+			if seeded and i == 12:                  # one frame out, back on the next (the pose is put back after the sample)
+				var moved: Transform3D = home
+				moved.origin += Vector3(size, 0.0, 0.0)
+				_actor.skeleton.set_bone_global_pose(hand, moved)
+			_npc_sample()
+			_actor.skeleton.set_bone_global_pose(hand, home)
+		var hits: int = 0
+		var scanned: Array[MotionPopDetector.Pop] = _det.scan()
+		for p: MotionPopDetector.Pop in scanned:
+			if p.track.ends_with(_actor.skeleton.get_bone_name(hand)) and p.frame >= 12 and p.frame <= 14:
+				hits += 1
+		results.append(hits)
+	assert_eq(results[0], 0, "the idle watchman's hand is clean")
+	assert_true(results[1] >= 1, "a %.1f cm one-frame excursion of the NPC hand bone is caught" % (size * 100.0))

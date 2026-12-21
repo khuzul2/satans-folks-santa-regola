@@ -1,11 +1,10 @@
 class_name MotionPopDetector
 extends RefCounted
 ## Finds pops in sampled motion (art-direction.md 5.6 Fluidity, architecture.md 6.5). A pop is a frame where the velocity changes by more
-## than `MotionRules.pop_speed_jump_mps` (the length of the velocity vector's change: a teleport and a reversal count, a plain change of
-## speed too) or the angular velocity by more than `pop_rot_jump_dps` between two consecutive samples. Pure: feed it samples taken at
-## `MotionRules.sample_hz`, read the verdict.
-## A one-frame excursion of d metres costs d hz at the way out and 2 d hz at the way back (4 cm at 60 Hz: 4.8 m/s): the smallest
-## excursion a limit L catches is L / (2 hz). A lasting step costs d hz once.
+## than the limit of the track's class (MotionRules.pop_*_mps: the length of the velocity vector's change, so a teleport and a reversal
+## count) or the angular velocity by more than pop_*_dps between two consecutive samples. Pure: feed it samples, read the verdict.
+## A one-frame excursion of d metres costs d hz at the way out and 2 d hz at the way back: the smallest one a limit L catches is L / (2 hz).
+## Classes by track name: camera; hands ("hand_*", "arm_*", "lantern", bones named hand/lowerarm/upperarm); tip; leaf (finger and "_leaf" bones); bone.
 
 const RULES_PATH: String = "res://content/moves/motion_rules.tres"
 
@@ -14,6 +13,7 @@ class Pop extends RefCounted:
 	var track: String = ""
 	var frame: int = 0          # index of the sample after which the speed has jumped
 	var kind: String = ""       # "speed" (m/s) or "rot" (deg/s)
+	var cls: String = ""
 	var jump: float = 0.0
 	var limit: float = 0.0
 
@@ -27,14 +27,16 @@ class Track extends RefCounted:
 	var rotations: Array[Quaternion] = []
 
 
-## A track named "tip" is the end of a lever 1 to 2 m long swung at 20 rad/s: its speed changes that much more than a hand's for the same motion.
-## Its limit is the rule times this (measured in AN-3; to become a MotionRules field when the contract is next opened).
-const TIP_LIMIT_FACTOR: float = 2.5
+const CLASSES: Array[String] = ["camera", "hand", "tip", "bone", "leaf"]
+const FINGERS: Array[String] = ["thumb", "index", "middle", "ring", "pinky", "_leaf"]
 
 var rules: MotionRules
 var tracks: Dictionary[String, Track] = {}
+var hz: float = 0.0                 # sample rate of the samples; 0 = rules.sample_hz. Limits scale by rules.sample_hz / hz (a jump per frame shrinks with the frame)
 var speed_jump_values: PackedFloat32Array = PackedFloat32Array()    # every jump of the last scan(), for percentiles
 var rot_jump_values: PackedFloat32Array = PackedFloat32Array()
+var speed_by_class: Dictionary[String, PackedFloat32Array] = {}
+var rot_by_class: Dictionary[String, PackedFloat32Array] = {}
 
 
 func _init(motion_rules: MotionRules = null) -> void:
@@ -55,10 +57,10 @@ func sample(track_name: String, tf: Transform3D) -> void:
 ## Per-frame jumps of the linear velocity (m/s, length of the change), one entry per sample from the third on (index i of the result is sample i + 2).
 func speed_jumps(positions: PackedVector3Array) -> PackedFloat32Array:
 	var out: PackedFloat32Array = PackedFloat32Array()
-	var hz: float = rules.sample_hz
+	var rate: float = _rate()
 	for i: int in range(2, positions.size()):
-		var v1: Vector3 = (positions[i - 1] - positions[i - 2]) * hz
-		var v2: Vector3 = (positions[i] - positions[i - 1]) * hz
+		var v1: Vector3 = (positions[i - 1] - positions[i - 2]) * rate
+		var v2: Vector3 = (positions[i] - positions[i - 1]) * rate
 		out.append(v2.distance_to(v1))
 	return out
 
@@ -78,31 +80,75 @@ static func _spin(a: Quaternion, b: Quaternion) -> Vector3:
 ## Per-frame jumps of the angular velocity (deg/s, length of the change), same indexing as `speed_jumps`.
 func rot_jumps(rotations: Array[Quaternion]) -> PackedFloat32Array:
 	var out: PackedFloat32Array = PackedFloat32Array()
-	var hz: float = rules.sample_hz
+	var rate: float = _rate()
 	for i: int in range(2, rotations.size()):
-		var w1: Vector3 = _spin(rotations[i - 2], rotations[i - 1]) * hz
-		var w2: Vector3 = _spin(rotations[i - 1], rotations[i]) * hz
+		var w1: Vector3 = _spin(rotations[i - 2], rotations[i - 1]) * rate
+		var w2: Vector3 = _spin(rotations[i - 1], rotations[i]) * rate
 		out.append(rad_to_deg(w2.distance_to(w1)))
 	return out
 
 
-func limit_scale(track_name: String) -> float:
-	return TIP_LIMIT_FACTOR if track_name == "tip" else 1.0
+func _rate() -> float:
+	return hz if hz > 0.0 else rules.sample_hz
+
+
+## The class of a track by its name (see the header).
+static func class_of(track_name: String) -> String:
+	if track_name == "camera":
+		return "camera"
+	if track_name == "tip":
+		return "tip"
+	if track_name.begins_with("hand_") or track_name.begins_with("arm_") or track_name == "lantern":
+		return "hand"
+	var n: String = track_name.to_lower()
+	if n.length() > 4 and n[3] == "_":
+		n = n.substr(4)                 # "042_middle_04_leaf_r" -> "middle_04_leaf_r"
+	if n.begins_with("rd_"):
+		n = n.substr(3)
+	for f: String in FINGERS:
+		if n.contains(f):
+			return "leaf"
+	if n.begins_with("hand") or n.begins_with("lowerarm") or n.begins_with("upperarm"):
+		return "hand"
+	return "bone"
+
+
+## Speed limit (m/s) and rotation limit (deg/s) of a class, scaled to the sample rate.
+func limits(cls: String) -> Vector2:
+	var k: float = rules.sample_hz / _rate()
+	var l: Vector2 = Vector2(rules.pop_bone_mps, rules.pop_bone_dps)
+	match cls:
+		"camera":
+			l = Vector2(rules.pop_camera_mps, rules.pop_camera_dps)
+		"hand":
+			l = Vector2(rules.pop_hand_mps, rules.pop_hand_dps)
+		"tip":
+			l = Vector2(rules.pop_tip_mps, rules.pop_tip_dps)
+		"leaf":
+			l = Vector2(rules.pop_leaf_mps, rules.pop_leaf_dps)
+	return l * k
 
 
 func scan_track(t: Track) -> Array[Pop]:
 	var pops: Array[Pop] = []
-	var k: float = limit_scale(t.name)
+	var cls: String = class_of(t.name)
+	var lim: Vector2 = limits(cls)
 	var sj: PackedFloat32Array = speed_jumps(t.positions)
 	speed_jump_values.append_array(sj)
+	var sc: PackedFloat32Array = speed_by_class.get(cls, PackedFloat32Array())
+	sc.append_array(sj)
+	speed_by_class[cls] = sc
 	for i: int in range(sj.size()):
-		if sj[i] > rules.pop_speed_jump_mps * k:
-			pops.append(_pop(t.name, i + 2, "speed", sj[i], rules.pop_speed_jump_mps * k))
+		if sj[i] > lim.x:
+			pops.append(_pop(t.name, i + 2, "speed", sj[i], lim.x, cls))
 	var rj: PackedFloat32Array = rot_jumps(t.rotations)
 	rot_jump_values.append_array(rj)
+	var rc: PackedFloat32Array = rot_by_class.get(cls, PackedFloat32Array())
+	rc.append_array(rj)
+	rot_by_class[cls] = rc
 	for i: int in range(rj.size()):
-		if rj[i] > rules.pop_rot_jump_dps * k:
-			pops.append(_pop(t.name, i + 2, "rot", rj[i], rules.pop_rot_jump_dps * k))
+		if rj[i] > lim.y:
+			pops.append(_pop(t.name, i + 2, "rot", rj[i], lim.y, cls))
 	return pops
 
 
@@ -111,6 +157,8 @@ func scan() -> Array[Pop]:
 	var pops: Array[Pop] = []
 	speed_jump_values = PackedFloat32Array()
 	rot_jump_values = PackedFloat32Array()
+	speed_by_class = {}
+	rot_by_class = {}
 	var names: Array[String] = tracks.keys()
 	names.sort()
 	for n: String in names:
@@ -131,11 +179,12 @@ static func percentile(values: PackedFloat32Array, q: float) -> float:
 	return sorted[clampi(ceili(q * float(sorted.size())) - 1, 0, sorted.size() - 1)]
 
 
-func _pop(track_name: String, frame: int, kind: String, jump: float, limit: float) -> Pop:
+func _pop(track_name: String, frame: int, kind: String, jump: float, limit: float, cls: String) -> Pop:
 	var p: Pop = Pop.new()
 	p.track = track_name
 	p.frame = frame
 	p.kind = kind
 	p.jump = jump
 	p.limit = limit
+	p.cls = cls
 	return p

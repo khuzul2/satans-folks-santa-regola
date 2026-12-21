@@ -28,7 +28,7 @@ func test_smooth_track_passes() -> void:
 ## A one-frame excursion of d metres costs 2 d hz of velocity at the way back: the smallest d the limit catches is limit / (2 hz).
 func _teleport_for(factor: float) -> float:
 	var rules: MotionRules = load(MotionPopDetector.RULES_PATH) as MotionRules
-	return rules.pop_speed_jump_mps / (2.0 * rules.sample_hz) * factor
+	return rules.pop_hand_mps / (2.0 * rules.sample_hz) * factor
 
 
 func test_small_teleport_under_the_limit_passes() -> void:
@@ -60,7 +60,7 @@ func test_seeded_twist_fails() -> void:
 
 func test_a_lasting_five_cm_step_is_caught_and_three_is_not() -> void:
 	var rules: MotionRules = load(MotionPopDetector.RULES_PATH) as MotionRules
-	var step_big: float = rules.pop_speed_jump_mps / rules.sample_hz * 1.2
+	var step_big: float = rules.pop_hand_mps / rules.sample_hz * 1.2
 	var det: MotionPopDetector = MotionPopDetector.new()
 	for i: int in range(60):
 		det.sample("a", Transform3D(Basis.IDENTITY, Vector3(step_big if i >= 30 else 0.0, 0.0, 0.0)))
@@ -77,12 +77,11 @@ func test_percentile() -> void:
 	assert_almost(MotionPopDetector.percentile(v, 1.0), 100.0)
 
 
-## The first-guess limit of AN-1 (the defaults of MotionRules, 3 m/s) catches a 4 cm one-frame teleport; the calibrated limit of the .tres does not
-## (swings are too fast for it: see the report of AN-3).
-func test_four_cm_teleport_at_the_first_guess_limit() -> void:
-	var det: MotionPopDetector = MotionPopDetector.new(MotionRules.new())
+## architecture.md 6.5 allows hands 2 to 4 cm: a 4 cm one-frame excursion of a hand is caught by the limits of the .tres.
+func test_four_cm_hand_teleport_is_caught() -> void:
+	var det: MotionPopDetector = MotionPopDetector.new()
 	_smooth(det, "hand_r", 40, Vector3(0.04, 0.0, 0.0), 0.0)
-	assert_true(det.scan().size() >= 1, "4 cm one-frame teleport against 3 m/s")
+	assert_true(det.scan().size() >= 1, "4 cm one-frame teleport against the hand limit")
 
 
 func test_the_tip_has_a_wider_limit_than_a_hand() -> void:
@@ -90,3 +89,46 @@ func test_the_tip_has_a_wider_limit_than_a_hand() -> void:
 	var d: float = _teleport_for(1.6)
 	_smooth(det, "tip", 40, Vector3(d, 0.0, 0.0), 0.0)
 	assert_eq(det.scan().size(), 0, "the same teleport is under the tip's limit")
+	assert_true(det.limits("tip").x > det.limits("hand").x)
+
+
+func test_tracks_fall_into_classes() -> void:
+	assert_eq(MotionPopDetector.class_of("camera"), "camera")
+	assert_eq(MotionPopDetector.class_of("tip"), "tip")
+	assert_eq(MotionPopDetector.class_of("hand_r"), "hand")
+	assert_eq(MotionPopDetector.class_of("arm_l_lower"), "hand")
+	assert_eq(MotionPopDetector.class_of("lantern"), "hand")
+	assert_eq(MotionPopDetector.class_of("034_hand_r"), "hand")
+	assert_eq(MotionPopDetector.class_of("033_lowerarm_r"), "hand")
+	assert_eq(MotionPopDetector.class_of("042_middle_04_leaf_r"), "leaf")
+	assert_eq(MotionPopDetector.class_of("030_thumb_02_l"), "leaf")
+	assert_eq(MotionPopDetector.class_of("006_Head"), "bone")
+	assert_eq(MotionPopDetector.class_of("rd_thigh_l"), "bone")
+
+
+func test_a_lower_sample_rate_scales_the_limit() -> void:
+	var det: MotionPopDetector = MotionPopDetector.new()
+	var l60: float = det.limits("hand").x
+	det.hz = 120.0
+	assert_almost(det.limits("hand").x, l60 * 0.5, 0.0001)
+
+
+func test_pinned_waiver_holds_within_ten_percent() -> void:
+	var w: MotionWaivers = MotionWaivers.new("none", "res://does_not_exist.json")
+	w.entries["case"] = "r"
+	w.pins["case"] = {"track": "hand_r", "kind": "speed", "worst": 10.0, "tracks": 1}
+	var pop: MotionPopDetector.Pop = MotionPopDetector.Pop.new()
+	pop.track = "hand_r"
+	pop.kind = "speed"
+	pop.jump = 10.9
+	var pops: Array[MotionPopDetector.Pop] = [pop]
+	assert_eq(w.check_pin("case", pops), "", "within +10 percent")
+	pop.jump = 11.5
+	assert_ne(w.check_pin("case", pops), "", "grown by more than 10 percent")
+	pop.jump = 10.0
+	var other: MotionPopDetector.Pop = MotionPopDetector.Pop.new()
+	other.track = "camera"
+	other.kind = "speed"
+	other.jump = 5.0
+	pops.append(other)
+	assert_ne(w.check_pin("case", pops), "", "another track pops")

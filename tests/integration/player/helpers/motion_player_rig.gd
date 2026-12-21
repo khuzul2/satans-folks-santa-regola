@@ -82,12 +82,29 @@ func sample() -> void:
 	if rig == null or rig.weapon == null:
 		return
 	det.sample("tip", tip_transform())
-	var sk: Skeleton3D = rig.arms.skeleton
-	for side: StringName in [FpRig.DEFAULT_HAND, FpRig.OFF_HAND]:
-		var hand: int = rig.arms.sides[side].hand
-		det.sample("hand_" + String(side), sk.global_transform * sk.get_bone_global_pose(hand))
+	sample_hands()
 	if player.lantern != null and player.lantern.is_inside_tree():
 		det.sample("lantern", player.lantern.global_transform)
+
+
+## Both hands and both forearm and upper-arm bones, world space.
+func sample_hands() -> void:
+	var rig: FpRig = player.combat.rig
+	var sk: Skeleton3D = rig.arms.skeleton
+	for side: StringName in [FpRig.DEFAULT_HAND, FpRig.OFF_HAND]:
+		var a: FpArms.ArmSide = rig.arms.sides[side]
+		det.sample("hand_" + String(side), sk.global_transform * sk.get_bone_global_pose(a.hand))
+		det.sample("arm_%s_lower" % String(side), sk.global_transform * sk.get_bone_global_pose(a.lower))
+		det.sample("arm_%s_upper" % String(side), sk.global_transform * sk.get_bone_global_pose(a.upper))
+
+
+## Moves a hand bone by `world_offset` for the rest of this tick (the arms put it back on the next one): the seeded pop.
+func nudge_hand(side: StringName, world_offset: Vector3) -> void:
+	var sk: Skeleton3D = player.combat.rig.arms.skeleton
+	var hand: int = player.combat.rig.arms.sides[side].hand
+	var pose: Transform3D = sk.get_bone_global_pose(hand)
+	pose.origin += sk.global_transform.basis.inverse() * world_offset
+	sk.set_bone_global_pose(hand, pose)
 
 
 ## Back to the carried pose and still: the guard comes up and the chain memory resets.
