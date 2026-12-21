@@ -26,7 +26,7 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Punch_Jab"
+clip = &"Punch_Cross"
 kind = 0
 windup_s = 0.5
 recover_floor_s = 0.3
@@ -40,6 +40,7 @@ severity = 1
 weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
+start_cue = &"shove"
 
 [resource]
 script = ExtResource("arch")

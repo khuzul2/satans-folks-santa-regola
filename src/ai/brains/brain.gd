@@ -13,6 +13,9 @@ enum S { IDLE, ALERT, APPROACH, CIRCLE, WINDUP, ACTIVE, RECOVER, BLOCK, RETREAT,
 class Plan:
 	var windup: float = 0.5
 	var wind_speed: float = 1.0
+	var hit_s: float = 0.4                  # clip seconds of the hit window's start
+	var apex_s: float = 0.28                # clip seconds of the top of the windup (WindupProfile)
+	var profile: WindupProfile
 	var active: float = 0.14
 	var recover: float = 0.4
 
@@ -263,7 +266,7 @@ func _choose_attack(distance: float) -> AttackDef:
 
 
 ## The attack clip is played at hit_start / windup_s, clamped to this range; a clip without a hit marker hits at this share of its length.
-## MotionLint (attack_clip_timing) reads the same constants.
+## MotionLint reads the same constants (WindupProfile).
 const WIND_SPEED_MIN: float = 0.2
 const WIND_SPEED_MAX: float = 2.5
 const HIT_FALLBACK_FRAC: float = 0.4
@@ -284,6 +287,11 @@ func _plan(atk: AttackDef) -> Plan:
 	var p: Plan = Plan.new()
 	p.windup = atk.windup_s
 	p.wind_speed = clampf(hs / maxf(atk.windup_s, 0.05), WIND_SPEED_MIN, WIND_SPEED_MAX)
+	p.hit_s = hs
+	p.apex_s = hs * WindupProfile.FALLBACK_APEX_FRAC
+	if actor.animator != null:
+		var anim: Animation = actor.animator.animation_of(atk.clip)
+		p.apex_s = WindupProfile.apex_for("%s/%s" % [arch.id, atk.clip], actor.skeleton, arch.hand_bone, anim, hs, he)
 	p.active = maxf(he - hs, atk.active_min_s)
 	p.recover = maxf(length - he, atk.recover_floor_s)
 	return p
@@ -291,6 +299,8 @@ func _plan(atk: AttackDef) -> Plan:
 
 func _begin_windup() -> void:
 	plan = _plan(attack)
+	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s)      # after the subclass scaled windup (rage tempo)
+	plan.wind_speed = plan.profile.speed_at(0.0, 1.0 / 60.0)
 	struck = false
 	actor.attacks_started += 1
 	actor.swing_id += 1
@@ -431,8 +441,15 @@ func _tick_windup(delta: float) -> void:
 	var t: Node3D = _target()
 	if t != null:
 		actor.turn_toward(t.global_position, delta, 0.6)
+	_drive_windup_clip(delta)
 	if state_time >= plan.windup:
 		_enter(S.ACTIVE)
+
+
+## The clip eases into the apex of the windup, holds there, then strikes (WindupProfile): the animator's time scale follows its slope.
+func _drive_windup_clip(delta: float) -> void:
+	if plan.profile != null and actor.animator != null and state_time < plan.windup:
+		actor.play(attack.clip, plan.profile.speed_at(state_time, delta))
 
 
 func _tick_active(_delta: float) -> void:

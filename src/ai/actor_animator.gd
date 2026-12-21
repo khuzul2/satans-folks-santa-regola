@@ -73,6 +73,10 @@ func length_of(clip: StringName) -> float:
 	return _library.get_animation(clip).length if _library.has_animation(clip) else 0.0
 
 
+func animation_of(clip: StringName) -> Animation:
+	return _library.get_animation(clip) if _library.has_animation(clip) else null
+
+
 func marker_time(clip: StringName, marker: StringName) -> float:
 	if not _library.has_animation(clip):
 		return -1.0

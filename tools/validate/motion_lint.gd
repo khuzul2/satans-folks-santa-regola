@@ -12,12 +12,15 @@ extends RefCounted
 
 const STEPS_PER_SECOND: float = 240.0       # sampling of a move's curves (four per 60 Hz frame)
 const EPS: float = 0.000001
+const REFERENCE_HUMANOID: String = "res://assets/forged/characters/en_watchman/en_watchman.glb"
 
 var rules: MotionRules
 var feel: CombatFeel
 var _tops: Dictionary[StringName, float] = {}
 var _humanoid_library: AnimationLibrary
 var _last_hit: float = -1.0                  # hit start (clip seconds) of the clip hand_travel measured last
+var _last_apex: float = 0.0                  # apex (clip seconds) of the clip hand_travel measured last
+var _last_points: PackedVector3Array = PackedVector3Array()      # the weapon hand's positions over that clip, hit start last
 
 
 func _init(motion_rules: MotionRules, combat_feel: CombatFeel) -> void:
@@ -233,12 +236,10 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 		out.append(finding("attack_cue", id, "%s has no start_cue (and the archetype has no cue_attack): nothing tells the player the blow is coming" % id))
 	_last_hit = -1.0
 	var travel: float = hand_travel(arch, atk)
-	# the clip is played at hit/windup_s (Brain._plan clamps that speed, Brain.WIND_SPEED_MIN/MAX): when the clamp bites, the blow lands off windup_s
-	if _last_hit > 0.0 and atk.windup_s > 0.0:
-		var speed: float = clampf(_last_hit / maxf(atk.windup_s, 0.05), Brain.WIND_SPEED_MIN, Brain.WIND_SPEED_MAX)
-		var real: float = _last_hit / speed
-		if absf(real - atk.windup_s) > rules.clip_timing_eps_s:
-			out.append(finding("attack_clip_timing", id, "%s clip %s hits at %.2f s of clip; its speed is clamped, so the blow lands %.2f s after the start, not the windup_s %.2f s" % [id, atk.clip, _last_hit, real, atk.windup_s]))
+	# the windup is a profile (WindupProfile): ease into the apex, hold, strike fast, the blow lands at windup_s
+	if _last_hit > 0.0:
+		var prof: WindupProfile = WindupProfile.build(atk.windup_s, _last_hit, _last_apex, rules)
+		out.append_array(check_profile(id, prof))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
 		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s hand %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
 	return out
@@ -255,7 +256,10 @@ func hand_travel(arch: ArchetypeDef, atk: AttackDef) -> float:
 				break
 	if packed == null and not arch.models.is_empty():
 		packed = arch.models[0]
+	if packed == null and arch.brain != ArchetypeDef.BrainKind.WOLF and ResourceLoader.exists(REFERENCE_HUMANOID):
+		packed = load(REFERENCE_HUMANOID) as PackedScene      # archetypes without a body of their own (zealot) share the humanoid rig
 	if packed == null:
+		_last_hit = -1.0
 		return -1.0
 	var root: Node = packed.instantiate()
 	var travel: float = -1.0
@@ -289,51 +293,51 @@ func _library_of(arch: ArchetypeDef, root: Node) -> AnimationLibrary:
 
 
 func _travel(skeleton: Skeleton3D, bone: int, anim: Animation, atk: AttackDef) -> float:
-	var hit: float = atk.clip_hit_start_s
-	if hit <= 0.0 and anim.has_marker(&"hit_start"):
-		hit = anim.get_marker_time(&"hit_start")
-	if hit <= 0.0:
-		hit = anim.length * Brain.HIT_FALLBACK_FRAC
+	var hit: float = _hit_of(anim, atk)
 	_last_hit = hit
-	var tracks: Dictionary[String, Array] = {}        # bone name -> [position track, rotation track, scale track]
-	for t: int in range(anim.get_track_count()):
-		var kind: int = anim.track_get_type(t)
-		if kind != Animation.TYPE_POSITION_3D and kind != Animation.TYPE_ROTATION_3D and kind != Animation.TYPE_SCALE_3D:
-			continue
-		var name: String = str(anim.track_get_path(t)).get_slice(":", 1)
-		if not tracks.has(name):
-			tracks[name] = [-1, -1, -1]
-		var slot: Array = tracks[name]
-		slot[0 if kind == Animation.TYPE_POSITION_3D else (1 if kind == Animation.TYPE_ROTATION_3D else 2)] = t
-	var chain: Array[int] = []
-	var cur: int = bone
-	while cur >= 0:
-		chain.push_front(cur)
-		cur = skeleton.get_bone_parent(cur)
-	var samples: int = 16
-	var points: PackedVector3Array = PackedVector3Array()
-	for s: int in range(samples + 1):
-		var at: float = hit * float(s) / float(samples)
-		var model: Transform3D = Transform3D.IDENTITY
-		for b: int in chain:
-			var rest: Transform3D = skeleton.get_bone_rest(b)
-			var pos: Vector3 = rest.origin
-			var rot: Quaternion = rest.basis.get_rotation_quaternion()
-			var sc: Vector3 = rest.basis.get_scale()
-			var slot: Array = tracks.get(str(skeleton.get_bone_name(b)), [-1, -1, -1])
-			var pos_track: int = slot[0]
-			var rot_track: int = slot[1]
-			var scale_track: int = slot[2]
-			if pos_track >= 0:
-				pos = anim.position_track_interpolate(pos_track, at)
-			if rot_track >= 0:
-				rot = anim.rotation_track_interpolate(rot_track, at)
-			if scale_track >= 0:
-				sc = anim.scale_track_interpolate(scale_track, at)
-			model = model * Transform3D(Basis(rot).scaled(sc), pos)
-		points.append(model.origin)
+	var points: PackedVector3Array = WindupProfile.hand_points(skeleton, bone, anim, hit)
+	_last_points = points
+	_last_apex = hit * WindupProfile.FALLBACK_APEX_FRAC
+	var end: float = _hit_end_of(anim, atk, hit)
+	_last_apex = WindupProfile.apex_of(WindupProfile.hand_points(skeleton, bone, anim, end, WindupProfile.APEX_SAMPLES), end, hit)
 	var far: float = 0.0
 	for i: int in range(points.size()):
 		for j: int in range(i + 1, points.size()):
 			far = maxf(far, points[i].distance_to(points[j]))
 	return far
+
+
+## Clip seconds of the hit window's start: the AttackDef's, else the clip's marker, else the brain's fallback share.
+func _hit_of(anim: Animation, atk: AttackDef) -> float:
+	var hit: float = atk.clip_hit_start_s
+	if hit <= 0.0 and anim.has_marker(&"hit_start"):
+		hit = anim.get_marker_time(&"hit_start")
+	if hit <= 0.0:
+		hit = anim.length * Brain.HIT_FALLBACK_FRAC
+	return hit
+
+
+## Clip seconds of the hit window's end, as Brain._plan reads it.
+func _hit_end_of(anim: Animation, atk: AttackDef, hit: float) -> float:
+	var he: float = atk.clip_hit_end_s
+	if atk.clip_hit_start_s <= 0.0 and anim.has_marker(&"hit_end"):
+		he = anim.get_marker_time(&"hit_end")
+	return he if he > hit else hit + 0.15
+
+
+## The telegraph rules of one windup profile (anticipation, slow in and slow out): a hold of enemy_hold_min_s at the apex (WindupProfile freezes the clip
+## there), an ease into it that is neither a snap nor a crawl, and a strike that plays at its natural speed or faster.
+func check_profile(id: String, prof: WindupProfile) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if prof.hold_s < rules.enemy_hold_min_s - EPS:
+		out.append(finding("attack_hold", id, "%s holds the top of its windup %.2f s, needs %.2f s (windup %.2f s)" % [id, prof.hold_s, rules.enemy_hold_min_s, prof.wind_s]))
+	if prof.ease_s < rules.enemy_ease_in_min_s - EPS:
+		out.append(finding("attack_ease_in", id, "%s eases into the apex in %.2f s, needs %.2f s: raise windup_s" % [id, prof.ease_s, rules.enemy_ease_in_min_s]))
+	if prof.ease_peak_speed() > rules.enemy_ease_speed_max + EPS:
+		out.append(finding("attack_ease_speed", id, "%s raises its clip at up to %.1fx to reach the apex (limit %.1fx): raise windup_s or choose a shorter clip" % [id, prof.ease_peak_speed(), rules.enemy_ease_speed_max]))
+	if prof.ease_mean_speed() < rules.enemy_ease_speed_min - EPS:
+		out.append(finding("attack_ease_speed", id, "%s crawls into the apex at %.2fx of its clip (limit %.2fx): lower windup_s or choose a longer raise" % [id, prof.ease_mean_speed(), rules.enemy_ease_speed_min]))
+	if prof.strike_speed() < 1.0 - EPS:
+		out.append(finding("attack_strike_speed", id, "%s strikes at %.2fx of its clip, slower than natural" % [id, prof.strike_speed()]))
+	return out
+

@@ -52,6 +52,7 @@ severity = 1
 weight = 1.0
 melee_token = true
 hit_cue = &"hit_flesh_blunt"
+start_cue = &"shove"
 
 [resource]
 script = ExtResource("arch")
