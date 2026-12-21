@@ -24,6 +24,11 @@
   "arch_villager/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
   "arch_watchman/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
   "arch_watchman/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
-  "arch_zealot/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)"
+  "arch_zealot/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "mv_club_heavy:move_heavy_active": "the great overhead is a slow club slam; tests/unit/combat/test_weapon_feel.gd requires its windup >= 0.5 s so the blow is seen coming (weapon identity); the hold before it is the anticipation, the 0.55 s is the visible raise; owner P3-N/AN-3 (decide: shorten and relax the test, or keep)",
+  "mv_pitchfork_light_3:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner P3-N (carried pose redesign)",
+  "mv_pitchfork_heavy:chain_continuity": "the carried pose holds the tines level 2.3 m out front (P3-K/P3-O); the thrusts recover to a low guard and the 0.22 s return blend closes the gap; starting every thrust from the carried pose breaks test_weapon_reach (tip 2.35 m vs table 2.20); owner P3-N (carried pose redesign)",
+  "mv_club_light_3:chain_continuity": "the carried pose rests the club raised (pitch +12 deg, P3-O); swings starting from it poke the mesh 0.11 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the club keeps its authored guard and the 0.22 s return blend closes the gap; owner P3-N (carried pose redesign)",
+  "mv_club_heavy:chain_continuity": "the carried pose rests the club raised (pitch +12 deg, P3-O); swings starting from it poke the mesh 0.11 m into a wall 0.3 m away (tests/integration/combat/test_melee_solid.gd), so the club keeps its authored guard and the 0.22 s return blend closes the gap; owner P3-N (carried pose redesign)"
  }
 }

@@ -14,7 +14,7 @@ const HELD: String = "res://assets/forged/held/"
 # Keys: idle, cock (end of windup), mid (middle of the active part), end (end of the active part), then idle again.
 const STYLES: Dictionary = {
 	"knife": {
-		"thrust": [0, 3], "rig_idle": [0.22, -0.3, -0.42, -72.0, 0.0, -10.0],
+		"thrust": [0, 3], "rig_idle": [0.23, -0.3, -0.4, -62.0, 0.0, 38.0],
 		"model": "knife", "name": "KNIFE", "hands": 1, "reach": 0.9, "light": 9.0, "heavy": 20.0, "ap": 0.0,
 		"tags": 37, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [8.0, 8.0, 9.0, 20.0],
@@ -39,7 +39,7 @@ const STYLES: Dictionary = {
 			"move": 1.35, "lunge": [0.0, 0.0, 0.0, 0.9]},
 	},
 	"pitchfork": {
-		"thrust": [0, 2, 3], "rig_idle": [0.15, -0.32, -0.30, -88.0, 24.0, -4.0],
+		"thrust": [0, 2, 3], "keep_idle": true, "rig_idle": [0.15, -0.32, -0.30, -88.0, 24.0, -4.0],
 		"model": "pitchfork", "name": "PITCHFORK", "hands": 2, "reach": 2.2, "light": 14.0, "heavy": 28.0, "ap": 0.1,
 		"tags": 4, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
@@ -63,12 +63,12 @@ const STYLES: Dictionary = {
 			"hit_cue": "hit_pole"},
 	},
 	"club": {
-		"rig_idle": [0.17, -0.24, -0.48, -34.0, 0.0, -14.0],
+		"keep_idle": true, "rig_idle": [0.26, -0.27, -0.44, 12.0, 0.0, -28.0],
 		"model": "club", "name": "CLUB", "hands": 1, "reach": 1.1, "light": 13.0, "heavy": 36.0, "ap": 0.2,
 		"tags": 2, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
-		"time": [[0.14, 0.15, 0.38], [0.16, 0.15, 0.42], [0.15, 0.16, 0.46], [0.30, 0.22, 0.80]],
+		"time": [[0.14, 0.15, 0.38], [0.16, 0.15, 0.42], [0.15, 0.16, 0.46], [0.55, 0.22, 0.80]],
 		"hit_stop": [0.10, 0.10, 0.11, 0.2],
 		"idle": [-0.24, -0.28, -0.40, -30.0, 0.0, 14.0],
 		"moves": [
@@ -88,7 +88,7 @@ const STYLES: Dictionary = {
 			"flinch": [0.4, 1.0], "knockdown_heavy": true, "move": 0.95, "lunge": [0.0, 0.0, 0.0, 0.4], "windup_kick": [1.8, 0.0, -1.2]},
 	},
 	"handaxe": {
-		"rig_idle": [0.23, -0.29, -0.43, -40.0, 0.0, -22.0],
+		"rig_idle": [0.25, -0.3, -0.4, -98.0, 0.0, 12.0],
 		"model": "handaxe", "name": "HANDAXE", "hands": 1, "reach": 1.0, "light": 22.0, "heavy": 38.0, "ap": 0.1,
 		"tags": 1, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [12.0, 12.0, 13.0, 26.0],
@@ -113,7 +113,7 @@ const STYLES: Dictionary = {
 			"drag_s": 0.18, "drag_rate": 0.25, "flinch": [0.25, 0.7], "move": 1.0, "lunge": [0.0, 0.0, 0.0, 0.4]},
 	},
 	"sword": {
-		"thrust": [2, 3], "rig_idle": [0.22, -0.28, -0.45, -42.0, 0.0, -22.0],
+		"thrust": [2, 3], "rig_idle": [0.24, -0.3, -0.42, -50.0, 0.0, 40.0],
 		"model": "arming_sword", "name": "SWORD", "hands": 1, "reach": 1.3, "light": 24.0, "heavy": 42.0, "ap": 0.2,
 		"tags": 1, "tier": 3, "parry_bonus": 0.04,
 		"stamina": [9.0, 9.0, 10.0, 24.0],
@@ -285,7 +285,8 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 	var r: float = _f(times[2])
 	var total: float = w + a + r
 	var idle: Array = style["idle"]
-	if style.has("rig_idle"):
+	# keep_idle (pitchfork, club): a carried pose that holds the tines 2.3 m out front (test_weapon_reach) or the club raised (the swing then pokes 0.11 m into a wall 0.3 m away, test_melee_solid) cannot also be where every swing starts; they keep their authored guard (waived as chain_continuity)
+	if style.has("rig_idle") and not style.has("keep_idle"):
 		# AN-2: every move starts and ends in the carried pose (WeaponDef.idle_pose, right hand), reflected to the authored left hand,
 		# so a chain and the return to the guard have no jump (art-direction.md 5.6, chain_continuity)
 		var carried: Array = style["rig_idle"]
