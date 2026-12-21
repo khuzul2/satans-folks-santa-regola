@@ -115,11 +115,9 @@ func set_flinch_clip(clip: StringName) -> void:
 
 
 func _build_graph() -> void:
-	var first: StringName = _clips[0] if not _clips.is_empty() else &""
 	var blend: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
 	for s: int in range(2):
-		var node: AnimationNodeAnimation = AnimationNodeAnimation.new()
-		node.animation = first
+		var node: AnimationNodeAnimation = AnimationNodeAnimation.new()    # empty until the first play(): the body keeps its bind pose until then, as before
 		_slot_node.append(node)
 		var tag: String = "a" if s == 0 else "b"
 		blend.add_node(StringName("slot_" + tag), node, Vector2(0.0, float(s) * 120.0))
@@ -132,7 +130,6 @@ func _build_graph() -> void:
 	blend.add_node(&"ts", AnimationNodeTimeScale.new(), Vector2(600.0, 0.0))
 	blend.connect_node(&"ts", 0, &"mix")
 	_flinch_node = AnimationNodeAnimation.new()
-	_flinch_node.animation = first
 	blend.add_node(&"flinch", _flinch_node, Vector2(400.0, 300.0))
 	blend.add_node(&"flinch_seek", AnimationNodeTimeSeek.new(), Vector2(600.0, 300.0))
 	blend.connect_node(&"flinch_seek", 0, &"flinch")
