@@ -82,14 +82,16 @@ Four routes are allowed (human, 2026-12-17). Try them in this order ◆, because
 |---|---|---|---|
 | 1 | **Asset library**, used as it is or changed | Kits, props, weapons, bodies, clips | §4.1–§4.3 |
 | 2 | **Blender**: a forge script, or by hand through the Blender MCP | Everything made in numbers (script); one-off pieces (MCP) | §4.4 |
-| 3 | **CC0 from the web** | Sounds above all, also textures and models | §4.5 |
+| 3 | **Free from the web: CC0, or CC BY when clearly better** (Sketchfab above all for models) | Sounds, textures, models | §4.5 |
 | 4 | **Tripo3D from a picture**, then Blender | Organic one-offs the library lacks: monsters, animals, carved and broken things | §4.6 |
 
 Whatever the route, the result goes through the same master material, the same budgets, the same skeleton and the same taste gates. A player must not be able to tell which route a thing came by.
 
 ### 4.0 The library
 
-Private repository: `https://github.com/khuzul2/assets_for_games`. 41,629 assets in 334 packs, **all CC0**, checked in `index/packs.json`. Because of that, copied files may live in the public game repository. Credit the authors in the game anyway.
+Private repository: `https://github.com/khuzul2/assets_for_games`. Over 41,600 assets in 335 packs, checked in `index/packs.json`. All are CC0 except the few CC BY packs, which `find_assets.py` marks `credit required` (licence in `licenses/<pack>.txt`, credit line in `packs.json`). Both kinds may live in the public game repository; a CC BY asset needs its credit line in `CREDITS.md` and the game's credits. Credit the CC0 authors in the game anyway.
+
+**Every new model goes into the library first** (the human's rule, 2026-12-21), whatever route it came by: renamed by the library's naming rule, a self-contained `.glb`, a preview, a pack entry and a licence file (library `README.md`, Add assets). The game then copies it from there like any library asset.
 
 ### 4.1 Getting library assets
 
@@ -165,12 +167,14 @@ The GDD forbids photo noise on low-poly meshes, and every tiling material in the
 - Handwork cannot be repeated by a machine, so it must not get lost: commit the working file to `content_src/models/<asset>.blend` next to the exported `.glb`.
 - Setup and safety rules: architecture.md §13.2.
 
-### 4.5 CC0 from the web
+### 4.5 Free assets from the web
 
-- **Only CC0 or public domain.** Not "free", not "royalty-free", not CC-BY. The two fonts in §12 are the only exception.
+- **Prefer the library**, then CC0 or public domain from the web. **CC BY (4.0 or 3.0) is allowed when it is clearly better** than what the library or a forge script gives (the human's rule, 2026-12-21; the first was the first-person arms). Never NC, ND or SA, never "free", "royalty-free" or a site's own "standard" licence. The two OFL fonts in §12 stay allowed.
+- A CC BY asset ships with its credit line (title, author, link, licence, link to the licence, "modified") in `CREDITS.md`, which the build copies next to the game, and in the game's credits.
+- **Sketchfab** is the first place to look for models: `python tools/sketchfab.py search` in the library repo lists only CC0 and CC BY models, with faces, clips and likes, and needs no login. `download` uses the human's API token from the `SKETCHFAB_API_TOKEN` environment variable. Until that token is set, an agent asks the human to download the model and gives the link. Either way, name the model, its author, licence and size to the human before it is downloaded.
 - Open the asset's **own page** and read the licence there. Packs and search pages mix licences. If the page is unclear, or the uploader plainly does not own the thing (film, game or TV sounds), leave it.
 - Record page address, author, exact licence wording and date in the manifest.
-- **Respect the site.** Where a download needs an account, or the site's robots file closes it to robots, the human downloads. Agents only read pages there and add the file to the list for the human. They create no accounts and look for no way around.
+- **Respect the site.** Apart from the Sketchfab API above, where a download needs an account, or the site's robots file closes it to robots, the human downloads. Agents only read pages there and add the file to the list for the human. They create no accounts and look for no way around.
 - Works of the US government are public domain in the USA and allowed here. Credit them, with the line "No claim to original U.S. Government works".
 - Nothing cloned: do not feed recorded voices to a voice generator. Several authors forbid it.
 

@@ -61,6 +61,10 @@ The human passed PM1 on 2026-12-19 ("gameplay test of the first milestone: PASS"
 
 Not in PM2: NPC schedules and village life, dialogue, saving (M3). Look A (drowned mirror) stays the Dream default until the human picks.
 
+## Where models come from
+
+In this order: the asset library; a forge script; free models from the web, CC0 or, when clearly better, CC BY with a credit line (art-direction.md §4.5). For models, search Sketchfab with the library's `tools/sketchfab.py`. Downloads use the human's `SKETCHFAB_API_TOKEN`; without it, the asset creator or director asks the human to download the model and gives the link. Every new model is added to the asset library repo first, renamed by its naming rule, then copied into the game. Tripo comes last (below).
+
 ## Tripo3D budget
 
 The human's Studio account holds about 5,200 credits and no tool reads the balance. **PM1 cap: 300 credits**, spent only on M0-16 (one relic and one hen through the whole pipeline). PM2 uses no Tripo credits: the wolf and dog come from the CC0 library (quaternius-animated-animals); any billed step needs the human's explicit yes first. Every billed step is approved by the director before the call, one step at a time, and booked in `studio/tripo-ledger.csv` with task ID and credits. Two bad results in a row close the route for that asset (implementation-plan.md §12).

@@ -662,10 +662,11 @@ Every entry in a manifest has a `source`:
 | `library` | Path, commit |
 | `made` | Script and recipe, or the `.blend` in `content_src/models/` |
 | `web_cc0` (CC0 or public domain) | Page address, author, licence wording, date read, SHA-256 of the file |
+| `web_cc_by` (CC BY 4.0 or 3.0; never NC, ND or SA) | Page address, author, licence wording, credit line, date read, purpose; the asset is in the library as a CC BY pack |
 | `ofl_font` | Page address, path of its `OFL.txt` |
 | `tripo_paid` | Source picture and where it came from, settings, route (`studio_mcp` or `api`), task ID, date, cost in credits, `.blend` after rework |
 
-`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain. The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
+`tools/validate/assets.py` fails on a missing field, on any other source, and on a licence text that is not CC0 or public domain (or CC BY for `web_cc_by`). The credits screen is built from these files, and so is the asset part of the store's question about AI-made content (M7-07).
 
 `content_src/models/` holds `.blend` files and contains a `.gdignore`, so that Godot does not try to import them.
 
