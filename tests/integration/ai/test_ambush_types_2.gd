@@ -45,7 +45,7 @@ func test_every_new_type_has_a_tell_a_visual_twin_its_bodies_and_a_name() -> voi
 		assert_true(d.subtitle_log.has(t.subtitle_close), "%s: the second subtitle line" % type_id)
 		d.tuning.alive_max = 30
 		d.type.alive_max = 30
-		var done: int = await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+		var done: int = await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
 		assert_true(done >= 0, "%s: every burst came in" % type_id)
 		assert_eq(d.spawned_fodder, d.fodder_planned)
 		assert_eq(d.spawned_elites, d.elites_planned)
@@ -265,7 +265,7 @@ func test_the_cross_bearer_dead_all_the_penitents_kneel_for_ten_seconds() -> voi
 	var d: WaveDirector = _start(WaveDirector.TYPE_PENITENTS, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30
-	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
 	var bearer: CombatActor = null
 	for a: CombatActor in d.actors:
 		if a.actor_def.id == &"en_cross_bearer":
@@ -299,7 +299,7 @@ func test_the_penitents_scream_when_they_notice() -> void:
 	var d: WaveDirector = _start(WaveDirector.TYPE_PENITENTS, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30
-	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
 	for a: CombatActor in d.actors:
 		if is_instance_valid(a):
 			a.global_position = player.global_position + Vector3(0.0, 0.0, -12.0)
@@ -316,7 +316,7 @@ func test_downing_the_zealot_breaks_the_mob() -> void:
 	var d: WaveDirector = _start(WaveDirector.TYPE_MOB, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30
-	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
 	var zealot: CombatActor = null
 	for a: CombatActor in d.actors:
 		if a.actor_def.id == &"en_zealot":
@@ -386,7 +386,7 @@ func test_the_thralls_fall_asleep_when_the_last_sister_dies() -> void:
 	var d: WaveDirector = _start(WaveDirector.TYPE_SISTERS, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30
-	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 75)      # P3-Q: the straw wave comes in over about a minute
 	var c: SisterController = d.controller as SisterController
 	var thralls: Array[CombatActor] = []
 	for a: CombatActor in d.actors:

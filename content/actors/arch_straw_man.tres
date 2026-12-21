@@ -8,7 +8,7 @@ script = ExtResource("atk")
 id = &"rake"
 clip = &"Zombie_Scratch"
 kind = 0
-windup_s = 0.4
+windup_s = 0.3
 recover_floor_s = 0.4
 clip_hit_start_s = 0.9
 clip_hit_end_s = 1.1
@@ -27,7 +27,7 @@ script = ExtResource("atk")
 id = &"pounce"
 clip = &"Zombie_Scratch"
 kind = 0
-windup_s = 0.4
+windup_s = 0.45
 recover_floor_s = 0.4
 clip_hit_start_s = 0.9
 clip_hit_end_s = 1.1
@@ -39,6 +39,7 @@ damage = 18.0
 stagger = 20.0
 severity = 2
 weight = 0.0
+start_cue = &"ambush_rustle"
 hit_cue = &"hit_flesh_blunt"
 
 [resource]
