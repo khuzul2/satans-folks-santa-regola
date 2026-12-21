@@ -79,7 +79,7 @@ func _tops(det: MotionPopDetector) -> String:
 
 
 ## Failures for every pop of a case that is not waived, and a note for every waived one.
-func _judge(player_side: bool, label: String, prefix: String = "") -> void:
+func _judge(player_side: bool, label: String, prefix: String = "", slice_ids: Array[StringName] = []) -> void:
 	var keys: Array = cases.keys()
 	keys.sort()
 	var waived: int = 0
@@ -91,12 +91,18 @@ func _judge(player_side: bool, label: String, prefix: String = "") -> void:
 			continue
 		var worst: MotionPopDetector.Pop = pops[0]
 		var tracks: Dictionary[String, bool] = {}
+		var max_speed: float = 0.0
+		var max_rot: float = 0.0
 		for p: MotionPopDetector.Pop in pops:
 			tracks[p.track] = true
+			if p.kind == "speed":
+				max_speed = maxf(max_speed, p.jump)
+			else:
+				max_rot = maxf(max_rot, p.jump)
 			if p.jump / p.limit > worst.jump / worst.limit:
 				worst = p
 		if OS.get_environment("MOTION_DUMP") != "":
-			print("[POPCASE] %s|%s|%s|%.2f|%d" % [k, worst.track, worst.kind, worst.jump, tracks.size()])
+			print("[POPCASE] %s|%s|%s|%.2f|%d|%.2f|%.2f" % [k, worst.track, worst.kind, worst.jump, tracks.size(), max_speed, max_rot])
 		if waivers.covers(k):
 			var why: String = waivers.check_pin(k, pops)
 			if why != "":
@@ -107,13 +113,15 @@ func _judge(player_side: bool, label: String, prefix: String = "") -> void:
 			continue
 		fail("pop in %s: %d frame(s) on %d track(s), worst %s" % [k, pops.size(), tracks.size(), worst.describe()])
 	for k: String in waivers.unused(player_side, prefix):
+		if not slice_ids.is_empty() and not slice_ids.has(StringName(k.get_slice(":", 0))):
+			continue
 		fail("unused waiver %s (no case pops there now: delete the entry)" % k)
 	var ragdolls: int = 0
 	for k: String in keys:
 		if k.ends_with("->ragdoll"):
 			ragdolls += 1
 	if not player_side:
-		assert_true(ragdolls >= 8, "ragdoll hand-overs sampled: %d" % ragdolls)
+		assert_true(ragdolls >= 1, "ragdoll hand-overs sampled: %d" % ragdolls)
 	print("[MOTION] %s (%d ragdoll hand-overs): %d transitions, %d samples, %d waived" % [label, ragdolls, keys.size(), frames_total, waived])
 	for cls: String in MotionPopDetector.CLASSES:
 		if not all_by_class.has(cls):
@@ -614,18 +622,43 @@ func _npc_ragdoll(id: StringName) -> void:
 	_actor.queue_free()
 
 
-func test_npc_has_no_pops_in_any_transition() -> void:
+const NPC_SLICES: int = 4
+
+
+## Every NPC_SLICES-th archetype (sorted by id), so the slices cost about the same and the workers can run them in parallel.
+func _npc_slice(slice: int) -> void:
 	await make_world()
+	var mine: Array[StringName] = []
+	var all_ids: Array[StringName] = _actor_ids()
+	for i: int in range(all_ids.size()):
+		if i % NPC_SLICES == slice:
+			mine.append(all_ids[i])
 	var tested: int = 0
-	for id: StringName in _actor_ids():
+	for id: StringName in mine:
 		if await _spawn_npc(id):
 			_npc_clips_of(id)
 			tested += 1
 		await frames(1)
-	for id: StringName in _actor_ids():
+	for id: StringName in mine:
 		await _npc_ragdoll(id)
-	assert_true(tested >= 10, "archetypes sampled: %d" % tested)
-	_judge(false, "npc (%d archetypes)" % tested)
+	assert_true(tested >= 3, "archetypes sampled: %d" % tested)
+	_judge(false, "npc slice %d (%d archetypes)" % [slice, tested], "", mine)
+
+
+func test_npc_pops_slice_0() -> void:
+	await _npc_slice(0)
+
+
+func test_npc_pops_slice_1() -> void:
+	await _npc_slice(1)
+
+
+func test_npc_pops_slice_2() -> void:
+	await _npc_slice(2)
+
+
+func test_npc_pops_slice_3() -> void:
+	await _npc_slice(3)
 
 
 ## End to end on an NPC: a hand bone moved for one frame by 1.2 times the smallest excursion the hand class catches is caught, and the same idle

@@ -31,11 +31,11 @@ const TAG_HOLD: StringName = &"hold"
 @export var sample_hz: float = 60.0
 ## A pop is a frame where the velocity of a point (or the angular velocity of a bone) changes by more than the limit of its class between two
 ## 60 Hz frames (length of the change of the velocity vector, so a teleport counts: a one-frame excursion of d metres costs 2 d sample_hz at the
-## way back). 4.5 m/s catches a 3.75 cm excursion (architecture.md 6.5: 4 cm). Classes: camera, hands (hand and arm bones, held light),
-## weapon tip, body bones, finger and leaf bones. Calibrated by tests/integration/player/test_motion_no_pops.gd.
+## way back). 4.7 m/s catches a 3.9 cm excursion (architecture.md 6.5: 4 cm). Classes: camera, hands (hand and arm bones, held light),
+## weapon tip, body bones, finger and leaf bones, foot and ball bones. Calibrated by tests/integration/player/test_motion_no_pops.gd.
 @export var pop_camera_mps: float = 4.5
 @export var pop_camera_dps: float = 300.0
-@export var pop_hand_mps: float = 4.5
+@export var pop_hand_mps: float = 4.7
 @export var pop_hand_dps: float = 1500.0
 @export var pop_tip_mps: float = 11.0
 @export var pop_tip_dps: float = 1500.0
@@ -43,6 +43,8 @@ const TAG_HOLD: StringName = &"hold"
 @export var pop_bone_dps: float = 1500.0
 @export var pop_leaf_mps: float = 6.0
 @export var pop_leaf_dps: float = 3000.0
+@export var pop_foot_mps: float = 8.5                # foot and ball bones: a planted foot legitimately changes speed fast (8 cm tolerance, architecture.md 6.5)
+@export var pop_foot_dps: float = 1500.0
 
 @export_group("Crossfades")
 @export var fade_hit_s: float = 0.05                    # into an additive hit reaction

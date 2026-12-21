@@ -102,6 +102,9 @@ func test_tracks_fall_into_classes() -> void:
 	assert_eq(MotionPopDetector.class_of("033_lowerarm_r"), "hand")
 	assert_eq(MotionPopDetector.class_of("042_middle_04_leaf_r"), "leaf")
 	assert_eq(MotionPopDetector.class_of("030_thumb_02_l"), "leaf")
+	assert_eq(MotionPopDetector.class_of("062_foot_r"), "foot")
+	assert_eq(MotionPopDetector.class_of("064_ball_leaf_r"), "foot")
+	assert_eq(MotionPopDetector.class_of("rd_foot_l"), "foot")
 	assert_eq(MotionPopDetector.class_of("006_Head"), "bone")
 	assert_eq(MotionPopDetector.class_of("rd_thigh_l"), "bone")
 

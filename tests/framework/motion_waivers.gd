@@ -82,26 +82,27 @@ func unused_matching(prefix: String) -> Array[String]:
 	return out
 
 
-## A pinned waiver names the track that pops worst and the size of its worst jump, and the number of tracks that pop. Returns "" when the
-## pops are within the pin, else why not: the worst jump grew by more than 10 percent, or more tracks pop than when it was pinned.
-## A waiver without a pin (a plain string) accepts anything.
+## A pinned waiver records the worst jump of the transition per kind (worst_speed in m/s, worst_rot in deg/s; "worst" of the pinned "kind" when
+## only that one is given) and the number of tracks that pop. Returns "" when the pops are within the pin, else why not: ANY popping track
+## jumped more than 10 percent past the pinned worst of its kind, or more tracks pop than when it was pinned. A waiver without a pin (a plain
+## string) accepts anything.
 func check_pin(key: String, pops: Array[MotionPopDetector.Pop]) -> String:
 	var hit: String = _find(key)
 	if hit == "" or not pins.has(hit):
 		return ""
 	var pin: Dictionary = pins[hit]
-	var tracks: Dictionary[String, bool] = {}
-	var worst: float = 0.0
-	var pin_track: String = str(pin.get("track", ""))
 	var pin_kind: String = str(pin.get("kind", ""))
+	var limits: Dictionary[String, float] = {
+		"speed": JsonUtil.to_float(pin.get("worst_speed", pin.get("worst", 0.0) if pin_kind == "speed" else 0.0)),
+		"rot": JsonUtil.to_float(pin.get("worst_rot", pin.get("worst", 0.0) if pin_kind == "rot" else 0.0)),
+	}
+	var tracks: Dictionary[String, bool] = {}
 	for p: MotionPopDetector.Pop in pops:
 		tracks[p.track] = true
-		if p.track == pin_track and p.kind == pin_kind:
-			worst = maxf(worst, p.jump)
-	var pinned_worst: float = JsonUtil.to_float(pin.get("worst", 0.0))
+		var pinned: float = limits.get(p.kind, 0.0)
+		if p.jump > pinned * GROWTH:
+			return "%s %s jump %.2f is past the pinned %.2f (+10 percent allowed)" % [p.track, p.kind, p.jump, pinned]
 	var pinned_tracks: int = JsonUtil.to_int(pin.get("tracks", 0))
 	if tracks.size() > pinned_tracks:
 		return "%d tracks pop (pinned %d)" % [tracks.size(), pinned_tracks]
-	if worst > pinned_worst * GROWTH:
-		return "%s %s jump %.2f grew past the pinned %.2f (+10 percent allowed)" % [pin_track, pin_kind, worst, pinned_worst]
 	return ""

@@ -4,7 +4,7 @@ extends RefCounted
 ## than the limit of the track's class (MotionRules.pop_*_mps: the length of the velocity vector's change, so a teleport and a reversal
 ## count) or the angular velocity by more than pop_*_dps between two consecutive samples. Pure: feed it samples, read the verdict.
 ## A one-frame excursion of d metres costs d hz at the way out and 2 d hz at the way back: the smallest one a limit L catches is L / (2 hz).
-## Classes by track name: camera; hands ("hand_*", "arm_*", "lantern", bones named hand/lowerarm/upperarm); tip; leaf (finger and "_leaf" bones); bone.
+## Classes by track name: foot (foot, ball and toe bones); camera; hands ("hand_*", "arm_*", "lantern", bones named hand/lowerarm/upperarm); tip; leaf (finger and "_leaf" bones); bone.
 
 const RULES_PATH: String = "res://content/moves/motion_rules.tres"
 
@@ -27,7 +27,8 @@ class Track extends RefCounted:
 	var rotations: Array[Quaternion] = []
 
 
-const CLASSES: Array[String] = ["camera", "hand", "tip", "bone", "leaf"]
+const CLASSES: Array[String] = ["camera", "hand", "tip", "bone", "leaf", "foot"]
+const FEET: Array[String] = ["foot", "ball", "toe"]
 const FINGERS: Array[String] = ["thumb", "index", "middle", "ring", "pinky", "_leaf"]
 
 var rules: MotionRules
@@ -105,6 +106,9 @@ static func class_of(track_name: String) -> String:
 		n = n.substr(4)                 # "042_middle_04_leaf_r" -> "middle_04_leaf_r"
 	if n.begins_with("rd_"):
 		n = n.substr(3)
+	for ft: String in FEET:
+		if n.begins_with(ft):
+			return "foot"
 	for f: String in FINGERS:
 		if n.contains(f):
 			return "leaf"
@@ -126,6 +130,8 @@ func limits(cls: String) -> Vector2:
 			l = Vector2(rules.pop_tip_mps, rules.pop_tip_dps)
 		"leaf":
 			l = Vector2(rules.pop_leaf_mps, rules.pop_leaf_dps)
+		"foot":
+			l = Vector2(rules.pop_foot_mps, rules.pop_foot_dps)
 	return l * k
 
 
