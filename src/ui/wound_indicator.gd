@@ -2,7 +2,7 @@ class_name WoundIndicator
 extends Control
 ## The wound as a compact life bar at the bottom left (game-design.md 8.3, 14; P3-C redo, P3-N: plain words, P3-Q: small and out of the fight view, at the edge of the screen). No numbers, no health pack: a woodcut plate that says
 ##  1. how hurt you are: one bar that is full when unhurt and drains to the left; five segments, one per tier (Unhurt, Glancing, Minor,
-##     Major, Grievous), worse tiers redder; the segment you are in is framed and a small arrow marks the edge of the life;
+##     Major, Grievous), worse tiers redder; the segment you are in is framed;
 ##  2. how near the next tier is: the bar drains inside the segment with every blow (the blood behind the current wound point);
 ##  3. what the tier means: its name in words, and under the plate a line saying what it does to you (shown for a few seconds when
 ##     the tier changes, and for good while bleeding out, with the seconds left);
@@ -352,7 +352,7 @@ func _draw_bandage_chip(right_top: Vector2, s: float, body: Font) -> void:
 
 
 ## Five segments of life. Filled up to the edge of the life; the segment you are in is taller, framed, and split in its two wound
-## steps; the arrow marks the edge.
+## steps.
 func _draw_bar(r: Rect2, s: float, extra: float) -> void:
 	var gap: float = maxf(3.0 * s, 2.0)
 	var total_gap: float = gap * float(SEGMENTS.size() - 1)
@@ -362,8 +362,6 @@ func _draw_bar(r: Rect2, s: float, extra: float) -> void:
 	if bandage_ratio > 0.0:
 		restored = life_pts + bandage_ratio * _bind_gain()
 	var from_pts: float = 0.0
-	var edge_x: float = r.position.x
-	var cur_rect: Rect2 = Rect2()
 	for i: int in range(SEGMENTS.size()):
 		var span: float = SEG_POINTS[i]
 		var inside: bool = SEGMENTS[i] == tier
@@ -393,14 +391,7 @@ func _draw_bar(r: Rect2, s: float, extra: float) -> void:
 			var mid_x: float = seg.position.x + seg.size.x * 0.5
 			draw_line(Vector2(mid_x, seg.position.y), Vector2(mid_x, seg.end.y), WoodcutDraw.INK, maxf(2.0 * s, 1.5))
 		draw_rect(seg, WoodcutDraw.BONE if inside else WoodcutDraw.BONE_DIM, false, maxf(3.0 * s, 2.0) if inside else maxf(1.5 * s, 1.0))
-		if inside:
-			cur_rect = seg
-			edge_x = seg.position.x + fill_pts * unit
 		from_pts += span
-	if cur_rect.size.x > 0.0:                                          # the arrow above the edge of the life, in the taller segment
-		var a: float = 4.0 * s
-		var tip: Vector2 = Vector2(clampf(edge_x, cur_rect.position.x, cur_rect.end.x), r.position.y - extra - 1.0 * s)
-		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-a, -a * 1.4), tip + Vector2(a, -a * 1.4)]), WoodcutDraw.BONE)
 
 
 ## Wound points the bandage in hand would give back.
