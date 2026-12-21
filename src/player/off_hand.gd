@@ -125,6 +125,7 @@ func _make_bandage() -> void:
 	bandage_node.name = "BandageRoll"
 	bandage_node.add_child(mesh)
 	bandage_node.scale = Vector3.ONE * _tuning.bandage_scale
+	_dress_linen(bandage_node)
 	player.camera.add_child(bandage_node)
 	bandage_node.visible = false
 
@@ -144,13 +145,29 @@ func _tick_bandage() -> Vector3:
 			else:
 				_refresh_rig()
 	if not on:
+		if _rig != null and _rig.arms != null:
+			_rig.arms.set_bandage_wrap(0.0)
 		return Vector3.ZERO
 	var r: float = player.wounds.bandage_ratio()
+	if _rig != null and _rig.arms != null:
+		_rig.arms.set_bandage_wrap(r)
 	var a: float = r * TAU * _tuning.bandage_turns
+	bandage_node.scale = Vector3.ONE * _tuning.bandage_scale * (1.0 - 0.4 * r)          # the roll shrinks as it unwinds
 	bandage_node.position = _tuning.bandage_pos + Vector3(cos(a) * _tuning.bandage_circle_m, sin(a) * _tuning.bandage_circle_m * 0.6, 0.0)
 	# the roll lies along the hand's handle axis (camera Y) and turns about its own axis
 	bandage_node.basis = Basis(Vector3(1.0, 0.0, 0.0), deg_to_rad(-25.0)) * Basis(Vector3(0.0, 0.0, 1.0), PI * 0.5) * Basis(Vector3(1.0, 0.0, 0.0), a)
 	return Vector3(0.0, -_tuning.bandage_lantern_drop_m * minf(r * 8.0 + 0.5, 1.0), 0.0)
+
+
+## P3-O: the roll is dull undyed linen with a soot-grey edge, not the pale slab of the forged material.
+func _dress_linen(node: Node) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.layers |= FpRig.WEAPON_LAYER
+		mi.material_override = FpArms.linen()
+	for c: Node in node.get_children():
+		_dress_linen(c)
 
 
 func _make_shield() -> void:
