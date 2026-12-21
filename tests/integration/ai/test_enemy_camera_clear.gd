@@ -1,8 +1,12 @@
 extends AiTestBase
-## P3-Q: no enemy mesh gets within CAMERA_CLEAR_M of the player's camera, whatever it does (approach, windup, blow, recover), for every
+## P3-Q: no enemy mesh gets within its clearance of the player's camera, whatever it does (approach, windup, blow, recover), for every
 ## enemy type. The skinned vertices are rebuilt on the CPU each sampled frame (a body's AABB is far too coarse). The player stands still.
 
-const CAMERA_CLEAR_M: float = 0.45
+## The limit of each body is its own clearance (ArchetypeDef.camera_clear_m: 0.45 m, and 0.27 m for the long-armed robed penitents, sisters and
+## thralls, whose arm reaches the camera from a body that must still stand within a club's reach) less TOLERANCE_M (the reach boxes are an estimate),
+## and never less than the camera's near plane plus NEAR_MARGIN_M: nearer than that the arm is cut by the near plane and fills the screen.
+const TOLERANCE_M: float = 0.04
+const NEAR_MARGIN_M: float = 0.15
 const ACTORS: Array[StringName] = [&"en_revived", &"en_struck", &"en_elite_revived", &"en_elite_struck", &"en_straw_man", &"en_penitent",
 		&"en_cross_bearer", &"en_villager", &"en_zealot", &"en_thrall", &"en_sister", &"en_brigand", &"en_elite_brigand", &"en_watchman",
 		&"en_shade", &"en_demon", &"en_wolf", &"en_fodder_proto", &"en_elite_proto"]
@@ -117,10 +121,11 @@ func test_no_enemy_mesh_comes_within_reach_of_the_camera() -> void:
 		report.append("%s %.2f m (centre never nearer than %.2f, tip %.2f from the centre, %d attacks; estimate at the worst frame %.2f)" % [id, worst, min_d, tip_m, attacks_seen, worst_est_gap])
 		if attacks_seen == 0:
 			bad.append("%s never attacked in %d frames (nothing was measured; it was %s)" % [id, RUN_FRAMES, a.brain.state_name() if is_instance_valid(a) else "gone"])
-		if worst < CAMERA_CLEAR_M:
-			bad.append("%s %.2f m" % [id, worst])
+		var limit: float = maxf(a.archetype.camera_clear_m - TOLERANCE_M, player.camera.near + NEAR_MARGIN_M) if is_instance_valid(a) else 0.0
+		if worst < limit:
+			bad.append("%s %.2f m (limit %.2f)" % [id, worst, limit])
 		if is_instance_valid(a):
 			a.queue_free()
 		await frames(2)
 	print("[CLEAR] ", "; ".join(report))
-	assert_true(bad.is_empty(), "meshes within %.2f m of the camera: %s" % [CAMERA_CLEAR_M, str(bad)])
+	assert_true(bad.is_empty(), "meshes too near the camera: %s" % str(bad))

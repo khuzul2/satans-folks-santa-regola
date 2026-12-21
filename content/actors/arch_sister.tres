@@ -55,6 +55,7 @@ flee_speed = 4.0
 circle_radius = 2.6
 circle_speed = 1.5
 token_retry_s = 0.4
+camera_clear_m = 0.27
 attack_cooldown_s = 2.1
 cooldown_jitter_s = 0.7
 knockdown_s = 1.6

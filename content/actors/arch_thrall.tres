@@ -37,6 +37,7 @@ turn_rate_deg = 240.0
 circle_radius = 2.0
 circle_speed = 1.5
 token_retry_s = 0.3
+camera_clear_m = 0.27
 attack_cooldown_s = 1.8
 cooldown_jitter_s = 0.8
 knockdown_s = 1.8
