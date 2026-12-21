@@ -117,6 +117,11 @@ extends Resource
 @export var torch_range: float = 7.0              # art-direction.md 2.2: torch radius 7 m with flicker
 @export var torch_burn_s: float = 300.0           # game-design.md alchemy: the pitch torch burns 5 minutes
 @export var ward_pos: Vector3 = Vector3(-0.30, -0.26, -0.50)
+@export var bandage_pos: Vector3 = Vector3(-0.20, -0.27, -0.44)         # P3-K: the roll the off hand winds round the wrist while the bandage key is held (camera space)
+@export var bandage_circle_m: float = 0.035                             # the roll circles the forearm in a small ring
+@export var bandage_turns: float = 5.0                                  # wraps over a whole bandaging
+@export var bandage_lantern_drop_m: float = 0.30                        # the lantern is hung low (still lit) while both hands work
+@export var bandage_scale: float = 1.7
 @export var shield_pos: Vector3 = Vector3(-0.36, -0.32, -0.50)    # carried
 @export var shield_guard_pos: Vector3 = Vector3(-0.19, -0.17, -0.60)   # raised in a block
 @export var shield_scale: float = 0.66

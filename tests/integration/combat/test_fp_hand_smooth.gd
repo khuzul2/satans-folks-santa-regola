@@ -57,3 +57,31 @@ func test_wrist_is_independent_of_where_the_body_is_in_the_world() -> void:
 				assert_true(here.distance_to(last) < MAX_STEP_M * 6.0, "%s wrist jumps %.4f m between two fractions" % [s, here.distance_to(last)])
 			last = here
 		assert_true(worst_step < 0.001, "%s wrist depends on the body's world position by %.4f m" % [s, worst_step])
+
+
+const MAX_ACCEL_STEP_M: float = 0.0006       # how much the view offset's step may change from one 60 fps frame to the next while walking
+const FRAME_S: float = 1.0 / 60.0
+
+
+## P3-K: at 60 fps the bob had a cusp at each footfall (the speed of the hand flipped sign) and the two strides differed.
+func test_bob_is_continuous_at_60_fps_and_both_strides_match() -> void:
+	var sway: ViewSway = ViewSway.new(CombatFeel.new())
+	var prev: Vector3 = Vector3.ZERO
+	var prev_step: Vector3 = Vector3.ZERO
+	var worst: float = 0.0
+	var peaks: Array[float] = []
+	var best: float = 0.0
+	for i: int in range(600):
+		var pos: Vector3 = sway.tick(FRAME_S, Vector2.ZERO, Vector3(0.0, 0.0, -3.0), 3.0, true, 3.0).origin
+		var step: Vector3 = pos - prev
+		if i > 150:                            # the bob has eased in
+			worst = maxf(worst, (step - prev_step).length())
+			best = maxf(best, -pos.y)
+			if i > 151 and (pos.y - prev.y) > 0.0 and prev_step.y <= 0.0:       # a trough was just passed
+				peaks.append(-prev.y)
+		prev = pos
+		prev_step = step
+	assert_true(worst < MAX_ACCEL_STEP_M, "the view offset jerks by %.5f m between frames" % worst)
+	assert_true(peaks.size() >= 3, "at least three footfalls were sampled")
+	for k: int in range(1, peaks.size()):
+		assert_true(absf(peaks[k] - peaks[k - 1]) < 0.002, "two strides differ in depth: %.4f vs %.4f" % [peaks[k - 1], peaks[k]])

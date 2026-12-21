@@ -15,8 +15,6 @@ const THUMB_WEIGHT: Array[float] = [0.10, 0.42, 0.48]     # the thumb's base joi
 ## A little fan and a little difference in curl between the fingers: parallel, equally curled fingers read as a mannequin. Index, middle, ring, little.
 const FINGER_SPLAY: Array[float] = [-0.03, 0.0, 0.03, 0.07]       # radians about the palm normal at the knuckle
 const FINGER_JITTER: Array[float] = [0.97, 1.02, 1.0, 1.04]
-## The ring and little finger sit lower on the arch of the knuckles: they close less: the arch of the knuckles brings them nearer the handle.
-const FINGER_CURL_MULT: Array[float] = [1.0, 1.0, 0.9, 0.8, 1.0]
 
 ## One arm: bone indices, rest data and the last solution.
 class ArmSide:
@@ -42,12 +40,15 @@ class ArmSide:
 	var shoulder: Vector3 = Vector3.ZERO
 	var clamped: bool = false
 	var curl_mult: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])   # P2-J: per chain (index, middle, ring, pinky, thumb) share of the full curl: a hook on a string closes some fingers and tucks the others
+	var last_handle: Vector3 = Vector3.ZERO       # the last handle direction that was usable (skeleton space)
 	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
 
 
-const SKIN_TINT: Color = Color(0.56, 0.42, 0.30)          # P3-A: a weathered labourer's tan: it was a pale pink that read as plastic
+const SKIN_TINT: Color = Color(0.88, 0.68, 0.56)            # P3-K: the painted albedo carries the colour (25 % toward #8C857A): a second tint on top of a tan texture made a saturated orange plastic
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
+const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim()
+const SKIN_ROUGHNESS: float = 0.75                      # times the painted roughness map (about 0.74): a mean of about 0.55
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 1.7                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
@@ -99,7 +100,7 @@ func place() -> void:
 ## master_skin on the painted skin set of the forge: albedo, normal, roughness, occlusion (forge_fp_hands.py, fp_hands_paint.py).
 func _skin_material() -> ShaderMaterial:
 	return SkinMaterial.make({
-		"tint": SKIN_TINT, "saturation": 0.85, "roughness": 1.0, "sss_strength": 0.10, "normal_scale": 0.4,
+		"tint": SKIN_TINT, "saturation": 0.9, "roughness": SKIN_ROUGHNESS, "sss_strength": 0.10, "normal_scale": 0.55,
 		"albedo_tex": load(SKIN_DIR + "fp_skin_albedo.png") as Texture2D,
 		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
 		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,
@@ -209,7 +210,11 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var a: ArmSide = sides[s]
 	var inv: Transform3D = skeleton.global_transform.affine_inverse()
 	var grip_s: Vector3 = inv * grip
-	var g_d: Vector3 = (inv.basis * handle).normalized()
+	var g_raw: Vector3 = inv.basis * handle
+	if g_raw.length() < 0.0001 or not g_raw.is_finite():        # P3-K: a zero or broken handle (the Sisters' wave) would make Basis(axis, angle) fail: keep the last good one
+		g_raw = a.last_handle if a.last_handle.length() > 0.5 else a.hand_frame_rest.z
+	var g_d: Vector3 = g_raw.normalized()
+	a.last_handle = g_d
 	var hs: float = feel.hand_scale                  # the library hand is drawn larger than life (0.26 m at the arm scale): this brings it to a real 0.19 m
 	var shoulder: Vector3 = a.rest_upper.origin
 	var approach: Vector3 = grip_s - shoulder
@@ -244,6 +249,17 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var upper_tf: Transform3D = Transform3D((f_up * a.upper_frame_rest.inverse()) * a.rest_upper.basis, shoulder)
 	var lower_tf: Transform3D = Transform3D((f_low * a.lower_frame_rest.inverse()) * a.rest_lower.basis, ik.elbow)
 	var hand_basis: Basis = Basis(x_d, p_d, g_d) * a.hand_frame_rest.inverse() * a.rest_hand.basis
+	# P3-K: a hand closed on a haft is rolled a long way about the forearm axis against the forearm bone (up to 150 degrees): the skin between them
+	# was twisted into spikes. The forearm takes FOREARM_ROLL_SHARE of that roll (it turns about its own axis: the elbow does not move), the
+	# skin's twist ramp at the wrist (forge_fp_hands.py) takes the rest.
+	var roll_world: Basis = (hand_basis * a.rest_hand.basis.inverse()) * (lower_tf.basis * a.rest_lower.basis.inverse()).inverse()
+	var q_roll: Quaternion = roll_world.get_rotation_quaternion()
+	var twist: float = 2.0 * atan2(Vector3(q_roll.x, q_roll.y, q_roll.z).dot(a_l), q_roll.w)
+	if twist > PI:
+		twist -= TAU
+	elif twist < -PI:
+		twist += TAU
+	lower_tf = Transform3D(Basis(a_l, twist * FOREARM_ROLL_SHARE) * lower_tf.basis, lower_tf.origin)
 	var hand_tf: Transform3D = Transform3D(hand_basis, ik.wrist)
 	a.grip_gap = (hand_tf.origin + x_d * feel.palm_offset * hs - p_d * a.palm_sign * feel.palm_depth * hs - grip_s).length()
 	_set_global(a.upper, a.rest_parent, upper_tf)
@@ -253,7 +269,7 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	var hand_delta: Transform3D = hand_tf * a.rest_hand.affine_inverse()
 	for ci: int in range(a.chains.size()):
 		var chain: PackedInt32Array = a.chains[ci]
-		var total: float = (feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * FINGER_CURL_MULT[ci]) * a.curl_mult[ci]
+		var total: float = (feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * feel.finger_curl_mult[ci]) * a.curl_mult[ci]
 		var parent_new: Transform3D = hand_tf
 		var delta: Transform3D = hand_delta
 		for k: int in range(chain.size()):
@@ -266,7 +282,12 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 				swing = Basis(p_d, -a.palm_sign * feel.thumb_swing_rad * curl)     # across the palm first, then round the handle
 			elif ci != a.thumb_chain and k == 0:
 				swing = Basis(p_d, -a.palm_sign * FINGER_SPLAY[ci] * curl)
-			var now: Transform3D = Transform3D(Basis(g_d, angle) * swing * follow.basis, follow.origin)
+			var curl_axis: Vector3 = g_d
+			if ci == a.thumb_chain and feel.thumb_axis_mix > 0.0:
+				var mixed: Vector3 = g_d.lerp(x_d, feel.thumb_axis_mix)
+				if mixed.length() > 0.001:
+					curl_axis = mixed.normalized()
+			var now: Transform3D = Transform3D(Basis(curl_axis, angle) * swing * follow.basis, follow.origin)
 			_set_global(bone, parent_new, now)
 			delta = now * rest.affine_inverse()
 			parent_new = now

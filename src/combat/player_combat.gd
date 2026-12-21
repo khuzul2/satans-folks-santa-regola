@@ -145,18 +145,28 @@ func _ensure_rig() -> void:
 		player.off_hand.bind_rig(rig)
 
 
-## The guard pose of a weapon: the first point of its first light move.
+## The carried pose of a weapon: the explicit WeaponDef.idle_pose when it has one (P3-K: the blade tilted forward and out, the hand low, not the upright
+## first point of the first light move that read like a candle), else the first point of its first light move. Swings blend out of it.
 func idle_pose(w: WeaponDef) -> Transform3D:
 	if _idle_cache.has(w.id):
 		return _idle_cache[w.id]
+	if w.idle_pose.size() == 6:
+		var set_pose: Transform3D = PlayerRanged.transform_of(w.idle_pose)
+		_idle_cache[w.id] = set_pose
+		return set_pose
 	if w.move_ids.is_empty():
 		var carried: Transform3D = PlayerRanged.carried_pose(w)
 		_idle_cache[w.id] = carried
 		return carried
-	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
-	var tf: Transform3D = mirror_x(MovePose.new(first).sample(0.0))
+	var tf: Transform3D = move_start_pose(w)
 	_idle_cache[w.id] = tf
 	return tf
+
+
+## The first point of the first light move, reflected to the right hand: where the swings start from (the pivot of the directed moves).
+func move_start_pose(w: WeaponDef) -> Transform3D:
+	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
+	return mirror_x(MovePose.new(first).sample(0.0))
 
 
 ## The moves are authored for a hand on the left of the view; the weapon is in the right hand (game-design.md 8.4), so
@@ -483,7 +493,7 @@ func _directed(tf: Transform3D) -> Transform3D:
 			angle_deg = feel.dir_roll_back_deg
 		_:
 			return tf
-	var pivot: Vector3 = mirror_x(idle_pose(weapon)).origin
+	var pivot: Vector3 = mirror_x(move_start_pose(weapon)).origin
 	var rot: Basis = Basis(Vector3.BACK, deg_to_rad(angle_deg))
 	var turned: Transform3D = Transform3D(rot, pivot - rot * pivot)
 	return turned * tf
