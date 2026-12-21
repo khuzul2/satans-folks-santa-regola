@@ -110,8 +110,6 @@ func test_clearing_the_yard_frees_the_wave_and_the_fog() -> void:
 	await frames(3)
 	assert_false(is_instance_valid(d) and d.is_inside_tree(), "the director is gone")
 	assert_eq(tree.get_nodes_in_group(&"combat_actor").size(), 0)
-	for n: Node in tree.get_nodes_in_group(&"combat_actor"):
-		print("DBG4 ", n.get_path(), n.is_queued_for_deletion(), (n as CombatActor).body, n.get_parent(), (n as CombatActor).actor_id)
 	assert_eq(Game.state.time.weather, before)
 
 
