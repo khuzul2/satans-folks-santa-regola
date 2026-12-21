@@ -25,6 +25,9 @@
     "wood": "#4A3622",
     "leather": "#3A2A1B",
     "cloak": "#232C38",
+    "hatc": "#2A2A2E",
+    "shieldw": "#4A3A26",
+    "shieldr": "#5A5E62",
     "iron": "#5A5D60",
     "iron_dark": "#3A3C3F"
   },
@@ -138,6 +141,14 @@
       ],
       "len_m": 0.95,
       "size": "s"
+    },
+    {
+      "type": "shield",
+      "key": "wood",
+      "rim_key": "iron",
+      "side": "l",
+      "r_m": 0.2,
+      "size": "m"
     }
   ],
   "tri_budget": 3950

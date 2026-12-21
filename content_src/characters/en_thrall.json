@@ -6,20 +6,20 @@
   "target_triangles": 2150,
   "style": "tunic",
   "colours": {
-    "skin": "#A59C96",
-    "tunic": "#8E897C",
-    "shirt": "#8E897C",
-    "sleeve": "#8E897C",
-    "cuff": "#8E897C",
-    "hose": "#A59C96",
-    "wrap": "#A59C96",
-    "shoes": "#A59C96",
-    "hair": "#3A322B",
+    "skin": "#5C5754",
+    "tunic": "#4E4B44",
+    "shirt": "#4E4B44",
+    "sleeve": "#4E4B44",
+    "cuff": "#4E4B44",
+    "hose": "#5C5754",
+    "wrap": "#5C5754",
+    "shoes": "#5C5754",
+    "hair": "#2A241E",
     "belt": "#1E1712",
     "buckle": "#3C3C37",
     "pouch": "#2E2217",
     "cap": "#33291F",
-    "cord": "#6A1E18"
+    "cord": "#7A2418"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -90,6 +90,28 @@
     }
   },
   "pieces": [
+    {
+      "type": "bandages",
+      "key": "cord",
+      "list": [
+        {
+          "axis": "x",
+          "side": "l",
+          "p0": 0.62,
+          "p1": 0.7,
+          "steps": 2,
+          "grow": 0.012
+        },
+        {
+          "axis": "x",
+          "side": "r",
+          "p0": 0.62,
+          "p1": 0.7,
+          "steps": 2,
+          "grow": 0.012
+        }
+      ]
+    },
     {
       "type": "tufts",
       "key": "cord",

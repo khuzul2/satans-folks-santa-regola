@@ -1,5 +1,21 @@
 {
   "clips": {
+    "Revived_Bless": {
+      "hit": [
+        0.8,
+        0.98
+      ],
+      "key_times": [
+        0.0,
+        0.55,
+        0.8,
+        0.98,
+        1.1,
+        1.7
+      ],
+      "length": 1.7,
+      "loop": false
+    },
     "Revived_Death": {
       "key_times": [
         0.0,
@@ -9,6 +25,25 @@
       ],
       "length": 1.5,
       "loop": false
+    },
+    "Revived_Glide": {
+      "key_times": [
+        0.0,
+        0.25,
+        0.5,
+        0.75,
+        1.0,
+        1.25,
+        1.5,
+        1.75,
+        2.0
+      ],
+      "length": 2.0,
+      "loop": true,
+      "steps": [
+        0.2,
+        1.2
+      ]
     },
     "Revived_Hit": {
       "key_times": [
@@ -38,6 +73,37 @@
         2.0
       ]
     },
+    "Revived_Shove": {
+      "hit": [
+        0.5,
+        0.64
+      ],
+      "key_times": [
+        0.0,
+        0.3,
+        0.5,
+        0.66,
+        1.2
+      ],
+      "length": 1.2,
+      "loop": false
+    },
+    "Revived_Smite": {
+      "hit": [
+        0.9,
+        1.12
+      ],
+      "key_times": [
+        0.0,
+        0.6,
+        0.88,
+        1.02,
+        1.3,
+        1.9
+      ],
+      "length": 1.9,
+      "loop": false
+    },
     "Revived_Swipe": {
       "hit": [
         0.88,
@@ -46,11 +112,12 @@
       "key_times": [
         0.0,
         0.7,
-        0.95,
-        1.15,
-        1.9
+        0.88,
+        1.0,
+        1.14,
+        1.95
       ],
-      "length": 1.9,
+      "length": 1.95,
       "loop": false
     },
     "Revived_Walk": {

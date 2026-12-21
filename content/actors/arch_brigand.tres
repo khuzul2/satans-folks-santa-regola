@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"slash"
-clip = &"Brigand_Thrust"
+clip = &"Brigand_Sweep"
 clip_hit_start_s = 0.45
 clip_hit_end_s = 0.62
 weapon_move = &"mv_club_light_1"
@@ -42,7 +42,7 @@ hit_cue = &"hit_flesh_blunt"
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Punch_Jab"
+clip = &"Brigand_Bash"
 kind = 0
 windup_s = 0.5
 recover_floor_s = 0.3

@@ -288,7 +288,7 @@ def demon() -> list:
 # ------------------------------------------------------------------------------------------------ BRIGAND: human combat
 def brigand() -> list:
     out = []
-    guard_l = arm("l", 55, 50, 0, 80)           # left hand forward at chest height (a torch, or an open guard)
+    guard_l = arm("l", 46, 30, 0, 30)           # left hand forward and out to the side (P3-M: the torch must not pass through the head)
     guard_r = arm("r", 26, 56, 0, 70)
 
     def idle(ph: float) -> tuple:

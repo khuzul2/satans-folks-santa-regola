@@ -7,7 +7,7 @@ const IDS: Array[String] = ["en_struck", "en_struck_b", "en_struck_c", "en_elite
 	"en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_revived", "en_revived_b", "en_revived_c", "en_elite_revived",
 	"en_straw_man", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"]
 ## P3-E: bodies with a second, emissive slot (eyes, or the brigand torch flame)
-const GLOW: Array[String] = ["en_shade", "en_shade_b", "en_demon", "en_demon_b", "en_brigand"]
+const GLOW: Array[String] = ["en_shade", "en_shade_b", "en_demon", "en_demon_b"]      # P3-M: the brigand has no baked flame slot any more; its torch is the mounted one with real flame particles and a light
 const CLIP_DIR: String = "res://assets/forged/characters/clips/"
 const CLIP_SETS: Array[String] = ["struck", "shade", "demon", "brigand", "revived", "straw_man", "penitent", "cross_bearer", "sister", "thrall"]
 const BODY_DIR: String = "res://assets/forged/characters/"

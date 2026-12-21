@@ -464,6 +464,24 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "rope":
             _rope(P, it, col)
             size = it.get("size", "s")
+        elif typ == "hat":
+            _hat(P, it, col, zn, head_top, head_h)
+            size = it.get("size", "m")
+        elif typ == "shield":
+            _shield(P, it, col, fr)
+            size = it.get("size", "m")
+        elif typ == "flail":
+            _flail(P, it, col, fr)
+            size = it.get("size", "s")
+        elif typ == "yoke":
+            _yoke(P, it, col, zn)
+            size = it.get("size", "m")
+        elif typ == "tabard":
+            _tabard(P, it, col, zn)
+            size = it.get("size", "l")
+        elif typ == "blades":
+            _blades(P, it, col, fr, sd)
+            size = it.get("size", "m")
         else:
             raise RuntimeError("unknown piece type " + typ)
         P.end(it.get("size", DEFAULT_SIZE.get(typ, "m")), share, bone if typ in ("beam",) and bone else None, seg)
@@ -474,7 +492,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
 
 DEFAULT_SIZE = {"cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
                 "growths": "s", "tufts": "l", "beam": "s", "cross": "m", "whip": "s", "bow": "s", "quiver": "s", "club": "s", "axe": "s",
-                "torch": "s", "tusks": "s", "spines": "s", "fingers": "s", "strips": "l", "headwrap": "m", "hooks": "s", "rope": "s"}
+                "torch": "s", "tusks": "s", "spines": "s", "fingers": "s", "strips": "l", "headwrap": "m", "hooks": "s", "rope": "s", "hat": "m", "shield": "m", "flail": "s", "yoke": "m", "tabard": "l", "blades": "m"}
 
 
 def _head_axes(P: Pieces, z: float, xmax: float = 0.2) -> tuple:
@@ -852,3 +870,127 @@ def _rope(P: Pieces, it: dict, col: tuple) -> None:
     for sgn in (1.0, -1.0):
         base = Vector((sgn * 0.07, -0.13, z))
         P.tube([base, base + Vector((sgn * 0.02, -0.03, -0.22)), base + Vector((sgn * 0.01, -0.02, -0.40))], [0.011, 0.010, 0.008], col, 0.5, 5, seg=2, bone="pelvis")
+
+
+# ------------------------------------------------------------------------------------------------ P3-M pieces: silhouettes that read at 20 m
+def _hat(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: float) -> None:
+    """A wide-brimmed hat over the hood: a low crown and a brim that droops all round, a flat disc against the sky."""
+    kit = P.kit
+    n = 14
+    brim = float(it.get("brim_m", 0.17))
+    crown = float(it.get("crown_m", 0.07))
+    rows = [(head_top + crown, 0.0, 0.012), (head_top + crown * 0.55, 0.05, None), (head_top + 0.01, 0.075, None), (head_top - 0.02, 0.085 + brim * 0.5, None),
+            (head_top - 0.055, 0.075 + brim, None)]
+    rings = []
+    for k, (z, g, fixed) in enumerate(rows):
+        cx, cy, ax, ay = kit.section(head_top - 0.012, band=0.014, xmax=0.2)
+        ring = []
+        for i in range(n):
+            th = 2 * math.pi * i / n
+            j = 0.01 * (hash01(i, P.seed, 6.0) - 0.5) if k == len(rows) - 1 else 0.0
+            tilt = 0.03 * math.sin(th) if k >= 3 else 0.0                # the brim tips a little, a hat worn askew
+            r_x = (fixed if fixed else max(ax, 0.07) + g + j)
+            r_y = (fixed if fixed else max(ay, 0.08) + g + j)
+            ring.append(Vector((cx + r_x * math.cos(th), cy + r_y * math.sin(th), z + tilt)))
+        rings.append(ring)
+    kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
+
+
+def _shield(P: Pieces, it: dict, col: tuple, fr) -> None:
+    """A round shield strapped to the forearm: a dished disc with a raised boss, rigid on the lower arm (it faces outwards when the arm hangs)."""
+    side = 1.0 if it.get("side", "l") == "l" else -1.0
+    bone = "lowerarm_l" if side > 0 else "lowerarm_r"
+    r = float(it.get("r_m", 0.21))
+    cx = side * (fr.x_elbow + 0.5 * (fr.x_wrist - fr.x_elbow))
+    c = Vector((cx, fr.arm_axis[1], fr.arm_axis[0] + float(it.get("off_m", 0.055))))        # the top stays under the neck plane the forge cuts on
+    n = 10
+    prof = [(0.012, 0.030), (0.075, 0.018), (r, 0.004), (r, -0.010), (0.075, -0.012), (0.012, -0.014)]
+    rings = []
+    for k, (rad, dz) in enumerate(prof):
+        ring = []
+        for i in range(n):
+            th = 2 * math.pi * i / n
+            jag = 1.0 + (0.04 * (hash01(i, P.seed, 7.0) - 0.5) if k in (2, 3) else 0.0)
+            ring.append(Vector((c.x + rad * jag * math.cos(th), c.y + rad * jag * math.sin(th), c.z + dz)))
+        rings.append(ring)
+    faces = P.kit.loft(rings, 4 if side > 0 else 7, col, 0.4, "panel", weights=lambda p, k, i: {bone: 1.0}, wrap=True)
+    bmesh.ops.recalc_face_normals(P.bm, faces=[f for f in faces if f.is_valid])
+    rim = P.colour(it.get("rim_key"), it.get("key", "tunic"))
+    P.tube([c + Vector((-r * 0.94 * math.cos(a), -r * 0.94 * math.sin(a), 0.004)) for a in (0.0, 1.05, 2.1, 3.14, 4.2, 5.25, 6.28)], [0.011] * 7, rim, 0.4, 4, bone=bone, close=False)
+
+
+def _flail(P: Pieces, it: dict, col: tuple, fr) -> None:
+    """A flail: a haft in the right fist, a short hooked chain and a spiked iron ball (rigid on the hand, so it reads in every pose)."""
+    side = -1.0 if it.get("side", "r") == "r" else 1.0
+    bone = "hand_r" if side < 0 else "hand_l"
+    g = Vector((side * (fr.x_wrist + 0.07), fr.arm_axis[1], fr.arm_axis[0]))
+    L = float(it.get("haft_m", 0.34))
+    P.tube([g + Vector((side * -0.06, 0, 0)), g + Vector((side * L, 0, 0))], [0.016, 0.018], col, 0.4, 5, bone=bone)
+    chain = P.colour(it.get("cord_key"), it.get("key", "tunic"))
+    e = g + Vector((side * L, 0, 0))
+    # the hook bows forwards (not up): nothing may cross the neck plane that the forge cuts the body on
+    pts = [e, e + Vector((side * 0.08, -0.08, 0.0)), e + Vector((side * 0.17, -0.07, -0.03)), e + Vector((side * 0.23, -0.02, -0.06))]
+    P.tube(pts, [0.010] * 4, chain, 0.5, 3, bone=bone)
+    ball = pts[-1] + Vector((side * 0.03, 0.0, -0.05))
+    P.blob(ball, (0.060, 0.060, 0.060), None, P.colour(it.get("ball_key"), it.get("key", "tunic")), 0.4, 7, 4, bone=bone)
+    for k in range(int(it.get("spikes", 4))):
+        a = 2 * math.pi * k / int(it.get("spikes", 4))
+        d = Vector((math.cos(a) * 0.8, math.sin(a) * 0.8, 0.25 * math.sin(a * 2.0 + 1.0))).normalized()
+        P.tube([ball + d * 0.05, ball + d * 0.11], [0.013, 0.003], P.colour(it.get("ball_key"), it.get("key", "tunic")), 0.3, 3, bone=bone)
+
+
+def _yoke(P: Pieces, it: dict, col: tuple, zn: float) -> None:
+    """A heavy yoke across the shoulders with a chain hanging from each end to an iron weight at the hip: a broad, burdened shape."""
+    half = float(it.get("half_m", 0.36))
+    zb = zn - float(it.get("drop_m", 0.085))        # the beam stays under the neck plane the forge cuts on
+    P.beam(Vector((-half, 0.0, zb)), Vector((half, 0.0, zb)), 0.075, 0.075, col, 0.5, "spine_03", 0, roll_up=Vector((0, 1, 0)))
+    iron = P.colour(it.get("chain_key"), it.get("key", "tunic"))
+    for sgn in (1.0, -1.0):
+        top = Vector((sgn * (half - 0.03), -0.02, zb - 0.02))
+        mid = Vector((sgn * (half - 0.02), -0.06, 1.10))
+        low = Vector((sgn * 0.20, -0.10, float(it.get("hang_z", 0.78))))
+        P.tube([top, mid], [0.013, 0.012], iron, 0.5, 3, bone="spine_02", close=False)
+        P.tube([mid, low], [0.012, 0.012], iron, 0.5, 3, bone="pelvis", close=False)
+        P.blob(low + Vector((0, 0, -0.06)), (0.07, 0.07, 0.08), None, iron, 0.4, 6, 3, bone="pelvis")
+
+
+def _tabard(P: Pieces, it: dict, col: tuple, zn: float) -> None:
+    """A long tabard front and back, close at the chest and flaring wide at the hem (a bell against the legs)."""
+    kit = P.kit
+    hem = float(it.get("hem_z", 0.42))
+    flare = float(it.get("flare_m", 0.20))
+    cols = 7
+    zs = [zn - 0.10, 1.05, 0.5 * (1.05 + hem) + 0.04, hem]
+    half = [0.16, 0.19, 0.28, 0.20 + flare + 0.10]
+    for sgn in (-1.0, 1.0):
+        rings = []
+        for k, z in enumerate(zs):
+            cx, cy, ax, ay = kit.section(min(max(z, 0.9), zn - 0.05), band=0.03, xmax=0.3)
+            ring = []
+            for i in range(cols):
+                u = -1.0 + 2.0 * i / (cols - 1)
+                ragged = (0.04 * (hash01(i + (3 if sgn > 0 else 0), P.seed, 9.0) - 0.5) if k == len(zs) - 1 else 0.0)
+                y = cy + sgn * (max(ay, 0.09) + 0.02 + (0.12 + flare * 0.4) * (k / (len(zs) - 1)) ** 1.6 * (1.0 - 0.35 * abs(u)))
+                ring.append(Vector((cx + u * half[k], y, z + ragged)))
+            rings.append(ring)
+        kit.loft(rings, 2, col, lambda k, i: 0.2 + 0.4 * k / 3.0, "panel", wrap=False, weights=None, double=True)
+
+
+def _blades(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
+    """Solid hanging blades (bone splinters, rusted iron shards) from anchor points: tapered diamond-section prisms, opaque from every side."""
+    for a_i, a in enumerate(it["anchors"]):
+        at = Vector(a["at"])
+        d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
+        cnt = int(a.get("count", 3))
+        spread = float(a.get("spread", 0.3))
+        for k in range(cnt):
+            h1, h2, h3 = hash01(k + a_i * 5, sd), hash01(k + a_i * 5, sd, 2.3), hash01(k + a_i * 5, sd, 4.1)
+            ang = 2 * math.pi * h1
+            perp1 = d0.cross(Vector((0, 0, 1)) if abs(d0.z) < 0.9 else Vector((1, 0, 0))).normalized()
+            perp2 = d0.cross(perp1)
+            d = (d0 + (perp1 * math.cos(ang) + perp2 * math.sin(ang)) * spread * (0.4 + h2)).normalized()
+            ln = float(a.get("len", 0.4)) * (0.65 + 0.7 * h3)
+            w = float(it.get("width_m", 0.022)) * (0.8 + 0.5 * h2)
+            pts = [at + d * ln * t + Vector((0, 0, -0.06 * ln * t * t)) for t in (0.0, 0.33, 0.66, 1.0)]
+            colr = P.colour(it.get("alt_key"), it.get("key", "tunic")) if (k + a_i) % 2 else col
+            P.tube(pts, [w, w * 0.9, w * 0.55, w * 0.12], colr, 0.5, 4, close=True)

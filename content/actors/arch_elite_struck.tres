@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
 id = &"slash"
-clip = &"Sword_Regular_A"
+clip = &"Struck_Chain"
 weapon_move = &"mv_sword_light_1"
 kind = 0
 windup_s = 0.8
@@ -22,7 +22,7 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"overhead"
-clip = &"Sword_Attack"
+clip = &"Struck_Slam"
 weapon_move = &"mv_sword_heavy"
 kind = 1
 windup_s = 0.9
@@ -38,7 +38,7 @@ hit_cue = &"hit_flesh_blade"
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
 id = &"punch"
-clip = &"Punch_Jab"
+clip = &"Struck_Bite"
 kind = 0
 windup_s = 0.5
 recover_floor_s = 0.3
@@ -57,7 +57,7 @@ hit_cue = &"hit_flesh_blunt"
 script = ExtResource("arch")
 id = &"arch_elite_struck"
 brain = 1
-clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Walk", &"run": &"Struck_Run", &"stagger": &"Struck_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Struck_Hit", &"death": &"Struck_Death"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Struck_Idle", &"walk": &"Struck_Heavy_Walk", &"run": &"Struck_Run", &"stagger": &"Struck_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Sword_Block", &"flinch": &"Struck_Hit", &"death": &"Struck_Death"})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
 unarmed_attack = SubResource("Atk2")
 walk_speed = 1.4

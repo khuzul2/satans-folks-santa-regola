@@ -21,6 +21,11 @@ from mathutils import Euler, Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import enemy_poses as ep  # noqa: E402
+import enemy_variety as ev  # noqa: E402
+
+# P3-M: the sets whose walks and attacks were rewritten so that no two types move alike (enemy_variety.py)
+VARIED = {"struck": ev.struck, "brigand": ev.brigand, "revived": ev.revived, "thrall": ev.thrall, "penitent": lambda b: ev.penitent(b, False),
+          "cross_bearer": lambda b: ev.penitent(b, True), "sister": ev.sister}
 
 OUT = fc.ROOT / "assets" / "forged" / "characters" / "clips"
 FPS = 30
@@ -104,7 +109,10 @@ def main() -> None:
         arm = import_armature()
         bpy.context.view_layer.objects.active = arm
         report: dict = {"set": sname, "clips": {}, "skeleton_bones": len(arm.data.bones), "fps": FPS}
-        for spec in ep.SETS[sname]():
+        clip_list = ep.SETS[sname]()
+        if sname in VARIED:
+            clip_list = VARIED[sname](clip_list)
+        for spec in clip_list:
             report["clips"][spec["clip"]] = build_clip(arm, spec)
             arm.pose.bones["pelvis"].location = (0, 0, 0)
         for pb in arm.pose.bones:
