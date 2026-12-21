@@ -343,6 +343,31 @@ func test_the_sisters_stand_in_the_triangle_and_die_only_in_order() -> void:
 	assert_true(second.health < health, "who can be hurt now")
 
 
+func test_a_player_who_knows_the_rules_goes_for_the_next_sister_unless_a_thrall_is_at_the_elbow() -> void:
+	await make_world(84)
+	var d: WaveDirector = _start(WaveDirector.TYPE_SISTERS, 0.05)
+	d.tuning.alive_max = 30
+	d.type.alive_max = 30
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 30)
+	var c: SisterController = d.controller as SisterController
+	assert_eq(c.order.size(), 3, "three sisters")
+	var thrall: CombatActor = null
+	for a: CombatActor in d.actors:
+		if a.actor_def.id == &"en_thrall" and a.is_alive():
+			thrall = a
+			break
+	assert_true(thrall != null, "a thrall stands")
+	var first: CombatActor = c.order[0]
+	var sisters: Array[CombatActor] = [c.order[0], c.order[1], c.order[2]]
+	assert_true(c.preferred_target(sisters, c.order[1].global_position) == first, "AN-18: a warded sister at the elbow does not turn the player from the next")
+	assert_true(c.preferred_target(sisters, c.order[2].global_position) == first, "nor the third")
+	var with_thrall: Array[CombatActor] = [first, thrall]
+	assert_true(c.preferred_target(with_thrall, thrall.global_position) == null, "a thrall at the elbow must be dealt with first")
+	var away: Vector3 = first.global_position + Vector3(1.5, 0.0, 0.0)
+	thrall.global_position = away + Vector3(4.0, 0.0, 0.0)
+	assert_true(c.preferred_target(with_thrall, away) == first, "with the thrall away, the next sister")
+
+
 func test_the_thralls_fall_asleep_when_the_last_sister_dies() -> void:
 	await make_world(83)
 	var d: WaveDirector = _start(WaveDirector.TYPE_SISTERS, 0.05)
