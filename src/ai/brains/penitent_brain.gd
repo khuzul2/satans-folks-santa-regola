@@ -141,5 +141,5 @@ func _plan(atk: AttackDef) -> Plan:
 	if _tempo != 1.0:
 		p.windup /= _tempo
 		p.recover /= _tempo
-		p.wind_speed = minf(p.wind_speed * _tempo, 2.5)
+		p.wind_speed = minf(p.wind_speed * _tempo, Brain.WIND_SPEED_MAX)
 	return p

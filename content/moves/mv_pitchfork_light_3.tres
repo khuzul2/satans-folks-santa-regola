@@ -28,3 +28,4 @@ grip_rotation = Array[Quaternion]([Quaternion(-0.40648887, -0.014194904, -0.0318
 timing = SubResource("Curve_a4nos")
 camera_kick = Vector3(0.9, 0, 0)
 hit_stop_s = 0.045
+motion_tags = Array[StringName]([&"thrust"])

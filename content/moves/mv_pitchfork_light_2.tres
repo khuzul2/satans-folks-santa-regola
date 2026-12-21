@@ -29,3 +29,4 @@ timing = SubResource("Curve_gsion")
 camera_kick = Vector3(0.5, 0.2, 0.2)
 hit_stop_s = 0.04
 next_moves = Array[StringName]([&"mv_pitchfork_light_3"])
+motion_tags = Array[StringName]([&"thrust"])

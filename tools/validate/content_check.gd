@@ -20,6 +20,10 @@ var text_keys: Dictionary[String, bool] = {}
 var waived_keys: Array[String] = []      # patterns (`*` allowed) of text keys known to be missing
 var waived_refs: Array[String] = []      # ids known to be unresolved
 var waived_used: int = 0
+var waived_motion: Dictionary[String, String] = {}      # "<def id>:<rule>" -> reason; owner task (art-direction.md 5.6)
+var motion_used: Dictionary[String, bool] = {}
+var motion_rules_path: String = "res://content/moves/motion_rules.tres"
+var combat_feel_path: String = "res://content/moves/combat_feel.tres"
 
 
 func fail(rule: String, detail: String) -> void:
@@ -45,6 +49,7 @@ func run(content_dir: String, text_dir: String, deeds_file: String, waivers_file
 			_check_dialogue(res as DialogueDef)
 		elif res is RitualDef:
 			_check_ritual(res as RitualDef)
+	_check_motion()
 
 
 # --- loading ---
@@ -120,6 +125,12 @@ func _load_waivers(path: String) -> void:
 			var rd: Dictionary = refs
 			for k: Variant in rd:
 				waived_refs.append(str(k))
+		var motion: Variant = d.get("motion", {})
+		if motion is Dictionary:
+			var md: Dictionary = motion
+			for k: Variant in md:
+				if not str(k).begins_with("_"):
+					waived_motion[str(k)] = str(md[k])
 
 
 # --- rules ---
@@ -273,3 +284,45 @@ func _check_ritual(r: RitualDef) -> void:
 	for k: StringName in r.ingredients:
 		if r.ingredients[k] <= 0:
 			fail("ritual_ingredient_count", "%s ingredient %s has count %d" % [r.id, k, r.ingredients[k]])
+
+
+# --- motion (art-direction.md 5.6, architecture.md 6.5; the rules and thresholds live in MotionLint and motion_rules.tres) ---
+
+func _check_motion() -> void:
+	var rules: MotionRules = load(motion_rules_path) as MotionRules
+	var feel: CombatFeel = load(combat_feel_path) as CombatFeel
+	if rules == null or feel == null:
+		fail("motion_rules_missing", "%s or %s does not load" % [motion_rules_path, combat_feel_path])
+		return
+	var lint: MotionLint = MotionLint.new(rules, feel)
+	var owner_of: Dictionary[StringName, WeaponDef] = {}
+	for id: StringName in defs:
+		if defs[id] is WeaponDef:
+			var w: WeaponDef = defs[id] as WeaponDef
+			for mid: StringName in w.move_ids:
+				owner_of[mid] = w
+	var found: Array[Dictionary] = []
+	for id: StringName in defs:
+		var res: Resource = defs[id]
+		if res is MoveDef:
+			var m: MoveDef = res as MoveDef
+			var wpn: WeaponDef = owner_of[m.id] if owner_of.has(m.id) else null
+			found.append_array(lint.check_move(m, wpn))
+			found.append_array(lint.check_chain(m, defs, wpn))
+		elif res is ArchetypeDef:
+			var arch: ArchetypeDef = res as ArchetypeDef
+			var list: Array[AttackDef] = arch.attacks.duplicate()
+			if arch.unarmed_attack != null:
+				list.append(arch.unarmed_attack)
+			for atk: AttackDef in list:
+				found.append_array(lint.check_attack(arch, atk))
+	for f: Dictionary in found:
+		var key: String = "%s:%s" % [f["id"], f["rule"]]
+		if waived_motion.has(key):
+			motion_used[key] = true
+			waived_used += 1
+		else:
+			fail(str(f["rule"]), str(f["detail"]))
+	for key: String in waived_motion:
+		if not motion_used.has(key):
+			fail("motion_waiver_unused", "%s (%s) no longer fires: delete it from content_waivers.json" % [key, waived_motion[key]])

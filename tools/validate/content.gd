@@ -47,7 +47,7 @@ func _run_fixtures() -> int:
 	for case_name: String in cases:
 		var base: String = FIXTURES.path_join(case_name)
 		var check: ContentCheck = ContentCheck.new()
-		check.run(base.path_join("content"), base.path_join("text"), base.path_join("deeds.json"))
+		check.run(base.path_join("content"), base.path_join("text"), base.path_join("deeds.json"), base.path_join("waivers.json"))
 		var fired: Dictionary[String, bool] = {}
 		for f: String in check.failures:
 			fired[f.get_slice(" ", 1)] = true
