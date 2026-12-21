@@ -118,7 +118,7 @@ func test_a_wall_hides_a_straw_man_from_the_player() -> void:
 	wall.queue_free()
 
 
-func test_a_held_flame_ends_a_straw_man_at_a_touch() -> void:
+func test_a_held_flame_sets_a_straw_man_alight_and_it_burns_down_running_at_the_holder() -> void:
 	await make_world(74)
 	_dark_lamps()
 	YardFights.arm_off_hand(player, OffHand.Kind.TORCH)
@@ -129,7 +129,11 @@ func test_a_held_flame_ends_a_straw_man_at_a_touch() -> void:
 	var far: CombatActor = spawn(&"en_straw_man", Vector3(0.0, 0.05, -9.0), true)
 	var near: CombatActor = spawn(&"en_straw_man", Vector3(flame.x, 0.05, flame.z - 0.3), true)
 	await frames(4)
-	assert_true(near.is_dead(), "the one at the flame burned")
+	var nb: StrawBrain = near.brain as StrawBrain
+	assert_true(nb.is_burning(), "the one at the flame is alight")
+	assert_true(near.is_alive(), "and does not drop at once: it burns for a few seconds (P3-N)")
+	await wait_for(func() -> bool: return near.is_dead(), 60 * 6)
+	assert_true(near.is_dead(), "the one at the flame burned down")
 	assert_true(near.is_burned())
 	assert_true(far.is_alive(), "the one out of reach did not")
 
