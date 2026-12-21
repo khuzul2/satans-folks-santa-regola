@@ -69,7 +69,7 @@ AN-2,"Motion lint of MoveDef and AttackDef in content_check (motion_rules.tres):
 AN-3,"Motion tests: no pops at 60 Hz on every player and NPC transition, camera budget",done,studio-dev-tools,task/AN-3-motion-tests,AN-1,2026-12-21
 AN-4,"Tip onion-skin in move_strip and filmstrip, side view of first-person moves",done,studio-dev-render,task/AN-4-onion-skin,AN-1,2026-12-21
 AN-5,"Directional additive NPC hit reactions (spring lean away from the blow), per-transition crossfades",doing,studio-dev-gameplay,task/AN-5-hit-reactions,AN-3,2026-12-21
-AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on every attack",doing,studio-dev-gameplay,task/AN-6-telegraphs,AN-2,2026-12-21
+AN-6,"Enemy telegraph pass: held pose at the top of each windup, start cue on every attack",done,studio-dev-gameplay,task/AN-6-telegraphs,AN-2,2026-12-21
 AN-7,"Viewmodel field of view independent of the world FOV",done,studio-dev-render,task/P3-G-viewmodel,AN-1,2026-12-21
 AN-8,"First-person overlap and secondary layers: kick trails recoil, winded heave, wound tremor, Ire tremble",later,studio-dev-gameplay,,AN-3,2026-12-21
 AN-9,"Motion settings: camera kick and shake, weapon sway (0-100 %)",later,studio-dev-systems,,AN-3,2026-12-21
