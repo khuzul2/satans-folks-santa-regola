@@ -1,0 +1,118 @@
+{
+  "clips": {
+    "Shade_Death": {
+      "key_times": [
+        0.0,
+        0.25,
+        0.8,
+        1.4
+      ],
+      "length": 1.4,
+      "loop": false
+    },
+    "Shade_Hit": {
+      "key_times": [
+        0.0,
+        0.08,
+        0.45
+      ],
+      "length": 0.45,
+      "loop": false
+    },
+    "Shade_Idle": {
+      "key_times": [
+        0.0,
+        0.325,
+        0.65,
+        0.975,
+        1.3,
+        1.625,
+        1.95,
+        2.275,
+        2.6
+      ],
+      "length": 2.6,
+      "loop": true,
+      "steps": [
+        0.0,
+        1.3
+      ]
+    },
+    "Shade_Lunge": {
+      "hit": [
+        0.42,
+        0.66
+      ],
+      "key_times": [
+        0.0,
+        0.3,
+        0.46,
+        0.62,
+        0.95
+      ],
+      "length": 0.95,
+      "loop": false
+    },
+    "Shade_Retreat": {
+      "key_times": [
+        0.0,
+        0.0625,
+        0.125,
+        0.1875,
+        0.25,
+        0.3125,
+        0.375,
+        0.4375,
+        0.5
+      ],
+      "length": 0.5,
+      "loop": true,
+      "steps": [
+        0.03,
+        0.28
+      ]
+    },
+    "Shade_Skitter": {
+      "key_times": [
+        0.0,
+        0.0575,
+        0.115,
+        0.1725,
+        0.23,
+        0.2875,
+        0.345,
+        0.4025,
+        0.46
+      ],
+      "length": 0.46,
+      "loop": true,
+      "steps": [
+        0.03,
+        0.26
+      ]
+    },
+    "Shade_Walk": {
+      "key_times": [
+        0.0,
+        0.1375,
+        0.275,
+        0.4125,
+        0.55,
+        0.6875,
+        0.825,
+        0.9625,
+        1.1
+      ],
+      "length": 1.1,
+      "loop": true,
+      "steps": [
+        0.05,
+        0.6
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/shade_clips.glb",
+  "fps": 30,
+  "set": "shade",
+  "skeleton_bones": 65
+}

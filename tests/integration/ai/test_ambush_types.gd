@@ -418,7 +418,7 @@ func test_a_downed_one_in_a_fire_does_not_get_up() -> void:
 func test_each_waves_elite_is_its_own_body() -> void:
 	await make_world(64)
 	_dark_lamps()
-	var wanted: Dictionary[StringName, String] = {&"struck": "en_struck", &"brigands": "en_brigand", &"revived": "en_revived"}
+	var wanted: Dictionary[StringName, String] = {&"struck": "en_elite_struck", &"brigands": "en_elite_brigand", &"revived": "en_elite_revived"}
 	var tuning: AmbushTuning = AmbushTuning.load_default()
 	var x: float = -6.0
 	for type_id: StringName in wanted:
@@ -429,6 +429,6 @@ func test_each_waves_elite_is_its_own_body() -> void:
 		x += 6.0
 		assert_not_null(elite, "%s: the elite spawns" % type_id)
 		assert_true(elite.archetype.model_candidates[0].contains(wanted[type_id]), "%s: it wears %s" % [type_id, wanted[type_id]])
-		assert_true(elite.model_root.scale.y > fodder.model_root.scale.y + 0.04, "%s: bigger than its fodder (%.2f vs %.2f)" % [type_id, elite.model_root.scale.y, fodder.model_root.scale.y])
+		assert_ne(elite.archetype.model_candidates[0], fodder.archetype.model_candidates[0], "%s: not the fodder body" % type_id)
 		assert_true(elite.actor_def.health > fodder.actor_def.health * 2.0, "%s: tougher" % type_id)
 	assert_true(spawn(&"en_elite_revived", Vector3(0.0, 0.05, -20.0), false).archetype.revives, "the revived elite gets up again")

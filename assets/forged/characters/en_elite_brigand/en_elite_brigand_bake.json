@@ -1,0 +1,30 @@
+{
+  "cloth_median_saturation": 0.1718,
+  "cloth_median_value": 0.1204,
+  "files": [
+    "en_elite_brigand_albedo.png",
+    "en_elite_brigand_rough.png",
+    "en_elite_brigand_normal.png"
+  ],
+  "fill_ratio": 0.7031,
+  "filled_texels": 737286,
+  "head": "hair",
+  "id": "en_elite_brigand",
+  "mean_albedo_srgb": [
+    0.2171,
+    0.17,
+    0.1452
+  ],
+  "paint": {},
+  "patches": 2,
+  "seed": 81370,
+  "size": 1024,
+  "skin_colour_linear": [
+    0.1441,
+    0.0999,
+    0.0742
+  ],
+  "skin_ratio": 0.1782,
+  "source": "COLOR_0 + UV0 + UV2 + rest positions of en_elite_brigand.glb",
+  "style": "tunic"
+}

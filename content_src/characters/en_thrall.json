@@ -1,0 +1,132 @@
+{
+  "id": "en_thrall",
+  "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a red cord whose ends trail.",
+  "body": "male",
+  "seed": 91,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "colours": {
+    "skin": "#A59C96",
+    "tunic": "#8E897C",
+    "shirt": "#8E897C",
+    "sleeve": "#8E897C",
+    "cuff": "#8E897C",
+    "hose": "#A59C96",
+    "wrap": "#A59C96",
+    "shoes": "#A59C96",
+    "hair": "#3A322B",
+    "belt": "#1E1712",
+    "buckle": "#3C3C37",
+    "pouch": "#2E2217",
+    "cap": "#33291F",
+    "cord": "#6A1E18"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.3,
+    "offset_m": 0.03,
+    "blouse_m": 0.05,
+    "sleeve_offset_m": 0.024,
+    "cuff_roll_m": 0.012,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.04,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.08,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.1,
+    "brow": 0.3,
+    "sockets": 1.0,
+    "age": 0.3
+  },
+  "texture": {
+    "patches": 3,
+    "stains": 0.6,
+    "soot": 0.25,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.88,
+    "torso_y": 0.92,
+    "arm": 0.84
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.05,
+      "upper_fwd_m": 0.02,
+      "hump_m": 0.0,
+      "head_pitch_deg": 10
+    }
+  },
+  "shape": {
+    "shoulders": {
+      "width": 0.96,
+      "drop_m": 0.04
+    }
+  },
+  "paint": {
+    "hollows": {
+      "amount": 0.7
+    },
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.25,
+      "up_to_z": 0.5
+    }
+  },
+  "pieces": [
+    {
+      "type": "tufts",
+      "key": "cord",
+      "width_m": 0.008,
+      "anchors": [
+        {
+          "at": [
+            0.7,
+            0.0,
+            1.4
+          ],
+          "dir": [
+            0.2,
+            0.0,
+            -1.0
+          ],
+          "count": 2,
+          "len": 0.45,
+          "spread": 0.12
+        },
+        {
+          "at": [
+            -0.7,
+            0.0,
+            1.4
+          ],
+          "dir": [
+            -0.2,
+            0.0,
+            -1.0
+          ],
+          "count": 2,
+          "len": 0.45,
+          "spread": 0.12
+        }
+      ]
+    }
+  ],
+  "tri_budget": 3950
+}

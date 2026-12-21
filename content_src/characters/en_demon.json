@@ -1,11 +1,11 @@
 {
   "id": "en_demon",
-  "role": "P2-E night-ambush body: a demon, 1.25 times a man. Heavy burnt black-red hide split with dark fissures, swept-back horns, clawed hands, glowing red eyes, a charred loincloth.",
+  "role": "P3-E night-ambush body: a Demon, the brute. Half as broad again as a man and a third taller, hock-legged, a ridge of bone spikes down the back, spiked shoulders, tusks, swept horns, clawed hands, glowing red eyes.",
   "body": "male",
   "seed": 58,
   "target_triangles": 2150,
   "style": "tunic",
-  "armature_scale": 1.25,
+  "armature_scale": 1.3,
   "colours": {
     "skin": "#401F1A",
     "tunic": "#3A1B18",
@@ -19,8 +19,9 @@
     "belt": "#1A1410",
     "buckle": "#2A2420",
     "loin": "#1B1512",
-    "horn": "#241C18",
-    "claw": "#17120F"
+    "horn": "#2A2018",
+    "claw": "#17120F",
+    "bone": "#8C7B62"
   },
   "tunic": {
     "belt_z": 0.98,
@@ -173,5 +174,55 @@
     "hollows": {
       "amount": 0.6
     }
-  }
+  },
+  "shape": {
+    "shoulders": {
+      "width": 1.12,
+      "drop_m": 0.0
+    },
+    "digitigrade": {
+      "back_m": 0.08,
+      "heel_m": 0.05
+    },
+    "head_scale": 1.12
+  },
+  "pieces": [
+    {
+      "type": "spines",
+      "key": "bone",
+      "count": 7,
+      "len_m": 0.16
+    },
+    {
+      "type": "pauldron",
+      "key": "horn",
+      "side": "l",
+      "r": [
+        0.15,
+        0.12,
+        0.09
+      ],
+      "spike": true,
+      "spike_key": "bone",
+      "size": "m"
+    },
+    {
+      "type": "pauldron",
+      "key": "horn",
+      "side": "r",
+      "r": [
+        0.15,
+        0.12,
+        0.09
+      ],
+      "spike": true,
+      "spike_key": "bone",
+      "size": "m"
+    },
+    {
+      "type": "tusks",
+      "key": "bone"
+    }
+  ],
+  "tri_budget": 3950
 }

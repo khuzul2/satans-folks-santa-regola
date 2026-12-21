@@ -1,0 +1,80 @@
+{
+  "clips": {
+    "Revived_Death": {
+      "key_times": [
+        0.0,
+        0.45,
+        0.9,
+        1.5
+      ],
+      "length": 1.5,
+      "loop": false
+    },
+    "Revived_Hit": {
+      "key_times": [
+        0.0,
+        0.15,
+        0.9
+      ],
+      "length": 0.9,
+      "loop": false
+    },
+    "Revived_Idle": {
+      "key_times": [
+        0.0,
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.0,
+        3.5,
+        4.0
+      ],
+      "length": 4.0,
+      "loop": true,
+      "steps": [
+        0.0,
+        2.0
+      ]
+    },
+    "Revived_Swipe": {
+      "hit": [
+        0.88,
+        1.1
+      ],
+      "key_times": [
+        0.0,
+        0.7,
+        0.95,
+        1.15,
+        1.9
+      ],
+      "length": 1.9,
+      "loop": false
+    },
+    "Revived_Walk": {
+      "key_times": [
+        0.0,
+        0.2375,
+        0.475,
+        0.7125,
+        0.95,
+        1.1875,
+        1.425,
+        1.6625,
+        1.9
+      ],
+      "length": 1.9,
+      "loop": true,
+      "steps": [
+        0.2,
+        1.15
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/revived_clips.glb",
+  "fps": 30,
+  "set": "revived",
+  "skeleton_bones": 65
+}

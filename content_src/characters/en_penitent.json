@@ -1,0 +1,115 @@
+{
+  "id": "en_penitent",
+  "role": "P3-E new night enemy: a penitent, a hooded flagellant. Bare back and chest scored with lash marks, a rough grey hair-shirt cowl, a rope belt over a torn skirt, bare feet, a scourge of knotted cords in the right hand.",
+  "body": "male",
+  "seed": 85,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "colours": {
+    "skin": "#8A6E62",
+    "tunic": "#8A6E62",
+    "shirt": "#8A6E62",
+    "sleeve": "#8A6E62",
+    "cuff": "#8A6E62",
+    "hose": "#3E382F",
+    "wrap": "#3E382F",
+    "shoes": "#8A6E62",
+    "hair": "#2A221C",
+    "belt": "#3A2C1A",
+    "buckle": "#3A2C1A",
+    "pouch": "#3A2C1A",
+    "cap": "#4A4338",
+    "hairshirt": "#4A4338",
+    "rope": "#6A5A3C",
+    "cord": "#3A2A1C",
+    "handle": "#2E2218"
+  },
+  "tunic": {
+    "belt_z": 0.98,
+    "hem_z": 0.62,
+    "offset_m": 0.004,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.0,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.12,
+    "trunk_smooth": 6,
+    "skirt_key": "hairshirt"
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.6,
+    "brow": 0.7,
+    "sockets": 0.7,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 3,
+    "stains": 0.6,
+    "soot": 0.25,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.84,
+    "torso_y": 0.9,
+    "arm": 0.8
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.06,
+      "upper_fwd_m": 0.04,
+      "hump_m": 0.03,
+      "head_pitch_deg": 14
+    }
+  },
+  "paint": {
+    "lashes": {
+      "count": 22
+    },
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.4,
+      "up_to_z": 0.7
+    }
+  },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "hairshirt",
+      "peak_m": 0.17,
+      "lean_m": 0.04,
+      "open_deg": 60,
+      "fall_m": 0.26,
+      "size": "l"
+    },
+    {
+      "type": "rope",
+      "key": "rope",
+      "z": 1.0,
+      "size": "s"
+    },
+    {
+      "type": "whip",
+      "key": "handle",
+      "cord_key": "cord",
+      "side": "r",
+      "len_m": 0.95
+    }
+  ],
+  "tri_budget": 3950
+}

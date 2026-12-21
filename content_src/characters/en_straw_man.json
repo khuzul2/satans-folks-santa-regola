@@ -1,0 +1,283 @@
+{
+  "id": "en_straw_man",
+  "role": "P3-E new night enemy: a straw man. A scarecrow of straw and sackcloth on a crude cross frame, a stuffed sack for a head with stitched dark eyes, straw sprouting from the neck, wrists, hem and ankles.",
+  "body": "male",
+  "seed": 83,
+  "target_triangles": 1500,
+  "style": "tunic",
+  "colours": {
+    "skin": "#A3904F",
+    "tunic": "#6B5A3C",
+    "shirt": "#6B5A3C",
+    "sleeve": "#6B5A3C",
+    "cuff": "#A3904F",
+    "hose": "#A3904F",
+    "wrap": "#8A7840",
+    "shoes": "#8A7840",
+    "hair": "#A3904F",
+    "belt": "#3A2C1A",
+    "buckle": "#3A2C1A",
+    "pouch": "#3A2C1A",
+    "cap": "#6B5A3C",
+    "straw": "#B8A45A",
+    "sack": "#8A7650",
+    "wood": "#4A3520",
+    "dark": "#14110C",
+    "cord": "#2A2016"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.66,
+    "offset_m": 0.02,
+    "blouse_m": 0.04,
+    "sleeve_offset_m": 0.024,
+    "cuff_roll_m": 0.012,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.12,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.6,
+    "brow": 0.7,
+    "sockets": 0.7,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 4,
+    "stains": 0.8,
+    "soot": 0.2,
+    "sweat": 0.1
+  },
+  "slim": {
+    "torso_x": 0.86,
+    "torso_y": 0.9,
+    "arm": 0.7
+  },
+  "paint": {
+    "dirt": {
+      "colour": "#3A2C1A",
+      "amount": 0.35,
+      "up_to_z": 0.8
+    }
+  },
+  "pieces": [
+    {
+      "type": "cross",
+      "key": "wood",
+      "foot": [
+        0.0,
+        0.17,
+        0.02
+      ],
+      "top": [
+        0.0,
+        0.17,
+        2.02
+      ],
+      "arm_t": 0.71,
+      "arm_half": 0.86,
+      "w": 0.07,
+      "d": 0.06,
+      "across": [
+        1,
+        0,
+        0
+      ],
+      "lash_key": "cord",
+      "bone": "spine_02"
+    },
+    {
+      "type": "sack",
+      "key": "sack",
+      "top_m": 0.09,
+      "size": "m"
+    },
+    {
+      "type": "growths",
+      "key": "dark",
+      "noise": 0.1,
+      "list": [
+        {
+          "at": [
+            0.045,
+            -0.115,
+            1.7
+          ],
+          "r": [
+            0.016,
+            0.008,
+            0.022
+          ]
+        },
+        {
+          "at": [
+            -0.045,
+            -0.115,
+            1.7
+          ],
+          "r": [
+            0.016,
+            0.008,
+            0.022
+          ]
+        },
+        {
+          "at": [
+            0.0,
+            -0.118,
+            1.63
+          ],
+          "r": [
+            0.05,
+            0.007,
+            0.007
+          ]
+        }
+      ]
+    },
+    {
+      "type": "tufts",
+      "key": "straw",
+      "width_m": 0.014,
+      "anchors": [
+        {
+          "at": [
+            0.0,
+            0.0,
+            1.88
+          ],
+          "dir": [
+            0.0,
+            0.1,
+            1.0
+          ],
+          "count": 9,
+          "len": 0.22,
+          "spread": 0.9
+        },
+        {
+          "at": [
+            0.0,
+            -0.02,
+            1.52
+          ],
+          "dir": [
+            0.0,
+            -0.3,
+            0.6
+          ],
+          "count": 9,
+          "len": 0.2,
+          "spread": 0.9
+        },
+        {
+          "at": [
+            0.74,
+            0.0,
+            1.43
+          ],
+          "dir": [
+            1.0,
+            0.0,
+            0.1
+          ],
+          "count": 9,
+          "len": 0.2,
+          "spread": 0.8
+        },
+        {
+          "at": [
+            -0.74,
+            0.0,
+            1.43
+          ],
+          "dir": [
+            -1.0,
+            0.0,
+            0.1
+          ],
+          "count": 9,
+          "len": 0.2,
+          "spread": 0.8
+        },
+        {
+          "at": [
+            0.0,
+            -0.1,
+            0.7
+          ],
+          "dir": [
+            0.0,
+            -0.2,
+            -1.0
+          ],
+          "count": 10,
+          "len": 0.28,
+          "spread": 0.9
+        },
+        {
+          "at": [
+            0.1,
+            0.0,
+            0.1
+          ],
+          "dir": [
+            0.1,
+            -0.3,
+            -0.5
+          ],
+          "count": 6,
+          "len": 0.2,
+          "spread": 1.0
+        },
+        {
+          "at": [
+            -0.1,
+            0.0,
+            0.1
+          ],
+          "dir": [
+            -0.1,
+            -0.3,
+            -0.5
+          ],
+          "count": 6,
+          "len": 0.2,
+          "spread": 1.0
+        },
+        {
+          "at": [
+            0.0,
+            -0.12,
+            1.3
+          ],
+          "dir": [
+            0.0,
+            -0.4,
+            0.2
+          ],
+          "count": 6,
+          "len": 0.14,
+          "spread": 1.0
+        }
+      ]
+    }
+  ],
+  "tri_budget": 3950
+}

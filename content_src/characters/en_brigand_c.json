@@ -1,0 +1,143 @@
+{
+  "id": "en_brigand_c",
+  "role": "P3-E night-ambush body: a Brigand, the hooded archer. A tall pointed forest-green cowl over the indigo hood, ochre scarf, bow across the back and a quiver, a bandolier strap, leather vambrace.",
+  "body": "male",
+  "seed": 77,
+  "target_triangles": 2300,
+  "style": "tunic",
+  "colours": {
+    "skin": "#6A594D",
+    "tunic": "#403B2E",
+    "shirt": "#3A3F36",
+    "sleeve": "#3E4A3A",
+    "cuff": "#2E2A22",
+    "hose": "#323C38",
+    "wrap": "#2E2A22",
+    "shoes": "#241E18",
+    "hair": "#241F1B",
+    "belt": "#3A2A1B",
+    "buckle": "#55554D",
+    "pouch": "#2F2519",
+    "scabbard": "#1C1712",
+    "hood": "#2E3A2C",
+    "cape": "#2B3643",
+    "scarf": "#A8905A",
+    "wood": "#4A3622",
+    "leather": "#3A2A1B",
+    "cloak": "#232C38",
+    "cowlg": "#2A3526",
+    "fletch": "#B8B0A0"
+  },
+  "tunic": {
+    "belt_z": 1.0,
+    "hem_z": 0.72,
+    "offset_m": 0.03,
+    "blouse_m": 0.01,
+    "sleeve_offset_m": 0.026,
+    "cuff_roll_m": 0.01,
+    "fold_m": 0.012,
+    "skirt_base_m": 0.03,
+    "skirt_flare_m": 0.02,
+    "skirt_fold_m": 0.02,
+    "skirt_ragged_m": 0.04,
+    "trunk_smooth": 6
+  },
+  "legs": {
+    "shoe_top_z": 0.44,
+    "wrap_top_z": 0.44,
+    "toe_m": 0.03
+  },
+  "head": {
+    "type": "hood",
+    "no_cape": true
+  },
+  "belt": {
+    "pouch": true,
+    "scabbard": true
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.8,
+    "brow": 0.9,
+    "sockets": 0.9,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 2,
+    "stains": 0.7,
+    "soot": 0.3,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.92,
+    "torso_y": 0.95,
+    "arm": 0.9
+  },
+  "mask": {
+    "top_u": 0.5,
+    "offset_m": 0.016,
+    "smooth": 5
+  },
+  "paint": {
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.55,
+      "up_to_z": 0.9
+    }
+  },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "cowlg",
+      "peak_m": 0.16,
+      "lean_m": 0.07,
+      "open_deg": 80,
+      "fall_m": 0.2,
+      "size": "l"
+    },
+    {
+      "type": "cloak",
+      "key": "cowlg",
+      "hem_z": 0.78,
+      "span_deg": 160,
+      "off_top": 0.03,
+      "off_hem": 0.07,
+      "rag": 0.05,
+      "cols": 12,
+      "size": "l",
+      "seed": 5
+    },
+    {
+      "type": "bow",
+      "key": "wood",
+      "cord_key": "fletch",
+      "at": [
+        0.02,
+        0.17,
+        1.16
+      ],
+      "len_m": 1.15,
+      "tilt_deg": 25
+    },
+    {
+      "type": "quiver",
+      "key": "leather",
+      "fletch_key": "fletch",
+      "at": [
+        -0.09,
+        0.18,
+        1.22
+      ]
+    },
+    {
+      "type": "band",
+      "key": "belt",
+      "z": 1.3,
+      "tilt_m": -0.28,
+      "w": 0.055,
+      "size": "s"
+    }
+  ],
+  "tri_budget": 3950
+}

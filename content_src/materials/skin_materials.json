@@ -4,37 +4,248 @@
   "hatch": "res://assets/forged/textures/tex_hatch/hatch.png",
   "bodies": {
     "glb_material_template": "mat_{id}_plain",
-    "ids": ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman",
-            "en_struck", "en_shade", "en_demon", "en_brigand", "en_revived"],
+    "ids": [
+      "en_villager",
+      "en_villager_b",
+      "en_villager_c",
+      "en_villager_f",
+      "en_villager_f_b",
+      "en_watchman",
+      "en_struck",
+      "en_shade",
+      "en_demon",
+      "en_brigand",
+      "en_revived",
+      "en_brigand_b",
+      "en_brigand_c",
+      "en_elite_brigand",
+      "en_struck_b",
+      "en_struck_c",
+      "en_elite_struck",
+      "en_shade_b",
+      "en_demon_b",
+      "en_revived_b",
+      "en_revived_c",
+      "en_elite_revived",
+      "en_straw_man",
+      "en_penitent",
+      "en_cross_bearer",
+      "en_sister",
+      "en_thrall"
+    ],
     "params": {
-      "saturation": 1.0, "value_gain": 1.0, "roughness": 1.0, "specular": 0.2, "sss_strength": 0.3, "sss_wrap": 0.5, "sss_color": "#B04A30",
-      "porosity": 0.75, "wear_amount": 0.7, "ao_strength": 1.0, "normal_scale": 0.5, "hatch_scale": 0.35
+      "saturation": 1.0,
+      "value_gain": 1.0,
+      "roughness": 1.0,
+      "specular": 0.2,
+      "sss_strength": 0.3,
+      "sss_wrap": 0.5,
+      "sss_color": "#B04A30",
+      "porosity": 0.75,
+      "wear_amount": 0.7,
+      "ao_strength": 1.0,
+      "normal_scale": 0.5,
+      "hatch_scale": 0.35
     },
     "eyes": {
-      "en_shade": {"colour": "#FF2A14", "energy": 5.0},
-      "en_demon": {"colour": "#FF2A14", "energy": 4.0}
+      "en_shade": {
+        "colour": "#FF2A14",
+        "energy": 5.0
+      },
+      "en_demon": {
+        "colour": "#FF2A14",
+        "energy": 4.0
+      },
+      "en_brigand": {
+        "colour": "#FF8A1E",
+        "energy": 4.5
+      },
+      "en_shade_b": {
+        "colour": "#FF2A14",
+        "energy": 5.0
+      },
+      "en_demon_b": {
+        "colour": "#FF7A10",
+        "energy": 4.0
+      }
     },
     "per_id": {
-      "en_watchman": {"wear_amount": 0.8},
-      "en_struck": {"wear_amount": 0.8, "sss_strength": 0.15, "sss_color": "#5A6A40", "porosity": 0.9},
-      "en_revived": {"wear_amount": 0.9, "sss_strength": 0.04, "sss_color": "#3A4A5A", "porosity": 0.9},
-      "en_shade": {"wear_amount": 0.0, "sss_strength": 0.0, "specular": 0.0, "porosity": 0.0, "ao_strength": 0.0, "normal_scale": 0.15},
-      "en_demon": {"wear_amount": 0.4, "sss_strength": 0.12, "sss_color": "#7A1A0E", "specular": 0.12, "porosity": 0.3},
-      "en_brigand": {"wear_amount": 0.8}
+      "en_watchman": {
+        "wear_amount": 0.8
+      },
+      "en_struck": {
+        "wear_amount": 0.8,
+        "sss_strength": 0.15,
+        "sss_color": "#5A6A40",
+        "porosity": 0.9
+      },
+      "en_revived": {
+        "wear_amount": 0.9,
+        "sss_strength": 0.04,
+        "sss_color": "#3A4A5A",
+        "porosity": 0.9
+      },
+      "en_shade": {
+        "wear_amount": 0.0,
+        "sss_strength": 0.0,
+        "specular": 0.0,
+        "porosity": 0.0,
+        "ao_strength": 0.0,
+        "normal_scale": 0.15
+      },
+      "en_demon": {
+        "wear_amount": 0.4,
+        "sss_strength": 0.12,
+        "sss_color": "#7A1A0E",
+        "specular": 0.12,
+        "porosity": 0.3
+      },
+      "en_brigand": {
+        "wear_amount": 0.8
+      },
+      "en_brigand_b": {
+        "wear_amount": 0.8
+      },
+      "en_brigand_c": {
+        "wear_amount": 0.8
+      },
+      "en_elite_brigand": {
+        "wear_amount": 0.8
+      },
+      "en_struck_b": {
+        "wear_amount": 0.8,
+        "sss_strength": 0.15,
+        "sss_color": "#5A6A40",
+        "porosity": 0.9
+      },
+      "en_struck_c": {
+        "wear_amount": 0.8,
+        "sss_strength": 0.15,
+        "sss_color": "#5A6A40",
+        "porosity": 0.9
+      },
+      "en_elite_struck": {
+        "wear_amount": 0.8,
+        "sss_strength": 0.15,
+        "sss_color": "#5A6A40",
+        "porosity": 0.9
+      },
+      "en_shade_b": {
+        "wear_amount": 0.0,
+        "sss_strength": 0.0,
+        "specular": 0.0,
+        "porosity": 0.0,
+        "ao_strength": 0.0,
+        "normal_scale": 0.15
+      },
+      "en_demon_b": {
+        "wear_amount": 0.4,
+        "sss_strength": 0.12,
+        "sss_color": "#7A1A0E",
+        "specular": 0.12,
+        "porosity": 0.3
+      },
+      "en_revived_b": {
+        "wear_amount": 0.9,
+        "sss_strength": 0.04,
+        "sss_color": "#3A4A5A",
+        "porosity": 0.9
+      },
+      "en_revived_c": {
+        "wear_amount": 0.9,
+        "sss_strength": 0.04,
+        "sss_color": "#3A4A5A",
+        "porosity": 0.9
+      },
+      "en_elite_revived": {
+        "wear_amount": 0.9,
+        "sss_strength": 0.04,
+        "sss_color": "#3A4A5A",
+        "porosity": 0.9
+      },
+      "en_straw_man": {
+        "wear_amount": 0.6,
+        "sss_strength": 0.0
+      },
+      "en_sister": {
+        "wear_amount": 0.2,
+        "sss_strength": 0.05
+      }
     }
   },
   "creatures": {
-    "recipes": ["en_wolf", "en_dog", "en_dog_grey", "en_dog_dark", "en_hen", "en_crow"],
-    "bird_rough": {"cr_hen_feather": 0.95, "cr_hen_dark": 0.95, "cr_hen_comb": 0.7, "cr_hen_beak": 0.6, "cr_hen_leg": 0.8, "cr_hen_eye": 0.3, "cr_hen_wing": 0.95,
-                   "cr_crow_feather": 0.55, "cr_crow_wing": 0.55, "cr_crow_beak": 0.5, "cr_crow_leg": 0.7},
-    "classes": {
-      "fur":     {"saturation": 0.9, "specular": 0.2,  "sss_strength": 0.05, "porosity": 0.85, "wear_amount": 0.75, "hatch_scale": 0.3},
-      "feather": {"saturation": 0.9, "specular": 0.3,  "sss_strength": 0.04, "porosity": 0.6,  "wear_amount": 0.6,  "hatch_scale": 0.3},
-      "horn":    {"saturation": 0.9, "specular": 0.4,  "sss_strength": 0.08, "porosity": 0.3,  "wear_amount": 0.5,  "hatch_scale": 0.3},
-      "eye":     {"saturation": 1.0, "specular": 0.9,  "sss_strength": 0.0,  "porosity": 0.0,  "wear_amount": 0.0,  "hatch_scale": 0.3, "blood_mask_scale": 0.0}
+    "recipes": [
+      "en_wolf",
+      "en_dog",
+      "en_dog_grey",
+      "en_dog_dark",
+      "en_hen",
+      "en_crow"
+    ],
+    "bird_rough": {
+      "cr_hen_feather": 0.95,
+      "cr_hen_dark": 0.95,
+      "cr_hen_comb": 0.7,
+      "cr_hen_beak": 0.6,
+      "cr_hen_leg": 0.8,
+      "cr_hen_eye": 0.3,
+      "cr_hen_wing": 0.95,
+      "cr_crow_feather": 0.55,
+      "cr_crow_wing": 0.55,
+      "cr_crow_beak": 0.5,
+      "cr_crow_leg": 0.7
     },
-    "no_blood_tails": ["beak"],
-    "class_of": {"fur": "fur", "belly": "fur", "feather": "feather", "dark": "feather", "wing": "feather",
-                 "nose": "horn", "beak": "horn", "leg": "horn", "comb": "horn", "eye": "eye", "eye_white": "eye", "pupil": "eye"}
+    "classes": {
+      "fur": {
+        "saturation": 0.9,
+        "specular": 0.2,
+        "sss_strength": 0.05,
+        "porosity": 0.85,
+        "wear_amount": 0.75,
+        "hatch_scale": 0.3
+      },
+      "feather": {
+        "saturation": 0.9,
+        "specular": 0.3,
+        "sss_strength": 0.04,
+        "porosity": 0.6,
+        "wear_amount": 0.6,
+        "hatch_scale": 0.3
+      },
+      "horn": {
+        "saturation": 0.9,
+        "specular": 0.4,
+        "sss_strength": 0.08,
+        "porosity": 0.3,
+        "wear_amount": 0.5,
+        "hatch_scale": 0.3
+      },
+      "eye": {
+        "saturation": 1.0,
+        "specular": 0.9,
+        "sss_strength": 0.0,
+        "porosity": 0.0,
+        "wear_amount": 0.0,
+        "hatch_scale": 0.3,
+        "blood_mask_scale": 0.0
+      }
+    },
+    "no_blood_tails": [
+      "beak"
+    ],
+    "class_of": {
+      "fur": "fur",
+      "belly": "fur",
+      "feather": "feather",
+      "dark": "feather",
+      "wing": "feather",
+      "nose": "horn",
+      "beak": "horn",
+      "leg": "horn",
+      "comb": "horn",
+      "eye": "eye",
+      "eye_white": "eye",
+      "pupil": "eye"
+    }
   }
 }

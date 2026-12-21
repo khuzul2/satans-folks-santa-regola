@@ -1,0 +1,80 @@
+{
+  "clips": {
+    "Thrall_Attack": {
+      "hit": [
+        0.62,
+        0.9
+      ],
+      "key_times": [
+        0.0,
+        0.45,
+        0.7,
+        0.95,
+        1.6
+      ],
+      "length": 1.6,
+      "loop": false
+    },
+    "Thrall_Death": {
+      "key_times": [
+        0.0,
+        0.5,
+        1.2,
+        1.8
+      ],
+      "length": 1.8,
+      "loop": false
+    },
+    "Thrall_Hit": {
+      "key_times": [
+        0.0,
+        0.14,
+        0.8
+      ],
+      "length": 0.8,
+      "loop": false
+    },
+    "Thrall_Idle": {
+      "key_times": [
+        0.0,
+        0.425,
+        0.85,
+        1.275,
+        1.7,
+        2.125,
+        2.55,
+        2.975,
+        3.4
+      ],
+      "length": 3.4,
+      "loop": true,
+      "steps": [
+        0.0,
+        1.7
+      ]
+    },
+    "Thrall_Walk": {
+      "key_times": [
+        0.0,
+        0.225,
+        0.45,
+        0.675,
+        0.9,
+        1.125,
+        1.35,
+        1.575,
+        1.8
+      ],
+      "length": 1.8,
+      "loop": true,
+      "steps": [
+        0.1,
+        1.0
+      ]
+    }
+  },
+  "file": "assets/forged/characters/clips/thrall_clips.glb",
+  "fps": 30,
+  "set": "thrall",
+  "skeleton_bones": 65
+}

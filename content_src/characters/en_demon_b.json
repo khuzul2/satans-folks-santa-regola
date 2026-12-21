@@ -1,0 +1,224 @@
+{
+  "id": "en_demon_b",
+  "role": "P3-E night-ambush body: a Demon, the ram. Squat and enormous, a paunch, arms like tree trunks, a vast head with great curling horns, an iron collar, charcoal hide split with orange fissures.",
+  "body": "male",
+  "seed": 61,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "armature_scale": 1.25,
+  "colours": {
+    "skin": "#352A25",
+    "tunic": "#2A201C",
+    "shirt": "#2A201C",
+    "sleeve": "#352A25",
+    "cuff": "#352A25",
+    "hose": "#352A25",
+    "wrap": "#352A25",
+    "shoes": "#241B17",
+    "hair": "#120C0B",
+    "belt": "#1A1410",
+    "buckle": "#2A2420",
+    "loin": "#1B1512",
+    "horn": "#3A2E24",
+    "claw": "#17120F",
+    "bone": "#8C7B62",
+    "iron": "#4A4744"
+  },
+  "tunic": {
+    "belt_z": 0.98,
+    "hem_z": 0.55,
+    "offset_m": 0.002,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.0,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.0,
+    "skirt_base_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.09,
+    "trunk_smooth": 1,
+    "skirt_key": "loin",
+    "skirt_cols": 22,
+    "skirt_rings": 3
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.0,
+    "brow": 1.0,
+    "sockets": 1.0,
+    "age": 0.6
+  },
+  "texture": {
+    "patches": 0,
+    "stains": 0.0,
+    "soot": 0.6,
+    "sweat": 0.0
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.07,
+      "upper_fwd_m": 0.035,
+      "hump_m": 0.03,
+      "head_pitch_deg": 8
+    },
+    "shoulder_high": {
+      "side": "both",
+      "raise_m": 0.03
+    },
+    "long_arm": {
+      "side": "both",
+      "extra_m": 0.09
+    },
+    "bulk": {
+      "torso": 1.17,
+      "arm": 1.22,
+      "neck": 1.3
+    },
+    "swellings": [
+      {
+        "centre": [
+          0.035,
+          -0.085,
+          0.165
+        ],
+        "radius": 0.028,
+        "push": 0.016
+      },
+      {
+        "centre": [
+          -0.035,
+          -0.085,
+          0.165
+        ],
+        "radius": 0.028,
+        "push": 0.016
+      },
+      {
+        "centre": [
+          0.0,
+          -0.09,
+          0.04
+        ],
+        "radius": 0.035,
+        "push": 0.02
+      },
+      {
+        "centre": [
+          0.06,
+          -0.07,
+          0.09
+        ],
+        "radius": 0.03,
+        "push": 0.012
+      },
+      {
+        "centre": [
+          -0.06,
+          -0.07,
+          0.09
+        ],
+        "radius": 0.03,
+        "push": 0.012
+      }
+    ]
+  },
+  "eyes": {
+    "glow": true,
+    "size_m": 0.024,
+    "gap_m": 0.04,
+    "slit": 0.4,
+    "recess_m": -0.006,
+    "colour": "#FF7A10"
+  },
+  "horns": {
+    "length": 0.34,
+    "base_r": 0.034,
+    "out_m": 0.14,
+    "back_m": 0.05,
+    "curl_m": 0.24
+  },
+  "claws": {
+    "length": 0.07,
+    "base_r": 0.008,
+    "per_hand": 3
+  },
+  "paint": {
+    "skin_mul": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "cracks": {
+      "colour": "#A24A12",
+      "amount": 0.9,
+      "scale": 8,
+      "width": 0.02,
+      "char": 0.8
+    },
+    "dirt": {
+      "colour": "#120C0A",
+      "amount": 0.5,
+      "up_to_z": 1.0
+    },
+    "hollows": {
+      "amount": 0.6
+    }
+  },
+  "shape": {
+    "shoulders": {
+      "width": 1.08,
+      "drop_m": 0.03
+    },
+    "digitigrade": {
+      "back_m": 0.05,
+      "heel_m": 0.03
+    },
+    "head_scale": 1.3,
+    "belly": {
+      "push_m": 0.13,
+      "z": 1.0
+    },
+    "arm_scale": 1.3
+  },
+  "pieces": [
+    {
+      "type": "band",
+      "key": "iron",
+      "z": 1.55,
+      "tilt_m": 0.0,
+      "w": 0.06,
+      "size": "s"
+    },
+    {
+      "type": "pauldron",
+      "key": "iron",
+      "side": "l",
+      "r": [
+        0.17,
+        0.14,
+        0.08
+      ],
+      "spike": true,
+      "spike_key": "iron",
+      "size": "m"
+    },
+    {
+      "type": "tusks",
+      "key": "iron"
+    }
+  ],
+  "tri_budget": 3950
+}

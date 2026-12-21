@@ -276,7 +276,7 @@ func _build_animator() -> void:
 		wanted.append(atk.clip)
 	if archetype.unarmed_attack != null:
 		wanted.append(archetype.unarmed_attack.clip)
-	animator = ActorAnimator.new(self, root, library, wanted)
+	animator = ActorAnimator.new(self, root, library, wanted, archetype.clip_library)
 
 
 func _mount_weapon() -> void:

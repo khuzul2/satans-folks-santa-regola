@@ -1,6 +1,6 @@
 {
   "id": "en_brigand",
-  "role": "P2-E night-ambush body: a Brigand, a man of the rival village. Oiled dark leather jerkin over faded indigo wool sleeves, indigo hood and cape, ochre scarf over nose and mouth, crossed belt with knife and pouch, grey-green hose, knee-high leather boots. Worn and muddy.",
+  "role": "P3-E night-ambush body: a Brigand of the rival village, the hooded raider. Indigo hood and a long dark cape, ochre scarf over the face, one leather pauldron, a crossed strap, a lit torch in the left hand, oiled leather jerkin, mud to the knees.",
   "body": "male",
   "seed": 71,
   "target_triangles": 2300,
@@ -21,7 +21,10 @@
     "scabbard": "#1C1712",
     "hood": "#3E4E64",
     "cape": "#2B3643",
-    "scarf": "#A8905A"
+    "scarf": "#A8905A",
+    "wood": "#3E2E1C",
+    "leather": "#3A2A1B",
+    "cloak": "#232C38"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -80,5 +83,45 @@
       "amount": 0.55,
       "up_to_z": 0.9
     }
-  }
+  },
+  "flame": true,
+  "pieces": [
+    {
+      "type": "cloak",
+      "key": "cloak",
+      "hem_z": 0.5,
+      "span_deg": 250,
+      "off_top": 0.035,
+      "off_hem": 0.14,
+      "rag": 0.07,
+      "size": "xl",
+      "seed": 3
+    },
+    {
+      "type": "pauldron",
+      "key": "leather",
+      "side": "l",
+      "r": [
+        0.14,
+        0.12,
+        0.065
+      ],
+      "size": "s"
+    },
+    {
+      "type": "band",
+      "key": "belt",
+      "z": 1.3,
+      "tilt_m": 0.3,
+      "w": 0.06,
+      "size": "s"
+    },
+    {
+      "type": "torch",
+      "key": "wood",
+      "side": "l",
+      "size": "s"
+    }
+  ],
+  "tri_budget": 3950
 }

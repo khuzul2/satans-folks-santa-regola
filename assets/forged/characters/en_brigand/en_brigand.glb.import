@@ -41,6 +41,11 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"mat_en_brigand_eyes": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/characters/mat_en_brigand_eyes.tres",
+"use_external/path": "res://assets/forged/materials/characters/mat_en_brigand_eyes.tres"
+},
 "mat_en_brigand_plain": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/forged/materials/characters/mat_en_brigand_skin.tres",

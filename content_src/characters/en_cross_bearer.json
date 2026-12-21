@@ -1,0 +1,151 @@
+{
+  "id": "en_cross_bearer",
+  "role": "P3-E new night enemy: a cross-bearer, a penitent under a huge rough-hewn cross lashed upright to the back, the foot dragging low, ropes crossing the bare chest, a black cowl.",
+  "body": "male",
+  "seed": 87,
+  "target_triangles": 2150,
+  "style": "tunic",
+  "colours": {
+    "skin": "#8A6E62",
+    "tunic": "#8A6E62",
+    "shirt": "#8A6E62",
+    "sleeve": "#8A6E62",
+    "cuff": "#8A6E62",
+    "hose": "#3E382F",
+    "wrap": "#3E382F",
+    "shoes": "#8A6E62",
+    "hair": "#2A221C",
+    "belt": "#3A2C1A",
+    "buckle": "#3A2C1A",
+    "pouch": "#3A2C1A",
+    "cap": "#4A4338",
+    "hairshirt": "#2E2924",
+    "rope": "#6A5A3C",
+    "cord": "#5A4A30",
+    "handle": "#2E2218",
+    "wood": "#4A3824"
+  },
+  "tunic": {
+    "belt_z": 0.98,
+    "hem_z": 0.62,
+    "offset_m": 0.004,
+    "blouse_m": 0.0,
+    "sleeve_offset_m": 0.0,
+    "cuff_roll_m": 0.0,
+    "fold_m": 0.012,
+    "skirt_flare_m": 0.03,
+    "skirt_fold_m": 0.03,
+    "skirt_ragged_m": 0.12,
+    "trunk_smooth": 6,
+    "skirt_key": "hairshirt"
+  },
+  "legs": {
+    "shoe_top_z": 0.004,
+    "wrap_top_z": 0.0,
+    "toe_m": 0.0
+  },
+  "head": {
+    "type": "hair"
+  },
+  "belt": {
+    "pouch": false,
+    "scabbard": false
+  },
+  "apron": null,
+  "tabard": null,
+  "face": {
+    "stubble": 0.6,
+    "brow": 0.7,
+    "sockets": 0.7,
+    "age": 0.5
+  },
+  "texture": {
+    "patches": 3,
+    "stains": 0.6,
+    "soot": 0.25,
+    "sweat": 0.5
+  },
+  "slim": {
+    "torso_x": 0.84,
+    "torso_y": 0.9,
+    "arm": 0.8
+  },
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.12,
+      "upper_fwd_m": 0.09,
+      "hump_m": 0.0,
+      "head_pitch_deg": 10
+    }
+  },
+  "paint": {
+    "lashes": {
+      "count": 22
+    },
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.4,
+      "up_to_z": 0.7
+    }
+  },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "hairshirt",
+      "peak_m": 0.05,
+      "lean_m": 0.0,
+      "open_deg": 90,
+      "fall_m": 0.2,
+      "size": "l"
+    },
+    {
+      "type": "cross",
+      "key": "wood",
+      "foot": [
+        0.0,
+        0.4,
+        0.03
+      ],
+      "top": [
+        0.0,
+        0.17,
+        2.45
+      ],
+      "arm_t": 0.8,
+      "arm_half": 0.58,
+      "w": 0.12,
+      "d": 0.08,
+      "across": [
+        1,
+        0,
+        0
+      ],
+      "lash_key": "cord",
+      "bone": "spine_02",
+      "size": "m"
+    },
+    {
+      "type": "band",
+      "key": "rope",
+      "z": 1.32,
+      "tilt_m": 0.32,
+      "w": 0.05,
+      "size": "s"
+    },
+    {
+      "type": "band",
+      "key": "rope",
+      "z": 1.32,
+      "tilt_m": -0.32,
+      "w": 0.05,
+      "size": "s"
+    },
+    {
+      "type": "rope",
+      "key": "rope",
+      "z": 1.0,
+      "size": "s"
+    }
+  ],
+  "tri_budget": 3950
+}

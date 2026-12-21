@@ -10,6 +10,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND }
 @export var models: Array[PackedScene] = []           # bodies to pick from by seed
 @export var model_candidates: Array[String] = []      # res:// paths of forged bodies tried first; the ones that exist replace `models` (the forge delivers them later)
 @export var clips: Dictionary[StringName, StringName] = {}   # logical name -> clip of the library
+@export var clip_library: String = ""                # res:// path of this creature's own clip set (tools/import/enemy_clip_libraries.gd); its clips are added to the humanoid library for this actor
 @export var attacks: Array[AttackDef] = []
 @export var hand_bone: StringName = &"hand_r"
 @export var hand_offset: Vector3 = Vector3.ZERO
