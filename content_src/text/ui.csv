@@ -89,9 +89,14 @@ WOUND_MINOR,Minor wound
 WOUND_MAJOR,Major wound
 WOUND_GRIEVOUS,Grievous wound
 WOUND_DEAD,Dead
-WOUND_FX_GLANCING,"A graze. It closes by itself while you stay out of the fight."
-WOUND_FX_MINOR,"Your breath comes slower. Blood drips behind you."
-WOUND_FX_MAJOR,"Weaker and slower: less stamina, shorter strides. A blood trail follows you."
-WOUND_FX_GRIEVOUS,"You cannot run and walk at half pace. You bleed out in %d s unless you bind it."
-WOUND_BIND,"Hold [%s] %d s: bind the wound, one point less"
-WOUND_BIND_GRIEVOUS,"Hold [%s] %d s: stop bleeding, to Major"
+WOUND_SEG_UNHURT,Unhurt
+WOUND_SEG_GLANCING,Glancing
+WOUND_SEG_MINOR,Minor
+WOUND_SEG_MAJOR,Major
+WOUND_SEG_GRIEVOUS,Grievous
+WOUND_FX_GLANCING,"A graze. It heals by itself if you stay out of the fight."
+WOUND_FX_MINOR,"Stamina comes back slower. Blood drips behind you."
+WOUND_FX_MAJOR,"Less stamina and a slower walk. A blood trail follows you."
+WOUND_FX_GRIEVOUS,"No running, half speed. You bleed out in %d s."
+WOUND_BIND,"Hold [%s] for %d s to bandage: one step better"
+WOUND_BIND_GRIEVOUS,"Hold [%s] for %d s to stop the bleeding: back to Major"

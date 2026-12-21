@@ -163,8 +163,15 @@ func test_axe_edge_leads_every_move_of_the_axe() -> void:
 		_p.stamina.value = _p.tuning.stamina_max
 		if heavy:
 			await _frames(60)
+		var before: StringName = _p.combat.move.id if _p.combat.move != null else &"none"
 		_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk))
 		await _frames(1)
+		if k > 0 and not heavy:                      # P3-N: the slow recovery of the axe opens the chain later: the press waits in the buffer for its move
+			for w: int in range(90):
+				if _p.combat.move != null and _p.combat.move.id != before and _p.combat.phase != PlayerCombat.Phase.NONE:
+					break
+				_p.feed(PlayerCommand.make(Vector2.ZERO, none, none))
+				await _frames(1)
 		var id: StringName = _p.combat.move.id if _p.combat.move != null else &"none"
 		var prev: Vector3 = rig.anchor.global_transform * head_local
 		var lead_sum: float = 0.0

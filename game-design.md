@@ -292,6 +292,8 @@ Weapons never degrade or break, and steel needs no upkeep (C16). There is no gun
 | `shd_buckler` | Wooden buckler | 1 | – | – | – | Parry-bash | Houses |
 | `shd_heater` | Heater shield | 3 | – | – | – | Blocks bolts | Barracks |
 
+**Weapon feel** (P3-N; the damage values above are unchanged): the knife is the quickest (0.2 s a blow, near-zero hit-stop, small tight cuts), the sword flows (diagonal cuts and a thrust, a 3-frame stop), the handaxe chops short and overhand and bites (a 5-frame stop, the blade dragged free, a slow recovery), the club sweeps wide and slams (a long recovery, the heaviest camera shake), the pitchfork jabs in a two-handed rhythm and pushes the target back. Arcs, tempo and stops live in `tools/player/build_combat_content.gd`.
+
 **Shields** ◆ have a guard value (buckler 60, heater 120) that regenerates out of combat. At 0 the shield is knocked aside for 8 s. Enemy shields shatter instead. Arrows, bolts and knives stick where they hit and can be pulled out again (70% survive).
 
 ### 8.6 Enemies
@@ -366,7 +368,7 @@ Nights bring **ambushes**: packs that come out of the dark and the mist for a sh
 
 | ID | Wave | Enemies ◆ | Tell | Where | From Shadow | Perk |
 |---|---|---|---|---|---:|---|
-| `wave_straw` | The Straw Men | 5–8 `en_straw_man` | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. Fire destroys one at a touch but sets the field alight. A severed piece keeps crawling |
+| `wave_straw` | The Straw Men | 5–8 `en_straw_man` | Crows burst from a field and flee; then straw men stand where there were none | Fields, the herbalist's garden, the woods by Questema's hut | 2 | They move only while unseen and freeze in the player's view. A held flame at under a metre sets one alight: it burns down in about 2.6 s and runs at the holder meanwhile (P3-N), and the field takes fire. A severed piece keeps crawling |
 | `wave_penitents` | The Penitents | 6–10 `en_penitent`, 1 `en_cross_bearer` | Whips and a chanted Miserere; a line of candles in the trees. They flail themselves, then notice the player and turn on them, screaming "Sinner!", "Repent!" | Roads to the church, the crossroads, village lanes | 3 | Below half health they hit harder and faster. More of them and wider notice with higher total sin and after a Cede. A raised relic makes the weak ones kneel 5 s; kill the cross-bearer and all kneel 10 s |
 | `wave_mob` | The Mob | 8–12 villagers (`en_villager`), 1 zealot | The church bell rung out of hours; the player's name shouted; torches gathering in the square | Inside the village | 1 | Caused, not rolled: Status below 0, an exposed trait, or evidence found against the player. Every kill is murder. Downing the zealot breaks the mob. Indoors, they search for 60 s. An awakened quiet cultist can hide the player; with the Lord's pact the watch disperses them |
 | `wave_revived` | The Revived | 6–10 `en_revived` | The church bell tolls on its own; spades and breaking earth | Rise in the graveyard and walk toward the player | 2 | Rise again unless beheaded, burned or salted (salt is sold by the baker). Sink into the earth at dawn. One that reaches its family's house stops at the door, and that house's mood darkens the next day |
