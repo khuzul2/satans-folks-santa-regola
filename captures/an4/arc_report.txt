@@ -1,0 +1,84 @@
+[ARC] knife_light_1 samples=15 windup=3 active=5 recover=7 active_path=0.45 chord=0.41 bow=0.074 bow_ratio=0.18 peak=14.03 m/s at 14 (phase RECOVER) active_peak=13.35 longest_flat_active_ms=17 max_jump=13.12 m/s at 5 (phase ACTIVE) entry3_speed=7.16 guard_peak=0.00 entry=n/a
+[STRIP] knife_light_1 max_tip_gap=0.024 m
+[STRIP] knife_light_1 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] knife_light_2 samples=15 windup=3 active=5 recover=7 active_path=0.91 chord=0.61 bow=0.175 bow_ratio=0.29 peak=17.79 m/s at 5 (phase ACTIVE) active_peak=17.79 longest_flat_active_ms=0 max_jump=13.27 m/s at 5 (phase ACTIVE) entry3_speed=14.93 guard_peak=13.35 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] knife_light_2 max_tip_gap=0.024 m
+[STRIP] knife_light_2 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] knife_light_3 samples=15 windup=3 active=4 recover=8 active_path=0.57 chord=0.47 bow=0.134 bow_ratio=0.28 peak=15.83 m/s at 3 (phase ACTIVE) active_peak=12.96 longest_flat_active_ms=0 max_jump=12.22 m/s at 0 (phase WINDUP) entry3_speed=12.46 guard_peak=17.79 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] knife_light_3 max_tip_gap=0.024 m
+[STRIP] knife_light_3 hits=0 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] knife_heavy samples=61 windup=34 active=9 recover=18 active_path=0.51 chord=0.46 bow=0.075 bow_ratio=0.16 peak=13.01 m/s at 43 (phase RECOVER) active_peak=10.65 longest_flat_active_ms=50 max_jump=12.37 m/s at 45 (phase RECOVER) entry3_speed=7.16 guard_peak=0.00 entry=n/a
+[STRIP] knife_heavy max_tip_gap=0.024 m
+[STRIP] knife_heavy hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] knife_chain#1 samples=18 windup=6 active=10 recover=2 active_path=1.75 chord=0.41 bow=0.233 bow_ratio=0.56 peak=20.23 m/s at 9 (phase WINDUP) active_peak=20.23 longest_flat_active_ms=17 max_jump=15.92 m/s at 10 (phase WINDUP) entry3_speed=7.16 guard_peak=0.00 entry=n/a
+[ARC] knife_chain#2 samples=9 windup=3 active=5 recover=1 active_path=0.91 chord=0.61 bow=0.175 bow_ratio=0.29 peak=17.79 m/s at 5 (phase ACTIVE) active_peak=17.79 longest_flat_active_ms=0 max_jump=13.27 m/s at 5 (phase ACTIVE) entry3_speed=14.93 guard_peak=20.23 entry=TRANSITION_POP(from the earlier blow's recover)
+[ARC] knife_chain#3 samples=15 windup=3 active=4 recover=8 active_path=0.57 chord=0.47 bow=0.134 bow_ratio=0.28 peak=15.83 m/s at 3 (phase ACTIVE) active_peak=12.96 longest_flat_active_ms=0 max_jump=12.22 m/s at 0 (phase WINDUP) entry3_speed=12.46 guard_peak=17.79 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] knife_chain max_tip_gap=0.024 m
+[STRIP] knife_chain hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] pitchfork_light_1 samples=35 windup=7 active=9 recover=19 active_path=1.08 chord=1.04 bow=0.084 bow_ratio=0.08 peak=41.50 m/s at 16 (phase RECOVER) active_peak=15.85 longest_flat_active_ms=17 max_jump=36.30 m/s at 16 (phase RECOVER) entry3_speed=3.64 guard_peak=0.00 entry=n/a
+[STRIP] pitchfork_light_1 max_tip_gap=0.024 m
+[STRIP] pitchfork_light_1 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] pitchfork_light_2 samples=34 windup=7 active=8 recover=19 active_path=0.98 chord=0.97 bow=0.038 bow_ratio=0.04 peak=42.07 m/s at 15 (phase RECOVER) active_peak=14.77 longest_flat_active_ms=17 max_jump=37.43 m/s at 15 (phase RECOVER) entry3_speed=1.17 guard_peak=41.50 entry=n/a
+[STRIP] pitchfork_light_2 max_tip_gap=0.024 m
+[STRIP] pitchfork_light_2 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] pitchfork_light_3 samples=40 windup=8 active=11 recover=21 active_path=1.22 chord=1.10 bow=0.095 bow_ratio=0.09 peak=43.87 m/s at 19 (phase RECOVER) active_peak=19.24 longest_flat_active_ms=67 max_jump=37.77 m/s at 19 (phase RECOVER) entry3_speed=2.03 guard_peak=42.07 entry=n/a
+[STRIP] pitchfork_light_3 max_tip_gap=0.024 m
+[STRIP] pitchfork_light_3 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] pitchfork_heavy samples=86 windup=39 active=24 recover=23 active_path=1.51 chord=1.24 bow=0.095 bow_ratio=0.08 peak=43.76 m/s at 63 (phase RECOVER) active_peak=13.51 longest_flat_active_ms=217 max_jump=38.67 m/s at 63 (phase RECOVER) entry3_speed=3.64 guard_peak=0.00 entry=n/a
+[STRIP] pitchfork_heavy max_tip_gap=0.024 m
+[STRIP] pitchfork_heavy hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] pitchfork_chain#1 samples=21 windup=7 active=9 recover=5 active_path=1.08 chord=1.04 bow=0.084 bow_ratio=0.08 peak=41.50 m/s at 16 (phase RECOVER) active_peak=15.85 longest_flat_active_ms=17 max_jump=36.30 m/s at 16 (phase RECOVER) entry3_speed=3.64 guard_peak=0.00 entry=n/a
+[ARC] pitchfork_chain#2 samples=20 windup=7 active=8 recover=5 active_path=0.98 chord=0.97 bow=0.038 bow_ratio=0.04 peak=42.07 m/s at 15 (phase RECOVER) active_peak=14.77 longest_flat_active_ms=17 max_jump=37.43 m/s at 15 (phase RECOVER) entry3_speed=1.17 guard_peak=41.50 entry=n/a
+[ARC] pitchfork_chain#3 samples=40 windup=8 active=11 recover=21 active_path=1.22 chord=1.10 bow=0.095 bow_ratio=0.09 peak=43.87 m/s at 19 (phase RECOVER) active_peak=19.24 longest_flat_active_ms=67 max_jump=37.77 m/s at 19 (phase RECOVER) entry3_speed=2.03 guard_peak=42.07 entry=n/a
+[STRIP] pitchfork_chain max_tip_gap=0.024 m
+[STRIP] pitchfork_chain hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] club_light_1 samples=50 windup=10 active=16 recover=24 active_path=1.66 chord=1.39 bow=0.349 bow_ratio=0.25 peak=15.02 m/s at 11 (phase ACTIVE) active_peak=15.02 longest_flat_active_ms=100 max_jump=11.52 m/s at 19 (phase ACTIVE) entry3_speed=9.15 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[STRIP] club_light_1 max_tip_gap=0.024 m
+[STRIP] club_light_1 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] club_light_2 samples=51 windup=10 active=16 recover=25 active_path=1.75 chord=1.48 bow=0.364 bow_ratio=0.25 peak=34.22 m/s at 45 (phase RECOVER) active_peak=12.57 longest_flat_active_ms=100 max_jump=29.56 m/s at 45 (phase RECOVER) entry3_speed=3.89 guard_peak=1.80 entry=n/a
+[STRIP] club_light_2 max_tip_gap=0.024 m
+[STRIP] club_light_2 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] club_light_3 samples=58 windup=14 active=25 recover=19 active_path=1.91 chord=1.49 bow=0.401 bow_ratio=0.27 peak=24.15 m/s at 40 (phase RECOVER) active_peak=15.33 longest_flat_active_ms=250 max_jump=22.56 m/s at 41 (phase RECOVER) entry3_speed=17.79 guard_peak=4.38 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] club_light_3 max_tip_gap=0.024 m
+[STRIP] club_light_3 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] club_heavy samples=124 windup=54 active=28 recover=42 active_path=2.32 chord=1.58 bow=0.540 bow_ratio=0.34 peak=24.22 m/s at 83 (phase RECOVER) active_peak=12.06 longest_flat_active_ms=117 max_jump=23.27 m/s at 84 (phase RECOVER) entry3_speed=9.15 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[STRIP] club_heavy max_tip_gap=0.024 m
+[STRIP] club_heavy hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] club_chain#1 samples=41 windup=10 active=16 recover=15 active_path=1.66 chord=1.39 bow=0.349 bow_ratio=0.25 peak=15.02 m/s at 11 (phase ACTIVE) active_peak=15.02 longest_flat_active_ms=100 max_jump=11.52 m/s at 19 (phase ACTIVE) entry3_speed=9.15 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[ARC] club_chain#2 samples=41 windup=10 active=16 recover=15 active_path=1.75 chord=1.48 bow=0.364 bow_ratio=0.25 peak=12.57 m/s at 20 (phase ACTIVE) active_peak=12.57 longest_flat_active_ms=100 max_jump=12.40 m/s at 20 (phase ACTIVE) entry3_speed=3.88 guard_peak=1.80 entry=n/a
+[ARC] club_chain#3 samples=51 windup=14 active=25 recover=12 active_path=1.91 chord=1.49 bow=0.401 bow_ratio=0.27 peak=24.15 m/s at 40 (phase RECOVER) active_peak=15.33 longest_flat_active_ms=250 max_jump=22.56 m/s at 41 (phase RECOVER) entry3_speed=17.79 guard_peak=4.38 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] club_chain max_tip_gap=0.024 m
+[STRIP] club_chain hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] handaxe_light_1 samples=41 windup=8 active=27 recover=6 active_path=1.65 chord=1.34 bow=0.320 bow_ratio=0.24 peak=28.59 m/s at 36 (phase RECOVER) active_peak=18.00 longest_flat_active_ms=183 max_jump=28.18 m/s at 37 (phase RECOVER) entry3_speed=9.36 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[STRIP] handaxe_light_1 max_tip_gap=0.024 m
+[STRIP] handaxe_light_1 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] handaxe_light_2 samples=42 windup=8 active=31 recover=3 active_path=1.40 chord=1.13 bow=0.251 bow_ratio=0.22 peak=20.55 m/s at 40 (phase RECOVER) active_peak=14.86 longest_flat_active_ms=183 max_jump=19.08 m/s at 41 (phase RECOVER) entry3_speed=5.46 guard_peak=3.82 entry=n/a
+[STRIP] handaxe_light_2 max_tip_gap=0.024 m
+[STRIP] handaxe_light_2 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] handaxe_light_3 samples=45 windup=8 active=33 recover=4 active_path=1.65 chord=1.32 bow=0.318 bow_ratio=0.24 peak=25.04 m/s at 42 (phase RECOVER) active_peak=19.87 longest_flat_active_ms=217 max_jump=23.45 m/s at 43 (phase RECOVER) entry3_speed=8.37 guard_peak=3.29 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] handaxe_light_3 max_tip_gap=0.024 m
+[STRIP] handaxe_light_3 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] handaxe_heavy samples=92 windup=42 active=39 recover=11 active_path=1.42 chord=1.10 bow=0.251 bow_ratio=0.23 peak=15.65 m/s at 82 (phase RECOVER) active_peak=12.29 longest_flat_active_ms=250 max_jump=14.79 m/s at 83 (phase RECOVER) entry3_speed=9.36 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[STRIP] handaxe_heavy max_tip_gap=0.024 m
+[STRIP] handaxe_heavy hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] handaxe_chain#1 samples=55 windup=8 active=27 recover=20 active_path=1.65 chord=1.34 bow=0.320 bow_ratio=0.24 peak=28.59 m/s at 36 (phase RECOVER) active_peak=18.00 longest_flat_active_ms=183 max_jump=28.18 m/s at 37 (phase RECOVER) entry3_speed=9.36 guard_peak=0.00 entry=REAL_ENTRY_POP(guard still)
+[ARC] handaxe_chain#2 samples=49 windup=8 active=31 recover=10 active_path=1.40 chord=1.13 bow=0.251 bow_ratio=0.22 peak=20.55 m/s at 40 (phase RECOVER) active_peak=14.85 longest_flat_active_ms=183 max_jump=19.08 m/s at 41 (phase RECOVER) entry3_speed=5.45 guard_peak=3.82 entry=n/a
+[STRIP] handaxe_chain max_tip_gap=0.024 m
+[STRIP] handaxe_chain hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] sword_light_1 samples=28 windup=7 active=14 recover=7 active_path=2.30 chord=1.88 bow=0.476 bow_ratio=0.25 peak=25.36 m/s at 27 (phase RECOVER) active_peak=21.17 longest_flat_active_ms=100 max_jump=19.41 m/s at 8 (phase ACTIVE) entry3_speed=7.79 guard_peak=0.00 entry=n/a
+[STRIP] sword_light_1 max_tip_gap=0.024 m
+[STRIP] sword_light_1 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] sword_light_2 samples=26 windup=5 active=11 recover=10 active_path=1.98 chord=1.51 bow=0.464 bow_ratio=0.31 peak=33.94 m/s at 2 (phase WINDUP) active_peak=17.05 longest_flat_active_ms=33 max_jump=28.42 m/s at 3 (phase WINDUP) entry3_speed=33.94 guard_peak=19.79 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] sword_light_2 max_tip_gap=0.024 m
+[STRIP] sword_light_2 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] sword_light_3 samples=29 windup=6 active=11 recover=12 active_path=1.30 chord=1.17 bow=0.145 bow_ratio=0.12 peak=42.72 m/s at 18 (phase RECOVER) active_peak=26.53 longest_flat_active_ms=67 max_jump=40.70 m/s at 19 (phase RECOVER) entry3_speed=11.30 guard_peak=20.32 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] sword_light_3 max_tip_gap=0.024 m
+[STRIP] sword_light_3 hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] sword_heavy samples=70 windup=35 active=23 recover=12 active_path=1.46 chord=1.23 bow=0.159 bow_ratio=0.13 peak=42.79 m/s at 59 (phase RECOVER) active_peak=13.65 longest_flat_active_ms=217 max_jump=41.04 m/s at 60 (phase RECOVER) entry3_speed=7.79 guard_peak=0.00 entry=n/a
+[STRIP] sword_heavy max_tip_gap=0.024 m
+[STRIP] sword_heavy hits=1 max_grip_gap=0.0000 m clamped_frames=0
+[ARC] sword_chain#1 samples=23 windup=7 active=14 recover=2 active_path=2.30 chord=1.88 bow=0.476 bow_ratio=0.25 peak=21.17 m/s at 10 (phase ACTIVE) active_peak=21.17 longest_flat_active_ms=100 max_jump=19.41 m/s at 8 (phase ACTIVE) entry3_speed=7.79 guard_peak=0.00 entry=n/a
+[ARC] sword_chain#2 samples=18 windup=5 active=11 recover=2 active_path=1.98 chord=1.51 bow=0.464 bow_ratio=0.31 peak=33.95 m/s at 2 (phase WINDUP) active_peak=17.05 longest_flat_active_ms=33 max_jump=28.43 m/s at 3 (phase WINDUP) entry3_speed=33.95 guard_peak=19.79 entry=TRANSITION_POP(from the earlier blow's recover)
+[ARC] sword_chain#3 samples=30 windup=6 active=11 recover=13 active_path=1.30 chord=1.17 bow=0.145 bow_ratio=0.12 peak=42.72 m/s at 18 (phase RECOVER) active_peak=26.53 longest_flat_active_ms=67 max_jump=40.70 m/s at 19 (phase RECOVER) entry3_speed=11.30 guard_peak=20.32 entry=TRANSITION_POP(from the earlier blow's recover)
+[STRIP] sword_chain max_tip_gap=0.024 m
+[STRIP] sword_chain hits=1 max_grip_gap=0.0000 m clamped_frames=0
