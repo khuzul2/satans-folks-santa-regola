@@ -2,49 +2,46 @@
   "ad_row": "Club",
   "bounds": {
     "max": [
-      0.1146,
-      0.5746,
-      0.1168
+      0.1004,
+      0.5781,
+      0.087
     ],
     "min": [
-      -0.1151,
-      -0.218,
-      -0.1095
+      -0.084,
+      -0.2185,
+      -0.1038
     ],
     "size": [
-      0.2297,
-      0.7926,
-      0.2263
+      0.1844,
+      0.7966,
+      0.1908
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 533104,
+  "builder": "held_sculpt.club",
+  "bytes": 60100,
   "file": "assets/forged/held/club.glb",
   "id": "club",
-  "kind": "library",
-  "length_error_pct": 0.33,
-  "length_m": 0.7926,
+  "kind": "made",
+  "length_error_pct": 0.84,
+  "length_m": 0.7966,
   "length_ok": true,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
+    "held_forged",
+    "held_leather",
     "held_rust",
     "held_timber"
   ],
-  "scale": 0.28,
-  "source": "quaternius-animated-knight/club",
-  "source_dims": [
-    0.8207,
-    0.8082,
-    2.8308
-  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.79,
   "tolerance_pct": 3.0,
-  "triangles": 456,
+  "triangles": 1400,
   "units": "metres, Y up, forward -Z (Godot)"
 }

@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scenes/props/held/held_flame.gd" id="2_flame"]
 
 [sub_resource type="BoxShape3D" id="Box"]
-size = Vector3(0.204, 0.3295, 0.204)
+size = Vector3(0.204, 0.33, 0.204)
 
 [node name="HandLantern" type="RigidBody3D"]
 collision_layer = 16
@@ -14,17 +14,17 @@ mass = 0.8
 [node name="Mesh" parent="." instance=ExtResource("1_mesh")]
 
 [node name="Shape" type="CollisionShape3D" parent="."]
-position = Vector3(0, -0.1041, 0)
+position = Vector3(0, -0.104, 0)
 shape = SubResource("Box")
 
 [node name="flame" type="Marker3D" parent="."]
-position = Vector3(0, -0.1244, -0)
+position = Vector3(0, -0.1244, 0)
 
 [node name="grip_main" type="Marker3D" parent="."]
-position = Vector3(0, 0, -0)
+position = Vector3(0, 0, 0)
 
 [node name="Light" type="OmniLight3D" parent="." groups=["lamp"]]
-position = Vector3(0, -0.1244, -0)
+position = Vector3(0, -0.1244, 0)
 light_color = Color(0.8509804, 0.5411765, 0.22745098, 1)
 light_energy = 1.0
 omni_range = 9.0

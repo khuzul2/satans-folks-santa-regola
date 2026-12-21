@@ -10,6 +10,9 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_timber": "mat_timber.tres", "held_rust": "mat_rust.tres",
 	"held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
+	# P3-I: the sculpted weapons' own materials (authored dark steel, forged iron, ash, leather, horn, tow): used as authored, see make_kit
+	"held_blade": "held/mat_held_blade.tres", "held_forged": "held/mat_held_forged.tres", "held_ash": "held/mat_held_ash.tres",
+	"held_leather": "held/mat_held_leather.tres", "held_horn": "held/mat_held_horn.tres", "held_tow": "held/mat_held_tow.tres",
 }
 const HELD_STEEL_GAIN: float = 0.9          # P3-G, see make_kit
 const HELD_STEEL_METAL_MULT: float = 0.9
@@ -327,6 +330,10 @@ static func make_kit(file: String, metallic_mult: float) -> Material:
 	var m: ShaderMaterial = (load(MAT_DIR + file) as ShaderMaterial).duplicate() as ShaderMaterial
 	var tint: Variant = m.get_shader_parameter(&"tint")
 	var steel: bool = file == "mat_iron.tres"
+	if file.begins_with("held/"):                      # P3-I: authored for the hand (tint, metal, roughness): only the object-space triplanar is set
+		m.set_shader_parameter(&"triplanar_object_space", true)
+		_kit_cache[key] = m
+		return m
 	if tint is Color:
 		var c: Color = tint
 		if steel:

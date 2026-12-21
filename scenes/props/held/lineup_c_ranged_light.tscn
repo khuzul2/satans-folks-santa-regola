@@ -11,17 +11,17 @@ size = Vector3(0.1, 0.03, 0.03)
 [node name="Lineup" type="Node3D"]
 
 [node name="Crossbow" parent="." instance=ExtResource("0_s")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.1831, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0.196, 0)
 freeze = true
 
 [node name="Bolt" parent="." instance=ExtResource("1_s")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.55, 0.0179, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.55, 0.0185, 0)
 freeze = true
 
 [node name="HandLantern" parent="." instance=ExtResource("2_s")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 0.2699, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 0.27, 0)
 freeze = true
 
 [node name="Torch" parent="." instance=ExtResource("3_s")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.65, 0.163, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.65, 0.1646, 0)
 freeze = true

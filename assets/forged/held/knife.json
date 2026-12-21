@@ -2,49 +2,45 @@
   "ad_row": "Knife",
   "bounds": {
     "max": [
-      0.0358,
-      0.2654,
-      0.0135
+      0.026,
+      0.265,
+      0.0176
     ],
     "min": [
-      -0.0368,
-      -0.0737,
-      -0.0135
+      -0.0329,
+      -0.0745,
+      -0.0176
     ],
     "size": [
-      0.0726,
-      0.3391,
-      0.027
+      0.0589,
+      0.3395,
+      0.0352
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 367004,
+  "builder": "held_sculpt.knife",
+  "bytes": 24848,
   "file": "assets/forged/held/knife.glb",
   "id": "knife",
-  "kind": "library",
-  "length_error_pct": -0.26,
-  "length_m": 0.3391,
+  "kind": "made",
+  "length_error_pct": -0.15,
+  "length_m": 0.3395,
   "length_ok": true,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
-    "held_iron",
+    "held_blade",
+    "held_pewter",
     "held_timber"
   ],
-  "scale": 0.13,
-  "source": "quaternius-medieval-weapons/dagger",
-  "source_dims": [
-    0.558,
-    0.2083,
-    2.6084
-  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.34,
   "tolerance_pct": 3.0,
-  "triangles": 726,
+  "triangles": 498,
   "units": "metres, Y up, forward -Z (Godot)"
 }

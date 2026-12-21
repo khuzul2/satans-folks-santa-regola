@@ -1,32 +1,9 @@
 {
   "id": "crossbow",
-  "kind": "library",
-  "source": "kaykit-adventurers/crossbow-2handed",
-  "scale": 0.6,
-  "target_length_m": 0.86,
+  "kind": "sculpt",
+  "builder": "crossbow",
+  "params": {},
   "ad_row": "Crossbow",
   "budget_triangles": 1600,
-  "axis": 1,
-  "grip_slice": {
-    "grip_main": 0.8,
-    "grip_off": 0.42
-  },
-  "classes": {
-    "palette": {
-      "128,128,128": "iron",
-      "128,128,160": "iron",
-      "96,128,128": "iron",
-      "128,160,160": "iron",
-      "160,160,160": "iron",
-      "160,64,64": "rust",
-      "192,96,64": "rust"
-    },
-    "default": "timber"
-  },
-  "rotate": [
-    [
-      "Z",
-      180
-    ]
-  ]
+  "target_length_m": 0.86
 }

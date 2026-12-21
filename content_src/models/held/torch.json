@@ -1,35 +1,9 @@
 {
   "id": "torch",
-  "kind": "library",
-  "source": "quaternius-fantasy-props-megakit/torch-metal",
-  "scale": 1.0,
-  "target_length_m": 0.65,
+  "kind": "sculpt",
+  "builder": "torch",
+  "params": {},
   "ad_row": "Torch",
   "budget_triangles": 1600,
-  "axis": 2,
-  "grip_slice": {
-    "grip_main": 0.25
-  },
-  "classes": {
-    "palette": {
-      "96,64,64": "rust",
-      "96,64,32": "timber",
-      "96,96,64": "rust"
-    },
-    "default": "iron"
-  },
-  "flame_mesh": {
-    "pos": [
-      0,
-      0,
-      0.37
-    ],
-    "radius": 0.04,
-    "height": 0.16,
-    "no_geometry": true
-  },
-  "drop_polys": {
-    "axis": 1,
-    "above": -0.175
-  }
+  "target_length_m": 0.65
 }

@@ -2,50 +2,46 @@
   "ad_row": "Bolt",
   "bounds": {
     "max": [
-      0.0293,
-      0.0339,
-      0.1806
+      0.0296,
+      0.034,
+      0.181
     ],
     "min": [
-      -0.0293,
-      -0.0169,
+      -0.0296,
+      -0.0175,
       -0.1936
     ],
     "size": [
-      0.0586,
-      0.0508,
-      0.3742
+      0.0592,
+      0.0515,
+      0.3746
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 603016,
+  "builder": "held_sculpt.bolt",
+  "bytes": 16924,
   "file": "assets/forged/held/bolt.glb",
   "id": "bolt",
-  "kind": "library",
-  "length_error_pct": 1.16,
-  "length_m": 0.3743,
+  "kind": "made",
+  "length_error_pct": 1.24,
+  "length_m": 0.3746,
   "length_ok": true,
   "markers": {
     "grip_main": [
       0.0,
       0.0,
-      -0.0
+      0.0
     ]
   },
   "materials": [
-    "held_cloth",
-    "held_iron",
-    "held_timber"
+    "held_ash",
+    "held_forged",
+    "held_horn",
+    "held_leather"
   ],
-  "scale": 0.5,
-  "source": "kaykit-adventurers/arrow-crossbow",
-  "source_dims": [
-    0.1173,
-    0.7485,
-    0.1016
-  ],
+  "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.37,
   "tolerance_pct": 3.0,
-  "triangles": 52,
+  "triangles": 228,
   "units": "metres, Y up, forward -Z (Godot)"
 }

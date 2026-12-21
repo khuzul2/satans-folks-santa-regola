@@ -16,7 +16,11 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 ## glTF material name of the forged mesh -> the shared kit material it takes (iron cage, pewter cap, wax).
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
+	"held_forged": "held/mat_held_forged.tres",      # P3-I: the iron cage of the sculpted lantern, blackened
+	"held_timber": "mat_timber.tres", "held_tow": "held/mat_held_tow.tres",     # P3-I: the stave and the pitch-soaked head of the sculpted torch
 }
+const PANE_GLOW: float = 0.55       # the horn panes glow at this share of the flame's emission (P3-I)
+const PANE_LAYER: int = 1 << 16     # the horn panes sit on a layer the flame and the fill do not light (the flame is 4 cm behind them): they show their own glow
 const SWAY_FOLLOW: float = 6.0
 const BAIL_RADIUS: float = 0.026    # metres, viewmodel scale: the ring the hand holds
 const BAIL_TUBE: float = 0.0042
@@ -70,7 +74,7 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	light.shadow_opacity = 1.0
 	light.layers = 1
 	flame = light
-	light.light_cull_mask = 0xFFFFF & ~FpArms.LAYER_MASK
+	light.light_cull_mask = 0xFFFFF & ~FpArms.LAYER_MASK & ~PANE_LAYER
 	fill = OmniLight3D.new()
 	fill.name = "HandFill"
 	fill.light_cull_mask = FpArms.LAYER_MASK
@@ -97,7 +101,7 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 func _on_arms_layer(node: Node) -> void:
 	var gi: GeometryInstance3D = node as GeometryInstance3D
 	if gi != null:
-		gi.layers = FpArms.LAYER_MASK
+		gi.layers = PANE_LAYER if gi.name == "Panes" else FpArms.LAYER_MASK
 	for c: Node in node.get_children():
 		_on_arms_layer(c)
 
@@ -134,6 +138,8 @@ func _dress(node: Node) -> void:
 					mi.set_surface_override_material(s, _kit(MATERIALS[key]))
 				elif key == "held_flame":
 					mi.set_surface_override_material(s, _glow_material())
+				elif key == "held_pane":
+					mi.set_surface_override_material(s, _glow_material(PANE_GLOW))
 	for c: Node in node.get_children():
 		_dress(c)
 
@@ -148,11 +154,14 @@ func _kit(file: String) -> Material:
 
 
 ## Horn/glass and flame: amber emission, no more than lantern_glow_energy so the bloom never clips it.
-func _glow_material() -> Material:
+func _glow_material(share: float = 1.0) -> Material:
 	var m: ShaderMaterial = (load(MAT_DIR + "mat_ember.tres") as ShaderMaterial).duplicate() as ShaderMaterial
-	m.set_shader_parameter(&"tint", Color(0.55, 0.32, 0.12))
+	m.set_shader_parameter(&"tint", Color(0.55, 0.32, 0.12) if share >= 1.0 else Color(0.03, 0.017, 0.006))   # a pane is lit by the flame 4 cm away: almost no albedo, the amber is its own
+	if share < 1.0:
+		m.set_shader_parameter(&"specular", 0.0)
+		m.set_shader_parameter(&"roughness", 1.0)
 	m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
-	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy)
+	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy * share)
 	return m
 
 
