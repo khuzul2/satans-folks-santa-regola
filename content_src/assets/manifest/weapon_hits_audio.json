@@ -1,0 +1,345 @@
+{
+  "role": "gameplay",
+  "entries": [
+    {
+      "id": "weapons_hit_knife_1",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A knife into a body: a quick wet slice and a tick",
+      "recipe": {
+        "cue": "cue_hit_knife",
+        "variant": 1,
+        "seed": 1372752973,
+        "target_momentary_lufs": -19.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_knife_1.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_knife_2",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A knife into a body: a quick wet slice and a tick",
+      "recipe": {
+        "cue": "cue_hit_knife",
+        "variant": 2,
+        "seed": 651541723,
+        "target_momentary_lufs": -19.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_knife_2.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_knife_3",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A knife into a body: a quick wet slice and a tick",
+      "recipe": {
+        "cue": "cue_hit_knife",
+        "variant": 3,
+        "seed": 1071443297,
+        "target_momentary_lufs": -19.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_knife_3.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_knife_4",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A knife into a body: a quick wet slice and a tick",
+      "recipe": {
+        "cue": "cue_hit_knife",
+        "variant": 4,
+        "seed": 1222368759,
+        "target_momentary_lufs": -19.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_knife_4.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_club_1",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A club into a body: a long low thud with bone under it",
+      "recipe": {
+        "cue": "cue_hit_club",
+        "variant": 1,
+        "seed": 254622891,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_club_1.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_club_2",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A club into a body: a long low thud with bone under it",
+      "recipe": {
+        "cue": "cue_hit_club",
+        "variant": 2,
+        "seed": 2016021565,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_club_2.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_club_3",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A club into a body: a long low thud with bone under it",
+      "recipe": {
+        "cue": "cue_hit_club",
+        "variant": 3,
+        "seed": 1629707655,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_club_3.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_club_4",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A club into a body: a long low thud with bone under it",
+      "recipe": {
+        "cue": "cue_hit_club",
+        "variant": 4,
+        "seed": 371485969,
+        "target_momentary_lufs": -15.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_club_4.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_axe_1",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A handaxe into a body: the bite, a hollow thunk and a creak as it is pulled free",
+      "recipe": {
+        "cue": "cue_hit_axe",
+        "variant": 1,
+        "seed": 1408099130,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_axe_1.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_axe_2",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A handaxe into a body: the bite, a hollow thunk and a creak as it is pulled free",
+      "recipe": {
+        "cue": "cue_hit_axe",
+        "variant": 2,
+        "seed": 619369388,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_axe_2.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_axe_3",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A handaxe into a body: the bite, a hollow thunk and a creak as it is pulled free",
+      "recipe": {
+        "cue": "cue_hit_axe",
+        "variant": 3,
+        "seed": 1038320150,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_axe_3.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_axe_4",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A handaxe into a body: the bite, a hollow thunk and a creak as it is pulled free",
+      "recipe": {
+        "cue": "cue_hit_axe",
+        "variant": 4,
+        "seed": 1256501888,
+        "target_momentary_lufs": -16.5,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_axe_4.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_sword_1",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A sword into a body: a clean cut and a thin steel ring",
+      "recipe": {
+        "cue": "cue_hit_sword",
+        "variant": 1,
+        "seed": 1891848936,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_sword_1.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_sword_2",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A sword into a body: a clean cut and a thin steel ring",
+      "recipe": {
+        "cue": "cue_hit_sword",
+        "variant": 2,
+        "seed": 130310782,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_sword_2.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_sword_3",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A sword into a body: a clean cut and a thin steel ring",
+      "recipe": {
+        "cue": "cue_hit_sword",
+        "variant": 3,
+        "seed": 516764612,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_sword_3.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_sword_4",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A sword into a body: a clean cut and a thin steel ring",
+      "recipe": {
+        "cue": "cue_hit_sword",
+        "variant": 4,
+        "seed": 1774846802,
+        "target_momentary_lufs": -18.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_sword_4.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_pole_1",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A pitchfork into a body: haft thump, tines punching in, a wooden rattle",
+      "recipe": {
+        "cue": "cue_hit_pole",
+        "variant": 1,
+        "seed": 1704016094,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_pole_1.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_pole_2",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A pitchfork into a body: haft thump, tines punching in, a wooden rattle",
+      "recipe": {
+        "cue": "cue_hit_pole",
+        "variant": 2,
+        "seed": 311822408,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_pole_2.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_pole_3",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A pitchfork into a body: haft thump, tines punching in, a wooden rattle",
+      "recipe": {
+        "cue": "cue_hit_pole",
+        "variant": 3,
+        "seed": 194992626,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_pole_3.ogg"
+      ]
+    },
+    {
+      "id": "weapons_hit_pole_4",
+      "source": "made",
+      "script": "tools/audio/make_weapon_hits.py",
+      "purpose": "A pitchfork into a body: haft thump, tines punching in, a wooden rattle",
+      "recipe": {
+        "cue": "cue_hit_pole",
+        "variant": 4,
+        "seed": 2090363236,
+        "target_momentary_lufs": -17.0,
+        "peak_ceiling_dbfs": -6.0,
+        "encode": "libvorbis q6, 48 kHz mono"
+      },
+      "files": [
+        "assets/audio/weapons/hit_pole_4.ogg"
+      ]
+    }
+  ]
+}

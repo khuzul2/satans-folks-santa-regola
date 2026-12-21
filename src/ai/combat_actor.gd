@@ -92,6 +92,8 @@ var eyes: EyePair                          # the shades' glowing eyes, only when
 var _eyes_on: bool = true
 var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
+var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
+var _bleed_dps: float = 0.0
 var _burned: bool = false                  # fire touched it: it does not get up again
 var _rise_total_s: float = 0.0
 var _rise_sinks: bool = false
@@ -429,6 +431,22 @@ func apply_knockback(dir: Vector3, metres: float) -> void:
 		apply_stagger(rules.stagger_duration_s * 0.5)
 
 
+## A cut that bleeds (MeleeProfile.bleeds): `dps` for `seconds`; a new cut restarts the clock.
+func apply_bleed(dps: float, seconds: float) -> void:
+	if body == Body.DEAD or archetype == null or archetype.immortal or dps <= 0.0:
+		return
+	_bleed_dps = dps
+	bleed_left_s = seconds
+
+
+func _tick_bleed(delta: float) -> void:
+	bleed_left_s = maxf(bleed_left_s - delta, 0.0)
+	health -= _bleed_dps * delta
+	if health <= 0.0 and body != Body.DEAD:
+		bleed_left_s = 0.0
+		die(null)
+
+
 ## Standing in fire (FireArea): `damage` per second for `dt`; no hit zones, no poise.
 func apply_fire(damage: float, dt: float) -> void:
 	if body == Body.DEAD or archetype.immortal:
@@ -567,6 +585,10 @@ func _physics_process(delta: float) -> void:
 		return
 	last_hit_age_s += delta
 	_pain_left_s = maxf(_pain_left_s - delta, 0.0)
+	if bleed_left_s > 0.0:
+		_tick_bleed(delta)
+		if body == Body.DEAD:
+			return
 	block_age_s += delta
 	poise = CombatRules.poise_regen(poise, poise_max, delta, rules)
 	if guard_broken_left_s > 0.0:

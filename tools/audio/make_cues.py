@@ -8,6 +8,7 @@ import sys
 
 import common as C
 import make_ambush
+import make_weapon_hits
 import make_combat
 
 OUT = C.ROOT / "content" / "audio"
@@ -72,6 +73,8 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     **make_combat.cue_table(),
     # --- night ambushes (P2-D): table and files from make_ambush.py
     **make_ambush.cue_table(),
+    # --- each melee weapon's own sound on a body (P3-D): table and files from make_weapon_hits.py
+    **make_weapon_hits.cue_table(),
 }
 
 

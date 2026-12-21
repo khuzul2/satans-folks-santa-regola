@@ -59,6 +59,7 @@ var _press_age: float = 0.0
 var _chain_queued: int = 0           # attack presses made during a swing wait for the chain window (combo buffer, at most two)
 var _hold_age: float = 0.0
 var _recover_t: float = 0.0
+var _drag_left: float = 0.0          # P3-D: the blade is being pulled free of a body: the move runs slowly for this long (MeleeProfile.drag_s)
 var _since_end: float = 99.0
 var _hit_targets: Dictionary[int, bool] = {}
 var _fodder_hits: int = 0            # fodder (8.8) struck by this swing: 2 to a light chain, 3 with the arming sword
@@ -227,6 +228,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	t_move = 0.0
 	hits_this_move = 0
 	hit_stop_left = 0.0
+	_drag_left = 0.0
 	_hit_targets.clear()
 	_fodder_hits = 0
 	_single_hits = 0
@@ -253,6 +255,8 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
 	_push_cue(CombatCues.swing(weapon, true))
+	if profile.windup_kick_heavy != Vector3.ZERO:
+		kick.impulse(profile.windup_kick_heavy, 1.0)
 
 
 func is_busy() -> bool:
@@ -285,9 +289,13 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 		hit_stop_left -= delta
 		_apply_pose(delta, cmd)           # frozen: the same pose, layers still run
 		return PlayerFsm.NO_CHANGE
+	var dt: float = delta                 # the move's own clock: slowed while the blade is pulled free of a body
+	if _drag_left > 0.0:
+		_drag_left = maxf(_drag_left - delta, 0.0)
+		dt = delta * profile.drag_rate
 	match phase:
 		Phase.WINDUP:
-			t_move += delta
+			t_move += dt
 			if t_move >= move.windup_s:
 				t_move = move.windup_s
 				if attack_held and move.kind == Enums.MoveKind.LIGHT and _press_age < feel.heavy_hold_s:
@@ -305,15 +313,15 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				_escalate_to_heavy(cmd.move)
 				phase = Phase.WINDUP
 		Phase.ACTIVE:
-			t_move += delta
+			t_move += dt
 			_blend_t = 1.0
 			if t_move >= move.windup_s + move.active_s:
 				t_move = move.windup_s + move.active_s
 				phase = Phase.RECOVER
 				_recover_t = 0.0
 		Phase.RECOVER:
-			t_move += delta
-			_recover_t += delta
+			t_move += dt
+			_recover_t += dt
 			if _recover_t >= move.recover_s * profile.chain_open_for(_move_idx) and (buffer.has(InputActions.ATTACK) or _chain_queued > 0) \
 					and not move.next_moves.is_empty() and player.stamina.can_spend() and arms_stagger_left <= 0.0:
 				buffer.consume(InputActions.ATTACK)
@@ -332,6 +340,33 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	if phase == Phase.ACTIVE:
 		_sweep()
 	return PlayerFsm.NO_CHANGE
+
+
+## Forward ground speed (m/s) of the lunge of the move in progress: the body covers MeleeProfile.lunge_m, fast at the start of the active
+## part and dying away over LUNGE_RECOVER_FRAC of the recovery. It stops at the first body struck and in the hit-stop.
+const LUNGE_RECOVER_FRAC: float = 0.4
+
+func lunge_speed() -> float:
+	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0:
+		return 0.0
+	var m: float = profile.lunge_for(_move_idx)
+	if m <= 0.0:
+		return 0.0
+	var eye: Vector3 = player.camera.global_position
+	var ahead: Vector3 = -player.global_transform.basis.z
+	var wall: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, eye + ahead * profile.lunge_wall_clear_m, Layers.WORLD | Layers.DOOR)
+	if not player.get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
+		return 0.0
+	var span: float = move.active_s + move.recover_s * LUNGE_RECOVER_FRAC
+	var e: float = t_move - move.windup_s
+	if e < 0.0 or e >= span:
+		return 0.0
+	return 2.0 * m / span * (1.0 - e / span)
+
+
+## Walking speed factor while swinging: the global factor times the weapon's.
+func move_factor() -> float:
+	return feel.attack_move_factor * profile.move_mult
 
 
 func _enter_active() -> void:
@@ -628,11 +663,13 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var state: DefenderState = recv.call(&"defender_state")
 	var result: HitResult = CombatRules.resolve(info, state, rules)
 	var struck_with: MoveDef = move                  # a parry staggers the player at once, which ends the move
+	var heavy: bool = struck_with.kind == Enums.MoveKind.HEAVY
+	var weight: float = blow_weight(result.damage_dealt)
+	if result.outcome == Enums.HitOutcome.HIT and result.stagger_s > 0.0:
+		result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)   # before the blow lands: the target takes it
 	recv.call(&"apply_hit", info, result)
 	hits_this_move += 1
 	last_hit_at_s = _press_age
-	var heavy: bool = struck_with.kind == Enums.MoveKind.HEAVY
-	var weight: float = blow_weight(result.damage_dealt)
 	match result.outcome:
 		Enums.HitOutcome.PARRIED:
 			# The receiver rang the parry (one owner of the cue); the blow bounces off and the arm is thrown back.
@@ -649,25 +686,27 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 		_:
 			# The weight of the blow (what it really took off) sets the freeze, the camera kick, the recoil, the layered thud and how long
 			# a staggered target stays down: a knife prick is a tick, a club on the head is felt in the wrists.
-			var stop: float = minf(struck_with.hit_stop_s * weight, feel.hit_stop_max_s)
+			var stop: float = minf(struck_with.hit_stop_s * weight * profile.hit_stop_mult, feel.hit_stop_max_s)
 			if heavy:
 				stop *= feel.hit_stop_heavy_mult
 			hit_stop_left = maxf(hit_stop_left, minf(stop, feel.hit_stop_max_s))
-			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac * weight)
+			kick.impulse(struck_with.camera_kick, feel.kick_hit_frac * weight * profile.shake_mult)
 			rig.recoil((1.6 if heavy else 1.0) * weight)
+			_drag_left = profile.drag_s
 			var cue_surface: StringName = surface
 			if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
 				cue_surface = &"bone"
-			_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
-			if weight >= feel.heavy_layer_weight and (surface == &"flesh" or surface == &"bone"):
+			var fleshy: bool = surface == &"flesh" or surface == &"bone"
+			if fleshy and profile.hit_cue != &"":
+				_push_cue(profile.hit_cue, c.point)              # the weapon's own voice on a body
+				if cue_surface == &"bone":
+					_push_cue(&"hit_bone", c.point)
+			else:
+				_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
+			if weight >= feel.heavy_layer_weight and fleshy:
 				_push_cue(&"hit_bone" if (weapon.tags & Enums.TAG_BLUNT) != 0 else &"hit_flesh_blunt", c.point)
-			if result.stagger_s > 0.0:
-				result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)
-			var push: float = profile.knockback_heavy_m if heavy else profile.knockback_light_m
-			if push > 0.0 and not result.killed and recv.has_method(&"apply_knockback"):
-				var flat: Vector3 = Vector3(direction.x, 0.0, direction.z)
-				if flat.length() > 0.001:
-					recv.call(&"apply_knockback", flat.normalized(), push)
+			if not result.killed:
+				_react(recv, direction, heavy, result)
 	Audio.combat_ping()
 	_bleed(c, direction, result, recv, surface)
 	Bus.noise_made.emit(c.point, feel.hit_noise_radius, &"player")
@@ -675,11 +714,28 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	hit_landed.emit(info, result, c.point)
 
 
+## What the body does when a blow does not kill it: the weapon's own flinch, the knock-back (or the pull of a hook), the fall.
+func _react(recv: Node, direction: Vector3, heavy: bool, result: HitResult) -> void:
+	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z)
+	var flinch: float = profile.flinch_heavy_s if heavy else profile.flinch_light_s
+	if flinch > 0.0 and result.stagger_s < flinch and recv.has_method(&"apply_stagger"):
+		recv.call(&"apply_stagger", flinch, result.part == Enums.BodyPart.HEAD)
+	var push: float = profile.knockback_heavy_m if heavy else profile.knockback_light_m
+	if push != 0.0 and recv.has_method(&"apply_knockback") and flat.length() > 0.001:
+		recv.call(&"apply_knockback", flat.normalized(), push)
+	if heavy and profile.knockdown_heavy and recv.has_method(&"knock_down") and flat.length() > 0.001:
+		recv.call(&"knock_down", flat.normalized())
+	if profile.bleeds and recv.has_method(&"apply_bleed") and result.damage_dealt > 0.0:
+		recv.call(&"apply_bleed", rules.bleed_damage_per_s, rules.bleed_duration_s)
+
+
 ## Fodder this swing may still strike in all: the weapon's number from ambush_tuning.tres, one more for a heavy.
 func _fodder_cap() -> int:
 	if _ambush == null or weapon == null or move == null:
 		return 1
-	return _ambush.cleave_for(weapon.id, move.kind == Enums.MoveKind.HEAVY)
+	var heavy: bool = move.kind == Enums.MoveKind.HEAVY
+	var own: int = profile.cleave_heavy if heavy else profile.cleave_light
+	return own if own >= 0 else _ambush.cleave_for(weapon.id, heavy)
 
 
 ## Blood on a flesh blow: spray from the wound, a stain on the held weapon (rain and the basin wash it off).
@@ -687,7 +743,7 @@ func _bleed(c: WeaponSweep.Contact, direction: Vector3, result: HitResult, recv:
 	if (surface != &"flesh" and surface != &"bone") or result.outcome != Enums.HitOutcome.HIT:
 		return
 	var child: bool = recv.has_method(&"is_child") and recv.call(&"is_child") == true
-	var severity: float = clampf(result.damage_dealt / feel.blood_damage_full, feel.blood_severity_min, 1.0)
+	var severity: float = clampf(result.damage_dealt / feel.blood_damage_full * profile.blood_mult, feel.blood_severity_min, 1.0)
 	var kind: BloodFx.Kind = BloodFx.Kind.BLUNT if (weapon.tags & Enums.TAG_BLUNT) != 0 \
 			else (BloodFx.Kind.PIERCE if (weapon.tags & Enums.TAG_PIERCE) != 0 and (weapon.tags & Enums.TAG_SLASH) == 0 else BloodFx.Kind.SLASH)
 	BloodFx.spawn_hit(c.point, direction, severity, kind, child)
