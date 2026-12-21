@@ -2,6 +2,11 @@ extends Node
 ## Developer survey: for an archetype (env SV_ARCH, default arch_watchman) every clip of its library, measured at the held weapon's tip:
 ## peak speed, the biggest one-tick speed jump (a pop) and the reach. Filter with SV_PREFIX (comma separated clip name starts).
 
+func _env(name: String, fallback: String) -> String:
+	var v: String = OS.get_environment(name)
+	return v if v != "" else fallback
+
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -9,11 +14,16 @@ func _ready() -> void:
 func _run() -> void:
 	var rules: MotionRules = load("res://content/moves/motion_rules.tres") as MotionRules
 	var lint: MotionLint = MotionLint.new(rules, load("res://content/moves/combat_feel.tres") as CombatFeel)
-	var arch: ArchetypeDef = load("res://content/actors/%s.tres" % OS.get_environment("SV_ARCH")) as ArchetypeDef
+	var arch: ArchetypeDef = load("res://content/actors/%s.tres" % _env("SV_ARCH", "arch_watchman")) as ArchetypeDef
 	var prefixes: PackedStringArray = OS.get_environment("SV_PREFIX").split(",", false)
-	var root: Node = (load("res://assets/forged/characters/en_watchman/en_watchman.glb") as PackedScene).instantiate()
+	var packed: PackedScene = lint.body_scene(arch)
+	if packed == null:
+		print("[SV] %s has no body" % arch.id)
+		get_tree().quit()
+		return
+	var root: Node = packed.instantiate()
 	var skeleton: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	var lib: AnimationLibrary = lint._library_of(arch, root)
+	var lib: AnimationLibrary = lint.library_of(arch, root)
 	var bone: int = skeleton.find_bone(arch.hand_bone)
 	var tip: Vector3 = WeaponTip.of(arch)
 	for c: StringName in lib.get_animation_list():

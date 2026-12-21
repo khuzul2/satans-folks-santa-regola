@@ -256,7 +256,7 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 				out.append(finding("attack_peak", id, "%s clip %s: the %s tip is fastest at %.2f s of clip, the active window is %.2f to %.2f s: the blow peaks %s the window" % [id, atk.clip, arch.hand_bone, _last_peak, _last_hit, _last_end, "before" if _last_peak < _last_hit else "after"]))
 			var windup_mps: float = prof.played_windup_peak(_last_long, _last_long_end)
 			if windup_mps > _last_peak_mps * rules.enemy_blow_over_windup:
-				out.append(finding("attack_peak", id, "%s clip %s: the tip moves faster in the windup as played (%.1f m/s) than in the blow (%.1f m/s): the fastest part is before the active window" % [id, atk.clip, windup_mps, _last_peak_mps]))
+				out.append(finding("attack_windup_peak", id, "%s clip %s: the tip moves faster in the windup as played (%.1f m/s) than in the blow (%.1f m/s): the fastest part is before the active window" % [id, atk.clip, windup_mps, _last_peak_mps]))
 			if _last_peak_mps < rules.enemy_peak_speed_min_mps - EPS:
 				out.append(finding("attack_peak_speed", id, "%s clip %s: the %s tip peaks at %.1f m/s (needs %.1f m/s): a weak strike" % [id, atk.clip, arch.hand_bone, _last_peak_mps, rules.enemy_peak_speed_min_mps]))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
@@ -267,6 +267,26 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 ## How far (m, model space) the hand bone gets from its farthest earlier position between the start of the clip and its hit start;
 ## -1 when it cannot be measured (no body, no such bone, no clip).
 func hand_travel(arch: ArchetypeDef, atk: AttackDef) -> float:
+	var packed: PackedScene = body_scene(arch)
+	if packed == null:
+		_last_hit = -1.0
+		return -1.0
+	var root: Node = packed.instantiate()
+	var travel: float = -1.0
+	var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
+	if not skels.is_empty():
+		var skeleton: Skeleton3D = skels[0] as Skeleton3D
+		var bone: int = skeleton.find_bone(arch.hand_bone)
+		var library: AnimationLibrary = library_of(arch, root)
+		if bone >= 0 and library != null and library.has_animation(atk.clip):
+			_tip = WeaponTip.of(arch)
+			travel = _travel(skeleton, bone, library.get_animation(atk.clip), atk)
+	root.free()
+	return travel
+
+
+## The archetype's body, or the shared humanoid body when it has none of its own (zealot); null for a creature without one (the wolf).
+func body_scene(arch: ArchetypeDef) -> PackedScene:
 	var packed: PackedScene = null
 	for path: String in arch.model_candidates:
 		if ResourceLoader.exists(path):
@@ -277,24 +297,10 @@ func hand_travel(arch: ArchetypeDef, atk: AttackDef) -> float:
 		packed = arch.models[0]
 	if packed == null and arch.brain != ArchetypeDef.BrainKind.WOLF and ResourceLoader.exists(REFERENCE_HUMANOID):
 		packed = load(REFERENCE_HUMANOID) as PackedScene      # archetypes without a body of their own (zealot) share the humanoid rig
-	if packed == null:
-		_last_hit = -1.0
-		return -1.0
-	var root: Node = packed.instantiate()
-	var travel: float = -1.0
-	var skels: Array[Node] = root.find_children("*", "Skeleton3D", true, false)
-	if not skels.is_empty():
-		var skeleton: Skeleton3D = skels[0] as Skeleton3D
-		var bone: int = skeleton.find_bone(arch.hand_bone)
-		var library: AnimationLibrary = _library_of(arch, root)
-		if bone >= 0 and library != null and library.has_animation(atk.clip):
-			_tip = WeaponTip.of(arch)
-			travel = _travel(skeleton, bone, library.get_animation(atk.clip), atk)
-	root.free()
-	return travel
+	return packed
 
 
-func _library_of(arch: ArchetypeDef, root: Node) -> AnimationLibrary:
+func library_of(arch: ArchetypeDef, root: Node) -> AnimationLibrary:
 	var own: AnimationPlayer = root.get_node_or_null("AnimationPlayer") as AnimationPlayer
 	if own != null:
 		return own.get_animation_library(&"")
