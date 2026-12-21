@@ -6,5 +6,24 @@
  "references": {
   "plc_test_home": "content/schedules/sch_sample.tres is test data that points at PlaceDefs living in tests/fixtures/schedules/; move the sample to tests/fixtures or add the places (owner: M1-13 clock/schedules).",
   "plc_test_forge": "same as plc_test_home"
+ },
+ "motion": {
+  "_comment": "Reviewed exceptions to the motion lint (art-direction.md 5.6). Key `<def id>:<rule>` (attacks: `<archetype id>/<attack id>`), value `reason; owner task`. A waiver that no longer fires fails as motion_waiver_unused: delete it when its task lands.",
+  "arch_brigand/slash:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_brigand/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_elite_brigand/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_elite_proto/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_elite_proto/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_elite_revived/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_elite_struck/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_shade/rake:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_straw_man/rake:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_struck/rake:attack_windup": "windup below the motion floor; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_thrall/grasp:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_villager/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_villager/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_watchman/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_watchman/punch:attack_hand_travel": "Punch_Jab hand moves 21 cm before the hit, 25 cm needed; enemy telegraph pass fixes it (owner AN-6)",
+  "arch_zealot/punch:attack_cue": "no start_cue and no archetype cue_attack; enemy telegraph pass fixes it (owner AN-6)"
  }
 }
