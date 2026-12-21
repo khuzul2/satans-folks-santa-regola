@@ -410,12 +410,12 @@ func _trace_wave(director: WaveDirector, frame: int) -> void:
 func _nearest_alive(director: WaveDirector) -> CombatActor:
 	var best: CombatActor = null
 	var best_d: float = INF
-	for pass_no: int in range(2):                      # first the ones that stand, then (nothing else left) the downed and the routed
+	for pass_no: int in range(2):                      # first the ones that stand, then (nothing else left) the downed, the routed and the warded
 		for a: CombatActor in director.actors:
 			if not is_instance_valid(a) or not a.is_alive():
 				continue
-			if pass_no == 0 and (a.body == CombatActor.Body.DOWNED or a.body == CombatActor.Body.RISING or a.is_routed()):
-				continue
+			if pass_no == 0 and (a.body == CombatActor.Body.DOWNED or a.body == CombatActor.Body.RISING or a.is_routed() or a.is_warded()):
+				continue                                   # AN-18: a warded body (a sister out of order) is not worth a blow while another stands
 			var d: float = a.global_position.distance_to(player.global_position)
 			if d < best_d:
 				best_d = d

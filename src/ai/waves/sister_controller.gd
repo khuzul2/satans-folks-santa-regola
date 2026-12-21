@@ -111,13 +111,14 @@ func _sleep(a: CombatActor) -> void:
 	a.die(null)
 
 
-## Whoever knows the rules goes for the next sister, unless a thrall stands at their elbow.
+## Whoever knows the rules goes for the next sister, unless a thrall stands at their elbow. Another sister at the elbow does not count
+## (AN-18): she is warded, a blow on her only raises the lullaby, so turning to her is what a player who knows the rules does not do.
 func preferred_target(actors: Array[CombatActor], from: Vector3) -> CombatActor:
 	var next: CombatActor = next_sister()
 	if next == null:
 		return null
 	for a: CombatActor in actors:
-		if a != next and is_instance_valid(a) and a.is_alive() and a.global_position.distance_to(from) < 2.0:
+		if a != next and is_instance_valid(a) and a.is_alive() and not order.has(a) and a.global_position.distance_to(from) < 2.0:
 			return null
 	return next
 
