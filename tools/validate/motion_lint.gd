@@ -78,7 +78,7 @@ func _check_curve(m: MoveDef) -> Array[Dictionary]:
 		if -step > back:
 			back = -step
 			back_at = float(i) * dt
-		if step / dt < rules.flat_slope_eps:
+		if step / dt * duration < rules.flat_slope_eps:
 			if run <= 0.0:
 				run_from = float(i - 1) * dt
 			run += dt
@@ -88,7 +88,7 @@ func _check_curve(m: MoveDef) -> Array[Dictionary]:
 		else:
 			run = 0.0
 		prev = cur
-	if back > 0.0005:
+	if back > rules.curve_back_eps:
 		out.append(finding("curve_monotonic", id, "%s timing curve goes backwards by %.3f at %.3f s" % [id, back, back_at]))
 	if worst > rules.flat_max_s + dt and not tagged_hold:
 		out.append(finding("curve_flat", id, "%s timing curve is flat for %.0f ms from %.3f s (limit %.0f ms; tag `hold` if it is a held pose)" % [id, worst * 1000.0, worst_from, rules.flat_max_s * 1000.0]))
@@ -224,16 +224,20 @@ func check_attack(arch: ArchetypeDef, atk: AttackDef) -> Array[Dictionary]:
 	var need: float = rules.fodder_windup_min_s if fodder else rules.enemy_windup_min_s
 	if atk.windup_s < need - EPS:
 		out.append(finding("attack_windup", id, "%s windup %.2f s, needs %.2f s%s" % [id, atk.windup_s, need, " (fodder)" if fodder else ""]))
+	if arch.brain == ArchetypeDef.BrainKind.PENITENT and arch.rage_tempo_mult > 1.0:
+		var raged: float = atk.windup_s / arch.rage_tempo_mult      # PenitentBrain divides the windup by the rage tempo
+		if raged < need - EPS:
+			out.append(finding("attack_windup", id, "%s windup %.2f s raged (%.2f / tempo %.2f), needs %.2f s" % [id, raged, atk.windup_s, arch.rage_tempo_mult, need]))
 	# the tell: the attack's own start cue, or the archetype's attack cue the brain falls back to (Brain._begin_windup)
 	if atk.start_cue == &"" and arch.cue_attack == &"":
 		out.append(finding("attack_cue", id, "%s has no start_cue (and the archetype has no cue_attack): nothing tells the player the blow is coming" % id))
 	_last_hit = -1.0
 	var travel: float = hand_travel(arch, atk)
-	# the clip is played at hit/windup_s (Brain._plan clamps that speed to 0.2..2.5): when the clamp bites, the blow lands off windup_s
+	# the clip is played at hit/windup_s (Brain._plan clamps that speed, Brain.WIND_SPEED_MIN/MAX): when the clamp bites, the blow lands off windup_s
 	if _last_hit > 0.0 and atk.windup_s > 0.0:
-		var speed: float = clampf(_last_hit / maxf(atk.windup_s, 0.05), 0.2, 2.5)
+		var speed: float = clampf(_last_hit / maxf(atk.windup_s, 0.05), Brain.WIND_SPEED_MIN, Brain.WIND_SPEED_MAX)
 		var real: float = _last_hit / speed
-		if absf(real - atk.windup_s) > 0.03:
+		if absf(real - atk.windup_s) > rules.clip_timing_eps_s:
 			out.append(finding("attack_clip_timing", id, "%s clip %s hits at %.2f s of clip; its speed is clamped, so the blow lands %.2f s after the start, not the windup_s %.2f s" % [id, atk.clip, _last_hit, real, atk.windup_s]))
 	if travel >= 0.0 and travel < rules.enemy_hand_travel_min_m - EPS:
 		out.append(finding("attack_hand_travel", id, "%s clip %s moves the %s hand %.0f cm before the hit (needs %.0f cm)" % [id, atk.clip, arch.hand_bone, travel * 100.0, rules.enemy_hand_travel_min_m * 100.0]))
@@ -289,7 +293,7 @@ func _travel(skeleton: Skeleton3D, bone: int, anim: Animation, atk: AttackDef) -
 	if hit <= 0.0 and anim.has_marker(&"hit_start"):
 		hit = anim.get_marker_time(&"hit_start")
 	if hit <= 0.0:
-		hit = anim.length * 0.4                       # Brain._plan's fallback
+		hit = anim.length * Brain.HIT_FALLBACK_FRAC
 	_last_hit = hit
 	var tracks: Dictionary[String, Array] = {}        # bone name -> [position track, rotation track, scale track]
 	for t: int in range(anim.get_track_count()):

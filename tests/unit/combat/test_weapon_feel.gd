@@ -20,7 +20,12 @@ func test_knife_is_quickest_and_club_slowest() -> void:
 			assert_true(_cycle(&"wpn_knife", 0) < _cycle(w, 0) - 0.05, "%s light is clearly slower than the knife's" % w)
 		if w != &"wpn_club":
 			assert_true(_cycle(&"wpn_club", 0) > _cycle(w, 0) + 0.05, "%s light is clearly quicker than the club's" % w)
-	assert_true(_mv(&"wpn_club", 3).windup_s >= 0.5, "the club heavy is wound up where it can be seen")
+	# art-direction.md 5.6: anticipation of a heavy lives in its hold, not in a longer windup (limit 0.40 s with the blend); the club keeps
+	# its identity as the longest raise of the five heavies (a tie counts), with the longest recovery.
+	var club_heavy: MoveDef = _mv(&"wpn_club", 3)
+	for w: StringName in WEAPONS:
+		assert_true(club_heavy.windup_s >= _mv(w, 3).windup_s, "the club heavy has the longest windup of the heavies (%s)" % w)
+		assert_true(club_heavy.recover_s >= _mv(w, 3).recover_s, "the club heavy recovers the slowest (%s)" % w)
 	assert_true(_mv(&"wpn_knife", 0).windup_s <= 0.06, "the knife has a tiny wind-up")
 
 

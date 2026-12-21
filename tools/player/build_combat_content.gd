@@ -71,7 +71,7 @@ const STYLES: Dictionary = {
 		"stamina": [14.0, 14.0, 14.0, 30.0],
 		"scale": [1.0, 1.0, 1.15, 1.0],
 		# P3-N: wide flat sweeps and one great slam; a long wind-up and a long recovery; every blow is felt in the whole view
-		"time": [[0.16, 0.16, 0.44], [0.16, 0.16, 0.44], [0.15, 0.15, 0.50], [0.55, 0.20, 0.85]],
+		"time": [[0.16, 0.16, 0.44], [0.16, 0.16, 0.44], [0.15, 0.15, 0.50], [0.30, 0.20, 0.85]],
 		"hit_stop": [0.13, 0.13, 0.14, 0.16],
 		"idle": [-0.24, -0.28, -0.40, -30.0, 0.0, 14.0],
 		"moves": [
