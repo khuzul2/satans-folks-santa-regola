@@ -29,5 +29,5 @@ grip_path = SubResource("Curve3D_2tbq3")
 grip_rotation = Array[Quaternion]([Quaternion(-0.39713126, -0.14454395, -0.3099755, 0.8516507), Quaternion(-0.32347536, -0.03685536, -0.10703574, 0.93944067), Quaternion(-0.22327429, 0.027414637, 0.11874584, 0.96710724), Quaternion(-0.5872258, 0.025638832, 0.035288826, 0.808247), Quaternion(-0.6929663, -0.04845692, -0.050178606, 0.71758753), Quaternion(-0.7202705, -0.07506805, -0.07148634, 0.6859044), Quaternion(-0.39713126, -0.14454395, -0.3099755, 0.8516507)])
 timing = SubResource("Curve_xv064")
 camera_kick = Vector3(1.2, 0, 0)
-hit_stop_s = 0.07
+hit_stop_s = 0.09
 motion_tags = Array[StringName]([&"thrust"])

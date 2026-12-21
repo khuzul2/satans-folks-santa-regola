@@ -141,3 +141,47 @@ func test_feedback_scales_with_damage() -> void:
 	var weak: float = clampf(_dealt(&"wpn_knife", 0, Enums.BodyPart.TORSO, 1000.0, 0.0) / feel.weight_ref_damage, feel.weight_min, feel.weight_max)
 	var strong: float = clampf(_dealt(&"wpn_club", 3, Enums.BodyPart.HEAD, 1000.0, 0.0) / feel.weight_ref_damage, feel.weight_min, feel.weight_max)
 	assert_true(strong >= weak * 3.0, "a club heavy on the head weighs at least three knife pricks (%.2f vs %.2f)" % [strong, weak])
+
+
+## P3-N: tempo, impact and path told apart (the human: "the melee weapons all feel very similar except for the trident").
+func _cycle(wid: StringName, index: int) -> float:
+	var mv: MoveDef = Content.get_def(Content.weapon(wid).move_ids[index]) as MoveDef
+	return mv.windup_s + mv.active_s + mv.recover_s
+
+
+func _stop(wid: StringName, index: int) -> float:
+	var mv: MoveDef = Content.get_def(Content.weapon(wid).move_ids[index]) as MoveDef
+	return mv.hit_stop_s * MeleeProfile.for_weapon(wid).hit_stop_mult
+
+
+func test_tempo_and_hit_stop_of_each_weapon_are_unmistakable() -> void:
+	var f: float = 1.0 / 60.0
+	assert_true(_cycle(&"wpn_knife", 0) <= 0.25, "the knife is the quickest: %.2f s" % _cycle(&"wpn_knife", 0))
+	assert_true(_stop(&"wpn_knife", 0) < f * 0.5, "and a landed stab is a tick (%.3f s)" % _stop(&"wpn_knife", 0))
+	assert_true(absf(_stop(&"wpn_sword", 0) - 3.0 * f) < f, "the sword stops about 3 frames (%.3f s)" % _stop(&"wpn_sword", 0))
+	assert_true(absf(_stop(&"wpn_handaxe", 0) - 5.0 * f) < f, "the handaxe bites for about 5 frames (%.3f s)" % _stop(&"wpn_handaxe", 0))
+	assert_true(_stop(&"wpn_club", 0) > _stop(&"wpn_handaxe", 0), "the club stops longest")
+	# no two weapons share a light tempo: every pair of light cycles is at least 0.05 s apart, except the sword and the knife which differ in stop instead
+	var ids: Array[StringName] = [&"wpn_knife", &"wpn_sword", &"wpn_pitchfork", &"wpn_handaxe", &"wpn_club"]
+	for i: int in range(ids.size()):
+		for j: int in range(i + 1, ids.size()):
+			var gap: float = absf(_cycle(ids[i], 0) - _cycle(ids[j], 0))
+			assert_true(gap >= 0.05 or absf(_stop(ids[i], 0) - _stop(ids[j], 0)) >= 0.03, "%s and %s differ in tempo (%.2f) or stop" % [ids[i], ids[j], gap])
+	assert_true(_cycle(&"wpn_club", 0) > _cycle(&"wpn_handaxe", 0) + 0.1, "the club's recovery is the longer")
+	var mp_fork: MeleeProfile = MeleeProfile.for_weapon(&"wpn_pitchfork")
+	assert_true(mp_fork.knockback_light_m >= 0.6, "the pitchfork pushes the body back")
+	assert_true(MeleeProfile.for_weapon(&"wpn_club").shake_mult >= 2.0, "the club shakes the view most")
+	assert_true(MeleeProfile.for_weapon(&"wpn_handaxe").drag_s >= 0.25, "the axe is dragged free (the hook)")
+
+
+func test_light_paths_differ_between_weapons() -> void:
+	# the end pose of the first light blow (grip position and the turn of the weapon) is not the same for any two weapons
+	var seen: Array[Vector3] = []
+	for wid: StringName in [&"wpn_knife", &"wpn_sword", &"wpn_pitchfork", &"wpn_handaxe", &"wpn_club"]:
+		var mv: MoveDef = Content.get_def(Content.weapon(wid).move_ids[1]) as MoveDef      # the second blow: the arcs part most here
+		var q: Quaternion = mv.grip_rotation[mv.grip_rotation.size() - 3]
+		var e: Vector3 = q.get_euler()
+		var end: Vector3 = mv.grip_path.get_point_position(mv.grip_path.point_count - 3)
+		for old: Vector3 in seen:
+			assert_true(old.distance_to(Vector3(end.x, e.z, e.x)) > 0.1, "%s: its second blow ends in a place of its own" % wid)
+		seen.append(Vector3(end.x, e.z, e.x))

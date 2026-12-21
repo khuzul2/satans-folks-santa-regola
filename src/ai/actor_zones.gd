@@ -71,15 +71,15 @@ static func build(skeleton: Skeleton3D, plan: Array[Spec], receiver: Node) -> Ar
 				length = offset.length()
 				if length > 0.001:
 					axis = offset / length
-		var attach: BoneAttachment3D = BoneAttachment3D.new()
+		var attach: ZoneMount = ZoneMount.new()
 		attach.name = "Zone_%s" % entry.bone.replace(".", "_")
 		attach.bone_name = entry.bone
 		skeleton.add_child(attach)
 		var zone: HitZone = HitZone.new()
 		zone.part = entry.part
 		zone.surface = &"flesh"
-		attach.add_child(zone)
-		zone.receiver_path = zone.get_path_to(receiver)
+		zone.top_level = true                                    # the bone's skew must not reach the body (ZoneMount)
+		attach.zone = zone
 		var cap: CapsuleShape3D = CapsuleShape3D.new()
 		cap.radius = radius
 		cap.height = maxf(length + radius * 2.0, radius * 2.0 + 0.001)
@@ -88,6 +88,9 @@ static func build(skeleton: Skeleton3D, plan: Array[Spec], receiver: Node) -> Ar
 		var rot: Basis = Basis(Quaternion(Vector3.UP, axis)) if axis.distance_to(Vector3.UP) > 0.001 else Basis.IDENTITY
 		shape.transform = Transform3D(rot, axis * length * 0.5 + Vector3.UP * entry.lift)
 		zone.add_child(shape)
+		attach.add_child(zone)                                   # enters the tree top level and finished: no skewed moment
+		zone.receiver_path = zone.get_path_to(receiver)
+		attach.sync_zone()
 		out.append(zone)
 	return out
 

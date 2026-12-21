@@ -2,11 +2,12 @@ class_name StrawBrain
 extends FodderBrain
 ## A straw man of the wave of the Straw Men (game-design.md 8.8). It walks and strikes like the rest of the fodder, but only while nobody looks at it:
 ## inside the player's view (and in sight, and near) it stands still where it is, mid-step, and its animation stops. A held flame at a touch
-## ends it (a straw man burns). Out of sight it rustles now and then, so that the player hears what they do not see.
+## sets it alight: it burns down in a few seconds and runs at the player while it does (P3-N). Out of sight it rustles now and then, so that the player hears what they do not see.
 
 var seen: bool = false
 var frozen_total_s: float = 0.0      # for tests: how long it stood frozen
 var burned_by_flame: bool = false
+var burning_left_s: float = 0.0          # P3-N: a flame at a touch sets it alight: it burns for straw_burn_s and runs at the holder meanwhile
 var _tuning: AmbushTuning
 var _rustle_left_s: float = 0.0
 var _was_frozen: bool = false
@@ -24,11 +25,18 @@ func tick(delta: float) -> void:
 	if state == S.DEAD:
 		super.tick(delta)
 		return
-	if _touched_by_flame():
+	if burning_left_s <= 0.0 and not burned_by_flame and _touched_by_flame():
 		burned_by_flame = true
-		actor.apply_fire(9999.0, 1.0)
-		return
-	seen = _is_seen()
+		burning_left_s = _tuning.straw_burn_s                 # it does not drop: a burning body lashes out for a few seconds
+		Audio.play_cue(&"ambush_rustle", actor.global_position + Vector3.UP)
+	if burning_left_s > 0.0:
+		burning_left_s -= delta
+		actor.apply_fire(maxf(actor.actor_def.health, 1.0) / maxf(_tuning.straw_burn_s, 0.1) * 1.15, delta)
+		if state == S.DEAD:
+			return
+	seen = _is_seen() and _dist() > _tuning.straw_free_m
+	if burning_left_s > 0.0:
+		seen = false                                         # the eye on it no longer holds it
 	if seen and FREEZE_STATES.has(int(state)):
 		if state == S.WINDUP:
 			_release_token()                 # a blow half drawn is dropped when the eye falls on it
@@ -45,6 +53,14 @@ func tick(delta: float) -> void:
 			_rustle_left_s = _tuning.straw_rustle_every_s * (0.7 + 0.6 * _rng.randf())
 			Audio.play_cue(&"ambush_rustle", actor.global_position + Vector3.UP)
 	super.tick(delta)
+
+
+func _speed() -> float:
+	return super._speed() * (_tuning.straw_burn_speed_mult if burning_left_s > 0.0 else 1.0)
+
+
+func is_burning() -> bool:
+	return burning_left_s > 0.0
 
 
 func _freeze(delta: float) -> void:
@@ -76,4 +92,4 @@ func _is_seen() -> bool:
 
 func _touched_by_flame() -> bool:
 	var flame: Vector3 = AmbushLight.flame_position(_target() as Player)
-	return flame != Vector3.INF and flame.distance_to(actor.global_position + Vector3.UP * 1.0) <= arch.fire_touch_m + 0.5
+	return flame != Vector3.INF and flame.distance_to(actor.global_position + Vector3.UP * 1.0) <= arch.fire_touch_m + _tuning.straw_flame_margin_m
