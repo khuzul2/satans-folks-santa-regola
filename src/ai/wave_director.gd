@@ -29,12 +29,17 @@ const TYPE_STRUCK: StringName = &"struck"
 const TYPE_RED_EYES: StringName = &"red_eyes"
 const TYPE_BRIGANDS: StringName = &"brigands"
 const TYPE_REVIVED: StringName = &"revived"
-const TYPES: Array[StringName] = [TYPE_STRUCK, TYPE_RED_EYES, TYPE_BRIGANDS, TYPE_REVIVED]
+const TYPE_STRAW: StringName = &"straw"             # P3-F
+const TYPE_PENITENTS: StringName = &"penitents"
+const TYPE_MOB: StringName = &"mob"
+const TYPE_SISTERS: StringName = &"sisters"
+const TYPES: Array[StringName] = [TYPE_STRUCK, TYPE_RED_EYES, TYPE_BRIGANDS, TYPE_REVIVED, TYPE_STRAW, TYPE_PENITENTS, TYPE_MOB, TYPE_SISTERS]
 
 var tuning: AmbushTuning
 var type: AmbushType
 var mist: AmbushMist
 var tell: AmbushTell
+var controller: WaveController = WaveController.new()    # P3-F: the perk of the type (straw, penitents, mob, sisters)
 var arena: Node3D
 var player: Player
 var phase: Phase = Phase.IDLE
@@ -102,6 +107,7 @@ func _exit_tree() -> void:
 	_set_fog(false)
 	if tell != null:
 		tell.cleanup()
+	controller.finish()
 	if phase != Phase.DONE and mist != null and is_instance_valid(mist):
 		mist.queue_free()                  # freed before it was over (Clear the yard): the mist goes with it
 	if is_instance_valid(_subtitle_layer):
@@ -128,6 +134,8 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	mist.emission_scale = _f(type.mist_emission, tuning.mist_emission) / maxf(tuning.mist_emission, 0.001)
 	tell = AmbushTell.create(type.tell)
 	tell.begin(self, type)
+	controller = WaveController.create(type.controller)
+	controller.begin(self)
 	_set_fog(true)
 	_say(type.subtitle_open)
 	tell_started.emit()
@@ -233,7 +241,7 @@ func _plan_bursts() -> void:
 		total += n
 	fodder_planned = total
 	for e: int in range(elites_planned):
-		_burst_elites[mini(1, bursts_planned - 1)] += 1
+		_burst_elites[mini(type.elite_burst, bursts_planned - 1)] += 1
 
 
 func _physics_process(delta: float) -> void:
@@ -245,9 +253,11 @@ func _physics_process(delta: float) -> void:
 		Phase.BURSTS:
 			fight_time_s += delta
 			_tick_bursts()
+			controller.tick(delta)
 			_sample()
 		Phase.FIGHT:
 			fight_time_s += delta
+			controller.tick(delta)
 			_sample()
 			_rescue_stranded(delta)
 			if alive_count() == 0:
@@ -356,12 +366,15 @@ func _spawn(actor_id: StringName, where: Vector3) -> CombatActor:
 	if a != null:
 		a.in_wave = true
 		actors.append(a)
-		a.died.connect(func(_who: CombatActor, _info: HitInfo) -> void: kills += 1)
+		a.died.connect(func(who: CombatActor, _info: HitInfo) -> void:
+			kills += 1
+			controller.on_died(who))
 		a.reacted.connect(func(kind: StringName) -> void:
 			if kind == &"escaped":
 				escaped += 1)
 		if type.rises:
 			a.begin_rise(tuning.rise_s)
+		controller.on_spawn(a)
 	return a
 
 
@@ -391,6 +404,7 @@ func _finish() -> void:
 			a.queue_free()                    # the men that ran are gone into the dark
 	if tell != null:
 		tell.cleanup()
+	controller.finish()
 	if mist != null and is_instance_valid(mist):
 		mist.thin_out(tuning.mist_out_s)
 	_set_fog(false)
@@ -555,6 +569,11 @@ func _fade_controllers(fast: bool) -> void:
 			ctl.tuning.weather_fade_s = _fade_saved_s
 	if not fast:
 		_fade_saved_s = -1.0
+
+
+## A line of subtitle from a controller or a brain (the vocal lines of the waves of P3-F).
+func say(key: StringName) -> void:
+	_say(key)
 
 
 func _say(key: StringName) -> void:

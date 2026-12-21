@@ -180,8 +180,15 @@ func _make_brain() -> Brain:
 			return ShadeBrain.new()
 		ArchetypeDef.BrainKind.BRIGAND:
 			return BrigandBrain.new()
+		ArchetypeDef.BrainKind.STRAW:
+			return StrawBrain.new()
+		ArchetypeDef.BrainKind.PENITENT:
+			return PenitentBrain.new()
 	return HumanoidBrain.new()
 
+
+var damage_mult: float = 1.0     # P3-F: the penitents hit harder below half health
+var hit_gate: Callable = Callable()   # P3-F: (info: HitInfo) -> bool; false = the blow does nothing (the Three Sisters die in order)
 
 var in_wave: bool = false        # a body of a night ambush (WaveDirector sets it): its blows share the pressure window of EnemyHit
 
@@ -731,6 +738,11 @@ func is_behind(from: Vector3) -> bool:
 func apply_hit(info: HitInfo, result: HitResult) -> void:
 	if body == Body.DEAD:
 		return
+	if hit_gate.is_valid():
+		var allowed: bool = hit_gate.call(info)
+		if not allowed:
+			reacted.emit(&"warded")
+			return
 	last_info = info
 	last_result = result
 	hits_taken += 1
@@ -1156,6 +1168,7 @@ func strike(atk: AttackDef) -> HitResult:
 	var info: HitInfo = EnemyHit.build(actor_id, actor_def.faction, atk, armed, actor_def.severity)
 	var roll: float = _rng.randf()
 	info.part = _strike_part(roll)
+	info.damage *= damage_mult
 	info.point = t.global_position + Vector3.UP * 1.1
 	info.direction = to.normalized() if dist > 0.01 else forward()
 	var result: HitResult = EnemyHit.land(info, t, self, rules, in_wave)

@@ -3,7 +3,7 @@ extends Resource
 ## How one kind of enemy moves, perceives, fights and reacts: the numbers of a brain (game-design.md 8.6; architecture.md 7).
 ## Health, armour, severity, poise and weapon live in the ActorDef (`en_*`); this file holds the behaviour.
 
-enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND }
+enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT }
 
 @export var id: StringName
 @export var brain: BrainKind = BrainKind.HUMANOID
@@ -127,3 +127,14 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND }
 @export var torch_range_m: float = 6.0
 @export var torch_energy: float = 1.6
 @export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike
+@export_group("Waves of P3-F (8.8)")
+@export var seen_range_m: float = 40.0                          # straw men: seen when inside the player's view and this near
+@export var fire_touch_m: float = 1.1                           # straw men: a held flame this close ends one
+@export var flail_s: float = 0.0                                # penitents: whip themselves this long (or until struck) before they notice the player
+@export var notice_m: float = 9.0                               # ...or until the player comes this near
+@export var rage_health_frac: float = 0.5                       # penitents: below this share of health they hit harder and faster
+@export var rage_damage_mult: float = 1.4
+@export var rage_tempo_mult: float = 1.35
+@export var kneel_range_m: float = 11.0                         # a raised relic reaches this far...
+@export var kneel_weak_frac: float = 0.5                        # ...and brings to their knees those at or under this share of health
+@export var kneel_s: float = 5.0

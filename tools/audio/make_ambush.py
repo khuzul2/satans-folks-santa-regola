@@ -11,10 +11,15 @@ but about 6 LU louder than the old villager groan: the first moan of the Struck 
     roar        the lesser demon: a low rough growl
     horn        the Brigands: a hunting horn, two calls
     shout       the Brigands: a far shout
+    rustle      the Straw Men: dry straw moving where nobody looks
+    whip        the Penitents: a scourge on a bare back
+    miserere    the Penitents: a chanted Miserere
+    sinner      the Penitents: "Sinner!" "Repent!" screamed (the words are in the subtitles)
+    lullaby     the Three Sisters: a lullaby in three voices
     dig         the Revived: a spade in earth, three bites
     rise        the Revived: earth giving way, a body coming up
 
-Run: python tools/audio/make_ambush.py   (needs numpy and ffmpeg)
+Run: python tools/audio/make_ambush.py [cue ...]   (needs numpy and ffmpeg; with cue names only those are rebuilt)
      -> assets/audio/ambush/*.ogg, manifest content_src/assets/manifest/ambush_audio.json, content/audio/cue_ambush_*.tres
 make_cues.py merges cue_table() so a rerun of it keeps these cues.
 """
@@ -207,6 +212,85 @@ def _rise(i: int, g: np.random.Generator) -> np.ndarray:
 add("ambush_rise", 3, _rise, "Earth giving way: one of the Revived comes up out of the ground", lufs=-15.0, max_distance=60.0, pitch=0.05, max_s=2.2, fade=0.35)
 
 
+# ---------------------------------------------------------------- P3-F: the Straw Men, the Penitents, the Three Sisters
+
+def _rustle(i: int, g: np.random.Generator) -> np.ndarray:
+    n = int((0.9 + 0.2 * i) * SR)
+    t = tt(n)
+    crackle = bp(nz(g, n), 1500, 7500) * (np.abs(nz(g, n)) > 1.7) * 2.5
+    dry = bp(nz(g, n), 700, 4200) * (0.35 + 0.65 * np.abs(np.sin(2 * np.pi * (7.0 + 2 * i) * t))) * 0.6
+    return (crackle + dry) * swell(n, 0.4, 0.7)
+
+
+add("ambush_rustle", 2, _rustle, "Dry straw rustling: a straw man moving where nobody looks", lufs=-18.0, max_distance=40.0, pitch=0.06, max_s=1.2, fade=0.15)
+
+
+def _whip(i: int, g: np.random.Generator) -> np.ndarray:
+    n = int(0.7 * SR)
+    t = tt(n)
+    lash = MC.whoosh(g, 0.22, 600 + 200 * i, 3800, peak=0.7)
+    crack = hp(nz(g, int(0.12 * SR)), 2500) * MC.edecay(int(0.12 * SR), 0.012, 0.0005) * 2.5
+    flesh = MC.thud(95 + 10 * i, 0.3, drop=1.6, tau=0.07) * 0.8
+    tail = bp(nz(g, n), 800, 5000) * MC.edecay(n, 0.09, 0.002) * 0.25
+    return MC.mix((lash, 0.0, -2.0), (crack, 0.2, 0.0), (flesh, 0.21, -4.0), (tail, 0.2, 0.0))
+
+
+add("ambush_whip", 3, _whip, "A penitent's scourge: the lash, the crack and the blow on a bare back", lufs=-16.0, max_distance=80.0, pitch=0.05, max_s=0.9, fade=0.1)
+
+
+def _miserere(i: int, g: np.random.Generator) -> np.ndarray:
+    n = int((4.2 + 0.3 * i) * SR)
+    t = tt(n)
+    base = (110.0, 130.8, 164.8)[i % 3]
+    out = np.zeros(n)
+    vows = [[(450, 100, 1.0), (800, 140, 0.8), (2400, 260, 0.25)], [(650, 110, 1.0), (1100, 150, 0.7), (2500, 260, 0.2)]]
+    for k, ratio in enumerate((1.0, 1.2, 1.5, 2.0)):
+        f0 = base * ratio * (1.0 + 0.006 * np.sin(2 * np.pi * (4.4 + 0.5 * k) * t + k)) * (1.0 + 0.02 * (swell(n, 0.5, 1.0) - 0.5))
+        amp = swell(n, 0.5 + 0.06 * k, 0.6) * (0.85 + 0.15 * np.sin(2 * np.pi * (0.5 + 0.1 * k) * t))
+        out += voice(g, f0, vows if k % 2 else vows[::-1], amp, breath=0.25, rough=0.1, jitter=0.03) * (1.0, 0.8, 0.7, 0.5)[k]
+    out = lp(hp(out, 80.0), 3200)
+    echo = np.zeros(n)
+    for dly, gain in ((0.28, 0.4), (0.6, 0.25), (1.1, 0.15)):
+        k = int(dly * SR)
+        echo[k:] += out[:n - k] * gain
+    return out + echo
+
+
+add("ambush_miserere", 3, _miserere, "The Penitents' chant: a chorus of low voices intoning in a minor mode, with the echo of a stone church", lufs=-15.0, max_distance=90.0, pitch=0.03, max_s=5.0, fade=0.6)
+
+
+def _sinner(i: int, g: np.random.Generator) -> np.ndarray:
+    n = int((0.85 + 0.12 * i) * SR)
+    u = np.linspace(0, 1, n)
+    f0 = (260 + 160 * np.sin(np.pi * np.minimum(u * 1.4, 1.0)) - 60 * u) * (1.0 + 0.12 * i)
+    y = voice(g, f0, [[(350, 90, 1.0), (2300, 250, 0.7), (3000, 300, 0.4)], [(550, 110, 1.0), (1850, 220, 0.8), (2800, 300, 0.4)]],
+              swell(n, 0.3, 0.5), breath=0.35, rough=0.4, jitter=0.05)
+    return np.tanh(2.4 * norm(y)) * swell(n, 0.3, 0.5)
+
+
+add("ambush_sinner", 3, _sinner, "A penitent screams at the sinner (Sinner! Repent!): a shrill, cracked shout", lufs=-15.0, max_distance=100.0, pitch=0.06, max_s=1.2, fade=0.12)
+
+
+def _lullaby(i: int, g: np.random.Generator) -> np.ndarray:
+    n = int((5.2 + 0.2 * i) * SR)
+    t = tt(n)
+    root = (196.0, 220.0, 246.9)[i % 3]
+    # three voices a fourth, a fifth and an octave apart singing the same slow falling tune, a little out of time with each other
+    tune = [1.0, 1.0, 1.5, 1.5, 1.33, 1.33, 1.5, 1.2]
+    out = np.zeros(n)
+    vow = [[(320, 80, 1.0), (800, 120, 0.5), (2500, 250, 0.2)], [(400, 90, 1.0), (1000, 130, 0.5), (2600, 250, 0.2)]]
+    for k, (mul, lag) in enumerate(((1.0, 0.0), (1.25, 0.11), (2.0, 0.23))):
+        idx = np.clip(((t - lag) / (n / SR - 0.3) * len(tune)).astype(int), 0, len(tune) - 1)
+        f0 = root * mul * np.array(tune)[idx]
+        f0 = lp(f0, 6.0, 1) * (1.0 + 0.008 * np.sin(2 * np.pi * (5.2 + k) * t))
+        amp = swell(n, 0.5, 0.5) * (0.7 + 0.3 * np.abs(np.sin(2 * np.pi * (0.9 + 0.1 * k) * t)))
+        out += voice(g, f0, vow, amp, breath=0.3, rough=0.0, jitter=0.02) * (1.0, 0.85, 0.7)[k]
+    return lp(out, 3600)
+
+
+add("ambush_lullaby", 3, _lullaby, "The Three Sisters' lullaby: three thin voices singing one slow tune, never quite together", lufs=-16.0, max_distance=80.0, pitch=0.02, max_s=5.6, fade=0.7)
+
+
 # ---------------------------------------------------------------- building
 
 def seed_for(name: str, i: int) -> int:
@@ -229,11 +313,18 @@ def cue_table() -> dict[str, tuple[list[str], str, float, float, float]]:
     return {f"cue_{name}": (cue_streams(name), sp.bus, float(sp.volume_db), float(sp.max_distance), float(sp.pitch)) for name, sp in SPECS.items()}
 
 
-def main() -> int:
+def main(only: list[str] | None = None) -> int:
+    """`only`: build just these cues and keep the manifest entries and cue files of the others as they are."""
     OUT.mkdir(parents=True, exist_ok=True)
     entries: list[dict] = []
     rows: list[tuple[str, float, float, float]] = []
+    if only:
+        for old in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]:
+            if old["recipe"]["cue"][len("cue_"):] not in only:
+                entries.append(old)
     for name, sp in SPECS.items():
+        if only and name not in only:
+            continue
         for i in range(sp.count):
             g = C.rng(seed_for(name, i))
             y = finish(sp.build(i, g), sp)
@@ -256,6 +347,8 @@ def main() -> int:
     import make_cues
     CUE_DIR.mkdir(parents=True, exist_ok=True)
     for id_, spec in cue_table().items():
+        if only and id_[len("cue_"):] not in only:
+            continue
         (CUE_DIR / f"{id_}.tres").write_text(make_cues.tres(id_, spec), encoding="utf-8", newline="\n")
     print(f"{'file':26} {'mom.LUFS':>8} {'truepk':>7} {'sec':>5}")
     for r in rows:
@@ -265,4 +358,4 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:] or None))

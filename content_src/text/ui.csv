@@ -36,6 +36,10 @@ FIGHT_AMBUSH,The Struck (moaning)
 SUB_MOANING_MIST,[moaning in the mist]
 SUB_SHUFFLING_NEAR,[shuffling feet all around]
 FIGHT_CLEAR,Clear the yard
+UI_PAGE_AMBUSHES,Night ambushes
+UI_PAGE_FIGHTS,Fights
+UI_PAGE_MORE,More
+UI_PAGE_AMBUSH_HINT,Night ambushes: each one has its own tell and its own perk.
 UI_ARM,Arm yourself
 UI_ARM_WEAPONS,Weapons
 UI_ARM_OFFHAND,Off hand

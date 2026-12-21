@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+
+[sub_resource type="Resource" id="Atk0"]
+script = ExtResource("atk")
+id = &"rake"
+clip = &"Zombie_Scratch"
+kind = 0
+windup_s = 0.5
+recover_floor_s = 0.5
+clip_hit_start_s = 0.9
+clip_hit_end_s = 1.1
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.4
+arc_deg = 100
+damage = 8.0
+stagger = 18.0
+severity = 1
+weight = 1.0
+hit_cue = &"hit_flesh_blunt"
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_straw_man"
+brain = 6
+clips = Dictionary[StringName, StringName]({&"idle": &"Zombie_Idle", &"walk": &"Zombie_Walk_Fwd", &"run": &"Zombie_Walk_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Hit_Chest", &"death": &"Death01", &"flee": &"Jog_Fwd", &"rise": &"LayToIdle"})
+attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
+walk_speed = 1.0
+run_speed = 2.8
+flee_speed = 3.0
+accel = 9.0
+turn_rate_deg = 260.0
+circle_radius = 2.0
+circle_speed = 1.7
+token_retry_s = 0.3
+attack_cooldown_s = 1.7
+cooldown_jitter_s = 0.7
+knockdown_s = 1.6
+shove_knockdown_m = 0.4
+cue_pain = &"ambush_rustle"
+cue_death = &"ambush_rustle"
+feeler_steering = true
+skin_tint = Color(0.8, 0.62, 0.24, 1)
+skin_saturation = 0.55
+skin_value_gain = 0.95
+skin_sss_strength = 0.0
+skin_wear_amount = 1.0
+skin_wear_color = Color(0.22, 0.16, 0.05, 1)
+lurch_chance = 0.2
+lurch_every_s = 1.5
+lurch_s = 0.3
+sprint_m = 5.0
+sprint_speed = 3.8
+lurch_speed_mult = 1.2
+flank_min_deg = 60.0
+flank_max_deg = 150.0
+flank_close_m = 6.0
+windup_track_frac = 0.5
+windup_track_rate = 0.3
+fodder_tier = true
+seen_range_m = 45.0
+fire_touch_m = 1.1
+hand_bone = &"hand_r"
+model_candidates = Array[String](["res://assets/forged/characters/en_straw_man/en_straw_man.glb"])

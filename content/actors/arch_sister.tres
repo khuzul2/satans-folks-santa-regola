@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
+[ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+
+[sub_resource type="Resource" id="Atk0"]
+script = ExtResource("atk")
+id = &"claw"
+clip = &"Sword_Regular_A"
+kind = 0
+windup_s = 0.6
+recover_floor_s = 0.5
+clip_hit_start_s = 0.4
+clip_hit_end_s = 0.55
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.6
+arc_deg = 100
+damage = 11.0
+stagger = 28.0
+severity = 1
+weight = 3.0
+start_cue = &"ambush_whisper"
+hit_cue = &"hit_flesh_blunt"
+
+[sub_resource type="Resource" id="Atk1"]
+script = ExtResource("atk")
+id = &"rend"
+clip = &"Sword_Attack"
+kind = 1
+windup_s = 0.85
+recover_floor_s = 0.7
+clip_hit_start_s = 0.6
+clip_hit_end_s = 0.75
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.6
+arc_deg = 90
+damage = 17.0
+stagger = 55.0
+severity = 1
+weight = 1.0
+start_cue = &"ambush_whisper"
+hit_cue = &"hit_flesh_blunt"
+
+[resource]
+script = ExtResource("arch")
+id = &"arch_sister"
+brain = 1
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Walk", &"run": &"Jog_Fwd", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"flinch": &"Hit_Chest", &"death": &"Death01", &"flee": &"Jog_Fwd", &"block": &"Guard_Block"})
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+walk_speed = 1.3
+run_speed = 3.3
+flee_speed = 4.0
+circle_radius = 2.6
+circle_speed = 1.5
+token_retry_s = 0.4
+attack_cooldown_s = 1.5
+cooldown_jitter_s = 0.7
+knockdown_s = 1.6
+block_chance = 0.15
+block_budget = 4.0
+spacing_m = 1.9
+cue_pain = &"ambush_wail"
+cue_death = &"ambush_wail"
+cue_alert = &"ambush_whisper"
+feeler_steering = true
+skin_tint = Color(0.78, 0.82, 0.92, 1)
+skin_saturation = 0.25
+skin_value_gain = 1.0
+skin_wear_amount = 0.2
+hand_bone = &"hand_r"
+model_candidates = Array[String](["res://assets/forged/characters/en_sister/en_sister.glb"])

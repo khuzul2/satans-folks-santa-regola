@@ -7,7 +7,7 @@ const SEEDS: int = 2
 const SWORD: int = 5
 
 
-func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float) -> Array[DuelBot.WaveResult]:
+func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float, slot: int = SWORD) -> Array[DuelBot.WaveResult]:
 	var bot: DuelBot = make_bot()
 	bot.wave_type = type_id
 	bot.torch = lantern
@@ -15,9 +15,9 @@ func balance(type_id: StringName, lantern: bool, min_s: float, max_s: float) -> 
 	await bot.setup(_root)
 	var results: Array[DuelBot.WaveResult] = []
 	for i: int in range(SEEDS):
-		results.append(await bot.run_wave(SWORD, BASE_SEED + 7 + i))
+		results.append(await bot.run_wave(slot, BASE_SEED + 7 + i))
 	var s: Dictionary = DuelBot.summarize_waves(results)
-	print("[WAVE] balance %s %s" % [type_id, JSON.stringify(s)])
+	print("[WAVE] balance %s slot %d %s" % [type_id, slot, JSON.stringify(s)])
 	var errors: int = s["errors"]
 	var timeouts: int = s["timeouts"]
 	assert_eq(errors, 0, "%s: no errors" % type_id)

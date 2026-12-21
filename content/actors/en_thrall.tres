@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/en_thrall.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"en_thrall"
+name_key = &"EN_THRALL_NAME"
+scene = ExtResource("2")
+brain = &"fodder"
+combat_profile = &"en_thrall"
+health = 22.0
+armour = 0.0
+severity = 1
+poise_max = 30.0
+faction = 5
