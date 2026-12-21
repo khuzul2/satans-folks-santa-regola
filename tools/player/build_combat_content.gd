@@ -9,17 +9,18 @@ const MOVES_DIR: String = "res://content/moves/"
 const WEAPONS_DIR: String = "res://content/weapons/"
 const HELD: String = "res://assets/forged/held/"
 
-## P3-T: how the hands take each handle, WeaponDef.grip (see GripSpec): [radius, slide, side, depth, roll_deg, skew_deg] (world metres, degrees) for the right hand,
-## then six more for the off hand of a two-handed weapon. Also read by build_ranged_content.gd. Tuned with tests/integration/combat/test_fp_grip_wrap.gd.
+## P3-U: how the hands take each handle, WeaponDef.grip (see GripSpec): [pose, slide, roll_deg, shift_x, shift_z, axis] for the right hand, then six more for the other hand of a
+## two-handed weapon. `pose` indexes GripSpec.POSES (0 fist_23, 1 fist_30, 2 fist_38, 3 fist_52, 4 pole_38, 5 pole_60, 6 bow_grip, 7 string_pinch, 8 lantern_bail, 9 relaxed).
+## Also read by build_ranged_content.gd and tools/player/patch_weapon_grips.gd (which rewrites only the grips, on the files as they are).
 const GRIPS: Dictionary[String, Array] = {
-	"knife": [0.0150, 0.0, 0.0, 0.004, -45.0, 0.0],
-	"pitchfork": [0.0195, 0.0, 0.0, 0.008, 0.0, 0.0, 0.0195, 0.0, 0.0, 0.008, 0.0, 0.0],
-	"club": [0.0260, 0.0, 0.005, 0.010, -60.0, 0.0],
-	"handaxe": [0.0165, 0.0, 0.0, 0.004, -45.0, 0.0],
-	"sword": [0.0188, 0.0, 0.0, 0.004, -45.0, 0.0],
-	"bow": [0.0215, 0.0, 0.0, 0.008, -45.0, 0.0],
-	"crossbow": [0.0300, 0.0, 0.005, 0.008, 0.0, 0.0, 0.0300, 0.0, 0.005, 0.008, 0.0, 0.0],
-	"throwing_knife": [0.0115, 0.0, -0.005, 0.0, -45.0, 0.0],
+	"knife": [1, 0.0, 0.0, 0.0, 0.0, 0],
+	"pitchfork": [4, 0.0, 0.0, 0.0, 0.0, 0, 4, 0.0, 0.0, 0.0, 0.0, 0],
+	"club": [3, 0.0, 0.0, 0.0, 0.0, 0],
+	"handaxe": [1, -0.05, 0.0, 0.0, 0.0, 0],
+	"sword": [2, 0.0, 0.0, 0.0, 0.0, 0],
+	"bow": [6, 0.0, 0.0, 0.0, 0.0, 0, 7, 0.0, 0.0, 0.0, 0.0, 0],
+	"crossbow": [5, 0.0, 0.0, 0.0, 0.0, 1, 5, 0.0, 0.0, 0.0, 0.0, 1],
+	"throwing_knife": [0, 0.0, 0.0, 0.0, 0.0, 0],
 }
 
 # Poses are [x, y, z, pitch_deg, yaw_deg, roll_deg]: metres from the camera (right, up, forward is -z), then the weapon

@@ -27,6 +27,12 @@ const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 const WEAPON_LAYER: int = 1 << 12
 const DEFAULT_HAND: StringName = &"r"
 const OFF_HAND: StringName = &"l"
+## P3-U: the authored poses the rig picks itself (a weapon's own come from WeaponDef.grip, see GripSpec).
+const POSE_OPEN: StringName = &"relaxed"
+const POSE_BAIL: StringName = &"lantern_bail"
+const POSE_TORCH: StringName = &"pole_38"
+const POSE_ITEM: StringName = &"fist_30"
+const POSE_CRANK: StringName = &"fist_30"
 
 ## Kit materials are made once and kept. A weapon drawn and put away within one frame (the loadout equips twice at the start)
 ## would otherwise free its fresh materials while the renderer still has an instance update queued for them, and the engine
@@ -68,10 +74,8 @@ var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wal
 ## request interpolated by the fraction the engine uses (the sleeves stay as the tick placed them: they are nodes, and are interpolated).
 class AimRequest:
 	var side: StringName = &"r"
-	var grip: Vector3 = Vector3.ZERO      # P3-A: in the rig's own space (the camera's), never in the world: see blend_hands
-	var handle: Vector3 = Vector3.UP
+	var grip: Transform3D = Transform3D.IDENTITY    # P3-A: in the rig's own space (the camera's), never in the world: see blend_hands. P3-U: the whole handle frame
 	var pole: Vector3 = Vector3.ZERO
-	var curl: float = 1.0
 
 var _grip_main: GripSpec = null      # P3-T: how the hands take the weapon's handle (WeaponDef.grip)
 var _grip_off: GripSpec = null
@@ -403,6 +407,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	_update_crank_prop()
 	_req_prev = _req_cur
 	_req_cur = []
+	arms.advance(delta)
 	_aim_arms()
 	if delta <= 0.0 or _req_prev.is_empty():
 		_req_prev = _req_cur
@@ -428,10 +433,9 @@ func blend_hands(fraction: float) -> void:
 		var b: AimRequest = _req_cur[i]
 		if a.side != b.side:
 			continue
-		var handle: Vector3 = a.handle.lerp(b.handle, f)
-		if handle.length() < 0.001:
-			handle = b.handle
-		arms.aim(b.side, to_world * a.grip.lerp(b.grip, f), (to_world.basis * handle).normalized(), to_world.basis * a.pole.lerp(b.pole, f), lerpf(a.curl, b.curl, f))
+		var turn: Quaternion = a.grip.basis.get_rotation_quaternion().slerp(b.grip.basis.get_rotation_quaternion(), f)
+		var frame: Transform3D = Transform3D(Basis(turn), a.grip.origin.lerp(b.grip.origin, f))
+		arms.aim_frame(b.side, to_world * frame, to_world.basis * a.pole.lerp(b.pole, f))
 	arms.freeze_sleeves = false
 
 
@@ -449,7 +453,7 @@ func push_out(offset: Vector3) -> void:
 func grip_at(fraction: float) -> Vector3:
 	if _req_cur.is_empty() or _req_prev.size() != _req_cur.size():
 		return anchor.global_position
-	return global_transform * _req_prev[0].grip.lerp(_req_cur[0].grip, clampf(fraction, 0.0, 1.0))
+	return global_transform * _req_prev[0].grip.origin.lerp(_req_cur[0].grip.origin, clampf(fraction, 0.0, 1.0))
 
 
 ## The hands as the last tick put them (tests read them there).
@@ -457,17 +461,16 @@ func restore_tick_hands() -> void:
 	blend_hands(1.0)
 
 
-## Puts a hand on a grip and remembers the request for the render frames between ticks.
-func _aim(side: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: float) -> void:
+## Puts a hand on a handle frame (world space) in the pose `pose`, and remembers the request for the render frames between ticks.
+func _aim(side: StringName, grip: Transform3D, pose: StringName, pole: Vector3) -> void:
 	var r: AimRequest = AimRequest.new()
 	var to_local: Transform3D = global_transform.affine_inverse()
 	r.side = side
-	r.grip = to_local * grip
-	r.handle = to_local.basis * handle
+	r.grip = Transform3D(to_local.basis * grip.basis, to_local * grip.origin)
 	r.pole = to_local.basis * pole
-	r.curl = curl
 	_req_cur.append(r)
-	arms.aim(side, grip, handle, pole, curl)
+	arms.set_pose(side, pose)
+	arms.aim_frame(side, grip, pole)
 
 
 ## Draws the weapon back from a wall it would poke into: three rays from the eye to the grip, the middle and the tip of the blade
@@ -544,21 +547,23 @@ func fit_pose(tf: Transform3D) -> Transform3D:
 	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
 	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
 	var k: float = feel.arms_scale * feel.reach_margin * 0.97
+	var wrist: Vector3 = ar.socket.affine_inverse().origin * feel.arms_scale        # P3-U: it is the wrist the arm has to reach, and the socket puts it behind the grip
 	return fit_grip(tf, _shoulder_cam(DEFAULT_HAND), (ar.upper_len + ar.lower_len) * k,
-			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_grip_local() if two else Vector3.ZERO, two)
+			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_grip_local() if two else Vector3.ZERO, two, wrist)
 
 
 ## The grip frame `tf` (camera space) moved until the main hand (at its origin) and, with `two`, the off hand (`off_local` in the
 ## frame) are within each arm's `limit` of its shoulder (a few rounds are enough). Static so that PlayerCombat.strike_reach and the
 ## content builder see the same limit the rig applies.
 static func fit_grip(tf: Transform3D, shoulder_main: Vector3, limit_main: float, shoulder_off: Vector3, limit_off: float,
-		off_local: Vector3, two: bool) -> Transform3D:
+		off_local: Vector3, two: bool, wrist_main: Vector3 = Vector3.ZERO) -> Transform3D:
 	var out: Transform3D = tf
 	for round_index: int in range(4):
 		var moved: bool = false
-		var d: Vector3 = out.origin - shoulder_main
+		var wo: Vector3 = out.basis * wrist_main
+		var d: Vector3 = out.origin + wo - shoulder_main
 		if d.length() > limit_main:
-			out.origin = shoulder_main + d.normalized() * limit_main
+			out.origin = shoulder_main + d.normalized() * limit_main - wo
 			moved = true
 		if two:
 			var offset: Vector3 = out.basis * off_local
@@ -594,38 +599,56 @@ func _pole_world(s: StringName) -> Vector3:
 
 func _aim_arms() -> void:
 	var string_hand: bool = weapon != null and weapon.id == &"wpn_bow" and weapon.move_ids.is_empty()
-	arms.sides[OFF_HAND].curl_mult = feel.string_hand_curl if string_hand else PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])
-	arms.set_grip(DEFAULT_HAND, _grip_main if weapon != null else null)
-	arms.set_grip(OFF_HAND, null)
-	var tip_dir: Vector3 = anchor.global_transform.basis.y
-	var main_pos: Vector3 = anchor.global_position
-	var main_dir: Vector3 = tip_dir
-	if weapon != null and weapon.move_ids.is_empty() and weapon.id == &"wpn_crossbow":
-		main_dir = -anchor.global_transform.basis.z       # P2-I: the fist closes round the stock, which runs along the bolt: the thumb lies along it, not up in the air
-	_aim(DEFAULT_HAND, main_pos, main_dir, _pole_world(DEFAULT_HAND), 1.0)
-	if weapon != null and weapon.hands >= 2 and grip_off != null:
-		var off_pos: Vector3 = anchor.global_transform * off_grip_local()
-		var off_dir: Vector3 = tip_dir
-		if weapon.move_ids.is_empty() and model != null and weapon.id == &"wpn_crossbow":
-			off_dir = -anchor.global_transform.basis.z       # the left fist closes round the fore-end, which runs along the bolt
-			if crank_w > 0.0:                                 # the winding handle turns on an axle across the stock
-				off_dir = off_dir.lerp(anchor.global_transform.basis.x, crank_w).normalized()
-		if not string_hand and crank_w < 0.5:
-			arms.set_grip(OFF_HAND, _grip_off)
-		_aim(OFF_HAND, off_pos, off_dir, _pole_world(OFF_HAND), 1.0)
+	var base: Transform3D = anchor.global_transform
+	if _grip_main != null:
+		_aim(DEFAULT_HAND, _grip_main.frame(base), _grip_main.pose, _pole_world(DEFAULT_HAND))
+	else:
+		_aim(DEFAULT_HAND, _loose_frame(DEFAULT_HAND), POSE_OPEN, _pole_world(DEFAULT_HAND))
+	if weapon != null and weapon.hands >= 2 and grip_off != null and _grip_off != null:
+		var at: Transform3D = Transform3D(base.basis, base * off_grip_local())
+		var off: Transform3D = _grip_off.frame(at)
+		var pose: StringName = _grip_off.pose
+		if crank_w > 0.0 and weapon.id == &"wpn_crossbow":         # the winding handle turns on an axle across the stock: the fist closes on its knob
+			var across: Transform3D = _grip_off.frame_axis(at, GripSpec.AXIS_X)
+			var q: Quaternion = off.basis.get_rotation_quaternion().slerp(across.basis.get_rotation_quaternion(), crank_w)
+			off = Transform3D(Basis(q), off.origin)
+			if crank_w >= 0.5:
+				pose = POSE_CRANK
+		_aim(OFF_HAND, off, pose, _pole_world(OFF_HAND))
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
-		_aim(OFF_HAND, off_item.global_position + global_transform.basis * off_item_grip, global_transform.basis.y,
-			_pole_world(OFF_HAND), 0.85)
+		var at: Vector3 = off_item.global_position + global_transform.basis * off_item_grip
+		_aim(OFF_HAND, _frame_along(at, global_transform.basis.y, -global_transform.basis.z, feel.off_item_roll_deg), POSE_ITEM, _pole_world(OFF_HAND))
 		return
 	if lantern != null and lantern.is_inside_tree():
 		var torch: bool = lantern.kind == PlayerLantern.KIND_TORCH
 		var grip: Vector3 = feel.torch_grip if torch else feel.lantern_grip
 		var handle: Vector3 = lantern.global_transform.basis * (feel.torch_handle_dir if torch else feel.lantern_handle_dir)   # the bail swings with the lantern
-		_aim(OFF_HAND, lantern.global_transform * grip, handle.normalized(), _pole_world(OFF_HAND), 1.0 if not torch else 0.9)
+		var up: Vector3 = lantern.global_transform.basis.y if not torch else -lantern.global_transform.basis.z
+		_aim(OFF_HAND, _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg),
+			POSE_TORCH if torch else POSE_BAIL, _pole_world(OFF_HAND))
 		return
-	var rest: Vector3 = global_transform * feel.rest_hand_left
-	_aim(OFF_HAND, rest, global_transform.basis * Vector3(-0.2, 1.0, -0.5), _pole_world(OFF_HAND), 0.45)
+	_aim(OFF_HAND, _loose_frame(OFF_HAND), POSE_OPEN, _pole_world(OFF_HAND))
+
+
+## The frame of a handle at `at` (world) that runs along `axis`, the knuckles facing `knuckles`, turned about the handle by `roll_deg`.
+func _frame_along(at: Vector3, axis: Vector3, knuckles: Vector3, roll_deg: float) -> Transform3D:
+	var y: Vector3 = axis.normalized()
+	var z: Vector3 = (knuckles - y * knuckles.dot(y))
+	if z.length() < 0.001:
+		z = y.cross(Vector3.RIGHT)
+	z = z.normalized()
+	var b: Basis = Basis(y.cross(z), y, z) * Basis(Vector3.UP, deg_to_rad(roll_deg))
+	return Transform3D(b, at)
+
+
+## The frame of a hand with nothing in it (the open pose): where the palm rests, fingers forward, the back of the hand up and out.
+func _loose_frame(s: StringName) -> Transform3D:
+	var left: bool = s == &"l"
+	var at: Vector3 = global_transform * (feel.rest_hand_left if left else feel.rest_hand_right)
+	var dir: Vector3 = feel.rest_hand_dir * Vector3(-1.0 if left else 1.0, 1.0, 1.0)
+	var up: Vector3 = global_transform.basis.y
+	return _frame_along(at, global_transform.basis * dir, up, feel.rest_hand_roll_deg * (1.0 if left else -1.0))
 
 
 ## World-space frame of the blade box (grip frame of the weapon).

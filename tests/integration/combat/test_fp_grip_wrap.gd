@@ -1,12 +1,19 @@
 extends TestCase
-## P3-T: the hands really close round each handle. Per weapon, at the carried pose (and sampled through a swing for the sword and the club): the four fingertips end within
-## a finger's width of the handle's surface, the index, middle and ring fingers on the side away from the palm; no finger segment's middle is inside the handle; no vertex of the hand's
-## skin (CPU-skinned from the bones) is inside the handle. The handle is the cylinder WeaponDef.grip describes (radius from the forged model's grip), its axis through the grip marker.
+## P3-U: the hands really hold each handle. Per weapon, at the carried pose (and sampled through a swing for the sword and the club): the hand bone sits at (the weapon's grip frame) x
+## (the pose's socket)^-1 within 1 mm and 1 degree, the pads of the fingers are where the authored pose put them relative to the handle, the index, middle and ring fingers end on the far
+## side of the handle from the palm, and no vertex of the hand's skin (CPU-skinned from the bones) is inside the handle. The handle is the cylinder of the weapon's real radius (the
+## forged model's grip), its axis the Y of the grip frame.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
+## The real handle radius of each weapon's grip (world metres).
 const R: Dictionary[StringName, float] = {&"wpn_knife": 0.0150, &"wpn_pitchfork": 0.0195, &"wpn_club": 0.0260, &"wpn_handaxe": 0.0165, &"wpn_sword": 0.0188,
 	&"wpn_bow": 0.0215, &"wpn_crossbow": 0.03, &"wpn_throwing_knife": 0.0115}
+const WEAPON_IDS: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword", &"wpn_bow", &"wpn_crossbow", &"wpn_throwing_knife"]
+const SKIN_INSIDE_M: float = 0.0045   # no skin vertex nearer the axis than the radius minus this (the allowed penetration of the forge, 2 mm of model, and the skin's own give)
+const SOCKET_MM: float = 0.001
+const SOCKET_DEG: float = 1.0
+const PAD_TOL_M: float = 0.002
 var _root: Node
 var _tree: SceneTree
 var _p: Player
@@ -36,48 +43,7 @@ func _setup(slot: int) -> void:
 
 
 func _bw(side: StringName, n: String) -> Vector3:
-	var sk: Skeleton3D = _p.combat.rig.arms.skeleton
-	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone("%s_%s" % [n, String(side)])).origin
-
-
-func _measure(label: String) -> String:
-	var rig: FpRig = _p.combat.rig
-	var id: StringName = _p.combat.weapon.id
-	var ax: Vector3 = rig.anchor.global_transform.basis.y.normalized()
-	if id == &"wpn_crossbow":
-		ax = -rig.anchor.global_transform.basis.z.normalized()
-	var o: Vector3 = rig.anchor.global_position
-	var a: FpArms.ArmSide = rig.arms.sides[&"r"]
-	var sk: Skeleton3D = rig.arms.skeleton
-	var hand: Transform3D = sk.get_bone_global_pose(a.hand)
-	var turn: Basis = hand.basis.orthonormalized() * a.rest_hand.basis.orthonormalized().inverse()
-	var pd: Vector3 = sk.global_transform.basis.orthonormalized() * (turn * a.hand_frame_rest.y) * a.palm_sign
-	pd = (pd - ax * pd.dot(ax)).normalized()
-	var sd: Vector3 = ax.cross(pd)
-	var line: String = "%s %s fit=%s" % [id, label, str(a.fit)]
-	var names: Array[String] = []
-	for f: String in FINGERS:
-		var pts: Array[Vector3] = [_bw(&"r", f + "_01"), _bw(&"r", f + "_02"), _bw(&"r", f + "_03"), _bw(&"r", f + "_04_leaf")]
-		var tip: Vector3 = pts[3] - o
-		var tp: Vector3 = tip - ax * tip.dot(ax)
-		var ang: float = rad_to_deg(atan2(tp.dot(sd), tp.dot(pd)))
-		var mind: float = 9.0
-		for i: int in range(1, 4):
-			var m: Vector3 = (pts[i] + pts[i - 1]) * 0.5 - o
-			mind = minf(mind, (m - ax * m.dot(ax)).length())
-		var j2: Vector3 = pts[1] - o
-		var j3: Vector3 = pts[2] - o
-		line += "\n   %-6s tip d=%.4f ang=%4.0f  min mid d=%.4f  j2 %.4f j3 %.4f" % [f, tp.length(), ang, mind, (j2 - ax * j2.dot(ax)).length(), (j3 - ax * j3.dot(ax)).length()]
-	var th: Array[Vector3] = [_bw(&"r", "thumb_02"), _bw(&"r", "thumb_03"), _bw(&"r", "thumb_04_leaf")]
-	for i: int in range(3):
-		var t: Vector3 = th[i] - o
-		var tp: Vector3 = t - ax * t.dot(ax)
-		line += "\n   thumb%d d=%.4f ang=%4.0f al=%+.3f" % [i + 2, tp.length(), rad_to_deg(atan2(tp.dot(sd), tp.dot(pd))), t.dot(ax)]
-	return line
-
-
-func skin_info(mi: MeshInstance3D) -> String:
-	return "binds %d skel_path %s" % [mi.skin.get_bind_count() if mi.skin != null else -1, str(mi.skeleton)]
+	return _p.combat.rig.arms.bone_world(side, n)
 
 
 ## The hand mesh as it is posed now (CPU skinning): world positions of the vertices weighted mostly to the hand chain of arm `side`, with the group of each.
@@ -143,169 +109,107 @@ func _skin(side: String) -> Array:
 	return [out_pos, out_grp]
 
 
-## Per group: the least distance of a vertex from the handle axis, within `half` of the grip, and the angle (from the palm direction) it is at.
-func _skin_report(radius: float) -> String:
-	var rig: FpRig = _p.combat.rig
-	var id: StringName = _p.combat.weapon.id
-	var ax: Vector3 = rig.anchor.global_transform.basis.y.normalized()
-	if id == &"wpn_crossbow":
-		ax = -rig.anchor.global_transform.basis.z.normalized()
-	var o: Vector3 = rig.anchor.global_position
-	var a: FpArms.ArmSide = rig.arms.sides[&"r"]
-	var sk: Skeleton3D = rig.arms.skeleton
-	var hand: Transform3D = sk.get_bone_global_pose(a.hand)
-	var turn: Basis = hand.basis.orthonormalized() * a.rest_hand.basis.orthonormalized().inverse()
-	var pd: Vector3 = sk.global_transform.basis.orthonormalized() * (turn * a.hand_frame_rest.y) * a.palm_sign
-	pd = (pd - ax * pd.dot(ax)).normalized()
-	var sd: Vector3 = ax.cross(pd)
-	var sr: Array = _skin("r")
+## The grip frame (world) the rig asked of hand `side` at the last aim.
+func _grip_world(side: StringName) -> Transform3D:
+	var arms: FpArms = _p.combat.rig.arms
+	var tf: Transform3D = arms.skeleton.global_transform * arms.sides[side].grip_skel
+	return Transform3D(tf.basis.orthonormalized(), tf.origin)
+
+
+func _skin_inside(side: StringName, grip: Transform3D, radius: float, slack: float) -> Array:
+	var sr: Array = _skin(String(side))
 	var pos: PackedVector3Array = sr[0]
-	var grp: PackedInt32Array = sr[1]
-	var mind: Array[float] = [9.0, 9.0, 9.0, 9.0, 9.0, 9.0]
-	var inside: Array[int] = [0, 0, 0, 0, 0, 0]
-	var angs: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var inside: int = 0
+	var deepest: float = 0.0
+	var inv: Transform3D = grip.affine_inverse()
+	var arms: FpArms = _p.combat.rig.arms
+	var k: float = 1.0
 	for i: int in range(pos.size()):
-		var q: Vector3 = pos[i] - o
-		var al: float = q.dot(ax)
-		if absf(al) > 0.045:
+		var q: Vector3 = inv * pos[i]
+		if absf(q.y) > 0.045:
 			continue
-		var pr: Vector3 = q - ax * al
-		var d: float = pr.length()
-		if d < radius * 0.95:
-			inside[grp[i]] += 1
-		if d < mind[grp[i]]:
-			mind[grp[i]] = d
-			angs[grp[i]] = rad_to_deg(atan2(pr.dot(sd), pr.dot(pd)))
-	var t3: Vector3 = _bw(&"r", "thumb_03")
-	var tp: Vector3 = t3.lerp(_bw(&"r", "thumb_04_leaf"), 0.69) - o
-	var tpp: Vector3 = tp - ax * tp.dot(ax)
-	var thumb_pad: String = "thumbpad d=%.4f@%.0f al=%+.3f" % [tpp.length(), rad_to_deg(atan2(tpp.dot(sd), tpp.dot(pd))), tp.dot(ax)]
-	var names: Array[String] = ["hand", "index", "middle", "ring", "pinky", "thumb"]
-	var line: String = "   skin R=%.4f: " % radius
-	line += thumb_pad + " | "
-	for g: int in range(6):
-		line += "%s d=%.4f@%.0f in=%d | " % [names[g], mind[g], angs[g], inside[g]]
-	return line
+		var d: float = Vector2(q.x, q.z).length()
+		if d < radius - SKIN_INSIDE_M - slack:
+			inside += 1
+			deepest = maxf(deepest, radius - d)
+	return [inside, deepest * k]
 
 
-## Numbers of the closed hand against the handle: [score, text]. Lower is better.
-func _score(radius: float) -> Array:
+## Failure texts of hand `side` holding a handle of `radius` (empty when the grip passes).
+func _hand_problems(side: StringName, radius: float, slack: float, label: String) -> Array[String]:
+	var out: Array[String] = []
 	var rig: FpRig = _p.combat.rig
-	var id: StringName = _p.combat.weapon.id
-	var ax: Vector3 = rig.anchor.global_transform.basis.y.normalized()
-	if id == &"wpn_crossbow":
-		ax = -rig.anchor.global_transform.basis.z.normalized()
-	var o: Vector3 = rig.anchor.global_position
-	var a: FpArms.ArmSide = rig.arms.sides[&"r"]
-	var sk: Skeleton3D = rig.arms.skeleton
-	var hand: Transform3D = sk.get_bone_global_pose(a.hand)
-	var turn: Basis = hand.basis.orthonormalized() * a.rest_hand.basis.orthonormalized().inverse()
-	var pd: Vector3 = sk.global_transform.basis.orthonormalized() * (turn * a.hand_frame_rest.y) * a.palm_sign
-	pd = (pd - ax * pd.dot(ax)).normalized()
-	var sd: Vector3 = ax.cross(pd)
-	var sr: Array = _skin("r")
-	var pos: PackedVector3Array = sr[0]
-	var grp: PackedInt32Array = sr[1]
-	var mind: Array[float] = [9.0, 9.0, 9.0, 9.0, 9.0, 9.0]
-	var inside: Array[int] = [0, 0, 0, 0, 0, 0]
-	var angs: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	for i: int in range(pos.size()):
-		var q: Vector3 = pos[i] - o
-		var al: float = q.dot(ax)
-		if absf(al) > 0.045:
-			continue
-		var pr: Vector3 = q - ax * al
-		var d: float = pr.length()
-		if d < radius - 0.002:
-			inside[grp[i]] += 1
-		if d < mind[grp[i]]:
-			mind[grp[i]] = d
-			angs[grp[i]] = rad_to_deg(atan2(pr.dot(sd), pr.dot(pd)))
-	var score: float = 0.0
-	for g: int in range(5):
-		score += maxf(0.0, radius - 0.001 - mind[g]) * 60.0 + float(inside[g]) * 0.03
-		if g >= 1:
-			score += maxf(0.0, mind[g] - (radius + 0.006)) * 20.0
-	score += maxf(0.0, mind[0] - (radius + 0.004)) * 30.0
-	score += maxf(0.0, 105.0 - absf(angs[1])) * 0.02 + maxf(0.0, 105.0 - absf(angs[2])) * 0.02 + maxf(0.0, 80.0 - absf(angs[3])) * 0.01
-	var text: String = "hand %.4f@%.0f idx %.4f@%.0f mid %.4f@%.0f ring %.4f@%.0f pnk %.4f@%.0f thb %.4f@%.0f in=%s" % [mind[0], angs[0], mind[1], angs[1], mind[2], angs[2], mind[3], angs[3], mind[4], angs[4], mind[5], angs[5], str(inside)]
-	return [score, text]
+	var arms: FpArms = rig.arms
+	var a: FpArms.ArmSide = arms.sides[side]
+	var grip: Transform3D = _grip_world(side)
+	if a.clamped or a.grip_gap * rig.feel.arms_scale > 0.004:
+		return out        # out of reach: the weapon is pulled to the hand by the rig; the socket cannot hold exactly
+	# 1. the hand bone is at grip x socket^-1 (skeleton space: 1 mm of world, 1 degree)
+	var want: Transform3D = a.grip_skel * a.socket.affine_inverse()
+	var dp: float = (a.hand_tf.origin - want.origin).length() * rig.feel.arms_scale
+	var dq: float = rad_to_deg((want.basis.orthonormalized().inverse() * a.hand_tf.basis.orthonormalized()).get_rotation_quaternion().get_angle())
+	if dp > SOCKET_MM:
+		out.append("%s %s: hand is %.4f m from grip x socket^-1" % [label, side, dp])
+	if dq > SOCKET_DEG:
+		out.append("%s %s: hand is turned %.2f degrees from grip x socket^-1" % [label, side, dq])
+	# 2. the pads are where the authored pose put them, relative to the handle
+	var data: FpPoseTable.PoseData = a.target
+	for chain: String in FpPoseTable.CHAINS:
+		var local: Vector3 = grip.affine_inverse() * arms.pad_world(side, chain)
+		var skel_local: Vector3 = data.frame.affine_inverse() * data.pads[chain]
+		var diff: float = (local - skel_local * rig.feel.arms_scale).length()
+		if a.pose == data.name and diff > PAD_TOL_M + slack:
+			out.append("%s %s: the %s pad is %.4f m from where the pose %s put it" % [label, side, chain, diff, a.pose])
+		if chain != "pinky" and chain != "thumb" and local.z > radius * 0.5 + slack and radius > 0.0:
+			out.append("%s %s: the %s fingertip is on the palm side of the handle (z %.4f)" % [label, side, chain, local.z])
+	# 3. no skin inside the handle
+	if radius > 0.0:
+		var inside: Array = _skin_inside(side, grip, radius, slack)
+		var count: int = inside[0]
+		var deep: float = inside[1]
+		if count > 0:
+			out.append("%s %s: %d skin vertices are inside the handle, the deepest %.4f m" % [label, side, count, deep])
+	return out
 
 
-const WEAPON_IDS: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword", &"wpn_bow", &"wpn_crossbow", &"wpn_throwing_knife"]
-const TIP_NEAR_M: float = 0.004      # the pad of a fingertip may be this far inside the handle's nominal surface (skin gives a little)
-const TIP_FAR_M: float = 0.018       # ... and this far outside it
-const MID_INSIDE_M: float = 0.003     # no segment middle nearer the axis than the radius minus this
-const SKIN_INSIDE_M: float = 0.004    # no skin vertex nearer the axis than the radius minus this
-
-
-## Finger pad: where the end of a finger touches (the artist's _04_leaf bone stands past the end of the skin: FpArms.FINGER_PAD).
-func _pad(side: StringName, finger: String) -> Vector3:
-	var sk: Skeleton3D = _p.combat.rig.arms.skeleton
-	var last: Vector3 = _bw(side, finger + "_03")
-	return last.lerp(_bw(side, finger + "_04_leaf"), FpArms.FINGER_PAD)
-
-
-## Measures the main hand against the handle: returns failure texts (empty when the grip passes) and the numbers.
-func _grip_problems(slack: float) -> Array[String]:
+func _problems(slack: float) -> Array[String]:
 	var rig: FpRig = _p.combat.rig
 	var w: WeaponDef = _p.combat.weapon
 	var out: Array[String] = []
 	if w.grip.size() < GripSpec.STRIDE:
 		out.append("%s has no WeaponDef.grip" % w.id)
 		return out
-	var radius: float = w.grip[0]
-	var ax: Vector3 = rig.anchor.global_transform.basis.y.normalized()
-	if w.id == &"wpn_crossbow":
-		ax = -rig.anchor.global_transform.basis.z.normalized()
-	var o: Vector3 = rig.anchor.global_position
-	var a: FpArms.ArmSide = rig.arms.sides[&"r"]
-	var sk: Skeleton3D = rig.arms.skeleton
-	var hand: Transform3D = sk.get_bone_global_pose(a.hand)
-	var turn: Basis = hand.basis.orthonormalized() * a.rest_hand.basis.orthonormalized().inverse()
-	var pd: Vector3 = sk.global_transform.basis.orthonormalized() * (turn * a.hand_frame_rest.y) * a.palm_sign
-	pd = (pd - ax * pd.dot(ax)).normalized()
-	var sd: Vector3 = ax.cross(pd)
-	var names: Array[String] = ["index", "middle", "ring", "pinky"]
-	for fi: int in range(4):
-		var f: String = names[fi]
-		var pts: Array[Vector3] = [_bw(&"r", f + "_01"), _bw(&"r", f + "_02"), _bw(&"r", f + "_03"), _pad(&"r", f)]
-		var tip: Vector3 = pts[3] - o
-		var tp: Vector3 = tip - ax * tip.dot(ax)
-		var ang: float = absf(rad_to_deg(atan2(tp.dot(sd), tp.dot(pd))))
-		if tp.length() < radius - TIP_NEAR_M - slack or tp.length() > radius + TIP_FAR_M + slack:
-			out.append("%s %s tip is %.4f m from the axis (handle radius %.4f)" % [w.id, f, tp.length(), radius])
-		if fi < 3 and ang < 90.0 - slack * 400.0:
-			out.append("%s %s tip is on the palm side (%.0f degrees from the palm direction)" % [w.id, f, ang])
-		for si: int in range(1, 4):
-			var m: Vector3 = (pts[si] + pts[si - 1]) * 0.5 - o
-			var md: float = (m - ax * m.dot(ax)).length()
-			if md < radius - MID_INSIDE_M - slack:
-				out.append("%s %s segment %d middle is inside the handle (%.4f m from the axis, radius %.4f)" % [w.id, f, si, md, radius])
-	var sr: Array = _skin("r")
-	var pos: PackedVector3Array = sr[0]
-	var inside: int = 0
-	var deepest: float = 0.0
-	for i: int in range(pos.size()):
-		var q: Vector3 = pos[i] - o
-		var al: float = q.dot(ax)
-		if absf(al) > 0.045:
-			continue
-		var d: float = (q - ax * al).length()
-		if d < radius - SKIN_INSIDE_M - slack:
-			inside += 1
-			deepest = maxf(deepest, radius - d)
-	if inside > 0:
-		out.append("%s: %d skin vertices are inside the handle, the deepest %.4f m" % [w.id, inside, deepest])
+	out.append_array(_hand_problems(FpRig.DEFAULT_HAND, R[w.id], slack, String(w.id)))
+	if w.grip.size() >= 2 * GripSpec.STRIDE and w.hands >= 2 and w.id != &"wpn_bow" and w.id != &"wpn_crossbow":
+		out.append_array(_hand_problems(FpRig.OFF_HAND, R[w.id], slack, String(w.id)))
+	if rig.arms.sides[FpRig.DEFAULT_HAND].pose != _p.combat.rig._grip_main.pose:
+		out.append("%s: the main hand is in pose %s, the weapon names %s" % [w.id, rig.arms.sides[FpRig.DEFAULT_HAND].pose, _p.combat.rig._grip_main.pose])
 	return out
 
 
 func test_every_weapon_is_gripped_at_the_carried_pose() -> void:
 	for slot: int in range(WEAPON_IDS.size()):
 		await _setup(slot)
-		var problems: Array[String] = _grip_problems(0.0)
-		for pr: String in problems:
+		for pr: String in _problems(0.0):
 			fail("carried pose: " + pr)
+		after_each()
+		await _tree.physics_frame
+
+
+## The hand is the weapon's grip frame times the socket, exactly, for every authored pose that a weapon names (1 mm and 1 degree).
+func test_hand_transform_equals_grip_times_socket_inverse() -> void:
+	for slot: int in range(WEAPON_IDS.size()):
+		await _setup(slot)
+		var rig: FpRig = _p.combat.rig
+		for side: StringName in FpArms.SIDES:
+			var a: FpArms.ArmSide = rig.arms.sides[side]
+			if a.clamped:
+				continue
+			var want: Transform3D = a.grip_skel * a.socket.affine_inverse()
+			var dp: float = (a.hand_tf.origin - want.origin).length() * rig.feel.arms_scale
+			var dq: float = rad_to_deg((want.basis.orthonormalized().inverse() * a.hand_tf.basis.orthonormalized()).get_rotation_quaternion().get_angle())
+			assert_true(dp <= SOCKET_MM, "%s hand %s: %.5f m from grip x socket^-1" % [_p.combat.weapon.id, side, dp])
+			assert_true(dq <= SOCKET_DEG, "%s hand %s: %.3f degrees from grip x socket^-1" % [_p.combat.weapon.id, side, dq])
 		after_each()
 		await _tree.physics_frame
 
@@ -321,12 +225,10 @@ func test_the_grip_holds_through_a_swing() -> void:
 			_p.feed(PlayerCommand.make(Vector2.ZERO, atk, atk if f < 2 or f > 40 else none))
 			await _tree.physics_frame
 			if f % 6 == 0:
-				for pr: String in _grip_problems(0.006):
+				for pr: String in _problems(0.006):
 					if worst.size() < 3:
 						worst.append("frame %d: %s" % [f, pr])
 		for pr: String in worst:
 			fail("swing: " + pr)
 		after_each()
 		await _tree.physics_frame
-
-

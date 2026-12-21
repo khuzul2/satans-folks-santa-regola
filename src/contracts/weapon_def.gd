@@ -22,4 +22,4 @@ extends Resource
 @export var throw_count: int = 0                     # throwing weapons: stack thrown per use, 0 = not thrown
 @export var parry_bonus_s: float = 0.0               # seconds added to the parry window
 @export var idle_pose: PackedFloat32Array = PackedFloat32Array()   # P3-K: the carried pose of the weapon in the right hand, camera space: [x, y, z, pitch, yaw, roll] (metres, degrees; the layout of RangedTuning.bow_carried). Empty = the first point of the first light move
-@export var grip: PackedFloat32Array = PackedFloat32Array()      # P3-T: how the hands take the handle, see GripSpec: [radius, slide, side, depth, roll_deg] for the main hand, then the same five for the off hand of a two-handed weapon. Empty = the legacy grip
+@export var grip: PackedFloat32Array = PackedFloat32Array()      # P3-U: how the hands take the handle, see GripSpec: [pose, slide, roll_deg, shift_x, shift_z, axis] for the main hand, then the same six for the other hand of a two-handed weapon. Empty = the open hand

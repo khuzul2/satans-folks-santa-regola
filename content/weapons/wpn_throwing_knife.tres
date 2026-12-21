@@ -16,4 +16,4 @@ tier = 2
 ammo_item = &"itm_throwing_knife"
 throw_count = 1
 idle_pose = PackedFloat32Array()
-grip = PackedFloat32Array(0.0115, 0, -0.005, 0, -45, 0)
+grip = PackedFloat32Array(0, 0, 0, 0, 0, 0)

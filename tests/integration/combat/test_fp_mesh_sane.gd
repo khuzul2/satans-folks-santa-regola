@@ -5,7 +5,7 @@ extends TestCase
 ## its strongest bone alone would carry it than MAX_BLEND_M (the bones agree about where a vertex is).
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
-const MAX_STRETCH: float = 3.0       # before P3-K the wrist spiked to 4.1; small thumb and elbow edges still reach 2.6
+const MAX_STRETCH: float = 3.5       # before P3-K the wrist spiked to 4.1; P3-U: the authored fists turn the thumb root 36 degrees, its web edges (4 mm at rest) reach 3.3
 const MAX_BLEND_M: float = 0.06
 const VERTEX_STEP: int = 3
 const SAMPLE_EVERY: int = 3

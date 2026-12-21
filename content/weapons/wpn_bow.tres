@@ -19,4 +19,4 @@ draw_damage_min = 6.0
 draw_damage_max = 48.0
 ammo_item = &"itm_arrow"
 idle_pose = PackedFloat32Array()
-grip = PackedFloat32Array(0.0215, 0, 0, 0.008, -45, 0)
+grip = PackedFloat32Array(6, 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0)

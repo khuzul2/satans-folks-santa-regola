@@ -2,23 +2,20 @@ class_name FpArms
 extends Node3D
 ## The player's forearms and hands (assets/forged/fp_arms/fp_arms.glb, art-direction.md 5.5, P3-R): an artist's model (fingerless aged leather gloves,
 ## bare fingers, a long creased wool sleeve; "First Person arms" by DJMaesen, CC BY 4.0, see CREDITS.md) rescaled and re-bone-named by
-## tools/forge/forge_fp_arms_artist.py. Its rest pose is the artist's own (arms forward, palms down). Two-bone IK places each arm so that the palm
-## sits on a grip; the fingers curl round the handle.
-## All maths run in skeleton space, so the viewmodel scale and the node's own movement cancel out.
-## The forge builds the hand at its final size: CombatFeel.hand_scale is 1.0 (the bone scale is kept for tests and tuning, and is not pre-divided).
+## tools/forge/forge_fp_arms_artist.py. Its rest pose is the artist's own (a relaxed hand, arms forward).
+## P3-U: the fingers are never curled by code. Every grip is an AUTHORED pose (FpPoseTable: the rotation of each finger joint, fitted in Blender round a test
+## cylinder of the handle's size and looked at), with a SOCKET: the handle's frame in the hand bone's space. The hand bone sits at (the weapon's grip frame) x
+## (socket)^-1, the finger joints take the authored rotations as they are, and two-bone IK only places the elbow for that wrist. A change of pose blends
+## over BLEND_S, joint by joint (slerp). All maths run in skeleton space, so the viewmodel scale and the node's own movement cancel out.
 
 const SCENE: String = "res://assets/forged/fp_arms/fp_arms.glb"
 const SIDES: Array[StringName] = [&"l", &"r"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-const FINGER_WEIGHT: Array[float] = [0.31, 0.38, 0.31]    # P3-G: a relaxed hand: the knuckle bends least, the middle joint most
-const THUMB_WEIGHT: Array[float] = [0.10, 0.42, 0.48]     # the thumb's base joint turns the whole thumb: most of the curl is in its two joints, so that the tip wraps and does not stand up
-## A little fan and a little difference in curl between the fingers: parallel, equally curled fingers read as a mannequin. Index, middle, ring, little.
-const FINGER_SPLAY: Array[float] = [-0.03, 0.0, 0.03, 0.07]       # radians about the palm normal at the knuckle
-const FINGER_JITTER: Array[float] = [0.97, 1.02, 1.0, 1.04]
-
-## P3-T: where the pad of a fingertip is on the last segment of a chain, as a share of the way from the last joint to its `_04_leaf` bone (the leaf stands past the end of the skin).
+## Where the pad of a fingertip is on the last segment of a chain, as a share of the way from the last joint to its `_04_leaf` bone (the leaf stands past the end of the skin).
+## The same number as tools/forge/fp_arms_poses.py uses for the pads it writes.
 const FINGER_PAD: float = 0.69
-const FIT_MAX: float = 1.6       # a finger may close this much further than the full curl of CombatFeel to reach a thin handle
+const BLEND_S: float = 0.12                    # a pose change takes this long (0.1 to 0.15 s)
+const POSE_REST: StringName = &"relaxed"
 
 ## One arm: bone indices, rest data and the last solution.
 class ArmSide:
@@ -31,35 +28,38 @@ class ArmSide:
 	var rest_upper: Transform3D = Transform3D.IDENTITY
 	var rest_lower: Transform3D = Transform3D.IDENTITY
 	var rest_hand: Transform3D = Transform3D.IDENTITY
+	var rest_chain: Array[Transform3D] = []       # the 15 finger joints' global rest transforms, chain-major
 	var rest_parent: Transform3D = Transform3D.IDENTITY   # the clavicle
 	var upper_len: float = 0.25
 	var lower_len: float = 0.25
 	var upper_frame_rest: Basis = Basis.IDENTITY          # (axis, apex, hinge) of the rest bones
 	var lower_frame_rest: Basis = Basis.IDENTITY
-	var hand_frame_rest: Basis = Basis.IDENTITY           # (forearm axis, p, thumb direction)
-	var palm_sign: float = 1.0
 	# Last solution, skeleton space (tests and captures read these).
 	var wrist: Vector3 = Vector3.ZERO
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
 	var clamped: bool = false
-	var curl_mult: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])   # P2-J: per chain (index, middle, ring, pinky, thumb) share of the full curl: a hook on a string closes some fingers and tucks the others
-	var last_handle: Vector3 = Vector3.ZERO       # the last handle direction that was usable (skeleton space)
-	var grip_gap: float = 0.0    # skeleton metres between the palm centre and the grip it was asked for
-	var spec: GripSpec = null    # P3-T: how this hand takes its handle (null = the legacy grip: palm on the axis, the curl of CombatFeel)
-	var fit: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])   # P3-T: per chain, the share of the full curl at which it touches the handle (fit_curl)
-	var fit_key: String = ""
+	var grip_gap: float = 0.0    # skeleton metres between the wrist the grip asked for and the wrist the arm could reach
 	var last_twist: float = 0.0
 	var has_twist: bool = false
-	var thumb_swing: float = 0.0       # P3-T: the thumb's pose for this grip (set by fit_thumb; without a grip spec CombatFeel's)
-	var thumb_mix: float = 1.0
-	var hinges: Array[Vector3] = []    # P3-T: per chain, the axis its joints bend about, in the rest frame of the skeleton (found from the artist's rest pose: the normal of the plane of each finger)
+	var hand_tf: Transform3D = Transform3D.IDENTITY       # the hand bone's global transform of the last solution, skeleton space
+	var grip_skel: Transform3D = Transform3D.IDENTITY     # the handle frame it was asked for, skeleton space
+	# The pose: the one it blends from, the one it goes to, how far it has got.
+	var pose: StringName = &""                   # the pose it goes to
+	var pose_from: StringName = &""
+	var blend: float = 1.0
+	var target: FpPoseTable.PoseData = null
+	var from_deltas: Array[Quaternion] = []
+	var from_socket: Transform3D = Transform3D.IDENTITY
+	var deltas: Array[Quaternion] = []           # the joint rotations now (blended)
+	var socket: Transform3D = Transform3D.IDENTITY   # the handle frame in the hand bone's rest space now (blended)
+	var sockets: Dictionary[StringName, Transform3D] = {}   # per pose: frame in the hand bone's rest space
 
 
 const SKIN_TINT: Color = Color(0.68, 0.68, 0.68)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
-const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim()
+const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
 const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 0.5                           # the cloth texture is dark: a hand-held sleeve in firelight must read
@@ -96,6 +96,7 @@ func setup(c: CombatFeel) -> void:
 	for s: StringName in SIDES:
 		sides[s] = _build_side(s)
 		sleeves[s] = []
+		set_pose(s, POSE_REST)
 	var l: ArmSide = sides[&"l"]
 	var r: ArmSide = sides[&"r"]
 	_shoulder_mid_skel = (l.rest_upper.origin + r.rest_upper.origin) * 0.5
@@ -181,6 +182,7 @@ static func _ortho(axis: Vector3, hint: Vector3) -> Basis:
 	return Basis(a, b, a.cross(b))
 
 
+
 func _build_side(s: StringName) -> ArmSide:
 	var a: ArmSide = ArmSide.new()
 	a.name = s
@@ -198,121 +200,49 @@ func _build_side(s: StringName) -> ArmSide:
 	var apex: Vector3 = Vector3.DOWN   # the artist's arms point forward and down in the rest pose: the elbow's point lies below the line shoulder-wrist
 	a.upper_frame_rest = _ortho(a.rest_lower.origin - a.rest_upper.origin, apex)
 	a.lower_frame_rest = _ortho(a.rest_hand.origin - a.rest_lower.origin, apex)
-	for f: String in FINGERS:
+	for chain_name: String in FpPoseTable.CHAINS:
 		var chain: PackedInt32Array = PackedInt32Array()
 		for k: int in range(1, 4):
-			chain.append(_bone("%s_0%d%s" % [f, k, suffix]))
+			var bi: int = _bone("%s_0%d%s" % [chain_name, k, suffix])
+			chain.append(bi)
+			a.rest_chain.append(skeleton.get_bone_global_rest(bi))
 		a.chains.append(chain)
-	var thumb: PackedInt32Array = PackedInt32Array()
-	for k: int in range(1, 4):
-		thumb.append(_bone("thumb_0%d%s" % [k, suffix]))
-	a.chains.append(thumb)
-	var middle: int = _bone("middle_01" + suffix)
-	var thumb1: int = a.chains[a.thumb_chain][0]
-	var x_rest: Vector3 = (skeleton.get_bone_global_rest(middle).origin - a.rest_hand.origin).normalized()
-	# P3-T: the hand's third axis is the knuckle line (little finger to index finger), which is the axis the fingers really bend about on the artist's rig;
-	# the old axis (the thumb's direction) stood 26 to 52 degrees off the fingers' own bending planes, so curling about it twisted every finger sideways.
-	var knuckle_line: Vector3 = (skeleton.get_bone_global_rest(_bone("index_01" + suffix)).origin - skeleton.get_bone_global_rest(_bone("pinky_01" + suffix)).origin).normalized()
-	var t_rest: Vector3 = skeleton.get_bone_global_rest(thumb1).origin - a.rest_hand.origin
-	if knuckle_line.dot(t_rest) < 0.0:
-		knuckle_line = -knuckle_line
-	var g_rest: Vector3 = (knuckle_line - x_rest * knuckle_line.dot(x_rest)).normalized()
-	var p_rest: Vector3 = g_rest.cross(x_rest)
-	for ci: int in range(a.chains.size()):
-		var ch: PackedInt32Array = a.chains[ci]
-		var b0: Vector3 = skeleton.get_bone_global_rest(ch[0]).origin
-		var b1: Vector3 = skeleton.get_bone_global_rest(ch[1]).origin
-		var b2: Vector3 = skeleton.get_bone_global_rest(ch[2]).origin
-		var leaf: int = skeleton.find_bone(skeleton.get_bone_name(ch[2]).replace("_03_", "_04_leaf_"))
-		var b3: Vector3 = skeleton.get_bone_global_rest(leaf).origin
-		var hinge: Vector3 = (b1 - b0).cross(b2 - b1) + (b2 - b1).cross(b3 - b2)       # the normal of the plane the finger lies bent in
-		if hinge.length() < 0.00001 or ci == a.thumb_chain:
-			hinge = g_rest                                                              # the thumb turns about a mixture of axes (thumb_axis_mix): its own rule below
-		hinge = hinge.normalized()
-		if hinge.dot(g_rest) < 0.0:
-			hinge = -hinge
-		a.hinges.append(hinge)
-	a.hand_frame_rest = Basis(x_rest, p_rest, g_rest)
-	# Palm down in the T-pose: curling the fingers turns the forearm axis towards -Y.
-	a.palm_sign = 1.0 if Vector3.DOWN.dot(p_rest) > 0.0 else -1.0
 	return a
 
 
-## Puts the hand of arm `s` on a grip. Everything in world space. `grip`: where the palm centre goes. `handle`: the
-## direction the thumb points along the handle (towards the tip). `pole`: where the elbow points. `curl`: 0 open, 1 closed.
-func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: float) -> ArmSide:
+## Puts the arm of side `s` on a grip frame. `grip`: the handle's frame in world space (origin on the handle's axis, Y along it towards the thumb, Z out of the
+## back of the hand's side: where the knuckles face). `pole`: where the elbow points (world). The pose is the one set by set_pose (blending over BLEND_S).
+func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 	var a: ArmSide = sides[s]
 	var inv: Transform3D = skeleton.global_transform.affine_inverse()
-	var grip_s: Vector3 = inv * grip
-	var g_raw: Vector3 = inv.basis * handle
-	if g_raw.length() < 0.0001 or not g_raw.is_finite():        # P3-K: a zero or broken handle (the Sisters' wave) would make Basis(axis, angle) fail: keep the last good one
-		g_raw = a.last_handle if a.last_handle.length() > 0.5 else a.hand_frame_rest.z
-	var g_d: Vector3 = g_raw.normalized()
-	a.last_handle = g_d
-	var hs: float = feel.hand_scale                  # 1.0: the forged hand is built at its final size
-	if a.spec == null:
-		a.thumb_swing = feel.thumb_swing_rad
-		a.thumb_mix = feel.thumb_axis_mix
-	var k: float = inv.basis.get_scale().x           # skeleton metres per world metre
-	var slide_s: float = 0.0
-	var side_s: float = 0.0
-	var depth_s: float = 0.0
-	var roll: float = 0.0
-	var skew: float = 0.0
-	if a.spec != null:
-		skew = deg_to_rad(a.spec.skew_deg)
-		slide_s = a.spec.slide * k
-		side_s = a.spec.side * k
-		depth_s = a.spec.depth * k
-		roll = deg_to_rad(a.spec.roll_deg) * (1.0 if s == &"r" else -1.0)
+	var grip_s: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin)
+	a.grip_skel = grip_s
+	var hand_want: Transform3D = grip_s * a.socket.affine_inverse()
 	var shoulder: Vector3 = a.rest_upper.origin
-	var approach: Vector3 = grip_s - shoulder
-	var x_d: Vector3 = approach - g_d * approach.dot(g_d)
-	if x_d.length() < 0.001:
-		x_d = a.hand_frame_rest.x
-	x_d = x_d.normalized()
-	var p_d: Vector3 = g_d.cross(x_d)
-	var ik: TwoBoneIk = null
-	var a_u: Vector3 = Vector3.RIGHT
-	var a_l: Vector3 = Vector3.RIGHT
-	# Two passes: the palm offset depends on the hand frame, which depends on the forearm the first pass found.
-	for pass_index: int in range(5):
-		var x_h: Vector3 = x_d * cos(skew) + g_d * sin(skew)        # the hand's own axes: the handle lies across the palm at `skew` from the knuckle line
-		var wrist_target: Vector3 = grip_s + g_d * slide_s + x_h * (side_s - feel.palm_offset * hs) + p_d * a.palm_sign * (feel.palm_depth * hs + depth_s)
-		ik = TwoBoneIk.solve(shoulder, wrist_target, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
-		a_u = (ik.elbow - shoulder).normalized()
-		a_l = (ik.wrist - ik.elbow).normalized()
-		if pass_index == 4:
-			break
-		var nx: Vector3 = a_l - g_d * a_l.dot(g_d)
-		if nx.length() < 0.2:
-			break
-		x_d = (Basis(g_d, roll) * nx).normalized() if roll != 0.0 else nx.normalized()
-		p_d = g_d.cross(x_d)
+	var ik: TwoBoneIk = TwoBoneIk.solve(shoulder, hand_want.origin, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
+	var a_u: Vector3 = (ik.elbow - shoulder).normalized()
+	var a_l: Vector3 = (ik.wrist - ik.elbow).normalized()
 	a.shoulder = shoulder
 	a.elbow = ik.elbow
 	a.wrist = ik.wrist
 	a.clamped = ik.clamped
+	a.grip_gap = (ik.wrist - hand_want.origin).length()
 	var c: Vector3 = ik.plane_normal
 	var f_up: Basis = Basis(a_u, c.cross(a_u), c)
 	var f_low: Basis = Basis(a_l, c.cross(a_l), c)
 	var upper_tf: Transform3D = Transform3D((f_up * a.upper_frame_rest.inverse()) * a.rest_upper.basis, shoulder)
 	var lower_tf: Transform3D = Transform3D((f_low * a.lower_frame_rest.inverse()) * a.rest_lower.basis, ik.elbow)
-	var x_hand: Vector3 = x_d * cos(skew) + g_d * sin(skew)
-	var g_hand: Vector3 = g_d * cos(skew) - x_d * sin(skew)
-	var hand_basis: Basis = Basis(x_hand, p_d, g_hand) * a.hand_frame_rest.inverse() * a.rest_hand.basis
-	# P3-K: a hand closed on a haft is rolled a long way about the forearm axis against the forearm bone (up to 150 degrees): the skin between them
-	# was twisted into spikes. The forearm takes FOREARM_ROLL_SHARE of that roll (it turns about its own axis: the elbow does not move), the
-	# skin's twist ramp at the wrist (forge_fp_arms_artist.py: the artist's skin weights) takes the rest.
-	var roll_world: Basis = (hand_basis * a.rest_hand.basis.inverse()) * (lower_tf.basis * a.rest_lower.basis.inverse()).inverse()
+	var hand_tf: Transform3D = Transform3D(hand_want.basis.orthonormalized(), ik.wrist)
+	# P3-K: a hand closed on a haft is rolled a long way about the forearm axis against the forearm bone: the skin between them would be twisted into spikes.
+	# The forearm takes FOREARM_ROLL_SHARE of that roll (it turns about its own axis: the elbow does not move), the skin's twist ramp at the wrist takes the rest.
+	var roll_world: Basis = (hand_tf.basis * a.rest_hand.basis.inverse()) * (lower_tf.basis * a.rest_lower.basis.inverse()).inverse()
 	var q_roll: Quaternion = roll_world.get_rotation_quaternion()
 	var twist: float = 2.0 * atan2(Vector3(q_roll.x, q_roll.y, q_roll.z).dot(a_l), q_roll.w)
 	if twist > PI:
 		twist -= TAU
 	elif twist < -PI:
 		twist += TAU
-	# P3-T: the roll is only known modulo a full turn; the turn nearest to the one of the last pose keeps the forearm from flipping 216 degrees in a frame when a
-	# grip rolled the hand past the half turn (a hand closed on a haft is rolled a long way: see above).
+	# P3-T: the roll is only known modulo a full turn; the turn nearest to the one of the last pose keeps the forearm from flipping 216 degrees in a frame.
 	if a.has_twist:
 		while twist - a.last_twist > PI:
 			twist -= TAU
@@ -321,185 +251,96 @@ func aim(s: StringName, grip: Vector3, handle: Vector3, pole: Vector3, curl: flo
 	a.last_twist = twist
 	a.has_twist = true
 	lower_tf = Transform3D(Basis(a_l, twist * FOREARM_ROLL_SHARE) * lower_tf.basis, lower_tf.origin)
-	var hand_tf: Transform3D = Transform3D(hand_basis, ik.wrist)
-	a.grip_gap = (hand_tf.origin + x_hand * (feel.palm_offset * hs - side_s) - p_d * a.palm_sign * (feel.palm_depth * hs + depth_s) - g_d * slide_s - grip_s).length()
+	a.hand_tf = hand_tf
 	_set_global(a.upper, a.rest_parent, upper_tf)
 	_set_global(a.lower, upper_tf, lower_tf)
 	_set_global(a.hand, lower_tf, hand_tf)
-	skeleton.set_bone_pose_scale(a.hand, Vector3.ONE * hs)
+	skeleton.set_bone_pose_scale(a.hand, Vector3.ONE * feel.hand_scale)
 	if s == &"l":
-		_follow_wrap()       # the fingers are children: the whole hand shrinks about the wrist
-	if a.spec != null:
-		_refit(a, k)
-	var hand_delta: Transform3D = hand_tf * a.rest_hand.affine_inverse()
-	for ci: int in range(a.chains.size()):
-		var poses: Array[Transform3D] = _chain_poses(a, ci, hand_tf, hand_delta, x_hand, p_d, g_hand, curl)
-		var chain: PackedInt32Array = a.chains[ci]
-		var parent_new: Transform3D = hand_tf
-		for kb: int in range(chain.size()):
-			_set_global(chain[kb], parent_new, poses[kb])
-			parent_new = poses[kb]
+		_follow_wrap()
+	_pose_fingers(a, hand_tf)
 	return a
 
 
-## The three joints of chain `ci` (four fingers, then the thumb) closed by `curl` (0 open, 1 round the handle), as global transforms, for a hand placed at
-## `hand_tf` (`hand_delta` = its move from the rest pose) whose axes are x_d (along the fingers), p_d (palm normal) and g_d (along the handle).
-func _chain_poses(a: ArmSide, ci: int, hand_tf: Transform3D, hand_delta: Transform3D, x_d: Vector3, p_d: Vector3, g_d: Vector3, curl: float) -> Array[Transform3D]:
-	var out: Array[Transform3D] = []
-	var chain: PackedInt32Array = a.chains[ci]
-	var total: float = (feel.thumb_curl_rad if ci == a.thumb_chain else feel.finger_curl_rad * feel.finger_curl_mult[ci]) * a.curl_mult[ci] * a.fit[ci]
-	var delta: Transform3D = hand_delta
-	var hand_rot: Basis = Basis(x_d, p_d, g_d) * a.hand_frame_rest.inverse()          # the hand's turn from its rest pose
-	for k: int in range(chain.size()):
-		var bone: int = chain[k]
-		var rest: Transform3D = skeleton.get_bone_global_rest(bone)
-		var follow: Transform3D = delta * rest
-		var angle: float = -a.palm_sign * total * curl * (THUMB_WEIGHT[k] if ci == a.thumb_chain else FINGER_WEIGHT[k] * FINGER_JITTER[ci])
-		var swing: Basis = Basis.IDENTITY
-		if ci == a.thumb_chain and k == 0:
-			swing = Basis(p_d, -a.palm_sign * a.thumb_swing * curl)     # across the palm first, then round the handle
-		elif ci != a.thumb_chain and k == 0:
-			swing = Basis(p_d, -a.palm_sign * FINGER_SPLAY[ci] * curl)
-		var curl_axis: Vector3 = hand_rot * a.hinges[ci]          # P3-T: each finger bends about its own plane's normal, not about the handle: it stays in one plane
-		if ci == a.thumb_chain and a.thumb_mix > 0.0:
-			var mixed: Vector3 = g_d.lerp(x_d, a.thumb_mix)
-			if mixed.length() > 0.001:
-				curl_axis = mixed.normalized()
-		var now: Transform3D = Transform3D(Basis(curl_axis, angle) * swing * follow.basis, follow.origin)
-		out.append(now)
-		delta = now * rest.affine_inverse()
-	return out
+## The finger joints at the authored rotations (blended), carried by the hand: bone global = (hand move from its rest) x (rest rotated by the joint's delta).
+func _pose_fingers(a: ArmSide, hand_tf: Transform3D) -> void:
+	var move: Transform3D = hand_tf * a.rest_hand.affine_inverse()
+	var move_b: Basis = move.basis
+	for ci: int in range(a.chains.size()):
+		var chain: PackedInt32Array = a.chains[ci]
+		var parent_new: Transform3D = hand_tf
+		var prev_origin: Vector3 = Vector3.ZERO
+		var prev_rot: Basis = Basis.IDENTITY
+		for kb: int in range(chain.size()):
+			var at: int = ci * 3 + kb
+			var rest: Transform3D = a.rest_chain[at]
+			var rot: Basis = move_b * Basis(a.deltas[at])
+			var origin: Vector3 = move * rest.origin
+			if kb > 0:
+				origin = prev_origin + prev_rot * (a.rest_chain[at].origin - a.rest_chain[at - 1].origin)
+			var tf: Transform3D = Transform3D(rot * rest.basis, origin)
+			_set_global(chain[kb], parent_new, tf)
+			parent_new = tf
+			prev_origin = origin
+			prev_rot = rot
 
 
-## The points of chain `ci` that matter for a handle (skeleton space): the joint origins and the tip, from poses `_chain_poses` made.
-func _chain_points(a: ArmSide, ci: int, poses: Array[Transform3D]) -> PackedVector3Array:
-	var pts: PackedVector3Array = PackedVector3Array()
-	var chain: PackedInt32Array = a.chains[ci]
-	for kb: int in range(poses.size()):
-		pts.append(poses[kb].origin)
-	var last: int = chain[chain.size() - 1]
-	var leaf: int = skeleton.find_bone(skeleton.get_bone_name(last).replace("_03_", "_04_leaf_"))
-	if leaf >= 0:
-		var rest_last: Vector3 = skeleton.get_bone_global_rest(last).origin
-		var pad: Vector3 = rest_last.lerp(skeleton.get_bone_global_rest(leaf).origin, FINGER_PAD)      # the leaf bone stands past the end of the mesh: the pad of the finger is here
-		pts.append(poses[poses.size() - 1] * skeleton.get_bone_global_rest(last).affine_inverse() * pad)
-	return pts
-
-
-## P3-T: the share of the full curl at which each chain touches a handle of `radius_s` lying where `spec` puts it in the hand (skeleton metres), found in the
-## hand's rest frame (the curl is about the handle axis, so it is the same in any pose of the hand): the fingers close until a joint or the
-## middle of a segment is one finger's width from the handle's surface, and not further, so a thick club is wrapped less than a thin knife.
-func _refit(a: ArmSide, k: float) -> void:
-	var key: String = a.spec.key()
-	if key == a.fit_key:
-		return
-	a.fit_key = key
-	var hs: float = feel.hand_scale
-	var x_r: Vector3 = a.hand_frame_rest.x
-	var p_r: Vector3 = a.hand_frame_rest.y
-	var g_r: Vector3 = a.hand_frame_rest.z
-	var sk: float = deg_to_rad(a.spec.skew_deg)
-	var haft_r: Vector3 = g_r * cos(sk) + x_r * sin(sk)        # the handle's direction in the hand's rest frame: the knuckle line turned by `skew` towards the fingers (see aim())
-	var axis_pt: Vector3 = a.rest_hand.origin + x_r * (feel.palm_offset * hs - a.spec.side * k) - p_r * a.palm_sign * (feel.palm_depth * hs + a.spec.depth * k) - haft_r * a.spec.slide * k
-	var reach: float = a.spec.radius * k + feel.finger_radius_m
-	var fit: PackedFloat32Array = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])
-	for ci: int in range(a.thumb_chain):
-		fit[ci] = _fit_chain(a, ci, axis_pt, reach, x_r, p_r, g_r, haft_r)
-	a.fit = fit
-	_fit_thumb(a, axis_pt, haft_r, x_r, p_r, g_r)
-
-
-## The thumb lies over the first finger: of the swing, mix and closing that the thumb has, the ones that bring its pad to the middle of the index finger's
-## middle bone, one finger's thickness (and the thumb's own) out from it.
-func _fit_thumb(a: ArmSide, axis_pt: Vector3, haft_r: Vector3, x_r: Vector3, p_r: Vector3, g_r: Vector3) -> void:
-	var poses: Array[Transform3D] = _chain_poses(a, 0, a.rest_hand, Transform3D.IDENTITY, x_r, p_r, g_r, 1.0)
-	var pts: PackedVector3Array = _chain_points(a, 0, poses)
-	var mid: Vector3 = (pts[1] + pts[2]) * 0.5
-	var rel: Vector3 = mid - axis_pt
-	var radial: Vector3 = (rel - haft_r * rel.dot(haft_r)).normalized()
-	var target: Vector3 = mid + radial * (feel.finger_radius_m + feel.thumb_radius_m)
-	var best: float = 1000.0
-	var best_swing: float = a.thumb_swing
-	var best_mix: float = a.thumb_mix
-	var best_t: float = 1.0
-	for swing: float in [-1.0, -0.7, -0.4, -0.1, 0.2, 0.5, 0.8]:
-		for mix: float in [0.0, 0.35, 0.7, 1.0]:
-			for st: int in range(1, 17):
-				var t: float = float(st) * 0.1
-				a.thumb_swing = swing
-				a.thumb_mix = mix
-				a.fit[a.thumb_chain] = t
-				var tp: Array[Transform3D] = _chain_poses(a, a.thumb_chain, a.rest_hand, Transform3D.IDENTITY, x_r, p_r, g_r, 1.0)
-				var tpts: PackedVector3Array = _chain_points(a, a.thumb_chain, tp)
-				var d: float = tpts[tpts.size() - 1].distance_to(target)
-				if _off_axis(tpts[tpts.size() - 1], axis_pt, haft_r) < feel.finger_radius_m + 0.0:      # not through the handle
-					d += 1.0
-				if d < best:
-					best = d
-					best_swing = swing
-					best_mix = mix
-					best_t = t
-	a.thumb_swing = best_swing
-	a.thumb_mix = best_mix
-	a.fit[a.thumb_chain] = best_t
-
-
-func _fit_chain(a: ArmSide, ci: int, axis_pt: Vector3, goal: float, x_r: Vector3, p_r: Vector3, g_r: Vector3, haft_r: Vector3) -> float:
-	var steps: int = 64
-	var start: PackedFloat32Array = _chain_clearances(a, ci, 0.0, axis_pt, x_r, p_r, g_r, haft_r)
-	var live: Array[bool] = []                  # a part that is already inside the handle when the hand is open cannot be cured by curling: the palm's placement does that
-	for d: float in start:
-		live.append(d >= goal)
-	var prev: float = 0.0
-	for st: int in range(1, steps + 1):
-		var t: float = FIT_MAX * float(st) / float(steps)
-		if _touches(_chain_clearances(a, ci, t, axis_pt, x_r, p_r, g_r, haft_r), live, goal):
-			var lo: float = prev
-			var hi: float = t
-			for it: int in range(8):
-				var mid: float = (lo + hi) * 0.5
-				if _touches(_chain_clearances(a, ci, mid, axis_pt, x_r, p_r, g_r, haft_r), live, goal):
-					hi = mid
-				else:
-					lo = mid
-			return lo
-		prev = t
-	return FIT_MAX
-
-
-static func _touches(d: PackedFloat32Array, live: Array[bool], goal: float) -> bool:
-	for i: int in range(d.size()):
-		if live[i] and d[i] < goal:
-			return true
-	return false
-
-
-## Distances from the handle axis to the parts of chain `ci` closed to share `t` of the full curl, rest frame: the second and third joints, the tip, and
-## the middles of the three segments (the knuckle does not move with the curl).
-func _chain_clearances(a: ArmSide, ci: int, t: float, axis_pt: Vector3, x_r: Vector3, p_r: Vector3, g_r: Vector3, haft_r: Vector3) -> PackedFloat32Array:
-	a.fit[ci] = t
-	var poses: Array[Transform3D] = _chain_poses(a, ci, a.rest_hand, Transform3D.IDENTITY, x_r, p_r, g_r, 1.0)
-	var pts: PackedVector3Array = _chain_points(a, ci, poses)
-	var out: PackedFloat32Array = PackedFloat32Array()
-	for i: int in range(1, pts.size()):
-		out.append(_off_axis(pts[i], axis_pt, haft_r))
-	for i: int in range(1, pts.size()):
-		out.append(_off_axis((pts[i] + pts[i - 1]) * 0.5, axis_pt, haft_r))
-	return out
-
-
-static func _off_axis(pt: Vector3, origin: Vector3, axis: Vector3) -> float:
-	var rel: Vector3 = pt - origin
-	return (rel - axis * rel.dot(axis)).length()
-
-
-## Sets how the hand of arm `s` takes its handle (null: the legacy grip).
-func set_grip(s: StringName, spec: GripSpec) -> void:
+## Sets the pose of hand `s`. A new pose is reached by a blend of BLEND_S from the one the hand has now (the first one is taken at once).
+func set_pose(s: StringName, pose: StringName) -> void:
 	var a: ArmSide = sides[s]
-	a.spec = spec
-	if spec == null:
-		a.fit = PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 1.0])
-		a.fit_key = ""
+	if pose == a.pose:
+		return
+	var data: FpPoseTable.PoseData = FpPoseTable.get_pose(pose, s)
+	if data == null:
+		push_error("FpArms: no pose %s for hand %s" % [pose, s])
+		return
+	if a.pose == &"":
+		a.pose = pose
+		a.pose_from = pose
+		a.target = data
+		a.blend = 1.0
+		a.deltas = data.deltas.duplicate()
+		a.socket = _socket_of(a, pose, data)
+		return
+	a.pose_from = a.pose
+	a.from_deltas = a.deltas.duplicate()
+	a.from_socket = a.socket
+	a.pose = pose
+	a.target = data
+	a.blend = 0.0
+	_blend_pose(a)
+
+
+## Moves the blends of both hands on by `delta` seconds (called once per physics tick by FpRig).
+func advance(delta: float) -> void:
+	for s: StringName in SIDES:
+		var a: ArmSide = sides[s]
+		if a.blend < 1.0:
+			a.blend = minf(a.blend + delta / BLEND_S, 1.0)
+			_blend_pose(a)
+
+
+func _blend_pose(a: ArmSide) -> void:
+	var t: float = smoothstep(0.0, 1.0, a.blend)
+	var to_s: Transform3D = _socket_of(a, a.pose, a.target)
+	if a.blend >= 1.0:
+		a.deltas = a.target.deltas.duplicate()
+		a.socket = to_s
+		return
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = a.from_deltas[i].slerp(a.target.deltas[i], t)
+	var qf: Quaternion = a.from_socket.basis.get_rotation_quaternion()
+	var qt: Quaternion = to_s.basis.get_rotation_quaternion()
+	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
+
+
+## The handle frame of `data` in the rest space of the hand bone of arm `a` (made once per pose).
+func _socket_of(a: ArmSide, pose: StringName, data: FpPoseTable.PoseData) -> Transform3D:
+	if not a.sockets.has(pose):
+		var tf: Transform3D = a.rest_hand.affine_inverse() * data.frame
+		tf.basis = tf.basis.orthonormalized()
+		a.sockets[pose] = tf
+	return a.sockets[pose]
 
 
 func _set_global(bone: int, parent_global: Transform3D, global_tf: Transform3D) -> void:
@@ -508,7 +349,7 @@ func _set_global(bone: int, parent_global: Transform3D, global_tf: Transform3D) 
 	skeleton.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
 
 
-## Palm-centre of an arm in world space after the last aim().
+## Palm-centre of an arm in world space after the last aim.
 func palm_world(s: StringName) -> Vector3:
 	var a: ArmSide = sides[s]
 	var x: Vector3 = (a.wrist - a.elbow).normalized()
@@ -517,6 +358,19 @@ func palm_world(s: StringName) -> Vector3:
 
 func wrist_world(s: StringName) -> Vector3:
 	return skeleton.global_transform * sides[s].wrist
+
+
+## World position of a bone's origin as posed now.
+func bone_world(s: StringName, bone_name: String) -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone("%s_%s" % [bone_name, String(s)])).origin
+
+
+## World position of the pad of a fingertip as posed now (`chain` is index, middle, ring, pinky or thumb).
+func pad_world(s: StringName, chain: String) -> Vector3:
+	var last: Vector3 = bone_world(s, chain + "_03")
+	return last.lerp(bone_world(s, chain + "_04_leaf"), FINGER_PAD)
+
+
 
 
 # --- the bandage wrap (P3-O) ---------------------------------------------------------------------------------------

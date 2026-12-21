@@ -1,6 +1,7 @@
 extends CaptureRunner
-## P3-T: the hand on each weapon: a first-person crop around the hand (the player's own camera, viewmodel projection on), and the same hand from two side cameras.
-## `python tools/gd.py capture fp_grip_look --out <dir> [--slots=0,1,2,3,4,5,6,7] [--hour=12] [--squash=0.9]`
+## P3-T/U: the hand on each weapon: a first-person crop around the hand (the player's own camera, viewmodel projection on), and the same hand from two side cameras.
+## `python tools/gd.py capture fp_grip_look --out <dir> [--slots=0,1,2,3,4,5,6,7] [--hour=12] [--squash=0.9] [--hand=r|l] [--rolls=roll[:slide[:shift_x[:shift_z]]],...]`
+## (--rolls sets the main grip's roll, slide and shifts live and shoots each: the way the per-weapon rolls of build_combat_content.gd GRIPS are found.)
 
 const DT: float = 1.0 / 60.0
 var _arena: CombatArena
@@ -42,10 +43,6 @@ func _build_scene() -> void:
 	_player.off_hand.grant(OffHand.Kind.TORCH)
 	_player.off_hand.grant(OffHand.Kind.WARD)
 	_player.off_hand.grant(OffHand.Kind.SHIELD)
-	if arg("swing", "") != "":
-		_player.combat.rig.feel.thumb_swing_rad = arg("swing", "").to_float()
-	if arg("tcurl", "") != "":
-		_player.combat.rig.feel.thumb_curl_rad = arg("tcurl", "").to_float()
 	if arg("diag", "") != "":
 		var m0: StandardMaterial3D = StandardMaterial3D.new()
 		m0.albedo_color = Color(0.1, 0.3, 1.0)
@@ -56,10 +53,6 @@ func _build_scene() -> void:
 		_player.combat.rig.arms.mesh.set_surface_override_material(1, m1)
 	_step(50)
 	_vm_on = _player.combat.rig.viewmodel_params
-	if arg("curl0", "") != "":
-		_player.combat.rig.feel.finger_curl_rad = 0.0
-		_player.combat.rig.feel.thumb_curl_rad = 0.0
-		_step(2)
 	if arg("noskin", "") != "":
 		_player.combat.rig.arms.mesh.visible = false
 	if arg("nosleeve", "") != "":
@@ -97,31 +90,6 @@ func _hand_shot(shot_name: String, side: String, from: Vector3) -> void:
 		fail("could not save " + shot_name)
 	else:
 		outputs.append(shot_name + ".png")
-
-
-## Distances (metres, world) from the thumb and finger joints of the right hand to the handle axis, over a grid of thumb settings.
-func _probe() -> void:
-	var rig: FpRig = _player.combat.rig
-	var sk: Skeleton3D = rig.arms.skeleton
-	var a: FpArms.ArmSide = rig.arms.sides[&"r"]
-	var gl: Transform3D = sk.global_transform
-	for sw: float in [-0.6, 0.0, 0.3, 0.6, 1.0]:
-		for tc: float in [-2.0, -1.0, 0.0, 1.0, 2.0, 3.0]:
-			rig.feel.thumb_swing_rad = sw
-			rig.feel.thumb_curl_rad = tc
-			_step(6)
-			var hb: Basis = (sk.get_bone_global_pose(a.hand).basis).orthonormalized()
-			var g_d: Basis = hb * a.rest_hand.basis.inverse() * a.hand_frame_rest
-			var gdir: Vector3 = (gl.basis * g_d.z).normalized()
-			var p0: Vector3 = rig.arms.palm_world(&"r")
-			var line: PackedStringArray = PackedStringArray()
-			for bn: String in ["thumb_02_r", "thumb_03_r", "thumb_04_leaf_r", "index_02_r", "index_04_leaf_r"]:
-				var pos: Vector3 = gl * sk.get_bone_global_pose(sk.find_bone(bn)).origin
-				var rel: Vector3 = pos - p0
-				var along: float = rel.dot(gdir)
-				var dist: float = (rel - gdir * along).length()
-				line.append("%s d=%.3f a=%.3f" % [bn, dist, along])
-			print("PROBE swing=%.1f curl=%.1f | %s" % [sw, tc, " | ".join(line)])
 
 
 func _set_vm(v: Vector4) -> void:
@@ -169,8 +137,10 @@ func _fp_crop(shot_name: String) -> void:
 	_player.camera.make_current()
 	var rig: FpRig = _player.combat.rig
 	var sk: Skeleton3D = rig.arms.skeleton
-	var hand: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_r")).origin
+	var hand: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("hand_" + arg("hand", "r"))).origin
 	var img: Image = await capture_image(shot_name, 2, false)
+	if arg("full", "") != "":
+		img.save_png(out_dir.path_join(shot_name + "_full.png"))
 	var at: Vector2 = _player.camera.unproject_position(hand)
 	var win: Vector2 = Vector2(560.0, 420.0)
 	var origin: Vector2 = (at - win * 0.5).clamp(Vector2.ZERO, Vector2(img.get_width(), img.get_height()) - win)
@@ -196,21 +166,28 @@ func _run_shots() -> void:
 			for rl: String in arg("rolls", "").split(",", false):
 				var rig: FpRig = _player.combat.rig
 				var parts: PackedStringArray = rl.split(":")
-				rig._grip_main.roll_deg = parts[0].to_float()
+				var spec: GripSpec = rig._grip_off if arg("hand", "r") == "l" else rig._grip_main
+				spec.roll_deg = parts[0].to_float()
 				if parts.size() > 1:
-					rig._grip_main.skew_deg = parts[1].to_float()
+					spec.slide = parts[1].to_float()
+				if parts.size() > 2:
+					spec.shift_x = parts[2].to_float()
+				if parts.size() > 3:
+					spec.shift_z = parts[3].to_float()
 				_step(20)
 				await _settle_hands()
 				await _fp_crop("%s_roll%s" % [names[slot], rl.replace(":", "_")])
 			continue
 		var dbg: FpArms.ArmSide = _player.combat.rig.arms.sides[&"r"]
-		print("[GRIPLOOK] %s fit=%s spec=%s swing=%.2f curl_mult=%s" % [names[slot], str(dbg.fit), str(dbg.spec != null), dbg.thumb_swing, str(dbg.curl_mult)])
+		var ab: Basis = _player.camera.global_transform.basis.inverse() * _player.combat.rig.anchor.global_transform.basis
+		print("[GRIPLOOK] %s pose=%s gap=%.4f clamped=%s anchor x=%s y=%s z=%s (camera space)" % [names[slot], dbg.pose, dbg.grip_gap, str(dbg.clamped), ab.x, ab.y, ab.z])
 		_set_vm(_vm_on)
 		await _fp_crop("%s_fp" % names[slot])
 		_set_vm(Vector4.ZERO)       # the side cameras have the world projection
-		var gr: PackedFloat32Array = _player.combat.weapon.grip
-		if gr.size() >= 1:
-			await _end_on("%s_end_a" % names[slot], gr[0], true)
-			await _end_on("%s_end_b" % names[slot], gr[0], false)
-		await _hand_shot("%s_side_a" % names[slot], "r", Vector3(0.30, 0.10, -0.10))
-		await _hand_shot("%s_side_b" % names[slot], "r", Vector3(-0.10, 0.30, -0.15))
+		var side: String = arg("hand", "r")
+		var pd: FpPoseTable.PoseData = dbg.target if side == "r" else _player.combat.rig.arms.sides[&"l"].target
+		if arg("endon", "1") == "1" and pd.radius > 0.0:
+			await _end_on("%s_end_a" % names[slot], pd.radius * _player.combat.rig.feel.arms_scale, true)
+			await _end_on("%s_end_b" % names[slot], pd.radius * _player.combat.rig.feel.arms_scale, false)
+		await _hand_shot("%s_side_a" % names[slot], side, Vector3(0.30, 0.10, -0.10))
+		await _hand_shot("%s_side_b" % names[slot], side, Vector3(-0.10, 0.30, -0.15))
