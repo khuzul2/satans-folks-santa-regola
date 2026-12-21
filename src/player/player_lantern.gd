@@ -23,6 +23,8 @@ const PANE_GLOW: float = 0.55       # the horn panes glow at this share of the f
 const PANE_LAYER: int = 1 << 16     # the horn panes sit on a layer the flame and the fill do not light (the flame is 4 cm behind them): they show their own glow
 const SWAY_FOLLOW: float = 6.0
 const BAIL_RADIUS: float = 0.026    # metres, viewmodel scale: the ring the hand holds
+const FILL_NEUTRAL: Color = Color(1.0, 0.86, 0.72)
+const FILL_NEUTRAL_MIX: float = 0.5
 const BAIL_TUBE: float = 0.0042
 const MAX_PENDULUM_RAD: float = 0.30
 const BAIL_TOP: float = 0.083       # height of the top bar above the lantern origin
@@ -252,6 +254,6 @@ func _apply() -> void:
 		flame.lit = on
 	flame.light_energy = flame.base_energy * smoothstep(0.0, 1.0, _t) if on else 0.0
 	fill.visible = on
-	fill.light_color = flame.light_color
+	fill.light_color = flame.light_color.lerp(FILL_NEUTRAL, FILL_NEUTRAL_MIX)       # P3-O: the arms read as grey wool and dark leather, not as amber-painted: the fill is a warmer white than the flame
 	fill.omni_range = _base_range * mult
 	fill.light_energy = minf(flame.light_energy, _tuning.hand_fill_energy)

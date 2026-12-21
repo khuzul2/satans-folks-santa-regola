@@ -26,4 +26,5 @@ extends Resource
 @export var start_cue: StringName = &""               # Audio cue at the start of the windup
 @export var hit_cue: StringName = &""                 # Audio cue when the blow connects
 @export var tags: int = 0                             # natural attacks: Enums.TAG_* bits
-@export var melee_token: bool = true                  # needs a melee token from the AttackCoordinator
+@export var melee_token: bool = true
+@export var motion_tags: Array[StringName] = []          # MotionRules.TAG_* (art-direction.md 5.6)                  # needs a melee token from the AttackCoordinator

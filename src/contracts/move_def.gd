@@ -17,3 +17,4 @@ extends Resource
 @export var camera_kick: Vector3 = Vector3.ZERO
 @export var hit_stop_s: float = 0.05
 @export var next_moves: Array[StringName] = []
+@export var motion_tags: Array[StringName] = []          # MotionRules.TAG_THRUST, TAG_HOLD (art-direction.md 5.6)
