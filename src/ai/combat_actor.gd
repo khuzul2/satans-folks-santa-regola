@@ -720,6 +720,8 @@ func _swinging() -> bool:
 
 
 func _on_pose_applied() -> void:
+	if not is_physics_processing():      # a frozen actor (a test dummy, a body on hold) is not moved by the pose hook either
+		return
 	_keep_standoff(get_process_delta_time())
 
 
