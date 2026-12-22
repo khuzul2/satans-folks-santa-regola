@@ -13,6 +13,7 @@ const CARD_REACH: float = 4.0            # a turned card may reach this far outs
 const CARD_HALF_BASE: float = 0.66       # the triangle's corners, as shares of the pine quad's width and height
 const CARD_FOOT: float = 0.08
 const CARD_APEX: float = 0.72
+const NORMAL_PROBE_M: float = 4.0
 const SINK: float = 0.3                  # the trunk foot stands this far in the ground
 const SALT: int = 7919
 const SECOND_TREE: int = 100003          # hash offset of a cell's second tree
@@ -94,6 +95,11 @@ static func slice_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
 				if _hash01(gx, gz, 3) > _density(noise, at, t):
 					continue
 				_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
+				if _hash01(gx, gz, 9) >= 1.0 / _normal_y(field, at) - t.steep_fill_from:
+					continue
+				var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.slice_step
+				if rect.has_point(more) and _free_ground(more, t):
+					_add_tree(cells, t.slice_cell, gx + SECOND_TREE, gz, more, field.height_at(more.x, more.y))
 	return cells
 
 
@@ -129,6 +135,13 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 			if slice_distance(more) > 0.0 and slice_distance(more) <= t.ring_reach and _free_ground(more, t) and not is_nan(there.x):
 				_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
 	return cells
+
+
+## normal.y of the terrain at a point (1 = flat).
+static func _normal_y(field: HeightField, at: Vector2) -> float:
+	var dx: float = field.height_at(at.x + NORMAL_PROBE_M, at.y) - field.height_at(at.x - NORMAL_PROBE_M, at.y)
+	var dz: float = field.height_at(at.x, at.y + NORMAL_PROBE_M) - field.height_at(at.x, at.y - NORMAL_PROBE_M)
+	return Vector3(-dx, 2.0 * NORMAL_PROBE_M, -dz).normalized().y
 
 
 ## Distance outside the slice rectangles (0 on them).

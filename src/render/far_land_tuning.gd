@@ -5,7 +5,7 @@ extends Resource
 
 @export_group("Trees on the slice")
 @export var slice_step: float = 6.5                  # hash grid spacing, metres
-@export var slice_cell: float = 96.0                 # one MultiMesh per cell
+@export var slice_cell: float = 64.0                 # one MultiMesh per cell
 @export var village_radius: float = 70.0             # no far tree this near the well ...
 @export var village_ramp: float = 60.0               # ... and full density this much farther out
 @export var village_rect: Rect2 = Rect2(-100.0, -75.0, 205.0, 200.0)   # the village shelf stays bare of them
@@ -17,7 +17,7 @@ extends Resource
 @export_group("Trees on the backdrop")
 @export var ring_reach: float = 420.0                # metres beyond the slice that carry trees
 @export var ring_step: float = 6.2
-@export var ring_cell: float = 192.0
+@export var ring_cell: float = 128.0
 @export var min_slope_deg: float = 12.0              # flatter ground is the valley floor
 @export var max_slope_deg: float = 66.0              # steeper ground is bare rock
 @export var steep_fill_from: float = 1.3         # a second tree per grid cell with chance 1/normal.y minus this (steep faces)
