@@ -5,10 +5,19 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 // snow in patches that follow the slope), adds rock strata and scree, and roughens the normal. Dark and
 // desaturated on purpose: the engine fog does the rest (art-direction.md, far = grey-green, low contrast).
 
-uniform vec3 forest_dark : source_color = vec3(0.0040, 0.0070, 0.0040);
-uniform vec3 forest_light : source_color = vec3(0.0100, 0.0130, 0.0070);
-uniform vec3 scree_col : source_color = vec3(0.026, 0.025, 0.023);
-uniform vec3 rock_col : source_color = vec3(0.040, 0.038, 0.037);
+#include "res://shaders/far_fog.gdshaderinc"
+
+uniform vec3 forest_dark : source_color = vec3(0.0350, 0.0480, 0.0340);
+uniform vec3 forest_light : source_color = vec3(0.1500, 0.1750, 0.1150);
+uniform vec3 scree_col : source_color = vec3(0.150, 0.150, 0.130);
+uniform vec3 rock_col : source_color = vec3(0.200, 0.198, 0.188);
+// Forest by the land itself, where the baked mask calls a steep wall bare: up to this height, on slopes whose
+// normal.y is above the limit (about 48 degrees).
+uniform float tree_line = 520.0;
+uniform float tree_line_jitter = 180.0;
+uniform float forest_normal_y = 0.66;
+uniform vec3 haze_col : source_color = vec3(0.42, 0.47, 0.50);
+uniform float haze_amount = 0.55;              // daylight aerial perspective in the colour, far_ridge_m.y = full
 uniform vec3 snow_col : source_color = vec3(0.42, 0.45, 0.50);
 uniform float normal_roughen = 0.55;
 
@@ -50,18 +59,25 @@ void fragment() {
 	// Ragged conifer treeline: the mask edge is torn by noise and by a saw of tree tops along the contour.
 	float tops = abs(fract(p.x * 0.045 + p.y * 0.031 + n_mid * 2.0) * 2.0 - 1.0);
 	float edge = vmask.r + (n_mid - 0.5) * 0.55 + (tops - 0.5) * 0.22 + (n_fine - 0.5) * 0.18;
-	float forest = smoothstep(0.44, 0.54, edge);
+	float line = tree_line + (n_big - 0.5) * 2.0 * tree_line_jitter + (tops - 0.5) * 30.0;
+	float slope_ok = smoothstep(forest_normal_y - 0.04, forest_normal_y + 0.04, wn.y + (n_fine - 0.5) * 0.08);
+	float land = (1.0 - smoothstep(line - 25.0, line + 25.0, wpos.y)) * slope_ok;
+	float forest = max(smoothstep(0.44, 0.54, edge), land);
 	// Rock and scree: steepness from the mask and from the smoothed normal; strata bands on the rock.
 	float steep = smoothstep(0.18, 0.62, vmask.b + (n_mid - 0.5) * 0.5 + (0.78 - wn.y) * 0.9);
 	float strata = 0.82 + 0.18 * sin(wpos.y * 0.21 + n_mid * 9.0) * (0.5 + 0.5 * n_fine);
 	vec3 rock = mix(scree_col, rock_col * strata, steep);
 	rock *= 0.75 + 0.5 * n_fine;
-	vec3 canopy = mix(forest_dark, forest_light, n_mid * (0.5 + 0.5 * n_fine));
+	// Tree-crown mottling (rows of tops 9 to 20 m apart), so a slope reads as forest and not as a slab.
+	float crowns = vnoise(vec2(p.x * 0.11 + p.y * 0.05, wpos.y * 0.16 + p.y * 0.09)) * 0.6 + vnoise(p * 0.27) * 0.4;
+	vec3 canopy = mix(forest_dark, forest_light, smoothstep(0.25, 0.8, crowns) * (0.45 + 0.8 * n_mid));
 	vec3 col = mix(rock, canopy, forest);
 	// Snow settles on the gentle ground above the rock line and clings in streaks to steeper rock.
 	float snow = smoothstep(0.42, 0.56, vmask.g + (n_mid - 0.5) * 0.45 + (n_fine - 0.5) * 0.15 + (wn.y - 0.6) * 0.25);
 	col = mix(col, snow_col * (0.85 + 0.3 * n_fine), snow * (1.0 - forest));
-	ALBEDO = col;
+	float dist = length(VERTEX);
+	ALBEDO = mix(col, haze_col, haze_amount * far_day * smoothstep(far_ridge_m.x, far_ridge_m.y, dist));
+	FOG = far_fog(dist);
 	ROUGHNESS = 1.0;
 	// Rough, rocky shading instead of smooth slabs.
 	float e = 6.0;

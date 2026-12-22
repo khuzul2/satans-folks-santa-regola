@@ -1,21 +1,19 @@
 class_name FarForest
 extends Node3D
-## The far canopy (PM1-L2): cheap three-tier conifer crowns on the valley walls and hills beyond the reach of the near
-## vegetation, so that the slopes read as forest to the horizon. One MultiMesh per 64 m cell, each visible from
-## BEGIN to END metres (inside the fog), a single draw call per cell and no shadows. Positions come from a hash grid
-## and a noise mask over the height field at load (deterministic; nothing is baked, a reshaped terrain just works).
-## Rects are world rectangles that have terrain: the slice by default; the backdrop ring joins by extending RECTS.
+## The far canopy: the crossed pine cards of the tree atlas on the valley walls and hills beyond the near vegetation,
+## and on the nearest backdrop ridges beyond the slice, so that the slopes read as forest to the horizon. One
+## MultiMesh per cell, a single draw call each and no shadows. Positions come from a hash grid and a noise mask over
+## the ground at load (deterministic; nothing is baked, a reshaped terrain just works). Numbers: far_land_tuning.tres.
 ## Delivered as scenes/world/poi/poi_far_forest.tscn (PlaceLoader puts its origin on the ground at (0, 0)).
 
+## World rectangles that have terrain (the slice); outside them the ground is the backdrop ring.
 const RECTS: Array[Rect2] = [Rect2(-128.0, -128.0, 384.0, 448.0), Rect2(-64.0, 320.0, 128.0, 192.0)]
-const STEP: float = 6.5
-const CELL: float = 64.0
-const BEGIN: float = 150.0
-const END: float = 1400.0
-const INNER_VILLAGE: float = 70.0
-const MIN_SLOPE_DEG: float = 0.0
-const ROAD_CLEAR: float = 12.0
+const CARD_GLB: String = "res://assets/forged/nature/pine-2_bb.glb"
+const SINK: float = 0.3                  # the trunk foot stands this far in the ground
 const SALT: int = 7919
+const NOISE_SEED: int = 20261218
+const BUDGET_INSTANCES: int = 30000      # test limit: all far trees (slice and ring)
+const BUDGET_TRIANGLES: int = 120000     # test limit: their triangles if every cell were on screen
 
 var instance_total: int = 0
 var multimesh_total: int = 0
@@ -33,64 +31,128 @@ func build() -> void:
 	var field: HeightField = HeightField.shared()
 	if field == null:
 		return
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	noise.seed = 20261218
-	noise.frequency = 0.012
+	var tuning: FarLandTuning = load(FarHaze.TUNING_PATH) as FarLandTuning
+	var card: Mesh = card_mesh()
 	var origin: Vector3 = global_position if is_inside_tree() else position
+	_add_cells("Far", slice_cells(field, tuning), card, FarHaze.tree_material(true), tuning.slice_cell, origin, tuning)
+	_add_cells("Ridge", ring_cells(BackdropGround.load_near(), tuning), card, FarHaze.tree_material(false), 0.0, origin, tuning)
+
+
+## The crossed pine cards (two quads, four triangles) of the near forest's billboard.
+static func card_mesh() -> Mesh:
+	var root: Node = (load(CARD_GLB) as PackedScene).instantiate()
+	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+	var mesh: Mesh = (found[0] as MeshInstance3D).mesh
+	root.free()
+	return mesh
+
+
+## Trees on the terrain of the slice: cell -> Array[Transform3D] in world space.
+static func slice_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
+	var noise: FastNoiseLite = _noise()
 	var cells: Dictionary = {}
 	for rect: Rect2 in RECTS:
-		var gx0: int = floori(rect.position.x / STEP)
-		var gx1: int = ceili(rect.end.x / STEP)
-		var gz0: int = floori(rect.position.y / STEP)
-		var gz1: int = ceili(rect.end.y / STEP)
-		for gx: int in range(gx0, gx1):
-			for gz: int in range(gz0, gz1):
-				var jx: float = _hash01(gx, gz, 1)
-				var jz: float = _hash01(gx, gz, 2)
-				var x: float = (float(gx) + jx) * STEP
-				var z: float = (float(gz) + jz) * STEP
-				if not rect.has_point(Vector2(x, z)):
+		for gx: int in range(floori(rect.position.x / t.slice_step), ceili(rect.end.x / t.slice_step)):
+			for gz: int in range(floori(rect.position.y / t.slice_step), ceili(rect.end.y / t.slice_step)):
+				var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 1), float(gz) + _hash01(gx, gz, 2)) * t.slice_step
+				if not rect.has_point(at) or not _free_ground(at, t):
 					continue
-				var d_village: float = Vector2(x, z).length()
-				if d_village < INNER_VILLAGE:
+				if _hash01(gx, gz, 3) > _density(noise, at, t):
 					continue
-				if absf(x) < ROAD_CLEAR and z > 100.0:
-					continue
-				var mask: float = (noise.get_noise_2d(x, z) + 1.0) * 0.5
-				var dens: float = smoothstep(0.18, 0.5, mask) * smoothstep(INNER_VILLAGE, INNER_VILLAGE + 60.0, d_village)
-				if _hash01(gx, gz, 3) > dens * 1.1:
-					continue
-				var y: float = field.height_at(x, z)
-				var scl: float = 0.8 + 0.9 * _hash01(gx, gz, 4)
-				var yaw: float = _hash01(gx, gz, 5) * TAU
-				var xf: Transform3D = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(scl, scl * (0.9 + 0.4 * _hash01(gx, gz, 6)), scl)), Vector3(x, y - 0.3, z) - origin)
-				var ck: Vector2i = Vector2i(floori(x / CELL), floori(z / CELL))
-				if not cells.has(ck):
-					cells[ck] = []
-				var list: Array = cells[ck]
-				list.append(xf)
-				instance_total += 1
-	var mesh: ArrayMesh = _crown_mesh()
-	for ck: Vector2i in cells.keys():
-		var xfs: Array = cells[ck]
+				_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
+	return cells
+
+
+## Trees on the nearest backdrop ridges, within ring_reach of the slice: same noise, so the forest runs on over the
+## terrain's edge; bounded by slope and by a ragged tree line.
+static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
+	var noise: FastNoiseLite = _noise()
+	var ragged: FastNoiseLite = _noise()
+	ragged.seed = NOISE_SEED + 1
+	ragged.frequency = 0.02
+	var cells: Dictionary = {}
+	var area: Rect2 = RECTS[0].merge(RECTS[1]).grow(t.ring_reach)
+	var min_y: float = cos(deg_to_rad(t.min_slope_deg))
+	var max_y: float = cos(deg_to_rad(t.max_slope_deg))
+	for gx: int in range(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step)):
+		for gz: int in range(floori(area.position.y / t.ring_step), ceili(area.end.y / t.ring_step)):
+			var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 7), float(gz) + _hash01(gx, gz, 8)) * t.ring_step
+			if slice_distance(at) <= 0.0 or slice_distance(at) > t.ring_reach or not _free_ground(at, t):
+				continue
+			if _hash01(gx, gz, 3) > _density(noise, at, t):
+				continue
+			var hit: Vector2 = ground.sample(at.x, at.y)   # height, normal.y
+			if is_nan(hit.x) or hit.y > min_y or hit.y < max_y:
+				continue
+			if hit.x > t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(at.x, at.y):
+				continue
+			_add_tree(cells, t.ring_cell, gx, gz, at, hit.x)
+	return cells
+
+
+## Distance outside the slice rectangles (0 on them).
+static func slice_distance(at: Vector2) -> float:
+	var best: float = INF
+	for rect: Rect2 in RECTS:
+		var d: Vector2 = (at - rect.get_center()).abs() - rect.size * 0.5
+		best = minf(best, d.max(Vector2.ZERO).length())
+	return best
+
+
+static func _free_ground(at: Vector2, t: FarLandTuning) -> bool:
+	if at.length() < t.village_radius or t.village_rect.has_point(at):
+		return false
+	return absf(at.x) >= t.road_clear or at.y <= t.road_clear_from_z
+
+
+static func _noise() -> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.seed = NOISE_SEED
+	noise.frequency = 0.012
+	return noise
+
+
+## Clearings from the noise mask, thinning towards the village.
+static func _density(noise: FastNoiseLite, at: Vector2, t: FarLandTuning) -> float:
+	var mask: float = (noise.get_noise_2d(at.x, at.y) + 1.0) * 0.5
+	return 1.1 * smoothstep(0.18, 0.5, mask) * smoothstep(t.village_radius, t.village_radius + t.village_ramp, at.length())
+
+
+static func _add_tree(cells: Dictionary, cell: float, gx: int, gz: int, at: Vector2, y: float) -> void:
+	var scl: float = 0.55 + 0.6 * _hash01(gx, gz, 4)
+	var basis: Basis = Basis(Vector3.UP, _hash01(gx, gz, 5) * TAU) \
+			* Basis.from_scale(Vector3(scl, scl * (0.85 + 0.35 * _hash01(gx, gz, 6)), scl))
+	var key: Vector2i = Vector2i(floori(at.x / cell), floori(at.y / cell))
+	if not cells.has(key):
+		cells[key] = []
+	var list: Array = cells[key]
+	list.append(Transform3D(basis, Vector3(at.x, y - SINK, at.y)))
+
+
+## `grow_cell` > 0: the cells grow with distance (the shader), so a cell is drawn from a cell diagonal before that.
+func _add_cells(prefix: String, cells: Dictionary, card: Mesh, material: Material, grow_cell: float, origin: Vector3,
+		t: FarLandTuning) -> void:
+	for key: Vector2i in cells.keys():
+		var xfs: Array = cells[key]
 		var mm: MultiMesh = MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = mesh
+		mm.mesh = card
 		mm.instance_count = xfs.size()
 		for i: int in range(xfs.size()):
 			var xf: Transform3D = xfs[i]
+			xf.origin -= origin
 			mm.set_instance_transform(i, xf)
 		var inst: MultiMeshInstance3D = MultiMeshInstance3D.new()
-		inst.name = "Far_%d_%d" % [ck.x, ck.y]
+		inst.name = "%s_%d_%d" % [prefix, key.x, key.y]
 		inst.multimesh = mm
+		inst.material_override = material
 		inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		inst.visibility_range_begin = BEGIN
-		inst.visibility_range_begin_margin = 30.0
-		inst.visibility_range_end = END
-		inst.visibility_range_end_margin = 60.0
-		inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		if grow_cell > 0.0:
+			inst.visibility_range_begin = maxf(t.grow_begin - grow_cell * 0.75, 0.0)
+		inst.visibility_range_end = t.view_end
 		add_child(inst)
+		instance_total += xfs.size()
 		multimesh_total += 1
 
 
@@ -99,40 +161,3 @@ static func _hash01(a: int, b: int, c: int) -> float:
 	h = (h ^ (h >> 13)) * 1274126177
 	h = h ^ (h >> 16)
 	return float(h & 0xFFFF) / 65535.0
-
-
-## Three stacked cones, 9 m high, 5 m wide at the base, 6 sides: about 50 triangles. Shared pine material.
-static func _crown_mesh() -> ArrayMesh:
-	var st: SurfaceTool = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var tiers: Array[Vector3] = [Vector3(0.0, 3.4, 2.6), Vector3(2.4, 6.2, 2.0), Vector3(4.8, 9.0, 1.3)]  # y0, y1, radius
-	for t: Vector3 in tiers:
-		var sides: int = 6
-		var tip: Vector3 = Vector3(0.0, t.y, 0.0)
-		for i: int in range(sides):
-			var a0: float = TAU * float(i) / float(sides)
-			var a1: float = TAU * float(i + 1) / float(sides)
-			var p0: Vector3 = Vector3(cos(a0) * t.z, t.x + 0.4, sin(a0) * t.z)
-			var p1: Vector3 = Vector3(cos(a1) * t.z, t.x + 0.4, sin(a1) * t.z)
-			var n: Vector3 = (p1 - tip).cross(p0 - tip).normalized()
-			for p: Vector3 in [tip, p1, p0]:
-				st.set_normal(n)
-				st.set_uv(Vector2(p.x * 0.4, p.y * 0.4))
-				st.add_vertex(p)
-	# a trunk stub
-	for i: int in range(4):
-		var a0: float = TAU * float(i) / 4.0
-		var a1: float = TAU * float(i + 1) / 4.0
-		var p0: Vector3 = Vector3(cos(a0) * 0.3, 0.0, sin(a0) * 0.3)
-		var p1: Vector3 = Vector3(cos(a1) * 0.3, 0.0, sin(a1) * 0.3)
-		var q0: Vector3 = Vector3(cos(a0) * 0.2, 3.6, sin(a0) * 0.2)
-		var q1: Vector3 = Vector3(cos(a1) * 0.2, 3.6, sin(a1) * 0.2)
-		var n2: Vector3 = (p1 - p0).cross(q0 - p0).normalized()
-		for p: Vector3 in [p0, p1, q1, p0, q1, q0]:
-			st.set_normal(n2)
-			st.set_uv(Vector2(p.x, p.y))
-			st.add_vertex(p)
-	st.generate_tangents()
-	var mesh: ArrayMesh = st.commit()
-	mesh.surface_set_material(0, load("res://assets/forged/materials/mat_pine.tres") as Material)
-	return mesh

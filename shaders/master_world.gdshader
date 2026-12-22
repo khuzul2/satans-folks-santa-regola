@@ -82,6 +82,12 @@ uniform vec3 grass_color : source_color = vec3(0.150, 0.175, 0.062);    // alpin
 uniform vec3 scree_color : source_color = vec3(0.230, 0.205, 0.160);    // dry earth and gravel
 uniform vec3 forest_color : source_color = vec3(0.050, 0.062, 0.038);   // pine black-green floor
 uniform vec4 layer_ref = vec4(0.11, 0.24, 0.1, 0.25);                   // mean linear luma of each ground texture
+// The far hillsides read as forest floor, like the backdrop beyond the terrain's edge (not as pale meadow).
+uniform vec2 far_hill_dist = vec2(80.0, 170.0);        // camera distance: the blend starts, is complete
+uniform vec2 far_hill_radius = vec2(90.0, 130.0);      // distance from the well: never inside the village
+uniform vec2 far_hill_slope = vec2(0.04, 0.14);        // 1 - normal.y: flat ground (roads, floor) stays
+uniform float far_hill_floor = 1.3;                    // forest_color times this
+uniform vec3 far_hill_rock = vec3(0.34, 0.36, 0.32);   // the rock layer darkened under the trees
 uniform float sheen_energy : hint_range(0.0, 0.4) = 0.11;               // night moon sheen of the ruts and verge
 uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
@@ -379,6 +385,11 @@ void fragment() {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
 			ground = mix(ground, forest_color, forest_k);
+			float hill_k = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
+					* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz))
+					* smoothstep(far_hill_slope.x, far_hill_slope.y, 1.0 - Ng.y) * (1.0 - road_k);
+			ground = mix(ground, forest_color * far_hill_floor, hill_k);
+			c2.rgb *= mix(vec3(1.0), far_hill_rock, hill_k);
 			c1.rgb = retint(c1.rgb, ground, layer_ref.y, 0.88);
 			c2.rgb = retint(c2.rgb, mix(c2.rgb, scree_color * 0.8, 0.3), layer_ref.z, 0.0);
 		}

@@ -106,6 +106,10 @@ func _ready() -> void:
 	dressing.name = "InnDressing"
 	dressing.tuning = tuning
 	add_child(dressing)
+	var haze: FarHaze = FarHaze.new()
+	haze.name = "FarHaze"
+	haze.controller = self
+	add_child(haze)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -394,6 +398,7 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
 	env.fog_light_color = fog_c
 	env.fog_light_energy = fog_e
+	_cap_fog_to_sky(env)
 	# Depth fog (not the exponential wall): the key's visibility is where the fog is about half; it is complete
 	# at visibility * fog_end_mult. eff.fog_density stays 4 / visibility for the tools that probe it.
 	env.fog_depth_begin = eff.visibility * tuning.fog_begin_frac
@@ -405,6 +410,27 @@ func _write_environment(eff: LightKey) -> void:
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject
+
+
+## Linear luminance of the sky at `mix_top` between its horizon and top colours, sky energy included.
+func sky_luminance(mix_top: float) -> float:
+	var c: Color = sky_material.sky_horizon_color.lerp(sky_material.sky_top_color, mix_top)
+	return c.srgb_to_linear().get_luminance() * sky_material.sky_energy_multiplier
+
+
+## By day the fog light never makes a far hill brighter than the sky behind it: the sky takes the share
+## fog_sky_affect of the fog, a hill at most fog_max of it. Night and dawn skies are left alone (day_sky_lo).
+func _cap_fog_to_sky(env: Environment) -> void:
+	var t: FarLandTuning = load(FarHaze.TUNING_PATH) as FarLandTuning
+	var sky: float = sky_luminance(t.sky_elevation_mix)
+	var day: float = smoothstep(t.day_sky_lo, t.day_sky_hi, sky)
+	var lum: float = env.fog_light_color.srgb_to_linear().get_luminance() * env.fog_light_energy
+	var over: float = tuning.fog_max - env.fog_sky_affect
+	if day <= 0.0 or over <= 0.001 or lum <= 0.0:
+		return
+	var most: float = t.fog_sky_gain * sky * (1.0 - env.fog_sky_affect) / over
+	if lum > most:
+		env.fog_light_energy *= lerpf(1.0, most / lum, day)
 
 
 func _write_globals(hour_value: float, layer: LightKey) -> void:
