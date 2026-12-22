@@ -100,3 +100,4 @@ func _run_shots() -> void:
 		await _settle()
 		await save_shot("13_ire_" + tag)
 		await _reset()
+		await _settle()                                                # the Ire red outlasts one settle: keep it out of the next idle shot

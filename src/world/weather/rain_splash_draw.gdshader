@@ -1,22 +1,30 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 #include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/puddle.gdshaderinc"
 // A thin expanding ring on standing water (PM1-R4-R). Physical: it shows only where the ground shader
 // (master_world) has a puddle, scaled by wetness, so dry or merely damp ground and clear weather show
 // none. Soft and dark-ish (a dimple in the reflection), never a white sprite. COLOR.a fades it out.
 global uniform float g_wetness;
 uniform vec4 tint : source_color = vec4(0.8, 0.86, 0.92, 0.5);
-uniform float puddle_scale = 0.9;   // same as master_world
-uniform float ring_gain = 0.6;
+uniform float ring_gain = 0.1;       // a ring stays near the tone of the sky it reflects
+uniform vec2 ring_fade_px = vec2(2.5, 6.0); // a ring this many pixels across is gone, then full: smaller ones flashed as dashes
+uniform float ring_saturation : hint_range(0.0, 1.0) = 0.3; // share of the air colour's hue a ring keeps: dusk rings were orange
+
+// The ring's centre. Only vertex() sees the particle's own transform in MODEL_MATRIX: in fragment() it is the emitter's.
+varying flat vec2 v_centre;
+
+void vertex() {
+	v_centre = MODEL_MATRIX[3].xz;
+}
 
 void fragment() {
-	vec3 wp = MODEL_MATRIX[3].xyz;
-	float wet_n = nz_fbm2(wp.xz * puddle_scale + 3.7);
-	float lvl = smoothstep(0.35, 1.0, g_wetness);
-	float thr = mix(1.05, 0.5, lvl);
-	float mask = smoothstep(thr + 0.02, thr + 0.12, wet_n) * smoothstep(0.35, 0.9, g_wetness);
+	float thr = puddle_level(g_wetness);
+	float mask = smoothstep(thr + 0.01, thr + 0.04, puddle_noise(v_centre)) * smoothstep(0.35, 0.9, g_wetness);
 	float d = length(UV - vec2(0.5)) * 2.0;
 	float ring = smoothstep(0.5, 0.78, d) * (1.0 - smoothstep(0.8, 1.0, d));
-	ALBEDO = tint.rgb * ring_gain;
-	ALPHA = ring * tint.a * 1.0 * COLOR.a * mask;
+	ALBEDO = mix(vec3(dot(tint.rgb, vec3(0.299, 0.587, 0.114))), tint.rgb, ring_saturation) * ring_gain;
+	// the narrower of the ring's two screen sizes: at a shallow view it is the foreshortened one
+	float px = 1.0 / max(max(fwidth(UV.x), fwidth(UV.y)), 0.00001);
+	ALPHA = ring * tint.a * COLOR.a * mask * smoothstep(ring_fade_px.x, ring_fade_px.y, px);
 }

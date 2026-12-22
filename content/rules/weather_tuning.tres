@@ -22,6 +22,7 @@ rain_alpha_day = 0.2
 splash_size = 0.14
 splash_lifetime_s = 0.3
 splash_alpha = 0.7
+splash_per_drop = 0.5
 gust_period_s = 7.0
 gust_strength = 0.6
 lightning_min_s = 9.0

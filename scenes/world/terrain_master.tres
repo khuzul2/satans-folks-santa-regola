@@ -50,7 +50,6 @@ shader_parameter/tile_metres = null
 shader_parameter/blend_sharpness = null
 shader_parameter/porosity = null
 shader_parameter/puddle_amount = null
-shader_parameter/puddle_scale = null
 shader_parameter/mud_line_height = null
 shader_parameter/mud_line_noise = null
 shader_parameter/mud_color = null

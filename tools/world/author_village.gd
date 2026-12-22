@@ -11,6 +11,28 @@ extends Node
 const SRC_DIR: String = "res://content_src/buildings/"
 const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
 const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
+## Half the side of the tower's stone corner posts.
+const TOWER_POST_HALF: float = 0.25
+## Where the glass of the kit piece fp/lantern-wall sits from its foot, and the size of its glowing pane.
+const WALL_LANTERN_GLASS: Vector3 = Vector3(0.0, 0.3, 0.82)
+const WALL_LANTERN_PANE: Vector2 = Vector2(0.22, 0.3)
+const WALL_LANTERN_FLOOR: Vector3 = Vector3(0.0, 0.14, 0.82)
+const WALL_LANTERN_BASE: Vector2 = Vector2(0.22, 0.22)
+const TOWER_LANTERN_ENERGY: float = 8.0
+const TOWER_LANTERN_RANGE: float = 30.0
+## The kit piece mk/roof-dormer-round-tile faces its own +X: where its glass sits from its origin, and the glass size.
+const DORMER_GLASS_AT: Vector2 = Vector2(1.645, 0.643)
+const DORMER_GLASS_SIZE: Vector2 = Vector2(0.86, 0.78)
+const DORMER_SCALE: float = 0.75
+## Seating on the front slope of the tower roof: the glass this far from the tower axis, the dormer's foot this high
+## above the belfry floor, so that the tiles close round it.
+const DORMER_GLASS_OUT: float = 2.08
+const DORMER_FOOT_UP: float = 4.02
+## Its lamp, just outside the little roof: distance from the tower axis, height above the belfry floor.
+const DORMER_LAMP_OUT: float = 2.6
+const DORMER_LAMP_UP: float = 4.9
+const DORMER_LAMP_ENERGY: float = 8.0
+const DORMER_LAMP_RANGE: float = 30.0
 
 var _only: String = ""
 
@@ -417,20 +439,41 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	b.box(Vector3(3.4, 0.18, 0.18), Vector3(at.x, by + 2.4, at.z), "mat_timber")
 	b.mod("mv/bell", Vector3(at.x, by + 1.35, at.z), 0.0, 1.3)
 	b.mod("mk/roof-tower-round-tiles", Vector3(at.x, by + 3.5, at.z), 0.0)
-	# Lit belfry: an amber pane behind every arched side, a strong lamp inside (carries 60 m, also in rain) and a
-	# lantern hung from the spire (PM1-F2: the tower must read at night).
+	# Lit belfry: an amber pane behind every arched side, a strong lamp inside (carries 60 m, also in rain), a lit
+	# dormer on the roof and a wall lantern under the eaves (PM1-F2: the tower must read at night).
 	for side3: int in range(4):
 		var out_dir: Vector3 = Basis(Vector3.UP, deg_to_rad(90.0 * side3)) * Vector3(0.0, 0.0, 1.0)
 		var face: Vector3 = Vector3(at.x, by + 1.5, at.z) + out_dir * (half - 0.45)
 		b.glow(Vector2(3.0, 2.5), face, 90.0 * side3, "window_glow")
 	b.lamp(Vector3(at.x, by + 1.4, at.z), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
-	var lantern_at: Vector3 = Vector3(at.x, 18.2, at.z + 2.1)
-	b.box(Vector3(0.12, 0.12, 1.3), Vector3(at.x, 19.0, at.z + 1.5), "mat_timber", 0.0, false)
-	b.mod("gy/lantern-candle", Vector3(lantern_at.x, lantern_at.y - 0.4, lantern_at.z), 0.0, 2.0)
-	b.glow(Vector2(0.5, 0.7), lantern_at, 0.0, "window_glow")
-	b.glow(Vector2(0.5, 0.7), lantern_at, 90.0, "window_glow")
-	b.glow(Vector2(0.5, 0.7), lantern_at, 270.0, "window_glow")
-	b.lamp(lantern_at, LAMP_WARM, 16.0, 42.0, "spire_lantern")
+	_tower_lantern(b, Vector3(at.x - half, by + 1.4, at.z + half + TOWER_POST_HALF))
+	_tower_dormer(b, Vector3(at.x, by, at.z))
+
+
+## A lit dormer in the front slope of the tower roof, and the lamp before it. The lamp washes the slope, so the roof
+## still reads from 60 m at night (art-direction.md 7: the tower is a landmark); nothing below the eaves can light it.
+## `floor_at` is the tower axis at belfry floor height.
+func _tower_dormer(b: VillageBuilder, floor_at: Vector3) -> void:
+	var glass: Vector3 = floor_at + Vector3(0.0, DORMER_FOOT_UP + DORMER_GLASS_AT.y * DORMER_SCALE, DORMER_GLASS_OUT)
+	var foot: Vector3 = floor_at + Vector3(0.0, DORMER_FOOT_UP, DORMER_GLASS_OUT - DORMER_GLASS_AT.x * DORMER_SCALE)
+	b.mod("mk/roof-dormer-round-tile", foot, 270.0, DORMER_SCALE)
+	b.glow(DORMER_GLASS_SIZE * DORMER_SCALE, glass + Vector3(0.0, 0.0, 0.01), 0.0, "window_glow")
+	b.lamp(floor_at + Vector3(0.0, DORMER_LAMP_UP, DORMER_LAMP_OUT), LAMP_WARM, DORMER_LAMP_ENERGY,
+			DORMER_LAMP_RANGE, "dormer_lamp")
+
+
+## The kit's wall lantern on the front face of a tower corner post, under the eaves. `mount` is the bracket's foot on
+## the stone. It lights the post, the upper wall and the eaves from below; the roof slopes are lit by the dormer lamp.
+## A lantern on the spire itself had nothing to hang from: the roof is too wide there for a bracket (VIS-6).
+func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
+	b.mod("fp/lantern-wall", mount, 0.0)
+	var glass: Vector3 = mount + WALL_LANTERN_GLASS
+	for yaw: float in [0.0, 90.0, 270.0]:
+		b.glow(WALL_LANTERN_PANE, glass, yaw, "window_glow")
+	# A flat card under the glass: from the lane the crossed upright cards alone read as a bright X.
+	var base: MeshInstance3D = b.glow(WALL_LANTERN_BASE, mount + WALL_LANTERN_FLOOR, 0.0, "window_glow")
+	base.rotation_degrees.x = 90.0
+	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
 func _churchyard(b: VillageBuilder) -> void:
