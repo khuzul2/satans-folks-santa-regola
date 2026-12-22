@@ -3,7 +3,7 @@ extends Control
 ## The Ire surge as it shows in play (P2-C, over the first ink version):
 ##  - the moment: a red pulse from the screen edges (the `flash` of shaders/ire_red.gdshader) as the Cede is made;
 ##  - while it runs: "seeing red" (the world drained of colour but blood and red, a heavy red vignette that pulses like a heart),
-##    the ink edges with hatching, and a timer plate in the Cede hold bar's style that drains over the 12 s;
+##    the ink edges with hatching, and a bone-edged timer plate (the hold bar's style) that drains over the 12 s;
 ##  - at the end: it all fades back over `ire_fade_out_s`.
 ## Driven by Soul.effect_started/effect_ended for the ire_surge window; nothing while Ire is quiet. Settings.reduce_flash (or
 ## reduce_motion) when it exists: the pulse is gentler and slower and the heartbeat of the vignette stops.
@@ -17,7 +17,7 @@ const TRACE: Color = Color(0.2, 0.03, 0.025, 1.0)
 const SHADER: String = "res://shaders/ire_red.gdshader"
 const FLASH_S: float = 0.45
 const BEAT_HZ: float = 1.5
-const PLATE_EDGE: Color = Color(0.62, 0.08, 0.07, 1.0)
+const PLATE_EDGE: Color = Color(0.82, 0.76, 0.62, 1.0)      # bone: red on a plate is the Cede prompt's alone
 const PLATE_EXTRA_PER_HEIGHT: float = 0.0
 
 var active: bool = false

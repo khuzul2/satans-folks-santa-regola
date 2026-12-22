@@ -2,14 +2,18 @@ class_name CedePrompt
 extends Control
 ## The Cede prompt (game-design.md 4, 5; art-direction.md 12: the only red element in the interface).
 ## Shows the sin and the Cede key while Soul offers a Cede (Bus.cede_offered), hides on Bus.cede_withdrawn.
-## At the Brink the line says so. Red plate edge plus the words, so it reads without colour too.
+## At the Brink the line says so. A solid dark red plate, the strongest thing on screen, plus the words, so it reads without colour too.
 ## Also holds the Ire state: a dark ink vignette with hatched edge while Soul.is_in_ire() (Soul.effect_started/ended).
 
 const FADE_IN_S: float = 0.2
 const FADE_OUT_S: float = 0.8
-const FONT_PER_HEIGHT: float = 0.0245
+const FONT_PER_HEIGHT: float = 0.03
 const FONT_MIN: int = 24
-const PLATE_RED: Color = Color(0.62, 0.08, 0.07, 1.0)
+const PLATE_RED: Color = Color(0.5, 0.025, 0.02, 1.0)      # solid: the plate itself, by day and by night
+const EDGE_RED: Color = Color(0.82, 0.09, 0.05, 1.0)       # its lit rim, so that the plate still stands out of a night scene
+const TEXT_OUTLINE: int = 4
+const INNER_LINE_INSET: float = 7.0                        # the thin bone line inside the rim: it holds the plate up in the dark
+const INNER_LINE_W: float = 1.5                            # and for an eye that does not see red
 const TOP_PER_HEIGHT: float = 0.62
 const SIN_KEYS: Dictionary[int, StringName] = {
 	Enums.Sin.IRE: &"CEDE_SIN_IRE",
@@ -32,20 +36,22 @@ func _ready() -> void:
 	plate = PanelContainer.new()
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var box: StyleBoxFlat = StyleBoxFlat.new()
-	box.bg_color = WoodcutDraw.INK
-	box.border_color = PLATE_RED
-	box.set_border_width_all(3)
+	box.bg_color = PLATE_RED
+	box.border_color = EDGE_RED
+	box.set_border_width_all(4)
 	box.set_corner_radius_all(2)
-	box.content_margin_left = 22.0
-	box.content_margin_right = 22.0
-	box.content_margin_top = 6.0
-	box.content_margin_bottom = 8.0
+	box.content_margin_left = 30.0
+	box.content_margin_right = 30.0
+	box.content_margin_top = 10.0
+	box.content_margin_bottom = 12.0
 	plate.add_theme_stylebox_override(&"panel", box)
 	plate.modulate.a = 0.0
 	label = Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_color_override(&"font_color", WoodcutDraw.BONE)
+	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	label.add_theme_constant_override(&"outline_size", TEXT_OUTLINE)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 4)
@@ -60,12 +66,13 @@ func _ready() -> void:
 	var bar_back: StyleBoxFlat = StyleBoxFlat.new()
 	bar_back.bg_color = Color(0.0, 0.0, 0.0, 0.55)
 	var bar_fill: StyleBoxFlat = StyleBoxFlat.new()
-	bar_fill.bg_color = PLATE_RED
+	bar_fill.bg_color = WoodcutDraw.BONE
 	fill.add_theme_stylebox_override(&"background", bar_back)
 	fill.add_theme_stylebox_override(&"fill", bar_fill)
 	column.add_child(fill)
 	plate.add_child(column)
 	add_child(plate)
+	plate.draw.connect(_draw_inner_line)
 	_layout()
 	resized.connect(_layout)
 	Bus.cede_offered.connect(_on_offered)
@@ -86,8 +93,21 @@ func _layout() -> void:
 	plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	plate.offset_top = h * TOP_PER_HEIGHT
 	plate.offset_bottom = h * TOP_PER_HEIGHT
-	plate.offset_left = 0.0
-	plate.offset_right = 0.0
+	_centre()
+
+
+## The plate at its own size in the middle of the screen (reset_size alone keeps the left edge and grows to the right).
+func _centre() -> void:
+	var width: float = plate.get_combined_minimum_size().x
+	plate.offset_left = -width * 0.5
+	plate.offset_right = width * 0.5
+	plate.reset_size()
+	plate.offset_left = -plate.size.x * 0.5
+	plate.offset_right = plate.size.x * 0.5
+
+
+func _draw_inner_line() -> void:
+	plate.draw_rect(Rect2(Vector2.ZERO, plate.size).grow(-INNER_LINE_INSET), WoodcutDraw.BONE, false, INNER_LINE_W)
 
 
 func _process(_delta: float) -> void:
@@ -110,7 +130,7 @@ func _on_offered(new_sin: Enums.Sin, brink: bool) -> void:
 	if at_brink:
 		line += "  -  " + tr(&"CEDE_BRINK")
 	label.text = line
-	plate.reset_size()
+	_centre()
 	_fade(1.0, FADE_IN_S)
 
 

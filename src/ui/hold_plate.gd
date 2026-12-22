@@ -54,8 +54,7 @@ static func make(edge: Color) -> HoldPlate:
 
 func set_line(text: String) -> void:
 	if label.text != text:
-		label.text = text
-		reset_size()
+		label.text = text                     # no reset_size: with place()'s zero offsets the plate grows both ways by itself
 
 
 func set_ratio(ratio: float) -> void:
