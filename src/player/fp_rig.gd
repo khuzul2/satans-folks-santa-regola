@@ -558,8 +558,13 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		var world_tf: Transform3D = global_transform * tf
 		var worst: float = 0.0
 		var nearest: float = 100.0
-		for along: float in [0.0, 0.5, 1.0]:
-			var point: Vector3 = world_tf * Vector3(0.0, top * along, 0.0)
+		var probes: Array[Vector3] = [Vector3.ZERO, Vector3(0.0, top * 0.5, 0.0), Vector3(0.0, top, 0.0)]
+		if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
+			var half_z: float = sweep.box.size.z * 0.5
+			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
+			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
+		for probe: Vector3 in probes:
+			var point: Vector3 = world_tf * probe
 			var span: Vector3 = point - eye
 			var length: float = span.length()
 			if length < 0.05:
