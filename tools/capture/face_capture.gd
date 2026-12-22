@@ -5,6 +5,7 @@ extends EnemySheets
 ## faces: <id>_<day|lantern>_<front|quarter>_<tag>.png. bodies: <id>_body_<tag>.png (front and back, day). motion: <id>_motion_<tag>.png, one row per
 ## clip the archetype plays (idle, talk, walk, attack, hit, death: whole body above, the head followed below). sever: a head cut off by the real
 ## Dismemberment. line: everybody 20 m away by day, by night and as black shapes.
+## fight: <id>_fight_<tag>.png, every attack and hit clip (body above, head below), and <id>_corpse_<tag>.png, a real CombatActor killed on a floor.
 
 const SUN_SIDE_DEG: float = 25.0
 const NIGHT: float = 23.0
@@ -29,7 +30,10 @@ const PEOPLE: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", 
 	"en_revived", "en_revived_b", "en_revived_c", "en_elite_revived", "en_demon", "en_demon_b", "en_shade", "en_shade_b",
 	"en_straw_man", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"]
 
+const CORPSE_AT_S: Array[float] = [0.15, 0.5, 1.0, 1.8, 4.0]
+
 var _tag: String = "after"
+var _drawn_head: Transform3D = Transform3D.IDENTITY      # the Head bone as last drawn: a ragdoll's pose is only there inside skeleton_updated
 
 
 func _build_scene() -> void:
@@ -50,6 +54,8 @@ func _run_shots() -> void:
 		await _motion_shots()
 	if "sever" in modes:
 		await _sever_shots()
+	if "fight" in modes:
+		await _fight_shots()
 	if "line" in modes:
 		await _line_shots()
 
@@ -294,6 +300,113 @@ func _sever_shots() -> void:
 		await get_tree().process_frame
 	floor_body.queue_free()
 	viewport.size = full
+
+
+func _fight_shots() -> void:
+	var full: Vector2i = viewport.size
+	viewport.size = MOTION_TILE
+	size = MOTION_TILE
+	var ground: StaticBody3D = _floor()
+	for id: String in _ids:
+		var s: Node3D = _spawn_at(id, Vector3.ZERO, 0.0)
+		var a: ArchetypeDef = _arch(id)
+		var p: AnimationPlayer = _player(s, a)
+		var clips: Array[StringName] = []
+		for atk: AttackDef in a.attacks:
+			if atk.clip not in clips:
+				clips.append(atk.clip)
+		for key: StringName in [&"stagger", &"stagger_head", &"knockdown"]:
+			if a.clips.has(key) and a.clips[key] not in clips:
+				clips.append(a.clips[key])
+		print("[FACE] %s clips %s" % [id, clips])
+		var tiles: Array[Image] = []
+		for clip: StringName in clips:
+			var heads: Array[Image] = []
+			for f: int in range(MOTION_FRAMES):
+				_seek(p, clip, float(f) / float(MOTION_FRAMES - 1) * 0.99)
+				var k: float = _face_frame(s).basis.get_scale().y
+				point_camera(Vector3(1.9, 1.7, 3.0) * k, Vector3(0.0, 0.95, 0.0) * k, 40.0)
+				_light(DAY)
+				tiles.append(await _grab(2))
+				_aim_face(s, 25.0, FACE_DIST_M, 34.0)
+				camera.global_position.y = maxf(camera.global_position.y, 0.08)
+				heads.append(await _grab(2))
+			tiles.append_array(heads)
+		_tile_sheet("%s_fight_%s" % [id, _tag], tiles, MOTION_FRAMES, MOTION_TILE)
+		s.free()
+		await _corpse_sheet(id, a)
+	ground.queue_free()
+	size = full
+	viewport.size = full
+
+
+func _floor() -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var cs: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(80.0, 1.0, 80.0)
+	cs.shape = box
+	cs.position = Vector3(0.0, -0.5, 0.0)
+	body.add_child(cs)
+	world_root.add_child(body)
+	return body
+
+
+## The real actor in this very body, killed by a blow from the front: whole corpse above, the face below, and at the end the head from straight above.
+func _corpse_sheet(id: String, a: ArchetypeDef) -> void:
+	var base: String = "en_" + (ARCH[id] if ARCH.has(id) else id.trim_prefix("en_"))
+	var actor: CombatActor = (load("res://scenes/actors/%s.tscn" % base) as PackedScene).instantiate() as CombatActor
+	var own: ArchetypeDef = a.duplicate() as ArchetypeDef
+	own.model_candidates = ["res://assets/forged/characters/%s/%s.glb" % [id, id]]
+	actor.archetype = own
+	world_root.add_child(actor)
+	actor.global_position = Vector3(0.0, 0.02, 0.0)
+	var sk: Skeleton3D = actor.skeleton
+	var head: int = sk.find_bone(&"Head")
+	sk.skeleton_updated.connect(func() -> void:
+		var turn: Basis = sk.global_transform.basis * (sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()).orthonormalized()
+		_drawn_head = Transform3D(turn, sk.global_transform * sk.get_bone_global_pose(head).origin + turn * Vector3(0.0, EYE_UP_M, EYE_FWD_M)))
+	await get_tree().create_timer(0.3).timeout
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.damage = 9999.0
+	info.stagger = 60.0
+	info.part = Enums.BodyPart.TORSO
+	info.tags = Enums.TAG_FIRE                       # a Revived stays down
+	info.direction = actor.global_basis * Vector3.BACK
+	actor.health = 0.0
+	actor.die(info)
+	var tiles: Array[Image] = []
+	var heads: Array[Image] = []
+	var t0: int = Time.get_ticks_msec()
+	for at_s: float in CORPSE_AT_S:
+		await get_tree().create_timer(maxf(0.01, at_s - float(Time.get_ticks_msec() - t0) / 1000.0)).timeout
+		var f: Transform3D = _drawn_head
+		point_camera(Vector3(2.2, 1.8, 3.0), Vector3(f.origin.x * 0.5, 0.45, f.origin.z * 0.5), 46.0)
+		_light(DAY)
+		tiles.append(await _grab(2))
+		f = _drawn_head
+		_look_at_head(f, (f.basis * Vector3.BACK.rotated(Vector3.UP, deg_to_rad(25.0))).normalized())
+		heads.append(await _grab(2))
+	var last: Transform3D = _drawn_head
+	print("[FACE] %s corpse: eyes %.2f m above the ground, face looks %s (y %.2f)" % [id, last.origin.y, "up" if last.basis.z.normalized().y > 0.3 else ("down" if last.basis.z.normalized().y < -0.3 else "sideways"), last.basis.z.normalized().y])
+	point_camera(last.origin + Vector3(0.9, 1.6, 0.9), last.origin, 34.0)
+	tiles.append(await _grab(2))
+	_look_at_head(last, Vector3(0.05, 1.0, 0.05).normalized())
+	heads.append(await _grab(2))
+	tiles.append_array(heads)
+	_tile_sheet("%s_corpse_%s" % [id, _tag], tiles, CORPSE_AT_S.size() + 1, MOTION_TILE)
+	actor.queue_free()
+	await get_tree().process_frame
+
+
+func _look_at_head(f: Transform3D, dir: Vector3) -> void:
+	var from: Vector3 = f.origin + dir * FACE_DIST_M * f.basis.get_scale().y
+	from.y = maxf(from.y, 0.08)
+	camera.global_position = from
+	camera.look_at(f.origin, Vector3.UP if absf((f.origin - from).normalized().y) < 0.95 else Vector3.RIGHT)
+	camera.fov = 36.0
 
 
 func _line_shots() -> void:
