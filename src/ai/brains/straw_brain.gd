@@ -69,7 +69,8 @@ func tick(delta: float) -> void:
 		var t: Node3D = _target()
 		if t != null and state != S.WINDUP and state != S.ACTIVE and state != S.RECOVER:
 			actor.turn_toward(t.global_position, delta)
-			if actor.distance_to_target() > actor.archetype.standoff_m:
+			var p: Player = t as Player
+			if actor.distance_to_target() > actor.keep_distance_m(p.tuning.radius if p != null else 0.0):
 				actor.lunge(actor.forward(), _tuning.straw_pounce_speed)
 				if state == S.CIRCLE or state == S.IDLE or state == S.ALERT:
 					_enter(S.APPROACH)
