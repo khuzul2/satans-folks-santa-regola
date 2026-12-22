@@ -46,10 +46,10 @@ uniform float sss_strength : hint_range(0.0, 1.0) = 0.22;   // warm light wrappe
 uniform float sss_wrap : hint_range(0.05, 1.0) = 0.45;
 uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
 uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
-// rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it (not on a stain)
-uniform float wet_albedo : hint_range(0.0, 1.0) = 0.62;         // albedo factor of a soaked surface
-uniform float wet_film_specular : hint_range(0.0, 1.0) = 0.5;
-uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.5;   // roughness factor under the film
+// rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
+uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
+uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // above real water (about 0.25): set for readability, not physics
+uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.7;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
