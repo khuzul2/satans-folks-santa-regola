@@ -302,6 +302,9 @@ func _check_motion() -> void:
 			for mid: StringName in w.move_ids:
 				owner_of[mid] = w
 	var found: Array[Dictionary] = []
+	var tracks: Dictionary[String, SwingTrack] = {}      # P3-V: the drawn swings, checked by the same peak and arc rules
+	if ResourceLoader.exists(SwingTrack.PATH):
+		tracks = SwingTrack.from_data((load(SwingTrack.PATH) as JSON).data)
 	for id: StringName in defs:
 		var res: Resource = defs[id]
 		if res is MoveDef:
@@ -309,6 +312,7 @@ func _check_motion() -> void:
 			var wpn: WeaponDef = owner_of[m.id] if owner_of.has(m.id) else null
 			found.append_array(lint.check_move(m, wpn))
 			found.append_array(lint.check_chain(m, defs, wpn))
+			found.append_array(lint.check_tracks(m, wpn, tracks))
 		elif res is ArchetypeDef:
 			var arch: ArchetypeDef = res as ArchetypeDef
 			var list: Array[AttackDef] = arch.attacks.duplicate()
