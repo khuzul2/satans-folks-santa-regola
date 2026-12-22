@@ -204,3 +204,27 @@ func test_cede_plate_is_centred_for_both_texts_at_both_sizes() -> void:
 		Bus.cede_withdrawn.emit()
 		view.queue_free()
 		await _frames(2)
+
+
+func test_hold_plates_are_centred_at_both_sizes() -> void:
+	for screen: Vector2 in SCREENS:
+		var view: SubViewport = SubViewport.new()
+		view.size = Vector2i(screen)
+		_tree.root.add_child(view)
+		var hud: CanvasLayer = (load(HUD) as PackedScene).instantiate() as CanvasLayer
+		view.add_child(hud)
+		await _frames(2)
+		var bind: HoldPlate = (hud.get_node("BandagePrompt") as BandagePrompt).plate
+		var ire: HoldPlate = (hud.get_node("IreVignette") as IreVignette).plate
+		Bus.bandage_progress.emit(0.5)
+		ire.visible = true
+		for plate: HoldPlate in [bind, ire]:
+			for line: String in ["", "a much longer line than the plate had before", "short"]:
+				if line != "":
+					plate.set_line(line)
+				await _frames(3)
+				var r: Rect2 = plate.get_global_rect()
+				assert_almost(r.get_center().x, screen.x * 0.5, 1.0, "centred, '%s', %d px: %s" % [plate.label.text, int(screen.y), str(r)])
+		Bus.bandage_progress.emit(0.0)
+		view.queue_free()
+		await _frames(2)
