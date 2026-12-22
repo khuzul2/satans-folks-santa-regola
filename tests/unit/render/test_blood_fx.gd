@@ -281,7 +281,7 @@ func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	# only the rain film depends on the light type: with no film every light gets the material's own specular
 	assert_true(code.contains("float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);"),
 			"the film is added on top of the material's specular")
-	assert_true(code.contains("float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : wet_film_lamp);"), "lamps get a share of the film")
+	assert_true(code.contains("float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);"), "lamps get a share of the film")
 	assert_false(code.contains("SPECULAR_AMOUNT * 0.5"), "no factor on the material's specular")
 
 

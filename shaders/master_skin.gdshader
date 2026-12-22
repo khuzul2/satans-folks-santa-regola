@@ -49,9 +49,11 @@ uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens clot
 // rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
 uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
 uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
-uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps: close up, full shine reads as brass
+uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
 uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
-uniform float wet_film_break : hint_range(0.0, 1.0) = 0.7;      // share of the film lost in the dry patches, so highlights break up
+uniform float wet_film_break : hint_range(0.0, 1.0) = 0.7;      // share of the film lost in the dry patches close up, so highlights break up
+uniform float wet_film_near = 2.0;   // metres: up to here the two above apply in full
+uniform float wet_film_far = 5.0;    // metres: from here the film is whole under every light, to keep wet figures readable
 uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.7;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
@@ -67,6 +69,7 @@ varying vec3 v_obj_n;
 varying vec3 v_world_n;
 varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
+varying float v_film_lamp;  // the lamps' share of it
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -160,8 +163,9 @@ void fragment() {
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
-	if (film > 0.0) {
-		film *= 1.0 - wet_film_break * (1.0 - smoothstep(0.4, 0.6, nz_fbm2(vec2(P.x * 19.0 + P.z * 23.0, P.y * 9.0) + 7.1)));
+	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
+	if (film * near > 0.0) {
+		film *= 1.0 - near * wet_film_break * (1.0 - smoothstep(0.4, 0.6, nz_fbm2(vec2(P.x * 19.0 + P.z * 23.0, P.y * 9.0) + 7.1)));
 	}
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 
@@ -177,6 +181,7 @@ void fragment() {
 	SPECULAR = spec;
 	v_specular = spec;
 	v_film = film;
+	v_film_lamp = mix(1.0, wet_film_lamp, near);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
@@ -190,7 +195,7 @@ void light() {
 	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR (1.0 for sun, moon and lamps at their default
 	// light_specular). Passed alone it gave every surface f0 0.08 under every light, whatever its material said.
 	// the rain film shines under direct lights only (in SPECULAR it would mirror the day sky and turn figures grey)
-	float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : wet_film_lamp);
+	float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);
 	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
 	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
