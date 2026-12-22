@@ -88,7 +88,7 @@ VIS-3,"Rain puddles read as dark water at dusk and by day, rain rings only on pu
 VIS-4,"Blood on cloth, skin and in pools reads dark and wet, never glowing pink or purple (audit D8, D9)",done,studio-dev-render,visual/blood,,2026-12-22
 VIS-5,"Wound panel option A: bone life bar, Cede the only red, 24 px text, plain words (audit E1 to E4)",done,studio-dev-systems,visual/wound-panel,,2026-12-22
 VIS-6,"Church tower lantern mounted on the stone instead of sticking out of the roof peak (audit A10)",done,studio-dev-world,visual/church-lantern,,2026-12-22
-VIS-7,"Far hills by day: forest slopes, trees on the nearest ridges, blend at the terrain edge, within budget (audit A2)",in_progress,studio-dev-render,visual/far-hills,"VIS-2,VIS-3",2026-12-22
+VIS-7,"Far hills by day: forest slopes, trees on the nearest ridges, blend at the terrain edge, within budget (audit A2)",done,studio-dev-render,visual/far-hills-2,"VIS-2,VIS-3",2026-12-22
 VIS-8,"Woodcut hatching at medium strength, stable in motion (audit A7)",todo,studio-dev-render,,"MOOD-1,MOOD-4,MOOD-5",2026-12-22
 VIS-9,"Lamp shine: the material's own specular in light() of master_world and billboard_tree, then lamps retuned; merge only if clearly better",todo,studio-dev-render,,"MOOD-1,MOOD-4,MOOD-5",2026-12-22
 VIS-10,"Lamp shadows: master_world and master_skin write POSITION, which breaks dual-paraboloid omni shadows (horned brazier shadow in the smithy); before any public build",done,studio-dev-render,visual/lamp-shadows,VIS-1,2026-12-22
@@ -109,3 +109,5 @@ MOOD-10,"Tall bare trunks, root-covered cave mouth",todo,,,"MOOD-1",2026-12-22
 MOOD-11,"Matted hair, coarse wool, dirt in the skin",todo,,,"VIS-11",2026-12-22
 MOOD-12,"One small window by day: trial in one inn room, measured first",todo,,,"MOOD-5",2026-12-22
 MOOD-14,"Hide the beast: dark shape in mist, gone when approached",todo,,,"MOOD-2",2026-12-22
+VIS-16,"Far hills, small leftovers: the pale south road breaks into dashes on the stand-ins until its chunk loads; from about 34 m up the village ground is a pale patch in the fog (can a player climb that high?); tests for the cap in far_fog.gdshaderinc and for FarTerrain calling sync(); found in the VIS-7 reviews",todo,studio-dev-render,,VIS-7,2026-12-22
+VIS-17,"Shadow budget: shadow passes are over half of the heavy frames; the square draws 2.3 M triangles at 1440p against a budget of 2.0 M; measured in VIS-7",todo,studio-dev-render,,VIS-7,2026-12-22

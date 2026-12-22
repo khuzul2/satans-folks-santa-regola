@@ -387,6 +387,7 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.
 - **Fog:** Godot volumetric fog, with fog volumes in hollows, the cave mouth and the crypts.
+- **Far hills:** forested slopes in layers, each paler than the one before and never brighter than the sky. Far trees are single cards, and ground that is not loaded yet has a cheap stand-in of the same colour (`content/light/far_land_tuning.tres`).
 
 ## 11. Sound
 
