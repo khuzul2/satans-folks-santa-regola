@@ -1,6 +1,6 @@
 extends Node
 ## PM1-R4-R: camera tour of the REAL game with per-camera weather. `python tools/gd.py capture r4r_tour --out <dir> --cameras=res://tools/capture/r4r_cams.json [--only=a,b]`
-## Camera fields: name, agl (optional: eye height above terrain; look_at.y then also relative to terrain), hour, fov, position, look_at, weather (clear|rain|storm), wetness (0..1, rain only, pinned after the snap), frames (extra settle frames).
+## Camera fields: name, agl (optional: eye height above terrain; look_at.y then also relative to terrain), hour, fov, position, look_at, weather (clear|fog|rain|storm), wetness (0..1, rain only, pinned after the snap), frames (extra settle frames).
 ## Prints "[SHOT] cam=.. draws=.. prims=.." (peak over 36 frames, shadow passes included) and saves <cam>.png. Writes report.json.
 
 const MAIN: String = "res://scenes/main.tscn"
@@ -58,7 +58,9 @@ func _run() -> void:
 		Clock.set_hour(JsonUtil.get_float(c, "hour", 12.0))
 		var wname: String = JsonUtil.get_string(c, "weather", "clear")
 		var wid: int = Enums.Weather.CLEAR
-		if wname == "rain":
+		if wname == "fog":
+			wid = Enums.Weather.FOG
+		elif wname == "rain":
 			wid = Enums.Weather.RAIN
 		elif wname == "storm":
 			wid = Enums.Weather.STORM
@@ -104,8 +106,8 @@ func _run() -> void:
 				shadow_lights += 1
 			if lt is OmniLight3D and lt.is_visible_in_tree() and lt.light_energy > 0.0:
 				omnis += 1
-		print("[SHOT] cam=%s gpu=%.2f draws=%d peak_all=%d shadow_lights=%d omnis=%d" % [label, base["gpu"], base["draws"], _peak_all, shadow_lights, omnis])
-		rows.append({"cam": label, "gpu": base["gpu"], "draws": base["draws"], "peak_all": _peak_all, "shadow_lights": shadow_lights, "omnis": omnis})
+		print("[SHOT] cam=%s prims=%d gpu=%.2f draws=%d peak_all=%d shadow_lights=%d omnis=%d" % [label, base["prims"], base["gpu"], base["draws"], _peak_all, shadow_lights, omnis])
+		rows.append({"cam": label, "prims": base["prims"], "gpu": base["gpu"], "draws": base["draws"], "peak_all": _peak_all, "shadow_lights": shadow_lights, "omnis": omnis})
 	var f: FileAccess = FileAccess.open("%s/report.json" % _out, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"rows": rows}, "  "))
 	f.close()
