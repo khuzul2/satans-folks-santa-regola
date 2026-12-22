@@ -340,13 +340,13 @@ def brigand() -> list:
         return {"t": t, "bones": b, "pelvis_offset": pel}
     out.append(seq("Brigand_Overhead", [
         k(0.0, guard_r, guard_l, 6, -18, [0, 0, -0.10]),
-        k(0.42, arm("r", 168, 40, 0, 40), arm("l", 100, 40, 0, 50), -10, -30, [0, 0.08, -0.06], (6, -26), (14, 40)),     # club up behind the head
+        k(0.42, arm("r", 168, 40, 0, 40), arm("l", -12, 56, 0, 40), -10, -30, [0, 0.08, -0.06], (6, -26), (14, 40)),     # club up behind the head
         k(0.58, arm("r", 30, 50, 0, 12), arm("l", 40, 56, 0, 60), 34, 14, [0, -0.15, -0.21], (30, -22), (52, 30), 8),   # chops down, stepping in
         k(0.80, arm("r", 24, 54, 0, 14), arm("l", 40, 56, 0, 60), 29, 10, [0, -0.14, -0.21], (30, -22), (52, 30), 14),
         k(1.30, guard_r, guard_l, 6, -18, [0, 0, -0.10])], hit=[0.52, 0.72]))
     out.append(seq("Brigand_Thrust", [
         k(0.0, guard_r, guard_l, 6, -18, [0, 0, -0.10]),
-        k(0.35, arm("r", 10, 40, 0, 110), arm("l", 70, 50, 0, 60), 4, -34, [0, 0.10, -0.14], (8, -26), (40, 36)),         # arm drawn back to the hip
+        k(0.35, arm("r", 104, 0, 0, 96), arm("l", -12, 56, 0, 40), 2, -34, [0, 0.10, -0.14], (8, -26), (40, 36)),         # the weapon cocked high beside the head, the off hand low
         k(0.50, arm("r", 66, 14, 0, 6), arm("l", 20, 70, 0, 50), 14, 18, [0, -0.20, -0.12], (32, -22), (40, 20), 8),       # one long straight stab
         k(0.72, arm("r", 64, 16, 0, 8), arm("l", 20, 70, 0, 50), 14, 16, [0, -0.18, -0.12], (32, -22), (40, 20), 8),
         k(1.10, guard_r, guard_l, 6, -18, [0, 0, -0.10])], hit=[0.45, 0.62]))

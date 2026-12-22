@@ -95,9 +95,12 @@ def struck(base: list) -> list:
     sw0 = pz(0.0, hang, hang, 30, 0, 0, 10, pel=(0, 0, -0.08), lf=(14, 8), kn=(30, 26))
     out.append(seq("Struck_Chain", [
         sw0,
-        pz(0.50, (30, 70, 30), (-50, 60, 20), 24, -8, 46, 6, pel=(0, 0.08, -0.10), lf=(18, 6), kn=(36, 30)),                  # winds round to the left, chain trailing
-        pz(0.80, (0, 70, 24), (86, 66, 8), 26, 12, -50, 10, pel=(0, -0.05, -0.14), lf=(26, -8), kn=(40, 24)),               # whips round across the front
-        pz(1.00, (-12, 70, 24), (60, 68, 14), 28, 10, -64, 10, pel=(0, -0.05, -0.14), lf=(26, -8), kn=(40, 24)),
+        pz(0.25, (10, 74, 24), (62, 20, 36), 18, 0, -18, 6, pel=(0, 0.05, -0.07), lf=(15, 5), kn=(31, 26)),  # the sword goes up at the side
+        pz(0.50, (14, 70, 30), (122, 10, 44), 8, 0, -34, 2, pel=(0, 0.10, -0.06), lf=(16, 2), kn=(32, 26)),  # hauled up over the right shoulder, the chain hanging
+        pz(0.58, (14, 70, 30), (122, 4, 44), 10, 0, -32, 2, pel=(0, 0.09, -0.06), lf=(16, 2), kn=(32, 26)),
+        pz(0.71, (6, 70, 26), (76, WIDE, 34), 18, 0, -4, 0, pel=(0, 0.03, -0.10), lf=(21, -3), kn=(36, 25)),  # it falls, round the outside of the shoulder
+        pz(0.82, (0, 70, 24), (6, 56, 14), 28, 0, 26, -4, pel=(0, -0.05, -0.14), lf=(26, -8), kn=(40, 24)),  # low across the body to the left hip
+        pz(1.00, (-6, 70, 24), (10, 58, 24), 30, 0, 30, -4, pel=(0, -0.05, -0.14), lf=(26, -8), kn=(40, 24)),
         pz(1.50, hang, hang, 30, 0, 0, 10, pel=(0, 0, -0.08), lf=(14, 8), kn=(30, 26))], hit=[0.8, 1.0]))
     out.append(seq("Struck_Slam", [
         sw0,
@@ -110,9 +113,10 @@ def struck(base: list) -> list:
         pz(1.90, hang, hang, 30, 0, 0, 10, pel=(0, 0, -0.08), lf=(14, 8), kn=(30, 26))], hit=[0.9, 1.12]))
     out.append(seq("Struck_Bite", [
         sw0,
-        pz(0.32, (-20, 70, 20), (-20, 70, 20), 12, 0, 0, -14, pel=(0, 0.12, -0.04), lf=(10, 4), kn=(24, 20)),                # rears back, head up
-        pz(0.50, (34, 40, 40), (34, 40, 40), 48, 0, 0, -42, pel=(0, -0.06, -0.32), lf=(56, -6), kn=(94, 70)),                  # head and shoulders thrown at the throat
-        pz(0.66, (34, 40, 40), (34, 40, 40), 50, 0, 0, -44, pel=(0, -0.07, -0.32), lf=(56, -6), kn=(94, 70)),
+        pz(0.16, (-10, 74, 20), (46, 10, 44), 16, 0, -8, 0, pel=(0, 0.07, -0.06), lf=(12, 6), kn=(27, 23)),  # the sword goes up at the side
+        pz(0.32, (-20, 70, 20), (100, 10, 66), 4, 0, -14, -10, pel=(0, 0.12, -0.04), lf=(10, 4), kn=(24, 20)),  # rears back, head up, the weapon cocked high
+        pz(0.50, (34, 40, 40), (20, 10, 30), 48, 0, 0, -42, pel=(0, -0.06, -0.32), lf=(56, -6), kn=(94, 70)),  # head and shoulders thrown at the throat, the arm hacks down
+        pz(0.66, (34, 40, 40), (16, 20, 30), 50, 0, 0, -44, pel=(0, -0.07, -0.32), lf=(56, -6), kn=(94, 70)),
         pz(1.10, hang, hang, 30, 0, 0, 10, pel=(0, 0, -0.08), lf=(14, 8), kn=(30, 26))], hit=[0.5, 0.66]))
     return put(base, out)
 
@@ -146,10 +150,10 @@ def brigand(base: list) -> list:
 
     out.append(seq("Brigand_Sweep", [
         guard,
-        k(0.30, (44, 30, 30), (60, 62, 50), 4, -62, [0, 0.08, -0.12], (8, -24), (36, 40), 0),                 # twists right, the weapon arm drawn back out wide
-        k(0.45, (44, 30, 30), (58, 62, 14), 12, 4, [0, -0.12, -0.14], (24, -22), (44, 30), 6),               # the sweep begins
-        k(0.62, (44, 30, 30), (8, 62, 14), 10, 54, [0, -0.14, -0.14], (28, -22), (44, 30), 8),              # flat across the front, the whole body behind it
-        k(0.90, (46, 30, 30), (20, 60, 40), 6, 20, [0, -0.08, -0.10], (22, -18), (30, 26), 4),
+        k(0.30, (-22, 50, 40), (128, 0, 60), 0, -40, [0, 0.08, -0.10], (8, -24), (34, 38), 4),  # the club goes up over the right shoulder, the torch hand hangs back low
+        k(0.45, (0, 50, 45), (78, -10, 30), 10, 2, [0, -0.10, -0.13], (24, -22), (44, 30), 6),  # the sweep begins
+        k(0.58, (20, 50, 50), (6, 58, 10), 12, 50, [0, -0.14, -0.14], (28, -22), (44, 30), 8),  # down across the front, the whole body behind it
+        k(0.90, (36, 38, 40), (20, 60, 40), 6, 20, [0, -0.08, -0.10], (22, -18), (30, 26), 4),
         k(1.40, (46, 30, 30), (26, 56, 70), 6, -18, [0, 0, -0.10])], hit=[0.45, 0.62]))
 
     out.append(seq("Brigand_Bash", [
