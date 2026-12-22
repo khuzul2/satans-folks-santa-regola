@@ -9,7 +9,9 @@ extends Control
 ##  4. the bandage: a roll of linen with the count, lit when binding is possible, with "Hold [H] n s: what it will do"; while it is held
 ##     the bar shows the life coming back as a ghost of bone strokes.
 ## No red and no orange in the plate: red belongs to the Cede prompt (art-direction.md 12). All text is at least 24 px at 1080p.
-## Losing a tier pulses the plate and washes the screen edges red (gentler with Settings.reduce_flash).
+## Losing a tier pulses the plate and darkens the picture: black with no hue at the screen edges, and for half a second the whole
+## view dims (gentler with Settings.reduce_flash). Never red (VIS-15). The flash lies on its own canvas layer under every part of the
+## interface, so that no plate, prompt or line of text is darkened by it.
 ## Driven by Bus.player_wounded and Bus.bandage_progress; the player is polled ten times a second for the blood bar and the bandage rule.
 
 const COMBAT_TUNING: String = "res://content/rules/combat.tres"
@@ -21,7 +23,16 @@ const FX_HOLD_S: float = 8.0
 const FX_FADE_S: float = 1.2
 const PULSE_S: float = 1.1
 const VIGNETTE_S: float = 1.6
-const VIGNETTE_BANDS: int = 36
+const VIGNETTE_STOPS: int = 16                  # steps of the edge's fade: the colour runs smoothly between them, so no banding
+const VIGNETTE_DEPTH: float = 0.28             # how far in from each edge, as a share of the screen's short side
+const VIGNETTE_CURVE: float = 1.8              # the fade inwards: higher hugs the edge
+const VIGNETTE_STRENGTH: float = 0.85          # opacity at the very edge at the peak
+const VIGNETTE_STRENGTH_GRIEVOUS: float = 0.92
+const DIP: float = 0.4                         # the whole view darkens by this much at the peak: a dark edge alone is lost at night
+const DIP_SOFT: float = 0.18                   # with reduce_flash
+const DIP_SHARE: float = 0.3                   # the dip is over after this share of the flash (0.48 s; 0.67 s when reduced)
+const SOFT_PEAK: float = 0.45                  # `vignette` at its peak with reduce_flash
+const FLASH_LAYER: int = 6                     # over the picture (the Dream's look is 5), under the yard hint 8, subtitles 9 and the HUD 10
 const UNHURT_LINGER_S: float = 5.0
 const MAX_POINTS: float = 9.0
 const PLATE_W: float = 420.0                    # design px at 1080p (22% of the width at most); the plate stands at the bottom left corner
@@ -46,7 +57,7 @@ const ROLL_STEPS: int = 16                      # the roll is redrawn this many 
 const SEG_BONE: Color = Color(0.902, 0.863, 0.769, 1.0)         # #e6dcc4
 const FLARE: Color = Color(1.0, 0.99, 0.95, 1.0)                # the plate after a tier is lost: white, not red
 const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.92)
-const VIGNETTE_COLOUR: Color = Color(0.5, 0.02, 0.02, 1.0)      # the screen edges only, never the plate
+const VIGNETTE_COLOUR: Color = Color(0.015, 0.015, 0.015, 1.0)  # no hue: Cede is the only red thing on screen
 
 ## Segments from the left (the worst) to the right (unhurt): tier, wound points it spans, gap between its hatch strokes (design px).
 const SEGMENTS: Array[Enums.WoundTier] = [Enums.WoundTier.GRIEVOUS, Enums.WoundTier.MAJOR, Enums.WoundTier.MINOR,
@@ -68,10 +79,16 @@ var pulse: float = 0.0:                        # 1 to 0 after a tier is lost: th
 	set(v):
 		pulse = v
 		queue_redraw()
-var vignette: float = 0.0:                     # 1 to 0 after a tier is lost: the screen edges
+var vignette: float = 0.0:                     # 1 to 0 after a tier is lost: the dark flash (SOFT_PEAK to 0 when reduced)
 	set(v):
 		vignette = v
-		queue_redraw()
+		if flash != null:
+			flash.queue_redraw()
+var flash: Control = null                      # where the dark flash is drawn
+var drawn_dim: float = 0.0                     # opacity of the dim and of the outermost edge as last drawn, for the tests
+var drawn_edge: float = 0.0
+var _soft: bool = false                        # the running flash is the reduced one
+var _flash_layer: CanvasLayer = null
 var fx_alpha: float = 0.0                      # the telling of the line about what the tier does, 0 to 1 (the line itself stays on)
 var fx_text: String = ""
 var _bleed_max_s: float = 1.0
@@ -103,6 +120,7 @@ func _ready() -> void:
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_face.draw.connect(_draw_face)
 	add_child(_face)
+	_build_flash()
 	Bus.player_wounded.connect(_on_wounded)
 	Bus.bandage_progress.connect(_on_bandage)
 	if Game.state != null and Game.state.player.wound_points > 0:
@@ -120,6 +138,21 @@ func _exit_tree() -> void:
 		Bus.player_wounded.disconnect(_on_wounded)
 	if Bus.bandage_progress.is_connected(_on_bandage):
 		Bus.bandage_progress.disconnect(_on_bandage)
+
+
+## The flash's own layer. A canvas layer does not hide with its parent's, so it follows the HUD's visibility by hand.
+func _build_flash() -> void:
+	_flash_layer = CanvasLayer.new()
+	_flash_layer.layer = FLASH_LAYER
+	add_child(_flash_layer)
+	flash = Control.new()
+	UiTheme.fill(flash)
+	flash.draw.connect(_draw_vignette)
+	_flash_layer.add_child(flash)
+	var hud: CanvasLayer = get_parent() as CanvasLayer
+	if hud != null:
+		_flash_layer.visible = hud.visible
+		hud.visibility_changed.connect(func() -> void: _flash_layer.visible = hud.visible)
 
 
 func is_showing() -> bool:
@@ -217,6 +250,8 @@ func _apply_tier(new_tier: Enums.WoundTier, loud: bool) -> void:
 	if tier == Enums.WoundTier.GRIEVOUS and Game.state != null:
 		bleed_fraction = clampf(Game.state.player.bleed_out_left_s / _bleed_max_s, 0.0, 1.0)
 	set_process(tier == Enums.WoundTier.GRIEVOUS)
+	if not loud or int(tier) < int(old):
+		_end_flare()                              # no flash on a load, and none left over once the wound is better
 	if loud and tier != old:
 		_tell_effect()
 		if int(tier) > int(old):
@@ -240,16 +275,24 @@ func _tell_effect() -> void:
 		_fx_tween.tween_property(self, "fx_alpha", 0.0, FX_FADE_S)
 
 
-## A worse tier: the plate flares and the screen edges go red.
+## A worse tier: the plate flares and the picture goes dark.
 func _flare() -> void:
 	var soft: bool = IreVignette.reduced_flash()
+	_soft = soft
 	if _pulse_tween != null:
 		_pulse_tween.kill()
 	pulse = 1.0
-	vignette = 0.45 if soft else 1.0
+	vignette = SOFT_PEAK if soft else 1.0
 	_pulse_tween = create_tween().set_parallel(true)
 	_pulse_tween.tween_property(self, "pulse", 0.0, PULSE_S * (1.6 if soft else 1.0))
 	_pulse_tween.tween_property(self, "vignette", 0.0, VIGNETTE_S * (1.4 if soft else 1.0))
+
+
+func _end_flare() -> void:
+	if _pulse_tween != null:
+		_pulse_tween.kill()
+	pulse = 0.0
+	vignette = 0.0
 
 
 func _on_bandage(ratio: float) -> void:
@@ -390,7 +433,6 @@ func _draw() -> void:
 		_face_key = key
 		_panel = panel_layout(size)
 		_face.queue_redraw()
-	_draw_vignette()
 	draw_rect(_panel.plate, WoodcutDraw.INK, true)
 	_draw_bar(_panel.bar, _scale())
 
@@ -456,19 +498,42 @@ func _bind_gain() -> float:
 	return 1.0
 
 
-## Red bands from the four screen edges, fading inwards.
+## Share of the view's brightness taken away now: deepest as the blow lands, gone after DIP_SHARE of the flash.
+func dip() -> float:
+	var peak: float = SOFT_PEAK if _soft else 1.0
+	var gone: float = 1.0 - clampf(vignette / peak, 0.0, 1.0)      # share of the flash that has passed
+	if vignette <= 0.01:
+		return 0.0
+	return (DIP_SOFT if _soft else DIP) * clampf(1.0 - gone / DIP_SHARE, 0.0, 1.0)
+
+
+## The dark flash: the dip over the whole view, then a fade from each of the four edges inwards (they add up in the corners).
+## At full strength from the first frame: it does not fade in with the plate.
 func _draw_vignette() -> void:
+	drawn_dim = 0.0
+	drawn_edge = 0.0
 	if vignette <= 0.01:
 		return
-	var depth: float = minf(size.x, size.y) * 0.22
-	var strong: float = 0.55 if tier == Enums.WoundTier.GRIEVOUS else 0.42
-	for i: int in range(VIGNETTE_BANDS):
-		var t: float = float(i) / float(VIGNETTE_BANDS)
-		var a: float = strong * vignette * pow(1.0 - t, 2.2)
-		var c: Color = Color(VIGNETTE_COLOUR, a)
-		var d: float = depth / float(VIGNETTE_BANDS)
-		var o: float = d * float(i)
-		draw_rect(Rect2(0.0, o, size.x, d), c, true)
-		draw_rect(Rect2(0.0, size.y - o - d, size.x, d), c, true)
-		draw_rect(Rect2(o, 0.0, d, size.y), c, true)
-		draw_rect(Rect2(size.x - o - d, 0.0, d, size.y), c, true)
+	var area: Vector2 = flash.size
+	drawn_dim = dip()
+	if drawn_dim > 0.0:
+		flash.draw_rect(Rect2(Vector2.ZERO, area), Color(VIGNETTE_COLOUR, drawn_dim), true)
+	var depth: float = minf(area.x, area.y) * VIGNETTE_DEPTH
+	var strong: float = VIGNETTE_STRENGTH_GRIEVOUS if tier == Enums.WoundTier.GRIEVOUS else VIGNETTE_STRENGTH
+	drawn_edge = strong * vignette
+	for i: int in range(VIGNETTE_STOPS):
+		var t0: float = float(i) / float(VIGNETTE_STOPS)
+		var t1: float = float(i + 1) / float(VIGNETTE_STOPS)
+		var out_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * pow(1.0 - t0, VIGNETTE_CURVE))
+		var in_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * pow(1.0 - t1, VIGNETTE_CURVE))
+		var a: float = depth * t0
+		var b: float = depth * t1
+		_band(Vector2(0.0, a), Vector2(area.x, a), Vector2(area.x, b), Vector2(0.0, b), out_col, in_col)
+		_band(Vector2(0.0, area.y - a), Vector2(area.x, area.y - a), Vector2(area.x, area.y - b), Vector2(0.0, area.y - b), out_col, in_col)
+		_band(Vector2(a, 0.0), Vector2(a, area.y), Vector2(b, area.y), Vector2(b, 0.0), out_col, in_col)
+		_band(Vector2(area.x - a, 0.0), Vector2(area.x - a, area.y), Vector2(area.x - b, area.y), Vector2(area.x - b, 0.0), out_col, in_col)
+
+
+## One quad of the fade: the first two corners are the outer side, the last two the inner.
+func _band(o0: Vector2, o1: Vector2, i1: Vector2, i0: Vector2, out_col: Color, in_col: Color) -> void:
+	flash.draw_polygon(PackedVector2Array([o0, o1, i1, i0]), PackedColorArray([out_col, out_col, in_col, in_col]))
