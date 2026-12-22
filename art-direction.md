@@ -48,20 +48,22 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 
 | Phase | Key light | Fog | Notes |
 |---|---|---|---|
-| Dawn | Low, `#C9A48A`, weak | Thick, 60 m visibility | Reveals last night's blood |
+| Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
 | Day | Overcast, soft and weak | 220 m | Pale empty sky, the brightest thing in the frame; dark ground; no sun disc, no sun patches |
-| Dusk | `#B0673F` sinking to `#3F4A5C` | 120 m | Windows light one by one |
+| Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
 | Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just |
 
 **The Shadow grades the world** ◆: 1 neutral; 2 fog +10%; 3 slight green in shadows, crows gather; 4 desaturated, amber turns dirtier; 5 fog lies low and moves against the wind; 6 the sky is dark red-brown and the moon is gone.
 
 ### 2.3 Grade and film ◆
 
-One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look.
+One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look. The tables are baked (`content/light/mood_tables.res`, `tools/capture/bake_mood_tables.tscn`; bake again after changing the grade) and all made at loading.
 
 - 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
-- Blood red stays and is made richer: hue 340 to 6, saturation 0.48 to 0.66, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
 - Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
+- By day bare skin is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps beside it cast a paler light; nothing changes at night.
+- Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky, mud-puddle props have no sheen.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
 - Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
 
