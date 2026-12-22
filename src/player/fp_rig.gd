@@ -731,7 +731,7 @@ func _turned(tf: Transform3D, share: float) -> Transform3D:
 	var axis: Vector3 = tf.basis.y.normalized()
 	var goal: Vector3 = (feel.wall_turn_long_dir if _long_weapon() else feel.wall_turn_dir).normalized()
 	out.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(axis, goal), share)) * tf.basis
-	out.origin += (feel.wall_turn_long_shift if _long_weapon() else feel.wall_turn_shift) * share
+	out.origin += feel.wall_turn_shift * share
 	return out
 
 
@@ -988,6 +988,8 @@ func _aim_carried(base: Transform3D) -> void:
 		_aim_between(other, base, arms.socket_for(other, _grip_off.pose), crank, arms.socket_for(other, POSE_CRANK), w, POSE_CRANK if w >= 0.5 else _grip_off.pose, _pole_world(other),
 				base.basis.orthonormalized() * feel.crank_travel_arc)        # round the stock and the knob, not through them
 	else:
+		if turns_from_walls() and _long_weapon():
+			_offset_cam = feel.wall_turn_long_off_shoulder * wall_pull
 		_aim_authored(other, base, _grip_off.pose)
 
 
