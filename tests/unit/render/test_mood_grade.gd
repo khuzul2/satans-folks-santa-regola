@@ -119,12 +119,12 @@ func test_the_baked_tables_are_the_grade() -> void:
 
 ## A clock jump costs no table work: every step's texture exists as soon as one was asked for.
 func test_all_steps_are_made_at_once() -> void:
-	var t: MoodTuning = _t()
+	var t: MoodTuning = _t().duplicate() as MoodTuning     # its own cache: nothing made yet
 	MoodGrade.texture_for(12.0, t)
-	var started: int = Time.get_ticks_usec()
+	var made: Dictionary = MoodGrade.made_textures(t)
+	assert_eq(made.size(), t.night_steps + 1, "all of them after the first call")
 	for k: int in range(t.night_steps + 1):
-		MoodGrade.texture_step(k, t)
-	assert_true(Time.get_ticks_usec() - started < 1000, "under 1 ms for all of them")
+		assert_not_null(made.get(k), "step %d" % k)
 
 
 func test_grey_is_almost_blind_to_red() -> void:
