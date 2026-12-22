@@ -20,6 +20,8 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
@@ -140,6 +142,33 @@ def gauss(d2: np.ndarray, s: float) -> np.ndarray:
     return np.exp(-d2 / (2.0 * s * s))
 
 
+def lining(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, where: np.ndarray, open_: np.ndarray, pos: np.ndarray, nrm: np.ndarray, k: float) -> np.ndarray:
+    """Texels of the body that lie under a piece in this colour (hood, hair), or poke through it a little. They are painted like the piece,
+    so a chip of the neck between two coarse panels never shows as bare skin. In open_ (the face) only what pokes through counts."""
+    uv = me.uv_layers[0].data
+    pts, tris = [], []
+    for tri in me.loop_triangles:
+        lp = list(tri.loops)
+        if uv[lp[0]].uv[1] > BODY_V and np.abs(chans[lp, 0:3].mean(axis=0) - colour).sum() < 0.03:
+            tris.append((len(pts), len(pts) + 1, len(pts) + 2))
+            pts += [Vector(chans[q, 3:6]) for q in lp]
+    out = np.zeros_like(where)
+    if not tris:
+        return out
+    tree = BVHTree.FromPolygons(pts, tris)
+    for y, x in np.argwhere(where):
+        n = Vector(nrm[y, x])
+        if n.length < 1e-6:
+            continue
+        n.normalize()
+        p = Vector(pos[y, x])
+        hit = tree.ray_cast(p + n * 0.0005, -n, (0.014 if open_[y, x] else 0.028) * k)[0]
+        if hit is None and not open_[y, x]:
+            hit = tree.ray_cast(p, n, 0.045 * k)[0]
+        out[y, x] = hit is not None
+    return out
+
+
 def main() -> None:
     rec = fc.load_json(Path(fc.recipe_args()[0]) if Path(fc.recipe_args()[0]).is_absolute() else fc.ROOT / fc.recipe_args()[0])
     rec = hf.dressed(rec)
@@ -250,6 +279,12 @@ def main() -> None:
     if rec.get("tabard") and style == "gambeson":
         tabm = np.isin(SEG, (0, 2)) & body_zone & (np.abs(X) < 0.14) & (Z < meta["planes"]["z_neck"] - 0.16) & (Z > float(tn["belt_z"]) - 0.03)
         key("tabard", tabm)
+    bare = np.clip(1.0 - np.linalg.norm(img - skin_c_pre, axis=2) / 0.045, 0.0, 1.0)      # the skin before the lining: the sores keep their places
+    for name in rec.get("lined", []):                     # MOOD-11: what lies under hood or hair has its colour
+        z_n = meta["planes"]["z_neck"]
+        near = body_zone & (SEG <= 1) & (Z > z_n - 0.17 * k_body) & (np.abs(X) < 0.22 * k_body)
+        face_front = (SEG == 1) & (Y < (fm["eyes"][0][1] + 0.050) * k_body) & (Z > lm["nose_z"] - 0.075 * k_body)
+        key(name, lining(me, chans, col[name], near, face_front, img_all[..., 3:6], img_all[..., 8:11], k_body))
     # cloth classes by texel
     skin_c = col["skin"]
     dist = np.linalg.norm(img - skin_c, axis=2)
@@ -476,7 +511,7 @@ def main() -> None:
     rough_delta = np.zeros((SIZE, SIZE))
     paint_notes: dict = {}
     if paint_cfg:
-        ctx = {"SIZE": SIZE, "X": X, "Y": Y, "Z": Z, "SEG": SEG, "skin_w": skin_w, "skin_rgb": skin_rgb, "cloth_rgb": cloth_rgb, "body_zone": body_zone,
+        ctx = {"SIZE": SIZE, "X": X, "Y": Y, "Z": Z, "SEG": SEG, "skin_w": skin_w, "bare": bare, "skin_rgb": skin_rgb, "cloth_rgb": cloth_rgb, "body_zone": body_zone,
                "head": head, "fine": fine, "mid": mid, "hz0": hz0, "hh": hh, "fh": fh, "WEAR": WEAR}
         res = ap.apply(rec, ctx, value_noise)
         skin_rgb, cloth_rgb = ctx["skin_rgb"], ctx["cloth_rgb"]

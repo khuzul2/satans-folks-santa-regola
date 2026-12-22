@@ -98,6 +98,9 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "lined": [
+      "hood"
+    ],
     "head": {
       "type": "hair"
     },

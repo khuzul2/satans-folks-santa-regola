@@ -289,6 +289,9 @@
     "blind": "l"
   },
   "dress": {
+    "lined": [
+      "hair"
+    ],
     "texture": {
       "coarse": 0.8
     },
@@ -296,6 +299,7 @@
       {
         "type": "hair",
         "key": "hair",
+        "cheek": true,
         "bald_m": 0.092,
         "side_m": -0.12,
         "back_m": -0.15,

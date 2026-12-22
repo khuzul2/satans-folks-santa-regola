@@ -354,6 +354,8 @@ def collar(P, it: dict, col: tuple, zn: float) -> None:
             ring = [ring[i - 1] * 0.25 + ring[i] * 0.5 + ring[(i + 1) % n] * 0.25 + Vector((0.0, 0.0, 0.003)) for i in range(n)]
         rings.append(ring)
     kit.loft(rings, 1, col, lambda k, i: 0.2 + 0.2 * k, "panel", weights=None, wrap=True)
+    if it.get("lining", False):                                            # seen from inside on a cut-off head: no hole in the cloth
+        kit.loft(rings, 1, tuple(c * 0.6 for c in col[:3]) + (1.0,), 0.3, "panel", weights=None, wrap=True, flip=True)
 
 
 def stitched_mouth(P, it: dict, col: tuple) -> None:

@@ -205,6 +205,9 @@
   },
   "dress": {
     "skin": "#5C6156",
+    "lined": [
+      "linen"
+    ],
     "paint": {
       "mottle": {
         "colours": [
