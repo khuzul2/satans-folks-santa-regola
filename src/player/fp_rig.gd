@@ -45,6 +45,16 @@ const BLEND_EYE_PASSES: int = 3       # P3-V: how often an arm blend is pushed o
 static var _kit_cache: Dictionary[String, Material] = {}
 
 
+class Geometry:
+	var bounds: AABB
+	var tip: Vector3
+	var surface: PackedVector3Array
+
+
+static var _no_rids: Array[RID] = []
+static var _geometry: Dictionary[StringName, Geometry] = {}      # per weapon id
+
+
 class ArmState:
 	var wrist: Vector3
 	var pole: Vector3
@@ -59,6 +69,7 @@ class ArmBlend:
 	var pole: Vector3
 	var shoulder: Vector3
 
+var _wall_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, Layers.WORLD | Layers.DOOR)
 var feel: CombatFeel
 var arms: FpArms
 var anchor: Node3D                 # the grip frame of the weapon, in this node's space (the camera's): where the weapon IS this tick (sweep, tests)
@@ -284,26 +295,57 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	view.add_child(model)
 	grip_main = model.get_node_or_null("grip_main") as Node3D
 	grip_off = model.get_node_or_null("grip_off") as Node3D
-	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
-	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
-	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
-	model.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
-	var grip_at: Vector3 = grip_main.position if grip_main != null else Vector3.ZERO
-	if feel.held_grip_at.has(w.id):
-		grip_at = feel.held_grip_at[w.id]
-	model.position = -(model.basis * grip_at) + Vector3(0.0, slide, 0.0)
+	_place_model(model, w)
 	_model_base = model.position
 	_dress(model)
 	_build_crank_prop(w)
-	var bounds: AABB = _mesh_bounds(model)
-	_tip = _tip_of(model)
+	var geometry: Geometry = _geometry_of(w, model, view)
+	var bounds: AABB = geometry.bounds
+	_tip = geometry.tip
 	_butt_y = bounds.position.y
-	_surface = _surface_of(model)
+	_surface = geometry.surface
 	sweep = WeaponSweep.for_bounds(bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
 	final_pose = _compose(idle, 0.0)
 	_apply(0.0, Vector2.ZERO, Vector3.ZERO, 0.0, true)
+
+
+## How the held model lies in the weapon's frame.
+func _place_model(held: Node3D, w: WeaponDef) -> void:
+	var main: Node3D = held.get_node_or_null("grip_main") as Node3D
+	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
+	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
+	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
+	held.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
+	var grip_at: Vector3 = main.position if main != null else Vector3.ZERO
+	if feel.held_grip_at.has(w.id):
+		grip_at = feel.held_grip_at[w.id]
+	held.position = -(held.basis * grip_at) + Vector3(0.0, slide, 0.0)
+
+
+## P3-V: the walks over a weapon's mesh (its box, its tip, the points over its surface), each weapon's once: they cost milliseconds.
+func _geometry_of(w: WeaponDef, held: Node3D, frame: Node3D) -> Geometry:
+	if not _geometry.has(w.id):
+		var out: Geometry = Geometry.new()
+		out.bounds = _mesh_bounds(held, frame)
+		out.tip = _tip_of(held, frame)
+		out.surface = _surface_of(held, frame)
+		_geometry[w.id] = out
+	return _geometry[w.id]
+
+
+## P3-V: the same for weapons not in hand yet (the loadout, while the game loads), so that no change of weapon waits for them.
+func prewarm(list: Array[WeaponDef]) -> void:
+	for w: WeaponDef in list:
+		if w.model == null or _geometry.has(w.id):
+			continue
+		var holder: Node3D = Node3D.new()
+		var held: Node3D = w.model.instantiate() as Node3D
+		holder.add_child(held)
+		_place_model(held, w)
+		_geometry_of(w, held, holder)
+		holder.free()
 
 
 func unequip() -> void:
@@ -378,7 +420,9 @@ func _place_rod(mi: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> vo
 	mi.transform = Transform3D(Basis(side * (radius / 0.011), up * length, fwd * (radius / 0.011)), (a + b) * 0.5)
 
 
-func _mesh_bounds(n: Node) -> AABB:
+func _mesh_bounds(n: Node, frame: Node3D = null) -> AABB:
+	if frame == null:
+		frame = view
 	var box: AABB = AABB()
 	var found: bool = false
 	var todo: Array[Node] = [n]
@@ -388,7 +432,7 @@ func _mesh_bounds(n: Node) -> AABB:
 			todo.append(c)
 		var mi: MeshInstance3D = cur as MeshInstance3D
 		if mi != null and mi.mesh != null:
-			var rel: Transform3D = _relative(mi, view)      # P3-V: the weapon's frame: `view` above it holds the between-tick offset of the drawn picture
+			var rel: Transform3D = _relative(mi, frame)     # P3-V: the weapon's frame: `view` above it holds the between-tick offset of the drawn picture
 			var b: AABB = rel * mi.mesh.get_aabb()
 			box = b if not found else box.merge(b)
 			found = true
@@ -396,13 +440,13 @@ func _mesh_bounds(n: Node) -> AABB:
 
 
 ## P3-V: the vertex of `n` farthest up the weapon's axis, in the weapon's frame.
-func _tip_of(n: Node) -> Vector3:
+func _tip_of(n: Node, frame: Node3D) -> Vector3:
 	var tip: Vector3 = Vector3.ZERO
 	for found: Node in n.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		var rel: Transform3D = _relative(mi, view)
+		var rel: Transform3D = _relative(mi, frame)
 		for v: Vector3 in mi.mesh.get_faces():
 			var at: Vector3 = rel * v
 			if at.y > tip.y:
@@ -411,13 +455,13 @@ func _tip_of(n: Node) -> Vector3:
 
 
 ## P3-V: points over the surface of `n` in the weapon's frame, one for every 3 cm cube the triangles' edges pass through.
-func _surface_of(n: Node) -> PackedVector3Array:
+func _surface_of(n: Node, frame: Node3D) -> PackedVector3Array:
 	var cells: Dictionary[Vector3i, Vector3] = {}
 	for found: Node in n.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		var rel: Transform3D = _relative(mi, view)
+		var rel: Transform3D = _relative(mi, frame)
 		var faces: PackedVector3Array = mi.mesh.get_faces()
 		for i: int in range(faces.size()):
 			var a: Vector3 = rel * faces[i]
@@ -719,6 +763,11 @@ func _turn_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 					else:
 						lo = mid
 	wall_pull = move_toward(wall_pull, want, feel.wall_turn_rate * delta)
+	# nothing turns it and the layers moved it less than the margin below allows (no point of it can have come nearer by more): the floor holds without being looked for
+	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 - minf(_butt_y, 0.0) if sweep != null else 0.0
+	if wall_pull <= 0.0001 and tf.origin.distance_to(final_pose.origin) + reach_m * tf.basis.get_rotation_quaternion().angle_to(final_pose.basis.get_rotation_quaternion()) \
+			< feel.wall_pull_near_margin_m:
+		return tf
 	# the eye floor: nothing (a recoil off a wall, a bounce, the turn) brings the weapon nearer the eye than its pose has it, less the margin
 	var floor_m: float = near_eye(final_pose, 0.0) - feel.wall_pull_near_margin_m
 	if near_eye(tf, 0.0) < floor_m:
@@ -786,7 +835,10 @@ func _wall_depth(tf: Transform3D, probes: Array[Vector3], margin: float, past_ta
 		var length: float = span.length()
 		if length < 0.05:
 			continue
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * margin, Layers.WORLD | Layers.DOOR)
+		var q: PhysicsRayQueryParameters3D = _wall_query
+		q.from = eye
+		q.to = point + span / length * margin
+		q.exclude = _no_rids
 		var found: Dictionary = space.intersect_ray(q)
 		if past_targets:       # P3-V: a training post is a target to be struck, not a wall: the drawn swing is the authored one in front of it, as in front of a man
 			while not found.is_empty() and found["collider"] is TrainingPost:

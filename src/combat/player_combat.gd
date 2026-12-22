@@ -110,6 +110,8 @@ func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 			rig.unequip()
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
+	if rig != null:
+		rig.prewarm(weapons)          # P3-V: the mesh walks of the whole loadout, now
 
 
 func equip_slot(index: int) -> void:
