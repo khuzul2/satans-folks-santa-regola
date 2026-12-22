@@ -42,6 +42,7 @@ static var _current: WorldEnvironmentController = null
 @export var grass_on: bool = true
 
 var tuning: LightTuning
+var mood: MoodTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
@@ -86,6 +87,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
+	mood = load(MoodTuning.PATH) as MoodTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -415,7 +417,10 @@ func _write_environment(eff: LightKey) -> void:
 	env.ambient_light_color = eff.ambient_color
 	env.ambient_light_energy = eff.ambient_energy
 	env.tonemap_exposure = eff.exposure
-	env.adjustment_saturation = eff.saturation
+	# Black and white except blood and fire (MOOD-1). The keys' own saturation is not applied on top: one grade only.
+	env.adjustment_enabled = mood.strength > 0.0
+	env.adjustment_saturation = 1.0
+	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy

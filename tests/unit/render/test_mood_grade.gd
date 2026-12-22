@@ -1,0 +1,118 @@
+extends TestCase
+## MOOD-1: colours are fed through the built table as the GPU reads it: blood stays red, fire stays amber, wood, grass,
+## stone and skin turn grey; the tables blend from day to night; the grade lives only in the world's Environment.
+
+
+func _t() -> MoodTuning:
+	return load(MoodTuning.PATH) as MoodTuning
+
+
+func _through(c: Color, night: bool) -> Color:
+	var pair: Array[PackedInt32Array] = MoodGrade.day_night(_t())
+	return MoodGrade.sample(pair[1 if night else 0], _t().table_size, c)
+
+
+func test_blood_stays_red() -> void:
+	for c: Color in [Color("8e0f14"), Color("3d1412"), Color("5a0a0c"), Color(0.75, 0.05, 0.08), Color(0.2, 0.01, 0.02), Color(0.19, 0.095, 0.10)]:
+		for night: bool in [false, true]:
+			var out: Color = _through(c, night)
+			assert_true(out.s > c.s * 0.85, "blood %s keeps its saturation, got %.2f of %.2f" % [c.to_html(false), out.s, c.s])
+			var hue: float = out.h * 360.0
+			assert_true(hue < 20.0 or hue > 335.0, "blood %s stays red, hue %.0f" % [c.to_html(false), hue])
+
+
+func test_fire_stays_amber() -> void:
+	for c: Color in [Color("d98a3a"), Color(1.0, 0.62, 0.18), Color(0.93, 0.5, 0.12), Color(1.0, 0.75, 0.3), Color(0.92, 0.62, 0.39), Color(0.97, 0.75, 0.52)]:
+		for night: bool in [false, true]:
+			var out: Color = _through(c, night)
+			assert_true(out.s > c.s * 0.8, "flame %s keeps its saturation, got %.2f of %.2f" % [c.to_html(false), out.s, c.s])
+			var hue: float = out.h * 360.0
+			assert_true(hue > 14.0 and hue < 55.0, "flame %s stays amber, hue %.0f" % [c.to_html(false), hue])
+
+
+## A colour outside the masks keeps at most about (1 - strength) of its colour on top of the grade's own tint.
+func test_world_colours_turn_grey() -> void:
+	var t: MoodTuning = _t()
+	var world: Dictionary = {
+		"skin": Color(0.78, 0.62, 0.52), "skin in shade": Color(0.42, 0.32, 0.27), "timber": Color(0.26, 0.20, 0.16),
+		"wet mud": Color("3a2f26"), "grass": Color(0.36, 0.45, 0.22), "pine": Color("232b25"), "plaster": Color("8c857a"),
+		"stone": Color("5a5a57"), "sky blue": Color(0.50, 0.55, 0.62), "warm dusk ground": Color(0.24, 0.16, 0.11), "lit wood": Color(0.45, 0.32, 0.22),
+	}
+	for name: String in world:
+		var c: Color = world[name]
+		var out: Color = _through(c, false)
+		var spread: float = maxf(out.r, maxf(out.g, out.b)) - minf(out.r, minf(out.g, out.b))
+		var was: float = maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))
+		var tint_spread: float = (t.tint_day.g - t.tint_day.r) * out.v
+		assert_true(spread <= was * 0.4 + tint_spread + 0.02, "%s turns grey: spread %.3f of %.3f" % [name, spread, was])
+
+
+func test_grey_is_almost_blind_to_red() -> void:
+	var t: MoodTuning = _t()
+	var red: Color = MoodGrade.grade(Color(0.6, 0.3, 0.3), 0.0, t)
+	var cold: Color = MoodGrade.grade(Color(0.3, 0.3, 0.3), 0.0, t)
+	assert_true(absf(red.get_luminance() - cold.get_luminance()) < 0.1, "a red cast hardly brightens the grey")
+
+
+func test_black_and_white_hold_and_the_table_has_no_steps() -> void:
+	var black: Color = _through(Color.BLACK, false)
+	assert_true(black.get_luminance() <= 2.5 / 255.0, "black stays black")
+	assert_true(_through(Color.WHITE, false).g >= 0.985, "white stays white")
+	var t: MoodTuning = _t()
+	var last: float = -1.0
+	for i: int in range(0, 256):
+		var v: float = float(i) / 255.0
+		var out: float = _through(Color(v, v, v), false).g
+		var want: float = MoodGrade.grade(Color(v, v, v), 0.0, t).g
+		assert_true(out >= last - 0.001, "grey ramp never falls at %d" % i)
+		assert_almost(out, want, 0.015, "grey %d is the grade's own value" % i)
+		last = out
+
+
+func test_night_weight_has_no_jumps() -> void:
+	var t: MoodTuning = _t()
+	assert_almost(MoodGrade.night_weight(12.0, t), 0.0, 0.0001, "noon")
+	assert_almost(MoodGrade.night_weight(23.0, t), 1.0, 0.0001, "night")
+	assert_almost(MoodGrade.night_weight(2.0, t), 1.0, 0.0001, "after midnight")
+	var last: float = MoodGrade.night_weight(0.0, t)
+	for i: int in range(1, 2400):
+		var w: float = MoodGrade.night_weight(float(i) * 0.01, t)
+		assert_true(absf(w - last) < 0.02, "no jump at %.2f" % (float(i) * 0.01))
+		last = w
+
+
+func test_the_tables_are_built_once_and_step_from_day_to_night() -> void:
+	var t: MoodTuning = _t()
+	var day: ImageTexture3D = MoodGrade.texture_for(12.0, t)
+	assert_true(MoodGrade.texture_for(12.0, t) == day, "cached")
+	assert_true(day == MoodGrade.texture_step(0, t), "day table")
+	assert_true(MoodGrade.texture_for(23.0, t) == MoodGrade.texture_step(t.night_steps, t), "night table")
+	var ends: Array[PackedInt32Array] = MoodGrade.day_night(t)
+	var half: PackedInt32Array = MoodGrade.blend_table(ends[0], ends[1], 128)
+	for c: Color in [Color(0.5, 0.5, 0.5), Color(0.8, 0.2, 0.1), Color(0.1, 0.3, 0.6)]:
+		var a: Color = MoodGrade.sample(ends[0], t.table_size, c)
+		var b: Color = MoodGrade.sample(ends[1], t.table_size, c)
+		var m: Color = MoodGrade.sample(half, t.table_size, c)
+		var want: Color = a.lerp(b, 0.5)
+		assert_true(absf(m.r - want.r) < 0.006 and absf(m.g - want.g) < 0.006 and absf(m.b - want.b) < 0.006, "half way %s" % c)
+
+
+func test_the_world_environment_carries_the_grade_and_the_dream_does_not() -> void:
+	var t: MoodTuning = _t()
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	ctrl.apply_hour(12.0, 0.0)
+	var env: Environment = ctrl.environment
+	assert_true(env.adjustment_enabled, "graded")
+	assert_true(env.adjustment_color_correction == MoodGrade.texture_step(0, t), "by the day table")
+	assert_almost(env.adjustment_saturation, 1.0, 0.0001, "no second desaturation on top of the table")
+	ctrl.apply_hour(23.0, 0.0)
+	assert_true(env.adjustment_color_correction == MoodGrade.texture_step(t.night_steps, t), "night table")
+	var dream: Environment = Environment.new()
+	ctrl.push_override(dream)
+	assert_true(ctrl.world_environment.environment == dream, "the Dream's own environment")
+	assert_null(dream.adjustment_color_correction, "which the grade never touches")
+	ctrl.pop_override()
+	assert_true(ctrl.world_environment.environment == env, "back")
+	ctrl.free()
