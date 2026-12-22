@@ -1036,7 +1036,8 @@ func _aim_bow(base: Transform3D) -> void:
 	var string_pole: Vector3 = carried.second.pole_camera.lerp(first.string.pole_camera.lerp(next.string.pole_camera, k), sw)
 	_offset_cam = first.shoulder_offset.lerp(next.shoulder_offset, k) * sw
 	var string_pose: StringName = carried.second.pose if sw < 0.5 else first.string.pose
-	_aim_between(other, rest, free_socket, base, string_socket, sw, string_pose, global_transform.basis * string_pole)
+	_aim_between(other, rest, free_socket, base, string_socket, sw, string_pose, global_transform.basis * string_pole,
+			global_transform.basis * feel.string_travel_arc)
 
 
 func _set_shoulder(s: StringName, offset_cam: Vector3) -> void:
