@@ -81,7 +81,7 @@ VIS-7, VIS-8 and VIS-9 still go ahead; only the order changes. Judge the hill co
 ## For all of it
 
 - Targets at 1440p: 60 fps Low on an RTX 3050, 120 fps High on a 3080 Ti, 60 fps High on a laptop 3070. Report frame time before and after steps 2, 3 and 4.
-- Merge the newest main, then `gd.py check`. Known failure that is not ours: penitents wave with the club (128 s against 90 s). Report it, do not fix or skip it.
+- Merge the newest main, then `gd.py check`. The penitents sim failure is fixed on main since 6e9b6ad: a failure there is ours now.
 - Leave the files Game build is changing alone (first-person arms, held lantern, combat actor, actor animator, player, weapon and move files, revived and shade archetypes) until its bodies and hands work is on main.
 - Update `art-direction.md` in the same merge as each change.
 
