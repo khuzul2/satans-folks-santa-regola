@@ -8,6 +8,7 @@ extends Control
 ## Driven by Soul.effect_started/effect_ended for the ire_surge window; nothing while Ire is quiet. Settings.reduce_flash (or
 ## reduce_motion) when it exists: the pulse is gentler and slower and the heartbeat of the vignette stops.
 
+const GROUP: StringName = &"ire_vignette"          # the film pass leaves out its dark corners while this red edge is up
 const FADE_IN_S: float = 0.3
 const FADE_OUT_S: float = 1.5
 const MAX_ALPHA: float = 0.8
@@ -26,6 +27,7 @@ var plate: HoldPlate                    # the timer
 var timer_ratio: float = 0.0            # 1 at the start of the surge, 0 at its end
 var flash: float = 0.0                  # the red pulse, 1 to 0
 var _tween: Tween = null
+var _screen_copy: BackBufferCopy = null
 var _flash_tween: Tween = null
 var _material: ShaderMaterial = null
 var _total_s: float = 12.0
@@ -34,6 +36,7 @@ var _t: float = 0.0
 
 func _ready() -> void:
 	UiTheme.fill(self)
+	add_to_group(GROUP)
 	modulate.a = 0.0
 	_build_red()
 	plate = HoldPlate.make(PLATE_EDGE)
@@ -70,6 +73,12 @@ func _build_red() -> void:
 	red.visible = false
 	add_child(red)
 	move_child(red, 0)
+	# A fresh copy of the screen for the red pass: the film pass below has already read it once this frame.
+	_screen_copy = BackBufferCopy.new()
+	_screen_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	_screen_copy.visible = false
+	add_child(_screen_copy)
+	move_child(_screen_copy, 0)
 
 
 func _layout() -> void:
@@ -133,6 +142,7 @@ func _set_active(on: bool) -> void:
 		timer_ratio = 1.0
 		_t = 0.0
 		red.visible = true
+		_screen_copy.visible = true
 		plate.visible = true
 		plate.set_ratio(1.0)
 		_pulse_flash()
@@ -176,6 +186,7 @@ func _pulse_flash() -> void:
 func _hide_red() -> void:
 	if not active:
 		red.visible = false
+		_screen_copy.visible = false
 
 
 func _draw() -> void:

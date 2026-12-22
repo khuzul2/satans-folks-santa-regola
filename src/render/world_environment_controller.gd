@@ -114,6 +114,12 @@ func _ready() -> void:
 	haze.name = "FarHaze"
 	haze.controller = self
 	add_child(haze)
+	# The film texture is part of the running game's picture, not of the tools' subject sheets (MOOD-4).
+	if follow_clock:
+		var film: FilmPass = FilmPass.new()
+		film.controller = self
+		film.tuning = mood
+		add_child(film)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
