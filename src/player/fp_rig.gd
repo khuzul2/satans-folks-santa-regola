@@ -731,7 +731,7 @@ func _turned(tf: Transform3D, share: float) -> Transform3D:
 	var axis: Vector3 = tf.basis.y.normalized()
 	var goal: Vector3 = (feel.wall_turn_long_dir if _long_weapon() else feel.wall_turn_dir).normalized()
 	out.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(axis, goal), share)) * tf.basis
-	out.origin += feel.wall_turn_shift * share
+	out.origin += (feel.wall_turn_long_shift if _long_weapon() else feel.wall_turn_shift) * share
 	return out
 
 
