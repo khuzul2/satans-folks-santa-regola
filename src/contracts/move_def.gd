@@ -14,6 +14,11 @@ extends Resource
 @export var grip_path: Curve3D                       # weapon grip relative to camera, metres
 @export var grip_rotation: Array[Quaternion] = []    # one per path point
 @export var timing: Curve                            # normalised time to path position
+# P3-V, all optional: where the elbow points at each path point (camera space; empty: the carried arm's pole, or CombatFeel.pole_*), and the point the
+# directed variants turn about (zero: the start of the path)
+@export var grip_pole: Array[Vector3] = []
+@export var grip_pole_off: Array[Vector3] = []
+@export var direction_pivot: Vector3 = Vector3.ZERO
 @export var camera_kick: Vector3 = Vector3.ZERO
 @export var hit_stop_s: float = 0.05
 @export var next_moves: Array[StringName] = []

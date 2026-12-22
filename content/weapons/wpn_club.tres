@@ -14,5 +14,5 @@ armour_pierce = 0.2
 tags = 2
 move_ids = Array[StringName]([&"mv_club_light_1", &"mv_club_light_2", &"mv_club_light_3", &"mv_club_heavy"])
 model = ExtResource("1_884ws")
-idle_pose = PackedFloat32Array(0.35657, -0.18276, -0.22191, -20.87718, 4.15395, -4.93361)
+idle_pose = PackedFloat32Array(0.36556, -0.18284, -0.22748, -20.87718, 4.15395, -4.93361)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0)

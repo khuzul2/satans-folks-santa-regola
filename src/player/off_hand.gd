@@ -20,6 +20,11 @@ const WARD_MATERIALS: Dictionary[String, String] = {"held_pewter": "mat_brass.tr
 const SHIELD_PATH: StringName = &"shd_buckler"
 const GRIP_WARD: Vector3 = Vector3(0.0, 0.07, 0.0)
 const GRIP_SHIELD: Vector3 = Vector3(0.0, 0.02, 0.05)
+## P3-V: the raised buckler faces the threat (its face is -Z): pitch and yaw as before, and the roll about its own face that leaves the authored fist the
+## easiest wrist at the guard position.
+const GUARD_PITCH_DEG: float = -4.0
+const GUARD_YAW_DEG: float = 6.0
+const GUARD_ROLL_DEG: float = 0.0
 
 var player: Player
 var kind: Kind = Kind.LANTERN
@@ -141,6 +146,7 @@ func _tick_bandage() -> Vector3:
 		if _rig != null:
 			if on:
 				_rig.off_item = bandage_node
+				_rig.off_item_id = &""
 				_rig.off_item_grip = GRIP_BANDAGE
 			else:
 				_refresh_rig()
@@ -241,12 +247,14 @@ func _refresh_rig() -> void:
 		return
 	_rig.lantern = held_light()
 	_rig.off_item = null
+	_rig.off_item_id = &""
 	if kind == Kind.WARD and ward_node != null:
 		_rig.off_item = ward_node
 		_rig.off_item_grip = GRIP_WARD
 	elif kind == Kind.SHIELD and shield_node != null:
 		_rig.off_item = shield_node
 		_rig.off_item_grip = GRIP_SHIELD
+		_rig.off_item_id = SHIELD_PATH
 
 
 ## PlayerCombat: a weapon was drawn. A two-hander needs both hands: the light drops, shield and ward are stowed.
@@ -370,7 +378,10 @@ func tick(delta: float) -> void:
 		ward_node.rotation = Vector3(deg_to_rad(-10.0), deg_to_rad(20.0), 0.0)
 	if shield_node != null and shield_node.visible:
 		var broken: float = 1.0 if shield_broken_left > 0.0 else 0.0
-		var carried: Vector3 = _tuning.shield_pos + Vector3(0.0, -0.18 * broken, 0.0)
-		shield_node.position = carried.lerp(_tuning.shield_guard_pos, guard_t * (1.0 - broken)) + push
-		var tilt: float = lerpf(55.0, 4.0, guard_t * (1.0 - broken))
-		shield_node.rotation = Vector3(deg_to_rad(-tilt), deg_to_rad(lerpf(28.0, 6.0, guard_t)), 0.0)
+		var authored: FpPoseTable.CarriedData = FpPoseTable.carried(SHIELD_PATH)
+		var rest: Transform3D = PlayerRanged.transform_of(authored.idle_pose)          # P3-V: carried where the arm was authored
+		var raised: float = guard_t * (1.0 - broken)
+		var up: Quaternion = Quaternion.from_euler(Vector3(deg_to_rad(GUARD_PITCH_DEG), deg_to_rad(GUARD_YAW_DEG), deg_to_rad(GUARD_ROLL_DEG)))
+		var carried: Vector3 = rest.origin + Vector3(0.0, -0.18 * broken, 0.0)
+		shield_node.position = carried.lerp(_tuning.shield_guard_pos, raised) + push
+		shield_node.basis = Basis(rest.basis.get_rotation_quaternion().slerp(up, raised)) * Basis.from_scale(Vector3.ONE * _tuning.shield_scale)

@@ -449,6 +449,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		rig.tick(delta, scripted_pose, cmd.look, lv, player.is_on_floor())
 		return
 	var target: Transform3D
+	rig.move_pole = Vector3.ZERO
+	rig.move_pole_off = Vector3.ZERO
 	if ranged != null and ranged.drives_pose():
 		target = ranged.pose(delta)
 	elif phase == Phase.NONE or pose == null:
@@ -462,6 +464,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
 		target = _level_attack(_directed(pose.sample(u)))
+		rig.move_pole = pose.pole_at(u)
+		rig.move_pole_off = pose.pole_at(u, true)
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
@@ -494,6 +498,8 @@ func _directed(tf: Transform3D) -> Transform3D:
 		_:
 			return tf
 	var pivot: Vector3 = mirror_x(move_start_pose(weapon)).origin
+	if move != null and move.direction_pivot != Vector3.ZERO:    # P3-V: a path that starts in the carried pose still turns about where it was authored round
+		pivot = move.direction_pivot
 	var rot: Basis = Basis(Vector3.BACK, deg_to_rad(angle_deg))
 	var turned: Transform3D = Transform3D(rot, pivot - rot * pivot)
 	return turned * tf

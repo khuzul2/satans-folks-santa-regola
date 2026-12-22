@@ -22,6 +22,9 @@ static var _carried: Dictionary[StringName, CarriedData] = {}       # weapon id
 class CarriedData:
 	extends RefCounted
 	var weapon_id: StringName = &""
+	var hand: StringName = &"r"                                   # the hand this entry is for
+	var pose: StringName = &""                                    # its hand pose (get_pose with `hand`)
+	var second: CarriedData = null                                # the other hand of a two-handed weapon
 	var idle_pose: PackedFloat32Array = PackedFloat32Array()     # WeaponDef.idle_pose: [x, y, z, pitch, yaw, roll] of the weapon's grip frame, camera space
 	var pole_camera: Vector3 = Vector3.ZERO                      # where the elbow points (camera space), in place of CombatFeel.pole_right
 	var screen: Dictionary[String, Vector2] = {}                 # where each joint appears in the authored picture, 0..1 from the top left
@@ -39,6 +42,10 @@ class PoseData:
 
 static func carried_name(weapon_id: StringName) -> StringName:
 	return StringName("carried_%s" % weapon_id)
+
+
+static func second_name(weapon_id: StringName) -> StringName:
+	return StringName("carried2_%s" % weapon_id)
 
 
 ## The carried arm of a weapon; null when none is authored.
@@ -103,20 +110,30 @@ static func _load_carried() -> void:
 	var weapons: Dictionary = root["weapons"]
 	for id: String in weapons.keys():
 		var j: Dictionary = weapons[id]
-		var side: String = j["hand"]
-		var pname: StringName = carried_name(StringName(id))
-		_cache["%s|%s" % [pname, side]] = _parse(pname, StringName(side), j)
-		var c: CarriedData = CarriedData.new()
-		c.weapon_id = StringName(id)
+		var c: CarriedData = _parse_hand(StringName(id), carried_name(StringName(id)), j)
 		var idle: Array = j["idle_pose"]
 		for v: Variant in idle:
 			c.idle_pose.append(_num(v))
-		c.pole_camera = _vec(j["pole_camera"])
-		var screen: Dictionary = j["screen"]
-		for joint: String in screen.keys():
-			var at: Array = screen[joint]
-			c.screen[joint] = Vector2(_num(at[0]), _num(at[1]))
+		if j.has("second"):
+			var other: Dictionary = j["second"]
+			c.second = _parse_hand(StringName(id), second_name(StringName(id)), other)
+			c.second.idle_pose = c.idle_pose
 		_carried[StringName(id)] = c
+
+
+static func _parse_hand(id: StringName, pname: StringName, j: Dictionary) -> CarriedData:
+	var side: String = j.get("hand", "r")
+	_cache["%s|%s" % [pname, side]] = _parse(pname, StringName(side), j)
+	var c: CarriedData = CarriedData.new()
+	c.weapon_id = id
+	c.pose = pname
+	c.hand = StringName(side)
+	c.pole_camera = _vec(j["pole_camera"])
+	var screen: Dictionary = j["screen"]
+	for joint: String in screen.keys():
+		var at: Array = screen[joint]
+		c.screen[joint] = Vector2(_num(at[0]), _num(at[1]))
+	return c
 
 
 static func _num(v: Variant) -> float:

@@ -42,6 +42,7 @@ var hold_s: float = 0.0                  # bow: seconds at full draw
 var nocked: bool = false                 # an arrow lies on the string
 var loaded: bool = false                 # crossbow: cord latched and bolt laid
 var aiming: bool = false                 # the AIM state is running
+var _visual_dt: float = 0.0
 var aim_t: float = 0.0                   # 0 carried .. 1 raised
 var steady_t: float = 0.0
 var shots_fired: int = 0
@@ -696,6 +697,9 @@ static func transform_of(arr: PackedFloat32Array) -> Transform3D:
 
 ## The grip frame of a ranged weapon carried at the side; PlayerCombat.idle_pose uses it for weapons without moves.
 static func carried_pose(w: WeaponDef) -> Transform3D:
+	var authored: FpPoseTable.CarriedData = FpPoseTable.carried(w.id)     # P3-V: the authored carried arm says where the weapon is carried
+	if authored != null:
+		return transform_of(authored.idle_pose)
 	var tun: RangedTuning = Projectile.tuning()
 	match kind_of(w):
 		Kind.BOW:
@@ -712,6 +716,7 @@ func carried_transform() -> Transform3D:
 
 
 func pose(delta: float) -> Transform3D:
+	_visual_dt = delta
 	if not aiming:
 		_tick_idle(delta)
 	aim_t = move_toward(aim_t, 1.0 if aiming else 0.0, delta * t.aim_blend_per_s * 0.7)
@@ -726,7 +731,7 @@ func pose(delta: float) -> Transform3D:
 	match kind:
 		Kind.BOW:
 			if phase != Phase.STAB:
-				target = transform_of(t.bow_carried).interpolate_with(transform_of(t.bow_aim), smooth_aim)
+				target = carried_transform().interpolate_with(transform_of(t.bow_aim), smooth_aim)
 		Kind.CROSSBOW:
 			var cb: Transform3D = _crossbow_target(delta, smooth_aim)
 			if phase != Phase.STAB:
@@ -779,7 +784,7 @@ func _stab_target() -> Transform3D:
 
 
 func _crossbow_target(delta: float, smooth_aim: float) -> Transform3D:
-	var carried: Transform3D = transform_of(t.crossbow_carried)
+	var carried: Transform3D = carried_transform()
 	var aim: Transform3D = transform_of(t.crossbow_aim)
 	var base: Transform3D = carried.interpolate_with(aim, smooth_aim)
 	var want: float = 1.0 if phase == Phase.CRANK else 0.0
@@ -807,7 +812,7 @@ func _drive_crank_hand() -> void:
 
 
 func _knife_target(_delta: float) -> Transform3D:
-	var carried: Transform3D = transform_of(t.knife_carried)
+	var carried: Transform3D = carried_transform()
 	match phase:
 		Phase.WINDUP:
 			var k: float = smoothstep(0.0, 1.0, phase_t / maxf(t.throw_windup_s, 0.01))
@@ -931,6 +936,7 @@ func _update_visuals() -> void:
 			var nock: Vector3 = _off_rest + Vector3(hand * t.bow_draw_side_m, 0.0, hand * t.bow_draw_len_m) + tremble
 			if rig.grip_off != null:
 				rig.grip_off.position = nock
+			rig.string_w = move_toward(rig.string_w, 1.0 if (phase == Phase.NOCK or phase == Phase.DRAW) else 0.0, _visual_dt / maxf(t.bow_nock_s, 0.01))
 			var arrow_len: float = ProjectileModel.length_of(arrow_vis) if arrow_vis != null else 0.7
 			if arrow_vis != null:
 				arrow_vis.visible = nocked

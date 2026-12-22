@@ -34,6 +34,9 @@ const POSE_BAIL: StringName = &"lantern_bail"
 const POSE_TORCH: StringName = &"pole_38"
 const POSE_ITEM: StringName = &"fist_30"
 const POSE_CRANK: StringName = &"fist_30"
+## P3-V: with an authored carried arm, the fists that leave it for an action: the bow's string hand, the crank of the crossbow.
+const POSE_STRING: StringName = &"string_pinch"
+const POSE_STOCK: StringName = &"pole_60"
 
 ## Kit materials are made once and kept. A weapon drawn and put away within one frame (the loadout equips twice at the start)
 ## would otherwise free its fresh materials while the renderer still has an instance update queued for them, and the engine
@@ -72,6 +75,11 @@ var viewmodel_params: Vector4 = Vector4.ZERO   # P3-G: shaders/inc/viewmodel.gds
 var wall_pull_on: bool = true
 var wall_pull: float = 0.0          # 0..1 of the most the weapon is drawn back (smoothed)
 var wall_forward_m: float = 100.0   # P2-J: how far ahead of the eye the nearest wall under the weapon's rays is (what a long weapon laid across the body may reach)
+var off_item_id: StringName = &""          # P3-V: the carried arm of what the off hand holds (&"shd_buckler"), when one is authored
+var string_w: float = 0.0                   # P3-V: how far the bow's free hand has gone to the string (PlayerRanged): 0 free, 1 on it
+var _grip_action: GripSpec                  # P3-V: the second hand's string or crank grip, when the weapon's carried arm is authored
+var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
+var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
 var _after_blow_s: float = 0.0   # P3-V: how much longer the wall pull comes in gently after a strike
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
 ## P2-G: the engine interpolates the weapon (a node) between two physics ticks, but a bone pose set in the tick is not interpolated: at a
@@ -209,11 +217,25 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	if _grip_main != null and _grip_main.pose == GripSpec.CARRIED:        # P3-V: the authored arm: its own hand pose, socket and elbow
 		carried = FpPoseTable.carried(w.id)
 		_grip_main = GripSpec.new()
-		_grip_main.pose = FpPoseTable.carried_name(w.id)
+		_grip_main.pose = carried.pose
 	elif _grip_main != null:
 		_grip_main.auto_flip = feel.overhand_flip
 		_grip_main.auto_roll_deg = _grip_main.overhand_roll(idle.basis, feel.overhand_knuckles)
-	if _grip_off != null:
+	_grip_action = null
+	string_w = 0.0
+	if carried != null and carried.second != null:
+		_grip_action = GripSpec.new()
+		if w.id == &"wpn_crossbow":
+			_grip_action.pose = POSE_STOCK
+			_grip_action.roll_deg = -90.0
+			_grip_action.axis = GripSpec.AXIS_NEG_Z
+		else:
+			_grip_action.pose = POSE_STRING
+		_grip_action.auto_flip = feel.overhand_flip
+		_grip_action.auto_roll_deg = _grip_action.overhand_roll(idle.basis, feel.overhand_knuckles * Vector3(-1.0, 1.0, 1.0))
+		_grip_off = GripSpec.new()
+		_grip_off.pose = carried.second.pose
+	elif _grip_off != null:
 		_grip_off.auto_flip = feel.overhand_flip
 		_grip_off.auto_roll_deg = _grip_off.overhand_roll(idle.basis, feel.overhand_knuckles * Vector3(-1.0, 1.0, 1.0))
 	view.add_child(model)
@@ -600,15 +622,33 @@ func _fit_reach(tf: Transform3D) -> void:
 ## `tf` (the grip frame in camera space) as the arms can hold it.
 func fit_pose(tf: Transform3D) -> Transform3D:
 	var two: bool = weapon != null and weapon.hands >= 2 and grip_off != null
-	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
-	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
+	var main: StringName = main_hand()
+	var other: StringName = other_of(main)
+	var ar: FpArms.ArmSide = arms.sides[main]
+	var al: FpArms.ArmSide = arms.sides[other]
 	var k: float = feel.arms_scale * feel.reach_margin * 0.985
 	var wrist: Vector3 = ar.socket.affine_inverse().origin * feel.arms_scale        # P3-U: it is the wrist the arm has to reach, and the socket puts it behind the grip
-	if _grip_main != null:
+	var off_local: Vector3 = Vector3.ZERO
+	if carried != null:
+		two = carried.second != null and weapon.id != &"wpn_bow"      # the bow's string hand is free in the carried pose
+		if two:
+			off_local = al.socket.affine_inverse().origin * feel.arms_scale
+	elif _grip_main != null:
 		var g: Transform3D = _grip_main.frame(Transform3D.IDENTITY)                 # ... turned by the weapon's own roll, slide and shift (the frame in the anchor's space)
 		wrist = g.origin + g.basis * wrist
-	return fit_grip(tf, _shoulder_cam(DEFAULT_HAND), (ar.upper_len + ar.lower_len) * k,
-			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_grip_local() if two else Vector3.ZERO, two, wrist)
+	if two and carried == null:
+		off_local = off_grip_local()
+	return fit_grip(tf, _shoulder_cam(main), (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist)
+
+
+## The hand that carries the weapon: the right, unless its authored carried arm says otherwise (the bow is in the left).
+func main_hand() -> StringName:
+	return carried.hand if carried != null else DEFAULT_HAND
+
+
+static func other_of(s: StringName) -> StringName:
+	return OFF_HAND if s == DEFAULT_HAND else DEFAULT_HAND
 
 
 ## The grip frame `tf` (camera space) moved until the main hand (at its origin) and, with `two`, the off hand (`off_local` in the
@@ -657,21 +697,90 @@ func _shoulder_cam(s: StringName) -> Vector3:
 
 func _pole_world(s: StringName) -> Vector3:
 	var p: Vector3 = feel.pole_left if s == &"l" else feel.pole_right
-	if s == DEFAULT_HAND and carried != null:
-		p = carried.pole_camera
+	var held: FpPoseTable.CarriedData = _carried_of_hand(s)
+	if held != null:
+		p = held.pole_camera
+	var said: Vector3 = move_pole if s == main_hand() else move_pole_off
+	if said != Vector3.ZERO:
+		p = said
 	return global_transform.basis * p
 
 
+## The authored entry hand `s` is posed by now: the weapon's, or the lantern's or buckler's it holds.
+func _carried_of_hand(s: StringName) -> FpPoseTable.CarriedData:
+	if carried != null:
+		if s == carried.hand:
+			return carried
+		if carried.second != null:
+			return carried.second
+	if s != OFF_HAND or (weapon != null and weapon.hands >= 2):
+		return null
+	if off_item != null and off_item.is_inside_tree() and off_item.visible:
+		return FpPoseTable.carried(off_item_id)
+	if lantern != null and lantern.is_inside_tree() and lantern.kind == PlayerLantern.KIND_LANTERN:
+		return FpPoseTable.carried(&"off_lantern")
+	return null
+
+
+## P3-V: a hand on a frame it was authored on: the pose first (the socket), then the elbow that keeps the wrist in range.
+func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
+	arms.set_pose(s, pose)
+	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)))
+
+
+## P3-V: both hands of a weapon with an authored carried arm, and what the free hand of a one-handed one holds.
+func _aim_carried(base: Transform3D) -> void:
+	var main: StringName = carried.hand
+	var other: StringName = other_of(main)
+	_aim_authored(main, base, _grip_main.pose)
+	if carried.second == null:
+		_aim_off_hand()
+		return
+	if weapon.id == &"wpn_bow":
+		var rest: Transform3D = global_transform * PlayerRanged.transform_of(carried.idle_pose)      # free: it does not follow the bow
+		var at: Transform3D = _grip_action.frame(Transform3D(base.basis, base * off_grip_local()))
+		_aim_between(other, rest, _grip_off.pose, at, _grip_action.pose, string_w)
+		return
+	var w: float = crank_w if weapon.id == &"wpn_crossbow" else 0.0
+	var stabbing: bool = model != null and not model.visible and weapon.id == &"wpn_crossbow"
+	var at_off: Transform3D = Transform3D(base.basis, base * off_grip_local())
+	if stabbing:
+		_aim_authored(other, _grip_action.frame(at_off), _grip_action.pose)
+	elif w > 0.0:
+		_aim_between(other, base, _grip_off.pose, _grip_action.frame_axis(at_off, GripSpec.AXIS_X), POSE_CRANK, w)
+	else:
+		_aim_authored(other, base, _grip_off.pose)
+
+
+## Hand `s` a share `w` of the way from frame `a` in pose `pa` to frame `b` in pose `pb`: the hand bone travels, not the frames (their sockets differ).
+func _aim_between(s: StringName, a: Transform3D, pa: StringName, b: Transform3D, pb: StringName, w: float) -> void:
+	var pose: StringName = pb if w >= 0.5 else pa
+	arms.set_pose(s, pose)
+	var now: Transform3D = arms.sides[s].socket
+	var from: Transform3D = _hand_of(a, arms.socket_for(s, pa))
+	var to: Transform3D = _hand_of(b, arms.socket_for(s, pb))
+	var k: float = clampf(w, 0.0, 1.0)
+	var turn: Quaternion = from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
+	var hand: Transform3D = Transform3D(Basis(turn), from.origin.lerp(to.origin, k))
+	var grip: Transform3D = Transform3D(hand.basis * now.basis, hand.origin + hand.basis * now.origin * feel.arms_scale)
+	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)) if w <= 0.0 else _pole_world(s))
+
+
+## Where the hand bone stands (world origin; the basis turns the skeleton's rest axes) for a grip frame and a socket.
+func _hand_of(grip: Transform3D, socket: Transform3D) -> Transform3D:
+	var turn: Basis = grip.basis.orthonormalized() * socket.basis.inverse()
+	return Transform3D(turn, grip.origin - turn * socket.origin * feel.arms_scale)
+
+
 func _aim_arms() -> void:
+	if carried != null:
+		_aim_carried(anchor.global_transform)
+		return
 	var string_hand: bool = weapon != null and weapon.id == &"wpn_bow" and weapon.move_ids.is_empty()
 	var base: Transform3D = anchor.global_transform
 	if _grip_main != null:
 		var at_grip: Transform3D = _grip_main.frame(base)
-		var elbow_to: Vector3 = _pole_world(DEFAULT_HAND)
-		if carried != null:                       # P3-V: hand exactly on the handle, the elbow takes what would fold the wrist
-			arms.set_pose(DEFAULT_HAND, _grip_main.pose)
-			elbow_to = arms.wrist_pole(DEFAULT_HAND, at_grip, elbow_to)
-		_aim(DEFAULT_HAND, at_grip, _grip_main.pose, elbow_to)
+		_aim(DEFAULT_HAND, at_grip, _grip_main.pose, _pole_world(DEFAULT_HAND))
 	else:
 		_aim(DEFAULT_HAND, _loose_frame(DEFAULT_HAND), POSE_OPEN, _pole_world(DEFAULT_HAND))
 	if weapon != null and weapon.hands >= 2 and grip_off != null and _grip_off != null:
@@ -685,6 +794,17 @@ func _aim_arms() -> void:
 			if crank_w >= 0.5:
 				pose = POSE_CRANK
 		_aim(OFF_HAND, off, pose, _pole_world(OFF_HAND))
+		return
+	_aim_off_hand()
+
+
+## What the free hand does with a one-handed weapon: the shield or ward, the light, or nothing.
+func _aim_off_hand() -> void:
+	var other: StringName = other_of(main_hand())
+	var authored: FpPoseTable.CarriedData = _carried_of_hand(other)
+	if authored != null:
+		var held: Node3D = off_item if off_item != null and off_item.is_inside_tree() and off_item.visible else lantern
+		_aim_authored(other, Transform3D(held.global_transform.basis.orthonormalized(), held.global_position), authored.pose)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
 		var at: Vector3 = off_item.global_position + global_transform.basis * off_item_grip

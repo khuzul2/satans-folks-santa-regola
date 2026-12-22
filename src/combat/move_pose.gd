@@ -50,6 +50,23 @@ func sample(u: float) -> Transform3D:
 	return Transform3D(Basis(_rotation_at(off)), pos)
 
 
+## Where the elbow points at time `u` (camera space; `off_hand`: the other arm of a two-handed weapon); zero when the move names no pole.
+func pole_at(u: float, off_hand: bool = false) -> Vector3:
+	var poles: Array[Vector3] = move.grip_pole_off if off_hand else move.grip_pole
+	var n: int = mini(poles.size(), _offsets.size())
+	if n == 0:
+		return Vector3.ZERO
+	var off: float = progress(u) * _length
+	if n == 1 or off <= _offsets[0]:
+		return poles[0]
+	for i: int in range(1, n):
+		if off <= _offsets[i]:
+			var span: float = _offsets[i] - _offsets[i - 1]
+			var k: float = (off - _offsets[i - 1]) / span if span > 0.00001 else 1.0
+			return poles[i - 1].lerp(poles[i], clampf(k, 0.0, 1.0))
+	return poles[n - 1]
+
+
 func _rotation_at(off: float) -> Quaternion:
 	var rots: Array[Quaternion] = move.grip_rotation
 	var n: int = mini(rots.size(), _offsets.size())

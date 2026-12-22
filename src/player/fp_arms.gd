@@ -347,6 +347,12 @@ func _blend_pose(a: ArmSide) -> void:
 	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
 
 
+## The socket hand `s` will have once it is in `pose` (skeleton space).
+func socket_for(s: StringName, pose: StringName) -> Transform3D:
+	var a: ArmSide = sides[s]
+	return _socket_of(a, pose, FpPoseTable.get_pose(pose, s))
+
+
 ## The handle frame of `data` in the rest space of the hand bone of arm `a` (made once per pose).
 func _socket_of(a: ArmSide, pose: StringName, data: FpPoseTable.PoseData) -> Transform3D:
 	if not a.sockets.has(pose):

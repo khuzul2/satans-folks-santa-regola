@@ -2,15 +2,15 @@ extends TestCase
 ## P3-V: no wrist is bent further than a real one comfortably goes, with the hand exactly on the handle. Every weapon, at the carried pose and through a light, a heavy and a
 ## chain (and the draw and release of the ranged ones), both hands: flexion <= 50, extension <= 45, radial deviation <= 15, ulnar deviation <= 30 degrees, forearm twist
 ## within 85 degrees of the handshake. Prints the table of the worst angle per weapon (FpWrist).
-## P3-V: asserted for the weapon hand of the weapons of ACTIVE (their carried arm is authored, their swings made to fit). The weapons of PENDING and the lantern hand
-## (its pose is not authored yet: radial deviation about 21 degrees) are measured and printed, not yet asserted.
+## P3-V: asserted at the CARRIED pose for both hands of every weapon (the authored arms of fp_arms_carried.json, the lantern's included). The wrist through
+## the SWINGS of the weapons named in PENDING_SWINGS is measured and printed, not asserted: the swing key poses are not authored yet
+## (they replace the strike paths' poses; the director lists a weapon's name out of PENDING_SWINGS when its keys arrive).
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
 const FRAMES: int = 150
 const EVERY: int = 2
-const ACTIVE: Array[String] = ["sword", "club"]
-const PENDING: Array[String] = ["knife", "pitchfork", "handaxe", "bow", "crossbow", "throwing_knife"]
+const PENDING_SWINGS: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
 const MODES: Array[String] = ["carried", "light", "heavy", "chain"]
 
 var _root: Node
@@ -106,13 +106,11 @@ func test_every_wrist_stays_in_its_range() -> void:
 				table.append("[WRIST] %-15s %-7s %s  flex %4.0f..%4.0f  dev %4.0f..%4.0f  twist %4.0f..%4.0f" % [NAMES[slot], mode, side, lo[side].x, hi[side].x, lo[side].y, hi[side].y, lo[side].z, hi[side].z])
 				for ext: Vector3 in [lo[side], hi[side]]:
 					var pr: String = FpWrist.problem(ext)
-					if pr != "" and ACTIVE.has(NAMES[slot]) and side == FpRig.DEFAULT_HAND:
+					if pr != "" and (mode == "carried" or not PENDING_SWINGS.has(NAMES[slot])):
 						fail("%s %s %s:%s (flex %.2f..%.2f dev %.2f..%.2f twist %.2f..%.2f)" % [NAMES[slot], mode, side, pr, lo[side].x, hi[side].x, lo[side].y, hi[side].y, lo[side].z, hi[side].z])
 						break
 			after_each()
 			await _tree.physics_frame
 	for line: String in table:
 		print(line)
-	print("[WRIST] pending (measured, not asserted): %s; the lantern hand of every weapon" % ", ".join(PENDING))
-	for id: String in NAMES:
-		assert_true(ACTIVE.has(id) != PENDING.has(id), "%s must be either active or pending" % id)
+	print("[WRIST] swing range pending (measured, not asserted): %s" % ", ".join(PENDING_SWINGS))

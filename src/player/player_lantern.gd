@@ -28,6 +28,10 @@ const FILL_NEUTRAL_MIX: float = 0.5
 const BAIL_TUBE: float = 0.0042
 const MAX_PENDULUM_RAD: float = 0.30
 const BAIL_TOP: float = 0.083       # height of the top bar above the lantern origin
+## P3-V: the forged bail the authored fist holds (fp_arms_carried.json "off_lantern"): its grip bar in the model's own units, above the lantern origin.
+const BAIL_SCENE: String = "res://assets/forged/held/lantern_bail.glb"
+const BAIL_BAR_Y: float = 0.186
+const CARRIED_ID: StringName = &"off_lantern"
 
 signal lit_changed(lit: bool)
 
@@ -42,6 +46,8 @@ var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var range_scale: float = 1.0         # the reach of the light, as a share of its own: a thick mist (AmbushMist) shortens it
 var _base_range: float = 9.0
 var _tuning: PlayerTuning
+var _home: Basis = Basis.IDENTITY           # the authored carried turn of the lantern (P3-V)
+var _pivot_y: float = BAIL_TOP              # the bar in the fist, above the origin: the lantern swings about it
 var _raised: Vector3 = Vector3.ZERO
 var _lowered: Vector3 = Vector3.ZERO
 var _sway: Vector3 = Vector3.ZERO
@@ -59,6 +65,13 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	var torch: bool = kind == KIND_TORCH
 	_raised = _tuning.torch_raised_pos if torch else _tuning.lantern_raised_pos
 	_lowered = _tuning.torch_lowered_pos if torch else _tuning.lantern_lowered_pos
+	var authored: FpPoseTable.CarriedData = null if torch else FpPoseTable.carried(CARRIED_ID)
+	if authored != null:
+		var at: Transform3D = PlayerRanged.transform_of(authored.idle_pose)
+		_lowered = at.origin + (_lowered - _raised)
+		_raised = at.origin
+		_home = at.basis
+		_pivot_y = BAIL_BAR_Y * _tuning.lantern_scale
 	if torch:
 		burn_left_s = _tuning.torch_burn_s
 	var packed: PackedScene = load(TORCH_SCENE if torch else SCENE) as PackedScene
@@ -111,6 +124,14 @@ func _on_arms_layer(node: Node) -> void:
 ## The bail: an iron ring on the cap, across the view. The fist closes on its top bar and the lantern hangs below it
 ## (CombatFeel.lantern_grip is that top bar). The forged mesh has the cap only.
 func _add_bail() -> void:
+	if FpPoseTable.carried(CARRIED_ID) != null:
+		var bail: Node3D = (load(BAIL_SCENE) as PackedScene).instantiate() as Node3D
+		bail.name = "Bail"
+		bail.scale = Vector3.ONE * _tuning.lantern_scale
+		add_child(bail)
+		_dress(bail)
+		_on_arms_layer(bail)
+		return
 	var ring: TorusMesh = TorusMesh.new()
 	ring.inner_radius = BAIL_RADIUS - BAIL_TUBE
 	ring.outer_radius = BAIL_RADIUS + BAIL_TUBE
@@ -219,9 +240,9 @@ func _process(delta: float) -> void:
 		roll = deg_to_rad(_tuning.lantern_swing_roll_deg) * cos(PI * ph) * k
 	_tick_pendulum(delta, local_v)
 	var eased: float = smoothstep(0.0, 1.0, _t)
-	rotation = Vector3(_pend.x, 0.0, roll + _sway.x * 2.0 + _pend.y)
+	basis = _home * Basis.from_euler(Vector3(_pend.x, 0.0, roll + _sway.x * 2.0 + _pend.y))
 	# The lantern swings about the top bar of the bail, which stays in the fist: the origin moves, the hand does not.
-	var pivot: Vector3 = Vector3(0.0, BAIL_TOP, 0.0)
+	var pivot: Vector3 = Vector3(0.0, _pivot_y, 0.0)
 	position = _lowered.lerp(_raised, eased) + _sway + swing + hand_offset + pivot - basis * pivot
 	_apply()
 
