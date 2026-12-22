@@ -825,7 +825,7 @@ func _aim_carried(base: Transform3D) -> void:
 	var at_off: Transform3D = Transform3D(base.basis, base * off_grip_local())
 	if stabbing:
 		_aim_authored(other, _grip_action.frame(at_off), _grip_action.pose)
-	elif w > 0.0:
+	elif weapon.id == &"wpn_crossbow":      # P3-V: at w = 0 too: the hand travels, whatever the finger pose is still blending
 		var crank: Transform3D = _grip_action.frame_axis(at_off, GripSpec.AXIS_X)
 		_aim_between(other, base, arms.socket_for(other, _grip_off.pose), crank, arms.socket_for(other, POSE_CRANK), w, POSE_CRANK if w >= 0.5 else _grip_off.pose, _pole_world(other))
 	else:

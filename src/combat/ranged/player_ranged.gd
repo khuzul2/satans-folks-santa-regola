@@ -940,7 +940,7 @@ func _update_visuals() -> void:
 			var nock: Vector3 = _off_rest + Vector3(hand * t.bow_draw_side_m, 0.0, hand * t.bow_draw_len_m) + tremble
 			if rig.grip_off != null:
 				rig.grip_off.position = nock
-			rig.bow_draw = hand
+			rig.bow_draw = move_toward(rig.bow_draw, hand, _visual_dt / CombatFeel.BOW_HAND_BACK_S)   # P3-V: the string hand does not jump back at the release
 			rig.string_w = move_toward(rig.string_w, 1.0 if (phase == Phase.NOCK or phase == Phase.DRAW) else 0.0, _visual_dt / maxf(t.bow_nock_s, 0.01))
 			var arrow_len: float = ProjectileModel.length_of(arrow_vis) if arrow_vis != null else 0.7
 			if arrow_vis != null:

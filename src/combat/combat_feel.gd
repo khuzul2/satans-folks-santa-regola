@@ -3,6 +3,8 @@ extends Resource
 ## Feel numbers of the player's melee and of the first-person rig (game-design.md 8.1, architecture.md 6.2).
 ## Lives in content/moves/combat_feel.tres. Nothing here is a damage number: those are WeaponDef and MoveDef.
 
+const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full draw back to the nock
+
 @export_group("Attack")
 @export var heavy_hold_s: float = 0.35            # attack held this long (from the press) makes the heavy
 @export var chain_open_frac: float = 0.45         # share of recover after which the next light may start

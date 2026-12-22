@@ -15,6 +15,7 @@ const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
 ## The same number as tools/forge/fp_arms_poses.py uses for the pads it writes.
 const FINGER_PAD: float = 0.69
 const BLEND_S: float = 0.12                    # a pose change takes this long (0.1 to 0.15 s)
+const SWIVEL_RATE_DEG: float = 6.0      # P3-V: per tick
 const POSE_REST: StringName = &"relaxed"
 
 ## One arm: bone indices, rest data and the last solution.
@@ -36,6 +37,8 @@ class ArmSide:
 	var lower_frame_rest: Basis = Basis.IDENTITY
 	# Last solution, skeleton space (tests and captures read these).
 	var wrist: Vector3 = Vector3.ZERO
+	var swivel: float = 0.0                          # P3-V: the elbow's swing off the authored pole that keeps the wrist in range (radians) ...
+	var has_swivel: bool = false                     # ... which moves by SWIVEL_RATE at the most per tick once it has started
 	var shoulder_offset: Vector3 = Vector3.ZERO       # P3-V: the shoulder moved from its rest place (skeleton space): the bow's string arm
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
@@ -270,10 +273,14 @@ func wrist_pole(s: StringName, grip: Transform3D, pole: Vector3) -> Vector3:
 	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin) * a.socket.affine_inverse()
 	var local: Vector3 = inv.basis * pole
 	var up: Vector3 = (inv.basis * global_transform.basis.y).normalized()
-	var angle: float = FpWrist.best_swivel(a.rest_upper.origin, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
-	if angle == 0.0:
+	var shoulder: Vector3 = a.rest_upper.origin + a.shoulder_offset
+	var angle: float = FpWrist.best_swivel(shoulder, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
+	# the best swing can jump from one side to the other between two ticks: the elbow gets there, it does not teleport
+	a.swivel = move_toward(a.swivel, angle, deg_to_rad(SWIVEL_RATE_DEG)) if a.has_swivel else angle
+	a.has_swivel = true
+	if a.swivel == 0.0:
 		return pole
-	return skeleton.global_transform.basis * FpWrist.swung(a.rest_upper.origin, want.origin, local, angle)
+	return skeleton.global_transform.basis * FpWrist.swung(shoulder, want.origin, local, a.swivel)
 
 
 ## The finger joints at the authored rotations (blended), carried by the hand: bone global = (hand move from its rest) x (rest rotated by the joint's delta).
