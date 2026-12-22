@@ -5,8 +5,9 @@ hand 80 degrees off it). Here the order is the other way round: the forearm come
 haft crosses the palm, and the weapon goes where that hand holds it.
 
 Run (repeatable, fixed seeds; the sampled distance to the weapon is cached in %TEMP%/sfsr_pose_cache):
-  blender --background --factory-startup --python tools/forge/fp_arms_carried.py -- [--weapon wpn_sword] [--render DIR] [--write]
---render writes the game-camera picture and the check views; --write writes assets/forged/fp_arms/fp_arms_carried.json, and only when every check passes
+  blender --background --factory-startup --python tools/forge/fp_arms_carried.py -- [--weapon wpn_sword,wpn_club] [--render DIR] [--write]
+--render writes the game-camera picture and the check views; --write puts the solved weapons into assets/forged/fp_arms/fp_arms_carried.json (the others in it stay
+as they are), and only when every check passes, and never when an APPROVED weapon would come out different
 (wrist limits, no skin vertex inside any part of the weapon, no edge of 4 mm or more stretched past 3.0, the arm reaches).
 
 Method:
@@ -14,7 +15,12 @@ Method:
  2. The grip: the real weapon mesh is laid in the open palm, its haft skewed `alpha` degrees from the knuckle line, and lifted until no palm skin is inside it. Each finger
     then closes on the mesh (signed distance to all its parts together, not a test cylinder); the thumb closes last, bent over its three joints about its own hinge.
  3. The arm: the hand is turned by the haft's direction and the palm's, the fist is put at `screen` and depth `z`, the elbow goes where the forearm points as wanted.
+    A two-handed weapon goes the other way: `pose` puts the weapon in front of the camera and both hands are brought to it, inside the same wrist limits.
     The shoulder stays where the game has it (CombatFeel.shoulder_mid). The elbow and forearm frames are those of TwoBoneIk and FpArms.aim_frame.
+
+How a spec in CARRIED is written: `model` (a forged mesh, or two in one frame joined by "+"), `mount` (what FpRig.equip or the off-hand code does to the mesh: yaw and scale
+about the grip marker or `grip_at`, then `slide` along Y), `rods` (closed rods added to the mesh: the bow's string), `axis` (the handle's direction towards the thumb when it is
+not the weapon's Y), `second` (the other hand; `free` = it holds nothing). A LEFT hand is solved as a right hand in a mirror, so its spec is written in the mirror (x negated).
 
 fp_arms_carried.json (metres, degrees; quaternions x, y, z, w; Godot axes):
   camera, arms_scale, shoulder_mid   the game values the poses were made with: when one of them changes in the game, change it here and run again
@@ -28,6 +34,12 @@ fp_arms_carried.json (metres, degrees; quaternions x, y, z, w; Godot axes):
                     (skeleton metres, before arms_scale). Finger bones follow the hand as in FpArms._pose_fingers
     pole_camera     where the elbow points (camera space, in place of CombatFeel.pole_right): two-bone IK with it and the hand above gives `arm` again
     screen          where each joint must appear in the picture, 0..1 of the width and height from the top left (for an automatic check against a game capture)
+    hand            "r" or "l": which hand the entry's own fields are for (absent = "r"). A left hand's bones, pads and arm carry the _l bone names; nothing in the file is
+                    mirrored: every number is in the real frame, as for the right hand
+    second          a two-handed weapon's other hand: hand, socket, bones, pads, arm, pole_camera, shoulder_mid, screen, measures, all as above. Its `socket` is the SAME
+                    weapon frame as weapon_camera seen from that hand, so both hands follow the weapon: hand bone = weapon frame x (rest_hand^-1 x socket)^-1.
+                    The bow's second hand is free (it holds nothing): use its `arm` as it is
+    ids             off_lantern = hand_lantern.glb + lantern_bail.glb at scale 0.72, frame = the lantern's own origin; shd_buckler = buckler.glb at 0.66, frame = its centre bar
     measures        wrist angles, penetration, stretch; replay_error_mm = this file read back on fp_arms.glb against the solved skin
 """
 from __future__ import annotations
@@ -39,6 +51,7 @@ import os
 import struct
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -74,6 +87,7 @@ CAM_TAN = _TW / (VM_F * VM_SCALE)      # half height at depth 1 of the equivalen
 
 SKEL_TO_CAM = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])      # Blender skeleton axes -> game camera axes (x right, y up, -z ahead)
 CAM_TO_BL = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])         # game camera axes -> Blender world axes for the renders
+MIRROR = np.array([-1.0, 1.0, 1.0])
 LIMITS = {"flexion": 50.0, "extension": 45.0, "radial": 15.0, "ulnar": 30.0, "twist": 85.0}
 MAX_STRETCH = 3.0
 STRETCH_MIN_EDGE = 0.004           # as tests/integration/combat/test_fp_mesh_sane.gd
@@ -96,22 +110,41 @@ def unproject(sx: float, sy: float, z: float) -> np.ndarray:
 class Weapon:
     """The held mesh in its own frame (Godot axes, metres) with an exact inside test and a sampled signed distance round the handle."""
 
-    def __init__(self, name: str, lo: tuple, hi: tuple, step: float = 0.002):
+    def __init__(self, name: str, lo: tuple, hi: tuple, step: float = 0.002, mount: dict | None = None, rods: tuple = ()):
         from mathutils.bvhtree import BVHTree
-        before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=str(ROOT / "assets/forged/held" / f"{name}.glb"))
-        new = [o for o in bpy.data.objects if o not in before]
-        self.obj = next(o for o in new if o.type == "MESH")
-        for o in new:
-            if o is not self.obj:
-                bpy.data.objects.remove(o)
-        me = self.obj.data
-        mw = np.array(self.obj.matrix_world)
-        co = np.array([tuple(v.co) for v in me.vertices]) @ mw[:3, :3].T + mw[:3, 3]
-        self.obj.parent = None
-        self.V = co @ P.BLENDER_TO_GODOT.T
-        me.calc_loop_triangles()
-        self.T = np.array([tuple(t.vertices) for t in me.loop_triangles])
+        self.objs, Vs, Ts, n0 = [], [], [], 0
+        for part in name.split("+"):                                     # "hand_lantern+lantern_bail": two forged meshes in one frame
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=str(ROOT / "assets/forged/held" / f"{part}.glb"))
+            new = [o for o in bpy.data.objects if o not in before]
+            for o in new:
+                if o.type != "MESH":
+                    continue
+                mw = np.array(o.matrix_world)
+                Vs.append((np.array([tuple(v.co) for v in o.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]) @ P.BLENDER_TO_GODOT.T)
+                o.data.calc_loop_triangles()
+                Ts.append(np.array([tuple(t.vertices) for t in o.data.loop_triangles]) + n0)
+                o.parent = None
+                self.objs.append((o, n0, len(Vs[-1])))
+                n0 += len(Vs[-1])
+            for o in new:
+                if o.type != "MESH":
+                    bpy.data.objects.remove(o)
+        self.V, self.T = np.concatenate(Vs), np.concatenate(Ts)
+        if mount:                                                       # FpRig.equip: yaw x scale about the grip marker (or held_grip_at), then the slide along Y
+            c, sn, k = math.cos(math.radians(mount.get("yaw", 0.0))), math.sin(math.radians(mount.get("yaw", 0.0))), mount.get("scale", 1.0)
+            self.V = (self.V - np.array(mount.get("grip_at", (0.0, 0.0, 0.0)))) @ (k * np.array([[c, 0.0, sn], [0.0, 1.0, 0.0], [-sn, 0.0, c]])).T + [0.0, mount.get("slide", 0.0), 0.0]
+        for a, b, r in rods:                                             # what the game adds to the mesh (a bow's string): closed rods of six sides
+            a, b = np.array(a), np.array(b)
+            z = unit(b - a)
+            x = unit(np.cross(z, [0.3, 0.5, 0.8]))
+            ring = np.array([r * (math.cos(t) * x + math.sin(t) * np.cross(z, x)) for t in np.arange(6) * math.pi / 3])
+            n0 = len(self.V)
+            self.V = np.concatenate([self.V, a + ring, b + ring])
+            side = [t for k in range(6) for t in ((k, (k + 1) % 6, k + 6), ((k + 1) % 6, (k + 1) % 6 + 6, k + 6))]
+            caps = [t for k in range(1, 5) for t in ((0, k + 1, k), (6, 6 + k, 7 + k))]
+            self.T = np.concatenate([self.T, np.array(side + caps) + n0])
+        self.rods = len(rods)
         self.bvh = BVHTree.FromPolygons(self.V.tolist(), self.T.tolist())
         self.lo, self.step = np.array(lo), step
         n = np.ceil((np.array(hi) - self.lo) / step).astype(int) + 1
@@ -124,6 +157,16 @@ class Weapon:
             self.grid = self._sample(g, n)
             cache.parent.mkdir(parents=True, exist_ok=True)
             np.save(cache, self.grid)
+
+    def mirrored(self) -> "Weapon":
+        """The same weapon seen in a mirror (x turned round): what a left hand holds, seen as a right hand (see mirror_hand)."""
+        from mathutils.bvhtree import BVHTree
+        w = Weapon.__new__(Weapon)
+        w.objs, w.V, w.T, w.step = self.objs, self.V * MIRROR, self.T[:, ::-1], self.step
+        w.bvh = BVHTree.FromPolygons(w.V.tolist(), w.T.tolist())
+        w.grid = self.grid[::-1]
+        w.lo = np.array([-(self.lo[0] + self.step * (self.grid.shape[0] - 1)), self.lo[1], self.lo[2]])
+        return w
 
     def _sample(self, g: np.ndarray, n: np.ndarray) -> np.ndarray:
         """The exact distance on the grid. The inside test is run on every fourth node and holds for the nodes nearer to it than its surface; the rest are tested one by one."""
@@ -146,15 +189,16 @@ class Weapon:
     def winding(self, p: np.ndarray) -> np.ndarray:
         """Generalised winding number: every part of the forged weapons is a closed shell, so > 0.5 means inside at least one of them."""
         A, B, C = (self.V[self.T[:, k]] for k in range(3))
-        out = np.zeros(len(p))
-        for i in range(0, len(p), 2000):
+        def part(i: int) -> np.ndarray:
             q = p[i:i + 2000, None, :]
             a, b, c = A - q, B - q, C - q
             la, lb, lc = (np.linalg.norm(x, axis=2) for x in (a, b, c))
             num = np.einsum("ijk,ijk->ij", a, np.cross(b, c))
             den = la * lb * lc + np.einsum("ijk,ijk->ij", a, b) * lc + np.einsum("ijk,ijk->ij", b, c) * la + np.einsum("ijk,ijk->ij", c, a) * lb
-            out[i:i + 2000] = np.arctan2(num, den).sum(axis=1) / (2.0 * math.pi)
-        return out
+            return np.arctan2(num, den).sum(axis=1) / (2.0 * math.pi)
+
+        with ThreadPoolExecutor(8) as pool:
+            return np.concatenate([np.zeros(0), *pool.map(part, range(0, len(p), 2000))])
 
     def exact(self, p: np.ndarray) -> np.ndarray:
         """Signed distance (metres, negative inside any part) of points in the weapon's frame."""
@@ -184,11 +228,20 @@ class Weapon:
 
 # ---- the grip: the weapon in the hand at rest (model metres, Blender skeleton axes) -----------------------------------------------------------------
 
-class Grip:
-    """Where the weapon sits in the open hand: point = org + B @ weapon_point / SCALE."""
+def handle_axes(d) -> np.ndarray:
+    """The handle's own axes (x, y along it towards the thumb, z) in the weapon's frame, for a handle that runs along `d` instead of the weapon's Y."""
+    y = unit(np.array(d, float))
+    x = np.array([1.0, 0.0, 0.0]) if abs(y[0]) < 0.9 else np.array([0.0, 0.0, 1.0])
+    x = unit(x - y * (x @ y))
+    return np.stack([x, y, np.cross(x, y)], axis=1)
 
-    def __init__(self, org: np.ndarray, B: np.ndarray):
+
+class Grip:
+    """Where the weapon sits in the open hand: point = org + B @ weapon_point / SCALE. d: the handle's direction."""
+
+    def __init__(self, org: np.ndarray, B: np.ndarray, d: np.ndarray | None = None):
         self.org, self.B = org, B
+        self.d = B[:, 1] if d is None else d
 
     def to_weapon(self, p: np.ndarray) -> np.ndarray:
         return ((p - self.org) @ self.B) * SCALE
@@ -200,6 +253,8 @@ def place(hand: P.Hand, w: Weapon, spec: dict) -> Grip:
     z0 = unit(-hand.n - d * (-hand.n @ d))
     B0 = np.stack([np.cross(d, z0), d, z0], axis=1)
     B = rot(d, math.radians(spec["roll"])) @ B0
+    if "axis" in spec:
+        B = B @ handle_axes(spec["axis"]).T
     Q = hand.rest["middle_01" + hand.sfx][1] - hand.f * spec["q"] - hand.g * spec["g"]
     a = np.array(spec["at"]) / SCALE
     palm = np.concatenate([hand.V0[hand.palm_v], hand.V0[hand.tris[np.isin(hand.tris, hand.palm_v).all(axis=1)]].mean(axis=1)])
@@ -211,7 +266,7 @@ def place(hand: P.Hand, w: Weapon, spec: dict) -> Grip:
             hi = m
         else:
             lo = m
-    return Grip(Q + hand.n * hi - B @ a, B)
+    return Grip(Q + hand.n * hi - B @ a, B, d)
 
 
 # ---- fingers and thumb against the real mesh ---------------------------------------------------------------------------------------------------------
@@ -405,21 +460,26 @@ def signed_angle(a: np.ndarray, b: np.ndarray, about: np.ndarray) -> float:
     return math.atan2(np.cross(a, b) @ about, a @ b)
 
 
-def solve_arm(arm: Arm, gr: Grip, spec: dict) -> dict:
-    """The hand from the haft's direction and the palm's turn about it, the fist from its place on the screen, the elbow from the wanted forearm direction."""
+def solve_arm(arm: Arm, gr: Grip, spec: dict, held: tuple[np.ndarray, np.ndarray] | None = None) -> dict:
+    """The hand from the haft's direction and the palm's turn about it, the fist from its place on the screen, the elbow from the wanted forearm direction.
+    With `held` (origin and basis of the weapon in camera space, set by the other hand) the hand goes where the weapon is."""
     h = arm.hand
     C = SKEL_TO_CAM
     mid = np.array(spec.get("shoulder_mid", SHOULDER_MID), float)
-    haft = unit(np.array(spec["haft"], float))                                      # camera space, towards the tip of the weapon
+    haft = unit(np.array(spec["haft"], float)) if held is None else held[1] @ gr.B.T @ gr.d                                      # camera space, towards the tip of the weapon
     f0, n0 = h.f, h.n
-    d0 = gr.B[:, 1]
+    d0 = gr.d
     # the hand's turn R (skeleton space) takes the handle's direction to the haft and the open hand's finger direction as near as it can to `fingers`
-    want_f = unit(np.array(spec["fingers"], float)) @ C                              # camera -> skeleton (C is orthogonal: v @ C = C^T v)
+    want_f = unit(np.array(spec.get("fingers", (0.0, 0.0, -1.0)), float)) @ C                              # camera -> skeleton (C is orthogonal: v @ C = C^T v)
     H = haft @ C
     R = frame_of(H, want_f) @ frame_of(d0, f0).T
     fist_rest = h.rest["middle_01_r"][1] * 0.5 + h.rest["hand_r"][1] * 0.5 + h.n * 0.02 / SCALE
-    fist = arm.to_skel(unproject(*spec["screen"], spec["z"]), mid)
-    W = fist - R @ (fist_rest - arm.o["hand"])
+    if held is None:
+        fist = arm.to_skel(unproject(*spec["screen"], spec["z"]), mid)
+        W = fist - R @ (fist_rest - arm.o["hand"])
+    else:
+        R = C.T @ held[1] @ gr.B.T
+        W = arm.to_skel(held[0], mid) - R @ (gr.org - arm.o["hand"])
     S = arm.o["upperarm"]
     v = W - S
     dist = float(np.linalg.norm(v))
@@ -518,18 +578,70 @@ def stretch(hand: P.Hand, faces: np.ndarray, posed: np.ndarray, mask: np.ndarray
 # at: the point of the handle's axis that lies there (weapon frame, metres); roll: the weapon turned about its haft in the fist (0: its +Z out of the back of the hand);
 # screen, z: where the middle of the fist is (share of the picture, y down; camera z); haft, fingers, forearm: directions in camera space (x right, y up, -z ahead).
 THUMB = {"lo": (-10, -80, -60, 5, 5), "hi": (60, 20, 60, 50, 50), "want": (25, -25, 0, 24, 28), "points": (0.9, -0.35, -0.15), "on": [["weapon", 0], ["index", 2]]}
+THUMB_ALONG = {"lo": (-25, -50, -60, 0, 0), "hi": (50, 40, 60, 40, 40), "want": (5, 0, 0, 12, 14), "points": (0.35, 0.9, 0.1), "on": [["weapon", 0]]}      # laid along a stock
+APPROVED = ("wpn_sword",)              # the human's yes: a run whose numbers differ from the committed file fails
 CARRIED = {
-    "wpn_sword": {"model": "arming_sword", "pose": "carried_sword", "box": ((-0.07, -0.16, -0.07), (0.07, 0.15, 0.07)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.030, 0.0), "roll": 240,
+    "wpn_sword": {"model": "arming_sword", "box": ((-0.07, -0.16, -0.07), (0.07, 0.15, 0.07)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.030, 0.0), "roll": 240,
                   "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 40, 30), "pinky": (48, 75, 30)},
                   "thumb": THUMB, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
-    "wpn_club": {"model": "club", "pose": "carried_club", "box": ((-0.09, -0.23, -0.09), (0.09, 0.16, 0.09)), "alpha": 25, "q": 0.012, "g": 0.006, "at": (0.0, -0.075, 0.005), "roll": -110,
-                 "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (16, 33, 35), "middle": (28, 28, 40), "ring": (42, 72, 28), "pinky": (50, 74, 25)},
-                 "thumb": THUMB, "palm_gap": 0.0012, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
+    "wpn_club": {"model": "club", "box": ((-0.09, -0.23, -0.09), (0.09, 0.16, 0.09)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (-0.002, -0.075, 0.005), "roll": -110,
+                 "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)},
+                 "thumb": THUMB, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
+    "wpn_handaxe": {"model": "handaxe", "mount": {"yaw": 90.0, "slide": 0.17}, "box": ((-0.05, -0.02, -0.05), (0.05, 0.20, 0.05)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.080, 0.004), "roll": -65,
+                    "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 45, 40), "middle": (30, 45, 45), "ring": (36, 48, 35), "pinky": (48, 75, 30)},
+                    "thumb": THUMB, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
+    "wpn_knife": {"model": "knife", "mount": {"slide": 0.05}, "box": ((-0.05, -0.06, -0.05), (0.05, 0.13, 0.05)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.028, 0.0), "roll": 230,
+                  "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 45, 42), "middle": (30, 48, 45), "ring": (36, 50, 38), "pinky": (48, 75, 30)},
+                  "thumb": THUMB, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
+    "wpn_throwing_knife": {"model": "throwing_knife", "box": ((-0.05, -0.09, -0.05), (0.05, 0.11, 0.05)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.002, 0.0), "roll": 240,
+                           "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (24, 55, 45), "middle": (34, 58, 45), "ring": (42, 60, 40), "pinky": (50, 78, 35)},
+                           "thumb": THUMB, "screen": (0.925, 0.975), "z": -0.17, "haft": (0.06, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
+    "wpn_pitchfork": {"model": "pitchfork", "mount": {"scale": 1.25, "slide": 0.56}, "box": ((-0.05, -0.05, -0.05), (0.05, 0.58, 0.05)), "pose": (0.276, -0.342, -0.110, -52.0, 14.0, 22.3),
+                      "alpha": 38, "q": 0.010, "g": 0.006, "at": (0.0, 0.080, 0.0), "roll": -20, "forearm": (0.0, 0.0, -1.0),
+                      "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)}, "thumb": THUMB,
+                      "second": {"hand": "l", "alpha": 38, "q": 0.010, "g": 0.006, "at": (0.0, 0.360, 0.0), "roll": 200, "forearm": (-0.3, 0.8, -0.5),
+                                 "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)}, "thumb": THUMB}},
+    "wpn_crossbow": {"model": "crossbow", "mount": {"grip_at": (0.01, -0.125, -0.30)}, "box": ((-0.055, -0.06, -0.33), (0.045, 0.17, 0.10)), "step": 0.0025, "pose": (0.27, -0.365, -0.29, 14.5, 23.0, 0.0),
+                     "axis": (0.0, 0.922, -0.387), "alpha": 27, "q": 0.010, "g": 0.006, "at": (-0.01, 0.010, -0.0163), "roll": -70, "forearm": (-0.3, 0.6, -0.7),
+                     "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)}, "thumb": THUMB,
+                     "second": {"hand": "l", "axis": (0.0, 0.0, -1.0), "alpha": 35, "q": 0.010, "g": 0.006, "at": (0.01, 0.107, -0.18), "roll": -150, "forearm": (0.0, 0.5, -0.85),
+                                "abd": {"index": 6, "middle": 10, "ring": 14, "pinky": 18}, "want": {"index": (30, 45, 30), "middle": (35, 45, 30), "ring": (38, 45, 30), "pinky": (45, 50, 30)}, "thumb": THUMB_ALONG}},
+    "wpn_bow": {"model": "bow", "hand": "l", "rods": (((0.0, 0.487, 0.1), (0.0, -0.487, 0.1), 0.002),), "box": ((-0.05, -0.12, -0.05), (0.05, 0.12, 0.13)), "alpha": 27, "q": 0.010, "g": 0.006, "at": (0.0, 0.0, 0.0),
+                "roll": -125, "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)},
+                "thumb": THUMB, "screen": (0.90, 0.93), "z": -0.20, "haft": (-0.10, 0.93, -0.36), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90),
+                "second": {"hand": "r", "free": True, "alpha": 20, "abd": {"index": 0, "middle": 2, "ring": 4, "pinky": 6}, "want": {"index": (18, 28, 15), "middle": (26, 34, 20), "ring": (32, 38, 22), "pinky": (38, 40, 24)},
+                           "thumb": (8, -4, 0, 12, 14), "screen": (0.62, 0.98), "z": -0.26, "haft": (-0.30, 0.85, 0.40), "fingers": (-0.50, 0.36, -0.79), "forearm": (-0.42, 0.45, -0.78)}},
+    "off_lantern": {"model": "hand_lantern+lantern_bail", "hand": "l", "mount": {"scale": 0.72}, "box": ((-0.10, 0.05, -0.06), (0.10, 0.20, 0.06)), "pose": (-0.350, -0.222, -0.315, 0.0, -28.0, 0.0),
+                    "axis": (-1.0, 0.0, 0.0), "alpha": 4, "q": 0.010, "g": 0.006, "at": (0.0, 0.1339, 0.0), "roll": 235, "forearm": (0.3, 0.7, -0.6),
+                    "abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 45, 42), "middle": (30, 48, 45), "ring": (36, 50, 38), "pinky": (48, 75, 30)}, "thumb": THUMB},
+    "shd_buckler": {"model": "buckler", "hand": "l", "mount": {"scale": 0.66}, "box": ((-0.05, -0.08, -0.06), (0.05, 0.08, 0.05)), "alpha": 20, "q": 0.010, "g": 0.006, "at": (0.0, 0.0, 0.0), "roll": -90,
+                    "abd": {"index": 10, "middle": 12, "ring": 14, "pinky": 16}, "want": {"index": (20, 45, 42), "middle": (30, 48, 45), "ring": (36, 50, 38), "pinky": (48, 75, 30)}, "thumb": THUMB,
+                    "screen": (0.88, 0.90), "z": -0.20, "haft": (-0.05, 0.95, -0.30), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
 }
 
 
-def solve(hand: P.Hand, faces: np.ndarray, key: str, spec: dict, log=print) -> dict:
-    w = Weapon(spec["model"], *spec["box"])
+def solve(hands: dict[str, P.Hand], key: str, spec: dict, log=print) -> dict:
+    """The weapon in its first hand (which carries it), then the second hand on the weapon where the first one holds it."""
+    w = Weapon(spec["model"], *spec["box"], step=spec.get("step", 0.002), mount=spec.get("mount"), rods=spec.get("rods", ()))
+    held = None
+    if "pose" in spec:                                                 # the weapon's place is given: every hand goes to it
+        x, y, z, pitch, yaw, roll = spec["pose"]
+        a, b, c = (math.radians(v) for v in (pitch, yaw, roll))
+        held = (np.array([x, y, z]), rot(np.array([0.0, 1.0, 0.0]), b) @ rot(np.array([1.0, 0.0, 0.0]), a) @ rot(np.array([0.0, 0.0, 1.0]), c))
+    first = solve_hand(hands[spec.get("hand", "r")], w, spec, held, log)
+    res = {"key": key, "spec": spec, "weapon": w, "weapon_cam": first["weapon_cam"], "hands": [first]}
+    if "second" in spec:
+        log(f"  -- the other hand ({spec['second']['hand']})")
+        res["hands"].append(solve_hand(hands[spec["second"]["hand"]], w, spec["second"], first["weapon_cam"], log))
+    return res
+
+
+def solve_hand(hand: P.Hand, w: Weapon, spec: dict, held: tuple | None, log=print) -> dict:
+    if hand.side == "l":                                               # a left hand is solved as a right hand in a mirror; its numbers are turned back below
+        w = w.mirrored()
+        held = None if held is None else (held[0] * MIRROR, held[1] * MIRROR[:, None] * MIRROR)
+    if spec.get("free"):
+        return solve_free(hand, w, spec, held, log)
     gr = place(hand, w, spec)
     rng = np.random.default_rng(11)
     fingers, reps = {}, {}
@@ -539,7 +651,28 @@ def solve(hand: P.Hand, faces: np.ndarray, key: str, spec: dict, log=print) -> d
     fingers["thumb"], reps["thumb"] = fit_thumb(hand, w, gr, fingers, spec, rng)
     log(f"  thumb: {reps['thumb']}")
     arm = Arm(hand)
-    sol = solve_arm(arm, gr, spec)
+    return measure(hand, w, gr, spec, arm, solve_arm(arm, gr, spec, held), fingers, reps, log)
+
+
+def solve_free(hand: P.Hand, w: Weapon, spec: dict, held: tuple, log=print) -> dict:
+    """A hand that holds nothing: open or half closed as `want` says, put on the screen like a first hand; its socket only tells where the weapon is from it."""
+    fingers = {c: list(batch_deltas(hand, c, np.radians([[spec["abd"][c], *spec["want"][c]]]))[0]) for c in P.FINGERS}
+    ax = ThumbAxes(hand)
+    a = np.radians(spec["thumb"])
+    D0 = rot(ax.h[0], a[0]) @ rot(np.cross(ax.h[0], ax.t[0]), a[1]) @ rot(ax.t[0], a[2])
+    D1 = D0 @ rot(ax.h[1], a[3])
+    fingers["thumb"] = [D0, D1, D1 @ rot(ax.h[2], a[4])]
+    arm = Arm(hand)
+    al = math.radians(spec["alpha"])
+    d = math.cos(al) * hand.g + math.sin(al) * hand.f
+    sol = solve_arm(arm, Grip(np.zeros(3), np.eye(3), d), spec)
+    R = sol["D"]["hand"]
+    gr = Grip(R.T @ (arm.to_skel(held[0], sol["mid"]) - sol["o"]["hand"]) + arm.o["hand"], R.T @ SKEL_TO_CAM.T @ held[1])
+    return measure(hand, w, gr, spec, arm, sol, fingers, {}, log)
+
+
+def measure(hand: P.Hand, w: Weapon, gr: Grip, spec: dict, arm: Arm, sol: dict, fingers: dict, reps: dict, log=print) -> dict:
+    left, faces = hand.side == "l", hand.tris
     log(f"  wrist: { {k: round(v, 1) for k, v in sol['wrist'].items()} } clamped {sol['clamped']}")
     log(f"  dirs: { {k: np.round(v, 2).tolist() for k, v in sol['dirs_cam'].items()} }")
     posed = skin_all(hand, sol, fingers)
@@ -564,8 +697,10 @@ def solve(hand: P.Hand, faces: np.ndarray, key: str, spec: dict, log=print) -> d
     o_cam = arm.to_cam(Wn + R @ (gr.org - Wr), sol["mid"])
     B_cam = SKEL_TO_CAM @ R @ gr.B
     cam_v = arm.to_cam(posed, sol["mid"])
-    return {"key": key, "spec": spec, "weapon": w, "grip": gr, "fingers": fingers, "reports": reps, "sol": sol, "posed": posed, "cam": cam_v, "mask": mask, "pen": pen, "stretch": st,
-            "weapon_cam": (o_cam, B_cam), "arm": arm}
+    if left:
+        o_cam, B_cam, cam_v = o_cam * MIRROR, B_cam * MIRROR[:, None] * MIRROR, cam_v * MIRROR
+    return {"side": hand.side, "hand": hand, "spec": spec, "grip": gr, "fingers": fingers, "reports": reps, "sol": sol, "posed": posed, "cam": cam_v, "mask": mask, "pen": pen,
+            "stretch": st, "weapon_cam": (o_cam, B_cam), "arm": arm}
 
 
 # ---- renders --------------------------------------------------------------------------------------------------------------------------------------
@@ -604,31 +739,44 @@ def put_scene(res: dict, obj) -> None:
     a.modifiers.clear()
     a.parent = None
     bpy.context.scene.collection.objects.link(a)
-    a.data.vertices.foreach_set("co", (res["cam"] @ CAM_TO_BL.T).astype(np.float32).ravel())
+    cam_v, keep = res["hands"][0]["cam"].copy(), np.zeros(len(obj.data.vertices), bool)
+    for h in res["hands"]:
+        cam_v[h["mask"]] = h["cam"][h["mask"]]
+        keep |= h["mask"]
+    a.data.vertices.foreach_set("co", (cam_v @ CAM_TO_BL.T).astype(np.float32).ravel())
     a.data.update()
     import bmesh
     bm = bmesh.new()
     bm.from_mesh(a.data)
     bm.verts.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not res["mask"][v.index]], context="VERTS")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not keep[v.index]], context="VERTS")
     bm.to_mesh(a.data)
     bm.free()
     a.data.materials.clear()
     a.data.materials.append(material("carried_skin", ROOT / "assets/forged/fp_arms"))
-    w = res["weapon"].obj.copy()
-    w.data = res["weapon"].obj.data.copy()
-    w.name, w.hide_render = "carried_weapon", False
-    bpy.context.scene.collection.objects.link(w)
     from mathutils import Matrix
-    w.matrix_world = Matrix.Identity(4)
-    o, B = res["weapon_cam"]
-    w.data.vertices.foreach_set("co", ((res["weapon"].V @ B.T + o) @ CAM_TO_BL.T).astype(np.float32).ravel())
-    w.data.update()
     looks = {"held_blade": ((0.42, 0.44, 0.46), 0.8, 0.38), "held_forged": ((0.12, 0.12, 0.125), 0.7, 0.5), "held_leather": ((0.10, 0.045, 0.02), 0.0, 0.75),
-             "held_rust": ((0.20, 0.09, 0.04), 0.3, 0.8), "held_timber": ((0.20, 0.12, 0.065), 0.0, 0.8)}
-    for k, m in enumerate(list(w.data.materials)):
-        c, me, ro = looks.get(m.name.split(".")[0], ((0.3, 0.3, 0.3), 0.0, 0.6))
-        w.data.materials[k] = material("carried_" + m.name, None, c, me, ro)
+             "held_rust": ((0.20, 0.09, 0.04), 0.3, 0.8), "held_timber": ((0.20, 0.12, 0.065), 0.0, 0.8), "held_ash": ((0.30, 0.20, 0.115), 0.0, 0.7), "held_horn": ((0.30, 0.22, 0.13), 0.0, 0.5),
+             "held_iron": ((0.12, 0.12, 0.125), 0.7, 0.5), "held_pewter": ((0.35, 0.24, 0.10), 0.7, 0.5), "held_pane": ((0.55, 0.30, 0.08), 0.0, 0.5)}
+    o, B = res["weapon_cam"]
+    co = (res["weapon"].V @ B.T + o) @ CAM_TO_BL.T
+    end = 0
+    for src, n0, n in res["weapon"].objs:
+        w = src.copy()
+        w.data = src.data.copy()
+        w.name, w.hide_render, end = "carried_weapon", False, n0 + n
+        bpy.context.scene.collection.objects.link(w)
+        w.matrix_world = Matrix.Identity(4)
+        w.data.vertices.foreach_set("co", co[n0:n0 + n].astype(np.float32).ravel())
+        w.data.update()
+        for k, m in enumerate(list(w.data.materials)):
+            c, me, ro = looks.get(m.name.split(".")[0], ((0.3, 0.3, 0.3), 0.0, 0.6))
+            w.data.materials[k] = material("carried_" + m.name, None, c, me, ro)
+    if res["weapon"].rods:
+        me, T = bpy.data.meshes.new("carried_rods"), res["weapon"].T
+        me.from_pydata(co[end:].tolist(), [], (T[(T >= end).all(axis=1)] - end).tolist())
+        me.materials.append(material("carried_string", None, (0.45, 0.40, 0.30), 0.0, 0.9))
+        bpy.context.scene.collection.objects.link(bpy.data.objects.new("carried_rods", me))
 
 
 def render_setup() -> None:
@@ -684,24 +832,26 @@ def render(path: Path, eye=None, at=None, up=(0.0, 1.0, 0.0), tan_half: float = 
 
 
 def render_all(res: dict, obj, out: Path) -> None:
-    k = res["key"].replace("wpn_", "")
+    k = res["key"].replace("wpn_", "").replace("shd_", "").replace("off_", "")
     put_scene(res, obj)
     render(out / f"{k}_game.png")
-    o = res["sol"]["o"]
-    wr = res["arm"].to_cam(o["hand"], res["sol"]["mid"])
-    R = res["sol"]["D"]["hand"]
-    kn = res["arm"].to_cam(o["hand"] + R @ (res["arm"].hand.rest["middle_01_r"][1] - res["arm"].hand.rest["hand_r"][1]), res["sol"]["mid"])
-    fist = 0.4 * wr + 0.6 * kn
-    eye = np.array([0.0, 0.0, CAM_BACK_M])
-    render(out / f"{k}_fist.png", eye=eye, at=fist, tan_half=0.22, size=(1200, 1000))
-    dirs = res["sol"]["dirs_cam"]
-    render(out / f"{k}_thumb.png", eye=fist + 0.45 * unit(dirs["haft"] + np.array([-0.9, 0.0, 0.5])), at=fist, tan_half=0.2, size=(1200, 1000))
-    render(out / f"{k}_palm_side.png", eye=fist + np.array([-0.45, 0.02, 0.0]), at=fist, tan_half=0.24, size=(1200, 1000))
-    render(out / f"{k}_knuckles.png", eye=fist + np.array([0.12, 0.10, -0.45]), at=fist, tan_half=0.24, size=(1200, 1000))
-    c = 0.5 * (wr + res["arm"].to_cam(o["lowerarm"], res["sol"]["mid"]))
-    render(out / f"{k}_side.png", eye=c + np.array([1.3, 0.15, 0.0]), at=c + np.array([0, 0.1, 0]), tan_half=0.38, size=(1400, 1000))
-    render(out / f"{k}_side_in.png", eye=c + np.array([-1.3, 0.15, 0.0]), at=c + np.array([0, 0.1, 0]), tan_half=0.38, size=(1400, 1000))
-    render(out / f"{k}_top.png", eye=c + np.array([0.0, 1.3, 0.01]), at=c, up=(0, 0, -1), tan_half=0.35, size=(1400, 1000))
+    for n, h in enumerate(res["hands"]):
+        m = MIRROR if h["side"] == "l" else 1.0                                   # the check views of a left hand are the right hand's, in the mirror
+        name = k if n == 0 else f"{k}_{h['side']}"
+        o, R = h["sol"]["o"], h["sol"]["D"]["hand"]
+        wr = h["arm"].to_cam(o["hand"], h["sol"]["mid"])
+        kn = h["arm"].to_cam(o["hand"] + R @ (h["hand"].rest["middle_01_r"][1] - h["hand"].rest["hand_r"][1]), h["sol"]["mid"])
+        fist = 0.4 * wr + 0.6 * kn
+        dirs = h["sol"]["dirs_cam"]
+        c = 0.5 * (wr + h["arm"].to_cam(o["lowerarm"], h["sol"]["mid"]))
+        view = lambda f, eye, at, **kw: render(out / f"{name}_{f}.png", eye=eye * m, at=at * m, **kw)
+        view("fist", np.array([0.0, 0.0, CAM_BACK_M]), fist, tan_half=0.22, size=(1200, 1000))
+        view("thumb", fist + 0.45 * unit(dirs["haft"] + np.array([-0.9, 0.0, 0.5])), fist, tan_half=0.2, size=(1200, 1000))
+        view("palm_side", fist + np.array([-0.45, 0.02, 0.0]), fist, tan_half=0.24, size=(1200, 1000))
+        view("knuckles", fist + np.array([0.12, 0.10, -0.45]), fist, tan_half=0.24, size=(1200, 1000))
+        view("side", c + np.array([1.3, 0.15, 0.0]), c + np.array([0, 0.1, 0]), tan_half=0.38, size=(1400, 1000))
+        view("side_in", c + np.array([-1.3, 0.15, 0.0]), c + np.array([0, 0.1, 0]), tan_half=0.38, size=(1400, 1000))
+        view("top", c + np.array([0.0, 1.3, 0.01]), c, up=(0, 0, -1), tan_half=0.35, size=(1400, 1000))
 
 
 def gd(v: np.ndarray) -> list[float]:
@@ -717,28 +867,42 @@ def euler_yxz_deg(B: np.ndarray) -> list[float]:
     return [math.degrees(math.asin(max(-1.0, min(1.0, -B[1, 2])))), math.degrees(math.atan2(B[0, 2], B[2, 2])), math.degrees(math.atan2(B[1, 0], B[1, 1]))]
 
 
-def to_json(hand: P.Hand, res: dict) -> dict:
-    sol, gr, arm = res["sol"], res["grip"], res["arm"]
-    s = hand.sfx
+def to_json(res: dict) -> dict:
     o_cam, B_cam = res["weapon_cam"]
-    cam = lambda p: arm.to_cam(p, sol["mid"])
+    first = hand_json(res["hands"][0], o_cam)
+    out = {"hand": first.pop("hand"), "model": res["spec"]["model"],
+           "idle_pose": [round(float(x), 5) for x in list(o_cam) + euler_yxz_deg(B_cam)],
+           "weapon_camera": {"origin": f6(o_cam), "basis": [f6(B_cam[:, j]) for j in range(3)]}}
+    out.update(first)
+    if len(res["hands"]) > 1:
+        out["second"] = hand_json(res["hands"][1], o_cam)
+        out["second"]["screen"].pop("weapon")
+    return out
+
+
+def hand_json(res: dict, o_cam: np.ndarray) -> dict:
+    sol, gr, arm, hand = res["sol"], res["grip"], res["arm"], res["hand"]
+    left = res["side"] == "l"
+    s = hand.sfx
+    v3 = (lambda v: np.asarray(v) * MIRROR) if left else (lambda v: v)              # out of the mirror: points, and turns
+    m3 = (lambda M: M * MIRROR[:, None] * MIRROR) if left else (lambda M: M)
+    real = lambda b: b[:-len(s)] + "_" + res["side"]
+    cam = lambda p: v3(arm.to_cam(p, sol["mid"]))
     Rh, Wn, Wr = sol["D"]["hand"], sol["o"]["hand"], hand.rest["hand" + s][1]
     joints = {"elbow": cam(sol["o"]["lowerarm"]), "hand": cam(Wn), "weapon": o_cam}
     bones = {}
     for c, ds in res["fingers"].items():
         for k, b in enumerate(hand.chain_bones[c]):
-            bones[b] = P.to_godot_quat(ds[k])
+            bones[real(b)] = P.to_godot_quat(m3(ds[k]))
             joints[b[:-len(s)]] = cam(Wn + Rh @ (hand.chain_world(c, ds)[k][1] - Wr))
-    Bg = P.BLENDER_TO_GODOT @ gr.B
+    Bg = P.BLENDER_TO_GODOT @ m3(gr.B)
     return {
-        "hand": hand.side, "model": res["spec"]["model"],
-        "idle_pose": [round(float(x), 5) for x in list(o_cam) + euler_yxz_deg(B_cam)],
-        "weapon_camera": {"origin": f6(o_cam), "basis": [f6(B_cam[:, j]) for j in range(3)]},
-        "socket": {"origin": gd(gr.org), "basis": [f6(Bg[:, j]) for j in range(3)]},
+        "hand": res["side"],
+        "socket": {"origin": gd(v3(gr.org)), "basis": [f6(Bg[:, j]) for j in range(3)]},
         "bones": bones,
-        "pads": {c: [round(x, 5) for x in gd(hand.tip(c, res["fingers"][c], 0.69))] for c in P.CHAIN},
-        "arm": {b + s: {"rotation": P.to_godot_quat(sol["D"][b]), "origin": gd(sol["o"][b])} for b in ("upperarm", "lowerarm", "hand")},
-        "pole_camera": f6(sol["pole_cam"]), "shoulder_mid": f6(sol["mid"]),
+        "pads": {c: [round(x, 5) for x in gd(v3(hand.tip(c, res["fingers"][c], 0.69)))] for c in P.CHAIN},
+        "arm": {real(b + s): {"rotation": P.to_godot_quat(m3(sol["D"][b])), "origin": gd(v3(sol["o"][b]))} for b in ("upperarm", "lowerarm", "hand")},
+        "pole_camera": f6(v3(sol["pole_cam"])), "shoulder_mid": f6(sol["mid"]),
         "screen": {k: [round(float(x), 4) for x in project(v)[0]] for k, v in joints.items()},
         "measures": {"wrist_deg": {k: round(v, 1) for k, v in sol["wrist"].items()}, "penetration": res["pen"], "stretch": {k: v for k, v in res["stretch"].items() if k != "worst"}},
     }
@@ -758,7 +922,7 @@ def check(res: dict) -> list[str]:
     return out
 
 
-def replay(entry: dict, posed_godot: np.ndarray, rest_godot: np.ndarray) -> float:
+def replay(entry: dict, side: str, posed_godot: np.ndarray, rest_godot: np.ndarray) -> float:
     """Reads the exported numbers back the way the game does (bone global = Basis(rotation) x rest basis at the origin), on the shipped fp_arms.glb with its own rest and
     skin; returns the largest distance (metres, model) between that skin and the one that was solved."""
     raw = (ROOT / "assets/forged/fp_arms/fp_arms.glb").read_bytes()
@@ -793,14 +957,14 @@ def replay(entry: dict, posed_godot: np.ndarray, rest_godot: np.ndarray) -> floa
     new = {k: v.copy() for k, v in rest.items()}
     for b, d in entry["arm"].items():
         new[b][:3, :3], new[b][:3, 3] = quat(d["rotation"]) @ rest[b][:3, :3], d["origin"]
-    move = new["hand_r"] @ np.linalg.inv(rest["hand_r"])
-    new["palm_r"] = move @ rest["palm_r"]
+    move = new[f"hand_{side}"] @ np.linalg.inv(rest[f"hand_{side}"])
+    new[f"palm_{side}"] = move @ rest[f"palm_{side}"]
     for c in P.CHAIN:
         o = None
         for k in (1, 2, 3):
-            b = f"{c}_0{k}_r"
+            b = f"{c}_0{k}_{side}"
             D = move[:3, :3] @ quat(entry["bones"][b])
-            o = move[:3, :3] @ rest[b][:3, 3] + move[:3, 3] if o is None else o + prev @ (rest[b][:3, 3] - rest[f"{c}_0{k - 1}_r"][:3, 3])
+            o = move[:3, :3] @ rest[b][:3, 3] + move[:3, 3] if o is None else o + prev @ (rest[b][:3, 3] - rest[f"{c}_0{k - 1}_{side}"][:3, 3])
             new[b][:3, :3], new[b][:3, 3], prev = D @ rest[b][:3, :3], o, D
     prim = g["meshes"][0]["primitives"][0]["attributes"]
     sk = g["skins"][0]
@@ -818,47 +982,67 @@ def replay(entry: dict, posed_godot: np.ndarray, rest_godot: np.ndarray) -> floa
     return worst
 
 
-def make_hand(arm_o, obj) -> tuple[P.Hand, np.ndarray]:
-    hand = P.Hand(arm_o, obj, "r")
+def make_hands(arm_o, obj) -> dict[str, P.Hand]:
+    """The right hand as it is, and the left one seen in a mirror: a right hand by name and by shape (its own skin, weights and bones), so that one solver does both."""
+    from types import SimpleNamespace as NS
     obj.data.calc_loop_triangles()
-    hand.tris = np.array([tuple(t.vertices) for t in obj.data.loop_triangles])
-    return hand, hand.tris
+    tris = np.array([tuple(t.vertices) for t in obj.data.loop_triangles])
+    right = P.Hand(arm_o, obj, "r")
+    right.tris = tris
+    swap = lambda n: None if n is None else (n[:-2] + ("_l" if n.endswith("_r") else "_r") if n[-2:] in ("_l", "_r") else n)
+    S = np.diag([*MIRROR, 1.0])
+    bones = {b.name: NS(name=swap(b.name), matrix_local=S @ np.array(b.matrix_local) @ S, parent=None) for b in arm_o.data.bones}
+    for b in arm_o.data.bones:
+        bones[b.name].parent = bones[b.parent.name] if b.parent else None
+    verts = [NS(index=v.index, co=np.array(v.co) * MIRROR, groups=v.groups) for v in obj.data.vertices]
+    left = P.Hand(NS(data=NS(bones=list(bones.values()))), NS(data=NS(vertices=verts), vertex_groups=[NS(name=swap(g.name)) for g in obj.vertex_groups]), "r")
+    left.side = "l"
+    left.tris = tris[:, ::-1]
+    return {"r": right, "l": left}
 
 
 def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    keys = argv[argv.index("--weapon") + 1].split(",") if "--weapon" in argv else list(CARRIED)
     fa = lab.load_forge()
     arm_o, obj = lab.build_rig(fa)
-    hand, faces = make_hand(arm_o, obj)
+    hands = make_hands(arm_o, obj)
     out = Path(argv[argv.index("--render") + 1]) if "--render" in argv else None
     obj.hide_render = True
     if out is not None:
         out.mkdir(parents=True, exist_ok=True)
         render_setup()
     failed: list[str] = []
-    table = {"version": 1, "arms_scale": SCALE, "shoulder_mid": f6(SHOULDER_MID), "camera": {"world_fov_deg": WORLD_FOV_DEG, "vm_fov_deg": VM_FOV_DEG, "vm_ref_depth_m": VM_REF_DEPTH_M,
-             "vm_scale": VM_SCALE, "equivalent_fov_deg": round(math.degrees(2 * math.atan(CAM_TAN)), 4), "equivalent_back_m": round(CAM_BACK_M, 5)}, "weapons": {}}
-    for key, spec in CARRIED.items():
-        if "--weapon" in argv and argv[argv.index("--weapon") + 1] != key:
-            continue
+    old = json.loads(OUT_JSON.read_text(encoding="utf8"))["weapons"] if OUT_JSON.exists() else {}
+    done: dict[str, dict] = {}
+    for key in keys:
+        spec = CARRIED[key]
         print("CARRIED", key)
-        res = solve(hand, faces, key, spec)
-        res["weapon"].obj.hide_render = True
-        bad = check(res)
+        res = solve(hands, key, spec)
+        for o, *_n in res["weapon"].objs:
+            o.hide_render = True
+        bad = [f"{h['side']}: {b}" for h in res["hands"] for b in check(h)]
+        entry = to_json(res)
+        for h, e in zip(res["hands"], (entry, entry.get("second"))):
+            m, u = h["mask"], MIRROR if h["side"] == "l" else 1.0
+            e["measures"]["replay_error_mm"] = round(replay(e, h["side"], (h["posed"] * u @ P.BLENDER_TO_GODOT.T)[m], (h["hand"].V0 * u @ P.BLENDER_TO_GODOT.T)[m]) * 1000.0 * SCALE, 3)
+            print("  replay on fp_arms.glb: largest error", e["measures"]["replay_error_mm"], "mm")
+            print("  screen:", e["screen"])
+        print("  idle_pose", entry["idle_pose"])
+        if key in APPROVED and entry != old.get(key):
+            bad.append("this pose is approved: its numbers must not change")
         print("CHECK", key, "PASS" if not bad else "FAIL " + "; ".join(bad))
-        entry = to_json(hand, res)
-        m = res["mask"]
-        entry["measures"]["replay_error_mm"] = round(replay(entry, (res["posed"] @ P.BLENDER_TO_GODOT.T)[m], (hand.V0 @ P.BLENDER_TO_GODOT.T)[m]) * 1000.0 * SCALE, 3)
-        print("  replay on fp_arms.glb: largest error", entry["measures"]["replay_error_mm"], "mm; idle_pose", entry["idle_pose"])
-        print("  screen:", entry["screen"])
-        table["weapons"][key] = entry
+        done[key] = entry
         failed += bad
         if out is not None:
             render_all(res, obj, out)
     if "--write" in argv:
-        assert not failed and len(table["weapons"]) == len(CARRIED), failed or "run it for every weapon to write the table"
+        assert not failed, failed
+        table = {"version": 2, "arms_scale": SCALE, "shoulder_mid": f6(SHOULDER_MID), "camera": {"world_fov_deg": WORLD_FOV_DEG, "vm_fov_deg": VM_FOV_DEG,
+                 "vm_ref_depth_m": VM_REF_DEPTH_M, "vm_scale": VM_SCALE, "equivalent_fov_deg": round(math.degrees(2 * math.atan(CAM_TAN)), 4), "equivalent_back_m": round(CAM_BACK_M, 5)},
+                 "weapons": {k: done.get(k, old.get(k)) for k in CARRIED if k in done or k in old}}
         OUT_JSON.write_text(json.dumps(table, indent=1) + "\n", encoding="utf8", newline="\n")
-        print("written", OUT_JSON.relative_to(ROOT).as_posix())
+        print("written", OUT_JSON.relative_to(ROOT).as_posix(), "with", ", ".join(done))
 
 
 if __name__ == "__main__":
