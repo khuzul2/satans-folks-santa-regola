@@ -98,7 +98,9 @@ func _look(from: Vector3, target: Vector3, fov: float) -> void:
 func _run_shots() -> void:
 	var here: Vector3 = _p.global_position
 	var front: Vector3 = here + Vector3(0.0, 0.0, -1.5)
-	var groups: PackedStringArray = arg("groups", "swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,sever").split(",")
+	var groups: PackedStringArray = arg("groups", "hands,swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,indoor,sever").split(",")
+	if groups.has("hands"):
+		await _hands()
 	if groups.has("swatches"):
 		await _swatches(front)
 	if groups.has("wounds"):
@@ -118,6 +120,8 @@ func _run_shots() -> void:
 		await _sun_wound(here, front)
 	if groups.has("creatures") and hour > 18.0:
 		await _creatures(here)
+	if groups.has("indoor"):
+		await _indoor(here)
 	if groups.has("sever"):
 		await _sever(here, front)   # last: the limbs stay on the ground
 
@@ -180,6 +184,44 @@ func _enemies(here: Vector3) -> void:
 		await _enemy_line(here, dist)
 
 
+## The player's own hands with nobody in view, dry and in the rain.
+func _hands() -> void:
+	_p.camera.make_current()
+	await save_shot("58_hands_dry")
+	light.set_wetness(1.0)
+	await save_shot("58_hands_wet")
+	light.set_wetness(0.0)
+
+
+## A watchman under a roof by lantern, in the rain (being wet indoors is how the weather global works).
+func _indoor(here: Vector3) -> void:
+	var at: Vector3 = here + Vector3(0.0, 0.0, -2.4)
+	var hut: Node3D = Node3D.new()
+	world_root.add_child(hut)
+	hut.global_position = here
+	var plaster: StandardMaterial3D = StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.3, 0.27, 0.23)
+	plaster.roughness = 0.95
+	# back wall, two sides and a roof, open towards the player
+	for part: Array in [[Vector3(0.0, 1.3, -3.6), Vector3(3.6, 2.6, 0.2)], [Vector3(-1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)],
+			[Vector3(1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)], [Vector3(0.0, 2.7, -1.6), Vector3(3.8, 0.2, 4.4)]]:
+		var wall: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		box.size = part[1]
+		wall.mesh = box
+		wall.material_override = plaster
+		wall.position = part[0]
+		hut.add_child(wall)
+	var v: CombatActor = await _actor(YardFights.WATCHMAN, at, here)
+	_p.camera.make_current()
+	await save_shot("80_indoor_dry")
+	light.set_wetness(1.0)
+	await save_shot("80_indoor_wet")
+	light.set_wetness(0.0)
+	v.free()
+	hut.free()
+
+
 ## Villager, watchman and brigand in a row, dry and then in the rain.
 func _enemy_line(here: Vector3, dist: float) -> void:
 	var ids: Array[StringName] = [YardFights.VILLAGER, YardFights.WATCHMAN, &"en_brigand"]
@@ -231,6 +273,9 @@ func _creatures(here: Vector3) -> void:
 	var demon: CombatActor = await _actor(&"en_demon", here + Vector3(0.9, 0.0, -3.2), here)
 	_p.camera.make_current()
 	await save_shot("45_creatures")
+	light.set_wetness(1.0)
+	await save_shot("45_creatures_wet")
+	light.set_wetness(0.0)
 	wolf.free()
 	demon.free()
 
@@ -255,6 +300,9 @@ func _sever(here: Vector3, front: Vector3) -> void:
 	var shoulder: Vector3 = v.global_position + Vector3(0.18, 1.4, 0.0)
 	_look(shoulder + Vector3(0.75, 0.1, 0.3), shoulder, 40.0)
 	await save_shot("71_stump")
+	light.set_wetness(1.0)
+	await save_shot("71_stump_wet")
+	light.set_wetness(0.0)
 
 
 func _pools(here: Vector3) -> void:

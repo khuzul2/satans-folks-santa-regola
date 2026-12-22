@@ -153,7 +153,8 @@ void fragment() {
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	albedo *= mix(1.0, wet_albedo, wet);
-	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov);
+	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
+	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 	// the film shines under direct lights only: put in SPECULAR too it mirrors the day sky and turns figures grey
 	float light_spec = mix(spec, max(spec, wet_film_specular), film);

@@ -265,6 +265,15 @@ func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void
 
 
 ## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
+func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
+	var from: int = code.find("float film = ")
+	assert_true(from >= 0, "master_skin has the rain film")
+	var film: String = code.substr(from, code.find(";", from) - from)
+	assert_true(film.contains("(1.0 - blood_cov)"), "no water film on a stain: %s" % film)
+	assert_true(film.contains("vm_params.x <= 0.0"), "no water film on the first-person hands: %s" % film)
+
+
 func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
 	assert_true(code.contains("float light_spec = mix(spec, max(spec, wet_film_specular), film);") and code.contains("v_specular = light_spec;"),
