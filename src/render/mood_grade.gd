@@ -73,8 +73,10 @@ static func _grey(c: Color, t: MoodTuning) -> float:
 
 
 static func _toned(c: Color, grey: float, amount: float, night: float, t: MoodTuning) -> Color:
-	var g: float = grey * lerpf(t.grey_gain_day, t.grey_gain_night, night)
-	var tint: Color = t.tint_day.lerp(t.tint_night, night)
+	# pale things (a linen coif, the white of an eye) must not light up in the blue night
+	var pale: float = smoothstep(t.night_pale.x, t.night_pale.y, grey) * night
+	var g: float = grey * lerpf(lerpf(t.grey_gain_day, t.grey_gain_night, night), t.night_pale_gain, pale)
+	var tint: Color = t.tint_day.lerp(t.tint_night, night).lerp(t.tint_day, pale * t.night_pale_untint)
 	return c.lerp(Color(minf(g * tint.r, 1.0), minf(g * tint.g, 1.0), minf(g * tint.b, 1.0)), amount)
 
 

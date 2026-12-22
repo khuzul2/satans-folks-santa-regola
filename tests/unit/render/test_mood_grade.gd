@@ -75,6 +75,14 @@ func test_blood_as_seen_stays_red() -> void:
 		assert_true(out.r - maxf(out.g, out.b) > was * 0.3, "%s stays red: %s from %s" % [name, out.to_html(false), c.to_html(false)])
 
 
+## The pale coif and the whites of the eyes must not be lit up by the blue night.
+func test_pale_cloth_is_not_lifted_or_blue_at_night() -> void:
+	for c: Color in [Color(0.45, 0.46, 0.48), Color(0.62, 0.63, 0.66), Color(0.75, 0.74, 0.72)]:
+		var out: Color = _through(c, true)
+		assert_true(out.get_luminance() <= c.get_luminance(), "%s is not lifted: %.3f" % [c.to_html(false), out.get_luminance()])
+		assert_true(out.b - out.r < 0.07, "%s is hardly blue: %s" % [c.to_html(false), out.to_html(false)])
+
+
 func test_grey_is_almost_blind_to_red() -> void:
 	var t: MoodTuning = _t()
 	var red: Color = MoodGrade.grade(Color(0.6, 0.3, 0.3), 0.0, t)

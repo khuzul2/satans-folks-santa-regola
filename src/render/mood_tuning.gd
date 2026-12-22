@@ -13,6 +13,9 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 @export var grey_gain_day: float = 1.0
 @export var grey_gain_night: float = 1.15          # makes up what the dark corners take at night; the night stays darker than before
 ## Blood red: hue in degrees (wraps through 0), saturation and value fading in between the two numbers.
+@export var night_pale: Vector2 = Vector2(0.16, 0.42)     # greys from here up count as pale at night ...
+@export var night_pale_gain: float = 0.82                 # ... take this gain instead of the night one ...
+@export var night_pale_untint: float = 0.8                # ... and lose this share of the blue
 @export var dark_value: Vector2 = Vector2(0.10, 0.32)     # below the first value nothing outside the masks keeps any colour
 @export var red_hue_from: float = 340.0
 @export var red_hue_to: float = 6.0                 # with the soft edge 10; brown beams and brick start at 12, the blood materials lean to the cold side
