@@ -225,10 +225,10 @@ func test_stain_at_on_a_world_material_only_takes_the_amount() -> void:
 	assert_eq(_fx.splat_count(mi), 0)
 
 
-## Default of a `uniform vec3 name ... = vec3(r, g, b)` line in blood.gdshaderinc, as a linear colour.
-func _inc_color(key: String) -> Color:
+## Default of a `uniform vec3 name ... = vec3(r, g, b)` line in a shader source (the sRGB values as written).
+func _inc_color(key: String, path: String = "res://shaders/inc/blood.gdshaderinc") -> Color:
 	var re: RegEx = RegEx.create_from_string("uniform vec3 " + key + " [^=]*= vec3\\(([^)]*)\\)")
-	var m: RegExMatch = re.search(FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc"))
+	var m: RegExMatch = re.search(FileAccess.get_file_as_string(path))
 	assert_not_null(m, key)
 	if m == null:
 		return Color.BLACK
@@ -244,6 +244,55 @@ func test_dried_blood_is_maroon_brown_not_grey() -> void:
 		assert_true(luma > 0.05 and luma < 0.16, "%s not black, not light: %f" % [key, luma])
 	var wet: Color = _inc_color("blood_wet_color")
 	assert_true(wet.r > wet.g * 6.0 and wet.r > 0.4, "fresh blood is arterial red (#8E0F14)")
+
+
+## VIS-4: cloth and skin have their own soak colours (the arterial red above is for blades).
+func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
+	var soak: Color = _inc_color("blood_soak_color")
+	assert_true(soak.r < _inc_color("blood_wet_color").r and soak.g < 0.03, "wet in cloth is dark: %s" % soak)
+	for key: String in ["blood_soak_dry_color", "blood_soak_dry_thin_color"]:
+		var c: Color = _inc_color(key)
+		assert_true(c.r > c.g * 1.5 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])   # brown, so more green than on a blade
+
+
+func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	var body: String = code.get_slice("float blood_apply_splats(", 1).get_slice("float blood_zone_k(", 0)
+	for key: String in ["blood_soak_color", "blood_soak_dry_color", "blood_soak_dry_thin_color", "blood_soak_specular_wet"]:
+		assert_true(body.contains(key), "splats use " + key)
+	assert_false(body.contains("blood_wet_color"), "the blade colour is not the cloth colour")
+	assert_true(body.contains("col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd)"), "clamped under the cloth")
+
+
+func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
+	var from: int = code.find("float film = ")
+	assert_true(from >= 0, "master_skin has the rain film")
+	var film: String = code.substr(from, code.find(";", from) - from)
+	assert_true(film.contains("(1.0 - blood_cov)"), "no water film on a stain: %s" % film)
+	assert_true(film.contains("vm_params.x <= 0.0"), "no water film on the first-person hands: %s" % film)
+	assert_true(code.contains("vec2 at = UV * FILM_M_PER_UV") and code.contains("nz_fbm2(at + 7.1)"),
+			"the rain patches are bound to the surface (VERTEX is skinned: noise from it slides)")
+
+
+## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
+func test_skin_lamp_specular_uses_the_material_specular() -> void:
+	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
+	assert_true(code.contains("v_specular = spec;"), "fragment hands light() its own specular")
+	assert_true(code.contains("mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
+	# only the rain film depends on the light type: with no film every light gets the material's own specular
+	assert_true(code.contains("float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);"),
+			"the film is added on top of the material's specular")
+	assert_true(code.contains("float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);"), "lamps get a share of the film")
+	assert_false(code.contains("SPECULAR_AMOUNT * 0.5"), "no factor on the material's specular")
+
+
+## Temporary, until the hands work sets the glove colours: first-person surfaces keep the old direct specular, except on blood.
+func test_first_person_keeps_the_old_specular_except_on_blood() -> void:
+	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
+	assert_true(code.contains("uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;"), "the old value, by name")
+	assert_true(code.contains("v_old_specular = float(vm_params.x > 0.0) * (1.0 - blood_cov);"), "first-person only, and not on a stain")
+	assert_true(code.contains("mix(light_spec, viewmodel_old_specular, v_old_specular)"), "light() uses it")
 
 
 func test_beaks_and_eyes_opt_out_of_blood() -> void:
@@ -374,10 +423,7 @@ func test_pool_rides_over_a_kerb_at_its_rim_instead_of_being_cut() -> void:
 
 func test_pool_colour_is_dark_wet_crimson_not_flat_red() -> void:
 	var sh: Shader = load("res://shaders/blood_decal.gdshader") as Shader
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = sh
-	var raw: Variant = mat.get_shader_parameter(&"blood_wet_color")
-	var wet: Color = Color(0.19, 0.016, 0.027) if raw == null else raw
+	var wet: Color = _inc_color("blood_wet_color", "res://shaders/blood_decal.gdshader")   # the source: headless has no defaults
 	assert_true(wet.r < 0.25 and wet.g < 0.03, "wet blood is dark: %s" % wet)
 	assert_true(sh.code.contains("NORMAL_MAP"), "uneven, so the lantern glints break up")
 

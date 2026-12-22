@@ -31,8 +31,8 @@ static func build(actor_id: StringName, faction: Enums.Faction, atk: AttackDef, 
 
 
 ## Resolves and lands `info` on `target` (a Player, a CombatActor, a TrainingPost: anything with apply_hit). Returns the HitResult, or null when there was no receiver.
-static var _last_stagger_s: Dictionary = {}          # ...and of the last stagger it caused (no stun-lock: a stagger is followed by a free second)
-static var _last_fodder_landed_s: Dictionary = {}   # target instance id -> simulated second of the last fodder blow that wounded it
+static var _last_stagger: Dictionary[int, int] = {}  # ...and of the last stagger it caused (no stun-lock: a stagger is followed by a free second)
+static var _last_fodder_landed: Dictionary[int, int] = {}   # target instance id -> physics tick of the last fodder blow that wounded it
 
 
 ## `crowd`: the blow is a blow of a night ambush (8.8). One that lands within pressure_window_s of another fodder blow does not wound: it
@@ -57,19 +57,20 @@ static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTun
 
 static func _press(target: Node, result: HitResult) -> void:
 	var tuning: AmbushTuning = AmbushTuning.load_default()
-	var now_s: float = float(Engine.get_physics_frames()) * Engine.time_scale / float(Engine.physics_ticks_per_second)
+	var now: int = SimTicks.now()
 	var id: int = target.get_instance_id()
-	var last: float = _last_fodder_landed_s[id] if _last_fodder_landed_s.has(id) else -999.0
-	if (now_s - last >= tuning.pressure_window_s or now_s < last) and Game.state.player.wound_points < tuning.wave_wound_cap:
-		_last_fodder_landed_s[id] = now_s
+	var landed: int = _last_fodder_landed[id] if _last_fodder_landed.has(id) else SimTicks.NEVER
+	if SimTicks.passed(landed, tuning.pressure_window_s) \
+			and Game.state.player.wound_points < tuning.wave_wound_cap:
+		_last_fodder_landed[id] = now
 		return
 	result.severity = 0
 	result.killed = false
 	if result.outcome != Enums.HitOutcome.HIT:
 		return                          # a guard that broke under it: no wound either, the guard break is the price
-	var last_stagger: float = _last_stagger_s[id] if _last_stagger_s.has(id) else -999.0
-	if now_s - last_stagger >= tuning.pressure_stagger_s + tuning.pressure_stagger_free_s or now_s < last_stagger:
-		_last_stagger_s[id] = now_s
+	var staggered: int = _last_stagger[id] if _last_stagger.has(id) else SimTicks.NEVER
+	if SimTicks.passed(staggered, tuning.pressure_stagger_s + tuning.pressure_stagger_free_s):
+		_last_stagger[id] = now
 		result.reaction = Enums.Reaction.STAGGER
 		result.stagger_s = tuning.pressure_stagger_s
 	if target.has_method(&"spend_stamina"):

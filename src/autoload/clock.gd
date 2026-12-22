@@ -13,6 +13,10 @@ const WEATHER_STREAM: StringName = &"weather"
 
 var tuning: ClockTuning = load(TUNING_PATH) as ClockTuning
 
+## Physics ticks of play since the process started. It stops while the tree is paused (this node is pausable) and runs on through a held
+## world clock: the gaps and windows of a fight are counted in it (SimTicks).
+var sim_ticks: int = 0
+
 var _dialogue: bool = false
 var _holds: Dictionary[StringName, bool] = {}
 var _abs_s: float = 0.0              # world seconds since 05:00 of day 0
@@ -29,6 +33,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta)
+
+
+func _physics_process(_delta: float) -> void:
+	sim_ticks += 1
 
 
 ## New run: the opening clock from clock.tres, no holds, no dialogue. Called by Game.new_game.

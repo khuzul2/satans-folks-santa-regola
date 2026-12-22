@@ -6,9 +6,14 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.19, 0.016, 0.027);   // wet: dark crimson near #4A0C0F once lit, never a flat orange-red; glossy
+uniform vec3 blood_wet_color : source_color = vec3(0.150, 0.010, 0.011);  // wet: dark blood red, as much blue as green or the day sky turns it purple
 uniform vec3 blood_dry_color : source_color = vec3(0.17, 0.052, 0.047);   // dried: #3D1412 pushed darker and flat
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
+// a damp sheen, not a mirror: glossier, the day sky reflected in the pool paints it purple
+uniform float wet_roughness : hint_range(0.0, 1.0) = 0.3;
+uniform float wet_specular : hint_range(0.0, 1.0) = 0.3;
+uniform float dry_roughness : hint_range(0.0, 1.0) = 0.95;
+uniform float dry_specular : hint_range(0.0, 1.0) = 0.08;
 
 varying vec4 v_data;
 
@@ -79,8 +84,8 @@ void fragment() {
 	col *= mix(1.0, 0.55, smoothstep(0.35, 0.9, body) * (1.0 - dry) * (1.0 - smoothstep(0.0, 0.4, r)));  // thick middle
 	ALBEDO = col;
 	ALPHA = clamp(alpha * mix(0.94, 0.88, dry), 0.0, 1.0);
-	ROUGHNESS = mix(0.2, 0.95, smoothstep(0.0, 0.5, dry));
-	SPECULAR = mix(0.7, 0.08, smoothstep(0.0, 0.5, dry));
+	ROUGHNESS = mix(wet_roughness, dry_roughness, smoothstep(0.0, 0.5, dry));
+	SPECULAR = mix(wet_specular, dry_specular, smoothstep(0.0, 0.5, dry));
 	// a slightly uneven surface so a lantern glint breaks up across the pool instead of a flat sheet
 	vec2 wp = p * 7.0 + seed * 13.0;
 	float h0 = nz_fbm2(wp);
