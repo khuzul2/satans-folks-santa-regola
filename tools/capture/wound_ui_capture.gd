@@ -4,8 +4,8 @@ extends CaptureRunner
 ##   python tools/gd.py capture wound_ui_capture --out <dir> --size=1920x1080   (and 1280x720 for the readability check)
 
 const HUD: String = "res://scenes/ui/hud.tscn"
-const HOURS: Array[float] = [23.0]
-const HOUR_NAMES: Array[String] = ["night"]
+const HOURS: Array[float] = [12.0, 23.0]
+const HOUR_NAMES: Array[String] = ["day", "night"]
 const SETTLE_S: float = 1.1
 
 var _hud: CanvasLayer
@@ -54,24 +54,37 @@ func _bar(points: int, blood: float, bandages: int, hint: String, tag: String) -
 	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
 	if not is_equal_approx(wound.blood, blood):
 		fail("the blood bar shows %.2f, not %.2f" % [wound.blood, blood])
+	await get_tree().create_timer(maxf(WoundIndicator.VIGNETTE_S * 1.4 - SETTLE_S, 0.0)).timeout    # the hit flash is over
 	await save_shot(tag)
 
 
 func _run_shots() -> void:
-	apply_hour(23.0)
 	Clock.hold(&"wound_ui_capture", true)
-	await _settle()
 	var tiers: Array = [[0, 0.55, "unhurt"], [2, 0.6, "glancing"], [4, 0.5, "minor"], [6, 0.6, "major"], [8, 0.5, "grievous"]]
-	for t: Array in tiers:
-		var points: int = t[0]
-		var blood: float = t[1]
-		var tag: String = t[2]
-		Game.state.player.bleed_out_left_s = 31.0
-		Bus.bandage_progress.emit(0.0)
-		await _bar(points, blood, 3, "", "%s_ready" % tag)
-		Bus.bandage_progress.emit(0.5)
+	for h: int in range(HOURS.size()):
+		apply_hour(HOURS[h])
 		await _settle()
-		await save_shot("%s_bandaging" % tag)
-		Bus.bandage_progress.emit(0.0)
-		await _bar(points, blood, 0, "BANDAGE_NONE", "%s_no_bandages" % tag)
+		for t: Array in tiers:
+			var points: int = t[0]
+			var blood: float = t[1]
+			var tag: String = "%s_%s" % [t[2], HOUR_NAMES[h]]
+			Game.state.player.bleed_out_left_s = 31.0
+			Bus.bandage_progress.emit(0.0)
+			await _bar(points, blood, 3, "", "%s_ready" % tag)
+			Bus.bandage_progress.emit(0.5)
+			await _settle()
+			await save_shot("%s_bandaging" % tag)
+			Bus.bandage_progress.emit(0.0)
+			await _bar(points, blood, 0, "BANDAGE_NONE", "%s_no_bandages" % tag)
+		Game.state.player.bandage_used_tonight = true
+		await _bar(8, 0.5, 2, "", "grievous_%s_used_tonight" % HOUR_NAMES[h])
+		Game.state.player.bandage_used_tonight = false
+		await _bar(8, 0.5, 3, "", "grievous_%s_before_cede" % HOUR_NAMES[h])
+		Bus.cede_offered.emit(Enums.Sin.IRE, false)
+		await _settle()
+		await save_shot("cede_%s" % HOUR_NAMES[h])
+		Bus.cede_offered.emit(Enums.Sin.IRE, true)
+		await _settle()
+		await save_shot("cede_brink_%s" % HOUR_NAMES[h])
+		Bus.cede_withdrawn.emit()
 	Clock.hold(&"wound_ui_capture", false)
