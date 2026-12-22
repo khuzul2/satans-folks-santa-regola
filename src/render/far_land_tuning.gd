@@ -1,7 +1,7 @@
 class_name FarLandTuning
 extends Resource
-## Numbers of the far hills (content/light/far_land_tuning.tres): where the far trees stand, how the far ground is
-## fogged, and how bright the fog may be against the sky.
+## Numbers of the far hills (content/light/far_land_tuning.tres): where the far trees stand, how the far hills are
+## fogged, and how bright they may be against the sky.
 
 @export_group("Trees on the slice")
 @export var slice_step: float = 6.5                  # hash grid spacing, metres
@@ -33,5 +33,5 @@ extends Resource
 @export var day_sky_hi: float = 0.20
 @export var clear_end_lo: float = 230.0              # depth fog end distance: below this it is thick weather or dusk,
 @export var clear_end_hi: float = 440.0              # and the plain fog stays
-@export var sky_elevation_mix: float = 0.6           # the sky behind a ridge: 0 = horizon colour, 1 = top colour
-@export var fog_sky_gain: float = 0.92               # by day a fogged hill is at most this bright against that sky
+@export var sky_elevation_mix: float = 0.6           # for the day/night test: 0 = sky horizon colour, 1 = top colour
+@export var fog_sky_gain: float = 0.92               # the fog on a far hill is at most this bright against the sky

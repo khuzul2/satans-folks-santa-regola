@@ -24,11 +24,12 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
-	ALBEDO = t.rgb * tint * shade;
+	vec3 albedo = t.rgb * tint * shade;
+	EMISSION = far_fog(length(VERTEX), (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, albedo);
+	ALBEDO = albedo;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 1.0;
 	// One soft light for both cards: their true normals would make one dark and one bright.
 	NORMAL = normalize(mat3(VIEW_MATRIX) * vec3(0.0, 1.0, 0.0) * 0.8 + vec3(0.0, 0.0, 0.4));
-	FOG = far_fog(length(VERTEX));
 }

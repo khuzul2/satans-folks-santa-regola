@@ -57,7 +57,10 @@ func sync() -> void:
 		return
 	var env: Environment = controller.environment
 	var fog: Color = env.fog_light_color.srgb_to_linear() * env.fog_light_energy
-	var sky: float = controller.sky_luminance(_tuning.sky_elevation_mix)
+	var material: ProceduralSkyMaterial = controller.sky_material
+	var horizon: Color = material.sky_horizon_color.srgb_to_linear() * material.sky_energy_multiplier
+	var top: Color = material.sky_top_color.srgb_to_linear() * material.sky_energy_multiplier
+	var sky: float = horizon.lerp(top, _tuning.sky_elevation_mix).get_luminance()
 	var day: float = day_weight(sky, env.fog_depth_end, _tuning)
 	for mat: ShaderMaterial in _materials:
 		mat.set_shader_parameter(&"far_fog_color", Vector3(fog.r, fog.g, fog.b))
@@ -68,3 +71,8 @@ func sync() -> void:
 		mat.set_shader_parameter(&"far_day", day)
 		mat.set_shader_parameter(&"far_ridge_fog", Vector2(_tuning.ridge_fog_near, _tuning.ridge_fog_far))
 		mat.set_shader_parameter(&"far_ridge_m", Vector2(_tuning.ridge_near_m, _tuning.ridge_far_m))
+		mat.set_shader_parameter(&"far_sky_horizon", Vector3(horizon.r, horizon.g, horizon.b))
+		mat.set_shader_parameter(&"far_sky_top", Vector3(top.r, top.g, top.b))
+		mat.set_shader_parameter(&"far_sky_curve", material.sky_curve)
+		mat.set_shader_parameter(&"far_sky_affect", env.fog_sky_affect)
+		mat.set_shader_parameter(&"far_sky_gain", _tuning.fog_sky_gain)

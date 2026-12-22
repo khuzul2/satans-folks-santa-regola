@@ -77,8 +77,9 @@ void fragment() {
 	float snow = smoothstep(0.42, 0.56, vmask.g + (n_mid - 0.5) * 0.45 + (n_fine - 0.5) * 0.15 + (wn.y - 0.6) * 0.25);
 	col = mix(col, snow_col * (0.85 + 0.3 * n_fine), snow * (1.0 - forest));
 	float dist = length(VERTEX);
-	ALBEDO = mix(col, haze_col, haze_amount * far_day * smoothstep(far_ridge_m.x, far_ridge_m.y, dist));
-	FOG = far_fog(dist);
+	vec3 albedo = mix(col, haze_col, haze_amount * far_day * smoothstep(far_ridge_m.x, far_ridge_m.y, dist));
+	EMISSION = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, albedo);
+	ALBEDO = albedo;
 	ROUGHNESS = 1.0;
 	// Rough, rocky shading instead of smooth slabs.
 	float e = 6.0;

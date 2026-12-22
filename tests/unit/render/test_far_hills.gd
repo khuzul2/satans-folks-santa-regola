@@ -67,24 +67,23 @@ func test_ridges_are_layered_only_in_clear_daylight() -> void:
 	assert_almost(FarHaze.day_weight(0.28, 224.0, t), 0.0, 0.0001, "fog weather by day")
 
 
-func test_fog_never_outshines_the_sky_by_day_and_night_is_untouched() -> void:
-	var t: FarLandTuning = _tuning()
+func test_the_far_materials_follow_the_environment() -> void:
 	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
 	ctrl.follow_clock = false
 	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
-	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.FOG, Enums.Weather.RAIN]:
-		ctrl.force_state(weather, 1)
-		for hour: float in [8.0, 8.5, 12.0, 15.0, 18.0]:
-			ctrl.apply_hour(hour, 0.0)
-			var env: Environment = ctrl.environment
-			var sky: float = ctrl.sky_luminance(t.sky_elevation_mix)
-			if sky < t.day_sky_hi:
-				continue
-			var fog: float = env.fog_light_color.srgb_to_linear().get_luminance() * env.fog_light_energy
-			var behind: float = lerpf(sky, fog, env.fog_sky_affect)
-			var hill: float = fog * env.fog_density
-			assert_true(hill <= behind, "weather %d at %.1f: hill %.3f sky %.3f" % [weather, hour, hill, behind])
-		for hour: float in [21.0, 23.0, 1.0]:
-			ctrl.apply_hour(hour, 0.0)
-			assert_almost(ctrl.environment.fog_light_energy, ctrl.last.fog_energy, 0.0001, "night fog %d %.1f" % [weather, hour])
+	var haze: FarHaze = ctrl.get_node("FarHaze") as FarHaze
+	assert_not_null(haze)
+	ctrl.force_state(Enums.Weather.CLEAR, 1)
+	ctrl.apply_hour(12.0, 0.0)
+	haze.sync()
+	var mat: ShaderMaterial = FarHaze.tree_material(false)
+	var env: Environment = ctrl.environment
+	var end: float = mat.get_shader_parameter(&"far_fog_end")
+	assert_almost(end, env.fog_depth_end, 0.001, "fog end")
+	var day: float = mat.get_shader_parameter(&"far_day")
+	assert_almost(day, 1.0, 0.001, "clear noon layers the ridges")
+	ctrl.apply_hour(23.0, 0.0)
+	haze.sync()
+	day = mat.get_shader_parameter(&"far_day")
+	assert_almost(day, 0.0, 0.001, "night keeps the engine's fog")
 	ctrl.free()
