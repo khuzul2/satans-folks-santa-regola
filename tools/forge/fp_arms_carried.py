@@ -521,7 +521,7 @@ def solve_arm(arm: Arm, gr: Grip, spec: dict, held: tuple[np.ndarray, np.ndarray
     U = unit(E - S)
     # bones: the upper arm and forearm keep their hinge in the plane of the arm (FpArms.aim_frame), the forearm takes a share of the hand's roll
     hinge = unit(np.cross(F, U))                                                      # TwoBoneIk.plane_normal: (shoulder to wrist) x (towards the elbow)
-    ru, rl = unit(arm.o["lowerarm"] - S), unit(arm.o["hand"] - arm.o["lowerarm"])
+    ru, rl = unit(arm.o["lowerarm"] - arm.o["upperarm"]), unit(arm.o["hand"] - arm.o["lowerarm"])
     down = np.array([0.0, 0.0, -1.0])
     Du = np.stack([U, np.cross(hinge, U), hinge], axis=1) @ frame_of(ru, down).T
     Dl = np.stack([F, np.cross(hinge, F), hinge], axis=1) @ frame_of(rl, down).T
