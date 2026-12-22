@@ -367,6 +367,21 @@ static func fog_match_weight(hour_value: float, t: LightTuning) -> float:
 	return _smooth(minf(up, down))
 
 
+## 0-1: how much the dark-hours fog values apply at `hour_value` (a window that runs over midnight).
+static func fog_dark_weight(hour_value: float, t: LightTuning) -> float:
+	var r: float = maxf(t.fog_dark_ramp_h, 0.01)
+	var h: float = wrapf(hour_value - t.fog_dark_hour_in, 0.0, 24.0)
+	var span: float = wrapf(t.fog_dark_hour_out - t.fog_dark_hour_in, 0.0, 24.0)
+	return _smooth(clampf(minf(h, span - h) / r, 0.0, 1.0))
+
+
+## 0-1: how much of the fog weather is shown now (follows the weather cross-fade).
+func fog_weather_weight() -> float:
+	var from_w: float = 1.0 if _weather_from == Enums.Weather.FOG else 0.0
+	var to_w: float = 1.0 if _weather_to == Enums.Weather.FOG else 0.0
+	return lerpf(from_w, to_w, _smooth(_weather_t))
+
+
 func _write_environment(eff: LightKey) -> void:
 	var env: Environment = environment
 	sky_material.sky_top_color = eff.sky_top_color
@@ -381,7 +396,12 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
-	var match_w: float = fog_match_weight(_hour, tuning)
+	var dawn_w: float = fog_match_weight(_hour, tuning)
+	var fog_w: float = fog_weather_weight()
+	var dark_w: float = fog_dark_weight(_hour, tuning)
+	# Fog weather: the air thins early in the dawn ramp and the colour follows late, so no hour of the ramp is pale.
+	var vol_w: float = lerpf(dawn_w, minf(dawn_w * tuning.fog_dawn_volumetric_lead, 1.0), fog_w)
+	var match_w: float = lerpf(dawn_w, pow(dawn_w, tuning.fog_dawn_match_power), fog_w)
 	if match_w > 0.0 and fog_e > 0.0001:
 		# Far fog (the backdrop ring is fully fogged) follows the sky just above the ridges at dawn, so the ridges
 		# read as distant mountains slightly darker than the sky instead of a flat lid.
@@ -393,7 +413,7 @@ func _write_environment(eff: LightKey) -> void:
 		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0)
 	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
 	env.fog_light_color = fog_c
-	env.fog_light_energy = fog_e
+	env.fog_light_energy = fog_e * lerpf(1.0, tuning.fog_night_energy_mul, fog_w * dark_w * (1.0 - match_w))
 	# Depth fog (not the exponential wall): the key's visibility is where the fog is about half; it is complete
 	# at visibility * fog_end_mult. eff.fog_density stays 4 / visibility for the tools that probe it.
 	env.fog_depth_begin = eff.visibility * tuning.fog_begin_frac
@@ -401,7 +421,10 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_depth_curve = tuning.fog_curve
 	env.fog_density = tuning.fog_max
 	env.volumetric_fog_enabled = fog_on
-	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale
+	var vol_mul: float = lerpf(lerpf(1.0, tuning.fog_night_volumetric_mul, dark_w), tuning.fog_dawn_volumetric_mul, vol_w)
+	var vol_sky: float = lerpf(lerpf(1.0, tuning.fog_night_volumetric_sky, dark_w), tuning.fog_dawn_volumetric_sky, vol_w)
+	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale * lerpf(1.0, vol_mul, fog_w)
+	env.volumetric_fog_sky_affect = lerpf(1.0, vol_sky, fog_w)
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject

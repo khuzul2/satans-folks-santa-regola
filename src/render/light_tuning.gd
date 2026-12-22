@@ -36,6 +36,18 @@ extends Resource
 @export var fog_match_gain: float = 0.77              # < 1: the ridges sit a little darker than the sky behind them
 @export var fog_match_sky_affect: float = 0.85       # inside the window the sky also takes the fog, so the ridges melt into it
 @export var fog_aerial_perspective: float = 0.0
+# Fog weather only (scaled by the weather cross-fade): in the dark hours the unlit volumetric fog blackened the sky more
+# than what stood before it, so far roofs and trees showed pale against it. Clear weather is not touched by any of these.
+@export var fog_dark_hour_in: float = 19.5            # the night values come in from this hour, over fog_dark_ramp_h ...
+@export var fog_dark_hour_out: float = 9.5            # ... and are gone by this hour the next morning
+@export var fog_dark_ramp_h: float = 1.5
+@export var fog_dawn_volumetric_sky: float = 0.25     # inside the dawn window the volumetric fog covers the sky only this much
+@export var fog_dawn_volumetric_mul: float = 0.08     # and it is this much thinner: the depth fog carries the thickness
+@export var fog_dawn_volumetric_lead: float = 2.0     # the thinning is complete this many times sooner than the dawn window's ramp ...
+@export var fog_dawn_match_power: float = 2.0         # ... and the pale sky colour comes in later (the window's weight to this power)
+@export var fog_night_volumetric_sky: float = 0.75    # the same two numbers for the rest of the dark hours
+@export var fog_night_volumetric_mul: float = 1.0     # 1: the night keeps its thick air and lamp halos
+@export var fog_night_energy_mul: float = 0.35        # the night's depth fog is dimmer: far things sink into the dark, not into a pale wall
 @export var ssao_radius: float = 1.5
 @export var ssao_intensity: float = 2.0
 @export var ssil_radius: float = 4.0
