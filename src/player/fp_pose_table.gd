@@ -16,6 +16,22 @@ static var _cache: Dictionary[String, PoseData] = {}       # "pose|side"
 static var _names: Array[StringName] = []
 static var _loaded: bool = false
 static var _carried: Dictionary[StringName, CarriedData] = {}       # weapon id
+static var _bow: Array[BowState] = []                              # by draw share, lowest first
+
+
+## P3-V: one authored state of the raised bow (fp_arms_carried.json "states"): the bow arm, and the string hand where the string is at `draw`.
+class BowState:
+	extends RefCounted
+	var draw: float = 0.0
+	var nock: Vector3 = Vector3.ZERO                     # the point of the string between the fingers, in the bow's frame (metres)
+	var bow: CarriedData = null                          # the bow hand
+	var string: CarriedData = null                       # the string hand
+	var shoulder_offset: Vector3 = Vector3.ZERO          # camera space: the string arm's shoulder is moved by this
+
+
+static func bow_states() -> Array[BowState]:
+	_load()
+	return _bow
 
 
 ## What the game needs of a weapon's carried arm besides its hand pose.
@@ -119,6 +135,26 @@ static func _load_carried() -> void:
 			c.second = _parse_hand(StringName(id), second_name(StringName(id)), other)
 			c.second.idle_pose = c.idle_pose
 		_carried[StringName(id)] = c
+		if j.has("states"):
+			var states: Dictionary = j["states"]
+			for sname: String in states.keys():
+				var state: Dictionary = states[sname]
+				_bow.append(_parse_state(StringName(id), sname, state))
+	_bow.sort_custom(func(a: BowState, b: BowState) -> bool: return a.draw < b.draw)
+
+
+static func _parse_state(id: StringName, sname: String, j: Dictionary) -> BowState:
+	var st: BowState = BowState.new()
+	st.draw = _num(j["draw"])
+	st.nock = _vec(j["nock"])
+	st.bow = _parse_hand(id, StringName("bow_%s" % sname), j)
+	var idle: Array = j["idle_pose"]
+	for v: Variant in idle:
+		st.bow.idle_pose.append(_num(v))
+	var other: Dictionary = j["second"]
+	st.string = _parse_hand(id, StringName("bow2_%s" % sname), other)
+	st.shoulder_offset = _vec(other["shoulder_offset"])
+	return st
 
 
 static func _parse_hand(id: StringName, pname: StringName, j: Dictionary) -> CarriedData:

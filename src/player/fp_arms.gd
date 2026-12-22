@@ -36,6 +36,7 @@ class ArmSide:
 	var lower_frame_rest: Basis = Basis.IDENTITY
 	# Last solution, skeleton space (tests and captures read these).
 	var wrist: Vector3 = Vector3.ZERO
+	var shoulder_offset: Vector3 = Vector3.ZERO       # P3-V: the shoulder moved from its rest place (skeleton space): the bow's string arm
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
 	var clamped: bool = false
@@ -218,7 +219,7 @@ func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 	var grip_s: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin)
 	a.grip_skel = grip_s
 	var hand_want: Transform3D = grip_s * a.socket.affine_inverse()
-	var shoulder: Vector3 = a.rest_upper.origin
+	var shoulder: Vector3 = a.rest_upper.origin + a.shoulder_offset
 	var ik: TwoBoneIk = TwoBoneIk.solve(shoulder, hand_want.origin, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
 	var a_u: Vector3 = (ik.elbow - shoulder).normalized()
 	var a_l: Vector3 = (ik.wrist - ik.elbow).normalized()

@@ -731,7 +731,11 @@ func pose(delta: float) -> Transform3D:
 	match kind:
 		Kind.BOW:
 			if phase != Phase.STAB:
-				target = carried_transform().interpolate_with(transform_of(t.bow_aim), smooth_aim)
+				var states: Array[FpPoseTable.BowState] = FpPoseTable.bow_states()       # P3-V: raised where the authored bow arm holds it
+				var raised: Transform3D = transform_of(t.bow_aim) if states.is_empty() else transform_of(states[0].bow.idle_pose)
+				target = carried_transform().interpolate_with(raised, smooth_aim)
+				if player.combat != null and player.combat.rig != null:
+					player.combat.rig.bow_raised = smooth_aim
 		Kind.CROSSBOW:
 			var cb: Transform3D = _crossbow_target(delta, smooth_aim)
 			if phase != Phase.STAB:
@@ -936,6 +940,7 @@ func _update_visuals() -> void:
 			var nock: Vector3 = _off_rest + Vector3(hand * t.bow_draw_side_m, 0.0, hand * t.bow_draw_len_m) + tremble
 			if rig.grip_off != null:
 				rig.grip_off.position = nock
+			rig.bow_draw = hand
 			rig.string_w = move_toward(rig.string_w, 1.0 if (phase == Phase.NOCK or phase == Phase.DRAW) else 0.0, _visual_dt / maxf(t.bow_nock_s, 0.01))
 			var arrow_len: float = ProjectileModel.length_of(arrow_vis) if arrow_vis != null else 0.7
 			if arrow_vis != null:
