@@ -70,4 +70,5 @@ avoids_light = true
 eye_glow = Color(1, 0.07, 0.03, 1)
 eye_size_m = 0.035
 ragdoll = false
+death_tip_deg = 30.0
 lurch_chance = 0.4
