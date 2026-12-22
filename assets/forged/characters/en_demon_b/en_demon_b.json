@@ -30,7 +30,7 @@
     "max": [
       1.081,
       2.1796,
-      0.2742
+      0.2557
     ],
     "min": [
       -1.0812,
@@ -40,7 +40,7 @@
     "size": [
       2.1622,
       2.2081,
-      0.4849
+      0.4664
     ]
   },
   "budget_triangles": 4000,
@@ -238,6 +238,14 @@
       "heel_m": 0.03
     },
     "eye_tris": 40,
+    "face": {
+      "eye_z": 1.7305,
+      "measured": [
+        true,
+        true
+      ],
+      "nose_z": 1.6589
+    },
     "head_scale": 1.3,
     "horn_tris": 144,
     "hunch": {
@@ -270,6 +278,24 @@
   "file": "assets/forged/characters/en_demon_b/en_demon_b.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
+    "face": {
+      "eye_z": 1.7305,
+      "eyes": [
+        [
+          0.0442,
+          -0.1967,
+          1.7305
+        ],
+        [
+          -0.0442,
+          -0.1967,
+          1.7305
+        ]
+      ],
+      "jaw_dx": 0.0,
+      "nose_x": 0.0,
+      "nose_z": 1.6589
+    },
     "height": 0.3476,
     "z_neck": 1.5602,
     "z_top": 1.9078

@@ -1,20 +1,21 @@
 {
-  "cloth_median_saturation": 0.1308,
-  "cloth_median_value": 0.1701,
+  "cloth_median_saturation": 0.1467,
+  "cloth_median_value": 0.1697,
   "files": [
     "en_villager_f_albedo.png",
     "en_villager_f_rough.png",
     "en_villager_f_normal.png"
   ],
-  "fill_ratio": 0.7886,
-  "filled_texels": 826926,
+  "fill_ratio": 0.7693,
+  "filled_texels": 806670,
   "head": "wimple",
   "id": "en_villager_f",
   "mean_albedo_srgb": [
-    0.2025,
-    0.1737,
-    0.1529
+    0.208,
+    0.1776,
+    0.1557
   ],
+  "paint": {},
   "patches": 2,
   "seed": 8420,
   "size": 1024,
@@ -23,7 +24,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.103,
+  "skin_ratio": 0.1128,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f.glb",
   "style": "kirtle"
 }

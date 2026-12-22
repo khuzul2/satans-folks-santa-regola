@@ -37,7 +37,9 @@
     "skirt_fold_m": 0.03,
     "skirt_ragged_m": 0.12,
     "trunk_smooth": 6,
-    "skirt_key": "hairshirt"
+    "skirt_key": "hairshirt",
+    "skirt_rings": 3,
+    "skirt_cols": 22
   },
   "legs": {
     "shoe_top_z": 0.004,
@@ -58,7 +60,8 @@
     "stubble": 0.6,
     "brow": 0.7,
     "sockets": 0.7,
-    "age": 0.5
+    "age": 0.5,
+    "mouth_skew": -0.16
   },
   "texture": {
     "patches": 3,
@@ -71,6 +74,33 @@
     "torso_y": 1.06,
     "arm": 1.0
   },
+  "pieces": [
+    {
+      "type": "cowl",
+      "key": "hairshirt",
+      "peak_m": 0.1,
+      "lean_m": 0.04,
+      "open_deg": 80,
+      "fall_m": 0.26,
+      "cols": 9,
+      "size": "l"
+    },
+    {
+      "type": "rope",
+      "key": "rope",
+      "z": 1.0,
+      "size": "s"
+    },
+    {
+      "type": "flail",
+      "key": "handle",
+      "cord_key": "cord",
+      "ball_key": "iron",
+      "side": "r",
+      "haft_m": 0.34,
+      "size": "s"
+    }
+  ],
   "armature_scale": 1.05,
   "shape": {
     "shoulders": {
@@ -101,31 +131,34 @@
       "up_to_z": 0.7
     }
   },
-  "pieces": [
-    {
-      "type": "cowl",
-      "key": "hairshirt",
-      "peak_m": 0.1,
-      "lean_m": 0.04,
-      "open_deg": 60,
-      "fall_m": 0.26,
-      "size": "l"
-    },
-    {
-      "type": "rope",
-      "key": "rope",
-      "z": 1.0,
-      "size": "s"
-    },
-    {
-      "type": "flail",
-      "key": "handle",
-      "cord_key": "cord",
-      "ball_key": "iron",
-      "side": "r",
-      "haft_m": 0.34,
-      "size": "s"
-    }
-  ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "drop_m": [
+      0.0,
+      0.01
+    ],
+    "jaw": [
+      -0.008,
+      0.0,
+      0.004
+    ],
+    "nose": [
+      -0.005,
+      0.0,
+      0.004,
+      0.2
+    ],
+    "skull_dx": 0.01
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.0145
+    ],
+    "lid": [
+      16,
+      40
+    ],
+    "iris": "#5E5A3E"
+  }
 }

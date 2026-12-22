@@ -1,19 +1,19 @@
 {
-  "cloth_median_saturation": 0.1469,
-  "cloth_median_value": 0.1828,
+  "cloth_median_saturation": 0.147,
+  "cloth_median_value": 0.1833,
   "files": [
     "en_penitent_albedo.png",
     "en_penitent_rough.png",
     "en_penitent_normal.png"
   ],
-  "fill_ratio": 0.6972,
-  "filled_texels": 731107,
+  "fill_ratio": 0.7042,
+  "filled_texels": 738374,
   "head": "hair",
   "id": "en_penitent",
   "mean_albedo_srgb": [
-    0.3908,
-    0.2969,
-    0.2468
+    0.3909,
+    0.2974,
+    0.2474
   ],
   "paint": {
     "lashes": 22
@@ -26,7 +26,7 @@
     0.1559,
     0.1221
   ],
-  "skin_ratio": 0.5205,
+  "skin_ratio": 0.5223,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_penitent.glb",
   "style": "tunic"
 }

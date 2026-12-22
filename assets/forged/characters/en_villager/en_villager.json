@@ -44,7 +44,7 @@
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 283504,
+  "bytes": 301240,
   "caps": [
     {
       "cap_vertices": 12,
@@ -220,16 +220,60 @@
     "ratio": 0.1703,
     "source_triangles": 12566
   },
-  "extra_triangles": 620,
+  "extra_triangles": 912,
   "extras": {
+    "face": {
+      "eye_z": 1.6948,
+      "measured": [
+        true,
+        true
+      ],
+      "nose_z": 1.6447
+    },
+    "pieces": {
+      "0_collar": 84,
+      "pieces_total": 84
+    },
     "skirt_tris": 360
   },
   "file": "assets/forged/characters/en_villager/en_villager.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head cap) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
-    "height": 0.2516,
+    "face": {
+      "balls": [
+        [
+          0.034,
+          -0.0603,
+          1.6914,
+          0.0135
+        ],
+        [
+          -0.034,
+          -0.061,
+          1.6983,
+          0.0125
+        ]
+      ],
+      "eye_z": 1.6948,
+      "eyes": [
+        [
+          0.034,
+          -0.0663,
+          1.6914
+        ],
+        [
+          -0.034,
+          -0.0666,
+          1.6983
+        ]
+      ],
+      "jaw_dx": 0.005,
+      "nose_x": 0.0034,
+      "nose_z": 1.6447
+    },
+    "height": 0.2695,
     "z_neck": 1.5602,
-    "z_top": 1.8118
+    "z_top": 1.8296
   },
   "id": "en_villager",
   "kind": "library_derived",
@@ -263,11 +307,11 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3632,
+  "triangles": 3924,
   "triangles_per_segment": {
     "hand_l": 222,
     "hand_r": 222,
-    "head": 528,
+    "head": 820,
     "lower_arm_l": 138,
     "lower_arm_r": 138,
     "lower_leg_l": 256,

@@ -11,7 +11,7 @@ Recipe block "shape" (rest-pose mesh changes; the bones do not move, so every cl
   digitigrade {back_m, heel_m}        demon legs: the shin bows backwards, a heel rises behind the foot
   stoop_legs  {knee_fwd_m}            knees that sit forward (crooked stance)
 Recipe block "pieces": a list, each {"type": ..., params, "key": colour key}. Types: cowl, cloak, veil, helm, sack, pauldron, chest, band,
-  bandages, growths, tufts, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
+  bandages, growths, tufts, roots, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
   UV rectangle in the panel lane of the atlas strip (shelf packed by size), so two pieces never paint over one another in the bake.
   "bone": "<name>" fixes the whole piece to one bone (rigid, for carried things); without it the weights come from the nearest body vertex.
 Everything is in Blender space: Z up, the body faces -Y, left is +X.
@@ -22,7 +22,9 @@ import math
 
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
+import face_forms as ff
 import garment_kit as gk
 from ambush_forms import gk_hex
 
@@ -124,16 +126,21 @@ class Packer:
     """Shelf packing of the panel lane of the atlas strip: a size class per piece, one rectangle per piece (or per colour for small ones)."""
     SIZES = {"s": (0.045, 0.050), "m": (0.075, 0.085), "l": (0.130, 0.085), "xl": (0.205, 0.085)}
 
-    def __init__(self) -> None:
+    def __init__(self, k: float = 1.0) -> None:
+        self.k = k                                                       # the forge shrinks every rectangle a little when a dressed body overflows the lane
         self.x = PANEL_U0
         self.y = PANEL_V0
         self.row_h = 0.0
         self.by_key: dict = {}
 
+    def start_above(self, v: float) -> None:
+        """The body's own panels (apron, tabard, pouch, scabbard) keep the lane below v; the pieces are packed over them."""
+        self.y = max(self.y, v)
+
     def take(self, size: str, share: str | None = None) -> tuple[float, float, float, float]:
         if share is not None and share in self.by_key:
             return self.by_key[share]
-        w, h = self.SIZES[size]
+        w, h = (c * self.k for c in self.SIZES[size])
         if self.x + w > PANEL_U1 + 1e-6:
             self.x = PANEL_U0
             self.y += self.row_h
@@ -148,6 +155,21 @@ class Packer:
         return r
 
 
+def squeeze_panels(kit: gk.Kit) -> float:
+    """Moves everything that already uses the panel lane into its lower part, so that no piece is painted over an apron or a pouch. Returns the first free v."""
+    u0, u1 = gk.LANES["panel"]
+    keep = 0.38
+    found = False
+    for f in kit.bm.faces:
+        uvs = [lo[kit.uv0].uv for lo in f.loops]
+        if all(uv[0] >= u0 - 1e-6 and uv[1] >= gk.STRIP_V0 - 1e-6 for uv in uvs):
+            found = True
+            for lo in f.loops:
+                u, v = lo[kit.uv0].uv
+                lo[kit.uv0].uv = (u, gk.STRIP_V0 + 0.002 + (v - gk.STRIP_V0) * keep)
+    return gk.STRIP_V0 + (gk.STRIP_V1 - gk.STRIP_V0) * keep + 0.006 if found else 0.0
+
+
 class Pieces:
     def __init__(self, kit: gk.Kit, fr, rec: dict, dm: dict) -> None:
         self.kit = kit
@@ -155,7 +177,7 @@ class Pieces:
         self.rec = rec
         self.dm = dm
         self.bm = kit.bm
-        self.pack = Packer()
+        self.pack = Packer(float(rec.get("pack_k", 1.0)))
         self.seed = float(rec.get("seed", 1))
         self.cols = {k: gk_hex(v) for k, v in rec["colours"].items()}
         self.tris = 0
@@ -360,9 +382,11 @@ class Pieces:
 
 def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
     items = rec.get("pieces") or []
-    if not items:
+    if not items and not rec.get("gaze"):
         return {}
     P = Pieces(kit, fr, rec, dm)
+    P.pack.start_above(squeeze_panels(kit))
+    ff.eyeballs(P, rec, dm)
     zn = fr.z_neck
     head_top = dm["head_top"]
     head_h = dm["head_h"]
@@ -420,6 +444,9 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "tufts":
             _tufts(P, it, col, fr, sd)
             size = it.get("size", "l")
+        elif typ == "roots":
+            _roots(P, it, col, sd)
+            size = it.get("size", "s")
         elif typ == "beam":
             P.beam(Vector(it["a"]), Vector(it["b"]), float(it.get("w", 0.05)), float(it.get("d", 0.05)), col, 0.5, bone, seg)
         elif typ == "cross":
@@ -443,6 +470,21 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "torch":
             _torch(P, it, col, fr)
             size = it.get("size", "s")
+        elif typ == "scarf":
+            ff.scarf(P, it, col, zn)
+            size = it.get("size", "m")
+        elif typ == "eyehood":
+            ff.eyehood(P, it, col, zn, head_top)
+            size = it.get("size", "xl")
+        elif typ == "collar":
+            ff.collar(P, it, col, zn)
+            size = it.get("size", "m")
+        elif typ == "stitches":
+            ff.stitched_mouth(P, it, col)
+            size = it.get("size", "s")
+        elif typ == "jawtie":
+            ff.jaw_tie(P, it, col, zn, head_top)
+            size = it.get("size", "m")
         elif typ == "tusks":
             _tusks(P, it, col, zn, head_h)
             size = it.get("size", "s")
@@ -550,6 +592,8 @@ def _veil(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
             back = 0.04 * (k / 5.0) * (1 if math.sin(th) > 0 else 0.3)
             ring.append(Vector((cx + (max(ax, 0.07) + g) * math.cos(th), cy + (max(ay, 0.08) + g) * math.sin(th) + back, z - drop)))
         rings.append(ring)
+    if it.get("from_neck"):                                              # the head stays bare or wrapped on its own
+        rings = rings[2:]
     kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.3 * k / 5, "panel", weights=None, wrap=True)
 
 
@@ -557,18 +601,19 @@ def _helm(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
     kit = P.kit
     n = 12
     brim = float(it.get("brim_m", 0.0))
-    z_low = zn + float(it.get("low_u", 0.42)) * head_h
-    zs = [head_top + float(it.get("crown_m", 0.04)), head_top - 0.025, zn + 0.75 * head_h, z_low]
+    z_low = P.dm["face"]["eye_z"] + float(it.get("above_eyes_m", 0.030))       # a rim on the brow, never over the eyes
+    top = head_top + float(it.get("crown_m", 0.04))
+    zs = [top, top - 0.012, top - 0.042, max(zn + 0.80 * head_h, z_low + 0.02), z_low]      # a round dome over a straight wall
     rings = []
-    grows = [0.0, 0.026, 0.030, 0.030]
+    grows = [0.0, -0.028, 0.012, 0.028, 0.030]
     for k, z in enumerate(zs):
-        cx, cy, ax, ay = kit.section(min(z, head_top - 0.012), band=0.014, xmax=0.2)
+        cx, cy, ax, ay = kit.section(zs[3] if k < 4 else z_low, band=0.014, xmax=0.2)
         if k == 0:
             ax, ay = 0.012, 0.012
         ring = []
         for i in range(n):
             th = 2 * math.pi * i / n
-            ring.append(Vector((cx + (max(ax, 0.06) + grows[k]) * math.cos(th), cy + (max(ay, 0.07) + grows[k]) * math.sin(th), z)))
+            ring.append(Vector((cx + ((max(ax, 0.06) if k else ax) + grows[k]) * math.cos(th), cy + ((max(ay, 0.07) if k else ay) + grows[k]) * math.sin(th), z)))
         rings.append(ring)
     if brim > 0:
         cx, cy, ax, ay = kit.section(z_low, band=0.014, xmax=0.2)
@@ -676,6 +721,29 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
             kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=None, double=True)
             if it.get("bone"):
                 pass
+
+
+def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
+    """Thin bent roots that creep over the cloth: every point is laid on the surface and moves with it, so none can stand off like a spike."""
+    tree = BVHTree.FromBMesh(P.kit.bm)
+    r0 = float(it.get("r_m", 0.005))
+    steps = 5
+    for a_i, a in enumerate(it["list"]):
+        d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
+        for k in range(int(a.get("count", 2))):
+            h = [hash01(k + a_i * 7, sd, c) for c in (0.0, 1.7, 2.3, 4.1)]
+            p, n, _i, _d = tree.find_nearest(Vector(a["at"]) + Vector((h[0] - 0.5, h[1] - 0.5, 0.0)) * float(a.get("spread_m", 0.06)))
+            step = float(a.get("len", 0.18)) * (0.7 + 0.6 * h[2]) / steps
+            path, radii = [], []
+            for s in range(steps + 1):
+                r = r0 * (1.0 - 0.7 * s / steps)
+                path.append(p + n * r * 0.6)
+                radii.append(r)
+                side = n.cross(d0)
+                d = d0 + side * 0.9 * math.sin(2.1 * s + 6.28 * h[3])            # it bends to and fro on its way
+                d = (d - n * d.dot(n)).normalized()
+                p, n, _i, _d = tree.find_nearest(p + d * step)
+            P.tube(path, radii, col, 0.4, 4)
 
 
 def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
@@ -789,12 +857,14 @@ def _torch(P: Pieces, it: dict, col: tuple, fr) -> None:
 
 def _tusks(P: Pieces, it: dict, col: tuple, zn: float, head_h: float) -> None:
     kit = P.kit
-    z0 = zn + 0.30 * head_h
-    cx, cy, ax, ay = kit.section(z0, band=0.014, xmax=0.2)
+    f = P.dm["face"]
+    z0 = f["nose_z"] - 0.030 * f["k"]                                              # rooted in the corners of the mouth
+    ln = float(it.get("len_m", 0.055))
     for side in (1.0, -1.0):
-        base = Vector((cx + side * 0.03, cy - ay * 0.9, z0))
-        pts = [base + Vector((side * 0.012 * t, -0.03 * t, 0.075 * t ** 1.2 + 0.0)) for t in [i / 4 for i in range(5)]]
-        P.tube(pts[::-1], [0.002, 0.005, 0.0075, 0.0085, 0.0085], col, 0.3, 5, seg=1, bone="Head")
+        x = f["nose_x"] + side * 0.021 * f["k"]
+        base = Vector((x, ff._surface(P.dm, x, z0, f["cy"] - 0.09) + 0.008, z0))
+        pts = [base + Vector((side * (0.016 * t + 0.010 * t * t), -0.026 * math.sin(t * 2.2), ln * t ** 1.3)) for t in [i / 4 for i in range(5)]]
+        P.tube(pts[::-1], [0.0015, 0.0036, 0.0055, 0.0068, 0.0074], col, 0.3, 5, seg=1, bone="Head")
 
 
 def _spines(P: Pieces, it: dict, col: tuple, fr) -> None:

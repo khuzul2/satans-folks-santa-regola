@@ -29,7 +29,7 @@
   "bounds": {
     "max": [
       0.8118,
-      1.8082,
+      1.8266,
       0.3035
     ],
     "min": [
@@ -39,12 +39,12 @@
     ],
     "size": [
       1.6237,
-      1.8296,
+      1.848,
       0.6293
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 243864,
+  "bytes": 267936,
   "caps": [
     {
       "cap_vertices": 9,
@@ -220,8 +220,16 @@
     "ratio": 0.1016,
     "source_triangles": 12812
   },
-  "extra_triangles": 920,
+  "extra_triangles": 1332,
   "extras": {
+    "face": {
+      "eye_z": 1.6447,
+      "measured": [
+        true,
+        false
+      ],
+      "nose_z": 1.5886
+    },
     "hunch": {
       "head_fwd_m": 0.03,
       "head_pitch_deg": 5,
@@ -229,18 +237,51 @@
       "upper_fwd_m": 0.0
     },
     "pieces": {
-      "0_veil": 140,
-      "1_hooks": 300,
-      "pieces_total": 440
+      "0_cowl": 260,
+      "1_veil": 84,
+      "2_hooks": 300,
+      "pieces_total": 644
     },
     "skirt_tris": 360
   },
   "file": "assets/forged/characters/en_sister/en_sister.glb",
   "garments": "style kirtle: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
-    "height": 0.266,
+    "face": {
+      "balls": [
+        [
+          0.0299,
+          -0.0976,
+          1.6447,
+          0.015
+        ],
+        [
+          -0.0299,
+          -0.0976,
+          1.6447,
+          0.015
+        ]
+      ],
+      "eye_z": 1.6447,
+      "eyes": [
+        [
+          0.0299,
+          -0.1043,
+          1.6447
+        ],
+        [
+          -0.0299,
+          -0.1043,
+          1.6447
+        ]
+      ],
+      "jaw_dx": 0.0,
+      "nose_x": 0.0,
+      "nose_z": 1.5886
+    },
+    "height": 0.2794,
     "z_neck": 1.5172,
-    "z_top": 1.7832
+    "z_top": 1.7966
   },
   "id": "en_sister",
   "kind": "library_derived",
@@ -274,11 +315,11 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-female-full-body_rigged",
-  "triangles": 3060,
+  "triangles": 3472,
   "triangles_per_segment": {
     "hand_l": 129,
     "hand_r": 127,
-    "head": 390,
+    "head": 802,
     "lower_arm_l": 89,
     "lower_arm_r": 89,
     "lower_leg_l": 209,

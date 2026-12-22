@@ -15,7 +15,7 @@
     "hose": "#352A25",
     "wrap": "#352A25",
     "shoes": "#241B17",
-    "hair": "#120C0B",
+    "hair": "#352A25",
     "belt": "#1A1410",
     "buckle": "#2A2420",
     "loin": "#1B1512",
@@ -57,7 +57,7 @@
   "tabard": null,
   "face": {
     "stubble": 0.0,
-    "brow": 1.0,
+    "brow": 0.0,
     "sockets": 1.0,
     "age": 0.6
   },
@@ -140,7 +140,7 @@
     "size_m": 0.024,
     "gap_m": 0.04,
     "slit": 0.4,
-    "recess_m": -0.006,
+    "recess_m": -0.009,
     "colour": "#FF7A10"
   },
   "horns": {
@@ -220,5 +220,19 @@
       "key": "iron"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "brow_m": 0.01,
+    "jaw": [
+      0.0,
+      0.016,
+      0.004
+    ],
+    "nose": [
+      0.0,
+      0.0,
+      0.0,
+      0.5
+    ]
+  }
 }
