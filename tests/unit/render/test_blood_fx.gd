@@ -277,12 +277,20 @@ func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
 	assert_true(code.contains("v_specular = spec;"), "fragment hands light() its own specular")
-	assert_true(code.contains("light_spec * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
+	assert_true(code.contains("mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
 	# only the rain film depends on the light type: with no film every light gets the material's own specular
 	assert_true(code.contains("float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);"),
 			"the film is added on top of the material's specular")
 	assert_true(code.contains("float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);"), "lamps get a share of the film")
 	assert_false(code.contains("SPECULAR_AMOUNT * 0.5"), "no factor on the material's specular")
+
+
+## Temporary, until the hands work sets the glove colours: first-person surfaces keep the old direct specular, except on blood.
+func test_first_person_keeps_the_old_specular_except_on_blood() -> void:
+	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
+	assert_true(code.contains("uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;"), "the old value, by name")
+	assert_true(code.contains("v_old_specular = float(vm_params.x > 0.0) * (1.0 - blood_cov);"), "first-person only, and not on a stain")
+	assert_true(code.contains("mix(light_spec, viewmodel_old_specular, v_old_specular)"), "light() uses it")
 
 
 func test_beaks_and_eyes_opt_out_of_blood() -> void:

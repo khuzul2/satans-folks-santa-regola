@@ -101,6 +101,8 @@ func _run_shots() -> void:
 	var groups: PackedStringArray = arg("groups", "hands,swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,indoor,face,sever").split(",")
 	if groups.has("gloves"):
 		await _gloves(here)
+	if groups.has("bloodyhands"):
+		await _bloody_hands()
 	if groups.has("hands"):
 		await _hands()
 	if groups.has("swatches"):
@@ -186,6 +188,19 @@ func _wounds(here: Vector3, front: Vector3) -> void:
 func _enemies(here: Vector3) -> void:
 	for dist: float in [5.0, 10.0]:
 		await _enemy_line(here, dist)
+
+
+## Blood on the player's own hands by lantern: freckles all over and a splat on each hand.
+func _bloody_hands() -> void:
+	_p.camera.make_current()
+	BloodFx.stain(_p, 0.5)
+	for rig: Skeleton3D in _p.find_children("*", "Skeleton3D", true, false):
+		for bone: int in range(rig.get_bone_count()):
+			if rig.get_bone_name(bone).begins_with("hand"):
+				BloodFx.stain_at(_p, rig.global_transform * rig.get_bone_global_pose(bone).origin, 1.0)
+	await _frames(2)
+	await save_shot("59_hands_bloody")
+	BloodFx.wash(_p)
 
 
 ## The player's own arms at night without and with the lantern, by day, and in a room by one candle. Each comes with a
