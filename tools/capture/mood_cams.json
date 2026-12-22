@@ -4,6 +4,8 @@
   {"name": "road", "position": [0, 0, 330], "agl": 1.7, "look_at": [0, 1.5, 300]},
   {"name": "cross", "position": [-3.3, -5.92, 204.8], "look_at": [4.2, -4.81, 191.8]},
   {"name": "inn", "position": [16.76, -6.06, 89.12], "look_at": [23.5, -6.62, 90.0], "fov": 75},
+  {"name": "people", "position": [0, 1.7, 14], "look_at": [0, 1.15, 10],
+   "people": [["en_villager", -1.9, 10.2], ["en_villager", -1.15, 10.9], ["en_villager", -0.4, 10.4], ["en_villager", 0.4, 11.1], ["en_villager", 1.15, 10.5], ["en_watchman", 2.0, 10.4]]},
   {"name": "cobbles", "position": [0, 1.7, 14], "look_at": [0, 0.0, 10.5]}
  ],
  "conditions": [
@@ -19,7 +21,7 @@
   ["square", "day_clear"], ["square", "day_rain"], ["square", "dawn_fog"], ["square", "dusk"], ["square", "night_lantern"], ["square", "night_dark"],
   ["road", "day_clear"], ["road", "day_rain"], ["road", "dawn_fog"], ["road", "dusk"], ["road", "night_lantern"], ["road", "night_dark"],
   ["cross", "day_clear"], ["cross", "day_rain"], ["cross", "dawn_fog"], ["cross", "dusk"], ["cross", "night_lantern"], ["cross", "night_dark"],
-  ["inn", "inn_night"]
+  ["inn", "inn_night"], ["people", "day_clear"], ["people", "night_lantern"]
  ],
  "enemy_spots": [[-0.8, 9.0], [1.2, 2.0], [-2.0, -6.0]],
  "blood_at": [0.3, 11.0],

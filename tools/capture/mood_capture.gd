@@ -158,8 +158,40 @@ func _views() -> void:
 		var label: String = "%s__%s" % [view, cond]
 		if not _wanted(label):
 			continue
-		await _place(_entry("views", view), _entry("conditions", cond))
+		var spot: Dictionary = _entry("views", view)
+		await _place(spot, _entry("conditions", cond))
+		var people: Array[CombatActor] = []
+		if spot.has("people"):
+			people = await _people(spot)
 		await _save(label)
+		for a: CombatActor in people:
+			a.free()
+
+
+## A group of villagers (every body of the fodder list, on the villager's own skin) and the watchman, 3 to 5 m ahead.
+func _people(spot: Dictionary) -> Array[CombatActor]:
+	var out: Array[CombatActor] = []
+	var villager: ArchetypeDef = (load("res://content/actors/arch_villager.tres") as ArchetypeDef).duplicate() as ArchetypeDef
+	villager.models = (load("res://content/actors/arch_fodder_proto.tres") as ArchetypeDef).models
+	var rows: Array = JsonUtil.get_array(spot, "people")
+	for i: int in range(rows.size()):
+		var row: Array = rows[i]
+		var id: StringName = StringName(str(row[0]))
+		var x: float = JsonUtil.to_float(row[1])
+		var z: float = JsonUtil.to_float(row[2])
+		var a: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
+		if id == &"en_villager":
+			a.archetype = villager
+			a.variant = i
+		a.position = Vector3(x, _main.ground_y(x, z) + 0.05, z)
+		_main.world.add_child(a)
+		var d: Vector3 = _cam.global_position - a.global_position
+		a.rotation.y = atan2(-d.x, -d.z)
+		out.append(a)
+	await _frames(40)
+	for a: CombatActor in out:
+		a.process_mode = Node.PROCESS_MODE_DISABLED
+	return out
 
 
 # --- readability ---------------------------------------------------------------------------------------------------
@@ -251,14 +283,15 @@ func _gpu() -> void:
 	var has_film: bool = "film_grain" in Settings
 	# -1: no grade and no film, the reference; 0, 1, 2: the grade with the film setting Off, Fine, Strong
 	var levels: Array = [-1, 0, 1, 2] if has_film else [0]
-	var strength: float = _env.mood.strength if has_film else 0.0
+	var mood: Resource = _env.get("mood")     # absent before MOOD-1: the same tool takes the "before" pictures
+	var strength: float = mood.get("strength") if has_film else 0.0
 	for cond: String in ["day_clear", "day_rain", "night_lantern"]:
 		await _place(view, _entry("conditions", cond))
 		var samples: Dictionary = {}
 		for round_i: int in range(GPU_ROUNDS):
 			for level: int in levels:
 				if has_film:
-					_env.mood.strength = 0.0 if level < 0 else strength
+					mood.set("strength", 0.0 if level < 0 else strength)
 					Settings.set("film_grain", maxi(level, 0))
 				await _frames(12)
 				var list: Array = samples.get(level, [])
@@ -271,5 +304,5 @@ func _gpu() -> void:
 			v.sort()
 			print("[GPU] cond=%s film=%d median_ms=%.3f size=%s" % [cond, level, v[v.size() / 2], str(get_viewport().get_texture().get_size())])
 	if has_film:
-		_env.mood.strength = strength
+		mood.set("strength", strength)
 		Settings.set("film_grain", 2)

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """The mood pictures and their numbers (MOOD-1, 4, 5), in one command:
 
-    python tools/capture/mood_shots.py --out DIR --label after [--modes views,read,motion]
+    python tools/capture/mood_shots.py --out DIR --label r2 [--modes views,read,motion]
 
-Saves DIR/<shot>_<label>.png, DIR/metrics_<label>.json, and, when DIR holds both labels, the before/after sheets
+Saves DIR/<shot>_<label>.png, DIR/metrics_<label>.json, and, when DIR holds both labels (base: main; r2: this look), the sheets
 DIR/sheet_*.jpg and DIR/metrics.md. Numbers per frame, from the displayed pixels: mean saturation (HSV), brightest part
 (99th percentile of luminance), median luminance, and the median of the lower 38% (the ground)."""
 import argparse
@@ -24,8 +24,10 @@ SHEETS = {
     "sheet_night": ["square__night_lantern", "square__night_dark", "road__night_lantern", "road__night_dark",
                     "cross__night_lantern", "cross__night_dark", "inn__inn_night"],
     "sheet_blood_fire": ["read_blood__day_clear", "read_blood__night_lantern", "read_cede_wound__day_clear",
-                         "read_cede_wound__night_lantern", "read_ire__day_clear", "inn__inn_night"],
+                         "read_cede_wound__night_lantern", "read_ire__day_clear", "dried__day_clear", "dried__dusk",
+                         "dried__night_lantern", "inn__inn_night"],
     "sheet_cross": ["cross__day_clear", "cross__day_rain", "cross__dawn_fog", "cross__dusk"],
+    "sheet_people": ["people__day_clear", "people__night_lantern"],
     "sheet_enemies": ["read_enemies__day_clear", "read_enemies__night_lantern"],
 }
 
@@ -67,7 +69,7 @@ def write_metrics(out: pathlib.Path, label: str) -> None:
 def pair_sheet(out: pathlib.Path, names: list, dest: pathlib.Path, width: int = 800) -> None:
     rows = []
     for n in names:
-        b, a = out / f"{n}_before.png", out / f"{n}_after.png"
+        b, a = out / f"{n}_base.png", out / f"{n}_r2.png"
         if not (b.exists() and a.exists()):
             continue
         ims = [Image.open(p).convert("RGB") for p in (b, a)]
@@ -76,8 +78,8 @@ def pair_sheet(out: pathlib.Path, names: list, dest: pathlib.Path, width: int = 
         for i, im in enumerate(ims):
             row.paste(im.resize((width, h), Image.LANCZOS), (i * (width + 6), 22))
         d = ImageDraw.Draw(row)
-        d.text((6, 5), f"{n}  before", fill=(230, 225, 205))
-        d.text((width + 12, 5), f"{n}  after", fill=(230, 225, 205))
+        d.text((6, 5), f"{n}  before (main)", fill=(230, 225, 205))
+        d.text((width + 12, 5), f"{n}  round 2", fill=(230, 225, 205))
         rows.append(row)
     if not rows:
         return
@@ -105,15 +107,17 @@ def motion_sheet(out: pathlib.Path, label: str) -> None:
 
 
 def table(out: pathlib.Path) -> None:
-    b_path, a_path = out / "metrics_before.json", out / "metrics_after.json"
-    if not (b_path.exists() and a_path.exists()):
+    """Three columns: main now (base), round 1 (metrics_after.json, the older people), round 2."""
+    paths = [out / f"metrics_{n}.json" for n in ("base", "after", "r2")]
+    if not (paths[0].exists() and paths[2].exists()):
         return
-    before, after = json.loads(b_path.read_text()), json.loads(a_path.read_text())
-    lines = ["| view | saturation | brightest (p99) | median | ground median |", "|---|---|---|---|---|"]
-    for name in sorted(before):
-        if name in after:
-            cells = [f"{before[name][k]:.3f} > {after[name][k]:.3f}" for k in ("sat", "p99", "median", "ground")]
-            lines.append("| " + " | ".join([name] + cells) + " |")
+    base, first, second = [json.loads(p.read_text()) if p.exists() else {} for p in paths]
+    lines = ["Each cell: before (main) / round 1 / round 2. Round 1 was taken before the new people landed.", "",
+             "| view | saturation | brightest (p99) | median | ground median |", "|---|---|---|---|---|"]
+    for name in sorted(second):
+        cells = [" / ".join(f"{m[name][k]:.3f}" if name in m else "-" for m in (base, first, second))
+                 for k in ("sat", "p99", "median", "ground")]
+        lines.append("| " + " | ".join([name] + cells) + " |")
     (out / "metrics.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
@@ -121,7 +125,7 @@ def table(out: pathlib.Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--label", default="after", choices=["before", "after"])
+    ap.add_argument("--label", default="r2", choices=["base", "r2"])
     ap.add_argument("--modes", default="views,read,motion")
     ap.add_argument("--only", default="", help="comma list of shot name prefixes (views only)")
     ap.add_argument("--no-capture", action="store_true", help="numbers and sheets from the pictures already there")
@@ -132,7 +136,7 @@ def main() -> None:
     write_metrics(out, args.label)
     motion_sheet(out, args.label)
     for name, names in SHEETS.items():
-        pair_sheet(out, names, out / f"{name}.jpg")
+        pair_sheet(out, names, out / f"{name}_r2.jpg")
     table(out)
 
 
