@@ -354,7 +354,7 @@ func _mesh_bounds(n: Node) -> AABB:
 			todo.append(c)
 		var mi: MeshInstance3D = cur as MeshInstance3D
 		if mi != null and mi.mesh != null:
-			var rel: Transform3D = _relative(mi, anchor)
+			var rel: Transform3D = _relative(mi, view)      # P3-V: the weapon's frame: `view` above it holds the between-tick offset of the drawn picture
 			var b: AABB = rel * mi.mesh.get_aabb()
 			box = b if not found else box.merge(b)
 			found = true
