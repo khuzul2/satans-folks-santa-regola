@@ -532,7 +532,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	_blend_elbow()
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
 	rig.hit_pull_on = phase != Phase.ACTIVE
-	rig.wall_pull_on = rig.hit_pull_on or rig.drawn_keys        # P3-V: a swing drawn on its own track is not the path that meets the wall: it is kept out of it itself
+	rig.wall_pull_on = rig.hit_pull_on                          # during the blow itself only the contact draws it back (pull_on_hit): a pull would turn the edge off its cut
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 
 

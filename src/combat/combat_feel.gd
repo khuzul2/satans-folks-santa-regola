@@ -65,6 +65,7 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var wall_pull_long_dir: Vector3 = Vector3(-0.3, 0.6, -0.8)   # ... is laid toward this direction (camera space: left, a little up, forward), so that the tines stay in view and short of the wall
 @export var wall_pull_long_clear_m: float = 0.25  # the tines stop this far short of the wall
 @export var wall_pull_margin_m: float = 0.04
+@export var wall_pull_drawn_margin_m: float = 0.05   # P3-V: the clearance the DRAWN carried weapon keeps (the hit path keeps wall_pull_margin_m)
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
 @export var wall_pull_in_rate: float = 30.0
 @export var wall_pull_out_rate: float = 9.0

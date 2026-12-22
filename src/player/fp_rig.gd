@@ -94,6 +94,7 @@ var _off_socket: Transform3D = Transform3D.IDENTITY
 var _off_from: Transform3D = Transform3D.IDENTITY
 var _off_from_socket: Transform3D = Transform3D.IDENTITY
 var _off_t: float = 1.0
+var _tip: Vector3 = Vector3.ZERO     # P3-V: the drawn blade's real tip (weapon frame)
 var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
 var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
@@ -274,6 +275,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_dress(model)
 	_build_crank_prop(w)
 	var bounds: AABB = _mesh_bounds(model)
+	_tip = _tip_of(model)
 	sweep = WeaponSweep.for_bounds(bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
@@ -368,6 +370,21 @@ func _mesh_bounds(n: Node) -> AABB:
 			box = b if not found else box.merge(b)
 			found = true
 	return box
+
+
+## P3-V: the vertex of `n` farthest up the weapon's axis, in the weapon's frame.
+func _tip_of(n: Node) -> Vector3:
+	var tip: Vector3 = Vector3.ZERO
+	for found: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var rel: Transform3D = _relative(mi, view)
+		for v: Vector3 in mi.mesh.get_faces():
+			var at: Vector3 = rel * v
+			if at.y > tip.y:
+				tip = at
+	return tip
 
 
 ## Transform of `node` relative to `ancestor`, without needing the tree.
@@ -596,7 +613,8 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 			var top: float = sweep.centre.y + sweep.box.size.y * 0.5
 			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
 			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
-		var found: Vector2 = _wall_depth(tf, probes)
+			probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
+		var found: Vector2 = _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m)
 		wall_pull_depth_m = found.x
 		if found.y < 99.0:
 			wall_forward_m = found.y
@@ -614,7 +632,7 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 func _pull_hit(tf: Transform3D, delta: float) -> Transform3D:
 	var want: float = 0.0
 	if hit_pull_on and sweep != null and is_inside_tree():
-		var found: Vector2 = _wall_depth(tf, _wall_probes())
+		var found: Vector2 = _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
 		if found.y < 99.0:
 			_hit_forward_m = found.y
 		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
@@ -628,7 +646,7 @@ func _wall_probes() -> Array[Vector3]:
 
 
 ## (how deep behind a wall the points `probes` of the weapon at `tf` would be, how far ahead of the eye the nearest such wall is; 100 when there is none)
-func _wall_depth(tf: Transform3D, probes: Array[Vector3]) -> Vector2:
+func _wall_depth(tf: Transform3D, probes: Array[Vector3], margin: float) -> Vector2:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var eye: Vector3 = global_position
 	var world_tf: Transform3D = global_transform * tf
@@ -640,11 +658,11 @@ func _wall_depth(tf: Transform3D, probes: Array[Vector3]) -> Vector2:
 		var length: float = span.length()
 		if length < 0.05:
 			continue
-		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * feel.wall_pull_margin_m, Layers.WORLD | Layers.DOOR)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * margin, Layers.WORLD | Layers.DOOR)
 		var found: Dictionary = space.intersect_ray(q)
 		if not found.is_empty():
 			var hit_at: Vector3 = found["position"]
-			worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
+			worst = maxf(worst, length + margin - eye.distance_to(hit_at))
 			nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
 	return Vector2(worst, nearest)
 
