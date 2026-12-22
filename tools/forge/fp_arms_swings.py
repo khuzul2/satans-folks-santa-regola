@@ -91,14 +91,14 @@ MOVES = {
 }
 
 
-ARM_SHARE_MAX = 0.20                                                                      # share of the picture the whole arm may ever cover
+ARM_SHARE_MAX = 0.16                                                                      # share of the picture the whole arm may ever cover
 SLAMS = ("sword_heavy", "club_light_3", "club_heavy")                                    # blows that should come down whatever way the move is turned
 
 
-# Directed cuts whose way across the screen is fixed, so that two lights in a row never come from the same side: against the hit path or with it, the one family to use (None: any), and the
+# Directed cuts whose way across the screen is fixed, so that two lights in a row come from different sides where an arm can do it (not club lights 2 and 3 turned back): against the hit path or with it, the one family to use (None: any), and the
 # degrees the cut is turned off the hit path's line.
 SIDE = {("sword_light_1", "right"): (True, None, 0), ("sword_light_1", "left"): (False, None, 0), ("club_light_1", "right"): (True, None, 0), ("club_light_2", "right"): (True, 0, 0),
-        ("club_light_1", "back"): (False, None, 35), ("club_light_2", "back"): (True, None, 0), ("club_light_3", "back"): (False, None, 0), ("club_heavy", "back"): (True, None, 0)}
+        ("club_light_3", "back"): (False, None, 0), ("club_heavy", "back"): (True, None, 0)}
 
 
 # ---- small maths over whole tracks (arrays of any leading shape) ---------------------------------------------------------------------------------------
