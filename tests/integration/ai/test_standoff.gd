@@ -112,3 +112,20 @@ func test_a_body_put_down_too_near_steps_out() -> void:
 	assert_true(player.global_position.distance_to(p0) < STILL_M, "the player was thrown %.3f m" % player.global_position.distance_to(p0))
 	assert_true(_step <= MAX_STEP_M, "a step of %.3f m in one frame" % _step)
 	assert_true(_gap_now() >= _v.archetype.standoff_m - 0.02, "still %.3f m from the player" % _gap_now())
+
+
+## The physics server counts collision exceptions: one added every frame would leave the villager walk-through for ever.
+func test_one_exception_while_overlapped_and_none_after() -> void:
+	await _setup(1.5)
+	_v.set_physics_process(false)
+	_v.global_position = Vector3(0.0, _v.global_position.y, -0.3)
+	await _run(30, _idle)
+	assert_eq(player.get_collision_exceptions().size(), 1, "one exception while the two overlap")
+	_v.global_position = Vector3(0.0, _v.global_position.y, -1.5)
+	await _run(1, _idle)
+	assert_eq(player.get_collision_exceptions().size(), 0, "none on the frame after it has stepped out")
+	_v.global_position = Vector3(0.0, _v.global_position.y, -0.3)
+	await _run(5, _idle)
+	_v.queue_free()
+	await frames(2)
+	assert_eq(player.get_collision_exceptions().size(), 0, "none for an actor that has left the tree")
