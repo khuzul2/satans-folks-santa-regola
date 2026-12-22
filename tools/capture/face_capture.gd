@@ -48,6 +48,8 @@ func _run_shots() -> void:
 	var modes: PackedStringArray = arg("mode", "faces,bodies,motion,sever,line").split(",")
 	if "faces" in modes:
 		await _face_shots()
+	if "crown" in modes:
+		await _crown_shots()
 	if "bodies" in modes:
 		await _body_shots()
 	if "motion" in modes:
@@ -186,6 +188,31 @@ func _face_shots() -> void:
 				var img: Image = await _grab(8)
 				_keep(img, "%s_%s_%s_%s.png" % [id, "day" if h == DAY else "lantern", "front" if yaw == 0.0 else "quarter", _tag])
 			s.free()
+	viewport.size = full
+
+
+## The head from behind and from above by day: open crowns, hair or skin through a hood.
+func _crown_shots() -> void:
+	var full: Vector2i = viewport.size
+	viewport.size = FACE_TILE
+	for id: String in _ids:
+		apply_hour(DAY)
+		var s: Node3D = _spawn_at(id, Vector3.ZERO, _sunward() + 180.0)
+		if s == null:
+			continue
+		var a: ArchetypeDef = _arch(id)
+		_seek(_player(s, a), _clip(a, &"idle"), 0.2)
+		for view: String in ["back", "top"]:
+			_aim_face(s, 180.0, FACE_DIST_M, 30.0)
+			if view == "top":
+				var f: Transform3D = _face_frame(s)
+				var k: float = f.basis.get_scale().y
+				var up: Vector3 = (f.basis * Vector3.UP).normalized()
+				camera.global_position = f.origin + up * FACE_DIST_M * k + (f.basis * Vector3.FORWARD).normalized() * 0.35 * k
+				camera.look_at(f.origin, up)
+			_light(DAY)
+			_keep(await _grab(8), "%s_day_%s_%s.png" % [id, view, _tag])
+		s.free()
 	viewport.size = full
 
 

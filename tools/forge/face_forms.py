@@ -185,6 +185,21 @@ def scarf(P, it: dict, col: tuple, zn: float) -> None:
     P.kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.35 * (k in (0, 5)), "panel", weights=None, wrap=False, double=True)
 
 
+def _close_crown(kit, first: list, rise: float) -> None:
+    """A fan over the open top ring of a loft; first = the faces between its first two rings, in order."""
+    edge = [q.verts[0] for q in first]
+    top = kit.bm.verts.new(sum((v.co for v in edge), Vector()) / len(edge) + Vector((0.0, 0.0, rise)))
+    top[kit.col], top[kit.wear] = edge[0][kit.col], edge[0][kit.wear]
+    kit.copy_weights(top)
+    for i, q in enumerate(first):
+        tri = kit.bm.faces.new((edge[i], edge[(i + 1) % len(edge)], top))
+        tri[kit.force], tri.smooth = q[kit.force], True
+        a, b = q.loops[0][kit.uv0].uv.copy(), q.loops[3][kit.uv0].uv.copy()
+        for lo, uv in zip(tri.loops, (a, b, (a + b) / 2)):
+            lo[kit.uv0].uv = uv
+        kit.extra_tris += 1
+
+
 def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     """A round, close hood over the whole head with two cut eye holes, tied at the neck and lying on the shoulders."""
     kit, f = P.kit, P.dm["face"]
@@ -207,6 +222,21 @@ def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             x, y = rad[k][0] * math.sin(a), cyk - rad[k][1] * math.cos(a)
             if 2 <= k <= 6 and abs(a) < 1.4:
                 y = min(y, _surface(P.dm, x, z, y) - 0.005)
+            elif k >= 2:                                            # ears, the back of the skull, the nape and the shoulders stay under the cloth
+                if k <= 7:
+                    out = Vector((math.sin(a), -math.cos(a), 0.0))
+                    hit = f["tree"].ray_cast(Vector((0.0, cy, z)) + out * 0.3, -out, 0.3)
+                    if hit[0] is not None:
+                        r = max(math.hypot(x, y - cy), math.hypot(hit[0].x, hit[0].y - cy) + 0.012)
+                        x, y = r * out.x, cy + r * out.y
+                if k <= 8 and abs(a) > 1.5:
+                    hit = f["tree"].ray_cast(Vector((x, 2.0, z)), -FWD, 4.0)
+                    if hit[0] is not None:
+                        y = max(y, hit[0].y + 0.016)
+                if k >= 8 and abs(x) > 0.06:
+                    hit = f["tree"].ray_cast(Vector((x, y, zn + 0.01)), Vector((0.0, 0.0, -1.0)), 0.3)
+                    if hit[0] is not None:
+                        z = max(z, hit[0].z + 0.014)
             fold = 0.006 * math.sin(3.7 * a + P.seed + 0.9 * k) * (k / 9.0)
             rag = 0.022 * math.sin(5.3 * i + P.seed) if k == 9 else 0.0
             almond = {3: 0.009, 4: -0.008}.get(k, 0.0) if i in (2, 6) else 0.0
@@ -214,7 +244,8 @@ def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             ring.append(Vector((x * (1 + fold * 4), y - fold, z + rag + almond + wonky)))
         rings.append(ring)
     before = set(kit.bm.faces)
-    kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (3, 4) and i in (1, 2, 3, 5, 6, 7) else (0.5 if k == 9 else 0.18), "panel", weights=None, wrap=True, double=True)
+    faces = kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (3, 4) and i in (1, 2, 3, 5, 6, 7) else (0.5 if k == 9 else 0.18), "panel", weights=None, wrap=True, double=True)
+    _close_crown(kit, faces[:len(ang)], 0.004)
     lo, hi = zs[4], zs[3]
     cut = [q for q in kit.bm.faces if q not in before]
     holes = []

@@ -396,8 +396,6 @@ def main() -> None:
     skin_rgb = skin_rgb * (1.0 - 0.5 * np.clip(dirt, 0, 1))[..., None] + mud * (0.5 * np.clip(dirt, 0, 1))[..., None]
     # the head: sockets, brows, stubble, mouth, nostrils (painted from the 3D position: front-facing head texels)
     fh = (head & (NY < -0.15) & (Y < -0.02))
-    eye_u = 0.575
-    eye_z = lm["eye_z"] - 0.0035 * k_body              # the eyeball shows just below the lid crease
     masked = bool(rec.get("mask"))
     noise_edge = (fbm(rng, SIZE, 60, 2) - 0.5)
     img_free = skin_rgb.copy()
@@ -407,18 +405,13 @@ def main() -> None:
         d2 = ((X - ex) / 1.0) ** 2 + ((Z - eye_z) / 0.85) ** 2
         sock = gauss(d2, 0.019) * fh
         skin_rgb = skin_rgb * (1.0 - 0.55 * float(face.get("sockets", 0.6)) * sock)[..., None] + np.array([0.012, 0.006, 0.010]) * (0.5 * sock)[..., None]
-        eye = fh & (((X - ex) / 0.012) ** 2 + ((Z - eye_z) / 0.0042) ** 2 < 1.0)
-        if balls:
-            eye &= False
-        skin_rgb[eye] = np.array([0.30, 0.26, 0.22]) * 0.5
-        iris = fh & (((X - ex) / 0.0050) ** 2 + ((Z - eye_z) / 0.0045) ** 2 < 1.0)
-        if balls:
-            iris &= False
-        skin_rgb[iris] = np.array([0.01, 0.008, 0.007])
-        lid = fh & (np.abs((Z - eye_z) - 0.0042 * np.sqrt(np.clip(1 - ((X - ex) / 0.0125) ** 2, 0, 1))) < 0.0012) & (np.abs(X - ex) < 0.0125)
-        if balls:
-            lid &= False
-        skin_rgb[lid] *= 0.35
+        if not balls:                                               # a head without modelled eyeballs gets painted eyes
+            eye = fh & (((X - ex) / 0.012) ** 2 + ((Z - eye_z) / 0.0042) ** 2 < 1.0)
+            skin_rgb[eye] = np.array([0.30, 0.26, 0.22]) * 0.5
+            iris = fh & (((X - ex) / 0.0050) ** 2 + ((Z - eye_z) / 0.0045) ** 2 < 1.0)
+            skin_rgb[iris] = np.array([0.01, 0.008, 0.007])
+            lid = fh & (np.abs((Z - eye_z) - 0.0042 * np.sqrt(np.clip(1 - ((X - ex) / 0.0125) ** 2, 0, 1))) < 0.0012) & (np.abs(X - ex) < 0.0125)
+            skin_rgb[lid] *= 0.35
         slope = (X - ex) * sx * 0.25
         brow = fh & (((X - ex) / 0.025) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0062 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0)
         bshade = (0.35 + 0.8 * fine)[..., None]

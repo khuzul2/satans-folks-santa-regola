@@ -270,7 +270,7 @@ NEW = [
             {"type": "eyehood", "key": "sack", "fall_m": 0.10, "size": "l"},
             {"type": "stitches", "key": "dark", "size": "s"},
             {"type": "tufts", "key": "straw", "width_m": 0.014, "anchors": [
-                {"at": [0.0, 0.0, 1.88], "dir": [0.0, 0.1, 1.0], "count": 9, "len": 0.22, "spread": 0.9},
+                {"at": [0.0, 0.01, 1.835], "dir": [0.0, 0.1, 1.0], "count": 9, "len": 0.22, "spread": 0.9},
                 {"at": [0.0, -0.02, 1.52], "dir": [0.0, -0.3, 0.6], "count": 9, "len": 0.2, "spread": 0.9},
                 {"at": [0.74, 0.0, 1.43], "dir": [1.0, 0.0, 0.1], "count": 9, "len": 0.20, "spread": 0.8},
                 {"at": [-0.74, 0.0, 1.43], "dir": [-1.0, 0.0, 0.1], "count": 9, "len": 0.20, "spread": 0.8},

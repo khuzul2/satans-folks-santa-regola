@@ -29,22 +29,22 @@
   "bounds": {
     "max": [
       0.8649,
-      1.8452,
+      1.8492,
       0.1713
     ],
     "min": [
-      -0.8659,
+      -0.8649,
       -0.0212,
       -0.307
     ],
     "size": [
-      1.7308,
-      1.8664,
+      1.7298,
+      1.8704,
       0.4783
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 282888,
+  "bytes": 282132,
   "caps": [
     {
       "cap_vertices": 10,
@@ -131,18 +131,18 @@
       "triangles": 10
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 8,
       "partner": 4,
-      "ring_vertices": 17,
+      "ring_vertices": 16,
       "segment": 3,
-      "triangles": 9
+      "triangles": 8
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 8,
       "partner": 3,
-      "ring_vertices": 17,
+      "ring_vertices": 16,
       "segment": 4,
-      "triangles": 9
+      "triangles": 8
     },
     {
       "cap_vertices": 9,
@@ -159,18 +159,18 @@
       "triangles": 9
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 8,
       "partner": 7,
-      "ring_vertices": 17,
+      "ring_vertices": 16,
       "segment": 6,
-      "triangles": 9
+      "triangles": 8
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 8,
       "partner": 6,
-      "ring_vertices": 17,
+      "ring_vertices": 16,
       "segment": 7,
-      "triangles": 9
+      "triangles": 8
     },
     {
       "cap_vertices": 9,
@@ -216,11 +216,11 @@
     }
   ],
   "decimate": {
-    "after_decimate": 1072,
-    "ratio": 0.0854,
+    "after_decimate": 1060,
+    "ratio": 0.0844,
     "source_triangles": 12566
   },
-  "extra_triangles": 1952,
+  "extra_triangles": 1966,
   "extras": {
     "face": {
       "eye_z": 1.7008,
@@ -231,12 +231,12 @@
       "nose_z": 1.6548
     },
     "pieces": {
-      "0_eyehood": 488,
+      "0_eyehood": 502,
       "1_cloak": 300,
       "2_chest": 200,
       "3_pauldron": 120,
       "4_pauldron": 120,
-      "pieces_total": 1228
+      "pieces_total": 1242
     },
     "skirt_tris": 360
   },
@@ -311,19 +311,19 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3732,
+  "triangles": 3726,
   "triangles_per_segment": {
     "hand_l": 114,
-    "hand_r": 116,
-    "head": 906,
-    "lower_arm_l": 92,
-    "lower_arm_r": 92,
-    "lower_leg_l": 144,
-    "lower_leg_r": 142,
+    "hand_r": 114,
+    "head": 918,
+    "lower_arm_l": 88,
+    "lower_arm_r": 88,
+    "lower_leg_l": 142,
+    "lower_leg_r": 140,
     "pelvis": 998,
     "torso": 528,
-    "upper_arm_l": 209,
-    "upper_arm_r": 209,
+    "upper_arm_l": 207,
+    "upper_arm_r": 207,
     "upper_leg_l": 91,
     "upper_leg_r": 91
   },
