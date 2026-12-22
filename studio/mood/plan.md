@@ -1,0 +1,86 @@
+# Mood plan (reference: the 2026 film Werwulf)
+
+Decided 2026-12-22. The aim is the film's look and feel in our medieval valley. This is the build brief.
+`refs/` holds our own mock-ups: the target, not game captures. The film's stills are copyrighted: never copy
+them into the repository, documents or captures. `studio/mood/` stays on this branch; merge results to main, not this folder.
+
+## Accepted (comments quoted word for word)
+
+| Row | Proposal | Comment | Built by |
+|---|---|---|---|
+| MOOD-1 | Black and white, except blood and fire | "pick B" | PC |
+| MOOD-2 | Moonlit nights you can read | "approved but make sure the night is still dark enough to be scary" | PC |
+| MOOD-3 | One flame per room | "approved" | PC |
+| MOOD-4 | Film texture | "pick this option" (C, strong, as in the film) | PC |
+| MOOD-5 | Pale empty sky, dark wet ground | "approved" | PC |
+| MOOD-6 | Rain and mud as the normal day | "approved" | PC |
+| MOOD-7 | Low thatched roofs | "proceed with B, still darken and age the houses" | models in the cloud, rest PC |
+| MOOD-8 | Stone cross and hanging hides | "approved" | models in the cloud, rest PC |
+| MOOD-9 | Churchyard with a burial | "approved" | models in the cloud, rest PC |
+| MOOD-10 | Tall bare trunks, root-covered cave | "approved" | models in the cloud, rest PC |
+| MOOD-11 | Matted hair, coarse wool, dirt | "approved" | models in the cloud, rest PC |
+| MOOD-12 | One small window by day | "approved" | PC, one inn room first |
+| MOOD-14 | Hide the beast | "approved" | PC |
+
+No comment, so do not build: 13 framing for key scenes, 15 music.
+
+## Order
+
+1. Finish what is running: VIS-4 blood, VIS-11 faces, VIS-10 lamp shadows, VIS-7 far hills.
+2. Trial of MOOD-1 + 4 + 5 together, square and forest road, before and after captures, then merge.
+3. VIS-9 lamp shine together with MOOD-2 and MOOD-3, so lamps are retuned once.
+4. MOOD-12 trial room, MOOD-6, MOOD-14.
+5. VIS-8 woodcut lines last of the look work, judged under the new colours and grain.
+6. MOOD-7 to 11 are wired in as each model recipe arrives on this branch.
+
+VIS-7, VIS-8 and VIS-9 still go ahead; only the order changes. Judge the hill colours again after step 2.
+
+## What done looks like
+
+**MOOD-1.** 80% strength, not tied to Shadow. One pass after the tonemap; a 3D table in `Environment.adjustment_color_correction` should cost least.
+- Grey from linear light: `0.04 R + 0.56 G + 0.40 B` (almost blind to red), tint `(0.94, 1.02, 1.00)`, at night `(0.80, 0.98, 1.10)`.
+- Red stays: hue below 17 or above 340 degrees, saturation fading in 0.50 to 0.68, value 0.05 to 0.12.
+- Fire stays amber: hue 14 to 55 degrees, saturation 0.32 to 0.62, value 0.05 to 0.20. Faces are grey by day; beside a flame they may be amber.
+- `g_shadow_level` grades, Ire red and the dream still work. The interface is not graded.
+- Mean saturation of a day frame 0.08 to 0.14 (measured on film stills). Enemies, pick-ups and the Cede red stay easy to tell apart.
+
+**MOOD-2.** A low pale glow behind the mist; the ground stays almost black. "Dark enough to be scary" wins every conflict.
+- Median brightness of a night road frame at most 0.08, and at most a third above today's.
+- The glow is behind things, not on them: silhouettes read at 15 to 35 m, no face or detail reads beyond lantern light. Do not raise the ambient light.
+- Hiding rules give the same results as before (test).
+
+**MOOD-3.** One main flame per room, other lamps out, ceilings and corners black, slow flicker. Median of a night room 0.05 to 0.12. Things to use stay findable through the prompt. Same hiding test.
+
+**MOOD-4.** Strong, on a 0 to 1 scale:
+- moving grey grain, amplitude 0.030, about 1.5 px, strongest in mid greys, changing 24 times a second;
+- corners 50% darker from 35% of the way out; edges about 2 px soft at 720 lines, centre sharp; faint glow (0.12) around the brightest areas.
+- Setting "Film grain": Off, Fine (0.014, 28%, 1 px, 0.05), Strong. Default Strong.
+- Under the interface, never over text. Ire's red edge replaces the dark corners while up; they never add up. Low health and Cede signals stay readable.
+- Aim for 0.4 ms or less at 1440p.
+
+**MOOD-5.** No sun disc or sun patches. Brightest part of a day frame 0.62 to 0.72 (today 0.53), median 0.14 to 0.23 (today 0.25). Houses and trees never brighter than the sky behind them (VIS-2).
+
+**MOOD-6.** Daytime weather share: drizzle or rain 45%, fog 30%, plain overcast 25%, storm as rare as today.
+- New light drizzle wets surfaces but does not wash blood or scent. Washing rain is not more frequent than today.
+- Mud, ruts and puddles over most of the square and lanes; cobbles show near the inn. Weather stays seeded, old saves load.
+
+**MOOD-7.** Thatch: `poi_house_1` to `_8`, `poi_square_row_1` to `_5`, herbalist, housekeeper. Tile and timber stay on the inn, baker, smith, rectory, priest's house and manor, darkened and aged (timber, stained plaster, moss, soot). Doors, collision, interiors and navigation do not move. The ageing can start before the models arrive.
+
+**MOOD-8.** Worn cross on steps; hides on X frames, the only strong red in the square: two at Shadow 0, one more per level, at most seven.
+
+**MOOD-9.** Lower, heavier square tower without the pointed roof, wooden crosses in mud. Bells, tower access and the VIS-6 lantern still work. The burial scene after a villager's death, and graves that add up, are a separate later step.
+
+**MOOD-10.** Bare trunks like pillars, mist behind, no pink-flowered bushes, roots over the cave mouth. No more triangles or draws than today.
+
+**MOOD-11.** Clumped hair, coifs, hoods with shoulder capes, undyed coarse wool, dirt in the skin; heavy clean wool only on the wealthy. The approved VIS-11 faces stay.
+
+**MOOD-12.** Trial in one inn room: one small opening, a soft grey patch on the floor, dust in the air, the rest near black. Baked or probe light, no realtime global light. Measure before going further.
+
+**MOOD-14.** Follow game-design 8.7: seen at 35 m or more at Shadow 1 and 2, never approaches. New: only a dark shape in mist with eyes that catch light, gone when the player walks toward it. Tracks and breath as signs. The Baron himself is never shown fully lit before he fights.
+
+## For all of it
+
+- Targets at 1440p: 60 fps Low on an RTX 3050, 120 fps High on a 3080 Ti, 60 fps High on a laptop 3070. Report frame time before and after steps 2, 3 and 4.
+- Merge the newest main, then `gd.py check`. Known failure that is not ours: penitents wave with the club (128 s against 90 s). Report it, do not fix or skip it.
+- Leave the files Game build is changing alone (first-person arms, held lantern, combat actor, actor animator, player, weapon and move files, revived and shade archetypes) until its bodies and hands work is on main.
+- Update `art-direction.md` in the same merge as each change.
