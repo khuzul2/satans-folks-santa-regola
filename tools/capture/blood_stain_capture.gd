@@ -99,6 +99,8 @@ func _run_shots() -> void:
 	var here: Vector3 = _p.global_position
 	var front: Vector3 = here + Vector3(0.0, 0.0, -1.5)
 	var groups: PackedStringArray = arg("groups", "hands,swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,indoor,face,sever").split(",")
+	if groups.has("gloves"):
+		await _gloves(here)
 	if groups.has("hands"):
 		await _hands()
 	if groups.has("swatches"):
@@ -186,6 +188,89 @@ func _enemies(here: Vector3) -> void:
 		await _enemy_line(here, dist)
 
 
+## The player's own arms at night without and with the lantern, by day, and in a room by one candle. Each comes with a
+## `_mask` shot (arm meshes flat magenta) and a `_behind` shot (arm meshes hidden), to measure the glove against what it covers.
+func _gloves(here: Vector3) -> void:
+	_p.camera.make_current()
+	if hour > 18.0:
+		_p.set_lantern_lit(false)
+		await _arm_shots("gloves_night")
+		_p.set_lantern_lit(true)
+		await _arm_shots("gloves_lantern")
+		_p.set_lantern_lit(false)
+		var room: Node3D = _hut(here)
+		var candle: OmniLight3D = OmniLight3D.new()
+		candle.light_color = Color(1.0, 0.62, 0.3)
+		candle.light_energy = 0.6
+		candle.omni_range = 4.0
+		candle.shadow_enabled = true
+		room.add_child(candle)
+		candle.position = Vector3(0.7, 1.2, -1.1)
+		await _arm_shots("gloves_indoor")
+		room.free()
+		_p.set_lantern_lit(true)
+	else:
+		_p.set_lantern_lit(false)
+		await _arm_shots("gloves_day")
+		_p.set_lantern_lit(true)
+
+
+func _arm_shots(shot: String) -> void:
+	await save_shot(shot)
+	var arms: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in _meshes(_p):
+		var mat: ShaderMaterial = mesh.get_active_material(0) as ShaderMaterial
+		if mesh.is_visible_in_tree() and mat != null and mat.shader.resource_path.ends_with("master_skin.gdshader"):
+			arms.append(mesh)
+	print("[CAPTURE] arm meshes %s" % [arms.map(func(m: MeshInstance3D) -> StringName: return m.name)])
+	var flat: Shader = Shader.new()
+	flat.code = """shader_type spatial;
+render_mode unshaded;
+#include "res://shaders/inc/viewmodel.gdshaderinc"
+void vertex() {
+	if (vm_params.x > 0.0) {
+		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+	}
+}
+void fragment() {
+	ALBEDO = vec3(1.0, 0.0, 1.0);
+}
+"""
+	var paint: ShaderMaterial = ShaderMaterial.new()
+	paint.shader = flat
+	var kept: Array[Material] = []
+	for mesh: MeshInstance3D in arms:
+		kept.append(mesh.material_override)
+		mesh.material_override = paint
+	await save_shot(shot + "_mask")
+	for k: int in range(arms.size()):
+		arms[k].material_override = kept[k]
+		arms[k].visible = false
+	await save_shot(shot + "_behind")
+	for mesh: MeshInstance3D in arms:
+		mesh.visible = true
+
+
+## Back wall, two sides and a roof round a spot, open towards the player.
+func _hut(at: Vector3) -> Node3D:
+	var hut: Node3D = Node3D.new()
+	world_root.add_child(hut)
+	hut.global_position = at
+	var plaster: StandardMaterial3D = StandardMaterial3D.new()
+	plaster.albedo_color = Color(0.3, 0.27, 0.23)
+	plaster.roughness = 0.95
+	for part: Array in [[Vector3(0.0, 1.3, -3.6), Vector3(3.6, 2.6, 0.2)], [Vector3(-1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)],
+			[Vector3(1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)], [Vector3(0.0, 2.7, -1.6), Vector3(3.8, 0.2, 4.4)]]:
+		var wall: MeshInstance3D = MeshInstance3D.new()
+		var box: BoxMesh = BoxMesh.new()
+		box.size = part[1]
+		wall.mesh = box
+		wall.material_override = plaster
+		wall.position = part[0]
+		hut.add_child(wall)
+	return hut
+
+
 ## The player's own hands with nobody in view, dry and in the rain.
 func _hands() -> void:
 	_p.camera.make_current()
@@ -210,22 +295,7 @@ func _face(here: Vector3) -> void:
 ## A watchman under a roof by lantern, in the rain (being wet indoors is how the weather global works).
 func _indoor(here: Vector3) -> void:
 	var at: Vector3 = here + Vector3(0.0, 0.0, -2.4)
-	var hut: Node3D = Node3D.new()
-	world_root.add_child(hut)
-	hut.global_position = here
-	var plaster: StandardMaterial3D = StandardMaterial3D.new()
-	plaster.albedo_color = Color(0.3, 0.27, 0.23)
-	plaster.roughness = 0.95
-	# back wall, two sides and a roof, open towards the player
-	for part: Array in [[Vector3(0.0, 1.3, -3.6), Vector3(3.6, 2.6, 0.2)], [Vector3(-1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)],
-			[Vector3(1.8, 1.3, -1.6), Vector3(0.2, 2.6, 4.2)], [Vector3(0.0, 2.7, -1.6), Vector3(3.8, 0.2, 4.4)]]:
-		var wall: MeshInstance3D = MeshInstance3D.new()
-		var box: BoxMesh = BoxMesh.new()
-		box.size = part[1]
-		wall.mesh = box
-		wall.material_override = plaster
-		wall.position = part[0]
-		hut.add_child(wall)
+	var hut: Node3D = _hut(here)
 	var v: CombatActor = await _actor(YardFights.WATCHMAN, at, here)
 	_p.camera.make_current()
 	await save_shot("80_indoor_dry")
