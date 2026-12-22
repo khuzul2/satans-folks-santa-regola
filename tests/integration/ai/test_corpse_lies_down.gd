@@ -9,9 +9,11 @@ const ACTORS: Array[StringName] = [&"en_villager", &"en_revived", &"en_elite_rev
 		&"en_shade", &"en_demon", &"en_wolf_timber"]        # en_dummy is immortal: it leaves no corpse
 const LIE_WITHIN_FRAMES: int = 240          # 4 s
 const PELVIS_LOW_M: float = 0.5             # standing the pelvis is about 1 m up; a body that lies has it within this of the ground
+const HEAD_LOW_M: float = 0.6              # ...and the head too: hips on the floor under an upright chest is a body sunk to the waist, not a corpse
 const PELVIS_DROP: float = 0.6              # ...and under this share of its standing height (a wolf stands low)
 
 var _seen: Dictionary[int, float] = {}      # instance id -> world height of the pelvis as last drawn
+var _seen_head: Dictionary[int, float] = {}
 
 
 func _watch(a: CombatActor) -> void:
@@ -19,7 +21,11 @@ func _watch(a: CombatActor) -> void:
 	var i: int = _pelvis_bone(sk)
 	var key: int = a.get_instance_id()
 	assert_true(i >= 0, "%s has a pelvis bone" % a.actor_id)
-	sk.skeleton_updated.connect(func() -> void: _seen[key] = (sk.global_transform * sk.get_bone_global_pose(i)).origin.y)
+	var head: int = sk.find_bone("Head")
+	sk.skeleton_updated.connect(func() -> void:
+		_seen[key] = (sk.global_transform * sk.get_bone_global_pose(i)).origin.y
+		if head >= 0:
+			_seen_head[key] = (sk.global_transform * sk.get_bone_global_pose(head)).origin.y)
 
 
 func _pelvis_bone(sk: Skeleton3D) -> int:
@@ -55,6 +61,11 @@ func test_every_archetype_ends_low() -> void:
 		var settled: int = await wait_for(func() -> bool: return _pelvis_height(a, 0.05) < minf(PELVIS_LOW_M, standing * PELVIS_DROP), LIE_WITHIN_FRAMES)
 		await frames(30)
 		var low: float = _pelvis_height(a, 0.05)
+		await frames(90)
+		var head_up: float = _seen_head[a.get_instance_id()] if _seen_head.has(a.get_instance_id()) else 0.0
+		print("[CORPSE] %s head %.2f" % [id, head_up])
+		if head_up >= HEAD_LOW_M:
+			failures.append("%s: head still %.2f m up" % [id, head_up])
 		print("[CORPSE] %s body=%d standing_pelvis=%.2f lying_pelvis=%.2f settled_after=%d frames" % [id, a.body, standing, low, settled])
 		if a.body != CombatActor.Body.DEAD or settled < 0 or low >= minf(PELVIS_LOW_M, standing * PELVIS_DROP):
 			failures.append("%s: pelvis %.2f m up after 4 s (standing %.2f)" % [id, low, standing])

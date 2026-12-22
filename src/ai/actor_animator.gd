@@ -23,6 +23,7 @@ var current: StringName = &""
 var speed: float = 1.0
 var lean: ActorHitLean
 
+var _swap: Dictionary[StringName, StringName] = {}   # clip asked for -> the clip made from it that is played instead
 var _then_clip: StringName = &""
 var _then_in_s: float = -1.0
 var _library: AnimationLibrary
@@ -104,6 +105,37 @@ func _init(parent: Node, root: Node, library: AnimationLibrary, clips: Array[Str
 func set_roles(locomotion: Array[StringName], hit_reactions: Array[StringName]) -> void:
 	_loco = locomotion.duplicate()
 	_hit_clips = hit_reactions.duplicate()
+
+
+## P3-W: a death clip that ends with the body still up (sunk to the waist, slumped on its knees) is tipped over at the hips as it plays:
+## `degrees` forward (negative: onto its back), eased in over the clip. From here on `play(clip)` plays the tipped copy. `forward` is the
+## actor's forward in skeleton space.
+func lay_down(clip: StringName, degrees: float, forward: Vector3) -> void:
+	if degrees == 0.0 or _skeleton == null or not _clips.has(clip):
+		return
+	var bone: int = _skeleton.find_bone(&"pelvis")
+	if bone < 0:
+		return
+	var name: StringName = StringName("%s~lay%d" % [clip, roundi(degrees)])
+	if not _library.has_animation(name):
+		var src: Animation = _library.get_animation(clip)
+		var out: Animation = src.duplicate() as Animation
+		var parent: int = _skeleton.get_bone_parent(bone)
+		var base: Quaternion = _skeleton.get_bone_global_rest(parent).basis.get_rotation_quaternion() if parent >= 0 else Quaternion.IDENTITY
+		var axis: Vector3 = Vector3.UP.cross(forward).normalized()
+		for i: int in range(out.get_track_count()):
+			if out.track_get_type(i) != Animation.TYPE_ROTATION_3D or String(out.track_get_path(i).get_concatenated_subnames()) != "pelvis":
+				continue
+			while out.track_get_key_count(i) > 0:
+				out.track_remove_key(i, 0)
+			var steps: int = maxi(ceili(src.length * HZ), 1)
+			for k: int in range(steps + 1):
+				var at: float = src.length * float(k) / float(steps)
+				var tip: Quaternion = Quaternion(axis, deg_to_rad(degrees) * smoothstep(0.0, 1.0, at / src.length))
+				out.rotation_track_insert_key(i, at, base.inverse() * tip * base * src.rotation_track_interpolate(i, at))
+		_library.add_animation(name, out)
+	_clips.append(name)
+	_swap[clip] = name
 
 
 ## The additive flinch layer is made from `clip` (the actor's flinch clip) when the library has it.
@@ -196,6 +228,8 @@ func fade_between(from: StringName, to: StringName) -> float:
 ## Plays `clip` at `time_scale`. Asking for the clip that is already playing keeps it going unless `restart`; a restart, like any change of
 ## clip, is a crossfade (the new run starts in the slot that is less visible now), never a cut.
 func play(clip: StringName, time_scale: float = 1.0, restart: bool = false) -> void:
+	if _swap.has(clip):
+		clip = _swap[clip]
 	if not _clips.has(clip) or tree == null:
 		return
 	if clip == current and not restart:

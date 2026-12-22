@@ -298,6 +298,9 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
+	if archetype.clips.has(&"death"):
+		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
+		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
 	if archetype.clips.has(&"flinch"):
 		animator.set_flinch_clip(archetype.clips[&"flinch"])
 
