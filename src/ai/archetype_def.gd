@@ -62,6 +62,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export_range(0.0, 1.0) var clear_from_windup: float = 0.0     ## P3-Q: the share of the wind-up after which the mesh is held off the camera (the arm is raised and aimed late)
 @export var held_reach_slack_m: float = 0.15         ## P3-Q: a body the clearance holds out at some distance may begin and land its blow from that far (plus this)
 @export var camera_clear_m: float = 0.45           ## P3-Q: no vertex of the body comes nearer than this to the player's camera (via the joints and the reach of the mesh round them)
+@export var blow_keep_m: float = 0.0                  ## P3-W3: centre to centre, in a blow it walks no nearer than this (0: no such stop); for long bodies
 @export var body_height: float = 1.8
 @export var death_tip_deg: float = 0.0               ## P3-W: the death clip is tipped over at the hips by this as it plays (forward; negative: onto the back), for a clip that ends with the body still up
 @export var cue_pain: StringName = &""
