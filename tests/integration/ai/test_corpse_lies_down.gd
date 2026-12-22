@@ -100,3 +100,29 @@ func test_a_downed_revived_finished_off_does_not_stand_up_again() -> void:
 		await frames(1)
 		highest = maxf(highest, _pelvis_height(a, 0.05))
 	assert_true(highest < PELVIS_LOW_M, "it stays down (pelvis rose to %.2f m)" % highest)
+
+
+func _block(at: Vector3, size: Vector3) -> StaticBody3D:
+	var block: StaticBody3D = StaticBody3D.new()
+	block.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	block.add_child(shape)
+	root.add_child(block)
+	block.global_position = at
+	return block
+
+
+func test_a_corpse_at_a_ledge_is_not_carried_into_the_air() -> void:
+	await make_world()
+	_block(Vector3(0.0, 0.5, 0.55), Vector3(3.0, 1.0, 3.0))          # a ledge 1 m up that ends 0.95 m in front of the player
+	player.global_position = Vector3(0.0, 1.02, 0.0)
+	var a: CombatActor = spawn(&"en_shade", Vector3(0.0, 1.02, -0.64))
+	await frames(10)
+	_kill(a, true)
+	await frames(LIE_WITHIN_FRAMES)
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 0.3, a.global_position + Vector3.DOWN * 0.4, Layers.WORLD)
+	print("[CORPSE] ledge: body at %s" % a.global_position)
+	assert_true(not a.get_world_3d().direct_space_state.intersect_ray(q).is_empty(), "it has ground under it (at %s)" % a.global_position)

@@ -7,3 +7,4 @@ script = ExtResource("1")
 standoff_skin_m = 0.02
 standoff_slack_m = 0.005
 overlap_m = 0.01
+fallen_floor_drop_m = 0.4

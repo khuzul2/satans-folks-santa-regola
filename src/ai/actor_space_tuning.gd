@@ -9,6 +9,8 @@ const PATH: String = "res://content/rules/actor_space.tres"
 @export var standoff_slack_m: float = 0.005    # only this much inside its standoff makes a body step out
 @export var overlap_m: float = 0.01            # this far inside a capsule counts as standing inside it: not solid until out
 
+@export var fallen_floor_drop_m: float = 0.4    # a clip-death body is not carried where the ground is this much lower
+
 
 static func load_default() -> ActorSpaceTuning:
 	return load(PATH) as ActorSpaceTuning

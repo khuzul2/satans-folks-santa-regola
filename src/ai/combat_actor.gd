@@ -824,12 +824,22 @@ func _clear_fallen(delta: float) -> void:
 		return
 	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
 	if ragdoll == null:
-		move_and_collide(dir * _fallen_mps * delta)
+		if _floor_ahead(dir, _fallen_mps * delta):
+			move_and_collide(dir * _fallen_mps * delta)
+		else:
+			_fallen_mps = 0.0                                # at a ledge it stays: a dead body has no gravity and would hang there
 		return
 	for pb: PhysicalBone3D in ragdoll.bones:
 		var along: float = pb.linear_velocity.dot(dir)
 		if near == (along < _fallen_mps):      # brought up to the speed while near; braked with it once clear, so it does not slide on
 			pb.linear_velocity += dir * (_fallen_mps - along)
+
+
+## There is ground under the leading side of the capsule after a step of `step_m` along `dir`.
+func _floor_ahead(dir: Vector3, step_m: float) -> bool:
+	var from: Vector3 = global_position + dir * (capsule_radius + step_m) + Vector3.UP * 0.3
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (0.3 + space.fallen_floor_drop_m), Layers.WORLD)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## `camera_gap_m` of a ragdoll, from its capsules (outside the skeleton's update the bone poses still say "standing").
