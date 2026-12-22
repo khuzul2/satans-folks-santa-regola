@@ -185,13 +185,44 @@ def scarf(P, it: dict, col: tuple, zn: float) -> None:
     P.kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.35 * (k in (0, 5)), "panel", weights=None, wrap=False, double=True)
 
 
-def _close_crown(kit, first: list, rise: float) -> None:
+def cover(tree: BVHTree, rings: list, off: float, where) -> None:
+    """Moves the corners of a loft until no place inside its panels lies in the body: nothing shows through between two rings. where(k, i) names the panels."""
+    n = len(rings[0])
+    start = [[p.copy() for p in r] for r in rings]
+    for _ in range(12):
+        push = {}
+        for k in range(len(rings) - 1):
+            for i in range(n):
+                if not where(k, i):
+                    continue
+                c = [(k, i), (k, (i + 1) % n), (k + 1, i), (k + 1, (i + 1) % n)]
+                for s in (0.0, 0.25, 0.5, 0.75, 1.0):
+                    for t in (0.0, 0.25, 0.5, 0.75, 1.0):
+                        w = [(1 - s) * (1 - t), (1 - s) * t, s * (1 - t), s * t]
+                        p = sum((rings[a][b] * u for (a, b), u in zip(c, w)), Vector())
+                        loc, nrm, _i, dist = tree.find_nearest(p)
+                        if loc is None or dist > 0.05:
+                            continue
+                        short = off - (p - loc).dot(nrm)
+                        if short > 0.0:
+                            for q, u in zip(c, w):
+                                if u > 0.2 and short * u > push.get(q, (0.0, None))[0]:
+                                    push[q] = (short * u, nrm.copy())
+        if not push:
+            return
+        for (a, b), (d, nrm) in push.items():
+            p = rings[a][b] + nrm * d - start[a][b]
+            rings[a][b] = start[a][b] + p * min(1.0, 0.030 / max(p.length, 1e-6))
+
+
+def close_crown(kit, first: list, rise: float, wrap: bool = True) -> None:
     """A fan over the open top ring of a loft; first = the faces between its first two rings, in order."""
-    edge = [q.verts[0] for q in first]
+    edge = [q.verts[0] for q in first] + ([] if wrap else [first[-1].verts[3]])
     top = kit.bm.verts.new(sum((v.co for v in edge), Vector()) / len(edge) + Vector((0.0, 0.0, rise)))
     top[kit.col], top[kit.wear] = edge[0][kit.col], edge[0][kit.wear]
     kit.copy_weights(top)
-    for i, q in enumerate(first):
+    for i in range(len(edge)):
+        q = first[min(i, len(first) - 1)]
         tri = kit.bm.faces.new((edge[i], edge[(i + 1) % len(edge)], top))
         tri[kit.force], tri.smooth = q[kit.force], True
         a, b = q.loops[0][kit.uv0].uv.copy(), q.loops[3][kit.uv0].uv.copy()
@@ -221,7 +252,8 @@ def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
         for i, a in enumerate(ang):
             x, y = rad[k][0] * math.sin(a), cyk - rad[k][1] * math.cos(a)
             if 2 <= k <= 6 and abs(a) < 1.4:
-                y = min(y, _surface(P.dm, x, z, y) - 0.005)
+                skin = _surface(P.dm, x, z, y) - 0.005
+                y = min(0.5 * (y + skin), skin) if k in (3, 4) and 1 <= i <= 7 else min(y, skin)      # round the holes the cloth lies nearer the face: no empty hole from the side
             elif k >= 2:                                            # ears, the back of the skull, the nape and the shoulders stay under the cloth
                 if k <= 7:
                     out = Vector((math.sin(a), -math.cos(a), 0.0))
@@ -232,7 +264,7 @@ def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 if k <= 8 and abs(a) > 1.5:
                     hit = f["tree"].ray_cast(Vector((x, 2.0, z)), -FWD, 4.0)
                     if hit[0] is not None:
-                        y = max(y, hit[0].y + 0.016)
+                        y = max(y, hit[0].y + 0.020)
                 if k >= 8 and abs(x) > 0.06:
                     hit = f["tree"].ray_cast(Vector((x, y, zn + 0.01)), Vector((0.0, 0.0, -1.0)), 0.3)
                     if hit[0] is not None:
@@ -243,9 +275,10 @@ def eyehood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             wonky = 0.004 * math.sin(4.1 * i + P.seed) if k in (3, 4) else 0.0
             ring.append(Vector((x * (1 + fold * 4), y - fold, z + rag + almond + wonky)))
         rings.append(ring)
+    cover(f["tree"], rings, 0.004, lambda k, i: k >= 6 and (k >= 7 or 8 <= i < len(ang)))
     before = set(kit.bm.faces)
     faces = kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (3, 4) and i in (1, 2, 3, 5, 6, 7) else (0.5 if k == 9 else 0.18), "panel", weights=None, wrap=True, double=True)
-    _close_crown(kit, faces[:len(ang)], 0.004)
+    close_crown(kit, faces[:len(ang)], 0.004)
     lo, hi = zs[4], zs[3]
     cut = [q for q in kit.bm.faces if q not in before]
     holes = []

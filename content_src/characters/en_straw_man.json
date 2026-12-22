@@ -184,7 +184,12 @@
           ],
           "count": 10,
           "len": 0.28,
-          "spread": 0.9
+          "spread": 0.9,
+          "bones": {
+            "pelvis": 0.2,
+            "thigh_l": 0.4,
+            "thigh_r": 0.4
+          }
         },
         {
           "at": [
@@ -199,7 +204,10 @@
           ],
           "count": 6,
           "len": 0.2,
-          "spread": 1.0
+          "spread": 1.0,
+          "bones": {
+            "calf_l": 1.0
+          }
         },
         {
           "at": [
@@ -214,7 +222,10 @@
           ],
           "count": 6,
           "len": 0.2,
-          "spread": 1.0
+          "spread": 1.0,
+          "bones": {
+            "calf_r": 1.0
+          }
         },
         {
           "at": [

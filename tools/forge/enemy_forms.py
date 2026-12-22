@@ -296,9 +296,10 @@ class Pieces:
         rot = Matrix((x, y, z)).transposed()
         mid = (a + b) * 0.5
         sg = self.seg_of(mid) if seg is None else seg
+        before = set(self.bm.verts)                            # new vertices may fill freed places: the last of the list are not always the new ones
         kit.box(mid, Vector((w, d, ln)), rot, sg, colour, wear, "panel")
         if bone:
-            for v in list(self.bm.verts)[-8:]:
+            for v in [q for q in self.bm.verts if q not in before]:
                 kit.set_weights(v, {bone: 1.0})
 
     def drape(self, z_top: float, z_hem: float, centre_deg: float, span_deg: float, colour: tuple, off_top: float, off_hem: float, rag: float,
@@ -573,7 +574,9 @@ def _cowl(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
             ring.append(Vector((cx + (ax * (1.15 if k >= 4 else 1.0) + g + jag) * math.cos(th), cy + (ay + g + jag) * math.sin(th) + (0.02 if k == 0 else 0.0),
                                 z - (0.03 * hash01(i, P.seed, 3.0) if k == 5 else 0.0))))
         rings.append(ring)
-    kit.loft(rings, 1, col, lambda k, i: 0.25 + 0.2 * k / 5, "panel", wrap=False, weights=None, double=True)
+    faces = kit.loft(rings, 1, col, lambda k, i: 0.25 + 0.2 * k / 5, "panel", wrap=False, weights=None, double=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n - 1], 0.004, wrap=False)
 
 
 def _veil(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: float) -> None:
@@ -623,7 +626,9 @@ def _helm(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
         cx, cy, ax, ay = kit.section(z_low, band=0.014, xmax=0.2)
         rings.append([Vector((cx + (max(ax, 0.06) + 0.03 + brim) * math.cos(2 * math.pi * i / n), cy + (max(ay, 0.07) + 0.03 + brim) * math.sin(2 * math.pi * i / n), z_low - 0.015))
                       for i in range(n)])
-    kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True)
+    faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n], 0.002)
     if it.get("nasal", True):
         cx, cy, ax, ay = kit.section(zn + 0.60 * head_h, band=0.014, xmax=0.2)
         kit.box(Vector((cx, cy - ay - 0.040, zn + 0.58 * head_h)), Vector((0.018, 0.012, 0.115)), Matrix.Identity(3), 1, col, 0.3, "panel")
@@ -722,9 +727,9 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
                 taper = 1.0 - 0.8 * t
                 rings.append([c - edge * taper, c + edge * taper])
             sg = P.seg_of(at)
-            kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=None, double=True)
-            if it.get("bone"):
-                pass
+            bones = a.get("bones")                         # {bone: weight}: the whole tuft moves as one piece, it never stretches between two legs
+            hold = (lambda p, kk, ii, h=bones: h) if bones else None
+            kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=hold, double=True)
 
 
 def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
@@ -757,7 +762,6 @@ def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
 
 def _cross(P: Pieces, it: dict, col: tuple, bone: str | None) -> None:
     """A large wooden cross: upright and cross-arm as hewn boxes (a little off square), with lashings."""
-    kit = P.kit
     foot = Vector(it["foot"])
     top = Vector(it["top"])
     arm_z = float(it.get("arm_t", 0.72))
@@ -772,9 +776,6 @@ def _cross(P: Pieces, it: dict, col: tuple, bone: str | None) -> None:
     lash = P.colour(it.get("lash_key"), it.get("key", "tunic"))
     for sgn in (0.0,):
         P.beam(centre - up.normalized() * 0.03, centre + up.normalized() * 0.03, w * 1.12, d * 1.25, lash, 0.7, bone, 0, roll_up=across)
-    if bone:
-        for v in list(P.bm.verts)[-48:]:
-            kit.set_weights(v, {bone: 1.0})
 
 
 def _whip(P: Pieces, it: dict, col: tuple, fr) -> None:
@@ -974,7 +975,9 @@ def _hat(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: fl
             r_y = (fixed if fixed else max(ay, 0.08) + g + j)
             ring.append(Vector((cx + r_x * math.cos(th), cy + r_y * math.sin(th), z + tilt)))
         rings.append(ring)
-    kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
+    faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n], 0.004)
 
 
 def _shield(P: Pieces, it: dict, col: tuple, fr) -> None:

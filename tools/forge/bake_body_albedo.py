@@ -258,7 +258,7 @@ def main() -> None:
     lane_mask = {k: strip & (U >= a) & (U < b) for k, (a, b) in LANES.items()}
     leather = (lane_mask["belt"] | shoe)
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
-    hair_m &= head | (lane_mask["panel"] & (SEG == 1))        # painted hair, and the modelled hair and beards (hair_forms.py)
+    hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
 
     # ---- noise fields
@@ -538,7 +538,9 @@ def main() -> None:
     # ---- normal map: fibre, quilt grooves, wrap ridges, stitches, pores (tangent space, +Y up)
     fine_s = 0.25 * (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1)))
     height = (0.55 * mid + 0.25 * fine_s + 0.35 * (streak_v - 0.5)) * (1.0 - skin_w) + (0.2 * fine_s + 0.8 * mid) * skin_w
-    height = np.where(ball_m, 0.0, height) + (1.0 - skin_w) * (coarse * 0.55 * slub * ~hair_m + 0.9 * (strands - 0.5) * hair_m)
+    height = np.where(ball_m, 0.0, height) 
+    if rec.get("dress"):                                       # MOOD-11: yarn and strands stand out; the other bodies stay as they were
+        height = height + (1.0 - skin_w) * (coarse * 0.55 * slub * ~hair_m + 0.9 * (strands - 0.5) * hair_m)
     height = height + extra_h * 0.06 + 0.9 * height_q * 0.05 * 10.0 + 0.5 * height_w * 0.2 - 0.12 * patch_edge - 0.25 * crack * leather
     gy, gx = np.gradient(height)
     nrm = np.stack([-gx * 3.0, gy * 3.0, np.ones_like(gx)], axis=2)
