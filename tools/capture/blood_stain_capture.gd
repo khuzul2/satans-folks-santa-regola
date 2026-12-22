@@ -302,10 +302,14 @@ func _move(here: Vector3) -> void:
 	var v: CombatActor = await _actor(YardFights.WATCHMAN, here + Vector3(0.0, 0.0, -1.8), here)
 	v.process_mode = Node.PROCESS_MODE_INHERIT
 	v.set_physics_process(false)
-	for tree: AnimationTree in v.find_children("*", "AnimationTree", true, false):
-		tree.active = false
-	var players: Array[Node] = v.find_children("*", "AnimationPlayer", true, false)
-	var player: AnimationPlayer = players[0] as AnimationPlayer
+	# the actor drives an AnimationTree: switch it off and play its clips through a plain player beside it
+	var trees: Array[Node] = v.find_children("*", "AnimationTree", true, false)
+	var tree: AnimationTree = trees[0] as AnimationTree
+	tree.active = false
+	var player: AnimationPlayer = AnimationPlayer.new()
+	tree.get_parent().add_child(player)
+	player.root_node = tree.root_node
+	player.add_animation_library(&"", tree.get_animation_library(&""))
 	var clips: PackedStringArray = player.get_animation_list()
 	var clip: String = ""
 	for c: String in clips:
