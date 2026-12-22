@@ -200,3 +200,56 @@ func test_ire_vignette_follows_soul_effect_signals() -> void:
 	Soul.effect_ended.emit(CedeRules.IRE_SURGE)
 	await _frames(120)
 	assert_false(v.is_showing())
+
+
+## VIS-15 (owner, 2026-12-22): the flash for a worse wound is dark and has no hue; Cede is the only red thing on screen.
+func test_wound_flash_is_dark_with_no_hue_under_the_interface() -> void:
+	var c: Color = WoundIndicator.VIGNETTE_COLOUR
+	assert_almost(c.r, c.g, 0.0001, "no hue")
+	assert_almost(c.g, c.b, 0.0001, "no hue")
+	assert_true(c.r < 0.06, "near black")
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	var layer: CanvasLayer = wound.flash.get_parent() as CanvasLayer
+	assert_true(layer.layer < _hud.layer and layer.layer < WaveDirector.SUBTITLE_LAYER and layer.layer < YardController.HINT_LAYER,
+			"no interface is darkened by the flash")
+	_hud.visible = false
+	assert_false(layer.visible, "the flash hides with the HUD")
+	_hud.visible = true
+	assert_true(layer.visible)
+
+
+func test_wound_flash_plays_and_ends() -> void:
+	await _flash_plays_and_ends(false)
+
+
+func test_wound_flash_plays_and_ends_gentler_with_reduce_flash() -> void:
+	# Settings is a stub without the key yet: a stand-in with it takes its place for this test.
+	var real: Node = _tree.root.get_node("Settings")
+	var script: GDScript = GDScript.new()
+	script.source_code = "extends Node\nvar reduce_flash: bool = true\n"
+	script.reload()
+	var stand_in: Node = Node.new()
+	stand_in.set_script(script)
+	real.name = "SettingsAside"
+	stand_in.name = "Settings"
+	_tree.root.add_child(stand_in)
+	assert_true(IreVignette.reduced_flash())
+	await _flash_plays_and_ends(true)
+	_tree.root.remove_child(stand_in)
+	stand_in.free()
+	real.name = "Settings"
+
+
+func _flash_plays_and_ends(soft: bool) -> void:
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	Game.state.player.wound_points = 3
+	Bus.player_wounded.emit(3, Enums.WoundTier.MINOR)
+	var peak: float = WoundIndicator.SOFT_PEAK if soft else 1.0
+	assert_almost(wound.vignette, peak, 0.05, "the flash starts at its peak")
+	assert_almost(wound.dip(), WoundIndicator.DIP_SOFT if soft else WoundIndicator.DIP, 0.03, "and the view dips with it")
+	await _tree.create_timer(0.9).timeout
+	assert_true(wound.vignette > 0.0, "the edge is still there")
+	assert_almost(wound.dip(), 0.0, 0.0001, "the dip is short")
+	await _tree.create_timer(WoundIndicator.VIGNETTE_S * 1.4 - 0.9 + 0.3).timeout
+	assert_almost(wound.vignette, 0.0, 0.001, "the flash ends")
+	assert_almost(wound.dip(), 0.0, 0.0001)

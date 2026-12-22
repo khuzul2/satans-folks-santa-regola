@@ -462,7 +462,8 @@ The licence was read on each linked page on 2026-12-17: CC0, or US public domain
 - **Woodcut indicators:** white-on-ink linocut symbols, 1-colour, 64 px at 1080p, fading in over 0.2 s and out over 0.8 s. The library has no set that fits; draw them as SVG in `content_src/ui/`. Input glyphs from `kenney-input-prompts`, recoloured.
 - **Journal:** warm parchment, brown ink, hand-drawn map of the valley that fills in. Illustrations in the style of 15th-century woodcuts.
 - **Type:** one blackletter for titles only (UnifrakturCook) and one humanist serif for reading (EB Garamond). Both are approved (human, 2026-12-17) and come from `github.com/google/fonts`, folders `ofl/unifrakturcook` and `ofl/ebgaramond`. Keep each `OFL.txt` next to its font in `assets/ui/fonts/` and leave the files unchanged: the name UnifrakturCook is reserved. Body text at least 24 px at 1080p.
-- **The Cede prompt** is the only red element in the interface.
+- **The Cede prompt** is the only red element in the interface; "seeing red", which follows from accepting Ire's Cede, is that Sin's own effect.
+- **A worse wound** flashes dark, with no hue: near-black screen edges and a half-second dim of the view, under the interface (owner, 2026-12-22).
 
 ## 13. Reviews by the human
 
