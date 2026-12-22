@@ -116,3 +116,19 @@ func test_the_world_environment_carries_the_grade_and_the_dream_does_not() -> vo
 	ctrl.pop_override()
 	assert_true(ctrl.world_environment.environment == env, "back")
 	ctrl.free()
+
+
+## MOOD-5: the day sky is pale and soft: far brighter than the light on the ground, with no disc in it.
+func test_the_day_sky_is_the_brightest_thing_and_has_no_sun_disc() -> void:
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	ctrl.force_state(Enums.Weather.CLEAR, 1)
+	ctrl.apply_hour(12.0, 0.0)
+	var sky: ProceduralSkyMaterial = ctrl.sky_material
+	var horizon: float = sky.sky_horizon_color.srgb_to_linear().get_luminance() * sky.sky_energy_multiplier
+	assert_true(horizon > 0.7, "pale sky, got %.2f" % horizon)
+	assert_true(ctrl.sun.light_energy + ctrl.environment.ambient_light_energy < 1.4, "weak light on the ground")
+	assert_almost(sky.sun_angle_max, 0.0, 0.0001, "no sun disc")
+	assert_eq(ctrl.sun.sky_mode, DirectionalLight3D.SKY_MODE_LIGHT_ONLY, "the sun is not drawn in the sky")
+	ctrl.free()
