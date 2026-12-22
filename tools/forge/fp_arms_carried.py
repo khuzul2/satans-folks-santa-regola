@@ -5,7 +5,7 @@ hand 80 degrees off it). Here the order is the other way round: the forearm come
 haft crosses the palm, and the weapon goes where that hand holds it.
 
 Run (repeatable, fixed seeds; the sampled distance to the weapon is cached in %TEMP%/sfsr_pose_cache):
-  blender --background --factory-startup --python tools/forge/fp_arms_carried.py -- [--weapon wpn_sword,wpn_club] [--render DIR] [--write]
+  blender --background --factory-startup --python tools/forge/fp_arms_carried.py -- [--weapon wpn_sword,wpn_bow:drawn] [--render DIR] [--write]
 --render writes the game-camera picture and the check views; --write puts the solved weapons into assets/forged/fp_arms/fp_arms_carried.json (the others in it stay
 as they are), and only when every check passes, and never when an APPROVED weapon would come out different
 (wrist limits, no skin vertex inside any part of the weapon, no edge of 4 mm or more stretched past 3.0, the arm reaches).
@@ -17,6 +17,15 @@ Method:
  3. The arm: the hand is turned by the haft's direction and the palm's, the fist is put at `screen` and depth `z`, the elbow goes where the forearm points as wanted.
     A two-handed weapon goes the other way: `pose` puts the weapon in front of the camera and both hands are brought to it, inside the same wrist limits.
     The shoulder stays where the game has it (CombatFeel.shoulder_mid). The elbow and forearm frames are those of TwoBoneIk and FpArms.aim_frame.
+
+The bow drawn (STATES, bow_state): the bow stands where PlayerRanged raises it, brought towards the left shoulder until the left wrist is within reach (the wrist rule of
+FpRig.fit_grip, NOT its second rule that also keeps the grip itself inside that radius: it would fold the bow arm). Arrow and bent string are solid here, as the game draws them.
+
+Between the states: the bow and the left arm stand still, only the string hand moves. Lerp `nock` and slerp the string hand's `socket` basis between two neighbouring states,
+put the hand where that nock lands on the string, lerp `shoulder_offset` and `pole_camera`, and solve the two-bone IK. Lerping the hand itself (arm.hand_r) instead keeps the
+pinch within 1 mm of the string over the whole draw, within 0.6 mm by way of half_drawn. The string hand's fingers are the same
+in all three states. half_drawn is there for the elbow, which rises on a curve. The left hand holds the bow 4.2 cm lower than when the bow is carried, so that the arrow
+passes over its first knuckle: blend its socket from the carried one while the bow is raised.
 
 How a spec in CARRIED is written: `model` (a forged mesh, or two in one frame joined by "+"), `mount` (what FpRig.equip or the off-hand code does to the mesh: yaw and scale
 about the grip marker or `grip_at`, then `slide` along Y), `rods` (closed rods added to the mesh: the bow's string), `axis` (the handle's direction towards the thumb when it is
@@ -39,6 +48,11 @@ fp_arms_carried.json (metres, degrees; quaternions x, y, z, w; Godot axes):
     second          a two-handed weapon's other hand: hand, socket, bones, pads, arm, pole_camera, shoulder_mid, screen, measures, all as above. Its `socket` is the SAME
                     weapon frame as weapon_camera seen from that hand, so both hands follow the weapon: hand bone = weapon frame x (rest_hand^-1 x socket)^-1.
                     The bow's second hand is free (it holds nothing): use its `arm` as it is
+    shoulder_offset only where the shoulder itself is moved (camera space; the bow's string arm): it is already in arm.upperarm_r.origin, which is the root of the two-bone IK
+                    there, in place of the rest origin of the bone
+    states          wpn_bow only: nocked, half_drawn and drawn, the bow raised to RangedTuning.bow_aim with PlayerRanged.draw at 0, 0.5 and 1 (`draw`). Each has the layout of a
+                    weapon (hand "l" on the bow, second "r" on the string) and `nock`, the point of the string between the first two fingers in the bow's frame, which is where
+                    PlayerRanged puts it (it is read from ranged.tres and ranged_tuning.gd here: run again when they change). Between the states see "The bow drawn" below
     ids             off_lantern = hand_lantern.glb + lantern_bail.glb at scale 0.72, frame = the lantern's own origin; shd_buckler = buckler.glb at 0.66, frame = its centre bar
     measures        wrist angles, penetration, stretch; replay_error_mm = this file read back on fp_arms.glb against the solved skin
 """
@@ -48,6 +62,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import struct
 import sys
 import tempfile
@@ -78,6 +93,8 @@ ASPECT = 16.0 / 9.0
 SCALE = 1.25                       # CombatFeel.arms_scale
 SHOULDER_MID = np.array([0.0, -0.20, 0.03])      # CombatFeel.shoulder_mid (camera space)
 FOREARM_ROLL_SHARE = 0.6           # FpArms.FOREARM_ROLL_SHARE
+REACH_MARGIN = 0.985               # CombatFeel.reach_margin
+ARROW_REST = (0.0, 0.025, 0.0)     # PlayerRanged._update_visuals: rest_point
 
 # The viewmodel shader is a pinhole again: v.z is pushed back by ref * (f - 1) and xy scaled by f * VM_SCALE, f = tan(world/2) / tan(vm/2).
 _TW, _TV = math.tan(math.radians(WORLD_FOV_DEG / 2)), math.tan(math.radians(VM_FOV_DEG / 2))
@@ -88,6 +105,7 @@ CAM_TAN = _TW / (VM_F * VM_SCALE)      # half height at depth 1 of the equivalen
 SKEL_TO_CAM = np.array([[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])      # Blender skeleton axes -> game camera axes (x right, y up, -z ahead)
 CAM_TO_BL = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])         # game camera axes -> Blender world axes for the renders
 MIRROR = np.array([-1.0, 1.0, 1.0])
+STRING_R = 0.0025                  # the string is a box of 3.5 mm (its corners lie 2.5 mm out)
 LIMITS = {"flexion": 50.0, "extension": 45.0, "radial": 15.0, "ulnar": 30.0, "twist": 85.0}
 MAX_STRETCH = 3.0
 STRETCH_MIN_EDGE = 0.004           # as tests/integration/combat/test_fp_mesh_sane.gd
@@ -110,7 +128,7 @@ def unproject(sx: float, sy: float, z: float) -> np.ndarray:
 class Weapon:
     """The held mesh in its own frame (Godot axes, metres) with an exact inside test and a sampled signed distance round the handle."""
 
-    def __init__(self, name: str, lo: tuple, hi: tuple, step: float = 0.002, mount: dict | None = None, rods: tuple = ()):
+    def __init__(self, name: str, lo: tuple, hi: tuple, step: float = 0.002, mount: dict | None = None, rods: tuple = (), place: dict | None = None):
         from mathutils.bvhtree import BVHTree
         self.objs, Vs, Ts, n0 = [], [], [], 0
         for part in name.split("+"):                                     # "hand_lantern+lantern_bail": two forged meshes in one frame
@@ -122,6 +140,8 @@ class Weapon:
                     continue
                 mw = np.array(o.matrix_world)
                 Vs.append((np.array([tuple(v.co) for v in o.data.vertices]) @ mw[:3, :3].T + mw[:3, 3]) @ P.BLENDER_TO_GODOT.T)
+                if place and part in place:                                        # a part that is not in the weapon's own frame (the arrow on the bow)
+                    Vs[-1] = Vs[-1] @ np.array(place[part][0]).T + np.array(place[part][1])
                 o.data.calc_loop_triangles()
                 Ts.append(np.array([tuple(t.vertices) for t in o.data.loop_triangles]) + n0)
                 o.parent = None
@@ -480,7 +500,7 @@ def solve_arm(arm: Arm, gr: Grip, spec: dict, held: tuple[np.ndarray, np.ndarray
     else:
         R = C.T @ held[1] @ gr.B.T
         W = arm.to_skel(held[0], mid) - R @ (gr.org - arm.o["hand"])
-    S = arm.o["upperarm"]
+    S = arm.o["upperarm"] + np.array(spec.get("shoulder", (0.0, 0.0, 0.0))) @ C / SCALE            # `shoulder`: this arm's shoulder moved (camera space)
     v = W - S
     dist = float(np.linalg.norm(v))
     use = min(dist, (arm.lu + arm.ll) * 0.985)
@@ -619,10 +639,84 @@ CARRIED = {
                     "screen": (0.88, 0.90), "z": -0.20, "haft": (-0.05, 0.95, -0.30), "fingers": (-0.33, 0.16, -0.93), "forearm": (-0.32, 0.27, -0.90)},
 }
 
+FIST = {"abd": {"index": 14, "middle": 16, "ring": 18, "pinky": 20}, "want": {"index": (20, 42, 38), "middle": (30, 42, 45), "ring": (34, 44, 32), "pinky": (46, 78, 30)}, "thumb": THUMB}
+BOW_HAND = {"alpha": 10, "q": 0.010, "g": 0.006, "at": (0.0, -0.042, 0.0), "roll": -97, "forearm": (0.45, 0.25, -0.85), **FIST}
+# the string_pinch hook, found by a joint search of place and bends (one finger after the other jams the first two against the arrow): the string lies INSIDE the hook of the
+# three fingers, clear of the skin as it is bent in every state; up, out, deep: the nock in the hand (metres), yaw: the hand's turn from the arrow about the string
+STRING_HAND = {"up": 0.00805, "out": -0.01563, "deep": 0.00374, "yaw": 40.7,
+               "finger_deg": {"index": (9.1, 5.8, 78.4, 21.3), "middle": (-6.3, 16.3, 58.4, 18.7), "ring": (-4.7, 11.1, 61.0, 8.7), "pinky": (-10.4, 59.0, 95.1, 49.7)}}
+# the string arm at the first touch of the string and at the full draw: the elbow comes up and back, and so does the shoulder (an archer turns his chest; it is never in the picture)
+STRING_ARM = {"forearm": ((-0.62, 0.26, -0.74), (-0.62, 0.0, -0.78)), "shoulder": ((-0.045, 0.0, 0.08), (-0.045, 0.02, 0.115))}
+STATES = {"wpn_bow": {"nocked": 0.0, "half_drawn": 0.5, "drawn": 1.0}}           # the share of the draw (PlayerRanged.draw)
+
+
+# ---- the bow drawn: the game moves the string, the hands follow -------------------------------------------------------------------------------------
+
+def game_number(name: str) -> list[float]:
+    """An exported value of RangedTuning: content/rules/ranged.tres when it sets it, else the script's default."""
+    num = r"-?\d+(?:\.\d+)?"
+    for path, pat in (("content/rules/ranged.tres", rf"^{name} = (.*)$"), ("src/combat/ranged/ranged_tuning.gd", rf"^@export var {name}: \w+ = ([^#\n]*)")):
+        m = re.search(pat, (ROOT / path).read_text(encoding="utf8"), re.M)
+        if m:
+            return [float(x) for x in re.findall(num, re.sub(r"Packed\w+Array|Vector3", "", m.group(1)))]
+    raise KeyError(name)
+
+
+def bow_state(draw: float) -> dict:
+    """The bow at `draw` (0..1) as PlayerRanged shows it: bow_aim, the string bent to the nock, the arrow from the nock over the rest. The left hand holds one grip for all of
+    them (lower than the carried one: the arrow passes over the first knuckle), the right hand hooks the string round the nock."""
+    mk = json.loads((ROOT / "assets/forged/held/bow.json").read_text(encoding="utf8"))["markers"]
+    nock = np.array(mk["grip_off"]) + [0.0, 0.03, 0.0] + draw * np.array([game_number("bow_draw_side_m")[0], 0.0, game_number("bow_draw_len_m")[0]])      # PlayerRanged._update_visuals
+    along = unit(np.array(ARROW_REST) - nock)
+    n = tuple(float(x) for x in nock)
+    z = -along                                                          # the arrow (ProjectileModel: tip at the origin, shaft towards +Z, centred on its axis) in Basis.looking_at(along)
+    x = unit(np.cross([0.0, 1.0, 0.0], z))
+    R = np.stack([x, np.cross(z, x), z], axis=1)
+    box = json.loads((ROOT / "assets/forged/held/arrow.json").read_text(encoding="utf8"))["bounds"]
+    lo_a, hi_a = np.array(box["min"]), np.array(box["max"])
+    origin = nock + along * (hi_a[2] - lo_a[2]) - R @ np.array([0.5 * (lo_a[0] + hi_a[0]), 0.5 * (lo_a[1] + hi_a[1]), lo_a[2]])
+    return {"model": "bow+arrow", "place": {"arrow": (R.tolist(), origin.tolist())}, "hand": "l", "draw": draw, "nock": n, "pose": tuple(game_number("bow_aim")), "reach": True,
+            "rods": ((tuple(mk["string_top"]), n, STRING_R), (n, tuple(mk["string_bottom"]), STRING_R)),
+            "box": ((-0.05, -0.14, -0.05), (0.05, 0.06, 0.06)), **BOW_HAND,
+            "second": {"hand": "r", "string": {"nock": n, "along": tuple(float(x) for x in along)}, **STRING_HAND,
+                       **{k: (tuple((1.0 - draw) * np.array(a) + draw * np.array(b)) if isinstance(a, tuple) else (1.0 - draw) * a + draw * b) for k, (a, b) in STRING_ARM.items()}}}
+
+
+def reach_pose(arm: "Arm", gr: Grip, side: str, held: tuple) -> tuple:
+    """FpRig.fit_grip: the weapon is drawn towards the shoulder until the wrist of the hand that carries it is within reach."""
+    o, B = held
+    S = arm.to_cam(arm.o["upperarm"], SHOULDER_MID)
+    wrist = gr.B.T @ (arm.o["hand"] - gr.org) * SCALE
+    limit = (arm.lu + arm.ll) * SCALE * REACH_MARGIN * 0.985
+    d = o + B @ wrist - S
+    if np.linalg.norm(d) > limit:
+        o = S + unit(d) * limit - B @ wrist
+    return o, B
+
+
+def place_string(hand: P.Hand, spec: dict) -> Grip:
+    """The string (and the nock on it) where the string_pinch pose has it. The fingers point along the arrow, turned by `yaw` about the string; the nock lies `up` metres from the middle finger towards the first."""
+    sk = json.loads((ROOT / "assets/forged/fp_arms/fp_arms_poses.json").read_text(encoding="utf8"))["poses"]["string_pinch"]["r"]["socket"]
+    F = P.BLENDER_TO_GODOT.T @ np.array(sk["basis"]).T                                  # x along the fingers, y along the string towards the thumb, z out of the back of the hand
+    st = spec["string"]
+    y = np.array([0.0, 1.0, 0.0])
+    x = unit(np.array(st["along"]) * [1.0, 0.0, 1.0])
+    x = rot(y, math.radians(spec.get("yaw", 0.0))) @ x
+    B = F @ rot(np.array([0.0, 0.0, 1.0]), math.radians(spec.get("tilt", 0.0))) @ np.stack([x, y, np.cross(x, y)], axis=1).T
+    org = P.BLENDER_TO_GODOT.T @ np.array(sk["origin"]) + F @ np.array([spec.get("deep", 0.0), spec.get("up", 0.0), spec.get("out", 0.0)]) / SCALE
+    return Grip(org - B @ np.array(st["nock"]) / SCALE, B)
+
+
+def string_fingers(hand: P.Hand) -> tuple[dict, dict]:
+    """The fingers on the string, one shape for the whole draw (STRING_HAND: abduction and three bends each, degrees)."""
+    reps = {c: {"abd_flex_deg": STRING_HAND["finger_deg"][c]} for c in P.FINGERS}
+    fingers = {c: list(batch_deltas(hand, c, np.radians([STRING_HAND["finger_deg"][c]]))[0]) for c in P.FINGERS}
+    return fingers | {"thumb": P.bend_thumb(hand, P.STRING_THUMB)}, reps | {"thumb": {"bend_deg": P.STRING_THUMB}}
+
 
 def solve(hands: dict[str, P.Hand], key: str, spec: dict, log=print) -> dict:
     """The weapon in its first hand (which carries it), then the second hand on the weapon where the first one holds it."""
-    w = Weapon(spec["model"], *spec["box"], step=spec.get("step", 0.002), mount=spec.get("mount"), rods=spec.get("rods", ()))
+    w = Weapon(spec["model"], *spec["box"], step=spec.get("step", 0.002), mount=spec.get("mount"), rods=spec.get("rods", ()), place=spec.get("place"))
     held = None
     if "pose" in spec:                                                 # the weapon's place is given: every hand goes to it
         x, y, z, pitch, yaw, roll = spec["pose"]
@@ -642,7 +736,13 @@ def solve_hand(hand: P.Hand, w: Weapon, spec: dict, held: tuple | None, log=prin
         held = None if held is None else (held[0] * MIRROR, held[1] * MIRROR[:, None] * MIRROR)
     if spec.get("free"):
         return solve_free(hand, w, spec, held, log)
-    gr = place(hand, w, spec)
+    gr = place_string(hand, spec) if "string" in spec else place(hand, w, spec)
+    arm = Arm(hand)
+    if spec.get("reach"):
+        held = reach_pose(arm, gr, hand.side, held)
+    if "string" in spec:
+        fingers, reps = string_fingers(hand)
+        return measure(hand, w, gr, spec, arm, solve_arm(arm, gr, spec, held), fingers, reps, log)
     rng = np.random.default_rng(11)
     fingers, reps = {}, {}
     for c in P.FINGERS:
@@ -650,7 +750,6 @@ def solve_hand(hand: P.Hand, w: Weapon, spec: dict, held: tuple | None, log=prin
         log(f"  {c}: {reps[c]}")
     fingers["thumb"], reps["thumb"] = fit_thumb(hand, w, gr, fingers, spec, rng)
     log(f"  thumb: {reps['thumb']}")
-    arm = Arm(hand)
     return measure(hand, w, gr, spec, arm, solve_arm(arm, gr, spec, held), fingers, reps, log)
 
 
@@ -691,6 +790,8 @@ def measure(hand: P.Hand, w: Weapon, gr: Grip, spec: dict, arm: Arm, sol: dict, 
     if len(hit):
         from collections import Counter
         log(f"  within 0.3 mm or inside: {Counter(names[int(np.argmax([hand.W[b][i] for b in names]))] for i in hit)}")
+    if (dc < 0).any():
+        log(f"  faces inside: {[(names[int(np.argmax([hand.W[b][f].sum() for b in names]))], [round(float(x), 4) for x in q]) for f, q in zip(rf[dc < 0], gr.to_weapon(back[rf[dc < 0]].mean(axis=1)))]}")
     log(f"  penetration: {pen}")
     log(f"  stretch: {st}")
     # the weapon in camera space: hand x socket
@@ -832,7 +933,7 @@ def render(path: Path, eye=None, at=None, up=(0.0, 1.0, 0.0), tan_half: float = 
 
 
 def render_all(res: dict, obj, out: Path) -> None:
-    k = res["key"].replace("wpn_", "").replace("shd_", "").replace("off_", "")
+    k = res["key"].replace(":", "_").replace("wpn_", "").replace("shd_", "").replace("off_", "")
     put_scene(res, obj)
     render(out / f"{k}_game.png")
     for n, h in enumerate(res["hands"]):
@@ -873,6 +974,8 @@ def to_json(res: dict) -> dict:
     out = {"hand": first.pop("hand"), "model": res["spec"]["model"],
            "idle_pose": [round(float(x), 5) for x in list(o_cam) + euler_yxz_deg(B_cam)],
            "weapon_camera": {"origin": f6(o_cam), "basis": [f6(B_cam[:, j]) for j in range(3)]}}
+    if "draw" in res["spec"]:
+        out = {"draw": res["spec"]["draw"], "nock": f6(res["spec"]["nock"])} | out
     out.update(first)
     if len(res["hands"]) > 1:
         out["second"] = hand_json(res["hands"][1], o_cam)
@@ -903,6 +1006,7 @@ def hand_json(res: dict, o_cam: np.ndarray) -> dict:
         "pads": {c: [round(x, 5) for x in gd(v3(hand.tip(c, res["fingers"][c], 0.69)))] for c in P.CHAIN},
         "arm": {real(b + s): {"rotation": P.to_godot_quat(m3(sol["D"][b])), "origin": gd(v3(sol["o"][b]))} for b in ("upperarm", "lowerarm", "hand")},
         "pole_camera": f6(v3(sol["pole_cam"])), "shoulder_mid": f6(sol["mid"]),
+        **({"shoulder_offset": f6(res["spec"]["shoulder"])} if "shoulder" in res["spec"] else {}),
         "screen": {k: [round(float(x), 4) for x in project(v)[0]] for k, v in joints.items()},
         "measures": {"wrist_deg": {k: round(v, 1) for k, v in sol["wrist"].items()}, "penetration": res["pen"], "stretch": {k: v for k, v in res["stretch"].items() if k != "worst"}},
     }
@@ -1003,7 +1107,7 @@ def make_hands(arm_o, obj) -> dict[str, P.Hand]:
 
 def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    keys = argv[argv.index("--weapon") + 1].split(",") if "--weapon" in argv else list(CARRIED)
+    keys = argv[argv.index("--weapon") + 1].split(",") if "--weapon" in argv else [*CARRIED, *(f"{k}:{s}" for k, d in STATES.items() for s in d)]
     fa = lab.load_forge()
     arm_o, obj = lab.build_rig(fa)
     hands = make_hands(arm_o, obj)
@@ -1016,7 +1120,8 @@ def main() -> None:
     old = json.loads(OUT_JSON.read_text(encoding="utf8"))["weapons"] if OUT_JSON.exists() else {}
     done: dict[str, dict] = {}
     for key in keys:
-        spec = CARRIED[key]
+        base, _, state = key.partition(":")
+        spec = bow_state(STATES[base][state]) if state else CARRIED[key]
         print("CARRIED", key)
         res = solve(hands, key, spec)
         for o, *_n in res["weapon"].objs:
@@ -1038,9 +1143,18 @@ def main() -> None:
             render_all(res, obj, out)
     if "--write" in argv:
         assert not failed, failed
+        for k, e in done.items():                                       # a state goes into its weapon's entry; a weapon solved again keeps its states
+            if ":" in k:
+                continue
+            old[k] = e | ({"states": old[k]["states"]} if "states" in old.get(k, {}) else {})
+        for k, e in done.items():
+            base, _, state = k.partition(":")
+            if state:
+                st = {**old[base].get("states", {}), state: e}
+                old[base]["states"] = {s: st[s] for s in STATES[base] if s in st}
         table = {"version": 2, "arms_scale": SCALE, "shoulder_mid": f6(SHOULDER_MID), "camera": {"world_fov_deg": WORLD_FOV_DEG, "vm_fov_deg": VM_FOV_DEG,
                  "vm_ref_depth_m": VM_REF_DEPTH_M, "vm_scale": VM_SCALE, "equivalent_fov_deg": round(math.degrees(2 * math.atan(CAM_TAN)), 4), "equivalent_back_m": round(CAM_BACK_M, 5)},
-                 "weapons": {k: done.get(k, old.get(k)) for k in CARRIED if k in done or k in old}}
+                 "weapons": {k: old[k] for k in CARRIED if k in old}}
         OUT_JSON.write_text(json.dumps(table, indent=1) + "\n", encoding="utf8", newline="\n")
         print("written", OUT_JSON.relative_to(ROOT).as_posix(), "with", ", ".join(done))
 
