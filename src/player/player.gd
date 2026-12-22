@@ -63,7 +63,7 @@ func _ready() -> void:
 		tuning = load("res://content/moves/player_tuning.tres") as PlayerTuning
 	add_to_group(GroupNames.PLAYER)
 	collision_layer = Layers.BODY
-	collision_mask = Layers.WORLD | Layers.DOOR      # P3-Q: the bodies of the enemies are solid to the player (they keep their own standoff)
+	collision_mask = Layers.WORLD | Layers.DOOR | Layers.BODY      # a live enemy is solid to the player: it is walked round, not through or pushed
 	floor_max_angle = deg_to_rad(tuning.floor_max_angle_deg)
 	floor_snap_length = tuning.floor_snap
 	floor_stop_on_slope = true
@@ -167,6 +167,7 @@ func _physics_process(delta: float) -> void:
 		combat.switch_to(cmd.slot)
 	if cmd.cycle != 0 and may_switch:
 		combat.cycle(cmd.cycle)
+	_let_overlapped_step_out()
 	var next_id: int = _states[state_id].physics_update(delta, cmd)
 	if next_id != PlayerFsm.NO_CHANGE:
 		request_state(next_id)
@@ -174,6 +175,39 @@ func _physics_process(delta: float) -> void:
 		combat.idle_tick(delta, cmd)
 	combat.tick_camera(delta)
 	_sync_state()
+
+
+## P3-W: an enemy that is already inside the player (put down there, up out of the ground, got up) is not solid until it has stepped out:
+## otherwise the player's own move would throw him out of it at once, faster than any step. The exceptions held are remembered, so one is added
+## and removed only on a change (the physics server counts them: thirty adds would need thirty removes). A knocked-down enemy lies on the
+## floor, so its upright capsule does not hold the player either; its layer stays, for doors, projectiles, blows and triggers.
+var _walk_through: Dictionary[int, CombatActor] = {}      # instance id -> the actor the player has an exception for
+
+
+func _let_overlapped_step_out() -> void:
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a == null or a.archetype == null:
+			continue
+		var off: Vector2 = Vector2(a.global_position.x - global_position.x, a.global_position.z - global_position.z)
+		var inside: bool = off.length() < tuning.radius + a.capsule_radius - a.space.overlap_m
+		var want: bool = (a.collision_layer & Layers.BODY) != 0 and (a.body == CombatActor.Body.KNOCKDOWN or inside)
+		_set_walk_through(a, want)
+
+
+func _set_walk_through(a: CombatActor, want: bool) -> void:
+	var key: int = a.get_instance_id()
+	if want == _walk_through.has(key):
+		return
+	var gone: Callable = _set_walk_through.bind(a, false)
+	if want:
+		_walk_through[key] = a
+		add_collision_exception_with(a)
+		a.tree_exiting.connect(gone)
+	else:
+		_walk_through.erase(key)
+		remove_collision_exception_with(a)
+		a.tree_exiting.disconnect(gone)
 
 
 # --- state machine -------------------------------------------------------------------------------

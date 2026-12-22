@@ -63,6 +63,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var held_reach_slack_m: float = 0.15         ## P3-Q: a body the clearance holds out at some distance may begin and land its blow from that far (plus this)
 @export var camera_clear_m: float = 0.45           ## P3-Q: no vertex of the body comes nearer than this to the player's camera (via the joints and the reach of the mesh round them)
 @export var body_height: float = 1.8
+@export var death_tip_deg: float = 0.0               ## P3-W: the death clip is tipped over at the hips by this as it plays (forward; negative: onto the back), for a clip that ends with the body still up
 @export var cue_pain: StringName = &""
 @export var cue_death: StringName = &""
 @export var cue_flee: StringName = &""
