@@ -262,6 +262,19 @@ func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 	return a
 
 
+## `pole` (world) with the elbow swung so that the wrist of hand `s` on the handle frame `grip` (world) stays in its range (FpWrist.best_swivel); unchanged when it is.
+func wrist_pole(s: StringName, grip: Transform3D, pole: Vector3) -> Vector3:
+	var a: ArmSide = sides[s]
+	var inv: Transform3D = skeleton.global_transform.affine_inverse()
+	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin) * a.socket.affine_inverse()
+	var local: Vector3 = inv.basis * pole
+	var up: Vector3 = (inv.basis * global_transform.basis.y).normalized()
+	var angle: float = FpWrist.best_swivel(a.rest_upper.origin, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
+	if angle == 0.0:
+		return pole
+	return skeleton.global_transform.basis * FpWrist.swung(a.rest_upper.origin, want.origin, local, angle)
+
+
 ## The finger joints at the authored rotations (blended), carried by the hand: bone global = (hand move from its rest) x (rest rotated by the joint's delta).
 func _pose_fingers(a: ArmSide, hand_tf: Transform3D) -> void:
 	var move: Transform3D = hand_tf * a.rest_hand.affine_inverse()

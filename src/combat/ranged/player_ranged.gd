@@ -866,7 +866,7 @@ func _build_visuals() -> void:
 		stab_vis.name = "StabPoint"
 		stab_vis.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, t.stab_point_m, 0.0))
 		stab_vis.visible = false
-		rig.anchor.add_child(stab_vis)
+		rig.view.add_child(stab_vis)
 	_update_visuals()
 
 

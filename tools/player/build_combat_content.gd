@@ -10,14 +10,15 @@ const WEAPONS_DIR: String = "res://content/weapons/"
 const HELD: String = "res://assets/forged/held/"
 
 ## P3-U: how the hands take each handle, WeaponDef.grip (see GripSpec): [pose, slide, roll_deg, shift_x, shift_z, axis] for the right hand, then six more for the other hand of a
-## two-handed weapon. `pose` indexes GripSpec.POSES (0 fist_23, 1 fist_30, 2 fist_38, 3 fist_52, 4 pole_38, 5 pole_60, 6 bow_grip, 7 string_pinch, 8 lantern_bail, 9 relaxed).
+## two-handed weapon. `pose` indexes GripSpec.POSES (0 fist_23, 1 fist_30, 2 fist_38, 3 fist_52, 4 pole_38, 5 pole_60, 6 bow_grip, 7 string_pinch, 8 lantern_bail, 9 relaxed,
+## 10 carried: P3-V, the arm authored per weapon in assets/forged/fp_arms/fp_arms_carried.json; the other five numbers must be 0).
 ## Also read by build_ranged_content.gd and tools/player/patch_weapon_grips.gd (which rewrites only the grips, on the files as they are).
 const GRIPS: Dictionary[String, Array] = {
 	"knife": [1, 0.0, 0.0, 0.0, 0.0, 0],
 	"pitchfork": [4, 0.0, 0.0, 0.0, 0.0, 0, 4, 0.0, 0.0, 0.0, 0.0, 0],
-	"club": [3, 0.0, 20.0, 0.0, -0.04, 0],
+	"club": [10, 0.0, 0.0, 0.0, 0.0, 0],
 	"handaxe": [1, -0.06, 0.0, 0.0, 0.0, 0],
-	"sword": [2, 0.0, 0.0, 0.0, -0.02, 0],
+	"sword": [10, 0.0, 0.0, 0.0, 0.0, 0],
 	"bow": [6, 0.0, 0.0, 0.0, -0.02, 0, 7, 0.0, 0.0, 0.0, 0.0, 0],
 	"crossbow": [5, 0.0, 90.0, 0.0, 0.0, 1, 5, 0.0, -90.0, 0.0, 0.0, 1],
 	"throwing_knife": [0, 0.0, 0.0, 0.0, 0.0, 0],
@@ -79,7 +80,6 @@ const STYLES: Dictionary = {
 			"hit_stop_mult": 1.0, "shake": 0.9, "hit_cue": "hit_pole"},
 	},
 	"club": {
-		"keep_idle": true, "rig_idle": [0.26, -0.27, -0.44, 12.0, 0.0, -28.0],
 		"model": "club", "name": "CLUB", "hands": 1, "reach": 1.1, "light": 13.0, "heavy": 36.0, "ap": 0.2,
 		"tags": 2, "tier": 1, "parry_bonus": 0.0,
 		"stamina": [14.0, 14.0, 14.0, 30.0],
@@ -88,15 +88,17 @@ const STYLES: Dictionary = {
 		"time": [[0.16, 0.16, 0.44], [0.16, 0.16, 0.44], [0.15, 0.15, 0.50], [0.30, 0.20, 0.85]],
 		"hit_stop": [0.13, 0.13, 0.14, 0.16],
 		"idle": [-0.24, -0.28, -0.40, -30.0, 0.0, 14.0],
+		# P3-V: the waypoints are fitted (tools/player/fit_swings.gd) so that the wrist stays in its range with the hand on the grip: mostly the turn about the haft
+		# P3-V: the waypoints are fitted (tools/player/fit_swings.gd) so that the wrist stays in its range with the hand on the grip: mostly the turn about the haft
 		"moves": [
 			# wide sweep, right across to the left, flat
-			{"cock": [0.36, -0.24, -0.26, -26.0, 0.0, -62.0], "mid": [-0.06, -0.22, -0.50, -66.0, 0.0, 0.0], "end": [-0.42, -0.18, -0.46, -64.0, 0.0, 56.0]},
+			{"cock": [0.34, -0.25, -0.24, 6.0, 16.0, -65.0], "mid": [-0.05, -0.24, -0.51, -62.0, -47.0, 53.0], "end": [-0.26, -0.27, -0.56, -30.0, -8.0, 54.0]},
 			# the sweep back, left across to the right
-			{"cock": [-0.40, -0.20, -0.30, -30.0, 0.0, 58.0], "mid": [-0.06, -0.22, -0.50, -66.0, 0.0, 0.0], "end": [0.28, -0.22, -0.46, -64.0, 0.0, -54.0]},
+			{"cock": [-0.48, -0.38, -0.31, -2.0, 13.0, 58.0], "mid": [0.00, -0.15, -0.54, -41.0, 59.0, -59.0], "end": [0.27, -0.20, -0.44, -30.0, 13.0, -52.0]},
 			# the slam: raised high, driven down the middle
-			{"cock": [-0.22, 0.20, -0.12, 62.0, 0.0, 12.0], "mid": [-0.12, -0.14, -0.46, -26.0, 0.0, 2.0], "end": [-0.08, -0.46, -0.54, -90.0, 0.0, 0.0]},
+			{"cock": [-0.19, 0.17, -0.14, 52.0, 26.0, 40.0], "mid": [-0.12, -0.12, -0.44, -12.0, 60.0, -15.0], "end": [0.07, -0.45, -0.55, -56.0, 66.0, -58.0]},
 			# the great overhead
-			{"cock": [-0.16, 0.26, -0.06, 70.0, 0.0, 10.0], "mid": [-0.12, -0.10, -0.46, -24.0, 0.0, 2.0], "end": [-0.08, -0.50, -0.54, -92.0, 0.0, 0.0]},
+			{"cock": [-0.16, 0.26, -0.06, 59.0, 43.0, 51.0], "mid": [-0.12, -0.10, -0.46, -15.0, 26.0, 6.0], "end": [-0.11, -0.51, -0.65, -50.0, 83.0, -82.0]},
 		],
 		"kick": [[1.0, -1.6, -2.2], [1.0, 1.6, 2.2], [3.6, 0.0, 0.0], [6.0, 0.0, -1.0]],
 		"profile": {"torso": 1.0, "arm": 0.9, "leg": 1.1, "stagger": 1.3, "stagger_time": 1.5, "kb_light": 0.2, "kb_heavy": 1.4, "feel": 1.5,
@@ -131,7 +133,7 @@ const STYLES: Dictionary = {
 			"drag_s": 0.3, "drag_rate": 0.2, "flinch": [0.25, 0.7], "move": 1.0, "lunge": [0.0, 0.0, 0.0, 0.4]},
 	},
 	"sword": {
-		"thrust": [2, 3], "rig_idle": [0.24, -0.3, -0.42, -28.0, 0.0, 16.0],
+		"thrust": [2, 3],
 		"model": "arming_sword", "name": "SWORD", "hands": 1, "reach": 1.3, "light": 24.0, "heavy": 42.0, "ap": 0.2,
 		"tags": 1, "tier": 3, "parry_bonus": 0.04,
 		"stamina": [9.0, 9.0, 10.0, 24.0],
@@ -140,15 +142,17 @@ const STYLES: Dictionary = {
 		"time": [[0.10, 0.12, 0.18], [0.08, 0.12, 0.16], [0.09, 0.11, 0.20], [0.22, 0.14, 0.34]],
 		"hit_stop": [0.05, 0.05, 0.055, 0.09],
 		"idle": [-0.24, -0.30, -0.42, -36.0, 0.0, 10.0],
+		# P3-V: the waypoints are fitted (tools/player/fit_swings.gd) so that the wrist stays in its range with the hand on the grip: mostly the turn about the haft
+		# P3-V: the waypoints are fitted (tools/player/fit_swings.gd) so that the wrist stays in its range with the hand on the grip: mostly the turn about the haft
 		"moves": [
 			# diagonal cut, high left to low right
-			{"cock": [-0.36, -0.06, -0.30, 16.0, 0.0, 54.0], "mid": [-0.08, -0.24, -0.48, -42.0, 0.0, 6.0], "end": [0.12, -0.40, -0.44, -72.0, 0.0, -46.0]},
+			{"cock": [-0.34, 0.07, -0.26, -14.0, 13.0, 50.0], "mid": [-0.09, -0.21, -0.42, -33.0, 17.0, -11.0], "end": [0.14, -0.41, -0.44, -42.0, 29.0, -67.0]},
 			# the rising return cut, from where the first ended, low right up across to the high left
-			{"cock": [0.12, -0.38, -0.34, -56.0, 0.0, -62.0], "mid": [-0.10, -0.18, -0.48, -40.0, 0.0, 0.0], "end": [-0.36, 0.04, -0.40, -24.0, 0.0, 58.0]},
+			{"cock": [0.12, -0.38, -0.34, -48.0, 4.0, -65.0], "mid": [-0.10, -0.17, -0.47, -43.0, -25.0, 21.0], "end": [-0.35, 0.04, -0.41, 16.0, -28.0, 52.0]},
 			# the thrust
-			{"cock": [-0.22, -0.30, -0.22, -34.0, 0.0, 10.0], "mid": [-0.14, -0.30, -0.44, -72.0, 0.0, 5.0], "end": [-0.10, -0.28, -0.60, -84.0, 0.0, 0.0]},
+			{"cock": [-0.22, -0.30, -0.22, -34.0, 44.0, -23.0], "mid": [-0.14, -0.30, -0.44, -73.0, 1.0, 14.0], "end": [-0.08, -0.27, -0.58, -87.0, 72.0, -82.0]},
 			# the heavy thrust: drawn far back, then the whole body goes with it
-			{"cock": [-0.26, -0.26, -0.06, -26.0, 0.0, 14.0], "mid": [-0.14, -0.30, -0.44, -72.0, 0.0, 5.0], "end": [0.00, -0.20, -0.62, -88.0, 0.0, -8.0]},
+			{"cock": [-0.20, -0.28, -0.03, 5.0, 123.0, -32.0], "mid": [-0.15, -0.30, -0.45, -54.0, 68.0, -51.0], "end": [-0.02, -0.20, -0.69, -86.0, 93.0, -109.0]},
 		],
 		"kick": [[0.4, -0.9, -1.1], [0.4, 0.9, 1.1], [0.3, -0.6, -1.0], [1.2, 0.0, 0.0]],
 		"profile": {"torso": 1.0, "arm": 1.0, "leg": 1.0, "stagger": 1.0, "stagger_time": 1.0, "kb_light": 0.0, "kb_heavy": 0.5, "feel": 0.9,
@@ -167,7 +171,7 @@ const CHAIN: Array[String] = ["light_1", "light_2", "light_3", "heavy"]
 func _ready() -> void:
 	var count: int = 0
 	for key: String in STYLES:
-		var style: Dictionary = STYLES[key]
+		var style: Dictionary = carried_style(key)
 		var ids: Array[StringName] = []
 		for i: int in range(4):
 			var mv: MoveDef = calibrated(key, style, i)
@@ -184,6 +188,18 @@ func _ready() -> void:
 	get_tree().quit(0)
 
 
+
+
+## The style of `key`; with a carried arm authored for the weapon (fp_arms_carried.json) its carried pose is that one, and every swing starts and ends there.
+static func carried_style(key: String) -> Dictionary:
+	var base: Dictionary = STYLES[key]
+	var style: Dictionary = base.duplicate()
+	var authored: FpPoseTable.CarriedData = FpPoseTable.carried(StringName("wpn_" + key))
+	if authored != null:
+		style["rig_idle"] = Array(authored.idle_pose)
+		style.erase("keep_idle")
+		style["carried"] = true
+	return style
 
 
 ## A waypoint pushed `push` metres forward (-z).
@@ -305,9 +321,12 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 	var r: float = _f(times[2])
 	var total: float = w + a + r
 	var idle: Array = style["idle"]
-	# keep_idle (pitchfork, club, handaxe): a carried pose that holds the tines 2.3 m out front (test_weapon_reach) or the club raised or the axe levelled forward (the swing then pokes
+	# keep_idle (pitchfork, handaxe): a carried pose that holds the tines 2.3 m out front (test_weapon_reach) or the axe levelled forward (the swing then pokes
 	# 0.11-0.13 m into a wall 0.3 m away, test_melee_solid) cannot also be where every swing starts; they keep their authored guard (waived as chain_continuity)
-	if style.has("rig_idle") and not style.has("keep_idle"):
+	if style.has("carried"):
+		# P3-V: the swing starts and ends in the carried pose itself: the path is used as it is in camera space (nothing reflects it at run time)
+		idle = style["rig_idle"]
+	elif style.has("rig_idle") and not style.has("keep_idle"):
 		# AN-2: every move starts and ends in the carried pose (WeaponDef.idle_pose, right hand), reflected to the authored left hand,
 		# so a chain and the return to the guard have no jump (art-direction.md 5.6, chain_continuity)
 		var carried: Array = style["rig_idle"]

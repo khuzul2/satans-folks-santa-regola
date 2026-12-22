@@ -13,7 +13,11 @@ const AXIS_Y: int = 0
 const AXIS_NEG_Z: int = 1
 const AXIS_X: int = 2
 ## The authored poses by index (tools/forge/fp_arms_poses.py POSE_NAMES; the index is what WeaponDef.grip stores).
-const POSES: Array[StringName] = [&"fist_23", &"fist_30", &"fist_38", &"fist_52", &"pole_38", &"pole_60", &"bow_grip", &"string_pinch", &"lantern_bail", &"relaxed"]
+const POSES: Array[StringName] = [&"fist_23", &"fist_30", &"fist_38", &"fist_52", &"pole_38", &"pole_60", &"bow_grip", &"string_pinch", &"lantern_bail", &"relaxed", &"carried"]
+
+## P3-V: the pose index of a weapon whose carried arm is authored (FpPoseTable.carried): the handle frame is the weapon's own frame, with no slide, shift, roll or
+## automatic overhand roll, and the hand pose and socket are the weapon's own.
+const CARRIED: StringName = &"carried"
 
 var pose: StringName = &"relaxed"
 var slide: float = 0.0

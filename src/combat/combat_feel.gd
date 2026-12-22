@@ -66,6 +66,9 @@ extends Resource
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
 @export var wall_pull_in_rate: float = 30.0
 @export var wall_pull_out_rate: float = 9.0
+# P3-V: the pull is off while a blade strikes; coming back on in one tick it threw a carried weapon 0.4 m past the eye at the start of the recovery
+@export var wall_pull_after_blow_rate: float = 3.0   # pull-in rate (per second) for this long after the strike, weapons with an authored carried arm
+@export var wall_pull_after_blow_s: float = 0.35
 @export var prop_impulse: float = 3.0             # impulse of a swing of weight 1 on a physics prop
 @export var held_yaw_deg: Dictionary[StringName, float] = {&"wpn_handaxe": 90.0}   # the held model turned about its shaft, so that the edge leads the swing
 

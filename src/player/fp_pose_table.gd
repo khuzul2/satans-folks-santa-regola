@@ -6,12 +6,25 @@ extends RefCounted
 ## with the hand at rest) and where the pad of each fingertip is. FpArms turns the frame into the hand bone's `socket`.
 
 const PATH: String = "res://assets/forged/fp_arms/fp_arms_poses.json"
+## P3-V: the carried pose of the whole arm, authored per weapon in front of the game's camera (tools/forge/fp_arms_carried.py). Its hand pose is in this
+## table under carried_name(weapon id), right hand, with the socket of the weapon's own frame.
+const CARRIED_PATH: String = "res://assets/forged/fp_arms/fp_arms_carried.json"
 const CHAINS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
 const JOINTS: int = 15           # five chains of three joints
 
 static var _cache: Dictionary[String, PoseData] = {}       # "pose|side"
 static var _names: Array[StringName] = []
 static var _loaded: bool = false
+static var _carried: Dictionary[StringName, CarriedData] = {}       # weapon id
+
+
+## What the game needs of a weapon's carried arm besides its hand pose.
+class CarriedData:
+	extends RefCounted
+	var weapon_id: StringName = &""
+	var idle_pose: PackedFloat32Array = PackedFloat32Array()     # WeaponDef.idle_pose: [x, y, z, pitch, yaw, roll] of the weapon's grip frame, camera space
+	var pole_camera: Vector3 = Vector3.ZERO                      # where the elbow points (camera space), in place of CombatFeel.pole_right
+	var screen: Dictionary[String, Vector2] = {}                 # where each joint appears in the authored picture, 0..1 from the top left
 
 
 class PoseData:
@@ -22,6 +35,25 @@ class PoseData:
 	var frame: Transform3D = Transform3D.IDENTITY
 	var pads: Dictionary[String, Vector3] = {}
 	var radius: float = 0.0                    # model metres (the cylinder the pose was fitted to); 0 for a pose without a handle
+
+
+static func carried_name(weapon_id: StringName) -> StringName:
+	return StringName("carried_%s" % weapon_id)
+
+
+## The carried arm of a weapon; null when none is authored.
+static func carried(weapon_id: StringName) -> CarriedData:
+	_load()
+	if not _carried.has(weapon_id):
+		return null
+	return _carried[weapon_id]
+
+
+static func carried_ids() -> Array[StringName]:
+	_load()
+	var out: Array[StringName] = []
+	out.assign(_carried.keys())
+	return out
 
 
 static func names() -> Array[StringName]:
@@ -59,6 +91,32 @@ static func _load() -> void:
 		for side: String in per_side.keys():
 			var j: Dictionary = per_side[side]
 			_cache["%s|%s" % [pname, side]] = _parse(StringName(pname), StringName(side), j)
+	_load_carried()
+
+
+static func _load_carried() -> void:
+	var res: JSON = load(CARRIED_PATH) as JSON
+	if res == null:
+		push_error("FpPoseTable: %s is missing" % CARRIED_PATH)
+		return
+	var root: Dictionary = res.data
+	var weapons: Dictionary = root["weapons"]
+	for id: String in weapons.keys():
+		var j: Dictionary = weapons[id]
+		var side: String = j["hand"]
+		var pname: StringName = carried_name(StringName(id))
+		_cache["%s|%s" % [pname, side]] = _parse(pname, StringName(side), j)
+		var c: CarriedData = CarriedData.new()
+		c.weapon_id = StringName(id)
+		var idle: Array = j["idle_pose"]
+		for v: Variant in idle:
+			c.idle_pose.append(_num(v))
+		c.pole_camera = _vec(j["pole_camera"])
+		var screen: Dictionary = j["screen"]
+		for joint: String in screen.keys():
+			var at: Array = screen[joint]
+			c.screen[joint] = Vector2(_num(at[0]), _num(at[1]))
+		_carried[StringName(id)] = c
 
 
 static func _num(v: Variant) -> float:
