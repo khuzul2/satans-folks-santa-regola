@@ -88,6 +88,12 @@ var _hit_forward_m: float = 100.0
 var drawn_keys: bool = false                 # P3-V: the weapon is drawn on an authored swing track, not on the hit path
 var _layer: Transform3D = Transform3D.IDENTITY       # this tick's sway and bob
 var _hit_local: Transform3D = Transform3D.IDENTITY   # P3-V: this tick's frame of the HIT path (rig space)
+const OFF_TRAVEL_S: float = 0.18              # P3-V: the left hand from a two-handed haft to hanging free
+var _off_grip: Transform3D = Transform3D.IDENTITY     # the last grip the left hand was aimed at (rig space) and its socket
+var _off_socket: Transform3D = Transform3D.IDENTITY
+var _off_from: Transform3D = Transform3D.IDENTITY
+var _off_from_socket: Transform3D = Transform3D.IDENTITY
+var _off_t: float = 1.0
 var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
 var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
@@ -216,6 +222,9 @@ func has_weapon() -> bool:
 
 ## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the mesh bounds, raises it.
 func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
+	_off_t = 0.0 if animate and weapon != null and weapon.hands >= 2 and w.hands < 2 else 1.0
+	_off_from = _off_grip
+	_off_from_socket = _off_socket
 	unequip()
 	weapon = w
 	_idle_pose = idle
@@ -438,6 +447,7 @@ func recoil(strength: float) -> void:
 ## Applies `move_pose` (camera space) this tick. `look`: the view turn of the frame. `local_vel`: velocity in the body frame.
 ## `hit_pose`: the hit path's pose when it is not the drawn one (P3-V).
 func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector3, grounded: bool, hit_pose: Variant = null) -> void:
+	_off_t = minf(_off_t + delta / OFF_TRAVEL_S, 1.0)
 	if weapon == null:
 		return
 	pose = move_pose
@@ -568,6 +578,9 @@ func _aim(side: StringName, grip: Transform3D, pose: StringName, pole: Vector3) 
 	_req_cur.append(r)
 	arms.set_pose(side, pose)
 	arms.aim_frame(side, grip, pole)
+	if side == OFF_HAND:
+		_off_grip = r.grip
+		_off_socket = arms.sides[side].socket
 
 
 ## Draws the weapon back from a wall it would poke into: three rays from the eye to the grip, the middle and the tip of the blade
@@ -775,6 +788,15 @@ func _shoulder_cam(s: StringName) -> Vector3:
 	return arms.transform * a.rest_upper.origin
 
 
+## P3-V: where the elbow points when no move says (camera space): the weapon hand's, or the other one's.
+func rest_pole(off_hand: bool) -> Vector3:
+	var s: StringName = other_of(main_hand()) if off_hand else main_hand()
+	var held: FpPoseTable.CarriedData = _carried_of_hand(s)
+	if held != null:
+		return held.pole_camera
+	return feel.pole_left if s == &"l" else feel.pole_right
+
+
 func _pole_world(s: StringName) -> Vector3:
 	var p: Vector3 = feel.pole_left if s == &"l" else feel.pole_right
 	var held: FpPoseTable.CarriedData = _carried_of_hand(s)
@@ -807,6 +829,8 @@ func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
 	arms.set_pose(s, pose)
 	# an authored swing has settled its elbows against the wrist already: they are used as they are
 	if drawn_keys and (s == main_hand() or (carried != null and carried.second != null and move_pole_off != Vector3.ZERO)):
+		arms.sides[s].swivel = 0.0       # where the slew starts from when the hand leaves the track
+		arms.sides[s].has_swivel = true
 		_aim(s, grip, pose, _pole_world(s))
 		return
 	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)))
@@ -941,6 +965,10 @@ func _aim_off_hand() -> void:
 		var up: Vector3 = lantern.global_transform.basis.y if not torch else -lantern.global_transform.basis.z
 		_aim(OFF_HAND, _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg),
 			POSE_TORCH if torch else POSE_BAIL, _pole_world(OFF_HAND))
+		return
+	if _off_t < 1.0:           # P3-V: the hand that let go of a haft travels to where a free hand hangs
+		_aim_between(OFF_HAND, global_transform * _off_from, _off_from_socket, _loose_frame(OFF_HAND), arms.socket_for(OFF_HAND, POSE_OPEN), smoothstep(0.0, 1.0, _off_t), POSE_OPEN,
+				_pole_world(OFF_HAND))
 		return
 	_aim(OFF_HAND, _loose_frame(OFF_HAND), POSE_OPEN, _pole_world(OFF_HAND))
 

@@ -129,6 +129,7 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export_group("Defence")
 @export var block_move_factor: float = 0.5        # walking speed while guarding or shoving
 @export var guard_raise_s: float = 0.09           # the weapon comes up into the guard
+@export var guard_from_swing_s: float = 0.18      # P3-V: ... and out of a swing that the block cuts short (the drawn blade is far from the guard)
 @export var guard_pos: Vector3 = Vector3(0.10, -0.16, -0.42)    # grip frame, camera space (right hand)
 @export var guard_pos_two_hand: Vector3 = Vector3(0.0, -0.20, -0.40)
 @export var guard_roll_deg: float = 32.0          # the tip leans across the body
