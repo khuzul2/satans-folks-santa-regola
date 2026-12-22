@@ -16,6 +16,8 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 
 Global shader parameters read: `g_wetness` (0..1), `g_shadow_level` (1..6, desaturates from 4). Written only by `WorldEnvironmentController`.
 
+**Never write `POSITION`** in a shader of a surface a lamp lights, not even in an untaken branch: Godot 4.7 then drops the dual-paraboloid warp of omni shadow passes and every lamp shadow of that surface is wrong (VIS-10). Move clip space through `PROJECTION_MATRIX`, as `viewmodel_projection()` in `inc/viewmodel_projection.gdshaderinc` does for the held things; `tests/unit/render/test_shader_position.gd` checks it.
+
 ## master_world uniforms
 
 **Base** `albedo_tex`, `normal_tex` (OpenGL), `roughness_tex`, `ao_tex`, `metallic_tex` (all optional, default white: a material with none is a flat colour = `tint`), `tint`, `saturation` (0.55; painted sets are already desaturated, terrain uses 1.0), `value_gain`, `roughness` and `metallic` (multiply the maps; set `metallic` 1.0 for iron), `specular`, `normal_scale`, `ao_strength`, `uv_scale`/`uv_offset`, `macro_variation` (slow brightness drift against tiling).

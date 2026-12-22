@@ -23,6 +23,10 @@ const SRC_DIR: String = "res://content_src/buildings/"
 const OUT_DIR: String = "res://scenes/world/buildings/"
 const POI_DIR: String = "res://scenes/world/poi/"
 const KEEP_META: StringName = &"keep"
+## Kit lanterns: their meshes are merged into "Glow", which casts no shadow. A lamp hangs inside each of them, and with a
+## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
+const NO_SHADOW_PREFIX: String = "no_shadow:"
+const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 
 
 class MeshGroup:
@@ -37,6 +41,7 @@ class MeshGroup:
 	var has_uv: bool = false
 	var has_tangent: bool = false
 	var has_color: bool = false
+	var no_shadow: bool = false
 
 
 class Merge:
@@ -94,6 +99,7 @@ func bake(id: String) -> int:
 	var root: Node3D = packed.instantiate() as Node3D
 	var merge: Merge = Merge.new()
 	_process_children(root, root, merge)
+	_fold_small_fittings(merge)
 	var key_list: Array[String] = []
 	for key: String in merge.groups:
 		key_list.append(key)
@@ -103,7 +109,7 @@ func bake(id: String) -> int:
 	var tris: int = 0
 	for key: String in key_list:
 		var group: MeshGroup = merge.groups[key]
-		var target: ArrayMesh = glow_mesh if _is_glow(group.material) else solid_mesh
+		var target: ArrayMesh = glow_mesh if group.no_shadow or _is_glow(group.material) else solid_mesh
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = group.verts
@@ -222,6 +228,47 @@ func _write_wrapper(id: String, sources: PackedStringArray) -> void:
 	file.close()
 
 
+## A lantern shares its iron with the house's small fittings. Where those are the lesser part they go with it into "Glow"
+## (and cast no shadow), so that the lantern costs no extra draw call; a larger iron group, a fence, keeps its own surface and shadow.
+func _fold_small_fittings(merge: Merge) -> void:
+	for key: String in merge.groups.keys():
+		if not key.begins_with(NO_SHADOW_PREFIX):
+			continue
+		var lantern: MeshGroup = merge.groups[key]
+		var plain_key: String = key.substr(NO_SHADOW_PREFIX.length())
+		var plain: MeshGroup = merge.groups.get(plain_key)
+		if plain == null or plain.indices.size() >= lantern.indices.size() or plain.has_uv != lantern.has_uv \
+				or plain.has_tangent != lantern.has_tangent:
+			continue
+		var base: int = lantern.verts.size()
+		lantern.verts.append_array(plain.verts)
+		lantern.normals.append_array(plain.normals)
+		lantern.uvs.append_array(plain.uvs)
+		lantern.tangents.append_array(plain.tangents)
+		if plain.has_color or lantern.has_color:
+			_pad_white(plain)
+			_pad_white(lantern, base)
+			lantern.colors.append_array(plain.colors)
+			lantern.has_color = true
+		for i: int in plain.indices:
+			lantern.indices.append(base + i)
+		merge.groups.erase(plain_key)
+
+
+## Gives every vertex of the group (its first `count`, where given) a colour: white where it had none.
+static func _pad_white(group: MeshGroup, count: int = -1) -> void:
+	var wanted: int = group.verts.size() if count < 0 else count
+	while group.colors.size() < wanted:
+		group.colors.append(Color.WHITE)
+
+
+static func _is_lantern(node: Node) -> bool:
+	for piece: String in LANTERN_PIECES:
+		if node.scene_file_path.contains(piece):
+			return true
+	return false
+
+
 func _is_glow(mat: Material) -> bool:
 	return mat is ShaderMaterial and mat.resource_path.ends_with("_glow.tres")
 
@@ -286,23 +333,23 @@ static func _relative(node: Node, root: Node) -> Transform3D:
 	return xf
 
 
-func _gather(node: Node, root: Node3D, merge: Merge) -> void:
+func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false) -> void:
 	var spatial: Node3D = node as Node3D
 	if spatial != null and not spatial.visible:
 		return
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		_add_mesh(mesh_node, _relative(mesh_node, root), merge)
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node))
 	var shape_node: CollisionShape3D = node as CollisionShape3D
 	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
 		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
 		if body != null and (body.collision_layer & 1) != 0:
 			_add_shape(shape_node.shape, _relative(shape_node, root), merge)
 	for child: Node in node.get_children():
-		_gather(child, root, merge)
+		_gather(child, root, merge, no_shadow or _is_lantern(node))
 
 
-func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge) -> void:
+func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool) -> void:
 	var mesh: Mesh = mesh_node.mesh
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
@@ -319,10 +366,13 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge) -> void
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
+		if no_shadow:
+			key = NO_SHADOW_PREFIX + key
 		var group: MeshGroup = merge.groups.get(key)
 		if group == null:
 			group = MeshGroup.new()
 			group.material = mat
+			group.no_shadow = no_shadow
 			merge.groups[key] = group
 		merge.src_surfaces += 1
 		var arrays: Array = mesh.surface_get_arrays(s)

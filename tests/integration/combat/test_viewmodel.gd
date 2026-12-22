@@ -48,6 +48,10 @@ func test_held_things_are_in_the_viewmodel_and_the_world_is_not() -> void:
 			if is_equal_approx(vm.x, feel.vm_fov_deg):
 				marked += 1
 	assert_true(marked >= held.size() - 1, "every mesh under the camera is marked (%d of %d)" % [marked, held.size()])
+	# VIS-10: the held meshes are drawn where the eye sees them, not where they are, and they ignore the paraboloid warp of a lamp's shadow
+	# pass: one that cast a shadow would throw it in the wrong place.
+	for gi: GeometryInstance3D in held:
+		assert_eq(gi.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "%s casts no shadow" % gi.name)
 	var world: Array[GeometryInstance3D] = []
 	_meshes(arena, world)
 	for gi: GeometryInstance3D in world:
