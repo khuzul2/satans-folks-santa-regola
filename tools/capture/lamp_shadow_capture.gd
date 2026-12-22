@@ -12,6 +12,8 @@ const POIS: String = "res://content_src/world/pois.json"
 const SETTLE_FRAMES: int = 90
 const ENEMY_FRAMES: int = 45
 const MEASURE: int = 36
+const PLACED_FRAMES: int = 30          # after the eye is put back, before the sample
+const STREAM_FRAMES: int = 600         # the longest wait for the streamer
 const EYE_HEIGHT: float = 1.6
 
 var _out: String = ""
@@ -78,7 +80,7 @@ func _run() -> void:
 		env.snap()
 		weather.snap()
 		await _place(eye, target)
-		await _frames(30)
+		await _frames(PLACED_FRAMES)
 		var row: Dictionary = await _sample()
 		row["cam"] = label
 		var img: Image = get_viewport().get_texture().get_image()
@@ -114,7 +116,7 @@ func _place(eye: Vector3, target: Vector3) -> void:
 	_main.player.rotation.y = atan2(-d.x, -d.z)
 	_main.player.head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
 	var s: WorldStreamer = _main.streamer
-	for i: int in range(600):
+	for i: int in range(STREAM_FRAMES):
 		if s.is_settled():
 			break
 		await get_tree().physics_frame
