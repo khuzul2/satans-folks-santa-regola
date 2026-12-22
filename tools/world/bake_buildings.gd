@@ -238,17 +238,28 @@ func _fold_small_fittings(merge: Merge) -> void:
 		var plain_key: String = key.substr(NO_SHADOW_PREFIX.length())
 		var plain: MeshGroup = merge.groups.get(plain_key)
 		if plain == null or plain.indices.size() >= lantern.indices.size() or plain.has_uv != lantern.has_uv \
-				or plain.has_tangent != lantern.has_tangent or plain.has_color != lantern.has_color:
+				or plain.has_tangent != lantern.has_tangent:
 			continue
 		var base: int = lantern.verts.size()
 		lantern.verts.append_array(plain.verts)
 		lantern.normals.append_array(plain.normals)
 		lantern.uvs.append_array(plain.uvs)
 		lantern.tangents.append_array(plain.tangents)
-		lantern.colors.append_array(plain.colors)
+		if plain.has_color or lantern.has_color:
+			_pad_white(plain)
+			_pad_white(lantern, base)
+			lantern.colors.append_array(plain.colors)
+			lantern.has_color = true
 		for i: int in plain.indices:
 			lantern.indices.append(base + i)
 		merge.groups.erase(plain_key)
+
+
+## Gives every vertex of the group (its first `count`, where given) a colour: white where it had none.
+static func _pad_white(group: MeshGroup, count: int = -1) -> void:
+	var wanted: int = group.verts.size() if count < 0 else count
+	while group.colors.size() < wanted:
+		group.colors.append(Color.WHITE)
 
 
 static func _is_lantern(node: Node) -> bool:
