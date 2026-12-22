@@ -45,13 +45,21 @@ const BLEND_EYE_PASSES: int = 3       # P3-V: how often an arm blend is pushed o
 static var _kit_cache: Dictionary[String, Material] = {}
 
 
+class Cluster:
+	var centre: Vector3
+	var radius: float = 0.0
+	var points: PackedVector3Array = PackedVector3Array()
+
+
 class Geometry:
+	var clusters: Array[Cluster]
 	var bounds: AABB
 	var tip: Vector3
 	var surface: PackedVector3Array
 
 
 static var _no_rids: Array[RID] = []
+const CLUSTER_M: float = 0.12
 static var _geometry: Dictionary[StringName, Geometry] = {}      # per weapon id
 
 
@@ -59,7 +67,8 @@ class ArmState:
 	var wrist: Vector3
 	var pole: Vector3
 	var shoulder: Vector3
-	var angles: Vector3
+	var hand: Basis
+	var forearm: Vector3
 	var frame: Transform3D           # the weapon's frame (camera space) ...
 	var near: float = -1.0           # ... and how near the eye it came (worked out when a blend first asks)
 
@@ -123,6 +132,7 @@ var _off_from_socket: Transform3D = Transform3D.IDENTITY
 var _off_t: float = 1.0
 var _tip: Vector3 = Vector3.ZERO     # P3-V: the drawn blade's real tip (weapon frame)
 var _surface: PackedVector3Array = PackedVector3Array()   # P3-V: points over the whole drawn weapon (weapon frame), for how near the eye a turn brings it
+var _clusters: Array[Cluster] = []
 var _butt_y: float = 0.0             # P3-V: the drawn weapon's lowest point along its axis
 var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
 var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
@@ -304,6 +314,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_tip = geometry.tip
 	_butt_y = bounds.position.y
 	_surface = geometry.surface
+	_clusters = geometry.clusters
 	sweep = WeaponSweep.for_bounds(bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
@@ -331,6 +342,7 @@ func _geometry_of(w: WeaponDef, held: Node3D, frame: Node3D) -> Geometry:
 		out.bounds = _mesh_bounds(held, frame)
 		out.tip = _tip_of(held, frame)
 		out.surface = _surface_of(held, frame)
+		out.clusters = _clusters_of(out.surface)
 		_geometry[w.id] = out
 	return _geometry[w.id]
 
@@ -473,6 +485,22 @@ func _surface_of(n: Node, frame: Node3D) -> PackedVector3Array:
 	return PackedVector3Array(cells.values())
 
 
+## The surface points gathered into balls of CLUSTER_M cubes, for near_eye.
+func _clusters_of(points: PackedVector3Array) -> Array[Cluster]:
+	var cells: Dictionary[Vector3i, Cluster] = {}
+	for p: Vector3 in points:
+		var at: Vector3i = Vector3i((p / CLUSTER_M).floor())
+		if not cells.has(at):
+			cells[at] = Cluster.new()
+		cells[at].points.append(p)
+	for c: Cluster in cells.values():
+		for p: Vector3 in c.points:
+			c.centre += p / float(c.points.size())
+		for p: Vector3 in c.points:
+			c.radius = maxf(c.radius, c.centre.distance_to(p))
+	return Array(cells.values(), TYPE_OBJECT, &"RefCounted", Cluster)
+
+
 ## P3-V: points over the drawn weapon's surface, in its frame (weapon_frame()).
 func weapon_points() -> PackedVector3Array:
 	return _surface
@@ -481,10 +509,16 @@ func weapon_points() -> PackedVector3Array:
 ## P3-V: how near the eye the weapon at `tf` (camera space), slid `slide` metres back through the hands, comes.
 func near_eye(tf: Transform3D, slide: float) -> float:
 	var best: float = 1.0e9
+	var best_sq: float = 1.0e18
 	var local_eye: Vector3 = tf.affine_inverse() * Vector3.ZERO + Vector3(0.0, slide, 0.0)
-	for p: Vector3 in _surface:
-		best = minf(best, p.distance_squared_to(local_eye))
-	return sqrt(best)
+	for c: int in range(_clusters.size()):
+		# a cluster whose ball is farther than the nearest point found holds none nearer
+		if local_eye.distance_to(_clusters[c].centre) - _clusters[c].radius >= best:
+			continue
+		for p: Vector3 in _clusters[c].points:
+			best_sq = minf(best_sq, p.distance_squared_to(local_eye))
+		best = sqrt(best_sq)
+	return best
 
 
 ## Transform of `node` relative to `ancestor`, without needing the tree.
@@ -1022,7 +1056,8 @@ func arm_state() -> ArmState:
 	out.wrist = a.wrist
 	out.pole = (bend - line * bend.dot(line)).normalized()
 	out.shoulder = a.shoulder - a.rest_upper.origin
-	out.angles = FpWrist.measure(a, _skeleton_up())
+	out.hand = a.hand_tf.basis
+	out.forearm = a.wrist - a.elbow
 	out.frame = anchor.transform
 	return out
 
@@ -1051,13 +1086,15 @@ func blend_arm(from: ArmState, frame: Transform3D, pole: Vector3, shoulder: Vect
 	var mid_pole: Vector3 = from.pole.lerp(end_pole, w).normalized()
 	if from.near < 0.0:
 		from.near = near_eye(from.frame, 0.0)
+	var h: Basis = from.hand.orthonormalized()
+	var from_angles: Vector3 = FpWrist.measure_dir(h * axes[0], h * axes[1], h * axes[2], from.forearm.normalized(), up)
 	var floor_m: float = minf(from.near, near_eye(frame, 0.0))     # the way between two places is no nearer the eye than they are
 	var wrist: Vector3 = from.wrist.lerp(end_ik.wrist, w)
 	var out: ArmBlend = ArmBlend.new()
 	var ik: TwoBoneIk
 	for pass_n: int in range(BLEND_EYE_PASSES):
 		ik = TwoBoneIk.solve(a.rest_upper.origin + mid_shoulder, wrist, a.upper_len, a.lower_len, mid_pole, feel.reach_margin)
-		var hand: Basis = FpWrist.hand_basis(from.angles.lerp(end_angles, w), (ik.wrist - ik.elbow).normalized(), up, axes)
+		var hand: Basis = FpWrist.hand_basis(from_angles.lerp(end_angles, w), (ik.wrist - ik.elbow).normalized(), up, axes)
 		var grip: Transform3D = Transform3D(hand, ik.wrist) * a.socket
 		out.frame = Transform3D(to_cam.basis.orthonormalized() * grip.basis, to_cam * grip.origin)
 		var short_m: float = floor_m - near_eye(out.frame, 0.0)
