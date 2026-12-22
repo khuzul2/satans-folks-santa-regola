@@ -697,6 +697,8 @@ func _stop_short(horizontal: Vector3, delta: float) -> Vector3:
 	if d < 0.001 or delta <= 0.0:
 		return horizontal
 	var keep: float = keep_distance_m(p.tuning.radius)
+	if _swinging():
+		keep = maxf(keep, archetype.blow_keep_m)          # P3-W3: a long body does not walk on into the camera in its blow
 	var inward: float = horizontal.dot(-away / d)
 	var room: float = maxf(d - keep, 0.0) / delta
 	return horizontal + away / d * (inward - room) if inward > room else horizontal
@@ -783,7 +785,7 @@ func _keep_standoff(delta: float) -> void:
 	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
 	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
-		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), space.step_back_limit_m() - d)      # never out of a sword's reach
+		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), maxf(space.step_back_limit_m(), archetype.blow_keep_m) - d)      # never out of a sword's reach
 		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
 		_push_mps = 0.0

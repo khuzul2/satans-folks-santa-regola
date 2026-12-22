@@ -12,6 +12,7 @@ const ACTORS: Array[StringName] = [&"en_revived", &"en_struck", &"en_elite_reviv
 		&"en_shade", &"en_demon", &"en_wolf", &"en_fodder_proto", &"en_elite_proto"]
 const RUN_FRAMES: int = 720
 const ATTACKS_ENOUGH: int = 3                 # a body is done when it has started this many blows (and finished the last)
+const CLEAN_JOINT_M: float = 0.09
 const NEAR_M: float = 1.8                   # only bones this near the camera are skinned
 
 
@@ -82,6 +83,18 @@ func _nearest_vertex(a: CombatActor, surfaces: Array[SkinnedSurface], eye: Vecto
 	return best
 
 
+## The thumbs' boxes as if the splinters were gone: a small cube on each joint (a clean finger joint measures about this much).
+func _strip_splinter_boxes(a: CombatActor) -> void:
+	a.camera_gap_m(player.global_position)                 # measures the boxes
+	var skeleton: Skeleton3D = a.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var stripped: int = 0
+	for i: int in range(a._reach_bones.size()):
+		if skeleton.get_bone_name(a._reach_bones[i]).begins_with("thumb_"):
+			a._reach_boxes[i] = AABB(Vector3.ONE * -0.5 * CLEAN_JOINT_M, Vector3.ONE * CLEAN_JOINT_M)
+			stripped += 1
+	assert_true(stripped > 0, "no thumb boxes to strip")
+
+
 func test_no_enemy_mesh_comes_within_reach_of_the_camera() -> void:
 	await make_world(77)
 	for lamp: Node in tree.get_nodes_in_group(GroupNames.LAMP):      # the shades keep out of every light: in the dark they come
@@ -99,11 +112,15 @@ func test_no_enemy_mesh_comes_within_reach_of_the_camera() -> void:
 			bodies.append([id, v, label])
 		probe.queue_free()
 		await frames(2)
+	# The old Revived mesh has splinters round the right arm that make its hand's box large, so it steps back early. It must hold without them.
+	bodies.append([&"en_revived", 0, "en_revived_nosplinters"])
 	for row: Array in bodies:
 		var id: StringName = row[0]
 		var variant: int = row[1]
 		var label: String = row[2]
 		var a: CombatActor = EnemySpawner.spawn(arena, id, Vector3(0.0, 0.05, -5.0), true, player.global_position, variant)
+		if label == "en_revived_nosplinters":
+			_strip_splinter_boxes(a)
 		player.set_look(PI if id == &"en_straw_man" else 0.0, 0.0)      # a straw man moves only unseen: the player looks away from it
 		await frames(3)
 		var surfaces: Array[SkinnedSurface] = _collect(a)
