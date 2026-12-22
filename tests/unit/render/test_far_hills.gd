@@ -94,3 +94,69 @@ func test_the_far_materials_follow_the_environment() -> void:
 	day = mat.get_shader_parameter(&"far_day")
 	assert_almost(day, 0.0, 0.001, "night keeps the engine's fog")
 	ctrl.free()
+
+
+func test_every_far_material_caps_its_fog_under_the_sky() -> void:
+	var t: FarLandTuning = _tuning()
+	assert_true(t.fog_sky_gain < 1.0 and t.fog_sky_gain_dim < 1.0, "a gain of 1 or more lets a hill be paler than the sky")
+	var ctrl: WorldEnvironmentController = (load("res://scenes/world/environment.tscn") as PackedScene).instantiate() as WorldEnvironmentController
+	ctrl.follow_clock = false
+	(Engine.get_main_loop() as SceneTree).root.add_child(ctrl)
+	var haze: FarHaze = ctrl.get_node("FarHaze") as FarHaze
+	var materials: Array[ShaderMaterial] = [FarHaze.tree_material(true), FarHaze.tree_material(false), FarHaze.stand_in_material(),
+			load(FarHaze.TERRAIN_MATERIAL) as ShaderMaterial]
+	for path: String in FarHaze.BACKDROP_MESHES:
+		materials.append((load(path) as Mesh).surface_get_material(0) as ShaderMaterial)
+	for case: Array in [[Enums.Weather.CLEAR, 12.0, t.fog_sky_gain], [Enums.Weather.FOG, 12.0, t.fog_sky_gain_dim],
+			[Enums.Weather.CLEAR, 23.0, t.fog_sky_gain_dim]]:
+		var weather: int = case[0]
+		var hour: float = case[1]
+		var gain: float = case[2]
+		ctrl.force_state(weather, 1)
+		ctrl.apply_hour(hour, 0.0)
+		haze.sync()
+		var sky: ProceduralSkyMaterial = ctrl.sky_material
+		var horizon: Color = sky.sky_horizon_color.srgb_to_linear() * sky.sky_energy_multiplier
+		var top: Color = sky.sky_top_color.srgb_to_linear() * sky.sky_energy_multiplier
+		var label: String = "weather %d at %.0f:00" % [weather, hour]
+		for mat: ShaderMaterial in materials:
+			var got: float = mat.get_shader_parameter(&"far_sky_gain")
+			assert_almost(got, gain, 0.005, label + " gain")
+			var h: Vector3 = mat.get_shader_parameter(&"far_sky_horizon")
+			assert_true(h.is_equal_approx(Vector3(horizon.r, horizon.g, horizon.b)), label + " horizon")
+			var up: Vector3 = mat.get_shader_parameter(&"far_sky_top")
+			assert_true(up.is_equal_approx(Vector3(top.r, top.g, top.b)), label + " top")
+			var curve: float = mat.get_shader_parameter(&"far_sky_curve")
+			assert_almost(curve, sky.sky_curve, 0.0001, label + " curve")
+			var affect: float = mat.get_shader_parameter(&"far_sky_affect")
+			assert_almost(affect, ctrl.environment.fog_sky_affect, 0.0001, label + " sky affect")
+	ctrl.free()
+
+
+func test_unloaded_chunks_and_only_those_have_a_visible_stand_in() -> void:
+	var streamer: WorldStreamer = WorldStreamer.new()   # outside the tree: it streams nothing by itself
+	var stand_in: FarTerrain = FarTerrain.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(stand_in)
+	var keys: Array[Vector2i] = TerrainConsts.slice_chunks()
+	var held: Array[Vector2i] = [keys[0], keys[keys.size() - 1]]
+	for loaded: Array[Vector2i] in [held, [] as Array[Vector2i], keys]:
+		streamer._loaded.clear()
+		for key: Vector2i in loaded:
+			streamer._loaded[key] = null
+		stand_in.sync(streamer)
+		var wrong: int = 0
+		for key: Vector2i in keys:
+			var node: MeshInstance3D = stand_in.get_node_or_null(TerrainConsts.chunk_name(key.x, key.y)) as MeshInstance3D
+			if node == null or node.visible == loaded.has(key) or node.material_override != FarHaze.stand_in_material():
+				wrong += 1
+		assert_eq(wrong, 0, "with %d chunks loaded" % loaded.size())
+	stand_in.free()
+	streamer.free()
+
+
+func test_the_stand_in_ground_is_not_part_of_the_forest_the_indoor_cull_hides() -> void:
+	var poi: Node = (load("res://scenes/world/poi/poi_far_forest.tscn") as PackedScene).instantiate()
+	assert_true(poi.get_node_or_null("FarForest") is FarForest, "forest")
+	assert_true(poi.get_node_or_null("FarTerrain") is FarTerrain, "stand-in ground beside it")
+	assert_false(poi is FarForest, "the root is not the forest")
+	poi.free()

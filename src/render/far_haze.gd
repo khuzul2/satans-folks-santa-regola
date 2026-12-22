@@ -6,6 +6,7 @@ extends Node
 const TUNING_PATH: String = "res://content/light/far_land_tuning.tres"
 const TREE_SHADER: String = "res://shaders/far_tree.gdshader"
 const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"
+const STAND_IN_SHADER: String = "res://shaders/far_terrain.gdshader"
 const TREE_ATLAS: String = "res://assets/forged/textures/billboards/tree_atlas.png"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
@@ -14,6 +15,7 @@ const BACKDROP_MESHES: Array[String] = [
 ]
 
 static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
+static var _stand_in: ShaderMaterial
 
 var controller: WorldEnvironmentController
 var _tuning: FarLandTuning
@@ -35,6 +37,21 @@ static func tree_material(grows: bool) -> ShaderMaterial:
 	return found
 
 
+## The shared material of the terrain stand-ins: a small shader with the terrain material's maps and colours.
+static func stand_in_material() -> ShaderMaterial:
+	if _stand_in == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load(STAND_IN_SHADER) as Shader
+		var terrain: ShaderMaterial = load(TERRAIN_MATERIAL) as ShaderMaterial
+		for info: Dictionary in mat.shader.get_shader_uniform_list():
+			var name: StringName = StringName(JsonUtil.get_string(info, "name"))
+			var value: Variant = terrain.get_shader_parameter(name)
+			if value != null:
+				mat.set_shader_parameter(name, value)
+		_stand_in = mat
+	return _stand_in
+
+
 ## 0-1: how much the daylight layering of the ridges applies (none at night, at dusk or in thick weather).
 static func day_weight(sky_luminance: float, fog_end: float, t: FarLandTuning) -> float:
 	return smoothstep(t.day_sky_lo, t.day_sky_hi, sky_luminance) * smoothstep(t.clear_end_lo, t.clear_end_hi, fog_end)
@@ -48,6 +65,7 @@ func _ready() -> void:
 	_materials.append(load(TERRAIN_MATERIAL) as ShaderMaterial)
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
+	_materials.append(stand_in_material())
 
 
 func _process(_delta: float) -> void:

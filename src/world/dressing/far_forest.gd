@@ -4,7 +4,7 @@ extends Node3D
 ## and on the nearest backdrop ridges beyond the slice, so that the slopes read as forest to the horizon. One
 ## MultiMesh per cell, a single draw call each and no shadows. Positions come from a hash grid and a noise mask over
 ## the ground at load (deterministic; nothing is baked, a reshaped terrain just works). Numbers: far_land_tuning.tres.
-## Delivered as scenes/world/poi/poi_far_forest.tscn (PlaceLoader puts its origin on the ground at (0, 0)).
+## Delivered in scenes/world/poi/poi_far_forest.tscn, next to FarTerrain (PlaceLoader puts its origin on the ground at (0, 0)).
 
 ## World rectangles that have terrain (the slice); outside them the ground is the backdrop ring.
 const RECTS: Array[Rect2] = [Rect2(-128.0, -128.0, 384.0, 448.0), Rect2(-64.0, 320.0, 128.0, 192.0)]
@@ -34,9 +34,6 @@ func build() -> void:
 	if _built:
 		return
 	_built = true
-	var stand_in: FarTerrain = FarTerrain.new()
-	stand_in.name = "FarTerrain"
-	add_child(stand_in)
 	var field: HeightField = HeightField.shared()
 	if field == null:
 		return
