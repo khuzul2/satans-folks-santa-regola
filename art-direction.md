@@ -258,6 +258,12 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 | Ambient (22) | 8 recipes × 3 colour and face variants; 4 child recipes | Mud browns |
 | Baron Miclet | §6 | Too-long arms |
 
+**Hair, linen and wool, as built** (`tools/forge/hair_forms.py`, laid over a recipe by its `dress` block):
+
+- Hair and beards are matted clumps with ragged ends, never a smooth cap. Women wear a linen coif or wimple, men a wool hood with its own shoulder cape. Hats and helmets sit over the hair, and every crown is closed. Cloth is coarse, undyed homespun with dirt rubbed into the skin; only the watch and the well-fed wear even wool.
+- Weights: beards, coifs and the locks beside a face hang on the `Head` bone alone, or a bent neck drags them across the eyes. Long hair at the nape blends into neck and chest.
+- What lies under hood or hair is painted in its colour (`lined` in the recipe), so no chip of bare skin shows between coarse panels.
+
 **Animation coverage.** The two files hold 85 different clips (`A_TPose` is in both). They cover walking, jogging, sprinting, crouching, sitting, talking, lantern and shield idles, sword chains, block, shield dash, throw, kick-like hooks, knockback, hits, one death, farming, chopping, carrying, lying to idle, and zombie movement. Godot renames them on import: **`Walk_Loop` becomes `Walk` and loops automatically.** Missing: kneeling in prayer, bow and crossbow, thrusting with a two-handed pole, cowering, sweeping, hammering at a forge, being pilloried. Make those with `tools/forge/pose_clips.py`, which keys poses on the 65-bone skeleton from `content_src/characters/poses/*.json`; use ragdolls for death variety.
 
 ### 5.5 First-person arms ◆
