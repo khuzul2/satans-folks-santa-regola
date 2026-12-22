@@ -19,7 +19,7 @@
   },
   "budget_triangles": 1600,
   "builder": "held_sculpt.handaxe",
-  "bytes": 37260,
+  "bytes": 37996,
   "file": "assets/forged/held/handaxe.glb",
   "id": "handaxe",
   "kind": "made",
@@ -42,6 +42,6 @@
   "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.52,
   "tolerance_pct": 3.0,
-  "triangles": 832,
+  "triangles": 848,
   "units": "metres, Y up, forward -Z (Godot)"
 }
