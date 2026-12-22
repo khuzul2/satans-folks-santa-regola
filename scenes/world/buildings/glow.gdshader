@@ -4,7 +4,10 @@ render_mode cull_back, shadows_disabled;
 // here: NightLights (src/world/night_lights.gd, curve content/world/night_lights.tres) sets `night_level` on the
 // place's Glow mesh, so each building lights up at its own moment. always_on = 1 keeps it burning (forge fire).
 
-instance uniform float night_level : hint_range(0.0, 1.0) = 0.0;
+// The baked "Glow" mesh also carries master_world surfaces (lantern iron, VIS-10), and instance uniforms of all the
+// shaders on one instance share numbered slots: master_world takes 0 to 4 (blood_amount is 0), so night_level says 5.
+// Left at 0 it read the iron as blood. tests/unit/render/test_instance_slots.gd checks every scene.
+instance uniform float night_level : hint_range(0.0, 1.0), instance_index(5) = 0.0;
 
 uniform vec3 glow_color : source_color = vec3(1.0, 0.6, 0.24);
 uniform float glow_energy = 2.6;

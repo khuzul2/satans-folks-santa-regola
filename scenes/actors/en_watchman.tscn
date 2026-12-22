@@ -47,6 +47,10 @@ transform = Transform3D(1, 0, 0, 0, 0.95947, 0.28183, 0, -0.28183, 0.95947, 0.27
 
 [node name="hand_lantern" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="0"]
 surface_material_override/1 = ExtResource("7")
+cast_shadow = 0
+
+[node name="Panes" parent="Model/Armature/Skeleton3D/HipLantern/Hang/Lantern" index="1"]
+cast_shadow = 0
 
 [node name="Flame" type="OmniLight3D" parent="Model/Armature/Skeleton3D/HipLantern/Hang" groups=["lamp"]]
 position = Vector3(0, -0.1244, 0)
