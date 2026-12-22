@@ -83,8 +83,23 @@ func _run_shots() -> void:
 		Bus.cede_offered.emit(Enums.Sin.IRE, false)
 		await _settle()
 		await save_shot("cede_%s" % HOUR_NAMES[h])
+		var prompt: CedePrompt = _hud.get_node("CedePrompt") as CedePrompt
+		prompt.set_process(false)                                      # the hold bar held half way for the picture
+		prompt.fill.value = 0.5
+		await get_tree().process_frame
+		await save_shot("cede_half_%s" % HOUR_NAMES[h])
+		prompt.set_process(true)
 		Bus.cede_offered.emit(Enums.Sin.IRE, true)
 		await _settle()
 		await save_shot("cede_brink_%s" % HOUR_NAMES[h])
+		Bus.cede_withdrawn.emit()
+		await _bar(6, 0.6, 3, "", "major_%s_before_flash" % HOUR_NAMES[h])
+		Bus.cede_offered.emit(Enums.Sin.IRE, false)
+		await _settle()
+		Game.state.player.wound_points = 8                             # a tier is lost while the prompt is up
+		Game.state.player.bleed_out_left_s = 45.0
+		Bus.player_wounded.emit(8, Game.tier_of(8))
+		await get_tree().create_timer(0.1).timeout
+		await save_shot("cede_flash_%s" % HOUR_NAMES[h])
 		Bus.cede_withdrawn.emit()
 	Clock.hold(&"wound_ui_capture", false)
