@@ -33,6 +33,7 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_t
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
 uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
+uniform float wet_spec_cut : hint_range(0.0, 1.0) = 0.9;  // share of its gloss wet ground loses by day: it mirrored the pale sky white (MOOD-5); night keeps half, puddles their own mirror
 uniform vec3 emission_color : source_color = vec3(0.0);    // embers, lit wax: warm and reserved (AD 2.1)
 uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
@@ -731,7 +732,7 @@ void fragment() {
 	}
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
-	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

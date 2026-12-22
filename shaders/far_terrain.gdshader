@@ -10,6 +10,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/far_fog.gdshaderinc"
 
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 global uniform float g_shadow_level;
 
 uniform sampler2D splat_map : filter_linear_mipmap, repeat_disable; // R mud, G forest floor, B rock, A cobble
@@ -99,7 +100,8 @@ void fragment() {
 	ALBEDO = mix(albedo, far_albedo, far_w);
 	EMISSION = far_em * far_w;
 	ROUGHNESS = mix(0.9, road_roughness, road_k) * (1.0 - 0.35 * wet);
-	SPECULAR = specular * (1.0 - 0.5 * wet);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	SPECULAR = specular * (1.0 - mix(0.5, 0.9, day_k) * wet);
 	AO = dot(sw.rgb + vec3(0.0, sw.a, 0.0), ao_mean);
 	AO_LIGHT_AFFECT = 0.6;
 	v_hatch = vec4(0.0);
