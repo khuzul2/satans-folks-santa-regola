@@ -186,6 +186,11 @@
           ]
         }
       ]
+    },
+    {
+      "type": "collar",
+      "key": "tunic",
+      "size": "m"
     }
   ],
   "tri_budget": 3950,
@@ -204,5 +209,19 @@
       "drop_m": 0.03
     }
   },
-  "armature_scale": 0.94
+  "armature_scale": 0.94,
+  "freak": {
+    "cheek_m": -0.006
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.0125
+    ],
+    "lid": [
+      16,
+      24
+    ],
+    "iris": "#7A7A40"
+  }
 }

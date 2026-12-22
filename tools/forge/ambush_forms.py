@@ -297,7 +297,7 @@ def add_eyes(kit: gk.Kit, fr, rec: dict, dm: dict) -> int:
     gap = float(ey.get("gap_m", 0.034))
     slit = float(ey.get("slit", 0.55))
     recess = float(ey.get("recess_m", -0.004))
-    eye_z = fr.z_neck + float(ey.get("u", 0.575)) * dm["head_h"]
+    eye_z = dm["face"]["eye_z"] - 0.002
     before = kit.extra_tris
     from mathutils.bvhtree import BVHTree
     bvh = BVHTree.FromBMesh(bm)

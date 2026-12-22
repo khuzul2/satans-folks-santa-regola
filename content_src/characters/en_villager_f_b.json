@@ -53,7 +53,9 @@
     "stubble": 0.0,
     "brow": 0.55,
     "sockets": 0.7,
-    "age": 0.65
+    "age": 0.65,
+    "mouth_w": 1.55,
+    "grin": 1.0
   },
   "texture": {
     "patches": 3,
@@ -65,5 +67,27 @@
     "torso_x": 0.92,
     "torso_y": 0.94,
     "arm": 0.86
+  },
+  "pieces": [
+    {
+      "type": "collar",
+      "key": "shirt",
+      "size": "m"
+    }
+  ],
+  "freak": {
+    "gap_m": -0.006,
+    "cheek_m": 0.005
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      36,
+      36
+    ],
+    "iris": "#5A4A34"
   }
 }

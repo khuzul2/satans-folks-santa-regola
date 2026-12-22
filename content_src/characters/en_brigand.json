@@ -75,11 +75,6 @@
     "torso_y": 0.95,
     "arm": 0.9
   },
-  "mask": {
-    "top_u": 0.5,
-    "offset_m": 0.016,
-    "smooth": 5
-  },
   "paint": {
     "dirt": {
       "colour": "#2B2218",
@@ -104,6 +99,11 @@
       "key": "hatc",
       "brim_m": 0.17,
       "crown_m": 0.07,
+      "size": "m"
+    },
+    {
+      "type": "scarf",
+      "key": "scarf",
       "size": "m"
     },
     {
@@ -134,5 +134,27 @@
       "size": "s"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "drop_m": [
+      0.0,
+      0.005
+    ],
+    "brow_m": 0.004
+  },
+  "gaze": {
+    "r": [
+      0.0165,
+      0.012
+    ],
+    "lid": [
+      44,
+      14
+    ],
+    "iris": "#76704A",
+    "look": [
+      0.12,
+      0.0
+    ]
+  }
 }

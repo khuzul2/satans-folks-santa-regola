@@ -58,7 +58,8 @@
     "stubble": 0.1,
     "brow": 0.5,
     "sockets": 1.0,
-    "age": 1.0
+    "age": 1.0,
+    "mouth_skew": 0.2
   },
   "texture": {
     "patches": 0,
@@ -248,8 +249,33 @@
           "jag": 0.4
         }
       ]
+    },
+    {
+      "type": "collar",
+      "key": "shirt",
+      "size": "m"
     }
   ],
   "tri_budget": 3950,
-  "armature_scale": 1.0
+  "armature_scale": 1.0,
+  "freak": {
+    "cheek_m": 0.01,
+    "jaw": [
+      -0.012,
+      0.0,
+      0.014
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      30,
+      0
+    ],
+    "iris": "#8A9094",
+    "blind": "l"
+  }
 }
