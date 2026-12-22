@@ -13,20 +13,21 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 @export var grey_gain_day: float = 1.0
 @export var grey_gain_night: float = 1.15          # makes up what the dark corners take at night; the night stays darker than before
 ## Blood red: hue in degrees (wraps through 0), saturation and value fading in between the two numbers.
+@export var dark_value: Vector2 = Vector2(0.10, 0.32)     # below the first value nothing outside the masks keeps any colour
 @export var red_hue_from: float = 340.0
-@export var red_hue_to: float = 10.0                # 17 let reddish wood in
-@export var red_saturation: Vector2 = Vector2(0.18, 0.34)   # blood on cobbles under a grey sky is only 0.26 to 0.39 saturated
-@export var red_value: Vector2 = Vector2(0.03, 0.09)
+@export var red_hue_to: float = 6.0                 # with the soft edge 10; brown beams and brick start at 12, the blood materials lean to the cold side
+@export var red_saturation: Vector2 = Vector2(0.48, 0.66)   # plan 0.50-0.68; blood on screen is 0.75 to 0.9, brick below 0.6 goes grey
+@export var red_value: Vector2 = Vector2(0.055, 0.10)    # lower and dim brown beams took red from the table's pure red texels
 @export var red_deepen: float = 1.6                 # what is kept red is made this much richer, so dull blood still reads
 ## Fire amber.
 @export var fire_hue_from: float = 14.0
 @export var fire_hue_to: float = 55.0
 @export var fire_saturation: Vector2 = Vector2(0.40, 0.68)   # above skin and most wood
-@export var fire_value: Vector2 = Vector2(0.10, 0.42)        # flames and lit pools: with 0.05-0.20 the whole dusk stayed brown
+@export var fire_value: Vector2 = Vector2(0.16, 0.40)        # flames and lit pools; dim brown beams and hearth bricks (value 0.06 to 0.15) go grey
 @export var fire_bright_saturation: Vector2 = Vector2(0.34, 0.46)   # lit windows: without these the brightest turned white
 @export var fire_bright_value: Vector2 = Vector2(0.62, 0.80)
 @export var hue_soft_deg: float = 4.0              # a hue band fades out over this many degrees outside its limits
-@export var table_size: int = 32                   # texels per axis of the colour table (48 took three times as long to build)
+@export var table_size: int = 40                   # at 32 the dim texels were 1/32 apart and beams interpolated with pure red
 @export var night_steps: int = 12                  # tables between day and night (built once)
 @export var night_in_hour: float = 18.5            # the night tint comes in from here ...
 @export var night_full_hour: float = 20.5

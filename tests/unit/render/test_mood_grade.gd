@@ -13,7 +13,7 @@ func _through(c: Color, night: bool) -> Color:
 
 
 func test_blood_stays_red() -> void:
-	for c: Color in [Color("8e0f14"), Color("3d1412"), Color("5a0a0c"), Color(0.75, 0.05, 0.08), Color(0.2, 0.01, 0.02), Color(0.19, 0.095, 0.10)]:
+	for c: Color in [Color("8e0f14"), Color("3d1412"), Color("5a0a0c"), Color(0.75, 0.05, 0.08), Color(0.2, 0.01, 0.02), Color(0.19, 0.06, 0.07)]:
 		for night: bool in [false, true]:
 			var out: Color = _through(c, night)
 			assert_true(out.s > c.s * 0.85, "blood %s keeps its saturation, got %.2f of %.2f" % [c.to_html(false), out.s, c.s])
@@ -45,6 +45,34 @@ func test_world_colours_turn_grey() -> void:
 		var was: float = maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b))
 		var tint_spread: float = (t.tint_day.g - t.tint_day.r) * out.v
 		assert_true(spread <= was * 0.4 + tint_spread + 0.02, "%s turns grey: spread %.3f of %.3f" % [name, spread, was])
+
+
+## Colours measured on screen (round 2): what the inn, the lamps and the night haze put next to blood.
+func test_brick_timber_and_haze_keep_no_red() -> void:
+	var world: Dictionary = {
+		"beam under a lamp": Color.from_hsv(21.0 / 360.0, 0.96, 0.11), "hearth brick": Color.from_hsv(22.0 / 360.0, 1.0, 0.17),
+		"chimney brick": Color.from_hsv(20.0 / 360.0, 0.98, 0.09), "house brick at night": Color.from_hsv(28.0 / 360.0, 0.58, 0.14),
+		"timber in lamp light": Color.from_hsv(22.0 / 360.0, 0.90, 0.12), "reddish haze": Color.from_hsv(27.0 / 360.0, 0.52, 0.09),
+	}
+	for name: String in world:
+		var c: Color = world[name]
+		for night: bool in [false, true]:
+			var out: Color = _through(c, night)
+			var redness: float = out.r - maxf(out.g, out.b)
+			assert_true(redness < 0.03, "%s keeps no red, got %.3f (%s)" % [name, redness, out.to_html(false)])
+
+
+func test_blood_as_seen_stays_red() -> void:
+	# fresh and dried blood on the cobbles by day, at dusk and by the lantern, as the captures show it
+	var seen: Dictionary = {
+		"fresh by day": Color8(33, 9, 10), "fresh at dusk": Color8(23, 0, 0), "fresh by lantern": Color8(44, 3, 3),
+		"dried by day": Color8(30, 11, 13), "dried at dusk": Color8(18, 0, 0), "dried by lantern": Color8(28, 9, 8),
+	}
+	for name: String in seen:
+		var c: Color = seen[name]
+		var out: Color = _through(c, name.contains("lantern"))
+		var was: float = c.r - maxf(c.g, c.b)
+		assert_true(out.r - maxf(out.g, out.b) > was * 0.3, "%s stays red: %s from %s" % [name, out.to_html(false), c.to_html(false)])
 
 
 func test_grey_is_almost_blind_to_red() -> void:

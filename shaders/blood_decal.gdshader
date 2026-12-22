@@ -6,14 +6,14 @@ render_mode blend_mix, depth_draw_never, cull_disabled;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 
-uniform vec3 blood_wet_color : source_color = vec3(0.245, 0.012, 0.012);  // wet: blood red, bright enough to stay red through the black and white grade
-uniform vec3 blood_dry_color : source_color = vec3(0.17, 0.052, 0.047);   // dried: #3D1412 pushed darker and flat
+uniform vec3 blood_wet_color : source_color = vec3(0.245, 0.010, 0.030);  // wet: blood red, bright enough to stay red through the black and white grade
+uniform vec3 blood_dry_color : source_color = vec3(0.21, 0.018, 0.032);   // dried: #3D1412 pushed darker and flat
 uniform float night_dim : hint_range(0.0, 1.0) = 1.0;
 // a damp sheen, not a mirror: glossier, the day sky reflected in the pool paints it purple
 uniform float wet_roughness : hint_range(0.0, 1.0) = 0.3;
 uniform float wet_specular : hint_range(0.0, 1.0) = 0.1;      // 0.3 washed the pool grey under the pale day sky
 uniform float dry_roughness : hint_range(0.0, 1.0) = 0.95;
-uniform float dry_specular : hint_range(0.0, 1.0) = 0.08;
+uniform float dry_specular : hint_range(0.0, 1.0) = 0.02;
 
 varying vec4 v_data;
 
