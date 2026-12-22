@@ -246,6 +246,22 @@ func test_dried_blood_is_maroon_brown_not_grey() -> void:
 	assert_true(wet.r > wet.g * 6.0 and wet.r > 0.4, "fresh blood is arterial red (#8E0F14)")
 
 
+## VIS-4: cloth and skin have their own soak colours (the arterial red above is for blades).
+func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
+	var soak: Color = _inc_color("blood_soak_color")
+	assert_true(soak.r < _inc_color("blood_wet_color").r and soak.g < 0.03, "wet in cloth is dark: %s" % soak)
+	for key: String in ["blood_soak_dry_color", "blood_soak_dry_thin_color"]:
+		var c: Color = _inc_color(key)
+		assert_true(c.r > c.g * 1.8 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
+
+
+## VIS-4: in light(), SPECULAR_AMOUNT is the lamp's factor. Passed alone it made every skin and cloth shine at f0 0.16.
+func test_skin_lamp_specular_uses_the_material_specular() -> void:
+	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
+	assert_true(code.contains("v_specular = spec;"), "fragment hands its SPECULAR to light()")
+	assert_true(code.contains("v_specular * light_specular"), "light() scales it by the light's factor")
+
+
 func test_beaks_and_eyes_opt_out_of_blood() -> void:
 	var dir: String = "res://assets/forged/materials/creatures/"
 	var checked: int = 0
