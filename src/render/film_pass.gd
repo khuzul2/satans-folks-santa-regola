@@ -8,6 +8,8 @@ extends CanvasLayer
 
 const SHADER: String = "res://shaders/film.gdshader"
 const GROUP: StringName = &"film_pass"
+const NOISE_SIZE: int = 256                        # shaders/film.gdshader reads it by this size
+const NOISE_SEED: int = 1924
 
 var controller: WorldEnvironmentController
 var tuning: MoodTuning
@@ -28,6 +30,7 @@ func _ready() -> void:
 	layer = tuning.film_layer
 	material = ShaderMaterial.new()
 	material.shader = load(SHADER) as Shader
+	material.set_shader_parameter(&"noise_tex", noise_texture())
 	rect = ColorRect.new()
 	rect.name = "Pass"
 	rect.material = material
@@ -40,6 +43,17 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	advance(delta, get_tree().paused)
+
+
+## The grain's random values: one byte a cell, the same every run.
+static func noise_texture() -> ImageTexture:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = NOISE_SEED
+	var bytes: PackedByteArray = PackedByteArray()
+	bytes.resize(NOISE_SIZE * NOISE_SIZE)
+	for i: int in range(bytes.size()):
+		bytes[i] = rng.randi() & 255
+	return ImageTexture.create_from_image(Image.create_from_data(NOISE_SIZE, NOISE_SIZE, false, Image.FORMAT_R8, bytes))
 
 
 ## Settings.film_grain (0 Off, 1 Fine, 2 Strong).

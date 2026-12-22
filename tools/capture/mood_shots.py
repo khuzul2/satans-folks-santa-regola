@@ -42,11 +42,13 @@ def metrics(path: pathlib.Path) -> dict:
             "ground": float(np.median(low))}
 
 
-def capture(out: pathlib.Path, label: str, modes: str, only: str) -> None:
+def capture(out: pathlib.Path, label: str, modes: str, only: str, size: str) -> None:
     if RAW.exists():
         shutil.rmtree(RAW)
     cmd = [sys.executable, str(ROOT / "tools" / "gd.py"), "--timeout", "1500", "capture", "mood_capture",
            "--out", str(RAW), "--mode=" + modes]
+    if size:
+        cmd.append("--size=" + size)
     if only:
         cmd.append("--only=" + only)
     if subprocess.run(cmd, cwd=ROOT).returncode != 0:
@@ -128,11 +130,12 @@ def main() -> None:
     ap.add_argument("--label", default="r3", choices=["base", "r2", "r3"])
     ap.add_argument("--modes", default="views,read,motion")
     ap.add_argument("--only", default="", help="comma list of shot name prefixes (views only)")
+    ap.add_argument("--size", default="", help="picture size such as 1920x1080 (default 1600x900)")
     ap.add_argument("--no-capture", action="store_true", help="numbers and sheets from the pictures already there")
     args = ap.parse_args()
     out = pathlib.Path(args.out).resolve()
     if not args.no_capture:
-        capture(out, args.label, args.modes, args.only)
+        capture(out, args.label, args.modes, args.only, args.size)
     write_metrics(out, args.label)
     motion_sheet(out, args.label)
     for name, names in SHEETS.items():
