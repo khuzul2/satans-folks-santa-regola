@@ -7,6 +7,8 @@ process tree is killed (`taskkill /T /F`) and checked for survivors, writes the 
 `captures/logs/<command>-<timestamp>.log`, and FAILS (exit 1) when the exit code is not 0, the log contains
 `SCRIPT ERROR`, `Parse Error`, `Compile Error` or `Failed to load` (leaked-RID shutdown lines are allowed),
 a required marker line is missing (`[TEST] done` for tests) or `[TEST] done` reports failed>0.
+A test run split over workers also FAILS, naming them, when a `test_*` method found in the test files (and matching
+--filter) has no pass/fail line: a sharding slip or a dead worker can never skip a test silently.
 
 Usage:
   python tools/gd.py import                         headless --import (rebuild the .godot cache; run after checkout/new class_name)
@@ -41,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import functools
 import json
 import os
 import re
@@ -450,18 +453,67 @@ def discover_test_files(suite: str) -> list[str]:
 
 
 SPLIT_FILE_MS = 5000   # a file known to take longer than this is sharded per test method
+GD_STRING_OR_COMMENT = re.compile(r'''("""(?:\\.|[^\\])*?"""|'{3}(?:\\.|[^\\])*?'{3})|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#[^\n]*''')
+GD_TEST_FUNC = re.compile(r"^(?:@\w+(?:\([^)\n]*\))?[ \t]+)*(?:static[ \t]+)?func[ \t]+(test_\w+)", re.M)   # indented = inner class: not a test
+GD_EXTENDS = re.compile(r"""^(?:class_name[ \t]+\w+[ \t]+)?extends[ \t]+("[^"\n]+"|'[^'\n]+'|\w+)""", re.M)
+GD_CLASS_NAME = re.compile(r"^class_name[ \t]+(\w+)", re.M)
+
+
+def _gd_code(path: Path) -> str:
+    """GDScript source without comments and triple-quoted strings ('' when unreadable)."""
+    try:
+        text = path.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return ""
+    return GD_STRING_OR_COMMENT.sub(lambda m: m.group(2) or '''""''' if m.group(1) or m.group(2) else "", text)
+
+
+@functools.lru_cache(maxsize=None)
+def _class_paths(root: Path) -> dict[str, Path]:
+    found: dict[str, Path] = {}
+    for d in ("tests", "src", "tools", "addons"):
+        for p in (root / d).rglob("*.gd"):
+            m = GD_CLASS_NAME.search(_gd_code(p))
+            if m:
+                found[m.group(1)] = p
+    return found
+
+
+def discover_test_methods(res_path: str) -> list[str]:
+    """The `test_*` methods run_tests.gd will find in this file: its own and those of its base scripts."""
+    path: Path | None = ROOT / res_path[6:]
+    names: set[str] = set()
+    seen: set[Path] = set()
+    while path is not None and path not in seen:
+        seen.add(path)
+        code = _gd_code(path)
+        names.update(GD_TEST_FUNC.findall(code))
+        m = GD_EXTENDS.search(code)
+        if m is None:
+            break
+        base = m.group(1)
+        if base[0] in "\"'":
+            base = base[1:-1]
+            path = ROOT / base[6:] if base.startswith("res://") else path.parent / base
+        else:
+            path = _class_paths(ROOT).get(base)   # None for an engine class
+    return sorted(names)
 
 
 def balance(files: list[str], jobs: int) -> list[list[str]]:
     """Longest-processing-time-first split over `jobs` workers. Work units are files, or `file::method` for a file
-    that took > SPLIT_FILE_MS last time. Weights come from the last run's timings (TIMES_FILE), else the file size."""
+    that took > SPLIT_FILE_MS last time. The method names always come from the file itself; the last run's timings
+    (TIMES_FILE) only weigh them (a new method gets the file's mean), else the file size."""
     try:
         known: dict[str, float] = json.loads(TIMES_FILE.read_text())
     except (OSError, ValueError):
         known = {}
     units: list[tuple[str, float]] = []
     for f in files:
-        methods = {k: float(v) for k, v in known.items() if k.startswith(f + "::")}
+        names = [f"{f}::{n}" for n in discover_test_methods(f)]
+        timed = {k: float(known[k]) for k in names if k in known}
+        mean = sum(timed.values()) / len(timed) if timed else 0.0
+        methods = {k: timed.get(k, mean) for k in names} if timed else {}
         if methods and sum(methods.values()) > SPLIT_FILE_MS:
             units += [(k, v + 50.0) for k, v in methods.items()]
             continue
@@ -477,6 +529,26 @@ def balance(files: list[str], jobs: int) -> list[list[str]]:
         bins[i].append(u)
         load[i] += w
     return [b for b in bins if b]
+
+
+RAN_LINE = re.compile(r"^\[TEST\] (?:pass|fail) (res://\S+?)::(\w+)")
+HAVE_LINE = re.compile(r"^\[TEST\] have (res://\S+?)::(\w+)")   # worker 0's own listing of the suite (run_tests.gd --lint)
+
+
+def tests_not_run(files: list[str], filt: str, outputs: list[str]) -> list[str]:
+    """`file::method` entries that exist (parsed here, plus what the engine listed) and match the filter, but have
+    no pass/fail line in any worker's output."""
+    expected = {(f, n) for f in files for n in discover_test_methods(f)}
+    ran: set[tuple[str, str]] = set()
+    for text in outputs:
+        for ln in text.splitlines():
+            ln = re.sub(r"\x1b\[[0-9;]*m", "", ln)
+            have, done = HAVE_LINE.match(ln), RAN_LINE.match(ln)
+            if have:
+                expected.add((have.group(1), have.group(2)))
+            elif done:
+                ran.add((done.group(1), done.group(2)))
+    return sorted(f"{f}::{n}" for f, n in expected - ran if not filt or filt in f or filt in n)
 
 
 def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = None) -> Result:
@@ -525,6 +597,13 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
             tm = TEST_LINE.match(ln)
             if tm:
                 per_file[tm.group(2)] = int(tm.group(3))
+    missing = tests_not_run(files, getattr(a, "filter", "") or "", [r.text for r in results])
+    if missing:
+        merged.exit_code = 1
+        merged.fail(f"{len(missing)} test(s) did NOT RUN: " + ", ".join(missing))
+        lines += [f"[TEST] fail {m} did not run" for m in missing]
+        total += len(missing)
+        failed += len(missing)
     merged.text = "\n".join(lines) + f"\n[TEST] done total={total} failed={failed}\n"
     if not a.filter and not merged.reasons:
         try:
@@ -613,6 +692,12 @@ def cmd_check(a: argparse.Namespace) -> int:
         steps.append((name, res.ok))
         return res.ok
 
+    selftest = ROOT / "tools/validate/test_gd_tests.py"   # no Godot, about a second: the runner must not skip tests
+    if selftest.exists() and not step("gd self-test", run_process("check-gd-tests", [sys.executable, "-I", str(selftest)], a.timeout or 180,
+                                                                patterns=["Traceback (most recent call last)", "[GDTESTS] fail"],
+                                                                required=["[GDTESTS] done failed=0"], quiet=True)):
+        print("[gd] check FAILED: gd self-test")
+        return 1
     ok = step("import", cmd_import(a, quiet=True))
     if ok:
         ok = step("parse", run_process("check-parse", godot_argv(True, 20000, "res://tools/validate/parse_all.tscn", []),
