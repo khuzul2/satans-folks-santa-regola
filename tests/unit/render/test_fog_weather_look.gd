@@ -95,6 +95,21 @@ func test_the_dawn_ramp_thins_first_and_pales_last() -> void:
 	ctrl.free()
 
 
+func test_a_combat_mist_is_not_thinned() -> void:
+	var ctrl: WorldEnvironmentController = _make(Enums.Weather.FOG)
+	var holder: Node3D = Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(holder)
+	var mist: AmbushMist = AmbushMist.make(holder, null, AmbushTuning.new())
+	mist.strength = 1.0
+	ctrl.apply_hour(4.0, 0.0)
+	assert_almost(ctrl.environment.volumetric_fog_density, _key_density(ctrl), 0.000001, "full mist")
+	mist.strength = 0.0
+	ctrl.apply_hour(4.0, 0.0)
+	assert_true(ctrl.environment.volumetric_fog_density < _key_density(ctrl) * 0.5, "no mist: thinned as usual")
+	holder.free()
+	ctrl.free()
+
+
 func test_weather_weight_follows_the_cross_fade() -> void:
 	var ctrl: WorldEnvironmentController = _make(Enums.Weather.CLEAR)
 	assert_almost(ctrl.fog_weather_weight(), 0.0, 0.0001, "clear")

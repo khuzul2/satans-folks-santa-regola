@@ -382,6 +382,14 @@ func fog_weather_weight() -> float:
 	return lerpf(from_w, to_w, _smooth(_weather_t))
 
 
+## 0-1: strength of the combat mist (AmbushMist) that is up; 0 without one.
+func _combat_mist_strength() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var mist: AmbushMist = get_tree().get_first_node_in_group(AmbushMist.GROUP) as AmbushMist
+	return mist.strength if mist != null else 0.0
+
+
 func _write_environment(eff: LightKey) -> void:
 	var env: Environment = environment
 	sky_material.sky_top_color = eff.sky_top_color
@@ -423,7 +431,9 @@ func _write_environment(eff: LightKey) -> void:
 	env.volumetric_fog_enabled = fog_on
 	var vol_mul: float = lerpf(lerpf(1.0, tuning.fog_night_volumetric_mul, dark_w), tuning.fog_dawn_volumetric_mul, vol_w)
 	var vol_sky: float = lerpf(lerpf(1.0, tuning.fog_night_volumetric_sky, dark_w), tuning.fog_dawn_volumetric_sky, vol_w)
-	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale * lerpf(1.0, vol_mul, fog_w)
+	# A combat mist was tuned with the world's air round it: while one is up the air is not thinned.
+	var thinning: float = fog_w * (1.0 - _combat_mist_strength())
+	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale * lerpf(1.0, vol_mul, thinning)
 	env.volumetric_fog_sky_affect = lerpf(1.0, vol_sky, fog_w)
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
