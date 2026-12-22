@@ -199,7 +199,7 @@ func _hands() -> void:
 func _face(here: Vector3) -> void:
 	var v: CombatActor = await _actor(YardFights.VILLAGER, here + Vector3(0.0, 0.0, -1.5), here)
 	var head: Vector3 = v.global_position + Vector3(0.0, 1.62, 0.0)
-	_look(head + Vector3(0.15, 0.0, 1.0), head, 40.0)
+	_look(head + Vector3(-0.55, 0.05, 0.85), head, 40.0)
 	await save_shot("81_face_dry")
 	light.set_wetness(1.0)
 	await save_shot("81_face_wet")
