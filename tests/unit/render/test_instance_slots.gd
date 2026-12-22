@@ -32,7 +32,7 @@ func test_no_mesh_has_two_shaders_fighting_over_an_instance_slot() -> void:
 func test_the_slots_are_read_from_the_shaders() -> void:
 	var slots: Dictionary[String, int] = _slots_of("instance uniform float a;\n// instance uniform float no;\n"
 			+ "instance uniform vec2 b : hint_range(0.0, 1.0), instance_index(7) = vec2(0.0);\ninstance uniform int c = 0;")
-	assert_eq(slots, {"a": 0, "b": 7, "c": 2} as Dictionary[String, int], "declaration order, or instance_index")
+	assert_eq(slots, {"a": 0, "b": 7, "c": 1} as Dictionary[String, int], "declaration order, or instance_index (which the order does not count)")
 	var world: Dictionary[String, int] = _slots_of(_source((load("res://shaders/master_world.gdshader") as Shader).code))
 	var glow: Dictionary[String, int] = _slots_of(_source((load("res://scenes/world/buildings/glow.gdshader") as Shader).code))
 	assert_true(world.has("blood_amount") and world.has("ground_y"), "includes are followed")
@@ -93,14 +93,18 @@ static func _source(code: String) -> String:
 	return text
 
 
+## As the engine numbers them: a uniform with instance_index sits there, the others count up from 0 among themselves.
 static func _slots_of(code: String) -> Dictionary[String, int]:
 	var comments: RegEx = RegEx.create_from_string("//[^\\n]*|/\\*[\\s\\S]*?\\*/")
 	var uniform: RegEx = RegEx.create_from_string("\\binstance\\s+uniform\\s+\\w+\\s+(\\w+)([^;]*);")
 	var explicit: RegEx = RegEx.create_from_string("instance_index\\s*\\(\\s*(\\d+)\\s*\\)")
 	var out: Dictionary[String, int] = {}
+	var next: int = 0
 	for found: RegExMatch in uniform.search_all(comments.sub(code, " ", true)):
 		var index: RegExMatch = explicit.search(found.get_string(2))
-		var slot: int = out.size() if index == null else index.get_string(1).to_int()
+		var slot: int = next if index == null else index.get_string(1).to_int()
+		if index == null:
+			next += 1
 		out[found.get_string(1)] = slot
 	return out
 
