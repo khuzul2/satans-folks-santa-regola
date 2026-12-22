@@ -304,7 +304,8 @@ func _move(here: Vector3) -> void:
 	v.set_physics_process(false)
 	for tree: AnimationTree in v.find_children("*", "AnimationTree", true, false):
 		tree.active = false
-	var player: AnimationPlayer = v.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
+	var players: Array[Node] = v.find_children("*", "AnimationPlayer", true, false)
+	var player: AnimationPlayer = players[0] as AnimationPlayer
 	var clips: PackedStringArray = player.get_animation_list()
 	var clip: String = ""
 	for c: String in clips:
