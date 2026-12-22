@@ -51,7 +51,9 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 | Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
 | Day | Overcast, soft and weak | 220 m | Pale empty sky, the brightest thing in the frame; dark ground; no sun disc, no sun patches |
 | Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
-| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just |
+| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just; a low pale glow behind the mist (below) |
+
+**Night glow** (MOOD-2; `LightTuning.night_*`, 19:00 to 05:12): the depth fog begins at 15 m and thickens into a cold pale grey by 72 m, and the sky is paler at its foot, never darker than the fog before it. Trees and figures stand dark against it; the ground stays almost black and the ambient light is not raised. A dark road frame's median is about a third above the old night, no more. Less in rain (0.8), little in a storm (0.4), none in fog weather or a combat mist, which keep their own nights. "Dark enough to be scary" wins every conflict.
 
 **The Shadow grades the world** ◆: 1 neutral; 2 fog +10%; 3 slight green in shadows, crows gather; 4 desaturated, amber turns dirtier; 5 fog lies low and moves against the wind; 6 the sky is dark red-brown and the moon is gone.
 

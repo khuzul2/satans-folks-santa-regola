@@ -64,6 +64,8 @@ var _weather_forced: bool = false
 var _grade_forced: bool = false
 var _wetness: float = 0.0
 var _hour: float = 12.0
+var _base_visibility: float = 45.0       # the hour's own, before weather and grade
+var _shown_grade: LightKey
 var _wind: Vector3 = Vector3.ZERO
 var _flash_strength: float = 0.0
 var _flash_duration: float = 1.0
@@ -242,8 +244,10 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	_grade_t = minf(_grade_t + delta / maxf(tuning.shadow_fade_s, 0.001), 1.0)
 
 	var base: LightKey = LightBlend.sample(_keys, hour)
+	_base_visibility = base.visibility
 	var layer: LightKey = _current_weather_layer()
 	var grade: LightKey = _current_grade()
+	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
 	last = eff
 	_write_globals(hour, layer)
@@ -451,6 +455,7 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_depth_end = eff.visibility * tuning.fog_end_mult
 	env.fog_depth_curve = tuning.fog_curve
 	env.fog_density = tuning.fog_max
+	_write_night_glow(env, eff)
 	env.volumetric_fog_enabled = fog_on
 	var thin_w: float = fog_w * fog_dawn_w
 	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale * lerpf(1.0, tuning.fog_dawn_volumetric_mul, thin_w)
@@ -458,6 +463,49 @@ func _write_environment(eff: LightKey) -> void:
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject
+
+
+## 0-1: how much of the night's glow (MOOD-2) the hour asks for.
+static func night_glow_weight(hour_value: float, t: LightTuning) -> float:
+	var h: float = fposmod(hour_value, 24.0)
+	if h >= 12.0:
+		return smoothstep(t.night_glow_in_from, t.night_glow_in_to, h)
+	return 1.0 - smoothstep(t.night_glow_out_from, t.night_glow_out_to, h)
+
+
+## The weather's share of the glow, following its cross-fade. Fog weather has none: its night is its own air, and VIS-2
+## holds that nothing far stands paler than the sky it covers.
+func _glow_weather_mul() -> float:
+	var n: int = tuning.night_glow_weather.size() - 1
+	return lerpf(tuning.night_glow_weather[clampi(_weather_from, 0, n)], tuning.night_glow_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+
+
+## MOOD-2: the far fog and the foot of the sky turn a pale cold grey at night. A combat mist keeps the night it was tuned on.
+func _write_night_glow(env: Environment, eff: LightKey) -> void:
+	var w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength()) * _glow_weather_mul()
+	if w <= 0.0:
+		return
+	var fog: Color = (env.fog_light_color * env.fog_light_energy).lerp(_shadow_tinted(tuning.night_glow_color), w)
+	fog.a = 1.0
+	env.fog_light_color = fog
+	env.fog_light_energy = 1.0
+	var sky: Color = eff.sky_horizon_color.lerp(_shadow_tinted(tuning.night_glow_sky), w)
+	sky.a = 1.0
+	sky_material.sky_horizon_color = sky
+	sky_material.ground_horizon_color = sky
+	var vis: float = eff.visibility / maxf(_base_visibility, 1.0)
+	env.fog_depth_begin = lerpf(env.fog_depth_begin, tuning.night_fog_begin_m * vis, w)
+	env.fog_depth_end = lerpf(env.fog_depth_end, tuning.night_fog_end_m * vis, w)
+	env.fog_depth_curve = lerpf(tuning.fog_curve, tuning.night_fog_curve, w)
+	env.fog_density = lerpf(tuning.fog_max, tuning.night_fog_max, w)
+
+
+## The Shadow grade's fog tint on the glow, at the glow's own brightness.
+func _shadow_tinted(c: Color) -> Color:
+	if _shown_grade == null or _shown_grade.fog_tint_mix <= 0.0:
+		return c
+	var t: Color = _shown_grade.fog_tint * (c.get_luminance() / maxf(_shown_grade.fog_tint.get_luminance(), 0.001))
+	return c.lerp(t, _shown_grade.fog_tint_mix)
 
 
 func _write_globals(hour_value: float, layer: LightKey) -> void:

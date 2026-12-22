@@ -68,3 +68,17 @@ extends Resource
 @export var hearth_ember_life_s: float = 1.7
 @export var mirror_albedo: Color = Color(0.13, 0.135, 0.13, 1.0)   # tarnished: it must not shine white
 @export var mirror_roughness: float = 0.55
+
+# MOOD-2: a low pale glow behind the mist at night. The depth fog begins well out, so near ground and figures stay dark, and
+# thickens into a cold grey that far trees and figures stand against. The ambient light is not touched.
+@export var night_glow_in_from: float = 19.0         # the glow comes in between these hours ...
+@export var night_glow_in_to: float = 20.5
+@export var night_glow_out_from: float = 4.0         # ... and is gone before the dawn fog has its own colour
+@export var night_glow_out_to: float = 5.2
+@export var night_glow_color: Color = Color(0.147, 0.147, 0.151)     # the far fog
+@export var night_glow_sky: Color = Color(0.17, 0.17, 0.176)     # the sky at the horizon: never darker than the far fog before it
+@export var night_fog_begin_m: float = 15.0          # clear weather; the weather's visibility factor scales both
+@export var night_fog_end_m: float = 72.0
+@export var night_fog_curve: float = 1.0
+@export var night_fog_max: float = 0.92
+@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.8, 0.4])    # clear, fog, rain, storm
