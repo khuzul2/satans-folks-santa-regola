@@ -130,12 +130,14 @@ MOVES = {
     "pitchfork_light_1": {"thrust": True, "windup": (0.02, (-0.10, 0.12)), "start": (0.05, (-0.10, 0.10)), "contact": (-0.12, (-0.09, 0.08)), "end": (-0.19, (-0.09, 0.07)), "follow": (-0.10, (-0.09, 0.10))},
     "pitchfork_light_2": {"thrust": True, "windup": (0.02, (-0.24, 0.10)), "start": (0.05, (-0.24, 0.08)), "contact": (-0.12, (-0.17, 0.06)), "end": (-0.19, (-0.15, 0.05)), "follow": (-0.10, (-0.16, 0.09))},
     "pitchfork_light_3": {"thrust": True, "windup": (0.03, (-0.08, -0.04)), "start": (0.06, (-0.08, -0.03)), "contact": (-0.12, (-0.08, 0.10)), "end": (-0.19, (-0.08, 0.13)), "follow": (-0.10, (-0.08, 0.14))},
-    "pitchfork_heavy": {"thrust": True, "windup": (0.08, (-0.10, 0.14)), "start": (0.11, (-0.10, 0.13)), "contact": (-0.14, (-0.09, 0.07)), "end": (-0.24, (-0.09, 0.04)), "follow": (-0.17, (-0.09, 0.07)), "lean": (-0.02, -0.03, -0.10)},
+    "pitchfork_heavy": {"thrust": True, "windup": (0.22, (-0.10, 0.14)), "start": (0.14, (-0.10, 0.13)), "contact": (-0.06, (-0.09, 0.07)), "end": (-0.22, (-0.09, 0.04)), "follow": (-0.24, (-0.09, 0.07)), "lean": (-0.02, -0.03, -0.10),
+                        "drive": (0.14, -0.12, -0.27)},                                   # camera z of the hand: behind the first in the wind-up, past the second at contact, past the third when the window closes
 }
 
 
 ARM_SHARE_MAX = 0.16                                                                      # share of the picture the whole arm may ever cover
 LOWEST_CONTACT = 0.74                                                                     # share of the picture's height from the top: the drawn head at contact is no lower
+WATCHED = (("sword_light_1", "right"), ("sword_light_1", "left"))                          # sword lights held to the same rules for the picture as all the other blows
 SLAMS = ("sword_heavy", "club_light_3", "club_heavy", "handaxe_light_3", "handaxe_heavy")                                    # blows that should come down whatever way the move is turned
 
 
@@ -298,7 +300,7 @@ class Rig:
 class Move:
     def __init__(self, name: str, direction: str, spec: dict, carried: dict, rig: Rig, flat: np.ndarray, reverse: bool = False):
         self.name, self.direction, self.spec, self.rig, self.flat, self.reverse = name, direction, spec, rig, flat, reverse
-        self.weapon = name.split("_")[0]
+        self.weapon, self.strict = name.split("_")[0], False
         w, a, r = HIT[name]["time"]
         self.total = w + a + r
         self.window = (w, w + a)
@@ -317,7 +319,7 @@ class Move:
         self.hit_tip = (np.array(HIT[name]["tip"]) - piv) @ turn.T + piv
         s = world_screen(self.hit_tip)
         self.mark = s[3]                                                                  # where the hit path is on the screen at contact ...
-        self.shown = not name.startswith("sword_light")                                   # (the sword's lights pass quickly; the rest is watched)
+        self.shown = not name.startswith("sword_light") or (name, direction) in WATCHED   # (the sword's lights pass quickly; the rest is watched)
         self.target = np.array([s[3][0], min(s[3][1], LOWEST_CONTACT)]) if self.shown else s[3]     # ... and where the drawn one passes: never under the picture's edge
         self.hit_dir = self.screen_dir(s[4] - s[2])
         self.dir = uv(np.array(spec["dir"], float)) if "dir" in spec else self.hit_dir * (-1.0 if reverse else 1.0)
@@ -474,6 +476,8 @@ class Move:
             two = [flat(self.wrist_over(r2, 5.0)) * 0.3, flat(self.view_over(r2)) * 14.0, flat(self.elbow_over(r2)) * 9.0, flat(self.sleeve_alone(r2, r2["fist"])) * 12.0,
                    flat(np.maximum(r2["dist"] - 0.965 * (rig.lu + rig.ll), 0)) * 120.0, flat(np.maximum(0.20 - r2["dist"], 0)) * 20.0, flat(np.diff(X[..., 13:16], axis=-2)) * 0.25,
                    flat(nrm(X[..., 13:16]) - 1.0) * 3.0, flat(np.stack([r2["flex"], r2["dev"], r2["roll"] * 0.4], -1)) * 0.006]
+            if self.strict:                                                               # the long drive opens the left arm: once the motion stands, its sleeve end is held under the edge
+                two += [flat(self.view_over(r2)) * 30.0, flat(self.elbow_over(r2)) * 15.0]
             two.append(flat(B[..., 1, 0]) * 1.2)                                          # the tines side by side, not one over the other
             for k, lim, wt in (("W", 3.4, 0.9), ("E", 3.6, 0.7)):
                 a = np.diff(self.other(X, self.M60)[k], 2, axis=-2) * 60.0
@@ -506,6 +510,10 @@ class Move:
             res.append(flat(np.maximum(tz[..., i4:i4 + 1] - tz[..., i3:i3 + 1] + 0.05, 0)) * 25.0)
             res.append(flat((screen(r["tip"][..., self.win_s, :]) - self.target) * [C.ASPECT, 1.0]) * 1.2)
             res.append(flat(np.maximum(0.93 * L - r["dist"][..., i4:i4 + 1], 0)) * 15.0)
+            if "drive" in self.spec:
+                back, hit, deep = self.spec["drive"]
+                res += [flat(np.maximum(back - X[..., 1:2, 2], 0)) * 25.0, flat(np.maximum(X[..., 3:4, 2] - hit, 0)) * 25.0, flat(np.maximum(X[..., 4:5, 2] - deep, 0)) * 25.0]
+                res.append(flat((screen(r["tip"][..., self.win_s, :]) - self.target) * [C.ASPECT, 1.0]) * 2.5)
             if self.weapon == "knife":                                                     # short as it is, a stab only reads with the blade level and ahead
                 res.append(flat(np.maximum(B[..., self.win_s, 2, 1] + 0.80, 0)) * 3.0)
         # no sleeve without its hand: when the hand has left the picture over the lower edge, elbow and arm are under it too
@@ -687,6 +695,9 @@ def author(name: str, direction: str, carried: dict, rig: Rig, flat: np.ndarray,
                 break
             if mv.shown:
                 mv.settle(more=True)
+                if "drive" in spec:
+                    mv.strict = True
+                    mv.settle(more=True)
             m = mv.measure()
             if not problems(m):
                 m |= skin_check(mv, w, fingers)
