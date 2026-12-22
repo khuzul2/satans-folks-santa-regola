@@ -14,7 +14,7 @@ var _rustle_left_s: float = 0.0
 var _was_frozen: bool = false
 var _held_run_s: float = 0.0          # how long it has been held without a break
 var _pounce_left_s: float = 0.0
-static var _last_pounce_s: float = -100.0   # physics time of the last pounce of any straw man
+static var _last_pounce: int = SimTicks.NEVER   # tick of the last pounce of any straw man
 var _pounce_blow: bool = false       # the next blow is the one it sprang for (the rake, which stings two points)
 
 const FREEZE_STATES: Array[int] = [Brain.S.IDLE, Brain.S.ALERT, Brain.S.APPROACH, Brain.S.CIRCLE, Brain.S.WINDUP]
@@ -53,10 +53,9 @@ func tick(delta: float) -> void:
 	if _was_frozen:
 		_was_frozen = false
 		actor.play_locomotion()
-		var now_s: float = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
 		if _held_run_s >= _tuning.straw_pounce_min_held_s and _dist() <= _tuning.straw_pounce_m and burning_left_s <= 0.0 \
-				and (now_s - _last_pounce_s >= _tuning.straw_pounce_gap_s or now_s < _last_pounce_s):
-			_last_pounce_s = now_s
+				and SimTicks.passed(_last_pounce, _tuning.straw_pounce_gap_s):
+			_last_pounce = SimTicks.now()
 			_pounce_left_s = _tuning.straw_pounce_s          # the eye left it: it springs from where it stood
 			pounces += 1
 			_pounce_blow = true
@@ -69,7 +68,8 @@ func tick(delta: float) -> void:
 		var t: Node3D = _target()
 		if t != null and state != S.WINDUP and state != S.ACTIVE and state != S.RECOVER:
 			actor.turn_toward(t.global_position, delta)
-			if actor.distance_to_target() > actor.archetype.standoff_m:
+			var p: Player = t as Player
+			if actor.distance_to_target() > actor.keep_distance_m(p.tuning.radius if p != null else 0.0):
 				actor.lunge(actor.forward(), _tuning.straw_pounce_speed)
 				if state == S.CIRCLE or state == S.IDLE or state == S.ALERT:
 					_enter(S.APPROACH)
