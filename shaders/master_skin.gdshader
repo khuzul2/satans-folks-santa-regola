@@ -58,6 +58,7 @@ varying vec3 v_tint;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying vec3 v_world_n;
+varying float v_specular;   // the SPECULAR this fragment wrote: light() cannot read it
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -113,7 +114,7 @@ void fragment() {
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
 	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
 	float ao_v = texture(ao_tex, UV).r;
-	float spec_k = 1.0;
+	float spec = specular;
 	float metal = metallic;
 
 	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
@@ -134,12 +135,14 @@ void fragment() {
 
 	// blood: raw cuts are always bloody; skin and cloth hold it at the wound splats and the runs below them
 	if (v_cap > 0.5) {
-		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, spec_k);
+		float cap_spec_k = 1.0;
+		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
+		spec *= cap_spec_k;
 	} else if (blood_amount > 0.003) {
 		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
 		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
-		blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec_k);
+		blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec);
 	}
 
 	// rain: darker, glossier
@@ -156,7 +159,8 @@ void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = specular * spec_k;
+	SPECULAR = spec;
+	v_specular = spec;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
@@ -167,7 +171,10 @@ void fragment() {
 }
 
 void light() {
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
+	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR: light_specular for the sun and moon, twice that
+	// for omni and spot lamps. Passed alone it gave every surface f0 0.16 under a lamp, whatever its material said.
+	float light_specular = LIGHT_IS_DIRECTIONAL ? SPECULAR_AMOUNT : SPECULAR_AMOUNT * 0.5;
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, v_specular * light_specular,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);
