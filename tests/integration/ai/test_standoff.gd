@@ -238,3 +238,9 @@ func test_a_knocked_down_enemy_does_not_hold_the_player_in() -> void:
 	await wait_for(func() -> bool: return _v.body == CombatActor.Body.LIVE, 200)
 	await frames(2)
 	assert_eq(player.get_collision_exceptions().size(), 0, "up again and behind him, it is solid")
+
+
+func test_the_step_back_stays_near_the_shortest_blade() -> void:
+	var space: ActorSpaceTuning = ActorSpaceTuning.load_default()
+	var limit: float = space.step_back_limit_m()
+	assert_true(absf(limit - 1.15) < 0.001, "knife reach 0.9 m and 0.25 m past it (%.2f)" % limit)

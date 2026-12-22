@@ -708,9 +708,6 @@ var _held_off_m: float = 0.0
 var _held_age_s: float = 0.0
 const HELD_MEMORY_S: float = 0.5           # held out this recently: the blow may still start and land from where it is held
 const MIN_GAP_FLAT: float = 0.4
-const STANDOFF_PUSH_MPS: float = 2.5       # how fast a body too near the player steps back out: a step, never a jump
-const STANDOFF_PUSH_ACCEL_MPS2: float = 30.0
-const STEP_BACK_LIMIT_M: float = 1.15       # in a blow it never steps back further than the player's sword still reaches it
 var _push_mps: float = 0.0
 const STANDOFF_LIMB_REACH_M: float = 2.6   # the joints are looked at while the centre is within the standoff plus this (the longest arm)
 
@@ -766,7 +763,7 @@ func _swinging() -> bool:
 
 ## P3-Q: the body never fills the camera. The centres stay `standoff_m` apart (its own movement ends there: see `_stop_short`), and no part of
 ## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What is left over (an arm thrown
-## forward, a body put down too near) is answered by stepping back at STANDOFF_PUSH_MPS, stopping at walls: nothing is shoved or teleports.
+## forward, a body put down too near) is answered by stepping back at space.standoff_push_mps, stopping at walls: nothing is shoved or teleports.
 func _keep_standoff(delta: float) -> void:
 	if body != Body.LIVE:
 		return
@@ -784,12 +781,12 @@ func _keep_standoff(delta: float) -> void:
 	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
 	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
-		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), STEP_BACK_LIMIT_M - d)      # never out of a sword's reach
+		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), space.step_back_limit_m() - d)      # never out of a sword's reach
 		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
 		_push_mps = 0.0
 		return
-	_push_mps = move_toward(_push_mps, STANDOFF_PUSH_MPS, STANDOFF_PUSH_ACCEL_MPS2 * delta)
+	_push_mps = move_toward(_push_mps, space.standoff_push_mps, space.standoff_push_accel_mps2 * delta)
 	var dir: Vector3 = away / d if d > 0.001 else -p.global_transform.basis.z
 	var inward: float = Vector3(velocity.x, 0.0, velocity.z).dot(-dir)
 	if inward > 0.0:
@@ -800,11 +797,6 @@ func _keep_standoff(delta: float) -> void:
 	_held_age_s = 0.0
 
 
-const FALLEN_MARGIN_M: float = 0.12        # kept this far beyond the clearance, as the fall goes on after the look
-const FALLEN_CLEAR_MPS: float = 2.5         # how fast a falling or lying body is carried off the camera
-const FALLEN_ACCEL_MPS2: float = 30.0
-const FALLEN_REACH_M: float = 2.6           # bodies further from the player than this are not looked at
-const FALLEN_MESH_M: float = 0.08           # the mesh stands this far out of a ragdoll capsule
 var _fallen_mps: float = 0.0
 
 
@@ -818,8 +810,8 @@ func _clear_fallen(delta: float) -> void:
 	var eye: Vector3 = p.camera.global_position
 	var from: Vector3 = ragdoll.bones[0].global_position if ragdoll != null and not ragdoll.bones.is_empty() else global_position
 	var away: Vector3 = Vector3(from.x - p.global_position.x, 0.0, from.z - p.global_position.z)
-	var near: bool = away.length() < FALLEN_REACH_M and (_ragdoll_gap_m(eye) if ragdoll != null else camera_gap_m(eye)) < archetype.camera_clear_m + FALLEN_MARGIN_M
-	_fallen_mps = move_toward(_fallen_mps, FALLEN_CLEAR_MPS if near else 0.0, FALLEN_ACCEL_MPS2 * delta)
+	var near: bool = away.length() < space.fallen_reach_m and (_ragdoll_gap_m(eye) if ragdoll != null else camera_gap_m(eye)) < archetype.camera_clear_m + space.fallen_margin_m
+	_fallen_mps = move_toward(_fallen_mps, space.fallen_clear_mps if near else 0.0, space.fallen_accel_mps2 * delta)
 	if _fallen_mps <= 0.0:
 		return
 	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
@@ -850,7 +842,7 @@ func _ragdoll_gap_m(eye: Vector3) -> float:
 		var cap: CapsuleShape3D = shape.shape as CapsuleShape3D
 		var half: Vector3 = shape.global_transform.basis.y * maxf(cap.height * 0.5 - cap.radius, 0.0)
 		var at: Vector3 = Geometry3D.get_closest_point_to_segment(eye, shape.global_position - half, shape.global_position + half)
-		nearest = minf(nearest, at.distance_to(eye) - cap.radius - FALLEN_MESH_M)
+		nearest = minf(nearest, at.distance_to(eye) - cap.radius - space.fallen_mesh_m)
 	return nearest
 
 
