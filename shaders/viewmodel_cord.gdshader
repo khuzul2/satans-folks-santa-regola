@@ -9,9 +9,7 @@ uniform vec4 color : source_color = vec4(0.78, 0.72, 0.58, 1.0);
 
 void vertex() {
 	if (vm_params.x > 0.0) {
-		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
-	} else {
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
 }
 
