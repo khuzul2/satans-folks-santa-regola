@@ -4,7 +4,6 @@ extends AiTestBase
 ## The player is stepped by hand while no frame passes, so the villager stands perfectly still and every run is the same.
 
 const TABLE: String = "res://tests/integration/combat/hit_path_main.json"
-const DT: float = 1.0 / 60.0
 const WEAPONS: Dictionary[String, int] = {"knife": 0, "pitchfork": 1, "club": 2, "handaxe": 3, "sword": 4}
 const AXES: Dictionary[String, Vector2] = {"forward": Vector2.ZERO, "right": Vector2(1.0, 0.0), "left": Vector2(-1.0, 0.0), "back": Vector2(0.0, -1.0)}
 const OFFSETS: Array[float] = [-0.45, 0.0, 0.45]
