@@ -17,7 +17,7 @@ static func of(arch: ArchetypeDef) -> Vector3:
 	var weapon: WeaponDef = _weapon_of(arch)
 	if weapon != null and weapon.model != null:
 		var node: Node3D = weapon.model.instantiate() as Node3D
-		var box: AABB = _local_bounds(node, Transform3D.IDENTITY)
+		var box: AABB = bounds(node, Transform3D.IDENTITY)
 		var best: Vector3 = Vector3.ZERO
 		for i: int in range(8):
 			var corner: Vector3 = box.get_endpoint(i)
@@ -42,7 +42,8 @@ static func _weapon_of(arch: ArchetypeDef) -> WeaponDef:
 	return load(path) as WeaponDef if ResourceLoader.exists(path) else null
 
 
-static func _local_bounds(node: Node, parent: Transform3D) -> AABB:
+## Bounds of the meshes of `node` and its children, `parent` being the transform `node` itself stands at.
+static func bounds(node: Node, parent: Transform3D) -> AABB:
 	var box: AABB = AABB()
 	var found: bool = false
 	var todo: Array = [[node, parent]]
