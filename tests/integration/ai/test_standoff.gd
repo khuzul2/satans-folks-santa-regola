@@ -6,6 +6,7 @@ extends AiTestBase
 const STEP_MPS: float = 2.5
 const MAX_STEP_M: float = STEP_MPS / 60.0 + 0.002
 const STILL_M: float = 0.02
+const WALK_STEP_M: float = 5.0 / 60.0         # no more than a brisk walk, blows and all
 const CONTACT_M: float = 0.6                 # player capsule 0.3 + actor capsule 0.32, less a little
 const ACTORS: Array[StringName] = [&"en_villager", &"en_revived", &"en_elite_revived", &"en_struck", &"en_elite_struck", &"en_straw_man",
 		&"en_penitent", &"en_cross_bearer", &"en_zealot", &"en_thrall", &"en_sister", &"en_brigand", &"en_elite_brigand", &"en_watchman",
@@ -244,3 +245,66 @@ func test_the_step_back_stays_near_the_shortest_blade() -> void:
 	var space: ActorSpaceTuning = ActorSpaceTuning.load_default()
 	var limit: float = space.step_back_limit_m()
 	assert_true(absf(limit - 1.15) < 0.001, "knife reach 0.9 m and 0.25 m past it (%.2f)" % limit)
+
+
+func test_a_corpse_against_a_wall_stays_put() -> void:
+	await _setup(0.75)
+	_wall(Vector3(0.0, 1.0, -1.25), Vector3(3.0, 2.0, 0.2))           # its back is to a wall: it cannot be carried off the camera
+	await frames(5)
+	var p0: Vector3 = player.global_position
+	_v.health = 0.0
+	_v.die(hit_info(9999.0, 60.0, Enums.BodyPart.TORSO, Enums.MoveKind.HEAVY, Enums.TAG_FIRE))
+	await _run(180, _idle)
+	print("[STAND] corpse at a wall: z %.2f, player moved %.3f" % [_v.global_position.z, player.global_position.distance_to(p0)])
+	assert_eq(_v.body, CombatActor.Body.DEAD)
+	assert_true(_v.global_position.z > -1.15 and _v.global_position.z < 0.0, "it is still this side of the wall (z %.2f)" % _v.global_position.z)
+	assert_true(player.global_position.distance_to(p0) < STILL_M, "the player was moved %.3f m" % player.global_position.distance_to(p0))
+
+
+func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
+	await make_world(7)
+	player.combat.equip_slot(0)
+	_wall(Vector3(0.6, 1.0, 0.0), Vector3(0.2, 2.0, 4.0))             # right and back: a corner
+	_wall(Vector3(0.0, 1.0, 0.6), Vector3(4.0, 2.0, 0.2))
+	await frames(30)
+	var crowd: Array[CombatActor] = []
+	for spot: Vector3 in [Vector3(0.0, 0.05, -1.2), Vector3(-0.9, 0.05, -0.9), Vector3(-1.3, 0.05, -0.1), Vector3(-0.2, 0.05, -2.0)]:
+		var a: CombatActor = spawn(&"en_struck", spot, true)
+		a.health = 9999.0
+		crowd.append(a)
+	var hits: Array[int] = [0]
+	player.hit_landed.connect(func(_i: HitInfo, _r: HitResult, _p: Vector3) -> void: hits[0] += 1)
+	var thrown: float = 0.0
+	var last: Vector3 = player.global_position
+	for f: int in range(480):                         # still: they close on him and strike
+		Game.state.player.wound_points = 0              # he is not to fall in this test
+		await frames(1)
+		thrown = maxf(thrown, Vector2(player.global_position.x - last.x, player.global_position.z - last.z).length())
+		last = player.global_position
+	var still: float = thrown
+	for f: int in range(600):                         # he fights: a light blow twice a second at whoever is nearest
+		var near: CombatActor = crowd[0]
+		for a: CombatActor in crowd:
+			if a.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position):
+				near = a
+		var to: Vector3 = near.global_position - player.global_position
+		player.set_look(atan2(-to.x, -to.z), -0.35)
+		var pressed: Array[StringName] = []
+		var held: Array[StringName] = []
+		if f % 45 == 0:
+			pressed.append(InputActions.ATTACK)
+		if f % 45 < 6:
+			held.append(InputActions.ATTACK)
+		player.feed(PlayerCommand.make(Vector2.ZERO, held, pressed))
+		Game.state.player.wound_points = 0
+		await frames(1)
+		thrown = maxf(thrown, Vector2(player.global_position.x - last.x, player.global_position.z - last.z).length())
+		last = player.global_position
+	var gaps: PackedStringArray = PackedStringArray()
+	for a: CombatActor in crowd:
+		gaps.append("%.2f" % a.global_position.distance_to(player.global_position))
+	print("[STAND] crowd at %s, player state %d" % [", ".join(gaps), player.state_id])
+	print("[STAND] corner crowd: longest step of the player %.3f m still, %.3f m fighting, blows landed %d" % [still, thrown, hits[0]])
+	assert_true(still <= MAX_STEP_M, "a still player was moved %.3f m in a frame" % still)
+	assert_true(thrown <= WALK_STEP_M, "he was moved %.3f m in a frame" % thrown)
+	assert_true(hits[0] >= 3, "he can always fight (%d blows landed)" % hits[0])

@@ -10,7 +10,10 @@ const NEAR_MARGIN_M: float = 0.15
 const WATCH_FRAMES: int = 150               # 2.5 s: the fall and the first of the lying
 
 const GRACE_SLIP_M: float = 0.1            # ...and meanwhile comes no nearer than this inside where it stood
-const GRACE_FRAMES: int = 30                # the body starts where it stood, arm out or not: it has this long to be clear
+# A body starts its fall where it stood, arm out or not, and is never thrown: it is carried off at a speed that ramps up (at most
+# fallen_clear_mps after 5 frames), while the death clip still swings a limb forward. Half a second covers both; until then it must only not
+# come on (GRACE_SLIP_M).
+const GRACE_FRAMES: int = 30
 
 var _worst: float = INF
 var _grace_worst: float = INF
