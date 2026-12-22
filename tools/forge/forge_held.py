@@ -135,7 +135,7 @@ def build_library(rec: dict) -> dict:
     else:
         per_poly = classify_by_material(obj, cls_rules["by_material"], cls_rules["default"])
     if rec.get("drop_polys"):                                     # e.g. the wall bracket of a sconce-style torch
-        per_poly = drop_polys(obj, per_poly, rec["drop_polys"]["axis"], rec["drop_polys"]["above"])
+        per_poly = drop_polys(obj, per_poly, rec["drop_polys"]["axis"], rec["drop_polys"]["above"], rec["drop_polys"].get("whole_parts", False))
     s = float(rec["scale"])
     flame_top = slice_point(obj, rec.get("axis", 2), 0.97) if rec.get("flame_mesh") else None   # head of a torch, source units
     rot = Matrix.Identity(4)
@@ -149,6 +149,10 @@ def build_library(rec: dict) -> dict:
     for key in ("grip_main", "grip_off", "flame"):
         if rec.get(key) is not None:
             markers[key] = xf @ Vector(rec[key])
+    if rec.get("bar_grip"):                                      # P3-V: a grip bar made here, in the middle of the back of a shield, at the grip marker
+        bar, bar_cls = hs.shield_bar(**rec["bar_grip"]).to_object(rec["id"] + "_bar")
+        bar.data.transform(Matrix.Translation(markers["grip_main"]))
+        obj, per_poly = join_parts(obj, per_poly, bar, bar_cls)
     extra = rec.get("flame_mesh")
     fc.set_materials(obj, per_poly)
     if extra:
@@ -171,13 +175,37 @@ def build_library(rec: dict) -> dict:
     return finish(obj, rec, markers, rep)
 
 
-def drop_polys(obj: bpy.types.Object, per_poly: list[str], axis: int, above: float) -> list[str]:
+def join_parts(a: bpy.types.Object, a_cls: list[str], b: bpy.types.Object, b_cls: list[str]) -> tuple[bpy.types.Object, list[str]]:
+    """Object b added to a (its polygons come after a's)."""
+    bpy.ops.object.select_all(action="DESELECT")
+    a.select_set(True)
+    b.select_set(True)
+    bpy.context.view_layer.objects.active = a
+    bpy.ops.object.join()
+    return a, a_cls + b_cls
+
+
+def drop_polys(obj: bpy.types.Object, per_poly: list[str], axis: int, above: float, whole_parts: bool = False) -> list[str]:
     """Deletes the polygons whose centre is above `above` on `axis` (source units); returns the filtered class list."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.faces.ensure_lookup_table()
     kill = [f for f in bm.faces if f.calc_center_median()[axis] > above]
-    keep = [c for f, c in zip(bm.faces, per_poly) if f.calc_center_median()[axis] <= above]
+    if whole_parts:                                               # and everything joined to them (faces that share a corner position)
+        at: dict[tuple, list] = {}
+        for f in bm.faces:
+            for v in f.verts:
+                at.setdefault(tuple(round(c, 4) for c in v.co), []).append(f)
+        seen, todo = set(kill), list(kill)
+        while todo:
+            for v in todo.pop().verts:
+                for g in at[tuple(round(c, 4) for c in v.co)]:
+                    if g not in seen:
+                        seen.add(g)
+                        todo.append(g)
+        kill = [f for f in bm.faces if f in seen]
+    gone = set(kill)
+    keep = [c for f, c in zip(bm.faces, per_poly) if f not in gone]
     bmesh.ops.delete(bm, geom=kill, context="FACES")
     loose = [v for v in bm.verts if not v.link_faces]
     bmesh.ops.delete(bm, geom=loose, context="VERTS")

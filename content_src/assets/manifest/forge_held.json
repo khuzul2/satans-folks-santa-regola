@@ -97,7 +97,8 @@
       "files": [
         "assets/forged/held/buckler.glb",
         "assets/forged/held/buckler.json"
-      ]
+      ],
+      "p3v_note": "P3-V: the arm straps are dropped, the face looks along -Z, and a made centre bar (original, CC0) carries the fist."
     },
     {
       "id": "held_made_items",
@@ -188,8 +189,11 @@
         "assets/forged/held/torch.glb",
         "assets/forged/held/torch.json",
         "assets/forged/held/bow.glb",
-        "assets/forged/held/bow.json"
-      ]
+        "assets/forged/held/bow.json",
+        "assets/forged/held/lantern_bail.glb",
+        "assets/forged/held/lantern_bail.json"
+      ],
+      "p3v_note": "P3-V: grips a hand can close on, lengths and markers unchanged: slimmer club grip and pitchfork shaft, handaxe wrap with sloped ends, crossbow stock without the deep belly and with a carved grip behind the trigger; new lantern bail with a wooden bar. Same procedural route, no third-party geometry."
     },
     {
       "id": "held_materials_p3i",

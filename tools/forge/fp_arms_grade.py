@@ -17,6 +17,7 @@ SLEEVE_BASE = np.array([0.29, 0.235, 0.18])      # sRGB: dark grey-umber wool
 LEATHER_BASE = np.array([0.27, 0.175, 0.11])     # sRGB: aged dark-brown leather
 SKIN_TARGET_MUL = np.array([0.60, 0.55, 0.52])     # plain working man's skin: darker and flatter than the source's pink
 SKIN_DESAT = 0.5
+NAIL_SHINE = 0.75                                  # brightest channel of the source: above it only nails and skin (the glove's lightest wear stays under 0.4)
 GRIME = np.array([0.20, 0.145, 0.105])             # dirt and soot, sRGB
 
 
@@ -113,7 +114,8 @@ def skin_mask(src: np.ndarray, labels: np.ndarray) -> np.ndarray:
     mx = src.max(axis=2)
     mn = src.min(axis=2)
     sat = (mx - mn) / np.maximum(mx, 1e-4)
-    skin = (labels == 2) & (sat > 0.2) & (mx > 0.3)
+    # the shine on a nail is too pale for the saturation test (it came out as a leather-coloured speck on the thumbnail): nothing on the glove is that bright
+    skin = (labels == 2) & (((sat > 0.2) & (mx > 0.3)) | (mx > NAIL_SHINE))
     return box_blur(skin.astype(np.float64), 1) > 0.5
 
 

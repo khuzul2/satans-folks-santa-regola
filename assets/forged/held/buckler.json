@@ -4,21 +4,21 @@
     "max": [
       0.25,
       0.25,
-      -0.0872
+      0.0235
     ],
     "min": [
       -0.25,
       -0.25,
-      -0.2381
+      -0.1568
     ],
     "size": [
       0.5,
       0.5,
-      0.1509
+      0.1803
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 381576,
+  "bytes": 393088,
   "file": "assets/forged/held/buckler.glb",
   "id": "buckler",
   "kind": "library",
@@ -45,6 +45,6 @@
   ],
   "target_length_m": 0.5,
   "tolerance_pct": 3.0,
-  "triangles": 1056,
+  "triangles": 1332,
   "units": "metres, Y up, forward -Z (Godot)"
 }

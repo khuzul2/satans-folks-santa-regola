@@ -127,9 +127,9 @@ def render_pose(arm, obj, hand: "P.Hand", sol: dict, outdir: Path, tag: str):
 
 def main() -> None:
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    out = Path(os.environ.get("P3U_OUT", r"C:\dev\sfsr-review\p3u\blender"))
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(os.environ.get("P3U_OUT", r"C:\dev\sfsr-review\p3u\blender"))
     out.mkdir(parents=True, exist_ok=True)
-    names = [a for a in argv if not a.startswith("--")]
+    names = [a for i, a in enumerate(argv) if not a.startswith("--") and argv[max(i - 1, 0)] != "--out"]
     side = "r"
     if "--side" in argv:
         side = argv[argv.index("--side") + 1]

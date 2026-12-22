@@ -295,7 +295,8 @@ def build_handaxe(p: dict):
     rad = [(0.0150, 0.0140), (0.0225, 0.0170), (0.0185, 0.0150), (0.0150, 0.0130), (0.0140, 0.0118), (0.0145, 0.0122), (0.0150, 0.0125),
            (0.0158, 0.0130), (0.0160, 0.0132), (0.0160, 0.0132)]
     s.sweep("ash", [pf(y) for (y, _x) in HAFT], [ell(rx, rz, 10) for (rx, rz) in rad])
-    wrap_sweep(s, "leather", pf, -0.115, 0.040, 0.0152, 0.0013, 0.0125, 8, (1.0, 0.86))
+    # P3-V: the winding ends in a slope that runs into the wood (its flat upper end showed as a dark open ring round the haft), and sits where the fist closes
+    wrap_sweep(s, "leather", pf, -0.148, 0.012, 0.0156, 0.0013, 0.0125, 8, (1.0, 0.88), ends=0.0045)
     # iron head: an eye block round the haft, a poll behind it, a flared bearded bit whose edge is ground to a line
     s.bevbox("forged", V(0.0125, 0.2750, 0), (0.0640, 0.0880, 0.0400), 0.0045)
     xs = [0.040, 0.075, 0.110, 0.145, 0.172, 0.181]
@@ -321,7 +322,22 @@ def build_club(p: dict):
     knot = {0.12: 0.009, 0.27: 0.011, 0.41: 0.013, 0.34: -0.006}
     n = 12
     phase = [rng.uniform(0, math.tau) for _ in ys]
-    pf = lambda y: V(0.006 * math.sin(y * 7.0) + 0.004 * math.sin(y * 17.0 + 1.0), y, 0.005 * math.cos(y * 6.0 + 0.5))
+    # P3-V: the grip is whittled down to what the hand can close on (3.7 cm over the leather); the knob, the swell and the head above it are as they were
+    for (y, r) in ((-0.12, 0.0150), (-0.05, 0.0150), (0.04, 0.0205)):
+        rr[ys.index(y)] = r
+    for (y, r) in ((-0.146, 0.0156), (0.012, 0.0155)):
+        i = next(k for k, v in enumerate(ys) if v > y)
+        ys.insert(i, y)
+        rr.insert(i, r)
+        phase.insert(i, phase[i])
+    bent = lambda y: V(0.006 * math.sin(y * 7.0) + 0.004 * math.sin(y * 17.0 + 1.0), y, 0.005 * math.cos(y * 6.0 + 0.5))
+
+    def pf(y: float) -> Vector:                         # the branch is crooked above the grip; the grip itself is straight (P3-V: the little finger could not reach it)
+        t = min(max((y - 0.02) / 0.10, 0.0), 1.0)
+        t = t * t * (3.0 - 2.0 * t)
+        c = bent(-0.06)
+        return V(c.x, y, c.z).lerp(bent(y), t)
+
     sections = []
     for i, y in enumerate(ys):
         sec = []
@@ -332,14 +348,14 @@ def build_club(p: dict):
             sec.append(((rr[i] * bump + kn) * math.cos(a), (rr[i] * bump + kn) * math.sin(a)))
         sections.append(sec)
     s.sweep("timber", [pf(y) for y in ys], sections)
-    wrap_sweep(s, "leather", pf, -0.150, 0.020, 0.0245, 0.0014, 0.0130, 10)
+    wrap_sweep(s, "leather", pf, -0.144, 0.014, 0.0180, 0.0013, 0.0125, 10, ends=0.0035)
     # iron nails driven in a spiral round the head: a flat head sunk in the wood, a square spike standing out
     for i, y in enumerate([0.255, 0.30, 0.335, 0.37, 0.405, 0.435, 0.465, 0.495, 0.525, 0.318, 0.455, 0.35]):
         a = i * 2.399 + 0.4
         r_here = lerp_table(list(zip(ys, rr)), y) * 0.86
         c = pf(y)
         m = Matrix.Translation(c + V(r_here * math.cos(a), 0, r_here * math.sin(a))) @ Matrix.Rotation(-a, 4, "Y") @ Matrix.Rotation(-math.pi / 2, 4, "Z")
-        s.lathe("forged", [(0.0125, -0.004), (0.0125, 0.0015), (0.0078, 0.003), (0.0070, 0.010), (0.0, 0.056)], 4, m=m, rot=0.4)
+        s.lathe("rust" if i % 5 == 4 else "forged", [(0.0125, -0.004), (0.0125, 0.0015), (0.0078, 0.003), (0.0070, 0.010), (0.0, 0.056)], 4, m=m, rot=0.4)
     s.lathe("forged", [(0.0, -0.2185), (0.0070, -0.2185), (0.0090, -0.2120), (0.0040, -0.200)], 4)
     for (y, a) in ((0.155, 1.0), (0.385, 3.9), (0.23, 5.2)):                                       # stubs of cut-off twigs
         c = pf(y)
@@ -352,10 +368,10 @@ def build_club(p: dict):
 def build_pitchfork(p: dict):
     s = Sculpt()
     ys = [-0.472, -0.45, -0.30, -0.05, 0.20, 0.45, 0.62, 0.80]
-    rr = [0.0150, 0.0170, 0.0172, 0.0175, 0.0170, 0.0165, 0.0160, 0.0155]
+    rr = [0.0140, 0.0146, 0.0146, 0.0146, 0.0147, 0.0158, 0.0160, 0.0155]      # P3-V: 3.7 cm in the hands (the game draws it 1.25 times larger), it was 4.4
     s.sweep("ash", [V(0, y, 0) for y in ys], [ell(r, r * 0.97, 10) for r in rr])
-    s.lathe("forged", [(0.0, -0.4745), (0.0175, -0.4745), (0.0195, -0.4600), (0.0185, -0.4300), (0.0165, -0.4300)], 10)
-    wrap_sweep(s, "leather", lambda y: V(0, y, 0), -0.075, 0.075, 0.0182, 0.0013, 0.0130, 8)
+    s.lathe("forged", [(0.0, -0.4745), (0.0155, -0.4745), (0.0172, -0.4600), (0.0162, -0.4300), (0.0142, -0.4300)], 10)
+    wrap_sweep(s, "leather", lambda y: V(0, y, 0), -0.075, 0.075, 0.0154, 0.0013, 0.0130, 8, ends=0.0025)
     s.lathe("forged", [(0.0175, 0.640), (0.0225, 0.655), (0.0245, 0.690), (0.0230, 0.740), (0.0195, 0.775), (0.0185, 0.800)], 10)
     for sx in (-1, 1):
         s.bevbox("forged", V(sx * 0.0215, 0.600, 0), (0.0040, 0.1300, 0.0170), 0.0012)
@@ -405,7 +421,8 @@ def build_crossbow(p: dict):
     s = Sculpt()
     zs = [-0.150, -0.18, -0.24, -0.33, -0.42, -0.50, -0.60, -0.72, -0.86, -0.97, -1.005]
     top = [0.024, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.030, 0.026, 0.020]
-    bot = [-0.150, -0.185, -0.190, -0.185, -0.150, -0.095, -0.060, -0.045, -0.040, -0.034, -0.030]
+    # P3-V: the belly under the lock was a board 21 cm deep that no hand can close on (the wrist had to turn past its limit): a straight slim tiller and a carved grip
+    bot = [-0.040, -0.046, -0.046, -0.044, -0.042, -0.042, -0.042, -0.042, -0.040, -0.034, -0.030]
     wid = [0.020, 0.028, 0.030, 0.030, 0.028, 0.026, 0.025, 0.024, 0.023, 0.020, 0.015]
     rings = []
     for z, t, b, w in zip(zs, top, bot, wid):
@@ -434,8 +451,12 @@ def build_crossbow(p: dict):
         a = [V(sx * half_x + x, 0.006 + y, pz + 0.075) for (x, y) in ell(0.0020, 0.0020, 4)]
         b = [V(sx * 0.012 + x, 0.030 + y, -0.27) for (x, y) in ell(0.0020, 0.0020, 4)]
         s.loft("leather", [a, b])
-    s.bevbox("forged", V(0, -0.165, -0.395), (0.010, 0.060, 0.014), 0.003)                            # trigger
-    s.bevbox("forged", V(0, -0.063, -0.1565), (0.042, 0.182, 0.010), 0.003)                            # butt plate
+    gy = [-0.030, -0.054, -0.086, -0.120, -0.152, -0.169, -0.175]                                     # the grip behind the trigger, raked back
+    gr = [(0.0190, 0.0290), (0.0165, 0.0225), (0.0158, 0.0195), (0.0168, 0.0208), (0.0162, 0.0200), (0.0172, 0.0215), (0.0120, 0.0160)]
+    s.sweep("ash", [V(0, y, -0.352 - 0.42 * (y + 0.030)) for y in gy], [ell(a, b, 12) for (a, b) in gr], hint=V(0, 0, 1))
+    s.sweep("forged", [V(0, -0.036, -0.418), V(0, -0.062, -0.420), V(0, -0.084, -0.427), V(0, -0.100, -0.439)],
+            [ell(0.0045, 0.0060, 8), ell(0.0042, 0.0055, 8), ell(0.0042, 0.0048, 8), ell(0.0045, 0.0035, 8)], hint=V(0, 0, 1))                    # trigger
+    s.bevbox("forged", V(0, -0.0080, -0.1565), (0.042, 0.070, 0.010), 0.003)                           # butt plate
     s.lathe("forged", [(0.0, 0.0), (0.0225, 0.0), (0.0225, 0.0085), (0.0140, 0.0110), (0.0140, 0.026)], 10,
             m=Matrix.Translation(V(-0.026, 0.0, -0.20)) @ Matrix.Rotation(math.radians(90), 4, "Z"))   # the winding boss the crank handle turns on
     return s, {"grip_main": V(0, 0, 0), "grip_off": V(-0.0096, -0.0463, -0.1971)}
@@ -482,6 +503,34 @@ def build_hand_lantern(p: dict):
     return s, {"grip_main": V(0, 0, 0), "flame": V(0, -0.1244, 0)}
 
 
+def build_lantern_bail(p: dict):
+    """P3-V: the carrying handle of the hand lantern, in the lantern's own frame and scale: an iron bail from two lugs on the cap, a turned wooden grip across its top, wide
+    enough for the whole fist (the ring the game drew before, 4 cm inside, took no more than two fingers)."""
+    s = Sculpt()
+    top = 0.186
+    path = [V(-0.063, 0.008, 0), V(-0.076, 0.026, 0), V(-0.087, 0.060, 0), V(-0.090, 0.105, 0), V(-0.089, 0.150, 0), V(-0.085, 0.176, 0), V(-0.074, top, 0)]
+    path = path + [V(-q.x, q.y, 0) for q in reversed(path)]
+    s.sweep("forged", path, [ell(0.0045, 0.0045, 8)] * len(path))
+    for sx in (-1, 1):
+        s.bevbox("forged", V(sx * 0.0635, 0.0085, 0), (0.0150, 0.0130, 0.0160), 0.0025)
+    m = Matrix.Translation(V(0, top, 0)) @ Matrix.Rotation(math.radians(-90.0), 4, "Z")
+    s.lathe("timber", [(0.0120, -0.0760), (0.0165, -0.0735), (0.0180, -0.0600), (0.0190, -0.0300), (0.0193, 0.0), (0.0190, 0.0300), (0.0180, 0.0600), (0.0165, 0.0735), (0.0120, 0.0760)], 12, m=m)
+    return s, {"grip_main": V(0, 0, 0), "grip_bar": V(0, top, 0)}
+
+
+def shield_bar(standoff: float, half: float, r: float) -> Sculpt:
+    """P3-V: the grip of a buckler: an upright wooden bar behind the boards, on two iron brackets. Origin in the middle of the bar, the boards at z = -standoff."""
+    s = Sculpt()
+    s.lathe("timber", [(r * 0.86, -half), (r * 0.95, -half * 0.8), (r, -half * 0.35), (r, half * 0.35), (r * 0.95, half * 0.8), (r * 0.86, half)], 12)
+    for sy in (-1, 1):
+        y = sy * (half + 0.006)
+        s.bevbox("iron", V(0, y, -0.5 * standoff + 0.5 * r), (0.030, 0.012, standoff + r + 0.004), 0.003)
+        s.bevbox("iron", V(0, y + sy * 0.020, -standoff + 0.003), (0.030, 0.052, 0.008), 0.002)
+        s.lathe("iron", [(0.0, 0.0), (0.0065, 0.0), (0.0052, 0.0030), (0.0, 0.0044)], 8,
+                m=Matrix.Translation(V(0, y + sy * 0.030, -standoff + 0.007)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
+    return s
+
+
 def build_torch(p: dict):
     s = Sculpt()
     zc = lambda y: 0.060 * ((y + 0.162) / 0.648)
@@ -499,5 +548,5 @@ def build_torch(p: dict):
 
 
 BUILDERS = {"sword": build_sword, "knife": build_knife, "throwing_knife": build_throwing_knife, "handaxe": build_handaxe, "club": build_club,
-            "pitchfork": build_pitchfork, "bow": build_bow, "crossbow": build_crossbow, "bolt": build_bolt, "hand_lantern": build_hand_lantern,
+            "pitchfork": build_pitchfork, "bow": build_bow, "crossbow": build_crossbow, "bolt": build_bolt, "hand_lantern": build_hand_lantern, "lantern_bail": build_lantern_bail,
             "torch": build_torch}

@@ -8,18 +8,18 @@
     ],
     "min": [
       -0.368,
-      -0.195,
+      -0.1812,
       -1.0121
     ],
     "size": [
       0.736,
-      0.239,
+      0.2252,
       0.8621
     ]
   },
   "budget_triangles": 1600,
   "builder": "held_sculpt.crossbow",
-  "bytes": 48888,
+  "bytes": 55220,
   "file": "assets/forged/held/crossbow.glb",
   "id": "crossbow",
   "kind": "made",
@@ -47,6 +47,6 @@
   "source": "made: Blender script tools/forge/held_sculpt.py (CC0, no third-party geometry)",
   "target_length_m": 0.86,
   "tolerance_pct": 3.0,
-  "triangles": 1042,
+  "triangles": 1222,
   "units": "metres, Y up, forward -Z (Godot)"
 }
