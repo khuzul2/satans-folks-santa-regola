@@ -57,7 +57,7 @@ BRIGAND = [
         ],
     }),
     ("en_elite_brigand", "en_brigand", {
-        "role": "P3-E elite: the Brigand captain. A crested iron helm with a nasal, a long blood-dark cloak, spiked pauldrons, breast and back plates, a beard, a fine red-dyed sleeve.",
+        "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long blood-dark cloak, spiked pauldrons, breast and back plates, a fine red-dyed sleeve.",
         "seed": 79, "flame": None, "mask": None, 
         "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
@@ -221,7 +221,7 @@ REVIVED = [
         ],
     }),
     ("en_revived_c", "en_revived", {
-        "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, roots and clods hanging from the limbs, one forearm stripped to bone, jaw slack.",
+        "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, clods of soil and thin roots clinging to the cloth, one forearm stripped to bone, jaw slack.",
         "seed": 38, "armature_scale": 1.0,
         "colours": {"tunic": "#4A3F30", "shirt": "#5A5040", "sleeve": "#4A3F30", "cuff": "#6A6552", "hose": "#3A3A32", "wrap": "#3A3A32", "shoes": "#3A3A32", "cap": "#3A2E22",
                     "root": "#2E2214", "soil": "#3B2D1F", "bone": "#A89F86"},
@@ -232,10 +232,10 @@ REVIVED = [
             {"type": "growths", "key": "soil", "noise": 0.5, "list": [
                 {"at": [0.22, 0.05, 1.50], "r": [0.08, 0.07, 0.05]}, {"at": [-0.12, 0.13, 1.35], "r": [0.10, 0.06, 0.08]}, {"at": [0.0, -0.12, 0.95], "r": [0.07, 0.05, 0.06]},
                 {"at": [-0.20, 0.0, 0.62], "r": [0.06, 0.06, 0.07]}]},
-            {"type": "tufts", "key": "root", "width_m": 0.012, "anchors": [
-                {"at": [0.22, 0.05, 1.5], "dir": [0.3, 0.0, -1.0], "count": 5, "len": 0.5, "spread": 0.5}, {"at": [-0.5, 0.0, 1.4], "dir": [-0.2, 0.0, -1.0], "count": 5, "len": 0.5, "spread": 0.5},
-                {"at": [0.0, 0.0, 0.7], "dir": [0.0, 0.2, -1.0], "count": 6, "len": 0.4, "spread": 0.9}]},
-            {"type": "bandages", "key": "bone", "list": [{"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": -0.012, "jag": 0.4}]},
+            {"type": "roots", "key": "root", "list": [             # they lie on cloth and arm: never spikes
+                {"at": [0.19, -0.06, 1.46], "dir": [-0.3, 0.0, -1.0], "count": 2, "len": 0.20}, {"at": [0.24, 0.08, 1.45], "dir": [1.0, 0.0, -0.1], "count": 1, "len": 0.18},
+                {"at": [-0.12, 0.14, 1.30], "dir": [0.2, 0.0, -1.0], "count": 2, "len": 0.22}, {"at": [0.0, -0.16, 0.92], "dir": [0.1, 0.0, -1.0], "count": 2, "len": 0.20}]},
+            {"type": "bandages", "key": "bone", "list": [{"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": -0.012, "jag": 0.14}]},
         ],
     }),
     ("en_elite_revived", "en_revived", {

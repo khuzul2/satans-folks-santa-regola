@@ -11,7 +11,7 @@ Recipe block "shape" (rest-pose mesh changes; the bones do not move, so every cl
   digitigrade {back_m, heel_m}        demon legs: the shin bows backwards, a heel rises behind the foot
   stoop_legs  {knee_fwd_m}            knees that sit forward (crooked stance)
 Recipe block "pieces": a list, each {"type": ..., params, "key": colour key}. Types: cowl, cloak, veil, helm, sack, pauldron, chest, band,
-  bandages, growths, tufts, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
+  bandages, growths, tufts, roots, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
   UV rectangle in the panel lane of the atlas strip (shelf packed by size), so two pieces never paint over one another in the bake.
   "bone": "<name>" fixes the whole piece to one bone (rigid, for carried things); without it the weights come from the nearest body vertex.
 Everything is in Blender space: Z up, the body faces -Y, left is +X.
@@ -22,6 +22,7 @@ import math
 
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import face_forms as ff
 import garment_kit as gk
@@ -443,6 +444,9 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "tufts":
             _tufts(P, it, col, fr, sd)
             size = it.get("size", "l")
+        elif typ == "roots":
+            _roots(P, it, col, sd)
+            size = it.get("size", "s")
         elif typ == "beam":
             P.beam(Vector(it["a"]), Vector(it["b"]), float(it.get("w", 0.05)), float(it.get("d", 0.05)), col, 0.5, bone, seg)
         elif typ == "cross":
@@ -717,6 +721,29 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
             kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=None, double=True)
             if it.get("bone"):
                 pass
+
+
+def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
+    """Thin bent roots that creep over the cloth: every point is laid on the surface and moves with it, so none can stand off like a spike."""
+    tree = BVHTree.FromBMesh(P.kit.bm)
+    r0 = float(it.get("r_m", 0.005))
+    steps = 5
+    for a_i, a in enumerate(it["list"]):
+        d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
+        for k in range(int(a.get("count", 2))):
+            h = [hash01(k + a_i * 7, sd, c) for c in (0.0, 1.7, 2.3, 4.1)]
+            p, n, _i, _d = tree.find_nearest(Vector(a["at"]) + Vector((h[0] - 0.5, h[1] - 0.5, 0.0)) * float(a.get("spread_m", 0.06)))
+            step = float(a.get("len", 0.18)) * (0.7 + 0.6 * h[2]) / steps
+            path, radii = [], []
+            for s in range(steps + 1):
+                r = r0 * (1.0 - 0.7 * s / steps)
+                path.append(p + n * r * 0.6)
+                radii.append(r)
+                side = n.cross(d0)
+                d = d0 + side * 0.9 * math.sin(2.1 * s + 6.28 * h[3])            # it bends to and fro on its way
+                d = (d - n * d.dot(n)).normalized()
+                p, n, _i, _d = tree.find_nearest(p + d * step)
+            P.tube(path, radii, col, 0.4, 4)
 
 
 def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
