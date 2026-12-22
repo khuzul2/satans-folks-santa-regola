@@ -121,11 +121,11 @@ MOVES = {
                       "end": ((0.08, -0.19, -0.57), (-0.20, 0.10, -0.97)), "follow": ((0.13, -0.21, -0.49), (-0.20, 0.16, -0.97)), "lean": (-0.04, -0.03, -0.08)},
     "knife_light_2": {"windup": ((0.38, -0.23, -0.26), (0.45, 0.45, -0.77)), "start": ((0.37, -0.23, -0.31), (0.50, 0.30, -0.81)), "contact": ((0.16, -0.20, -0.50), (-0.20, 0.20, -0.96)),
                       "end": ((0.02, -0.20, -0.47), (-0.70, 0.25, -0.67)), "follow": ((0.05, -0.22, -0.43), (-0.70, 0.38, -0.61))},
-    "knife_light_3": {"reverse": True, "windup": ((0.22, -0.23, -0.34), (-0.50, 0.50, -0.71)), "start": ((0.16, -0.23, -0.40), (-0.66, 0.30, -0.69)), "contact": ((0.17, -0.21, -0.50), (-0.20, 0.20, -0.96)),
+    "knife_light_3": {"reverse": True, "windup": ((0.28, -0.25, -0.32), (-0.50, 0.50, -0.71)), "start": ((0.22, -0.26, -0.38), (-0.70, 0.30, -0.65)), "contact": ((0.20, -0.25, -0.50), (-0.20, 0.20, -0.96)),
                       "end": ((0.33, -0.25, -0.44), (0.50, 0.12, -0.86)), "follow": ((0.36, -0.26, -0.37), (0.42, 0.40, -0.81))},
     # the knife's heavy: drawn back beside the ribs, then the full arm and the shoulder behind the point
-    "knife_heavy": {"thrust": True, "windup": ((0.35, -0.17, 0.03), (-0.20, 0.22, -0.95)), "start": ((0.36, -0.16, -0.01), (-0.24, 0.16, -0.96)), "contact": ((0.12, -0.17, -0.52), (-0.26, 0.10, -0.96)),
-                    "end": ((0.06, -0.18, -0.60), (-0.18, 0.04, -0.98)), "follow": ((0.10, -0.20, -0.54), (-0.18, 0.08, -0.98)), "lean": (-0.05, -0.03, -0.10)},
+    "knife_heavy": {"thrust": True, "windup": ((0.37, -0.22, -0.10), (-0.24, 0.30, -0.92)), "start": ((0.35, -0.21, -0.16), (-0.28, 0.20, -0.94)), "contact": ((0.14, -0.19, -0.52), (-0.26, 0.14, -0.95)),
+                    "end": ((0.07, -0.18, -0.62), (-0.20, 0.08, -0.97)), "follow": ((0.11, -0.20, -0.54), (-0.20, 0.14, -0.97)), "lean": (-0.05, -0.03, -0.10)},
     # the fork, both hands on the shaft: drives from the hip along its own line; the second a little from the side, the third dips and comes up, the heavy from far back
     "pitchfork_light_1": {"thrust": True, "windup": (0.02, (-0.10, 0.12)), "start": (0.05, (-0.10, 0.10)), "contact": (-0.12, (-0.09, 0.08)), "end": (-0.19, (-0.09, 0.07)), "follow": (-0.10, (-0.09, 0.10))},
     "pitchfork_light_2": {"thrust": True, "windup": (0.02, (-0.24, 0.10)), "start": (0.05, (-0.24, 0.08)), "contact": (-0.12, (-0.17, 0.06)), "end": (-0.19, (-0.15, 0.05)), "follow": (-0.10, (-0.16, 0.09))},
@@ -141,7 +141,8 @@ SLAMS = ("sword_heavy", "club_light_3", "club_heavy", "handaxe_light_3", "handax
 
 # Directed cuts whose way across the screen is fixed, so that two lights in a row come from different sides where an arm can do it (not club lights 2 and 3 turned back): against the hit path or with it, the one family to use (None: any), and the
 # degrees the cut is turned off the hit path's line.
-SIDE = {("sword_light_1", "right"): (True, None, 0), ("sword_light_1", "left"): (False, None, 0), ("sword_heavy", "left"): (False, None, 0), ("club_light_1", "right"): (False, None, 0),
+SIDE = {("sword_light_1", "right"): (True, None, 0), ("sword_light_1", "left"): (False, None, 0), ("sword_heavy", "left"): (False, None, 0), ("handaxe_light_1", "right"): (True, None, 0), ("handaxe_light_2", "back"): (True, None, 0),
+        ("knife_light_3", "left"): (True, None, 0), ("knife_light_3", "back"): (True, None, 0), ("club_light_1", "right"): (False, None, 0),
         ("club_light_1", "left"): (False, None, 0), ("club_light_2", "right"): (False, None, 0), ("club_light_3", "back"): (False, None, 0), ("club_heavy", "back"): (True, None, 0)}
 
 
@@ -505,11 +506,16 @@ class Move:
             res.append(flat(np.maximum(tz[..., i4:i4 + 1] - tz[..., i3:i3 + 1] + 0.05, 0)) * 25.0)
             res.append(flat((screen(r["tip"][..., self.win_s, :]) - self.target) * [C.ASPECT, 1.0]) * 1.2)
             res.append(flat(np.maximum(0.93 * L - r["dist"][..., i4:i4 + 1], 0)) * 15.0)
+            if self.weapon == "knife":                                                     # short as it is, a stab only reads with the blade level and ahead
+                res.append(flat(np.maximum(B[..., self.win_s, 2, 1] + 0.80, 0)) * 3.0)
         # no sleeve without its hand: when the hand has left the picture over the lower edge, elbow and arm are under it too
         if self.shown:
             res.append(flat(self.sleeve_alone(r, rig.fist_of(o, B))) * 12.0)
-            q = screen(rig.fist_of(o, B))                                                 # a raised hand stays under the upper edge, or it leaves the arm alone in the picture
-            res.append(flat(np.maximum(0.06 - q[..., 1], 0) * np.clip((1.02 - q[..., 0]) / 0.05, 0, 1)) * 10.0)
+            if self.weapon != "club" or self.name not in SLAMS:                           # (the great overhead of the club takes the hand out of the picture, arm and all)
+                q = screen(rig.fist_of(o, B))                                                 # a raised hand stays under the upper edge, or it leaves the arm alone in the picture
+                res.append(flat(np.maximum(0.06 - q[..., 1], 0) * np.clip((1.02 - q[..., 0]) / 0.05, 0, 1)) * 10.0)
+            if self.target[1] < self.mark[1] - 0.1:                                       # drawn higher than it hits: it need not dive under the edge and leave the sleeve behind
+                res.append(flat(np.maximum(screen(r["tip"][..., self.ts > self.tk[3], :])[..., 1] - 0.95, 0)) * 8.0)
             half = co[..., 1, :] + cB[..., 1, :, 1] * rig.tip * 0.5
             res.append(np.maximum(screen(half)[..., 1:2] - 0.95, 0) * 40.0)               # its upper half is in the picture at contact
             late = self.ts >= self.tk[5]
