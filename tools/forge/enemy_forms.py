@@ -132,6 +132,10 @@ class Packer:
         self.row_h = 0.0
         self.by_key: dict = {}
 
+    def start_above(self, v: float) -> None:
+        """The body's own panels (apron, tabard, pouch, scabbard) keep the lane below v; the pieces are packed over them."""
+        self.y = max(self.y, v)
+
     def take(self, size: str, share: str | None = None) -> tuple[float, float, float, float]:
         if share is not None and share in self.by_key:
             return self.by_key[share]
@@ -148,6 +152,21 @@ class Packer:
         if share is not None:
             self.by_key[share] = r
         return r
+
+
+def squeeze_panels(kit: gk.Kit) -> float:
+    """Moves everything that already uses the panel lane into its lower part, so that no piece is painted over an apron or a pouch. Returns the first free v."""
+    u0, u1 = gk.LANES["panel"]
+    keep = 0.38
+    found = False
+    for f in kit.bm.faces:
+        uvs = [lo[kit.uv0].uv for lo in f.loops]
+        if all(uv[0] >= u0 - 1e-6 and uv[1] >= gk.STRIP_V0 - 1e-6 for uv in uvs):
+            found = True
+            for lo in f.loops:
+                u, v = lo[kit.uv0].uv
+                lo[kit.uv0].uv = (u, gk.STRIP_V0 + 0.002 + (v - gk.STRIP_V0) * keep)
+    return gk.STRIP_V0 + (gk.STRIP_V1 - gk.STRIP_V0) * keep + 0.006 if found else 0.0
 
 
 class Pieces:
@@ -365,6 +384,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
     if not items and not rec.get("gaze"):
         return {}
     P = Pieces(kit, fr, rec, dm)
+    P.pack.start_above(squeeze_panels(kit))
     ff.eyeballs(P, rec, dm)
     zn = fr.z_neck
     head_top = dm["head_top"]
