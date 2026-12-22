@@ -4,9 +4,10 @@ The game's written paths (content/moves) stay what they are: the invisible HIT p
 right arm can really make, that passes over the same place on the screen at the same moment.
 
 Run (repeatable, no random numbers):
-  blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- [--weapon wpn_sword,wpn_club] [--move sword_heavy] [--dir forward,right] [--strips DIR] [--write]
---strips writes pictures per move (8 moments through the game camera, the same 8 from the right side); --write puts the solved moves into
-assets/forged/fp_arms/fp_arms_swings.json (the others in it stay), and only when every check passes.
+  blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- [--weapon wpn_sword,wpn_club] [--move sword_heavy] [--dir forward,right] [--strips DIR] [--parts DIR]
+  blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- --merge DIR
+--strips writes pictures per move (8 moments through the game camera, the same 8 from the right side); --parts writes one file per move and direction, so several processes can share the
+work; --merge puts the parts into assets/forged/fp_arms/fp_arms_swings.json (the others in it stay), and only when every one passes every check.
 
 Method: seven keys per move (KEYS). A key is the weapon's grip frame, the direction of the elbow and an offset of the shoulder. MOVES says where the fist is and where the blade
 points at each key; the turn of the hand about the haft and the elbow are then chosen together over the whole move, and all keys are settled by least squares against: the wrist
@@ -75,7 +76,7 @@ MOVES = {
                       "end": ((0.06, -0.21, -0.56), (-0.20, 0.10, -0.97)), "follow": ((0.10, -0.22, -0.52), (-0.18, 0.12, -0.97)), "lean": (-0.04, -0.03, -0.09)},
     # the great cut: from above the right shoulder down to the left
     "sword_heavy": {"dir": (-0.62, -0.78), "windup": ((0.38, 0.20, -0.02), (0.30, 0.45, 0.84)), "start": ((0.36, 0.20, -0.10), (0.32, 0.78, 0.53)), "contact": ((0.13, -0.10, -0.50), (-0.28, 0.20, -0.94)),
-                    "end": ((-0.02, -0.33, -0.44), (-0.62, -0.40, -0.67)), "follow": ((-0.03, -0.36, -0.38), (-0.85, -0.38, -0.36)), "lean": (-0.05, -0.02, -0.08)},
+                    "end": ((-0.02, -0.33, -0.44), (-0.62, -0.40, -0.67)), "follow": ((0.00, -0.34, -0.42), (-0.55, 0.12, -0.82)), "lean": (-0.05, -0.02, -0.08)},
     # the club: a wide flat sweep from the right, the body behind it
     "club_light_1": {"windup": ((0.46, -0.16, -0.08), (0.80, 0.45, 0.40)), "start": ((0.45, -0.17, -0.16), (0.90, 0.35, 0.05)), "contact": ((0.13, -0.17, -0.50), (-0.20, 0.25, -0.94)),
                      "end": ((-0.06, -0.20, -0.44), (-0.92, 0.15, -0.35)), "follow": ((-0.08, -0.24, -0.38), (-0.98, 0.10, 0.10)), "lean": (-0.03, -0.02, -0.05)},
@@ -84,14 +85,15 @@ MOVES = {
                      "end": ((0.38, -0.29, -0.40), (0.62, 0.18, -0.76)), "follow": ((0.42, -0.27, -0.32), (0.50, 0.55, -0.67))},
     # the slam from the shoulder
     "club_light_3": {"windup": ((0.32, 0.14, -0.10), (0.18, 0.80, 0.57)), "start": ((0.30, 0.15, -0.18), (0.12, 0.93, 0.33)), "contact": ((0.14, 0.02, -0.48), (-0.25, 0.60, -0.76)),
-                     "end": ((0.08, -0.32, -0.46), (-0.20, -0.45, -0.87)), "follow": ((0.10, -0.38, -0.40), (-0.18, -0.65, -0.74))},
+                     "end": ((0.08, -0.32, -0.46), (-0.20, -0.45, -0.87)), "follow": ((0.12, -0.34, -0.42), (-0.16, 0.10, -0.98))},
     # the great overhead: the club goes right back over the shoulder, then the whole body comes down with it
     "club_heavy": {"windup": ((0.30, 0.24, 0.05), (0.10, 0.10, 0.99)), "start": ((0.28, 0.27, -0.04), (0.06, 0.55, 0.83)), "contact": ((0.12, 0.05, -0.50), (-0.24, 0.60, -0.76)),
-                   "end": ((0.05, -0.38, -0.46), (-0.15, -0.62, -0.77)), "follow": ((0.07, -0.45, -0.38), (-0.12, -0.85, -0.50)), "lean": (-0.04, 0.02, -0.08)},
+                   "end": ((0.05, -0.38, -0.46), (-0.15, -0.62, -0.77)), "follow": ((0.10, -0.36, -0.42), (-0.16, 0.10, -0.98)), "lean": (-0.04, 0.02, -0.08)},
 }
 
 
 ARM_SHARE_MAX = 0.16                                                                      # share of the picture the whole arm may ever cover
+LOWEST_CONTACT = 0.74                                                                     # share of the picture's height from the top: the drawn head at contact is no lower
 SLAMS = ("sword_heavy", "club_light_3", "club_heavy")                                    # blows that should come down whatever way the move is turned
 
 
@@ -182,6 +184,9 @@ class Rig:
         self.ring = (ring[:: max(len(ring) // 24, 1)] - a.o["upperarm"]) @ self.fu * C.SCALE
         print("sleeve end", len(ring), "vertices, from", round(float(t.min()) * C.SCALE, 3), "m past the shoulder joint, radius", round(float(np.linalg.norm(self.ring[:, 1:], axis=1).max()), 3))
 
+    def fist_of(self, o: np.ndarray, B: np.ndarray) -> np.ndarray:
+        return o + B @ self.fist
+
     def solve(self, o: np.ndarray, B: np.ndarray, pole: np.ndarray, sh: np.ndarray) -> dict:
         """Two-bone IK as the game's (TwoBoneIk, FpArms.aim_frame) and the anatomy of the wrist, for whole tracks."""
         def at(v):
@@ -251,16 +256,25 @@ class Move:
         self.M = spline(self.tk, self.t)
         self.M60 = spline(self.tk, np.arange(0.0, self.total + 1e-9, 1.0 / 60.0))
         self.in_window = (self.t >= w - 1e-6) & (self.t <= w + a + 1e-6)
+        # the solver looks at every step of the window, and in a long move at every third one of the rest
+        n = np.arange(len(self.t))
+        near = np.convolve(self.in_window, np.ones(5), "same") > 0
+        self.ts = self.t[near | (n % (3 if len(n) > 90 else 1) == 0)]
+        self.Ms, self.win_s = spline(self.tk, self.ts), (self.ts >= w - 1e-6) & (self.ts <= w + a + 1e-6)
         self.Mc = spline(self.tk, np.array([self.tk[3] - 0.002, self.tk[3], self.tk[3] + 0.002]))
         turn, piv = rot(np.array([0.0, 0.0, 1.0]), math.radians(DIRS[direction])), np.array(PIVOT[self.weapon])
         self.hit_tip = (np.array(HIT[name]["tip"]) - piv) @ turn.T + piv
         s = world_screen(self.hit_tip)
-        self.target = s[3]
+        self.mark = s[3]                                                                  # where the hit path is on the screen at contact ...
+        self.shown = not name.startswith("sword_light")                                   # (the sword's lights pass quickly; the rest is watched)
+        self.target = np.array([s[3][0], min(s[3][1], LOWEST_CONTACT)]) if self.shown else s[3]     # ... and where the drawn one passes: never under the picture's edge
         self.hit_dir = self.screen_dir(s[4] - s[2])
         self.dir = uv(np.array(spec["dir"], float)) if "dir" in spec else self.hit_dir * (-1.0 if reverse else 1.0)
         # how fast it crosses the screen there (heights per second): as the hit path does, as far as an arm can
         self.speed = float(min(np.hypot((s[4, 0] - s[2, 0]) * C.ASPECT, s[4, 1] - s[2, 1]) / (a / 3.0), 7.5 if a < 0.15 else 5.5))
         self.carried = carried
+        cw = carried["weapon_camera"]
+        self.far = float(np.linalg.norm(np.array(cw["origin"]) + np.array(cw["basis"])[1] * rig.tip - [0.0, 0.0, C.CAM_BACK_M]))        # the carried tip from the camera
         self.hints()
 
     @staticmethod
@@ -347,6 +361,18 @@ class Move:
         return np.stack(out, -1)
 
     @staticmethod
+    def sleeve_alone(r: dict, fist: np.ndarray) -> np.ndarray:
+        """How far the arm's upper edge is over the lower edge of the picture while the hand is under it."""
+        up = np.array([0.0, 0.075, 0.0])
+        gone = np.clip((screen(fist + 0.6 * up)[..., 1] - 0.93) / 0.05, 0.0, 1.0)
+        S, E, W = r["S"], r["E"], r["W"]
+        out = []
+        for p in (0.5 * (S + E), 0.25 * S + 0.75 * E, E, 0.7 * E + 0.3 * W, 0.35 * E + 0.65 * W):
+            s = screen(p + up)
+            out.append(np.where((C.CAM_BACK_M - p[..., 2] > 0.03) & (s[..., 0] < 1.02), gone * np.minimum(np.maximum(1.01 - s[..., 1], 0), 0.5), 0.0))
+        return np.stack(out, -1)
+
+    @staticmethod
     def elbow_over(r: dict) -> np.ndarray:
         """Metres the elbow is lifted over the line shoulder to wrist (a raised elbow in front of the eyes), and metres it has crossed the body."""
         S, E, W = r["S"], r["E"], r["W"]
@@ -365,7 +391,7 @@ class Move:
         def flat(a):
             return a.reshape(*x.shape[:-1], -1)
 
-        o, B, pole, sh = self.unpack(X, self.M)
+        o, B, pole, sh = self.unpack(X, self.Ms)
         r = rig.solve(o, B, pole, sh)
         res = [flat(self.wrist_over(r, 5.0)) * 0.3, flat(self.view_over(r)) * 14.0, flat(self.elbow_over(r)) * 9.0]
         L = rig.lu + rig.ll
@@ -384,20 +410,31 @@ class Move:
         if not self.spec.get("thrust"):
             res.append(flat((s[..., 2, :] - s[..., 0, :]) * [C.ASPECT, -1.0] / 0.004 / self.speed - self.dir) * 3.0)
             # and it goes on through: over the whole window the tip keeps to that line, before and after
-            q = (screen(r["tip"][..., self.in_window, :]) - self.target) * [C.ASPECT, -1.0]
+            q = (screen(r["tip"][..., self.win_s, :]) - self.target) * [C.ASPECT, -1.0]
             on, off = q @ self.dir, q @ np.array([-self.dir[1], self.dir[0]])
-            after = (self.t[self.in_window] - self.tk[3]) / (self.tk[4] - self.tk[3])                # -1 .. 1 over the window
+            after = (self.ts[self.win_s] - self.tk[3]) / (self.tk[4] - self.tk[3])                # -1 .. 1 over the window
             res.append(flat(np.maximum(np.abs(off) - 0.4 * np.abs(on) - 0.03, 0)) * 5.0)
             res.append(flat(np.maximum(np.where(after > 0, 0.30 * after - on, on - 0.25 * after), 0)) * 5.0)
         else:                                                                              # a thrust: straight in, deepest at the end of the window
             tz = r["tip"][..., 2]
-            i3, i4 = (int(np.argmin(np.abs(self.t - self.tk[k]))) for k in (3, 4))
+            i3, i4 = (int(np.argmin(np.abs(self.ts - self.tk[k]))) for k in (3, 4))
             res.append(flat(np.maximum(tz[..., i4:i4 + 1] - tz[..., i3:i3 + 1] + 0.05, 0)) * 25.0)
-            res.append(flat((screen(r["tip"][..., self.in_window, :]) - self.target) * [C.ASPECT, 1.0]) * 1.2)
+            res.append(flat((screen(r["tip"][..., self.win_s, :]) - self.target) * [C.ASPECT, 1.0]) * 1.2)
             res.append(flat(np.maximum(0.93 * L - r["dist"][..., i4:i4 + 1], 0)) * 15.0)
+        # no sleeve without its hand: when the hand has left the picture over the lower edge, elbow and arm are under it too
+        res.append(flat(self.sleeve_alone(r, rig.fist_of(o, B))) * 12.0)
+        if self.shown:
+            half = co[..., 1, :] + cB[..., 1, :, 1] * rig.tip * 0.5
+            res.append(np.maximum(screen(half)[..., 1:2] - 0.95, 0) * 40.0)               # its upper half is in the picture at contact
+            late = self.ts >= self.tk[5]
+            q = screen(r["tip"][..., late, :])                                            # and it does not stay away after the blow
+            res.append(flat(np.maximum(q[..., 1] - 0.86, 0)) * 6.0)
+            res.append(flat(np.maximum(0.06 - q[..., 0], 0) + np.maximum(q[..., 0] - 0.94, 0)) * 6.0)
+            q = r["tip"][..., self.ts >= self.tk[4], :] - np.array([0.0, 0.0, C.CAM_BACK_M])
+            res.append(flat(np.maximum(0.9 * self.far - nrm(q), 0)) * 10.0)               # nor come back into the eye
         if EDGE[self.weapon] and not self.spec.get("thrust"):                              # the edge leads
-            v = np.gradient(r["tip"], axis=-2)[..., self.in_window, :]
-            res.append(flat(dot(uv(v), (B @ self.flat)[..., self.in_window, :])) * 0.7)
+            v = np.gradient(r["tip"], axis=-2)[..., self.win_s, :]
+            res.append(flat(dot(uv(v), (B @ self.flat)[..., self.win_s, :])) * 0.7)
         # no jump from one frame to the next (content/moves/motion_rules.tres: hands 4.7 m/s, tip 11 m/s)
         r6 = rig.solve(*self.unpack(X, self.M60))
         for k, lim, wt in (("tip", 8.0, 0.5), ("W", 3.4, 0.9), ("E", 3.6, 0.7)):
@@ -416,8 +453,8 @@ class Move:
         res.append(flat(np.stack([r["flex"], r["dev"], r["roll"] * 0.4], -1)) * 0.006)
         return np.concatenate(res, -1)
 
-    def settle(self, rounds: int = 120) -> float:
-        x = self.x0[1:6].ravel().copy()
+    def settle(self, rounds: int = 120, more: bool = False) -> float:
+        x = (self.X if more else self.x0)[1:6].ravel().copy()
         mu, f = 1e-2, self.residuals(x)
         cost = f @ f
         for _ in range(rounds):
@@ -433,7 +470,7 @@ class Move:
             else:
                 break
             gain, x, f, cost, mu = cost - f2 @ f2, x + step, f2, f2 @ f2, mu * 0.35
-            if gain < 1e-5 * cost:
+            if gain < 3e-5 * cost:
                 break
         self.X = self.x0.copy()
         self.X[1:6] = x.reshape(5, 13)
@@ -443,6 +480,11 @@ class Move:
         return self.cost
 
     # ---- what came out
+
+    def seen(self) -> np.ndarray:
+        """Per step: some of the weapon's outer two thirds is in the picture."""
+        s = np.stack([screen(self.o + self.B[..., 1] * self.rig.tip * f) for f in (0.35, 0.5, 0.65, 0.8, 0.95)], 1)
+        return ((s > 0.015) & (s < 0.985)).all(-1).any(-1)
 
     def measure(self) -> dict:
         r, L = self.r, self.rig.lu + self.rig.ll
@@ -456,7 +498,9 @@ class Move:
         rnd = lambda x, n=1: round(float(x), n)  # noqa: E731
         return {"flexion": [rnd(r["flex"].min()), rnd(r["flex"].max())], "deviation": [rnd(r["dev"].min()), rnd(r["dev"].max())], "twist": rnd(tw.max()), "skin_roll": rnd(np.abs(r["roll"]).max()),
                 "reach_share": rnd(r["dist"].max() / L, 3), "shoulder_m": rnd(nrm(self.sh).max(), 3),
-                "contact_off_height_share": rnd(np.hypot((s[1, 0] - self.target[0]) * C.ASPECT, s[1, 1] - self.target[1]), 3), "contact_tip_z": rnd(tip[1, 2], 3),
+                "contact_off_height_share": rnd(np.hypot((s[1, 0] - self.mark[0]) * C.ASPECT, s[1, 1] - self.mark[1]), 3), "shown": self.shown, "slam": self.name in SLAMS, "contact_raised": rnd(self.mark[1] - self.target[1], 3),
+                "contact_half_y": rnd(screen(co[1] + cB[1, :, 1] * self.rig.tip * 0.5)[1], 3), "hidden_share_of_recovery": rnd(1 - self.seen()[self.t >= self.tk[4]].mean(), 3),
+                "nearest_tip_after": rnd(nrm(r["tip"][self.t >= self.tk[4]] - [0.0, 0.0, C.CAM_BACK_M]).min() / self.far, 2), "contact_tip_z": rnd(tip[1, 2], 3),
                 "contact_dir_off_deg": rnd(math.degrees(math.acos(max(-1, min(1, v @ self.hit_dir * (-1 if self.reverse else 1)))))),
                 "contact_speed_share": rnd(np.hypot((s[2, 0] - s[0, 0]) * C.ASPECT, s[2, 1] - s[0, 1]) / 0.004 / self.speed, 2), "elbow_lifted_m": rnd(self.elbow_over(r)[:, 0].max() + 0.02, 3),
                 "sleeve_end_in_view": rnd(max(view[:, 0].max() - 0.02, 0), 3), "arm_in_the_middle": rnd(view[:, 1:].max(), 3),
@@ -484,6 +528,8 @@ def turned_spec(name: str, direction: str, dir_: np.ndarray, target: np.ndarray)
 
     k = 1.15 if heavy else 1.0
     spec = {"windup": at(-95 * k, -0.27 * k, 0.24 * k), "start": at(-78 * k, -0.24 * k, 0.17 * k), "contact": at(0, 0, 0), "end": at(52, 0.17, 0.07), "follow": at(66, 0.20, 0.13), "dir": tuple(dir_)}
+    if name in SLAMS and dir_[1] < -0.3:                                                                # a slam comes to rest low, but in the picture
+        spec["follow"] = ((0.10, -0.34, -0.42), tuple(unit(np.array([-0.30, 0.10, -0.95]))))
     return spec | ({"lean": base["lean"]} if "lean" in base else {})
 
 
@@ -524,10 +570,13 @@ def author(name: str, direction: str, carried: dict, rig: Rig, flat: np.ndarray,
     for tries in rounds:
         for spec, rev, extra in tries:
             mv = Move(name, direction, spec, carried, rig, flat, rev)
-            mv.settle()
+            mv.settle(35)                                                                 # enough to rank them; only what is looked at is finished
             done.append((mv.cost + extra + 40.0 * len(problems(mv.measure())), len(done), mv))
         done.sort(key=lambda c: c[:2])
         for _c, n, mv in done:
+            if _c > done[0][0] + 80.0:
+                break
+            mv.settle(more=True)
             m = mv.measure()
             if not problems(m):
                 m |= skin_check(mv, w, fingers)
@@ -538,27 +587,31 @@ def author(name: str, direction: str, carried: dict, rig: Rig, flat: np.ndarray,
     return mv, mv.measure() | skin_check(mv, w, fingers)
 
 
-def picture_share(cam: np.ndarray, tris: np.ndarray) -> float:
-    """Share of the picture the arm covers (64 x 36 cells)."""
+BARY = np.array([(i, j, 7 - i - j) for i in range(8) for j in range(8 - i)]) / 7.0
+
+
+def picture_cells(cam: np.ndarray, tris: np.ndarray) -> np.ndarray:
+    """The cells of the picture (36 x 64) these triangles touch, from 36 points on each."""
     tris = tris[(C.CAM_BACK_M - cam[tris][..., 2]).min(axis=1) > 0.03]
-    q = (screen(cam)[tris] * [64, 36]) - 0.5
-    lo, hi = np.ceil(np.maximum(q.min(axis=1), 0)).astype(int), np.floor(np.minimum(q.max(axis=1), [63, 35])).astype(int)
+    q = np.floor(np.einsum("pk,tkc->tpc", BARY, screen(cam)[tris]).reshape(-1, 2) * [64, 36]).astype(int)
+    q = q[((q >= 0) & (q < [64, 36])).all(axis=1)]
     grid = np.zeros((36, 64), bool)
-    for i in np.nonzero((hi >= lo).all(axis=1))[0]:
-        a, b, c = q[i]
-        x, y = np.meshgrid(np.arange(lo[i, 0], hi[i, 0] + 1), np.arange(lo[i, 1], hi[i, 1] + 1))
-        e = [(v[0] - u[0]) * (y - u[1]) - (v[1] - u[1]) * (x - u[0]) for u, v in ((a, b), (b, c), (c, a))]
-        grid[y, x] |= ((e[0] >= 0) & (e[1] >= 0) & (e[2] >= 0)) | ((e[0] <= 0) & (e[1] <= 0) & (e[2] <= 0))
-    return float(grid.mean())
+    grid[q[:, 1], q[:, 0]] = True
+    return grid
 
 
 def skin_check(mv: Move, w: C.Weapon, fingers: dict) -> dict:
     """The exact tests on the posed skin every 1/30 s and at every key."""
-    worst = {"skin_vertices_inside": 0, "deepest_vertex_mm": 0.0, "face_centres_inside": 0, "deepest_face_centre_mm": 0.0, "stretch": 0.0, "arm_share_of_picture": 0.0}
+    worst = {"skin_vertices_inside": 0, "deepest_vertex_mm": 0.0, "face_centres_inside": 0, "deepest_face_centre_mm": 0.0, "stretch": 0.0, "arm_share_of_picture": 0.0, "sleeve_alone": 0.0}
+    hand = mv.rig.hand
+    is_hand = sum(v for b, v in hand.W.items() if b.endswith("_r") and not b.startswith(("upperarm", "lowerarm"))) > 0.5
     for t in sorted({*np.round(np.arange(0.0, mv.total, 1 / 30), 5), *np.round(mv.tk, 5)}):
-        f = frame(mv, w, fingers, float(min(t, mv.total)))
+        f = frame(mv, w, fingers, float(min(t, mv.total)), whole=t == 0.0)
         a = f["inside"]
-        for k, v in zip(worst, (*a, f["stretch"], picture_share(f["cam"], mv.rig.hand.tris[f["mask"][mv.rig.hand.tris].all(axis=1)]))):
+        tris = hand.tris[f["mask"][hand.tris].all(axis=1)]
+        palm = picture_cells(f["cam"], tris[is_hand[tris].all(axis=1)])
+        both = palm | picture_cells(f["cam"], tris)
+        for k, v in zip(worst, (*a, f["stretch"], float(both.mean()), 0.0 if palm.sum() > 4 else float(both.mean()))):
             worst[k] = round(max(worst[k], v), 3)
     return worst
 
@@ -581,7 +634,9 @@ def problems(m: dict) -> list[str]:
     L, out = C.LIMITS, []
     for bad, text in ((m["flexion"][1] > L["flexion"], "flexion"), (-m["flexion"][0] > L["extension"], "extension"), (m["deviation"][1] > L["radial"], "radial"), (-m["deviation"][0] > L["ulnar"], "ulnar"),
                       (m["twist"] > L["twist"], "twist"), (m["reach_share"] > C.REACH_MARGIN, "reach"), (m["shoulder_m"] > SHOULDER_MAX + 0.003, "shoulder"),
-                      (m["contact_off_height_share"] > 0.05, "contact place"), (m["sleeve_end_in_view"] > 0.0, "sleeve end in view"), (m["arm_in_the_middle"] > 0.05, "arm in the middle"),
+                      (m["contact_off_height_share"] > m["contact_raised"] + 0.05, "contact place"), (m["contact_half_y"] > 1.0 and m["shown"], "contact under the picture"),
+                      (m["hidden_share_of_recovery"] > 0.25 and m["slam"], "weapon gone after the blow"), (m["nearest_tip_after"] < 0.75 and m["shown"], "weapon in the eye"),
+                      (m.get("sleeve_alone", 0.0) > 0.004, "sleeve without a hand"), (m["sleeve_end_in_view"] > 0.0, "sleeve end in view"), (m["arm_in_the_middle"] > 0.05, "arm in the middle"),
                       (m["jump_mps"]["tip"] > 11.0, "tip jump"), (m["jump_mps"]["hand"] > 4.7, "hand jump"), (m.get("skin_vertices_inside", 0) > 0, "skin inside the weapon"),
                       (m.get("stretch", 0.0) > C.MAX_STRETCH, "stretch"), (m.get("arm_share_of_picture", 0.0) > ARM_SHARE_MAX, "arm fills the picture")):
         if bad:
@@ -599,8 +654,9 @@ def carried_grip(entry: dict) -> tuple[C.Grip, dict]:
     return gr, fingers
 
 
-def frame(mv: Move, w: C.Weapon, fingers: dict, t: float, exact: bool = True) -> dict:
-    """The moment t of the move as a posed skin (the layout fp_arms_carried.put_scene draws) with the exact tests."""
+def frame(mv: Move, w: C.Weapon, fingers: dict, t: float, exact: bool = True, whole: bool = True) -> dict:
+    """The moment t of the move as a posed skin (the layout fp_arms_carried.put_scene draws) with the exact tests. Skin that hangs on the hand alone never moves against the weapon: it
+    is tested only with `whole`."""
     rig, hand = mv.rig, mv.rig.hand
     o, B, pole, sh = (v[0] for v in mv.unpack(mv.X, spline(mv.tk, np.array([t]))))
     sol = rig.bones(o, B, pole, sh)
@@ -609,8 +665,14 @@ def frame(mv: Move, w: C.Weapon, fingers: dict, t: float, exact: bool = True) ->
     if exact:
         rf = hand.tris[mask[hand.tris].all(axis=1)]
         p = (out["cam"] - o) @ B
-        dv, dc = w.exact(p[mask]), w.exact(p[rf].mean(axis=1))
-        out["inside"] = (int((dv < 0).sum()), float(max(-dv.min(), 0)) * 1000, int((dc < 0).sum()), float(max(-dc.min(), 0)) * 1000)
+        lo, hi = w.V.min(axis=0) - 0.002, w.V.max(axis=0) + 0.002                          # what is outside the weapon's box is not in the weapon
+        res = []
+        moves = mask if whole else mask & (sum(v for b, v in hand.W.items() if b.startswith(("upperarm", "lowerarm"))) > 1e-4)
+        for q in (p[moves], p[rf[moves[rf].any(axis=1)]].mean(axis=1)):
+            q = q[((q > lo) & (q < hi)).all(axis=1)]
+            d = w.exact(q) if len(q) else np.ones(1)
+            res += [int((d < 0).sum()), float(max(-d.min(), 0)) * 1000]
+        out["inside"] = tuple(res)
         out["stretch"] = C.stretch(hand, hand.tris, posed, mask)["max"]
     return out
 
@@ -635,6 +697,8 @@ def main() -> None:
     def opt(k, d=None):
         return argv[argv.index(k) + 1] if k in argv else d
 
+    if "--merge" in argv:
+        return merge(Path(opt("--merge")))
     weapons = opt("--weapon", "wpn_sword,wpn_club").split(",")
     only = opt("--move")
     dirs = opt("--dir", ",".join(DIRS)).split(",")
@@ -643,9 +707,9 @@ def main() -> None:
     hand = C.make_hands(arm_o, obj)["r"]
     obj.hide_render = True
     out = Path(opt("--strips")) if "--strips" in argv else None
+    parts = Path(opt("--parts")) if "--parts" in argv else None
     if out is not None:
         C.render_setup()
-    done: dict[str, dict] = {}
     failed: list[str] = []
     for wid in weapons:
         key = wid.replace("wpn_", "")
@@ -665,18 +729,29 @@ def main() -> None:
                 print("MOVE", name, d, "reversed" if mv.reverse else "along", "cost", round(mv.cost, 2), json.dumps(m).replace('"', ""))
                 print("CHECK", name, d, "PASS" if not bad else "FAIL " + ", ".join(bad), flush=True)
                 failed += [f"{name} {d}: {b}" for b in bad]
-                done.setdefault("mv_" + name, {})[d] = to_json(mv, m)
+                if parts is not None:
+                    parts.mkdir(parents=True, exist_ok=True)
+                    head = {"version": 1, "step_s": round(STEP_S, 6), "keys": list(KEYS), "arm_length_m": round(rig.lu + rig.ll, 4), "shoulder": C.f6(rig.S0)}
+                    (parts / f"mv_{name}.{d}.json").write_text(json.dumps({"head": head, "move": "mv_" + name, "direction": d, "entry": to_json(mv, m)}), encoding="utf8")
                 if out is not None:
                     strip(mv, w, fingers, obj, out)
-    if "--write" in argv:
-        assert not failed, failed
-        old = json.loads(OUT_JSON.read_text(encoding="utf8"))["moves"] if OUT_JSON.exists() else {}
-        for k, e in done.items():
-            old[k] = {**old.get(k, {}), **e}
-        head = {"version": 1, "step_s": round(STEP_S, 6), "keys": list(KEYS), "arm_length_m": round(rig.lu + rig.ll, 4), "shoulder": C.f6(rig.S0)}
-        body = ",\n".join(f' "{k}": {{\n' + ",\n".join(f'  "{d}": ' + json.dumps(old[k][d], separators=(",", ":")) for d in DIRS if d in old[k]) + "\n }" for k in old)
-        OUT_JSON.write_text(json.dumps(head)[:-1] + ',\n"moves": {\n' + body + "\n}}\n", encoding="utf8", newline="\n")
-        print("written", OUT_JSON.relative_to(C.ROOT).as_posix(), "with", ", ".join(done))
+    if failed:
+        print("FAILED", failed)
+
+
+def merge(parts: Path) -> None:
+    """The part files of one or more runs into fp_arms_swings.json; entries it already has and no part names stay. A part that fails a check stops it."""
+    old = json.loads(OUT_JSON.read_text(encoding="utf8")) if OUT_JSON.exists() else {"moves": {}}
+    moves, head = old["moves"], {}
+    for f in sorted(parts.glob("mv_*.json")):
+        j = json.loads(f.read_text(encoding="utf8"))
+        assert not problems(j["entry"]["measures"]), (f.name, problems(j["entry"]["measures"]))
+        head = j["head"]
+        moves.setdefault(j["move"], {})[j["direction"]] = j["entry"]
+    names = [k for k in ("mv_" + n for n in MOVES) if k in moves]
+    body = ",\n".join(f' "{k}": {{\n' + ",\n".join(f'  "{d}": ' + json.dumps(moves[k][d], separators=(",", ":")) for d in DIRS if d in moves[k]) + "\n }" for k in names)
+    OUT_JSON.write_text(json.dumps(head)[:-1] + ',\n"moves": {\n' + body + "\n}}\n", encoding="utf8", newline="\n")
+    print("written", OUT_JSON.relative_to(C.ROOT).as_posix(), "with", ", ".join(names))
 
 
 if __name__ == "__main__":
