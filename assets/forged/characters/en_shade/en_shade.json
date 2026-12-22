@@ -224,6 +224,14 @@
   "extras": {
     "arm_scale": 0.72,
     "eye_tris": 40,
+    "face": {
+      "eye_z": 1.6898,
+      "measured": [
+        true,
+        false
+      ],
+      "nose_z": 1.6438
+    },
     "hunch": {
       "head_fwd_m": 0.05,
       "head_pitch_deg": 6,
@@ -245,6 +253,24 @@
   "file": "assets/forged/characters/en_shade/en_shade.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
+    "face": {
+      "eye_z": 1.6898,
+      "eyes": [
+        [
+          0.034,
+          -0.1272,
+          1.6898
+        ],
+        [
+          -0.034,
+          -0.1272,
+          1.6898
+        ]
+      ],
+      "jaw_dx": 0.0,
+      "nose_x": 0.0,
+      "nose_z": 1.6438
+    },
     "height": 0.2672,
     "z_neck": 1.5602,
     "z_top": 1.8273

@@ -30,7 +30,7 @@
     "max": [
       0.89,
       2.4557,
-      0.2527
+      0.2525
     ],
     "min": [
       -0.89,
@@ -40,11 +40,11 @@
     "size": [
       1.78,
       2.4842,
-      0.7124
+      0.7122
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 300248,
+  "bytes": 305112,
   "caps": [
     {
       "cap_vertices": 10,
@@ -77,28 +77,28 @@
     {
       "cap_vertices": 11,
       "partner": 3,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 0,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 3,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 6,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 0,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 6,
       "triangles": 11
     },
@@ -133,14 +133,14 @@
     {
       "cap_vertices": 12,
       "partner": 4,
-      "ring_vertices": 23,
+      "ring_vertices": 24,
       "segment": 3,
       "triangles": 12
     },
     {
       "cap_vertices": 12,
       "partner": 3,
-      "ring_vertices": 23,
+      "ring_vertices": 24,
       "segment": 4,
       "triangles": 12
     },
@@ -161,14 +161,14 @@
     {
       "cap_vertices": 12,
       "partner": 7,
-      "ring_vertices": 23,
+      "ring_vertices": 24,
       "segment": 6,
       "triangles": 12
     },
     {
       "cap_vertices": 12,
       "partner": 6,
-      "ring_vertices": 23,
+      "ring_vertices": 24,
       "segment": 7,
       "triangles": 12
     },
@@ -216,12 +216,20 @@
     }
   ],
   "decimate": {
-    "after_decimate": 2098,
-    "ratio": 0.1671,
+    "after_decimate": 2140,
+    "ratio": 0.1703,
     "source_triangles": 12566
   },
-  "extra_triangles": 940,
+  "extra_triangles": 920,
   "extras": {
+    "face": {
+      "eye_z": 1.6816,
+      "measured": [
+        true,
+        true
+      ],
+      "nose_z": 1.6167
+    },
     "hunch": {
       "head_fwd_m": 0.12,
       "head_pitch_deg": 10,
@@ -236,11 +244,43 @@
       "4_rope": 108,
       "pieces_total": 460
     },
-    "skirt_tris": 360
+    "skirt_tris": 132
   },
   "file": "assets/forged/characters/en_cross_bearer/en_cross_bearer.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
+    "face": {
+      "balls": [
+        [
+          0.0305,
+          -0.1992,
+          1.6816,
+          0.013
+        ],
+        [
+          -0.0305,
+          -0.1992,
+          1.6816,
+          0.013
+        ]
+      ],
+      "eye_z": 1.6816,
+      "eyes": [
+        [
+          0.0305,
+          -0.205,
+          1.6816
+        ],
+        [
+          -0.0305,
+          -0.205,
+          1.6816
+        ]
+      ],
+      "jaw_dx": 0.0,
+      "nose_x": 0.0001,
+      "nose_z": 1.6167
+    },
     "height": 0.2635,
     "z_neck": 1.5602,
     "z_top": 1.8236
@@ -277,19 +317,19 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3902,
+  "triangles": 3932,
   "triangles_per_segment": {
     "hand_l": 222,
     "hand_r": 222,
-    "head": 650,
-    "lower_arm_l": 133,
-    "lower_arm_r": 133,
-    "lower_leg_l": 252,
-    "lower_leg_r": 252,
-    "pelvis": 856,
-    "torso": 644,
-    "upper_arm_l": 137,
-    "upper_arm_r": 137,
+    "head": 866,
+    "lower_arm_l": 138,
+    "lower_arm_r": 138,
+    "lower_leg_l": 256,
+    "lower_leg_r": 256,
+    "pelvis": 634,
+    "torso": 650,
+    "upper_arm_l": 143,
+    "upper_arm_r": 143,
     "upper_leg_l": 132,
     "upper_leg_r": 132
   },

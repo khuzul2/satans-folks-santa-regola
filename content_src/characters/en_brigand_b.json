@@ -65,7 +65,9 @@
     "stubble": 0.8,
     "brow": 0.9,
     "sockets": 0.9,
-    "age": 0.5
+    "age": 0.5,
+    "mouth_w": 1.6,
+    "grin": 1.4
   },
   "texture": {
     "patches": 2,
@@ -91,7 +93,8 @@
       "key": "iron",
       "brim_m": 0.035,
       "crown_m": 0.05,
-      "low_u": 0.4,
+      "above_eyes_m": 0.032,
+      "nasal": false,
       "size": "m"
     },
     {
@@ -151,5 +154,25 @@
       "size": "m"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "jaw": [
+      0.0,
+      0.008,
+      0.006
+    ],
+    "cheek_m": 0.004
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.0125
+    ],
+    "lid": [
+      36,
+      36
+    ],
+    "iris": "#5A6468",
+    "iris_k": 0.34
+  }
 }

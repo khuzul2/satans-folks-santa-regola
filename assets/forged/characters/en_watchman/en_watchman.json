@@ -44,7 +44,7 @@
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 284272,
+  "bytes": 297184,
   "caps": [
     {
       "cap_vertices": 12,
@@ -220,18 +220,61 @@
     "ratio": 0.1628,
     "source_triangles": 12566
   },
-  "extra_triangles": 736,
+  "extra_triangles": 944,
   "extras": {
     "cape": true,
+    "face": {
+      "eye_z": 1.6988,
+      "measured": [
+        true,
+        true
+      ],
+      "nose_z": 1.6451
+    },
+    "pieces": {
+      "pieces_total": 0
+    },
     "skirt_tris": 360,
     "tabard": true
   },
   "file": "assets/forged/characters/en_watchman/en_watchman.glb",
   "garments": "style gambeson: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hood) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
-    "height": 0.2516,
+    "face": {
+      "balls": [
+        [
+          0.0354,
+          -0.064,
+          1.6988,
+          0.011
+        ],
+        [
+          -0.0354,
+          -0.0633,
+          1.6988,
+          0.013
+        ]
+      ],
+      "eye_z": 1.6988,
+      "eyes": [
+        [
+          0.0354,
+          -0.069,
+          1.6988
+        ],
+        [
+          -0.0354,
+          -0.0692,
+          1.6988
+        ]
+      ],
+      "jaw_dx": 0.0,
+      "nose_x": -0.0067,
+      "nose_z": 1.6451
+    },
+    "height": 0.3218,
     "z_neck": 1.5602,
-    "z_top": 1.8118
+    "z_top": 1.882
   },
   "id": "en_watchman",
   "kind": "library_derived",
@@ -265,11 +308,11 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3640,
+  "triangles": 3848,
   "triangles_per_segment": {
     "hand_l": 212,
     "hand_r": 212,
-    "head": 456,
+    "head": 664,
     "lower_arm_l": 131,
     "lower_arm_r": 131,
     "lower_leg_l": 248,

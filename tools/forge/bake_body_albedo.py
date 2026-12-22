@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import ambush_paint as ap  # noqa: E402
+import face_forms as ff  # noqa: E402
 
 SIZE = 1024
 DILATE = 6
@@ -175,8 +176,14 @@ def main() -> None:
     tn = rec["tunic"]
     style = rec["style"]
     kind = rec["head"]["type"]
-    hz0 = meta["head"]["z_neck"]
-    hh = meta["head"]["height"]
+    ks = rec.get("armature_scale") or 1.0                      # one factor, or [width, depth, height]
+    ks = [float(v) for v in ks] if isinstance(ks, list) else [float(ks)] * 3
+    k_body = ks[2]
+    fm = meta["head"]["face"]                                  # measured by the forge (face_forms.py), at body scale 1
+    lm = {"eye_z": fm["eye_z"] * k_body, "nose_z": fm["nose_z"] * k_body}
+    eye_pos = [[c * k for c, k in zip(p, ks)] for p in fm["eyes"]]
+    hh = ff.HEAD_H * k_body                                       # the bare head of the library body
+    hz0 = lm["eye_z"] - 0.575 * hh                             # every fraction below is now measured from the modelled eyes
     U = (np.arange(SIZE)[None, :] + 0.5) / SIZE * np.ones((SIZE, 1))
     V = 1.0 - (np.arange(SIZE)[:, None] + 0.5) / SIZE * np.ones((1, SIZE))
     body_zone = V <= BODY_V + 0.005
@@ -390,38 +397,56 @@ def main() -> None:
     # the head: sockets, brows, stubble, mouth, nostrils (painted from the 3D position: front-facing head texels)
     fh = (head & (NY < -0.15) & (Y < -0.02))
     eye_u = 0.575
-    eye_z = hz0 + eye_u * hh
-    for sx in (-1.0, 1.0):
-        ex = sx * 0.034
+    eye_z = lm["eye_z"] - 0.0035 * k_body              # the eyeball shows just below the lid crease
+    masked = bool(rec.get("mask"))
+    noise_edge = (fbm(rng, SIZE, 60, 2) - 0.5)
+    img_free = skin_rgb.copy()
+    balls = fm.get("balls") or []
+    for ei, sx in ((1, -1.0), (0, 1.0)):
+        ex, eye_z = eye_pos[ei][0], eye_pos[ei][2]
         d2 = ((X - ex) / 1.0) ** 2 + ((Z - eye_z) / 0.85) ** 2
         sock = gauss(d2, 0.019) * fh
         skin_rgb = skin_rgb * (1.0 - 0.55 * float(face.get("sockets", 0.6)) * sock)[..., None] + np.array([0.012, 0.006, 0.010]) * (0.5 * sock)[..., None]
         eye = fh & (((X - ex) / 0.012) ** 2 + ((Z - eye_z) / 0.0042) ** 2 < 1.0)
+        if balls:
+            eye &= False
         skin_rgb[eye] = np.array([0.30, 0.26, 0.22]) * 0.5
         iris = fh & (((X - ex) / 0.0050) ** 2 + ((Z - eye_z) / 0.0045) ** 2 < 1.0)
+        if balls:
+            iris &= False
         skin_rgb[iris] = np.array([0.01, 0.008, 0.007])
         lid = fh & (np.abs((Z - eye_z) - 0.0042 * np.sqrt(np.clip(1 - ((X - ex) / 0.0125) ** 2, 0, 1))) < 0.0012) & (np.abs(X - ex) < 0.0125)
+        if balls:
+            lid &= False
         skin_rgb[lid] *= 0.35
         slope = (X - ex) * sx * 0.25
-        brow = fh & (((X - ex) / 0.024) ** 2 + ((Z - (eye_z + 0.021 + slope)) / 0.0062) ** 2 < 1.0)
+        brow = fh & (((X - ex) / 0.025) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0062 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0)
         bshade = (0.35 + 0.8 * fine)[..., None]
         skin_rgb = np.where(brow[..., None], col.get("hair", np.array([0.02, 0.016, 0.014])) * bshade * float(face.get("brow", 0.7)) + skin_rgb * (1.0 - float(face.get("brow", 0.7))), skin_rgb)
-    mouth_z = hz0 + 0.265 * hh
-    mouth = fh & (np.abs(Z - mouth_z - 0.003 * np.cos(X * 90.0)) < 0.0017) & (np.abs(X) < 0.026)
+    mouth_z = lm["nose_z"] - 0.027 * k_body
+    mx = X - fm.get("nose_x", 0.0) - 0.6 * fm.get("jaw_dx", 0.0)
+    m_w, m_skew = 0.026 * float(face.get("mouth_w", 1.0)), float(face.get("mouth_skew", 0.0))
+    mouth_c = mouth_z + 0.003 * np.cos(mx * 90.0) + m_skew * mx + float(face.get("grin", 0.0)) * (np.abs(mx) / 0.026) ** 2 * 0.006
+    mouth = fh & (np.abs(Z - mouth_c) < 0.0017) & (np.abs(mx) < m_w)
     skin_rgb[mouth] = skin_rgb[mouth] * 0.42 + np.array([0.04, 0.012, 0.012]) * 0.4
-    lip = fh & (np.abs(Z - mouth_z + 0.004) < 0.004) & (np.abs(X) < 0.022)
+    lip = fh & (np.abs(Z - mouth_z + 0.004) < 0.004) & (np.abs(mx) < m_w * 0.85)
     skin_rgb[lip] *= 0.88
-    nostril = fh & ((((np.abs(X) - 0.011) / 0.0055) ** 2 + ((Z - (hz0 + 0.41 * hh)) / 0.0035) ** 2) < 1.0)
+    nostril = fh & ((((np.abs(X - fm.get("nose_x", 0.0)) - 0.010) / 0.0045) ** 2 + ((Z - (lm["nose_z"] - 0.001)) / 0.0035) ** 2) < 1.0)
     skin_rgb[nostril] *= 0.3
-    nose_sh = gauss((X) ** 2 + (Z - (hz0 + 0.45 * hh)) ** 2, 0.016) * fh * 0.12
+    nose_sh = gauss((X) ** 2 + (Z - (lm["nose_z"] + 0.008)) ** 2, 0.012) * fh * 0.12
     skin_rgb *= (1.0 - nose_sh)[..., None]
     hollow = (gauss((np.abs(X) - 0.058) ** 2 + (Z - (hz0 + 0.33 * hh)) ** 2, 0.022) * fh) * 0.25 * float(face.get("age", 0.5))
     skin_rgb *= (1.0 - hollow)[..., None]
-    stub_area = fh & (Z < hz0 + 0.37 * hh) & (np.abs(X) < 0.075) & ~mouth & ~lip
+    stub_top = lm["nose_z"] - 0.006 * k_body + 0.55 * np.clip(np.abs(X) - 0.028, 0.0, 0.05) + 0.030 * noise_edge
+    stub_fade = smoothstep(0.012, -0.014, Z - stub_top)          # thins out instead of ending in a line
+    stub_area = fh & (stub_fade > 0.0) & (np.abs(X) < 0.085) & ~mouth & ~lip
     stub_k = float(face.get("stubble", 0.5))
-    stub = stub_area & (rng.random((SIZE, SIZE)) < 0.55 * stub_k * (0.4 + smoothstep(0.35, 0.0, (u_head - 0.0))))
+    stub = stub_area & (rng.random((SIZE, SIZE)) < 0.55 * stub_k * stub_fade * (0.4 + smoothstep(0.35, 0.0, (u_head - 0.0))))
     skin_rgb = np.where(stub[..., None], skin_rgb * 0.45, skin_rgb)
-    skin_rgb = np.where((stub_area)[..., None], skin_rgb * (1.0 - 0.18 * stub_k), skin_rgb)
+    skin_rgb = np.where((stub_area)[..., None], skin_rgb * (1.0 - 0.18 * stub_k * stub_fade)[..., None], skin_rgb)
+    if masked:                                                   # cloth over nose and mouth: no painted nostrils, lips or stubble on it
+        under = fh & (Z < lm["nose_z"] + 0.022 * k_body)
+        skin_rgb = np.where(under[..., None], img_free, skin_rgb)
     # grime on hands, forearms, neck
     hands = np.isin(SEG, (5, 8, 4, 7)) & (skin_w > 0.5)
     skin_rgb = np.where(hands[..., None], skin_rgb * (0.92 - 0.25 * np.clip(fbm(rng, SIZE, 9, 3) - 0.45, 0, 1))[..., None], skin_rgb)
@@ -455,6 +480,34 @@ def main() -> None:
     alb = skin_rgb * skin_w[..., None] + cloth_rgb * (1.0 - skin_w[..., None])
     alb = np.clip(alb, 0.0, 1.0)
 
+    # ---- eyeballs and lids: painted from the 3D position of the atlas strip (face_forms.eyeballs)
+    ball_m = np.zeros((SIZE, SIZE), dtype=bool)
+    gz = rec.get("gaze") or {}
+    for ei, (bx, by, bz, br) in enumerate(balls):
+        dx_, dy_, dz_ = X / ks[0] - bx, Y / ks[1] - by, Z / ks[2] - bz
+        d_ = np.sqrt(dx_ ** 2 + dy_ ** 2 + dz_ ** 2) / br
+        near = ~body_zone & (SEG == 1) & (d_ < 1.20)
+        ball = near & (d_ < 1.05)
+        lidm = near & ~ball
+        lx, lz = gz.get("look", [0.0, 0.0])
+        rr = np.hypot(dx_ / br - lx, dz_ / br - lz)
+        edge = np.hypot(dx_, dz_) / br
+        vein = np.clip((fbm(rng, SIZE, 90, 2, aniso=5.0) - 0.60) * 6.0, 0.0, 1.0) * smoothstep(0.45, 0.95, edge)
+        scl = np.array([0.42, 0.36, 0.26]) * (1.0 - 0.55 * smoothstep(0.55, 1.0, edge))[..., None]
+        scl = scl * (1.0 - 0.6 * vein)[..., None] + np.array([0.20, 0.03, 0.02]) * (0.6 * vein)[..., None]
+        ik = float(gz.get("iris_k", 0.42))
+        ic = hex_lin(gz.get("iris", "#5E6A5C"))
+        if "lr"[ei] in gz.get("blind", ""):
+            e_rgb = np.where((rr < ik)[..., None], np.array([0.36, 0.38, 0.38]) * (1.0 - 0.25 * rr / ik)[..., None], scl)       # a milky, blind eye
+        else:
+            e_rgb = np.where((rr < ik)[..., None], ic * (0.55 + 0.7 * rr / ik)[..., None], scl)
+            e_rgb = np.where(((rr > ik * 0.86) & (rr < ik * 1.06))[..., None], ic * 0.25, e_rgb)
+            e_rgb = np.where((rr < ik * float(gz.get("pupil", 0.42)))[..., None], np.array([0.004, 0.003, 0.003]), e_rgb)
+        alb = np.where(ball[..., None], e_rgb, alb)
+        lid_c = skin_c * np.array([0.72, 0.50, 0.50]) * (0.8 + 0.4 * mid)[..., None]
+        alb = np.where(lidm[..., None], lid_c, alb)
+        ball_m |= ball
+
     # ---- roughness
     cloth_rough = (0.96 - 0.06 * (streak_v - 0.5) - 0.05 * mid)
     rough = np.where(leather, 0.62 + 0.1 * (fine - 0.5) - 0.12 * (1.0 - crack), cloth_rough)
@@ -463,6 +516,7 @@ def main() -> None:
     skin_rough = 0.74 - 0.20 * sweat + 0.10 * (mid - 0.5) + 0.12 * (fine - 0.5) - 0.10 * (low - 0.5)   # M2-U: oily patches and dry patches, no uniform wax sheen
     rough = rough * (1.0 - skin_w) + skin_rough * skin_w
     rough = rough + rough_delta
+    rough = np.where(ball_m, 0.16, rough)                      # wet eyes catch the lantern
     rough = np.clip(rough, 0.05, 1.0)[..., None] * np.ones((1, 1, 3))
 
     def save(a: np.ndarray, name: str, srgb: bool) -> None:
@@ -478,6 +532,7 @@ def main() -> None:
     # ---- normal map: fibre, quilt grooves, wrap ridges, stitches, pores (tangent space, +Y up)
     fine_s = 0.25 * (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1)))
     height = (0.55 * mid + 0.25 * fine_s + 0.35 * (streak_v - 0.5)) * (1.0 - skin_w) + (0.2 * fine_s + 0.8 * mid) * skin_w
+    height = np.where(ball_m, 0.0, height)
     height = height + extra_h * 0.06 + 0.9 * height_q * 0.05 * 10.0 + 0.5 * height_w * 0.2 - 0.12 * patch_edge - 0.25 * crack * leather
     gy, gx = np.gradient(height)
     nrm = np.stack([-gx * 3.0, gy * 3.0, np.ones_like(gx)], axis=2)

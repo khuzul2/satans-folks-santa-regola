@@ -1,19 +1,19 @@
 {
-  "cloth_median_saturation": 0.1419,
-  "cloth_median_value": 0.1808,
+  "cloth_median_saturation": 0.1404,
+  "cloth_median_value": 0.1783,
   "files": [
     "en_brigand_c_albedo.png",
     "en_brigand_c_rough.png",
     "en_brigand_c_normal.png"
   ],
-  "fill_ratio": 0.6918,
-  "filled_texels": 725417,
+  "fill_ratio": 0.6935,
+  "filled_texels": 727163,
   "head": "hood",
   "id": "en_brigand_c",
   "mean_albedo_srgb": [
-    0.2351,
-    0.2174,
-    0.1854
+    0.2186,
+    0.2008,
+    0.1728
   ],
   "paint": {},
   "patches": 2,
@@ -24,7 +24,7 @@
     0.0999,
     0.0742
   ],
-  "skin_ratio": 0.1038,
+  "skin_ratio": 0.1503,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_brigand_c.glb",
   "style": "tunic"
 }

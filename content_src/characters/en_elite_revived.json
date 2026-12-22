@@ -197,5 +197,22 @@
     }
   ],
   "tri_budget": 3950,
-  "armature_scale": 1.1
+  "armature_scale": 1.1,
+  "freak": {
+    "cheek_m": 0.01,
+    "narrow": 0.92,
+    "long": 1.1
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      20,
+      20
+    ],
+    "iris": "#8A9094",
+    "blind": "lr"
+  }
 }

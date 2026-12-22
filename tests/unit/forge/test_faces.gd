@@ -1,0 +1,128 @@
+extends TestCase
+## VIS-11: the modelled eyes of the forged people (tools/forge/face_forms.py). Every eyeball is a loose piece of 42 vertices on a sphere. It must follow
+## the Head bone alone (or it slides out of its socket when the neck bends), belong to the head segment (or it stays behind when the head is cut off)
+## and own its part of the texture (or an iris appears on an apron).
+
+const BODY_DIR: String = "res://assets/forged/characters/"
+## Shades and demons have glowing slits instead of eyeballs.
+const SLIT_EYES: Array[String] = ["en_shade", "en_shade_b", "en_demon", "en_demon_b"]
+const HEAD_SEGMENT: int = 1
+const BALL_VERTS: int = 42
+const MIN_R: float = 0.008
+const MAX_R: float = 0.03
+const FIT_M: float = 0.0015
+const FAR_M: float = 0.12                # the head around the eye may touch its rectangle; cloth and limbs may not
+const UV_INSET: float = 0.0003
+
+
+func _ids() -> Array[String]:
+	var out: Array[String] = []
+	for d: String in DirAccess.get_directories_at(BODY_DIR):
+		if d.begins_with("en_") and ResourceLoader.exists(BODY_DIR + d + "/" + d + ".glb"):
+			out.append(d)
+	return out
+
+
+func _root_of(par: PackedInt32Array, v: int) -> int:
+	while par[v] != v:
+		v = par[v]
+	return v
+
+
+## Loose pieces of the mesh with the vertex count of an eyeball.
+func _pieces(count: int, idx: PackedInt32Array) -> Array[PackedInt32Array]:
+	var par: PackedInt32Array = PackedInt32Array(range(count))
+	for t: int in range(0, idx.size(), 3):
+		var a: int = _root_of(par, idx[t])
+		for k: int in [1, 2]:
+			var b: int = _root_of(par, idx[t + k])
+			par[maxi(a, b)] = mini(a, b)
+			a = mini(a, b)
+	var groups: Dictionary[int, PackedInt32Array] = {}
+	for v: int in range(count):
+		var r: int = _root_of(par, v)
+		var g: PackedInt32Array = groups.get(r, PackedInt32Array())
+		g.append(v)
+		groups[r] = g
+	var out: Array[PackedInt32Array] = []
+	for r: int in groups:
+		if groups[r].size() == BALL_VERTS:
+			out.append(groups[r])
+	return out
+
+
+## Centre and radius of the sphere through the piece, radius 0 when it is not an eyeball.
+func _sphere(pos: PackedVector3Array, piece: PackedInt32Array) -> Vector4:
+	var p0: Vector3 = pos[piece[0]]
+	var best: Basis = Basis()
+	var best_det: float = 0.0
+	var picks: Array[int] = [piece.size() / 4, piece.size() / 3, piece.size() / 2, piece.size() * 2 / 3, piece.size() - 1]
+	for i: int in range(picks.size()):
+		for j: int in range(i + 1, picks.size()):
+			for k: int in range(j + 1, picks.size()):
+				var m: Basis = Basis(pos[piece[picks[i]]] - p0, pos[piece[picks[j]]] - p0, pos[piece[picks[k]]] - p0)
+				if absf(m.determinant()) > absf(best_det):
+					best = m
+					best_det = m.determinant()
+	if absf(best_det) < 1e-9:
+		return Vector4.ZERO
+	var half: Vector3 = Vector3(best.x.length_squared(), best.y.length_squared(), best.z.length_squared()) * 0.5
+	var c: Vector3 = best.transposed().inverse() * half
+	var r: float = c.length()
+	if r < MIN_R or r > MAX_R:
+		return Vector4.ZERO
+	for v: int in piece:
+		if absf(pos[v].distance_to(p0 + c) - r) > FIT_M:
+			return Vector4.ZERO
+	return Vector4(p0.x + c.x, p0.y + c.y, p0.z + c.z, r)
+
+
+func test_eyes_follow_the_head_and_own_their_texture() -> void:
+	var ids: Array[String] = _ids()
+	assert_true(ids.size() >= 27, "%d bodies" % ids.size())
+	for id: String in ids:
+		var root: Node = (load(BODY_DIR + id + "/" + id + ".glb") as PackedScene).instantiate()
+		var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var a: Array = mi.mesh.surface_get_arrays(0)
+		var pos: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var stride: int = bones.size() / pos.size()
+		var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var eyes: int = 0
+		for piece: PackedInt32Array in _pieces(pos.size(), idx):
+			var ball: Vector4 = _sphere(pos, piece)
+			if ball.w == 0.0:
+				continue
+			eyes += 1
+			var loose: int = 0
+			var off_head: int = 0
+			var rect: Rect2 = Rect2(uv[piece[0]], Vector2.ZERO)
+			for v: int in piece:
+				rect = rect.expand(uv[v])
+				var head_w: float = 0.0
+				for j: int in range(stride):
+					var bind: int = bones[v * stride + j]
+					var bone: String = mi.skin.get_bind_name(bind)
+					if bone.is_empty():
+						bone = skel.get_bone_name(mi.skin.get_bind_bone(bind))
+					head_w += weights[v * stride + j] if bone == "Head" else 0.0
+				loose += 1 if head_w < 0.99 else 0
+				off_head += 1 if int(floorf(uv2[v].x * 16.0)) != HEAD_SEGMENT else 0
+			assert_eq(loose, 0, id + ": eye vertices not carried by the Head bone alone")
+			assert_eq(off_head, 0, id + ": eye vertices outside the head segment")
+			assert_true(rect.size.x > UV_INSET * 4.0 and rect.size.y > UV_INSET * 4.0, id + ": the eye has its own part of the texture")
+			var inner: Rect2 = Rect2(rect.position + Vector2.ONE * UV_INSET, (rect.size - Vector2.ONE * UV_INSET * 2.0).abs())
+			var shared: int = 0
+			for t: int in range(0, idx.size(), 3):
+				var mid: Vector3 = (pos[idx[t]] + pos[idx[t + 1]] + pos[idx[t + 2]]) / 3.0
+				if mid.distance_to(Vector3(ball.x, ball.y, ball.z)) < FAR_M:
+					continue
+				var box: Rect2 = Rect2(uv[idx[t]], Vector2.ZERO).expand(uv[idx[t + 1]]).expand(uv[idx[t + 2]])
+				shared += 1 if inner.intersects(box) else 0
+			assert_eq(shared, 0, id + ": triangles of the body on the texture of an eye")
+		assert_eq(eyes, 0 if id in SLIT_EYES else 2, id + ": eyeballs")
+		root.free()

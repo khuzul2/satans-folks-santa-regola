@@ -57,7 +57,8 @@
     "stubble": 0.1,
     "brow": 0.5,
     "sockets": 1.0,
-    "age": 1.0
+    "age": 1.0,
+    "mouth_w": 0.9
   },
   "texture": {
     "patches": 0,
@@ -140,15 +141,21 @@
       "type": "veil",
       "key": "linen",
       "hem_z": 0.3,
+      "from_neck": true,
       "grow": [
         0.0,
         0.03,
-        0.035,
+        0.03,
         0.07,
         0.1,
         0.12
       ],
       "size": "xl"
+    },
+    {
+      "type": "jawtie",
+      "key": "linen",
+      "size": "m"
     },
     {
       "type": "rope",
@@ -180,5 +187,31 @@
     }
   ],
   "tri_budget": 3950,
-  "armature_scale": 1.03
+  "armature_scale": 1.03,
+  "freak": {
+    "cheek_m": 0.012,
+    "jaw": [
+      0.0,
+      0.0,
+      0.016
+    ],
+    "nose": [
+      0.0,
+      -0.01,
+      0.0,
+      0.0
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      34,
+      34
+    ],
+    "iris": "#8A9094",
+    "blind": "lr"
+  }
 }

@@ -30,21 +30,21 @@
     "max": [
       0.9233,
       1.9221,
-      0.2643
+      0.2476
     ],
     "min": [
       -1.4849,
       -0.0285,
-      -0.2214
+      -0.2409
     ],
     "size": [
       2.4082,
       1.9506,
-      0.4857
+      0.4885
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 299172,
+  "bytes": 296436,
   "caps": [
     {
       "cap_vertices": 11,
@@ -220,12 +220,20 @@
     "ratio": 0.1585,
     "source_triangles": 12566
   },
-  "extra_triangles": 1022,
+  "extra_triangles": 902,
   "extras": {
     "arm_scale": 1.1,
     "belly": {
       "push_m": 0.07,
       "z": 1.0
+    },
+    "face": {
+      "eye_z": 1.6698,
+      "measured": [
+        true,
+        false
+      ],
+      "nose_z": 1.6254
     },
     "hunch": {
       "head_fwd_m": 0.1,
@@ -234,20 +242,52 @@
       "upper_fwd_m": 0.06
     },
     "pieces": {
-      "0_cowl": 260,
+      "0_cowl": 160,
       "1_rope": 108,
       "2_flail": 174,
-      "pieces_total": 542
+      "pieces_total": 442
     },
     "shoulders": {
       "drop_m": 0.01,
       "width": 1.14
     },
-    "skirt_tris": 360
+    "skirt_tris": 132
   },
   "file": "assets/forged/characters/en_penitent/en_penitent.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
+    "face": {
+      "balls": [
+        [
+          0.034,
+          -0.1894,
+          1.6748,
+          0.013
+        ],
+        [
+          -0.0341,
+          -0.189,
+          1.6649,
+          0.0145
+        ]
+      ],
+      "eye_z": 1.6698,
+      "eyes": [
+        [
+          0.034,
+          -0.1953,
+          1.6748
+        ],
+        [
+          -0.0341,
+          -0.1955,
+          1.6649
+        ]
+      ],
+      "jaw_dx": -0.008,
+      "nose_x": -0.0043,
+      "nose_z": 1.6254
+    },
     "height": 0.262,
     "z_neck": 1.5602,
     "z_top": 1.8221
@@ -284,16 +324,16 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3894,
+  "triangles": 3774,
   "triangles_per_segment": {
     "hand_l": 215,
     "hand_r": 389,
-    "head": 629,
+    "head": 737,
     "lower_arm_l": 130,
     "lower_arm_r": 130,
     "lower_leg_l": 240,
     "lower_leg_r": 240,
-    "pelvis": 846,
+    "pelvis": 618,
     "torso": 523,
     "upper_arm_l": 147,
     "upper_arm_r": 147,

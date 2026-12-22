@@ -1,20 +1,21 @@
 {
-  "cloth_median_saturation": 0.123,
-  "cloth_median_value": 0.1533,
+  "cloth_median_saturation": 0.1222,
+  "cloth_median_value": 0.153,
   "files": [
     "en_villager_b_albedo.png",
     "en_villager_b_rough.png",
     "en_villager_b_normal.png"
   ],
-  "fill_ratio": 0.7798,
-  "filled_texels": 817661,
+  "fill_ratio": 0.7604,
+  "filled_texels": 797297,
   "head": "hood",
   "id": "en_villager_b",
   "mean_albedo_srgb": [
-    0.1927,
-    0.169,
-    0.1515
+    0.1981,
+    0.1736,
+    0.1556
   ],
+  "paint": {},
   "patches": 2,
   "seed": 18506,
   "size": 1024,
@@ -23,7 +24,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1114,
+  "skin_ratio": 0.1151,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_b.glb",
   "style": "tunic"
 }

@@ -311,5 +311,23 @@
     },
     "arm_scale": 1.18
   },
-  "armature_scale": 1.12
+  "armature_scale": 1.12,
+  "freak": {
+    "brow_m": 0.006,
+    "drop_m": [
+      0.0,
+      0.006
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.014
+    ],
+    "lid": [
+      14,
+      34
+    ],
+    "iris": "#8A8A40"
+  }
 }

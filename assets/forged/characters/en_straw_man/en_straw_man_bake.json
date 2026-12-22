@@ -1,19 +1,19 @@
 {
   "cloth_median_saturation": 0.2502,
-  "cloth_median_value": 0.2982,
+  "cloth_median_value": 0.2988,
   "files": [
     "en_straw_man_albedo.png",
     "en_straw_man_rough.png",
     "en_straw_man_normal.png"
   ],
-  "fill_ratio": 0.702,
-  "filled_texels": 736088,
+  "fill_ratio": 0.6865,
+  "filled_texels": 719830,
   "head": "hair",
   "id": "en_straw_man",
   "mean_albedo_srgb": [
-    0.4679,
-    0.3936,
-    0.2333
+    0.4736,
+    0.3982,
+    0.2355
   ],
   "paint": {},
   "patches": 4,
@@ -24,7 +24,7 @@
     0.2789,
     0.0782
   ],
-  "skin_ratio": 0.5045,
+  "skin_ratio": 0.5144,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_straw_man.glb",
   "style": "tunic"
 }
