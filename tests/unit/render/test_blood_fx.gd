@@ -267,7 +267,8 @@ func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void
 ## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
 func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
-	assert_true(code.contains("v_specular = spec;"), "fragment hands its SPECULAR to light()")
+	assert_true(code.contains("float light_spec = mix(spec, max(spec, wet_film_specular), film);") and code.contains("v_specular = light_spec;"),
+			"fragment hands light() its own specular, plus the rain film")
 	assert_true(code.contains("v_specular * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
 	assert_false(code.contains("SPECULAR_AMOUNT * 0.5") or code.contains("LIGHT_IS_DIRECTIONAL ?"), "no per-light-type factor")
 

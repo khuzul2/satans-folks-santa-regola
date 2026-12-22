@@ -62,7 +62,7 @@ varying vec3 v_tint;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying vec3 v_world_n;
-varying float v_specular;   // the SPECULAR this fragment wrote: light() cannot read it
+varying float v_specular;   // this fragment's specular for the direct lights: light() cannot read SPECULAR
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -155,7 +155,8 @@ void fragment() {
 	albedo *= mix(1.0, wet_albedo, wet);
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov);
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
-	spec = mix(spec, max(spec, wet_film_specular), film);
+	// the film shines under direct lights only: put in SPECULAR too it mirrors the day sky and turns figures grey
+	float light_spec = mix(spec, max(spec, wet_film_specular), film);
 
 	// crevice ink: AO map, up close only (woodcut)
 	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
@@ -167,7 +168,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	v_specular = spec;
+	v_specular = light_spec;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
