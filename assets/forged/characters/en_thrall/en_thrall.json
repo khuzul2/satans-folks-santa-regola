@@ -30,21 +30,21 @@
     "max": [
       0.8999,
       1.8318,
-      0.1792
+      0.1934
     ],
     "min": [
       -0.8999,
       -0.0285,
-      -0.3181
+      -0.3085
     ],
     "size": [
       1.7998,
       1.8603,
-      0.4973
+      0.5019
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 298356,
+  "bytes": 299700,
   "caps": [
     {
       "cap_vertices": 10,
@@ -220,7 +220,7 @@
     "ratio": 0.1703,
     "source_triangles": 12566
   },
-  "extra_triangles": 884,
+  "extra_triangles": 892,
   "extras": {
     "face": {
       "eye_z": 1.6823,
@@ -240,13 +240,14 @@
       "0_bandages": 64,
       "1_tufts": 48,
       "2_collar": 84,
-      "pieces_total": 196
+      "3_hair": 144,
+      "pieces_total": 340
     },
     "shoulders": {
       "drop_m": 0.04,
       "width": 0.96
     },
-    "skirt_tris": 360
+    "skirt_tris": 224
   },
   "file": "assets/forged/characters/en_thrall/en_thrall.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
@@ -319,16 +320,16 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3888,
+  "triangles": 3896,
   "triangles_per_segment": {
     "hand_l": 222,
     "hand_r": 222,
-    "head": 692,
+    "head": 836,
     "lower_arm_l": 197,
     "lower_arm_r": 197,
     "lower_leg_l": 256,
     "lower_leg_r": 256,
-    "pelvis": 776,
+    "pelvis": 640,
     "torso": 560,
     "upper_arm_l": 134,
     "upper_arm_r": 134,

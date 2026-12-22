@@ -29,22 +29,22 @@
   "bounds": {
     "max": [
       0.8211,
-      1.7797,
+      1.7958,
       0.1653
     ],
     "min": [
       -0.8211,
       -0.0218,
-      -0.2494
+      -0.2773
     ],
     "size": [
       1.6422,
-      1.8015,
-      0.4147
+      1.8176,
+      0.4426
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 294824,
+  "bytes": 301684,
   "caps": [
     {
       "cap_vertices": 10,
@@ -220,7 +220,7 @@
     "ratio": 0.1596,
     "source_triangles": 12812
   },
-  "extra_triangles": 772,
+  "extra_triangles": 860,
   "extras": {
     "face": {
       "eye_z": 1.6506,
@@ -231,13 +231,14 @@
       "nose_z": 1.6116
     },
     "pieces": {
-      "0_collar": 84,
-      "pieces_total": 84
+      "0_coif": 224,
+      "1_collar": 84,
+      "pieces_total": 308
     },
-    "skirt_tris": 360
+    "skirt_tris": 224
   },
   "file": "assets/forged/characters/en_villager_f_b/en_villager_f_b.glb",
-  "garments": "style kirtle: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head coif) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
+  "garments": "style kirtle: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
     "face": {
       "balls": [
@@ -271,9 +272,9 @@
       "nose_x": 0.0,
       "nose_z": 1.6116
     },
-    "height": 0.2624,
+    "height": 0.2605,
     "z_neck": 1.5172,
-    "z_top": 1.7797
+    "z_top": 1.7778
   },
   "id": "en_villager_f_b",
   "kind": "library_derived",
@@ -307,16 +308,16 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-female-full-body_rigged",
-  "triangles": 3844,
+  "triangles": 3932,
   "triangles_per_segment": {
     "hand_l": 197,
     "hand_r": 194,
-    "head": 662,
+    "head": 886,
     "lower_arm_l": 133,
     "lower_arm_r": 136,
     "lower_leg_l": 308,
     "lower_leg_r": 308,
-    "pelvis": 823,
+    "pelvis": 687,
     "torso": 532,
     "upper_arm_l": 117,
     "upper_arm_r": 119,

@@ -1,6 +1,6 @@
 {
-  "cloth_median_saturation": 0.1733,
-  "cloth_median_value": 0.2094,
+  "cloth_median_saturation": 0.1845,
+  "cloth_median_value": 0.211,
   "files": [
     "en_elite_struck_albedo.png",
     "en_elite_struck_rough.png",
@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_elite_struck",
   "mean_albedo_srgb": [
-    0.3518,
-    0.3723,
-    0.298
+    0.3036,
+    0.3089,
+    0.2647
   ],
   "paint": {
     "mottle": 3,
@@ -23,11 +23,11 @@
   "seed": 30861,
   "size": 1024,
   "skin_colour_linear": [
-    0.1714,
-    0.2159,
-    0.117
+    0.1119,
+    0.1274,
+    0.0931
   ],
-  "skin_ratio": 0.6168,
+  "skin_ratio": 0.6205,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_elite_struck.glb",
   "style": "tunic"
 }

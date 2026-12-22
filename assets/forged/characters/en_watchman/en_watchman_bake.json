@@ -1,19 +1,19 @@
 {
-  "cloth_median_saturation": 0.0769,
-  "cloth_median_value": 0.1563,
+  "cloth_median_saturation": 0.1304,
+  "cloth_median_value": 0.1503,
   "files": [
     "en_watchman_albedo.png",
     "en_watchman_rough.png",
     "en_watchman_normal.png"
   ],
-  "fill_ratio": 0.7567,
-  "filled_texels": 793503,
-  "head": "hood",
+  "fill_ratio": 0.7084,
+  "filled_texels": 742838,
+  "head": "hair",
   "id": "en_watchman",
   "mean_albedo_srgb": [
-    0.2133,
-    0.1778,
-    0.1543
+    0.2251,
+    0.1822,
+    0.154
   ],
   "paint": {},
   "patches": 2,
@@ -24,7 +24,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1341,
+  "skin_ratio": 0.2101,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_watchman.glb",
   "style": "gambeson"
 }
