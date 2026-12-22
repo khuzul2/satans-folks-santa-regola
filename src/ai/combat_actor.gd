@@ -289,7 +289,6 @@ func _build_animator() -> void:
 	if archetype.unarmed_attack != null:
 		wanted.append(archetype.unarmed_attack.clip)
 	animator = ActorAnimator.new(self, root, library, wanted, archetype.clip_library)
-	animator.tree.mixer_applied.connect(_on_pose_applied)      # P3-Q: the pose of this frame is checked against the camera before it is drawn
 	var loco: Array[StringName] = []
 	for logical: StringName in LOCOMOTION_LOGICAL:
 		if archetype.clips.has(logical):
@@ -648,6 +647,7 @@ func _integrate(delta: float) -> void:
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
 	horizontal = horizontal.limit_length(archetype.max_speed_mps)
+	horizontal = _stop_short(horizontal, delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():
@@ -663,6 +663,23 @@ func _integrate(delta: float) -> void:
 		_last_floor = global_position
 
 
+## `horizontal` without the part that would carry this body inside its standoff from the player: a lunge or a crowd ends there, it does not go in
+## and get shoved out again. During a blow it also stays as far out as the camera clearance has held it.
+func _stop_short(horizontal: Vector3, delta: float) -> Vector3:
+	var p: Player = target() as Player
+	if p == null:
+		return horizontal
+	var away: Vector3 = global_position - p.global_position
+	away.y = 0.0
+	var d: float = away.length()
+	if d < 0.001 or delta <= 0.0:
+		return horizontal
+	var keep: float = _keep_m(p)
+	var inward: float = horizontal.dot(-away / d)
+	var room: float = maxf(d - keep, 0.0) / delta
+	return horizontal + away / d * (inward - room) if inward > room else horizontal
+
+
 var _reach_bones: PackedInt32Array = PackedInt32Array()      # P3-Q: joints that carry mesh, and the box of it round each (BodyReach)
 var _reach_boxes: Array[AABB] = []
 var _reach_measured: bool = false
@@ -671,7 +688,9 @@ var _held_off_m: float = 0.0
 var _held_age_s: float = 0.0
 const HELD_MEMORY_S: float = 0.5           # held out this recently: the blow may still start and land from where it is held
 const MIN_GAP_FLAT: float = 0.4
-const STANDOFF_PUSH_MPS: float = 40.0      # how fast a body too near the player is put back out (no jump: a lunge ends against it)
+const STANDOFF_PUSH_MPS: float = 2.5       # how fast a body too near the player steps back out: a step, never a jump
+const STANDOFF_PUSH_ACCEL_MPS2: float = 30.0
+var _push_mps: float = 0.0
 const STANDOFF_LIMB_REACH_M: float = 2.6   # the joints are looked at while the centre is within the standoff plus this (the longest arm)
 
 
@@ -714,6 +733,65 @@ func engage_range_m(atk: AttackDef) -> float:
 	return maxf(own, _held_off_m + archetype.held_reach_slack_m) if _held_off_m > 0.0 else own
 
 
+const SWING_SAMPLES: int = 24              # poses of an attack clip looked at for the room it needs
+const SWING_STEP_M: float = 0.05
+static var _swing_rooms: Dictionary[String, float] = {}     # body mesh / clip / eye height -> metres between the centres
+
+
+## How far from the player this body stands from the start of a blow, so that no pose of the attack clip brings its mesh within `camera_clear_m`
+## of the camera: it steps out while it winds up, instead of being thrown back when the arm arrives. Measured once per body, clip and eye height.
+func swing_room_m(clip: StringName, eye_h: float) -> float:
+	var anim: Animation = animator.animation_of(clip) if animator != null else null
+	if anim == null or skeleton == null:
+		return archetype.standoff_m
+	if not _reach_measured:
+		_measure_reach()
+	var meshes: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
+	var first: MeshInstance3D = meshes[0] as MeshInstance3D if not meshes.is_empty() else null
+	var worn: int = first.mesh.get_rid().get_id() if first != null and first.mesh != null else 0
+	var key: String = "%s/%d/%s/%.1f" % [archetype.id, worn, clip, eye_h]
+	if _swing_rooms.has(key):
+		return _swing_rooms[key]
+	var bones: int = skeleton.get_bone_count()
+	var saved: Array[Transform3D] = []
+	for b: int in range(bones):
+		saved.append(skeleton.get_bone_pose(b))
+	var tracks: Dictionary[int, int] = {}          # track -> bone
+	for i: int in range(anim.get_track_count()):
+		var bone: int = skeleton.find_bone(StringName(anim.track_get_path(i).get_concatenated_subnames()))
+		if bone >= 0 and anim.track_get_key_count(i) > 0:
+			tracks[i] = bone
+	var to_body: Transform3D = global_transform.affine_inverse() * skeleton.global_transform
+	var room: float = archetype.standoff_m
+	skeleton.reset_bone_poses()            # a bone the clip does not move stands at rest, not wherever the body happens to be
+	for k: int in range(SWING_SAMPLES):
+		var at: float = anim.length * float(k) / float(SWING_SAMPLES - 1)
+		for i: int in tracks:
+			match anim.track_get_type(i):
+				Animation.TYPE_ROTATION_3D:
+					skeleton.set_bone_pose_rotation(tracks[i], anim.rotation_track_interpolate(i, at))
+				Animation.TYPE_POSITION_3D:
+					skeleton.set_bone_pose_position(tracks[i], anim.position_track_interpolate(i, at))
+		for r: int in range(_reach_bones.size()):
+			var inv: Transform3D = (to_body * skeleton.get_bone_global_pose(_reach_bones[r])).affine_inverse()
+			while room < archetype.standoff_m + STANDOFF_LIMB_REACH_M \
+					and BodyReach.distance_to_box(inv * Vector3(0.0, eye_h, -room), _reach_boxes[r]) < archetype.camera_clear_m:
+				room += SWING_STEP_M
+	for b: int in range(bones):
+		skeleton.set_bone_pose(b, saved[b])
+	_swing_rooms[key] = room
+	return room
+
+
+## The distance to keep from the player now: the standoff, or from the start of a blow the room that blow needs (and what the camera clearance
+## has held this body at, so that it does not come back in mid-swing).
+func _keep_m(p: Player) -> float:
+	if brain == null or brain.attack == null or p.camera == null or (brain.state != Brain.S.WINDUP and brain.state != Brain.S.ACTIVE):
+		return archetype.standoff_m
+	var room: float = swing_room_m(brain.attack.clip, snappedf(p.camera.global_position.y - global_position.y, 0.1))
+	return maxf(room, _held_off_m)
+
+
 ## In a blow (the arms are thrown at the player): only then is the mesh held off the camera. Walking in, or standing, the body comes as near as the
 ## standoff and no nearer, so a short blade still reaches it.
 func _swinging() -> bool:
@@ -724,16 +802,9 @@ func _swinging() -> bool:
 	return brain.state == Brain.S.WINDUP and brain.state_time >= brain.plan.windup * archetype.clear_from_windup      # the arm is up and aimed only late in the wind-up
 
 
-func _on_pose_applied() -> void:
-	if not is_physics_processing():      # a frozen actor (a test dummy, a body on hold) is not moved by the pose hook either
-		return
-	_keep_standoff(get_process_delta_time())
-
-
-## P3-Q: the body never fills the camera. Two rules, both answered by carrying it back out along the line between the player and it, at
-## STANDOFF_PUSH_MPS, stopping at walls (a lunge ends against them, nothing teleports): the centres stay `standoff_m` apart, and no part of
-## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What moves toward the player is cancelled.
-## Runs after every physics move and after every pose the animation applies, so a swing is cleared in the frame it is drawn.
+## P3-Q: the body never fills the camera. The centres stay `standoff_m` apart (its own movement ends there: see `_stop_short`), and no part of
+## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What is left over (an arm thrown
+## forward, a body put down too near) is answered by stepping back at STANDOFF_PUSH_MPS, stopping at walls: nothing is shoved or teleports.
 func _keep_standoff(delta: float) -> void:
 	if body != Body.LIVE:
 		return
@@ -746,18 +817,24 @@ func _keep_standoff(delta: float) -> void:
 	var away: Vector3 = global_position - p.global_position
 	away.y = 0.0
 	var d: float = away.length()
-	var need: float = archetype.standoff_m - d
+	var keep: float = _keep_m(p)
+	if keep > archetype.standoff_m:
+		_held_off_m = maxf(_held_off_m, keep)          # its blow starts and lands from there
+		_held_age_s = 0.0
+	var need: float = keep - d
 	if skeleton != null and _swinging() and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
 		need = maxf(need, short / maxf(_gap_flat, MIN_GAP_FLAT))      # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
+		_push_mps = 0.0
 		return
+	_push_mps = move_toward(_push_mps, STANDOFF_PUSH_MPS, STANDOFF_PUSH_ACCEL_MPS2 * delta)
 	var dir: Vector3 = away / d if d > 0.001 else -p.global_transform.basis.z
 	var inward: float = Vector3(velocity.x, 0.0, velocity.z).dot(-dir)
 	if inward > 0.0:
 		velocity.x += dir.x * inward
 		velocity.z += dir.z * inward
-	move_and_collide(dir * minf(need, STANDOFF_PUSH_MPS * delta))
+	move_and_collide(dir * minf(need, _push_mps * delta))
 	_held_off_m = distance_to_target()
 	_held_age_s = 0.0
 
@@ -1366,6 +1443,9 @@ func _start_ragdoll(info: HitInfo) -> void:
 	var push: Vector3 = Vector3.UP
 	if info != null and info.direction.length() > 0.01:
 		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
+	elif target() != null:                         # no blow (fire, bleeding): it goes over backwards, not onto the player
+		var off: Vector3 = global_position - target().global_position
+		push = Vector3(off.x, 0.0, off.z).normalized() * 4.0 + Vector3.UP * 1.5
 	var fade: float = ActorAnimator.rules().fade_ragdoll_s
 	if animator != null and fade > 0.0:
 		ragdoll.start(skeleton, push, "spine_03", fade, animator.stop)       # the animation runs on while the bodies take over

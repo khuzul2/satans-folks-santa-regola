@@ -1,0 +1,114 @@
+extends AiTestBase
+## P3-W: the standoff. A villager that stands still (a dummy's brain on its body, physics on) is not carried by the player's lunge or walk,
+## the player does not walk through a live enemy, nobody lunges into the player, and a body put down too near steps out: never faster than a
+## plausible step.
+
+const STEP_MPS: float = 2.5
+const MAX_STEP_M: float = STEP_MPS / 60.0 + 0.002
+const STILL_M: float = 0.02
+const CONTACT_M: float = 0.6                 # player capsule 0.3 + actor capsule 0.32, less a little
+
+var _v: CombatActor
+var _moved: float = 0.0
+var _step: float = 0.0
+var _gap: float = 0.0
+var _hits: Array[int] = [0]
+
+
+func _setup(dist: float) -> void:
+	await make_world(7)
+	player.combat.equip_slot(0)                     # the knife
+	await frames(30)
+	_v = spawn(&"en_villager", Vector3(0.0, 0.05, -dist))
+	_v.health = 9999.0
+	_v.brain = DummyBrain.new()                     # still: whatever moves it now is not its own walking
+	_v.brain.setup(_v)
+	_hits = [0]
+	var hits: Array[int] = _hits
+	player.hit_landed.connect(func(_i: HitInfo, _r: HitResult, _p: Vector3) -> void: hits[0] += 1)
+
+
+func _gap_now() -> float:
+	var d: Vector3 = _v.global_position - player.global_position
+	d.y = 0.0
+	return d.length()
+
+
+## `script` gives the command of each frame; what the villager did is left in _moved, _step (longest in one frame) and _gap (nearest).
+func _run(count: int, script: Callable) -> void:
+	var start: Vector3 = _v.global_position
+	var last: Vector3 = start
+	_step = 0.0
+	_gap = _gap_now()
+	for f: int in range(count):
+		var cmd: PlayerCommand = script.call(f)
+		player.feed(cmd)
+		await frames(1)
+		_step = maxf(_step, Vector2(_v.global_position.x - last.x, _v.global_position.z - last.z).length())
+		last = _v.global_position
+		_gap = minf(_gap, _gap_now())
+	_moved = Vector2(last.x - start.x, last.z - start.z).length()
+
+
+func _heavy(f: int) -> PlayerCommand:
+	var held: Array[StringName] = []
+	var pressed: Array[StringName] = []
+	if f < 45:
+		held.append(InputActions.ATTACK)
+	if f == 0:
+		pressed.append(InputActions.ATTACK)
+	return PlayerCommand.make(Vector2.ZERO, held, pressed)
+
+
+func _walk(_f: int) -> PlayerCommand:
+	return PlayerCommand.make(Vector2(0.0, 1.0))
+
+
+func _idle(_f: int) -> PlayerCommand:
+	return PlayerCommand.make()
+
+
+func test_a_lunge_does_not_carry_a_still_villager() -> void:
+	for spec: Vector2 in [Vector2(1.0, 0.0), Vector2(0.8, 0.0), Vector2(1.4, 0.0), Vector2(1.0, 25.0), Vector2(0.9, 15.0), Vector2(1.6, 60.0)]:
+		await _setup(spec.x)
+		var p0: Vector3 = player.global_position
+		player.set_look(deg_to_rad(spec.y), -0.3)
+		await _run(150, _heavy)
+		print("[STAND] heavy dist %.2f yaw %.0f: villager moved %.3f m, step %.3f, gap %.3f, player moved %.3f, hits %d" % [spec.x, spec.y, _moved, _step, _gap, player.global_position.distance_to(p0), _hits[0]])
+		assert_true(_moved < STILL_M, "heavy at %.2f m, %.0f deg: the villager was carried %.3f m" % [spec.x, spec.y, _moved])
+		assert_true(_step <= MAX_STEP_M, "heavy at %.2f m: a step of %.3f m in one frame" % [spec.x, _step])
+		assert_true(_gap >= minf(CONTACT_M, spec.x), "heavy at %.2f m: the centres came to %.3f m" % [spec.x, _gap])
+
+
+func test_the_player_does_not_walk_through_a_live_villager() -> void:
+	await _setup(1.5)
+	await _run(150, _walk)
+	print("[STAND] walk into: villager moved %.3f m, step %.3f, gap %.3f, player z %.3f" % [_moved, _step, _gap, player.global_position.z])
+	assert_true(_moved < STILL_M, "the villager was pushed %.3f m" % _moved)
+	assert_true(_gap >= CONTACT_M, "the player went in to %.3f m" % _gap)
+	assert_true(player.global_position.z > _v.global_position.z, "the player is still on his side of the villager")
+
+
+func test_a_lunging_body_ends_at_its_standoff() -> void:
+	await _setup(2.5)
+	var p0: Vector3 = player.global_position
+	_v.lunge(player.global_position - _v.global_position, 8.0)
+	_gap = _gap_now()
+	for f: int in range(60):
+		_v.lunge(player.global_position - _v.global_position, 8.0)
+		await frames(1)
+		_gap = minf(_gap, _gap_now())
+	print("[STAND] lunge at the player: gap %.3f, player moved %.3f" % [_gap, player.global_position.distance_to(p0)])
+	assert_true(_gap >= _v.archetype.standoff_m - 0.01, "the lunge carried it to %.3f m" % _gap)
+	assert_true(player.global_position.distance_to(p0) < STILL_M, "the lunge shoved the player")
+
+
+func test_a_body_put_down_too_near_steps_out() -> void:
+	await _setup(1.5)
+	var p0: Vector3 = player.global_position
+	_v.global_position = Vector3(0.0, _v.global_position.y, -0.45)
+	await _run(60, _idle)
+	print("[STAND] too near: moved %.3f m, step %.3f, gap now %.3f, player moved %.3f" % [_moved, _step, _gap_now(), player.global_position.distance_to(p0)])
+	assert_true(player.global_position.distance_to(p0) < STILL_M, "the player was thrown %.3f m" % player.global_position.distance_to(p0))
+	assert_true(_step <= MAX_STEP_M, "a step of %.3f m in one frame" % _step)
+	assert_true(_gap_now() >= _v.archetype.standoff_m - 0.02, "still %.3f m from the player" % _gap_now())
