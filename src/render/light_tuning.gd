@@ -36,6 +36,15 @@ extends Resource
 @export var fog_match_gain: float = 0.77              # < 1: the ridges sit a little darker than the sky behind them
 @export var fog_match_sky_affect: float = 0.85       # inside the window the sky also takes the fog, so the ridges melt into it
 @export var fog_aerial_perspective: float = 0.0
+# Fog weather only (scaled by the weather cross-fade, off under a combat mist). At dawn the unlit volumetric fog
+# blackened the sky more than what stood before it, so far roofs and trees showed pale against it.
+@export var fog_weather_dawn_hour_in: float = 4.0     # fog weather's dawn starts here: until then it keeps the night's air and halos
+@export var fog_weather_dawn_ramp_h: float = 1.0      # hours to come in fully; it goes out with the dawn window (fog_match_hour_out)
+@export var fog_predawn_light_mul: float = 0.25       # from the clear dawn's start the depth fog is dimmed to this, until fog dawn takes over
+@export var fog_dawn_match_power: float = 2.0         # the pale sky colour comes in after the thinning (the fog dawn weight to this power)
+@export var fog_dawn_sky_lead: float = 2.0            # the sky is bare this many times sooner than the air thins
+@export var fog_dawn_volumetric_sky: float = 0.25     # at dawn the volumetric fog covers the sky only this much
+@export var fog_dawn_volumetric_mul: float = 0.08     # and it is this much thinner: the depth fog carries the thickness
 @export var ssao_radius: float = 1.5
 @export var ssao_intensity: float = 2.0
 @export var ssil_radius: float = 4.0
