@@ -10,7 +10,7 @@ const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
 const FRAMES: int = 150
 const EVERY: int = 2
-const PENDING_SWINGS: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
+const PENDING_SWINGS: Array[String] = []
 const MODES: Array[String] = ["carried", "light", "heavy", "chain"]
 
 var _root: Node
