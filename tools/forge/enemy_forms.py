@@ -25,6 +25,7 @@ from mathutils import Matrix, Vector
 
 import face_forms as ff
 import garment_kit as gk
+import hair_forms as hf
 from ambush_forms import gk_hex
 
 PANEL_U0, PANEL_U1 = 0.785, 0.995
@@ -472,6 +473,9 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "eyehood":
             ff.eyehood(P, it, col, zn, head_top)
             size = it.get("size", "xl")
+        elif typ in ("hair", "beard", "coif", "caped_hood"):
+            getattr(hf, typ)(P, it, col, zn, head_top)
+            size = it.get("size", "l")
         elif typ == "collar":
             ff.collar(P, it, col, zn)
             size = it.get("size", "m")
@@ -528,7 +532,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
     return out
 
 
-DEFAULT_SIZE = {"cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
+DEFAULT_SIZE = {"hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
                 "growths": "s", "tufts": "l", "beam": "s", "cross": "m", "whip": "s", "bow": "s", "quiver": "s", "club": "s", "axe": "s",
                 "torch": "s", "tusks": "s", "spines": "s", "fingers": "s", "strips": "l", "headwrap": "m", "hooks": "s", "rope": "s", "hat": "m", "shield": "m", "flail": "s", "yoke": "m", "tabard": "l", "blades": "m"}
 
@@ -884,6 +888,14 @@ def _headwrap(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_
                 ring.append(Vector((cx + (max(ax, 0.06) + g) * math.cos(th), cy + (max(ay, 0.07) + g) * math.sin(th), zz + tilt * math.sin(th + j))))
             rings.append(ring)
         kit.loft(rings, 1, col, 0.55, "panel", weights=None, wrap=True)
+    if it.get("cap", False):                               # the crown is wound shut
+        rings = []
+        for k, (z, g) in enumerate([(head_top + 0.012, 0.0), (head_top + 0.002, 0.020), (head_top - 0.030, 0.026), (head_top - 0.055, 0.028),
+                                    (head_top - 0.080, 0.024)]):
+            cx, cy, ax, ay = kit.section(min(z, head_top - 0.012), band=0.014, xmax=0.2)
+            rings.append([Vector((cx + (0.002 if k == 0 else ax + g) * math.cos(2 * math.pi * i / n), cy + (0.002 if k == 0 else ay + g) * math.sin(2 * math.pi * i / n),
+                                  z + 0.004 * math.sin(2.3 * i + sd) * min(1, k) + (0.010 * math.cos(2 * math.pi * i / n) if k == 4 else 0.0))) for i in range(n)])
+        kit.loft(rings, 1, col, 0.45, "panel", weights=None, wrap=True)
 
 
 def _hooks(P: Pieces, it: dict, col: tuple) -> None:

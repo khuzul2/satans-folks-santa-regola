@@ -39,7 +39,7 @@ def save(cid: str, rec: dict) -> None:
     print("wrote", cid)
 
 
-from enemy_specs import COLLARS, FACES, MATERIALS, SPECS  # noqa: E402  (the per-creature overrides live in their own file)
+from enemy_specs import COLLARS, DRESS, FACES, MATERIALS, SPECS  # noqa: E402  (the per-creature overrides live in their own file)
 
 
 def patch_materials() -> None:
@@ -75,6 +75,9 @@ def main() -> None:
         rec["face"] = {**base, **f.get("face", {})}
         if cid in COLLARS:
             rec["pieces"] = [p for p in rec.get("pieces") or [] if p["type"] != "collar"] + [{"type": "collar", "key": COLLARS[cid], "size": "m"}]
+        rec.pop("dress", None)
+        if cid in DRESS:
+            rec["dress"] = copy.deepcopy(DRESS[cid])
         save(cid, rec)
 
 

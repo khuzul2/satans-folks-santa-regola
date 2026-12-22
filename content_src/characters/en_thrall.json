@@ -175,5 +175,29 @@
     "iris": "#8A9094",
     "iris_k": 0.3,
     "pupil": 0.3
+  },
+  "dress": {
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "skirt_cols": 28,
+      "skirt_rings": 4
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "bald_m": 0.055,
+        "side_m": -0.13,
+        "back_m": -0.17,
+        "temple_m": 0.01,
+        "volume_m": 0.007,
+        "rag_m": 0.04,
+        "clumps": 9,
+        "rows": 4
+      }
+    ]
   }
 }

@@ -117,3 +117,14 @@ Same forge command as above. `mood_timber` on `tower_cap` is the low roof behind
 - **Church tower** `tower_cap` replaces `mk/roof-tower-round-tiles`; its origin is the top of the belfry walls (by + 3.06), so the dormer on the old roof and its lamp go. Three storeys instead of four under the belfry. `tower_buttress` (7.4 m) stands against the corners,
   back at the wall, leaning out to Godot +Z; keep the tower door, the nave side and the VIS-6 lantern post free. The tower must still read at night: the lit belfry stays.
 - **Cave roots** `cave_roots`: 5 m wide, 2.9 m long, origin at the middle of the upper lip. For the Plague Cave when it is built, and for any overhang on the cave path until then. No collision.
+
+## Models ready to wire (third delivery, MOOD-11): wait for the go-ahead
+
+Alessandro sees the before/after pictures first. Do not forge these into the game before he has said yes.
+
+- New `tools/forge/hair_forms.py`: hair and beards in clumps, coif, hood with shoulder cape. `enemy_specs.DRESS` holds what each of the 20 people gets; `make_enemy_recipes.py`
+  writes it as the `dress` block of the recipe, and forge and bake lay it over the recipe. Faces (`freak`, `gaze`) are unchanged.
+- Texture settings `coarse` (homespun) and `grime` (dirt in the skin); tunic setting `hang` (the skirt falls straight instead of turning in under the hips).
+- The struck are grey with a breath of green, the bandage of `en_struck_c` is closed on top and off the face.
+- Then: `python tools/forge/build_enemies.py <the 20 ids in DRESS>`, import, `skin_materials.py`, import. All stay under 4,000 triangles.
+- Check in the game: cut-off heads with hair and hoods, long hair and capes in the walk and the fall, and a held lantern on the pale coif and wimple.

@@ -99,5 +99,59 @@
       30
     ],
     "iris": "#6B6448"
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "head": {
+      "type": "hair"
+    },
+    "drop": [
+      "collar"
+    ],
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "hang": true,
+      "skirt_cols": 28,
+      "skirt_rings": 4,
+      "skirt_folds": 7,
+      "skirt_flare_m": 0.05,
+      "hem_z": 0.55
+    },
+    "colours": {
+      "tunic": "#4E4536",
+      "sleeve": "#4A4133",
+      "hood": "#3A3228",
+      "hose": "#2E2A24"
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "side_m": -0.05,
+        "back_m": -0.1,
+        "locks": [
+          [
+            -62,
+            0.03,
+            0.1,
+            0.007
+          ],
+          [
+            130,
+            0.0,
+            0.12,
+            0.008
+          ]
+        ]
+      },
+      {
+        "type": "caped_hood",
+        "key": "hood",
+        "down": true
+      }
+    ]
   }
 }

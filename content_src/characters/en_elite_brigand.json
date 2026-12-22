@@ -155,5 +155,11 @@
     "iris": "#8A8F92",
     "iris_k": 0.36,
     "out": 0.9
+  },
+  "dress": {
+    "texture": {
+      "coarse": 0.6,
+      "grime": 0.7
+    }
   }
 }

@@ -26,6 +26,7 @@ import forge_common as fc  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import ambush_paint as ap  # noqa: E402
 import face_forms as ff  # noqa: E402
+import hair_forms as hf  # noqa: E402
 
 SIZE = 1024
 DILATE = 6
@@ -141,6 +142,7 @@ def gauss(d2: np.ndarray, s: float) -> np.ndarray:
 
 def main() -> None:
     rec = fc.load_json(Path(fc.recipe_args()[0]) if Path(fc.recipe_args()[0]).is_absolute() else fc.ROOT / fc.recipe_args()[0])
+    rec = hf.dressed(rec)
     cid = rec["id"]
     out = fc.ROOT / "assets" / "forged" / "characters" / cid
     meta = fc.load_json(out / (cid + ".json"))
@@ -256,7 +258,7 @@ def main() -> None:
     lane_mask = {k: strip & (U >= a) & (U < b) for k, (a, b) in LANES.items()}
     leather = (lane_mask["belt"] | shoe)
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
-    hair_m &= head
+    hair_m &= head | (lane_mask["panel"] & (SEG == 1))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
 
     # ---- noise fields
@@ -271,6 +273,12 @@ def main() -> None:
 
     # ---- cloth
     k = 1.0 + 0.30 * blot + 0.20 * wool + 0.10 * (mid - 0.5)
+    coarse, grime = float(tex.get("coarse", 0.0)), float(tex.get("grime", 0.0))       # MOOD-11: undyed homespun, dirt in the skin
+    rng2 = np.random.default_rng(seed + 77)
+    slub = value_noise(rng2, SIZE, 180, 26) - 0.5             # thick and thin places in the yarn, both ways
+    slub = slub + value_noise(rng2, SIZE, 26, 180) - 0.5
+    heather = fbm(rng2, SIZE, 70, 2) - 0.5
+    k += coarse * (0.24 * slub + 0.55 * heather + 0.25 * wool)
     stain = np.clip((fbm(rng, SIZE, 5, 4) - 0.56) * 5.0, 0.0, 1.0)
     k *= 1.0 - 0.32 * float(tex.get("stains", 0.5)) * stain
     # dirt rising from the feet and hem; sweat and soot
@@ -394,6 +402,11 @@ def main() -> None:
     skin_rgb = skin_rgb + flush[..., None] * np.array([0.04, 0.003, -0.006]) * 1.2
     skin_rgb = skin_rgb * (1.0 - 0.34 * np.clip((fbm(rng, SIZE, 8) - 0.56) * 5.0, 0.0, 1.0))[..., None]   # ingrained dirt
     skin_rgb = skin_rgb * (1.0 - 0.5 * np.clip(dirt, 0, 1))[..., None] + mud * (0.5 * np.clip(dirt, 0, 1))[..., None]
+    if grime > 0.0:                                           # soot and earth rubbed into the skin: smears, and dark in every fold
+        smear = smoothstep(0.44, 0.66, fbm(rng2, SIZE, 9, 4)) * (0.6 + 0.8 * rng2.random((SIZE, SIZE)))
+        folds = (gauss((np.abs(X) - 0.030) ** 2 + (Z - lm["nose_z"]) ** 2, 0.012) + gauss((Z - lm["nose_z"] + 0.075) ** 2, 0.020)) * head
+        g_ = np.clip(grime * (0.20 + 0.75 * smear + 0.55 * folds), 0.0, 0.85)[..., None]
+        skin_rgb = skin_rgb * (1.0 - g_) + mud * 1.15 * g_
     # the head: sockets, brows, stubble, mouth, nostrils (painted from the 3D position: front-facing head texels)
     fh = (head & (NY < -0.15) & (Y < -0.02))
     eye_u = 0.575
@@ -532,7 +545,7 @@ def main() -> None:
     # ---- normal map: fibre, quilt grooves, wrap ridges, stitches, pores (tangent space, +Y up)
     fine_s = 0.25 * (fine + np.roll(fine, 1, 0) + np.roll(fine, 1, 1) + np.roll(fine, (1, 1), (0, 1)))
     height = (0.55 * mid + 0.25 * fine_s + 0.35 * (streak_v - 0.5)) * (1.0 - skin_w) + (0.2 * fine_s + 0.8 * mid) * skin_w
-    height = np.where(ball_m, 0.0, height)
+    height = np.where(ball_m, 0.0, height) + (1.0 - skin_w) * (coarse * 0.55 * slub * ~hair_m + 0.9 * (strands - 0.5) * hair_m)
     height = height + extra_h * 0.06 + 0.9 * height_q * 0.05 * 10.0 + 0.5 * height_w * 0.2 - 0.12 * patch_edge - 0.25 * crack * leather
     gy, gx = np.gradient(height)
     nrm = np.stack([-gx * 3.0, gy * 3.0, np.ones_like(gx)], axis=2)

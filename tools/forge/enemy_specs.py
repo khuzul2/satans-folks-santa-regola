@@ -405,3 +405,57 @@ FACES = {
 
 # a rolled neckline in the named cloth for everyone whose neck is bare (face_forms.collar)
 COLLARS = {"en_villager": "shirt", "en_villager_c": "shirt", "en_villager_f_b": "shirt", "en_thrall": "shirt", "en_struck": "tunic", "en_struck_b": "tunic", "en_revived_c": "shirt"}
+
+# MOOD-11: hair in clumps, coifs, hoods with a shoulder cape, undyed homespun and dirt in the skin. Laid over the recipe when it is forged and
+# baked (hair_forms.dressed). Good, even wool is for the watch and the well-fed; everybody else wears the sheep's own colour.
+_POOR = {"coarse": 1.0, "grime": 0.9}
+_ASHEN = {"mottle": {"colours": ["#4C5648", "#717667", "#3E4442"], "amount": 0.6, "scale": 6}}      # the struck: grey with a breath of green
+_HANG = {"hang": True, "skirt_cols": 28, "skirt_rings": 4, "skirt_folds": 7, "skirt_flare_m": 0.05}
+
+
+def _hair(**k: object) -> dict:
+    return {"type": "hair", "key": "hair", **k}
+
+
+_SHIRT = {"type": "collar", "key": "shirt", "size": "m"}
+DRESS = {
+    "en_villager": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.55},
+                    "colours": {"tunic": "#4E4536", "sleeve": "#4A4133", "hood": "#3A3228", "hose": "#2E2A24"},
+                    "add": [_hair(side_m=-0.05, back_m=-0.10, locks=[[-62, 0.03, 0.10, 0.007], [130, 0.0, 0.12, 0.008]]),
+                            {"type": "caped_hood", "key": "hood", "down": True}]},
+    "en_villager_b": {"tri_budget": 3950, "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.51},
+                      "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B"},
+                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.06}]},
+    "en_villager_c": {"tri_budget": 3950, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.60},
+                      "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#4A3F33"},
+                      "add": [_hair(bald_m=0.035, side_m=-0.10, back_m=-0.15, fringe_m=0.060), _SHIRT]},
+    "en_villager_f": {"tri_budget": 3950, "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.42},
+                      "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69"},
+                      "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050}]},
+    "en_villager_f_b": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.45},
+                        "colours": {"tunic": "#4A4438", "sleeve": "#453F34", "coif": "#8A8270", "shirt": "#6A6250"},
+                        "add": [{"type": "coif", "key": "coif"}, _SHIRT]},
+    "en_watchman": {"tri_budget": 3950, "head": {"type": "hair"}, "texture": {"coarse": 0.3, "grime": 0.5},
+                    "add": [{"type": "caped_hood", "key": "hood", "peak_m": 0.020, "fall_m": 0.15}]},
+    "en_brigand": {"texture": _POOR, "head": {"type": "hair"}, "colours": {"sleeve": "#4F4A3E", "tunic": "#40382C"},
+                   "add": [_hair(bald_m=0.070, side_m=-0.075, back_m=-0.13, temple_m=0.0, volume_m=0.006, clumps=10, rows=4)]},
+    "en_brigand_b": {"texture": _POOR, "colours": {"sleeve": "#5A4636"},
+                     "add": [_hair(bald_m=0.075, side_m=-0.065, back_m=-0.12, temple_m=0.0, volume_m=0.004, clumps=10, rows=4),
+                             {"type": "beard", "key": "hair", "len_m": 0.085, "fork_m": 0.035}]},
+    "en_brigand_c": {"texture": _POOR},
+    "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7}},
+    "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
+    "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
+                                              {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
+    "en_thrall": {"texture": _POOR, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
+                  "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.17, temple_m=0.010, volume_m=0.007, rag_m=0.040, clumps=9, rows=4)]},
+    "en_revived": {"texture": {"coarse": 0.8}, "add": [_hair(side_m=-0.11, back_m=-0.10, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
+    "en_elite_revived": {"texture": {"coarse": 0.6}, "colours": {"hose": "#1E1B22"}, "add": [_hair(bald_m=0.040, side_m=-0.14, back_m=-0.12, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
+    "en_revived_c": {"texture": {"coarse": 0.8}, "add": [_hair(bald_m=0.075, side_m=-0.12, back_m=-0.15, temple_m=0.0, volume_m=0.007, rag_m=0.040, clumps=9, rows=4)]},
+    "en_struck": {"skin": "#5C6255", "paint": _ASHEN, "texture": {"coarse": 0.8},
+                  "add": [_hair(bald_m=0.030, side_m=-0.045, back_m=-0.10, volume_m=0.008, rag_m=0.045, clumps=9, rows=4)]},
+    "en_struck_b": {"skin": "#64685A", "paint": _ASHEN, "texture": {"coarse": 0.8}},
+    "en_struck_c": {"skin": "#5C6156", "paint": _ASHEN, "drop": ["headwrap"],
+                    "add": [{"type": "headwrap", "key": "linen", "u": [], "cap": True}]},
+    "en_elite_struck": {"skin": "#5E6456", "paint": _ASHEN, "texture": {"coarse": 0.8}},
+}
