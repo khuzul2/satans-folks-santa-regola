@@ -556,8 +556,8 @@ def shield_back(r: float, boards: int, face: float, depth: float, gap: float, st
         s.loft("timber", [outline(x0, x1, z - depth, 0.0), outline(x0, x1, z - chamfer, 0.0), outline(x0, x1, z, chamfer)])
     w, h, t = strap["half"], strap["width"] * 0.5, strap["thick"]
     rings = []
-    for (x, k) in ((-w, 0.8), (-0.5 * w, 1.0), (0.5 * w, 1.0), (w, 0.8)):
-        rings.append([V(x, -h * k, face - 0.001), V(x, h * k, face - 0.001), V(x, h * k, face + t), V(x, -h * k, face + t)])
+    for (x, k, up) in ((-w, 0.8, t), (-0.075, 1.0, 0.0010), (0.075, 1.0, 0.0010), (w, 0.8, t)):          # pressed flat where the knuckles pass
+        rings.append([V(x, -h * k, face - 0.001), V(x, h * k, face - 0.001), V(x, h * k, face + up), V(x, -h * k, face + up)])
     s.loft("leather", rings)
     for sx in (-1, 1):
         s.lathe("iron", [(0.0075, 0.0), (0.0, 0.0042)], 6, m=Matrix.Translation(V(sx * (w - 0.014), 0, face + t - 0.0004)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
