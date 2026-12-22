@@ -11,6 +11,13 @@ extends Node
 const SRC_DIR: String = "res://content_src/buildings/"
 const LAMP_WARM: Color = Color(1.0, 0.68, 0.34)
 const FORGE_FIRE: Color = Color(1.0, 0.42, 0.14)
+## Half the side of the tower's stone corner posts.
+const TOWER_POST_HALF: float = 0.25
+## Where the glass of the kit piece fp/lantern-wall sits from its foot, and the size of its glowing pane.
+const WALL_LANTERN_GLASS: Vector3 = Vector3(0.0, 0.3, 0.82)
+const WALL_LANTERN_PANE: Vector2 = Vector2(0.22, 0.3)
+const TOWER_LANTERN_ENERGY: float = 8.0
+const TOWER_LANTERN_RANGE: float = 30.0
 
 var _only: String = ""
 
@@ -418,19 +425,24 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	b.mod("mv/bell", Vector3(at.x, by + 1.35, at.z), 0.0, 1.3)
 	b.mod("mk/roof-tower-round-tiles", Vector3(at.x, by + 3.5, at.z), 0.0)
 	# Lit belfry: an amber pane behind every arched side, a strong lamp inside (carries 60 m, also in rain) and a
-	# lantern hung from the spire (PM1-F2: the tower must read at night).
+	# wall lantern under the eaves (PM1-F2: the tower must read at night).
 	for side3: int in range(4):
 		var out_dir: Vector3 = Basis(Vector3.UP, deg_to_rad(90.0 * side3)) * Vector3(0.0, 0.0, 1.0)
 		var face: Vector3 = Vector3(at.x, by + 1.5, at.z) + out_dir * (half - 0.45)
 		b.glow(Vector2(3.0, 2.5), face, 90.0 * side3, "window_glow")
 	b.lamp(Vector3(at.x, by + 1.4, at.z), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
-	var lantern_at: Vector3 = Vector3(at.x, 18.2, at.z + 2.1)
-	b.box(Vector3(0.12, 0.12, 1.3), Vector3(at.x, 19.0, at.z + 1.5), "mat_timber", 0.0, false)
-	b.mod("gy/lantern-candle", Vector3(lantern_at.x, lantern_at.y - 0.4, lantern_at.z), 0.0, 2.0)
-	b.glow(Vector2(0.5, 0.7), lantern_at, 0.0, "window_glow")
-	b.glow(Vector2(0.5, 0.7), lantern_at, 90.0, "window_glow")
-	b.glow(Vector2(0.5, 0.7), lantern_at, 270.0, "window_glow")
-	b.lamp(lantern_at, LAMP_WARM, 16.0, 42.0, "spire_lantern")
+	_tower_lantern(b, Vector3(at.x - half, by + 1.4, at.z + half + TOWER_POST_HALF))
+
+
+## The kit's wall lantern on the front face of a tower corner post, under the eaves. `mount` is the bracket's foot on
+## the stone. It lights the roof and the upper tower from outside (PM1-F2). A lantern on the spire itself had
+## nothing to hang from: the roof is too wide there for a bracket (VIS-6).
+func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
+	b.mod("fp/lantern-wall", mount, 0.0)
+	var glass: Vector3 = mount + WALL_LANTERN_GLASS
+	for yaw: float in [0.0, 90.0, 270.0]:
+		b.glow(WALL_LANTERN_PANE, glass, yaw, "window_glow")
+	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
 func _churchyard(b: VillageBuilder) -> void:
