@@ -5,9 +5,10 @@ extends CaptureRunner
 const SOURCE: String = """shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque;
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 uniform vec3 colour;
 void vertex() {
-	POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+	PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 }
 void fragment() {
 	ALBEDO = colour;

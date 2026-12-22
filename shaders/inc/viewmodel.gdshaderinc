@@ -7,9 +7,7 @@
 // y = reference depth (metres: the distance at which the viewmodel keeps the size the world camera would give it),
 // z = depth squash (0 = the depth of the set-back camera, near 1 = in front of everything), w = overall size (1 = the size the world camera gives at the reference depth). FpRig.mark_viewmodel sets it on every held mesh.
 // Lighting is untouched: it is computed from the real world position, so the lantern and the fills still light what they should.
-// The slot is fixed: one mesh can carry surfaces of different shaders (FpRig gives a plain surface the cord shader), and they share the
-// instance values, so every shader must read vm_params from the same place.
-instance uniform vec4 vm_params : instance_index(15) = vec4(0.0);
+instance uniform vec4 vm_params = vec4(0.0);
 
 vec4 viewmodel_clip(mat4 proj, mat4 modelview, vec3 vertex, vec4 vm) {
 	vec4 v = modelview * vec4(vertex, 1.0);
