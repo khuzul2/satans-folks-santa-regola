@@ -106,7 +106,7 @@ func _swatches(front: Vector3) -> void:
 			mi.set_instance_shader_parameter(&"wound_a", Vector4(0.0, 0.02, 0.025, 0.11))
 			mi.set_instance_shader_parameter(&"wound_age", Vector4(30.0, 0.0, 0.0, 0.0))
 	var centre: Vector3 = front + Vector3(0.0, 1.37, 0.0)
-	_look(centre + Vector3(0.0, 0.05, 1.5), centre, 52.0)
+	_look(centre + Vector3(0.0, 0.05, 1.1), centre, 66.0)   # ahead of the player, so his hands are behind the camera
 	await save_shot("10_swatches")
 	board.free()
 
