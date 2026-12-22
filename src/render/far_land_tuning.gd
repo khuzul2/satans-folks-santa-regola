@@ -36,4 +36,4 @@ extends Resource
 @export var clear_end_hi: float = 440.0              # and the plain fog stays
 @export var sky_elevation_mix: float = 0.6           # for the day/night test: 0 = sky horizon colour, 1 = top colour
 @export var fog_sky_gain: float = 0.92               # the fog on a far hill is at most this bright against the sky
-@export var fog_sky_gain_dim: float = 0.8        # the same outside clear daylight (fog weather, dawn, dusk)
+@export var fog_sky_gain_dim: float = 0.76       # the same outside clear daylight (fog weather, dawn, dusk)

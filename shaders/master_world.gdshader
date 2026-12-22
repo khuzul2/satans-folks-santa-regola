@@ -107,6 +107,7 @@ uniform vec4 layer_ref = vec4(0.11, 0.24, 0.1, 0.25);                   // mean 
 // The far hillsides read as forest floor, like the backdrop beyond the terrain's edge (not as pale meadow).
 uniform vec2 far_hill_dist = vec2(80.0, 170.0);        // camera distance: the blend starts, is complete
 uniform vec2 far_hill_radius = vec2(90.0, 130.0);      // distance from the well: never inside the village
+uniform vec2 far_fog_radius = vec2(70.0, 90.0);         // the far fog starts closer: the valley floor past the houses too
 uniform vec2 far_hill_slope = vec2(0.04, 0.14);        // 1 - normal.y: flat ground (roads, floor) stays
 uniform float far_hill_floor = 1.3;                    // forest_color times this
 uniform vec3 far_hill_rock = vec3(0.34, 0.36, 0.32);   // the rock layer darkened under the trees
@@ -667,7 +668,7 @@ void fragment() {
 	vec3 far_em = vec3(0.0);
 	if (splat_mode && use_ctl) {
 		float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
-				* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz));
+				* smoothstep(far_fog_radius.x, far_fog_radius.y, length(v_world_pos.xz));
 		if (far_w > 0.0) {
 			vec3 far_albedo = albedo;
 			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, far_albedo) * far_w;
