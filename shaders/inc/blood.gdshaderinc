@@ -18,10 +18,11 @@ uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
-uniform vec3 blood_soak_color : source_color = vec3(0.26, 0.018, 0.020);    // wet in cloth: darker than the arterial on a blade
+uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.015, 0.017);    // wet in cloth: darker than the arterial on a blade
+uniform vec3 blood_soak_dry_thin_color : source_color = vec3(0.24, 0.12, 0.075);   // thin dried in cloth: brown (thick = blood_dry_color)
 uniform vec3 blood_soak_filter_wet = vec3(0.85, 0.09, 0.08);
 uniform vec3 blood_soak_filter_dry = vec3(0.75, 0.32, 0.22);                // dried keeps more green: brown, not red
-uniform vec3 blood_soak_floor_wet = vec3(0.006, 0.0004, 0.0004);            // shows as dark red even on black cloth
+uniform vec3 blood_soak_floor_wet = vec3(0.008, 0.0004, 0.0004);            // shows as dark red even on black cloth
 uniform vec3 blood_soak_floor_dry = vec3(0.012, 0.0045, 0.0025);
 uniform float blood_soak_specular_wet : hint_range(0.0, 1.0) = 0.12;        // low: a lantern a metre off must not glint pale
 uniform float blood_soak_specular_dry : hint_range(0.0, 1.0) = 0.04;
@@ -107,7 +108,7 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	float thick = clamp(body * strength * smoothstep(0.1, 0.5, wet) * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)), 0.0, 1.0);
 	float dd = clamp(dry, 0.0, 1.0);
 	vec3 wet_c = blood_soak_color * 0.72 * mix(1.0, 0.35, thick);
-	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), dd);
+	vec3 col = mix(wet_c, mix(blood_soak_dry_thin_color, blood_dry_color, thick), dd);
 	col *= mix(1.0, 0.8, dd);
 	col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
 	albedo = mix(albedo, col, cov * 0.97);

@@ -79,8 +79,9 @@ func _on_front(target: Node, at: Vector3) -> Vector3:
 	var best: float = -INF
 	for mi: MeshInstance3D in _meshes(target):
 		var xf: Transform3D = mi.global_transform
-		for s: int in range(mi.mesh.get_surface_count()):
-			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		var posed: Mesh = mi.bake_mesh_from_current_skeleton_pose() if mi.skin != null else mi.mesh
+		for s: int in range(posed.get_surface_count()):
+			var verts: PackedVector3Array = posed.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
 			for v: Vector3 in verts:
 				var w: Vector3 = xf * v
 				if absf(w.x - at.x) < FRONT_PROBE_M and absf(w.y - at.y) < FRONT_PROBE_M:
@@ -142,6 +143,9 @@ func _wounds(here: Vector3, front: Vector3) -> void:
 		print("[CAPTURE] wound depth %s %.3f %.3f" % [tag, low.z - base.z, high.z - base.z])
 		BloodFx.stain_at(v, low, 0.7)
 		BloodFx.stain_at(v, high, 0.4)
+		for mi: MeshInstance3D in _meshes(v):
+			print("[CAPTURE] splats %s %s a=%s b=%s" % [tag, mi.name, mi.get_instance_shader_parameter(&"wound_a"),
+					mi.get_instance_shader_parameter(&"wound_b")])
 		for dry: float in DRY_STEPS:
 			_set_dry(v, dry)
 			var step: String = "dry%03d" % roundi(dry * 100.0)
