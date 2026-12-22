@@ -71,6 +71,22 @@ func test_left_hand_holds_the_lantern_and_the_weapon_is_in_the_right() -> void:
 	assert_true(rig.arms.sides[&"r"].grip_gap * rig.feel.arms_scale < 0.03, "right hand on the sword grip")
 
 
+## P3-V: how far the grip bar of the forged bail is from the hooked fingers that carry it (index, middle, ring: the second joint over the bar, the pad under it).
+func _hook_gap(arms: FpArms) -> float:
+	var sk: Skeleton3D = arms.skeleton
+	var into: Transform3D = _p.lantern.global_transform.affine_inverse()
+	var bar_y: float = PlayerLantern.BAIL_BAR_Y * _p.tuning.lantern_scale
+	var worst: float = 0.0
+	for chain: String in ["index", "middle", "ring"]:
+		var joint: Vector3 = into * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(chain + "_02_l")).origin)
+		var pad: Vector3 = into * arms.pad_world(FpRig.OFF_HAND, chain)
+		if joint.y <= bar_y or pad.y >= bar_y + 0.0193 * _p.tuning.lantern_scale:   # the pad is under the top of the bar (its radius)
+			return INF                                        # the bar is not inside the hook of this finger
+		var at: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(0.0, bar_y), Vector2(joint.z, joint.y), Vector2(pad.z, pad.y))
+		worst = maxf(worst, at.distance_to(Vector2(0.0, bar_y)) - 0.0193 * _p.tuning.lantern_scale)   # from the bar surface
+	return worst
+
+
 func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() -> void:
 	await _setup()
 	var arms: FpArms = _p.combat.rig.arms
@@ -94,8 +110,10 @@ func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() 
 			if reach_gap > worst:
 				print("[P3U] lantern reach gap %.3f at step %d frame %d" % [reach_gap, st, i])
 			worst = maxf(worst, reach_gap)
-			var bail: Vector3 = _p.lantern.global_transform * feel.lantern_grip
-			worst = maxf(worst, (arms.skeleton.global_transform * arms.sides[FpRig.OFF_HAND].grip_skel).origin.distance_to(bail))   # P3-U: the frame the fist was aimed at is on the bail
+			# P3-V: the authored fist is aimed at the lantern's own frame, and the real fingers are measured at the real bar of the forged bail
+			worst = maxf(worst, (arms.skeleton.global_transform * arms.sides[FpRig.OFF_HAND].grip_skel).origin.distance_to(_p.lantern.global_position))
+			worst = maxf(worst, _hook_gap(arms))
+	print("[P3V] lantern fist worst %.3f m" % worst)
 	assert_true(worst < 0.03, "the left fist strays %.3f m from the bail" % worst)
 
 
