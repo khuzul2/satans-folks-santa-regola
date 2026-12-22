@@ -60,8 +60,10 @@ static func _rich(c: Color, red: float, t: MoodTuning) -> Color:
 ## The grade of one display (sRGB) colour; `night` 0-1 between the day and the night tint.
 static func grade(c: Color, night: float, t: MoodTuning) -> Color:
 	var red: float = red_mask(c, t)
-	# dim colours lose all of theirs: a fifth of a saturated beam or brick still read as a red tint
-	var full: float = lerpf(1.0, t.strength, smoothstep(t.dark_value.x, t.dark_value.y, c.v))
+	# dim warm colours lose all of theirs: a fifth of a saturated beam or brick still read as a red tint; the greens and
+	# blues of the night keep their share
+	var dim: float = hue_mask(c.h * 360.0, 340.0, 50.0, 20.0) * (1.0 - smoothstep(t.dark_value.x, t.dark_value.y, c.v))
+	var full: float = lerpf(t.strength, 1.0, dim)
 	return _toned(_rich(c, red, t), _grey(c, t), full * (1.0 - maxf(red, fire_mask(c, t))), night, t)
 
 
