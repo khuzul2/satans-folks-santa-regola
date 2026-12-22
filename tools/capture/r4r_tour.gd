@@ -1,7 +1,7 @@
 extends Node
-## PM1-R4-R: camera tour of the REAL game with per-camera weather. `python tools/gd.py capture r4r_tour --out <dir> --cameras=res://tools/capture/r4r_cams.json [--only=a,b]`
+## PM1-R4-R: camera tour of the REAL game with per-camera weather. `python tools/gd.py capture r4r_tour --out <dir> --cameras=res://tools/capture/r4r_cams.json [--only=a,b] [--skyref]`
 ## Camera fields: name, agl (optional: eye height above terrain; look_at.y then also relative to terrain), hour, fov, position, look_at, weather (clear|fog|rain|storm), wetness (0..1, rain only, pinned after the snap), frames (extra settle frames).
-## Prints "[SHOT] cam=.. draws=.. prims=.." (peak over 36 frames, shadow passes included) and saves <cam>.png. Writes report.json.
+## Prints "[SHOT] cam=.. draws=.. prims=.." (peak over 36 frames, shadow passes included) and saves <cam>.png. Writes report.json. --skyref also saves <cam>_sky.png with everything but the sky hidden (hills against sky).
 
 const MAIN: String = "res://scenes/main.tscn"
 const SETTLE_FRAMES: int = 60
@@ -14,6 +14,7 @@ var _main: GameMain
 var _cam: Camera3D
 var _peak_all: int = 0
 var _nodual: bool = false
+var _skyref: bool = false
 
 
 func _process(_delta: float) -> void:
@@ -26,6 +27,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--cameras="):
 			_cams_path = a.substr(10)
+		elif a == "--skyref":
+			_skyref = true
 		elif a == "--nodual":
 			_nodual = true
 		elif a.begins_with("--only="):
@@ -98,6 +101,8 @@ func _run() -> void:
 		var base: Dictionary = await _sample()
 		var img: Image = get_viewport().get_texture().get_image()
 		img.save_png("%s/%s.png" % [_out, label])
+		if _skyref:
+			await _save_sky(label)
 		var shadow_lights: int = 0
 		var omnis: int = 0
 		for ln: Node in _all(get_tree().root):
@@ -113,6 +118,19 @@ func _run() -> void:
 	f.close()
 	print("[CAPTURE] done shots=%d" % rows.size())
 	get_tree().quit()
+
+
+func _save_sky(label: String) -> void:
+	var hidden: Array[Node3D] = []
+	for n: Node in _all(_main):
+		var v: Node3D = n as Node3D
+		if v != null and v.visible and v is GeometryInstance3D:
+			v.visible = false
+			hidden.append(v)
+	await _frames(8)
+	get_viewport().get_texture().get_image().save_png("%s/%s_sky.png" % [_out, label])
+	for v: Node3D in hidden:
+		v.visible = true
 
 
 func _sample() -> Dictionary:

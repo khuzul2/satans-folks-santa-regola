@@ -16,9 +16,9 @@ uniform vec3 rock_col : source_color = vec3(0.200, 0.198, 0.188);
 uniform float tree_line = 520.0;
 uniform float tree_line_jitter = 180.0;
 uniform float forest_normal_y = 0.66;
-uniform vec3 haze_col : source_color = vec3(0.42, 0.47, 0.50);
+uniform vec3 haze_col : source_color = vec3(0.32, 0.37, 0.41);
 uniform float haze_amount = 0.55;              // daylight aerial perspective in the colour, far_ridge_m.y = full
-uniform vec3 snow_col : source_color = vec3(0.42, 0.45, 0.50);
+uniform vec3 snow_col : source_color = vec3(0.30, 0.33, 0.37);
 uniform float normal_roughen = 0.55;
 
 varying vec3 wpos;
@@ -69,7 +69,8 @@ void fragment() {
 	vec3 rock = mix(scree_col, rock_col * strata, steep);
 	rock *= 0.75 + 0.5 * n_fine;
 	// Tree-crown mottling (rows of tops 9 to 20 m apart), so a slope reads as forest and not as a slab.
-	float crowns = vnoise(vec2(p.x * 0.11 + p.y * 0.05, wpos.y * 0.16 + p.y * 0.09)) * 0.6 + vnoise(p * 0.27) * 0.4;
+	// Height shifts the pattern, so that it does not smear into streaks down a steep wall.
+	float crowns = vnoise(p * 0.14 + vec2(wpos.y * 0.11, wpos.y * 0.07)) * 0.6 + vnoise(p * 0.29 + wpos.y * 0.13) * 0.4;
 	vec3 canopy = mix(forest_dark, forest_light, smoothstep(0.25, 0.8, crowns) * (0.45 + 0.8 * n_mid));
 	vec3 col = mix(rock, canopy, forest);
 	// Snow settles on the gentle ground above the rock line and clings in streaks to steeper rock.

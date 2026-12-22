@@ -88,6 +88,11 @@ uniform vec2 far_hill_radius = vec2(90.0, 130.0);      // distance from the well
 uniform vec2 far_hill_slope = vec2(0.04, 0.14);        // 1 - normal.y: flat ground (roads, floor) stays
 uniform float far_hill_floor = 1.3;                    // forest_color times this
 uniform vec3 far_hill_rock = vec3(0.34, 0.36, 0.32);   // the rock layer darkened under the trees
+// The terrain's rectangles (x0, z0, x1, z1; they overlap): near their edge even flat ground turns to forest floor,
+// so that no line shows where the backdrop takes over.
+uniform vec4 far_edge_a = vec4(-128.0, -128.0, 256.0, 320.0);
+uniform vec4 far_edge_b = vec4(-64.0, 260.0, 64.0, 512.0);
+uniform vec2 far_edge_m = vec2(25.0, 70.0);            // metres inside the edge: full blend, none
 uniform float sheen_energy : hint_range(0.0, 0.4) = 0.11;               // night moon sheen of the ruts and verge
 uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
@@ -385,9 +390,13 @@ void fragment() {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
 			ground = mix(ground, forest_color, forest_k);
+			vec2 xz = v_world_pos.xz;
+			vec2 in_a = min(xz - far_edge_a.xy, far_edge_a.zw - xz);
+			vec2 in_b = min(xz - far_edge_b.xy, far_edge_b.zw - xz);
+			float edge_k = 1.0 - smoothstep(far_edge_m.x, far_edge_m.y, max(min(in_a.x, in_a.y), min(in_b.x, in_b.y)));
 			float hill_k = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
 					* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz))
-					* smoothstep(far_hill_slope.x, far_hill_slope.y, 1.0 - Ng.y) * (1.0 - road_k);
+					* max(smoothstep(far_hill_slope.x, far_hill_slope.y, 1.0 - Ng.y), edge_k) * (1.0 - road_k);
 			ground = mix(ground, forest_color * far_hill_floor, hill_k);
 			c2.rgb *= mix(vec3(1.0), far_hill_rock, hill_k);
 			c1.rgb = retint(c1.rgb, ground, layer_ref.y, 0.88);

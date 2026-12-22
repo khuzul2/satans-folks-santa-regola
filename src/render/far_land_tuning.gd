@@ -16,7 +16,7 @@ extends Resource
 
 @export_group("Trees on the backdrop")
 @export var ring_reach: float = 420.0                # metres beyond the slice that carry trees
-@export var ring_step: float = 7.5
+@export var ring_step: float = 6.2
 @export var ring_cell: float = 128.0
 @export var min_slope_deg: float = 12.0              # flatter ground is the valley floor
 @export var max_slope_deg: float = 48.0              # steeper ground is bare rock

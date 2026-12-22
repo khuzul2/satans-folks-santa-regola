@@ -28,6 +28,9 @@ func build() -> void:
 	if _built:
 		return
 	_built = true
+	var stand_in: FarTerrain = FarTerrain.new()
+	stand_in.name = "FarTerrain"
+	add_child(stand_in)
 	var field: HeightField = HeightField.shared()
 	if field == null:
 		return
