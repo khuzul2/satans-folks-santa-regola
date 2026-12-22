@@ -129,6 +129,8 @@ func _ready() -> void:
 	collision_layer = Layers.BODY
 	collision_mask = Layers.WORLD
 	floor_snap_length = 0.3
+	space = ActorSpaceTuning.load_default()
+	capsule_radius = _scene_capsule_radius()
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
@@ -156,6 +158,21 @@ func _ready() -> void:
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
 		aggro()
+
+
+var space: ActorSpaceTuning
+var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
+
+
+func _scene_capsule_radius() -> float:
+	var shape: CollisionShape3D = get_node_or_null("Body") as CollisionShape3D
+	var cap: CapsuleShape3D = shape.shape as CapsuleShape3D if shape != null else null
+	return cap.radius if cap != null else archetype.body_radius
+
+
+## How near the centre of this body comes to the centre of a player of `player_radius`: its standoff, and never inside the two capsules.
+func keep_distance_m(player_radius: float) -> float:
+	return maxf(archetype.standoff_m, player_radius + capsule_radius + space.standoff_skin_m)
 
 
 ## Listens to the cuts of a Dismemberment child (an actor scene may carry one; tests add it after the fact).
@@ -289,7 +306,6 @@ func _build_animator() -> void:
 	if archetype.unarmed_attack != null:
 		wanted.append(archetype.unarmed_attack.clip)
 	animator = ActorAnimator.new(self, root, library, wanted, archetype.clip_library)
-	animator.tree.mixer_applied.connect(_on_pose_applied)      # P3-Q: the pose of this frame is checked against the camera before it is drawn
 	var loco: Array[StringName] = []
 	for logical: StringName in LOCOMOTION_LOGICAL:
 		if archetype.clips.has(logical):
@@ -299,6 +315,9 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
+	if archetype.clips.has(&"death"):
+		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
+		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
 	if archetype.clips.has(&"flinch"):
 		animator.set_flinch_clip(archetype.clips[&"flinch"])
 
@@ -606,7 +625,12 @@ func facing_error_deg(point: Vector3) -> float:
 
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
+		if animator != null and ragdoll == null:
+			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
+		_clear_fallen(delta)
 		_tick_corpse(delta)
+		if model_root != null and ragdoll == null:
+			model_root.position.y = move_toward(model_root.position.y, _rest_y, space.corpse_surface_mps * delta)    # burned while it sank: up out of the earth again
 		return
 	last_hit_age_s += delta
 	_pain_left_s = maxf(_pain_left_s - delta, 0.0)
@@ -630,6 +654,8 @@ func _physics_process(delta: float) -> void:
 	perception.tick(delta, target())
 	brain.tick(delta)
 	_integrate(delta)
+	if body == Body.DOWNED or body == Body.KNOCKDOWN:
+		_clear_fallen(delta)
 	_tick_rise()
 
 
@@ -643,6 +669,7 @@ func _integrate(delta: float) -> void:
 	else:
 		horizontal = horizontal.move_toward(Vector3.ZERO, archetype.accel * 0.6 * delta)
 	horizontal = horizontal.limit_length(archetype.max_speed_mps)
+	horizontal = _stop_short(horizontal, delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if is_on_floor():
@@ -658,6 +685,23 @@ func _integrate(delta: float) -> void:
 		_last_floor = global_position
 
 
+## `horizontal` without the part that would carry this body inside its standoff from the player: a lunge or a crowd ends there, it does not go in
+## and get shoved out again.
+func _stop_short(horizontal: Vector3, delta: float) -> Vector3:
+	var p: Player = target() as Player
+	if p == null:
+		return horizontal
+	var away: Vector3 = global_position - p.global_position
+	away.y = 0.0
+	var d: float = away.length()
+	if d < 0.001 or delta <= 0.0:
+		return horizontal
+	var keep: float = keep_distance_m(p.tuning.radius)
+	var inward: float = horizontal.dot(-away / d)
+	var room: float = maxf(d - keep, 0.0) / delta
+	return horizontal + away / d * (inward - room) if inward > room else horizontal
+
+
 var _reach_bones: PackedInt32Array = PackedInt32Array()      # P3-Q: joints that carry mesh, and the box of it round each (BodyReach)
 var _reach_boxes: Array[AABB] = []
 var _reach_measured: bool = false
@@ -666,7 +710,7 @@ var _held_off_m: float = 0.0
 var _held_age_s: float = 0.0
 const HELD_MEMORY_S: float = 0.5           # held out this recently: the blow may still start and land from where it is held
 const MIN_GAP_FLAT: float = 0.4
-const STANDOFF_PUSH_MPS: float = 40.0      # how fast a body too near the player is put back out (no jump: a lunge ends against it)
+var _push_mps: float = 0.0
 const STANDOFF_LIMB_REACH_M: float = 2.6   # the joints are looked at while the centre is within the standoff plus this (the longest arm)
 
 
@@ -719,16 +763,9 @@ func _swinging() -> bool:
 	return brain.state == Brain.S.WINDUP and brain.state_time >= brain.plan.windup * archetype.clear_from_windup      # the arm is up and aimed only late in the wind-up
 
 
-func _on_pose_applied() -> void:
-	if not is_physics_processing():      # a frozen actor (a test dummy, a body on hold) is not moved by the pose hook either
-		return
-	_keep_standoff(get_process_delta_time())
-
-
-## P3-Q: the body never fills the camera. Two rules, both answered by carrying it back out along the line between the player and it, at
-## STANDOFF_PUSH_MPS, stopping at walls (a lunge ends against them, nothing teleports): the centres stay `standoff_m` apart, and no part of
-## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What moves toward the player is cancelled.
-## Runs after every physics move and after every pose the animation applies, so a swing is cleared in the frame it is drawn.
+## P3-Q: the body never fills the camera. The centres stay `standoff_m` apart (its own movement ends there: see `_stop_short`), and no part of
+## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What is left over (an arm thrown
+## forward, a body put down too near) is answered by stepping back at space.standoff_push_mps, stopping at walls: nothing is shoved or teleports.
 func _keep_standoff(delta: float) -> void:
 	if body != Body.LIVE:
 		return
@@ -741,20 +778,74 @@ func _keep_standoff(delta: float) -> void:
 	var away: Vector3 = global_position - p.global_position
 	away.y = 0.0
 	var d: float = away.length()
-	var need: float = archetype.standoff_m - d
-	if skeleton != null and _swinging() and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
+	# Without the skin of keep_distance_m: a player who walks into it touches it, and that does not push it away.
+	var floor_m: float = maxf(archetype.standoff_m, p.tuning.radius + capsule_radius)
+	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
+	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
-		need = maxf(need, short / maxf(_gap_flat, MIN_GAP_FLAT))      # stepping back clears a hand level with the camera, hardly one above it
+		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), space.step_back_limit_m() - d)      # never out of a sword's reach
+		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
+		_push_mps = 0.0
 		return
+	_push_mps = move_toward(_push_mps, space.standoff_push_mps, space.standoff_push_accel_mps2 * delta)
 	var dir: Vector3 = away / d if d > 0.001 else -p.global_transform.basis.z
 	var inward: float = Vector3(velocity.x, 0.0, velocity.z).dot(-dir)
 	if inward > 0.0:
 		velocity.x += dir.x * inward
 		velocity.z += dir.z * inward
-	move_and_collide(dir * minf(need, STANDOFF_PUSH_MPS * delta))
+	move_and_collide(dir * minf(need, _push_mps * delta))
 	_held_off_m = distance_to_target()
 	_held_age_s = 0.0
+
+
+var _fallen_mps: float = 0.0
+
+
+## P3-W: a body that falls or lies never covers the camera (it may lie at the player's feet). While some part of it is within `camera_clear_m`
+## of the eye it is carried away from the player: the root for a death or knockdown clip, the physics bones for a ragdoll (the root does not
+## move them). The speed ramps up, so nothing jumps.
+func _clear_fallen(delta: float) -> void:
+	var p: Player = target() as Player
+	if p == null or p.camera == null or skeleton == null:
+		return
+	var eye: Vector3 = p.camera.global_position
+	var from: Vector3 = ragdoll.bones[0].global_position if ragdoll != null and not ragdoll.bones.is_empty() else global_position
+	var away: Vector3 = Vector3(from.x - p.global_position.x, 0.0, from.z - p.global_position.z)
+	var near: bool = away.length() < space.fallen_reach_m and (_ragdoll_gap_m(eye) if ragdoll != null else camera_gap_m(eye)) < archetype.camera_clear_m + space.fallen_margin_m
+	_fallen_mps = move_toward(_fallen_mps, space.fallen_clear_mps if near else 0.0, space.fallen_accel_mps2 * delta)
+	if _fallen_mps <= 0.0:
+		return
+	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
+	if ragdoll == null:
+		if _floor_ahead(dir, _fallen_mps * delta):
+			move_and_collide(dir * _fallen_mps * delta)
+		else:
+			_fallen_mps = 0.0                                # at a ledge it stays: a dead body has no gravity and would hang there
+		return
+	for pb: PhysicalBone3D in ragdoll.bones:
+		var along: float = pb.linear_velocity.dot(dir)
+		if near == (along < _fallen_mps):      # brought up to the speed while near; braked with it once clear, so it does not slide on
+			pb.linear_velocity += dir * (_fallen_mps - along)
+
+
+## There is ground under the leading side of the capsule after a step of `step_m` along `dir`.
+func _floor_ahead(dir: Vector3, step_m: float) -> bool:
+	var from: Vector3 = global_position + dir * (capsule_radius + step_m) + Vector3.UP * 0.3
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (0.3 + space.fallen_floor_drop_m), Layers.WORLD)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+## `camera_gap_m` of a ragdoll, from its capsules (outside the skeleton's update the bone poses still say "standing").
+func _ragdoll_gap_m(eye: Vector3) -> float:
+	var nearest: float = INF
+	for pb: PhysicalBone3D in ragdoll.bones:
+		var shape: CollisionShape3D = pb.get_child(0) as CollisionShape3D
+		var cap: CapsuleShape3D = shape.shape as CapsuleShape3D
+		var half: Vector3 = shape.global_transform.basis.y * maxf(cap.height * 0.5 - cap.radius, 0.0)
+		var at: Vector3 = Geometry3D.get_closest_point_to_segment(eye, shape.global_position - half, shape.global_position + half)
+		nearest = minf(nearest, at.distance_to(eye) - cap.radius - space.fallen_mesh_m)
+	return nearest
 
 
 ## Without a navigation mesh the body only slides along what is in its way; when it has pushed against something for a
@@ -1141,6 +1232,7 @@ func die(info: HitInfo) -> void:
 	if archetype.revives and _wants_to_get_up(info):
 		_go_down()
 		return
+	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
 	blocking = false
 	health = 0.0
@@ -1155,9 +1247,11 @@ func die(info: HitInfo) -> void:
 	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
+		if model_root != null:
+			model_root.position.y = _rest_y             # one that was sinking: the physics bones start on the ground, not under it
 		_start_ragdoll(info)
 	else:
-		play(&"death", 1.0, true)
+		play(&"death", 1.0, not was_downed)
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
 
@@ -1316,6 +1410,9 @@ func _start_ragdoll(info: HitInfo) -> void:
 	var push: Vector3 = Vector3.UP
 	if info != null and info.direction.length() > 0.01:
 		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
+	elif target() != null:                         # no blow (fire, bleeding): it goes over backwards, not onto the player
+		var off: Vector3 = global_position - target().global_position
+		push = Vector3(off.x, 0.0, off.z).normalized() * 4.0 + Vector3.UP * 1.5
 	var fade: float = ActorAnimator.rules().fade_ragdoll_s
 	if animator != null and fade > 0.0:
 		ragdoll.start(skeleton, push, "spine_03", fade, animator.stop)       # the animation runs on while the bodies take over
