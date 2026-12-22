@@ -888,13 +888,12 @@ def _headwrap(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_
                 ring.append(Vector((cx + (max(ax, 0.06) + g) * math.cos(th), cy + (max(ay, 0.07) + g) * math.sin(th), zz + tilt * math.sin(th + j))))
             rings.append(ring)
         kit.loft(rings, 1, col, 0.55, "panel", weights=None, wrap=True)
-    if it.get("cap", False):                               # the crown is wound shut
+    if it.get("cap", False):                               # the crown is closed under the windings, which stay as they are
         rings = []
-        for k, (z, g) in enumerate([(head_top + 0.012, 0.0), (head_top + 0.002, 0.020), (head_top - 0.030, 0.026), (head_top - 0.055, 0.028),
-                                    (head_top - 0.080, 0.024)]):
+        for k, (z, g) in enumerate([(head_top + 0.014, 0.0), (head_top + 0.004, 0.012), (head_top - 0.022, 0.019), (head_top - 0.055, 0.017)]):
             cx, cy, ax, ay = kit.section(min(z, head_top - 0.012), band=0.014, xmax=0.2)
             rings.append([Vector((cx + (0.002 if k == 0 else ax + g) * math.cos(2 * math.pi * i / n), cy + (0.002 if k == 0 else ay + g) * math.sin(2 * math.pi * i / n),
-                                  z + 0.004 * math.sin(2.3 * i + sd) * min(1, k) + (0.010 * math.cos(2 * math.pi * i / n) if k == 4 else 0.0))) for i in range(n)])
+                                  z + 0.003 * math.sin(2.3 * i + sd) * min(1, k))) for i in range(n)])
         kit.loft(rings, 1, col, 0.45, "panel", weights=None, wrap=True)
 
 

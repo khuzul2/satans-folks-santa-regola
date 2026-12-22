@@ -456,6 +456,6 @@ DRESS = {
                   "add": [_hair(bald_m=0.030, side_m=-0.045, back_m=-0.10, volume_m=0.008, rag_m=0.045, clumps=9, rows=4)]},
     "en_struck_b": {"skin": "#64685A", "paint": _ASHEN, "texture": {"coarse": 0.8}},
     "en_struck_c": {"skin": "#5C6156", "paint": _ASHEN, "drop": ["headwrap"],
-                    "add": [{"type": "headwrap", "key": "linen", "u": [], "cap": True}]},
+                    "add": [{"type": "headwrap", "key": "linen", "u": [0.3, 0.5, 0.7, 0.88], "cap": True}]},
     "en_elite_struck": {"skin": "#5E6456", "paint": _ASHEN, "texture": {"coarse": 0.8}},
 }
