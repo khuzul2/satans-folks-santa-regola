@@ -59,8 +59,9 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 
 One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look.
 
-- 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x0.9), blended over dusk and dawn.
-- Blood red stays and is made richer: hue 340 to 10, saturation 0.18 to 0.34, value 0.03 to 0.09. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.10 to 0.42; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
+- Blood red stays and is made richer: hue 340 to 6, saturation 0.48 to 0.66, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
 - Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
 
