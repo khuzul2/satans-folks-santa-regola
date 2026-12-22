@@ -129,6 +129,8 @@ func _ready() -> void:
 	collision_layer = Layers.BODY
 	collision_mask = Layers.WORLD
 	floor_snap_length = 0.3
+	space = ActorSpaceTuning.load_default()
+	capsule_radius = _scene_capsule_radius()
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
@@ -156,6 +158,21 @@ func _ready() -> void:
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
 		aggro()
+
+
+var space: ActorSpaceTuning
+var capsule_radius: float = 0.32           # of the scene's own capsule (archetype.body_radius is the AI's round number)
+
+
+func _scene_capsule_radius() -> float:
+	var shape: CollisionShape3D = get_node_or_null("Body") as CollisionShape3D
+	var cap: CapsuleShape3D = shape.shape as CapsuleShape3D if shape != null else null
+	return cap.radius if cap != null else archetype.body_radius
+
+
+## How near the centre of this body comes to the centre of a player of `player_radius`: its standoff, and never inside the two capsules.
+func keep_distance_m(player_radius: float) -> float:
+	return maxf(archetype.standoff_m, player_radius + capsule_radius + space.standoff_skin_m)
 
 
 ## Listens to the cuts of a Dismemberment child (an actor scene may carry one; tests add it after the fact).
@@ -677,7 +694,7 @@ func _stop_short(horizontal: Vector3, delta: float) -> Vector3:
 	var d: float = away.length()
 	if d < 0.001 or delta <= 0.0:
 		return horizontal
-	var keep: float = archetype.standoff_m
+	var keep: float = keep_distance_m(p.tuning.radius)
 	var inward: float = horizontal.dot(-away / d)
 	var room: float = maxf(d - keep, 0.0) / delta
 	return horizontal + away / d * (inward - room) if inward > room else horizontal
@@ -762,8 +779,10 @@ func _keep_standoff(delta: float) -> void:
 	var away: Vector3 = global_position - p.global_position
 	away.y = 0.0
 	var d: float = away.length()
-	var need: float = archetype.standoff_m - d
-	if skeleton != null and _swinging() and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
+	# Without the skin of keep_distance_m: a player who walks into it touches it, and that does not push it away.
+	var floor_m: float = maxf(archetype.standoff_m, p.tuning.radius + capsule_radius)
+	var need: float = floor_m - d if d < floor_m - space.standoff_slack_m else 0.0
+	if skeleton != null and _swinging() and d < floor_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
 		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), STEP_BACK_LIMIT_M - d)      # never out of a sword's reach
 		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it

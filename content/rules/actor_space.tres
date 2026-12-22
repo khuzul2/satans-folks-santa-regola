@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ActorSpaceTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/actor_space_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+standoff_skin_m = 0.02
+standoff_slack_m = 0.005
+overlap_m = 0.01
