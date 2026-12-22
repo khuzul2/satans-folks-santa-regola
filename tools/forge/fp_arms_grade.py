@@ -13,8 +13,9 @@ from __future__ import annotations
 import numpy as np
 
 SEED = 20261221
-SLEEVE_BASE = np.array([0.29, 0.235, 0.18])      # sRGB: dark grey-umber wool
-LEATHER_BASE = np.array([0.27, 0.175, 0.11])     # sRGB: aged dark-brown leather
+SLEEVE_BASE = np.array([0.36, 0.30, 0.235])      # sRGB: grey-umber wool (P3-X: lighter, the shader no longer adds a false lamp shine)
+LEATHER_BASE = np.array([0.325, 0.235, 0.165])     # sRGB: aged brown leather
+LEATHER_CONTRAST = 0.55                          # exponent on the artist's light and dark: at 1 the rubbed patches read as orange on black
 SKIN_TARGET_MUL = np.array([0.60, 0.55, 0.52])     # plain working man's skin: darker and flatter than the source's pink
 SKIN_DESAT = 0.5
 NAIL_SHINE = 0.75                                  # brightest channel of the source: above it only nails and skin (the glove's lightest wear stays under 0.4)
@@ -143,10 +144,10 @@ def grade_albedo(src: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, dict]
 
     # gloves: aged leather. Seams, stitching and the artist's wear stay; patchy fading and soot on top.
     gl_mean = float(lum[glove].mean()) if glove.any() else 0.1
-    rel_g = np.clip((lum + 0.008) / (gl_mean + 0.008), 0.25, 2.0)
-    leather = LEATHER_BASE[None, None, :] * (rel_g ** 1.05)[:, :, None]
+    rel_g = np.clip((lum + 0.008) / (gl_mean + 0.008), 0.12, 2.0) ** LEATHER_CONTRAST
+    leather = LEATHER_BASE[None, None, :] * rel_g[:, :, None]
     fade = np.clip((n_mid - 0.5) * 2.4, 0.0, 1.0)
-    pale = np.array([0.33, 0.27, 0.21])[None, None, :] * rel_g[:, :, None]
+    pale = np.array([0.40, 0.325, 0.25])[None, None, :] * rel_g[:, :, None]
     leather = leather * (1.0 - 0.25 * fade)[:, :, None] + pale * (0.25 * fade)[:, :, None]
     soot = np.clip((0.42 - n_low) * 3.0, 0.0, 1.0)
     leather *= (1.0 - 0.45 * soot)[:, :, None]

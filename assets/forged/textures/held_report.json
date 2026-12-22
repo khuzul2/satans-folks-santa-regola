@@ -1,0 +1,47 @@
+{
+  "tex_ash": {
+    "mean_albedo_srgb": [
+      0.338,
+      0.278,
+      0.207
+    ],
+    "outputs_sha256": {
+      "albedo.png": "9c75b9475f47dbe2ba52b73aa887d6746f78ed630d235718396e3f3672ec248d",
+      "ao.png": "b698b5b4ab8ab205fa16725323c4fdb3a4c68483a9305a760754025a2aec30b0",
+      "normal.png": "ad56632eb2f8d28d65c76006c143f6b05d0b41a879ce09555d2e0117bcf64c2a",
+      "roughness.png": "342d46f8afc00235f7650cdfce5f56f8d487c382653b49f5455fdb6abf5ad5df"
+    },
+    "size": 512,
+    "source": "polyhaven/rough-wood (CC0)"
+  },
+  "tex_ash_long": {
+    "mean_albedo_srgb": [
+      0.338,
+      0.278,
+      0.207
+    ],
+    "outputs_sha256": {
+      "albedo.png": "b66249afb90201b77d1a141ab02fc081a41ea280bf1d83a8251d3f84d32aadbe",
+      "ao.png": "42c92c24c4093cd9014840737339c290918bbc958946f80f4958be610e1323c2",
+      "normal.png": "a7cbd8c043342649982562c7c238f783aed7e0c8ad7535a722313fb4a2b781c7",
+      "roughness.png": "212f562b7b05e6e06ca2a59c3b142513980b592995675f55f75b36fb5557f25c"
+    },
+    "size": 512,
+    "source": "polyhaven/rough-wood (CC0)"
+  },
+  "tex_leather": {
+    "mean_albedo_srgb": [
+      0.251,
+      0.166,
+      0.072
+    ],
+    "outputs_sha256": {
+      "albedo.png": "26be57f8eef0c1b2994ffcf771e69bb8ad4ee697eaa049ce48ed567491688de4",
+      "ao.png": "4e4d92b90c0c342a281f6f4f5a4c2258bceb667c1e8d58ea27fd3a8d60391a1c",
+      "normal.png": "e54ab4d30d5b15ba9387c2e756bb5862dbe9e6abd76a88331a4573c57a81ffaf",
+      "roughness.png": "92667450b1776f15ec162db70f56f168ae3cd22a2395125368d6cb59bf7cbf4f"
+    },
+    "size": 512,
+    "source": "made"
+  }
+}

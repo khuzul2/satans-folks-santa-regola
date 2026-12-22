@@ -2,7 +2,7 @@
 """Writes the kit materials of the sculpted first-person weapons (P3-I): assets/forged/materials/held/mat_held_<class>.tres.
 
 Plain Python, deterministic. Every material is the master_world shader with a CC0 texture set already in the project (tex_iron = ambientCG
-Metal032, tex_planks = Poly Haven weathered_brown_planks, tex_cloth = ambientCG Fabric030, tex_rust = Poly Haven rusty_metal_02), sampled in
+Metal032, tex_cloth = ambientCG Fabric030, tex_rust = Poly Haven rusty_metal_02) or a set of tools/forge/paint_held_textures.py (ash, leather), sampled in
 object-space triplanar so a swung weapon does not swim the grain. Class names are the glTF material names of the models (held_<class>).
 Usage: python tools/forge/build_held_materials.py
 """
@@ -13,6 +13,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "forged" / "materials" / "held"
 
+ASH = {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
+       "normal_scale": 0.7, "grime_amount": 0.3, "rough_floor": 0.3, "tile_metres": 0.30}
+NO_METAL = {"tex_cloth", "tex_ash", "tex_ash_long", "tex_leather"}     # sets without a metallic map
+ALONG_Z = {"crossbow", "bolt"}                                        # held models whose wood lies along Z
+
 # class -> (texture set or None, shader parameters)
 MATS = {
     # worn dark-grey steel: a tight highlight and dark grime in the pits; it must be lit by the lantern, never glow by itself
@@ -21,12 +26,13 @@ MATS = {
     # blackened forged iron: furniture of the weapons (guards, sockets, nails, tines): darker and rougher than the blade
     "forged": ("tex_iron", {"tint": "Color(0.11, 0.105, 0.10, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.12,
                             "normal_scale": 0.8, "grime_amount": 0.7, "rough_floor": 0.0, "tile_metres": 0.35}),
-    # worn ash: pale, fine-grained, oiled by hands
-    "ash": ("tex_planks", {"tint": "Color(0.40, 0.35, 0.28, 1)", "saturation": 0.8, "metallic": 0.0, "specular": 0.4, "roughness": 1.0, "roughness_min": 0.45,
-                           "normal_scale": 0.7, "grime_amount": 0.45, "rough_floor": 0.25, "tile_metres": 0.45}),
-    # cord-wound leather: dark, a soft sheen, the weave of the fabric set read as stitching
-    "leather": ("tex_cloth", {"tint": "Color(0.15, 0.085, 0.04, 1)", "saturation": 0.9, "metallic": 0.0, "specular": 0.25, "roughness": 1.0, "roughness_min": 0.7,
-                              "normal_scale": 0.55, "grime_amount": 0.4, "rough_floor": 0.3, "tile_metres": 0.16}),
+    # aged grey-brown ash, matt: any sky shine on a round haft reads as a steel tube. The colour is in the painted set (paint_held_textures.py)
+    "ash": ("tex_ash", ASH),
+    # the same with the grain along Z, for pieces that lie along Z (ALONG_Z)
+    "ash_long": ("tex_ash_long", ASH),
+    # worn brown hide: creased, darkened by grease, paler where it is rubbed; matt
+    "leather": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
+                                "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14}),
     # horn (nocks, nut): dark amber, glossy
     "horn": (None, {"tint": "Color(0.20, 0.14, 0.08, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.7, "roughness": 0.45, "roughness_min": 0.25,
                     "grime_amount": 0.2, "rough_floor": 0.0}),
@@ -43,7 +49,7 @@ def tres(cls: str, tex: str | None, params: dict) -> str:
     if tex:
         for i, (slot, f) in enumerate([("albedo_tex", "albedo"), ("roughness_tex", "roughness"), ("normal_tex", "normal"), ("ao_tex", "ao"),
                                        ("metallic_tex", "metallic")]):
-            if f == "metallic" and tex == "tex_cloth":
+            if f == "metallic" and tex in NO_METAL:
                 continue
             ext.append('[ext_resource type="Texture2D" path="res://assets/forged/textures/%s/%s.png" id="%d"]' % (tex, f, 3 + i))
             body.append('shader_parameter/%s = ExtResource("%d")' % (slot, 3 + i))
@@ -84,6 +90,8 @@ def remap_imports() -> None:
         if "sculpt" not in str(item.get("source", "")):
             continue
         mapping = {s: "res://assets/forged/materials/held/%s.tres" % own[s] for s in item.get("materials", []) if s in own}
+        if jpath.stem in ALONG_Z and "held_ash" in mapping:
+            mapping["held_ash"] = mapping["held_ash"].replace("mat_held_ash", "mat_held_ash_long")
         imp = held / (jpath.stem + ".glb.import")
         if mapping and imp.exists():
             block = '_subresources={\n"materials": {\n' + ",\n".join(

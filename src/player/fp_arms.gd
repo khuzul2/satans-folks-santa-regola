@@ -60,7 +60,7 @@ class ArmSide:
 	var sockets: Dictionary[StringName, Transform3D] = {}   # per pose: frame in the hand bone's rest space
 
 
-const SKIN_TINT: Color = Color(0.68, 0.68, 0.68)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
+const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()

@@ -26,6 +26,7 @@ Method, in order:
 """
 from __future__ import annotations
 
+import json
 import math
 import os
 import sys
@@ -400,5 +401,17 @@ def main() -> None:
     fc.log(f"fp_arms: tris={tris} bones={bones} bytes={rep['bytes']}")
 
 
-if os.environ.get("FP_ARMS_NO_MAIN") != "1":
+def textures_only() -> None:
+    """P3-X: only the graded maps and their numbers in the report; the model and the poses stay byte for byte (run with FP_ARMS_TEXTURES_ONLY=1)."""
+    tex = forge_textures(read_source())
+    fc.log(f"textures: {tex}")
+    path = OUT / "fp_arms.json"
+    rep = json.loads(path.read_text(encoding="utf-8"))
+    rep["textures"] = tex
+    fc.write_report(path, rep)
+
+
+if os.environ.get("FP_ARMS_TEXTURES_ONLY") == "1":
+    textures_only()
+elif os.environ.get("FP_ARMS_NO_MAIN") != "1":
     main()
