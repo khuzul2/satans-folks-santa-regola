@@ -1,7 +1,7 @@
 extends CaptureRunner
 ## VIS-4 proof: blood on skin, cloth, ground and a held blade, and what skin and cloth look like without it.
 ## Same staging every run (no particles, stains are set directly), so before and after pairs compare pixel for pixel.
-## python tools/gd.py capture blood_stain_capture --out <dir> --size=1600x900 [--hour=23|12]
+## python tools/gd.py capture blood_stain_capture --out <dir> --size=1600x900 [--hour=23|12] [--groups=swatches,enemies,...]
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
@@ -14,6 +14,7 @@ const DRY_STEPS: Array[float] = [0.0, 0.5, 1.0]
 const SWATCH_SPECULAR: float = 0.2
 const SWATCH_ROUGHNESS: float = 0.9
 const FRONT_PROBE_M: float = 0.07
+const SEVER_ARM: int = 3   # upper arm: the whole arm comes off
 
 var _arena: CombatArena
 var _p: Player
@@ -97,11 +98,28 @@ func _look(from: Vector3, target: Vector3, fov: float) -> void:
 func _run_shots() -> void:
 	var here: Vector3 = _p.global_position
 	var front: Vector3 = here + Vector3(0.0, 0.0, -1.5)
-	await _swatches(front)
-	await _wounds(here, front)
-	await _enemies(here)
-	await _pools(here)
-	await _weapon()
+	var groups: PackedStringArray = arg("groups", "swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,sever").split(",")
+	if groups.has("swatches"):
+		await _swatches(front)
+	if groups.has("wounds"):
+		await _wounds(here, front)
+	if groups.has("enemies"):
+		await _enemies(here)
+	if groups.has("pools"):
+		await _pools(here)
+	if groups.has("weapon"):
+		await _weapon()
+	BloodFx.wash(_p)
+	if groups.has("far"):
+		await _enemy_line(here, 20.0)
+	if groups.has("wetwound"):
+		await _wet_wound(here, front)
+	if groups.has("sun") and hour < 18.0:
+		await _sun_wound(here, front)
+	if groups.has("creatures") and hour > 18.0:
+		await _creatures(here)
+	if groups.has("sever"):
+		await _sever(here, front)   # last: the limbs stay on the ground
 
 
 ## Four cloths and skins by three dryness steps, each with a wound splat: the stain must show on every one.
@@ -158,19 +176,83 @@ func _wounds(here: Vector3, front: Vector3) -> void:
 
 
 func _enemies(here: Vector3) -> void:
-	var ids: Array[StringName] = [YardFights.VILLAGER, YardFights.WATCHMAN, &"en_brigand"]
 	for dist: float in [5.0, 10.0]:
-		var line: Array[CombatActor] = []
-		for k: int in range(ids.size()):
-			var at: Vector3 = here + Vector3(-1.2 + 1.2 * float(k), 0.0, -dist)
-			line.append(await _actor(ids[k], at, here))
-		_p.camera.make_current()
-		await save_shot("40_enemies_%dm" % roundi(dist))
-		light.set_wetness(1.0)
-		await save_shot("41_enemies_%dm_wet" % roundi(dist))
-		light.set_wetness(0.0)
-		for a: CombatActor in line:
-			a.free()
+		await _enemy_line(here, dist)
+
+
+## Villager, watchman and brigand in a row, dry and then in the rain.
+func _enemy_line(here: Vector3, dist: float) -> void:
+	var ids: Array[StringName] = [YardFights.VILLAGER, YardFights.WATCHMAN, &"en_brigand"]
+	var line: Array[CombatActor] = []
+	for k: int in range(ids.size()):
+		var at: Vector3 = here + Vector3(-1.2 + 1.2 * float(k), 0.0, -dist)
+		line.append(await _actor(ids[k], at, here))
+	_p.camera.make_current()
+	await save_shot("40_enemies_%dm" % roundi(dist))
+	light.set_wetness(1.0)
+	await save_shot("41_enemies_%dm_wet" % roundi(dist))
+	light.set_wetness(0.0)
+	for a: CombatActor in line:
+		a.free()
+
+
+func _wound_front(v: CombatActor) -> Vector3:
+	var chest: Vector3 = v.global_position + Vector3(0.0, 1.25, 0.0)
+	BloodFx.stain_at(v, _on_front(v, chest), 0.7)
+	BloodFx.stain_at(v, _on_front(v, chest + Vector3(0.12, 0.12, 0.0)), 0.4)
+	return chest
+
+
+## A fresh wound in the rain, close: the water film must not make the stain glint.
+func _wet_wound(here: Vector3, front: Vector3) -> void:
+	var v: CombatActor = await _actor(YardFights.WATCHMAN, front, here)
+	var chest: Vector3 = _wound_front(v)
+	light.set_wetness(1.0)
+	_look(chest + Vector3(0.1, 0.15, 0.9), chest, 40.0)
+	await save_shot("32_wound_wet")
+	light.set_wetness(0.0)
+	v.free()
+
+
+## Daylight alone: the lantern is out.
+func _sun_wound(here: Vector3, front: Vector3) -> void:
+	_p.set_lantern_lit(false)
+	var v: CombatActor = await _actor(YardFights.VILLAGER, front, here)
+	var chest: Vector3 = _wound_front(v)
+	_look(chest + Vector3(0.1, 0.15, 1.1), chest, 40.0)
+	await save_shot("33_wound_no_lantern")
+	v.free()
+	_p.set_lantern_lit(true)
+
+
+## Creatures wear master_skin too.
+func _creatures(here: Vector3) -> void:
+	var wolf: CombatActor = await _actor(YardFights.WOLF, here + Vector3(-0.9, 0.0, -3.0), here + Vector3(3.0, 0.0, -1.0))
+	var demon: CombatActor = await _actor(&"en_demon", here + Vector3(0.9, 0.0, -3.2), here)
+	_p.camera.make_current()
+	await save_shot("45_creatures")
+	wolf.free()
+	demon.free()
+
+
+## An arm and the head off by lantern: stump caps and the pieces on the ground.
+func _sever(here: Vector3, front: Vector3) -> void:
+	var v: CombatActor = YardFights.spawn_one(_arena, YardFights.VILLAGER, front, here, 0)
+	await _frames(20)
+	var cutter: Dismemberment = v.get_node("Dismemberment") as Dismemberment
+	v.set_physics_process(false)
+	var info: HitInfo = HitInfo.new()
+	info.is_ire = true
+	info.tags = Enums.TAG_SLASH
+	info.direction = Vector3(-0.35, 0.1, 1.0).normalized()
+	cutter.sever(SEVER_ARM, info, 50.0)
+	await _frames(150)
+	v.process_mode = Node.PROCESS_MODE_DISABLED
+	_look(here + Vector3(0.5, 1.6, 0.0), v.global_position + Vector3(0.0, 0.9, 0.0), 55.0)
+	await save_shot("70_severed")
+	var shoulder: Vector3 = v.global_position + Vector3(0.18, 1.4, 0.0)
+	_look(shoulder + Vector3(0.45, 0.15, 0.65), shoulder, 40.0)
+	await save_shot("71_stump")
 
 
 func _pools(here: Vector3) -> void:
