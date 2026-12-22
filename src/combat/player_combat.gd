@@ -532,7 +532,10 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	_blend_elbow()
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
 	rig.hit_pull_on = phase != Phase.ACTIVE
-	rig.wall_pull_on = rig.hit_pull_on                          # during the blow itself only the contact draws it back (pull_on_hit): a pull would turn the edge off its cut
+	# during the blow itself only the contact draws it back (pull_on_hit): a pull would turn the edge off its cut. A melee weapon follows its authored track through the
+	# whole swing (it is drawn in front of the world, so nothing is seen to clip) and turns from a wall only between blows.
+	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
+	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 
 
@@ -709,10 +712,14 @@ func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	rig.recoil(feel.wall_recoil * weight)
 	var contact_pose: Transform3D = rig.final_pose
 	contact_pose.origin -= direction * feel.wall_back_m
+	# P3-V: a carried melee weapon is not brought out of the wall: it is drawn in front of the world, and backing it out put it in the eye
+	var backs_out: bool = not rig.turns_from_walls()
+	if not backs_out:
+		contact_pose.origin.z = minf(contact_pose.origin.z, rig.final_pose.origin.z)       # ...nor does its bounce carry it toward the eye
 	# P3-V: out is toward the eye: the hit path's box can be past a near face, and its normal would then push the drawn weapon further in
 	if sc.normal.dot(player.camera.global_position - sc.point) < 0.0:
 		sc.normal = -sc.normal
-	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m)
+	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m) if backs_out else 0.0
 	contact_pose.origin += rig.global_transform.basis.inverse() * sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
 	rig.push_out(sc.normal * depth)                                                               # ...and this very tick: the weapon is not drawn inside it
 	rig.pull_on_hit(feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall

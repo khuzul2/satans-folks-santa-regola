@@ -368,6 +368,8 @@ func tick(delta: float) -> void:
 		var amount: float = player.combat.shove_amount()
 		push = player.combat.feel.shove_hand_travel * amount
 	push += _tick_bandage()
+	if _rig != null:
+		push += _rig.off_dip
 	if player.lantern != null:
 		player.lantern.hand_offset = push
 	if torch != null:

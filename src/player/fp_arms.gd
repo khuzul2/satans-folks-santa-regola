@@ -341,6 +341,26 @@ func advance(delta: float) -> void:
 			_blend_pose(a)
 
 
+## P3-V: hand `s` a share `w` of the way from pose `from` to pose `to`, fingers and socket by the same weight (for a hand whose travel is driven by
+## the action, not by the clock: the bow raised to the aim). Coming from another pose it first blends into `from` as usual.
+func mix_pose(s: StringName, from: StringName, to: StringName, w: float, mid_shift: Vector3 = Vector3.ZERO) -> void:
+	var a: ArmSide = sides[s]
+	if a.pose != from and a.pose != to or (w <= 0.0 and a.blend < 1.0):
+		set_pose(s, from)
+		return
+	var first: FpPoseTable.PoseData = FpPoseTable.get_pose(from, s)
+	var last: FpPoseTable.PoseData = FpPoseTable.get_pose(to, s)
+	var k: float = clampf(w, 0.0, 1.0)
+	a.pose = from if k < 0.5 else to
+	a.target = first if k < 0.5 else last
+	a.blend = 1.0
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], k)
+	var sf: Transform3D = _socket_of(a, from, first)
+	var st: Transform3D = _socket_of(a, to, last)
+	a.socket = Transform3D(Basis(sf.basis.get_rotation_quaternion().slerp(st.basis.get_rotation_quaternion(), k)), sf.origin.lerp(st.origin, k) + mid_shift * sin(PI * k))   # half way, a little off the straight blend: clear of the grip
+
+
 func _blend_pose(a: ArmSide) -> void:
 	var t: float = smoothstep(0.0, 1.0, a.blend)
 	var to_s: Transform3D = _socket_of(a, a.pose, a.target)

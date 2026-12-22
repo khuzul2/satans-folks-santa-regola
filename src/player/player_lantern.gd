@@ -39,7 +39,10 @@ var flame: HeldFlame
 var fill: OmniLight3D                # lights the arms only: the flame itself is a hand's breadth from them
 var kind: StringName = KIND_LANTERN
 var held: bool = true                # false while the off hand holds something else, or the light lies on the ground
-var hand_offset: Vector3 = Vector3.ZERO   # the off hand pushes (a shove) or raises it, camera space
+var hand_offset: Vector3 = Vector3.ZERO:  # the off hand pushes (a shove) or raises it, camera space
+	set(value):
+		position += value - hand_offset       # P3-V: at once, so that the hand posed on it this tick is not a tick behind
+		hand_offset = value
 var burn_left_s: float = -1.0        # torches: seconds of pitch left (negative = burns for ever, the lantern)
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
@@ -52,6 +55,7 @@ var _raised: Vector3 = Vector3.ZERO
 var _lowered: Vector3 = Vector3.ZERO
 var _sway: Vector3 = Vector3.ZERO
 var _player: Player
+const HANG_CLEAR_DEG: float = 10.0          # P3-V: see _hang_clear
 var _pend: Vector2 = Vector2.ZERO         # swing of the hanging lantern about the fist: x = pitch, y = roll (radians)
 var _pend_vel: Vector2 = Vector2.ZERO
 var _prev_local_v: Vector3 = Vector3.ZERO
@@ -107,9 +111,22 @@ func setup(player: Player, start_lit: bool, light_kind: StringName = KIND_LANTER
 	_on_arms_layer(mesh)
 	if not torch:
 		_add_bail()
+	if authored != null:
+		_hang_clear()
 	lit = start_lit
 	_t = 1.0 if lit else 0.0
 	_apply()
+
+
+## P3-V: the lantern hangs a little away from the arm that holds it: hung straight, its back face cut into the sleeve. It is turned about the top bar of
+## the bail, so the bar stays where the fist closes on it.
+func _hang_clear() -> void:
+	var pivot: Vector3 = Vector3(0.0, _pivot_y, 0.0)
+	var turn: Basis = Basis(Vector3.RIGHT, deg_to_rad(HANG_CLEAR_DEG))
+	for c: Node in get_children():
+		var n: Node3D = c as Node3D
+		if n != null:
+			n.transform = Transform3D(turn, pivot - turn * pivot) * n.transform
 
 
 ## The body of the light is lit like the arms: by the capped fill, not by the flame in its middle (which would white the horn out).
