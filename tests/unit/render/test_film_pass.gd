@@ -112,3 +112,16 @@ func test_it_sits_under_the_dream_the_wound_flash_and_the_interface() -> void:
 	assert_true(t.film_layer < hud.layer, "under the interface")
 	post.free()
 	hud.free()
+
+
+func test_the_pause_menu_steps_the_film_grain_setting() -> void:
+	var was: int = Settings.film_grain
+	var menu: PauseMenu = PauseMenu.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(menu)
+	Settings.film_grain = 0
+	for want: int in [1, 2, 0]:
+		menu.film_button.pressed.emit()
+		assert_eq(Settings.film_grain, want, "Off, Fine, Strong, round")
+		assert_true(menu.film_button.text.contains(menu.tr(PauseMenu.FILM_KEYS[want])), "the button says which: %s" % menu.film_button.text)
+	menu.free()
+	Settings.film_grain = was
