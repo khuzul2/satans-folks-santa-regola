@@ -5,6 +5,8 @@ const HUD: String = "res://scenes/ui/hud.tscn"
 
 var _tree: SceneTree
 var _hud: CanvasLayer
+var _real_settings: Node = null
+var _stand_in: Node = null
 
 
 func before_each() -> void:
@@ -19,6 +21,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	_restore_settings()                   # here, so that a script error in a test cannot leave the autoload renamed
 	Soul.effect_ended.emit(CedeRules.IRE_SURGE)
 	if _hud != null:
 		_hud.queue_free()
@@ -224,20 +227,61 @@ func test_wound_flash_plays_and_ends() -> void:
 
 func test_wound_flash_plays_and_ends_gentler_with_reduce_flash() -> void:
 	# Settings is a stub without the key yet: a stand-in with it takes its place for this test.
-	var real: Node = _tree.root.get_node("Settings")
+	_real_settings = _tree.root.get_node("Settings")
 	var script: GDScript = GDScript.new()
 	script.source_code = "extends Node\nvar reduce_flash: bool = true\n"
 	script.reload()
-	var stand_in: Node = Node.new()
-	stand_in.set_script(script)
-	real.name = "SettingsAside"
-	stand_in.name = "Settings"
-	_tree.root.add_child(stand_in)
+	_stand_in = Node.new()
+	_stand_in.set_script(script)
+	_real_settings.name = "SettingsAside"
+	_stand_in.name = "Settings"
+	_tree.root.add_child(_stand_in)
 	assert_true(IreVignette.reduced_flash())
 	await _flash_plays_and_ends(true)
-	_tree.root.remove_child(stand_in)
-	stand_in.free()
-	real.name = "Settings"
+
+
+func _restore_settings() -> void:
+	if _stand_in != null:
+		_tree.root.remove_child(_stand_in)
+		_stand_in.free()
+		_stand_in = null
+	if _real_settings != null:
+		_real_settings.name = "Settings"
+		_real_settings = null
+
+
+## The first wound from unhurt is the one a player most needs to notice: full strength while the plate is still invisible.
+func test_first_wound_flashes_at_full_strength_before_the_plate_has_faded_in() -> void:
+	var wound: WoundIndicator = _hud.get_node("WoundIndicator") as WoundIndicator
+	Game.state.player.wound_points = 1
+	Bus.player_wounded.emit(1, Enums.WoundTier.GLANCING)
+	# both fades held at their first instant, so that a slow frame cannot move them
+	wound._tween.kill()
+	wound._pulse_tween.kill()
+	await _frames(2)
+	assert_almost(wound.modulate.a, 0.0, 0.001, "the plate has not faded in yet")
+	assert_almost(wound.drawn_dim, WoundIndicator.DIP, 0.001, "the dim is drawn in full")
+	assert_almost(wound.drawn_edge, WoundIndicator.VIGNETTE_STRENGTH, 0.001, "and so are the edges")
+	# healed while it runs: nothing is left on screen
+	Game.state.player.wound_points = 0
+	Bus.player_wounded.emit(0, Enums.WoundTier.UNHURT)
+	await _frames(2)
+	assert_almost(wound.drawn_dim, 0.0, 0.001)
+	assert_almost(wound.drawn_edge, 0.0, 0.001)
+
+
+## A wound found on a load shows the plate and no flash.
+func test_a_wound_found_on_load_does_not_flash() -> void:
+	Game.state.player.wound_points = 4
+	var hud: CanvasLayer = (load(HUD) as PackedScene).instantiate() as CanvasLayer
+	_tree.root.add_child(hud)
+	await _frames(3)
+	var wound: WoundIndicator = hud.get_node("WoundIndicator") as WoundIndicator
+	assert_eq(wound.tier, Enums.WoundTier.MINOR)
+	assert_almost(wound.vignette, 0.0, 0.001)
+	assert_almost(wound.drawn_dim, 0.0, 0.001)
+	assert_almost(wound.drawn_edge, 0.0, 0.001)
+	hud.queue_free()
 
 
 func _flash_plays_and_ends(soft: bool) -> void:

@@ -85,6 +85,8 @@ var vignette: float = 0.0:                     # 1 to 0 after a tier is lost: th
 		if flash != null:
 			flash.queue_redraw()
 var flash: Control = null                      # where the dark flash is drawn
+var drawn_dim: float = 0.0                     # opacity of the dim and of the outermost edge as last drawn, for the tests
+var drawn_edge: float = 0.0
 var _soft: bool = false                        # the running flash is the reduced one
 var _flash_layer: CanvasLayer = null
 var fx_alpha: float = 0.0                      # the telling of the line about what the tier does, 0 to 1 (the line itself stays on)
@@ -248,6 +250,8 @@ func _apply_tier(new_tier: Enums.WoundTier, loud: bool) -> void:
 	if tier == Enums.WoundTier.GRIEVOUS and Game.state != null:
 		bleed_fraction = clampf(Game.state.player.bleed_out_left_s / _bleed_max_s, 0.0, 1.0)
 	set_process(tier == Enums.WoundTier.GRIEVOUS)
+	if not loud or int(tier) < int(old):
+		_end_flare()                              # no flash on a load, and none left over once the wound is better
 	if loud and tier != old:
 		_tell_effect()
 		if int(tier) > int(old):
@@ -282,6 +286,13 @@ func _flare() -> void:
 	_pulse_tween = create_tween().set_parallel(true)
 	_pulse_tween.tween_property(self, "pulse", 0.0, PULSE_S * (1.6 if soft else 1.0))
 	_pulse_tween.tween_property(self, "vignette", 0.0, VIGNETTE_S * (1.4 if soft else 1.0))
+
+
+func _end_flare() -> void:
+	if _pulse_tween != null:
+		_pulse_tween.kill()
+	pulse = 0.0
+	vignette = 0.0
 
 
 func _on_bandage(ratio: float) -> void:
@@ -422,7 +433,6 @@ func _draw() -> void:
 		_face_key = key
 		_panel = panel_layout(size)
 		_face.queue_redraw()
-	flash.queue_redraw()                       # the flash rises with the plate (modulate.a)
 	draw_rect(_panel.plate, WoodcutDraw.INK, true)
 	_draw_bar(_panel.bar, _scale())
 
@@ -498,21 +508,24 @@ func dip() -> float:
 
 
 ## The dark flash: the dip over the whole view, then a fade from each of the four edges inwards (they add up in the corners).
+## At full strength from the first frame: it does not fade in with the plate.
 func _draw_vignette() -> void:
+	drawn_dim = 0.0
+	drawn_edge = 0.0
 	if vignette <= 0.01:
 		return
-	var rise: float = modulate.a                  # from unhurt the flash comes up with the plate, over FADE_IN_S
 	var area: Vector2 = flash.size
-	var dim: float = dip() * rise
-	if dim > 0.0:
-		flash.draw_rect(Rect2(Vector2.ZERO, area), Color(VIGNETTE_COLOUR, dim), true)
+	drawn_dim = dip()
+	if drawn_dim > 0.0:
+		flash.draw_rect(Rect2(Vector2.ZERO, area), Color(VIGNETTE_COLOUR, drawn_dim), true)
 	var depth: float = minf(area.x, area.y) * VIGNETTE_DEPTH
 	var strong: float = VIGNETTE_STRENGTH_GRIEVOUS if tier == Enums.WoundTier.GRIEVOUS else VIGNETTE_STRENGTH
+	drawn_edge = strong * vignette
 	for i: int in range(VIGNETTE_STOPS):
 		var t0: float = float(i) / float(VIGNETTE_STOPS)
 		var t1: float = float(i + 1) / float(VIGNETTE_STOPS)
-		var out_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * rise * pow(1.0 - t0, VIGNETTE_CURVE))
-		var in_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * rise * pow(1.0 - t1, VIGNETTE_CURVE))
+		var out_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * pow(1.0 - t0, VIGNETTE_CURVE))
+		var in_col: Color = Color(VIGNETTE_COLOUR, strong * vignette * pow(1.0 - t1, VIGNETTE_CURVE))
 		var a: float = depth * t0
 		var b: float = depth * t1
 		_band(Vector2(0.0, a), Vector2(area.x, a), Vector2(area.x, b), Vector2(0.0, b), out_col, in_col)
