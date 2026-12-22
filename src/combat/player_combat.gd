@@ -508,6 +508,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			target = drawn
 			rig.move_pole = key.pole
 			rig.move_shoulder = key.shoulder_offset
+			if key.pole_off != Vector3.ZERO:
+				rig.move_pole_off = key.pole_off
 			rig.drawn_keys = true
 	if not own_hit:
 		hit = target

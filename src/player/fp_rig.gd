@@ -805,6 +805,10 @@ func _carried_of_hand(s: StringName) -> FpPoseTable.CarriedData:
 ## P3-V: a hand on a frame it was authored on: the pose first (the socket), then the elbow that keeps the wrist in range.
 func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
 	arms.set_pose(s, pose)
+	# an authored swing has settled its elbows against the wrist already: they are used as they are
+	if drawn_keys and (s == main_hand() or (carried != null and carried.second != null and move_pole_off != Vector3.ZERO)):
+		_aim(s, grip, pose, _pole_world(s))
+		return
 	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)))
 
 

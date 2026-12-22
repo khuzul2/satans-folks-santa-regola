@@ -12,6 +12,7 @@ static var _loaded: bool = false
 var u: PackedFloat32Array = PackedFloat32Array()              # time / (windup + active + recover), rising
 var frames: Array[Transform3D] = []                           # the weapon's grip frame, camera space
 var poles: Array[Vector3] = []                                # where the elbow of the weapon hand points
+var poles_off: Array[Vector3] = []                            # the same for the second hand on a two-handed haft; empty when not said
 var shoulders: Array[Vector3] = []                            # added to the shoulder, camera space
 var reverse_hit_path: bool = false                            # the drawn blade crosses the other way: the hit path runs backwards inside its window
 
@@ -22,6 +23,7 @@ class Sample:
 	var frame: Transform3D = Transform3D.IDENTITY
 	var pole: Vector3 = Vector3.ZERO
 	var shoulder_offset: Vector3 = Vector3.ZERO
+	var pole_off: Vector3 = Vector3.ZERO      # zero: not said
 
 
 ## The track of `move_id` for `direction` ("forward" ...), null when none is authored.
@@ -41,6 +43,8 @@ func sample(at: float) -> Sample:
 	out.frame = Transform3D(Basis(turn), frames[i].origin.lerp(frames[j].origin, k))
 	out.pole = poles[i].lerp(poles[j], k)
 	out.shoulder_offset = shoulders[i].lerp(shoulders[j], k)
+	if not poles_off.is_empty():
+		out.pole_off = poles_off[i].lerp(poles_off[j], k)
 	return out
 
 
@@ -69,6 +73,7 @@ static func parse(text: String) -> Dictionary[String, SwingTrack]:
 			var turns: Array = track["rotation"]
 			var elbows: Array = track["pole_camera"]
 			var offsets: Array = track["shoulder_offset"]
+			var elbows_off: Array = track.get("pole_camera_off", [])
 			for i: int in range(times.size()):
 				var q: Array = turns[i]
 				var at: float = times[i]
@@ -76,6 +81,8 @@ static func parse(text: String) -> Dictionary[String, SwingTrack]:
 				t.frames.append(Transform3D(Basis(Quaternion(_n(q[0]), _n(q[1]), _n(q[2]), _n(q[3])).normalized()), _v(origins[i])))
 				t.poles.append(_v(elbows[i]))
 				t.shoulders.append(_v(offsets[i]))
+				if i < elbows_off.size():
+					t.poles_off.append(_v(elbows_off[i]))
 			if t.u.size() > 1:
 				out["%s|%s" % [name.trim_prefix("mv_"), direction]] = t
 	return out
