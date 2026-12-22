@@ -14,17 +14,17 @@ uniform float glow_energy = 2.6;
 uniform float always_on = 0.0;
 uniform float flicker = 0.12;
 // Through the pale dawn fog a half-lit pane washed out to a dull mauve: at dawn the panes burn brighter (MOOD-1).
+// How much of dawn it is comes from NightLights too (`dawn_level`, slot 6).
+instance uniform float dawn_level : hint_range(0.0, 1.0), instance_index(6) = 0.0;
 uniform float dawn_boost = 3.0;
 uniform vec3 dawn_color : source_color = vec3(1.0, 0.64, 0.1);   // the fog greys and reddens a half-lit pane: ask for a deeper yellow
-global uniform float g_time_of_day;
 
 void fragment() {
 	float on = max(night_level, always_on);
 	float wob = 1.0 + flicker * (sin(TIME * 6.3 + UV.x * 9.0) * 0.5 + sin(TIME * 11.1 + UV.y * 7.0) * 0.5);
 	float edge = smoothstep(0.0, 0.18, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y)));
 	vec3 dark = vec3(0.025, 0.035, 0.045);
-	float dawn_k = smoothstep(4.6, 5.4, g_time_of_day) * (1.0 - smoothstep(7.0, 7.6, g_time_of_day));
 	ALBEDO = mix(dark, glow_color * 0.25, on);
 	ROUGHNESS = mix(0.08, 0.8, on);
-	EMISSION = mix(glow_color, dawn_color, dawn_k) * glow_energy * on * wob * mix(0.55, 1.0, edge) * (1.0 + dawn_boost * dawn_k);
+	EMISSION = mix(glow_color, dawn_color, dawn_level) * glow_energy * on * wob * mix(0.55, 1.0, edge) * (1.0 + dawn_boost * dawn_level);
 }

@@ -10,6 +10,9 @@ extends Resource
 @export var dawn_from: float = 5.0
 @export var dawn_to: float = 6.8
 @export var ramp_hours: float = 0.45
+## The dawn glow of the panes: in over the first pair, out over the second (the pale fog washes a plain pane out).
+@export var dawn_glow_in: Vector2 = Vector2(4.6, 5.4)
+@export var dawn_glow_out: Vector2 = Vector2(7.0, 7.6)
 
 
 ## 0 by day, 1 at night, for a building whose stagger draw is `key01` (0..1).
@@ -20,6 +23,12 @@ func level(hour: float, key01: float) -> float:
 		return smoothstep(start, start + ramp_hours, h)
 	var off: float = lerpf(dawn_from, dawn_to - ramp_hours, key01)
 	return 1.0 - smoothstep(off, off + ramp_hours, h)
+
+
+## 0-1: how much of the dawn glow the lit panes have at `hour`.
+func dawn(hour: float) -> float:
+	var h: float = fposmod(hour, 24.0)
+	return smoothstep(dawn_glow_in.x, dawn_glow_in.y, h) * (1.0 - smoothstep(dawn_glow_out.x, dawn_glow_out.y, h))
 
 
 ## Deterministic 0..1 draw from a node path (or any string).
