@@ -106,7 +106,7 @@ MOOD-7,"Low thatched roofs; other houses darkened and aged",todo,,,"MOOD-1",2026
 MOOD-8,"Stone cross and hanging hides in the square",todo,,,"MOOD-1",2026-12-22
 MOOD-9,"Churchyard: lower square tower, wooden crosses in mud",todo,,,"MOOD-1",2026-12-22
 MOOD-10,"Tall bare trunks, root-covered cave mouth",todo,,,"MOOD-1",2026-12-22
-MOOD-11,"Matted hair, coarse wool, dirt in the skin",in_progress,studio-asset-creator,visual/hair,"VIS-11",2026-12-22
+MOOD-11,"Matted hair, coarse wool, dirt in the skin",done,studio-asset-creator,visual/hair,"VIS-11",2026-12-22
 MOOD-12,"One small window by day: trial in one inn room, measured first",todo,,,"MOOD-5",2026-12-22
 MOOD-14,"Hide the beast: dark shape in mist, gone when approached",todo,,,"MOOD-2",2026-12-22
 VIS-15,"Flash for a worse wound: dark with no hue (screen edges and a short dim of the view), Cede the only red thing on screen (owner, 2026-12-22)",done,studio-dev-systems,visual/wound-edge,VIS-5,2026-12-22
