@@ -7,7 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 // none. Soft and dark-ish (a dimple in the reflection), never a white sprite. COLOR.a fades it out.
 global uniform float g_wetness;
 uniform vec4 tint : source_color = vec4(0.8, 0.86, 0.92, 0.5);
-uniform float ring_gain = 0.6;
+uniform float ring_gain = 0.4;
 uniform float ring_saturation : hint_range(0.0, 1.0) = 0.3; // share of the air colour's hue a ring keeps: dusk rings were orange
 
 // The ring's centre. Only vertex() sees the particle's own transform in MODEL_MATRIX: in fragment() it is the emitter's.

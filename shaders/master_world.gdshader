@@ -65,9 +65,10 @@ uniform float puddle_sky_power : hint_range(0.5, 4.0) = 1.7;   // how late the m
 uniform float puddle_treeline : hint_range(0.0, 1.0) = 0.5;    // sky lost in far puddles, which mirror the dark houses and hills instead
 uniform float puddle_treeline_start : hint_range(0.3, 0.9) = 0.55; // grazing factor where that loss begins
 // share of the day's mirrored sky left from 18 h: dusk's exposure (about 2.9) would otherwise turn the water pale
-uniform float puddle_sky_evening : hint_range(0.0, 1.0) = 0.47;
-uniform float puddle_line : hint_range(0.0, 1.0) = 0.5;        // lit water line inside the edge, as a share of the sky colour
+uniform float puddle_sky_evening : hint_range(0.0, 1.0) = 0.45;
+uniform float puddle_line : hint_range(0.0, 1.0) = 0.35;       // lit water line inside the edge, as a share of the sky colour
 uniform float puddle_line_width : hint_range(1.0, 8.0) = 3.0;  // its width, in edge widths
+uniform float puddle_line_metres = 0.035;                       // and never wider than this on the ground, where the noise runs flat
 uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the ripples break up the mirrored sky
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
@@ -659,8 +660,10 @@ void fragment() {
 	float ripple = 0.5 * (nz_fbm2(rp + rd) + nz_fbm2(rp * 1.9 - rd * 1.3 + 17.0));
 	float ripple_k = 1.0 + puddle_ripple * clamp((ripple - 0.5) * 3.0, -1.0, 1.0) * (1.0 - smoothstep(10.0, 25.0, dist));
 	// a thin, broken line of light just inside the water's edge; gone where it would be thinner than a pixel
-	float line = smoothstep(thr, thr + edge, wet_n) * (1.0 - smoothstep(thr + edge * (puddle_line_width - 1.0), thr + edge * puddle_line_width, wet_n));
-	line *= smoothstep(0.35, 0.65, nz_value(v_world_pos.xz * 3.0 + 21.0)) * clamp(puddle_edge / max(wet_px, 0.0001), 0.0, 1.0);
+	float per_metre = wet_px / max(length(fwidth(v_world_pos.xz)), 0.0001); // how fast the noise climbs from the edge inward
+	float line_w = min(edge * puddle_line_width, puddle_line_metres * per_metre);
+	float line = smoothstep(thr, thr + line_w * 0.4, wet_n) * (1.0 - smoothstep(thr + line_w * 0.5, thr + line_w, wet_n));
+	line *= smoothstep(0.45, 0.7, nz_value(v_world_pos.xz * 4.0 + 21.0)) * clamp(puddle_edge / max(wet_px, 0.0001), 0.0, 1.0);
 	line *= up * puddle_amount * wet_gate;
 	vec3 sky_puddle = sky_col * (puddle * mirror_k * ripple_k + line * puddle_line);
 	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
