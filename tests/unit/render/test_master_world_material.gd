@@ -22,7 +22,8 @@ func test_shaders_load_with_code() -> void:
 func test_master_declares_the_art_direction_uniforms() -> void:
 	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
 	for name_part: String in ["use_triplanar", "triplanar_object_space", "tile_metres", "blend_sharpness", "porosity",
-			"splat_map", "saturation", "g_wetness", "mud_line_height", "soot_amount"]:
+			"splat_map", "saturation", "g_wetness", "mud_line_height", "soot_amount", "puddle_threshold", "puddle_edge",
+			"puddle_body", "puddle_roughness", "puddle_sky_day", "puddle_sky_low", "puddle_sky_underfoot", "puddle_sky_power", "puddle_treeline"]:
 		assert_true(code.contains(name_part), name_part)
 	var woodcut: String = FileAccess.get_file_as_string("res://shaders/inc/woodcut.gdshaderinc")
 	for name_part: String in ["hatch_strength", "hatch_scale", "ink_crevice", "ink_fade_start", "ink_fade_end", "tex_hatch"]:
