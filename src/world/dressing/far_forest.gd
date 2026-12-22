@@ -10,10 +10,14 @@ extends Node3D
 const RECTS: Array[Rect2] = [Rect2(-128.0, -128.0, 384.0, 448.0), Rect2(-64.0, 320.0, 128.0, 192.0)]
 const CARD_GLB: String = "res://assets/forged/nature/pine-2_bb.glb"
 const CARD_REACH: float = 4.0            # a turned card may reach this far outside its cell's box
+const CARD_HALF_BASE: float = 0.66       # the triangle's corners, as shares of the pine quad's width and height
+const CARD_FOOT: float = 0.08
+const CARD_APEX: float = 0.72
 const SINK: float = 0.3                  # the trunk foot stands this far in the ground
 const SALT: int = 7919
+const SECOND_TREE: int = 100003          # hash offset of a cell's second tree
 const NOISE_SEED: int = 20261218
-const BUDGET_INSTANCES: int = 30000      # test limit: all far trees (slice and ring)
+const BUDGET_INSTANCES: int = 40000      # test limit: all far trees (slice and ring)
 const BUDGET_TRIANGLES: int = 60000      # test limit: their triangles if every cell were on screen
 
 var instance_total: int = 0
@@ -42,8 +46,8 @@ func build() -> void:
 	_add_cells("Ridge", ring_cells(BackdropGround.load_near(), tuning), card, FarHaze.tree_material(false), 0.0, origin, tuning)
 
 
-## One quad (two triangles) of the near forest's crossed pine billboard: the one that lies in the XY plane. The
-## shader turns it to the camera.
+## One triangle cut from the near forest's pine billboard (the quad in the XY plane): a pine fits inside it, at half a
+## quad's triangles and under half its overdraw. The shader turns it to the camera.
 static func card_mesh() -> Mesh:
 	var root: Node = (load(CARD_GLB) as PackedScene).instantiate()
 	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
@@ -51,18 +55,23 @@ static func card_mesh() -> Mesh:
 	root.free()
 	var verts: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
 	var uvs: PackedVector2Array = source[Mesh.ARRAY_TEX_UV]
-	var indices: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+	var low: Vector2 = Vector2(INF, INF)        # the quad's lower left corner, metres
+	var high: Vector2 = Vector2(-INF, -INF)
+	var uv_low: Vector2 = Vector2(INF, INF)     # its texture rectangle (v grows downwards)
+	var uv_high: Vector2 = Vector2(-INF, -INF)
+	for i: int in range(verts.size()):
+		if absf(verts[i].z) > 1.0:
+			continue                            # the crossing quad
+		low = low.min(Vector2(verts[i].x, verts[i].y))
+		high = high.max(Vector2(verts[i].x, verts[i].y))
+		uv_low = uv_low.min(uvs[i])
+		uv_high = uv_high.max(uvs[i])
 	var out_verts: PackedVector3Array = PackedVector3Array()
 	var out_uvs: PackedVector2Array = PackedVector2Array()
-	for i: int in range(0, indices.size(), 3):
-		var a: Vector3 = verts[indices[i]]
-		var b: Vector3 = verts[indices[i + 1]]
-		var c: Vector3 = verts[indices[i + 2]]
-		if absf((b - a).cross(c - a).normalized().z) < 0.7:
-			continue
-		for k: int in range(3):
-			out_verts.append(verts[indices[i + k]])
-			out_uvs.append(uvs[indices[i + k]])
+	for corner: Vector2 in [Vector2(-CARD_HALF_BASE, CARD_FOOT), Vector2(CARD_HALF_BASE, CARD_FOOT), Vector2(0.0, CARD_APEX)]:
+		var share: float = corner.x + 0.5       # across the quad, 0..1 (the base reaches a little outside it)
+		out_verts.append(Vector3(lerpf(low.x, high.x, share), lerpf(low.y, high.y, corner.y), 0.0))
+		out_uvs.append(Vector2(lerpf(uv_low.x, uv_high.x, share), lerpf(uv_high.y, uv_low.y, corner.y)))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = out_verts
@@ -112,6 +121,13 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 			if hit.x > t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(at.x, at.y):
 				continue
 			_add_tree(cells, t.ring_cell, gx, gz, at, hit.x)
+			# A steep face shows more surface than its grid cell covers: fill it with a second tree.
+			if _hash01(gx, gz, 9) >= 1.0 / hit.y - t.steep_fill_from:
+				continue
+			var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.ring_step
+			var there: Vector2 = ground.sample(more.x, more.y)
+			if slice_distance(more) > 0.0 and slice_distance(more) <= t.ring_reach and _free_ground(more, t) and not is_nan(there.x):
+				_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
 	return cells
 
 

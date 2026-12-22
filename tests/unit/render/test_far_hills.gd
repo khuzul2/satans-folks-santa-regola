@@ -30,7 +30,7 @@ func test_counts_and_triangles_stay_within_the_budget() -> void:
 	var ring: int = _all(FarForest.ring_cells(BackdropGround.load_near(), t)).size()
 	var card: Mesh = FarForest.card_mesh()
 	var verts: PackedVector3Array = card.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-	assert_eq(verts.size(), 6, "one quad per tree")
+	assert_eq(verts.size(), 3, "one triangle per tree")
 	var tris: int = (slice + ring) * (verts.size() / 3)
 	print("[FARHILLS] slice=%d ring=%d tris=%d" % [slice, ring, tris])
 	assert_true(slice > 1000 and ring > 4000, "a forest, got %d and %d" % [slice, ring])

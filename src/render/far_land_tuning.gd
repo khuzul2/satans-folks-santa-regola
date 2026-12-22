@@ -19,7 +19,8 @@ extends Resource
 @export var ring_step: float = 6.2
 @export var ring_cell: float = 192.0
 @export var min_slope_deg: float = 12.0              # flatter ground is the valley floor
-@export var max_slope_deg: float = 48.0              # steeper ground is bare rock
+@export var max_slope_deg: float = 66.0              # steeper ground is bare rock
+@export var steep_fill_from: float = 1.3         # a second tree per grid cell with chance 1/normal.y minus this (steep faces)
 @export var tree_line: float = 380.0                 # metres above the well ...
 @export var tree_line_jitter: float = 90.0           # ... ragged by this much
 @export var view_end: float = 1400.0                 # far trees are not drawn beyond this
@@ -35,3 +36,4 @@ extends Resource
 @export var clear_end_hi: float = 440.0              # and the plain fog stays
 @export var sky_elevation_mix: float = 0.6           # for the day/night test: 0 = sky horizon colour, 1 = top colour
 @export var fog_sky_gain: float = 0.92               # the fog on a far hill is at most this bright against the sky
+@export var fog_sky_gain_dim: float = 0.8        # the same outside clear daylight (fog weather, dawn, dusk)

@@ -12,10 +12,10 @@ uniform vec3 forest_light : source_color = vec3(0.1500, 0.1750, 0.1150);
 uniform vec3 scree_col : source_color = vec3(0.150, 0.150, 0.130);
 uniform vec3 rock_col : source_color = vec3(0.200, 0.198, 0.188);
 // Forest by the land itself, where the baked mask calls a steep wall bare: up to this height, on slopes whose
-// normal.y is above the limit (about 48 degrees).
+// normal.y is above the limit (about 65 degrees).
 uniform float tree_line = 520.0;
 uniform float tree_line_jitter = 180.0;
-uniform float forest_normal_y = 0.66;
+uniform float forest_normal_y = 0.45;
 uniform vec3 haze_col : source_color = vec3(0.32, 0.37, 0.41);
 uniform float haze_amount = 0.55;              // daylight aerial perspective in the colour, far_ridge_m.y = full
 uniform vec3 snow_col : source_color = vec3(0.30, 0.33, 0.37);

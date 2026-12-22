@@ -20,12 +20,13 @@ void vertex() {
 	float d = length(to_eye);
 	to_eye /= max(d, 0.001);
 	float grown = smoothstep(grow_from, grow_to, d);
-	vec3 side = vec3(to_eye.y, 0.0, -to_eye.x) * VERTEX.x * length(MODEL_MATRIX[0].xyz);
+	float h = fract(sin(dot(floor(origin.xz), vec2(12.9898, 78.233))) * 43758.5453);
+	// Every second tree is mirrored, so that not all share one silhouette.
+	vec3 side = vec3(to_eye.y, 0.0, -to_eye.x) * VERTEX.x * length(MODEL_MATRIX[0].xyz) * (fract(h * 7.0) < 0.5 ? -1.0 : 1.0);
 	vec3 up = vec3(0.0, VERTEX.y * length(MODEL_MATRIX[1].xyz), 0.0);
 	VERTEX = (VIEW_MATRIX * vec4(origin + (side + up) * grown, 1.0)).xyz;
 	// One soft light for every card: mostly from above, partly towards the eye.
 	NORMAL = normalize(mat3(VIEW_MATRIX) * vec3(to_eye.x * 0.4, 0.8, to_eye.y * 0.4));
-	float h = fract(sin(dot(floor(origin.xz), vec2(12.9898, 78.233))) * 43758.5453);
 	shade = 1.0 + (h - 0.5) * 2.0 * tint_jitter;
 }
 

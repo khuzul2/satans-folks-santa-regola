@@ -8,6 +8,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/far_fog.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
@@ -662,6 +663,17 @@ void fragment() {
 	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
 	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
+	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
+	vec3 far_em = vec3(0.0);
+	if (splat_mode && use_ctl) {
+		float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
+				* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz));
+		if (far_w > 0.0) {
+			vec3 far_albedo = albedo;
+			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, far_albedo) * far_w;
+			albedo = mix(albedo, far_albedo, far_w);
+		}
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
@@ -717,7 +729,7 @@ void fragment() {
 		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
 		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32)) * vm_env_gain;
 	}
-	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env;
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);

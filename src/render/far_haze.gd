@@ -1,10 +1,11 @@
 class_name FarHaze
 extends Node
-## Feeds the far-hill materials (backdrop ring and far trees, shaders/far_fog.gdshaderinc) with the depth fog of the
+## Feeds the far-hill materials (backdrop ring, far trees and terrain, shaders/far_fog.gdshaderinc) with the depth fog of the
 ## running environment. The WorldEnvironmentController adds it; it reads the environment and never writes it.
 
 const TUNING_PATH: String = "res://content/light/far_land_tuning.tres"
 const TREE_SHADER: String = "res://shaders/far_tree.gdshader"
+const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"
 const TREE_ATLAS: String = "res://assets/forged/textures/billboards/tree_atlas.png"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
@@ -44,6 +45,7 @@ func _ready() -> void:
 	for path: String in BACKDROP_MESHES:
 		var mesh: Mesh = load(path) as Mesh
 		_materials.append(mesh.surface_get_material(0) as ShaderMaterial)
+	_materials.append(load(TERRAIN_MATERIAL) as ShaderMaterial)
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
 
@@ -75,4 +77,4 @@ func sync() -> void:
 		mat.set_shader_parameter(&"far_sky_top", Vector3(top.r, top.g, top.b))
 		mat.set_shader_parameter(&"far_sky_curve", material.sky_curve)
 		mat.set_shader_parameter(&"far_sky_affect", env.fog_sky_affect)
-		mat.set_shader_parameter(&"far_sky_gain", _tuning.fog_sky_gain)
+		mat.set_shader_parameter(&"far_sky_gain", lerpf(_tuning.fog_sky_gain_dim, _tuning.fog_sky_gain, day))
