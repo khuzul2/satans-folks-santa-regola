@@ -4,7 +4,7 @@
     python tools/capture/mood_shots.py --out DIR --label r3 [--modes views,read,motion]
 
 Saves DIR/<shot>_<label>.png, DIR/metrics_<label>.json, and, when DIR holds both base (main) and the label, the sheets
-DIR/sheet_*_LABEL.jpg and DIR/metrics.md (main / round 2 / round 3). Numbers per frame, from the displayed pixels: mean saturation (HSV), brightest part
+DIR/sheet_*_LABEL.jpg and DIR/metrics.md (main and each round). Numbers per frame, from the displayed pixels: mean saturation (HSV), brightest part
 (99th percentile of luminance), median luminance, and the median of the lower 38% (the ground)."""
 import argparse
 import json
@@ -27,7 +27,9 @@ SHEETS = {
                          "read_cede_wound__night_lantern", "read_ire__day_clear", "dried__day_clear", "dried__dusk",
                          "dried__night_lantern", "inn__inn_night"],
     "sheet_cross": ["cross__day_clear", "cross__day_rain", "cross__dawn_fog", "cross__dusk"],
-    "sheet_people": ["people__day_clear", "people__night_lantern"],
+    "sheet_people": ["people__day_clear", "people__day_lantern", "people__night_lantern"],
+    "sheet_close": ["close_villager__day_lantern", "close_villager__night_lantern", "close_watchman__day_lantern",
+                    "close_watchman__night_lantern"],
     "sheet_enemies": ["read_enemies__day_clear", "read_enemies__night_lantern"],
 }
 
@@ -109,15 +111,15 @@ def motion_sheet(out: pathlib.Path, label: str) -> None:
 
 
 def table(out: pathlib.Path) -> None:
-    """Three columns: main now (base), round 2, round 3."""
-    paths = [out / f"metrics_{n}.json" for n in ("base", "r2", "r3")]
-    if not (paths[0].exists() and paths[2].exists()):
+    """Four columns: main now (base), rounds 2 to 4."""
+    paths = [out / f"metrics_{n}.json" for n in ("base", "r2", "r3", "r4")]
+    if not (paths[0].exists() and paths[3].exists()):
         return
-    base, second, third = [json.loads(p.read_text()) if p.exists() else {} for p in paths]
-    lines = ["Each cell: before (main) / round 2 / round 3.", "",
+    base, second, third, fourth = [json.loads(p.read_text()) if p.exists() else {} for p in paths]
+    lines = ["Each cell: before (main) / round 2 / round 3 / round 4.", "",
              "| view | saturation | brightest (p99) | median | ground median |", "|---|---|---|---|---|"]
-    for name in sorted(third):
-        cells = [" / ".join(f"{m[name][k]:.3f}" if name in m else "-" for m in (base, second, third))
+    for name in sorted(fourth):
+        cells = [" / ".join(f"{m[name][k]:.3f}" if name in m else "-" for m in (base, second, third, fourth))
                  for k in ("sat", "p99", "median", "ground")]
         lines.append("| " + " | ".join([name] + cells) + " |")
     (out / "metrics.md").write_text("\n".join(lines) + "\n")
@@ -127,7 +129,7 @@ def table(out: pathlib.Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--label", default="r3", choices=["base", "r2", "r3"])
+    ap.add_argument("--label", default="r4", choices=["base", "r2", "r3", "r4"])
     ap.add_argument("--modes", default="views,read,motion")
     ap.add_argument("--only", default="", help="comma list of shot name prefixes (views only)")
     ap.add_argument("--size", default="", help="picture size such as 1920x1080 (default 1600x900)")
