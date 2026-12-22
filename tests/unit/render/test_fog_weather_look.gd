@@ -1,7 +1,7 @@
 extends TestCase
-## VIS-2: fog weather's dawn. From 4:00 to 5:00 the volumetric fog thins and leaves most of the sky bare, and the far
-## fog takes the sky's colour, so nothing far stands pale against the sky. Before that, at night, under a combat mist
-## and in clear weather every fog value is what it is without this.
+## VIS-2: fog weather's dawn. Up to 4:00 the air and halos are the night's, with the depth fog's light dimmed; from 4:00
+## to 5:00 the volumetric fog thins and leaves the sky bare and the far fog takes the sky's colour, so nothing far
+## stands pale against the sky. At night, under a combat mist and in clear weather every fog value is the plain one.
 
 const STEP_H: float = 0.01
 const EPS: float = 0.000001
@@ -72,13 +72,27 @@ func test_dawn_in_fog_leaves_the_sky_bare() -> void:
 
 func test_night_and_early_dawn_in_fog_keep_the_air_and_halos() -> void:
 	var ctrl: WorldEnvironmentController = _make(Enums.Weather.FOG)
-	for h: float in [21.0, 23.0, 0.0, 3.0, 4.0]:
+	for h: float in [21.0, 23.0, 0.0, 3.0]:
 		ctrl.apply_hour(h, 0.0)
 		var env: Environment = ctrl.environment
 		assert_almost(env.volumetric_fog_density, _key_density(ctrl), EPS, "density %f" % h)
 		assert_almost(env.volumetric_fog_sky_affect, 1.0, EPS, "sky %f" % h)
 		assert_almost(env.fog_sky_affect, ctrl.tuning.fog_sky_affect, EPS, "no pale colour match %f" % h)
 		assert_almost(env.fog_light_energy, ctrl.last.fog_energy, 0.0001, "fog light %f" % h)
+	ctrl.free()
+
+
+func test_at_four_the_halos_stay_and_far_fog_is_dim() -> void:
+	var ctrl: WorldEnvironmentController = _make(Enums.Weather.FOG)
+	ctrl.apply_hour(4.0, 0.0)
+	var env: Environment = ctrl.environment
+	assert_almost(env.volumetric_fog_density, _key_density(ctrl), EPS, "the night's thick air")
+	assert_almost(env.volumetric_fog_sky_affect, 1.0, EPS, "halos over the sky")
+	assert_almost(env.fog_sky_affect, ctrl.tuning.fog_sky_affect, EPS, "no pale colour match")
+	assert_true(env.fog_light_energy < ctrl.last.fog_energy * 0.5, "far things are not lit paler than the covered sky")
+	ctrl.apply_hour(4.5, 0.0)
+	assert_true(env.volumetric_fog_sky_affect < 0.5, "half way the sky is already bare")
+	assert_true(env.fog_sky_affect < lerpf(ctrl.tuning.fog_sky_affect, ctrl.tuning.fog_match_sky_affect, 0.5), "and the pale colour is late")
 	ctrl.free()
 
 
