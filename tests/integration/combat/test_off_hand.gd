@@ -188,6 +188,42 @@ func test_light_dropped_in_water_is_drowned() -> void:
 	assert_eq(d.out_reason, DroppedLight.REASON_DROWNED)
 
 
+## The override on the panes of a dropped lantern: null is the model's own glowing panes, a material is the dark one.
+func _pane_overrides(d: DroppedLight) -> Array[Material]:
+	var out: Array[Material] = []
+	var stack: Array[Node] = [d]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src: Material = mi.mesh.surface_get_material(i)
+			if src != null and src.resource_name == "held_pane":
+				out.append(mi.get_surface_override_material(i))
+	return out
+
+
+func test_a_dropped_lanterns_panes_go_dark_when_it_is_put_out_and_glow_on_a_lit_one() -> void:
+	await _setup()
+	var d: DroppedLight = DroppedLight.make(PlayerLantern.KIND_LANTERN, true, -1.0, _p.tuning, Callable())
+	_root.add_child(d)
+	d.freeze = true
+	var lit: Array[Material] = _pane_overrides(d)
+	assert_true(lit.size() > 0, "the lantern has panes")
+	for m: Material in lit:
+		assert_true(m == null, "lit: the model's own glowing panes")
+	d.extinguish(DroppedLight.REASON_TRAMPLED)
+	for m: Material in _pane_overrides(d):
+		assert_true(m != null and m.resource_path.ends_with(DroppedLight.PANE_DARK), "put out: dark panes")
+	var again: DroppedLight = DroppedLight.make(PlayerLantern.KIND_LANTERN, true, -1.0, _p.tuning, Callable())
+	_root.add_child(again)
+	again.freeze = true
+	for m: Material in _pane_overrides(again):
+		assert_true(m == null, "lit again and set down: glowing")
+
+
 func test_running_bodies_trample_a_dropped_light() -> void:
 	await _setup()
 	var d: DroppedLight = DroppedLight.make(PlayerLantern.KIND_LANTERN, true, -1.0, _p.tuning, Callable())

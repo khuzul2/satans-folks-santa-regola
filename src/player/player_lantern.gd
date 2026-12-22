@@ -44,6 +44,7 @@ var hand_offset: Vector3 = Vector3.ZERO:  # the off hand pushes (a shove) or rai
 		position += value - hand_offset       # P3-V: at once, so that the hand posed on it this tick is not a tick behind
 		hand_offset = value
 var burn_left_s: float = -1.0        # torches: seconds of pitch left (negative = burns for ever, the lantern)
+var _glows: Dictionary[ShaderMaterial, float] = {}    # P3-V: the glowing panes and flame -> their full emission; it follows the flame
 var lit: bool = true
 var _t: float = 1.0                  # 0 lowered and dark, 1 raised and burning
 var range_scale: float = 1.0         # the reach of the light, as a share of its own: a thick mist (AmbushMist) shortens it
@@ -202,6 +203,7 @@ func _glow_material(share: float = 1.0) -> Material:
 		m.set_shader_parameter(&"roughness", 1.0)
 	m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
 	m.set_shader_parameter(&"emission_energy", _tuning.lantern_glow_energy * share)
+	_glows[m] = _tuning.lantern_glow_energy * share
 	return m
 
 
@@ -287,6 +289,8 @@ func _apply() -> void:
 		mult = weather.lamp_range_multiplier()
 	mult *= range_scale
 	flame.omni_range = _base_range * mult
+	for glow: ShaderMaterial in _glows:
+		glow.set_shader_parameter(&"emission_energy", _glows[glow] * _t)
 	var on: bool = _t > 0.001
 	if flame.lit != on:
 		flame.lit = on

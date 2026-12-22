@@ -22,6 +22,7 @@ var burn_left_s: float = -1.0
 var out_reason: StringName = &""
 var interactable: Interactable
 var flame: HeldFlame
+var _mesh: Node3D
 var fire_started: bool = false
 var tuning: PlayerTuning
 var _rain_t: float = 0.0
@@ -58,6 +59,7 @@ func _build() -> void:
 	var s: float = tuning.dropped_light_scale
 	mesh.scale = Vector3.ONE * s
 	add_child(mesh)
+	_mesh = mesh
 	shape.scale = Vector3.ONE * s
 	add_child(shape)
 	light.remove_from_group(GroupNames.LAMP)
@@ -121,6 +123,7 @@ func extinguish(reason: StringName) -> void:
 	lit = false
 	out_reason = reason
 	flame.lit = false
+	_dress(_mesh)                  # P3-V: a lantern put out on the ground has dark panes
 	extinguished.emit(reason)
 
 
