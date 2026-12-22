@@ -84,6 +84,10 @@ func test_revived_first_death_lies_then_gets_up() -> void:
 	await frames(90)
 	var low: float = _pelvis_height(a, 0.05)
 	assert_true(low < PELVIS_LOW_M, "a downed Revived lies (pelvis %.2f m)" % low)
+	var up: int = await wait_for(func() -> bool: return a.body == CombatActor.Body.LIVE, _revive_frames())
+	await frames(30)
+	var stands: float = _pelvis_height(a, 0.05)
+	assert_true(up >= 0 and stands > PELVIS_LOW_M, "it gets up again (body %d, pelvis %.2f m)" % [a.body, stands])
 
 
 func test_a_downed_revived_finished_off_does_not_stand_up_again() -> void:
@@ -126,3 +130,24 @@ func test_a_corpse_at_a_ledge_is_not_carried_into_the_air() -> void:
 	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 0.3, a.global_position + Vector3.DOWN * 0.4, Layers.WORLD)
 	print("[CORPSE] ledge: body at %s" % a.global_position)
 	assert_true(not a.get_world_3d().direct_space_state.intersect_ray(q).is_empty(), "it has ground under it (at %s)" % a.global_position)
+
+
+## Frames from down to up again, and a few over.
+func _revive_frames() -> int:
+	var tun: AmbushTuning = AmbushTuning.load_default()
+	return ceili((tun.revive_s + tun.rise_s) * 60.0) + 60
+
+
+func test_a_revived_burned_while_the_earth_takes_it_lies_on_the_ground() -> void:
+	await make_world()
+	var tun: AmbushTuning = AmbushTuning.load_default()
+	var a: CombatActor = spawn(&"en_revived", Vector3(0.0, 0.05, -4.0))
+	await frames(10)
+	var rest: float = a.model_root.position.y
+	_kill(a, false)
+	await wait_for(func() -> bool: return a.body_left_s < tun.rise_sink_s * 0.3, _revive_frames())
+	assert_true(a.body == CombatActor.Body.DOWNED and a.model_root.position.y < rest - 0.3, "it is half under (model at %.2f)" % a.model_root.position.y)
+	_kill(a, true)
+	await frames(90)
+	assert_eq(a.body, CombatActor.Body.DEAD)
+	assert_true(absf(a.model_root.position.y - rest) < 0.01, "the corpse is on the ground, not in it (model at %.2f)" % a.model_root.position.y)

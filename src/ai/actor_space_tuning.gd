@@ -22,6 +22,8 @@ const PATH: String = "res://content/rules/actor_space.tres"
 @export var fallen_reach_m: float = 2.6          # bodies further from the player than this are not looked at
 @export var fallen_mesh_m: float = 0.08          # the mesh stands this far out of a ragdoll capsule
 
+@export var corpse_surface_mps: float = 2.0      # a body finished off while the earth was taking it comes back up at this speed
+
 
 ## The furthest a body steps back from the player while it swings: never out of the reach of his shortest blade or club.
 func step_back_limit_m() -> float:

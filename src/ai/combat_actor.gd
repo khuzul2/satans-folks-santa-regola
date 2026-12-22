@@ -629,6 +629,8 @@ func _physics_process(delta: float) -> void:
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
 		_clear_fallen(delta)
 		_tick_corpse(delta)
+		if model_root != null and ragdoll == null:
+			model_root.position.y = move_toward(model_root.position.y, _rest_y, space.corpse_surface_mps * delta)    # burned while it sank: up out of the earth again
 		return
 	last_hit_age_s += delta
 	_pain_left_s = maxf(_pain_left_s - delta, 0.0)
@@ -1245,6 +1247,8 @@ func die(info: HitInfo) -> void:
 	Game.kill_npc(actor_id, killer, 0)                  # books the death and emits Bus.actor_died (architecture.md 5.2)
 	died.emit(self, info)
 	if archetype.ragdoll and skeleton != null:
+		if model_root != null:
+			model_root.position.y = _rest_y             # one that was sinking: the physics bones start on the ground, not under it
 		_start_ragdoll(info)
 	else:
 		play(&"death", 1.0, not was_downed)

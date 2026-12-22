@@ -16,4 +16,5 @@ fallen_clear_mps = 2.5
 fallen_accel_mps2 = 30.0
 fallen_reach_m = 2.6
 fallen_mesh_m = 0.08
+corpse_surface_mps = 2.0
 fallen_floor_drop_m = 0.4
