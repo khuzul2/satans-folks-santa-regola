@@ -413,6 +413,11 @@ func _surface_of(n: Node) -> PackedVector3Array:
 	return PackedVector3Array(cells.values())
 
 
+## P3-V: points over the drawn weapon's surface, in its frame (weapon_frame()).
+func weapon_points() -> PackedVector3Array:
+	return _surface
+
+
 ## P3-V: how near the eye the weapon at `tf` (camera space), slid `slide` metres back through the hands, comes.
 func near_eye(tf: Transform3D, slide: float) -> float:
 	var best: float = 1.0e9

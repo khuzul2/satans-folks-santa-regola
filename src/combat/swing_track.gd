@@ -47,7 +47,24 @@ static func preload_tracks() -> void:
 		return
 	loads += 1
 	var res: JSON = load(PATH) as JSON
-	_tracks = from_data(res.data)
+	var data: Dictionary = res.data
+	_use(data)
+
+
+## P3-V: draw from another swings file (tools/validate/contact_check: a file is judged before it goes in). False when it does not read.
+static func use_file(path: String) -> bool:
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not read is Dictionary:
+		return false
+	_loaded = true
+	var data: Dictionary = read
+	_use(data)
+	return true
+
+
+static func _use(data: Dictionary) -> void:
+	_by_move.clear()
+	_tracks = from_data(data)
 	for key: String in _tracks:
 		var parts: PackedStringArray = key.split("|")
 		var id: StringName = StringName("mv_" + parts[0])
