@@ -18,7 +18,7 @@
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 408568,
+  "bytes": 403044,
   "file": "assets/forged/held/buckler.glb",
   "id": "buckler",
   "kind": "library",
@@ -46,6 +46,6 @@
   ],
   "target_length_m": 0.5,
   "tolerance_pct": 3.0,
-  "triangles": 1598,
+  "triangles": 1530,
   "units": "metres, Y up, forward -Z (Godot)"
 }
