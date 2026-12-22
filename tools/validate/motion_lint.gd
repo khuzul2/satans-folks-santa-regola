@@ -210,7 +210,9 @@ func check_chain(m: MoveDef, defs: Dictionary[StringName, Resource], weapon: Wea
 	if m.next_moves.is_empty() and weapon != null and not weapon.move_ids.is_empty():
 		var first: MoveDef = defs[weapon.move_ids[0]] as MoveDef if defs.has(weapon.move_ids[0]) else null
 		if first != null and first.grip_path != null and first.grip_path.point_count >= 2:
-			out.append_array(_chain_gap(id, "carried pose of %s" % weapon.id, PlayerCombat.mirror_x(end), idle_of(weapon, first)))
+			# P3-V: with an authored carried arm the path ends in the carried pose as written (the runtime mirrors nothing)
+			var home: Transform3D = end if FpPoseTable.carried(weapon.id) != null else PlayerCombat.mirror_x(end)
+			out.append_array(_chain_gap(id, "carried pose of %s" % weapon.id, home, idle_of(weapon, first)))
 	return out
 
 

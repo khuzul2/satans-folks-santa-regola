@@ -367,13 +367,22 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 		[(w + a + r * 0.3) / total, follow],
 		[1.0, ends],
 	]
+	# P3-V: the strike keeps its shape: the tangents at cock, mid and end are those of the path as it was authored (before the carried pose)
+	var authored: Array[Vector3] = []
+	for point: Array in wp:
+		authored.append(pos_of(point[1]))
+	if style.has("carried_idle"):
+		authored[0] = pos_of(idle)
+		authored[6] = pos_of(idle)
+		wp[1] = [wp[1][0], _mix(ends, cock, 0.5)]          # the first blend goes straight from the carried pose to the cock
 	var curve: Curve3D = Curve3D.new()
 	curve.bake_interval = 0.01
 	var n: int = wp.size()
 	for k: int in range(n):
 		var here: Vector3 = pos_of(wp[k][1])
-		var before: Vector3 = pos_of(wp[maxi(k - 1, 0)][1])
-		var after: Vector3 = pos_of(wp[mini(k + 1, n - 1)][1])
+		var strike: bool = k >= 2 and k <= 4
+		var before: Vector3 = authored[maxi(k - 1, 0)] if strike else pos_of(wp[maxi(k - 1, 0)][1])
+		var after: Vector3 = authored[mini(k + 1, n - 1)] if strike else pos_of(wp[mini(k + 1, n - 1)][1])
 		var tangent: Vector3 = (after - before) / 6.0
 		curve.add_point(here, -tangent, tangent)
 	var length: float = curve.get_baked_length()
