@@ -326,7 +326,6 @@ func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
 	e.fog_color = base.fog_color.lerp(layer.fog_tint, layer.fog_tint_mix).lerp(grade.fog_tint, grade.fog_tint_mix)
 	e.ambient_color = base.ambient_color.lerp(layer.ambient_tint, layer.ambient_tint_mix) \
 			.lerp(grade.ambient_tint, grade.ambient_tint_mix)
-	e.saturation = base.saturation * layer.saturation * grade.saturation
 	e.wind_strength = layer.wind_strength * grade.wind_strength
 	return e
 
@@ -423,7 +422,7 @@ func _write_environment(eff: LightKey) -> void:
 	env.ambient_light_color = eff.ambient_color
 	env.ambient_light_energy = eff.ambient_energy
 	env.tonemap_exposure = eff.exposure
-	# Black and white except blood and fire (MOOD-1). The keys' own saturation is not applied on top: one grade only.
+	# Black and white except blood and fire (MOOD-1). No other saturation is applied on top: one grade only.
 	env.adjustment_enabled = mood.strength > 0.0
 	env.adjustment_saturation = 1.0
 	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
