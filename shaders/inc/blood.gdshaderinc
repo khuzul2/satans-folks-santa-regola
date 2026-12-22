@@ -16,6 +16,20 @@ uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // th
 uniform vec3 blood_dry_thin_color : source_color = vec3(0.30, 0.085, 0.06);   // thin dried: rust brown
 uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 = this material never takes blood
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
+// Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
+// the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
+uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.015, 0.017);    // wet in cloth: darker than the arterial on a blade
+uniform vec3 blood_soak_dry_color : source_color = vec3(0.165, 0.085, 0.065);      // thick dried in cloth: #3D1412 browner and flat, not brick under a lamp
+uniform vec3 blood_soak_dry_thin_color : source_color = vec3(0.19, 0.115, 0.080);  // thin dried in cloth: brown
+uniform vec3 blood_soak_filter_wet = vec3(0.85, 0.09, 0.08);
+uniform vec3 blood_soak_filter_dry = vec3(0.75, 0.32, 0.22);                // dried keeps more green: brown, not red
+uniform vec3 blood_soak_floor_wet = vec3(0.008, 0.0004, 0.0004);            // shows as dark red even on black cloth
+uniform vec3 blood_soak_floor_dry = vec3(0.005, 0.003, 0.002);
+uniform float blood_soak_specular_wet : hint_range(0.0, 1.0) = 0.06;        // low: a lantern a metre off must not glint pale
+uniform float blood_soak_specular_dry : hint_range(0.0, 1.0) = 0.04;
+uniform float blood_soak_roughness_wet : hint_range(0.0, 1.0) = 0.62;       // at the thick middle of a wound
+uniform float blood_soak_roughness_thin : hint_range(0.0, 1.0) = 0.75;
+uniform float blood_soak_roughness_dry : hint_range(0.0, 1.0) = 0.95;
 group_uniforms;
 
 // p: object-space position (metres). mask 0..1: where the surface collects blood (skin: UV2.y, else 0.5).
@@ -54,7 +68,7 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 // amount alone only freckles the surface (a light speckle), it never coats it. `wet` 0..1 = how much blood there is overall.
 // n1, n2: two noise values 0..1 of the fragment, computed once by the caller (shared by every splat).
 float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4 s2, vec4 s3, vec4 ages, float n1, float n2, float n3,
-		inout vec3 albedo, inout float rough, inout float spec_k) {
+		inout vec3 albedo, inout float rough, inout float spec) {
 	float wet = clamp(amount, 0.0, 1.0) * blood_mask_scale;
 	if (wet < 0.003) {
 		return 0.0;
@@ -94,12 +108,13 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	cov = max(cov, speckle);
 	float thick = clamp(body * strength * smoothstep(0.1, 0.5, wet) * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)), 0.0, 1.0);
 	float dd = clamp(dry, 0.0, 1.0);
-	vec3 wet_c = blood_wet_color * 0.72 * mix(1.0, 0.45, thick);   // dark wine like the weapon blood: wet cloth, not lacquer
-	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), dd);
+	vec3 wet_c = blood_soak_color * 0.72 * mix(1.0, 0.35, thick);
+	vec3 col = mix(wet_c, mix(blood_soak_dry_thin_color, blood_soak_dry_color, thick), dd);
 	col *= mix(1.0, 0.8, dd);
-	albedo = mix(albedo, col, cov * 0.9);
-	rough = mix(rough, mix(mix(0.66, 0.52, thick), 0.92, dd), cov);   // soaked cloth is damp, not mirror-glossy
-	spec_k = mix(spec_k, mix(0.3, 0.15, dd), cov);
+	col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
+	albedo = mix(albedo, col, cov * 0.97);
+	rough = mix(rough, mix(mix(blood_soak_roughness_thin, blood_soak_roughness_wet, thick), blood_soak_roughness_dry, dd), cov);
+	spec = mix(spec, mix(blood_soak_specular_wet, blood_soak_specular_dry, dd), cov);
 	return cov;
 }
 

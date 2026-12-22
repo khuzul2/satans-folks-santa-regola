@@ -57,11 +57,10 @@ static func land(info: HitInfo, target: Node, attacker: Node3D, rules: CombatTun
 
 static func _press(target: Node, result: HitResult) -> void:
 	var tuning: AmbushTuning = AmbushTuning.load_default()
-	# Counted in whole ticks, never as a difference of seconds: (F + 270) / 60 - F / 60 falls under or over 4.5 depending on F, so a blow on
-	# the edge of the window wounded or not by how long the process had been running.
-	var now: int = Engine.get_physics_frames()
+	var now: int = SimTicks.now()
 	var id: int = target.get_instance_id()
-	if (not _last_fodder_landed.has(id) or now - _last_fodder_landed[id] >= _ticks(tuning.pressure_window_s)) \
+	var landed: int = _last_fodder_landed[id] if _last_fodder_landed.has(id) else SimTicks.NEVER
+	if SimTicks.passed(landed, tuning.pressure_window_s) \
 			and Game.state.player.wound_points < tuning.wave_wound_cap:
 		_last_fodder_landed[id] = now
 		return
@@ -69,14 +68,10 @@ static func _press(target: Node, result: HitResult) -> void:
 	result.killed = false
 	if result.outcome != Enums.HitOutcome.HIT:
 		return                          # a guard that broke under it: no wound either, the guard break is the price
-	if not _last_stagger.has(id) or now - _last_stagger[id] >= _ticks(tuning.pressure_stagger_s + tuning.pressure_stagger_free_s):
+	var staggered: int = _last_stagger[id] if _last_stagger.has(id) else SimTicks.NEVER
+	if SimTicks.passed(staggered, tuning.pressure_stagger_s + tuning.pressure_stagger_free_s):
 		_last_stagger[id] = now
 		result.reaction = Enums.Reaction.STAGGER
 		result.stagger_s = tuning.pressure_stagger_s
 	if target.has_method(&"spend_stamina"):
 		target.call(&"spend_stamina", tuning.pressure_stamina)
-
-
-## `seconds` of simulated time as physics ticks.
-static func _ticks(seconds: float) -> int:
-	return ceili(seconds * float(Engine.physics_ticks_per_second) / Engine.time_scale - 0.001)

@@ -6,7 +6,7 @@ extends Brain
 
 static var _ring_clock: float = 0.0
 static var _ring_frame: int = -1
-static var _last_lunge_end_s: float = -100.0      # Clock-free: physics time of the last lunge of any wolf
+static var _last_lunge_end: int = SimTicks.NEVER   # tick the last lunge of any wolf ended on
 
 var _torch_armed: bool = false
 var _torch_left_s: float = -1.0
@@ -45,8 +45,7 @@ func _tick_approach(delta: float) -> void:
 		actor.turn_toward(t.global_position, delta, 1.4)
 		if d <= arch.lunge_from_m and actor.facing_error_deg(t.global_position) < 30.0:
 			var cap: int = _lunge_cap(t)
-			var since_s: float = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second) - _last_lunge_end_s
-			if (cap > 0 and _others_lunging() >= cap) or since_s < arch.lunge_gap_s:
+			if (cap > 0 and _others_lunging() >= cap) or not SimTicks.passed(_last_lunge_end, arch.lunge_gap_s):
 				_wait_for_the_pack(delta, t)          # one lunge at a time: this one stalks until the other is over
 				return
 			_enter(S.WINDUP)
@@ -60,7 +59,7 @@ func _tick_approach(delta: float) -> void:
 func _enter(next: S) -> void:
 	super._enter(next)
 	if next == S.RECOVER:
-		_last_lunge_end_s = float(Engine.get_physics_frames()) / float(Engine.physics_ticks_per_second)
+		_last_lunge_end = SimTicks.now()
 
 
 ## How many of the pack may lunge together: fewer while the player carries a light (0 = the tokens decide).
