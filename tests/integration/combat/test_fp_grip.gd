@@ -64,16 +64,18 @@ func _sample(tag: String) -> void:
 	var rig: FpRig = _p.combat.rig
 	var arms: FpArms = rig.arms
 	var gap: float = 0.0
-	var sides: Array[StringName] = [FpRig.DEFAULT_HAND]
+	var sides: Array[StringName] = [rig.main_hand()]                    # P3-V: the bow is in the left hand
 	if _p.combat.weapon.hands >= 2 and rig.grip_off != null and not _p.combat.weapon.move_ids.is_empty():   # a melee pole: both hands on one axis
-		sides.append(FpRig.OFF_HAND)
+		sides.append(FpRig.other_of(rig.main_hand()))
 	for s: StringName in sides:
 		var a: FpArms.ArmSide = arms.sides[s]
 		if a.clamped and s == FpRig.OFF_HAND:
 			continue        # the off hand of a pole may be out of reach for a moment: the weapon is not pulled for it (the main hand is the one that holds)
 		var grip: Transform3D = arms.skeleton.global_transform * a.grip_skel        # the frame the hand was aimed at: origin on the axis, Y along it
-		var axis: Vector3 = grip.basis.y.normalized()
-		gap = maxf(gap, _tip_gap(s, grip.origin, axis))
+		var section: Dictionary = FpHandleProbe.at_hand(rig, s)        # P3-V: from the real handle at the place the hand holds (the marker when it holds air)
+		var held: Transform3D = section["frame"]
+		var axis: Vector3 = held.basis.y.normalized()
+		gap = maxf(gap, _tip_gap(s, held.origin, axis))
 	if gap > _worst:
 		_worst = gap
 		var al: FpArms.ArmSide = arms.sides[FpRig.OFF_HAND]

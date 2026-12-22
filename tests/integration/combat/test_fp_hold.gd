@@ -72,8 +72,13 @@ func test_fingertips_close_on_the_grip_of_every_melee_weapon() -> void:
 		var radius: float = GRIP_RADIUS_M[id]
 		var grip: Transform3D = rig.arms.skeleton.global_transform * rig.arms.sides[FpRig.DEFAULT_HAND].grip_skel
 		var axis: Vector3 = grip.basis.y.normalized()
-		var tips: Dictionary = _tips(FpRig.DEFAULT_HAND, grip.origin, axis)
-		var palm_gap: float = _off_axis(rig.arms.palm_world(FpRig.DEFAULT_HAND), grip.origin, axis)
+		var section: Dictionary = FpHandleProbe.at_hand(rig, FpRig.DEFAULT_HAND)     # P3-V: from the real handle at the place the hand holds
+		var held: Transform3D = section["frame"]
+		var found: bool = section["found"]
+		assert_true(found, "%s: there is a handle where the fingers are" % id)
+		axis = held.basis.y.normalized()
+		var tips: Dictionary = _tips(FpRig.DEFAULT_HAND, held.origin, axis)
+		var palm_gap: float = _off_axis(rig.arms.palm_world(FpRig.DEFAULT_HAND), held.origin, axis)
 		print("[P3K] hold %s radius %.4f palm %.4f tips %s" % [id, radius, palm_gap, str(tips)])
 		for f: String in FINGERS:
 			var d: float = tips[f]
