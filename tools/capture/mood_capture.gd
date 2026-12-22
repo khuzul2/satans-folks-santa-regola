@@ -166,7 +166,7 @@ func _views() -> void:
 
 func _read() -> void:
 	var view: Dictionary = _entry("views", "square")
-	for cond: String in ["day_clear", "night_lantern"]:
+	for cond: String in ["day_clear", "dusk", "night_lantern"]:
 		await _place(view, _entry("conditions", cond))
 		var actors: Array[CombatActor] = []
 		var ids: Array[StringName] = [&"en_villager", &"en_watchman", &"en_struck"]
@@ -203,6 +203,9 @@ func _blood_and_ui(cond: String) -> void:
 	var weapon: DroppedWeapon = DroppedWeapon.spawn(_main.world, Content.weapon(&"wpn_handaxe"), Transform3D(Basis.IDENTITY, drop_at), Vector3.ZERO)
 	await _frames(90)
 	await _save("read_blood__%s" % cond)
+	fx.simulate(300.0)
+	await _frames(30)
+	await _save("dried__%s" % cond)
 	_ui(true)
 	Game.set_wounds(6, 0.0)
 	Bus.cede_offered.emit(Enums.Sin.IRE, false)
