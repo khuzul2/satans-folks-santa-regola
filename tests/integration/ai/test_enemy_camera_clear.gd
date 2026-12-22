@@ -88,10 +88,22 @@ func test_no_enemy_mesh_comes_within_reach_of_the_camera() -> void:
 		(lamp as Light3D).visible = false
 	var bad: Array[String] = []
 	var report: Array[String] = []
+	# P3-W3: every body of model_candidates, not one drawn by the seed: the limit is a matter of each mesh.
+	var bodies: Array[Array] = []
 	for id: StringName in ACTORS:
-		var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -5.0), true)
-		if a == null:
+		var probe: CombatActor = spawn(id, Vector3(0.0, 0.05, -5.0))
+		if probe == null:
 			continue
+		for v: int in range(maxi(probe.archetype.model_candidates.size(), 1)):
+			var label: String = String(id) if v == 0 else "%s_%s" % [id, String.chr(97 + v)]
+			bodies.append([id, v, label])
+		probe.queue_free()
+		await frames(2)
+	for row: Array in bodies:
+		var id: StringName = row[0]
+		var variant: int = row[1]
+		var label: String = row[2]
+		var a: CombatActor = EnemySpawner.spawn(arena, id, Vector3(0.0, 0.05, -5.0), true, player.global_position, variant)
 		player.set_look(PI if id == &"en_straw_man" else 0.0, 0.0)      # a straw man moves only unseen: the player looks away from it
 		await frames(3)
 		var surfaces: Array[SkinnedSurface] = _collect(a)
@@ -118,12 +130,12 @@ func test_no_enemy_mesh_comes_within_reach_of_the_camera() -> void:
 				if real < worst_real_gap:
 					worst_real_gap = real
 					worst_est_gap = a.camera_gap_m(eye)
-		report.append("%s %.2f m (centre never nearer than %.2f, tip %.2f from the centre, %d attacks; estimate at the worst frame %.2f)" % [id, worst, min_d, tip_m, attacks_seen, worst_est_gap])
+		report.append("%s %.3f m (centre never nearer than %.2f, tip %.2f from the centre, %d attacks; estimate at the worst frame %.2f)" % [label, worst, min_d, tip_m, attacks_seen, worst_est_gap])
 		if attacks_seen == 0:
-			bad.append("%s never attacked in %d frames (nothing was measured; it was %s)" % [id, RUN_FRAMES, a.brain.state_name() if is_instance_valid(a) else "gone"])
+			bad.append("%s never attacked in %d frames (nothing was measured; it was %s)" % [label, RUN_FRAMES, a.brain.state_name() if is_instance_valid(a) else "gone"])
 		var limit: float = maxf(a.archetype.camera_clear_m - TOLERANCE_M, player.camera.near + NEAR_MARGIN_M) if is_instance_valid(a) else 0.0
 		if worst < limit:
-			bad.append("%s %.2f m (limit %.2f)" % [id, worst, limit])
+			bad.append("%s %.3f m (limit %.2f)" % [label, worst, limit])
 		if is_instance_valid(a):
 			a.queue_free()
 		await frames(2)
