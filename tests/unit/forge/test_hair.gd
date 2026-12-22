@@ -213,8 +213,8 @@ func test_a_cross_takes_no_other_piece_with_it() -> void:
 				if b.uv[v].y <= STRIP_V and b.weight(v, bone) > RIGID:
 					if b.wears(v, own):
 						nailed += 1
-					elif b.pos[v].y > b.neck_y:
+					else:
 						stuck += 1
-			assert_eq(stuck, 0, "%s: vertices of other pieces above the neck nailed to %s" % [b.id, bone])
+			assert_eq(stuck, 0, "%s: vertices of other pieces nailed to %s" % [b.id, bone])
 			assert_true(nailed >= 24, "%s: the cross is rigid on %s (%d vertices)" % [b.id, bone, nailed])
 	assert_true(crosses >= 3, "%d crosses" % crosses)
