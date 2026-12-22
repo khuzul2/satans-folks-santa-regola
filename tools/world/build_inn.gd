@@ -691,9 +691,10 @@ func _lantern_pole() -> void:
 	_box(base + Vector3(-0.35, 4.0, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
 	# PM1-F2: a bigger lantern (0.5 x 0.74 m glass) so that it reads at 60 m on a dark road.
-	_box(lamp_c + Vector3(0.0, 0.0, 0.0), Vector3(0.05, 0.6, 0.05), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5), iron, 0.0, false)
+	# The lantern's own iron is a mesh of its own, which casts no shadow (VIS-10): its cap and floor would darken the road.
+	_special_box(&"LanternIron", iron, lamp_c, Vector3(0.05, 0.6, 0.05))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5))
 	_special_box(&"LanternGlass", _lantern_material(), lamp_c, Vector3(0.5, 0.74, 0.5))
 
 

@@ -23,8 +23,9 @@ const SRC_DIR: String = "res://content_src/buildings/"
 const OUT_DIR: String = "res://scenes/world/buildings/"
 const POI_DIR: String = "res://scenes/world/poi/"
 const KEEP_META: StringName = &"keep"
-## On a source node: its meshes are merged into "Glow", which casts no shadow (a lantern's cage round its own lamp).
-const NO_SHADOW_META: StringName = &"no_shadow"
+## Kit lanterns: their meshes are merged into "Glow", which casts no shadow. A lamp hangs inside each of them, and with a
+## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
+const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 
 
 class MeshGroup:
@@ -225,6 +226,13 @@ func _write_wrapper(id: String, sources: PackedStringArray) -> void:
 	file.close()
 
 
+static func _is_lantern(node: Node) -> bool:
+	for piece: String in LANTERN_PIECES:
+		if node.scene_file_path.contains(piece):
+			return true
+	return false
+
+
 func _is_glow(mat: Material) -> bool:
 	return mat is ShaderMaterial and mat.resource_path.ends_with("_glow.tres")
 
@@ -295,14 +303,14 @@ func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false) ->
 		return
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or node.has_meta(NO_SHADOW_META))
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or _is_lantern(node))
 	var shape_node: CollisionShape3D = node as CollisionShape3D
 	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
 		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
 		if body != null and (body.collision_layer & 1) != 0:
 			_add_shape(shape_node.shape, _relative(shape_node, root), merge)
 	for child: Node in node.get_children():
-		_gather(child, root, merge, no_shadow or node.has_meta(NO_SHADOW_META))
+		_gather(child, root, merge, no_shadow or _is_lantern(node))
 
 
 func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool) -> void:

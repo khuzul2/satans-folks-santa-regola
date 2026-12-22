@@ -262,14 +262,11 @@ func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float) -> void:
 
 ## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron candle
 ## lantern hanging under its end. Returns where the light belongs, in the glass.
-func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false,
-		open_cage: bool = false) -> Vector3:
+func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false) -> Vector3:
 	var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
 	b.box(Vector3(length, 0.1, 0.1), top + out * (length * 0.5) - Vector3(0.0, 0.05, 0.0), "mat_timber", yaw, solid)
 	var at: Vector3 = top + out * (length - 0.05)
-	var lantern: Node3D = b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
-	if open_cage:
-		lantern.set_meta(&"no_shadow", true)     # or its own cage blocks nearly all of the lamp's light
+	b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
 	var glass: Vector3 = Vector3(at.x, top.y - 0.43, at.z)
 	b.glow(Vector2(0.28, 0.34), glass, 0.0, "window_glow")
 	b.glow(Vector2(0.28, 0.34), glass, 90.0, "window_glow")
@@ -576,7 +573,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
 	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
 	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
-	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true, true)
+	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true)
 	var brace: StaticBody3D = b.box(Vector3(Vector2(FORGE_BRACE_RUN, FORGE_BRACE_DROP).length(), 0.09, 0.09),
 			Vector3(-3.0, FORGE_ARM_UP - 0.1 - FORGE_BRACE_DROP * 0.5, z0 + 0.1 + FORGE_BRACE_RUN * 0.5), "mat_timber", -90.0, false)
 	brace.rotation.z = atan2(FORGE_BRACE_DROP, FORGE_BRACE_RUN)
