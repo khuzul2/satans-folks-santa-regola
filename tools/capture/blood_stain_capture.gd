@@ -13,6 +13,7 @@ const SWATCHES: Array[Color] = [
 const DRY_STEPS: Array[float] = [0.0, 0.5, 1.0]
 const SWATCH_SPECULAR: float = 0.2
 const SWATCH_ROUGHNESS: float = 0.9
+const FRONT_PROBE_M: float = 0.07
 
 var _arena: CombatArena
 var _p: Player
@@ -72,6 +73,21 @@ func _set_dry(target: Node, dry: float) -> void:
 		mi.set_instance_shader_parameter(BloodFx.STAIN_UNIFORM_DRY, dry)
 
 
+## Front-most cloth vertex (towards +Z, where the actors face) near the height and side offset of `at`: a wound placed
+## inside the body shows spatter only, and each body is a different depth.
+func _on_front(target: Node, at: Vector3) -> Vector3:
+	var best: float = -INF
+	for mi: MeshInstance3D in _meshes(target):
+		var xf: Transform3D = mi.global_transform
+		for s: int in range(mi.mesh.get_surface_count()):
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var w: Vector3 = xf * v
+				if absf(w.x - at.x) < FRONT_PROBE_M and absf(w.y - at.y) < FRONT_PROBE_M:
+					best = maxf(best, w.z)
+	return Vector3(at.x, at.y, best if best > -INF else at.z)
+
+
 func _look(from: Vector3, target: Vector3, fov: float) -> void:
 	camera.make_current()
 	point_camera(from, target, fov)
@@ -121,8 +137,11 @@ func _wounds(here: Vector3, front: Vector3) -> void:
 		var chest: Vector3 = base + Vector3(0.0, 1.25, 0.0)
 		_look(head + Vector3(0.12, 0.02, 0.75), head, 32.0)
 		await save_shot("20_face_%s" % tag)
-		BloodFx.stain_at(v, chest + Vector3(0.0, 0.0, 0.13), 0.7)
-		BloodFx.stain_at(v, chest + Vector3(0.12, 0.12, 0.10), 0.4)
+		var low: Vector3 = _on_front(v, chest)
+		var high: Vector3 = _on_front(v, chest + Vector3(0.12, 0.12, 0.0))
+		print("[CAPTURE] wound depth %s %.3f %.3f" % [tag, low.z - base.z, high.z - base.z])
+		BloodFx.stain_at(v, low, 0.7)
+		BloodFx.stain_at(v, high, 0.4)
 		for dry: float in DRY_STEPS:
 			_set_dry(v, dry)
 			var step: String = "dry%03d" % roundi(dry * 100.0)
