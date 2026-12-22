@@ -264,7 +264,6 @@ func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void
 	assert_true(body.contains("col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd)"), "clamped under the cloth")
 
 
-## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
 func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 	var code: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
 	var from: int = code.find("float film = ")
@@ -274,12 +273,16 @@ func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 	assert_true(film.contains("vm_params.x <= 0.0"), "no water film on the first-person hands: %s" % film)
 
 
+## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
 func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
-	assert_true(code.contains("float light_spec = mix(spec, max(spec, wet_film_specular), film);") and code.contains("v_specular = light_spec;"),
-			"fragment hands light() its own specular, plus the rain film")
-	assert_true(code.contains("v_specular * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
-	assert_false(code.contains("SPECULAR_AMOUNT * 0.5") or code.contains("LIGHT_IS_DIRECTIONAL ?"), "no per-light-type factor")
+	assert_true(code.contains("v_specular = spec;"), "fragment hands light() its own specular")
+	assert_true(code.contains("light_spec * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
+	# only the rain film depends on the light type: with no film every light gets the material's own specular
+	assert_true(code.contains("float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);"),
+			"the film is added on top of the material's specular")
+	assert_true(code.contains("float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : wet_film_lamp);"), "lamps get a share of the film")
+	assert_false(code.contains("SPECULAR_AMOUNT * 0.5"), "no factor on the material's specular")
 
 
 func test_beaks_and_eyes_opt_out_of_blood() -> void:

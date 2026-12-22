@@ -98,7 +98,7 @@ func _look(from: Vector3, target: Vector3, fov: float) -> void:
 func _run_shots() -> void:
 	var here: Vector3 = _p.global_position
 	var front: Vector3 = here + Vector3(0.0, 0.0, -1.5)
-	var groups: PackedStringArray = arg("groups", "hands,swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,indoor,sever").split(",")
+	var groups: PackedStringArray = arg("groups", "hands,swatches,wounds,enemies,pools,weapon,far,wetwound,sun,creatures,indoor,face,sever").split(",")
 	if groups.has("hands"):
 		await _hands()
 	if groups.has("swatches"):
@@ -122,6 +122,8 @@ func _run_shots() -> void:
 		await _creatures(here)
 	if groups.has("indoor"):
 		await _indoor(here)
+	if groups.has("face"):
+		await _face(here)
 	if groups.has("sever"):
 		await _sever(here, front)   # last: the limbs stay on the ground
 
@@ -191,6 +193,18 @@ func _hands() -> void:
 	light.set_wetness(1.0)
 	await save_shot("58_hands_wet")
 	light.set_wetness(0.0)
+
+
+## A villager's face at 1 m by lantern, dry and in the rain.
+func _face(here: Vector3) -> void:
+	var v: CombatActor = await _actor(YardFights.VILLAGER, here + Vector3(0.0, 0.0, -1.5), here)
+	var head: Vector3 = v.global_position + Vector3(0.0, 1.62, 0.0)
+	_look(head + Vector3(0.15, 0.0, 1.0), head, 40.0)
+	await save_shot("81_face_dry")
+	light.set_wetness(1.0)
+	await save_shot("81_face_wet")
+	light.set_wetness(0.0)
+	v.free()
 
 
 ## A watchman under a roof by lantern, in the rain (being wet indoors is how the weather global works).
