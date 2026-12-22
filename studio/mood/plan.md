@@ -84,3 +84,26 @@ VIS-7, VIS-8 and VIS-9 still go ahead; only the order changes. Judge the hill co
 - Merge the newest main, then `gd.py check`. Known failure that is not ours: penitents wave with the club (128 s against 90 s). Report it, do not fix or skip it.
 - Leave the files Game build is changing alone (first-person arms, held lantern, combat actor, actor animator, player, weapon and move files, revived and shade archetypes) until its bodies and hands work is on main.
 - Update `art-direction.md` in the same merge as each change.
+
+## Models ready to wire (first delivery)
+
+Forge on the PC, nothing binary is on this branch:
+
+    python tools/forge/paint_mood_textures.py
+    python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json
+
+Slots carry no textures. Map them to kit materials: `mood_thatch` to a new mat_thatch (tex_thatch, with the mesh UVs, not triplanar, two-sided),
+`mood_hide` to a new mat_hide (tex_hide, mesh UVs, two-sided, roughness as painted), `mood_stone` to mat_church_stone, `mood_timber` to mat_timber,
+`mood_rope` to mat_hay or mat_cloth, `mood_soil` to mat_ground_mud, `mood_pit` to mat_black.
+
+- **Roofs** `thatch_roof_<span>x<length>` replace `mk/roof-round-tiles-<span>x<length>` in `VillageHouses._roof`: same origin and turn. Leave out the gable pieces and
+  the door awning on thatched houses (the roof is hipped, eaves 2.35 m above the ground). `_roof` returns the ridge height: top + 0.596 + rise (3.3, 3.95, 4.7 for span 4, 6, 8).
+  A new `Spec` flag, on for the houses listed under MOOD-7. Thatched two-storey houses (house_2, rows 1, 3, 5) read best with one storey: try it, keep two where something depends on the height.
+- **Market cross** `market_cross` replaces the two boxes and `gy/cross-column` at (-4.2, 0, -3.0) in `_square`. About 3.6 m wide, so check the lane to the well and the navigation.
+- **Hides** `hide_frame_a`, `_b`, `_c`: 1.5 to 2.1 m wide, the skin faces Godot +Z. The skin must keep its red under MOOD-1: move the red mask or the skin colour until it does.
+- **Graves** `grave_cross_a`, `_b` (with a mound), `_c` (cross alone), `open_grave` (needs no hole in the ground; the pit is a dark face 3 cm up). Simple collision only on crosses and heap.
+
+## Do not judge held weapons yet
+
+`shaders/inc/viewmodel.gdshaderinc` on main draws the far side of hands and held weapons over the near side. The fix comes with the hands work. Until then do not edit that file,
+and do not judge or tune held weapons in any capture, the black-and-white and grain ones included. The held wood and leather look almost black; Game build is checking why.
