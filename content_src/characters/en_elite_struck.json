@@ -329,5 +329,22 @@
       34
     ],
     "iris": "#8A8A40"
+  },
+  "dress": {
+    "skin": "#5E6456",
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "texture": {
+      "coarse": 0.8
+    }
   }
 }

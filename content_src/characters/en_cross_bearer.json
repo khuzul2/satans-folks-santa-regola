@@ -171,5 +171,23 @@
       0.0,
       0.42
     ]
+  },
+  "dress": {
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "bald_m": 0.045,
+        "side_m": -0.085,
+        "back_m": -0.1,
+        "volume_m": 0.005,
+        "clumps": 10,
+        "rows": 4
+      }
+    ]
   }
 }

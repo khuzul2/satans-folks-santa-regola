@@ -95,5 +95,23 @@
       24
     ],
     "iris": "#4E5A66"
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "head": {
+      "type": "hair"
+    },
+    "texture": {
+      "coarse": 0.3,
+      "grime": 0.5
+    },
+    "add": [
+      {
+        "type": "caped_hood",
+        "key": "hood",
+        "peak_m": 0.02,
+        "fall_m": 0.15
+      }
+    ]
   }
 }

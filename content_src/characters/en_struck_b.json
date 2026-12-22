@@ -223,5 +223,22 @@
       24
     ],
     "iris": "#7A7A40"
+  },
+  "dress": {
+    "skin": "#64685A",
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "texture": {
+      "coarse": 0.8
+    }
   }
 }
