@@ -83,7 +83,7 @@ AN-16,"Poise-break blend: inertialized or pose-space blend into stagger and knoc
 AN-17,"Enemy telegraph poses: a distinct overhead pose (not the slash clip retimed) and a readable armed-punch telegraph at 10-20 m in the dark (AN-6 art follow-up; before the M2 exit)",todo,studio-dev-gameplay,,AN-6,2026-12-21
 AN-18,"Sisters knife wave timeout after AN-5/AN-6: the bot turned to warded sisters (another sister at the elbow nulled preferred_target, the nearest fallback picked a warded body); not an AN balance change",done,studio-dev-gameplay,task/AN-18-sisters-regression,AN-6,2026-12-21
 VIS-1,"Iron: dark warm-neutral mat_iron, forged props wear it instead of raw model materials (audit A3, C6)",done,studio-dev-render,visual/iron,,2026-12-22
-VIS-2,"Fog weather: far buildings and trees never brighter than the sky behind them (audit A1)",in_progress,studio-dev-render,visual/dawn-fog,,2026-12-22
+VIS-2,"Fog weather: far buildings and trees never brighter than the sky behind them (audit A1)",done,studio-dev-render,visual/dawn-fog,,2026-12-22
 VIS-3,"Rain puddles read as dark water at dusk and by day, rain rings only on puddles (audit A4)",in_progress,studio-dev-render,visual/puddles,,2026-12-22
 VIS-4,"Blood on cloth, skin and in pools reads dark and wet, never glowing pink or purple (audit D8, D9)",in_progress,studio-dev-render,visual/blood,,2026-12-22
 VIS-5,"Wound panel option A: bone life bar, Cede the only red, 24 px text, plain words (audit E1 to E4)",done,studio-dev-systems,visual/wound-panel,,2026-12-22
@@ -92,3 +92,4 @@ VIS-7,"Far hills by day: forest slopes, trees on the nearest ridges, blend at th
 VIS-8,"Woodcut hatching at medium strength, stable in motion (audit A7)",todo,studio-dev-render,,"VIS-4,VIS-7",2026-12-22
 VIS-9,"Lamp shine: the material's own specular in light() of master_world and billboard_tree, then lamps retuned; merge only if clearly better",todo,studio-dev-render,,VIS-8,2026-12-22
 VIS-10,"Lamp shadows: master_world and master_skin write POSITION, which breaks dual-paraboloid omni shadows (horned brazier shadow in the smithy); before any public build",in_progress,studio-dev-render,visual/lamp-shadows,VIS-1,2026-12-22
+VIS-11,"New faces for all 26 people, from the approved renders: built on Windows, checked in the game (close-ups, motion, severed heads)",in_progress,studio-asset-creator,visual/faces,,2026-12-22
