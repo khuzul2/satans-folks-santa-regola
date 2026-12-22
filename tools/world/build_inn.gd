@@ -742,7 +742,7 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
-	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 1.7, 11.0, Color(1.0, 0.55, 0.22))
+	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

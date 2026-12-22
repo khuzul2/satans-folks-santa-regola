@@ -95,7 +95,7 @@ omni_attenuation = 1.4
 [node name="porch_lamp_189" type="OmniLight3D" parent="." unique_id=1875950153 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 3.2, 2.5)
 light_color = Color(1, 0.68, 0.34, 1)
-light_energy = 4.0
+light_energy = 4.8
 omni_range = 16.0
 omni_attenuation = 1.4
 

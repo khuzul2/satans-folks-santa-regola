@@ -33,6 +33,15 @@ const DORMER_LAMP_OUT: float = 2.6
 const DORMER_LAMP_UP: float = 4.9
 const DORMER_LAMP_ENERGY: float = 8.0
 const DORMER_LAMP_RANGE: float = 30.0
+## The smithy's lantern on an arm from its front left post, and the light it gives (the former fill light of the open
+## front, moved outside the gable so that the roof's edge and the trees catch it). The arm lies on the post's top and
+## reaches this far from its middle, clear of the roof's overhang, with a brace below it.
+const FORGE_ARM_LEN: float = 2.35
+const FORGE_ARM_UP: float = 3.2             # the arm's top: its underside is the post's top
+const FORGE_BRACE_RUN: float = 0.95
+const FORGE_BRACE_DROP: float = 0.7
+const FORGE_LANTERN_ENERGY: float = 3.7
+const FORGE_LANTERN_RANGE: float = 14.0
 
 var _only: String = ""
 
@@ -246,15 +255,25 @@ func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 # ----------------------------------------------------------------------------------------------- square
 
 func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float) -> void:
-	var turn: Basis = Basis(Vector3.UP, deg_to_rad(yaw))
 	b.box(Vector3(0.16, 3.3, 0.16), Vector3(x, 1.65, z), "mat_timber")
-	var arm: Vector3 = turn * Vector3(0.55, 0.0, 0.0)
-	b.box(Vector3(1.1, 0.1, 0.1), Vector3(x + arm.x, 3.2, z + arm.z), "mat_timber", yaw, false)
-	var hang: Vector3 = turn * Vector3(1.05, 0.0, 0.0)
-	b.mod("gy/lantern-candle", Vector3(x + hang.x, 2.62, z + hang.z), 0.0, 1.5)
-	b.glow(Vector2(0.28, 0.34), Vector3(x + hang.x, 2.82, z + hang.z), 0.0, "window_glow")
-	b.glow(Vector2(0.28, 0.34), Vector3(x + hang.x, 2.82, z + hang.z), 90.0, "window_glow")
-	b.lamp(Vector3(x + hang.x, 2.8, z + hang.z), LAMP_WARM, 5.0, 18.0, "street_lamp")
+	var glass: Vector3 = _arm_lantern(b, Vector3(x, 3.25, z), yaw, 1.1)
+	b.lamp(glass, LAMP_WARM, 5.0, 18.0, "street_lamp")
+
+
+## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron candle
+## lantern hanging under its end. Returns where the light belongs, in the glass.
+func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false,
+		open_cage: bool = false) -> Vector3:
+	var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
+	b.box(Vector3(length, 0.1, 0.1), top + out * (length * 0.5) - Vector3(0.0, 0.05, 0.0), "mat_timber", yaw, solid)
+	var at: Vector3 = top + out * (length - 0.05)
+	var lantern: Node3D = b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
+	if open_cage:
+		lantern.set_meta(&"no_shadow", true)     # or its own cage blocks nearly all of the lamp's light
+	var glass: Vector3 = Vector3(at.x, top.y - 0.43, at.z)
+	b.glow(Vector2(0.28, 0.34), glass, 0.0, "window_glow")
+	b.glow(Vector2(0.28, 0.34), glass, 90.0, "window_glow")
+	return glass - Vector3(0.0, 0.02, 0.0)
 
 
 func _square(b: VillageBuilder, m: VillageBuilder) -> void:
@@ -359,7 +378,7 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, nave_end), 180.0)
 	_tower(b, Vector3(-6.0, 0.0, z0 - 2.0))
 	_churchyard(y)
-	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.0, 16.0, "porch_lamp")
+	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.8, 16.0, "porch_lamp")
 	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
 
 
@@ -557,7 +576,11 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
 	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
 	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
-	b.lamp(Vector3(0.0, 2.6, z0 - 1.0), Color(1.0, 0.55, 0.25), 3.0, 14.0, "forge_fill", 0.2)
+	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true, true)
+	var brace: StaticBody3D = b.box(Vector3(Vector2(FORGE_BRACE_RUN, FORGE_BRACE_DROP).length(), 0.09, 0.09),
+			Vector3(-3.0, FORGE_ARM_UP - 0.1 - FORGE_BRACE_DROP * 0.5, z0 + 0.1 + FORGE_BRACE_RUN * 0.5), "mat_timber", -90.0, false)
+	brace.rotation.z = atan2(FORGE_BRACE_DROP, FORGE_BRACE_RUN)
+	b.lamp(forge_glass, Color(1.0, 0.55, 0.25), FORGE_LANTERN_ENERGY, FORGE_LANTERN_RANGE, "forge_fill", 0.2)
 	for k: int in range(3):
 		b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(-1.6, 3.0 * k, zb - 0.45))
 	# Tools of the trade.

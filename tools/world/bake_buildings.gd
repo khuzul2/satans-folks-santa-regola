@@ -23,6 +23,8 @@ const SRC_DIR: String = "res://content_src/buildings/"
 const OUT_DIR: String = "res://scenes/world/buildings/"
 const POI_DIR: String = "res://scenes/world/poi/"
 const KEEP_META: StringName = &"keep"
+## On a source node: its meshes are merged into "Glow", which casts no shadow (a lantern's cage round its own lamp).
+const NO_SHADOW_META: StringName = &"no_shadow"
 
 
 class MeshGroup:
@@ -37,6 +39,7 @@ class MeshGroup:
 	var has_uv: bool = false
 	var has_tangent: bool = false
 	var has_color: bool = false
+	var no_shadow: bool = false
 
 
 class Merge:
@@ -103,7 +106,7 @@ func bake(id: String) -> int:
 	var tris: int = 0
 	for key: String in key_list:
 		var group: MeshGroup = merge.groups[key]
-		var target: ArrayMesh = glow_mesh if _is_glow(group.material) else solid_mesh
+		var target: ArrayMesh = glow_mesh if group.no_shadow or _is_glow(group.material) else solid_mesh
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = group.verts
@@ -286,23 +289,23 @@ static func _relative(node: Node, root: Node) -> Transform3D:
 	return xf
 
 
-func _gather(node: Node, root: Node3D, merge: Merge) -> void:
+func _gather(node: Node, root: Node3D, merge: Merge, no_shadow: bool = false) -> void:
 	var spatial: Node3D = node as Node3D
 	if spatial != null and not spatial.visible:
 		return
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		_add_mesh(mesh_node, _relative(mesh_node, root), merge)
+		_add_mesh(mesh_node, _relative(mesh_node, root), merge, no_shadow or node.has_meta(NO_SHADOW_META))
 	var shape_node: CollisionShape3D = node as CollisionShape3D
 	if shape_node != null and shape_node.shape != null and not shape_node.disabled:
 		var body: StaticBody3D = shape_node.get_parent() as StaticBody3D
 		if body != null and (body.collision_layer & 1) != 0:
 			_add_shape(shape_node.shape, _relative(shape_node, root), merge)
 	for child: Node in node.get_children():
-		_gather(child, root, merge)
+		_gather(child, root, merge, no_shadow or node.has_meta(NO_SHADOW_META))
 
 
-func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge) -> void:
+func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shadow: bool) -> void:
 	var mesh: Mesh = mesh_node.mesh
 	var normal_basis: Basis = xf.basis.inverse().transposed()
 	var flip: bool = xf.basis.determinant() < 0.0
@@ -319,10 +322,13 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge) -> void
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
+		if no_shadow:
+			key = "no_shadow:" + key
 		var group: MeshGroup = merge.groups.get(key)
 		if group == null:
 			group = MeshGroup.new()
 			group.material = mat
+			group.no_shadow = no_shadow
 			merge.groups[key] = group
 		merge.src_surfaces += 1
 		var arrays: Array = mesh.surface_get_arrays(s)

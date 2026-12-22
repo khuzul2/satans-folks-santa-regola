@@ -379,7 +379,7 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.15
 [node name="Hearth" type="OmniLight3D" parent="Lamps" unique_id=1606219417 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.16, -3)
 light_color = Color(1, 0.55, 0.22, 1)
-light_energy = 1.7
+light_energy = 2.8
 omni_range = 11.0
 omni_attenuation = 1.4
 
