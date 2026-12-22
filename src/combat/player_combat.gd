@@ -524,8 +524,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		target = _level_attack(_directed(pose.sample(u)))
 		hit = _level_attack(_directed(_hit_reader.sample(u)))
 		own_hit = true
-		rig.move_pole = pose.pole_at(u)
-		rig.move_pole_off = pose.pole_at(u, true)
+		rig.move_pole = Vector3.ZERO          # a drawn track below says where the elbows point
+		rig.move_pole_off = Vector3.ZERO
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))

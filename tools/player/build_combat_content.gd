@@ -164,10 +164,6 @@ const STYLES: Dictionary = {
 const SHOULDER_X: float = 0.265
 const ARM_LENGTH_M: float = 0.4947
 const CHAIN: Array[String] = ["light_1", "light_2", "light_3", "heavy"]
-## P3-V. A waypoint is [x, y, z, pitch, yaw, roll] of the weapon's grip frame in camera space, optionally followed by [px, py, pz], where the elbow of the weapon
-## hand points at that waypoint (camera space, MoveDef.grip_pole), and by three more for the other hand of a two-handed weapon (MoveDef.grip_pole_off).
-
-
 func _ready() -> void:
 	var count: int = 0
 	for key: String in STYLES:
@@ -208,7 +204,6 @@ static func carried_style(key: String) -> Dictionary:
 	var authored: FpPoseTable.CarriedData = FpPoseTable.carried(StringName("wpn_" + key))
 	if authored != null:
 		style["carried_idle"] = Array(authored.idle_pose)
-		style["carried_pole"] = authored.pole_camera
 	return style
 
 
@@ -222,12 +217,6 @@ static func grip_of(key: String) -> PackedFloat32Array:
 
 
 ## The pole written after a waypoint's six numbers (`at` 6: the weapon hand, 9: the other), or `fallback`.
-static func _pole_of(wp: Array, at: int, fallback: Vector3) -> Vector3:
-	if wp.size() < at + 3:
-		return fallback
-	return Vector3(_f(wp[at]), _f(wp[at + 1]), _f(wp[at + 2]))
-
-
 ## A waypoint pushed `push` metres forward (-z).
 static func _pushed(raw: Variant, push: float) -> Array:
 	var src: Array = raw
@@ -397,18 +386,6 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 		mv.hit_path = swept[0]
 		mv.hit_timing = swept[1]
 		mv.hit_rotation = swept[2]
-	var home: Vector3 = style["carried_pole"] if style.has("carried_pole") else Vector3.ZERO
-	for at: int in [6, 9]:
-		if cock.size() < at + 3 and mid.size() < at + 3 and end.size() < at + 3:
-			continue
-		var poles: Array[Vector3] = []
-		for k: int in range(n):
-			var point: Array = wp[k][1]
-			poles.append(_pole_of(point, at, home))
-		if at == 6:
-			mv.grip_pole = poles
-		else:
-			mv.grip_pole_off = poles
 	mv.id = StringName("mv_%s_%s" % [key, CHAIN[i]])
 	mv.kind = Enums.MoveKind.HEAVY if heavy else Enums.MoveKind.LIGHT
 	mv.windup_s = w

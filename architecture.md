@@ -402,8 +402,6 @@ class_name MoveDef extends Resource
 @export var hit_stop_s: float
 @export var next_moves: Array[StringName]
 # all optional (P3-V)
-@export var grip_pole: Array[Vector3]        # where the elbow points at each path point (camera space); empty: the carried arm's pole
-@export var grip_pole_off: Array[Vector3]    # the same for the other hand
 @export var direction_pivot: Vector3         # the point the directed variants turn about; zero: the start of the path
 @export var hit_path: Curve3D                # what the sweep follows, when it is not grip_path; null: grip_path is swept
 @export var hit_rotation: Array[Quaternion]

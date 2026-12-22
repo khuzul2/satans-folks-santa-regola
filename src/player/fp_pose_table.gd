@@ -72,13 +72,6 @@ static func carried(weapon_id: StringName) -> CarriedData:
 	return _carried[weapon_id]
 
 
-static func carried_ids() -> Array[StringName]:
-	_load()
-	var out: Array[StringName] = []
-	out.assign(_carried.keys())
-	return out
-
-
 static func names() -> Array[StringName]:
 	_load()
 	return _names
@@ -126,6 +119,10 @@ static func _load_carried() -> void:
 	var weapons: Dictionary = root["weapons"]
 	for id: String in weapons.keys():
 		var j: Dictionary = weapons[id]
+		var problem: String = carried_problem(j)
+		if problem != "":
+			push_error("FpPoseTable: %s in %s %s; that weapon has no authored arm" % [id, CARRIED_PATH, problem])
+			continue
 		var c: CarriedData = _parse_hand(StringName(id), carried_name(StringName(id)), j)
 		var idle: Array = j["idle_pose"]
 		for v: Variant in idle:
@@ -141,6 +138,38 @@ static func _load_carried() -> void:
 				var state: Dictionary = states[sname]
 				_bow.append(_parse_state(StringName(id), sname, state))
 	_bow.sort_custom(func(a: BowState, b: BowState) -> bool: return a.draw < b.draw)
+
+
+## What a weapon's entry of fp_arms_carried.json lacks ("" when it has all the game reads): the entry itself, its second hand and its bow states.
+static func carried_problem(entry: Dictionary) -> String:
+	var parts: Dictionary[String, Dictionary] = {"": entry}
+	if not entry.has("idle_pose"):
+		return "lacks \"idle_pose\""
+	if entry.has("second"):
+		parts["second."] = entry["second"]
+	var states: Dictionary = entry.get("states", {})
+	for sname: String in states.keys():
+		var state: Dictionary = states[sname]
+		for key: String in ["draw", "nock", "idle_pose", "second"]:
+			if not state.has(key):
+				return "lacks \"states.%s.%s\"" % [sname, key]
+		parts["states.%s." % sname] = state
+		var string_hand: Dictionary = state["second"]
+		parts["states.%s.second." % sname] = string_hand
+		if not string_hand.has("shoulder_offset"):
+			return "lacks \"states.%s.second.shoulder_offset\"" % sname
+	for at: String in parts.keys():
+		var hand: Dictionary = parts[at]
+		for key: String in ["pole_camera", "screen", "bones"]:
+			if not hand.has(key):
+				return "lacks \"%s%s\"" % [at, key]
+		var side: String = hand.get("hand", "r")
+		var bones: Dictionary = hand["bones"]
+		for chain: String in CHAINS:
+			for k: int in range(1, 4):
+				if not bones.has("%s_0%d_%s" % [chain, k, side]):
+					return "lacks \"%sbones.%s_0%d_%s\"" % [at, chain, k, side]
+	return ""
 
 
 static func _parse_state(id: StringName, sname: String, j: Dictionary) -> BowState:
