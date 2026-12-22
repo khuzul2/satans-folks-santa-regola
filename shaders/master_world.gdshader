@@ -69,6 +69,7 @@ uniform float puddle_sky_evening : hint_range(0.0, 1.0) = 0.45;
 uniform float puddle_line : hint_range(0.0, 1.0) = 0.35;       // lit water line inside the edge, as a share of the sky colour
 uniform float puddle_line_width : hint_range(1.0, 8.0) = 3.0;  // its width, in edge widths
 uniform float puddle_line_metres = 0.035;                       // and never wider than this on the ground, where the noise runs flat
+uniform float puddle_line_probe = 0.12;                         // metres inward that must still be water for the line to show
 uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the ripples break up the mirrored sky
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
@@ -654,18 +655,30 @@ void fragment() {
 	mirror_k *= 1.0 - puddle_treeline * smoothstep(puddle_treeline_start, 0.9, graze);
 	float sky_hour_k = min(day_k, mix(1.0, puddle_sky_evening, smoothstep(17.0, 18.1, g_time_of_day)));
 	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day, noon_k) * sky_hour_k;
-	// two layers of noise drifting against each other break the mirrored sky; flat at a distance, where it would shimmer
-	vec2 rp = v_world_pos.xz * puddle_ripple_scale;
-	vec2 rd = puddle_ripple_drift * TIME;
-	float ripple = 0.5 * (nz_fbm2(rp + rd) + nz_fbm2(rp * 1.9 - rd * 1.3 + 17.0));
-	float ripple_k = 1.0 + puddle_ripple * clamp((ripple - 0.5) * 3.0, -1.0, 1.0) * (1.0 - smoothstep(10.0, 25.0, dist));
-	// a thin, broken line of light just inside the water's edge; gone where it would be thinner than a pixel
 	float per_metre = wet_px / max(length(fwidth(v_world_pos.xz)), 0.0001); // how fast the noise climbs from the edge inward
-	float line_w = min(edge * puddle_line_width, puddle_line_metres * per_metre);
-	float line = smoothstep(thr, thr + line_w * 0.4, wet_n) * (1.0 - smoothstep(thr + line_w * 0.5, thr + line_w, wet_n));
-	line *= smoothstep(0.45, 0.7, nz_value(v_world_pos.xz * 4.0 + 21.0)) * clamp(puddle_edge / max(wet_px, 0.0001), 0.0, 1.0);
-	line *= up * puddle_amount * wet_gate;
-	vec3 sky_puddle = sky_col * (puddle * mirror_k * ripple_k + line * puddle_line);
+	vec3 sky_puddle = vec3(0.0);
+	// only where water stands: the ripple and line noise costs nothing on walls, roofs and dry ground
+	if (wet_n > thr && up * puddle_amount * wet_gate > 0.0) {
+		// two layers of noise drifting against each other break the mirrored sky; flat at a distance, where it would shimmer
+		vec2 rp = v_world_pos.xz * puddle_ripple_scale;
+		vec2 rd = puddle_ripple_drift * TIME;
+		float ripple = 0.5 * (nz_fbm2(rp + rd) + nz_fbm2(rp * 1.9 - rd * 1.3 + 17.0));
+		float ripple_k = 1.0 + puddle_ripple * clamp((ripple - 0.5) * 3.0, -1.0, 1.0) * (1.0 - smoothstep(10.0, 25.0, dist));
+		// a thin, broken line of light just inside the water's edge; gone where it would be thinner than a pixel
+		float line_w = min(edge * puddle_line_width, puddle_line_metres * per_metre);
+		float line = smoothstep(thr, thr + line_w * 0.4, wet_n) * (1.0 - smoothstep(thr + line_w * 0.5, thr + line_w, wet_n));
+		line *= smoothstep(0.45, 0.7, nz_value(v_world_pos.xz * 4.0 + 21.0)) * clamp(puddle_edge / max(wet_px, 0.0001), 0.0, 1.0);
+		if (line > 0.0) {
+			// no line where the noise only just reaches the threshold: a little way inward there must be real water
+			vec2 climb = vec2(puddle_noise(v_world_pos.xz + vec2(0.02, 0.0)), puddle_noise(v_world_pos.xz + vec2(0.0, 0.02))) - wet_n;
+			vec2 step_in = climb / max(length(climb), 0.00001) * puddle_line_probe;
+			// half way and all the way in: a gap of dry stone between the line and a neighbouring puddle must not pass
+			line *= smoothstep(thr + edge * 0.25, thr + edge, puddle_noise(v_world_pos.xz + step_in * 0.5));
+			line *= smoothstep(thr + edge * 0.5, thr + edge * 1.5, puddle_noise(v_world_pos.xz + step_in));
+		}
+		line *= up * puddle_amount * wet_gate;
+		sky_puddle = sky_col * (puddle * mirror_k * ripple_k + line * puddle_line);
+	}
 	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
 	// pass a soft studio sky, a bright band along the horizon and a dark floor, is reflected by whatever is metal.
 	vec3 vm_env = vec3(0.0);
