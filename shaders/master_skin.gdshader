@@ -171,10 +171,9 @@ void fragment() {
 }
 
 void light() {
-	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR: light_specular for the sun and moon, twice that
-	// for omni and spot lamps. Passed alone it gave every surface f0 0.16 under a lamp, whatever its material said.
-	float light_specular = LIGHT_IS_DIRECTIONAL ? SPECULAR_AMOUNT : SPECULAR_AMOUNT * 0.5;
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, v_specular * light_specular,
+	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR (1.0 for sun, moon and lamps at their default
+	// light_specular). Passed alone it gave every surface f0 0.08 under every light, whatever its material said.
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, v_specular * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);

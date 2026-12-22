@@ -255,11 +255,12 @@ func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
 		assert_true(c.r > c.g * 1.8 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
 
 
-## VIS-4: in light(), SPECULAR_AMOUNT is the lamp's factor. Passed alone it made every skin and cloth shine at f0 0.16.
+## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
 func test_skin_lamp_specular_uses_the_material_specular() -> void:
 	var code: String = (load("res://shaders/master_skin.gdshader") as Shader).code
 	assert_true(code.contains("v_specular = spec;"), "fragment hands its SPECULAR to light()")
-	assert_true(code.contains("v_specular * light_specular"), "light() scales it by the light's factor")
+	assert_true(code.contains("v_specular * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
+	assert_false(code.contains("SPECULAR_AMOUNT * 0.5") or code.contains("LIGHT_IS_DIRECTIONAL ?"), "no per-light-type factor")
 
 
 func test_beaks_and_eyes_opt_out_of_blood() -> void:
