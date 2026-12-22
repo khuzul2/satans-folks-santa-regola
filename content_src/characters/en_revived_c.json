@@ -287,5 +287,29 @@
     ],
     "iris": "#8A9094",
     "blind": "l"
+  },
+  "dress": {
+    "lined": [
+      "hair"
+    ],
+    "texture": {
+      "coarse": 0.8
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "cheek": true,
+        "bald_m": 0.092,
+        "side_m": -0.12,
+        "back_m": -0.15,
+        "temple_m": -0.004,
+        "fringe_m": 0.03,
+        "volume_m": 0.009,
+        "rag_m": 0.04,
+        "clumps": 9,
+        "rows": 4
+      }
+    ]
   }
 }

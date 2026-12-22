@@ -1,6 +1,6 @@
 {
-  "cloth_median_saturation": 0.1725,
-  "cloth_median_value": 0.1201,
+  "cloth_median_saturation": 0.1713,
+  "cloth_median_value": 0.1199,
   "files": [
     "en_elite_brigand_albedo.png",
     "en_elite_brigand_rough.png",
@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_elite_brigand",
   "mean_albedo_srgb": [
-    0.2178,
-    0.1709,
-    0.145
+    0.2091,
+    0.1644,
+    0.1394
   ],
   "paint": {},
   "patches": 2,

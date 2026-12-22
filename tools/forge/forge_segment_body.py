@@ -37,6 +37,7 @@ import garment_kit as gk  # noqa: E402
 import face_forms as ff  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import enemy_forms as ef  # noqa: E402
+import hair_forms as hf  # noqa: E402
 
 OUT_DIR = fc.ROOT / "assets" / "forged" / "characters"
 SEGMENT_NAMES = ["torso", "head", "pelvis", "upper_arm_l", "lower_arm_l", "hand_l", "upper_arm_r", "lower_arm_r",
@@ -458,6 +459,11 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
         f = 1.04 + 0.28 * gk.smooth(crotch + 0.04, crotch - 0.05, z)
         ax = max(ax * f, 0.15)
         ay = max(ay * f, 0.10)
+        if tn.get("hang"):                                 # wool hangs from the hips: it never turns in again under them
+            for zz in (z_top - 0.12, crotch + 0.04, crotch - 0.03):
+                if z < zz:
+                    _cx, _cy, hx, hy = kit.section(zz)
+                    ax, ay = max(ax, hx * 1.04), max(ay, hy * 1.04)
         r = base + flare * t ** 1.4 + fold * math.sin(k * th + phase + 1.2 * gk.n3(Vector((th, seed, z)), seed, 1.3)) * t ** 0.8
         return Vector((cx + (ax + r) * math.cos(th), cy + (ay + r) * math.sin(th), z))
 
@@ -496,7 +502,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     skirt_rings = []
     for k in range(rings_n + 1):
         t = k / rings_n
-        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, 4.0, seed) for i in range(n_cols)])
+        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
     skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
@@ -774,6 +780,7 @@ def limit_weights(body: bpy.types.Object) -> None:
 def main() -> None:
     args = fc.recipe_args()
     rec = fc.load_json(Path(args[0]) if os.path.isabs(args[0]) else fc.ROOT / args[0])
+    rec = hf.dressed(rec)
     budget = int(rec.get("tri_budget", 0))
     rec = dict(rec)
     tris = 0

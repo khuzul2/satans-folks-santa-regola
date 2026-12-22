@@ -89,5 +89,44 @@
       36
     ],
     "iris": "#5A4A34"
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "head": {
+      "type": "hair"
+    },
+    "drop": [
+      "collar"
+    ],
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "hang": true,
+      "skirt_cols": 28,
+      "skirt_rings": 4,
+      "skirt_folds": 7,
+      "skirt_flare_m": 0.05,
+      "hem_z": 0.45
+    },
+    "colours": {
+      "tunic": "#4A4438",
+      "sleeve": "#453F34",
+      "coif": "#8A8270",
+      "shirt": "#6A6250"
+    },
+    "add": [
+      {
+        "type": "coif",
+        "key": "coif"
+      },
+      {
+        "type": "collar",
+        "key": "shirt",
+        "size": "m",
+        "lining": true
+      }
+    ]
   }
 }

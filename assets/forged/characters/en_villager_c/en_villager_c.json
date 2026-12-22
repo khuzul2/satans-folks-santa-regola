@@ -30,21 +30,21 @@
     "max": [
       0.89,
       1.8146,
-      0.1699
+      0.1951
     ],
     "min": [
       -0.89,
       -0.0223,
-      -0.2045
+      -0.2606
     ],
     "size": [
       1.78,
       1.8369,
-      0.3744
+      0.4557
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 291548,
+  "bytes": 297428,
   "caps": [
     {
       "cap_vertices": 12,
@@ -220,7 +220,7 @@
     "ratio": 0.1703,
     "source_triangles": 12566
   },
-  "extra_triangles": 772,
+  "extra_triangles": 876,
   "extras": {
     "face": {
       "eye_z": 1.6983,
@@ -231,10 +231,11 @@
       "nose_z": 1.6473
     },
     "pieces": {
-      "0_collar": 84,
-      "pieces_total": 84
+      "0_hair": 240,
+      "1_collar": 84,
+      "pieces_total": 324
     },
-    "skirt_tris": 360
+    "skirt_tris": 224
   },
   "file": "assets/forged/characters/en_villager_c/en_villager_c.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
@@ -307,16 +308,16 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3784,
+  "triangles": 3888,
   "triangles_per_segment": {
     "hand_l": 222,
     "hand_r": 222,
-    "head": 692,
+    "head": 932,
     "lower_arm_l": 138,
     "lower_arm_r": 138,
     "lower_leg_l": 256,
     "lower_leg_r": 256,
-    "pelvis": 772,
+    "pelvis": 636,
     "torso": 548,
     "upper_arm_l": 145,
     "upper_arm_r": 145,

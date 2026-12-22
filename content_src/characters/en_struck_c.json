@@ -202,5 +202,38 @@
       30
     ],
     "iris": "#7A7A40"
+  },
+  "dress": {
+    "skin": "#5C6156",
+    "lined": [
+      "linen"
+    ],
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "drop": [
+      "headwrap"
+    ],
+    "add": [
+      {
+        "type": "headwrap",
+        "key": "linen",
+        "u": [
+          0.3,
+          0.5,
+          0.7,
+          0.88
+        ],
+        "cap": true
+      }
+    ]
   }
 }
