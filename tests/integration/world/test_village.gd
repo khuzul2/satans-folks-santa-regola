@@ -9,6 +9,9 @@ const HOUSE_SURFACE_LIMIT: int = 12
 const PLACE_SURFACE_LIMIT: int = 16
 const PART_SURFACE_LIMIT: int = 20
 const POIS_PATH: String = "res://content_src/world/pois.json"
+## The church tower in the frame of its place (x, z) and half its side.
+const TOWER_AXIS: Vector2 = Vector2(-6.0, -3.0)
+const TOWER_HALF: float = 2.0
 
 var _world: Node3D
 var _tree: SceneTree
@@ -262,8 +265,51 @@ func test_the_tower_carries_its_own_light_high_up() -> void:
 			belfry = true
 			var omni: OmniLight3D = light as OmniLight3D
 			assert_true(omni != null and omni.omni_range >= 30.0, "the belfry lamp carries")
-	assert_true(highest >= 18.0, "a lamp in group lamp at least 18 m up the tower (%.1f)" % highest)
+	# Above the belfry (13.4 m): only a lamp at roof height keeps the roof, and so the tower, readable from 60 m.
+	assert_true(highest >= 16.0, "a lamp in group lamp at least 16 m up the tower (%.1f)" % highest)
 	assert_true(belfry, "a belfry lamp")
+
+
+## The tower is a landmark (art-direction.md 7): from 60 m at night its roof and upper walls must read, which the
+## lamp inside the belfry cannot do. These are the lamps outside the walls that do it.
+func test_the_tower_reads_from_afar_by_its_outside_lamps() -> void:
+	await _setup_world()
+	var church: Node3D = _loader.place(&"poi_church")
+	var night: NightLights = church.find_children("*", "NightLights", true, false)[0] as NightLights
+	night.apply(1.0)
+	# name, minimum energy, minimum range (m), minimum height (m)
+	var wanted: Array[Array] = [["dormer_lamp", 6.0, 24.0, 16.0], ["tower_lantern", 4.0, 20.0, 12.0]]
+	for row: Array in wanted:
+		var label: String = row[0]
+		var min_energy: float = row[1]
+		var min_range: float = row[2]
+		var min_up: float = row[3]
+		var lamps: Array[Node] = church.find_children(label + "*", "OmniLight3D", true, false)
+		assert_eq(lamps.size(), 1, "one " + label)
+		if lamps.size() != 1:
+			continue
+		var lamp: OmniLight3D = lamps[0] as OmniLight3D
+		var at: Vector3 = church.to_local(lamp.global_position)
+		assert_true(lamp.is_in_group(GroupNames.LAMP), label + " is a lamp")
+		assert_true(maxf(absf(at.x - TOWER_AXIS.x), absf(at.z - TOWER_AXIS.y)) > TOWER_HALF, label + " is outside the walls")
+		assert_true(lamp.visible and lamp.light_energy >= min_energy, "%s energy %.1f at night" % [label, lamp.light_energy])
+		assert_true(lamp.omni_range >= min_range, "%s range %.1f" % [label, lamp.omni_range])
+		assert_true(at.y >= min_up, "%s height %.1f" % [label, at.y])
+
+
+func test_the_tower_lantern_hangs_on_the_stone_under_the_eaves() -> void:
+	await _setup_world()
+	var church: Node3D = _loader.place(&"poi_church")
+	var lamps: Array[Node] = church.find_children("tower_lantern*", "OmniLight3D", true, false)
+	assert_eq(lamps.size(), 1, "one tower lantern")
+	if lamps.size() != 1:
+		return
+	var lamp: OmniLight3D = lamps[0] as OmniLight3D
+	var at: Vector3 = church.to_local(lamp.global_position)
+	assert_true(at.y > 12.0 and at.y < 15.0, "in the belfry storey, under the eaves (%.1f m)" % at.y)
+	# The bracket is about 1 m deep: the tower front must be right behind it.
+	var hit: Dictionary = _ray(lamp.global_position, church.to_global(at + Vector3(0.0, 0.0, -1.3)))
+	assert_false(hit.is_empty(), "a wall within the bracket's reach behind the lantern")
 
 
 func test_one_script_puts_every_building_light_on_the_clock() -> void:

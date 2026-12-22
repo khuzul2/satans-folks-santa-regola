@@ -405,7 +405,7 @@ func _build_rain() -> void:
 
 	_splash = GPUParticles3D.new()
 	_splash.name = "Splash"
-	_splash.amount = maxi(tuning.rain_amount / 4, 1)
+	_splash.amount = maxi(roundi(float(tuning.rain_amount) * tuning.splash_per_drop), 1)
 	_splash.lifetime = tuning.splash_lifetime_s
 	_splash.local_coords = false
 	_splash.emitting = true
