@@ -14,7 +14,6 @@ var frames: Array[Transform3D] = []                           # the weapon's gri
 var poles: Array[Vector3] = []                                # where the elbow of the weapon hand points
 var poles_off: Array[Vector3] = []                            # the same for the second hand on a two-handed haft; empty when not said
 var shoulders: Array[Vector3] = []                            # added to the shoulder, camera space
-var reverse_hit_path: bool = false                            # the drawn blade crosses the other way: the hit path runs backwards inside its window
 
 
 ## The pose of one moment of a track.
@@ -66,7 +65,6 @@ static func parse(text: String) -> Dictionary[String, SwingTrack]:
 			if not j.has("track"):
 				continue
 			var t: SwingTrack = SwingTrack.new()
-			t.reverse_hit_path = j.get("reverse_hit_path", false)
 			var track: Dictionary = j["track"]
 			var times: Array = track["u"]
 			var origins: Array = track["origin"]

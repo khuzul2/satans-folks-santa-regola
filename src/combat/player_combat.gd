@@ -499,11 +499,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		if track == null and dir != Dir.FORWARD:
 			track = SwingTrack.find(move.id, "forward")
 			turned_track = track != null                  # no keys of its own for this direction: the forward keys, turned like the path
-		var u_hit: float = u
-		if track != null and track.reverse_hit_path and u > pose.active_start() and u < pose.active_end():
-			u_hit = pose.active_start() + pose.active_end() - u
 		target = _level_attack(_directed(pose.sample(u)))
-		hit = _level_attack(_directed(_hit_reader.sample(u_hit)))
+		hit = _level_attack(_directed(_hit_reader.sample(u)))
 		own_hit = true
 		rig.move_pole = pose.pole_at(u)
 		rig.move_pole_off = pose.pole_at(u, true)
@@ -602,10 +599,6 @@ func _directed(tf: Transform3D) -> Transform3D:
 
 func _sweep() -> void:
 	var now: Transform3D = rig.hit_frame()
-	if _first_active_tick and rig.drawn_keys:
-		var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
-		if track != null and track.reverse_hit_path:
-			_prev_frame = now          # a reversed hit path starts at the far end of its window, not where the wind-up left it
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
 	var contacts: Array[WeaponSweep.Contact] = rig.sweep.cast(space, _prev_frame, now, exclude, Layers.HURTBOX, _first_active_tick)
