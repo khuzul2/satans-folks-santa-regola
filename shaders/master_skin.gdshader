@@ -51,7 +51,7 @@ uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor
 uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
 uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
 uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
-uniform float wet_film_break : hint_range(0.0, 1.0) = 0.6;      // share of the film lost in the dry patches close up, so highlights break up
+uniform float wet_film_break : hint_range(0.0, 1.0) = 0.35;      // share of the film lost in the dry patches close up, so highlights break up
 uniform float wet_film_near = 2.0;   // metres: up to here the two above apply in full
 uniform float wet_film_far = 5.0;    // metres: from here the film is whole under every light, to keep wet figures readable
 // TEMPORARY. First-person surfaces (vm_params.x > 0) keep the direct-light specular every surface had before VIS-4 (the light's
@@ -64,6 +64,10 @@ uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
+
+// metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
+const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
+const float FILM_PATCHES_PER_M = 14.0;
 
 varying float v_wear;
 varying float v_cap;
@@ -170,7 +174,9 @@ void fragment() {
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
 	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
 	if (film * near > 0.0) {
-		film *= 1.0 - near * wet_film_break * (1.0 - smoothstep(0.4, 0.6, nz_fbm2(vec2(P.x * 19.0 + P.z * 23.0, P.y * 9.0) + 7.1)));
+		// from the UV, not from P: VERTEX arrives skinned, so patches taken from it would slide over a moving figure
+		vec2 at = UV * FILM_M_PER_UV[clamp(int(UV2.x * 16.0), 0, 12)] * FILM_PATCHES_PER_M;
+		film *= 1.0 - near * wet_film_break * (1.0 - smoothstep(0.25, 0.75, nz_fbm2(at + 7.1)));
 	}
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 

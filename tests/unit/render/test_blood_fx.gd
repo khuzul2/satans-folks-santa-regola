@@ -271,6 +271,8 @@ func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 	var film: String = code.substr(from, code.find(";", from) - from)
 	assert_true(film.contains("(1.0 - blood_cov)"), "no water film on a stain: %s" % film)
 	assert_true(film.contains("vm_params.x <= 0.0"), "no water film on the first-person hands: %s" % film)
+	assert_true(code.contains("vec2 at = UV * FILM_M_PER_UV") and code.contains("nz_fbm2(at + 7.1)"),
+			"the rain patches are bound to the surface (VERTEX is skinned: noise from it slides)")
 
 
 ## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
