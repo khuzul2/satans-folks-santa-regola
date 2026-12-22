@@ -608,6 +608,7 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
 		if animator != null and ragdoll == null:
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
+		_clear_fallen(delta)
 		_tick_corpse(delta)
 		return
 	last_hit_age_s += delta
@@ -632,6 +633,8 @@ func _physics_process(delta: float) -> void:
 	perception.tick(delta, target())
 	brain.tick(delta)
 	_integrate(delta)
+	if body == Body.DOWNED or body == Body.KNOCKDOWN:
+		_clear_fallen(delta)
 	_tick_rise()
 
 
@@ -757,6 +760,50 @@ func _keep_standoff(delta: float) -> void:
 	move_and_collide(dir * minf(need, STANDOFF_PUSH_MPS * delta))
 	_held_off_m = distance_to_target()
 	_held_age_s = 0.0
+
+
+const FALLEN_MARGIN_M: float = 0.12        # kept this far beyond the clearance, as the fall goes on after the look
+const FALLEN_CLEAR_MPS: float = 2.5         # how fast a falling or lying body is carried off the camera
+const FALLEN_ACCEL_MPS2: float = 30.0
+const FALLEN_REACH_M: float = 2.6           # bodies further from the player than this are not looked at
+const FALLEN_MESH_M: float = 0.08           # the mesh stands this far out of a ragdoll capsule
+var _fallen_mps: float = 0.0
+
+
+## P3-W: a body that falls or lies never covers the camera (it may lie at the player's feet). While some part of it is within `camera_clear_m`
+## of the eye it is carried away from the player: the root for a death or knockdown clip, the physics bones for a ragdoll (the root does not
+## move them). The speed ramps up, so nothing jumps.
+func _clear_fallen(delta: float) -> void:
+	var p: Player = target() as Player
+	if p == null or p.camera == null or skeleton == null:
+		return
+	var eye: Vector3 = p.camera.global_position
+	var from: Vector3 = ragdoll.bones[0].global_position if ragdoll != null and not ragdoll.bones.is_empty() else global_position
+	var away: Vector3 = Vector3(from.x - p.global_position.x, 0.0, from.z - p.global_position.z)
+	var near: bool = away.length() < FALLEN_REACH_M and (_ragdoll_gap_m(eye) if ragdoll != null else camera_gap_m(eye)) < archetype.camera_clear_m + FALLEN_MARGIN_M
+	_fallen_mps = move_toward(_fallen_mps, FALLEN_CLEAR_MPS if near else 0.0, FALLEN_ACCEL_MPS2 * delta)
+	if _fallen_mps <= 0.0:
+		return
+	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
+	if ragdoll == null:
+		move_and_collide(dir * _fallen_mps * delta)
+		return
+	for pb: PhysicalBone3D in ragdoll.bones:
+		var along: float = pb.linear_velocity.dot(dir)
+		if near == (along < _fallen_mps):      # brought up to the speed while near; braked with it once clear, so it does not slide on
+			pb.linear_velocity += dir * (_fallen_mps - along)
+
+
+## `camera_gap_m` of a ragdoll, from its capsules (outside the skeleton's update the bone poses still say "standing").
+func _ragdoll_gap_m(eye: Vector3) -> float:
+	var nearest: float = INF
+	for pb: PhysicalBone3D in ragdoll.bones:
+		var shape: CollisionShape3D = pb.get_child(0) as CollisionShape3D
+		var cap: CapsuleShape3D = shape.shape as CapsuleShape3D
+		var half: Vector3 = shape.global_transform.basis.y * maxf(cap.height * 0.5 - cap.radius, 0.0)
+		var at: Vector3 = Geometry3D.get_closest_point_to_segment(eye, shape.global_position - half, shape.global_position + half)
+		nearest = minf(nearest, at.distance_to(eye) - cap.radius - FALLEN_MESH_M)
+	return nearest
 
 
 ## Without a navigation mesh the body only slides along what is in its way; when it has pushed against something for a
