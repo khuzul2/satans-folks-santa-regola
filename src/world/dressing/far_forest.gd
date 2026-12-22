@@ -1,6 +1,6 @@
 class_name FarForest
 extends Node3D
-## The far canopy: the crossed pine cards of the tree atlas on the valley walls and hills beyond the near vegetation,
+## The far canopy: camera-facing pine cards of the tree atlas on the valley walls and hills beyond the near vegetation,
 ## and on the nearest backdrop ridges beyond the slice, so that the slopes read as forest to the horizon. One
 ## MultiMesh per cell, a single draw call each and no shadows. Positions come from a hash grid and a noise mask over
 ## the ground at load (deterministic; nothing is baked, a reshaped terrain just works). Numbers: far_land_tuning.tres.
@@ -9,11 +9,12 @@ extends Node3D
 ## World rectangles that have terrain (the slice); outside them the ground is the backdrop ring.
 const RECTS: Array[Rect2] = [Rect2(-128.0, -128.0, 384.0, 448.0), Rect2(-64.0, 320.0, 128.0, 192.0)]
 const CARD_GLB: String = "res://assets/forged/nature/pine-2_bb.glb"
+const CARD_REACH: float = 4.0            # a turned card may reach this far outside its cell's box
 const SINK: float = 0.3                  # the trunk foot stands this far in the ground
 const SALT: int = 7919
 const NOISE_SEED: int = 20261218
 const BUDGET_INSTANCES: int = 30000      # test limit: all far trees (slice and ring)
-const BUDGET_TRIANGLES: int = 120000     # test limit: their triangles if every cell were on screen
+const BUDGET_TRIANGLES: int = 60000      # test limit: their triangles if every cell were on screen
 
 var instance_total: int = 0
 var multimesh_total: int = 0
@@ -41,12 +42,33 @@ func build() -> void:
 	_add_cells("Ridge", ring_cells(BackdropGround.load_near(), tuning), card, FarHaze.tree_material(false), 0.0, origin, tuning)
 
 
-## The crossed pine cards (two quads, four triangles) of the near forest's billboard.
+## One quad (two triangles) of the near forest's crossed pine billboard: the one that lies in the XY plane. The
+## shader turns it to the camera.
 static func card_mesh() -> Mesh:
 	var root: Node = (load(CARD_GLB) as PackedScene).instantiate()
 	var found: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
-	var mesh: Mesh = (found[0] as MeshInstance3D).mesh
+	var source: Array = (found[0] as MeshInstance3D).mesh.surface_get_arrays(0)
 	root.free()
+	var verts: PackedVector3Array = source[Mesh.ARRAY_VERTEX]
+	var uvs: PackedVector2Array = source[Mesh.ARRAY_TEX_UV]
+	var indices: PackedInt32Array = source[Mesh.ARRAY_INDEX]
+	var out_verts: PackedVector3Array = PackedVector3Array()
+	var out_uvs: PackedVector2Array = PackedVector2Array()
+	for i: int in range(0, indices.size(), 3):
+		var a: Vector3 = verts[indices[i]]
+		var b: Vector3 = verts[indices[i + 1]]
+		var c: Vector3 = verts[indices[i + 2]]
+		if absf((b - a).cross(c - a).normalized().z) < 0.7:
+			continue
+		for k: int in range(3):
+			out_verts.append(verts[indices[i + k]])
+			out_uvs.append(uvs[indices[i + k]])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = out_verts
+	arrays[Mesh.ARRAY_TEX_UV] = out_uvs
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
 
@@ -154,6 +176,7 @@ func _add_cells(prefix: String, cells: Dictionary, card: Mesh, material: Materia
 		if grow_cell > 0.0:
 			inst.visibility_range_begin = maxf(t.grow_begin - grow_cell * 0.75, 0.0)
 		inst.visibility_range_end = t.view_end
+		inst.extra_cull_margin = CARD_REACH
 		add_child(inst)
 		instance_total += xfs.size()
 		multimesh_total += 1
