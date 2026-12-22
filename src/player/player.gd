@@ -179,7 +179,8 @@ func _physics_process(delta: float) -> void:
 
 ## P3-W: an enemy that is already inside the player (put down there, up out of the ground, got up) is not solid until it has stepped out:
 ## otherwise the player's own move would throw him out of it at once, faster than any step. The exceptions held are remembered, so one is added
-## and removed only on a change (the physics server counts them: thirty adds would need thirty removes).
+## and removed only on a change (the physics server counts them: thirty adds would need thirty removes). A knocked-down enemy lies on the
+## floor, so its upright capsule does not hold the player either; its layer stays, for doors, projectiles, blows and triggers.
 var _walk_through: Dictionary[int, CombatActor] = {}      # instance id -> the actor the player has an exception for
 
 
@@ -189,7 +190,8 @@ func _let_overlapped_step_out() -> void:
 		if a == null or a.archetype == null:
 			continue
 		var off: Vector2 = Vector2(a.global_position.x - global_position.x, a.global_position.z - global_position.z)
-		var want: bool = (a.collision_layer & Layers.BODY) != 0 and off.length() < tuning.radius + a.capsule_radius - a.space.overlap_m
+		var inside: bool = off.length() < tuning.radius + a.capsule_radius - a.space.overlap_m
+		var want: bool = (a.collision_layer & Layers.BODY) != 0 and (a.body == CombatActor.Body.KNOCKDOWN or inside)
 		_set_walk_through(a, want)
 
 

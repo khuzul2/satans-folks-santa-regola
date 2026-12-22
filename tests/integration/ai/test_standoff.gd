@@ -12,10 +12,18 @@ const ACTORS: Array[StringName] = [&"en_villager", &"en_revived", &"en_elite_rev
 		&"en_shade", &"en_demon", &"en_wolf_timber", &"en_dummy"]
 
 var _v: CombatActor
+var _walls: Array[Node] = []
 var _moved: float = 0.0
 var _step: float = 0.0
 var _gap: float = 0.0
 var _hits: Array[int] = [0]
+
+
+func after_each() -> void:
+	for w: Node in _walls:
+		w.queue_free()
+	_walls.clear()
+	super.after_each()
 
 
 func _setup(dist: float, id: StringName = &"en_villager") -> void:
@@ -187,3 +195,46 @@ func test_the_straw_mans_pounce_ends_outside_the_player() -> void:
 	assert_true(_gap >= _touching() - 0.005, "the pounce carried it to %.3f m (capsules touch at %.2f)" % [_gap, _touching()])
 	assert_true(_gap < 1.2, "it did pounce at him (%.2f m)" % _gap)
 	assert_true(player.global_position.distance_to(p0) < STILL_M, "the pounce shoved the player %.3f m" % player.global_position.distance_to(p0))
+
+
+func _wall(at: Vector3, size: Vector3) -> void:
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	wall.add_child(shape)
+	tree.root.add_child(wall)
+	wall.global_position = at
+	_walls.append(wall)
+
+
+func test_a_knocked_down_enemy_does_not_hold_the_player_in() -> void:
+	await _setup(0.8)
+	for x: float in [-0.53, 0.53]:                    # a dead end 0.86 m wide: nobody gets past a standing body
+		_wall(Vector3(x, 1.0, -1.0), Vector3(0.2, 2.0, 4.0))
+	_wall(Vector3(0.0, 1.0, 0.6), Vector3(1.2, 2.0, 0.2))
+	await frames(5)
+	await _run(60, _walk)
+	assert_true(player.global_position.z > _v.global_position.z, "standing, it holds him in (player z %.2f)" % player.global_position.z)
+	_v.knock_down(Vector3.BACK)
+	await frames(2)
+	assert_true((_v.collision_layer & Layers.BODY) != 0, "it is still on the body layer for doors, projectiles and triggers")
+	var q: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+	q.position = _v.global_position + Vector3.UP * 0.8
+	q.collision_mask = Layers.BODY
+	var found: bool = false
+	for hit: Dictionary in player.get_world_3d().direct_space_state.intersect_point(q):
+		var who: Object = hit["collider"]
+		found = found or who == _v
+	assert_true(found, "a query for bodies finds it")
+	var before: float = _v.health
+	blow(_v, hit_info(5.0, 0.0, Enums.BodyPart.TORSO))
+	assert_true(_v.health < before, "a blow still lands on it")
+	await _run(60, _walk)
+	print("[STAND] corner: player z %.2f, villager z %.2f body %d" % [player.global_position.z, _v.global_position.z, _v.body])
+	assert_true(player.global_position.z < -1.8, "he walks out over it (player z %.2f)" % player.global_position.z)
+	await wait_for(func() -> bool: return _v.body == CombatActor.Body.LIVE, 200)
+	await frames(2)
+	assert_eq(player.get_collision_exceptions().size(), 0, "up again and behind him, it is solid")
