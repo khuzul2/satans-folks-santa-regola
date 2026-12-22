@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_villager_c",
   "mean_albedo_srgb": [
-    0.2559,
-    0.2244,
-    0.1917
+    0.2493,
+    0.2204,
+    0.1893
   ],
   "paint": {},
   "patches": 4,
@@ -24,7 +24,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.2139,
+  "skin_ratio": 0.1806,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_c.glb",
   "style": "tunic"
 }
