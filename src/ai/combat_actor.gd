@@ -298,7 +298,6 @@ func _build_animator() -> void:
 		if archetype.clips.has(logical):
 			reactions.append(archetype.clips[logical])
 	animator.set_roles(loco, reactions)
-	animator.tree.mixer_applied.connect(_clear_arms)      # P3-W: on the pose of this frame, before it is drawn
 	if archetype.clips.has(&"death"):
 		var facing: Basis = (global_transform.basis.inverse() * skeleton.global_transform.basis).orthonormalized()
 		animator.lay_down(archetype.clips[&"death"], archetype.death_tip_deg, facing.inverse() * Vector3.FORWARD)
@@ -738,50 +737,6 @@ func engage_range_m(atk: AttackDef) -> float:
 	return maxf(own, _held_off_m + archetype.held_reach_slack_m) if _held_off_m > 0.0 else own
 
 
-var arm_clear: ActorArmClear
-const ARM_LOOK_AHEAD_S: Array[float] = [0.06, 0.12, 0.18, 0.24]      # the poses of the blow this far ahead are turned clear of as well
-
-
-## P3-W: turns the arms of a swinging body past the camera (ActorArmClear), and brings them back afterwards. Nothing is computed for a body
-## that is far from the player and whose arms are its own.
-func _clear_arms() -> void:
-	var p: Player = target() as Player
-	var clear: float = 0.0
-	if p != null and p.camera != null and (body == Body.LIVE or body == Body.STAGGER) and ragdoll == null \
-			and distance_to_target() < archetype.standoff_m + STANDOFF_LIMB_REACH_M:
-		clear = archetype.camera_clear_m
-	if clear <= 0.0 and (arm_clear == null or arm_clear.turned_deg() <= 0.0):
-		return
-	if arm_clear == null:
-		_build_arm_clear()
-	var to_skeleton: Transform3D = skeleton.global_transform.affine_inverse()
-	var eye: Vector3 = to_skeleton * p.camera.global_position if p != null and p.camera != null else Vector3.ZERO
-	arm_clear.coming = null
-	if clear > 0.0 and brain != null and brain.attack != null and brain.plan.profile != null \
-			and (brain.state == Brain.S.WINDUP or brain.state == Brain.S.ACTIVE):
-		var since: float = brain.state_time + (brain.plan.windup if brain.state == Brain.S.ACTIVE else 0.0)
-		var at: PackedFloat32Array = PackedFloat32Array()
-		for ahead: float in ARM_LOOK_AHEAD_S:
-			at.append(_clip_time(since + ahead))
-		arm_clear.coming = animator.animation_of(brain.attack.clip)
-		arm_clear.coming_at = at
-	arm_clear.apply(eye, clear, (to_skeleton.basis * Vector3.DOWN).normalized(), get_process_delta_time())
-
-
-## Clip seconds of the running attack `t` seconds after it began: the windup's easing, then the strike at the clip's own speed.
-func _clip_time(t: float) -> float:
-	var plan: Brain.Plan = brain.plan
-	return plan.profile.clip_time(t) if t < plan.windup else plan.hit_s + (t - plan.windup)
-
-
-func _build_arm_clear() -> void:
-	if not _reach_measured:
-		_measure_reach()
-	arm_clear = ActorArmClear.new(skeleton, _reach_bones, _reach_boxes)
-	if weapon_node != null and hand_mount != null:
-		arm_clear.add_held(skeleton.find_bone(archetype.hand_bone), WeaponTip.bounds(weapon_node, weapon_node.transform))
-
-
 ## In a blow (the arms are thrown at the player): only then is the mesh held off the camera. Walking in, or standing, the body comes as near as the
 ## standoff and no nearer, so a short blade still reaches it.
 func _swinging() -> bool:
@@ -793,8 +748,8 @@ func _swinging() -> bool:
 
 
 ## P3-Q: the body never fills the camera. The centres stay `standoff_m` apart (its own movement ends there: see `_stop_short`), and no part of
-## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings: the arms are turned past it
-## (ActorArmClear), and what is left over (a body put down too near) is answered by stepping back at STANDOFF_PUSH_MPS, stopping at walls: nothing is shoved or teleports.
+## the mesh (the boxes of BodyReach) comes nearer than `camera_clear_m` to the camera while the body swings. What is left over (an arm thrown
+## forward, a body put down too near) is answered by stepping back at STANDOFF_PUSH_MPS, stopping at walls: nothing is shoved or teleports.
 func _keep_standoff(delta: float) -> void:
 	if body != Body.LIVE:
 		return
@@ -811,7 +766,7 @@ func _keep_standoff(delta: float) -> void:
 	if skeleton != null and _swinging() and d < archetype.standoff_m + STANDOFF_LIMB_REACH_M and p.camera != null:
 		var short: float = archetype.camera_clear_m - camera_gap_m(p.camera.global_position)
 		var back: float = minf(short / maxf(_gap_flat, MIN_GAP_FLAT), STEP_BACK_LIMIT_M - d)      # never out of a sword's reach
-		need = maxf(need, back)                        # what turning the arm did not clear (stepping back hardly clears a hand above the camera)
+		need = maxf(need, back)                        # stepping back clears a hand level with the camera, hardly one above it
 	if need <= 0.0:
 		_push_mps = 0.0
 		return
