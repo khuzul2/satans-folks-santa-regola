@@ -531,6 +531,47 @@ def shield_bar(standoff: float, half: float, r: float) -> Sculpt:
     return s
 
 
+def shield_back(r: float, boards: int, face: float, depth: float, gap: float, rim: list, strap: dict, boss: dict) -> Sculpt:
+    """P3-X: what a round shield with a bare iron back lacks: upright boards let into the back inside the rim (chamfered, their joints open on an
+    iron plate). forge_held.open_back takes the bare middle out first; the boards lie deep, because the knuckles reach 8 cm behind the grip;
+    a leather strap nailed across them behind the fist, and an iron boss on the face. Same origin and axes as shield_bar; the boards' faces lie at z = face."""
+    s = Sculpt()
+    rng = random.Random(23)
+    cuts = [-r + 2.0 * r * k / boards + (rng.uniform(-0.007, 0.007) if 0 < k < boards else 0.0) for k in range(boards + 1)]
+    chamfer = 0.0014
+
+    def outline(x0: float, x1: float, z: float, inset: float) -> list[Vector]:
+        rr = r - inset
+        xs = [x0 + inset, 0.5 * (x0 + x1), x1 - inset]
+        ys = [math.sqrt(max(rr * rr - x * x, 0.0)) for x in xs]
+        ys = [max(y, 0.030 - inset) for y in ys]                                             # the outermost boards end in a short edge, not in a point
+        return [V(x, -y, z) for x, y in zip(xs, ys)] + [V(x, y, z) for x, y in reversed(list(zip(xs, ys)))]
+
+    for a, b in zip(cuts[:-1], cuts[1:]):
+        x0, x1 = a + 0.5 * gap, b - 0.5 * gap
+        if a == cuts[0]:
+            x0 = -math.sqrt(r * r - 0.030 ** 2)
+        if b == cuts[-1]:
+            x1 = math.sqrt(r * r - 0.030 ** 2)
+        z = face - rng.uniform(0.0, 0.0008)
+        s.loft("timber", [outline(x0, x1, z - depth, 0.0), outline(x0, x1, z - chamfer, 0.0), outline(x0, x1, z, chamfer)])
+    n = 16                                                                                    # the rim's own corners: the hole is lined and closed
+    ring = lambda q, z: [V(q * math.cos(math.tau * k / n), q * math.sin(math.tau * k / n), z) for k in range(n)]
+    before = set(s.bm.faces)
+    s.loft("iron", [ring(rim[0], face - depth + 0.0004), ring(rim[0], rim[1])], cap0=True, cap1=False)
+    bmesh.ops.reverse_faces(s.bm, faces=[f for f in s.bm.faces if f not in before])            # a cup, seen from inside
+    w, h, t = strap["half"], strap["width"] * 0.5, strap["thick"]
+    rings = []
+    for (x, k, up) in ((-w, 0.8, t), (-0.075, 1.0, 0.0010), (0.075, 1.0, 0.0010), (w, 0.8, t)):          # pressed flat where the knuckles pass
+        rings.append([V(x, -h * k, face - 0.001), V(x, h * k, face - 0.001), V(x, h * k, face + up), V(x, -h * k, face + up)])
+    s.loft("leather", rings)
+    for sx in (-1, 1):
+        s.lathe("iron", [(0.0075, 0.0), (0.0, 0.0042)], 6, m=Matrix.Translation(V(sx * (w - 0.014), 0, face + t - 0.0004)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
+    br, bz = boss["r"], boss["z"]
+    s.lathe("iron", [(br, 0.0), (br * 0.94, 0.006), (br * 0.62, 0.026), (0.0, 0.034)], 10, m=Matrix.Translation(V(0, 0, bz)) @ Matrix.Rotation(math.radians(-90.0), 4, "X"))
+    return s
+
+
 def build_torch(p: dict):
     s = Sculpt()
     zc = lambda y: 0.060 * ((y + 0.162) / 0.648)

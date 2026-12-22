@@ -14,6 +14,7 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
+const PANE_DARK: String = "held/mat_held_pane_dark.tres"     # P3-X: the panes of a lantern that is out; lit, the model's own glowing panes
 
 var kind: StringName = PlayerLantern.KIND_LANTERN
 var lit: bool = true
@@ -99,6 +100,8 @@ func _dress(node: Node) -> void:
 					m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
 					m.set_shader_parameter(&"emission_energy", tuning.lantern_glow_energy if lit else 0.0)
 					mi.set_surface_override_material(i, m)
+				elif key == "held_pane":
+					mi.set_surface_override_material(i, null if lit else load(MAT_DIR + PANE_DARK) as Material)
 	for c: Node in node.get_children():
 		_dress(c)
 
