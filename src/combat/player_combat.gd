@@ -69,6 +69,9 @@ var _blend_from: Transform3D = Transform3D.IDENTITY
 const BLEND_SKIP_M: float = 0.03       # P3-V: a pose this close to the start of a swing's track needs no blend into it
 const BLEND_SKIP_DEG: float = 6.0
 var _elbow_last: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # P3-V: the drawn elbow pole (both hands) and shoulder offset ...
+var _left_drawn: bool = false                 # P3-V: the last swing was on a drawn track when it was left
+var _arm_last: FpRig.ArmState = null         # P3-V: the drawn arm after the last tick, and where an arm blend starts from
+var _arm_from: FpRig.ArmState = null
 var _elbow_from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # ... and where a blend starts from, as the weapon's frame does
 var _hit_blend_from: Transform3D = Transform3D.IDENTITY     # P3-V: the same for the hit path ...
 var _hit_last: Transform3D = Transform3D.IDENTITY           # ... and where the hit path was last tick
@@ -413,6 +416,7 @@ func _finish(natural: bool) -> void:
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
 	_since_end = 0.0
+	_left_drawn = rig != null and rig.drawn_keys      # a block raised this same tick still comes from a drawn swing
 	_reset_swing_rig()
 	if not natural:
 		_blend_from = rig.final_pose
@@ -504,6 +508,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
 			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
 	else:
+		if _blend_t <= 0.0:
+			_arm_from = _arm_last           # P3-V: a blend starts: the arm as it was drawn last tick
 		_blend_t = minf(_blend_t + delta / maxf(_bump_len if _bump_len > 0.0 else feel.blend_s, 0.01), 1.0)
 		if _blend_t >= 1.0:
 			_bump_len = 0.0
@@ -527,13 +533,23 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 			# a blow begun from the carried pose is on its track already: a blend would only hold it back and then hurry it
 			var from_start: bool = _blend_from.origin.distance_to(track.frames[0].origin) < BLEND_SKIP_M \
 					and _blend_from.basis.get_rotation_quaternion().angle_to(track.frames[0].basis.get_rotation_quaternion()) < deg_to_rad(BLEND_SKIP_DEG)
+			var pole: Vector3 = key.pole
+			var shoulder: Vector3 = key.shoulder_offset
 			if from_start:
 				_elbow_from.fill(Vector3.ZERO)
 			elif _blend_t < 1.0:
-				drawn = _blend_from.interpolate_with(drawn, smoothstep(0.0, 1.0, _blend_t))
+				var w: float = smoothstep(0.0, 1.0, _blend_t)
+				if _arm_from != null and rig.arm_state() != null:
+					var arm: FpRig.ArmBlend = rig.blend_arm(_arm_from, drawn, pole, shoulder, w)
+					drawn = arm.frame
+					pole = arm.pole
+					shoulder = arm.shoulder
+					_elbow_from.fill(Vector3.ZERO)      # the elbow is part of the arm's blend: not blended a second time
+				else:
+					drawn = _blend_from.interpolate_with(drawn, w)
 			target = drawn
-			rig.move_pole = key.pole
-			rig.move_shoulder = key.shoulder_offset
+			rig.move_pole = pole
+			rig.move_shoulder = shoulder
 			if key.pole_off != Vector3.ZERO:
 				rig.move_pole_off = key.pole_off
 			rig.drawn_keys = true
@@ -548,6 +564,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
 	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
+	_arm_last = rig.arm_state()
 
 
 ## P3-V: the elbows and the shoulder travel with the weapon's frame: a swing left for a block, a dodge or the next blow does not jump to the new pole.
@@ -918,7 +935,7 @@ func set_guard(on: bool) -> void:
 		_hit_blend_from = _hit_last
 		_elbow_from = _elbow_last
 		_blend_t = 0.0
-		_blend_len = (maxf(feel.guard_raise_s, feel.guard_from_swing_s) if rig != null and rig.drawn_keys else feel.guard_raise_s) if on else feel.return_idle_s
+		_blend_len = (maxf(feel.guard_raise_s, feel.guard_from_swing_s) if rig != null and (rig.drawn_keys or (_left_drawn and _since_end <= 0.0)) else feel.guard_raise_s) if on else feel.return_idle_s
 
 
 ## A blow was turned aside by the guard or the parry: flash, ring, camera shake, weapon recoil.

@@ -67,6 +67,8 @@ func test_a_block_in_the_middle_of_a_recovery() -> void:
 	await frames(3)
 	player.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.BLOCK], []))
 	assert_eq(player.state_id, PlayerFsm.Id.BLOCK)
+	var raise: float = maxf(player.combat.feel.guard_raise_s, player.combat.feel.guard_from_swing_s)
+	assert_eq(player.combat._blend_len, raise, "the guard is raised from a drawn swing at the swing's pace")
 	await _assert_clean("block")
 
 

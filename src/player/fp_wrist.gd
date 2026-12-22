@@ -65,6 +65,18 @@ static func measure_dir(h: Vector3, r: Vector3, p: Vector3, f: Vector3, up: Vect
 	return Vector3(flex, dev, twist)
 
 
+## The inverse of measure_dir(): the hand bone's basis whose wrist reads `m` (flexion, deviation, twist) on the forearm `f` (elbow to wrist, unit).
+static func hand_basis(m: Vector3, f: Vector3, up: Vector3, axes: PackedVector3Array) -> Basis:
+	var neutral: Vector3 = up - f * up.dot(f)
+	if neutral.length() < 0.001:
+		neutral = f.cross(Vector3.RIGHT)
+	var r0: Vector3 = neutral.normalized().rotated(f, deg_to_rad(m.z))
+	var p0: Vector3 = f.cross(r0) * signf(axes[0].cross(axes[1]).dot(axes[2]))      # the two hands are mirrored
+	var h: Vector3 = (f + p0 * tan(deg_to_rad(m.x)) + r0 * tan(deg_to_rad(m.y))).normalized()
+	var swing: Quaternion = Quaternion(f, h)
+	return Basis(h, swing * r0, swing * p0) * Basis(axes[0], axes[1], axes[2]).inverse()
+
+
 ## How far (degrees, summed over the three angles) `m` is outside the comfortable range; 0 inside.
 ## `margin`: the range taken this many degrees narrower (the swing fitter keeps clear of the edge).
 static func excess(m: Vector3, margin: float = 0.0) -> float:

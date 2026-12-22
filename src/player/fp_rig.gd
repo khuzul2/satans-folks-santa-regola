@@ -37,11 +37,27 @@ const POSE_CRANK: StringName = &"fist_30"
 ## P3-V: with an authored carried arm, the fists that leave it for an action: the bow's string hand, the crank of the crossbow.
 const POSE_STRING: StringName = &"string_pinch"
 const POSE_STOCK: StringName = &"pole_60"
+const BLEND_EYE_PASSES: int = 3       # P3-V: how often an arm blend is pushed out from the eye
 
 ## Kit materials are made once and kept. A weapon drawn and put away within one frame (the loadout equips twice at the start)
 ## would otherwise free its fresh materials while the renderer still has an instance update queued for them, and the engine
 ## logs `Parameter "material" is null` (material_casts_shadows) once per surface.
 static var _kit_cache: Dictionary[String, Material] = {}
+
+
+class ArmState:
+	var wrist: Vector3
+	var pole: Vector3
+	var shoulder: Vector3
+	var angles: Vector3
+	var frame: Transform3D           # the weapon's frame (camera space) ...
+	var near: float = -1.0           # ... and how near the eye it came (worked out when a blend first asks)
+
+
+class ArmBlend:
+	var frame: Transform3D
+	var pole: Vector3
+	var shoulder: Vector3
 
 var feel: CombatFeel
 var arms: FpArms
@@ -941,6 +957,64 @@ func _pole_world(s: StringName) -> Vector3:
 	if said != Vector3.ZERO:
 		p = said
 	return global_transform.basis * p
+
+
+## P3-V: how the arm of a one-handed authored weapon stands now, in the skeleton's space, for a blend that starts from it (blend_arm).
+func arm_state() -> ArmState:
+	if carried == null or carried.second != null or arms == null:
+		return null
+	var a: FpArms.ArmSide = arms.sides[carried.hand]
+	var out: ArmState = ArmState.new()
+	var line: Vector3 = (a.wrist - a.shoulder).normalized()
+	var bend: Vector3 = a.elbow - a.shoulder
+	out.wrist = a.wrist
+	out.pole = (bend - line * bend.dot(line)).normalized()
+	out.shoulder = a.shoulder - a.rest_upper.origin
+	out.angles = FpWrist.measure(a, _skeleton_up())
+	out.frame = anchor.transform
+	return out
+
+
+func _skeleton_up() -> Vector3:
+	return (arms.skeleton.global_transform.affine_inverse().basis * global_transform.basis.y).normalized()
+
+
+## P3-V: a share `w` of the way from the arm `from` to the weapon frame `frame` with its elbow `pole` and shoulder offset (all camera space). The ARM is blended
+## (wrist place, elbow, shoulder and the three wrist angles) and the weapon follows the hand: blending the weapon's frame and the elbow apart bends the wrist
+## past its range on the way. Returns the weapon's frame, the pole and the shoulder offset to draw this tick.
+func blend_arm(from: ArmState, frame: Transform3D, pole: Vector3, shoulder: Vector3, w: float) -> ArmBlend:
+	var a: FpArms.ArmSide = arms.sides[carried.hand]
+	var to_cam: Transform3D = global_transform.affine_inverse() * arms.skeleton.global_transform
+	var to_skel: Transform3D = to_cam.affine_inverse()
+	var turn: Basis = to_skel.basis.orthonormalized()
+	var up: Vector3 = _skeleton_up()
+	var axes: PackedVector3Array = FpWrist.hand_axes(a)
+	var end_hand: Transform3D = Transform3D(turn * frame.basis.orthonormalized(), to_skel * frame.origin) * a.socket.affine_inverse()
+	var end_shoulder: Vector3 = to_skel.basis * shoulder
+	var end_pole: Vector3 = (to_skel.basis * (pole if pole != Vector3.ZERO else rest_pole(false))).normalized()
+	var end_ik: TwoBoneIk = TwoBoneIk.solve(a.rest_upper.origin + end_shoulder, end_hand.origin, a.upper_len, a.lower_len, end_pole, feel.reach_margin)
+	var b: Basis = end_hand.basis.orthonormalized()
+	var end_angles: Vector3 = FpWrist.measure_dir(b * axes[0], b * axes[1], b * axes[2], (end_ik.wrist - end_ik.elbow).normalized(), up)
+	var mid_shoulder: Vector3 = from.shoulder.lerp(end_shoulder, w)
+	var mid_pole: Vector3 = from.pole.lerp(end_pole, w).normalized()
+	if from.near < 0.0:
+		from.near = near_eye(from.frame, 0.0)
+	var floor_m: float = minf(from.near, near_eye(frame, 0.0))     # the way between two places is no nearer the eye than they are
+	var wrist: Vector3 = from.wrist.lerp(end_ik.wrist, w)
+	var out: ArmBlend = ArmBlend.new()
+	var ik: TwoBoneIk
+	for pass_n: int in range(BLEND_EYE_PASSES):
+		ik = TwoBoneIk.solve(a.rest_upper.origin + mid_shoulder, wrist, a.upper_len, a.lower_len, mid_pole, feel.reach_margin)
+		var hand: Basis = FpWrist.hand_basis(from.angles.lerp(end_angles, w), (ik.wrist - ik.elbow).normalized(), up, axes)
+		var grip: Transform3D = Transform3D(hand, ik.wrist) * a.socket
+		out.frame = Transform3D(to_cam.basis.orthonormalized() * grip.basis, to_cam * grip.origin)
+		var short_m: float = floor_m - near_eye(out.frame, 0.0)
+		if short_m <= 0.0:
+			break
+		wrist = ik.wrist + to_skel.basis * Vector3(0.0, 0.0, -short_m)      # held further from the eye
+	out.pole = to_cam.basis * mid_pole
+	out.shoulder = to_cam.basis * mid_shoulder
+	return out
 
 
 ## The authored entry hand `s` is posed by now: the weapon's, or the lantern's or buckler's it holds.
