@@ -103,6 +103,8 @@ func _run_shots() -> void:
 		await _gloves(here)
 	if groups.has("bloodyhands"):
 		await _bloody_hands()
+	if groups.has("move"):
+		await _move(here)
 	if groups.has("hands"):
 		await _hands()
 	if groups.has("swatches"):
@@ -293,6 +295,33 @@ func _hands() -> void:
 	light.set_wetness(1.0)
 	await save_shot("58_hands_wet")
 	light.set_wetness(0.0)
+
+
+## A watchman at 1.5 m in the rain through a swing: whatever is bound to the cloth must move with it.
+func _move(here: Vector3) -> void:
+	var v: CombatActor = await _actor(YardFights.WATCHMAN, here + Vector3(0.0, 0.0, -1.8), here)
+	v.process_mode = Node.PROCESS_MODE_INHERIT
+	v.set_physics_process(false)
+	for tree: AnimationTree in v.find_children("*", "AnimationTree", true, false):
+		tree.active = false
+	var player: AnimationPlayer = v.find_children("*", "AnimationPlayer", true, false).front() as AnimationPlayer
+	var clips: PackedStringArray = player.get_animation_list()
+	var clip: String = ""
+	for c: String in clips:
+		if clip == "" and (c.contains("attack") or c.contains("swing") or c.contains("slash")):
+			clip = c
+	print("[CAPTURE] move clip '%s' of %s" % [clip, clips])
+	var chest: Vector3 = v.global_position + Vector3(0.0, 1.3, 0.0)
+	_look(chest + Vector3(0.25, 0.1, 1.2), chest, 40.0)
+	light.set_wetness(1.0)
+	player.play(clip)
+	for k: int in range(4):
+		player.seek(player.get_animation(clip).length * 0.2 * float(k), true)
+		player.pause()
+		await _frames(2)
+		await save_shot("85_move_%d" % k)
+	light.set_wetness(0.0)
+	v.free()
 
 
 ## A villager's face at 1 m by lantern, dry and in the rain.
