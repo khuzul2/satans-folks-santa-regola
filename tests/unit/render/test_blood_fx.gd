@@ -225,10 +225,10 @@ func test_stain_at_on_a_world_material_only_takes_the_amount() -> void:
 	assert_eq(_fx.splat_count(mi), 0)
 
 
-## Default of a `uniform vec3 name ... = vec3(r, g, b)` line in blood.gdshaderinc, as a linear colour.
-func _inc_color(key: String) -> Color:
+## Default of a `uniform vec3 name ... = vec3(r, g, b)` line in a shader source (the sRGB values as written).
+func _inc_color(key: String, path: String = "res://shaders/inc/blood.gdshaderinc") -> Color:
 	var re: RegEx = RegEx.create_from_string("uniform vec3 " + key + " [^=]*= vec3\\(([^)]*)\\)")
-	var m: RegExMatch = re.search(FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc"))
+	var m: RegExMatch = re.search(FileAccess.get_file_as_string(path))
 	assert_not_null(m, key)
 	if m == null:
 		return Color.BLACK
@@ -253,6 +253,15 @@ func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
 	for key: String in ["blood_soak_dry_color", "blood_soak_dry_thin_color"]:
 		var c: Color = _inc_color(key)
 		assert_true(c.r > c.g * 1.8 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
+
+
+func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	var body: String = code.get_slice("float blood_apply_splats(", 1).get_slice("float blood_zone_k(", 0)
+	for key: String in ["blood_soak_color", "blood_soak_dry_color", "blood_soak_dry_thin_color", "blood_soak_specular_wet"]:
+		assert_true(body.contains(key), "splats use " + key)
+	assert_false(body.contains("blood_wet_color"), "the blade colour is not the cloth colour")
+	assert_true(body.contains("col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd)"), "clamped under the cloth")
 
 
 ## VIS-4: in light(), SPECULAR_AMOUNT is the light's factor. Passed alone it made every skin and cloth shine at f0 0.08.
@@ -391,10 +400,7 @@ func test_pool_rides_over_a_kerb_at_its_rim_instead_of_being_cut() -> void:
 
 func test_pool_colour_is_dark_wet_crimson_not_flat_red() -> void:
 	var sh: Shader = load("res://shaders/blood_decal.gdshader") as Shader
-	var mat: ShaderMaterial = ShaderMaterial.new()
-	mat.shader = sh
-	var raw: Variant = mat.get_shader_parameter(&"blood_wet_color")
-	var wet: Color = Color(0.19, 0.016, 0.027) if raw == null else raw
+	var wet: Color = _inc_color("blood_wet_color", "res://shaders/blood_decal.gdshader")   # the source: headless has no defaults
 	assert_true(wet.r < 0.25 and wet.g < 0.03, "wet blood is dark: %s" % wet)
 	assert_true(sh.code.contains("NORMAL_MAP"), "uneven, so the lantern glints break up")
 

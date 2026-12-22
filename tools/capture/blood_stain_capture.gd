@@ -248,10 +248,12 @@ func _sever(here: Vector3, front: Vector3) -> void:
 	cutter.sever(SEVER_ARM, info, 50.0)
 	await _frames(150)
 	v.process_mode = Node.PROCESS_MODE_DISABLED
-	_look(here + Vector3(0.5, 1.6, 0.0), v.global_position + Vector3(0.0, 0.9, 0.0), 55.0)
+	var limb: Node = _arena.find_children("*", "SeveredLimb", true, false).front()
+	var lying: Vector3 = CaptureRunner.subject_aabb(limb).get_center()
+	_look(lying + Vector3(0.5, 1.2, 0.9), lying, 55.0)
 	await save_shot("70_severed")
 	var shoulder: Vector3 = v.global_position + Vector3(0.18, 1.4, 0.0)
-	_look(shoulder + Vector3(0.45, 0.15, 0.65), shoulder, 40.0)
+	_look(shoulder + Vector3(0.75, 0.1, 0.3), shoulder, 40.0)
 	await save_shot("71_stump")
 
 
