@@ -6,7 +6,8 @@ extends TestCase
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-## The real handle radius of each weapon's grip (world metres).
+## The real handle radius of each weapon's grip (world metres). P3-V: the crossbow's was 0.030, a figure for the whole stock; the hand holds the stock's wrist, whose cross-section measures
+## 0.0187 on the mesh (FpHandleProbe at the right hand, carried pose). A larger figure counts the skin that wraps that wrist as inside it.
 const R: Dictionary[StringName, float] = {&"wpn_knife": 0.0150, &"wpn_pitchfork": 0.0176, &"wpn_club": 0.0188,      # P3-V: the club and the fork are slimmer
 	 &"wpn_handaxe": 0.0165, &"wpn_sword": 0.0188,
 	&"wpn_bow": 0.0215, &"wpn_crossbow": 0.0187, &"wpn_throwing_knife": 0.0115}
