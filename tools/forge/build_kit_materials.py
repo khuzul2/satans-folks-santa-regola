@@ -39,7 +39,9 @@ TILED = {
     "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5),
     "mat_church_stone": dict(tex="tex_church_stone", tint=(0.88, 0.87, 0.82), tile=2.5),
     "mat_brick":        dict(tex="tex_church_stone", tint=(0.74, 0.60, 0.55), tile=2.0),
-    "mat_iron":         dict(tex="tex_iron",         tint=(0.52, 0.54, 0.60), tile=1.0, metallic=0.55, sat=1.1, roughness_min=0.35),
+    # tex_iron itself is bluish (mean 123, 134, 144): the low saturation cancels it, the tint leaves a dark, slightly warm iron
+    "mat_iron":         dict(tex="tex_iron",         tint=(0.60, 0.56, 0.52), tile=1.0, metallic=0.55, sat=0.25, roughness_min=0.35,
+                             extra={"grime_amount": "0.35", "rough_floor": "0.0", "puddle_amount": "0.0"}),
     "mat_rust":         dict(tex="tex_rust",         tint=(1.0, 0.82, 0.62), tile=1.0, metallic=0.2, sat=1.5, roughness_min=0.55),
     "mat_cloth":        dict(tex="tex_cloth",        tint=(1.30, 1.05, 0.85), tile=0.8),
     "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.52, 0.52, 0.50), tile=3.0, sat=0.40),
@@ -123,6 +125,7 @@ def tiled_tres(name: str, d: dict) -> str:
     params.append("shader_parameter/triplanar_object_space = false")
     params.append("shader_parameter/tile_metres = %.2f" % d["tile"])
     params.append("shader_parameter/blend_sharpness = 4.0")
+    params += ["shader_parameter/%s = %s" % kv for kv in d.get("extra", {}).items()]
     return shader_tres(name, ext, params)
 
 

@@ -24,6 +24,7 @@ extends Resource
 @export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
 @export var splash_size: float = 0.0             # m
 @export var splash_lifetime_s: float = 0.0
+@export var splash_per_drop: float = 0.0         # rings per falling drop: they only show on water, so many are needed
 @export var splash_alpha: float = 0.0
 
 ## Storm: gusts bend the rain and thunder flashes.

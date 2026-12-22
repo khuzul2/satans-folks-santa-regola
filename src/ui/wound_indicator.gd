@@ -2,12 +2,13 @@ class_name WoundIndicator
 extends Control
 ## The wound as a compact life bar at the bottom left (game-design.md 8.3, 14; P3-C redo, P3-N: plain words, P3-Q: small and out of the fight view, at the edge of the screen). No numbers, no health pack: a woodcut plate that says
 ##  1. how hurt you are: one bar that is full when unhurt and drains to the left; five segments, one per tier (Unhurt, Glancing, Minor,
-##     Major, Grievous), worse tiers redder; the segment you are in is framed;
+##     Major, Grievous), all in bone, worse tiers hatched more densely; the segment you are in is taller and framed;
 ##  2. how near the next tier is: the bar drains inside the segment with every blow (the blood behind the current wound point);
 ##  3. what the tier means: its name in words, and under the plate a line saying what it does to you (shown for a few seconds when
 ##     the tier changes, and for good while bleeding out, with the seconds left);
-##  4. the bandage: a roll with the count, lit when binding is possible, with "Hold [H] n s: what it will do"; while it is held the bar
-##     shows the life coming back as a hatched ghost.
+##  4. the bandage: a roll of linen with the count, lit when binding is possible, with "Hold [H] n s: what it will do"; while it is held
+##     the bar shows the life coming back as a ghost of bone strokes.
+## No red and no orange in the plate: red belongs to the Cede prompt (art-direction.md 12). All text is at least 24 px at 1080p.
 ## Losing a tier pulses the plate and washes the screen edges red (gentler with Settings.reduce_flash).
 ## Driven by Bus.player_wounded and Bus.bandage_progress; the player is polled ten times a second for the blood bar and the bandage rule.
 
@@ -26,19 +27,32 @@ const MAX_POINTS: float = 9.0
 const PLATE_W: float = 420.0                    # design px at 1080p (22% of the width at most); the plate stands at the bottom left corner
 const MARGIN_X: float = 28.0
 const MARGIN_Y: float = 26.0
-const PAD: float = 7.0
-const BAR_H: float = 12.0
-const TIER_FS: float = 29.0                     # the tier name, serif, design px (at least 28 at 1080p)
-const FX_FS: float = 18.0
-const BIND_FS: float = 17.0
-const BLOOD_RED: Color = Color(0.62, 0.05, 0.04, 1.0)
+const PAD: float = 11.0
+const BAR_H: float = 18.0
+const BAR_STAND: float = 4.0                    # the segment you are in stands this much taller than the rest
+const ROW_GAP: float = 4.0
+const TIER_FS: float = 30.0                     # the tier name, serif, design px (at least 28 at 1080p)
+const TEXT_FS: float = 24.0                     # every other line: the art direction's minimum at 1080p
+const ROLL_W: float = 50.0
+const ROLL_H: float = 34.0
+const FRAME_W: float = 3.0                      # the woodcut border: mean width, step of the cuts and how far they wander out
+const FRAME_STEP: float = 17.0
+const FRAME_JITTER: float = 2.0
+const HATCH_W: float = 1.8
+const GHOST_STEP: float = 12.0                  # open strokes in dim bone: the ghost must weigh far less than the life beside it
+const GHOST_INSET: float = 2.0                  # inside the segment's frame, so that no stroke spills over it
+const LIFE_END_W: float = 2.0                   # the bone line where the real life ends, while it is bound
+const ROLL_STEPS: int = 16                      # the roll is redrawn this many times over one bandaging
+const SEG_BONE: Color = Color(0.902, 0.863, 0.769, 1.0)         # #e6dcc4
+const FLARE: Color = Color(1.0, 0.99, 0.95, 1.0)                # the plate after a tier is lost: white, not red
+const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.92)
+const VIGNETTE_COLOUR: Color = Color(0.5, 0.02, 0.02, 1.0)      # the screen edges only, never the plate
 
-## Segments from the left (the worst) to the right (unhurt): tier, wound points it spans, fill colour.
+## Segments from the left (the worst) to the right (unhurt): tier, wound points it spans, gap between its hatch strokes (design px).
 const SEGMENTS: Array[Enums.WoundTier] = [Enums.WoundTier.GRIEVOUS, Enums.WoundTier.MAJOR, Enums.WoundTier.MINOR,
 		Enums.WoundTier.GLANCING, Enums.WoundTier.UNHURT]
 const SEG_POINTS: Array[float] = [2.0, 2.0, 2.0, 2.0, 1.0]
-const SEG_COLOURS: Array[Color] = [Color(0.74, 0.09, 0.08), Color(0.8, 0.23, 0.15), Color(0.86, 0.46, 0.28),
-		Color(0.9, 0.72, 0.52), Color(0.93, 0.89, 0.78)]
+const SEG_HATCH: Array[float] = [5.5, 7.5, 10.0, 14.0, 20.0]
 const TIER_KEYS: Array[StringName] = [&"WOUND_UNHURT", &"WOUND_GLANCING", &"WOUND_MINOR", &"WOUND_MAJOR", &"WOUND_GRIEVOUS", &"WOUND_DEAD"]
 const FX_KEYS: Array[StringName] = [&"", &"WOUND_FX_GLANCING", &"WOUND_FX_MINOR", &"WOUND_FX_MAJOR", &"WOUND_FX_GRIEVOUS", &""]
 
@@ -58,10 +72,7 @@ var vignette: float = 0.0:                     # 1 to 0 after a tier is lost: th
 	set(v):
 		vignette = v
 		queue_redraw()
-var fx_alpha: float = 0.0:                     # the line about what the tier does
-	set(v):
-		fx_alpha = v
-		queue_redraw()
+var fx_alpha: float = 0.0                      # the telling of the line about what the tier does, 0 to 1 (the line itself stays on)
 var fx_text: String = ""
 var _bleed_max_s: float = 1.0
 var _bleed_left_s: int = -1
@@ -73,6 +84,9 @@ var _want: float = 0.0
 var _player: Player = null
 var _bind_s: float = 4.0
 var _bind_grievous_s: float = 10.0
+var _face: Control = null                       # border, words and roll on their own canvas item: the bar redraws every frame of a
+var _face_key: Array = []                       # bandaging, these only when what they show changes
+var _panel: PanelLayout = null
 
 
 func _ready() -> void:
@@ -85,6 +99,10 @@ func _ready() -> void:
 	var wt: WoundTuning = load(WOUND_TUNING) as WoundTuning
 	if wt != null:
 		_bind_s = wt.bandage_light_s
+	_face = Control.new()
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.draw.connect(_draw_face)
+	add_child(_face)
 	Bus.player_wounded.connect(_on_wounded)
 	Bus.bandage_progress.connect(_on_bandage)
 	if Game.state != null and Game.state.player.wound_points > 0:
@@ -126,8 +144,8 @@ func _process(_delta: float) -> void:
 		return
 	var f: float = clampf(Game.state.player.bleed_out_left_s / _bleed_max_s, 0.0, 1.0)
 	var secs: int = ceili(Game.state.player.bleed_out_left_s)
-	if not is_equal_approx(f, bleed_fraction) or secs != _bleed_left_s:
-		bleed_fraction = f
+	bleed_fraction = f
+	if secs != _bleed_left_s:                       # only the whole second is shown
 		_bleed_left_s = secs
 		queue_redraw()
 
@@ -156,7 +174,7 @@ func _poll() -> void:
 	var text: String = ""
 	if ok:
 		var grievous: bool = tier == Enums.WoundTier.GRIEVOUS
-		text = tr(&"WOUND_BIND_GRIEVOUS" if grievous else &"WOUND_BIND") % [_bind_key(), roundi(secs)]
+		text = tr(&"WOUND_BIND_GRIEVOUS" if grievous else &"WOUND_BIND") % [_bind_key(), seconds_text(secs)]
 	elif tier != Enums.WoundTier.UNHURT:
 		text = tr(reason)
 	if not is_equal_approx(b, blood) or n != bandages or line != hint or ok != can_bind or text != bind_line:
@@ -174,6 +192,12 @@ func _poll() -> void:
 func _bind_key() -> String:
 	var k: String = InteractPrompt.key_for(InputActions.BANDAGE)
 	return k if not k.is_empty() else "H"
+
+
+## Seconds as the player reads them: "4", or "5.2" when a mark stretches the bandage.
+static func seconds_text(seconds: float) -> String:
+	var tenths: float = snappedf(seconds, 0.1)
+	return "%d" % roundi(tenths) if is_equal_approx(tenths, roundf(tenths)) else "%.1f" % tenths
 
 
 func _hurt() -> bool:
@@ -271,89 +295,126 @@ func _scale() -> float:
 	return maxf(UiTheme.pixel_scale(size.y), 0.8)
 
 
-func _text(font: Font, pos: Vector2, text: String, fs: int, col: Color, outline: int = 5) -> void:
-	draw_string_outline(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, outline, Color(0.0, 0.0, 0.0, 0.92))
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs, col)
+## One line (or wrapped block) of text of the plate.
+class TextRow:
+	var text: String
+	var rect: Rect2
+	var font_size: int
+	var colour: Color
+
+	func _init(row_text: String, row_rect: Rect2, size_px: int, row_colour: Color) -> void:
+		text = row_text
+		rect = row_rect
+		font_size = size_px
+		colour = row_colour
+
+
+## Where everything of the plate stands for a screen size: drawn by _draw, measured by the tests.
+class PanelLayout:
+	var plate: Rect2
+	var rows: Array[TextRow] = []
+	var roll: Rect2
+	var bar: Rect2                      # without the lift of the segment you are in (BAR_STAND above it)
+
+
+func panel_layout(view: Vector2) -> PanelLayout:
+	var s: float = maxf(UiTheme.pixel_scale(view.y), 0.8)
+	var font: Font = get_theme_default_font()
+	var out: PanelLayout = PanelLayout.new()
+	var w: float = PLATE_W * s
+	var pad: float = PAD * s
+	var inner: float = w - pad * 2.0
+	var hurt: bool = _hurt()
+	var tier_fs: int = roundi(TIER_FS * s)
+	var fs: int = roundi(TEXT_FS * s)
+	var name_col: Color = WoodcutDraw.BONE.lerp(FLARE, pulse)
+	var tier_name: String = tr(TIER_KEYS[clampi(tier, 0, TIER_KEYS.size() - 1)])
+	var row_a: float = maxf(font.get_height(tier_fs), ROLL_H * s)
+	var fx: String = ""
+	var line: String = ""
+	if hurt:
+		var fx_key: StringName = FX_KEYS[clampi(tier, 0, FX_KEYS.size() - 1)]
+		fx = tr(fx_key) if fx_key != &"" else ""
+		if tier == Enums.WoundTier.GRIEVOUS:
+			fx = fx % maxi(ceili(Game.state.player.bleed_out_left_s if Game.state != null else 0.0), 0)
+		line = hint if hint != "" else bind_line
+	var fx_h: float = _block(font, fx, inner, fs).y
+	var line_h: float = _block(font, line, inner, fs).y
+	var bar_block: float = (ROW_GAP + BAR_STAND + BAR_H) * s
+	var h: float = pad * 2.0 + row_a + fx_h + bar_block + (line_h + ROW_GAP * s if line_h > 0.0 else 0.0)
+	var x: float = MARGIN_X * s
+	var y: float = view.y - MARGIN_Y * s - h
+	out.plate = Rect2(x, y, w, h)
+	var left: float = x + pad
+	var cy: float = y + pad
+	# row A: the tier in a plain serif, the bandages (roll and count) at the right
+	var name_size: Vector2 = font.get_string_size(tier_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, tier_fs)
+	out.rows.append(TextRow.new(tier_name, Rect2(Vector2(left, cy + (row_a - name_size.y) * 0.5), name_size), tier_fs, name_col))
+	var count: String = "x %d" % bandages
+	var count_size: Vector2 = font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs)
+	var count_pos: Vector2 = Vector2(x + w - pad - count_size.x, cy + (row_a - count_size.y) * 0.5)
+	out.rows.append(TextRow.new(count, Rect2(count_pos, count_size), fs, WoodcutDraw.BONE if can_bind else WoodcutDraw.BONE_DIM))
+	out.roll = Rect2(count_pos.x - (ROLL_W + 8.0) * s, cy + (row_a - ROLL_H * s) * 0.5, ROLL_W * s, ROLL_H * s)
+	cy += row_a
+	# row B: what the tier does, in plain words (for good while hurt; Grievous shows the clock)
+	if fx_h > 0.0:
+		out.rows.append(TextRow.new(fx, Rect2(left, cy, inner, fx_h), fs, WoodcutDraw.BONE))
+		cy += fx_h
+	# row C: the life bar (the tier is named above it)
+	cy += (ROW_GAP + BAR_STAND) * s
+	out.bar = Rect2(left, cy, inner, BAR_H * s)
+	cy += BAR_H * s
+	# row D: the bandage line
+	if line_h > 0.0:
+		var lit: bool = can_bind or hint != ""
+		out.rows.append(TextRow.new(line, Rect2(left, cy + ROW_GAP * s, inner, line_h), fs,
+				WoodcutDraw.BONE if lit else WoodcutDraw.BONE_DIM))
+	return out
+
+
+## The size of `text` wrapped to `width` (nothing for no text).
+func _block(font: Font, text: String, width: float, fs: int) -> Vector2:
+	if text == "":
+		return Vector2.ZERO
+	return font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, fs)
 
 
 func _draw() -> void:
-	var s: float = _scale()
-	var body: Font = get_theme_default_font()
-	var w: float = PLATE_W * s
-	var pad: float = PAD * s
-	var hurt: bool = _hurt()
-	var tier_fs: int = maxi(roundi(TIER_FS * s), 22)
-	var fx_fs: int = maxi(roundi(FX_FS * s), 14)
-	var bind_fs: int = maxi(roundi(BIND_FS * s), 13)
-	var row_a: float = tier_fs + 4.0 * s
-	var bar_h: float = BAR_H * s
-	var cur_extra: float = 4.0 * s                      # the segment you are in stands this much taller than the rest
-	var row_fx: float = (fx_fs + 3.0 * s) if hurt else 0.0
-	var row_bind: float = (bind_fs + 3.0 * s) if hurt else 0.0
-	var h: float = pad * 2.0 + row_a + row_fx + bar_h + cur_extra + row_bind
-	var x0: float = MARGIN_X * s
-	var y0: float = size.y - MARGIN_Y * s - h
+	# everything the words, the border and the roll depend on; the layout and the face are remade only when it changes
+	var secs: int = 0
+	if tier == Enums.WoundTier.GRIEVOUS and Game.state != null:
+		secs = ceili(Game.state.player.bleed_out_left_s)
+	var key: Array = [size, UiTheme.user_scale, tier, bandages, can_bind, hint, bind_line, secs, pulse,
+			roundi(bandage_ratio * ROLL_STEPS)]
+	if key != _face_key:
+		_face_key = key
+		_panel = panel_layout(size)
+		_face.queue_redraw()
 	_draw_vignette()
-	var plate: Rect2 = Rect2(x0, y0, w, h)
-	draw_rect(plate, WoodcutDraw.INK, true)
-	var edge: Color = WoodcutDraw.BONE.lerp(Color(0.85, 0.12, 0.08), pulse)
-	draw_rect(plate.grow(pulse * 3.0 * s), edge, false, maxf(2.5 * s, 2.0) + pulse * 2.0 * s)
-	var cy: float = y0 + pad
-	# row A: the tier in a plain serif, the bandages (icon and count) at the right
-	var name_col: Color = WoodcutDraw.BONE.lerp(Color(1.0, 0.35, 0.28), pulse)
-	var tier_name: String = tr(TIER_KEYS[clampi(tier, 0, TIER_KEYS.size() - 1)])
-	_text(body, Vector2(x0 + pad, cy + tier_fs * 0.95), tier_name, tier_fs, name_col, 5)
-	_draw_bandage_chip(Vector2(x0 + w - pad, cy + 2.0 * s), s, body)
-	cy += row_a
-	# row B: what the tier does, in plain words (for good while hurt; Grievous shows the clock)
-	if hurt:
-		var fx_key: StringName = FX_KEYS[clampi(tier, 0, FX_KEYS.size() - 1)]
-		var text: String = tr(fx_key) if fx_key != &"" else ""
-		if tier == Enums.WoundTier.GRIEVOUS:
-			text = text % maxi(ceili(Game.state.player.bleed_out_left_s if Game.state != null else 0.0), 0)
-		var fx_col: Color = WoodcutDraw.BONE.lerp(Color(1.0, 0.8, 0.6), 0.5 * fx_alpha)
-		_text(body, Vector2(x0 + pad, cy + fx_fs * 0.9), text, fx_fs, fx_col, 3)
-		cy += row_fx
-	# row C: the life bar (the tier is named above it)
-	cy += cur_extra
-	_draw_bar(Rect2(x0 + pad, cy, w - pad * 2.0, bar_h), s, cur_extra)
-	cy += bar_h
-	# row D: the bandage line
-	if hurt:
-		var lit: bool = can_bind or hint != ""
-		var col: Color = WoodcutDraw.BONE if lit else WoodcutDraw.BONE_DIM
-		var line: String = hint if hint != "" else bind_line
-		draw_string(body, Vector2(x0 + pad, cy + bind_fs * 0.9), line, HORIZONTAL_ALIGNMENT_LEFT, w - pad * 2.0, bind_fs, col)
+	draw_rect(_panel.plate, WoodcutDraw.INK, true)
+	_draw_bar(_panel.bar, _scale())
 
 
-## A rolled cloth and the count, right aligned to `right_top`. Lit (bone, framed) when binding is possible; dim otherwise.
-func _draw_bandage_chip(right_top: Vector2, s: float, body: Font) -> void:
-	var fs: int = maxi(roundi(22.0 * s), 14)
-	var count: String = "x %d" % bandages
-	var tw: float = body.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1.0, fs).x
-	var lit: bool = can_bind
-	var col: Color = WoodcutDraw.BONE if lit else WoodcutDraw.BONE_DIM
-	col.a = 1.0 if (lit or bandages > 0) else 0.45
-	var roll: Rect2 = Rect2(right_top.x - tw - 8.0 * s - 18.0 * s, right_top.y + 4.0 * s, 18.0 * s, 22.0 * s)
-	if lit:
-		var glow: Color = WoodcutDraw.BONE
-		glow.a = 0.22 + 0.1 * sin(float(Time.get_ticks_msec()) * 0.006)
-		draw_rect(roll.grow(6.0 * s), glow, true)
-	draw_rect(roll, WoodcutDraw.INK, true)
-	draw_rect(roll, col, false, maxf(2.0 * s, 1.5))
-	for i: int in range(1, 4):
-		var yy: float = roll.position.y + roll.size.y * float(i) / 4.0
-		draw_line(Vector2(roll.position.x, yy), Vector2(roll.end.x, yy), col, maxf(1.5 * s, 1.0))
-	if bandage_ratio > 0.0:                                          # the roll empties as the cloth goes on
-		var gone: float = roll.size.y * bandage_ratio
-		draw_rect(Rect2(roll.position.x, roll.position.y, roll.size.x, gone), WoodcutDraw.INK, true)
-		draw_rect(roll, col, false, maxf(2.0 * s, 1.5))
-	_text(body, Vector2(right_top.x - tw, right_top.y + 24.0 * s), count, fs, col, 3)
+func _draw_face() -> void:
+	if _panel == null:
+		return
+	var s: float = _scale()
+	var font: Font = get_theme_default_font()
+	WoodcutDraw.frame(_face, _panel.plate.grow(pulse * 3.0 * s), (FRAME_W + pulse * 2.0) * s, WoodcutDraw.BONE.lerp(FLARE, pulse),
+			FRAME_STEP * s, FRAME_JITTER * s)
+	for row: TextRow in _panel.rows:
+		var base: Vector2 = row.rect.position + Vector2(0.0, font.get_ascent(row.font_size))
+		var width: float = row.rect.size.x + 1.0
+		_face.draw_multiline_string_outline(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, 4, OUTLINE)
+		_face.draw_multiline_string(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, row.colour)
+	var roll_col: Color = WoodcutDraw.BONE if can_bind else WoodcutDraw.BONE_DIM
+	roll_col.a = 1.0 if (can_bind or bandages > 0) else 0.55
+	WoodcutDraw.bandage_roll(_face, _panel.roll, roll_col, float(roundi(bandage_ratio * ROLL_STEPS)) / ROLL_STEPS)
 
 
-## Five segments of life. Filled up to the edge of the life; the segment you are in is taller, framed, and split in its two wound
-## steps.
-func _draw_bar(r: Rect2, s: float, extra: float) -> void:
+## Five segments of life, bone with diagonal cuts (closer in the worse tiers). Filled up to the edge of the life; the segment you are
+## in is taller, framed, and split in its two wound steps.
+func _draw_bar(r: Rect2, s: float) -> void:
 	var gap: float = maxf(3.0 * s, 2.0)
 	var total_gap: float = gap * float(SEGMENTS.size() - 1)
 	var unit: float = (r.size.x - total_gap) / MAX_POINTS
@@ -365,32 +426,25 @@ func _draw_bar(r: Rect2, s: float, extra: float) -> void:
 	for i: int in range(SEGMENTS.size()):
 		var span: float = SEG_POINTS[i]
 		var inside: bool = SEGMENTS[i] == tier
-		var top: float = r.position.y - (extra if inside else 0.0)
-		var seg: Rect2 = Rect2(r.position.x + from_pts * unit + gap * float(i), top, span * unit, r.size.y + (extra if inside else 0.0))
+		var lift: float = BAR_STAND * s if inside else 0.0
+		var seg: Rect2 = Rect2(r.position.x + from_pts * unit + gap * float(i), r.position.y - lift, span * unit, r.size.y + lift)
 		draw_rect(seg, WoodcutDraw.INK, true)
-		var col: Color = SEG_COLOURS[i]
 		var fill_pts: float = clampf(life_pts - from_pts, 0.0, span)
 		var ghost_pts: float = clampf(restored - from_pts, 0.0, span)
-		if ghost_pts > fill_pts:                                       # the life coming back: hatched
-			var gx: float = seg.position.x + fill_pts * unit
-			var gw: float = (ghost_pts - fill_pts) * unit
-			var gc: Color = col
-			gc.a = 0.9
-			var hx: float = gx
-			while hx < gx + gw:
-				draw_line(Vector2(hx, seg.end.y), Vector2(minf(hx + seg.size.y, gx + gw), seg.position.y + maxf(seg.size.y - (minf(hx + seg.size.y, gx + gw) - hx), 0.0)), gc, maxf(2.0 * s, 1.5))
-				hx += 6.0 * s
+		var life_x: float = seg.position.x + fill_pts * unit
+		if ghost_pts > fill_pts:                                       # the life coming back: open dim strokes the other way, no fill
+			var ghost: Rect2 = Rect2(life_x, seg.position.y, (ghost_pts - fill_pts) * unit, seg.size.y).grow(-maxf(GHOST_INSET * s, 1.5))
+			WoodcutDraw.hatch(self, ghost, GHOST_STEP * s, maxf(HATCH_W * s, 1.5), WoodcutDraw.BONE_DIM, false)
 		if fill_pts > 0.0:
-			draw_rect(Rect2(seg.position.x, seg.position.y, fill_pts * unit, seg.size.y), col, true)
-			if SEGMENTS[i] == Enums.WoundTier.GRIEVOUS:                # told by pattern as well as by colour
-				var hx2: float = seg.position.x + 4.0 * s
-				while hx2 < seg.position.x + fill_pts * unit - 3.0 * s:
-					draw_line(Vector2(hx2, seg.end.y - 2.0), Vector2(hx2 + 6.0 * s, seg.position.y + 2.0), WoodcutDraw.INK, maxf(1.5 * s, 1.0))
-					hx2 += 8.0 * s
+			var filled: Rect2 = Rect2(seg.position, Vector2(fill_pts * unit, seg.size.y))
+			draw_rect(filled, SEG_BONE, true)
+			WoodcutDraw.hatch(self, filled, SEG_HATCH[i] * s, maxf(HATCH_W * s, 1.2), WoodcutDraw.INK, true)
 		if span > 1.5:                                                 # the two wound steps of the tier
 			var mid_x: float = seg.position.x + seg.size.x * 0.5
 			draw_line(Vector2(mid_x, seg.position.y), Vector2(mid_x, seg.end.y), WoodcutDraw.INK, maxf(2.0 * s, 1.5))
-		draw_rect(seg, WoodcutDraw.BONE if inside else WoodcutDraw.BONE_DIM, false, maxf(3.0 * s, 2.0) if inside else maxf(1.5 * s, 1.0))
+		draw_rect(seg, SEG_BONE if inside else WoodcutDraw.BONE_DIM, false, maxf(3.0 * s, 2.0) if inside else maxf(1.5 * s, 1.0))
+		if ghost_pts > fill_pts and life_pts >= from_pts:              # where the real life ends
+			draw_line(Vector2(life_x, seg.position.y), Vector2(life_x, seg.end.y), SEG_BONE, maxf(LIFE_END_W * s, 2.0))
 		from_pts += span
 
 
@@ -411,7 +465,7 @@ func _draw_vignette() -> void:
 	for i: int in range(VIGNETTE_BANDS):
 		var t: float = float(i) / float(VIGNETTE_BANDS)
 		var a: float = strong * vignette * pow(1.0 - t, 2.2)
-		var c: Color = Color(0.5, 0.02, 0.02, a)
+		var c: Color = Color(VIGNETTE_COLOUR, a)
 		var d: float = depth / float(VIGNETTE_BANDS)
 		var o: float = d * float(i)
 		draw_rect(Rect2(0.0, o, size.x, d), c, true)
