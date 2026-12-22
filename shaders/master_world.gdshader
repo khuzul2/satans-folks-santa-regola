@@ -9,6 +9,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
 #include "res://shaders/far_fog.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
@@ -160,9 +161,7 @@ void vertex() {
 	v_obj_n = NORMAL;
 	UV = UV * uv_scale.xy + uv_offset.xy;
 	if (vm_params.x > 0.0) {
-		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
-	} else {
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
 }
 
