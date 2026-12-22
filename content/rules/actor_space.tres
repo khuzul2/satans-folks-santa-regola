@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ActorSpaceTuning" format=3]
+
+[ext_resource type="Script" path="res://src/ai/actor_space_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+standoff_skin_m = 0.02
+standoff_slack_m = 0.005
+overlap_m = 0.01
+standoff_push_mps = 2.5
+standoff_push_accel_mps2 = 30.0
+player_melee_weapons = Array[StringName]([&"wpn_knife", &"wpn_club", &"wpn_sword"])
+step_back_past_reach_m = 0.25
+fallen_margin_m = 0.12
+fallen_clear_mps = 2.5
+fallen_accel_mps2 = 30.0
+fallen_reach_m = 2.6
+fallen_mesh_m = 0.08
+corpse_surface_mps = 2.0
+fallen_floor_drop_m = 0.4

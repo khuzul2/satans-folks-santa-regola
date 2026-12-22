@@ -22,6 +22,7 @@ class Result:
 	var risen: int = 0                     # times a Revived got up again
 
 
+const EXHAUSTED_STAMINA: float = 5.0         # below this the bot gives ground instead of standing in the crowd
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
 const DUMMY_HITS_TO_WIN: int = 6
@@ -494,6 +495,12 @@ func _drive_wave(director: WaveDirector, frame: int) -> void:
 		var away: Vector3 = -crowd
 		away.y = 0.0
 		_kite_away = away.normalized() if away.length() > 0.01 else Vector3.ZERO
+	# P3-W: live bodies are solid, so a crowd holds the bot among them. As a person would, it backs out to get its breath back when it has none.
+	if close >= 1 and frame >= _kite_until and player.stamina.value < EXHAUSTED_STAMINA:
+		_kite_until = frame + 90
+		var out: Vector3 = -crowd
+		out.y = 0.0
+		_kite_away = out.normalized() if out.length() > 0.01 else Vector3.ZERO
 	if frame < _kite_until and _kite_away != Vector3.ZERO:
 		var local: Vector3 = player.global_transform.basis.inverse() * _kite_away
 		move = Vector2(local.x, -local.z)

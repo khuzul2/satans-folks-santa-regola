@@ -96,3 +96,4 @@ skin_value_gain = 0.8
 model_candidates = Array[String](["res://assets/forged/characters/en_elite_revived/en_elite_revived.glb"])
 clip_library = "res://assets/forged/characters/clips/revived_clips.res"
 revives = true
+death_tip_deg = -80.0
