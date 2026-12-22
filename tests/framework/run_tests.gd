@@ -3,7 +3,8 @@ extends Node
 ## User args: --suite=unit|integration|sim|all  --filter=substring (matches file path or method name).
 ## Worker args (set by gd.py when it splits a suite over several Godot processes):
 ##   --files=res://a.gd,res://b.gd::test_x  run exactly these files (or one method, `file::method`) instead of discovering them
-##   --lint                         with --files: also walk the suite tree and report only the naming failures
+##   --lint                         with --files: also walk the suite tree, report the naming failures and, after the
+##                                  tests, list every test method found (`[TEST] have`), which gd.py checks all ran
 
 const SUITES: Dictionary = {
 	"unit": ["res://tests/unit"],
@@ -63,6 +64,7 @@ func _run() -> void:
 	if explicit == "" or lint_only:
 		for root: String in roots:
 			_discover(root, files)
+	var tree: Array[String] = files.duplicate()
 	if explicit != "":
 		files.clear()
 		for f: String in explicit.split(",", false):
@@ -73,8 +75,21 @@ func _run() -> void:
 			await _run_file(entry.substr(0, cut), filter, entry.substr(cut + 2))
 		else:
 			await _run_file(entry, filter, "")
+	if lint_only:
+		_list_tests(tree)
 	print("[TEST] done total=%d failed=%d" % [_total, _failed])
 	get_tree().quit(1 if _failed > 0 else 0)
+
+
+func _list_tests(files: Array[String]) -> void:
+	for path: String in files:
+		var script: GDScript = load(path) as GDScript
+		if script == null:
+			continue                                  # the worker that runs it reports the load failure
+		for info: Dictionary in script.get_script_method_list():
+			var n: String = info["name"]
+			if n.begins_with("test_"):
+				print("[TEST] have %s::%s" % [path, n])
 
 
 func _record_fail(line: String) -> void:
