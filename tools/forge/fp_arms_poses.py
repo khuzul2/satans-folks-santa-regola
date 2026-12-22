@@ -349,7 +349,7 @@ class Hand:
         return P_, idx, np.stack(o, axis=1)
 
     def fit_thumb(self, cyl: Cyl, fingers: dict[str, list[np.ndarray]], target_finger: str = "index", pad_gap: float = 0.0, seed: int = 7,
-                  rounds: int = 7, over: float = 0.0, lateral: float = 0.0, target: np.ndarray | None = None) -> tuple[list[np.ndarray], dict]:
+                  rounds: int = 7, over: float = 0.0, lateral: float = 0.0, target: np.ndarray | None = None, joint_w: float = 0.0) -> tuple[list[np.ndarray], dict]:
         """The thumb lies over the middle segment of the `target_finger` (outside the handle), its pad on the skin there; keeps clear of the handle and of the fingers
         by PEN_MAX. A random search that narrows round the best pose of each round. Returns the cumulative rotations of the thumb's three joints."""
         rng = np.random.default_rng(seed)
@@ -404,6 +404,8 @@ class Hand:
                 worst = np.maximum(worst, np.maximum((rho - PEN_MAX) - dist, 0.0).max(axis=1))
             cost += (worst * 1000.0) ** 2 * 3.0
             cost += 0.3 * (np.linalg.norm(rv, axis=2) ** 2).sum(axis=1)
+            if joint_w > 0.0:                                               # P3-V: a joint turned far tears the web of the thumb and looks broken: a small bend in each
+                cost += joint_w * (np.linalg.norm(rv, axis=2) ** 2).sum(axis=1)
             return cost, D
 
         mean = np.zeros((3, 3))
@@ -550,6 +552,7 @@ def pose_to_json(hand: Hand, sol: dict) -> dict:
     return res
 
 
+STRING_JOINT_W = 4.0
 STRING_R = 0.0020                   # world metres: a bowstring
 
 
@@ -585,7 +588,7 @@ def solve_string(hand: Hand, name: str = "string_pinch", log=print) -> dict:
         reps[fn] = {"flex_deg": [round(math.degrees(x)) for x in got], **rep}
     poses["pinky"] = hand.finger_deltas("pinky", math.radians(abd["pinky"]), [math.radians(x) for x in (70.0, 100.0, 55.0)])
     tpt = palm_centre(hand) + hand.n * 0.012 + hand.g * -0.004 + hand.f * 0.004
-    poses["thumb"], reps["thumb"] = hand.fit_thumb(cyl, poses, target=tpt)
+    poses["thumb"], reps["thumb"] = hand.fit_thumb(cyl, poses, target=tpt, joint_w=STRING_JOINT_W)
     return finish_pose(hand, name, cyl, poses, reps, {})
 
 

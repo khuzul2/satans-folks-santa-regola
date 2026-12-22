@@ -2274,7 +2274,7 @@
      },
      "stretch": {
       "max": 1.998,
-      "p99": 1.404,
+      "p99": 1.384,
       "max_all_edges_over_1mm": 3.005
      },
      "replay_error_mm": 0.017

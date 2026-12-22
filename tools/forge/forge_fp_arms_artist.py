@@ -265,7 +265,29 @@ def smooth_finger_weights(src: dict) -> list[dict[str, float]]:
                 else:
                     wts[v].pop(g, None)
     fc.log(f"smoothed finger weights: {SMOOTH_FACTOR} x {SMOOTH_PASSES}")
+    smooth_left_thenar(wts, nb)
     return wts
+
+
+THENAR_PASSES = 8
+THENAR_RINGS = 2
+
+
+def smooth_left_thenar(wts: list[dict[str, float]], nb: list[set[int]]) -> None:
+    """P3-V: at the root of the LEFT thumb the artist's skin jumps from thumb to forearm inside one 4 mm edge, which tore to 3.3 times its length when the wrist rolled.
+    Every group is smoothed there (the skin that follows both bones, and two rings round it). The right hand has no such jump and is not touched."""
+    core = {v for v, w in enumerate(wts) if w.get("L_elbow", 0.0) > 0.03 and w.get("L_thumb1", 0.0) > 0.03}
+    region = set(core)
+    for _ in range(THENAR_RINGS):
+        region |= {u for v in region for u in nb[v]}
+    order = sorted(region)
+    for _ in range(THENAR_PASSES):
+        cur = {v: dict(wts[v]) for v in region | {u for v in region for u in nb[v]}}
+        for v in order:
+            groups = sorted({g for u in (v, *nb[v]) for g in cur[u]})
+            new = {g: 0.5 * cur[v].get(g, 0.0) + 0.5 * sum(cur[u].get(g, 0.0) for u in sorted(nb[v])) / len(nb[v]) for g in groups}
+            wts[v] = {g: x for g, x in new.items() if x > 1e-4}
+    fc.log(f"smoothed the left thenar: {len(core)} vertices and {THENAR_RINGS} rings ({len(region)}) x {THENAR_PASSES}")
 
 
 def make_mesh(src: dict, co: np.ndarray, arm: bpy.types.Object) -> bpy.types.Object:
