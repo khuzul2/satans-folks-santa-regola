@@ -1,7 +1,8 @@
 extends Node
 ## VIS-10: the places where a lamp shadow is seen, in the real game through the player's own camera (so the hands and the lantern are in the
 ## picture), with the render cost of each: peak draws and primitives (shadow passes included) and mean GPU time over MEASURE frames.
-## `python tools/gd.py capture lamp_shadow_capture --out DIR --fixed-fps=60 [--only=a,b]`
+## `python tools/gd.py capture lamp_shadow_capture --out DIR --fixed-fps=60 [--only=a,b] [--cube]`
+## --cube: the lamps cast six-face cube shadows instead of the two paraboloids, as the reference the paraboloid picture is compared with.
 ## Shot fields (lamp_shadow_cams.json): name, hour, pos (eye) and look as [x, y above ground, z], poi (the frame of that place, as in village_tour),
 ## fov, lantern, enemy ([x, y, z] in the same frame: a frozen en_watchman facing the eye). Writes report.json.
 
@@ -15,6 +16,7 @@ const EYE_HEIGHT: float = 1.6
 
 var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
+var _cube: bool = false
 var _main: GameMain
 var _field: HeightField
 var _pois: Dictionary = {}
@@ -26,11 +28,15 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--only="):
 			_only = a.substr(7).split(",", false)
+		elif a == "--cube":
+			_cube = true
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
 
 func _run() -> void:
+	if _cube:
+		(load(LampRegistry.TUNING_PATH) as LightTuning).lamp_shadow_dual = false      # before the registry reads it (the resource is cached)
 	_field = HeightField.load_default()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(POIS))
 	var root_dict: Dictionary = parsed
