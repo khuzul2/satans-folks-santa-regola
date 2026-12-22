@@ -308,3 +308,77 @@ func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
 	assert_true(still <= MAX_STEP_M, "a still player was moved %.3f m in a frame" % still)
 	assert_true(thrown <= WALK_STEP_M, "he was moved %.3f m in a frame" % thrown)
 	assert_true(hits[0] >= 3, "he can always fight (%d blows landed)" % hits[0])
+
+
+## Doors, projectiles and triggers find a knocked-down enemy as before: only the player walks over it.
+func test_a_door_a_projectile_and_a_trigger_still_find_a_knocked_down_enemy() -> void:
+	await _setup(3.0)
+	_v.knock_down(Vector3.FORWARD)
+	await frames(20)
+	assert_eq(_v.body, CombatActor.Body.KNOCKDOWN)
+	var door: Door = Door.new()                       # a leaf 1 m long whose swing passes over him
+	door.door_id = &"door_test"
+	door.interactable = Interactable.new()
+	door.add_child(door.interactable)
+	var leaf: CollisionShape3D = CollisionShape3D.new()
+	var panel: BoxShape3D = BoxShape3D.new()
+	panel.size = Vector3(1.0, 2.0, 0.1)
+	leaf.shape = panel
+	leaf.position = Vector3(0.5, 1.0, 0.0)
+	door.add_child(leaf)
+	root.add_child(door)
+	door.global_position = _v.global_position - Vector3(0.6, 0.0, 0.0).rotated(Vector3.UP, 0.8)
+	_walls.append(door)
+	var trigger: Area3D = Area3D.new()
+	trigger.collision_layer = 0
+	trigger.collision_mask = Layers.BODY
+	var cell: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.5, 0.5, 0.5)
+	cell.shape = box
+	trigger.add_child(cell)
+	root.add_child(trigger)
+	trigger.global_position = _v.global_position + Vector3.UP * 0.5
+	_walls.append(trigger)
+	await frames(5)
+	assert_true(door._swing_blocked(0.8), "the door halts against him")
+	assert_true(trigger.get_overlapping_bodies().has(_v), "an area that watches bodies sees him")
+	door.global_position = Vector3(0.0, -20.0, 0.0)      # out of the line of the shot
+	await frames(3)
+	var zone: HitZone = _v.zones[0]
+	var at: Vector3 = zone.global_position
+	var before: float = _v.health
+	var from: Vector3 = at + Vector3(0.0, 1.5, 1.5)
+	var info: HitInfo = Projectile.default_hit(&"proj_arrow", &"player", Enums.Faction.VILLAGE)
+	Projectile.fire(root, &"proj_arrow", from, (at - from).normalized() * 40.0, info, player)
+	await frames(30)
+	assert_true(_v.health < before, "an arrow hits him (health %.0f of %.0f)" % [_v.health, before])
+	ProjectilePool.reset()
+
+
+func test_the_player_shoves_one_down_and_walks_out_through_four() -> void:
+	await make_world(7)
+	_wall(Vector3(0.6, 1.0, 0.0), Vector3(0.2, 2.0, 4.0))             # right and back: a corner
+	_wall(Vector3(0.0, 1.0, 0.6), Vector3(4.0, 2.0, 0.2))
+	await frames(30)
+	var crowd: Array[CombatActor] = []
+	for spot: Vector3 in [Vector3(0.0, 0.05, -0.68), Vector3(-0.68, 0.05, 0.05), Vector3(-0.72, 0.05, -0.68), Vector3(-1.35, 0.05, -0.35)]:
+		var a: CombatActor = spawn(&"en_struck", spot)
+		a.brain = DummyBrain.new()                   # they stand: what holds him is their bodies
+		a.brain.setup(a)
+		a.in_wave = true
+		crowd.append(a)
+	await frames(5)
+	for f: int in range(45):
+		player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+		await frames(1)
+	assert_true(player.global_position.z > -0.2, "the four hold him in (player z %.2f)" % player.global_position.z)
+	var shove: Array[StringName] = [InputActions.SHOVE]
+	player.feed(PlayerCommand.make(Vector2.ZERO, shove, shove))
+	var down: int = await wait_for(func() -> bool: return crowd[0].body == CombatActor.Body.KNOCKDOWN, 60)
+	assert_true(down >= 0, "the shove puts the one in front down (body %d)" % crowd[0].body)
+	for f: int in range(75):
+		player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+		await frames(1)
+	print("[STAND] shoved out: player at %s, the shoved one %s body %d" % [player.global_position, crowd[0].global_position, crowd[0].body])
+	assert_true(player.global_position.z < -1.6, "he walks out over it (player z %.2f)" % player.global_position.z)
