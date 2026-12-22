@@ -92,7 +92,8 @@ void fragment() {
 	float sat = saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0));
 	albedo = mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, sat) * value_gain;
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	albedo *= mix(1.0, 0.5, wet);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	albedo *= mix(1.0, mix(0.5, 0.75, day_k), wet);   // as master_world: wet ground darker, not black
 
 	float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist) * smoothstep(far_fog_radius.x, far_fog_radius.y, length(xz));
 	vec3 far_albedo = albedo;
@@ -100,7 +101,6 @@ void fragment() {
 	ALBEDO = mix(albedo, far_albedo, far_w);
 	EMISSION = far_em * far_w;
 	ROUGHNESS = mix(0.9, road_roughness, road_k) * (1.0 - 0.35 * wet);
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	SPECULAR = specular * (1.0 - mix(0.5, 0.9, day_k) * wet);
 	AO = dot(sw.rgb + vec3(0.0, sw.a, 0.0), ao_mean);
 	AO_LIGHT_AFFECT = 0.6;
