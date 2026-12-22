@@ -22,12 +22,22 @@ func test_shaders_load_with_code() -> void:
 func test_master_declares_the_art_direction_uniforms() -> void:
 	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
 	for name_part: String in ["use_triplanar", "triplanar_object_space", "tile_metres", "blend_sharpness", "porosity",
-			"splat_map", "saturation", "g_wetness", "mud_line_height", "soot_amount", "puddle_threshold", "puddle_edge",
-			"puddle_body", "puddle_roughness", "puddle_sky_day", "puddle_sky_low", "puddle_sky_underfoot", "puddle_sky_power", "puddle_treeline"]:
+			"splat_map", "saturation", "g_wetness", "mud_line_height", "soot_amount", "puddle_edge",
+			"puddle_body", "puddle_roughness", "puddle_sky_day", "puddle_sky_low", "puddle_sky_underfoot", "puddle_sky_power", "puddle_treeline",
+			"puddle_body_night", "puddle_sky_evening", "puddle_line", "puddle_ripple"]:
 		assert_true(code.contains(name_part), name_part)
 	var woodcut: String = FileAccess.get_file_as_string("res://shaders/inc/woodcut.gdshaderinc")
 	for name_part: String in ["hatch_strength", "hatch_scale", "ink_crevice", "ink_fade_start", "ink_fade_end", "tex_hatch"]:
 		assert_true(woodcut.contains(name_part), name_part)
+
+
+## VIS-3: the ground and the rain rings decide where water stands with the same code, so no ring lands on dry stone.
+func test_ground_and_rain_rings_share_the_puddle_code() -> void:
+	for path: String in ["res://shaders/master_world.gdshader", "res://src/world/weather/rain_splash_draw.gdshader"]:
+		var code: String = (load(path) as Shader).code
+		assert_true(code.contains("#include \"res://shaders/inc/puddle.gdshaderinc\""), path + " includes puddle")
+		assert_true(code.contains("puddle_noise("), path + " reads puddle_noise")
+		assert_true(code.contains("puddle_level(g_wetness)"), path + " reads puddle_level")
 
 
 func test_make_world_material_wires_the_set() -> void:

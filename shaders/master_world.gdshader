@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/puddle.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -51,17 +52,25 @@ group_uniforms;
 group_uniforms wetness;
 uniform float porosity : hint_range(0.0, 1.0) = 1.0;
 uniform float puddle_amount : hint_range(0.0, 1.0) = 1.0;
-uniform float puddle_scale = 0.9;
-// Standing water reads by its crisp edge, its dark body and a mirrored sky that only shows at a shallow view (VIS-3)
-uniform float puddle_threshold : hint_range(0.3, 1.0) = 0.57;  // noise level where water stands in full rain (higher = less water)
+// Standing water reads by its crisp edge, its dark body and a mirrored sky that only shows at a shallow view (VIS-3).
+// Where it stands: shaders/inc/puddle.gdshaderinc, shared with the rain rings.
 uniform float puddle_edge : hint_range(0.005, 0.2) = 0.02;     // width of the water line, in noise units (never under one pixel)
-uniform float puddle_body : hint_range(0.0, 1.0) = 0.16;       // share of the ground colour seen through the water
+uniform float puddle_body : hint_range(0.0, 1.0) = 0.16;       // share of the ground colour seen through the water by day
+uniform float puddle_body_night : hint_range(0.0, 1.0) = 0.24; // the same by night
 uniform float puddle_roughness : hint_range(0.0, 1.0) = 0.05;
-uniform vec3 puddle_sky_day = vec3(0.042, 0.049, 0.058);       // linear: the overcast sky in the water by day
-uniform vec3 puddle_sky_low = vec3(0.025, 0.023, 0.029);       // linear: the dim sky of dawn and dusk (their exposure multiplies it)
-uniform float puddle_sky_underfoot : hint_range(0.0, 1.0) = 0.08; // share of the sky mirrored looking straight down
+uniform vec3 puddle_sky_day = vec3(0.036, 0.042, 0.050);       // linear: the overcast sky in the water by day
+uniform vec3 puddle_sky_low = vec3(0.0215, 0.020, 0.025);       // linear: the dim sky of dawn and dusk (their exposure multiplies it)
+uniform float puddle_sky_underfoot : hint_range(0.0, 1.0) = 0.20; // share of the sky mirrored looking straight down
 uniform float puddle_sky_power : hint_range(0.5, 4.0) = 1.7;   // how late the mirrored sky comes in toward a grazing view
 uniform float puddle_treeline : hint_range(0.0, 1.0) = 0.5;    // sky lost in far puddles, which mirror the dark houses and hills instead
+uniform float puddle_treeline_start : hint_range(0.3, 0.9) = 0.55; // grazing factor where that loss begins
+// share of the day's mirrored sky left from 18 h: dusk's exposure (about 2.9) would otherwise turn the water pale
+uniform float puddle_sky_evening : hint_range(0.0, 1.0) = 0.47;
+uniform float puddle_line : hint_range(0.0, 1.0) = 0.5;        // lit water line inside the edge, as a share of the sky colour
+uniform float puddle_line_width : hint_range(1.0, 8.0) = 3.0;  // its width, in edge widths
+uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the ripples break up the mirrored sky
+uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
+uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
 group_uniforms;
 group_uniforms grime;
 uniform float mud_line_height = 0.0;   // metres above ground_y; 0 = off
@@ -597,12 +606,13 @@ void fragment() {
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	// wetness: darker, glossier, flatter; puddles on up-facing ground
-	float wet_n = nz_fbm2(v_world_pos.xz * puddle_scale + 3.7);
-	float lvl = smoothstep(0.35, 1.0, g_wetness);
+	float wet_n = puddle_noise(v_world_pos.xz);
 	float wet_gate = smoothstep(0.2, 0.35, g_wetness);   // puddles and their rims need real rain: dry or merely damp ground shows none
-	float thr = mix(1.05, puddle_threshold, lvl);
+	float thr = puddle_level(g_wetness);
 	float up = smoothstep(0.9, 0.985, v_world_n.y);
-	float puddle = smoothstep(thr, thr + max(puddle_edge, fwidth(wet_n)), wet_n) * up * puddle_amount * wet_gate;
+	float wet_px = fwidth(wet_n);
+	float edge = max(puddle_edge, wet_px);
+	float puddle = smoothstep(thr, thr + edge, wet_n) * up * puddle_amount * wet_gate;
 	albedo *= mix(1.0, 0.5, wet);
 	rough = rough * (1.0 - 0.35 * wet);
 	albedo *= mix(1.0, 0.7, wet * road_w);   // wet gravel is darker than dry, never paler
@@ -610,9 +620,9 @@ void fragment() {
 	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * wet_gate;
 	// PM1-R5-R: by day a puddle is not a hole: a dark body, plus the mirrored sky added below
 	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-	albedo *= mix(1.0, puddle_body, puddle) * mix(1.0, 0.72, rim);
+	albedo *= mix(1.0, mix(puddle_body_night, puddle_body, day_k), puddle) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
-	rough = mix(rough, puddle_roughness, puddle);     // not a mirror: a clear grey sky in a puddle made the ground read as snow (PM1-F4)
+	rough = mix(rough, puddle_roughness, puddle);     // smooth water; the sky it shows is added below by view angle, not by this gloss
 	metal *= 1.0 - puddle;
 	rough = mix(rough, max(rough, 0.4), road_w * (1.0 - puddle));   // gravel keeps a roughness floor: only puddles are mirrors
 
@@ -640,8 +650,19 @@ void fragment() {
 	// Away from full day the mirrored sky is dim: a constant pale glow on flat patches read as snow (VIS-3)
 	float noon_k = smoothstep(6.0, 9.0, g_time_of_day) * (1.0 - smoothstep(15.0, 18.0, g_time_of_day));
 	float mirror_k = mix(puddle_sky_underfoot, 1.0, pow(graze, puddle_sky_power));
-	mirror_k *= 1.0 - puddle_treeline * smoothstep(0.7, 0.95, graze);
-	vec3 sky_puddle = mix(puddle_sky_low, puddle_sky_day, noon_k) * puddle * day_k * mirror_k * (0.8 + 0.4 * nz_value(v_world_pos.xz * 1.3));
+	mirror_k *= 1.0 - puddle_treeline * smoothstep(puddle_treeline_start, 0.9, graze);
+	float sky_hour_k = min(day_k, mix(1.0, puddle_sky_evening, smoothstep(17.0, 18.1, g_time_of_day)));
+	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day, noon_k) * sky_hour_k;
+	// two layers of noise drifting against each other break the mirrored sky; flat at a distance, where it would shimmer
+	vec2 rp = v_world_pos.xz * puddle_ripple_scale;
+	vec2 rd = puddle_ripple_drift * TIME;
+	float ripple = 0.5 * (nz_fbm2(rp + rd) + nz_fbm2(rp * 1.9 - rd * 1.3 + 17.0));
+	float ripple_k = 1.0 + puddle_ripple * clamp((ripple - 0.5) * 3.0, -1.0, 1.0) * (1.0 - smoothstep(10.0, 25.0, dist));
+	// a thin, broken line of light just inside the water's edge; gone where it would be thinner than a pixel
+	float line = smoothstep(thr, thr + edge, wet_n) * (1.0 - smoothstep(thr + edge * (puddle_line_width - 1.0), thr + edge * puddle_line_width, wet_n));
+	line *= smoothstep(0.35, 0.65, nz_value(v_world_pos.xz * 3.0 + 21.0)) * clamp(puddle_edge / max(wet_px, 0.0001), 0.0, 1.0);
+	line *= up * puddle_amount * wet_gate;
+	vec3 sky_puddle = sky_col * (puddle * mirror_k * ripple_k + line * puddle_line);
 	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
 	// pass a soft studio sky, a bright band along the horizon and a dark floor, is reflected by whatever is metal.
 	vec3 vm_env = vec3(0.0);
