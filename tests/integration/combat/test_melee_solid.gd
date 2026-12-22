@@ -294,6 +294,36 @@ func test_every_weapon_meets_the_arena_walls() -> void:
 				await _frames(2)
 
 
+## The farthest of the hands' bones from the eye (and a finger's thickness past it), and whether any mesh of the arms is drawn by the world camera.
+func _hands(eye: Transform3D) -> Array:
+	var arms: FpArms = _p.combat.rig.arms
+	var sk: Skeleton3D = arms.skeleton
+	var farthest: float = 0.0
+	var seen_bones: int = 0
+	for i: int in range(sk.get_bone_count()):
+		var bone: String = sk.get_bone_name(i)
+		if not (bone.ends_with("_l") or bone.ends_with("_r")) or not (bone.begins_with("hand") or bone.begins_with("index") or bone.begins_with("middle")
+				or bone.begins_with("ring") or bone.begins_with("pinky") or bone.begins_with("thumb")):
+			continue
+		seen_bones += 1
+		farthest = maxf(farthest, -(eye * (sk.global_transform * sk.get_bone_global_pose(i).origin)).z + 0.02)
+	var unmarked: bool = false
+	var meshes: int = 0
+	for found: Node in arms.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if not mi.is_visible_in_tree():
+			continue
+		meshes += 1
+		var vm: Variant = mi.get_instance_shader_parameter(&"vm_params")
+		if vm is Vector4:
+			var params: Vector4 = vm
+			unmarked = unmarked or params.x <= 0.0
+		else:
+			unmarked = true
+	assert_true(seen_bones >= 30 and meshes >= 1, "the hands are found (%d bones, %d meshes)" % [seen_bones, meshes])
+	return [farthest, unmarked]
+
+
 ## A light blow, 50 ticks: [the nearest the weapon came to the eye (m), how many samples had a part of the weapon or a hand hidden by a wall `gap` ahead].
 func _swing_measured(gap: float) -> Array[float]:
 	var depth_script: GDScript = load("res://tests/unit/render/test_viewmodel_depth.gd")
@@ -329,6 +359,11 @@ func _swing_measured(gap: float) -> Array[float]:
 			var xf: Transform3D = eye * mi.global_transform
 			for k: int in range(0, faces.size(), 3):
 				farthest = maxf(farthest, -(xf * faces[k]).z)
+		var hands: Array = _hands(eye)
+		var hand_far: float = hands[0]
+		var hand_unmarked: bool = hands[1]
+		farthest = maxf(farthest, hand_far)
+		unmarked = unmarked or hand_unmarked
 		var key: float = snappedf(farthest, 0.01)
 		if not seen.has(key):
 			seen[key] = guard.call(&"_depth", key, rig.feel.vm_squash)
