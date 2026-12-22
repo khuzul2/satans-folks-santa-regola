@@ -108,6 +108,10 @@ func _ready() -> void:
 	dressing.name = "InnDressing"
 	dressing.tuning = tuning
 	add_child(dressing)
+	var haze: FarHaze = FarHaze.new()
+	haze.name = "FarHaze"
+	haze.controller = self
+	add_child(haze)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
