@@ -252,7 +252,7 @@ func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
 	assert_true(soak.r < _inc_color("blood_wet_color").r and soak.g < 0.03, "wet in cloth is dark: %s" % soak)
 	for key: String in ["blood_soak_dry_color", "blood_soak_dry_thin_color"]:
 		var c: Color = _inc_color(key)
-		assert_true(c.r > c.g * 1.8 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])
+		assert_true(c.r > c.g * 1.5 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])   # brown, so more green than on a blade
 
 
 func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void:
