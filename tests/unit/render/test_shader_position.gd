@@ -1,7 +1,7 @@
 extends TestCase
 ## VIS-10: a write to POSITION anywhere in a spatial shader, even in an untaken branch, makes Godot 4.7 define OVERRIDE_POSITION, which
 ## throws away the dual-paraboloid warp of the omni shadow passes: every lamp shadow of that surface lands in the wrong place or nowhere.
-## World and character shaders move clip space through PROJECTION_MATRIX instead (shaders/inc/viewmodel.gdshaderinc).
+## World and character shaders move clip space through PROJECTION_MATRIX instead (shaders/inc/viewmodel_projection.gdshaderinc).
 
 ## Shaders that may write POSITION, each with the reason (nothing that casts a lamp shadow).
 const ALLOWED: Dictionary[String, String] = {

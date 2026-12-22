@@ -14,6 +14,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 
 global uniform float g_wetness;
 

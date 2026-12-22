@@ -25,6 +25,7 @@ const POI_DIR: String = "res://scenes/world/poi/"
 const KEEP_META: StringName = &"keep"
 ## Kit lanterns: their meshes are merged into "Glow", which casts no shadow. A lamp hangs inside each of them, and with a
 ## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
+const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 
 
@@ -98,6 +99,7 @@ func bake(id: String) -> int:
 	var root: Node3D = packed.instantiate() as Node3D
 	var merge: Merge = Merge.new()
 	_process_children(root, root, merge)
+	_fold_small_fittings(merge)
 	var key_list: Array[String] = []
 	for key: String in merge.groups:
 		key_list.append(key)
@@ -226,6 +228,29 @@ func _write_wrapper(id: String, sources: PackedStringArray) -> void:
 	file.close()
 
 
+## A lantern shares its iron with the house's small fittings. Where those are the lesser part they go with it into "Glow"
+## (and cast no shadow), so that the lantern costs no extra draw call; a larger iron group, a fence, keeps its own surface and shadow.
+func _fold_small_fittings(merge: Merge) -> void:
+	for key: String in merge.groups.keys():
+		if not key.begins_with(NO_SHADOW_PREFIX):
+			continue
+		var lantern: MeshGroup = merge.groups[key]
+		var plain_key: String = key.substr(NO_SHADOW_PREFIX.length())
+		var plain: MeshGroup = merge.groups.get(plain_key)
+		if plain == null or plain.indices.size() >= lantern.indices.size() or plain.has_uv != lantern.has_uv \
+				or plain.has_tangent != lantern.has_tangent or plain.has_color != lantern.has_color:
+			continue
+		var base: int = lantern.verts.size()
+		lantern.verts.append_array(plain.verts)
+		lantern.normals.append_array(plain.normals)
+		lantern.uvs.append_array(plain.uvs)
+		lantern.tangents.append_array(plain.tangents)
+		lantern.colors.append_array(plain.colors)
+		for i: int in plain.indices:
+			lantern.indices.append(base + i)
+		merge.groups.erase(plain_key)
+
+
 static func _is_lantern(node: Node) -> bool:
 	for piece: String in LANTERN_PIECES:
 		if node.scene_file_path.contains(piece):
@@ -331,7 +356,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 			mat = VillageBuilder.material("mat_plaster")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
 		if no_shadow:
-			key = "no_shadow:" + key
+			key = NO_SHADOW_PREFIX + key
 		var group: MeshGroup = merge.groups.get(key)
 		if group == null:
 			group = MeshGroup.new()

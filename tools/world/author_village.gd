@@ -36,7 +36,7 @@ const DORMER_LAMP_RANGE: float = 30.0
 ## The smithy's lantern on an arm from its front left post, and the light it gives (the former fill light of the open
 ## front, moved outside the gable so that the roof's edge and the trees catch it). The arm lies on the post's top and
 ## reaches this far from its middle, clear of the roof's overhang, with a brace below it.
-const FORGE_ARM_LEN: float = 2.35
+const FORGE_ARM_LEN: float = 2.05
 const FORGE_ARM_UP: float = 3.2             # the arm's top: its underside is the post's top
 const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7

@@ -8,6 +8,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
