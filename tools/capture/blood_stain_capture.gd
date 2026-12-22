@@ -310,12 +310,7 @@ func _move(here: Vector3) -> void:
 	tree.get_parent().add_child(player)
 	player.root_node = tree.root_node
 	player.add_animation_library(&"", tree.get_animation_library(&""))
-	var clips: PackedStringArray = player.get_animation_list()
-	var clip: String = ""
-	for c: String in clips:
-		if clip == "" and (c.contains("attack") or c.contains("swing") or c.contains("slash")):
-			clip = c
-	print("[CAPTURE] move clip '%s' of %s" % [clip, clips])
+	var clip: StringName = &"Sword_Attack"   # the torso turns and both arms travel
 	var chest: Vector3 = v.global_position + Vector3(0.0, 1.3, 0.0)
 	_look(chest + Vector3(0.25, 0.1, 1.2), chest, 40.0)
 	light.set_wetness(1.0)
