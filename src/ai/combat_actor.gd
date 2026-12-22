@@ -606,6 +606,8 @@ func facing_error_deg(point: Vector3) -> float:
 
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
+		if animator != null and ragdoll == null:
+			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
 		_tick_corpse(delta)
 		return
 	last_hit_age_s += delta
@@ -1141,6 +1143,7 @@ func die(info: HitInfo) -> void:
 	if archetype.revives and _wants_to_get_up(info):
 		_go_down()
 		return
+	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
 	blocking = false
 	health = 0.0
@@ -1157,7 +1160,7 @@ func die(info: HitInfo) -> void:
 	if archetype.ragdoll and skeleton != null:
 		_start_ragdoll(info)
 	else:
-		play(&"death", 1.0, true)
+		play(&"death", 1.0, not was_downed)
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
 
