@@ -85,7 +85,7 @@ AN-18,"Sisters knife wave timeout after AN-5/AN-6: the bot turned to warded sist
 VIS-1,"Iron: dark warm-neutral mat_iron, forged props wear it instead of raw model materials (audit A3, C6)",done,studio-dev-render,visual/iron,,2026-12-22
 VIS-2,"Fog weather: far buildings and trees never brighter than the sky behind them (audit A1)",done,studio-dev-render,visual/dawn-fog,,2026-12-22
 VIS-3,"Rain puddles read as dark water at dusk and by day, rain rings only on puddles (audit A4)",done,studio-dev-render,visual/puddles,,2026-12-22
-VIS-4,"Blood on cloth, skin and in pools reads dark and wet, never glowing pink or purple (audit D8, D9)",in_progress,studio-dev-render,visual/blood,,2026-12-22
+VIS-4,"Blood on cloth, skin and in pools reads dark and wet, never glowing pink or purple (audit D8, D9)",done,studio-dev-render,visual/blood,,2026-12-22
 VIS-5,"Wound panel option A: bone life bar, Cede the only red, 24 px text, plain words (audit E1 to E4)",done,studio-dev-systems,visual/wound-panel,,2026-12-22
 VIS-6,"Church tower lantern mounted on the stone instead of sticking out of the roof peak (audit A10)",done,studio-dev-world,visual/church-lantern,,2026-12-22
 VIS-7,"Far hills by day: forest slopes, trees on the nearest ridges, blend at the terrain edge, within budget (audit A2)",in_progress,studio-dev-render,visual/far-hills,"VIS-2,VIS-3",2026-12-22
@@ -94,6 +94,7 @@ VIS-9,"Lamp shine: the material's own specular in light() of master_world and bi
 VIS-10,"Lamp shadows: master_world and master_skin write POSITION, which breaks dual-paraboloid omni shadows (horned brazier shadow in the smithy); before any public build",in_progress,studio-dev-render,visual/lamp-shadows,VIS-1,2026-12-22
 VIS-11,"New faces for all 26 people, from the approved renders: built on Windows, checked in the game (close-ups, motion, severed heads)",in_progress,studio-asset-creator,visual/faces,,2026-12-22
 VIS-12,"Ground noise: nz_hash21 rounds differently per compiled shader, so a puddle patch or ring can differ between graphics cards; found in the VIS-3 review",todo,studio-dev-render,,VIS-3,2026-12-22
+VIS-13,"Blood on bodies slides when they move: the wound is a fixed point in mesh space while the vertices are posed; store it relative to the nearest bone (blood_fx.gd); also tests for v_film = 0 and the porosity line; found in the VIS-4 review",todo,studio-dev-render,,VIS-4,2026-12-22
 MOOD-1,"Black and white picture except blood and fire (80% strength, one pass after the tonemap)",todo,,,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-2,"Moonlit nights you can read, still dark enough to be scary",todo,,,"VIS-9,MOOD-1",2026-12-22
 MOOD-3,"One main flame per room, black corners and ceilings",todo,,,"VIS-9,MOOD-1",2026-12-22
