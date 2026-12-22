@@ -33,13 +33,16 @@ const BAR_STAND: float = 4.0                    # the segment you are in stands 
 const ROW_GAP: float = 4.0
 const TIER_FS: float = 30.0                     # the tier name, serif, design px (at least 28 at 1080p)
 const TEXT_FS: float = 24.0                     # every other line: the art direction's minimum at 1080p
-const ROLL_W: float = 46.0
+const ROLL_W: float = 50.0
 const ROLL_H: float = 34.0
 const FRAME_W: float = 3.0                      # the woodcut border: mean width, step of the cuts and how far they wander out
 const FRAME_STEP: float = 17.0
 const FRAME_JITTER: float = 2.0
 const HATCH_W: float = 1.8
-const GHOST_STEP: float = 6.0
+const GHOST_STEP: float = 12.0                  # open strokes in dim bone: the ghost must weigh far less than the life beside it
+const GHOST_INSET: float = 2.0                  # inside the segment's frame, so that no stroke spills over it
+const LIFE_END_W: float = 2.0                   # the bone line where the real life ends, while it is bound
+const ROLL_STEPS: int = 16                      # the roll is redrawn this many times over one bandaging
 const SEG_BONE: Color = Color(0.902, 0.863, 0.769, 1.0)         # #e6dcc4
 const FLARE: Color = Color(1.0, 0.99, 0.95, 1.0)                # the plate after a tier is lost: white, not red
 const OUTLINE: Color = Color(0.0, 0.0, 0.0, 0.92)
@@ -69,10 +72,7 @@ var vignette: float = 0.0:                     # 1 to 0 after a tier is lost: th
 	set(v):
 		vignette = v
 		queue_redraw()
-var fx_alpha: float = 0.0:                     # the line about what the tier does
-	set(v):
-		fx_alpha = v
-		queue_redraw()
+var fx_alpha: float = 0.0                      # the telling of the line about what the tier does, 0 to 1 (the line itself stays on)
 var fx_text: String = ""
 var _bleed_max_s: float = 1.0
 var _bleed_left_s: int = -1
@@ -84,6 +84,9 @@ var _want: float = 0.0
 var _player: Player = null
 var _bind_s: float = 4.0
 var _bind_grievous_s: float = 10.0
+var _face: Control = null                       # border, words and roll on their own canvas item: the bar redraws every frame of a
+var _face_key: Array = []                       # bandaging, these only when what they show changes
+var _panel: PanelLayout = null
 
 
 func _ready() -> void:
@@ -96,6 +99,10 @@ func _ready() -> void:
 	var wt: WoundTuning = load(WOUND_TUNING) as WoundTuning
 	if wt != null:
 		_bind_s = wt.bandage_light_s
+	_face = Control.new()
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.draw.connect(_draw_face)
+	add_child(_face)
 	Bus.player_wounded.connect(_on_wounded)
 	Bus.bandage_progress.connect(_on_bandage)
 	if Game.state != null and Game.state.player.wound_points > 0:
@@ -137,8 +144,8 @@ func _process(_delta: float) -> void:
 		return
 	var f: float = clampf(Game.state.player.bleed_out_left_s / _bleed_max_s, 0.0, 1.0)
 	var secs: int = ceili(Game.state.player.bleed_out_left_s)
-	if not is_equal_approx(f, bleed_fraction) or secs != _bleed_left_s:
-		bleed_fraction = f
+	bleed_fraction = f
+	if secs != _bleed_left_s:                       # only the whole second is shown
 		_bleed_left_s = secs
 		queue_redraw()
 
@@ -373,22 +380,36 @@ func _block(font: Font, text: String, width: float, fs: int) -> Vector2:
 
 
 func _draw() -> void:
+	# everything the words, the border and the roll depend on; the layout and the face are remade only when it changes
+	var secs: int = 0
+	if tier == Enums.WoundTier.GRIEVOUS and Game.state != null:
+		secs = ceili(Game.state.player.bleed_out_left_s)
+	var key: Array = [size, UiTheme.user_scale, tier, bandages, can_bind, hint, bind_line, secs, pulse,
+			roundi(bandage_ratio * ROLL_STEPS)]
+	if key != _face_key:
+		_face_key = key
+		_panel = panel_layout(size)
+		_face.queue_redraw()
+	_draw_vignette()
+	draw_rect(_panel.plate, WoodcutDraw.INK, true)
+	_draw_bar(_panel.bar, _scale())
+
+
+func _draw_face() -> void:
+	if _panel == null:
+		return
 	var s: float = _scale()
 	var font: Font = get_theme_default_font()
-	var panel: PanelLayout = panel_layout(size)
-	_draw_vignette()
-	draw_rect(panel.plate, WoodcutDraw.INK, true)
-	WoodcutDraw.frame(self, panel.plate.grow(pulse * 3.0 * s), (FRAME_W + pulse * 2.0) * s, WoodcutDraw.BONE.lerp(FLARE, pulse),
+	WoodcutDraw.frame(_face, _panel.plate.grow(pulse * 3.0 * s), (FRAME_W + pulse * 2.0) * s, WoodcutDraw.BONE.lerp(FLARE, pulse),
 			FRAME_STEP * s, FRAME_JITTER * s)
-	for row: TextRow in panel.rows:
+	for row: TextRow in _panel.rows:
 		var base: Vector2 = row.rect.position + Vector2(0.0, font.get_ascent(row.font_size))
 		var width: float = row.rect.size.x + 1.0
-		draw_multiline_string_outline(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, 4, OUTLINE)
-		draw_multiline_string(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, row.colour)
+		_face.draw_multiline_string_outline(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, 4, OUTLINE)
+		_face.draw_multiline_string(font, base, row.text, HORIZONTAL_ALIGNMENT_LEFT, width, row.font_size, -1, row.colour)
 	var roll_col: Color = WoodcutDraw.BONE if can_bind else WoodcutDraw.BONE_DIM
 	roll_col.a = 1.0 if (can_bind or bandages > 0) else 0.55
-	WoodcutDraw.bandage_roll(self, panel.roll, roll_col, bandage_ratio)
-	_draw_bar(panel.bar, s)
+	WoodcutDraw.bandage_roll(_face, _panel.roll, roll_col, float(roundi(bandage_ratio * ROLL_STEPS)) / ROLL_STEPS)
 
 
 ## Five segments of life, bone with diagonal cuts (closer in the worse tiers). Filled up to the edge of the life; the segment you are
@@ -410,9 +431,10 @@ func _draw_bar(r: Rect2, s: float) -> void:
 		draw_rect(seg, WoodcutDraw.INK, true)
 		var fill_pts: float = clampf(life_pts - from_pts, 0.0, span)
 		var ghost_pts: float = clampf(restored - from_pts, 0.0, span)
-		if ghost_pts > fill_pts:                                       # the life coming back: bone strokes the other way, no fill
-			var ghost: Rect2 = Rect2(seg.position.x + fill_pts * unit, seg.position.y, (ghost_pts - fill_pts) * unit, seg.size.y)
-			WoodcutDraw.hatch(self, ghost, GHOST_STEP * s, maxf(HATCH_W * s, 1.5), SEG_BONE, false)
+		var life_x: float = seg.position.x + fill_pts * unit
+		if ghost_pts > fill_pts:                                       # the life coming back: open dim strokes the other way, no fill
+			var ghost: Rect2 = Rect2(life_x, seg.position.y, (ghost_pts - fill_pts) * unit, seg.size.y).grow(-maxf(GHOST_INSET * s, 1.5))
+			WoodcutDraw.hatch(self, ghost, GHOST_STEP * s, maxf(HATCH_W * s, 1.5), WoodcutDraw.BONE_DIM, false)
 		if fill_pts > 0.0:
 			var filled: Rect2 = Rect2(seg.position, Vector2(fill_pts * unit, seg.size.y))
 			draw_rect(filled, SEG_BONE, true)
@@ -421,6 +443,8 @@ func _draw_bar(r: Rect2, s: float) -> void:
 			var mid_x: float = seg.position.x + seg.size.x * 0.5
 			draw_line(Vector2(mid_x, seg.position.y), Vector2(mid_x, seg.end.y), WoodcutDraw.INK, maxf(2.0 * s, 1.5))
 		draw_rect(seg, SEG_BONE if inside else WoodcutDraw.BONE_DIM, false, maxf(3.0 * s, 2.0) if inside else maxf(1.5 * s, 1.0))
+		if ghost_pts > fill_pts and life_pts >= from_pts:              # where the real life ends
+			draw_line(Vector2(life_x, seg.position.y), Vector2(life_x, seg.end.y), SEG_BONE, maxf(LIFE_END_W * s, 2.0))
 		from_pts += span
 
 

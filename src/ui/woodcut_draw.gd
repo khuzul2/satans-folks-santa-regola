@@ -79,18 +79,18 @@ static func hatch(ci: CanvasItem, rect: Rect2, spacing: float, width: float, col
 ## A roll of linen lying on its side: the wound coil seen on its right end, a loose frayed tail at the left. `used` (0..1) is the part
 ## already wound off: the coil thins and the tail grows.
 static func bandage_roll(ci: CanvasItem, rect: Rect2, color: Color, used: float) -> void:
-	var u: Vector2 = rect.size / Vector2(46.0, 34.0)             # drawn on a 46 x 34 block
+	var u: Vector2 = rect.size / Vector2(50.0, 34.0)             # drawn on a 50 x 34 block
 	var o: Vector2 = rect.position
 	var cut: Color = Color(INK, color.a)
 	var r: float = 12.0 * (1.0 - 0.35 * clampf(used, 0.0, 1.0))
 	var axis_y: float = 2.0 + r
-	var left_x: float = 16.0
-	var right_x: float = 36.0
+	var left_x: float = 20.0
+	var right_x: float = 40.0
 	# the tail, hanging from under the roll to the left, its end torn
 	var reach: float = 4.0 * clampf(used, 0.0, 1.0)
 	var tail: PackedVector2Array = PackedVector2Array()
 	for p: Vector2 in [Vector2(left_x, axis_y), Vector2(left_x + 9.0, axis_y + r), Vector2(13.0 - reach, 33.0), Vector2(10.0 - reach, 29.5),
-			Vector2(7.0 - reach, 33.0), Vector2(5.0 - reach, 28.0), Vector2(1.0 - reach, 29.0), Vector2(9.0, axis_y + 2.0)]:
+			Vector2(7.0 - reach, 33.0), Vector2(5.0 - reach, 28.0), Vector2(1.0 - reach, 29.0), Vector2(11.0, axis_y + 2.0)]:
 		tail.append(o + p * u)
 	ci.draw_colored_polygon(tail, color)
 	ci.draw_line(o + Vector2(left_x + 3.0, axis_y + r * 0.6) * u, o + Vector2(7.0 - reach, 29.0) * u, cut, 1.4 * u.x, true)

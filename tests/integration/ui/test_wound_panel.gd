@@ -87,15 +87,36 @@ func _is_red(c: Color) -> bool:
 	return c.s > 0.35 and c.v > 0.15 and (c.h < 0.11 or c.h > 0.9)
 
 
+## Every colour in a constant, however deep in arrays and dictionaries.
+func _colours_in(value: Variant) -> Array[Color]:
+	var out: Array[Color] = []
+	if value is Color:
+		out.append(value)
+	elif value is Array:
+		var items: Array = value
+		for item: Variant in items:
+			out.append_array(_colours_in(item))
+	elif value is Dictionary:
+		var d: Dictionary = value
+		for k: Variant in d:
+			out.append_array(_colours_in(k))
+			out.append_array(_colours_in(d[k]))
+	elif value is PackedColorArray:
+		var packed: PackedColorArray = value
+		for c: Color in packed:
+			out.append(c)
+	return out
+
+
 func test_no_red_or_orange_in_the_plate() -> void:
 	var colours: Dictionary = (WoundIndicator as Script).get_script_constant_map()
 	colours.merge((WoodcutDraw as Script).get_script_constant_map())
 	var seen: int = 0
 	for key: String in colours:
-		if colours[key] is Color and key != "VIGNETTE_COLOUR":            # the screen edges are not the plate
-			var c: Color = colours[key]
-			assert_false(_is_red(c), "%s is not red" % key)
-			seen += 1
+		if key != "VIGNETTE_COLOUR":                                       # the screen edges are not the plate
+			for c: Color in _colours_in(colours[key]):                       # arrays and dictionaries too
+				assert_false(_is_red(c), "%s holds no red" % key)
+				seen += 1
 	assert_true(seen >= 5, "the plate's colours are all named constants")
 	for line: String in FileAccess.get_file_as_string("res://src/ui/wound_indicator.gd").split("\n"):
 		if line.contains("Color(") and not line.begins_with("const "):
@@ -134,3 +155,52 @@ func test_the_bandage_line_takes_key_and_seconds_from_the_game() -> void:
 	assert_eq(Game.tier_of(WoundTrack.bandage_result_points(combat)), Enums.WoundTier.MAJOR, "the line's promise: Major")
 	assert_eq(WoundIndicator.seconds_text(5.2), "5.2")
 	assert_eq(WoundIndicator.seconds_text(13.0), "13")
+
+
+func test_the_plate_redraws_only_when_something_shown_changes() -> void:
+	await _set_wound(8, 3, "")
+	await _frames(150)                                # the flare and the telling are over
+	Game.state.player.bleed_out_left_s = 30.9
+	await _frames(20)
+	var draws: Array[int] = [0, 0]                    # the plate (bar), its face (border, words, roll)
+	_wound.draw.connect(func() -> void: draws[0] += 1)
+	var face: Control = _wound.get_child(0) as Control
+	face.draw.connect(func() -> void: draws[1] += 1)
+	for i: int in range(30):
+		Game.state.player.bleed_out_left_s = 30.9 - 0.02 * i          # the same whole second shown
+		await _tree.process_frame
+	assert_eq(draws[0], 0, "nothing shown changed, nothing redrawn")
+	assert_eq(draws[1], 0)
+	assert_almost(_wound.bleed_fraction, (30.9 - 0.02 * 29) / 45.0, 0.001, "the fraction still follows")
+	_wound.fx_alpha = 0.5
+	await _frames(2)
+	assert_eq(draws[0], 0, "the telling alone draws nothing")
+	Game.state.player.bleed_out_left_s = 29.5
+	await _frames(2)
+	assert_eq(draws[0], 1, "a new second: one redraw")
+	assert_eq(draws[1], 1, "and the words with it")
+	Bus.bandage_progress.emit(0.01)
+	await _frames(2)
+	Bus.bandage_progress.emit(0.02)
+	await _frames(2)
+	assert_eq(draws[0], 3, "the bar follows the bandaging")
+	assert_eq(draws[1], 1, "the words and the border do not")
+
+
+func test_cede_plate_is_centred_for_both_texts_at_both_sizes() -> void:
+	for screen: Vector2 in SCREENS:
+		var view: SubViewport = SubViewport.new()
+		view.size = Vector2i(screen)
+		_tree.root.add_child(view)
+		var hud: CanvasLayer = (load(HUD) as PackedScene).instantiate() as CanvasLayer
+		view.add_child(hud)
+		await _frames(2)
+		var cede: CedePrompt = hud.get_node("CedePrompt") as CedePrompt
+		for brink: bool in [false, true, false]:
+			Bus.cede_offered.emit(Enums.Sin.IRE, brink)
+			await _frames(3)
+			var r: Rect2 = cede.plate.get_global_rect()
+			assert_almost(r.get_center().x, screen.x * 0.5, 1.0, "centred, brink %s, %d px: %s" % [brink, int(screen.y), str(r)])
+		Bus.cede_withdrawn.emit()
+		view.queue_free()
+		await _frames(2)

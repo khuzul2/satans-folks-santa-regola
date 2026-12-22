@@ -12,6 +12,8 @@ const FONT_MIN: int = 24
 const PLATE_RED: Color = Color(0.5, 0.025, 0.02, 1.0)      # solid: the plate itself, by day and by night
 const EDGE_RED: Color = Color(0.82, 0.09, 0.05, 1.0)       # its lit rim, so that the plate still stands out of a night scene
 const TEXT_OUTLINE: int = 4
+const INNER_LINE_INSET: float = 7.0                        # the thin bone line inside the rim: it holds the plate up in the dark
+const INNER_LINE_W: float = 1.5                            # and for an eye that does not see red
 const TOP_PER_HEIGHT: float = 0.62
 const SIN_KEYS: Dictionary[int, StringName] = {
 	Enums.Sin.IRE: &"CEDE_SIN_IRE",
@@ -70,6 +72,7 @@ func _ready() -> void:
 	column.add_child(fill)
 	plate.add_child(column)
 	add_child(plate)
+	plate.draw.connect(_draw_inner_line)
 	_layout()
 	resized.connect(_layout)
 	Bus.cede_offered.connect(_on_offered)
@@ -90,8 +93,21 @@ func _layout() -> void:
 	plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	plate.offset_top = h * TOP_PER_HEIGHT
 	plate.offset_bottom = h * TOP_PER_HEIGHT
-	plate.offset_left = 0.0
-	plate.offset_right = 0.0
+	_centre()
+
+
+## The plate at its own size in the middle of the screen (reset_size alone keeps the left edge and grows to the right).
+func _centre() -> void:
+	var width: float = plate.get_combined_minimum_size().x
+	plate.offset_left = -width * 0.5
+	plate.offset_right = width * 0.5
+	plate.reset_size()
+	plate.offset_left = -plate.size.x * 0.5
+	plate.offset_right = plate.size.x * 0.5
+
+
+func _draw_inner_line() -> void:
+	plate.draw_rect(Rect2(Vector2.ZERO, plate.size).grow(-INNER_LINE_INSET), WoodcutDraw.BONE, false, INNER_LINE_W)
 
 
 func _process(_delta: float) -> void:
@@ -114,7 +130,7 @@ func _on_offered(new_sin: Enums.Sin, brink: bool) -> void:
 	if at_brink:
 		line += "  -  " + tr(&"CEDE_BRINK")
 	label.text = line
-	plate.reset_size()
+	_centre()
 	_fade(1.0, FADE_IN_S)
 
 
