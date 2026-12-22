@@ -59,7 +59,7 @@ func test_brick_timber_and_haze_keep_no_red() -> void:
 		for night: bool in [false, true]:
 			var out: Color = _through(c, night)
 			var redness: float = out.r - maxf(out.g, out.b)
-			assert_true(redness < 0.03, "%s keeps no red, got %.3f (%s)" % [name, redness, out.to_html(false)])
+			assert_true(redness < 0.02, "%s keeps no red, got %.3f (%s)" % [name, redness, out.to_html(false)])
 
 
 func test_blood_as_seen_stays_red() -> void:
@@ -81,6 +81,50 @@ func test_pale_cloth_is_not_lifted_or_blue_at_night() -> void:
 		var out: Color = _through(c, true)
 		assert_true(out.get_luminance() <= c.get_luminance(), "%s is not lifted: %.3f" % [c.to_html(false), out.get_luminance()])
 		assert_true(out.b - out.r < 0.07, "%s is hardly blue: %s" % [c.to_html(false), out.to_html(false)])
+
+
+## What reaches the screen is the baked table: every sampled texel must be grade() of its input, coloured and dim warm ones
+## included. Fails when content/light/mood_tables.res is stale (tools/capture/bake_mood_tables.tscn).
+func test_the_baked_tables_are_the_grade() -> void:
+	var t: MoodTuning = _t()
+	var baked: MoodTables = MoodTables.matching(t)
+	assert_not_null(baked, "baked from today's numbers")
+	if baked == null:
+		return
+	assert_eq(baked.count, t.night_steps + 1, "a table for every step")
+	var n: int = t.table_size
+	var ends: Array[PackedInt32Array] = [baked.table(0), baked.table(baked.count - 1)]
+	var texels: Array[int] = []
+	for i: int in range(0, n * n * n, 89):
+		texels.append(i)
+	# dim warm texels: red high, green and blue low, value under dark_value's end
+	for r: int in range(2, 13):
+		for g: int in range(0, r, 2):
+			texels.append((g / 2 * n + g) * n + r)
+	var wrong: int = 0
+	var dim_warm: int = 0
+	for i: int in texels:
+		var c: Color = Color(MoodGrade.texel_input(i % n, n), MoodGrade.texel_input((i / n) % n, n), MoodGrade.texel_input(i / (n * n), n))
+		if c.v < t.dark_value.y and c.s > 0.3 and (c.h < 0.14 or c.h > 0.95):
+			dim_warm += 1
+		for night: int in [0, 1]:
+			var want: int = MoodGrade.grade(c, float(night), t).to_abgr32()
+			var got: int = ends[night][i]
+			for shift: int in [0, 8, 16]:
+				if absi(((want >> shift) & 255) - ((got >> shift) & 255)) > 1:
+					wrong += 1
+	assert_true(dim_warm > 30, "dim warm samples: %d" % dim_warm)
+	assert_eq(wrong, 0, "texel channels that are not grade()")
+
+
+## A clock jump costs no table work: every step's texture exists as soon as one was asked for.
+func test_all_steps_are_made_at_once() -> void:
+	var t: MoodTuning = _t()
+	MoodGrade.texture_for(12.0, t)
+	var started: int = Time.get_ticks_usec()
+	for k: int in range(t.night_steps + 1):
+		MoodGrade.texture_step(k, t)
+	assert_true(Time.get_ticks_usec() - started < 1000, "under 1 ms for all of them")
 
 
 func test_grey_is_almost_blind_to_red() -> void:

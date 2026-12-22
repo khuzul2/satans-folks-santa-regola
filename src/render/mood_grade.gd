@@ -4,8 +4,8 @@ extends RefCounted
 ## Environment.adjustment_color_correction, so it runs after the tonemap, costs one texture read and never touches the
 ## interface. The engine samples the table at the display (sRGB) colour itself, without a half-texel correction, so entry i
 ## holds the grade of (i + 0.5) / size (the end entries lean to 0 and 1: within 2 of 255 at both ends).
-## Day and night differ (tint and grey gain): both ends are built once, the night_steps tables between them as they are first
-## needed (a few ms each), and the controller swaps between them.
+## Day and night differ (tint and grey gain): the two ends and the night_steps - 1 tables between them are baked
+## (content/light/mood_tables.res), all textures are made at loading, and the controller swaps between them.
 ## A table knows only the colour: it cannot tell blood from red paint, or a flame from amber cloth.
 
 static var _cache: Dictionary = {}       # tuning instance id -> {step: ImageTexture3D}
@@ -92,7 +92,9 @@ static func texel_input(i: int, size: int) -> float:
 	return at / float(size)
 
 
-## The day and the night table: RGBA8 texels, red along x, green along y, blue along z.
+## The day and the night table: RGBA8 texels, red along x, green along y, blue along z. Every texel is grade() of its
+## input, so what the tests ask of grade() is what reaches the screen. Far too slow for the game (seconds): the game reads
+## the baked tables (MoodTables, tools/capture/bake_mood_tables.tscn).
 static func build_tables(t: MoodTuning) -> Array[PackedInt32Array]:
 	var n: int = t.table_size
 	var day: PackedInt32Array = PackedInt32Array()
@@ -106,12 +108,8 @@ static func build_tables(t: MoodTuning) -> Array[PackedInt32Array]:
 			var vg: float = texel_input(g, n)
 			for r: int in range(n):
 				var c: Color = Color(texel_input(r, n), vg, vb)
-				var grey: float = _grey(c, t)
-				var red: float = red_mask(c, t)
-				var amount: float = t.strength * (1.0 - maxf(red, fire_mask(c, t)))
-				var kept: Color = _rich(c, red, t)
-				day[at] = _toned(kept, grey, amount, 0.0, t).to_abgr32()
-				night[at] = _toned(kept, grey, amount, 1.0, t).to_abgr32()
+				day[at] = grade(c, 0.0, t).to_abgr32()
+				night[at] = grade(c, 1.0, t).to_abgr32()
 				at += 1
 	return [day, night]
 
@@ -158,30 +156,45 @@ static func texture_from_table(table: PackedInt32Array, size: int) -> ImageTextu
 	return tex
 
 
-## The day and night tables of `t` (built once for each tuning resource).
+## The day and night tables of `t`: the ends of the baked set, or built here when the bake does not fit `t`.
 static func day_night(t: MoodTuning) -> Array[PackedInt32Array]:
 	var id: int = t.get_instance_id()
 	if not _tables.has(id):
-		_tables[id] = build_tables(t)
+		var baked: MoodTables = MoodTables.matching(t)
+		var ends: Array[PackedInt32Array] = []
+		if baked != null:
+			ends = [baked.table(0), baked.table(baked.count - 1)]
+		else:
+			push_warning("MoodGrade: %s does not fit the tuning, building the tables now (run bake_mood_tables)" % MoodTables.PATH)
+			ends = build_tables(t)
+		_tables[id] = ends
 		_held.append(t)
 	var found: Array[PackedInt32Array] = _tables[id]
 	return found
 
 
-## The table of step `k`, from day (0) to night (night_steps).
-static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
-	var steps: int = maxi(t.night_steps, 1)
+## Every step's texture, made in one go (at loading, when the environment first asks): switching in play costs nothing,
+## also when the clock jumps.
+static func _textures(t: MoodTuning) -> Dictionary:
 	var id: int = t.get_instance_id()
 	var made: Dictionary = _cache.get_or_add(id, {})
-	if not made.has(k):
+	if made.is_empty():
+		var steps: int = maxi(t.night_steps, 1)
+		var baked: MoodTables = MoodTables.matching(t)
 		var ends: Array[PackedInt32Array] = day_night(t)
-		var table: PackedInt32Array = ends[0]
-		if k >= steps:
-			table = ends[1]
-		elif k > 0:
-			table = blend_table(ends[0], ends[1], k * 256 / steps)
-		made[k] = texture_from_table(table, t.table_size)
-	var tex: ImageTexture3D = made[k]
+		for k: int in range(steps + 1):
+			var table: PackedInt32Array
+			if baked != null:
+				table = baked.table(k)
+			else:
+				table = blend_table(ends[0], ends[1], k * 256 / steps)
+			made[k] = texture_from_table(table, t.table_size)
+	return made
+
+
+## The table of step `k`, from day (0) to night (night_steps).
+static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
+	var tex: ImageTexture3D = _textures(t)[clampi(k, 0, maxi(t.night_steps, 1))]
 	return tex
 
 

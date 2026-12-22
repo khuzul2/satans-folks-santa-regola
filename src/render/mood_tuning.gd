@@ -12,14 +12,14 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 @export var tint_night: Color = Color(0.80, 0.98, 1.10)
 @export var grey_gain_day: float = 1.0
 @export var grey_gain_night: float = 1.15          # makes up what the dark corners take at night; the night stays darker than before
-## Blood red: hue in degrees (wraps through 0), saturation and value fading in between the two numbers.
 @export var night_pale: Vector2 = Vector2(0.16, 0.42)     # greys from here up count as pale at night ...
 @export var night_pale_gain: float = 0.82                 # ... take this gain instead of the night one ...
 @export var night_pale_untint: float = 0.8                # ... and lose this share of the blue
 @export var dark_value: Vector2 = Vector2(0.10, 0.32)     # below the first value nothing outside the masks keeps any colour
+## Blood red: hue in degrees (wraps through 0), saturation and value fading in between the two numbers.
 @export var red_hue_from: float = 340.0
 @export var red_hue_to: float = 6.0                 # with the soft edge 10; brown beams and brick start at 12, the blood materials lean to the cold side
-@export var red_saturation: Vector2 = Vector2(0.48, 0.66)   # plan 0.50-0.68; blood on screen is 0.75 to 0.9, brick below 0.6 goes grey
+@export var red_saturation: Vector2 = Vector2(0.36, 0.54)   # plan 0.50-0.68; lower so that dried blood on pale stone by day stays red
 @export var red_value: Vector2 = Vector2(0.055, 0.10)    # lower and dim brown beams took red from the table's pure red texels
 @export var red_deepen: float = 1.6                 # what is kept red is made this much richer, so dull blood still reads
 ## Fire amber.
