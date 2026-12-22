@@ -13,14 +13,14 @@ How the agents that build *Satan's Folks: Santa Regola* are organised. The four 
 | `studio-dev-world` | Sonnet | WORLD | Yes |
 | `studio-dev-gameplay` | Sonnet | COMBAT, AI | Yes |
 | `studio-dev-systems` | Sonnet | SYSTEMS, NARRATIVE, UI | Yes |
-| `studio-asset-creator` | Sonnet | FORGE | Yes: forge scripts, imports, Blender, Tripo |
+| `studio-asset-creator` | Opus | FORGE | Yes: forge scripts, imports, Blender, Tripo |
 | `studio-audio` | Sonnet | AUDIO | Yes |
 | `studio-art-director` | Opus | Reviews every visible result against art-direction.md; prepares the taste-gate packs for the human | No |
 | `studio-asset-qa` | Opus | Checks every asset: manifest, licence, size, triangles, materials, contact sheets | No (may write validator findings) |
 | `studio-code-reviewer` | Opus | Reviews each branch against its *Done when*, architecture.md and the GDScript rules | No |
 | `studio-tester` | Opus | Plays the build, runs bots and captures, tries to break things, files bugs | Tests only |
 
-Definitions live in `.claude/agents/`. The model column is binding: implementation is Sonnet, direction, review and testing are Opus.
+Definitions live in `.claude/agents/`. The model column is binding (human rule, 2026-12-22): 3D modelling, coordination and independent audit or review are Opus; coding is Sonnet. Always the newest version of each; the local agent files pin the exact versions.
 
 ## How work moves
 
