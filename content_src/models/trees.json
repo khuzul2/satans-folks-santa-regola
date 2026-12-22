@@ -150,6 +150,24 @@
    "src": "assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_dead-tree-5_unrigged.glb",
    "cell_a": 18,
    "cell_b": 19
+  },
+  {
+   "id": "tall-pine-1",
+   "src": "assets/forged/nature/tall-pine-1.glb",
+   "cell_a": 20,
+   "cell_b": 21
+  },
+  {
+   "id": "tall-pine-2",
+   "src": "assets/forged/nature/tall-pine-2.glb",
+   "cell_a": 22,
+   "cell_b": 23
+  },
+  {
+   "id": "tall-pine-3",
+   "src": "assets/forged/nature/tall-pine-3.glb",
+   "cell_a": 24,
+   "cell_b": 25
   }
  ]
 }

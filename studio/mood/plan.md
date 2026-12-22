@@ -107,3 +107,13 @@ Slots carry no textures. Map them to kit materials: `mood_thatch` to a new mat_t
 
 `shaders/inc/viewmodel.gdshaderinc` on main draws the far side of hands and held weapons over the near side. The fix comes with the hands work. Until then do not edit that file,
 and do not judge or tune held weapons in any capture, the black-and-white and grain ones included. The held wood and leather look almost black; Game build is checking why.
+
+## Models ready to wire (second delivery)
+
+Same forge command as above. `mood_timber` on `tower_cap` is the low roof behind the battlements; `Bark_NormalTree` and `Leaves_Pine` are the names the import remap already knows.
+
+- **Tall pines** `tall-pine-1`, `-2`, `-3` (13 to 17.5 m, 770 to 980 triangles, at LOD1 about 540, at LOD2 about 270). They are in `content_src/models/trees.json`, atlas cells 20 to 25: run forge_mood first, then the tree build. Then make the scenes like `pine-1.tscn`, scale 0.85 to 1.15,
+  spacing about 3 m, trunk collision only. They replace most `pine-*` in the deep forest; keep some old pines and dead trees at the edges and as undergrowth. Remove `bush-common-flowers` and the flower groups from the recipes. Check that fewer low branches do not change what hides the player: hiding rules must not depend on the look.
+- **Church tower** `tower_cap` replaces `mk/roof-tower-round-tiles`; its origin is the top of the belfry walls (by + 3.06), so the dormer on the old roof and its lamp go. Three storeys instead of four under the belfry. `tower_buttress` (7.4 m) stands against the corners,
+  back at the wall, leaning out to Godot +Z; keep the tower door, the nave side and the VIS-6 lantern post free. The tower must still read at night: the lit belfry stays.
+- **Cave roots** `cave_roots`: 5 m wide, 2.9 m long, origin at the middle of the upper lip. For the Plague Cave when it is built, and for any overhang on the cave path until then. No collision.
