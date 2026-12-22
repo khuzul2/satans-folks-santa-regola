@@ -153,8 +153,15 @@ def build_library(rec: dict) -> dict:
         bar, bar_cls = hs.shield_bar(**rec["bar_grip"]).to_object(rec["id"] + "_bar")
         bar.data.transform(Matrix.Translation(markers["grip_main"]))
         obj, per_poly = join_parts(obj, per_poly, bar, bar_cls)
+    if rec.get("back"):                                          # P3-X: boards and a strap on the back of a shield, and its boss
+        back, back_cls = hs.shield_back(**rec["back"]).to_object(rec["id"] + "_back")
+        back.data.transform(Matrix.Translation(markers["grip_main"]))
+        obj, per_poly = join_parts(obj, per_poly, back, back_cls)
     extra = rec.get("flame_mesh")
+    if "leather" in per_poly:                                    # the painted sets have no leather: a flat fallback, the game's kit material replaces it
+        fc.material = lambda cls: sculpt_material(cls) if cls == "leather" else _orig_material(cls)
     fc.set_materials(obj, per_poly)
+    fc.material = _orig_material
     if extra:
         lo2, hi2 = fc.bounds(obj)
         body_length = round(max(hi2[i] - lo2[i] for i in range(3)), 4)          # the AD length is the item without its flame

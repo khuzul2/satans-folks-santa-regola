@@ -29,6 +29,21 @@
     "size": 512,
     "source": "polyhaven/rough-wood (CC0)"
   },
+  "tex_darkwood": {
+    "mean_albedo_srgb": [
+      0.203,
+      0.149,
+      0.099
+    ],
+    "outputs_sha256": {
+      "albedo.png": "089c08a5b1993726e10d43d93cf4f628c4686aa46b5482cd73e4eb449c0de53d",
+      "ao.png": "796302c7291e70f3e7b55a5941e7e1a7a458cc9fbabb90fef4958909778be157",
+      "normal.png": "7c8a3f7a14f4ac8856e45c4777612e9a602bf773969cb18259625ed661842555",
+      "roughness.png": "fab3d0df8a63e77196d52f5f3541736fec0b3c2061ac998ce08fe4ee55f36bd3"
+    },
+    "size": 512,
+    "source": "polyhaven/rough-wood (CC0)"
+  },
   "tex_leather": {
     "mean_albedo_srgb": [
       0.251,

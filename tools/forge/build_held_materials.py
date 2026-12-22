@@ -15,7 +15,7 @@ OUT = ROOT / "assets" / "forged" / "materials" / "held"
 
 ASH = {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
        "normal_scale": 0.7, "grime_amount": 0.3, "rough_floor": 0.3, "tile_metres": 0.30}
-NO_METAL = {"tex_cloth", "tex_ash", "tex_ash_long", "tex_leather"}     # sets without a metallic map
+NO_METAL = {"tex_darkwood", "tex_cloth", "tex_ash", "tex_ash_long", "tex_leather"}     # sets without a metallic map
 ALONG_Z = {"crossbow", "bolt"}                                        # held models whose wood lies along Z
 
 # class -> (texture set or None, shader parameters)
@@ -30,6 +30,13 @@ MATS = {
     "ash": ("tex_ash", ASH),
     # the same with the grain along Z, for pieces that lie along Z (ALONG_Z)
     "ash_long": ("tex_ash_long", ASH),
+    # the club: a dark, knotty, dirty branch, the grain along it (Y); as matt as the ash. A copy of its own: mat_held_wood is shared (PER_ITEM in held_materials.py)
+    "club": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.98, 0.76, 1)", "specular": 0.1, "normal_scale": 1.0, "grime_amount": 0.4}),
+    # the buckler's boards, front and back: the same wood, drier
+    "boards": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.98, 0.78, 1)", "specular": 0.1, "normal_scale": 0.9, "grime_amount": 0.4, "tile_metres": 0.42}),
+    # the panes of a lantern that is out: sooty horn, no glow
+    "pane_dark": (None, {"tint": "Color(0.075, 0.060, 0.042, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.25, "roughness": 0.6, "roughness_min": 0.45,
+                         "grime_amount": 0.7, "rough_floor": 0.2}),
     # worn brown hide: creased, darkened by grease, paler where it is rubbed; matt
     "leather": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
                                 "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14}),
@@ -78,7 +85,7 @@ def remap_imports() -> None:
     import json
     import re
     root = Path(__file__).resolve().parents[2]
-    spec = importlib.util.spec_from_file_location("skin_materials", root / "tools" / "import" / "skin_materials.py")
+    spec = importlib.util.spec_from_file_location("held_materials", root / "tools" / "import" / "held_materials.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     held = root / "assets" / "forged" / "held"
@@ -89,7 +96,8 @@ def remap_imports() -> None:
         item = json.loads(jpath.read_text(encoding="utf-8"))
         if "sculpt" not in str(item.get("source", "")):
             continue
-        mapping = {s: "res://assets/forged/materials/held/%s.tres" % own[s] for s in item.get("materials", []) if s in own}
+        mine = {**own, **mod.PER_ITEM.get(jpath.stem, {})}
+        mapping = {s: "res://assets/forged/materials/held/%s.tres" % mine[s] for s in item.get("materials", []) if s in mine}
         if jpath.stem in ALONG_Z and "held_ash" in mapping:
             mapping["held_ash"] = mapping["held_ash"].replace("mat_held_ash", "mat_held_ash_long")
         imp = held / (jpath.stem + ".glb.import")

@@ -1,7 +1,7 @@
 extends CaptureRunner
 ## P3-X proof: what the hands hold and wear, through the player's own camera: every weapon, the lantern and the buckler, by day, at
 ## night without a light, at night with the lantern, and in a closed room by one candle. Same staging every run, so before and after compare.
-## `python tools/gd.py capture held_look --out <dir> --size=1920x1080 [--slots=0,1,..,7,buckler] [--conds=day,night,lantern,candle] [--mask=1] [--blood=1]`
+## `python tools/gd.py capture held_look --out <dir> --size=1920x1080 [--slots=0,1,..,7,buckler,buckler_front,lantern_down] [--conds=day,night,lantern,candle] [--mask=1] [--blood=1]`
 ## --mask=1 adds a `_mask` shot (arms magenta, ash green, leather blue, the rest black) for tools that measure brightness.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -62,12 +62,11 @@ func _build_scene() -> void:
 
 
 func _settle(ticks: int) -> void:
-	for i: int in range(4):
-		await get_tree().process_frame
-	for i: int in range(ticks):
+	for i: int in range(ticks):                      # one tick a physics frame: the lantern swings and rises in _process, in real time
 		_p.feed(PlayerCommand.new())
 		_p._physics_process(DT)
-	await get_tree().physics_frame
+		await get_tree().physics_frame
+	await get_tree().process_frame
 
 
 func _run_shots() -> void:
@@ -79,6 +78,12 @@ func _run_shots() -> void:
 			_room = _make_room(_p.global_position)
 		for slot: String in arg("slots", "0,1,2,3,4,5,6,7,buckler").split(",", false):
 			var shot: String = slot
+			if slot == "buckler_front":
+				await _front_shot(cond)
+				continue
+			if slot == "lantern_down":
+				await _down_shots(cond)
+				continue
 			await _take_lantern(cond == "lantern")
 			if slot == "buckler":
 				_p.combat.equip_slot(SWORD_SLOT)
@@ -91,12 +96,55 @@ func _run_shots() -> void:
 			if arg("blood", "") != "":
 				_bloody()
 			await _settle(30)
+			if _p.off_hand.held_light() != null:
+				print("[held_look] %s_%s: from the left hand to the lantern's bar %.3f m" % [cond, shot, _bar_gap()])
 			await save_shot("%s_%s" % [cond, shot])
 			if arg("mask", "") != "":
 				await _mask_shot("%s_%s_mask" % [cond, shot])
 		if _room != null:
 			_room.free()
 			_room = null
+
+
+## How far the left hand's bone is from the bar of the lantern it holds: the same few centimetres in every shot when the hand holds it.
+func _bar_gap() -> float:
+	var light: PlayerLantern = _p.off_hand.held_light()
+	var bar: Vector3 = light.global_transform * Vector3(0.0, light._pivot_y, 0.0)
+	return _p.combat.rig.arms.bone_world(&"l", "hand").distance_to(bar)
+
+
+## The face of the buckler, which the player who carries it never sees: the same model stood in the world.
+func _front_shot(cond: String) -> void:
+	_p.combat.rig.visible = false
+	_p.lantern.held = false
+	var shield: Node3D = Content.weapon(OffHand.SHIELD_PATH).model.instantiate() as Node3D
+	world_root.add_child(shield)
+	shield.global_transform = _p.camera.global_transform * Transform3D(Basis.from_euler(Vector3(0.15, PI - 0.45, 0.0)), Vector3(0.0, 0.0, -0.75))
+	await get_tree().physics_frame
+	await save_shot("%s_buckler_front" % cond)
+	shield.free()
+	_p.lantern.held = true
+	_p.combat.rig.visible = true
+
+
+## The lantern on the ground: set down unlit, set down burning, and that one put out where it lies.
+func _down_shots(cond: String) -> void:
+	for lit: bool in [false, true]:
+		await _take_lantern(lit)
+		_p.combat.equip_slot(1)
+		await _settle(60)
+		var light: DroppedLight = _p.off_hand.dropped[0]
+		_p.combat.rig.visible = false
+		var to: Vector3 = light.global_position + Vector3(0.0, 0.05, 0.0) - _p.camera.global_position
+		_p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+		await _settle(5)
+		await save_shot("%s_down_%s" % [cond, "lit" if lit else "unlit"])
+		if lit:
+			light.extinguish(DroppedLight.REASON_DROWNED)
+			await _settle(5)
+			await save_shot("%s_down_put_out" % cond)
+		_p.set_look(0.0, -0.05)
+		_p.combat.rig.visible = true
 
 
 ## The lantern back in the left hand (a two-handed weapon drops it), lit or not.
