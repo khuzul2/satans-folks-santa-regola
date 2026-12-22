@@ -114,3 +114,4 @@ VIS-16,"Far hills, small leftovers: the pale south road breaks into dashes on th
 VIS-17,"Shadow budget: shadow passes are over half of the heavy frames; the square draws 2.3 M triangles at 1440p against a budget of 2.0 M; measured in VIS-7",todo,studio-dev-render,,VIS-7,2026-12-22
 VIS-18,"Demon death: the clip Demon_Death ends with the lowest vertex 0.53 m under the floor (demon_b 0.48); after the mood trial",todo,,,VIS-11,2026-12-22
 VIS-19,"Second shade: the eyes are a few pixels wide and easy to miss at 6 m; slightly larger eyes or a wider hood opening (optional); one assert that no skin has specular 0",todo,,,VIS-4,2026-12-22
+VIS-20,"Long hair sticks out sideways when the head is bowed (en_thrall; check en_revived_c and en_elite_revived): the tips follow the shoulders (Head weight down to 0.36); also the small notch in the back hair of en_struck; after the look trial",todo,,,MOOD-11,2026-12-22
