@@ -47,6 +47,9 @@ func _run() -> void:
 	while not _main.is_ready_to_play:
 		await get_tree().process_frame
 	get_window().size = _size
+	# a window bigger than the screen is rescaled by the desktop: draw at the asked size whatever the window gets
+	get_window().content_scale_size = _size
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	Clock.hold(HOLD, true)
 	_env = WorldEnvironmentController.current()
 	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
