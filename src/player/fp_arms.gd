@@ -343,7 +343,7 @@ func advance(delta: float) -> void:
 
 ## P3-V: hand `s` a share `w` of the way from pose `from` to pose `to`, fingers and socket by the same weight (for a hand whose travel is driven by
 ## the action, not by the clock: the bow raised to the aim). Coming from another pose it first blends into `from` as usual.
-func mix_pose(s: StringName, from: StringName, to: StringName, w: float, mid_shift: Vector3 = Vector3.ZERO) -> void:
+func mix_pose(s: StringName, from: StringName, to: StringName, w: float, mid_radius: float = 0.0, mid_open: PackedFloat32Array = PackedFloat32Array()) -> void:
 	var a: ArmSide = sides[s]
 	if a.pose != from and a.pose != to or (w <= 0.0 and a.blend < 1.0):
 		set_pose(s, from)
@@ -356,9 +356,21 @@ func mix_pose(s: StringName, from: StringName, to: StringName, w: float, mid_shi
 	a.blend = 1.0
 	for i: int in range(FpPoseTable.JOINTS):
 		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], k)
+	if not mid_open.is_empty():          # half way, each finger eases a little open (or, negative, closer): clear of what turns inside the fist
+		var loose: FpPoseTable.PoseData = FpPoseTable.get_pose(&"relaxed", s)
+		for i: int in range(FpPoseTable.JOINTS):
+			a.deltas[i] = a.deltas[i].slerp(loose.deltas[i], mid_open[floori(i / 3.0)] * sin(PI * k))
 	var sf: Transform3D = _socket_of(a, from, first)
 	var st: Transform3D = _socket_of(a, to, last)
-	a.socket = Transform3D(Basis(sf.basis.get_rotation_quaternion().slerp(st.basis.get_rotation_quaternion(), k)), sf.origin.lerp(st.origin, k) + mid_shift * sin(PI * k))   # half way, a little off the straight blend: clear of the grip
+	# the hand goes round the grip, not across it: its place is blended as height, distance and angle about the handle, its turn by the shorter arc
+	var hf: Transform3D = sf.affine_inverse()
+	var ht: Transform3D = st.affine_inverse()
+	var turn: Basis = Basis(hf.basis.get_rotation_quaternion().slerp(ht.basis.get_rotation_quaternion(), k))
+	var rf: float = Vector2(hf.origin.x, hf.origin.z).length()
+	var rt: float = Vector2(ht.origin.x, ht.origin.z).length()
+	var angle: float = lerp_angle(atan2(hf.origin.z, hf.origin.x), atan2(ht.origin.z, ht.origin.x), k)
+	var radius: float = lerpf(rf, rt, k) + mid_radius * sin(PI * k)
+	a.socket = Transform3D(turn, Vector3(cos(angle) * radius, lerpf(hf.origin.y, ht.origin.y, k), sin(angle) * radius)).affine_inverse()
 
 
 func _blend_pose(a: ArmSide) -> void:

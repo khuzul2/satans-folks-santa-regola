@@ -1021,7 +1021,7 @@ func _aim_bow(base: Transform3D) -> void:
 	var k: float = clampf((draw_now - first.draw) / maxf(next.draw - first.draw, 0.001), 0.0, 1.0)
 	var w: float = clampf(bow_raised, 0.0, 1.0)
 	var bow_pole: Vector3 = carried.pole_camera.lerp(first.bow.pole_camera.lerp(next.bow.pole_camera, k), w)
-	arms.mix_pose(main, carried.pose, first.bow.pose, w, feel.bow_blend_shift)                # fingers, socket and bow move by one weight: the fingers stay on the grip
+	arms.mix_pose(main, carried.pose, first.bow.pose, w, feel.bow_blend_radius_m, feel.bow_blend_open)                # fingers, socket and bow move by one weight: the fingers stay on the grip
 	_aim(main, base, arms.sides[main].pose, global_transform.basis * bow_pole)
 	var rest: Transform3D = global_transform * PlayerRanged.transform_of(carried.idle_pose)      # the free hand does not follow the bow
 	var free_socket: Transform3D = arms.socket_for(other, carried.second.pose)
