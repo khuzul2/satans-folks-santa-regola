@@ -132,7 +132,9 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 				continue
 			var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.ring_step
 			var there: Vector2 = ground.sample(more.x, more.y)
-			if slice_distance(more) > 0.0 and slice_distance(more) <= t.ring_reach and _free_ground(more, t) and not is_nan(there.x):
+			if slice_distance(more) > 0.0 and slice_distance(more) <= t.ring_reach and _free_ground(more, t) \
+					and not is_nan(there.x) and there.y >= max_y \
+					and there.x <= t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(more.x, more.y):
 				_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
 	return cells
 

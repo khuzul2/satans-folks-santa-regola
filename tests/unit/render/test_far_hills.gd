@@ -59,6 +59,12 @@ func test_no_tree_in_the_village_on_the_road_or_above_the_tree_line() -> void:
 		if absf(hit.x - FarForest.SINK - xf.origin.y) > 0.01 or FarForest.slice_distance(Vector2(xf.origin.x, xf.origin.z)) > t.ring_reach:
 			off += 1
 	assert_eq(off, 0, "ring trees on the ring's surface")
+	var max_y: float = cos(deg_to_rad(t.max_slope_deg))
+	var steep: int = 0
+	for xf: Transform3D in ring:
+		if ground.sample(xf.origin.x, xf.origin.z).y < max_y - 0.001:
+			steep += 1
+	assert_eq(steep, 0, "no ring tree on a face steeper than max_slope_deg")
 
 
 func test_ridges_are_layered_only_in_clear_daylight() -> void:
