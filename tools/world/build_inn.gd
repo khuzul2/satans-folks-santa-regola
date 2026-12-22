@@ -691,9 +691,10 @@ func _lantern_pole() -> void:
 	_box(base + Vector3(-0.35, 4.0, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
 	# PM1-F2: a bigger lantern (0.5 x 0.74 m glass) so that it reads at 60 m on a dark road.
-	_box(lamp_c + Vector3(0.0, 0.0, 0.0), Vector3(0.05, 0.6, 0.05), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56), iron, 0.0, false)
-	_box(lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5), iron, 0.0, false)
+	# The lantern's own iron is a mesh of its own, which casts no shadow (VIS-10): its cap and floor would darken the road.
+	_special_box(&"LanternIron", iron, lamp_c, Vector3(0.05, 0.6, 0.05))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5))
 	_special_box(&"LanternGlass", _lantern_material(), lamp_c, Vector3(0.5, 0.74, 0.5))
 
 
@@ -742,7 +743,7 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
-	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 1.7, 11.0, Color(1.0, 0.55, 0.22))
+	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

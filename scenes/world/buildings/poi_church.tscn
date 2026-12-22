@@ -45,7 +45,7 @@ points = PackedVector3Array(-7.7, 14.309999, -3.09, -7.7, 14.309999, -2.91, -7.7
 
 [node name="poi_church" type="Node3D" unique_id=849170337]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1029956954]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1068063825]
 mesh = ExtResource("1_7rnj5")
 
 [node name="altar_light_68" type="OmniLight3D" parent="." unique_id=59627353 groups=["lamp"]]
@@ -95,55 +95,55 @@ omni_attenuation = 1.4
 [node name="porch_lamp_189" type="OmniLight3D" parent="." unique_id=1875950153 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 3.2, 2.5)
 light_color = Color(1, 0.68, 0.34, 1)
-light_energy = 4.0
+light_energy = 4.8
 omni_range = 16.0
 omni_attenuation = 1.4
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=22864549]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=1692031205]
 cast_shadow = 0
 mesh = ExtResource("4_e2tj8")
 
-[node name="Solid" type="StaticBody3D" parent="." unique_id=2059341682]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1043909992]
 collision_mask = 0
 
-[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=154718795]
+[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=1040623622]
 shape = ExtResource("5_grl3e")
 
-[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1416655536]
+[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1358971630]
 shape = SubResource("ConvexPolygonShape3D_7fv2x")
 
-[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=61084288]
+[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1043410674]
 shape = SubResource("ConvexPolygonShape3D_fj2e0")
 
-[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=407942786]
+[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=412400558]
 shape = SubResource("ConvexPolygonShape3D_pudni")
 
-[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=388910504]
+[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1453117363]
 shape = SubResource("ConvexPolygonShape3D_fepmh")
 
-[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=1821958471]
+[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=458822658]
 shape = SubResource("ConvexPolygonShape3D_hbwyl")
 
-[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=1478272396]
+[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=21084395]
 shape = SubResource("ConvexPolygonShape3D_yjuas")
 
-[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=1230156425]
+[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=1819686298]
 shape = SubResource("ConvexPolygonShape3D_jiqk5")
 
-[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=602877367]
+[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=709335404]
 shape = SubResource("ConvexPolygonShape3D_uc8xy")
 
-[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=1249690227]
+[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=1455830483]
 shape = SubResource("ConvexPolygonShape3D_kghcw")
 
-[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=582165923]
+[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=1124464383]
 shape = SubResource("ConvexPolygonShape3D_l2g37")
 
-[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=617974905]
+[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=427832283]
 shape = SubResource("ConvexPolygonShape3D_b88mv")
 
-[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=80661354]
+[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=1355099342]
 shape = SubResource("ConvexPolygonShape3D_curvd")
 
-[node name="NightLights" type="Node" parent="." unique_id=923282809]
+[node name="NightLights" type="Node" parent="." unique_id=1469202663]
 script = ExtResource("6_e2j8b")

@@ -248,6 +248,7 @@ func test_houses_vary() -> void:
 
 const SQUARE_ROWS: Array[String] = ["poi_square_row_1", "poi_square_row_2", "poi_square_row_3", "poi_square_row_4", "poi_square_row_5"]
 const ROADS_PATH: String = "res://content_src/world/roads.json"
+const SMITHY_FRONT_Z: float = -1.0          # the gable wall of the smithy, in the frame of its place
 
 
 func test_the_tower_carries_its_own_light_high_up() -> void:
@@ -310,6 +311,28 @@ func test_the_tower_lantern_hangs_on_the_stone_under_the_eaves() -> void:
 	# The bracket is about 1 m deep: the tower front must be right behind it.
 	var hit: Dictionary = _ray(lamp.global_position, church.to_global(at + Vector3(0.0, 0.0, -1.3)))
 	assert_false(hit.is_empty(), "a wall within the bracket's reach behind the lantern")
+
+
+## The open front of the smithy is lit from outside by a lantern hung from an arm of its front left post (VIS-10): with real lamp
+## shadows the gable's edge and the trees round it get no light from a lamp under the roof. It hangs from the arm, it does not float.
+func test_the_smithy_lantern_hangs_outside_on_its_front_post() -> void:
+	await _setup_world()
+	var smith: Node3D = _loader.place(&"poi_smith")
+	var night: NightLights = smith.find_children("*", "NightLights", true, false)[0] as NightLights
+	night.apply(1.0)
+	var lamps: Array[Node] = smith.find_children("forge_fill*", "OmniLight3D", true, false)
+	assert_eq(lamps.size(), 1, "one forge_fill")
+	if lamps.size() != 1:
+		return
+	var lamp: OmniLight3D = lamps[0] as OmniLight3D
+	var at: Vector3 = smith.to_local(lamp.global_position)
+	assert_true(lamp.is_in_group(GroupNames.LAMP), "forge_fill is a lamp")
+	assert_true(lamp.visible and lamp.light_energy >= 2.5, "energy %.1f at night" % lamp.light_energy)
+	assert_true(lamp.omni_range >= 12.0, "range %.1f" % lamp.omni_range)
+	assert_true(at.z > SMITHY_FRONT_Z + 1.2 and at.x < -2.0, "outside the gable, on the left (%.1f, %.1f)" % [at.x, at.z])
+	assert_true(at.y > 2.0 and at.y < 3.0, "under the beam (%.1f m)" % at.y)
+	var hit: Dictionary = _ray(lamp.global_position, lamp.global_position + Vector3(0.0, 0.6, 0.0))
+	assert_false(hit.is_empty(), "the arm right above the lantern")
 
 
 func test_one_script_puts_every_building_light_on_the_clock() -> void:
