@@ -16,4 +16,6 @@ tags = 4
 move_ids = Array[StringName]([&"mv_pitchfork_light_1", &"mv_pitchfork_light_2", &"mv_pitchfork_light_3", &"mv_pitchfork_heavy"])
 model = ExtResource("1_y38g7")
 idle_pose = PackedFloat32Array(0.276, -0.342, -0.11, -52, 14, 22.3)
+hit_wrist = Vector3(-0.1056, -0.00748, 0.04021)
+hit_idle = PackedFloat32Array(0.15, -0.32, -0.3, -88, 24, -4)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0)

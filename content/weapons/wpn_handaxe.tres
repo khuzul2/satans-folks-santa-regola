@@ -13,4 +13,6 @@ armour_pierce = 0.1
 move_ids = Array[StringName]([&"mv_handaxe_light_1", &"mv_handaxe_light_2", &"mv_handaxe_light_3", &"mv_handaxe_heavy"])
 model = ExtResource("1_53oq6")
 idle_pose = PackedFloat32Array(0.35542, -0.3268, -0.1709, -11.25461, 50.06826, -18.35256)
+hit_wrist = Vector3(-0.09011, -0.07837, 0.06835)
+hit_idle = PackedFloat32Array(0.25, -0.3, -0.4, -38, 0, 12)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0)

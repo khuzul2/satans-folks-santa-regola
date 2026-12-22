@@ -66,6 +66,9 @@ var _fodder_hits: int = 0            # fodder (8.8) struck by this swing: 2 to a
 var _single_hits: int = 0            # everything else keeps single-target blows
 var _ambush: AmbushTuning
 var _blend_from: Transform3D = Transform3D.IDENTITY
+var _hit_blend_from: Transform3D = Transform3D.IDENTITY     # P3-V: the same for the hit path ...
+var _hit_last: Transform3D = Transform3D.IDENTITY           # ... and where the hit path was last tick
+var _hit_reader: MovePose = null                            # the hit path of the move in progress
 var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
@@ -163,6 +166,11 @@ func idle_pose(w: WeaponDef) -> Transform3D:
 	return tf
 
 
+## P3-V: where the hit path rests (WeaponDef.hit_idle), the guard the reach was balanced on.
+func hit_idle_pose(w: WeaponDef) -> Transform3D:
+	return PlayerRanged.transform_of(w.hit_idle) if w.hit_idle.size() == 6 else idle_pose(w)
+
+
 ## The first point of the first light move, reflected to the right hand: where the swings start from (the pivot of the directed moves).
 func move_start_pose(w: WeaponDef) -> Transform3D:
 	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
@@ -183,12 +191,12 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 func strike_reach(move_index: int = 0) -> float:
 	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
 		return 0.0
-	var mp: MovePose = MovePose.new(move_of(weapon, clampi(move_index, 0, weapon.move_ids.size() - 1)))
+	var mp: MovePose = MovePose.of_hit(move_of(weapon, clampi(move_index, 0, weapon.move_ids.size() - 1)))
 	var top: float = rig.sweep.centre.y + rig.sweep.box.size.y * 0.5
 	var best: float = 0.0
 	for i: int in range(REACH_SAMPLES + 1):
 		var u: float = lerpf(mp.active_start(), mp.active_end(), float(i) / float(REACH_SAMPLES))
-		var tip: Vector3 = rig.fit_pose(mp.sample(u)) * Vector3(0.0, top, 0.0)
+		var tip: Vector3 = rig.fit_hit(mp.sample(u)) * Vector3(0.0, top, 0.0)
 		best = maxf(best, Vector2(tip.x, tip.z).length())
 	return best
 
@@ -232,6 +240,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
+	_hit_reader = MovePose.of_hit(move)
 	chain_index = index if index < 3 else chain_index
 	_move_idx = index
 	dir = direction_of(move_axis)
@@ -243,10 +252,11 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_fodder_hits = 0
 	_single_hits = 0
 	_blend_from = from_pose
+	_hit_blend_from = _hit_last
 	_blend_t = 0.0
 	phase = Phase.WINDUP
 	player.spend_stamina(move.stamina)
-	_prev_frame = rig.weapon_frame() if rig != null else Transform3D.IDENTITY
+	_prev_frame = rig.hit_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
 	_push_cue(CombatCues.swing(weapon, move.kind == Enums.MoveKind.HEAVY))
 	Audio.combat_ping()
@@ -258,9 +268,11 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	move = move_of(weapon, 3)
 	_move_idx = 3
 	pose = MovePose.new(move)
+	_hit_reader = MovePose.of_hit(move)
 	dir = direction_of(move_axis)
 	t_move = 0.0
 	_blend_from = from_pose
+	_hit_blend_from = _hit_last
 	_blend_t = 0.0
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
@@ -394,6 +406,7 @@ func _finish(natural: bool) -> void:
 	_since_end = 0.0
 	if not natural:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
 		_blend_t = 0.0
 	move = null
 	pose = null
@@ -437,6 +450,7 @@ func end_scripted_pose() -> void:
 	scripted_pose_on = false
 	if rig != null:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
 		_blend_t = 0.0
 		_blend_len = feel.return_idle_s
 
@@ -451,26 +465,68 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	var target: Transform3D
 	rig.move_pole = Vector3.ZERO
 	rig.move_pole_off = Vector3.ZERO
+	rig.move_shoulder = Vector3.ZERO
+	rig.drawn_keys = false
+	var hit: Transform3D                          # P3-V: the hit path's pose; the drawn one (`target`) may be another
+	var own_hit: bool = false
 	if ranged != null and ranged.drives_pose():
 		target = ranged.pose(delta)
 	elif phase == Phase.NONE or pose == null:
 		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
+		hit = target if _weapon_guards() else hit_idle_pose(weapon)
+		own_hit = true
 		if _blend_t < 1.0:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
 	else:
 		_blend_t = minf(_blend_t + delta / maxf(_bump_len if _bump_len > 0.0 else feel.blend_s, 0.01), 1.0)
 		if _blend_t >= 1.0:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
+		var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+		var turned_track: bool = false
+		if track == null and dir != Dir.FORWARD:
+			track = SwingTrack.find(move.id, "forward")
+			turned_track = track != null                  # no keys of its own for this direction: the forward keys, turned like the path
+		var u_hit: float = u
+		if track != null and track.reverse_hit_path and u > pose.active_start() and u < pose.active_end():
+			u_hit = pose.active_start() + pose.active_end() - u
 		target = _level_attack(_directed(pose.sample(u)))
+		hit = _level_attack(_directed(_hit_reader.sample(u_hit)))
+		own_hit = true
 		rig.move_pole = pose.pole_at(u)
 		rig.move_pole_off = pose.pole_at(u, true)
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
+		if track != null:
+			var key: SwingTrack.Sample = track.sample(u)
+			var drawn: Transform3D = _level_attack(_directed(key.frame) if turned_track else key.frame)
+			if _blend_t < 1.0:
+				drawn = _blend_from.interpolate_with(drawn, smoothstep(0.0, 1.0, _blend_t))
+			target = drawn
+			rig.move_pole = key.pole
+			rig.move_shoulder = key.shoulder_offset
+			rig.drawn_keys = true
+	if not own_hit:
+		hit = target
+	_hit_last = hit
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
-	rig.wall_pull_on = phase != Phase.ACTIVE
-	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor())
+	rig.hit_pull_on = phase != Phase.ACTIVE
+	rig.wall_pull_on = rig.hit_pull_on or rig.drawn_keys        # P3-V: a swing drawn on its own track is not the path that meets the wall: it is kept out of it itself
+	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
+
+
+func _direction_index() -> int:
+	match dir:
+		Dir.RIGHT:
+			return 1
+		Dir.LEFT:
+			return 2
+		Dir.BACK:
+			return 3
+	return 0
 
 
 ## A blow is authored for a level view. With the view tipped down (a belly or a low target) the same path would drive into the floor and fall short
@@ -508,7 +564,11 @@ func _directed(tf: Transform3D) -> Transform3D:
 # --- sweeping and hits -----------------------------------------------------------------------------------------
 
 func _sweep() -> void:
-	var now: Transform3D = rig.weapon_frame()
+	var now: Transform3D = rig.hit_frame()
+	if _first_active_tick and rig.drawn_keys:
+		var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+		if track != null and track.reverse_hit_path:
+			_prev_frame = now          # a reversed hit path starts at the far end of its window, not where the wind-up left it
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
 	var contacts: Array[WeaponSweep.Contact] = rig.sweep.cast(space, _prev_frame, now, exclude, Layers.HURTBOX, _first_active_tick)
@@ -615,11 +675,15 @@ func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	rig.recoil(feel.wall_recoil * weight)
 	var contact_pose: Transform3D = rig.final_pose
 	contact_pose.origin -= direction * feel.wall_back_m
+	# P3-V: out is toward the eye: the hit path's box can be past a near face, and its normal would then push the drawn weapon further in
+	if sc.normal.dot(player.camera.global_position - sc.point) < 0.0:
+		sc.normal = -sc.normal
 	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m)
-	contact_pose.origin += sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
+	contact_pose.origin += rig.global_transform.basis.inverse() * sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
 	rig.push_out(sc.normal * depth)                                                               # ...and this very tick: the weapon is not drawn inside it
-	rig.wall_pull = maxf(rig.wall_pull, feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
+	rig.pull_on_hit(feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
 	_blend_from = contact_pose
+	_hit_blend_from = _hit_last
 	_blend_t = 0.0
 	_bump_len = feel.wall_bounce_s
 	phase = Phase.RECOVER
@@ -802,6 +866,7 @@ func set_guard(on: bool) -> void:
 	guarding = on
 	if rig != null and rig.has_weapon() and phase == Phase.NONE:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
 		_blend_t = 0.0
 		_blend_len = feel.guard_raise_s if on else feel.return_idle_s
 

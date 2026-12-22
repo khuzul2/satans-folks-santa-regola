@@ -81,9 +81,15 @@ var bow_draw: float = 0.0                   # P3-V: the share of the draw the st
 var string_w: float = 0.0                   # P3-V: how far the bow's free hand has gone to the string (PlayerRanged): 0 free, 1 on it
 var _offset_cam: Vector3 = Vector3.ZERO      # P3-V: the shoulder offset of the aim being made
 var _grip_action: GripSpec                  # P3-V: the second hand's string or crank grip, when the weapon's carried arm is authored
+var move_shoulder: Vector3 = Vector3.ZERO    # P3-V: the shoulder offset of the weapon hand in an authored swing (camera space)
+var hit_pull_on: bool = true                 # P3-V: the hit path is drawn back from walls outside the live part of a blow, as it always was
+var _hit_pull: float = 0.0
+var _hit_forward_m: float = 100.0
+var drawn_keys: bool = false                 # P3-V: the weapon is drawn on an authored swing track, not on the hit path
+var _layer: Transform3D = Transform3D.IDENTITY       # this tick's sway and bob
+var _hit_local: Transform3D = Transform3D.IDENTITY   # P3-V: this tick's frame of the HIT path (rig space)
 var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
 var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
-var _after_blow_s: float = 0.0   # P3-V: how much longer the wall pull comes in gently after a strike
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
 ## P2-G: the engine interpolates the weapon (a node) between two physics ticks, but a bone pose set in the tick is not interpolated: at a
 ## render frame between two ticks the weapon would be up to a tick of swing ahead of the hand (the hand opened off the haft of the axe and the
@@ -430,14 +436,22 @@ func recoil(strength: float) -> void:
 
 
 ## Applies `move_pose` (camera space) this tick. `look`: the view turn of the frame. `local_vel`: velocity in the body frame.
-func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector3, grounded: bool) -> void:
+## `hit_pose`: the hit path's pose when it is not the drawn one (P3-V).
+func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector3, grounded: bool, hit_pose: Variant = null) -> void:
 	if weapon == null:
 		return
 	pose = move_pose
 	_draw_t = minf(_draw_t + delta / maxf(feel.draw_s, 0.01), 1.0)
 	var ground_speed: float = Vector2(local_vel.x, local_vel.z).length()
 	final_pose = _compose(move_pose, ground_speed)
+	var written: Transform3D = move_pose
+	if hit_pose != null:
+		written = hit_pose
 	_apply(delta, look, local_vel, ground_speed, grounded)
+	var swept: Transform3D = _layer * _compose(written, ground_speed)
+	if delta > 0.0:
+		swept = _pull_hit(swept, delta)
+	_hit_local = fit_hit(swept)
 
 
 func _compose(move_pose: Transform3D, _ground_speed: float) -> Transform3D:
@@ -452,6 +466,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	var layer: Transform3D = Transform3D.IDENTITY
 	if layers_on:
 		layer = sway.tick(delta, look, local_vel, ground_speed, grounded, walk)
+	_layer = layer
 	var tf: Transform3D = layer * final_pose
 	if delta > 0.0:
 		tf = _pull_from_wall(tf, delta)
@@ -562,64 +577,95 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 	var want: float = 0.0
 	wall_pull_depth_m = 0.0
 	if wall_pull_on and sweep != null and is_inside_tree():
-		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var eye: Vector3 = global_position
-		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
-		var world_tf: Transform3D = global_transform * tf
-		var worst: float = 0.0
-		var nearest: float = 100.0
-		var probes: Array[Vector3] = [Vector3.ZERO, Vector3(0.0, top * 0.5, 0.0), Vector3(0.0, top, 0.0)]
+		var probes: Array[Vector3] = _wall_probes()
 		if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
 			var half_z: float = sweep.box.size.z * 0.5
+			var top: float = sweep.centre.y + sweep.box.size.y * 0.5
 			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
 			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
-		for probe: Vector3 in probes:
-			var point: Vector3 = world_tf * probe
-			var span: Vector3 = point - eye
-			var length: float = span.length()
-			if length < 0.05:
-				continue
-			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * feel.wall_pull_margin_m, Layers.WORLD | Layers.DOOR)
-			var found: Dictionary = space.intersect_ray(q)
-			if not found.is_empty():
-				var hit_at: Vector3 = found["position"]
-				worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
-				nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
-		wall_pull_depth_m = worst
-		if nearest < 99.0:
-			wall_forward_m = nearest
-		want = clampf(worst / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
+		var found: Vector2 = _wall_depth(tf, probes)
+		wall_pull_depth_m = found.x
+		if found.y < 99.0:
+			wall_forward_m = found.y
+		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
 	var rate: float = feel.wall_pull_in_rate if want > wall_pull else feel.wall_pull_out_rate
-	if not wall_pull_on:
-		_after_blow_s = feel.wall_pull_after_blow_s
-	elif _after_blow_s > 0.0:
-		_after_blow_s -= delta
-		if carried != null and want > wall_pull:
-			rate = feel.wall_pull_after_blow_rate
 	wall_pull = move_toward(wall_pull, want, rate * delta)
 	if wall_pull <= 0.0001:
 		_slide_model(0.0)
 		return tf
+	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
+	return _pulled(tf, wall_pull, wall_forward_m)
+
+
+## P3-V: the same for the HIT path, which has its own: from its own three points on the shaft, and left to run out while the blow is live.
+func _pull_hit(tf: Transform3D, delta: float) -> Transform3D:
+	var want: float = 0.0
+	if hit_pull_on and sweep != null and is_inside_tree():
+		var found: Vector2 = _wall_depth(tf, _wall_probes())
+		if found.y < 99.0:
+			_hit_forward_m = found.y
+		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
+	_hit_pull = move_toward(_hit_pull, want, (feel.wall_pull_in_rate if want > _hit_pull else feel.wall_pull_out_rate) * delta)
+	return tf if _hit_pull <= 0.0001 else _pulled(tf, _hit_pull, _hit_forward_m)
+
+
+func _wall_probes() -> Array[Vector3]:
+	var top: float = sweep.centre.y + sweep.box.size.y * 0.5 if sweep != null else 0.0
+	return [Vector3.ZERO, Vector3(0.0, top * 0.5, 0.0), Vector3(0.0, top, 0.0)] as Array[Vector3]
+
+
+## (how deep behind a wall the points `probes` of the weapon at `tf` would be, how far ahead of the eye the nearest such wall is; 100 when there is none)
+func _wall_depth(tf: Transform3D, probes: Array[Vector3]) -> Vector2:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var eye: Vector3 = global_position
+	var world_tf: Transform3D = global_transform * tf
+	var worst: float = 0.0
+	var nearest: float = 100.0
+	for probe: Vector3 in probes:
+		var point: Vector3 = world_tf * probe
+		var span: Vector3 = point - eye
+		var length: float = span.length()
+		if length < 0.05:
+			continue
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * feel.wall_pull_margin_m, Layers.WORLD | Layers.DOOR)
+		var found: Dictionary = space.intersect_ray(q)
+		if not found.is_empty():
+			var hit_at: Vector3 = found["position"]
+			worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
+			nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
+	return Vector2(worst, nearest)
+
+
+func _long_weapon() -> bool:
+	return sweep != null and sweep.centre.y + sweep.box.size.y * 0.5 > feel.wall_pull_long_len_m
+
+
+## `tf` drawn back from a wall by the share `pull`.
+func _pulled(tf: Transform3D, pull: float, forward_m: float) -> Transform3D:
 	var out: Transform3D = tf
-	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 if sweep != null else 0.0
-	if reach_m > feel.wall_pull_long_len_m:
+	if _long_weapon():
 		# P2-J: a long shaft is not tipped up (it left the view, tines and all): it is slid back through the hands, so that less of it is in
 		# front of them, and laid across toward the left and forward
+		var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5
 		var shaft: Vector3 = out.basis.y.normalized()
 		var slide: float = feel.wall_pull_long_slide_m
-		var forward: float = clampf((wall_forward_m - feel.wall_pull_long_clear_m + out.origin.z + feel.wall_pull_max_m * wall_pull) / maxf(reach_m - slide, 0.1), 0.0, -feel.wall_pull_long_dir.z)
+		var forward: float = clampf((forward_m - feel.wall_pull_long_clear_m + out.origin.z + feel.wall_pull_max_m * pull) / maxf(reach_m - slide, 0.1), 0.0, -feel.wall_pull_long_dir.z)
 		var lateral: Vector3 = Vector3(feel.wall_pull_long_dir.x, feel.wall_pull_long_dir.y, 0.0).normalized()
 		var want_dir: Vector3 = lateral * sqrt(maxf(1.0 - forward * forward, 0.0)) + Vector3(0.0, 0.0, -forward)
 		var across: Quaternion = Quaternion(shaft, want_dir)
 		var target: Quaternion = across * Quaternion(out.basis.orthonormalized())
-		out.basis = Basis(Quaternion(out.basis.orthonormalized()).slerp(target, wall_pull))
-		out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull
-		_slide_model(feel.wall_pull_long_slide_m * wall_pull)
+		out.basis = Basis(Quaternion(out.basis.orthonormalized()).slerp(target, pull))
+		out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * pull
 		return out
-	_slide_model(0.0)
-	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * wall_pull) * out.basis   # the tip comes up
-	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull                           # and the grip comes back
+	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * pull) * out.basis   # the tip comes up
+	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * pull                           # and the grip comes back
 	return out
+
+
+## The arms are thrown off a wall by a blow: both paths are drawn back at once.
+func pull_on_hit(share: float) -> void:
+	wall_pull = maxf(wall_pull, share)
+	_hit_pull = maxf(_hit_pull, share)
 
 
 ## The model slid `distance` back along the shaft through the hands (toward the tip: the hands hold it nearer the tines).
@@ -653,8 +699,27 @@ func fit_pose(tf: Transform3D) -> Transform3D:
 		wrist = g.origin + g.basis * wrist
 	if two and carried == null:
 		off_local = off_grip_local()
-	return fit_grip(tf, _shoulder_cam(main), (ar.upper_len + ar.lower_len) * k,
-			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, not (carried != null and weapon.id == &"wpn_bow"))
+	return fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, not drawn_keys and not (carried != null and weapon.id == &"wpn_bow"))
+
+
+## P3-V: the frame the HIT path is swept with: clamped to what the arm reaches, as the drawn weapon always was, but by the weapon's own hit_wrist, so that
+## the drawn hand's pose does not move the reach. A weapon without one is clamped as drawn.
+func fit_hit(tf: Transform3D) -> Transform3D:
+	if weapon == null or weapon.hit_wrist == Vector3.ZERO:
+		return fit_pose(tf)
+	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
+	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
+	var k: float = feel.arms_scale * feel.reach_margin * 0.985
+	var two: bool = weapon.hands >= 2 and grip_off != null
+	var off_local: Vector3 = off_grip_local() if two else Vector3.ZERO
+	return fit_grip(tf, _shoulder_cam(DEFAULT_HAND), (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_local, two, weapon.hit_wrist)
+
+
+## This tick's weapon frame on the hit path (world).
+func hit_frame() -> Transform3D:
+	return global_transform * _hit_local
 
 
 ## The hand that carries the weapon: the right, unless its authored carried arm says otherwise (the bow is in the left).
@@ -750,6 +815,7 @@ func _aim_carried(base: Transform3D) -> void:
 	if weapon.id == &"wpn_bow":
 		_aim_bow(base)
 		return
+	_offset_cam = move_shoulder
 	_aim_authored(main, base, _grip_main.pose)
 	if carried.second == null:
 		_aim_off_hand()

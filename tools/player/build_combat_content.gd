@@ -189,6 +189,16 @@ func _ready() -> void:
 
 
 
+## P3-V: the wrist offset each melee weapon's hit path is clamped with (FpRig.fit_hit): the values the reach, the hit windows and the knife's aim were balanced on
+## before the authored arms moved the drawn hand (measured in the running game).
+const HIT_WRIST: Dictionary[String, Vector3] = {
+	"knife": Vector3(-0.08850, -0.01837, 0.07043),
+	"pitchfork": Vector3(-0.10560, -0.00748, 0.04021),
+	"club": Vector3(-0.09457, -0.01837, 0.04162),
+	"handaxe": Vector3(-0.09011, -0.07837, 0.06835),
+	"sword": Vector3(-0.09143, -0.01837, 0.05517),
+}
+
 
 ## The style of `key`; with a carried arm authored for the weapon (fp_arms_carried.json) every swing starts and ends in that pose ("carried_idle").
 ## The waypoints between keep their paths: "rig_idle" / "keep_idle" stay as the pose they were authored from.
@@ -368,41 +378,25 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 		[1.0, ends],
 	]
 	# P3-V: the strike keeps its shape: the tangents at cock, mid and end are those of the path as it was authored (before the carried pose)
-	var authored: Array[Vector3] = []
-	for point: Array in wp:
-		authored.append(pos_of(point[1]))
+	var authored: Array = wp
 	if style.has("carried_idle"):
-		authored[0] = pos_of(idle)
-		authored[6] = pos_of(idle)
+		authored = wp.duplicate()
+		authored[0] = [0.0, idle]
+		authored[1] = [w * 0.5 / total, anticipation]
+		authored[6] = [1.0, idle]
 		wp[1] = [wp[1][0], _mix(ends, cock, 0.5)]          # the first blend goes straight from the carried pose to the cock
-	var curve: Curve3D = Curve3D.new()
-	curve.bake_interval = 0.01
+	var drawn: Array = _bake(wp, authored)
+	var curve: Curve3D = drawn[0]
+	var timing: Curve = drawn[1]
+	var rots: Array[Quaternion] = drawn[2]
 	var n: int = wp.size()
-	for k: int in range(n):
-		var here: Vector3 = pos_of(wp[k][1])
-		var strike: bool = k >= 2 and k <= 4
-		var before: Vector3 = authored[maxi(k - 1, 0)] if strike else pos_of(wp[maxi(k - 1, 0)][1])
-		var after: Vector3 = authored[mini(k + 1, n - 1)] if strike else pos_of(wp[mini(k + 1, n - 1)][1])
-		var tangent: Vector3 = (after - before) / 6.0
-		curve.add_point(here, -tangent, tangent)
-	var length: float = curve.get_baked_length()
-	var timing: Curve = Curve.new()
-	timing.bake_resolution = 200
-	var rots: Array[Quaternion] = []
-	var prev_s: float = 0.0
-	for k: int in range(n):
-		var u: float = _f(wp[k][0])
-		var s: float = 0.0
-		if k == n - 1:
-			s = 1.0
-		elif k > 0:
-			s = maxf(curve.get_closest_offset(pos_of(wp[k][1])) / length, prev_s)    # a waypoint is never earlier along the path than the one before
-		prev_s = s
-		timing.add_point(Vector2(u, s), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
-		rots.append(quat_of(wp[k][1]))
 	var mv: MoveDef = MoveDef.new()
 	if style.has("carried_idle"):
 		mv.direction_pivot = pos_of(idle)          # the directed variants keep turning about the point they were authored round
+		var swept: Array = _bake(authored, authored)          # the HIT path: the authored waypoints, from and to the guard the game was balanced on
+		mv.hit_path = swept[0]
+		mv.hit_timing = swept[1]
+		mv.hit_rotation = swept[2]
 	var home: Vector3 = style["carried_pole"] if style.has("carried_pole") else Vector3.ZERO
 	for at: int in [6, 9]:
 		if cock.size() < at + 3 and mid.size() < at + 3 and end.size() < at + 3:
@@ -442,6 +436,36 @@ func author(key: String, style: Dictionary, i: int, push: float = 0.0) -> MoveDe
 	return mv
 
 
+## [Curve3D, timing Curve, rotations] of the waypoints [u, [x, y, z, pitch, yaw, roll]]; the tangents of the strike's points (2..4) are taken from `shape`.
+func _bake(wp: Array, shape: Array) -> Array:
+	var curve: Curve3D = Curve3D.new()
+	curve.bake_interval = 0.01
+	var n: int = wp.size()
+	for k: int in range(n):
+		var here: Vector3 = pos_of(wp[k][1])
+		var from: Array = shape if k >= 2 and k <= 4 else wp
+		var before: Vector3 = pos_of(from[maxi(k - 1, 0)][1])
+		var after: Vector3 = pos_of(from[mini(k + 1, n - 1)][1])
+		var tangent: Vector3 = (after - before) / 6.0
+		curve.add_point(here, -tangent, tangent)
+	var length: float = curve.get_baked_length()
+	var timing: Curve = Curve.new()
+	timing.bake_resolution = 200
+	var rots: Array[Quaternion] = []
+	var prev_s: float = 0.0
+	for k: int in range(n):
+		var u: float = _f(wp[k][0])
+		var s: float = 0.0
+		if k == n - 1:
+			s = 1.0
+		elif k > 0:
+			s = maxf(curve.get_closest_offset(pos_of(wp[k][1])) / length, prev_s)    # a waypoint is never earlier along the path than the one before
+		prev_s = s
+		timing.add_point(Vector2(u, s), 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
+		rots.append(quat_of(wp[k][1]))
+	return [curve, timing, rots]
+
+
 ## P3-T: the bow, the crossbow and the throwing knife are written by build_ranged_content.gd (stale: later tuned by hand in the .tres); their grips are set here
 ## on the files as they are.
 func _write_ranged_grips() -> void:
@@ -476,7 +500,12 @@ func _write_weapon(key: String, style: Dictionary, move_ids: Array[StringName]) 
 	if style.has("carried_idle"):
 		var held: Array = style["carried_idle"]
 		w.idle_pose = PackedFloat32Array([_f(held[0]), _f(held[1]), _f(held[2]), _f(held[3]), _f(held[4]), _f(held[5])])
+	if style.has("carried_idle") and style.has("rig_idle"):
+		var guard: Array = style["rig_idle"]
+		w.hit_idle = PackedFloat32Array([_f(guard[0]), _f(guard[1]), _f(guard[2]), _f(guard[3]), _f(guard[4]), _f(guard[5])])
 	w.grip = grip_of(key)
+	if HIT_WRIST.has(key):
+		w.hit_wrist = HIT_WRIST[key]
 	var err: Error = ResourceSaver.save(w, WEAPONS_DIR + "%s.tres" % w.id)
 	print("[BUILD] weapon %s -> %s" % [w.id, error_string(err)])
 

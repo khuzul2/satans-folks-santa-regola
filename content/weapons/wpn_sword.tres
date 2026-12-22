@@ -16,4 +16,6 @@ model = ExtResource("1_3x46k")
 tier = 3
 parry_bonus_s = 0.04
 idle_pose = PackedFloat32Array(0.35849, -0.27884, -0.18524, -21.40176, -6.55488, -1.06173)
+hit_wrist = Vector3(-0.09143, -0.01837, 0.05517)
+hit_idle = PackedFloat32Array(0.24, -0.3, -0.42, -28, 0, 16)
 grip = PackedFloat32Array(10, 0, 0, 0, 0, 0)
