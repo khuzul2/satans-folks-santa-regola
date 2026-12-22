@@ -29,7 +29,9 @@ fp_arms_swings.json (metres, degrees, quaternions x, y, z, w; camera space as Go
     pole_camera_off    pitchfork only, in every key and as a track column: where the elbow of the second (left) hand points. That hand is on the shaft by its carried socket, its shoulder
               gets no offset
     measures  worst values over the track: wrist, reach, skin stretch, skin inside the weapon, distance on the screen to the hit path at contact; `played`: the wrist of the baked track
-              every 1/240 s as FpWrist.measure (src/player/fp_wrist.gd) has it; tip_fastest_*, arc_bow: the motion rules of tools/validate/motion_lint.gd on the drawn tip
+              every 1/240 s as FpWrist.measure (src/player/fp_wrist.gd) has it; tip_fastest_*, arc_bow: the motion rules of tools/validate/motion_lint.gd on the drawn tip;
+              `off_body_when_struck`: picture heights between the striking part and the man's trunk on the frame that strikes him (STRUCK_S; the hit-stop holds that frame) and the two
+              after it; `jump_any_phase`: change of speed from one 60 Hz frame to the next; `free_arm_gap_mm`: weapon to the idle left arm (capsules, skin not measured)
 A few drawn cuts cross the screen against the hit path (SIDE, `against`); both are at the same place at contact.
 """
 from __future__ import annotations
@@ -58,6 +60,13 @@ FAR = {"sword": 1.45, "club": 1.2, "handaxe": 1.1, "knife": 1.05, "pitchfork": 2
 SHOULDER_MAX = 0.12
 PEAK_SLACK_S, ARC_BOW_MIN = 1.0 / 60.0, 0.15                                              # content/moves/motion_rules.tres (sample_hz, arc_bow_min), as tools/validate/motion_lint.gd uses them
 PLAY_ROOM_DEG = 0.5                                                                       # the game's sway and breath move the arm a little more than the track says
+JUMP_HAND_MPS, JUMP_TIP_MPS, JUMP_TURN_DPS = 4.7, 11.0, 1500.0                             # motion_rules.tres pop_hand_mps, pop_tip_mps, pop_hand_dps: change from one 60 Hz frame to the next
+# The free left arm of a one-handed weapon as the game holds it (camera space): shoulder, elbow, wrist, first, second and last joint of the middle finger, tip of the thumb; at rest, and
+# where it has dropped to FREE_DROP_S after a blow begins. FREE_BONES: from, to, radius.
+FREE_REST = ((-0.265, -0.200, 0.030), (-0.364, -0.430, -0.159), (-0.396, -0.135, -0.227), (-0.360, -0.047, -0.278), (-0.348, -0.052, -0.323), (-0.342, -0.087, -0.340), (-0.337, -0.118, -0.315))
+FREE_DOWN = ((-0.265, -0.200, 0.030), (-0.388, -0.448, -0.119), (-0.446, -0.155, -0.177), (-0.410, -0.067, -0.228), (-0.398, -0.072, -0.273), (-0.392, -0.107, -0.290), (-0.387, -0.138, -0.265))
+FREE_DROP_S = 0.2
+FREE_BONES = ((0, 1, 0.065), (1, 2, 0.050), (2, 3, 0.045), (3, 4, 0.030), (4, 5, 0.025), (2, 6, 0.030))
 STRAIGHT = ("sword_light_3", "sword_heavy", "knife_light_1", "knife_heavy", "pitchfork_light_1", "pitchfork_light_2", "pitchfork_light_3", "pitchfork_heavy")     # moves with the tag `thrust`
 STEP_S = 1.0 / 120.0
 
@@ -84,6 +93,33 @@ HIT = {
     "handaxe_light_3": {"time": (0.13, 0.09, 0.44), "tip": ((-0.099, 0.533, -0.015), (-0.099, 0.552, -0.352), (-0.109, 0.462, -0.708), (-0.118, 0.268, -1.029), (-0.112, 0.070, -1.181), (-0.106, -0.157, -1.241), (-0.100, -0.389, -1.241))},
     "handaxe_heavy": {"time": (0.3, 0.12, 0.6), "tip": ((0.646, 0.292, -0.456), (0.428, 0.392, -0.787), (0.125, 0.387, -1.150), (-0.183, 0.266, -1.495), (-0.335, 0.132, -1.644), (-0.478, -0.045, -1.698), (-0.600, -0.239, -1.664))},
 }
+
+# When the hit path strikes a man who stands dead ahead (tools/validate/contact_check.gd), seconds into the move; the ways that miss him there are left out. The hit path decides it, so it
+# stands as long as content/moves does. The hit-stop holds the weapon on that very frame, so that is where the drawn weapon must be over his body: BODY, the trunk as the player sees it (picture shares x, y from the
+# left top), and STRIKES, the part of the weapon that counts, from .. to as shares of its length.
+STRUCK_S = {
+    "sword_light_1": {"forward": 0.1000, "right": 0.1000, "left": 0.1000, "back": 0.1000},
+    "sword_light_2": {"forward": 0.0800, "right": 0.0800, "left": 0.0800, "back": 0.0800},
+    "sword_light_3": {"forward": 0.0900, "right": 0.0900, "left": 0.0900, "back": 0.0900},
+    "sword_heavy": {"forward": 0.2200, "right": 0.2200, "left": 0.2200, "back": 0.2200},
+    "club_light_1": {"forward": 0.2267, "left": 0.2600, "back": 0.1767},
+    "club_light_2": {"forward": 0.2267, "left": 0.2100, "back": 0.2767},
+    "club_light_3": {"forward": 0.2167, "left": 0.2500, "back": 0.2833},
+    "club_heavy": {"forward": 0.3667, "right": 0.4667, "left": 0.4167, "back": 0.4500},
+    "handaxe_light_1": {"forward": 0.1533, "left": 0.1200, "back": 0.2033},
+    "handaxe_light_2": {"forward": 0.1200, "back": 0.1200},
+    "handaxe_light_3": {"forward": 0.1467, "right": 0.2133},
+    "handaxe_heavy": {"forward": 0.3500, "left": 0.3833, "back": 0.3000},
+    "knife_light_2": {"back": 0.0400},
+    "knife_light_3": {"back": 0.0400},
+    "knife_heavy": {"forward": 0.2167, "right": 0.2667, "left": 0.2333, "back": 0.2333},
+    "pitchfork_light_1": {"forward": 0.1100, "right": 0.1100, "left": 0.1100, "back": 0.1100},
+    "pitchfork_light_2": {"forward": 0.1100, "right": 0.1100, "left": 0.1100, "back": 0.1100},
+    "pitchfork_light_3": {"forward": 0.1300, "right": 0.1300, "left": 0.1300, "back": 0.1300},
+    "pitchfork_heavy": {"forward": 0.3000, "right": 0.3000, "left": 0.3000, "back": 0.3000},
+}
+BODY = ((0.45, 0.06), (0.55, 0.54))
+STRIKES = {"sword": (0.35, 1.0), "club": (0.55, 1.0), "handaxe": (0.75, 1.0), "knife": (0.45, 1.0), "pitchfork": (0.93, 1.0)}
 
 # What is posed, per key: the fist (camera space, metres) and the direction of the blade, hilt to tip. `lean`: the shoulder's offset; `dir`: how the blade crosses the screen at contact
 # (x right, y up) where it is not the hit path's own direction; `thrust`: the point leads.
@@ -146,6 +182,7 @@ MOVES = {
 ARM_SHARE_MAX = 0.16                                                                      # share of the picture the whole arm may ever cover
 LOWEST_CONTACT = 0.74                                                                     # share of the picture's height from the top: the drawn head at contact is no lower
 WATCHED = (("sword_light_1", "right"), ("sword_light_1", "left"))                          # sword lights held to the same rules for the picture as all the other blows
+ELBOW_DOWN = (("knife_light_2", "right"), ("knife_light_3", "right"))                       # low cuts where the elbow would come up and lay the arm flat across the corner: elbow under the hand, fist in the picture
 SLAMS = ("sword_heavy", "club_light_3", "club_heavy", "handaxe_light_3", "handaxe_heavy")                                    # blows that should come down whatever way the move is turned
 
 
@@ -227,6 +264,7 @@ class Rig:
     def __init__(self, hand: P.Hand, grip: C.Grip, tip: float):
         a = C.Arm(hand)
         self.hand, self.grip, self.arm, self.tip = hand, grip, a, tip
+        self.along, self.girth = np.linspace(-0.05, 1.0, 12) * tip, np.zeros(12)          # points along the weapon and how thick it is there (thick() fills it)
         self.bit, self.two = None, None                                                  # the side of the axe's edge; the other arm of a two-handed weapon (seen in a mirror)
         self.S0 = a.to_cam(a.o["upperarm"], C.SHOULDER_MID)
         self.lu, self.ll = a.lu * C.SCALE, a.ll * C.SCALE
@@ -246,6 +284,9 @@ class Rig:
         ring = v[t < t.min() + 0.035]
         self.ring = (ring[:: max(len(ring) // 24, 1)] - a.o["upperarm"]) @ self.fu * C.SCALE
         print("sleeve end", len(ring), "vertices, from", round(float(t.min()) * C.SCALE, 3), "m past the shoulder joint, radius", round(float(np.linalg.norm(self.ring[:, 1:], axis=1).max()), 3))
+
+    def thick(self, V: np.ndarray) -> None:
+        self.girth = np.array([np.hypot(*V[np.abs(V[:, 1] - y) < 0.55 * (self.along[1] - self.along[0])][:, [0, 2]].T).max(initial=0.0) for y in self.along])
 
     def fist_of(self, o: np.ndarray, B: np.ndarray) -> np.ndarray:
         return o + B @ self.fist
@@ -305,6 +346,38 @@ class Rig:
                 "mid": C.SHOULDER_MID, "track": r}
 
 
+def free_gap(p: np.ndarray, rad: np.ndarray, t: np.ndarray) -> np.ndarray:
+    """Metres between points p (..., t, n, 3) with radius rad (n) and the free left arm at the moments t: (..., t, n), the nearest bone."""
+    k = np.clip(t / FREE_DROP_S, 0.0, 1.0)[:, None, None]
+    J, best = (1.0 - k) * np.array(FREE_REST) + k * np.array(FREE_DOWN), None
+    for a, b, r in FREE_BONES:
+        A, d = J[:, a, None], (J[:, b] - J[:, a])[:, None]
+        s = np.clip(((p - A) * d).sum(-1) / (d * d).sum(-1), 0.0, 1.0)
+        gap = np.sqrt(((p - A - s[..., None] * d) ** 2).sum(-1) + 1e-12) - r - rad
+        best = gap if best is None else np.minimum(best, gap)
+    return best
+
+
+def off_body(tip: np.ndarray, o: np.ndarray, weapon: str, inside: float = 0.0) -> np.ndarray:
+    """How far the striking part of the weapon (grip frame origin o, tip) is from the trunk on the screen, in picture heights; 0: over it, by the
+    share `inside` of the picture."""
+    lo, hi = np.array(BODY[0]) + inside, np.array(BODY[1]) - inside
+    a, b = STRIKES[weapon]
+    s = screen(o[..., None, :] + (tip - o)[..., None, :] * np.linspace(a, b, 9)[:, None])
+    d = np.maximum(np.maximum(lo - s, s - hi), 0.0) * [C.ASPECT, 1.0]
+    return np.sqrt((d ** 2).sum(-1) + 1e-12).min(-1)
+
+
+def game_clock(w: float, a: float, total: float) -> np.ndarray:
+    """The moments the game draws a move at (PlayerCombat): 60 a second, but it stops at the end of the wind-up and of the window. The sums are the game's own: where they fall a
+    hair short of an end, that pose is drawn twice."""
+    clock = [0.0, 0.0]
+    for end in (w, w + a, total):
+        while clock[-1] < end:
+            clock.append(min(clock[-1] + 1.0 / 60.0, end))
+    return np.array([*clock, total])
+
+
 # ---- one move ----------------------------------------------------------------------------------------------------------------------------------------------
 
 class Move:
@@ -315,8 +388,12 @@ class Move:
         self.total = w + a + r
         self.window = (w, w + a)
         self.tk = np.array([0.0, 0.62 * w, w, w + 0.5 * a, w + a, w + a + (0.28 if r < 0.3 else 0.2) * r, self.total])
-        if at is not None:                                                                # other moments for the wind-up (share of the wind-up) and the follow-through (share of the recovery)
+        self.struck = STRUCK_S.get(name, {}).get(direction)
+        if at is not None:                                                                # other moments for the wind-up (share of the wind-up), the follow-through (share of the recovery) and the contact (share of the window)
             self.tk[1], self.tk[5] = at[0] * w, w + a + at[1] * r
+            self.tk[3] = w + (at[2] if len(at) > 2 else 0.5) * a
+        if self.struck is not None:
+            self.Mb = spline(self.tk, self.struck + np.array([-0.3, 0.0, 1.0]) / 60.0)
         self.t = np.linspace(0.0, self.total, int(round(self.total / STEP_S)) + 1)
         self.M = spline(self.tk, self.t)
         self.M60 = spline(self.tk, np.arange(0.0, self.total + 1e-9, 1.0 / 60.0))
@@ -325,6 +402,8 @@ class Move:
         mid = 0.5 * (fine[1:] + fine[:-1])
         self.blow = (mid >= w - 0.5 * PEAK_SLACK_S) & (mid <= w + a + 0.5 * PEAK_SLACK_S)
         self.i_win = (int(round(w / fine[1])), int(round((w + a) / fine[1])))
+        half = np.arange(-1.5, self.total * 60.0 + 2.0) / 60.0
+        self.Mj = [spline(self.tk, np.clip(x, 0.0, self.total)) for x in (game_clock(w, a, self.total), half, half + 0.25 / 60.0, half + 0.5 / 60.0)]
         self.in_window = (self.t >= w - 1e-6) & (self.t <= w + a + 1e-6)
         # the solver looks at every step of the window, and in a long move at every third one of the rest
         n = np.arange(len(self.t))
@@ -338,6 +417,8 @@ class Move:
         self.mark = s[3]                                                                  # where the hit path is on the screen at contact ...
         self.shown = not name.startswith("sword_light") or (name, direction) in WATCHED   # (the sword's lights pass quickly; the rest is watched)
         self.target = np.array([s[3][0], min(s[3][1], LOWEST_CONTACT)]) if self.shown else s[3]     # ... and where the drawn one passes: never under the picture's edge
+        if self.struck is not None and (spec.get("thrust") or abs(self.tk[3] - w - 0.5 * a) > 1e-6):      # struck at another moment than the middle of the window, or where he is not: over him then
+            self.target = np.clip(self.target, np.array(BODY[0]) + [0.01, 0.06], np.array(BODY[1]) - [0.01, 0.02])
         self.hit_dir = self.screen_dir(s[4] - s[2])
         self.dir = uv(np.array(spec["dir"], float)) if "dir" in spec else self.hit_dir * (-1.0 if against else 1.0)
         # how fast it crosses the screen there (heights per second): as the hit path does, as far as an arm can
@@ -536,6 +617,9 @@ class Move:
         s = screen(tip)
         res.append(flat((s[..., 1, :] - self.target) * [C.ASPECT, 1.0]) * 60.0)
         res.append(flat(np.maximum(tip[..., 1, 2:3] + FAR[self.weapon], 0)) * 2.5)
+        if self.struck is not None:                                                       # over the man when he is struck
+            bo, bB, _bp, _bs = self.unpack(X, self.Mb)
+            res.append(flat(off_body(bo + bB[..., 1] * rig.tip, bo, self.weapon, 0.01)) * [25.0, 60.0, 25.0])
         if not self.spec.get("thrust"):
             res.append(flat((s[..., 2, :] - s[..., 0, :]) * [C.ASPECT, -1.0] / 0.004 / self.speed - self.dir) * 3.0)
             # and it goes on through: over the whole window the tip keeps to that line, before and after
@@ -591,6 +675,20 @@ class Move:
             res.append(flat(np.maximum(nrm(a) - lim, 0)) * wt)
             res.append(flat(a) * wt * 0.05)
         res.append(flat(np.diff(X[..., 7:10], axis=-2)) * 0.25)
+        # nor at any other phase of the frames, nor where the game's clock stops; and the hand does not whirl
+        for M in self.Mj:
+            oj, Bj, pj, sj = self.unpack(X, M)
+            rj = rig.solve(oj, Bj, pj, sj)
+            for k, lim, wt in (("tip", 9.5, 0.4), ("W", 4.0, 1.6)):
+                res.append(flat(np.maximum(nrm(np.diff(rj[k], 2, axis=-2)) * 60.0 - lim, 0)) * wt)
+            turn = np.sqrt((np.diff(Bj, 2, axis=-3) ** 2).sum((-1, -2)) / 2.0 + 1e-12) * 60.0
+            res.append(flat(np.maximum(turn - 0.8 * math.radians(JUMP_TURN_DPS), 0)) * 0.2)
+        if (self.name, self.direction) in ELBOW_DOWN:
+            res.append(flat(np.maximum(r["E"][..., 1] - r["W"][..., 1] + 0.06, 0)) * 20.0)
+            res.append(flat(np.maximum(screen(rig.fist_of(o, B))[..., self.win_s, 1] - 0.90, 0)) * 25.0)
+        if rig.two is None:                                                               # and the weapon keeps off the free left arm
+            p = o[..., None, :] + B[..., None, :, 1] * rig.along[:, None]
+            res.append(flat(np.maximum(0.015 - free_gap(p, rig.girth, self.ts), 0)) * 60.0)
         # near what was asked for
         kB = quat_mat(X[..., 1:6, 3:7])
         wt = np.array([0.8, 1.0, 0.6, 0.7, 0.5])[:, None]
@@ -663,7 +761,7 @@ class Move:
                                   "arm_in_the_middle": rnd(v2[:, 1:].max(), 3), "jump_mps": rnd(nrm(np.diff(q6["W"], 2, axis=0)).max() * 60.0)}
         return {"flexion": [rnd(r["flex"].min()), rnd(r["flex"].max())], "deviation": [rnd(r["dev"].min()), rnd(r["dev"].max())], "twist": rnd(tw.max()), "skin_roll": rnd(np.abs(r["roll"]).max()),
                 "reach_share": rnd(r["dist"].max() / L, 3), "shoulder_m": rnd(nrm(self.sh).max(), 3),
-                "contact_off_height_share": rnd(np.hypot((s[1, 0] - self.mark[0]) * C.ASPECT, s[1, 1] - self.mark[1]), 3), "shown": self.shown, "slam": self.name in SLAMS or self.name.endswith("heavy"), "contact_raised": rnd(self.mark[1] - self.target[1], 3),
+                "contact_off_height_share": rnd(np.hypot((s[1, 0] - self.mark[0]) * C.ASPECT, s[1, 1] - self.mark[1]), 3), "shown": self.shown, "slam": self.name in SLAMS or self.name.endswith("heavy"), "contact_moved": rnd(np.hypot(*((self.mark - self.target) * [C.ASPECT, 1.0])), 3),
                 "contact_half_y": rnd(screen(co[1] + cB[1, :, 1] * self.rig.tip * 0.5)[1], 3), "hidden_share_of_recovery": rnd(1 - self.seen()[self.t >= self.tk[4]].mean(), 3),
                 "nearest_tip_after": rnd(nrm(r["tip"][self.t >= self.tk[4]] - [0.0, 0.0, C.CAM_BACK_M]).min() / self.far, 2), "contact_tip_z": rnd(tip[1, 2], 3),
                 "contact_dir_off_deg": rnd(math.degrees(math.acos(max(-1, min(1, v @ self.hit_dir * (-1 if self.against else 1)))))),
@@ -762,9 +860,13 @@ def revise(name: str, direction: str, e: dict, carried: dict, rig: Rig, flat: np
     probe = Move(name, direction, base, carried, rig, flat, stored=e)
     rev, way = against(e, probe.hit_dir, rig.tip)
     spec = {k: v for k, v in base.items() if k in ("thrust", "drive")} | {"dir": tuple(way)}
-    for at in ((0.62, None), (0.5, None), (0.75, None), (0.4, None), (0.62, 0.4), (0.5, 0.4), (0.75, 0.4)):
-        r = HIT[name]["time"][2]
-        mv = Move(name, direction, spec, carried, rig, flat, rev, stored=e, at=(at[0], at[1] or (0.28 if r < 0.3 else 0.2)))
+    w0, a0, r = HIT[name]["time"]
+    ats = [(0.62, None, 0.5), (0.5, None, 0.5), (0.75, None, 0.5), (0.4, None, 0.5), (0.62, 0.4, 0.5)]
+    if probe.struck is not None:                                                          # the contact key on the frame that strikes the man
+        c = float(np.clip((probe.struck - w0) / a0, 0.2, 0.8))
+        ats += [(0.62, None, c), (0.5, None, c), (0.75, None, c), (0.4, None, c), (0.62, 0.4, c)] if abs(c - 0.5) > 0.08 else []
+    for at in ats:
+        mv = Move(name, direction, spec, carried, rig, flat, rev, stored=e, at=(at[0], at[1] or (0.28 if r < 0.3 else 0.2), at[2]))
         mv.settle(60)
         if "drive" in spec:
             mv.strict = True
@@ -845,6 +947,41 @@ class Stored:
         return out
 
 
+def jumps(mv: Stored, e: dict) -> dict:
+    """The largest change of speed of hand and tip, and of the hand's turning, between two 60 Hz frames wherever the frames fall; and the hand's on the game's own clock."""
+    out = {"hand_mps": 0.0, "tip_mps": 0.0, "turn_dps": 0.0, "hand_clock_mps": 0.0}
+    even = [np.clip(np.arange(-3, int(mv.total * 60) + 4) / 60.0 + ph, 0.0, mv.total) for ph in np.arange(8) / 480.0]
+    for n, ts in enumerate([*even, game_clock(e["windup_s"], e["active_s"], mv.total)]):
+        rows = [mv.at(float(x)) for x in ts]
+        o, q, pole, sh = (np.array([x[k] for x in rows]) for k in ("origin", "rotation", "pole_camera", "shoulder_offset"))
+        B = quat_mat(q)
+        r = mv.rig.solve(o, B, uv(pole), sh)
+        hand = float((nrm(np.diff(r["W"], 2, axis=0)) * 60.0).max())
+        if n == len(even):
+            out["hand_clock_mps"] = round(hand, 2)
+            break
+        D = B[1:] @ np.swapaxes(B[:-1], -1, -2)
+        v = np.stack([D[:, 2, 1] - D[:, 1, 2], D[:, 0, 2] - D[:, 2, 0], D[:, 1, 0] - D[:, 0, 1]], 1)
+        s = np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
+        turn = v / s * np.degrees(np.arctan2(s, np.trace(D, axis1=1, axis2=2)[:, None] - 1.0)) * 60.0
+        for k, x in (("hand_mps", hand), ("tip_mps", (nrm(np.diff(r["tip"], 2, axis=0)) * 60.0).max()), ("turn_dps", np.linalg.norm(np.diff(turn, axis=0), axis=1).max())):
+            out[k] = max(out[k], round(float(x), 1))
+    return out
+
+
+def struck(mv: Stored) -> dict:
+    """How far from the man's trunk the striking part is on the screen when the hit path strikes him, and one and two frames later."""
+    t = STRUCK_S.get(mv.name, {}).get(mv.direction)
+    if t is None:
+        return {}
+    out = []
+    for k in range(3):
+        q = mv.at(t + k / 60.0)
+        B = quat_mat(q["rotation"] / np.linalg.norm(q["rotation"]))
+        out.append(round(float(off_body(q["origin"] + B[:, 1] * mv.rig.tip, q["origin"], mv.name.split("_")[0])), 3))
+    return {"off_body_when_struck": out}
+
+
 def replay(name: str, direction: str, e: dict, rig: Rig) -> dict:
     """The baked track as the game plays it, every 1/240 s: the wrist as FpWrist.measure has it (hand axis against forearm axis from the bind pose, twist from thumb-up, no moment left out),
     and the motion rules of tools/validate/motion_lint.gd for the drawn tip."""
@@ -865,7 +1002,8 @@ def replay(name: str, direction: str, e: dict, rig: Rig) -> dict:
     k = int(v.argmax())
     return {"played": out, "tip_fastest_s": round(float(at[k]), 4), "tip_fastest_mps": round(float(v[k]), 1),
             "tip_fastest_late_s": round(float(max(w - PEAK_SLACK_S - at[k], at[k] - w - a - PEAK_SLACK_S, 0.0)), 4), "arc_bow": round(float(Move.bow(tip[int(round(w / dt)):int(round((w + a) / dt)) + 1])), 3),
-            "straight": name in STRAIGHT}
+            "straight": name in STRAIGHT, **struck(mv), "jump_any_phase": jumps(mv, e), **({"free_arm_gap_mm": round(1000.0 * float(free_gap(o[:, None] + B[:, None, :, 1] * rig.along[:, None], rig.girth, np.linspace(0, mv.total, n + 1)).min()), 1)}
+                                                                           if rig.two is None else {})}
 
 
 def against(e: dict, hit_dir: np.ndarray, tip: float) -> tuple[bool, np.ndarray]:
@@ -901,11 +1039,18 @@ def problems(m: dict) -> list[str]:
         out += [f"{hand} {k} {v}" for k, v in w.items() if v > L[k] - PLAY_ROOM_DEG]
     if m.get("tip_fastest_late_s", 0.0) > 0.0:
         out.append("tip fastest outside the window")
+    j = m.get("jump_any_phase", {})
+    out += [n for n, k, lim in (("hand jump at some phase", "hand_mps", JUMP_HAND_MPS), ("tip jump at some phase", "tip_mps", JUMP_TIP_MPS), ("hand whirls", "turn_dps", JUMP_TURN_DPS),
+                                ("hand jump on the game's clock", "hand_clock_mps", JUMP_HAND_MPS)) if j.get(k, 0.0) > lim]
+    if m.get("off_body_when_struck", [0.0])[0] > 0.004:
+        out.append("not over the body when it strikes")
+    if m.get("free_arm_gap_mm", 1.0) <= 0.0:
+        out.append("weapon in the free arm")
     if not m.get("straight", True) and m["arc_bow"] < ARC_BOW_MIN:
         out.append("flat arc")
     for bad, text in ((m["flexion"][1] > L["flexion"], "flexion"), (-m["flexion"][0] > L["extension"], "extension"), (m["deviation"][1] > L["radial"], "radial"), (-m["deviation"][0] > L["ulnar"], "ulnar"),
                       (m["twist"] > L["twist"], "twist"), (m["reach_share"] > C.REACH_MARGIN, "reach"), (m["shoulder_m"] > SHOULDER_MAX + 0.003, "shoulder"),
-                      (m["contact_off_height_share"] > m["contact_raised"] + 0.05, "contact place"), (m["contact_half_y"] > 1.0 and m["shown"], "contact under the picture"),
+                      (m["contact_off_height_share"] > m.get("contact_moved", m.get("contact_raised", 0.0)) + 0.05, "contact place"), (m["contact_half_y"] > 1.0 and m["shown"], "contact under the picture"),
                       (m["hidden_share_of_recovery"] > 0.25 and m["slam"], "weapon gone after the blow"), (m["nearest_tip_after"] < 0.75 and m["shown"], "weapon in the eye"),
                       (m.get("sleeve_alone", 0.0) > 0.004 and m["shown"], "sleeve without a hand"), (m["sleeve_end_in_view"] > 0.0, "sleeve end in view"), (m["arm_in_the_middle"] > 0.05, "arm in the middle"),
                       (m["jump_mps"]["tip"] > 11.0, "tip jump"), (m["jump_mps"]["hand"] > 4.7, "hand jump"), (m.get("skin_vertices_inside", 0) > 0, "skin inside the weapon"),
@@ -1026,6 +1171,7 @@ def main() -> None:
         v = w.V[w.V[:, 1] > min(0.35, 0.5 * TIP[key])] @ np.cross([0.0, 1.0, 0.0], flat)
         if key == "handaxe":
             rig.bit = np.cross([0.0, 1.0, 0.0], flat) * (1.0 if v.max() > -v.min() else -1.0)
+        rig.thick(w.V)
         if "second" in table[wid]:
             gr2, fingers2 = carried_grip(table[wid]["second"])
             rig.two = Rig(hands["l"], gr2, TIP[key])
