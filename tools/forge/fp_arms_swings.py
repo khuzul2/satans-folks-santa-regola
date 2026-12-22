@@ -6,7 +6,9 @@ right arm can really make, that passes over the same place on the screen at the 
 Run (repeatable, no random numbers):
   blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- [--weapon wpn_sword,wpn_club] [--move sword_heavy] [--dir forward,right] [--strips DIR] [--parts DIR]
   blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- --merge DIR
---strips writes pictures per move (8 moments through the game camera, the same 8 from the right side); --parts writes one file per move and direction, so several processes can share the
+  blender --background --factory-startup --python tools/forge/fp_arms_swings.py -- --recheck [--write]
+--recheck solves nothing: it plays every stored track again on the skin as the forge makes it now, with the exact tests, and says what changed (--write puts the new skin measures into
+the file; the motion stays). For a change of the arm's weights. --strips writes pictures per move (8 moments through the game camera, the same 8 from the right side); --parts writes one file per move and direction, so several processes can share the
 work; --merge puts the parts into assets/forged/fp_arms/fp_arms_swings.json (the others in it stay), and only when every one passes every check.
 
 Method: seven keys per move (KEYS). A key is the weapon's grip frame, the direction of the elbow and an offset of the shoulder. MOVES says where the fist is and where the blade
@@ -748,6 +750,27 @@ def skin_check(mv: Move, w: C.Weapon, fingers: dict) -> dict:
     return worst
 
 
+class Stored:
+    """An entry of fp_arms_swings.json in the place of a solved Move, for skin_check and strip."""
+
+    def __init__(self, name: str, direction: str, e: dict, rig: Rig) -> None:
+        self.name, self.direction, self.rig, self.track = name, direction, rig, {k: np.array(v) for k, v in e["track"].items()}
+        self.total = e["windup_s"] + e["active_s"] + e["recover_s"]
+        self.tk = np.array([k["u"] for k in e["keys"]]) * self.total
+
+    def at(self, t: float) -> dict:
+        u = self.track["u"]
+        x = min(max(t / self.total, 0.0), 1.0)
+        k = int(np.clip(np.searchsorted(u, x, side="right") - 1, 0, len(u) - 2))
+        s = float(np.clip((x - u[k]) / (u[k + 1] - u[k]), 0.0, 1.0))
+        out = {}
+        for n, v in self.track.items():
+            if n != "u":
+                b = v[k + 1] * (-1.0 if n == "rotation" and v[k] @ v[k + 1] < 0.0 else 1.0)
+                out[n] = (1.0 - s) * v[k] + s * b
+        return out
+
+
 def to_json(mv: Move, m: dict) -> dict:
     def row(v, n=5):
         return [round(float(x), n) for x in v]
@@ -804,6 +827,9 @@ def carried_grip(entry: dict) -> tuple[C.Grip, dict]:
 def other_frame(mv: Move, t: float, exact: bool = True, whole: bool = True) -> dict:
     """The other arm of a two-handed weapon, as frame() gives the first: worked out in the mirror, `cam` given back out of it."""
     rig, m = mv.rig.two, C.MIRROR
+    if isinstance(mv, Stored):
+        q = mv.at(t)
+        return posed_arm(rig, q["origin"] * m, quat_mat(q["rotation"]) * m[:, None] * m, uv(q["pole_camera_off"]) * m, np.zeros(3), rig.weapon, rig.fingers, exact, whole, m)
     M = spline(mv.tk, np.array([t]))
     o, B, _p, _s = (v[0] for v in mv.unpack(mv.X, M))
     return posed_arm(rig, o * m, B * m[:, None] * m, uv(M[0] @ mv.X[:, 13:16]) * m, np.zeros(3), rig.weapon, rig.fingers, exact, whole, m)
@@ -812,6 +838,9 @@ def other_frame(mv: Move, t: float, exact: bool = True, whole: bool = True) -> d
 def frame(mv: Move, w: C.Weapon, fingers: dict, t: float, exact: bool = True, whole: bool = True) -> dict:
     """The moment t of the move as a posed skin (the layout fp_arms_carried.put_scene draws) with the exact tests. Skin that hangs on the hand alone never moves against the weapon: it
     is tested only with `whole`."""
+    if isinstance(mv, Stored):
+        q = mv.at(t)
+        return posed_arm(mv.rig, q["origin"], quat_mat(q["rotation"]), uv(q["pole_camera"]), q["shoulder_offset"], w, fingers, exact, whole, np.ones(3))
     return posed_arm(mv.rig, *(v[0] for v in mv.unpack(mv.X, spline(mv.tk, np.array([t])))), w, fingers, exact, whole, np.ones(3))
 
 
@@ -859,7 +888,8 @@ def main() -> None:
 
     if "--merge" in argv:
         return merge(Path(opt("--merge")))
-    weapons = opt("--weapon", "wpn_sword,wpn_club").split(",")
+    again = json.loads(OUT_JSON.read_text(encoding="utf8")) if "--recheck" in argv else None
+    weapons = opt("--weapon", "wpn_sword,wpn_club" if again is None else "wpn_sword,wpn_club,wpn_handaxe,wpn_knife,wpn_pitchfork").split(",")
     only = opt("--move")
     dirs = opt("--dir", ",".join(DIRS)).split(",")
     table = json.loads(C.OUT_JSON.read_text(encoding="utf8"))["weapons"]
@@ -892,6 +922,14 @@ def main() -> None:
         print("RIG", wid, "arm", round(rig.lu, 4), round(rig.ll, 4), "shoulder", np.round(rig.S0, 3), "sleeve ring", len(rig.ring), "fingers in the weapon frame", np.round(rig.hx, 2), "blade top", round(float(w.V[:, 1].max()), 3), "flat", flat)
         for name in [n for n in MOVES if n.startswith(key + "_") and (only is None or n in only.split(","))]:
             for d in dirs:
+                if again is not None:
+                    e = again["moves"]["mv_" + name][d]
+                    was, mv = e["measures"], Stored(name, d, e, rig)
+                    e["measures"] = m = was | skin_check(mv, w, fingers)
+                    bad = problems(m)
+                    print("AGAIN", name, d, "PASS" if not bad else "FAIL " + ", ".join(bad), {k: (was[k], m[k]) for k in m if m[k] != was.get(k)}, flush=True)
+                    failed += [f"{name} {d}: {b}" for b in bad]
+                    continue
                 mv, m = author(name, d, table[wid], rig, flat, w, fingers)
                 bad = problems(m)
                 print("MOVE", name, d, "reversed" if mv.reverse else "along", "cost", round(mv.cost, 2), json.dumps(m).replace('"', ""))
@@ -905,6 +943,8 @@ def main() -> None:
                     strip(mv, w, fingers, obj, out)
     if failed:
         print("FAILED", failed)
+    elif again is not None and "--write" in argv:
+        save(again.pop("moves"), again)
 
 
 def merge(parts: Path) -> None:
@@ -916,6 +956,10 @@ def merge(parts: Path) -> None:
         assert not problems(j["entry"]["measures"]), (f.name, problems(j["entry"]["measures"]))
         head = j["head"]
         moves.setdefault(j["move"], {})[j["direction"]] = j["entry"]
+    save(moves, head)
+
+
+def save(moves: dict, head: dict) -> None:
     names = [k for k in ("mv_" + n for n in MOVES) if k in moves]
     body = ",\n".join(f' "{k}": {{\n' + ",\n".join(f'  "{d}": ' + json.dumps(moves[k][d], separators=(",", ":")) for d in DIRS if d in moves[k]) + "\n }" for k in names)
     OUT_JSON.write_text(json.dumps(head)[:-1] + ',\n"moves": {\n' + body + "\n}}\n", encoding="utf8", newline="\n")

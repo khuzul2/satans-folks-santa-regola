@@ -291,6 +291,39 @@ def smooth_left_thenar(wts: list[dict[str, float]], nb: list[set[int]]) -> None:
     fc.log(f"smoothed the left thenar: {len(core)} vertices and {THENAR_RINGS} rings ({len(region)}) x {THENAR_PASSES}")
 
 
+ELBOW_STEEP = 28.0                # share of weight per metre of rest length (the glb's metres) above which an elbow edge is too steep
+ELBOW_RINGS = 1
+ELBOW_KEEP = 0.5
+
+
+def smooth_steep_elbow(wts: list[dict[str, float]], faces: list, co: np.ndarray) -> None:
+    """P3-X2: at the inside of each elbow two edges of 4 to 5 mm carry a jump of 0.15 from the upper arm to the forearm: a bent, rolled arm drew them to 3.5 times
+    their length. Those vertices and one ring round them take half of their neighbours' weights, the near neighbours counting most (1 / distance squared)."""
+    nb: list[set[int]] = [set() for _ in wts]
+    for f in faces:                                                # with the diagonals of the triangles the game draws
+        for j in range(1, len(f) - 1):
+            for a, b in ((f[0], f[j]), (f[j], f[j + 1]), (f[j + 1], f[0])):
+                nb[a].add(b)
+                nb[b].add(a)
+    for p in ("L_", "R_"):
+        up, low = p + "arm", p + "elbow"
+        both = [w.get(up, 0.0) > 0.03 and w.get(low, 0.0) > 0.03 for w in wts]
+        region = {v for v in range(len(wts)) if both[v] for u in nb[v]
+                  if both[u] and abs(wts[u].get(up, 0.0) - wts[v].get(up, 0.0)) > ELBOW_STEEP * float(np.linalg.norm(co[u] - co[v]))}
+        core = len(region)
+        for _ in range(ELBOW_RINGS):
+            region |= {u for v in region for u in nb[v]}
+        cur = [dict(w) for w in wts]
+        for v in sorted(region):
+            near = sorted(nb[v])
+            pull = np.array([1.0 / max(float(np.linalg.norm(co[u] - co[v])), 1e-4) ** 2 for u in near])
+            pull /= pull.sum()
+            groups = sorted({g for u in (v, *near) for g in cur[u]})
+            new = {g: ELBOW_KEEP * cur[v].get(g, 0.0) + (1.0 - ELBOW_KEEP) * sum(float(k) * cur[u].get(g, 0.0) for k, u in zip(pull, near)) for g in groups}
+            wts[v] = {g: x for g, x in new.items() if x > 1e-4}
+        fc.log(f"smoothed the {p[0]} elbow: {core} steep vertices, {len(region)} with their ring")
+
+
 def make_mesh(src: dict, co: np.ndarray, arm: bpy.types.Object) -> bpy.types.Object:
     me = bpy.data.meshes.new("FPArms")
     me.from_pydata([tuple(c) for c in co], [], src["faces"])
@@ -308,7 +341,9 @@ def make_mesh(src: dict, co: np.ndarray, arm: bpy.types.Object) -> bpy.types.Obj
     bpy.context.scene.collection.objects.link(obj)
     groups: dict[str, bpy.types.VertexGroup] = {}
     dropped = 0
-    for vi, w in enumerate(smooth_finger_weights(src)):
+    weights = smooth_finger_weights(src)
+    smooth_steep_elbow(weights, src["faces"], co)
+    for vi, w in enumerate(weights):
         for g, val in w.items():
             nn = new_name(g)
             if nn is None:                                  # the artist's tip joint (4) has no bone in the game: its weight rides on joint 3
@@ -411,7 +446,23 @@ def textures_only() -> None:
     fc.write_report(path, rep)
 
 
+def model_only() -> None:
+    """P3-X2: only fp_arms.glb and its size in the report (run with FP_ARMS_MODEL_ONLY=1): for a change of the arm's weights, which the solved hand poses do not depend on."""
+    src = read_source()
+    sides = {p: Side(src, p) for p in ("L_", "R_")}
+    co = deform(src, sides)
+    make_mesh(src, co, build_armature(src, sides))
+    glb = OUT / "fp_arms.glb"
+    fc.export_glb(glb)
+    path = OUT / "fp_arms.json"
+    rep = json.loads(path.read_text(encoding="utf-8"))
+    rep["bytes"] = glb.stat().st_size
+    fc.write_report(path, rep)
+
+
 if os.environ.get("FP_ARMS_TEXTURES_ONLY") == "1":
     textures_only()
+elif os.environ.get("FP_ARMS_MODEL_ONLY") == "1":
+    model_only()
 elif os.environ.get("FP_ARMS_NO_MAIN") != "1":
     main()
