@@ -88,6 +88,7 @@ func _init(owner_player: Player) -> void:
 	rules = load("res://content/rules/combat.tres") as CombatTuning
 	kick = CameraKick.new(feel.kick_stiffness, feel.kick_damping, feel.kick_max_deg)
 	_ambush = AmbushTuning.load_default()
+	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -412,6 +413,7 @@ func _finish(natural: bool) -> void:
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
 	_since_end = 0.0
+	_reset_swing_rig()
 	if not natural:
 		_blend_from = rig.final_pose
 		_hit_blend_from = _hit_last
@@ -419,6 +421,20 @@ func _finish(natural: bool) -> void:
 		_blend_t = 0.0
 	move = null
 	pose = null
+
+
+## P3-V: what a swing sets on the rig (the drawn track's elbows and shoulder, the off hand's dip, the held-back wall turn) is taken off in this one
+## place, by every way out of a swing: its end, a block, a stagger, a knock-down or death (cancel), and an execution, which takes the pose over.
+func _reset_swing_rig() -> void:
+	if rig == null:
+		return
+	rig.move_pole = Vector3.ZERO
+	rig.move_pole_off = Vector3.ZERO
+	rig.move_shoulder = Vector3.ZERO
+	rig.drawn_keys = false
+	rig.hit_pull_on = true
+	rig.wall_pull_on = true
+	rig.dip_on = false
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
@@ -447,6 +463,7 @@ func tick_camera(delta: float) -> void:
 ## The execution (PlayerExecution) takes the weapon pose for itself: set each tick, ended with a blend back to the guard.
 func begin_scripted_pose() -> void:
 	scripted_pose_on = true
+	_reset_swing_rig()
 
 
 func set_scripted_pose(tf: Transform3D) -> void:
@@ -473,10 +490,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		rig.tick(delta, scripted_pose, cmd.look, lv, player.is_on_floor())
 		return
 	var target: Transform3D
-	rig.move_pole = Vector3.ZERO
-	rig.move_pole_off = Vector3.ZERO
-	rig.move_shoulder = Vector3.ZERO
-	rig.drawn_keys = false
+	_reset_swing_rig()
 	var hit: Transform3D                          # P3-V: the hit path's pose; the drawn one (`target`) may be another
 	var own_hit: bool = false
 	if ranged != null and ranged.drives_pose():

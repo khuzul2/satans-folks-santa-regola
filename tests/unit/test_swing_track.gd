@@ -19,3 +19,9 @@ func test_a_track_is_read_and_sampled_between_its_rows() -> void:
 
 func test_a_move_without_keys_has_no_track() -> void:
 	assert_null(SwingTrack.find(&"mv_no_such_move", "forward"))
+
+
+func test_an_entry_with_uneven_arrays_is_left_out() -> void:
+	var data: Dictionary = {"moves": {"sword_heavy": {"forward": {"track": {"u": [0.0, 1.0], "origin": [[0, 0, 0]], "rotation": [[0, 0, 0, 1], [0, 0, 0, 1]],
+		"pole_camera": [[1, 0, 0], [1, 0, 0]], "shoulder_offset": [[0, 0, 0], [0, 0, 0]]}}}}}
+	assert_eq(SwingTrack.from_data(data).size(), 0)
