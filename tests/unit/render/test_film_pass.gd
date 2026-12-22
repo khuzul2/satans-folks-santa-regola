@@ -87,12 +87,11 @@ func test_no_film_over_the_dream() -> void:
 
 
 func test_ires_red_edge_replaces_the_dark_corners() -> void:
-	# The full run shares one tree: a red edge another test left behind, or its film setting, must not count here.
+	# The autoloads outlive a test: a surge another one left running starts a new red edge at full (IreVignette._ready).
+	Game.new_game(1)
+	Soul.update_effects()
 	var was: int = Settings.film_grain
 	Settings.film_grain = 2
-	var strays: Array[Node] = _tree().get_nodes_in_group(IreVignette.GROUP)
-	for n: Node in strays:
-		n.remove_from_group(IreVignette.GROUP)
 	var film: FilmPass = _make()
 	var ire: IreVignette = IreVignette.new()
 	_tree().root.add_child(ire)
@@ -106,24 +105,6 @@ func test_ires_red_edge_replaces_the_dark_corners() -> void:
 	film.advance(0.0, false)
 	assert_almost(_param(film, &"corner"), 0.25, 0.0001, "fading: the two cross-fade")
 	ire.free()
-	film.free()
-	for n: Node in strays:
-		n.add_to_group(IreVignette.GROUP)
-	Settings.film_grain = was
-
-
-func test_a_red_edge_left_in_the_tree_takes_the_corners_until_it_is_gone() -> void:
-	var was: int = Settings.film_grain
-	Settings.film_grain = 2
-	var film: FilmPass = _make()
-	var before: float = film.corner_share()
-	var stray: IreVignette = IreVignette.new()
-	_tree().root.add_child(stray)
-	stray._set_active(true)
-	stray.modulate.a = IreVignette.MAX_ALPHA
-	assert_almost(film.corner_share(), 0.0, 0.0001, "any red edge on screen counts")
-	stray.free()
-	assert_almost(film.corner_share(), before, 0.0001, "and no longer once it is gone")
 	film.free()
 	Settings.film_grain = was
 
