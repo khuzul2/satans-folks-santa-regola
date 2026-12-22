@@ -84,19 +84,25 @@ static func slice_cells(field: HeightField, t: FarLandTuning) -> Dictionary:
 	var noise: FastNoiseLite = _noise()
 	var cells: Dictionary = {}
 	for rect: Rect2 in RECTS:
-		for gx: int in range(floori(rect.position.x / t.slice_step), ceili(rect.end.x / t.slice_step)):
-			for gz: int in range(floori(rect.position.y / t.slice_step), ceili(rect.end.y / t.slice_step)):
-				var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 1), float(gz) + _hash01(gx, gz, 2)) * t.slice_step
-				if not rect.has_point(at) or not _free_ground(at, t):
-					continue
-				if _hash01(gx, gz, 3) > _density(noise, at, t):
-					continue
-				_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
-				if _hash01(gx, gz, 9) >= 1.0 / _normal_y(field, at) - t.steep_fill_from:
-					continue
-				var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.slice_step
-				if rect.has_point(more) and _free_ground(more, t):
-					_add_tree(cells, t.slice_cell, gx + SECOND_TREE, gz, more, field.height_at(more.x, more.y))
+		_merge(cells, _by_columns(floori(rect.position.x / t.slice_step), ceili(rect.end.x / t.slice_step),
+				_slice_column.bind(rect, field, t, noise)))
+	return cells
+
+
+static func _slice_column(gx: int, rect: Rect2, field: HeightField, t: FarLandTuning, noise: FastNoiseLite) -> Dictionary:
+	var cells: Dictionary = {}
+	for gz: int in range(floori(rect.position.y / t.slice_step), ceili(rect.end.y / t.slice_step)):
+		var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 1), float(gz) + _hash01(gx, gz, 2)) * t.slice_step
+		if not rect.has_point(at) or not _free_ground(at, t):
+			continue
+		if _hash01(gx, gz, 3) > _density(noise, at, t):
+			continue
+		_add_tree(cells, t.slice_cell, gx, gz, at, field.height_at(at.x, at.y))
+		if _hash01(gx, gz, 9) >= 1.0 / _normal_y(field, at) - t.steep_fill_from:
+			continue
+		var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.slice_step
+		if rect.has_point(more) and _free_ground(more, t):
+			_add_tree(cells, t.slice_cell, gx + SECOND_TREE, gz, more, field.height_at(more.x, more.y))
 	return cells
 
 
@@ -107,33 +113,61 @@ static func ring_cells(ground: BackdropGround, t: FarLandTuning) -> Dictionary:
 	var ragged: FastNoiseLite = _noise()
 	ragged.seed = NOISE_SEED + 1
 	ragged.frequency = 0.02
-	var cells: Dictionary = {}
 	var area: Rect2 = RECTS[0].merge(RECTS[1]).grow(t.ring_reach)
+	return _by_columns(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step),
+			_ring_column.bind(area, ground, t, noise, ragged))
+
+
+static func _ring_column(gx: int, area: Rect2, ground: BackdropGround, t: FarLandTuning, noise: FastNoiseLite,
+		ragged: FastNoiseLite) -> Dictionary:
+	var cells: Dictionary = {}
 	var min_y: float = cos(deg_to_rad(t.min_slope_deg))
 	var max_y: float = cos(deg_to_rad(t.max_slope_deg))
-	for gx: int in range(floori(area.position.x / t.ring_step), ceili(area.end.x / t.ring_step)):
-		for gz: int in range(floori(area.position.y / t.ring_step), ceili(area.end.y / t.ring_step)):
-			var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 7), float(gz) + _hash01(gx, gz, 8)) * t.ring_step
-			if slice_distance(at) <= 0.0 or slice_distance(at) > t.ring_reach or not _free_ground(at, t):
-				continue
-			if _hash01(gx, gz, 3) > _density(noise, at, t):
-				continue
-			var hit: Vector2 = ground.sample(at.x, at.y)   # height, normal.y
-			if is_nan(hit.x) or hit.y > min_y or hit.y < max_y:
-				continue
-			if hit.x > t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(at.x, at.y):
-				continue
-			_add_tree(cells, t.ring_cell, gx, gz, at, hit.x)
-			# A steep face shows more surface than its grid cell covers: fill it with a second tree.
-			if _hash01(gx, gz, 9) >= 1.0 / hit.y - t.steep_fill_from:
-				continue
-			var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.ring_step
-			var there: Vector2 = ground.sample(more.x, more.y)
-			if slice_distance(more) > 0.0 and slice_distance(more) <= t.ring_reach and _free_ground(more, t) \
-					and not is_nan(there.x) and there.y >= max_y \
-					and there.x <= t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(more.x, more.y):
-				_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
+	for gz: int in range(floori(area.position.y / t.ring_step), ceili(area.end.y / t.ring_step)):
+		var at: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 7), float(gz) + _hash01(gx, gz, 8)) * t.ring_step
+		var out_m: float = slice_distance(at)
+		if out_m <= 0.0 or out_m > t.ring_reach or not _free_ground(at, t):
+			continue
+		if _hash01(gx, gz, 3) > _density(noise, at, t):
+			continue
+		var hit: Vector2 = ground.sample(at.x, at.y)   # height, normal.y
+		if is_nan(hit.x) or hit.y > min_y or hit.y < max_y:
+			continue
+		if hit.x > t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(at.x, at.y):
+			continue
+		_add_tree(cells, t.ring_cell, gx, gz, at, hit.x)
+		# A steep face shows more surface than its grid cell covers: fill it with a second tree.
+		if _hash01(gx, gz, 9) >= 1.0 / hit.y - t.steep_fill_from:
+			continue
+		var more: Vector2 = Vector2(float(gx) + _hash01(gx, gz, 10), float(gz) + _hash01(gx, gz, 11)) * t.ring_step
+		var there: Vector2 = ground.sample(more.x, more.y)
+		var more_m: float = slice_distance(more)
+		if more_m > 0.0 and more_m <= t.ring_reach and _free_ground(more, t) and not is_nan(there.x) and there.y >= max_y \
+				and there.x <= t.tree_line + t.tree_line_jitter * ragged.get_noise_2d(more.x, more.y):
+			_add_tree(cells, t.ring_cell, gx + SECOND_TREE, gz, more, there.x)
 	return cells
+
+
+## Runs `column` (gx -> cells) for every gx in [first, last) on the worker threads and joins the results in gx order,
+## so the placement is the same as on one thread. Returns when all are done: nothing appears late.
+static func _by_columns(first: int, last: int, column: Callable) -> Dictionary:
+	var parts: Array[Dictionary] = []
+	parts.resize(last - first)
+	var group: int = WorkerThreadPool.add_group_task(func(i: int) -> void: parts[i] = column.call(first + i), last - first)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	var cells: Dictionary = {}
+	for part: Dictionary in parts:
+		_merge(cells, part)
+	return cells
+
+
+static func _merge(cells: Dictionary, more: Dictionary) -> void:
+	for key: Vector2i in more:
+		if not cells.has(key):
+			cells[key] = []
+		var list: Array = cells[key]
+		var added: Array = more[key]
+		list.append_array(added)
 
 
 ## normal.y of the terrain at a point (1 = flat).
