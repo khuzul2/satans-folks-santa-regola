@@ -84,7 +84,7 @@ def apply(rec: dict, c: dict, vn) -> dict:
 
     sr = pt.get("sores")
     if sr:
-        ys, xs = np.nonzero(sk & (Z < 1.62))
+        ys, xs = np.nonzero((c["bare"] > 0.5) & body & (Z < 1.62))
         core, rim = _hex_lin(sr["core"]), _hex_lin(sr["rim"])
         gy, gx = np.mgrid[0:size, 0:size]
         n_s = int(sr.get("count", 20))

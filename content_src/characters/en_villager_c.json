@@ -63,5 +63,80 @@
     "torso_x": 0.86,
     "torso_y": 0.9,
     "arm": 0.82
+  },
+  "pieces": [
+    {
+      "type": "collar",
+      "key": "shirt",
+      "size": "m"
+    }
+  ],
+  "freak": {
+    "gap_m": 0.009,
+    "nose": [
+      0.0,
+      -0.008,
+      0.0,
+      0.45
+    ],
+    "tall": 0.92,
+    "narrow": 1.05
+  },
+  "gaze": {
+    "r": [
+      0.0135,
+      0.0135
+    ],
+    "lid": [
+      30,
+      30
+    ],
+    "iris": "#5E6A5C",
+    "look": [
+      0.0,
+      0.0
+    ]
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "lined": [
+      "hair"
+    ],
+    "drop": [
+      "collar"
+    ],
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "hang": true,
+      "skirt_cols": 28,
+      "skirt_rings": 4,
+      "skirt_folds": 7,
+      "skirt_flare_m": 0.05,
+      "hem_z": 0.6
+    },
+    "colours": {
+      "tunic": "#5E5644",
+      "sleeve": "#5A5242",
+      "hair": "#4A3F33"
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "cheek": true,
+        "bald_m": 0.035,
+        "side_m": -0.1,
+        "back_m": -0.15,
+        "fringe_m": 0.06
+      },
+      {
+        "type": "collar",
+        "key": "shirt",
+        "size": "m"
+      }
+    ]
   }
 }

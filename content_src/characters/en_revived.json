@@ -159,45 +159,6 @@
       "seed": 11
     },
     {
-      "type": "blades",
-      "key": "bone",
-      "alt_key": "rust",
-      "width_m": 0.024,
-      "anchors": [
-        {
-          "at": [
-            0.56,
-            0.0,
-            1.4
-          ],
-          "dir": [
-            0.35,
-            0.0,
-            -1.0
-          ],
-          "count": 3,
-          "len": 0.5,
-          "spread": 0.25
-        },
-        {
-          "at": [
-            -0.56,
-            0.0,
-            1.4
-          ],
-          "dir": [
-            -0.35,
-            0.0,
-            -1.0
-          ],
-          "count": 3,
-          "len": 0.5,
-          "spread": 0.25
-        }
-      ],
-      "size": "m"
-    },
-    {
       "type": "bandages",
       "key": "linen",
       "list": [
@@ -220,5 +181,48 @@
       ]
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "cheek_m": 0.01,
+    "jaw": [
+      0.006,
+      0.0,
+      0.008
+    ],
+    "nose": [
+      0.0,
+      -0.008,
+      0.0,
+      0.1
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.0125
+    ],
+    "lid": [
+      10,
+      26
+    ],
+    "iris": "#8A9094",
+    "blind": "lr"
+  },
+  "dress": {
+    "texture": {
+      "coarse": 0.8
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "side_m": -0.11,
+        "back_m": -0.1,
+        "volume_m": 0.007,
+        "rag_m": 0.035,
+        "clumps": 9,
+        "rows": 4
+      }
+    ]
+  }
 }

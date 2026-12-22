@@ -27,15 +27,17 @@ import shutil
 import sys
 from pathlib import Path
 
+import bpy  # first: it provides bmesh and mathutils when Blender runs as a Python module
 import bmesh
-import bpy
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import garment_kit as gk  # noqa: E402
+import face_forms as ff  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import enemy_forms as ef  # noqa: E402
+import hair_forms as hf  # noqa: E402
 
 OUT_DIR = fc.ROOT / "assets" / "forged" / "characters"
 SEGMENT_NAMES = ["torso", "head", "pelvis", "upper_arm_l", "lower_arm_l", "hand_l", "upper_arm_r", "lower_arm_r",
@@ -59,7 +61,7 @@ def import_body(sex: str) -> tuple[bpy.types.Object, bpy.types.Object]:
     pattern = f"quaternius-universal-base-characters/models/*/quaternius-universal-base-characters/*superhero-{sex}-full-body_rigged.glb"
     src = next(fc.LIB_DIR.glob(pattern))
     tmp = fc._tmp_dir / "body.glb"                  # the library path is longer than Windows' 260 characters
-    shutil.copyfile("\\\\?\\" + os.path.normpath(str(src)), tmp)
+    shutil.copyfile(("\\\\?\\" if os.name == "nt" else "") + os.path.normpath(str(src)), tmp)     # long paths on Windows
     bpy.ops.import_scene.gltf(filepath=str(tmp))
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith("superhero"))
@@ -457,6 +459,11 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
         f = 1.04 + 0.28 * gk.smooth(crotch + 0.04, crotch - 0.05, z)
         ax = max(ax * f, 0.15)
         ay = max(ay * f, 0.10)
+        if tn.get("hang"):                                 # wool hangs from the hips: it never turns in again under them
+            for zz in (z_top - 0.12, crotch + 0.04, crotch - 0.03):
+                if z < zz:
+                    _cx, _cy, hx, hy = kit.section(zz)
+                    ax, ay = max(ax, hx * 1.04), max(ay, hy * 1.04)
         r = base + flare * t ** 1.4 + fold * math.sin(k * th + phase + 1.2 * gk.n3(Vector((th, seed, z)), seed, 1.3)) * t ** 0.8
         return Vector((cx + (ax + r) * math.cos(th), cy + (ay + r) * math.sin(th), z))
 
@@ -495,7 +502,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     skirt_rings = []
     for k in range(rings_n + 1):
         t = k / rings_n
-        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, 4.0, seed) for i in range(n_cols)])
+        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
     skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
@@ -773,13 +780,18 @@ def limit_weights(body: bpy.types.Object) -> None:
 def main() -> None:
     args = fc.recipe_args()
     rec = fc.load_json(Path(args[0]) if os.path.isabs(args[0]) else fc.ROOT / args[0])
+    rec = hf.dressed(rec)
     budget = int(rec.get("tri_budget", 0))
     rec = dict(rec)
     tris = 0
-    for attempt in range(10):          # P3-E: some decimation targets leave a head or crotch that cannot be cut cleanly; the next target (a little lower) does
+    for attempt in range(14):          # P3-E: some decimation targets leave a head or crotch that cannot be cut cleanly; the next target (a little lower) does
         try:
             tris = run(rec)
         except RuntimeError as err:
+            if "panel lane full" in str(err):
+                rec["pack_k"] = float(rec.get("pack_k", 1.0)) * 0.9
+                fc.log(f"{rec['id']}: extras overflow the atlas lane, rectangles now x{rec['pack_k']:.2f}")
+                continue
             fc.log(f"{rec['id']}: target {rec['target_triangles']} failed ({str(err)[:60]}), trying {int(rec['target_triangles']) - 37}")
             rec["target_triangles"] = int(rec["target_triangles"]) - 37
             continue
@@ -818,7 +830,11 @@ def run(rec: dict) -> int:
         tops = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
         dm["head_top"] = max(tops)
         dm["head_h"] = dm["head_top"] - fr.z_neck
-        af.dress_head_mask(bm, fr, rec, dm)
+    deform_notes.update(ff.freak(bm, fr, rec, dm, arm.data.bones["Head"].head_local.z))
+    tops = [v.co.z for v in bm.verts if v.co.z > fr.z_neck]
+    dm["head_top"] = max(tops)
+    dm["head_h"] = dm["head_top"] - fr.z_neck
+    af.dress_head_mask(bm, fr, rec, dm)
     fr.z_hip = min(v.co.z for v in bm.verts if abs(v.co.x) < 0.006 and 0.45 < v.co.z < 1.0) - 0.05   # the crotch moves with the padding
     bm.verts.ensure_lookup_table()
     kit = gk.Kit(bm, fr, rec, gi, float(rec.get("seed", 1)))
@@ -861,7 +877,7 @@ def run(rec: dict) -> int:
            "planes": {"z_neck": round(fr.z_neck, 4), "z_waist": round(fr.z_waist, 4), "x_shoulder": round(fr.x_shoulder, 4),
                       "x_elbow": round(fr.x_elbow, 4), "x_wrist": round(fr.x_wrist, 4), "z_hip": round(fr.z_hip, 4),
                       "z_knee": round(fr.z_knee, 4), "crotch_z": round(crotch, 4)},
-           "head": {"z_neck": round(fr.z_neck, 4), "z_top": round(dm["head_top"], 4), "height": round(dm["head_h"], 4)},
+           "head": {"z_neck": round(fr.z_neck, 4), "z_top": round(dm["head_top"], 4), "height": round(dm["head_h"], 4), "face": ff.report(rec, dm)},
            "extras": notes, "extra_triangles": kit.extra_tris,
            "atlas": {"body_v": gk.BODY_V, "strip_v": [gk.STRIP_V0, gk.STRIP_V1], "lanes": gk.LANES},
            "segments": SEGMENT_NAMES, "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y",

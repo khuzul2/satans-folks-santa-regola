@@ -1,6 +1,6 @@
 {
   "id": "en_elite_brigand",
-  "role": "P3-E elite: the Brigand captain. A crested iron helm with a nasal, a long blood-dark cloak, spiked pauldrons, breast and back plates, a beard, a fine red-dyed sleeve.",
+  "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long blood-dark cloak, spiked pauldrons, breast and back plates, a fine red-dyed sleeve.",
   "body": "male",
   "seed": 79,
   "target_triangles": 2300,
@@ -31,7 +31,7 @@
     "iron": "#6A6D70",
     "iron_dark": "#45484B",
     "crest": "#7A1E1A",
-    "tabard": "#6A2420"
+    "hoodc": "#33201C"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -89,13 +89,10 @@
   },
   "pieces": [
     {
-      "type": "helm",
-      "key": "iron",
-      "brim_m": 0.085,
-      "crown_m": 0.045,
-      "low_u": 0.3,
-      "nasal": false,
-      "size": "m"
+      "type": "eyehood",
+      "key": "hoodc",
+      "fall_m": 0.13,
+      "size": "l"
     },
     {
       "type": "cloak",
@@ -109,13 +106,6 @@
       "rows": 5,
       "size": "l",
       "seed": 8
-    },
-    {
-      "type": "tabard",
-      "key": "tabard",
-      "hem_z": 0.4,
-      "flare_m": 0.24,
-      "size": "m"
     },
     {
       "type": "chest",
@@ -149,5 +139,27 @@
       "spike_key": "iron"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "brow_m": 0.005
+  },
+  "gaze": {
+    "r": [
+      0.014,
+      0.014
+    ],
+    "lid": [
+      40,
+      40
+    ],
+    "iris": "#8A8F92",
+    "iris_k": 0.36,
+    "out": 0.9
+  },
+  "dress": {
+    "texture": {
+      "coarse": 0.6,
+      "grime": 0.7
+    }
+  }
 }

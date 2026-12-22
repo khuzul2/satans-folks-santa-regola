@@ -65,7 +65,9 @@
     "stubble": 0.8,
     "brow": 0.9,
     "sockets": 0.9,
-    "age": 0.5
+    "age": 0.5,
+    "mouth_w": 1.6,
+    "grin": 1.4
   },
   "texture": {
     "patches": 2,
@@ -91,7 +93,8 @@
       "key": "iron",
       "brim_m": 0.035,
       "crown_m": 0.05,
-      "low_u": 0.4,
+      "above_eyes_m": 0.032,
+      "nasal": false,
       "size": "m"
     },
     {
@@ -151,5 +154,53 @@
       "size": "m"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "jaw": [
+      0.0,
+      0.008,
+      0.006
+    ],
+    "cheek_m": 0.004
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.0125
+    ],
+    "lid": [
+      36,
+      36
+    ],
+    "iris": "#5A6468",
+    "iris_k": 0.34
+  },
+  "dress": {
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "colours": {
+      "sleeve": "#5A4636"
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "bald_m": 0.075,
+        "side_m": -0.065,
+        "back_m": -0.12,
+        "temple_m": 0.0,
+        "volume_m": 0.004,
+        "clumps": 10,
+        "rows": 4
+      },
+      {
+        "type": "beard",
+        "key": "hair",
+        "len_m": 0.085,
+        "fork_m": 0.035
+      }
+    ]
+  }
 }

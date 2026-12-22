@@ -188,5 +188,52 @@
     },
     "arm_scale": 0.9
   },
-  "armature_scale": 0.93
+  "armature_scale": 0.93,
+  "freak": {
+    "cheek_m": 0.008
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      30,
+      30
+    ],
+    "iris": "#7A7A40"
+  },
+  "dress": {
+    "skin": "#5C6156",
+    "lined": [
+      "linen"
+    ],
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "drop": [
+      "headwrap"
+    ],
+    "add": [
+      {
+        "type": "headwrap",
+        "key": "linen",
+        "u": [
+          0.3,
+          0.5,
+          0.7,
+          0.88
+        ],
+        "cap": true
+      }
+    ]
+  }
 }

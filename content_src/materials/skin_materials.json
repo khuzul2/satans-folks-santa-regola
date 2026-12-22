@@ -84,7 +84,7 @@
       "en_shade": {
         "wear_amount": 0.0,
         "sss_strength": 0.0,
-        "specular": 0.0,
+        "specular": 0.25,
         "porosity": 0.0,
         "ao_strength": 0.0,
         "normal_scale": 0.15
@@ -129,7 +129,7 @@
       "en_shade_b": {
         "wear_amount": 0.0,
         "sss_strength": 0.0,
-        "specular": 0.0,
+        "specular": 0.25,
         "porosity": 0.0,
         "ao_strength": 0.0,
         "normal_scale": 0.15

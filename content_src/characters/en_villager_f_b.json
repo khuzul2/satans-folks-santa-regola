@@ -53,7 +53,9 @@
     "stubble": 0.0,
     "brow": 0.55,
     "sockets": 0.7,
-    "age": 0.65
+    "age": 0.65,
+    "mouth_w": 1.55,
+    "grin": 1.0
   },
   "texture": {
     "patches": 3,
@@ -65,5 +67,66 @@
     "torso_x": 0.92,
     "torso_y": 0.94,
     "arm": 0.86
+  },
+  "pieces": [
+    {
+      "type": "collar",
+      "key": "shirt",
+      "size": "m"
+    }
+  ],
+  "freak": {
+    "gap_m": -0.006,
+    "cheek_m": 0.005
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      36,
+      36
+    ],
+    "iris": "#5A4A34"
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "head": {
+      "type": "hair"
+    },
+    "drop": [
+      "collar"
+    ],
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "hang": true,
+      "skirt_cols": 28,
+      "skirt_rings": 4,
+      "skirt_folds": 7,
+      "skirt_flare_m": 0.05,
+      "hem_z": 0.45
+    },
+    "colours": {
+      "tunic": "#4A4438",
+      "sleeve": "#453F34",
+      "coif": "#8A8270",
+      "shirt": "#6A6250"
+    },
+    "add": [
+      {
+        "type": "coif",
+        "key": "coif"
+      },
+      {
+        "type": "collar",
+        "key": "shirt",
+        "size": "m",
+        "lining": true
+      }
+    ]
   }
 }

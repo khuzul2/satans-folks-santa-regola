@@ -186,6 +186,11 @@
           ]
         }
       ]
+    },
+    {
+      "type": "collar",
+      "key": "tunic",
+      "size": "m"
     }
   ],
   "tri_budget": 3950,
@@ -204,5 +209,36 @@
       "drop_m": 0.03
     }
   },
-  "armature_scale": 0.94
+  "armature_scale": 0.94,
+  "freak": {
+    "cheek_m": -0.006
+  },
+  "gaze": {
+    "r": [
+      0.0125,
+      0.0125
+    ],
+    "lid": [
+      16,
+      24
+    ],
+    "iris": "#7A7A40"
+  },
+  "dress": {
+    "skin": "#64685A",
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "texture": {
+      "coarse": 0.8
+    }
+  }
 }

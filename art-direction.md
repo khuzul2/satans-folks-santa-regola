@@ -269,6 +269,12 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 | Ambient (22) | 8 recipes × 3 colour and face variants; 4 child recipes | Mud browns |
 | Baron Miclet | §6 | Too-long arms |
 
+**Hair, linen and wool, as built** (`tools/forge/hair_forms.py`, laid over a recipe by its `dress` block):
+
+- Hair and beards are matted clumps with ragged ends, never a smooth cap. Women wear a linen coif or wimple, men a wool hood with its own shoulder cape. Hats and helmets sit over the hair, and every crown is closed. Cloth is coarse, undyed homespun with dirt rubbed into the skin; only the watch and the well-fed wear even wool.
+- Weights: beards, coifs and the locks beside a face hang on the `Head` bone (at least 0.9 for beards and locks), or a bent neck drags them across the eyes. Long hair at the nape blends into neck and chest.
+- Where a chip would show between coarse panels, what lies under hood, hair or linen is painted in its colour (`lined` in the recipe).
+
 **Animation coverage.** The two files hold 85 different clips (`A_TPose` is in both). They cover walking, jogging, sprinting, crouching, sitting, talking, lantern and shield idles, sword chains, block, shield dash, throw, kick-like hooks, knockback, hits, one death, farming, chopping, carrying, lying to idle, and zombie movement. Godot renames them on import: **`Walk_Loop` becomes `Walk` and loops automatically.** Missing: kneeling in prayer, bow and crossbow, thrusting with a two-handed pole, cowering, sweeping, hammering at a forge, being pilloried. Make those with `tools/forge/pose_clips.py`, which keys poses on the 65-bone skeleton from `content_src/characters/poses/*.json`; use ragdolls for death variety.
 
 ### 5.5 First-person arms ◆
@@ -474,7 +480,8 @@ The licence was read on each linked page on 2026-12-17: CC0, or US public domain
 - **Woodcut indicators:** white-on-ink linocut symbols, 1-colour, 64 px at 1080p, fading in over 0.2 s and out over 0.8 s. The library has no set that fits; draw them as SVG in `content_src/ui/`. Input glyphs from `kenney-input-prompts`, recoloured.
 - **Journal:** warm parchment, brown ink, hand-drawn map of the valley that fills in. Illustrations in the style of 15th-century woodcuts.
 - **Type:** one blackletter for titles only (UnifrakturCook) and one humanist serif for reading (EB Garamond). Both are approved (human, 2026-12-17) and come from `github.com/google/fonts`, folders `ofl/unifrakturcook` and `ofl/ebgaramond`. Keep each `OFL.txt` next to its font in `assets/ui/fonts/` and leave the files unchanged: the name UnifrakturCook is reserved. Body text at least 24 px at 1080p.
-- **The Cede prompt** is the only red element in the interface.
+- **The Cede prompt** is the only red element in the interface; "seeing red", which follows from accepting Ire's Cede, is that Sin's own effect.
+- **A worse wound** flashes dark, with no hue: near-black screen edges and a half-second dim of the view, under the interface (owner, 2026-12-22).
 
 ## 13. Reviews by the human
 
