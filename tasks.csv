@@ -32,6 +32,7 @@ M1-16,Chunk streaming and bake_nav,done,studio-dev-world,,M1-07,2026-12-18
 M1-17,Performance tour,done,studio-tester,,M1-09..M1-16,2026-12-19
 M1-18,master_skin shader,done,studio-dev-render,,M0-10,2026-12-19
 M1-19,"water, flame, billboard_tree, splat mode",done,studio-dev-render,,M1-01,2026-12-18
+M1-20,"Recorded animals and voices: the 67 approved recordings as cues (wolf, villagers, dog, whispers replaced; animals, people and crowd beds ready)",done,studio-audio,,"M1-14,M2-14",2026-12-23
 M2-01,Player controller and state machine,done,studio-dev-gameplay,,M0-05,2026-12-18
 PM1,"Integration: main.tscn opening walk, playtest",todo,director,,all above,2026-12-18
 M2-02,"First-person rig: arms, grip markers, two-bone IK, sway",done,studio-dev-gameplay,,"M0-09,M0-14",2026-12-19

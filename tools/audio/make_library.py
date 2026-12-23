@@ -6,7 +6,7 @@ content_src/assets/manifest/audio.json that names its library source files.
 
   beds    (loop = True): trimmed, cross-faded into a seamless loop, integrated -30 LUFS
   shots   : leading silence trimmed, fades, loudest 400 ms window levelled to a target, soft-limited so the true peak stays <= -6 dBFS
-  slices  : calls cut out of a longer recording by energy (crow, raven, dog)
+  slices  : calls cut out of a longer recording by energy (crow, raven; the dog is a recording of make_voices.py)
 
 Run: python tools/audio/make_library.py   (needs numpy, ffmpeg; run tools/import/fetch_assets.py first)
 """
@@ -118,7 +118,6 @@ for i in range(1, 4):
 SLICES = {
     "crow": (crea("crow"), None, -24.0, "A single crow call."),
     "raven": (raven(1), [(0.7, 2.2), (2.3, 3.05), (6.3, 7.3)], -24.0, "A raven call."),
-    "dog": (crea("dog"), [(0.95, 2.1), (2.1, 3.3), (3.3, 4.5)], -22.0, "A dog barking."),
 }
 
 
