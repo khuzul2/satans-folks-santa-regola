@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_grass")
+sward_ground_tint = 0.28

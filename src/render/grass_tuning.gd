@@ -44,6 +44,7 @@ extends Resource
 @export var sward_edge_band: float = 0.65
 @export var sward_edge_lift: float = 0.15
 @export var sward_stray_share: float = 0.22
+@export var sward_ground_tint: float = 0.0   # MOOD-6: darkening of the ground under and just outside the turf by day
 ## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
 @export var fern_fronds: int = 14
 @export var fern_segments: int = 8
