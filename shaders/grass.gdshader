@@ -328,12 +328,12 @@ void fragment() {
 	vec3 col;
 	float ao = 1.0;
 	if (v_part > 0.75) {
-		// petals: muted, late summer
+		// petals: greys only, no brighter than the grass tips (VIS-26: the ochre passed the colour grade as fire)
 		float hp = v_extra.x * 4.0;
-		vec3 c0 = vec3(0.62, 0.58, 0.44);   // cream
-		vec3 c1 = vec3(0.30, 0.22, 0.42);   // dull violet
-		vec3 c2 = vec3(0.58, 0.44, 0.12);   // ochre
-		vec3 c3 = vec3(0.50, 0.30, 0.34);   // faded rose
+		vec3 c0 = vec3(0.31, 0.31, 0.31);   // pale
+		vec3 c1 = vec3(0.22, 0.22, 0.22);   // mid
+		vec3 c2 = vec3(0.28, 0.28, 0.28);
+		vec3 c3 = vec3(0.25, 0.25, 0.25);
 		col = hp < 1.0 ? c0 : (hp < 2.0 ? c1 : (hp < 3.0 ? c2 : c3));
 		col = pow(col, vec3(2.2)) * (0.9 + 0.3 * v_extra.y);
 		ao = 1.0;
