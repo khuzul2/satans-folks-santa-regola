@@ -11,13 +11,14 @@ const HEARTH_NAME: StringName = &"HearthFire"
 const MIRROR_NAME: StringName = &"Mirror"
 const HEARTH_LIGHT_NAME: StringName = &"Hearth"
 const CARD_COUNT: int = 9
-## The inside of the fireplace and the ceiling over the room are sooted: a mesh of their own on this render layer, which
-## the hearth lamp (hung in front of the opening, where the rules read it) does not light. The fire stands against black
-## stone and black logs, under a black ceiling.
+## The fireplace (firebox, logs, surround, mantel, chimney breast) and the ceiling over the room get a mesh and a render
+## layer of their own, each with a shadowless fill lamp that has the hearth lamp's authored values. At night RoomFlames
+## takes the room's strong lamp off both: the fireplace keeps its day look, the ceiling goes black (MOOD-3).
 const SHELL_NAME: String = "Shell"
-const FIREBOX_NAME: StringName = &"Soot"
-const FIREBOX_LAYER: int = 1 << 9
-const FIREBOX_MATERIALS: PackedStringArray = ["mat_black", "mat_inn_hearth_stone", "mat_inn_wood_aged"]
+const FIREPLACE_NAME: StringName = &"Fireplace"
+const CEILING_NAME: StringName = &"Ceiling"
+const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
+const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel, the laid logs
 const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
 const CARD_WIDTH: float = 0.2
 const CARD_HEIGHT_MIN: float = 0.38
@@ -120,25 +121,45 @@ func _build_fire(src: MeshInstance3D) -> void:
 		var shell: MeshInstance3D = parent.get_node_or_null(SHELL_NAME) as MeshInstance3D
 		if shell != null:
 			_split_shell(shell, src.transform * box)
-			lamp.light_cull_mask &= ~FIREBOX_LAYER
+			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
+			_add_fill(lamp as OmniLight3D, RoomFlames.CEILING_FILL, RoomFlames.CEILING_LAYER)
 
 
-## The inside of the fireplace's opening (not the faces that look into the room) round the fire's own box, up to the lintel.
-static func firebox_of(fire: AABB) -> AABB:
+## A fill beside the room's lamp, out until RoomFlames lights it. It casts no shadow and is in no group.
+func _add_fill(lamp: OmniLight3D, key: StringName, layer: int) -> void:
+	if lamp == null or lamp.has_meta(key):
+		return
+	var fill: OmniLight3D = OmniLight3D.new()
+	fill.name = String(key).to_pascal_case()
+	fill.transform = lamp.transform
+	fill.omni_range = lamp.omni_range
+	fill.omni_attenuation = lamp.omni_attenuation
+	fill.light_color = lamp.light_color
+	fill.light_specular = lamp.light_specular
+	fill.light_size = lamp.light_size
+	fill.light_indirect_energy = lamp.light_indirect_energy
+	fill.light_volumetric_fog_energy = 0.0      # the air is the hearth lamp's
+	fill.shadow_enabled = false
+	fill.light_cull_mask = layer
+	fill.visible = false
+	lamp.get_parent().add_child(fill)
+	lamp.set_meta(key, fill)
+
+
+## The fireplace's room round the fire's own box: the surround and breast, from the floor slab to under the ceiling.
+static func fireplace_of(fire: AABB) -> AABB:
 	var c: Vector3 = fire.get_center()
-	return AABB(Vector3(c.x - 0.35, fire.position.y - 0.35, c.z - 0.95), Vector3(0.8, 1.3, 1.9))
+	return AABB(Vector3(c.x - 0.46, fire.position.y - 0.34, c.z - 1.5), Vector3(0.91, 2.95, 3.0))
 
 
-## Moves the shell's sooted triangles (stone, soot and logs inside the fireplace, and the ceiling) to a mesh of their own.
-## `fire` is the fire's own box in the shell's frame.
+## Moves the shell's fireplace and ceiling triangles to meshes of their own. `fire` is the fire's box in the shell's frame.
 func _split_shell(shell: MeshInstance3D, fire: AABB) -> void:
 	if shell.mesh == null or shell.has_meta(&"inn_dressed"):
 		return
 	shell.set_meta(&"inn_dressed", true)
-	var firebox: AABB = firebox_of(fire)
+	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
-	var rest: ArrayMesh = ArrayMesh.new()
-	var soot: ArrayMesh = ArrayMesh.new()
+	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]     # rest, fireplace, ceiling
 	for surface: int in range(shell.mesh.get_surface_count()):
 		var material: Material = shell.mesh.surface_get_material(surface)
 		var arrays: Array = shell.mesh.surface_get_arrays(surface)
@@ -150,31 +171,36 @@ func _split_shell(shell: MeshInstance3D, fire: AABB) -> void:
 		else:
 			for i: int in range(points.size()):
 				indices.append(i)
-		var takes: bool = material != null and FIREBOX_MATERIALS.has(material.resource_path.get_file().get_basename())
-		var outside: PackedInt32Array = PackedInt32Array()
-		var inside: PackedInt32Array = PackedInt32Array()
+		var file: String = material.resource_path.get_file().get_basename() if material != null else ""
+		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 		for i: int in range(0, indices.size(), 3):
 			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
 			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
-			var sooted: bool = (takes and firebox.has_point(mid)) or (down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y)
+			var part: int = 0
+			if file == STONE or (BY_PLACE.has(file) and place.has_point(mid)):
+				part = 1
+			elif down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y:
+				part = 2
 			for k: int in range(3):
-				if sooted:
-					inside.append(indices[i + k])
-				else:
-					outside.append(indices[i + k])
-		_add_part(rest, arrays, outside, material)
-		_add_part(soot, arrays, inside, material)
-	if soot.get_surface_count() == 0:
+				parts[part].append(indices[i + k])
+		for part: int in range(3):
+			_add_part(meshes[part], arrays, parts[part], material)
+	shell.mesh = meshes[0]
+	_add_mesh(shell, FIREPLACE_NAME, meshes[1], RoomFlames.FIREPLACE_LAYER)
+	_add_mesh(shell, CEILING_NAME, meshes[2], RoomFlames.CEILING_LAYER)
+
+
+static func _add_mesh(shell: MeshInstance3D, mesh_name: StringName, mesh: ArrayMesh, layer: int) -> void:
+	if mesh.get_surface_count() == 0:
 		return
-	var box: MeshInstance3D = MeshInstance3D.new()
-	box.name = FIREBOX_NAME
-	box.set_meta(&"inn_dressed", true)
-	box.mesh = soot
-	box.transform = shell.transform
-	box.layers = FIREBOX_LAYER
-	box.cast_shadow = shell.cast_shadow
-	shell.mesh = rest
-	shell.get_parent().add_child(box)
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.name = mesh_name
+	part.set_meta(&"inn_dressed", true)
+	part.mesh = mesh
+	part.transform = shell.transform
+	part.layers = layer
+	part.cast_shadow = shell.cast_shadow
+	shell.get_parent().add_child(part)
 
 
 static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:
@@ -315,7 +341,7 @@ func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
 		cyl.rings = 1
 		log_mesh.mesh = cyl
 		log_mesh.material_override = log_mat
-		log_mesh.layers = FIREBOX_LAYER          # black shapes against the flames
+		log_mesh.layers = RoomFlames.FIREPLACE_LAYER
 		log_mesh.rotation = Vector3(PI * 0.5, 0.0, 0.0)
 		log_mesh.position = base + Vector3(-0.09 + 0.18 * float(i), 0.16 + 0.07 * float(i), 0.0)
 		root.add_child(log_mesh)

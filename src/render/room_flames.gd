@@ -8,6 +8,13 @@ extends Node
 const OWNED: StringName = &"room_flame"   # set on an adopted lamp: no other flicker writes it
 const FLICKER: StringName = &"own_flicker"  # the factor another flicker (the hearth fire) would have written: kept by day
 const FLAME_SHADER: String = "res://shaders/flame.gdshader"
+## At night a room's strong lamp leaves the fireplace and the ceiling to two shadowless fills with its own day values
+## (InnDressing builds them and hands them over on the lamp): the fireplace's keeps them, the ceiling's fades to black. By
+## day the lamp lights both itself. The fills are no lamps to any rule: in no group, not registered, never adopted.
+const FIREPLACE_FILL: StringName = &"fireplace_fill"
+const CEILING_FILL: StringName = &"ceiling_fill"
+const FIREPLACE_LAYER: int = 1 << 9
+const CEILING_LAYER: int = 1 << 8
 
 class Flame:
 	var light: Light3D
@@ -66,10 +73,35 @@ func _exit_tree() -> void:
 			(f.light as OmniLight3D).omni_attenuation = f.attenuation
 			f.light.light_color = f.color
 			f.light.remove_meta(OWNED)
+			_write_fills(f, 0.0, 1.0)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.get_parent().remove_child(f.card)
 			f.card.queue_free()
 	_flames.clear()
+
+
+func _write_fills(f: Flame, night: float, own: float) -> void:
+	var fire: OmniLight3D = _fill(f.light, FIREPLACE_FILL)
+	var ceiling: OmniLight3D = _fill(f.light, CEILING_FILL)
+	if fire == null or ceiling == null:
+		return
+	var apart: bool = night > 0.0
+	if apart:
+		f.light.light_cull_mask &= ~(FIREPLACE_LAYER | CEILING_LAYER)
+	else:
+		f.light.light_cull_mask |= FIREPLACE_LAYER | CEILING_LAYER
+	for fill: OmniLight3D in [fire, ceiling]:
+		fill.light_color = f.color
+		fill.omni_attenuation = f.attenuation
+		fill.light_energy = f.base * own * (1.0 if fill == fire else 1.0 - night)
+		fill.visible = apart and f.light.visible and fill.light_energy > 0.0
+
+
+static func _fill(lamp: Light3D, key: StringName) -> OmniLight3D:
+	if not lamp.has_meta(key):
+		return null
+	var fill: OmniLight3D = lamp.get_meta(key)
+	return fill
 
 
 func _on_node_added(n: Node) -> void:
@@ -154,5 +186,6 @@ func update(hour: float) -> void:
 		lamp.light_color = f.color.lerp(f.night_color, night)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
+		_write_fills(f, night, own)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.visible = night > 0.5 and f.light.is_visible_in_tree()

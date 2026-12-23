@@ -145,8 +145,9 @@ func test_leaving_gives_the_lamps_back_and_takes_the_card() -> void:
 	place.free()
 
 
-## The hearth lamp lights neither the inside of the fireplace nor the ceiling; no triangle of the shell is lost.
-func test_the_fireplace_and_ceiling_are_sooted() -> void:
+## By day the hearth lights fireplace and ceiling itself; at night two shadowless fills with its authored values take
+## over, the ceiling's fading out. The fills count for no rule. No triangle of the shell is lost.
+func test_fireplace_and_ceiling_fills() -> void:
 	var dressing: InnDressing = InnDressing.new()
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
 	root.add_child(dressing)
@@ -157,14 +158,41 @@ func test_the_fireplace_and_ceiling_are_sooted() -> void:
 	var shell: MeshInstance3D = fire.get_parent().get_node("Shell") as MeshInstance3D
 	var before: int = _triangles(shell.mesh)
 	dressing._build_fire(fire)
-	var soot: MeshInstance3D = shell.get_parent().get_node_or_null("Soot") as MeshInstance3D
-	assert_not_null(soot, "sooted mesh")
-	if soot != null:
-		assert_eq(_triangles(shell.mesh) + _triangles(soot.mesh), before, "every triangle once")
-		assert_true(_triangles(soot.mesh) > 20, "firebox and ceiling")
-		var hearth: OmniLight3D = _lamps(place)["poi_inn/Hearth"]
-		assert_eq(hearth.light_cull_mask & soot.layers, 0, "the hearth does not light it")
-		assert_true(hearth.light_cull_mask & shell.layers != 0, "and lights the rest")
+	var stone: MeshInstance3D = shell.get_parent().get_node_or_null("Fireplace") as MeshInstance3D
+	var top: MeshInstance3D = shell.get_parent().get_node_or_null("Ceiling") as MeshInstance3D
+	assert_not_null(stone, "fireplace mesh")
+	assert_not_null(top, "ceiling mesh")
+	var hearth: OmniLight3D = _lamps(place)["poi_inn/Hearth"]
+	var authored: float = hearth.light_energy
+	var fire_fill: OmniLight3D = hearth.get_meta(RoomFlames.FIREPLACE_FILL, null)
+	var top_fill: OmniLight3D = hearth.get_meta(RoomFlames.CEILING_FILL, null)
+	assert_not_null(fire_fill, "fireplace fill")
+	assert_not_null(top_fill, "ceiling fill")
+	if stone != null and top != null and fire_fill != null and top_fill != null:
+		assert_eq(_triangles(shell.mesh) + _triangles(stone.mesh) + _triangles(top.mesh), before, "every triangle once")
+		var parts: int = stone.layers | top.layers
+		var flames: RoomFlames = RoomFlames.new()
+		root.add_child(flames)
+		flames._adopt(hearth)
+		flames.update(12.0)
+		assert_eq(hearth.light_cull_mask & parts, parts, "by day the hearth lights both")
+		assert_false(fire_fill.visible or top_fill.visible, "and no fill burns")
+		flames.update(23.0)
+		assert_eq(hearth.light_cull_mask & parts, 0, "at night it lights neither")
+		assert_true(hearth.light_cull_mask & shell.layers != 0, "and lights the room")
+		assert_true(fire_fill.visible, "the fireplace's fill burns")
+		assert_almost(fire_fill.light_energy, authored, 0.001, "with the authored energy")
+		assert_almost(fire_fill.omni_attenuation, 1.4, 0.001)
+		assert_false(top_fill.visible, "the ceiling is black")
+		for fill: OmniLight3D in [fire_fill, top_fill]:
+			assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to AmbushLight or the registry")
+			assert_false(fill.shadow_enabled, "no shadow map")
+			assert_false(fill.has_meta(RoomFlames.OWNED), "not adopted")
+			assert_eq(RoomFlames.key_of(fill), "")
+		root.remove_child(flames)
+		flames.free()
+		assert_eq(hearth.light_cull_mask & parts, parts, "given back")
+		assert_false(fire_fill.visible or top_fill.visible)
 	root.remove_child(place)
 	place.free()
 	root.remove_child(dressing)
