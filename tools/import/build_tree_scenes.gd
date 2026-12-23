@@ -12,6 +12,9 @@ const OUT_DIR: String = "res://scenes/props/nature/"
 const LEVELS: Array[Array] = [[0.0, 25.0], [25.0, 60.0], [60.0, 110.0], [110.0, 0.0]]
 const LEVEL_NAMES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
 const MARGIN: float = 3.0
+const BILLBOARD_LIVE: String = "res://assets/forged/materials/mat_billboard_tree.tres"
+## Dead trees stay grey at a distance: their cards do not share the material that takes the leaf green (VIS-27).
+const BILLBOARD_DEAD: String = "res://assets/forged/materials/mat_billboard_dead.tres"
 const TRUNK_HEIGHT: float = 4.0
 const TRUNK_MIN_R: float = 0.15
 const TRUNK_MAX_R: float = 0.9
@@ -46,6 +49,8 @@ func _build(tree: String) -> int:
 		var r_begin: float = rng[0]
 		var r_end: float = rng[1]
 		_set_ranges(inst, r_begin, r_end)
+		if lvl == 3 and billboard_material(tree) == BILLBOARD_DEAD:
+			_set_material(inst, load(BILLBOARD_DEAD) as Material)
 		if lvl == 0:
 			trunk_r = _trunk_radius(inst)
 	var body: StaticBody3D = StaticBody3D.new()
@@ -74,6 +79,21 @@ func _build(tree: String) -> int:
 		push_error("tree %s: save failed %d" % [tree, save_err])
 		return 1
 	return 0
+
+
+static func billboard_material(tree: String) -> String:
+	return BILLBOARD_DEAD if tree.begins_with("dead") else BILLBOARD_LIVE
+
+
+func _set_material(node: Node, mat: Material) -> void:
+	var mi: MeshInstance3D = node as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var mesh: ArrayMesh = mi.mesh.duplicate() as ArrayMesh
+		for s: int in mesh.get_surface_count():
+			mesh.surface_set_material(s, mat)
+		mi.mesh = mesh
+	for c: Node in node.get_children():
+		_set_material(c, mat)
 
 
 func _set_ranges(node: Node, begin: float, end: float) -> void:

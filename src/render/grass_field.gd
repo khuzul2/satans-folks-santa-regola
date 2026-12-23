@@ -534,7 +534,7 @@ func _restyle_plant(mmi: MultiMeshInstance3D) -> void:
 		if src != null and src.albedo_texture != null:
 			mat.set_shader_parameter(&"albedo_tex", src.albedo_texture)
 		if src != null:
-			mat.set_shader_parameter(&"tint", src.albedo_color)
+			mat.set_shader_parameter(&"tint", LeafGreen.authored(src))
 		if src_sh != null:
 			var tex: Variant = src_sh.get_shader_parameter(&"albedo_tex")
 			if tex is Texture2D:

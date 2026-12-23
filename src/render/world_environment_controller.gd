@@ -43,6 +43,7 @@ static var _current: WorldEnvironmentController = null
 
 var tuning: LightTuning
 var mood: MoodTuning
+var leaf: LeafGreenTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
@@ -85,11 +86,14 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	if _current == self:
 		_current = null
+		if leaf != null:
+			LeafGreen.apply(0.0, leaf)   # the materials are shared resources: give them back as authored
 
 
 func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
 	mood = load(MoodTuning.PATH) as MoodTuning
+	leaf = load(LeafGreenTuning.PATH) as LeafGreenTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -541,6 +545,7 @@ func _write_globals(hour_value: float, layer: LightKey) -> void:
 	var strength: float = tuning.base_wind_strength * layer.wind_strength
 	_wind = Vector3(cos(angle), 0.0, sin(angle)) * strength
 	RenderingServer.global_shader_parameter_set(&"g_wind", _wind)
+	LeafGreen.apply(LeafGreen.weight(hour_value, _wetness, leaf), leaf)
 
 
 func _build_environment() -> void:

@@ -10,6 +10,12 @@ UI_OFF,Off
 UI_FILM_GRAIN,Film grain
 UI_FILM_FINE,Fine
 UI_FILM_STRONG,Strong
+UI_FILM_CUSTOM,Custom
+UI_FILM_HEADING,Film
+UI_FILM_STRENGTH,Grain strength
+UI_FILM_SIZE,Grain size
+UI_FILM_CORNERS,Dark corners
+UI_FILM_EDGES,Soft edges
 UI_SENSITIVITY,Mouse sensitivity
 UI_INVERT_Y,Invert look Y
 UI_FOV,Field of view
