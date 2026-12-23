@@ -3,10 +3,11 @@ extends TestCase
 ## Capture-free: the shader's held colours, lit by the light measured on a held blade, then graded.
 
 const INC: String = "res://shaders/inc/blood.gdshaderinc"
-## Light on a held blade, linear, per condition: colour of the light times the exposure measured on the axe head.
+## Light on a held blade, linear, per condition: the colour of the light times the exposure measured on the axe head
+## (screen red over the stain's own red, captures of 2026-12-23).
 const LIGHTS: Dictionary = {
-	"overcast day": Color(0.68, 0.72, 0.72), "night": Color(0.30, 0.34, 0.40),
-	"lantern": Color(4.2, 2.6, 1.3), "inn hearth": Color(0.40, 0.33, 0.28),
+	"overcast day": Color(0.28, 0.30, 0.30), "night": Color(0.16, 0.17, 0.19),
+	"lantern": Color(2.8, 1.75, 0.9), "inn hearth": Color(0.14, 0.12, 0.10),
 }
 const NIGHT: Array[String] = ["night", "lantern", "inn hearth"]
 const GLOSS: float = 0.04      # the share of the light that a dielectric of specular 0.5 sends straight back to the eye
@@ -50,10 +51,20 @@ func test_the_stain_replaces_the_steel_under_it() -> void:
 	assert_true(code.contains("mix(blood_held_dry_color, blood_held_dry_deep_color, deep), dd), held_cov);"), "full cover")
 
 
+## The world shader's light() takes the engine's specular and part of a lamp away from held blood (the first showed as copper).
+func test_the_world_shader_dulls_lamps_on_held_blood() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	assert_true(code.contains("v_held_blood = blood_cov * step(0.0001, blood_zone.y);"), "held pieces only")
+	assert_true(code.contains("LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood)"), "a lamp is dulled")
+	assert_true(code.contains("SPECULAR_AMOUNT * (1.0 - v_held_blood)"), "no engine sheen")
+
+
 func _on_screen(albedo: Color, spec: float, light: String) -> Color:
 	var lamp: Color = LIGHTS[light]
 	var a: Color = albedo.srgb_to_linear()
 	var gloss: float = GLOSS * spec * 2.0
+	if light == "lantern":
+		lamp *= _float(FileAccess.get_file_as_string(INC), "blood_held_lamp")
 	var lin: Color = Color(minf((a.r + gloss) * lamp.r, 1.0), minf((a.g + gloss) * lamp.g, 1.0), minf((a.b + gloss) * lamp.b, 1.0))
 	var t: MoodTuning = load(MoodTuning.PATH) as MoodTuning
 	return MoodGrade.grade(lin.linear_to_srgb(), 1.0 if NIGHT.has(light) else 0.0, t)

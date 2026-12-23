@@ -18,12 +18,13 @@ uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
 // Held pieces (blade, tines, head in the player's hands). The grade greys any colour that is dim or washed out, so the
 // stain replaces the steel under it: nothing grey shows through, and no white sheen that a lantern turns copper.
-uniform vec3 blood_held_color : source_color = vec3(0.305, 0.006, 0.046);        // the wet film
-uniform vec3 blood_held_deep_color : source_color = vec3(0.215, 0.003, 0.032);   // where it lies thick
-uniform vec3 blood_held_dry_color : source_color = vec3(0.255, 0.044, 0.056);    // dried thin: dull maroon
-uniform vec3 blood_held_dry_deep_color : source_color = vec3(0.195, 0.028, 0.040);  // dried thick: brown-black
-uniform float blood_held_specular : hint_range(0.0, 1.0) = 0.02;
-uniform float blood_held_specular_dry : hint_range(0.0, 1.0) = 0.01;
+uniform vec3 blood_held_color : source_color = vec3(0.38, 0.004, 0.065);        // the wet film
+uniform vec3 blood_held_deep_color : source_color = vec3(0.27, 0.002, 0.045);   // where it lies thick
+uniform vec3 blood_held_dry_color : source_color = vec3(0.33, 0.014, 0.065);    // dried thin: dull maroon
+uniform vec3 blood_held_dry_deep_color : source_color = vec3(0.25, 0.008, 0.048);  // dried thick: brown-black
+uniform float blood_held_specular : hint_range(0.0, 1.0) = 0.0;
+uniform float blood_held_specular_dry : hint_range(0.0, 1.0) = 0.0;
+uniform float blood_held_lamp : hint_range(0.0, 1.0) = 0.45;              // share of a lamp's light the stain takes: a hand away it read as paint
 uniform float blood_held_roughness : hint_range(0.0, 1.0) = 0.55;
 uniform float blood_held_roughness_dry : hint_range(0.0, 1.0) = 0.92;
 uniform float blood_held_reach : hint_range(0.0, 1.0) = 0.84;              // how much the streaks take: steel stays between them
