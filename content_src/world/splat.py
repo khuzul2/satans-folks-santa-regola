@@ -217,7 +217,13 @@ def main():
     # VIS-36: the road channels alone, without alpha: importing ground_ctl.png rewrites R and G where A (forest) is 0,
     # which is most of every road (fix_alpha_border), so what must know the road by day reads this copy
     road = ctl[..., :3].copy()
-    road[..., 2] = 0
+    # B: paving, widened by the 2.4 m in which no turf grows beside it (the ground tint reads it with the road)
+    cobble = np.asarray(Image.open(hb.OUT / "splat.png").convert("RGBA"))[..., 3].astype(np.float32)
+    wide = cobble.copy()
+    for axis in (0, 1):
+        for way in (1, -1):
+            wide = np.maximum(wide, 0.6 * np.roll(cobble, way * 2, axis) + 0.4 * np.roll(cobble, way * 3, axis))
+    road[..., 2] = np.clip(wide + 0.5, 0, 255).astype(road.dtype)
     # the south road's line ends at z 24, short of the square's paving: carry it on, or turf shades the way in
     zz, xx = np.mgrid[0:road.shape[0], 0:road.shape[1]].astype(np.float32) - road.shape[0] / 2
     into = (zz >= 12.0) & (zz <= 26.0) & (np.abs(xx) < 4.5)

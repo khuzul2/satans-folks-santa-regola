@@ -23,7 +23,7 @@ func test_the_road_edge_is_soft_and_its_middle_stays() -> void:
 	var cards: String = FileAccess.get_file_as_string(CARDS)
 	var ground: String = FileAccess.get_file_as_string(GROUND)
 	assert_true(ground.contains("under *= smoothstep(-0.7, 0.0, edge_m);"), "nothing deeper in the road than the bites")
-	assert_true(ground.contains("vec2 road = textureLod(road_map, wuv, 0.0).rg;"), "the tint's road is the unmangled one")
+	assert_true(ground.contains("vec3 road = textureLod(road_map, wuv, 0.0).rgb;"), "the tint's road is the unmangled one")
 	assert_true(cards.contains("ctl.rg = mix(ctl.rg, textureLod(road_map, wuv, 0.0).rg, day_k);"), "the cards' too, by day")
 	assert_true(cards.contains("vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);"), "per vertex")
 	assert_true(cards.contains("v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.7, 0.6, here.r * 8.0 - 3.0))"),
@@ -41,17 +41,20 @@ func test_the_road_centre_at_a_junction_keeps_its_value() -> void:
 		assert_true(edge_m < -1.1 and c.g > 0.01, "road centre at %s: edge %.2f" % [str(p), edge_m])
 
 
-## The shader looks for paving around a pixel only inside this box, so all paving must lie well inside it.
-func test_all_paving_lies_in_the_box_the_ground_looks_in() -> void:
+## The ground reads the paving's 2.4 m margin from the road map's blue channel instead of looking around each pixel.
+func test_the_road_map_holds_the_widened_paving() -> void:
 	var splat: Image = (load(GrassField.SPLAT_PATH) as Texture2D).get_image()
-	var outside: int = 0
-	for y: int in range(splat.get_height()):
-		for x: int in range(splat.get_width()):
-			var wx: float = x - 512.0
-			var wz: float = y - 512.0
-			if splat.get_pixel(x, y).a > 0.0 and not (wx > -19.0 and wx < 18.5 and wz > -51.0 and wz < 18.5):
-				outside += 1
-	assert_eq(outside, 0, "paved texels outside the box")
+	var road: Image = (load(GrassField.ROAD_PATH) as Texture2D).get_image()
+	var short: int = 0
+	var paved: int = 0
+	for y: int in range(3, splat.get_height() - 3):
+		for x: int in range(3, splat.get_width() - 3):
+			if splat.get_pixel(x, y).a > 0.5:
+				paved += 1
+				for at: Vector2i in [Vector2i(x, y), Vector2i(x + 2, y), Vector2i(x - 2, y), Vector2i(x, y + 2), Vector2i(x, y - 2)]:
+					short += int(road.get_pixelv(at).b < 0.29)
+	assert_true(paved > 100, "paved texels")
+	assert_eq(short, 0, "within 2 m of paving the margin is set")
 
 
 func test_everything_new_is_by_day_only() -> void:

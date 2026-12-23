@@ -691,7 +691,7 @@ void fragment() {
 	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
 	float sward_under = 0.0;
 	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
-		vec4 turf = sward_tint(albedo, splat_map, ground_sw, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
+		vec4 turf = sward_tint(albedo, ground_sw, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
 				dist, v_world_n.y, day_k);
 		albedo = turf.rgb;
 		sward_under = turf.a;
