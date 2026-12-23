@@ -25,7 +25,6 @@ const SPEC_ARROW: StringName = &"proj_arrow"
 const SPEC_BOLT: StringName = &"proj_bolt"
 const SPEC_KNIFE: StringName = &"proj_throwing_knife"
 const CUE_BOW_DRAW: StringName = &"bow_draw"
-const KNIFE_AIM_SHARE: float = 0.105       # how far towards the cocked arm an aimed knife is held
 const CUE_BOW_RELEASE: StringName = &"bow_release"
 const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
@@ -835,7 +834,7 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 				u = (t.throw_windup_s + phase_t) / whole
 			elif aim_t > 0.0:
 				id = &"knife_throw"
-				u = smoothstep(0.0, 1.0, aim_t) * KNIFE_AIM_SHARE * t.throw_windup_s / whole      # aimed, the arm is drawn back a little
+				u = smoothstep(0.0, 1.0, aim_t) * t.knife_aim_share * t.throw_windup_s / whole      # aimed, the arm is drawn back a little
 	_drive_crank_hand(id)
 	if broken:
 		rig.break_ranged()

@@ -109,3 +109,13 @@ func test_a_throw_broken_by_a_stagger_does_not_jump() -> void:
 		print("[BREAK] throw stagger after %d (winding %s): %.1f mm" % [ticks, was_winding, step])
 		worst = maxf(worst, step)
 	assert_true(worst < 45.0, "%.1f mm in a tick" % worst)
+
+
+## An execution takes the weapon just as the crossbow comes up: the authored moment of the raise does not stay on the arms.
+func test_an_execution_drops_the_ranged_moment() -> void:
+	await _setup(CROSSBOW_SLOT)
+	var block: Array[StringName] = [InputActions.BLOCK]
+	_step(4, block, block)
+	assert_not_null(_p.combat.rig.ranged_sample, "the raise is drawn")
+	_p.combat.begin_scripted_pose()
+	assert_null(_p.combat.rig.ranged_sample, "and dropped")
