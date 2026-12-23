@@ -36,7 +36,7 @@ static var _tuning: ExactCuts = null
 @export var half_width_min_m: float = 0.005
 @export var half_width_max_m: float = 0.016
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
-@export var wait_ticks: int = 3                 # the slice is applied at most this many ticks after the blow
+@export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
 
 
 static func tuning() -> ExactCuts:

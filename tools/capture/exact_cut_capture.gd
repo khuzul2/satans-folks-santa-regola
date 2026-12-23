@@ -193,7 +193,7 @@ func _cost() -> void:
 ## Takes the brigand's right upper arm off with a flat blow, as a killing blow in Ire would.
 func _sever_right_arm(foe: CombatActor, exact_body: ExactBody) -> void:
 	ExactCutProbe.sever_right_arm(foe, exact_body, _p.camera.global_position)
-	exact_body.finish()
+	exact_body.flush()
 
 
 # ------------------------------------------------------------------------------------------ part: gash

@@ -23,6 +23,7 @@ signal killed_by_sever
 var tuning: DismemberTuning
 var severed_mask: int = 0
 var exact_mask: int = 0        # of severed_mask: segments cut exactly (ExactBody): the mesh itself is cut, nothing is hidden for them
+var mesh_cut: bool = false      # the body's mesh was cut exactly (it has cut faces of its own)
 var dead_by_sever: bool = false
 var limbs_made: int = 0
 
@@ -78,9 +79,16 @@ func is_bound() -> bool:
 	return _bound
 
 
-## The body mesh was cut exactly: read the new one.
-func rebind_cut() -> void:
-	_map = SegmentMap.of_own(_body.mesh, _body.skin)
+## The body mesh was cut exactly: take the new one's map (made with the cut; read from the mesh when not).
+func rebind_cut(map: SegmentMap = null) -> void:
+	mesh_cut = true
+	_map = map if map != null else SegmentMap.of_own(_body.mesh, _body.skin)
+
+
+## An exact cut that was booked and will never be applied (the actor leaves the tree): its segments are hidden at the joint.
+func drop_exact(bits: int) -> void:
+	exact_mask &= ~bits
+	DismemberGuard.apply_mask(_body, physical_mask())
 
 
 func segment_map() -> SegmentMap:
@@ -347,7 +355,7 @@ func _copy_skeleton() -> Skeleton3D:
 	mi.skeleton = NodePath("..")
 	mi.material_override = _body.material_override
 	if _body.material_override == null:
-		if _body.mesh.get_surface_count() > 1:            # a body cut exactly: its old cut faces stay with it
+		if mesh_cut:                                      # a body cut exactly: its old cut faces stay with it
 			mi.set_surface_override_material(0, _body.get_active_material(0))
 			var unseen: StandardMaterial3D = StandardMaterial3D.new()
 			unseen.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR

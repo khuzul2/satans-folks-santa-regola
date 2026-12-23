@@ -1080,7 +1080,7 @@ func _is_leg(part: Enums.BodyPart) -> bool:
 func _exact_hit(info: HitInfo, result: HitResult) -> bool:
 	var blow: BladePlane.Blow = exact_blow
 	exact_blow = null
-	if blow == null or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
+	if blow == null or info.attacker_id != &"player" or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
 		return false
 	if not ExactCuts.tuning().actor_ids.has(actor_def.id):
 		return false

@@ -56,6 +56,10 @@ class Cut extends RefCounted:
 	var hidden_mask: int = 0                                 # segments already severed (never cut, never capped)
 	var region: PackedInt32Array = PackedInt32Array()        # per segment: 1 = a line of crossing may run through its body skin
 	var reach_m: float = 0.22                                # lines of crossing this near the centre are cut
+	var chain: int = 0                                       # limb and neck cuts: the segments that may leave (0: no check)
+	var struck: int = -1                                     # ... and the one the blade goes through
+	var gone: int = 0                                        # segments severed before this cut: never cut, not checked
+	var map: SegmentMap = null                               # of the body: set to have the kept half's map made with it
 	var centre: Vector3 = Vector3.ZERO                       # where the cut is meant to be
 
 	func _init() -> void:
@@ -80,7 +84,13 @@ class Result extends RefCounted:
 	var cap_radius: float = 0.0
 	var cap_bind: int = -1                    # main bind of that outline
 	var usec: Dictionary = {}
+	var stray: int = -1                  # a segment that would leave or stay wrongly (the cut is refused), -1 = none
+	var keep_source: Source = null       # what `read` of the built kept half gives, made here so no mesh is read back
+	var keep_map: SegmentMap = null      # ... and its SegmentMap (when Cut.map was given)
 
+
+## Meshes read back from the GPU side so far (surface_get_arrays): none may happen at a blow (tests read it).
+static var readbacks: int = 0
 
 # what is read is kept on the mesh itself, so that it goes when the mesh goes (a cut mesh is one body's)
 const REST_META: StringName = &"exact_rest"
@@ -97,6 +107,7 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 		return mesh.get_meta(REST_META)
 	var out: ArrayMesh = ArrayMesh.new()
 	for s: int in range(mesh.get_surface_count()):
+		readbacks += 1
 		var arrays: Array = mesh.surface_get_arrays(s)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var rest: PackedFloat32Array = PackedFloat32Array()
@@ -187,6 +198,7 @@ static func read(mesh: ArrayMesh) -> Source:
 	if mesh.has_meta(SOURCE_META):
 		return mesh.get_meta(SOURCE_META)
 	var src: Source = Source.new()
+	readbacks += 1
 	var a: Array = mesh.surface_get_arrays(0)
 	src.verts = a[Mesh.ARRAY_VERTEX]
 	src.normals = a[Mesh.ARRAY_NORMAL]
@@ -203,12 +215,41 @@ static func read(mesh: ArrayMesh) -> Source:
 	src.indices = a[Mesh.ARRAY_INDEX]
 	src.stride = floori(float(src.bones.size()) / float(maxi(src.verts.size(), 1)))
 	if mesh.get_surface_count() > 1:
+		readbacks += 1
 		var c: Array = mesh.surface_get_arrays(1)
 		src.caps = {"v": c[Mesh.ARRAY_VERTEX], "n": c[Mesh.ARRAY_NORMAL], "t": PackedFloat32Array(), "c": PackedColorArray(),
 				"uv": c[Mesh.ARRAY_TEX_UV], "uv2": c[Mesh.ARRAY_TEX_UV2], "b": c[Mesh.ARRAY_BONES], "w": c[Mesh.ARRAY_WEIGHTS],
 				"r": c[Mesh.ARRAY_CUSTOM0], "i": c[Mesh.ARRAY_INDEX]}
 	_classify(src)
 	mesh.set_meta(SOURCE_META, src)
+	return src
+
+
+## Gives a mesh made by `build` what `read` would read from it (Result.keep_source).
+static func remember(mesh: ArrayMesh, src: Source) -> void:
+	mesh.set_meta(SOURCE_META, src)
+
+
+## The Source of one half of a Result, from its arrays.
+static func _source_of(skin_surface: Dictionary, cap_surface: Dictionary) -> Source:
+	var src: Source = Source.new()
+	src.verts = skin_surface["v"]
+	src.normals = skin_surface["n"]
+	src.tangents = skin_surface["t"]
+	src.colors = skin_surface["c"]
+	src.uv = skin_surface["uv"]
+	src.uv2 = skin_surface["uv2"]
+	src.bones = skin_surface["b"]
+	src.weights = skin_surface["w"]
+	src.rest = skin_surface["r"]
+	src.indices = skin_surface["i"]
+	src.stride = floori(float(src.bones.size()) / float(maxi(src.verts.size(), 1)))
+	var cap_index: PackedInt32Array = cap_surface["i"]
+	if not cap_index.is_empty():
+		src.caps = cap_surface.duplicate()
+		src.caps["t"] = PackedFloat32Array()
+		src.caps["c"] = PackedColorArray()
+	_classify(src)
 	return src
 
 
@@ -363,7 +404,7 @@ static func slice(src: Source, cut: Cut) -> Result:
 	work.cut = cut
 	work.posed = skin(src, cut.pose)
 	var t1: int = Time.get_ticks_usec()
-	_split(work)
+	var stray: int = _split(work)
 	var t2: int = Time.get_ticks_usec()
 	var loops: Array[PackedInt32Array] = _loops(work, result)
 	var t3: int = Time.get_ticks_usec()
@@ -379,12 +420,24 @@ static func slice(src: Source, cut: Cut) -> Result:
 	result.keep_weight = _bind_weight(work.halves[0], cut.pose.size(), src.stride)
 	result.off_weight = _bind_weight(work.halves[1], cut.pose.size(), src.stride)
 	result.ok = result.loops > 0 and result.max_gap <= MAX_GAP_M and not work.halves[0].i.is_empty() and not work.halves[1].i.is_empty()
+	result.stray = stray
+	result.ok = result.ok and stray < 0
 	result.clean = result.ok and result.max_gap <= CLEAN_GAP_M
-	result.usec = {"skin": t1 - t0, "split": t2 - t1, "loops": t3 - t2, "caps": t4 - t3, "total": Time.get_ticks_usec() - t0}
+	var t5: int = Time.get_ticks_usec()
+	if result.ok:
+		var kept_skin: Dictionary = result.keep[0]
+		var kept_cap: Dictionary = result.keep[1]
+		result.keep_source = _source_of(kept_skin, kept_cap)
+		if cut.map != null:
+			var k: Source = result.keep_source
+			result.keep_map = SegmentMap.of_arrays(k.verts, k.normals, k.uv2, k.bones, k.weights, cut.map)
+	result.usec = {"skin": t1 - t0, "split": t2 - t1, "loops": t3 - t2, "caps": t4 - t3, "source": Time.get_ticks_usec() - t5,
+			"total": Time.get_ticks_usec() - t0}
 	return result
 
 
-static func _split(work: Work) -> void:
+## Returns the stray segment (see `_stray`), -1 when the right parts leave.
+static func _split(work: Work) -> int:
 	var src: Source = work.src
 	var cut: Cut = work.cut
 	var n: int = src.verts.size()
@@ -468,6 +521,9 @@ static func _split(work: Work) -> void:
 				vote[tri_comp[t]] += 1 if off else -1
 	var keep: PackedInt32Array = PackedInt32Array()
 	var away: PackedInt32Array = PackedInt32Array()
+	# per segment, of its flesh and cloth: the area that stays, that leaves, that lies beyond the plane, and of that what leaves
+	var area: PackedFloat32Array = PackedFloat32Array()
+	area.resize(16 * 4)
 	for t: int in range(tris):
 		var i0: int = indices[t * 3]
 		var i1: int = indices[t * 3 + 1]
@@ -488,6 +544,8 @@ static func _split(work: Work) -> void:
 					side = 1 if dist[i0] + dist[i1] + dist[i2] > 0.0 else 0
 				elif seg < SEGMENTS:
 					side = cut.side[seg]
+			if cut.chain != 0 and kind[t] <= 1:
+				_weigh(area, work, seg, i0, i1, i2, side == 1)
 			if side == 1:
 				away.append(i0)
 				away.append(i1)
@@ -518,6 +576,10 @@ static func _split(work: Work) -> void:
 		var two: PackedInt32Array = PackedInt32Array([e1, i1, i2, e1, i2, e2])
 		away.append_array(one if lone_off else two)
 		keep.append_array(two if lone_off else one)
+		if cut.chain != 0 and kind[t] <= 1:
+			_weigh(area, work, seg, i0, e1, e2, lone_off)
+			_weigh(area, work, seg, e1, i1, i2, not lone_off)
+			_weigh(area, work, seg, e1, i2, e2, not lone_off)
 		if is_body:
 			var a: int = _node(work, i0, i1, e1)
 			var b: int = _node(work, i0, i2, e2)
@@ -525,6 +587,43 @@ static func _split(work: Work) -> void:
 				work.links[mini(a, b) * 1000000 + maxi(a, b)] = Vector2i(a, b)
 	_compact(work, work.halves[0], keep)
 	_compact(work, work.halves[1], away)
+	return _stray(cut, area)
+
+
+static func _weigh(area: PackedFloat32Array, work: Work, seg: int, a: int, b: int, c: int, leaves: bool) -> void:
+	var n: int = work.src.verts.size()
+	var pa: Vector3 = work.posed[a] if a < n else work.np[a - n]
+	var pb: Vector3 = work.posed[b] if b < n else work.np[b - n]
+	var pc: Vector3 = work.posed[c] if c < n else work.np[c - n]
+	var size: float = (pb - pa).cross(pc - pa).length() * 0.5
+	area[seg * 4 + (1 if leaves else 0)] += size
+	if work.cut.plane.distance_to((pa + pb + pc) / 3.0) > 0.0:
+		area[seg * 4 + 2] += size
+		if leaves:
+			area[seg * 4 + 3] += size
+
+
+## A limb or neck cut must take its own chain and nothing else: the first segment outside it that mostly leaves, one below the
+## struck one that mostly stays, or the struck one when most of what lies past the plane stays. -1 = none.
+static func _stray(cut: Cut, area: PackedFloat32Array) -> int:
+	if cut.chain == 0:
+		return -1
+	for s: int in range(SEGMENTS):
+		if ((cut.gone >> s) & 1) == 1:
+			continue
+		var stays: float = area[s * 4]
+		var leaves: float = area[s * 4 + 1]
+		if stays + leaves <= 0.0:
+			continue
+		if ((cut.chain >> s) & 1) == 0:
+			if leaves > stays:
+				return s
+		elif s != cut.struck:
+			if stays > leaves:
+				return s
+		elif area[s * 4 + 3] <= area[s * 4 + 2] * 0.5:
+			return s
+	return -1
 
 
 ## Which crossed triangles of the body are really cut: the whole connected lines of crossing that run through the struck
@@ -544,7 +643,7 @@ static func _choose(work: Work, kind: PackedByteArray) -> PackedByteArray:
 		if kind[t] != 1 or src.comp_kind[src.tri_comp[t]] != KIND_BODY:
 			continue
 		var seg: int = src.tri_seg[t]
-		if seg >= SEGMENTS or cut.region[seg] == 0:
+		if seg >= SEGMENTS or cut.region[seg] == 0 or (cut.chain != 0 and not _is_split(work, seg, t)):
 			continue
 		for pair: Vector2i in [Vector2i(0, 1), Vector2i(1, 2), Vector2i(2, 0)]:
 			var a: int = src.indices[t * 3 + pair.x]

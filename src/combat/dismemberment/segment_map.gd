@@ -38,6 +38,16 @@ static func of_own(mesh: Mesh, skin: Skin) -> SegmentMap:
 	return map
 
 
+## The map of arrays already on the CPU (a half made by MeshSlicer), with the binds of `like`. Safe on a worker thread.
+static func of_arrays(verts: PackedVector3Array, normals: PackedVector3Array, uv2: PackedVector2Array, ids: PackedInt32Array,
+		shares: PackedFloat32Array, like: SegmentMap) -> SegmentMap:
+	var map: SegmentMap = SegmentMap.new()
+	map.bind_names = like.bind_names
+	map.binds = like.binds
+	map._read_arrays(verts, normals, uv2, ids, shares)
+	return map
+
+
 static func clear_cache() -> void:
 	_cache.clear()
 
@@ -47,20 +57,31 @@ static func key_of(segment: int, partner: int) -> int:
 
 
 func _read(mesh: Mesh, skin: Skin) -> void:
-	var arrays: Array = mesh.surface_get_arrays(0)
-	vertices = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-	vertex_count = vertices.size()
-	if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_WEIGHTS] != null:
-		bones = arrays[Mesh.ARRAY_BONES]
-		weights = arrays[Mesh.ARRAY_WEIGHTS]
-		if vertex_count > 0:
-			stride = maxi(bones.size() / vertex_count, 1)
 	if skin != null:
 		for i: int in range(skin.get_bind_count()):
 			bind_names.append(String(skin.get_bind_name(i)))
 			binds.append(skin.get_bind_pose(i))
+	MeshSlicer.readbacks += 1
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var ids: PackedInt32Array = PackedInt32Array()
+	var shares: PackedFloat32Array = PackedFloat32Array()
+	if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_WEIGHTS] != null:
+		ids = arrays[Mesh.ARRAY_BONES]
+		shares = arrays[Mesh.ARRAY_WEIGHTS]
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	_read_arrays(verts, normals, uv2, ids, shares)
+
+
+func _read_arrays(verts: PackedVector3Array, normals: PackedVector3Array, uv2: PackedVector2Array, ids: PackedInt32Array,
+		shares: PackedFloat32Array) -> void:
+	vertices = verts
+	vertex_count = vertices.size()
+	bones = ids
+	weights = shares
+	if vertex_count > 0 and not bones.is_empty():
+		stride = maxi(floori(float(bones.size()) / float(vertex_count)), 1)
 	seg_of.resize(vertex_count)
 	var sum_w: Array[Dictionary] = []
 	var sum_p: PackedVector3Array = PackedVector3Array()

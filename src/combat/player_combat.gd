@@ -878,6 +878,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor and weapon.id == ExactCuts.tuning().weapon_id:
 		(recv as CombatActor).exact_blow = _exact_blow(c)
 	recv.call(&"apply_hit", info, result)
+	if recv is CombatActor:
+		(recv as CombatActor).exact_blow = null          # trial "exact cuts": good for this one blow only
 	if warded:
 		Audio.combat_ping()                          # P3-J: it did nothing: no hit-stop, no knock-back, no flinch, no hit count
 		return

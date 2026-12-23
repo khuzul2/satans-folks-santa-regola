@@ -13,11 +13,14 @@ var _p: Player
 var _tree: SceneTree
 var _was_enabled: bool = false
 var _was_min: float = 0.0
+var _was_wait: int = 0
 
 
 func before_each() -> void:
 	_was_enabled = ExactCuts.enabled
 	_was_min = ExactCuts.tuning().sever_min_damage
+	_was_wait = ExactCuts.tuning().wait_ticks_max
+	ExactCuts.tuning().wait_ticks_max = 100000    # headless ticks run faster than the worker: a test waits for the slice
 	ExactCuts.enabled = true
 	ExactCuts.tuning().sever_min_damage = 1.0      # any killing blow of the chain's first light counts, unless a test says so
 
@@ -25,6 +28,7 @@ func before_each() -> void:
 func after_each() -> void:
 	ExactCuts.enabled = _was_enabled
 	ExactCuts.tuning().sever_min_damage = _was_min
+	ExactCuts.tuning().wait_ticks_max = _was_wait
 	if _root != null:
 		DismemberGuard.clear()
 		_root.queue_free()
@@ -88,9 +92,19 @@ func _swing(a: CombatActor, tries: int = 6) -> bool:
 		if a.hits_taken > had:
 			for k: int in range(6):
 				await _tree.physics_frame
+			await _applied(_exact(a))
 			return true
 		await _tree.physics_frame
 	return false
+
+
+## Headless frames are faster than the worker: wait until a slice on its way is applied.
+func _applied(e: ExactBody) -> void:
+	var deadline: int = Time.get_ticks_msec() + 5000
+	while e != null and e.pending() and Time.get_ticks_msec() < deadline:
+		await _tree.physics_frame
+	for k: int in range(2):
+		await _tree.physics_frame
 
 
 func _exact(a: CombatActor) -> ExactBody:
@@ -132,15 +146,214 @@ func _surface_distance(mesh: ArrayMesh, posed: PackedVector3Array, point: Vector
 	return best
 
 
-func test_switch_off_changes_nothing() -> void:
+## One brigand struck by the real swing until dead, in Ire, at its arms: what the game booked and drew from its dice.
+## `feature`: false leaves every line of the trial out of the path (no actor is listed, and the weapon is another).
+func _killed_arm(feature: bool) -> Dictionary:
+	var ids: Array[StringName] = ExactCuts.tuning().actor_ids
+	var weapon: StringName = ExactCuts.tuning().weapon_id
+	if not feature:
+		ExactCuts.tuning().actor_ids = [] as Array[StringName]
+		ExactCuts.tuning().weapon_id = &"none"
 	await _setup()
+	var a: CombatActor = await _brigand(60.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	_cede()
+	var damage: Array[float] = []
+	a.damaged.connect(func(_i: HitInfo, r: HitResult) -> void: damage.append(r.damage_dealt))
+	for i: int in range(6):
+		if a.is_dead():
+			break
+		await _swing(a)
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	var out: Dictionary = {"damage": damage, "health": a.health, "mask": d.severed_mask, "limbs": d.limbs_made,
+			"rng": Rng.stream(d.tuning.rng_stream).state, "dead": a.is_dead(), "exact": _exact(a) != null,
+			"mesh": _body(a).mesh.resource_path, "blow": a.exact_blow == null}
+	ExactCuts.tuning().actor_ids = ids
+	ExactCuts.tuning().weapon_id = weapon
+	DismemberGuard.clear()
+	_root.free()
+	_root = null
+	return out
+
+
+func test_switch_off_changes_nothing() -> void:
 	ExactCuts.enabled = false
-	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+	var off: Dictionary = await _killed_arm(true)
+	var without: Dictionary = await _killed_arm(false)
+	print("[EXACT] switch off: %s" % off)
+	var dead: bool = off["dead"]
+	var mask: int = off["mask"]
+	assert_true(dead and mask != 0, "the run severs: %s" % off)
+	var made: bool = off["exact"]
+	assert_false(made, "no ExactBody")
+	assert_eq(off, without, "the same damage, health, mask, limbs and dice as without the feature")
+
+
+## With the switch off a severed limb of a two-surface body (demons and shades have eyes) is drawn as on main.
+func test_switch_off_two_surface_bodies_sever_as_before() -> void:
+	ExactCuts.enabled = false
+	await _setup()
+	for id: StringName in [&"en_demon", &"en_shade"]:
+		var a: CombatActor = EnemySpawner.spawn(_arena, id, _p.global_position + Vector3(0.0, 0.0, -2.0), true,
+				_p.global_position, 0)
+		await _tree.physics_frame
+		await _tree.physics_frame
+		a.set_physics_process(false)
+		var d: Dismemberment = a.get_node_or_null("Dismemberment") as Dismemberment
+		assert_not_null(d, "%s can be cut" % id)
+		if d == null:
+			continue
+		var body: MeshInstance3D = d.body_mesh()
+		assert_true(body.mesh.get_surface_count() > 1, "%s has a second surface" % id)
+		var parent: Node = d.limb_parent()
+		var had: Array[Node] = parent.get_children()
+		assert_true(d.sever(DismemberRules.ARM_UP_L), "%s severs" % id)
+		for child: Node in parent.get_children():
+			var limb: SeveredLimb = child as SeveredLimb
+			if limb == null or had.has(limb):
+				continue
+			var mesh: MeshInstance3D = limb.mesh_instance()
+			if body.material_override == null:
+				assert_eq(mesh.material_override, body.get_active_material(0), "%s: one material over the limb" % id)
+				for s: int in range(mesh.mesh.get_surface_count()):
+					assert_null(mesh.get_surface_override_material(s), "%s: no surface override" % id)
+			else:
+				assert_eq(mesh.material_override, body.material_override, "%s: the body's override" % id)
+		a.free()
+		DismemberGuard.clear()
+
+
+class Cue extends RefCounted:
+	var blow: BladePlane.Blow
+	var info: HitInfo
+	var result: HitResult
+
+
+## An arm blow by hand through ExactBody, severing (no sword: the slice is left pending).
+func _blow_at_arm(a: CombatActor) -> Cue:
+	var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, DismemberRules.ARM_UP_L)
+	var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
+	var axis: Vector3 = (a.skeleton.global_transform.basis * (line[1] - line[0])).normalized()
+	var blow: BladePlane.Blow = BladePlane.Blow.new()
+	blow.plane = Plane((axis + Vector3(0.0, 0.25, 0.2)).normalized(), at)
+	blow.eye = _p.camera.global_position
+	blow.along = axis.cross((at - blow.eye).normalized()).normalized()
+	blow.contact = at
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.kind = Enums.MoveKind.HEAVY
+	info.damage = 42.0
+	info.tags = Enums.TAG_SLASH
+	info.is_ire = true
+	info.direction = Vector3.FORWARD
+	var result: HitResult = HitResult.new()
+	result.outcome = Enums.HitOutcome.HIT
+	result.part = Enums.BodyPart.ARM_L
+	result.killed = true
+	result.wants_sever = true
+	result.damage_dealt = 40.0
+	var out: Cue = Cue.new()
+	out.blow = blow
+	out.info = info
+	out.result = result
+	return out
+
+
+func test_no_mesh_is_read_back_at_a_blow() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var warm: Node = a.get_node_or_null(ExactBody.WARM_NAME)
+	assert_not_null(warm, "the two shaders are drawn once at spawn")
+	if warm != null:
+		assert_eq(warm.get_child_count(), 2)
+	var had: int = MeshSlicer.readbacks
+	var e: ExactBody = ExactBody.of(a)
+	var parts: Cue = _blow_at_arm(a)
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result))
+	e.flush()
+	assert_not_null(e.last_piece, "severed")
+	MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	assert_eq(MeshSlicer.readbacks, had, "no surface_get_arrays at the hit, the cut or after it")
+
+
+func test_a_slice_that_is_not_ready_is_not_waited_for() -> void:
+	await _setup()
+	ExactCuts.tuning().wait_ticks_max = 1
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var e: ExactBody = ExactBody.of(a)
 	var mesh: Mesh = _body(a).mesh
-	assert_true(await _swing(a), "hit")
-	assert_null(_exact(a), "no ExactBody")
-	assert_eq(_body(a).mesh, mesh, "the mesh is untouched")
-	assert_eq(a.exact_blow, null)
+	var parts: Cue = _blow_at_arm(a)
+	ExactBody.stats.clear()
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result))
+	assert_false(e.finish(), "not ready at once, and no waiting for it")
+	assert_true(e.pending())
+	e._physics_process(DT)                       # the last tick allowed
+	assert_false(e.pending(), "given up")
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	assert_true(d.severed_mask != 0 and d.exact_mask == 0, "cut at the joint instead (mask %x exact %x)" % [d.severed_mask, d.exact_mask])
+	assert_eq(_body(a).mesh, mesh, "the mesh is not replaced")
+	assert_true(ExactBody.stats.has("late_ticks"), "measured")
+
+
+func test_an_actor_freed_while_a_slice_is_pending() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var e: ExactBody = ExactBody.of(a)
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	var parts: Cue = _blow_at_arm(a)
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result))
+	assert_true(e.pending())
+	var booked: int = d.severed_mask
+	_arena.remove_child(a)
+	assert_false(e.pending())
+	assert_eq(d.exact_mask, 0, "nothing stays booked as cut exactly")
+	assert_eq(d.physical_mask(), booked, "the joint mask hides it")
+	var hidden: int = _body(a).get_instance_shader_parameter(&"severed_mask")
+	assert_eq(hidden, booked)
+	a.free()
+	await _tree.physics_frame
+
+
+func test_a_second_blow_while_a_slice_is_pending() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var e: ExactBody = ExactBody.of(a)
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	var parts: Cue = _blow_at_arm(a)
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result))
+	var booked: int = d.severed_mask
+	var wounds: int = e.wounds.count()
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result), "taken: a gash")
+	assert_eq(d.severed_mask, booked, "no second cut while the first is on its way")
+	assert_true(e.wounds.count() >= wounds)
+	await _applied(e)
+	assert_not_null(e.last_piece, "the first cut is applied")
+	assert_eq(d.limbs_made, 1, "one piece")
+
+
+func test_only_the_players_blow_is_exact_and_only_once() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var parts: Cue = _blow_at_arm(a)
+	var info: HitInfo = parts.info
+	info.attacker_id = &"en_brigand#1"
+	var result: HitResult = parts.result
+	result.killed = false
+	result.wants_sever = false
+	a.exact_blow = parts.blow
+	a.apply_hit(info, result)
+	assert_null(_exact(a), "another attacker's blow is not the player's blade")
+	# a blow that the target never takes leaves nothing behind for the next one
+	a.hit_gate = func(_i: HitInfo) -> bool: return false
+	var held: Array[StringName] = [InputActions.ATTACK]
+	var left: bool = false
+	for i: int in range(4):
+		_p.stamina.value = 100.0
+		_step(1, PlayerCommand.make(Vector2.ZERO, held, held))
+		for k: int in range(45):
+			_step(1)
+			left = left or a.exact_blow != null
+		await _tree.physics_frame
+	assert_false(left, "no blow left on the actor after the sword's call")
 
 
 func test_apparent_blade_keeps_the_reference_depth_scaled() -> void:
@@ -276,14 +489,14 @@ func test_a_killing_head_blow_takes_the_head() -> void:
 	await _setup()
 	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.HEAD])
 	_p.set_look(0.0, 0.12)
-	if not await _swing(a, 8):
-		print("[EXACT] head: the sword did not reach the head zone, skipped")
+	var struck: bool = await _swing(a, 8)
+	assert_true(struck, "the sword reaches the head")
+	if not struck:
 		return
 	var e: ExactBody = _exact(a)
 	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
-	if e.last_piece == null:
-		assert_eq(d.severed_mask, 0, "no piece, no booking")
-		return
+	assert_not_null(e, "ExactBody made")
+	assert_not_null(e.last_piece, "the head is a piece")
 	print("[EXACT] head off, mask %x" % d.severed_mask)
 	assert_eq(d.severed_mask, DismemberRules.bit(DismemberRules.HEAD))
 
@@ -364,7 +577,7 @@ func test_stage_timings_over_many_cuts() -> void:
 		result.damage_dealt = 40.0
 		var e: ExactBody = ExactBody.of(a)
 		e.on_hit(blow, info, result)
-		e.finish()
+		e.flush()
 		if e.last_result != null and e.last_result.ok:
 			sliced += 1
 		a.queue_free()

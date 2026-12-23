@@ -2,9 +2,12 @@ class_name ExactBody
 extends Node
 ## The exact wounds and cuts of one actor (trial "exact cuts"): a child "ExactBody" made on the first arming-sword hit.
 ## `on_hit` turns the drawn blade's plane (BladePlane.Blow) into a gash on the skin at once, and, when the blow severs,
-## has MeshSlicer cut the mesh on a worker thread and applies the result within `ExactCuts.wait_ticks` ticks.
+## has MeshSlicer cut the mesh on a worker thread and applies the result on the first tick it is
+## ready, without waiting for it.
 
 const NAME: String = "ExactBody"
+const WARM_NAME: String = "ExactWarm"
+const WARM_S: float = 0.5
 const BONE_OF: Array[Array] = [
 	["spine_01", "neck_01"], ["neck_01", "Head"], ["pelvis", "spine_01"],
 	["upperarm_l", "lowerarm_l"], ["lowerarm_l", "hand_l"], ["hand_l", "middle_01_l"],
@@ -48,6 +51,11 @@ var _cutter: Dismemberment
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
 var _job: Job = null
+var _late: Array[Job] = []               # slices given up on: collected when their task ends
+var _parted: bool = false                # the trunk is in two already
+
+# what was read for each body mesh, held while the game runs: the data lives on these meshes and goes when they go
+static var _prepared: Dictionary[Mesh, ArrayMesh] = {}
 
 
 static func record(stage: String, usec: int) -> void:
@@ -79,15 +87,38 @@ static func of(actor: Node3D) -> ExactBody:
 	return out
 
 
-## What is read once per body mesh (and the two shaders), done when an actor spawns so that the first hit has no hitch.
+## What is read once per body mesh, done when an actor spawns so that the first hit has no hitch: the mesh arrays and the
+## segment map (no read-back from the GPU later), and the two shaders, drawn once on a speck so their pipelines exist.
 static func prewarm(cutter: Dismemberment) -> void:
 	if cutter == null or not cutter.is_bound() or not cutter.segment_map().is_segmented():
 		return
 	var start: int = Time.get_ticks_usec()
-	MeshSlicer.read(MeshSlicer.with_rest(cutter.body_mesh().mesh))
-	load(ExactWounds.SHADER_PATH)
-	ExactWounds.cap_material(0)
+	var source: Mesh = cutter.body_mesh().mesh
+	var mesh: ArrayMesh = MeshSlicer.with_rest(source)
+	_prepared[source] = mesh
+	MeshSlicer.read(mesh)
+	SegmentMap.for_mesh(mesh, cutter.body_mesh().skin)
+	_warm_pipelines(cutter, mesh)
 	record("prewarm", Time.get_ticks_usec() - start)
+
+
+static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
+	var holder: Node3D = Node3D.new()
+	holder.name = WARM_NAME
+	holder.scale = Vector3.ONE * 0.001
+	holder.position = Vector3(0.0, 1.0, 0.0)
+	var skin: ShaderMaterial = ShaderMaterial.new()
+	skin.shader = load(ExactWounds.SHADER_PATH) as Shader
+	for material: ShaderMaterial in [skin, ExactWounds.cap_material(0)]:
+		var speck: MeshInstance3D = MeshInstance3D.new()
+		speck.mesh = mesh
+		speck.material_override = material
+		speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(speck)
+	var actor: Node = cutter.get_parent()
+	actor.add_child(holder)
+	if holder.is_inside_tree():
+		holder.get_tree().create_timer(WARM_S).timeout.connect(holder.queue_free)
 
 
 func _prepare() -> void:
@@ -110,7 +141,7 @@ func pending() -> bool:
 func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	if blow == null or result.outcome != Enums.HitOutcome.HIT or DismemberRules.is_edged(info.tags) == false:
 		return false
-	finish()
+	finish()                                              # applies a slice that is ready; never waits
 	var start: int = Time.get_ticks_usec()
 	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
 	var pose: Array[Transform3D] = _pose()
@@ -136,7 +167,8 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	contact = anchor
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
-	var sever: bool = _severs(info, result, segment, blow.stab)
+	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
+	var sever: bool = _job == null and _severs(info, result, segment, blow.stab)
 	var t1: int = Time.get_ticks_usec()
 	var made: ExactWound = _gash(src, posed, plane if sever else line, struck, anchor, to_skel, blow, info, result)
 	if made != null:
@@ -268,9 +300,11 @@ func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool) -> bool
 func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, result: HitResult) -> bool:
 	var torso: bool = segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS
 	var bits: int = 0
+	var gone: int = _cutter.severed_mask
 	if torso:
-		if not DismemberGuard.can_sever(_cutter.definition(), info):
+		if _parted or not DismemberGuard.can_sever(_cutter.definition(), info):
 			return false
+		_parted = true
 	else:
 		bits = _cutter.mark_exact(segment, info, result.killed)
 		if bits == 0:
@@ -283,6 +317,11 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 	job.damage = result.damage_dealt
 	job.src = MeshSlicer.read(_body.mesh as ArrayMesh)
 	job.cut = plan_cut(_skeleton, _pose(), plane, segment, contact, _cutter.severed_mask & ~_cutter.exact_mask)
+	job.cut.gone = gone
+	for s: int in range(DismemberRules.SEGMENTS):
+		if (gone >> s) & 1 == 1:
+			job.cut.region[s] = 0                         # never cut what is gone already
+	job.cut.map = _cutter.segment_map()
 	job.task = WorkerThreadPool.add_task(job.run, true, "exact cut")
 	_job = job
 	return true
@@ -291,15 +330,35 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 func _physics_process(delta: float) -> void:
 	if wounds != null:
 		wounds.tick(delta)
+	for i: int in range(_late.size() - 1, -1, -1):
+		if WorkerThreadPool.is_task_completed(_late[i].task):
+			WorkerThreadPool.wait_for_task_completion(_late[i].task)
+			_late.remove_at(i)
 	if _job == null:
 		return
 	_job.ticks += 1
-	if _job.ticks >= ExactCuts.tuning().wait_ticks or WorkerThreadPool.is_task_completed(_job.task):
-		finish()
+	if finish():
+		return
+	if _job.ticks >= ExactCuts.tuning().wait_ticks_max:
+		# too late to be seen as the same blow: the limb comes off at its joint instead, and nothing waits
+		var job: Job = _job
+		_job = null
+		_late.append(job)
+		record("late_ticks", job.ticks)
+		Log.info(&"combat", &"exact_cut_late", {"segment": job.segment, "ticks": job.ticks})
+		_fall_back(job)
 
 
-## Applies a slice still on its way (waits for it).
-func finish() -> void:
+## Applies the slice when it is ready; false while it is still being made (or there is none). Never waits.
+func finish() -> bool:
+	if _job == null or not WorkerThreadPool.is_task_completed(_job.task):
+		return false
+	flush()
+	return true
+
+
+## Applies a slice still on its way, waiting for it: for tools and tests, not for play.
+func flush() -> void:
 	if _job == null:
 		return
 	var job: Job = _job
@@ -307,6 +366,7 @@ func finish() -> void:
 	var start: int = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(job.task)
 	record("wait", Time.get_ticks_usec() - start)
+	record("late_ticks", job.ticks)
 	start = Time.get_ticks_usec()
 	for stage: String in job.result.usec:
 		var usec: int = job.result.usec[stage]
@@ -316,18 +376,32 @@ func finish() -> void:
 	record("apply", Time.get_ticks_usec() - start)
 
 
+func _fall_back(job: Job) -> void:
+	if job.torso:
+		_parted = false                                   # the gash stays
+	else:
+		_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage)
+
+
 func _exit_tree() -> void:
 	if _job != null:
-		WorkerThreadPool.wait_for_task_completion(_job.task)
+		# the actor leaves the tree with a cut booked and not shown: hide its segments at the joint
+		var job: Job = _job
 		_job = null
+		_late.append(job)
+		if not job.torso:
+			_cutter.drop_exact(job.bits)
+	for late: Job in _late:
+		WorkerThreadPool.wait_for_task_completion(late.task)
+	_late.clear()
 
 
 func _apply(job: Job) -> void:
 	var result: MeshSlicer.Result = job.result
 	if not result.ok:
-		Log.info(&"combat", &"exact_cut_failed", {"segment": job.segment, "gap": result.max_gap, "loops": result.loops})
-		if not job.torso:
-			_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage)
+		Log.info(&"combat", &"exact_cut_failed", {"segment": job.segment, "gap": result.max_gap, "loops": result.loops,
+				"stray": result.stray})
+		_fall_back(job)
 		return
 	var skin_material: Material = wounds.material()
 	var cut_material: Material = ExactWounds.cap_material(0)
@@ -348,11 +422,20 @@ func _apply(job: Job) -> void:
 	_fork_wounds(piece, cut_material)
 	_hand_over_torch(job, piece)
 	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
+	var kept: Dictionary = result.keep[0]
+	var kept_bones: PackedInt32Array = kept["b"]        # a parted torso moves bones of the kept half
+	result.keep_source.bones = kept_bones
+	if not result.keep_source.caps.is_empty():
+		var kept_cap: Dictionary = result.keep[1]
+		result.keep_source.caps["b"] = kept_cap["b"]
+	if result.keep_map != null:
+		result.keep_map.bones = kept_bones
+	MeshSlicer.remember(mesh, result.keep_source)
 	_body.material_override = null
 	_body.mesh = mesh
 	for s: int in range(mesh.get_surface_count()):
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
-	_cutter.rebind_cut()
+	_cutter.rebind_cut(result.keep_map)
 	_gore(job, piece)
 
 
@@ -666,6 +749,13 @@ static func plan_cut(skeleton: Skeleton3D, pose: Array[Transform3D], plane: Plan
 		var radius: float = tuning.neck_radius_m if segment == DismemberRules.HEAD else tuning.joint_radius_m
 		cut.split[segment] = 1
 		var chain: int = DismemberRules.chain_mask(segment)
+		# only the struck segment, what hangs below it and the near part of what it hangs from can be cut
+		cut.chain = chain
+		cut.struck = segment
+		cut.region.fill(0)
+		for s: int in range(DismemberRules.SEGMENTS):
+			if (chain >> s) & 1 == 1 or s == DismemberRules.PARENT[segment]:
+				cut.region[s] = 1
 		for s: int in range(DismemberRules.SEGMENTS):
 			var below: bool = (chain >> s) & 1 == 1 and s != segment
 			if below or s == DismemberRules.PARENT[segment]:
