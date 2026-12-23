@@ -4,11 +4,13 @@ extends Node3D
 ## trees, without hue, unlit and out of the world's fog, so no global night value is touched. It grows in, and fades out by
 ## itself after release(). Nothing of it exists between sightings.
 
-const TEXTURE_SIZE: Vector2i = Vector2i(256, 64)
+# painted offline (tools/forge/paint_haunt.gd) and loaded with the game
+const TEXTURES: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/mist_0.png"),
+		preload("res://assets/forged/textures/haunt/mist_1.png"), preload("res://assets/forged/textures/haunt/mist_2.png")]
 const SPAN_SHARE: float = 0.35        # where along a card the ground is sampled to lay it along the slope
 const SLOPE_MAX_RAD: float = 0.25
 
-static var _textures: Array[ImageTexture] = []
+static var _kept: Array[StandardMaterial3D] = []     # held so their generated shader stays: a new one costs milliseconds
 
 var tuning: MicletTuning
 var strength: float = 0.0               # 0 nothing .. 1 full
@@ -18,7 +20,7 @@ var _released: bool = false
 
 
 ## A bank behind `feet` as seen from `eye`; `ground` gives the height under each card.
-static func make(stage: Node3D, ground: MicletGround, feet: Vector3, eye: Vector3, p_tuning: MicletTuning) -> MistBank:
+static func make(stage: Node, ground: MicletGround, feet: Vector3, eye: Vector3, p_tuning: MicletTuning) -> MistBank:
 	var b: MistBank = MistBank.new()
 	b.name = "MistBank"
 	b.tuning = p_tuning
@@ -42,7 +44,7 @@ func _build(ground: MicletGround, feet: Vector3, eye: Vector3) -> void:
 		material.disable_receive_shadows = true
 		material.proximity_fade_enabled = true          # no hard line where it cuts the ground or a trunk
 		material.proximity_fade_distance = tuning.mist_soft_m
-		material.albedo_texture = _noise_texture(i)
+		material.albedo_texture = TEXTURES[i % TEXTURES.size()]
 		material.albedo_color = Color(tuning.mist_color, 0.0)
 		var quad: QuadMesh = QuadMesh.new()
 		quad.size = tuning.mist_size_m
@@ -58,6 +60,8 @@ func _build(ground: MicletGround, feet: Vector3, eye: Vector3) -> void:
 		var rise: float = ground.ground_y(at.x + span.x, at.z + span.z) - ground.ground_y(at.x - span.x, at.z - span.z)
 		card.rotate_object_local(Vector3.BACK, clampf(atan2(rise, span.length() * 2.0), -SLOPE_MAX_RAD, SLOPE_MAX_RAD))
 		_materials.append(material)
+		if _kept.is_empty():
+			_kept.append(material)
 
 
 func set_strength(s: float) -> void:
@@ -78,28 +82,3 @@ func _physics_process(delta: float) -> void:
 	set_strength(strength - delta / maxf(tuning.mist_out_s, 0.01))
 	if strength <= 0.0:
 		queue_free()
-
-
-## A long low drift, white with the shape in its alpha: ragged above, below and at both ends, thicker here and there,
-## thinning out sideways. No edge of it is a curve.
-static func _noise_texture(variant: int) -> ImageTexture:
-	while _textures.size() <= variant:
-		var noise: FastNoiseLite = FastNoiseLite.new()
-		noise.seed = 31 + _textures.size() * 17
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		noise.frequency = 0.035
-		var img: Image = Image.create(TEXTURE_SIZE.x, TEXTURE_SIZE.y, false, Image.FORMAT_RGBA8)
-		for y: int in range(TEXTURE_SIZE.y):
-			for x: int in range(TEXTURE_SIZE.x):
-				var u: float = absf((x + 0.5) / TEXTURE_SIZE.x * 2.0 - 1.0)
-				var v: float = (y + 0.5) / TEXTURE_SIZE.y
-				var rag: float = noise.get_noise_2d(x, y * 2.5)
-				var fine: float = noise.get_noise_2d(x * 2.7 + 300.0, y * 4.0)
-				var ends: float = (1.0 - smoothstep(0.25, 1.0, u + rag * 0.5 + fine * 0.2)) * (1.0 - smoothstep(0.8, 1.0, u))
-				var top: float = smoothstep(0.1, 0.45, v + rag * 0.3 + fine * 0.15) * smoothstep(0.0, 0.12, v)
-				var foot: float = (1.0 - smoothstep(0.7, 1.0, v + fine * 0.25)) * (1.0 - smoothstep(0.9, 1.0, v))
-				var density: float = clampf(0.85 + noise.get_noise_2d(x * 1.4, y * 3.0 + 90.0) * 0.8, 0.25, 1.0)
-				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, ends * top * foot * density))
-		img.generate_mipmaps()
-		_textures.append(ImageTexture.create_from_image(img))
-	return _textures[variant]

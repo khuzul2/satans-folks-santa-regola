@@ -308,9 +308,10 @@ func _strip(name: String) -> void:
 	_haunt.place(feet, view)
 	var bank: MistBank = _haunt.mist
 	bank.set_physics_process(false)
-	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [3.9, "head_turned"],
-			[4.15, "turning"], [4.3, "turning"], [4.45, "turning"], [4.6, "turning"], [5.2, "fading"], [5.7, "fading"],
-			[6.6, "bank_thins"], [7.6, "bank_thins"], [9.0, "empty"]]
+	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [3.9, "head_turned"]]
+	for k: int in range(1, 12):              # the turn, every tenth of a second
+		shots.append([4.0 + 0.1 * k, "turning"])
+	shots.append_array([[5.6, "fading"], [6.1, "fading"], [7.0, "bank_thins"], [8.0, "bank_thins"], [9.5, "empty"]])
 	var i: int = 1
 	var noticed: bool = false
 	var sent: bool = false
@@ -322,7 +323,7 @@ func _strip(name: String) -> void:
 			if _shot_t > 2.2 and not noticed:
 				noticed = true
 				_haunt.wolf.notice()
-			if _shot_t > 4.0 and not sent:
+			if _shot_t > 4.0 - 0.001 and not sent:
 				sent = true
 				_haunt.send_away(MicletRules.LEAVE_PATIENCE, view)
 			if _haunt.wolf != null:
@@ -556,6 +557,7 @@ func _walk() -> void:
 		Game.state.valley.world_seed = 1000 + night
 		Game.state.miclet.night_key = -1
 		Game.state.miclet.night_count = 0
+		Game.state.miclet.opening_over = true
 		Game.state.time.day = night
 		Game.state.time.weather = Enums.Weather.CLEAR
 		Soul.debug_set_shadow(2)
@@ -586,6 +588,11 @@ func _walk() -> void:
 					await get_tree().physics_frame
 				var was_up: bool = _haunt.wolf != null
 				_haunt.step(WALK_DT, view)
+				# the look for a place runs every tick in play: as many ticks as one of these steps holds
+				for tick: int in range(14):
+					if _haunt.wolf != null or not _haunt.is_searching():
+						break
+					_haunt.step(1.0 / 60.0, view)
 				if _haunt.wolf != null:
 					_haunt.set_physics_process(false)
 					_haunt._timer.stop()

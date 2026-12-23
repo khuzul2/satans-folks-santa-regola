@@ -21,6 +21,8 @@ class OpenGround:
 		return max_m
 
 
+const SEARCH_STEPS: int = 200          # the look for a place is spread over the ticks
+
 var stage: Node3D
 var director: MicletDirector
 
@@ -40,6 +42,7 @@ func _haunt(seed_value: int, shadow: int) -> void:
 	Soul.debug_set_shadow(shadow)
 	Game.state.time.hour = 3.0
 	Game.state.time.weather = Enums.Weather.CLEAR
+	Game.state.miclet.opening_over = true
 	stage = Node3D.new()
 	tree.root.add_child(stage)
 	director = MicletDirector.new()
@@ -64,7 +67,7 @@ func _flat(p: Vector3) -> Vector2:
 ## The player stands at `eye` looking `heading` until the wolf stands somewhere.
 func _wait_for_wolf(eye: Vector2, heading: float) -> bool:
 	var look: Vector2 = eye + Vector2.from_angle(heading) * 10.0
-	for i: int in range(20):
+	for i: int in range(SEARCH_STEPS):
 		director.step(MicletDirector.LOOK_S, _view(eye, look))
 		if director.wolf != null:
 			director.set_physics_process(false)
@@ -187,7 +190,7 @@ func test_nothing_at_shadow_3_by_day_in_fog_or_indoors() -> void:
 			Game.state.time.weather = Enums.Weather.FOG
 		var v: MicletView = _view(Vector2(140.0, 200.0), Vector2(150.0, 200.0))
 		v.blocked = case == 3
-		for i: int in range(40):
+		for i: int in range(SEARCH_STEPS):
 			director.step(MicletDirector.LOOK_S, v)
 		assert_null(director.wolf, "case %d" % case)
 
@@ -264,6 +267,7 @@ func test_it_is_not_an_enemy() -> void:
 	await make_world(4)
 	Clock.reset_to_start()      # the yard holds the clock, which blocks the haunting
 	Soul.debug_set_shadow(2)
+	Game.state.miclet.opening_over = true
 	var d: MicletDirector = MicletDirector.make(arena, player)
 	d.ground = OpenGround.new()
 	var deeds: Array[Deed] = []
@@ -284,5 +288,7 @@ func test_it_is_not_an_enemy() -> void:
 	Bus.deed_committed.disconnect(on_deed)
 	var wave: WaveDirector = WaveDirector.start(arena, player, 1.0)
 	await frames(3)
-	assert_null(d.wolf, "a night ambush: it is not there")
+	assert_eq(d.last_reason, MicletRules.LEAVE_BLOCKED, "a night ambush sends it off")
+	await frames(150)
+	assert_null(d.wolf, "and it is not there")
 	wave.queue_free()

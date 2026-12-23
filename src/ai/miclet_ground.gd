@@ -157,8 +157,12 @@ func _covered(from: Vector3, to: Vector3, extra: float) -> bool:
 	var reach: float = 3.0 + extra
 	var lo: Vector2 = a.min(b) - Vector2(reach, reach)
 	var hi: Vector2 = a.max(b) + Vector2(reach, reach)
+	var off_line: float = reach + CELL_M * 0.71                 # half a cell's diagonal
 	for cx: int in range(floori(lo.x / CELL_M), floori(hi.x / CELL_M) + 1):
 		for cz: int in range(floori(lo.y / CELL_M), floori(hi.y / CELL_M) + 1):
+			var middle: Vector2 = Vector2(cx + 0.5, cz + 0.5) * CELL_M
+			if Geometry2D.get_closest_point_to_segment(middle, a, b).distance_squared_to(middle) > off_line * off_line:
+				continue
 			for c: Vector4 in _cover.get(Vector2i(cx, cz), PackedVector4Array()):
 				var at: Vector2 = Vector2(c.x, c.y)
 				var near: Vector2 = Geometry2D.get_closest_point_to_segment(at, a, b)

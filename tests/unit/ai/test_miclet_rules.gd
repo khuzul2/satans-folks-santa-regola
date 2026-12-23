@@ -6,6 +6,23 @@ func _t() -> MicletTuning:
 	return load(MicletTuning.PATH) as MicletTuning
 
 
+## A run whose opening is over.
+func _state() -> MicletState:
+	var s: MicletState = MicletState.new()
+	s.opening_over = true
+	return s
+
+
+func test_never_during_the_opening() -> void:
+	var t: MicletTuning = _t()
+	var state: MicletState = MicletState.new()
+	for day: int in range(10):
+		assert_false(MicletRules.may_appear(state, 2, 7, 1, day, 3.9, t), "night %d" % day)
+	state.opening_over = true
+	assert_true(MicletRules.may_appear(state, 2, 7, 1, 1, 3.9, t), "the first night after it")
+	assert_true(MicletState.from_dict(state.to_dict()).opening_over, "saved")
+
+
 func test_only_shadow_1_and_2_see_the_wolf() -> void:
 	for day: int in range(20):
 		assert_eq(MicletRules.quota(0, 7, 1, day, _t()), 0)
@@ -18,7 +35,7 @@ func test_only_shadow_1_and_2_see_the_wolf() -> void:
 
 func test_night_only_and_the_slots_open_in_order() -> void:
 	var t: MicletTuning = _t()
-	var state: MicletState = MicletState.new()
+	var state: MicletState = _state()
 	for hour: float in [5.0, 9.0, 12.0, 17.0, 19.9]:
 		assert_false(MicletRules.may_appear(state, 2, 7, 1, 0, hour, t), "%.1f is not night" % hour)
 	assert_true(MicletRules.may_appear(state, 2, 7, 1, 0, 3.5, t), "late in the night the first slot is open")
@@ -31,7 +48,7 @@ func test_night_only_and_the_slots_open_in_order() -> void:
 
 func test_once_a_run_at_shadow_1_and_two_a_night_at_most_at_shadow_2() -> void:
 	var t: MicletTuning = _t()
-	var state: MicletState = MicletState.new()
+	var state: MicletState = _state()
 	MicletRules.record(state, 1, 1, 0)
 	for day: int in range(8):
 		assert_false(MicletRules.may_appear(state, 1, 7, 1, day, 3.0, t), "once in the run")
@@ -58,7 +75,7 @@ func test_the_shadow_1_night_varies_with_the_seed() -> void:
 		while day < 60 and not MicletRules.s1_night(seed_value, 1, day, t):
 			day += 1
 		assert_true(day < 60, "seed %d gets its night" % seed_value)
-		assert_eq(MicletRules.may_appear(MicletState.new(), 1, seed_value, 1, 0, 3.0, t), day == 0)
+		assert_eq(MicletRules.may_appear(_state(), 1, seed_value, 1, 0, 3.0, t), day == 0)
 		on_the_first += 1 if day == 0 else 0
 		if not firsts.has(day):
 			firsts.append(day)

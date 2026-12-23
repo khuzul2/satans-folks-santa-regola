@@ -2142,6 +2142,22 @@
         "assets/forged/characters/clips/thrall_clips.json",
         "assets/forged/characters/clips/thrall_clips.res"
       ]
+    },
+    {
+      "id": "tex_haunt",
+      "source": "made",
+      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four paw prints (print_0..3)",
+      "script": "tools/forge/paint_haunt.gd",
+      "recipe": "python tools/gd.py tool res://tools/forge/paint_haunt.tscn (seeded FastNoiseLite only)",
+      "files": [
+        "assets/forged/textures/haunt/mist_0.png",
+        "assets/forged/textures/haunt/mist_1.png",
+        "assets/forged/textures/haunt/mist_2.png",
+        "assets/forged/textures/haunt/print_0.png",
+        "assets/forged/textures/haunt/print_1.png",
+        "assets/forged/textures/haunt/print_2.png",
+        "assets/forged/textures/haunt/print_3.png"
+      ]
     }
   ]
 }

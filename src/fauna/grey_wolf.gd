@@ -4,14 +4,17 @@ extends Node3D
 ## hit and no brain, made bigger than a wolf, heavy in the shoulder, its head carried low. It forms out of the mist, stands side
 ## on, turns its head to the player, its eyes catch the light, and it goes by turning away and sinking into the mist. MicletDirector moves it and calls pose().
 
-const SCENE: String = "res://scenes/props/creatures/en_wolf.tscn"
+const SCENE: PackedScene = preload("res://scenes/props/creatures/en_wolf.tscn")
 const BODY_SHADER: Shader = preload("res://src/fauna/grey_wolf_body.gdshader")
 const HEAD_BONES: Dictionary[StringName, float] = {&"Neck1": 0.2, &"Neck3": 0.3, &"Head": 0.5}   # share of the head's turn
 const HUMP_BONE: StringName = &"Torso2"      # scaled up; the legs and neck under it are scaled back
 const HUMP_HELD: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]
 const NECK_BONE: StringName = &"Neck1"
+const FORE_BONES: Array[StringName] = [&"Torso", &"Torso2"]     # what swings round before the hips
 const CLIP_STAND: StringName = &"Idle"
 const CLIP_WALK: StringName = &"Walk"
+
+static var _kept: Array[Material] = []     # held so their generated shader stays: a new one costs milliseconds
 
 var tuning: MicletTuning
 var noticed: bool = false
@@ -28,7 +31,12 @@ var _glint: StandardMaterial3D
 var _shape: ShaderMaterial
 var _leave_s: float = -1.0
 var _age_s: float = 0.0
-var _away_yaw: float = 0.0
+var _from_yaw: float = 0.0
+var _turn_rad: float = 0.0             # from the heading it left to the way out
+var _fore_lead: float = 0.0            # how far the shoulders are ahead of the hips
+var _head_lead: float = 0.0            # how far the head is ahead of the shoulders
+var _look_from: float = 0.0            # the head's turn to the player when it chose to go
+var _pace: float = 1.0
 var _clip: StringName = &""
 
 
@@ -41,7 +49,7 @@ static func make(p_tuning: MicletTuning) -> GreyWolf:
 
 
 func _build() -> void:
-	_model = (load(SCENE) as PackedScene).instantiate() as Node3D
+	_model = SCENE.instantiate() as Node3D
 	add_child(_model)
 	_shape = ShaderMaterial.new()       # no moon, lamp, lantern or fog models it
 	_shape.shader = BODY_SHADER
@@ -59,6 +67,8 @@ func _build() -> void:
 	_glint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_glint.disable_fog = true           # a point of light carries through the mist the body is lost in
 	_glint.albedo_color = Color(tuning.glint_color, 0.0)
+	if _kept.is_empty():
+		_kept.append(_glint)
 	var ball: SphereMesh = SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 2.0
@@ -88,6 +98,21 @@ func _relative(node: Node3D) -> Transform3D:
 	return t
 
 
+## As new, for the next sighting: the director keeps one body and stands it again (building one costs milliseconds).
+func reset() -> void:
+	noticed = false
+	head_yaw = 0.0
+	_leave_s = -1.0
+	_age_s = 0.0
+	_fore_lead = 0.0
+	_head_lead = 0.0
+	_pace = 1.0
+	_clip = &""
+	visible = true
+	_anim.stop()
+	_play(CLIP_STAND)
+
+
 func is_leaving() -> bool:
 	return _leave_s >= 0.0
 
@@ -103,11 +128,21 @@ func notice() -> void:
 	noticed = true
 
 
-func leave(away_yaw: float) -> void:
+## It goes, turning to `away_yaw`: the head first, then the shoulders, then the hips. `pace` above 1 hurries it.
+func leave(away_yaw: float, pace: float = 1.0) -> void:
 	if is_leaving():
 		return
 	_leave_s = 0.0
-	_away_yaw = away_yaw
+	_pace = pace
+	_from_yaw = rotation.y
+	_turn_rad = wrapf(away_yaw - rotation.y, -PI, PI)
+	_look_from = head_yaw
+
+
+## How far the head, the shoulders and the hips have come round (radians from where they stood).
+func turned() -> Vector3:
+	var hips: float = wrapf(rotation.y - _from_yaw, -PI, PI) if is_leaving() else 0.0
+	return Vector3(hips + _fore_lead + _head_lead, hips + _fore_lead, hips)
 
 
 ## 0 solid, 1 not there: still forming in the mist, or gone into it.
@@ -124,21 +159,29 @@ func glint_level() -> float:
 func pose(delta: float, view: MicletView) -> void:
 	_age_s += delta
 	if _leave_s >= 0.0:
-		_leave_s += delta
-		rotation.y = rotate_toward(rotation.y, _away_yaw, PI / maxf(tuning.turn_s, 0.01) * delta)
-	_play(CLIP_WALK if left_s() > tuning.turn_s else CLIP_STAND)
+		_leave_s += delta * _pace
+		var u: float = clampf(_leave_s / maxf(tuning.turn_s, 0.01), 0.0, 1.0)
+		var head: float = smoothstep(0.0, 0.5, u)
+		var fore: float = smoothstep(0.15, 0.75, u)
+		var hips: float = smoothstep(0.35, 1.0, u)
+		rotation.y = _from_yaw + _turn_rad * hips
+		_fore_lead = _turn_rad * (fore - hips)
+		_head_lead = _turn_rad * (head - fore)
+		head_yaw = _look_from * (1.0 - head)
+	_play(CLIP_WALK if left_s() > 0.05 else CLIP_STAND)         # the feet step round as it turns
 	_anim.advance(delta)
 	var to: Vector3 = view.eye.origin - global_position
 	var to_player: float = wrapf(atan2(-to.x, -to.z) - rotation.y, -PI, PI)
 	var limit: float = deg_to_rad(tuning.head_turn_deg)
-	var want: float = clampf(to_player, -limit, limit) if noticed and not is_leaving() else 0.0
-	head_yaw = move_toward(head_yaw, want, deg_to_rad(tuning.head_turn_speed_deg) * delta)
+	if not is_leaving():
+		var want: float = clampf(to_player, -limit, limit) if noticed else 0.0
+		head_yaw = move_toward(head_yaw, want, deg_to_rad(tuning.head_turn_speed_deg) * delta)
 	_carry_low()
 	_turn_head()
 	var fade: float = faded()
 	_shape.set_shader_parameter(&"fade", fade)
 	_model.position.y = -tuning.sink_m * fade
-	_place_eyes(view, absf(wrapf(to_player - head_yaw, -PI, PI)), fade)
+	_place_eyes(view, absf(wrapf(to_player - head_yaw - _fore_lead - _head_lead, -PI, PI)), fade)
 
 
 func _play(clip: StringName) -> void:
@@ -170,11 +213,15 @@ func _tip(bone: int, axis: Vector3, angle: float) -> void:
 
 func _turn_head() -> void:
 	var up: Vector3 = (_relative(_skeleton).basis.inverse() * Vector3.UP).normalized()
+	if not is_zero_approx(_fore_lead):
+		for bone_name: StringName in FORE_BONES:
+			_tip(_skeleton.find_bone(bone_name), up, _fore_lead / FORE_BONES.size())
+	var yaw: float = head_yaw + _head_lead
 	for bone_name: StringName in HEAD_BONES:
 		var bone: int = _skeleton.find_bone(bone_name)
-		if bone < 0 or is_zero_approx(head_yaw):
+		if bone < 0 or is_zero_approx(yaw):
 			continue
-		_tip(bone, up, head_yaw * HEAD_BONES[bone_name])
+		_tip(bone, up, yaw * HEAD_BONES[bone_name])
 
 
 ## The eyes ride the head bone. They show only while the head looks at the player, brighter when a light is up.

@@ -3,6 +3,7 @@ extends RefCounted
 ## When the grey wolf may be seen, where it may stand and why it goes (game-design.md 8.7). Pure: everything is seeded from
 ## the valley seed, the run, the night and the slot, so one seed gives the same nights and the same places.
 
+const LEAVE_BLOCKED: StringName = &"blocked"      # an ambush, a fight, a talk, a roof
 const LEAVE_NONE: StringName = &""
 const LEAVE_FLOOR: StringName = &"floor"          # too close: gone at once
 const LEAVE_NEAR: StringName = &"near"
@@ -59,6 +60,8 @@ static func seen_tonight(state: MicletState, run: int, day: int) -> int:
 
 
 static func may_appear(state: MicletState, shadow: int, valley_seed: int, run: int, day: int, hour: float, t: MicletTuning) -> bool:
+	if not state.opening_over:
+		return false                     # never during the opening (game-design.md 8.7)
 	if not state.present or state.dead or state.driven_off_until > float(day) * 24.0 + fposmod(hour - 5.0, 24.0):
 		return false
 	if not is_night(hour, t):
@@ -104,12 +107,18 @@ static func way_spots(valley_seed: int, run: int, day: int, slot: int, t: Miclet
 
 ## The seeded places (x, z) off the ways, in the order they are tried.
 static func spots(valley_seed: int, run: int, day: int, slot: int, t: MicletTuning) -> PackedVector2Array:
-	var rng: RandomNumberGenerator = seeded(valley_seed, run, day, slot, "spots")
+	var out: PackedVector2Array = PackedVector2Array()
+	add_spots(out, seeded(valley_seed, run, day, slot, "spots"), t.spot_count, t)
+	return out
+
+
+## Draws `count` more of those places into `out` from their generator: the director makes the list a piece at a time.
+static func add_spots(out: PackedVector2Array, rng: RandomNumberGenerator, count: int, t: MicletTuning) -> void:
 	var total: float = 0.0
 	for r: Rect2 in t.haunts:
 		total += r.get_area()
-	var out: PackedVector2Array = PackedVector2Array()
-	while out.size() < t.spot_count and total > 0.0:
+	var upto: int = mini(out.size() + count, t.spot_count)
+	while out.size() < upto and total > 0.0:
 		var pick: float = rng.randf() * total
 		var rect: Rect2 = t.haunts[0]
 		for r: Rect2 in t.haunts:
@@ -120,7 +129,6 @@ static func spots(valley_seed: int, run: int, day: int, slot: int, t: MicletTuni
 		var p: Vector2 = Vector2(rng.randf_range(rect.position.x, rect.end.x), rng.randf_range(rect.position.y, rect.end.y))
 		if p.length() >= t.village_keepout_m:
 			out.append(p)
-	return out
 
 
 ## Seconds a leaving takes, from the turn to nothing.

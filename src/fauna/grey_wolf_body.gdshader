@@ -5,9 +5,17 @@ render_mode unshaded, fog_disabled;
 
 uniform vec4 body_color : source_color;
 uniform float fade : hint_range(0.0, 1.0) = 0.0;        // 0 solid .. 1 gone
+const float GRAIN_PX = 1.5;                              // the film grain's cell and rate
+const float GRAIN_HZ = 24.0;
+
+float grain(uvec3 p) {
+	uint h = p.x * 1597334673u ^ p.y * 3812015801u ^ p.z * 2798796415u;
+	h = (h ^ (h >> 15u)) * 2246822519u;
+	return float(h >> 8u) / 16777216.0;
+}
 
 void fragment() {
-	if (fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715)))) < fade) {
+	if (grain(uvec3(uvec2(FRAGCOORD.xy / GRAIN_PX), uint(TIME * GRAIN_HZ))) < fade) {
 		discard;
 	}
 	ALBEDO = body_color.rgb;
