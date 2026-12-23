@@ -270,9 +270,9 @@ func test_no_mesh_is_read_back_at_a_blow() -> void:
 	await _setup()
 	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
 	var warm: Node = a.get_node_or_null(ExactBody.WARM_NAME)
-	assert_not_null(warm, "the two shaders are drawn once at spawn")
+	assert_not_null(warm, "the three shaders are drawn once at spawn")
 	if warm != null:
-		assert_eq(warm.get_child_count(), 2)
+		assert_eq(warm.get_child_count(), 3)
 	var had: int = MeshSlicer.readbacks
 	var e: ExactBody = ExactBody.of(a)
 	var parts: Cue = _blow_at_arm(a)
@@ -494,6 +494,45 @@ func test_killing_torso_blow_in_ire_parts_the_body() -> void:
 	assert_true(upper.bones.size() >= 3, "the upper half is limp")
 	assert_true(a.ragdoll != null and a.ragdoll.bones.size() >= 3 and a.ragdoll.bones.size() < ActorRagdoll.plan().size(),
 			"the lower half keeps only its own bones")
+
+
+## The material of every skin surface drawn under `node` with exact_skin; the dark inside is its next pass.
+func _exact_skins(node: Node) -> Array[ShaderMaterial]:
+	var out: Array[ShaderMaterial] = []
+	for found: Node in node.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var mat: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial
+		if mat != null and mat.shader != null and mat.shader.resource_path == ExactWounds.SHADER_PATH:
+			out.append(mat)
+	return out
+
+
+func test_only_a_sliced_body_has_the_inside_pass() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+	assert_true(await _swing(a), "hit")
+	var e: ExactBody = _exact(a)
+	assert_true(e.wounds.count() > 0 and not a.is_dead(), "wounded, not cut")
+	assert_null(e.wounds.material().next_pass, "a wounded body is not drawn twice")
+	assert_null(e.last_piece)
+	var b: CombatActor = await _brigand(1000.0, [])
+	ExactCutProbe.sever_right_arm(b, ExactBody.of(b), _p.camera.global_position)
+	await _applied(_exact(b))
+	var cut: ExactBody = _exact(b)
+	assert_not_null(cut.last_piece, "cut")
+	if cut.last_piece == null:
+		return
+	var inside: Material = ExactWounds.inside_material()
+	assert_eq(cut.wounds.material().next_pass, inside, "the cut body")
+	assert_eq(cut.piece_wounds.material().next_pass, inside, "its piece")
+	var worn: Array[ShaderMaterial] = _exact_skins(b)
+	worn.append_array(_exact_skins(cut.last_piece))
+	assert_true(worn.size() >= 2, "body and piece are drawn: %d" % worn.size())
+	for mat: ShaderMaterial in worn:
+		assert_eq(mat.next_pass, inside)
+	assert_null(e.wounds.material().next_pass, "the other body is left alone")
 
 
 func test_a_killing_head_blow_takes_the_head() -> void:

@@ -40,6 +40,17 @@ struct EwOut {
 	vec3 grad;      // rest-space gradient of the height profile (m per m), tangent to the skin
 };
 
+// Whether any wound can paint this rest position: the test ew_apply makes first, asked before the costly view frame.
+bool ew_near(vec3 p) {
+	for (int k = 0; k < min(wound_count, EW_MAX); k++) {
+		vec3 sd = p - ew_sphere[k].xyz;
+		if (dot(sd, sd) <= ew_sphere[k].w * ew_sphere[k].w) {
+			return true;
+		}
+	}
+	return false;
+}
+
 // Paint the wounds over `o`. p: rest position of this fragment; aa: metres per pixel; view_t: the view ray in rest space,
 // pointing to the eye, split into its part along the skin (xyz) and along the normal (w).
 void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {

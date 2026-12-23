@@ -1,11 +1,14 @@
 extends Node
 ## Frame times of the exact-cuts trial on a real GPU, in a normal window in the combat yard (about 2 minutes):
 ##   godot --path <project> res://tools/capture/exact_perf.tscn -- --exact-perf      (or: godot --path <project> -- --exact-perf)
-## Cases: 1 and 8 brigands with the switch off, on without wounds, on with 6 wounds each; 16 mixed human enemies off and
-## with 6 wounds each (by real blows); then severing cuts (the frame spike of each). After --limit=240 seconds it writes
+## Cases: 1 and 8 brigands with the switch off, on without wounds, on with 6 wounds each; 8 brigands each cut open (the right
+## arm off: the dark-inside pass and the pieces are drawn); 16 mixed human enemies off and with 6 wounds each (by real
+## blows); then severing cuts (the frame spike of each). After --limit=240 seconds it writes
 ## what it has and quits. Prints a table of whole-frame, CPU and GPU milliseconds (median / p95 / max) and writes JSON.
 ## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --limit=240  --only=16 (just the cases of that many)  --out=<file.json>
-## CPU is the main thread's process + physics time plus the viewport's render time; GPU is the viewport's render time.
+## CPU is the render thread's work of each frame only (the viewport's render time plus the frame setup time): the engine's
+## process and physics monitors are worst values refreshed about once a second, so game logic is not in it. GPU is the
+## viewport's render time.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const BRIGAND: StringName = &"en_brigand"
@@ -89,7 +92,7 @@ func _run() -> void:
 	RenderingServer.viewport_set_measure_render_time(_rid, true)
 	await _wait(30)
 	for count: int in [1, 8]:
-		for mode: int in range(3):
+		for mode: int in ([0, 1, 2] if count == 1 else [0, 1, 2, 3]):
 			if _only == 0 or _only == count:
 				_done_cases.append(await _case(count, mode))
 	for mode: int in [0, 2]:
@@ -110,6 +113,7 @@ func _wait(n: int) -> void:
 
 func _brigands(count: int) -> Array[CombatActor]:
 	YardFights.clear(_arena)
+	DismemberGuard.clear()                # limbs of the case before are not measured in this one
 	await _wait(5)
 	var out: Array[CombatActor] = []
 	for i: int in range(count):
@@ -131,7 +135,7 @@ func _brigands(count: int) -> Array[CombatActor]:
 	return out
 
 
-## mode 0: switch off; 1: on, no wounds; 2: on, WOUNDS wounds each.
+## mode 0: switch off; 1: on, no wounds; 2: on, WOUNDS wounds each; 3: on, each body cut open.
 func _case(count: int, mode: int) -> Dictionary:
 	ExactCuts.enabled = mode > 0
 	var foes: Array[CombatActor] = await _brigands(count)
@@ -140,7 +144,11 @@ func _case(count: int, mode: int) -> Dictionary:
 	if mode > 0:
 		for foe: CombatActor in foes:
 			var exact: ExactBody = ExactBody.of(foe)
-			if mode == 2 and mixed:
+			if mode == 3:
+				ExactCutProbe.sever_right_arm(foe, exact, _p.camera.global_position)
+				exact.flush()
+				wounds += exact.wounds.count()
+			elif mode == 2 and mixed:
 				wounds += ExactCutProbe.six(foe)
 			elif mode == 2:
 				_wound_up(exact.wounds, (foe.get_node("Dismemberment") as Dismemberment).body_mesh())
@@ -152,11 +160,11 @@ func _case(count: int, mode: int) -> Dictionary:
 	ticks = maxi(Engine.get_physics_frames() - ticks, 1)
 	var tick_ms: float = float(ExactWounds.tick_usec) / 1000.0 / float(ticks)
 	var label: String = "%d %s%s, %s" % [count, "mixed enemie" if mixed else "brigand", "" if count == 1 else "s",
-			["switch off", "on, no wounds", "on, %d wounds each" % WOUNDS][mode]]
+			["switch off", "on, no wounds", "on, %d wounds each" % WOUNDS, "on, each body cut open"][mode]]
 	print("[PERF] measured %s: %d wounds in all, wound update %.3f ms per physics tick (%d ticks)" % [label, wounds, tick_ms, ticks])
 	return {"case": label, "brigands": count, "switch": mode > 0, "wounds": WOUNDS if mode == 2 else 0,
 			"wounds_in_all": wounds, "wound_tick_ms": snappedf(tick_ms, 0.0001),
-			"frame": _stats(samples[0]), "cpu": _stats(samples[1]), "gpu": _stats(samples[2])}
+			"frame": _stats(samples[0]), "cpu_render": _stats(samples[1]), "gpu": _stats(samples[2])}
 
 
 ## [whole frame, CPU, GPU] milliseconds of each of the next `n` frames.
@@ -169,9 +177,7 @@ func _measure(n: int) -> Array[PackedFloat32Array]:
 		var now: int = Time.get_ticks_usec()
 		out[0].append(float(now - last) / 1000.0)
 		last = now
-		out[1].append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
-				+ Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-				+ RenderingServer.viewport_get_measured_render_time_cpu(_rid) + RenderingServer.get_frame_setup_time_cpu())
+		out[1].append(RenderingServer.viewport_get_measured_render_time_cpu(_rid) + RenderingServer.get_frame_setup_time_cpu())
 		out[2].append(RenderingServer.viewport_get_measured_render_time_gpu(_rid))
 	return out
 
@@ -223,9 +229,9 @@ func _report(cases: Array[Dictionary], cuts: Dictionary) -> void:
 	var size: Vector2i = get_viewport().get_visible_rect().size
 	var adapter: String = RenderingServer.get_video_adapter_name()
 	print("[PERF] %s, %dx%d, %d frames a case; milliseconds as median / p95 / max" % [adapter, size.x, size.y, _frames_per_case])
-	print("[PERF] %-30s | %-25s | %-25s | %-25s" % ["case", "frame", "CPU", "GPU"])
+	print("[PERF] %-30s | %-25s | %-25s | %-25s" % ["case", "frame", "CPU (render only)", "GPU"])
 	for c: Dictionary in cases:
-		print("[PERF] %-30s | %s | %s | %s" % [c["case"], _text(c["frame"]), _text(c["cpu"]), _text(c["gpu"])])
+		print("[PERF] %-30s | %s | %s | %s" % [c["case"], _text(c["frame"]), _text(c["cpu_render"]), _text(c["gpu"])])
 	if not cuts.is_empty():
 		var calm: Dictionary = cuts["median_frame_before"]
 		print("[PERF] %d severing cuts: worst frame %s; median frame before %.2f; the hit call itself %s" % [cuts["cuts"],

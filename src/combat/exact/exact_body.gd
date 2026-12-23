@@ -117,7 +117,7 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 	holder.position = Vector3(0.0, 1.0, 0.0)
 	var skin: ShaderMaterial = ShaderMaterial.new()
 	skin.shader = load(ExactWounds.SHADER_PATH) as Shader
-	for material: ShaderMaterial in [skin, ExactWounds.cap_material(0)]:
+	for material: ShaderMaterial in [skin, ExactWounds.cap_material(0), ExactWounds.inside_material()]:
 		var speck: MeshInstance3D = MeshInstance3D.new()
 		speck.mesh = mesh
 		speck.material_override = material
@@ -452,6 +452,7 @@ func _apply(job: Job) -> void:
 		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
 				job.direction, job.damage)
 	last_piece = piece
+	wounds.open_inside()                                  # past every way out above: the mesh is replaced below
 	_seep(job)
 	_fork_wounds(piece, cut_material)
 	_hand_over_torch(job, piece)

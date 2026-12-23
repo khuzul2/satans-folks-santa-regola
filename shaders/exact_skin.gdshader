@@ -5,10 +5,11 @@
 // Extra mesh contract: CUSTOM0 = rest position (RGB float; MeshSlicer.with_rest), because VERTEX arrives already skinned.
 // The wound uniforms are on a per-body copy of the material (ExactWounds), not instance uniforms (the budget is full).
 shader_type spatial;
-//[exact]
-//[master] render_mode cull_back, depth_draw_opaque;
-render_mode cull_disabled, depth_draw_opaque;   // back faces are drawn: the dark inside of cut cloth
+// No DEPTH write and no back faces here: both cost the whole fill of every body (depth test too late to reject anything).
+// The dark inside of a body that has been cut open is shaders/exact_inside, a next_pass that only sliced meshes get.
+render_mode cull_back, depth_draw_opaque;
 
+//[exact]
 #include "res://shaders/inc/noise.gdshaderinc"
 //[/exact]
 #include "res://shaders/inc/woodcut.gdshaderinc"
@@ -69,10 +70,6 @@ uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear alb
 uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
-//[exact]
-uniform vec3 inside_color : source_color = vec3(0.045, 0.012, 0.012);   // the inside of cloth and skin, seen through a cut
-uniform float inside_depth_m = 0.02;
-//[/exact]
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -237,12 +234,20 @@ void fragment() {
 	// derivatives of both positions, so it follows the skinning.
 	//[exact]
 	//[master] float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
-	vec3 dv1 = dFdx(VERTEX);
-	vec3 dv2 = dFdy(VERTEX);
-	vec3 dr1 = dFdx(v_rest);
-	vec3 dr2 = dFdy(v_rest);
 	EwOut ew = EwOut(albedo, rough, spec, 0.0, 0.0, vec3(0.0));
-	if (wound_count > 0 && v_cap < 0.5 && v_gear < 0.5 && blood_mask_scale > 0.001) {
+	vec3 dv1 = vec3(0.0);
+	vec3 dv2 = vec3(0.0);
+	vec3 dr1 = vec3(0.0);
+	vec3 dr2 = vec3(0.0);
+	bool ew_here = false;
+	if (wound_count > 0) {   // a uniform branch, so the screen derivatives stay well defined
+		dv1 = dFdx(VERTEX);
+		dv2 = dFdy(VERTEX);
+		dr1 = dFdx(v_rest);
+		dr2 = dFdy(v_rest);
+		ew_here = v_cap < 0.5 && v_gear < 0.5 && blood_mask_scale > 0.001 && ew_near(v_rest);
+	}
+	if (ew_here) {
 		float g11 = dot(dv1, dv1);
 		float g12 = dot(dv1, dv2);
 		float g22 = dot(dv2, dv2);
@@ -299,21 +304,6 @@ void fragment() {
 		//[exact]
 		//[master] v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
 		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade * (1.0 - ew.cover);
-	}
-
-	// a back face is only ever seen into a cut garment: dark and dull, or the body reads as an empty shell.
-	// Sheets of the forged bodies lie back to back: the back face is put a little deeper, so that it never fights a front one.
-	DEPTH = FRAGCOORD.z;
-	if (!FRONT_FACING) {
-		vec4 deeper = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + inside_depth_m / max(length(VERTEX), 0.05)), 1.0);
-		DEPTH = deeper.z / deeper.w;
-		ALBEDO = inside_color;
-		ROUGHNESS = 1.0;
-		METALLIC = 0.0;
-		SPECULAR = 0.0;
-		v_specular = 0.0;
-		v_film = 0.0;
-		v_hatch = vec4(0.0);
 		//[/exact]
 	}
 }

@@ -7,6 +7,7 @@ extends RefCounted
 
 const SHADER_PATH: String = "res://shaders/exact_skin.gdshader"
 const CAP_SHADER_PATH: String = "res://shaders/exact_cap.gdshader"
+const INSIDE_SHADER_PATH: String = "res://shaders/exact_inside.gdshader"
 const MAX_WOUNDS: int = 6
 const MAX_POINTS: int = 8
 const RUNS: int = 3
@@ -25,6 +26,7 @@ const RUNS_FULL_S: float = 25.0               # past this age a run has all its 
 const REST_COS: float = 0.9995                # gravity turned less than this (under 2 degrees): the body is at rest
 
 static var _caps: Dictionary[int, ShaderMaterial] = {}
+static var _inside: ShaderMaterial = null
 static var _blood: BloodTuning = null
 static var _live: Array[WeakRef] = []         # every set of wounds that has been set up
 
@@ -126,6 +128,21 @@ func material() -> ShaderMaterial:
 	return _material
 
 
+## The mesh this material is worn by has been sliced open: its back faces are drawn too, as the dark inside, by a next pass
+## (the material is this body's own, so no other body gets it). A body that is only wounded never pays for it.
+func open_inside() -> void:
+	_material.next_pass = inside_material()
+
+
+## Shared by every cut body and piece: it reads nothing but the mesh and the instance's severed_mask / keep_only.
+static func inside_material() -> ShaderMaterial:
+	if _inside == null:
+		_inside = ShaderMaterial.new()
+		_inside.shader = load(INSIDE_SHADER_PATH) as Shader
+		_inside.resource_name = "exact_inside"
+	return _inside
+
+
 ## The same wounds for a piece that left the body: a material of its own, whose blood runs turn with the piece (its own
 ## skeleton and transform), not with the body's bones. Ticked by a child of `holder` for as long as the piece lives.
 func fork(skeleton: Skeleton3D, body: MeshInstance3D, holder: Node) -> ExactWounds:
@@ -136,6 +153,7 @@ func fork(skeleton: Skeleton3D, body: MeshInstance3D, holder: Node) -> ExactWoun
 	out._seeds = _seeds.duplicate()
 	out._added = _added
 	out.setup(skeleton, body)
+	out.open_inside()                                 # only a slice makes a piece
 	var ticker: Ticker = Ticker.new()
 	ticker.name = "ExactTicker"
 	ticker.wounds = out
