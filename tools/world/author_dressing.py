@@ -211,7 +211,7 @@ for pid, (w, d, fz, di) in HOUSES.items():
     NOGO[pid] = [(dx - 1.5, DOORS[pid][0][1] - 0.3, dx + 1.5, DOORS[pid][0][1] + 3.8)]
 FOOT["poi_smith"] = [(-3.6, -7.6, 3.6, -0.2)]
 NOGO["poi_smith"] = [(-3.5, -1.2, 3.5, 3.0)]
-FOOT["poi_church"] = [(-4.6, -15.6, 4.6, -0.3), (-8.5, -5.4, -3.6, -0.6)]
+FOOT["poi_church"] = [(-4.6, -15.6, 4.6, -0.3), (-10.4, -9.4, -3.6, -2.6), (-11.6, -8.9, -10.0, -3.4), (-10.0, -10.5, -4.4, -9.0)]
 NOGO["poi_church"] = [(-2.6, -1.0, 2.6, 13.0)]
 FOOT["poi_inn"] = [(-6.4, -8.4, 4.4, 0.4)]
 NOGO["poi_inn"] = [(-3.0, -0.4, 0.2, 3.6), (1.7, 2.6, 2.7, 4.2)]
@@ -609,6 +609,10 @@ def dress_square():
     add(poi, "dr/puddle_mud", 0.0, 2.55, 0.0, 1.8, check=False)
     add(poi, "dr/puddle_mud", -2.0, -1.8, 70.0, 1.3, check=False)
     add(poi, "dr/straw_patch", 2.2, 1.9, 10.0, 1.3, check=False)
+    # under the hides (HIDES in author_village.gd): trodden mud, and a bucket where the first skin is scraped
+    for x, z in ((-6.4, -7.4), (11.9, -7.2), (-12.9, -1.5), (4.3, -11.3), (13.7, -2.6), (-7.4, -14.7), (-13.7, -5.7)):
+        add(poi, "dr/puddle_mud", x + r.uniform(-0.3, 0.3), z + 0.5, r.uniform(0, 360), r.uniform(0.8, 1.15), check=False)
+    add(poi, "fp/bucket-wooden-1", -5.3, -8.2, 70, 1.0, check=False)
     # benches, troughs, barrels pairs and hurdles on the rim, tied to the houses around it
     rim = [(-14.5, 12.0, 100), (14.0, 15.0, 260), (-17.5, -3.0, 90), (17.0, 3.5, 270), (-2.0, -18.2, 0), (3.5, 20.0, 180)]
     for k, (x, z, yaw) in enumerate(rim):
@@ -644,21 +648,19 @@ def dress_square():
 def dress_church():
     poi = "poi_church"
     r = random.Random(11)
-    # graves: a mound before each stone, the stones as VillageBuilder.hash01 places them
-    for row in range(5):
-        for col in range(9):
-            sx = -11.0 + 2.6 * col + 0.5 * hash01(row, col, 1)
-            sz = 10.0 - 2.4 * row + 0.5 * hash01(row, col, 2)
-            if abs(sx) < 2.2 or hash01(row, col, 3) < 0.35 or (-9.0 < sx < 9.0 and sz < 0.0):
-                continue
-            add(poi, "dr/grave_mound", sx, sz - 1.0, 180.0 + (hash01(row, col, 5) - 0.5) * 24.0, 1.0, check=False)
-            if r.random() < 0.4:
-                add(poi, r.choice(["dr/nettles", "sn/flower-3-group", "sn/plant-1"]), sx + 0.5, sz - 0.3, r.uniform(0, 360), r.uniform(0.4, 0.7), check=False)
-    for row in range(4):
-        for col in range(3):
-            tx = (-11.5 + 1.8 * col) if row % 2 == 0 else (10.0 - 1.8 * col)
-            tz = -3.0 - 4.0 * row
-            add(poi, "dr/grave_mound", tx, tz - 1.0, 180.0, 1.0, check=False)
+    # graves (content_src/world/graves.json, shared with author_village.gd): a mound in the mud before each cross, weeds, puddles between the rows
+    yard = json.load(open(os.path.join(ROOT, "content_src/world/graves.json")))
+    own_mound = ("grave_cross_a", "grave_cross_b", "grave_cross_e")
+    for k, g in enumerate(yard["graves"]):
+        t = math.radians(g["yaw"])
+        ax, az = math.sin(t), math.cos(t)
+        if g["piece"] not in own_mound and k % 5 != 3:          # some graves have long sunk back into the ground
+            add(poi, "dr/grave_mound", g["x"] + ax * 1.05, g["z"] + az * 1.05, g["yaw"] + r.uniform(-7, 7), r.uniform(0.9, 1.08), check=False)
+        if r.random() < 0.35:
+            add(poi, r.choice(["dr/nettles", "sn/plant-1", "dr/nettles"]), g["x"] + r.choice([-0.55, 0.55]), g["z"] - 0.2, r.uniform(0, 360), r.uniform(0.4, 0.7), check=False)
+    for x, z, sc in ((-4.6, 3.6, 1.7), (-9.6, 7.9, 1.3), (-3.2, 8.2, 1.2), (4.2, 1.4, 1.6), (7.6, 3.7, 1.3), (10.4, 5.8, 1.5), (4.6, 5.9, 1.1), (9.0, -3.9, 1.6),
+                     (6.3, -6.6, 1.2), (-6.6, -1.6, 1.5), (0.9, 6.6, 1.2), (-0.8, 2.6, 1.0), (6.0, 10.9, 1.3)):
+        add(poi, "dr/puddle_mud", x, z, r.uniform(0, 360), sc, check=False)
     # the low stone wall behind and beside the fence, and lime trees
     for k in range(12):
         add(poi, "dr/low_wall", -14.8, 11.0 - 2.0 * k - 1.0, 90.0, 1.0, check=False)
@@ -674,16 +676,17 @@ def dress_church():
     # ivy on the nave walls and the tower
     for z in (-3.0, -7.0, -11.5):
         add(poi, "mk/prop-vine6", 4.35, z, 90.0, 1.0, y=3.4, flags=FLOAT, check=False)
-        if z < -4.0:   # the first bay of the north wall is where the tower meets the nave: ivy there hangs inside the tower
+        if z < -9.0:   # the tower stands against the north wall down to here: ivy there would hang inside it
             add(poi, "mk/prop-vine5", -4.35, z - 1.5, 270.0, 1.0, y=3.3, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine9", -6.0, -5.4, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine6", -8.45, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine9", -6.4, -9.25, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine6", -10.25, -6.2, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
     # straw, mud, rubble, candles (offerings) at the doors
     for k in range(7):
         add(poi, "dr/straw_patch", r.uniform(-10, 10), r.uniform(-8, 11), r.uniform(0, 360), r.uniform(1.0, 1.6))
     add(poi, "dr/puddle_mud", 2.0, 13.8, 0.0, 1.3, check=False)
     add(poi, "dr/rubble", 5.5, -0.5, 30.0, 1.0)
     add(poi, "dr/rubble", -3.2, -0.2, 0.0, 1.0)
+    add(poi, "dr/rubble", -11.2, -10.4, 70.0, 0.9, check=False)       # what fell from the battlements
     for k in range(5):
         add(poi, "fp/candle-1", -1.2 + 0.6 * k, 0.7 + 0.12 * (k % 2), 0.0, 1.4, check=False, flags=FLOAT, y=0.17)
     add(poi, "dr/stain_1", 0.0, 0.9, 0.0, 1.0, check=False)

@@ -1,12 +1,13 @@
 extends Node
 ## The village houses (MOOD-7): fixed views of the REAL game through the player's own camera, the same before and after a change.
-##   python tools/gd.py capture house_capture --out DIR [--only=square,lane__noon] [--size=2560x1440] [--gpu]
+##   python tools/gd.py capture house_capture --out DIR [--only=square,lane__noon] [--size=2560x1440] [--gpu] [--cams=cross_yard_cams.json]
+## --shadow=N starts the run at that Shadow level (the hides in the square, MOOD-8).
 ## Every view of tools/capture/house_cams.json is taken in every condition (`--only` keeps the shots whose name starts so).
 ## Each shot prints its peak draw calls and triangles, shadow passes included. --gpu saves no picture: it prints the median
 ## GPU time instead, with the spread (10th to 90th percentile), because the PC is shared.
 
 const MAIN: String = "res://scenes/main.tscn"
-const CAMS: String = "res://tools/capture/house_cams.json"
+const CAMS_DIR: String = "res://tools/capture/"
 const POIS: String = "res://content_src/world/pois.json"
 const SETTLE_FRAMES: int = 60
 const COUNT_FRAMES: int = 36
@@ -20,6 +21,7 @@ var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
+var _cams: String = "house_cams.json"
 var _main: GameMain
 var _field: HeightField
 var _pois: Dictionary = {}
@@ -36,6 +38,10 @@ func _ready() -> void:
 		elif a.begins_with("--size="):
 			var wh: PackedStringArray = a.substr(7).split("x", false)
 			_size = Vector2i(wh[0].to_int(), wh[1].to_int())
+		elif a.begins_with("--cams="):
+			_cams = a.substr(7)
+		elif a.begins_with("--shadow="):
+			Soul.debug_set_shadow(a.substr(9).to_int())
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -44,7 +50,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_field = HeightField.load_default()
-	var cams: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMS))
+	var cams: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CAMS_DIR + _cams))
 	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(POIS))
 	for entry: Variant in JsonUtil.get_array(places, "pois"):
 		var poi: Dictionary = entry

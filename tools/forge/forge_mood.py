@@ -629,6 +629,24 @@ def build_tower_cap(p: dict) -> tuple[Mesh, dict]:
     return m, {}
 
 
+def build_quoins(p: dict) -> tuple[Mesh, dict]:
+    """Corner stones of a tower, long and short in turn, some proud and some worn back. Origin: the corner at the ground; the walls run to -X and +Y
+    (Godot -X and -Z)."""
+    m = Mesh()
+    rng = random.Random(p["seed"])
+    z, i = -0.1, 0
+    while z < p["height"] - 0.05:
+        tall = min(rng.uniform(0.52, 0.92), p["height"] - z)
+        if p["height"] - z - tall < 0.4:
+            tall = p["height"] - z
+        long, short, proud = rng.uniform(0.86, 1.15), rng.uniform(0.50, 0.66), 0.27 + rng.uniform(-0.03, 0.04)
+        wide, deep = (long, short) if i % 2 == 0 else (short, long)
+        m.block((wide, deep, tall + 0.02), (proud - wide / 2, -proud + deep / 2, z + tall / 2), "stone", rng, 0.028, 0.045, rng.uniform(-0.02, 0.02), cuts=1)
+        z += tall
+        i += 1
+    return m, {}
+
+
 def build_buttress(p: dict) -> tuple[Mesh, dict]:
     """Stepped buttress for a tower corner: stands with its back at the origin and leans out to -Y (Godot +Z)."""
     m = Mesh()
@@ -753,7 +771,7 @@ TILE["Leaves_Pine"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "tower_cap": build_tower_cap, "buttress": build_buttress, "tall_pine": build_tall_pine, "roots": build_roots}
+            "open_grave": build_open_grave, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine, "roots": build_roots}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
            "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower",
            "roots": "middle of the upper lip of the cave mouth"}

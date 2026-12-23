@@ -108,6 +108,11 @@ func skip(count: int = 1) -> void:
 	_count += count
 
 
+## The next piece takes the running number `at`: lamps keep the names that saves, rules and tests know when a building is rebuilt.
+func number(at: int) -> void:
+	_count = at - 1
+
+
 func _place(node: Node3D, label: String, pos: Vector3, yaw_deg: float, scl: float) -> void:
 	node.name = _next_name(label)
 	node.position = pos
@@ -212,6 +217,58 @@ func stack(x: float, z: float, top: float) -> void:
 	# sheared, not turned: the chimney stands upright, the straw follows the slope
 	collar.transform = Transform3D(Basis(Vector3(1.0, along_x, 0.0), Vector3.UP, Vector3(0.0, along_z, 1.0)),
 			Vector3(x, thatch_height(x, z), z))
+
+
+## A convex collider without a mesh.
+func hull(points: PackedVector3Array, pos: Vector3) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, "hull", pos, 0.0, 1.0)
+	_solid(body, points)
+	return body
+
+
+## A model without a scene of its own, with one plain box as its collider (`size` in metres, standing on the ground; zero = not solid).
+func model(path: String, pos: Vector3, yaw_deg: float, size: Vector3 = Vector3.ZERO, scl: float = 1.0) -> Node3D:
+	if size == Vector3.ZERO:
+		return scene(path, pos, yaw_deg, scl)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, path.get_file().get_basename(), pos, yaw_deg, scl)
+	var mesh_node: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	mesh_node.name = "Model"
+	body.add_child(mesh_node)
+	mesh_node.owner = root
+	var points: PackedVector3Array = PackedVector3Array()
+	for x: float in [-0.5, 0.5]:
+		for y: float in [0.0, 1.0]:
+			for z: float in [-0.5, 0.5]:
+				points.append(Vector3(x, y, z) * size)
+	_solid(body, points)
+	return body
+
+
+func _solid(body: StaticBody3D, points: PackedVector3Array) -> void:
+	var shape: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	shape.points = points
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	shape_node.shape = shape
+	shape_node.name = "Shape"
+	body.add_child(shape_node)
+	shape_node.owner = root
+
+
+## A named place that the bake keeps (a Marker3D), for things that come later. Its name is exactly `label`.
+func marker(label: String, pos: Vector3, yaw_deg: float) -> Marker3D:
+	var node: Marker3D = Marker3D.new()
+	node.name = label
+	node.position = pos
+	node.rotation_degrees.y = yaw_deg
+	root.add_child(node)
+	node.owner = root
+	return node
 
 
 ## A solid box (mesh with a shared material and a box collider), centre `pos`.

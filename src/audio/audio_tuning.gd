@@ -38,7 +38,7 @@ const PATH: String = "res://content/audio/audio_tuning.tres"
 @export_group("Bells")
 @export var bell_strokes: Array[int] = [3, 5, 3, 7, 4, 1]       # by Enums.Bell: Prime Mass Sext Vespers Compline Midnight
 @export var stroke_interval_s: float = 3.5
-@export var bell_position: Vector3 = Vector3(0.0, 14.0, -38.0)    # church tower
+@export var bell_position: Vector3 = Vector3(-7.0, 12.0, -44.0)    # the bell in the church tower
 
 @export_group("Footsteps")
 @export var step_db_crouch: float = -9.0

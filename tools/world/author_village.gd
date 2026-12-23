@@ -20,19 +20,6 @@ const WALL_LANTERN_FLOOR: Vector3 = Vector3(0.0, 0.14, 0.82)
 const WALL_LANTERN_BASE: Vector2 = Vector2(0.22, 0.22)
 const TOWER_LANTERN_ENERGY: float = 8.0
 const TOWER_LANTERN_RANGE: float = 30.0
-## The kit piece mk/roof-dormer-round-tile faces its own +X: where its glass sits from its origin, and the glass size.
-const DORMER_GLASS_AT: Vector2 = Vector2(1.645, 0.643)
-const DORMER_GLASS_SIZE: Vector2 = Vector2(0.86, 0.78)
-const DORMER_SCALE: float = 0.75
-## Seating on the front slope of the tower roof: the glass this far from the tower axis, the dormer's foot this high
-## above the belfry floor, so that the tiles close round it.
-const DORMER_GLASS_OUT: float = 2.08
-const DORMER_FOOT_UP: float = 4.02
-## Its lamp, just outside the little roof: distance from the tower axis, height above the belfry floor.
-const DORMER_LAMP_OUT: float = 2.6
-const DORMER_LAMP_UP: float = 4.9
-const DORMER_LAMP_ENERGY: float = 8.0
-const DORMER_LAMP_RANGE: float = 30.0
 ## The smithy's lantern on an arm from its front left post, and the light it gives (the former fill light of the open
 ## front, moved outside the gable so that the roof's edge and the trees catch it). The arm lies on the post's top and
 ## reaches this far from its middle, clear of the roof's overhang, with a brace below it.
@@ -42,6 +29,44 @@ const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
+
+## Where the market cross stands.
+const MARKET_CROSS: Vector3 = Vector3(-4.2, 0.0, -3.0)
+## Hides beside the stalls: kind, place, yaw, scale. The first two hang from the start.
+const HIDES: Array[Array] = [
+	["hide_frame_a", Vector3(-6.4, 0.0, -7.4), 28.0, 1.0],
+	["hide_frame_c", Vector3(11.9, 0.0, -7.2), -22.0, 1.0],
+	["hide_frame_b", Vector3(-12.9, 0.0, -1.5), 74.0, 1.05],
+	["hide_frame_a", Vector3(4.3, 0.0, -11.3), 9.0, 0.94],
+	["hide_frame_b", Vector3(13.7, 0.0, -2.6), -58.0, 1.0],
+	["hide_frame_c", Vector3(-7.4, 0.0, -14.7), 31.0, 0.9],
+	["hide_frame_a", Vector3(-13.7, 0.0, -5.7), 52.0, 1.06],
+]
+## The bell tower in the frame of the church, half its side, its storeys below the belfry.
+const TOWER: Vector3 = Vector3(-7.0, 0.0, -6.0)
+const TOWER_HALF: float = 3.0
+const TOWER_STOREYS: int = 3
+const STOREY: float = 3.0
+const TOWER_CAP_UP: float = 1.2
+## Small openings of the tower: (storey, side, bay), true = lit at night. Side 0 looks to the yard, 1 to the nave, 2 back, 3 north.
+const TOWER_SLITS: Dictionary[Vector3i, bool] = {
+	Vector3i(1, 0, 1): false, Vector3i(2, 0, 0): true, Vector3i(1, 3, 2): false, Vector3i(2, 3, 1): true, Vector3i(2, 1, 1): true,
+	Vector3i(2, 2, 1): true}
+## Buttresses round the tower's foot: place from its middle, yaw, scale.
+const BUTTRESSES: Array[Array] = [
+	[Vector3(-3.2, 0.0, 1.9), 270.0, 1.0], [Vector3(-3.2, 0.0, -2.3), 270.0, 0.94], [Vector3(-2.3, 0.0, -3.2), 180.0, 1.04],
+	[Vector3(2.1, 0.0, -3.2), 180.0, 0.9]]
+const TOWER_BUTTRESS_UP: float = 7.0
+const GRAVES: String = "res://content_src/world/graves.json"
+const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
+## Running numbers of the pieces whose names saves, rules and tests know.
+const FIRST_SQUARE_LANTERN: int = 5
+const ALTAR_LIGHT: int = 68
+const TOWER_DOOR: int = 77
+const BELFRY_LAMP: int = 179
+const TOWER_LANTERN: int = 185
+const PORCH_LAMP: int = 189
+const FIRST_YARD_LANTERN: int = 112
 
 var _only: String = ""
 
@@ -304,10 +329,12 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	m.mod("fp/barrel-apples", Vector3(12.2, 0.0, 5.0), 0.0)
 	m.mod("gy/hay-bale", Vector3(12.4, 0.0, 9.2), 40.0, 1.6)
 	m.mod("gy/hay-bale", Vector3(13.2, 0.0, 8.4), 70.0, 1.6)
-	# The market cross: a stone column on two steps, the square's second landmark.
-	b.box(Vector3(2.4, 0.2, 2.4), Vector3(-4.2, 0.1, -3.0), "mat_church_stone")
-	b.box(Vector3(1.6, 0.2, 1.6), Vector3(-4.2, 0.3, -3.0), "mat_church_stone")
-	b.mod("gy/cross-column", Vector3(-4.2, 0.4, -3.0), 0.0, 2.6)
+	# The market cross on its worn steps (MOOD-8), the square's second landmark.
+	b.extra = true
+	b.forged("market_cross", MARKET_CROSS, 24.0)
+	b.extra = false
+	b.number(FIRST_SQUARE_LANTERN)
+	_hides(b)
 	# Enclosure (PM1-F2): the row houses poi_square_row_1..5 close the ring at ~18 m; stalls, carts and crates fill the
 	# gaps beside the lane mouths so that the open cobble reads as a 36 m room, not a car park.
 	m.mod("mv/market-stand-1", Vector3(-15.5, 0.0, -9.5), 55.0, 2.2)
@@ -332,12 +359,31 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 
 # ----------------------------------------------------------------------------------------------- church
 
-func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float) -> void:
-	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between.
+## Raw hides on their frames beside the stalls (MOOD-8), in the order in which they appear. HideFrames shows as many as the Shadow asks for.
+func _hides(b: VillageBuilder) -> void:
+	var frames: HideFrames = HideFrames.new()
+	frames.name = "HideFrames"
+	b.root.add_child(frames)
+	frames.owner = b.root
+	for i: int in range(HIDES.size()):
+		var row: Array = HIDES[i]
+		var kind: String = row[0]
+		var frame: Node3D = (load(VillageBuilder.FORGED_PROPS + kind + ".tscn") as PackedScene).instantiate() as Node3D
+		frame.name = "hide_%d" % (i + 1)
+		frame.position = row[1]
+		frame.rotation_degrees.y = row[2]
+		frame.scale = Vector3.ONE * float(row[3])
+		frames.add_child(frame)
+		frame.owner = b.root
+
+
+func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float, plain: int = 1) -> void:
+	# Along a long wall: `plain` closed bays, then gothic arch windows 4 m wide, a buttress column between.
 	var z: float = z_from
-	b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
-	b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
-	z -= 2.0
+	for i: int in range(plain):
+		b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
+		b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
+		z -= 2.0
 	while z - 4.0 >= z_to - 0.01:
 		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
 		var inward: float = -1.0 if x > 0.0 else 1.0
@@ -352,13 +398,12 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	var nave_end: float = -15.0
 	# Plinth and floor of the nave and tower.
 	b.box(Vector3(8.6, 0.5, 14.6), Vector3(0.0, -0.15, (z0 + nave_end) * 0.5), "mat_church_stone")
-	b.box(Vector3(4.6, 0.5, 4.6), Vector3(-6.0, -0.15, z0 - 2.0), "mat_church_stone")
 	for ix: int in range(4):
 		for iz: int in range(7):
 			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	# Nave walls: ruins stone, 4 m high.
 	_church_bays_side(b, 4.0, 90.0, z0, nave_end)
-	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
+	_church_bays_side(b, -4.0, 270.0, z0, nave_end, 5)       # the tower stands against the first bays: one window is left behind it
 	# East wall behind the altar, with one arch window.
 	b.mod("ru/wall", Vector3(3.0, 0.0, nave_end), 180.0)
 	b.mod("ru/wall", Vector3(3.0, 2.0, nave_end), 180.0)
@@ -377,115 +422,82 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	# Altar and candles inside, seen through the windows.
 	b.mod("gy/altar-stone", Vector3(0.0, 0.1, nave_end + 1.4), 0.0, 2.0)
 	b.mod("ru/candles-1", Vector3(-0.7, 1.0, nave_end + 1.4), 0.0)
+	b.number(ALTAR_LIGHT)
 	b.lamp(Vector3(0.0, 2.2, nave_end + 2.5), LAMP_WARM, 3.5, 14.0, "altar_light")
 	b.lamp(Vector3(0.0, 2.6, -6.0), LAMP_WARM, 3.0, 14.0, "nave_light")
 	# Roof and gables.
 	b.mod("mk/roof-round-tiles-8x14", Vector3(0.0, 4.6, (z0 + nave_end) * 0.5), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, z0), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, nave_end), 180.0)
-	_tower(b, Vector3(-6.0, 0.0, z0 - 2.0))
+	_tower(b, TOWER)
 	_churchyard(y)
+	b.number(PORCH_LAMP)
 	b.lamp(Vector3(2.2, 3.2, 2.5), LAMP_WARM, 4.8, 16.0, "porch_lamp")
 	b.mod("fp/lantern-wall", Vector3(2.2, 2.2, z0 - 0.1), 0.0)
 
 
-## The bell tower: four 3 m storeys of uneven brick, an open belfry with the bell, a round tiled roof.
-## `at` is the centre of its 4 x 4 m footprint.
+## The bell tower (MOOD-9): broad, low and heavy, three storeys of rough stone and a belfry under worn battlements, without a pointed
+## roof. It stands against the north wall of the nave, 6 x 6 m, its door towards the yard. Few and small openings.
 func _tower(b: VillageBuilder, at: Vector3) -> void:
-	var half: float = 2.0
-	b.box(Vector3(4.5, 0.5, 4.5), Vector3(at.x, -0.15, at.z), "mat_church_stone")
-	for st: int in range(4):
-		var y: float = 3.0 * st
+	var half: float = TOWER_HALF
+	b.extra = true
+	b.box(Vector3(2.0 * half + 0.5, 0.5, 2.0 * half + 0.5), Vector3(at.x, -0.15, at.z), "mat_church_stone")
+	for storey: int in range(TOWER_STOREYS + 1):
+		var y: float = STOREY * storey
 		for side: int in range(4):
-			for i: int in range(2):
-				var pos: Vector3 = Vector3.ZERO
-				var yaw: float = 0.0
-				match side:
-					0:
-						pos = Vector3(at.x - half + 1.0 + 2.0 * i, y, at.z + half)
-						yaw = 0.0
-					1:
-						pos = Vector3(at.x + half, y, at.z + half - 1.0 - 2.0 * i)
-						yaw = 90.0
-					2:
-						pos = Vector3(at.x + half - 1.0 - 2.0 * i, y, at.z - half)
-						yaw = 180.0
-					3:
-						pos = Vector3(at.x - half, y, at.z - half + 1.0 + 2.0 * i)
-						yaw = 270.0
-				var key: String = "mk/wall-uneven-brick-straight"
-				var door_here: bool = side == 0 and st == 0 and i == 1
-				if door_here:
-					key = "mk/wall-uneven-brick-door-round"
-				elif st >= 1 and ((i + st + side) % 2 == 0):
-					key = "mk/wall-uneven-brick-window-thin-round"
-				b.mod(key, pos, yaw)
-				if door_here:
+			var yaw: float = 90.0 * side
+			var turn: Basis = Basis(Vector3.UP, deg_to_rad(yaw))
+			for i: int in range(3):
+				var pos: Vector3 = Vector3(at.x, y, at.z) + turn * Vector3(2.0 * i - 2.0, 0.0, half)
+				var middle: bool = i == 1
+				if middle and storey == 0 and side == 0:
+					b.mod("mk/wall-uneven-brick-door-round", pos, yaw)
 					b.mod("mk/door-frame-round-wood-dark", pos, yaw)
-					var hinge: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.56, 0.0, 0.0)
-					b.door(&"door_church_tower", hinge, yaw, true, true)
-				elif key.ends_with("thin-round"):
+					b.extra = false
+					b.number(TOWER_DOOR)
+					b.door(&"door_church_tower", pos + turn * Vector3(-0.56, 0.0, 0.0), yaw, true, true)
+					b.extra = true
+				elif middle and storey == TOWER_STOREYS:
+					b.mod("mk/wall-arch", pos, yaw)
+				elif TOWER_SLITS.has(Vector3i(storey, side, i)):
+					b.mod("mk/wall-uneven-brick-window-thin-round", pos, yaw)
 					b.mod("mk/window-thin-round1", pos, yaw)
 					b.mod("mk/window-shutters-thin-round-closed", pos, yaw)
-					if st >= 2:
-						# Lit lancets on the upper storeys: the tower keeps a column of amber at night.
-						var up: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 1.75, 0.22)
-						b.glow(Vector2(0.9, 1.7), pos + up, yaw, "window_glow")
-		for k: int in range(4):
-			var cx: float = at.x + (half if k == 1 or k == 2 else -half)
-			var cz: float = at.z + (half if k < 2 else -half)
-			b.box(Vector3(0.5, 3.06, 0.5), Vector3(cx, y + 1.53, cz), "mat_church_stone", 0.0, false)
-	# Belfry: open arches on four sides, the bell inside.
-	var by: float = 12.0
-	for ix: int in range(2):
-		for iz: int in range(2):
-			b.mod("mk/floor-wood-dark", Vector3(at.x - 1.0 + 2.0 * ix, by, at.z - 1.0 + 2.0 * iz))
+					if TOWER_SLITS[Vector3i(storey, side, i)]:
+						b.glow(Vector2(0.9, 1.7), pos + turn * Vector3(0.0, 1.75, 0.22), yaw, "window_glow")
+				else:
+					b.mod("mk/wall-uneven-brick-straight", pos, yaw)
+	# Long and short corner stones; two worn kinds, so that no two corners in view are the same.
 	for side: int in range(4):
-		for i: int in range(2):
-			var pos2: Vector3 = Vector3.ZERO
-			var yaw2: float = 0.0
-			match side:
-				0:
-					pos2 = Vector3(at.x - half + 1.0 + 2.0 * i, by, at.z + half)
-					yaw2 = 0.0
-				1:
-					pos2 = Vector3(at.x + half, by, at.z + half - 1.0 - 2.0 * i)
-					yaw2 = 90.0
-				2:
-					pos2 = Vector3(at.x + half - 1.0 - 2.0 * i, by, at.z - half)
-					yaw2 = 180.0
-				3:
-					pos2 = Vector3(at.x - half, by, at.z - half + 1.0 + 2.0 * i)
-					yaw2 = 270.0
-			b.mod("mk/wall-arch", pos2, yaw2)
-	for k: int in range(4):
-		var bx: float = at.x + (half if k == 1 or k == 2 else -half)
-		var bz: float = at.z + (half if k < 2 else -half)
-		b.box(Vector3(0.5, 3.06, 0.5), Vector3(bx, by + 1.53, bz), "mat_church_stone", 0.0, false)
-	b.box(Vector3(3.4, 0.18, 0.18), Vector3(at.x, by + 2.4, at.z), "mat_timber")
-	b.mod("mv/bell", Vector3(at.x, by + 1.35, at.z), 0.0, 1.3)
-	b.mod("mk/roof-tower-round-tiles", Vector3(at.x, by + 3.5, at.z), 0.0)
-	# Lit belfry: an amber pane behind every arched side, a strong lamp inside (carries 60 m, also in rain), a lit
-	# dormer on the roof and a wall lantern under the eaves (PM1-F2: the tower must read at night).
-	for side3: int in range(4):
-		var out_dir: Vector3 = Basis(Vector3.UP, deg_to_rad(90.0 * side3)) * Vector3(0.0, 0.0, 1.0)
-		var face: Vector3 = Vector3(at.x, by + 1.5, at.z) + out_dir * (half - 0.45)
-		b.glow(Vector2(3.0, 2.5), face, 90.0 * side3, "window_glow")
+		var turn: Basis = Basis(Vector3.UP, deg_to_rad(90.0 * side))
+		b.scene("res://assets/forged/props/tower_quoins_%s.glb" % ("a" if side % 2 == 0 else "b"), at + turn * Vector3(half, 0.0, half), 90.0 * side)
+	# Buttresses where nothing passes: clear of the door, the lane to the priest's house, the nave and the lantern.
+	for row: Array in BUTTRESSES:
+		var foot: Vector3 = row[0]
+		var facing: float = row[1]
+		b.model("res://assets/forged/props/tower_buttress.glb", at + foot, facing, Vector3(1.0, TOWER_BUTTRESS_UP, 2.1), row[2])
+	# Belfry: an arch on every side, the bell inside.
+	var by: float = STOREY * TOWER_STOREYS
+	for ix: int in range(3):
+		for iz: int in range(3):
+			b.mod("mk/floor-wood-dark", Vector3(at.x - 2.0 + 2.0 * ix, by, at.z - 2.0 + 2.0 * iz))
+	b.box(Vector3(2.0 * half - 0.4, 0.24, 0.24), Vector3(at.x, by + 2.55, at.z), "mat_timber")
+	b.mod("mv/bell", Vector3(at.x, by + 1.25, at.z), 0.0, 1.6)
+	var top: float = by + STOREY
+	b.scene("res://assets/forged/props/tower_cap.glb", Vector3(at.x, top, at.z))
+	var out: float = half + 0.4
+	b.hull(PackedVector3Array([
+			Vector3(-out, 0.0, -out), Vector3(out, 0.0, -out), Vector3(out, 0.0, out), Vector3(-out, 0.0, out),
+			Vector3(-out, TOWER_CAP_UP, -out), Vector3(out, TOWER_CAP_UP, -out), Vector3(out, TOWER_CAP_UP, out), Vector3(-out, TOWER_CAP_UP, out)]),
+			Vector3(at.x, top, at.z))
+	# Lit belfry: an amber pane behind every arch and a strong lamp inside carry the tower through the night; a lantern hangs outside (VIS-6).
+	for side: int in range(4):
+		var out_dir: Vector3 = Basis(Vector3.UP, deg_to_rad(90.0 * side)) * Vector3(0.0, 0.0, 1.0)
+		b.glow(Vector2(1.9, 2.5), Vector3(at.x, by + 1.5, at.z) + out_dir * (half - 0.45), 90.0 * side, "window_glow")
+	b.extra = false
+	b.number(BELFRY_LAMP)
 	b.lamp(Vector3(at.x, by + 1.4, at.z), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
 	_tower_lantern(b, Vector3(at.x - half, by + 1.4, at.z + half + TOWER_POST_HALF))
-	_tower_dormer(b, Vector3(at.x, by, at.z))
-
-
-## A lit dormer in the front slope of the tower roof, and the lamp before it. The lamp washes the slope, so the roof
-## still reads from 60 m at night (art-direction.md 7: the tower is a landmark); nothing below the eaves can light it.
-## `floor_at` is the tower axis at belfry floor height.
-func _tower_dormer(b: VillageBuilder, floor_at: Vector3) -> void:
-	var glass: Vector3 = floor_at + Vector3(0.0, DORMER_FOOT_UP + DORMER_GLASS_AT.y * DORMER_SCALE, DORMER_GLASS_OUT)
-	var foot: Vector3 = floor_at + Vector3(0.0, DORMER_FOOT_UP, DORMER_GLASS_OUT - DORMER_GLASS_AT.x * DORMER_SCALE)
-	b.mod("mk/roof-dormer-round-tile", foot, 270.0, DORMER_SCALE)
-	b.glow(DORMER_GLASS_SIZE * DORMER_SCALE, glass + Vector3(0.0, 0.0, 0.01), 0.0, "window_glow")
-	b.lamp(floor_at + Vector3(0.0, DORMER_LAMP_UP, DORMER_LAMP_OUT), LAMP_WARM, DORMER_LAMP_ENERGY,
-			DORMER_LAMP_RANGE, "dormer_lamp")
 
 
 ## The kit's wall lantern on the front face of a tower corner post, under the eaves. `mount` is the bracket's foot on
@@ -499,6 +511,7 @@ func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
 	# A flat card under the glass: from the lane the crossed upright cards alone read as a bright X.
 	var base: MeshInstance3D = b.glow(WALL_LANTERN_BASE, mount + WALL_LANTERN_FLOOR, 0.0, "window_glow")
 	base.rotation_degrees.x = 90.0
+	b.number(TOWER_LANTERN)
 	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
@@ -521,30 +534,26 @@ func _churchyard(b: VillageBuilder) -> void:
 		b.mod("gy/iron-fence-border", Vector3(x0, 0.0, z), 90.0)
 		b.mod("gy/iron-fence-border", Vector3(x1, 0.0, z), 270.0)
 		z += 1.0
-	b.slab(Vector2(2.6, 12.0), 0.05, Vector3(0.0, 0.02, 6.0), "mat_ground_cobble")
-	# Gravestones in rows, leaving the path and the church free.
-	var stones: Array[String] = ["gravestone-bevel", "gravestone-broken", "gravestone-cross", "gravestone-cross-large",
-			"gravestone-decorative", "gravestone-roof", "gravestone-round", "gravestone-wide"]
-	for row: int in range(5):
-		for col: int in range(9):
-			var sx: float = -11.0 + 2.6 * col + 0.5 * VillageBuilder.hash01(row, col, 1)
-			var sz: float = 10.0 - 2.4 * row + 0.5 * VillageBuilder.hash01(row, col, 2)
-			if absf(sx) < 2.2:
-				continue
-			if VillageBuilder.hash01(row, col, 3) < 0.35:
-				continue
-			if sx > -9.0 and sx < 9.0 and sz < 0.0:
-				continue
-			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
-			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
-			b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
-	for row2: int in range(4):
-		for col2: int in range(3):
-			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
-			var tz: float = -3.0 - 4.0 * row2
-			var pick2: int = int(VillageBuilder.hash01(row2, col2, 8) * stones.size())
-			b.mod("gy/" + stones[pick2], Vector3(tx, 0.0, tz), 180.0 + (VillageBuilder.hash01(row2, col2, 6) - 0.5) * 20.0)
-	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
+	# The ground is churned mud with a broken strip of cobble to the great doors (content_src/world/splat.py). Poor wooden crosses and a few
+	# old stones in broken rows; the free plots wait for later graves (LOOK-5).
+	var yard: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES))
+	for entry: Variant in JsonUtil.get_array(yard, "graves"):
+		var grave: Dictionary = entry
+		var piece: String = JsonUtil.get_string(grave, "piece")
+		var at: Vector3 = Vector3(JsonUtil.get_float(grave, "x"), 0.0, JsonUtil.get_float(grave, "z"))
+		var yaw: float = JsonUtil.get_float(grave, "yaw")
+		var scl: float = JsonUtil.get_float(grave, "scale", 1.0)
+		if piece.begins_with("grave_cross"):
+			b.model("res://assets/forged/props/%s.glb" % piece, at, yaw, GRAVE_CROSS_SOLID, scl)
+		else:
+			b.mod("gy/" + piece, at + Vector3(0.0, -0.06, 0.0), yaw, scl).rotation_degrees.z = yaw * 0.35      # sunk and leaning
+	var count: int = 0
+	for entry: Variant in JsonUtil.get_array(yard, "plots"):
+		var plot: Array = entry
+		count += 1
+		b.marker("grave_plot_%d" % count, Vector3(JsonUtil.to_float(plot[0]), 0.0, JsonUtil.to_float(plot[1])), JsonUtil.to_float(plot[2]))
+	b.mod("gy/cross-column", Vector3(-7.0, -0.1, 6.0), 8.0, 1.8)
+	b.number(FIRST_YARD_LANTERN)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
 

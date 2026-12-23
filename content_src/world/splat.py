@@ -28,6 +28,7 @@ ROCK_SLOPE_HIGH = 54.0  # degrees where the ground is fully rock
 SQUARE_COBBLE_RADIUS = 15.0
 CHURCHYARD_CENTRE = (0.0, -34.0)
 CHURCHYARD_RADIUS = 13.0
+CHURCH_PATH = (-24.5, -39.0, 1.5)   # what is left of the cobbles to the great doors (MOOD-9): z from, z to, half width
 
 
 def disc(cx, cz, radius, fade):
@@ -110,7 +111,7 @@ def worn_earth(res):
     # Same round the churchyard.
     dc = np.hypot(X - CHURCHYARD_CENTRE[0], Z - CHURCHYARD_CENTRE[1])
     reach_c = CHURCHYARD_RADIUS + 2.6 + 1.2 * n1
-    wear = np.maximum(wear, (1.0 - hb.smoothstep(CHURCHYARD_RADIUS + 0.5, reach_c + 1.0, dc)) * 0.8)
+    wear = np.maximum(wear, (1.0 - hb.smoothstep(CHURCHYARD_RADIUS + 0.5, reach_c + 1.0, dc)) * (0.86 + 0.14 * n2))      # churned mud between the graves
     spots = []
     # Lane mouths: both ends of every lane.
     for road in res["roads"]:
@@ -172,8 +173,12 @@ def weights(res, edge):
     forest *= 1.0 - rock
     # The cobble edge is ragged too: a stone or two missing, a little spill into the apron.
     rag = 1.1 * hb.fbm(hb.SEED + 53, hb.XX, hb.ZZ, 4.0, 2)
-    cobble = np.maximum(disc(0.0, 0.0, SQUARE_COBBLE_RADIUS + rag, 2.0),
-                        disc(CHURCHYARD_CENTRE[0], CHURCHYARD_CENTRE[1], CHURCHYARD_RADIUS + rag, 2.0))
+    z0, z1, half = CHURCH_PATH
+    across = np.abs(hb.XX - 0.5 * hb.fbm(hb.SEED + 54, hb.XX * 0.0, hb.ZZ, 7.0, 2)) - half * (1.0 + 0.35 * hb.fbm(hb.SEED + 55, hb.XX, hb.ZZ, 3.0, 2))
+    along = np.maximum(hb.ZZ - z0, z1 - hb.ZZ)
+    lost = hb.smoothstep(0.15, 0.55, hb.fbm(hb.SEED + 56, hb.XX, hb.ZZ, 3.4, 2))                     # where the mud has swallowed the stones
+    path = (1.0 - hb.smoothstep(-0.4, 0.7, np.maximum(across, along))) * (1.0 - 0.8 * lost)
+    cobble = np.maximum(disc(0.0, 0.0, SQUARE_COBBLE_RADIUS + rag, 2.0), path)
     mud *= 1.0 - cobble
     forest *= 1.0 - cobble
     rock *= 1.0 - cobble

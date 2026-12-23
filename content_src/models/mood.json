@@ -23,6 +23,8 @@
     {"id": "grave_cross_f", "builder": "grave_cross", "params": {"height": 1.45, "seed": 36, "kind": "broken", "mound": false}, "budget_triangles": 700},
     {"id": "open_grave", "builder": "open_grave", "params": {"seed": 41}, "budget_triangles": 1400},
     {"id": "tower_cap", "builder": "tower_cap", "params": {"size": 6.0, "merlons": 2, "fallen": [[3, 1]], "seed": 51}, "budget_triangles": 5000},
+    {"id": "tower_quoins_a", "builder": "quoins", "params": {"height": 12.06, "seed": 53}, "budget_triangles": 1100},
+    {"id": "tower_quoins_b", "builder": "quoins", "params": {"height": 12.06, "seed": 54}, "budget_triangles": 1100},
     {"id": "tower_buttress", "builder": "buttress", "params": {"height": 7.4, "seed": 52}, "budget_triangles": 1200},
     {"id": "tall-pine-1", "builder": "tall_pine", "folder": "nature", "params": {"height": 15.5, "radius": 0.24, "crown": 0.66, "stubs": 16, "branches": 46, "spread": 2.5, "seed": 61}, "budget_triangles": 1600},
     {"id": "tall-pine-2", "builder": "tall_pine", "folder": "nature", "params": {"height": 17.5, "radius": 0.30, "crown": 0.70, "stubs": 20, "branches": 42, "spread": 2.8, "seed": 62}, "budget_triangles": 1600},

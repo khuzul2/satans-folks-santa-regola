@@ -1115,7 +1115,7 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs, MOOD-8 mat_hide (tex_hide) for the raw hides",
       "outputs": [
         "assets/forged/materials/*.tres",
         "assets/forged/textures/foliage/*.png",
@@ -2187,6 +2187,93 @@
         "assets/forged/props/thatch_roof_6x10.json",
         "assets/forged/props/thatch_roof_8x8.glb",
         "assets/forged/props/thatch_roof_8x8.json"
+      ]
+    },
+    {
+      "id": "tex_hide",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 painted raw hide, one whole skin (not tiling): membrane, fat, veins, folds to the feet, dried rim (albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py hide",
+      "source_material": "painted by formula from the outline in tools/forge/hide_shape.py and seeded noise, no source image",
+      "files": [
+        "assets/forged/textures/tex_hide/albedo.png",
+        "assets/forged/textures/tex_hide/normal.png",
+        "assets/forged/textures/tex_hide/roughness.png",
+        "assets/forged/textures/tex_hide/ao.png"
+      ]
+    },
+    {
+      "id": "market_cross",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 worn stone cross on three rings of steps for the square",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json market_cross; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/market_cross.glb",
+        "assets/forged/props/market_cross.json"
+      ]
+    },
+    {
+      "id": "hide_frames",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-8 raw hides stretched on crossed poles",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json hide_; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/hide_frame_a.glb",
+        "assets/forged/props/hide_frame_a.json",
+        "assets/forged/props/hide_frame_b.glb",
+        "assets/forged/props/hide_frame_b.json",
+        "assets/forged/props/hide_frame_c.glb",
+        "assets/forged/props/hide_frame_c.json"
+      ]
+    },
+    {
+      "id": "grave_crosses",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json grave_; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/grave_cross_a.glb",
+        "assets/forged/props/grave_cross_a.json",
+        "assets/forged/props/grave_cross_b.glb",
+        "assets/forged/props/grave_cross_b.json",
+        "assets/forged/props/grave_cross_c.glb",
+        "assets/forged/props/grave_cross_c.json",
+        "assets/forged/props/grave_cross_d.glb",
+        "assets/forged/props/grave_cross_d.json",
+        "assets/forged/props/grave_cross_e.glb",
+        "assets/forged/props/grave_cross_e.json",
+        "assets/forged/props/grave_cross_f.glb",
+        "assets/forged/props/grave_cross_f.json"
+      ]
+    },
+    {
+      "id": "church_tower_pieces",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-9 battlements with a low roof, corner stones and a buttress for the church tower",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json tower_; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/tower_cap.glb",
+        "assets/forged/props/tower_cap.json",
+        "assets/forged/props/tower_quoins_a.glb",
+        "assets/forged/props/tower_quoins_a.json",
+        "assets/forged/props/tower_quoins_b.glb",
+        "assets/forged/props/tower_quoins_b.json",
+        "assets/forged/props/tower_buttress.glb",
+        "assets/forged/props/tower_buttress.json"
       ]
     }
   ]
