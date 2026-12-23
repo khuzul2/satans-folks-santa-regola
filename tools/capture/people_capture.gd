@@ -2,7 +2,7 @@ extends "res://tools/capture/mood_capture.gd"
 ## The pictures of the people (VIS-29): the mood pictures' cameras and conditions, people only (tools/capture/people_cams.json).
 ## Run: python tools/gd.py capture people_capture --out <dir> --size=1920x1080 [--only=close_hood] [--measure]
 ## --measure adds, for tools that count materials: <shot>_pre (the grade and the film off), <shot>_id (red = skin, green =
-## leather and brass, blue = cloth and hair, from the class mask) and <shot>_none (the same view without the people).
+## belts, bags and brass, blue = cloth and hair, from the class mask; magenta = shoes, the feet that are none of these) and <shot>_none (the same view without the people).
 ## --gpu=<file> instead times the view "crowd" (twelve people) with master_skin and with the shader in <file> (main's
 ## master_skin, for the cost of VIS-29), turn and turn about, at 2560x1440 by day.
 ## --plain takes the switches off every body first: the same views as they looked before VIS-29.
@@ -12,11 +12,18 @@ const ID_SHADER: String = "
 shader_type spatial;
 render_mode unshaded, fog_disabled;
 uniform sampler2D mask : filter_nearest_mipmap, repeat_enable;
+varying flat float foot;
+void vertex() {
+	int part = int(UV2.x * 16.0);
+	foot = float(part == 10 || part == 12);
+}
 void fragment() {
 	vec4 m = texture(mask, UV);
 	float skin = step(0.5, m.g);
 	float hide = step(0.25, m.b) * (1.0 - skin);
-	ALBEDO = vec3(skin, hide, step(0.1, m.r) * (1.0 - skin) * (1.0 - hide));
+	float cloth = step(0.1, m.r) * (1.0 - skin) * (1.0 - hide);
+	float shoe = foot * (1.0 - skin) * (1.0 - hide) * (1.0 - cloth);
+	ALBEDO = vec3(max(skin, shoe), hide, max(cloth, shoe));
 }
 "
 

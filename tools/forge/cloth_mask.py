@@ -25,10 +25,12 @@ STEPS = {
 # wool off, and hair, so that pale grey heads stay pale grey
 KEEP = {"wimple", "coif", "cuff", "hair"}
 HAIR_GAIN = 1.0
-LEATHER = {"shoes", "belt", "pouch", "scabbard", "leather", "handle"}
+LEATHER = {"belt", "pouch", "scabbard", "leather", "handle"}      # belts and bags carry the brown; shoes stay as painted
+# bodies whose cloth is lifted less than the rest: the Sisters' habit stays the darkest cloth in the village
+BODY_LUM = {"en_sister": 0.35}
 BRASS = {"buckle", "bone"}
 # every other key (cloak, wood, iron, straw, growths, horn ...) is left as it was painted
-NAP = ((0.011, 0.17), (0.028, 0.10), (0.0045, 0.10))     # cell size in metres, amplitude
+NAP = ((0.011, 0.19), (0.028, 0.11), (0.007, 0.08))     # cell size in metres, amplitude
 AO_RAYS = 24
 AO_REACH = 0.16          # metres: under a hood or a cape, under a belt, between skirt and leg
 AO_DEEP = 0.45           # share of the light a fully covered place loses
@@ -97,7 +99,8 @@ def _noise3(x: np.ndarray, y: np.ndarray, z: np.ndarray, salt: int) -> np.ndarra
 
 
 def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray, leather: np.ndarray, hair_m: np.ndarray,
-          ball_m: np.ndarray, filled: np.ndarray, X: np.ndarray, Y: np.ndarray, Z: np.ndarray, folds: np.ndarray, seed: int) -> np.ndarray:
+          ball_m: np.ndarray, filled: np.ndarray, X: np.ndarray, Y: np.ndarray, Z: np.ndarray, folds: np.ndarray, seed: int,
+          shoe: np.ndarray, cid: str) -> np.ndarray:
     names = list(col.keys())
     stack = np.stack([np.abs(img_model - col[k]).sum(axis=2) for k in names])
     zone = np.argmin(stack, axis=0)
@@ -109,7 +112,9 @@ def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray,
     other = ~bare & ~ball_m & ~red
     gain = np.zeros(lum.shape)
     brass = np.zeros(lum.shape, dtype=bool)
+    other = other & ~shoe
     hide = leather & other & ~hair_m
+    cloth_lum = CLOTH_LUM * BODY_LUM.get(cid, 1.0)
     for i, k in enumerate(names):
         here = (zone == i) & other & ~hair_m
         if k in LEATHER:
@@ -121,8 +126,8 @@ def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray,
         elif k in STEPS:
             here &= ~leather
             if here.any():
-                median = float(np.median(lum[here & filled])) if (here & filled).any() else CLOTH_LUM
-                gain[here] = np.clip(CLOTH_LUM * STEPS[k] / max(median, 1e-4), 0.7, GAIN_MAX - 0.05)
+                median = float(np.median(lum[here & filled])) if (here & filled).any() else cloth_lum
+                gain[here] = np.clip(cloth_lum * STEPS[k] / max(median, 1e-4), 0.7, GAIN_MAX - 0.05)
     gain[hair_m & other] = HAIR_GAIN
     cloth = gain > 0.0
     nap = np.ones(lum.shape)
@@ -138,7 +143,8 @@ def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray,
 
 
 def save(path: Path, rgba: np.ndarray) -> None:
-    v = np.clip(np.round(rgba * 255.0) / 255.0, 0.0, 1.0)[::-1]        # Blender images are bottom-up
+    half = 0.25 * (rgba[0::2, 0::2] + rgba[1::2, 0::2] + rgba[0::2, 1::2] + rgba[1::2, 1::2])     # half the albedo's size
+    v = np.clip(np.round(half * 255.0) / 255.0, 0.0, 1.0)[::-1]        # Blender images are bottom-up
     size = v.shape[0]
     im = bpy.data.images.new(path.name, size, size, alpha=True)
     im.colorspace_settings.name = "Non-Color"

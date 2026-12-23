@@ -669,7 +669,7 @@ def main() -> None:
     save(rough, cid + "_rough.png", False)
     save(nrm, cid + "_normal.png", False)
     folds = dilate(*raster(me, cm_.fold_light(me, mw)), DILATE)[0][..., 0]
-    cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, leather, hair_m, ball_m, mask, X, Y, Z, folds, seed))
+    cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, lane_mask["belt"], hair_m, ball_m, mask, X, Y, Z, folds, seed, shoe, cid))
     cm = mask & (skin_w < 0.1) & ~hair_m & ~leather
     cs = lin_to_srgb(alb[cm])
     cmax, cmin = cs.max(axis=1), cs.min(axis=1)

@@ -1,9 +1,15 @@
 extends TestCase
-## VIS-29: the people's day look. Which body gets what, what the baked masks mark, and that the shader can only act by
-## day, on people that are not the player, and never on a material without the switches.
+## VIS-29: the people's day look. Which body gets what, what the baked masks mark, and what reaches the screen: `_paint`
+## is master_skin's people_day line for line (a headless run draws nothing), and its result goes through the real grade.
+## The light on a figure is taken from captures: a lit or shaded surface shows a display value V, its channel ratios a
+## little closer together than the albedo's (LIGHT_RATIO, the tonemap).
+
+const LIGHT_RATIO: float = 0.9
+const BRASS: float = 0.5
 
 const LIVING: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman",
-		"en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"]
+		"en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_penitent", "en_cross_bearer", "en_thrall"]
+const PALE: String = "en_sister"        # alive, and far less warm: she is pale
 const DEAD: Array[String] = ["en_struck", "en_struck_b", "en_struck_c", "en_elite_struck", "en_revived", "en_revived_b", "en_revived_c",
 		"en_elite_revived"]
 const UNTOUCHED: Array[String] = ["en_demon", "en_demon_b", "en_shade", "en_shade_b"]
@@ -43,6 +49,8 @@ func test_the_living_are_warm_the_dead_cold_the_rest_as_painted() -> void:
 		assert_almost(_value(_mat(id), &"day_warmth"), 0.0, 0.001, "%s skin" % id)
 		assert_almost(_value(_mat(id), &"day_cloth"), 0.0, 0.001, "%s cloth" % id)
 	assert_almost(_value(_mat("en_straw_man"), &"day_warmth"), 0.0, 0.001, "straw has no warmth")
+	var pale: float = _value(_mat(PALE), &"day_warmth")
+	assert_true(pale > 0.0 and pale <= 0.3, "the Sister is pale: %.2f" % pale)
 
 
 ## The skin colour is a warm one and the leather a brown one, and both stay outside the red window: nothing of a person
@@ -68,15 +76,18 @@ func test_the_masks_mark_skin_and_cloth_apart() -> void:
 		if img == null:
 			continue
 		assert_true(img.has_mipmaps(), "%s: the weave fades with distance" % id)
+		var albedo: Image = _image(_mat(id), &"albedo_tex")
+		assert_eq(img.get_width() * 2, albedo.get_width(), "%s: half the albedo's size" % id)
+		var stride: int = img.get_width() / 128
 		var skin: int = 0
 		var cloth: int = 0
 		var both: int = 0
-		for y: int in range(0, img.get_height(), 8):
-			for x: int in range(0, img.get_width(), 8):
+		for y: int in range(0, img.get_height(), stride):
+			for x: int in range(0, img.get_width(), stride):
 				var c: Color = img.get_pixel(x, y)
 				skin += int(c.g > 0.75)
-				cloth += int(c.r > 0.2)
-				both += int(c.g > 0.75 and c.r > 0.2)
+				cloth += int(c.r > 0.12)
+				both += int(c.g > 0.75 and c.r > 0.12)
 		assert_true(skin > 200, "%s skin texels %d" % [id, skin])
 		assert_true(cloth > 1000, "%s cloth texels %d" % [id, cloth])
 		assert_true(both < skin / 20, "%s: cloth and skin overlap in %d" % [id, both])
@@ -86,8 +97,10 @@ func test_the_masks_mark_skin_and_cloth_apart() -> void:
 ## is weighted by the day clock, and the switches are off unless a material sets them.
 func test_the_shader_acts_by_day_only_and_only_where_switched_on() -> void:
 	var code: String = (load(SkinMaterial.SHADER_PATH) as Shader).code
-	assert_true(code.contains("people_day(texture(mask_tex, UV), day_k * own,"), "weighted by the day clock")
-	assert_true(code.contains("float own = float(v_cap < 0.5 && vm_params.x <= 0.0);"), "never the player's arms or a cut")
+	assert_true(code.contains("if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {"),
+			"no mask read where it is off: the player's arms, a body without a switch, the night")
+	assert_true(code.contains("float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);"), "weighted by its own day fade")
+	assert_eq(code.count("texture(mask_tex"), 1, "the mask is read in that branch only")
 	assert_true(code.contains("uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;"), "cloth off by default")
 	assert_true(code.contains("uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;"), "warmth off by default")
 	for file: String in DirAccess.get_files_at("res://assets/forged/materials/creatures"):
@@ -116,11 +129,12 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		assert_not_null(mask, "%s mask" % id)
 		if mask == null or albedo == null:
 			continue
+		var ratio: int = albedo.get_width() / mask.get_width()
 		var painted: Array[float] = []
 		var shown: Array[float] = []
 		for y: int in range(0, albedo.get_height(), 8):
 			for x: int in range(0, albedo.get_width(), 8):
-				var m: Color = mask.get_pixel(x, y)
+				var m: Color = mask.get_pixel(x / ratio, y / ratio)
 				if m.r < 0.15:
 					continue
 				var lum: float = albedo.get_pixel(x, y).srgb_to_linear().get_luminance()
@@ -132,3 +146,154 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		var now: float = shown[shown.size() / 2]
 		assert_true(now > was * 1.8, "%s: cloth %.3f from %.3f" % [id, now, was])
 		assert_true(now > 0.06 and now < 0.22, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
+		for light: float in [0.25, 0.4]:
+			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
+			assert_true(screen.v > 0.17 and screen.v < 0.29, "%s: wool on screen %.3f" % [id, screen.v])
+			assert_true(screen.s > 0.06 and screen.s < 0.1, "%s: cool grey %.3f" % [id, screen.s])
+
+
+func _mood() -> MoodTuning:
+	return load(MoodTuning.PATH) as MoodTuning
+
+
+func _code() -> String:
+	return (load(SkinMaterial.SHADER_PATH) as Shader).code
+
+
+## A colour parameter as the shader gets it: source_color, so linear.
+func _linear(mat: ShaderMaterial, key: StringName) -> Color:
+	var v: Variant = mat.get_shader_parameter(key)
+	var c: Color = v
+	return c.srgb_to_linear()
+
+
+func _grade_grey(c: Color) -> float:
+	var w: Vector3 = _mood().grey_weights
+	return c.r * w.x + c.g * w.y + c.b * w.z
+
+
+func _hued(c: Color, chroma: Color) -> Color:
+	var k: float = _grade_grey(c) / maxf(_grade_grey(chroma), 0.0001)
+	return Color(chroma.r * k, chroma.g * k, chroma.b * k)
+
+
+func _red_paint(c: Color) -> float:
+	var hi: float = maxf(c.r, maxf(c.g, c.b))
+	var span: float = hi - minf(c.r, minf(c.g, c.b))
+	return step(hi, c.r) * smoothstep(0.62, 0.75, span / maxf(hi, 0.0001)) * step(c.g, c.b * 1.6 + 0.004)
+
+
+func _day(hour: float) -> float:
+	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour))
+
+
+## master_skin's people_day: `cls` is a mask texel, `albedo` linear.
+func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: int) -> Color:
+	var tint_v: Variant = mat.get_shader_parameter(&"tint")
+	var tint: Color = Color.WHITE
+	if tint_v != null:
+		tint = tint_v
+	var given: float = _value(mat, &"day_warmth")
+	var warmth: float = given if (tint.r > 0.99 and tint.g > 0.99 and tint.b > 0.99) else -absf(given)
+	var living: bool = warmth >= 0.001
+	var keep: float = 1.0 - _red_paint(albedo)
+	var grey: float = _grade_grey(albedo)
+	var cloth: float = smoothstep(0.02, 0.12, cls.r) * _value(mat, &"day_cloth") * day * keep
+	if cloth > 0.0:
+		var felt: float = grey * maxf(cls.r * 6.0, 0.7) * _value(mat, &"day_cloth_gain") * (cls.a * 2.0)
+		albedo = albedo.lerp(Color(felt, felt, felt), cloth)
+	var skin: float = smoothstep(0.25, 0.75, cls.g) * day * keep * absf(warmth)
+	if warmth > 0.0 and (part == 5 or part == 8):
+		skin *= 0.75
+	var flat: float = _grade_grey(albedo)
+	var goal: Color = Color(flat, flat, flat)
+	if warmth > 0.0:
+		goal = _hued(albedo, _linear(mat, &"day_skin_chroma"))
+	albedo = albedo.lerp(Color(minf(goal.r, 1.0), minf(goal.g, 1.0), minf(goal.b, 1.0)), skin)
+	var brass: float = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b))
+	var leather: float = smoothstep(0.55, 0.85, cls.b)
+	if leather > 0.0:
+		var dull: float = _grade_grey(albedo)
+		var hide: Color = Color(dull, dull, dull)
+		if living:
+			hide = _hued(albedo, _linear(mat, &"day_leather_chroma"))
+		var gain: float = _value(mat, &"day_leather_gain")
+		albedo = albedo.lerp(Color(hide.r * gain, hide.g * gain, hide.b * gain), leather * _value(mat, &"day_cloth") * day * keep)
+	if brass > 0.0 and living:
+		albedo = albedo.lerp(_hued(albedo, _linear(mat, &"day_brass_chroma")), brass * day)
+	return albedo
+
+
+## What the screen shows of a surface of this albedo at display value `value`.
+func _screen(albedo: Color, value: float) -> Color:
+	var hi: float = maxf(albedo.r, maxf(albedo.g, albedo.b))
+	var top: float = Color(value, value, value).srgb_to_linear().r
+	var lit: Color = Color(pow(albedo.r / hi, LIGHT_RATIO) * top, pow(albedo.g / hi, LIGHT_RATIO) * top, pow(albedo.b / hi, LIGHT_RATIO) * top)
+	return MoodGrade.grade(lit.linear_to_srgb(), 0.0, _mood())
+
+
+const SKIN_PAINT: Color = Color(0.15, 0.09, 0.06)
+const SKIN_CLS: Color = Color(0.0, 1.0, 0.0, 0.5)
+const CLOTH_CLS: Color = Color(0.3, 0.0, 0.0, 0.5)
+const LEATHER_CLS: Color = Color(0.0, 0.0, 1.0, 0.5)
+const BRASS_CLS: Color = Color(0.0, 0.0, BRASS, 0.5)
+
+
+func test_day_zero_gives_exactly_the_old_albedo() -> void:
+	for hour: float in [19.0, 20.0, 23.0, 0.0, 3.0, 5.2]:
+		assert_eq(_day(hour), 0.0, "no day at %.1f" % hour)
+	assert_almost(_day(12.0), 1.0, 0.0001, "noon")
+	for id: String in ["en_villager", "en_struck", "en_sister", "en_straw_man"]:
+		for cls: Color in [SKIN_CLS, CLOTH_CLS, LEATHER_CLS, BRASS_CLS]:
+			assert_eq(_paint(_mat(id), SKIN_PAINT, cls, 0.0, 1), SKIN_PAINT, "%s %s" % [id, cls])
+
+
+## Living skin: hue 30 to 45 and saturation 0.10 to 0.15 from the shaded to the fully lit side; the hands less.
+func test_living_skin_on_screen() -> void:
+	for id: String in ["en_villager", "en_watchman", "en_brigand"]:
+		var face: Color = _paint(_mat(id), SKIN_PAINT, SKIN_CLS, 1.0, 1)
+		for value: float in [0.28, 0.32, 0.38, 0.5]:
+			var out: Color = _screen(face, value)
+			assert_true(out.h * 360.0 >= 30.0 and out.h * 360.0 <= 45.0, "%s face hue %.0f at %.2f" % [id, out.h * 360.0, value])
+			assert_true(out.s >= 0.1 and out.s <= 0.15, "%s face saturation %.3f at %.2f" % [id, out.s, value])
+		var hand: Color = _paint(_mat(id), SKIN_PAINT, SKIN_CLS, 1.0, 5)
+		assert_true(_screen(hand, 0.34).s < _screen(face, 0.34).s, "%s: hands less than the face" % id)
+
+
+func test_leather_and_brass_on_screen() -> void:
+	var mat: ShaderMaterial = _mat("en_villager")
+	var belt: Color = _paint(mat, Color(0.009, 0.006, 0.004), LEATHER_CLS, 1.0, 0)
+	for value: float in [0.28, 0.32, 0.38]:
+		var out: Color = _screen(belt, value)
+		assert_true(out.h * 360.0 >= 35.0 and out.h * 360.0 <= 50.0, "leather hue %.0f at %.2f" % [out.h * 360.0, value])
+		assert_true(out.s >= 0.11 and out.s <= 0.19, "leather saturation %.3f at %.2f" % [out.s, value])
+	var buckle: Color = _paint(mat, Color(0.04, 0.04, 0.035), BRASS_CLS, 1.0, 0)
+	for value: float in [0.3, 0.4]:
+		var out: Color = _screen(buckle, value)
+		assert_true(out.h * 360.0 >= 55.0 and out.h * 360.0 <= 80.0, "brass hue %.0f" % (out.h * 360.0))
+		assert_true(out.s > 0.08 and out.s <= 0.13, "brass saturation %.3f" % out.s)
+
+
+func test_the_dead_the_greyed_the_red_and_the_pale() -> void:
+	var dead: Color = _screen(_paint(_mat("en_struck"), SKIN_PAINT, SKIN_CLS, 1.0, 1), 0.34)
+	assert_true(dead.s < 0.1 and dead.h * 360.0 > 120.0, "the Struck stay cold: %.0f %.3f" % [dead.h * 360.0, dead.s])
+	var greyed: ShaderMaterial = _mat("en_villager").duplicate() as ShaderMaterial
+	greyed.set_shader_parameter(&"tint", Color(0.38, 0.62, 0.5, 1.0))     # arch_fodder_proto, which stands in for the Struck
+	var stand_in: Color = _screen(_paint(greyed, SKIN_PAINT, SKIN_CLS, 1.0, 1), 0.34)
+	assert_true(stand_in.s < 0.1, "a greyed body is cold: %.3f" % stand_in.s)
+	var lash: Color = Color(0.2, 0.01, 0.012)
+	assert_eq(_paint(_mat("en_penitent"), lash, SKIN_CLS, 1.0, 1), lash, "red paint stays")
+	var pale: Color = _paint(_mat(PALE), Color(0.47, 0.45, 0.45), SKIN_CLS, 1.0, 1)
+	assert_true(pale.r <= 1.0 and pale.g <= 1.0 and pale.b <= 1.0, "pale skin stays a colour: %s" % pale)
+	assert_true(_screen(pale, 0.5).s < 0.12, "and pale: %.3f" % _screen(pale, 0.5).s)
+
+
+## The numbers that live in two places say the same.
+func test_shader_mask_bake_and_tuning_agree() -> void:
+	var code: String = _code()
+	var w: Vector3 = _mood().grey_weights
+	assert_true(code.contains("const vec3 GREY_W = vec3(%.2f, %.2f, %.2f);" % [w.x, w.y, w.z]), "the grade's grey weights")
+	var bake: String = FileAccess.get_file_as_string("res://tools/forge/cloth_mask.py")
+	assert_true(bake.contains("\nGAIN_MAX = 6.0\n") and code.contains("const float MASK_GAIN_MAX = 6.0;"), "the mask's gain range")
+	assert_true(code.contains("return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour));"), "the day fade of _day")
+	assert_true(code.contains("uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;"), "the hands' share of _paint")

@@ -72,19 +72,19 @@ group_uniforms;
 
 // People by day, after the owner's reference (VIS-29): grey felted wool a step or two lighter with a weave that reads,
 // a faint warmth in the skin of the living, a trace of brown in leather. Where is what comes from <id>_mask.png
-// (tools/forge/cloth_mask.py). Nothing here acts at night or on the player's arms, and nothing at all on a material
-// without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
+// (tools/forge/cloth_mask.py). It has its own day fade (people_day_factor), exactly 0 from 19:00 on, so the approved
+// night is not touched; nothing on the player's arms, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
 // painted colour is kept (GREY_W, content/light/mood_tuning.tres), so no tone moves with the hue. The chromas are far
 // stronger than what is meant to be seen because the grade takes most of a colour away again.
 group_uniforms people_day;
 uniform sampler2D mask_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;          // 1: the cloth of this body is treated
 uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;        // 1: a living person; -1: cold grey skin (the dead); 0: as painted
-uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.73, 0.55);
-uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.70, 0.44);
-uniform float day_leather_gain : hint_range(1.0, 8.0) = 4.0;   // leather was near black, where the grade keeps no colour
+uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.75, 0.59);
+uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.78, 0.56);
+uniform float day_leather_gain : hint_range(1.0, 8.0) = 6.0;   // belts and bags were near black, where the grade keeps no colour
 uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;   // of the face's warmth on the hands
-uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.86, 0.42);
+uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.89, 0.61);
 uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
 uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
 group_uniforms;
@@ -158,7 +158,9 @@ float red_paint(vec3 c) {
 
 // The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|, `part` the segment.
 void people_day(vec4 cls, float day, float turn, int part, inout vec3 albedo, inout float rough, inout float spec) {
-	float living = step(0.5, day_warmth);
+	// a body greyed through `tint` (the borrowed villager skins of the fodder that stands in for the Struck) is cold
+	float warmth = all(greaterThan(tint.rgb, vec3(0.99))) ? day_warmth : -abs(day_warmth);
+	float living = step(0.001, warmth);
 	float keep = 1.0 - red_paint(albedo);
 	float cloth = smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
 	if (cloth > 0.0) {
@@ -168,9 +170,10 @@ void people_day(vec4 cls, float day, float turn, int part, inout vec3 albedo, in
 		rough = mix(rough, max(rough, 0.95), cloth);
 		spec *= 1.0 - 0.5 * cloth;
 	}
-	float skin = smoothstep(0.25, 0.75, cls.g) * day * keep * abs(day_warmth);
-	skin *= (day_warmth > 0.0 && (part == 5 || part == 8)) ? day_hand_warmth : 1.0;
-	albedo = mix(albedo, day_warmth > 0.0 ? hued(albedo, day_skin_chroma) : vec3(dot(albedo, GREY_W)), skin);
+	float skin = smoothstep(0.25, 0.75, cls.g) * day * keep * abs(warmth);
+	skin *= (warmth > 0.0 && (part == 5 || part == 8)) ? day_hand_warmth : 1.0;
+	// pale skin times a warm chroma passes 1 in red: held there
+	albedo = mix(albedo, min(warmth > 0.0 ? hued(albedo, day_skin_chroma) : vec3(dot(albedo, GREY_W)), vec3(1.0)), skin);
 	float brass = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
 	float leather = smoothstep(0.55, 0.85, cls.b);
 	// the dead wear it at the same tone, without the brown
@@ -191,6 +194,11 @@ float skin_like(vec3 linear_color) {
 	float sat = span / hi;
 	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue))
 			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat));
+}
+
+// The people's day: whole until late afternoon, gone at 19:00 when the night begins (the old skin lift keeps its own).
+float people_day_factor(float hour) {
+	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour));
 }
 
 void fragment() {
@@ -226,8 +234,11 @@ void fragment() {
 	v_skin_day = bare * day_k * skin_like(painted);
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
-	float own = float(v_cap < 0.5 && vm_params.x <= 0.0);
-	people_day(texture(mask_tex, UV), day_k * own, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, albedo, rough, spec);
+	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
+	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
+		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
+		people_day(texture(mask_tex, UV), day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, albedo, rough, spec);
+	}
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {
