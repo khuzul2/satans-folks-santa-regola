@@ -253,6 +253,7 @@ func _apply(job: Job) -> void:
 		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
 				job.direction, job.damage)
 	last_piece = piece
+	_hand_over_torch(job, piece)
 	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
 	_body.material_override = null
 	_body.mesh = mesh
@@ -260,6 +261,25 @@ func _apply(job: Job) -> void:
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
 	_cutter.rebind_cut()
 	_gore(job, piece)
+
+
+## What the left hand carried (the brigand's torch) goes with the hand when that left with the piece.
+func _hand_over_torch(job: Job, piece: Node3D) -> void:
+	var mount: Node3D = _skeleton.get_node_or_null("TorchMount") as Node3D
+	if mount == null or piece == null:
+		return
+	var limb: SeveredLimb = piece as SeveredLimb
+	if limb != null:
+		if (job.bits & DismemberRules.bit(DismemberRules.HAND_L)) == 0:
+			return
+		mount.reparent(limb.mesh_instance().get_parent(), false)
+		return
+	# a parted torso: the left arm is with whichever half holds more of its skin
+	var map: SegmentMap = _cutter.segment_map()
+	var bind: int = map.main_bind[DismemberRules.HAND_L]
+	if bind >= 0 and job.result.off_weight[bind] > job.result.keep_weight[bind]:
+		var mesh: MeshInstance3D = piece.get_meta(&"mesh")
+		mount.reparent(mesh.get_parent(), false)
 
 
 ## Spray from both faces of the cut, a pool under it, the sounds: at the true centre of the cut.
