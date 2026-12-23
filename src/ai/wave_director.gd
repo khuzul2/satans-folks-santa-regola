@@ -50,6 +50,8 @@ var tuning: AmbushTuning
 var type: AmbushType
 var mist: AmbushMist
 var darkness: AmbushDarkness
+var reveal: AmbushReveal                       # LOOK-8: the reveal stage's light and figure, while it runs
+var type_override: AmbushType                 # LOOK-8: a setup callable may hand in a type of its own (a trial), instead of the shipped `type_id`
 var tell: AmbushTell
 var controller: WaveController = WaveController.new()    # P3-F: the perk of the type (straw, penitents, mob, sisters)
 var arena: Node3D
@@ -142,7 +144,7 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	arena = p_arena
 	player = p_player
 	tuning = AmbushTuning.load_default()
-	type = tuning.type_def(type_id)
+	type = type_override if type_override != null else tuning.type_def(type_id)
 	_rng = Rng.stream(&"ambush")
 	elites_planned = _rng.randi_range(_i(type.elite_min, tuning.elite_min), _i(type.elite_max, tuning.elite_max))
 	bursts_planned = _rng.randi_range(_i(type.bursts_min, tuning.bursts_min), _i(type.bursts_max, tuning.bursts_max))
@@ -411,6 +413,7 @@ func _register_builtin_stages() -> void:
 	_register_default(AmbushStage.MIST_IN, _mist_in_enter, _mist_in_tick)
 	_register_default(AmbushStage.MIST_OUT, _mist_out_enter)
 	_register_default(AmbushStage.DARKNESS_OUT, _darkness_out_enter, _darkness_out_tick, _darkness_out_exit)
+	_register_default(AmbushStage.REVEAL, _reveal_enter, _reveal_tick, _reveal_exit)
 
 
 ## A built-in handler unless a setup callable already registered one for the kind.
@@ -444,6 +447,8 @@ func _durations(list: Array[AmbushStage], scale: float) -> Array[float]:
 					d = tuning.mist_out_s
 				AmbushStage.DARKNESS_OUT:
 					d = tuning.darkness_out_s
+				AmbushStage.REVEAL:
+					d = tuning.reveal_fade_in_s + tuning.reveal_hold_max_s + tuning.reveal_fade_out_s      # the hold is drawn when it starts
 				_:
 					d = tuning.tell_s
 		out.append(maxf(d * scale, 0.01))
@@ -505,6 +510,7 @@ func _eyes_tick(_st: AmbushStage, delta: float, progress: float) -> void:
 
 func _mist_in_enter(st: AmbushStage) -> void:
 	_stage_entered(st, false)
+	_begin_tell()                           # a list without a tell or eyes stage before it (the reveal trial) has not begun it yet
 	set_weather_fog(true)
 
 
@@ -533,6 +539,43 @@ func _darkness_out_exit(_st: AmbushStage) -> void:
 	if darkness != null and is_instance_valid(darkness):
 		darkness.queue_free()
 	darkness = null
+
+
+# LOOK-8, "The reveal": one body of the first burst is brought in early and shown in a shaft of moonlight (AmbushReveal). No good spot,
+# or no fodder to show: the stage is skipped. It ends early when the figure is struck or the player comes near; the next stage follows.
+func _reveal_enter(st: AmbushStage) -> void:
+	_stage_entered(st, false)
+	var spot: Vector3 = Vector3.INF
+	if not type.rises and not _burst_fodder.is_empty() and _burst_fodder[0] > 0:
+		spot = AmbushReveal.find_spot(self)
+	var figure: CombatActor = null
+	if spot != Vector3.INF:
+		figure = _spawn(type.fodder_actor, spot)
+	if figure == null:
+		pre_runner.end_current()
+		return
+	_burst_fodder[0] -= 1                       # it is one of the planned number, not an extra
+	spawned_fodder += 1
+	var hold_s: float = _rng.randf_range(tuning.reveal_hold_min_s, tuning.reveal_hold_max_s)
+	if st.duration_s >= 0.0:
+		hold_s = maxf(st.duration_s - tuning.reveal_fade_in_s - tuning.reveal_fade_out_s, 0.0)
+	reveal = AmbushReveal.make(self, figure, hold_s)
+	pre_runner.durations_s[pre_runner.index] = maxf(reveal.total_s() * tell_scale, 0.01)
+
+
+func _reveal_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
+	if reveal == null or not is_instance_valid(reveal):
+		return
+	if reveal.interrupted():
+		pre_runner.end_current()
+		return
+	reveal.set_time(progress * reveal.total_s())
+
+
+func _reveal_exit(_st: AmbushStage) -> void:
+	if reveal != null and is_instance_valid(reveal):
+		reveal.dismiss()
+	reveal = null
 
 
 ## Real length of everything before the first burst, in seconds.
