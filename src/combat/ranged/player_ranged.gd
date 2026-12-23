@@ -28,8 +28,8 @@ const CUE_BOW_DRAW: StringName = &"bow_draw"
 const CUE_BOW_RELEASE: StringName = &"bow_release"
 const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
-const STRING_COLOR: Color = Color(0.78, 0.72, 0.58)
-const CRANK_WOBBLE_HZ: float = 1.6        # the body rocks with the handle
+const WALL_CLEAR_M: float = 0.02           # how far this side of a wall a shot starts that would have started beyond it
+const STRING_COLOR: Color = Color(0.27, 0.27, 0.27)      # a neutral grey: seen by day, not glowing at night
 
 var player: Player
 var t: RangedTuning
@@ -64,6 +64,12 @@ var string_b: MeshInstance3D
 var _clock: float = 0.0
 var _idle_s: float = 0.0
 var _pose_cur: Transform3D = Transform3D.IDENTITY
+## P3-Z: the pose a shot leaves from, apart from the drawn one (pose()): the frame the code writes, unchanged by the authored arms.
+var hit_pose: Transform3D = Transform3D.IDENTITY
+var _cranking: bool = false               # the crank ran last tick
+var _crank_out_s: float = 99.0            # seconds since the crank finished (the arms' way back)
+var _drawn_aim: float = 0.0               # how far the crossbow is DRAWN raised: from the carried pose again after a crank, whatever aim_t is
+var _winding_up: bool = false             # the knife was drawn back last tick
 var _crank_w: float = 0.0
 var _throw_pose_t: float = 99.0
 var _off_rest: Vector3 = Vector3.ZERO
@@ -252,6 +258,10 @@ func _on_weapon_changed(w: WeaponDef) -> void:
 	nocked = false
 	_crank_w = 0.0
 	_throw_pose_t = 99.0
+	_cranking = false
+	_crank_out_s = 99.0
+	_drawn_aim = 0.0
+	_winding_up = false
 	if kind == Kind.NONE:
 		_restore_fov()
 		return
@@ -424,7 +434,7 @@ func _loose_crossbow() -> void:
 	var rules: CombatTuning = Projectile.combat_rules()
 	var stagger: float = CombatRules.stagger_for(Enums.MoveKind.SHOT, 0, rules) * t.crossbow_stagger_mult
 	var info: HitInfo = _info(weapon, Enums.MoveKind.SHOT, weapon.damage_light, stagger)
-	var muzzle: Vector3 = bolt_vis.global_position if bolt_vis != null else player.camera.global_position
+	var muzzle: Vector3 = _shot_from(bolt_vis)
 	_shoot(SPEC_BOLT, muzzle, t.crossbow_speed, info, spread, t.crossbow_noise_m)
 	loaded = false
 	loaded_changed.emit(false)
@@ -451,8 +461,7 @@ func _step_knife(buffer: InputBuffer) -> void:
 
 func _throw_knife() -> void:
 	var info: HitInfo = _info(weapon, Enums.MoveKind.THROW, weapon.damage_light, t.knife_stagger)
-	var frame: Transform3D = player.combat.rig.weapon_frame()
-	var muzzle: Vector3 = frame * Vector3(0.0, 0.12, 0.0)
+	var muzzle: Vector3 = player.combat.rig.hit_frame() * Vector3(0.0, 0.12, 0.0)
 	_shoot(SPEC_KNIFE, muzzle, t.knife_speed, info, 1.0, 0.0)
 	Game.take_item(weapon.ammo_item, weapon.throw_count)
 	_cue(CUE_KNIFE_THROW, muzzle)
@@ -616,6 +625,7 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 
 ## The shot: aim point from the eye (sway included), arc solved for the muzzle, projectile fired.
 func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, spread: float, noise_m: float, zero_cap: float = -1.0) -> void:
+	muzzle = _this_side_of_walls(muzzle)
 	var spec: ProjectileSpec = Content.get_def(spec_id) as ProjectileSpec
 	var dir: Vector3 = aim_direction(muzzle, speed, spec, spread, zero_cap)
 	var p: Projectile = Projectile.fire(player, spec_id, muzzle, dir * speed, info, player)
@@ -629,6 +639,17 @@ func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, s
 	if noise_m > 0.0:
 		Bus.noise_made.emit(muzzle, noise_m, &"player")
 	shot.emit(spec_id, speed, info.damage)
+
+
+## A shot never starts beyond something solid: with a wall between the eye and `muzzle`, it starts just this side of it.
+func _this_side_of_walls(muzzle: Vector3) -> Vector3:
+	var eye: Vector3 = player.camera.global_position
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, muzzle, Layers.WORLD | Layers.DOOR, [player.get_rid()])
+	var r: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return muzzle
+	var at: Vector3 = r["position"]
+	return at + (eye - at).normalized() * WALL_CLEAR_M
 
 
 ## The direction a shot from `muzzle` takes: toward what the crosshair is on (up to zero_range_m, at least
@@ -750,8 +771,86 @@ func pose(delta: float) -> Transform3D:
 	if aiming and kind != Kind.KNIFE and phase != Phase.STAB:
 		var sw: Vector2 = current_sway() * 0.5
 		out.basis = Basis.from_euler(Vector3(sw.x, sw.y, 0.0)) * out.basis
+	hit_pose = out
+	var drawn: Transform3D = _drawn_pose(delta, smooth_aim, out)
 	_update_visuals()
 	_update_fov()
+	return drawn
+
+
+## P3-Z: what is drawn this tick. In a state with authored arms (RangedArms) the rig is given that moment of it and the weapon is where the hand that carries it
+## holds it; otherwise the weapon is carried (the bow: or raised). A stab is drawn as written. A state broken off half way blends the arms back (FpRig).
+func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Transform3D:
+	var rig: FpRig = player.combat.rig
+	rig.ranged_sample = null
+	var id: StringName = &""
+	var u: float = 0.0
+	var broken: bool = false
+	match kind:
+		Kind.CROSSBOW:
+			if phase == Phase.CRANK:
+				var go_s: float = RangedArms.state(&"crossbow_crank_in").seconds
+				id = &"crossbow_crank_in" if phase_t < go_s else &"crossbow_crank_turn"
+				u = phase_t / go_s if phase_t < go_s else fposmod(phase_t * t.crank_turns_per_s, 1.0)
+				if not _cranking and _drawn_aim > 0.01:
+					rig.break_ranged(FpRig.TAKE_UP_S)  # the crank is taken up from a raised weapon: the arms travel to it
+				_drawn_aim = 0.0
+				_cranking = true
+				_crank_out_s = 99.0
+			else:
+				if _cranking:
+					_cranking = false
+					if loaded:
+						_crank_out_s = 0.0
+					else:
+						broken = true
+				var back_s: float = RangedArms.state(&"crossbow_crank_out").seconds
+				if _crank_out_s < back_s:
+					id = &"crossbow_crank_out"
+					u = _crank_out_s / back_s
+					_crank_out_s += delta
+				elif not broken:
+					_drawn_aim = minf(aim_t, _drawn_aim + delta * t.aim_blend_per_s * 0.7)
+					if _drawn_aim > 0.0:
+						if phase == Phase.RECOVER and _drawn_aim >= 1.0:
+							id = &"crossbow_shot"
+							u = phase_t / maxf(t.crossbow_release_s, 0.01)
+						else:
+							id = &"crossbow_raise"
+							u = _drawn_aim
+		Kind.BOW:
+			if aim_t > 0.0 and aim_t < 1.0:
+				id = &"bow_raise"
+				u = aim_t
+		Kind.KNIFE:
+			var whole: float = RangedArms.state(&"knife_throw").seconds
+			broken = _winding_up and phase != Phase.WINDUP and phase != Phase.RECOVER
+			_winding_up = phase == Phase.WINDUP
+			if phase == Phase.WINDUP:
+				id = &"knife_throw"
+				u = phase_t / whole
+			elif phase == Phase.RECOVER:
+				id = &"knife_throw"
+				u = (t.throw_windup_s + phase_t) / whole
+			elif aim_t > 0.0:
+				id = &"knife_throw"
+				u = smoothstep(0.0, 1.0, aim_t) * t.knife_aim_share * t.throw_windup_s / whole      # aimed, the arm is drawn back a little
+	_drive_crank_hand(id)
+	if broken:
+		rig.break_ranged()
+	if phase == Phase.STAB:
+		return written
+	var carried: Transform3D = carried_transform()
+	if id == &"":
+		if kind == Kind.BOW:
+			var states: Array[FpPoseTable.BowState] = FpPoseTable.bow_states()
+			return carried.interpolate_with(transform_of(states[0].bow.idle_pose), smooth_aim)
+		return carried
+	rig.ranged_sample = RangedArms.state(id).sample(clampf(u, 0.0, 1.0))
+	var out: Transform3D = rig.ranged_sample.frame
+	if aiming and kind != Kind.KNIFE:
+		var sw: Vector2 = current_sway() * 0.5
+		out.basis = Basis.from_euler(Vector3(sw.x, sw.y, 0.0)) * out.basis
 	return out
 
 
@@ -795,24 +894,22 @@ func _crossbow_target(delta: float, smooth_aim: float) -> Transform3D:
 	_crank_w = move_toward(_crank_w, want, delta * 6.0)
 	var crank: Transform3D = transform_of(t.crossbow_crank)
 	var out: Transform3D = base.interpolate_with(crank, smoothstep(0.0, 1.0, _crank_w))
-	_drive_crank_hand()
-	if _crank_w > 0.01:
-		var wob: float = sin(phase_t * TAU * CRANK_WOBBLE_HZ)
-		out.basis = out.basis * Basis.from_euler(Vector3(0.0, 0.0, deg_to_rad(4.0) * wob * _crank_w))
-		out.origin += Vector3(0.0, 0.012 * absf(wob) * _crank_w, 0.0)
 	return out
 
 
-## The left hand works the winding handle: it leaves the fore-end and turns a circle on the stock (FpRig.crank_hand_local), one turn
-## per stage-quarter. Held outside the CRANK phase it hands the hand back to the fore-end.
-func _drive_crank_hand() -> void:
-	var rig: FpRig = player.combat.rig if player != null and player.combat != null else null
-	if rig == null:
-		return
-	var turn: float = phase_t * TAU * t.crank_turns_per_s
+## The winding handle turns with the hand on it (the arms are authored with it, RangedArms.Sample.crank_turn); shown while the crank runs and the hand leaves it.
+func _drive_crank_hand(id: StringName) -> void:
+	var rig: FpRig = player.combat.rig
 	rig.crank_w = smoothstep(0.0, 1.0, _crank_w)
 	rig.crank_axle_local = t.crank_hand_centre
-	rig.crank_hand_local = t.crank_hand_centre + Vector3(0.0, cos(turn), sin(turn)) * t.crank_hand_radius
+	if id == &"crossbow_crank_in" or id == &"crossbow_crank_turn" or id == &"crossbow_crank_out":
+		var u: float = phase_t / RangedArms.state(id).seconds if id == &"crossbow_crank_in" else 0.0
+		if id == &"crossbow_crank_turn":
+			u = fposmod(phase_t * t.crank_turns_per_s, 1.0)
+		elif id == &"crossbow_crank_out":
+			u = _crank_out_s / RangedArms.state(id).seconds
+		var turn: float = RangedArms.state(id).sample(clampf(u, 0.0, 1.0)).crank_turn * TAU
+		rig.crank_hand_local = t.crank_hand_centre + Vector3(0.0, cos(turn), sin(turn)) * t.crank_hand_radius
 
 
 func _knife_target(_delta: float) -> Transform3D:
@@ -953,10 +1050,7 @@ func _update_visuals() -> void:
 			_set_string(string_b, nock, _string_bottom)
 		Kind.CROSSBOW:
 			if rig.grip_off != null:
-				var pump: float = 0.0
-				if phase == Phase.CRANK:
-					pump = sin(phase_t * TAU * CRANK_WOBBLE_HZ) * 0.06
-				rig.grip_off.position = t.crossbow_off_hand + Vector3(0.0, pump * 0.5, pump)
+				rig.grip_off.position = t.crossbow_off_hand
 		Kind.KNIFE:
 			if phase == Phase.RECOVER and phase_t / maxf(t.throw_recover_s, 0.01) > 0.62:
 				_apply_knife_visible(true)
@@ -965,9 +1059,14 @@ func _update_visuals() -> void:
 
 
 func _arrow_muzzle() -> Vector3:
-	if arrow_vis != null:
-		return arrow_vis.global_position
-	return player.camera.global_position
+	return _shot_from(arrow_vis)
+
+
+## Where a shot leaves: the place of `vis` (the bolt or the arrow on the weapon) on the written frame, not on the drawn one.
+func _shot_from(vis: Node3D) -> Vector3:
+	if vis == null:
+		return player.camera.global_position
+	return player.combat.rig.shot_point(vis.global_position)
 
 
 static func _set_string(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
