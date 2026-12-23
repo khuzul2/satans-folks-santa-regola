@@ -137,8 +137,8 @@ func test_the_open_smithy_ages_outside_only() -> void:
 
 
 func test_only_the_inn_ages_without_a_mark() -> void:
-	# Shared stone and tiles also stand in the church, the ruins and rooms: there the box must be tied to the inn.
-	for mat_name: String in ["mat_ruin_stone", "mat_slate_roof"]:
+	# Shared stone, wood and tiles also stand in the church, the ruins and rooms: there the box must be tied to the inn.
+	for mat_name: String in ["mat_ruin_stone", "mat_slate_roof", "mat_planks", "mat_timber", "mat_church_stone", "mat_brick"]:
 		var mat: ShaderMaterial = load("res://assets/forged/materials/%s.tres" % mat_name) as ShaderMaterial
 		var at: Vector2 = mat.get_shader_parameter(&"age_box_at")
 		assert_true(at != Vector2.ZERO, "%s: its box belongs to one place" % mat_name)

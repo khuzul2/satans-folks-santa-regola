@@ -108,10 +108,10 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		float along = at.x + at.z + shift;             // the walls lie along the building's axes
 		float side = 1.0 - smoothstep(0.35, 0.75, abs(nrm.y));
 		// rain from the eaves: long runs, strongest under the roof
-		float run = smoothstep(0.42, 0.75, nz_value(vec2(along * 1.9, at.y * 0.16)));
-		run = max(run, 0.75 * smoothstep(0.52, 0.80, nz_value(vec2(along * 7.9, at.y * 0.3 + 5.0))));
+		float run = smoothstep(0.36, 0.66, nz_value(vec2(along * 1.9, at.y * 0.16)));
+		run = max(run, 0.8 * smoothstep(0.46, 0.72, nz_value(vec2(along * 7.9, at.y * 0.3 + 5.0))));
 		// between the runs the wall is washed paler: age is contrast, a wall in shade must not go black
-		albedo *= 1.0 + k * side * (0.16 - 0.72 * run);
+		albedo *= 1.0 + k * side * (0.26 - 0.80 * run);
 		// old patches where the coat fell or was mended
 		float patched = nz_fbm2(vec2(along * 0.9, at.y * 1.1) + 31.0);
 		albedo *= 1.0 - 0.30 * k * side * smoothstep(0.58, 0.64, patched);
@@ -137,7 +137,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		// cushions of moss: low on the slope and in the wet lanes, never an even coat
 		float slope = smoothstep(0.25, 0.5, nrm.y);
 		float n = nz_fbm2(at.xz * 0.85 + at.y * 0.6 + shift) + 0.22 * (nz_value(at.xz * 6.0 + at.y * 4.0) - 0.5);
-		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.03;
+		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.07;
 		float moss = smoothstep(0.52, 0.66, n + bias) * slope * age_moss;
 		albedo = mix(albedo, AGE_MOSS * (0.75 + 0.8 * nz_value(at.xz * 17.0 + at.y * 11.0)), moss);
 		rough = mix(rough, 1.0, moss);
