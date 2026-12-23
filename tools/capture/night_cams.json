@@ -35,7 +35,7 @@
   ["cross", "night"], ["cross", "dark"], ["cross", "fog_dark"],
   ["forge", "night"], ["forge", "dark"], ["forge", "rain"],
   ["church_out", "night"], ["church_in", "night"], ["church_in", "dark"],
-  ["tap", "inn"], ["tap", "inn_lantern"], ["tap_b", "inn"], ["face", "inn"], ["room", "inn"], ["room", "inn_lantern"], ["room_bed", "inn"], ["room_chest", "inn"],
+  ["tap", "inn"], ["tap", "inn_lantern"], ["tap_b", "inn"], ["face", "inn"], ["face", "day"], ["room", "inn"], ["room", "inn_lantern"], ["room_bed", "inn"], ["room_chest", "inn"],
   ["house", "dark"], ["house", "night"],
   ["enemies", "dark"], ["enemies", "night"], ["enemies", "fog_dark"], ["enemies", "fog"], ["enemies", "rain"],
   ["villagers", "night"], ["villagers", "dark"]
