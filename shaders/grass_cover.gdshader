@@ -29,7 +29,18 @@ uniform vec2 fade_out = vec2(9.0, 14.0);
 uniform float card_size_m = 0.4;
 uniform float gain = 0.78;
 uniform float desat = 0.62;
-uniform vec2 sward_size_m = vec2(0.85, 1.45);   // the continuous sward underlay: card size range (m)
+uniform vec2 sward_size_m = vec2(0.7, 1.55);    // the continuous sward underlay: card size range (m)
+
+group_uniforms edge;
+// VIS-36: the sward's outline is drawn by world noise, never by a card (single cards read as coasters on the pale lane).
+// GrassTuning `sward_*`; GrassField.sward_margin mirrors it.
+uniform float sward_gain = 4.0;         // how fast thin ground fills: share covered = 1 - exp(-gain * density)
+uniform float edge_big_m = 1.5;         // the two sizes of the raggedness
+uniform float edge_small_m = 0.3;
+uniform float edge_small_share = 0.4;
+uniform float edge_warp_m = 0.45;
+uniform float edge_band = 0.2;          // noise margin over which the edge thins out (about 0.5 to 1 m)
+uniform float stray_share = 0.22;       // single tufts just outside a patch
 
 group_uniforms look;
 uniform vec3 terrain_grass : source_color = vec3(0.150, 0.175, 0.062);
@@ -42,9 +53,32 @@ varying vec3 v_terrain;
 varying vec3 v_tint;
 varying float v_rim;
 varying float v_species;
+varying vec4 v_sward;     // xy world position, z sward density at the card, w distance fade
 
 float gn(vec2 p) {
 	return textureLod(noise_tex, p * 0.125, 0.0).r;
+}
+
+float edge_noise(vec2 p) {
+	vec2 w = p + (textureLod(noise_tex, p * 0.2375 + 0.31, 0.0).rg - 0.5) * edge_warp_m;
+	vec2 r = vec2(w.x * 0.825 - w.y * 0.565, w.x * 0.565 + w.y * 0.825);
+	return mix(gn(w / edge_big_m), gn(r / edge_small_m + 23.0), edge_small_share) + (gn(p * 0.09 + 71.0) - 0.5) * 0.15;
+}
+
+// Share of the ground the sward covers, from its density and the distance fade.
+float sward_cover(float density, float fade) {
+	return (1.0 - exp(-sward_gain * density)) * fade;
+}
+
+// How far inside a patch a point lies, in noise units; negative outside.
+float sward_margin(vec2 p, float share) {
+	if (share <= 0.01) {
+		return -1.0;
+	}
+	if (share >= 0.97) {
+		return 1.0;
+	}
+	return mix(0.1, 0.9, share) - edge_noise(p);
 }
 
 float h11(float n) {
@@ -118,9 +152,17 @@ void vertex() {
 	sd = mix(sd, 0.5 * sd, ring_k);
 	sd *= 1.0 - inside_k;
 	sd *= 1.0 - smoothstep(0.3, 0.6, msk.g);
-	float seed_sw = h11(seed * 7.3 + 1.7);
+	sd = clamp(sd, 0.0, 1.0);
+	// VIS-36: the patch the rosette stands in; shorter towards its edge, a few single tufts just outside
+	float margin = sward_margin(rxz, sward_cover(sd, lodk));
+	float edge_size = mix(0.6, 1.0, smoothstep(0.0, edge_band, margin));
+	if (!is_sward && margin < 0.0 && margin > -edge_band && sd > 0.01) {
+		alive = alive || (h11(seed * 7.3 + 1.7) < stray_share * lodk && inside_k < 0.5);
+	}
+	// every sward card over soil lives: the fragment cuts the patch out of them, and distance wears the patch down
+	// instead of leaving single cards
 	if (is_sward) {
-		alive = seed_sw < clamp(sd, 0.0, 1.0) * lodk && inside_k < 0.5;
+		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5;
 	}
 
 	// ---- which species
@@ -157,6 +199,7 @@ void vertex() {
 	else if (species < 4.5) { size *= 1.2; lift = 0.16; }
 	else { size *= 0.85; lift = 0.0; base_h = 0.012; }
 
+	size *= edge_size;
 	if (is_sward) {
 		size = mix(sward_size_m.x, sward_size_m.y, h11(seed * 13.7 + 2.0));
 		lift = 0.0;
@@ -183,6 +226,7 @@ void vertex() {
 		p.xz += wdir * sway * (0.004 + 0.02 * clamp(ws, 0.0, 1.4)) * rad * size;
 	}
 	v_rim = is_sward ? 0.72 : rad;
+	v_sward = vec4(p.xz, sd, 1.0 - smoothstep(fade_out.x, fade_out.y, length(p.xz - CAMERA_POSITION_WORLD.xz)));
 
 	// ---- colour of the card: zone tint x card tone
 	float tone = 0.72 + 0.5 * h11(seed * 17.3 + 3.0);
@@ -226,14 +270,16 @@ void fragment() {
 	float wet = clamp(g_wetness, 0.0, 1.0);
 	vec3 col = t.rgb * v_tint;
 	if (v_species > 5.5) {
-		// PM1-R5-F: the turf card is a ragged disc, never a square (corner texels cut), darker than the ground it lies on at night
-		// (it read as a pale mat under the lantern), and its rim takes the colour of the ground so no card edge shows.
-		float rr = length(UV - 0.5) * 2.0;
-		if (rr > 0.98) {
+		// PM1-R5-F: the turf card never shows a square (corner texels cut) and is darker than the ground it lies on at night
+		// (it read as a pale mat under the lantern). VIS-36: its patch ends on a ragged world-space line, thins out before it
+		// and takes the colour of the ground there, so no card edge shows.
+		float margin = sward_margin(v_sward.xy, sward_cover(v_sward.z, v_sward.w));
+		float inner = smoothstep(0.0, edge_band, margin);
+		if (length(UV - 0.5) > 0.49 || margin <= 0.0 || gn(v_sward.xy * 7.0) > 0.3 + inner) {
 			discard;
 		}
 		col *= 0.62;
-		col = mix(col, v_terrain * 0.7, smoothstep(0.5, 0.95, rr) * 0.75);
+		col = mix(col, v_terrain * 0.7, (1.0 - inner) * 0.6);
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
 	// rosettes, moss and the sward are leaves; dry grass (4) and stones with twigs (5) stay as they are
