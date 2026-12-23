@@ -483,6 +483,12 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ in ("hair", "beard", "coif", "caped_hood"):
             getattr(hf, typ)(P, it, col, zn, head_top)
             size = it.get("size", "l")
+        elif typ in ("neck_folds", "felt_hat"):
+            getattr(hf, typ)(P, it, col, zn, head_top)
+            size = it.get("size", "m")
+        elif typ == "oversleeve":
+            hf.oversleeve(P, it, col, fr)
+            size = it.get("size", "m")
         elif typ == "collar":
             ff.collar(P, it, col, zn)
             size = it.get("size", "m")
@@ -539,7 +545,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
     return out
 
 
-DEFAULT_SIZE = {"hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
+DEFAULT_SIZE = {"neck_folds": "l", "felt_hat": "m", "oversleeve": "m", "hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
                 "growths": "s", "tufts": "l", "beam": "s", "cross": "m", "whip": "s", "bow": "s", "quiver": "s", "club": "s", "axe": "s",
                 "torch": "s", "tusks": "s", "spines": "s", "fingers": "s", "strips": "l", "headwrap": "m", "hooks": "s", "rope": "s", "hat": "m", "shield": "m", "flail": "s", "yoke": "m", "tabard": "l", "blades": "m"}
 

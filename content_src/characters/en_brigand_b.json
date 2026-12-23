@@ -196,10 +196,18 @@
         "rows": 4
       },
       {
+        "type": "neck_folds",
+        "key": "shirt",
+        "volume_m": 0.72,
+        "sag_m": 0.032
+      },
+      {
         "type": "beard",
         "key": "hair",
         "len_m": 0.085,
-        "fork_m": 0.035
+        "fork_m": 0.035,
+        "over": true,
+        "over_m": 0.013
       }
     ]
   }

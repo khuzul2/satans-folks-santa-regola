@@ -350,7 +350,9 @@ def main() -> None:
     lane_mask = {k: strip & (U >= a) & (U < b) for k, (a, b) in LANES.items()}
     leather = (lane_mask["belt"] | shoe)
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
-    hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
+    hair_c = rec["colours"].get("hair", "").upper()       # a long beard hangs below the neck plane and stays hair there, unless its colour is also that of a cloth
+    low_hair = (SEG == 0) & (Z > meta["planes"]["z_neck"] - 0.17) & (sum(str(c).upper() == hair_c for c in rec["colours"].values()) == 1)
+    hair_m &= head | (lane_mask["panel"] & ((SEG == 1) | low_hair) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
     soil = paint_cfg.get("cloak_soil")                     # a long cloak is lived in: mud from the hem up, stains, greasy shoulders, a dark inside
     soil_m = (np.abs(img - col[soil["key"]]).max(axis=2) < 0.004) if soil else None

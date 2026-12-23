@@ -338,6 +338,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     fold_m = float(tn.get("fold_m", 0.01))
     cuff_x = fr.x_wrist - float(tn.get("cuff_back_m", 0.075))
     roll = float(tn.get("cuff_roll_m", 0.01))
+    cuff_len = float(tn.get("cuff_len_m", 0.05))        # a long cuff is a tight undersleeve that comes out of a wide one
     shoe_top = float(lg["shoe_top_z"])
     toe = float(lg.get("toe_m", 0.03))
     crotch = fr.z_hip + 0.05
@@ -389,7 +390,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
             w = 0.2
             off += 0.35 * fold_m * gk.n3(p, seed + 4.0, 9.0, 9.0, 9.0)
         elif s in (4, 7):
-            if ax < cuff_x - 0.05:
+            if ax < cuff_x - cuff_len:
                 key = "sleeve"
                 off = s_off * 0.85
                 w = 0.2
