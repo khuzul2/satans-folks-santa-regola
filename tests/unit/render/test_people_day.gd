@@ -94,3 +94,41 @@ func test_the_shader_acts_by_day_only_and_only_where_switched_on() -> void:
 		if file.ends_with(".tres"):
 			var mat: ShaderMaterial = load("res://assets/forged/materials/creatures/" + file) as ShaderMaterial
 			assert_almost(_value(mat, &"day_cloth") + absf(_value(mat, &"day_warmth")), 0.0, 0.001, "%s is no person" % file)
+
+
+func _image(mat: ShaderMaterial, key: StringName) -> Image:
+	var v: Variant = mat.get_shader_parameter(key)
+	if not v is Texture2D:
+		return null
+	var tex: Texture2D = v
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
+
+
+## The wool is a step or two lighter than it was painted (the reference's mid grey): the middle cloth texel of a villager,
+## times its tone step, against the same texel as painted. The pale linen and the dark undersleeve are steps of 1.
+func test_the_cloth_is_raised_from_its_soot() -> void:
+	for id: String in ["en_villager", "en_villager_b", "en_villager_c", "en_watchman", "en_brigand"]:
+		var mask: Image = _image(_mat(id), &"mask_tex")
+		var albedo: Image = _image(_mat(id), &"albedo_tex")
+		assert_not_null(mask, "%s mask" % id)
+		if mask == null or albedo == null:
+			continue
+		var painted: Array[float] = []
+		var shown: Array[float] = []
+		for y: int in range(0, albedo.get_height(), 8):
+			for x: int in range(0, albedo.get_width(), 8):
+				var m: Color = mask.get_pixel(x, y)
+				if m.r < 0.1:
+					continue
+				var lum: float = albedo.get_pixel(x, y).srgb_to_linear().get_luminance()
+				painted.append(lum)
+				shown.append(lum * m.r * 4.0)
+		painted.sort()
+		shown.sort()
+		var was: float = painted[painted.size() / 2]
+		var now: float = shown[shown.size() / 2]
+		assert_true(now > was * 1.25, "%s: cloth %.3f from %.3f" % [id, now, was])
+		assert_true(now > 0.035 and now < 0.16, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
