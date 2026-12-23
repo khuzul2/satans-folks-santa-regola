@@ -5,6 +5,7 @@ extends TestCase
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
+const APART_MIN_M: float = 0.7          # measured 1.05; with the old upward push 0.40
 const SWORD_SLOT: int = 4
 
 var _root: Node
@@ -476,9 +477,12 @@ func test_killing_torso_blow_in_ire_parts_the_body() -> void:
 	assert_not_null(e.last_piece, "the upper half")
 	if e.last_piece == null:
 		return
-	for k: int in range(20):
+	for k: int in range(60):
 		await _tree.physics_frame
 	var upper: ActorRagdoll = e.last_piece.get_meta(&"ragdoll")
+	var apart: float = upper.bones[0].global_position.distance_to(a.ragdoll.bones[0].global_position)
+	print("[EXACT] torso: halves %.2f m apart after a second" % apart)
+	assert_true(apart > APART_MIN_M, "thrown clear of each other: %.2f m" % apart)
 	print("[EXACT] torso: upper bones %d, lower bones %d" % [upper.bones.size(), a.ragdoll.bones.size()])
 	assert_true(upper.bones.size() >= 3, "the upper half is limp")
 	assert_true(a.ragdoll != null and a.ragdoll.bones.size() >= 3 and a.ragdoll.bones.size() < ActorRagdoll.plan().size(),

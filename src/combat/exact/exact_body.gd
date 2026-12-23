@@ -412,7 +412,9 @@ func _apply(job: Job) -> void:
 		var ragdoll: ActorRagdoll = actor.ragdoll if actor != null else null
 		if actor != null and ragdoll == null:
 			return                                            # no limp body to part: the gash stays
-		var push: Vector3 = job.direction * 18.0 + Vector3.UP * 6.0
+		# the halves do not collide with each other: the upper one is thrown off along the cut, or it sinks into the lower
+		var off_way: Vector3 = (_skeleton.global_transform.basis * job.cut.plane.normal).normalized()
+		var push: Vector3 = job.direction * ExactCuts.tuning().part_push + off_way * ExactCuts.tuning().part_lift
 		piece = ExactPiece.make_torso(_cutter, result, skin_material, cut_material, ragdoll, push)
 		if actor != null:
 			actor.disarm(job.direction)

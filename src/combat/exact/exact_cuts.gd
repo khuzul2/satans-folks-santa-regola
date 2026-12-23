@@ -29,6 +29,8 @@ static var _tuning: ExactCuts = null
 @export var neck_radius_m: float = 0.22
 @export var torso_tilt_min_deg: float = 25.0    # a torso parts diagonally: its plane's normal this far from upright ...
 @export var torso_tilt_max_deg: float = 60.0    # ... and no farther
+@export var part_push: float = 18.0             # impulse on the upper half of a parted torso: with the blow ...
+@export var part_lift: float = 22.0             # ... and off along the cut's normal
 
 @export var gash_min_m: float = 0.14
 @export var gash_max_m: float = 0.30
