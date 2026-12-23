@@ -67,11 +67,34 @@ func test_the_same_place_gives_the_same_outline() -> void:
 		assert_eq(GrassField.sward_margin(p, 0.5, a, t), GrassField.sward_margin(p, 0.5, b, t))
 
 
+## Inside, a patch is closed; only its edge zone loses tufts, each with every one of its blades.
+func test_only_the_edge_zone_loses_tufts() -> void:
+	var noise: Image = _noise()
+	var t: GrassTuning = _t()
+	for i: int in range(400):
+		var p: Vector2 = Vector2(float(i) * 0.31, float(i) * 0.77)
+		assert_eq(GrassField.sward_edge_density(p, t.sward_edge_band, noise, t), 1.0, "closed middle")
+		assert_eq(GrassField.sward_edge_density(p, -t.sward_edge_band, noise, t), 0.0, "bare outside")
+	var ranks: Image = GrassField._make_tuft_image()
+	assert_eq(ranks.get_data(), GrassField._make_tuft_image().get_data(), "the same tufts every time")
+	var prev: float = 1.01
+	for density: float in [0.99, 0.75, 0.5, 0.25, 0.02]:
+		var kept: int = 0
+		for y: int in range(0, ranks.get_height(), 3):
+			for x: int in range(0, ranks.get_width(), 3):
+				if ranks.get_pixel(x, y).r <= density:
+					kept += 1
+		var share: float = float(kept) / float(ceili(ranks.get_height() / 3.0) * ceili(ranks.get_width() / 3.0))
+		assert_true(share < prev, "fewer blades further out: %.2f at %.2f" % [share, density])
+		prev = share
+	assert_true(prev < 0.05, "only single tufts at the very edge")
+
+
 ## The shader cuts with the same rule the mirror tests.
 func test_the_shader_cuts_by_the_world_outline() -> void:
 	var code: String = FileAccess.get_file_as_string(GrassField.COVER_SHADER_PATH)
-	assert_true(code.contains("return mix(0.1, 0.9, share) - edge_noise(p);"), "the mirrored rule")
-	assert_true(code.contains("margin <= 0.0"), "the sward is cut by it")
+	assert_true(code.contains("return mix(0.1, 0.9, share) - shape;"), "the mirrored rule")
+	assert_true(code.contains("density < 1.0 && rank > density"), "the sward is cut tuft by tuft")
 
 
 ## Hiding is light, distance and posture (DetectionRules); no rule reads the grass, so the new outline cannot change it.

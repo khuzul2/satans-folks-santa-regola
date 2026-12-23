@@ -25,6 +25,11 @@ const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-c
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
+## The sward's tuft ranks (VIS-36): one tile of blades drawn at start, its size on the ground and its tufts per side.
+const TUFT_SIZE: int = 512
+const TUFT_TILE_M: float = 2.56
+const TUFT_GRID: int = 17
+const TUFT_BLADES: int = 6
 const INSIDE_MARGIN_M: float = 0.5
 const RING_WIDTH_M: float = 1.3
 const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
@@ -100,7 +105,10 @@ func build() -> void:
 			mat.set_shader_parameter(&"edge_small_share", tuning.sward_edge_small_share)
 			mat.set_shader_parameter(&"edge_warp_m", tuning.sward_edge_warp_m)
 			mat.set_shader_parameter(&"edge_band", tuning.sward_edge_band)
+			mat.set_shader_parameter(&"edge_fade", tuning.sward_edge_fade)
 			mat.set_shader_parameter(&"stray_share", tuning.sward_stray_share)
+			mat.set_shader_parameter(&"tuft_tex", _make_tuft_texture())
+			mat.set_shader_parameter(&"tuft_tile_m", TUFT_TILE_M)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
 		mat.set_shader_parameter(&"ground_ctl", ctl)
@@ -143,6 +151,44 @@ static func _make_noise_texture() -> ImageTexture:
 			var r: float = clampf((chans[0].get_pixel(x, y).r - 0.5) * 1.7 + 0.5, 0.0, 1.0)
 			var g: float = clampf((chans[1].get_pixel(x, y).r - 0.5) * 1.7 + 0.5, 0.0, 1.0)
 			img.set_pixel(x, y, Color(r, g, 0.0, 1.0))
+	return ImageTexture.create_from_image(img)
+
+
+## Every texel holds the rank of the lowest tuft with a blade over it (grass_cover.gdshader keeps a texel while the edge
+## density is above it); between the blades a high, finely broken rank, so gaps open last and unevenly. Deterministic.
+static func _make_tuft_image() -> Image:
+	var img: Image = Image.create(TUFT_SIZE, TUFT_SIZE, false, Image.FORMAT_R8)
+	for y: int in range(TUFT_SIZE):
+		for x: int in range(TUFT_SIZE):
+			var cell: float = float((x >> 2) + (y >> 2) * 131)
+			img.set_pixel(x, y, Color(0.72 + 0.26 * GrassMeshBuilder.hash01(cell * 1.7), 0.0, 0.0))
+	var step: float = float(TUFT_SIZE) / float(TUFT_GRID)
+	var px_per_m: float = float(TUFT_SIZE) / TUFT_TILE_M
+	for gy: int in range(TUFT_GRID):
+		for gx: int in range(TUFT_GRID):
+			var id: float = float(gy * TUFT_GRID + gx)
+			var centre: Vector2 = Vector2(float(gx) + GrassMeshBuilder.hash01(id * 3.1), float(gy) + GrassMeshBuilder.hash01(id * 5.3)) * step
+			var rank: Color = Color(0.03 + 0.74 * GrassMeshBuilder.hash01(id * 7.9), 0.0, 0.0)
+			for b: int in range(TUFT_BLADES):
+				var dir: Vector2 = Vector2.from_angle(TAU * (float(b) + GrassMeshBuilder.hash01(id * 11.0 + float(b))) / float(TUFT_BLADES))
+				var length: int = floori((0.11 + 0.17 * GrassMeshBuilder.hash01(id * 13.0 + float(b) * 2.0)) * px_per_m)
+				var side: Vector2 = dir.orthogonal()
+				for i: int in range(length):
+					var half: float = 3.6 * (1.0 - float(i) / float(length))
+					for k: int in range(-ceili(half), ceili(half) + 1):
+						if absf(float(k)) > half + 0.3:
+							continue
+						var q: Vector2 = centre + dir * float(i) + side * float(k)
+						var qx: int = posmod(floori(q.x), TUFT_SIZE)
+						var qy: int = posmod(floori(q.y), TUFT_SIZE)
+						if rank.r < img.get_pixel(qx, qy).r:
+							img.set_pixel(qx, qy, rank)
+	return img
+
+
+static func _make_tuft_texture() -> ImageTexture:
+	var img: Image = _make_tuft_image()
+	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 
 
@@ -403,20 +449,31 @@ func shown_cells() -> int:
 	return n
 
 
-## CPU mirror of grass_cover.gdshader's sward outline (VIS-36): how far inside a patch the world point lies (noise units,
+## CPU mirror of grass_cover.gdshader's sward shape (VIS-36): how far inside a patch the world point lies (noise units,
 ## negative outside) for the given covered share. `noise` is the field's own noise image (_make_noise_texture).
 static func sward_margin(p: Vector2, share: float, noise: Image, t: GrassTuning) -> float:
 	if share <= 0.01:
 		return -1.0
 	if share >= 0.97:
 		return 1.0
-	var warp: Color = _noise_at(noise, p * 0.2375 + Vector2(0.31, 0.31))
-	var w: Vector2 = p + Vector2(warp.r - 0.5, warp.g - 0.5) * t.sward_edge_warp_m
-	var r: Vector2 = Vector2(w.x * 0.825 - w.y * 0.565, w.x * 0.565 + w.y * 0.825)
-	var big: float = _noise_at(noise, w / t.sward_edge_big_m * 0.125).r
-	var small: float = _noise_at(noise, (r / t.sward_edge_small_m + Vector2(23.0, 23.0)) * 0.125).r
+	var big: float = _noise_at(noise, _edge_warped(p, noise, t) / t.sward_edge_big_m * 0.125).r
 	var slow: float = _noise_at(noise, (p * 0.09 + Vector2(71.0, 71.0)) * 0.125).r
-	return lerpf(0.1, 0.9, share) - (lerpf(big, small, t.sward_edge_small_share) + (slow - 0.5) * 0.15)
+	return lerpf(0.1, 0.9, share) - (big + (slow - 0.5) * 0.15)
+
+
+## CPU mirror: which tufts stand at a point with that margin (1 the closed middle, 0 none).
+static func sward_edge_density(p: Vector2, margin: float, noise: Image, t: GrassTuning) -> float:
+	if margin >= 0.7 * t.sward_edge_band:
+		return 1.0
+	var w: Vector2 = _edge_warped(p, noise, t)
+	var r: Vector2 = Vector2(w.x * 0.825 - w.y * 0.565, w.x * 0.565 + w.y * 0.825)
+	var small: float = _noise_at(noise, (r / t.sward_edge_small_m + Vector2(23.0, 23.0)) * 0.125).r
+	return clampf(margin / t.sward_edge_band + 0.3 + (small - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
+
+
+static func _edge_warped(p: Vector2, noise: Image, t: GrassTuning) -> Vector2:
+	var warp: Color = _noise_at(noise, p * 0.2375 + Vector2(0.31, 0.31))
+	return p + Vector2(warp.r - 0.5, warp.g - 0.5) * t.sward_edge_warp_m
 
 
 ## Share of the ground the sward covers, from its density and the distance fade (mirrors the shader).

@@ -32,14 +32,18 @@ uniform float desat = 0.62;
 uniform vec2 sward_size_m = vec2(0.7, 1.55);    // the continuous sward underlay: card size range (m)
 
 group_uniforms edge;
-// VIS-36: the sward's outline is drawn by world noise, never by a card (single cards read as coasters on the pale lane).
-// GrassTuning `sward_*`; GrassField.sward_margin mirrors it.
+// VIS-36: the sward's outline is never a card's circle. The 1.5 m noise gives the patch its shape; in the outer half to one
+// metre tufts drop out one by one (tuft_tex: every blade carries its tuft's rank), thinned by the 0.3 m noise, so the border
+// ends in blades and single tufts. GrassTuning `sward_*`; GrassField.sward_margin / sward_edge_density mirror it.
+uniform sampler2D tuft_tex : filter_linear_mipmap, repeat_enable;
+uniform float tuft_tile_m = 2.56;
 uniform float sward_gain = 4.0;         // how fast thin ground fills: share covered = 1 - exp(-gain * density)
-uniform float edge_big_m = 1.5;         // the two sizes of the raggedness
-uniform float edge_small_m = 0.3;
-uniform float edge_small_share = 0.4;
-uniform float edge_warp_m = 0.45;
-uniform float edge_band = 0.2;          // noise margin over which the edge thins out (about 0.5 to 1 m)
+uniform float edge_big_m = 1.5;         // size of the patch shapes
+uniform float edge_small_m = 0.3;       // size of the clumping inside the edge zone
+uniform float edge_small_share = 0.3;
+uniform float edge_warp_m = 0.3;
+uniform float edge_band = 0.55;         // noise margin of the edge zone (about 0.5 to 1 m)
+uniform float edge_fade = 0.6;          // how far the outer blades take the ground's colour
 uniform float stray_share = 0.22;       // single tufts just outside a patch
 
 group_uniforms look;
@@ -59,10 +63,8 @@ float gn(vec2 p) {
 	return textureLod(noise_tex, p * 0.125, 0.0).r;
 }
 
-float edge_noise(vec2 p) {
-	vec2 w = p + (textureLod(noise_tex, p * 0.2375 + 0.31, 0.0).rg - 0.5) * edge_warp_m;
-	vec2 r = vec2(w.x * 0.825 - w.y * 0.565, w.x * 0.565 + w.y * 0.825);
-	return mix(gn(w / edge_big_m), gn(r / edge_small_m + 23.0), edge_small_share) + (gn(p * 0.09 + 71.0) - 0.5) * 0.15;
+vec2 edge_warped(vec2 p) {
+	return p + (textureLod(noise_tex, p * 0.2375 + 0.31, 0.0).rg - 0.5) * edge_warp_m;
 }
 
 // Share of the ground the sward covers, from its density and the distance fade.
@@ -70,7 +72,7 @@ float sward_cover(float density, float fade) {
 	return (1.0 - exp(-sward_gain * density)) * fade;
 }
 
-// How far inside a patch a point lies, in noise units; negative outside.
+// How far inside a patch a point lies, in noise units; negative outside. The big noise alone: no small holes, no filaments.
 float sward_margin(vec2 p, float share) {
 	if (share <= 0.01) {
 		return -1.0;
@@ -78,7 +80,19 @@ float sward_margin(vec2 p, float share) {
 	if (share >= 0.97) {
 		return 1.0;
 	}
-	return mix(0.1, 0.9, share) - edge_noise(p);
+	float shape = gn(edge_warped(p) / edge_big_m) + (gn(p * 0.09 + 71.0) - 0.5) * 0.15;
+	return mix(0.1, 0.9, share) - shape;
+}
+
+// Which tufts stand here: 1 the closed middle, 0 none.
+float sward_edge_density(vec2 p, float margin) {
+	if (margin >= 0.7 * edge_band) {
+		return 1.0;
+	}
+	vec2 w = edge_warped(p);
+	vec2 r = vec2(w.x * 0.825 - w.y * 0.565, w.x * 0.565 + w.y * 0.825);
+	float small = gn(r / edge_small_m + 23.0);
+	return clamp(margin / edge_band + 0.3 + (small - 0.5) * 2.0 * edge_small_share, 0.0, 1.0);
 }
 
 float h11(float n) {
@@ -274,12 +288,16 @@ void fragment() {
 		// (it read as a pale mat under the lantern). VIS-36: its patch ends on a ragged world-space line, thins out before it
 		// and takes the colour of the ground there, so no card edge shows.
 		float margin = sward_margin(v_sward.xy, sward_cover(v_sward.z, v_sward.w));
-		float inner = smoothstep(0.0, edge_band, margin);
-		if (length(UV - 0.5) > 0.49 || margin <= 0.0 || gn(v_sward.xy * 7.0) > 0.3 + inner) {
+		float density = sward_edge_density(v_sward.xy, margin);
+		float rank = texture(tuft_tex, v_sward.xy / tuft_tile_m).r;
+		// a card's own rim loses tufts too: where one card ends the patch its circle must not show (inside, others cover it)
+		float rr = length(UV - 0.5);
+		density = min(density, 1.2 * (1.0 - smoothstep(0.18, 0.48, rr)));
+		if (density <= 0.0 || (density < 1.0 && rank > density)) {
 			discard;
 		}
 		col *= 0.62;
-		col = mix(col, v_terrain * 0.7, (1.0 - inner) * 0.6);
+		col = mix(col, v_terrain * 0.7, (1.0 - smoothstep(0.0, edge_band, margin)) * edge_fade);
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
 	// rosettes, moss and the sward are leaves; dry grass (4) and stones with twigs (5) stay as they are
