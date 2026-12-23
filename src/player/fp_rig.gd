@@ -60,6 +60,7 @@ class Geometry:
 
 static var _no_rids: Array[RID] = []
 const CLUSTER_M: float = 0.12
+const GRIP_RETURN_S: float = 0.2
 static var _geometry: Dictionary[StringName, Geometry] = {}      # per weapon id
 
 
@@ -122,6 +123,7 @@ var hit_pull_on: bool = true                 # P3-V: the hit path is drawn back 
 var _hit_pull: float = 0.0
 var _hit_forward_m: float = 100.0
 var drawn_keys: bool = false                 # P3-V: the weapon is drawn on an authored swing track, not on the hit path
+var _keep_grip_w: float = 1.0                # P3-V: how far the grip itself is held within the arm's reach: not on a swing track, and taken up again eased after one
 var _layer: Transform3D = Transform3D.IDENTITY       # this tick's sway and bob
 var _hit_local: Transform3D = Transform3D.IDENTITY   # P3-V: this tick's frame of the HIT path (rig space)
 const OFF_TRAVEL_S: float = 0.18              # P3-V: the left hand from a two-handed haft to hanging free
@@ -270,6 +272,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_off_from_socket = _off_socket
 	unequip()
 	weapon = w
+	_keep_grip_w = 1.0
 	_idle_pose = idle
 	pose = idle
 	model = w.model.instantiate() as Node3D
@@ -636,6 +639,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	var burning: bool = lantern != null and lantern.is_inside_tree() and lantern.is_burning()
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
+	_keep_grip_w = 0.0 if drawn_keys else move_toward(_keep_grip_w, 1.0, delta / GRIP_RETURN_S)
 	_fit_reach(tf)
 	_update_crank_prop()
 	_req_prev = _req_cur
@@ -949,8 +953,15 @@ func fit_pose(tf: Transform3D) -> Transform3D:
 		wrist = g.origin + g.basis * wrist
 	if two and carried == null:
 		off_local = off_grip_local()
-	return fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
-			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, not drawn_keys and not (carried != null and weapon.id == &"wpn_bow"))
+	var keep: float = 0.0 if drawn_keys or (carried != null and weapon.id == &"wpn_bow") else _keep_grip_w
+	var out: Transform3D = fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, keep >= 1.0)
+	# just off a swing track, which holds the weapon where the grip clamp would not: taken up over GRIP_RETURN_S, or the weapon would jump there in one tick
+	if keep > 0.0 and keep < 1.0:
+		var held: Transform3D = fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
+				_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, true)
+		out.origin = out.origin.lerp(held.origin, smoothstep(0.0, 1.0, keep))
+	return out
 
 
 ## P3-V: the frame the HIT path is swept with: clamped to what the arm reaches, as the drawn weapon always was, but by the weapon's own hit_wrist, so that

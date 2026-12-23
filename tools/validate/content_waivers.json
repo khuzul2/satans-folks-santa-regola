@@ -1758,33 +1758,6 @@
    "worst_rot": 8711.41,
    "tracks": 4
   },
-  "player:wpn_club:light_1": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "hand_r",
-   "kind": "speed",
-   "worst": 23.63,
-   "worst_speed": 55.12,
-   "worst_rot": 4114.75,
-   "tracks": 4
-  },
-  "player:wpn_club:recover->block": {
-   "reason": "P3-V wrists: the drawn light swing's own arm travel; owner AN-12",
-   "track": "arm_r_upper",
-   "kind": "rot",
-   "worst": 3905.00,
-   "worst_speed": 4.80,
-   "worst_rot": 3905.00,
-   "tracks": 2
-  },
-  "player:wpn_club:recover->dodge": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
-   "track": "hand_r",
-   "kind": "speed",
-   "worst": 23.63,
-   "worst_speed": 55.12,
-   "worst_rot": 4114.96,
-   "tracks": 4
-  },
   "player:wpn_handaxe:chain": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
    "track": "arm_r_lower",
@@ -1830,24 +1803,6 @@
    "worst_rot": 3775.46,
    "tracks": 9
   },
-  "player:wpn_knife:light_1": {
-   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "hand_r",
-   "kind": "speed",
-   "worst": 33.65,
-   "worst_speed": 32.35,
-   "worst_rot": 5167.03,
-   "tracks": 4
-  },
-  "player:wpn_knife:recover->block": {
-   "reason": "P3-V wrists: the drawn light swing's own arm travel; owner AN-12",
-   "track": "hand_r",
-   "kind": "rot",
-   "worst": 3228.35,
-   "worst_speed": 10.79,
-   "worst_rot": 3228.35,
-   "tracks": 4
-  },
   "player:wpn_knife:recover->dodge": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
    "track": "hand_r",
@@ -1865,15 +1820,6 @@
    "worst_speed": 89.63,
    "worst_rot": 11024.67,
    "tracks": 7
-  },
-  "player:wpn_pitchfork:recover->block": {
-   "reason": "swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 8986.9,
-   "worst_speed": 23.82,
-   "worst_rot": 8986.9,
-   "tracks": 5
   },
   "player:wpn_pitchfork:recover->dodge": {
    "reason": "swing end snaps weapon and hands to the guard in one frame, dodge camera starts at full speed; owner AN-12",
