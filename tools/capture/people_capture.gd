@@ -3,6 +3,8 @@ extends "res://tools/capture/mood_capture.gd"
 ## Run: python tools/gd.py capture people_capture --out <dir> --size=1920x1080 [--only=close_hood] [--measure]
 ## --measure adds, for tools that count materials: <shot>_pre (the grade and the film off), <shot>_id (red = skin, green =
 ## leather and brass, blue = cloth and hair, from the class mask) and <shot>_none (the same view without the people).
+## --gpu=<file> instead times the view "crowd" (twelve people) with master_skin and with the shader in <file> (main's
+## master_skin, for the cost of VIS-29), turn and turn about, at 2560x1440 by day.
 ## --plain takes the switches off every body first: the same views as they looked before VIS-29.
 
 const PEOPLE_CAMS: String = "res://tools/capture/people_cams.json"
@@ -20,16 +22,23 @@ void fragment() {
 
 var _measure: bool = false
 var _plain: bool = false
+var _base: String = ""
 
 
 func _ready() -> void:
 	_cams = PEOPLE_CAMS
 	_measure = OS.get_cmdline_user_args().has("--measure")
 	_plain = OS.get_cmdline_user_args().has("--plain")
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--gpu="):
+			_base = a.substr(6)
 	super()
 
 
 func _views() -> void:
+	if not _base.is_empty():
+		await _cost()
+		return
 	for pair: Variant in JsonUtil.get_array(_data, "shots"):
 		var row: Array = pair
 		var view: String = row[0]
@@ -50,6 +59,41 @@ func _views() -> void:
 			await _measures(label, people)
 		for a: CombatActor in people:
 			a.free()
+
+
+func _cost() -> void:
+	var spot: Dictionary = _entry("views", "crowd")
+	await _place(spot, _entry("conditions", "day_clear"))
+	var people: Array[CombatActor] = await _people(spot)
+	var mats: Array[ShaderMaterial] = []
+	for a: CombatActor in people:
+		for node: Node in a.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = node as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var mat: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial
+			if mat != null and not mats.has(mat):
+				mats.append(mat)
+	var now: Shader = load(SkinMaterial.SHADER_PATH) as Shader
+	var base: Shader = Shader.new()
+	base.code = FileAccess.get_file_as_string(_base)
+	var rid: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var samples: Array[Array] = [[], []]
+	for round_i: int in range(GPU_ROUNDS * 2):
+		for side: int in range(2):
+			for mat: ShaderMaterial in mats:
+				mat.shader = now if side == 0 else base
+			await _frames(20)
+			for i: int in range(GPU_FRAMES):
+				await RenderingServer.frame_post_draw
+				samples[side].append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+	for side: int in range(2):
+		samples[side].sort()
+		var n: int = samples[side].size()
+		print("[GPU] %s people=%d median_ms=%.3f p25=%.3f size=%s" % ["vis29" if side == 0 else "main", people.size(),
+				samples[side][n / 2], samples[side][n / 4], str(get_viewport().get_texture().get_size())])
 
 
 ## The bodies' materials are shared resources: switched off once, they stay off for the run.
