@@ -78,6 +78,11 @@ func is_bound() -> bool:
 	return _bound
 
 
+## The body mesh was cut exactly: read the new one.
+func rebind_cut() -> void:
+	_map = SegmentMap.of_own(_body.mesh, _body.skin)
+
+
 func segment_map() -> SegmentMap:
 	return _map
 

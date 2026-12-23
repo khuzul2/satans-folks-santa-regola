@@ -31,6 +31,13 @@ static func for_mesh(mesh: Mesh, skin: Skin) -> SegmentMap:
 	return map
 
 
+## The map of a mesh that is one body's alone (cut exactly): not cached, so it goes with that body.
+static func of_own(mesh: Mesh, skin: Skin) -> SegmentMap:
+	var map: SegmentMap = SegmentMap.new()
+	map._read(mesh, skin)
+	return map
+
+
 static func clear_cache() -> void:
 	_cache.clear()
 

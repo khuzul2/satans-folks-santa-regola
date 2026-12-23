@@ -12,6 +12,7 @@ class Blow extends RefCounted:
 	var plane: Plane = Plane()           # world
 	var along: Vector3 = Vector3.RIGHT   # the direction of the line in the plane, across the view (world)
 	var eye: Vector3 = Vector3.ZERO
+	var seen_at: Vector3 = Vector3.ZERO  # the point of the drawn blade the plane was taken through (world; zero: none)
 	var contact: Vector3 = Vector3.ZERO  # the sweep's contact, on the contact capsule's axis (world)
 	var stab: bool = false
 
@@ -65,4 +66,5 @@ static func make(before: PackedVector3Array, now: PackedVector3Array, eye: Vecto
 	var along: Vector3 = normal.cross(view)
 	out.along = along.normalized() if along.length() > 0.001 else axis
 	out.contact = at
+	out.seen_at = at
 	return out

@@ -127,13 +127,20 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		miss = minf(miss, _miss(plane, ends))
 	if segment < 0:
 		return false
-	if miss > ExactCuts.tuning().plane_miss_m:
-		plane = Plane(plane.normal, contact)
+	# The line the player saw: the plane through the eye and the drawn blade's line. A gash follows it, so that it lies on
+	# the skin where the blade crossed the picture; a severing cut keeps the blade's own swept plane (below).
+	var eye: Vector3 = to_skel * blow.eye
+	var anchor: Vector3 = to_skel * blow.seen_at if blow.seen_at != Vector3.ZERO else plane.project(contact)
+	var line: Plane = _through_eye(plane.normal, eye, anchor)
+	# off the bones, or far from where the blow landed (a blade drawn high over a torso blow): through the contact
+	if maxf(miss, absf(line.distance_to(contact))) > ExactCuts.tuning().plane_miss_m:
+		line = _through_eye(plane.normal, eye, contact)
+	plane = Plane(plane.normal, line.project(contact))
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
 	var sever: bool = _severs(info, result, segment, blow.stab)
 	var t1: int = Time.get_ticks_usec()
-	var made: ExactWound = _gash(src, posed, plane, segment, contact, to_skel, blow, info, result)
+	var made: ExactWound = _gash(src, posed, plane if sever else line, segment, contact, to_skel, blow, info, result)
 	if made != null:
 		wounds.add(made)
 		last_wound = made
@@ -142,6 +149,15 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
 	record("hit_main", Time.get_ticks_usec() - start)
 	return made != null or cut_started
+
+
+## `normal` turned until its plane holds the line of sight to `point`: seen from the eye it is one straight line.
+static func _through_eye(normal: Vector3, eye: Vector3, point: Vector3) -> Plane:
+	var view: Vector3 = (point - eye).normalized()
+	var flat: Vector3 = normal - view * normal.dot(view)
+	if flat.length() < 0.05:
+		return Plane(normal, point)
+	return Plane(flat.normalized(), point)
 
 
 func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool) -> bool:
@@ -199,6 +215,7 @@ func finish() -> void:
 	var start: int = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(job.task)
 	record("wait", Time.get_ticks_usec() - start)
+	start = Time.get_ticks_usec()
 	for stage: String in job.result.usec:
 		var usec: int = job.result.usec[stage]
 		record("slice_" + stage, usec)
@@ -241,7 +258,7 @@ func _apply(job: Job) -> void:
 	_body.mesh = mesh
 	for s: int in range(mesh.get_surface_count()):
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
-	_cutter.bind(_skeleton, _body)
+	_cutter.rebind_cut()
 	_gore(job, piece)
 
 

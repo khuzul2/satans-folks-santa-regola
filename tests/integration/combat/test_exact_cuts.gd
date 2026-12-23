@@ -309,3 +309,55 @@ func test_the_path_outside_ire_is_narrow() -> void:
 	hit.attacker_id = &"player"
 	hit.tags = Enums.TAG_BLUNT
 	assert_false(DismemberGuard.can_sever_trial(adult, band, hit, true), "only an edge")
+
+
+## Thirty severing blows through ExactBody, one per fresh brigand: every slice succeeds; the stage times are printed.
+func test_stage_timings_over_many_cuts() -> void:
+	await _setup()
+	ExactBody.stats.clear()
+	var parts: Array[Enums.BodyPart] = [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R, Enums.BodyPart.LEG_L, Enums.BodyPart.LEG_R,
+			Enums.BodyPart.HEAD, Enums.BodyPart.TORSO]
+	var bones: Array[int] = [3, 7, 9, 12, 1, 0]
+	var sliced: int = 0
+	for i: int in range(30):
+		var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.2), true,
+				_p.global_position, i % 3)
+		await _tree.physics_frame
+		await _tree.physics_frame
+		a.set_physics_process(false)
+		var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, bones[i % 6])
+		var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
+		var axis: Vector3 = (a.skeleton.global_transform.basis * (line[1] - line[0])).normalized()
+		var blow: BladePlane.Blow = BladePlane.Blow.new()
+		blow.plane = Plane((axis + Vector3(0.1 * float(i % 3), 0.25, 0.2)).normalized(), at)
+		blow.eye = _p.camera.global_position
+		blow.along = axis.cross((at - blow.eye).normalized()).normalized()
+		blow.contact = at
+		var info: HitInfo = HitInfo.new()
+		info.attacker_id = &"player"
+		info.kind = Enums.MoveKind.HEAVY
+		info.damage = 42.0
+		info.tags = Enums.TAG_SLASH
+		info.is_ire = true
+		info.direction = Vector3.FORWARD
+		var result: HitResult = HitResult.new()
+		result.outcome = Enums.HitOutcome.HIT
+		result.part = parts[i % 6]
+		result.killed = true
+		result.wants_sever = true
+		result.damage_dealt = 40.0
+		var e: ExactBody = ExactBody.of(a)
+		e.on_hit(blow, info, result)
+		e.finish()
+		if e.last_result != null and e.last_result.ok:
+			sliced += 1
+		a.queue_free()
+		DismemberGuard.clear()
+		await _tree.physics_frame
+	var line_out: String = ""
+	for stage: String in ExactBody.stats:
+		var list: PackedInt32Array = ExactBody.stats[stage]
+		list.sort()
+		line_out += " %s %.2f/%.2f" % [stage, list[floori(list.size() * 0.5)] / 1000.0, list[floori(list.size() * 0.95)] / 1000.0]
+	print("[EXACT] sliced %d of 30; ms median/p95:%s" % [sliced, line_out])
+	assert_eq(sliced, 30, "every cut slices")

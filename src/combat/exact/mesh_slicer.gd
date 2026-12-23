@@ -80,13 +80,9 @@ class Result extends RefCounted:
 	var usec: Dictionary = {}
 
 
-static var _rest_cache: Dictionary[int, ArrayMesh] = {}
-static var _source_cache: Dictionary[int, Source] = {}
-
-
-static func clear_cache() -> void:
-	_rest_cache.clear()
-	_source_cache.clear()
+# what is read is kept on the mesh itself, so that it goes when the mesh goes (a cut mesh is one body's)
+const REST_META: StringName = &"exact_rest"
+const SOURCE_META: StringName = &"exact_source"
 
 
 ## A copy of `mesh` whose CUSTOM0 carries the rest position of every vertex, cached per source mesh. A mesh that has it
@@ -95,9 +91,8 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 	var own: ArrayMesh = mesh as ArrayMesh
 	if own != null and _has_rest(own):
 		return own
-	var key: int = mesh.get_instance_id()
-	if _rest_cache.has(key):
-		return _rest_cache[key]
+	if mesh.has_meta(REST_META):
+		return mesh.get_meta(REST_META)
 	var out: ArrayMesh = ArrayMesh.new()
 	for s: int in range(mesh.get_surface_count()):
 		var arrays: Array = mesh.surface_get_arrays(s)
@@ -112,7 +107,7 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] != null else PackedInt32Array()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(s, mesh.surface_get_material(s))
-	_rest_cache[key] = out
+	mesh.set_meta(REST_META, out)
 	return out
 
 
@@ -158,9 +153,8 @@ static func build(surfaces: Array, skin_material: Material, cut_material: Materi
 
 ## Reads a mesh made by `with_rest` or `build` (cached per mesh).
 static func read(mesh: ArrayMesh) -> Source:
-	var key: int = mesh.get_instance_id()
-	if _source_cache.has(key):
-		return _source_cache[key]
+	if mesh.has_meta(SOURCE_META):
+		return mesh.get_meta(SOURCE_META)
 	var src: Source = Source.new()
 	var a: Array = mesh.surface_get_arrays(0)
 	src.verts = a[Mesh.ARRAY_VERTEX]
@@ -183,7 +177,7 @@ static func read(mesh: ArrayMesh) -> Source:
 				"uv": c[Mesh.ARRAY_TEX_UV], "uv2": c[Mesh.ARRAY_TEX_UV2], "b": c[Mesh.ARRAY_BONES], "w": c[Mesh.ARRAY_WEIGHTS],
 				"r": c[Mesh.ARRAY_CUSTOM0], "i": c[Mesh.ARRAY_INDEX]}
 	_classify(src)
-	_source_cache[key] = src
+	mesh.set_meta(SOURCE_META, src)
 	return src
 
 

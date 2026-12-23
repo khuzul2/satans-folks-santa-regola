@@ -67,6 +67,7 @@ static func make_torso(cutter: Dismemberment, result: MeshSlicer.Result, skin_ma
 	cutter.limb_parent().add_child(holder)
 	holder.global_transform = skeleton.global_transform
 	holder.add_child(rig)
+	cutter.get_parent().tree_exiting.connect(holder.queue_free)      # the upper half goes when the corpse goes
 	var own: ActorRagdoll = ActorRagdoll.new()
 	own.start(rig, push, "spine_03", 0.0, Callable(), upper)
 	holder.set_meta(&"ragdoll", own)
