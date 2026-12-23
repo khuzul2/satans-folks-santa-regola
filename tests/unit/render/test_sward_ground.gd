@@ -64,7 +64,9 @@ func test_everything_new_is_by_day_only() -> void:
 	assert_true(cards.contains("col *= mix(1.0, turf_day_lift, day_k);"), "the lift")
 	assert_true(cards.contains("day_k > 0.0 && margin < edge_band"), "the bitten rim")
 	assert_true(cards.contains("float day_k = %s;" % DAY), "the day")
-	assert_true(cards.contains("alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);"), "grid card by day, old card at night")
+	assert_true(cards.contains("bool grid_here = day_k > 0.0 && length(card_at.xz - CAMERA_POSITION_WORLD.xz) < grid_reach_m;"),
+			"the grid card near by day, the old card otherwise and at night")
+	assert_true(cards.contains("if (COLOR.g > 0.5 && (COLOR.b > 0.5) != grid_here) {"), "one of the two is thrown out at once")
 
 
 func test_ground_and_turf_come_closer() -> void:
@@ -96,7 +98,7 @@ func test_blood_clears_the_turf_by_day() -> void:
 	var cards: String = FileAccess.get_file_as_string(CARDS)
 	var blood: String = (load("res://shaders/blood_decal.gdshader") as Shader).code
 	assert_true(cards.contains("base_h = 0.012 + 0.03 * COLOR.r;"), "the highest flat card: 4.2 cm")
-	assert_true(cards.contains("p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - rad * rad * 0.5);"), "no dome on the day card")
+	assert_true(cards.contains("p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - day_k) * (1.0 - rad * rad * 0.5);"), "no dome by day")
 	var head: String = "uniform float turf_clear_m = "
 	assert_true(blood.substr(blood.find(head) + head.length(), 5).to_float() > 0.042, "blood is drawn above it")
 	assert_true(blood.contains("INSTANCE_CUSTOM.w > 0.1 && INSTANCE_CUSTOM.w < 0.5 && day_k > 0.0"), "splashes on turf, by day")
