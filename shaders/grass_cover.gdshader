@@ -39,13 +39,13 @@ group_uniforms edge;
 uniform sampler2D tuft_tex : filter_linear_mipmap, repeat_enable;
 uniform float tuft_tile_m = 2.56;
 uniform float sward_gain = 4.0;         // how fast thin ground fills: 1 - exp(-gain * density)
-uniform float sward_bias = 0.23;        // how far the patches reach past that share
+uniform float sward_bias = 0.12;        // how far the patches reach past that share
 uniform float edge_big_m = 1.5;         // size of the patch shapes
 uniform float edge_small_m = 0.3;       // size of the clumping inside the edge zone
 uniform float edge_small_share = 0.45;
 uniform float edge_warp_m = 0.3;
 uniform float edge_band = 0.65;          // noise margin of the edge zone (about 0.5 to 1 m)
-uniform float edge_lift = 0.35;          // the outer blades are lighter (hue kept): a softer step to the pale ground
+uniform float edge_lift = 0.15;          // the outer blades are lighter (hue kept): a softer step to the pale ground
 uniform float stray_share = 0.22;       // single tufts just outside a patch
 
 group_uniforms look;
@@ -82,12 +82,12 @@ float sward_margin(vec2 p, float share) {
 
 // Which tufts stand here: 1 the closed middle, 0 none.
 float sward_edge_density(vec2 p, float margin) {
-	if (margin >= edge_band) {
+	if (margin >= 0.25 * edge_band) {
 		return 1.0;
 	}
 	vec2 r = vec2(p.x * 0.825 - p.y * 0.565, p.x * 0.565 + p.y * 0.825);
 	float small = gn(r / edge_small_m + 23.0);
-	float d = clamp(margin / edge_band + 0.45 + (small - 0.5) * 2.0 * edge_small_share, 0.0, 1.0);
+	float d = clamp(margin / edge_band + 0.75 + (small - 0.5) * 2.0 * edge_small_share * (1.0 - smoothstep(0.0, 0.25 * edge_band, margin)), 0.0, 1.0);
 	return d * smoothstep(0.0, 0.4, d);   // thin ground keeps fewer flecks
 }
 
@@ -296,13 +296,14 @@ void fragment() {
 			discard;
 		}
 		float margin = v_sward.z;
-		float density = min(sward_edge_density(v_sward.xy, margin), sward_card_rim(rr));
+		// inside the turf the cards stay whole (no small holes); the rim frays them towards the edge
+		float density = min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(rr), smoothstep(0.0, edge_band, margin)));
 		if (density < 1.0 && (density <= 0.0 || texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density)) {
 			discard;
 		}
 		// by day only: the approved nights stay (hours as in far_terrain.gdshader)
 		float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-		col *= 0.62 * (1.0 + edge_lift * day_k * (1.0 - smoothstep(0.0, edge_band, margin)));
+		col *= 0.62 * (1.0 - 0.06 * day_k) * (1.0 + edge_lift * day_k * (1.0 - smoothstep(0.0, edge_band, margin)));
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
 	// rosettes, moss and the sward are leaves; dry grass (4) and stones with twigs (5) stay as they are

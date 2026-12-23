@@ -57,8 +57,8 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 	assert_true(code.contains("edge_lift * day_k * ("), "the outer blades are lighter by day only")
 	var day: Array[float] = _nums(code, "day_k = smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\)\\);")
 	assert_true(day[0] >= 5.0 and day[3] <= 20.0, "no lift at night")
-	assert_true(code.contains("if (margin >= edge_band) {"), "the closed middle begins at the band")
-	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), sward_card_rim(rr))"), "rim applied")
+	assert_true(code.contains("if (margin >= 0.25 * edge_band) {"), "the middle is closed a quarter band inside the shape line")
+	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(rr), smoothstep(0.0, edge_band, margin)))"), "rim applied")
 	assert_true(code.contains("texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density"), "cut tuft by tuft")
 	assert_true(_nums(code, "rr > ([0-9.]+)\\)")[0] <= rim[2], "nothing is kept past the rim")
 	for i: int in range(0, 101, 5):
@@ -68,8 +68,9 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 		m = lerpf(m, 1.0, smoothstep(high, 1.0, share))
 		assert_almost(GrassField.sward_margin(Vector2(3.0, 7.0), share, flat, t), m, 0.001, "margin at %.2f" % share)
 		var margin: float = lerpf(-0.6, 0.6, share)
-		var d: float = clampf(margin / t.sward_edge_band + offset + (half - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
-		var want_d: float = 1.0 if margin >= t.sward_edge_band else d * smoothstep(0.0, thin, d)
+		var fray: float = 1.0 - smoothstep(0.0, 0.25 * t.sward_edge_band, margin)
+		var d: float = clampf(margin / t.sward_edge_band + offset + (half - 0.5) * 2.0 * t.sward_edge_small_share * fray, 0.0, 1.0)
+		var want_d: float = 1.0 if margin >= 0.25 * t.sward_edge_band else d * smoothstep(0.0, thin, d)
 		assert_almost(GrassField.sward_edge_density(Vector2(3.0, 7.0), margin, flat, t), want_d, 0.001, "density at %.2f" % margin)
 		var rr: float = share * 0.5
 		assert_almost(GrassField.sward_card_rim(rr), rim[0] * (1.0 - smoothstep(rim[1], rim[2], rr)), 0.001, "rim at %.2f" % rr)
@@ -192,7 +193,7 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 						var ms: Array[float] = card[6]
 						var margin: float = lerpf(lerpf(ms[0], ms[1], uv2.x), lerpf(ms[2], ms[3], uv2.x), uv2.y)
 						var d: float = minf(GrassField.sward_edge_density(p, margin, noise, t),
-								GrassField.sward_card_rim((uv2 - Vector2(0.5, 0.5)).length()))
+								maxf(GrassField.sward_card_rim((uv2 - Vector2(0.5, 0.5)).length()), smoothstep(0.0, t.sward_edge_band, margin)))
 						new_in = d >= 1.0 or (d > 0.0 and rank <= d)
 			old_hits += int(old_in)
 			new_hits += int(new_in)
