@@ -244,7 +244,7 @@ static func clear(arena: Node) -> int:
 	var n: int = 0
 	for director: Node in tree.get_nodes_in_group(WaveDirector.GROUP):
 		if arena.is_ancestor_of(director):
-			director.queue_free()
+			(director as WaveDirector).dismiss()
 	for node: Node in tree.get_nodes_in_group(&"combat_actor"):
 		if arena.is_ancestor_of(node):
 			node.queue_free()
