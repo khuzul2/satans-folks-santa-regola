@@ -13,6 +13,7 @@ What the game is and how every system behaves. Sibling docs: [art-direction.md](
 - §18 lists the questions only the human can answer. Each has a default, so none of them blocks work.
 - §19 records the human's decisions of 2026-12-18 that bring in the tabletop campaign's lore. They are locked; their numbers carry ◆ like any other.
 - §20 records the human's decisions of 2026-12-19 on night ambushes (§8.8). Locked the same way.
+- §21 records the human's decisions of 2026-12-23 on music. Locked the same way.
 
 ---
 
@@ -540,7 +541,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 | T4 | The Count: how many went in | Madman | Tally scratched on his hut walls |
 | T5 | The Baron's Letters: the priest knew of the pact | Hunter, who kept one | Desk in Miclet's library |
 | T6 | The Unfinished Circle: one offering was missing | Miclet, by bargain | Crypt floor |
-| T7 | The Voices: something still answers | Priest, by confession | Listen at the cave mouth at night for 20 s, sealed or open |
+| T7 | The Voices: something still answers | Priest, by confession | Listen at the cave mouth at night for 20 s, sealed or open: the voices hum the Valley Tune (§21) |
 
 ### 12.2 Cast
 
@@ -733,3 +734,14 @@ The human reviewed a proposal that maps the tabletop campaign *Satan's Folks* on
 | N8 | Penitents, thralls and Brigands are not murder | §8.8 |
 | N9 | The slice gets the Brigands and the Mob, and the red eyes as a tell only | §16 |
 | N10 | The roll table is tuned after playing | §8.8 |
+
+## 21. Music decisions (human, 2026-12-23)
+
+The human composes the music.
+
+| # | Decision | Where |
+|---|---|---|
+| S1 | The main theme, the **Valley Tune**, is the song the plague victims sang in the cave after the village sealed them in | §12, T7 in §12.1 |
+| S2 | The music files are private. They never enter this public repository, only the finished build | art-direction.md §11 |
+| S3 | The style is a **dark ambient and dungeon synth hybrid**, generated with Suno v6.1-wild, with room to experiment | art-direction.md §11 |
+| S4 | The human's song *Santa Regola I* is the main theme and menu music, so it is the Valley Tune of S1 | §12 |
