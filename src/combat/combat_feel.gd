@@ -3,6 +3,8 @@ extends Resource
 ## Feel numbers of the player's melee and of the first-person rig (game-design.md 8.1, architecture.md 6.2).
 ## Lives in content/moves/combat_feel.tres. Nothing here is a damage number: those are WeaponDef and MoveDef.
 
+const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full draw back to the nock
+
 @export_group("Attack")
 @export var heavy_hold_s: float = 0.35            # attack held this long (from the press) makes the heavy
 @export var chain_open_frac: float = 0.45         # share of recover after which the next light may start
@@ -63,9 +65,24 @@ extends Resource
 @export var wall_pull_long_dir: Vector3 = Vector3(-0.3, 0.6, -0.8)   # ... is laid toward this direction (camera space: left, a little up, forward), so that the tines stay in view and short of the wall
 @export var wall_pull_long_clear_m: float = 0.25  # the tines stop this far short of the wall
 @export var wall_pull_margin_m: float = 0.04
+@export var wall_pull_drawn_margin_m: float = 0.05   # P3-V: the clearance the DRAWN carried weapon keeps (the hit path keeps wall_pull_margin_m)
+@export var wall_pull_near_margin_m: float = 0.03  # P3-V: a drawn carried weapon is never brought nearer the eye than its pose has it, less this
+@export var wall_pull_blow_margin_m: float = 0.02  # P3-V: the same margin while a blow runs: its recoil off the wall has already brought the pose nearer
+@export var wall_turn_dir: Vector3 = Vector3(-0.12, 1.0, 0.02)   # P3-V: a melee weapon before a wall turns its axis toward this (camera space: up, a little across) ...
+@export var wall_turn_long_dir: Vector3 = Vector3(0.3, 1.0, -0.1)     # ... a long shaft leans outward, so that it passes beside the eye ...
+@export var wall_turn_shift: Vector3 = Vector3.ZERO   # ... and the fist moves by this much at the full turn
+@export var wall_turn_long_off_shoulder: Vector3 = Vector3(0.1, -0.12, 0.0)   # ... the upper hand's shoulder gives way (camera space), so that its arm stays below the view
+@export var wall_turn_rate: float = 8.0             # turns per second of the whole way, in and out
+@export var off_hand_dip: Vector3 = Vector3(-0.05, -0.02, 0.05)   # P3-V: the free hand, lantern or buckler gets out of the way of a one-handed blow (camera space) ...
+@export var off_hand_dip_rate: float = 7.0          # ... and back, in this many ways per second
+@export var string_travel_arc: Vector3 = Vector3(0.06, -0.02, 0.05)   # P3-V: the free hand's way to the bow string bows out by this (camera space), round the limb
+@export var crank_travel_arc: Vector3 = Vector3(-0.11, -0.08, 0.0)   # P3-V: the crank hand bows out by this much (weapon frame) on its way to the winding handle
+@export var bow_blend_radius_m: float = -0.0023      # P3-V: between carrying and aiming the bow the hand comes this much nearer the grip half way (negative) ...
+@export var bow_blend_open: PackedFloat32Array = PackedFloat32Array([0.42, 0.07, 0.83, -0.32, 0.02])   # ... and each finger (index to thumb) eases this far open
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
 @export var wall_pull_in_rate: float = 30.0
 @export var wall_pull_out_rate: float = 9.0
+# P3-V: the pull is off while a blade strikes; coming back on in one tick it threw a carried weapon 0.4 m past the eye at the start of the recovery
 @export var prop_impulse: float = 3.0             # impulse of a swing of weight 1 on a physics prop
 @export var held_yaw_deg: Dictionary[StringName, float] = {&"wpn_handaxe": 90.0}   # the held model turned about its shaft, so that the edge leads the swing
 
@@ -87,6 +104,7 @@ extends Resource
 @export var rest_hand_roll_deg: float = 0.0       # ... turned about that by this much
 @export var off_item_roll_deg: float = 0.0        # P3-U: the fist on a shield, ward or bandage roll, turned about the handle
 @export var lantern_roll_deg: float = 180.0         # the fist on the lantern's bail, turned about it
+@export var lantern_lower_roll_deg: float = 30.0   # P3-V: the fist turns this far about the bar as the lantern is lowered (0 at rest)
 @export var torch_roll_deg: float = 0.0
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)
@@ -126,6 +144,7 @@ extends Resource
 @export_group("Defence")
 @export var block_move_factor: float = 0.5        # walking speed while guarding or shoving
 @export var guard_raise_s: float = 0.09           # the weapon comes up into the guard
+@export var guard_from_swing_s: float = 0.18      # P3-V: ... and out of a swing that the block cuts short (the drawn blade is far from the guard)
 @export var guard_pos: Vector3 = Vector3(0.10, -0.16, -0.42)    # grip frame, camera space (right hand)
 @export var guard_pos_two_hand: Vector3 = Vector3(0.0, -0.20, -0.40)
 @export var guard_roll_deg: float = 32.0          # the tip leans across the body

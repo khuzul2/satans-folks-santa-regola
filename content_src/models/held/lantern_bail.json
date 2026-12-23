@@ -1,0 +1,8 @@
+{
+  "id": "lantern_bail",
+  "kind": "sculpt",
+  "builder": "lantern_bail",
+  "params": {},
+  "ad_row": "Hand lantern",
+  "budget_triangles": 600
+}

@@ -18,6 +18,7 @@ const HELD_STEEL_GAIN: float = 0.9          # P3-G, see make_kit
 const HELD_STEEL_METAL_MULT: float = 0.9
 const HELD_WOOD_GAIN: float = 1.8
 const HELD_STEEL_ROUGH: float = 0.34
+const VIEW_PRIORITY: int = -100          # P3-V: the rig's physics process runs before anything that reads the weapon (the player's is 0)
 const CORD_SHADER: String = "res://shaders/viewmodel_cord.gdshader"
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
@@ -33,15 +34,59 @@ const POSE_BAIL: StringName = &"lantern_bail"
 const POSE_TORCH: StringName = &"pole_38"
 const POSE_ITEM: StringName = &"fist_30"
 const POSE_CRANK: StringName = &"fist_30"
+## P3-V: with an authored carried arm, the fists that leave it for an action: the bow's string hand, the crank of the crossbow.
+const POSE_STRING: StringName = &"string_pinch"
+const POSE_STOCK: StringName = &"pole_60"
+const BLEND_EYE_PASSES: int = 3       # P3-V: how often an arm blend is pushed out from the eye
 
 ## Kit materials are made once and kept. A weapon drawn and put away within one frame (the loadout equips twice at the start)
 ## would otherwise free its fresh materials while the renderer still has an instance update queued for them, and the engine
 ## logs `Parameter "material" is null` (material_casts_shadows) once per surface.
 static var _kit_cache: Dictionary[String, Material] = {}
 
+
+class Cluster:
+	var centre: Vector3
+	var radius: float = 0.0
+	var points: PackedVector3Array = PackedVector3Array()
+
+
+class Geometry:
+	var clusters: Array[Cluster]
+	var bounds: AABB
+	var tip: Vector3
+	var surface: PackedVector3Array
+
+
+static var _no_rids: Array[RID] = []
+const CLUSTER_M: float = 0.12
+const GRIP_RETURN_S: float = 0.2
+static var _geometry: Dictionary[StringName, Geometry] = {}      # per weapon id
+
+
+class ArmState:
+	var wrist: Vector3
+	var pole: Vector3
+	var shoulder: Vector3
+	var hand: Basis
+	var forearm: Vector3
+	var frame: Transform3D           # the weapon's frame (camera space) ...
+	var near: float = -1.0           # ... and how near the eye it came (worked out when a blend first asks)
+
+
+class ArmBlend:
+	var frame: Transform3D
+	var pole: Vector3
+	var shoulder: Vector3
+
+var _wall_query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, Layers.WORLD | Layers.DOOR)
 var feel: CombatFeel
 var arms: FpArms
-var anchor: Node3D                 # the grip frame of the weapon, in this node's space (the camera's)
+var anchor: Node3D                 # the grip frame of the weapon, in this node's space (the camera's): where the weapon IS this tick (sweep, tests)
+## P3-V: what the anchor holds is drawn under `view`. Neither is interpolated by the engine: the playtest found the engine drawing the anchor at a stale pose of
+## an earlier swing while the hands (which the rig interpolates itself) were at the guard: an empty fist, the sword floating. Now blend_hands places
+## the weapon and the hands from the same two ticks with the same fraction, so that one cannot be drawn without the other.
+var view: Node3D
 var weapon: WeaponDef
 var model: Node3D
 var grip_main: Node3D
@@ -67,6 +112,32 @@ var viewmodel_params: Vector4 = Vector4.ZERO   # P3-G: shaders/inc/viewmodel.gds
 var wall_pull_on: bool = true
 var wall_pull: float = 0.0          # 0..1 of the most the weapon is drawn back (smoothed)
 var wall_forward_m: float = 100.0   # P2-J: how far ahead of the eye the nearest wall under the weapon's rays is (what a long weapon laid across the body may reach)
+var off_item_id: StringName = &""          # P3-V: the carried arm of what the off hand holds (&"shd_buckler"), when one is authored
+var bow_raised: float = 0.0                 # P3-V: 0 carried, 1 raised to the aim (PlayerRanged): the bow arm and the string arm go to their authored states
+var bow_draw: float = 0.0                   # P3-V: the share of the draw the string is at
+var string_w: float = 0.0                   # P3-V: how far the bow's free hand has gone to the string (PlayerRanged): 0 free, 1 on it
+var _offset_cam: Vector3 = Vector3.ZERO      # P3-V: the shoulder offset of the aim being made
+var _grip_action: GripSpec                  # P3-V: the second hand's string or crank grip, when the weapon's carried arm is authored
+var move_shoulder: Vector3 = Vector3.ZERO    # P3-V: the shoulder offset of the weapon hand in an authored swing (camera space)
+var hit_pull_on: bool = true                 # P3-V: the hit path is drawn back from walls outside the live part of a blow, as it always was
+var _hit_pull: float = 0.0
+var _hit_forward_m: float = 100.0
+var drawn_keys: bool = false                 # P3-V: the weapon is drawn on an authored swing track, not on the hit path
+var _keep_grip_w: float = 1.0                # P3-V: how far the grip itself is held within the arm's reach: not on a swing track, and taken up again eased after one
+var _layer: Transform3D = Transform3D.IDENTITY       # this tick's sway and bob
+var _hit_local: Transform3D = Transform3D.IDENTITY   # P3-V: this tick's frame of the HIT path (rig space)
+const OFF_TRAVEL_S: float = 0.18              # P3-V: the left hand from a two-handed haft to hanging free
+var _off_grip: Transform3D = Transform3D.IDENTITY     # the last grip the left hand was aimed at (rig space) and its socket
+var _off_socket: Transform3D = Transform3D.IDENTITY
+var _off_from: Transform3D = Transform3D.IDENTITY
+var _off_from_socket: Transform3D = Transform3D.IDENTITY
+var _off_t: float = 1.0
+var _tip: Vector3 = Vector3.ZERO     # P3-V: the drawn blade's real tip (weapon frame)
+var _surface: PackedVector3Array = PackedVector3Array()   # P3-V: points over the whole drawn weapon (weapon frame), for how near the eye a turn brings it
+var _clusters: Array[Cluster] = []
+var _butt_y: float = 0.0             # P3-V: the drawn weapon's lowest point along its axis
+var move_pole: Vector3 = Vector3.ZERO       # P3-V: where the move in progress points the elbow of the weapon hand (camera space); zero: not said
+var move_pole_off: Vector3 = Vector3.ZERO   # the same for the other hand
 var wall_pull_depth_m: float = 0.0  # how far the weapon would be inside the wall, this tick, before the pull
 ## P2-G: the engine interpolates the weapon (a node) between two physics ticks, but a bone pose set in the tick is not interpolated: at a
 ## render frame between two ticks the weapon would be up to a tick of swing ahead of the hand (the hand opened off the haft of the axe and the
@@ -76,10 +147,19 @@ class AimRequest:
 	var side: StringName = &"r"
 	var grip: Transform3D = Transform3D.IDENTITY    # P3-A: in the rig's own space (the camera's), never in the world: see blend_hands. P3-U: the whole handle frame
 	var pole: Vector3 = Vector3.ZERO
+	var offset: Vector3 = Vector3.ZERO                       # P3-V: the shoulder's offset (camera space)
 
 var _grip_main: GripSpec = null      # P3-T: how the hands take the weapon's handle (WeaponDef.grip)
 var _grip_off: GripSpec = null
+var dip_on: bool = false                     # P3-V: a one-handed blow is being struck: the other hand dips out of its way
+var blow_on: bool = false                      # P3-V: a blow is running (PlayerCombat)
+var off_dip: Vector3 = Vector3.ZERO          # P3-V: by this much now (camera space); OffHand moves what that hand holds
+var _dip_w: float = 0.0
+var carried: FpPoseTable.CarriedData = null      # P3-V: the authored carried arm of the weapon in hand; null when it has none
 var interpolate_bones: bool = true
+var _anchor_prev: Transform3D = Transform3D.IDENTITY   # the weapon of the two ticks blend_hands works between
+var _anchor_cur: Transform3D = Transform3D.IDENTITY
+var _aim_tick: int = -1
 var _req_prev: Array[AimRequest] = []
 var _req_cur: Array[AimRequest] = []
 var _draw_t: float = 1.0
@@ -98,7 +178,12 @@ func setup(c: CombatFeel = null, player_tuning: PlayerTuning = null) -> void:
 	arms.setup(feel)
 	anchor = Node3D.new()
 	anchor.name = "Weapon"
+	anchor.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(anchor)
+	view = Node3D.new()
+	view.name = "View"
+	anchor.add_child(view)
+	process_physics_priority = VIEW_PRIORITY
 	weapon_fill = OmniLight3D.new()
 	weapon_fill.name = "WeaponFill"
 	weapon_fill.light_cull_mask = WEAPON_LAYER
@@ -183,34 +268,57 @@ func has_weapon() -> bool:
 
 ## Draws a weapon: loads its model, finds the grip markers, builds the sweep from the mesh bounds, raises it.
 func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
+	_off_t = 0.0 if animate and weapon != null and weapon.hands >= 2 and w.hands < 2 else 1.0
+	_off_from = _off_grip
+	_off_from_socket = _off_socket
 	unequip()
 	weapon = w
+	_keep_grip_w = 1.0
 	_idle_pose = idle
 	pose = idle
 	model = w.model.instantiate() as Node3D
 	_grip_main = GripSpec.from_array(w.grip, 0)
 	_grip_off = GripSpec.from_array(w.grip, 1)
-	if _grip_main != null:
+	carried = null
+	if _grip_main != null and _grip_main.pose == GripSpec.CARRIED:        # P3-V: the authored arm: its own hand pose, socket and elbow
+		carried = FpPoseTable.carried(w.id)
+		_grip_main = GripSpec.new()
+		_grip_main.pose = carried.pose
+	elif _grip_main != null:
 		_grip_main.auto_flip = feel.overhand_flip
 		_grip_main.auto_roll_deg = _grip_main.overhand_roll(idle.basis, feel.overhand_knuckles)
-	if _grip_off != null:
+	_grip_action = null
+	string_w = 0.0
+	bow_raised = 0.0
+	bow_draw = 0.0
+	if carried != null and carried.second != null:
+		_grip_action = GripSpec.new()
+		if w.id == &"wpn_crossbow":
+			_grip_action.pose = POSE_STOCK
+			_grip_action.roll_deg = -90.0
+			_grip_action.axis = GripSpec.AXIS_NEG_Z
+		else:
+			_grip_action.pose = POSE_STRING
+		_grip_action.auto_flip = feel.overhand_flip
+		_grip_action.auto_roll_deg = _grip_action.overhand_roll(idle.basis, feel.overhand_knuckles * Vector3(-1.0, 1.0, 1.0))
+		_grip_off = GripSpec.new()
+		_grip_off.pose = carried.second.pose
+	elif _grip_off != null:
 		_grip_off.auto_flip = feel.overhand_flip
 		_grip_off.auto_roll_deg = _grip_off.overhand_roll(idle.basis, feel.overhand_knuckles * Vector3(-1.0, 1.0, 1.0))
-	anchor.add_child(model)
+	view.add_child(model)
 	grip_main = model.get_node_or_null("grip_main") as Node3D
 	grip_off = model.get_node_or_null("grip_off") as Node3D
-	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
-	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
-	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
-	model.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
-	var grip_at: Vector3 = grip_main.position if grip_main != null else Vector3.ZERO
-	if feel.held_grip_at.has(w.id):
-		grip_at = feel.held_grip_at[w.id]
-	model.position = -(model.basis * grip_at) + Vector3(0.0, slide, 0.0)
+	_place_model(model, w)
 	_model_base = model.position
 	_dress(model)
 	_build_crank_prop(w)
-	var bounds: AABB = _mesh_bounds(model)
+	var geometry: Geometry = _geometry_of(w, model, view)
+	var bounds: AABB = geometry.bounds
+	_tip = geometry.tip
+	_butt_y = bounds.position.y
+	_surface = geometry.surface
+	_clusters = geometry.clusters
 	sweep = WeaponSweep.for_bounds(bounds, feel)
 	_draw_t = 0.0 if animate else 1.0
 	visible = true
@@ -218,17 +326,56 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_apply(0.0, Vector2.ZERO, Vector3.ZERO, 0.0, true)
 
 
+## How the held model lies in the weapon's frame.
+func _place_model(held: Node3D, w: WeaponDef) -> void:
+	var main: Node3D = held.get_node_or_null("grip_main") as Node3D
+	var scale_up: float = feel.held_scale[w.id] if feel.held_scale.has(w.id) else 1.0
+	var slide: float = feel.held_slide_m[w.id] if feel.held_slide_m.has(w.id) else 0.0
+	var yaw: float = deg_to_rad(feel.held_yaw_deg[w.id]) if feel.held_yaw_deg.has(w.id) else 0.0
+	held.basis = Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * scale_up)
+	var grip_at: Vector3 = main.position if main != null else Vector3.ZERO
+	if feel.held_grip_at.has(w.id):
+		grip_at = feel.held_grip_at[w.id]
+	held.position = -(held.basis * grip_at) + Vector3(0.0, slide, 0.0)
+
+
+## P3-V: the walks over a weapon's mesh (its box, its tip, the points over its surface), each weapon's once: they cost milliseconds.
+func _geometry_of(w: WeaponDef, held: Node3D, frame: Node3D) -> Geometry:
+	if not _geometry.has(w.id):
+		var out: Geometry = Geometry.new()
+		out.bounds = _mesh_bounds(held, frame)
+		out.tip = _tip_of(held, frame)
+		out.surface = _surface_of(held, frame)
+		out.clusters = _clusters_of(out.surface)
+		_geometry[w.id] = out
+	return _geometry[w.id]
+
+
+## P3-V: the same for weapons not in hand yet (the loadout, while the game loads), so that no change of weapon waits for them.
+func prewarm(list: Array[WeaponDef]) -> void:
+	for w: WeaponDef in list:
+		if w.model == null or _geometry.has(w.id):
+			continue
+		var holder: Node3D = Node3D.new()
+		var held: Node3D = w.model.instantiate() as Node3D
+		holder.add_child(held)
+		_place_model(held, w)
+		_geometry_of(w, held, holder)
+		holder.free()
+
+
 func unequip() -> void:
 	if crank_prop != null:
 		crank_prop.queue_free()
 		crank_prop = null
 	if model != null:
-		anchor.remove_child(model)
+		view.remove_child(model)
 		model.queue_free()
 	model = null
 	weapon = null
 	_grip_main = null
 	_grip_off = null
+	carried = null
 	grip_main = null
 	grip_off = null
 	sweep = null
@@ -244,7 +391,7 @@ func _build_crank_prop(w: WeaponDef) -> void:
 	crank_prop = Node3D.new()
 	crank_prop.name = "CrankHandle"
 	crank_prop.visible = false
-	anchor.add_child(crank_prop)
+	view.add_child(crank_prop)
 	var iron: Material = make_kit("mat_iron.tres", feel.held_metallic_mult)
 	var wood: Material = make_kit("mat_timber.tres", feel.held_metallic_mult)
 	for part: String in ["Axle", "Arm", "Knob"]:
@@ -289,7 +436,9 @@ func _place_rod(mi: MeshInstance3D, a: Vector3, b: Vector3, radius: float) -> vo
 	mi.transform = Transform3D(Basis(side * (radius / 0.011), up * length, fwd * (radius / 0.011)), (a + b) * 0.5)
 
 
-func _mesh_bounds(n: Node) -> AABB:
+func _mesh_bounds(n: Node, frame: Node3D = null) -> AABB:
+	if frame == null:
+		frame = view
 	var box: AABB = AABB()
 	var found: bool = false
 	var todo: Array[Node] = [n]
@@ -299,11 +448,81 @@ func _mesh_bounds(n: Node) -> AABB:
 			todo.append(c)
 		var mi: MeshInstance3D = cur as MeshInstance3D
 		if mi != null and mi.mesh != null:
-			var rel: Transform3D = _relative(mi, anchor)
+			var rel: Transform3D = _relative(mi, frame)     # P3-V: the weapon's frame: `view` above it holds the between-tick offset of the drawn picture
 			var b: AABB = rel * mi.mesh.get_aabb()
 			box = b if not found else box.merge(b)
 			found = true
 	return box
+
+
+## P3-V: the vertex of `n` farthest up the weapon's axis, in the weapon's frame.
+func _tip_of(n: Node, frame: Node3D) -> Vector3:
+	var tip: Vector3 = Vector3.ZERO
+	for found: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var rel: Transform3D = _relative(mi, frame)
+		for v: Vector3 in mi.mesh.get_faces():
+			var at: Vector3 = rel * v
+			if at.y > tip.y:
+				tip = at
+	return tip
+
+
+## P3-V: points over the surface of `n` in the weapon's frame, one for every 3 cm cube the triangles' edges pass through.
+func _surface_of(n: Node, frame: Node3D) -> PackedVector3Array:
+	var cells: Dictionary[Vector3i, Vector3] = {}
+	for found: Node in n.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var rel: Transform3D = _relative(mi, frame)
+		var faces: PackedVector3Array = mi.mesh.get_faces()
+		for i: int in range(faces.size()):
+			var a: Vector3 = rel * faces[i]
+			var b: Vector3 = rel * faces[i - 2 if i % 3 == 2 else i + 1]
+			var steps: int = ceili(a.distance_to(b) / 0.03) + 1
+			for k: int in range(steps):
+				var at: Vector3 = a.lerp(b, float(k) / float(steps))
+				cells[Vector3i((at / 0.03).floor())] = at
+	return PackedVector3Array(cells.values())
+
+
+## The surface points gathered into balls of CLUSTER_M cubes, for near_eye.
+func _clusters_of(points: PackedVector3Array) -> Array[Cluster]:
+	var cells: Dictionary[Vector3i, Cluster] = {}
+	for p: Vector3 in points:
+		var at: Vector3i = Vector3i((p / CLUSTER_M).floor())
+		if not cells.has(at):
+			cells[at] = Cluster.new()
+		cells[at].points.append(p)
+	for c: Cluster in cells.values():
+		for p: Vector3 in c.points:
+			c.centre += p / float(c.points.size())
+		for p: Vector3 in c.points:
+			c.radius = maxf(c.radius, c.centre.distance_to(p))
+	return Array(cells.values(), TYPE_OBJECT, &"RefCounted", Cluster)
+
+
+## P3-V: points over the drawn weapon's surface, in its frame (weapon_frame()).
+func weapon_points() -> PackedVector3Array:
+	return _surface
+
+
+## P3-V: how near the eye the weapon at `tf` (camera space), slid `slide` metres back through the hands, comes.
+func near_eye(tf: Transform3D, slide: float) -> float:
+	var best: float = 1.0e9
+	var best_sq: float = 1.0e18
+	var local_eye: Vector3 = tf.affine_inverse() * Vector3.ZERO + Vector3(0.0, slide, 0.0)
+	for c: int in range(_clusters.size()):
+		# a cluster whose ball is farther than the nearest point found holds none nearer
+		if local_eye.distance_to(_clusters[c].centre) - _clusters[c].radius >= best:
+			continue
+		for p: Vector3 in _clusters[c].points:
+			best_sq = minf(best_sq, p.distance_squared_to(local_eye))
+		best = sqrt(best_sq)
+	return best
 
 
 ## Transform of `node` relative to `ancestor`, without needing the tree.
@@ -381,14 +600,25 @@ func recoil(strength: float) -> void:
 
 
 ## Applies `move_pose` (camera space) this tick. `look`: the view turn of the frame. `local_vel`: velocity in the body frame.
-func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector3, grounded: bool) -> void:
+## `hit_pose`: the hit path's pose when it is not the drawn one (P3-V).
+func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector3, grounded: bool, hit_pose: Variant = null) -> void:
+	_off_t = minf(_off_t + delta / OFF_TRAVEL_S, 1.0)
+	_dip_w = move_toward(_dip_w, 1.0 if dip_on else 0.0, delta * feel.off_hand_dip_rate)
+	off_dip = feel.off_hand_dip * smoothstep(0.0, 1.0, _dip_w)
 	if weapon == null:
 		return
 	pose = move_pose
 	_draw_t = minf(_draw_t + delta / maxf(feel.draw_s, 0.01), 1.0)
 	var ground_speed: float = Vector2(local_vel.x, local_vel.z).length()
 	final_pose = _compose(move_pose, ground_speed)
+	var written: Transform3D = move_pose
+	if hit_pose != null:
+		written = hit_pose
 	_apply(delta, look, local_vel, ground_speed, grounded)
+	var swept: Transform3D = _layer * _compose(written, ground_speed)
+	if delta > 0.0:
+		swept = _pull_hit(swept, delta)
+	_hit_local = fit_hit(swept)
 
 
 func _compose(move_pose: Transform3D, _ground_speed: float) -> Transform3D:
@@ -403,20 +633,37 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	var layer: Transform3D = Transform3D.IDENTITY
 	if layers_on:
 		layer = sway.tick(delta, look, local_vel, ground_speed, grounded, walk)
+	_layer = layer
 	var tf: Transform3D = layer * final_pose
 	if delta > 0.0:
 		tf = _pull_from_wall(tf, delta)
 	var burning: bool = lantern != null and lantern.is_inside_tree() and lantern.is_burning()
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
+	_keep_grip_w = 0.0 if drawn_keys else move_toward(_keep_grip_w, 1.0, delta / GRIP_RETURN_S)
 	_fit_reach(tf)
 	_update_crank_prop()
 	_req_prev = _req_cur
 	_req_cur = []
 	arms.advance(delta)
+	_anchor_prev = _anchor_cur
+	_keep_anchor()
 	_aim_arms()
 	if delta <= 0.0 or _req_prev.is_empty():
 		_req_prev = _req_cur
+		_anchor_prev = _anchor_cur
+
+
+## This tick's weapon, drawn as it is until blend_hands says otherwise.
+func _keep_anchor() -> void:
+	_anchor_cur = anchor.transform
+	_aim_tick = Engine.get_physics_frames()
+	view.transform = Transform3D.IDENTITY
+
+
+func _physics_process(_delta: float) -> void:
+	if view != null:
+		view.transform = Transform3D.IDENTITY
 
 
 func _process(_delta: float) -> void:
@@ -429,6 +676,12 @@ func blend_hands(fraction: float) -> void:
 	if _req_prev.size() != _req_cur.size() or _req_cur.is_empty():
 		return
 	var f: float = clampf(fraction, 0.0, 1.0)
+	if Engine.get_physics_frames() > _aim_tick + 1:
+		f = 1.0                        # the rig was not ticked: nothing moves, nothing is interpolated
+	var was: Quaternion = _anchor_prev.basis.get_rotation_quaternion()
+	var now: Quaternion = _anchor_cur.basis.get_rotation_quaternion()
+	var drawn: Transform3D = Transform3D(Basis(was.slerp(now, f)), _anchor_prev.origin.lerp(_anchor_cur.origin, f))
+	view.transform = _anchor_cur.affine_inverse() * drawn
 	arms.freeze_sleeves = true
 	# P3-A: the requests are in the rig's own space. In the world they were two tick positions of the body: between ticks the camera and the
 	# skeleton are drawn interpolated while `global_transform` stays at the last tick, so a world-space blend put the hands one stride
@@ -441,6 +694,7 @@ func blend_hands(fraction: float) -> void:
 			continue
 		var turn: Quaternion = a.grip.basis.get_rotation_quaternion().slerp(b.grip.basis.get_rotation_quaternion(), f)
 		var frame: Transform3D = Transform3D(Basis(turn), a.grip.origin.lerp(b.grip.origin, f))
+		_set_shoulder(b.side, a.offset.lerp(b.offset, f))
 		arms.aim_frame(b.side, to_world * frame, to_world.basis * a.pole.lerp(b.pole, f))
 	arms.freeze_sleeves = false
 
@@ -450,6 +704,8 @@ func push_out(offset: Vector3) -> void:
 	if weapon == null or offset.length() < 0.0005:
 		return
 	anchor.global_position += offset
+	_keep_anchor()
+	_anchor_prev = _anchor_cur
 	_req_cur = []
 	_aim_arms()
 	_req_prev = _req_cur
@@ -474,9 +730,15 @@ func _aim(side: StringName, grip: Transform3D, pose: StringName, pole: Vector3) 
 	r.side = side
 	r.grip = Transform3D(to_local.basis * grip.basis, to_local * grip.origin)
 	r.pole = to_local.basis * pole
+	r.offset = _offset_cam
+	_offset_cam = Vector3.ZERO
+	_set_shoulder(side, r.offset)
 	_req_cur.append(r)
 	arms.set_pose(side, pose)
 	arms.aim_frame(side, grip, pole)
+	if side == OFF_HAND:
+		_off_grip = r.grip
+		_off_socket = arms.sides[side].socket
 
 
 ## Draws the weapon back from a wall it would poke into: three rays from the eye to the grip, the middle and the tip of the blade
@@ -485,60 +747,199 @@ func _aim(side: StringName, grip: Transform3D, pose: StringName, pole: Vector3) 
 func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 	var want: float = 0.0
 	wall_pull_depth_m = 0.0
+	if turns_from_walls():
+		return _turn_from_wall(tf, delta)
 	if wall_pull_on and sweep != null and is_inside_tree():
-		var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-		var eye: Vector3 = global_position
-		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
-		var world_tf: Transform3D = global_transform * tf
-		var worst: float = 0.0
-		var nearest: float = 100.0
-		for along: float in [0.0, 0.5, 1.0]:
-			var point: Vector3 = world_tf * Vector3(0.0, top * along, 0.0)
-			var span: Vector3 = point - eye
-			var length: float = span.length()
-			if length < 0.05:
-				continue
-			var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, point + span / length * feel.wall_pull_margin_m, Layers.WORLD | Layers.DOOR)
-			var found: Dictionary = space.intersect_ray(q)
-			if not found.is_empty():
-				var hit_at: Vector3 = found["position"]
-				worst = maxf(worst, length + feel.wall_pull_margin_m - eye.distance_to(hit_at))
-				nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
-		wall_pull_depth_m = worst
-		if nearest < 99.0:
-			wall_forward_m = nearest
-		want = clampf(worst / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
+		var probes: Array[Vector3] = _wall_probes()
+		if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
+			var half_z: float = sweep.box.size.z * 0.5
+			var top: float = sweep.centre.y + sweep.box.size.y * 0.5
+			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
+			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
+			probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
+		var found: Vector2 = _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m, carried != null)
+		wall_pull_depth_m = found.x
+		if found.y < 99.0:
+			wall_forward_m = found.y
+		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
 	var rate: float = feel.wall_pull_in_rate if want > wall_pull else feel.wall_pull_out_rate
 	wall_pull = move_toward(wall_pull, want, rate * delta)
 	if wall_pull <= 0.0001:
 		_slide_model(0.0)
 		return tf
+	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
+	return _pulled(tf, wall_pull, wall_forward_m)
+
+
+## P3-V: a carried melee weapon is not dragged to the eye by a wall: it turns up and across the body about the fist.
+func turns_from_walls() -> bool:
+	return carried != null and weapon != null and weapon.draw_damage_max <= 0.0 and weapon.ammo_item == &"" and weapon.throw_count <= 0 and not weapon.is_shield
+
+
+## P3-V: `wall_pull` is how far the weapon has turned from its pose toward standing upright: the least that takes it out of the wall in front.
+## The turn is cut short where it would bring the weapon nearer the eye than the pose has it, less feel.wall_pull_near_margin_m.
+func _turn_from_wall(tf: Transform3D, delta: float) -> Transform3D:
+	_slide_model(0.0)
+	var want: float = 0.0
+	if wall_pull_on and sweep != null and is_inside_tree():
+		var probes: Array[Vector3] = _wall_probes()
+		var half_z: float = sweep.box.size.z * 0.5
+		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
+		probes.append(_tip)
+		probes.append(Vector3(0.0, _butt_y, 0.0))
+		var found: Vector2 = _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m, true)
+		wall_pull_depth_m = found.x
+		if found.x > 0.0:
+			want = 1.0
+			if _wall_depth(_turned(tf, 1.0), probes, feel.wall_pull_drawn_margin_m, true).x <= 0.0:
+				var lo: float = 0.0
+				for i: int in range(5):
+					var mid: float = (lo + want) * 0.5
+					if _wall_depth(_turned(tf, mid), probes, feel.wall_pull_drawn_margin_m, true).x <= 0.0:
+						want = mid
+					else:
+						lo = mid
+	wall_pull = move_toward(wall_pull, want, feel.wall_turn_rate * delta)
+	# nothing turns it and the layers moved it less than the margin below allows (no point of it can have come nearer by more): the floor holds without being looked for
+	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 - minf(_butt_y, 0.0) if sweep != null else 0.0
+	if wall_pull <= 0.0001 and tf.origin.distance_to(final_pose.origin) + reach_m * tf.basis.get_rotation_quaternion().angle_to(final_pose.basis.get_rotation_quaternion()) \
+			< feel.wall_pull_blow_margin_m:
+		return tf
+	# the eye floor: nothing (a recoil off a wall, a bounce, the turn) brings the weapon nearer the eye than its pose has it, less the margin
+	var floor_m: float = near_eye(final_pose, 0.0) - (feel.wall_pull_blow_margin_m if blow_on else feel.wall_pull_near_margin_m)
+	if near_eye(tf, 0.0) < floor_m:
+		var far: float = 1.0         # share of the way from where the layer has it back to the pose
+		var close: float = 0.0
+		for i: int in range(6):
+			var half: float = (far + close) * 0.5
+			if near_eye(tf.interpolate_with(final_pose, half), 0.0) >= floor_m:
+				far = half
+			else:
+				close = half
+		tf = tf.interpolate_with(final_pose, far)
+	if wall_pull <= 0.0001:
+		return tf
+	if near_eye(_turned(tf, wall_pull), 0.0) >= floor_m:
+		return _turned(tf, wall_pull)
+	var clear: float = 0.0
+	var near: float = wall_pull
+	for i: int in range(6):
+		var mid: float = (clear + near) * 0.5
+		if near_eye(_turned(tf, mid), 0.0) >= floor_m:
+			clear = mid
+		else:
+			near = mid
+	return _turned(tf, clear)
+
+
+## `tf` turned about its grip toward feel.wall_turn_dir by the share `share`.
+func _turned(tf: Transform3D, share: float) -> Transform3D:
 	var out: Transform3D = tf
-	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 if sweep != null else 0.0
-	if reach_m > feel.wall_pull_long_len_m:
+	var axis: Vector3 = tf.basis.y.normalized()
+	var goal: Vector3 = (feel.wall_turn_long_dir if _long_weapon() else feel.wall_turn_dir).normalized()
+	out.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(axis, goal), share)) * tf.basis
+	out.origin += feel.wall_turn_shift * share
+	return out
+
+
+## P3-V: the same for the HIT path, which has its own: from its own three points on the shaft, and left to run out while the blow is live.
+func _pull_hit(tf: Transform3D, delta: float) -> Transform3D:
+	var want: float = 0.0
+	if hit_pull_on and sweep != null and is_inside_tree():
+		var found: Vector2 = _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
+		if found.y < 99.0:
+			_hit_forward_m = found.y
+		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
+	_hit_pull = move_toward(_hit_pull, want, (feel.wall_pull_in_rate if want > _hit_pull else feel.wall_pull_out_rate) * delta)
+	return tf if _hit_pull <= 0.0001 else _pulled(tf, _hit_pull, _hit_forward_m)
+
+
+func _wall_probes() -> Array[Vector3]:
+	var top: float = sweep.centre.y + sweep.box.size.y * 0.5 if sweep != null else 0.0
+	return [Vector3.ZERO, Vector3(0.0, top * 0.5, 0.0), Vector3(0.0, top, 0.0)] as Array[Vector3]
+
+
+## (how deep behind a wall the points `probes` of the weapon at `tf` would be, how far ahead of the eye the nearest such wall is; 100 when there is none)
+func _wall_depth(tf: Transform3D, probes: Array[Vector3], margin: float, past_targets: bool = false) -> Vector2:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var eye: Vector3 = global_position
+	var world_tf: Transform3D = global_transform * tf
+	var worst: float = 0.0
+	var nearest: float = 100.0
+	for probe: Vector3 in probes:
+		var point: Vector3 = world_tf * probe
+		var span: Vector3 = point - eye
+		var length: float = span.length()
+		if length < 0.05:
+			continue
+		var q: PhysicsRayQueryParameters3D = _wall_query
+		q.from = eye
+		q.to = point + span / length * margin
+		q.exclude = _no_rids
+		var found: Dictionary = space.intersect_ray(q)
+		if past_targets:       # P3-V: a training post is a target to be struck, not a wall: the drawn swing is the authored one in front of it, as in front of a man
+			while not found.is_empty() and found["collider"] is TrainingPost:
+				var skip: RID = found["rid"]
+				q.exclude = q.exclude + [skip]
+				found = space.intersect_ray(q)
+		if not found.is_empty():
+			var hit_at: Vector3 = found["position"]
+			worst = maxf(worst, length + margin - eye.distance_to(hit_at))
+			nearest = minf(nearest, -(global_transform.affine_inverse() * hit_at).z)
+	return Vector2(worst, nearest)
+
+
+func _long_weapon() -> bool:
+	return sweep != null and sweep.centre.y + sweep.box.size.y * 0.5 > feel.wall_pull_long_len_m
+
+
+## `tf` drawn back from a wall by the share `pull`.
+func _pulled(tf: Transform3D, pull: float, forward_m: float) -> Transform3D:
+	var out: Transform3D = tf
+	if _long_weapon():
 		# P2-J: a long shaft is not tipped up (it left the view, tines and all): it is slid back through the hands, so that less of it is in
 		# front of them, and laid across toward the left and forward
+		var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5
 		var shaft: Vector3 = out.basis.y.normalized()
 		var slide: float = feel.wall_pull_long_slide_m
-		var forward: float = clampf((wall_forward_m - feel.wall_pull_long_clear_m + out.origin.z + feel.wall_pull_max_m * wall_pull) / maxf(reach_m - slide, 0.1), 0.0, -feel.wall_pull_long_dir.z)
+		var forward: float = clampf((forward_m - feel.wall_pull_long_clear_m + out.origin.z + feel.wall_pull_max_m * pull) / maxf(reach_m - slide, 0.1), 0.0, -feel.wall_pull_long_dir.z)
 		var lateral: Vector3 = Vector3(feel.wall_pull_long_dir.x, feel.wall_pull_long_dir.y, 0.0).normalized()
 		var want_dir: Vector3 = lateral * sqrt(maxf(1.0 - forward * forward, 0.0)) + Vector3(0.0, 0.0, -forward)
 		var across: Quaternion = Quaternion(shaft, want_dir)
 		var target: Quaternion = across * Quaternion(out.basis.orthonormalized())
-		out.basis = Basis(Quaternion(out.basis.orthonormalized()).slerp(target, wall_pull))
-		out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull
-		_slide_model(feel.wall_pull_long_slide_m * wall_pull)
+		out.basis = Basis(Quaternion(out.basis.orthonormalized()).slerp(target, pull))
+		out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * pull
 		return out
-	_slide_model(0.0)
-	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * wall_pull) * out.basis   # the tip comes up
-	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * wall_pull                           # and the grip comes back
+	out.basis = Basis(Vector3.RIGHT, deg_to_rad(feel.wall_pull_pitch_deg) * pull) * out.basis   # the tip comes up
+	out.origin += Vector3(0.0, 0.03, 1.0) * feel.wall_pull_max_m * pull                           # and the grip comes back
 	return out
+
+
+## The arms are thrown off a wall by a blow: both paths are drawn back at once.
+func pull_on_hit(share: float) -> void:
+	wall_pull = maxf(wall_pull, share)
+	_hit_pull = maxf(_hit_pull, share)
 
 
 ## The model slid `distance` back along the shaft through the hands (toward the tip: the hands hold it nearer the tines).
 func _slide_model(distance: float) -> void:
 	if model != null:
 		model.position = _model_base + Vector3(0.0, -distance, 0.0)
+
+
+## P3-V: `tf`, a place on the way from `a` to `b` (grip frames, camera space), pushed out from the eye if it brings the weapon nearer than both ends do: the way back
+## from a blow cut short is a straight blend, which can pass nearer the eye than where it starts or where it goes.
+func keep_off_eye(tf: Transform3D, a: Transform3D, b: Transform3D) -> Transform3D:
+	var out: Transform3D = tf
+	var floor_m: float = minf(near_eye(a, 0.0), near_eye(b, 0.0))
+	for pass_i: int in range(BLEND_EYE_PASSES):
+		var short_m: float = floor_m - near_eye(out, 0.0)
+		if short_m <= 0.0005:
+			break
+		out.origin += out.origin.normalized() * short_m
+	return out
 
 
 ## The grips never go further from their shoulders than the arms reach: the weapon follows the hands. With two hands
@@ -550,22 +951,66 @@ func _fit_reach(tf: Transform3D) -> void:
 ## `tf` (the grip frame in camera space) as the arms can hold it.
 func fit_pose(tf: Transform3D) -> Transform3D:
 	var two: bool = weapon != null and weapon.hands >= 2 and grip_off != null
+	var main: StringName = main_hand()
+	var other: StringName = other_of(main)
+	var ar: FpArms.ArmSide = arms.sides[main]
+	var al: FpArms.ArmSide = arms.sides[other]
+	var k: float = feel.arms_scale * feel.reach_margin * 0.985
+	var wrist: Vector3 = ar.socket.affine_inverse().origin * feel.arms_scale        # P3-U: it is the wrist the arm has to reach, and the socket puts it behind the grip
+	var off_local: Vector3 = Vector3.ZERO
+	if carried != null:
+		two = carried.second != null and weapon.id != &"wpn_bow"      # the bow's string hand is free in the carried pose
+		if two:
+			off_local = al.socket.affine_inverse().origin * feel.arms_scale
+	elif _grip_main != null:
+		var g: Transform3D = _grip_main.frame(Transform3D.IDENTITY)                 # ... turned by the weapon's own roll, slide and shift (the frame in the anchor's space)
+		wrist = g.origin + g.basis * wrist
+	if two and carried == null:
+		off_local = off_grip_local()
+	var keep: float = 0.0 if drawn_keys or (carried != null and weapon.id == &"wpn_bow") else _keep_grip_w
+	var out: Transform3D = fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
+			_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, keep >= 1.0)
+	# just off a swing track, which holds the weapon where the grip clamp would not: taken up over GRIP_RETURN_S, or the weapon would jump there in one tick
+	if keep > 0.0 and keep < 1.0:
+		var held: Transform3D = fit_grip(tf, _shoulder_cam(main) + move_shoulder, (ar.upper_len + ar.lower_len) * k,
+				_shoulder_cam(other), (al.upper_len + al.lower_len) * k, off_local, two, wrist, true)
+		out.origin = out.origin.lerp(held.origin, smoothstep(0.0, 1.0, keep))
+	return out
+
+
+## P3-V: the frame the HIT path is swept with: clamped to what the arm reaches, as the drawn weapon always was, but by the weapon's own hit_wrist, so that
+## the drawn hand's pose does not move the reach. A weapon without one is clamped as drawn.
+func fit_hit(tf: Transform3D) -> Transform3D:
+	if weapon == null or weapon.hit_wrist == Vector3.ZERO:
+		return fit_pose(tf)
 	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
 	var al: FpArms.ArmSide = arms.sides[OFF_HAND]
 	var k: float = feel.arms_scale * feel.reach_margin * 0.985
-	var wrist: Vector3 = ar.socket.affine_inverse().origin * feel.arms_scale        # P3-U: it is the wrist the arm has to reach, and the socket puts it behind the grip
-	if _grip_main != null:
-		var g: Transform3D = _grip_main.frame(Transform3D.IDENTITY)                 # ... turned by the weapon's own roll, slide and shift (the frame in the anchor's space)
-		wrist = g.origin + g.basis * wrist
+	var two: bool = weapon.hands >= 2 and grip_off != null
+	var off_local: Vector3 = off_grip_local() if two else Vector3.ZERO
 	return fit_grip(tf, _shoulder_cam(DEFAULT_HAND), (ar.upper_len + ar.lower_len) * k,
-			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_grip_local() if two else Vector3.ZERO, two, wrist)
+			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_local, two, weapon.hit_wrist)
+
+
+## This tick's weapon frame on the hit path (world).
+func hit_frame() -> Transform3D:
+	return global_transform * _hit_local
+
+
+## The hand that carries the weapon: the right, unless its authored carried arm says otherwise (the bow is in the left).
+func main_hand() -> StringName:
+	return carried.hand if carried != null else DEFAULT_HAND
+
+
+static func other_of(s: StringName) -> StringName:
+	return OFF_HAND if s == DEFAULT_HAND else DEFAULT_HAND
 
 
 ## The grip frame `tf` (camera space) moved until the main hand (at its origin) and, with `two`, the off hand (`off_local` in the
 ## frame) are within each arm's `limit` of its shoulder (a few rounds are enough). Static so that PlayerCombat.strike_reach and the
 ## content builder see the same limit the rig applies.
 static func fit_grip(tf: Transform3D, shoulder_main: Vector3, limit_main: float, shoulder_off: Vector3, limit_off: float,
-		off_local: Vector3, two: bool, wrist_main: Vector3 = Vector3.ZERO) -> Transform3D:
+		off_local: Vector3, two: bool, wrist_main: Vector3 = Vector3.ZERO, keep_grip: bool = true) -> Transform3D:
 	var out: Transform3D = tf
 	for round_index: int in range(4):
 		var moved: bool = false
@@ -575,7 +1020,7 @@ static func fit_grip(tf: Transform3D, shoulder_main: Vector3, limit_main: float,
 			out.origin = shoulder_main + d.normalized() * limit_main - wo
 			moved = true
 		var g: Vector3 = out.origin - shoulder_main          # P3-U: and the grip itself stays within the table's reach too (the reach of every weapon is balanced on it)
-		if g.length() > limit_main:
+		if keep_grip and g.length() > limit_main:
 			out.origin = shoulder_main + g.normalized() * limit_main
 			moved = true
 		if two:
@@ -605,16 +1050,212 @@ func _shoulder_cam(s: StringName) -> Vector3:
 	return arms.transform * a.rest_upper.origin
 
 
+## P3-V: where the elbow points when no move says (camera space): the weapon hand's, or the other one's.
+func rest_pole(off_hand: bool) -> Vector3:
+	var s: StringName = other_of(main_hand()) if off_hand else main_hand()
+	var held: FpPoseTable.CarriedData = _carried_of_hand(s)
+	if held != null:
+		return held.pole_camera
+	return feel.pole_left if s == &"l" else feel.pole_right
+
+
 func _pole_world(s: StringName) -> Vector3:
 	var p: Vector3 = feel.pole_left if s == &"l" else feel.pole_right
+	var held: FpPoseTable.CarriedData = _carried_of_hand(s)
+	if held != null:
+		p = held.pole_camera
+	var said: Vector3 = move_pole if s == main_hand() else move_pole_off
+	if said != Vector3.ZERO:
+		p = said
 	return global_transform.basis * p
 
 
+## P3-V: how the arm of a one-handed authored weapon stands now, in the skeleton's space, for a blend that starts from it (blend_arm).
+func arm_state() -> ArmState:
+	if carried == null or carried.second != null or arms == null:
+		return null
+	var a: FpArms.ArmSide = arms.sides[carried.hand]
+	var out: ArmState = ArmState.new()
+	var line: Vector3 = (a.wrist - a.shoulder).normalized()
+	var bend: Vector3 = a.elbow - a.shoulder
+	out.wrist = a.wrist
+	out.pole = (bend - line * bend.dot(line)).normalized()
+	out.shoulder = a.shoulder - a.rest_upper.origin
+	out.hand = a.hand_tf.basis
+	out.forearm = a.wrist - a.elbow
+	out.frame = anchor.transform
+	return out
+
+
+func _skeleton_up() -> Vector3:
+	return (arms.skeleton.global_transform.affine_inverse().basis * global_transform.basis.y).normalized()
+
+
+## P3-V: a share `w` of the way from the arm `from` to the weapon frame `frame` with its elbow `pole` and shoulder offset (all camera space). The ARM is blended
+## (wrist place, elbow, shoulder and the three wrist angles) and the weapon follows the hand: blending the weapon's frame and the elbow apart bends the wrist
+## past its range on the way. Returns the weapon's frame, the pole and the shoulder offset to draw this tick.
+func blend_arm(from: ArmState, frame: Transform3D, pole: Vector3, shoulder: Vector3, w: float) -> ArmBlend:
+	var a: FpArms.ArmSide = arms.sides[carried.hand]
+	var to_cam: Transform3D = global_transform.affine_inverse() * arms.skeleton.global_transform
+	var to_skel: Transform3D = to_cam.affine_inverse()
+	var turn: Basis = to_skel.basis.orthonormalized()
+	var up: Vector3 = _skeleton_up()
+	var axes: PackedVector3Array = FpWrist.hand_axes(a)
+	var end_hand: Transform3D = Transform3D(turn * frame.basis.orthonormalized(), to_skel * frame.origin) * a.socket.affine_inverse()
+	var end_shoulder: Vector3 = to_skel.basis * shoulder
+	var end_pole: Vector3 = (to_skel.basis * (pole if pole != Vector3.ZERO else rest_pole(false))).normalized()
+	var end_ik: TwoBoneIk = TwoBoneIk.solve(a.rest_upper.origin + end_shoulder, end_hand.origin, a.upper_len, a.lower_len, end_pole, feel.reach_margin)
+	var b: Basis = end_hand.basis.orthonormalized()
+	var end_angles: Vector3 = FpWrist.measure_dir(b * axes[0], b * axes[1], b * axes[2], (end_ik.wrist - end_ik.elbow).normalized(), up)
+	var mid_shoulder: Vector3 = from.shoulder.lerp(end_shoulder, w)
+	var mid_pole: Vector3 = from.pole.lerp(end_pole, w).normalized()
+	if from.near < 0.0:
+		from.near = near_eye(from.frame, 0.0)
+	var h: Basis = from.hand.orthonormalized()
+	var from_angles: Vector3 = FpWrist.measure_dir(h * axes[0], h * axes[1], h * axes[2], from.forearm.normalized(), up)
+	var floor_m: float = minf(from.near, near_eye(frame, 0.0))     # the way between two places is no nearer the eye than they are
+	var wrist: Vector3 = from.wrist.lerp(end_ik.wrist, w)
+	var out: ArmBlend = ArmBlend.new()
+	var ik: TwoBoneIk
+	for pass_n: int in range(BLEND_EYE_PASSES):
+		ik = TwoBoneIk.solve(a.rest_upper.origin + mid_shoulder, wrist, a.upper_len, a.lower_len, mid_pole, feel.reach_margin)
+		var hand: Basis = FpWrist.hand_basis(from_angles.lerp(end_angles, w), (ik.wrist - ik.elbow).normalized(), up, axes)
+		var grip: Transform3D = Transform3D(hand, ik.wrist) * a.socket
+		out.frame = Transform3D(to_cam.basis.orthonormalized() * grip.basis, to_cam * grip.origin)
+		var short_m: float = floor_m - near_eye(out.frame, 0.0)
+		if short_m <= 0.0:
+			break
+		wrist = ik.wrist + to_skel.basis * Vector3(0.0, 0.0, -short_m)      # held further from the eye
+	out.pole = to_cam.basis * mid_pole
+	out.shoulder = to_cam.basis * mid_shoulder
+	return out
+
+
+## The authored entry hand `s` is posed by now: the weapon's, or the lantern's or buckler's it holds.
+func _carried_of_hand(s: StringName) -> FpPoseTable.CarriedData:
+	if carried != null:
+		if s == carried.hand:
+			return carried
+		if carried.second != null:
+			return carried.second
+	if s != OFF_HAND or (weapon != null and weapon.hands >= 2):
+		return null
+	if off_item != null and off_item.is_inside_tree() and off_item.visible:
+		return FpPoseTable.carried(off_item_id)
+	if lantern != null and lantern.is_inside_tree() and lantern.kind == PlayerLantern.KIND_LANTERN:
+		return FpPoseTable.carried(&"off_lantern")
+	return null
+
+
+## P3-V: a hand on a frame it was authored on: the pose first (the socket), then the elbow that keeps the wrist in range.
+func _aim_authored(s: StringName, grip: Transform3D, pose: StringName, search: bool = true) -> void:
+	arms.set_pose(s, pose)
+	# an authored swing has settled its elbows against the wrist already: they are used as they are
+	if drawn_keys and (s == main_hand() or (carried != null and carried.second != null and move_pole_off != Vector3.ZERO)):
+		arms.sides[s].swivel = 0.0       # where the slew starts from when the hand leaves the track
+		arms.sides[s].has_swivel = true
+		_aim(s, grip, pose, _pole_world(s))
+		return
+	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s), search))
+
+
+## P3-V: both hands of a weapon with an authored carried arm, and what the free hand of a one-handed one holds.
+func _aim_carried(base: Transform3D) -> void:
+	var main: StringName = carried.hand
+	var other: StringName = other_of(main)
+	if weapon.id == &"wpn_bow":
+		_aim_bow(base)
+		return
+	_offset_cam = move_shoulder
+	_aim_authored(main, base, _grip_main.pose)
+	if carried.second == null:
+		_aim_off_hand()
+		return
+	var w: float = crank_w if weapon.id == &"wpn_crossbow" else 0.0
+	var stabbing: bool = model != null and not model.visible and weapon.id == &"wpn_crossbow"
+	var at_off: Transform3D = Transform3D(base.basis, base * off_grip_local())
+	if stabbing:
+		_aim_authored(other, _grip_action.frame(at_off), _grip_action.pose)
+	elif weapon.id == &"wpn_crossbow":      # P3-V: at w = 0 too: the hand travels, whatever the finger pose is still blending
+		var crank: Transform3D = _grip_action.frame_axis(at_off, GripSpec.AXIS_X)
+		_aim_between(other, base, arms.socket_for(other, _grip_off.pose), crank, arms.socket_for(other, POSE_CRANK), w, POSE_CRANK if w >= 0.5 else _grip_off.pose, _pole_world(other),
+				base.basis.orthonormalized() * feel.crank_travel_arc)        # round the stock and the knob, not through them
+	else:
+		if turns_from_walls() and _long_weapon():
+			_offset_cam = feel.wall_turn_long_off_shoulder * wall_pull
+		_aim_authored(other, base, _grip_off.pose)
+
+
+## Hand `s` a share `w` of the way from grip `a` held with socket `sa` to grip `b` held with socket `sb`: the hand bone travels, not the frames.
+func _aim_between(s: StringName, a: Transform3D, sa: Transform3D, b: Transform3D, sb: Transform3D, w: float, pose: StringName, pole: Vector3, arc: Vector3 = Vector3.ZERO) -> void:
+	arms.set_pose(s, pose)
+	var now: Transform3D = arms.sides[s].socket
+	var from: Transform3D = _hand_of(a, sa)
+	var to: Transform3D = _hand_of(b, sb)
+	var k: float = clampf(w, 0.0, 1.0)
+	var turn: Quaternion = from.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), k)
+	var hand: Transform3D = Transform3D(Basis(turn), from.origin.lerp(to.origin, k) + arc * sin(PI * k))
+	var grip: Transform3D = Transform3D(hand.basis * now.basis, hand.origin + hand.basis * now.origin * feel.arms_scale)
+	_aim(s, grip, pose, pole)
+
+
+## P3-V: the bow and its two arms, carried (the free right hand stays in front of the eye) to raised and drawn (the authored states: the bow arm stands
+## still between them, the string hand's turn is blended, its fingers stay at the nock, its shoulder and elbow are blended too).
+func _aim_bow(base: Transform3D) -> void:
+	var states: Array[FpPoseTable.BowState] = FpPoseTable.bow_states()
+	var main: StringName = carried.hand
+	var other: StringName = other_of(main)
+	var first: FpPoseTable.BowState = states[0]
+	var next: FpPoseTable.BowState = states[states.size() - 1]
+	var draw_now: float = clampf(bow_draw, 0.0, 1.0)
+	for i: int in range(states.size() - 1):
+		if draw_now <= states[i + 1].draw:
+			first = states[i]
+			next = states[i + 1]
+			break
+	var k: float = clampf((draw_now - first.draw) / maxf(next.draw - first.draw, 0.001), 0.0, 1.0)
+	var w: float = clampf(bow_raised, 0.0, 1.0)
+	var bow_pole: Vector3 = carried.pole_camera.lerp(first.bow.pole_camera.lerp(next.bow.pole_camera, k), w)
+	arms.mix_pose(main, carried.pose, first.bow.pose, w, feel.bow_blend_radius_m, feel.bow_blend_open)                # fingers, socket and bow move by one weight: the fingers stay on the grip
+	_aim(main, base, arms.sides[main].pose, global_transform.basis * bow_pole)
+	var rest: Transform3D = global_transform * PlayerRanged.transform_of(carried.idle_pose)      # the free hand does not follow the bow
+	var free_socket: Transform3D = arms.socket_for(other, carried.second.pose)
+	var sa: Transform3D = arms.socket_for(other, first.string.pose)
+	var sb: Transform3D = arms.socket_for(other, next.string.pose)
+	var turn: Basis = Basis(sa.basis.get_rotation_quaternion().slerp(sb.basis.get_rotation_quaternion(), k))
+	var pinch: Vector3 = sa * (first.nock / feel.arms_scale)                       # where the nock is in the hand
+	var string_socket: Transform3D = Transform3D(turn, pinch - turn * (first.nock.lerp(next.nock, k) / feel.arms_scale))
+	var sw: float = clampf(string_w, 0.0, 1.0) * w
+	var string_pole: Vector3 = carried.second.pole_camera.lerp(first.string.pole_camera.lerp(next.string.pole_camera, k), sw)
+	_offset_cam = first.shoulder_offset.lerp(next.shoulder_offset, k) * sw
+	var string_pose: StringName = carried.second.pose if sw < 0.5 else first.string.pose
+	_aim_between(other, rest, free_socket, base, string_socket, sw, string_pose, global_transform.basis * string_pole,
+			global_transform.basis * feel.string_travel_arc)
+
+
+func _set_shoulder(s: StringName, offset_cam: Vector3) -> void:
+	var a: FpArms.ArmSide = arms.sides[s]
+	if offset_cam == Vector3.ZERO:
+		a.shoulder_offset = Vector3.ZERO
+		return
+	a.shoulder_offset = arms.skeleton.global_transform.affine_inverse().basis * (global_transform.basis * offset_cam)
+
+
+## Where the hand bone stands (world origin; the basis turns the skeleton's rest axes) for a grip frame and a socket.
+func _hand_of(grip: Transform3D, socket: Transform3D) -> Transform3D:
+	var turn: Basis = grip.basis.orthonormalized() * socket.basis.inverse()
+	return Transform3D(turn, grip.origin - turn * socket.origin * feel.arms_scale)
+
+
 func _aim_arms() -> void:
+	if carried != null:
+		_aim_carried(anchor.global_transform)
+		return
 	var string_hand: bool = weapon != null and weapon.id == &"wpn_bow" and weapon.move_ids.is_empty()
 	var base: Transform3D = anchor.global_transform
 	if _grip_main != null:
-		_aim(DEFAULT_HAND, _grip_main.frame(base), _grip_main.pose, _pole_world(DEFAULT_HAND))
+		var at_grip: Transform3D = _grip_main.frame(base)
+		_aim(DEFAULT_HAND, at_grip, _grip_main.pose, _pole_world(DEFAULT_HAND))
 	else:
 		_aim(DEFAULT_HAND, _loose_frame(DEFAULT_HAND), POSE_OPEN, _pole_world(DEFAULT_HAND))
 	if weapon != null and weapon.hands >= 2 and grip_off != null and _grip_off != null:
@@ -629,6 +1270,24 @@ func _aim_arms() -> void:
 				pose = POSE_CRANK
 		_aim(OFF_HAND, off, pose, _pole_world(OFF_HAND))
 		return
+	_aim_off_hand()
+
+
+## What the free hand does with a one-handed weapon: the shield or ward, the light, or nothing.
+func _aim_off_hand() -> void:
+	var other: StringName = other_of(main_hand())
+	var authored: FpPoseTable.CarriedData = _carried_of_hand(other)
+	if authored != null:
+		var held: Node3D = off_item if off_item != null and off_item.is_inside_tree() and off_item.visible else lantern
+		var at_held: Transform3D = Transform3D(held.global_transform.basis.orthonormalized(), held.global_position)
+		var search: bool = true
+		if held == lantern:
+			# the fist may turn about the bar without moving the lantern: it does while the lantern is lowered, so the wrist stays in range as long as it is seen
+			var up_share: float = lantern.animation_progress()
+			at_held.basis = at_held.basis * Basis(Vector3.UP, deg_to_rad(feel.lantern_lower_roll_deg) * (1.0 - smoothstep(0.0, 1.0, up_share)))
+			search = up_share > 0.0      # all the way down and dark, the hand is below the picture: nothing to spare
+		_aim_authored(other, at_held, authored.pose, search)
+		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
 		var at: Vector3 = off_item.global_position + global_transform.basis * off_item_grip
 		_aim(OFF_HAND, _frame_along(at, global_transform.basis.y, -global_transform.basis.z, feel.off_item_roll_deg), POSE_ITEM, _pole_world(OFF_HAND))
@@ -640,6 +1299,10 @@ func _aim_arms() -> void:
 		var up: Vector3 = lantern.global_transform.basis.y if not torch else -lantern.global_transform.basis.z
 		_aim(OFF_HAND, _frame_along(lantern.global_transform * grip, handle, up, feel.torch_roll_deg if torch else feel.lantern_roll_deg),
 			POSE_TORCH if torch else POSE_BAIL, _pole_world(OFF_HAND))
+		return
+	if _off_t < 1.0:           # P3-V: the hand that let go of a haft travels to where a free hand hangs
+		_aim_between(OFF_HAND, global_transform * _off_from, _off_from_socket, _loose_frame(OFF_HAND), arms.socket_for(OFF_HAND, POSE_OPEN), smoothstep(0.0, 1.0, _off_t), POSE_OPEN,
+				_pole_world(OFF_HAND))
 		return
 	_aim(OFF_HAND, _loose_frame(OFF_HAND), POSE_OPEN, _pole_world(OFF_HAND))
 

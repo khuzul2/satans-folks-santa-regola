@@ -25,9 +25,15 @@ func _key_density(ctrl: WorldEnvironmentController) -> float:
 	return ctrl.last.volumetric_density * ctrl.tuning.volumetric_scale
 
 
-## The fog light as written: colour times energy (the split between the two may differ).
+## The fog light as the engine uses it: the colour in linear light times the energy (the split between the two may differ).
 func _fog_light(env: Environment) -> Color:
-	return env.fog_light_color * env.fog_light_energy
+	return env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+
+
+## A display colour with a brightness in it, as the controller writes it: split at its largest channel, then linearised.
+func _linear_of(c: Color) -> Color:
+	var e: float = maxf(maxf(c.r, maxf(c.g, c.b)), 0.0001)
+	return Color(c.r / e, c.g / e, c.b / e).srgb_to_linear() * e
 
 
 ## Every fog value equals the plain one: the clear dawn window's colour match and the key's own volumetric fog.
@@ -38,7 +44,11 @@ func _assert_plain(ctrl: WorldEnvironmentController, hour: float, what: String) 
 	var key: LightKey = ctrl.last
 	var w: float = WorldEnvironmentController.fog_match_weight(hour, t)
 	var sky: Color = key.sky_horizon_color.lerp(key.sky_top_color, t.fog_match_elevation) * (key.sky_energy * t.fog_match_gain)
-	var want: Color = (key.fog_color * key.fog_energy).lerp(sky, w)
+	var want: Color = key.fog_color.srgb_to_linear() * key.fog_energy
+	want = want.lerp(_linear_of((key.fog_color * key.fog_energy).lerp(sky, w)), WorldEnvironmentController.fog_pale_weight(hour, t))
+	# MOOD-2: a clear night has the pale glow on top (none under a combat mist), with its own distances
+	var glow: float = 0.0 if what == "mist" else WorldEnvironmentController.night_glow_weight(hour, t)
+	want = want.lerp(t.night_glow_color.srgb_to_linear(), glow)
 	var got: Color = _fog_light(env)
 	for channel: int in range(3):
 		var got_c: float = got[channel]
@@ -47,7 +57,8 @@ func _assert_plain(ctrl: WorldEnvironmentController, hour: float, what: String) 
 	assert_almost(env.fog_sky_affect, lerpf(t.fog_sky_affect, t.fog_match_sky_affect, w), EPS, "%s %.2f: depth fog on sky" % [what, hour])
 	assert_almost(env.volumetric_fog_density, _key_density(ctrl), EPS, "%s %.2f: density" % [what, hour])
 	assert_almost(env.volumetric_fog_sky_affect, 1.0, EPS, "%s %.2f: volumetric on sky" % [what, hour])
-	assert_almost(env.fog_depth_end, key.visibility * t.fog_end_mult, 0.001, "%s %.2f: distance" % [what, hour])
+	var end: float = lerpf(key.visibility * t.fog_end_mult, t.night_fog_end_m * key.visibility / LightBlend.sample(ctrl._keys, hour).visibility, glow)
+	assert_almost(env.fog_depth_end, end, 0.001, "%s %.2f: distance" % [what, hour])
 
 
 func test_fog_weather_dawn_window_starts_later() -> void:

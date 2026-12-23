@@ -99,6 +99,9 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "lined": [
+      "hair"
+    ],
     "drop": [
       "collar"
     ],
@@ -123,6 +126,7 @@
       {
         "type": "hair",
         "key": "hair",
+        "cheek": true,
         "bald_m": 0.035,
         "side_m": -0.1,
         "back_m": -0.15,

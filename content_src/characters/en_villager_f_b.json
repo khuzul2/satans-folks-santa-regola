@@ -124,7 +124,8 @@
       {
         "type": "collar",
         "key": "shirt",
-        "size": "m"
+        "size": "m",
+        "lining": true
       }
     ]
   }

@@ -7,6 +7,9 @@ UI_QUIT,Quit
 UI_BACK,Back
 UI_ON,On
 UI_OFF,Off
+UI_FILM_GRAIN,Film grain
+UI_FILM_FINE,Fine
+UI_FILM_STRONG,Strong
 UI_SENSITIVITY,Mouse sensitivity
 UI_INVERT_Y,Invert look Y
 UI_FOV,Field of view

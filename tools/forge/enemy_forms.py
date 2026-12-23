@@ -11,7 +11,7 @@ Recipe block "shape" (rest-pose mesh changes; the bones do not move, so every cl
   digitigrade {back_m, heel_m}        demon legs: the shin bows backwards, a heel rises behind the foot
   stoop_legs  {knee_fwd_m}            knees that sit forward (crooked stance)
 Recipe block "pieces": a list, each {"type": ..., params, "key": colour key}. Types: cowl, cloak, veil, helm, sack, pauldron, chest, band,
-  bandages, growths, tufts, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
+  bandages, growths, tufts, roots, beam, cross, whip, bow, quiver, club, axe, torch, shroud_strips, tusks, spines, fingers. Every piece takes a
   UV rectangle in the panel lane of the atlas strip (shelf packed by size), so two pieces never paint over one another in the bake.
   "bone": "<name>" fixes the whole piece to one bone (rigid, for carried things); without it the weights come from the nearest body vertex.
 Everything is in Blender space: Z up, the body faces -Y, left is +X.
@@ -22,6 +22,8 @@ import math
 
 import bmesh
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 import face_forms as ff
 import garment_kit as gk
@@ -182,6 +184,7 @@ class Pieces:
         self.cols = {k: gk_hex(v) for k, v in rec["colours"].items()}
         self.tris = 0
         self._mark: set = set()
+        self.hair_verts: set = set()                                     # what hangs from the head: nothing else may rest on it
         self.notes: dict = {}
 
     # ------------------------------------------------------------------------------------ bookkeeping
@@ -295,9 +298,10 @@ class Pieces:
         rot = Matrix((x, y, z)).transposed()
         mid = (a + b) * 0.5
         sg = self.seg_of(mid) if seg is None else seg
+        before = set(self.bm.verts)                            # new vertices may fill freed places: the last of the list are not always the new ones
         kit.box(mid, Vector((w, d, ln)), rot, sg, colour, wear, "panel")
         if bone:
-            for v in list(self.bm.verts)[-8:]:
+            for v in [q for q in self.bm.verts if q not in before]:
                 kit.set_weights(v, {bone: 1.0})
 
     def drape(self, z_top: float, z_hem: float, centre_deg: float, span_deg: float, colour: tuple, off_top: float, off_hem: float, rag: float,
@@ -444,6 +448,9 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ == "tufts":
             _tufts(P, it, col, fr, sd)
             size = it.get("size", "l")
+        elif typ == "roots":
+            _roots(P, it, col, sd)
+            size = it.get("size", "s")
         elif typ == "beam":
             P.beam(Vector(it["a"]), Vector(it["b"]), float(it.get("w", 0.05)), float(it.get("d", 0.05)), col, 0.5, bone, seg)
         elif typ == "cross":
@@ -569,7 +576,9 @@ def _cowl(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
             ring.append(Vector((cx + (ax * (1.15 if k >= 4 else 1.0) + g + jag) * math.cos(th), cy + (ay + g + jag) * math.sin(th) + (0.02 if k == 0 else 0.0),
                                 z - (0.03 * hash01(i, P.seed, 3.0) if k == 5 else 0.0))))
         rings.append(ring)
-    kit.loft(rings, 1, col, lambda k, i: 0.25 + 0.2 * k / 5, "panel", wrap=False, weights=None, double=True)
+    faces = kit.loft(rings, 1, col, lambda k, i: 0.25 + 0.2 * k / 5, "panel", wrap=False, weights=None, double=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n - 1], 0.004, wrap=False)
 
 
 def _veil(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: float) -> None:
@@ -619,7 +628,9 @@ def _helm(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: f
         cx, cy, ax, ay = kit.section(z_low, band=0.014, xmax=0.2)
         rings.append([Vector((cx + (max(ax, 0.06) + 0.03 + brim) * math.cos(2 * math.pi * i / n), cy + (max(ay, 0.07) + 0.03 + brim) * math.sin(2 * math.pi * i / n), z_low - 0.015))
                       for i in range(n)])
-    kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True)
+    faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n], 0.002)
     if it.get("nasal", True):
         cx, cy, ax, ay = kit.section(zn + 0.60 * head_h, band=0.014, xmax=0.2)
         kit.box(Vector((cx, cy - ay - 0.040, zn + 0.58 * head_h)), Vector((0.018, 0.012, 0.115)), Matrix.Identity(3), 1, col, 0.3, "panel")
@@ -718,9 +729,68 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
                 taper = 1.0 - 0.8 * t
                 rings.append([c - edge * taper, c + edge * taper])
             sg = P.seg_of(at)
-            kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=None, double=True)
-            if it.get("bone"):
-                pass
+            bones = a.get("bones")                         # {bone: weight}: the whole tuft moves as one piece, it never stretches between two legs
+            hold = (lambda p, kk, ii, h=bones: h) if bones else None
+            kit.loft(rings, sg, col, lambda kk, ii: 0.5, "panel", wrap=False, weights=hold, double=True)
+
+
+def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
+    """Thin bent roots, or the loose end of a cord, that creep over cloth or skin: every point is laid on the surface and takes the weights of the very spot it lies on, so none can
+    stand off like a spike. Hair is no ground for them: it hangs and moves with the head."""
+    kit = P.kit
+    kit.bm.verts.index_update()
+    hanging = {v.index for v in P.hair_verts}
+    solid = kit.bm.copy()
+    bmesh.ops.delete(solid, geom=[v for v in solid.verts if v.index in hanging], context="VERTS")
+    solid.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(solid)
+    held = solid.verts.layers.deform.active
+    names = {i: n for n, i in kit.gi.items()}
+
+    def ground(p: Vector) -> dict:
+        """Bone weights of the surface at the spot nearest to p."""
+        loc, _n, i, _d = tree.find_nearest(p)
+        out: dict = {}
+        for v, k in zip(solid.faces[i].verts, poly_3d_calc([v.co for v in solid.faces[i].verts], loc)):
+            for g, w in v[held].items():
+                out[names[g]] = out.get(names[g], 0.0) + w * k
+        return out
+
+    r0 = float(it.get("r_m", 0.005))
+    thin = float(it.get("taper", 0.7))                                           # a root thins out, a cord does not
+    steps = int(it.get("steps", 5))
+    for a_i, a in enumerate(it["list"]):
+        d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
+        for k in range(int(a.get("count", 2))):
+            h = [hash01(k + a_i * 7, sd, c) for c in (0.0, 1.7, 2.3, 4.1)]
+            p, n, _i, _d = tree.find_nearest(Vector(a["at"]) + Vector((h[0] - 0.5, h[1] - 0.5, 0.0)) * float(a.get("spread_m", 0.06)))
+            step = float(a.get("len", 0.18)) * (0.7 + 0.6 * h[2]) / steps
+            path, radii, up = [], [], []
+            for s in range(steps + 1):
+                r = r0 * (1.0 - thin * s / steps)
+                path.append(p + n * r * 0.6)
+                radii.append(r)
+                up.append(n.copy())
+                side = n.cross(d0)
+                d = d0 + side * 0.9 * math.sin(2.1 * s + 6.28 * h[3])            # it bends to and fro on its way
+                d = (d - n * d.dot(n)).normalized()
+                p, n, _i, _d = tree.find_nearest(p + d * step)
+            for _pass in range(4):                                               # between two points it must not dive under a rounded arm
+                for s in range(steps):
+                    sunk = 0.0
+                    for u in (0.25, 0.5, 0.75):
+                        q = path[s].lerp(path[s + 1], u)
+                        loc, nrm, _i, _d = tree.find_nearest(q)
+                        sunk = max(sunk, -(q - loc).dot(nrm))
+                    for e in (s, s + 1):
+                        path[e] += up[e] * min(sunk, 0.004)
+            before = set(kit.bm.verts)
+            P.tube(path, radii, col, 0.4, 4)
+            for v in kit.bm.verts:
+                if v not in before:
+                    axis = min((path[s].lerp(path[s + 1], u / 4) for s in range(steps) for u in range(5)), key=lambda q: (q - v.co).length_squared)
+                    kit.set_weights(v, ground(axis))
+    solid.free()
 
 
 def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
@@ -730,7 +800,6 @@ def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
 
 def _cross(P: Pieces, it: dict, col: tuple, bone: str | None) -> None:
     """A large wooden cross: upright and cross-arm as hewn boxes (a little off square), with lashings."""
-    kit = P.kit
     foot = Vector(it["foot"])
     top = Vector(it["top"])
     arm_z = float(it.get("arm_t", 0.72))
@@ -745,9 +814,6 @@ def _cross(P: Pieces, it: dict, col: tuple, bone: str | None) -> None:
     lash = P.colour(it.get("lash_key"), it.get("key", "tunic"))
     for sgn in (0.0,):
         P.beam(centre - up.normalized() * 0.03, centre + up.normalized() * 0.03, w * 1.12, d * 1.25, lash, 0.7, bone, 0, roll_up=across)
-    if bone:
-        for v in list(P.bm.verts)[-48:]:
-            kit.set_weights(v, {bone: 1.0})
 
 
 def _whip(P: Pieces, it: dict, col: tuple, fr) -> None:
@@ -947,7 +1013,9 @@ def _hat(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: fl
             r_y = (fixed if fixed else max(ay, 0.08) + g + j)
             ring.append(Vector((cx + r_x * math.cos(th), cy + r_y * math.sin(th), z + tilt)))
         rings.append(ring)
-    kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
+    faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
+    if it.get("closed"):
+        ff.close_crown(kit, faces[:n], 0.004)
 
 
 def _shield(P: Pieces, it: dict, col: tuple, fr) -> None:

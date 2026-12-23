@@ -382,3 +382,42 @@ func test_the_player_shoves_one_down_and_walks_out_through_four() -> void:
 		await frames(1)
 	print("[STAND] shoved out: player at %s, the shoved one %s body %d" % [player.global_position, crowd[0].global_position, crowd[0].body])
 	assert_true(player.global_position.z < -1.6, "he walks out over it (player z %.2f)" % player.global_position.z)
+
+
+## P3-W2: with no breath and four live enemies round him in a corner, a player who only pushes outwards gets out, and they never move him.
+func test_an_exhausted_player_pushes_out_of_a_corner() -> void:
+	await make_world(7)
+	_wall(Vector3(0.6, 1.0, 0.0), Vector3(0.2, 2.0, 4.0))             # right and back: a corner
+	_wall(Vector3(0.0, 1.0, 0.6), Vector3(4.0, 2.0, 0.2))
+	await frames(30)
+	var spots: Array[Vector3] = [Vector3(0.0, 0.05, -1.0), Vector3(-1.0, 0.05, 0.0), Vector3(-0.8, 0.05, -0.8), Vector3(-1.7, 0.05, -0.5)]
+	var ids: Array[StringName] = [&"en_struck", &"en_straw_man", &"en_revived", &"en_straw_man"]
+	for i: int in range(spots.size()):
+		var a: CombatActor = spawn(ids[i], spots[i], true)
+		a.health = 9999.0
+	await frames(30)                                  # they close on him
+	player.set_look(deg_to_rad(45.0), 0.0)            # out of the corner, between the walls
+	var start: Vector3 = player.global_position
+	var way: Vector3 = -player.global_transform.basis.z
+	var last: Vector3 = start
+	var longest: float = 0.0
+	var back: float = 0.0
+	var out: int = -1
+	for f: int in range(300):
+		player.stamina.value = 0.0
+		Game.state.player.wound_points = 0
+		player.feed(PlayerCommand.make(Vector2(0.0, 1.0)))
+		await frames(1)
+		var step: Vector3 = player.global_position - last
+		step.y = 0.0
+		longest = maxf(longest, step.length())
+		back = maxf(back, -step.dot(way))
+		last = player.global_position
+		if Vector2(last.x - start.x, last.z - start.z).length() >= 3.0:
+			out = f + 1
+			break
+	print("[STAND] exhausted push out: 3 m after %.2f s, longest step %.3f m, most backwards %.3f m" % [float(out) / 60.0, longest, back])
+	assert_true(out > 0, "he is 3 m away within 5 s (got %.2f m)" % Vector2(last.x - start.x, last.z - start.z).length())
+	assert_true(longest <= WALK_STEP_M, "no step longer than a brisk walk (%.3f m)" % longest)
+	assert_true(back <= 0.01, "nothing threw him back (%.3f m in a frame)" % back)
+

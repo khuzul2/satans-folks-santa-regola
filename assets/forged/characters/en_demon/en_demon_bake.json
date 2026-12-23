@@ -7,13 +7,13 @@
     "en_demon_normal.png"
   ],
   "fill_ratio": 0.6744,
-  "filled_texels": 707126,
+  "filled_texels": 707125,
   "head": "hair",
   "id": "en_demon",
   "mean_albedo_srgb": [
-    0.1631,
-    0.0833,
-    0.0728
+    0.1776,
+    0.0911,
+    0.0805
   ],
   "paint": {},
   "patches": 0,
@@ -24,7 +24,7 @@
     0.0137,
     0.0103
   ],
-  "skin_ratio": 0.6428,
+  "skin_ratio": 0.8229,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_demon.glb",
   "style": "tunic"
 }

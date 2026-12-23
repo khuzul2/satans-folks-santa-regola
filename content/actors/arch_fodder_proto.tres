@@ -30,6 +30,7 @@ hit_cue = &"hit_flesh_blunt"
 
 [resource]
 script = ExtResource("arch")
+blow_keep_m = 0.9
 id = &"arch_fodder_proto"
 brain = 3
 models = Array[PackedScene]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3"), ExtResource("m4")])

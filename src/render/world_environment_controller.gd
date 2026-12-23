@@ -42,6 +42,7 @@ static var _current: WorldEnvironmentController = null
 @export var grass_on: bool = true
 
 var tuning: LightTuning
+var mood: MoodTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
@@ -63,6 +64,8 @@ var _weather_forced: bool = false
 var _grade_forced: bool = false
 var _wetness: float = 0.0
 var _hour: float = 12.0
+var _base_visibility: float = 45.0       # the hour's own, before weather and grade
+var _shown_grade: LightKey
 var _wind: Vector3 = Vector3.ZERO
 var _flash_strength: float = 0.0
 var _flash_duration: float = 1.0
@@ -86,6 +89,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
+	mood = load(MoodTuning.PATH) as MoodTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -108,6 +112,20 @@ func _ready() -> void:
 	dressing.name = "InnDressing"
 	dressing.tuning = tuning
 	add_child(dressing)
+	var flames: RoomFlames = RoomFlames.new()
+	flames.name = "RoomFlames"
+	flames.controller = self
+	add_child(flames)
+	var haze: FarHaze = FarHaze.new()
+	haze.name = "FarHaze"
+	haze.controller = self
+	add_child(haze)
+	# The film texture is part of the running game's picture, not of the tools' subject sheets (MOOD-4).
+	if follow_clock:
+		var film: FilmPass = FilmPass.new()
+		film.controller = self
+		film.tuning = mood
+		add_child(film)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -230,8 +248,10 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	_grade_t = minf(_grade_t + delta / maxf(tuning.shadow_fade_s, 0.001), 1.0)
 
 	var base: LightKey = LightBlend.sample(_keys, hour)
+	_base_visibility = base.visibility
 	var layer: LightKey = _current_weather_layer()
 	var grade: LightKey = _current_grade()
+	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
 	last = eff
 	_write_globals(hour, layer)
@@ -314,7 +334,6 @@ func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
 	e.fog_color = base.fog_color.lerp(layer.fog_tint, layer.fog_tint_mix).lerp(grade.fog_tint, grade.fog_tint_mix)
 	e.ambient_color = base.ambient_color.lerp(layer.ambient_tint, layer.ambient_tint_mix) \
 			.lerp(grade.ambient_tint, grade.ambient_tint_mix)
-	e.saturation = base.saturation * layer.saturation * grade.saturation
 	e.wind_strength = layer.wind_strength * grade.wind_strength
 	return e
 
@@ -372,6 +391,13 @@ static func fog_match_weight(hour_value: float, t: LightTuning) -> float:
 	return _smooth(minf(up, down))
 
 
+## 0-1: how much of the pale morning far fog shows. It comes in with the dawn window and stays past its end.
+static func fog_pale_weight(hour_value: float, t: LightTuning) -> float:
+	var up: float = clampf((hour_value - t.fog_match_hour_in) / maxf(t.fog_pale_ramp_h, 0.01), 0.0, 1.0)
+	var down: float = clampf((t.fog_match_hour_out + t.fog_pale_tail_h - hour_value) / maxf(t.fog_pale_tail_h, 0.01), 0.0, 1.0)
+	return _smooth(minf(up, down))
+
+
 ## 0-1: the dawn window of fog weather: it starts later than the clear one and ends with it.
 static func fog_weather_dawn_weight(hour_value: float, t: LightTuning) -> float:
 	var up: float = clampf((hour_value - t.fog_weather_dawn_hour_in) / maxf(t.fog_weather_dawn_ramp_h, 0.01), 0.0, 1.0)
@@ -411,7 +437,10 @@ func _write_environment(eff: LightKey) -> void:
 	env.ambient_light_color = eff.ambient_color
 	env.ambient_light_energy = eff.ambient_energy
 	env.tonemap_exposure = eff.exposure
-	env.adjustment_saturation = eff.saturation
+	# Black and white except blood and fire (MOOD-1). No other saturation is applied on top: one grade only.
+	env.adjustment_enabled = mood.strength > 0.0
+	env.adjustment_saturation = 1.0
+	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
@@ -419,15 +448,20 @@ func _write_environment(eff: LightKey) -> void:
 	var fog_w: float = fog_weather_weight() * (1.0 - _combat_mist_strength())
 	var fog_dawn_w: float = fog_weather_dawn_weight(_hour, tuning)
 	var match_w: float = lerpf(fog_match_weight(_hour, tuning), pow(fog_dawn_w, tuning.fog_dawn_match_power), fog_w)
-	if match_w > 0.0 and fog_e > 0.0001:
+	var pale_w: float = fog_pale_weight(_hour, tuning)
+	if pale_w > 0.0 and fog_e > 0.0001:
 		# Far fog (the backdrop ring is fully fogged) follows the sky just above the ridges at dawn, so the ridges
 		# read as distant mountains slightly darker than the sky instead of a flat lid.
 		var sky_c: Color = eff.sky_horizon_color.lerp(eff.sky_top_color, tuning.fog_match_elevation)
 		var target: Color = sky_c * (eff.sky_energy * tuning.fog_match_gain)
-		var cur: Color = eff.fog_color * fog_e
-		var mixed: Color = cur.lerp(target, match_w)
-		fog_e = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
-		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0)
+		var mixed: Color = (eff.fog_color * fog_e).lerp(target, match_w)
+		var split: float = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
+		# Split into colour and energy, the engine (which linearises the colour only) shows a paler far fog than the plain
+		# one: the approved morning. It comes and goes in linear light, so it starts and ends without a step (MOOD-2).
+		var pale: Color = Color(mixed.r / split, mixed.g / split, mixed.b / split).srgb_to_linear() * split
+		var far: Color = (eff.fog_color.srgb_to_linear() * fog_e).lerp(pale, pale_w)
+		fog_e = maxf(maxf(far.r, maxf(far.g, far.b)), 0.0001)
+		fog_c = Color(far.r / fog_e, far.g / fog_e, far.b / fog_e, 1.0).linear_to_srgb()
 	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
 	env.fog_light_color = fog_c
 	env.fog_light_energy = fog_e * lerpf(1.0, tuning.fog_predawn_light_mul, fog_w * fog_predawn_weight(_hour, tuning))
@@ -437,6 +471,7 @@ func _write_environment(eff: LightKey) -> void:
 	env.fog_depth_end = eff.visibility * tuning.fog_end_mult
 	env.fog_depth_curve = tuning.fog_curve
 	env.fog_density = tuning.fog_max
+	_write_night_glow(env, eff)
 	env.volumetric_fog_enabled = fog_on
 	var thin_w: float = fog_w * fog_dawn_w
 	env.volumetric_fog_density = eff.volumetric_density * tuning.volumetric_scale * lerpf(1.0, tuning.fog_dawn_volumetric_mul, thin_w)
@@ -444,6 +479,57 @@ func _write_environment(eff: LightKey) -> void:
 	env.volumetric_fog_albedo = eff.fog_color
 	env.volumetric_fog_emission_energy = 0.0
 	env.volumetric_fog_ambient_inject = tuning.volumetric_ambient_inject
+
+
+## 0-1: how much of the night's glow (MOOD-2) the hour asks for.
+static func night_glow_weight(hour_value: float, t: LightTuning) -> float:
+	var h: float = fposmod(hour_value, 24.0)
+	if h >= 12.0:
+		return smoothstep(t.night_glow_in_from, t.night_glow_in_to, h)
+	return 1.0 - smoothstep(t.night_glow_out_from, t.night_glow_out_to, h)
+
+
+## The weather's share of the glow, following its cross-fade. Fog weather has none: its night is its own air, and VIS-2
+## holds that nothing far stands paler than the sky it covers.
+func _glow_weather_mul() -> float:
+	var n: int = tuning.night_glow_weather.size() - 1
+	return lerpf(tuning.night_glow_weather[clampi(_weather_from, 0, n)], tuning.night_glow_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+
+
+## MOOD-2: the far fog and the foot of the sky turn a pale cold grey at night. A combat mist keeps the night it was tuned on.
+## The fog light is blended in linear light, as the engine uses it (the colour is linearised, then times the energy), so
+## the glow comes and goes with no step.
+func _write_night_glow(env: Environment, eff: LightKey) -> void:
+	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength())
+	var share: float = _glow_weather_mul()
+	var w: float = time_w * share
+	if w <= 0.0:
+		return
+	var plain: Color = env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	# the full night's colour is chosen as display colour (rain and storm: part of the way to the glow), faded out toward no share
+	var night: Color = (env.fog_light_color * env.fog_light_energy).lerp(_shadow_tinted(tuning.night_glow_color), share).srgb_to_linear()
+	night = plain.lerp(night, minf(share / tuning.night_glow_full_share, 1.0))
+	var fog: Color = plain.lerp(night, time_w)
+	fog.a = 1.0
+	env.fog_light_color = fog.linear_to_srgb()
+	env.fog_light_energy = 1.0
+	var sky: Color = eff.sky_horizon_color.lerp(_shadow_tinted(tuning.night_glow_sky), w)
+	sky.a = 1.0
+	sky_material.sky_horizon_color = sky
+	sky_material.ground_horizon_color = sky
+	var vis: float = eff.visibility / maxf(_base_visibility, 1.0)
+	env.fog_depth_begin = lerpf(env.fog_depth_begin, tuning.night_fog_begin_m * vis, w)
+	env.fog_depth_end = lerpf(env.fog_depth_end, tuning.night_fog_end_m * vis, w)
+	env.fog_depth_curve = lerpf(tuning.fog_curve, tuning.night_fog_curve, w)
+	env.fog_density = lerpf(tuning.fog_max, tuning.night_fog_max, w)
+
+
+## The Shadow grade's fog tint on the glow, at the glow's own brightness.
+func _shadow_tinted(c: Color) -> Color:
+	if _shown_grade == null or _shown_grade.fog_tint_mix <= 0.0:
+		return c
+	var t: Color = _shown_grade.fog_tint * (c.get_luminance() / maxf(_shown_grade.fog_tint.get_luminance(), 0.001))
+	return c.lerp(t, _shown_grade.fog_tint_mix)
 
 
 func _write_globals(hour_value: float, layer: LightKey) -> void:

@@ -43,13 +43,18 @@ _subresources={
 "materials": {
 "held_iron": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_steel.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_steel.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_forged.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_forged.tres"
+},
+"held_leather": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_leather.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_leather.tres"
 },
 "held_timber": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_wood.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_wood.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_boards.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_boards.tres"
 }
 }
 }

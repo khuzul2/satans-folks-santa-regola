@@ -248,6 +248,7 @@ func test_houses_vary() -> void:
 
 const SQUARE_ROWS: Array[String] = ["poi_square_row_1", "poi_square_row_2", "poi_square_row_3", "poi_square_row_4", "poi_square_row_5"]
 const ROADS_PATH: String = "res://content_src/world/roads.json"
+const SMITHY_FRONT_Z: float = -1.0          # the gable wall of the smithy, in the frame of its place
 
 
 func test_the_tower_carries_its_own_light_high_up() -> void:
@@ -310,6 +311,28 @@ func test_the_tower_lantern_hangs_on_the_stone_under_the_eaves() -> void:
 	# The bracket is about 1 m deep: the tower front must be right behind it.
 	var hit: Dictionary = _ray(lamp.global_position, church.to_global(at + Vector3(0.0, 0.0, -1.3)))
 	assert_false(hit.is_empty(), "a wall within the bracket's reach behind the lantern")
+
+
+## The open front of the smithy is lit from outside by a lantern hung from an arm of its front left post (VIS-10): with real lamp
+## shadows the gable's edge and the trees round it get no light from a lamp under the roof. It hangs from the arm, it does not float.
+func test_the_smithy_lantern_hangs_outside_on_its_front_post() -> void:
+	await _setup_world()
+	var smith: Node3D = _loader.place(&"poi_smith")
+	var night: NightLights = smith.find_children("*", "NightLights", true, false)[0] as NightLights
+	night.apply(1.0)
+	var lamps: Array[Node] = smith.find_children("forge_fill*", "OmniLight3D", true, false)
+	assert_eq(lamps.size(), 1, "one forge_fill")
+	if lamps.size() != 1:
+		return
+	var lamp: OmniLight3D = lamps[0] as OmniLight3D
+	var at: Vector3 = smith.to_local(lamp.global_position)
+	assert_true(lamp.is_in_group(GroupNames.LAMP), "forge_fill is a lamp")
+	assert_true(lamp.visible and lamp.light_energy >= 2.5, "energy %.1f at night" % lamp.light_energy)
+	assert_true(lamp.omni_range >= 12.0, "range %.1f" % lamp.omni_range)
+	assert_true(at.z > SMITHY_FRONT_Z + 1.2 and at.x < -2.0, "outside the gable, on the left (%.1f, %.1f)" % [at.x, at.z])
+	assert_true(at.y > 2.0 and at.y < 3.0, "under the beam (%.1f m)" % at.y)
+	var hit: Dictionary = _ray(lamp.global_position, lamp.global_position + Vector3(0.0, 0.6, 0.0))
+	assert_false(hit.is_empty(), "the arm right above the lantern")
 
 
 func test_one_script_puts_every_building_light_on_the_clock() -> void:
@@ -376,6 +399,44 @@ func test_the_glow_panes_are_fed_by_night_lights() -> void:
 	var night: NightLights = baker.find_children("*", "NightLights", true, false)[0] as NightLights
 	assert_true(night.glow_meshes.size() >= 1, "the Glow mesh is found")
 	assert_not_null(baker.get_node_or_null("Building/Glow"), "baker has glow panes")
+
+
+## MOOD-5: the few dawn windows. NightLights feeds `dawn_level` to every glow pane; a house's glass takes the dawn boost,
+## the forge mouth takes none (its material), so it does not flare up in the fog.
+func test_the_dawn_reaches_house_windows_and_not_the_forge() -> void:
+	await _setup_world()
+	var curve: NightLightsCurve = load(NightLights.CURVE_PATH) as NightLightsCurve
+	var hour: float = (curve.dawn_glow_in.y + curve.dawn_glow_out.x) * 0.5
+	for id: String in ["poi_baker", "poi_smith"]:
+		var place: Node3D = _loader.place(StringName(id))
+		var night: NightLights = place.find_children("*", "NightLights", true, false)[0] as NightLights
+		night.hour_override = hour
+		night._process(NightLights.REFRESH_S)
+		assert_true(night.glow_meshes.size() >= 1, "%s: a glow pane" % id)
+		var pane: GeometryInstance3D = night.glow_meshes[0]
+		var fed: Variant = pane.get_instance_shader_parameter(NightLights.DAWN_PARAM)
+		var fed_level: float = -1.0
+		if fed is float:
+			fed_level = fed
+		assert_almost(fed_level, curve.dawn(hour), 0.001, "%s: fed at %.1f h" % [id, hour])
+		var mesh: MeshInstance3D = pane as MeshInstance3D
+		var wanted: String = "forge_glow" if id == "poi_smith" else "window_glow"
+		var mat: ShaderMaterial = null
+		for s: int in range(mesh.mesh.get_surface_count()):
+			var found: ShaderMaterial = mesh.get_active_material(s) as ShaderMaterial
+			if found != null and found.resource_name == wanted:
+				mat = found
+		assert_not_null(mat, "%s: a %s surface" % [id, wanted])
+		if mat == null:
+			continue
+		var boost: Variant = mat.get_shader_parameter(&"dawn_boost")
+		var takes: float = 3.0     # unset: the shader's own default
+		if boost is float:
+			takes = boost
+		if id == "poi_smith":
+			assert_almost(takes, 0.0, 0.0001, "no dawn on the forge")
+		else:
+			assert_true(takes > 0.0, "a house window brightens at dawn")
 
 
 func test_square_row_houses_load_and_keep_off_roads_and_places() -> void:

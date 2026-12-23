@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AudioCue" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/contracts/audio_cue.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/horse_snort_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/horse_snort_2.ogg" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = &"cue_horse_snort"
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3")])
+bus = &"World"
+volume_db = 0.0
+max_distance = 30.0
+pitch_variation = 0.06

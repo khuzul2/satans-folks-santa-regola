@@ -1,6 +1,6 @@
 {
   "id": "en_revived_c",
-  "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, roots and clods hanging from the limbs, one forearm stripped to bone, jaw slack.",
+  "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, clods of soil and thin roots clinging to the cloth, one forearm stripped to bone, jaw slack.",
   "body": "male",
   "seed": 38,
   "target_triangles": 2300,
@@ -184,54 +184,64 @@
       ]
     },
     {
-      "type": "tufts",
+      "type": "roots",
       "key": "root",
-      "width_m": 0.012,
-      "anchors": [
+      "list": [
         {
           "at": [
-            0.22,
-            0.05,
-            1.5
+            0.19,
+            -0.06,
+            1.46
           ],
           "dir": [
-            0.3,
+            -0.3,
             0.0,
             -1.0
           ],
-          "count": 5,
-          "len": 0.5,
-          "spread": 0.5
+          "count": 2,
+          "len": 0.2
         },
         {
           "at": [
-            -0.5,
-            0.0,
-            1.4
+            0.24,
+            0.08,
+            1.45
           ],
           "dir": [
-            -0.2,
+            1.0,
             0.0,
-            -1.0
+            -0.1
           ],
-          "count": 5,
-          "len": 0.5,
-          "spread": 0.5
+          "count": 1,
+          "len": 0.18
         },
         {
           "at": [
-            0.0,
-            0.0,
-            0.7
+            -0.12,
+            0.14,
+            1.3
           ],
           "dir": [
-            0.0,
             0.2,
+            0.0,
             -1.0
           ],
-          "count": 6,
-          "len": 0.4,
-          "spread": 0.9
+          "count": 2,
+          "len": 0.22
+        },
+        {
+          "at": [
+            0.0,
+            -0.16,
+            0.92
+          ],
+          "dir": [
+            0.1,
+            0.0,
+            -1.0
+          ],
+          "count": 2,
+          "len": 0.2
         }
       ]
     },
@@ -246,7 +256,7 @@
           "p1": 0.68,
           "steps": 3,
           "grow": -0.012,
-          "jag": 0.4
+          "jag": 0.14
         }
       ]
     },
@@ -279,6 +289,9 @@
     "blind": "l"
   },
   "dress": {
+    "lined": [
+      "hair"
+    ],
     "texture": {
       "coarse": 0.8
     },
@@ -286,12 +299,16 @@
       {
         "type": "hair",
         "key": "hair",
-        "bald_m": 0.075,
+        "cheek": true,
+        "bald_m": 0.092,
         "side_m": -0.12,
         "back_m": -0.15,
-        "temple_m": 0.0,
-        "volume_m": 0.007,
+        "temple_m": -0.004,
+        "fringe_m": 0.03,
+        "volume_m": 0.009,
         "rag_m": 0.04,
+        "tuck": 1.0,
+        "nape_m": 0.026,
         "clumps": 9,
         "rows": 4
       }

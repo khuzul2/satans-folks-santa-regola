@@ -150,8 +150,9 @@ func _run_shots() -> void:
 	await _grab("42_pool_from_above", 0.2)
 	# wound close-up: blood on the cloth sits at the hit
 	fx.clear_decals()
-	BloodFx.stain_at(v, chest, 0.7)
-	BloodFx.stain_at(v, chest + Vector3(0.12, 0.25, 0.0), 0.4)
+	# on the front of the cloth (the villager faces +Z): a point on the body's axis is inside it and shows spatter only
+	BloodFx.stain_at(v, chest + Vector3(0.0, 0.0, 0.13), 0.7)
+	BloodFx.stain_at(v, chest + Vector3(0.12, 0.12, 0.10), 0.4)
 	_side_view(chest + Vector3(0.1, 0.15, 0.9), chest)
 	camera.fov = 40.0
 	await _grab("50_wound_closeup", 0.3)

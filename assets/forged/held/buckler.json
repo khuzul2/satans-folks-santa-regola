@@ -4,21 +4,21 @@
     "max": [
       0.25,
       0.25,
-      -0.0872
+      0.0235
     ],
     "min": [
       -0.25,
       -0.25,
-      -0.2381
+      -0.181
     ],
     "size": [
       0.5,
       0.5,
-      0.1509
+      0.2045
     ]
   },
   "budget_triangles": 1600,
-  "bytes": 381576,
+  "bytes": 403044,
   "file": "assets/forged/held/buckler.glb",
   "id": "buckler",
   "kind": "library",
@@ -34,6 +34,7 @@
   },
   "materials": [
     "held_iron",
+    "held_leather",
     "held_timber"
   ],
   "scale": 0.25,
@@ -45,6 +46,6 @@
   ],
   "target_length_m": 0.5,
   "tolerance_pct": 3.0,
-  "triangles": 1056,
+  "triangles": 1530,
   "units": "metres, Y up, forward -Z (Godot)"
 }

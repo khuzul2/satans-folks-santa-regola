@@ -3,15 +3,18 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
+// P3-V: one mesh can carry this shader and master_world (the bow's arrow), and both read one set of instance values by slot, which goes by the order of
+// declaration. These two are declared only to hold the slots master_world gives them (the blood include comes first there), so that vm_params lands in its slot.
+instance uniform float blood_amount : hint_range(0.0, 1.0) = 0.0;
+instance uniform float blood_dry : hint_range(0.0, 1.0) = 0.0;
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 
 uniform vec4 color : source_color = vec4(0.78, 0.72, 0.58, 1.0);
 
 void vertex() {
 	if (vm_params.x > 0.0) {
-		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
-	} else {
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
 }
 

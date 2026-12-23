@@ -70,5 +70,6 @@ eye_glow = Color(1, 0.25, 0.05, 1)
 eye_size_m = 0.05
 blink_self_every_s = 4.5
 ragdoll = false
+blow_keep_m = 1.38
 
 lurch_chance = 0.3

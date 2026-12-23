@@ -12,6 +12,8 @@ import math
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import face_forms as ff
+
 
 def _sm(a: float, b: float, x: float) -> float:
     t = min(1.0, max(0.0, (x - a) / (b - a)))
@@ -39,6 +41,9 @@ def dressed(rec: dict) -> dict:
             out[k] = {**(out.get(k) or {}), **copy.deepcopy(v)}
         elif k != "drop":
             out[k] = copy.deepcopy(v)
+    for q in out.get("pieces") or []:
+        if q["type"] in ("hat", "helm", "cowl"):                           # no round hole in the top of the crown
+            q["closed"] = True
     return out
 
 
@@ -89,6 +94,21 @@ def _curve(points: list, deg: float) -> float:
     return points[-1][1]
 
 
+HANG_HEAD = 0.85                                                         # least share of the Head bone in any hair: with less, the tips stay behind on the back when the head bows
+
+
+def _follow_head(P, before: set, zn: float, tuck: float = 0.0) -> None:
+    """Hair hangs from the skull: it follows the head, and only the nape hair below the neck joint gives way a little to the neck. Never the back or
+    the shoulders (a bowed head would leave its hair stretched out behind it) and never the locks beside the face: a head thrown back would drag them
+    across the eyes."""
+    cy = P.dm["face"]["cy"]
+    for v in P.kit.bm.verts:
+        if v not in before:
+            P.hair_verts.add(v)
+            h = max(HANG_HEAD + (1.0 - HANG_HEAD) * _sm(zn - 0.07 + 0.09 * tuck, zn + 0.01 + 0.07 * tuck, v.co.z), 1.0 - _sm(cy + 0.02, cy + 0.06, v.co.y))
+            P.kit.set_weights(v, {"Head": h, "neck_01": 1.0 - h})
+
+
 def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     """A greasy mop in clumps. fringe_m / temple_m / side_m / back_m: where the hair ends, in metres above (+) or below (-) the eyes."""
     sk = Skull(P, zn, head_top)
@@ -100,8 +120,23 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     skew = float(it.get("skew_deg", 6.0))
     rag = float(it.get("rag_m", 0.022))
     rows = int(it.get("rows", 5))
+    tuck = float(it.get("tuck", 0.0))                                      # 0..1: the ends at the nape lie in against the neck and thin out, for a head that always hangs
+    nape = float(it.get("nape_m", 0.0))                                    # how uneven the ends are where long hair meets the shoulders; 0: all of them end on the shoulder, in one line
     crown = head_top - bald
+    before = set(P.kit.bm.verts)
     rings = []
+
+    def uneven(i: int, deg: float, end: float) -> float:
+        """The end of a column over the nape: tips stop at different heights just above the shoulder, the partings between them higher up."""
+        over = _sm(95.0, 120.0, abs(((deg + 180.0) % 360.0) - 180.0))
+        if nape <= 0.0 or over <= 0.0:
+            return end
+        q = sk.at(deg, zn + 0.045, sk.radius(deg, zn + 0.045) + 0.006)
+        on = sk.tree.ray_cast(q, Vector((0.0, 0.0, -1.0)), 0.20)
+        floor = on[0].z + 0.004 if on[0] is not None else zn - 0.02
+        up = nape * (_h(i // 2, P.seed + 9.3) - 0.35 if i % 2 == 0 else 0.45 + 0.75 * _h(i // 2, P.seed + 6.1))
+        return end + (max(end, floor + up) - end) * over
+
     for k in range(rows + 1):
         t = k / rows
         ring = []
@@ -112,13 +147,15 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             end = sk.eye + _curve(ends, deg - skew)
             end += -rag * j * 1.3 if tip else rag * 0.8
             end = max(end, sk.eye + 0.030) if min(deg, 360.0 - deg) < 46.0 else end        # never into the eyes
+            end = uneven(i, deg, end)
             z = crown - (crown - end) * t ** 1.35
             if k == 0 and bald <= 0.0:
-                r, z = 0.002, head_top + vol
+                r, z = 0.0003, head_top + vol
             else:
                 r = sk.radius(deg, z)
                 if z < zn + 0.02:
-                    r = max(r, sk.radius(deg, zn + 0.045) * 0.92)
+                    neck = sk.radius(deg, zn + 0.045)
+                    r = min(max(r, neck * 0.92), neck + 0.012 + 0.012 * _sm(140.0, 180.0, abs(((deg + 180.0) % 360.0) - 180.0)))      # it hangs beside the neck: laid out along the shoulder it would stand off like a spike once the head bows
                 r = max(r, 0.030)
                 lift = vol * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 1.1))) + (0.017 * (0.4 + j) if tip else -0.003) * _sm(0.05, 0.6, t)
                 if k == rows:
@@ -126,12 +163,25 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 if bald > 0.0 and k == 0:
                     lift = 0.001
                 side = abs(math.sin(math.radians(deg)))
+                beside = 0.0 if not it.get("cheek", False) else 1.0 - _sm(66.0, 84.0, abs(((deg + 180.0) % 360.0) - 180.0))        # the lock in front of the ear lies on the cheek: no light between
                 if side > 0.75 and z < sk.eye + 0.045:                     # the hair goes over the ear, not round it
-                    r += 0.011
+                    r += 0.014 * (1.0 - beside)
+                if z < sk.eye + 0.045:
+                    lift *= 1.0 - 0.75 * beside
                 r += lift
+                if tuck > 0.0 and z < sk.nose:
+                    close = tuck * _sm(105.0, 150.0, abs(((deg + 180.0) % 360.0) - 180.0)) * _sm(0.45, 1.0, t)
+                    r += (min(r, sk.radius(deg, max(z, zn + 0.030)) + 0.003) - r) * close
             sway = (4.0 * (j - 0.5) + (360.0 / n) * 0.35 * (_h(i // 2, P.seed + 3.1) - 0.5)) * t
-            ring.append(sk.at(deg + sway, z, r))
+            p = sk.at(deg + sway, z, r)
+            if z < zn + 0.02:                                              # and ends where the shoulder begins
+                on = sk.tree.ray_cast(Vector((p.x, p.y, zn + 0.045)), Vector((0.0, 0.0, -1.0)), 0.20)
+                if on[0] is not None:
+                    p.z = max(p.z, on[0].z + 0.004)
+            ring.append(p)
         rings.append(ring)
+    if it.get("cover", False):                                             # no bare scalp between two clumps on the back of the head
+        ff.cover(sk.tree, rings, 0.003, lambda k, i: 1 <= k < rows - 1 and 110.0 < 360.0 * (i + 1.0) / n < 250.0)
     P.kit.loft([list(reversed(r)) for r in rings], 1, col, lambda k, i: 0.15 + 0.25 * (k / rows), "panel", weights=None, wrap=True, flip=True)
     for q in it.get("locks", []):                                          # single greasy strands: [angle, start above the eyes, length, thickness]
         deg, z0, ln, th = (float(c) for c in q)
@@ -142,6 +192,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             r = max(sk.radius(deg, z), sk.radius(deg, max(z, sk.nose - 0.02)) * 0.95) + 0.010 + 0.006 * math.sin(3.0 * u + deg)
             pts.append(sk.at(deg + 5.0 * math.sin(2.4 * u + deg), z, r))
         P.tube(pts, [th * 0.7, th, th * 0.75, th * 0.2], col, 0.3, 3, seg=1, close=False)
+    _follow_head(P, before, zn, tuck)
 
 
 def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
@@ -155,6 +206,7 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     chin = mouth - 0.040 - float(jaw[2])
     full = float(it.get("volume_m", 0.012))
     fork = float(it.get("fork_m", 0.0))
+    before = set(P.kit.bm.verts)
     rings = []
     for k in range(5):
         ring = []
@@ -184,11 +236,13 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
         q.x *= 0.85
         back.append(q)
     P.kit.loft([rings[4], back], 1, col, 0.45, "panel", weights=None, wrap=False)
+    _follow_head(P, before, zn)
 
 
 def coif(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     """A close linen cap that covers the ears, with its two strings tied under the chin (or left hanging: tied = false)."""
     sk = Skull(P, zn, head_top)
+    before = set(P.kit.bm.verts)
     brow = float(it.get("brow_m", 0.050))
     n = 15
     zs = [head_top + 0.018, head_top + 0.007, head_top - 0.030, sk.eye + brow + 0.004, sk.eye + 0.012, sk.nose - 0.004, sk.nose - 0.034]
@@ -200,7 +254,7 @@ def coif(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             deg = gap[k] + (360.0 - 2.0 * gap[k]) * i / (n - 1)
             back = _sm(90.0, 180.0, 180.0 - abs(180.0 - deg))
             zz = z - (0.018 * back if k >= 4 else 0.0) + (0.003 * math.sin(5.0 * (i % (n - 1)) + P.seed) if k >= 3 else 0.0)
-            r = 0.002 if k == 0 else max(sk.radius(deg, zz), 0.03) + (0.015 if i not in (0, n - 1) or k < 3 else 0.004) + 0.0022 * math.sin(2.9 * (i % (n - 1)) + P.seed + k)
+            r = 0.0003 if k == 0 else max(sk.radius(deg, zz), 0.03) + (0.017 if i not in (0, n - 1) or k < 3 else 0.004) + 0.0022 * math.sin(2.9 * (i % (n - 1)) + P.seed + k)
             if abs(180.0 - deg) > 60.0 and k >= 4:
                 r += 0.006
             if abs(math.sin(math.radians(deg))) > 0.75 and k >= 4:         # over the ear
@@ -231,6 +285,7 @@ def coif(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
         for s in (-1.0, 1.0):
             a = sk.at(84.0 * s, zs[6] + 0.004, sk.radius(84.0, zs[6]) + 0.012)
             P.tube([a, a + Vector((0.004 * s, -0.012, -0.045)), a + Vector((-0.004 * s, -0.020, -0.105))], [0.0045, 0.0055, 0.0030], col, 0.5, 3, seg=1, close=False)
+    _follow_head(P, before, zn)
 
 
 def caped_hood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
@@ -257,7 +312,7 @@ def caped_hood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             behind = _sm(110.0, 180.0, 180.0 - abs(180.0 - deg))
             edge = i in (0, n - 1)
             if k == 0:
-                p = Vector((0.0, sk.cy + 0.030 + 0.9 * peak, z + 0.6 * peak)) + sk.direction(deg) * 0.002
+                p = Vector((0.0, sk.cy + 0.030 + 0.9 * peak, z + 0.6 * peak)) + sk.direction(deg) * 0.0003
             else:
                 r = max(sk.radius(deg, max(z, zn + 0.03)), 0.045 if k == 1 else 0.060)
                 r += loose * (1.0 + 0.5 * behind) + 0.004 * math.sin(3.3 * (i % (n - 1)) + P.seed + 0.8 * k)
@@ -283,7 +338,8 @@ def caped_hood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             x, y = wide * math.sin(a), sk.cy * 0.4 - deep * math.cos(a)
             on = tree.ray_cast(Vector((x, y, zn + 0.05)), Vector((0.0, 0.0, -1.0)), 0.60)
             if on[0] is not None and on[0].z > zz - 0.05:                  # the wool lies on the shoulder
-                zz = max(zz * (1.0 - 0.7 * side) + on[0].z * 0.7 * side, on[0].z)
+                lie = zz * (1.0 - 0.7 * side) + on[0].z * 0.7 * side
+                zz = max(lie, on[0].z) if side > 0.55 else lie         # a thick coat reaches out behind: there the cape hangs down over it
             d = Vector((math.sin(a) * 0.5, -math.cos(a), 0.0)).normalized()
             hit = tree.ray_cast(Vector((x, y, zz)) + d * 0.35, -d, 0.35)
             p = hit[0] if hit[0] is not None else Vector((x, y, zz))       # chest and back: come out of them
@@ -298,18 +354,23 @@ def caped_hood(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
         ring.append(ring[0].copy())
         rings.append(ring)
     last = len(rings) - 1
+    if not down:                                                           # no skin between the hood and its cape
+        ff.cover(P.dm["face"]["tree"], rings, 0.005, lambda k, i: last - 5 < k < last - 1 and 3 <= i < n - 4)
     kit.loft([list(reversed(r)) for r in rings], 1, col, lambda k, i: 0.55 if k == last or (not down and 3 <= k <= 6 and i in (0, n - 1)) else 0.18,
              "panel", weights=None, wrap=False, flip=True)
-    kit.loft([[p + Vector((0.0, 0.0, -0.003)) for p in r] for r in rings[-3:]], 1, tuple(c * 0.55 for c in col[:3]) + (1.0,), 0.5, "panel", weights=None, wrap=False)
+    kit.loft([[p + Vector((0.0, 0.0, -0.003)) for p in r] for r in rings[-3:]], 1, tuple(c * 0.55 for c in col[:3]) + (1.0,), 0.5, "panel", weights=None, wrap=False, flip=True)   # the underside looks inwards
     if not down:                                                           # the turned-in rim: the opening has a thickness and a dark inside
         for s in (0, n - 1):
-            col_out = [rings[k][s] for k in range(3, 8)]
+            col_out = [rings[k][s] for k in range(2, 8)]                   # from the brow's middle, so that no sky shows between rim and forehead
             col_in = []
-            for k in range(3, 8):
+            for k in range(2, 8):
                 p = rings[k][s]
                 q = Vector((p.x * 0.88, p.y + 0.085, p.z))
                 col_in.append(q)
             kit.loft([[a, b] for a, b in zip(col_out, col_in)], 1, tuple(c * 0.80 for c in col[:3]) + (1.0,), 0.2, "panel", weights=None, wrap=False, double=True)
+        if it.get("throat", False):                                        # the inside of the hood behind the throat: no sky under the chin
+            for a, b in ((1, 8), (n - 8, n - 1)):
+                kit.loft([r[a:b] for r in rings[4:8]], 1, tuple(c * 0.55 for c in col[:3]) + (1.0,), 0.2, "panel", weights=None, wrap=False, flip=True)
     else:                                                                  # the empty hood lies in a roll on the nape
         pts, rad = [], []
         for m in range(7):

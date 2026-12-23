@@ -114,8 +114,8 @@
         {
           "at": [
             0.0,
-            0.0,
-            1.88
+            0.01,
+            1.835
           ],
           "dir": [
             0.0,
@@ -184,7 +184,12 @@
           ],
           "count": 10,
           "len": 0.28,
-          "spread": 0.9
+          "spread": 0.9,
+          "bones": {
+            "pelvis": 0.2,
+            "thigh_l": 0.4,
+            "thigh_r": 0.4
+          }
         },
         {
           "at": [
@@ -199,7 +204,10 @@
           ],
           "count": 6,
           "len": 0.2,
-          "spread": 1.0
+          "spread": 1.0,
+          "bones": {
+            "calf_l": 1.0
+          }
         },
         {
           "at": [
@@ -214,7 +222,10 @@
           ],
           "count": 6,
           "len": 0.2,
-          "spread": 1.0
+          "spread": 1.0,
+          "bones": {
+            "calf_r": 1.0
+          }
         },
         {
           "at": [
@@ -234,11 +245,24 @@
       ]
     }
   ],
+  "lined": [
+    "sack"
+  ],
   "paint": {
     "dirt": {
       "colour": "#3A2C1A",
       "amount": 0.35,
       "up_to_z": 0.8
+    },
+    "grey": true,
+    "lid": "#808080",
+    "stalks": 0.015,
+    "repaint": {
+      "straw": "#C4C4C4",
+      "skin": "#A8A8A8",
+      "cuff": "#A8A8A8",
+      "hose": "#A8A8A8",
+      "hair": "#A8A8A8"
     }
   },
   "tri_budget": 3950,

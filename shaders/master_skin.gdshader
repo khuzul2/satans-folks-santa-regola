@@ -14,8 +14,10 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 
 instance uniform int severed_mask = 0;
 instance uniform int keep_only = 0;
@@ -46,11 +48,31 @@ uniform float sss_strength : hint_range(0.0, 1.0) = 0.22;   // warm light wrappe
 uniform float sss_wrap : hint_range(0.05, 1.0) = 0.45;
 uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
 uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
+// rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
+uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
+uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
+uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
+uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
+uniform float wet_film_break : hint_range(0.0, 1.0) = 0.35;      // share of the film lost in the dry patches close up, so highlights break up
+uniform float wet_film_near = 2.0;   // metres: up to here the two above apply in full
+uniform float wet_film_far = 5.0;    // metres: from here the film is whole under every light, to keep wet figures readable
+uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.65;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
+// By day the black-and-white grade left faces darker than the ground behind them: bare skin (head and hands, by the hue of
+// the painted albedo; not the forearms, whose segments are mostly sleeve) is lifted while the day lasts. And by day a lamp
+// casts a paler light on a whole figure (never the player's own arms): in colour on some parts only it left grey faces on
+// orange cloth and bands across sleeves, and in colour everywhere orange patches that read as blood. Nothing changes at
+// night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
+uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
+uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
+
+// metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
+const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
+const float FILM_PATCHES_PER_M = 14.0;
 
 varying float v_wear;
 varying float v_cap;
@@ -58,6 +80,11 @@ varying vec3 v_tint;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying vec3 v_world_n;
+varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
+varying float v_film;       // how much rain film lies on this fragment
+varying float v_film_lamp;  // the lamps' share of it
+varying float v_skin_day;  // 0-1: bare skin by day
+varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -87,14 +114,26 @@ void vertex() {
 	v_obj_n = NORMAL;
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	if (vm_params.x > 0.0) {
-		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
-	} else {
-		POSITION = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
 }
 
 float luma3(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// 0-1: does this painted (linear) albedo look like skin: warm, hue 12-38 degrees, saturation 0.2-0.6 as displayed.
+float skin_like(vec3 linear_color) {
+	vec3 c = pow(max(linear_color, vec3(0.0)), vec3(1.0 / 2.2));
+	float hi = max(c.r, max(c.g, c.b));
+	float span = hi - min(c.r, min(c.g, c.b));
+	if (hi <= 0.0 || c.r < c.g || c.g < c.b) {
+		return 0.0;
+	}
+	float hue = 60.0 * (c.g - c.b) / max(span, 0.0001);
+	float sat = span / hi;
+	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue))
+			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat));
 }
 
 void fragment() {
@@ -105,7 +144,8 @@ void fragment() {
 	vec3 dPy = dFdy(P);
 	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
 
-	vec3 albedo = texture(albedo_tex, UV).rgb * tint.rgb;
+	vec3 painted = texture(albedo_tex, UV).rgb;
+	vec3 albedo = painted * tint.rgb;
 	if (use_vertex_tint) {
 		albedo *= v_tint;
 	}
@@ -113,7 +153,7 @@ void fragment() {
 	albedo = mix(vec3(l), albedo, saturation) * value_gain;
 	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
 	float ao_v = texture(ao_tex, UV).r;
-	float spec_k = 1.0;
+	float spec = specular;
 	float metal = metallic;
 
 	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
@@ -121,6 +161,14 @@ void fragment() {
 	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
 	rough = mix(rough, 0.95, wear);
 	metal *= 1.0 - wear;
+
+	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
+	int part = int(UV2.x * 16.0);
+	float bare = float(part == 1 || part == 5 || part == 8) * float(vm_params.x <= 0.0 && v_cap < 0.5);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	v_skin_day = bare * day_k * skin_like(painted);
+	albedo *= mix(1.0, skin_day_gain, v_skin_day);
+	v_day_figure = day_k * float(vm_params.x <= 0.0);
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {
@@ -133,19 +181,31 @@ void fragment() {
 	}
 
 	// blood: raw cuts are always bloody; skin and cloth hold it at the wound splats and the runs below them
+	float blood_cov = 0.0;
 	if (v_cap > 0.5) {
-		blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, spec_k);
+		float cap_spec_k = 1.0;
+		blood_cov = blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
+		spec *= cap_spec_k;
 	} else if (blood_amount > 0.003) {
 		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
 		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
-		blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec_k);
+		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec);
 	}
 
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	albedo *= mix(1.0, 0.62, wet);
-	rough *= 1.0 - 0.3 * wet;
+	albedo *= mix(1.0, wet_albedo, wet);
+	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
+	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
+	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
+	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
+	if (film * near > 0.0) {
+		// from the UV, not from P: VERTEX arrives skinned, so patches taken from it would slide over a moving figure
+		vec2 at = UV * FILM_M_PER_UV[clamp(int(UV2.x * 16.0), 0, 12)] * FILM_PATCHES_PER_M;
+		film *= 1.0 - near * wet_film_break * (1.0 - smoothstep(0.25, 0.75, nz_fbm2(at + 7.1)));
+	}
+	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 
 	// crevice ink: AO map, up close only (woodcut)
 	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
@@ -156,7 +216,10 @@ void fragment() {
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	SPECULAR = specular * spec_k;
+	SPECULAR = spec;
+	v_specular = spec;
+	v_film = film;
+	v_film_lamp = mix(1.0, wet_film_lamp, near);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
@@ -167,10 +230,19 @@ void fragment() {
 }
 
 void light() {
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
+	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR (1.0 for sun, moon and lamps at their default
+	// light_specular). Passed alone it gave every surface f0 0.08 under every light, whatever its material said.
+	// the rain film shines under direct lights only (in SPECULAR it would mirror the day sky and turn figures grey)
+	float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);
+	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
+	vec3 light_color = LIGHT_COLOR;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
+	}
+	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);
 	float wrap = max((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0) - max(ndl, 0.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
+	DIFFUSE_LIGHT += light_color * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
 }

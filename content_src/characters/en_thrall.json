@@ -1,6 +1,6 @@
 {
   "id": "en_thrall",
-  "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a red cord whose ends trail.",
+  "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a grey cord whose ends hang down.",
   "body": "male",
   "seed": 91,
   "target_triangles": 2150,
@@ -19,7 +19,7 @@
     "buckle": "#3C3C37",
     "pouch": "#2E2217",
     "cap": "#33291F",
-    "cord": "#7A2418"
+    "cord": "#6E6A62"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -77,7 +77,8 @@
           "p0": 0.62,
           "p1": 0.7,
           "steps": 2,
-          "grow": 0.012
+          "grow": 0.009,
+          "jag": 0.03
         },
         {
           "axis": "x",
@@ -85,44 +86,47 @@
           "p0": 0.62,
           "p1": 0.7,
           "steps": 2,
-          "grow": 0.012
+          "grow": 0.009,
+          "jag": 0.03
         }
       ]
     },
     {
-      "type": "tufts",
+      "type": "roots",
       "key": "cord",
-      "width_m": 0.008,
-      "anchors": [
+      "r_m": 0.0065,
+      "taper": 0.1,
+      "steps": 4,
+      "list": [
         {
           "at": [
-            0.7,
-            0.0,
-            1.4
+            0.69,
+            -0.01,
+            1.46
           ],
           "dir": [
-            0.2,
-            0.0,
-            -1.0
+            1.0,
+            -0.15,
+            0.0
           ],
-          "count": 2,
-          "len": 0.45,
-          "spread": 0.12
+          "count": 1,
+          "len": 0.12,
+          "spread_m": 0.0
         },
         {
           "at": [
-            -0.7,
-            0.0,
-            1.4
+            -0.69,
+            -0.01,
+            1.46
           ],
           "dir": [
-            -0.2,
-            0.0,
-            -1.0
+            -1.0,
+            -0.15,
+            0.0
           ],
-          "count": 2,
-          "len": 0.45,
-          "spread": 0.12
+          "count": 1,
+          "len": 0.12,
+          "spread_m": 0.0
         }
       ]
     },
@@ -177,9 +181,13 @@
     "pupil": 0.3
   },
   "dress": {
+    "lined": [
+      "hair"
+    ],
     "texture": {
       "coarse": 1.0,
-      "grime": 0.9
+      "grime": 0.9,
+      "speck": 6
     },
     "tunic": {
       "skirt_cols": 28,
@@ -191,10 +199,12 @@
         "key": "hair",
         "bald_m": 0.055,
         "side_m": -0.13,
-        "back_m": -0.17,
+        "back_m": -0.125,
         "temple_m": 0.01,
         "volume_m": 0.007,
         "rag_m": 0.04,
+        "tuck": 1.0,
+        "nape_m": 0.026,
         "clumps": 9,
         "rows": 4
       }

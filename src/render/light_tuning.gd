@@ -32,6 +32,8 @@ extends Resource
 @export var fog_match_hour_in: float = 3.0            # the far fog takes the sky's own colour in this window (dawn): ridges never form a lid
 @export var fog_match_hour_out: float = 9.5
 @export var fog_match_ramp_h: float = 2.0
+@export var fog_pale_ramp_h: float = 1.0             # the pale morning far fog comes in over this, from fog_match_hour_in
+@export var fog_pale_tail_h: float = 1.0             # and fades out over this after fog_match_hour_out
 @export var fog_match_elevation: float = 0.7          # 0 = sky horizon colour, 1 = sky top colour: the sky seen just above the backdrop ridges
 @export var fog_match_gain: float = 0.77              # < 1: the ridges sit a little darker than the sky behind them
 @export var fog_match_sky_affect: float = 0.85       # inside the window the sky also takes the fog, so the ridges melt into it
@@ -49,7 +51,8 @@ extends Resource
 @export var ssao_intensity: float = 2.0
 @export var ssil_radius: float = 4.0
 @export var ssil_intensity: float = 1.0
-@export var lamp_max_shadows: int = 6
+@export var lamp_max_shadows: int = 4
+@export var lamp_shadow_min_energy: float = 0.2      # a faint point (MOOD-3) or a lamp that is off takes no shadow slot
 @export var lamp_shadow_dual: bool = true            # omni lamp shadows use two paraboloid passes, not a six-face cube (draw calls at night)
 @export var lamp_fade_s: float = 0.5
 @export var lamp_rescan_s: float = 0.25
@@ -68,3 +71,18 @@ extends Resource
 @export var hearth_ember_life_s: float = 1.7
 @export var mirror_albedo: Color = Color(0.13, 0.135, 0.13, 1.0)   # tarnished: it must not shine white
 @export var mirror_roughness: float = 0.55
+
+# MOOD-2: a low pale glow behind the mist at night. The depth fog begins well out, so near ground and figures stay dark, and
+# thickens into a cold grey that far trees and figures stand against. The ambient light is not touched.
+@export var night_glow_in_from: float = 19.0         # the glow comes in between these hours ...
+@export var night_glow_in_to: float = 20.5
+@export var night_glow_out_from: float = 4.0         # ... and is gone before the dawn fog has its own colour
+@export var night_glow_out_to: float = 5.2
+@export var night_glow_color: Color = Color(0.139, 0.139, 0.143)     # the far fog
+@export var night_glow_full_share: float = 0.4    # a weather share from here up takes its full fog colour; below, it fades out
+@export var night_glow_sky: Color = Color(0.161, 0.161, 0.167)     # the sky at the horizon: never darker than the far fog before it
+@export var night_fog_begin_m: float = 15.0          # clear weather; the weather's visibility factor scales both
+@export var night_fog_end_m: float = 72.0
+@export var night_fog_curve: float = 1.0
+@export var night_fog_max: float = 0.92
+@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4])    # clear, fog, rain, storm

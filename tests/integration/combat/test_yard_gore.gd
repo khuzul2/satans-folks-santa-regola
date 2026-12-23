@@ -38,6 +38,9 @@ func after_each() -> void:
 		DismemberGuard.clear()
 		_root.queue_free()
 		_root = null
+	# a test here cedes to Ire: the surge lives in the Soul autoload and would greet the next test's red edge
+	Game.new_game(1)
+	Soul.update_effects()
 
 
 func _step(n: int, cmd: PlayerCommand = null) -> void:
