@@ -152,7 +152,8 @@ uniform vec2 plaza_center = vec2(0.0, 0.0);                      // world xz of 
 uniform float plaza_well_radius = 4.5;                           // metres of trampled wet mud around the well
 // MOOD-6: the square has gone to mud. Cobbles surface only in patches, carts have cut it up, and water stands in the
 // hollows and ruts of the square and the lanes even on a dry day. A cobbled yard is left before the inn.
-uniform float mud_cover : hint_range(0.0, 1.0) = 0.96;           // share of the cobbles under mud between the patches that show
+uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the cobbles under mud between the patches that show (below 1 every
+                                                                  // muddy pixel pays for the stone layer too)
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
 uniform float cobble_patch_scale = 0.32;                          // patches per metre
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
@@ -332,6 +333,11 @@ float seg_dist(vec2 p, vec4 s) {
 	return distance(p, s.xy + d * clamp(dot(p - s.xy, d) / max(dot(d, d), 0.0001), 0.0, 1.0));
 }
 
+// A churned pool mirrors more than sky: dark roofs, banks and trees take most of it, so it never lies as a pale flat patch.
+float pool_sky(vec2 xz, float shade, float gain) {
+	return gain * mix(shade, 1.15, smoothstep(0.3, 0.68, nz_value(xz * 0.9 + 27.0)));
+}
+
 float luma(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
@@ -369,6 +375,7 @@ void fragment() {
 	float mire = 0.0;             // MOOD-6: 0..1 how much this ground is churned mud (the square, the lanes)
 	float mire_rut = 0.0;
 	float mire_h = 0.0;           // its clods and ruts as apparent height, for the normal
+	float mire_clod = 0.0;
 	float earth_mud = 0.0;        // MOOD-6: the mud layer's share: bare earth by the lanes is dark too
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
@@ -408,25 +415,30 @@ void fragment() {
 				sw.r += plaza_mud;
 				sw.a -= plaza_mud;
 			}
-			float yard = 1.0 - smoothstep(inn_yard.z, inn_yard.w, distance(xz, inn_yard.xy) + (nz_fbm2(xz * 0.7) - 0.5) * 3.0);
+			float yard = distance(xz, inn_yard.xy);
+			yard = yard < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, yard + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;
 			if (yard > 0.0) {
 				sw = mix(sw, vec4(0.0, 0.0, 0.0, 1.0), yard);
 				road_k *= 1.0 - yard;
 				rut *= 1.0 - yard;
 				plaza_mud *= 1.0 - yard;
 			}
-			if (plaza_mud > 0.05) {
-				vec2 p = xz + (vec2(nz_value(xz * 0.17), nz_value(xz * 0.17 + 7.0)) - 0.5) * 1.8;   // no cart drives a ruled line
+			if (plaza_mud > 0.05 && dist < 32.0) {
+				vec2 p = xz + (nz_value(xz * 0.17) - 0.5) * vec2(1.8, -1.8);   // no cart drives a ruled line
 				float d = min(min(seg_dist(p, cart_track_0), seg_dist(p, cart_track_1)),
 						min(seg_dist(p, cart_track_2), min(seg_dist(p, cart_track_3), seg_dist(p, cart_track_4))));
 				float groove = exp(-pow((d - cart_gauge) / cart_rut_width, 2.0));
 				// worn unevenly: a track fades out and comes back
 				cart_rut = min(groove * smoothstep(0.1, 0.6, plaza_mud) * smoothstep(0.2, 0.7, nz_value(xz * 0.45 + 31.0)), 1.0)
-						* mix(cart_rut_night, 1.0, max(day_k, g_wetness));
+						* mix(cart_rut_night, 1.0, max(day_k, g_wetness)) * (1.0 - smoothstep(22.0, 32.0, dist));
 			}
 			mire = max(plaza_mud, road_k);
 			mire_rut = min(max(rut, cart_rut), 1.0);
-			mire_h = mire * (nz_value(xz * 2.3) * 0.7 + nz_value(xz * 6.1) * 0.3 - mire_rut) * mire_relief;
+			if (mire > 0.0) {
+				mire_clod = nz_value(xz * 2.3);
+				float grit = dist < 14.0 ? nz_value(xz * 6.1) * (1.0 - smoothstep(9.0, 14.0, dist)) : 0.0;
+				mire_h = mire * (mire_clod * 0.7 + grit * 0.3 - mire_rut) * mire_relief;
+			}
 		}
 		road_w = use_ctl ? road_k : 0.0;
 		vec4 ts = 1.0 / splat_tile;
@@ -439,9 +451,11 @@ void fragment() {
 		vec4 h = vec4(-1.0);
 		float a0 = 1.0, a1 = 1.0, a2 = 1.0, a3 = 1.0;
 		if (sw.r > 0.004) {
-			c0 = flat_a(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x, stk);
-			if (stk < 1.0) {
-				c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k * (1.0 - stk));
+			// the square's mud takes one tap: its darkness and pools hide the repeat of the tile
+			float mstk = stk * (1.0 - smoothstep(0.3, 0.7, plaza_mud));
+			c0 = flat_a(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x, mstk);
+			if (mstk < 1.0 && plaza_mud < 0.7) {
+				c0.rgb = mix(c0.rgb, flat_y_far(tex_mud_albedo, v_world_pos, dPx, dPy, ts.x), far_k * (1.0 - stk) * (1.0 - smoothstep(0.3, 0.7, plaza_mud)));
 			}
 			c0.rgb *= layer_gain.x;
 			a0 = flat_y(tex_mud_ao, v_world_pos, dPx, dPy, ts.x).r;
@@ -525,18 +539,20 @@ void fragment() {
 			float damp = smoothstep(0.52, 0.74, nz_value(gp * 0.31 + 17.0)) * earth;
 			float patch_a = smoothstep(0.55, 0.78, nz_value(gp * 0.9 + 41.0));
 			float patch_b = smoothstep(0.58, 0.8, nz_value(gp * 0.55 + 63.0));
-			float speck = nz_value(gp * 11.0);
+			float speck = bw.a > 0.01 || bw.g + bw.r > 0.01 ? nz_value(gp * 11.0) : 0.0;
 			vec3 litter = vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0));
-			vec3 gravel = scree_color * (0.34 + 0.4 * nz_value(gp * 4.3 + 9.0));   // soft, dark and not pale: a pale 9 cm speck read as frost or asphalt (PM1-R2-G)
-			vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
 			vec3 mossc = vec3(0.040, 0.058, 0.024) * (0.7 + 0.8 * speck);
 			float on_road = use_ctl ? road_k : 0.0;
 			float gg = ground_grunge;
 			albedo *= 1.0 - 0.38 * damp * gg;
 			albedo = mix(albedo, litter, patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg);
-			albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg);
-			albedo = mix(albedo, churn, patch_b * on_road * 0.75 * gg);
-			albedo = mix(albedo, mud_color * (0.7 + 0.5 * nz_value(gp * 1.7 + 29.0)), on_road * smoothstep(0.45, 0.7, nz_value(gp * 0.45 + 51.0)) * 0.45 * gg);   // trodden slurry
+			if (on_road > 0.0) {   // MOOD-6: the track's noise only on the track (the squares and fields pay for their own)
+				vec3 gravel = scree_color * (0.34 + 0.4 * nz_value(gp * 4.3 + 9.0));   // soft, dark and not pale: a pale 9 cm speck read as frost or asphalt (PM1-R2-G)
+				vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
+				albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg);
+				albedo = mix(albedo, churn, patch_b * on_road * 0.75 * gg);
+				albedo = mix(albedo, mud_color * (0.7 + 0.5 * nz_value(gp * 1.7 + 29.0)), on_road * smoothstep(0.45, 0.7, nz_value(gp * 0.45 + 51.0)) * 0.45 * gg);   // trodden slurry
+			}
 			if (bw.a > 0.01) {
 				float joints = 1.0 - smoothstep(0.35, 0.8, a3);
 				float cg = gg * cobble_grime;
@@ -550,7 +566,7 @@ void fragment() {
 				albedo *= mix(1.0, stone, bw.a * gg);
 				// mud and dark grime packed into the joints, wider in the damp
 				float joint_w = 1.0 - smoothstep(0.5, 0.9, a3);
-				albedo = mix(albedo, churn * 0.8, clamp(joints * 0.7 + joint_w * 0.7, 0.0, 0.95) * bw.a * cg);
+				albedo = mix(albedo, mud_color * (0.64 + 0.48 * nz_value(gp * 4.0)), clamp(joints * 0.7 + joint_w * 0.7, 0.0, 0.95) * bw.a * cg);
 				// worn walking lines: bare, smoother, a little paler stone along the two main axes and the ring round the well
 				float lane = exp(-pow(pc.x / 2.6, 2.0)) + exp(-pow(pc.y / 2.6, 2.0));
 				float ring = exp(-pow((length(pc) - plaza_well_radius) / 1.6, 2.0));
@@ -583,7 +599,7 @@ void fragment() {
 		vec3 nsum = Ng;
 		if (bw.r > 0.02) {
 			rough += bw.r * flat_y(tex_mud_roughness, v_world_pos, dPx, dPy, ts.x).r;
-			nsum += bw.r * (flat_y_normal_s(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale, nk) - Ng);
+			nsum += bw.r * (flat_y_normal_s(tex_mud_normal, v_world_pos, dPx, dPy, ts.x, Ng, normal_scale, nk * (1.0 - smoothstep(0.3, 0.7, plaza_mud))) - Ng);
 		} else {
 			rough += bw.r * 0.9;
 		}
@@ -786,7 +802,7 @@ void fragment() {
 	float per_metre = wet_px / max(length(fwidth(v_world_pos.xz)), 0.0001); // how fast the noise climbs from the edge inward
 	vec3 sky_puddle = vec3(0.0);
 	// only where water stands: the ripple and line noise costs nothing on walls, roofs and dry ground
-	if ((wet_n > thr && up * puddle_amount * wet_gate > 0.0) || pool > 0.0) {
+	if (wet_n > thr && up * puddle_amount * wet_gate > 0.0) {
 		// two layers of noise drifting against each other break the mirrored sky; flat at a distance, where it would shimmer
 		vec2 rp = v_world_pos.xz * puddle_ripple_scale;
 		vec2 rd = puddle_ripple_drift * TIME;
@@ -805,13 +821,15 @@ void fragment() {
 			line *= smoothstep(thr + edge * 0.5, thr + edge * 1.5, puddle_noise(v_world_pos.xz + step_in));
 		}
 		line *= up * puddle_amount * wet_gate;
-		// a churned pool mirrors more than sky: dark roofs, banks and trees take most of it, so it never lies as a pale flat patch
-		float open_sky = mix(1.0, mix(mire_pool_shade, 1.15, smoothstep(0.36, 0.6, nz_fbm2(v_world_pos.xz * 0.9 + 27.0))), mire);
-		sky_puddle = sky_col * (puddle * mirror_k * ripple_k * open_sky * mix(1.0, mire_pool_sky, mire) + line * puddle_line);
+		sky_puddle = sky_col * (puddle * mirror_k * ripple_k * mix(1.0, pool_sky(v_world_pos.xz, mire_pool_shade, mire_pool_sky), mire)
+				+ line * puddle_line);
+	} else if (pool > 0.0) {
+		// a standing pool away from the rain: still water, no rings, no bright edge
+		sky_puddle = sky_col * pool * mirror_k * mix(1.0, pool_sky(v_world_pos.xz, mire_pool_shade, mire_pool_sky), mire);
 	}
 	// MOOD-6: wet mud is near black, so its form comes from a soft sheen of the same sky on the clods that face it
 	if (mire > 0.01) {
-		float clod = smoothstep(0.3, 0.75, nz_value(v_world_pos.xz * 1.9 + 8.0));
+		float clod = smoothstep(0.3, 0.75, mire_clod);
 		sky_puddle += sky_col * (mire_sheen * mire * (1.0 + mire_rain_sheen * g_wetness) * (1.0 - puddle) * graze * clod);
 	}
 	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
