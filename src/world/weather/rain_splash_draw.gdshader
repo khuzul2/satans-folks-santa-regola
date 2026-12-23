@@ -15,7 +15,9 @@ uniform float ring_saturation : hint_range(0.0, 1.0) = 0.3; // share of the air 
 varying flat float v_water;
 
 void vertex() {
-	v_water = water_at(MODEL_MATRIX[3].xz, g_wetness);
+	vec2 xz = MODEL_MATRIX[3].xz;
+	float thr = puddle_level(g_wetness);
+	v_water = water_at(xz, g_wetness, smoothstep(thr + 0.01, thr + 0.04, puddle_noise(xz)));
 }
 
 void fragment() {

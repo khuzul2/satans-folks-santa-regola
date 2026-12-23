@@ -130,8 +130,8 @@ float mud_water(vec2 xz, float hollow, float level, float shore, float road_shar
 }
 
 // The water at a world point from the textures alone, for the rain rings: the mud's pools on churned ground, the rain
-// puddles elsewhere. 0..1; the ground shader draws water in the same places.
-float water_at(vec2 xz, float wetness) {
+// puddles elsewhere (`rain`, which the caller reads from puddle_noise). 0..1; the ground draws water in the same places.
+float water_at(vec2 xz, float wetness, float rain) {
 	vec4 sw = textureLod(splat_map, mud_suv(xz), 0.0);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
 	vec3 road = mud_road(xz, textureLod(ground_ctl, (xz - splat_origin) / splat_size, 0.0));
@@ -140,11 +140,9 @@ float water_at(vec2 xz, float wetness) {
 	float plaza = mud_plaza(cobble, xz) * (1.0 - yard);
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
-	float thr = puddle_level(wetness);
-	float rain = smoothstep(thr + 0.01, thr + 0.04, puddle_noise(xz)) * (1.0 - muddy);
 	float level = mud_level(wetness);
 	float hollow = mud_hollow(xz, nz_value(xz * 2.3), 0.0);
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
 	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
-	return max(rain, pool) * puddle_amount;
+	return max(rain * (1.0 - muddy), pool) * puddle_amount;
 }
