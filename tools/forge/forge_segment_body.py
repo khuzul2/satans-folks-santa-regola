@@ -513,6 +513,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     n_cols = int(tn.get("skirt_cols", 36))
     rings_n = int(tn.get("skirt_rings", 5))
     base = float(tn.get("skirt_base_m", 0.026))
+    top = float(tn.get("skirt_top_m", base))              # the waist ring alone: a skirt with room for the thighs still closes at the belt
     flare = float(tn.get("skirt_flare_m", 0.045))
     foldm = float(tn.get("skirt_fold_m", 0.018))
     rag = float(tn.get("skirt_ragged_m", 0.03))
@@ -532,7 +533,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     skirt_rings = []
     for k in range(rings_n + 1):
         t = k / rings_n
-        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
+        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base if k else top, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
     skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
@@ -540,6 +541,8 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
 
     # ---- belt
     cx, cy, ax, ay = kit.section(belt)
+    tight = float(tn.get("belt_tight_m", 0.0))             # a thin waist: the belt closer to the body
+    ax, ay = ax - tight, ay - tight
     bz0, bz1 = belt + 0.026, belt - 0.026
     nb = 18
     belt_rings = [kit.ellipse_ring(bz0, cx, cy, ax + 0.012, ay + 0.012, nb), kit.ellipse_ring(bz0 - 0.004, cx, cy, ax + 0.034, ay + 0.034, nb),

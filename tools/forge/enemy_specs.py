@@ -439,7 +439,7 @@ DRESS = {
     "en_villager_b": {**_face(1792), "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.51},
                       "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B", "cuff": "#1E1B18", "hair": "#6E6A62"},
                       "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.022, "volume_m": 0.012, "clumps": 8}, _SLEEVES]},
-    "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.50, "skirt_base_m": 0.032, "skirt_fold_m": 0.022},
+    "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.50, "skirt_base_m": 0.05, "skirt_top_m": 0.014, "skirt_fold_m": 0.018, "belt_tight_m": 0.012},
                       "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
                               {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
