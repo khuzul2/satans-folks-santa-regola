@@ -12,6 +12,7 @@ const MAX_WOUNDS: int = 6
 const MAX_POINTS: int = 8
 const RUNS: int = 3
 const RUN_TAU_S: float = 7.0                  # a run has 94% of its length after 20 s
+const STAB_RUN_TAU_S: float = 2.0
 const RUN_BASE_M: float = 0.07
 const RUN_DEPTH_M: float = 0.20               # added at depth 1
 const RUN_SHARES: PackedFloat32Array = [1.0, 0.62, 0.38]   # length of the three runs of a gash
@@ -474,7 +475,8 @@ func _push() -> void:
 		_u_down[k] = Vector4(down.x, down.y, down.z, share)
 		var longest: float = 0.0
 		if not reduced and share > 0.05:
-			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / RUN_TAU_S)) * share * w.soak_scale
+			var tau: float = STAB_RUN_TAU_S if w.kind == ExactWound.Kind.STAB else RUN_TAU_S   # a hole wells up at once
+			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / tau)) * share * w.soak_scale
 			max_len += _trickle(w) * share * w.soak_scale
 			if w.kind == ExactWound.Kind.CRUSH:
 				max_len *= CRUSH_RUN

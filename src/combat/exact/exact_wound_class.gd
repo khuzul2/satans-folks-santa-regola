@@ -37,11 +37,11 @@ static func defaults() -> Array[ExactWoundClass]:
 	var fork: Array[StringName] = [&"wpn_pitchfork"]
 	var axe: Array[StringName] = [&"wpn_handaxe"]
 	return [
-		make(&"tines", ExactWound.Kind.STAB, 0, fork, Vector2.ZERO, Vector2(0.007, 0.010), Vector2(0.8, 1.0), 1.0, true),
+		make(&"tines", ExactWound.Kind.STAB, 0, fork, Vector2.ZERO, Vector2(0.010, 0.013), Vector2(0.8, 1.0), 1.0, true),
 		make(&"chop", ExactWound.Kind.GASH, 0, axe, Vector2(0.09, 0.14), Vector2(0.012, 0.020), Vector2(0.8, 1.0), 1.2),
 		make(&"knife", ExactWound.Kind.GASH, Enums.TAG_SLASH | CombatRules.TAG_KNIFE, none, Vector2(0.06, 0.11),
 				Vector2(0.004, 0.008), Vector2(0.2, 0.6), 0.7),
 		make(&"slash", ExactWound.Kind.GASH, Enums.TAG_SLASH, none, Vector2(0.14, 0.30), Vector2(0.005, 0.016), Vector2(0.15, 1.0)),
-		make(&"pierce", ExactWound.Kind.STAB, Enums.TAG_PIERCE, none, Vector2.ZERO, Vector2(0.008, 0.012), Vector2(0.8, 1.0)),
+		make(&"pierce", ExactWound.Kind.STAB, Enums.TAG_PIERCE, none, Vector2.ZERO, Vector2(0.011, 0.015), Vector2(0.8, 1.0)),
 		make(&"crush", ExactWound.Kind.CRUSH, Enums.TAG_BLUNT, none, Vector2.ZERO, Vector2(0.038, 0.060), Vector2(0.4, 1.0), 0.35),
 	]

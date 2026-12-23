@@ -122,6 +122,11 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		float rag = nz_value(vec2(s * 70.0 + seed, side * 7.3 + seed)) - 0.5;
 		float rag2 = nz_value(vec2(s * 330.0 + seed, side * 3.1)) - 0.5;
 		float w = hw * taper * max(1.0 + rag * 0.7, 0.2);
+		if (kind == EW_STAB) {
+			// a torn hole, not a disc: short splits round it, so that it reads as damage at fighting distance
+			float ang = atan(dot(lat, tg), dot(lat, across));
+			w *= 0.85 + 0.9 * nz_value(vec2(ang * 2.4 + seed, seed * 1.3));
+		}
 		// a wound belongs to one sheet of skin: not the far side of a limb
 		float same = 1.0 - smoothstep(0.025, 0.04, abs(off));
 
@@ -141,9 +146,12 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		float grow = 0.55 + 0.45 * clamp(age / 8.0, 0.0, 1.0);
 		float blot = nz_fbm2(vec2(s * 75.0 + seed, side * r * 90.0 + seed * 3.0));
 		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * (kind == EW_CRUSH ? 0.0 : 1.0);
+		if (kind == EW_STAB) {
+			soak_w = (0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
+		}
 		float soak = (1.0 - smoothstep(soak_w * 0.35, soak_w + aa, r - w)) * same * smoothstep(-0.05, 0.02, taper - 0.05 * blot);
 		if (soak > 0.001 && kind != EW_CRUSH) {
-			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot);
+			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot) * (kind == EW_STAB ? 1.35 : 1.0);
 			col = min(col, o.albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
 			o.albedo = mix(o.albedo, col, soak * 0.93);
 			o.rough = mix(o.rough, mix(0.55, 0.9, dd), soak);
@@ -171,7 +179,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 				float lt = dot(q, normalize(cross(nm, g))) - wob;
 				float nof = abs(dot(q, nm));
 				float fr = clamp(al / max(rn.w, 0.001), 0.0, 1.0);
-				float wd = ew_run_width_m * (j == 0 ? 1.0 : 0.65) * mix(1.0, 0.4, fr)
+				float wd = ew_run_width_m * (j == 0 ? (kind == EW_STAB ? 1.7 : 1.0) : 0.65) * mix(1.0, 0.4, fr)
 						* (0.45 + 1.1 * nz_value(vec2(al * 95.0 + fj, 2.0)));
 				wd += 0.0022 * smoothstep(rn.w - 0.016, rn.w - 0.004, al);
 				wd *= smoothstep(rn.w + 0.007, rn.w - 0.003, al);
