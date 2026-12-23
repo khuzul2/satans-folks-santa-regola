@@ -209,6 +209,20 @@ func test_killing_limb_blow_severs_outside_ire() -> void:
 	if (d.severed_mask & DismemberRules.bit(DismemberRules.HAND_L)) != 0 and a.torch_light != null:
 		assert_true(limb.is_ancestor_of(a.torch_light), "the torch went with the hand")
 	assert_eq(limb.mesh_instance().mesh.get_surface_count(), 2)
+	# the piece wears the wounds on a material of its own, and its blood runs turn with it
+	assert_not_null(e.piece_wounds)
+	if e.piece_wounds != null:
+		assert_true(limb.mesh_instance().get_surface_override_material(0) == e.piece_wounds.material(), "its own skin")
+		assert_true(e.piece_wounds.material() != e.wounds.material(), "not the body's")
+		assert_eq(e.piece_wounds.count(), e.wounds.count())
+		var bone: int = e.piece_wounds.wounds()[0].bone
+		limb.freeze = true
+		var before: Vector3 = e.piece_wounds.rest_gravity(bone)
+		var on_body: Vector3 = e.wounds.rest_gravity(bone)
+		limb.global_transform.basis = Basis(Vector3.RIGHT, PI) * limb.global_transform.basis
+		var after: Vector3 = e.piece_wounds.rest_gravity(bone)
+		assert_true(before.distance_to(after) > 0.3, "turned with the piece: %s to %s" % [before, after])
+		assert_true(e.wounds.rest_gravity(bone).is_equal_approx(on_body), "the body's runs stay")
 	var body_n: int = (_body(a).mesh as ArrayMesh).surface_get_array_len(0)
 	var piece_n: int = (limb.mesh_instance().mesh as ArrayMesh).surface_get_array_len(0)
 	print("[EXACT] limb mask %x vertices body %d + piece %d of %d, gap %.3f" % [d.severed_mask, body_n, piece_n, whole, e.last_result.max_gap])

@@ -41,6 +41,7 @@ var last_result: MeshSlicer.Result = null
 var last_plane: Plane = Plane()          # skeleton space, of the last blow's gash
 var last_posed: PackedVector3Array = PackedVector3Array()   # the gash in the pose of the blow (skeleton space)
 var last_piece: Node3D = null
+var piece_wounds: ExactWounds = null     # of last_piece
 
 var _actor: Node3D
 var _cutter: Dismemberment
@@ -76,6 +77,17 @@ static func of(actor: Node3D) -> ExactBody:
 	actor.add_child(out)
 	out._prepare()
 	return out
+
+
+## What is read once per body mesh (and the two shaders), done when an actor spawns so that the first hit has no hitch.
+static func prewarm(cutter: Dismemberment) -> void:
+	if cutter == null or not cutter.is_bound() or not cutter.segment_map().is_segmented():
+		return
+	var start: int = Time.get_ticks_usec()
+	MeshSlicer.read(MeshSlicer.with_rest(cutter.body_mesh().mesh))
+	load(ExactWounds.SHADER_PATH)
+	ExactWounds.cap_material(0)
+	record("prewarm", Time.get_ticks_usec() - start)
 
 
 func _prepare() -> void:
@@ -333,6 +345,7 @@ func _apply(job: Job) -> void:
 		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
 				job.direction, job.damage)
 	last_piece = piece
+	_fork_wounds(piece, cut_material)
 	_hand_over_torch(job, piece)
 	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
 	_body.material_override = null
@@ -341,6 +354,21 @@ func _apply(job: Job) -> void:
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
 	_cutter.rebind_cut()
 	_gore(job, piece)
+
+
+## The piece wears the body's wounds on a material of its own, so that its blood runs follow its own fall.
+func _fork_wounds(piece: Node3D, cut_material: Material) -> void:
+	if piece == null:
+		return
+	var limb: SeveredLimb = piece as SeveredLimb
+	var mesh: MeshInstance3D = limb.mesh_instance() if limb != null else null
+	if limb == null:
+		mesh = piece.get_meta(&"mesh")
+	var rig: Skeleton3D = mesh.get_parent() as Skeleton3D if mesh != null else null
+	if rig == null:
+		return
+	piece_wounds = wounds.fork(rig, mesh, piece)
+	ExactPiece._dress(mesh, mesh.mesh as ArrayMesh, piece_wounds.material(), cut_material)
 
 
 ## What the left hand carried (the brigand's torch) goes with the hand when that left with the piece.

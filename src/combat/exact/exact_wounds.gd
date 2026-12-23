@@ -54,6 +54,29 @@ func material() -> ShaderMaterial:
 	return _material
 
 
+## The same wounds for a piece that left the body: a material of its own, whose blood runs turn with the piece (its own
+## skeleton and transform), not with the body's bones. Ticked by a child of `holder` for as long as the piece lives.
+func fork(skeleton: Skeleton3D, body: MeshInstance3D, holder: Node) -> ExactWounds:
+	var out: ExactWounds = ExactWounds.new()
+	for w: ExactWound in _wounds:
+		out._wounds.append(out._fitted(w))
+	out._seeds = _seeds.duplicate()
+	out._added = _added
+	out.setup(skeleton, body)
+	var ticker: Ticker = Ticker.new()
+	ticker.name = "ExactTicker"
+	ticker.wounds = out
+	holder.add_child(ticker)
+	return out
+
+
+class Ticker extends Node:
+	var wounds: ExactWounds
+
+	func _physics_process(delta: float) -> void:
+		wounds.tick(delta)
+
+
 func count() -> int:
 	return _wounds.size()
 
