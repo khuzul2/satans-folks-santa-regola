@@ -227,7 +227,7 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 r *= 1.0 - 0.9 * (chin - z)
             p = sk.at(deg * (1.0 - 0.30 * _sm(chin, chin - 0.08, z)), z, r)
             p.x += float(jaw[0]) * (1.0 - a)
-            if over is not None and k >= 2:
+            if over is not None and k >= 2 and a < 0.62:                   # not the ends at the ears: they stay on the cheek
                 for dx in (-0.014, 0.0, 0.014):                            # a fold may stand between two points of the beard
                     on = over.ray_cast(p + Vector((dx, -0.25, 0.0)), Vector((0.0, 1.0, 0.0)), 0.25 + 0.03)
                     if on[0] is not None:

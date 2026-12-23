@@ -12,8 +12,8 @@
   "id": "en_villager_c",
   "mean_albedo_srgb": [
     0.2601,
-    0.2348,
-    0.2072
+    0.2346,
+    0.207
   ],
   "paint": {},
   "patches": 4,
@@ -24,7 +24,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1652,
+  "skin_ratio": 0.167,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_c.glb",
   "style": "tunic"
 }
