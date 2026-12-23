@@ -176,3 +176,33 @@ func test_storm_flashes_and_the_controller_lights_up() -> void:
 	_env.apply_hour(12.0, 1.0)
 	_env.apply_hour(12.0, 0.0)
 	assert_almost(_env.sun.light_energy, calm, 0.001, "back to normal after the flash")
+
+
+## MOOD-6: a drizzle wets the ground part way and changes nothing else.
+func test_drizzle_wets_but_never_washes() -> void:
+	var ticks: Array[float] = []
+	_weather.rain_tick.connect(func(d: float) -> void: ticks.append(d))
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_run(90.0)
+	assert_almost(_weather.wetness(), _weather.tuning.drizzle_wetness, 0.001, "wet, up to the drizzle's level")
+	assert_almost(_env.wetness(), _weather.wetness(), 0.0001)
+	assert_eq(_weather.washing_water(), 0.0, "nothing to wash with")
+	assert_false(_weather.is_raining())
+	assert_true(ticks.is_empty(), "no rain tick")
+	assert_almost(_weather.lamp_range_multiplier(), 1.0, 0.001, "lamps as on an overcast day")
+	assert_almost(_weather.drizzle_intensity(), 1.0, 0.001)
+	var blood: BloodFx = BloodFx.ensure(_root)
+	assert_eq(blood.rain_level(), 0.0, "blood reads no rain")
+
+
+func test_after_rain_a_drizzle_dries_as_clear_does() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	_run(65.0)
+	assert_almost(_weather.washing_water(), 1.0, 0.001)
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_run(150.0)
+	assert_true(_weather.washing_water() > 0.4 and _weather.washing_water() < 0.6, "%f" % _weather.washing_water())
+	_run(200.0)
+	assert_eq(_weather.washing_water(), 0.0)
+	assert_almost(_weather.wetness(), _weather.tuning.drizzle_wetness, 0.001, "the ground stays as wet as drizzle keeps it")
+

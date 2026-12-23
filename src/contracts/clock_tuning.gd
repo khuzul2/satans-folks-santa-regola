@@ -16,9 +16,11 @@ extends Resource
 @export var bell_hours: Array[float] = []            # order of Enums.Bell
 @export var weather_min_real_s: float = 0.0
 @export var weather_max_real_s: float = 0.0
-## Share of each spell, by Enums.Weather (any scale; all spells last alike, so this is also the share of the time). Day and
-## night alike: the rotation has no split.
-@export var weather_weights: Array[int] = []
+## The rotation draws clear, fog, rain or storm evenly: 25 of 100 spells each (all spells last alike, so that is also the
+## share of the time). MOOD-6 shares out the rain spells again: these two numbers out of the 25 stay rain or become drizzle,
+## the rest become fog. Day and night alike: the rotation has no split.
+@export var rain_spells: int = 0
+@export var drizzle_spells: int = 0
 @export var rain_light_range_multiplier: float = 0.0
 @export var start_day: int = 0
 @export var start_hour: float = 0.0

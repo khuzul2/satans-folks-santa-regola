@@ -217,7 +217,7 @@ Order is fixed: the integer values end up in saves and in shader parameters. Add
 ```gdscript
 enum Phase { DAWN, DAY, DUSK, NIGHT }
 enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
-enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Weather { CLEAR, FOG, RAIN, STORM, DRIZZLE }
 enum Sin { IRE, LUST, AVARICE, PRIDE }
 enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
 enum AgeGroup { ADULT, CHILD, NOT_HUMAN }
@@ -486,6 +486,8 @@ The world is thus generated from code plus data. Hand placement happens only ins
 ### 8.3 Light, time and weather
 
 `WorldEnvironmentController` (`src/render/`) is the only writer of the environment, sun, moon and the global shader parameters. It blends `LightKey` resources for each phase, adds a Shadow grade and a weather layer.
+
+The `Clock` draws each spell from the seeded `weather` stream as one draw of 100: clear, fog, rain and storm 25 each, then the rain spells shared out again between rain, drizzle and fog (`ClockTuning.rain_spells`, `drizzle_spells`), so no seed gets a washing spell it did not have before drizzle. `WeatherSystem` keeps two levels: **wetness** (`g_wetness`, how wet surfaces look: rain and storm raise it to 1, drizzle to `drizzle_wetness`) and **washing water** (raised by rain and storm only; blood reads it). `is_raining()` means washing rain: drizzle is not.
 
 Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
 

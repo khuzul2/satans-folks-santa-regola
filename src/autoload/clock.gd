@@ -10,6 +10,8 @@ extends Node
 
 const TUNING_PATH: String = "res://content/rules/clock.tres"
 const WEATHER_STREAM: StringName = &"weather"
+const EVEN_KINDS: int = 4                      # clear, fog, rain, storm: the first four of Enums.Weather
+const DRAW_SPELLS: int = 100
 
 var tuning: ClockTuning = load(TUNING_PATH) as ClockTuning
 
@@ -195,7 +197,7 @@ func _after_move() -> void:
 	_update_weather()
 
 
-## Weather lasts 4-10 real minutes, chosen by the seeded "weather" stream in the shares of weather_weights (clock.tres).
+## Weather lasts 4-10 real minutes, chosen by the seeded "weather" stream (shares: clock.tres).
 ## weather_until is stored in absolute in-game hours (TimeState contract).
 func _update_weather() -> void:
 	var t: TimeState = Game.state.time
@@ -204,7 +206,7 @@ func _update_weather() -> void:
 	while absolute_hours() >= t.weather_until and guard < 8:
 		guard += 1
 		var rng: RandomNumberGenerator = Rng.stream(WEATHER_STREAM)
-		var next: Enums.Weather = _weighted_weather(rng)
+		var next: Enums.Weather = _draw_weather(rng)
 		var real_s: float = rng.randf_range(tuning.weather_min_real_s, tuning.weather_max_real_s)
 		var end_abs: float = _abs_s + real_s
 		t.weather = next
@@ -213,14 +215,18 @@ func _update_weather() -> void:
 		Bus.weather_changed.emit(next)
 
 
-## One draw from the stream, as the even rotation before it took, so the durations after it stay seeded alike.
-func _weighted_weather(rng: RandomNumberGenerator) -> Enums.Weather:
-	var total: int = 0
-	for w: int in tuning.weather_weights:
-		total += w
-	var pick: int = rng.randi_range(0, total - 1)
-	var i: int = 0
-	while pick >= tuning.weather_weights[i]:
-		pick -= tuning.weather_weights[i]
-		i += 1
-	return i as Enums.Weather
+## One draw from the stream. Its remainder by 4 is the even draw over clear, fog, rain and storm that came before drizzle,
+## so a seed keeps its clear, fog and storm spells and only some of its rain turns to drizzle or fog: no spell washes that
+## did not wash before.
+func _draw_weather(rng: RandomNumberGenerator) -> Enums.Weather:
+	var pick: int = rng.randi_range(0, DRAW_SPELLS - 1)
+	var even: Enums.Weather = (pick % EVEN_KINDS) as Enums.Weather
+	if even != Enums.Weather.RAIN:
+		return even
+	@warning_ignore("integer_division")
+	var slot: int = pick / EVEN_KINDS
+	if slot < tuning.rain_spells:
+		return Enums.Weather.RAIN
+	if slot < tuning.rain_spells + tuning.drizzle_spells:
+		return Enums.Weather.DRIZZLE
+	return Enums.Weather.FOG
