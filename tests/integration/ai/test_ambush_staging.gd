@@ -180,6 +180,7 @@ func test_a_plugged_in_handler_replaces_the_built_in_one() -> void:
 
 func test_the_revived_claw_up_out_of_open_ground_one_after_the_other() -> void:
 	await make_world(76)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
 	await wait_for(func() -> bool: return d.actors.size() >= 4, 60 * 20)
 	assert_true(d.actors.size() >= 4, "a burst of the dead")
