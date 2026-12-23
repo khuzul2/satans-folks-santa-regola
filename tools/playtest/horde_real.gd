@@ -25,6 +25,7 @@ var _last: PackedInt64Array = PackedInt64Array()
 var _clicked_us: int = 0
 
 const LONG_MS: float = 40.0
+const PERF_S: float = 70.0          # --perf stops this long after the wave was asked for: the hitches come early
 const WATCH: Array[int] = [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
 		Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION, Performance.OBJECT_RESOURCE_COUNT, Performance.OBJECT_NODE_COUNT]
 
@@ -48,6 +49,8 @@ func _process(_delta: float) -> void:
 			_log("LONG %.0f ms at %.1f s phase=%d t=%.1f actors=%d new[canvas mesh surface draw special res nodes]=%s" % [ms, float(now - _clicked_us) / 1.0e6,
 					_dir.phase if wave else -1, _dir.time_s if wave else -1.0, _dir.actors.size() if wave else 0, " ".join(d)])
 	_last_us = now
+	if _clicked_us > 0 and float(now - _clicked_us) / 1.0e6 > PERF_S:
+		get_tree().quit()
 	_last = counts
 
 
