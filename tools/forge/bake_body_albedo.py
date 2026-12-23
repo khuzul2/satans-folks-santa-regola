@@ -180,6 +180,23 @@ def lining(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, where: n
     return out
 
 
+def straw(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, SEG: np.ndarray, mid: np.ndarray, width: float) -> np.ndarray:
+    """Brightness of straw bound round a limb: stalks `width` metres wide that run along it, each of its own tone, dark between them."""
+    arm = np.isin(SEG, (3, 4, 5, 6, 7, 8))
+    along = np.where(arm, np.abs(X), Z)
+    turn = np.where(arm, np.arctan2(Z - 1.456, Y - 0.065) * 0.045, np.arctan2(Y - 0.04, np.abs(X) - 0.114) * 0.07)
+    t = (turn + 0.010 * (mid - 0.5) + 0.05 * along) / width
+    stalk = np.floor(t)
+
+    def pick(n: np.ndarray, salt: float) -> np.ndarray:
+        return np.mod(np.abs(np.sin(n * 12.9898 + salt)) * 43758.5453, 1.0)
+
+    piece = np.floor(along / 0.13 + 3.0 * pick(stalk, 1.7))
+    tone = 0.50 + 0.65 * pick(stalk * 7.0 + piece, 4.1)
+    gap = np.maximum(smoothstep(0.0, 0.25, 0.5 - np.abs(t - stalk - 0.5)), pick(stalk, 9.3) * 0.5)      # some lie close, some show the dark below
+    return np.where(SEG == 1, 0.5, tone * (0.06 + 0.94 * gap))      # the head lies in the shade of its sack
+
+
 def main() -> None:
     rec = fc.load_json(Path(fc.recipe_args()[0]) if Path(fc.recipe_args()[0]).is_absolute() else fc.ROOT / fc.recipe_args()[0])
     rec = hf.dressed(rec)
@@ -211,6 +228,16 @@ def main() -> None:
     SEG = np.round(img_all[..., 7]).astype(int)
     NY = img_all[..., 9]
     col = {k: hex_lin(v) for k, v in rec["colours"].items()}
+    paint_cfg = rec.get("paint") or {}
+    repaint = {k: hex_lin(v) for k, v in (paint_cfg.get("repaint") or {}).items()}      # VIS-23: other paint on a finished body, whose vertex colours stay
+    img_new = img.copy()
+    if repaint:
+        fresh = chans.copy()
+        for name, c_new in repaint.items():
+            worn = np.abs(chans[:, 0:3] - col[name]).max(axis=1) < 0.003
+            assert worn.any(), f"repaint: nothing on {cid} has the colour of {name}"
+            fresh[worn, 0:3] = c_new
+        img_new = dilate(*raster(me, fresh), DILATE)[0][..., 0:3].copy()
     skin_c_pre = col["skin"]
     tex = rec.get("texture", {})
     face = rec.get("face", {})
@@ -234,6 +261,7 @@ def main() -> None:
 
     def key(name: str, mask_: np.ndarray) -> None:
         img[mask_] = col.get(name, col["tunic"])
+        img_new[mask_] = repaint.get(name, col.get(name, repaint.get("tunic", col["tunic"])))
 
     # ---- hard-edged garment boundaries from the 3D position of each texel (vertex tint is blurred over coarse triangles)
     legs = np.isin(SEG, LEG_SEGS) & body_zone
@@ -306,6 +334,9 @@ def main() -> None:
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
     hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
+    hem = paint_cfg.get("hem")                             # a long cloak drags through mud: dark, ragged stains rise from its lower edge
+    hem_m = (np.abs(img - col[hem["key"]]).max(axis=2) < 0.004) if hem else None
+    img = img_new                                          # every zone is found by the colours of the model: from here on the new paint counts
 
     # ---- noise fields
     low = fbm(rng, SIZE, 4)
@@ -338,6 +369,9 @@ def main() -> None:
     cloth_rgb = cloth_rgb * (1.0 - 0.45 * sweat_pits)[..., None] + np.array([0.02, 0.016, 0.0]) * sweat_pits[..., None]
     cloth_rgb *= (1.0 - 0.55 * soot)[..., None]
     cloth_rgb = cloth_rgb * (1.0 - 0.62 * np.clip(dirt, 0, 1))[..., None] + mud * (0.62 * np.clip(dirt, 0, 1))[..., None]
+    if hem:
+        rise = float(hem["up_m"]) * (0.35 + 1.3 * mid)
+        cloth_rgb *= (1.0 - 0.72 * hem_m * smoothstep(1.0, 0.35, (Z - float(hem["z"])) / rise))[..., None]
     # frayed and worn edges where the forge wrote wear: darker, with pale loose threads
     wear_k = np.clip((WEAR - 0.22) / 0.5, 0.0, 1.0)
     fray = wear_k * np.clip(rng.random((SIZE, SIZE)) * 1.6 - 0.35, 0.0, 1.0)
@@ -506,7 +540,6 @@ def main() -> None:
     # M2-U: the shader no longer lifts value or saturation (value_gain 1.0), so the baked albedo is what is measured. Skin is warmed (a
     # little more red than the recipe colour, the waxy grey is gone) and carries grime where a person is never clean: the neck, the
     # hairline and the hands. Cloth is soot-brown: desaturated and darkened, value <= 0.25 and saturation <= 0.30 (checked in the report).
-    paint_cfg = rec.get("paint") or {}
     skin_rgb = skin_rgb * np.array(paint_cfg.get("skin_mul", [1.18, 1.02, 0.86]))
     neck_z = meta["planes"]["z_neck"]
     neck = (SEG <= 1) & body_zone & (skin_w > 0.5) & (np.abs(Z - neck_z) < 0.045) & (ay < 0.09)
@@ -556,9 +589,13 @@ def main() -> None:
             e_rgb = np.where(((rr > ik * 0.86) & (rr < ik * 1.06))[..., None], ic * 0.25, e_rgb)
             e_rgb = np.where((rr < ik * float(gz.get("pupil", 0.42)))[..., None], np.array([0.004, 0.003, 0.003]), e_rgb)
         alb = np.where(ball[..., None], e_rgb, alb)
-        lid_c = skin_c * np.array([0.72, 0.50, 0.50]) * (0.8 + 0.4 * mid)[..., None]
+        lid_c = (hex_lin(paint_cfg["lid"]) if "lid" in paint_cfg else skin_c) * np.array([0.72, 0.50, 0.50]) * (0.8 + 0.4 * mid)[..., None]
         alb = np.where(lidm[..., None], lid_c, alb)
         ball_m |= ball
+    if paint_cfg.get("stalks"):                            # straw: light stalks and dark gaps along the limbs, broken here and there
+        alb = np.where(((skin_w > 0.5) & ~ball_m)[..., None], alb * straw(X, Y, Z, SEG, mid, float(paint_cfg["stalks"]))[..., None], alb)
+    if paint_cfg.get("grey"):                              # no hue at all: straw and sackcloth, eyes and lids too
+        alb = (alb * np.array([0.2126, 0.7152, 0.0722])).sum(axis=2, keepdims=True) * np.ones(3)
 
     # ---- roughness
     cloth_rough = (0.96 - 0.06 * (streak_v - 0.5) - 0.05 * mid)

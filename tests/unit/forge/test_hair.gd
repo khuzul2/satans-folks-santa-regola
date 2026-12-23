@@ -4,6 +4,8 @@ extends TestCase
 ## - Beards, and the locks beside a face, hang from the head: at least 0.9 on the Head bone, or a bent neck drags them over the face.
 ## - All hair follows the head, also below the neck, and no lock lies out on a shoulder: when the head bows, such a lock stands off like a spike.
 ## - The thrall's cord and the skin round the sores of the struck are grey: only blood and fire keep their colour.
+## - The brigand leader's cloak, sleeves and hood and the whole straw man are grey in the baked texture; the cloak stays paler than his
+##   men's clothes and the straw paler than the sackcloth, so both are still told apart without colour (VIS-23).
 ## - The roots on the dug-up body touch the cloth or skin below them and take its weights, so they lie on it in every pose.
 ## - A cross is nailed to one spine bone and takes nothing with it: pieces made before it (hair, hood) keep their own bones.
 
@@ -27,6 +29,8 @@ const LOCK_OUT_M: float = 0.125                 # sideways from the middle of th
 const GREY_SATURATION: float = 0.15
 const BLOOD_SATURATION: float = 0.6
 const BLOOD_HUE: float = 0.04                   # distance from pure red, on a circle of 1
+const CLOAK_LIFT: float = 1.5                   # the leader's cloak against the clothes of his men, in brightness
+const STRAW_LIFT: float = 1.3                   # straw against sackcloth
 const TEXEL_STEP: int = 4                       # every fourth texel of the baked texture, both ways
 const MIN_RED: int = 100                        # sampled texels: the struck have 187 to 221, a bake with the old orange sores has none
 const MAX_AMBER: int = 60                       # they have 8 to 22, the old bake 178 to 228
@@ -275,6 +279,65 @@ func test_cord_and_sores_are_grey() -> void:
 		assert_true(baked.y <= MAX_AMBER, "%s: %d orange texels in the baked texture (stale bake?)" % [id, baked.y])
 	var cord: Vector2i = _red_and_amber("en_thrall")
 	assert_true(cord.x + cord.y <= MAX_AMBER, "the thrall's baked texture has %d red and orange texels (stale bake?)" % (cord.x + cord.y))
+
+
+## Baked colour of the modelled pieces and body parts whose vertices wear these colours: mean saturation (x), highest
+## saturation of a triangle (y), mean brightness (z), and the number of triangles (w).
+func _baked(b: Body, keys: Array) -> Vector4:
+	var img: Image = Image.new()
+	var err: Error = img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + b.id + "/" + b.id + "_albedo.png"))
+	assert_eq(err, OK, "%s: the baked texture loads" % b.id)
+	var out: Vector4 = Vector4.ZERO
+	if err != OK:
+		return out
+	var worn: Array[Vector3] = []
+	for key: String in keys:
+		var c: Color = Color(str(b.colours[key])).srgb_to_linear()
+		worn.append(Vector3(c.r, c.g, c.b) * 255.0 - Vector3.ONE * 0.5)
+	for t: int in range(0, b.idx.size(), 3):
+		var hits: int = 0
+		var at: Vector2 = Vector2.ZERO
+		for k: int in range(3):
+			var v: int = b.idx[t + k]
+			at += b.uv[v] / 3.0
+			for w: Vector3 in worn:
+				var off: Vector3 = (w - Vector3(b.col[v].r, b.col[v].g, b.col[v].b) * 255.0).abs()
+				if off[off.max_axis_index()] < CUT_STEPS:
+					hits += 1
+					break
+		if hits < 3:
+			continue
+		var px: Color = img.get_pixelv(Vector2i((at * Vector2(img.get_size())).clamp(Vector2.ZERO, Vector2(img.get_size() - Vector2i.ONE))))
+		out += Vector4(px.s, 0.0, px.v, 1.0)
+		out.y = maxf(out.y, px.s)
+	if out.w > 0.0:
+		out.x /= out.w
+		out.z /= out.w
+	return out
+
+
+func test_leader_and_straw_man_are_grey() -> void:
+	var leader: Body = _body("en_elite_brigand")
+	for key: String in ["cloak", "sleeve", "hoodc"]:
+		var c: Vector4 = _baked(leader, [key])
+		assert_true(c.w >= 10.0, "the leader's %s: %d triangles found" % [key, int(c.w)])
+		assert_true(c.y < GREY_SATURATION, "the leader's %s has a baked saturation of up to %.2f" % [key, c.y])
+	var cloak: float = _baked(leader, ["cloak"]).z
+	for id: String in ["en_brigand", "en_brigand_b"]:
+		var men: Vector4 = _baked(_body(id), ["cloak", "tunic"] if id == "en_brigand" else ["tunic"])
+		assert_true(men.w >= 10.0 and cloak > men.z * CLOAK_LIFT, "the leader's cloak (%.2f) is paler than the clothes of %s (%.2f)" % [cloak, id, men.z])
+	var man: Body = _body("en_straw_man")
+	var img: Image = Image.new()
+	assert_eq(img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + "en_straw_man/en_straw_man_albedo.png")), OK, "the straw man's texture loads")
+	var hot: float = 0.0
+	for y: int in range(0, img.get_height(), TEXEL_STEP):
+		for x: int in range(0, img.get_width(), TEXEL_STEP):
+			var c: Color = img.get_pixel(x, y)
+			hot = maxf(hot, c.s if c.v > 0.05 else 0.0)
+	assert_true(hot < GREY_SATURATION, "the straw man's texture has a saturation of up to %.2f" % hot)
+	var straw: float = _baked(man, ["straw"]).z
+	var sack: float = _baked(man, ["sack"]).z
+	assert_true(straw > sack * STRAW_LIFT, "straw (%.2f) is paler than sackcloth (%.2f)" % [straw, sack])
 
 
 ## Sampled texels of a body's baked colour that are blood red (x) and orange or yellow (y).
