@@ -338,6 +338,12 @@ The library has no bear, goat, realistic hen, crow, squirrel, cat, werewolf, pla
 
 Miclet, the abominations and the demon are the highest art risk in the project. They get their own taste gate (TG6, §13) and 3 rendered alternatives each.
 
+**Baron Miclet, chosen look: "the bowed mane"** (human, 2026-12-23; `tools/forge/baron_looks.py`, version `a`, with the head from `baron_head.py`):
+
+- **Standing** he is tall and bowed in a closed coat down to the ground. His own mane hangs over the bowed head and hides the face. Matted fur on the shoulders, the left sleeve wound in bands, long clawed hands. Nothing gives away the wolf.
+- **Attacking** the head comes up: a broad face with a heavy brow, small pale human eyes deep in their sockets, a short muzzle drawn up in a snarl, uneven fangs, torn ears lost in the mane. Dark hide, never a pale or smooth skull: the first head was pale and long and read as a cartoon.
+- The mane is hair cards. The look model has about 10,600 triangles against the 6,000 above: the final model (M3-15) is cut down, or its frame time is measured and the budget changed.
+
 ## 7. Places
 
 **Grids.** Village megakit: modules 2.0 m wide, walls 3.12 m high, storeys every 3.0 m. Modular ruins: 2.0 × 2.0 m modules, walls stack. Both snap to a 2 m grid, so they combine.
