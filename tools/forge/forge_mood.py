@@ -160,8 +160,10 @@ def fbm(x: float, y: float, z: float = 0.0) -> float:
 EAVE_OUT = 0.72
 EAVE_Z = -1.08
 THICK = 0.30
-HIP = 0.36                      # how far the ridge ends stand in from the end walls, in half spans: steep hips, not a cone
-FRINGE_STEP = 0.075             # metres between two strands of the ragged edge
+HIP = 0.24                      # how far the ridge ends stand in from the end walls, in half spans: steep hips, not a cone
+BLUNT = 0.46                    # half width of the ridge's back
+FRINGE_STEP = 0.066             # metres between two strands of the ragged edge
+CUT_V = -3.0                    # the band of cut straw ends has its v below this (house_age.gdshaderinc knows it): squeezed to stipple
 
 
 def _loop(a: float, hx: float, hy: float, radius: float) -> tuple[float, float]:
@@ -200,91 +202,136 @@ def _side_loop(a: float, hx: float, hy: float, radius: float, foot: tuple[float,
     return _loop(0.0, hx, hy, radius)
 
 
+def _wave(points: list[float], a: float) -> float:
+    """A closed soft line through evenly spaced points, a from 0 to 1."""
+    q = (a % 1.0) * len(points)
+    i = int(q)
+    f = q - i
+    f = f * f * (3 - 2 * f)
+    return points[i % len(points)] * (1 - f) + points[(i + 1) % len(points)] * f
+
+
 def build_thatch(p: dict) -> tuple[Mesh, dict]:
+    """`corner` (metres) lets the eave hang lower at the four corners only: on two storeys the lit upper windows stay clear of it."""
     m = Mesh()
     rng = random.Random(p["seed"])
     hs, hl, rise = p["span"] / 2, p["length"] / 2, p["rise"]
-    ridge = max(hl - hs * HIP, 0.45)                       # half length of the ridge
+    ridge = max(hl - hs * p.get("hip", HIP), 0.60)          # half length of the ridge
     ox, oy = hs + EAVE_OUT, hl + EAVE_OUT
-    n, courses = 56, 8
-    sway = 0.10 + 0.012 * p["length"]
+    n, courses = 60, 9
+    sway = 0.12 + 0.016 * p["length"]
+    foot = (ox, oy, 0.91)
+    # a patch that slid: a hollow high up, the straw heaped below it, the eave pushed down
+    slump_side = rng.choice((-1, 1))
+    slump_y, slump_w = rng.uniform(-0.35, 0.35) * hl, rng.uniform(0.7, 1.0)
 
-    def surf(t: float, i: int, lift: float) -> Vector:
+    wander = [rng.uniform(-0.10, 0.07) for _ in range(11)]   # the eave line wanders over metres, then frays point by point
+    fray = [rng.uniform(-0.035, 0.025) for _ in range(n)]
+
+    def ragged(a: float) -> float:
+        x, y = _loop(a, *foot)
+        q = (a % 1.0) * n
+        i = int(q)
+        z = _wave(wander, a) + fray[i % n] * (1 - q + i) + fray[(i + 1) % n] * (q - i)
+        away = math.hypot(ox - abs(x), oy - abs(y))          # metres from the nearest corner of the eave
+        z -= p.get("corner", 0.0) * max(0.0, 1.0 - away / 1.5) ** 1.3
+        if x * slump_side > ox - 0.2:
+            z -= 0.10 * math.exp(-((y - slump_y) / slump_w) ** 2)
+        return z
+
+    def surf(t: float, i: int) -> Vector:
         """t: 0 at the eave, 1 at the ridge."""
         w = 1.0 - t
-        hx, hy = 0.34 + (ox - 0.34) * w, ridge + (oy - ridge) * w     # a broad, blunt ridge: a point reads as a hut
-        x, y = _side_loop(i / n, hx, hy, 0.16 + 0.75 * w, (ox, oy, 0.91))
+        hx, hy = BLUNT + (ox - BLUNT) * w, ridge + (oy - ridge) * w
+        x, y = _side_loop(i / n, hx, hy, 0.16 + 0.75 * w, foot)
         z = EAVE_Z + (rise - EAVE_Z) * (t ** 0.94) + 0.16 * math.sin(math.pi * t)
         z -= sway * math.cos(min(abs(y) / max(hl, 0.1), 1.0) * math.pi / 2) * t                 # the ridge sags in the middle
-        bump = 0.10 * fbm(x * 0.55 + p["seed"] * 7.1, y * 0.55, z * 0.55) + 0.05 * fbm(x * 1.7, y * 1.7 + p["seed"], z * 1.7)
+        z += ragged(i / n) * w ** 2.2
+        bump = 0.17 * fbm(x * 0.55 + p["seed"] * 7.1, y * 0.55, z * 0.55) + 0.075 * fbm(x * 1.5, y * 1.5 + p["seed"], z * 1.5)
+        if x * slump_side > 0:
+            here = math.exp(-((y - slump_y) / slump_w) ** 2)
+            bump += here * (0.13 * math.exp(-((t - 0.22) / 0.12) ** 2) - 0.17 * math.exp(-((t - 0.52) / 0.16) ** 2))
         nrm = Vector((x / max(ox, 0.1), y / max(oy, 0.1), 0.8)).normalized()
-        return Vector((x, y, z)) + nrm * (bump + lift)
+        return Vector((x, y, z)) + nrm * bump * min(1.0, 0.45 + 2.0 * t)
 
-    sag = [rng.uniform(-0.07, 0.05) for _ in range(9)]       # the eave line wanders over metres, then frays point by point
-    ragged = [sag[i * 9 // n] * (1 - i * 9 / n % 1) + sag[(i * 9 // n + 1) % 9] * (i * 9 / n % 1) + rng.uniform(-0.045, 0.03) for i in range(n)]
-    per = 4 * (ox + oy)
-    rings, uvs = [], []
+    def side_uv(ids: list[int], vs: list[float]) -> list:
+        """Straw lies straight down the slope of its side: u runs along that side's eave, so the only seams are the hips."""
+        q = [Vector(m.v[i]) for i in ids]
+        mid = sum(q, Vector()) / len(q)
+        nrm = (q[2] - q[0]).cross(q[3] - q[1])
+        across = abs(nrm.x) * 1.0 > abs(nrm.y) * 1.0
+        shift = (3.7 if across else 0.0) + (1.9 if (mid.x if across else mid.y) > 0 else 0.0)      # opposite slopes read other straw
+        return [((c.y if across else c.x) / TILE["thatch"] + shift, v) for c, v in zip(q, vs)]
+
+    def band(rows: list[list[int]], vs: list[tuple[float, float]]) -> None:
+        for k, (v0, v1) in enumerate(vs):
+            for i in range(n):
+                j = (i + 1) % n
+                ids = [rows[k][i], rows[k][j], rows[k + 1][j], rows[k + 1][i]]
+                m.face(ids, "thatch", side_uv(ids, [v0, v0, v1, v1]))
+
     slope = math.hypot(ox, rise - EAVE_Z)
-    for k in range(courses + 1):
-        t = k / courses
-        ring = []
-        for i in range(n):
-            q = surf(t, i, 0.0)
-            if k == 0:
-                q.z += ragged[i]
-            ring.append(m.vert(q))
-        rings.append(ring)
-        uvs.append([(per * i / n / TILE["thatch"], slope * t / TILE["thatch"]) for i in range(n + 1)])
-    m.rings(rings, "thatch", uvs=uvs)
+    # the first course is short: there the straw rolls over the edge
+    ts = [0.0, 0.035] + [0.035 + 0.965 * k / (courses - 1) for k in range(1, courses)]
+    rings = [[m.vert(surf(t, i)) for i in range(n)] for t in ts]
+    band(rings, [(slope * a / TILE["thatch"], slope * b / TILE["thatch"]) for a, b in zip(ts, ts[1:])])
     m.face(rings[-1], "thatch", [(m.v[i][0] / 1.6, m.v[i][1] / 1.6) for i in rings[-1]])
 
-    # The cut edge of the eave, and the underside back to the wall.
+    # The cut ends of the eave, and the underside back to the wall.
     under = []
-    for inset, dz in ((0.05, -THICK * 0.72), (0.30, -THICK), (EAVE_OUT + 0.20, 0.58)):
+    for inset, dz in ((0.07, -THICK * 0.80), (0.32, -THICK), (EAVE_OUT + 0.20, 0.58)):
         ring = []
         for i in range(n):
-            x, y = _loop(i / n, ox - inset, oy - inset, 0.8)
-            z = EAVE_Z + dz + (ragged[i] if inset < 0.4 else 0.0)
-            ring.append(m.vert((x, y, z)))
+            x, y = _side_loop(i / n, ox - inset, oy - inset, 0.86, foot)
+            ring.append(m.vert((x, y, EAVE_Z + dz + (ragged(i / n) if inset < 0.4 else 0.0))))
         under.append(ring)
-    order = [under[2], under[1], under[0], rings[0]]
-    uv2 = [[(per * i / n / 1.6, -s) for i in range(n + 1)] for s in (0.9, 0.3, 0.16, 0.0)]
-    m.rings(order, "thatch", uvs=uv2)
+    band([under[2], under[1], under[0]], [(-0.9, -0.3), (-0.3, -0.16)])
+    band([under[0], rings[0]], [(CUT_V - 1.1, CUT_V)])
 
-    # The frayed edge: one strand beside the other, uneven, in bunches; a few hang loose.
+    # The frayed edge: one strand beside the other, uneven, in bunches. A fourth hang over the band of cut ends, the rest from under it.
+    per = 4 * (ox + oy)
     count = int(per / FRINGE_STEP)
     bunch = 0.0
     for k in range(count):
         if k % 5 == 0:
             bunch = rng.random()
         a = (k + rng.uniform(-0.3, 0.3)) / count
-        half = rng.uniform(0.25, 0.75) * FRINGE_STEP / per
-        inset = rng.choice((0.03, 0.03, 0.16))
-        (x, y), (x2, y2) = _loop(a - half, ox - inset, oy - inset, 0.8), _loop(a + half, ox - inset, oy - inset, 0.8)
-        i = int(a * n) % n
-        z = EAVE_Z + ragged[i] - THICK * (rng.uniform(0.30, 0.66) if inset < 0.1 else 0.9)
-        drop = 0.05 + 0.13 * bunch * rng.random() + (0.16 * rng.random() if rng.random() < 0.04 else 0.0)
-        out = Vector((x, y, 0)).normalized() * rng.uniform(-0.02, 0.05)
+        over = k % 4 == 0
+        half = (rng.uniform(0.2, 0.45) if over else rng.uniform(0.4, 0.85)) * FRINGE_STEP / per
+        inset = 0.0 if over else rng.choice((0.04, 0.06, 0.09))
+        e = 1 / n
+        base = math.floor(a / e) * e                           # on the straight edge between two eave points, not on the true curve
+        f = (a - base) / e
+        (xa, ya), (xb, yb) = _side_loop(base, ox - inset, oy - inset, 0.88, foot), _side_loop(base + e, ox - inset, oy - inset, 0.88, foot)
+        x0, y0 = xa + (xb - xa) * f, ya + (yb - ya) * f
+        along = Vector((xb - xa, yb - ya, 0)).normalized() * half * per
+        z = EAVE_Z + ragged(a) + (0.03 if over else -THICK * rng.uniform(0.35, 0.7))
+        drop = (0.10 if over else 0.02) + 0.15 * (0.3 + 0.7 * bunch) * rng.random() ** 1.5 + (0.10 * rng.random() if rng.random() < 0.04 else 0.0)
+        low = (z if over else EAVE_Z + ragged(a) - THICK) - drop
         side = rng.uniform(-0.03, 0.03)
-        low = min(EAVE_Z + ragged[i] - THICK, z) - drop
-        tip = ((x + x2) / 2 + out.x - side * y / oy, (y + y2) / 2 + out.y + side * x / ox, low)
-        u, tall = per * a / TILE["thatch"], (z - low) / TILE["thatch"]
-        m.face([m.vert((x, y, z)), m.vert(tip), m.vert((x2, y2, z))], "thatch", [(u - 0.02, tall), (u, 0.0), (u + 0.02, tall)])
+        ids = [(x0 - along.x, y0 - along.y, z), (x0 + side * along.normalized().x, y0 + side * along.normalized().y, low),
+               (x0 + along.x, y0 + along.y, z)]
+        u = per * a / TILE["thatch"]
+        tall = (z - low) / TILE["thatch"]
+        m.face([m.vert(c) for c in ids], "thatch", [(u - 0.02, tall), (u, 0.0), (u + 0.02, tall)])
 
     # Ridge: a thicker saddle of straw, pinned with crossed hazel rods.
     prof = 7
     steps = max(int(ridge * 2 / 0.5), 3)
     saddle, suv = [], []
+    tan = (rise - EAVE_Z) / (ox - BLUNT)
     for s in range(steps + 1):
-        y = -ridge + 0.02 + (2 * ridge - 0.04) * s / steps
-        low = 0.62 + (0.14 if s % 2 else 0.0) + rng.uniform(-0.04, 0.04)
+        y = -ridge - 0.06 + (2 * ridge + 0.12) * s / steps
+        low = 0.72 + (0.14 if s % 2 else 0.0) + rng.uniform(-0.05, 0.05)
+        zc = rise - sway * math.cos(min(abs(y) / max(hl, 0.1), 1.0) * math.pi / 2) + rng.uniform(-0.03, 0.04)
         ring = []
         for j in range(prof):
             u = (j / (prof - 1)) * 2 - 1
             d = abs(u) * low
-            zc = rise + 0.07 - sway * math.cos(min(abs(y) / max(hl, 0.1), 1.0) * math.pi / 2)
-            tan = (rise - EAVE_Z) / ox
-            ring.append(m.vert((u * (0.10 + d * 0.62), y, zc + 0.07 - d * tan * 0.62 * (0.55 + 0.45 * abs(u)) + rng.uniform(-0.015, 0.015))))
+            x = u * (0.16 + d * 0.62)
+            z = zc + 0.15 - max(0.0, abs(x) - BLUNT * 0.55) * tan * 0.86 - 0.05 * abs(u) - (0.12 if abs(u) > 0.99 else 0.0)
+            z += 0.17 * fbm(x * 0.55 + p["seed"] * 7.1, y * 0.55, zc * 0.55) + rng.uniform(-0.015, 0.015)
+            ring.append(m.vert((x, y, z)))
         saddle.append(ring)
         suv.append([(y / 1.6, j / 3.0) for j in range(prof)])
     m.rings(saddle, "thatch", closed=False, uvs=suv)
@@ -295,6 +342,25 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
                 va, vb = Vector(m.v[a]), Vector(m.v[b])
                 up = Vector((0.03 if side else -0.03, 0, 0.03))
                 m.pole(va + up, vb + up, 0.016, 0.012, "timber", rng, sides=3, parts=1, bend=0.0)
+    return m, {}
+
+
+def build_thatch_collar(p: dict) -> tuple[Mesh, dict]:
+    """A roll of straw round a chimney of `side` metres. The builder shears it to the slope, so its own ground is level."""
+    m = Mesh()
+    rng = random.Random(p["seed"])
+    h, n = p["side"] / 2, 28
+    rings, uvs = [], []
+    for out, z in ((-0.06, 0.20), (0.05, 0.25), (0.20, 0.20), (0.34, 0.06), (0.42, -0.16)):
+        ring = []
+        for i in range(n):
+            x, y = _loop(i / n, h + out, h + out, 0.03 + max(out, 0.0) * 0.8)
+            k = fbm(x * 1.7 + p["seed"], y * 1.7)
+            q = 1.0 + 0.10 * k * (out > 0.0)
+            ring.append(m.vert((x * q, y * q, z + 0.07 * k + rng.uniform(-0.02, 0.02))))
+        rings.append(ring)
+        uvs.append([(8 * h * i / n / 1.6, 0.9 - 0.25 * len(uvs)) for i in range(n + 1)])
+    m.rings(list(reversed(rings)), "thatch", uvs=list(reversed(uvs)))
     return m, {}
 
 
@@ -625,9 +691,10 @@ TILE["Bark_NormalTree"] = 0.8
 TILE["Leaves_Pine"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
-BUILDERS = {"thatch": build_thatch, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
+BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
             "open_grave": build_open_grave, "tower_cap": build_tower_cap, "buttress": build_buttress, "tall_pine": build_tall_pine, "roots": build_roots}
-ORIGINS = {"thatch": "wall top + 0.596, middle of the house", "tower_cap": "top of the belfry walls, middle of the tower",
+ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
+           "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower",
            "roots": "middle of the upper lip of the cave mouth"}
 
 

@@ -12,7 +12,13 @@
   {"name": "village_west", "pos": [-44.0, 1.7, 3.5], "look": [0.0, 2.6, 0.0]},
   {"name": "herbalist", "poi": "poi_herbalist", "pos": [2.5, 1.7, 2.6], "look": [-0.6, 2.4, -9.0]},
   {"name": "rectory", "poi": "poi_rectory", "pos": [-3.0, 1.7, 9.0], "look": [0.4, 3.2, -3.0]},
-  {"name": "baker", "poi": "poi_baker", "pos": [2.4, 1.7, 6.5], "look": [-0.4, 2.4, -2.0]}
+  {"name": "baker", "poi": "poi_baker", "pos": [2.4, 1.7, 6.5], "look": [-0.4, 2.4, -2.0]},
+  {"name": "chimney_house_2", "poi": "poi_house_2", "pos": [-8.5, 1.7, 3.5], "look": [0.0, 6.0, -5.5]},
+  {"name": "chimney_house_5", "poi": "poi_house_5", "pos": [6.5, 1.7, 6.0], "look": [0.0, 4.4, -4.0]},
+  {"name": "chimney_row_1", "poi": "poi_square_row_1", "pos": [9.0, 1.7, 3.5], "look": [0.0, 6.0, -5.5]},
+  {"name": "chimney_row_3", "poi": "poi_square_row_3", "pos": [-8.5, 1.7, 4.0], "look": [0.0, 6.0, -4.0]},
+  {"name": "chimney_row_5", "poi": "poi_square_row_5", "pos": [8.5, 1.7, 4.0], "look": [0.0, 6.0, -4.0]},
+  {"name": "chimney_herbalist", "poi": "poi_herbalist", "pos": [-9.5, 1.7, -3.5], "look": [0.0, 4.4, -10.0]}
  ],
  "conditions": [
   {"name": "noon", "hour": 12.0},

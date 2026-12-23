@@ -2,11 +2,15 @@ class_name VillageHouses
 extends RefCounted
 ## Parametric house shells for the village (M1-10). One house = plinth, four walls of megakit modules
 ## (door, windows with shutters, optional lit panes), corner posts, roof with gables, optional chimney,
-## awning and one closed Door. The poor houses wear a hipped thatched roof instead of tiles, gables and awning. Everything follows the frame of VillageBuilder: the door wall is at
+## awning and one closed Door. The poor houses wear a hipped thatched roof instead of tiles, gables and awning.
+## Everything follows the frame of VillageBuilder: the door wall is at
 ## z = front_z looking along +Z, the house stands behind it, ridge along Z (or along X with ridge_x).
 
 const LIT_BONUS: float = 0.3
 const ROOF_FOOT: float = 0.596     # origin of the roof pieces above the wall top
+const STACK_IN_END: float = 1.3    # a chimney through thatch: this far inside the end wall, or inside the long wall
+const STACK_IN_SIDE: float = 1.7
+const STACK_OVER: float = 0.5      # its mouth above the ridge
 const SPILL_COLOR: Color = Color(1.0, 0.58, 0.26)
 ## The poor houses under low thatch (MOOD-7), and how each roof lies: x turned half round, y mirrored. The same few roof
 ## pieces serve them all, and no two houses of one size show the same side. Every other house keeps its tiles.
@@ -65,8 +69,13 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 		# A warm pool on the lane in front of the lit windows, no shadow.
 		b.lamp(Vector3(0.0, 1.7, z0 + 1.8), SPILL_COLOR, 1.8 + 0.6 * s.storeys, 9.0, "window_spill")
 	if s.chimney > 0:
-		for k: int in range(s.chimney):
+		var outside: int = mini(s.storeys, s.chimney) if s.thatch else s.chimney
+		for k: int in range(outside):
 			b.mod("mk/prop-chimney" if k == 0 else "mk/prop-chimney2", Vector3(s.chimney_x, 3.0 * k, z0 - s.d - 0.45))
+		if s.thatch:
+			# A hipped roof leans away from a stack on the end wall: the flue goes in under the eave and comes out near the ridge.
+			b.stack(s.chimney_x, z0 - s.d + (STACK_IN_SIDE if s.ridge_x else STACK_IN_END), ridge + STACK_OVER * (1.7 if s.ridge_x else 1.0))
+			b.skip(s.chimney - outside - 1)
 	return ridge
 
 
@@ -146,7 +155,9 @@ static func _door(b: VillageBuilder, s: Spec, pos: Vector3, yaw: float) -> void:
 	b.mod("mk/door-frame-%s-wood-dark" % shape, pos, yaw)
 	var hinge: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.56, 0.0, 0.0)
 	b.door(StringName("door_%s_front" % s.poi.trim_prefix("poi_")), hinge, yaw, s.arch)
-	if s.awning and not s.thatch:
+	if s.awning and s.thatch:
+		b.skip()
+	elif s.awning:
 		b.mod("mk/overhang-roof-plaster", Vector3(pos.x, 2.45, pos.z + 1.0), 0.0)
 
 
@@ -202,8 +213,10 @@ static func _roof(b: VillageBuilder, s: Spec, top: float) -> float:
 	var z0: float = s.front_z
 	if s.thatch:
 		var lie: Vector2i = THATCHED[s.poi]
-		return top + ROOF_FOOT + b.thatch(span, length, Vector3(0.0, top + ROOF_FOOT, z0 - s.d * 0.5),
-				(90.0 if s.ridge_x else 0.0) + 180.0 * lie.x, lie.y == 1)
+		var rise_thatch: float = b.thatch(span, length, Vector3(0.0, top + ROOF_FOOT, z0 - s.d * 0.5),
+				(90.0 if s.ridge_x else 0.0) + 180.0 * lie.x, lie.y == 1, s.storeys > 1)
+		b.skip(2)                      # the two gables of a tiled roof
+		return top + ROOF_FOOT + rise_thatch
 	if not VillageBuilder.has_module(key):
 		push_error("VillageHouses: no roof %s for %s" % [key, s.poi])
 		return top

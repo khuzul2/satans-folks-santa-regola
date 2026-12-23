@@ -11,6 +11,7 @@ const OPEN_FRONT: String = "poi_smith"      # the smithy has no door, its ground
 const THATCH: String = "mat_thatch"
 const TILES: String = "mat_slate_roof"
 const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
+const MATERIALS: String = "res://assets/forged/materials/"
 const STOREY: float = 3.0
 const WALL_TOP: float = 3.12
 ## Where the fringe may end above the floor: loose straws hang 0.25 m below the eave.
@@ -62,7 +63,16 @@ func test_each_roof_sits_on_its_walls() -> void:
 		var wall_top: float = walls.end.y
 		assert_true(absf(wall_top - STOREY) < 0.35 or absf(wall_top - 2.0 * STOREY) < 0.35, "%s: a gable rises to %.2f m" % [id, wall_top])
 		assert_true(roof.position.y < wall_top - 0.3, "%s: the eave hangs over the wall top, no gap (%.2f)" % [id, roof.position.y])
-		assert_true(roof.position.y > wall_top - STOREY + STRAW_CLEAR, "%s: the straw stays clear of heads (%.2f)" % [id, roof.position.y])
+		# On two storeys the straw droops at the four corners only, beside the lit windows and never in front of them.
+		var low: float = wall_top - STOREY + STRAW_CLEAR
+		var drooped: float = INF
+		for p: Vector3 in parts[THATCH]:
+			var corner: Vector2 = Vector2(minf(p.x - roof.position.x, roof.end.x - p.x), minf(p.z - roof.position.z, roof.end.z - p.z))
+			if wall_top < 1.5 * STOREY or corner.length() > 1.5:
+				low = minf(low, p.y)
+			drooped = minf(drooped, p.y)
+		assert_true(low >= wall_top - STOREY + STRAW_CLEAR, "%s: the straw stays clear of heads and of upper windows (%.2f)" % [id, low])
+		assert_true(drooped > low - 0.4 and drooped > STRAW_CLEAR, "%s: no corner hangs lower than an arm's length (%.2f)" % [id, drooped])
 		for side: float in [walls.position.x - roof.position.x, walls.position.z - roof.position.z,
 				roof.end.x - walls.end.x, roof.end.z - walls.end.z]:
 			assert_true(side > 0.3 and side < 1.1, "%s: the straw reaches %.2f m past the wall" % [id, side])
@@ -137,12 +147,73 @@ func test_the_open_smithy_ages_outside_only() -> void:
 
 
 func test_only_the_inn_ages_without_a_mark() -> void:
-	# Shared stone, wood and tiles also stand in the church, the ruins and rooms: there the box must be tied to the inn.
-	for mat_name: String in ["mat_ruin_stone", "mat_slate_roof", "mat_planks", "mat_timber", "mat_church_stone", "mat_brick"]:
-		var mat: ShaderMaterial = load("res://assets/forged/materials/%s.tres" % mat_name) as ShaderMaterial
-		var at: Vector2 = mat.get_shader_parameter(&"age_box_at")
-		assert_true(at != Vector2.ZERO, "%s: its box belongs to one place" % mat_name)
-		assert_almost(at.distance_to(_inn_at()), 0.0, 0.5, "%s: and that is the inn" % mat_name)
+	# Shared stone, wood and tiles also stand in the church, the ruins and rooms, and the inn's own wood and plaster on its furniture
+	# and doors: every box must be tied to the inn, or each mesh ages in its own frame.
+	var checked: PackedStringArray = PackedStringArray()
+	for file: String in DirAccess.get_files_at(MATERIALS):
+		if not file.ends_with(".tres"):
+			continue
+		var mat: ShaderMaterial = load(MATERIALS + file) as ShaderMaterial
+		if mat == null or mat.get_shader_parameter(&"age_box") == null:
+			continue
+		checked.append(file.get_basename())
+		var at: Variant = mat.get_shader_parameter(&"age_box_at")
+		assert_true(at is Vector2, "%s: its box belongs to one place" % file)
+		if at is Vector2:
+			var place: Vector2 = at
+			assert_almost(place.distance_to(_inn_at()), 0.0, 0.01, "%s: and that is the inn" % file)
+	for wanted: String in ["mat_ruin_stone", "mat_slate_roof", "mat_planks", "mat_timber", "mat_church_stone", "mat_brick",
+			"mat_inn_wood_aged", "mat_inn_plaster"]:
+		assert_true(checked.has(wanted), "%s ages on the inn" % wanted)
+	for indoors: String in ["mat_inn_planks_aged", "mat_inn_hearth_stone", "mat_inn_iron", "mat_inn_wool", "mat_inn_sack"]:
+		assert_false(FileAccess.get_file_as_string(MATERIALS + indoors + ".tres").contains("age_"), "%s stands indoors and never ages" % indoors)
+
+
+func test_nothing_carried_past_the_inn_ages() -> void:
+	# A held haft copies mat_timber and its origin moves with the hand: only the building's own origin may count as the inn.
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
+	assert_true(code.contains("distance(age_box_at, origin) > AGE_AT_NEAR"), "the shader compares the origin with the inn's place")
+	var value: RegExMatch = RegEx.create_from_string("const float AGE_AT_NEAR = ([0-9.]+);").search(code)
+	assert_true(value != null and value.get_string(1).to_float() <= 0.05, "within a few centimetres")
+	# and the inn itself does stand there
+	var inn: Node3D = (load("res://scenes/world/poi/poi_inn.tscn") as PackedScene).instantiate() as Node3D
+	for node: Node in inn.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node: MeshInstance3D = node as MeshInstance3D
+		if mesh_node.mesh != null and mesh_node.mesh.resource_path == INN:
+			assert_true(mesh_node.position.is_zero_approx() and mesh_node.get_parent() == inn, "the inn's shell stands at the inn's place")
+	inn.free()
+
+
+func test_the_material_tools_know_the_ageing() -> void:
+	# A rerun of the two tools must not wash the houses clean.
+	var kit: String = FileAccess.get_file_as_string("res://tools/forge/build_kit_materials.py")
+	var inn: String = FileAccess.get_file_as_string("res://tools/forge/build_inn_materials.py")
+	for mat_name: String in ["mat_plaster", "mat_timber", "mat_planks", "mat_ruin_stone", "mat_brick", "mat_church_stone", "mat_slate_roof"]:
+		var entry: String = kit.get_slice("\"%s\":" % mat_name, 1).get_slice("\"mat_", 0)
+		assert_true(entry.contains("age("), "build_kit_materials.py ages %s" % mat_name)
+	for mat_name: String in ["mat_inn_wood_aged", "mat_inn_plaster"]:
+		var entry: String = inn.get_slice("\"%s\":" % mat_name, 1).get_slice("\"mat_inn_", 0)
+		assert_true(entry.contains("age("), "build_inn_materials.py ages %s" % mat_name)
+
+
+func test_a_chimney_comes_out_of_the_straw() -> void:
+	for id: String in ["poi_house_2", "poi_house_5", "poi_square_row_1", "poi_square_row_3", "poi_square_row_5", "poi_herbalist"]:
+		var scene: Node = (load("res://content_src/buildings/%s.tscn" % id) as PackedScene).instantiate()
+		var stack: Node3D = null
+		for child: Node in scene.get_children():
+			if child.has_meta(VillageBuilder.STACK_META):
+				stack = child as Node3D
+		assert_true(stack != null, "%s has a stack through its roof" % id)
+		if stack != null:
+			var roof: PackedVector3Array = _parts(BAKED % id)[THATCH]
+			var beside: float = INF
+			for p: Vector3 in roof:
+				var off: Vector2 = Vector2(p.x - stack.position.x, p.z - stack.position.z)
+				if absf(off.x) < 0.45 and absf(off.y) < 0.45:
+					beside = minf(beside, p.y)
+			assert_true(stack.position.y < beside, "%s: the stack starts below the straw (%.2f, straw %.2f)" % [id, stack.position.y, beside])
+			assert_true(stack.position.y + 3.0 * stack.scale.y > _box(roof).end.y, "%s: its mouth is above the ridge" % id)
+		scene.free()
 
 
 func _inn_at() -> Vector2:

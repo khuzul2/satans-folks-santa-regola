@@ -32,7 +32,10 @@ const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
 const AGE_WINDOW: float = 10.0
 const AGE_DOOR: float = 14.0
 const AGE_PLAIN: float = 20.0
+const AGE_TILES: float = 21.0        # ridge along Z; 22 = ridge along X
+const TILES_FOOT: float = 0.64       # the tiles reach this far below the roof's origin
 const AGE_CHIMNEY: float = 30.0
+const AGE_IRON: float = 40.0
 const WINDOW_HEAD: float = 2.55
 const DOOR_HEAD: float = 2.35
 ## Rooms one can walk into: they carry no mark, only the outside ages. The box runs along the walls' grid lines.
@@ -65,6 +68,7 @@ class Merge:
 	var kept: int = 0
 	var aged: bool = false
 	var chimney_top: float = 0.0
+	var stack: Vector2 = Vector2.INF       # where a chimney comes out of the thatch (x, z)
 	var room: AABB = AABB()
 
 
@@ -73,6 +77,7 @@ class Piece:
 	extends RefCounted
 	var kind: float = AGE_PLAIN
 	var head: float = 0.0
+	var ridge_x: bool = false              # tiles: the ridge runs along the house's X
 	var inverse: Transform3D = Transform3D.IDENTITY
 
 
@@ -123,6 +128,7 @@ func bake(id: String) -> int:
 	merge.aged = not id.contains("__") and not UNAGED.has(id)
 	if merge.aged:
 		merge.chimney_top = _chimney_top(root)
+		merge.stack = _stack(root)
 		merge.room = ROOMS.get(id, AABB())
 	_process_children(root, root, merge)
 	_fold_small_fittings(merge)
@@ -146,7 +152,7 @@ func bake(id: String) -> int:
 			arrays[Mesh.ARRAY_TANGENT] = group.tangents
 		if group.has_color:
 			arrays[Mesh.ARRAY_COLOR] = group.colors
-		if merge.aged and target == solid_mesh:
+		if merge.aged and (target == solid_mesh or group.no_shadow):
 			arrays[Mesh.ARRAY_TEX_UV2] = group.marks
 		arrays[Mesh.ARRAY_INDEX] = group.indices
 		target.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods(group, arrays))
@@ -367,8 +373,17 @@ static func _chimney_top(root: Node3D) -> float:
 	var top: float = 0.0
 	for child: Node in root.get_children():
 		if child.scene_file_path.contains("_prop-chimney"):
-			top = maxf(top, (child as Node3D).position.y + 3.0)
+			top = maxf(top, (child as Node3D).position.y + 3.0 * (child as Node3D).scale.y)
 	return top
+
+
+## Where the chimney comes out through the thatch, Vector2.INF without one.
+static func _stack(root: Node3D) -> Vector2:
+	for child: Node in root.get_children():
+		if child.has_meta(VillageBuilder.STACK_META):
+			var at: Vector3 = (child as Node3D).position
+			return Vector2(at.x, at.z)
+	return Vector2.INF
 
 
 static func _piece_of(node: Node, root: Node3D) -> Piece:
@@ -382,17 +397,28 @@ static func _piece_of(node: Node, root: Node3D) -> Piece:
 	elif path.contains("-window-") or path.contains("_window-"):
 		piece.kind = AGE_WINDOW
 		piece.head = WINDOW_HEAD
+	elif path.contains("_roof-round-tiles-"):
+		piece.kind = AGE_TILES
+		piece.ridge_x = absf(_relative(node, root).basis.z.x) > 0.5
 	piece.inverse = _relative(node, root).affine_inverse()
 	return piece
 
 
 ## The mark of one vertex (`at` in the frame of the house).
-static func _mark(at: Vector3, piece: Piece, chimney_top: float) -> Vector2:
+static func _mark(at: Vector3, piece: Piece, merge: Merge, material: String) -> Vector2:
+	if material == "mat_iron":
+		return Vector2(AGE_IRON, 0.0)
+	if material == "mat_thatch":
+		if merge.stack == Vector2.INF:
+			return Vector2(AGE_PLAIN, 0.0)
+		return Vector2(AGE_CHIMNEY, merge.stack.distance_to(Vector2(at.x, at.z)))
 	if piece.kind == AGE_CHIMNEY:
-		return Vector2(AGE_CHIMNEY, chimney_top - at.y)
+		return Vector2(AGE_CHIMNEY, merge.chimney_top - at.y)
 	if piece.kind == AGE_PLAIN:
 		return Vector2(AGE_PLAIN, 0.0)
 	var local: Vector3 = piece.inverse * at
+	if piece.kind == AGE_TILES:
+		return Vector2(AGE_TILES + (1.0 if piece.ridge_x else 0.0), local.y + TILES_FOOT)
 	return Vector2(piece.kind + clampf(local.x, -1.9, 1.9), local.y - piece.head)
 
 
@@ -464,6 +490,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		var arrays: Array = mesh.surface_get_arrays(s)
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var count: int = verts.size()
+		var mat_name: String = mat.resource_path.get_file().get_basename()
 		var base: int = group.verts.size()
 		var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
 		var uvs: Variant = arrays[Mesh.ARRAY_TEX_UV]
@@ -477,7 +504,7 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 					var facings: PackedVector3Array = normals
 					facing = (normal_basis * facings[i]).normalized()
 				var indoors: bool = _in_room(xf * verts[i], facing, merge.room)
-				group.marks.append(Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge.chimney_top))
+				group.marks.append(Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name))
 			if normals is PackedVector3Array:
 				var normals_in: PackedVector3Array = normals
 				group.normals.append((normal_basis * normals_in[i]).normalized())
