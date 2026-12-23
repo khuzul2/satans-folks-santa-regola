@@ -97,14 +97,15 @@ def _curve(points: list, deg: float) -> float:
 HANG_HEAD = 0.85                                                         # least share of the Head bone in any hair: with less, the tips stay behind on the back when the head bows
 
 
-def _follow_head(P, before: set, zn: float) -> None:
+def _follow_head(P, before: set, zn: float, tuck: float = 0.0) -> None:
     """Hair hangs from the skull: it follows the head, and only the nape hair below the neck joint gives way a little to the neck. Never the back or
     the shoulders (a bowed head would leave its hair stretched out behind it) and never the locks beside the face: a head thrown back would drag them
     across the eyes."""
     cy = P.dm["face"]["cy"]
     for v in P.kit.bm.verts:
         if v not in before:
-            h = max(HANG_HEAD + (1.0 - HANG_HEAD) * _sm(zn - 0.07, zn + 0.01, v.co.z), 1.0 - _sm(cy + 0.02, cy + 0.06, v.co.y))
+            P.hair_verts.add(v)
+            h = max(HANG_HEAD + (1.0 - HANG_HEAD) * _sm(zn - 0.07 + 0.09 * tuck, zn + 0.01 + 0.07 * tuck, v.co.z), 1.0 - _sm(cy + 0.02, cy + 0.06, v.co.y))
             P.kit.set_weights(v, {"Head": h, "neck_01": 1.0 - h})
 
 
@@ -119,6 +120,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     skew = float(it.get("skew_deg", 6.0))
     rag = float(it.get("rag_m", 0.022))
     rows = int(it.get("rows", 5))
+    tuck = float(it.get("tuck", 0.0))                                      # 0..1: the ends at the nape lie in against the neck and thin out, for a head that always hangs
     crown = head_top - bald
     before = set(P.kit.bm.verts)
     rings = []
@@ -153,6 +155,9 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 if z < sk.eye + 0.045:
                     lift *= 1.0 - 0.75 * beside
                 r += lift
+                if tuck > 0.0 and z < sk.nose:
+                    nape = tuck * _sm(105.0, 150.0, abs(((deg + 180.0) % 360.0) - 180.0)) * _sm(0.45, 1.0, t)
+                    r += (min(r, sk.radius(deg, max(z, zn + 0.030)) + 0.003) - r) * nape
             sway = (4.0 * (j - 0.5) + (360.0 / n) * 0.35 * (_h(i // 2, P.seed + 3.1) - 0.5)) * t
             p = sk.at(deg + sway, z, r)
             if z < zn + 0.02:                                              # and ends where the shoulder begins
@@ -173,7 +178,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             r = max(sk.radius(deg, z), sk.radius(deg, max(z, sk.nose - 0.02)) * 0.95) + 0.010 + 0.006 * math.sin(3.0 * u + deg)
             pts.append(sk.at(deg + 5.0 * math.sin(2.4 * u + deg), z, r))
         P.tube(pts, [th * 0.7, th, th * 0.75, th * 0.2], col, 0.3, 3, seg=1, close=False)
-    _follow_head(P, before, zn)
+    _follow_head(P, before, zn, tuck)
 
 
 def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:

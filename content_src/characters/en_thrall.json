@@ -106,10 +106,10 @@
             -0.12
           ],
           "count": 2,
-          "len": 0.3,
+          "len": 0.12,
           "spread": 0.12,
           "bones": {
-            "lowerarm_l": 1.0
+            "hand_l": 1.0
           }
         },
         {
@@ -124,10 +124,10 @@
             -0.12
           ],
           "count": 2,
-          "len": 0.3,
+          "len": 0.12,
           "spread": 0.12,
           "bones": {
-            "lowerarm_r": 1.0
+            "hand_r": 1.0
           }
         }
       ]
@@ -197,10 +197,11 @@
         "key": "hair",
         "bald_m": 0.055,
         "side_m": -0.13,
-        "back_m": -0.17,
+        "back_m": -0.125,
         "temple_m": 0.01,
         "volume_m": 0.007,
         "rag_m": 0.04,
+        "tuck": 1.0,
         "clumps": 9,
         "rows": 4
       }

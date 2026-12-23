@@ -23,6 +23,7 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+from mathutils.interpolate import poly_3d_calc
 
 import face_forms as ff
 import garment_kit as gk
@@ -183,6 +184,7 @@ class Pieces:
         self.cols = {k: gk_hex(v) for k, v in rec["colours"].items()}
         self.tris = 0
         self._mark: set = set()
+        self.hair_verts: set = set()                                     # what hangs from the head: nothing else may rest on it
         self.notes: dict = {}
 
     # ------------------------------------------------------------------------------------ bookkeeping
@@ -733,8 +735,27 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
 
 
 def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
-    """Thin bent roots that creep over the cloth: every point is laid on the surface and moves with it, so none can stand off like a spike."""
-    tree = BVHTree.FromBMesh(P.kit.bm)
+    """Thin bent roots that creep over the cloth: every point is laid on the surface and takes the weights of the very spot it lies on, so none can
+    stand off like a spike. Hair is no ground for them: it hangs and moves with the head."""
+    kit = P.kit
+    kit.bm.verts.index_update()
+    hanging = {v.index for v in P.hair_verts}
+    solid = kit.bm.copy()
+    bmesh.ops.delete(solid, geom=[v for v in solid.verts if v.index in hanging], context="VERTS")
+    solid.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(solid)
+    held = solid.verts.layers.deform.active
+    names = {i: n for n, i in kit.gi.items()}
+
+    def ground(p: Vector) -> dict:
+        """Bone weights of the surface at the spot nearest to p."""
+        loc, _n, i, _d = tree.find_nearest(p)
+        out: dict = {}
+        for v, k in zip(solid.faces[i].verts, poly_3d_calc([v.co for v in solid.faces[i].verts], loc)):
+            for g, w in v[held].items():
+                out[names[g]] = out.get(names[g], 0.0) + w * k
+        return out
+
     r0 = float(it.get("r_m", 0.005))
     steps = 5
     for a_i, a in enumerate(it["list"]):
@@ -743,16 +764,32 @@ def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
             h = [hash01(k + a_i * 7, sd, c) for c in (0.0, 1.7, 2.3, 4.1)]
             p, n, _i, _d = tree.find_nearest(Vector(a["at"]) + Vector((h[0] - 0.5, h[1] - 0.5, 0.0)) * float(a.get("spread_m", 0.06)))
             step = float(a.get("len", 0.18)) * (0.7 + 0.6 * h[2]) / steps
-            path, radii = [], []
+            path, radii, up = [], [], []
             for s in range(steps + 1):
                 r = r0 * (1.0 - 0.7 * s / steps)
                 path.append(p + n * r * 0.6)
                 radii.append(r)
+                up.append(n.copy())
                 side = n.cross(d0)
                 d = d0 + side * 0.9 * math.sin(2.1 * s + 6.28 * h[3])            # it bends to and fro on its way
                 d = (d - n * d.dot(n)).normalized()
                 p, n, _i, _d = tree.find_nearest(p + d * step)
+            for _pass in range(4):                                               # between two points it must not dive under a rounded arm
+                for s in range(steps):
+                    sunk = 0.0
+                    for u in (0.25, 0.5, 0.75):
+                        q = path[s].lerp(path[s + 1], u)
+                        loc, nrm, _i, _d = tree.find_nearest(q)
+                        sunk = max(sunk, -(q - loc).dot(nrm))
+                    for e in (s, s + 1):
+                        path[e] += up[e] * min(sunk, 0.004)
+            before = set(kit.bm.verts)
             P.tube(path, radii, col, 0.4, 4)
+            for v in kit.bm.verts:
+                if v not in before:
+                    axis = min((path[s].lerp(path[s + 1], u / 4) for s in range(steps) for u in range(5)), key=lambda q: (q - v.co).length_squared)
+                    kit.set_weights(v, ground(axis))
+    solid.free()
 
 
 def _strips(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:

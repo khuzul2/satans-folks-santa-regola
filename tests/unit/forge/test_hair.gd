@@ -4,6 +4,7 @@ extends TestCase
 ## - Beards, and the locks beside a face, hang from the head: at least 0.9 on the Head bone, or a bent neck drags them over the face.
 ## - All hair follows the head, also below the neck, and no lock lies out on a shoulder: when the head bows, such a lock stands off like a spike.
 ## - The thrall's cord and the skin round the sores of the struck are grey: only blood and fire keep their colour.
+## - The roots on the dug-up body touch the cloth or skin below them and take its weights, so they lie on it in every pose.
 ## - A cross is nailed to one spine bone and takes nothing with it: pieces made before it (hair, hood) keep their own bones.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
@@ -24,6 +25,8 @@ const MIN_BEARD: int = 20
 const HANG_MIN: float = 0.84                    # hair_forms.HANG_HEAD, less the rounding of the import
 const LOCK_OUT_M: float = 0.125                 # sideways from the middle of the neck, for hair at or below the neck joint
 const GREY_SATURATION: float = 0.15
+const ROOT_OFF_M: float = 0.012                 # a root is 10 mm thick at its start
+const ROOT_SLIP: float = 0.12                   # share of the weights that may differ from the surface below
 
 
 class Body:
@@ -257,6 +260,58 @@ func test_cord_and_sores_are_grey() -> void:
 		var paint: Dictionary = dress["paint"]
 		var sores: Dictionary = paint["sores"]
 		assert_true(Color(str(sores["rim"])).s < GREY_SATURATION, "%s: the skin round the sores is grey" % id)
+
+
+## Nearest point of a triangle.
+func _on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var n: Vector3 = (b - a).cross(c - a)
+	if n.length_squared() > 1e-16:
+		var flat: Vector3 = Plane(n.normalized(), a).project(p)
+		var k: Vector3 = Geometry3D.get_triangle_barycentric_coords(flat, a, b, c)
+		if minf(k.x, minf(k.y, k.z)) >= 0.0:
+			return flat
+	var best: Vector3 = Geometry3D.get_closest_point_to_segment(p, a, b)
+	for q: Vector3 in [Geometry3D.get_closest_point_to_segment(p, b, c), Geometry3D.get_closest_point_to_segment(p, c, a)]:
+		best = q if q.distance_squared_to(p) < best.distance_squared_to(p) else best
+	return best
+
+
+## Half the sum of the differences between the weights of vertex v and those of triangle t at the point q: 0 = they move as one.
+func _slip(b: Body, v: int, t: int, q: Vector3) -> float:
+	var k: Vector3 = Geometry3D.get_triangle_barycentric_coords(q, b.pos[b.idx[t]], b.pos[b.idx[t + 1]], b.pos[b.idx[t + 2]])
+	var sum: float = 0.0
+	for bone: String in b.names:
+		sum += absf(b.weight(v, bone) - k.x * b.weight(b.idx[t], bone) - k.y * b.weight(b.idx[t + 1], bone) - k.z * b.weight(b.idx[t + 2], bone))
+	return sum * 0.5
+
+
+func test_roots_lie_on_the_body() -> void:
+	var b: Body = _body("en_revived_c")
+	var count: int = 0
+	var far: float = 0.0
+	var slips: int = 0
+	for v: int in range(b.pos.size()):
+		if not b.wears(v, ["root"]):
+			continue
+		count += 1
+		var p: Vector3 = b.pos[v]
+		var off: float = INF
+		var under: int = -1
+		var at: Vector3 = p
+		for t: int in range(0, b.idx.size(), 3):
+			var box: AABB = AABB(b.pos[b.idx[t]], Vector3.ZERO).expand(b.pos[b.idx[t + 1]]).expand(b.pos[b.idx[t + 2]]).grow(0.04)
+			if not box.has_point(p) or b.wears(b.idx[t], ["root", "hair"]):
+				continue
+			var q: Vector3 = _on_triangle(p, b.pos[b.idx[t]], b.pos[b.idx[t + 1]], b.pos[b.idx[t + 2]])
+			if q.distance_to(p) < off:
+				off = q.distance_to(p)
+				under = t
+				at = q
+		far = maxf(far, off)
+		slips += 1 if under < 0 or _slip(b, v, under, at) > ROOT_SLIP else 0
+	assert_true(count > 100, "%d root vertices found" % count)
+	assert_true(far <= ROOT_OFF_M, "a root stands %.1f mm off the body" % (far * 1000.0))
+	assert_true(slips <= count / 20, "%d of %d root vertices do not move with the surface below them" % [slips, count])
 
 
 func test_a_cross_takes_no_other_piece_with_it() -> void:
