@@ -163,6 +163,7 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	_env.force_state(wid, 0)
 	_weather.force_weather(wid)
 	_main.player.set_lantern_lit(JsonUtil.get_bool(cond, "lantern", false))
+	_hide_dark_hands(JsonUtil.get_bool(cond, "lantern", false))
 	_ui(view.has("prompt"))
 	var eye: Vector3 = _point(view, "pos")
 	var target: Vector3 = _point(view, "look")
@@ -173,6 +174,9 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	_blood(view)
 	_env.snap()
 	_weather.snap()
+	if OS.get_cmdline_user_args().has("--nodrops"):   # the ground without the falling rain (to judge the ground, or a mark in front of it)
+		for field: String in ["_rain", "_splash"]:
+			(_weather.get(field) as GPUParticles3D).visible = false
 	if cond.has("wetness"):
 		_weather.set("_wetness", JsonUtil.get_float(cond, "wetness", 1.0))
 		_weather.call("_push_wetness")
@@ -242,6 +246,13 @@ func _people(view: Dictionary, eye: Vector3) -> Array[CombatActor]:
 	for a: CombatActor in out:
 		a.process_mode = Node.PROCESS_MODE_DISABLED
 	return out
+
+
+## The eye is held by stopping the player's physics, which also stops the hands following the lantern down as they do in
+## play. A shot without the lantern therefore shows no arms.
+func _hide_dark_hands(lit: bool) -> void:
+	for n: Node in _main.player.find_children("*", "FpArms", true, false):
+		(n as FpArms).visible = lit
 
 
 func _frames(n: int) -> void:

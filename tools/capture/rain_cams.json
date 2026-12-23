@@ -8,6 +8,10 @@
   {"name": "field", "pos": [50, 1.7, 100], "look": [70, 0.6, 75]},
   {"name": "blood", "pos": [0, 1.7, 14], "look": [0.2, 0.0, 10.5], "blood": [0.3, 11.0]},
   {"name": "blood_lane", "pos": [0, 1.7, 64], "look": [0.2, 0.0, 60.5], "blood": [0.3, 61.0]},
+    {"name": "gate", "pos": [0, 1.7, 128], "look": [0, 1.0, 108]},
+    {"name": "cross", "pos": [-3.3, 1.7, 204.8], "look": [4.2, 1.5, 191.8]},
+    {"name": "lane_east", "pos": [24, 1.7, -6], "look": [50, 0.8, -10]},
+    {"name": "road_far", "pos": [-5, 1.7, 430], "look": [3, 1.0, 390]},
     {"name": "feet", "pos": [1, 1.7, 14], "look": [1.2, 0.0, 12.6]},
     {"name": "walk18_0", "pos": [0, 1.7, 14.0], "look": [-1, 0.6, -20]},
     {"name": "walk40_0", "pos": [0, 1.7, 34.0], "look": [-1, 0.6, -20]},
@@ -35,6 +39,7 @@
   {"name": "fog_night", "hour": 23.0, "weather": "fog", "lantern": true}
  ],
  "shots": [
+    ["gate", "overcast_night"], ["gate", "rain_night"], ["cross", "overcast_night"], ["cross", "rain_night"], ["lane_east", "overcast_night"], ["lane_east", "rain_night"], ["road_far", "overcast_night"], ["road_far", "rain_night"],
     ["feet", "overcast_day"], ["feet", "overcast_night"], ["chunk_edge", "overcast_day"], ["walk18_0", "rain_day"], ["walk18_1", "rain_day"], ["walk18_2", "rain_day"], ["walk18_3", "rain_day"], ["walk40_0", "rain_day"], ["walk40_1", "rain_day"], ["walk40_2", "rain_day"], ["walk40_3", "rain_day"],
   ["square", "storm_day"], ["lane", "storm_day"],
   ["mock", "rain_day"], ["mock", "overcast_day"],

@@ -412,7 +412,17 @@ func _tracks(name: String) -> void:
 	# from close by, then from standing height a few steps back; by lantern and by the moon on a wet night, then by day
 	var back: Array[Array] = [["near", 0.7, -38.0], ["far", 2.5, -24.0]]
 	var light: Array[Array] = [["lantern", 23.0, true], ["dark", 23.0, false], ["day", 12.0, false]]
-	_weather.force_weather(Enums.Weather.DRIZZLE)
+	var pair: bool = OS.get_cmdline_user_args().has("--pair")   # before/after pictures: close on the claws, no hand, in rain
+	if pair:
+		back = [["close", 0.75, -74.0]]
+		light = [["lantern", 23.0, true], ["day", 12.0, false]]
+		_main.player.camera.fov = 45.0
+		for n: Node in _main.player.find_children("*", "FpArms", true, false):
+			(n as FpArms).visible = false
+		for n: Node in _main.player.find_children("*", "PlayerLantern", true, false):
+			for mesh: Node in n.find_children("*", "MeshInstance3D", true, false):
+				(mesh as MeshInstance3D).visible = false
+	_weather.force_weather(Enums.Weather.RAIN if pair else Enums.Weather.DRIZZLE)
 	for l: Array in light:
 		var hour: float = l[1]
 		var lit: bool = l[2]
