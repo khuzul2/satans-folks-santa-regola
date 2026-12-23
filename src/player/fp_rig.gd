@@ -1338,10 +1338,11 @@ func _weapon_hands() -> Array[StringName]:
 
 func _aim_broken(base: Transform3D) -> void:
 	var w: float = smoothstep(0.0, 1.0, _break_t)
+	var to_frame: Transform3D = global_transform.affine_inverse() * base       # blend_arm works in rig space
 	for s: StringName in _weapon_hands():
 		var held: FpPoseTable.CarriedData = carried if s == carried.hand else carried.second
 		arms.pose_tracked(s, _break_pose[s], held.pose, w, FpPoseTable.get_pose(held.pose, s).frame)
-		var arm: ArmBlend = blend_arm(_break_from[s], base, held.pole_camera, Vector3.ZERO, w, s)
+		var arm: ArmBlend = blend_arm(_break_from[s], to_frame, held.pole_camera, Vector3.ZERO, w, s)
 		var frame: Transform3D = global_transform * arm.frame
 		if s == carried.hand:
 			anchor.global_transform = frame
