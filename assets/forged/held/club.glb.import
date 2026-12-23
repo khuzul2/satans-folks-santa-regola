@@ -58,8 +58,8 @@ _subresources={
 },
 "held_timber": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_wood.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_wood.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_club.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_club.tres"
 }
 }
 }

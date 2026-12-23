@@ -14,6 +14,7 @@ const MAT_DIR: String = "res://assets/forged/materials/"
 const MATERIALS: Dictionary[String, String] = {
 	"held_iron": "mat_iron.tres", "held_pewter": "mat_brass.tres", "held_wax": "mat_wax.tres",
 }
+const PANE_DARK: String = "held/mat_held_pane_dark.tres"     # P3-X: the panes of a lantern that is out; lit, the model's own glowing panes
 
 var kind: StringName = PlayerLantern.KIND_LANTERN
 var lit: bool = true
@@ -21,6 +22,7 @@ var burn_left_s: float = -1.0
 var out_reason: StringName = &""
 var interactable: Interactable
 var flame: HeldFlame
+var _mesh: Node3D
 var fire_started: bool = false
 var tuning: PlayerTuning
 var _rain_t: float = 0.0
@@ -57,6 +59,7 @@ func _build() -> void:
 	var s: float = tuning.dropped_light_scale
 	mesh.scale = Vector3.ONE * s
 	add_child(mesh)
+	_mesh = mesh
 	shape.scale = Vector3.ONE * s
 	add_child(shape)
 	light.remove_from_group(GroupNames.LAMP)
@@ -99,6 +102,8 @@ func _dress(node: Node) -> void:
 					m.set_shader_parameter(&"emission_color", Color(1.0, 0.55, 0.16))
 					m.set_shader_parameter(&"emission_energy", tuning.lantern_glow_energy if lit else 0.0)
 					mi.set_surface_override_material(i, m)
+				elif key == "held_pane":
+					mi.set_surface_override_material(i, null if lit else load(MAT_DIR + PANE_DARK) as Material)
 	for c: Node in node.get_children():
 		_dress(c)
 
@@ -118,6 +123,7 @@ func extinguish(reason: StringName) -> void:
 	lit = false
 	out_reason = reason
 	flame.lit = false
+	_dress(_mesh)                  # P3-V: a lantern put out on the ground has dark panes
 	extinguished.emit(reason)
 
 

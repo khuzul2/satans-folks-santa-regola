@@ -66,6 +66,16 @@ var _fodder_hits: int = 0            # fodder (8.8) struck by this swing: 2 to a
 var _single_hits: int = 0            # everything else keeps single-target blows
 var _ambush: AmbushTuning
 var _blend_from: Transform3D = Transform3D.IDENTITY
+const BLEND_SKIP_M: float = 0.03       # P3-V: a pose this close to the start of a swing's track needs no blend into it
+const BLEND_SKIP_DEG: float = 6.0
+var _elbow_last: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # P3-V: the drawn elbow pole (both hands) and shoulder offset ...
+var _left_drawn: bool = false                 # P3-V: the last swing was on a drawn track when it was left
+var _arm_last: FpRig.ArmState = null         # P3-V: the drawn arm after the last tick, and where an arm blend starts from
+var _arm_from: FpRig.ArmState = null
+var _elbow_from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]   # ... and where a blend starts from, as the weapon's frame does
+var _hit_blend_from: Transform3D = Transform3D.IDENTITY     # P3-V: the same for the hit path ...
+var _hit_last: Transform3D = Transform3D.IDENTITY           # ... and where the hit path was last tick
+var _hit_reader: MovePose = null                            # the hit path of the move in progress
 var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
@@ -81,6 +91,7 @@ func _init(owner_player: Player) -> void:
 	rules = load("res://content/rules/combat.tres") as CombatTuning
 	kick = CameraKick.new(feel.kick_stiffness, feel.kick_damping, feel.kick_max_deg)
 	_ambush = AmbushTuning.load_default()
+	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -99,6 +110,8 @@ func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 			rig.unequip()
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
+	if rig != null:
+		rig.prewarm(weapons)          # P3-V: the mesh walks of the whole loadout, now
 
 
 func equip_slot(index: int) -> void:
@@ -108,6 +121,8 @@ func equip_slot(index: int) -> void:
 		return                        # no switching in the middle of a swing
 	slot = index
 	weapon = weapons[index]
+	_elbow_last.fill(Vector3.ZERO)
+	_elbow_from.fill(Vector3.ZERO)
 	_ensure_rig()
 	chain_index = -1
 	for id: StringName in weapon.move_ids:
@@ -163,6 +178,11 @@ func idle_pose(w: WeaponDef) -> Transform3D:
 	return tf
 
 
+## P3-V: where the hit path rests (WeaponDef.hit_idle), the guard the reach was balanced on.
+func hit_idle_pose(w: WeaponDef) -> Transform3D:
+	return PlayerRanged.transform_of(w.hit_idle) if w.hit_idle.size() == 6 else idle_pose(w)
+
+
 ## The first point of the first light move, reflected to the right hand: where the swings start from (the pivot of the directed moves).
 func move_start_pose(w: WeaponDef) -> Transform3D:
 	var first: MoveDef = Content.get_def(w.move_ids[0]) as MoveDef
@@ -183,12 +203,12 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 func strike_reach(move_index: int = 0) -> float:
 	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
 		return 0.0
-	var mp: MovePose = MovePose.new(move_of(weapon, clampi(move_index, 0, weapon.move_ids.size() - 1)))
+	var mp: MovePose = MovePose.of_hit(move_of(weapon, clampi(move_index, 0, weapon.move_ids.size() - 1)))
 	var top: float = rig.sweep.centre.y + rig.sweep.box.size.y * 0.5
 	var best: float = 0.0
 	for i: int in range(REACH_SAMPLES + 1):
 		var u: float = lerpf(mp.active_start(), mp.active_end(), float(i) / float(REACH_SAMPLES))
-		var tip: Vector3 = rig.fit_pose(mp.sample(u)) * Vector3(0.0, top, 0.0)
+		var tip: Vector3 = rig.fit_hit(mp.sample(u)) * Vector3(0.0, top, 0.0)
 		best = maxf(best, Vector2(tip.x, tip.z).length())
 	return best
 
@@ -232,6 +252,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
 	pose = MovePose.new(move)
+	_hit_reader = MovePose.of_hit(move)
 	chain_index = index if index < 3 else chain_index
 	_move_idx = index
 	dir = direction_of(move_axis)
@@ -243,10 +264,12 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_fodder_hits = 0
 	_single_hits = 0
 	_blend_from = from_pose
+	_hit_blend_from = _hit_last
+	_elbow_from = _elbow_last
 	_blend_t = 0.0
 	phase = Phase.WINDUP
 	player.spend_stamina(move.stamina)
-	_prev_frame = rig.weapon_frame() if rig != null else Transform3D.IDENTITY
+	_prev_frame = rig.hit_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
 	_push_cue(CombatCues.swing(weapon, move.kind == Enums.MoveKind.HEAVY))
 	Audio.combat_ping()
@@ -258,9 +281,12 @@ func _escalate_to_heavy(move_axis: Vector2) -> void:
 	move = move_of(weapon, 3)
 	_move_idx = 3
 	pose = MovePose.new(move)
+	_hit_reader = MovePose.of_hit(move)
 	dir = direction_of(move_axis)
 	t_move = 0.0
 	_blend_from = from_pose
+	_hit_blend_from = _hit_last
+	_elbow_from = _elbow_last
 	_blend_t = 0.0
 	player.spend_stamina(maxf(move.stamina - paid, 0.0))
 	move_started.emit(move.id)
@@ -392,11 +418,30 @@ func _finish(natural: bool) -> void:
 	_riposte_blow = false
 	_blend_len = feel.return_idle_s
 	_since_end = 0.0
+	_left_drawn = rig != null and rig.drawn_keys      # a block raised this same tick still comes from a drawn swing
+	_reset_swing_rig()
 	if not natural:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
+		_elbow_from = _elbow_last
 		_blend_t = 0.0
 	move = null
 	pose = null
+
+
+## P3-V: what a swing sets on the rig (the drawn track's elbows and shoulder, the off hand's dip, the held-back wall turn) is taken off in this one
+## place, by every way out of a swing: its end, a block, a stagger, a knock-down or death (cancel), and an execution, which takes the pose over.
+func _reset_swing_rig() -> void:
+	if rig == null:
+		return
+	rig.move_pole = Vector3.ZERO
+	rig.move_pole_off = Vector3.ZERO
+	rig.move_shoulder = Vector3.ZERO
+	rig.drawn_keys = false
+	rig.hit_pull_on = true
+	rig.wall_pull_on = true
+	rig.dip_on = false
+	rig.blow_on = false
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
@@ -425,6 +470,7 @@ func tick_camera(delta: float) -> void:
 ## The execution (PlayerExecution) takes the weapon pose for itself: set each tick, ended with a blend back to the guard.
 func begin_scripted_pose() -> void:
 	scripted_pose_on = true
+	_reset_swing_rig()
 
 
 func set_scripted_pose(tf: Transform3D) -> void:
@@ -437,6 +483,8 @@ func end_scripted_pose() -> void:
 	scripted_pose_on = false
 	if rig != null:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
+		_elbow_from = _elbow_last
 		_blend_t = 0.0
 		_blend_len = feel.return_idle_s
 
@@ -449,24 +497,106 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		rig.tick(delta, scripted_pose, cmd.look, lv, player.is_on_floor())
 		return
 	var target: Transform3D
+	_reset_swing_rig()
+	var hit: Transform3D                          # P3-V: the hit path's pose; the drawn one (`target`) may be another
+	var own_hit: bool = false
 	if ranged != null and ranged.drives_pose():
 		target = ranged.pose(delta)
 	elif phase == Phase.NONE or pose == null:
 		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
+		hit = target if _weapon_guards() else hit_idle_pose(weapon)
+		own_hit = true
 		if _blend_t < 1.0:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
-			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			var way: Transform3D = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			target = rig.keep_off_eye(way, _blend_from, target) if rig.turns_from_walls() else way
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
 	else:
+		if _blend_t <= 0.0:
+			_arm_from = _arm_last           # P3-V: a blend starts: the arm as it was drawn last tick
 		_blend_t = minf(_blend_t + delta / maxf(_bump_len if _bump_len > 0.0 else feel.blend_s, 0.01), 1.0)
 		if _blend_t >= 1.0:
 			_bump_len = 0.0
 		var u: float = t_move / pose.duration()
+		var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+		var turned_track: bool = false
+		if track == null and dir != Dir.FORWARD:
+			track = SwingTrack.find(move.id, "forward")
+			turned_track = track != null                  # no keys of its own for this direction: the forward keys, turned like the path
 		target = _level_attack(_directed(pose.sample(u)))
+		hit = _level_attack(_directed(_hit_reader.sample(u)))
+		own_hit = true
+		rig.move_pole = Vector3.ZERO          # a drawn track below says where the elbows point
+		rig.move_pole_off = Vector3.ZERO
 		if _blend_t < 1.0:
 			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
+		if track != null:
+			var key: SwingTrack.Sample = track.sample(u)
+			var drawn: Transform3D = _level_attack(_directed(key.frame) if turned_track else key.frame)
+			# a blow begun from the carried pose is on its track already: a blend would only hold it back and then hurry it
+			var from_start: bool = _blend_from.origin.distance_to(track.frames[0].origin) < BLEND_SKIP_M \
+					and _blend_from.basis.get_rotation_quaternion().angle_to(track.frames[0].basis.get_rotation_quaternion()) < deg_to_rad(BLEND_SKIP_DEG)
+			var pole: Vector3 = key.pole
+			var shoulder: Vector3 = key.shoulder_offset
+			if from_start:
+				_elbow_from.fill(Vector3.ZERO)
+			elif _blend_t < 1.0:
+				var w: float = smoothstep(0.0, 1.0, _blend_t)
+				if _arm_from != null and rig.arm_state() != null:
+					var arm: FpRig.ArmBlend = rig.blend_arm(_arm_from, drawn, pole, shoulder, w)
+					drawn = arm.frame
+					pole = arm.pole
+					shoulder = arm.shoulder
+					_elbow_from.fill(Vector3.ZERO)      # the elbow is part of the arm's blend: not blended a second time
+				else:
+					drawn = _blend_from.interpolate_with(drawn, w)
+			target = drawn
+			rig.move_pole = pole
+			rig.move_shoulder = shoulder
+			if key.pole_off != Vector3.ZERO:
+				rig.move_pole_off = key.pole_off
+			rig.drawn_keys = true
+	if not own_hit:
+		hit = target
+	_hit_last = hit
+	_blend_elbow()
 	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
-	rig.wall_pull_on = phase != Phase.ACTIVE
-	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor())
+	rig.hit_pull_on = phase != Phase.ACTIVE
+	# during the blow itself only the contact draws it back (pull_on_hit): a pull would turn the edge off its cut. A melee weapon follows its authored track through the
+	# whole swing (it is drawn in front of the world, so nothing is seen to clip) and turns from a wall only between blows.
+	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
+	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
+	rig.blow_on = phase != Phase.NONE
+	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
+	_arm_last = rig.arm_state()
+
+
+## P3-V: the elbows and the shoulder travel with the weapon's frame: a swing left for a block, a dodge or the next blow does not jump to the new pole.
+func _blend_elbow() -> void:
+	var now: Array[Vector3] = [rig.move_pole, rig.move_pole_off, rig.move_shoulder]
+	for k: int in range(2):
+		if now[k] == Vector3.ZERO:
+			now[k] = rig.rest_pole(k == 1)
+	if _blend_t < 1.0 and _elbow_from[0] != Vector3.ZERO:
+		var w: float = smoothstep(0.0, 1.0, _blend_t)
+		for k: int in range(3):
+			now[k] = _elbow_from[k].lerp(now[k], w)
+		rig.move_pole = now[0]
+		rig.move_pole_off = now[1]
+		rig.move_shoulder = now[2]
+	_elbow_last = now
+
+
+func _direction_index() -> int:
+	match dir:
+		Dir.RIGHT:
+			return 1
+		Dir.LEFT:
+			return 2
+		Dir.BACK:
+			return 3
+	return 0
 
 
 ## A blow is authored for a level view. With the view tipped down (a belly or a low target) the same path would drive into the floor and fall short
@@ -494,6 +624,8 @@ func _directed(tf: Transform3D) -> Transform3D:
 		_:
 			return tf
 	var pivot: Vector3 = mirror_x(move_start_pose(weapon)).origin
+	if move != null and move.direction_pivot != Vector3.ZERO:    # P3-V: a path that starts in the carried pose still turns about where it was authored round
+		pivot = move.direction_pivot
 	var rot: Basis = Basis(Vector3.BACK, deg_to_rad(angle_deg))
 	var turned: Transform3D = Transform3D(rot, pivot - rot * pivot)
 	return turned * tf
@@ -502,7 +634,7 @@ func _directed(tf: Transform3D) -> Transform3D:
 # --- sweeping and hits -----------------------------------------------------------------------------------------
 
 func _sweep() -> void:
-	var now: Transform3D = rig.weapon_frame()
+	var now: Transform3D = rig.hit_frame()
 	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [player.get_rid()]
 	var contacts: Array[WeaponSweep.Contact] = rig.sweep.cast(space, _prev_frame, now, exclude, Layers.HURTBOX, _first_active_tick)
@@ -609,11 +741,20 @@ func _hit_solid(sc: WeaponSweep.SolidContact, direction: Vector3) -> void:
 	rig.recoil(feel.wall_recoil * weight)
 	var contact_pose: Transform3D = rig.final_pose
 	contact_pose.origin -= direction * feel.wall_back_m
-	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m)
-	contact_pose.origin += sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
+	# P3-V: a carried melee weapon is not brought out of the wall: it is drawn in front of the world, and backing it out put it in the eye
+	var backs_out: bool = not rig.turns_from_walls()
+	if not backs_out:
+		contact_pose.origin.z = minf(contact_pose.origin.z, rig.final_pose.origin.z)       # ...nor does its bounce carry it toward the eye
+	# P3-V: out is toward the eye: the hit path's box can be past a near face, and its normal would then push the drawn weapon further in
+	if sc.normal.dot(player.camera.global_position - sc.point) < 0.0:
+		sc.normal = -sc.normal
+	var depth: float = minf(_box_depth_behind(sc, rig.weapon_frame()), feel.wall_depth_max_m) if backs_out else 0.0
+	contact_pose.origin += rig.global_transform.basis.inverse() * sc.normal * depth                                                      # what of the blade is in the wall is brought out of it
 	rig.push_out(sc.normal * depth)                                                               # ...and this very tick: the weapon is not drawn inside it
-	rig.wall_pull = maxf(rig.wall_pull, feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
+	rig.pull_on_hit(feel.wall_pull_on_hit)                                  # the recovery starts already drawn in: no tick of it inside the wall
 	_blend_from = contact_pose
+	_hit_blend_from = _hit_last
+	_elbow_from = _elbow_last
 	_blend_t = 0.0
 	_bump_len = feel.wall_bounce_s
 	phase = Phase.RECOVER
@@ -796,8 +937,10 @@ func set_guard(on: bool) -> void:
 	guarding = on
 	if rig != null and rig.has_weapon() and phase == Phase.NONE:
 		_blend_from = rig.final_pose
+		_hit_blend_from = _hit_last
+		_elbow_from = _elbow_last
 		_blend_t = 0.0
-		_blend_len = feel.guard_raise_s if on else feel.return_idle_s
+		_blend_len = (maxf(feel.guard_raise_s, feel.guard_from_swing_s) if rig != null and (rig.drawn_keys or (_left_drawn and _since_end <= 0.0)) else feel.guard_raise_s) if on else feel.return_idle_s
 
 
 ## A blow was turned aside by the guard or the parry: flash, ring, camera shake, weapon recoil.

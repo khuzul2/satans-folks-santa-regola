@@ -1,14 +1,11 @@
 extends TestCase
 ## P3-K, P3-U: the hand holds the grip, not the air beside it: for every held melee weapon the last joint of each of the four fingers (the authored fist
 ## closes them round the handle, their skin is about 1.3 cm thick) is within the grip's radius plus 3 cm of the grip axis (the frame the hand was aimed
-## at). GRIP_RADIUS_M is the radius of the wound grip of each forged model (held_sculpt.py).
+## at). The radius is that of the handle's cross-section at the hand, measured on the weapon's own mesh (FpHandleProbe).
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const SLACK_M: float = 0.030
 const HANDLE_HALF_M: float = 0.06
-const GRIP_RADIUS_M: Dictionary[StringName, float] = {
-	&"wpn_knife": 0.0150, &"wpn_pitchfork": 0.0195, &"wpn_club": 0.0260, &"wpn_handaxe": 0.0165, &"wpn_sword": 0.0188,
-}
 const LANTERN_BAIL_RADIUS_M: float = 0.006
 const TORCH_RADIUS_M: float = 0.022
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
@@ -69,11 +66,16 @@ func test_fingertips_close_on_the_grip_of_every_melee_weapon() -> void:
 		await _setup(slot)
 		var rig: FpRig = _p.combat.rig
 		var id: StringName = _p.combat.weapon.id
-		var radius: float = GRIP_RADIUS_M[id]
 		var grip: Transform3D = rig.arms.skeleton.global_transform * rig.arms.sides[FpRig.DEFAULT_HAND].grip_skel
 		var axis: Vector3 = grip.basis.y.normalized()
-		var tips: Dictionary = _tips(FpRig.DEFAULT_HAND, grip.origin, axis)
-		var palm_gap: float = _off_axis(rig.arms.palm_world(FpRig.DEFAULT_HAND), grip.origin, axis)
+		var section: Dictionary = FpHandleProbe.at_hand(rig, FpRig.DEFAULT_HAND)     # P3-V: from the real handle at the place the hand holds
+		var held: Transform3D = section["frame"]
+		var found: bool = section["found"]
+		assert_true(found, "%s: there is a handle where the fingers are" % id)
+		var radius: float = section["radius"]
+		axis = held.basis.y.normalized()
+		var tips: Dictionary = _tips(FpRig.DEFAULT_HAND, held.origin, axis)
+		var palm_gap: float = _off_axis(rig.arms.palm_world(FpRig.DEFAULT_HAND), held.origin, axis)
 		print("[P3K] hold %s radius %.4f palm %.4f tips %s" % [id, radius, palm_gap, str(tips)])
 		for f: String in FINGERS:
 			var d: float = tips[f]

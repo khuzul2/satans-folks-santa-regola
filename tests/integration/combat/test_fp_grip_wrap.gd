@@ -6,9 +6,11 @@ extends TestCase
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-## The real handle radius of each weapon's grip (world metres).
-const R: Dictionary[StringName, float] = {&"wpn_knife": 0.0150, &"wpn_pitchfork": 0.0195, &"wpn_club": 0.0260, &"wpn_handaxe": 0.0165, &"wpn_sword": 0.0188,
-	&"wpn_bow": 0.0215, &"wpn_crossbow": 0.03, &"wpn_throwing_knife": 0.0115}
+## The real handle radius of each weapon's grip (world metres). P3-V: the crossbow's was 0.030, a figure for the whole stock; the hand holds the stock's wrist, whose cross-section measures
+## 0.0187 on the mesh (FpHandleProbe at the right hand, carried pose). A larger figure counts the skin that wraps that wrist as inside it.
+const R: Dictionary[StringName, float] = {&"wpn_knife": 0.0150, &"wpn_pitchfork": 0.0176, &"wpn_club": 0.0188,      # P3-V: the club and the fork are slimmer
+	 &"wpn_handaxe": 0.0165, &"wpn_sword": 0.0188,
+	&"wpn_bow": 0.0215, &"wpn_crossbow": 0.0187, &"wpn_throwing_knife": 0.0115}
 const WEAPON_IDS: Array[StringName] = [&"wpn_knife", &"wpn_pitchfork", &"wpn_club", &"wpn_handaxe", &"wpn_sword", &"wpn_bow", &"wpn_crossbow", &"wpn_throwing_knife"]
 const SKIN_INSIDE_M: float = 0.0045   # no skin vertex nearer the axis than the radius minus this (the allowed penetration of the forge, 2 mm of model, and the skin's own give)
 const SOCKET_MM: float = 0.001
@@ -152,6 +154,13 @@ func _hand_problems(side: StringName, radius: float, slack: float, label: String
 		out.append("%s %s: hand is %.4f m from grip x socket^-1" % [label, side, dp])
 	if dq > SOCKET_DEG:
 		out.append("%s %s: hand is turned %.2f degrees from grip x socket^-1" % [label, side, dq])
+	# P3-V: the handle is measured where the hand holds it (the authored fist is well below the grip marker of the club, and far along the fork)
+	var section: Dictionary = FpHandleProbe.at_hand(rig, side)
+	var held: Transform3D = section["frame"]
+	if not section["found"]:
+		out.append("%s %s: there is no handle where the fingers are" % [label, side])
+	var palm_way: Vector3 = arms.bone_world(side, "hand").lerp(arms.bone_world(side, "middle_01"), 0.5) - held.origin        # rigid with the hand (not along the forearm)
+	palm_way = (palm_way - held.basis.y * palm_way.dot(held.basis.y)).normalized()
 	# 2. the pads are where the authored pose put them, relative to the handle
 	var data: FpPoseTable.PoseData = a.target
 	for chain: String in FpPoseTable.CHAINS:
@@ -160,11 +169,12 @@ func _hand_problems(side: StringName, radius: float, slack: float, label: String
 		var diff: float = (local - skel_local * rig.feel.arms_scale).length()
 		if a.pose == data.name and diff > PAD_TOL_M + slack:
 			out.append("%s %s: the %s pad is %.4f m from where the pose %s put it" % [label, side, chain, diff, a.pose])
-		if chain != "pinky" and chain != "thumb" and local.z > radius * 0.5 + slack and radius > 0.0:
-			out.append("%s %s: the %s fingertip is on the palm side of the handle (z %.4f)" % [label, side, chain, local.z])
+		var toward_palm: float = (arms.pad_world(side, chain) - held.origin).dot(palm_way)
+		if chain != "pinky" and chain != "thumb" and toward_palm > radius * 0.5 + slack and radius > 0.0:
+			out.append("%s %s: the %s fingertip is on the palm side of the handle (%.4f)" % [label, side, chain, toward_palm])
 	# 3. no skin inside the handle
 	if radius > 0.0:
-		var inside: Array = _skin_inside(side, grip, radius, slack)
+		var inside: Array = _skin_inside(side, held, radius, slack)
 		var count: int = inside[0]
 		var deep: float = inside[1]
 		if count > 0:
@@ -179,10 +189,11 @@ func _problems(slack: float) -> Array[String]:
 	if w.grip.size() < GripSpec.STRIDE:
 		out.append("%s has no WeaponDef.grip" % w.id)
 		return out
-	out.append_array(_hand_problems(FpRig.DEFAULT_HAND, R[w.id], slack, String(w.id)))
+	var main: StringName = rig.main_hand()                               # P3-V: the bow is in the left hand
+	out.append_array(_hand_problems(main, R[w.id], slack, String(w.id)))
 	if w.grip.size() >= 2 * GripSpec.STRIDE and w.hands >= 2 and w.id != &"wpn_bow" and w.id != &"wpn_crossbow":
 		out.append_array(_hand_problems(FpRig.OFF_HAND, R[w.id], slack, String(w.id)))
-	if rig.arms.sides[FpRig.DEFAULT_HAND].pose != _p.combat.rig._grip_main.pose:
+	if rig.arms.sides[main].pose != _p.combat.rig._grip_main.pose:
 		out.append("%s: the main hand is in pose %s, the weapon names %s" % [w.id, rig.arms.sides[FpRig.DEFAULT_HAND].pose, _p.combat.rig._grip_main.pose])
 	return out
 

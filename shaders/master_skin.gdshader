@@ -56,10 +56,6 @@ uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that
 uniform float wet_film_break : hint_range(0.0, 1.0) = 0.35;      // share of the film lost in the dry patches close up, so highlights break up
 uniform float wet_film_near = 2.0;   // metres: up to here the two above apply in full
 uniform float wet_film_far = 5.0;    // metres: from here the film is whole under every light, to keep wet figures readable
-// TEMPORARY. First-person surfaces (vm_params.x > 0) keep the direct-light specular every surface had before VIS-4 (the light's
-// own factor, 1.0 here): with their material's 0.05 the gloves go near black. The hands work sets the glove colours; then remove
-// this uniform and v_old_specular. Blood on the hands keeps the material's specular (no pale glint).
-uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;
 uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.65;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
@@ -87,7 +83,6 @@ varying vec3 v_world_n;
 varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
 varying float v_film_lamp;  // the lamps' share of it
-varying float v_old_specular;  // share of viewmodel_old_specular (first-person, no blood)
 varying float v_skin_day;  // 0-1: bare skin by day
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
@@ -223,7 +218,6 @@ void fragment() {
 	METALLIC = metal;
 	SPECULAR = spec;
 	v_specular = spec;
-	v_old_specular = float(vm_params.x > 0.0) * (1.0 - blood_cov);
 	v_film = film;
 	v_film_lamp = mix(1.0, wet_film_lamp, near);
 	AO = mix(1.0, ao_v, ao_strength);
@@ -245,7 +239,7 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) {
 		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
 	}
-	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,
+	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);

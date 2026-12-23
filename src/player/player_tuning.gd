@@ -122,7 +122,6 @@ extends Resource
 @export var bandage_turns: float = 5.0                                  # wraps over a whole bandaging
 @export var bandage_lantern_drop_m: float = 0.30                        # the lantern is hung low (still lit) while both hands work
 @export var bandage_scale: float = 1.6
-@export var shield_pos: Vector3 = Vector3(-0.36, -0.32, -0.50)    # carried
 @export var shield_guard_pos: Vector3 = Vector3(-0.19, -0.17, -0.60)   # raised in a block
 @export var shield_scale: float = 0.66
 @export var shield_guard_regen_per_s: float = 6.0 # regenerates out of combat (game-design.md 8.5)
