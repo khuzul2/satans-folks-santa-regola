@@ -66,5 +66,5 @@ func test_pop_after_the_hour_changed_shows_the_new_hour() -> void:
 	_env.push_override(Environment.new())
 	_env.apply_hour(0.0, 0.0)
 	_env.pop_override()
-	assert_almost(_env.environment.fog_depth_end, _env.last.visibility * _env.tuning.fog_end_mult, 0.001)
+	assert_almost(_env.environment.fog_depth_end, _env.tuning.night_fog_end_m, 0.001)   # MOOD-2: a clear night's own distance
 	assert_false(_env.sun.visible, "midnight: the sun is off")
