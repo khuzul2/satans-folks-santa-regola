@@ -808,14 +808,7 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 	if turns_from_walls():
 		return _turn_from_wall(tf, delta)
 	if wall_pull_on and sweep != null and is_inside_tree():
-		var probes: Array[Vector3] = _wall_probes()
-		if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
-			var half_z: float = sweep.box.size.z * 0.5
-			var top: float = sweep.centre.y + sweep.box.size.y * 0.5
-			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
-			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
-			probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
-		var found: Vector2 = _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m, carried != null)
+		var found: Vector2 = _drawn_wall_depth(tf)
 		wall_pull_depth_m = found.x
 		if found.y < 99.0:
 			wall_forward_m = found.y
@@ -827,6 +820,32 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		return tf
 	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
 	return _pulled(tf, wall_pull, wall_forward_m)
+
+
+## _wall_depth of the weapon at `tf` as the drawn weapon is judged.
+func _drawn_wall_depth(tf: Transform3D) -> Vector2:
+	var probes: Array[Vector3] = _wall_probes()
+	if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
+		var half_z: float = sweep.box.size.z * 0.5
+		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
+		probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
+	return _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m, carried != null)
+
+
+## A weapon that looses something: its shots leave from the hit path (shot_point).
+func _shoots() -> bool:
+	return weapon != null and (weapon.draw_damage_max > 0.0 or weapon.ammo_item != &"" or weapon.throw_count > 0)
+
+
+## P3-Z: where `at` (world, a point on the drawn weapon) is on this tick's hit path: the written frame, drawn back from a wall exactly as far as the
+## drawn weapon was when shots left from it, the model slid through the hands as far as that.
+func shot_point(at: Vector3) -> Vector3:
+	var local: Vector3 = weapon_frame().affine_inverse() * at
+	if _long_weapon() and model != null:
+		local.y += _model_base.y - model.position.y - feel.wall_pull_long_slide_m * _hit_pull
+	return hit_frame() * local
 
 
 ## P3-V: a carried melee weapon is not dragged to the eye by a wall: it turns up and across the body about the fist.
@@ -906,7 +925,7 @@ func _turned(tf: Transform3D, share: float) -> Transform3D:
 func _pull_hit(tf: Transform3D, delta: float) -> Transform3D:
 	var want: float = 0.0
 	if hit_pull_on and sweep != null and is_inside_tree():
-		var found: Vector2 = _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
+		var found: Vector2 = _drawn_wall_depth(tf) if _shoots() else _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
 		if found.y < 99.0:
 			_hit_forward_m = found.y
 		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)

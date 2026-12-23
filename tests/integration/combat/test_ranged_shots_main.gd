@@ -167,6 +167,8 @@ func _compare_walls(weapon: String) -> void:
 		assert_false(row.is_empty(), "%s: a shot left" % key)
 		if hits > 0:
 			through.append(key)
+		if weapon == "bow":        # main loosed an arrow from beyond these walls; it now starts this side of them
+			continue
 		var want: Array = table.get(key, [])
 		if want.size() != row.size():
 			wrong.append("%s has no recorded shot" % key)
@@ -177,15 +179,14 @@ func _compare_walls(weapon: String) -> void:
 			if absf(a - b) > (POSITION_M if i < 3 else SPEED_MPS):
 				wrong.append("%s value %d: %.4f, main gave %.4f" % [key, i, a, b])
 	assert_true(wrong.is_empty(), "%d values differ from main: %s" % [wrong.size(), str(wrong.slice(0, 10))])
-	if weapon == "crossbow":
-		assert_true(through.is_empty(), "no bolt reaches anyone behind a wall: %s" % str(through))
+	assert_true(through.is_empty(), "nothing shot reaches anyone behind a wall: %s" % str(through))
 
 
 func test_the_crossbow_shoots_as_on_main_at_a_wall() -> void:
 	await _compare_walls("crossbow")
 
 
-func test_the_bow_shoots_as_on_main_at_a_wall() -> void:
+func test_the_bow_shoots_nobody_behind_a_wall() -> void:
 	await _compare_walls("bow")
 
 
