@@ -1,19 +1,24 @@
 """Three look models of Baron Miclet for the owner to choose from (LOOK-10, taste gate TG6).
 
 Posed and unrigged: they settle shape, silhouette and what hides his face. The chosen one is then
-rebuilt on the male body with its own segment set (M3-15). Budget 6,000 triangles each.
+rebuilt on the male body with its own segment set (M3-15). The budget of art-direction.md is 6,000
+triangles; with the mane of hair cards these have 8,000 to 11,000, so the final one is cut down or gets a new budget.
 
     python tools/forge/baron_looks.py -- <a|b|c> <still|attack> <out.glb>
 
-a: bare bowed crown, muzzle sunk in the fur   b: hood of a wolf's pelt   c: burial shroud over the head
+a: bowed, his own mane hides the face   b: hood of a wolf's pelt   c: burial shroud over the head
 Metres, Z up, he faces -Y.
 """
 import math
 import random
 import sys
+import tempfile
+from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector, noise
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 V = Vector
 BUDGET = 6000
@@ -108,23 +113,10 @@ class Look:
             f.use_smooth = True
         return ob
 
-    def fur(self, name: str, roots: list, length: float, width: float, mat: str, droop: float = 0.6) -> None:
-        """Matted locks: bent flat blades with ragged ends. roots: (point, direction)."""
-        vs, fs = [], []
-        for p, d in roots:
-            r = self.rng
-            d = (d + V((r.gauss(0, .22), r.gauss(0, .22), r.gauss(0, .18)))).normalized()
-            ln, w = length * r.uniform(.55, 1.25), width * r.uniform(.7, 1.3)
-            s = d.cross(V((0, 0, 1)))
-            s = s.normalized() if s.length > .05 else V((1, 0, 0))
-            u = s.cross(d)
-            mid = p + d * ln * .5 + V((0, 0, -droop * ln * .12))
-            tip = p + d * ln + V((0, 0, -droop * ln * .5))
-            tw = s * math.cos(q := r.uniform(-.9, .9)) + u * math.sin(q)
-            i = len(vs)
-            vs += [p - tw * w, p + tw * w, mid - tw * w * .8, mid + tw * w * .8, tip]
-            fs += [(i, i + 1, i + 3, i + 2), (i + 2, i + 3, i + 4)]
-        self.add(name, vs, fs, mat, False)
+    def fur(self, name: str, roots: list, length: float, width: float, droop: float = .6) -> None:
+        """Matted locks as hair cards. roots: (point, direction, outward normal)."""
+        from baron_head import cards
+        cards(self, name, [(p, d.normalized(), o.normalized(), length, width) for p, d, o in roots], droop)
 
     def cloth(self, name: str, rings: list, cols: int, mat: str, gap: tuple = (0, 0), folds: int = 9, depth: float = 0.05,
               rag: float = 0.12, seed: float = 0.0) -> bpy.types.Object:
@@ -177,57 +169,13 @@ def hand(L: Look, wrist: Vector, aim: Vector, palm: Vector, side: int, curl: flo
     L.fuse(pieces, .0045, 310)
 
 
-def wolf_head(L: Look, jaw: float, ears: bool) -> list:
-    """The head at the origin (skull base), muzzle along -Y. A gaunt wolf with a man's eyes."""
-    skull = [(0, .06, -.03, .05, .06), (0, .03, 0, .085, .095), (0, -.04, .012, .098, .098), (0, -.11, .008, .092, .08),
-             (0, -.155, -.02, .064, .056), (0, -.2, -.036, .044, .044), (0, -.28, -.042, .037, .038), (0, -.335, -.042, .031, .031), (0, -.355, -.042, .014, .014)]
-    parts = [L.tube("head", smooth_path(skull, 3), 14, "skin", V((0, 0, 1)))]
-    for s in (-1, 1):
-        parts.append(L.tube("brow", [(s * .016, -.185, .02, .012, .01), (s * .05, -.165, .05, .022, .016), (s * .09, -.1, .05, .02, .014)], 6, "skin", V((0, 0, 1))))
-        parts.append(L.tube("cheek", [(s * .045, -.2, -.04, .012, .012), (s * .088, -.12, -.036, .024, .02), (s * .1, -.02, -.02, .018, .024)], 6, "skin", V((0, 0, 1))))
-        parts.append(L.tube("lip", [(s * .03, -.35, -.06, .008, .01), (s * .043, -.24, -.056, .01, .012), (s * .066, -.13, -.05, .012, .014)], 6, "skin", V((0, 0, 1))))
-        for k in range(3):  # the skin of the muzzle is drawn up in a snarl
-            parts.append(L.tube("snarl", [(s * .008, -.215 - .033 * k, .012 - .006 * k, .006, .007), (s * .034, -.225 - .033 * k, -.012 - .005 * k, .006, .007), (s * .044, -.215 - .033 * k, -.045, .004, .005)], 5, "skin", V((0, 0, 1))))
-        parts.append(L.tube("nostril", [(s * .012, -.36, -.03, .015, .013), (s * .014, -.335, -.022, .013, .012)], 6, "skin", V((0, 0, 1))))
-    dents = [(V((s * .058, -.158, .01)), .034, V((-s * .016, .03, 0))) for s in (-1, 1)]
-    dents += [(V((s * .088, -.085, -.045)), .04, V((-s * .02, 0, 0))) for s in (-1, 1)]
-    dents += [(V((s * .014, -.374, -.034)), .012, V((0, .012, 0))) for s in (-1, 1)]
-    skin = L.fuse(parts, .0045, 700, dents)
-    skin.data.materials.append(bpy.data.materials.get("skin_dark") or bpy.data.materials.new("skin_dark"))
-    for f in skin.data.polygons:
-        c = f.center
-        if c.y < -.335 or min((c - V((s * .054, -.15, .01))).length for s in (-1, 1)) < .03:
-            f.material_index = 1
-    out = [skin]
-    for s in (-1, 1):
-        e = L.tube("eye", [(s * .049, -.128 - y, .014, r, r) for y, r in ((0, .008), (.008, .0112), (.0155, .008), (.018, .002))], 6, "eye", V((0, 0, 1)))
-        p = L.tube("pupil", [(s * .0495, -.142, .012, .0066, .0066), (s * .0495, -.1465, .012, .005, .005)], 6, "dark", V((0, 0, 1)))
-        out += [e, p]
-        if not ears:  # laid flat and lost in the fur while he hides
-            continue
-        ear = L.tube("ear", [(s * .06, .0, .075, .034, .014), (s * .08, .03, .125, .026, .009), (s * .094, .07, .165, .012, .005), (s * .097, .088, .18, .002, .002)], 6, "skin", V((0, -1, 0)))
-        out.append(ear)
-    low = [(0, -.04, -.06, .06, .03), (0, -.12, -.075, .05, .022), (0, -.22, -.08, .034, .016), (0, -.295, -.08, .027, .014), (0, -.32, -.076, .012, .008)]
-    j = [L.fuse([L.tube("jaw", smooth_path(low, 2), 10, "skin", V((0, 0, 1)))], .0055, 150)]
-    top = []
-    for s in (-1, 1):
-        for y, x, h in ((-.335, .012, .02), (-.315, .026, .052), (-.283, .032, .02), (-.265, .037, .024), (-.23, .04, .026), (-.19, .046, .022)):
-            top.append(L.tube("tooth", [(s * x, y, -.058, .0065, .0075), (s * x, y + .006, -.066 - h * .8, .0008, .0008)], 3, "claw", V((0, 1, 0))))
-        for y, x, h in ((-.3, .02, .044), (-.275, .028, .018), (-.24, .03, .02), (-.2, .034, .018)):
-            j.append(L.tube("tooth", [(s * x, y, -.072, .006, .007), (s * x, y + .004, -.06 + h * .8, .0008, .0008)], 3, "claw", V((0, 1, 0))))
-    j.append(L.tube("tongue", [(0, -.06, -.055, .03, .006), (0, -.18, -.06, .024, .006), (0, -.28, -.062, .014, .004)], 6, "gum", V((0, 0, 1))))
-    piv = Matrix.Translation(V((0, -.03, -.05)))
-    L.moved(j, piv @ Matrix.Rotation(jaw, 4, "X") @ piv.inverted())
-    return out + top + j
-
-
 def leg(L: Look, hip: Vector, foot: Vector, s: int) -> None:
     """Backward-bent leg with a long clawed foot."""
     knee = V((foot.x * .9, hip.y - .2, hip.z * .6))
     hock = V((foot.x, foot.y + .24, hip.z * .28))
     ball = foot + V((0, -.02, .045))
     p = [(*hip, .1, .11), (*(hip.lerp(knee, .5)), .085, .095), (*knee, .056, .06), (*(knee.lerp(hock, .4)), .05, .062), (*hock, .03, .036), (*(hock.lerp(ball, .5)), .027, .03), (*ball, .042, .034)]
-    parts = [L.tube("leg", smooth_path(p, 3), 10, "skin")]
+    parts = [L.tube("leg", smooth_path(p, 3), 10, "hide")]
     for k in range(4):
         d = V(((k - 1.5) * .28, -1, 0)).normalized()
         parts.append(L.tube("toe", [(*ball, .022, .022), (*(ball + d * .07 + V((0, 0, .004))), .017, .02), (*(ball + d * .13 + V((0, 0, -.02))), .015, .015)], 6, "skin", V((0, 0, 1))))
@@ -258,7 +206,7 @@ def cord(L: Look, pts: list, r: float, knots: int, mat: str) -> None:
     L.tube("cord", path, 4, mat)
 
 
-def build(kind: str, attack: bool) -> Look:
+def build(kind: str, attack: bool, out: Path) -> Look:
     L = Look({"a": 3, "b": 5, "c": 8}[kind])
     # joints: he is 2.25 m to the top of the bent back when he stands still
     if attack:
@@ -283,7 +231,7 @@ def build(kind: str, attack: bool) -> Look:
     cloth = {"a": "coat", "b": "coat", "c": "coat"}[kind]
 
     # trunk, arms and neck in one skin; most of it is under cloth, so it stays cheap
-    trunk = [L.tube("trunk", smooth_path([(*hips, .15, .12), (*hips.lerp(chest, .45), .13, .105), (*chest, .2, .15), (*chest.lerp(neck, .65), .17, .12), (*neck, .08, .085), (*neck.lerp(head, .8), .068, .075)], 2), 12, "skin")]
+    trunk = [L.tube("trunk", smooth_path([(*hips, .15, .12), (*hips.lerp(chest, .45), .13, .105), (*chest, .2, .15), (*chest.lerp(neck, .65), .17, .12), (*neck, .08, .085), (*neck.lerp(head, .8), .068, .075)], 2), 12, "hide")]
     for s, (a, b, c) in arms.items():
         trunk.append(L.tube("arm", smooth_path([(*chest.lerp(a, .6), .07, .07), (*a, .068, .068), (*a.lerp(b, .5), .05, .054), (*b, .04, .042), (*b.lerp(c, .3), .042, .042), (*c, .024, .022)], 2), 8, "skin"))
         hand(L, c, aims[s][0], aims[s][1], s, .95 if attack else (.62 if s < 0 else .45), f"hand{s}")
@@ -291,10 +239,15 @@ def build(kind: str, attack: bool) -> Look:
     for s, f in feet.items():
         leg(L, hips + V((s * .1, 0, -.02)), f, s)
 
-    h = wolf_head(L, math.radians(34) if attack else math.radians(2), attack)
+    # the head is a little too big for him, as the arms are too long
+    import baron_head
+    baron_head.hair_texture(out / "baron_mane.png")
+    baron_head.hair_material(out / "baron_mane.png")
     rot = Matrix.Rotation(pitch, 4, "X")
-    L.moved(h, Matrix.Translation(head) @ rot)
-    at = lambda x, y, z: Matrix.Translation(head) @ rot @ V((x, y, z))  # noqa: E731  a point in head space
+    h = baron_head.head(L, out, baron_head.JAW if attack else math.radians(3), rot.inverted() @ V((0, 0, -1)), kind != "a" and not attack)
+    place = Matrix.Translation(head) @ rot @ Matrix.Scale(1.18, 4)
+    L.moved(h, place)
+    at = lambda x, y, z: place @ V((x, y, z))  # noqa: E731  a point in head space
 
     # the coat: closed for a and b, open down the front over the legs for c
     z0 = chest.z + .1
@@ -324,17 +277,30 @@ def build(kind: str, attack: bool) -> Look:
 
     # fur over both shoulders and round the neck
     roots = []
-    n = {"a": 290, "b": 200, "c": 190}[kind]
-    for _ in range(n):
+    for _ in range({"a": 230, "b": 230, "c": 120}[kind]):
         s = L.rng.choice((-1, 1))
-        t = L.rng.random() ** .8 if kind != "c" else L.rng.uniform(.5, 1)
-        sh = arms[s][0]
-        base = neck.lerp(sh + V((s * .04, 0, .02)), t)
-        ang = L.rng.uniform(-1.5, 1.7)
-        out = V((s * .25 * t, math.sin(ang), math.cos(ang)))
-        p = base + V((0, math.sin(ang) * .13, math.cos(ang) * .1))
-        roots.append((p, (out * .55 + V((s * .45 * t, .12, -.5))).normalized()))
-    L.fur("mantle", roots, {"a": .15, "b": .15, "c": .1}[kind], .012, "fur")
+        t = L.rng.random() ** .8 if kind != "c" else L.rng.uniform(.45, 1)
+        base = neck.lerp(arms[s][0] + V((s * .04, 0, .0)), t)
+        ang = L.rng.uniform(-1.7, 1.9)
+        o = V((s * .5 * t, math.sin(ang), math.cos(ang)))
+        p = base + V((s * .03 * t, math.sin(ang) * .12, math.cos(ang) * .1))
+        roots.append((p, o * .35 + V((s * .5 * t, .15, -.75)), o))
+    L.fur("mantle", roots, {"a": .24, "b": .27, "c": .17}[kind], .04)
+    hair = []
+    for s, (a, b, c) in arms.items():      # greasy hair down the bare forearm to the back of the hand
+        for _ in range(34):
+            t, g = L.rng.uniform(.55, 1.0), L.rng.uniform(0, 2 * math.pi)
+            o = V((math.cos(g), math.sin(g), .15))
+            hair.append((b.lerp(c, t) + o * .024, (c - b).normalized() + o * .3, o))
+    for s, f in feet.items():
+        hip, hock = hips + V((s * .1, 0, 0)), V((f.x, f.y + .24, hips.z * .28))
+        knee = V((f.x * .9, hip.y - .2, hip.z * .6))
+        for _ in range(48):
+            t, g = L.rng.random(), L.rng.uniform(0, 2 * math.pi)
+            a, b, w = (hip.lerp(knee, .4), knee, .075) if t < .5 else (knee, hock, .05)
+            o = V((math.cos(g), math.sin(g), .1))
+            hair.append((a.lerp(b, t * 2 % 1) + o * w, (b - a).normalized() + o * .2 - V((0, 0, .5)), o))
+    L.fur("arm_hair", hair, .13, .017, .5)
     pad = [(*arms[-1][0] + V((-.05, .0, -.02)),), (*(neck + V((0, .05, -.02))),), (*arms[1][0] + V((.05, .0, -.02)),)]
     mid = smooth_path([(*pad[0], .06, .07), (*V(pad[0]).lerp(V(pad[1]), .45), .1, .1), (*pad[1], .11, .11), (*V(pad[2]).lerp(V(pad[1]), .45), .1, .1), (*pad[2], .06, .07)], 2)
     L.tube("pad", mid, 7, "fur", V((0, 0, 1)), .3)
@@ -343,40 +309,27 @@ def build(kind: str, attack: bool) -> Look:
     cord(L, [tuple(ch + V((-.09, .02, .1))), tuple(ch + V((-.06, -.03, -.12))), tuple(V((-.05, hips.y - .29, 1.3))), tuple(V((-.07, hips.y - .34, 1.08)))], .017, 9, "bone")
 
     if kind == "a" and not attack:
-        # a high ruff in front: the muzzle is sunk in it and only the bare crown shows
-        z = neck.z - .03
-        L.cloth("ruff", [(0, -.35, z - .06, .15, .17), (0, -.33, z - .14, .2, .19), (0, -.24, z - .36, .22, .17)], 16, "fur", (0, 0), 5, .02, .05, 3.0)
+        # his own mane falls forward over the bowed face and hides it
         r3 = []
-        for _ in range(165):
-            g, t = L.rng.uniform(-2.3, 2.3), L.rng.random() ** 1.5
+        for _ in range(120):
+            g, t = L.rng.uniform(-1.9, 1.9), L.rng.random()
             o = V((math.sin(g), -math.cos(g), 0))
-            r3.append((V((0, -.35 + .1 * t, z + .02 - .36 * t)) + V((o.x * (.15 + .06 * t), o.y * .175, 0)), (o * .5 + V((0, 0, .35 - 1.2 * t))).normalized()))
-        L.fur("ruff_fur", r3, .13, .012, "fur", .7)
+            r3.append((at(0, -.02 - .1 * t, .06) + V((o.x * (.12 + .05 * t), o.y * (.06 + .07 * t), .05 - .2 * t)), o * .22 + V((0, 0, -1)), o))
+        L.fur("forelock", r3, .3, .034, .2)
     if kind == "b":
         # the hide keeps its hair down the back
         r4 = []
-        for _ in range(50):
+        for _ in range(130):
             g, t = L.rng.uniform(-1.8, 1.8), L.rng.random()
             c0 = chest.lerp(V((0, hips.y + .06, .95)), t)
-            r4.append((c0 + V((math.sin(g) * (.36 + .06 * t), .06 + math.cos(g) * (.24 + .06 * t), .06)), V((math.sin(g) * .3, math.cos(g) * .3, -1)).normalized()))
-        L.fur("hide_fur", r4, .15, .014, "fur", .2)
-    if attack and kind != "b":
-        # cheeks and throat: a wolf's ruff, thin and greasy
-        ck = []
-        for _ in range(90):
-            g = L.rng.uniform(-2.7, 2.7)
-            y = L.rng.uniform(-.05, .08)
-            ck.append((at(math.sin(g) * .09, y, -.01 - math.cos(g) * .085), rot @ V((math.sin(g) * .5, .9, -math.cos(g) * .5))))
-        L.fur("cheek_fur", ck, .1, .01, "fur", .5)
-    if kind == "a" and attack:
-        # hackles down the neck
-        L.fur("hackle", [(at(L.rng.uniform(-.05, .05), L.rng.uniform(.0, .08), .07), rot @ V((0, .9, .5))) for _ in range(90)], .1, .01, "fur", .2)
-    if kind == "b":
-        # a wolf's pelt worn as a hood: its dead face hangs over his own
-        lift = 1 if attack else 0
+            o = V((math.sin(g), math.cos(g), .2))
+            r4.append((c0 + V((o.x * (.36 + .06 * t), .06 + o.y * (.24 + .06 * t), .06)), V((o.x * .25, o.y * .25, -1)), o))
+        L.fur("hide_fur", r4, .26, .045, .2)
+    if kind == "b" and not attack:
+        # a wolf's pelt worn as a hood: its dead face hangs over his own, and he throws it off to strike
         hood = []
         for y, w, z in ((.16, .13, -.02), (.06, .135, .035), (-.05, .132, .055), (-.14, .105, .05), (-.22, .075, .025), (-.31, .058, .0), (-.38, .04, -.02)):
-            hood.append((y + lift * .1, w, z + lift * (.015 + max(0, -y) * .22)))
+            hood.append((y, w, z))
         cols, vs, fs = 11, [], []
         for y, w, z in hood:
             for k in range(cols):
@@ -387,24 +340,24 @@ def build(kind: str, attack: bool) -> Look:
                 x = r * cols + k
                 fs.append((x, x + cols, x + cols + 1, x + 1))
         L.add("hood", vs, fs, "fur")
-        nz = [at(0, -.36 - k + lift * .1, -.035 + lift * .1) for k in (0, .025, .045)]
+        nz = [at(0, -.36 - k, -.035) for k in (0, .025, .045)]
         L.tube("hood_nose", [(*nz[0], .036, .026), (*nz[1], .03, .024), (*nz[2], .012, .01)], 7, "skin_dark", rot @ V((0, 0, 1)))
         for s in (-1, 1):  # empty eye slits
-            e = [at(s * .06, -.165 + lift * .1 + d, .043 + lift * .05) for d in (-.03, 0, .03)]
+            e = [at(s * .06, -.165 + d, .043) for d in (-.03, 0, .03)]
             L.tube("slit", [(*e[0], .002, .002), (*e[1], .013, .008), (*e[2], .002, .002)], 5, "dark", rot @ V((s * .5, 0, 1)))
         for s in (-1, 1):
-            e = [at(s * .075, .02 + lift * .1, .13), at(s * .1, .05 + lift * .1, .2), at(s * .115, .075 + lift * .1, .25)]
+            e = [at(s * .075, .02, .13), at(s * .1, .05, .2), at(s * .115, .075, .25)]
             L.tube("hood_ear", [(*e[0], .042, .015), (*e[1], .03, .01), (*e[2], .002, .002)], 6, "fur", rot @ V((0, -1, 0)))
         r2 = []
-        for _ in range(155):
+        for _ in range(130):
             y, w, z = L.rng.choice(hood[:6])
-            g = math.radians(L.rng.uniform(-115, 115))
-            r2.append((at(math.sin(g) * w, y, z - .03 + math.cos(g) * w * .85), rot @ V((math.sin(g) * .6, .9, math.cos(g) * .5))))
-        L.fur("hood_fur", r2, .055, .008, "fur", .4)
+            g = math.radians(L.rng.uniform(-105, 105))
+            r2.append((at(math.sin(g) * w, y, z - .03 + math.cos(g) * w * .85), rot @ V((math.sin(g) * .35, .9, math.cos(g) * .3)), rot @ V((math.sin(g), -.2, math.cos(g)))))
+        L.fur("hood_fur", r2, .11, .02, .4)
     if kind == "c":
         # the shroud he was buried in: whole while he stands, torn open round the jaws when he strikes
         cols, vs, fs = 20, [], []
-        rows_ = [(.1, .05), (.085, .09), (.02, .122), (-.08, .128), (-.17, .134), (-.27, .135), (-.39, .16), (-.53, .19)] if not attack else [(.13, .09), (.08, .115), (.0, .126), (-.06, .128), (-.1, .13)]
+        rows_ = [(.17, .06), (.15, .12), (.07, .165), (-.06, .175), (-.165, .15), (-.27, .135), (-.39, .16), (-.53, .19)] if not attack else [(.13, .09), (.08, .115), (.0, .126), (-.06, .128), (-.1, .13)]
         for i, (y, w) in enumerate(rows_):
             for k in range(cols):
                 g = 2 * math.pi * k / cols
@@ -421,7 +374,7 @@ def build(kind: str, attack: bool) -> Look:
         fs.append(tuple(range(cols))[::-1])
         L.add("shroud", vs, fs, "linen")
         for y in ((.06,) if attack else (-.155,)):
-            line = [at(math.sin(g) * (.131 if attack else .136), y + .008 * math.sin(3 * g), -.012 + math.cos(g) * (.13 if attack else .122)) for g in [2 * math.pi * k / 14 for k in range(15)]]
+            line = [at(math.sin(g) * (.131 if attack else .154), y + .008 * math.sin(3 * g), -.012 + math.cos(g) * (.13 if attack else .136)) for g in [2 * math.pi * k / 14 for k in range(15)]]
             L.tube("tie", [(*p, .008, .008) for p in line], 4, "bone")
         for s in ((-1, 1) if attack else ()):
             for k in range(3):
@@ -439,7 +392,8 @@ def build(kind: str, attack: bool) -> Look:
 def main() -> None:
     kind, state, out = sys.argv[sys.argv.index("--") + 1:][:3]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    L = build(kind, state == "attack")
+    tmp = Path(tempfile.mkdtemp())
+    L = build(kind, state == "attack", tmp)
     n = sum(len(p.vertices) - 2 for o in L.objs for p in o.data.polygons)
     top = max(v.co.z for o in L.objs for v in o.data.vertices)
     print(f"[baron] {kind} {state}: {n} triangles, {top:.2f} m")
