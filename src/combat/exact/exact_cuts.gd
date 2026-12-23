@@ -49,9 +49,10 @@ static var _tuning: ExactCuts = null
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind
 
 # on a head: a face takes a smaller wound
-@export var head_length: float = 0.5
-@export var head_width: float = 0.6
+@export var head_length: float = 0.3
+@export var head_width: float = 0.45
 @export var head_soak: float = 0.4
+@export var head_depth: float = 0.4
 
 # more than ExactWounds.MAX_WOUNDS: two gashes this near and this alike become one deeper one
 @export var merge_distance_m: float = 0.045

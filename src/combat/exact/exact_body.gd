@@ -558,7 +558,8 @@ func _meet(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir
 		var v: Vector3 = a - from
 		var along: float = v.dot(dir)
 		var off: float = (v - dir * along).length_squared()
-		if off > 0.09 or along < -0.3:
+		if (off > 0.09 and _far(posed[src.indices[t * 3 + 1]], from, dir) and _far(posed[src.indices[t * 3 + 2]], from, dir)) \
+				or along < -0.6:
 			continue
 		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1:
 			continue
@@ -589,6 +590,12 @@ func _meet(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir
 	if best_t < 0 or best - gear_at > ExactCuts.tuning().gear_reach_m:
 		return null
 	return _spot(src, posed, best_t, from + dir * best)
+
+
+## More than 0.3 m from the ray (a large triangle may be crossed by it with one corner far off).
+static func _far(point: Vector3, from: Vector3, dir: Vector3) -> bool:
+	var v: Vector3 = point - from
+	return (v - dir * v.dot(dir)).length_squared() > 0.09
 
 
 func _spot(src: MeshSlicer.Source, posed: PackedVector3Array, t: int, at: Vector3) -> Spot:
@@ -649,6 +656,7 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 	wound.bone = _main_bone(src, middle.vertex)
 	if middle.segment == DismemberRules.HEAD:
 		wound.half_width_m *= tuning.head_width
+		wound.depth = minf(wound.depth, tuning.head_depth)
 		wound.soak_scale = tuning.head_soak
 	return wound
 
@@ -691,10 +699,13 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	var marks: Array[Vector4] = []
 	var ids: PackedInt32Array = PackedInt32Array()       # per mark: a, b (end 0), c, d (end 1)
 	var blend: PackedFloat32Array = PackedFloat32Array()   # per mark: the share along each of those edges
+	var heights: PackedVector2Array = PackedVector2Array()  # per mark: its ends' share of hips to neck
 	var half: float = length * 0.5
 	for t: int in range(src.tri_seg.size()):
 		var seg: int = src.tri_seg[t]
-		if ((allowed >> seg) & 1) == 0 or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
+		# (a robe or veil hung from the head lies over the chest: below the neck it takes the chest's wound)
+		var drape: bool = seg == DismemberRules.HEAD and upward != Vector3.ZERO
+		if (((allowed >> seg) & 1) == 0 and not drape) or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
 				or src.colors[src.indices[t * 3]].a < 0.5:
 			continue
 		var i0: int = src.indices[t * 3]
@@ -704,11 +715,6 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 		var d1: float = plane.distance_to(posed[i1])
 		var d2: float = plane.distance_to(posed[i2])
 		if (d0 > 0.0) == (d1 > 0.0) and (d1 > 0.0) == (d2 > 0.0):
-			continue
-		if upward != Vector3.ZERO and maxf((posed[i0] - hips).dot(upward), maxf((posed[i1] - hips).dot(upward),
-				(posed[i2] - hips).dot(upward))) > tuning.gash_torso_top:
-			continue
-		if posed[i0].distance_squared_to(centre) > GASH_REACH_M * GASH_REACH_M:
 			continue
 		# front faces are clockwise: (c - a) x (b - a) points out of the body
 		if (posed[i2] - posed[i0]).cross(posed[i1] - posed[i0]).dot(eye - posed[i0]) <= 0.0:
@@ -725,13 +731,16 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 			edges.append_array([pair.x, pair.y])
 			shares.append(k)
 			points.append(posed[pair.x].lerp(posed[pair.y], k))
-		if points.size() < 2:
+		# judged on the cut line itself: a cloth panel's triangles are large, their corners far from the blow
+		if points.size() < 2 or Geometry3D.get_closest_point_to_segment(centre, points[0], points[1]).distance_squared_to(centre) \
+				> GASH_REACH_M * GASH_REACH_M:
 			continue
 		var s0: float = (points[0] - centre).dot(along)
 		var s1: float = (points[1] - centre).dot(along)
 		if maxf(s0, s1) < -half or minf(s0, s1) > half:
 			continue
 		marks.append(Vector4(s0, points[0].distance_to(eye), s1, points[1].distance_to(eye)))
+		heights.append(Vector2((points[0] - hips).dot(upward), (points[1] - hips).dot(upward)))
 		ids.append_array(edges)
 		blend.append_array(shares)
 	if marks.is_empty():
@@ -757,7 +766,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 				continue
 			var k: float = (s - span.x) / (span.z - span.x)
 			var depth: float = lerpf(span.y, span.w, k)
-			if depth < found.z:
+			if depth < found.z and lerpf(heights[m].x, heights[m].y, k) <= tuning.gash_torso_top:
 				found = Vector3(m, k, depth)
 		if found.x >= 0.0:
 			picks.append(found)
@@ -797,6 +806,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	wound.depth = sizes.depth.y if result.killed else clampf(weight, sizes.depth.x, sizes.depth.y)
 	if head:
 		wound.half_width_m *= tuning.head_width
+		wound.depth = minf(wound.depth, tuning.head_depth)
 		wound.soak_scale = tuning.head_soak
 	return wound
 

@@ -209,9 +209,9 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 				float cut = (1.0 - smoothstep(wd, wd + aa + 0.0004, abs(off_s))) * step(abs(al), 1.0) * same;
 				float rim = (1.0 - smoothstep(wd + 0.0006, wd + 0.0032 + aa, abs(off_s))) * step(abs(al), 1.0) * same;
 				o.albedo = mix(o.albedo, mix(o.albedo * 1.5 + vec3(0.012, 0.006, 0.006), vec3(0.05, 0.003, 0.006), fine), rim * 0.65 * (1.0 - cut));
-				o.albedo = mix(o.albedo, mix(vec3(0.075, 0.002, 0.008), vec3(0.03, 0.006, 0.006), dd), cut);
-				o.rough = mix(o.rough, mix(0.35, 0.8, dd), cut);
-				o.spec = mix(o.spec, mix(0.1, 0.02, dd), cut);
+				o.albedo = mix(o.albedo, mix(vec3(0.042, 0.002, 0.006), vec3(0.022, 0.005, 0.005), dd), cut);
+				o.rough = mix(o.rough, mix(0.55, 0.85, dd), cut);
+				o.spec = mix(o.spec, mix(0.04, 0.02, dd), cut);
 				o.cover = max(o.cover, rim);
 			}
 			// the dent, faked by the normal: h = -D (1 - (r/R)^2)^2
