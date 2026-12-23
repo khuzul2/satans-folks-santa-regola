@@ -526,6 +526,7 @@ def main() -> None:
     noise_edge = (fbm(rng, SIZE, 60, 2) - 0.5)
     img_free = skin_rgb.copy()
     balls = fm.get("balls") or []
+    brows = np.zeros(fh.shape, dtype=bool)
     for ei, sx in ((1, -1.0), (0, 1.0)):
         ex, eye_z = eye_pos[ei][0], eye_pos[ei][2]
         d2 = ((X - ex) / 1.0) ** 2 + ((Z - eye_z) / 0.85) ** 2
@@ -540,6 +541,8 @@ def main() -> None:
             skin_rgb[lid] *= 0.35
         slope = (X - ex) * sx * 0.25
         brow = fh & (((X - ex) / 0.025) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0062 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0)
+        # the mask takes a narrower, broken brow: the whole painted shape read as two grey stickers
+        brows |= fh & (((X - ex) / 0.022) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0042 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0) & (fine > 0.42)
         bshade = (0.35 + 0.8 * fine)[..., None]
         skin_rgb = np.where(brow[..., None], col.get("hair", np.array([0.02, 0.016, 0.014])) * bshade * float(face.get("brow", 0.7)) + skin_rgb * (1.0 - float(face.get("brow", 0.7))), skin_rgb)
     mouth_z = lm["nose_z"] - 0.027 * k_body
@@ -671,7 +674,7 @@ def main() -> None:
     save(rough, cid + "_rough.png", False)
     save(nrm, cid + "_normal.png", False)
     folds = dilate(*raster(me, cm_.fold_light(me, mw)), DILATE)[0][..., 0]
-    cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, lane_mask["belt"], hair_m, ball_m, mask, X, Y, Z, folds, seed, shoe, cid))
+    cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, lane_mask["belt"], hair_m, ball_m, mask, X, Y, Z, folds, seed, shoe, cid, lane_mask["skirt"], rec.get("day_tones", {}), brows))
     cm = mask & (skin_w < 0.1) & ~hair_m & ~leather
     cs = lin_to_srgb(alb[cm])
     cmax, cmin = cs.max(axis=1), cs.min(axis=1)

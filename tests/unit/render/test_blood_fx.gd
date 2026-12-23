@@ -264,6 +264,29 @@ func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void
 	assert_true(body.contains("col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd)"), "clamped under the cloth")
 
 
+## VIS-29: blood on a person's cloth by day is the blades' red. Held under the cloth and darker (the soak colour), its core
+## came out below the grade's red window, and the grade's grey is almost blind to red: a black patch.
+func test_fresh_blood_on_cloth_by_day_stays_in_the_red_window() -> void:
+	var tuning: MoodTuning = load("res://content/light/mood_tuning.tres") as MoodTuning
+	var weave_low: float = 0.75
+	for light: float in [0.25, 0.4]:
+		for key: String in ["blood_held_color", "blood_held_deep_color"]:
+			var shown: Color = _lit(_inc_color(key).srgb_to_linear(), weave_low * light)
+			assert_true(MoodGrade.red_mask(shown, tuning) > 0.9, "%s at %.2f: %s" % [key, light, shown])
+		var old: Color = _lit(_inc_color("blood_soak_color").srgb_to_linear(), 0.72 * 0.6 * light)
+		assert_true(MoodGrade.red_mask(old, tuning) < 0.5, "the soak colour's core fell out of it: %s" % old)
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
+	assert_true(code.contains("col = mix(col, bright * weave, lift);"), "cloth by day takes the blades' colours")
+	var skin: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
+	assert_true(skin.contains("day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g));"), "by day only, never on skin")
+	assert_true(skin.contains("albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));"), "rain does not darken it out")
+
+
+## A linear albedo under `light` as a display colour.
+func _lit(albedo: Color, light: float) -> Color:
+	return Color(albedo.r * light, albedo.g * light, albedo.b * light).linear_to_srgb()
+
+
 func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 	var code: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
 	var from: int = code.find("float film = ")

@@ -197,7 +197,9 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
 
 
 def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
-    """A matted beard from ear to ear, in clumps, with the mouth left open. len_m: how far it hangs below the chin."""
+    """A matted beard from ear to ear, in clumps, with the mouth left open. len_m: how far it hangs below the chin.
+    ragged (VIS-29): deeper, uneven clumps, full on the chin, and never carried far off the face by the cloth under it
+    (as smooth sheets it read as two tusks and a loose slab over a bare chin)."""
     sk = Skull(P, zn, head_top)
     n = 2 * int(it.get("clumps", 6)) + 1
     ln = float(it.get("len_m", 0.05))
@@ -207,6 +209,7 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     chin = mouth - 0.040 - float(jaw[2])
     full = float(it.get("volume_m", 0.012))
     fork = float(it.get("fork_m", 0.0))
+    ragged = bool(it.get("ragged", False))
     before = set(P.kit.bm.verts)
     over = BVHTree.FromBMesh(P.kit.bm) if it.get("over", False) else None  # it lies on the cloth round the neck
     rings = []
@@ -219,20 +222,28 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             tip = i % 2 == 1
             j = _h(i, P.seed + 5.0)
             top = (mouth - 0.010) + 0.024 * _sm(0.16, 0.42, a) + 0.040 * _sm(0.5, 1.0, a)
-            low = chin - ln * (1.0 - a) ** 0.7 * (0.75 + 0.5 * j) * (1.0 if tip else 0.62) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
+            low = chin - ln * (1.0 - a) ** 0.7 * (0.75 + 0.5 * j) * (1.0 if tip else (0.38 if ragged else 0.62)) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
             z = top + (low - top) * (k / 4) ** 0.9
             zs = max(z, chin + 0.006)
             r = sk.radius(deg, zs) + (0.0015 if k == 0 else full * (0.6 + 0.6 * math.sin(math.pi * k / 4)) + (0.007 if tip else -0.002))
             if z < chin:
                 r *= 1.0 - 0.9 * (chin - z)
+            if ragged and k:
+                r += (0.004 if tip else -0.003) + 0.006 * (_h(i + 13 * k, P.seed + 2.0) - 0.5)
+                if a < 0.45 and k < 3:                                     # over the chin, which stands before the head's round
+                    r += 0.005
+                z += 0.010 * (_h(i + 29 * k, P.seed + 3.0) - 0.5)
             p = sk.at(deg * (1.0 - 0.30 * _sm(chin, chin - 0.08, z)), z, r)
             p.x += float(jaw[0]) * (1.0 - a)
+            own = p.y
             if over is not None and k >= 2 and a < 0.62:                   # not the ends at the ears: they stay on the cheek
                 for dx in (-0.014, 0.0, 0.014):                            # a fold may stand between two points of the beard
                     on = over.ray_cast(p + Vector((dx, -0.25, 0.0)), Vector((0.0, 1.0, 0.0)), 0.25 + 0.03)
                     if on[0] is not None:
                         p.y = min(p.y, on[0].y - float(it.get("over_m", 0.010)))
                 p.y = min(p.y, rings[-1][i].y + 0.004)                     # and hangs straight down from its foremost place
+                if ragged:
+                    p.y = max(p.y, own - 0.016)                            # but stays on the chin: no sheet out to the folds
             ring.append(p)
         rings.append(ring)
     P.kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.25 * k / 4, "panel", weights=None, wrap=False)
@@ -464,7 +475,7 @@ def felt_hat(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             if d.length > far:
                 d *= far / d.length
             v.co = Vector((d.x, sk.cy + d.y, max(v.co.z, sit + 0.016)))
-    P.kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (1, 6, 7) else 0.2, "panel", weights=lambda p, k, i: {"Head": 1.0}, wrap=True)
+    P.kit.loft(rings, 1, col, lambda k, i: 0.6 if k in (1, 6, 7) else 0.2, "panel", weights=lambda p, k, i: {"Head": 1.0}, wrap=True, mirror=True)
 
 
 def oversleeve(P, it: dict, col: tuple, fr) -> None:

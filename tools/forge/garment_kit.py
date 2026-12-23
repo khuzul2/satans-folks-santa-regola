@@ -94,8 +94,10 @@ class Kit:
     # ------------------------------------------------------------------------------------ loft
     def loft(self, rings: list[list[Vector]], seg: int, colour: Callable | tuple, wear: Callable | float, lane: str,
              wrap: bool = True, weights: Callable | None = None, double: bool = False, uv_z: tuple[float, float] | None = None,
-             flip: bool = False) -> list:
-        """Joins rings (top ring first, each ring a list of points, counter-clockwise from above) into quads.
+             flip: bool = False, mirror: bool = False) -> list:
+        """mirror: u runs up one half and down the other, so a wrapped piece has no jump in its painted tone where it closes
+        (the paint's noise lies in the UV; on a felt hat it was a hard line down the middle).
+        Joins rings (top ring first, each ring a list of points, counter-clockwise from above) into quads.
         Outward faces for a ring order that turns counter-clockwise from above, top to bottom."""
         bm = self.bm
         n = len(rings[0])
@@ -147,6 +149,8 @@ class Kit:
                 for lo, (a, b) in zip(f.loops, quad):
                     ii = n if (wrap and i == n - 1 and b == 0) else b
                     u = u0 + (u1 - u0) * (ii / n if wrap else ii / max(1, n - 1))
+                    if mirror and wrap:
+                        u = u0 + (u1 - u0) * (1.0 - abs(2.0 * ii / n - 1.0))
                     vv = STRIP_V0 + (STRIP_V1 - STRIP_V0) * (1.0 - (zs[a] - zmin) / max(1e-6, (zmax - zmin)))
                     lo[self.uv0].uv = (u, min(STRIP_V1 - 0.002, max(STRIP_V0 + 0.002, vv)))
                 faces.append(f)

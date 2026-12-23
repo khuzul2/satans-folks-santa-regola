@@ -257,10 +257,13 @@ void fragment() {
 	v_skin_day = bare * day_k * skin_like(painted);
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
+	float day_blood = 0.0;       // 0-1: blood here takes its day colours (people's cloth, never skin)
+	float weave = 1.0;
 	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
 	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		vec4 cls = texture(mask_tex, UV);
+		day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g));
 		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay.
 		// Read at levels fixed in metres of the body, and only well inside one garment, or the neighbours would bleed in
 		float calm = 1.0;
@@ -273,6 +276,7 @@ void fragment() {
 			// the mask is half the albedo's size: one level lower is the same patch of body
 			float inside = 1.0 - smoothstep(0.04, 0.12, abs(textureLod(mask_tex, UV, lod + 1.0).r - cls.r));
 			calm = pow(clamp(wide / max(mid, 0.0001), 0.7, 1.4), day_blotch * close * inside);
+			weave = mix(1.0, clamp(dot(painted, GREY_W) / max(mid, 0.0001), 0.75, 1.25), close);
 		}
 		people_day(cls, day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
 	}
@@ -297,12 +301,14 @@ void fragment() {
 		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
 		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
-		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec);
+		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3,
+				day_blood, weave, albedo, rough, spec);
 	}
 
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	albedo *= mix(1.0, wet_albedo, wet);
+	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
+	albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
@@ -315,7 +321,7 @@ void fragment() {
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 
 	// crevice ink: AO map, up close only (woodcut)
-	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;

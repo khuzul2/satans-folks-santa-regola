@@ -35,16 +35,16 @@
     "min": [
       -0.89,
       -0.0203,
-      -0.2784
+      -0.2783
     ],
     "size": [
       1.78,
       1.8966,
-      0.4485
+      0.4484
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 298364,
+  "bytes": 297500,
   "caps": [
     {
       "cap_vertices": 12,
@@ -61,18 +61,18 @@
       "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 2,
-      "ring_vertices": 33,
+      "ring_vertices": 30,
       "segment": 0,
-      "triangles": 11
+      "triangles": 10
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 10,
       "partner": 0,
-      "ring_vertices": 33,
+      "ring_vertices": 30,
       "segment": 2,
-      "triangles": 11
+      "triangles": 10
     },
     {
       "cap_vertices": 9,
@@ -216,13 +216,13 @@
     }
   ],
   "decimate": {
-    "after_decimate": 1600,
-    "body_ratio": 0.7484,
+    "after_decimate": 1568,
+    "body_ratio": 0.7328,
     "ratio": 0.1703,
     "source_triangles": 12566,
     "vertices_held": 417
   },
-  "extra_triangles": 1560,
+  "extra_triangles": 1600,
   "extras": {
     "face": {
       "eye_z": 1.6983,
@@ -237,9 +237,9 @@
       "1_felt_hat": 240,
       "2_caped_hood": 192,
       "3_neck_folds": 168,
-      "4_beard": 120,
+      "4_beard": 160,
       "5_oversleeve": 192,
-      "pieces_total": 1008
+      "pieces_total": 1048
     },
     "skirt_tris": 224
   },
@@ -318,15 +318,15 @@
   "triangles_per_segment": {
     "hand_l": 222,
     "hand_r": 222,
-    "head": 1422,
+    "head": 1462,
     "lower_arm_l": 181,
     "lower_arm_r": 181,
-    "lower_leg_l": 149,
-    "lower_leg_r": 149,
-    "pelvis": 558,
-    "torso": 400,
-    "upper_arm_l": 128,
-    "upper_arm_r": 126,
+    "lower_leg_l": 145,
+    "lower_leg_r": 145,
+    "pelvis": 546,
+    "torso": 386,
+    "upper_arm_l": 124,
+    "upper_arm_r": 124,
     "upper_leg_l": 91,
     "upper_leg_r": 95
   },

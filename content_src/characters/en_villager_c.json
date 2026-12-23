@@ -5,6 +5,7 @@
   "seed": 23,
   "target_triangles": 2150,
   "style": "tunic",
+  "day_tones": {"tunic": 1.1, "cap": 1.35, "sleeve": 0.95, "hair": 1.45, "skirt": 0.8, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#47443C",
@@ -171,10 +172,11 @@
       {
         "type": "beard",
         "key": "hair",
-        "len_m": 0.075,
+        "len_m": 0.06,
         "volume_m": 0.015,
-        "clumps": 6,
-        "over": true
+        "clumps": 8,
+        "over": true,
+        "ragged": true
       },
       {
         "type": "oversleeve",

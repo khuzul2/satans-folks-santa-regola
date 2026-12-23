@@ -111,8 +111,11 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 // from them (gravity = -y in model space; `ages` = seconds since each wound, the run lengthens for about 25 s). The global
 // amount alone only freckles the surface (a light speckle), it never coats it. `wet` 0..1 = how much blood there is overall.
 // n1, n2: two noise values 0..1 of the fragment, computed once by the caller (shared by every splat).
+// `lift` 0..1: cloth of a person by day (VIS-29). There the stain takes the colours of the blood on blades and is not
+// held under the cloth: dim as above, the grade no longer saw red in it and, almost blind to red in its grey, painted
+// it black. `weave` 0.75..1.25: the cloth's own fine paint, so the blood lies in it.
 float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4 s2, vec4 s3, vec4 ages, float n1, float n2, float n3,
-		inout vec3 albedo, inout float rough, inout float spec) {
+		float lift, float weave, inout vec3 albedo, inout float rough, inout float spec) {
 	float wet = clamp(amount, 0.0, 1.0) * blood_mask_scale;
 	if (wet < 0.003) {
 		return 0.0;
@@ -156,6 +159,16 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	vec3 col = mix(wet_c, mix(blood_soak_dry_thin_color, blood_soak_dry_color, thick), dd);
 	col *= mix(1.0, 0.8, dd);
 	col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
+	float deep = smoothstep(0.85, 1.0, body) * strength;   // one darker core in the middle of a wound
+	vec3 bright = mix(mix(blood_held_color, blood_held_deep_color, deep),
+			mix(blood_held_dry_color, blood_held_dry_deep_color, deep), dd);
+	col = mix(col, bright * weave, lift);
+	if (lift > 0.0 && cov > 0.02) {
+		// the rim creeps along the threads (about 4 mm), neither a sticker's edge nor a wide half-red band
+		float thread = nz_value(vec2(p.x + p.z, p.y) * 240.0) - 0.5;
+		float soaked = smoothstep(0.08, 0.66, cov + (weave - 1.0) * 0.6 + thread * 0.45 * (1.0 - smoothstep(0.75, 0.95, cov)));
+		cov = mix(cov, soaked, lift);
+	}
 	albedo = mix(albedo, col, cov * 0.97);
 	rough = mix(rough, mix(mix(blood_soak_roughness_thin, blood_soak_roughness_wet, thick), blood_soak_roughness_dry, dd), cov);
 	spec = mix(spec, mix(blood_soak_specular_wet, blood_soak_specular_dry, dd), cov);

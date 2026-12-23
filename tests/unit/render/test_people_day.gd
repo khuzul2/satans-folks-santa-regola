@@ -130,7 +130,10 @@ func _image(mat: ShaderMaterial, key: StringName) -> Image:
 
 ## The wool is a step or two lighter than it was painted (the reference's mid grey): the middle cloth texel of a villager,
 ## times its tone step, against the same texel as painted. The pale linen and the dark undersleeve are steps of 1.
+## The art review's band (screen value by day .13-.22, the darkest person still 1.3 times the dark grass) and one grey per
+## person: in one shared mid grey six people read as one, and the faces no longer led.
 func test_the_cloth_is_raised_from_its_soot() -> void:
+	var tones: Dictionary = {}
 	for id: String in ["en_villager", "en_villager_b", "en_villager_c", "en_watchman", "en_brigand"]:
 		var mask: Image = _image(_mat(id), &"mask_tex")
 		var albedo: Image = _image(_mat(id), &"albedo_tex")
@@ -152,13 +155,21 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		shown.sort()
 		var was: float = painted[painted.size() / 2]
 		var now: float = shown[shown.size() / 2]
-		assert_true(now > was * 1.8, "%s: cloth %.3f from %.3f" % [id, now, was])
-		assert_true(now > 0.07 and now < 0.16, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
+		tones[id] = now
+		assert_true(now > was * 1.25, "%s: cloth %.3f from %.3f" % [id, now, was])
+		assert_true(now > 0.04 and now < 0.11, "%s: wool, neither soot nor linen: %.3f" % [id, now])
 		for light: float in [0.25, 0.4]:
 			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
-			assert_true(screen.v > (0.13 if light < 0.3 else 0.17) and screen.v < (0.21 if light < 0.3 else 0.25),
+			assert_true(screen.v > (0.1 if light < 0.3 else 0.13) and screen.v < (0.17 if light < 0.3 else 0.22),
 					"%s: wool on screen %.3f at %.2f" % [id, screen.v, light])
 			assert_true(screen.s > 0.06 and screen.s < 0.1, "%s: cool grey %.3f" % [id, screen.s])
+	if tones.size() == 5:
+		var darkest: float = tones["en_watchman"]
+		var palest: float = tones["en_villager_c"]
+		assert_true(palest > darkest * 1.2, "own greys, the watchman the darkest: %s" % tones)
+		for id: String in tones:
+			var mine: float = tones[id]
+			assert_true(mine >= darkest, "%s is not darker than the watchman" % id)
 
 
 ## The skin is the brightest thing of a living person: lifted well over the wool, the hands without any cloth paint.

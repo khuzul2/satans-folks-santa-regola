@@ -83,16 +83,43 @@
       }
     },
     "per_id": {
+      "en_thrall": {
+        "day_cloth_gain": 0.55
+      },
+      "en_cross_bearer": {
+        "day_cloth_gain": 0.55
+      },
+      "en_penitent": {
+        "day_cloth_gain": 0.6
+      },
+      "en_villager_f_b": {
+        "day_cloth_gain": 0.55
+      },
+      "en_villager_f": {
+        "day_cloth_gain": 0.45
+      },
+      "en_villager_c": {
+        "day_cloth_gain": 0.65
+      },
+      "en_villager_b": {
+        "day_cloth_gain": 0.52
+      },
+      "en_villager": {
+        "day_cloth_gain": 0.55
+      },
       "en_watchman": {
+        "day_cloth_gain": 0.52,
         "wear_amount": 0.8
       },
       "en_struck": {
+        "day_cloth_gain": 0.65,
         "wear_amount": 0.8,
         "sss_strength": 0.15,
         "sss_color": "#5A6A40",
         "porosity": 0.9
       },
       "en_revived": {
+        "day_cloth_gain": 0.45,
         "wear_amount": 0.9,
         "sss_strength": 0.04,
         "sss_color": "#3A4A5A",
@@ -114,30 +141,37 @@
         "porosity": 0.3
       },
       "en_brigand": {
+        "day_cloth_gain": 0.5,
         "wear_amount": 0.8
       },
       "en_brigand_b": {
+        "day_cloth_gain": 0.5,
         "wear_amount": 0.8
       },
       "en_brigand_c": {
+        "day_cloth_gain": 0.5,
         "wear_amount": 0.8
       },
       "en_elite_brigand": {
+        "day_cloth_gain": 0.5,
         "wear_amount": 0.8
       },
       "en_struck_b": {
+        "day_cloth_gain": 0.6,
         "wear_amount": 0.8,
         "sss_strength": 0.15,
         "sss_color": "#5A6A40",
         "porosity": 0.9
       },
       "en_struck_c": {
+        "day_cloth_gain": 0.65,
         "wear_amount": 0.8,
         "sss_strength": 0.15,
         "sss_color": "#5A6A40",
         "porosity": 0.9
       },
       "en_elite_struck": {
+        "day_cloth_gain": 0.55,
         "wear_amount": 0.8,
         "sss_strength": 0.15,
         "sss_color": "#5A6A40",
@@ -159,18 +193,21 @@
         "porosity": 0.3
       },
       "en_revived_b": {
+        "day_cloth_gain": 0.42,
         "wear_amount": 0.9,
         "sss_strength": 0.04,
         "sss_color": "#3A4A5A",
         "porosity": 0.9
       },
       "en_revived_c": {
+        "day_cloth_gain": 0.48,
         "wear_amount": 0.9,
         "sss_strength": 0.04,
         "sss_color": "#3A4A5A",
         "porosity": 0.9
       },
       "en_elite_revived": {
+        "day_cloth_gain": 0.3,
         "wear_amount": 0.9,
         "sss_strength": 0.04,
         "sss_color": "#3A4A5A",

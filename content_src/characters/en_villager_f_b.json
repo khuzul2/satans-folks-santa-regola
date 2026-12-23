@@ -5,6 +5,7 @@
   "seed": 31,
   "target_triangles": 2050,
   "style": "kirtle",
+  "day_tones": {"apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#2F3A40",

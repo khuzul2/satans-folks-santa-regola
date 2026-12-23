@@ -100,7 +100,7 @@ def _noise3(x: np.ndarray, y: np.ndarray, z: np.ndarray, salt: int) -> np.ndarra
 
 def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray, leather: np.ndarray, hair_m: np.ndarray,
           ball_m: np.ndarray, filled: np.ndarray, X: np.ndarray, Y: np.ndarray, Z: np.ndarray, folds: np.ndarray, seed: int,
-          shoe: np.ndarray, cid: str) -> np.ndarray:
+          shoe: np.ndarray, cid: str, skirt: np.ndarray, tones: dict, brows: np.ndarray) -> np.ndarray:
     names = list(col.keys())
     stack = np.stack([np.abs(img_model - col[k]).sum(axis=2) for k in names])
     zone = np.argmin(stack, axis=0)
@@ -128,7 +128,22 @@ def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray,
             if here.any():
                 median = float(np.median(lum[here & filled])) if (here & filled).any() else cloth_lum
                 gain[here] = np.clip(cloth_lum * STEPS[k] / max(median, 1e-4), 0.7, GAIN_MAX - 0.05)
-    gain[hair_m & other] = HAIR_GAIN
+    # one person's own light and dark (recipe "day_tones"): a factor per garment, and "skirt" for the whole skirt whatever
+    # its colour key. The person's base grey is day_cloth_gain of the material; master_skin never goes under 0.7 here
+    for i, k in enumerate(names):
+        here = (zone == i) & (gain > 0.0) & ~hair_m
+        if k in tones:
+            gain[here & ~skirt] *= float(tones[k])
+    if "skirt" in tones:
+        gain[skirt & (gain > 0.0) & ~hair_m] *= float(tones["skirt"])
+    gain = np.where(gain > 0.0, np.clip(gain, 0.7, GAIN_MAX - 0.05), 0.0)
+    gain[hair_m & other] = HAIR_GAIN * float(tones.get("hair", 1.0))   # grey hair stays grey on a dark person
+    # painted brows are hair, not skin: counted as skin they were lifted and warmed into flesh-coloured lumps
+    brows = brows & bare
+    if brows.any():
+        median = float(np.median(lum[brows]))
+        gain[brows] = np.clip(float(tones.get("brow", 0.13)) / max(median, 1e-4), 0.7, GAIN_MAX - 0.05)
+        bare = bare & ~brows
     cloth = gain > 0.0
     nap = np.ones(lum.shape)
     for n, (cell, amp) in enumerate(NAP):
