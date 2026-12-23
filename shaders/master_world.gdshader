@@ -165,7 +165,8 @@ uniform vec4 cart_track_4 = vec4(3.0, 0.0, 23.0, 20.0);
 uniform float cart_gauge = 0.75;                                  // half the track gauge (m)
 uniform float cart_rut_width = 0.2;
 uniform float cart_rut_night : hint_range(0.0, 1.0) = 0.35;       // share of the cart tracks' depth seen on a dry night: full, they lie as ruled black lines
-uniform float mire_darken_day : hint_range(0.0, 1.0) = 0.18;      // damp mud is dark by day in any weather, not black: its clods and ruts must read
+uniform float mire_day_tone : hint_range(0.5, 2.0) = 1.28;          // damp mud by day, lifted so its clods, ruts and ridges read between the pools
+uniform float mire_wet_albedo_day : hint_range(0.5, 1.2) = 1.0;   // churned mud is dark already: rain must not crush it between the pools
 uniform float mire_night_gain : hint_range(0.5, 4.0) = 2.45;       // dry nights keep their approved brightness: the square's mud is as light as the cobbles it replaced
 uniform float mire_night_grey : hint_range(0.0, 1.0) = 0.7;      // and as grey, so the lantern lays no broader amber on it than on stone
 uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square's last stones are wet and fouled too, by day
@@ -175,8 +176,8 @@ uniform float mire_roughness : hint_range(0.05, 1.0) = 0.5;
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
 uniform float mire_pool_scale = 0.45;                             // hollows per metre
 uniform float mire_pool_dry = 0.66;                               // noise level above which water stands on a dry day (higher = less) ...
-uniform float mire_pool_wet = 0.63;                               // ... and in full rain
-uniform float mire_rain_level = 0.07;                           // rain water stands less widely on churned ground than on stone
+uniform float mire_pool_wet = 0.68;                               // ... and in full rain
+uniform float mire_rain_level = 0.1;                           // rain water stands less widely on churned ground than on stone
 uniform float mire_rut_water : hint_range(0.0, 0.5) = 0.17;       // ruts fill first
 uniform float mire_sheen : hint_range(0.0, 2.0) = 1.0;            // soft sky sheen on wet clods, as a share of the puddles' sky
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
@@ -189,7 +190,7 @@ uniform float mire_skyline = 0.13;                                // how high (s
 uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 1.12;  // rainy nights stay as bright as before the mud
 uniform float road_night_gain : hint_range(0.5, 1.5) = 0.96;      // the full width of a track on a dry night: no brighter than the approved nights
 uniform float road_night_sheen : hint_range(0.0, 1.0) = 0.3;       // share of the moon sheen on dry ruts
-uniform float mire_foot : hint_range(0.0, 1.0) = 0.45;            // depth of the footprints trodden into the mud
+uniform float mire_foot : hint_range(0.0, 1.0) = 0.28;            // depth of the footprints trodden into the mud
 group_uniforms;
 
 varying vec3 v_world_pos;
@@ -771,13 +772,13 @@ void fragment() {
 		float on = smoothstep(0.3, 0.7, mire) * up * puddle_amount * mix(mire_pool_night, 1.0, max(day_k, g_wetness));
 		pool = smoothstep(level - shore, level + shore, hollow) * on;
 		// the sodden shore: a dark wet band round the water
-		albedo *= 1.0 - 0.3 * smoothstep(level - 0.05, level - shore, hollow) * (1.0 - pool) * on * day_k;
+		albedo *= 1.0 - 0.15 * smoothstep(level - 0.05, level - shore, hollow) * (1.0 - pool) * on * day_k;
 		puddle = max(puddle, pool);
 	}
-	albedo *= mix(1.0, mix(0.5, wet_albedo_day, day_k), wet);
+	albedo *= mix(1.0, mix(0.5, mix(wet_albedo_day, mire_wet_albedo_day, mire), day_k), wet);
 	rough = rough * (1.0 - 0.35 * wet);
 	albedo *= mix(1.0, 0.7, wet * road_w);   // wet gravel is darker than dry, never paler
-	albedo *= 1.0 - mire_darken_day * day_k * max(mire, 0.7 * earth_mud);
+	albedo *= mix(1.0, mire_day_tone, day_k * max(mire, 0.7 * earth_mud));
 	albedo *= (1.0 - mire_foot * foot) * (1.0 + 0.55 * lip);
 	albedo *= mix(1.0, mire_night_rain_gain, mire * (1.0 - day_k) * g_wetness);
 	albedo *= mix(1.0, road_night_gain, road_w * (1.0 - day_k) * (1.0 - g_wetness));
