@@ -531,9 +531,11 @@ void fragment() {
 			if (on_road > 0.0) {   // MOOD-6: the track's noise only on the track (the squares and fields pay for their own)
 				vec3 gravel = scree_color * (0.34 + 0.4 * nz_value(gp * 4.3 + 9.0));   // soft, dark and not pale: a pale 9 cm speck read as frost or asphalt (PM1-R2-G)
 				vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
-				albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg);
-				albedo = mix(albedo, churn, patch_b * on_road * 0.75 * gg);
-				albedo = mix(albedo, mud_color * (0.7 + 0.5 * nz_value(gp * 1.7 + 29.0)), on_road * smoothstep(0.45, 0.7, nz_value(gp * 0.45 + 51.0)) * 0.45 * gg);   // trodden slurry
+				// by day these read as soft round blobs on the wet mud: weaker then, the nights keep them (MOOD-6)
+				float blobs = 1.0 - 0.7 * day_k;
+				albedo = mix(albedo, gravel, patch_a * on_road * 0.55 * gg * blobs);
+				albedo = mix(albedo, churn, patch_b * on_road * 0.75 * gg * blobs);
+				albedo = mix(albedo, mud_color * (0.7 + 0.5 * nz_value(gp * 1.7 + 29.0)), on_road * smoothstep(0.45, 0.7, nz_value(gp * 0.45 + 51.0)) * 0.45 * gg * blobs);   // trodden slurry
 			}
 			if (bw.a > 0.01) {
 				float joints = 1.0 - smoothstep(0.35, 0.8, a3);
