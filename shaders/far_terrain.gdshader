@@ -100,6 +100,7 @@ void fragment() {
 	albedo = max(albedo, vec3(mire_floor * mire * day_k));
 	albedo *= mix(1.0, mix(0.5, mix(0.75, 1.0, mire), day_k), wet);   // as master_world: wet ground darker, not black
 	albedo *= mix(1.0, mire_day_tone, day_k * mire);
+	albedo *= mix(1.0, mire_night_rain_gain, mire * (1.0 - day_k) * g_wetness);
 	albedo *= mix(1.0, mix(road_night_gain, road_night_rain_gain, g_wetness), road_k * (1.0 - day_k));
 
 	float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist) * smoothstep(far_fog_radius.x, far_fog_radius.y, length(xz));
