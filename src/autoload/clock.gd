@@ -195,7 +195,7 @@ func _after_move() -> void:
 	_update_weather()
 
 
-## Weather lasts 4-10 real minutes (clock.tres), chosen by the seeded "weather" stream.
+## Weather lasts 4-10 real minutes, chosen by the seeded "weather" stream in the shares of weather_weights (clock.tres).
 ## weather_until is stored in absolute in-game hours (TimeState contract).
 func _update_weather() -> void:
 	var t: TimeState = Game.state.time
@@ -204,10 +204,23 @@ func _update_weather() -> void:
 	while absolute_hours() >= t.weather_until and guard < 8:
 		guard += 1
 		var rng: RandomNumberGenerator = Rng.stream(WEATHER_STREAM)
-		var next: Enums.Weather = rng.randi_range(0, Enums.Weather.size() - 1) as Enums.Weather
+		var next: Enums.Weather = _weighted_weather(rng)
 		var real_s: float = rng.randf_range(tuning.weather_min_real_s, tuning.weather_max_real_s)
 		var end_abs: float = _abs_s + real_s
 		t.weather = next
 		t.weather_until = ClockRules.day_of(end_abs, tuning) * 24.0 \
 			+ fposmod(ClockRules.hour_of(end_abs, tuning) - tuning.day_start_hour, 24.0)
 		Bus.weather_changed.emit(next)
+
+
+## One draw from the stream, as the even rotation before it took, so the durations after it stay seeded alike.
+func _weighted_weather(rng: RandomNumberGenerator) -> Enums.Weather:
+	var total: int = 0
+	for w: int in tuning.weather_weights:
+		total += w
+	var pick: int = rng.randi_range(0, total - 1)
+	var i: int = 0
+	while pick >= tuning.weather_weights[i]:
+		pick -= tuning.weather_weights[i]
+		i += 1
+	return i as Enums.Weather

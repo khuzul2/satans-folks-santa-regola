@@ -19,6 +19,7 @@ const WEATHER_PATHS: Array[String] = [
 	"res://content/light/lit_w_fog.tres",
 	"res://content/light/lit_w_rain.tres",
 	"res://content/light/lit_w_storm.tres",
+	"res://content/light/lit_w_drizzle.tres",     # the overcast day's light (MOOD-6)
 ]
 const GRADE_PATHS: Array[String] = [
 	"res://content/light/lit_s1.tres",

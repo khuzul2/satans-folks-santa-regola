@@ -16,6 +16,9 @@ extends Resource
 @export var bell_hours: Array[float] = []            # order of Enums.Bell
 @export var weather_min_real_s: float = 0.0
 @export var weather_max_real_s: float = 0.0
+## Share of each spell, by Enums.Weather (any scale; all spells last alike, so this is also the share of the time). Day and
+## night alike: the rotation has no split.
+@export var weather_weights: Array[int] = []
 @export var rain_light_range_multiplier: float = 0.0
 @export var start_day: int = 0
 @export var start_hour: float = 0.0

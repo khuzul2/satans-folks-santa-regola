@@ -1,0 +1,44 @@
+{
+ "views": [
+  {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 0.9, -20]},
+  {"name": "lane", "pos": [0, 1.7, 66], "look": [0, 0.6, 46]},
+  {"name": "inn", "pos": [8, 1.7, 86], "look": [21, 0.9, 92]},
+  {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.2, 300]},
+  {"name": "field", "pos": [30, 1.7, 140], "look": [55, 0.8, 125]},
+  {"name": "blood", "pos": [0, 1.7, 14], "look": [0.2, 0.0, 10.5], "blood": [0.3, 11.0]},
+  {"name": "blood_lane", "pos": [0, 1.7, 64], "look": [0.2, 0.0, 60.5], "blood": [0.3, 61.0]}
+ ],
+ "conditions": [
+  {"name": "overcast_day", "hour": 12.0},
+  {"name": "drizzle_day", "hour": 12.0, "weather": "drizzle"},
+  {"name": "rain_day", "hour": 12.0, "weather": "rain", "wetness": 1.0},
+  {"name": "fog_day", "hour": 9.0, "weather": "fog"},
+  {"name": "overcast_dusk", "hour": 18.75},
+  {"name": "drizzle_dusk", "hour": 18.75, "weather": "drizzle"},
+  {"name": "rain_dusk", "hour": 18.75, "weather": "rain", "wetness": 1.0},
+  {"name": "fog_dusk", "hour": 18.75, "weather": "fog"},
+  {"name": "overcast_night", "hour": 23.0, "lantern": true},
+  {"name": "drizzle_night", "hour": 23.0, "weather": "drizzle", "lantern": true},
+  {"name": "rain_night", "hour": 23.0, "weather": "rain", "wetness": 1.0, "lantern": true},
+  {"name": "fog_night", "hour": 23.0, "weather": "fog", "lantern": true}
+ ],
+ "shots": [
+  ["square", "overcast_day"], ["square", "drizzle_day"], ["square", "rain_day"], ["square", "fog_day"],
+  ["square", "overcast_dusk"], ["square", "drizzle_dusk"], ["square", "rain_dusk"], ["square", "fog_dusk"],
+  ["square", "overcast_night"], ["square", "drizzle_night"], ["square", "rain_night"], ["square", "fog_night"],
+  ["lane", "overcast_day"], ["lane", "drizzle_day"], ["lane", "rain_day"], ["lane", "fog_day"],
+  ["lane", "overcast_dusk"], ["lane", "drizzle_dusk"], ["lane", "rain_dusk"], ["lane", "fog_dusk"],
+  ["lane", "overcast_night"], ["lane", "drizzle_night"], ["lane", "rain_night"], ["lane", "fog_night"],
+  ["inn", "overcast_day"], ["inn", "drizzle_day"], ["inn", "rain_day"], ["inn", "fog_day"],
+  ["inn", "overcast_dusk"], ["inn", "drizzle_dusk"], ["inn", "rain_dusk"], ["inn", "fog_dusk"],
+  ["inn", "overcast_night"], ["inn", "drizzle_night"], ["inn", "rain_night"], ["inn", "fog_night"],
+  ["road", "overcast_day"], ["road", "drizzle_day"], ["road", "rain_day"], ["road", "fog_day"],
+  ["road", "overcast_dusk"], ["road", "drizzle_dusk"], ["road", "rain_dusk"], ["road", "fog_dusk"],
+  ["road", "overcast_night"], ["road", "drizzle_night"], ["road", "rain_night"], ["road", "fog_night"],
+  ["field", "overcast_day"], ["field", "drizzle_day"], ["field", "rain_day"], ["field", "fog_day"],
+  ["field", "overcast_dusk"], ["field", "drizzle_dusk"], ["field", "rain_dusk"], ["field", "fog_dusk"],
+  ["field", "overcast_night"], ["field", "drizzle_night"], ["field", "rain_night"], ["field", "fog_night"],
+  ["blood", "overcast_day"], ["blood", "drizzle_day"], ["blood", "rain_day"], ["blood", "overcast_night"], ["blood", "rain_night"],
+  ["blood_lane", "overcast_day"], ["blood_lane", "drizzle_day"], ["blood_lane", "rain_day"], ["blood_lane", "rain_night"]
+ ]
+}

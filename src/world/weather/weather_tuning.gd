@@ -8,6 +8,8 @@ extends Resource
 @export var wetness_dry_s: float = 0.0
 ## Rain, fog and storm layers fade in and out over this many seconds.
 @export var intensity_fade_s: float = 0.0
+## Drizzle (MOOD-6) wets surfaces up to this and no further: dark ground and some water, less than rain's. It never washes.
+@export var drizzle_wetness: float = 0.0
 
 ## Rain particles: a box around the camera.
 @export var rain_amount: int = 0                 # particle budget (the storm uses all of it)
@@ -22,6 +24,11 @@ extends Resource
 @export var rain_streak_width: float = 0.0       # m
 @export var rain_alpha: float = 0.0              # drop opacity at night (lit: only what the lamps touch shows)
 @export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
+## Drizzle: fewer, shorter, finer and slower drops than rain.
+@export var drizzle_ratio: float = 0.0
+@export var drizzle_speed: float = 0.0           # m/s
+@export var drizzle_streak_length: float = 0.0   # m
+@export var drizzle_streak_width: float = 0.0    # m
 @export var splash_size: float = 0.0             # m
 @export var splash_lifetime_s: float = 0.0
 @export var splash_per_drop: float = 0.0         # rings per falling drop: they only show on water, so many are needed

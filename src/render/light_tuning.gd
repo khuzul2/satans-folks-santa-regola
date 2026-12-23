@@ -85,4 +85,4 @@ extends Resource
 @export var night_fog_end_m: float = 72.0
 @export var night_fog_curve: float = 1.0
 @export var night_fog_max: float = 0.92
-@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4])    # clear, fog, rain, storm
+@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4, 1.0])    # by Enums.Weather: clear, fog, rain, storm, drizzle

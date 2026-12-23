@@ -573,12 +573,17 @@ func pool_filled() -> int:
 	return _filled
 
 
-## Strength of the rain right now, 0..1 (g_wetness gated: damp is not rain).
+## Strength of the rain right now, 0..1 (gated: damp is not rain). The weather system's washing water, which a drizzle
+## never raises (MOOD-6); without one (a test room) the surfaces' wetness.
 func rain_level() -> float:
 	var wet: float = rain_override
 	if wet < 0.0:
-		var env: WorldEnvironmentController = WorldEnvironmentController.current()
-		wet = env.wetness() if env != null else 0.0
+		var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem if is_inside_tree() else null
+		if weather != null:
+			wet = weather.washing_water()
+		else:
+			var env: WorldEnvironmentController = WorldEnvironmentController.current()
+			wet = env.wetness() if env != null else 0.0
 	return smoothstep(tuning.rain_gate_low, tuning.rain_gate_high, wet)
 
 

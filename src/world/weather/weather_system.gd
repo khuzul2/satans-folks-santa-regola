@@ -1,7 +1,7 @@
 class_name WeatherSystem
 extends Node3D
 ## Weather as the player sees it (M1-15; game-design.md 2, 6; art-direction.md 2.2, 3): rain and storm
-## particles in a box that follows the camera, splashes where drops hit the ground, drifting local fog
+## particles (and the light drizzle's) in a box that follows the camera, splashes where drops hit the ground, drifting local fog
 ## volumes in fog weather, lightning flashes in storms, wetness of surfaces, shorter lamp ranges, and an
 ## indoors test for the audio. The weather itself is the Clock's (Game.state.time.weather).
 ##
@@ -9,7 +9,8 @@ extends Node3D
 ## node writes g_wetness through set_wetness() and asks for lightning through flash(). Wind gusts bend
 ## the rain here; g_wind itself is the controller's.
 ##
-## Blood (M2-11) listens to `rain_tick` and asks is_raining(): rain washes exterior blood in 60 s.
+## Washing and wet are apart (MOOD-6): is_raining() is rain that washes (rain and storm: blood, lights lying in the open,
+## rain_tick, the shorter lamp range); washing_water() is what blood reads. A drizzle only wets surfaces (wetness()).
 
 signal rain_tick(delta: float)
 signal indoors_changed(indoors: bool)
@@ -37,6 +38,8 @@ var _rain_factor: float = 0.0            # 0-1, fades with the weather
 var _fog_factor: float = 0.0
 var _storm_factor: float = 0.0
 var _wetness: float = 0.0
+var _wash: float = 0.0                   # water that washes, 0-1: only washing rain raises it, it dries like the ground
+var _drizzle_factor: float = 0.0         # 0-1, fades with the weather
 var _indoors: bool = false
 var _zones: int = 0                      # IndoorZone volumes the camera's body is in
 var _time: float = 0.0
@@ -105,6 +108,20 @@ func is_storming() -> bool:
 	return _weather == Enums.Weather.STORM
 
 
+func is_drizzling() -> bool:
+	return _weather == Enums.Weather.DRIZZLE
+
+
+## 0-1 the washing water on exposed things: rises with rain and storm (never with drizzle) and dries over wetness_dry_s.
+func washing_water() -> float:
+	return _wash
+
+
+## 0-1 how much of the drizzle layer is shown now.
+func drizzle_intensity() -> float:
+	return _drizzle_factor
+
+
 ## 0-1 how much of the rain layer is shown now (fades in over intensity_fade_s).
 func rain_intensity() -> float:
 	return _rain_factor
@@ -130,7 +147,12 @@ func snap() -> void:
 	_rain_factor = 1.0 if is_raining() else 0.0
 	_storm_factor = 1.0 if is_storming() else 0.0
 	_fog_factor = 1.0 if _weather == Enums.Weather.FOG else 0.0
-	_wetness = 1.0 if is_raining() else _wetness
+	_drizzle_factor = 1.0 if is_drizzling() else 0.0
+	if is_raining():
+		_wetness = 1.0
+		_wash = 1.0
+	elif is_drizzling():
+		_wetness = maxf(_wetness, tuning.drizzle_wetness)
 	_push_wetness()
 	_lamp_mult = lerpf(1.0, Clock.tuning.rain_light_range_multiplier, _rain_factor)   # snap() jumps the lamp range too
 	_lamps_dirty = true
@@ -151,6 +173,7 @@ func update(delta: float) -> void:
 	_rain_factor = move_toward(_rain_factor, 1.0 if is_raining() else 0.0, step)
 	_storm_factor = move_toward(_storm_factor, 1.0 if is_storming() else 0.0, step)
 	_fog_factor = move_toward(_fog_factor, 1.0 if _weather == Enums.Weather.FOG else 0.0, step)
+	_drizzle_factor = move_toward(_drizzle_factor, 1.0 if is_drizzling() else 0.0, step)
 	_update_wetness(delta)
 	if is_raining():
 		rain_tick.emit(delta)
@@ -161,13 +184,18 @@ func update(delta: float) -> void:
 	_refresh_visuals()
 
 
-## Rain wets the world in wetness_rise_s; it dries over wetness_dry_s.
+## Rain wets the world in wetness_rise_s; drizzle wets it as fast but only up to drizzle_wetness; it dries over
+## wetness_dry_s. The washing water follows the same two speeds, fed by rain and storm alone.
 func _update_wetness(delta: float) -> void:
 	var before: float = _wetness
-	if is_raining():
-		_wetness = minf(_wetness + delta / maxf(tuning.wetness_rise_s, 0.001), 1.0)
+	var rise: float = delta / maxf(tuning.wetness_rise_s, 0.001)
+	var dry: float = delta / maxf(tuning.wetness_dry_s, 0.001)
+	_wash = minf(_wash + rise, 1.0) if is_raining() else maxf(_wash - dry, 0.0)
+	var level: float = 1.0 if is_raining() else (tuning.drizzle_wetness if is_drizzling() else 0.0)
+	if _wetness < level:
+		_wetness = minf(_wetness + rise, level)
 	else:
-		_wetness = maxf(_wetness - delta / maxf(tuning.wetness_dry_s, 0.001), 0.0)
+		_wetness = maxf(_wetness - dry, level)
 	if _wetness != before:
 		_push_wetness()
 
@@ -300,7 +328,7 @@ func _follow_camera() -> void:
 func _refresh_visuals() -> void:
 	if _rain == null:
 		return
-	var shown: float = _rain_factor
+	var shown: float = maxf(_rain_factor, _drizzle_factor)
 	var show_rain: bool = shown > 0.01 and not _indoors
 	_rain.visible = show_rain
 	_rain.emitting = show_rain
@@ -308,10 +336,17 @@ func _refresh_visuals() -> void:
 	_splash.emitting = show_rain
 	_collider.visible = show_rain
 	if show_rain:
-		var ratio: float = lerpf(tuning.rain_ratio, 1.0, _storm_factor) * shown
+		# 0 = drizzle alone, 1 = rain or storm alone: the drops change over with the cross-fade
+		var heavy: float = _rain_factor / maxf(_rain_factor + _drizzle_factor, 0.001)
+		var ratio: float = lerpf(tuning.drizzle_ratio, lerpf(tuning.rain_ratio, 1.0, _storm_factor), heavy) * shown
 		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
 		_splash.amount_ratio = clampf(ratio, 0.01, 1.0)
-		var speed: float = lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor)
+		var speed: float = lerpf(tuning.drizzle_speed, lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor), heavy)
+		var streak: QuadMesh = _rain.draw_pass_1 as QuadMesh
+		var streak_size: Vector2 = Vector2(lerpf(tuning.drizzle_streak_width, tuning.rain_streak_width, heavy),
+				lerpf(tuning.drizzle_streak_length, tuning.rain_streak_length, heavy))
+		if not streak.size.is_equal_approx(streak_size):
+			streak.size = streak_size
 		_rain_material.initial_velocity_min = speed * 0.92
 		_rain_material.initial_velocity_max = speed * 1.08
 		_tint_drops()
