@@ -6,6 +6,9 @@ extends TestCase
 
 const LIGHT_RATIO: float = 0.9
 const BRASS: float = 0.5
+## Leather as the captures show it: the lit picture spreads its channels wider than LIGHT_RATIO says (a brigand's sash
+## measured 0.53 before the grade, from a chroma of 0.43), so its test takes the measured ratio.
+const LEATHER_RATIO: float = 1.35
 ## Linear light on the lit side of a face at noon (the captures show the median face at about half of it).
 const NOON_LIGHT: float = 0.4
 const BELT_PAINT: Color = Color(0.009, 0.006, 0.004)
@@ -268,7 +271,7 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 	var leather: float = smoothstep(0.55, 0.85, cls.b)
 	if leather > 0.0 and living:
 		var dull: float = maxf(_grade_grey(albedo), 0.0001)
-		var up: float = dull * _value(mat, &"day_leather_gain")
+		var up: float = dull * _value_or(mat, &"day_leather_gain", 6.0)
 		var tone: float = maxf(up / sqrt(1.0 + pow(up / _value_or(mat, &"day_leather_top", 0.055), 2.0)), dull)
 		var hide: Color = _hued(albedo, _linear(mat, &"day_leather_chroma"))
 		var k: float = tone / dull
@@ -279,10 +282,10 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 
 
 ## What the screen shows of a surface of this albedo at display value `value`.
-func _screen(albedo: Color, value: float) -> Color:
+func _screen(albedo: Color, value: float, ratio: float = LIGHT_RATIO) -> Color:
 	var hi: float = maxf(albedo.r, maxf(albedo.g, albedo.b))
 	var top: float = Color(value, value, value).srgb_to_linear().r
-	var lit: Color = Color(pow(albedo.r / hi, LIGHT_RATIO) * top, pow(albedo.g / hi, LIGHT_RATIO) * top, pow(albedo.b / hi, LIGHT_RATIO) * top)
+	var lit: Color = Color(pow(albedo.r / hi, ratio) * top, pow(albedo.g / hi, ratio) * top, pow(albedo.b / hi, ratio) * top)
 	return MoodGrade.grade(lit.linear_to_srgb(), 0.0, _mood())
 
 
@@ -324,7 +327,7 @@ func test_leather_and_brass_on_screen() -> void:
 			assert_true(_grade_grey(belt) > _grade_grey(paint) and _grade_grey(belt) < 0.06,
 					"%s: belt %.3f under the wool" % [id, _grade_grey(belt)])
 			for value: float in [0.18, 0.2, 0.24, 0.28, 0.3, 0.32, 0.38, 0.4]:
-				var out: Color = _screen(belt, value)
+				var out: Color = _screen(belt, value, LEATHER_RATIO)
 				assert_true(out.s <= 0.19, "%s leather saturation %.3f at %.2f" % [id, out.s, value])
 				if value >= 0.28:
 					assert_true(out.s >= 0.11, "%s leather saturation %.3f at %.2f" % [id, out.s, value])
@@ -376,6 +379,22 @@ func test_the_sisters_habit_keeps_its_weave() -> void:
 	assert_true(high > low * 2.0 and high < 0.04, "weave and folds kept, still dark: %.4f %.4f" % [low, high])
 
 
+func test_the_nap_rim_and_the_blotch_correction_reach_the_wool() -> void:
+	var mat: ShaderMaterial = _mat("en_villager")
+	var paint: Color = Color(0.03, 0.028, 0.026)
+	var flat: float = _paint(mat, paint, CLOTH_CLS, 1.0, 0).g
+	var turned: float = _paint(mat, paint, CLOTH_CLS, 1.0, 0, 1.0).g
+	assert_almost(turned / flat, 1.0 + _value(mat, &"day_nap_rim"), 0.01, "the rim where the cloth turns away")
+
+
+func test_the_blotch_correction_scales_the_wool_only() -> void:
+	var mat: ShaderMaterial = _mat("en_villager")
+	var paint: Color = Color(0.03, 0.028, 0.026)
+	var flat: float = _paint(mat, paint, CLOTH_CLS, 1.0, 0).g
+	assert_almost(_paint(mat, paint, CLOTH_CLS, 1.0, 0, 0.0, 1.2).g / flat, 1.2, 0.01, "the wool takes it")
+	assert_eq(_paint(mat, SKIN_PAINT, SKIN_CLS, 1.0, 1, 0.0, 1.2), _paint(mat, SKIN_PAINT, SKIN_CLS, 1.0, 1), "not the skin")
+
+
 func test_the_dead_the_greyed_the_red_and_the_pale() -> void:
 	var dead: Color = _screen(_paint(_mat("en_struck"), SKIN_PAINT, SKIN_CLS, 1.0, 1), 0.34)
 	assert_true(dead.s < 0.1 and dead.h * 360.0 > 120.0, "the Struck stay cold: %.0f %.3f" % [dead.h * 360.0, dead.s])
@@ -401,4 +420,7 @@ func test_shader_mask_bake_and_tuning_agree() -> void:
 	var bake: String = FileAccess.get_file_as_string("res://tools/forge/cloth_mask.py")
 	assert_true(bake.contains("\nGAIN_MAX = 6.0\n") and code.contains("const float MASK_GAIN_MAX = 6.0;"), "the mask's gain range")
 	assert_true(code.contains("return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour));"), "the day fade of _day")
+	assert_true(code.contains("uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;"), "the ceiling of _paint")
+	assert_true(code.contains("uniform float day_leather_top : hint_range(0.02, 0.4) = 0.055;"), "the belt tone of _paint")
+	assert_true(code.contains("uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;"), "the older skin lift of _paint")
 	assert_true(code.contains("uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;"), "the hands' share of _paint")
