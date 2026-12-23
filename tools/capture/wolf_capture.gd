@@ -8,9 +8,12 @@ const MAIN: String = "res://scenes/main.tscn"
 const HOLD: StringName = &"wolf_capture"
 const EYE_M: float = 1.65
 const DISTANCES: Array[float] = [35.0, 45.0, 60.0]
-const VIEWS: Dictionary[String, Vector2] = {"road_manor": Vector2(96.0, 222.0), "woods_se": Vector2(128.0, 158.0)}
-## Which way each place should look: along the track to the manor, and into the woods.
-const HEADINGS: Dictionary[String, Vector2] = {"road_manor": Vector2(1.0, 0.1), "woods_se": Vector2(0.8, 0.6)}
+## Where the player stands for 35, 45 and 60 m. Off the track the south-east woods give no line of 35 m, so both sets are
+## on the track through them: its manor end, and further in among the trees (mode=scan prints such places).
+const VIEWS: Dictionary[String, Array] = {
+	"road_manor": [Vector2(150.0, 231.0), Vector2(150.0, 231.0), Vector2(96.0, 222.0)],
+	"woods_se": [Vector2(86.0, 215.0), Vector2(86.0, 215.0), Vector2(86.0, 215.0)],
+}
 const SETTLE_FRAMES: int = 40
 const GPU_ROUNDS: int = 8
 const GPU_FRAMES: int = 40
@@ -24,6 +27,7 @@ var _main: GameMain
 var _env: WorldEnvironmentController
 var _weather: WeatherSystem
 var _haunt: MicletDirector
+var _at: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -97,28 +101,34 @@ func _save(label: String) -> void:
 
 
 func _eye(name: String) -> Vector3:
-	var at: Vector2 = VIEWS[name]
+	var at: Vector2 = _at
 	return Vector3(at.x, _main.ground_y(at.x, at.y) + EYE_M, at.y)
 
 
-## Night, clear, the player standing at the place.
-func _arrive(name: String) -> void:
+## Night, clear, the player standing at the place for the distance `index` (0 = 35 m).
+func _arrive(name: String, index: int = 1) -> void:
 	Clock.set_hour(23.0)
 	Clock.debug_set_weather(Enums.Weather.CLEAR)
 	_weather.force_weather(Enums.Weather.CLEAR)
 	_shadow(2)
-	var at: Vector2 = VIEWS[name]
+	var places: Array = VIEWS[name]
+	var place: Vector2 = places[index]
+	await _arrive_at(place)
+
+
+func _arrive_at(at: Vector2) -> void:
+	_at = at
 	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.y) + 0.1, at.y)
 	for i: int in range(900):
 		if _main.streamer.is_settled():
 			break
 		await get_tree().physics_frame
-	_look(HEADINGS[name].angle(), 0.0)
+	_look(0.0, 0.0)
 	await _frames(SETTLE_FRAMES)
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		(gn as GrassField).update_cells(at, true)
 	_haunt.ground = MicletGround.make(_main.world.get_world_3d())
-	_haunt.ground.read_cover(get_tree().root)
+	_haunt.ground.read_cover()
 
 
 func _shadow(level: int) -> void:
@@ -134,15 +144,13 @@ func _look(angle: float, pitch: float) -> void:
 	_main.player.set_look(atan2(-d.x, -d.y), pitch)
 
 
-## A place `distance` away that passes the haunting's sight tests, the nearest to the wanted heading; INF if none.
-func _spot(name: String, distance: float) -> Vector3:
-	var eye: Vector3 = _eye(name)
-	var base: float = HEADINGS[name].angle()
+## The place `distance` away with the most mist behind it that passes the haunting's sight tests; INF if none.
+func _spot(distance: float) -> Vector3:
+	var eye: Vector3 = _eye("")
 	var best: Vector3 = Vector3.INF
 	var best_depth: float = 0.0
-	for step: int in range(0, 50):
-		var off: float = deg_to_rad(float((step + 1) / 2)) * (1.0 if step % 2 == 1 else -1.0)
-		var at: Vector2 = Vector2(eye.x, eye.z) + Vector2.from_angle(base + off) * distance
+	for deg: int in range(0, 360, 2):
+		var at: Vector2 = Vector2(eye.x, eye.z) + Vector2.from_angle(deg_to_rad(deg)) * distance
 		var feet: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y), at.y)
 		if not _haunt.ground.visible(eye, feet) or not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
 			continue
@@ -180,7 +188,7 @@ func _advance(view: MicletView, seconds: float) -> void:
 func _near() -> void:
 	await _arrive("road_manor")
 	var eye: Vector3 = _eye("road_manor")
-	var at: Vector2 = Vector2(eye.x, eye.z) + HEADINGS["road_manor"].normalized() * 7.0
+	var at: Vector2 = Vector2(eye.x, eye.z) + Vector2(-7.0, -0.5)
 	var view: MicletView = await _stand("road_manor", Vector3(at.x, _main.ground_y(at.x, at.y), at.y), true, 0.0)
 	await _frames(20)
 	await _save("near_side")
@@ -190,31 +198,44 @@ func _near() -> void:
 	await _save("near_notice")
 
 
-## Looks over the south-east for places to stand and watch from: how much open mist lies behind at each distance.
+## Looks over the south-east, track and woods, for places to stand and watch from: how much open mist lies behind at each distance.
 func _scan() -> void:
 	await _arrive("road_manor")
-	var eyes: Array[Vector2] = [Vector2(45, 205), Vector2(60, 209), Vector2(75, 214), Vector2(96, 222), Vector2(115, 226),
-			Vector2(135, 230), Vector2(150, 231), Vector2(165, 228), Vector2(180, 222), Vector2(195, 214)]
-	for x: int in [70, 100, 130, 160, 190]:
-		for z: int in [135, 165, 195, 255, 285]:
-			eyes.append(Vector2(x, z))
-	for at: Vector2 in eyes:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5
+	var tally: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])        # tried, blocked sight, no footing, shallow
+	var found: int = 0
+	for i: int in range(500):
+		var at: Vector2 = Vector2(rng.randf_range(45.0, 215.0), rng.randf_range(125.0, 300.0))
 		var eye: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y) + EYE_M, at.y)
 		var line: String = "[SCAN] (%.0f, %.0f)" % [at.x, at.y]
+		var good: int = 0
 		for distance: float in DISTANCES:
 			var best: float = 0.0
 			var best_a: int = 0
-			for deg: int in range(0, 360, 3):
+			for deg: int in range(0, 360, 4):
 				var p: Vector2 = at + Vector2.from_angle(deg_to_rad(deg)) * distance
 				var feet: Vector3 = Vector3(p.x, _main.ground_y(p.x, p.y), p.y)
-				if not _haunt.ground.visible(eye, feet) or not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
+				tally[0] += 1
+				if not _haunt.ground.visible(eye, feet):
+					tally[1] += 1
+					continue
+				if not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
+					tally[2] += 1
 					continue
 				var depth: float = _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m)
-				if depth > best:
+				if depth < _haunt.tuning.backdrop_m:
+					tally[3] += 1
+				elif depth > best:
 					best = depth
 					best_a = deg
+			if best > 0.0:
+				good += 1
 			line += "  %.0fm: %.0f@%d" % [distance, best, best_a]
-		print(line)
+		if good >= 2:
+			found += 1
+			print(line)
+	print("[SCAN] woods: %d eyes with two or three distances; tried %d blocked %d footing %d shallow %d" % [found, tally[0], tally[1], tally[2], tally[3]])
 
 
 ## How often the game itself would find a place from here, over seeds and the way the player faces.
@@ -222,6 +243,24 @@ func _report(name: String) -> void:
 	var eye: Vector3 = _eye(name)
 	var found: int = 0
 	var tries: int = 0
+	var why: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])      # tried, hidden, shallow, no footing, good
+	for i: int in range(1400):
+		var spots: PackedVector2Array = MicletRules.spots(99, 1, i, 0, _haunt.tuning)
+		var s: Vector2 = spots[i % spots.size()]
+		var d: float = s.distance_to(Vector2(eye.x, eye.z))
+		if d < _haunt.tuning.spawn_min_m or d > _haunt.tuning.spawn_max_m:
+			continue
+		var feet: Vector3 = Vector3(s.x, _main.ground_y(s.x, s.y), s.y)
+		why[0] += 1
+		if not _haunt.ground.visible(eye, feet):
+			why[1] += 1
+		elif _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m) < _haunt.tuning.backdrop_m:
+			why[2] += 1
+		elif not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
+			why[3] += 1
+		else:
+			why[4] += 1
+	print("[FIND] %s: seeded places in range %d: hidden %d, shallow %d, no footing %d, good %d" % [name, why[0], why[1], why[2], why[3], why[4]])
 	for seed_value: int in range(1, 9):
 		_haunt._spots = MicletRules.spots(seed_value, 1, 0, 0, _haunt.tuning)
 		_haunt._cursor = 0
@@ -239,7 +278,8 @@ func _report(name: String) -> void:
 
 func _views(name: String) -> void:
 	for distance: float in _distances:
-		var feet: Vector3 = _spot(name, distance)
+		await _arrive(name, clampi(DISTANCES.find(distance), 0, 2))
+		var feet: Vector3 = _spot(distance)
 		if feet == Vector3.INF:
 			print("[SPOT] %s %.0f m: none" % [name, distance])
 			continue
@@ -255,10 +295,12 @@ func _views(name: String) -> void:
 
 ## It stands, notices, turns its head, turns away and sinks into the mist.
 func _strip(name: String) -> void:
+	await _arrive(name)
 	_shadow(2)
-	var feet: Vector3 = _spot(name, 45.0)
+	var feet: Vector3 = _spot(45.0)
 	if feet == Vector3.INF:
 		return
+	print("[SPOT] strip %s at %s, cover cells %d, seen %s" % [name, feet, _haunt.ground._cover.size(), _haunt.ground.visible(_eye(name), feet)])
 	var view: MicletView = await _stand(name, feet, false, 0.0)
 	await _frames(20)
 	await _save("strip_%s_0_side_on" % name)
@@ -285,7 +327,8 @@ func _strip(name: String) -> void:
 
 ## The prints it left, from close by.
 func _tracks(name: String) -> void:
-	var feet: Vector3 = _spot(name, 45.0)
+	await _arrive(name)
+	var feet: Vector3 = _spot(45.0)
 	if feet == Vector3.INF:
 		return
 	_haunt.dismiss()
@@ -305,10 +348,11 @@ func _tracks(name: String) -> void:
 
 ## GPU time and draws with the wolf standing and without it, turn about.
 func _gpu(name: String) -> void:
+	await _arrive(name)
 	var rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	_shadow(2)
-	var feet: Vector3 = _spot(name, 45.0)
+	var feet: Vector3 = _spot(45.0)
 	if feet == Vector3.INF:
 		return
 	var view: MicletView = await _stand(name, feet, false, 2.0)

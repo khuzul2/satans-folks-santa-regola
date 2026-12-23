@@ -23,6 +23,7 @@ var _eyes: Array[MeshInstance3D] = []
 var _eye_local: Array[Vector3] = []     # in the head bone's space
 var _head: int = -1
 var _glint: StandardMaterial3D
+var _shape: StandardMaterial3D
 var _breath: CPUParticles3D
 var _leave_s: float = -1.0
 var _away_yaw: float = 0.0
@@ -40,8 +41,14 @@ static func make(p_tuning: MicletTuning) -> GreyWolf:
 func _build() -> void:
 	_model = (load(SCENE) as PackedScene).instantiate() as Node3D
 	add_child(_model)
+	_shape = StandardMaterial3D.new()
+	_shape.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED         # no moon, lamp or lantern models it
+	_shape.disable_fog = true           # the fog would wash it into the mist behind: its tone follows the distance instead
+	_shape.albedo_color = tuning.body_color
 	for n: Node in _model.find_children("*", "GeometryInstance3D", true, false):
-		_meshes.append(n as GeometryInstance3D)
+		var mesh: GeometryInstance3D = n as GeometryInstance3D
+		mesh.material_override = _shape
+		_meshes.append(mesh)
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
@@ -67,6 +74,7 @@ func _build() -> void:
 		_eyes.append(eye)
 		var at: Vector3 = tuning.eye_offset * Vector3(side, 1.0, 1.0)
 		_eye_local.append(_skeleton.get_bone_global_rest(_head).affine_inverse() * (to_skeleton * at))
+	_model.scale = Vector3.ONE * tuning.body_scale
 	_play(CLIP_STAND)
 
 
@@ -125,6 +133,8 @@ func pose(delta: float, view: MicletView) -> void:
 	var want: float = clampf(to_player, -limit, limit) if noticed and not is_leaving() else 0.0
 	head_yaw = move_toward(head_yaw, want, deg_to_rad(tuning.head_turn_speed_deg) * delta)
 	_turn_head()
+	_shape.albedo_color = tuning.body_color.lerp(tuning.body_far_color,
+			smoothstep(tuning.body_near_m, tuning.body_far_m, view.eye.origin.distance_to(global_position)))
 	var fade: float = faded()
 	for m: GeometryInstance3D in _meshes:
 		m.transparency = fade
@@ -219,6 +229,6 @@ func _puff() -> void:
 	mat.albedo_color = Color(0.36, 0.36, 0.36, 0.35)
 	quad.material = mat
 	_breath.mesh = quad
-	_breath.position = tuning.muzzle_offset.rotated(Vector3.UP, head_yaw)
+	_breath.position = (tuning.muzzle_offset * tuning.body_scale).rotated(Vector3.UP, head_yaw)
 	add_child(_breath)
 	_breath.emitting = true

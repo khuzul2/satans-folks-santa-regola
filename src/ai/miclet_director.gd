@@ -116,7 +116,7 @@ func _on_shot(_spec_id: StringName, _speed: float, _damage: float) -> void:
 func step(delta: float, view: MicletView) -> void:
 	if ground == null:
 		ground = MicletGround.make(stage.get_world_3d())
-		ground.read_cover(get_tree().root)
+		ground.read_cover()
 	_rest_s = maxf(_rest_s - delta, 0.0)
 	if wolf == null:
 		_try_appear(view)
@@ -190,6 +190,7 @@ func place(feet: Vector3, view: MicletView, walk_m: float = 0.0, side: float = 1
 	dismiss()
 	if ground == null:
 		ground = MicletGround.make(stage.get_world_3d())
+		ground.read_cover()
 	if signs != null:
 		signs.queue_free()
 		signs = null

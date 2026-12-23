@@ -5,7 +5,7 @@ extends AiTestBase
 class OpenGround:
 	extends MicletGround
 
-	func read_cover(_root: Node) -> void:
+	func read_cover() -> void:
 		pass
 
 	func ground_y(_x: float, _z: float) -> float:

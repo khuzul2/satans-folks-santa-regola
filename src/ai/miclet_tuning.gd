@@ -18,15 +18,16 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var rest_after_s: float = 120.0            # real seconds between two sightings
 
 @export_group("Where")
-@export var haunts: Array[Rect2] = [Rect2(40.0, 110.0, 205.0, 205.0)]   # x, z, width, depth: the south-east woods and the manor end of the track
+# x, z, width, depth: the south-east woods, and a strip along the track to the manor, where most lines of sight are
+@export var haunts: Array[Rect2] = [Rect2(40.0, 110.0, 205.0, 205.0), Rect2(40.0, 194.0, 190.0, 50.0)]
 @export var village_keepout_m: float = 110.0       # never this close to the middle of the square
-@export var spot_count: int = 700                  # seeded places tried for one sighting
-@export var spot_checks: int = 24                  # places that pass the cheap tests and are looked at closely, per look
+@export var spot_count: int = 2500                  # seeded places tried for one sighting
+@export var spot_checks: int = 40                  # places that pass the cheap tests and are looked at closely, per look
 @export var spawn_min_m: float = 47.0
 @export var spawn_max_m: float = 61.0
 @export var off_view_margin_deg: float = 8.0       # it only appears this far outside the edge of the view
 @export var max_behind_deg: float = 125.0          # and not further round than this: a turn of the head finds it
-@export var backdrop_m: float = 16.0               # open air or far ground behind it, so it stands against the pale mist
+@export var backdrop_m: float = 14.0               # open air or far ground behind it, so it stands against the pale mist
 @export var backdrop_max_m: float = 60.0           # looked at this far; of the places that pass, the deepest wins ...
 @export var spot_choice: int = 4                   # ... among this many
 @export var slope_max_deg: float = 16.0
@@ -52,6 +53,11 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var sink_m: float = 0.3
 
 @export_group("Look")
+@export var body_scale: float = 1.2                # a shade too big for a wolf; the timber wolf is 0.8 m at the shoulder
+@export var body_color: Color = Color(0.012, 0.012, 0.012, 1.0)       # its own tone, never lit and not fogged: at 35 m ...
+@export var body_far_color: Color = Color(0.038, 0.040, 0.043, 1.0)  # ... and at 60 m, still under the pale night mist behind it
+@export var body_near_m: float = 35.0
+@export var body_far_m: float = 60.0
 @export var eye_offset: Vector3 = Vector3(0.082, 0.791, -0.747)   # model space, the right eye (the left is mirrored in x)
 @export var muzzle_offset: Vector3 = Vector3(0.0, 0.74, -0.93)
 @export var head_turn_deg: float = 100.0
