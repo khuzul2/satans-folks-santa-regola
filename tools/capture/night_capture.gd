@@ -158,6 +158,7 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	var wid: int = _weather_id(JsonUtil.get_string(cond, "weather", "clear"))
 	Clock.set_hour(JsonUtil.get_float(cond, "hour", 23.0))
 	_weather.set("_wetness", 0.0)
+	_weather.set("_wash", 0.0)      # a rain shot before must not wash this one (absent before MOOD-6: ignored)
 	Clock.debug_set_weather(wid)
 	_env.force_state(wid, 0)
 	_weather.force_weather(wid)
@@ -205,6 +206,7 @@ func _blood(view: Dictionary) -> void:
 	var z: float = JsonUtil.to_float(at[1])
 	var fx: BloodFx = BloodFx.ensure(_main.world)
 	fx.clear_decals()
+	fx.rain_override = 0.0       # the picture is of blood on wet ground, not of rain taking it away
 	fx.place_pool(_world(view, x, 0.0, z), 0.55)
 	for i: int in range(14):
 		var p: Vector3 = _world(view, x + cos(float(i) * 2.4) * (0.4 + 0.11 * float(i)), 0.0, z + sin(float(i) * 2.4) * (0.3 + 0.09 * float(i)))
