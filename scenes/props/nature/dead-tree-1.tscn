@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_lod1.glb" id="3_t31fg"]
 [ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_lod2.glb" id="4_l5s6l"]
 [ext_resource type="PackedScene" path="res://assets/forged/nature/dead-tree-1_bb.glb" id="5_eoieh"]
-[ext_resource type="Material" path="res://assets/forged/materials/mat_billboard_tree.tres" id="6_g6bqy"]
+[ext_resource type="Material" path="res://assets/forged/materials/mat_billboard_dead.tres" id="6_g6bqy"]
 
 [sub_resource type="ArrayMesh" id="ArrayMesh_6r62b"]
 _surfaces = [{

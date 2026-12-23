@@ -9,6 +9,8 @@ render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
 
 group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;     // R32F, texel i at x = i - 512
@@ -342,6 +344,7 @@ void fragment() {
 		float g = smoothstep(0.0, 1.0, pow(v, 1.15));
 		col = mix(v_base, v_tip, g);
 		col *= 0.82 + 0.36 * v_rand;
+		col = leaf_green(col, v_species > 3.5 ? 0.0 : green_amount);   // dead tufts stay straw
 		// clump tone: yellower tips in some clumps; a few dry straw blades
 		col = mix(col, col * vec3(1.15, 1.08, 0.88), smoothstep(0.35, 1.0, v) * v_extra.y * 0.5);
 		col = mix(col, col_dead * vec3(0.9, 0.9, 0.95) * (0.55 + 0.5 * v_rand) * mix(0.7, 1.1, v), v_dryk * smoothstep(0.0, 0.25, v));

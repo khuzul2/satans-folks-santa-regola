@@ -8,6 +8,8 @@ render_mode cull_disabled;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
 
 uniform vec3 col_dark : source_color = vec3(0.075, 0.095, 0.042);
 uniform vec3 col_mid : source_color = vec3(0.125, 0.145, 0.058);
@@ -90,6 +92,7 @@ void fragment() {
 				cc = mix(cc, col_light, smoothstep(0.55, 1.0, tone) * (0.4 + 0.6 * v_ao));
 				// the odd brown-red leaf, scrub in the cold end of the year
 				cc = mix(cc, col_brown, step(0.9, fract(h2.x * 13.7 + v_seed * 3.0)) * 0.9);
+				cc = leaf_green(cc, green_amount);
 				if (blossom > 0.5 && fract(h.y * 19.0 + v_seed) > 0.92) {
 					cc = col_blossom;
 				}
