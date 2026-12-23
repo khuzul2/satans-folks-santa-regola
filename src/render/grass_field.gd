@@ -28,6 +28,8 @@ const NOISE_SIZE: int = 256
 ## The sward's tuft ranks (VIS-36, tools/forge/forge_groundcover.py): one tile of blades and its size on the ground.
 const COVER_TUFTS_PATH: String = "res://assets/forged/groundcover/sward_tufts.png"
 const TUFT_TILE_M: float = 2.56
+## A sward card lives while its root has at least this margin (grass_cover.gdshader).
+const SWARD_ROOT_MARGIN: float = -0.9
 const INSIDE_MARGIN_M: float = 0.5
 const RING_WIDTH_M: float = 1.3
 const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
