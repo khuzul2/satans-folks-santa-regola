@@ -743,3 +743,5 @@ The human composes the music.
 |---|---|---|
 | S1 | The main theme, the **Valley Tune**, is the song the plague victims sang in the cave after the village sealed them in | §12, T7 in §12.1 |
 | S2 | The music files are private. They never enter this public repository, only the finished build | art-direction.md §11 |
+| S3 | The style is a **dark ambient and dungeon synth hybrid**, generated with Suno v6.1-wild, with room to experiment | art-direction.md §11 |
+| S4 | The human's song *Santa Regola I* is the main theme and menu music, so it is the Valley Tune of S1 | §12 |

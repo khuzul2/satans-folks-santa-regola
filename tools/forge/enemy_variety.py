@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 
-from enemy_poses import TAU, arm, cycle, gait, leg, merge, seq, torso
+from enemy_poses import ARM_OUT_SCALE, TAU, arm, cycle, gait, leg, merge, seq, torso
 
 
 def pz(t: float, al: tuple = (0, 88, 10), ar: tuple = (0, 88, 10), pitch: float = 0.0, lean: float = 0.0, turn: float = 0.0, head: float = 0.0, hlean: float = 0.0,
@@ -54,6 +54,16 @@ def crouch(l: float = 14.0, k: float = 22.0) -> dict:
 WIDE: float = -50.0
 
 
+def side(deg: float) -> float:
+    """The `down` angle of `arm` for an arm that really stands `deg` below the horizontal at the side (negative = above it), whatever ARM_OUT_SCALE does."""
+    return 90.0 - (90.0 - deg) / ARM_OUT_SCALE
+
+
+def forearm_r(up: float, across: float) -> dict:
+    """Extra turn of the right forearm: raised in the plane of the shoulders, or swung in front of the body to the character's left."""
+    return {"lowerarm_r": [0.0, up, across]}
+
+
 # ------------------------------------------------------------------------------------------------ STRUCK
 def struck(base: list) -> list:
     out = []
@@ -82,13 +92,16 @@ def struck(base: list) -> list:
         return b, [pel[0], 0.0, pel[2] - 0.07]
     out.append(cycle("Struck_Heavy_Walk", 1.9, 8, heavy, steps=[0.12, 1.07]))
 
-    # struck: both hands drag along the ground and rake up and across (low, double-armed), the body folding over its own knees
+    # struck: still bent and dragging, one long arm goes up wide to head height with the face lifted, then rakes across the chest from its right to its left,
+    # the forearm in front of the body; the other arm hangs all through. The game's hit window is 0.28 to 0.58 (arch_struck.tres).
     out.append(seq("Struck_Flail", [
         pz(0.0, hang, hang, 36, 0, 0, 16, pel=(0, 0, -0.12), lf=(22, 14), kn=(46, 40)),
-        pz(0.20, (-30, 76, 14), (-30, 76, 14), 30, 0, -10, 6, pel=(0, 0.05, -0.14), lf=(26, 8), kn=(54, 46)),
-        pz(0.40, (55, 82, 20), (50, 82, 20), 50, 0, 6, 14, pel=(0, -0.12, -0.22), lf=(34, -10), kn=(66, 44)),
-        pz(0.62, (46, 60, 20), (44, 70, 22), 52, 10, 22, 12, pel=(0, -0.14, -0.24), lf=(34, -10), kn=(66, 44)),
-        pz(0.85, (48, 70, 21), (30, 60, 20), 50, -10, -18, 12, pel=(0, -0.12, -0.22), lf=(34, -10), kn=(66, 44)),
+        pz(0.10, (11, 87, 13), (31, side(43), 24), 30, -5, -10, -4, hturn=7, pel=(0, 0.03, -0.13), lf=(24, 11), kn=(50, 43), extra=forearm_r(28, 13)),      # an even raise, no snap
+        pz(0.20, (14, 84, 16), (60, side(-16), 40), 25, -9, -20, -24, hturn=15, pel=(0, 0.06, -0.14), lf=(26, 8), kn=(54, 46), extra=forearm_r(60, 30)),    # the raised claw
+        pz(0.30, (18, 84, 18), (58, side(-8), 34), 26, -7, -15, -25, hturn=11, pel=(0, 0.02, -0.17), lf=(28, 2), kn=(58, 46), extra=forearm_r(46, 30)),
+        pz(0.40, (32, 84, 24), (50, side(52), 12), 30, 4, 12, -28, hturn=-8, pel=(0, -0.02, -0.22), lf=(34, -10), kn=(66, 44), extra=forearm_r(10, 56)),    # the rake
+        pz(0.50, (38, 82, 24), (50, side(60), 24), 31, 8, 28, -28, hturn=-22, pel=(0, -0.04, -0.23), lf=(34, -10), kn=(66, 44), extra=forearm_r(-6, 98)),
+        pz(0.85, (28, 84, 20), (32, side(78), 22), 33, 4, 22, -14, hturn=-16, pel=(0, -0.04, -0.20), lf=(32, -8), kn=(62, 44), extra=forearm_r(-4, 62)),
         pz(1.40, hang, hang, 36, 0, 0, 16, pel=(0, 0, -0.12), lf=(22, 14), kn=(46, 40))], hit=[0.4, 0.85]))
 
     # elite (the Bloom): a chain sweep, a two-handed slam, a head-first bite

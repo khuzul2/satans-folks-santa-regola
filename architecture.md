@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video, audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -410,10 +410,11 @@ class_name MoveDef extends Resource
 
 **Drawn path and hit path (P3-V).** What the player sees and what hits are two things.
 
-- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
+- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones), carried past the arm's reach clamp by `CombatFeel.hit_shift_m` where a move has an entry (the knife). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
 - The DRAWN path of a melee move is the authored track in `assets/forged/fp_arms/fp_arms_swings.json` (`SwingTrack`, one per move and direction: weapon frame, elbow pole and shoulder offset over the move's time), read once with the player. A move without a track is drawn on `grip_path`. A blend into a track moves the arm (wrist place, elbow, shoulder, wrist angles) and the weapon follows the hand (`FpRig.blend_arm`).
 - The two are checked against each other: a blow that lands is seen over the body (`tools/validate/contact_check.gd`). `tools/validate/track_lint.tscn` and `contact_check.tscn` judge a swings file before it goes in.
 - `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's).
+- The ranged weapons' arms (crossbow raise, shot and crank, bow raise, knife throw) are authored tracks too (`RangedArms`, `assets/forged/fp_arms/fp_arms_ranged.json`), drawn only: a shot leaves from the written frame (`FpRig.shot_point`), drawn back from walls as the carried weapon is, and never starts beyond something solid.
 - `WeaponDef.grip` (per hand: pose, slide, roll, shifts, axis; see `GripSpec`) places the hands on weapons without an authored carried arm (`fp_arms_carried.json`).
 
 - First person: the grip follows the path; two-bone IK places the hands; procedural sway, bob and recoil are added last. `tools/capture/filmstrip.tscn` renders 12 frames of any move, so an agent can tune by looking.

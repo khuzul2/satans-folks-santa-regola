@@ -31,7 +31,8 @@ fp_arms_swings.json (metres, degrees, quaternions x, y, z, w; camera space as Go
     measures  worst values over the track: wrist, reach, skin stretch, skin inside the weapon, distance on the screen to the hit path at contact; `played`: the wrist of the baked track
               every 1/240 s as FpWrist.measure (src/player/fp_wrist.gd) has it; tip_fastest_*, arc_bow: the motion rules of tools/validate/motion_lint.gd on the drawn tip;
               `off_body_when_struck`: picture heights between the striking part and the man's trunk on the frame that strikes him (STRUCK_S; the hit-stop holds that frame) and the two
-              after it; `jump_any_phase`: change of speed from one 60 Hz frame to the next; `free_arm_gap_mm`: weapon to the idle left arm (capsules, skin not measured)
+              after it; `off_body_other_distances`: the worst of the
+              frames in STRUCK_MORE; `jump_any_phase`: change of speed from one 60 Hz frame to the next; `free_arm_gap_mm`: weapon to the idle left arm (capsules, skin not measured)
 A few drawn cuts cross the screen against the hit path (SIDE, `against`); both are at the same place at contact.
 """
 from __future__ import annotations
@@ -110,7 +111,8 @@ STRUCK_S = {
     "handaxe_light_2": {"forward": 0.1200, "back": 0.1200},
     "handaxe_light_3": {"forward": 0.1467, "right": 0.2133},
     "handaxe_heavy": {"forward": 0.3500, "left": 0.3833, "back": 0.3000},
-    "knife_light_2": {"back": 0.0400},
+    "knife_light_1": {"right": 0.0733},
+    "knife_light_2": {"right": 0.0400, "back": 0.0400},
     "knife_light_3": {"back": 0.0400},
     "knife_heavy": {"forward": 0.2167, "right": 0.2667, "left": 0.2333, "back": 0.2333},
     "pitchfork_light_1": {"forward": 0.1100, "right": 0.1100, "left": 0.1100, "back": 0.1100},
@@ -118,6 +120,8 @@ STRUCK_S = {
     "pitchfork_light_3": {"forward": 0.1300, "right": 0.1300, "left": 0.1300, "back": 0.1300},
     "pitchfork_heavy": {"forward": 0.3000, "right": 0.3000, "left": 0.3000, "back": 0.3000},
 }
+# The struck frames after the first on which a man at another distance is hit: the weapon is over him on those too (0.62, 0.75 and 0.88 m; tests/integration/combat/test_knife_reach.gd).
+STRUCK_MORE = {("knife_light_1", "right"): 1, ("knife_light_2", "right"): 2}
 BODY = ((0.45, 0.06), (0.55, 0.54))
 STRIKES = {"sword": (0.35, 1.0), "club": (0.55, 1.0), "handaxe": (0.75, 1.0), "knife": (0.45, 1.0), "pitchfork": (0.93, 1.0)}
 
@@ -182,7 +186,8 @@ MOVES = {
 ARM_SHARE_MAX = 0.16                                                                      # share of the picture the whole arm may ever cover
 LOWEST_CONTACT = 0.74                                                                     # share of the picture's height from the top: the drawn head at contact is no lower
 WATCHED = (("sword_light_1", "right"), ("sword_light_1", "left"))                          # sword lights held to the same rules for the picture as all the other blows
-ELBOW_DOWN = (("knife_light_2", "right"), ("knife_light_3", "right"))                       # low cuts where the elbow would come up and lay the arm flat across the corner: elbow under the hand, fist in the picture
+ELBOW_DOWN = (("knife_light_1", "right"), ("knife_light_2", "right"), ("knife_light_3", "right"))                       # low cuts where the elbow would come up and lay the arm flat across the corner: elbow under the hand, fist in the picture
+TIP_UP_TO = {("knife_light_1", "right"): 0.46, ("knife_light_2", "right"): 0.49}      # the point is at least this high on the picture (share from the top) from the strike to one frame after: a near body ends higher than BODY
 SLAMS = ("sword_heavy", "club_light_3", "club_heavy", "handaxe_light_3", "handaxe_heavy")                                    # blows that should come down whatever way the move is turned
 
 
@@ -390,12 +395,12 @@ class Move:
         self.total = w + a + r
         self.window = (w, w + a)
         self.tk = np.array([0.0, 0.62 * w, w, w + 0.5 * a, w + a, w + a + (0.28 if r < 0.3 else 0.2) * r, self.total])
-        self.struck = STRUCK_S.get(name, {}).get(direction)
+        self.struck, self.more = STRUCK_S.get(name, {}).get(direction), STRUCK_MORE.get((name, direction), 0)
         if at is not None:                                                                # other moments for the wind-up (share of the wind-up), the follow-through (share of the recovery) and the contact (share of the window)
             self.tk[1], self.tk[5] = at[0] * w, w + a + at[1] * r
             self.tk[3] = w + (at[2] if len(at) > 2 else 0.5) * a
         if self.struck is not None:
-            self.Mb = spline(self.tk, self.struck + np.array([-0.3, 0.0, 1.0]) / 60.0)
+            self.Mb = spline(self.tk, self.struck + np.array([-0.3, 0.0, 1.0] if self.more < 2 else [0.0, 1.0, 2.0]) / 60.0)
         self.t = np.linspace(0.0, self.total, int(round(self.total / STEP_S)) + 1)
         self.M = spline(self.tk, self.t)
         self.M60 = spline(self.tk, np.arange(0.0, self.total + 1e-9, 1.0 / 60.0))
@@ -421,6 +426,7 @@ class Move:
         self.target = np.array([s[3][0], min(s[3][1], LOWEST_CONTACT)]) if self.shown else s[3]     # ... and where the drawn one passes: never under the picture's edge
         if self.struck is not None and (spec.get("thrust") or abs(self.tk[3] - w - 0.5 * a) > 1e-6):      # struck at another moment than the middle of the window, or where he is not: over him then
             self.target = np.clip(self.target, np.array(BODY[0]) + [0.01, 0.06], np.array(BODY[1]) - [0.01, 0.02])
+            self.target[1] = min(self.target[1], TIP_UP_TO.get((name, direction), 1.0))
         self.hit_dir = self.screen_dir(s[4] - s[2])
         self.dir = uv(np.array(spec["dir"], float)) if "dir" in spec else self.hit_dir * (-1.0 if against else 1.0)
         # how fast it crosses the screen there (heights per second): as the hit path does, as far as an arm can
@@ -621,7 +627,10 @@ class Move:
         res.append(flat(np.maximum(tip[..., 1, 2:3] + FAR[self.weapon], 0)) * 2.5)
         if self.struck is not None:                                                       # over the man when he is struck
             bo, bB, _bp, _bs = self.unpack(X, self.Mb)
-            res.append(flat(off_body(bo + bB[..., 1] * rig.tip, bo, self.weapon, 0.01)) * [25.0, 60.0, 25.0])
+            res.append(flat(off_body(bo + bB[..., 1] * rig.tip, bo, self.weapon, 0.01)) * ([25.0, 60.0, 25.0] if not self.more else [60.0, 60.0, 60.0]))
+            if (self.name, self.direction) in TIP_UP_TO:
+                res.append(flat(np.maximum(screen(bo + bB[..., 1] * rig.tip)[..., 1] - TIP_UP_TO[self.name, self.direction], 0)) * 40.0)
+                res.append(flat(np.maximum(1.05 - screen(r["E"][..., self.win_s, :])[..., 1], 0)) * 12.0)      # and the elbow stays under the picture
         if not self.spec.get("thrust"):
             res.append(flat((s[..., 2, :] - s[..., 0, :]) * [C.ASPECT, -1.0] / 0.004 / self.speed - self.dir) * 3.0)
             # and it goes on through: over the whole window the tip keeps to that line, before and after
@@ -990,7 +999,8 @@ def struck(mv: Stored) -> dict:
         q = mv.at(t + k / 60.0)
         B = quat_mat(q["rotation"] / np.linalg.norm(q["rotation"]))
         out.append(round(float(off_body(q["origin"] + B[:, 1] * mv.rig.tip, q["origin"], mv.name.split("_")[0])), 3))
-    return {"off_body_when_struck": out}
+    n = STRUCK_MORE.get((mv.name, mv.direction), 0)
+    return {"off_body_when_struck": out, **({"off_body_other_distances": max(out[:n + 1])} if n else {})}
 
 
 def replay(name: str, direction: str, e: dict, rig: Rig) -> dict:
@@ -1054,6 +1064,8 @@ def problems(m: dict) -> list[str]:
     out += [f"{k} {v}" for k, v in j.items() if v > (JUMP_TURN_DPS if k.endswith("dps") else JUMP_TIP_MPS if k.startswith("tip") else JUMP_HAND_MPS)]
     if m.get("off_body_when_struck", [0.0])[0] > 0.004:
         out.append("not over the body when it strikes")
+    if m.get("off_body_other_distances", 0.0) > 0.004:
+        out.append("not over the body when it strikes a man at another distance")
     if m.get("free_arm_gap_mm", 1.0) <= 0.0:
         out.append("weapon in the free arm")
     if not m.get("straight", True) and m["arc_bow"] < ARC_BOW_MIN:

@@ -37,22 +37,22 @@
   "source": "First Person arms by DJMaesen, CC BY 4.0, library pack djmaesen-first-person-arms",
   "textures": {
     "glove_mean_srgb": [
-      0.27,
-      0.196,
-      0.138
+      0.229,
+      0.215,
+      0.201
     ],
     "labels_sleeve_share": 0.381,
     "size": 2048,
     "skin_mean_srgb": [
-      0.284,
-      0.217,
-      0.18
+      0.249,
+      0.225,
+      0.21
     ],
     "skin_share": 0.206,
     "sleeve_mean_srgb": [
-      0.279,
-      0.232,
-      0.182
+      0.252,
+      0.239,
+      0.223
     ]
   },
   "triangles": 7240,

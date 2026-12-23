@@ -8,6 +8,8 @@ render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
 
 group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
@@ -234,6 +236,8 @@ void fragment() {
 		col = mix(col, v_terrain * 0.7, smoothstep(0.5, 0.95, rr) * 0.75);
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
+	// rosettes, moss and the sward are leaves; dry grass (4) and stones with twigs (5) stay as they are
+	col = leaf_green(col, v_species > 3.5 && v_species < 5.5 ? 0.0 : green_amount);
 	col *= mix(1.0, 0.6, wet);
 	// the rim of a leaf is lit, the heart of the rosette sits in its own shade
 	col *= mix(0.62, 1.0, smoothstep(0.0, 0.8, v_rim));
