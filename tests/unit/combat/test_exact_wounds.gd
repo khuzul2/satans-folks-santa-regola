@@ -160,3 +160,22 @@ func test_reduced_gore_draws_a_line_and_no_runs() -> void:
 	var cap: ShaderMaterial = ExactWounds.cap_material(0)
 	var flat: bool = cap.get_shader_parameter(&"reduced_gore")
 	assert_true(flat)
+
+
+func test_tick_writes_at_ten_hertz_and_rests() -> void:
+	_wounds.add(_gash())
+	var had: int = _wounds.pushes
+	for i: int in range(60):
+		_wounds.tick(1.0 / 60.0)
+	var written: int = _wounds.pushes - had
+	assert_true(written >= 8 and written <= 11, "%d writes in a second" % written)
+	for i: int in range(40):
+		_wounds.tick(1.0)                      # the runs are full
+	had = _wounds.pushes
+	for i: int in range(60):
+		_wounds.tick(1.0 / 60.0)
+	assert_eq(_wounds.pushes, had, "a still body with full runs is not written again")
+	_skeleton.rotation.x = PI * 0.5
+	for i: int in range(30):
+		_wounds.tick(1.0 / 60.0)
+	assert_true(_wounds.pushes > had, "it falls: the runs turn")

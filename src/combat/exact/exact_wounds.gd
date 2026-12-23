@@ -16,7 +16,18 @@ const RUN_DEPTH_M: float = 0.20               # added at depth 1
 const RUN_SHARES: PackedFloat32Array = [1.0, 0.62, 0.38]   # length of the three runs of a gash
 const STAB_LENGTH_M: float = 0.012            # a single point is widened to a gash this long
 
+const PUSH_S: float = 0.1                     # uniforms are written at most this often by tick
+const RUNS_FULL_S: float = 25.0               # past this age a run has all its length (97%)
+const REST_COS: float = 0.9995                # gravity turned less than this (under 2 degrees): the body is at rest
+
 static var _caps: Dictionary[int, ShaderMaterial] = {}
+static var _blood: BloodTuning = null
+
+var pushes: int = 0                           # times the uniforms were written (read by tests)
+var _since_push: float = 0.0
+var _pushed_down: PackedVector3Array = PackedVector3Array()   # per wound: gravity as last written
+var _pushed_reduced: bool = false
+var _pushed_dry: PackedFloat32Array = PackedFloat32Array()    # ... and how dry
 
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
@@ -103,7 +114,38 @@ func tick(delta: float) -> void:
 		return
 	for w: ExactWound in _wounds:
 		w.age_s += delta
-	_push()
+	_since_push += delta
+	if _since_push < PUSH_S - 0.0001:
+		return
+	_since_push = 0.0
+	if _changing():
+		_push()
+
+
+static func _blood_tuning() -> BloodTuning:
+	if _blood == null:
+		_blood = load(BloodFx.TUNING_PATH) as BloodTuning
+		if _blood == null:
+			_blood = BloodTuning.new()
+	return _blood
+
+
+static func _dryness(w: ExactWound, tuning: BloodTuning) -> float:
+	return clampf((w.age_s - tuning.wet_s) / maxf(tuning.dry_s, 0.001), 0.0, 1.0)
+
+
+## False when a new write would show the same: runs full, not drying just now, and the body at rest.
+func _changing() -> bool:
+	var tuning: BloodTuning = _blood_tuning()
+	if _pushed_reduced != DismemberGuard.reduced_gore or _pushed_down.size() != _wounds.size():
+		return true
+	for k: int in range(_wounds.size()):
+		var w: ExactWound = _wounds[k]
+		if w.age_s < RUNS_FULL_S or absf(_dryness(w, tuning) - _pushed_dry[k]) > 0.005:
+			return true
+		if rest_gravity(w.bone).dot(_pushed_down[k]) < REST_COS:
+			return true
+	return false
 
 
 ## The direction of world gravity in the rest space of the mesh, for skin that follows `bone`.
@@ -197,9 +239,11 @@ func _push() -> void:
 	nrms.resize(MAX_WOUNDS * MAX_POINTS)
 	runs.resize(MAX_WOUNDS * RUNS)
 	var reduced: bool = DismemberGuard.reduced_gore
-	var tuning: BloodTuning = load(BloodFx.TUNING_PATH) as BloodTuning
-	if tuning == null:
-		tuning = BloodTuning.new()
+	var tuning: BloodTuning = _blood_tuning()
+	pushes += 1
+	_pushed_reduced = reduced
+	_pushed_down.resize(_wounds.size())
+	_pushed_dry.resize(_wounds.size())
 	for k: int in range(_wounds.size()):
 		var w: ExactWound = _wounds[k]
 		var n: int = w.points.size()
@@ -218,6 +262,7 @@ func _push() -> void:
 		mean_n = mean_n.normalized()
 		centre /= float(n)
 		var gravity: Vector3 = rest_gravity(w.bone)
+		_pushed_down[k] = gravity
 		var flat: Vector3 = gravity - mean_n * gravity.dot(mean_n)
 		var share: float = flat.length()                  # a wound that faces the sky pools: no runs
 		var down: Vector3 = flat / share if share > 0.001 else Vector3.DOWN
@@ -237,7 +282,8 @@ func _push() -> void:
 			reach = maxf(reach, w.points[i].distance_to(centre))
 		var radius: float = maxf(reach + w.half_width_m * 2.0 + 0.045, longest + 0.02)
 		spheres[k] = Vector4(centre.x, centre.y, centre.z, radius)
-		var dry: float = clampf((w.age_s - tuning.wet_s) / maxf(tuning.dry_s, 0.001), 0.0, 1.0)
+		var dry: float = _dryness(w, tuning)
+		_pushed_dry[k] = dry
 		infos[k] = Vector4(float(n), w.half_width_m, w.depth, dry)
 		extras[k] = Vector4(w.age_s, total, _seeds[k], 0.0)
 	_material.set_shader_parameter(&"wound_count", _wounds.size())
