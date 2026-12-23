@@ -152,6 +152,7 @@ class AimRequest:
 var _grip_main: GripSpec = null      # P3-T: how the hands take the weapon's handle (WeaponDef.grip)
 var _grip_off: GripSpec = null
 var dip_on: bool = false                     # P3-V: a one-handed blow is being struck: the other hand dips out of its way
+var hit_shift: Vector3 = Vector3.ZERO           # P3-Y: MoveDef.hit_shift of the blow that runs (PlayerCombat)
 var blow_on: bool = false                      # P3-V: a blow is running (PlayerCombat)
 var off_dip: Vector3 = Vector3.ZERO          # P3-V: by this much now (camera space); OffHand moves what that hand holds
 var _dip_w: float = 0.0
@@ -618,7 +619,7 @@ func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector
 	var swept: Transform3D = _layer * _compose(written, ground_speed)
 	if delta > 0.0:
 		swept = _pull_hit(swept, delta)
-	_hit_local = fit_hit(swept)
+	_hit_local = fit_hit(swept, hit_shift)
 
 
 func _compose(move_pose: Transform3D, _ground_speed: float) -> Transform3D:
@@ -980,7 +981,11 @@ func fit_pose(tf: Transform3D) -> Transform3D:
 
 ## P3-V: the frame the HIT path is swept with: clamped to what the arm reaches, as the drawn weapon always was, but by the weapon's own hit_wrist, so that
 ## the drawn hand's pose does not move the reach. A weapon without one is clamped as drawn.
-func fit_hit(tf: Transform3D) -> Transform3D:
+func fit_hit(tf: Transform3D, shift: Vector3 = Vector3.ZERO) -> Transform3D:
+	return _fit_hit_arm(tf).translated(shift)
+
+
+func _fit_hit_arm(tf: Transform3D) -> Transform3D:
 	if weapon == null or weapon.hit_wrist == Vector3.ZERO:
 		return fit_pose(tf)
 	var ar: FpArms.ArmSide = arms.sides[DEFAULT_HAND]
