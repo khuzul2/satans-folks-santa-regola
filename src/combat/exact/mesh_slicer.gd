@@ -21,6 +21,8 @@ const GEAR_ALPHA: float = 0.0       # COLOR.a of gear vertices in a mesh made by
 const WELD_PER_M: float = 20000.0
 const HEAD_SEGMENT: int = 1
 const SQUARINGS: Array[float] = [0.5, 1.0]
+const SHIFTS_M: Array[float] = [0.035, -0.035]
+const CAP_NEAR_M: float = 0.12       # a limb's cut face this near the wanted point is where it was meant to be
 const CAP_RINGS: Array[float] = [0.82, 0.45]
 
 
@@ -437,18 +439,43 @@ class Work extends RefCounted:
 	var links: Dictionary[int, Vector2i] = {}
 
 
-## `slice`, and when a limb or neck cut is refused (its slanted outline runs out of the part that may be cut), again with
-## the plane turned half way, then fully square across the bone, about the same point. `cut.plane` is left as used.
+## `slice`, and when a limb or neck cut is refused (its slanted outline runs out of the part that may be cut) or does not
+## close cleanly, again with the plane moved a little along the bone, then turned half way and fully square across it.
+## The first cut that is clean and where it was wanted is taken, else the best of them. `cut.plane` is left as used.
 static func slice_squaring(src: Source, cut: Cut) -> Result:
 	var result: Result = slice(src, cut)
-	var normal: Vector3 = cut.plane.normal
-	for k: int in range(1, SQUARINGS.size() + 1):
-		if result.ok or cut.axis == Vector3.ZERO:
-			break
-		cut.plane = Plane(normal.slerp(cut.axis, SQUARINGS[k - 1]).normalized(), cut.centre)
+	if cut.axis == Vector3.ZERO or _grade(result, cut) == 0.0:
+		return result
+	var wanted: Plane = cut.plane
+	var best: Result = result
+	var best_grade: float = _grade(result, cut)
+	var best_plane: Plane = wanted
+	var tries: int = 0
+	for k: int in range(SHIFTS_M.size() + SQUARINGS.size()):
+		if k < SHIFTS_M.size():
+			cut.plane = Plane(wanted.normal, cut.centre + cut.axis * SHIFTS_M[k])
+		else:
+			cut.plane = Plane(wanted.normal.slerp(cut.axis, SQUARINGS[k - SHIFTS_M.size()]).normalized(), cut.centre)
 		result = slice(src, cut)
-		result.retries = k
-	return result
+		tries += 1
+		var grade: float = _grade(result, cut)
+		if grade < best_grade:
+			best = result
+			best_grade = grade
+			best_plane = cut.plane
+		if grade == 0.0:
+			break
+	cut.plane = best_plane
+	best.retries = tries
+	return best
+
+
+## 0: clean and where it was wanted. Less is better; a refused cut is worst.
+static func _grade(result: Result, cut: Cut) -> float:
+	if not result.ok:
+		return INF
+	var off: float = maxf(result.cap_centre.distance_to(cut.centre) - CAP_NEAR_M, 0.0)
+	return maxf(result.max_gap - CLEAN_GAP_M, 0.0) + off
 
 
 static func slice(src: Source, cut: Cut) -> Result:

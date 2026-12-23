@@ -19,7 +19,8 @@ class Blow extends RefCounted:
 	var sweep: Vector3 = Vector3.ZERO    # how the drawn blade moved across the picture (world; zero: unknown)
 	var drawn: Array[PackedVector3Array] = []   # [base, tip] as seen on each tick of this blow so far (world), newest last
 	var wound: ExactWoundClass = null    # what this weapon leaves (ExactCuts.class_for); null: no wound
-	var may_sever: bool = false          # the one weapon that cuts limbs off along its plane
+	var may_sever: bool = false          # a weapon that cuts limbs off along its plane
+	var may_part: bool = true            # ... and may part a torso with it (in Ire)
 	var thrust: bool = false             # the move is a thrust: an edge leaves a puncture, not a gash
 	var ray: bool = false                # a point in flight or held still: it meets the skin along eye -> along, nothing is aimed
 	var tines: PackedVector3Array = PackedVector3Array()   # where the other points are, from the middle one (world, drawn way)
@@ -53,19 +54,7 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 	var key: int = model.get_instance_id()
 	if _tines.has(key):
 		return _tines[key]
-	var verts: PackedVector3Array = PackedVector3Array()
-	var to_frame: Transform3D = frame.affine_inverse()
-	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
-	if model is MeshInstance3D:
-		meshes.append(model)
-	for node: Node in meshes:
-		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi.mesh == null:
-			continue
-		for s: int in range(mi.mesh.get_surface_count()):
-			var found: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
-			for p: Vector3 in found:
-				verts.append(to_frame * (mi.global_transform * p))
+	var verts: PackedVector3Array = _verts(model, frame)
 	var top: float = -INF
 	for p: Vector3 in verts:
 		top = maxf(top, p.y)
@@ -95,6 +84,62 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 			out.append(at - middle)
 	_tines[key] = out
 	return out
+
+
+static var _edges: Dictionary[int, PackedVector3Array] = {}
+
+
+## The vertices of a drawn weapon's model in the space of `frame`.
+static func _verts(model: Node3D, frame: Transform3D) -> PackedVector3Array:
+	var verts: PackedVector3Array = PackedVector3Array()
+	var to_frame: Transform3D = frame.affine_inverse()
+	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for node: Node in meshes:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var found: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for p: Vector3 in found:
+				verts.append(to_frame * (mi.global_transform * p))
+	return verts
+
+
+## The cutting edge of a chopping weapon (an axe): [lower, upper] end, in the space of `frame` (+Y along the haft). The
+## vertices within `deep_m` of the one farthest from the haft, on its side. Empty: no model. Read once per model.
+static func edge(model: Node3D, frame: Transform3D, deep_m: float) -> PackedVector3Array:
+	if model == null:
+		return PackedVector3Array()
+	var key: int = model.get_instance_id()
+	if _edges.has(key):
+		return _edges[key]
+	var verts: PackedVector3Array = _verts(model, frame)
+	var side: Vector3 = Vector3.ZERO
+	var reach: float = 0.0
+	for p: Vector3 in verts:
+		var off: float = Vector2(p.x, p.z).length()
+		if off > reach:
+			reach = off
+			side = Vector3(p.x, 0.0, p.z) / off
+	var low: float = INF
+	var high: float = -INF
+	var out_sum: float = 0.0
+	var count: int = 0
+	for p: Vector3 in verts:
+		if p.dot(side) < reach - deep_m:
+			continue
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+		out_sum += p.dot(side)
+		count += 1
+	var found: PackedVector3Array = PackedVector3Array()
+	if count > 0 and high - low > 0.01:
+		var out: Vector3 = side * (out_sum / float(count))
+		found = PackedVector3Array([out + Vector3.UP * low, out + Vector3.UP * high])
+	_edges[key] = found
+	return found
 
 
 ## Where the world camera shows `point`, given that it is drawn with `vm` = (viewmodel fov, ref depth, squash, scale).

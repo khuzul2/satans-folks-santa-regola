@@ -48,6 +48,7 @@ var last_plane: Plane = Plane()          # skeleton space, of the last blow's ga
 var last_posed: PackedVector3Array = PackedVector3Array()   # the gash in the pose of the blow (skeleton space)
 var last_piece: Node3D = null
 var piece_wounds: ExactWounds = null     # of last_piece
+var booked_cut: bool = false             # the last blow booked an exact cut (else the joint rules still apply to it)
 
 var _actor: Node3D
 var _cutter: Dismemberment
@@ -142,6 +143,7 @@ func pending() -> bool:
 ## One applied hit. True when it was taken care of exactly (a wound, a cut, or both): the caller then leaves out its round
 ## stain (and, for the severing weapon, its joint cut).
 func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
+	booked_cut = false
 	if blow == null or blow.wound == null or result.outcome != Enums.HitOutcome.HIT or result.damage_dealt <= 0.0:
 		return false
 	finish()                                              # applies a slice that is ready; never waits
@@ -175,7 +177,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
 	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
-	var sever: bool = blow.may_sever and segment >= 0 and _job == null and _severs(info, result, segment, blow.stab)
+	var sever: bool = blow.may_sever and segment >= 0 and _job == null and _severs(info, result, segment, blow.stab, blow.may_part)
 	var t1: int = Time.get_ticks_usec()
 	var made: ExactWound = null
 	var edged: bool = blow.wound.kind == ExactWound.Kind.GASH
@@ -191,6 +193,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		_bleed(info, result, blow, made)
 	record("gash", Time.get_ticks_usec() - t1)
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
+	booked_cut = cut_started
 	record("hit_main", Time.get_ticks_usec() - start)
 	return made != null or cut_started
 
@@ -298,12 +301,12 @@ func _seen_line(blow: BladePlane.Blow, anchor: Anchor) -> Plane:
 	return Plane(view.cross(dir).normalized(), anchor.at)
 
 
-func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool) -> bool:
+func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool, may_part: bool) -> bool:
 	if stab or not DismemberRules.is_melee(info.kind):
 		return false
 	var strong: bool = info.kind == Enums.MoveKind.HEAVY or info.damage >= ExactCuts.tuning().sever_min_damage
 	if segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS:
-		return info.is_ire and result.killed
+		return may_part and info.is_ire and result.killed
 	if not info.is_ire:
 		return result.killed and strong
 	if segment == DismemberRules.HEAD:

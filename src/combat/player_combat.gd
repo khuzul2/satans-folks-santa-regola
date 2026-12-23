@@ -684,6 +684,13 @@ func _note_drawn_blade() -> void:
 	var half: float = rig.sweep.box.size.y * 0.5 - feel.sweep_grow
 	var seen: PackedVector3Array = BladePlane.blade(player.camera, rig.viewmodel_params, rig.weapon_frame(),
 			rig.sweep.centre.y - half, rig.sweep.centre.y + half)
+	if ExactCuts.tuning().chop_weapon_ids.has(weapon.id):
+		# an axe cuts with its edge, not along its haft
+		var frame: Transform3D = rig.weapon_frame()
+		var edge: PackedVector3Array = BladePlane.edge(rig.model, frame, ExactCuts.tuning().chop_edge_m)
+		if not edge.is_empty():
+			for i: int in range(2):
+				seen[i] = BladePlane.apparent(player.camera.global_transform, player.camera.fov, rig.viewmodel_params, frame * edge[i])
 	var inverse: Transform3D = player.camera.global_transform.affine_inverse()
 	_seen.append(PackedVector3Array([inverse * seen[0], inverse * seen[1]]))
 	if _seen.size() > 3:
@@ -709,7 +716,9 @@ func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 		blow.drawn.append(PackedVector3Array([xf * now[0], xf * now[1]]))
 	blow.contact = c.point
 	blow.wound = ExactCuts.tuning().class_for(weapon.id, weapon.tags)
-	blow.may_sever = weapon.id == ExactCuts.tuning().weapon_id
+	var chops: bool = ExactCuts.tuning().chop_weapon_ids.has(weapon.id)
+	blow.may_sever = chops or weapon.id == ExactCuts.tuning().weapon_id
+	blow.may_part = not chops or ExactCuts.tuning().chop_parts_torso
 	blow.thrust = move != null and move.motion_tags.has(MotionRules.TAG_THRUST)
 	if blow.wound.tines:
 		var frame: Transform3D = rig.weapon_frame()

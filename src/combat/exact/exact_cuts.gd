@@ -2,7 +2,7 @@ class_name ExactCuts
 extends Resource
 ## Trial "exact cuts": the one switch and the numbers. With `enabled` false (the default) the game behaves as before.
 ## On: every weapon of the player leaves its wound where it struck an adult human enemy (ExactWoundClass), and the arming
-## sword's killing blows sever along the plane of the drawn blade. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
+## sword's and the hand axe's blows sever along the plane of the drawn blade or edge. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
 
 const SETTING: String = "sfsr/trial/exact_cuts"
 const ARG: String = "--exact-cuts"
@@ -10,7 +10,10 @@ const ARG: String = "--exact-cuts"
 static var enabled: bool = _read_switch()
 static var _tuning: ExactCuts = null
 
-@export var weapon_id: StringName = &"wpn_sword"        # the one weapon that severs along its own plane
+@export var weapon_id: StringName = &"wpn_sword"        # severs along the plane of its drawn blade
+@export var chop_weapon_ids: Array[StringName] = [&"wpn_handaxe"]   # sever along the plane of their drawn edge and its motion
+@export var chop_parts_torso: bool = true                # ... and may part a torso in Ire, as the sword does
+@export var chop_edge_m: float = 0.04                    # vertices this near the farthest one from the haft are the edge
 # who takes exact wounds: the adult human enemies (never children; not the straw man, shade, demon, wolves or dummy)
 @export var actor_ids: Array[StringName] = [&"en_brigand", &"en_elite_brigand", &"en_villager", &"en_watchman", &"en_zealot",
 		&"en_penitent", &"en_sister", &"en_thrall", &"en_cross_bearer", &"en_struck", &"en_elite_struck", &"en_revived",

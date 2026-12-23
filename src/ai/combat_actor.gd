@@ -1020,13 +1020,13 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	poise = CombatRules.poise_after(poise, info.stagger)
 	if result.part_disabled and _is_leg(result.part):
 		slowed = true
-	var severing: bool = exact_blow != null and exact_blow.may_sever
 	var exact: bool = _exact_hit(info, result)
 	_blood(info, result, exact)
 	Bus.actor_damaged.emit(actor_id, result)
 	Log.info(&"combat", &"actor_hit", {"actor": actor_id, "move": info.move_id, "part": Enums.BodyPart.keys()[result.part],
 			"damage": result.damage_dealt, "health": maxf(health, 0.0), "reaction": Enums.Reaction.keys()[result.reaction]})
-	if not (exact and severing):                     # the severing weapon's own cut takes the place of the joint cut
+	var cut_exactly: bool = exact and (get_node(ExactBody.NAME) as ExactBody).booked_cut
+	if not cut_exactly:                              # an exact cut takes the place of the joint cut; else that rule still holds
 		_forward_dismemberment(info, result)
 	if result.wants_sever:
 		_on_sever(result.part)
