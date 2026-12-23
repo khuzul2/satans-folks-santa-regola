@@ -99,6 +99,96 @@ func _shots(weapon: String, pitch: float) -> Dictionary:
 	return out
 
 
+## A wall `thick` metres deep whose near face is `dist` metres ahead of the eye, and a receiver 2.2 m ahead, behind it.
+func _wall_and_plate(dist: float, thick: float) -> TrainingPost:
+	var eye: Vector3 = _p.camera.global_position
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var col: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(6.0, 6.0, thick)
+	col.shape = box
+	body.add_child(col)
+	_root.add_child(body)
+	body.global_position = eye + Vector3(0.0, 0.0, -(dist + thick * 0.5))
+	var post: TrainingPost = TrainingPost.new()
+	post.collision_layer = 0
+	var zone: HitZone = HitZone.new()
+	var part: CollisionShape3D = CollisionShape3D.new()
+	var plate: BoxShape3D = BoxShape3D.new()
+	plate.size = Vector3(1.2, 2.0, 0.1)
+	part.shape = plate
+	zone.add_child(part)
+	post.add_child(zone)
+	_root.add_child(post)
+	post.global_position = eye + Vector3(0.0, -0.2, -2.2)
+	return post
+
+
+## The shot with a wall close ahead, by name: [the shot's row, how often the receiver behind the wall was hit].
+func _wall_shots(weapon: String) -> Dictionary:
+	var out: Dictionary = {}
+	var both: Array[StringName] = [InputActions.ATTACK, InputActions.BLOCK]
+	for dist: float in [0.40, 0.45, 0.55, 0.65]:
+		for thick: float in [0.1, 0.2]:
+			await _setup(SLOTS[weapon], 0.0)
+			if weapon == "crossbow" and not _p.ranged.loaded:
+				_step(1, ATTACK, ATTACK)
+				_step(int(Projectile.tuning().crank_s * 60.0) + 20, [], [])
+			var post: TrainingPost = _wall_and_plate(dist, thick)
+			for i: int in range(3):
+				await _tree.physics_frame
+			var row: Array = []
+			if weapon == "crossbow":
+				_step(60, BLOCK, BLOCK)
+				row = _until_shot(30, both, ATTACK)
+			else:
+				_step(90, ATTACK, ATTACK)
+				row = _until_shot(30, [], [])
+			for i: int in range(40):
+				await _tree.physics_frame
+			out["wall %.2f thick %.2f" % [dist, thick]] = [row, post.hit_count]
+	return out
+
+
+func _compare_walls(weapon: String) -> void:
+	var table: Dictionary = {}
+	var read: Variant = JSON.parse_string(FileAccess.get_file_as_string(TABLE))
+	table = read
+	var got: Dictionary = await _wall_shots(weapon)
+	var wrong: Array[String] = []
+	var through: Array[String] = []
+	for case: String in got:
+		var key: String = "%s|%s|0.0" % [weapon, case]
+		var shot: Array = got[case]
+		var row: Array = shot[0]
+		var hits: int = shot[1]
+		print("[SHOT] %s %s hits %d" % [key, JSON.stringify(row), hits])
+		assert_false(row.is_empty(), "%s: a shot left" % key)
+		if hits > 0:
+			through.append(key)
+		var want: Array = table.get(key, [])
+		if want.size() != row.size():
+			wrong.append("%s has no recorded shot" % key)
+			continue
+		for i: int in range(row.size()):
+			var a: float = row[i]
+			var b: float = want[i]
+			if absf(a - b) > (POSITION_M if i < 3 else SPEED_MPS):
+				wrong.append("%s value %d: %.4f, main gave %.4f" % [key, i, a, b])
+	assert_true(wrong.is_empty(), "%d values differ from main: %s" % [wrong.size(), str(wrong.slice(0, 10))])
+	if weapon == "crossbow":
+		assert_true(through.is_empty(), "no bolt reaches anyone behind a wall: %s" % str(through))
+
+
+func test_the_crossbow_shoots_as_on_main_at_a_wall() -> void:
+	await _compare_walls("crossbow")
+
+
+func test_the_bow_shoots_as_on_main_at_a_wall() -> void:
+	await _compare_walls("bow")
+
+
 func _compare(weapon: String) -> void:
 	var table: Dictionary = {}
 	if FileAccess.file_exists(TABLE):

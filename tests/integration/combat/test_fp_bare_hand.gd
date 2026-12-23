@@ -139,3 +139,56 @@ func test_shield_ward_and_torch_follow_the_same_rule() -> void:
 func _wrist_beside_weapon() -> Vector3:
 	var arms: FpArms = _p.combat.rig.arms
 	return _p.camera.global_transform.affine_inverse() * (arms.skeleton.global_transform * arms.sides[&"l"].hand_tf.origin)
+
+
+## Lowering and raising, tick by tick as the game runs it: the fist stays at the bail and goes down and up with the lantern, bare as beside the sword.
+func test_the_bare_fist_goes_down_and_up_with_the_lantern_as_beside_the_sword() -> void:
+	await _setup(true)
+	_p.combat.rig.interpolate_bones = true
+	var beside: Array[Vector3] = await _lower_and_raise()
+	_p.combat.set_loadout([])
+	await _run(60)
+	var bare: Array[Vector3] = await _lower_and_raise()
+	var worst_gap: float = 0.0
+	var worst_hand: float = 0.0
+	for i: int in range(beside.size()):
+		worst_gap = maxf(worst_gap, absf(bare[i].x - beside[i].x))
+		worst_hand = maxf(worst_hand, absf(bare[i].y - beside[i].y))
+	print("[BARE] beside: fist-to-bail %.4f..%.4f, hand y %.3f..%.3f; bare differs by %.4f m and %.4f m" % [_low(beside, 0), _high(beside, 0),
+			_low(beside, 1), _high(beside, 1), worst_gap, worst_hand])
+	assert_true(worst_gap < SAME_M, "fist to bail on every tick as beside the sword (%.4f m off)" % worst_gap)
+	assert_true(worst_hand < SAME_M, "the hand's height on every tick as beside the sword (%.4f m off)" % worst_hand)
+	assert_true(_high(bare, 1) - _low(bare, 1) > 0.15, "the hand sinks with the lantern")
+	assert_eq(FpSeen.count(_p, &"l"), 0, "with the lantern down and dark nothing of the arm is seen")
+
+
+## Per tick: (fist to bail in metres, the hand's height in camera space, 0).
+func _lower_and_raise() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	_p.set_lantern_lit(true)
+	await _run(60)
+	for lit: bool in [false, true]:
+		_p.set_lantern_lit(lit)
+		for f: int in range(45):
+			await _run(1)
+			var arms: FpArms = _p.combat.rig.arms
+			var hand: Vector3 = arms.skeleton.global_transform * arms.sides[&"l"].hand_tf.origin
+			var bail: Vector3 = _p.lantern.global_transform * Vector3(0.0, PlayerLantern.BAIL_TOP, 0.0)
+			out.append(Vector3(hand.distance_to(bail), (_p.camera.global_transform.affine_inverse() * hand).y, 0.0))
+	_p.set_lantern_lit(false)
+	await _run(60)
+	return out
+
+
+func _low(rows: Array[Vector3], axis: int) -> float:
+	var out: float = INF
+	for r: Vector3 in rows:
+		out = minf(out, r[axis])
+	return out
+
+
+func _high(rows: Array[Vector3], axis: int) -> float:
+	var out: float = -INF
+	for r: Vector3 in rows:
+		out = maxf(out, r[axis])
+	return out
