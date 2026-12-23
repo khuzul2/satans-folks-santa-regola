@@ -318,6 +318,102 @@ func test_every_body_has_its_gear_listed_and_every_count_matches() -> void:
 	assert_true(seen.size() >= 22, "%d bodies checked" % seen.size())
 
 
+func test_a_robe_hung_from_the_head_takes_the_chests_gash() -> void:
+	await _setup(SWORD)
+	var a: CombatActor = await _foe(&"en_sister", 1.5, [])
+	assert_eq(ExactCutProbe.six(a), 6, "six blows land on her")
+	var src: MeshSlicer.Source = MeshSlicer.read((a.get_node("Dismemberment") as Dismemberment).body_mesh().mesh as ArrayMesh)
+	var w: ExactWound = _exact(a).wounds.wounds()[0]          # the chest gash
+	var on_robe: int = 0
+	for point: Vector3 in w.points:
+		var best: float = INF
+		var seg: int = -1
+		for t: int in range(src.tri_seg.size()):
+			var x: Vector3 = src.verts[src.indices[t * 3]]
+			var y: Vector3 = src.verts[src.indices[t * 3 + 1]]
+			var z: Vector3 = src.verts[src.indices[t * 3 + 2]]
+			var n: Vector3 = (y - x).cross(z - x)
+			if n.length_squared() < 1e-14:
+				continue
+			var on: Vector3 = Plane(n.normalized(), x).project(point)
+			var bary: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, x, y, z)
+			if minf(bary.x, minf(bary.y, bary.z)) >= -0.001 and point.distance_to(on) < best:
+				best = point.distance_to(on)
+				seg = src.tri_seg[t]
+		if seg == DismemberRules.HEAD and best < 0.002:
+			on_robe += 1
+	assert_true(on_robe >= w.points.size() - 1, "the gash lies on the robe, not under it: %d of %d" % [on_robe, w.points.size()])
+
+
+func test_a_wound_on_the_head_is_small() -> void:
+	await _setup(SWORD)
+	var a: CombatActor = await _foe(&"en_villager", 1.5, [])
+	ExactCutProbe.six(a)
+	var e: ExactBody = _exact(a)
+	var chest: float = ExactWounds.size_of(e.wounds.wounds()[0])
+	var head: PackedVector3Array = ExactCutProbe.line(a.skeleton, DismemberRules.HEAD)
+	var face: Vector3 = head[0].lerp(head[1], 0.5)
+	assert_true(ExactCutProbe.cut(e, face + a.forward() * 1.1, face, Vector3.UP, a.forward().cross(Vector3.UP).normalized(), Enums.BodyPart.HEAD))
+	var w: ExactWound = e.last_wound
+	var length: float = 0.0
+	for i: int in range(1, w.points.size()):
+		length += w.points[i].distance_to(w.points[i - 1])
+	print("[EXACT] head gash %.3f long, half width %.4f, depth %.2f" % [length, w.half_width_m, w.depth])
+	assert_true(length > 0.02 and length < 0.11, "shorter than the face is wide: %.3f" % length)
+	assert_true(w.half_width_m < 0.008 and w.depth <= ExactCuts.tuning().head_depth + 0.001, "narrow and shallow: %.4f %.2f" % [w.half_width_m, w.depth])
+	assert_true(ExactWounds.size_of(w) < chest * 0.5, "far smaller than the chest's")
+
+
+## The sword's severing on every listed body: the arm comes off, at the cut or at its joint, and nothing breaks.
+func test_the_sword_takes_an_arm_off_every_listed_body() -> void:
+	await _setup(SWORD)
+	for id: StringName in ExactCuts.tuning().actor_ids:
+		var a: CombatActor = await _foe(id, 1.5, [])
+		var e: ExactBody = ExactBody.of(a)
+		assert_not_null(e, "%s: an exact body" % id)
+		if e != null:
+			ExactCutProbe.sever_right_arm(a, e, _p.camera.global_position)
+			e.flush()
+			var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+			print("[EXACT] %s: severed mask %x, at the drawn cut %x" % [id, d.severed_mask, d.exact_mask])
+			assert_true(d.severed_mask != 0, "%s: the arm is off" % id)
+		a.free()
+		DismemberGuard.clear()
+
+
+## 16 wounded enemies: the wounds' own work per tick (budget 0.3 ms on the build machine; twice that fails here).
+func test_the_wounds_of_sixteen_cost_little_per_tick() -> void:
+	await _setup(SWORD)
+	var bodies: Array[ExactWounds] = []
+	var ids: Array[StringName] = ExactCuts.tuning().actor_ids
+	for i: int in range(16):
+		var a: CombatActor = await _foe(ids[i % ids.size()], 1.5 + 0.3 * float(i), [])
+		ExactCutProbe.six(a)
+		bodies.append(_exact(a).wounds)
+	ExactWounds.tick_usec = 0
+	var pushes: int = 0
+	for e: ExactWounds in bodies:
+		pushes -= e.pushes
+	var worst: int = 0
+	for k: int in range(120):
+		var before: int = 0
+		for e: ExactWounds in bodies:
+			before += e.pushes
+		for e: ExactWounds in bodies:
+			e.tick(DT)
+		var after: int = 0
+		for e: ExactWounds in bodies:
+			after += e.pushes
+		worst = maxi(worst, after - before)
+	for e: ExactWounds in bodies:
+		pushes += e.pushes
+	var per_tick_ms: float = float(ExactWounds.tick_usec) / 120.0 / 1000.0
+	print("[EXACT] 16 wounded: %.3f ms per tick, %d writes, most in one tick %d" % [per_tick_ms, pushes, worst])
+	assert_true(pushes > 0, "the runs were written")
+	assert_true(worst <= 8, "the bodies do not all write in the same tick: %d" % worst)
+	assert_true(per_tick_ms < 0.6, "%.3f ms per tick" % per_tick_ms)
+
+
 ## What a fight with the weapon books and draws from its dice.
 func _fight(slot: int) -> Dictionary:
 	await _setup(slot)

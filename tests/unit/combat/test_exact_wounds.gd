@@ -216,3 +216,31 @@ func test_tick_writes_at_ten_hertz_and_rests() -> void:
 	for i: int in range(30):
 		_wounds.tick(1.0 / 60.0)
 	assert_true(_wounds.pushes > had, "it falls: the runs turn")
+
+
+func test_a_gash_on_top_of_a_gash_makes_one_deeper_wound() -> void:
+	_wounds.add(_gash(1.3))
+	_wounds.add(_gash(1.2))
+	assert_eq(_wounds.count(), 2, "10 cm apart: two wounds")
+	_wounds.add(_gash(1.305))
+	assert_eq(_wounds.count(), 2, "half a centimetre apart: one of them again")
+	assert_eq(_wounds.merges, 1)
+	var deepest: float = 0.0
+	for w: ExactWound in _wounds.wounds():
+		deepest = maxf(deepest, w.depth)
+	assert_true(deepest > 0.9, "deeper than either: %.2f" % deepest)
+
+
+func test_the_seventh_wound_takes_the_place_of_the_smallest() -> void:
+	for i: int in range(6):
+		var w: ExactWound = _gash(1.0 + 0.07 * float(i))
+		if i == 3:
+			w.half_width_m = 0.004
+		_wounds.add(w)
+	_wounds.add(_gash(1.5))
+	assert_eq(_wounds.count(), 6)
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	for w: ExactWound in _wounds.wounds():
+		heights.append(snappedf(w.points[0].y, 0.01))
+	assert_false(heights.has(snappedf(1.21, 0.01)), "the small one went: %s" % str(heights))
+	assert_true(heights.has(1.0), "not the oldest: %s" % str(heights))
