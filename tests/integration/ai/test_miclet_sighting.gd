@@ -220,7 +220,7 @@ func test_how_it_leaves_and_what_it_leaves() -> void:
 	assert_true(wolf.find_children("*", "CollisionObject3D", true, false).is_empty(), "nothing to hit: bolts pass")
 	for i: int in range(80):
 		director.step(0.05, _view(eye, at))
-	assert_true(wolf.noticed and wolf.breaths == 1, "it turned its head and breathed once")
+	assert_true(wolf.noticed, "it turned its head")
 	assert_true(wolf.glint_level() > 0.2, "the eyes catch the light: %.2f" % wolf.glint_level())
 	var dim: float = wolf.glint_level()
 	for i: int in range(20):

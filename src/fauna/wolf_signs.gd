@@ -17,7 +17,7 @@ const TEXTURE_PX: int = 64
 const FADE_FROM_M: float = 18.0
 const FADE_M: float = 8.0
 const HOLLOW: Color = Color(0.004, 0.004, 0.004)
-const RIM: Color = Color(0.2, 0.2, 0.2)
+const RIM: Color = Color(0.5, 0.51, 0.53)                           # the water standing at the edge takes the sky
 const WET_ROUGHNESS: float = 0.16
 const PRESS: float = 6.0                                          # how steep the walls of a print are
 
@@ -99,10 +99,10 @@ static func _draw_prints() -> void:
 				var dx: float = depth[row + mini(x + 1, TEXTURE_PX - 1)] - depth[row + maxi(x - 1, 0)]
 				var dy: float = depth[mini(y + 1, TEXTURE_PX - 1) * TEXTURE_PX + x] - depth[maxi(y - 1, 0) * TEXTURE_PX + x]
 				# the rim: ground pushed up just past the hollow's forward wall, broken by the noise
-				var rim: float = clampf((here - depth[mini(y + 4, TEXTURE_PX - 1) * TEXTURE_PX + x]) * -1.8, 0.0, 1.0)
-				rim *= clampf(0.6 + noise.get_noise_2d(x * 3.0, y * 3.0), 0.0, 1.0)
+				var rim: float = clampf((depth[mini(y + 5, TEXTURE_PX - 1) * TEXTURE_PX + x] - here) * 2.4, 0.0, 1.0)
+				rim *= clampf(0.7 + noise.get_noise_2d(x * 3.0, y * 3.0), 0.0, 1.0)
 				var tone: Color = HOLLOW.lerp(RIM, rim)
-				img.set_pixel(x, y, Color(tone, maxf(here * 0.9, rim * 0.7)))
+				img.set_pixel(x, y, Color(tone, maxf(here * 0.95, rim * 0.85)))
 				var n: Vector3 = Vector3(dx * PRESS, -dy * PRESS, 1.0).normalized()
 				normal.set_pixel(x, y, Color(n.x * 0.5 + 0.5, n.y * 0.5 + 0.5, n.z * 0.5 + 0.5, 1.0))
 		img.generate_mipmaps()

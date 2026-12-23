@@ -21,7 +21,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"woods_se": [Vector2(86.0, 215.0), Vector2(86.0, 215.0), Vector2(86.0, 215.0)],
 }
 const SETTLE_FRAMES: int = 40
-const GPU_ROUNDS: int = 8
+const GPU_ROUNDS: int = 12
 const GPU_FRAMES: int = 40
 
 var _out: String = ""
@@ -316,21 +316,22 @@ func _tracks(name: String) -> void:
 	if feet == Vector3.INF:
 		return
 	_haunt.dismiss()
+	await _frames(400)                       # the mist of the last one is gone
 	var eye: Vector3 = _eye(name)
 	var away: Vector3 = Vector3(feet.x - eye.x, 0.0, feet.z - eye.z).normalized()
 	if _haunt.signs != null:
 		_haunt.signs.queue_free()
 	_haunt.signs = WolfSigns.make(_main.world, _haunt.ground, feet, feet + away * 3.0, away)
-	var at: Vector3 = feet - away * 2.6
+	var at: Vector3 = feet - away * 1.9
 	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.z) + 0.1, at.z)
 	for lit: bool in [true, false]:
-		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-38.0))
+		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-48.0))
 		_main.player.set_lantern_lit(lit)
 		await _frames(50)
 		await _save("tracks_%s_%s" % [name, "lantern" if lit else "dark"])
 
 
-## GPU time and draws with the wolf standing and without it, turn about.
+## GPU time and draws turn about: nothing, the wolf without its bank of mist, the wolf with it.
 func _gpu(name: String) -> void:
 	await _arrive(name)
 	var rid: RID = get_viewport().get_viewport_rid()
@@ -340,33 +341,35 @@ func _gpu(name: String) -> void:
 	if feet == Vector3.INF:
 		return
 	var view: MicletView = await _stand(name, feet, false, 2.0)
-	var samples: Array[Array] = [[], []]
-	var draws: Array[int] = [0, 0]
-	var deltas: Array[float] = []
+	var draws: Array[int] = [0, 0, 0]
+	var wolf_ms: Array[float] = []
+	var mist_ms: Array[float] = []
 	for r: int in range(GPU_ROUNDS):
-		var pair: Array[float] = [0.0, 0.0]
-		for on: int in [0, 1]:
-			if on == 1:
+		var ms: Array[float] = [0.0, 0.0, 0.0]
+		for state: int in [0, 1, 2]:
+			if _haunt.mist != null:
+				_haunt.mist.free()
+				_haunt.mist = null
+			_haunt.dismiss()
+			if state > 0:
 				_haunt.place(feet, view)
 				_haunt.wolf.notice()
-				_advance(view, 2.0)
-			else:
-				_haunt.dismiss()
+				_advance(view, 3.0)
+				_haunt.mist.visible = state == 2
 			await _frames(20)
 			var list: Array[float] = []
 			for i: int in range(GPU_FRAMES):
 				await RenderingServer.frame_post_draw
 				list.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 			list.sort()
-			pair[on] = list[list.size() / 2]
-			samples[on].append(pair[on])
-			draws[on] = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-		deltas.append(pair[1] - pair[0])
-	for on: int in [0, 1]:
-		samples[on].sort()
-	deltas.sort()
-	print("[GPU] %s size=%s without=%.3f with=%.3f delta_median=%.3f ms draws %d -> %d" % [name,
-			str(get_viewport().get_texture().get_size()), samples[0][GPU_ROUNDS / 2], samples[1][GPU_ROUNDS / 2], deltas[GPU_ROUNDS / 2], draws[0], draws[1]])
+			ms[state] = list[list.size() / 2]
+			draws[state] = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		wolf_ms.append(ms[1] - ms[0])
+		mist_ms.append(ms[2] - ms[1])
+	wolf_ms.sort()
+	mist_ms.sort()
+	print("[GPU] %s size=%s paired medians: wolf %.3f ms, mist %.3f ms; draws %d -> %d -> %d" % [name,
+			str(get_viewport().get_texture().get_size()), wolf_ms[GPU_ROUNDS / 2], mist_ms[GPU_ROUNDS / 2], draws[0], draws[1], draws[2]])
 	_haunt.dismiss()
 
 
@@ -399,9 +402,15 @@ func _measure(label: String) -> void:
 	var hi: Vector2i = -lo
 	var body: Array[float] = []
 	var behind: Array[float] = []
+	# only round the wolf: grass stirs elsewhere in the picture
+	var cam: Camera3D = _main.player.camera
+	var feet: Vector3 = _haunt.wolf.global_position
+	var mid: Vector2 = cam.unproject_position(feet + Vector3(0.0, 0.8, 0.0))
+	var reach: float = mid.distance_to(cam.unproject_position(feet + Vector3(0.0, 0.8, 0.0) + cam.global_basis.x * 2.4))
+	var near: Rect2 = Rect2(mid - Vector2(reach, reach * 0.7), Vector2(reach, reach * 0.7) * 2.0)
 	for p: int in range(with_it.size()):
-		if without[p] - with_it[p] > 6.0:
-			var at: Vector2i = Vector2i(p % w, p / w)
+		var at: Vector2i = Vector2i(p % w, p / w)
+		if near.has_point(Vector2(at)) and without[p] - with_it[p] > 5.0:
 			lo = lo.min(at)
 			hi = hi.max(at)
 			body.append(with_it[p])
@@ -433,8 +442,12 @@ func _refs() -> void:
 			await _frames(240)
 		for r: Array in REFS:
 			var label: String = r[0]
-			var from: Vector2 = Vector2(r[1], r[2])
-			var to: Vector2 = Vector2(r[3], r[4])
+			var x: float = r[1]
+			var z: float = r[2]
+			var tx: float = r[3]
+			var tz: float = r[4]
+			var from: Vector2 = Vector2(x, z)
+			var to: Vector2 = Vector2(tx, tz)
 			for lit: bool in [false, true]:
 				Clock.set_hour(23.0)
 				_shadow(2)

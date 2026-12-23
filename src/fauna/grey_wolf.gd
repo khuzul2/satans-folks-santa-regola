@@ -15,7 +15,6 @@ const CLIP_WALK: StringName = &"Walk"
 var tuning: MicletTuning
 var noticed: bool = false
 var head_yaw: float = 0.0               # radians from the body's heading
-var breaths: int = 0
 
 var _model: Node3D
 var _anim: AnimationPlayer
@@ -26,7 +25,6 @@ var _eye_local: Array[Vector3] = []     # in the head bone's space
 var _head: int = -1
 var _glint: StandardMaterial3D
 var _shape: StandardMaterial3D
-var _breath: CPUParticles3D
 var _leave_s: float = -1.0
 var _age_s: float = 0.0
 var _away_yaw: float = 0.0
@@ -98,12 +96,11 @@ func left_s() -> float:
 	return maxf(_leave_s, 0.0)
 
 
-## It turns its head to the player and lets out one breath.
+## It turns its head to the player.
 func notice() -> void:
 	if noticed or is_leaving():
 		return
 	noticed = true
-	_puff()
 
 
 func leave(away_yaw: float) -> void:
@@ -196,58 +193,3 @@ func _place_eyes(view: MicletView, off_rad: float, fade: float) -> void:
 		_eyes[i].position = at
 		_eyes[i].scale = Vector3.ONE * radius
 		_eyes[i].visible = level > 0.01
-
-
-## One short breath cloud at the muzzle.
-func _puff() -> void:
-	breaths += 1
-	_breath = CPUParticles3D.new()
-	_breath.one_shot = true
-	_breath.emitting = false
-	_breath.amount = 22
-	_breath.lifetime = 2.0
-	_breath.explosiveness = 0.55
-	_breath.local_coords = false
-	_breath.direction = Vector3(0.0, 0.25, -1.0)
-	_breath.spread = 22.0
-	_breath.initial_velocity_min = 0.15
-	_breath.initial_velocity_max = 0.45
-	_breath.damping_min = 0.2
-	_breath.damping_max = 0.35
-	_breath.gravity = Vector3(0.0, 0.08, 0.0)
-	_breath.scale_amount_min = 0.8
-	_breath.scale_amount_max = 1.5
-	var grow: Curve = Curve.new()
-	grow.add_point(Vector2(0.0, 0.3))
-	grow.add_point(Vector2(1.0, 1.0))
-	_breath.scale_amount_curve = grow
-	var fade: Gradient = Gradient.new()
-	fade.set_color(0, Color(1.0, 1.0, 1.0, 0.9))
-	fade.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	_breath.color_ramp = fade
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.42, 0.42)
-	var soft: GradientTexture2D = GradientTexture2D.new()
-	var dot: Gradient = Gradient.new()
-	dot.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	dot.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	soft.gradient = dot
-	soft.fill = GradientTexture2D.FILL_RADIAL
-	soft.fill_from = Vector2(0.5, 0.5)
-	soft.fill_to = Vector2(0.5, 0.0)
-	soft.width = 32
-	soft.height = 32
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.billboard_keep_scale = true
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_texture = soft
-	mat.disable_fog = true
-	mat.albedo_color = Color(0.42, 0.42, 0.42, 0.4)
-	quad.material = mat
-	_breath.mesh = quad
-	_breath.position = _eyes[0].position.lerp(_eyes[1].position, 0.5) + Vector3(0.0, -0.12, -0.3).rotated(Vector3.UP, head_yaw)
-	add_child(_breath)
-	_breath.emitting = true
