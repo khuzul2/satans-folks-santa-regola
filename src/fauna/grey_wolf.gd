@@ -5,6 +5,7 @@ extends Node3D
 ## on, turns its head to the player, its eyes catch the light, and it goes by turning away and sinking into the mist. MicletDirector moves it and calls pose().
 
 const SCENE: String = "res://scenes/props/creatures/en_wolf.tscn"
+const BODY_SHADER: Shader = preload("res://src/fauna/grey_wolf_body.gdshader")
 const HEAD_BONES: Dictionary[StringName, float] = {&"Neck1": 0.2, &"Neck3": 0.3, &"Head": 0.5}   # share of the head's turn
 const HUMP_BONE: StringName = &"Torso2"      # scaled up; the legs and neck under it are scaled back
 const HUMP_HELD: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]
@@ -24,7 +25,7 @@ var _eyes: Array[MeshInstance3D] = []
 var _eye_local: Array[Vector3] = []     # in the head bone's space
 var _head: int = -1
 var _glint: StandardMaterial3D
-var _shape: StandardMaterial3D
+var _shape: ShaderMaterial
 var _leave_s: float = -1.0
 var _age_s: float = 0.0
 var _away_yaw: float = 0.0
@@ -42,10 +43,9 @@ static func make(p_tuning: MicletTuning) -> GreyWolf:
 func _build() -> void:
 	_model = (load(SCENE) as PackedScene).instantiate() as Node3D
 	add_child(_model)
-	_shape = StandardMaterial3D.new()
-	_shape.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED         # no moon, lamp or lantern models it
-	_shape.disable_fog = true           # the fog would wash it into the mist behind: its tone follows the distance instead
-	_shape.albedo_color = tuning.body_color
+	_shape = ShaderMaterial.new()       # no moon, lamp, lantern or fog models it
+	_shape.shader = BODY_SHADER
+	_shape.set_shader_parameter(&"body_color", tuning.body_color)
 	for n: Node in _model.find_children("*", "GeometryInstance3D", true, false):
 		var mesh: GeometryInstance3D = n as GeometryInstance3D
 		mesh.material_override = _shape
@@ -136,8 +136,7 @@ func pose(delta: float, view: MicletView) -> void:
 	_carry_low()
 	_turn_head()
 	var fade: float = faded()
-	for m: GeometryInstance3D in _meshes:
-		m.transparency = fade
+	_shape.set_shader_parameter(&"fade", fade)
 	_model.position.y = -tuning.sink_m * fade
 	_place_eyes(view, absf(wrapf(to_player - head_yaw, -PI, PI)), fade)
 

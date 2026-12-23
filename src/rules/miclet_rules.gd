@@ -41,6 +41,11 @@ static func quota(shadow: int, valley_seed: int, run: int, day: int, t: MicletTu
 	return 0
 
 
+## Shadow 1 has one sighting a run: whether this night may be the one. Seeded, so it is not simply the first night out.
+static func s1_night(valley_seed: int, run: int, day: int, t: MicletTuning) -> bool:
+	return seeded(valley_seed, run, day, 0, "s1_night").randf() < t.s1_night_chance
+
+
 ## The night hour from which sighting number `slot` of this night may happen.
 static func open_hour(shadow: int, valley_seed: int, run: int, day: int, slot: int, t: MicletTuning) -> float:
 	var roll: float = seeded(valley_seed, run, day, slot, "hour").randf()
@@ -58,7 +63,7 @@ static func may_appear(state: MicletState, shadow: int, valley_seed: int, run: i
 		return false
 	if not is_night(hour, t):
 		return false
-	if shadow == 1 and state.first_seen_run == run:
+	if shadow == 1 and (state.first_seen_run == run or not s1_night(valley_seed, run, day, t)):
 		return false
 	var n: int = seen_tonight(state, run, day)
 	if n >= quota(shadow, valley_seed, run, day, t):

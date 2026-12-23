@@ -154,9 +154,21 @@ func _nights(shadow: int, seed_value: int, count: int) -> Array[int]:
 	return out
 
 
+func _first_s1_night(seed_value: int) -> int:
+	var tuning: MicletTuning = load(MicletTuning.PATH) as MicletTuning
+	var day: int = 0
+	while not MicletRules.s1_night(seed_value, 1, day, tuning):
+		day += 1
+	return day
+
+
 func test_once_a_run_at_shadow_1() -> void:
-	var seen: Array[int] = _nights(1, 9, 5)
-	assert_eq(seen, [1, 0, 0, 0, 0] as Array[int])
+	var night: int = _first_s1_night(9)
+	var seen: Array[int] = _nights(1, 9, night + 4)
+	var want: Array[int] = []
+	want.resize(night + 4)
+	want[night] = 1
+	assert_eq(seen, want)
 
 
 func test_one_or_two_a_night_at_shadow_2() -> void:
@@ -198,6 +210,7 @@ func test_the_same_seed_gives_the_same_sightings() -> void:
 
 func test_save_and_load_in_the_middle() -> void:
 	_haunt(9, 1)
+	Game.state.time.day = _first_s1_night(9)
 	var eye: Vector2 = Vector2(140.0, 210.0)
 	assert_true(_wait_for_wolf(eye, 0.0))
 	var at: Vector2 = _flat(director.wolf.global_position)

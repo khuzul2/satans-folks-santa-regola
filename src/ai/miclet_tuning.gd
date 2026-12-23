@@ -9,6 +9,7 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export_group("When")
 @export var night_from_hour: float = 20.0          # sightings only between these hours (the pale night mist is up)
 @export var night_to_hour: float = 4.0
+@export var s1_night_chance: float = 0.35          # Shadow 1: share of nights on which the run's one sighting may happen
 @export var s1_open_spread_h: float = 3.0          # Shadow 1: the night's sighting opens at a seeded moment this long after night_from
 @export var s2_two_chance: float = 0.5             # Shadow 2: share of nights that allow a second sighting
 @export var s2_slot_gap_h: float = 3.5             # Shadow 2: the second slot opens this much later
@@ -77,10 +78,10 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export_group("Mist and sound")
 @export var mist_color: Color = Color(0.115, 0.115, 0.115, 1.0)       # grey, under the night sky's own glow
 @export var mist_alpha: float = 0.85
-@export var mist_size_m: Vector2 = Vector2(12.0, 5.5)
+@export var mist_size_m: Vector2 = Vector2(30.0, 5.0)
 @export var mist_behind_m: PackedFloat32Array = PackedFloat32Array([2.5, 4.0, 5.5])
 @export var mist_side_m: PackedFloat32Array = PackedFloat32Array([0.6, -1.8, 1.6])
-@export var mist_centre_m: float = 1.3             # the middle of a card above the ground
+@export var mist_centre_m: float = 1.0             # the middle of a card above the ground
 @export var mist_soft_m: float = 1.2
 @export var mist_in_s: float = 1.0
 @export var mist_out_s: float = 2.5

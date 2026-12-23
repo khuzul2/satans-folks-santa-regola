@@ -35,7 +35,10 @@ func test_once_a_run_at_shadow_1_and_two_a_night_at_most_at_shadow_2() -> void:
 	MicletRules.record(state, 1, 1, 0)
 	for day: int in range(8):
 		assert_false(MicletRules.may_appear(state, 1, 7, 1, day, 3.0, t), "once in the run")
-	assert_true(MicletRules.may_appear(state, 1, 7, 2, 0, 3.0, t), "the next run has its own")
+	var later: int = 0
+	while not MicletRules.s1_night(7, 2, later, t):
+		later += 1
+	assert_true(MicletRules.may_appear(state, 1, 7, 2, later, 3.0, t), "the next run has its own")
 	for day: int in range(1, 30):
 		var seen: int = 0
 		while MicletRules.may_appear(state, 2, 7, 1, day, 3.9, t):
@@ -44,6 +47,23 @@ func test_once_a_run_at_shadow_1_and_two_a_night_at_most_at_shadow_2() -> void:
 		assert_eq(seen, MicletRules.quota(2, 7, 1, day, t), "night %d" % day)
 	state.dead = true
 	assert_false(MicletRules.may_appear(state, 2, 7, 1, 40, 3.9, t), "a dead Baron is not seen")
+
+
+func test_the_shadow_1_night_varies_with_the_seed() -> void:
+	var t: MicletTuning = _t()
+	var firsts: Array[int] = []
+	var on_the_first: int = 0
+	for seed_value: int in range(200):
+		var day: int = 0
+		while day < 60 and not MicletRules.s1_night(seed_value, 1, day, t):
+			day += 1
+		assert_true(day < 60, "seed %d gets its night" % seed_value)
+		assert_eq(MicletRules.may_appear(MicletState.new(), 1, seed_value, 1, 0, 3.0, t), day == 0)
+		on_the_first += 1 if day == 0 else 0
+		if not firsts.has(day):
+			firsts.append(day)
+	assert_true(on_the_first > 30 and on_the_first < 110, "%d of 200 on the first night" % on_the_first)
+	assert_true(firsts.size() >= 6, "%s" % [firsts])
 
 
 func test_places_are_seeded_and_keep_out_of_the_village() -> void:

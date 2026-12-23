@@ -34,6 +34,7 @@ var _env: WorldEnvironmentController
 var _weather: WeatherSystem
 var _haunt: MicletDirector
 var _at: Vector2 = Vector2.ZERO
+var _shot_t: float = 0.0
 
 
 func _ready() -> void:
@@ -261,18 +262,18 @@ func _scan() -> void:
 
 func _views(name: String) -> void:
 	for distance: float in _distances:
-		await _arrive(name, clampi(DISTANCES.find(distance), 0, 2))
+		await _arrive(name, 2 if distance >= 50.0 else clampi(DISTANCES.find(distance), 0, 2))
 		var feet: Vector3 = _spot(distance)
 		if feet == Vector3.INF:
 			print("[SPOT] %s %.0f m: none" % [name, distance])
 			continue
 		print("[SPOT] %s %.0f m at %s" % [name, distance, feet])
-		if distance == 40.0:
+		if distance == 40.0 or distance >= 50.0 and distance < 60.0:
 			for lit: bool in [false, true]:
 				await _stand(name, feet, lit, 2.0)
 				await _frames(30)
-				await _save("%s_40m_%s" % [name, "lantern" if lit else "dark"])
-				await _measure("%s 40m %s" % [name, "lantern" if lit else "dark"])
+				await _save("%s_%dm_%s" % [name, int(distance), "lantern" if lit else "dark"])
+				await _measure("%s %dm %s" % [name, int(distance), "lantern" if lit else "dark"])
 			continue
 		for shadow: int in [1, 2]:
 			_shadow(shadow)
@@ -285,36 +286,79 @@ func _views(name: String) -> void:
 	_haunt.dismiss()
 
 
-## It stands, notices, turns its head, turns away and sinks into the mist.
+## One timed strip: the empty track, the bank and the wolf forming, the head turning, the turn away, the fade, the bank
+## thinning, the empty track again. Time runs as in play; each picture carries its second.
 func _strip(name: String) -> void:
 	await _arrive(name)
 	_shadow(2)
 	var feet: Vector3 = _spot(45.0)
 	if feet == Vector3.INF:
 		return
-	print("[SPOT] strip %s at %s, cover cells %d, seen %s" % [name, feet, _haunt.ground._cover.size(), _haunt.ground.visible(_eye(name), feet)])
-	var view: MicletView = await _stand(name, feet, false, 0.0)
-	await _frames(20)
-	await _save("strip_%s_0_side_on" % name)
-	_haunt.wolf.notice()
+	print("[SPOT] strip %s at %s" % [name, feet])
+	var eye: Vector3 = _eye(name)
+	var to: Vector3 = feet - eye
+	_look(Vector2(to.x, to.z).angle(), atan2(feet.y + 0.8 - eye.y, Vector2(to.x, to.z).length()))
+	_main.player.set_lantern_lit(false)
+	_clear_mist()
+	var label: Label = _stamp()
+	await _frames(30)
+	var view: MicletView = _haunt.player_view()
+	_shot_t = 0.0
+	await _timed(label, name, 0, "empty")
+	_haunt.place(feet, view)
+	var bank: MistBank = _haunt.mist
+	bank.set_physics_process(false)
+	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [3.9, "head_turned"],
+			[4.15, "turning"], [4.3, "turning"], [4.45, "turning"], [4.6, "turning"], [5.2, "fading"], [5.7, "fading"],
+			[6.6, "bank_thins"], [7.6, "bank_thins"], [9.0, "empty"]]
 	var i: int = 1
-	for step: float in [0.45, 1.3]:
-		_advance(view, step)
-		await _frames(8)
-		await _save("strip_%s_%d_notices" % [name, i])
+	var noticed: bool = false
+	var sent: bool = false
+	for shot: Array in shots:
+		var until: float = shot[0]
+		while _shot_t < until - 0.001:
+			var dt: float = 1.0 / 30.0
+			_shot_t += dt
+			if _shot_t > 2.2 and not noticed:
+				noticed = true
+				_haunt.wolf.notice()
+			if _shot_t > 4.0 and not sent:
+				sent = true
+				_haunt.send_away(MicletRules.LEAVE_PATIENCE, view)
+			if _haunt.wolf != null:
+				if _haunt.wolf.left_s() > _haunt.tuning.turn_s:
+					_haunt.wolf.global_position -= _haunt.wolf.global_basis.z * _haunt.tuning.leave_speed * dt
+				_haunt.wolf.pose(dt, view)
+				if _haunt.wolf.left_s() >= _haunt.tuning.turn_s + _haunt.tuning.fade_s:
+					_haunt.dismiss()
+					bank.set_physics_process(false)
+				else:
+					bank.set_strength(bank.strength + dt / _haunt.tuning.mist_in_s)
+			elif is_instance_valid(bank):
+				bank.set_strength(bank.strength - dt / _haunt.tuning.mist_out_s)
+		var what: String = shot[1]
+		await _timed(label, name, i, what)
 		i += 1
-	_haunt.send_away(MicletRules.LEAVE_PATIENCE, view)
-	for step: float in [0.3, 0.35, 0.35, 0.35, 0.3]:
-		var left: float = 0.0
-		while left < step - 0.001 and _haunt.wolf != null:
-			if _haunt.wolf.left_s() > _haunt.tuning.turn_s:
-				_haunt.wolf.global_position -= _haunt.wolf.global_basis.z * _haunt.tuning.leave_speed / 30.0
-			_haunt.wolf.pose(1.0 / 30.0, view)
-			left += 1.0 / 30.0
-		await _frames(8)
-		await _save("strip_%s_%d_leaves" % [name, i])
-		i += 1
+	label.get_parent().queue_free()
 	_haunt.dismiss()
+
+
+func _stamp() -> Label:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 100
+	add_child(layer)
+	var label: Label = Label.new()
+	label.position = Vector2(24.0, 24.0)
+	label.add_theme_font_size_override(&"font_size", 34)
+	label.modulate = Color(0.6, 0.6, 0.6)
+	layer.add_child(label)
+	return label
+
+
+func _timed(label: Label, name: String, index: int, what: String) -> void:
+	label.text = "t = %.2f s  %s" % [_shot_t, what]
+	await _frames(8)
+	await _save("strip_%s_%02d_%s" % [name, index, what])
 
 
 ## The prints it left, from close by.
@@ -330,10 +374,10 @@ func _tracks(name: String) -> void:
 	if _haunt.signs != null:
 		_haunt.signs.queue_free()
 	_haunt.signs = WolfSigns.make(_main.world, _haunt.ground, feet, feet + away * 3.0, away)
-	var at: Vector3 = feet - away * 1.9
+	var at: Vector3 = feet - away * 0.7
 	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.z) + 0.1, at.z)
 	for lit: bool in [true, false]:
-		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-48.0))
+		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-38.0))
 		_main.player.set_lantern_lit(lit)
 		await _frames(50)
 		await _save("tracks_%s_%s" % [name, "lantern" if lit else "dark"])
