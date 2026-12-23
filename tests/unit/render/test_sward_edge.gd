@@ -87,10 +87,10 @@ func test_no_hard_steps() -> void:
 			var m: float = GrassField.sward_margin(p, float(i) / 1000.0, noise, t)
 			assert_true(absf(m - prev) < 0.03, "step %.2f at share %.3f" % [m - prev, float(i) / 1000.0])
 			prev = m
-		var last: float = GrassField.sward_edge_density(p, -0.6, noise, t)
-		for i: int in range(1, 1201):
-			var d: float = GrassField.sward_edge_density(p, -0.6 + float(i) * 0.001, noise, t)
-			assert_true(absf(d - last) < 0.02, "step in density at margin %.3f" % (-0.6 + float(i) * 0.001))
+		var last: float = GrassField.sward_edge_density(p, -0.8, noise, t)
+		for i: int in range(1, 1601):
+			var d: float = GrassField.sward_edge_density(p, -0.8 + float(i) * 0.001, noise, t)
+			assert_true(absf(d - last) < 0.02, "step in density at margin %.3f" % (-0.8 + float(i) * 0.001))
 			last = d
 		assert_eq(last, 1.0, "closed middle")
 

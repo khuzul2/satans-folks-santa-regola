@@ -42,10 +42,10 @@ uniform float sward_gain = 4.0;         // how fast thin ground fills: 1 - exp(-
 uniform float sward_bias = 0.23;        // how far the patches reach past that share
 uniform float edge_big_m = 1.5;         // size of the patch shapes
 uniform float edge_small_m = 0.3;       // size of the clumping inside the edge zone
-uniform float edge_small_share = 0.3;
+uniform float edge_small_share = 0.45;
 uniform float edge_warp_m = 0.3;
-uniform float edge_band = 0.55;         // noise margin of the edge zone (about 0.5 to 1 m)
-uniform float edge_lift = 1.3;          // the outer blades are lighter (hue kept): a softer step to the pale ground
+uniform float edge_band = 0.65;          // noise margin of the edge zone (about 0.5 to 1 m)
+uniform float edge_lift = 0.35;          // the outer blades are lighter (hue kept): a softer step to the pale ground
 uniform float stray_share = 0.22;       // single tufts just outside a patch
 
 group_uniforms look;
@@ -87,13 +87,13 @@ float sward_edge_density(vec2 p, float margin) {
 	}
 	vec2 r = vec2(p.x * 0.825 - p.y * 0.565, p.x * 0.565 + p.y * 0.825);
 	float small = gn(r / edge_small_m + 23.0);
-	float d = clamp(margin / edge_band + 0.3 + (small - 0.5) * 2.0 * edge_small_share, 0.0, 1.0);
+	float d = clamp(margin / edge_band + 0.45 + (small - 0.5) * 2.0 * edge_small_share, 0.0, 1.0);
 	return d * smoothstep(0.0, 0.4, d);   // thin ground keeps fewer flecks
 }
 
 // A card's own rim loses tufts too: where one card ends the patch its circle must not show (inside, others cover it).
 float sward_card_rim(float rr) {
-	return 1.6 * (1.0 - smoothstep(0.28, 0.48, rr));
+	return 1.6 * (1.0 - smoothstep(0.18, 0.48, rr));
 }
 
 float h11(float n) {
@@ -245,7 +245,8 @@ void vertex() {
 	v_sward = vec3(p.xz, is_sward ? sward_margin(p.xz, sward_cover(sd, corner_fade)) : 0.0);
 
 	// ---- colour of the card: zone tint x card tone
-	float tone = 0.72 + 0.5 * h11(seed * 17.3 + 3.0);
+	// the turf tones by place, not by card: a card of its own tone reads as a disc
+	float tone = (is_sward ? 0.71 + 0.5 * gn(p.xz * 0.9 + 5.0) : 0.72 + 0.5 * h11(seed * 17.3 + 3.0));
 	float patch_tone = 0.85 + 0.3 * gn(rxz * 0.12 + 40.0);
 	vec3 tint = vec3(tone * patch_tone);
 	float dusty = clamp(verge_dry * 0.9 + yard_k * 0.4 + 0.4 * (1.0 - meadow), 0.0, 1.0);

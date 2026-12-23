@@ -39,10 +39,10 @@ extends Resource
 @export var sward_bias: float = 0.23
 @export var sward_edge_big_m: float = 1.5
 @export var sward_edge_small_m: float = 0.3
-@export var sward_edge_small_share: float = 0.3
+@export var sward_edge_small_share: float = 0.45
 @export var sward_edge_warp_m: float = 0.3
-@export var sward_edge_band: float = 0.55
-@export var sward_edge_lift: float = 1.3
+@export var sward_edge_band: float = 0.65
+@export var sward_edge_lift: float = 0.35
 @export var sward_stray_share: float = 0.22
 ## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
 @export var fern_fronds: int = 14
