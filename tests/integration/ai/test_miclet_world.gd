@@ -284,10 +284,11 @@ func test_the_tuning_names_the_parts_of_its_body() -> void:
 	for bone_name: StringName in named:
 		assert_true(bones.find_bone(bone_name) >= 0, "bone %s" % bone_name)
 	assert_true(anim.has_animation(t.clip_stand) and anim.has_animation(t.clip_step), "%s" % [anim.get_animation_list()])
-	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
-			t.body_scene.resource_path.replace("scenes/props", "assets/forged").replace(".tscn", ".json")))
-	var right: Array = (report["eyes_godot"] as Dictionary)["eye_r"]
-	var at: Vector3 = Vector3(absf(right[0] as float), right[1] as float, right[2] as float)
+	var text: String = FileAccess.get_file_as_string(t.body_scene.resource_path.replace("scenes/props", "assets/forged").replace(".tscn", ".json"))
+	var report: Dictionary = JSON.parse_string(text)
+	var right: Array = JsonUtil.get_array(JsonUtil.get_dict(report, "eyes_godot"), "eye_r")
+	var at: Vector3 = JsonUtil.to_vec3(right)
+	at.x = absf(at.x)
 	assert_true(at.distance_to(t.eye_offset) < 0.01, "eyes at %s, tuned %s" % [at, t.eye_offset])
 
 
