@@ -89,9 +89,9 @@ float mud_cart_depth(vec2 xz, float groove, float plaza) {
 }
 
 // The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
-float mud_hollow(vec2 xz, float clod, float dist) {
-	float fine = dist < 18.0 ? (nz_value(xz * 8.0) - 0.5) * 0.045 : 0.0;
-	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.045 + fine;
+// `fine` is nz_value(xz * 8.0), or 0.5 where it is too far to matter: the ground shares the one sample with its grit.
+float mud_hollow(vec2 xz, float clod, float fine) {
+	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.045 + (fine - 0.5) * 0.045;
 }
 
 float mud_level(float wetness) {
@@ -106,6 +106,9 @@ float mud_water(vec2 xz, float hollow, float level, float shore, float road_shar
 		float line = smoothstep(0.55, 0.68, road_rut) * smoothstep(0.34, 0.44, nz_value(xz * 0.6 + 9.0));
 		float big = smoothstep(level + 0.09 - shore, level + 0.09 + shore, hollow);
 		open_pool = mix(open_pool, max(line, big), road_share);
+	}
+	if (open_pool <= 0.0) {
+		return 0.0;
 	}
 	return open_pool * (1.0 - smoothstep(0.9, 0.93, nz_value(vec2(xz.x * 5.0 + xz.y * 1.7, xz.y * 3.1) + 5.0)));
 }
@@ -122,7 +125,7 @@ float water_at(vec2 xz, float wetness, float rain) {
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
 	float level = mud_level(wetness);
-	float hollow = mud_hollow(xz, nz_value(xz * 2.3), 0.0);
+	float hollow = mud_hollow(xz, nz_value(xz * 2.3), nz_value(xz * 8.0));
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
 	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
 	return max(rain * (1.0 - muddy), pool) * puddle_amount;

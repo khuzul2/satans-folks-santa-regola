@@ -357,6 +357,7 @@ void fragment() {
 	float mire_rut = 0.0;
 	float mire_h = 0.0;           // its clods and ruts as apparent height, for the normal
 	float mire_clod = 0.0;
+	float mire_fine = 0.5;        // one noise sample: the grit and the pools' ragged shore
 	float lip = 0.0;              // mud pushed up beside prints and wheel tracks: it catches the sky
 	float earth_mud = 0.0;        // MOOD-6: the mud layer's share: bare earth by the lanes is dark too
 	float cart_rut = 0.0;         // cart tracks across the square: dark and water-filled, without the road's moon sheen
@@ -412,7 +413,8 @@ void fragment() {
 			mire_rut = min(max(rut, cart_rut), 1.0);
 			if (mire > 0.0) {
 				mire_clod = nz_value(xz * 2.3);
-				float grit = dist < 14.0 ? nz_value(xz * 6.1) * (1.0 - smoothstep(9.0, 14.0, dist)) : 0.0;
+				mire_fine = dist < 18.0 ? nz_value(xz * 8.0) : 0.5;
+				float grit = mire_fine * (1.0 - smoothstep(9.0, 14.0, dist));
 				float far_flat = 1.0 - 0.75 * smoothstep(7.0, 20.0, dist);    // big relief far off breaks the mud into blotches
 				mire_h = mire * ((mire_clod * 0.7 + grit * 0.3) * far_flat - mire_rut) * mire_relief;
 			}
@@ -517,13 +519,13 @@ void fragment() {
 			float damp = smoothstep(0.52, 0.74, nz_value(gp * 0.31 + 17.0)) * earth;
 			float patch_a = smoothstep(0.55, 0.78, nz_value(gp * 0.9 + 41.0));
 			float patch_b = smoothstep(0.58, 0.8, nz_value(gp * 0.55 + 63.0));
-			float speck = bw.a > 0.01 || bw.g + bw.r > 0.01 ? nz_value(gp * 11.0) : 0.0;
-			vec3 litter = vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0));
-			vec3 mossc = vec3(0.040, 0.058, 0.024) * (0.7 + 0.8 * speck);
-			float on_road = use_ctl ? road_k : 0.0;
+						float on_road = use_ctl ? road_k : 0.0;
 			float gg = ground_grunge;
 			albedo *= 1.0 - 0.38 * damp * gg;
-			albedo = mix(albedo, litter, patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg);
+			float litter_k = patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg;
+			if (litter_k > 0.0) {
+				albedo = mix(albedo, vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0)), litter_k);
+			}
 			if (on_road > 0.0) {   // MOOD-6: the track's noise only on the track (the squares and fields pay for their own)
 				vec3 gravel = scree_color * (0.34 + 0.4 * nz_value(gp * 4.3 + 9.0));   // soft, dark and not pale: a pale 9 cm speck read as frost or asphalt (PM1-R2-G)
 				vec3 churn = mud_color * (0.8 + 0.6 * nz_value(gp * 4.0));
@@ -533,6 +535,8 @@ void fragment() {
 			}
 			if (bw.a > 0.01) {
 				float joints = 1.0 - smoothstep(0.35, 0.8, a3);
+				float speck = nz_value(gp * 11.0);
+				vec3 mossc = vec3(0.040, 0.058, 0.024) * (0.7 + 0.8 * speck);
 				float cg = gg * cobble_grime;
 				vec2 pc = gp - plaza_center;
 				// stones: darker and warmer, a value per stone (the blue-grey, even stone read as a clean museum floor)
@@ -717,7 +721,7 @@ void fragment() {
 	float puddle = smoothstep(thr, thr + edge, wet_n) * up * puddle_amount * wet_gate * (1.0 - muddy);   // mud has its own larger pools
 	float pool = 0.0;             // MOOD-6: water in the hollows and ruts of churned ground, dry day or wet
 	if (mire > 0.01) {
-		float hollow = mud_hollow(v_world_pos.xz, mire_clod, dist) + cart_rut * mire_rut_water;
+		float hollow = mud_hollow(v_world_pos.xz, mire_clod, mire_fine) + cart_rut * mire_rut_water;
 		float shore = max(0.006, fwidth(hollow) * 0.7);
 		float level = mud_level(g_wetness);
 		float on = muddy * up * puddle_amount * mix(mire_pool_night, 1.0, max(day_k, g_wetness));
