@@ -98,7 +98,8 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 ## P3-Y: how far a blow's HIT path is carried past the arm's reach clamp (metres, level with the ground: y up, -z forward): the body goes with a short blade.
 ## By move id, or "<move id>|<direction>" for one direction of it (forward, right, left, back). The drawn weapon does not move.
 ## The knife: without this its light blows landed only to about 0.70 m (weapon reach 0.9). A right blow is rolled low and, seen from above, near the
-## player, so it needs more; light_2 and light_3 to the right need 0.30 and 0.33 m to land at 0.88 m.
+## player, so it needs more; light_2 and light_3 to the right need 0.30 and 0.33 m to land at 0.88 m. The heavy to the
+## right, left and back passed a body at 0.62 m by.
 @export var hit_shift_m: Dictionary[StringName, Vector3] = {
 	&"mv_knife_light_1": Vector3(0.0, 0.0, -0.15),
 	&"mv_knife_light_2": Vector3(0.0, 0.0, -0.15),
@@ -108,6 +109,9 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 	&"mv_knife_light_1|back": Vector3(0.0, 0.10, -0.15),
 	&"mv_knife_light_2|right": Vector3(0.0, 0.15, -0.30),
 	&"mv_knife_light_3|right": Vector3(0.0, 0.15, -0.33),
+	&"mv_knife_heavy|right": Vector3(0.0, 0.0, -0.06),
+	&"mv_knife_heavy|left": Vector3(0.0, 0.0, -0.04),
+	&"mv_knife_heavy|back": Vector3(0.0, 0.0, -0.10),
 }
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)

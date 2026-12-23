@@ -210,3 +210,23 @@ func test_the_second_light_blow_reaches_in_every_direction() -> void:
 
 func test_the_third_light_blow_reaches_in_every_direction() -> void:
 	await _reach_of_light(2)
+
+
+## P3-Y: the heavy blow lands on a body pressed against the player and on one at arm's length, in every direction.
+func test_the_heavy_blow_reaches_from_close_to_far_in_every_direction() -> void:
+	await make_world(91)
+	player.combat.equip_slot(0)
+	await frames(30)
+	player.set_physics_process(false)
+	player.combat.rig.interpolate_bones = false
+	_hand_steps(45)
+	var wrong: Array[String] = []
+	for direction: String in ContactCheck.AXES:
+		var line: String = ""
+		for dist: float in [0.62, 0.75, 0.88, 1.0, 1.1]:
+			var landed: bool = await _struck(3, ContactCheck.AXES[direction], dist)
+			line += " %.2f:%s" % [dist, "hit" if landed else "miss"]
+			if not landed:
+				wrong.append("%s at %.2f m" % [direction, dist])
+		print("[KNIFE] reach heavy   %-7s%s" % [direction, line])
+	assert_true(wrong.is_empty(), "heavy misses: %s" % str(wrong))
