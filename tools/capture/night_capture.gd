@@ -2,6 +2,7 @@ extends Node
 ## The night pictures of MOOD-2, MOOD-3 and VIS-9: fixed views of the REAL game through the player's own camera (so the held
 ## lantern is in the picture), the same before and after a lamp or night change.
 ##   python tools/gd.py capture night_capture --out DIR [--only=a,b] [--size=2560x1440] [--gpu]
+## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
 ## `shots` as [view, condition]. --gpu: no pictures, the median GPU time of each shot over GPU_ROUNDS rounds.
@@ -22,6 +23,9 @@ var _out: String = ""
 var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
+var _hours: PackedStringArray = PackedStringArray()
+var _strip: int = 1
+var _every: int = 9
 var _main: GameMain
 var _field: HeightField
 var _pois: Dictionary = {}
@@ -40,6 +44,12 @@ func _ready() -> void:
 		elif a.begins_with("--size="):
 			var wh: PackedStringArray = a.substr(7).split("x", false)
 			_size = Vector2i(wh[0].to_int(), wh[1].to_int())
+		elif a.begins_with("--hours="):
+			_hours = a.substr(8).split(",", false)
+		elif a.begins_with("--frames="):
+			_strip = a.substr(9).to_int()
+		elif a.begins_with("--every="):
+			_every = a.substr(8).to_int()
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -74,7 +84,13 @@ func _run() -> void:
 		var label: String = "%s__%s" % [view, cond]
 		if not _wanted(label):
 			continue
-		await _shot(label, _entry("views", view), _entry("conditions", cond))
+		if _hours.is_empty():
+			await _shot(label, _entry("views", view), _entry("conditions", cond))
+			continue
+		for hour: String in _hours:
+			var at: Dictionary = _entry("conditions", cond).duplicate()
+			at["hour"] = hour.to_float()
+			await _shot("%s_h%05.2f" % [label, hour.to_float()], _entry("views", view), at)
 	print("[CAPTURE] done shots=%d" % _count)
 	get_tree().quit()
 
@@ -163,8 +179,12 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	if _gpu:
 		await _measure(label)
 	else:
-		await RenderingServer.frame_post_draw
-		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
+		for i: int in range(_strip):
+			if i > 0:
+				await _frames(_every)
+			await RenderingServer.frame_post_draw
+			var file: String = label if _strip == 1 else "%s_f%02d" % [label, i]
+			get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, file])
 		print("[SHOT] %s shadow_lamps=%d" % [label, LampRegistry.current().shadow_lamps().size()])
 	_count += 1
 	for a: CombatActor in actors:
