@@ -17,7 +17,7 @@ group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D splat_map : filter_linear, repeat_disable;      // R mud, G forest floor, B rock, A cobble
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;     // R road edge distance, G road half width, B meadow, A forest
-uniform sampler2D road_map : filter_linear, repeat_disable;        // ground_road.png: ground_ctl as imported, the true road in named areas
+uniform sampler2D road_map : filter_linear, repeat_disable;        // ground_road.png, the turf's road map, not a distance map (+0.55 m in named areas)
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;       // R building footprint (1 inside, 0.5 wall ring), G hole
 uniform sampler2D cover_atlas : source_color, filter_linear_mipmap, repeat_disable;
@@ -134,28 +134,21 @@ void vertex() {
 	}
 	vec4 msk = textureLod(mask_tex, wuv, 0.0);
 	float edge_m = ctl.r * 8.0 - 3.0;
-	float road_k = (1.0 - smoothstep(-0.2, 0.7, edge_m)) * step(0.01, ctl.g);
-	float verge = smoothstep(0.5, 2.2, edge_m);
-	float meadow = clamp(ctl.b + (gn(rxz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
+	float road_k = sward_road_k(edge_m, ctl.g);
+	float verge = sward_verge(edge_m, ctl.g);
+	float meadow = sward_meadow(noise_tex, rxz, ctl.b);
 	float forest_k = ctl.a;
-	float cobble = sw.a;
-	{
-		vec2 tap = vec2(2.4) / world_size;
-		cobble = max(cobble, textureLod(splat_map, wuv + vec2(tap.x, 0.0), 0.0).a);
-		cobble = max(cobble, textureLod(splat_map, wuv - vec2(tap.x, 0.0), 0.0).a);
-		cobble = max(cobble, textureLod(splat_map, wuv + vec2(0.0, tap.y), 0.0).a);
-		cobble = max(cobble, textureLod(splat_map, wuv - vec2(0.0, tap.y), 0.0).a);
-	}
-	float yard = sw.r * (1.0 - road_k);
-	float yard_k = smoothstep(0.35, 0.8, yard);
+	float cobble = sward_paved(splat_map, wuv, sw.a, vec2(2.4) / world_size);
+	float yard_k = sward_yard_k(sw.r * (1.0 - road_k));
 	float cob_edge = smoothstep(0.04, 0.3, cobble) * (1.0 - smoothstep(0.5, 0.9, cobble));
-	float inside_k = smoothstep(0.62, 0.88, msk.r);
-	float ring_k = smoothstep(0.12, 0.4, msk.r) * (1.0 - inside_k);
+	vec2 house = sward_house(msk.r);
+	float inside_k = house.x;
+	float ring_k = house.y;
 
 	float c = mix(0.7, 1.0, smoothstep(0.1, 0.5, meadow));
 	c *= 1.0 - 0.35 * forest_k;
 	c *= 1.0 - smoothstep(0.25, 0.75, sw.b);
-	c *= mix(1.0, verge, step(0.01, ctl.g));
+	c *= verge;
 	c *= mix(0.8, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
 	c = mix(c, 0.30 * c, yard_k);
 	c = mix(c, cob_edge * 0.55, smoothstep(0.02, 0.35, cobble) * (1.0 - road_k));
@@ -170,8 +163,8 @@ void vertex() {
 	// ---- the sward underlay: a few clumps carry one big flat turf card, so the soil between the rosettes reads as grass.
 	// Meadow and forest floor: nearly continuous; trodden yards, verges, roads, paving and floors: bare or a thin edge.
 	bool is_sward = COLOR.g > 0.5;
-	float sd = sward_density(meadow, forest_k, sw.b, mix(1.0, verge, step(0.01, ctl.g)),
-			mix(0.72, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0))), yard_k, cobble, ring_k, inside_k, msk.g);
+	float sd = sward_density(meadow, forest_k, sw.b, verge, sward_patches(noise_tex, rxz), yard_k, cobble, ring_k, inside_k,
+			msk.g);
 	// VIS-36: the patch the rosette stands in; shorter towards its edge, a few single tufts just outside
 	float margin = sward_margin(rxz, sward_cover(sd, lodk));
 	float edge_size = mix(0.6, 1.0, smoothstep(0.0, edge_band, margin));

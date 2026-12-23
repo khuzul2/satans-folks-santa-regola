@@ -36,9 +36,7 @@ vec4 sward_tint(vec3 albedo, sampler2D splat, vec4 ctl_read, vec2 gxz, vec2 wuv,
 	float paved = sw.a;
 	// no turf within 2.4 m of paving, as for the cards; paving lies only around the square, so only there is it looked for
 	if (all(greaterThan(gxz, sward_paved_box.xy)) && all(lessThan(gxz, sward_paved_box.zw))) {
-		vec2 tap = vec2(2.4 * uv_per_m);
-		paved = max(paved, max(max(textureLod(splat, wuv + vec2(tap.x, 0.0), 0.0).a, textureLod(splat, wuv - vec2(tap.x, 0.0), 0.0).a),
-				max(textureLod(splat, wuv + vec2(0.0, tap.y), 0.0).a, textureLod(splat, wuv - vec2(0.0, tap.y), 0.0).a)));
+		paved = sward_paved(splat, wuv, paved, vec2(2.4 * uv_per_m));
 	}
 	// near a road it is read a little off its place, so the tint's edge along it is no ruled line
 	vec2 off = vec2(0.0);
@@ -51,20 +49,21 @@ vec4 sward_tint(vec3 albedo, sampler2D splat, vec4 ctl_read, vec2 gxz, vec2 wuv,
 	vec2 msk = textureLod(sward_mask, wuv, 0.0).rg;
 	float edge_raw = road.r * 8.0 - 3.0;
 	float on_road = step(0.01, road.g);
-	float road_k = (1.0 - smoothstep(-0.2, 0.7, edge_raw)) * on_road;
-	float inside_k = smoothstep(0.62, 0.88, msk.r);
-	float ring_k = smoothstep(0.12, 0.4, msk.r) * (1.0 - inside_k);
-	float meadow = clamp(ctl_read.b + (gn_of(gxz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
-	float patches = mix(0.72, 1.0, smoothstep(0.25, 0.6, gn_of(gxz * 0.33 + 17.0)));
-	float density = sward_density(meadow, ctl_read.a, sw.b, 1.0, patches, smoothstep(0.35, 0.8, sw.r), paved, ring_k,
+	float road_k = sward_road_k(edge_raw, road.g);
+	vec2 house = sward_house(msk.r);
+	float inside_k = house.x;
+	float ring_k = house.y;
+	float meadow = sward_meadow(sward_noise, gxz, ctl_read.b);
+	float patches = sward_patches(sward_noise, gxz);
+	float density = sward_density(meadow, ctl_read.a, sw.b, 1.0, patches, sward_yard_k(sw.r), paved, ring_k,
 			inside_k, msk.g);
 	// any ground with a fair share of turf takes the meadow's tone whole: no pale holes, no paler far meadow
 	float under = smoothstep(0.05, 0.55, sward_cover(density, 1.0));
 	if (on_road > 0.0) {
 		// a road's rim takes it too, ragged; its middle stays pale. Further out the verge thins the turf.
 		float edge_m = edge_raw + (gn_of(gxz / edge_bite_m + 23.0) - 0.5) * edge_bite_depth_m;
-		float thinned = sward_density(meadow, ctl_read.a, sw.b, smoothstep(0.5, 2.2, edge_raw), patches,
-				smoothstep(0.35, 0.8, sw.r * (1.0 - road_k)), paved, ring_k, inside_k, msk.g);
+		float thinned = sward_density(meadow, ctl_read.a, sw.b, sward_verge(edge_raw, road.g), patches,
+				sward_yard_k(sw.r * (1.0 - road_k)), paved, ring_k, inside_k, msk.g);
 		float verge = smoothstep(0.05, 0.55, sward_cover(thinned, 1.0));
 		under = mix(under * smoothstep(0.0, 1.0, edge_m), verge, smoothstep(1.2, 2.2, edge_m));
 	}

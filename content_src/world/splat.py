@@ -197,7 +197,8 @@ def to_pixels_raw(c):
     return np.floor(np.clip(p, 0, 1) * 255.0 + 0.5).astype(np.uint8)
 
 
-# VIS-36. By day the turf and the tint under it read ground_road.png. It holds what the game really reads from
+# VIS-36. ground_road.png is the turf's road map, not a distance map: in the areas below its edge distance carries
+# DAY_EDGE_SHIFT_M (+0.55 m) on top of the true one. By day the turf and the tint under it read it. It holds what the game really reads from
 # ground_ctl.png (Godot's import rewrites colours under a low alpha, which is most of every road), so the approved
 # layout stays, and the true road only in these areas: x from, x to, z from, z to (m), blended over DAY_BLEND_M.
 # The one switch for the day's roads (turf, ground tint and whatever else reads ground_road.png): False keeps the approved

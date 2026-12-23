@@ -146,7 +146,34 @@ func test_blood_knows_where_the_turf_stands() -> void:
 	assert_false(GrassField.turf_at(2.0, 320.0, splat, day, mask), "the forest road")
 
 
-func _body(code: String, head: String) -> String:
-	var from: int = code.find(head)
-	assert_true(from >= 0, head)
-	return code.substr(from + head.length(), code.find("\n}", from) - from - head.length())
+## The inputs of the density are written once too. Where the card (vertex) and the tint (fragment) differ on purpose,
+## both sides are held here: the tint's middle takes the yard without the road, and looks for paving only near the square.
+func test_the_inputs_are_written_once_and_the_differences_are_held() -> void:
+	var cards: String = FileAccess.get_file_as_string(CARDS)
+	var ground: String = FileAccess.get_file_as_string(GROUND)
+	for code: String in [cards, ground]:
+		for rule: String in ["smoothstep(-0.2, 0.7,", "smoothstep(0.5, 2.2,", "smoothstep(0.35, 0.8,", "smoothstep(0.62, 0.88,",
+				"smoothstep(0.12, 0.4,", "* 0.045", "mix(0.72, 1.0,"]:
+			assert_false(code.contains(rule), "written again: %s" % rule)
+		for head: String in ["sward_meadow(", "sward_patches(", "sward_road_k(", "sward_verge(", "sward_yard_k(", "sward_house(",
+				"sward_paved("]:
+			assert_true(code.contains(head), "uses %s" % head)
+	assert_true(cards.contains("float yard_k = sward_yard_k(sw.r * (1.0 - road_k));"), "cards: no yard on a road")
+	assert_true(ground.contains("patches, sward_yard_k(sw.r), paved, ring_k,"), "tint: the rim's own yard")
+	assert_true(ground.contains("sward_yard_k(sw.r * (1.0 - road_k)), paved,"), "tint: as the cards, further out")
+	assert_true(cards.contains("float cobble = sward_paved(splat_map, wuv, sw.a, vec2(2.4) / world_size);"), "cards: 2.4 m")
+	assert_true(ground.contains("paved = sward_paved(splat, wuv, paved, vec2(2.4 * uv_per_m));"), "tint: 2.4 m")
+
+
+## A splash after build() reads no texture: the copies it needs are taken in build(), the road's as two bytes a texel.
+func test_a_splash_after_build_reads_no_texture() -> void:
+	var field: GrassField = GrassField.new()
+	field.build()
+	assert_true(field._splat_image != null and field._road_image != null, "copies taken in build()")
+	assert_eq(field._road_image.get_format(), Image.FORMAT_RG8, "two bytes a texel")
+	var code: String = FileAccess.get_file_as_string("res://src/render/grass_field.gd")
+	var from: int = code.find("func on_turf(")
+	var body: String = code.substr(from, code.find("## Whether the turf cards", from) - from)
+	assert_false(body.contains("load(") or body.contains("get_image("), "on_turf reads no texture")
+	field._exit_tree()     # never in the tree: put the terrain material back
+	field.free()

@@ -147,22 +147,23 @@ func build() -> void:
 		meshes.append(variants)
 		cells.append({})
 	_tint_ground()
+	# the copies turf_at reads, taken now: the first splash of a fight must not read two textures back
+	_splat_image = splat.get_image()
+	_road_image = (load(ROAD_PATH) as Texture2D).get_image()
+	_road_image.convert(Image.FORMAT_RG8)     # only the road's distance and width are read
 	_current = self
 	built = true
 
 
 ## The field in the running world, for what must know where the turf is (BloodFx); null without one.
 static func current() -> GrassField:
-	return _current
+	return _current if is_instance_valid(_current) else null
 
 
 ## VIS-36: blood lying here lies in turf: ground level, outside floors, paving, rock and roads.
 func on_turf(at: Vector3) -> bool:
-	if _field == null or mask_image == null or absf(at.y - _field.height_at(at.x, at.z)) > TURF_REACH_M:
+	if _splat_image == null or absf(at.y - _field.height_at(at.x, at.z)) > TURF_REACH_M:
 		return false
-	if _splat_image == null:
-		_splat_image = (load(SPLAT_PATH) as Texture2D).get_image()
-		_road_image = (load(ROAD_PATH) as Texture2D).get_image()
 	return turf_at(at.x, at.z, _splat_image, _road_image, mask_image)
 
 
