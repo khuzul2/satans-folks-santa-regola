@@ -266,8 +266,8 @@ func _day_window(root: Node) -> void:
 	probe.ambient_color = Color.BLACK
 	_node(holder, root, probe, "Probe")
 	var patch: SpotLight3D = SpotLight3D.new()
-	patch.position = Vector3(3.72, UY + 2.05, -3.0)
-	patch.look_at_from_position(patch.position, Vector3(1.7, UY, -3.5), Vector3.UP)
+	patch.position = Vector3(3.72, UY + 1.5, -3.0)
+	patch.look_at_from_position(patch.position, Vector3(1.9, UY, -3.3), Vector3.UP)
 	patch.shadow_enabled = false
 	patch.spot_attenuation = 0.6
 	patch.light_specular = 0.2

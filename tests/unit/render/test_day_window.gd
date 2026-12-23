@@ -42,6 +42,17 @@ func test_noon_lights_the_room_and_night_takes_it_all_away() -> void:
 	_done(place)
 
 
+func test_the_patch_does_not_reach_a_head_downstairs() -> void:
+	var place: Node3D = _made()
+	var window: DayWindow = place.get_node("DayWindow") as DayWindow
+	var patch: SpotLight3D = window.get_node("Patch") as SpotLight3D
+	var aim: Vector3 = -patch.global_transform.basis.z
+	var steepest: float = maxf(acos(-aim.y) - deg_to_rad(patch.spot_angle), 0.0)    # the cone's ray closest to straight down
+	var lowest: float = patch.global_position.y - patch.spot_range * cos(steepest) - place.global_position.y
+	assert_true(lowest > 1.5, "no shadow, so the floor does not stop it: the cone ends at %.2f m" % lowest)
+	_done(place)
+
+
 func test_no_step_over_the_day() -> void:
 	var place: Node3D = _made()
 	var window: DayWindow = place.get_node("DayWindow") as DayWindow
