@@ -164,7 +164,6 @@ func test_fireplace_and_ceiling_fills() -> void:
 	fire.set_meta(&"inn_dressed", true)     # built here, now, not on the next frame
 	root.add_child(place)
 	var shell: MeshInstance3D = fire.get_parent().get_node("Shell") as MeshInstance3D
-	var before: int = _triangles(shell.mesh)
 	dressing._build_fire(fire)
 	var stone: MeshInstance3D = shell.get_parent().get_node_or_null("Fireplace") as MeshInstance3D
 	var top: MeshInstance3D = shell.get_parent().get_node_or_null("Ceiling") as MeshInstance3D
@@ -177,7 +176,11 @@ func test_fireplace_and_ceiling_fills() -> void:
 	assert_not_null(fire_fill, "fireplace fill")
 	assert_not_null(top_fill, "ceiling fill")
 	if stone != null and top != null and fire_fill != null and top_fill != null:
-		assert_eq(_triangles(shell.mesh) + _triangles(stone.mesh) + _triangles(top.mesh), before, "every triangle once")
+		for part: MeshInstance3D in [shell, stone, top]:
+			assert_eq(_loose_vertices(part.mesh), 0, "%s keeps only the vertices it draws" % part.name)
+		assert_true(stone.get_aabb().size.x < 1.6 and stone.get_aabb().size.z < 3.4, "a tight box round the fireplace: %s" % stone.get_aabb())
+		assert_eq(stone.layers, RoomFlames.FIREPLACE_LAYER)
+		assert_eq(top.layers, RoomFlames.CEILING_LAYER)
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -192,6 +195,11 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_almost(fire_fill.light_energy, authored * _tuning().fireplace_night, 0.001, "its share of the authored energy")
 		assert_almost(fire_fill.omni_attenuation, hearth.omni_attenuation, 0.001)
 		assert_false(top_fill.visible, "the ceiling is black")
+		var reach: float = hearth.omni_range
+		for range_m: float in [reach * 0.6, reach]:      # rain shortens the lamp, and lets it out again
+			hearth.omni_range = range_m
+			flames.update(23.0)
+			assert_almost(fire_fill.omni_range, range_m, 0.001, "the fill follows the lamp's range")
 		for fill: OmniLight3D in [fire_fill, top_fill]:
 			assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to AmbushLight or the registry")
 			assert_false(fill.shadow_enabled, "no shadow map")
@@ -207,13 +215,14 @@ func test_fireplace_and_ceiling_fills() -> void:
 	dressing.free()
 
 
-static func _triangles(mesh: Mesh) -> int:
-	var n: int = 0
-	for s: int in range(mesh.get_surface_count()):
-		var arrays: Array = mesh.surface_get_arrays(s)
-		var corners: PackedInt32Array = PackedInt32Array()
-		if arrays[Mesh.ARRAY_INDEX] != null:
-			corners = arrays[Mesh.ARRAY_INDEX]
+static func _loose_vertices(mesh: Mesh) -> int:
+	var loose: int = 0
+	for surface: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		n += (points.size() if corners.is_empty() else corners.size()) / 3
-	return n
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var used: Dictionary[int, bool] = {}
+		for i: int in indices:
+			used[i] = true
+		loose += points.size() - used.size()
+	return loose

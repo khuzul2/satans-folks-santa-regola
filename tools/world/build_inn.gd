@@ -244,6 +244,13 @@ func _node(parent: Node, root: Node, node: Node, node_name: String) -> Node:
 	return node
 
 
+func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> void:
+	var part: MeshInstance3D = MeshInstance3D.new()
+	part.mesh = mesh
+	part.layers = layer
+	_node(root, root, part, String(part_name))
+
+
 func _emissive(color: Color, energy: float, double_sided: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = color.darkened(0.55)
@@ -373,7 +380,11 @@ func _build_inn() -> bool:
 	_furniture_upper()
 	_lantern_pole()
 	var shell_mesh: ArrayMesh = _commit_surfaces()
-	var shell: Resource = _save(shell_mesh, "poi_inn_shell.res")
+	# the fireplace and the ceiling over the taproom are meshes of their own: RoomFlames lights them apart at night
+	var parts: Array[ArrayMesh] = InnDressing.split_shell(shell_mesh, _commit_special(&"HearthFire").get_aabb())
+	var shell: Resource = _save(parts[0], "poi_inn_shell.res")
+	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
+	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
@@ -385,6 +396,8 @@ func _build_inn() -> bool:
 	var shell_node: MeshInstance3D = MeshInstance3D.new()
 	shell_node.mesh = shell as Mesh
 	_node(root, root, shell_node, "Shell")
+	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
+	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -602,7 +615,7 @@ func _hearth() -> void:
 	_box(Vector3(3.30, FY + 0.10, z0), Vector3(0.80, 0.20, 2.60), stone)
 	_box(Vector3(3.30, FY + 0.70, z0 + 1.1), Vector3(0.80, 1.00, 0.40), stone)
 	_box(Vector3(3.30, FY + 0.70, z0 - 1.1), Vector3(0.80, 1.00, 0.40), stone)
-	_box(Vector3(3.30, FY + 1.37, z0), Vector3(0.80, 0.34, 2.60), stone)
+	_box(Vector3(3.30, FY + 1.375, z0), Vector3(0.80, 0.35, 2.60), stone)
 	_box(Vector3(3.35, FY + 1.62, z0), Vector3(0.95, 0.14, 2.90), timber)
 	_box(Vector3(3.41, FY + 2.24, z0), Vector3(0.56, 1.24, 1.90), stone)
 	_box(Vector3(3.64, FY + 0.72, z0), Vector3(0.05, 1.0, 1.8), black, 0.0, false)
@@ -743,7 +756,11 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
-	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
+	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
+	# the upper floor is 4 cm thick and the engine's own bias 10: the hearth's light came through it as amber slivers
+	hearth.set_meta(LampRegistry.META_CUBE, true)
+	hearth.shadow_bias = 0.05
+	hearth.shadow_normal_bias = 0.6
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)
