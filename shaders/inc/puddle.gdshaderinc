@@ -76,6 +76,11 @@ float mud_yard(vec2 xz) {
 	return d < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, d + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;
 }
 
+// The fringe of churned mud where the yard's cobbles give way to grass, 0..1 from mud_yard().
+float mud_fringe(float yard) {
+	return smoothstep(0.0, 0.15, yard) * (1.0 - smoothstep(0.6, 0.9, yard));
+}
+
 // The cart tracks across the square: x the wheel grooves, y the ridges of mud pushed up beside them.
 vec2 mud_cart(vec2 xz) {
 	vec2 p = xz + (nz_value(xz * 0.17) - 0.5) * vec2(1.8, -1.8);   // no cart drives a ruled line
@@ -91,7 +96,7 @@ float mud_cart_depth(vec2 xz, float groove, float plaza) {
 // The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
 // `fine` is nz_value(xz * 8.0), or 0.5 where it is too far to matter: the ground shares the one sample with its grit.
 float mud_hollow(vec2 xz, float clod, float fine) {
-	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.045 + (fine - 0.5) * 0.045;
+	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.09 + (fine - 0.5) * 0.045;
 }
 
 float mud_level(float wetness) {
@@ -121,7 +126,7 @@ float water_at(vec2 xz, float wetness, float rain) {
 	vec3 road = mud_road(xz, textureLod(ground_ctl, (xz - splat_origin) / splat_size, 0.0));
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
-	float plaza = mud_plaza(cobble, xz) * (1.0 - yard);
+	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_fringe(yard));
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
 	float level = mud_level(wetness);
