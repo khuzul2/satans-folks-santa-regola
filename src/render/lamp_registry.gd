@@ -1,6 +1,6 @@
 class_name LampRegistry
 extends Node
-## At most `lamp_max_shadows` (6, art-direction.md 9) lamps cast shadows: those nearest the camera.
+## At most `lamp_max_shadows` (4, art-direction.md 9) lamps cast shadows: the burning ones nearest the camera.
 ## Lamps are Light3D nodes in group `lamp`; they register themselves by being in the group (a rescan
 ## every lamp_rescan_s) or through register(). The registry owns Light3D.shadow_enabled of every lamp.
 ##
@@ -100,7 +100,8 @@ func wanted_lamps() -> Array[Light3D]:
 	var from: Vector3 = cam.global_position if cam != null else Vector3.ZERO
 	var scored: Array[Dictionary] = []
 	for lamp: Light3D in _lamps:
-		if not is_instance_valid(lamp) or not lamp.is_inside_tree():
+		if not is_instance_valid(lamp) or not lamp.is_inside_tree() or not lamp.is_visible_in_tree() \
+				or lamp.light_energy < tuning.lamp_shadow_min_energy:
 			continue
 		var d: float = lamp.global_position.distance_to(from)
 		if _holders.has(lamp):
