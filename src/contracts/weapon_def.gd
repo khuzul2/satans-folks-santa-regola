@@ -22,4 +22,6 @@ extends Resource
 @export var throw_count: int = 0                     # throwing weapons: stack thrown per use, 0 = not thrown
 @export var parry_bonus_s: float = 0.0               # seconds added to the parry window
 @export var idle_pose: PackedFloat32Array = PackedFloat32Array()   # P3-K: the carried pose of the weapon in the right hand, camera space: [x, y, z, pitch, yaw, roll] (metres, degrees; the layout of RangedTuning.bow_carried). Empty = the first point of the first light move
+@export var hit_wrist: Vector3 = Vector3.ZERO        # P3-V: where the arm's reach is measured for the HIT path (grip frame, metres): the wrist behind the grip that the game's reach was balanced on. Zero: the drawn hand's own
+@export var hit_idle: PackedFloat32Array = PackedFloat32Array()   # P3-V: where the hit path rests between swings (the layout of idle_pose); empty: idle_pose
 @export var grip: PackedFloat32Array = PackedFloat32Array()      # P3-U: how the hands take the handle, see GripSpec: [pose, slide, roll_deg, shift_x, shift_z, axis] for the main hand, then the same six for the other hand of a two-handed weapon. Empty = the open hand

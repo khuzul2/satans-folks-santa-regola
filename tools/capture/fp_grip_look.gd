@@ -1,6 +1,6 @@
 extends CaptureRunner
 ## P3-T/U: the hand on each weapon: a first-person crop around the hand (the player's own camera, viewmodel projection on), and the same hand from two side cameras.
-## `python tools/gd.py capture fp_grip_look --out <dir> [--slots=0,1,2,3,4,5,6,7] [--hour=12] [--squash=0.9] [--hand=r|l] [--rolls=roll[:slide[:shift_x[:shift_z]]],...]`
+## `python tools/gd.py capture fp_grip_look --out <dir> [--slots=0,1,2,3,4,5,6,7] [--hour=12] [--squash=0.9] [--hand=r|l] [--offhand=shield] [--rolls=roll[:slide[:shift_x[:shift_z]]],...]`
 ## (--rolls sets the main grip's roll, slide and shifts live and shoots each: the way the per-weapon rolls of build_combat_content.gd GRIPS are found.)
 
 const DT: float = 1.0 / 60.0
@@ -52,6 +52,8 @@ func _build_scene() -> void:
 		_player.combat.rig.arms.mesh.set_surface_override_material(0, m0)
 		_player.combat.rig.arms.mesh.set_surface_override_material(1, m1)
 	_step(50)
+	if arg("offhand", "") == "shield":       # P3-V: the buckler on the left arm (with a one-handed weapon)
+		_player.off_hand.select(OffHand.Kind.SHIELD)
 	_vm_on = _player.combat.rig.viewmodel_params
 	if arg("noskin", "") != "":
 		_player.combat.rig.arms.mesh.visible = false

@@ -6,12 +6,44 @@ extends RefCounted
 ## with the hand at rest) and where the pad of each fingertip is. FpArms turns the frame into the hand bone's `socket`.
 
 const PATH: String = "res://assets/forged/fp_arms/fp_arms_poses.json"
+## P3-V: the carried pose of the whole arm, authored per weapon in front of the game's camera (tools/forge/fp_arms_carried.py). Its hand pose is in this
+## table under carried_name(weapon id), right hand, with the socket of the weapon's own frame.
+const CARRIED_PATH: String = "res://assets/forged/fp_arms/fp_arms_carried.json"
 const CHAINS: Array[String] = ["index", "middle", "ring", "pinky", "thumb"]
 const JOINTS: int = 15           # five chains of three joints
 
 static var _cache: Dictionary[String, PoseData] = {}       # "pose|side"
 static var _names: Array[StringName] = []
 static var _loaded: bool = false
+static var _carried: Dictionary[StringName, CarriedData] = {}       # weapon id
+static var _bow: Array[BowState] = []                              # by draw share, lowest first
+
+
+## P3-V: one authored state of the raised bow (fp_arms_carried.json "states"): the bow arm, and the string hand where the string is at `draw`.
+class BowState:
+	extends RefCounted
+	var draw: float = 0.0
+	var nock: Vector3 = Vector3.ZERO                     # the point of the string between the fingers, in the bow's frame (metres)
+	var bow: CarriedData = null                          # the bow hand
+	var string: CarriedData = null                       # the string hand
+	var shoulder_offset: Vector3 = Vector3.ZERO          # camera space: the string arm's shoulder is moved by this
+
+
+static func bow_states() -> Array[BowState]:
+	_load()
+	return _bow
+
+
+## What the game needs of a weapon's carried arm besides its hand pose.
+class CarriedData:
+	extends RefCounted
+	var weapon_id: StringName = &""
+	var hand: StringName = &"r"                                   # the hand this entry is for
+	var pose: StringName = &""                                    # its hand pose (get_pose with `hand`)
+	var second: CarriedData = null                                # the other hand of a two-handed weapon
+	var idle_pose: PackedFloat32Array = PackedFloat32Array()     # WeaponDef.idle_pose: [x, y, z, pitch, yaw, roll] of the weapon's grip frame, camera space
+	var pole_camera: Vector3 = Vector3.ZERO                      # where the elbow points (camera space), in place of CombatFeel.pole_right
+	var screen: Dictionary[String, Vector2] = {}                 # where each joint appears in the authored picture, 0..1 from the top left
 
 
 class PoseData:
@@ -22,6 +54,22 @@ class PoseData:
 	var frame: Transform3D = Transform3D.IDENTITY
 	var pads: Dictionary[String, Vector3] = {}
 	var radius: float = 0.0                    # model metres (the cylinder the pose was fitted to); 0 for a pose without a handle
+
+
+static func carried_name(weapon_id: StringName) -> StringName:
+	return StringName("carried_%s" % weapon_id)
+
+
+static func second_name(weapon_id: StringName) -> StringName:
+	return StringName("carried2_%s" % weapon_id)
+
+
+## The carried arm of a weapon; null when none is authored.
+static func carried(weapon_id: StringName) -> CarriedData:
+	_load()
+	if not _carried.has(weapon_id):
+		return null
+	return _carried[weapon_id]
 
 
 static func names() -> Array[StringName]:
@@ -59,6 +107,98 @@ static func _load() -> void:
 		for side: String in per_side.keys():
 			var j: Dictionary = per_side[side]
 			_cache["%s|%s" % [pname, side]] = _parse(StringName(pname), StringName(side), j)
+	_load_carried()
+
+
+static func _load_carried() -> void:
+	var res: JSON = load(CARRIED_PATH) as JSON
+	if res == null:
+		push_error("FpPoseTable: %s is missing" % CARRIED_PATH)
+		return
+	var root: Dictionary = res.data
+	var weapons: Dictionary = root["weapons"]
+	for id: String in weapons.keys():
+		var j: Dictionary = weapons[id]
+		var problem: String = carried_problem(j)
+		if problem != "":
+			push_error("FpPoseTable: %s in %s %s; that weapon has no authored arm" % [id, CARRIED_PATH, problem])
+			continue
+		var c: CarriedData = _parse_hand(StringName(id), carried_name(StringName(id)), j)
+		var idle: Array = j["idle_pose"]
+		for v: Variant in idle:
+			c.idle_pose.append(_num(v))
+		if j.has("second"):
+			var other: Dictionary = j["second"]
+			c.second = _parse_hand(StringName(id), second_name(StringName(id)), other)
+			c.second.idle_pose = c.idle_pose
+		_carried[StringName(id)] = c
+		if j.has("states"):
+			var states: Dictionary = j["states"]
+			for sname: String in states.keys():
+				var state: Dictionary = states[sname]
+				_bow.append(_parse_state(StringName(id), sname, state))
+	_bow.sort_custom(func(a: BowState, b: BowState) -> bool: return a.draw < b.draw)
+
+
+## What a weapon's entry of fp_arms_carried.json lacks ("" when it has all the game reads): the entry itself, its second hand and its bow states.
+static func carried_problem(entry: Dictionary) -> String:
+	var parts: Dictionary[String, Dictionary] = {"": entry}
+	if not entry.has("idle_pose"):
+		return "lacks \"idle_pose\""
+	if entry.has("second"):
+		parts["second."] = entry["second"]
+	var states: Dictionary = entry.get("states", {})
+	for sname: String in states.keys():
+		var state: Dictionary = states[sname]
+		for key: String in ["draw", "nock", "idle_pose", "second"]:
+			if not state.has(key):
+				return "lacks \"states.%s.%s\"" % [sname, key]
+		parts["states.%s." % sname] = state
+		var string_hand: Dictionary = state["second"]
+		parts["states.%s.second." % sname] = string_hand
+		if not string_hand.has("shoulder_offset"):
+			return "lacks \"states.%s.second.shoulder_offset\"" % sname
+	for at: String in parts.keys():
+		var hand: Dictionary = parts[at]
+		for key: String in ["pole_camera", "screen", "bones"]:
+			if not hand.has(key):
+				return "lacks \"%s%s\"" % [at, key]
+		var side: String = hand.get("hand", "r")
+		var bones: Dictionary = hand["bones"]
+		for chain: String in CHAINS:
+			for k: int in range(1, 4):
+				if not bones.has("%s_0%d_%s" % [chain, k, side]):
+					return "lacks \"%sbones.%s_0%d_%s\"" % [at, chain, k, side]
+	return ""
+
+
+static func _parse_state(id: StringName, sname: String, j: Dictionary) -> BowState:
+	var st: BowState = BowState.new()
+	st.draw = _num(j["draw"])
+	st.nock = _vec(j["nock"])
+	st.bow = _parse_hand(id, StringName("bow_%s" % sname), j)
+	var idle: Array = j["idle_pose"]
+	for v: Variant in idle:
+		st.bow.idle_pose.append(_num(v))
+	var other: Dictionary = j["second"]
+	st.string = _parse_hand(id, StringName("bow2_%s" % sname), other)
+	st.shoulder_offset = _vec(other["shoulder_offset"])
+	return st
+
+
+static func _parse_hand(id: StringName, pname: StringName, j: Dictionary) -> CarriedData:
+	var side: String = j.get("hand", "r")
+	_cache["%s|%s" % [pname, side]] = _parse(pname, StringName(side), j)
+	var c: CarriedData = CarriedData.new()
+	c.weapon_id = id
+	c.pose = pname
+	c.hand = StringName(side)
+	c.pole_camera = _vec(j["pole_camera"])
+	var screen: Dictionary = j["screen"]
+	for joint: String in screen.keys():
+		var at: Array = screen[joint]
+		c.screen[joint] = Vector2(_num(at[0]), _num(at[1]))
+	return c
 
 
 static func _num(v: Variant) -> float:

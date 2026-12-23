@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,12 @@ TEX = ROOT / "assets" / "forged" / "textures"
 SHADER = "res://shaders/master_world.gdshader"
 HATCH = "res://assets/forged/textures/tex_hatch/hatch.png"
 SKIP = {"hand_lantern"}
+KIT = "res://assets/forged/materials/held/%s.tres"
+# P3-X: models whose slots do not take the shared material (tools/forge/build_held_materials.py writes these; it reads this table too)
+PER_ITEM = {
+    "club": {"held_timber": "mat_held_club"},                      # mat_held_wood is also on the knife, the arrow, the torch, the bell and the watchman's staff
+    "buckler": {"held_timber": "mat_held_boards", "held_leather": "mat_held_leather", "held_iron": "mat_held_forged"},
+}
 
 # slot -> (material file, painted set, target albedo sRGB, shader parameters)
 MATS = {
@@ -78,6 +85,15 @@ def tres(name: str, set_name: str, tint: np.ndarray, params: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def repoint(text: str, mapping: dict[str, str]) -> str:
+    """A slot that is already remapped takes the path of `mapping` (remap_text only adds slots)."""
+    for slot, path in mapping.items():
+        block = re.search(r'"%s": \{[^}]*\}' % slot, text)
+        if block:
+            text = text.replace(block.group(0), re.sub(r"res://[^\"]+", path, block.group(0)), 1)
+    return text
+
+
 def load_remap():
     spec = importlib.util.spec_from_file_location("skin_materials", ROOT / "tools" / "import" / "skin_materials.py")
     mod = importlib.util.module_from_spec(spec)
@@ -98,11 +114,12 @@ def main() -> int:
         item = json.loads(jpath.read_text(encoding="utf-8"))
         if jpath.stem in SKIP:
             continue
-        mapping = {s: "res://assets/forged/materials/held/%s.tres" % MATS[s][0] for s in item.get("materials", []) if s in MATS}
+        own = {**{s: m[0] for s, m in MATS.items()}, **PER_ITEM.get(jpath.stem, {})}
+        mapping = {s: KIT % own[s] for s in item.get("materials", []) if s in own}
         if not mapping:
             continue
         imp = HELD / (jpath.stem + ".glb.import")
-        out[imp] = remap_text(imp.read_text(encoding="utf-8"), mapping)
+        out[imp] = remap_text(repoint(imp.read_text(encoding="utf-8"), mapping), mapping)
     out[OUT / "report.json"] = json.dumps(report, indent=2, sort_keys=True) + "\n"
     changed = 0
     for path, text in sorted(out.items()):
