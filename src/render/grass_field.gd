@@ -428,13 +428,13 @@ static func sward_edge_density(p: Vector2, margin: float, noise: Image, t: Grass
 		return 1.0
 	var r: Vector2 = Vector2(p.x * 0.825 - p.y * 0.565, p.x * 0.565 + p.y * 0.825)
 	var small: float = _noise_at(noise, (r / t.sward_edge_small_m + Vector2(23.0, 23.0)) * 0.125).r
-	var d: float = clampf(margin / t.sward_edge_band + 0.3 + (small - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
+	var d: float = clampf(margin / t.sward_edge_band + 0.45 + (small - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
 	return d * smoothstep(0.0, 0.4, d)
 
 
 ## CPU mirror: how much of its tufts a sward card keeps at `rr` (distance from its centre in card sides).
 static func sward_card_rim(rr: float) -> float:
-	return 1.6 * (1.0 - smoothstep(0.28, 0.48, rr))
+	return 1.6 * (1.0 - smoothstep(0.18, 0.48, rr))
 
 
 ## Share of the ground the sward covers, from its density and the distance fade (mirrors the shader).
