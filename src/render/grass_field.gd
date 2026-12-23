@@ -12,9 +12,9 @@ const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
 ## MOOD-6: the inn yard of shaders/inc/puddle.gdshaderinc (inn_yard: x, z, outer radius) and the share of bare path from
-## which its ground is churned mud: no turf there.
+## which its ground is churned mud: no turf there. (The splat holds 0.55 everywhere off the path in the yard.)
 const INN_YARD: Vector3 = Vector3(12.2, 96.8, 7.0)
-const INN_BARE: float = 0.5
+const INN_BARE: float = 0.62
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"

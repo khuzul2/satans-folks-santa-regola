@@ -97,8 +97,8 @@ float mud_inn(vec2 xz, float yard, float stones) {
 		return 0.0;
 	}
 	vec4 w = textureLod(splat_map, (xz - splat_origin) / splat_size, 0.0);
-	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001) + (nz_value(xz * 1.3 + 7.0) - 0.5) * 0.12;
-	return smoothstep(0.0, 0.15, yard) * smoothstep(0.5, 0.62, bare) * (1.0 - stones);
+	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001) + (nz_value(xz * 1.3 + 7.0) - 0.5) * 0.08;
+	return smoothstep(0.0, 0.15, yard) * smoothstep(0.58, 0.68, bare) * (1.0 - stones);
 }
 
 // The cart tracks across the square: x the wheel grooves, y the ridges of mud pushed up beside them.
