@@ -142,3 +142,42 @@ VIS-33,"The wolf's prints read well in the woods but not on the wet road by lant
 VIS-34,"Follow-up of VIS-26: at one good hit the axe has three broad flat bands of one red: some dark centre, a few drops, a run toward the edge; at night without a lantern the blood 20 to 25% darker; check a pitchfork and a swing in motion. The coverage test copies the shader formula: change both",todo,,,VIS-26,2026-12-23
 VIS-36,"The dark turf under the grass read as round coasters on pale ground: ragged world-space outline, thinning edge with shorter tufts, single tufts outside, patches worn down evenly with distance instead of single cards",done,studio-dev-render,visual/grass-edges,VIS-27,2026-12-23
 VIS-37,"Settings are saved when the window is closed too, not only when the settings page is left",done,studio-dev-systems,visual/film-close,VIS-28,2026-12-23
+P3-A,"Second PM2 playtest: First-person hands, first redo",done,,task/P3-A-hands,P2-K,2026-12-23
+P3-B,"Second PM2 playtest: Red Eyes staging, Revived crawl out of the earth",done,,task/P3-B-ambush-staging,P2-K,2026-12-23
+P3-C,"Second PM2 playtest: Wound plate, easier to read",done,,task/P3-C-wound-ui,P2-K,2026-12-23
+P3-D,Second PM2 playtest: Each melee weapon feels different,done,,task/P3-D-weapon-feel,P2-K,2026-12-23
+P3-E,"Second PM2 playtest: Enemy variety: bodies, clothes, poses",done,,task/P3-E-enemy-variety,P2-K,2026-12-23
+P3-F,"Second PM2 playtest: Four more ambush types: straw, penitents, mob, sisters",done,,task/P3-F-ambush-types-2,P2-K,2026-12-23
+P3-G,Second PM2 playtest: Viewmodel projection and depth,done,,task/P3-G-viewmodel,P2-K,2026-12-23
+P3-H,Second PM2 playtest: Look of the ambush mist,done,,task/P3-H-mist-look,P2-K,2026-12-23
+P3-I,Second PM2 playtest: Held weapon models,done,,task/P3-I-held-weapons,P2-K,2026-12-23
+P3-J,Second PM2 playtest: Ambush rebalance,done,,task/P3-J-rebalance,P2-K,2026-12-23
+P3-K,"Second PM2 playtest: Hands, second redo",done,,task/P3-K-hands,P2-K,2026-12-23
+P3-L,Second PM2 playtest: Thick mist before an ambush,done,,task/P3-L-thick-mist,P2-K,2026-12-23
+P3-M,Second PM2 playtest: Enemy silhouettes,done,,task/P3-M-enemy-silhouettes,P2-K,2026-12-23
+P3-N,Second PM2 playtest: Combat polish,done,,task/P3-N-combat-polish,P2-K,2026-12-23
+P3-O,Second PM2 playtest: Gloved hands,done,,task/P3-O-gloved-hands,P2-K,2026-12-23
+P3-P,Second PM2 playtest: Visibility in the mist,done,,task/P3-P-mist-visibility,P2-K,2026-12-23
+P3-Q,"Second PM2 playtest: Polish after the review: standoff, camera, wounds per wave",done,,task/P3-Q-polish,P2-K,2026-12-23
+P3-R,Second PM2 playtest: Artist-made CC BY arms,done,,task/P3-R-artist-arms,P2-K,2026-12-23
+P3-S,Second PM2 playtest: Arms polish,done,,task/P3-S-arms-polish,P2-K,2026-12-23
+P3-T,Second PM2 playtest: Grips,done,,task/P3-T-grips,P2-K,2026-12-23
+P3-U,Second PM2 playtest: Authored overhand grips,done,,task/P3-U-authored-grips,P2-K,2026-12-23
+P3-V,"Second PM2 playtest: Whole carried arm poses and swings authored in Blender, wrist limits, hit path apart from the drawn path",done,,task/P3-V-wrists,P2-K,2026-12-23
+P3-W,"Second PM2 playtest: Bodies after a wave, standoff, tick cost, camera, readable enemy blows (W to W4)",done,,task/P3-W-bodies-standoff,P2-K,2026-12-23
+P3-X,"Second PM2 playtest: Materials and tones of held weapons, gloves, arm skin (X to X3)",done,,task/P3-X-held-materials,P2-K,2026-12-23
+P3-Y,"Second PM2 playtest: Knife hits at arm's length in every direction (Y, Y2)",done,,task/P3-Y-knife-reach,P2-K,2026-12-23
+P3-Z,"Second PM2 playtest: Bow, crossbow and throwing knife motion; playtest fixes; ambush over ambush crash (Z to Z4)",done,,task/P3-Z-ranged-wrists,P2-K,2026-12-23
+P3-31,"Graphics driver timeout (nvoglv64.dll+eb8c70, Vulkan fence error -4), six times on 22 and 23 December, seen on one PC: last recorded steps are a sky pass and a blit. Captures run with --accurate-breadcrumbs: read the next crash log. Twelve starts of the built game alone were clean. Not needed: the black and white look, CPU load, two games drawing at once",todo,,,P3-Z,2026-12-23
+P3-32,"Known risk: repeated simulated fights sometimes crash in Godot's sound mixing thread (Dummy driver, arena rebuilt per fight; seen in the cloud, 3 of 26 runs). Not in 1338 simulation logs on the PC; not known with real sound",todo,,,P3-Z,2026-12-23
+P3-33,AmbushWarmup._held is never emptied: about 130 MB stay after all eight ambush types,todo,,,P3-Z,2026-12-23
+P3-34,"One freeze of 213 ms when an ambush arrives, seen once, cause unknown; the usual one is 48 to 69 ms, target 50",todo,,,P3-Z,2026-12-23
+P3-35,Bow: the arrow can hit a very low lintel that the crosshair clears; start the shot on the sight line when it is clear,todo,,,P3-Z,2026-12-23
+P3-36,parry_spark.gd still draws square quads: thin slivers as in solid_impact.gd,todo,,,P3-Z,2026-12-23
+P3-37,"Blood never stains the gloves (player_combat.gd, player_ranged.gd)",todo,,,P3-Z,2026-12-23
+P3-38,"Weapon switch: small pops, and a key pressed during a blow is ignored",todo,,,P3-Z,2026-12-23
+P3-39,Shield and ward grips are not authored: the wrist is out of range without a weapon,todo,,,P3-Z,2026-12-23
+P3-40,Wound panel says Nothing to bind and No bandages left when dead,todo,,,P3-Z,2026-12-23
+P3-41,Enemy hands are flat sheets; demon legs cross in the windup; Demon_Death goes under the floor; the Revived's graves stay,todo,,,P3-Z,2026-12-23
+P3-42,strike_reach() and the duel bot do not know the knife's shifted hit; ranged blends are missing in test_ik_work,todo,,,P3-Z,2026-12-23
+P3-43,Stabbing with the crossbow at 0.6 m with a wall close behind the man: the drawn grip drops too low (damage is right),todo,,,P3-Z,2026-12-23
