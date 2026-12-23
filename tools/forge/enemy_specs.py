@@ -449,8 +449,8 @@ DRESS = {
     "en_brigand_c": {"texture": _POOR},
     "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7},
                          # VIS-23: no red cloth. An ash-pale cloak over dark clothes tells the leader from his men; `colours` stay as they are in the model
-                         "paint": {"cloth_sat": 0.0, "repaint": {"cloak": "#888888", "sleeve": "#787878", "hoodc": "#232323"}, 
-                                   "cloak_soil": {"key": "cloak", "hem_z": 0.60, "hem_up_m": 0.34, "shoulder_z": 1.40, "inside": 0.30,
+                         "paint": {"cloth_sat": 0.0, "repaint": {"cloak": "#888888", "sleeve": "#787878", "hoodc": "#232323"},
+                                   "cloak_soil": {"key": "cloak", "hem_z": 0.60, "hem_up_m": 0.34, "shoulder_z": 1.40, "top_z": 1.530, "inside": 0.30,
                                                   "stains": [[0.10, 1.13, 0.095, 0.56], [-0.14, 1.02, 0.080, 0.52], [-0.06, 1.27, 0.060, 0.46], [0.19, 0.95, 0.065, 0.52]]}}},
     # VIS-23: his hips show through the loincloth; there they have the colour of cloth, so that no cloth looks dyed red
     "en_demon": {"paint": {"under_loin": {"colour": "#121212", "from_z": 0.98, "belt_z": 1.275}}},      # heights on his own body, 1.3 times a man

@@ -390,11 +390,12 @@ def main() -> None:
     if soil:
         rise = float(soil["hem_up_m"]) * (0.35 + 1.3 * mid)
         clean = 1.0 - 0.72 * smoothstep(1.0, 0.35, (Z - float(soil["hem_z"])) / rise)
-        blot = fbm(np.random.default_rng(seed + 23), SIZE, 72, 3)             # its own numbers: nothing else on the body moves
+        ragged = fbm(np.random.default_rng(seed + 23), SIZE, 72, 3)             # its own numbers: nothing else on the body moves
         for sx, sz, sr, deep in soil["stains"]:            # x, z, radius (m), depth
-            far = np.hypot(X - sx, (Z - sz) * 0.65) / sr + 3.6 * (blot - 0.5)
+            far = np.hypot(X - sx, (Z - sz) * 0.65) / sr + 3.6 * (ragged - 0.5)
             clean *= 1.0 - deep * smoothstep(1.15, 0.35, far) * (Y > 0.0)
-        clean *= 1.0 - 0.68 * smoothstep(-0.16, 0.06, Z - float(soil["shoulder_z"]) + 0.55 * (blot - 0.5))
+        clean *= 1.0 - 0.68 * smoothstep(-0.16, 0.06, Z - float(soil["shoulder_z"]) + 0.55 * (ragged - 0.5))
+        clean *= 1.0 - 0.92 * smoothstep(-0.035, -0.015, Z - float(soil["top_z"]))      # the upper edge lies in the shade of the hood
         inside = inside_swatch(me, chans, col[soil["key"]], U, V)
         clean = clean * (1.0 - inside) + float(soil["inside"]) * inside
         cloth_rgb *= np.where(soil_m, clean, 1.0)[..., None]

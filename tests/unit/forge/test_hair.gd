@@ -346,20 +346,23 @@ func test_leader_and_straw_man_are_grey() -> void:
 	assert_true(tint.s < GREY_SATURATION, "the tint for a borrowed straw man is grey")
 
 
-## The omens before a night ambush keep to the same rule: a colour with a hue is a flame or a demon's eye.
+## The omens before a night ambush and the earth that breaks over a grave keep to the same rule: a colour with a hue is a flame or a demon's eye.
 func test_tells_keep_colour_for_fire() -> void:
 	var seen: int = 0
-	for file: String in DirAccess.get_files_at(TELL_DIR):
-		if not file.ends_with(".gd"):
-			continue
-		var all: Dictionary = (load(TELL_DIR + file) as GDScript).get_script_constant_map()
+	var paths: Array[String] = ["res://src/ai/grave_burst.gd"]
+	for name: String in DirAccess.get_files_at(TELL_DIR):
+		if name.ends_with(".gd"):
+			paths.append(TELL_DIR + name)
+	for path: String in paths:
+		var file: String = path.get_file()
+		var all: Dictionary = (load(path) as GDScript).get_script_constant_map()
 		for key: String in all:
 			if not all[key] is Color:
 				continue
 			seen += 1
 			var c: Color = all[key]
 			assert_true(FIRE_TELLS.has("%s/%s" % [file, key]) or c.s <= TELL_SATURATION, "%s/%s has a saturation of %.2f" % [file, key, c.s])
-	assert_true(seen >= 8, "%d colours found" % seen)
+	assert_true(seen >= 11, "%d colours found" % seen)
 	assert_true(TellCrows.STRAW.s < 0.01, "the straw posts have no hue")
 	assert_true(TellCrows.STRAW.v > TellCrows.CROW.v * 5.0, "the straw posts are light, the crows dark")
 

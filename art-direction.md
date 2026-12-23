@@ -44,7 +44,7 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 
 **What the player sees is black and white, except blood and fire** (2.3): the palette above is what surfaces are painted with, and the grade keeps only its red and amber.
 
-**On people and enemies only blood, fire, demon embers and Cede keep colour** (decided 2026-12-23). Fresh and dried blood, open wounds, lash marks and sores are red; glowing demon cracks and glowing eyes are fire. Clothes, cloaks, crests, dyed sleeves, straw, hair, wood and metal are painted grey, or so dull that the grade turns them grey (saturation under 15% where a red or yellow cloth used to be). Rank and material are told by light and dark instead: the brigands' leader wears an ash-pale cloak over dark clothes, straw is light stalks over dark gaps. The light of a flame may still warm any of them.
+**On people and enemies only blood, fire, demon embers and Cede keep colour** (decided 2026-12-23). Fresh and dried blood, open wounds, lash marks and sores are red; glowing demon cracks and glowing eyes are fire, and round the cracks a demon's charred skin glows dark red (for now: the owner has not decided on it yet). Clothes, cloaks, crests, dyed sleeves, straw, hair, wood and metal are painted grey, or so dull that the grade turns them grey (saturation under 15% where a red or yellow cloth used to be). Rank and material are told by light and dark instead: the brigands' leader wears an ash-pale cloak over dark clothes, straw is light stalks over dark gaps. The light of a flame may still warm any of them.
 
 ### 2.2 Light through the cycle ◆
 
