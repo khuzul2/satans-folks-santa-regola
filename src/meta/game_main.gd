@@ -140,6 +140,7 @@ func _build_player(back: bool = false) -> void:
 	Game.state.player.position = player.global_position
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
+	MicletDirector.make(world, player)                   # MOOD-14: the grey wolf of the night (game-design.md 8.7)
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the
