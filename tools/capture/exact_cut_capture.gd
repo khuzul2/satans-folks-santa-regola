@@ -325,6 +325,11 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 			_p.set_look(_yaw, _pitch)
 		var own_fov: float = _p.camera.fov
 		_step(1, cmd)
+		# a slice on its way is applied now: unrendered ticks run faster than the worker, rendered ones far slower
+		for actor: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+			var cutting: ExactBody = actor.get_node_or_null(ExactBody.NAME) as ExactBody
+			if cutting != null:
+				cutting.flush()
 		if _fov_to > 0.0:
 			_fov = move_toward(_fov if _fov > 0.0 else own_fov, _fov_to, 1.2)
 			_p.camera.fov = _fov
@@ -332,6 +337,15 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 		await get_tree().physics_frame
 		if shoot:
 			await RenderingServer.frame_post_draw
+			var debug: String = arg("hide", "")          # debugging: leave out the parted body's lower or upper half
+			if not debug.is_empty():
+				for actor: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+					var cut_body: ExactBody = actor.get_node_or_null(ExactBody.NAME) as ExactBody
+					if cut_body != null and cut_body.last_piece != null and cut_body.last_piece.has_meta(&"ragdoll"):
+						if debug == "lower":
+							(actor as CombatActor).model_root.visible = false
+						else:
+							cut_body.last_piece.visible = false
 			var image: Image = viewport.get_texture().get_image()
 			var copies: int = 2 if _slow and _tick % 4 == 0 else 1
 			for c: int in range(copies):

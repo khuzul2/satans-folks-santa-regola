@@ -3,7 +3,7 @@
 // Extra mesh contract: CUSTOM0 = rest position (RGB float; MeshSlicer.with_rest), because VERTEX arrives already skinned.
 // The wound uniforms are on a per-body copy of the material (ExactWounds), not instance uniforms (the budget is full).
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
+render_mode cull_disabled, depth_draw_opaque;   // back faces are drawn: the dark inside of cut cloth
 
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
@@ -64,6 +64,7 @@ uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear alb
 uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
+uniform vec3 inside_color : source_color = vec3(0.045, 0.012, 0.012);   // the inside of cloth and skin, seen through a cut
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -269,6 +270,17 @@ void fragment() {
 	v_hatch = vec4(0.0);
 	if (hatch_strength > 0.001 && fade > 0.01) {
 		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade * (1.0 - ew.cover);
+	}
+
+	// a back face is only ever seen into a cut garment: dark and dull, or the body reads as an empty shell
+	if (!FRONT_FACING) {
+		ALBEDO = inside_color;
+		ROUGHNESS = 1.0;
+		METALLIC = 0.0;
+		SPECULAR = 0.0;
+		v_specular = 0.0;
+		v_film = 0.0;
+		v_hatch = vec4(0.0);
 	}
 }
 
