@@ -90,7 +90,12 @@ class Mesh:
         rot = Matrix.Rotation(turn, 3, "Z")
         seed = Vector((rng.uniform(0, 50), rng.uniform(0, 50), rng.uniform(0, 50)))
         base = len(self.v)
-        bm.verts.ensure_lookup_table()
+        # Blender numbers the parts of a subdivided cube differently on every run: in a fixed order the same recipe gives the same file
+        for v in bm.verts:
+            v.co = [round(c, 5) for c in v.co]
+        bm.verts.sort(key=lambda v: (v.co.z + 2.0) * 10000.0 + (v.co.y + 2.0) * 100.0 + v.co.x)
+        bm.verts.index_update()
+        bm.faces.sort(key=lambda f: sum(c * k for c, k in zip(f.calc_center_median(), (1.0, 100.0, 10000.0))))
         for v in bm.verts:
             c = v.co.copy()
             at_edge = sum(1 for i in range(3) if abs(c[i]) > 0.99)
@@ -105,7 +110,9 @@ class Mesh:
             d = noise.noise_vector(p * 2.3 + seed) * wear + noise.noise_vector(p * 7.0 + seed) * wear * 0.45
             self.vert(rot @ (p + d) + Vector(centre))
         for f in bm.faces:
-            self.face([base + v.index for v in f.verts], slot)
+            ring = [base + v.index for v in f.verts]
+            first = ring.index(min(ring))
+            self.face(ring[first:] + ring[:first], slot)
         bm.free()
 
     def to_object(self, name: str, sharp_deg: float = 38.0) -> bpy.types.Object:
