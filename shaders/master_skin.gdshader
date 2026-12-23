@@ -83,12 +83,13 @@ uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;        // 1: a living pe
 uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.75, 0.59);
 uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.78, 0.56);
 uniform float day_leather_gain : hint_range(1.0, 8.0) = 6.0;   // belts and bags were near black, where the grade keeps no colour
+uniform float day_leather_top : hint_range(0.02, 0.4) = 0.055;  // the grey they are lifted towards and never pass: under the wool
 uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;   // of the face's warmth on the hands
 uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.89, 0.61);
 uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
 uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
 uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
-uniform float day_cloth_max : hint_range(0.0, 1.0) = 1.0;       // no cloth lighter than this (the Sister's habit)
+uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin stays under this (about 0.55 on screen at noon)
 uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
 group_uniforms;
 
@@ -146,6 +147,9 @@ float luma3(vec3 c) {
 
 const float MASK_GAIN_MAX = 6.0;                          // cloth_mask.py GAIN_MAX
 const vec3 GREY_W = vec3(0.04, 0.56, 0.40);               // MoodTuning.grey_weights
+const float BLOTCH_MID_M = 0.016;                         // the blotches taken out lie between this and four times this
+const float BLOTCH_NEAR_M = 3.0;                          // from here the correction fades out
+const float BLOTCH_FAR_M = 4.5;                           // and is gone: the pixels are as large as the blotches
 
 // `c` in the hue of `chroma`, its grade-grey unchanged.
 vec3 hued(vec3 c, vec3 chroma) {
@@ -171,7 +175,7 @@ void people_day(vec4 cls, float day, float turn, int part, float calm, inout vec
 	if (cloth > 0.0) {
 		vec3 felt = vec3(dot(albedo, GREY_W)) * max(cls.r * MASK_GAIN_MAX, 0.7) * day_cloth_gain * (cls.a * 2.0)
 				* (1.0 + day_nap_rim * turn * turn * turn);
-		felt = min(felt * calm, vec3(day_cloth_max));
+		felt *= calm;
 		albedo = mix(albedo, felt, cloth);
 		rough = mix(rough, max(rough, 0.95), cloth);
 		spec *= 1.0 - 0.5 * cloth;
@@ -180,14 +184,24 @@ void people_day(vec4 cls, float day, float turn, int part, float calm, inout vec
 	float skin = smoothstep(0.25, 0.75, max(cls.g, flecks)) * day * keep * abs(warmth);
 	skin *= (warmth > 0.0 && hand) ? day_hand_warmth : 1.0;
 	// pale skin times a warm chroma passes 1 in red: held there
-	albedo = mix(albedo, min(warmth > 0.0 ? hued(albedo, day_skin_chroma) * day_skin_gain : vec3(dot(albedo, GREY_W)), vec3(1.0)), skin);
+	vec3 bare = vec3(dot(albedo, GREY_W));
+	if (warmth > 0.0) {
+		// lifted, then eased under day_skin_top (soft, so dirt and shadows stay); never below what the chroma alone gives
+		vec3 lifted = hued(albedo, day_skin_chroma) * day_skin_gain;
+		float x = max(max(lifted.r, max(lifted.g, lifted.b)), 0.0001);
+		float eased = x / pow(1.0 + pow(x / day_skin_top, 4.0), 0.25);
+		bare = min(lifted * (max(eased, min(x / day_skin_gain, 1.0)) / x), vec3(1.0));
+	}
+	albedo = mix(albedo, bare, skin);
 	// no fittings on the lower arms and hands: a yellow fleck there is paint, not brass
 	bool arm = hand || part == 4 || part == 7;
 	float brass = arm ? 0.0 : smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
 	float leather = smoothstep(0.55, 0.85, cls.b);
-	// the dead wear it at the same tone, without the brown
-	vec3 hide = (living > 0.5 ? hued(albedo, day_leather_chroma) : vec3(dot(albedo, GREY_W))) * day_leather_gain;
-	albedo = mix(albedo, hide, leather * day_cloth * day * keep);
+	// the living only: the dead and the straw man keep their straps as painted
+	float dull = max(dot(albedo, GREY_W), 0.0001);
+	float up = dull * day_leather_gain;
+	float tone = max(up / sqrt(1.0 + pow(up / day_leather_top, 2.0)), dull);
+	albedo = mix(albedo, hued(albedo, day_leather_chroma) * (tone / dull), leather * living * day_cloth * day * keep);
 	albedo = mix(albedo, hued(albedo, day_brass_chroma), brass * living * day);
 }
 
@@ -246,12 +260,21 @@ void fragment() {
 	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
 	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
-		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay
-		// two reads of the paint only: twelve people can stand in the square
-		float mid = dot(texture(albedo_tex, UV, 3.0).rgb, GREY_W);
-		float wide = dot(texture(albedo_tex, UV, 5.0).rgb, GREY_W);
-		float calm = pow(clamp(wide / max(mid, 0.0001), 0.6, 1.6), day_blotch);
-		people_day(texture(mask_tex, UV), day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
+		vec4 cls = texture(mask_tex, UV);
+		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay.
+		// Read at levels fixed in metres of the body, and only well inside one garment, or the neighbours would bleed in
+		float calm = 1.0;
+		float close = 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist);
+		if (close > 0.0 && cls.r > 0.0) {
+			float texels_per_m = float(textureSize(albedo_tex, 0).x) / FILM_M_PER_UV[clamp(part, 0, 12)];
+			float lod = max(log2(BLOTCH_MID_M * texels_per_m), 0.0);
+			float mid = dot(textureLod(albedo_tex, UV, lod).rgb, GREY_W);
+			float wide = dot(textureLod(albedo_tex, UV, lod + 2.0).rgb, GREY_W);
+			// the mask is half the albedo's size: one level lower is the same patch of body
+			float inside = 1.0 - smoothstep(0.04, 0.12, abs(textureLod(mask_tex, UV, lod + 1.0).r - cls.r));
+			calm = pow(clamp(wide / max(mid, 0.0001), 0.7, 1.4), day_blotch * close * inside);
+		}
+		people_day(cls, day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
 	}
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut

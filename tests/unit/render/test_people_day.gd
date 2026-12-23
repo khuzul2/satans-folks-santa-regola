@@ -6,6 +6,10 @@ extends TestCase
 
 const LIGHT_RATIO: float = 0.9
 const BRASS: float = 0.5
+## Linear light on the lit side of a face at noon (the captures show the median face at about half of it).
+const NOON_LIGHT: float = 0.4
+const BELT_PAINT: Color = Color(0.009, 0.006, 0.004)
+const BRIGAND_BELT: String = "#3A2A1B"   # skin_materials.json, the brigands' leather
 
 const LIVING: Array[String] = ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman",
 		"en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_penitent", "en_cross_bearer", "en_thrall"]
@@ -146,10 +150,11 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		var was: float = painted[painted.size() / 2]
 		var now: float = shown[shown.size() / 2]
 		assert_true(now > was * 1.8, "%s: cloth %.3f from %.3f" % [id, now, was])
-		assert_true(now > 0.06 and now < 0.22, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
+		assert_true(now > 0.07 and now < 0.16, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
 		for light: float in [0.25, 0.4]:
 			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
-			assert_true(screen.v > 0.14 and screen.v < 0.25, "%s: wool on screen %.3f" % [id, screen.v])
+			assert_true(screen.v > (0.13 if light < 0.3 else 0.17) and screen.v < (0.21 if light < 0.3 else 0.25),
+					"%s: wool on screen %.3f at %.2f" % [id, screen.v, light])
 			assert_true(screen.s > 0.06 and screen.s < 0.1, "%s: cool grey %.3f" % [id, screen.s])
 
 
@@ -209,8 +214,26 @@ func _day(hour: float) -> float:
 	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour))
 
 
-## master_skin's people_day: `cls` is a mask texel, `albedo` linear.
-func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: int) -> Color:
+## master_skin's skin_like, for the older day lift of bare skin.
+func _skin_like(linear: Color) -> float:
+	var c: Vector3 = Vector3(pow(linear.r, 1.0 / 2.2), pow(linear.g, 1.0 / 2.2), pow(linear.b, 1.0 / 2.2))
+	var hi: float = maxf(c.x, maxf(c.y, c.z))
+	var span: float = hi - minf(c.x, minf(c.y, c.z))
+	if hi <= 0.0 or c.x < c.y or c.y < c.z:
+		return 0.0
+	var hue: float = 60.0 * (c.y - c.z) / maxf(span, 0.0001)
+	var sat: float = span / hi
+	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue)) \
+			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat))
+
+
+## master_skin's fragment for a person: the x1.7 lift of bare skin, then people_day. `cls` is a mask texel, `albedo`
+## linear; `turn` 1 - |N.V| and `calm` the blotch correction, as the shader has them.
+func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: int, turn: float = 0.0,
+		calm: float = 1.0) -> Color:
+	if part == 1 or part == 5 or part == 8:
+		var more: float = lerpf(1.0, _value_or(mat, &"skin_day_gain", 1.7), day * _skin_like(albedo))
+		albedo = Color(albedo.r * more, albedo.g * more, albedo.b * more)
 	var tint_v: Variant = mat.get_shader_parameter(&"tint")
 	var tint: Color = Color.WHITE
 	if tint_v != null:
@@ -223,8 +246,8 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 	var hand: bool = part == 5 or part == 8
 	var cloth: float = 0.0 if hand else smoothstep(0.02, 0.12, cls.r) * _value(mat, &"day_cloth") * day * keep
 	if cloth > 0.0:
-		var felt: float = grey * maxf(cls.r * 6.0, 0.7) * _value(mat, &"day_cloth_gain") * (cls.a * 2.0)
-		felt = minf(felt, _value_or(mat, &"day_cloth_max", 1.0))
+		var felt: float = grey * maxf(cls.r * 6.0, 0.7) * _value(mat, &"day_cloth_gain") * (cls.a * 2.0) \
+				* (1.0 + _value(mat, &"day_nap_rim") * turn * turn * turn) * calm
 		albedo = albedo.lerp(Color(felt, felt, felt), cloth)
 	var flecks: float = 1.0 if hand and warmth > 0.0 and cls.r >= 0.02 else 0.0
 	var skin: float = smoothstep(0.25, 0.75, maxf(cls.g, flecks)) * day * keep * absf(warmth)
@@ -235,17 +258,21 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 	if warmth > 0.0:
 		goal = _hued(albedo, _linear(mat, &"day_skin_chroma"))
 		var lift: float = _value_or(mat, &"day_skin_gain", 1.0)
-		goal = Color(goal.r * lift, goal.g * lift, goal.b * lift)
+		var top: float = _value_or(mat, &"day_skin_top", 0.62)
+		var x: float = maxf(maxf(goal.r, maxf(goal.g, goal.b)) * lift, 0.0001)
+		var eased: float = x / pow(1.0 + pow(x / top, 4.0), 0.25)
+		var k: float = lift * maxf(eased, minf(x / lift, 1.0)) / x
+		goal = Color(goal.r * k, goal.g * k, goal.b * k)
 	albedo = albedo.lerp(Color(minf(goal.r, 1.0), minf(goal.g, 1.0), minf(goal.b, 1.0)), skin)
 	var brass: float = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b))
 	var leather: float = smoothstep(0.55, 0.85, cls.b)
-	if leather > 0.0:
-		var dull: float = _grade_grey(albedo)
-		var hide: Color = Color(dull, dull, dull)
-		if living:
-			hide = _hued(albedo, _linear(mat, &"day_leather_chroma"))
-		var gain: float = _value(mat, &"day_leather_gain")
-		albedo = albedo.lerp(Color(hide.r * gain, hide.g * gain, hide.b * gain), leather * _value(mat, &"day_cloth") * day * keep)
+	if leather > 0.0 and living:
+		var dull: float = maxf(_grade_grey(albedo), 0.0001)
+		var up: float = dull * _value(mat, &"day_leather_gain")
+		var tone: float = maxf(up / sqrt(1.0 + pow(up / _value_or(mat, &"day_leather_top", 0.055), 2.0)), dull)
+		var hide: Color = _hued(albedo, _linear(mat, &"day_leather_chroma"))
+		var k: float = tone / dull
+		albedo = albedo.lerp(Color(hide.r * k, hide.g * k, hide.b * k), leather * _value(mat, &"day_cloth") * day * keep)
 	if brass > 0.0 and living and not (hand or part == 4 or part == 7):
 		albedo = albedo.lerp(_hued(albedo, _linear(mat, &"day_brass_chroma")), brass * day)
 	return albedo
@@ -279,7 +306,7 @@ func test_day_zero_gives_exactly_the_old_albedo() -> void:
 func test_living_skin_on_screen() -> void:
 	for id: String in ["en_villager", "en_watchman", "en_brigand"]:
 		var face: Color = _paint(_mat(id), SKIN_PAINT, SKIN_CLS, 1.0, 1)
-		for value: float in [0.28, 0.32, 0.38, 0.5]:
+		for value: float in [0.28, 0.32, 0.38, 0.5, 0.55]:
 			var out: Color = _screen(face, value)
 			assert_true(out.h * 360.0 >= 30.0 and out.h * 360.0 <= 45.0, "%s face hue %.0f at %.2f" % [id, out.h * 360.0, value])
 			assert_true(out.s >= 0.1 and out.s <= 0.15, "%s face saturation %.3f at %.2f" % [id, out.s, value])
@@ -289,17 +316,64 @@ func test_living_skin_on_screen() -> void:
 
 func test_leather_and_brass_on_screen() -> void:
 	var mat: ShaderMaterial = _mat("en_villager")
-	var belt: Color = _paint(mat, Color(0.009, 0.006, 0.004), LEATHER_CLS, 1.0, 0)
-	# a belt is darker than the wool: in daylight it stands at 0.18 to 0.24, below that the grade takes its colour
-	for value: float in [0.23, 0.24]:
-		var out: Color = _screen(belt, value)
-		assert_true(out.h * 360.0 >= 35.0 and out.h * 360.0 <= 50.0, "leather hue %.0f at %.2f" % [out.h * 360.0, value])
-		assert_true(out.s >= 0.11 and out.s <= 0.19, "leather saturation %.3f at %.2f" % [out.s, value])
+	# below about 0.25 the grade takes a dim warm colour away whatever the paint, so only the upper bound holds there
+	for id: String in ["en_villager", "en_brigand", "en_brigand_b", "en_elite_brigand"]:
+		for paint: Color in [BELT_PAINT, Color(BRIGAND_BELT).srgb_to_linear()]:
+			var belt: Color = _paint(_mat(id), paint, LEATHER_CLS, 1.0, 0)
+			# the middle wool texel of a body lies at 0.07 to 0.09
+			assert_true(_grade_grey(belt) > _grade_grey(paint) and _grade_grey(belt) < 0.06,
+					"%s: belt %.3f under the wool" % [id, _grade_grey(belt)])
+			for value: float in [0.18, 0.2, 0.24, 0.28, 0.3, 0.32, 0.38, 0.4]:
+				var out: Color = _screen(belt, value)
+				assert_true(out.s <= 0.19, "%s leather saturation %.3f at %.2f" % [id, out.s, value])
+				if value >= 0.28:
+					assert_true(out.s >= 0.11, "%s leather saturation %.3f at %.2f" % [id, out.s, value])
+					assert_true(out.h * 360.0 >= 35.0 and out.h * 360.0 <= 50.0, "%s leather hue %.0f at %.2f" % [id, out.h * 360.0, value])
+	# the dead and the straw man keep their straps as painted
+	for id: String in DEAD + ["en_straw_man"]:
+		for paint: Color in [BELT_PAINT, Color(BRIGAND_BELT).srgb_to_linear()]:
+			assert_eq(_paint(_mat(id), paint, LEATHER_CLS, 1.0, 0), paint, "%s strap" % id)
 	var buckle: Color = _paint(mat, Color(0.04, 0.04, 0.035), BRASS_CLS, 1.0, 0)
 	for value: float in [0.3, 0.4]:
 		var out: Color = _screen(buckle, value)
 		assert_true(out.h * 360.0 >= 55.0 and out.h * 360.0 <= 80.0, "brass hue %.0f" % (out.h * 360.0))
 		assert_true(out.s > 0.08 and out.s <= 0.13, "brass saturation %.3f" % out.s)
+
+
+func test_a_lifted_face_stays_under_the_fire_window() -> void:
+	# the brightest skin paint there is (the penitent's) with both lifts, at noon
+	for id: String in ["en_penitent", "en_cross_bearer", "en_villager"]:
+		var face: Color = _paint(_mat(id), Color(0.25, 0.15, 0.1), SKIN_CLS, 1.0, 1)
+		var lit: Color = Color(face.r * NOON_LIGHT, face.g * NOON_LIGHT, face.b * NOON_LIGHT).linear_to_srgb()
+		assert_true(maxf(lit.r, maxf(lit.g, lit.b)) <= 0.55, "%s: %.3f" % [id, maxf(lit.r, maxf(lit.g, lit.b))])
+	# the cap leaves the common face alone
+	var mat: ShaderMaterial = _mat("en_villager")
+	var open: ShaderMaterial = SkinMaterial.make({})
+	for key: StringName in [&"day_warmth", &"day_skin_chroma", &"day_skin_gain"]:
+		open.set_shader_parameter(key, mat.get_shader_parameter(key))
+	open.set_shader_parameter(&"day_cloth", 0.0)
+	open.set_shader_parameter(&"day_skin_top", 1.0)
+	var common: Color = Color(0.098, 0.063, 0.045)
+	assert_true(_paint(mat, common, SKIN_CLS, 1.0, 1).r > _paint(open, common, SKIN_CLS, 1.0, 1).r * 0.93, "median face kept")
+
+
+## The Sister's habit is darkened by a lower gain, so its weave and folds stay.
+func test_the_sisters_habit_keeps_its_weave() -> void:
+	assert_true(_value(_mat(PALE), &"day_cloth_gain") < 0.8, "dark habit")
+	var mask: Image = _image(_mat(PALE), &"mask_tex")
+	var albedo: Image = _image(_mat(PALE), &"albedo_tex")
+	var felt: Array[float] = []
+	var ratio: int = albedo.get_width() / mask.get_width()
+	for y: int in range(0, albedo.get_height(), 8):
+		for x: int in range(0, albedo.get_width(), 8):
+			var cls: Color = mask.get_pixel(x / ratio, y / ratio)
+			if cls.r >= 0.15:
+				var paint: Color = albedo.get_pixel(x, y).srgb_to_linear()
+				felt.append(_grade_grey(_paint(_mat(PALE), paint, cls, 1.0, 0)))
+	felt.sort()
+	var low: float = felt[felt.size() / 4]
+	var high: float = felt[felt.size() * 9 / 10]
+	assert_true(high > low * 2.0 and high < 0.04, "weave and folds kept, still dark: %.4f %.4f" % [low, high])
 
 
 func test_the_dead_the_greyed_the_red_and_the_pale() -> void:
