@@ -151,14 +151,16 @@ uniform float mire_night_grey : hint_range(0.0, 1.0) = 0.7;      // and as grey,
 uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square's last stones are wet and fouled too, by day
 uniform float mire_rain_sheen = 1.5;                              // extra sheen on the clods in rain
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
-uniform float yard_night_lift = -0.9;                               // the inn's stones on a dry night, against the grass they replaced ...
-uniform float yard_night_rain_lift = 0.35;                           // ... more in rain ...
+uniform float yard_night_lift = -0.48;                               // the inn's stones on a dry night, against the grass they replaced ...
+uniform float yard_night_rain_lift = 0.55;                           // ... more in rain ...
 uniform float yard_day_darken = 0.5;                                // ... and darker by day
-uniform float night_wet_spec : hint_range(0.0, 1.0) = 0.5;        // share of the lamps' and moon's mirror kept by the square's wet mud and pools on a rainy night
-uniform float inn_night_spec : hint_range(0.0, 1.0) = 0.16;      // ... and by the inn yard's: its lamp laid a gold strip down the path
+uniform float inn_dry_night_gloss : hint_range(0.0, 1.0) = 0.05;  // the lamps' mirror left on the inn yard's dry stones at night: rough, dirty stone
+uniform float inn_wet_night_gloss : hint_range(0.0, 1.0) = 0.8;  // ... and on its wet ones: its lamp laid a wide gold band down the path
+uniform float inn_pool_night_rough : hint_range(0.0, 1.0) = 0.2;
 uniform float yard_day_spec : hint_range(0.0, 1.0) = 0.62;         // the trodden stones of the inn's paving mirror little of the day's sky
 uniform float night_water_glint = 0.45;                            // what the night's water gives back in rain
-uniform float yard_mud_night_gain = 1.05;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
+uniform float yard_mud_night_gain = 0.55;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
+uniform vec2 yard_bare_night_gain = vec2(0.82, 1.0);              // the yard's bare earth and mud at night (dry, rain), against the turf they replaced
 uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 1.15;  // the square's and the yard's mud on a rainy night, away from the eye: as bright as before the mud ...
 uniform float mire_night_rain_near : hint_range(0.3, 4.0) = 0.48;   // ... and at the feet, where the lantern lays more on mud than it did on wet stone
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
@@ -177,6 +179,7 @@ varying vec3 v_world_n;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying float v_held_blood;                    // VIS-26: blood cover of a held piece, 0 everywhere else
+varying float v_gloss;   // share of a lamp's mirror this pixel keeps
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -769,6 +772,7 @@ void fragment() {
 	albedo = mix(albedo, vec3(luma(albedo)), mire_night_grey * plaza_mud * (1.0 - day_k));
 	albedo *= mix(1.0, mix(mire_night_gain, yard_mud_night_gain, yard_k), plaza_mud * (1.0 - day_k));
 	albedo *= 1.0 - yard_stone_darken * day_k * cobble_w;
+	albedo *= mix(1.0, mix(yard_bare_night_gain.x, yard_bare_night_gain.y, g_wetness), min(2.0 * yard_k, 1.0) * (1.0 - cobble_w) * (1.0 - day_k));   // earth and mud where turf stood
 	albedo *= 1.0 + ((yard_night_lift + yard_night_rain_lift * g_wetness) * (1.0 - day_k) - yard_day_darken * day_k) * cobble_w * yard_k;   // the inn yard's stones: darker by day, and by night as bright as the grass they replaced
 	rough = mix(rough, mire_roughness, mire * 0.8 * mire_act * (1.0 - road_night));
 	flat_k = max(wet * mix(0.25 * (2.0 - mire), 0.5, road_night), puddle);   // wet mud keeps its clods
@@ -807,7 +811,8 @@ void fragment() {
 		}
 	}
 	ALBEDO = albedo;
-	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
+	// the inn yard's water is no perfect mirror at night: its lamp stood in it as a candle's flame
+	ROUGHNESS = clamp(max(rough, max(roughness_min, inn_pool_night_rough * min(2.0 * yard_k, 1.0) * (1.0 - day_k))), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
 	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
@@ -888,7 +893,14 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * max(wet, max(mire * 0.7 * mire_act, pool))) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
-	SPECULAR *= mix(1.0, mix(night_wet_spec, inn_night_spec, min(2.0 * yard_k, 1.0)), max(pool * (1.0 - road_night), max(plaza_mud * 0.7, cobble_w * yard_k)) * g_wetness * (1.0 - day_k));
+	v_gloss = 1.0;
+	if (yard_k > 0.0 && day_k < 1.0) {
+		// the inn's lamp on its yard: gone from the dry stones, and broken into pieces on the wet ones. light() draws the
+		// lamps' mirror, so SPECULAR does not reach it
+		float yard_in = min(2.0 * yard_k, 1.0) * (1.0 - day_k);   // the whole yard: the bare earth by the path too
+		float broken = smoothstep(0.42, 0.66, nz_value(v_world_pos.xz * 4.0 + 57.0));
+		v_gloss = mix(1.0, mix(inn_dry_night_gloss, inn_wet_night_gloss * mix(0.2, 1.0, broken) * (1.0 - 0.6 * puddle), g_wetness), yard_in);
+	}
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
@@ -904,6 +916,8 @@ void light() {
 	// VIS-26, held blood only (v_held_blood is 0 everywhere else). SPECULAR_AMOUNT is the light's factor, not the material's: its
 	// white sheen turned the stain copper under a lantern. A lamp a hand away also gets less of it, or it read as bright paint.
 	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood);
+	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
-			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, mirrored);
+	SPECULAR_LIGHT += mirrored * v_gloss;
 }
