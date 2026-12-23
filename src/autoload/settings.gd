@@ -30,9 +30,23 @@ var tool_run: bool = OS.has_feature("editor") and started_by_tools(OS.get_cmdlin
 
 const HEAD_BOB_SCALE: Array[float] = [0.0, 0.5, 1.0]
 
+## The file read at start and written when the window is closed. PATH for the game; a test gives its own.
+var file_path: String = PATH
+var _saved: Array = []           # the values as `file_path` last had them (or as a new player has them)
+
+
+func _init() -> void:
+	_saved = _state()
+
 
 func _ready() -> void:
-	load_settings()
+	load_settings(file_path)
+
+
+## Closing the window (X, Alt+F4) does not pass through the menu: what was changed since the last save is written here.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and _state() != _saved:
+		save_settings(file_path)
 
 
 func load_settings(path: String = PATH) -> bool:
@@ -46,6 +60,8 @@ func load_settings(path: String = PATH) -> bool:
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	_load_film(cfg)
+	if path == file_path:
+		_saved = _state()
 	return true
 
 
@@ -132,7 +148,19 @@ func save_settings(path: String = PATH) -> bool:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("access", "subtitles", subtitles)
 	cfg.set_value("access", "head_bob", head_bob)
-	return cfg.save(path) == OK
+	if cfg.save(path) != OK:
+		return false
+	if path == file_path:
+		_saved = _state()
+	return true
+
+
+## The choices a save keeps. With a preset the film sliders follow from it, so they count only while Custom.
+func _state() -> Array:
+	var state: Array = [mouse_sensitivity, invert_y, fov, master_volume, subtitles, head_bob, film_grain]
+	if film_grain == FILM_CUSTOM:
+		state.append_array([film_base, film_strength, film_size_px, film_corners, film_edges])
+	return state
 
 
 ## Every film value is written; with a preset they are that preset's.
