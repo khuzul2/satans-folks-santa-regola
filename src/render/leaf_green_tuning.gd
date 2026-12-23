@@ -12,7 +12,7 @@ const PATH: String = "res://content/light/leaf_green_tuning.tres"
 @export var dawn_full: float = 7.5
 @export var dusk_from: float = 18.0
 @export var dusk_gone: float = 19.25
-@export var wet_fade: float = 0.15                 # share of the green that full wetness takes away
+@export var wet_fade: float = 0.35                 # share of the green that full wetness takes away
 ## Material path -> day colour (albedo_color of a BaseMaterial3D, tint of a master-material ShaderMaterial).
 @export var day_colors: Dictionary = {}
 ## These materials also lose most of their white sheen by day: it outshone the dark leaf, so no albedo colour could be
