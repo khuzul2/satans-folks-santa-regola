@@ -25,7 +25,7 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 ## Fire amber.
 @export var fire_hue_from: float = 14.0
 @export var fire_hue_to: float = 55.0
-@export var fire_saturation: Vector2 = Vector2(0.40, 0.68)   # above skin and most wood
+@export var fire_saturation: Vector2 = Vector2(0.30, 0.72)   # a long ramp: a face beside a flame goes from slate to amber with no edge (MOOD-3)
 @export var fire_value: Vector2 = Vector2(0.16, 0.40)        # flames and lit pools; dim brown beams and hearth bricks (value 0.06 to 0.15) go grey
 @export var fire_bright_saturation: Vector2 = Vector2(0.34, 0.46)   # lit windows: without these the brightest turned white
 @export var fire_bright_value: Vector2 = Vector2(0.62, 0.80)

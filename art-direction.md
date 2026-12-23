@@ -62,12 +62,14 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look. The tables are baked (`content/light/mood_tables.res`, `tools/capture/bake_mood_tables.tscn`; bake again after changing the grade) and all made at loading.
 
 - 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
-- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.30 to 0.72 (a long ramp, so a face beside a flame has no hard amber and slate patches), value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
 - Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
 - By day bare skin is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps beside it cast a paler light; nothing changes at night.
 - Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky, mud-puddle props have no sheen.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
 - Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
+
+**One flame per room** (MOOD-3; `content/light/room_flames.tres`, `RoomFlames`). At night one main flame lights each lived-in room, the hearth where there is one: the inn's taproom (hearth), its rented room (the candle by the bed) and the church (the altar candles). The other lamps sink to a faint point, ceilings and corners go black, and the flicker is slow. Only energy changes: a lamp keeps its range and still counts for the rules that read lamps.
 
 **Darkness is gameplay.** Unlit ground at night reads at 2–4% display luminance, lantern radius is 9 m, torch radius 7 m with flicker. Use the AgX tonemapper.
 
@@ -394,7 +396,7 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 | Triangles after LOD | 2.0 million |
 | Draw calls | 2,500 |
 | Animated characters and animals at full rate | 24 |
-| Shadow-casting lights | Moon or sun plus 6 local lights |
+| Shadow-casting lights | Moon or sun plus 4 local lights (a faint lamp takes none) |
 | Decals in view | 200, pool of 256 |
 | GPU particles | 20,000 |
 | Texture memory | 2.5 GB |

@@ -49,7 +49,8 @@ extends Resource
 @export var ssao_intensity: float = 2.0
 @export var ssil_radius: float = 4.0
 @export var ssil_intensity: float = 1.0
-@export var lamp_max_shadows: int = 6
+@export var lamp_max_shadows: int = 4
+@export var lamp_shadow_min_energy: float = 0.2      # a faint point (MOOD-3) or a lamp that is off takes no shadow slot
 @export var lamp_shadow_dual: bool = true            # omni lamp shadows use two paraboloid passes, not a six-face cube (draw calls at night)
 @export var lamp_fade_s: float = 0.5
 @export var lamp_rescan_s: float = 0.25

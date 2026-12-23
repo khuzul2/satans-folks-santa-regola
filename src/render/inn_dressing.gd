@@ -296,6 +296,8 @@ func _process(_delta: float) -> void:
 			_fires.remove_at(i)
 	var t: float = Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz
 	for f: Fire in _fires:
+		if f.light.has_meta(RoomFlames.OWNED):
+			continue                          # a room's main flame: RoomFlames burns and flickers it (MOOD-3)
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
 		var ph: float = f.phase

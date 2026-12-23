@@ -1,0 +1,18 @@
+class_name RoomFlameTuning
+extends Resource
+## MOOD-3, one main flame per room (content/light/room_flames.tres). Lamps are named "<place scene>/<lamp name>" (the `_NN` the
+## village builder appends is left out). Energies are what the lamp burns at night; by day every lamp keeps its authored value.
+
+const PATH: String = "res://content/light/room_flames.tres"
+
+@export var main: Dictionary[String, float] = {}     # the room's one flame: its night energy, with a slow flicker
+@export var faint: Dictionary[String, float] = {}    # the others: a faint point. Never at or under `rule_energy`
+## A lamp above this energy counts as burning for the rules that read the lamps (AmbushLight): no lamp that did may go under it.
+@export var rule_energy: float = 0.05
+@export var faint_min_energy: float = 0.06
+@export var flicker_amount: float = 0.09             # share of a main flame's energy
+@export var flicker_hz: float = 0.8                  # the slow swell; a second, weaker one at twice this rate. No strobing
+## Small flame cards where a main flame has no fire of its own: "<place scene>/<lamp name>" -> position in the place's frame.
+@export var flame_cards: Dictionary[String, Vector3] = {}
+@export var flame_card_size: Vector2 = Vector2(0.035, 0.09)
+@export var flame_card_intensity: float = 1.2

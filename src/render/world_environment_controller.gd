@@ -112,6 +112,10 @@ func _ready() -> void:
 	dressing.name = "InnDressing"
 	dressing.tuning = tuning
 	add_child(dressing)
+	var flames: RoomFlames = RoomFlames.new()
+	flames.name = "RoomFlames"
+	flames.controller = self
+	add_child(flames)
 	var haze: FarHaze = FarHaze.new()
 	haze.name = "FarHaze"
 	haze.controller = self

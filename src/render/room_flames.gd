@@ -1,0 +1,128 @@
+class_name RoomFlames
+extends Node
+## MOOD-3: at night one main flame lights each lived-in room, the other lamps sink to a faint point. It works on the lamps the
+## places carry (no scene is rebuilt): it takes whatever energy a lamp was last given (the place's scene, NightLights) and writes
+## the night's share of it. Ranges, positions and visibility are not touched, and a lamp that counted for a rule still counts
+## (RoomFlameTuning.rule_energy).
+
+const OWNED: StringName = &"room_flame"   # set on an adopted lamp: no other flicker writes it
+const FLAME_SHADER: String = "res://shaders/flame.gdshader"
+
+class Flame:
+	var light: Light3D
+	var night_energy: float = 0.0
+	var is_main: bool = false
+	var base: float = 0.0
+	var written: float = -1.0
+	var phase: float = 0.0
+	var card: MeshInstance3D
+
+var tuning: RoomFlameTuning
+var controller: WorldEnvironmentController
+var _curve: NightLightsCurve
+var _flames: Array[Flame] = []
+var _time_s: float = 0.0
+
+
+func _ready() -> void:
+	if tuning == null:
+		tuning = load(RoomFlameTuning.PATH) as RoomFlameTuning
+	_curve = load(NightLights.CURVE_PATH) as NightLightsCurve
+	get_tree().node_added.connect(_on_node_added)
+	for n: Node in get_tree().root.find_children("*", "OmniLight3D", true, false):
+		_on_node_added(n)
+
+
+## "<place scene>/<lamp name>" of a lamp that belongs to a place scene; "" for any other light.
+static func key_of(light: Node) -> String:
+	var place: Node = light.owner
+	if place == null or place.scene_file_path == "":
+		return ""
+	var lamp: String = String(light.name)
+	var cut: int = lamp.rfind("_")
+	if cut > 0 and lamp.substr(cut + 1).is_valid_int():
+		lamp = lamp.substr(0, cut)
+	return "%s/%s" % [place.scene_file_path.get_file().get_basename(), lamp]
+
+
+## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
+static func energy_at(base: float, night_energy: float, night: float, t: RoomFlameTuning) -> float:
+	var e: float = lerpf(base, night_energy, night)
+	if base <= t.rule_energy:
+		return minf(e, base)      # off, or as good as off (NightLights by day): stays so
+	return maxf(e, t.faint_min_energy)
+
+
+func _on_node_added(n: Node) -> void:
+	var light: OmniLight3D = n as OmniLight3D
+	if light == null:
+		return
+	# a place's lamps enter the tree before its owner links are read: look again when the place is whole
+	_adopt.call_deferred(light)
+
+
+func _adopt(light: OmniLight3D) -> void:
+	if not is_instance_valid(light) or not light.is_inside_tree():
+		return
+	for f: Flame in _flames:
+		if f.light == light:
+			return
+	var key: String = key_of(light)
+	var is_main: bool = tuning.main.has(key)
+	if not is_main and not tuning.faint.has(key):
+		return
+	light.set_meta(OWNED, true)
+	var flame: Flame = Flame.new()
+	flame.light = light
+	flame.is_main = is_main
+	flame.night_energy = tuning.main[key] if is_main else tuning.faint[key]
+	flame.phase = float(absi(key.hash()) % 1000) / 1000.0 * TAU
+	if tuning.flame_cards.has(key):
+		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], flame.phase / TAU)
+	_flames.append(flame)
+
+
+func _make_card(place: Node3D, at: Vector3, phase: float) -> MeshInstance3D:
+	var card: MeshInstance3D = MeshInstance3D.new()
+	card.name = "RoomFlame"
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = tuning.flame_card_size
+	card.mesh = quad
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load(FLAME_SHADER) as Shader
+	mat.set_shader_parameter(&"intensity", tuning.flame_card_intensity)
+	mat.set_shader_parameter(&"turbulence", 0.4)
+	mat.set_shader_parameter(&"flicker_speed", 1.4)
+	mat.set_shader_parameter(&"flicker_amount", 0.3)
+	card.material_override = mat
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.position = at
+	card.visible = false
+	place.add_child(card)
+	card.set_instance_shader_parameter(&"flame_phase", phase)
+	return card
+
+
+func _process(delta: float) -> void:
+	_time_s += delta
+	update(controller.hour() if controller != null else Clock.now_hours())
+
+
+## Writes every adopted lamp for `hour` (tests call it directly).
+func update(hour: float) -> void:
+	var night: float = _curve.level(hour, 0.5)
+	for i: int in range(_flames.size() - 1, -1, -1):
+		var f: Flame = _flames[i]
+		if not is_instance_valid(f.light):
+			_flames.remove_at(i)
+			continue
+		if not is_equal_approx(f.light.light_energy, f.written):
+			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
+		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		if f.is_main:
+			var w: float = TAU * tuning.flicker_hz * _time_s
+			e *= 1.0 + tuning.flicker_amount * night * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
+		f.light.light_energy = e
+		f.written = f.light.light_energy
+		if f.card != null and is_instance_valid(f.card):
+			f.card.visible = night > 0.5 and f.light.is_visible_in_tree()
