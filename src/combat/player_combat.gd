@@ -197,6 +197,14 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 	return Transform3D(mirrored, Vector3(-tf.origin.x, tf.origin.y, tf.origin.z))
 
 
+## P3-Y: CombatFeel.hit_shift_m for this move struck in this direction.
+func hit_shift(move_id: StringName, direction: Dir) -> Vector3:
+	var own: StringName = StringName("%s|%s" % [move_id, str(Dir.keys()[direction]).to_lower()])
+	if feel.hit_shift_m.has(own):
+		return feel.hit_shift_m[own]
+	return feel.hit_shift_m.get(move_id, Vector3.ZERO)
+
+
 ## How far from the eye (flat) the blade's tip really gets during a move (default the first light) of the equipped weapon, from the
 ## grip path (as far out as the arms hold it) and the blade length. WeaponDef.reach is the design number; this is what the sweep can touch (a knife that
 ## says 0.9 m reaches 0.73 m): AI-facing tools and the duel bot stand at this distance.
@@ -568,6 +576,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
 	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
 	rig.blow_on = phase != Phase.NONE
+	# P3-Y: the shift is given level with the ground (up is up, forward is forward), so it is turned back by the view's pitch into camera space
+	rig.hit_shift = Basis(Vector3.RIGHT, -(player.camera.rotation.x + player.head.rotation.x)) * hit_shift(move.id, dir) if move != null else Vector3.ZERO
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 	_arm_last = rig.arm_state()
 

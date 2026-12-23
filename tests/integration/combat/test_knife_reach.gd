@@ -145,3 +145,68 @@ func test_a_thrust_at_a_near_body_lands() -> void:
 			print("[P3V] knife %s %s at %.2f m: %d/3" % ["heavy" if heavy else "light", name, dist, landed])
 			assert_eq(landed, 3, "the knife's %s blow aimed %s at a body %.2f m away lands (%d/3)" % ["heavy" if heavy else "light", name, dist, landed])
 
+
+## P3-Y: each light blow, struck in each of the four directions at a standing body, lands at 0.62, 0.75 and 0.88 m and not at 1.1 m.
+func _reach_of_light(index: int) -> void:
+	await make_world(91)
+	player.combat.equip_slot(0)
+	await frames(30)
+	player.set_physics_process(false)
+	player.combat.rig.interpolate_bones = false
+	_hand_steps(45)
+	var wrong: Array[String] = []
+	for direction: String in ContactCheck.AXES:
+		var line: String = ""
+		for dist: float in [0.62, 0.75, 0.88, 1.1]:
+			var landed: bool = await _struck(index, ContactCheck.AXES[direction], dist)
+			line += " %.2f:%s" % [dist, "hit" if landed else "miss"]
+			if landed != (dist < 1.0):
+				wrong.append("%s at %.2f m %s" % [direction, dist, "lands" if landed else "misses"])
+		print("[KNIFE] reach light_%d %-7s%s" % [index + 1, direction, line])
+	assert_true(wrong.is_empty(), "light_%d: %s" % [index + 1, str(wrong)])
+
+
+func _hand_steps(n: int) -> void:
+	for i: int in range(n):
+		player.feed(PlayerCommand.new())
+		player._physics_process(DT)
+
+
+func _struck(index: int, axis: Vector2, dist: float) -> bool:
+	var v: CombatActor = spawn(&"en_villager", Vector3(0.0, 0.05, -3.0), false)
+	v.set_physics_process(false)
+	v.health = 9999.0
+	await frames(3)
+	var at: Vector3 = v.global_position
+	player.global_position = Vector3(at.x, 0.05, at.z + dist)
+	player.velocity = Vector3.ZERO
+	player.set_look(0.0, -atan2(player.camera.global_position.y - (v.chest().y - ContactCheck.AIM_DROP_M), maxf(dist, 0.5)))
+	player.combat.cancel()
+	_hand_steps(45)
+	player.global_position = Vector3(at.x, 0.05, at.z + dist)
+	player.velocity = Vector3.ZERO
+	player.stamina.value = player.tuning.stamina_max
+	player.stamina.winded_left = 0.0
+	player.request_state(PlayerFsm.Id.ATTACK)
+	player.combat._start_move(index, axis)
+	var guard: int = 0
+	while player.combat.is_busy() and guard < 300:
+		_hand_steps(1)
+		guard += 1
+	var landed: bool = v.health < 9999.0
+	v.global_position += Vector3(0.0, -50.0, 0.0)
+	v.queue_free()
+	await frames(2)
+	return landed
+
+
+func test_the_first_light_blow_reaches_in_every_direction() -> void:
+	await _reach_of_light(0)
+
+
+func test_the_second_light_blow_reaches_in_every_direction() -> void:
+	await _reach_of_light(1)
+
+
+func test_the_third_light_blow_reaches_in_every_direction() -> void:
+	await _reach_of_light(2)
