@@ -48,14 +48,17 @@ several variations; the same file never plays twice in a row. All cues are on th
 | `heartbeat_grievous` | 3 | flat | One heartbeat (lub-dub) for Grievous; repeated by Audio.set_heartbeat() |
 | `bandage` | 3 | flat | The Emergency Bandage: cloth torn and wound round the wound |
 | `ire_surge` | 2 | flat | The Ire surge: a low drone swell with distorted breath (no music) |
-| `wolf_growl` | 3 | 55 | Wolf growl (formant placeholder) |
-| `wolf_snarl` | 3 | 50 | Wolf snarl (formant placeholder) |
 | `wolf_bite` | 3 | 40 | Wolf snaps and bites |
 | `wolf_yelp` | 3 | 55 | Wolf hurt: a short yelp (formant placeholder) |
 | `wolf_death` | 2 | 60 | Wolf dying whine (formant placeholder) |
-| `villager_pain` | 4 | 40 | Villager hurt: a short non-verbal cry |
-| `villager_death` | 3 | 45 | Villager dying: a failing groan and breath (placeholder) |
-| `villager_flee` | 3 | 70 | Villager flees: a non-verbal shout (placeholder) |
+| `wolf_growl` | 3 | 55 | Wolf growl (recorded dog growls, pitched down) |
+| `wolf_snarl` | 3 | 50 | Wolf snarl (recorded dog snarls, pitched down) |
+| `villager_pain` | 6 | 40 | Villager hurt: a short grunt |
+| `villager_pain_f` | 4 | 40 | Village woman hurt: a short cry |
+| `villager_death` | 2 | 45 | Villager dying: a falling cry |
+| `villager_flee` | 2 | 70 | Villager flees: a scream of fear |
+| `bear_growl` | 5 | 60 | Grizzly huffing and growling |
+| `bear_roar` | 4 | 100 | Bear roaring |
 
 Related API: `Audio.set_combat(bool)` ducks Ambience and the Bells bus while true; `Audio.set_heartbeat(bool)` loops
 `heartbeat_grievous` while the player is Grievous. Occlusion (walls between the sound and the listener lower and
