@@ -68,25 +68,25 @@ func _body(index: int, id: StringName, variant: int) -> void:
 	var sk: Skeleton3D = foe.skeleton
 	var front: Vector3 = foe.forward()
 	var side: Vector3 = front.cross(Vector3.UP).normalized()
-	var trunk: PackedVector3Array = _line(sk, DismemberRules.TORSO)
+	var trunk: PackedVector3Array = ExactCutProbe.line(sk, DismemberRules.TORSO)
 	var chest: Vector3 = trunk[0].lerp(trunk[1], 0.6)
-	var arm: PackedVector3Array = _line(sk, DismemberRules.ARM_UP_L)
+	var arm: PackedVector3Array = ExactCutProbe.line(sk, DismemberRules.ARM_UP_L)
 	var mid: Vector3 = arm[0].lerp(arm[1], 0.55)
-	var head: PackedVector3Array = _line(sk, DismemberRules.HEAD)
+	var head: PackedVector3Array = ExactCutProbe.line(sk, DismemberRules.HEAD)
 	var face: Vector3 = head[0].lerp(head[1], 0.5)
 	var exact: ExactBody = ExactBody.of(foe)
 	_placed.clear()
 	var out: PackedStringArray = PackedStringArray()
 	var eye: Vector3 = chest + front * 1.25 + Vector3(0.0, 0.3, 0.0)
 	var flat: Vector3 = (side - Vector3.UP * 0.45).normalized()
-	out.append("chest=" + _cut(exact, eye, chest + Vector3(0.0, 0.03, 0.0), front.cross(flat).normalized(), flat, Enums.BodyPart.TORSO))
+	out.append("chest=" + _note(exact, ExactCutProbe.cut(exact, eye, chest + Vector3(0.0, 0.03, 0.0), front.cross(flat).normalized(), flat, Enums.BodyPart.TORSO)))
 	var axis: Vector3 = (arm[1] - arm[0]).normalized()
-	out.append("arm=" + _cut(exact, mid + front * 1.2 + Vector3(0.0, 0.2, 0.0), mid, axis, axis.cross(front).normalized(), Enums.BodyPart.ARM_L))
+	out.append("arm=" + _note(exact, ExactCutProbe.cut(exact, mid + front * 1.2 + Vector3(0.0, 0.2, 0.0), mid, axis, axis.cross(front).normalized(), Enums.BodyPart.ARM_L)))
 	var belly: Vector3 = trunk[0].lerp(trunk[1], 0.15) + side * 0.07
-	out.append("stab=" + _poke(exact, eye, belly, ExactCuts.tuning().class_for(&"wpn_bow", Enums.TAG_PIERCE), Enums.BodyPart.TORSO))
+	out.append("stab=" + _note(exact, ExactCutProbe.poke(exact, eye, belly, ExactCuts.tuning().class_for(&"wpn_bow", Enums.TAG_PIERCE), Enums.BodyPart.TORSO)))
 	var breast: Vector3 = trunk[0].lerp(trunk[1], 0.72) - side * 0.11
-	out.append("crush=" + _poke(exact, eye, breast, ExactCuts.tuning().class_for(&"wpn_club", Enums.TAG_BLUNT), Enums.BodyPart.TORSO))
-	out.append("head=" + _cut(exact, face + front * 1.1, face, Vector3.UP, (side - Vector3.UP * 0.35).normalized(), Enums.BodyPart.HEAD))
+	out.append("crush=" + _note(exact, ExactCutProbe.poke(exact, eye, breast, ExactCuts.tuning().class_for(&"wpn_club", Enums.TAG_BLUNT), Enums.BodyPart.TORSO)))
+	out.append("head=" + _note(exact, ExactCutProbe.cut(exact, face + front * 1.1, face, Vector3.UP, (side - Vector3.UP * 0.35).normalized(), Enums.BodyPart.HEAD)))
 	exact.wounds.tick(0.0)
 	print("[CAPTURE] %02d %s %s %s wounds=%d" % [index, id, body_name, " ".join(out), exact.wounds.count()])
 	camera.make_current()
@@ -112,40 +112,8 @@ func _body(index: int, id: StringName, variant: int) -> void:
 	await get_tree().physics_frame
 
 
-func _line(sk: Skeleton3D, segment: int) -> PackedVector3Array:
-	var line: PackedVector3Array = ExactBody.bone_line(sk, segment)
-	return PackedVector3Array([sk.global_transform * line[0], sk.global_transform * line[1]])
-
-
-## A light sword blow whose blade, seen from `eye`, lies along `lie` over `at` and cuts along `sweep`.
-func _cut(exact: ExactBody, eye: Vector3, at: Vector3, lie: Vector3, sweep: Vector3, part: Enums.BodyPart) -> String:
-	var near: Vector3 = at + (eye - at).normalized() * 0.18
-	var lean: Vector3 = lie.normalized()
-	var now: PackedVector3Array = PackedVector3Array([near - lean * 0.3, near + lean * 0.3])
-	var before: PackedVector3Array = PackedVector3Array([now[0] - sweep * 0.15, now[1] - sweep * 0.15])
-	var blow: BladePlane.Blow = BladePlane.make(before, now, eye, Vector3.UP)
-	blow.contact = at
-	blow.wound = ExactCuts.tuning().class_for(&"wpn_sword", Enums.TAG_SLASH)
-	return _land(exact, blow, part, Enums.TAG_SLASH)
-
-
-func _poke(exact: ExactBody, eye: Vector3, at: Vector3, wound_class: ExactWoundClass, part: Enums.BodyPart) -> String:
-	return _land(exact, BladePlane.point(eye, at - eye, at, wound_class), part, wound_class.tags)
-
-
-func _land(exact: ExactBody, blow: BladePlane.Blow, part: Enums.BodyPart, tags: int) -> String:
-	var info: HitInfo = HitInfo.new()
-	info.attacker_id = &"player"
-	info.kind = Enums.MoveKind.LIGHT
-	info.damage = 24.0
-	info.tags = tags
-	info.point = blow.contact
-	info.direction = blow.contact - blow.eye
-	var result: HitResult = HitResult.new()
-	result.outcome = Enums.HitOutcome.HIT
-	result.part = part
-	result.damage_dealt = 24.0
-	if not exact.on_hit(blow, info, result):
+func _note(exact: ExactBody, landed: bool) -> String:
+	if not landed:
 		return "-"
 	_placed.append(exact.last_posed.duplicate())
 	return "y"

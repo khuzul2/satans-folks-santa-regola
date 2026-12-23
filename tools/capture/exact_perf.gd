@@ -1,14 +1,19 @@
 extends Node
 ## Frame times of the exact-cuts trial on a real GPU, in a normal window in the combat yard (about 2 minutes):
 ##   godot --path <project> res://tools/capture/exact_perf.tscn -- --exact-perf      (or: godot --path <project> -- --exact-perf)
-## Cases: 1 and 8 brigands with the switch off, on without wounds, on with 6 wounds each; then severing cuts (the frame
-## spike of each). Prints a table of whole-frame, CPU and GPU milliseconds (median / p95 / max) and writes JSON.
-## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --out=<file.json>
+## Cases: 1 and 8 brigands with the switch off, on without wounds, on with 6 wounds each; 16 mixed human enemies off and
+## with 6 wounds each (by real blows); then severing cuts (the frame spike of each). After --limit=240 seconds it writes
+## what it has and quits. Prints a table of whole-frame, CPU and GPU milliseconds (median / p95 / max) and writes JSON.
+## Args: --size=2560x1440  --frames=300 (measured per case)  --warmup=60  --cuts=6  --limit=240  --only=16 (just the cases of that many)  --out=<file.json>
 ## CPU is the main thread's process + physics time plus the viewport's render time; GPU is the viewport's render time.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const BRIGAND: StringName = &"en_brigand"
 const WOUNDS: int = 6
+## (actor, variant): every human body, for the case of sixteen
+const MIXED: Array[Array] = [[&"en_brigand", 0], [&"en_brigand", 1], [&"en_brigand", 2], [&"en_elite_brigand", 0],
+	[&"en_watchman", 0], [&"en_villager", 0], [&"en_villager", 3], [&"en_penitent", 0], [&"en_sister", 0], [&"en_thrall", 0],
+	[&"en_cross_bearer", 0], [&"en_struck", 1], [&"en_elite_struck", 0], [&"en_revived", 0], [&"en_revived", 2], [&"en_elite_revived", 0]]
 
 var _arena: CombatArena
 var _p: Player
@@ -19,6 +24,11 @@ var _warmup: int = 60
 var _cuts: int = 6
 var _out: String = "user://exact_perf.json"
 var _rid: RID
+var _limit_s: float = 240.0
+var _started_ms: int = 0
+var _done_cases: Array[Dictionary] = []
+var _done: bool = false
+var _only: int = 0
 
 
 func _ready() -> void:
@@ -36,9 +46,22 @@ func _ready() -> void:
 				_warmup = maxi(pair[1].to_int(), 0)
 			"cuts":
 				_cuts = maxi(pair[1].to_int(), 0)
+			"only":
+				_only = pair[1].to_int()
+			"limit":
+				_limit_s = maxf(pair[1].to_float(), 1.0)
 			"out":
 				_out = pair[1]
+	_started_ms = Time.get_ticks_msec()
 	_run.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if not _done and float(Time.get_ticks_msec() - _started_ms) / 1000.0 > _limit_s:
+		print("[PERF] time limit of %.0f s reached: writing what there is" % _limit_s)
+		_done = true
+		_report(_done_cases, {})
+		get_tree().quit()
 
 
 func _run() -> void:
@@ -65,12 +88,18 @@ func _run() -> void:
 	_rid = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(_rid, true)
 	await _wait(30)
-	var cases: Array[Dictionary] = []
 	for count: int in [1, 8]:
 		for mode: int in range(3):
-			cases.append(await _case(count, mode))
+			if _only == 0 or _only == count:
+				_done_cases.append(await _case(count, mode))
+	for mode: int in [0, 2]:
+		if _only == 0 or _only == MIXED.size():
+			_done_cases.append(await _case(MIXED.size(), mode))
 	var cuts: Dictionary = await _severing()
-	_report(cases, cuts)
+	if _done:
+		return
+	_done = true
+	_report(_done_cases, cuts)
 	get_tree().quit()
 
 
@@ -87,7 +116,12 @@ func _brigands(count: int) -> Array[CombatActor]:
 		var at: Vector3 = _spawn + Vector3(0.0, 0.0, -1.5)
 		if count > 1:
 			at = _spawn + Vector3((float(i % 4) - 1.5) * 0.9, 0.0, -2.2 - 1.2 * floorf(float(i) / 4.0))
-		var foe: CombatActor = YardFights.spawn_one(_arena, BRIGAND, at, _spawn, 0)
+		var id: StringName = BRIGAND
+		var variant: int = 0
+		if count == MIXED.size():
+			id = MIXED[i][0]
+			variant = MIXED[i][1]
+		var foe: CombatActor = YardFights.spawn_one(_arena, id, at, _spawn, variant)
 		out.append(foe)
 	await _wait(2)
 	for i: int in range(20):
@@ -101,17 +135,27 @@ func _brigands(count: int) -> Array[CombatActor]:
 func _case(count: int, mode: int) -> Dictionary:
 	ExactCuts.enabled = mode > 0
 	var foes: Array[CombatActor] = await _brigands(count)
+	var mixed: bool = count == MIXED.size()
+	var wounds: int = 0
 	if mode > 0:
 		for foe: CombatActor in foes:
 			var exact: ExactBody = ExactBody.of(foe)
-			if mode == 2:
+			if mode == 2 and mixed:
+				wounds += ExactCutProbe.six(foe)
+			elif mode == 2:
 				_wound_up(exact.wounds, (foe.get_node("Dismemberment") as Dismemberment).body_mesh())
+				wounds += exact.wounds.count()
 	await _wait(_warmup)
+	var ticks: int = Engine.get_physics_frames()
+	ExactWounds.tick_usec = 0
 	var samples: Array[PackedFloat32Array] = await _measure(_frames_per_case)
-	var label: String = "%d brigand%s, %s" % [count, "" if count == 1 else "s",
+	ticks = maxi(Engine.get_physics_frames() - ticks, 1)
+	var tick_ms: float = float(ExactWounds.tick_usec) / 1000.0 / float(ticks)
+	var label: String = "%d %s%s, %s" % [count, "mixed enemie" if mixed else "brigand", "" if count == 1 else "s",
 			["switch off", "on, no wounds", "on, %d wounds each" % WOUNDS][mode]]
-	print("[PERF] measured ", label)
+	print("[PERF] measured %s: %d wounds in all, wound update %.3f ms per physics tick (%d ticks)" % [label, wounds, tick_ms, ticks])
 	return {"case": label, "brigands": count, "switch": mode > 0, "wounds": WOUNDS if mode == 2 else 0,
+			"wounds_in_all": wounds, "wound_tick_ms": snappedf(tick_ms, 0.0001),
 			"frame": _stats(samples[0]), "cpu": _stats(samples[1]), "gpu": _stats(samples[2])}
 
 

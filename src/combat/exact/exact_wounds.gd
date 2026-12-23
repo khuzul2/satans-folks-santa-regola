@@ -27,6 +27,7 @@ const REST_COS: float = 0.9995                # gravity turned less than this (u
 static var _caps: Dictionary[int, ShaderMaterial] = {}
 static var _blood: BloodTuning = null
 
+static var tick_usec: int = 0                 # main-thread microseconds spent in every body's tick (read for the frame cost)
 var pushes: int = 0                           # times the uniforms were written (read by tests)
 var _since_push: float = 0.0
 var _pushed_down: PackedVector3Array = PackedVector3Array()   # per wound: gravity as last written
@@ -165,6 +166,12 @@ func add(w: ExactWound) -> void:
 func tick(delta: float) -> void:
 	if _wounds.is_empty():
 		return
+	var start: int = Time.get_ticks_usec()
+	_advance(delta)
+	tick_usec += Time.get_ticks_usec() - start
+
+
+func _advance(delta: float) -> void:
 	for w: ExactWound in _wounds:
 		w.age_s += delta
 	_since_push += delta
