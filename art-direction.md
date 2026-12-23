@@ -419,6 +419,10 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 **Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare and comes only from the Shadow.
 
+**Music style** (human, 2026-12-23): a dark ambient and dungeon synth hybrid. Muffled, grainy and cavernous, never clean or orchestral.
+
+**Music files are private** (human, 2026-12-23): the human composes them and they live in `assets/audio/music/`, which git ignores. Never commit one, also not under another path or inside a capture. A checkout without them must still run and pass its tests.
+
 ### 11.1 From the library
 
 Agents cannot hear. Choose by name, length and level, check the spectrogram, and bring every choice to the audio taste gate.
