@@ -253,6 +253,16 @@
       "colour": "#3A2C1A",
       "amount": 0.35,
       "up_to_z": 0.8
+    },
+    "grey": true,
+    "lid": "#808080",
+    "stalks": 0.015,
+    "repaint": {
+      "straw": "#C4C4C4",
+      "skin": "#A8A8A8",
+      "cuff": "#A8A8A8",
+      "hose": "#A8A8A8",
+      "hair": "#A8A8A8"
     }
   },
   "tri_budget": 3950,

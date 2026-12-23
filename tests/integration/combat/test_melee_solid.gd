@@ -221,31 +221,40 @@ func _poke_m(plane_z: float) -> float:
 	return deepest
 
 
-## P2-G: a swing at a wall at any distance meets it, and no part of the weapon's mesh goes more than a hand's width into it.
-func test_every_weapon_meets_a_wall_at_any_distance_and_the_mesh_stays_out_of_it() -> void:
-	var worst_all: float = 0.0
+## P2-G, the idle part: with a wall at any distance the weapon at rest stays out of it, no more than a hand's width (10 cm).
+## P3-V REPLACES the swing part of the old bound (no vertex more than 10 cm into the wall during a swing). Why: a carried weapon is no longer dragged back
+## from a wall while it swings, because that dragged it into the player's eye (the pitchfork's tines 2 cm from the camera). The viewmodel is drawn in front
+## of the world, so what a swing does behind the wall plane is not seen. A swing is now held to what the player sees: nothing of the weapon or the hands is
+## hidden by the wall (the depth the shader writes), and it comes no nearer the eye than the same swing in the open (the eye floor), and no blow lands
+## through the wall.
+func test_every_weapon_meets_a_wall_at_any_distance_and_stays_seen() -> void:
+	var open_near: Dictionary[int, float] = {}
 	for slot: int in range(1, 6):
-		for gap: float in [0.3, 0.5, 0.7, 0.9, 1.2]:
+		await _setup(slot, 0.0)
+		_p.global_position += Vector3(0.0, 0.0, 4.0)
+		await _frames(20)
+		open_near[slot] = (await _swing_measured(0.3))[0]
+		_root.queue_free()
+		await _frames(2)
+	for slot: int in range(1, 6):
+		for gap: float in [0.3, 0.5, 0.6, 0.7, 0.9, 1.0, 1.2]:
 			await _setup(slot, gap)
-			var eye: Vector3 = _p.camera.global_position
-			var plane_z: float = eye.z - gap
-			var worst: float = 0.0
-			var worst_at: String = ""
-			_p.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName]))
-			for f: int in range(50):
-				await _frames(1)
-				_p.feed(PlayerCommand.new())
-				var pk: float = _poke_m(plane_z)
-				if pk > worst:
-					worst = pk
-					worst_at = "tick %d phase %d pull %.2f vertex(grip frame) %s box top %.2f bottom %.2f" % [f, _p.combat.phase, _p.combat.rig.wall_pull, str(_poke_local.snapped(Vector3.ONE * 0.01)), _p.combat.rig.sweep.centre.y + _p.combat.rig.sweep.box.size.y * 0.5, _p.combat.rig.sweep.centre.y - _p.combat.rig.sweep.box.size.y * 0.5]
+			var plane_z: float = _p.camera.global_position.z - gap
+			await _frames(20)
 			var id: StringName = _p.combat.weapon.id
+			var idle_poke: float = _poke_m(plane_z)
+			var idle_wrist: String = _wrists_over()
+			var got: Array[float] = await _swing_measured(gap)
 			var reach: float = _p.combat.strike_reach()
-			print("[P2G] wall %s gap %.1f solid_hits %d poke %.3f reach %.2f at %s" % [id, gap, _p.combat.solid_hits, worst, reach, worst_at])
+			print("[P2G] wall %s gap %.1f idle poke %.3f pull %.2f wrist%s | swing near eye %.3f (open %.3f) hidden %d solid_hits %d" % [id, gap, idle_poke, _p.combat.rig.wall_pull, idle_wrist if idle_wrist != "" else " in range", got[0], open_near[slot], int(got[1]), _p.combat.solid_hits])
+			assert_true(idle_poke < 0.10, "%s: at rest the mesh pokes %.2f m into a wall %.1f m away" % [id, idle_poke, gap])
+			assert_eq(idle_wrist, "", "%s at rest before a wall %.1f m away: wrist out of range" % [id, gap])
+			assert_eq(int(got[1]), 0, "%s: nothing of the swing is hidden by a wall %.1f m away" % [id, gap])
+			assert_true(got[0] >= open_near[slot] - 0.03, "%s before a wall %.1f m away: %.3f m from the eye, in the open %.3f" % [id, gap, got[0], open_near[slot]])
 			if gap < reach - 0.1:
 				assert_true(_p.combat.solid_hits >= 1, "%s: the swing at a wall %.1f m away (reach %.2f) met it" % [id, gap, reach])
-			assert_true(worst < 0.10, "%s: the mesh pokes %.2f m into a wall %.1f m away" % [id, worst, gap])
-			worst_all = maxf(worst_all, worst)
+			if gap < 0.8:
+				assert_eq(_post.hit_count, 0, "%s: no blow lands through a wall %.1f m away" % [id, gap])
 			_root.queue_free()
 			await _frames(2)
 
@@ -273,19 +282,106 @@ func test_every_weapon_meets_the_arena_walls() -> void:
 				_p.set_look(atan2(nrm.x, nrm.z), -0.05)
 				await _frames(30)
 				var hits0: int = _p.combat.solid_hits
-				var worst: float = 0.0
-				_p.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName]))
-				for f: int in range(50):
-					await _frames(1)
-					_p.feed(PlayerCommand.new())
-					worst = maxf(worst, _deepest_behind(hp, nrm))
 				var id: StringName = _p.combat.weapon.id
-				print("[P2G] arena wall %s %s gap %.1f solid_hits %d poke %.3f" % [id, wall_name, gap, _p.combat.solid_hits - hits0, worst])
+				var idle_poke: float = _deepest_behind(hp, nrm)
+				var got: Array[float] = await _swing_measured(gap)
+				print("[P2G] arena wall %s %s gap %.1f solid_hits %d idle poke %.3f hidden %d" % [id, wall_name, gap, _p.combat.solid_hits - hits0, idle_poke, int(got[1])])
 				if gap < _p.combat.strike_reach() - 0.1:
 					assert_true(_p.combat.solid_hits - hits0 >= 1, "%s: the swing at %s %.1f m away met it" % [id, wall_name, gap])
-				assert_true(worst < 0.10, "%s: the mesh pokes %.2f m into %s at %.1f m" % [id, worst, wall_name, gap])
+				assert_true(idle_poke < 0.10, "%s: at rest the mesh pokes %.2f m into %s at %.1f m" % [id, idle_poke, wall_name, gap])
+				assert_eq(int(got[1]), 0, "%s: nothing of the swing is hidden by %s at %.1f m" % [id, wall_name, gap])
 				_root.queue_free()
 				await _frames(2)
+
+
+## The farthest of the hands' bones from the eye (and a finger's thickness past it), and whether any mesh of the arms is drawn by the world camera.
+func _hands(eye: Transform3D) -> Array:
+	var arms: FpArms = _p.combat.rig.arms
+	var sk: Skeleton3D = arms.skeleton
+	var farthest: float = 0.0
+	var seen_bones: int = 0
+	for i: int in range(sk.get_bone_count()):
+		var bone: String = sk.get_bone_name(i)
+		if not (bone.ends_with("_l") or bone.ends_with("_r")) or not (bone.begins_with("hand") or bone.begins_with("index") or bone.begins_with("middle")
+				or bone.begins_with("ring") or bone.begins_with("pinky") or bone.begins_with("thumb")):
+			continue
+		seen_bones += 1
+		farthest = maxf(farthest, -(eye * (sk.global_transform * sk.get_bone_global_pose(i).origin)).z + 0.02)
+	var unmarked: bool = false
+	var meshes: int = 0
+	for found: Node in arms.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if not mi.is_visible_in_tree():
+			continue
+		meshes += 1
+		var vm: Variant = mi.get_instance_shader_parameter(&"vm_params")
+		if vm is Vector4:
+			var params: Vector4 = vm
+			unmarked = unmarked or params.x <= 0.0
+		else:
+			unmarked = true
+	assert_true(seen_bones >= 30 and meshes >= 1, "the hands are found (%d bones, %d meshes)" % [seen_bones, meshes])
+	return [farthest, unmarked]
+
+
+## A light blow, 50 ticks: [the nearest the weapon came to the eye (m), how many samples had a part of the weapon or a hand hidden by a wall `gap` ahead].
+func _swing_measured(gap: float) -> Array[float]:
+	var depth_script: GDScript = load("res://tests/unit/render/test_viewmodel_depth.gd")
+	var guard: RefCounted = depth_script.new()
+	var rig: FpRig = _p.combat.rig
+	var wall_depth: Vector2 = guard.call(&"_clip", gap)
+	var seen: Dictionary[float, float] = {}       # distance, to the centimetre -> the depth the shader writes there
+	var near: float = 1.0e9
+	var hidden: int = 0
+	_p.feed(PlayerCommand.make(Vector2.ZERO, [InputActions.ATTACK] as Array[StringName], [InputActions.ATTACK] as Array[StringName]))
+	for f: int in range(50):
+		await _frames(1)
+		_p.feed(PlayerCommand.new())
+		var eye: Transform3D = _p.camera.global_transform.affine_inverse()
+		near = minf(near, rig.near_eye(eye * rig.anchor.global_transform, 0.0))
+		var farthest: float = 0.0
+		var unmarked: bool = false
+		for found: Node in rig.view.find_children("*", "GeometryInstance3D", true, false):
+			var gi: GeometryInstance3D = found as GeometryInstance3D
+			if not gi.is_visible_in_tree() or gi is GPUParticles3D:
+				continue
+			var vm: Variant = gi.get_instance_shader_parameter(&"vm_params")
+			if vm is Vector4:
+				var params: Vector4 = vm
+				unmarked = unmarked or params.x <= 0.0
+			else:
+				unmarked = true
+		for found: Node in rig.model.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = found as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree():
+				continue
+			var faces: PackedVector3Array = mi.mesh.get_faces()
+			var xf: Transform3D = eye * mi.global_transform
+			for k: int in range(0, faces.size(), 3):
+				farthest = maxf(farthest, -(xf * faces[k]).z)
+		var hands: Array = _hands(eye)
+		var hand_far: float = hands[0]
+		var hand_unmarked: bool = hands[1]
+		farthest = maxf(farthest, hand_far)
+		unmarked = unmarked or hand_unmarked
+		var key: float = snappedf(farthest, 0.01)
+		if not seen.has(key):
+			seen[key] = guard.call(&"_depth", key, rig.feel.vm_squash)
+		if unmarked or seen[key] <= wall_depth.x / wall_depth.y:       # reversed depth: the greater is in front
+			hidden += 1
+	return [near, float(hidden)] as Array[float]
+
+
+func _wrists_over() -> String:
+	var arms: FpArms = _p.combat.rig.arms
+	var up: Vector3 = (arms.skeleton.global_transform.basis.inverse() * arms.global_transform.basis.y).normalized()
+	var out: String = ""
+	for side: StringName in FpArms.SIDES:
+		var a: FpArms.ArmSide = arms.sides[side]
+		var w: Vector3 = FpWrist.measure(a, up)
+		if w.x > 50.0 or w.x < -45.0 or w.y > 15.0 or w.y < -30.0 or absf(w.z) > 85.0:
+			out += " %s(flex %.0f radial %.0f twist %.0f)" % [side, w.x, w.y, w.z]
+	return out
 
 
 ## Deepest vertex of the held weapon behind the plane through `point` with outward normal `nrm`.

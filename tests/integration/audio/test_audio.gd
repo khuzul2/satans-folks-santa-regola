@@ -215,3 +215,37 @@ func test_play_at_unknown_cue_is_harmless() -> void:
 	Audio.play_at(&"cue_does_not_exist", Vector3.ZERO)
 	assert_eq(Audio.pool.plays, plays)
 	assert_eq(Audio.last_cue, &"cue_does_not_exist")
+
+
+## Recorded animals and voices (tools/audio/make_voices.py).
+const VOICE_ONE_SHOTS: Array[StringName] = [
+	&"cue_wolf_growl", &"cue_wolf_snarl", &"cue_villager_pain", &"cue_villager_pain_f", &"cue_villager_death",
+	&"cue_villager_flee", &"cue_dog_bark", &"cue_ambush_whisper", &"cue_goat", &"cue_sheep", &"cue_pig_grunt",
+	&"cue_pig_squeal", &"cue_hen", &"cue_hen_alarm", &"cue_rooster", &"cue_cow", &"cue_cow_far", &"cue_horse_snort",
+	&"cue_wolf_howl", &"cue_bear_growl", &"cue_bear_roar", &"cue_scream_f", &"cue_weep", &"cue_cough", &"cue_cough_f",
+	&"cue_wheeze", &"cue_laugh_witch", &"cue_laugh_old_man", &"cue_greet", &"cue_shout_stop", &"cue_chant",
+	&"cue_crowd_panic"]
+const VOICE_BEDS: Array[StringName] = [&"cue_bed_mob", &"cue_bed_murmur_large", &"cue_bed_murmur_medium", &"cue_bed_murmur_small"]
+
+
+func test_recorded_voice_cues_load() -> void:
+	for id: StringName in VOICE_ONE_SHOTS + VOICE_BEDS:
+		var cue: AudioCue = Content.get_def(id) as AudioCue
+		assert_not_null(cue, String(id))
+		if cue == null:
+			continue
+		assert_false(cue.streams.is_empty(), "%s has streams" % id)
+		for s: AudioStream in cue.streams:
+			var ogg: AudioStreamOggVorbis = s as AudioStreamOggVorbis
+			assert_not_null(ogg, "%s stream loads" % id)
+			if ogg == null:
+				continue
+			assert_eq(ogg.loop, VOICE_BEDS.has(id), "%s: only the beds loop" % id)
+			assert_true(ogg.resource_path.begins_with("res://assets/audio/voices/"), "%s uses the recordings" % id)
+
+
+func test_the_thrall_cries_with_a_womans_voice() -> void:
+	var thrall: ArchetypeDef = Content.get_def(&"arch_thrall") as ArchetypeDef
+	assert_not_null(thrall)
+	assert_eq(thrall.cue_pain, &"villager_pain_f")
+	assert_true(Content.has_def(&"cue_villager_pain_f"))

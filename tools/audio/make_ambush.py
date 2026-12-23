@@ -5,7 +5,6 @@ Ogg Vorbis in assets/audio/ambush/<cue>_<n>.ogg, and levelled the way the combat
 but about 6 LU louder than the old villager groan: the first moan of the Struck is heard from 38 m over the beds, which sit near -25 dBFS.
 
     moan        the Struck: a chorus of low groans (tell of the Struck, their voice in the fight)
-    whisper     Red Eyes in the Night: breathy sibilants from the dark
     blink       a pair of eyes that went out and came back elsewhere (short rustle and a low huff)
     wail        the shades: thin cry (pain and death)
     roar        the lesser demon: a low rough growl
@@ -86,21 +85,7 @@ def _moan(i: int, g: np.random.Generator) -> np.ndarray:
 add("ambush_moan", 4, _moan, "The Struck moan in the mist: a chorus of three low groans", lufs=-12.0, max_distance=95.0, pitch=0.05, max_s=3.6, fade=0.5)
 
 
-# ---------------------------------------------------------------- Red Eyes in the Night
-
-def _whisper(i: int, g: np.random.Generator) -> np.ndarray:
-    n = int((2.0 + 0.3 * i) * SR)
-    u = np.linspace(0, 1, n)
-    t = tt(n)
-    syl = 0.5 + 0.5 * np.sin(2 * np.pi * (5.0 + 1.3 * i) * t + 3 * np.sin(2 * np.pi * 0.9 * t))
-    air = bp(nz(g, n), 1800, 7000) * syl ** 1.5
-    body = bp(nz(g, n), 450, 1400) * syl * 0.5
-    voiced = voice(g, np.full(n, 180.0 + 30 * i) * (1 + 0.1 * np.sin(2 * np.pi * 0.6 * t)), [[(700, 130, 1.0), (1700, 220, 0.6)]], syl * 0.4, breath=0.0, jitter=0.05)
-    return (air + body + 0.25 * voiced) * swell(n, 0.45, 0.8)
-
-
-add("ambush_whisper", 3, _whisper, "Red Eyes in the Night: whispers from the dark (breathy sibilants)", lufs=-16.0, max_distance=60.0, pitch=0.05, max_s=3.0, fade=0.4)
-
+# ---------------------------------------------------------------- Red Eyes in the Night (their whispers are recordings, make_voices.py)
 
 def _blink(i: int, g: np.random.Generator) -> np.ndarray:
     n = int(0.55 * SR)

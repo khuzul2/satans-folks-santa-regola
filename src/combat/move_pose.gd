@@ -20,6 +20,17 @@ func _init(m: MoveDef) -> void:
 			else (0.0 if i == 0 else _length))
 
 
+## P3-V: the reader of the move's HIT path (grip_path itself for a move without one of its own).
+static func of_hit(m: MoveDef) -> MovePose:
+	if m.hit_path == null:
+		return MovePose.new(m)
+	var swept: MoveDef = m.duplicate()
+	swept.grip_path = m.hit_path
+	swept.grip_rotation = m.hit_rotation
+	swept.timing = m.hit_timing
+	return MovePose.new(swept)
+
+
 ## Total move time: windup + active + recover.
 func duration() -> float:
 	return move.windup_s + move.active_s + move.recover_s

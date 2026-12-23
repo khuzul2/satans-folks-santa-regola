@@ -2,10 +2,10 @@
 
 Every hit, swing, breath and beast cry of a fight, as 48 kHz mono Ogg Vorbis in assets/audio/combat/<cue>_<n>.ogg.
 Two kinds of source, both deterministic (fixed seeds, byte-identical reruns):
-  library   recorded CC0 originals (kenney-impact-sounds, kenney-rpg-audio, owlishmedia, pixelboy) fetched into
+  library   recorded CC0 originals (kenney-impact-sounds, kenney-rpg-audio, owlishmedia) fetched into
             assets/library by tools/import/fetch_assets.py: trimmed, layered, levelled, lightly pitched
-  synth     numpy: swept-noise whooshes, bow and crossbow mechanics, blood, heartbeat, the Ire surge, wolf and
-            villager voices (formant synthesis; placeholders until the CC0 recordings of AD 11.3 are in)
+  synth     numpy: swept-noise whooshes, bow and crossbow mechanics, blood, heartbeat, the Ire surge, the wolf's
+            bite, yelp and death (formant synthesis). Wolf growl and snarl and the villagers are recordings (make_voices.py)
 Levels (AD 11.2): one-shots are levelled by their loudest 400 ms window (momentary) to the table below, voices
 -20, and nothing passes -6 dBFS true peak. No gunpowder, ever: nothing here is a bang.
 
@@ -32,7 +32,7 @@ MANIFEST = C.ROOT / "content_src" / "assets" / "manifest" / "audio.json"
 DOC = C.ROOT / "content" / "audio" / "COMBAT_CUES.md"
 SCRIPT = "tools/audio/make_combat.py"
 
-KIM, KRA, OWL, PXB = "kenney-impact-sounds", "kenney-rpg-audio", "owlishmedia-sound-effects", "pixelboy-western-fps-2d"
+KIM, KRA, OWL = "kenney-impact-sounds", "kenney-rpg-audio", "owlishmedia-sound-effects"
 SRC: list[tuple[str, str]] = []     # library originals read by the sound being built (for the manifest)
 
 
@@ -53,12 +53,6 @@ def rpg(kind: str, name: str) -> np.ndarray:
 
 def owl(name: str) -> np.ndarray:
     s = (OWL, f"sound_effects/voices/{OWL}/recorded_sfx-voice_{OWL}_{name}_oneshot.ogg")
-    SRC.append(s)
-    return ML.read(s)
-
-
-def pix(i: int) -> np.ndarray:
-    s = (PXB, f"sound_effects/voices/{PXB}/recorded_sfx-voice_{PXB}_scream-{i}_oneshot.ogg")
     SRC.append(s)
     return ML.read(s)
 
@@ -537,22 +531,7 @@ add("ire_surge", 2, _ire, "The Ire surge: a low drone swell with distorted breat
     pitch=0.0, max_s=5.0, fade=0.8)
 
 
-# ---- wolf (formant placeholders)
-def _wolf_growl(i: int, g: np.random.Generator) -> np.ndarray:
-    n = int((1.5 + 0.2 * i) * SR)
-    f0 = np.linspace(70 + 6 * i, 52 + 4 * i, n) * (1 + 0.04 * lp(nz(g, n), 6) * 8)
-    amp = swell(n, 0.35, 0.8) * (0.7 + 0.3 * np.sin(2 * np.pi * 9 * tt(n)))
-    return voice(g, f0, [[(430, 120, 1.0), (950, 200, 0.8), (2300, 400, 0.3)]], amp, breath=0.25, rough=0.5, jitter=0.03)
-
-
-def _wolf_snarl(i: int, g: np.random.Generator) -> np.ndarray:
-    n = int((1.0 + 0.1 * i) * SR)
-    f0 = np.linspace(130, 95, n) * (1 + 0.05 * lp(nz(g, n), 10) * 8)
-    amp = swell(n, 0.3, 0.7) * (0.6 + 0.4 * (0.5 + 0.5 * np.sin(2 * np.pi * 16 * tt(n))))
-    return voice(g, f0, [[(600, 150, 1.0), (1300, 250, 0.8), (2700, 500, 0.4)], [(750, 150, 1.0), (1600, 250, 0.7), (3000, 500, 0.4)]],
-                 amp, breath=0.55, rough=0.6, jitter=0.04)
-
-
+# ---- wolf (formant placeholders; growl and snarl are recordings, make_voices.py)
 def _wolf_bite(i: int, g: np.random.Generator) -> np.ndarray:
     snap = hp(nz(g, int(0.05 * SR)), 1800) * edecay(int(0.05 * SR), 0.008)
     n = int(0.28 * SR)
@@ -576,48 +555,9 @@ def _wolf_death(i: int, g: np.random.Generator) -> np.ndarray:
                  amp, breath=0.3, rough=0.25, jitter=0.02)
 
 
-add("wolf_growl", 3, _wolf_growl, "Wolf growl (formant placeholder)", lufs=-20.0, max_distance=55, pitch=0.06, max_s=2.0, fade=0.3)
-add("wolf_snarl", 3, _wolf_snarl, "Wolf snarl (formant placeholder)", lufs=-20.0, max_distance=50, pitch=0.06, max_s=1.5, fade=0.2)
 add("wolf_bite", 3, _wolf_bite, "Wolf snaps and bites", lufs=-18.0, max_distance=40, pitch=0.05, max_s=0.6)
 add("wolf_yelp", 3, _wolf_yelp, "Wolf hurt: a short yelp (formant placeholder)", lufs=-20.0, max_distance=55, pitch=0.07, max_s=0.6)
 add("wolf_death", 2, _wolf_death, "Wolf dying whine (formant placeholder)", lufs=-20.0, max_distance=60, pitch=0.05, max_s=2.0, fade=0.4)
-
-
-# ---- villagers (non-verbal placeholders)
-def _v_pain(i: int, g: np.random.Generator) -> np.ndarray:
-    if i < 2:      # library: a short human cry, pixelboy western fps screams 1, 2 (0.3 s)
-        x = trimmed(pix((1, 2)[i]))[:int(0.4 * SR)]
-        return norm(rs(x, (1.0, 0.92)[i]))
-    n = int(0.34 * SR)
-    male = i == 2
-    f0 = np.linspace(135, 95, n) * (1 if male else 1.8)
-    return voice(g, f0, [[(600, 120, 1.0), (1000, 180, 0.7), (2400, 300, 0.3)] if male else [(800, 120, 1.0), (1300, 200, 0.7), (2800, 300, 0.3)]],
-                 swell(n, 0.25, 0.8), breath=0.25, rough=0.2, jitter=0.02)
-
-
-def _v_death(i: int, g: np.random.Generator) -> np.ndarray:
-    n = int((1.8 + 0.2 * i) * SR)
-    u = np.linspace(0, 1, n)
-    f0 = (150 - 90 * u ** 0.8) * (1.0 if i != 2 else 1.7) * (1 + 0.03 * np.sin(2 * np.pi * 5 * tt(n)))
-    amp = swell(n, 0.18, 0.7) * (1 - 0.2 * u)
-    y = voice(g, f0, [[(450, 100, 1.0), (800, 150, 0.7), (2500, 300, 0.25)], [(600, 120, 1.0), (1000, 180, 0.5), (2400, 300, 0.2)]], amp,
-              breath=0.4, rough=0.45 * u.mean(), jitter=0.03)
-    tail = bp(nz(g, n), 400, 3000) * np.clip(u - 0.55, 0, 1) ** 1.5 * (1 - u) * 1.2
-    return y + 0.4 * tail
-
-
-def _v_flee(i: int, g: np.random.Generator) -> np.ndarray:
-    n = int((0.85 + 0.1 * i) * SR)
-    u = np.linspace(0, 1, n)
-    k = (1.0, 1.0, 1.7)[i]
-    f0 = (230 + 220 * np.sin(np.pi * np.minimum(u * 1.5, 1.0)) - 60 * u) * k * (1 + 0.015 * np.sin(2 * np.pi * 6.5 * tt(n)))
-    y = voice(g, f0, [[(800, 140, 1.0), (1200, 200, 0.8), (2700, 350, 0.4)]], swell(n, 0.3, 0.6), breath=0.2, rough=0.0, jitter=0.02)
-    return np.tanh(2.0 * norm(y)) * swell(n, 0.3, 0.6)
-
-
-add("villager_pain", 4, _v_pain, "Villager hurt: a short non-verbal cry", lufs=-20.0, max_distance=40, pitch=0.06, max_s=0.6)
-add("villager_death", 3, _v_death, "Villager dying: a failing groan and breath (placeholder)", lufs=-20.0, max_distance=45, pitch=0.05, max_s=2.4, fade=0.5)
-add("villager_flee", 3, _v_flee, "Villager flees: a non-verbal shout (placeholder)", lufs=-19.0, max_distance=70, pitch=0.06, max_s=1.2, fade=0.2)
 
 
 # ---------------------------------------------------------------- building
@@ -691,9 +631,13 @@ def write_doc() -> None:
              "`cue_` prefix is optional. A position of `Vector3.INF` (the default) plays the cue flat (not positional). Every cue has",
              "several variations; the same file never plays twice in a row. All cues are on the `Combat` bus (peak ceiling -6 dBFS).", "",
              "| Cue id | Variations | Max distance (m) | Purpose |", "|---|---:|---:|---|"]
-    for name, sp in SPECS.items():
-        dist = "flat" if sp.max_distance == 0 else f"{sp.max_distance:g}"
-        lines.append(f"| `{name}` | {sp.count} | {dist} | {sp.purpose} |")
+    import make_voices
+    rows = [(name, sp.count, sp.max_distance, sp.purpose) for name, sp in SPECS.items()]
+    rows += [(name, len(c.cuts), c.max_distance, c.purpose) for name, c in make_voices.CUES.items()
+             if c.bus == "Combat" and not name.startswith("ambush_")]      # recorded voices and beasts
+    for name, count, max_distance, purpose in rows:
+        dist = "flat" if max_distance == 0 else f"{max_distance:g}"
+        lines.append(f"| `{name}` | {count} | {dist} | {purpose} |")
     lines += ["", "Related API: `Audio.set_combat(bool)` ducks Ambience and the Bells bus while true; `Audio.set_heartbeat(bool)` loops",
               "`heartbeat_grievous` while the player is Grievous. Occlusion (walls between the sound and the listener lower and",
               "low-pass it) is applied to every positional cue. All numbers are in `audio_tuning.tres`.", ""]
