@@ -11,7 +11,7 @@ static var _spec: Dictionary = {}   # material path -> authored metallic_specula
 static var _mats: Dictionary = {}   # material path -> Material, held: a reload from disk would drop the green
 
 
-## 0 by night, 1 by day; a little less on wet leaves.
+## 0 by night, 1 by day; wet_fade takes some of it off wet leaves (0: rain light and wetness mute it enough).
 static func weight(hour: float, wetness: float, t: LeafGreenTuning) -> float:
 	var h: float = fposmod(hour, 24.0)
 	var day: float = smoothstep(t.dawn_from, t.dawn_full, h) * (1.0 - smoothstep(t.dusk_from, t.dusk_gone, h))
@@ -40,15 +40,16 @@ static func apply(w: float, t: LeafGreenTuning) -> void:
 			_spec[path] = std.metallic_specular
 		var authored_spec: float = _spec[path]
 		var spec: float = authored_spec if w <= 0.0 else lerpf(authored_spec, t.day_specular, w)
-		if not is_equal_approx(std.metallic_specular, spec):
+		if std.metallic_specular != spec:
 			std.metallic_specular = spec
 
 
-## The authored colour of a material, also while the green is on it.
-static func authored(path: String) -> Color:
-	if _base.has(path):
-		return _base[path]
-	return _color_of(load(path) as Material)
+## The authored colour of a material, also while the green is on it. Whoever copies a colour from a vegetation material
+## takes this one: a copy of the day colour would keep the green all night.
+static func authored(mat: Material) -> Color:
+	if _base.has(mat.resource_path):
+		return _base[mat.resource_path]
+	return _color_of(mat)
 
 
 static func _color_of(mat: Material) -> Color:

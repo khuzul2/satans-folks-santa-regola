@@ -74,13 +74,13 @@ func test_leaves_are_painted_green_by_day_and_lose_their_white_sheen() -> void:
 		assert_almost((load(path) as BaseMaterial3D).metallic_specular, 0.5, 0.0001, path + " as authored by night")
 
 
-func test_no_green_by_night_and_a_little_less_in_rain_and_at_dusk() -> void:
+func test_no_green_by_night_and_a_little_less_at_dusk() -> void:
 	var t: LeafGreenTuning = _t()
 	for h: float in [19.25, 19.5, 20.0, 21.0, 23.0, 0.0, 3.0, 5.0, 5.5]:
 		assert_eq(LeafGreen.weight(h, 0.0, t), 0.0, "no green at %.1f" % h)
 	assert_eq(LeafGreen.weight(12.0, 0.0, t), 1.0, "full by day")
 	var rain: float = LeafGreen.weight(12.0, 1.0, t)
-	assert_true(rain < 1.0 and rain > 0.7, "rain %.2f" % rain)
+	assert_eq(rain, 1.0, "rain as by day: its light and wet leaves already mute the green")
 	var dusk: float = LeafGreen.weight(18.75, 0.0, t)
 	assert_true(dusk < 0.6 and dusk > 0.2, "dusk %.2f" % dusk)
 	var prev: float = 0.0
@@ -94,7 +94,7 @@ func test_materials_are_as_authored_by_night() -> void:
 	var t: LeafGreenTuning = _t()
 	var authored: Dictionary = {}
 	for path: String in t.day_colors:
-		authored[path] = LeafGreen.authored(path)
+		authored[path] = LeafGreen.authored(load(path) as Material)
 	LeafGreen.apply(1.0, t)
 	for path: String in t.day_colors:
 		var day: Color = t.day_colors[path]
@@ -102,6 +102,61 @@ func test_materials_are_as_authored_by_night() -> void:
 	LeafGreen.apply(0.0, t)
 	for path: String in t.day_colors:
 		assert_eq(_shown(path), authored[path], path + " is bit for bit as authored")
+
+
+## GrassField copies the rosettes' colour into its own material: built by day, that material must still be grey at night.
+func test_a_plant_restyled_by_day_keeps_the_authored_colour() -> void:
+	var t: LeafGreenTuning = _t()
+	var leaves: Material = load(DIR + "mat_leaves.tres") as Material
+	var authored: Color = LeafGreen.authored(leaves)
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.material = leaves
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.multimesh = MultiMesh.new()
+	mmi.multimesh.mesh = mesh
+	var field: GrassField = GrassField.new()
+	LeafGreen.apply(1.0, t)
+	field._restyle_plant(mmi)
+	LeafGreen.apply(0.0, t)
+	var tint: Color = (mmi.material_override as ShaderMaterial).get_shader_parameter(&"tint")
+	assert_eq(tint, authored)
+	mmi.free()
+	field.free()
+
+
+func test_the_sheen_returns_exactly_in_small_steps() -> void:
+	var t: LeafGreenTuning = _t()
+	LeafGreen.apply(0.0, t)
+	var before: Array[float] = []
+	for path: String in t.matte_materials:
+		before.append((load(path) as BaseMaterial3D).metallic_specular)
+	for w: float in [1.0, 0.1, 0.01, 0.001, 0.0001, 0.00001, 0.000001, 0.0]:
+		LeafGreen.apply(w, t)
+	for i: int in range(t.matte_materials.size()):
+		assert_eq((load(t.matte_materials[i]) as BaseMaterial3D).metallic_specular, before[i], t.matte_materials[i])
+
+
+func test_the_shaders_keep_the_grade_grey() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/leaf_green.gdshaderinc")
+	var w: Vector3 = (load(MoodTuning.PATH) as MoodTuning).grey_weights
+	var want: String = "const vec3 LEAF_GREY_WEIGHTS = vec3(%.2f, %.2f, %.2f);" % [w.x, w.y, w.z]
+	assert_true(code.contains(want), want)
+
+
+## A rebuild of the tree scenes keeps the dead trees' own grey cards, which are the live cards but for the material.
+func test_a_tree_rebuild_keeps_the_dead_cards_grey() -> void:
+	for i: int in range(1, 6):
+		for tree: String in ["pine-%d" % i, "dead-tree-%d" % i]:
+			var want: String = BuildTreeScenes.billboard_material(tree)
+			assert_eq(want == BuildTreeScenes.BILLBOARD_DEAD, tree.begins_with("dead"), tree)
+			assert_true(FileAccess.get_file_as_string("res://scenes/props/nature/%s.tscn" % tree).contains(want), tree)
+	var live: BaseMaterial3D = load(BuildTreeScenes.BILLBOARD_LIVE) as BaseMaterial3D
+	var dead: BaseMaterial3D = load(BuildTreeScenes.BILLBOARD_DEAD) as BaseMaterial3D
+	LeafGreen.apply(0.0, _t())
+	assert_eq(dead.albedo_texture, live.albedo_texture)
+	assert_eq(dead.albedo_color, live.albedo_color)
+	assert_eq(dead.transparency, live.transparency)
+	assert_eq(dead.texture_filter, live.texture_filter)
 
 
 func _shown(path: String) -> Color:
