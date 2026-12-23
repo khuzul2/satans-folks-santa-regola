@@ -100,6 +100,7 @@ func _ready() -> void:
 	_toggle(&"UI_INVERT_Y", Settings.invert_y, _on_invert)
 	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	_slider(&"UI_VOLUME", 0.0, 1.0, 0.05, Settings.master_volume, _on_volume)
+	_toggle(&"UI_REDUCED_GORE", Settings.reduced_gore, _on_reduced_gore)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
 	_chain_focus()
@@ -345,6 +346,10 @@ func _on_fov(v: float) -> void:
 func _on_volume(v: float) -> void:
 	Settings.master_volume = v
 	apply_volume()
+
+
+func _on_reduced_gore(v: bool) -> void:
+	Settings.reduced_gore = v
 
 
 ## Off, Fine, Strong, round again (MOOD-4). From Custom the round starts again at Off.

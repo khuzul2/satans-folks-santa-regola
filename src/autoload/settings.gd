@@ -23,6 +23,11 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
+# game-design.md 12: no spray, no pools, no gore sounds. Handed to DismemberGuard, which does the work, on every change.
+var reduced_gore: bool = false:
+	set(value):
+		reduced_gore = value
+		DismemberGuard.reduced_gore = value
 
 ## True under the test runner, the capture and check tools and background bot runs: PATH is the player's own file and
 ## they never write it. A file of their own, given by path, is written as usual.
@@ -45,6 +50,7 @@ func load_settings(path: String = PATH) -> bool:
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
+	reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 	_load_film(cfg)
 	return true
 
@@ -132,6 +138,7 @@ func save_settings(path: String = PATH) -> bool:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("access", "subtitles", subtitles)
 	cfg.set_value("access", "head_bob", head_bob)
+	cfg.set_value("access", "reduced_gore", reduced_gore)
 	return cfg.save(path) == OK
 
 
