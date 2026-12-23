@@ -2,6 +2,8 @@ extends TestCase
 ## MOOD-11: hair, beards, hoods and crosses of all forged people (tools/forge/hair_forms.py, enemy_forms.py).
 ## - Rays straight down on the crown find no hole in hair, hat, hood or skull: no spot lies in a pit with higher cloth all round it.
 ## - Beards, and the locks beside a face, hang from the head: at least 0.9 on the Head bone, or a bent neck drags them over the face.
+## - All hair follows the head, also below the neck, and no lock lies out on a shoulder: when the head bows, such a lock stands off like a spike.
+## - The thrall's cord and the skin round the sores of the struck are grey: only blood and fire keep their colour.
 ## - A cross is nailed to one spine bone and takes nothing with it: pieces made before it (hair, hood) keep their own bones.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
@@ -19,6 +21,9 @@ const CUT_STEPS: float = 0.6                    # the import cuts linear vertex 
 const EYE_TO_AXIS_M: float = 0.07               # from the eyes back to the middle of the skull
 const LOCK_FRONT_M: float = 0.06                # in front of this distance behind the eyes: beard and side locks
 const MIN_BEARD: int = 20
+const HANG_MIN: float = 0.84                    # hair_forms.HANG_HEAD, less the rounding of the import
+const LOCK_OUT_M: float = 0.125                 # sideways from the middle of the neck, for hair at or below the neck joint
+const GREY_SATURATION: float = 0.15
 
 
 class Body:
@@ -192,6 +197,66 @@ func test_beards_and_side_locks_follow_the_head() -> void:
 			beards += 1
 			assert_true(count >= MIN_BEARD, "%s: %d beard vertices found" % [b.id, count])
 	assert_true(beards >= 3, "%d bearded people" % beards)
+
+
+## The hair of a head: hair-coloured faces joined to one above the nose. (A recipe may use the hair colour for a rope or a hem too.)
+func _hair_of_head(b: Body) -> PackedInt32Array:
+	var group: Dictionary[Vector3i, Vector3i] = {}
+	var key: Array[Vector3i] = []
+	for v: int in range(b.pos.size()):
+		key.append(Vector3i((b.pos[v] * 10000.0).round()))
+		if b.wears(v, ["hair"]):
+			group[key[v]] = key[v]
+	for t: int in range(0, b.idx.size(), 3):
+		var k: Array[Vector3i] = [key[b.idx[t]], key[b.idx[t + 1]], key[b.idx[t + 2]]]
+		if group.has(k[0]) and group.has(k[1]) and group.has(k[2]):
+			group[_root(group, k[1])] = _root(group, k[0])
+			group[_root(group, k[2])] = _root(group, k[0])
+	var high: Dictionary[Vector3i, bool] = {}
+	for v: int in range(b.pos.size()):
+		if group.has(key[v]) and b.pos[v].y > b.nose_y:
+			high[_root(group, key[v])] = true
+	var out: PackedInt32Array = PackedInt32Array()
+	for v: int in range(b.pos.size()):
+		if group.has(key[v]) and high.has(_root(group, key[v])):
+			out.append(v)
+	return out
+
+
+func _root(group: Dictionary[Vector3i, Vector3i], k: Vector3i) -> Vector3i:
+	while group[k] != k:
+		k = group[k]
+	return k
+
+
+func test_long_hair_follows_the_head_and_leaves_the_shoulders() -> void:
+	var haired: int = 0
+	for b: Body in _all():
+		if not b.pieces.any(func(p: Dictionary) -> bool: return p["type"] == "hair"):
+			continue
+		haired += 1
+		var least: float = 1.0
+		var out: float = 0.0
+		var hair: PackedInt32Array = _hair_of_head(b)
+		for v: int in hair:
+			least = minf(least, b.weight(v, "Head"))
+			if b.pos[v].y < b.neck_y + 0.01:
+				out = maxf(out, absf(b.pos[v].x) / b.scale.x)
+		assert_true(hair.size() > 40, "%s: %d hair vertices found" % [b.id, hair.size()])
+		assert_true(least >= HANG_MIN, "%s: hair with only %.2f on the Head bone" % [b.id, least])
+		assert_true(out <= LOCK_OUT_M, "%s: a lock lies %.0f mm out on the shoulder" % [b.id, out * 1000.0])
+	assert_true(haired >= 10, "%d haired people" % haired)
+
+
+func test_cord_and_sores_are_grey() -> void:
+	var thrall: Dictionary = _json(RECIPE_DIR + "en_thrall.json")
+	var colours: Dictionary = thrall["colours"]
+	assert_true(Color(str(colours["cord"])).s < GREY_SATURATION, "the thrall's cord is grey")
+	for id: String in ["en_struck", "en_struck_b", "en_struck_c", "en_elite_struck"]:
+		var dress: Dictionary = _json(RECIPE_DIR + id + ".json")["dress"]
+		var paint: Dictionary = dress["paint"]
+		var sores: Dictionary = paint["sores"]
+		assert_true(Color(str(sores["rim"])).s < GREY_SATURATION, "%s: the skin round the sores is grey" % id)
 
 
 func test_a_cross_takes_no_other_piece_with_it() -> void:

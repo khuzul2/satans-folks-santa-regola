@@ -1,6 +1,6 @@
 {
   "id": "en_thrall",
-  "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a red cord whose ends trail.",
+  "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a grey cord whose ends hang down.",
   "body": "male",
   "seed": 91,
   "target_triangles": 2150,
@@ -19,7 +19,7 @@
     "buckle": "#3C3C37",
     "pouch": "#2E2217",
     "cap": "#33291F",
-    "cord": "#7A2418"
+    "cord": "#6E6A62"
   },
   "tunic": {
     "belt_z": 1.0,
@@ -101,13 +101,16 @@
             1.4
           ],
           "dir": [
-            0.2,
+            1.0,
             0.0,
-            -1.0
+            -0.12
           ],
           "count": 2,
-          "len": 0.45,
-          "spread": 0.12
+          "len": 0.3,
+          "spread": 0.12,
+          "bones": {
+            "lowerarm_l": 1.0
+          }
         },
         {
           "at": [
@@ -116,13 +119,16 @@
             1.4
           ],
           "dir": [
-            -0.2,
+            -1.0,
             0.0,
-            -1.0
+            -0.12
           ],
           "count": 2,
-          "len": 0.45,
-          "spread": 0.12
+          "len": 0.3,
+          "spread": 0.12,
+          "bones": {
+            "lowerarm_r": 1.0
+          }
         }
       ]
     },
@@ -189,6 +195,7 @@
       {
         "type": "hair",
         "key": "hair",
+        "cover": true,
         "bald_m": 0.055,
         "side_m": -0.13,
         "back_m": -0.17,

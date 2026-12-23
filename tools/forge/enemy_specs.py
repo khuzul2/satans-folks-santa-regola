@@ -331,10 +331,10 @@ NEW = [
         ],
     }),
     ("en_thrall", "en_villager", {
-        "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a red cord whose ends trail.",
+        "role": "P3-E new night enemy: a thrall, an entranced villager. A long pale nightshirt, bare feet, ashen skin, head hanging, wrists bound with a grey cord whose ends hang down.",
         "seed": 91,
         "colours": {"skin": dim("#A59C96", 0.56), "tunic": dim("#8E897C", 0.55), "shirt": dim("#8E897C", 0.55), "sleeve": dim("#8E897C", 0.55), "cuff": dim("#8E897C", 0.55), "hose": dim("#A59C96", 0.56),
-                    "wrap": dim("#A59C96", 0.56), "shoes": dim("#A59C96", 0.56), "hair": "#2A241E", "cord": "#7A2418"},
+                    "wrap": dim("#A59C96", 0.56), "shoes": dim("#A59C96", 0.56), "hair": "#2A241E", "cord": "#6E6A62"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
         "tunic": {"hem_z": 0.30, "belt_z": 1.0, "offset_m": 0.03, "blouse_m": 0.05, "skirt_ragged_m": 0.08, "skirt_flare_m": 0.04},
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
@@ -347,7 +347,8 @@ NEW = [
             {"type": "bandages", "key": "cord", "list": [
                 {"axis": "x", "side": "l", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}, {"axis": "x", "side": "r", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}]},
             {"type": "tufts", "key": "cord", "width_m": 0.008, "anchors": [
-                {"at": [0.70, 0.0, 1.40], "dir": [0.2, 0.0, -1.0], "count": 2, "len": 0.45, "spread": 0.12}, {"at": [-0.70, 0.0, 1.40], "dir": [-0.2, 0.0, -1.0], "count": 2, "len": 0.45, "spread": 0.12}]},
+                {"at": [0.70, 0.0, 1.40], "dir": [1.0, 0.0, -0.12], "count": 2, "len": 0.30, "spread": 0.12, "bones": {"lowerarm_l": 1.0}},      # along the arm: straight down once it hangs
+                {"at": [-0.70, 0.0, 1.40], "dir": [-1.0, 0.0, -0.12], "count": 2, "len": 0.30, "spread": 0.12, "bones": {"lowerarm_r": 1.0}}]},
         ],
     }),
 ]
@@ -410,7 +411,8 @@ COLLARS = {"en_villager": "shirt", "en_villager_c": "shirt", "en_villager_f_b": 
 # MOOD-11: hair in clumps, coifs, hoods with a shoulder cape, undyed homespun and dirt in the skin. Laid over the recipe when it is forged and
 # baked (hair_forms.dressed). Good, even wool is for the watch and the well-fed; everybody else wears the sheep's own colour.
 _POOR = {"coarse": 1.0, "grime": 0.9}
-_ASHEN = {"mottle": {"colours": ["#4C5648", "#717667", "#3E4442"], "amount": 0.6, "scale": 6}}      # the struck: grey with a breath of green
+_ASHEN = {"mottle": {"colours": ["#4C5648", "#717667", "#3E4442"], "amount": 0.6, "scale": 6},      # the struck: grey with a breath of green
+          "sores": {"count": 34, "radius": [9, 24], "core": "#4A0C10", "rim": "#4A4846"}}      # open and bloody, the skin round them dead grey: only blood keeps its colour
 _HANG = {"hang": True, "skirt_cols": 28, "skirt_rings": 4, "skirt_folds": 7, "skirt_flare_m": 0.05}
 
 
@@ -449,12 +451,12 @@ DRESS = {
     "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
                                               {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
     "en_thrall": {"texture": _POOR, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
-                  "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.17, temple_m=0.010, volume_m=0.007, rag_m=0.040, clumps=9, rows=4)]},
+                  "add": [_hair(cover=True, bald_m=0.055, side_m=-0.13, back_m=-0.17, temple_m=0.010, volume_m=0.007, rag_m=0.040, clumps=9, rows=4)]},
     "en_revived": {"texture": {"coarse": 0.8}, "add": [_hair(side_m=-0.11, back_m=-0.10, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
     "en_elite_revived": {"texture": {"coarse": 0.6}, "colours": {"hose": "#1E1B22"}, "add": [_hair(bald_m=0.040, side_m=-0.14, back_m=-0.12, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
     "en_revived_c": {"lined": ["hair"], "texture": {"coarse": 0.8}, "add": [_hair(cheek=True, bald_m=0.092, side_m=-0.12, back_m=-0.15, temple_m=-0.004, fringe_m=0.030, volume_m=0.009, rag_m=0.040, clumps=9, rows=4)]},
     "en_struck": {"skin": "#5C6255", "lined": ["hair"], "paint": _ASHEN, "texture": {"coarse": 0.8},
-                  "add": [_hair(bald_m=0.030, side_m=-0.045, back_m=-0.10, volume_m=0.008, rag_m=0.045, clumps=9, rows=4)]},
+                  "add": [_hair(cover=True, bald_m=0.030, side_m=-0.045, back_m=-0.115, volume_m=0.009, rag_m=0.028, clumps=9, rows=4)]},
     "en_struck_b": {"skin": "#64685A", "paint": _ASHEN, "texture": {"coarse": 0.8}},
     "en_struck_c": {"skin": "#5C6156", "lined": ["linen"], "paint": _ASHEN, "drop": ["headwrap"],
                     "add": [{"type": "headwrap", "key": "linen", "u": [0.3, 0.5, 0.7, 0.88], "cap": True}]},
