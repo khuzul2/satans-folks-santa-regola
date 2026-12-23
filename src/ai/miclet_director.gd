@@ -47,8 +47,6 @@ var _view_s: float = 0.0
 var _watched_s: float = 0.0
 var _patience_s: float = 8.0
 var _seen_distance: float = 0.0
-var _distance: float = -1.0
-var _closing: float = 0.0
 var _lit_before: bool = false
 var _lit_for_s: float = -1.0
 var _shot: bool = false
@@ -358,8 +356,6 @@ func place(feet: Vector3, view: MicletView, side: float = 1.0, patience_s: float
 	_life_s = 0.0
 	_view_s = 0.0
 	_watched_s = 0.0
-	_distance = -1.0
-	_closing = 0.0
 	_lit_before = view.lantern_lit
 	_lit_for_s = -1.0
 	_shot = false
@@ -374,17 +370,19 @@ func _tick_wolf(delta: float, view: MicletView) -> void:
 	var eye: Vector3 = view.eye.origin
 	var feet: Vector3 = wolf.global_position
 	var distance: float = Vector2(feet.x - eye.x, feet.z - eye.z).length()
-	if delta > 0.0 and _distance >= 0.0:
-		var rate: float = (_distance - distance) / delta
-		_closing = maxf(rate, lerpf(_closing, rate, clampf(delta * 3.0, 0.0, 1.0)))
-	_distance = distance
 	_life_s += delta
 	if mist != null:
 		mist.set_strength(maxf(mist.strength, _life_s / maxf(tuning.mist_in_s, 0.01)))
 	var in_view: bool = view.sees(feet + Vector3(0.0, 0.6, 0.0))
-	if distance < tuning.floor_m:
-		last_reason = MicletRules.LEAVE_FLOOR
-		_end()
+	if distance < tuning.floor_m or wolf.is_vanishing():
+		if not wolf.is_vanishing():
+			last_reason = MicletRules.LEAVE_FLOOR
+			if was_seen and not wolf.is_leaving():
+				_leave_tracks(feet - eye)
+			wolf.vanish()
+		wolf.pose(delta, view)
+		if not in_view or distance < tuning.never_under_m or wolf.faded() >= 1.0:
+			_end()
 		return
 	if view.blocked and not wolf.is_leaving():
 		send_away(MicletRules.LEAVE_BLOCKED, view, tuning.hurry_pace)
@@ -411,7 +409,7 @@ func _tick_wolf(delta: float, view: MicletView) -> void:
 	elif _lit_for_s >= 0.0:
 		_lit_for_s += delta
 	_lit_before = view.lantern_lit
-	var reason: StringName = MicletRules.leave_reason(distance, _closing, (_seen_distance - distance) if was_seen else 0.0,
+	var reason: StringName = MicletRules.leave_reason(distance, (_seen_distance - distance) if was_seen else 0.0,
 			_lit_for_s, _shot, _watched_s if was_seen else 0.0, _patience_s, tuning)
 	if reason == MicletRules.LEAVE_NONE and not was_seen and _life_s >= tuning.unseen_life_s and not in_view:
 		reason = MicletRules.LEAVE_FAR

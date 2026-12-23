@@ -29,6 +29,7 @@ var _fore_lead: float = 0.0            # how far the shoulders are ahead of the 
 var _head_lead: float = 0.0            # how far the head is ahead of the shoulders
 var _look_from: float = 0.0            # the head's turn to the player when it chose to go
 var _pace: float = 1.0
+var _vanish_s: float = -1.0            # seconds into the quick going of a player too close; -1: not
 var _glint_t: float = -1.0             # seconds since the eyes caught the light; -1: not facing
 var _clip: StringName = &""
 
@@ -100,6 +101,7 @@ func reset() -> void:
 	_fore_lead = 0.0
 	_head_lead = 0.0
 	_pace = 1.0
+	_vanish_s = -1.0
 	_clip = &""
 	_glint_t = -1.0
 	visible = true
@@ -133,6 +135,15 @@ func leave(away_yaw: float, pace: float = 1.0) -> void:
 	_look_from = head_yaw
 
 
+## Too close: it goes into the grain at once, whatever it is doing.
+func vanish() -> void:
+	_vanish_s = maxf(_vanish_s, 0.0)
+
+
+func is_vanishing() -> bool:
+	return _vanish_s >= 0.0
+
+
 ## How far the head, the shoulders and the hips have come round (radians from where they stood).
 func turned() -> Vector3:
 	var hips: float = wrapf(rotation.y - _from_yaw, -PI, PI) if is_leaving() else 0.0
@@ -142,7 +153,8 @@ func turned() -> Vector3:
 ## 0 solid, 1 not there: still forming in the mist, or gone into it.
 func faded() -> float:
 	var forming: float = 1.0 - smoothstep(0.0, 1.0, (_age_s - tuning.emerge_delay_s) / maxf(tuning.emerge_s, 0.01))
-	return maxf(forming, smoothstep(0.0, 1.0, (left_s() - tuning.turn_s) / maxf(tuning.fade_s, 0.01)))
+	var quick: float = clampf(_vanish_s / maxf(tuning.vanish_s, 0.01), 0.0, 1.0)
+	return maxf(maxf(forming, quick), smoothstep(0.0, 1.0, (left_s() - tuning.turn_s) / maxf(tuning.fade_s, 0.01)))
 
 
 func glint_level() -> float:
@@ -152,6 +164,8 @@ func glint_level() -> float:
 ## Advances the clip, the head, the fade and the eyes by `delta`.
 func pose(delta: float, view: MicletView) -> void:
 	_age_s += delta
+	if _vanish_s >= 0.0:
+		_vanish_s += delta
 	if _leave_s >= 0.0:
 		_leave_s += delta * _pace
 		var u: float = clampf(_leave_s / maxf(tuning.turn_s, 0.01), 0.0, 1.0)

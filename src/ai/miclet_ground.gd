@@ -8,7 +8,7 @@ const CELL_M: float = 8.0
 const SLICE: Rect2 = Rect2(-120.0, -120.0, 368.0, 436.0)          # the built valley, a little inside its edge
 const SIDE_M: float = 1.3
 const STAND_RADIUS_M: float = 1.1
-const BODY_HEIGHTS: Array[float] = [1.0, 0.6]                    # back and belly
+const BODY_HEIGHTS: Array[float] = [1.5, 0.9]                    # hump and belly
 ## Species name prefix -> (radius that hides a wolf, height), both at scale 1. Every plant is taken at its own scale: a
 ## large fern hides a wolf, a small one does not.
 const COVER: Dictionary[String, Vector2] = {"pine": Vector2(0.6, 20.0), "sapling": Vector2(2.4, 7.3), "bush": Vector2(0.8, 1.58),

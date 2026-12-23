@@ -98,18 +98,18 @@ func test_places_are_seeded_and_keep_out_of_the_village() -> void:
 
 func test_why_it_goes() -> void:
 	var t: MicletTuning = _t()
-	var why: Callable = func(d: float, closing: float, walked: float, lit: float, shot: bool, watched: float) -> StringName:
-		return MicletRules.leave_reason(d, closing, walked, lit, shot, watched, 9.0, t)
-	assert_eq(why.call(50.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
-	assert_eq(why.call(35.9, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_FLOOR)
-	assert_eq(why.call(t.near_m - 0.5, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR)
-	assert_eq(why.call(45.0, 5.4, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR, "a sprint starts it sooner")
-	assert_eq(why.call(45.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
-	assert_eq(why.call(50.0, 1.0, t.approach_m, -1.0, false, 0.0), MicletRules.LEAVE_APPROACH)
-	assert_eq(why.call(50.0, 0.0, 0.0, 0.7, false, 0.0), MicletRules.LEAVE_LANTERN)
-	assert_eq(why.call(50.0, 0.0, 0.0, -1.0, true, 0.0), MicletRules.LEAVE_SHOT)
-	assert_eq(why.call(50.0, 0.0, 0.0, -1.0, false, 9.0), MicletRules.LEAVE_PATIENCE)
-	assert_eq(why.call(81.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_FAR)
+	var why: Callable = func(d: float, walked: float, lit: float, shot: bool, watched: float) -> StringName:
+		return MicletRules.leave_reason(d, walked, lit, shot, watched, 9.0, t)
+	assert_eq(why.call(50.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
+	assert_eq(why.call(35.9, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_FLOOR)
+	assert_eq(why.call(t.near_m - 0.5, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR)
+	assert_eq(why.call(t.near_m + 0.5, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE, "it stands until the player is near")
+	assert_eq(why.call(45.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
+	assert_eq(why.call(50.0, t.approach_m, -1.0, false, 0.0), MicletRules.LEAVE_APPROACH)
+	assert_eq(why.call(50.0, 0.0, 0.7, false, 0.0), MicletRules.LEAVE_LANTERN)
+	assert_eq(why.call(50.0, 0.0, -1.0, true, 0.0), MicletRules.LEAVE_SHOT)
+	assert_eq(why.call(50.0, 0.0, -1.0, false, 9.0), MicletRules.LEAVE_PATIENCE)
+	assert_eq(why.call(81.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_FAR)
 
 
 func test_the_count_is_saved_and_an_old_save_loads() -> void:

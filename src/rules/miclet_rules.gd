@@ -136,15 +136,13 @@ static func leave_s(t: MicletTuning) -> float:
 	return t.turn_s + t.fade_s
 
 
-## Why the wolf goes now, or LEAVE_NONE. `closing` is the player's speed toward it (m/s), `walked` how much nearer the player
-## has come since seeing it, `watched_s` how long it has been looked at.
-static func leave_reason(distance: float, closing: float, walked: float, lit_for_s: float, shot: bool, watched_s: float,
+## Why the wolf goes now, or LEAVE_NONE. `walked` is how much nearer the player has come since seeing it, `watched_s` how
+## long it has been looked at.
+static func leave_reason(distance: float, walked: float, lit_for_s: float, shot: bool, watched_s: float,
 		patience_s: float, t: MicletTuning) -> StringName:
 	if distance < t.floor_m:
 		return LEAVE_FLOOR
-	# while it goes, the player keeps coming and it draws off: what is left between them must not fall under the floor
-	var run_up: float = maxf(closing, 0.0) * leave_s(t) - t.leave_speed * t.fade_s
-	if distance <= maxf(t.near_m, t.floor_m + run_up + t.closing_margin_m):
+	if distance <= t.near_m:
 		return LEAVE_NEAR
 	if shot:
 		return LEAVE_SHOT
