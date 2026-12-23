@@ -16,6 +16,27 @@ uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // th
 uniform vec3 blood_dry_thin_color : source_color = vec3(0.30, 0.085, 0.06);   // thin dried: rust brown
 uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 = this material never takes blood
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
+// Held pieces (blade, tines, head in the player's hands). The grade greys any colour that is dim or washed out, so the
+// stain replaces the steel under it: nothing grey shows through, and no white sheen that a lantern turns copper.
+uniform vec3 blood_held_color : source_color = vec3(0.45, 0.004, 0.075);        // the wet film
+uniform vec3 blood_held_deep_color : source_color = vec3(0.27, 0.002, 0.045);    // where it lies thick: about half as bright
+uniform vec3 blood_held_dry_color : source_color = vec3(0.30, 0.012, 0.060);     // dried thin: dull dark red
+uniform vec3 blood_held_dry_deep_color : source_color = vec3(0.23, 0.008, 0.045);   // dried thick
+uniform float blood_held_specular : hint_range(0.0, 1.0) = 0.0;
+uniform float blood_held_specular_dry : hint_range(0.0, 1.0) = 0.0;
+uniform float blood_held_lamp : hint_range(0.0, 1.0) = 0.13;              // share of a lamp's light the stain takes: a hand away it read as paint
+uniform float blood_held_roughness : hint_range(0.0, 1.0) = 0.55;
+uniform float blood_held_roughness_dry : hint_range(0.0, 1.0) = 0.92;
+// Share of the bloodied steel a stain covers at blood amount a: blood_held_reach * min(0.8 * (a - 0.075), 0.42 + 0.45 * (a - 0.6)),
+// so 0.15 about 6%, one hit (0.45) about 30%, 0.6 42%, 1.0 60%.
+uniform float blood_held_reach : hint_range(0.0, 1.0) = 1.0;
+// The range the noise field really takes on a wide head and on a thin blade (measured on the meshes), remapped to 0..1.
+uniform vec2 blood_held_field_head = vec2(0.37, 0.785);
+uniform vec2 blood_held_field_blade = vec2(0.33, 0.73);
+// A head that stands out sideways from the haft (an axe): heavy at the edge (large x), thin at the thick eye and poll.
+uniform vec2 blood_held_edge_x = vec2(0.05, 0.17);                        // m from the haft: the bias rises between the two
+uniform float blood_held_edge_bias = 0.07;
+uniform float blood_held_poll_bias = 0.05;
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
 uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.008, 0.024);    // wet in cloth: darker than the arterial on a blade
@@ -39,8 +60,34 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 	if (amount < 0.003) {
 		return 0.0;
 	}
-	amount = min(amount, 0.6);      // a held weapon never goes flat red: about 60% coverage at most, in streaks
 	vec3 q = p * blood_scale;
+	float dd = clamp(dry, 0.0, 1.0);
+	if (held > 0.5) {
+		// Two noise lookups and a fleck: broad patches, and fine runs that follow the steel (along a thin blade, from the edge
+		// of a wide head towards its eye). The end of the zone raises the threshold, so it breaks up instead of fading.
+		bool head = abs(p.x) > 0.035 || abs(p.z) > 0.007;
+		float patches = nz_fbm2(q.xz * 8.0 + vec2(q.y * 5.0, 1.7));
+		float runs_h = nz_fbm2((head ? vec2(q.y * 34.0 + patches * 7.0, (q.x + q.z) * 11.0) : vec2((q.x + q.z) * 70.0 + patches * 4.0, q.y * 13.0)) + 5.9);
+		float speck = nz_value(vec2(q.x * 95.0 + q.z * 75.0, q.y * 95.0));
+		float edge = smoothstep(blood_held_edge_x.x, blood_held_edge_x.y, p.x);
+		float poll = (1.0 - smoothstep(0.035, 0.06, p.x)) * smoothstep(0.007, 0.014, abs(p.z));
+		float field = mix(patches, runs_h, 0.55) + edge * blood_held_edge_bias - poll * blood_held_poll_bias;
+		vec2 range = head ? blood_held_field_head : blood_held_field_blade;
+		float u = smoothstep(range.x, range.y, field);          // about evenly spread over 0..1, so 1 - u < cover is that share
+		float cover = blood_held_reach * max(min(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0);
+		float ragged = clamp(1.0 - zone + (speck - 0.5) * 0.9 * step(zone, 0.99), 0.0, 1.0);   // a torn end, not a soft one
+		float thr = 1.0 - cover + ragged * 0.35;
+		float body = smoothstep(thr - 0.025, thr + 0.025, u) * mix(0.72, 1.0, smoothstep(thr, thr + 0.12, u));
+		float spatter = step(0.77, speck) * step(thr - min(cover, 0.14), u);             // drops just beyond the ragged edge
+		float held_cov = max(body, spatter * 0.9) * step(0.02, zone) * step(0.001, cover) * (1.0 - dd * step(mix(speck, runs_h, 0.6), 0.42));   // dried blood flakes off
+		float deep = smoothstep(thr + 0.18, thr + 0.40, u);
+		albedo = mix(albedo, mix(mix(blood_held_color, blood_held_deep_color, deep),
+				mix(blood_held_dry_color, blood_held_dry_deep_color, deep), dd), held_cov);
+		rough = mix(rough, mix(blood_held_roughness, blood_held_roughness_dry, dd), held_cov);
+		spec_k = mix(spec_k, mix(blood_held_specular, blood_held_specular_dry, dd), held_cov);
+		return held_cov;
+	}
+	amount = min(amount, 0.6);      // never flat red
 	// runs: stretched along y; blotches: isotropic; the mask pulls blood to the wounded zones
 	float runs = nz_fbm2(vec2(q.x * 9.0 + q.z * 7.0, q.y * 2.4) + 3.1);
 	float blot = nz_fbm2(q.xz * 8.0 + vec2(q.y * 5.0, 1.7));
@@ -52,12 +99,9 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 	vec3 wet_c = blood_wet_color * 0.72 * mix(1.0, 0.45, thick);     // dark wine, about #4D0A0C: lit by the lantern it must not turn bright red
 	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), clamp(dry, 0.0, 1.0));
 	col *= mix(1.0, 0.7, clamp(dry, 0.0, 1.0));              // dried blood darkens
-	col *= mix(1.0, 0.42, held);                  // on a held piece the lantern is a hand away: darker, so it stays wine and not orange
 	albedo = mix(albedo, col, cov * 0.9);
 	float rough_b = mix(mix(0.34, 0.24, thick), 0.9, clamp(dry, 0.0, 1.0));
 	float spec_b = mix(0.8, 0.25, clamp(dry, 0.0, 1.0));
-	rough_b = mix(rough_b, max(rough_b, 0.55), held);         // held pieces sit a hand from the lantern: a sheen there turns the wine to orange
-	spec_b = mix(spec_b, spec_b * 0.3, held);
 	rough = mix(rough, rough_b, cov);
 	spec_k = mix(spec_k, spec_b, cov);
 	return cov;
@@ -125,6 +169,6 @@ float blood_zone_k(vec3 p, float amount, vec2 zone, float edge_noise) {
 		return 1.0;
 	}
 	float t = (zone.x - p.y) / zone.y;                          // 0 at the tip, 1 at the far end
-	float reach = 0.5 * clamp(amount / 0.6, 0.0, 1.0);
+	float reach = mix(0.3, 0.5, clamp(amount / 0.6, 0.0, 1.0));   // the tip and edge take it first
 	return 1.0 - smoothstep(reach - 0.12, reach, t + (edge_noise - 0.5) * 0.12);
 }

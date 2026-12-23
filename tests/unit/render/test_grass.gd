@@ -85,3 +85,40 @@ func test_height_texture_follows_the_field() -> void:
 	var img: Image = tex.get_image()
 	for p: Vector2i in [Vector2i(512, 512), Vector2i(700, 400), Vector2i(300, 900), Vector2i(1000, 20)]:
 		assert_almost(img.get_pixel(p.x, p.y).r, field.heights[p.y * TerrainConsts.SAMPLES + p.x], 0.0001, "texel is the sample")
+
+
+## Petals and blossom carry no readable hue and stay under the pale grass tips (VIS-26: an ochre petal passed the colour
+## grade as fire and showed as a yellow star by the road).
+func test_flowers_are_grey_and_quiet() -> void:
+	var grass: String = FileAccess.get_file_as_string("res://shaders/grass.gdshader")
+	var bush: String = FileAccess.get_file_as_string("res://shaders/bush.gdshader")
+	var tip_max: float = maxf(_weighted(_vec3(grass, "col_tip").srgb_to_linear()), _weighted(_vec3(grass, "col_dry_tip").srgb_to_linear()))
+	var colours: Array[Color] = []
+	for key: String in ["c0", "c1", "c2", "c3"]:
+		var c: Color = _vec3(grass, key)
+		# the shader's own pow(2.2), at the top of its per-flower brightness
+		colours.append(Color(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) * 1.2)
+	colours.append(_vec3(bush, "col_blossom").srgb_to_linear())
+	for c: Color in colours:
+		var top: float = maxf(c.r, maxf(c.g, c.b))
+		var low: float = minf(c.r, minf(c.g, c.b))
+		assert_true((top - low) / maxf(top, 0.0001) < 0.1, "no readable hue: %s" % c)
+		assert_true(_weighted(c) <= tip_max * 1.25, "not brighter than the pale grass tips: %.3f of %.3f" % [_weighted(c), tip_max])
+
+
+## Luminance as the grade reads it, of a linear colour.
+func _weighted(c: Color) -> float:
+	var w: Vector3 = (load(MoodTuning.PATH) as MoodTuning).grey_weights
+	return c.r * w.x + c.g * w.y + c.b * w.z
+
+
+## The vec3 written after `name =` or `name : source_color =` in a shader's code.
+func _vec3(code: String, key: String) -> Color:
+	var re: RegEx = RegEx.create_from_string("vec3 " + key + "\\b[^=;]*=\\s*vec3\\(([^)]*)\\)")
+	var m: RegExMatch = re.search(code)
+	assert_not_null(m, key + " found")
+	if m == null:
+		return Color.WHITE
+	var n: PackedStringArray = m.get_string(1).split(",")
+	return Color(n[0].to_float(), n[1].to_float(), n[2].to_float())
+
