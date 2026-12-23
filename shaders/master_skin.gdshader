@@ -80,8 +80,10 @@ group_uniforms people_day;
 uniform sampler2D mask_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;          // 1: the cloth of this body is treated
 uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;        // 1: a living person; -1: cold grey skin (the dead); 0: as painted
-uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.68, 0.51);
+uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.73, 0.55);
 uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.70, 0.44);
+uniform float day_leather_gain : hint_range(1.0, 8.0) = 4.0;   // leather was near black, where the grade keeps no colour
+uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;   // of the face's warmth on the hands
 uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.86, 0.42);
 uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
 uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
@@ -139,7 +141,7 @@ float luma3(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
-const float MASK_GAIN_MAX = 4.0;                          // cloth_mask.py GAIN_MAX
+const float MASK_GAIN_MAX = 6.0;                          // cloth_mask.py GAIN_MAX
 const vec3 GREY_W = vec3(0.04, 0.56, 0.40);               // MoodTuning.grey_weights
 
 // `c` in the hue of `chroma`, its grade-grey unchanged.
@@ -154,8 +156,8 @@ float red_paint(vec3 c) {
 	return step(hi, c.r) * smoothstep(0.62, 0.75, span / max(hi, 0.0001)) * step(c.g, c.b * 1.6 + 0.004);
 }
 
-// The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|.
-void people_day(vec4 cls, float day, float turn, inout vec3 albedo, inout float rough, inout float spec) {
+// The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|, `part` the segment.
+void people_day(vec4 cls, float day, float turn, int part, inout vec3 albedo, inout float rough, inout float spec) {
 	float living = step(0.5, day_warmth);
 	float keep = 1.0 - red_paint(albedo);
 	float cloth = smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
@@ -167,10 +169,13 @@ void people_day(vec4 cls, float day, float turn, inout vec3 albedo, inout float 
 		spec *= 1.0 - 0.5 * cloth;
 	}
 	float skin = smoothstep(0.25, 0.75, cls.g) * day * keep * abs(day_warmth);
+	skin *= (day_warmth > 0.0 && (part == 5 || part == 8)) ? day_hand_warmth : 1.0;
 	albedo = mix(albedo, day_warmth > 0.0 ? hued(albedo, day_skin_chroma) : vec3(dot(albedo, GREY_W)), skin);
 	float brass = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
 	float leather = smoothstep(0.55, 0.85, cls.b);
-	albedo = mix(albedo, hued(albedo, day_leather_chroma), leather * living * day);
+	// the dead wear it at the same tone, without the brown
+	vec3 hide = (living > 0.5 ? hued(albedo, day_leather_chroma) : vec3(dot(albedo, GREY_W))) * day_leather_gain;
+	albedo = mix(albedo, hide, leather * day_cloth * day * keep);
 	albedo = mix(albedo, hued(albedo, day_brass_chroma), brass * living * day);
 }
 
@@ -222,7 +227,7 @@ void fragment() {
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
 	float own = float(v_cap < 0.5 && vm_params.x <= 0.0);
-	people_day(texture(mask_tex, UV), day_k * own, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), albedo, rough, spec);
+	people_day(texture(mask_tex, UV), day_k * own, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, albedo, rough, spec);
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {

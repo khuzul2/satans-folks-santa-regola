@@ -18,6 +18,7 @@ shader_parameter/mask_tex = ExtResource("6")
 shader_parameter/ao_strength = 1
 shader_parameter/day_cloth = 1
 shader_parameter/day_cloth_gain = 1
+shader_parameter/day_leather_gain = 4
 shader_parameter/day_nap_rim = 0.8
 shader_parameter/day_warmth = -1
 shader_parameter/hatch_scale = 0.35

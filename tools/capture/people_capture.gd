@@ -112,6 +112,7 @@ func _switch_off(people: Array[CombatActor]) -> void:
 func _measures(label: String, people: Array[CombatActor]) -> void:
 	var env: Environment = _env.environment
 	var film: Array[Node] = get_tree().get_nodes_in_group(FILM_GROUP)
+	_env.process_mode = Node.PROCESS_MODE_DISABLED     # it would set the grade again every frame
 	env.adjustment_enabled = false
 	for n: Node in film:
 		(n as CanvasLayer).visible = false
@@ -132,6 +133,8 @@ func _measures(label: String, people: Array[CombatActor]) -> void:
 			if not found is Texture2D:
 				continue
 			var albedo: Texture2D = found
+			if not albedo.resource_path.ends_with("_albedo.png"):
+				continue
 			var path: String = albedo.resource_path.replace("_albedo.png", "_mask.png")
 			if not ResourceLoader.exists(path):
 				continue
@@ -145,6 +148,7 @@ func _measures(label: String, people: Array[CombatActor]) -> void:
 	for mi: MeshInstance3D in swapped:
 		mi.material_override = null
 	env.adjustment_enabled = true
+	_env.process_mode = Node.PROCESS_MODE_INHERIT
 	for n: Node in film:
 		(n as CanvasLayer).visible = true
 	for a: CombatActor in people:

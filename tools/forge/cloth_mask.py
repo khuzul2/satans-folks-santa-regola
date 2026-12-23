@@ -13,13 +13,13 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-GAIN_MAX = 4.0
-CLOTH_LUM = 0.085        # linear albedo luminance the main garment is raised to; the other garments are steps of it
+GAIN_MAX = 6.0
+CLOTH_LUM = 0.135        # linear albedo luminance the main garment is raised to; the other garments are steps of it
 # Steps between the garments (factor of CLOTH_LUM): hood, tunic, apron and hose read apart.
 STEPS = {
     "tunic": 1.0, "sleeve": 0.80, "shirt": 1.35, "hose": 0.42, "wrap": 0.70, "cap": 0.62, "hood": 0.62, "cape": 0.66,
     "apron": 1.45, "tabard": 1.30, "hairshirt": 0.70, "loin": 0.55, "scarf": 0.62, "hoodc": 0.45, "stole": 0.55, "cowlg": 0.62,
-    "cowlb": 0.55, "veil": 0.45, "crest": 0.9, "tatter": 0.95, "linen": 1.25, "rope": 0.9, "cord": 0.9,
+    "cowlb": 0.55, "veil": 0.45, "felt": 0.9, "crest": 0.9, "tatter": 0.95, "linen": 1.25, "rope": 0.9, "cord": 0.9,
 }
 # cloth and hair (grey, nap) at their own tone: pale linen, the dark tight undersleeve ("cuff") that sets the lighter
 # wool off, and hair, so that pale grey heads stay pale grey

@@ -121,14 +121,14 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		for y: int in range(0, albedo.get_height(), 8):
 			for x: int in range(0, albedo.get_width(), 8):
 				var m: Color = mask.get_pixel(x, y)
-				if m.r < 0.1:
+				if m.r < 0.15:
 					continue
 				var lum: float = albedo.get_pixel(x, y).srgb_to_linear().get_luminance()
 				painted.append(lum)
-				shown.append(lum * m.r * 4.0)
+				shown.append(lum * m.r * 6.0)
 		painted.sort()
 		shown.sort()
 		var was: float = painted[painted.size() / 2]
 		var now: float = shown[shown.size() / 2]
-		assert_true(now > was * 1.25, "%s: cloth %.3f from %.3f" % [id, now, was])
-		assert_true(now > 0.035 and now < 0.16, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
+		assert_true(now > was * 1.8, "%s: cloth %.3f from %.3f" % [id, now, was])
+		assert_true(now > 0.06 and now < 0.22, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
