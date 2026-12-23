@@ -89,7 +89,7 @@ uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone 
 uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
 uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
 uniform float day_cloth_max : hint_range(0.0, 1.0) = 1.0;       // no cloth lighter than this (the Sister's habit)
-uniform float day_blotch : hint_range(0.0, 1.0) = 0.5;          // share of the large blotches taken out of the wool
+uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -247,8 +247,9 @@ void fragment() {
 	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay
-		float mid = dot(texture(albedo_tex, UV, 3.0).rgb, GREY_W) * texture(mask_tex, UV, 2.0).a;
-		float wide = dot(texture(albedo_tex, UV, 5.0).rgb, GREY_W) * texture(mask_tex, UV, 4.0).a;
+		// two reads of the paint only: twelve people can stand in the square
+		float mid = dot(texture(albedo_tex, UV, 3.0).rgb, GREY_W);
+		float wide = dot(texture(albedo_tex, UV, 5.0).rgb, GREY_W);
 		float calm = pow(clamp(wide / max(mid, 0.0001), 0.6, 1.6), day_blotch);
 		people_day(texture(mask_tex, UV), day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
 	}

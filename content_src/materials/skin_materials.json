@@ -51,7 +51,7 @@
       {
         "note": "VIS-29, by day only: the living",
         "ids": ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman", "en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"],
-        "params": {"day_cloth": 1.0, "day_warmth": 1.0, "day_cloth_gain": 0.95, "day_skin_gain": 1.9, "day_nap_rim": 0.8, "day_skin_chroma": "#FFBE99", "day_leather_chroma": "#FFC890", "day_leather_gain": 6.0, "day_brass_chroma": "#FFE49C"}
+        "params": {"day_cloth": 1.0, "day_warmth": 1.0, "day_cloth_gain": 0.95, "day_skin_gain": 1.9, "day_nap_rim": 0.8, "day_skin_chroma": "#FFBE99", "day_leather_chroma": "#FFC080", "day_leather_gain": 6.0, "day_brass_chroma": "#FFE49C"}
       },
       {
         "note": "VIS-29: the dead that were people: the same cloth, cold grey skin, no warmth anywhere",
