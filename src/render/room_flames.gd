@@ -6,6 +6,7 @@ extends Node
 ## (RoomFlameTuning.rule_energy).
 
 const OWNED: StringName = &"room_flame"   # set on an adopted lamp: no other flicker writes it
+const FLICKER: StringName = &"own_flicker"  # the factor another flicker (the hearth fire) would have written: kept by day
 const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 
 class Flame:
@@ -16,6 +17,10 @@ class Flame:
 	var written: float = -1.0
 	var phase: float = 0.0
 	var card: MeshInstance3D
+	var attenuation: float = 1.0      # as authored
+	var night_attenuation: float = 1.0
+	var color: Color = Color.WHITE    # as authored
+	var night_color: Color = Color.WHITE
 
 var tuning: RoomFlameTuning
 var controller: WorldEnvironmentController
@@ -53,6 +58,20 @@ static func energy_at(base: float, night_energy: float, night: float, t: RoomFla
 	return maxf(e, t.faint_min_energy)
 
 
+## Leaving the tree gives every lamp back as it was found, so a night value is never taken for a day one and no card is left.
+func _exit_tree() -> void:
+	for f: Flame in _flames:
+		if is_instance_valid(f.light):
+			f.light.light_energy = f.base
+			(f.light as OmniLight3D).omni_attenuation = f.attenuation
+			f.light.light_color = f.color
+			f.light.remove_meta(OWNED)
+		if f.card != null and is_instance_valid(f.card):
+			f.card.get_parent().remove_child(f.card)
+			f.card.queue_free()
+	_flames.clear()
+
+
 func _on_node_added(n: Node) -> void:
 	var light: OmniLight3D = n as OmniLight3D
 	if light == null:
@@ -74,6 +93,11 @@ func _adopt(light: OmniLight3D) -> void:
 	light.set_meta(OWNED, true)
 	var flame: Flame = Flame.new()
 	flame.light = light
+	flame.base = light.light_energy
+	flame.attenuation = light.omni_attenuation
+	flame.night_attenuation = tuning.attenuation.get(key, light.omni_attenuation)
+	flame.color = light.light_color
+	flame.night_color = tuning.color.get(key, light.light_color)
 	flame.is_main = is_main
 	flame.night_energy = tuning.main[key] if is_main else tuning.faint[key]
 	flame.phase = float(absi(key.hash()) % 1000) / 1000.0 * TAU
@@ -119,9 +143,15 @@ func update(hour: float) -> void:
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
+		var slow: float = 1.0
 		if f.is_main:
 			var w: float = TAU * tuning.flicker_hz * _time_s
-			e *= 1.0 + tuning.flicker_amount * night * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
+			slow = 1.0 + tuning.flicker_amount * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
+		e *= lerpf(own, slow, night)
+		var lamp: OmniLight3D = f.light as OmniLight3D
+		lamp.omni_attenuation = lerpf(f.attenuation, f.night_attenuation, night)
+		lamp.light_color = f.color.lerp(f.night_color, night)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
 		if f.card != null and is_instance_valid(f.card):

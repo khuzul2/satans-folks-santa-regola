@@ -63,7 +63,7 @@ const COVERED_RAIN: Dictionary = {
 	"tap_dark_corner": "LanternPole StairFoot TableA",
 	"tap_floor": "Hearth LanternPole StairFoot TableA TableB",
 }
-## Sight of an observer 10 m away after 2 s: [sight range m, suspicion without a light, suspicion with a lit lantern].
+## Sight of an observer 6 m away after 0.5 s: [sight range m, suspicion without a light, suspicion with a lit lantern].
 const SEEN: Dictionary = {
 	"road_330": [13.100, 4.878, 45.000],
 	"road_300": [13.100, 4.878, 45.000],

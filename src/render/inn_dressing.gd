@@ -11,6 +11,14 @@ const HEARTH_NAME: StringName = &"HearthFire"
 const MIRROR_NAME: StringName = &"Mirror"
 const HEARTH_LIGHT_NAME: StringName = &"Hearth"
 const CARD_COUNT: int = 9
+## The inside of the fireplace and the ceiling over the room are sooted: a mesh of their own on this render layer, which
+## the hearth lamp (hung in front of the opening, where the rules read it) does not light. The fire stands against black
+## stone and black logs, under a black ceiling.
+const SHELL_NAME: String = "Shell"
+const FIREBOX_NAME: StringName = &"Soot"
+const FIREBOX_LAYER: int = 1 << 9
+const FIREBOX_MATERIALS: PackedStringArray = ["mat_black", "mat_inn_hearth_stone", "mat_inn_wood_aged"]
+const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
 const CARD_WIDTH: float = 0.2
 const CARD_HEIGHT_MIN: float = 0.38
 const CARD_HEIGHT_MAX: float = 0.82
@@ -109,6 +117,73 @@ func _build_fire(src: MeshInstance3D) -> void:
 		fire.written = lamp.light_energy
 		fire.phase = phase_seed * TAU
 		_fires.append(fire)
+		var shell: MeshInstance3D = parent.get_node_or_null(SHELL_NAME) as MeshInstance3D
+		if shell != null:
+			_split_shell(shell, src.transform * box)
+			lamp.light_cull_mask &= ~FIREBOX_LAYER
+
+
+## The inside of the fireplace's opening (not the faces that look into the room) round the fire's own box, up to the lintel.
+static func firebox_of(fire: AABB) -> AABB:
+	var c: Vector3 = fire.get_center()
+	return AABB(Vector3(c.x - 0.35, fire.position.y - 0.35, c.z - 0.95), Vector3(0.8, 1.3, 1.9))
+
+
+## Moves the shell's sooted triangles (stone, soot and logs inside the fireplace, and the ceiling) to a mesh of their own.
+## `fire` is the fire's own box in the shell's frame.
+func _split_shell(shell: MeshInstance3D, fire: AABB) -> void:
+	if shell.mesh == null or shell.has_meta(&"inn_dressed"):
+		return
+	shell.set_meta(&"inn_dressed", true)
+	var firebox: AABB = firebox_of(fire)
+	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
+	var rest: ArrayMesh = ArrayMesh.new()
+	var soot: ArrayMesh = ArrayMesh.new()
+	for surface: int in range(shell.mesh.get_surface_count()):
+		var material: Material = shell.mesh.surface_get_material(surface)
+		var arrays: Array = shell.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = PackedInt32Array()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			indices = arrays[Mesh.ARRAY_INDEX]
+		else:
+			for i: int in range(points.size()):
+				indices.append(i)
+		var takes: bool = material != null and FIREBOX_MATERIALS.has(material.resource_path.get_file().get_basename())
+		var outside: PackedInt32Array = PackedInt32Array()
+		var inside: PackedInt32Array = PackedInt32Array()
+		for i: int in range(0, indices.size(), 3):
+			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
+			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
+			var sooted: bool = (takes and firebox.has_point(mid)) or (down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y)
+			for k: int in range(3):
+				if sooted:
+					inside.append(indices[i + k])
+				else:
+					outside.append(indices[i + k])
+		_add_part(rest, arrays, outside, material)
+		_add_part(soot, arrays, inside, material)
+	if soot.get_surface_count() == 0:
+		return
+	var box: MeshInstance3D = MeshInstance3D.new()
+	box.name = FIREBOX_NAME
+	box.set_meta(&"inn_dressed", true)
+	box.mesh = soot
+	box.transform = shell.transform
+	box.layers = FIREBOX_LAYER
+	box.cast_shadow = shell.cast_shadow
+	shell.mesh = rest
+	shell.get_parent().add_child(box)
+
+
+static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:
+	if indices.is_empty():
+		return
+	var part: Array = arrays.duplicate()
+	part[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
+	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 
 
 ## Deterministic 0..1 hash of (card index, channel): no global random stream is touched by a look-only node.
@@ -240,6 +315,7 @@ func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
 		cyl.rings = 1
 		log_mesh.mesh = cyl
 		log_mesh.material_override = log_mat
+		log_mesh.layers = FIREBOX_LAYER          # black shapes against the flames
 		log_mesh.rotation = Vector3(PI * 0.5, 0.0, 0.0)
 		log_mesh.position = base + Vector3(-0.09 + 0.18 * float(i), 0.16 + 0.07 * float(i), 0.0)
 		root.add_child(log_mesh)
@@ -296,11 +372,13 @@ func _process(_delta: float) -> void:
 			_fires.remove_at(i)
 	var t: float = Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz
 	for f: Fire in _fires:
-		if f.light.has_meta(RoomFlames.OWNED):
-			continue                          # a room's main flame: RoomFlames burns and flickers it (MOOD-3)
-		if not is_equal_approx(f.light.light_energy, f.written):
-			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
 		var ph: float = f.phase
 		var n: float = 0.5 * sin(t + ph) + 0.3 * sin(t * 1.93 + ph * 2.1 + 1.3) + 0.2 * sin(t * 3.71 + ph * 0.6 + 4.0)
+		if f.light.has_meta(RoomFlames.OWNED):
+			# a room's main flame has one writer, RoomFlames (MOOD-3): hand it the fire's flicker
+			f.light.set_meta(RoomFlames.FLICKER, 1.0 + tuning.hearth_flicker_amount * n)
+			continue
+		if not is_equal_approx(f.light.light_energy, f.written):
+			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
 		f.light.light_energy = f.base * (1.0 + tuning.hearth_flicker_amount * n)
 		f.written = f.light.light_energy

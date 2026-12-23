@@ -7,6 +7,10 @@ const PATH: String = "res://content/light/room_flames.tres"
 
 @export var main: Dictionary[String, float] = {}     # the room's one flame: its night energy, with a slow flicker
 @export var faint: Dictionary[String, float] = {}    # the others: a faint point. Never at or under `rule_energy`
+## A main lamp's night falloff (omni_attenuation; higher dies sooner). The range, which the rules read, is not touched.
+@export var attenuation: Dictionary[String, float] = {}
+## A main lamp's night colour, where the authored one turns dull cloth and dim wood the red that only blood may have.
+@export var color: Dictionary[String, Color] = {}
 ## A lamp above this energy counts as burning for the rules that read the lamps (AmbushLight): no lamp that did may go under it.
 @export var rule_energy: float = 0.05
 @export var faint_min_energy: float = 0.06
