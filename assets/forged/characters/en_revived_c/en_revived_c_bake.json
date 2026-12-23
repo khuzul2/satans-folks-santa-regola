@@ -11,9 +11,9 @@
   "head": "cap",
   "id": "en_revived_c",
   "mean_albedo_srgb": [
-    0.246,
-    0.2463,
-    0.2353
+    0.2475,
+    0.2479,
+    0.2372
   ],
   "paint": {
     "mottle": 3,
@@ -27,7 +27,7 @@
     0.0782,
     0.0865
   ],
-  "skin_ratio": 0.1607,
+  "skin_ratio": 0.1685,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_revived_c.glb",
   "style": "tunic"
 }

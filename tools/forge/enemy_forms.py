@@ -735,7 +735,7 @@ def _tufts(P: Pieces, it: dict, col: tuple, fr, sd: float) -> None:
 
 
 def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
-    """Thin bent roots that creep over the cloth: every point is laid on the surface and takes the weights of the very spot it lies on, so none can
+    """Thin bent roots, or the loose end of a cord, that creep over cloth or skin: every point is laid on the surface and takes the weights of the very spot it lies on, so none can
     stand off like a spike. Hair is no ground for them: it hangs and moves with the head."""
     kit = P.kit
     kit.bm.verts.index_update()
@@ -757,6 +757,7 @@ def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
         return out
 
     r0 = float(it.get("r_m", 0.005))
+    thin = float(it.get("taper", 0.7))                                           # a root thins out, a cord does not
     steps = 5
     for a_i, a in enumerate(it["list"]):
         d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
@@ -766,7 +767,7 @@ def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
             step = float(a.get("len", 0.18)) * (0.7 + 0.6 * h[2]) / steps
             path, radii, up = [], [], []
             for s in range(steps + 1):
-                r = r0 * (1.0 - 0.7 * s / steps)
+                r = r0 * (1.0 - thin * s / steps)
                 path.append(p + n * r * 0.6)
                 radii.append(r)
                 up.append(n.copy())

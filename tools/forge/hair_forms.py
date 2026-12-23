@@ -121,9 +121,22 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     rag = float(it.get("rag_m", 0.022))
     rows = int(it.get("rows", 5))
     tuck = float(it.get("tuck", 0.0))                                      # 0..1: the ends at the nape lie in against the neck and thin out, for a head that always hangs
+    nape = float(it.get("nape_m", 0.0))                                    # how uneven the ends are where long hair meets the shoulders; 0: all of them end on the shoulder, in one line
     crown = head_top - bald
     before = set(P.kit.bm.verts)
     rings = []
+
+    def uneven(i: int, deg: float, end: float) -> float:
+        """The end of a column over the nape: tips stop at different heights just above the shoulder, the partings between them higher up."""
+        over = _sm(95.0, 120.0, abs(((deg + 180.0) % 360.0) - 180.0))
+        if nape <= 0.0 or over <= 0.0:
+            return end
+        q = sk.at(deg, zn + 0.045, sk.radius(deg, zn + 0.045) + 0.006)
+        on = sk.tree.ray_cast(q, Vector((0.0, 0.0, -1.0)), 0.20)
+        floor = on[0].z + 0.004 if on[0] is not None else zn - 0.02
+        up = nape * (_h(i // 2, P.seed + 9.3) - 0.35 if i % 2 == 0 else 0.45 + 0.75 * _h(i // 2, P.seed + 6.1))
+        return end + (max(end, floor + up) - end) * over
+
     for k in range(rows + 1):
         t = k / rows
         ring = []
@@ -134,6 +147,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             end = sk.eye + _curve(ends, deg - skew)
             end += -rag * j * 1.3 if tip else rag * 0.8
             end = max(end, sk.eye + 0.030) if min(deg, 360.0 - deg) < 46.0 else end        # never into the eyes
+            end = uneven(i, deg, end)
             z = crown - (crown - end) * t ** 1.35
             if k == 0 and bald <= 0.0:
                 r, z = 0.0003, head_top + vol
@@ -156,8 +170,8 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                     lift *= 1.0 - 0.75 * beside
                 r += lift
                 if tuck > 0.0 and z < sk.nose:
-                    nape = tuck * _sm(105.0, 150.0, abs(((deg + 180.0) % 360.0) - 180.0)) * _sm(0.45, 1.0, t)
-                    r += (min(r, sk.radius(deg, max(z, zn + 0.030)) + 0.003) - r) * nape
+                    close = tuck * _sm(105.0, 150.0, abs(((deg + 180.0) % 360.0) - 180.0)) * _sm(0.45, 1.0, t)
+                    r += (min(r, sk.radius(deg, max(z, zn + 0.030)) + 0.003) - r) * close
             sway = (4.0 * (j - 0.5) + (360.0 / n) * 0.35 * (_h(i // 2, P.seed + 3.1) - 0.5)) * t
             p = sk.at(deg + sway, z, r)
             if z < zn + 0.02:                                              # and ends where the shoulder begins

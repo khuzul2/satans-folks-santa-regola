@@ -345,10 +345,9 @@ NEW = [
         "paint": {"hollows": {"amount": 0.7}, "dirt": {"colour": "#2B2218", "amount": 0.25, "up_to_z": 0.5}},
         "pieces": [
             {"type": "bandages", "key": "cord", "list": [
-                {"axis": "x", "side": "l", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}, {"axis": "x", "side": "r", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.012}]},
-            {"type": "tufts", "key": "cord", "width_m": 0.008, "anchors": [
-                {"at": [0.70, 0.0, 1.40], "dir": [1.0, 0.0, -0.12], "count": 2, "len": 0.12, "spread": 0.12, "bones": {"hand_l": 1.0}},      # along the hand and no longer than it: straight down once the arm hangs
-                {"at": [-0.70, 0.0, 1.40], "dir": [-1.0, 0.0, -0.12], "count": 2, "len": 0.12, "spread": 0.12, "bones": {"hand_r": 1.0}}]},
+                {"axis": "x", "side": "l", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.009, "jag": 0.03}, {"axis": "x", "side": "r", "p0": 0.62, "p1": 0.70, "steps": 2, "grow": 0.009, "jag": 0.03}]},
+            {"type": "roots", "key": "cord", "r_m": 0.0065, "taper": 0.1, "list": [             # one loose end on each hand, laid on the skin
+                {"at": [0.69, -0.01, 1.46], "dir": [1.0, -0.15, 0.0], "count": 1, "len": 0.12, "spread_m": 0.0}, {"at": [-0.69, -0.01, 1.46], "dir": [-1.0, -0.15, 0.0], "count": 1, "len": 0.12, "spread_m": 0.0}]},
         ],
     }),
 ]
@@ -450,11 +449,11 @@ DRESS = {
     "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
     "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
                                               {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
-    "en_thrall": {"texture": _POOR, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
-                  "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.125, temple_m=0.010, volume_m=0.007, rag_m=0.040, tuck=1.0, clumps=9, rows=4)]},
+    "en_thrall": {"lined": ["hair"], "texture": _POOR, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
+                  "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.125, temple_m=0.010, volume_m=0.007, rag_m=0.040, tuck=1.0, nape_m=0.026, clumps=9, rows=4)]},
     "en_revived": {"texture": {"coarse": 0.8}, "add": [_hair(side_m=-0.11, back_m=-0.10, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
     "en_elite_revived": {"texture": {"coarse": 0.6}, "colours": {"hose": "#1E1B22"}, "add": [_hair(bald_m=0.040, side_m=-0.14, back_m=-0.12, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
-    "en_revived_c": {"lined": ["hair"], "texture": {"coarse": 0.8}, "add": [_hair(cheek=True, bald_m=0.092, side_m=-0.12, back_m=-0.15, temple_m=-0.004, fringe_m=0.030, volume_m=0.009, rag_m=0.040, clumps=9, rows=4)]},
+    "en_revived_c": {"lined": ["hair"], "texture": {"coarse": 0.8}, "add": [_hair(cheek=True, bald_m=0.092, side_m=-0.12, back_m=-0.15, temple_m=-0.004, fringe_m=0.030, volume_m=0.009, rag_m=0.040, tuck=1.0, nape_m=0.026, clumps=9, rows=4)]},
     "en_struck": {"skin": "#5C6255", "lined": ["hair"], "paint": _ASHEN, "texture": {"coarse": 0.8},
                   "add": [_hair(cover=True, bald_m=0.030, side_m=-0.045, back_m=-0.115, volume_m=0.009, rag_m=0.028, clumps=9, rows=4)]},
     "en_struck_b": {"skin": "#64685A", "paint": _ASHEN, "texture": {"coarse": 0.8}},

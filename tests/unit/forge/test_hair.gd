@@ -25,6 +25,11 @@ const MIN_BEARD: int = 20
 const HANG_MIN: float = 0.84                    # hair_forms.HANG_HEAD, less the rounding of the import
 const LOCK_OUT_M: float = 0.125                 # sideways from the middle of the neck, for hair at or below the neck joint
 const GREY_SATURATION: float = 0.15
+const BLOOD_SATURATION: float = 0.6
+const BLOOD_HUE: float = 0.04                   # distance from pure red, on a circle of 1
+const TEXEL_STEP: int = 4                       # every fourth texel of the baked texture, both ways
+const MIN_RED: int = 100                        # sampled texels: the struck have 187 to 221, a bake with the old orange sores has none
+const MAX_AMBER: int = 60                       # they have 8 to 22, the old bake 178 to 228
 const ROOT_OFF_M: float = 0.012                 # a root is 10 mm thick at its start
 const ROOT_SLIP: float = 0.12                   # share of the weights that may differ from the surface below
 
@@ -256,10 +261,38 @@ func test_cord_and_sores_are_grey() -> void:
 	var colours: Dictionary = thrall["colours"]
 	assert_true(Color(str(colours["cord"])).s < GREY_SATURATION, "the thrall's cord is grey")
 	for id: String in ["en_struck", "en_struck_b", "en_struck_c", "en_elite_struck"]:
-		var dress: Dictionary = _json(RECIPE_DIR + id + ".json")["dress"]
-		var paint: Dictionary = dress["paint"]
-		var sores: Dictionary = paint["sores"]
+		var dress: Dictionary = _json(RECIPE_DIR + id + ".json").get("dress", {})
+		var paint: Dictionary = dress.get("paint", {})
+		var sores: Dictionary = paint.get("sores", {})
+		assert_true(sores.has("rim") and sores.has("core"), "%s: the recipe names the colours of the sores" % id)
+		if not (sores.has("rim") and sores.has("core")):
+			continue
 		assert_true(Color(str(sores["rim"])).s < GREY_SATURATION, "%s: the skin round the sores is grey" % id)
+		var core: Color = Color(str(sores["core"]))
+		assert_true(core.s > BLOOD_SATURATION and minf(core.h, 1.0 - core.h) < BLOOD_HUE, "%s: the sores are blood red" % id)
+		var baked: Vector2i = _red_and_amber(id)
+		assert_true(baked.x >= MIN_RED, "%s: only %d blood-red texels in the baked texture (stale bake?)" % [id, baked.x])
+		assert_true(baked.y <= MAX_AMBER, "%s: %d orange texels in the baked texture (stale bake?)" % [id, baked.y])
+	var cord: Vector2i = _red_and_amber("en_thrall")
+	assert_true(cord.x + cord.y <= MAX_AMBER, "the thrall's baked texture has %d red and orange texels (stale bake?)" % (cord.x + cord.y))
+
+
+## Sampled texels of a body's baked colour that are blood red (x) and orange or yellow (y).
+func _red_and_amber(id: String) -> Vector2i:
+	var img: Image = Image.new()
+	var err: Error = img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + id + "/" + id + "_albedo.png"))
+	assert_eq(err, OK, "%s: the baked texture loads" % id)
+	var out: Vector2i = Vector2i.ZERO
+	if err != OK:
+		return out
+	for y: int in range(0, img.get_height(), TEXEL_STEP):
+		for x: int in range(0, img.get_width(), TEXEL_STEP):
+			var c: Color = img.get_pixel(x, y)
+			if c.r8 > 40 and c.g < 0.5 * c.r and c.b < 0.6 * c.r:
+				out.x += 1
+			elif c.r8 > 60 and c.g > 0.45 * c.r and c.b < 0.45 * c.r:
+				out.y += 1
+	return out
 
 
 ## Nearest point of a triangle.
