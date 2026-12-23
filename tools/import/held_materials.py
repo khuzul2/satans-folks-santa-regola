@@ -7,7 +7,7 @@ sets the external-material remap of the three glTF slots (held_iron, held_rust, 
 has them, so the weapon looks the same in the hand, on the ground, in a scene and on a display. The remapped materials carry another
 name than the glTF slot, so the first-person rig's kit lookup (FpRig.MATERIALS, keyed on the slot name) leaves them alone and these are what
 is seen. The hand lantern keeps its kit (it is not a weapon). Tints are solved from the painted albedo sets so that the final albedo is the
-target colour in `TARGETS` (steel 0.18-0.22, rust and wood dark, rust saturation <= 0.35). Idempotent; --check exits 1 on a change.
+target colour in `TARGETS` (steel 0.18-0.22, rust and wood dark, saturation under 15 % since P3-X3: the picture is black and white). Idempotent; --check exits 1 on a change.
 """
 from __future__ import annotations
 
@@ -31,6 +31,9 @@ KIT = "res://assets/forged/materials/held/%s.tres"
 # P3-X: models whose slots do not take the shared material (tools/forge/build_held_materials.py writes these; it reads this table too)
 PER_ITEM = {
     "club": {"held_timber": "mat_held_club"},                      # mat_held_wood is also on the knife, the arrow, the torch, the bell and the watchman's staff
+    "pitchfork": {"held_forged": "mat_held_fork", "held_ash": "mat_held_shaft"},
+    "knife": {"held_pewter": "mat_held_forged", "held_blade": "mat_held_knife"},      # P3-X3: iron rivets, the kit's brass read as yellow dots
+    "crossbow": {"held_leather": "mat_held_strap"},
     "buckler": {"held_timber": "mat_held_boards", "held_leather": "mat_held_leather", "held_iron": "mat_held_forged"},
 }
 
@@ -39,10 +42,10 @@ MATS = {
     "held_iron": ("mat_held_steel", "tex_iron", (0.22, 0.214, 0.198), {
         "saturation": 0.9, "metallic": 0.72, "specular": 0.8, "roughness": 1.25, "roughness_min": 0.45, "normal_scale": 0.9,
         "grime_amount": 0.6, "rough_floor": 0.0, "porosity": 0.5, "tile_metres": 0.3}),
-    "held_rust": ("mat_held_rust", "tex_rust", (0.30, 0.236, 0.200), {
+    "held_rust": ("mat_held_rust", "tex_rust", (0.263, 0.248, 0.232), {
         "saturation": 0.9, "metallic": 0.1, "specular": 0.3, "roughness": 1.4, "roughness_min": 0.6, "normal_scale": 1.0,
         "grime_amount": 0.6, "rough_floor": 0.4, "porosity": 0.7, "tile_metres": 0.3}),
-    "held_timber": ("mat_held_wood", "tex_timber", (0.19, 0.150, 0.118), {
+    "held_timber": ("mat_held_wood", "tex_timber", (0.164, 0.156, 0.146), {
         "saturation": 0.9, "metallic": 0.0, "specular": 0.45, "roughness": 0.8, "roughness_min": 0.3, "normal_scale": 0.8,
         "grime_amount": 0.8, "rough_floor": 0.35, "porosity": 0.6, "tile_metres": 0.45}),
 }

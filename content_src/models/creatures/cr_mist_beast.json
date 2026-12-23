@@ -1,0 +1,9 @@
+{
+  "id": "cr_mist_beast",
+  "kind": "forged",
+  "ad_row": "mood plan MOOD-14: the dark shape in the mist",
+  "mesh_name": "MistBeast",
+  "seed": 13,
+  "colour": "#0B0C0C",
+  "budget_triangles": 4000
+}

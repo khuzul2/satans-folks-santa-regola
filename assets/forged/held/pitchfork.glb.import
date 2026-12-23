@@ -43,13 +43,13 @@ _subresources={
 "materials": {
 "held_ash": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_ash.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_ash.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_shaft.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_shaft.tres"
 },
 "held_forged": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_forged.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_forged.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_fork.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_fork.tres"
 },
 "held_leather": {
 "use_external/enabled": true,

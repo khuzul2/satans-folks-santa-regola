@@ -93,6 +93,8 @@ var _burst_at_s: Array[float] = []
 var _gates: Array[Vector3] = []          # where the tell points: the far edge of the yard
 var _spawn_gates: Array[Vector3] = []    # P3-L: where the bursts stand: a ring of ring_min_m..ring_max_m round the player, inside the thick mist, on the bearing of its gate
 var _next_burst: int = 0
+var _queue: Array[Array] = []             # bodies of the bursts not yet built: [actor id, spot, first of burst, elite, burst, made, last]
+var warmup: AmbushWarmup
 var _backlog_fodder: int = 0
 var _backlog_elites: int = 0
 var _fog_on: bool = false
@@ -148,6 +150,7 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	_gates = _pick_gates(bursts_planned)
 	_spawn_gates = _pick_ring_gates(_gates)
 	phase = Phase.TELL
+	warmup = AmbushWarmup.make(self, [type.fodder_actor, type.elite_actor])
 	mist = AmbushMist.make(arena, player, tuning)
 	mist.color = type.mist_color
 	mist.density_scale = _f(type.mist_density, tuning.mist_density) / maxf(tuning.mist_density, 0.001)
@@ -546,11 +549,14 @@ func is_staging() -> bool:
 
 
 func _tick_bursts() -> void:
+	_spawn_next()
 	while _next_burst < bursts_planned and fight_time_s >= _burst_at_s[_next_burst]:
 		_spawn_burst(_next_burst)
 		_next_burst += 1
 	if _next_burst >= bursts_planned:
-		if _backlog_fodder > 0 or _backlog_elites > 0:
+		if not _queue.is_empty():
+			pass
+		elif _backlog_fodder > 0 or _backlog_elites > 0:
 			_spawn_backlog()
 		else:
 			phase = Phase.FIGHT
@@ -559,10 +565,9 @@ func _tick_bursts() -> void:
 ## Fodder and elites of burst `index`; what the cap of `alive_max` does not allow waits for the next free places.
 func _spawn_burst(index: int, planned: bool = true) -> void:
 	var gate: Vector3 = _spawn_gates[index] if index < _spawn_gates.size() else _spawn_gates[_spawn_gates.size() - 1]
-	var made: Array[CombatActor] = []
 	var want_f: int = (_burst_fodder[index] if planned else 0) + _backlog_fodder
 	var want_e: int = (_burst_elites[index] if planned else 0) + _backlog_elites
-	var room: int = alive_cap() - alive_count()
+	var room: int = alive_cap() - alive_count() - _queue.size()
 	var n_e: int = mini(want_e, maxi(room, 0))
 	var n_f: int = mini(want_f, maxi(room - n_e, 0))
 	_backlog_fodder = want_f - n_f
@@ -570,20 +575,34 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	var spots: Array[Vector3] = _cluster(gate, n_f + n_e)
 	if type.rises and not spots.is_empty():
 		play_tell(&"ambush_dig", spots[0], tuning.rise_announce_db, 8.0)      # the spades are heard before the earth breaks
-	var i: int = 0
-	for e: int in range(n_e):
-		var a: CombatActor = _spawn(type.elite_actor, spots[i], i == 0)
-		i += 1
-		if a != null:
-			made.append(a)
+	var made: Array[CombatActor] = []
+	for i: int in range(n_e + n_f):
+		_queue.append([type.elite_actor if i < n_e else type.fodder_actor, spots[i], i == 0, i < n_e, index, made, i == n_e + n_f - 1])
+	if n_e + n_f == 0:
+		burst_spawned.emit(index, made)
+	elif _queue.size() == n_e + n_f:
+		_spawn_next()                                          # the first of them this tick
+
+
+## P3-Z3: one body of the queued bursts a tick (a body takes some 20 ms to build: a whole burst in one frame froze the game).
+func _spawn_next() -> void:
+	if _queue.is_empty() or is_queued_for_deletion():          # "Clear the yard" has freed it: nothing more is built
+		return
+	var e: Array = _queue.pop_front()
+	var id: StringName = e[0]
+	var where: Vector3 = e[1]
+	var first: bool = e[2]
+	var made: Array[CombatActor] = e[5]
+	var a: CombatActor = _spawn(id, where, first)
+	if a != null:
+		made.append(a)
+		if e[3]:
 			spawned_elites += 1
-	for f: int in range(n_f):
-		var b: CombatActor = _spawn(type.fodder_actor, spots[i], i == 0)
-		i += 1
-		if b != null:
-			made.append(b)
+		else:
 			spawned_fodder += 1
-	burst_spawned.emit(index, made)
+	if e[6]:
+		var index: int = e[4]
+		burst_spawned.emit(index, made)
 
 
 func _spawn_backlog() -> void:
