@@ -351,6 +351,8 @@ def main() -> None:
     skin_w = np.clip(1.0 - dist / 0.045, 0.0, 1.0)
     strip = V >= STRIP_V0 - 0.005
     lane_mask = {k: strip & (U >= a) & (U < b) for k, (a, b) in LANES.items()}
+    if rec.get("wide_lane"):                               # its pieces are packed over both lanes (enemy_forms.Pieces.lane_start)
+        lane_mask["panel"] = lane_mask["panel"] | lane_mask["head"]
     leather = (lane_mask["belt"] | shoe)
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
     hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)

@@ -92,6 +92,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1944,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -108,13 +110,17 @@
       "skirt_rings": 4,
       "skirt_folds": 7,
       "skirt_flare_m": 0.05,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
       "hem_z": 0.45
     },
     "colours": {
       "tunic": "#4A4438",
       "sleeve": "#453F34",
       "coif": "#8A8270",
-      "shirt": "#6A6250"
+      "shirt": "#6A6250",
+      "cuff": "#1E1B18"
     },
     "add": [
       {
@@ -126,6 +132,12 @@
         "key": "shirt",
         "size": "m",
         "lining": true
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13,
+        "cols": 8
       }
     ]
   }
