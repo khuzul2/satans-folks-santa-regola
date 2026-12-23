@@ -6,6 +6,7 @@ extends CaptureRunner
 const WORLD_SCENE: String = "res://scenes/world/slice_world_static.tscn"
 const TILE: Vector2i = Vector2i(480, 270)
 const FRAMES: int = 6
+const EVERY_TICKS: int = 3                  # the lantern takes 18 ticks (PlayerLantern.RAISE_S)
 
 var _p: Player
 
@@ -30,7 +31,10 @@ func _run_row(sheet: Image, row: int, lit: bool, tag: String) -> void:
 	_p.set_lantern_lit(lit)
 	var began: int = Engine.get_physics_frames()
 	for k: int in range(FRAMES):
-		var img: Image = await capture_image("%s_%d" % [tag, k], 1, false)
+		while Engine.get_physics_frames() - began < (k + 1) * EVERY_TICKS:
+			await get_tree().physics_frame
+		await RenderingServer.frame_post_draw
+		var img: Image = viewport.get_texture().get_image()      # the frame as it is: capture_image() waits out the whole lowering to measure it
 		print("[BARE] %s frame %d: %d ticks after the key, lantern %.2f raised" % [tag, k, Engine.get_physics_frames() - began, _p.lantern.animation_progress()])
 		img.convert(Image.FORMAT_RGBA8)
 		img.resize(TILE.x, TILE.y, Image.INTERPOLATE_LANCZOS)
