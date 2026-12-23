@@ -104,6 +104,7 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var rest_hand_roll_deg: float = 0.0       # ... turned about that by this much
 @export var off_item_roll_deg: float = 0.0        # P3-U: the fist on a shield, ward or bandage roll, turned about the handle
 @export var lantern_roll_deg: float = 180.0         # the fist on the lantern's bail, turned about it
+@export var lantern_lower_roll_deg: float = 30.0   # P3-V: the fist turns this far about the bar as the lantern is lowered (0 at rest)
 @export var torch_roll_deg: float = 0.0
 @export var rest_hand_left: Vector3 = Vector3(-0.27, -0.46, -0.30)
 @export var rest_hand_right: Vector3 = Vector3(0.27, -0.46, -0.30)

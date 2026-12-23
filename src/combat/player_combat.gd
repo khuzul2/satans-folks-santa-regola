@@ -441,6 +441,7 @@ func _reset_swing_rig() -> void:
 	rig.hit_pull_on = true
 	rig.wall_pull_on = true
 	rig.dip_on = false
+	rig.blow_on = false
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.

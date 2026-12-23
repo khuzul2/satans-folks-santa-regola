@@ -1148,7 +1148,7 @@ func _carried_of_hand(s: StringName) -> FpPoseTable.CarriedData:
 
 
 ## P3-V: a hand on a frame it was authored on: the pose first (the socket), then the elbow that keeps the wrist in range.
-func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
+func _aim_authored(s: StringName, grip: Transform3D, pose: StringName, search: bool = true) -> void:
 	arms.set_pose(s, pose)
 	# an authored swing has settled its elbows against the wrist already: they are used as they are
 	if drawn_keys and (s == main_hand() or (carried != null and carried.second != null and move_pole_off != Vector3.ZERO)):
@@ -1156,7 +1156,7 @@ func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
 		arms.sides[s].has_swivel = true
 		_aim(s, grip, pose, _pole_world(s))
 		return
-	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)))
+	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s), search))
 
 
 ## P3-V: both hands of a weapon with an authored carried arm, and what the free hand of a one-handed one holds.
@@ -1279,7 +1279,14 @@ func _aim_off_hand() -> void:
 	var authored: FpPoseTable.CarriedData = _carried_of_hand(other)
 	if authored != null:
 		var held: Node3D = off_item if off_item != null and off_item.is_inside_tree() and off_item.visible else lantern
-		_aim_authored(other, Transform3D(held.global_transform.basis.orthonormalized(), held.global_position), authored.pose)
+		var at_held: Transform3D = Transform3D(held.global_transform.basis.orthonormalized(), held.global_position)
+		var search: bool = true
+		if held == lantern:
+			# the fist may turn about the bar without moving the lantern: it does while the lantern is lowered, so the wrist stays in range as long as it is seen
+			var up_share: float = lantern.animation_progress()
+			at_held.basis = at_held.basis * Basis(Vector3.UP, deg_to_rad(feel.lantern_lower_roll_deg) * (1.0 - smoothstep(0.0, 1.0, up_share)))
+			search = up_share > 0.0      # all the way down and dark, the hand is below the picture: nothing to spare
+		_aim_authored(other, at_held, authored.pose, search)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
 		var at: Vector3 = off_item.global_position + global_transform.basis * off_item_grip

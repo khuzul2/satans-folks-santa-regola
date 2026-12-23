@@ -21,6 +21,7 @@ func _assert_clean(how: String) -> void:
 	var rig: FpRig = player.combat.rig
 	assert_false(rig.drawn_keys, "%s: the drawn track is left" % how)
 	assert_false(rig.dip_on, "%s: the off hand is not dipped" % how)
+	assert_false(rig.blow_on, "%s: the eye margin of a blow is left" % how)
 	assert_true(rig.wall_pull_on, "%s: a wall turns the weapon again" % how)
 	await frames(60)
 	assert_true(rig.move_pole == Vector3.ZERO and rig.move_pole_off == Vector3.ZERO, "%s: the swing's elbows are left" % how)

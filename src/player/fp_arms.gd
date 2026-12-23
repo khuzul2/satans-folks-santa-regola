@@ -16,6 +16,8 @@ const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
 const FINGER_PAD: float = 0.69
 const BLEND_S: float = 0.12                    # a pose change takes this long (0.1 to 0.15 s)
 const SWIVEL_RATE_DEG: float = 6.0      # P3-V: per tick
+const SAME_PLACE_M: float = 0.0005      # P3-V: inputs of wrist_pole() this close (skeleton metres; unit vectors) are the same input
+const SAME_TURN: float = 0.002
 const POSE_REST: StringName = &"relaxed"
 
 ## One arm: bone indices, rest data and the last solution.
@@ -39,6 +41,12 @@ class ArmSide:
 	var wrist: Vector3 = Vector3.ZERO
 	var swivel: float = 0.0                          # P3-V: the elbow's swing off the authored pole that keeps the wrist in range (radians) ...
 	var has_swivel: bool = false                     # ... which moves by SWIVEL_RATE at the most per tick once it has started
+	var searched: bool = false                       # the last search for the swing (`found`) and what it was asked for (skeleton space)
+	var found: float = 0.0
+	var seen_shoulder: Vector3 = Vector3.ZERO
+	var seen_wrist: Vector3 = Vector3.ZERO
+	var seen_pole: Vector3 = Vector3.ZERO
+	var seen_basis: Basis = Basis.IDENTITY
 	var shoulder_offset: Vector3 = Vector3.ZERO       # P3-V: the shoulder moved from its rest place (skeleton space): the bow's string arm
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
@@ -267,20 +275,37 @@ func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 
 
 ## `pole` (world) with the elbow swung so that the wrist of hand `s` on the handle frame `grip` (world) stays in its range (FpWrist.best_swivel); unchanged when it is.
-func wrist_pole(s: StringName, grip: Transform3D, pole: Vector3) -> Vector3:
+## The swing is searched once for an input: asked again for the same hand on the same place (in reach of the range or not), the last answer stands.
+## `search` false (a hand that is not seen): the elbow stays as it was.
+func wrist_pole(s: StringName, grip: Transform3D, pole: Vector3, search: bool = true) -> Vector3:
 	var a: ArmSide = sides[s]
 	var inv: Transform3D = skeleton.global_transform.affine_inverse()
 	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin) * a.socket.affine_inverse()
 	var local: Vector3 = inv.basis * pole
 	var up: Vector3 = (inv.basis * global_transform.basis.y).normalized()
 	var shoulder: Vector3 = a.rest_upper.origin + a.shoulder_offset
-	var angle: float = FpWrist.best_swivel(shoulder, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
+	var angle: float = a.swivel
+	if search:
+		var same: bool = a.searched and shoulder.distance_to(a.seen_shoulder) < SAME_PLACE_M and want.origin.distance_to(a.seen_wrist) < SAME_PLACE_M \
+				and local.distance_to(a.seen_pole) < SAME_TURN and _same_turn(want.basis, a.seen_basis)
+		if not same:
+			a.found = FpWrist.best_swivel(shoulder, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
+			a.searched = true
+			a.seen_shoulder = shoulder
+			a.seen_wrist = want.origin
+			a.seen_pole = local
+			a.seen_basis = want.basis
+		angle = a.found
 	# the best swing can jump from one side to the other between two ticks: the elbow gets there, it does not teleport
 	a.swivel = move_toward(a.swivel, angle, deg_to_rad(SWIVEL_RATE_DEG)) if a.has_swivel else angle
 	a.has_swivel = true
 	if a.swivel == 0.0:
 		return pole
 	return skeleton.global_transform.basis * FpWrist.swung(shoulder, want.origin, local, a.swivel)
+
+
+static func _same_turn(a: Basis, b: Basis) -> bool:
+	return a.x.distance_to(b.x) < SAME_TURN and a.y.distance_to(b.y) < SAME_TURN
 
 
 ## The finger joints at the authored rotations (blended), carried by the hand: bone global = (hand move from its rest) x (rest rotated by the joint's delta).

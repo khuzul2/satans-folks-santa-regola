@@ -14,8 +14,7 @@ extends Resource
 @export var grip_path: Curve3D                       # weapon grip relative to camera, metres
 @export var grip_rotation: Array[Quaternion] = []    # one per path point
 @export var timing: Curve                            # normalised time to path position
-# P3-V, all optional: where the elbow points at each path point (camera space; empty: the carried arm's pole, or CombatFeel.pole_*), and the point the
-# directed variants turn about (zero: the start of the path)
+# P3-V, optional: the point the directed variants turn about (zero: the start of the path)
 @export var direction_pivot: Vector3 = Vector3.ZERO
 ## P3-V: the HIT path, when the drawn one (grip_path, which starts and ends in the carried pose) is not it: what the sweep follows. Null: grip_path is swept.
 @export var hit_path: Curve3D = null
