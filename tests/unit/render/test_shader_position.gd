@@ -7,7 +7,7 @@ extends TestCase
 const ALLOWED: Dictionary[String, String] = {
 	"res://content/actors/ambush_darkness.gdshader": "full-screen veil: unshaded quad in clip space, casts no shadow",
 }
-const ROOTS: Array[String] = ["res://shaders", "res://src", "res://scenes", "res://assets", "res://content"]
+const ROOTS: Array[String] = ["res://shaders", "res://src", "res://scenes", "res://assets", "res://content", "res://tools"]
 ## An assignment to POSITION or a component of it (not VERTEX_POSITION, not `==`).
 const WRITE: String = "(?<![A-Za-z0-9_.])POSITION(\\s*\\.\\s*[xyzwrgba]+)?\\s*[-+*/]?=(?!=)"
 
@@ -44,5 +44,7 @@ static func _collect(dir_path: String, into: Array[String]) -> void:
 	for sub: String in dir.get_directories():
 		_collect(dir_path.path_join(sub), into)
 	for file: String in dir.get_files():
-		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc"):
+		# the capture tools write shaders inside their scripts
+		var inline: bool = file.ends_with(".gd") and dir_path.begins_with("res://tools") and FileAccess.get_file_as_string(dir_path.path_join(file)).contains("shader_type ")
+		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc") or inline:
 			into.append(dir_path.path_join(file))

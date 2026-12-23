@@ -106,17 +106,40 @@ func _check_curve(m: MoveDef) -> Array[Dictionary]:
 
 ## 4. The blade tip: fastest inside the active window; the path of the active window bows >= arc_bow_min of its chord (not for `thrust`).
 func _check_tip(m: MoveDef, pose: MovePose, weapon: WeaponDef) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var id: String = str(m.id)
 	var top: float = blade_top(weapon)
 	if top <= 0.0:
-		return out
+		return []
 	var duration: float = pose.duration()
 	var n: int = maxi(int(ceilf(duration * STEPS_PER_SECOND)), 32)
-	var dt: float = duration / float(n)
 	var tips: PackedVector3Array = PackedVector3Array()
 	for i: int in range(n + 1):
 		tips.append(pose.sample(float(i) / float(n)) * Vector3(0.0, top, 0.0))
+	return _tip_rules(m, str(m.id), "", tips, duration / float(n))
+
+
+## P3-V: rule 4 for the DRAWN tracks of a move (fp_arms_swings.json), one per authored direction: what the player sees swung. Findings are
+## `track_tip_peak` and `track_swing_arc`, their id "<move>:<direction>". `tracks` is keyed as SwingTrack.from_data gives them.
+func check_tracks(m: MoveDef, weapon: WeaponDef, tracks: Dictionary[String, SwingTrack]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var top: float = blade_top(weapon) if weapon != null else 0.0
+	if top <= 0.0:
+		return out
+	var duration: float = m.windup_s + m.active_s + m.recover_s
+	var n: int = maxi(int(ceilf(duration * STEPS_PER_SECOND)), 32)
+	for direction: String in SwingTrack.DIRECTIONS:
+		var key: String = "%s|%s" % [String(m.id).trim_prefix("mv_"), direction]
+		if not tracks.has(key):
+			continue
+		var tips: PackedVector3Array = PackedVector3Array()
+		for i: int in range(n + 1):
+			tips.append(tracks[key].sample(float(i) / float(n)).frame * Vector3(0.0, top, 0.0))
+		out.append_array(_tip_rules(m, "%s:%s" % [m.id, direction], "track_", tips, duration / float(n)))
+	return out
+
+
+func _tip_rules(m: MoveDef, id: String, prefix: String, tips: PackedVector3Array, dt: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var n: int = tips.size() - 1
 	var peak: float = 0.0
 	var peak_at: float = 0.0
 	for i: int in range(1, n + 1):
@@ -128,7 +151,7 @@ func _check_tip(m: MoveDef, pose: MovePose, weapon: WeaponDef) -> Array[Dictiona
 	var a0: float = m.windup_s
 	var a1: float = m.windup_s + m.active_s
 	if peak > 0.0 and (peak_at < a0 - slack or peak_at > a1 + slack):
-		out.append(finding("tip_peak", id, "%s tip is fastest (%.1f m/s) at %.3f s, outside its active window %.3f..%.3f s" % [id, peak, peak_at, a0, a1]))
+		out.append(finding(prefix + "tip_peak", id, "%s tip is fastest (%.1f m/s) at %.3f s, outside its active window %.3f..%.3f s" % [id, peak, peak_at, a0, a1]))
 	if not m.motion_tags.has(MotionRules.TAG_THRUST):
 		var i0: int = clampi(roundi(a0 / dt), 0, n)
 		var i1: int = clampi(roundi(a1 / dt), 0, n)
@@ -142,7 +165,7 @@ func _check_tip(m: MoveDef, pose: MovePose, weapon: WeaponDef) -> Array[Dictiona
 			bow = maxf(bow, d)
 		var ratio: float = bow / maxf(length, 0.01)
 		if ratio < rules.arc_bow_min:
-			out.append(finding("swing_arc", id, "%s tip path over the active window bows %.0f %% of its chord (%.2f m), needs %.0f %% (tag `thrust` if it is a straight stab)" % [id, ratio * 100.0, length, rules.arc_bow_min * 100.0]))
+			out.append(finding(prefix + "swing_arc", id, "%s tip path over the active window bows %.0f %% of its chord (%.2f m), needs %.0f %% (tag `thrust` if it is a straight stab)" % [id, ratio * 100.0, length, rules.arc_bow_min * 100.0]))
 	return out
 
 
@@ -210,7 +233,9 @@ func check_chain(m: MoveDef, defs: Dictionary[StringName, Resource], weapon: Wea
 	if m.next_moves.is_empty() and weapon != null and not weapon.move_ids.is_empty():
 		var first: MoveDef = defs[weapon.move_ids[0]] as MoveDef if defs.has(weapon.move_ids[0]) else null
 		if first != null and first.grip_path != null and first.grip_path.point_count >= 2:
-			out.append_array(_chain_gap(id, "carried pose of %s" % weapon.id, PlayerCombat.mirror_x(end), idle_of(weapon, first)))
+			# P3-V: with an authored carried arm the path ends in the carried pose as written (the runtime mirrors nothing)
+			var home: Transform3D = end if FpPoseTable.carried(weapon.id) != null else PlayerCombat.mirror_x(end)
+			out.append_array(_chain_gap(id, "carried pose of %s" % weapon.id, home, idle_of(weapon, first)))
 	return out
 
 

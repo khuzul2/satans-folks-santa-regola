@@ -3,6 +3,8 @@ extends RefCounted
 ## Two-bone limb solver (architecture.md 6.2, art-direction.md 5.5): shoulder, elbow, wrist. Pure maths.
 ## The wrist is clamped to what the straight arm can reach, so the bones never stretch.
 
+static var solves: int = 0             # P3-V: solves so far (tests count the work of a tick; a time would depend on the PC)
+
 var elbow: Vector3 = Vector3.ZERO
 var wrist: Vector3 = Vector3.ZERO
 var clamped: bool = false
@@ -12,6 +14,7 @@ var plane_normal: Vector3 = Vector3.UP   # the elbow hinge axis: shoulder to elb
 ## `pole`: the direction the elbow points to (need not be perpendicular to the arm). `margin`: the share of the
 ## full length that may be used (1.0 = a straight arm).
 static func solve(shoulder: Vector3, target: Vector3, upper: float, lower: float, pole: Vector3, margin: float) -> TwoBoneIk:
+	solves += 1
 	var r: TwoBoneIk = TwoBoneIk.new()
 	var d: Vector3 = target - shoulder
 	var dist: float = d.length()
