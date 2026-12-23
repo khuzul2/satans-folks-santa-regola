@@ -380,11 +380,12 @@ func _build_inn() -> bool:
 	_furniture_upper()
 	_lantern_pole()
 	var shell_mesh: ArrayMesh = _commit_surfaces()
-	# the fireplace and the ceiling over the taproom are meshes of their own: RoomFlames lights them apart at night
+	# the fireplace, the ceiling over the taproom and all above the upper floor are meshes of their own, for the hearth's light
 	var parts: Array[ArrayMesh] = InnDressing.split_shell(shell_mesh, _commit_special(&"HearthFire").get_aabb())
 	var shell: Resource = _save(parts[0], "poi_inn_shell.res")
 	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
 	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
+	var upper: Resource = _save(parts[3], "poi_inn_upper.res")
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
@@ -398,6 +399,7 @@ func _build_inn() -> bool:
 	_node(root, root, shell_node, "Shell")
 	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
+	_shell_part(root, upper as Mesh, InnDressing.UPPER_NAME, RoomFlames.UPPER_LAYER)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -757,10 +759,9 @@ func _inn_nodes(root: Node3D) -> void:
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
 	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
-	# the upper floor is 4 cm thick and the engine's own bias 10: the hearth's light came through it as amber slivers
-	hearth.set_meta(LampRegistry.META_CUBE, true)
-	hearth.shadow_bias = 0.05
-	hearth.shadow_normal_bias = 0.6
+	# the upper floor is 4 cm thick and the hearth's shadow lets light through it (amber slivers in the rented room):
+	# the lamp skips all that is above the floor, which it can reach no other way (InnDressing puts the doors and props there)
+	hearth.light_cull_mask &= ~RoomFlames.UPPER_LAYER
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)
