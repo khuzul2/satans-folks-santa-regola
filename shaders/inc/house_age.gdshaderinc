@@ -1,7 +1,9 @@
 // The village houses are old, damp and smoked (MOOD-7). master_world calls house_age() once, after its own grime.
 // Only the houses age: tools/world/bake_buildings.gd writes a mark in UV2 of every house vertex, and a mesh without UV2 reads 0.
-//   UV2.x  0 not a house | AGE_WINDOW or AGE_DOOR + metres from the middle of the opening | AGE_PLAIN | AGE_CHIMNEY
-//   UV2.y  metres above the head of that opening; for a chimney, metres below its mouth
+//   UV2.x  0 not a house | AGE_WINDOW or AGE_DOOR + metres from the middle of the opening | AGE_PLAIN | AGE_TILES, + 1 where the
+//          ridge runs along the house's x | AGE_CHIMNEY | AGE_IRON
+//   UV2.y  metres above the head of that opening; for tiles, metres above their foot; for a chimney, metres below its mouth;
+//          for thatch marked AGE_CHIMNEY, metres from the chimney that comes out of it
 // The inn is built by its own script and carries no mark: its materials set `age_box`, and what stands outside that box ages.
 // A material that other unmarked places share also sets `age_box_at`, so that only the inn ages and no church or ruin does.
 // Needs noise.gdshaderinc, the uniform albedo_tex and the global g_time_of_day.
@@ -11,6 +13,7 @@ uniform float age_amount : hint_range(0.0, 1.0) = 0.0;     // 0 = this material 
 uniform float age_damp_metres = 1.0;                        // how high the damp climbs from the ground
 uniform float age_soot : hint_range(0.0, 1.0) = 0.8;       // smoke over windows, doors and round chimney mouths
 uniform float age_moss : hint_range(0.0, 1.0) = 0.0;       // moss on slopes: tiles and thatch
+uniform float age_day_lift : hint_range(0.0, 2.0) = 0.0;   // stone and timber under low eaves: by day the washed parts get light back
 uniform bool age_thatch = false;                            // mesh UVs with v up the slope: wet runs, rot, moss from the eave up
 uniform vec4 age_box = vec4(0.0);                           // x0, z0, x1, z1 in the building's frame (the inn); 0 = marks only
 uniform vec2 age_box_at = vec2(0.0);                        // world x, z of the building the box belongs to; 0 = every user of this material
@@ -20,7 +23,11 @@ group_uniforms;
 const float AGE_WINDOW = 10.0;
 const float AGE_DOOR = 14.0;
 const float AGE_PLAIN = 20.0;
+const float AGE_TILES = 21.0;
 const float AGE_CHIMNEY = 30.0;
+const float AGE_IRON = 40.0;
+const float AGE_AT_NEAR = 0.05;                            // metres: only the building itself stands so near its own place
+const float AGE_CUT_ENDS = -2.5;                           // forge_mood.py gives the cut straw ends of an eave a v below this
 const float AGE_STOREY = 3.05;                             // where the kit's upper storey begins
 const float AGE_WINDOW_HEAD = 2.55;
 const float AGE_NIGHT_LIFT = 0.42;                         // stains take a good part of a wall's light; lamplit walls get it back at night
@@ -29,11 +36,11 @@ const vec3 AGE_MOSS = vec3(0.034, 0.045, 0.024);
 
 // The mark of a surface; for a building with an age_box it is worked out here. x = 0: not a house, or indoors.
 vec2 age_mark(vec3 at, vec2 mark, vec2 origin) {
-	if (mark.x >= 1.0 || age_box == vec4(0.0) || (age_box_at != vec2(0.0) && distance(age_box_at, origin) > 1.0)) {
+	if (mark.x >= 1.0 || age_box == vec4(0.0) || (age_box_at != vec2(0.0) && distance(age_box_at, origin) > AGE_AT_NEAR)) {
 		return mark;
 	}
 	if (at.y > 2.0 * AGE_STOREY) {
-		return vec2(AGE_PLAIN, 0.0);       // its roof
+		return vec2(AGE_TILES + 1.0, at.y - 2.0 * AGE_STOREY);       // its roof
 	}
 	int bits;
 	float along;
@@ -86,8 +93,14 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		return;
 	}
 	float k = age_amount;
+	float day = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	if (mark.x > AGE_IRON - 1.0) {
+		albedo *= mix(1.0, 0.34, k * day);            // rusted black; by night the lamp in it shows it as before
+		return;
+	}
 	float house = nz_hash21(floor(origin * 0.37));
 	float shift = house * 57.0;                       // two equal houses never wear alike
+	float slope_wet = 0.0;
 	if (age_thatch) {
 		// the tile must not be read across a roof: a second cut of it, one course lower, comes and goes
 		float swap = smoothstep(0.35, 0.65, nz_value(uv * vec2(0.9, 1.3) + shift));
@@ -102,8 +115,16 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		albedo *= 1.0 - k * clamp(0.50 * broad + 0.28 * thin, 0.0, 0.7);
 		// the eave stays wet and rots; under it the straw is black with smoke
 		float low = 1.0 - smoothstep(0.0, 0.75, uv.y + 0.5 * (nz_value(uv * vec2(2.3, 1.0) + shift) - 0.5));
-		albedo *= 1.0 - 0.38 * k * low;
-		albedo *= 1.0 - 0.45 * k * smoothstep(0.17, 0.5, -uv.y);
+		if (uv.y < AGE_CUT_ENDS) {
+			albedo *= 1.0 - k * (0.22 + 0.45 * smoothstep(0.35, 0.7, nz_value(vec2(uv.x * 2.1, 7.0) + shift)));
+		} else {
+			albedo *= 1.0 - 0.38 * k * low;
+			albedo *= 1.0 - 0.45 * k * smoothstep(0.17, 0.5, -uv.y);
+		}
+		if (mark.x > AGE_CHIMNEY - 1.0) {
+			float near = 1.0 - smoothstep(0.55, 2.1, mark.y + 0.9 * (nz_value(at.xz * 1.9 + at.y) - 0.5));
+			albedo = mix(albedo, AGE_SOOT, 0.72 * k * near);
+		}
 	} else {
 		float along = at.x + at.z + shift;             // the walls lie along the building's axes
 		float side = 1.0 - smoothstep(0.35, 0.75, abs(nrm.y));
@@ -122,8 +143,21 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		albedo *= 1.0 - k * side * clamp(0.58 * damp + 0.20 * tide, 0.0, 0.8);
 		float foot = 1.0 - smoothstep(0.1, 0.5, at.y + 0.35 * (nz_value(vec2(along * 2.9, at.y * 2.0)) - 0.5));
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
-		float night = 1.0 - smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-		albedo *= 1.0 + AGE_NIGHT_LIFT * k * night * side;
+		albedo *= 1.0 + AGE_NIGHT_LIFT * k * (1.0 - day) * side;
+		albedo *= 1.0 + age_day_lift * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
+		if (mark.x > AGE_TILES - 0.5 && mark.x < AGE_CHIMNEY - 1.0) {
+			// tiles: single ones slipped, broken or gone, rain in dark lanes down the slope, years of leaf dirt at the foot
+			float across = (mark.x > AGE_TILES + 0.5 ? at.x : at.z) + shift;
+			vec2 tile = floor(vec2(across / 0.53, mark.y / 0.34 + 0.35 * nz_hash21(vec2(floor(across / 0.53), 3.0))));
+			float one = nz_hash21(tile + 11.0);
+			albedo *= 1.0 + k * (0.55 * (nz_hash21(tile) - 0.5) + (one > 0.95 ? 0.5 : 0.0));
+			albedo = mix(albedo, AGE_SOOT, 0.9 * k * step(one, 0.035));
+			float lane = smoothstep(0.46, 0.74, nz_value(vec2(across * 0.95 + 0.4 * nz_value(vec2(across, mark.y) * 1.3), mark.y * 0.13 + 2.0)));
+			lane = max(lane, 0.6 * smoothstep(0.55, 0.8, nz_value(vec2(across * 4.1, mark.y * 0.3 + 9.0))));
+			float foot_dirt = 1.0 - smoothstep(0.1, 1.5, mark.y + 0.9 * (nz_value(vec2(across * 1.6, mark.y)) - 0.5));
+			albedo *= 1.0 - k * mix(0.35, 1.0, day) * clamp(0.62 * lane + 0.45 * foot_dirt, 0.0, 0.8);
+			slope_wet = 0.10 * lane + 0.08 * foot_dirt;
+		}
 		float soot = 0.0;
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			soot = 1.0 - smoothstep(0.2, 2.2, mark.y + 0.9 * (nz_value(vec2(along * 4.0, at.y * 0.8)) - 0.5));
@@ -137,7 +171,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		// cushions of moss: low on the slope and in the wet lanes, never an even coat
 		float slope = smoothstep(0.25, 0.5, nrm.y);
 		float n = nz_fbm2(at.xz * 0.85 + at.y * 0.6 + shift) + 0.22 * (nz_value(at.xz * 6.0 + at.y * 4.0) - 0.5);
-		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.07;
+		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.07 + slope_wet;
 		float moss = smoothstep(0.52, 0.66, n + bias) * slope * age_moss;
 		albedo = mix(albedo, AGE_MOSS * (0.75 + 0.8 * nz_value(at.xz * 17.0 + at.y * 11.0)), moss);
 		rough = mix(rough, 1.0, moss);

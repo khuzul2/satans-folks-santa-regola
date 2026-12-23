@@ -30,18 +30,42 @@ FOLIAGE = ROOT / "assets" / "forged" / "textures" / "foliage"
 LIB = ROOT / "assets" / "library"
 SAT = 0.55  # AD 3 default saturation, baked into the extracted foliage
 
+# MOOD-7: how the houses age (shaders/inc/house_age.gdshaderinc). The inn carries no marks: a box in its own frame, tied to its place,
+# says what is outside. Every material that the inn shares with other places needs all three lines; build_inn_materials.py uses them too.
+AGE_INN = {"age_box": "Vector4(-5.95, -7.95, 3.95, -0.05)", "age_box_openings": "Vector4i(959, 266, 132, 170)", "age_box_at": "Vector2(18, 92)"}
+
+
+def age(amount: float, damp: float, soot: float | None = None, lift: float = 0.0, moss: float = 0.0, inn: bool = True) -> dict:
+    out = dict(AGE_INN) if inn else {}
+    out.update({"age_amount": str(amount), "age_damp_metres": str(damp)})
+    if soot is not None:
+        out["age_soot"] = str(soot)
+    if lift:
+        out["age_day_lift"] = str(lift)
+    if moss:
+        out["age_moss"] = str(moss)
+    return out
+
+
 # name: dict(tex=<painted set>|None, tint=(r,g,b), tile=metres per texture tile, metallic, rough (when no texture), extra)
 TILED = {
-    "mat_timber":       dict(tex="tex_timber",       tint=(0.62, 0.55, 0.48), tile=1.5),
-    "mat_planks":       dict(tex="tex_planks",       tint=(0.80, 0.74, 0.68), tile=1.5),
-    "mat_plaster":      dict(tex="tex_snow",         tint=(0.66, 0.62, 0.55), tile=2.0),
-    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.36, 0.38, 0.42), tile=1.6, normal_scale=0.35, specular=0.12, roughness_min=0.78, sat=1.0),
-    "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5),
-    "mat_church_stone": dict(tex="tex_church_stone", tint=(0.88, 0.87, 0.82), tile=2.5),
-    "mat_brick":        dict(tex="tex_church_stone", tint=(0.74, 0.60, 0.55), tile=2.0),
+    "mat_timber":       dict(tex="tex_timber",       tint=(0.62, 0.55, 0.48), tile=1.5,
+                             extra={"grime_amount": "0.8", "rough_floor": "0.65", "puddle_amount": "0.0", **age(0.8, 0.8, 0.75, lift=0.7)}),
+    "mat_planks":       dict(tex="tex_planks",       tint=(0.80, 0.74, 0.68), tile=1.5,
+                             extra={"grime_amount": "0.85", "rough_floor": "0.7", "puddle_amount": "0.0", "porosity": "0.0", **age(0.85, 0.6, 0.6, lift=0.7)}),
+    "mat_plaster":      dict(tex="tex_snow",         tint=(0.90, 0.86, 0.78), tile=2.0,
+                             extra={"grime_amount": "0.55", "rough_floor": "0.7", "puddle_amount": "0.0", **age(1.0, 1.1, 0.8, inn=False)}),
+    "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.50, 0.52, 0.57), tile=1.6, normal_scale=0.35, specular=0.12, roughness_min=0.78, sat=1.0,
+                             extra=age(0.7, 0.0, moss=0.8)),
+    "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5,
+                             extra={"puddle_amount": "0.0", **age(0.75, 0.9, 0.8, lift=0.7)}),
+    "mat_church_stone": dict(tex="tex_church_stone", tint=(0.88, 0.87, 0.82), tile=2.5,
+                             extra={"puddle_amount": "0.0", **age(0.7, 0.9, 0.8, lift=0.7)}),
+    "mat_brick":        dict(tex="tex_church_stone", tint=(0.74, 0.60, 0.55), tile=2.0,
+                             extra={"puddle_amount": "0.0", **age(0.7, 0.9, 0.8, lift=0.7)}),
     # tex_iron itself is bluish (mean 123, 134, 144): the low saturation cancels it, the tint leaves a dark, slightly warm iron
     "mat_iron":         dict(tex="tex_iron",         tint=(0.60, 0.56, 0.52), tile=1.0, metallic=0.55, sat=0.25, roughness_min=0.35,
-                             extra={"grime_amount": "0.35", "rough_floor": "0.0", "puddle_amount": "0.0"}),
+                             extra={"grime_amount": "0.35", "rough_floor": "0.0", "puddle_amount": "0.0", "age_amount": "1.0"}),
     "mat_rust":         dict(tex="tex_rust",         tint=(1.0, 0.82, 0.62), tile=1.0, metallic=0.2, sat=1.5, roughness_min=0.55),
     "mat_cloth":        dict(tex="tex_cloth",        tint=(1.30, 1.05, 0.85), tile=0.8),
     "mat_rock":         dict(tex="tex_rock_moss",    tint=(0.52, 0.52, 0.50), tile=3.0, sat=0.40),

@@ -4,6 +4,8 @@ Usage: python tools/forge/build_inn_materials.py   (deterministic; rewrites asse
 import re
 from pathlib import Path
 
+from build_kit_materials import age
+
 ROOT = Path(__file__).resolve().parents[2]
 MAT = ROOT / "assets" / "forged" / "materials"
 
@@ -11,14 +13,16 @@ MAT = ROOT / "assets" / "forged" / "materials"
 SPECS = {
     "mat_inn_wood_aged": ("mat_timber", {
         "tint": "Color(0.2900, 0.2900, 0.3000, 1)", "saturation": "0.06", "normal_scale": "1.25",
-        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.45"}),
+        "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.7", "macro_variation": "0.45",
+        **age(0.7, 0.6, 0.6)}),
     "mat_inn_planks_aged": ("mat_planks", {
         "tint": "Color(0.3000, 0.3000, 0.3100, 1)", "saturation": "0.06", "normal_scale": "1.25",
         "grime_amount": "1.0", "rough_floor": "0.85", "soot_amount": "0.55", "macro_variation": "0.45"}),
     # PM1-R4-F: yellowed, smoke-stained, damp-footed plaster (tools/forge/forge_inn_plaster.py, 6 m tile, aligned to the baked inn)
     "mat_inn_plaster": ("mat_plaster", {
         "tint": "Color(1.0000, 0.9700, 0.9200, 1)", "saturation": "0.92", "normal_scale": "1.1", "tile_metres": "6.0",
-        "grime_amount": "0.45", "rough_floor": "0.85", "macro_variation": "0.25", "hatch_strength": "0.2"}),
+        "grime_amount": "0.45", "rough_floor": "0.85", "macro_variation": "0.25", "hatch_strength": "0.2",
+        **age(1.0, 1.1, 0.8)}),
     # the chimney breast and hearth stone: black with smoke
     "mat_inn_hearth_stone": ("mat_ruin_stone", {
         "tint": "Color(0.2600, 0.2500, 0.2400, 1)", "saturation": "0.4", "grime_amount": "1.0", "soot_amount": "1.0",
@@ -57,8 +61,11 @@ def main() -> None:
     for name, (base, params) in SPECS.items():
         text = (MAT / (base + ".tres")).read_text(encoding="utf-8")
         text = text.replace('resource_name = "%s"' % base, 'resource_name = "%s"' % name)
+        # only what says so here ages: the inn's furniture and hearth do not take it over from the kit material
+        text = re.sub(r"^shader_parameter/age_.*\n?", "", text, flags=re.M)
         for k, v in params.items():
             text = set_param(text, k, v)
+        text = set_param(text, "porosity", "0.0")          # indoors nothing soaks up the rain
         if name in AGED_TEX:
             text = text.replace("textures/%s/" % AGED_TEX[name][0], "textures/%s/" % AGED_TEX[name][1])
         (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
@@ -68,6 +75,7 @@ def main() -> None:
         text = text.replace('resource_name = "mat_hay"', 'resource_name = "%s"' % name)
         text = set_param(text, "tint", tint)
         text = set_param(text, "macro_variation", "0.25")
+        text = set_param(text, "porosity", "0.0")
         text = set_param(text, "grime_amount", "0.35")
         text = set_param(text, "rough_floor", "0.9")
         (MAT / (name + ".tres")).write_text(text, encoding="utf-8", newline="\n")
