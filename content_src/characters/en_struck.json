@@ -300,6 +300,15 @@
         ],
         "amount": 0.6,
         "scale": 6
+      },
+      "sores": {
+        "count": 34,
+        "radius": [
+          9,
+          24
+        ],
+        "core": "#4A0C10",
+        "rim": "#4A4846"
       }
     },
     "texture": {
@@ -309,11 +318,12 @@
       {
         "type": "hair",
         "key": "hair",
+        "cover": true,
         "bald_m": 0.03,
         "side_m": -0.045,
-        "back_m": -0.1,
-        "volume_m": 0.008,
-        "rag_m": 0.045,
+        "back_m": -0.115,
+        "volume_m": 0.009,
+        "rag_m": 0.028,
         "clumps": 9,
         "rows": 4
       }

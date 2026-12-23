@@ -2,6 +2,9 @@ extends TestCase
 ## MOOD-11: hair, beards, hoods and crosses of all forged people (tools/forge/hair_forms.py, enemy_forms.py).
 ## - Rays straight down on the crown find no hole in hair, hat, hood or skull: no spot lies in a pit with higher cloth all round it.
 ## - Beards, and the locks beside a face, hang from the head: at least 0.9 on the Head bone, or a bent neck drags them over the face.
+## - All hair follows the head, also below the neck, and no lock lies out on a shoulder: when the head bows, such a lock stands off like a spike.
+## - The thrall's cord and the skin round the sores of the struck are grey: only blood and fire keep their colour.
+## - The roots on the dug-up body touch the cloth or skin below them and take its weights, so they lie on it in every pose.
 ## - A cross is nailed to one spine bone and takes nothing with it: pieces made before it (hair, hood) keep their own bones.
 
 const BODY_DIR: String = "res://assets/forged/characters/"
@@ -19,6 +22,16 @@ const CUT_STEPS: float = 0.6                    # the import cuts linear vertex 
 const EYE_TO_AXIS_M: float = 0.07               # from the eyes back to the middle of the skull
 const LOCK_FRONT_M: float = 0.06                # in front of this distance behind the eyes: beard and side locks
 const MIN_BEARD: int = 20
+const HANG_MIN: float = 0.84                    # hair_forms.HANG_HEAD, less the rounding of the import
+const LOCK_OUT_M: float = 0.125                 # sideways from the middle of the neck, for hair at or below the neck joint
+const GREY_SATURATION: float = 0.15
+const BLOOD_SATURATION: float = 0.6
+const BLOOD_HUE: float = 0.04                   # distance from pure red, on a circle of 1
+const TEXEL_STEP: int = 4                       # every fourth texel of the baked texture, both ways
+const MIN_RED: int = 100                        # sampled texels: the struck have 187 to 221, a bake with the old orange sores has none
+const MAX_AMBER: int = 60                       # they have 8 to 22, the old bake 178 to 228
+const ROOT_OFF_M: float = 0.012                 # a root is 10 mm thick at its start
+const ROOT_SLIP: float = 0.12                   # share of the weights that may differ from the surface below
 
 
 class Body:
@@ -192,6 +205,146 @@ func test_beards_and_side_locks_follow_the_head() -> void:
 			beards += 1
 			assert_true(count >= MIN_BEARD, "%s: %d beard vertices found" % [b.id, count])
 	assert_true(beards >= 3, "%d bearded people" % beards)
+
+
+## The hair of a head: hair-coloured faces joined to one above the nose. (A recipe may use the hair colour for a rope or a hem too.)
+func _hair_of_head(b: Body) -> PackedInt32Array:
+	var group: Dictionary[Vector3i, Vector3i] = {}
+	var key: Array[Vector3i] = []
+	for v: int in range(b.pos.size()):
+		key.append(Vector3i((b.pos[v] * 10000.0).round()))
+		if b.wears(v, ["hair"]):
+			group[key[v]] = key[v]
+	for t: int in range(0, b.idx.size(), 3):
+		var k: Array[Vector3i] = [key[b.idx[t]], key[b.idx[t + 1]], key[b.idx[t + 2]]]
+		if group.has(k[0]) and group.has(k[1]) and group.has(k[2]):
+			group[_root(group, k[1])] = _root(group, k[0])
+			group[_root(group, k[2])] = _root(group, k[0])
+	var high: Dictionary[Vector3i, bool] = {}
+	for v: int in range(b.pos.size()):
+		if group.has(key[v]) and b.pos[v].y > b.nose_y:
+			high[_root(group, key[v])] = true
+	var out: PackedInt32Array = PackedInt32Array()
+	for v: int in range(b.pos.size()):
+		if group.has(key[v]) and high.has(_root(group, key[v])):
+			out.append(v)
+	return out
+
+
+func _root(group: Dictionary[Vector3i, Vector3i], k: Vector3i) -> Vector3i:
+	while group[k] != k:
+		k = group[k]
+	return k
+
+
+func test_long_hair_follows_the_head_and_leaves_the_shoulders() -> void:
+	var haired: int = 0
+	for b: Body in _all():
+		if not b.pieces.any(func(p: Dictionary) -> bool: return p["type"] == "hair"):
+			continue
+		haired += 1
+		var least: float = 1.0
+		var out: float = 0.0
+		var hair: PackedInt32Array = _hair_of_head(b)
+		for v: int in hair:
+			least = minf(least, b.weight(v, "Head"))
+			if b.pos[v].y < b.neck_y + 0.01:
+				out = maxf(out, absf(b.pos[v].x) / b.scale.x)
+		assert_true(hair.size() > 40, "%s: %d hair vertices found" % [b.id, hair.size()])
+		assert_true(least >= HANG_MIN, "%s: hair with only %.2f on the Head bone" % [b.id, least])
+		assert_true(out <= LOCK_OUT_M, "%s: a lock lies %.0f mm out on the shoulder" % [b.id, out * 1000.0])
+	assert_true(haired >= 10, "%d haired people" % haired)
+
+
+func test_cord_and_sores_are_grey() -> void:
+	var thrall: Dictionary = _json(RECIPE_DIR + "en_thrall.json")
+	var colours: Dictionary = thrall["colours"]
+	assert_true(Color(str(colours["cord"])).s < GREY_SATURATION, "the thrall's cord is grey")
+	for id: String in ["en_struck", "en_struck_b", "en_struck_c", "en_elite_struck"]:
+		var dress: Dictionary = _json(RECIPE_DIR + id + ".json").get("dress", {})
+		var paint: Dictionary = dress.get("paint", {})
+		var sores: Dictionary = paint.get("sores", {})
+		assert_true(sores.has("rim") and sores.has("core"), "%s: the recipe names the colours of the sores" % id)
+		if not (sores.has("rim") and sores.has("core")):
+			continue
+		assert_true(Color(str(sores["rim"])).s < GREY_SATURATION, "%s: the skin round the sores is grey" % id)
+		var core: Color = Color(str(sores["core"]))
+		assert_true(core.s > BLOOD_SATURATION and minf(core.h, 1.0 - core.h) < BLOOD_HUE, "%s: the sores are blood red" % id)
+		var baked: Vector2i = _red_and_amber(id)
+		assert_true(baked.x >= MIN_RED, "%s: only %d blood-red texels in the baked texture (stale bake?)" % [id, baked.x])
+		assert_true(baked.y <= MAX_AMBER, "%s: %d orange texels in the baked texture (stale bake?)" % [id, baked.y])
+	var cord: Vector2i = _red_and_amber("en_thrall")
+	assert_true(cord.x + cord.y <= MAX_AMBER, "the thrall's baked texture has %d red and orange texels (stale bake?)" % (cord.x + cord.y))
+
+
+## Sampled texels of a body's baked colour that are blood red (x) and orange or yellow (y).
+func _red_and_amber(id: String) -> Vector2i:
+	var img: Image = Image.new()
+	var err: Error = img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + id + "/" + id + "_albedo.png"))
+	assert_eq(err, OK, "%s: the baked texture loads" % id)
+	var out: Vector2i = Vector2i.ZERO
+	if err != OK:
+		return out
+	for y: int in range(0, img.get_height(), TEXEL_STEP):
+		for x: int in range(0, img.get_width(), TEXEL_STEP):
+			var c: Color = img.get_pixel(x, y)
+			if c.r8 > 40 and c.g < 0.5 * c.r and c.b < 0.6 * c.r:
+				out.x += 1
+			elif c.r8 > 60 and c.g > 0.45 * c.r and c.b < 0.45 * c.r:
+				out.y += 1
+	return out
+
+
+## Nearest point of a triangle.
+func _on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var n: Vector3 = (b - a).cross(c - a)
+	if n.length_squared() > 1e-16:
+		var flat: Vector3 = Plane(n.normalized(), a).project(p)
+		var k: Vector3 = Geometry3D.get_triangle_barycentric_coords(flat, a, b, c)
+		if minf(k.x, minf(k.y, k.z)) >= 0.0:
+			return flat
+	var best: Vector3 = Geometry3D.get_closest_point_to_segment(p, a, b)
+	for q: Vector3 in [Geometry3D.get_closest_point_to_segment(p, b, c), Geometry3D.get_closest_point_to_segment(p, c, a)]:
+		best = q if q.distance_squared_to(p) < best.distance_squared_to(p) else best
+	return best
+
+
+## Half the sum of the differences between the weights of vertex v and those of triangle t at the point q: 0 = they move as one.
+func _slip(b: Body, v: int, t: int, q: Vector3) -> float:
+	var k: Vector3 = Geometry3D.get_triangle_barycentric_coords(q, b.pos[b.idx[t]], b.pos[b.idx[t + 1]], b.pos[b.idx[t + 2]])
+	var sum: float = 0.0
+	for bone: String in b.names:
+		sum += absf(b.weight(v, bone) - k.x * b.weight(b.idx[t], bone) - k.y * b.weight(b.idx[t + 1], bone) - k.z * b.weight(b.idx[t + 2], bone))
+	return sum * 0.5
+
+
+func test_roots_lie_on_the_body() -> void:
+	var b: Body = _body("en_revived_c")
+	var count: int = 0
+	var far: float = 0.0
+	var slips: int = 0
+	for v: int in range(b.pos.size()):
+		if not b.wears(v, ["root"]):
+			continue
+		count += 1
+		var p: Vector3 = b.pos[v]
+		var off: float = INF
+		var under: int = -1
+		var at: Vector3 = p
+		for t: int in range(0, b.idx.size(), 3):
+			var box: AABB = AABB(b.pos[b.idx[t]], Vector3.ZERO).expand(b.pos[b.idx[t + 1]]).expand(b.pos[b.idx[t + 2]]).grow(0.04)
+			if not box.has_point(p) or b.wears(b.idx[t], ["root", "hair"]):
+				continue
+			var q: Vector3 = _on_triangle(p, b.pos[b.idx[t]], b.pos[b.idx[t + 1]], b.pos[b.idx[t + 2]])
+			if q.distance_to(p) < off:
+				off = q.distance_to(p)
+				under = t
+				at = q
+		far = maxf(far, off)
+		slips += 1 if under < 0 or _slip(b, v, under, at) > ROOT_SLIP else 0
+	assert_true(count > 100, "%d root vertices found" % count)
+	assert_true(far <= ROOT_OFF_M, "a root stands %.1f mm off the body" % (far * 1000.0))
+	assert_true(slips <= count / 20, "%d of %d root vertices do not move with the surface below them" % [slips, count])
 
 
 func test_a_cross_takes_no_other_piece_with_it() -> void:
