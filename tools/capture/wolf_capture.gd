@@ -1,0 +1,342 @@
+extends Node
+## Pictures of the grey wolf of Shadow 1 and 2 (MOOD-14, game-design.md 8.7) in the real game, from fixed places on the
+## south-east track and in the woods. The wolf is stood by the capture, never by the game's own path; the places are found
+## with the haunting's own sight tests. Run through:
+##   python tools/gd.py capture wolf_capture --out <dir> [--mode=find,views,strip,tracks,gpu] [--size=WxH] [--only=name]
+
+const MAIN: String = "res://scenes/main.tscn"
+const HOLD: StringName = &"wolf_capture"
+const EYE_M: float = 1.65
+const DISTANCES: Array[float] = [35.0, 45.0, 60.0]
+const VIEWS: Dictionary[String, Vector2] = {"road_manor": Vector2(96.0, 222.0), "woods_se": Vector2(128.0, 158.0)}
+## Which way each place should look: along the track to the manor, and into the woods.
+const HEADINGS: Dictionary[String, Vector2] = {"road_manor": Vector2(1.0, 0.1), "woods_se": Vector2(0.8, 0.6)}
+const SETTLE_FRAMES: int = 40
+const GPU_ROUNDS: int = 8
+const GPU_FRAMES: int = 40
+
+var _out: String = ""
+var _modes: PackedStringArray = PackedStringArray(["views"])
+var _only: String = ""
+var _distances: Array[float] = DISTANCES.duplicate()
+var _size: Vector2i = Vector2i(1920, 1080)
+var _main: GameMain
+var _env: WorldEnvironmentController
+var _weather: WeatherSystem
+var _haunt: MicletDirector
+
+
+func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			_out = a.substr(6)
+		elif a.begins_with("--mode="):
+			_modes = a.substr(7).split(",", false)
+		elif a.begins_with("--dist="):
+			_distances.clear()
+			for d: String in a.substr(7).split(",", false):
+				_distances.append(d.to_float())
+		elif a.begins_with("--only="):
+			_only = a.substr(7)
+		elif a.begins_with("--size="):
+			var wh: PackedStringArray = a.substr(7).split("x", false)
+			_size = Vector2i(wh[0].to_int(), wh[1].to_int())
+	DirAccess.make_dir_recursive_absolute(_out)
+	_run.call_deferred()
+
+
+func _run() -> void:
+	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
+	add_child(_main)
+	while not _main.is_ready_to_play:
+		await get_tree().process_frame
+	get_window().size = _size
+	get_window().content_scale_size = _size
+	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	Clock.hold(HOLD, true)
+	_env = WorldEnvironmentController.current()
+	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
+	_haunt = MicletDirector.current(get_tree())
+	_haunt.process_mode = Node.PROCESS_MODE_DISABLED       # this capture drives the wolf itself
+	for n: Node in _main.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group(&"film_pass"):
+			(n as CanvasLayer).visible = false
+	if _modes.has("scan"):
+		await _scan()
+	if _modes.has("near"):
+		await _near()
+	for name: String in VIEWS:
+		if _modes.has("scan") or _modes.has("near"):
+			break
+		if not _only.is_empty() and not name.begins_with(_only):
+			continue
+		await _arrive(name)
+		if _modes.has("find"):
+			_report(name)
+		if _modes.has("views"):
+			await _views(name)
+		if _modes.has("strip"):
+			await _strip(name)
+		if _modes.has("tracks"):
+			await _tracks(name)
+		if _modes.has("gpu"):
+			await _gpu(name)
+	print("[CAPTURE] done")
+	get_tree().quit()
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await get_tree().process_frame
+
+
+func _save(label: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
+	print("[SHOT] %s" % label)
+
+
+func _eye(name: String) -> Vector3:
+	var at: Vector2 = VIEWS[name]
+	return Vector3(at.x, _main.ground_y(at.x, at.y) + EYE_M, at.y)
+
+
+## Night, clear, the player standing at the place.
+func _arrive(name: String) -> void:
+	Clock.set_hour(23.0)
+	Clock.debug_set_weather(Enums.Weather.CLEAR)
+	_weather.force_weather(Enums.Weather.CLEAR)
+	_shadow(2)
+	var at: Vector2 = VIEWS[name]
+	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.y) + 0.1, at.y)
+	for i: int in range(900):
+		if _main.streamer.is_settled():
+			break
+		await get_tree().physics_frame
+	_look(HEADINGS[name].angle(), 0.0)
+	await _frames(SETTLE_FRAMES)
+	for gn: Node in _main.find_children("*", "GrassField", true, false):
+		(gn as GrassField).update_cells(at, true)
+	_haunt.ground = MicletGround.make(_main.world.get_world_3d())
+	_haunt.ground.read_cover(get_tree().root)
+
+
+func _shadow(level: int) -> void:
+	Soul.debug_set_shadow(level)
+	_env.force_state(Enums.Weather.CLEAR, level)
+	_env.snap()
+	_weather.snap()
+
+
+## Looks toward `angle` over the ground (Vector2 x, z).
+func _look(angle: float, pitch: float) -> void:
+	var d: Vector2 = Vector2.from_angle(angle)
+	_main.player.set_look(atan2(-d.x, -d.y), pitch)
+
+
+## A place `distance` away that passes the haunting's sight tests, the nearest to the wanted heading; INF if none.
+func _spot(name: String, distance: float) -> Vector3:
+	var eye: Vector3 = _eye(name)
+	var base: float = HEADINGS[name].angle()
+	var best: Vector3 = Vector3.INF
+	var best_depth: float = 0.0
+	for step: int in range(0, 50):
+		var off: float = deg_to_rad(float((step + 1) / 2)) * (1.0 if step % 2 == 1 else -1.0)
+		var at: Vector2 = Vector2(eye.x, eye.z) + Vector2.from_angle(base + off) * distance
+		var feet: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y), at.y)
+		if not _haunt.ground.visible(eye, feet) or not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
+			continue
+		var depth: float = _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m)
+		if depth >= _haunt.tuning.backdrop_m and depth > best_depth:
+			best = feet
+			best_depth = depth
+	return best
+
+
+## The player looks at the spot; the wolf stands there, side on.
+func _stand(name: String, feet: Vector3, lit: bool, notice_s: float) -> MicletView:
+	var eye: Vector3 = _eye(name)
+	var to: Vector3 = feet - eye
+	_look(Vector2(to.x, to.z).angle(), atan2(feet.y + 0.8 - eye.y, Vector2(to.x, to.z).length()))
+	_main.player.set_lantern_lit(lit)
+	await _frames(20)
+	var view: MicletView = _haunt.player_view()
+	_haunt.place(feet, view)
+	_advance(view, 0.6)
+	if notice_s > 0.0:
+		_haunt.wolf.notice()
+		_advance(view, notice_s)
+	return view
+
+
+func _advance(view: MicletView, seconds: float) -> void:
+	var t: float = 0.0
+	while t < seconds - 0.001 and _haunt.wolf != null:
+		_haunt.wolf.pose(1.0 / 30.0, view)
+		t += 1.0 / 30.0
+
+
+## The wolf close by under the lantern, whatever stands behind: a look at the model itself.
+func _near() -> void:
+	await _arrive("road_manor")
+	var eye: Vector3 = _eye("road_manor")
+	var at: Vector2 = Vector2(eye.x, eye.z) + HEADINGS["road_manor"].normalized() * 7.0
+	var view: MicletView = await _stand("road_manor", Vector3(at.x, _main.ground_y(at.x, at.y), at.y), true, 0.0)
+	await _frames(20)
+	await _save("near_side")
+	_haunt.wolf.notice()
+	_advance(view, 1.6)
+	await _frames(8)
+	await _save("near_notice")
+
+
+## Looks over the south-east for places to stand and watch from: how much open mist lies behind at each distance.
+func _scan() -> void:
+	await _arrive("road_manor")
+	var eyes: Array[Vector2] = [Vector2(45, 205), Vector2(60, 209), Vector2(75, 214), Vector2(96, 222), Vector2(115, 226),
+			Vector2(135, 230), Vector2(150, 231), Vector2(165, 228), Vector2(180, 222), Vector2(195, 214)]
+	for x: int in [70, 100, 130, 160, 190]:
+		for z: int in [135, 165, 195, 255, 285]:
+			eyes.append(Vector2(x, z))
+	for at: Vector2 in eyes:
+		var eye: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y) + EYE_M, at.y)
+		var line: String = "[SCAN] (%.0f, %.0f)" % [at.x, at.y]
+		for distance: float in DISTANCES:
+			var best: float = 0.0
+			var best_a: int = 0
+			for deg: int in range(0, 360, 3):
+				var p: Vector2 = at + Vector2.from_angle(deg_to_rad(deg)) * distance
+				var feet: Vector3 = Vector3(p.x, _main.ground_y(p.x, p.y), p.y)
+				if not _haunt.ground.visible(eye, feet) or not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
+					continue
+				var depth: float = _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m)
+				if depth > best:
+					best = depth
+					best_a = deg
+			line += "  %.0fm: %.0f@%d" % [distance, best, best_a]
+		print(line)
+
+
+## How often the game itself would find a place from here, over seeds and the way the player faces.
+func _report(name: String) -> void:
+	var eye: Vector3 = _eye(name)
+	var found: int = 0
+	var tries: int = 0
+	for seed_value: int in range(1, 9):
+		_haunt._spots = MicletRules.spots(seed_value, 1, 0, 0, _haunt.tuning)
+		_haunt._cursor = 0
+		for heading: int in range(8):
+			var view: MicletView = MicletView.new()
+			var dir: Vector2 = Vector2.from_angle(TAU * float(heading) / 8.0)
+			view.eye = Transform3D(Basis.looking_at(Vector3(dir.x, 0.0, dir.y), Vector3.UP), eye)
+			tries += 1
+			for look: int in range(8):
+				if _haunt.find_spot(view) != Vector3.INF:
+					found += 1
+					break
+	print("[FIND] %s: a place within 2 s of looking for in %d of %d headings and seeds" % [name, found, tries])
+
+
+func _views(name: String) -> void:
+	for distance: float in _distances:
+		var feet: Vector3 = _spot(name, distance)
+		if feet == Vector3.INF:
+			print("[SPOT] %s %.0f m: none" % [name, distance])
+			continue
+		print("[SPOT] %s %.0f m at %s" % [name, distance, feet])
+		for shadow: int in [1, 2]:
+			_shadow(shadow)
+			for lit: bool in [false, true]:
+				await _stand(name, feet, lit, 2.0)
+				await _frames(20)
+				await _save("%s_%dm_s%d_%s" % [name, int(distance), shadow, "lantern" if lit else "dark"])
+	_haunt.dismiss()
+
+
+## It stands, notices, turns its head, turns away and sinks into the mist.
+func _strip(name: String) -> void:
+	_shadow(2)
+	var feet: Vector3 = _spot(name, 45.0)
+	if feet == Vector3.INF:
+		return
+	var view: MicletView = await _stand(name, feet, false, 0.0)
+	await _frames(20)
+	await _save("strip_%s_0_side_on" % name)
+	_haunt.wolf.notice()
+	var i: int = 1
+	for step: float in [0.45, 1.3]:
+		_advance(view, step)
+		await _frames(8)
+		await _save("strip_%s_%d_notices" % [name, i])
+		i += 1
+	_haunt.send_away(MicletRules.LEAVE_PATIENCE, view)
+	for step: float in [0.3, 0.35, 0.35, 0.35, 0.3]:
+		var left: float = 0.0
+		while left < step - 0.001 and _haunt.wolf != null:
+			if _haunt.wolf.left_s() > _haunt.tuning.turn_s:
+				_haunt.wolf.global_position -= _haunt.wolf.global_basis.z * _haunt.tuning.leave_speed / 30.0
+			_haunt.wolf.pose(1.0 / 30.0, view)
+			left += 1.0 / 30.0
+		await _frames(8)
+		await _save("strip_%s_%d_leaves" % [name, i])
+		i += 1
+	_haunt.dismiss()
+
+
+## The prints it left, from close by.
+func _tracks(name: String) -> void:
+	var feet: Vector3 = _spot(name, 45.0)
+	if feet == Vector3.INF:
+		return
+	_haunt.dismiss()
+	var eye: Vector3 = _eye(name)
+	var away: Vector3 = Vector3(feet.x - eye.x, 0.0, feet.z - eye.z).normalized()
+	if _haunt.signs != null:
+		_haunt.signs.queue_free()
+	_haunt.signs = WolfSigns.make(_main.world, _haunt.ground, feet, feet + away * 3.0, away)
+	var at: Vector3 = feet - away * 2.6
+	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.z) + 0.1, at.z)
+	for lit: bool in [true, false]:
+		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-38.0))
+		_main.player.set_lantern_lit(lit)
+		await _frames(50)
+		await _save("tracks_%s_%s" % [name, "lantern" if lit else "dark"])
+
+
+## GPU time and draws with the wolf standing and without it, turn about.
+func _gpu(name: String) -> void:
+	var rid: RID = get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	_shadow(2)
+	var feet: Vector3 = _spot(name, 45.0)
+	if feet == Vector3.INF:
+		return
+	var view: MicletView = await _stand(name, feet, false, 2.0)
+	var samples: Array[Array] = [[], []]
+	var draws: Array[int] = [0, 0]
+	var deltas: Array[float] = []
+	for r: int in range(GPU_ROUNDS):
+		var pair: Array[float] = [0.0, 0.0]
+		for on: int in [0, 1]:
+			if on == 1:
+				_haunt.place(feet, view)
+				_haunt.wolf.notice()
+				_advance(view, 2.0)
+			else:
+				_haunt.dismiss()
+			await _frames(20)
+			var list: Array[float] = []
+			for i: int in range(GPU_FRAMES):
+				await RenderingServer.frame_post_draw
+				list.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+			list.sort()
+			pair[on] = list[list.size() / 2]
+			samples[on].append(pair[on])
+			draws[on] = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		deltas.append(pair[1] - pair[0])
+	for on: int in [0, 1]:
+		samples[on].sort()
+	deltas.sort()
+	print("[GPU] %s size=%s without=%.3f with=%.3f delta_median=%.3f ms draws %d -> %d" % [name,
+			str(get_viewport().get_texture().get_size()), samples[0][GPU_ROUNDS / 2], samples[1][GPU_ROUNDS / 2], deltas[GPU_ROUNDS / 2], draws[0], draws[1]])
+	_haunt.dismiss()

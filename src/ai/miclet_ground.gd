@@ -75,16 +75,26 @@ func visible(eye: Vector3, feet: Vector3) -> bool:
 	return not _covered(from + (to - from).normalized() * 2.0, to, 0.0)
 
 
-## True when the sight line runs on past the wolf for `need_m` with nothing dark close behind it.
-func open_behind(eye: Vector3, feet: Vector3, need_m: float) -> bool:
-	for h: float in BODY_HEIGHTS:
-		var p: Vector3 = feet + Vector3(0.0, h, 0.0)
-		var dir: Vector3 = (p - eye).normalized()
-		if _ray(p + dir * 0.8, p + dir * need_m):
-			return false
+## How far the sight line runs on past the wolf before it meets something dark, up to `max_m`: the deeper, the more mist
+## behind it.
+func depth_behind(eye: Vector3, feet: Vector3, max_m: float) -> float:
+	var clear_m: float = max_m
+	# along the line over its back only: under the belly it is the ground just past it, which fades with the same mist
+	var p: Vector3 = feet + Vector3(0.0, BODY_HEIGHTS[0], 0.0)
+	var dir: Vector3 = (p - eye).normalized()
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + dir * 0.8, p + dir * max_m, Layers.WORLD)
+	var hit: Dictionary = world.direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		var at: Vector3 = hit["position"]
+		clear_m = minf(clear_m, at.distance_to(p))
 	var on: Vector2 = Vector2(feet.x - eye.x, feet.z - eye.z).normalized()
-	var at: Vector2 = Vector2(feet.x, feet.z)
-	return not _covered(at + on * 1.5, at + on * need_m, 0.0)
+	var from: Vector2 = Vector2(feet.x, feet.z)
+	var step: float = 1.5
+	while step < clear_m:
+		if _covered(from + on * step, from + on * minf(step + 4.0, clear_m), 0.0):
+			return step
+		step += 4.0
+	return clear_m
 
 
 func _ray(from: Vector3, to: Vector3) -> bool:

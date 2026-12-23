@@ -454,6 +454,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 **Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
 
+**Built so far (MOOD-14, the first slice of M3-16):** Shadow 1 and 2 only. `MicletDirector` is a child of the streamed world (`GameMain`), looks for a place from a 4 Hz timer and runs each physics tick only while a wolf stands. The wolf is `GreyWolf` (`src/fauna/`): the timber wolf's mesh and clips with no `CombatActor`, collision or group, so nothing counts it. Rules are pure in `MicletRules`, numbers in `content/rules/miclet_tuning.tres`, world queries in `MicletGround`. Nights and places are seeded from valley seed, run, day and slot with its own generators, so no saved random stream is touched.
+
 **Ambushes** are driven by `NightDirector`, a service like `MicletDirector`. It rolls the night's count at Vespers and picks the wave type when a slot opens, all through the pure `AmbushRules` and `ambush_tuning.tres` (game-design.md §8.8). It owns the tell, the spawn (never in view, never in a lamp's light, never on consecrated ground) and the dissolve when the player reaches safety, and shares one threat clock with `MicletDirector` so their gaps hold.
 
 **Witnesses:** `WitnessService.count(position: Vector3, kind: Enums.WitnessKind) -> int` is the only source of the `witnesses` number passed to `commit_deed`.
@@ -511,7 +513,7 @@ GameState
                          bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
-  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left
+  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count
   church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
   world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
   dialogue: DialogueState  npc_id, node_id (empty when not talking)

@@ -151,13 +151,17 @@ func _try_appear(view: MicletView) -> void:
 				rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
 
 
-## The next seeded place that is far enough, out of view, in plain sight of the player and against open mist; INF if none yet.
+## A seeded place that is far enough, out of view, in plain sight of the player and against open mist: of the few next ones
+## that pass, the one with the most mist behind it; INF if none yet.
 func find_spot(view: MicletView) -> Vector3:
 	var eye: Vector3 = view.eye.origin
 	var margin: float = atan(view.tan_h) + deg_to_rad(tuning.off_view_margin_deg)
 	var checks: int = 0
+	var passed: int = 0
+	var best: Vector3 = Vector3.INF
+	var best_depth: float = tuning.backdrop_m
 	var i: int = 0
-	while i < _spots.size() and checks < tuning.spot_checks:
+	while i < _spots.size() and checks < tuning.spot_checks and passed < tuning.spot_choice:
 		var s: Vector2 = _spots[(_cursor + i) % _spots.size()]
 		i += 1
 		var d: float = s.distance_to(Vector2(eye.x, eye.z))
@@ -168,11 +172,17 @@ func find_spot(view: MicletView) -> Vector3:
 		if bearing < margin or bearing > deg_to_rad(tuning.max_behind_deg):
 			continue
 		checks += 1
-		if ground.visible(eye, feet) and ground.open_behind(eye, feet, tuning.backdrop_m) and ground.standable(feet, tuning.slope_max_deg):
-			_cursor = (_cursor + i) % _spots.size()
-			return feet
+		if not ground.visible(eye, feet):
+			continue
+		var depth: float = ground.depth_behind(eye, feet, tuning.backdrop_max_m)
+		if depth >= best_depth and ground.standable(feet, tuning.slope_max_deg):
+			passed += 1
+			best = feet
+			best_depth = depth + 0.01
+		elif depth >= tuning.backdrop_m:
+			passed += 1
 	_cursor = (_cursor + i) % maxi(_spots.size(), 1)
-	return Vector3.INF
+	return best
 
 
 ## Stands the wolf at `feet`, side on to the player (the side is `side`: -1 or 1). Also used by captures and the console.

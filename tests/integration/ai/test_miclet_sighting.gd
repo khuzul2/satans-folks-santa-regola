@@ -17,8 +17,8 @@ class OpenGround:
 	func visible(_eye: Vector3, _feet: Vector3) -> bool:
 		return true
 
-	func open_behind(_eye: Vector3, _feet: Vector3, _need_m: float) -> bool:
-		return true
+	func depth_behind(_eye: Vector3, _feet: Vector3, max_m: float) -> float:
+		return max_m
 
 
 var stage: Node3D

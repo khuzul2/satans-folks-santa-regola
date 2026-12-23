@@ -333,6 +333,8 @@ The library has no bear, goat, realistic hen, crow, squirrel, cat, werewolf, pla
 | Satan (dream) | Never fully shown | A voice, a reflection, a figure seen only in the water |
 | Legacy Hollow | The player's recipe | Grey, hollow eyes, their gear, their traits |
 
+**Hide the beast** ◆ (owner, MOOD-14). The Baron is never shown fully lit before he fights: a silhouette against mist, a part caught at the edge of a light, a sign. The grey wolf of Shadow 1–2 (game-design.md §8.7) is the wolf body of the table seen only far off at night, dark against the mist, never lit on purpose. Its eyes are two small pale points without hue that show only while its head is turned to the player, brighter when the player carries a light (only blood, fire, demon embers and Cede keep colour). Signs: one short breath, a few paw prints. A model of its own for the sighting goes to its own taste gate.
+
 Miclet, the abominations and the demon are the highest art risk in the project. They get their own taste gate (TG6, §13) and 3 rendered alternatives each.
 
 ## 7. Places

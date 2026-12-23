@@ -27,6 +27,8 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var off_view_margin_deg: float = 8.0       # it only appears this far outside the edge of the view
 @export var max_behind_deg: float = 125.0          # and not further round than this: a turn of the head finds it
 @export var backdrop_m: float = 16.0               # open air or far ground behind it, so it stands against the pale mist
+@export var backdrop_max_m: float = 60.0           # looked at this far; of the places that pass, the deepest wins ...
+@export var spot_choice: int = 4                   # ... among this many
 @export var slope_max_deg: float = 16.0
 
 @export_group("Watching and leaving")

@@ -330,6 +330,11 @@ At most 2 melee and 1 ranged attacker may strike at once ◆; the rest circle an
 | 4–5 | Actively hunts the player every night outside the village; inside it from Shadow 5 ◆ |
 | 6 | Wards no longer hold him |
 
+- **Never fully lit** (owner, MOOD-14): the Baron himself is never shown fully lit before he fights. Until then he is a shape against the mist, a part, a sign.
+- **The grey wolf at Shadow 1–2** ◆ (MOOD-14, the part that is built):
+  - Only at night (20:00–04:00) in clear or rainy weather, in the south-east woods and along the track to the manor, never near the village core, indoors, during a night ambush or in the Dream. At most once per run at Shadow 1; at Shadow 2 each night allows one or two. It counts only when the player has looked at it. Which nights, hours and places are seeded from the run.
+  - It is a dark shape in the mist, 47–61 m off when it comes, standing or walking a few metres side on. It only comes up out of view. After a moment it turns its head: its eyes catch the light, pale and without colour, and it lets out one breath.
+  - It goes when approached: when the player is within 41 m (sooner at a run), has walked 6 m toward it, raises a lantern, fires a shot, or has watched it for 7–11 s. It turns its head away, turns its back and sinks into the mist. It is never closer than 35 m, has no body to hit, leaves no corpse, and counts for nothing (no combat, wave, deed or witness). It leaves a few paw prints. It makes no sound.
 - **Ground** ◆: at Shadow 2–3 he keeps to the south-eastern woods and the village edge on that side. Later the whole valley.
 - **Wards:** carrying garlic (passive) or holding a relic in the off-hand keeps him at stalking behaviour at Shadow 3–5. A relic also costs the bearer: from total sin 6 it burns, draining 2 stamina per second ◆.
 - **Killing him:** ordinary damage never takes him below 30% health ◆: there he breaks off, sinks into the earth and returns the next night at full health. **Only silver or fire kills him for good**, anywhere. His pact stays on the altar beneath his crypt either way (§3).
