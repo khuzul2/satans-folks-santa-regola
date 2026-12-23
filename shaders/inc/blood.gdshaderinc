@@ -37,6 +37,9 @@ uniform vec2 blood_held_field_blade = vec2(0.33, 0.73);
 uniform vec2 blood_held_edge_x = vec2(0.05, 0.17);                        // m from the haft: the bias rises between the two
 uniform float blood_held_edge_bias = 0.07;
 uniform float blood_held_poll_bias = 0.05;
+// The hand axe (its own material): 1 = the stain gathers from the ground edge (blood_held_edge_x) toward the eye in a ragged
+// front with short fingers, instead of the bands across the head that read as painted stripes on so wide a plate.
+uniform float blood_held_from_edge : hint_range(0.0, 1.0) = 0.0;
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
 uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.008, 0.024);    // wet in cloth: darker than the arterial on a blade
@@ -73,6 +76,13 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 		float poll = (1.0 - smoothstep(0.035, 0.06, p.x)) * smoothstep(0.007, 0.014, abs(p.z));
 		float field = mix(patches, runs_h, 0.55) + edge * blood_held_edge_bias - poll * blood_held_poll_bias;
 		vec2 range = head ? blood_held_field_head : blood_held_field_blade;
+		if (head && blood_held_from_edge > 0.5) {
+			// toward the edge more; broad blots, and fingers that reach in from the edge
+			float blots = nz_fbm2(vec2(q.y * 30.0 + patches * 2.0, q.x * 26.0 + q.z * 20.0) + 2.3);
+			float fingers = nz_value(vec2(q.y * 120.0 + patches * 5.0, q.x * 14.0));
+			field = mix(blots, fingers, 0.3) * 0.55 + smoothstep(0.07, 0.18, p.x + (fingers - 0.5) * 0.04) * 0.45;
+			range = vec2(0.22, 0.80);
+		}
 		float u = smoothstep(range.x, range.y, field);          // about evenly spread over 0..1, so 1 - u < cover is that share
 		float cover = blood_held_reach * max(min(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0);
 		float ragged = clamp(1.0 - zone + (speck - 0.5) * 0.9 * step(zone, 0.99), 0.0, 1.0);   // a torn end, not a soft one

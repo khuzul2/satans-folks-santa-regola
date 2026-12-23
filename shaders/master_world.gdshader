@@ -31,6 +31,7 @@ uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
+uniform float honed_from_x : hint_range(0.0, 0.5) = 0.0;     // held axe: model x past which the steel is the bright ground edge (0 = none)
 uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
 uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.75;  // albedo of a soaked surface by day (night: 0.5): at 0.5 wet mud was crushed to black (MOOD-5)
@@ -662,6 +663,11 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale * (1.0 - flat_k);
 	}
 
+	if (honed_from_x > 0.0) {
+		float honed = smoothstep(honed_from_x - 0.004, honed_from_x + 0.004, v_obj_pos.x);
+		albedo = mix(albedo, albedo * 2.4 + 0.025, honed);
+		rough = mix(rough, 0.34, honed);
+	}
 	// M2-11: blood on held weapons and other things that move (instance uniforms blood_amount, blood_dry)
 	float blood_spec = 1.0;
 	// only metal takes blood (blade, tines, spikes; grips, shafts and guards of wood never), from the tip down
