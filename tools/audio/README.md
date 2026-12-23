@@ -40,3 +40,16 @@ Sources: recorded CC0 layers from `kenney-impact-sounds` (hits), `kenney-rpg-aud
 `pixelboy-western-fps-2d` (short cries) fetched by `tools/import/fetch_assets.py`; everything else is synthesised in `make_combat.py`
 (whooshes, bow and crossbow, blood, heartbeat, Ire surge, wolf and villager voices as formant placeholders). The cue list and the playback
 API (`Audio.play_cue`, `set_combat`, `combat_ping`, `set_heartbeat`) are in `content/audio/COMBAT_CUES.md`; the logic is in `src/audio/combat_audio.gd`.
+
+## Recorded animals and voices (M1-20)
+
+```
+python tools/audio/make_voices.py     # assets/audio/voices/<cue>_<n>.ogg, manifest voices_audio.json, content/audio/cue_*.tres (deterministic)
+```
+67 recordings, each approved by ear (CC0 through FSD50K, and US National Park Service public domain), untouched in
+`assets/library/freesound-fsd50k/` and `assets/library/nps-yellowstone/`; credits in `CREDITS.md`. The `CUES` table in the script
+is the one place to change a window (source, start, end, pitch), a level or a distance. Use only approved recordings: a new one is
+listened to first. It replaced the placeholders of wolf growl and snarl, villager pain, death and flight, the dog bark and the ambush
+whisper, and added `villager_pain_f` (used by `arch_thrall`). Without a caller yet: goat, sheep, pig, hen, rooster, cow, horse, wolf
+howl, bear, scream, weep, coughs, wheeze, laughs, greeting, "Stop", chant, crowd panic and the loops `bed_mob` and `bed_murmur_*`
+(`loop=true` in their `.import`).

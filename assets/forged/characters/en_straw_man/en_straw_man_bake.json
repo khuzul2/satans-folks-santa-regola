@@ -1,6 +1,6 @@
 {
-  "cloth_median_saturation": 0.2491,
-  "cloth_median_value": 0.3049,
+  "cloth_median_saturation": 0.0,
+  "cloth_median_value": 0.2789,
   "files": [
     "en_straw_man_albedo.png",
     "en_straw_man_rough.png",
@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_straw_man",
   "mean_albedo_srgb": [
-    0.4559,
-    0.3864,
-    0.2417
+    0.3793,
+    0.3793,
+    0.3793
   ],
   "paint": {},
   "patches": 4,

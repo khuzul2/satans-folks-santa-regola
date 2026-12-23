@@ -5,9 +5,9 @@ extends Node3D
 ## Made by CombatActor.begin_rise at the moment the rise starts. `kept` oldest bursts are freed when there are more than `keep`.
 
 const GROUP: StringName = &"grave_burst"
-const SOIL: Color = Color(0.17, 0.12, 0.08, 1.0)
+const SOIL: Color = Color(0.13, 0.13, 0.13, 1.0)      # no hue, like the mounds of TellBell: brown earth turns dark red by lantern
 const STONE: Color = Color(0.30, 0.30, 0.31, 1.0)
-const SOIL_DARK: Color = Color(0.05, 0.035, 0.025, 1.0)
+const SOIL_DARK: Color = Color(0.037, 0.037, 0.037, 1.0)
 const CRACK_RADIUS_M: float = 0.85
 const CLODS: int = 7
 const CLOD_RING_M: float = 0.75

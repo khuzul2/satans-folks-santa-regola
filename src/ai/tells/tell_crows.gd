@@ -4,7 +4,7 @@ extends AmbushTell
 ## there were none (posts with a crossbar and a sack for a head rise at the gates, where the bodies will come in).
 
 const CROW: Color = Color(0.03, 0.03, 0.035, 1.0)
-const STRAW: Color = Color(0.5, 0.4, 0.18, 1.0)
+const STRAW: Color = Color(0.37, 0.37, 0.37, 1.0)      # the grey straw of en_straw_man (art-direction.md: only blood, fire, demon embers and Cede keep colour)
 const BURST_AT: float = 0.4          # progress at which the crows go up
 const POSTS_FROM: float = 0.7        # progress from which the straw men stand up (all there by the end)
 
