@@ -153,8 +153,8 @@ func _build() -> void:
 	light.spot_angle_attenuation = tuning.reveal_light_edge
 	light.shadow_enabled = true
 	add_child(light)
-	light.global_position = _light_at
-	light.look_at(aim, Vector3.UP)
+	light.global_position = _light_at + _fog_shift * tuning.reveal_light_shift_k      # most of the shaft falls behind the figure, which stands at its near edge
+	light.look_at(aim + _fog_shift * tuning.reveal_light_shift_k, Vector3.UP)
 	_material = FogMaterial.new()
 	_material.albedo = tuning.reveal_fog_albedo
 	_material.density = 0.0
@@ -166,12 +166,13 @@ func _build() -> void:
 	fog.shape = RenderingServer.FOG_VOLUME_SHAPE_CONE
 	var axis: Vector3 = _light_at - _spot
 	var length: float = axis.length()
-	fog.size = Vector3(tuning.reveal_fog_radius_m * 2.0, length, tuning.reveal_fog_radius_m * 2.0)
+	var foot: float = tuning.reveal_fog_foot_m      # the cone goes on under the ground, so that its soft end does not leave the figure's feet in clear air
+	fog.size = Vector3(tuning.reveal_fog_radius_m * 2.0, length + foot, tuning.reveal_fog_radius_m * 2.0)
 	fog.material = _material
 	add_child(fog)
 	var up: Vector3 = axis / length
 	var x: Vector3 = up.cross(Vector3.FORWARD).normalized()
-	fog.global_transform = Transform3D(Basis(x, up, x.cross(up)), _spot + axis * 0.5 + _fog_shift)     # the cone's tip toward the light, its foot behind the figure
+	fog.global_transform = Transform3D(Basis(x, up, x.cross(up)), _spot + up * (length - foot) * 0.5 + _fog_shift)     # the cone's tip toward the light, its foot behind the figure
 	_mount_rim()
 	_apply(0.0)
 

@@ -59,7 +59,7 @@ func test_the_order_is_darkness_reveal_mist_and_it_lasts_its_length() -> void:
 	assert_true(_reveal_gone(), "light and mist freed")
 
 
-func test_it_stands_12_to_18_m_off_within_the_angle_in_a_clear_unlit_spot() -> void:
+func test_it_stands_at_the_tuned_distance_within_the_angle_in_a_clear_unlit_spot() -> void:
 	for seed_value: int in [81, 82, 83, 84, 85, 86]:
 		var d: WaveDirector = await _start(seed_value, 0.1)
 		var r: AmbushReveal = await _to_reveal(d)
@@ -157,7 +157,7 @@ func test_leaving_ends_the_reveal() -> void:
 		return
 	var figure: CombatActor = r.figure
 	var keep: float = d.tuning.reveal_leave_m
-	d.tuning.reveal_leave_m = 8.0               # the yard is small: "far off" is brought in, the player stands 12 m or more away
+	d.tuning.reveal_leave_m = 7.0               # the yard is small: "far off" is brought in, the player stands 8.5 m or more away
 	await frames(3)
 	d.tuning.reveal_leave_m = keep
 	assert_false(figure.staged)
