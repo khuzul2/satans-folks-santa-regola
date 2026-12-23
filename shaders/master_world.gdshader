@@ -159,6 +159,7 @@ varying vec3 v_world_pos;
 varying vec3 v_world_n;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
+varying float v_held_blood;                    // VIS-26: blood cover of a held piece, 0 everywhere else
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -675,6 +676,7 @@ void fragment() {
 	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
 	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
+	v_held_blood = blood_cov * step(0.0001, blood_zone.y);   // VIS-26: see light()
 	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
 	vec3 far_em = vec3(0.0);
 	if (splat_mode && use_ctl) {
@@ -755,6 +757,9 @@ void fragment() {
 }
 
 void light() {
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
+	// VIS-26, held blood only (v_held_blood is 0 everywhere else). SPECULAR_AMOUNT is the light's factor, not the material's: its
+	// white sheen turned the stain copper under a lantern. A lamp a hand away also gets less of it, or it read as bright paint.
+	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood);
+	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }
