@@ -173,7 +173,7 @@ void vertex() {
 	// instead of leaving single cards
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
-		// VIS-36: by day the grid card, at night the four-corner card
+		// VIS-36: the day mesh by day, the night mesh by night (GrassField.set_hour); a card of the wrong one is not drawn
 		alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);
 	}
 
@@ -227,7 +227,7 @@ void vertex() {
 	float gyc = ground_y(p.xz);
 	p.y = gyc + base_h + max(lift * size * rad, -0.02);
 	if (is_sward) {
-		// the four-corner card's low dome; the grid card lies as flat as that card was, or it would bury what lies on the ground
+		// the four-corner card's low dome; the day card lies as flat as that card was, or it would bury what lies on the ground
 		p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - rad * rad * 0.5);
 	}
 	// stems and twigs reach a little further than rosettes
@@ -241,7 +241,7 @@ void vertex() {
 	v_rim = is_sward ? 0.72 : rad;
 	float corner_fade = 1.0 - smoothstep(fade_out.x, fade_out.y, length(p.xz - CAMERA_POSITION_WORLD.xz));
 	v_sward = vec3(p.xz, is_sward ? sward_margin(p.xz, sward_cover(sd, corner_fade)) : 0.0);
-	// VIS-36: the day card (grid) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
+	// VIS-36: the day card (middle vertex) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
 	// beside it loses margin, down to single tufts at the edge and none in the middle
 	// (the vertices of a card rooted well away from a road have none to look for)
 	if (is_sward && day_k > 0.0 && ctl.g > 0.01 && edge_m < road_look_m) {

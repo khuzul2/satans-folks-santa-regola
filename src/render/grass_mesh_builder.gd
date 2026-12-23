@@ -155,10 +155,15 @@ static func _across(tip: bool) -> Array[float]:
 	return out
 
 
+## VIS-36: of the day mesh's turf cards, one in this many stays a flat four-corner card (see build_cover).
+const DAY_FLAT_EVERY: int = 8
+
+
 ## The ground-cover level: one small card per clump, a four-triangle bowl (centre vertex plus four corners) so the leaves arch up
 ## at the rim. Vertex layout (read by grass_cover.gdshader): VERTEX.xz the corner (-1..1, centre 0), UV the atlas cell uv 0..1,
 ## COLOR.r card random, COLOR.g 1 for a sward card, CUSTOM0 xyz clump root in the patch, w clump random.
-static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, sward_share: float = 0.0) -> ArrayMesh:
+static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, sward_share: float = 0.0,
+		day: bool = false) -> ArrayMesh:
 	var grid: int = maxi(1, ceili(sqrt(patch_m * patch_m * clumps_per_m2)))
 	var cell: float = patch_m / float(grid)
 	var verts: PackedVector3Array = PackedVector3Array()
@@ -168,6 +173,7 @@ static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, swar
 	var custom: PackedFloat32Array = PackedFloat32Array()
 	var indices: PackedInt32Array = PackedInt32Array()
 	var corners: Array[Vector2] = [Vector2(-1.0, -1.0), Vector2(1.0, -1.0), Vector2(1.0, 1.0), Vector2(-1.0, 1.0)]
+	var sward_cards: int = 0
 	for gz: int in range(grid):
 		for gx: int in range(grid):
 			var id: float = float(gz * grid + gx) + float(variant) * 6151.0
@@ -187,29 +193,27 @@ static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, swar
 				indices.append_array(PackedInt32Array([first, first + 1 + k, first + 1 + (k + 1) % 4]))
 			# a few clumps also carry one big flat sward card (COLOR.g = 1; the shader sizes, thins and tints it)
 			if hash01(id * 9.1) < sward_share:
+				# VIS-36: by day the card has a middle vertex, so it bends over a ridge that would otherwise cut a straight edge
+				# into the turf (COLOR.b = 1); every DAY_FLAT_EVERY-th stays flat, which keeps the day mesh inside the triangle
+				# budget. The night mesh holds the four-corner card as approved. One mesh or the other is drawn, never both.
+				var fan: bool = day and sward_cards % DAY_FLAT_EVERY != 0
+				sward_cards += 1
 				var sfirst: int = verts.size()
-				for c: Vector2 in corners:
+				var card: Array[Vector2] = []
+				if fan:
+					card.append(Vector2.ZERO)
+				card.append_array(corners)
+				for c: Vector2 in card:
 					verts.append(Vector3(c.x, 0.0, c.y))
 					normals.append(Vector3(0.0, 1.0, 0.0))
-					colors.append(Color(rnd, 1.0, 0.0, 1.0))
+					colors.append(Color(rnd, 1.0, 1.0 if day else 0.0, 1.0))
 					uvs.append(c * 0.5 + Vector2(0.5, 0.5))
 					custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
-				indices.append_array(PackedInt32Array([sfirst, sfirst + 1, sfirst + 2, sfirst, sfirst + 2, sfirst + 3]))
-				# VIS-36: the same card as a 3 x 3 grid that follows the ground (COLOR.b = 1), drawn by day; the four-corner
-				# card let ridges cut straight edges into the turf and stays for the night, which is approved as it was
-				var gfirst: int = verts.size()
-				for gj: int in range(3):
-					for gi: int in range(3):
-						var c2: Vector2 = Vector2(float(gi - 1), float(gj - 1))
-						verts.append(Vector3(c2.x, 0.0, c2.y))
-						normals.append(Vector3(0.0, 1.0, 0.0))
-						colors.append(Color(rnd, 1.0, 1.0, 1.0))
-						uvs.append(c2 * 0.5 + Vector2(0.5, 0.5))
-						custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
-				for gj: int in range(2):
-					for gi: int in range(2):
-						var q: int = gfirst + gj * 3 + gi
-						indices.append_array(PackedInt32Array([q, q + 1, q + 4, q, q + 4, q + 3]))
+				if fan:
+					for k: int in range(4):
+						indices.append_array(PackedInt32Array([sfirst, sfirst + 1 + k, sfirst + 1 + (k + 1) % 4]))
+				else:
+					indices.append_array(PackedInt32Array([sfirst, sfirst + 1, sfirst + 2, sfirst, sfirst + 2, sfirst + 3]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

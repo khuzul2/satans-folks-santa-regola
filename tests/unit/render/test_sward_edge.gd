@@ -4,8 +4,6 @@ extends TestCase
 
 const OLD_SIZE_M: Vector2 = Vector2(0.85, 1.45)   # card size and disc of the shader before VIS-36
 const OLD_DISC: float = 0.49
-const GRID: Array[Vector2] = [Vector2(-1, -1), Vector2(0, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(0, 0), Vector2(1, 0),
-		Vector2(-1, 1), Vector2(0, 1), Vector2(1, 1)]
 
 
 func _t() -> GrassTuning:
@@ -139,9 +137,10 @@ func _h11(n: float) -> float:
 ## textures and the shaders' rules, point by point.
 func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: bool = false) -> Vector2:
 	var t: GrassTuning = _t()
-	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share)
+	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share, not night)
 	var arrays: Array = mesh.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var roots: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
 	var buckets: Dictionary = {}
 	var i: int = 0
@@ -149,9 +148,8 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: b
 		if colors[i].g < 0.5:
 			i += 1
 			continue
-		if colors[i].b > 0.5:
-			i += 9
-			continue
+		# a card with a middle vertex starts with it; the others are four corners
+		var card_verts: int = 5 if uvs[i].is_equal_approx(Vector2(0.5, 0.5)) else 4
 		for px: int in range(4):
 			for pz: int in range(4):
 				var root: Vector2 = Vector2(roots[i * 4] + 4.0 * float(px), roots[i * 4 + 2] + 4.0 * float(pz))
@@ -160,8 +158,8 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: b
 				var k: float = _h11(seed * 13.7 + 2.0)
 				var size: float = lerpf(0.7, 1.55, k)
 				var margins: Array[float] = []
-				for c: Vector2 in GRID:
-					var at: Vector2 = root + c.rotated(yaw) * size * 0.5
+				for v: int in range(card_verts):
+					var at: Vector2 = root + (uvs[i + v] * 2.0 - Vector2.ONE).rotated(yaw) * size * 0.5
 					margins.append(GrassField.sward_margin(at, GrassField.sward_cover(density, 1.0, t), noise, t))
 				var rooted: float = GrassField.sward_margin(root, GrassField.sward_cover(density, 1.0, t), noise, t)
 				var card: Array = [root, yaw, size, lerpf(OLD_SIZE_M.x, OLD_SIZE_M.y, k), _h11(seed * 7.3 + 1.7), rooted, margins]
@@ -172,7 +170,7 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: b
 							buckets[key] = []
 						var list: Array = buckets[key]
 						list.append(card)
-		i += 4
+		i += card_verts
 	var old_hits: int = 0
 	var new_hits: int = 0
 	var total: int = 0
@@ -200,7 +198,7 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: b
 					var uv2: Vector2 = local / size + Vector2(0.5, 0.5)
 					if _card_texel(sward, uv2, 0.48):
 						var ms: Array[float] = card[6]
-						var margin: float = _grid_margin(ms, uv2)
+						var margin: float = _card_margin(ms, uv2)
 						var rr: float = (uv2 - Vector2(0.5, 0.5)).length()
 						if margin < t.sward_edge_band and rr > 0.05:
 							rr += maxf(GrassField._noise_at(noise, (p * 2.3 + Vector2(9.0, 9.0)) * 0.125).r - 0.45, 0.0) * (0.0 if night else t.sward_rim_bite)
@@ -213,13 +211,26 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: b
 	return Vector2(float(old_hits), float(new_hits)) / float(total)
 
 
-## The margin at a card's uv, from the nine vertices of the day card.
-func _grid_margin(ms: Array[float], uv: Vector2) -> float:
-	var gx: int = mini(int(uv.x * 2.0), 1)
-	var gy: int = mini(int(uv.y * 2.0), 1)
-	var f: Vector2 = uv * 2.0 - Vector2(float(gx), float(gy))
-	var at: int = gy * 3 + gx
-	return lerpf(lerpf(ms[at], ms[at + 1], f.x), lerpf(ms[at + 3], ms[at + 4], f.x), f.y)
+## The margin at a card's uv, from the card's own vertices and triangles (five: middle, then the corners; or four).
+func _card_margin(ms: Array[float], uv: Vector2) -> float:
+	var q: Vector2 = uv * 2.0 - Vector2.ONE
+	if ms.size() == 4:
+		var u: Vector2 = uv
+		if q.x >= q.y:
+			return ms[0] + (ms[1] - ms[0]) * u.x + (ms[2] - ms[1]) * u.y
+		return ms[0] + (ms[2] - ms[3]) * u.x + (ms[3] - ms[0]) * u.y
+	var r: float = maxf(absf(q.x), absf(q.y))
+	if r <= 0.0:
+		return ms[0]
+	var edge: int = 0
+	var s: float = 0.0
+	if absf(q.y) >= absf(q.x):
+		edge = 0 if q.y < 0.0 else 2
+		s = (q.x / r + 1.0) * 0.5 if edge == 0 else (1.0 - q.x / r) * 0.5
+	else:
+		edge = 1 if q.x > 0.0 else 3
+		s = (q.y / r + 1.0) * 0.5 if edge == 1 else (1.0 - q.y / r) * 0.5
+	return lerpf(ms[0], lerpf(ms[1 + edge], ms[1 + (edge + 1) % 4], s), r)
 
 
 func _card_texel(sward: Image, uv: Vector2, disc: float) -> bool:

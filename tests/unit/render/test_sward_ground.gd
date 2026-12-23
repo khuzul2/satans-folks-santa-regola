@@ -107,21 +107,56 @@ func test_ground_and_turf_come_closer() -> void:
 	assert_true(t.sward_turf_day_lift > 1.0 and t.sward_turf_day_lift < 1.4, "the turf is a little lighter, close to as before")
 
 
-## Every sward card is there twice, the second time as a grid whose vertices follow the ground between the corners.
-func test_each_sward_card_has_its_grid_twin() -> void:
+## Day and night turf are two meshes, one drawn at a time. The night one is the four-corner card as approved; the day one
+## carries a middle vertex (one card in DAY_FLAT_EVERY stays flat) and holds the triangle budget of the cover, too
+## (test_groundcover measures the night mesh).
+func test_day_and_night_turf_are_two_meshes_inside_the_budget() -> void:
 	var t: GrassTuning = load(GrassField.TUNING_PATH) as GrassTuning
-	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share)
+	for variant: int in range(maxi(t.mesh_variants, 1)):
+		var night: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], variant + 39, t.cover_sward_share)
+		var day: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], variant + 39, t.cover_sward_share, true)
+		var area: float = t.lod_patch_m[3] * t.lod_patch_m[3]
+		for mesh: ArrayMesh in [night, day]:
+			var per_m2: float = float(mesh.get_faces().size() / 3) / area
+			assert_true(per_m2 <= 88.0 * 1.25, "cover triangles per m2 (%f)" % per_m2)
+		var night_cards: Vector2i = _sward_verts(night)
+		var day_cards: Vector2i = _sward_verts(day)
+		assert_eq(night_cards.y, 0, "no day card at night")
+		assert_eq(day_cards.x, 0, "no night card by day")
+		var cards: int = floori(night_cards.x / 4.0)
+		var flat: int = ceili(float(cards) / float(GrassMeshBuilder.DAY_FLAT_EVERY))
+		assert_true(cards > 0, "turf cards")
+		assert_eq(day_cards.y, (cards - flat) * 5 + flat * 4, "the same cards by day, with a middle vertex but for some")
+
+
+## Turf card vertices of a cover mesh: x night (four-corner), y day.
+func _sward_verts(mesh: ArrayMesh) -> Vector2i:
+	var out: Vector2i = Vector2i.ZERO
 	var colors: PackedColorArray = mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-	var flat: int = 0
-	var grid: int = 0
 	for c: Color in colors:
 		if c.g > 0.5:
 			if c.b > 0.5:
-				grid += 1
+				out.y += 1
 			else:
-				flat += 1
-	assert_true(flat > 0, "sward cards")
-	assert_eq(grid * 4, flat * 9, "one grid of nine for each card of four")
+				out.x += 1
+	return out
+
+
+## The cells swap their mesh at the hours the shader's day_k starts and ends.
+func test_the_cells_carry_the_mesh_of_the_hour() -> void:
+	var field: GrassField = GrassField.new()
+	field.build()
+	var key: Vector2i = Vector2i.ZERO
+	var cell: MultiMeshInstance3D = field._make_cell(3, key)
+	field.cells[3][key] = cell
+	var night: Array = field.meshes[3]
+	var day: Array = field.day_meshes[3]
+	for hour: float in [12.0, 5.19, 5.21, 19.99, 20.01, 23.0, 7.0]:
+		field.set_hour(hour)
+		var want: Array = day if hour > 5.2 and hour < 20.0 else night
+		assert_true(cell.multimesh.mesh == want[0], "mesh at %.2f h" % hour)
+	field._exit_tree()     # never in the tree: put the terrain material back
+	field.free()
 
 
 ## The turf lies on the ground now: blood must be drawn over its flat cards, or a pool on grass is lost.

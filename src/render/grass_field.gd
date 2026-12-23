@@ -16,6 +16,9 @@ const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
 ## Blood this close to the terrain's height lies on the ground itself (higher: a floor, a step, a table).
 const TURF_PAVED_MAX: float = 0.15
 const TURF_REACH_M: float = 0.25
+# VIS-36: the hours between which the cards draw the day turf (grass_cover.gdshader: day_k > 0)
+const TURF_DAY_FROM_H: float = 5.2
+const TURF_DAY_TO_H: float = 20.0
 const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"sward_gain", &"road_map", &"sward_ground_value",
 		&"sward_ground_value_far", &"sward_ground_green", &"sward_ground_matte"]
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
@@ -48,6 +51,9 @@ var enabled: bool = true
 var materials: Array[ShaderMaterial] = []
 ## [lod][variant] -> ArrayMesh
 var meshes: Array[Array] = []
+## [lod] -> the day variants of a cover level's mesh (empty for the others); meshes holds the night ones
+var day_meshes: Array[Array] = []
+var _day: bool = true
 ## [lod] -> Vector2i cell -> MultiMeshInstance3D
 var cells: Array[Dictionary] = []
 var mask_image: Image
@@ -137,14 +143,17 @@ func build() -> void:
 		mat.set_shader_parameter(&"wall_ring_density", tuning.wall_ring_density)
 		materials.append(mat)
 		var variants: Array = []
+		var by_day: Array = []
 		for variant: int in range(maxi(tuning.mesh_variants, 1)):
 			if is_cover:
 				variants.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13, tuning.cover_sward_share))
+				by_day.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13, tuning.cover_sward_share, true))
 				continue
 			variants.append(GrassMeshBuilder.build(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod],
 					tuning.lod_blades[lod], tuning.lod_segments[lod], tuning.lod_width_scale[lod], tuning.lod_heads[lod],
 					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
 		meshes.append(variants)
+		day_meshes.append(by_day)
 		cells.append({})
 	_tint_ground()
 	# the copies turf_at reads, taken now: the first splash of a fight must not read two textures back
@@ -422,12 +431,33 @@ static func _rect_far(rect: Rect2, p: Vector2) -> float:
 	return Vector2(fx, fz).length()
 
 
+## The hour, from WorldEnvironmentController: the cover cells carry the day mesh or the night mesh, never both.
+func set_hour(hour: float) -> void:
+	var day: bool = hour > TURF_DAY_FROM_H and hour < TURF_DAY_TO_H
+	if day == _day:
+		return
+	_day = day
+	for lod: int in range(day_meshes.size()):
+		if day_meshes[lod].is_empty():
+			continue
+		var lod_cells: Dictionary = cells[lod]
+		for key: Variant in lod_cells.keys():
+			var k: Vector2i = key
+			var inst: MultiMeshInstance3D = lod_cells[k]
+			inst.multimesh.mesh = _cell_mesh(lod, k)
+
+
+func _cell_mesh(lod: int, key: Vector2i) -> ArrayMesh:
+	var variants: Array = day_meshes[lod] if _day and not day_meshes[lod].is_empty() else meshes[lod]
+	var mesh: ArrayMesh = variants[posmod(key.x * 3 + key.y * 5, variants.size())]
+	return mesh
+
+
 func _make_cell(lod: int, key: Vector2i) -> MultiMeshInstance3D:
 	var cs: float = tuning.lod_cell_m[lod]
 	var patch: float = tuning.lod_patch_m[lod]
 	var per_side: int = maxi(roundi(cs / patch), 1)
-	var variants: Array = meshes[lod]
-	var mesh: ArrayMesh = variants[posmod(key.x * 3 + key.y * 5, variants.size())]
+	var mesh: ArrayMesh = _cell_mesh(lod, key)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
