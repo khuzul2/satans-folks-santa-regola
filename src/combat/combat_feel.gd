@@ -76,7 +76,6 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var off_hand_dip: Vector3 = Vector3(-0.05, -0.02, 0.05)   # P3-V: the free hand, lantern or buckler gets out of the way of a one-handed blow (camera space) ...
 @export var off_hand_dip_rate: float = 7.0          # ... and back, in this many ways per second
 @export var string_travel_arc: Vector3 = Vector3(0.06, -0.02, 0.05)   # P3-V: the free hand's way to the bow string bows out by this (camera space), round the limb
-@export var crank_travel_arc: Vector3 = Vector3(-0.11, -0.08, 0.0)   # P3-V: the crank hand bows out by this much (weapon frame) on its way to the winding handle
 @export var bow_blend_radius_m: float = -0.0023      # P3-V: between carrying and aiming the bow the hand comes this much nearer the grip half way (negative) ...
 @export var bow_blend_open: PackedFloat32Array = PackedFloat32Array([0.42, 0.07, 0.83, -0.32, 0.02])   # ... and each finger (index to thumb) eases this far open
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
@@ -99,7 +98,8 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 ## By move id, or "<move id>|<direction>" for one direction of it (forward, right, left, back). The drawn weapon does not move.
 ## The knife: without this its light blows landed only to about 0.70 m (weapon reach 0.9). A right blow is rolled low and, seen from above, near the
 ## player, so it needs more; light_2 and light_3 to the right need 0.30 and 0.33 m to land at 0.88 m. The heavy to the
-## right, left and back passed a body at 0.62 m by.
+## right, left and back passed a body at 0.62 m by; their shifts also carry that blow's far limit about 0.1 m further in those three directions, which
+## closes its misses at 0.65 to 0.70 m.
 @export var hit_shift_m: Dictionary[StringName, Vector3] = {
 	&"mv_knife_light_1": Vector3(0.0, 0.0, -0.15),
 	&"mv_knife_light_2": Vector3(0.0, 0.0, -0.15),

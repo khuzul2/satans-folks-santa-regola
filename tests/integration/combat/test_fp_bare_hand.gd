@@ -139,3 +139,79 @@ func test_shield_ward_and_torch_follow_the_same_rule() -> void:
 func _wrist_beside_weapon() -> Vector3:
 	var arms: FpArms = _p.combat.rig.arms
 	return _p.camera.global_transform.affine_inverse() * (arms.skeleton.global_transform * arms.sides[&"l"].hand_tf.origin)
+
+
+## Lowering and raising, tick by tick as the game runs it: the fist stays at the bail and goes down and up with the lantern, bare as beside the sword.
+func test_the_bare_fist_goes_down_and_up_with_the_lantern_as_beside_the_sword() -> void:
+	await _setup(true)
+	_p.combat.rig.interpolate_bones = true
+	var beside: Array[Vector3] = await _lower_and_raise()
+	_p.combat.set_loadout([])
+	await _run(60)
+	var bare: Array[Vector3] = await _lower_and_raise()
+	var worst_gap: float = 0.0
+	var worst_hand: float = 0.0
+	for i: int in range(beside.size()):
+		worst_gap = maxf(worst_gap, absf(bare[i].x - beside[i].x))
+		worst_hand = maxf(worst_hand, absf(bare[i].y - beside[i].y))
+	print("[BARE] beside: fist-to-bail %.4f..%.4f, hand y %.3f..%.3f; bare differs by %.4f m and %.4f m" % [_low(beside, 0), _high(beside, 0),
+			_low(beside, 1), _high(beside, 1), worst_gap, worst_hand])
+	assert_true(worst_gap < SAME_M, "fist to bail on every tick as beside the sword (%.4f m off)" % worst_gap)
+	assert_true(worst_hand < SAME_M, "the hand's height on every tick as beside the sword (%.4f m off)" % worst_hand)
+	assert_true(_high(bare, 1) - _low(bare, 1) > 0.15, "the hand sinks with the lantern")
+	assert_eq(FpSeen.count(_p, &"l"), 0, "with the lantern down and dark nothing of the arm is seen")
+
+
+## Per tick: (fist to bail in metres, the hand's height in camera space, 0).
+func _lower_and_raise() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	_p.set_lantern_lit(true)
+	await _run(60)
+	for lit: bool in [false, true]:
+		_p.set_lantern_lit(lit)
+		for f: int in range(45):
+			await _run(1)
+			var arms: FpArms = _p.combat.rig.arms
+			var hand: Vector3 = arms.skeleton.global_transform * arms.sides[&"l"].hand_tf.origin
+			var bail: Vector3 = _p.lantern.global_transform * Vector3(0.0, PlayerLantern.BAIL_TOP, 0.0)
+			out.append(Vector3(hand.distance_to(bail), (_p.camera.global_transform.affine_inverse() * hand).y, 0.0))
+	_p.set_lantern_lit(false)
+	await _run(60)
+	return out
+
+
+func _low(rows: Array[Vector3], axis: int) -> float:
+	var out: float = INF
+	for r: Vector3 in rows:
+		out = minf(out, r[axis])
+	return out
+
+
+func _high(rows: Array[Vector3], axis: int) -> float:
+	var out: float = -INF
+	for r: Vector3 in rows:
+		out = maxf(out, r[axis])
+	return out
+
+
+## The weapons taken away in the middle of a one-handed blow: the blow ends, and nothing of it stays on the rig to hold the lantern dipped.
+func test_weapons_taken_away_during_a_blow_leave_nothing_of_it() -> void:
+	await _setup(true)
+	var at_rest: Vector3 = _fist()
+	_p.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.ATTACK]))
+	await _tree.physics_frame
+	for i: int in range(60):
+		if _p.combat.rig.dip_on and _p.combat.phase == PlayerCombat.Phase.ACTIVE:
+			break
+		await _run(1)
+	assert_true(_p.combat.rig.dip_on, "a one-handed blow is being struck")
+	_p.combat.set_loadout([])
+	var rig: FpRig = _p.combat.rig
+	assert_false(rig.dip_on, "the dip is off")
+	assert_false(rig.blow_on, "no blow runs")
+	assert_eq(rig.hit_shift, Vector3.ZERO, "no shift")
+	assert_eq(_p.combat.phase, PlayerCombat.Phase.NONE, "no move")
+	assert_null(_p.combat.move)
+	await _run(60)
+	assert_true(_fist().distance_to(at_rest) < SAME_M, "the fist at the lantern (%.4f m off)" % _fist().distance_to(at_rest))
+	assert_false(_p.combat.is_busy(), "the player is free again")

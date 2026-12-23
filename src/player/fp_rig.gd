@@ -19,7 +19,8 @@ const HELD_STEEL_METAL_MULT: float = 0.9
 const HELD_WOOD_GAIN: float = 1.8
 const HELD_STEEL_ROUGH: float = 0.34
 const VIEW_PRIORITY: int = -100          # P3-V: the rig's physics process runs before anything that reads the weapon (the player's is 0)
-const BREAK_S: float = 0.17                  # P3-Z: a ranged state broken off is left in this time
+const BREAK_S: float = 0.28                  # P3-Z: a ranged state broken off is left in this time
+const TAKE_UP_S: float = 0.17                # ... and one taken up from a raised weapon (the crank) is reached in this
 const CORD_SHADER: String = "res://shaders/viewmodel_cord.gdshader"
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
@@ -160,6 +161,7 @@ var off_dip: Vector3 = Vector3.ZERO          # P3-V: by this much now (camera sp
 var _dip_w: float = 0.0
 var ranged_sample: RangedArms.Sample = null      # P3-Z: the authored arms of a ranged state this tick (PlayerRanged); null: none
 var _was_tracked: bool = false
+var _break_s: float = BREAK_S
 var _break_t: float = 1.0                        # P3-Z: 0..1 of the way back from a ranged state broken off half way
 var _break_from: Dictionary[StringName, ArmState] = {}
 var _break_pose: Dictionary[StringName, StringName] = {}
@@ -694,7 +696,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_keep_grip_w = 0.0 if drawn_keys else move_toward(_keep_grip_w, 1.0, delta / GRIP_RETURN_S)
-	_break_t = minf(_break_t + delta / BREAK_S, 1.0)
+	_break_t = minf(_break_t + delta / _break_s, 1.0)
 	if ranged_sample == null:
 		_fit_reach(tf)                               # an authored state is within the arms' reach as it is
 	_update_crank_prop()
@@ -808,14 +810,7 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 	if turns_from_walls():
 		return _turn_from_wall(tf, delta)
 	if wall_pull_on and sweep != null and is_inside_tree():
-		var probes: Array[Vector3] = _wall_probes()
-		if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
-			var half_z: float = sweep.box.size.z * 0.5
-			var top: float = sweep.centre.y + sweep.box.size.y * 0.5
-			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
-			probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
-			probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
-		var found: Vector2 = _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m, carried != null)
+		var found: Vector2 = _drawn_wall_depth(tf)
 		wall_pull_depth_m = found.x
 		if found.y < 99.0:
 			wall_forward_m = found.y
@@ -827,6 +822,32 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		return tf
 	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
 	return _pulled(tf, wall_pull, wall_forward_m)
+
+
+## _wall_depth of the weapon at `tf` as the drawn weapon is judged.
+func _drawn_wall_depth(tf: Transform3D) -> Vector2:
+	var probes: Array[Vector3] = _wall_probes()
+	if carried != null:        # P3-V: a head stands off the haft (the axe's by 23 cm), and the swing leaves the carried pose with it forward
+		var half_z: float = sweep.box.size.z * 0.5
+		var top: float = sweep.centre.y + sweep.box.size.y * 0.5
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z - half_z))
+		probes.append(Vector3(0.0, top * 0.9, sweep.centre.z + half_z))
+		probes.append(_tip)        # the real tip of the drawn blade, not the point over the grip
+	return _wall_depth(tf, probes, feel.wall_pull_drawn_margin_m if carried != null else feel.wall_pull_margin_m, carried != null)
+
+
+## A weapon that looses something: its shots leave from the hit path (shot_point).
+func _shoots() -> bool:
+	return weapon != null and (weapon.draw_damage_max > 0.0 or weapon.ammo_item != &"" or weapon.throw_count > 0)
+
+
+## P3-Z: where `at` (world, a point on the drawn weapon) is on this tick's hit path: the written frame, drawn back from a wall exactly as far as the
+## drawn weapon was when shots left from it, the model slid through the hands as far as that.
+func shot_point(at: Vector3) -> Vector3:
+	var local: Vector3 = weapon_frame().affine_inverse() * at
+	if _long_weapon() and model != null:
+		local.y += _model_base.y - model.position.y - feel.wall_pull_long_slide_m * _hit_pull
+	return hit_frame() * local
 
 
 ## P3-V: a carried melee weapon is not dragged to the eye by a wall: it turns up and across the body about the fist.
@@ -906,7 +927,7 @@ func _turned(tf: Transform3D, share: float) -> Transform3D:
 func _pull_hit(tf: Transform3D, delta: float) -> Transform3D:
 	var want: float = 0.0
 	if hit_pull_on and sweep != null and is_inside_tree():
-		var found: Vector2 = _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
+		var found: Vector2 = _drawn_wall_depth(tf) if _shoots() else _wall_depth(tf, _wall_probes(), feel.wall_pull_margin_m)
 		if found.y < 99.0:
 			_hit_forward_m = found.y
 		want = clampf(found.x / maxf(feel.wall_pull_max_m, 0.001), 0.0, 1.0)
@@ -1295,7 +1316,8 @@ func _aim_tracked_hand(s: StringName, sample: RangedArms.Sample, base: Transform
 
 ## P3-Z: a ranged state is left half way (the crank broken off, a throw stopped): each arm that carries the weapon goes back to its carried place as an arm
 ## (blend_arm), from where it is now.
-func break_ranged() -> void:
+func break_ranged(seconds: float = BREAK_S) -> void:
+	_break_s = seconds
 	if carried == null or arms == null:
 		return
 	_break_from.clear()
@@ -1319,10 +1341,11 @@ func _weapon_hands() -> Array[StringName]:
 
 func _aim_broken(base: Transform3D) -> void:
 	var w: float = smoothstep(0.0, 1.0, _break_t)
+	var to_frame: Transform3D = global_transform.affine_inverse() * base       # blend_arm works in rig space
 	for s: StringName in _weapon_hands():
 		var held: FpPoseTable.CarriedData = carried if s == carried.hand else carried.second
 		arms.pose_tracked(s, _break_pose[s], held.pose, w, FpPoseTable.get_pose(held.pose, s).frame)
-		var arm: ArmBlend = blend_arm(_break_from[s], base, held.pole_camera, Vector3.ZERO, w, s)
+		var arm: ArmBlend = blend_arm(_break_from[s], to_frame, held.pole_camera, Vector3.ZERO, w, s)
 		var frame: Transform3D = global_transform * arm.frame
 		if s == carried.hand:
 			anchor.global_transform = frame

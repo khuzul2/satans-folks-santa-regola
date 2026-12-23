@@ -28,6 +28,7 @@ var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
 var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
+var _shift_keys: Dictionary[StringName, Array] = {}
 var phase: Phase = Phase.NONE
 var move: MoveDef
 var pose: MovePose
@@ -105,6 +106,7 @@ func has_weapon() -> bool:
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
 	if weapons.is_empty():
+		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
 		weapon = null
 		slot = -1
 		phase = Phase.NONE
@@ -205,7 +207,12 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 
 ## P3-Y: CombatFeel.hit_shift_m for this move struck in this direction.
 func hit_shift(move_id: StringName, direction: Dir) -> Vector3:
-	var own: StringName = StringName("%s|%s" % [move_id, str(Dir.keys()[direction]).to_lower()])
+	if not _shift_keys.has(move_id):          # asked every tick of a blow: the names are built once per move
+		var names: Array[StringName] = []
+		for way: String in Dir.keys():
+			names.append(StringName("%s|%s" % [move_id, way.to_lower()]))
+		_shift_keys[move_id] = names
+	var own: StringName = _shift_keys[move_id][direction]
 	if feel.hit_shift_m.has(own):
 		return feel.hit_shift_m[own]
 	return feel.hit_shift_m.get(move_id, Vector3.ZERO)
@@ -214,6 +221,7 @@ func hit_shift(move_id: StringName, direction: Dir) -> Vector3:
 ## How far from the eye (flat) the blade's tip really gets during a move (default the first light) of the equipped weapon, from the
 ## grip path (as far out as the arms hold it) and the blade length. WeaponDef.reach is the design number; this is what the sweep can touch (a knife that
 ## says 0.9 m reaches 0.73 m): AI-facing tools and the duel bot stand at this distance.
+## It leaves out CombatFeel.hit_shift_m (the knife strikes further than this says): the duel bot is balanced on it as it is.
 func strike_reach(move_index: int = 0) -> float:
 	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
 		return 0.0
@@ -456,6 +464,8 @@ func _reset_swing_rig() -> void:
 	rig.wall_pull_on = true
 	rig.dip_on = false
 	rig.blow_on = false
+	rig.hit_shift = Vector3.ZERO
+	rig.ranged_sample = null          # an execution takes the weapon: an authored ranged moment does not stay on the arms
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.

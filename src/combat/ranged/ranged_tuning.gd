@@ -50,6 +50,7 @@ extends Resource
 
 @export_group("Throwing")
 @export var throw_windup_s: float = 0.14
+@export var knife_aim_share: float = 0.105         # how far towards the cocked arm an aimed knife is held (of the wind-up)
 @export var throw_recover_s: float = 0.30
 @export var knife_speed: float = 24.0
 @export var knife_stagger: float = 25.0

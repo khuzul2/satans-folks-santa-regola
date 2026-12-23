@@ -25,11 +25,11 @@ const SPEC_ARROW: StringName = &"proj_arrow"
 const SPEC_BOLT: StringName = &"proj_bolt"
 const SPEC_KNIFE: StringName = &"proj_throwing_knife"
 const CUE_BOW_DRAW: StringName = &"bow_draw"
-const KNIFE_AIM_SHARE: float = 0.105       # how far towards the cocked arm an aimed knife is held
 const CUE_BOW_RELEASE: StringName = &"bow_release"
 const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
-const STRING_COLOR: Color = Color(0.78, 0.72, 0.58)
+const WALL_CLEAR_M: float = 0.02           # how far this side of a wall a shot starts that would have started beyond it
+const STRING_COLOR: Color = Color(0.27, 0.27, 0.27)      # a neutral grey: seen by day, not glowing at night
 
 var player: Player
 var t: RangedTuning
@@ -625,6 +625,7 @@ func _info(w: WeaponDef, k: Enums.MoveKind, damage: float, stagger: float) -> Hi
 
 ## The shot: aim point from the eye (sway included), arc solved for the muzzle, projectile fired.
 func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, spread: float, noise_m: float, zero_cap: float = -1.0) -> void:
+	muzzle = _this_side_of_walls(muzzle)
 	var spec: ProjectileSpec = Content.get_def(spec_id) as ProjectileSpec
 	var dir: Vector3 = aim_direction(muzzle, speed, spec, spread, zero_cap)
 	var p: Projectile = Projectile.fire(player, spec_id, muzzle, dir * speed, info, player)
@@ -638,6 +639,17 @@ func _shoot(spec_id: StringName, muzzle: Vector3, speed: float, info: HitInfo, s
 	if noise_m > 0.0:
 		Bus.noise_made.emit(muzzle, noise_m, &"player")
 	shot.emit(spec_id, speed, info.damage)
+
+
+## A shot never starts beyond something solid: with a wall between the eye and `muzzle`, it starts just this side of it.
+func _this_side_of_walls(muzzle: Vector3) -> Vector3:
+	var eye: Vector3 = player.camera.global_position
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, muzzle, Layers.WORLD | Layers.DOOR, [player.get_rid()])
+	var r: Dictionary = player.get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return muzzle
+	var at: Vector3 = r["position"]
+	return at + (eye - at).normalized() * WALL_CLEAR_M
 
 
 ## The direction a shot from `muzzle` takes: toward what the crosshair is on (up to zero_range_m, at least
@@ -781,7 +793,7 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 				id = &"crossbow_crank_in" if phase_t < go_s else &"crossbow_crank_turn"
 				u = phase_t / go_s if phase_t < go_s else fposmod(phase_t * t.crank_turns_per_s, 1.0)
 				if not _cranking and _drawn_aim > 0.01:
-					rig.break_ranged()               # the crank is taken up from a raised weapon: the arms travel to it
+					rig.break_ranged(FpRig.TAKE_UP_S)  # the crank is taken up from a raised weapon: the arms travel to it
 				_drawn_aim = 0.0
 				_cranking = true
 				_crank_out_s = 99.0
@@ -822,7 +834,7 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 				u = (t.throw_windup_s + phase_t) / whole
 			elif aim_t > 0.0:
 				id = &"knife_throw"
-				u = smoothstep(0.0, 1.0, aim_t) * KNIFE_AIM_SHARE * t.throw_windup_s / whole      # aimed, the arm is drawn back a little
+				u = smoothstep(0.0, 1.0, aim_t) * t.knife_aim_share * t.throw_windup_s / whole      # aimed, the arm is drawn back a little
 	_drive_crank_hand(id)
 	if broken:
 		rig.break_ranged()
@@ -1054,8 +1066,7 @@ func _arrow_muzzle() -> Vector3:
 func _shot_from(vis: Node3D) -> Vector3:
 	if vis == null:
 		return player.camera.global_position
-	var rig: FpRig = player.combat.rig
-	return rig.hit_frame() * (rig.weapon_frame().affine_inverse() * vis.global_position)
+	return player.combat.rig.shot_point(vis.global_position)
 
 
 static func _set_string(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
