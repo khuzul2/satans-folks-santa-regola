@@ -8,7 +8,9 @@ float nz_hash21(vec2 p) {
 }
 
 #ifdef NZ_LATTICE
-// noise_lattice.png (tools/world/make_noise_lattice.py): the four corners of a cell in one bilinear tap.
+// noise_lattice.png (tools/world/make_noise_lattice.py): the four corners of a cell in one bilinear tap. It holds the hash
+// of the lattice points within 128 cells of the origin and repeats every 256 cells: further out the noise is other noise
+// of the same kind, not the computed one. The tap's weights have 1/256 steps.
 global uniform sampler2D g_noise_lattice : filter_linear, repeat_enable;
 
 float nz_value(vec2 p) {

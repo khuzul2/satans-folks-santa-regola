@@ -1,7 +1,7 @@
 """Bakes shaders/inc/noise_lattice.png: the hash lattice behind nz_value (shaders/inc/noise.gdshaderinc), so the ground
 reads a value-noise cell in one texture tap instead of hashing its four corners (MOOD-6 cost). Texel (x, y) is the
-hash of lattice point (x, y), wrapped to -128..127: inside that range the baked noise is the computed noise to within
-one 255th; further out it repeats every 256 cells. Run: python tools/world/make_noise_lattice.py
+hash of lattice point (x, y), wrapped to -128..127: only inside that range is the baked noise the computed noise (to
+within one 255th; +-55 m at 2.3 cells a metre, +-12 m at 11); further out it repeats every 256 cells. Run: python tools/world/make_noise_lattice.py
 """
 from pathlib import Path
 
