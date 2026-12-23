@@ -27,3 +27,6 @@ shader_parameter/grime_amount = 0.85
 shader_parameter/rough_floor = 0.7
 shader_parameter/puddle_amount = 0.0
 shader_parameter/porosity = 0.0
+shader_parameter/age_amount = 0.6
+shader_parameter/age_damp_metres = 0.6
+shader_parameter/age_soot = 0.6

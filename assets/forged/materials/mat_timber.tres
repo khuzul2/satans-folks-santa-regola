@@ -26,3 +26,6 @@ shader_parameter/blend_sharpness = 4.0
 shader_parameter/grime_amount = 0.8
 shader_parameter/rough_floor = 0.65
 shader_parameter/puddle_amount = 0.0
+shader_parameter/age_amount = 0.8
+shader_parameter/age_damp_metres = 0.8
+shader_parameter/age_soot = 0.75

@@ -73,6 +73,8 @@ One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), a
 
 **One flame per room** (MOOD-3; `content/light/room_flames.tres`, `RoomFlames`). At night one main flame lights each lived-in room, the hearth where there is one: the inn's taproom (hearth), its rented room (the candle by the bed) and the church (the altar candles). The other lamps sink to a faint point, ceilings and corners go black, and the flicker is slow. Only the light changes (energy, and at the inn hearth a warmer colour, which keeps dull cloth from reading red): a lamp keeps its place and range and still counts for the rules that read lamps. At the inn hearth the strong lamp lights neither the fireplace (firebox, surround, mantel, chimney breast) nor the taproom ceiling: the fireplace keeps the hearth's day light from a shadowless fill that no rule reads, so the stone round the fire stays visible and never outshines the flames, and the ceiling goes black (`InnDressing`, `RoomFlames`). By day the hearth lights everything itself and flickers as its own fire does.
 
+**Old houses** (MOOD-7; `shaders/inc/house_age.gdshaderinc`, the `age_*` values of the wall, timber and roof materials). Every village house is stained: dark runs under the eaves with washed plaster between them, patches where the coat fell, a ragged foot of damp and moss, soot licking out over windows, doors and chimney mouths. Age is contrast, not a darker wall: walls in shade are already near black by day. At night lit plaster keeps its brightness.
+
 **Darkness is gameplay.** Unlit ground at night reads at 2–4% display luminance, lantern radius is 9 m, torch radius 7 m with flicker. Use the AgX tonemapper.
 
 ## 3. The master material

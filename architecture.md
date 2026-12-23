@@ -557,6 +557,7 @@ Rules:
 
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
 - `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `inc/house_age.gdshaderinc`: age of the village houses, switched on per material (`age_amount`). `bake_buildings.gd` writes into UV2 of every house vertex which opening is near and how far it is; a mesh without UV2 never ages. The inn, built by its own script, uses the box `age_box` around its rooms instead: outside it ages, inside nothing changes.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
 - At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.

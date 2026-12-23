@@ -79,6 +79,9 @@ uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the r
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
 group_uniforms;
+// The houses' age: damp, runs, soot over the openings, moss, thatch. Needs albedo_tex and noise (above).
+#include "res://shaders/inc/house_age.gdshaderinc"
+
 group_uniforms grime;
 uniform float mud_line_height = 0.0;   // metres above ground_y; 0 = off
 uniform float mud_line_noise = 0.25;
@@ -612,6 +615,10 @@ void fragment() {
 		rough = max(rough, rough_floor * gk) + 0.18 * gk * (blot * up + stain);
 		rough = mix(rough, 1.0, 0.25 * gk);
 		spec_k = 1.0 - 0.45 * gk;
+	}
+
+	if (!splat_mode) {
+		house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, albedo, rough);
 	}
 
 	// grime: mud line from the ground up, soot streaks
