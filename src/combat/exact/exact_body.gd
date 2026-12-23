@@ -432,6 +432,9 @@ func _apply(job: Job) -> void:
 		# the halves do not collide with each other: the upper one is thrown off along the cut, or it sinks into the lower
 		var off_way: Vector3 = (_skeleton.global_transform.basis * job.cut.plane.normal).normalized()
 		var push: Vector3 = job.direction * ExactCuts.tuning().part_push + off_way * ExactCuts.tuning().part_lift
+		var eyes: Camera3D = _skeleton.get_viewport().get_camera_3d()
+		if eyes != null:
+			push = aim_push(push, _skeleton.global_position, eyes.global_position, ExactCuts.tuning().part_away)
 		piece = ExactPiece.make_torso(_cutter, result, skin_material, cut_material, ragdoll, push)
 		if actor != null:
 			actor.disarm(job.direction)
@@ -457,6 +460,16 @@ func _apply(job: Job) -> void:
 		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
 	_cutter.rebind_cut(result.keep_map)
 	_gore(job, piece)
+
+
+## `push` with whatever of it (seen from above) points at the eyes taken out, and `away` of it added the other way: what is
+## thrown off a body goes sideways or away, never into the view.
+static func aim_push(push: Vector3, from: Vector3, eye: Vector3, away: float) -> Vector3:
+	var toward: Vector3 = Vector3(eye.x - from.x, 0.0, eye.z - from.z)
+	if toward.length() < 0.01:
+		return push
+	toward = toward.normalized()
+	return push - toward * (maxf(push.dot(toward), 0.0) + away)
 
 
 ## The piece wears the body's wounds on a material of its own, so that its blood runs follow its own fall.

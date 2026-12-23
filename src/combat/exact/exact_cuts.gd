@@ -82,6 +82,11 @@ static var _tuning: ExactCuts = null
 @export var part_push: float = 18.0             # impulse on the upper half of a parted torso: with the blow ...
 @export var part_lift: float = 22.0             # ... and off along the cut's normal
 
+@export var pile_calm_after_s: float = 6.0     # a fallen body still moving after this long is damped ...
+@export var pile_linear_damp: float = 3.0
+@export var pile_angular_damp: float = 8.0
+@export var part_away: float = 8.0             # impulse on the upper half away from the eyes, with the push turned off them
+
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
 @export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
 

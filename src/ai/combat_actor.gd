@@ -1446,6 +1446,8 @@ func _start_ragdoll(info: HitInfo) -> void:
 		if animator != null:
 			animator.stop()
 		ragdoll.start(skeleton, push)
+	if ExactCuts.enabled:
+		ExactPile.of(self).add_ragdoll(ragdoll)          # trial "exact cuts": bodies rest on one another
 
 
 func _register_corpse() -> void:

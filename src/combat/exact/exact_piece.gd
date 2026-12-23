@@ -87,6 +87,7 @@ static func make_torso(cutter: Dismemberment, result: MeshSlicer.Result, skin_ma
 				bone.collision_layer = 0
 				bone.collision_mask = 0
 				bone.queue_free()
+	ExactPile.of(cutter).add_ragdoll(own)                # after the lower half is trimmed: the halves part from their overlap
 	return holder
 
 
