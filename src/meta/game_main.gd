@@ -88,6 +88,7 @@ func _settle() -> void:
 	if not _prewarmed:
 		_prewarmed = true
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
+		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true
@@ -140,6 +141,7 @@ func _build_player(back: bool = false) -> void:
 	Game.state.player.position = player.global_position
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
+	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the
