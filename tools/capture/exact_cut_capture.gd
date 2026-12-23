@@ -65,6 +65,8 @@ func _run_shots() -> void:
 		await _clip()
 	elif arg("part", "look") == "caps":
 		await _caps()
+	elif arg("part", "look") == "cost":
+		await _cost()
 	else:
 		await _look()
 
@@ -170,6 +172,22 @@ func _swatch(beside: Vector3, radius: float, rest_centre: Vector3) -> void:
 	disc.global_transform = Transform3D(eye.basis, eye.origin - eye.basis.z * 0.75 + eye.basis * beside)
 
 
+## The frame's GPU time with the body filling much of it: master_skin, exact_skin with no wound, with one, with six.
+func _cost() -> void:
+	var foe: CombatActor = await _foe(_spawn + Vector3(0.0, 0.0, -1.5))
+	await _view(0.55, foe.global_position + Vector3(0.0, 1.2, 0.0), 45.0)
+	var body: MeshInstance3D = (foe.get_node("Dismemberment") as Dismemberment).body_mesh()
+	await save_shot("cost_0_master")
+	var exact: ExactWounds = ExactBody.of(foe).wounds
+	await save_shot("cost_1_exact_none")
+	_hand_wounds(exact, body)
+	exact.tick(0.0)
+	await save_shot("cost_2_exact_three")
+	_hand_wounds(exact, body)
+	exact.tick(0.0)
+	await save_shot("cost_3_exact_six")
+
+
 ## Takes the brigand's right upper arm off with a flat blow, as a killing blow in Ire would.
 func _sever_right_arm(foe: CombatActor, exact_body: ExactBody, sk: Skeleton3D) -> void:
 	var line: PackedVector3Array = ExactBody.bone_line(sk, DismemberRules.ARM_UP_R)
@@ -205,6 +223,9 @@ var _frame: int = 0
 var _tick: int = 0
 var _orbit_centre: Vector3 = Vector3.ZERO
 var _orbit_ticks: int = -1
+var _yaw: float = 0.0
+var _pitch: float = 0.0
+var _follow_to: float = 0.0          # pitch the eyes drop to after a killing blow (0 = stay)
 
 
 func _segment(name_: String) -> void:
@@ -230,6 +251,9 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 		if _orbit_ticks >= 0:
 			_orbit(float(_orbit_ticks))
 			_orbit_ticks += 1
+		if _follow_to != 0.0 and not held:
+			_pitch = move_toward(_pitch, _follow_to, 0.008)
+			_p.set_look(_yaw, _pitch)
 		_step(1, cmd)
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if shoot else SubViewport.UPDATE_DISABLED
 		await get_tree().physics_frame
@@ -267,8 +291,17 @@ func _aim(from_dist: float, target: Vector3) -> void:
 	_p.set_look(0.0, 0.0)
 	var eye: Vector3 = _p.camera.global_position
 	var to: Vector3 = target - eye
-	_p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	_yaw = atan2(-to.x, -to.z)
+	_pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	_follow_to = 0.0
+	_p.set_look(_yaw, _pitch)
 	_p.camera.make_current()
+
+
+## "x,y" metres added to an aim point, from the command line (for tuning which part a blow strikes).
+func _offset(key: String, x: float, y: float) -> Vector3:
+	var parts: PackedStringArray = arg(key, "%f,%f" % [x, y]).split(",")
+	return Vector3(parts[0].to_float(), parts[1].to_float(), 0.0)
 
 
 func _bone_at(sk: Skeleton3D, bone: String) -> Vector3:
@@ -276,7 +309,7 @@ func _bone_at(sk: Skeleton3D, bone: String) -> Vector3:
 
 
 func _foe(at: Vector3) -> CombatActor:
-	var foe: CombatActor = YardFights.spawn_one(_arena, BRIGAND, at, _spawn, 0)
+	var foe: CombatActor = YardFights.spawn_one(_arena, BRIGAND, at, at + Vector3(0.0, 0.0, 5.0), 0)
 	await _frames(20)
 	foe.set_physics_process(false)
 	return foe
@@ -300,8 +333,7 @@ func _clip() -> void:
 	var sk: Skeleton3D = foe.model_root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var layers: Dictionary[HitZone, int] = {}
 	foe.health = 100000.0
-	var chest: Vector3 = foe.global_position + Vector3(0.0, 1.25, 0.0)
-	_aim(1.35, chest)
+	_aim(1.15, foe.global_position + Vector3(0.0, 1.1, 0.0) + _offset("torso-aim", 0.0, -0.12))
 	await _play(30)
 
 	_segment("torso")
@@ -312,17 +344,19 @@ func _clip() -> void:
 
 	_segment("arm")
 	_open_zones(foe, layers, [Enums.BodyPart.ARM_L])
-	_aim(1.3, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.6))
+	_aim(1.15, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.5) + _offset("arm-aim", 0.0, 0.0))
 	await _play(12)
 	await _light_blow(55)
 	_state("arm", foe)
 
 	_segment("kill")
 	_open_zones(foe, layers, [Enums.BodyPart.HEAD])
-	_aim(1.35, _bone_at(sk, "neck_01") + Vector3(0.0, -0.02, 0.0))
+	_aim(1.2, _bone_at(sk, "neck_01") + _offset("neck-aim", 0.0, 0.05))
 	foe.health = 1.0
 	await _play(8)
-	await _heavy_blow(60)
+	await _heavy_blow(1)
+	_follow_to = -0.5
+	await _play(62)
 	_state("kill", foe)
 
 	_segment("ire")
@@ -332,7 +366,7 @@ func _clip() -> void:
 	var layers2: Dictionary[HitZone, int] = {}
 	_open_zones(second, layers2, [Enums.BodyPart.TORSO])
 	second.health = 1.0
-	_aim(1.35, _bone_at(sk2, "spine_02"))
+	_aim(1.2, _bone_at(sk2, "spine_01") + _offset("ire-aim", 0.0, 0.0))
 	_p.wounds._set_points(5)
 	_p.wounds.note_combat()
 	await _play(2)
@@ -340,13 +374,17 @@ func _clip() -> void:
 	_record = _segments.is_empty() or _segments.has("ire")
 	_tick = 0
 	await _play(20)
-	await _heavy_blow(75)
+	await _heavy_blow(1)
+	_follow_to = -0.6
+	await _play(75)
 	_state("ire", second)
 
 	_segment("orbit")
 	_record = false
 	_orbit_centre = at + Vector3(0.8, 0.45, 0.0)
 	camera.make_current()
+	for node: Node in _p.find_children("*", "GeometryInstance3D", true, false):
+		(node as GeometryInstance3D).visible = false          # the player's own arms and lantern, not the lantern's light
 	_orbit_ticks = 0
 	await _play(1)
 	_record = _segments.is_empty() or _segments.has("orbit")
@@ -364,7 +402,7 @@ func _cede() -> void:
 ## A quarter turn round the two fallen, looking down.
 func _orbit(tick: float) -> void:
 	var angle: float = lerpf(-0.75, 0.75, tick / 75.0)
-	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 2.3, 1.35, cos(angle) * 2.3)
+	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 1.75, 1.15, cos(angle) * 1.75)
 	point_camera(from, _orbit_centre, 50.0)
 
 
