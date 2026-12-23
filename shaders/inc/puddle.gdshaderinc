@@ -25,6 +25,7 @@ uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
 uniform float cobble_patch_scale = 0.32;                          // patches per metre
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
+uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
 uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
 uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
 uniform vec4 cart_track_2 = vec4(7.0, -5.0, 0.5, -24.0);
@@ -76,9 +77,22 @@ float mud_yard(vec2 xz) {
 	return d < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, d + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;
 }
 
-// The fringe of churned mud where the yard's cobbles give way to grass, 0..1 from mud_yard().
-float mud_fringe(float yard) {
-	return smoothstep(0.0, 0.15, yard) * (1.0 - smoothstep(0.6, 0.9, yard));
+// The inn yard's paving is the bare path to its door: the turf (GrassField, from the unwarped splat) stands on everything
+// else, so the churned fringe follows the path's edge, ragged, and is widest at the door.
+float mud_inn_stones(vec2 xz, float yard) {
+	if (yard <= 0.0) {
+		return 0.0;
+	}
+	vec4 w = textureLod(splat_map, (xz - splat_origin) / splat_size, 0.0);
+	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
+	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
+	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
+	return smoothstep(0.35, 0.7, yard) * smoothstep(0.64, 0.8, bare + ragged - 0.14 * at_door);
+}
+
+// 0..1 churned mud in and around the yard: everywhere in it but on the stones.
+float mud_inn(float yard, float stones) {
+	return smoothstep(0.0, 0.15, yard) * (1.0 - stones);
 }
 
 // The cart tracks across the square: x the wheel grooves, y the ridges of mud pushed up beside them.
@@ -126,7 +140,7 @@ float water_at(vec2 xz, float wetness, float rain) {
 	vec3 road = mud_road(xz, textureLod(ground_ctl, (xz - splat_origin) / splat_size, 0.0));
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
-	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_fringe(yard));
+	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_inn(yard, mud_inn_stones(xz, yard)));
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
 	float level = mud_level(wetness);

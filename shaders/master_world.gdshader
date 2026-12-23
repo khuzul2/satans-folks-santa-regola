@@ -397,12 +397,14 @@ void fragment() {
 			}
 			float yard = mud_yard(xz);
 			if (yard > 0.0) {
-				// a fringe of mud where the yard's cobbles give way to grass
-				sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), mud_fringe(yard));
-				sw = mix(sw, vec4(0.0, 0.0, 0.0, 1.0), smoothstep(0.6, 0.9, yard));
+				// stones on the path to the door, churned mud round them
+				float stones = mud_inn_stones(xz, yard);
+				float fringe = mud_inn(yard, stones);
+				sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), fringe);
+				sw = mix(sw, vec4(0.0, 0.0, 0.0, 1.0), stones);
 				road_k *= 1.0 - yard;
 				rut *= 1.0 - yard;
-				plaza_mud = max(plaza_mud * (1.0 - yard), mud_fringe(yard));
+				plaza_mud = max(plaza_mud * (1.0 - yard), fringe);
 			}
 			if (plaza_mud > 0.05 && dist < 32.0) {
 				vec2 cart = mud_cart(xz);
@@ -523,7 +525,7 @@ void fragment() {
 			float patch_b = smoothstep(0.58, 0.8, nz_value(gp * 0.55 + 63.0));
 						float on_road = use_ctl ? road_k : 0.0;
 			float gg = ground_grunge;
-			albedo *= 1.0 - 0.38 * damp * gg * (1.0 - 0.8 * mire);
+			albedo *= 1.0 - 0.38 * damp * gg * (1.0 - 0.8 * mire * day_k);   // by day only: the approved nights keep the stains
 			float litter_k = patch_a * (bw.g + 0.25 * bw.r) * 0.6 * gg;
 			if (litter_k > 0.0) {
 				albedo = mix(albedo, vec3(0.115, 0.066, 0.030) * (0.6 + 0.9 * nz_value(gp * 7.0)), litter_k);
