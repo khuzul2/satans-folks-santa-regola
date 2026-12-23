@@ -4,6 +4,7 @@ extends Resource
 ## (MoodGrade, one 3D table in the Environment's colour correction, after the tonemap) and the film texture (FilmPass).
 
 const PATH: String = "res://content/light/mood_tuning.tres"
+const STRONG_PRESET: int = 2                       # the preset the Custom sliders are measured against
 
 @export_group("Grade")
 @export var strength: float = 0.8                  # 0 = the colour picture, 1 = no colour left outside the masks
@@ -38,7 +39,7 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 @export var day_full_hour: float = 7.0
 
 @export_group("Film texture")
-# One entry per setting of Settings.film_grain: Off, Fine, Strong.
+# One entry per preset of Settings.film_grain: Off, Fine, Strong. Custom sliders give shares of Strong (VIS-28).
 @export var grain_amplitude: PackedFloat32Array = PackedFloat32Array([0.0, 0.014, 0.030])
 @export var corner_dark: PackedFloat32Array = PackedFloat32Array([0.0, 0.28, 0.50])
 @export var edge_soft_px: PackedFloat32Array = PackedFloat32Array([0.0, 1.0, 2.0])      # at 720 lines
@@ -49,3 +50,15 @@ const PATH: String = "res://content/light/mood_tuning.tres"
 @export var corner_start: float = 0.35             # share of the way from the centre to a corner
 @export var glow_threshold: float = 0.55
 @export var film_layer: int = 4                    # under the Dream (5), the wound flash (6) and the interface (10)
+
+
+## The values of one preset (0 Off, 1 Fine, 2 Strong); a number outside is clamped.
+func film_preset(level: int) -> FilmValues:
+	var lv: int = clampi(level, 0, STRONG_PRESET)
+	var v: FilmValues = FilmValues.new()
+	v.grain_amp = grain_amplitude[lv]
+	v.grain_px = grain_size_px
+	v.corner = corner_dark[lv]
+	v.soft_px = edge_soft_px[lv]
+	v.glow = glow[lv]
+	return v

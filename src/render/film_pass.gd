@@ -2,7 +2,7 @@ class_name FilmPass
 extends CanvasLayer
 ## Film texture (MOOD-4, shaders/film.gdshader): moving grey grain, dark corners, soft edges and a faint glow, one
 ## full-screen pass under the Dream's look, the wound flash and the interface. The WorldEnvironmentController adds it in the
-## running game. Settings.film_grain picks Off, Fine or Strong. The grain changes MoodTuning.grain_fps times a second of
+## running game. Settings.film_grain picks Off, Fine, Strong or the Custom sliders. The grain changes MoodTuning.grain_fps times a second of
 ## game time whatever the frame rate, and stands still while the tree is paused. Ire's red edge takes the place of the dark
 ## corners while it is up. Off while an environment override (the Dream) is shown: the Dream keeps its own look.
 
@@ -56,11 +56,6 @@ static func noise_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(Image.create_from_data(NOISE_SIZE, NOISE_SIZE, false, Image.FORMAT_R8, bytes))
 
 
-## Settings.film_grain (0 Off, 1 Fine, 2 Strong).
-func level() -> int:
-	return clampi(Settings.film_grain, 0, tuning.grain_amplitude.size() - 1)
-
-
 ## The number of the grain picture now shown.
 func grain_frame() -> int:
 	return floori(_clock_s * tuning.grain_fps + 0.0001)
@@ -80,16 +75,16 @@ func corner_share() -> float:
 func advance(delta: float, paused: bool) -> void:
 	if not paused:
 		_clock_s += delta
-	var lv: int = level()
-	visible = lv > 0 and (controller == null or controller.override_depth() == 0)
+	var film: FilmValues = Settings.film_values(tuning)
+	visible = film.drawn() and (controller == null or controller.override_depth() == 0)
 	if not visible:
 		return
-	material.set_shader_parameter(&"grain_amp", tuning.grain_amplitude[lv])
-	material.set_shader_parameter(&"grain_px", tuning.grain_size_px)
+	material.set_shader_parameter(&"grain_amp", film.grain_amp)
+	material.set_shader_parameter(&"grain_px", film.grain_px)
 	material.set_shader_parameter(&"grain_floor", tuning.grain_floor)
 	material.set_shader_parameter(&"grain_frame", grain_frame() % 4096)
-	material.set_shader_parameter(&"corner", tuning.corner_dark[lv] * corner_share())
+	material.set_shader_parameter(&"corner", film.corner * corner_share())
 	material.set_shader_parameter(&"corner_start", tuning.corner_start)
-	material.set_shader_parameter(&"soft_px", tuning.edge_soft_px[lv])
-	material.set_shader_parameter(&"glow", tuning.glow[lv])
+	material.set_shader_parameter(&"soft_px", film.soft_px)
+	material.set_shader_parameter(&"glow", film.glow)
 	material.set_shader_parameter(&"glow_threshold", tuning.glow_threshold)

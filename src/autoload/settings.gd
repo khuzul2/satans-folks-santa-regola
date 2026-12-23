@@ -3,6 +3,11 @@ extends Node
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
 const PATH: String = "user://settings.cfg"
+const FILM_STRONG: int = MoodTuning.STRONG_PRESET
+const FILM_CUSTOM: int = FILM_STRONG + 1
+const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
+const FILM_SIZE_MIN: float = 1.0           # grain size in px at 1080 lines
+const FILM_SIZE_MAX: float = 3.0
 
 var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
@@ -10,7 +15,13 @@ var fov: float = 75.0
 var master_volume: float = 1.0
 var subtitles: bool = true
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
-var film_grain: int = 2          # 0 Off, 1 Fine, 2 Strong (the film texture, FilmPass)
+var film_grain: int = FILM_STRONG    # 0 Off, 1 Fine, 2 Strong, 3 Custom (the film texture, FilmPass)
+# The Custom sliders (VIS-28), read only while film_grain is Custom: the presets live in MoodTuning.
+var film_strength: float = 1.0   # grain, share of Strong
+var film_size_px: float = FILM_SIZE_MIN
+var film_corners: float = 1.0    # dark corners, share of Strong
+var film_edges: float = 1.0      # soft edges, share of Strong
+var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
 
 const HEAD_BOB_SCALE: Array[float] = [0.0, 0.5, 1.0]
 
@@ -29,8 +40,63 @@ func load_settings(path: String = PATH) -> bool:
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
-	film_grain = clampi(JsonUtil.to_int(cfg.get_value("video", "film_grain", film_grain)), 0, 2)
+	_load_film(cfg)
 	return true
+
+
+## What FilmPass is to draw now.
+func film_values(t: MoodTuning) -> FilmValues:
+	if film_grain != FILM_CUSTOM:
+		return t.film_preset(film_grain)
+	var strong: FilmValues = t.film_preset(FILM_STRONG)
+	var v: FilmValues = FilmValues.new()
+	v.grain_amp = film_strength * strong.grain_amp
+	v.grain_px = film_size_px
+	v.corner = film_corners * strong.corner
+	v.soft_px = film_edges * strong.soft_px
+	v.glow = t.film_preset(film_base).glow
+	return v
+
+
+## Turns the preset in use into Custom with the same values, ready for one of them to be changed.
+func film_customise(t: MoodTuning) -> void:
+	if film_grain == FILM_CUSTOM:
+		return
+	film_base = clampi(film_grain, 0, FILM_STRONG)
+	_film_sliders_from(t, film_base)
+	film_grain = FILM_CUSTOM
+
+
+func _film_sliders_from(t: MoodTuning, level: int) -> void:
+	var p: FilmValues = t.film_preset(level)
+	var strong: FilmValues = t.film_preset(FILM_STRONG)
+	film_strength = p.grain_amp / strong.grain_amp
+	film_size_px = p.grain_px
+	film_corners = p.corner / strong.corner
+	film_edges = p.soft_px / strong.soft_px
+
+
+## A file from before the sliders has only `film_grain`, and its preset looks as it did. Anything that is not a finite
+## number keeps the value it would have had without the key.
+func _load_film(cfg: ConfigFile) -> void:
+	film_grain = clampi(roundi(_number(cfg, "film_grain", film_grain)), 0, FILM_CUSTOM)
+	if film_grain != FILM_CUSTOM:
+		return
+	film_base = clampi(roundi(_number(cfg, "film_base", FILM_STRONG)), 0, FILM_STRONG)
+	_film_sliders_from(load(MoodTuning.PATH) as MoodTuning, film_base)
+	film_strength = clampf(_number(cfg, "film_strength", film_strength), 0.0, FILM_STRENGTH_MAX)
+	film_size_px = clampf(_number(cfg, "film_size_px", film_size_px), FILM_SIZE_MIN, FILM_SIZE_MAX)
+	film_corners = clampf(_number(cfg, "film_corners", film_corners), 0.0, 1.0)
+	film_edges = clampf(_number(cfg, "film_edges", film_edges), 0.0, 1.0)
+
+
+func _number(cfg: ConfigFile, key: String, def: float) -> float:
+	var v: Variant = cfg.get_value("video", key, def)
+	if v is float or v is int:
+		var f: float = JsonUtil.to_float(v)
+		if is_finite(f):
+			return f
+	return def
 
 
 ## Multiplier of the walking head motion for the Head bob option.
@@ -44,10 +110,23 @@ func save_settings(path: String = PATH) -> bool:
 	cfg.set_value("input", "invert_y", invert_y)
 	cfg.set_value("video", "fov", fov)
 	cfg.set_value("video", "film_grain", film_grain)
+	_save_film(cfg)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("access", "subtitles", subtitles)
 	cfg.set_value("access", "head_bob", head_bob)
 	return cfg.save(path) == OK
+
+
+## Every film value is written; with a preset they are that preset's.
+func _save_film(cfg: ConfigFile) -> void:
+	if film_grain != FILM_CUSTOM:
+		film_base = clampi(film_grain, 0, FILM_STRONG)
+		_film_sliders_from(load(MoodTuning.PATH) as MoodTuning, film_base)
+	cfg.set_value("video", "film_base", film_base)
+	cfg.set_value("video", "film_strength", film_strength)
+	cfg.set_value("video", "film_size_px", film_size_px)
+	cfg.set_value("video", "film_corners", film_corners)
+	cfg.set_value("video", "film_edges", film_edges)
 
 
 func _b(v: Variant, def: bool) -> bool:
