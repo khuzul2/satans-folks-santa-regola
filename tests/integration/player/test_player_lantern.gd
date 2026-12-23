@@ -131,3 +131,40 @@ func test_indoors_lantern_stays_usable() -> void:
 	await _frames(3)
 	assert_true(_p.carries_lit_light())
 	assert_true(_p.lantern.current_range() > 0.0)
+
+
+## The emission of every glowing part (panes and flame) of a lantern, strongest first.
+func _glows(node: Node) -> Array[float]:
+	var out: Array[float] = []
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var src: Material = mi.mesh.surface_get_material(s)
+			if src != null and (src.resource_name == "held_pane" or src.resource_name == "held_flame"):
+				var m: ShaderMaterial = mi.get_surface_override_material(s) as ShaderMaterial
+				var e: float = m.get_shader_parameter(&"emission_energy")
+				out.append(e)
+	out.sort()
+	out.reverse()
+	return out
+
+
+func test_the_panes_follow_the_flame_lit_put_out_and_lit_again() -> void:
+	await _setup()
+	await _frames(30)
+	var full: Array[float] = _glows(_p.lantern)
+	assert_true(full.size() > 0 and full[full.size() - 1] > 0.0, "lit: the panes glow %s" % str(full))
+	_p.lantern.set_lit(false)
+	await _frames(40)
+	for e: float in _glows(_p.lantern):
+		assert_almost(e, 0.0, 0.001)
+	_p.lantern.set_lit(true)
+	await _frames(40)
+	var again: Array[float] = _glows(_p.lantern)
+	for i: int in range(full.size()):
+		assert_almost(again[i], full[i], 0.001)

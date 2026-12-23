@@ -553,6 +553,22 @@ def pose_to_json(hand: Hand, sol: dict) -> dict:
 STRING_R = 0.0020                   # world metres: a bowstring
 
 
+STRING_THUMB = (10.0, -4.0, 18.0, 20.0)      # P3-V: the thumb lies easy beside the first finger (the search folded it into the palm with a joint turned 100 degrees)
+
+
+def bend_thumb(hand: Hand, deg: tuple) -> list[np.ndarray]:
+    """The thumb bent by hand, degrees: root about its hinge (positive closes), root sideways, middle joint, tip. The hinge is the axis of the artist's own rest bend, reversed."""
+    n = hand.chain_bones["thumb"]
+    o = [hand.rest[b][1] for b in n] + [hand.rest[hand.leaf["thumb"]][1]]
+    t = [unit(o[k + 1] - o[k]) for k in range(3)]
+    h0 = -unit(np.cross(t[1], t[2]))
+    h = [unit(h0 - x * (h0 @ x)) for x in t]
+    a = [math.radians(x) for x in deg]
+    root = rot(h[0], a[0]) @ rot(np.cross(h[0], t[0]), a[1] * hand.abd_sign)
+    mid = root @ rot(h[1], a[2])
+    return [root, mid, mid @ rot(h[2], a[3])]
+
+
 def solve_string(hand: Hand, name: str = "string_pinch", log=print) -> dict:
     """Three fingers hooked on a string (the arrow runs between the first and the second), the little finger and the thumb folded into the palm."""
     r = STRING_R / ARMS_SCALE
@@ -584,8 +600,8 @@ def solve_string(hand: Hand, name: str = "string_pinch", log=print) -> dict:
         poses[fn] = hand.finger_deltas(fn, math.radians(abd[fn]), got)
         reps[fn] = {"flex_deg": [round(math.degrees(x)) for x in got], **rep}
     poses["pinky"] = hand.finger_deltas("pinky", math.radians(abd["pinky"]), [math.radians(x) for x in (70.0, 100.0, 55.0)])
-    tpt = palm_centre(hand) + hand.n * 0.012 + hand.g * -0.004 + hand.f * 0.004
-    poses["thumb"], reps["thumb"] = hand.fit_thumb(cyl, poses, target=tpt)
+    poses["thumb"] = bend_thumb(hand, STRING_THUMB)
+    reps["thumb"] = {"bend_deg": list(STRING_THUMB)}
     return finish_pose(hand, name, cyl, poses, reps, {})
 
 

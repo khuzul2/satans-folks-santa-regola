@@ -15,6 +15,9 @@ const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
 ## The same number as tools/forge/fp_arms_poses.py uses for the pads it writes.
 const FINGER_PAD: float = 0.69
 const BLEND_S: float = 0.12                    # a pose change takes this long (0.1 to 0.15 s)
+const SWIVEL_RATE_DEG: float = 6.0      # P3-V: per tick
+const SAME_PLACE_M: float = 0.0005      # P3-V: inputs of wrist_pole() this close (skeleton metres; unit vectors) are the same input
+const SAME_TURN: float = 0.002
 const POSE_REST: StringName = &"relaxed"
 
 ## One arm: bone indices, rest data and the last solution.
@@ -36,6 +39,15 @@ class ArmSide:
 	var lower_frame_rest: Basis = Basis.IDENTITY
 	# Last solution, skeleton space (tests and captures read these).
 	var wrist: Vector3 = Vector3.ZERO
+	var swivel: float = 0.0                          # P3-V: the elbow's swing off the authored pole that keeps the wrist in range (radians) ...
+	var has_swivel: bool = false                     # ... which moves by SWIVEL_RATE at the most per tick once it has started
+	var searched: bool = false                       # the last search for the swing (`found`) and what it was asked for (skeleton space)
+	var found: float = 0.0
+	var seen_shoulder: Vector3 = Vector3.ZERO
+	var seen_wrist: Vector3 = Vector3.ZERO
+	var seen_pole: Vector3 = Vector3.ZERO
+	var seen_basis: Basis = Basis.IDENTITY
+	var shoulder_offset: Vector3 = Vector3.ZERO       # P3-V: the shoulder moved from its rest place (skeleton space): the bow's string arm
 	var elbow: Vector3 = Vector3.ZERO
 	var shoulder: Vector3 = Vector3.ZERO
 	var clamped: bool = false
@@ -56,7 +68,7 @@ class ArmSide:
 	var sockets: Dictionary[StringName, Transform3D] = {}   # per pose: frame in the hand bone's rest space
 
 
-const SKIN_TINT: Color = Color(0.68, 0.68, 0.68)               # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
+const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
@@ -218,7 +230,7 @@ func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 	var grip_s: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin)
 	a.grip_skel = grip_s
 	var hand_want: Transform3D = grip_s * a.socket.affine_inverse()
-	var shoulder: Vector3 = a.rest_upper.origin
+	var shoulder: Vector3 = a.rest_upper.origin + a.shoulder_offset
 	var ik: TwoBoneIk = TwoBoneIk.solve(shoulder, hand_want.origin, a.upper_len, a.lower_len, inv.basis * pole, feel.reach_margin)
 	var a_u: Vector3 = (ik.elbow - shoulder).normalized()
 	var a_l: Vector3 = (ik.wrist - ik.elbow).normalized()
@@ -260,6 +272,40 @@ func aim_frame(s: StringName, grip: Transform3D, pole: Vector3) -> ArmSide:
 		_follow_wrap()
 	_pose_fingers(a, hand_tf)
 	return a
+
+
+## `pole` (world) with the elbow swung so that the wrist of hand `s` on the handle frame `grip` (world) stays in its range (FpWrist.best_swivel); unchanged when it is.
+## The swing is searched once for an input: asked again for the same hand on the same place (in reach of the range or not), the last answer stands.
+## `search` false (a hand that is not seen): the elbow stays as it was.
+func wrist_pole(s: StringName, grip: Transform3D, pole: Vector3, search: bool = true) -> Vector3:
+	var a: ArmSide = sides[s]
+	var inv: Transform3D = skeleton.global_transform.affine_inverse()
+	var want: Transform3D = Transform3D(inv.basis.orthonormalized() * grip.basis.orthonormalized(), inv * grip.origin) * a.socket.affine_inverse()
+	var local: Vector3 = inv.basis * pole
+	var up: Vector3 = (inv.basis * global_transform.basis.y).normalized()
+	var shoulder: Vector3 = a.rest_upper.origin + a.shoulder_offset
+	var angle: float = a.swivel
+	if search:
+		var same: bool = a.searched and shoulder.distance_to(a.seen_shoulder) < SAME_PLACE_M and want.origin.distance_to(a.seen_wrist) < SAME_PLACE_M \
+				and local.distance_to(a.seen_pole) < SAME_TURN and _same_turn(want.basis, a.seen_basis)
+		if not same:
+			a.found = FpWrist.best_swivel(shoulder, want.origin, a.upper_len, a.lower_len, local, feel.reach_margin, want.basis, FpWrist.hand_axes(a), up)
+			a.searched = true
+			a.seen_shoulder = shoulder
+			a.seen_wrist = want.origin
+			a.seen_pole = local
+			a.seen_basis = want.basis
+		angle = a.found
+	# the best swing can jump from one side to the other between two ticks: the elbow gets there, it does not teleport
+	a.swivel = move_toward(a.swivel, angle, deg_to_rad(SWIVEL_RATE_DEG)) if a.has_swivel else angle
+	a.has_swivel = true
+	if a.swivel == 0.0:
+		return pole
+	return skeleton.global_transform.basis * FpWrist.swung(shoulder, want.origin, local, a.swivel)
+
+
+static func _same_turn(a: Basis, b: Basis) -> bool:
+	return a.x.distance_to(b.x) < SAME_TURN and a.y.distance_to(b.y) < SAME_TURN
 
 
 ## The finger joints at the authored rotations (blended), carried by the hand: bone global = (hand move from its rest) x (rest rotated by the joint's delta).
@@ -320,6 +366,38 @@ func advance(delta: float) -> void:
 			_blend_pose(a)
 
 
+## P3-V: hand `s` a share `w` of the way from pose `from` to pose `to`, fingers and socket by the same weight (for a hand whose travel is driven by
+## the action, not by the clock: the bow raised to the aim). Coming from another pose it first blends into `from` as usual.
+func mix_pose(s: StringName, from: StringName, to: StringName, w: float, mid_radius: float = 0.0, mid_open: PackedFloat32Array = PackedFloat32Array()) -> void:
+	var a: ArmSide = sides[s]
+	if a.pose != from and a.pose != to or (w <= 0.0 and a.blend < 1.0):
+		set_pose(s, from)
+		return
+	var first: FpPoseTable.PoseData = FpPoseTable.get_pose(from, s)
+	var last: FpPoseTable.PoseData = FpPoseTable.get_pose(to, s)
+	var k: float = clampf(w, 0.0, 1.0)
+	a.pose = from if k < 0.5 else to
+	a.target = first if k < 0.5 else last
+	a.blend = 1.0
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], k)
+	if not mid_open.is_empty():          # half way, each finger eases a little open (or, negative, closer): clear of what turns inside the fist
+		var loose: FpPoseTable.PoseData = FpPoseTable.get_pose(&"relaxed", s)
+		for i: int in range(FpPoseTable.JOINTS):
+			a.deltas[i] = a.deltas[i].slerp(loose.deltas[i], mid_open[floori(i / 3.0)] * sin(PI * k))
+	var sf: Transform3D = _socket_of(a, from, first)
+	var st: Transform3D = _socket_of(a, to, last)
+	# the hand goes round the grip, not across it: its place is blended as height, distance and angle about the handle, its turn by the shorter arc
+	var hf: Transform3D = sf.affine_inverse()
+	var ht: Transform3D = st.affine_inverse()
+	var turn: Basis = Basis(hf.basis.get_rotation_quaternion().slerp(ht.basis.get_rotation_quaternion(), k))
+	var rf: float = Vector2(hf.origin.x, hf.origin.z).length()
+	var rt: float = Vector2(ht.origin.x, ht.origin.z).length()
+	var angle: float = lerp_angle(atan2(hf.origin.z, hf.origin.x), atan2(ht.origin.z, ht.origin.x), k)
+	var radius: float = lerpf(rf, rt, k) + mid_radius * sin(PI * k)
+	a.socket = Transform3D(turn, Vector3(cos(angle) * radius, lerpf(hf.origin.y, ht.origin.y, k), sin(angle) * radius)).affine_inverse()
+
+
 func _blend_pose(a: ArmSide) -> void:
 	var t: float = smoothstep(0.0, 1.0, a.blend)
 	var to_s: Transform3D = _socket_of(a, a.pose, a.target)
@@ -332,6 +410,12 @@ func _blend_pose(a: ArmSide) -> void:
 	var qf: Quaternion = a.from_socket.basis.get_rotation_quaternion()
 	var qt: Quaternion = to_s.basis.get_rotation_quaternion()
 	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
+
+
+## The socket hand `s` will have once it is in `pose` (skeleton space).
+func socket_for(s: StringName, pose: StringName) -> Transform3D:
+	var a: ArmSide = sides[s]
+	return _socket_of(a, pose, FpPoseTable.get_pose(pose, s))
 
 
 ## The handle frame of `data` in the rest space of the hand bone of arm `a` (made once per pose).

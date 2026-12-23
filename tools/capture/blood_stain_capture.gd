@@ -244,9 +244,10 @@ func _arm_shots(shot: String) -> void:
 	flat.code = """shader_type spatial;
 render_mode unshaded;
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 void vertex() {
 	if (vm_params.x > 0.0) {
-		POSITION = viewmodel_clip(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
 	}
 }
 void fragment() {

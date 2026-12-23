@@ -96,3 +96,52 @@ func test_every_move_of_the_knife_lands_in_a_chain_on_one_target() -> void:
 	for m: StringName in [&"mv_knife_light_1", &"mv_knife_light_2", &"mv_knife_light_3"]:
 		var n_landed: int = _by_move[m] if _by_move.has(m) else 0
 		assert_true(n_landed >= 1, "%s landed in the chain (%s)" % [m, str(_by_move)])
+
+
+## P3-V: a body closer than where the blade's path starts is still struck: a thrust aimed at anything within reach lands. Distances are between the two bodies' middles.
+func test_a_thrust_at_a_near_body_lands() -> void:
+	await make_world(79)
+	player.combat.equip_slot(KNIFE_SLOT)
+	await frames(30)
+	player.hit_landed.connect(_on_hit)
+	var cases: Array[Array] = [["chest", 0.65, 0.0], ["belly", 0.65, AIM_DROP_M], ["level", 1.0, -1.0]]
+	for c: Array in cases:
+		var name: String = c[0]
+		var dist: float = c[1]
+		var drop: float = c[2]
+		for heavy: bool in [false, true]:
+			var landed: int = 0
+			for i: int in range(3):
+				var v: CombatActor = spawn(&"en_villager", Vector3(0.0, 0.05, -3.0), false)
+				v.set_physics_process(false)
+				v.health = 9999.0
+				await frames(3)
+				player.stamina.value = player.tuning.stamina_max
+				player.stamina.winded_left = 0.0
+				_stand_at(v, dist)
+				var pitch: float = 0.0 if drop < 0.0 else -atan2(player.camera.global_position.y - (v.chest().y - drop), maxf(dist, 0.5))
+				player.set_look(0.0, pitch)
+				player.feed(PlayerCommand.new())
+				await frames(3)
+				var before: int = _hits
+				if heavy:
+					for f: int in range(45):
+						player.feed(PlayerCommand.make(Vector2.ZERO, ATTACK, ATTACK if f == 0 else NONE))
+						await frames(1)
+					player.feed(PlayerCommand.new())
+				else:
+					player.feed(PlayerCommand.make(Vector2.ZERO, NONE, ATTACK))
+					await frames(1)
+					player.feed(PlayerCommand.new())
+				var guard: int = 0
+				while (player.combat.is_busy() or player.combat.arms_stagger_left > 0.0) and guard < 200:
+					await frames(1)
+					guard += 1
+				await frames(8)
+				if _hits > before:
+					landed += 1
+				v.queue_free()
+				await frames(2)
+			print("[P3V] knife %s %s at %.2f m: %d/3" % ["heavy" if heavy else "light", name, dist, landed])
+			assert_eq(landed, 3, "the knife's %s blow aimed %s at a body %.2f m away lands (%d/3)" % ["heavy" if heavy else "light", name, dist, landed])
+

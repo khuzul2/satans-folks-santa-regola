@@ -97,7 +97,9 @@
       "files": [
         "assets/forged/held/buckler.glb",
         "assets/forged/held/buckler.json"
-      ]
+      ],
+      "p3v_note": "P3-V: the arm straps are dropped, the face looks along -Z, and a made centre bar (original, CC0) carries the fist.",
+      "p3x_note": "P3-X: the bare iron back of the buckler gets five boards and a leather strap, the face an iron boss (made in tools/forge/held_sculpt.py shield_back; original, CC0)."
     },
     {
       "id": "held_made_items",
@@ -188,23 +190,59 @@
         "assets/forged/held/torch.glb",
         "assets/forged/held/torch.json",
         "assets/forged/held/bow.glb",
-        "assets/forged/held/bow.json"
-      ]
+        "assets/forged/held/bow.json",
+        "assets/forged/held/lantern_bail.glb",
+        "assets/forged/held/lantern_bail.json"
+      ],
+      "p3v_note": "P3-V: grips a hand can close on, lengths and markers unchanged: slimmer club grip and pitchfork shaft, handaxe wrap with sloped ends, crossbow stock without the deep belly and with a carved grip behind the trigger; new lantern bail with a wooden bar. Same procedural route, no third-party geometry."
     },
     {
       "id": "held_materials_p3i",
       "source": "made",
       "script": "tools/forge/build_held_materials.py",
-      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_planks, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, weathered_brown_planks, all CC0)",
+      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, all CC0) and, since P3-X, tex_ash, tex_ash_long, tex_leather and tex_darkwood (entry held_textures_p3x)",
       "source_licence": "CC0 (ambientCG, Poly Haven) and original",
       "purpose": "P3-I held material classes",
       "files": [
         "assets/forged/materials/held/mat_held_blade.tres",
         "assets/forged/materials/held/mat_held_forged.tres",
         "assets/forged/materials/held/mat_held_ash.tres",
+        "assets/forged/materials/held/mat_held_ash_long.tres",
         "assets/forged/materials/held/mat_held_leather.tres",
         "assets/forged/materials/held/mat_held_horn.tres",
-        "assets/forged/materials/held/mat_held_tow.tres"
+        "assets/forged/materials/held/mat_held_tow.tres",
+        "assets/forged/materials/held/mat_held_club.tres",
+        "assets/forged/materials/held/mat_held_boards.tres",
+        "assets/forged/materials/held/mat_held_pane_dark.tres"
+      ]
+    },
+    {
+      "id": "held_textures_p3x",
+      "source": "made",
+      "script": "tools/forge/paint_held_textures.py",
+      "recipe": "python tools/forge/paint_held_textures.py: tex_ash = Poly Haven rough_wood, light paint filter, large stains evened out, graded to aged grey-brown ash; tex_ash_long = the same transposed (grain along Z on the crossbow and the bolt); tex_darkwood = the same board darkened, its grain bent round painted knots, with dirt and cracks (club, buckler); tex_leather = worn brown hide from tiling noise, no source image. Deterministic, seed fixed",
+      "source_material": "polyhaven/rough-wood (tex_ash, tex_ash_long, tex_darkwood)",
+      "source_licence": "CC0 (Poly Haven) and original",
+      "credit_line": "Rough Wood by Poly Haven (https://polyhaven.com/a/rough_wood), CC0",
+      "purpose": "P3-X wood and leather of the held weapons",
+      "files": [
+        "assets/forged/textures/tex_ash/albedo.png",
+        "assets/forged/textures/tex_ash/normal.png",
+        "assets/forged/textures/tex_ash/roughness.png",
+        "assets/forged/textures/tex_ash/ao.png",
+        "assets/forged/textures/tex_ash_long/albedo.png",
+        "assets/forged/textures/tex_ash_long/normal.png",
+        "assets/forged/textures/tex_ash_long/roughness.png",
+        "assets/forged/textures/tex_ash_long/ao.png",
+        "assets/forged/textures/tex_leather/albedo.png",
+        "assets/forged/textures/tex_leather/normal.png",
+        "assets/forged/textures/tex_leather/roughness.png",
+        "assets/forged/textures/tex_leather/ao.png",
+        "assets/forged/textures/tex_darkwood/albedo.png",
+        "assets/forged/textures/tex_darkwood/normal.png",
+        "assets/forged/textures/tex_darkwood/roughness.png",
+        "assets/forged/textures/tex_darkwood/ao.png",
+        "assets/forged/textures/held_report.json"
       ]
     },
     {
@@ -212,6 +250,8 @@
       "source": "web_cc_by",
       "script": "tools/forge/forge_fp_arms_artist.py",
       "grade": "tools/forge/fp_arms_grade.py",
+      "carried_poses": "tools/forge/fp_arms_carried.py",
+      "swings": "tools/forge/fp_arms_swings.py",
       "page": "https://sketchfab.com/3d-models/first-person-arms-e3c42c05b22944e5839deb8e003f0987",
       "author": "DJMaesen",
       "title": "First Person arms",
@@ -222,13 +262,15 @@
       "pack": "djmaesen-first-person-arms",
       "library_commit": "05b1ddfe",
       "source_private": "The original FBX and maps are in the private asset library (C:\\dev\\_assets_for_games, models/characters/djmaesen-first-person-arms and incoming/djmaesen_first_person_arms) and are not committed here; only the modified files below are.",
-      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged dark-brown leather, black sleeve to grey-umber wool, pale skin to a working man's tone with grime, matte roughness), deterministic, seed fixed",
+      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged brown leather, black sleeve to grey-umber wool, both lightened in P3-X; FP_ARMS_TEXTURES_ONLY=1 regrades the maps alone, pale skin to a working man's tone with grime, matte roughness), deterministic, seed fixed",
       "modified": "Rescaled and lengthened, bones renamed and reduced, one mesh normal set rebuilt (smooth), maps colour graded and roughness raised, AO kept, normal map unchanged. Not the artist's original.",
       "purpose": "First-person forearms and hands (art-direction 5.2, 5.5; P3-R): replaces the three procedural MakeHuman attempts",
       "files": [
         "assets/forged/fp_arms/fp_arms.glb",
         "assets/forged/fp_arms/fp_arms.json",
         "assets/forged/fp_arms/fp_arms_poses.json",
+        "assets/forged/fp_arms/fp_arms_carried.json",
+        "assets/forged/fp_arms/fp_arms_swings.json",
         "assets/forged/fp_arms/fp_skin_albedo.png",
         "assets/forged/fp_arms/fp_skin_normal.png",
         "assets/forged/fp_arms/fp_skin_roughness.png",

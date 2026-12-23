@@ -71,6 +71,22 @@ func test_left_hand_holds_the_lantern_and_the_weapon_is_in_the_right() -> void:
 	assert_true(rig.arms.sides[&"r"].grip_gap * rig.feel.arms_scale < 0.03, "right hand on the sword grip")
 
 
+## P3-V: how far the grip bar of the forged bail is from the hooked fingers that carry it (index, middle, ring: the second joint over the bar, the pad under it).
+func _hook_gap(arms: FpArms) -> float:
+	var sk: Skeleton3D = arms.skeleton
+	var into: Transform3D = _p.lantern.global_transform.affine_inverse()
+	var bar_y: float = PlayerLantern.BAIL_BAR_Y * _p.tuning.lantern_scale
+	var worst: float = 0.0
+	for chain: String in ["index", "middle", "ring"]:
+		var joint: Vector3 = into * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone(chain + "_02_l")).origin)
+		var pad: Vector3 = into * arms.pad_world(FpRig.OFF_HAND, chain)
+		if joint.y <= bar_y or pad.y >= bar_y + 0.0193 * _p.tuning.lantern_scale:   # the pad is under the top of the bar (its radius)
+			return INF                                        # the bar is not inside the hook of this finger
+		var at: Vector2 = Geometry2D.get_closest_point_to_segment(Vector2(0.0, bar_y), Vector2(joint.z, joint.y), Vector2(pad.z, pad.y))
+		worst = maxf(worst, at.distance_to(Vector2(0.0, bar_y)) - 0.0193 * _p.tuning.lantern_scale)   # from the bar surface
+	return worst
+
+
 func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() -> void:
 	await _setup()
 	var arms: FpArms = _p.combat.rig.arms
@@ -94,8 +110,10 @@ func test_left_fist_stays_on_the_lantern_bail_through_walk_sprint_and_a_swing() 
 			if reach_gap > worst:
 				print("[P3U] lantern reach gap %.3f at step %d frame %d" % [reach_gap, st, i])
 			worst = maxf(worst, reach_gap)
-			var bail: Vector3 = _p.lantern.global_transform * feel.lantern_grip
-			worst = maxf(worst, (arms.skeleton.global_transform * arms.sides[FpRig.OFF_HAND].grip_skel).origin.distance_to(bail))   # P3-U: the frame the fist was aimed at is on the bail
+			# P3-V: the authored fist is aimed at the lantern's own frame, and the real fingers are measured at the real bar of the forged bail
+			worst = maxf(worst, (arms.skeleton.global_transform * arms.sides[FpRig.OFF_HAND].grip_skel).origin.distance_to(_p.lantern.global_position))
+			worst = maxf(worst, _hook_gap(arms))
+	print("[P3V] lantern fist worst %.3f m" % worst)
 	assert_true(worst < 0.03, "the left fist strays %.3f m from the bail" % worst)
 
 
@@ -168,6 +186,42 @@ func test_light_dropped_in_water_is_drowned() -> void:
 	await _frames(4)
 	assert_false(d.lit, "drowned")
 	assert_eq(d.out_reason, DroppedLight.REASON_DROWNED)
+
+
+## The override on the panes of a dropped lantern: null is the model's own glowing panes, a material is the dark one.
+func _pane_overrides(d: DroppedLight) -> Array[Material]:
+	var out: Array[Material] = []
+	var stack: Array[Node] = [d]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i: int in range(mi.mesh.get_surface_count()):
+			var src: Material = mi.mesh.surface_get_material(i)
+			if src != null and src.resource_name == "held_pane":
+				out.append(mi.get_surface_override_material(i))
+	return out
+
+
+func test_a_dropped_lanterns_panes_go_dark_when_it_is_put_out_and_glow_on_a_lit_one() -> void:
+	await _setup()
+	var d: DroppedLight = DroppedLight.make(PlayerLantern.KIND_LANTERN, true, -1.0, _p.tuning, Callable())
+	_root.add_child(d)
+	d.freeze = true
+	var lit: Array[Material] = _pane_overrides(d)
+	assert_true(lit.size() > 0, "the lantern has panes")
+	for m: Material in lit:
+		assert_true(m == null, "lit: the model's own glowing panes")
+	d.extinguish(DroppedLight.REASON_TRAMPLED)
+	for m: Material in _pane_overrides(d):
+		assert_true(m != null and m.resource_path.ends_with(DroppedLight.PANE_DARK), "put out: dark panes")
+	var again: DroppedLight = DroppedLight.make(PlayerLantern.KIND_LANTERN, true, -1.0, _p.tuning, Callable())
+	_root.add_child(again)
+	again.freeze = true
+	for m: Material in _pane_overrides(again):
+		assert_true(m == null, "lit again and set down: glowing")
 
 
 func test_running_bodies_trample_a_dropped_light() -> void:
