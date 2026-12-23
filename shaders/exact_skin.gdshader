@@ -1,0 +1,289 @@
+// exact_skin (trial exact cuts): master_skin plus exact wounds (shaders/inc/exact_wound.gdshaderinc). A copy of master_skin,
+// kept in step by hand: tests/unit/combat/test_exact_wounds.gd fails when master_skin has a uniform this one lacks.
+// Extra mesh contract: CUSTOM0 = rest position (RGB float; MeshSlicer.with_rest), because VERTEX arrives already skinned.
+// The wound uniforms are on a per-body copy of the material (ExactWounds), not instance uniforms (the budget is full).
+shader_type spatial;
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/woodcut.gdshaderinc"
+#include "res://shaders/inc/blood.gdshaderinc"
+#include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/inc/viewmodel_projection.gdshaderinc"
+#include "res://shaders/inc/exact_wound.gdshaderinc"
+
+global uniform float g_wetness;
+global uniform float g_time_of_day;
+
+instance uniform int severed_mask = 0;
+instance uniform int keep_only = 0;
+instance uniform vec4 wound_a = vec4(0.0);
+instance uniform vec4 wound_b = vec4(0.0);
+instance uniform vec4 wound_c = vec4(0.0);
+instance uniform vec4 wound_d = vec4(0.0);
+instance uniform vec4 wound_age = vec4(0.0);
+
+group_uniforms base;
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float saturation : hint_range(0.0, 1.5) = 0.6;
+uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
+uniform float roughness : hint_range(0.0, 1.0) = 0.85;   // multiplies roughness_tex
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;     // mail and plate: 1.0 on a material of their own
+uniform float specular : hint_range(0.0, 1.0) = 0.4;
+uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
+uniform float ao_strength : hint_range(0.0, 1.0) = 1.0;
+uniform bool use_vertex_tint = false;   // multiply by COLOR.rgb (bodies forged with COLOR_0 can skip the albedo bake)
+group_uniforms;
+
+group_uniforms skin;
+uniform float sss_strength : hint_range(0.0, 1.0) = 0.22;   // warm light wrapped round the terminator
+uniform float sss_wrap : hint_range(0.05, 1.0) = 0.45;
+uniform vec3 sss_color : source_color = vec3(0.62, 0.20, 0.12);
+uniform float porosity : hint_range(0.0, 1.0) = 0.6;        // rain darkens cloth and skin by g_wetness x porosity
+// rain also lays a water film on the surface: it keeps a wet figure apart from the wet wall behind it at night (not on a stain)
+uniform float wet_albedo : hint_range(0.0, 1.0) = 0.7;          // albedo factor of a soaked surface
+uniform float wet_film_specular : hint_range(0.0, 1.0) = 1.0;   // the moon on the film; above real water (about 0.25), for readability
+uniform float wet_film_lamp : hint_range(0.0, 1.0) = 0.4;       // share of the film's shine under lamps close up: full shine reads as brass there
+uniform float wet_film_porosity : hint_range(0.01, 1.0) = 0.75; // porosity that takes the full film; less porous takes less, eyes (0) none
+uniform float wet_film_break : hint_range(0.0, 1.0) = 0.35;      // share of the film lost in the dry patches close up, so highlights break up
+uniform float wet_film_near = 2.0;   // metres: up to here the two above apply in full
+uniform float wet_film_far = 5.0;    // metres: from here the film is whole under every light, to keep wet figures readable
+uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.65;  // roughness factor under the film: broad, so cloth does not look polished
+uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
+uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
+// By day the black-and-white grade left faces darker than the ground behind them: bare skin (head and hands, by the hue of
+// the painted albedo; not the forearms, whose segments are mostly sleeve) is lifted while the day lasts. And by day a lamp
+// casts a paler light on a whole figure (never the player's own arms): in colour on some parts only it left grey faces on
+// orange cloth and bands across sleeves, and in colour everywhere orange patches that read as blood. Nothing changes at
+// night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
+uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
+uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
+uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
+uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
+group_uniforms;
+
+// metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
+const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
+const float FILM_PATCHES_PER_M = 14.0;
+
+// share of master_skin's round blood splats that stays round an exact wound: at full size they read as paint over it
+uniform float ew_splat_keep : hint_range(0.0, 1.0) = 0.45;
+
+varying vec3 v_rest;
+varying float v_wear;
+varying float v_cap;
+varying vec3 v_tint;
+varying vec3 v_obj_pos;
+varying vec3 v_obj_n;
+varying vec3 v_world_n;
+varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
+varying float v_film;       // how much rain film lies on this fragment
+varying float v_film_lamp;  // the lamps' share of it
+varying float v_skin_day;  // 0-1: bare skin by day
+varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
+
+bool seg_hidden(int seg, int sev, int keep) {
+	bool gone = ((sev >> seg) & 1) == 1;
+	if (keep != 0 && ((keep >> seg) & 1) == 0) {
+		gone = true;
+	}
+	return gone;
+}
+
+void vertex() {
+	int sev = severed_mask;
+	int keep = keep_only;
+	int seg = clamp(int(floor(UV2.x * 16.0)), 0, 15);
+	bool cap = UV2.y > 0.95;
+	bool hide = seg_hidden(seg, sev, keep);
+	if (cap && !hide) {
+		int partner = clamp(int(floor((UV2.y - 1.0) * 16.0)), 0, 15);
+		hide = !seg_hidden(partner, sev, keep);   // a cap shows only where its partner is gone
+	}
+	if (hide) {
+		VERTEX = vec3(0.0);
+	}
+	v_cap = cap ? 1.0 : 0.0;
+	v_tint = COLOR.rgb;
+	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
+	v_rest = CUSTOM0.xyz;
+	v_obj_pos = VERTEX;
+	v_obj_n = NORMAL;
+	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	if (vm_params.x > 0.0) {
+		PROJECTION_MATRIX = viewmodel_projection(PROJECTION_MATRIX, MODELVIEW_MATRIX, VERTEX, vm_params);
+	}
+}
+
+float luma3(vec3 c) {
+	return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+// 0-1: does this painted (linear) albedo look like skin: warm, hue 12-38 degrees, saturation 0.2-0.6 as displayed.
+float skin_like(vec3 linear_color) {
+	vec3 c = pow(max(linear_color, vec3(0.0)), vec3(1.0 / 2.2));
+	float hi = max(c.r, max(c.g, c.b));
+	float span = hi - min(c.r, min(c.g, c.b));
+	if (hi <= 0.0 || c.r < c.g || c.g < c.b) {
+		return 0.0;
+	}
+	float hue = 60.0 * (c.g - c.b) / max(span, 0.0001);
+	float sat = span / hi;
+	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue))
+			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat));
+}
+
+void fragment() {
+	float dist = length(VERTEX);
+	float fade = woodcut_fade(dist);
+	vec3 P = v_obj_pos;
+	vec3 dPx = dFdx(P);
+	vec3 dPy = dFdy(P);
+	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
+
+	vec3 painted = texture(albedo_tex, UV).rgb;
+	vec3 albedo = painted * tint.rgb;
+	if (use_vertex_tint) {
+		albedo *= v_tint;
+	}
+	float l = luma3(albedo);
+	albedo = mix(vec3(l), albedo, saturation) * value_gain;
+	float rough = clamp(texture(roughness_tex, UV).r * roughness, 0.04, 1.0);
+	float ao_v = texture(ao_tex, UV).r;
+	float spec = specular;
+	float metal = metallic;
+
+	// wear: dirt and scuffing in the zones the forge painted (knees, elbows, hems, soles)
+	float wear = v_wear * wear_amount;
+	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
+	rough = mix(rough, 0.95, wear);
+	metal *= 1.0 - wear;
+
+	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
+	int part = int(UV2.x * 16.0);
+	float bare = float(part == 1 || part == 5 || part == 8) * float(vm_params.x <= 0.0 && v_cap < 0.5);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	v_skin_day = bare * day_k * skin_like(painted);
+	albedo *= mix(1.0, skin_day_gain, v_skin_day);
+	v_day_figure = day_k * float(vm_params.x <= 0.0);
+
+	// stump cap: raw flesh with a pale bone disc in the middle of the cut
+	if (v_cap > 0.5) {
+		float mott = nz_fbm2(P.xz * 27.0 + P.y * 19.0);
+		vec3 flesh = stump_color * (0.55 + 0.9 * mott);
+		float cx = nz_fbm2(P.xy * 40.0 + P.z * 23.0);
+		albedo = mix(flesh, stump_bone * 0.5 * (0.7 + 0.5 * cx), smoothstep(0.62, 0.7, nz_fbm2(P.zy * 17.0 + P.x * 13.0)) * 0.55);
+		rough = 0.35;
+		metal = 0.0;
+	}
+
+	// blood: raw cuts are always bloody; skin and cloth hold it at the wound splats and the runs below them
+	float blood_cov = 0.0;
+	if (v_cap > 0.5) {
+		float cap_spec_k = 1.0;
+		blood_cov = blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
+		spec *= cap_spec_k;
+	} else if (blood_amount > 0.003) {
+		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
+		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
+		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
+		float keep = wound_count > 0 ? ew_splat_keep : 1.0;
+		blood_cov = blood_apply_splats(P, blood_amount * mix(1.0, 0.6, float(wound_count > 0)), blood_dry, vec4(wound_a.xyz, wound_a.w * keep),
+				vec4(wound_b.xyz, wound_b.w * keep), vec4(wound_c.xyz, wound_c.w * keep), vec4(wound_d.xyz, wound_d.w * keep), wound_age,
+				b1, b2, b3, albedo, rough, spec);
+	}
+
+	// rain: darker, glossier
+	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
+	albedo *= mix(1.0, wet_albedo, wet);
+	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
+	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
+	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
+	float near = 1.0 - smoothstep(wet_film_near, wet_film_far, dist);
+	if (film * near > 0.0) {
+		// from the UV, not from P: VERTEX arrives skinned, so patches taken from it would slide over a moving figure
+		vec2 at = UV * FILM_M_PER_UV[clamp(int(UV2.x * 16.0), 0, 12)] * FILM_PATCHES_PER_M;
+		film *= 1.0 - near * wet_film_break * (1.0 - smoothstep(0.25, 0.75, nz_fbm2(at + 7.1)));
+	}
+	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
+
+	// exact wounds, in rest space. The frame that carries rest-space directions into view space comes from the screen
+	// derivatives of both positions, so it follows the skinning.
+	vec3 dv1 = dFdx(VERTEX);
+	vec3 dv2 = dFdy(VERTEX);
+	vec3 dr1 = dFdx(v_rest);
+	vec3 dr2 = dFdy(v_rest);
+	EwOut ew = EwOut(albedo, rough, spec, 0.0, 0.0, vec3(0.0));
+	if (wound_count > 0 && v_cap < 0.5 && blood_mask_scale > 0.001) {
+		float g11 = dot(dv1, dv1);
+		float g12 = dot(dv1, dv2);
+		float g22 = dot(dv2, dv2);
+		float det = g11 * g22 - g12 * g12;
+		vec4 view_t = vec4(0.0, 0.0, 0.0, 1.0);
+		if (det > 1e-20) {
+			float b1v = dot(VIEW, dv1);
+			float b2v = dot(VIEW, dv2);
+			vec3 t_rest = dr1 * ((g22 * b1v - g12 * b2v) / det) + dr2 * ((g11 * b2v - g12 * b1v) / det);
+			view_t = vec4(t_rest, abs(dot(VIEW, NORMAL)));   // the smooth normal: the facet's would step at its edges
+		}
+		float aa = max(length(dr1), length(dr2)) * 0.75;
+		ew_apply(v_rest, aa, view_t, ew);
+		albedo = ew.albedo;
+		rough = ew.rough;
+		spec = ew.spec;
+		film *= 1.0 - ew.cover;
+		metal *= 1.0 - ew.cover;
+		ao_v = mix(ao_v, 1.0, ew.cover);
+	}
+
+	// crevice ink: AO map, up close only (woodcut)
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - ew.cover);
+	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
+
+	if (ew.cover > 0.0 && dot(ew.grad, ew.grad) > 1e-6) {
+		// surface gradient (Mikkelsen) of the wound's height profile
+		vec3 r1 = cross(dv2, NORMAL);
+		vec3 r2 = cross(NORMAL, dv1);
+		float det_n = dot(dv1, r1);
+		vec3 sg = sign(det_n) * (dot(ew.grad, dr1) * r1 + dot(ew.grad, dr2) * r2);
+		NORMAL = normalize(abs(det_n) * NORMAL - sg);
+	}
+	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	NORMAL_MAP_DEPTH = normal_scale * (1.0 - ew.open);
+	ALBEDO = albedo;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+	v_specular = spec;
+	v_film = film;
+	v_film_lamp = mix(1.0, wet_film_lamp, near);
+	AO = mix(1.0, ao_v, ao_strength);
+	AO_LIGHT_AFFECT = 0.6;
+
+	v_hatch = vec4(0.0);
+	if (hatch_strength > 0.001 && fade > 0.01) {
+		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade * (1.0 - ew.cover);
+	}
+}
+
+void light() {
+	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR (1.0 for sun, moon and lamps at their default
+	// light_specular). Passed alone it gave every surface f0 0.08 under every light, whatever its material said.
+	// the rain film shines under direct lights only (in SPECULAR it would mirror the day sky and turn figures grey)
+	float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);
+	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
+	vec3 light_color = LIGHT_COLOR;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
+	}
+	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
+			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
+	float ndl = dot(NORMAL, LIGHT);
+	float wrap = max((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0) - max(ndl, 0.0);
+	DIFFUSE_LIGHT += light_color * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
+}

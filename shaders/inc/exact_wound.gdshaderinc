@@ -1,0 +1,226 @@
+// Exact wounds (trial): gashes drawn as cut flesh on a skinned body, evaluated in the REST space of the mesh, so they stay on
+// the skin however it moves. A wound is a polyline of up to 8 points. ExactWounds (src/combat/exact/exact_wounds.gd) writes
+// these uniforms on a per-body material. Needs noise.gdshaderinc and blood.gdshaderinc (soaked-cloth colours).
+//
+// Opening: a lens tapering at both ends, its walls sloping into dark flesh (depth faked by parallax and normal), a thin pale
+// line of fat under the lip, bone at the bottom of the deepest cuts; torn, slightly raised lips; a soaked margin; narrow
+// runs from the lower lip along gravity.
+
+const int EW_MAX = 6;
+const int EW_PTS = 8;
+const int EW_RUNS = 3;
+
+uniform int wound_count = 0;
+uniform vec4 ew_sphere[6];  // xyz centre, w radius: everything a wound paints lies inside
+uniform vec4 ew_info[6];    // x point count, y half width (m), z depth 0..1, w dryness 0..1
+uniform vec4 ew_extra[6];   // x age (s), y total length (m), z seed, w unused
+uniform vec4 ew_down[6];    // xyz gravity in the plane of the skin (unit, rest space), w its share 0..1
+uniform vec4 ew_pts[48];    // xyz point, w arc length from the first point (m)
+uniform vec4 ew_nrm[48];    // xyz outward skin normal
+uniform vec4 ew_run[18];    // xyz start of a run, w its length now (m); 0 = none
+uniform bool ew_reduced = false;   // accessibility "reduced gore": a thin dark line, nothing else
+
+uniform vec3 ew_floor_color : source_color = vec3(0.085, 0.001, 0.010);
+uniform vec3 ew_flesh_color : source_color = vec3(0.27, 0.012, 0.035);
+uniform vec3 ew_fat_color : source_color = vec3(0.50, 0.40, 0.39);
+uniform vec3 ew_bone_color : source_color = vec3(0.66, 0.62, 0.55);
+uniform float ew_run_width_m = 0.0042;
+
+struct EwOut {
+	vec3 albedo;
+	float rough;
+	float spec;
+	float cover;    // 0..1: how much of the surface is now wound or blood (masks rain film, hatching)
+	float open;     // 0..1: inside an opening (masks the cloth's normal map)
+	vec3 grad;      // rest-space gradient of the height profile (m per m), tangent to the skin
+};
+
+// Paint the wounds over `o`. p: rest position of this fragment; aa: metres per pixel; view_t: the view ray in rest space,
+// pointing to the eye, split into its part along the skin (xyz) and along the normal (w).
+void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
+	for (int k = 0; k < min(wound_count, EW_MAX); k++) {
+		vec3 sd = p - ew_sphere[k].xyz;
+		if (dot(sd, sd) > ew_sphere[k].w * ew_sphere[k].w) {
+			continue;
+		}
+		int n = int(ew_info[k].x);
+		float hw = ew_info[k].y;
+		float depth = ew_info[k].z;
+		float dry = ew_info[k].w;
+		float age = ew_extra[k].x;
+		float total = max(ew_extra[k].y, 0.001);
+		float seed = ew_extra[k].z;
+		// nearest point of the polyline
+		float best = 1e9;
+		vec3 c = vec3(0.0);
+		vec3 nm = vec3(0.0, 0.0, 1.0);
+		vec3 tg = vec3(1.0, 0.0, 0.0);
+		float s = 0.0;
+		for (int i = 0; i < min(n, EW_PTS) - 1; i++) {
+			int a = k * EW_PTS + i;
+			vec3 pa = ew_pts[a].xyz;
+			vec3 ab = ew_pts[a + 1].xyz - pa;
+			float t = clamp(dot(p - pa, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0);
+			vec3 q = pa + ab * t;
+			float d2 = dot(p - q, p - q);
+			if (d2 < best) {
+				best = d2;
+				c = q;
+				nm = mix(ew_nrm[a].xyz, ew_nrm[a + 1].xyz, t);
+				tg = ab;
+				s = mix(ew_pts[a].w, ew_pts[a + 1].w, t);
+			}
+		}
+		nm = normalize(nm);
+		tg = normalize(tg - nm * dot(tg, nm) + vec3(1e-5, 0.0, 0.0));
+		vec3 across = normalize(cross(nm, tg));
+		vec3 d = p - c;
+		float off = dot(d, nm);
+		vec3 lat = d - nm * off;
+		float r = length(lat);
+		float side = dot(lat, across) < 0.0 ? -1.0 : 1.0;
+		vec3 lat_dir = lat / max(r, 1e-5);
+		float t01 = s / total;
+		float taper = pow(max(sin(PI * clamp(t01, 0.0, 1.0)), 0.0), 0.6);
+		// each side of the gash has its own slow raggedness; fine tears only nick the edge (they must not ripple the inside)
+		float rag = nz_value(vec2(s * 70.0 + seed, side * 7.3 + seed)) - 0.5;
+		float rag2 = nz_value(vec2(s * 330.0 + seed, side * 3.1)) - 0.5;
+		float w = hw * taper * max(1.0 + rag * 0.7, 0.2);
+		// a wound belongs to one sheet of skin: not the far side of a limb
+		float same = 1.0 - smoothstep(0.025, 0.04, abs(off));
+
+		vec3 soak_wet = blood_soak_color * 0.8;
+		vec3 soak_dry = blood_soak_dry_color * 0.8;
+		float dd = clamp(dry, 0.0, 1.0);
+
+		if (ew_reduced) {
+			float line = (1.0 - smoothstep(0.0012, 0.0012 + aa, r)) * step(0.001, taper) * same;
+			o.albedo = mix(o.albedo, vec3(0.012, 0.004, 0.004), line * 0.9);
+			o.rough = mix(o.rough, 0.8, line);
+			o.cover = max(o.cover, line);
+			continue;
+		}
+
+		// soaked margin: thin, irregular, spreading a little in the first seconds
+		float grow = 0.55 + 0.45 * clamp(age / 8.0, 0.0, 1.0);
+		float blot = nz_fbm2(vec2(s * 75.0 + seed, side * r * 90.0 + seed * 3.0));
+		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot);
+		float soak = (1.0 - smoothstep(soak_w * 0.35, soak_w + aa, r - w)) * same * smoothstep(-0.05, 0.02, taper - 0.05 * blot);
+		if (soak > 0.001) {
+			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot);
+			col = min(col, o.albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
+			o.albedo = mix(o.albedo, col, soak * 0.93);
+			o.rough = mix(o.rough, mix(0.55, 0.9, dd), soak);
+			o.spec = mix(o.spec, mix(blood_soak_specular_wet, blood_soak_specular_dry, dd), soak);
+			o.cover = max(o.cover, soak);
+		}
+
+		// runs: narrow rivulets from the lower lip along gravity, uneven, with a bead at the tip
+		float g_k = ew_down[k].w;
+		if (g_k > 0.05) {
+			vec3 g = ew_down[k].xyz;
+			for (int j = 0; j < EW_RUNS; j++) {
+				vec4 rn = ew_run[k * EW_RUNS + j];
+				if (rn.w <= 0.002) {
+					continue;
+				}
+				vec3 q = p - rn.xyz;
+				float al = dot(q, g);
+				if (al < -0.004 || al > rn.w + 0.008) {
+					continue;
+				}
+				float fj = float(j) * 13.7 + seed;
+				float wob = (nz_value(vec2(al * 42.0 + fj, fj)) - 0.5) * 0.016 * smoothstep(0.0, 0.035, al)
+						+ (nz_value(vec2(al * 150.0, fj + 4.0)) - 0.5) * 0.0035;
+				float lt = dot(q, normalize(cross(nm, g))) - wob;
+				float nof = abs(dot(q, nm));
+				float fr = clamp(al / max(rn.w, 0.001), 0.0, 1.0);
+				float wd = ew_run_width_m * (j == 0 ? 1.0 : 0.65) * mix(1.0, 0.4, fr)
+						* (0.45 + 1.1 * nz_value(vec2(al * 95.0 + fj, 2.0)));
+				wd += 0.0022 * smoothstep(rn.w - 0.016, rn.w - 0.004, al);
+				wd *= smoothstep(rn.w + 0.007, rn.w - 0.003, al);
+				float cv = (1.0 - smoothstep(wd - aa, wd + aa, abs(lt))) * smoothstep(-0.004, 0.002, al)
+						* (1.0 - smoothstep(0.03 + al * 0.3, 0.05 + al * 0.3, nof));
+				if (cv > 0.001) {
+					float core = 1.0 - clamp(abs(lt) / max(wd, 0.0001), 0.0, 1.0);
+					vec3 col = mix(mix(soak_wet * 1.7, soak_wet * 0.55, core), mix(soak_dry, soak_dry * 0.7, core), dd);
+					cv *= 0.75 + 0.25 * nz_value(vec2(al * 30.0, fj + 9.0));
+					o.albedo = mix(o.albedo, col, cv * 0.96);
+					o.rough = mix(o.rough, mix(0.34, 0.85, dd), cv);
+					o.spec = mix(o.spec, mix(0.14, 0.04, dd), cv);
+					o.cover = max(o.cover, cv);
+					// a raised bead
+					o.grad += normalize(cross(nm, g)) * (-sign(lt) * clamp(abs(lt) / max(wd, 0.0001), 0.0, 1.0) * 0.55 * cv * (1.0 - dd));
+				}
+			}
+		}
+		if (same <= 0.001 || taper <= 0.0) {
+			continue;
+		}
+
+		// torn, raised lips
+		float nick = max(rag2 - 0.12, 0.0) * 0.55 * hw * taper;
+		float lip_w = (0.0032 + 0.22 * hw) * (0.6 + 0.8 * taper);
+		float q_lip = (r - w - nick) / lip_w;
+		if (q_lip > -0.05 && q_lip < 1.0) {
+			float m = (1.0 - smoothstep(0.75, 1.0, q_lip)) * same * smoothstep(0.02, 0.25, taper);
+			float h = (0.0016 + 0.12 * hw) * (0.6 + rag + 0.4);
+			o.grad += lat_dir * (cos(PI * clamp(q_lip, 0.0, 1.0)) * h * PI / lip_w * m * 0.4);
+			// frayed threads and skin tags across the cut
+			float fray = nz_value(vec2(s * 850.0 + seed, side * 5.0 + q_lip * 3.0));
+			float tag = smoothstep(0.66, 0.86, fray) * (1.0 - smoothstep(0.3, 0.9, q_lip + (0.5 - fray) * 0.6));
+			o.albedo = mix(o.albedo, o.albedo * 1.6 + vec3(0.010, 0.008, 0.008), tag * m * 0.7);
+			o.spec = mix(o.spec, 0.01, m);
+			float red_edge = 1.0 - smoothstep(0.1, 0.75, q_lip + rag * 0.7);
+			o.albedo = mix(o.albedo, mix(vec3(0.050, 0.0025, 0.005), vec3(0.028, 0.009, 0.009), dd), red_edge * m * (1.0 - tag * 0.8));
+			o.cover = max(o.cover, m);
+		}
+
+		// the opening
+		float inside = (1.0 - smoothstep(w + nick - aa * 0.7, w + nick + aa * 0.7, r)) * same * smoothstep(0.0, 0.08, taper);
+		if (inside <= 0.001) {
+			continue;
+		}
+		float deep = hw * (0.35 + 1.3 * depth) * taper;
+		// parallax: the point seen lies under the skin, on the far side of the eye
+		vec3 vt = view_t.xyz - nm * dot(view_t.xyz, nm);
+		vec3 lat2 = lat - vt / max(view_t.w, 0.35) * deep * clamp(1.0 - (r / max(w, 1e-5)) * (r / max(w, 1e-5)) * 0.6, 0.0, 1.0);
+		float across2 = dot(lat2, across);
+		float x2 = length(lat2 - tg * dot(lat2, tg)) / max(w, 1e-5);
+		float xc = clamp(x2, 0.0, 1.0);
+		// muscle fibres run across the cut; clots lie in the bottom
+		float fibre = nz_value(vec2(s * 230.0 + seed + across2 * 60.0, across2 * 110.0 + seed));
+		float clot = nz_value(vec2(s * 120.0 + seed, across2 * 190.0 + seed));
+		vec3 wet_floor = ew_floor_color * (0.3 + 0.9 * clot);
+		vec3 wall = ew_flesh_color * (0.6 + 0.8 * fibre) * mix(1.0, 0.7, smoothstep(0.45, 0.8, clot));
+		vec3 col = mix(wet_floor, wall, smoothstep(0.45, 0.95, xc + (clot - 0.5) * 0.3));
+		// bone at the bottom of a cut to the bone
+		float bone_k = smoothstep(0.72, 0.92, depth);
+		if (bone_k > 0.0) {
+			float off_c = (nz_value(vec2(s * 55.0 + seed, 1.0)) - 0.5) * 0.5;
+			float bw = 0.3 * smoothstep(0.3, 0.75, taper) * smoothstep(0.18, 0.45, nz_value(vec2(s * 80.0 + seed, 8.0)));
+			float b = (1.0 - smoothstep(bw * 0.6, bw + aa / max(w, 1e-4), abs(across2 / max(w, 1e-5) - off_c))) * step(0.001, bw);
+			col = mix(col, ew_bone_color * (0.55 + 0.5 * clot), b * bone_k * 0.85);
+		}
+		// pale fat just under the lip, in broken stretches: broad on the far wall, a sliver on the near one
+		float fat_n = nz_value(vec2(s * 95.0 + seed, side * 9.0));
+		float fat = smoothstep(0.70, 0.82, x2) * (1.0 - smoothstep(0.96, 1.06, x2));
+		fat *= smoothstep(0.2, 0.45, depth) * smoothstep(0.3, 0.7, taper) * smoothstep(0.28, 0.6, fat_n);
+		col = mix(col, mix(ew_fat_color, ew_flesh_color, 0.1 + 0.4 * clot), fat * 0.85);
+		// the very edge of the skin, dark with blood; occlusion deeper down
+		col *= mix(1.0, 0.4, smoothstep(0.95, 1.1, x2) * (1.0 - smoothstep(1.3, 1.7, x2)));
+		col *= mix(0.5, 1.0, smoothstep(0.0, 0.85, xc));
+		col = mix(col, mix(col * 0.55, vec3(0.03, 0.008, 0.008), 0.35), dd);
+		o.albedo = mix(o.albedo, col, inside);
+		o.rough = mix(o.rough, mix(0.5, 0.85, dd) + fat * 0.15, inside);
+		// all but no sheen (a lantern a metre off turns any sheen into an olive glaze on black): a few wet points only
+		o.spec = mix(o.spec, mix(0.004, 0.003, dd) + 0.09 * smoothstep(0.72, 0.85, clot) * (1.0 - dd) * (1.0 - fat), inside);
+		o.cover = max(o.cover, inside);
+		o.open = max(o.open, inside);
+		// walls slope in: height -deep * (1 - x^2), plus clots
+		vec3 dir2 = lat2 / max(length(lat2), 1e-5);
+		vec3 wall_grad = dir2 * (2.0 * xc * deep / max(w, 1e-4)) + across * ((clot - 0.5) * 0.4) + tg * ((fibre - 0.5) * 0.3);
+		wall_grad /= max(1.0, length(wall_grad) / 1.8);
+		o.grad = mix(o.grad, wall_grad, inside);
+	}
+}
