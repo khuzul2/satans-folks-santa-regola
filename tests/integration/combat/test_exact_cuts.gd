@@ -342,7 +342,7 @@ func test_only_the_players_blow_is_exact_and_only_once() -> void:
 	result.wants_sever = false
 	a.exact_blow = parts.blow
 	a.apply_hit(info, result)
-	assert_null(_exact(a), "another attacker's blow is not the player's blade")
+	assert_true(_exact(a) == null, "another attacker's blow is not the player's blade")
 	# a blow that the target never takes leaves nothing behind for the next one
 	a.hit_gate = func(_i: HitInfo) -> bool: return false
 	var held: Array[StringName] = [InputActions.ATTACK]
