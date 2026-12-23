@@ -137,6 +137,21 @@ static func pool(at: Vector3, radius: float = 0.6, child: bool = false) -> void:
 		fx.place_pool(at, radius)
 
 
+## One drop falls from `at`: seen on the way down, and a small spot where it lands. Nothing under reduced gore.
+static func drip(at: Vector3) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.fall_drop(at)
+
+
+## A pool that goes on growing for `grow_s` under something that keeps bleeding; on sloped ground it creeps downhill.
+## Nothing under reduced gore. One decal of the same ring as every other.
+static func feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.place_feed_pool(at, radius, grow_s)
+
+
 ## A stump (or any wound) that sprays for `seconds`. local_pos and local_dir are in `attach`'s frame.
 static func spray(attach: Node3D, local_pos: Vector3, local_dir: Vector3, seconds: float = 3.0, child: bool = false) -> void:
 	if child:
@@ -582,6 +597,67 @@ func rain_level() -> float:
 	return smoothstep(tuning.rain_gate_low, tuning.rain_gate_high, wet)
 
 
+# ------------------------------------------------------------------------------------------------ drips and fed pools
+const DRIPPERS: int = 6                    # falling drops in the air at once
+const DROP_SIZE_M: float = 0.05
+const SLOPE_STRETCH: float = 2.4           # a fed pool on a slope is this much longer per unit of sine
+const SLOPE_MIN: float = 0.03              # flatter ground than this: a round pool
+
+var drops_fallen: int = 0                  # tests
+var _drippers: Array[GPUParticles3D] = []
+var _dripper_next: int = 0
+
+
+func fall_drop(at: Vector3) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 4.0, tuning.world_mask))
+	if res.is_empty():
+		return
+	var hit_pos: Vector3 = res["position"]
+	var hit_n: Vector3 = res["normal"]
+	if _drippers.size() < DRIPPERS:
+		var mesh: QuadMesh = QuadMesh.new()
+		mesh.size = Vector2.ONE
+		mesh.material = _drop_mat
+		var made: GPUParticles3D = _particles("Dripper", 1, tuning.drip_life_s, _drip_process(), mesh)
+		made.explosiveness = 1.0
+		add_child(made)
+		_drippers.append(made)
+	var node: GPUParticles3D = _drippers[_dripper_next % _drippers.size()]
+	_dripper_next += 1
+	node.global_position = at
+	node.restart()
+	drops_fallen += 1
+	var fall_s: float = sqrt(2.0 * maxf(at.y - hit_pos.y, 0.0) / absf(GRAVITY.y))
+	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _rng.randf_range(0.7, 1.3),
+			"vel": Vector3.ZERO})
+
+
+func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.3, at + Vector3.DOWN * 3.0,
+			tuning.world_mask))
+	if res.is_empty():
+		return
+	var hit_pos: Vector3 = res["position"]
+	var hit_n: Vector3 = res["normal"]
+	var nrm: Vector3 = hit_n.normalized()
+	var full: float = pool_full_size(radius)
+	var i: int = place_decal(hit_pos, nrm, full * 0.12, 0.0, Vector3.ZERO, 0.27 + _rng.randf() * 0.2)
+	var now: Transform3D = _mm.get_instance_transform(i)
+	var bx: Vector3 = now.basis.x.normalized()
+	var downhill: Vector3 = Vector3.DOWN - nrm * Vector3.DOWN.dot(nrm)
+	var slope: float = downhill.length()
+	var stretch: float = 1.0
+	if slope > SLOPE_MIN:
+		bx = downhill / slope
+		stretch = 1.0 + slope * SLOPE_STRETCH
+	var by: Vector3 = nrm.cross(bx).normalized()
+	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
+	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift,
+			"grow_s": grow_s, "stretch": stretch})
+
+
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
 	_advance_flight(delta)
@@ -614,7 +690,8 @@ func _advance_pools(delta: float) -> void:
 		var t0: float = g["t"]
 		var t: float = t0 + delta
 		g["t"] = t
-		var k: float = clampf(t / maxf(tuning.pool_grow_s, 0.1), 0.0, 1.0)
+		var grow_s: float = g.get("grow_s", tuning.pool_grow_s)
+		var k: float = clampf(t / maxf(grow_s, 0.1), 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - k, 2.0)      # fast at first, then slowing: blood spreading
 		var full: float = g["size"]
 		var size: float = full * lerpf(0.12, 1.0, eased)
@@ -624,8 +701,13 @@ func _advance_pools(delta: float) -> void:
 		var by: Vector3 = g["y"]
 		var at: Vector3 = g["at"]
 		var lift: float = g.get("lift", tuning.decal_lift_m)
-		_mm.set_instance_transform(i, Transform3D(Basis(bx * size, by * size, nrm), at + nrm * lift))
-		_extent[i] = Vector2(size, size)
+		# a fed pool on a slope lengthens: its upper edge stays, the rest creeps down
+		var stretch: float = g.get("stretch", 1.0)
+		var long: float = size * lerpf(1.0, stretch, eased)
+		_mm.set_instance_transform(i, Transform3D(Basis(bx * long, by * size, nrm), at + bx * (long - size) * 0.5 + nrm * lift))
+		_extent[i] = Vector2(long, size)
+		if stretch > 1.0:
+			_pos[i] = at + bx * (long - size) * 0.5      # its middle went down with it
 		if k < 1.0:
 			keep.append(g)
 	_growing = keep

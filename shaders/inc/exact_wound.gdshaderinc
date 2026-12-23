@@ -13,6 +13,7 @@ const int EW_RUNS = 3;
 const int EW_GASH = 0;
 const int EW_STAB = 1;
 const int EW_CRUSH = 2;
+const int EW_SEEP = 3;    // the rim of a stump: soak and runs, no opening of its own
 
 uniform int wound_count = 0;
 uniform vec4 ew_sphere[6];  // xyz centre, w radius: everything a wound paints lies inside
@@ -177,6 +178,9 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 					o.grad += normalize(cross(nm, g)) * (-sign(lt) * clamp(abs(lt) / max(wd, 0.0001), 0.0, 1.0) * 0.55 * cv * (1.0 - dd));
 				}
 			}
+		}
+		if (kind == EW_SEEP) {
+			continue;
 		}
 		if (same <= 0.001 || taper <= 0.0) {
 			continue;

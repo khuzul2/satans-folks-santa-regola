@@ -87,6 +87,17 @@ static var _tuning: ExactCuts = null
 @export var pile_angular_damp: float = 8.0
 @export var part_away: float = 8.0             # impulse on the upper half away from the eyes, with the push turned off them
 
+# blood that goes on moving (none of it under reduced gore)
+@export var trickle_from_depth: float = 0.6    # a wound this deep, or a stump, goes on running ...
+@export var trickle_m: float = 0.22            # ... this much farther (at depth 1) ...
+@export var trickle_tau_s: float = 12.0        # ... 63% of it in this time (done after three of them)
+@export var seep_half_width_m: float = 0.016   # the soaked ring round a stump
+@export var drip_every_s: Vector2 = Vector2(0.45, 1.6)   # between drops off a standing enemy: stump, shallowest wound that drips
+@export var drip_for_s: float = 30.0           # a wound older than this drips no more
+@export var feed_after_s: float = 2.0          # the pool under the fallen starts this long after death (it has landed)
+@export var feed_radius_m: Vector2 = Vector2(0.28, 0.6)  # one wound .. three deep ones
+@export var feed_grow_s: float = 20.0
+
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
 @export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
 

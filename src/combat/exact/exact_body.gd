@@ -49,6 +49,10 @@ var last_posed: PackedVector3Array = PackedVector3Array()   # the gash in the po
 var last_piece: Node3D = null
 var piece_wounds: ExactWounds = null     # of last_piece
 var booked_cut: bool = false             # the last blow booked an exact cut (else the joint rules still apply to it)
+var drips: int = 0                       # drops that fell off this body (read by tests)
+var pools_fed: bool = false
+var _drip_left: float = 0.5
+var _dead_s: float = 0.0
 
 var _actor: Node3D
 var _cutter: Dismemberment
@@ -347,6 +351,7 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 func _physics_process(delta: float) -> void:
 	if wounds != null:
 		wounds.tick(delta)
+	_bleed_on(delta)
 	for i: int in range(_late.size() - 1, -1, -1):
 		if WorkerThreadPool.is_task_completed(_late[i].task):
 			WorkerThreadPool.wait_for_task_completion(_late[i].task)
@@ -442,6 +447,7 @@ func _apply(job: Job) -> void:
 		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
 				job.direction, job.damage)
 	last_piece = piece
+	_seep(job)
 	_fork_wounds(piece, cut_material)
 	_hand_over_torch(job, piece)
 	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
@@ -470,6 +476,78 @@ static func aim_push(push: Vector3, from: Vector3, eye: Vector3, away: float) ->
 		return push
 	toward = toward.normalized()
 	return push - toward * (maxf(push.dot(toward), 0.0) + away)
+
+
+## The stump runs: a wound with no opening round the rim of the cut, on the body and (forked with the rest) on the piece.
+## None under reduced gore.
+func _seep(job: Job) -> void:
+	var rim: PackedVector3Array = job.result.cap_rim
+	var bind: int = job.result.cap_bind
+	if DismemberGuard.reduced_gore or rim.size() < 3 or bind < 0:
+		return
+	var middle: Vector3 = Vector3.ZERO
+	for p: Vector3 in rim:
+		middle += p / float(rim.size())
+	var w: ExactWound = ExactWound.new()
+	w.kind = ExactWound.Kind.SEEP
+	w.depth = 1.0
+	w.half_width_m = ExactCuts.tuning().seep_half_width_m
+	w.bone = _skeleton.find_bone(_cutter.segment_map().bind_names[bind])
+	var take: int = mini(rim.size(), ExactWounds.MAX_POINTS)
+	for i: int in range(take):
+		var at: Vector3 = rim[floori(float(i * rim.size()) / float(take))]
+		w.points.append(at)
+		w.normals.append((at - middle).normalized() if at.distance_to(middle) > 0.001 else Vector3.BACK)
+	wounds.add(w)
+
+
+## Blood that goes on after the blow: drops off the lowest run of a standing enemy, and a pool that keeps growing under
+## what has fallen (the body, and the upper half of a parted one). Nothing under reduced gore.
+func _bleed_on(delta: float) -> void:
+	if DismemberGuard.reduced_gore or wounds == null or wounds.count() == 0:
+		return
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var actor: CombatActor = _actor as CombatActor
+	if actor == null:
+		return
+	if not actor.is_dead():
+		_drip_left -= delta
+		if _drip_left > 0.0:
+			return
+		var deepest: float = 0.0
+		for w: ExactWound in wounds.wounds():
+			if w.age_s <= tuning.drip_for_s:
+				deepest = maxf(deepest, w.depth)
+		if deepest <= tuning.trickle_from_depth:
+			_drip_left = tuning.drip_every_s.y
+			return
+		_drip_left = lerpf(tuning.drip_every_s.y, tuning.drip_every_s.x, inverse_lerp(tuning.trickle_from_depth, 1.0, deepest))
+		var from: Vector3 = wounds.lowest_blood(tuning.trickle_from_depth, tuning.drip_for_s)
+		if from != Vector3.INF:
+			drips += 1
+			BloodFx.drip(from)
+		return
+	if pools_fed:
+		return
+	_dead_s += delta
+	if _dead_s < tuning.feed_after_s:
+		return
+	pools_fed = true
+	_feed(wounds)
+	if last_piece != null and is_instance_valid(last_piece) and last_piece.has_meta(&"ragdoll") and piece_wounds != null:
+		_feed(piece_wounds)
+
+
+func _feed(from: ExactWounds) -> void:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var at: Vector3 = from.lowest_blood(0.0, INF, true)
+	if at == Vector3.INF:
+		return
+	var depth: float = 0.0
+	for w: ExactWound in from.wounds():
+		depth += w.depth
+	BloodFx.feed_pool(at, lerpf(tuning.feed_radius_m.x, tuning.feed_radius_m.y, clampf((depth - 0.5) / 2.5, 0.0, 1.0)),
+			tuning.feed_grow_s)
 
 
 ## The piece wears the body's wounds on a material of its own, so that its blood runs follow its own fall.

@@ -87,6 +87,7 @@ class Result extends RefCounted:
 	var cap_centre: Vector3 = Vector3.ZERO    # posed, of the largest outline
 	var cap_radius: float = 0.0
 	var cap_bind: int = -1                    # main bind of that outline
+	var cap_rim: PackedVector3Array = PackedVector3Array()      # ... and its rest positions, round the skin
 	var usec: Dictionary = {}
 	var stray: int = -1                  # a segment that would leave or stay wrongly (the cut is refused), -1 = none
 	var keep_source: Source = null       # what `read` of the built kept half gives, made here so no mesh is read back
@@ -1231,6 +1232,7 @@ static func _cap(work: Work, loop: PackedInt32Array, caps: Array[Half], result: 
 			if avg_w[j] > avg_w[top]:
 				top = j
 		result.cap_bind = avg_b[top]
+		result.cap_rim = rim_r
 		return score
 	return INF
 

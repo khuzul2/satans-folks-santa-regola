@@ -197,6 +197,8 @@ static func size_of(w: ExactWound) -> float:
 			return PI * w.half_width_m * w.half_width_m * float(w.points.size())
 		ExactWound.Kind.CRUSH:
 			return PI * w.half_width_m * w.half_width_m * 0.6
+		ExactWound.Kind.SEEP:
+			return 1.0                                        # a stump is never the one that makes room
 	var length: float = 0.0
 	for i: int in range(1, w.points.size()):
 		length += w.points[i].distance_to(w.points[i - 1])
@@ -268,11 +270,67 @@ func _changing() -> bool:
 		return true
 	for k: int in range(_wounds.size()):
 		var w: ExactWound = _wounds[k]
-		if w.age_s < RUNS_FULL_S or absf(_dryness(w, tuning) - _pushed_dry[k]) > 0.005:
+		if w.age_s < _runs_full_s(w) or absf(_dryness(w, tuning) - _pushed_dry[k]) > 0.005:
 			return true
 		if rest_gravity(w.bone).dot(_pushed_down[k]) < REST_COS:
 			return true
 	return false
+
+
+## Past this age nothing of the wound's runs changes.
+static func _runs_full_s(w: ExactWound) -> float:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	return maxf(RUNS_FULL_S, tuning.trickle_tau_s * 3.0) if w.depth > tuning.trickle_from_depth else RUNS_FULL_S
+
+
+## How much longer a deep wound's runs grow after the first seconds.
+static func _trickle(w: ExactWound) -> float:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var deep: float = clampf((w.depth - tuning.trickle_from_depth) / maxf(1.0 - tuning.trickle_from_depth, 0.001), 0.0, 1.0)
+	return tuning.trickle_m * deep * (1.0 - exp(-w.age_s / tuning.trickle_tau_s))
+
+
+## Where the blood is lowest on the body now (world): the lowest tip of the runs of the wounds at least `min_depth` deep and
+## younger than `max_age_s`. Vector3.INF when nothing runs.
+func lowest_blood(min_depth: float, max_age_s: float = INF, or_wound: bool = false) -> Vector3:
+	var best: Vector3 = Vector3.INF
+	if DismemberGuard.reduced_gore or _u_run.is_empty():
+		return best
+	for k: int in range(_wounds.size()):
+		var w: ExactWound = _wounds[k]
+		if w.depth < min_depth or w.age_s > max_age_s:
+			continue
+		var down: Vector3 = Vector3(_u_down[k].x, _u_down[k].y, _u_down[k].z)
+		for j: int in range(RUNS):
+			var run: Vector4 = _u_run[k * RUNS + j]
+			if run.w <= 0.01:
+				continue
+			var tip: Vector3 = to_world(w.bone, Vector3(run.x, run.y, run.z) + down * run.w)
+			if best == Vector3.INF or tip.y < best.y:
+				best = tip
+	if best == Vector3.INF and or_wound:          # nothing runs (the wounds look at the sky): from the lowest wound itself
+		for w: ExactWound in _wounds:
+			for p: Vector3 in w.points:
+				var at: Vector3 = to_world(w.bone, p)
+				if best == Vector3.INF or at.y < best.y:
+					best = at
+	return best
+
+
+## A rest point of the mesh, where the skin that follows `bone` has it now.
+func to_world(bone: int, rest: Vector3) -> Vector3:
+	var frame: Transform3D = _body.global_transform
+	if bone < 0 or bone >= _skeleton.get_bone_count():
+		return frame * rest
+	var skin: Skin = _body.skin
+	var bind: Transform3D = _skeleton.get_bone_global_rest(bone).affine_inverse()
+	if skin != null:
+		var bone_name: StringName = _skeleton.get_bone_name(bone)
+		for i: int in range(skin.get_bind_count()):
+			if skin.get_bind_name(i) == bone_name or (skin.get_bind_name(i) == &"" and skin.get_bind_bone(i) == bone):
+				bind = skin.get_bind_pose(i)
+				break
+	return frame * (_pose(bone) * (bind * rest))
 
 
 ## The direction of world gravity in the rest space of the mesh, for skin that follows `bone`.
@@ -382,6 +440,7 @@ func _push() -> void:
 		var longest: float = 0.0
 		if not reduced and share > 0.05:
 			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / RUN_TAU_S)) * share * w.soak_scale
+			max_len += _trickle(w) * share * w.soak_scale
 			if w.kind == ExactWound.Kind.CRUSH:
 				max_len *= CRUSH_RUN
 			if shown.starts.is_empty() or down.dot(shown.starts_down) < REST_COS:
@@ -433,8 +492,12 @@ func _push_geometry() -> void:
 func _run_starts(w: ExactWound, down: Vector3, total: float) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
 	if w.kind != ExactWound.Kind.GASH:
-		for i: int in range(mini(w.points.size(), RUNS)):
-			out.append(w.points[i] + down * w.half_width_m * 0.7)
+		var from: Array[Vector3] = []
+		from.assign(Array(w.points))
+		if w.kind == ExactWound.Kind.SEEP:           # a stump runs from the lowest of its rim
+			from.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.dot(down) > b.dot(down))
+		for i: int in range(mini(from.size(), RUNS)):
+			out.append(from[i] + down * w.half_width_m * 0.7)
 		return out
 	var samples: int = 24
 	var lows: Array[Vector2] = []          # (height along gravity, arc length)

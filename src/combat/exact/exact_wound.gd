@@ -3,8 +3,9 @@ extends RefCounted
 ## One wound of the exact cuts, stored in the REST space of its body's mesh (mesh space before skinning), so that it stays
 ## on the skin however the body moves. Written by ExactBody, drawn by ExactWounds.
 ## GASH: `points` run along one line. STAB: each point is a puncture of its own (one per tine). CRUSH: one point, the middle.
+## SEEP: no opening; blood soaks and runs from the points (round the rim of a stump).
 
-enum Kind { GASH, STAB, CRUSH }
+enum Kind { GASH, STAB, CRUSH, SEEP }
 
 var kind: Kind = Kind.GASH
 var points: PackedVector3Array = PackedVector3Array()    # 1..8 points on the skin, metres
