@@ -153,10 +153,10 @@ uniform float mire_night_grey : hint_range(0.0, 1.0) = 0.7;      // and as grey,
 uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square's last stones are wet and fouled too, by day
 uniform float mire_rain_sheen = 1.5;                              // extra sheen on the clods in rain
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
-uniform float yard_night_gain = -0.45;                               // the inn's stones on a dry night, against the grass they replaced ...
-uniform float yard_night_rain_gain = 0.8;                           // ... more in rain ...
+uniform float yard_night_gain = -0.65;                               // the inn's stones on a dry night, against the grass they replaced ...
+uniform float yard_night_rain_gain = 1.0;                           // ... more in rain ...
 uniform float yard_day_darken = 0.25;                               // ... and darker by day
-uniform float yard_mud_night_gain = 1.6;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
+uniform float yard_mud_night_gain = 1.3;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
@@ -169,6 +169,9 @@ uniform float mire_skyline = 0.13;                                // how high (s
 uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 0.78;  // rainy nights stay as bright as before the mud
 uniform float road_rain_sheen : hint_range(0.0, 1.0) = 0.25;       // ... and in rain, on a wet night
 uniform float road_night_sheen : hint_range(0.0, 1.0) = 0.33;       // share of the moon sheen on dry ruts
+uniform float lane_night_sheen : hint_range(0.0, 1.0) = 0.54;       // the village's lanes keep more of it, dry ...
+uniform float lane_rain_sheen : hint_range(0.0, 1.0) = 0.6;         // ... and in rain
+uniform vec2 lane_sheen_radius = vec2(130.0, 200.0);                // from the square: the lanes' share ends here
 group_uniforms;
 
 varying vec3 v_world_pos;
@@ -795,7 +798,9 @@ void fragment() {
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
 	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
-	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * mix(road_night_sheen, road_rain_sheen, g_wetness) * night_k * sheen_energy * (0.35 + 0.65 * graze);
+	float outer_k = smoothstep(lane_sheen_radius.x, lane_sheen_radius.y, length(v_world_pos.xz));
+	float sheen_share = mix(mix(lane_night_sheen, road_night_sheen, outer_k), mix(lane_rain_sheen, road_rain_sheen, outer_k), g_wetness);
+	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * sheen_share * night_k * sheen_energy * (0.35 + 0.65 * graze);
 	// water by day: it mirrors the overcast sky by view angle (dark underfoot, sky at a shallow view); night keeps the dark water.
 	// Away from full day the mirrored sky is dim: a constant pale glow on flat patches read as snow (VIS-3)
 	float noon_k = smoothstep(6.0, 9.0, g_time_of_day) * (1.0 - smoothstep(15.0, 18.0, g_time_of_day));
