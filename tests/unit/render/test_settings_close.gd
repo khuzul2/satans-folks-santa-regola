@@ -107,6 +107,40 @@ func test_a_save_elsewhere_does_not_count_as_saved() -> void:
 	s.free()
 
 
+func test_every_value_in_the_file_is_saved_on_close_when_changed() -> void:
+	var s: Node = _fresh()
+	s.call("film_customise", load(MoodTuning.PATH) as MoodTuning)
+	var ok: bool = s.call("save_settings", TMP)
+	assert_true(ok)
+	var cfg: ConfigFile = ConfigFile.new()
+	assert_eq(cfg.load(TMP), OK, "the file reads")
+	var count: int = 0
+	for section: String in cfg.get_sections():
+		for key: String in cfg.get_section_keys(section):
+			count += 1
+			var was: Variant = s.get(key)
+			if was is bool:
+				s.set(key, was == false)
+			elif was is int:
+				s.set(key, JsonUtil.to_int(was) - 1)
+			else:
+				s.set(key, _number(was) + 0.25)
+			_remove(TMP)
+			_close(s)
+			assert_true(FileAccess.file_exists(TMP), "%s/%s" % [section, key])
+			s.set(key, was)
+			s.call("save_settings", TMP)
+	assert_eq(count, 12, "the keys of settings.cfg, as before")
+	s.free()
+
+
+func test_a_throwaway_scene_under_captures_is_a_tool_run() -> void:
+	var script: GDScript = load("res://src/autoload/settings.gd") as GDScript
+	var got: bool = script.call("started_by_tools", PackedStringArray(["--path", ".", "res://captures/_rv/close.tscn"]),
+			PackedStringArray())
+	assert_true(got)
+
+
 ## Guarded: without the guard in place the close request would write the player's file, so it is not sent then.
 func test_closing_in_a_test_run_leaves_the_players_file_alone() -> void:
 	var guarded: bool = Settings.get("tool_run") == true

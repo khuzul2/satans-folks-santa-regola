@@ -3,12 +3,22 @@ extends Node
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
 const PATH: String = "user://settings.cfg"
-const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/"]   # what tools/gd.py starts for tests, captures and checks
+const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
 const FILM_CUSTOM: int = FILM_STRONG + 1
 const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
 const FILM_SIZE_MIN: float = 1.0           # grain size in px at 1080 lines
 const FILM_SIZE_MAX: float = 3.0
+## What settings.cfg holds, section by section: each key is the variable of the same name. Saving writes this list and
+## closing the window compares it.
+const SAVED: Dictionary = {
+	"input": ["mouse_sensitivity", "invert_y"],
+	"video": ["fov", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
+	"audio": ["master_volume"],
+	"access": ["subtitles", "head_bob"],
+}
+## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
+const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
 
 var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
@@ -139,15 +149,13 @@ func head_bob_scale() -> float:
 func save_settings(path: String = PATH) -> bool:
 	if tool_run and path == PATH:
 		return false
+	if film_grain != FILM_CUSTOM:        # every film value is written; with a preset they are that preset's
+		film_base = clampi(film_grain, 0, FILM_STRONG)
+		_film_sliders_from(load(MoodTuning.PATH) as MoodTuning, film_base)
 	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value("input", "mouse_sensitivity", mouse_sensitivity)
-	cfg.set_value("input", "invert_y", invert_y)
-	cfg.set_value("video", "fov", fov)
-	cfg.set_value("video", "film_grain", film_grain)
-	_save_film(cfg)
-	cfg.set_value("audio", "master_volume", master_volume)
-	cfg.set_value("access", "subtitles", subtitles)
-	cfg.set_value("access", "head_bob", head_bob)
+	for section: String in SAVED:
+		for key: String in SAVED[section]:
+			cfg.set_value(section, key, get(key))
 	if cfg.save(path) != OK:
 		return false
 	if path == file_path:
@@ -155,24 +163,14 @@ func save_settings(path: String = PATH) -> bool:
 	return true
 
 
-## The choices a save keeps. With a preset the film sliders follow from it, so they count only while Custom.
+## The player's choices among what a save writes.
 func _state() -> Array:
-	var state: Array = [mouse_sensitivity, invert_y, fov, master_volume, subtitles, head_bob, film_grain]
-	if film_grain == FILM_CUSTOM:
-		state.append_array([film_base, film_strength, film_size_px, film_corners, film_edges])
+	var state: Array = []
+	for section: String in SAVED:
+		for key: String in SAVED[section]:
+			if film_grain == FILM_CUSTOM or not FILM_CUSTOM_ONLY.has(key):
+				state.append(get(key))
 	return state
-
-
-## Every film value is written; with a preset they are that preset's.
-func _save_film(cfg: ConfigFile) -> void:
-	if film_grain != FILM_CUSTOM:
-		film_base = clampi(film_grain, 0, FILM_STRONG)
-		_film_sliders_from(load(MoodTuning.PATH) as MoodTuning, film_base)
-	cfg.set_value("video", "film_base", film_base)
-	cfg.set_value("video", "film_strength", film_strength)
-	cfg.set_value("video", "film_size_px", film_size_px)
-	cfg.set_value("video", "film_corners", film_corners)
-	cfg.set_value("video", "film_edges", film_edges)
 
 
 func _b(v: Variant, def: bool) -> bool:
