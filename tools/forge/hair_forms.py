@@ -139,7 +139,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 r = sk.radius(deg, z)
                 if z < zn + 0.02:
                     neck = sk.radius(deg, zn + 0.045)
-                    r = min(max(r, neck * 0.92), neck + 0.012 + 0.030 * _sm(140.0, 180.0, abs(((deg + 180.0) % 360.0) - 180.0)))      # it hangs beside the neck: laid out along the shoulder it would stand off like a spike once the head bows
+                    r = min(max(r, neck * 0.92), neck + 0.012 + 0.012 * _sm(140.0, 180.0, abs(((deg + 180.0) % 360.0) - 180.0)))      # it hangs beside the neck: laid out along the shoulder it would stand off like a spike once the head bows
                 r = max(r, 0.030)
                 lift = vol * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 1.1))) + (0.017 * (0.4 + j) if tip else -0.003) * _sm(0.05, 0.6, t)
                 if k == rows:

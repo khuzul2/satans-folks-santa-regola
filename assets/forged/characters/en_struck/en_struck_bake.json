@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_struck",
   "mean_albedo_srgb": [
-    0.2763,
-    0.2831,
-    0.2491
+    0.2764,
+    0.2832,
+    0.2492
   ],
   "paint": {
     "mottle": 3,
@@ -27,7 +27,7 @@
     0.1221,
     0.0908
   ],
-  "skin_ratio": 0.5433,
+  "skin_ratio": 0.5437,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_struck.glb",
   "style": "tunic"
 }
