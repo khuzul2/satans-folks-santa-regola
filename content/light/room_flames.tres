@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="RoomFlameTuning" format=3]
+
+[ext_resource type="Script" path="res://src/render/room_flame_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+main = Dictionary[String, float]({
+"poi_inn/Hearth": 12.0,
+"poi_inn/RoomBed": 2.4,
+"poi_church/altar_light": 3.5
+})
+color = Dictionary[String, Color]({
+"poi_inn/Hearth": Color(1, 0.64, 0.3, 1)
+})
+faint = Dictionary[String, float]({
+"poi_inn/TableA": 0.07,
+"poi_inn/TableB": 0.07,
+"poi_inn/RoomBench": 0.07,
+"poi_inn/Loft": 0.12,
+"poi_inn/Corridor": 0.1,
+"poi_inn/StairFoot": 0.12,
+"poi_inn/StairTop": 0.1,
+"poi_church/nave_light": 0.12
+})
+flame_cards = Dictionary[String, Vector3]({
+"poi_inn/RoomBed": Vector3(0.42, 3.93, -5.4)
+})

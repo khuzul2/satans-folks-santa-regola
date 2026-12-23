@@ -1,5 +1,5 @@
 extends TestCase
-## M1-02: 20 lamps around a moving camera: never more than 6 with shadows, and the nearest ones win.
+## M1-02: 20 lamps around a moving camera: never more than 4 with shadows, and the nearest ones win.
 
 const DT: float = 1.0 / 60.0
 
@@ -50,7 +50,7 @@ func test_all_lamps_registered_and_start_without_shadows() -> void:
 	assert_eq(_count_shadows(), 0)
 
 
-func test_never_more_than_six_while_the_camera_moves() -> void:
+func test_never_more_than_four_while_the_camera_moves() -> void:
 	var worst: int = 0
 	var settled_seen: bool = false
 	# The camera walks the line from x = 0 to 133 over 20 s, with a hard jump back half way.
@@ -63,18 +63,18 @@ func test_never_more_than_six_while_the_camera_moves() -> void:
 		_registry.update(DT)
 		var n: int = _count_shadows()
 		worst = maxi(worst, n)
-		assert_true(n <= 6, "frame %d has %d shadow lamps" % [frame, n])
-		if n == 6:
+		assert_true(n <= 4, "frame %d has %d shadow lamps" % [frame, n])
+		if n == 4:
 			settled_seen = true
-	assert_true(settled_seen, "six slots are used")
-	assert_eq(worst, 6)
+	assert_true(settled_seen, "four slots are used")
+	assert_eq(worst, 4)
 
 
 func test_nearest_lamps_are_chosen() -> void:
 	_camera.position = Vector3(50.0, 1.7, 3.0)         # between lamp 7 (49) and 8 (56)
 	for frame: int in range(120):                       # 2 s: fades done
 		_registry.update(DT)
-	var expected: Array[int] = [5, 6, 7, 8, 9, 10]      # x = 35 .. 70, the six nearest to x = 50
+	var expected: Array[int] = [6, 7, 8, 9]              # x = 42 .. 63, the four nearest to x = 50
 	for i: int in range(20):
 		assert_eq(_lamps[i].shadow_enabled, expected.has(i), "lamp %d" % i)
 		if expected.has(i):
@@ -83,7 +83,7 @@ func test_nearest_lamps_are_chosen() -> void:
 	_camera.position = Vector3(110.0, 1.7, 3.0)
 	for frame: int in range(240):
 		_registry.update(DT)
-	var expected2: Array[int] = [13, 14, 15, 16, 17, 18]
+	var expected2: Array[int] = [14, 15, 16, 17]
 	for i: int in range(20):
 		assert_eq(_lamps[i].shadow_enabled, expected2.has(i), "after move lamp %d" % i)
 
@@ -92,7 +92,7 @@ func test_switch_fades_over_half_a_second() -> void:
 	_camera.position = Vector3(0.0, 1.7, 3.0)
 	for frame: int in range(120):
 		_registry.update(DT)
-	assert_true(_lamps[0].shadow_enabled and _lamps[5].shadow_enabled)
+	assert_true(_lamps[0].shadow_enabled and _lamps[3].shadow_enabled)
 	_camera.position = Vector3(133.0, 1.7, 3.0)
 	for frame: int in range(15):                        # 0.25 s: a quarter-way down, not yet off
 		_registry.update(DT)
@@ -101,3 +101,16 @@ func test_switch_fades_over_half_a_second() -> void:
 	for frame: int in range(40):
 		_registry.update(DT)
 	assert_false(_lamps[0].shadow_enabled, "gone after the fade")
+
+
+## MOOD-3: a faint point or a lamp that is off takes no slot from the room's flame.
+func test_faint_and_hidden_lamps_take_no_shadow() -> void:
+	_camera.position = Vector3(0.0, 1.7, 3.0)
+	_lamps[0].light_energy = 0.07
+	_lamps[1].visible = false
+	for frame: int in range(120):
+		_registry.update(DT)
+	assert_false(_lamps[0].shadow_enabled, "faint")
+	assert_false(_lamps[1].shadow_enabled, "hidden")
+	assert_true(_lamps[2].shadow_enabled and _lamps[5].shadow_enabled, "the next burning ones")
+
