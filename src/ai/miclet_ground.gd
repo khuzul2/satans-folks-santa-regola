@@ -20,6 +20,7 @@ var world: World3D
 var field: HeightField
 var _cover: Dictionary[Vector2i, PackedVector4Array] = {}          # cell -> (x, z, radius, top)
 var _cover_read: bool = false
+var _task: int = -1                                              # reading the plants takes about a second: off the main thread
 
 
 static func make(p_world: World3D) -> MicletGround:
@@ -31,9 +32,34 @@ static func make(p_world: World3D) -> MicletGround:
 
 ## Reads the cover plants of the scattered vegetation (the data the VegetationField is built from), once.
 func read_cover() -> void:
-	if _cover_read:
-		return
-	_cover_read = true
+	finish()
+	if not _cover_read:
+		_cover_read = true
+		_parse_cover()
+
+
+## The same on a worker thread: nothing may be asked about the cover until cover_ready().
+func read_cover_async() -> void:
+	if not _cover_read:
+		_cover_read = true
+		_task = WorkerThreadPool.add_task(_parse_cover)
+
+
+func cover_ready() -> bool:
+	if _task >= 0 and not WorkerThreadPool.is_task_completed(_task):
+		return false
+	finish()
+	return true
+
+
+## Joins the worker, if one was started.
+func finish() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _parse_cover() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VegetationField.DATA_PATH))
 	if not parsed is Dictionary:
 		return

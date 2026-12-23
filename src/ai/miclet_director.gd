@@ -112,11 +112,13 @@ func _on_shot(_spec_id: StringName, _speed: float, _damage: float) -> void:
 	_shot = wolf != null
 
 
+func _exit_tree() -> void:
+	if ground != null:
+		ground.finish()
+
+
 ## One moment of the haunting. The game calls it from the timer and, while the wolf stands, from the physics tick.
 func step(delta: float, view: MicletView) -> void:
-	if ground == null:
-		ground = MicletGround.make(stage.get_world_3d())
-		ground.read_cover()
 	_rest_s = maxf(_rest_s - delta, 0.0)
 	if wolf == null:
 		_try_appear(view)
@@ -151,9 +153,19 @@ func _try_appear(view: MicletView) -> void:
 				rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
 
 
+## The world queries, made at the first need: reading the plants is a one-off cost that a run without sightings never pays.
+func _need_ground() -> void:
+	if ground == null:
+		ground = MicletGround.make(stage.get_world_3d())
+		ground.read_cover_async()
+
+
 ## A seeded place that is far enough, out of view, in plain sight of the player and against open mist: of the few next ones
 ## that pass, the one with the most mist behind it; INF if none yet.
 func find_spot(view: MicletView) -> Vector3:
+	_need_ground()
+	if not ground.cover_ready():
+		return Vector3.INF
 	var eye: Vector3 = view.eye.origin
 	var margin: float = atan(view.tan_h) + deg_to_rad(tuning.off_view_margin_deg)
 	var checks: int = 0
@@ -188,9 +200,7 @@ func find_spot(view: MicletView) -> Vector3:
 ## Stands the wolf at `feet`, side on to the player (the side is `side`: -1 or 1). Also used by captures and the console.
 func place(feet: Vector3, view: MicletView, walk_m: float = 0.0, side: float = 1.0, patience_s: float = 9.0) -> GreyWolf:
 	dismiss()
-	if ground == null:
-		ground = MicletGround.make(stage.get_world_3d())
-		ground.read_cover()
+	_need_ground()
 	if signs != null:
 		signs.queue_free()
 		signs = null

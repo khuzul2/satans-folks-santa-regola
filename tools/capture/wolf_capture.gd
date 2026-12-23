@@ -269,6 +269,7 @@ func _report(name: String) -> void:
 			var dir: Vector2 = Vector2.from_angle(TAU * float(heading) / 8.0)
 			view.eye = Transform3D(Basis.looking_at(Vector3(dir.x, 0.0, dir.y), Vector3.UP), eye)
 			tries += 1
+			_haunt.ground.read_cover()
 			for look: int in range(8):
 				if _haunt.find_spot(view) != Vector3.INF:
 					found += 1
