@@ -56,6 +56,8 @@ func _views() -> void:
 		var spot: Dictionary = _entry("views", view)
 		await _place(spot, _entry("conditions", cond))
 		var people: Array[CombatActor] = await _people(spot)
+		for i: Variant in JsonUtil.get_array(spot, "arms_down"):
+			_arms_down(people[JsonUtil.to_int(i)])
 		if JsonUtil.get_bool(spot, "wounded", false):
 			await _wound(people)
 		if _plain:
@@ -101,6 +103,26 @@ func _cost() -> void:
 		var n: int = samples[side].size()
 		print("[GPU] %s people=%d median_ms=%.3f p25=%.3f size=%s" % ["vis29" if side == 0 else "main", people.size(),
 				samples[side][n / 2], samples[side][n / 4], str(get_viewport().get_texture().get_size())])
+
+
+## The Revived stand with their arms held out; for the side by side with the living, theirs hang as well (pose only, on a
+## body that no longer processes).
+func _arms_down(a: CombatActor) -> void:
+	var skeletons: Array[Node] = a.find_children("*", "Skeleton3D", true, false)
+	if skeletons.is_empty():
+		return
+	var sk: Skeleton3D = skeletons[0] as Skeleton3D
+	for side: String in ["l", "r"]:
+		for pair: Array in [["upperarm_", "lowerarm_"], ["lowerarm_", "hand_"]]:
+			var bone: int = sk.find_bone(str(pair[0]) + side)
+			var next: int = sk.find_bone(str(pair[1]) + side)
+			if bone < 0 or next < 0:
+				continue
+			var pose: Transform3D = sk.get_bone_global_pose(bone)
+			var now: Vector3 = (sk.get_bone_global_pose(next).origin - pose.origin).normalized()
+			var down: Vector3 = Vector3(signf(pose.origin.x) * 0.12, -1.0, 0.0).normalized()
+			pose.basis = Basis(Quaternion(now, down)) * pose.basis
+			sk.set_bone_global_pose(bone, pose)
 
 
 ## The bodies' materials are shared resources: switched off once, they stay off for the run.
