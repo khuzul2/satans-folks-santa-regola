@@ -74,13 +74,13 @@ func test_leaves_are_painted_green_by_day_and_lose_their_white_sheen() -> void:
 		assert_almost((load(path) as BaseMaterial3D).metallic_specular, 0.5, 0.0001, path + " as authored by night")
 
 
-func test_no_green_by_night_and_a_little_less_in_rain_and_at_dusk() -> void:
+func test_no_green_by_night_and_a_little_less_at_dusk() -> void:
 	var t: LeafGreenTuning = _t()
 	for h: float in [19.25, 19.5, 20.0, 21.0, 23.0, 0.0, 3.0, 5.0, 5.5]:
 		assert_eq(LeafGreen.weight(h, 0.0, t), 0.0, "no green at %.1f" % h)
 	assert_eq(LeafGreen.weight(12.0, 0.0, t), 1.0, "full by day")
 	var rain: float = LeafGreen.weight(12.0, 1.0, t)
-	assert_true(rain < 0.7 and rain > 0.6, "rain %.2f" % rain)
+	assert_eq(rain, 1.0, "rain as by day: its light and wet leaves already mute the green")
 	var dusk: float = LeafGreen.weight(18.75, 0.0, t)
 	assert_true(dusk < 0.6 and dusk > 0.2, "dusk %.2f" % dusk)
 	var prev: float = 0.0

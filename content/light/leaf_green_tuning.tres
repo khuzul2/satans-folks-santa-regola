@@ -13,7 +13,7 @@ day_colors = {
 "res://assets/forged/materials/mat_pine.tres": Color(0.169, 0.721, 0.591, 1)
 }
 matte_materials = PackedStringArray("res://assets/forged/materials/mat_billboard_tree.tres", "res://assets/forged/materials/mat_leaves.tres", "res://assets/forged/materials/mat_leaves_tree.tres", "res://assets/forged/materials/mat_pine.tres")
-wet_fade = 0.35
+wet_fade = 0.0
 day_specular = 0.38
 dusk_from = 18.0
 dusk_gone = 19.25

@@ -11,7 +11,7 @@ static var _spec: Dictionary = {}   # material path -> authored metallic_specula
 static var _mats: Dictionary = {}   # material path -> Material, held: a reload from disk would drop the green
 
 
-## 0 by night, 1 by day; a little less on wet leaves.
+## 0 by night, 1 by day; wet_fade takes some of it off wet leaves (0: rain light and wetness mute it enough).
 static func weight(hour: float, wetness: float, t: LeafGreenTuning) -> float:
 	var h: float = fposmod(hour, 24.0)
 	var day: float = smoothstep(t.dawn_from, t.dawn_full, h) * (1.0 - smoothstep(t.dusk_from, t.dusk_gone, h))
