@@ -107,8 +107,13 @@ func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	if weapons.is_empty():
 		weapon = null
 		slot = -1
+		phase = Phase.NONE
+		chain_index = -1
 		if rig != null:
 			rig.unequip()
+		weapon_changed.emit(null)
+		if player.off_hand != null:
+			player.off_hand.on_weapon_changed(null)
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
 	if rig != null:
@@ -460,9 +465,19 @@ func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
-	if weapon == null or phase != Phase.NONE:
+	if weapon == null:
+		_tick_bare(delta, cmd)
+		return
+	if phase != Phase.NONE:
 		return
 	_apply_pose(delta, cmd)
+
+
+## With no weapon drawn the hand that holds the light (or the shield) is still there: the rig is made for it if no weapon ever was.
+func _tick_bare(delta: float, cmd: PlayerCommand) -> void:
+	_ensure_rig()
+	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
+	rig.tick(delta, Transform3D.IDENTITY, cmd.look, local_v, player.is_on_floor())
 
 
 func tick_camera(delta: float) -> void:

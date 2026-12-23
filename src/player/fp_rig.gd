@@ -280,6 +280,7 @@ func equip(w: WeaponDef, idle: Transform3D, animate: bool = true) -> void:
 	_off_from = _off_grip
 	_off_from_socket = _off_socket
 	unequip()
+	arms.set_arm_shown(DEFAULT_HAND, true)
 	weapon = w
 	_keep_grip_w = 1.0
 	_idle_pose = idle
@@ -391,7 +392,47 @@ func unequip() -> void:
 	ranged_sample = null
 	_was_tracked = false
 	_break_t = 1.0
+	drawn_keys = false
+	move_pole = Vector3.ZERO
+	move_pole_off = Vector3.ZERO
+	move_shoulder = Vector3.ZERO
+	_offset_cam = Vector3.ZERO
+	off_dip = Vector3.ZERO
+	_dip_w = 0.0
+	_req_prev = []
+	_req_cur = []
+	if view != null:
+		view.transform = Transform3D.IDENTITY
 	visible = false
+
+
+## Whether the free hand has something to hold with no weapon drawn: the lantern or torch, or a shield, ward or bandage.
+func holds_without_weapon() -> bool:
+	if off_item != null and off_item.is_inside_tree() and off_item.visible:
+		return true
+	return lantern != null and lantern.is_inside_tree() and lantern.held
+
+
+## No weapon: the free hand holds what it holds, as it does beside a one-handed weapon, and the other arm is not shown. Nothing to hold: no arms.
+func _tick_bare(delta: float) -> void:
+	if arms == null:
+		return
+	visible = holds_without_weapon()
+	arms.set_arm_shown(DEFAULT_HAND, false)
+	weapon_fill.light_energy = 0.0
+	if not visible:
+		_req_prev = []
+		_req_cur = []
+		return
+	_req_prev = _req_cur
+	_req_cur = []
+	arms.advance(delta)
+	_anchor_prev = _anchor_cur
+	_keep_anchor()
+	_aim_off_hand()
+	if delta <= 0.0 or _req_prev.is_empty():
+		_req_prev = _req_cur
+		_anchor_prev = _anchor_cur
 
 
 ## P2-J: the crossbow's winding handle (the forged model has none, so the left hand wound the air): an axle out of the side of the stock,
@@ -617,6 +658,7 @@ func tick(delta: float, move_pose: Transform3D, look: Vector2, local_vel: Vector
 	_dip_w = move_toward(_dip_w, 1.0 if dip_on else 0.0, delta * feel.off_hand_dip_rate)
 	off_dip = feel.off_hand_dip * smoothstep(0.0, 1.0, _dip_w)
 	if weapon == null:
+		_tick_bare(delta)
 		return
 	pose = move_pose
 	_draw_t = minf(_draw_t + delta / maxf(feel.draw_s, 0.01), 1.0)
@@ -680,7 +722,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
-	if interpolate_bones and weapon != null and is_physics_interpolated_and_enabled():
+	if interpolate_bones and (weapon != null or visible) and is_physics_interpolated_and_enabled():
 		blend_hands(Engine.get_physics_interpolation_fraction())
 
 

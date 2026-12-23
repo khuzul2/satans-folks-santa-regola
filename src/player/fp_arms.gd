@@ -71,6 +71,7 @@ class ArmSide:
 const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
+const HIDDEN_SCALE: float = 0.0001
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
 const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
@@ -329,6 +330,12 @@ func _pose_fingers(a: ArmSide, hand_tf: Transform3D) -> void:
 			parent_new = tf
 			prev_origin = origin
 			prev_rot = rot
+
+
+## Hides or shows the whole arm of side `s` (the skinned mesh is one: its collar bone and all below it shrink to a point at the shoulder).
+func set_arm_shown(s: StringName, shown: bool) -> void:
+	var collar: int = skeleton.get_bone_parent(sides[s].upper)
+	skeleton.set_bone_pose_scale(collar, Vector3.ONE if shown else Vector3.ONE * HIDDEN_SCALE)
 
 
 ## Sets the pose of hand `s`. A new pose is reached by a blend of BLEND_S from the one the hand has now (the first one is taken at once).
