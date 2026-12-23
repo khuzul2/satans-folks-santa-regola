@@ -11,10 +11,14 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
-## MOOD-6: the inn yard of shaders/inc/puddle.gdshaderinc (inn_yard: x, z, outer radius) and the share of bare path from
-## which its ground is churned mud: no turf there. (The splat holds 0.55 everywhere off the path in the yard.)
+## MOOD-6: the inn yard of shaders/inc/puddle.gdshaderinc (inn_yard: x, z, outer radius; inn_mud_bare). The splat holds
+## 0.55 bare everywhere off the path there. From INN_BARE no turf stands on the path's churned rim; on its paving (from
+## INN_PAVED) only INN_PAVED_CUT of the square metres are cleared, so grass still grows between the stones.
+## tests/unit/render/test_inn_yard.gd ties these to the shader.
 const INN_YARD: Vector3 = Vector3(12.2, 96.8, 7.0)
-const INN_BARE: float = 0.62
+const INN_BARE: float = 0.63
+const INN_PAVED: float = 0.85
+const INN_PAVED_CUT: float = 0.6
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
@@ -253,7 +257,7 @@ func _paint_box(xf: Transform3D, size: Vector3) -> void:
 					mask_image.set_pixel(px, pz, c)
 
 
-## The yard's churned mud and its stones take the holes' channel: no turf cards or tufts stand on mud and pools.
+## The yard's churned mud and part of its stones take the holes' channel: no turf cards or tufts stand on mud and pools.
 func _paint_inn_yard() -> void:
 	var splat: Image = (load(SPLAT_PATH) as Texture2D).get_image()
 	if splat.is_compressed():
@@ -265,7 +269,9 @@ func _paint_inn_yard() -> void:
 		for px: int in range(lo.x, hi.x + 1):
 			var at: Vector2 = Vector2(float(px) + 0.5, float(pz) + 0.5) - Vector2.ONE * TerrainConsts.WORLD_HALF
 			var w: Color = splat.get_pixel(px, pz)
-			if at.distance_to(centre) <= INN_YARD.z and w.r / maxf(w.r + w.g + w.b + w.a, 0.0001) >= INN_BARE:
+			var bare: float = w.r / maxf(w.r + w.g + w.b + w.a, 0.0001)
+			var kept: bool = bare >= INN_PAVED and float(posmod(px * 73856093 ^ pz * 19349663, 1000)) >= INN_PAVED_CUT * 1000.0
+			if at.distance_to(centre) <= INN_YARD.z and bare >= INN_BARE and not kept:
 				var c: Color = mask_image.get_pixel(px, pz)
 				c.g = 1.0
 				mask_image.set_pixel(px, pz, c)

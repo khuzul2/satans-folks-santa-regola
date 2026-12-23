@@ -153,9 +153,9 @@ uniform float mire_night_grey : hint_range(0.0, 1.0) = 0.7;      // and as grey,
 uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square's last stones are wet and fouled too, by day
 uniform float mire_rain_sheen = 1.5;                              // extra sheen on the clods in rain
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
-uniform float yard_night_gain = -0.8;                               // the inn's stones on a dry night, against the grass they replaced ...
-uniform float yard_night_rain_gain = 1.15;                           // ... more in rain ...
-uniform float yard_day_darken = 0.25;                               // ... and darker by day
+uniform float yard_night_lift = -0.8;                               // the inn's stones on a dry night, against the grass they replaced ...
+uniform float yard_night_rain_lift = 1.15;                           // ... more in rain ...
+uniform float yard_day_darken = 0.5;                                // ... and darker by day
 uniform float yard_mud_night_gain = 1.3;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
@@ -166,7 +166,6 @@ uniform float mire_water_f0 : hint_range(0.0, 0.5) = 0.04;        // share mirro
 uniform float mire_water_power : hint_range(1.0, 8.0) = 3.0;
 uniform float mire_water_body : hint_range(0.0, 1.0) = 0.35;      // share of the mud's colour seen through the water
 uniform float mire_skyline = 0.13;                                // how high (sine of the view's height) the dark shapes reach into the water
-uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 0.78;  // rainy nights stay as bright as before the mud
 uniform float road_rain_sheen : hint_range(0.0, 1.0) = 0.25;       // ... and in rain, on a wet night
 uniform float road_night_sheen : hint_range(0.0, 1.0) = 0.33;       // share of the moon sheen on dry ruts
 uniform float lane_night_sheen : hint_range(0.0, 1.0) = 0.54;       // the village's lanes keep more of it, dry ...
@@ -366,6 +365,7 @@ void fragment() {
 	float road_rut = 0.0;         // the road's own wheel tracks, apart from the carts'
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
+	float stone_top = 0.0;  // the inn yard's paving: the crown of a stone, above the water in its joints
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
@@ -557,6 +557,15 @@ void fragment() {
 				// mud and dark grime packed into the joints, wider in the damp
 				float joint_w = 1.0 - smoothstep(0.5, 0.9, a3);
 				albedo = mix(albedo, mud_color * (0.64 + 0.48 * nz_value(gp * 4.0)), clamp(joints * 0.7 + joint_w * 0.7, 0.0, 0.95) * bw.a * cg);
+				float yk = mud_yard(gp);
+				if (yk > 0.0) {
+					// the inn's paving lies in the mud: the joints fill first, the outer stones deeper, thin smears cross the middle
+					float over = clamp(0.25 + 1.0 - smoothstep(0.3, 0.9, yk) + 0.75 * smoothstep(0.42, 0.72, nz_fbm2(gp * 1.3 + 71.0)), 0.0, 1.0);
+					float low = (1.0 - smoothstep(0.4, 0.95, a3)) * 0.7 + nz_value(gp * 6.0) * 0.5;
+					float cover = smoothstep(0.95 - over, 1.25 - over, low) * bw.a;
+					albedo = mix(albedo, mud_color * (0.64 + 0.48 * nz_value(gp * 3.0)), 0.85 * cover * day_k);
+					stone_top = smoothstep(0.55, 0.85, a3) * smoothstep(0.2, 0.7, bw.a);
+				}
 				// worn walking lines: bare, smoother, a little paler stone along the two main axes and the ring round the well
 				float lane = exp(-sq(pc.x / 2.6)) + exp(-sq(pc.y / 2.6));
 				float ring = exp(-sq((length(pc) - plaza_well_radius) / 1.6));
@@ -736,7 +745,7 @@ void fragment() {
 		float on = muddy * up * puddle_amount * mix(mire_pool_night, 1.0, max(day_k, g_wetness));
 		float road_share = use_ctl ? smoothstep(0.3, 0.7, road_w) : 0.0;
 		on *= mix(1.0, max(day_k, smoothstep(0.0, 0.35, g_wetness)), road_share);   // no water stands in a road's ruts on a dry night
-		pool = mud_water(v_world_pos.xz, hollow, level, shore, road_share, road_rut) * on;
+		pool = mud_water(v_world_pos.xz, hollow, level, shore, road_share, road_rut) * on * (1.0 - stone_top);
 		// the wet lip of the shore: a thin dark line round the water
 		albedo *= 1.0 - 0.5 * smoothstep(level - 0.012, level - shore, hollow) * (1.0 - pool) * on * day_k * (1.0 - road_share);
 		// the sky in it is dimmer in the shallows, so a pool has no pale outline
@@ -756,7 +765,7 @@ void fragment() {
 	albedo = mix(albedo, vec3(luma(albedo)), mire_night_grey * plaza_mud * (1.0 - day_k));
 	albedo *= mix(1.0, mix(mire_night_gain, yard_mud_night_gain, mud_yard(v_world_pos.xz)), plaza_mud * (1.0 - day_k));
 	albedo *= 1.0 - yard_stone_darken * day_k * cobble_w;
-	albedo *= 1.0 + ((yard_night_gain + yard_night_rain_gain * g_wetness) * (1.0 - day_k) - yard_day_darken * day_k) * cobble_w * mud_yard(v_world_pos.xz);   // the inn yard's stones: darker by day, and by night as bright as the grass they replaced
+	albedo *= 1.0 + ((yard_night_lift + yard_night_rain_lift * g_wetness) * (1.0 - day_k) - yard_day_darken * day_k) * cobble_w * mud_yard(v_world_pos.xz);   // the inn yard's stones: darker by day, and by night as bright as the grass they replaced
 	rough = mix(rough, mire_roughness, mire * 0.8 * mire_act);
 	flat_k = max(wet * 0.25 * (2.0 - mire), puddle);   // wet mud keeps its clods
 	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * wet_gate * (1.0 - muddy);

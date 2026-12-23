@@ -26,6 +26,7 @@ uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
 uniform float cobble_patch_scale = 0.32;                          // patches per metre
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
+uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
 uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
 uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
@@ -88,7 +89,7 @@ float mud_inn_stones(vec2 xz, float yard) {
 	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
 	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
 	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
-	return smoothstep(0.35, 0.7, yard) * smoothstep(0.64, 0.8, bare + ragged - 0.14 * at_door);
+	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.64, 0.8, bare + ragged - 0.14 * at_door);
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).
@@ -98,7 +99,7 @@ float mud_inn(vec2 xz, float yard, float stones) {
 	}
 	vec4 w = textureLod(splat_map, (xz - splat_origin) / splat_size, 0.0);
 	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001) + (nz_value(xz * 1.3 + 7.0) - 0.5) * 0.08;
-	return smoothstep(0.0, 0.15, yard) * smoothstep(0.58, 0.68, bare) * (1.0 - stones);
+	return smoothstep(0.0, 0.15, yard) * smoothstep(inn_mud_bare.x, inn_mud_bare.y, bare) * (1.0 - stones);
 }
 
 // The cart tracks across the square: x the wheel grooves, y the ridges of mud pushed up beside them.
