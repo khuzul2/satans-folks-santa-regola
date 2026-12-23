@@ -392,8 +392,9 @@ static func fog_match_weight(hour_value: float, t: LightTuning) -> float:
 
 
 ## 0-1: how much of the pale morning far fog shows. It comes in with the dawn window and stays past its end.
-static func fog_pale_weight(hour_value: float, t: LightTuning) -> float:
-	var up: float = clampf((hour_value - t.fog_match_hour_in) / maxf(t.fog_pale_ramp_h, 0.01), 0.0, 1.0)
+static func fog_pale_weight(hour_value: float, t: LightTuning, from_hour: float = -1.0) -> float:
+	var start: float = t.fog_match_hour_in if from_hour < 0.0 else from_hour
+	var up: float = clampf((hour_value - start) / maxf(t.fog_pale_ramp_h, 0.01), 0.0, 1.0)
 	var down: float = clampf((t.fog_match_hour_out + t.fog_pale_tail_h - hour_value) / maxf(t.fog_pale_tail_h, 0.01), 0.0, 1.0)
 	return _smooth(minf(up, down))
 
@@ -448,7 +449,8 @@ func _write_environment(eff: LightKey) -> void:
 	var fog_w: float = fog_weather_weight() * (1.0 - _combat_mist_strength())
 	var fog_dawn_w: float = fog_weather_dawn_weight(_hour, tuning)
 	var match_w: float = lerpf(fog_match_weight(_hour, tuning), pow(fog_dawn_w, tuning.fog_dawn_match_power), fog_w)
-	var pale_w: float = fog_pale_weight(_hour, tuning)
+	# fog weather has its own, later dawn: no pale far fog before it
+	var pale_w: float = lerpf(fog_pale_weight(_hour, tuning), fog_pale_weight(_hour, tuning, tuning.fog_weather_dawn_hour_in), fog_w)
 	if pale_w > 0.0 and fog_e > 0.0001:
 		# Far fog (the backdrop ring is fully fogged) follows the sky just above the ridges at dawn, so the ridges
 		# read as distant mountains slightly darker than the sky instead of a flat lid.
