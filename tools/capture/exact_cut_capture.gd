@@ -320,6 +320,9 @@ func _state(label: String, foe: CombatActor) -> void:
 	var cutter: Dismemberment = foe.get_node("Dismemberment") as Dismemberment
 	print("[CAPTURE] %s: health=%.1f wounds=%d severed=%d piece=%s" % [label, foe.health,
 			exact.wounds.count() if exact != null else 0, cutter.severed_mask, str(exact != null and exact.last_piece != null)])
+	if exact != null and exact.last_wound != null:
+		var points: PackedVector3Array = exact.last_wound.points
+		print("[CAPTURE] %s: last gash from %s to %s (rest)" % [label, points[0], points[points.size() - 1]])
 
 
 func _clip() -> void:
@@ -339,14 +342,14 @@ func _clip() -> void:
 	_segment("torso")
 	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
 	await _play(10)
-	await _light_blow(65)
+	await _light_blow(135)
 	_state("torso", foe)
 
 	_segment("arm")
 	_open_zones(foe, layers, [Enums.BodyPart.ARM_L])
 	_aim(1.15, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.5) + _offset("arm-aim", 0.0, 0.0))
 	await _play(12)
-	await _light_blow(55)
+	await _light_blow(110)
 	_state("arm", foe)
 
 	_segment("kill")
@@ -356,7 +359,7 @@ func _clip() -> void:
 	await _play(8)
 	await _heavy_blow(1)
 	_follow_to = -0.5
-	await _play(62)
+	await _play(80)
 	_state("kill", foe)
 
 	_segment("ire")
@@ -376,7 +379,7 @@ func _clip() -> void:
 	await _play(20)
 	await _heavy_blow(1)
 	_follow_to = -0.6
-	await _play(75)
+	await _play(100)
 	_state("ire", second)
 
 	_segment("orbit")
@@ -388,7 +391,7 @@ func _clip() -> void:
 	_orbit_ticks = 0
 	await _play(1)
 	_record = _segments.is_empty() or _segments.has("orbit")
-	await _play(75)
+	await _play(130)
 
 
 func _cede() -> void:
@@ -401,7 +404,7 @@ func _cede() -> void:
 
 ## A quarter turn round the two fallen, looking down.
 func _orbit(tick: float) -> void:
-	var angle: float = lerpf(-0.75, 0.75, tick / 75.0)
+	var angle: float = lerpf(-0.75, 0.75, tick / 130.0)
 	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 1.75, 1.15, cos(angle) * 1.75)
 	point_camera(from, _orbit_centre, 50.0)
 
