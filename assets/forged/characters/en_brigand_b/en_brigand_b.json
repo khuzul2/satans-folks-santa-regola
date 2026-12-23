@@ -28,23 +28,23 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.875,
+      0.8757,
       1.879,
       0.1713
     ],
     "min": [
-      -0.875,
+      -0.8757,
       -0.0212,
       -0.2591
     ],
     "size": [
-      1.75,
+      1.7514,
       1.9002,
       0.4304
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 288152,
+  "bytes": 297772,
   "caps": [
     {
       "cap_vertices": 10,
@@ -61,18 +61,18 @@
       "triangles": 10
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 10,
       "partner": 2,
-      "ring_vertices": 27,
+      "ring_vertices": 28,
       "segment": 0,
-      "triangles": 9
+      "triangles": 10
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 10,
       "partner": 0,
-      "ring_vertices": 27,
+      "ring_vertices": 28,
       "segment": 2,
-      "triangles": 9
+      "triangles": 10
     },
     {
       "cap_vertices": 10,
@@ -216,11 +216,13 @@
     }
   ],
   "decimate": {
-    "after_decimate": 1234,
+    "after_decimate": 1194,
+    "body_ratio": 0.9688,
+    "head_vertices_held": 115,
     "ratio": 0.0983,
     "source_triangles": 12566
   },
-  "extra_triangles": 1792,
+  "extra_triangles": 2016,
   "extras": {
     "face": {
       "eye_z": 1.7008,
@@ -238,8 +240,9 @@
       "4_axe": 108,
       "5_shield": 148,
       "6_hair": 160,
-      "7_beard": 120,
-      "pieces_total": 1068
+      "7_neck_folds": 224,
+      "8_beard": 120,
+      "pieces_total": 1292
     },
     "skirt_tris": 360
   },
@@ -292,7 +295,7 @@
     "x_elbow": 0.463,
     "x_shoulder": 0.237,
     "x_wrist": 0.7065,
-    "z_hip": 0.8011,
+    "z_hip": 0.8012,
     "z_knee": 0.5424,
     "z_neck": 1.5602,
     "z_waist": 1.072
@@ -314,17 +317,17 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3758,
+  "triangles": 3946,
   "triangles_per_segment": {
-    "hand_l": 180,
-    "hand_r": 132,
-    "head": 859,
+    "hand_l": 170,
+    "hand_r": 122,
+    "head": 1083,
     "lower_arm_l": 192,
     "lower_arm_r": 96,
-    "lower_leg_l": 158,
-    "lower_leg_r": 158,
-    "pelvis": 711,
-    "torso": 625,
+    "lower_leg_l": 152,
+    "lower_leg_r": 152,
+    "pelvis": 713,
+    "torso": 619,
     "upper_arm_l": 266,
     "upper_arm_r": 178,
     "upper_leg_l": 102,
