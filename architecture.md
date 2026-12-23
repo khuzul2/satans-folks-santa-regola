@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video, audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
