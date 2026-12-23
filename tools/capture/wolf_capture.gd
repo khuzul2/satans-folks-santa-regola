@@ -2,7 +2,7 @@ extends Node
 ## Pictures of the grey wolf of Shadow 1 and 2 (MOOD-14, game-design.md 8.7) in the real game, from fixed places on the
 ## south-east track and in the woods. The wolf is stood by the capture, never by the game's own path; the places are found
 ## with the haunting's own sight tests. Run through:
-##   python tools/gd.py capture wolf_capture --out <dir> [--mode=views,strip,tracks,refs,walk,gpu] [--size=WxH] [--only=name]
+##   python tools/gd.py capture wolf_capture --out <dir> [--mode=views,outline,strip,tracks,refs,walk,gpu] [--size=WxH] [--only=name]
 
 const MAIN: String = "res://scenes/main.tscn"
 const HOLD: StringName = &"wolf_capture"
@@ -84,6 +84,8 @@ func _run() -> void:
 		await _arrive(name)
 		if _modes.has("views"):
 			await _views(name)
+		if _modes.has("outline"):
+			await _outline(name)
 		if _modes.has("strip"):
 			await _strip(name)
 		if _modes.has("tracks"):
@@ -283,6 +285,35 @@ func _views(name: String) -> void:
 				await _save("%s_%dm_s%d_%s" % [name, int(distance), shadow, "lantern" if lit else "dark"])
 				if shadow == 2:
 					await _measure("%s %dm %s" % [name, int(distance), "lantern" if lit else "dark"])
+	_haunt.dismiss()
+
+
+## The body's outline: at three distances, side on, three-quarter and half way through turning away, dark and lit.
+func _outline(name: String) -> void:
+	for distance: float in ([35.0, 45.0, 56.0] as Array[float]):
+		await _arrive(name, 2 if distance >= 50.0 else (0 if distance < 40.0 else 1))
+		_shadow(2)
+		var feet: Vector3 = _spot(distance)
+		if feet == Vector3.INF:
+			print("[SPOT] %s %.0f m: none" % [name, distance])
+			continue
+		print("[SPOT] %s %.0f m at %s" % [name, distance, feet])
+		for lit: bool in [false, true]:
+			var light: String = "lantern" if lit else "dark"
+			for angle: String in ["side", "three_quarter", "away"]:
+				var view: MicletView = await _stand(name, feet, lit, 0.0)
+				if angle == "three_quarter":
+					var to: Vector3 = view.eye.origin - feet
+					var facing: float = atan2(-to.x, -to.z)
+					_haunt.wolf.rotation.y = lerp_angle(_haunt.wolf.rotation.y, facing, 0.5)
+					_advance(view, 0.1)
+				elif angle == "away":
+					_haunt.send_away(MicletRules.LEAVE_PATIENCE, view)
+					_advance(view, _haunt.tuning.turn_s * 0.7)
+				await _frames(20)
+				await _save("outline_%s_%dm_%s_%s" % [name, int(distance), angle, light])
+				if angle == "side":
+					await _measure("%s %dm %s" % [name, int(distance), light])
 	_haunt.dismiss()
 
 
