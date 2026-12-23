@@ -14,6 +14,7 @@ const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
 ## Blood this close to the terrain's height lies on the ground itself (higher: a floor, a step, a table).
+const TURF_PAVED_MAX: float = 0.15
 const TURF_REACH_M: float = 0.25
 const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"sward_gain", &"road_map", &"sward_ground_value",
 		&"sward_ground_value_far", &"sward_ground_green", &"sward_ground_matte"]
@@ -162,7 +163,15 @@ func on_turf(at: Vector3) -> bool:
 	if _splat_image == null:
 		_splat_image = (load(SPLAT_PATH) as Texture2D).get_image()
 		_road_image = (load(ROAD_PATH) as Texture2D).get_image()
-	return base_density(at.x, at.z, _splat_image, _road_image, mask_image, 0.0, 0.0) > 0.3
+	return turf_at(at.x, at.z, _splat_image, _road_image, mask_image)
+
+
+## Whether the turf cards stand at x, z. Trodden yards count (the cards stand there, thinner), paving does not.
+static func turf_at(x: float, z: float, splat: Image, day: Image, mask: Image) -> bool:
+	var sw: Color = splat.get_pixel(clampi(floori(x + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1),
+			clampi(floori(z + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1))
+	var paved: float = sw.a / maxf(sw.r + sw.g + sw.b + sw.a, 0.0001)
+	return paved < TURF_PAVED_MAX and base_density(x, z, splat, day, mask, 1.0, 0.0) > 0.3
 
 
 ## The terrain material is a shared, cached resource: what was set on it goes when the field goes.

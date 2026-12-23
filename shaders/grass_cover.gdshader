@@ -17,7 +17,7 @@ group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D splat_map : filter_linear, repeat_disable;      // R mud, G forest floor, B rock, A cobble
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;     // R road edge distance, G road half width, B meadow, A forest
-uniform sampler2D road_map : filter_linear, repeat_disable;       // the road distance and width, unmangled by the import
+uniform sampler2D road_map : filter_linear, repeat_disable;        // ground_road.png: ground_ctl as imported, the true road in named areas
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;       // R building footprint (1 inside, 0.5 wall ring), G hole
 uniform sampler2D cover_atlas : source_color, filter_linear_mipmap, repeat_disable;
@@ -48,6 +48,7 @@ uniform float edge_warp_m = 0.3;
 uniform float edge_band = 0.65;          // noise margin of the edge zone (about 0.5 to 1 m)
 uniform float turf_day_lift = 1.08;   // VIS-36: the turf by day against the approved night value (grass_tuning)
 uniform float rim_bite = 0.35;        // by day the card rim is bitten unevenly: no rounded piece of outline
+uniform float road_look_m = 3.0;     // VIS-36: a card rooted this far off a road touches none
 uniform float road_fade = 1.2;        // by day: how far the outline margin drops on a road
 uniform float edge_lift = 0.15;          // the outer blades are lighter (hue kept): a softer step to the pale ground
 uniform float stray_share = 0.22;       // single tufts just outside a patch
@@ -119,12 +120,17 @@ void vertex() {
 	// ---- what grows here (the density rules of grass.gdshader's cover level)
 	vec4 sw = textureLod(splat_map, wuv, 0.0);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
-	vec4 ctl = textureLod(ground_ctl, wuv, 0.0);
-	// VIS-36: by day the turf reads the road where it really is (road_map): the import rewrites R and G of ground_ctl on
-	// most of every road. Night keeps the approved picture.
+	// VIS-36: by day the turf reads road_map (ground_ctl as the game reads it, but the true road in a few areas), by
+	// night ground_ctl as approved
 	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-	if (day_k > 0.0) {
-		ctl.rg = mix(ctl.rg, textureLod(road_map, wuv, 0.0).rg, day_k);
+	vec4 ctl;
+	if (day_k >= 1.0) {
+		ctl = textureLod(road_map, wuv, 0.0);
+	} else {
+		ctl = textureLod(ground_ctl, wuv, 0.0);
+		if (day_k > 0.0) {
+			ctl = mix(ctl, textureLod(road_map, wuv, 0.0), day_k);
+		}
 	}
 	vec4 msk = textureLod(mask_tex, wuv, 0.0);
 	float edge_m = ctl.r * 8.0 - 3.0;
@@ -246,9 +252,10 @@ void vertex() {
 	v_sward = vec3(p.xz, is_sward ? sward_margin(p.xz, sward_cover(sd, corner_fade)) : 0.0);
 	// VIS-36: the day card (grid) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
 	// beside it loses margin, down to single tufts at the edge and none in the middle
-	if (is_sward && COLOR.b > 0.5) {
+	// (the vertices of a card rooted well away from a road have none to look for)
+	if (is_sward && day_k > 0.0 && ctl.g > 0.01 && edge_m < road_look_m) {
 		vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);
-		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.7, 0.6, here.r * 8.0 - 3.0)) * step(0.01, here.g);
+		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0)) * step(0.01, here.g);
 	}
 
 	// ---- colour of the card: zone tint x card tone

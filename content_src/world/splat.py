@@ -197,6 +197,62 @@ def to_pixels_raw(c):
     return np.floor(np.clip(p, 0, 1) * 255.0 + 0.5).astype(np.uint8)
 
 
+# VIS-36. By day the turf and the tint under it read ground_road.png. It holds what the game really reads from
+# ground_ctl.png (Godot's import rewrites colours under a low alpha, which is most of every road), so the approved
+# layout stays, and the true road only in these areas: x from, x to, z from, z to (m), blended over DAY_BLEND_M.
+# The one switch for the day's roads (turf, ground tint and whatever else reads ground_road.png): False keeps the approved
+# narrow layout and corrects only the areas below; True takes the true road everywhere (the wide roads).
+TRUE_ROAD_EVERYWHERE = False
+DAY_TRUE_ROAD = {
+    "gate_junction": (-7.0, 10.0, 100.0, 111.0),
+    "square_way": (-5.0, 5.0, 12.0, 27.0),
+    "forest_road": (-10.0, 10.0, 245.0, 345.0),
+}
+DAY_BLEND_M = 2.5
+# added to the true road distance, so the turf rules made for the imported data break the rim up where it looks right
+DAY_EDGE_SHIFT_M = 0.55
+# the south road's line ends short of the square's paving: the way in is carried on down to here
+SQUARE_WAY_END_Z, SOUTH_ROAD_END_Z, SOUTH_ROAD_HALF_M = 12.0, 26.0, 2.5
+
+
+def fix_alpha_border(rgba):
+    """Godot's Image::fix_alpha_edges: a texel with alpha below 20 takes the colour of the nearest one with 20 or more
+    within 4 texels (rows first on a tie)."""
+    out = rgba.copy()
+    filled = rgba[..., 3] >= 20
+    offsets = sorted(((dy * dy + dx * dx, dy, dx) for dy in range(-4, 5) for dx in range(-4, 5) if dy or dx))
+    height, width = filled.shape
+    padded = np.pad(rgba, ((4, 4), (4, 4), (0, 0)))
+    for _, dy, dx in offsets:
+        near = padded[4 + dy:4 + dy + height, 4 + dx:4 + dx + width]
+        take = ~filled & (near[..., 3] >= 20)
+        out[..., :3][take] = near[..., :3][take]
+        filled |= take
+    return out
+
+
+def road_values(ctl):
+    """ground_road.png from ground_ctl.png's pixels: RGBA as imported, R and G true inside DAY_TRUE_ROAD."""
+    out = fix_alpha_border(ctl).astype(np.float32)
+    size = ctl.shape[0]
+    zz, xx = np.mgrid[0:size, 0:size].astype(np.float32) - size / 2
+    edge = ctl[..., 0].astype(np.float32) / 255.0 * 8.0 - 3.0
+    width = ctl[..., 1].astype(np.float32)
+    on_way = (zz >= SQUARE_WAY_END_Z) & (zz <= SOUTH_ROAD_END_Z) & (np.abs(xx) < SOUTH_ROAD_HALF_M + 2.0)
+    edge = np.where(on_way, np.minimum(edge, np.abs(xx) - SOUTH_ROAD_HALF_M), edge)
+    width = np.where(on_way, np.maximum(width, 159.0), width)
+    share = np.zeros_like(edge)
+    for x0, x1, z0, z1 in DAY_TRUE_ROAD.values():
+        away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0.0), np.maximum(np.maximum(z0 - zz, zz - z1), 0.0))
+        share = np.maximum(share, np.clip(1.0 - away / DAY_BLEND_M, 0.0, 1.0))
+    if TRUE_ROAD_EVERYWHERE:
+        share = np.ones_like(edge)
+    true_r = np.clip((edge + DAY_EDGE_SHIFT_M + 3.0) / 8.0 * 255.0, 0.0, 255.0)
+    out[..., 0] += (true_r - out[..., 0]) * share
+    out[..., 1] += (width - out[..., 1]) * share
+    return np.floor(out + 0.5).astype(np.uint8)
+
+
 def write_preview(px, path):
     colours = np.array([[78, 56, 38], [40, 52, 26], [118, 112, 104], [128, 122, 112]], dtype=np.float64)
     img = (px.astype(np.float64) / 255.0) @ colours
@@ -214,23 +270,7 @@ def main():
     Image.fromarray(px, "RGBA").save(hb.OUT / "splat.png")
     ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
     Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
-    # VIS-36: the road channels alone, without alpha: importing ground_ctl.png rewrites R and G where A (forest) is 0,
-    # which is most of every road (fix_alpha_border), so what must know the road by day reads this copy
-    road = ctl[..., :3].copy()
-    # B: paving, widened by the 2.4 m in which no turf grows beside it (the ground tint reads it with the road)
-    cobble = np.asarray(Image.open(hb.OUT / "splat.png").convert("RGBA"))[..., 3].astype(np.float32)
-    wide = cobble.copy()
-    for axis in (0, 1):
-        for way in (1, -1):
-            wide = np.maximum(wide, 0.6 * np.roll(cobble, way * 2, axis) + 0.4 * np.roll(cobble, way * 3, axis))
-    road[..., 2] = np.clip(wide + 0.5, 0, 255).astype(road.dtype)
-    # the south road's line ends at z 24, short of the square's paving: carry it on, or turf shades the way in
-    zz, xx = np.mgrid[0:road.shape[0], 0:road.shape[1]].astype(np.float32) - road.shape[0] / 2
-    into = (zz >= 12.0) & (zz <= 26.0) & (np.abs(xx) < 4.5)
-    enc = np.clip((np.abs(xx) - 2.5 + 3.0) / 8.0 * 255.0 + 0.5, 0, 255).astype(road.dtype)
-    road[..., 0] = np.where(into, np.minimum(road[..., 0], enc), road[..., 0])
-    road[..., 1] = np.where(into, np.maximum(road[..., 1], 159), road[..., 1])
-    Image.fromarray(road, "RGB").save(hb.OUT / "ground_road.png")
+    Image.fromarray(road_values(ctl), "RGBA").save(hb.OUT / "ground_road.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))
 

@@ -27,7 +27,7 @@
     {
       "id": "world_ground_road",
       "script": "content_src/world/splat.py",
-      "recipe": "R and G of ground_ctl.png (and the way into the square) without alpha, so the import keeps the road distance on the road; B: paving widened by 2.4 m",
+      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD only",
       "source_material": null,
       "source_licence": "original (CC0)",
       "paths": [

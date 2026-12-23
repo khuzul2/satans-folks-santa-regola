@@ -335,8 +335,7 @@ void fragment() {
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
-	// VIS-36: the splat and ground control as read here, for the sward tint further down
-	vec4 ground_sw = vec4(0.0);
+	// VIS-36: the ground control as read here, for the sward tint further down
 	vec4 ground_read = vec4(0.0);
 
 	if (splat_mode) {
@@ -344,7 +343,6 @@ void fragment() {
 		vec2 suv = (v_world_pos.xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
 		vec4 sw = texture(splat_map, suv);
 		sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
-		ground_sw = sw;
 		float road_k = 0.0;
 		float rut = 0.0;
 		float meadow = 0.5;
@@ -691,7 +689,7 @@ void fragment() {
 	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
 	float sward_under = 0.0;
 	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
-		vec4 turf = sward_tint(albedo, ground_sw, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
+		vec4 turf = sward_tint(albedo, splat_map, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
 				dist, v_world_n.y, day_k);
 		albedo = turf.rgb;
 		sward_under = turf.a;
