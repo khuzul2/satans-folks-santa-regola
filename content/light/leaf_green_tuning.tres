@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LeafGreenTuning" format=3]
+
+[ext_resource type="Script" path="res://src/render/leaf_green_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+day_colors = {
+"res://assets/forged/materials/mat_billboard_tree.tres": Color(0.575, 1.034, 0.969, 1),
+"res://assets/forged/materials/mat_leaves.tres": Color(0.311, 0.477, 0.463, 1),
+"res://assets/forged/materials/mat_leaves_tree.tres": Color(0.295, 0.425, 0.586, 1),
+"res://assets/forged/materials/mat_moss.tres": Color(0.13, 0.241, 0.168, 1),
+"res://assets/forged/materials/mat_pine.tres": Color(0.219, 0.338, 0.523, 1)
+}

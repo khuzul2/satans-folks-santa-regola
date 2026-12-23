@@ -6,6 +6,8 @@ render_mode cull_disabled;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
 
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
@@ -31,6 +33,9 @@ void fragment() {
 	vec4 t = texture(albedo_tex, UV) * tint;
 	float l = dot(t.rgb, vec3(0.299, 0.587, 0.114));
 	vec3 c = mix(vec3(l), t.rgb, saturation) * value_gain;
+	// leaves only: the pink, white and violet petals of the kit's flowers are not green-led
+	float leafy = smoothstep(0.0, 0.08, (t.g - max(t.r * 0.9, t.b)) / max(t.g, 0.001));
+	c = leaf_green(c, green_amount * leafy);
 	c *= mix(1.0, 0.65, clamp(g_wetness, 0.0, 1.0));
 	ALBEDO = c;
 	ROUGHNESS = 0.7;

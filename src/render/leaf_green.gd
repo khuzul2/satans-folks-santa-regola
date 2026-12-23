@@ -1,0 +1,56 @@
+class_name LeafGreen
+extends RefCounted
+## The slight green of the vegetation by day (art-direction.md 2.3). Only vegetation shaders and materials take it, so the
+## film grade, its tables and everything else in the world are untouched. By night the weight is 0 and every colour is the
+## authored one.
+
+const TINT: StringName = &"tint"
+
+static var _base: Dictionary = {}   # material path -> authored Color
+static var _mats: Dictionary = {}   # material path -> Material, held: a reload from disk would drop the green
+
+
+## 0 by night, 1 by day; a little less on wet leaves.
+static func weight(hour: float, wetness: float, t: LeafGreenTuning) -> float:
+	var h: float = fposmod(hour, 24.0)
+	var day: float = smoothstep(t.dawn_from, t.dawn_full, h) * (1.0 - smoothstep(t.dusk_from, t.dusk_gone, h))
+	return day * (1.0 - t.wet_fade * clampf(wetness, 0.0, 1.0))
+
+
+## Sets the shader globals and the engine materials for weight `w`.
+static func apply(w: float, t: LeafGreenTuning) -> void:
+	RenderingServer.global_shader_parameter_set(&"g_leaf_green", w)
+	RenderingServer.global_shader_parameter_set(&"g_leaf_hue", t.leaf_hue)
+	for path: String in t.day_colors:
+		if not _base.has(path):
+			_mats[path] = load(path) as Material
+			_base[path] = _color_of(_mats[path])
+		var mat: Material = _mats[path]
+		var base: Color = _base[path]
+		var day: Color = t.day_colors[path]
+		var out: Color = base if w <= 0.0 else base.lerp(day, w)
+		if _color_of(mat) != out:
+			_set_color(mat, out)
+
+
+## The authored colour of a material, also while the green is on it.
+static func authored(path: String) -> Color:
+	if _base.has(path):
+		return _base[path]
+	return _color_of(load(path) as Material)
+
+
+static func _color_of(mat: Material) -> Color:
+	var std: BaseMaterial3D = mat as BaseMaterial3D
+	if std != null:
+		return std.albedo_color
+	var tint: Color = (mat as ShaderMaterial).get_shader_parameter(TINT)
+	return tint
+
+
+static func _set_color(mat: Material, c: Color) -> void:
+	var std: BaseMaterial3D = mat as BaseMaterial3D
+	if std != null:
+		std.albedo_color = c
+	else:
+		(mat as ShaderMaterial).set_shader_parameter(TINT, c)

@@ -4,6 +4,8 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled, skip_vertex_trans
 // slice grows out of the ground as the camera draws away (grow_from to grow_to), so nothing pops into view.
 
 #include "res://shaders/far_fog.gdshaderinc"
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform float alpha_cut = 0.2;                    // low: mipmaps thin a distant card
@@ -32,7 +34,7 @@ void vertex() {
 
 void fragment() {
 	vec4 t = texture(atlas, UV);
-	vec3 albedo = t.rgb * tint * shade;
+	vec3 albedo = leaf_green(t.rgb * tint * shade, green_amount);
 	EMISSION = far_fog(length(VERTEX), (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, albedo);
 	ALBEDO = albedo;
 	ALPHA = t.a;
