@@ -7,6 +7,13 @@ const SEGS: Array[int] = [3, 4, 6, 7, 9, 10, 11, 12, 1, 0]
 const BENT: Array[String] = ["upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r",
 		"spine_02", "Head"]
 const CUTS_PER_BODY: int = 234
+const FIVE: Array[String] = ["en_brigand", "en_brigand_b", "en_brigand_c", "en_revived", "en_villager"]
+const LIMB_SEGS: Array[int] = [1, 3, 4, 6, 7, 9, 10, 11, 12]
+const LIMB_CUTS: int = 200
+const CAP_LIMB_M: float = 0.12          # the cut face may sit this far from the wanted point
+const CAP_TORSO_M: float = 0.25
+const CLEAN_MIN: float = 0.96            # measured 96.6; refused cuts count against it
+const FALLBACK_MAX: float = 0.03         # measured 2.2% of limb and neck cuts go to the joint cut
 
 
 class Rigged extends RefCounted:
@@ -50,14 +57,98 @@ func _pct(list: PackedInt32Array, p: float) -> float:
 	return float(list[clampi(floori(p * float(list.size())), 0, list.size() - 1)]) / 1000.0
 
 
+func _skin_of(half: Array) -> Dictionary:
+	var out: Dictionary = half[0]
+	return out
+
+
+## Per segment: the area of its flesh and cloth (no gear, no cut faces) in one half, measured from the built arrays.
+func _areas(surface: Dictionary, pose: Array[Transform3D], stride: int) -> PackedFloat32Array:
+	var half: MeshSlicer.Source = MeshSlicer.Source.new()
+	half.verts = surface["v"]
+	half.bones = surface["b"]
+	half.weights = surface["w"]
+	half.stride = stride
+	var posed: PackedVector3Array = MeshSlicer.skin(half, pose)
+	var uv2: PackedVector2Array = surface["uv2"]
+	var colors: PackedColorArray = surface["c"]
+	var index: PackedInt32Array = surface["i"]
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(16)
+	for t: int in range(0, index.size(), 3):
+		var a: int = index[t]
+		if colors[a].a < 0.5:
+			continue
+		var size: float = (posed[index[t + 1]] - posed[a]).cross(posed[index[t + 2]] - posed[a]).length() * 0.5
+		out[clampi(floori(uv2[a].x * 16.0), 0, 15)] += size
+	return out
+
+
+## The first segment outside the cut chain that mostly left, and whether the chain (below the struck segment) left.
+func _taken(res: MeshSlicer.Result, cut: MeshSlicer.Cut, segment: int, stride: int) -> Vector2i:
+	var keep: PackedFloat32Array = _areas(_skin_of(res.keep), cut.pose, stride)
+	var off: PackedFloat32Array = _areas(_skin_of(res.off), cut.pose, stride)
+	var chain: int = DismemberRules.chain_mask(segment)
+	var other: int = -1
+	var left: int = 1 if off[segment] > 0.0 else 0
+	for s: int in range(DismemberRules.SEGMENTS):
+		if (chain >> s) & 1 == 0:
+			if off[s] > keep[s]:
+				other = s
+		elif s != segment and keep[s] > off[s]:
+			left = 0
+	return Vector2i(other, left)
+
+
+## 200 random limb and neck cuts on each of five bodies: a cut that is accepted takes no other limb and not the head;
+## one that would is refused (the game then cuts at the joint).
+func test_a_limb_or_neck_cut_takes_no_other_limb() -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 21
+	var total: int = 0
+	var refused: int = 0
+	var strays: int = 0
+	for body: String in FIVE:
+		var r: Rigged = _load(body)
+		var others: int = 0
+		var body_refused: int = 0
+		var body_strays: int = 0
+		for i: int in range(LIMB_CUTS):
+			_bend(r, rng)
+			var segment: int = LIMB_SEGS[i % LIMB_SEGS.size()]
+			var cut: MeshSlicer.Cut = _random_cut(r, rng, segment)
+			var res: MeshSlicer.Result = MeshSlicer.slice(r.src, cut)
+			total += 1
+			body_strays += 1 if res.stray >= 0 else 0
+			if not res.ok:
+				body_refused += 1
+				continue
+			var taken: Vector2i = _taken(res, cut, segment, r.src.stride)
+			others += 1 if taken.x >= 0 else 0
+		refused += body_refused
+		strays += body_strays
+		print("[SLICE] %s: accepted cuts taking another limb %d; fallback %d of %d (%d for a stray part)" % [body, others,
+				body_refused, LIMB_CUTS, body_strays])
+		assert_eq(others, 0, "%s: accepted cuts that take another limb or the head" % body)
+		r.root.free()
+	print("[SLICE] limb and neck fallback share %.1f%% (stray %.1f%%)" % [100.0 * refused / total, 100.0 * strays / total])
+	assert_true(float(refused) / float(total) < FALLBACK_MAX, "fallback %d of %d" % [refused, total])
+
+
+## "Clean" is what a player would accept: the outline closed, the chain gone with the piece, the rest still on the body,
+## and the cut face where it was wanted. Over all cuts, refused ones included.
 func test_700_random_cuts_close_cleanly() -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 7
 	var total: int = 0
 	var clean: int = 0
+	var closed: int = 0
 	var failed: int = 0
 	var fans: int = 0
-	var gaps: Array[float] = []
+	var far: int = 0
+	var wrong: int = 0
+	var torso_total: int = 0
+	var torso_clean: int = 0
 	var times: Dictionary[String, PackedInt32Array] = {}
 	for body: String in BODIES:
 		var r: Rigged = _load(body)
@@ -68,23 +159,34 @@ func test_700_random_cuts_close_cleanly() -> void:
 			var segment: int = SEGS[i % SEGS.size()]
 			var cut: MeshSlicer.Cut = _random_cut(r, rng, segment)
 			var res: MeshSlicer.Result = MeshSlicer.slice(r.src, cut)
+			var torso: bool = segment == DismemberRules.TORSO
+			var near: bool = res.cap_centre.distance_to(cut.centre) < (CAP_TORSO_M if torso else CAP_LIMB_M)
+			var parts_right: bool = true
+			if res.ok and not torso:
+				var taken: Vector2i = _taken(res, cut, segment, r.src.stride)
+				parts_right = taken.x < 0 and taken.y == 1
+			elif res.ok:
+				# the parted trunk: the head and arms leave, the legs stay
+				var keep: PackedFloat32Array = _areas(_skin_of(res.keep), cut.pose, r.src.stride)
+				var off: PackedFloat32Array = _areas(_skin_of(res.off), cut.pose, r.src.stride)
+				parts_right = off[DismemberRules.HEAD] > keep[DismemberRules.HEAD]
+				for leg: int in [DismemberRules.LEG_LO_L, DismemberRules.LEG_LO_R]:
+					parts_right = parts_right and keep[leg] > off[leg]
+			var good: bool = res.clean and near and parts_right
 			total += 1
-			clean += 1 if res.clean else 0
-			body_clean += 1 if res.clean else 0
+			closed += 1 if res.clean else 0
+			clean += 1 if good else 0
+			body_clean += 1 if good else 0
+			torso_total += 1 if torso else 0
+			torso_clean += 1 if torso and good else 0
 			failed += 0 if res.ok else 1
 			fans += 1 if res.fan_used else 0
-			if not res.clean:
-				gaps.append(snappedf(res.max_gap, 0.01))
-				var ends: PackedVector3Array = ExactBody.bone_line(r.skeleton, segment)
-				var keep0: Dictionary = res.keep[0]
-				var off0: Dictionary = res.off[0]
-				var ki: PackedInt32Array = keep0["i"]
-				var oi: PackedInt32Array = off0["i"]
-				print("[SLICE] bad seg %d gap %.2f loops %d tris %d/%d t %.2f tilt %.0f" % [segment, res.max_gap, res.loops, ki.size() / 3, oi.size() / 3,
-						(cut.centre - ends[0]).dot(ends[1] - ends[0]) / (ends[1] - ends[0]).length_squared(),
-						rad_to_deg(cut.plane.normal.angle_to(ends[1] - ends[0]))])
-			if not res.clean:
+			far += 1 if res.ok and not near else 0
+			wrong += 1 if res.ok and not parts_right else 0
+			if not good:
 				by_segment[segment] = by_segment.get(segment, 0) + 1
+			if not res.ok:
+				continue
 			var t0: int = Time.get_ticks_usec()
 			MeshSlicer.build(res.keep, null, null)
 			MeshSlicer.build(res.off, null, null)
@@ -99,10 +201,9 @@ func test_700_random_cuts_close_cleanly() -> void:
 	var line: String = ""
 	for stage: String in times:
 		line += " %s %.2f/%.2f" % [stage, _pct(times[stage], 0.5), _pct(times[stage], 0.95)]
-	print("[SLICE] clean %.1f%% failed %d fan %d of %d; ms median/p95:%s" % [100.0 * clean / total, failed, fans, total, line])
-	gaps.sort()
-	print("[SLICE] unclean gaps %s" % [gaps])
-	assert_true(float(clean) / float(total) >= 0.97, "clean %d of %d" % [clean, total])
+	print("[SLICE] clean %.1f%% (torso %d/%d), closed %.1f%%, refused %d, cap far %d, wrong parts %d, fan %d of %d; ms median/p95:%s" % [
+			100.0 * clean / total, torso_clean, torso_total, 100.0 * closed / total, failed, far, wrong, fans, total, line])
+	assert_true(float(clean) / float(total) >= CLEAN_MIN, "clean %d of %d" % [clean, total])
 
 
 func test_halves_keep_weights_plane_and_winding() -> void:

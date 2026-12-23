@@ -25,8 +25,8 @@ static var _tuning: ExactCuts = null
 # ... and crosses the bone between these shares of it, per segment 0..12 (the thigh's own skin starts 40% down it)
 @export var cut_along_min: PackedFloat32Array = PackedFloat32Array([0.2, 0.3, 0.2, 0.3, 0.18, 0.2, 0.3, 0.18, 0.2, 0.5, 0.18, 0.5, 0.18])
 @export var cut_along_max: PackedFloat32Array = PackedFloat32Array([0.8, 0.6, 0.8, 0.82, 0.82, 0.8, 0.82, 0.82, 0.8, 0.85, 0.82, 0.85, 0.82])
-@export var joint_radius_m: float = 0.13        # neighbouring segments are cut too this near the cut
-@export var neck_radius_m: float = 0.16
+@export var joint_radius_m: float = 0.18        # neighbouring segments are cut too this near the cut
+@export var neck_radius_m: float = 0.22
 @export var torso_tilt_min_deg: float = 25.0    # a torso parts diagonally: its plane's normal this far from upright ...
 @export var torso_tilt_max_deg: float = 60.0    # ... and no farther
 
