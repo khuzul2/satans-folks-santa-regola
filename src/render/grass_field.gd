@@ -149,7 +149,7 @@ func build() -> void:
 	_tint_ground()
 	# the copies turf_at reads, taken now: the first splash of a fight must not read two textures back
 	_splat_image = splat.get_image()
-	_road_image = (load(ROAD_PATH) as Texture2D).get_image()
+	_road_image = (load(ROAD_PATH) as Texture2D).get_image().duplicate() as Image     # get_image() may hand out a shared copy
 	_road_image.convert(Image.FORMAT_RG8)     # only the road's distance and width are read
 	_current = self
 	built = true

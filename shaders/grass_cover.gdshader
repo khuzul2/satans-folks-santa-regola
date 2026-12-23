@@ -70,8 +70,6 @@ float gn(vec2 p) {
 	return textureLod(noise_tex, p * 0.125, 0.0).r;
 }
 
-// Share of the ground the sward covers, from its density and the distance fade.
-
 // How far inside a patch a point lies, in noise units; negative outside. The big noise alone: no small holes, no filaments.
 // Both ends blend, so no ring of another cover moves with the player.
 float sward_margin(vec2 p, float share) {
