@@ -63,11 +63,13 @@ uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;
 uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.65;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
-// By day the black-and-white grade left faces darker than the ground behind them: bare skin (head, forearms, hands, by the
-// hue of the painted albedo) is lifted while the day lasts, and lamps beside it cast a paler light, so that no orange patch
-// reads as blood. Nothing changes at night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
+// By day the black-and-white grade left faces darker than the ground behind them: bare skin (head and hands, by the hue of
+// the painted albedo; not the forearms, whose segments are mostly sleeve) is lifted while the day lasts. And by day a lamp
+// casts a paler light on a whole figure (never the player's own arms): in colour on some parts only it left grey faces on
+// orange cloth and bands across sleeves, and in colour everywhere orange patches that read as blood. Nothing changes at
+// night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
 uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
-uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that bare skin loses by day
+uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
@@ -85,8 +87,9 @@ varying vec3 v_world_n;
 varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
 varying float v_film_lamp;  // the lamps' share of it
-varying float v_old_specular;
-varying float v_skin_day;  // 0-1: bare skin by day  // share of viewmodel_old_specular (first-person, no blood)
+varying float v_old_specular;  // share of viewmodel_old_specular (first-person, no blood)
+varying float v_skin_day;  // 0-1: bare skin by day
+varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -164,12 +167,13 @@ void fragment() {
 	rough = mix(rough, 0.95, wear);
 	metal *= 1.0 - wear;
 
-	// bare skin by day (segments: 1 head, 4 and 7 forearms, 5 and 8 hands); never the player's own
+	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
 	int part = int(UV2.x * 16.0);
-	float bare = float(part == 1 || part == 4 || part == 5 || part == 7 || part == 8) * float(vm_params.x <= 0.0 && v_cap < 0.5);
+	float bare = float(part == 1 || part == 5 || part == 8) * float(vm_params.x <= 0.0 && v_cap < 0.5);
 	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	v_skin_day = bare * day_k * skin_like(painted);
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
+	v_day_figure = day_k * float(vm_params.x <= 0.0);
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {
@@ -239,7 +243,7 @@ void light() {
 	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
 	vec3 light_color = LIGHT_COLOR;
 	if (!LIGHT_IS_DIRECTIONAL) {
-		light_color = mix(light_color, vec3(luma3(light_color)), v_skin_day * skin_day_lamp_grey);
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);

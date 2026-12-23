@@ -192,6 +192,11 @@ static func _textures(t: MoodTuning) -> Dictionary:
 	return made
 
 
+## The textures made for `t` so far, by step (tests).
+static func made_textures(t: MoodTuning) -> Dictionary:
+	return _cache.get(t.get_instance_id(), {})
+
+
 ## The table of step `k`, from day (0) to night (night_steps).
 static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
 	var tex: ImageTexture3D = _textures(t)[clampi(k, 0, maxi(t.night_steps, 1))]

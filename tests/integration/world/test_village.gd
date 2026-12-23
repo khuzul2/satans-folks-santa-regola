@@ -401,6 +401,44 @@ func test_the_glow_panes_are_fed_by_night_lights() -> void:
 	assert_not_null(baker.get_node_or_null("Building/Glow"), "baker has glow panes")
 
 
+## MOOD-5: the few dawn windows. NightLights feeds `dawn_level` to every glow pane; a house's glass takes the dawn boost,
+## the forge mouth takes none (its material), so it does not flare up in the fog.
+func test_the_dawn_reaches_house_windows_and_not_the_forge() -> void:
+	await _setup_world()
+	var curve: NightLightsCurve = load(NightLights.CURVE_PATH) as NightLightsCurve
+	var hour: float = (curve.dawn_glow_in.y + curve.dawn_glow_out.x) * 0.5
+	for id: String in ["poi_baker", "poi_smith"]:
+		var place: Node3D = _loader.place(StringName(id))
+		var night: NightLights = place.find_children("*", "NightLights", true, false)[0] as NightLights
+		night.hour_override = hour
+		night._process(NightLights.REFRESH_S)
+		assert_true(night.glow_meshes.size() >= 1, "%s: a glow pane" % id)
+		var pane: GeometryInstance3D = night.glow_meshes[0]
+		var fed: Variant = pane.get_instance_shader_parameter(NightLights.DAWN_PARAM)
+		var fed_level: float = -1.0
+		if fed is float:
+			fed_level = fed
+		assert_almost(fed_level, curve.dawn(hour), 0.001, "%s: fed at %.1f h" % [id, hour])
+		var mesh: MeshInstance3D = pane as MeshInstance3D
+		var wanted: String = "forge_glow" if id == "poi_smith" else "window_glow"
+		var mat: ShaderMaterial = null
+		for s: int in range(mesh.mesh.get_surface_count()):
+			var found: ShaderMaterial = mesh.get_active_material(s) as ShaderMaterial
+			if found != null and found.resource_name == wanted:
+				mat = found
+		assert_not_null(mat, "%s: a %s surface" % [id, wanted])
+		if mat == null:
+			continue
+		var boost: Variant = mat.get_shader_parameter(&"dawn_boost")
+		var takes: float = 3.0     # unset: the shader's own default
+		if boost is float:
+			takes = boost
+		if id == "poi_smith":
+			assert_almost(takes, 0.0, 0.0001, "no dawn on the forge")
+		else:
+			assert_true(takes > 0.0, "a house window brightens at dawn")
+
+
 func test_square_row_houses_load_and_keep_off_roads_and_places() -> void:
 	await _setup_world()
 	var roads: Array[PackedVector2Array] = []

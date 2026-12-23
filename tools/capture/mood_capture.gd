@@ -166,6 +166,8 @@ func _views() -> void:
 		var people: Array[CombatActor] = []
 		if spot.has("people"):
 			people = await _people(spot)
+		if JsonUtil.get_bool(spot, "wounded", false):
+			await _wound(people)
 		await _save(label)
 		for a: CombatActor in people:
 			a.free()
@@ -195,6 +197,33 @@ func _people(spot: Dictionary) -> Array[CombatActor]:
 	for a: CombatActor in out:
 		a.process_mode = Node.PROCESS_MODE_DISABLED
 	return out
+
+
+## Two fresh wounds on the front of each chest (a splat shows only when the point lies on the cloth, not inside the body).
+func _wound(people: Array[CombatActor]) -> void:
+	BloodFx.ensure(_main.world)
+	for a: CombatActor in people:
+		var side: Vector3 = a.global_basis.x
+		BloodFx.stain_at(a, _front_of(a, a.global_position + Vector3(0.0, 1.25, 0.0)), 0.7)
+		BloodFx.stain_at(a, _front_of(a, a.global_position + Vector3(0.0, 1.37, 0.0) + side * 0.12), 0.4)
+	await _frames(20)
+
+
+## The vertex of the posed body nearest the camera side (+Z of the world here) within a hand's width of `at`.
+func _front_of(a: CombatActor, at: Vector3) -> Vector3:
+	var best: float = -INF
+	for n: Node in a.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if not mi.visible or mi.mesh == null:
+			continue
+		var posed: Mesh = mi.bake_mesh_from_current_skeleton_pose() if mi.skin != null else mi.mesh
+		for s: int in range(posed.get_surface_count()):
+			var verts: PackedVector3Array = posed.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var w: Vector3 = mi.global_transform * v
+				if absf(w.x - at.x) < 0.08 and absf(w.y - at.y) < 0.08:
+					best = maxf(best, w.z)
+	return Vector3(at.x, at.y, best if best > -INF else at.z)
 
 
 # --- readability ---------------------------------------------------------------------------------------------------

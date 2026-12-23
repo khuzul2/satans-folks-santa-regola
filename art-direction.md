@@ -64,8 +64,8 @@ One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), a
 - 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
 - Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.30 to 0.72 (a long ramp, so a face beside a flame has no hard amber and slate patches), value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
 - Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
-- By day bare skin is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps beside it cast a paler light; nothing changes at night.
-- Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky, mud-puddle props have no sheen.
+- By day bare skin of head and hands is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps cast a paler light on every figure but the player's arms; nothing changes at night. Blood soaked into cloth is a dark red leaning to maroon, never brown.
+- Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky (brighter on the square's cobbles, so the water reads among the wet stones), mud-puddle props have no sheen.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
 - Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
 
@@ -407,7 +407,7 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 ## 10. Blood, fire and fog
 
-- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried brown; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter.
+- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter.
 - **Standard combat** maims: sprays, stains, stagger, torn cloth. **Ire** severs: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.

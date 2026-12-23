@@ -67,6 +67,7 @@ uniform float puddle_body : hint_range(0.0, 1.0) = 0.16;       // share of the g
 uniform float puddle_body_night : hint_range(0.0, 1.0) = 0.24; // the same by night
 uniform float puddle_roughness : hint_range(0.0, 1.0) = 0.05;
 uniform vec3 puddle_sky_day = vec3(0.020, 0.023, 0.027);       // linear: the overcast sky in the water by day
+uniform float puddle_sky_cobble = 2.3;                          // the sky in puddles on terrain cobbles by day: the square's water vanished among the wet stones (the road stays)
 uniform vec3 puddle_sky_low = vec3(0.0215, 0.020, 0.025);       // linear: the dim sky of dawn and dusk (their exposure multiplies it)
 uniform float puddle_sky_underfoot : hint_range(0.0, 1.0) = 0.20; // share of the sky mirrored looking straight down
 uniform float puddle_sky_power : hint_range(0.5, 4.0) = 1.7;   // how late the mirrored sky comes in toward a grazing view
@@ -337,6 +338,7 @@ void fragment() {
 	float cob_worn = 0.0;
 	float cob_straw = 0.0;
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
+	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
@@ -418,6 +420,7 @@ void fragment() {
 		float top = max(max(hb.r, hb.g), max(hb.b, hb.a));
 		vec4 bw = max(hb - (top - splat_height_contrast), 0.0) * step(0.004, sw);
 		bw /= max(bw.r + bw.g + bw.b + bw.a, 0.0001);
+		cobble_w = bw.a;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
@@ -696,7 +699,7 @@ void fragment() {
 	float mirror_k = mix(puddle_sky_underfoot, 1.0, pow(graze, puddle_sky_power));
 	mirror_k *= 1.0 - puddle_treeline * smoothstep(puddle_treeline_start, 0.9, graze);
 	float sky_hour_k = min(day_k, mix(1.0, puddle_sky_evening, smoothstep(17.0, 18.1, g_time_of_day)));
-	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day, noon_k) * sky_hour_k;
+	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day * mix(1.0, puddle_sky_cobble, cobble_w), noon_k) * sky_hour_k;
 	float per_metre = wet_px / max(length(fwidth(v_world_pos.xz)), 0.0001); // how fast the noise climbs from the edge inward
 	vec3 sky_puddle = vec3(0.0);
 	// only where water stands: the ripple and line noise costs nothing on walls, roofs and dry ground
