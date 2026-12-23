@@ -312,7 +312,8 @@ func _seen_line(blow: BladePlane.Blow, anchor: Anchor) -> Plane:
 
 
 ## `dies`: the blow really ends the enemy. One that only goes down (the Revived) keeps its limbs and trunk outside Ire and
-## gets up whole; a strong killing blow to the head takes the head off all the same, and that ends it.
+## gets up whole; a strong killing blow to the head takes the head off all the same, and that ends it (unless
+## ExactCuts.behead_revived_outside_ire is false).
 func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool, may_part: bool, dies: bool) -> bool:
 	if stab or not DismemberRules.is_melee(info.kind):
 		return false
@@ -320,7 +321,9 @@ func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool, may_par
 	if segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS:
 		return may_part and info.is_ire and dies
 	if segment == DismemberRules.HEAD:
-		return result.killed and (info.is_ire or strong)
+		var foe: CombatActor = _actor as CombatActor
+		var rises: bool = not dies and foe != null and foe.archetype.revives
+		return result.killed and (info.is_ire or (strong and (not rises or ExactCuts.tuning().behead_revived_outside_ire)))
 	if not info.is_ire:
 		return dies and strong
 	return result.wants_sever or (dies and strong)

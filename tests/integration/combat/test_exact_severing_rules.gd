@@ -30,6 +30,7 @@ func after_each() -> void:
 	ExactCuts.enabled = _was_enabled
 	ExactCuts.tuning().wait_ticks_max = _was_wait
 	ExactCuts.tuning().chop_parts_torso = true
+	ExactCuts.tuning().behead_revived_outside_ire = true
 	if _root != null:
 		DismemberGuard.clear()
 		_root.queue_free()
@@ -312,6 +313,20 @@ func test_a_revived_beheaded_outside_ire_stays_dead() -> void:
 	_strike(a, 1, false, true)
 	assert_true(a.is_beheaded(), "the head is off")
 	assert_true(a.is_dead(), "and that is the end of it")
+
+
+func test_with_beheading_off_a_revived_keeps_its_head_and_rises() -> void:
+	await _setup()
+	ExactCuts.tuning().behead_revived_outside_ire = false
+	var a: CombatActor = await _revived()
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	_strike(a, 1, false, true)
+	assert_false(a.is_beheaded(), "the head stays on")
+	assert_eq(d.severed_mask, 0, "whole")
+	assert_true(a.body == CombatActor.Body.DOWNED, "down, not dead")
+	assert_true((a.get_node(ExactBody.NAME) as ExactBody).wounds.count() > 0, "marked")
+	await _rise_again(a)
+	assert_false(a.is_dead(), "and it gets up")
 
 
 func test_a_blow_on_a_lying_revived_only_wounds() -> void:

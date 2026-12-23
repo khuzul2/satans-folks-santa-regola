@@ -64,6 +64,9 @@ static var _tuning: ExactCuts = null
 @export var merge_width: float = 1.2
 
 @export var sever_min_damage: float = 27.0      # outside Ire a killing blow severs from this damage up (the finisher, or heavier)
+# A strong killing blow to a Revived's head outside Ire ends it for good. false: it keeps its head, goes down and rises
+# again, as with the switch off. (Not yet decided by the owner.)
+@export var behead_revived_outside_ire: bool = true
 @export var stab_dot: float = 0.8               # motion this much along the blade is a thrust
 # The gash is centred on the struck part where the drawn blade crossed it: on the middle of its bone, between these shares
 # (torso: of hips to neck, so that a torso blow never marks the neck)
