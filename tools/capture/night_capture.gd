@@ -210,6 +210,12 @@ func _measure(label: String) -> void:
 			samples.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 	samples.sort()
 	print("[GPU] %s median_ms=%.3f size=%s" % [label, samples[samples.size() / 2], str(get_viewport().get_texture().get_size())])
+	# what the frame draws and what the video memory holds, shadow passes included
+	print("[MEM] %s primitives=%d draws=%d video_mb=%.1f texture_mb=%.1f" % [label,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)) / 1048576.0,
+			float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)) / 1048576.0])
 
 
 ## Frozen bodies where the view lists them, turned to the eye.
@@ -220,7 +226,7 @@ func _people(view: Dictionary, eye: Vector3) -> Array[CombatActor]:
 	var rows: Array = JsonUtil.get_array(view, "people")
 	for i: int in range(rows.size()):
 		var row: Array = rows[i]
-		var at: Vector3 = _world(view, JsonUtil.to_float(row[1]), 0.05, JsonUtil.to_float(row[2]))
+		var at: Vector3 = _world(view, JsonUtil.to_float(row[1]), JsonUtil.to_float(row[3]) if row.size() > 3 else 0.05, JsonUtil.to_float(row[2]))
 		var a: CombatActor = EnemySpawner.spawn(_main.world, StringName(str(row[0])), at, false, eye, 0)
 		out.append(a)
 	await _frames(ENEMY_FRAMES)
