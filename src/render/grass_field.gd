@@ -424,11 +424,12 @@ static func sward_margin(p: Vector2, share: float, noise: Image, t: GrassTuning)
 
 ## CPU mirror: which tufts stand at a point with that margin (1 the closed middle, 0 none).
 static func sward_edge_density(p: Vector2, margin: float, noise: Image, t: GrassTuning) -> float:
-	if margin >= t.sward_edge_band:
+	if margin >= 0.25 * t.sward_edge_band:
 		return 1.0
 	var r: Vector2 = Vector2(p.x * 0.825 - p.y * 0.565, p.x * 0.565 + p.y * 0.825)
 	var small: float = _noise_at(noise, (r / t.sward_edge_small_m + Vector2(23.0, 23.0)) * 0.125).r
-	var d: float = clampf(margin / t.sward_edge_band + 0.45 + (small - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
+	var d: float = clampf(margin / t.sward_edge_band + 0.75
+			+ (small - 0.5) * 2.0 * t.sward_edge_small_share * (1.0 - smoothstep(0.0, 0.25 * t.sward_edge_band, margin)), 0.0, 1.0)
 	return d * smoothstep(0.0, 0.4, d)
 
 
