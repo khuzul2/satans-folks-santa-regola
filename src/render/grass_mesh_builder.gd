@@ -195,6 +195,21 @@ static func build_cover(patch_m: float, clumps_per_m2: float, variant: int, swar
 					uvs.append(c * 0.5 + Vector2(0.5, 0.5))
 					custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
 				indices.append_array(PackedInt32Array([sfirst, sfirst + 1, sfirst + 2, sfirst, sfirst + 2, sfirst + 3]))
+				# VIS-36: the same card as a 3 x 3 grid that follows the ground (COLOR.b = 1), drawn by day; the four-corner
+				# card let ridges cut straight edges into the turf and stays for the night, which is approved as it was
+				var gfirst: int = verts.size()
+				for gj: int in range(3):
+					for gi: int in range(3):
+						var c2: Vector2 = Vector2(float(gi - 1), float(gj - 1))
+						verts.append(Vector3(c2.x, 0.0, c2.y))
+						normals.append(Vector3(0.0, 1.0, 0.0))
+						colors.append(Color(rnd, 1.0, 1.0, 1.0))
+						uvs.append(c2 * 0.5 + Vector2(0.5, 0.5))
+						custom.append_array(PackedFloat32Array([root.x, 0.0, root.z, clump_seed]))
+				for gj: int in range(2):
+					for gi: int in range(2):
+						var q: int = gfirst + gj * 3 + gi
+						indices.append_array(PackedInt32Array([q, q + 1, q + 4, q, q + 4, q + 3]))
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts

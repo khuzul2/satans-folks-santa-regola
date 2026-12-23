@@ -214,6 +214,11 @@ def main():
     Image.fromarray(px, "RGBA").save(hb.OUT / "splat.png")
     ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
     Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
+    # VIS-36: the road channels alone, without alpha: importing ground_ctl.png rewrites R and G where A (forest) is 0,
+    # which is most of every road (fix_alpha_border), so what must know the road by day reads this copy
+    road = ctl[..., :3].copy()
+    road[..., 2] = 0
+    Image.fromarray(road, "RGB").save(hb.OUT / "ground_road.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))
 

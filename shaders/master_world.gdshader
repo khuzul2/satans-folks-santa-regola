@@ -5,6 +5,7 @@ render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
+#include "res://shaders/inc/sward_ground.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -681,6 +682,14 @@ void fragment() {
 			albedo = mix(albedo, far_albedo, far_w);
 		}
 	}
+	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
+	float sward_under = 0.0;
+	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
+		vec4 turf = sward_tint(albedo, splat_map, ground_ctl, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
+				1.0 / splat_size, dist, v_world_n.y, day_k);
+		albedo = turf.rgb;
+		sward_under = turf.a;
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
@@ -739,6 +748,7 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

@@ -11,6 +11,8 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
+const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
+const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
@@ -108,6 +110,9 @@ func build() -> void:
 			mat.set_shader_parameter(&"edge_band", tuning.sward_edge_band)
 			mat.set_shader_parameter(&"edge_lift", tuning.sward_edge_lift)
 			mat.set_shader_parameter(&"stray_share", tuning.sward_stray_share)
+			mat.set_shader_parameter(&"turf_day_lift", tuning.sward_turf_day_lift)
+			mat.set_shader_parameter(&"rim_bite", tuning.sward_rim_bite)
+			mat.set_shader_parameter(&"road_fade", tuning.sward_road_fade)
 			mat.set_shader_parameter(&"tuft_tex", load(COVER_TUFTS_PATH) as Texture2D)
 			mat.set_shader_parameter(&"tuft_tile_m", TUFT_TILE_M)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
@@ -132,7 +137,21 @@ func build() -> void:
 					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
 		meshes.append(variants)
 		cells.append({})
+	_tint_ground()
 	built = true
+
+
+## VIS-36: the terrain material tints the ground under and around the turf with the same noise, mask and patch values.
+func _tint_ground() -> void:
+	var ground: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial
+	ground.set_shader_parameter(&"sward_noise", _noise_tex)
+	ground.set_shader_parameter(&"sward_mask", _mask_tex)
+	ground.set_shader_parameter(&"sward_gain", tuning.sward_gain)
+	ground.set_shader_parameter(&"road_map", load(ROAD_PATH) as Texture2D)
+	ground.set_shader_parameter(&"sward_ground_value", tuning.sward_ground_value)
+	ground.set_shader_parameter(&"sward_ground_value_far", tuning.sward_ground_value_far)
+	ground.set_shader_parameter(&"sward_ground_green", tuning.sward_ground_green)
+	ground.set_shader_parameter(&"sward_ground_matte", tuning.sward_ground_matte)
 
 
 ## Two seamless fbm fields (R, G), eight features across the 256 px tile: the shader's cheap world noise.

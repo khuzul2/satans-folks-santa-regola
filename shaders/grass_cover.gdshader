@@ -45,6 +45,9 @@ uniform float edge_small_m = 0.3;       // size of the clumping inside the edge 
 uniform float edge_small_share = 0.45;
 uniform float edge_warp_m = 0.3;
 uniform float edge_band = 0.65;          // noise margin of the edge zone (about 0.5 to 1 m)
+uniform float turf_day_lift = 1.08;   // VIS-36: the turf by day against the approved night value (grass_tuning)
+uniform float rim_bite = 0.35;        // by day the card rim is bitten unevenly: no rounded piece of outline
+uniform float road_fade = 1.2;        // by day: how far the outline margin drops on a road
 uniform float edge_lift = 0.15;          // the outer blades are lighter (hue kept): a softer step to the pale ground
 uniform float stray_share = 0.22;       // single tufts just outside a patch
 
@@ -178,6 +181,8 @@ void vertex() {
 	// instead of leaving single cards
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
+		// VIS-36: by day the grid card, at night the four-corner card
+		alive = alive && (COLOR.b > 0.5) == (smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day)) > 0.0);
 	}
 
 	// ---- which species
@@ -230,7 +235,8 @@ void vertex() {
 	float gyc = ground_y(p.xz);
 	p.y = gyc + base_h + max(lift * size * rad, -0.02);
 	if (is_sward) {
-		p.y += 0.04 * (1.0 - rad * rad * 0.5);   // a low dome, so the edge tucks under its neighbours
+		// the four-corner card's low dome; the grid card lies as flat as that card was, or it would bury what lies on the ground
+		p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - rad * rad * 0.5);
 	}
 	// stems and twigs reach a little further than rosettes
 	// a breath of wind on the rim
@@ -243,6 +249,12 @@ void vertex() {
 	v_rim = is_sward ? 0.72 : rad;
 	float corner_fade = 1.0 - smoothstep(fade_out.x, fade_out.y, length(p.xz - CAMERA_POSITION_WORLD.xz));
 	v_sward = vec3(p.xz, is_sward ? sward_margin(p.xz, sward_cover(sd, corner_fade)) : 0.0);
+	// VIS-36: the day card (grid) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
+	// beside it loses margin, down to single tufts at the edge and none in the middle
+	if (is_sward && COLOR.b > 0.5) {
+		vec4 here = textureLod(ground_ctl, (p.xz - world_origin) / world_size, 0.0);
+		v_sward.z -= road_fade * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0)) * step(0.01, here.g);
+	}
 
 	// ---- colour of the card: zone tint x card tone
 	// the turf tones by place, not by card: a card of its own tone reads as a disc
@@ -297,12 +309,17 @@ void fragment() {
 		}
 		float margin = v_sward.z;
 		// inside the turf the cards stay whole (no small holes); the rim frays them towards the edge
-		float density = min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(rr), smoothstep(0.0, edge_band, margin)));
+		// by day only: the approved nights stay (hours as in far_terrain.gdshader)
+		float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+		float bitten = rr;
+		if (day_k > 0.0 && margin < edge_band && rr > 0.05) {
+			bitten += max(gn(v_sward.xy * 2.3 + 9.0) - 0.45, 0.0) * rim_bite * day_k;
+		}
+		float density = min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(bitten), smoothstep(0.0, edge_band, margin)));
 		if (density < 1.0 && (density <= 0.0 || texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density)) {
 			discard;
 		}
-		// by day only: the approved nights stay (hours as in far_terrain.gdshader)
-		float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+		col *= mix(1.0, turf_day_lift, day_k);
 		col *= 0.62 * (1.0 - 0.06 * day_k) * (1.0 + edge_lift * day_k * (1.0 - smoothstep(0.0, edge_band, margin)));
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
