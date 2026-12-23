@@ -277,8 +277,12 @@ var _orbit_ticks: int = -1
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _follow_to: float = 0.0          # pitch the eyes drop to after a killing blow (0 = stay)
-var _followed: Node3D = null         # the severed part the eyes go after
+var _followed: ExactBody = null      # the eyes go after what leaves this body
 var _slow: bool = false              # x0.4: a frame every tick, every fourth twice
+var _look_spot: Vector3 = Vector3.ZERO   # the eyes go to this point (zero: no)
+var _retreat_m: float = 0.0          # the player still steps back this far
+var _fov: float = 0.0                # the eyes' angle now (0: the game's own)
+var _fov_to: float = 0.0
 
 
 func _segment(name_: String) -> void:
@@ -304,15 +308,26 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 		if _orbit_ticks >= 0:
 			_orbit(float(_orbit_ticks))
 			_orbit_ticks += 1
-		if _followed != null and is_instance_valid(_followed):
-			var v: Vector3 = _followed.global_position - _p.camera.global_position
-			_yaw = lerp_angle(_yaw, atan2(-v.x, -v.z), 0.07)
-			_pitch = lerpf(_pitch, clampf(atan2(v.y, Vector2(v.x, v.z).length()), -1.0, 0.3), 0.07)
+		var part: Node3D = _followed.last_piece if _followed != null else null
+		if _retreat_m > 0.0 and part != null:
+			_p.global_position.z += 0.014
+			_retreat_m -= 0.014
+		var spot: Vector3 = _look_spot
+		if part != null and is_instance_valid(part):
+			spot = part.global_position
+		if spot != Vector3.ZERO and not held:
+			var v: Vector3 = spot - _p.camera.global_position
+			_yaw = lerp_angle(_yaw, atan2(-v.x, -v.z), 0.09)
+			_pitch = lerpf(_pitch, clampf(atan2(v.y, Vector2(v.x, v.z).length()), -1.25, 0.3), 0.09)
 			_p.set_look(_yaw, _pitch)
 		elif _follow_to != 0.0 and not held:
 			_pitch = move_toward(_pitch, _follow_to, 0.008)
 			_p.set_look(_yaw, _pitch)
+		var own_fov: float = _p.camera.fov
 		_step(1, cmd)
+		if _fov_to > 0.0:
+			_fov = move_toward(_fov if _fov > 0.0 else own_fov, _fov_to, 1.2)
+			_p.camera.fov = _fov
 		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if shoot else SubViewport.UPDATE_DISABLED
 		await get_tree().physics_frame
 		if shoot:
@@ -407,29 +422,38 @@ func _clip() -> void:
 	_state("torso", foe)
 	var exact: ExactBody = ExactBody.of(foe)
 	var middle: Vector3 = sk.global_transform * exact.last_posed[floori(float(exact.last_posed.size()) / 2.0)]
-	await _move(24, Vector3(middle.x + 0.05, _spawn.y, middle.z + 0.72), middle)
+	var usual_fov: float = _p.camera.fov
+	_fov_to = usual_fov * 0.55                        # lean in to read it
+	await _move(24, Vector3(middle.x + 0.05, _spawn.y, middle.z + 0.85), middle)
 	await _play(60)
 
 	# 2: the arm
 	_segment("arm")
+	_fov_to = 0.0
+	_fov = 0.0
+	_p.camera.fov = usual_fov
 	_open_zones(foe, layers, [Enums.BodyPart.ARM_L])
 	_aim(1.15, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.5) + _offset("arm-aim", 0.0, 0.0))
 	await _play(10)
 	await _light_blow(36)
 	var arm_wound: Vector3 = sk.global_transform * exact.last_posed[floori(float(exact.last_posed.size()) / 2.0)]
-	await _move(18, Vector3(arm_wound.x, _spawn.y, arm_wound.z + 0.8), arm_wound)
+	_fov_to = usual_fov * 0.6
+	await _move(18, Vector3(arm_wound.x, _spawn.y, arm_wound.z + 0.9), arm_wound)
 	await _play(36)
 	_state("arm", foe)
 
 	# 3: the heavy kill outside Ire; the eyes go with what leaves the body
 	_segment("kill")
+	_fov_to = 0.0
+	_fov = 0.0
+	_p.camera.fov = usual_fov
 	_open_zones(foe, layers, [Enums.BodyPart.HEAD])
 	_aim(1.2, _bone_at(sk, "neck_01") + _offset("neck-aim", 0.0, 0.05))
 	foe.health = 1.0
 	await _play(8)
-	await _heavy_blow(1)
-	_followed = exact.last_piece
-	await _play(110)
+	_followed = exact                               # nothing to follow until the slice is applied
+	_retreat_m = 0.8
+	await _heavy_blow(110)
 	_followed = null
 	_state("kill", foe)
 
@@ -437,7 +461,7 @@ func _clip() -> void:
 	_segment("ire")
 	_record = false
 	var second: CombatActor = await _foe(at + Vector3(1.6, 0.0, -0.1))
-	second.rotation.y += arg("turn", "0.5").to_float()
+	second.rotation.y = PI + arg("turn", "0.2").to_float()      # (he had turned to where the player stood)
 	for node_name: String in ["TorchMount"]:
 		var mount: Node = second.skeleton.get_node_or_null(node_name)
 		if mount != null:
@@ -446,7 +470,7 @@ func _clip() -> void:
 	var layers2: Dictionary[HitZone, int] = {}
 	_open_zones(second, layers2, [Enums.BodyPart.TORSO])
 	second.health = 1.0
-	_aim(1.25, _bone_at(second.skeleton, "spine_02") + _offset("ire-aim", 0.0, -0.05))
+	_aim(1.3, _bone_at(second.skeleton, "spine_02") + _offset("ire-aim", 0.0, -0.05))
 	_p.wounds._set_points(5)
 	_p.wounds.note_combat()
 	await _play(2)
@@ -455,8 +479,9 @@ func _clip() -> void:
 	_tick = 0
 	await _play(16)
 	_slow = true                                     # x0.4 while the blade goes through and he comes apart
+	_fov_to = usual_fov * 0.8
 	await _heavy_blow(1)
-	_follow_to = -0.55
+	_look_spot = second.global_position + Vector3(0.0, 0.65, 0.3)
 	await _play(54)
 	_slow = false
 	await _play(48)
@@ -464,8 +489,18 @@ func _clip() -> void:
 
 	_segment("orbit")
 	_record = false
-	_follow_to = 0.0
-	_orbit_centre = at + Vector3(0.8, 0.35, 0.2)
+	_look_spot = Vector3.ZERO
+	var spots: Array[Vector3] = [exact.last_piece.global_position]
+	for fallen: CombatActor in [foe, second]:
+		spots.append(fallen.ragdoll.bones[0].global_position if fallen.ragdoll != null else fallen.global_position)
+	var upper: ActorRagdoll = ExactBody.of(second).last_piece.get_meta(&"ragdoll")
+	spots.append(upper.bones[0].global_position)
+	var low: Vector3 = spots[0]
+	var high: Vector3 = spots[0]
+	for spot: Vector3 in spots:
+		low = low.min(spot)
+		high = high.max(spot)
+	_orbit_centre = (low + high) * 0.5
 	camera.make_current()
 	for node: Node in _p.find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).visible = false          # the player's own arms and lantern, not the lantern's light
@@ -504,8 +539,8 @@ func _cede() -> void:
 ## A quarter turn round the two fallen, looking down.
 func _orbit(tick: float) -> void:
 	var angle: float = lerpf(-0.75, 0.75, tick / 150.0)
-	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 1.8, 1.2, cos(angle) * 1.8)
-	point_camera(from, _orbit_centre, 50.0)
+	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 2.2, 1.5, cos(angle) * 2.2)
+	point_camera(from, _orbit_centre, 55.0)
 
 
 # ------------------------------------------------------------------------------------------ hand-placed wounds
