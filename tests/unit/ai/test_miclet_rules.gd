@@ -65,7 +65,7 @@ func test_why_it_goes() -> void:
 		return MicletRules.leave_reason(d, closing, walked, lit, shot, watched, 9.0, t)
 	assert_eq(why.call(50.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
 	assert_eq(why.call(35.9, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_FLOOR)
-	assert_eq(why.call(40.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR)
+	assert_eq(why.call(t.near_m - 0.5, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR)
 	assert_eq(why.call(45.0, 5.4, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NEAR, "a sprint starts it sooner")
 	assert_eq(why.call(45.0, 0.0, 0.0, -1.0, false, 0.0), MicletRules.LEAVE_NONE)
 	assert_eq(why.call(50.0, 1.0, t.approach_m, -1.0, false, 0.0), MicletRules.LEAVE_APPROACH)
