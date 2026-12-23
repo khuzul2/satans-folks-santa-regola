@@ -220,7 +220,7 @@
       "id": "held_textures_p3x",
       "source": "made",
       "script": "tools/forge/paint_held_textures.py",
-      "recipe": "python tools/forge/paint_held_textures.py: tex_ash = Poly Haven rough_wood, light paint filter, large stains evened out, graded to aged grey-brown ash; tex_ash_long = the same transposed (grain along Z on the crossbow and the bolt); tex_darkwood = the same board darkened, its grain bent round painted knots, with dirt and cracks (club, buckler); tex_leather = worn brown hide from tiling noise, no source image. Deterministic, seed fixed",
+      "recipe": "python tools/forge/paint_held_textures.py: tex_ash = Poly Haven rough_wood, light paint filter, large stains evened out, graded to aged grey ash (P3-X3: every set under 15 % saturation, the picture is black and white); tex_ash_long = the same transposed (grain along Z on the crossbow and the bolt); tex_darkwood = the same board darkened, its grain bent round painted knots, with dirt and cracks (club, buckler); tex_leather = worn dark hide from tiling noise, no source image. Deterministic, seed fixed",
       "source_material": "polyhaven/rough-wood (tex_ash, tex_ash_long, tex_darkwood)",
       "source_licence": "CC0 (Poly Haven) and original",
       "credit_line": "Rough Wood by Poly Haven (https://polyhaven.com/a/rough_wood), CC0",
