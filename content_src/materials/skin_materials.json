@@ -146,7 +146,7 @@
         "wear_amount": 0.8
       },
       "en_brigand_b": {
-        "day_cloth_gain": 0.5,
+        "day_cloth_gain": 0.75,
         "wear_amount": 0.8
       },
       "en_brigand_c": {

@@ -158,11 +158,8 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		var now: float = shown[shown.size() / 2]
 		tones[id] = now
 		assert_true(now > was * 1.25, "%s: cloth %.3f from %.3f" % [id, now, was])
-		# the axeman in iron and hide is the one body below the band of the others, as the art review passed him
-		var dark: bool = id == "en_brigand_b"
-		assert_true(now > (0.025 if dark else 0.04) and now < 0.11, "%s: wool, neither soot nor linen: %.3f" % [id, now])
-		var lights: Array = [] if dark else [0.25, 0.4]
-		for light: float in lights:
+		assert_true(now > 0.04 and now < 0.11, "%s: wool, neither soot nor linen: %.3f" % [id, now])
+		for light: float in [0.25, 0.4]:
 			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
 			assert_true(screen.v > (0.1 if light < 0.3 else 0.13) and screen.v < (0.17 if light < 0.3 else 0.22),
 					"%s: wool on screen %.3f at %.2f" % [id, screen.v, light])
