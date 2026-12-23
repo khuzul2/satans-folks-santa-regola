@@ -79,10 +79,10 @@ func _film_sliders_from(t: MoodTuning, level: int) -> void:
 ## A file from before the sliders has only `film_grain`, and its preset looks as it did. Anything that is not a finite
 ## number keeps the value it would have had without the key.
 func _load_film(cfg: ConfigFile) -> void:
-	film_grain = clampi(roundi(_number(cfg, "film_grain", film_grain)), 0, FILM_CUSTOM)
+	film_grain = roundi(clampf(_number(cfg, "film_grain", film_grain), 0.0, FILM_CUSTOM))
 	if film_grain != FILM_CUSTOM:
 		return
-	film_base = clampi(roundi(_number(cfg, "film_base", FILM_STRONG)), 0, FILM_STRONG)
+	film_base = roundi(clampf(_number(cfg, "film_base", FILM_STRONG), 0.0, FILM_STRONG))
 	_film_sliders_from(load(MoodTuning.PATH) as MoodTuning, film_base)
 	film_strength = clampf(_number(cfg, "film_strength", film_strength), 0.0, FILM_STRENGTH_MAX)
 	film_size_px = clampf(_number(cfg, "film_size_px", film_size_px), FILM_SIZE_MIN, FILM_SIZE_MAX)
