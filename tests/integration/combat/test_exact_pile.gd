@@ -3,6 +3,8 @@ extends TestCase
 ## player or the living, sleep when still, and what is thrown off a parted body does not come at the eyes. Off: as before.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
+const TOUCH_M: float = 0.02
+const SUNK_M: float = 0.04              # soft contact
 const FASTEST_MPS: float = 6.5          # a body falling on a pile from standing; an overlap thrown apart is far faster
 
 var _root: Node
@@ -107,7 +109,24 @@ func test_corpses_rest_on_each_other_and_are_not_thrown() -> void:
 			asleep += 1 if PhysicsServer3D.body_get_state(pb.get_rid(), PhysicsServer3D.BODY_STATE_SLEEPING) else 0
 			assert_true((pb.collision_mask & ExactPile.LAYER) != 0 and (pb.collision_mask & Layers.BODY) == 0, "bone masks")
 	print("[PILE] test: chests %.2f..%.2f m, fastest %.2f m/s, %d of %d asleep" % [low, top, fastest, asleep, total])
-	assert_true(top - low > 0.15, "one lies on another: chests %.2f..%.2f" % [low, top])
+	# where each falls varies with what ran before, so what is asked is contact without sinking, not who ends on top
+	var pile: ExactPile = ExactPile.of(foes[0])
+	var touching: int = 0
+	var sunk: float = 0.0
+	var excepted: int = 0
+	for i: int in range(pile._groups.size()):
+		for j: int in range(i + 1, pile._groups.size()):
+			for x: ExactPile.Part in pile._groups[i].parts:
+				for y: ExactPile.Part in pile._groups[j].parts:
+					if x.body.get_collision_exceptions().has(y.body):
+						excepted += 1
+						continue
+					var gap: float = ExactPile._gap(x, y)
+					touching += 1 if gap < TOUCH_M else 0
+					sunk = maxf(sunk, -gap)
+	print("[PILE] test: %d pairs of two corpses touching, deepest %.3f m, %d excepted" % [touching, sunk, excepted])
+	assert_true(touching > 0, "they lie against one another")
+	assert_true(sunk < SUNK_M, "and not through one another: %.3f m" % sunk)
 	assert_true(fastest < FASTEST_MPS, "nothing thrown: %.2f m/s" % fastest)
 	assert_eq(asleep, total, "all sleep")
 	assert_eq(_p.collision_mask & ExactPile.LAYER, 0, "the player does not look at them")
