@@ -263,7 +263,9 @@ void fragment() {
 	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
 		vec4 cls = texture(mask_tex, UV);
-		day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g));
+		// cloth and leather only: not skin, not the hands, not an eyeball (the head's part without any class)
+		float other = float(part == 5 || part == 8 || (part == 1 && max(cls.r, cls.b) < 0.02));
+		day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g)) * (1.0 - other);
 		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay.
 		// Read at levels fixed in metres of the body, and only well inside one garment, or the neighbours would bleed in
 		float calm = 1.0;
@@ -278,7 +280,9 @@ void fragment() {
 			calm = pow(clamp(wide / max(mid, 0.0001), 0.7, 1.4), day_blotch * close * inside);
 			weave = mix(1.0, clamp(dot(painted, GREY_W) / max(mid, 0.0001), 0.75, 1.25), close);
 		}
-		people_day(cls, day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
+		// no nap rim on a fold that faces the sky: seen edge-on it showed as a pale sliver on the shoulder
+		float sky = smoothstep(0.5, 0.85, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+		people_day(cls, day, (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * (1.0 - sky), part, calm, albedo, rough, spec);
 	}
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
@@ -302,7 +306,8 @@ void fragment() {
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
 		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
 		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3,
-				day_blood, weave, albedo, rough, spec);
+				day_blood, weave,
+				vec3(UV * FILM_M_PER_UV[clamp(part, 0, 12)], 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist)), albedo, rough, spec);
 	}
 
 	// rain: darker, glossier

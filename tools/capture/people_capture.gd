@@ -60,6 +60,13 @@ func _views() -> void:
 			_arms_down(people[JsonUtil.to_int(i)])
 		if JsonUtil.get_bool(spot, "wounded", false):
 			await _wound(people)
+		if JsonUtil.get_bool(spot, "dried", false):
+			_dry(people)
+		if JsonUtil.get_bool(spot, "walk", false):
+			await _walk(label, people)
+			for a: CombatActor in people:
+				a.free()
+			continue
 		if _plain:
 			_switch_off(people)
 			await _frames(4)
@@ -123,6 +130,32 @@ func _arms_down(a: CombatActor) -> void:
 			var down: Vector3 = Vector3(signf(pose.origin.x) * 0.12, -1.0, 0.0).normalized()
 			pose.basis = Basis(Quaternion(now, down)) * pose.basis
 			sk.set_bone_global_pose(bone, pose)
+
+
+## The stains as they look once dried.
+func _dry(people: Array[CombatActor]) -> void:
+	for a: CombatActor in people:
+		for node: Node in a.find_children("*", "MeshInstance3D", true, false):
+			(node as MeshInstance3D).set_instance_shader_parameter(&"blood_dry", 1.0)
+
+
+## Three frames of a body walking toward the camera, a step apart (the walk clip posed by hand: the actor stays unprocessed).
+func _walk(label: String, people: Array[CombatActor]) -> void:
+	for k: int in range(3):
+		for a: CombatActor in people:
+			a.global_position += a.global_position.direction_to(Vector3(_cam.global_position.x, a.global_position.y, _cam.global_position.z)) * 0.2
+			for node: Node in a.find_children("*", "AnimationTree", true, false):
+				(node as AnimationTree).active = false
+			var walk: StringName = a.archetype.clips.get(&"walk", &"")
+			for node: Node in a.find_children("*", "AnimationPlayer", true, false):
+				var player: AnimationPlayer = node as AnimationPlayer
+				for full: String in player.get_animation_list():
+					if full == str(walk) or full.ends_with("/" + str(walk)):
+						player.play(full)
+						player.seek(0.1 + 0.37 * k, true)
+						player.pause()
+		await _frames(6)
+		await _save("%s_s%d" % [label, k + 1])
 
 
 ## The bodies' materials are shared resources: switched off once, they stay off for the run.

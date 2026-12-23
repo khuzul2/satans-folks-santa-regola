@@ -5,6 +5,7 @@ distance instead of shimmering.
 """
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 
@@ -35,6 +36,17 @@ AO_RAYS = 24
 AO_REACH = 0.16          # metres: under a hood or a cape, under a belt, between skirt and leg
 AO_DEEP = 0.45           # share of the light a fully covered place loses
 FOLD_RIM = 0.30          # raised edges of folds take this much more, hollows as much less
+
+
+def cloth_gain(cid: str) -> float:
+    """The body's day_cloth_gain as skin_materials.py writes it (day group, then per_id); 1 = none."""
+    bodies = json.loads((Path(__file__).resolve().parents[2] / "content_src" / "materials" / "skin_materials.json").read_text(encoding="utf-8"))["bodies"]
+    params = dict(bodies["params"])
+    for group in bodies.get("day_groups", []):
+        if cid in group["ids"]:
+            params.update(group["params"])
+    params.update(bodies.get("per_id", {}).get(cid, {}))
+    return max(float(params.get("day_cloth_gain", 1.0)), 0.1)
 
 
 def fold_light(me: "bpy.types.Mesh", mw) -> np.ndarray:
@@ -137,7 +149,8 @@ def build(col: dict, img_model: np.ndarray, alb: np.ndarray, skin_w: np.ndarray,
     if "skirt" in tones:
         gain[skirt & (gain > 0.0) & ~hair_m] *= float(tones["skirt"])
     gain = np.where(gain > 0.0, np.clip(gain, 0.7, GAIN_MAX - 0.05), 0.0)
-    gain[hair_m & other] = HAIR_GAIN * float(tones.get("hair", 1.0))   # grey hair stays grey on a dark person
+    # grey hair stays grey on a dark person: day_cloth_gain is for the cloth, so hair undoes it (or the recipe says)
+    gain[hair_m & other] = HAIR_GAIN * float(tones.get("hair", 1.0 / cloth_gain(cid)))
     # painted brows are hair, not skin: counted as skin they were lifted and warmed into flesh-coloured lumps
     brows = brows & bare
     if brows.any():

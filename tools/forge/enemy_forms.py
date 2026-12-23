@@ -1032,6 +1032,14 @@ def _hat(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: fl
             r_y = (fixed if fixed else max(ay, 0.08) + g + j)
             ring.append(Vector((cx + r_x * math.cos(th), cy + r_y * math.sin(th), z + tilt)))
         rings.append(ring)
+    back = math.radians(float(it.get("tilt_back_deg", 0.0)))              # VIS-29: pushed back, so eyes show under the brim
+    if back:
+        _cx, cy, _ax, _ay = kit.section(head_top - 0.012, band=0.014, xmax=0.2)
+        for ring in rings:
+            for p in ring:                                                # about the line through the head; the face is -Y
+                y, z = p.y - cy, p.z - (head_top - 0.04)
+                p.y = cy + y * math.cos(back) + z * math.sin(back)
+                p.z = head_top - 0.04 + z * math.cos(back) - y * math.sin(back)
     faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
     if it.get("closed"):
         ff.close_crown(kit, faces[:n], 0.004)

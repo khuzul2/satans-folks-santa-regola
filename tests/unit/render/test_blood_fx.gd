@@ -273,12 +273,18 @@ func test_fresh_blood_on_cloth_by_day_stays_in_the_red_window() -> void:
 		for key: String in ["blood_held_color", "blood_held_deep_color"]:
 			var shown: Color = _lit(_inc_color(key).srgb_to_linear(), weave_low * light)
 			assert_true(MoodGrade.red_mask(shown, tuning) > 0.9, "%s at %.2f: %s" % [key, light, shown])
+		var dried: Color = _inc_color("blood_held_dry_color")
+		for shown: Color in [dried, dried.lerp(_inc_color("blood_held_dry_deep_color"), 0.6)]:
+			var lit: Color = _lit(shown.srgb_to_linear(), weave_low * light)
+			assert_true(MoodGrade.red_mask(lit, tuning) > 0.9, "dried at %.2f: %s" % [light, lit])
 		var old: Color = _lit(_inc_color("blood_soak_color").srgb_to_linear(), 0.72 * 0.6 * light)
 		assert_true(MoodGrade.red_mask(old, tuning) < 0.5, "the soak colour's core fell out of it: %s" % old)
 	var code: String = FileAccess.get_file_as_string("res://shaders/inc/blood.gdshaderinc")
 	assert_true(code.contains("col = mix(col, bright * weave, lift);"), "cloth by day takes the blades' colours")
+	assert_true(code.contains("mix(blood_held_dry_color, blood_held_dry_deep_color, deep * 0.6)"), "the dried tone tested above")
+	assert_false(code.contains("nz_value(vec2(p.x + p.z, p.y)"), "no pattern from the skinned position: it crawls")
 	var skin: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
-	assert_true(skin.contains("day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g));"), "by day only, never on skin")
+	assert_true(skin.contains("day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g)) * (1.0 - other);"), "by day, not on skin, hands or eyes")
 	assert_true(skin.contains("albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));"), "rain does not darken it out")
 
 

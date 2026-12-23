@@ -5,7 +5,7 @@
   "seed": 3,
   "target_triangles": 2150,
   "style": "tunic",
-  "day_tones": {"tunic": 1.2, "sleeve": 1.2, "cap": 1.4, "shirt": 1.2, "hair": 1.7, "cuff": 2.2},
+  "day_tones": {"tunic": 1.2, "sleeve": 1.2, "cap": 1.4, "shirt": 1.2, "hair": 1.7, "cuff": 2.2, "brow": 0.04},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#43372A",

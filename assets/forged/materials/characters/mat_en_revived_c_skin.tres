@@ -16,6 +16,7 @@ shader_parameter/roughness_tex = ExtResource("4")
 shader_parameter/normal_tex = ExtResource("5")
 shader_parameter/mask_tex = ExtResource("6")
 shader_parameter/ao_strength = 1
+shader_parameter/blood_cover = 1
 shader_parameter/day_cloth = 1
 shader_parameter/day_cloth_gain = 0.48
 shader_parameter/day_nap_rim = 0.8

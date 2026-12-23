@@ -131,9 +131,9 @@
       {
         "type": "beard",
         "key": "hair",
-        "len_m": 0.028,
+        "len_m": 0.045,
         "volume_m": 0.012,
-        "clumps": 8,
+        "clumps": 10,
         "ragged": true
       },
       {

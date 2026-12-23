@@ -222,7 +222,7 @@ def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             tip = i % 2 == 1
             j = _h(i, P.seed + 5.0)
             top = (mouth - 0.010) + 0.024 * _sm(0.16, 0.42, a) + 0.040 * _sm(0.5, 1.0, a)
-            low = chin - ln * (1.0 - a) ** 0.7 * (0.75 + 0.5 * j) * (1.0 if tip else (0.38 if ragged else 0.62)) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
+            low = chin - ln * (1.0 - a) ** 0.7 * ((0.40 + 1.2 * j) if ragged else (0.75 + 0.5 * j)) * (1.0 if tip else (0.30 if ragged else 0.62)) + 0.050 * _sm(0.45, 1.0, a) + fork * _sm(0.2, 0.0, a)
             z = top + (low - top) * (k / 4) ** 0.9
             zs = max(z, chin + 0.006)
             r = sk.radius(deg, zs) + (0.0015 if k == 0 else full * (0.6 + 0.6 * math.sin(math.pi * k / 4)) + (0.007 if tip else -0.002))
