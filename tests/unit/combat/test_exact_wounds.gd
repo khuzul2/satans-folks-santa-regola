@@ -66,14 +66,51 @@ func test_the_body_wears_the_exact_material_with_the_parameters_of_its_own() -> 
 	assert_eq(worn.get_shader_parameter(&"porosity"), own.get_shader_parameter(&"porosity"))
 
 
-func test_exact_skin_keeps_every_uniform_of_master_skin() -> void:
+## The code of a shader, one entry per line: comments and blank lines gone. In `marked` (exact_skin) each block between
+## "//[exact]" and "//[/exact]" is replaced by its "//[master] " lines: what is left has to be master_skin.
+static func _code(text: String, marked: bool) -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var inside: bool = false
+	for raw: String in text.split("\n"):
+		var line: String = raw.strip_edges()
+		if marked:
+			if line == "//[exact]":
+				inside = true
+				continue
+			if line == "//[/exact]":
+				inside = false
+				continue
+			if inside:
+				if not line.begins_with("//[master] "):
+					continue
+				line = line.trim_prefix("//[master] ")
+		line = line.get_slice("//", 0).strip_edges()
+		if not line.is_empty():
+			out.append(line)
+	return out
+
+
+## "" when `exact` is `master` apart from its marked blocks, else where they first part.
+static func _drift(master: String, exact: String) -> String:
+	var want: PackedStringArray = _code(master, false)
+	var got: PackedStringArray = _code(exact, true)
+	for i: int in range(maxi(want.size(), got.size())):
+		var a: String = want[i] if i < want.size() else "(end)"
+		var b: String = got[i] if i < got.size() else "(end)"
+		if a != b:
+			return "exact_skin has drifted from master_skin at code line %d. master_skin: '%s'. exact_skin: '%s'. Make the same change in shaders/exact_skin.gdshader (or mark an intended difference with //[exact])." % [i + 1, a, b]
+	return ""
+
+
+func test_exact_skin_is_master_skin_but_for_its_marked_blocks() -> void:
+	var master: String = FileAccess.get_file_as_string(SkinMaterial.SHADER_PATH)
 	var exact: String = FileAccess.get_file_as_string(ExactWounds.SHADER_PATH)
-	var pattern: RegEx = RegEx.create_from_string("(?m)^(?:instance |global )?uniform \\w+ (\\w+)")
-	var found: Array[RegExMatch] = pattern.search_all(FileAccess.get_file_as_string(SkinMaterial.SHADER_PATH))
-	assert_true(found.size() > 30, "master_skin's uniforms were read")
-	for match_: RegExMatch in found:
-		var line: String = match_.get_string()
-		assert_true(exact.contains(line), "exact_skin lacks '%s' of master_skin" % line)
+	assert_true(_code(master, false).size() > 150, "master_skin was read")
+	assert_eq(_drift(master, exact), "")
+	# the check itself: a changed number, an added line and a removed line in master_skin are each noticed
+	assert_ne(_drift(master.replace("saturation : hint_range(0.0, 1.5) = 0.6", "saturation : hint_range(0.0, 1.5) = 0.7"), exact), "")
+	assert_ne(_drift(master.replace("v_tint = COLOR.rgb;", "v_tint = COLOR.rgb;\n\tv_tint *= 0.5;"), exact), "")
+	assert_ne(_drift(master.replace("METALLIC = metal;", ""), exact), "")
 
 
 func test_no_more_than_six_wounds_and_the_oldest_goes_first() -> void:

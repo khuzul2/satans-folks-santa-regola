@@ -1,11 +1,16 @@
-// exact_skin (trial exact cuts): master_skin plus exact wounds (shaders/inc/exact_wound.gdshaderinc). A copy of master_skin,
-// kept in step by hand: tests/unit/combat/test_exact_wounds.gd fails when master_skin has a uniform this one lacks.
+// exact_skin (trial exact cuts): master_skin plus exact wounds (shaders/inc/exact_wound.gdshaderinc). A copy of master_skin:
+// whatever differs sits between "//[exact]" and "//[/exact]", with each master line it replaces as "//[master] ...".
+// tests/unit/combat/test_exact_wounds.gd strips those blocks and fails when the rest is not master_skin's code, so a change
+// to master_skin has to be made here too.
 // Extra mesh contract: CUSTOM0 = rest position (RGB float; MeshSlicer.with_rest), because VERTEX arrives already skinned.
 // The wound uniforms are on a per-body copy of the material (ExactWounds), not instance uniforms (the budget is full).
 shader_type spatial;
+//[exact]
+//[master] render_mode cull_back, depth_draw_opaque;
 render_mode cull_disabled, depth_draw_opaque;   // back faces are drawn: the dark inside of cut cloth
 
 #include "res://shaders/inc/noise.gdshaderinc"
+//[/exact]
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -64,8 +69,10 @@ uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear alb
 uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
+//[exact]
 uniform vec3 inside_color : source_color = vec3(0.045, 0.012, 0.012);   // the inside of cloth and skin, seen through a cut
 uniform float inside_depth_m = 0.02;
+//[/exact]
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -73,11 +80,15 @@ const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.
 const float FILM_PATCHES_PER_M = 14.0;
 
 // share of master_skin's round blood splats that stays round an exact wound: at full size they read as paint over it
+//[exact]
 uniform float ew_splat_keep : hint_range(0.0, 1.0) = 0.45;
 
 varying vec3 v_rest;
+//[/exact]
 varying float v_wear;
+//[exact]
 varying float v_gear;       // 1 on rigid gear (COLOR.a, MeshSlicer.with_rest): no flesh wound, no blood run
+//[/exact]
 varying float v_cap;
 varying vec3 v_tint;
 varying vec3 v_obj_pos;
@@ -112,9 +123,13 @@ void vertex() {
 	}
 	v_cap = cap ? 1.0 : 0.0;
 	v_tint = COLOR.rgb;
+	//[exact]
 	v_gear = 1.0 - step(0.5, COLOR.a);
+	//[/exact]
 	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
+	//[exact]
 	v_rest = CUSTOM0.xyz;
+	//[/exact]
 	v_obj_pos = VERTEX;
 	v_obj_n = NORMAL;
 	v_world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -195,10 +210,13 @@ void fragment() {
 		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
 		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
 		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
+		//[exact]
+		//[master] blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec);
 		float keep = wound_count > 0 ? ew_splat_keep : 1.0;
 		blood_cov = blood_apply_splats(P, blood_amount * mix(1.0, 0.6, float(wound_count > 0)), blood_dry, vec4(wound_a.xyz, wound_a.w * keep),
 				vec4(wound_b.xyz, wound_b.w * keep), vec4(wound_c.xyz, wound_c.w * keep), vec4(wound_d.xyz, wound_d.w * keep), wound_age,
 				b1, b2, b3, albedo, rough, spec);
+		//[/exact]
 	}
 
 	// rain: darker, glossier
@@ -217,6 +235,8 @@ void fragment() {
 
 	// exact wounds, in rest space. The frame that carries rest-space directions into view space comes from the screen
 	// derivatives of both positions, so it follows the skinning.
+	//[exact]
+	//[master] float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
 	vec3 dv1 = dFdx(VERTEX);
 	vec3 dv2 = dFdy(VERTEX);
 	vec3 dr1 = dFdx(v_rest);
@@ -246,8 +266,10 @@ void fragment() {
 
 	// crevice ink: AO map, up close only (woodcut)
 	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - ew.cover);
+	//[/exact]
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
+	//[exact]
 	if (ew.cover > 0.0 && dot(ew.grad, ew.grad) > 1e-6) {
 		// surface gradient (Mikkelsen) of the wound's height profile
 		vec3 r1 = cross(dv2, NORMAL);
@@ -256,8 +278,12 @@ void fragment() {
 		vec3 sg = sign(det_n) * (dot(ew.grad, dr1) * r1 + dot(ew.grad, dr2) * r2);
 		NORMAL = normalize(abs(det_n) * NORMAL - sg);
 	}
+	//[/exact]
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
+	//[exact]
+	//[master] NORMAL_MAP_DEPTH = normal_scale;
 	NORMAL_MAP_DEPTH = normal_scale * (1.0 - ew.open);
+	//[/exact]
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	METALLIC = metal;
@@ -270,6 +296,8 @@ void fragment() {
 
 	v_hatch = vec4(0.0);
 	if (hatch_strength > 0.001 && fade > 0.01) {
+		//[exact]
+		//[master] v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade;
 		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade * (1.0 - ew.cover);
 	}
 
@@ -286,6 +314,7 @@ void fragment() {
 		v_specular = 0.0;
 		v_film = 0.0;
 		v_hatch = vec4(0.0);
+		//[/exact]
 	}
 }
 
