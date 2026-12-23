@@ -2,6 +2,7 @@
 
 Blender space: Z up, the body faces -Y (back is +Y), left is +X. Heights in metres from the soles: neck 1.56, head top about 1.82, waist 1.07, hip 0.83,
 knee 0.54. Hands at rest (T-pose) are at |x| 0.77, z about 1.43. Colour keys of the base recipe plus any new key a piece names.
+`paint.repaint` holds the colour that is seen; `colours` stay in the model as vertex colours (red cloak, yellow straw), so use_vertex_tint must stay off for these bodies.
 """
 from __future__ import annotations
 
@@ -57,7 +58,7 @@ BRIGAND = [
         ],
     }),
     ("en_elite_brigand", "en_brigand", {
-        "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long blood-dark cloak, spiked pauldrons, breast and back plates, a fine red-dyed sleeve.",
+        "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long ash-pale cloak with worn edges, spiked pauldrons, breast and back plates, grey sleeves.",
         "seed": 79, "flame": None, "mask": None, 
         "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
@@ -265,7 +266,8 @@ NEW = [
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
         "slim": {"torso_x": 0.86, "torso_y": 0.9, "arm": 0.7},
         "texture": {"patches": 4, "stains": 0.8, "soot": 0.2, "sweat": 0.1},
-        "paint": {"dirt": {"colour": "#3A2C1A", "amount": 0.35, "up_to_z": 0.8}},
+        "paint": {"dirt": {"colour": "#3A2C1A", "amount": 0.35, "up_to_z": 0.8},
+                  "grey": True, "lid": "#808080", "stalks": 0.015, "repaint": {"straw": "#C4C4C4", **dict.fromkeys(("skin", "cuff", "hose", "hair"), "#A8A8A8")}},      # VIS-23: straw without yellow, told by light stalks and dark gaps
         "pieces": [
             {"type": "cross", "key": "wood", "foot": [0.0, 0.17, 0.02], "top": [0.0, 0.17, 2.02], "arm_t": 0.71, "arm_half": 0.86, "w": 0.07, "d": 0.06, "across": [1, 0, 0], "lash_key": "cord", "bone": "spine_02"},
             {"type": "eyehood", "key": "sack", "fall_m": 0.10, "size": "l"},
@@ -445,7 +447,13 @@ DRESS = {
                      "add": [_hair(bald_m=0.075, side_m=-0.065, back_m=-0.12, temple_m=0.0, volume_m=0.004, clumps=10, rows=4),
                              {"type": "beard", "key": "hair", "len_m": 0.085, "fork_m": 0.035}]},
     "en_brigand_c": {"texture": _POOR},
-    "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7}},
+    "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7},
+                         # VIS-23: no red cloth. An ash-pale cloak over dark clothes tells the leader from his men; `colours` stay as they are in the model
+                         "paint": {"cloth_sat": 0.0, "repaint": {"cloak": "#888888", "sleeve": "#787878", "hoodc": "#232323"},
+                                   "cloak_soil": {"key": "cloak", "hem_z": 0.60, "hem_up_m": 0.34, "shoulder_z": 1.40, "top_z": 1.530, "inside": 0.30,
+                                                  "stains": [[0.10, 1.13, 0.095, 0.56], [-0.14, 1.02, 0.080, 0.52], [-0.06, 1.27, 0.060, 0.46], [0.19, 0.95, 0.065, 0.52]]}}},
+    # VIS-23: his hips show through the loincloth; there they have the colour of cloth, so that no cloth looks dyed red
+    "en_demon": {"paint": {"under_loin": {"colour": "#121212", "from_z": 0.98, "belt_z": 1.275}}},      # heights on his own body, 1.3 times a man
     "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
     "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
                                               {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
