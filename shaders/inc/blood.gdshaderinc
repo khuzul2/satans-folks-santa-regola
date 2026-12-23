@@ -16,6 +16,18 @@ uniform vec3 blood_dry_color : source_color = vec3(0.239, 0.078, 0.071);   // th
 uniform vec3 blood_dry_thin_color : source_color = vec3(0.30, 0.085, 0.06);   // thin dried: rust brown
 uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 = this material never takes blood
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
+// Held pieces (blade, tines, head in the player's hands). The grade greys any colour that is dim or washed out, so the
+// stain replaces the steel under it: nothing grey shows through, and no white sheen that a lantern turns copper.
+uniform vec3 blood_held_color : source_color = vec3(0.235, 0.004, 0.045);        // the wet film
+uniform vec3 blood_held_deep_color : source_color = vec3(0.170, 0.002, 0.030);   // where it lies thick
+uniform vec3 blood_held_dry_color : source_color = vec3(0.170, 0.030, 0.040);    // dried thin: dull maroon
+uniform vec3 blood_held_dry_deep_color : source_color = vec3(0.135, 0.020, 0.030);  // dried thick: brown-black
+uniform float blood_held_specular : hint_range(0.0, 1.0) = 0.02;
+uniform float blood_held_specular_dry : hint_range(0.0, 1.0) = 0.01;
+uniform float blood_held_roughness : hint_range(0.0, 1.0) = 0.55;
+uniform float blood_held_roughness_dry : hint_range(0.0, 1.0) = 0.92;
+uniform float blood_held_reach : hint_range(0.0, 1.0) = 0.84;              // how much the streaks take: steel stays between them
+uniform float blood_held_streaks = 26.0;                                   // small runs per metre across the steel
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
 uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.008, 0.024);    // wet in cloth: darker than the arterial on a blade
@@ -46,18 +58,28 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 	float blot = nz_fbm2(q.xz * 8.0 + vec2(q.y * 5.0, 1.7));
 	float streak = nz_fbm2(vec2(q.x * 5.0 + q.z * 4.0, q.y * 0.9) + 8.2);    // long streaks along the blade
 	float field = mix(blot, runs, 0.45) * 0.55 + streak * 0.3 + mask * 0.15;
+	float dd = clamp(dry, 0.0, 1.0);
+	if (held > 0.5) {
+		float fine = nz_fbm2(vec2((q.x + q.z) * blood_held_streaks, q.y * 7.0) + 5.9);     // small runs down the steel
+		field = mix(field, fine, 0.35);
+		float held_thr = 1.0 - amount * blood_held_reach;
+		float held_cov = smoothstep(held_thr - 0.04, held_thr + 0.04, field) * zone;
+		float deep = smoothstep(held_thr + 0.03, held_thr + 0.18, field);
+		albedo = mix(albedo, mix(mix(blood_held_color, blood_held_deep_color, deep),
+				mix(blood_held_dry_color, blood_held_dry_deep_color, deep), dd), held_cov);
+		rough = mix(rough, mix(blood_held_roughness, blood_held_roughness_dry, dd), held_cov);
+		spec_k = mix(spec_k, mix(blood_held_specular, blood_held_specular_dry, dd), held_cov);
+		return held_cov;
+	}
 	float thr = 1.0 - amount * 0.85 - 0.14 * zone;
 	float cov = smoothstep(thr - 0.08, thr + 0.08, field) * 0.92 * zone;
 	float thick = smoothstep(thr, thr + 0.25, field);       // the middle of a patch is thicker
 	vec3 wet_c = blood_wet_color * 0.72 * mix(1.0, 0.45, thick);     // dark wine, about #4D0A0C: lit by the lantern it must not turn bright red
 	vec3 col = mix(wet_c, mix(blood_dry_thin_color, blood_dry_color, thick), clamp(dry, 0.0, 1.0));
 	col *= mix(1.0, 0.7, clamp(dry, 0.0, 1.0));              // dried blood darkens
-	col *= mix(1.0, 0.42, held);                  // on a held piece the lantern is a hand away: darker, so it stays wine and not orange
 	albedo = mix(albedo, col, cov * 0.9);
 	float rough_b = mix(mix(0.34, 0.24, thick), 0.9, clamp(dry, 0.0, 1.0));
 	float spec_b = mix(0.8, 0.25, clamp(dry, 0.0, 1.0));
-	rough_b = mix(rough_b, max(rough_b, 0.55), held);         // held pieces sit a hand from the lantern: a sheen there turns the wine to orange
-	spec_b = mix(spec_b, spec_b * 0.3, held);
 	rough = mix(rough, rough_b, cov);
 	spec_k = mix(spec_k, spec_b, cov);
 	return cov;
