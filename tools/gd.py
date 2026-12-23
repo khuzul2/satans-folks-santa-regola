@@ -34,7 +34,8 @@ Usage:
                                                      `lock <name>` with neither is refused: a short-lived shell owner would make it stale.
   python tools/gd.py unlock <name>                  force-release a lock
 Global options (before the command): --timeout SEC overrides the wall-clock limit.
-Environment: GODOT_BIN, BLENDER_BIN override the executables.
+Environment: GODOT_BIN, BLENDER_BIN override the executables; SFSR_BREADCRUMBS=0 starts captures without
+--accurate-breadcrumbs (runs with --gpu and *bench* scenes never use it, it slows rendering).
 Locks: %LOCALAPPDATA%\\satans-folks\\locks\\<name>.lock = JSON {pid, start_time, cmd}; capture 1, blender-0..2, blender_mcp 1.
 Lock files are created atomically (full content written to a temp file, then hard-linked into place) and stale ones are
 taken over under a `<name>.takeover` guard with a re-read, so two processes can never both hold a lock.
@@ -402,9 +403,20 @@ BACKGROUND_POS = "-20000,-20000"     # off every monitor: the window renders but
 SOUND_ON = os.environ.get("SFSR_SOUND", "") == "1"
 
 
+def wants_breadcrumbs(name: str, user: list[str]) -> bool:
+    """Captures run with --accurate-breadcrumbs, so a lost graphics device names the exact pass in the log. It adds
+    barriers and slows rendering, so runs that measure frame time (--gpu, or a scene named *bench*) go without it."""
+    if os.environ.get("SFSR_BREADCRUMBS", "") == "0":
+        return False
+    return "bench" not in name and not any(u == "--gpu" or u.startswith("--gpu=") for u in user)
+
+
 def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
-               import_only: bool = False, fixed_fps: bool = False, background: bool = False) -> list[str]:
+               import_only: bool = False, fixed_fps: bool = False, background: bool = False,
+               breadcrumbs: bool = False) -> list[str]:
     argv = [godot_bin(), "--path", str(ROOT)]
+    if breadcrumbs:
+        argv.append("--accurate-breadcrumbs")
     if not SOUND_ON:  # the human's rule: tools run silent unless a sound test asks for it (--sound or SFSR_SOUND=1)
         argv += ["--audio-driver", "Dummy"]
     if headless:
@@ -640,7 +652,8 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
         sys.exit(1)
     try:
         res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user,
-                                                             fixed_fps=fixed, background=not a.visible),
+                                                             fixed_fps=fixed, background=not a.visible,
+                                                             breadcrumbs=wants_breadcrumbs(a.name, user)),
                           a.timeout or 300, required=["[CAPTURE] done"])   # P3-Q: a run cut short by --quit-after never prints it: that is a FAIL
     finally:
         if not inherited:
