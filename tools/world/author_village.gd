@@ -666,7 +666,8 @@ func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
 		var pole: Node3D = g.box(Vector3(2.5, 0.07, 0.07), Vector3(side * 2.05, 2.2 + 0.04 * side, s.front_z + 0.92 + 0.03 * side), "mat_timber", 0.0, false)
 		pole.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
 		g.extra = false
-		var herbs: Node3D = g.forged("hanging_bundles", Vector3(side * 2.05, 2.15 + 0.04 * side, s.front_z + 0.92))
+		var herbs: StaticBody3D = g.forged("hanging_bundles", Vector3(side * 2.05, 2.15 + 0.04 * side, s.front_z + 0.92)) as StaticBody3D
+		herbs.collision_layer = 0        # they hang at head height now: nobody bumps into herbs
 		herbs.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
 		g.extra = true
 		for end: float in [-1.05, 1.05]:
