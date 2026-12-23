@@ -6,7 +6,6 @@ render_mode cull_back, depth_draw_opaque;
 #define NZ_LATTICE
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
-#include "res://shaders/inc/sward.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -156,12 +155,6 @@ uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square'
 uniform float mire_rain_sheen = 1.5;                              // extra sheen on the clods in rain
 uniform float mire_roughness : hint_range(0.05, 1.0) = 0.5;
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
-uniform sampler2D sward_noise : filter_linear, repeat_enable;     // MOOD-6: GrassField's noise tile, footprint mask and
-uniform sampler2D sward_mask : filter_linear, repeat_disable;     // patch values, so the ground's tint lines up with the turf
-uniform float sward_ground : hint_range(0.0, 1.0) = 0.0;          // darkening under and just outside the turf by day (set by GrassField)
-uniform float sward_small_m = 0.3;                                // size of the ragged break-up of its outline
-uniform vec2 sward_far = vec2(30.0, 60.0);                        // the patches melt into their mean share over this distance (m)
-uniform vec2 sward_reach = vec2(60.0, 110.0);                     // the tint fades out here (m)
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
@@ -792,27 +785,6 @@ void fragment() {
 			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, far_albedo) * far_w;
 			albedo = mix(albedo, far_albedo, far_w);
 		}
-	}
-	// MOOD-6 (VIS-36 review): a soft, irregular tint under and about half a metre outside the turf, so the step from dark
-	// grass to pale ground is not a hard one. The ground's own hue, darker; by day only, the approved nights stay.
-	if (splat_mode && use_ctl && sward_ground > 0.0 && day_k > 0.0) {
-		vec2 gxz = v_world_pos.xz;
-		vec2 wuv = (gxz - splat_origin) / splat_size;
-		vec4 gsw = textureLod(splat_map, wuv, 0.0);
-		gsw /= max(gsw.r + gsw.g + gsw.b + gsw.a, 0.0001);
-		vec2 tap = vec2(2.4) / splat_size;
-		float paved = max(gsw.a, max(max(textureLod(splat_map, wuv + vec2(tap.x, 0.0), 0.0).a, textureLod(splat_map, wuv - vec2(tap.x, 0.0), 0.0).a),
-				max(textureLod(splat_map, wuv + vec2(0.0, tap.y), 0.0).a, textureLod(splat_map, wuv - vec2(0.0, tap.y), 0.0).a)));
-		float sd = sward_density(sward_noise, gxz, gsw, paved, textureLod(ground_ctl, wuv, 0.0), textureLod(sward_mask, wuv, 0.0));
-		float share = sward_cover(sd, 1.0);
-		float far_mix = smoothstep(sward_far.x, sward_far.y, dist);
-		float under = share;
-		if (far_mix < 1.0) {
-			float ragged = (gn_of(sward_noise, gxz / sward_small_m + 23.0) - 0.5) * 0.5;
-			under = mix(smoothstep(-edge_band, 0.3 * edge_band, sward_margin_of(sward_noise, gxz, share) + ragged), share, far_mix);
-		}
-		// gone before the hills: the approved far view stays
-		albedo *= 1.0 - sward_ground * under * day_k * smoothstep(0.9, 0.985, v_world_n.y) * (1.0 - smoothstep(sward_reach.x, sward_reach.y, dist));
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);

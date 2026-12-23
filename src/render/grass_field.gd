@@ -11,7 +11,6 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
-const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
@@ -133,22 +132,7 @@ func build() -> void:
 					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
 		meshes.append(variants)
 		cells.append({})
-	_tint_ground()
 	built = true
-
-
-## MOOD-6: the terrain material tints the ground under the turf with the same noise, mask and patch values.
-func _tint_ground() -> void:
-	var ground: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial
-	ground.set_shader_parameter(&"sward_noise", _noise_tex)
-	ground.set_shader_parameter(&"sward_mask", _mask_tex)
-	ground.set_shader_parameter(&"sward_gain", tuning.sward_gain)
-	ground.set_shader_parameter(&"sward_bias", tuning.sward_bias)
-	ground.set_shader_parameter(&"edge_big_m", tuning.sward_edge_big_m)
-	ground.set_shader_parameter(&"edge_warp_m", tuning.sward_edge_warp_m)
-	ground.set_shader_parameter(&"edge_band", tuning.sward_edge_band)
-	ground.set_shader_parameter(&"sward_small_m", tuning.sward_edge_small_m)
-	ground.set_shader_parameter(&"sward_ground", tuning.sward_ground_tint)
 
 
 ## Two seamless fbm fields (R, G), eight features across the 256 px tile: the shader's cheap world noise.
