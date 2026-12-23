@@ -70,7 +70,8 @@ static func plan() -> Array[Spec]:
 
 ## Builds the bodies and starts the simulation. `push`: impulse (N s) given to the body hit.
 ## `handover_s` > 0: the simulation takes over from the animation over that long (see Handover); `on_done` is called when it has.
-func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03", handover_s: float = 0.0, on_done: Callable = Callable()) -> void:
+func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03", handover_s: float = 0.0, on_done: Callable = Callable(),
+		only: PackedStringArray = PackedStringArray()) -> void:
 	if active:
 		return
 	simulator = PhysicalBoneSimulator3D.new()
@@ -78,7 +79,7 @@ func start(skeleton: Skeleton3D, push: Vector3, at_bone: String = "spine_03", ha
 	skeleton.add_child(simulator)
 	for entry: Spec in plan():
 		var idx: int = skeleton.find_bone(entry.bone)
-		if idx < 0:
+		if idx < 0 or (not only.is_empty() and not only.has(entry.bone)):
 			continue
 		var pb: PhysicalBone3D = PhysicalBone3D.new()
 		pb.name = "Physical Bone %s" % entry.bone

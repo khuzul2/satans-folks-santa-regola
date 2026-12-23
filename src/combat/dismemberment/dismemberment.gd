@@ -22,6 +22,7 @@ signal killed_by_sever
 
 var tuning: DismemberTuning
 var severed_mask: int = 0
+var exact_mask: int = 0        # of severed_mask: segments cut exactly (ExactBody): the mesh itself is cut, nothing is hidden for them
 var dead_by_sever: bool = false
 var limbs_made: int = 0
 
@@ -126,14 +127,15 @@ func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 		return false
 	if (_map.present_mask & DismemberRules.bit(segment)) == 0:
 		return false
-	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~severed_mask
+	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~physical_mask()
 	if (new_bits & DismemberRules.bit(segment)) == 0:
 		return false   # this segment is gone already
 	var parent_seg: int = DismemberRules.PARENT[segment]
 	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
 	var pose: Array[Transform3D] = _bind_matrices()
 	severed_mask |= new_bits
-	DismemberGuard.apply_mask(_body, severed_mask)
+	exact_mask &= ~new_bits
+	DismemberGuard.apply_mask(_body, physical_mask())
 	var dir: Vector3 = hit.direction
 	if dir.length() < 0.001:
 		dir = (_segment_world_centre(segment) - _segment_world_centre(parent_seg)).normalized()
@@ -144,6 +146,69 @@ func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 		dead_by_sever = true
 		killed_by_sever.emit()
 	return true
+
+
+# ------------------------------------------------------------------------------------------------ exact cuts (trial)
+## Books an exact cut of `segment` (the mesh is cut by ExactBody): the same gate, bits, signals and consequences as a cut
+## at the joint, without hiding anything. Returns the bits newly gone, 0 when refused.
+func mark_exact(segment: int, info: HitInfo, killed: bool) -> int:
+	if not _bound or not DismemberRules.can_cut(segment):
+		return 0
+	if not DismemberGuard.can_sever_kind(_age(), _faction(), info) and not DismemberGuard.can_sever_trial(_age(), _faction(), info, killed):
+		return 0
+	if (_map.present_mask & DismemberRules.bit(segment)) == 0 or (severed_mask & DismemberRules.bit(segment)) != 0:
+		return 0
+	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~severed_mask
+	severed_mask |= new_bits
+	exact_mask |= new_bits
+	severed.emit(segment)
+	if DismemberRules.kills(segment) and not dead_by_sever:
+		dead_by_sever = true
+		killed_by_sever.emit()
+	return new_bits
+
+
+## The fallback of a failed exact cut: the booked segment comes off at its joint after all.
+func sever_at_joint(segment: int, bits: int, direction: Vector3, damage: float) -> void:
+	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
+	var pose: Array[Transform3D] = _bind_matrices()
+	exact_mask &= ~bits
+	DismemberGuard.apply_mask(_body, physical_mask())
+	var dir: Vector3 = direction
+	var parent_seg: int = DismemberRules.PARENT[segment]
+	if dir.length() < 0.001:
+		dir = (_segment_world_centre(segment) - _segment_world_centre(parent_seg)).normalized()
+	var limb: SeveredLimb = _spawn_limb(segment, bits, pose, dir, damage, rng)
+	_gore(segment, parent_seg, limb, pose)
+
+
+## The segments that are hidden on the body mesh (cut at a joint).
+func physical_mask() -> int:
+	return severed_mask & ~exact_mask
+
+
+func skeleton() -> Skeleton3D:
+	return _skeleton
+
+
+func body_mesh() -> MeshInstance3D:
+	return _body
+
+
+func definition() -> ActorDef:
+	return _def()
+
+
+func limb_parent() -> Node:
+	return _limb_parent()
+
+
+## A posed copy of the body's skeleton carrying `mesh` (null: the body's own mesh).
+func copy_rig(mesh: Mesh = null) -> Skeleton3D:
+	var rig: Skeleton3D = _copy_skeleton()
+	if mesh != null:
+		(rig.get_child(0) as MeshInstance3D).mesh = mesh
+	return rig
 
 
 func _age() -> Enums.AgeGroup:
@@ -277,7 +342,15 @@ func _copy_skeleton() -> Skeleton3D:
 	mi.skeleton = NodePath("..")
 	mi.material_override = _body.material_override
 	if _body.material_override == null:
-		mi.material_override = _body.get_active_material(0)
+		if _body.mesh.get_surface_count() > 1:            # a body cut exactly: its old cut faces stay with it
+			mi.set_surface_override_material(0, _body.get_active_material(0))
+			var unseen: StandardMaterial3D = StandardMaterial3D.new()
+			unseen.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			unseen.albedo_color = Color(0.0, 0.0, 0.0, 0.0)
+			for s: int in range(1, _body.mesh.get_surface_count()):
+				mi.set_surface_override_material(s, unseen)
+		else:
+			mi.material_override = _body.get_active_material(0)
 	mi.cast_shadow = _body.cast_shadow
 	mi.custom_aabb = AABB(Vector3(-2.5, -1.0, -2.5), Vector3(5.0, 3.5, 5.0))
 	rig.add_child(mi)

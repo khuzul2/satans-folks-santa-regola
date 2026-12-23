@@ -1,0 +1,523 @@
+class_name ExactBody
+extends Node
+## The exact wounds and cuts of one actor (trial "exact cuts"): a child "ExactBody" made on the first arming-sword hit.
+## `on_hit` turns the drawn blade's plane (BladePlane.Blow) into a gash on the skin at once, and, when the blow severs,
+## has MeshSlicer cut the mesh on a worker thread and applies the result within `ExactCuts.wait_ticks` ticks.
+
+const NAME: String = "ExactBody"
+const BONE_OF: Array[Array] = [
+	["spine_01", "neck_01"], ["neck_01", "Head"], ["pelvis", "spine_01"],
+	["upperarm_l", "lowerarm_l"], ["lowerarm_l", "hand_l"], ["hand_l", "middle_01_l"],
+	["upperarm_r", "lowerarm_r"], ["lowerarm_r", "hand_r"], ["hand_r", "middle_01_r"],
+	["thigh_l", "calf_l"], ["calf_l", "foot_l"], ["thigh_r", "calf_r"], ["calf_r", "foot_r"]]
+const SKULL_M: float = 0.18              # the head reaches this far past the Head joint
+const GASH_REACH_M: float = 0.35         # skin farther than this from the blow is not wounded
+const GASH_STEP_M: float = 0.04
+const GASH_JUMP_M: float = 0.12          # a gash does not step from one surface to another this far behind it
+
+## Microseconds of each stage of every exact hit, newest last (read for the frame cost).
+static var stats: Dictionary[String, PackedInt32Array] = {}
+
+
+class Job extends RefCounted:
+	var src: MeshSlicer.Source
+	var cut: MeshSlicer.Cut
+	var result: MeshSlicer.Result
+	var segment: int = -1
+	var bits: int = 0
+	var torso: bool = false
+	var direction: Vector3 = Vector3.ZERO
+	var damage: float = 0.0
+	var task: int = -1
+	var ticks: int = 0
+
+	func run() -> void:
+		result = MeshSlicer.slice(src, cut)
+
+
+var wounds: ExactWounds
+var last_wound: ExactWound = null
+var last_result: MeshSlicer.Result = null
+var last_plane: Plane = Plane()          # skeleton space, of the last blow's gash
+var last_posed: PackedVector3Array = PackedVector3Array()   # the gash in the pose of the blow (skeleton space)
+var last_piece: Node3D = null
+
+var _actor: Node3D
+var _cutter: Dismemberment
+var _skeleton: Skeleton3D
+var _body: MeshInstance3D
+var _job: Job = null
+
+
+static func record(stage: String, usec: int) -> void:
+	if not stats.has(stage):
+		stats[stage] = PackedInt32Array()
+	var list: PackedInt32Array = stats[stage]
+	list.append(usec)
+	if list.size() > 512:
+		list.remove_at(0)
+	stats[stage] = list
+
+
+## The ExactBody of `actor`, made now if it has none; null when the actor cannot be cut exactly.
+static func of(actor: Node3D) -> ExactBody:
+	var had: ExactBody = actor.get_node_or_null(NAME) as ExactBody
+	if had != null:
+		return had
+	var cutter: Dismemberment = actor.get_node_or_null("Dismemberment") as Dismemberment
+	if cutter == null or not cutter.is_bound() or not cutter.segment_map().is_segmented():
+		return null
+	var out: ExactBody = ExactBody.new()
+	out.name = NAME
+	out._actor = actor
+	out._cutter = cutter
+	out._skeleton = cutter.skeleton()
+	out._body = cutter.body_mesh()
+	actor.add_child(out)
+	out._prepare()
+	return out
+
+
+func _prepare() -> void:
+	var start: int = Time.get_ticks_usec()
+	var mesh: ArrayMesh = MeshSlicer.with_rest(_body.mesh)
+	_body.mesh = mesh
+	wounds = ExactWounds.new()
+	wounds.setup(_skeleton, _body)
+	_cutter.bind(_skeleton, _body)
+	MeshSlicer.read(mesh)
+	record("prepare", Time.get_ticks_usec() - start)
+
+
+func pending() -> bool:
+	return _job != null
+
+
+## One applied hit. True when it was taken care of exactly (a gash, a cut, or both): the caller then leaves out its round
+## stain and its joint cut.
+func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
+	if blow == null or result.outcome != Enums.HitOutcome.HIT or DismemberRules.is_edged(info.tags) == false:
+		return false
+	finish()
+	var start: int = Time.get_ticks_usec()
+	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
+	var pose: Array[Transform3D] = _pose()
+	var to_skel: Transform3D = _skeleton.global_transform.affine_inverse()
+	var contact: Vector3 = to_skel * blow.contact
+	var plane: Plane = to_skel * blow.plane
+	plane = plane.normalized()
+	var struck: Array[int] = []
+	if result.part == Enums.BodyPart.TORSO:
+		struck.assign([DismemberRules.TORSO, DismemberRules.PELVIS])
+	else:
+		struck = DismemberRules.candidates(result.part)
+	var segment: int = -1
+	var best: float = INF
+	var miss: float = INF
+	for s: int in struck:
+		if ((_cutter.severed_mask & ~_cutter.exact_mask) >> s) & 1 == 1:
+			continue
+		var ends: PackedVector3Array = _bone_line(s)
+		if ends.is_empty():
+			continue
+		var d: float = contact.distance_to(Geometry3D.get_closest_point_to_segment(contact, ends[0], ends[1]))
+		if d < best:
+			best = d
+			segment = s
+		miss = minf(miss, _miss(plane, ends))
+	if segment < 0:
+		return false
+	if miss > ExactCuts.tuning().plane_miss_m:
+		plane = Plane(plane.normal, contact)
+	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
+	record("pose_skin", Time.get_ticks_usec() - start)
+	var sever: bool = _severs(info, result, segment, blow.stab)
+	var t1: int = Time.get_ticks_usec()
+	var made: ExactWound = _gash(src, posed, plane, segment, contact, to_skel, blow, info, result)
+	if made != null:
+		wounds.add(made)
+		last_wound = made
+		_bleed(info, result, blow)
+	record("gash", Time.get_ticks_usec() - t1)
+	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
+	record("hit_main", Time.get_ticks_usec() - start)
+	return made != null or cut_started
+
+
+func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool) -> bool:
+	if stab or not DismemberRules.is_melee(info.kind):
+		return false
+	var strong: bool = info.kind == Enums.MoveKind.HEAVY or info.damage >= ExactCuts.tuning().sever_min_damage
+	if segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS:
+		return info.is_ire and result.killed
+	if not info.is_ire:
+		return result.killed and strong
+	if segment == DismemberRules.HEAD:
+		return result.killed
+	return result.wants_sever or (result.killed and strong)
+
+
+func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, result: HitResult) -> bool:
+	var torso: bool = segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS
+	var bits: int = 0
+	if torso:
+		if not DismemberGuard.can_sever(_cutter.definition(), info):
+			return false
+	else:
+		bits = _cutter.mark_exact(segment, info, result.killed)
+		if bits == 0:
+			return false
+	var job: Job = Job.new()
+	job.segment = segment
+	job.bits = bits
+	job.torso = torso
+	job.direction = info.direction
+	job.damage = result.damage_dealt
+	job.src = MeshSlicer.read(_body.mesh as ArrayMesh)
+	job.cut = plan_cut(_skeleton, _pose(), plane, segment, contact, _cutter.severed_mask & ~_cutter.exact_mask)
+	job.task = WorkerThreadPool.add_task(job.run, true, "exact cut")
+	_job = job
+	return true
+
+
+func _physics_process(delta: float) -> void:
+	if wounds != null:
+		wounds.tick(delta)
+	if _job == null:
+		return
+	_job.ticks += 1
+	if _job.ticks >= ExactCuts.tuning().wait_ticks or WorkerThreadPool.is_task_completed(_job.task):
+		finish()
+
+
+## Applies a slice still on its way (waits for it).
+func finish() -> void:
+	if _job == null:
+		return
+	var job: Job = _job
+	_job = null
+	var start: int = Time.get_ticks_usec()
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	record("wait", Time.get_ticks_usec() - start)
+	for stage: String in job.result.usec:
+		var usec: int = job.result.usec[stage]
+		record("slice_" + stage, usec)
+	last_result = job.result
+	_apply(job)
+	record("apply", Time.get_ticks_usec() - start)
+
+
+func _exit_tree() -> void:
+	if _job != null:
+		WorkerThreadPool.wait_for_task_completion(_job.task)
+		_job = null
+
+
+func _apply(job: Job) -> void:
+	var result: MeshSlicer.Result = job.result
+	if not result.ok:
+		Log.info(&"combat", &"exact_cut_failed", {"segment": job.segment, "gap": result.max_gap, "loops": result.loops})
+		if not job.torso:
+			_cutter.sever_at_joint(job.segment, job.bits, job.direction, job.damage)
+		return
+	var skin_material: Material = wounds.material()
+	var cut_material: Material = ExactWounds.cap_material(0)
+	var piece: Node3D
+	if job.torso:
+		var actor: CombatActor = _actor as CombatActor
+		var ragdoll: ActorRagdoll = actor.ragdoll if actor != null else null
+		if actor != null and ragdoll == null:
+			return                                            # no limp body to part: the gash stays
+		var push: Vector3 = job.direction * 18.0 + Vector3.UP * 6.0
+		piece = ExactPiece.make_torso(_cutter, result, skin_material, cut_material, ragdoll, push)
+		if actor != null:
+			actor.disarm(job.direction)
+	else:
+		piece = ExactPiece.make_limb(_cutter, result, job.cut.pose, job.segment, job.bits, skin_material, cut_material,
+				job.direction, job.damage)
+	last_piece = piece
+	var mesh: ArrayMesh = MeshSlicer.build(result.keep, skin_material, cut_material)
+	_body.material_override = null
+	_body.mesh = mesh
+	for s: int in range(mesh.get_surface_count()):
+		_body.set_surface_override_material(s, skin_material if s == 0 else cut_material)
+	_cutter.bind(_skeleton, _body)
+	_gore(job, piece)
+
+
+## Spray from both faces of the cut, a pool under it, the sounds: at the true centre of the cut.
+func _gore(job: Job, piece: Node3D) -> void:
+	if DismemberGuard.reduced_gore or job.result.cap_bind < 0:
+		return
+	var tuning: DismemberTuning = _cutter.tuning
+	var bind: int = job.result.cap_bind
+	var map: SegmentMap = _cutter.segment_map()
+	var bone: int = _skeleton.find_bone(map.bind_names[bind])
+	if bone < 0:
+		return
+	var at_hit: Transform3D = job.cut.pose[bind] * map.bind_pose(bind).affine_inverse()
+	var local: Vector3 = at_hit.affine_inverse() * job.result.cap_centre
+	var out: Vector3 = (at_hit.basis.inverse() * job.cut.plane.normal).normalized()
+	var att: BoneAttachment3D = BoneAttachment3D.new()
+	att.name = "Stump_exact"
+	att.bone_name = _skeleton.get_bone_name(bone)
+	_skeleton.add_child(att)
+	BloodFx.spray(att, local, out, tuning.spray_body_s)
+	get_tree().create_timer(tuning.spray_body_s + 1.0).timeout.connect(att.queue_free)
+	var world: Vector3 = _skeleton.global_transform * (_skeleton.get_bone_global_pose(bone) * local)
+	Audio.play_cue(&"hit_bone", world)
+	Audio.play_cue(&"blood_splat", world)
+	BloodFx.pool(world, tuning.pool_body_radius_m)
+	var limb: SeveredLimb = piece as SeveredLimb
+	if limb != null:
+		var back: Vector3 = -(_skeleton.global_transform.basis * (_skeleton.get_bone_global_pose(bone).basis * out)).normalized()
+		BloodFx.spray(limb, limb.to_local(world), limb.global_transform.basis.inverse() * back, tuning.spray_limb_s)
+		limb.landed.connect(func(l: SeveredLimb) -> void:
+			BloodFx.pool(l.global_position + Vector3.UP * 0.3, tuning.pool_limb_radius_m))
+
+
+func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow) -> void:
+	var at: Vector3 = _skeleton.global_transform * last_posed[floori(float(last_posed.size()) / 2.0)]
+	var severity: float = clampf(result.damage_dealt / 16.0, 0.2, 1.0)
+	BloodFx.spawn_hit(at, info.direction + Vector3.UP * 0.25, severity, BloodFx.Kind.PIERCE if blow.stab else BloodFx.Kind.SLASH)
+
+
+# ------------------------------------------------------------------------------------------------ the gash
+## The line where the plane meets the skin facing the eye, round the blow: 2..8 points, with their rest positions.
+func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, segment: int, contact: Vector3,
+		to_skel: Transform3D, blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> ExactWound:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var eye: Vector3 = to_skel * blow.eye
+	var ends: PackedVector3Array = _bone_line(segment)
+	var centre: Vector3 = plane.project(Geometry3D.get_closest_point_to_segment(contact, ends[0], ends[1]))
+	var along: Vector3 = to_skel.basis * blow.along
+	along = (along - plane.normal * along.dot(plane.normal)).normalized()
+	var weight: float = clampf(info.damage / tuning.gash_damage_full, 0.0, 1.0)
+	var length: float = tuning.stab_length_m if blow.stab else lerpf(tuning.gash_min_m, tuning.gash_max_m, weight)
+	if result.killed and not blow.stab:
+		length = tuning.gash_max_m
+	var allowed: int = (1 << segment)
+	for s: int in range(DismemberRules.SEGMENTS):
+		if DismemberRules.PARENT[s] == segment or DismemberRules.PARENT[segment] == s:
+			allowed |= 1 << s
+	var hidden: int = _cutter.severed_mask & ~_cutter.exact_mask
+	# cut lines of the triangles facing the eye: (s0, depth0, s1, depth1) and their end points
+	var marks: Array[Vector4] = []
+	var ids: PackedInt32Array = PackedInt32Array()       # per mark: a, b (end 0), c, d (end 1)
+	var blend: PackedFloat32Array = PackedFloat32Array()   # per mark: the share along each of those edges
+	var half: float = length * 0.5
+	for t: int in range(src.tri_seg.size()):
+		var seg: int = src.tri_seg[t]
+		if ((allowed >> seg) & 1) == 0 or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0:
+			continue
+		var i0: int = src.indices[t * 3]
+		var i1: int = src.indices[t * 3 + 1]
+		var i2: int = src.indices[t * 3 + 2]
+		var d0: float = plane.distance_to(posed[i0])
+		var d1: float = plane.distance_to(posed[i1])
+		var d2: float = plane.distance_to(posed[i2])
+		if (d0 > 0.0) == (d1 > 0.0) and (d1 > 0.0) == (d2 > 0.0):
+			continue
+		if posed[i0].distance_squared_to(centre) > GASH_REACH_M * GASH_REACH_M:
+			continue
+		# front faces are clockwise: (c - a) x (b - a) points out of the body
+		if (posed[i2] - posed[i0]).cross(posed[i1] - posed[i0]).dot(eye - posed[i0]) <= 0.0:
+			continue
+		var edges: PackedInt32Array = PackedInt32Array()
+		var shares: PackedFloat32Array = PackedFloat32Array()
+		var points: PackedVector3Array = PackedVector3Array()
+		for pair: Vector2i in [Vector2i(i0, i1), Vector2i(i1, i2), Vector2i(i2, i0)]:
+			var da: float = plane.distance_to(posed[pair.x])
+			var db: float = plane.distance_to(posed[pair.y])
+			if (da > 0.0) == (db > 0.0) or points.size() >= 2:
+				continue
+			var k: float = da / (da - db)
+			edges.append_array([pair.x, pair.y])
+			shares.append(k)
+			points.append(posed[pair.x].lerp(posed[pair.y], k))
+		if points.size() < 2:
+			continue
+		var s0: float = (points[0] - centre).dot(along)
+		var s1: float = (points[1] - centre).dot(along)
+		if maxf(s0, s1) < -half or minf(s0, s1) > half:
+			continue
+		marks.append(Vector4(s0, points[0].distance_to(eye), s1, points[1].distance_to(eye)))
+		ids.append_array(edges)
+		blend.append_array(shares)
+	if marks.is_empty():
+		return null
+	# sample along the line, the nearest skin at each place
+	var lo: float = INF
+	var hi: float = -INF
+	for m: Vector4 in marks:
+		lo = minf(lo, minf(m.x, m.z))
+		hi = maxf(hi, maxf(m.x, m.z))
+	lo = maxf(lo + 0.002, -half)
+	hi = minf(hi - 0.002, half)
+	if hi <= lo:
+		return null
+	var count: int = clampi(ceili((hi - lo) / GASH_STEP_M) + 1, 2, 8)
+	var picks: PackedVector3Array = PackedVector3Array()    # (mark, share along it, depth)
+	for i: int in range(count):
+		var s: float = lerpf(lo, hi, float(i) / float(count - 1))
+		var found: Vector3 = Vector3(-1.0, 0.0, INF)
+		for m: int in range(marks.size()):
+			var span: Vector4 = marks[m]
+			if s < minf(span.x, span.z) or s > maxf(span.x, span.z) or absf(span.z - span.x) < 0.000001:
+				continue
+			var k: float = (s - span.x) / (span.z - span.x)
+			var depth: float = lerpf(span.y, span.w, k)
+			if depth < found.z:
+				found = Vector3(m, k, depth)
+		if found.x >= 0.0:
+			picks.append(found)
+	# the longest run without a jump in depth, nearest the blow
+	var run_from: int = 0
+	var best_from: int = 0
+	var best_count: int = 0
+	for i: int in range(picks.size() + 1):
+		if i == picks.size() or (i > run_from and absf(picks[i].z - picks[i - 1].z) > GASH_JUMP_M):
+			if i - run_from > best_count:
+				best_from = run_from
+				best_count = i - run_from
+			run_from = i
+	if best_count < 2:
+		return null
+	var wound: ExactWound = ExactWound.new()
+	last_posed = PackedVector3Array()
+	last_plane = plane
+	for i: int in range(best_from, best_from + best_count):
+		var m: int = int(picks[i].x)
+		var k: float = picks[i].y
+		var rest: Array[Vector3] = []
+		var normals: Array[Vector3] = []
+		var at: Array[Vector3] = []
+		for e: int in range(2):
+			var a: int = ids[m * 4 + e * 2]
+			var b: int = ids[m * 4 + e * 2 + 1]
+			var share: float = blend[m * 2 + e]
+			rest.append(_rest(src, a).lerp(_rest(src, b), share))
+			normals.append(src.normals[a].lerp(src.normals[b], share))
+			at.append(posed[a].lerp(posed[b], share))
+		wound.points.append(rest[0].lerp(rest[1], k))
+		wound.normals.append(normals[0].lerp(normals[1], k).normalized())
+		last_posed.append(at[0].lerp(at[1], k))
+	var middle: int = ids[int(picks[best_from + floori(best_count / 2.0)].x) * 4]
+	var top: int = 0
+	for j: int in range(1, src.stride):
+		if src.weights[middle * src.stride + j] > src.weights[middle * src.stride + top]:
+			top = j
+	wound.bone = _skeleton.find_bone(_cutter.segment_map().bind_names[src.bones[middle * src.stride + top]])
+	wound.half_width_m = lerpf(tuning.half_width_min_m, tuning.half_width_max_m, weight)
+	wound.depth = 1.0 if result.killed else clampf(weight, 0.15, 1.0)
+	return wound
+
+
+static func _rest(src: MeshSlicer.Source, v: int) -> Vector3:
+	return Vector3(src.rest[v * 3], src.rest[v * 3 + 1], src.rest[v * 3 + 2])
+
+
+# ------------------------------------------------------------------------------------------------ the cut
+func _pose() -> Array[Transform3D]:
+	return pose_of(_skeleton, _cutter.segment_map())
+
+
+static func pose_of(skeleton: Skeleton3D, map: SegmentMap) -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for i: int in range(map.bind_names.size()):
+		var bone: int = skeleton.find_bone(map.bind_names[i])
+		out.append(skeleton.get_bone_global_pose(bone) * map.bind_pose(i) if bone >= 0 else Transform3D.IDENTITY)
+	return out
+
+
+func _bone_line(segment: int) -> PackedVector3Array:
+	return bone_line(_skeleton, segment)
+
+
+## The joint a segment hangs from and where it ends, in the skeleton's space (empty when the rig lacks it).
+static func bone_line(skeleton: Skeleton3D, segment: int) -> PackedVector3Array:
+	var from_bone: String = BONE_OF[segment][0]
+	var to_bone: String = BONE_OF[segment][1]
+	var a: int = skeleton.find_bone(from_bone)
+	var b: int = skeleton.find_bone(to_bone)
+	if a < 0 or b < 0:
+		return PackedVector3Array()
+	var from: Vector3 = skeleton.get_bone_global_pose(a).origin
+	var to: Vector3 = skeleton.get_bone_global_pose(b).origin
+	if segment == DismemberRules.HEAD:
+		to += (to - from).normalized() * SKULL_M
+	return PackedVector3Array([from, to])
+
+
+## How far the plane passes from a bone (0 when it crosses it).
+static func _miss(plane: Plane, ends: PackedVector3Array) -> float:
+	var a: float = plane.distance_to(ends[0])
+	var b: float = plane.distance_to(ends[1])
+	return 0.0 if a * b <= 0.0 else minf(absf(a), absf(b))
+
+
+## The MeshSlicer.Cut for severing at `segment` (0 or 2: the torso) along `plane` (skeleton space), near `contact`: the
+## plane is moved to cross the bone clear of its joints, turned toward square across it if it runs nearly along it, and
+## faces the part that comes off.
+static func plan_cut(skeleton: Skeleton3D, pose: Array[Transform3D], plane: Plane, segment: int, contact: Vector3,
+		hidden_mask: int) -> MeshSlicer.Cut:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var cut: MeshSlicer.Cut = MeshSlicer.Cut.new()
+	cut.pose = pose
+	cut.hidden_mask = hidden_mask
+	cut.region.fill(1)
+	var torso: bool = segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS
+	var normal: Vector3 = plane.normal
+	var centre: Vector3
+	if torso:
+		var spine: PackedVector3Array = bone_line(skeleton, DismemberRules.TORSO)
+		var pelvis: Vector3 = bone_line(skeleton, DismemberRules.PELVIS)[0]
+		var up: Vector3 = (spine[1] - pelvis).normalized()
+		if normal.dot(up) < 0.0:
+			normal = -normal
+		var tilt: float = rad_to_deg(up.angle_to(normal))
+		var want: float = clampf(tilt, tuning.torso_tilt_min_deg, tuning.torso_tilt_max_deg)
+		var axis: Vector3 = up.cross(normal)
+		if axis.length() < 0.01:
+			axis = up.cross(Vector3.RIGHT)
+		normal = up.rotated(axis.normalized(), deg_to_rad(want))
+		var t: float = clampf((contact - pelvis).dot(spine[1] - pelvis) / (spine[1] - pelvis).length_squared(), 0.25, 0.65)
+		centre = pelvis.lerp(spine[1], t)
+		cut.split[DismemberRules.TORSO] = 1
+		cut.split[DismemberRules.PELVIS] = 1
+		cut.reach_m = 0.35
+		for root: int in [DismemberRules.HEAD, DismemberRules.ARM_UP_L, DismemberRules.ARM_UP_R, DismemberRules.LEG_UP_L,
+				DismemberRules.LEG_UP_R]:
+			var joint: Vector3 = bone_line(skeleton, root)[0]
+			var off: int = 1 if Plane(normal, centre).distance_to(joint) > 0.0 else 0
+			var chain: int = DismemberRules.chain_mask(root)
+			for s: int in range(DismemberRules.SEGMENTS):
+				if (chain >> s) & 1 == 1:
+					cut.side[s] = off
+			cut.near[root] = joint
+			cut.near_m[root] = tuning.joint_radius_m
+	else:
+		var ends: PackedVector3Array = bone_line(skeleton, segment)
+		var bone: Vector3 = ends[1] - ends[0]
+		var axis: Vector3 = bone.normalized()
+		if normal.dot(axis) < 0.0:
+			normal = -normal
+		var tilt: float = axis.angle_to(normal)
+		if tilt > deg_to_rad(tuning.max_tilt_deg):
+			normal = axis.rotated(axis.cross(normal).normalized(), deg_to_rad(tuning.max_tilt_deg))
+		var along_n: float = normal.dot(bone)
+		var t: float = normal.dot(plane.project(contact) - ends[0]) / along_n if absf(along_n) > 0.00001 else 0.5
+		t = clampf(t, tuning.cut_along_min[segment], tuning.cut_along_max[segment])
+		centre = ends[0].lerp(ends[1], t)
+		var radius: float = tuning.neck_radius_m if segment == DismemberRules.HEAD else tuning.joint_radius_m
+		cut.split[segment] = 1
+		var chain: int = DismemberRules.chain_mask(segment)
+		for s: int in range(DismemberRules.SEGMENTS):
+			var below: bool = (chain >> s) & 1 == 1 and s != segment
+			if below or s == DismemberRules.PARENT[segment]:
+				cut.side[s] = 1 if below else 0
+				cut.near[s] = centre
+				cut.near_m[s] = radius
+	cut.plane = Plane(normal, centre)
+	cut.centre = centre
+	return cut

@@ -1,0 +1,47 @@
+class_name ExactCuts
+extends Resource
+## Trial "exact cuts": the one switch and the numbers. With `enabled` false (the default) the game behaves as before.
+## On: the player's arming sword leaves its gash along the line the drawn blade cut on an en_brigand, and killing blows
+## sever along that plane. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
+
+const SETTING: String = "sfsr/trial/exact_cuts"
+const ARG: String = "--exact-cuts"
+
+static var enabled: bool = _read_switch()
+static var _tuning: ExactCuts = null
+
+@export var weapon_id: StringName = &"wpn_sword"
+@export var actor_ids: Array[StringName] = [&"en_brigand"]
+
+@export var sever_min_damage: float = 27.0      # outside Ire a killing blow severs from this damage up (the finisher, or heavier)
+@export var stab_dot: float = 0.8               # motion this much along the blade is a thrust
+@export var plane_miss_m: float = 0.12          # a drawn line that misses the struck bones by more is moved onto the contact
+@export var max_tilt_deg: float = 55.0          # a severing plane is turned at most this far from square across the bone
+# ... and crosses the bone between these shares of it, per segment 0..12 (the thigh's own skin starts 40% down it)
+@export var cut_along_min: PackedFloat32Array = PackedFloat32Array([0.2, 0.3, 0.2, 0.3, 0.18, 0.2, 0.3, 0.18, 0.2, 0.5, 0.18, 0.5, 0.18])
+@export var cut_along_max: PackedFloat32Array = PackedFloat32Array([0.8, 0.6, 0.8, 0.82, 0.82, 0.8, 0.82, 0.82, 0.8, 0.85, 0.82, 0.85, 0.82])
+@export var joint_radius_m: float = 0.13        # neighbouring segments are cut too this near the cut
+@export var neck_radius_m: float = 0.16
+@export var torso_tilt_min_deg: float = 25.0    # a torso parts diagonally: its plane's normal this far from upright ...
+@export var torso_tilt_max_deg: float = 60.0    # ... and no farther
+
+@export var gash_min_m: float = 0.10
+@export var gash_max_m: float = 0.30
+@export var stab_length_m: float = 0.035
+@export var half_width_min_m: float = 0.005
+@export var half_width_max_m: float = 0.016
+@export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
+@export var wait_ticks: int = 3                 # the slice is applied at most this many ticks after the blow
+
+
+static func tuning() -> ExactCuts:
+	if _tuning == null:
+		_tuning = ExactCuts.new()
+	return _tuning
+
+
+static func _read_switch() -> bool:
+	if OS.get_cmdline_user_args().has(ARG):
+		return true
+	var raw: Variant = ProjectSettings.get_setting(SETTING, false)
+	return raw == true

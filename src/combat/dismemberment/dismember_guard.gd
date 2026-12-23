@@ -33,6 +33,16 @@ static func can_sever_kind(age: Enums.AgeGroup, faction: Enums.Faction, hit: Hit
 	return DismemberRules.actor_allows(age, faction)
 
 
+## Trial "exact cuts" only: the player's own edged killing blow may sever outside Ire. Same actors as ever (children
+## never). Nothing else is loosened.
+static func can_sever_trial(age: Enums.AgeGroup, faction: Enums.Faction, hit: HitInfo, killed: bool) -> bool:
+	if not ExactCuts.enabled or hit == null or not killed or hit.attacker_id != &"player":
+		return false
+	if not DismemberRules.is_edged(hit.tags) or not DismemberRules.is_melee(hit.kind):
+		return false
+	return DismemberRules.actor_allows(age, faction)
+
+
 ## Hides the segments in `mask` on a body mesh instance. The only writer of `severed_mask`.
 static func apply_mask(body: MeshInstance3D, mask: int) -> void:
 	body.set_instance_shader_parameter(&"severed_mask", mask)

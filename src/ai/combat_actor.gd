@@ -77,6 +77,7 @@ var attacks_landed: int = 0
 var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
+var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
 
 var _wish: Vector3 = Vector3.ZERO
 var _target: Node3D
@@ -1017,11 +1018,13 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	poise = CombatRules.poise_after(poise, info.stagger)
 	if result.part_disabled and _is_leg(result.part):
 		slowed = true
-	_blood(info, result)
+	var exact: bool = _exact_hit(info, result)
+	_blood(info, result, exact)
 	Bus.actor_damaged.emit(actor_id, result)
 	Log.info(&"combat", &"actor_hit", {"actor": actor_id, "move": info.move_id, "part": Enums.BodyPart.keys()[result.part],
 			"damage": result.damage_dealt, "health": maxf(health, 0.0), "reaction": Enums.Reaction.keys()[result.reaction]})
-	_forward_dismemberment(info, result)
+	if not exact:
+		_forward_dismemberment(info, result)
 	if result.wants_sever:
 		_on_sever(result.part)
 	if result.killed:
@@ -1071,7 +1074,19 @@ func _is_leg(part: Enums.BodyPart) -> bool:
 	return part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R
 
 
-func _blood(info: HitInfo, result: HitResult) -> void:
+## Trial "exact cuts": the arming sword on an en_brigand: the gash and the cut follow the drawn blade. False: today's way.
+func _exact_hit(info: HitInfo, result: HitResult) -> bool:
+	var blow: BladePlane.Blow = exact_blow
+	exact_blow = null
+	if blow == null or not ExactCuts.enabled or is_child() or actor_def.age_group != Enums.AgeGroup.ADULT:
+		return false
+	if not ExactCuts.tuning().actor_ids.has(actor_def.id):
+		return false
+	var body_cuts: ExactBody = ExactBody.of(self)
+	return body_cuts != null and body_cuts.on_hit(blow, info, result)
+
+
+func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 	var kind: BloodFx.Kind = BloodFx.Kind.SLASH
 	if (info.tags & Enums.TAG_BLUNT) != 0:
 		kind = BloodFx.Kind.BLUNT
@@ -1081,6 +1096,8 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
 	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
+	if exact:
+		return                                       # ExactBody bursts at the true skin point and draws the wound itself
 	BloodFx.spawn_hit(at, normal, sev, kind, child)
 	if not child:
 		BloodFx.stain_at(model_root, at, sev)       # GD 12.3: no blood close-ups on a child
@@ -1132,6 +1149,9 @@ func _on_severed(segment: int) -> void:
 			or segment == DismemberRules.LEG_LO_L or segment == DismemberRules.LEG_LO_R
 	var arm: bool = segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_UP_R \
 			or segment == DismemberRules.ARM_LO_L or segment == DismemberRules.ARM_LO_R
+	if ExactCuts.enabled and (segment == DismemberRules.HAND_L or segment == DismemberRules.HAND_R):
+		if (segment == DismemberRules.HAND_R) == String(archetype.hand_bone).ends_with("_r"):
+			disarm(last_info.direction if last_info != null else Vector3.ZERO)      # an exact cut can take a hand alone
 	if leg:
 		var left: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_LO_L
 		if not _legs_cut.has(left):                      # the lower leg after the upper one is the same leg
