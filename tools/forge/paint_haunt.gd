@@ -12,11 +12,12 @@ const PRINT_N: int = 4
 const HOLLOW: Color = Color(0.004, 0.004, 0.004)
 # MOOD-6 (VIS-33): black on black mud could not be found. Squeezed-up mud round the press takes the light, and the water
 # standing in the claw cuts glints. Greys only.
-const COLLAR: Color = Color(0.37, 0.37, 0.37)
+const COLLAR: Color = Color(0.5, 0.5, 0.5)
 const GLINT: Color = Color(0.62, 0.62, 0.62)
 const COLLAR_PX: int = 6
 const DRY_ROUGH: float = 0.95
 const WET_ROUGH: float = 0.1
+const RIM_ROUGH: float = 0.3                                     # the wet rim of squeezed-up mud catches the sky
 const RELIEF: float = 2.5                                        # how steep the normal map makes the press
 const HAND_SIZE: Vector2i = Vector2i(64, 128)                    # the shape of WolfSigns.HAND and FOOT
 const FOOT_SIZE: Vector2i = Vector2i(64, 88)
@@ -141,7 +142,7 @@ func _shade(depth: PackedFloat32Array, claws: PackedFloat32Array, size: Vector2i
 			var water: bool = here > 0.95 and noise.get_noise_2d(x * 1.5 + 90.0, y * 1.5) > 0.2
 			var colour: Color = GLINT if glint else HOLLOW.lerp(COLLAR, smoothstep(0.0, 0.25, collar) * (1.0 - here))
 			albedo.set_pixel(x, y, Color(colour, maxf(here, minf(collar * 1.6, 0.9))))
-			orm.set_pixel(x, y, Color(1.0, WET_ROUGH if (water or cut > 0.5) else DRY_ROUGH, 0.0, 1.0))
+			orm.set_pixel(x, y, Color(1.0, WET_ROUGH if (water or cut > 0.5) else (RIM_ROUGH if collar > 0.3 else DRY_ROUGH), 0.0, 1.0))
 			height[y * size.x + x] = collar * 0.6 - here
 	for y: int in range(size.y):
 		for x: int in range(size.x):
