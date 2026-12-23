@@ -8,6 +8,7 @@
   {"name": "field", "pos": [50, 1.7, 100], "look": [70, 0.6, 75]},
   {"name": "blood", "pos": [0, 1.7, 14], "look": [0.2, 0.0, 10.5], "blood": [0.3, 11.0]},
   {"name": "blood_lane", "pos": [0, 1.7, 64], "look": [0.2, 0.0, 60.5], "blood": [0.3, 61.0]},
+    {"name": "blood_step", "pos": [0, 1.7, 62.6], "look": [0.2, 0.0, 59.1], "blood": [0.3, 61.0]},
     {"name": "gate", "pos": [0, 1.7, 128], "look": [0, 1.0, 108]},
     {"name": "cross", "pos": [-3.3, 1.7, 204.8], "look": [4.2, 1.5, 191.8]},
     {"name": "lane_east", "pos": [24, 1.7, -6], "look": [50, 0.8, -10]},
@@ -59,6 +60,6 @@
   ["field", "overcast_dusk"], ["field", "drizzle_dusk"], ["field", "rain_dusk"], ["field", "fog_dusk"],
   ["field", "overcast_night"], ["field", "drizzle_night"], ["field", "rain_night"], ["field", "fog_night"],
   ["blood", "overcast_day"], ["blood", "drizzle_day"], ["blood", "rain_day"], ["blood", "overcast_night"], ["blood", "rain_night"],
-  ["blood_lane", "overcast_day"], ["blood_lane", "drizzle_day"], ["blood_lane", "rain_day"], ["blood_lane", "rain_night"]
+  ["blood_lane", "overcast_day"], ["blood_lane", "drizzle_day"], ["blood_lane", "rain_day"], ["blood_lane", "rain_night"], ["blood_step", "rain_day"]
  ]
 }

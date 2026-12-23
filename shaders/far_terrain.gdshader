@@ -7,6 +7,7 @@ render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/mud_tone.gdshaderinc"
+#include "res://shaders/inc/road_map.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/far_fog.gdshaderinc"
 
@@ -15,7 +16,6 @@ global uniform float g_time_of_day;
 global uniform float g_shadow_level;
 
 uniform sampler2D splat_map : filter_linear_mipmap, repeat_disable; // R mud, G forest floor, B rock, A cobble
-uniform sampler2D ground_ctl : filter_linear, repeat_disable;
 uniform vec2 splat_origin = vec2(-512.0, -512.0);
 uniform float splat_size = 1024.0;
 uniform vec4 layer_gain = vec4(1.0);
@@ -63,7 +63,8 @@ void fragment() {
 	vec2 uv = (xz - splat_origin) / splat_size;
 	vec4 sw = texture(splat_map, uv);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
-	vec4 ctl = texture(ground_ctl, uv);
+	float day_k = mud_day_k(g_time_of_day);
+	vec4 ctl = road_texel(uv, day_k);
 	float road_k = (1.0 - smoothstep(-0.45, 0.55, ctl.r * 8.0 - 3.0)) * step(0.01, ctl.g);
 	float meadow = clamp(ctl.b + (nz_fbm2(xz * 0.045) - 0.5) * 0.5, 0.0, 1.0);
 	sw = mix(sw, vec4(1.0, 0.0, 0.0, 0.0), road_k);
@@ -93,23 +94,20 @@ void fragment() {
 	float sat = saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0));
 	albedo = mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, sat) * value_gain;
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-	// the tracks are churned mud (master_world, MOOD-6): one even dark tone by day, their night gains
+	
+	// the tracks are churned mud (master_world, MOOD-6): one even dark tone by day; by night they are as before
 	float mire = road_k;
 	albedo = mix(albedo, vec3(mire_tone * (1.0 + mire_tone_rain * smoothstep(0.72, 1.0, g_wetness))), mire_even * mire * day_k);
 	albedo = max(albedo, vec3(mire_floor * mire * day_k));
 	albedo *= mix(1.0, mix(0.5, mix(0.75, 1.0, mire), day_k), wet);   // as master_world: wet ground darker, not black
 	albedo *= mix(1.0, mire_day_tone, day_k * mire);
-	albedo *= mix(1.0, mire_night_rain_gain, mire * (1.0 - day_k) * g_wetness);
-	albedo *= mix(1.0, mix(road_night_gain, road_night_rain_gain, g_wetness), road_k * (1.0 - day_k));
 
 	float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist) * smoothstep(far_fog_radius.x, far_fog_radius.y, length(xz));
 	vec3 far_albedo = albedo;
 	vec3 far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, far_albedo);
 	ALBEDO = mix(albedo, far_albedo, far_w);
 	EMISSION = far_em * far_w;
-	float act = max(day_k, smoothstep(0.0, 0.35, g_wetness));
-	ROUGHNESS = mix(mix(0.9, road_roughness, road_k), mire_roughness, road_k * 0.8 * act) * (1.0 - 0.35 * wet);
+	ROUGHNESS = mix(mix(0.9, road_roughness, road_k), mire_roughness, road_k * 0.8 * day_k) * (1.0 - 0.35 * wet);
 	SPECULAR = specular * (1.0 - mix(0.5, 0.9, day_k) * wet);
 	AO = dot(sw.rgb + vec3(0.0, sw.a, 0.0), ao_mean);
 	AO_LIGHT_AFFECT = 0.6;

@@ -10,6 +10,7 @@ func test_the_turf_and_the_ground_share_one_yard() -> void:
 	assert_almost(GrassField.INN_YARD.x, yard[0], 0.001)
 	assert_almost(GrassField.INN_YARD.y, yard[1], 0.001)
 	assert_true(GrassField.INN_YARD.z > yard[2] and GrassField.INN_YARD.z <= yard[3], "between the yard's core and outer radius")
+	assert_almost(GrassField.INN_CORE, yard[2], 0.001, "turf is kept in the core only")
 	var mud: PackedFloat64Array = _uniform("inn_mud_bare")
 	assert_true(GrassField.INN_BARE >= mud[0] and GrassField.INN_BARE <= mud[1], "the turf ends where the mud begins")
 	assert_true(mud[0] > 0.56, "the ground off the path (0.55 bare) is no mud and keeps its turf")
@@ -36,7 +37,8 @@ func test_the_turf_is_cleared_from_the_path_only() -> void:
 			var inside: bool = at.distance_to(Vector2(GrassField.INN_YARD.x, GrassField.INN_YARD.y)) <= GrassField.INN_YARD.z
 			if cut and (not inside or bare < GrassField.INN_BARE):
 				off_path += 1
-			if inside and bare >= GrassField.INN_PAVED:
+			var core: bool = at.distance_to(Vector2(GrassField.INN_YARD.x, GrassField.INN_YARD.y)) <= GrassField.INN_CORE
+			if core and bare >= GrassField.INN_PAVED:
 				paved += 1
 				paved_cut += 1 if cut else 0
 			elif inside and bare >= GrassField.INN_BARE and not cut:

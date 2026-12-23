@@ -1,7 +1,7 @@
 class_name WolfSigns
 extends Node3D
 ## What the grey wolf leaves (game-design.md 8.7): prints in the mud where it stood and along the way it took, a long hand
-## with claw marks and a small three-clawed hind foot, turn about. Black presses with a collar of squeezed-up mud and wet claw glints, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
+## with claw marks and a small three-clawed hind foot, turn about. Black presses with a rim of squeezed-up mud on one side and the claws as slits, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
 ## they stay until the next sighting.
 
 const PRINTS: int = 9
@@ -13,11 +13,11 @@ const LARGE: float = 1.85                                         # the prints t
 const LARGE_EVERY: int = 4
 const LONG_AT: int = 5                                            # the one stride that is far too long ...
 const LONG_STEP: float = 3.0                                      # ... in ordinary strides
-const SMEAR: float = 1.7
+const SMEAR: float = 1.28
 const FADE_FROM_M: float = 18.0
 const FADE_M: float = 8.0
 
-# black presses with a collar of squeezed-up mud and wet glints in the claw cuts, painted offline
+# black presses with a rim of squeezed-up mud on one side and the claws as slits, painted offline
 # (tools/forge/paint_haunt.gd): two hands, then two hind feet, each with its roughness and its normal map
 const PRINT_TEXTURES: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/print_0.png"),
 		preload("res://assets/forged/textures/haunt/print_1.png"), preload("res://assets/forged/textures/haunt/print_2.png"),

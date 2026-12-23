@@ -2,6 +2,8 @@
 // read it here, so a ring can only land on water. Needs noise.gdshaderinc included first.
 // MOOD-6: the churned mud of the square and the lanes and the pools in it are worked out here for both.
 
+#include "res://shaders/inc/road_map.gdshaderinc"
+
 const float PUDDLE_SCALE = 0.9;       // puddle noise cycles per metre
 const float PUDDLE_THRESHOLD = 0.57;  // noise level where water stands in full rain (higher = less water)
 
@@ -18,9 +20,10 @@ uniform sampler2D splat_map : filter_linear_mipmap, repeat_disable; // R mud, G 
 uniform vec2 splat_origin = vec2(-512.0, -512.0);
 uniform float splat_size = 1024.0;
 uniform float splat_warp = 2.5;        // metres of noise warp on the splat lookup: ragged layer borders
-uniform sampler2D ground_ctl : filter_linear, repeat_disable;
 uniform float ground_grunge : hint_range(0.0, 1.0) = 0.8;        // terrain: mud, litter and gravel patches, damp stains, dirt in the cobbles
 uniform float puddle_amount : hint_range(0.0, 1.0) = 1.0;
+uniform sampler2D tex_cobble_ao : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 splat_tile = vec4(3.0, 3.5, 5.0, 2.2);   // metres per tile: mud, forest floor, rock, cobble
 uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the cobbles under mud between the patches that show (below 1 every
                                                                   // muddy pixel pays for the stone layer too)
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
@@ -89,7 +92,8 @@ float mud_inn_stones(vec2 xz, float yard) {
 	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
 	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
 	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
-	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.64, 0.8, bare + ragged - 0.14 * at_door);
+	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door)
+			* (1.0 - smoothstep(0.66, 0.72, nz_value(xz * 2.6 + 29.0)) * (1.0 - 0.5 * at_door));   // here and there a stone is sunk or gone
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).
@@ -117,7 +121,9 @@ float mud_cart_depth(vec2 xz, float groove, float plaza) {
 // The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
 // `fine` is nz_value(xz * 8.0), or 0.5 where it is too far to matter: the ground shares the one sample with its grit.
 float mud_hollow(vec2 xz, float clod, float fine) {
-	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.09 + (fine - 0.5) * 0.045;
+	// bent first: a shore cut from the bare value lattice turned square corners close up
+	vec2 bent = xz + (vec2(nz_value(xz * 0.9 + 19.0), nz_value(xz * 0.9 + 43.0)) - 0.5) * 1.6;
+	return nz_fbm2(bent * mire_pool_scale + 11.0) + (clod - 0.5) * 0.09 + (fine - 0.5) * 0.045;
 }
 
 float mud_level(float wetness) {
@@ -136,23 +142,34 @@ float mud_water(vec2 xz, float hollow, float level, float shore, float road_shar
 	if (open_pool <= 0.0) {
 		return 0.0;
 	}
-	return open_pool * (1.0 - smoothstep(0.9, 0.93, nz_value(vec2(xz.x * 5.0 + xz.y * 1.7, xz.y * 3.1) + 5.0)));
+	// the lattice is bent and frayed before the cut: a bare value noise cut near its peak left square stones
+	vec2 q = vec2(xz.x * 5.0 + xz.y * 1.7, xz.y * 3.1) + 5.0 + (vec2(nz_value(xz * 9.0 + 2.0), nz_value(xz * 9.0 + 27.0)) - 0.5) * 1.1;
+	return open_pool * (1.0 - smoothstep(0.88, 0.93, nz_value(q) + (nz_value(xz * 17.0 + 13.0) - 0.5) * 0.16));
+}
+
+// The crown of a paving stone, above the water in its joints: from the stone's own occlusion and how much stone is here.
+float mud_stone_top(float stone_ao, float stone_share) {
+	return smoothstep(0.55, 0.85, stone_ao) * smoothstep(0.2, 0.7, stone_share);
 }
 
 // The water at a world point from the textures alone, for the rain rings: the mud's pools on churned ground, the rain
 // puddles elsewhere (`rain`, which the caller reads from puddle_noise). 0..1; the ground draws water in the same places.
-float water_at(vec2 xz, float wetness, float rain) {
+float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	vec4 sw = textureLod(splat_map, mud_suv(xz), 0.0);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
-	vec3 road = mud_road(xz, textureLod(ground_ctl, (xz - splat_origin) / splat_size, 0.0));
+	vec3 road = mud_road(xz, road_texel((xz - splat_origin) / splat_size, day_k));
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
-	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_inn(xz, yard, mud_inn_stones(xz, yard)));
+	float stones = mud_inn_stones(xz, yard);
+	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_inn(xz, yard, stones));
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
 	float level = mud_level(wetness);
 	float hollow = mud_hollow(xz, nz_value(xz * 2.3), nz_value(xz * 8.0));
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
 	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
+	// no water, and so no ring, on the stone tops of the inn's paving that the ground leaves dry
+	float top = stones > 0.0 ? mud_stone_top(textureLod(tex_cobble_ao, xz / splat_tile.w, 0.0).r, stones) : 0.0;
+	pool *= 1.0 - top;
 	return max(rain * (1.0 - muddy), pool) * puddle_amount;
 }
