@@ -44,4 +44,5 @@ void fragment() {
 	ALBEDO = inside_color;
 	ROUGHNESS = 1.0;
 	METALLIC = 0.0;
+	SPECULAR = 0.0;   // or the bright sky lies on it as a grey sheen at grazing angles
 }
