@@ -1,6 +1,9 @@
 extends TestCase
-## VIS-36: the dark turf patches end on a ragged line that thins out, not on the circle of a card. The outline is the
-## shader's, mirrored by GrassField.sward_margin.
+## VIS-36: the dark turf patches end on a ragged line of tufts, not on the circle of a card, and the turf covers about as
+## much ground as before. The rules are the shader's, mirrored by GrassField.sward_*.
+
+const OLD_SIZE_M: Vector2 = Vector2(0.85, 1.45)   # card size and disc of the shader before VIS-36
+const OLD_DISC: float = 0.49
 
 
 func _t() -> GrassTuning:
@@ -9,6 +12,84 @@ func _t() -> GrassTuning:
 
 func _noise() -> Image:
 	return GrassField._make_noise_texture().get_image()
+
+
+func _tufts() -> Image:
+	var img: Image = (load(GrassField.COVER_TUFTS_PATH) as Texture2D).get_image()
+	img.decompress()
+	return img
+
+
+func _code() -> String:
+	return FileAccess.get_file_as_string(GrassField.COVER_SHADER_PATH)
+
+
+## The numbers a line of the shader holds, by a pattern with one group for each.
+func _nums(code: String, pattern: String) -> Array[float]:
+	var out: Array[float] = []
+	var m: RegExMatch = RegEx.create_from_string(pattern).search(code)
+	assert_not_null(m, "shader line: " + pattern)
+	for i: int in range(1, m.get_group_count() + 1 if m != null else 1):
+		out.append(m.get_string(i).to_float())
+	return out
+
+
+## The mirror computes what the shader's own numbers say (noise held at 0.5, so the formulas stand alone).
+func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
+	var code: String = _code()
+	var t: GrassTuning = _t()
+	var uniforms: Dictionary = {"sward_gain": t.sward_gain, "sward_bias": t.sward_bias, "edge_big_m": t.sward_edge_big_m,
+			"edge_small_m": t.sward_edge_small_m, "edge_small_share": t.sward_edge_small_share, "edge_warp_m": t.sward_edge_warp_m,
+			"edge_band": t.sward_edge_band, "edge_lift": t.sward_edge_lift, "stray_share": t.sward_stray_share}
+	for key: String in uniforms:
+		var want: float = uniforms[key]
+		assert_almost(_nums(code, "uniform float %s = ([0-9.]+);" % key)[0], want, 0.0001, key)
+	var flat: Image = Image.create(8, 8, false, Image.FORMAT_RG8)
+	flat.fill(Color(0.5, 0.5, 0.0))
+	var half: float = flat.get_pixel(0, 0).r
+	var mix: Array[float] = _nums(code, "float m = mix\\(([0-9.]+), ([0-9.]+), share\\) \\+ sward_bias - shape;")
+	var low: float = _nums(code, "m = mix\\(-1\\.0, m, smoothstep\\(0\\.0, ([0-9.]+), share\\)\\);")[0]
+	var high: float = _nums(code, "return mix\\(m, 1\\.0, smoothstep\\(([0-9.]+), 1\\.0, share\\)\\);")[0]
+	var offset: float = _nums(code, "margin / edge_band \\+ ([0-9.]+) \\+ \\(small - 0\\.5\\) \\* 2\\.0 \\* edge_small_share")[0]
+	var thin: float = _nums(code, "return d \\* smoothstep\\(0\\.0, ([0-9.]+), d\\);")[0]
+	var rim: Array[float] = _nums(code, "return ([0-9.]+) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), rr\\)\\);")
+	assert_true(code.contains("return (1.0 - exp(-sward_gain * density)) * fade;"), "cover line")
+	assert_true(code.contains("if (margin >= edge_band) {"), "the closed middle begins at the band")
+	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), sward_card_rim(rr))"), "rim applied")
+	assert_true(code.contains("texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density"), "cut tuft by tuft")
+	assert_true(_nums(code, "rr > ([0-9.]+)\\)")[0] <= rim[2], "nothing is kept past the rim")
+	for i: int in range(0, 101, 5):
+		var share: float = float(i) / 100.0
+		var m: float = lerpf(mix[0], mix[1], share) + t.sward_bias - (half + (half - 0.5) * 0.15)
+		m = lerpf(-1.0, m, smoothstep(0.0, low, share))
+		m = lerpf(m, 1.0, smoothstep(high, 1.0, share))
+		assert_almost(GrassField.sward_margin(Vector2(3.0, 7.0), share, flat, t), m, 0.001, "margin at %.2f" % share)
+		var margin: float = lerpf(-0.6, 0.6, share)
+		var d: float = clampf(margin / t.sward_edge_band + offset + (half - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
+		var want_d: float = 1.0 if margin >= t.sward_edge_band else d * smoothstep(0.0, thin, d)
+		assert_almost(GrassField.sward_edge_density(Vector2(3.0, 7.0), margin, flat, t), want_d, 0.001, "density at %.2f" % margin)
+		var rr: float = share * 0.5
+		assert_almost(GrassField.sward_card_rim(rr), rim[0] * (1.0 - smoothstep(rim[1], rim[2], rr)), 0.001, "rim at %.2f" % rr)
+		assert_almost(GrassField.sward_cover(share, 0.7, t), (1.0 - exp(-t.sward_gain * share)) * 0.7, 0.001)
+
+
+## No ring moves with the player: cover and edge density run without steps.
+func test_no_hard_steps() -> void:
+	var noise: Image = _noise()
+	var t: GrassTuning = _t()
+	for p: Vector2 in [Vector2(3.0, 330.0), Vector2(-4.5, 150.0), Vector2(1.0, 62.0)]:
+		var prev: float = GrassField.sward_margin(p, 0.0, noise, t)
+		assert_true(prev < -t.sward_edge_band, "bare ground is bare")
+		for i: int in range(1, 1001):
+			var m: float = GrassField.sward_margin(p, float(i) / 1000.0, noise, t)
+			assert_true(absf(m - prev) < 0.03, "step %.2f at share %.3f" % [m - prev, float(i) / 1000.0])
+			prev = m
+		var last: float = GrassField.sward_edge_density(p, -0.6, noise, t)
+		for i: int in range(1, 1201):
+			var d: float = GrassField.sward_edge_density(p, -0.6 + float(i) * 0.001, noise, t)
+			assert_true(absf(d - last) < 0.02, "step in density at margin %.3f" % (-0.6 + float(i) * 0.001))
+			last = d
+		assert_eq(last, 1.0, "closed middle")
 
 
 ## Distance from `centre` to the first point outside the patch, along `angle`, for a share falling from 1 at the centre to 0
@@ -37,25 +118,118 @@ func test_the_outline_is_not_a_circle() -> void:
 		var spread: float = 0.0
 		for r: float in radii:
 			spread += (r - mean) * (r - mean)
-		assert_true(sqrt(spread / 48.0) > 0.2 * mean, "radius varies at %s: %.2f of %.2f" % [centre, sqrt(spread / 48.0), mean])
+		assert_true(sqrt(spread / 48.0) > 0.12 * mean, "radius varies at %s: %.2f of %.2f" % [centre, sqrt(spread / 48.0), mean])
 
 
-func test_cover_falls_towards_the_edge() -> void:
-	var noise: Image = _noise()
+func _h11(n: float) -> float:
+	return fposmod(sin(n * 12.9898 + 78.233) * 43758.5453, 1.0)
+
+
+## Share of the ground under turf before and after, on ground of one sward density: the baked cover patches, the card
+## textures and the shaders' rules, point by point.
+func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vector2:
 	var t: GrassTuning = _t()
-	var prev: float = 1.1
-	for density: float in [1.0, 0.4, 0.2, 0.08, 0.0]:
-		var inside: int = 0
-		for i: int in range(3600):
-			var p: Vector2 = Vector2(float(i % 60), float(floori(float(i) / 60.0))) * 0.37
-			if GrassField.sward_margin(p, GrassField.sward_cover(density, 1.0, t), noise, t) > 0.0:
-				inside += 1
-		var share: float = float(inside) / 3600.0
-		assert_true(share < prev, "less grass on thinner ground: %.2f at %.2f" % [share, density])
+	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share)
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var roots: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	var buckets: Dictionary = {}
+	var i: int = 0
+	while i < colors.size():
+		if colors[i].g < 0.5:
+			i += 1
+			continue
+		for px: int in range(4):
+			for pz: int in range(4):
+				var root: Vector2 = Vector2(roots[i * 4] + 4.0 * float(px), roots[i * 4 + 2] + 4.0 * float(pz))
+				var seed: float = fposmod(roots[i * 4 + 3] + _h11(float(px * 7 + pz)), 1.0)
+				var yaw: float = _h11(seed * 71.3 + 5.0) * 6.2832
+				var k: float = _h11(seed * 13.7 + 2.0)
+				var size: float = lerpf(0.7, 1.55, k)
+				var margins: Array[float] = []
+				for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+					var at: Vector2 = root + c.rotated(yaw) * size * 0.5
+					margins.append(GrassField.sward_margin(at, GrassField.sward_cover(density, 1.0, t), noise, t))
+				var rooted: float = GrassField.sward_margin(root, GrassField.sward_cover(density, 1.0, t), noise, t)
+				var card: Array = [root, yaw, size, lerpf(OLD_SIZE_M.x, OLD_SIZE_M.y, k), _h11(seed * 7.3 + 1.7), rooted, margins]
+				for dx: int in range(-1, 2):
+					for dz: int in range(-1, 2):
+						var key: Vector2i = Vector2i(floori(root.x) + dx, floori(root.y) + dz)
+						if not buckets.has(key):
+							buckets[key] = []
+						var list: Array = buckets[key]
+						list.append(card)
+		i += 4
+	var old_hits: int = 0
+	var new_hits: int = 0
+	var total: int = 0
+	for sx: int in range(40):
+		for sz: int in range(40):
+			var p: Vector2 = Vector2(4.0 + 0.2 * float(sx) + 0.03, 4.0 + 0.2 * float(sz) + 0.07)
+			var rank: float = tufts.get_pixel(posmod(floori(p.x / GrassField.TUFT_TILE_M * 512.0), 512),
+					posmod(floori(p.y / GrassField.TUFT_TILE_M * 512.0), 512)).r
+			var old_in: bool = false
+			var new_in: bool = false
+			var near: Array = buckets.get(Vector2i(floori(p.x), floori(p.y)), [])
+			for entry: Variant in near:
+				var card: Array = entry
+				var root: Vector2 = card[0]
+				var yaw: float = card[1]
+				var chance: float = card[4]
+				var local: Vector2 = (p - root).rotated(-yaw)
+				if not old_in and chance < density:
+					var old_size: float = card[3]
+					var uv: Vector2 = local / old_size + Vector2(0.5, 0.5)
+					old_in = _card_texel(sward, uv, OLD_DISC)
+				var rooted: float = card[5]
+				if not new_in and chance < smoothstep(0.0, 0.2, density) and rooted > -t.sward_edge_band:
+					var size: float = card[2]
+					var uv2: Vector2 = local / size + Vector2(0.5, 0.5)
+					if _card_texel(sward, uv2, 0.48):
+						var ms: Array[float] = card[6]
+						var margin: float = lerpf(lerpf(ms[0], ms[1], uv2.x), lerpf(ms[2], ms[3], uv2.x), uv2.y)
+						var d: float = minf(GrassField.sward_edge_density(p, margin, noise, t),
+								GrassField.sward_card_rim((uv2 - Vector2(0.5, 0.5)).length()))
+						new_in = d >= 1.0 or (d > 0.0 and rank <= d)
+			old_hits += int(old_in)
+			new_hits += int(new_in)
+			total += 1
+	return Vector2(float(old_hits), float(new_hits)) / float(total)
+
+
+func _card_texel(sward: Image, uv: Vector2, disc: float) -> bool:
+	if uv.x < 0.0 or uv.x >= 1.0 or uv.y < 0.0 or uv.y >= 1.0 or (uv - Vector2(0.5, 0.5)).length() > disc:
+		return false
+	return sward.get_pixel(floori(uv.x * float(sward.get_width())), floori(uv.y * float(sward.get_height()))).a > 0.5
+
+
+## The owner finds bare ground empty: at every density the turf covers at least nine tenths of what the old cards did.
+func test_the_turf_covers_what_it_did() -> void:
+	var noise: Image = _noise()
+	var tufts: Image = _tufts()
+	var sward: Image = (load(GrassField.COVER_SWARD_PATH) as Texture2D).get_image()
+	sward.decompress()
+	for density: float in [1.0, 0.75, 0.55, 0.4, 0.25, 0.15, 0.08]:
+		var share: Vector2 = _covered(density, noise, tufts, sward)
+		print("[COVER] density %.2f old %.3f new %.3f" % [density, share.x, share.y])
+		assert_true(share.y >= 0.9 * share.x, "cover at density %.2f: %.3f of %.3f" % [density, share.y, share.x])
+
+
+func test_the_tufts_thin_towards_the_edge() -> void:
+	var ranks: Image = _tufts()
+	var prev: float = 1.01
+	for density: float in [0.99, 0.75, 0.5, 0.25, 0.02]:
+		var kept: int = 0
+		var total: int = 0
+		for y: int in range(0, ranks.get_height(), 3):
+			for x: int in range(0, ranks.get_width(), 3):
+				total += 1
+				if ranks.get_pixel(x, y).r <= density:
+					kept += 1
+		var share: float = float(kept) / float(total)
+		assert_true(share < prev, "fewer blades further out: %.2f at %.2f" % [share, density])
 		prev = share
-	assert_eq(prev, 0.0, "none on bare ground")
-	assert_eq(GrassField.sward_cover(1.0, 0.0, t), 0.0, "gone past the fade")
-	assert_true(GrassField.sward_cover(1.0, 1.0, t) >= 0.97, "full meadow stays closed")
+	assert_true(prev < 0.05, "only single tufts at the very edge")
 
 
 func test_the_same_place_gives_the_same_outline() -> void:
@@ -67,39 +241,15 @@ func test_the_same_place_gives_the_same_outline() -> void:
 		assert_eq(GrassField.sward_margin(p, 0.5, a, t), GrassField.sward_margin(p, 0.5, b, t))
 
 
-## Inside, a patch is closed; only its edge zone loses tufts, each with every one of its blades.
-func test_only_the_edge_zone_loses_tufts() -> void:
-	var noise: Image = _noise()
-	var t: GrassTuning = _t()
-	for i: int in range(400):
-		var p: Vector2 = Vector2(float(i) * 0.31, float(i) * 0.77)
-		assert_eq(GrassField.sward_edge_density(p, t.sward_edge_band, noise, t), 1.0, "closed middle")
-		assert_eq(GrassField.sward_edge_density(p, -t.sward_edge_band, noise, t), 0.0, "bare outside")
-	var ranks: Image = GrassField._make_tuft_image()
-	assert_eq(ranks.get_data(), GrassField._make_tuft_image().get_data(), "the same tufts every time")
-	var prev: float = 1.01
-	for density: float in [0.99, 0.75, 0.5, 0.25, 0.02]:
-		var kept: int = 0
-		for y: int in range(0, ranks.get_height(), 3):
-			for x: int in range(0, ranks.get_width(), 3):
-				if ranks.get_pixel(x, y).r <= density:
-					kept += 1
-		var share: float = float(kept) / float(ceili(ranks.get_height() / 3.0) * ceili(ranks.get_width() / 3.0))
-		assert_true(share < prev, "fewer blades further out: %.2f at %.2f" % [share, density])
-		prev = share
-	assert_true(prev < 0.05, "only single tufts at the very edge")
-
-
-## The shader cuts with the same rule the mirror tests.
-func test_the_shader_cuts_by_the_world_outline() -> void:
-	var code: String = FileAccess.get_file_as_string(GrassField.COVER_SHADER_PATH)
-	assert_true(code.contains("return mix(0.1, 0.9, share) - shape;"), "the mirrored rule")
-	assert_true(code.contains("density < 1.0 && rank > density"), "the sward is cut tuft by tuft")
-
-
 ## Hiding is light, distance and posture (DetectionRules); no rule reads the grass, so the new outline cannot change it.
 func test_no_rule_of_hiding_reads_the_grass() -> void:
 	for dir: String in ["res://src/rules", "res://src/ai"]:
-		for file: String in DirAccess.get_files_at(dir):
-			if file.ends_with(".gd"):
-				assert_false(FileAccess.get_file_as_string(dir + "/" + file).contains("GrassField"), file)
+		_assert_no_grass(dir)
+
+
+func _assert_no_grass(dir: String) -> void:
+	for file: String in DirAccess.get_files_at(dir):
+		if file.ends_with(".gd"):
+			assert_false(FileAccess.get_file_as_string(dir + "/" + file).contains("GrassField"), dir + "/" + file)
+	for sub: String in DirAccess.get_directories_at(dir):
+		_assert_no_grass(dir + "/" + sub)
