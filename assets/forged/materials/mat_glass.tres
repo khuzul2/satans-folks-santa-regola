@@ -10,6 +10,6 @@ shader_parameter/tex_hatch = ExtResource("2_hatch")
 shader_parameter/tint = Color(0.0120, 0.0105, 0.0095, 1)
 shader_parameter/saturation = 1.0
 shader_parameter/roughness = 0.45
-shader_parameter/specular = 0.12
+shader_parameter/specular = 0.50
 shader_parameter/macro_variation = 0.1
 shader_parameter/puddle_amount = 0.0
