@@ -173,7 +173,8 @@ func test_the_cells_carry_the_mesh_of_the_hour() -> void:
 	for hour: float in [12.0, 5.19, 5.21, 19.99, 20.01, 23.0, 7.0]:
 		field.set_hour(hour)
 		var want: Array = day if hour > 5.2 and hour < 20.0 else night
-		assert_true(cell.multimesh.mesh == want[0], "mesh at %.2f h" % hour)
+		var expect: ArrayMesh = want[0]
+		assert_true(cell.multimesh.mesh == expect, "mesh at %.2f h" % hour)
 	field._exit_tree()     # never in the tree: put the terrain material back
 	field.free()
 
