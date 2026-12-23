@@ -177,10 +177,15 @@ func _hued(c: Color, chroma: Color) -> Color:
 	return Color(chroma.r * k, chroma.g * k, chroma.b * k)
 
 
+## GLSL's step(), which GDScript has not.
+func _step(edge: float, x: float) -> float:
+	return 1.0 if x >= edge else 0.0
+
+
 func _red_paint(c: Color) -> float:
 	var hi: float = maxf(c.r, maxf(c.g, c.b))
 	var span: float = hi - minf(c.r, minf(c.g, c.b))
-	return step(hi, c.r) * smoothstep(0.62, 0.75, span / maxf(hi, 0.0001)) * step(c.g, c.b * 1.6 + 0.004)
+	return _step(hi, c.r) * smoothstep(0.62, 0.75, span / maxf(hi, 0.0001)) * _step(c.g, c.b * 1.6 + 0.004)
 
 
 func _day(hour: float) -> float:
@@ -277,8 +282,11 @@ func test_leather_and_brass_on_screen() -> void:
 func test_the_dead_the_greyed_the_red_and_the_pale() -> void:
 	var dead: Color = _screen(_paint(_mat("en_struck"), SKIN_PAINT, SKIN_CLS, 1.0, 1), 0.34)
 	assert_true(dead.s < 0.1 and dead.h * 360.0 > 120.0, "the Struck stay cold: %.0f %.3f" % [dead.h * 360.0, dead.s])
-	var greyed: ShaderMaterial = _mat("en_villager").duplicate() as ShaderMaterial
-	greyed.set_shader_parameter(&"tint", Color(0.38, 0.62, 0.5, 1.0))     # arch_fodder_proto, which stands in for the Struck
+	# arch_fodder_proto's tint: it stands in for the Struck. A material of its own: duplicate() empties the loaded one in a
+	# headless run
+	var greyed: ShaderMaterial = SkinMaterial.make({&"tint": Color(0.38, 0.62, 0.5, 1.0)})
+	for key: StringName in [&"day_cloth", &"day_warmth", &"day_skin_chroma"]:
+		greyed.set_shader_parameter(key, _mat("en_villager").get_shader_parameter(key))
 	var stand_in: Color = _screen(_paint(greyed, SKIN_PAINT, SKIN_CLS, 1.0, 1), 0.34)
 	assert_true(stand_in.s < 0.1, "a greyed body is cold: %.3f" % stand_in.s)
 	var lash: Color = Color(0.2, 0.01, 0.012)
