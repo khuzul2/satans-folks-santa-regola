@@ -6,6 +6,10 @@
   {"name": "close_woman", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 3]]},
   {"name": "close_watchman", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_watchman", 0.0, 12.3]]},
   {"name": "close_brigand", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_brigand", 0.0, 12.3, 0]]},
+  {"name": "close_c", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 2]]},
+  {"name": "brows_b", "position": [0, 1.7, 14], "look_at": [0, 1.62, 12.3], "fov": 16, "people": [["en_villager", 0.0, 12.3, 1]]},
+  {"name": "brows_c", "position": [0, 1.7, 14], "look_at": [0, 1.62, 12.3], "fov": 16, "people": [["en_villager", 0.0, 12.3, 2]]},
+  {"name": "close_sister", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_sister", 0.0, 12.3]]},
   {"name": "close_struck", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_struck", 0.0, 12.3]]},
   {"name": "close_wounded", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 1]], "wounded": true},
   {"name": "brigands", "position": [0, 1.7, 14], "look_at": [0, 1.1, 10.8], "fov": 65, "people": [["en_brigand", -1.6, 10.8, 0], ["en_brigand", -0.7, 11.3, 1], ["en_elite_brigand", 0.2, 10.9], ["en_brigand", 1.2, 11.2, 2]]},
@@ -17,5 +21,5 @@
   {"name": "dusk", "hour": 18.75},
   {"name": "night_lantern", "hour": 23.0, "lantern": true}
  ],
- "shots": [["people", "day_clear"], ["close_hood", "day_clear"], ["close_woman", "day_clear"], ["close_watchman", "day_clear"], ["close_brigand", "day_clear"], ["close_struck", "day_clear"], ["close_wounded", "day_clear"], ["brigands", "day_clear"], ["living_dead", "day_clear"], ["people", "day_rain"], ["people", "dusk"], ["people", "night_lantern"], ["close_hood", "night_lantern"], ["close_watchman", "night_lantern"]]
+ "shots": [["people", "day_clear"], ["close_hood", "day_clear"], ["close_woman", "day_clear"], ["close_c", "day_clear"], ["brows_b", "day_clear"], ["brows_c", "day_clear"], ["close_sister", "day_clear"], ["close_watchman", "day_clear"], ["close_brigand", "day_clear"], ["close_struck", "day_clear"], ["close_wounded", "day_clear"], ["brigands", "day_clear"], ["living_dead", "day_clear"], ["people", "day_rain"], ["people", "dusk"], ["people", "night_lantern"], ["close_hood", "night_lantern"], ["close_watchman", "night_lantern"]]
 }

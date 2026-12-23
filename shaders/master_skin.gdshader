@@ -87,6 +87,9 @@ uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;   // of the face's 
 uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.89, 0.61);
 uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
 uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
+uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
+uniform float day_cloth_max : hint_range(0.0, 1.0) = 1.0;       // no cloth lighter than this (the Sister's habit)
+uniform float day_blotch : hint_range(0.0, 1.0) = 0.5;          // share of the large blotches taken out of the wool
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -157,24 +160,30 @@ float red_paint(vec3 c) {
 }
 
 // The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|, `part` the segment.
-void people_day(vec4 cls, float day, float turn, int part, inout vec3 albedo, inout float rough, inout float spec) {
+void people_day(vec4 cls, float day, float turn, int part, float calm, inout vec3 albedo, inout float rough, inout float spec) {
 	// a body greyed through `tint` (the borrowed villager skins of the fodder that stands in for the Struck) is cold
 	float warmth = all(greaterThan(tint.rgb, vec3(0.99))) ? day_warmth : -abs(day_warmth);
 	float living = step(0.001, warmth);
 	float keep = 1.0 - red_paint(albedo);
-	float cloth = smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
+	// hands wear no cloth: a grey fleck of the paint there counts as skin on the living
+	bool hand = part == 5 || part == 8;
+	float cloth = hand ? 0.0 : smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
 	if (cloth > 0.0) {
 		vec3 felt = vec3(dot(albedo, GREY_W)) * max(cls.r * MASK_GAIN_MAX, 0.7) * day_cloth_gain * (cls.a * 2.0)
 				* (1.0 + day_nap_rim * turn * turn * turn);
+		felt = min(felt * calm, vec3(day_cloth_max));
 		albedo = mix(albedo, felt, cloth);
 		rough = mix(rough, max(rough, 0.95), cloth);
 		spec *= 1.0 - 0.5 * cloth;
 	}
-	float skin = smoothstep(0.25, 0.75, cls.g) * day * keep * abs(warmth);
-	skin *= (warmth > 0.0 && (part == 5 || part == 8)) ? day_hand_warmth : 1.0;
+	float flecks = (hand && warmth > 0.0) ? step(0.02, cls.r) : 0.0;
+	float skin = smoothstep(0.25, 0.75, max(cls.g, flecks)) * day * keep * abs(warmth);
+	skin *= (warmth > 0.0 && hand) ? day_hand_warmth : 1.0;
 	// pale skin times a warm chroma passes 1 in red: held there
-	albedo = mix(albedo, min(warmth > 0.0 ? hued(albedo, day_skin_chroma) : vec3(dot(albedo, GREY_W)), vec3(1.0)), skin);
-	float brass = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
+	albedo = mix(albedo, min(warmth > 0.0 ? hued(albedo, day_skin_chroma) * day_skin_gain : vec3(dot(albedo, GREY_W)), vec3(1.0)), skin);
+	// no fittings on the lower arms and hands: a yellow fleck there is paint, not brass
+	bool arm = hand || part == 4 || part == 7;
+	float brass = arm ? 0.0 : smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
 	float leather = smoothstep(0.55, 0.85, cls.b);
 	// the dead wear it at the same tone, without the brown
 	vec3 hide = (living > 0.5 ? hued(albedo, day_leather_chroma) : vec3(dot(albedo, GREY_W))) * day_leather_gain;
@@ -237,7 +246,11 @@ void fragment() {
 	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
 	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
 		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
-		people_day(texture(mask_tex, UV), day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, albedo, rough, spec);
+		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay
+		float mid = dot(texture(albedo_tex, UV, 3.0).rgb, GREY_W) * texture(mask_tex, UV, 2.0).a;
+		float wide = dot(texture(albedo_tex, UV, 5.0).rgb, GREY_W) * texture(mask_tex, UV, 4.0).a;
+		float calm = pow(clamp(wide / max(mid, 0.0001), 0.6, 1.6), day_blotch);
+		people_day(texture(mask_tex, UV), day, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), part, calm, albedo, rough, spec);
 	}
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut

@@ -100,7 +100,8 @@ func test_the_shader_acts_by_day_only_and_only_where_switched_on() -> void:
 	assert_true(code.contains("if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {"),
 			"no mask read where it is off: the player's arms, a body without a switch, the night")
 	assert_true(code.contains("float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);"), "weighted by its own day fade")
-	assert_eq(code.count("texture(mask_tex"), 1, "the mask is read in that branch only")
+	assert_eq(code.count("texture(mask_tex"), 3, "the class texel and its two wider reads for the blotches")
+	assert_true(code.find("texture(mask_tex") > code.find("people_day_factor(g_time_of_day) > 0.0) {"), "read in that branch only")
 	assert_true(code.contains("uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;"), "cloth off by default")
 	assert_true(code.contains("uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;"), "warmth off by default")
 	for file: String in DirAccess.get_files_at("res://assets/forged/materials/creatures"):
@@ -148,8 +149,19 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		assert_true(now > 0.06 and now < 0.22, "%s: mid wool, neither soot nor linen: %.3f" % [id, now])
 		for light: float in [0.25, 0.4]:
 			var screen: Color = MoodGrade.grade(Color(now * light, now * light, now * light).linear_to_srgb(), 0.0, _mood())
-			assert_true(screen.v > 0.17 and screen.v < 0.29, "%s: wool on screen %.3f" % [id, screen.v])
+			assert_true(screen.v > 0.14 and screen.v < 0.25, "%s: wool on screen %.3f" % [id, screen.v])
 			assert_true(screen.s > 0.06 and screen.s < 0.1, "%s: cool grey %.3f" % [id, screen.s])
+
+
+## The skin is the brightest thing of a living person: lifted well over the wool, the hands without any cloth paint.
+func test_living_skin_is_lifted_over_the_wool() -> void:
+	var mat: ShaderMaterial = _mat("en_villager")
+	var skin: Color = _paint(mat, SKIN_PAINT, SKIN_CLS, 1.0, 1)
+	assert_true(_grade_grey(skin) > _grade_grey(SKIN_PAINT) * 1.6, "face %.3f" % _grade_grey(skin))
+	var wool: float = 0.135 * _value(mat, &"day_cloth_gain")
+	assert_true(_grade_grey(skin) > wool * 1.15, "face %.3f over wool %.3f" % [_grade_grey(skin), wool])
+	var fleck: Color = Color(0.05, 0.05, 0.05)
+	assert_true(_paint(mat, fleck, CLOTH_CLS, 1.0, 5).r > _paint(mat, fleck, CLOTH_CLS, 1.0, 5).b, "a fleck on a hand is skin")
 
 
 func _mood() -> MoodTuning:
@@ -188,6 +200,11 @@ func _red_paint(c: Color) -> float:
 	return _step(hi, c.r) * smoothstep(0.62, 0.75, span / maxf(hi, 0.0001)) * _step(c.g, c.b * 1.6 + 0.004)
 
 
+## A parameter the material may leave at the shader's default.
+func _value_or(mat: ShaderMaterial, key: StringName, fallback: float) -> float:
+	return fallback if mat.get_shader_parameter(key) == null else _value(mat, key)
+
+
 func _day(hour: float) -> float:
 	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour))
 
@@ -203,17 +220,22 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 	var living: bool = warmth >= 0.001
 	var keep: float = 1.0 - _red_paint(albedo)
 	var grey: float = _grade_grey(albedo)
-	var cloth: float = smoothstep(0.02, 0.12, cls.r) * _value(mat, &"day_cloth") * day * keep
+	var hand: bool = part == 5 or part == 8
+	var cloth: float = 0.0 if hand else smoothstep(0.02, 0.12, cls.r) * _value(mat, &"day_cloth") * day * keep
 	if cloth > 0.0:
 		var felt: float = grey * maxf(cls.r * 6.0, 0.7) * _value(mat, &"day_cloth_gain") * (cls.a * 2.0)
+		felt = minf(felt, _value_or(mat, &"day_cloth_max", 1.0))
 		albedo = albedo.lerp(Color(felt, felt, felt), cloth)
-	var skin: float = smoothstep(0.25, 0.75, cls.g) * day * keep * absf(warmth)
+	var flecks: float = 1.0 if hand and warmth > 0.0 and cls.r >= 0.02 else 0.0
+	var skin: float = smoothstep(0.25, 0.75, maxf(cls.g, flecks)) * day * keep * absf(warmth)
 	if warmth > 0.0 and (part == 5 or part == 8):
 		skin *= 0.75
 	var flat: float = _grade_grey(albedo)
 	var goal: Color = Color(flat, flat, flat)
 	if warmth > 0.0:
 		goal = _hued(albedo, _linear(mat, &"day_skin_chroma"))
+		var lift: float = _value_or(mat, &"day_skin_gain", 1.0)
+		goal = Color(goal.r * lift, goal.g * lift, goal.b * lift)
 	albedo = albedo.lerp(Color(minf(goal.r, 1.0), minf(goal.g, 1.0), minf(goal.b, 1.0)), skin)
 	var brass: float = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b))
 	var leather: float = smoothstep(0.55, 0.85, cls.b)
@@ -224,7 +246,7 @@ func _paint(mat: ShaderMaterial, albedo: Color, cls: Color, day: float, part: in
 			hide = _hued(albedo, _linear(mat, &"day_leather_chroma"))
 		var gain: float = _value(mat, &"day_leather_gain")
 		albedo = albedo.lerp(Color(hide.r * gain, hide.g * gain, hide.b * gain), leather * _value(mat, &"day_cloth") * day * keep)
-	if brass > 0.0 and living:
+	if brass > 0.0 and living and not (hand or part == 4 or part == 7):
 		albedo = albedo.lerp(_hued(albedo, _linear(mat, &"day_brass_chroma")), brass * day)
 	return albedo
 
