@@ -29,7 +29,7 @@ const CUE_BOW_RELEASE: StringName = &"bow_release"
 const CUE_CROSSBOW_RELEASE: StringName = &"crossbow_release"
 const CUE_KNIFE_THROW: StringName = &"throwing_knife_throw"
 const WALL_CLEAR_M: float = 0.02           # how far this side of a wall a shot starts that would have started beyond it
-const STRING_COLOR: Color = Color(0.78, 0.72, 0.58)
+const STRING_COLOR: Color = Color(0.27, 0.27, 0.27)      # a neutral grey: seen by day, not glowing at night
 
 var player: Player
 var t: RangedTuning
@@ -793,7 +793,7 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 				id = &"crossbow_crank_in" if phase_t < go_s else &"crossbow_crank_turn"
 				u = phase_t / go_s if phase_t < go_s else fposmod(phase_t * t.crank_turns_per_s, 1.0)
 				if not _cranking and _drawn_aim > 0.01:
-					rig.break_ranged()               # the crank is taken up from a raised weapon: the arms travel to it
+					rig.break_ranged(FpRig.TAKE_UP_S)  # the crank is taken up from a raised weapon: the arms travel to it
 				_drawn_aim = 0.0
 				_cranking = true
 				_crank_out_s = 99.0

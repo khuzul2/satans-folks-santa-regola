@@ -20,6 +20,7 @@ const HELD_WOOD_GAIN: float = 1.8
 const HELD_STEEL_ROUGH: float = 0.34
 const VIEW_PRIORITY: int = -100          # P3-V: the rig's physics process runs before anything that reads the weapon (the player's is 0)
 const BREAK_S: float = 0.28                  # P3-Z: a ranged state broken off is left in this time
+const TAKE_UP_S: float = 0.17                # ... and one taken up from a raised weapon (the crank) is reached in this
 const CORD_SHADER: String = "res://shaders/viewmodel_cord.gdshader"
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
@@ -160,6 +161,7 @@ var off_dip: Vector3 = Vector3.ZERO          # P3-V: by this much now (camera sp
 var _dip_w: float = 0.0
 var ranged_sample: RangedArms.Sample = null      # P3-Z: the authored arms of a ranged state this tick (PlayerRanged); null: none
 var _was_tracked: bool = false
+var _break_s: float = BREAK_S
 var _break_t: float = 1.0                        # P3-Z: 0..1 of the way back from a ranged state broken off half way
 var _break_from: Dictionary[StringName, ArmState] = {}
 var _break_pose: Dictionary[StringName, StringName] = {}
@@ -694,7 +696,7 @@ func _apply(delta: float, look: Vector2, local_vel: Vector3, ground_speed: float
 	weapon_fill.light_energy = feel.weapon_fill_energy * (lantern.animation_progress() if burning else 0.0)
 	anchor.transform = tf
 	_keep_grip_w = 0.0 if drawn_keys else move_toward(_keep_grip_w, 1.0, delta / GRIP_RETURN_S)
-	_break_t = minf(_break_t + delta / BREAK_S, 1.0)
+	_break_t = minf(_break_t + delta / _break_s, 1.0)
 	if ranged_sample == null:
 		_fit_reach(tf)                               # an authored state is within the arms' reach as it is
 	_update_crank_prop()
@@ -1314,7 +1316,8 @@ func _aim_tracked_hand(s: StringName, sample: RangedArms.Sample, base: Transform
 
 ## P3-Z: a ranged state is left half way (the crank broken off, a throw stopped): each arm that carries the weapon goes back to its carried place as an arm
 ## (blend_arm), from where it is now.
-func break_ranged() -> void:
+func break_ranged(seconds: float = BREAK_S) -> void:
+	_break_s = seconds
 	if carried == null or arms == null:
 		return
 	_break_from.clear()
