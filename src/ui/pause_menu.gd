@@ -20,6 +20,8 @@ const SIZE_STEP: float = 0.1
 const FILM_NAME_WIDTH: float = 230.0
 const FILM_SLIDER_WIDTH: float = 260.0
 const FILM_VALUE_WIDTH: float = 100.0
+const DIM_MAIN: float = 0.62                 # how dark the game is behind the menu
+const DIM_SETTINGS: float = 0.05             # nearly clear: the settings show their effect on it
 const SCREEN_MARGIN: float = 24.0            # kept free above and below the panel, design pixels
 
 var root: Control
@@ -32,6 +34,7 @@ var valley_button: Button
 var fights_button: Button
 var film_button: Button
 var panel: PanelContainer
+var dim: ColorRect
 var settings_scroll: ScrollContainer
 var settings_list: VBoxContainer
 var strength_slider: HSlider
@@ -53,8 +56,8 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.visible = false
 	add_child(root)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.62)
+	dim = ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.0, DIM_MAIN)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(dim)
@@ -159,12 +162,14 @@ func _show_main() -> void:
 		Settings.save_settings()
 	settings_page.visible = false
 	main_page.visible = true
+	dim.color.a = DIM_MAIN
 	resume_button.grab_focus()
 
 
 func _show_settings() -> void:
 	main_page.visible = false
 	settings_page.visible = true
+	dim.color.a = DIM_SETTINGS
 	_refresh_film()
 	_fit_settings()
 	settings_scroll.scroll_vertical = 0

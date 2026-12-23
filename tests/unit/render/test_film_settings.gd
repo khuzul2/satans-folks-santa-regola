@@ -271,3 +271,56 @@ func test_the_settings_page_fits_the_screen_also_with_large_text() -> void:
 	assert_true(whole > 0.0)
 	menu.free()
 	view.free()
+
+
+func test_the_game_behind_is_dimmed_on_the_main_page_only() -> void:
+	if Settings.get("tool_run") != true:           # leaving the page saves: never without the guard
+		fail("the test runner is not told apart")
+		return
+	var menu: PauseMenu = _menu()
+	menu._show_settings()
+	assert_true(menu.dim.color.a <= 0.1, "settings page: %s" % menu.dim.color.a)
+	menu.back_button.pressed.emit()
+	assert_almost(menu.dim.color.a, 0.62, 0.001, "back on the main page")
+	menu._show_settings()
+	menu.open()
+	assert_almost(menu.dim.color.a, 0.62, 0.001, "opened again")
+	menu.close()
+	_tree().paused = false
+	menu.free()
+
+
+func _yes(run: Callable, engine: PackedStringArray, user: PackedStringArray) -> bool:
+	var got: bool = run.call(engine, user)
+	return got
+
+
+func test_tools_are_told_apart_from_the_game() -> void:
+	var none: PackedStringArray = PackedStringArray()
+	var script: GDScript = load("res://src/autoload/settings.gd") as GDScript
+	var run: Callable = func(engine: PackedStringArray, user: PackedStringArray) -> bool:
+		var got: bool = script.call("started_by_tools", engine, user)
+		return got
+	for scene: String in ["res://tests/framework/run_tests.tscn", "res://tools/capture/mood_capture.tscn",
+			"res://tools/validate/content.tscn"]:
+		assert_true(_yes(run, PackedStringArray(["--path", ".", scene]), none), scene)
+	assert_true(_yes(run, none, PackedStringArray(["--sr-background"])), "a background bot")
+	assert_false(_yes(run, none, none), "an exported game")
+	assert_false(_yes(run, PackedStringArray(["--path", ".", "res://scenes/main.tscn"]), PackedStringArray(["--seed=3"])),
+			"the game")
+
+
+## Guarded: without the guard in place save_settings() would write the player's file, so it is not called then.
+func test_this_run_cannot_write_the_players_file() -> void:
+	var guarded: bool = Settings.get("tool_run") == true
+	assert_true(guarded, "the test runner is a tool run")
+	if not guarded:
+		return
+	var before: String = FileAccess.get_file_as_string(Settings.PATH)
+	var was: float = Settings.fov
+	Settings.fov = 61.0
+	assert_false(Settings.save_settings(), "nothing written")
+	assert_false(Settings.save_settings(Settings.PATH), "nor when the path is named")
+	Settings.fov = was
+	assert_eq(FileAccess.get_file_as_string(Settings.PATH), before, "the file is as it was")
+	assert_true(Settings.save_settings(TMP), "a file of a test's own is written")

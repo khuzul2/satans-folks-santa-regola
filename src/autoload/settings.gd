@@ -3,6 +3,7 @@ extends Node
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
 const PATH: String = "user://settings.cfg"
+const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/"]   # what tools/gd.py starts for tests, captures and checks
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
 const FILM_CUSTOM: int = FILM_STRONG + 1
 const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
@@ -22,6 +23,10 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
+
+## True under the test runner, the capture and check tools and background bot runs: PATH is the player's own file and
+## they never write it. A file of their own, given by path, is written as usual.
+var tool_run: bool = OS.has_feature("editor") and started_by_tools(OS.get_cmdline_args(), OS.get_cmdline_user_args())
 
 const HEAD_BOB_SCALE: Array[float] = [0.0, 0.5, 1.0]
 
@@ -99,12 +104,25 @@ func _number(cfg: ConfigFile, key: String, def: float) -> float:
 	return def
 
 
+## How the game was started: with a scene of tests/ or tools/, or in the background (BackgroundMode).
+static func started_by_tools(engine_args: PackedStringArray, user_args: PackedStringArray) -> bool:
+	if user_args.has(BackgroundMode.ARG):
+		return true
+	for a: String in engine_args:
+		for dir: String in TOOL_SCENES:
+			if a.begins_with(dir):
+				return true
+	return false
+
+
 ## Multiplier of the walking head motion for the Head bob option.
 func head_bob_scale() -> float:
 	return HEAD_BOB_SCALE[clampi(head_bob, 0, 2)]
 
 
 func save_settings(path: String = PATH) -> bool:
+	if tool_run and path == PATH:
+		return false
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("input", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("input", "invert_y", invert_y)
