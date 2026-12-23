@@ -47,7 +47,6 @@ uniform float edge_small_share = 0.45;
 uniform float edge_warp_m = 0.3;
 uniform float edge_band = 0.65;          // noise margin of the edge zone (about 0.5 to 1 m)
 uniform float turf_day_lift = 1.08;   // VIS-36: the turf by day against the approved night value (grass_tuning)
-uniform float grid_reach_m = 20.0;    // VIS-36: beyond this the day card is the four-corner one (its cuts no longer show)
 uniform float rim_bite = 0.35;        // by day the card rim is bitten unevenly: no rounded piece of outline
 uniform float road_fade = 1.2;        // by day: how far the outline margin drops on a road
 uniform float edge_lift = 0.15;          // the outer blades are lighter (hue kept): a softer step to the pale ground
@@ -107,15 +106,6 @@ float ground_y(vec2 xz) {
 }
 
 void vertex() {
-	// VIS-36: every sward card is in the mesh twice (four corners, and a grid that follows the ground). The grid is for
-	// near cards by day; the other one of the two is thrown out before anything is read for it.
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-	vec3 card_at = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
-	bool grid_here = day_k > 0.0 && length(card_at.xz - CAMERA_POSITION_WORLD.xz) < grid_reach_m;
-	if (COLOR.g > 0.5 && (COLOR.b > 0.5) != grid_here) {
-		VERTEX = (VIEW_MATRIX * vec4(card_at.x, card_at.y - 50.0, card_at.z, 1.0)).xyz;
-		NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	} else {
 	float seed = fract(CUSTOM0.w + INSTANCE_CUSTOM.x);
 	mat3 rot = mat3(MODEL_MATRIX);
 	vec3 root_w = (MODEL_MATRIX * vec4(CUSTOM0.xyz, 1.0)).xyz;
@@ -132,6 +122,7 @@ void vertex() {
 	vec4 ctl = textureLod(ground_ctl, wuv, 0.0);
 	// VIS-36: by day the turf reads the road where it really is (road_map): the import rewrites R and G of ground_ctl on
 	// most of every road. Night keeps the approved picture.
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	if (day_k > 0.0) {
 		ctl.rg = mix(ctl.rg, textureLod(road_map, wuv, 0.0).rg, day_k);
 	}
@@ -185,6 +176,8 @@ void vertex() {
 	// instead of leaving single cards
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
+		// VIS-36: by day the grid card, at night the four-corner card
+		alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);
 	}
 
 	// ---- which species
@@ -238,7 +231,7 @@ void vertex() {
 	p.y = gyc + base_h + max(lift * size * rad, -0.02);
 	if (is_sward) {
 		// the four-corner card's low dome; the grid card lies as flat as that card was, or it would bury what lies on the ground
-		p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - day_k) * (1.0 - rad * rad * 0.5);
+		p.y += COLOR.b > 0.5 ? 0.0 : 0.04 * (1.0 - rad * rad * 0.5);
 	}
 	// stems and twigs reach a little further than rosettes
 	// a breath of wind on the rim
@@ -253,7 +246,7 @@ void vertex() {
 	v_sward = vec3(p.xz, is_sward ? sward_margin(p.xz, sward_cover(sd, corner_fade)) : 0.0);
 	// VIS-36: the day card (grid) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
 	// beside it loses margin, down to single tufts at the edge and none in the middle
-	if (is_sward && day_k > 0.0) {
+	if (is_sward && COLOR.b > 0.5) {
 		vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);
 		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.7, 0.6, here.r * 8.0 - 3.0)) * step(0.01, here.g);
 	}
@@ -291,7 +284,6 @@ void vertex() {
 	} else {
 		VERTEX = (VIEW_MATRIX * vec4(root_w.x, gy - 6.0, root_w.z, 1.0)).xyz;
 		NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	}
 	}
 }
 
