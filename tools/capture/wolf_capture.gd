@@ -290,7 +290,10 @@ func _views(name: String) -> void:
 
 ## The body's outline: at three distances, side on, three-quarter and half way through turning away, dark and lit.
 func _outline(name: String) -> void:
-	for distance: float in ([35.0, 45.0, 56.0] as Array[float]):
+	var at_m: Array[float] = [35.0, 45.0, 56.0]
+	if _distances != DISTANCES:
+		at_m = _distances                        # --dist
+	for distance: float in at_m:
 		await _arrive(name, 2 if distance >= 50.0 else (0 if distance < 40.0 else 1))
 		_shadow(2)
 		var feet: Vector3 = _spot(distance)
@@ -339,7 +342,7 @@ func _strip(name: String) -> void:
 	_haunt.place(feet, view)
 	var bank: MistBank = _haunt.mist
 	bank.set_physics_process(false)
-	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [2.85, "glint"], [3.9, "head_turned"]]
+	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [2.75, "glint"], [2.85, "glint"], [2.95, "glint"], [3.05, "glint"], [3.9, "head_turned"]]
 	for k: int in range(1, 12):              # the turn, every tenth of a second
 		shots.append([4.0 + 0.1 * k, "turning"])
 	shots.append_array([[5.6, "fading"], [6.1, "fading"], [7.0, "bank_thins"], [8.0, "bank_thins"], [9.5, "empty"]])

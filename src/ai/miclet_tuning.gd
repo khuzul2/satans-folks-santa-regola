@@ -94,7 +94,7 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export_group("Mist and sound")
 @export var mist_color: Color = Color(0.115, 0.115, 0.115, 1.0)       # grey, under the night sky's own glow
 @export var mist_alpha: float = 0.85
-@export var mist_size_m: Vector2 = Vector2(30.0, 5.0)
+@export var mist_size_m: Vector2 = Vector2(24.0, 4.2)
 @export var mist_behind_m: PackedFloat32Array = PackedFloat32Array([2.5, 4.0, 5.5])
 @export var mist_side_m: PackedFloat32Array = PackedFloat32Array([0.6, -1.8, 1.6])
 @export var mist_centre_m: float = 1.3             # the middle of a card above the ground
