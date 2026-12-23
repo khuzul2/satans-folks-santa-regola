@@ -60,6 +60,7 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var wall_back_m: float = 0.04             # the bounce starts this far back from the contact
 @export var wall_pull_max_m: float = 0.4          # most the weapon is drawn back toward the body when pressed to a wall
 @export var crossbow_wall_sink_m: float = 0.8     # P3-Z3: nose to a wall the crossbow is not tipped up to the eye but lowered by this much: it and its hands leave the picture
+@export var crossbow_wall_dip_deg: float = 60.0   # P3-Z4: ... and its nose dips by this much, or the carried front end stood alone at the bottom edge
 @export var wall_pull_pitch_deg: float = 80.0     # and the tip raised by this much at the most
 @export var wall_pull_long_len_m: float = 1.0      # P2-J: a weapon longer than this (the pitchfork) is not tipped up against a wall: the shaft slides back through the hands ...
 @export var wall_pull_long_slide_m: float = 0.9    # ... by this much at the most (the hands take it nearer the tines, the butt goes behind the body), and ...
