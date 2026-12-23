@@ -3,6 +3,7 @@ extends AiTestBase
 ## and its wiring into the game: the director in the main scene, the opening, roofs, fights, talk and shots.
 
 const MAIN: String = "res://scenes/main.tscn"
+const PAW_STRETCH: float = 1.25         # walking moves them by 1.17; left behind by the torso they reach 1.37
 
 
 ## The real queries on a ground that rises `rise` metres per metre toward +X.
@@ -257,14 +258,26 @@ func test_the_turn_takes_about_a_second_head_first() -> void:
 	var view: MicletView = MicletView.new()
 	view.eye = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 45.0))
 	wolf.leave(PI * 0.5)
+	var bones: Skeleton3D = wolf.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var shin: int = bones.find_bone("FrontLowerLeg.L")
+	var paw: int = bones.find_bone("FF.L")
+	var apart: Array[float] = []
 	var last: Vector3 = Vector3.ZERO
 	for i: int in range(1, 11):
 		wolf.pose(t.turn_s / 10.0, view)
+		apart.append(bones.get_bone_global_pose(shin).origin.distance_to(bones.get_bone_global_pose(paw).origin))
 		var now: Vector3 = wolf.turned().abs()
 		assert_true(now.x >= now.y - 0.001 and now.y >= now.z - 0.001, "head, shoulders, hips at step %d: %s" % [i, now])
 		assert_true(now.x >= last.x - 0.001 and now.z >= last.z - 0.001)
 		last = now
 	assert_almost(last.z, PI * 0.5, 0.02, "all the way round")
+	var nearest: float = apart[0]
+	var farthest: float = apart[0]
+	for d: float in apart:
+		nearest = minf(nearest, d)
+		farthest = maxf(farthest, d)
+	print("[TURN] shin to paw %.3f .. %.3f" % [nearest, farthest])
+	assert_true(farthest < nearest * PAW_STRETCH, "the front paws stay on their legs: %s" % [apart])
 
 
 func test_an_unseen_wolf_howls_at_most_twice_a_night() -> void:

@@ -11,6 +11,7 @@ const HUMP_BONE: StringName = &"Torso2"      # scaled up; the legs and neck unde
 const HUMP_HELD: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]
 const NECK_BONE: StringName = &"Neck1"
 const FORE_BONES: Array[StringName] = [&"Torso", &"Torso2"]     # what swings round before the hips
+const FORE_PAWS: Array[StringName] = [&"IKFrontLeg.L", &"IKFrontLeg.R"]   # hang off the root: carried round too
 const CLIP_STAND: StringName = &"Idle"
 const CLIP_WALK: StringName = &"Walk"
 
@@ -216,12 +217,25 @@ func _turn_head() -> void:
 	if not is_zero_approx(_fore_lead):
 		for bone_name: StringName in FORE_BONES:
 			_tip(_skeleton.find_bone(bone_name), up, _fore_lead / FORE_BONES.size())
+		_step_round(up)
 	var yaw: float = head_yaw + _head_lead
 	for bone_name: StringName in HEAD_BONES:
 		var bone: int = _skeleton.find_bone(bone_name)
 		if bone < 0 or is_zero_approx(yaw):
 			continue
 		_tip(bone, up, yaw * HEAD_BONES[bone_name])
+
+
+## The front paws go where the shoulders have gone: turned about the upright through the torso.
+func _step_round(up: Vector3) -> void:
+	var pivot: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone(FORE_BONES[0])).origin
+	var turn: Basis = Basis(up, _fore_lead)
+	var about: Transform3D = Transform3D(turn, pivot - turn * pivot)
+	for bone_name: StringName in FORE_PAWS:
+		var bone: int = _skeleton.find_bone(bone_name)
+		var parent: int = _skeleton.get_bone_parent(bone)
+		var base: Transform3D = _skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
+		_skeleton.set_bone_pose(bone, base.affine_inverse() * (about * _skeleton.get_bone_global_pose(bone)))
 
 
 ## The eyes ride the head bone. They show only while the head looks at the player, brighter when a light is up.
