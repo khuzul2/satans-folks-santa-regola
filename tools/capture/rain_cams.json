@@ -1,6 +1,7 @@
 {
  "views": [
   {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 0.9, -20]},
+  {"name": "mock", "pos": [-1.5, 1.7, 6], "look": [-8, 2.6, -18]},
   {"name": "lane", "pos": [0, 1.7, 66], "look": [0, 0.6, 46]},
   {"name": "inn", "pos": [5.5, 1.7, 103], "look": [15, 0.9, 94.5]},
   {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.2, 300]},
@@ -23,6 +24,7 @@
   {"name": "fog_night", "hour": 23.0, "weather": "fog", "lantern": true}
  ],
  "shots": [
+  ["mock", "rain_day"], ["mock", "overcast_day"],
   ["square", "overcast_day"], ["square", "drizzle_day"], ["square", "rain_day"], ["square", "fog_day"],
   ["square", "overcast_dusk"], ["square", "drizzle_dusk"], ["square", "rain_dusk"], ["square", "fog_dusk"],
   ["square", "overcast_night"], ["square", "drizzle_night"], ["square", "rain_night"], ["square", "fog_night"],

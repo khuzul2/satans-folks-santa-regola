@@ -11,6 +11,7 @@ extends Node
 const TUNING_PATH: String = "res://content/rules/clock.tres"
 const WEATHER_STREAM: StringName = &"weather"
 const EVEN_KINDS: int = 4                      # clear, fog, rain, storm: the first four of Enums.Weather
+const EVEN_PLACES: int = 25
 const DRAW_SPELLS: int = 100
 
 var tuning: ClockTuning = load(TUNING_PATH) as ClockTuning
@@ -215,18 +216,34 @@ func _update_weather() -> void:
 		Bus.weather_changed.emit(next)
 
 
-## One draw from the stream. Its remainder by 4 is the even draw over clear, fog, rain and storm that came before drizzle,
-## so a seed keeps its clear, fog and storm spells and only some of its rain turns to drizzle or fog: no spell washes that
-## did not wash before.
+## One draw from the stream, seeded like every spell. Its remainder by 4 is the even draw over clear, fog, rain and storm
+## that came before drizzle, and the quotient a place 0..24 within that kind's spells. weather_table() says what each of
+## those 100 places has become: a kind keeps as many of its own places as its share allows, the rest are given away.
 func _draw_weather(rng: RandomNumberGenerator) -> Enums.Weather:
 	var pick: int = rng.randi_range(0, DRAW_SPELLS - 1)
-	var even: Enums.Weather = (pick % EVEN_KINDS) as Enums.Weather
-	if even != Enums.Weather.RAIN:
-		return even
 	@warning_ignore("integer_division")
-	var slot: int = pick / EVEN_KINDS
-	if slot < tuning.rain_spells:
-		return Enums.Weather.RAIN
-	if slot < tuning.rain_spells + tuning.drizzle_spells:
-		return Enums.Weather.DRIZZLE
-	return Enums.Weather.FOG
+	var place: int = pick / EVEN_KINDS
+	return weather_table()[(pick % EVEN_KINDS) * EVEN_PLACES + place] as Enums.Weather
+
+
+## 100 weathers, 25 for each kind of the old even draw in turn (clear, fog, rain, storm). A share above 25 and the drizzle
+## are filled from the places the other kinds give up: the washing ones (old rain and storm) first by rain, storm and then
+## drizzle, so a spell that was dry does not start to wash unless rain and storm together are set above 50.
+func weather_table() -> PackedInt32Array:
+	var share: PackedInt32Array = [tuning.share_clear, tuning.share_fog, tuning.share_rain, tuning.share_storm, tuning.share_drizzle]
+	var table: PackedInt32Array = PackedInt32Array()
+	table.resize(DRAW_SPELLS)
+	table.fill(-1)
+	var want: PackedInt32Array = share.duplicate()
+	for kind: int in EVEN_KINDS:
+		var keep: int = mini(share[kind], EVEN_PLACES)
+		for place: int in keep:
+			table[kind * EVEN_PLACES + place] = kind
+		want[kind] -= keep
+	for taker: int in [Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.DRIZZLE, Enums.Weather.FOG, Enums.Weather.CLEAR]:
+		for kind: int in [Enums.Weather.STORM, Enums.Weather.RAIN, Enums.Weather.FOG, Enums.Weather.CLEAR]:
+			for place: int in EVEN_PLACES:
+				if want[taker] > 0 and table[kind * EVEN_PLACES + place] < 0:
+					table[kind * EVEN_PLACES + place] = taker
+					want[taker] -= 1
+	return table

@@ -54,7 +54,7 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
 - **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
 - **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
-- **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 12%, rain 8%, storm 25%. Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
+- **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 27%, rain 10%, storm 8% (working values, not yet confirmed). Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
 
 ## 3. World
 

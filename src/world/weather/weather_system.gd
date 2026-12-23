@@ -352,7 +352,7 @@ func _refresh_visuals() -> void:
 		_tint_drops()
 		var wind: Vector3 = _wind()
 		var slant: float = tuning.rain_slant_per_wind * (1.0 + _gust)
-		var dir: Vector3 = Vector3(wind.x * slant, -1.0, wind.z * slant)
+		var dir: Vector3 = Vector3(tuning.rain_lean.x + wind.x * slant, -1.0, tuning.rain_lean.y + wind.z * slant)
 		_rain_material.direction = dir.normalized()
 	var fog_shown: float = _fog_factor
 	for fog: FogVolume in _fog_volumes:
@@ -415,18 +415,17 @@ func _build_rain() -> void:
 	_rain_material.gravity = Vector3.ZERO
 	_rain_material.initial_velocity_min = tuning.rain_speed
 	_rain_material.initial_velocity_max = tuning.rain_speed
-	_rain_material.particle_flag_align_y = true
+	_rain.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY    # streaks lie along their fall, and face the eye
 	_rain_material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	_rain.process_material = _rain_material
 	var streak: QuadMesh = QuadMesh.new()
 	streak.size = Vector2(tuning.rain_streak_width, tuning.rain_streak_length)
 	var streak_mat: StandardMaterial3D = StandardMaterial3D.new()
-	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX    # thousands of thin quads: light per corner is enough
 	streak_mat.roughness = 1.0
 	streak_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	streak_mat.billboard_keep_scale = true
+	streak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	streak_mat.albedo_color = Color(0.72, 0.79, 0.86, tuning.rain_alpha)
 	streak_mat.disable_fog = false
 	streak_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA

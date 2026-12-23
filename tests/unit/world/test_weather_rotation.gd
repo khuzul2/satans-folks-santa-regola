@@ -23,20 +23,26 @@ func _shares() -> Array[float]:
 	return out
 
 
+func _wanted() -> PackedInt32Array:
+	var t: ClockTuning = Clock.tuning
+	return PackedInt32Array([t.share_clear, t.share_fog, t.share_rain, t.share_storm, t.share_drizzle])
+
+
 func test_shares_over_many_seeds() -> void:
 	var s: Array[float] = _shares()
+	var w: PackedInt32Array = _wanted()
 	print("[WEATHER] clear=%.3f fog=%.3f rain=%.3f storm=%.3f drizzle=%.3f" % [s[0], s[1], s[2], s[3], s[4]])
-	assert_almost(s[Enums.Weather.CLEAR], 0.25, TOLERANCE, "plain overcast")
-	assert_almost(s[Enums.Weather.FOG], 0.30, TOLERANCE, "fog")
-	assert_almost(s[Enums.Weather.RAIN] + s[Enums.Weather.STORM] + s[Enums.Weather.DRIZZLE], 0.45, TOLERANCE, "wet")
+	assert_eq(w[0] + w[1] + w[2] + w[3] + w[4], 100, "the shares add up")
+	for kind: int in 5:
+		assert_almost(s[kind], float(w[kind]) / 100.0, TOLERANCE, "share of weather %d" % kind)
 	assert_true(s[Enums.Weather.DRIZZLE] > 0.1, "drizzle is a normal weather")
 	assert_true(s[Enums.Weather.STORM] <= STORM_MAX + TOLERANCE, "storm no more frequent than before: %f" % s[3])
 	assert_true(s[Enums.Weather.RAIN] + s[Enums.Weather.STORM] <= WASHING_MAX, "washing rain no more frequent than before")
 
 
-## Against the even draw the game had before drizzle: clear, fog and storm spells stay where they were, so no seed gets a
-## storm or a washing rain it did not have.
-func test_only_rain_spells_change() -> void:
+## Against the even draw the game had before drizzle: no seed gets a washing rain or a storm where it had none, and a clear
+## or fog spell stays what it was (while their shares are not below 25).
+func test_a_seed_never_washes_where_it_did_not() -> void:
 	for seed_value: int in range(1, 101):
 		Game.new_game(seed_value)
 		var rng: RandomNumberGenerator = Rng.stream(Clock.WEATHER_STREAM)
@@ -49,10 +55,66 @@ func test_only_rain_spells_change() -> void:
 		for i: int in 20:
 			var now: int = int(Clock._draw_weather(rng))
 			rng.randf()
-			if before[i] != Enums.Weather.RAIN:
-				assert_eq(now, before[i], "seed %d spell %d" % [seed_value, i])
-			else:
-				assert_true(now in [Enums.Weather.RAIN, Enums.Weather.DRIZZLE, Enums.Weather.FOG], "seed %d spell %d: %d" % [seed_value, i, now])
+			var where: String = "seed %d spell %d: %d -> %d" % [seed_value, i, before[i], now]
+			if before[i] == Enums.Weather.CLEAR or before[i] == Enums.Weather.FOG:
+				assert_eq(now, before[i], where)
+			elif now == Enums.Weather.STORM:
+				assert_eq(before[i], int(Enums.Weather.STORM), where)
+			elif now == Enums.Weather.RAIN:
+				assert_eq(before[i], int(Enums.Weather.RAIN), where)
+
+
+func _set_shares(v: PackedInt32Array) -> void:
+	var t: ClockTuning = Clock.tuning
+	t.share_clear = v[0]
+	t.share_fog = v[1]
+	t.share_rain = v[2]
+	t.share_storm = v[3]
+	t.share_drizzle = v[4]
+
+
+func test_the_old_shares_give_the_old_rotation_back() -> void:
+	var kept: PackedInt32Array = _wanted()
+	_set_shares(PackedInt32Array([25, 25, 25, 25, 0]))
+	var table: PackedInt32Array = Clock.weather_table()
+	_set_shares(kept)
+	for i: int in 100:
+		@warning_ignore("integer_division")
+		var kind: int = i / 25
+		assert_eq(table[i], kind, "place %d" % i)
+
+
+func _washing() -> Vector2:
+	var t: ClockTuning = Clock.tuning
+	var wet_s: float = 0.0
+	var all_s: float = 0.0
+	var rains: int = 0
+	for seed_value: int in range(1, SEEDS + 1):
+		Game.new_game(seed_value)
+		var rng: RandomNumberGenerator = Rng.stream(Clock.WEATHER_STREAM)
+		var washing: bool = false
+		for i: int in DRAWS:
+			var w: Enums.Weather = Clock._draw_weather(rng)
+			var dur: float = rng.randf_range(t.weather_min_real_s, t.weather_max_real_s)
+			all_s += dur
+			var now: bool = w == Enums.Weather.RAIN or w == Enums.Weather.STORM
+			if now:
+				wet_s += dur
+				if not washing:
+					rains += 1
+			washing = now
+	return Vector2(wet_s / all_s, float(rains) / (all_s / t.cycle_real_s))
+
+
+func test_rain_costs_less_often_than_before() -> void:
+	var now: Vector2 = _washing()
+	var kept: PackedInt32Array = _wanted()
+	_set_shares(PackedInt32Array([25, 25, 25, 25, 0]))
+	var before: Vector2 = _washing()
+	_set_shares(kept)
+	print("[WEATHER] washing rain: share of time %.3f -> %.3f, rains per game day %.2f -> %.2f" % [before.x, now.x, before.y, now.y])
+	assert_true(now.x < before.x, "less of the time")
+	assert_true(now.y < before.y, "less often")
 
 
 func test_same_seed_same_weather() -> void:
