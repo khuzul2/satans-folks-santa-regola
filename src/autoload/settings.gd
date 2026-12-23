@@ -50,9 +50,15 @@ func load_settings(path: String = PATH) -> bool:
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
-	reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
+	if takes_gore_from(path):
+		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 	_load_film(cfg)
 	return true
+
+
+## Tests and captures run with the gore on, whatever the player has chosen in their own file.
+func takes_gore_from(path: String) -> bool:
+	return not (tool_run and path == PATH)
 
 
 ## What FilmPass is to draw now.

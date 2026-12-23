@@ -50,6 +50,12 @@ static var _tuning: ExactCuts = null
 }
 @export var gear_tiny_m: float = 0.07
 @export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind
+# A wound that fell wholly under gear moves to where it shows, or is not made (the round stain at the contact instead).
+@export var gear_cover_m: float = 0.14          # gear this near over a point (off the bone, or toward the eye) hides it
+@export var gear_move_max_m: float = 0.13       # a wound moves at most this far (its middle, on the skin)
+@export var gear_move_tries: int = 8            # places looked at for it, the nearest first ...
+@export var gear_move_apart_m: float = 0.03     # ... this far from each other
+@export var gear_sight_m: float = 0.3           # flesh this near in front of a place hides it
 
 # on a head: a face takes a smaller wound
 @export var head_length: float = 0.3

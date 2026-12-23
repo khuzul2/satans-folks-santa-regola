@@ -315,6 +315,17 @@ func test_a_revived_beheaded_outside_ire_stays_dead() -> void:
 	assert_true(a.is_dead(), "and that is the end of it")
 
 
+func test_what_cannot_die_keeps_its_head() -> void:
+	await _setup()
+	var a: CombatActor = await _revived()
+	var arch: ArchetypeDef = a.archetype.duplicate() as ArchetypeDef
+	arch.immortal = true
+	a.archetype = arch
+	for ire: bool in [false, true]:
+		assert_false(_blow(a, &"wpn_handaxe", 1, ire, true), "no cut, ire %s" % ire)
+	assert_false(a.is_beheaded(), "the head stays on")
+
+
 func test_with_beheading_off_a_revived_keeps_its_head_and_rises() -> void:
 	await _setup()
 	ExactCuts.tuning().behead_revived_outside_ire = false

@@ -46,6 +46,17 @@ class Source extends RefCounted:
 	var tri_comp: PackedInt32Array = PackedInt32Array()
 	var comp_kind: PackedInt32Array = PackedInt32Array()
 	var caps: Dictionary = {}                                # cap faces of earlier cuts (same keys as `_surface`), or empty
+	var _gear: PackedInt32Array = PackedInt32Array()
+	var _gear_listed: bool = false
+
+	## The triangles that are gear (hat, shield, pauldron: vertex alpha below a half), listed once and kept.
+	func gear() -> PackedInt32Array:
+		if not _gear_listed:
+			_gear_listed = true
+			for t: int in range(tri_seg.size()):
+				if colors[indices[t * 3]].a < 0.5:
+					_gear.append(t)
+		return _gear
 
 
 ## One cut. Points and plane are in the posed skeleton space; the piece is on the side the plane's normal points to.

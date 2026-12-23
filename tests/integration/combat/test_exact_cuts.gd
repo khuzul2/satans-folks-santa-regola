@@ -734,34 +734,132 @@ func test_gear_takes_no_flesh_wound() -> void:
 			assert_true(under.y == 0, "on skin, not gear: %s" % point)
 
 
-## A blow that lands wholly under a pauldron or a shield marks the nearest bare part of that limb, or nothing.
+## A blow that lands wholly under a pauldron, a shield, chains or a stole marks skin or cloth in the clear at most
+## gear_move_max_m away, or nothing; and the looking for it stays cheap (counted in triangles tried, not in time).
 func test_a_wound_under_gear_moves_into_sight() -> void:
 	await _setup()
-	var hidden_blows: int = 0
-	var marked: int = 0
-	var arm: Array[int] = DismemberRules.candidates(Enums.BodyPart.ARM_L)
-	for share: float in [0.05, 0.2, 0.5, 0.8]:
-		var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.2), true,
-				_p.global_position, 1)
-		await _tree.physics_frame
-		await _tree.physics_frame
-		a.set_physics_process(false)
-		var e: ExactBody = ExactBody.of(a)
-		var cue: Cue = _blow_at_arm(a)
-		var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, DismemberRules.ARM_UP_L)
-		cue.blow.contact = a.skeleton.global_transform * line[0].lerp(line[1], share)
-		cue.blow.wound = ExactCuts.tuning().class_for(&"wpn_handaxe", Content.weapon(&"wpn_handaxe").tags)
-		cue.blow.may_sever = false
-		cue.info.damage = 20.0
-		cue.result.killed = false
-		cue.result.wants_sever = false
-		e.on_hit(cue.blow, cue.info, cue.result)
-		hidden_blows += e.under_gear
-		if e.last_wound != null:
-			marked += 1
-			assert_false(e.is_covered(e.last_wound, arm, cue.blow.eye), "seen, at share %s" % share)
-		print("[EXACT] arm at %.2f: under gear %d, wound %s" % [share, e.under_gear, e.last_wound != null])
-		a.queue_free()
-		await _tree.physics_frame
-	assert_true(marked > 0, "a blow on the arm shows (%d)" % marked)
-	assert_true(hidden_blows > 0, "one of the blows fell under gear (%d)" % hidden_blows)
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var arm: int = DismemberRules.ARM_UP_L
+	# [actor, variant, segment, part, turned by]
+	var cases: Array[Array] = [[&"en_brigand", 1, arm, Enums.BodyPart.ARM_L, 90.0],
+			[&"en_brigand", 1, arm, Enums.BodyPart.ARM_L, -90.0],
+			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, 90.0],
+			[&"en_elite_struck", 0, arm, Enums.BodyPart.ARM_L, -90.0]]
+	for leg: int in [DismemberRules.LEG_UP_L, DismemberRules.LEG_UP_R]:
+		cases.append([&"en_elite_revived", 0, leg, Enums.BodyPart.LEG_L if leg == DismemberRules.LEG_UP_L else Enums.BodyPart.LEG_R, 0.0])
+	var hidden_of: Dictionary[StringName, int] = {}
+	var moved: int = 0
+	var dropped: int = 0
+	var most_tests: int = 0
+	var most_moved: float = 0.0
+	for c: Array in cases:
+		var id: StringName = c[0]
+		var variant: int = c[1]
+		var segment: int = c[2]
+		var yaw: float = c[4]
+		for share: float in [0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95]:
+			var a: CombatActor = EnemySpawner.spawn(_arena, id, _p.global_position + Vector3(0.0, 0.0, -1.2), true,
+					_p.global_position, variant)
+			await _tree.physics_frame
+			await _tree.physics_frame
+			a.set_physics_process(false)
+			a.rotate_y(deg_to_rad(yaw))
+			await _tree.physics_frame
+			var e: ExactBody = ExactBody.of(a)
+			var cue: Cue = _blow_at_arm(a)
+			var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, segment)
+			cue.blow.contact = a.skeleton.global_transform * line[0].lerp(line[1], share)
+			cue.blow.wound = tuning.class_for(&"wpn_handaxe", Content.weapon(&"wpn_handaxe").tags)
+			cue.blow.may_sever = false
+			cue.info.damage = 20.0
+			cue.result.part = c[3]
+			cue.result.killed = false
+			cue.result.wants_sever = false
+			var taken: bool = e.on_hit(cue.blow, cue.info, cue.result)
+			most_tests = maxi(most_tests, e.cover_tests)
+			if e.under_gear > 0:
+				hidden_of[id] = hidden_of.get(id, 0) + 1
+				assert_eq(taken, e.last_wound != null, "no wound: left to the old burst and stain")
+				if e.last_wound == null:
+					dropped += 1
+				else:
+					moved += 1
+					most_moved = maxf(most_moved, e.moved_m)
+					assert_true(e.moved_m <= tuning.gear_move_max_m + 0.001, "moved %.3f m" % e.moved_m)
+					var from_blow: float = cue.blow.struck_at.distance_to(cue.blow.contact)
+					assert_true(from_blow < 0.22, "%s %.2f: %.3f m from the blow on the bone" % [id, share, from_blow])
+			if e.last_wound != null:
+				assert_false(e.is_covered(e.last_wound, DismemberRules.candidates(cue.result.part), cue.blow.eye),
+						"%s seen, at share %s" % [id, share])
+			a.queue_free()
+			await _tree.physics_frame
+	var brigands: int = hidden_of.get(&"en_brigand", 0)
+	var strucks: int = hidden_of.get(&"en_elite_struck", 0)
+	print("[EXACT] under gear %s: %d moved (most %.3f m), %d not made; most triangles tried %d" % [hidden_of, moved, most_moved,
+			dropped, most_tests])
+	assert_true(brigands > 0 and strucks > 0, "both fell under gear: %s" % hidden_of)
+	assert_true(moved > 0, "one moved into sight")
+	assert_true(dropped > 0, "one was too far from anything bare")
+	assert_true(most_tests <= 12000, "the search is bounded: %d triangles" % most_tests)
+
+
+## Of several punctures the hidden ones are left out and the rest stay; a shot's hidden wound is not made and never moves.
+func test_hidden_punctures_and_shots_are_left_out_not_moved() -> void:
+	await _setup()
+	var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.2), true,
+			_p.global_position, 1)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	a.set_physics_process(false)
+	var e: ExactBody = ExactBody.of(a)
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	var posed: PackedVector3Array = MeshSlicer.skin(src, e._pose())
+	var cue: Cue = _blow_at_arm(a)
+	var to_skel: Transform3D = a.skeleton.global_transform.affine_inverse()
+	var eye: Vector3 = to_skel * cue.blow.eye
+	var struck: Array[int] = DismemberRules.candidates(Enums.BodyPart.ARM_L)
+	var axes: Array[PackedVector3Array] = []
+	for s: int in struck:
+		axes.append(ExactBody.bone_line(a.skeleton, s))
+	var gear: PackedVector3Array = e._near(src, posed, src.gear(), Vector3.ZERO, 100.0)
+	var hidden: Vector3 = Vector3.INF
+	var bare: Vector3 = Vector3.INF
+	for t: int in range(src.tri_seg.size()):
+		if not struck.has(src.tri_seg[t]) or src.colors[src.indices[t * 3]].a < 0.5:
+			continue
+		var i0: int = src.indices[t * 3]
+		var centre: Vector3 = (posed[i0] + posed[src.indices[t * 3 + 1]] + posed[src.indices[t * 3 + 2]]) / 3.0
+		if e._covered(gear, PackedVector3Array([centre]), axes, eye):
+			hidden = centre if hidden == Vector3.INF else hidden
+		elif bare == Vector3.INF:
+			bare = centre
+	assert_true(hidden != Vector3.INF and bare != Vector3.INF, "a hidden and a bare place on the arm")
+	var made: ExactWound = ExactWound.new()
+	made.kind = ExactWound.Kind.STAB
+	made.points = PackedVector3Array([Vector3.ONE, Vector3.ZERO])
+	made.normals = PackedVector3Array([Vector3.UP, Vector3.BACK])
+	e.last_posed = PackedVector3Array([bare, hidden])
+	var out: ExactWound = e._uncovered(made, src, posed, Plane(), struck, DismemberRules.ARM_UP_L, to_skel, cue.blow, cue.info,
+			cue.result)
+	assert_not_null(out)
+	if out != null:
+		assert_eq(out.points, PackedVector3Array([Vector3.ONE]), "the bare puncture stays where it is")
+		assert_eq(e.last_posed, PackedVector3Array([bare]))
+	assert_eq(e.under_gear, 0)
+	cue.blow.ray = true
+	# a shot from the eye: a place with gear close in front of it, as a shot reaches through gear
+	hidden = Vector3.INF
+	for t: int in range(src.tri_seg.size()):
+		var i0: int = src.indices[t * 3]
+		if struck.has(src.tri_seg[t]) and src.colors[i0].a >= 0.5:
+			var centre: Vector3 = (posed[i0] + posed[src.indices[t * 3 + 1]] + posed[src.indices[t * 3 + 2]]) / 3.0
+			var toward: Vector3 = (eye - centre).normalized()
+			if e._crosses(gear, centre + toward * 0.002, centre + toward * ExactCuts.tuning().gear_reach_m):
+				hidden = centre
+				break
+	assert_true(hidden != Vector3.INF, "a place gear is close in front of")
+	cue.blow.along = a.skeleton.global_transform.basis * (hidden - eye).normalized()
+	e.last_posed = PackedVector3Array([hidden])
+	out = e._uncovered(made, src, posed, Plane(), struck, DismemberRules.ARM_UP_L, to_skel, cue.blow, cue.info, cue.result)
+	assert_null(out, "a hidden shot wound is not made")
+	assert_eq(e.under_gear, 1)

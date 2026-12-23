@@ -54,6 +54,12 @@ func test_it_saves_and_loads_and_sets_the_guard() -> void:
 	assert_true(DismemberGuard.reduced_gore, "loading applies it")
 
 
+func test_a_tool_run_does_not_take_the_players_choice() -> void:
+	assert_true(Settings.tool_run, "tests are a tool run")
+	assert_false(Settings.takes_gore_from(Settings.PATH), "the player's own file")
+	assert_true(Settings.takes_gore_from(TMP), "a file given by path")
+
+
 func test_an_old_file_without_the_key_loads_as_off() -> void:
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("access", "head_bob", Settings.head_bob)

@@ -663,6 +663,8 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
+	if DismemberGuard.reduced_gore:
+		_stop_under_reduced_gore()
 	_advance_flight(delta)
 	_advance_pools(delta)
 	_advance_sprays(delta)
@@ -683,6 +685,12 @@ func simulate(seconds: float) -> void:
 		var dt: float = minf(left, tuning.tick_s * 4.0)
 		_step(dt)
 		left -= dt
+
+
+## Reduced gore switched on in play: fed pools stop where they are and stump sprays end, at once.
+func _stop_under_reduced_gore() -> void:
+	_growing = _growing.filter(func(g: Dictionary) -> bool: return not g.has("grow_s"))     # "grow_s": a fed pool
+	_sprays.clear()
 
 
 func _advance_pools(delta: float) -> void:

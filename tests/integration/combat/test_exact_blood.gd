@@ -207,6 +207,24 @@ func test_reduced_gore_has_none_of_it() -> void:
 	assert_true(flat, "flat cut faces")
 
 
+func test_reduced_gore_switched_in_play_stops_fed_pools_and_sprays_at_once() -> void:
+	await _setup()
+	var fx: BloodFx = BloodFx.instance()
+	BloodFx.feed_pool(_p.global_position + Vector3(0.0, 0.3, -2.0), 0.6, 10.0)
+	var i: int = fx.pool_filled() - 1
+	BloodFx.spray(_p, Vector3.UP, Vector3.FORWARD, 10.0)
+	for k: int in range(10):
+		await _tree.physics_frame
+	await _tree.process_frame
+	DismemberGuard.reduced_gore = true
+	await _tree.process_frame
+	await _tree.process_frame
+	var size: float = fx.decal_extent(i).x
+	fx._advance_pools(10.0)
+	assert_eq(fx.decal_extent(i).x, size, "the pool stops where it is")
+	assert_eq(fx._sprays.size(), 0, "no spray goes on")
+
+
 ## A plain fix of BloodFx: a pool still spreading in a ring slot lets go of it when the slot is used again.
 func test_a_reused_decal_slot_is_not_moved_by_an_old_pool() -> void:
 	await _setup()

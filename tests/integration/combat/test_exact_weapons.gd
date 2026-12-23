@@ -217,8 +217,8 @@ static func _posed_of(a: CombatActor, rest: Vector3) -> Vector3:
 
 
 ## A blow by hand, as ExactBody and the actor get it.
-func _blow(a: CombatActor, outcome: Enums.HitOutcome, damage: float) -> void:
-	var at: Vector3 = a.global_position + Vector3(0.0, 1.25, 0.0)
+func _blow(a: CombatActor, outcome: Enums.HitOutcome, damage: float, height: float = 1.25) -> void:
+	var at: Vector3 = a.global_position + Vector3(0.0, height, 0.0)
 	var eye: Vector3 = _p.camera.global_position
 	a.exact_blow = BladePlane.point(eye, at - eye, at, ExactCuts.tuning().class_for(&"wpn_bow", Enums.TAG_PIERCE))
 	var info: HitInfo = HitInfo.new()
@@ -263,7 +263,11 @@ func test_every_adult_human_enemy_takes_wounds_and_nothing_else_does() -> void:
 		var a: CombatActor = await _foe(id, 1.5, [])
 		if a == null:
 			continue
-		_blow(a, Enums.HitOutcome.HIT, 20.0)
+		# a shot that sticks in a strap or a plate leaves no wound: a few places on the chest and belly, until one does
+		for height: float in [1.25, 1.1, 1.4, 0.95]:
+			_blow(a, Enums.HitOutcome.HIT, 20.0, height)
+			if _wounds_of(a) > 0:
+				break
 		if _wounds_of(a) > 0:
 			wounded.append(id)
 		var listed: bool = ExactCuts.tuning().actor_ids.has(id)
