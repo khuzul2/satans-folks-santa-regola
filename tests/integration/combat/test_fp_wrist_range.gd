@@ -154,3 +154,37 @@ func test_every_wrist_stays_in_its_range() -> void:
 	for line: String in table:
 		print(line)
 	print("[WRIST] pending for P3-Z (held to a ceiling): %s" % ", ".join(PENDING.keys()))
+
+
+## The lantern goes down, stays out and comes up beside each melee weapon that leaves the left hand to it: the wrist is in range whenever any of that arm is
+## in the picture, and with the lantern all the way down none of it is.
+func test_the_lantern_hand_stays_in_range_while_it_is_seen() -> void:
+	for slot: int in range(5):
+		await _setup(slot)
+		if _p.combat.weapon.hands >= 2:
+			after_each()
+			await _tree.physics_frame
+			continue
+		assert_true(FpSeen.count(_p, &"l") > 0, "%s: the hand with the lit lantern is seen" % NAMES[slot])
+		var worst: float = 0.0
+		var lowest: float = 1.0
+		for phase: String in ["down", "out", "up"]:
+			_p.set_lantern_lit(phase == "up")
+			for f: int in range(30):
+				await _tree.physics_frame
+				var m: Vector3 = _measure(&"l")
+				var seen: int = FpSeen.count(_p, &"l")
+				if phase == "out" and f > 20:
+					assert_eq(seen, 0, "%s: the arm is out of the picture with the lantern out" % NAMES[slot])
+				if seen == 0:
+					continue
+				worst = maxf(worst, FpWrist.excess(m))
+				lowest = minf(lowest, _p.combat.rig.lantern.animation_progress())
+				var pr: String = FpWrist.problem(m)
+				if pr != "":
+					fail("%s lantern %s frame %d:%s (%d vertices seen)" % [NAMES[slot], phase, f, pr, seen])
+					break
+		print("[WRIST] %-8s lantern l: worst excess %.1f while seen, seen down to %.2f raised" % [NAMES[slot], worst, lowest])
+		assert_true(_p.combat.rig.lantern.animation_progress() >= 1.0, "%s: the lantern is up again" % NAMES[slot])
+		after_each()
+		await _tree.physics_frame

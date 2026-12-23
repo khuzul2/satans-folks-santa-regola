@@ -152,6 +152,7 @@ class AimRequest:
 var _grip_main: GripSpec = null      # P3-T: how the hands take the weapon's handle (WeaponDef.grip)
 var _grip_off: GripSpec = null
 var dip_on: bool = false                     # P3-V: a one-handed blow is being struck: the other hand dips out of its way
+var blow_on: bool = false                      # P3-V: a blow is running (PlayerCombat)
 var off_dip: Vector3 = Vector3.ZERO          # P3-V: by this much now (camera space); OffHand moves what that hand holds
 var _dip_w: float = 0.0
 var carried: FpPoseTable.CarriedData = null      # P3-V: the authored carried arm of the weapon in hand; null when it has none
@@ -804,10 +805,10 @@ func _turn_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 	# nothing turns it and the layers moved it less than the margin below allows (no point of it can have come nearer by more): the floor holds without being looked for
 	var reach_m: float = sweep.centre.y + sweep.box.size.y * 0.5 - minf(_butt_y, 0.0) if sweep != null else 0.0
 	if wall_pull <= 0.0001 and tf.origin.distance_to(final_pose.origin) + reach_m * tf.basis.get_rotation_quaternion().angle_to(final_pose.basis.get_rotation_quaternion()) \
-			< feel.wall_pull_near_margin_m:
+			< feel.wall_pull_blow_margin_m:
 		return tf
 	# the eye floor: nothing (a recoil off a wall, a bounce, the turn) brings the weapon nearer the eye than its pose has it, less the margin
-	var floor_m: float = near_eye(final_pose, 0.0) - feel.wall_pull_near_margin_m
+	var floor_m: float = near_eye(final_pose, 0.0) - (feel.wall_pull_blow_margin_m if blow_on else feel.wall_pull_near_margin_m)
 	if near_eye(tf, 0.0) < floor_m:
 		var far: float = 1.0         # share of the way from where the layer has it back to the pose
 		var close: float = 0.0
@@ -926,6 +927,19 @@ func pull_on_hit(share: float) -> void:
 func _slide_model(distance: float) -> void:
 	if model != null:
 		model.position = _model_base + Vector3(0.0, -distance, 0.0)
+
+
+## P3-V: `tf`, a place on the way from `a` to `b` (grip frames, camera space), pushed out from the eye if it brings the weapon nearer than both ends do: the way back
+## from a blow cut short is a straight blend, which can pass nearer the eye than where it starts or where it goes.
+func keep_off_eye(tf: Transform3D, a: Transform3D, b: Transform3D) -> Transform3D:
+	var out: Transform3D = tf
+	var floor_m: float = minf(near_eye(a, 0.0), near_eye(b, 0.0))
+	for pass_i: int in range(BLEND_EYE_PASSES):
+		var short_m: float = floor_m - near_eye(out, 0.0)
+		if short_m <= 0.0005:
+			break
+		out.origin += out.origin.normalized() * short_m
+	return out
 
 
 ## The grips never go further from their shoulders than the arms reach: the weapon follows the hands. With two hands
@@ -1134,7 +1148,7 @@ func _carried_of_hand(s: StringName) -> FpPoseTable.CarriedData:
 
 
 ## P3-V: a hand on a frame it was authored on: the pose first (the socket), then the elbow that keeps the wrist in range.
-func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
+func _aim_authored(s: StringName, grip: Transform3D, pose: StringName, search: bool = true) -> void:
 	arms.set_pose(s, pose)
 	# an authored swing has settled its elbows against the wrist already: they are used as they are
 	if drawn_keys and (s == main_hand() or (carried != null and carried.second != null and move_pole_off != Vector3.ZERO)):
@@ -1142,7 +1156,7 @@ func _aim_authored(s: StringName, grip: Transform3D, pose: StringName) -> void:
 		arms.sides[s].has_swivel = true
 		_aim(s, grip, pose, _pole_world(s))
 		return
-	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s)))
+	_aim(s, grip, pose, arms.wrist_pole(s, grip, _pole_world(s), search))
 
 
 ## P3-V: both hands of a weapon with an authored carried arm, and what the free hand of a one-handed one holds.
@@ -1265,7 +1279,14 @@ func _aim_off_hand() -> void:
 	var authored: FpPoseTable.CarriedData = _carried_of_hand(other)
 	if authored != null:
 		var held: Node3D = off_item if off_item != null and off_item.is_inside_tree() and off_item.visible else lantern
-		_aim_authored(other, Transform3D(held.global_transform.basis.orthonormalized(), held.global_position), authored.pose)
+		var at_held: Transform3D = Transform3D(held.global_transform.basis.orthonormalized(), held.global_position)
+		var search: bool = true
+		if held == lantern:
+			# the fist may turn about the bar without moving the lantern: it does while the lantern is lowered, so the wrist stays in range as long as it is seen
+			var up_share: float = lantern.animation_progress()
+			at_held.basis = at_held.basis * Basis(Vector3.UP, deg_to_rad(feel.lantern_lower_roll_deg) * (1.0 - smoothstep(0.0, 1.0, up_share)))
+			search = up_share > 0.0      # all the way down and dark, the hand is below the picture: nothing to spare
+		_aim_authored(other, at_held, authored.pose, search)
 		return
 	if off_item != null and off_item.is_inside_tree() and off_item.visible:
 		var at: Vector3 = off_item.global_position + global_transform.basis * off_item_grip

@@ -44,6 +44,8 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 
 **What the player sees is black and white, except blood and fire** (2.3): the palette above is what surfaces are painted with, and the grade keeps only its red and amber.
 
+**On people and enemies only blood, fire, demon embers and Cede keep colour** (decided 2026-12-23). Fresh and dried blood, open wounds, lash marks and sores are red; glowing demon cracks and glowing eyes are fire, and round the cracks a demon's charred skin glows dark red (decided 2026-12-23: this is the one exception to the grey rule, do not grey it). Clothes, cloaks, crests, dyed sleeves, straw, hair, wood and metal are painted grey, or so dull that the grade turns them grey (saturation under 15% where a red or yellow cloth used to be). Rank and material are told by light and dark instead: the brigands' leader wears an ash-pale cloak over dark clothes, straw is light stalks over dark gaps. The light of a flame may still warm any of them.
+
 ### 2.2 Light through the cycle ◆
 
 | Phase | Key light | Fog | Notes |
@@ -51,7 +53,9 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 | Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
 | Day | Overcast, soft and weak | 220 m | Pale empty sky, the brightest thing in the frame; dark ground; no sun disc, no sun patches |
 | Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
-| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just |
+| Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just; a low pale glow behind the mist (below) |
+
+**Night glow** (MOOD-2; `LightTuning.night_*`, 19:00 to 05:12): the depth fog begins at 15 m and thickens into a cold pale grey by 72 m, and the sky is paler at its foot, never darker than the fog before it. Trees and figures stand dark against it; the ground stays almost black and the ambient light is not raised. A dark road frame's median is about a third above the old night, no more. Less in rain (0.7), little in a storm (0.4), none in fog weather or a combat mist, which keep their own nights. "Dark enough to be scary" wins every conflict. The pale far fog of the morning stays until 9:30, fades into the plain day fog by 10:30, and never steps (`LightTuning.fog_pale_*`).
 
 **The Shadow grades the world** ◆: 1 neutral; 2 fog +10%; 3 slight green in shadows, crows gather; 4 desaturated, amber turns dirtier; 5 fog lies low and moves against the wind; 6 the sky is dark red-brown and the moon is gone.
 
@@ -60,12 +64,14 @@ Amber, red and sulphur are reserved. Nothing else in the world may use them abov
 One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look. The tables are baked (`content/light/mood_tables.res`, `tools/capture/bake_mood_tables.tscn`; bake again after changing the grade) and all made at loading.
 
 - 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
-- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.30 to 0.72 (a long ramp, so a face beside a flame has no hard amber and slate patches), value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.20 to 0.42 from value 0.62 to 0.80, so a lit cheek does not wash out to slate either).
 - Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
 - By day bare skin of head and hands is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps cast a paler light on every figure but the player's arms; nothing changes at night. Blood soaked into cloth is a dark red leaning to maroon, never brown.
 - Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky (brighter on the square's cobbles, so the water reads among the wet stones), mud-puddle props have no sheen.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
 - Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
+
+**One flame per room** (MOOD-3; `content/light/room_flames.tres`, `RoomFlames`). At night one main flame lights each lived-in room, the hearth where there is one: the inn's taproom (hearth), its rented room (the candle by the bed) and the church (the altar candles). The other lamps sink to a faint point, ceilings and corners go black, and the flicker is slow. Only the light changes (energy, and at the inn hearth a warmer colour, which keeps dull cloth from reading red): a lamp keeps its place and range and still counts for the rules that read lamps. At the inn hearth the strong lamp lights neither the fireplace (firebox, surround, mantel, chimney breast) nor the taproom ceiling: the fireplace keeps the hearth's day light from a shadowless fill that no rule reads, so the stone round the fire stays visible and never outshines the flames, and the ceiling goes black (`InnDressing`, `RoomFlames`). By day the hearth lights everything itself and flickers as its own fire does.
 
 **Darkness is gameplay.** Unlit ground at night reads at 2–4% display luminance, lantern radius is 9 m, torch radius 7 m with flicker. Use the AgX tonemapper.
 
@@ -275,7 +281,7 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 **Hair, linen and wool, as built** (`tools/forge/hair_forms.py`, laid over a recipe by its `dress` block):
 
 - Hair and beards are matted clumps with ragged ends, never a smooth cap. Women wear a linen coif or wimple, men a wool hood with its own shoulder cape. Hats and helmets sit over the hair, and every crown is closed. Cloth is coarse, undyed homespun with dirt rubbed into the skin; only the watch and the well-fed wear even wool.
-- Weights: beards, coifs and the locks beside a face hang on the `Head` bone (at least 0.9 for beards and locks), or a bent neck drags them across the eyes. Long hair at the nape blends into neck and chest.
+- Weights: beards, coifs and the locks beside a face hang on the `Head` bone (at least 0.9 for beards and locks), or a bent neck drags them across the eyes. All hair hangs on at least 0.85 `Head`, the rest on `neck_01`, never on the back, chest or shoulders: tips that follow the shoulders stand off like a spike when the head bows. Its ends lie close to the neck at uneven heights.
 - Where a chip would show between coarse panels, what lies under hood, hair or linen is painted in its colour (`lined` in the recipe).
 
 **Animation coverage.** The two files hold 85 different clips (`A_TPose` is in both). They cover walking, jogging, sprinting, crouching, sitting, talking, lantern and shield idles, sword chains, block, shield dash, throw, kick-like hooks, knockback, hits, one death, farming, chopping, carrying, lying to idle, and zombie movement. Godot renames them on import: **`Walk_Loop` becomes `Walk` and loops automatically.** Missing: kneeling in prayer, bow and crossbow, thrusting with a two-handed pole, cowering, sweeping, hammering at a forge, being pilloried. Make those with `tools/forge/pose_clips.py`, which keys poses on the 65-bone skeleton from `content_src/characters/poses/*.json`; use ragdolls for death variety.
@@ -392,7 +398,7 @@ Source sizes vary wildly, so scale per row is fixed here. **Only the forge appli
 | Triangles after LOD | 2.0 million |
 | Draw calls | 2,500 |
 | Animated characters and animals at full rate | 24 |
-| Shadow-casting lights | Moon or sun plus 6 local lights |
+| Shadow-casting lights | Moon or sun plus 4 local lights (a faint lamp takes none) |
 | Decals in view | 200, pool of 256 |
 | GPU particles | 20,000 |
 | Texture memory | 2.5 GB |
@@ -443,13 +449,15 @@ Agents cannot hear. Choose by name, length and level, check the spectrogram, and
 | Subterranean rumbles | Layer below 60 Hz from Shadow 3, louder near crypts and the cave, `synth_drone.py` | Agent |
 | Smith's hammer | `kenney-impact-sounds` `impact-metal-heavy-*` plus a synthesised ring | Agent |
 | Bow string, arrow flight | Synthesised pluck plus whoosh | Agent |
-| Wolf, goat, sheep, pig, hen, cow, bear, dog | CC0 recordings from the web (§11.3). Until they are there: the wolf is the beast sounds of `artisticdude-rpg-sound-pack` over `auldhame` `dog`, pitched; the others are silent | Agent, downloads by the human |
-| Villager barks: greetings, warnings, pain, prayer | CC0 recordings from the web (§11.3). Until they are there: breaths and screams from the library | Agent, downloads by the human |
-| Whispers in the Dream | Breath samples, granular, reversed | Agent |
+| Wolf, goat, sheep, pig, hen, cow, horse, bear, dog | **Filled** by approved recordings (`tools/audio/make_voices.py`). Wolf bite, yelp and death stay synthesised | Agent |
+| Villager barks: greetings, warnings, pain, prayer | **Filled** by approved recordings: pain, death, fear, weeping, coughing, laughs, a greeting, "Stop", chanting, mob and inn murmur. **Still missing:** prayer in Latin | Agent; the prayer by the human |
+| Whispers in the Dream | Breath samples, granular, reversed (approved whisper recordings now serve the ambush, `cue_ambush_whisper`) | Agent |
 
 Everything is exported as 48 kHz `.ogg`, mono for anything placed in the world. Loudness: ambience −30 LUFS, voices −20, combat peaks at −6 dBFS.
 
 ### 11.3 CC0 shortlist for voices and animals
+
+**Superseded for every row filled in §11.2** (2026-12-23): the human listened and approved 67 other recordings, listed with their sources in `content_src/assets/manifest/voices_audio.json`. Do not fetch the unlistened candidates below for those rows. The Latin prayer row is still open.
 
 The licence was read on each linked page on 2026-12-17: CC0, or US public domain for the two US services. **Nobody has listened to them yet**; they were chosen by title and description. TG5 decides.
 

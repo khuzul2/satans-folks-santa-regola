@@ -35,8 +35,10 @@ func after_each() -> void:
 	_free_world()
 
 
-## Frees the world of a previous make_world call (a test may build several) and the coordinator that would otherwise outlive it.
+## Frees the world of a previous make_world call (a test may build several), and the coordinator and the arrows in flight that would otherwise
+## outlive it (the game frees the arrows on a scene change, game_main.gd): an arrow shot in one test wounded the player of the next.
 func _free_world() -> void:
+	ProjectilePool.reset()
 	if root != null:
 		root.queue_free()
 		root = null

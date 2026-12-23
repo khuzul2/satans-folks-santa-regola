@@ -15,7 +15,7 @@ const COMBAT_IDS: Array[StringName] = [
 	&"cue_pain_breath_glancing", &"cue_pain_breath_minor", &"cue_pain_breath_major", &"cue_pain_breath_grievous",
 	&"cue_heartbeat_grievous", &"cue_bandage", &"cue_ire_surge",
 	&"cue_wolf_growl", &"cue_wolf_snarl", &"cue_wolf_bite", &"cue_wolf_yelp", &"cue_wolf_death",
-	&"cue_villager_pain", &"cue_villager_death", &"cue_villager_flee",
+	&"cue_villager_pain", &"cue_villager_pain_f", &"cue_villager_death", &"cue_villager_flee",
 ]
 
 var _t: AudioTuning = load(AudioTuning.PATH) as AudioTuning

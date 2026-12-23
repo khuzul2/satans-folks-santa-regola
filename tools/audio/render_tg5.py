@@ -35,7 +35,7 @@ SHADOW = [(0.0, 1), (140.0, 2), (160.0, 3)]
 SHADOW_STROKES = [140.0, 160.0]
 VESPERS_AT = 70.0
 CROWS = [(8.0, "crow_1", 30.0, -0.6), (23.0, "raven_2", 45.0, 0.5), (38.0, "crow_3", 38.0, -0.3)]
-DOG_AT = [(128.0, "dog_1", 70.0, 0.6), (141.5, "dog_2", 80.0, 0.6)]
+DOG_AT = [(128.0, "../voices/dog_bark_1", 70.0, 0.6), (141.5, "../voices/dog_bark_2", 80.0, 0.6)]
 STEPS = (6.0, 16.0, 0.56)       # start, end, spacing (s): a slow walk on mud
 LISTENER_TO_TOWER_M = 90.0
 

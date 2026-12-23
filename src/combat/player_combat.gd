@@ -441,6 +441,7 @@ func _reset_swing_rig() -> void:
 	rig.hit_pull_on = true
 	rig.wall_pull_on = true
 	rig.dip_on = false
+	rig.blow_on = false
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
@@ -507,7 +508,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 		own_hit = true
 		if _blend_t < 1.0:
 			_blend_t = minf(_blend_t + delta / maxf(_blend_len, 0.01), 1.0)
-			target = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			var way: Transform3D = _blend_from.interpolate_with(target, smoothstep(0.0, 1.0, _blend_t))
+			target = rig.keep_off_eye(way, _blend_from, target) if rig.turns_from_walls() else way
 			hit = _hit_blend_from.interpolate_with(hit, smoothstep(0.0, 1.0, _blend_t))
 	else:
 		if _blend_t <= 0.0:
@@ -565,6 +567,7 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	# whole swing (it is drawn in front of the world, so nothing is seen to clip) and turns from a wall only between blows.
 	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
 	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
+	rig.blow_on = phase != Phase.NONE
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 	_arm_last = rig.arm_state()
 

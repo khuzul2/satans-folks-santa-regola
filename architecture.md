@@ -502,7 +502,7 @@ The world is thus generated from code plus data. Hand placement happens only ins
 
 Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
 
-`LampRegistry` allows 6 shadow-casting lamps: those nearest the camera, with 0.5 s cross-fades.
+`LampRegistry` allows 4 shadow-casting lamps: the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
 
 ### 8.4 Interaction
 

@@ -1,0 +1,44 @@
+{
+ "views": [
+  {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 1.4, -20]},
+  {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.5, 300]},
+  {"name": "cross", "pos": [-3.3, 1.7, 204.8], "look": [4.2, 1.5, 191.8]},
+  {"name": "forge", "pos": [31, 1.7, 24], "look": [46, 2, 22]},
+  {"name": "church_out", "pos": [4, 1.7, -14], "look": [0, 6, -40]},
+  {"name": "church_in", "poi": "poi_church", "pos": [1.6, 1.8, -2.6], "look": [-0.6, 1.5, -14]},
+  {"name": "tap", "poi": "poi_inn", "pos": [-3.0, 1.66, -0.9], "look": [2.0, 1.0, -5.5]},
+  {"name": "tap_b", "poi": "poi_inn", "pos": [3.2, 1.66, -6.5], "look": [-2.5, 1.0, -2.0]},
+  {"name": "room", "poi": "poi_inn", "pos": [0.6, 4.6, -0.8], "look": [2.75, 3.4, -4.6], "fov": 80},
+  {"name": "room_bed", "poi": "poi_inn", "pos": [1.0, 4.6, -4.3], "look": [2.9, 3.5, -4.5], "prompt": true},
+  {"name": "room_chest", "poi": "poi_inn", "pos": [1.7, 4.6, -3.1], "look": [2.75, 3.25, -2.85], "prompt": true},
+  {"name": "face", "poi": "poi_inn", "pos": [0.2, 1.6, -1.9], "look": [1.5, 1.35, -3.6], "fov": 55, "people": [["en_villager", 1.5, -3.6], ["en_villager", 0.9, -4.4]]},
+  {"name": "house", "poi": "poi_house_5", "pos": [-3.5, 1.7, -1.8], "look": [2.0, 1.0, -6.0]},
+  {"name": "enemies", "pos": [0, 1.7, 330], "look": [0, 1.4, 300], "people": [["en_struck", -1.0, 325], ["en_brigand", 1.2, 318], ["en_watchman", -1.6, 310], ["en_struck", 1.4, 300]]},
+  {"name": "villagers", "pos": [0, 1.7, 14], "look": [0, 1.15, 10], "people": [["en_villager", -1.9, 10.2], ["en_villager", -1.15, 10.9], ["en_villager", -0.4, 10.4], ["en_villager", 0.4, 11.1], ["en_villager", 1.15, 10.5], ["en_watchman", 2.0, 10.4]]}
+ ],
+ "conditions": [
+  {"name": "day", "hour": 12.0},
+  {"name": "day_fog", "hour": 9.0, "weather": "fog"},
+  {"name": "night", "hour": 23.0, "lantern": true},
+  {"name": "dark", "hour": 23.0},
+  {"name": "fog", "hour": 23.0, "weather": "fog", "lantern": true},
+  {"name": "fog_dark", "hour": 23.0, "weather": "fog"},
+  {"name": "rain", "hour": 23.0, "weather": "rain", "wetness": 1.0, "lantern": true},
+  {"name": "storm", "hour": 23.0, "weather": "storm", "wetness": 1.0},
+  {"name": "wolf", "hour": 3.0},
+  {"name": "inn", "hour": 21.0},
+  {"name": "inn_lantern", "hour": 21.0, "lantern": true}
+ ],
+ "shots": [
+  ["square", "day"], ["road", "day"], ["square", "day_fog"], ["road", "day_fog"],
+  ["square", "night"], ["square", "dark"], ["square", "fog"], ["square", "rain"], ["square", "storm"],
+  ["road", "night"], ["road", "dark"], ["road", "fog"], ["road", "fog_dark"], ["road", "rain"], ["road", "storm"], ["road", "wolf"],
+  ["cross", "night"], ["cross", "dark"], ["cross", "fog_dark"],
+  ["forge", "night"], ["forge", "dark"], ["forge", "rain"],
+  ["church_out", "night"], ["church_in", "night"], ["church_in", "dark"],
+  ["tap", "inn"], ["tap", "inn_lantern"], ["tap_b", "inn"], ["face", "inn"], ["face", "day"], ["room", "inn"], ["room", "inn_lantern"], ["room_bed", "inn"], ["room_chest", "inn"],
+  ["house", "dark"], ["house", "night"],
+  ["enemies", "dark"], ["enemies", "night"], ["enemies", "fog_dark"], ["enemies", "fog"], ["enemies", "rain"],
+  ["villagers", "night"], ["villagers", "dark"]
+ ]
+}

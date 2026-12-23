@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AudioCue" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/contracts/audio_cue.gd" id="1"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_2.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_3.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_4.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_5.ogg" id="6"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/pig_grunt_6.ogg" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = &"cue_pig_grunt"
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+bus = &"World"
+volume_db = 0.0
+max_distance = 35.0
+pitch_variation = 0.06
