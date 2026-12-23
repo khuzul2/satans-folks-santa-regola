@@ -821,7 +821,11 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		_slide_model(0.0)
 		return tf
 	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
-	return _pulled(tf, wall_pull, wall_forward_m)
+	var out: Transform3D = _pulled(tf, wall_pull, wall_forward_m)
+	if weapon != null and weapon.id == &"wpn_crossbow":
+		# drawn only (shots leave from the hit path): pulled to the eye alone, the hand on the stock filled the corner of the view
+		out.origin.y -= feel.crossbow_wall_sink_m * smoothstep(0.25, 0.85, wall_pull)
+	return out
 
 
 ## _wall_depth of the weapon at `tf` as the drawn weapon is judged.
