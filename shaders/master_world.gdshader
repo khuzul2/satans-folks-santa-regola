@@ -3,6 +3,7 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
+#define NZ_LATTICE
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"

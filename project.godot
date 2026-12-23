@@ -256,6 +256,10 @@ limits/global_shader_variables/buffer_size=262144
 
 [shader_globals]
 
+g_noise_lattice={
+"type": "sampler2D",
+"value": "res://shaders/inc/noise_lattice.png"
+}
 g_leaf_green={
 "type": "float",
 "value": 0.0

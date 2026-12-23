@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
+#define NZ_LATTICE
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
 // A thin expanding ring on standing water (PM1-R4-R). Physical: it shows only where the ground shader
