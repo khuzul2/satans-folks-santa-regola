@@ -139,7 +139,7 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 					continue
 				var lum: float = albedo.get_pixel(x, y).srgb_to_linear().get_luminance()
 				painted.append(lum)
-				shown.append(lum * m.r * 6.0)
+				shown.append(lum * m.r * 6.0 * _value(_mat(id), &"day_cloth_gain"))
 		painted.sort()
 		shown.sort()
 		var was: float = painted[painted.size() / 2]

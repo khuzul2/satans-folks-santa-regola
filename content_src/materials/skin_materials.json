@@ -51,12 +51,12 @@
       {
         "note": "VIS-29, by day only: the living",
         "ids": ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman", "en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"],
-        "params": {"day_cloth": 1.0, "day_warmth": 1.0, "day_cloth_gain": 1.0, "day_nap_rim": 0.8, "day_skin_chroma": "#FFC097", "day_leather_chroma": "#FFC890", "day_leather_gain": 6.0, "day_brass_chroma": "#FFE49C"}
+        "params": {"day_cloth": 1.0, "day_warmth": 1.0, "day_cloth_gain": 1.25, "day_nap_rim": 0.8, "day_skin_chroma": "#FFC097", "day_leather_chroma": "#FFC890", "day_leather_gain": 6.0, "day_brass_chroma": "#FFE49C"}
       },
       {
         "note": "VIS-29: the dead that were people: the same cloth, cold grey skin, no warmth anywhere",
         "ids": ["en_struck", "en_struck_b", "en_struck_c", "en_elite_struck", "en_revived", "en_revived_b", "en_revived_c", "en_elite_revived"],
-        "params": {"day_cloth": 1.0, "day_warmth": -1.0, "day_cloth_gain": 1.0, "day_leather_gain": 6.0, "day_nap_rim": 0.8}
+        "params": {"day_cloth": 1.0, "day_warmth": -1.0, "day_cloth_gain": 1.25, "day_leather_gain": 6.0, "day_nap_rim": 0.8}
       },
       {
         "note": "VIS-29: straw and sacking stay grey, their cloth gets the weave. Shades and demons are left as they are",
@@ -181,7 +181,7 @@
         "sss_strength": 0.0
       },
       "en_sister": {
-        "day_warmth": 0.25,
+        "day_warmth": 0.25, "day_cloth_gain": 1.0,
         "wear_amount": 0.2,
         "sss_strength": 0.05
       }
