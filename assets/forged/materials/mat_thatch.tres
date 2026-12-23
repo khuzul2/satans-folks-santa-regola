@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://shaders/master_world.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2_hatch"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_thatch/albedo.png" id="3_albedo"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_thatch/roughness.png" id="4_roughness"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_thatch/normal.png" id="5_normal"]
+[ext_resource type="Texture2D" path="res://assets/forged/textures/tex_thatch/ao.png" id="6_ao"]
+
+[resource]
+resource_name = "mat_thatch"
+shader = ExtResource("1_shader")
+shader_parameter/tex_hatch = ExtResource("2_hatch")
+shader_parameter/albedo_tex = ExtResource("3_albedo")
+shader_parameter/roughness_tex = ExtResource("4_roughness")
+shader_parameter/normal_tex = ExtResource("5_normal")
+shader_parameter/ao_tex = ExtResource("6_ao")
+shader_parameter/tint = Color(0.9600, 0.9200, 0.8600, 1)
+shader_parameter/saturation = 0.70
+shader_parameter/specular = 0.20
+shader_parameter/roughness_min = 0.80
+shader_parameter/normal_scale = 1.00
+shader_parameter/use_triplanar = false
+shader_parameter/macro_variation = 0.15
+shader_parameter/grime_amount = 0.35
+shader_parameter/rough_floor = 0.85
+shader_parameter/puddle_amount = 0.0
+shader_parameter/age_amount = 1.0
+shader_parameter/age_moss = 0.85
+shader_parameter/age_thatch = true

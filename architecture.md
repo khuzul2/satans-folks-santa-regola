@@ -479,6 +479,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 The map is 16 × 16 chunks of 64 m: `scenes/world/chunks/c_{ix}_{iz}.tscn`, where `ix = floor((x + 512) / 64)` and `iz = floor((z + 512) / 64)`. A chunk holds its terrain mesh, collision, navigation, vegetation, and instances of POI scenes.
 
+**Village houses are build output too.** `tools/world/author_village.tscn` (specs, `VillageHouses`) writes `content_src/buildings/*.tscn`, `tools/world/bake_buildings.tscn` merges each into `scenes/world/buildings/`. `VillageHouses.THATCHED` lists the thatched houses and how each roof is turned; a thatched roof brings one convex collider, above head height, and generated levels of detail. Names of lamps and pieces carry a running number that tests and rules know: a piece added to a house is placed with `VillageBuilder.extra` on, a piece taken away is replaced by `skip()`. The age values of the shared materials are written by `tools/forge/build_kit_materials.py` and `build_inn_materials.py`; a material the inn shares sets `age_box_at`, which only an object within 5 cm of the inn's own place matches.
+
 **Chunk scenes are build output.** `build_terrain.tscn` writes them from data, so nothing placed by hand can get lost: places from `content_src/world/places/<poi>.json` (position, yaw, scene), vegetation from `content_src/world/vegetation.json` and a seed. Meshes, shapes and navigation are saved as binary `.res`.
 
 Vegetation uses one `MultiMeshInstance3D` per 16 m cell, species and detail level, switched by `visibility_range`, because a MultiMesh has a single detail level for all its instances.
@@ -570,6 +572,7 @@ Rules:
 
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
 - `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `inc/house_age.gdshaderinc`: age of the village houses, switched on per material (`age_amount`). `bake_buildings.gd` writes into UV2 of every house vertex which opening is near and how far it is; a mesh without UV2 never ages. The inn, built by its own script, uses the box `age_box` around its rooms instead: outside it ages, inside nothing changes.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
 - At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
