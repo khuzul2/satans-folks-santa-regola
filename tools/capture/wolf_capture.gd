@@ -553,6 +553,12 @@ func _walk() -> void:
 	var nights_noticed: int = 0
 	var total: int = 0
 	var shown: int = 0
+	var unseen: Dictionary[String, int] = {}  # why the ones nobody watched went
+	_haunt.leaving.connect(func(wolf: GreyWolf, reason: StringName) -> void:
+		if not _haunt.was_seen:
+			var why: String = "%s at %.0f m" % [reason, snappedf(Vector2(wolf.global_position.x - _main.player.global_position.x,
+					wolf.global_position.z - _main.player.global_position.z).length(), 2.0)]
+			unseen[why] = unseen.get(why, 0) + 1)
 	for night: int in range(WALK_NIGHTS):
 		Game.state.valley.world_seed = 1000 + night
 		Game.state.miclet.night_key = -1
@@ -616,3 +622,4 @@ func _walk() -> void:
 		if night % 8 == 7:
 			print("[WALK] after %d nights: seen on %d, head turned on %d, sightings %d, stood %d" % [night + 1, nights_seen,
 					nights_noticed, total, shown])
+	print("[WALK] unwatched: %s" % unseen)
