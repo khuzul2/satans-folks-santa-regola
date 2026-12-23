@@ -6,7 +6,7 @@ uniform vec4 tint : source_color = vec4(0.72, 0.79, 0.86, 0.5);
 uniform float min_px = 1.4;
 uniform float far_alpha : hint_range(0.0, 1.0) = 0.45;       // share of the opacity left at the far distance
 uniform vec2 far_dist = vec2(5.0, 22.0);
-uniform vec2 near_fade = vec2(0.7, 6.0);                     // gone at the eye, full from here
+uniform vec2 near_fade = vec2(1.5, 6.0);                     // no wide see-through drop in front of the eye; full from here
 
 varying float v_alpha;
 
