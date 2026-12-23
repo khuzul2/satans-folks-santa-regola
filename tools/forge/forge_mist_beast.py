@@ -31,7 +31,7 @@ def bones() -> dict:
         "Torso2": ((0, -0.02, 1.30), (0, 0.36, 1.36), "Torso"),
         "Neck": ((0, 0.36, 1.36), (0, 0.68, 1.16), "Torso2"),
         "Head": ((0, 0.68, 1.16), (0, 1.12, 0.90), "Neck"),
-        "Jaw": ((0, 0.74, 1.06), (0, 1.04, 0.82), "Head"),
+        "Jaw": ((0, 0.74, 1.06), (0, 0.99, 0.88), "Head"),
         "Tail": ((0, -0.78, 1.04), (0, -0.98, 0.86), "hips"),
     }
     for s, x in (("L", 1.0), ("R", -1.0)):
@@ -79,13 +79,11 @@ def build_body(rng: random.Random) -> cc.Parts:
              ((0, -0.34, 1.19), 0.12, 0.13, "Torso"), ((0, -0.12, 1.27), 0.16, 0.19, "Torso"), ((0, 0.10, 1.32), 0.21, 0.27, "Torso2"),
              ((0, 0.28, 1.33), 0.22, 0.28, "Torso2"), ((0, 0.44, 1.28), 0.18, 0.23, "Neck"), ((0, 0.60, 1.18), 0.14, 0.17, "Neck"),
              ((0, 0.72, 1.10), 0.10, 0.12, "Head")], 10)
-    # skull and a long, open muzzle carried under the line of the back
+    # skull and a heavy, closed muzzle carried under the line of the back
     tube(p, [((0, 0.66, 1.16), 0.08, 0.08, "Head"), ((0, 0.74, 1.13), 0.120, 0.125, "Head"), ((0, 0.83, 1.08), 0.110, 0.112, "Head"),
              ((0, 0.90, 1.02), 0.070, 0.070, "Head"), ((0, 0.99, 0.96), 0.056, 0.054, "Head"), ((0, 1.05, 0.915), 0.040, 0.038, "Head")], 8)
-    tube(p, [((0, 0.75, 1.02), 0.075, 0.055, "Jaw"), ((0, 0.86, 0.90), 0.052, 0.034, "Jaw"), ((0, 0.945, 0.815), 0.032, 0.022, "Jaw")], 6)
+    tube(p, [((0, 0.75, 1.02), 0.075, 0.055, "Jaw"), ((0, 0.88, 0.948), 0.054, 0.034, "Jaw"), ((0, 0.985, 0.884), 0.034, 0.022, "Jaw")], 6)
     for x in (-1.0, 1.0):
-        p.cone((0.030 * x, 1.02, 0.91), (0.028 * x, 1.005, 0.835), 0.012, 0.0004, "Head", MAT, 3, True)
-        p.cone((0.022 * x, 0.93, 0.83), (0.024 * x, 0.95, 0.89), 0.010, 0.0004, "Jaw", MAT, 3, True)
         # torn ears, laid out sideways and back, hardly out of the mane
         p.cone((0.08 * x, 0.70, 1.19), (0.265 * x, 0.60, 1.275 - 0.05 * (x > 0)), 0.042, 0.0004, "Head", MAT, 4, True)
         p.cone((0.09 * x, 0.69, 1.17), (0.175 * x, 0.63, 1.165), 0.026, 0.0004, "Head", MAT, 3, True)
@@ -159,7 +157,7 @@ def stand(t: float, q: cc.Poser) -> None:
     q.pose("Torso", (-0.8 * br, 0, 0))
     q.pose("Neck", (-2.0 * br, 0, 2.5 * math.sin(a)))
     q.pose("Head", (2.6 * br, 1.5 * math.sin(a + 0.8), 3.5 * math.sin(a)))
-    q.pose("Jaw", (-3.0 * br, 0, 0))
+    q.pose("Jaw", (-1.0 * br, 0, 0))
     for s in ("L", "R"):                                                   # the hands stay where they are
         q.pose("UpperArm." + s, (1.8 * br, 0, 0))
     q.pose("Tail", (2.0 * math.sin(a), 0, 3.0 * math.sin(a)))
