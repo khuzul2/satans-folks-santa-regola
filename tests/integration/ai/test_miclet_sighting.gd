@@ -110,6 +110,27 @@ func test_it_forms_far_off_in_its_mist_with_one_howl() -> void:
 	assert_true(not is_instance_valid(bank) or bank.strength <= 0.0, "the mist goes with it")
 
 
+## A player who keeps walking straight at it from the nearest forming distance still gets a look (the real director, rules
+## and body; only the walk is the test's).
+func test_a_walker_has_it_in_sight_for_a_second_and_a_half() -> void:
+	_haunt(5, 2)
+	var walk: float = (load("res://content/moves/player_tuning.tres") as PlayerTuning).walk_speed
+	var eye: Vector2 = Vector2(140.0, 200.0)
+	var at: Vector2 = eye + Vector2(director.tuning.spawn_min_m, 0.0)
+	var wolf: GreyWolf = director.place(Vector3(at.x, 0.0, at.y), _view(eye, at))
+	director.set_physics_process(false)
+	var had: float = 0.0
+	for i: int in range(600):
+		if director.wolf == null:
+			break
+		eye.x += walk / 60.0
+		director.step(1.0 / 60.0, _view(eye, at))
+		if director.wolf != null and wolf.faded() < 0.5:
+			had += 1.0 / 60.0
+	assert_null(director.wolf, "gone")
+	assert_true(had >= 1.5, "%.2f s in sight" % had)
+
+
 func test_no_player_path_gets_nearer_than_35_m() -> void:
 	var nearest: float = INF
 	var sightings: int = 0
