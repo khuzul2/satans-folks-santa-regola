@@ -1,0 +1,26 @@
+{
+  "comment": "Recipes of tools/forge/forge_mood.py (MOOD-7 to MOOD-9). Sizes in metres; roofs: span across the ridge x length along it.",
+  "items": [
+    {"id": "thatch_roof_4x4", "builder": "thatch", "params": {"span": 4, "length": 4, "rise": 3.3, "seed": 1}, "budget_triangles": 2800},
+    {"id": "thatch_roof_4x6", "builder": "thatch", "params": {"span": 4, "length": 6, "rise": 3.3, "seed": 2}, "budget_triangles": 2800},
+    {"id": "thatch_roof_4x8", "builder": "thatch", "params": {"span": 4, "length": 8, "rise": 3.3, "seed": 3}, "budget_triangles": 2800},
+    {"id": "thatch_roof_6x6", "builder": "thatch", "params": {"span": 6, "length": 6, "rise": 3.95, "seed": 4}, "budget_triangles": 2800},
+    {"id": "thatch_roof_6x8", "builder": "thatch", "params": {"span": 6, "length": 8, "rise": 3.95, "seed": 5}, "budget_triangles": 2800},
+    {"id": "thatch_roof_6x10", "builder": "thatch", "params": {"span": 6, "length": 10, "rise": 3.95, "seed": 6}, "budget_triangles": 2800},
+    {"id": "thatch_roof_8x8", "builder": "thatch", "params": {"span": 8, "length": 8, "rise": 4.7, "seed": 7}, "budget_triangles": 2800},
+    {"id": "market_cross", "builder": "market_cross", "params": {"height": 4.1, "seed": 11}, "budget_triangles": 4000},
+    {"id": "hide_frame_a", "builder": "hide_frame", "params": {"height": 2.3, "width": 1.7, "seed": 21, "head": true}, "budget_triangles": 1800},
+    {"id": "hide_frame_b", "builder": "hide_frame", "params": {"height": 2.0, "width": 1.5, "seed": 22, "head": false}, "budget_triangles": 1800},
+    {"id": "hide_frame_c", "builder": "hide_frame", "params": {"height": 2.6, "width": 2.1, "seed": 23, "head": false}, "budget_triangles": 1800},
+    {"id": "grave_cross_a", "builder": "grave_cross", "params": {"height": 1.15, "seed": 31, "mound": true}, "budget_triangles": 700},
+    {"id": "grave_cross_b", "builder": "grave_cross", "params": {"height": 0.95, "seed": 32, "mound": true}, "budget_triangles": 700},
+    {"id": "grave_cross_c", "builder": "grave_cross", "params": {"height": 1.35, "seed": 33, "mound": false}, "budget_triangles": 700},
+    {"id": "open_grave", "builder": "open_grave", "params": {"seed": 41}, "budget_triangles": 1400},
+    {"id": "tower_cap", "builder": "tower_cap", "params": {"size": 4.0, "gap": 1, "seed": 51}, "budget_triangles": 5000},
+    {"id": "tower_buttress", "builder": "buttress", "params": {"height": 7.4, "seed": 52}, "budget_triangles": 1200},
+    {"id": "tall-pine-1", "builder": "tall_pine", "folder": "nature", "params": {"height": 15.5, "radius": 0.24, "crown": 0.66, "stubs": 16, "branches": 46, "spread": 2.5, "seed": 61}, "budget_triangles": 1600},
+    {"id": "tall-pine-2", "builder": "tall_pine", "folder": "nature", "params": {"height": 17.5, "radius": 0.30, "crown": 0.70, "stubs": 20, "branches": 42, "spread": 2.8, "seed": 62}, "budget_triangles": 1600},
+    {"id": "tall-pine-3", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.0, "radius": 0.19, "crown": 0.74, "stubs": 18, "branches": 28, "spread": 1.9, "seed": 63}, "budget_triangles": 1600},
+    {"id": "cave_roots", "builder": "roots", "params": {"width": 5.0, "drop": 2.9, "count": 46, "seed": 71}, "budget_triangles": 4000}
+  ]
+}
