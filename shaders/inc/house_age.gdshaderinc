@@ -1,5 +1,6 @@
 // The village houses are old, damp and smoked (MOOD-7). master_world calls house_age() once, after its own grime.
 // Only the houses age: tools/world/bake_buildings.gd writes a mark in UV2 of every house vertex, and a mesh without UV2 reads 0.
+// Whatever lies below AGE_MARKED is no mark.
 //   UV2.x  0 not a house | AGE_WINDOW or AGE_DOOR + metres from the middle of the opening | AGE_PLAIN | AGE_TILES, + 1 where the
 //          ridge runs along the house's x | AGE_CHIMNEY | AGE_IRON
 //   UV2.y  metres above the head of that opening; for tiles, metres above their foot; for a chimney, metres below its mouth;
@@ -20,6 +21,7 @@ uniform vec2 age_box_at = vec2(0.0);                        // world x, z of the
 uniform ivec4 age_box_openings = ivec4(0);                  // its windows and doors, sides z1, z0, x0, x1: bits 0-4 the ground floor's 2 m modules, 5-9 the upper floor's
 group_uniforms;
 
+const float AGE_MARKED = 5.0;                              // the bake's marks start at 8; raw kit meshes in the inn bring a UV2 of their own, up to 1.7
 const float AGE_WINDOW = 10.0;
 const float AGE_DOOR = 14.0;
 const float AGE_PLAIN = 20.0;
@@ -36,7 +38,7 @@ const vec3 AGE_MOSS = vec3(0.034, 0.045, 0.024);
 
 // The mark of a surface; for a building with an age_box it is worked out here. x = 0: not a house, or indoors.
 vec2 age_mark(vec3 at, vec2 mark, vec2 origin) {
-	if (mark.x >= 1.0 || age_box == vec4(0.0) || (age_box_at != vec2(0.0) && distance(age_box_at, origin) > AGE_AT_NEAR)) {
+	if (mark.x >= AGE_MARKED || age_box == vec4(0.0) || (age_box_at != vec2(0.0) && distance(age_box_at, origin) > AGE_AT_NEAR)) {
 		return mark;
 	}
 	if (at.y > 2.0 * AGE_STOREY) {
@@ -89,7 +91,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		return;
 	}
 	vec2 mark = age_mark(at, uv2, origin);
-	if (mark.x < 1.0) {
+	if (mark.x < AGE_MARKED) {
 		return;
 	}
 	float k = age_amount;
@@ -144,7 +146,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		float foot = 1.0 - smoothstep(0.1, 0.5, at.y + 0.35 * (nz_value(vec2(along * 2.9, at.y * 2.0)) - 0.5));
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
 		albedo *= 1.0 + AGE_NIGHT_LIFT * k * (1.0 - day) * side;
-		albedo *= 1.0 + age_day_lift * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
+		albedo *= 1.0 + age_day_lift * k * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
 		if (age_moss > 0.0 && mark.x > AGE_TILES - 0.5 && mark.x < AGE_CHIMNEY - 1.0) {   // not the timber of the same roof
 			// tiles: single ones slipped, broken or gone, rain in dark lanes down the slope, years of leaf dirt at the foot
 			float across = (mark.x > AGE_TILES + 0.5 ? at.x : at.z) + shift;
@@ -161,7 +163,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		float soot = 0.0;
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			soot = 1.0 - smoothstep(0.2, 2.2, mark.y + 0.9 * (nz_value(vec2(along * 4.0, at.y * 0.8)) - 0.5));
-		} else if (mark.x > 1.0 && mark.x < AGE_PLAIN - 1.0) {
+		} else if (mark.x < AGE_PLAIN - 1.0) {
 			soot = age_opening(mark, along);
 		}
 		albedo = mix(albedo, AGE_SOOT, clamp(soot * age_soot, 0.0, 0.85));

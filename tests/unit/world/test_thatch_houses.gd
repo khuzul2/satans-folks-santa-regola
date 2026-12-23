@@ -68,7 +68,7 @@ func test_each_roof_sits_on_its_walls() -> void:
 		var drooped: float = INF
 		for p: Vector3 in parts[THATCH]:
 			var corner: Vector2 = Vector2(minf(p.x - roof.position.x, roof.end.x - p.x), minf(p.z - roof.position.z, roof.end.z - p.z))
-			if wall_top < 1.5 * STOREY or corner.length() > 1.5:
+			if wall_top < 1.5 * STOREY or corner.length() > 1.1:
 				low = minf(low, p.y)
 			drooped = minf(drooped, p.y)
 		assert_true(low >= wall_top - STOREY + STRAW_CLEAR, "%s: the straw stays clear of heads and of upper windows (%.2f)" % [id, low])
@@ -76,6 +76,27 @@ func test_each_roof_sits_on_its_walls() -> void:
 		for side: float in [walls.position.x - roof.position.x, walls.position.z - roof.position.z,
 				roof.end.x - walls.end.x, roof.end.z - walls.end.z]:
 			assert_true(side > 0.3 and side < 1.1, "%s: the straw reaches %.2f m past the wall" % [id, side])
+
+
+func test_the_drooping_corners_stay_clear_of_upper_panes() -> void:
+	for id: String in ["poi_house_2", "poi_square_row_1", "poi_square_row_3", "poi_square_row_5"]:
+		var scene: Node = (load("res://content_src/buildings/%s.tscn" % id) as PackedScene).instantiate()
+		var straw: PackedVector3Array = _parts(BAKED % id)[THATCH]
+		var panes: int = 0
+		for child: Node in scene.get_children():
+			var pane: MeshInstance3D = child as MeshInstance3D
+			if pane == null or not pane.mesh is QuadMesh or pane.position.y < STOREY:
+				continue
+			panes += 1
+			var half: float = (pane.mesh as QuadMesh).size.x * 0.5
+			var lowest: float = INF
+			for p: Vector3 in straw:
+				var off: Vector3 = p - pane.position
+				if absf(off.dot(pane.basis.x)) < half and off.dot(pane.basis.z) > 0.0:
+					lowest = minf(lowest, p.y)
+			assert_true(lowest > STOREY + STRAW_CLEAR, "%s: no straw hangs in front of the pane at %s (%.2f)" % [id, pane.position, lowest])
+		assert_true(panes > 0, "%s has lit upper windows" % id)
+		scene.free()
 
 
 func test_no_two_thatched_houses_of_one_size_lie_alike() -> void:
@@ -167,6 +188,38 @@ func test_only_the_inn_ages_without_a_mark() -> void:
 		assert_true(checked.has(wanted), "%s ages on the inn" % wanted)
 	for indoors: String in ["mat_inn_planks_aged", "mat_inn_hearth_stone", "mat_inn_iron", "mat_inn_wool", "mat_inn_sack"]:
 		assert_false(FileAccess.get_file_as_string(MATERIALS + indoors + ".tres").contains("age_"), "%s stands indoors and never ages" % indoors)
+
+
+func test_what_a_kit_mesh_brings_along_is_no_mark() -> void:
+	# build_inn.gd appends kit meshes as they are, with a UV2 of their own: it must lie below the threshold, every real mark above.
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
+	var value: RegExMatch = RegEx.create_from_string("const float AGE_MARKED = ([0-9.]+);").search(code)
+	assert_true(value != null, "the shader names its threshold")
+	assert_true(code.contains("mark.x >= AGE_MARKED ||") and code.contains("if (mark.x < AGE_MARKED)"), "and both places use it")
+	if value == null:
+		return
+	var threshold: float = value.get_string(1).to_float()
+	var inn: ArrayMesh = load(INN) as ArrayMesh
+	var highest: float = 0.0
+	for s: int in range(inn.get_surface_count()):
+		var raw: Variant = inn.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV2]
+		if raw is PackedVector2Array:
+			var brought: PackedVector2Array = raw
+			for m: Vector2 in brought:
+				highest = maxf(highest, m.x)
+	assert_true(highest < threshold, "the inn's shell brings UV2 up to %.2f" % highest)
+	var ids: Array[String] = []
+	ids.append_array(THATCHED)
+	ids.append_array(TILED)
+	for id: String in ids:
+		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
+		var least: float = INF
+		for s: int in range(mesh.get_surface_count()):
+			var marks: PackedVector2Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_TEX_UV2]
+			for m: Vector2 in marks:
+				if m.x != 0.0:
+					least = minf(least, m.x)
+		assert_true(least > threshold, "%s: its marks start at %.2f" % [id, least])
 
 
 func test_nothing_carried_past_the_inn_ages() -> void:

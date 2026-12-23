@@ -234,7 +234,7 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         i = int(q)
         z = _wave(wander, a) + fray[i % n] * (1 - q + i) + fray[(i + 1) % n] * (q - i)
         away = math.hypot(ox - abs(x), oy - abs(y))          # metres from the nearest corner of the eave
-        z -= p.get("corner", 0.0) * max(0.0, 1.0 - away / 1.5) ** 1.3
+        z -= p.get("corner", 0.0) * max(0.0, 1.0 - away) ** 1.3
         if x * slump_side > ox - 0.2:
             z -= 0.10 * math.exp(-((y - slump_y) / slump_w) ** 2)
         return z
