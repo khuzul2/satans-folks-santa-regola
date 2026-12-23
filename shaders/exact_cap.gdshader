@@ -9,11 +9,11 @@ render_mode cull_disabled, depth_draw_opaque;
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 
-uniform vec3 muscle_color : source_color = vec3(0.30, 0.020, 0.040);
-uniform vec3 septum_color : source_color = vec3(0.12, 0.006, 0.014);
-uniform vec3 rim_color : source_color = vec3(0.20, 0.09, 0.075);
-uniform vec3 fat_color : source_color = vec3(0.56, 0.45, 0.40);
-uniform vec3 bone_color : source_color = vec3(0.64, 0.58, 0.50);
+uniform vec3 muscle_color : source_color = vec3(0.19, 0.012, 0.030);
+uniform vec3 septum_color : source_color = vec3(0.075, 0.003, 0.010);
+uniform vec3 rim_color : source_color = vec3(0.14, 0.055, 0.050);
+uniform vec3 fat_color : source_color = vec3(0.40, 0.31, 0.28);
+uniform vec3 bone_color : source_color = vec3(0.50, 0.44, 0.38);
 uniform vec3 marrow_color : source_color = vec3(0.17, 0.035, 0.035);
 uniform float trunk_radius_m = 0.095;   // a loop wider than this is a cut through the trunk
 uniform float wet_roughness : hint_range(0.0, 1.0) = 0.42;
@@ -54,73 +54,86 @@ void fragment() {
 	float edge = UV2.x + (nz_value(at * 260.0) - 0.5) * 0.004 + (nz_value(at * 700.0) - 0.5) * 0.0015;
 	float aa = max(length(dFdx(at)), length(dFdy(at))) * 0.75 + 0.00005;
 	float warp = nz_fbm2(at * 55.0) - 0.5;
-	vec2 cl = cells(at * vec2(95.0, 95.0) + warp * 2.0);
+	vec2 cl = cells(at * 170.0 + warp * 3.5);
 	float septa = 1.0 - smoothstep(0.02, 0.22, cl.y - cl.x);
 	float grain = nz_fbm2(at * 320.0 + 3.0);
 	float big = nz_fbm2(at * 28.0 + 9.0);
 
-	// muscle
-	vec3 col = muscle_color * (0.45 + 0.95 * big) * (0.75 + 0.5 * grain);
-	col = mix(col, septum_color, septa * 0.85);
-	float height = (1.0 - cl.x) * 0.0035 + big * 0.005;
+	// muscle: fine bundles inside a few larger compartments, never one even red
+	vec2 comp = cells(at * 42.0 + warp * 2.5 + 11.0);
+	float fascia = (1.0 - smoothstep(0.0, 0.09, comp.y - comp.x)) * smoothstep(0.3, 0.6, grain);
+	vec3 col = muscle_color * (0.2 + 1.35 * big * big + 0.25 * big) * (0.7 + 0.6 * grain);
+	col = mix(col, septum_color, septa * 0.6);
+	col = mix(col, fat_color * 0.45, fascia * 0.45);
+	float height = (1.0 - cl.x) * 0.0013 + big * 0.007 - fascia * 0.001;
 	float rough = wet_roughness + 0.2 * septa;
-	float spec = wet_specular * (0.4 + 0.6 * grain);
-	float pool = smoothstep(0.55, 0.75, nz_fbm2(at * 40.0 + 21.0));
-	col = mix(col, vec3(0.012, 0.0006, 0.0015), pool * 0.8);
-	rough = mix(rough, 0.3, pool);
+	float spec = wet_specular * 0.2 + wet_specular * smoothstep(0.72, 0.9, grain);
+	float bone_mask = 0.0;
 
 	if (radius < trunk_radius_m) {
 		// one bone, a little off centre, about 22% of the loop's radius
 		vec2 bc = at - vec2(0.10, -0.06) * radius;
-		float br = radius * 0.22 * (1.0 + (nz_value(bc * 240.0) - 0.5) * 0.25);
+		float br = radius * 0.22 * (1.0 + (nz_value(bc * 230.0) - 0.5) * 0.55);
 		float d = length(bc);
 		float bone = 1.0 - smoothstep(br - aa, br + aa, d);
-		float shadow = (1.0 - smoothstep(br, br * 1.45, d)) * (1.0 - bone);
-		col *= 1.0 - 0.7 * shadow;
-		float marrow = 1.0 - smoothstep(br * 0.5 - aa, br * 0.62 + aa, d);
-		vec3 bc_col = mix(bone_color * (0.7 + 0.5 * grain), marrow_color * (0.5 + grain), marrow);
-		bc_col = mix(bc_col, muscle_color * 0.9, smoothstep(0.55, 0.8, nz_fbm2(at * 110.0 + 5.0)) * 0.6);
-		col = mix(col, bc_col, bone);
-		height = mix(height, 0.0075 - marrow * 0.003, bone);
-		rough = mix(rough, 0.55, bone);
-		spec = mix(spec, 0.04, bone);
+		float shadow = (1.0 - smoothstep(br, br * 1.6, d)) * (1.0 - bone);
+		col *= 1.0 - 0.75 * shadow;
+		float marrow = 1.0 - smoothstep(br * 0.46 - aa, br * 0.7 + aa, d + (grain - 0.5) * br * 0.6);
+		col = mix(col, mix(bone_color * (0.45 + 0.75 * grain), marrow_color * (0.4 + 1.2 * grain), marrow), bone);
+		height = mix(height, 0.0085 - marrow * 0.004, bone);
+		bone_mask = bone * (1.0 - marrow);
 	} else {
 		// trunk: the cavity, coils in it, the spine at the back (rest space: the figure faces +z) and rib ends under the skin
-		float cav = 1.0 - smoothstep(0.022, 0.036, edge - (big - 0.5) * 0.03 - 0.012);
-		float inner = 1.0 - cav;
-		float coil = cells(at * 34.0 + warp * 3.0).x;
-		vec3 gut = mix(vec3(0.20, 0.035, 0.05), vec3(0.02, 0.001, 0.003), smoothstep(0.25, 0.75, coil)) * (0.55 + 0.8 * grain);
+		float inner = smoothstep(0.022, 0.040, edge + (big - 0.5) * 0.035);
+		vec2 cc = cells(at * 31.0 + warp * 1.6);
+		float dome = 1.0 - smoothstep(0.15, 0.85, cc.x);
+		float crease = 1.0 - smoothstep(0.02, 0.3, cc.y - cc.x);
+		vec3 gut = mix(vec3(0.13, 0.028, 0.038), vec3(0.20, 0.060, 0.065), grain * dome) * (0.35 + 0.65 * dome);
+		gut = mix(gut, vec3(0.012, 0.001, 0.002), crease * 0.85);
+		gut = mix(gut, vec3(0.025, 0.002, 0.004), smoothstep(0.45, 0.7, big));    // blood standing in the cavity
 		col = mix(col, gut, inner);
-		height = mix(height, (1.0 - coil) * 0.012 - 0.012, inner);
-		rough = mix(rough, 0.34, inner);
+		height = mix(height, dome * 0.010 - 0.012 + big * 0.003, inner);
+		rough = mix(rough, 0.36, inner);
+		spec *= 1.0 - 0.5 * inner;
 		vec2 sp = v_rest.xz - vec2(0.0, -0.065);
-		sp.x += v_rest.y * 0.0;
-		float d = length(sp) * (1.0 + (nz_value(at * 200.0) - 0.5) * 0.3);
-		float vert = 1.0 - smoothstep(0.026 - aa, 0.026 + aa, d);
-		float canal = 1.0 - smoothstep(0.007, 0.010, length(sp + vec2(0.0, 0.012)));
-		col *= 1.0 - 0.65 * (1.0 - smoothstep(0.026, 0.042, d)) * (1.0 - vert);
-		col = mix(col, mix(bone_color * (0.6 + 0.55 * grain), marrow_color * 0.5, canal), vert);
+		float d = length(sp * vec2(1.0, 1.15)) * (1.0 + (nz_value(at * 170.0) - 0.5) * 0.55);
+		float vert = 1.0 - smoothstep(0.022 - aa, 0.022 + aa, d);
+		float canal = 1.0 - smoothstep(0.005, 0.009, length(sp + vec2(0.0, 0.011)));
+		col *= 1.0 - 0.7 * (1.0 - smoothstep(0.022, 0.040, d)) * (1.0 - vert);
+		col = mix(col, mix(bone_color * (0.15 + 0.9 * grain * big + 0.3 * grain), marrow_color * 0.4, canal), vert);
 		height = mix(height, 0.009 - canal * 0.006, vert);
-		rough = mix(rough, 0.55, vert);
-		spec = mix(spec, 0.04, max(vert, inner * 0.3));
 		float ang = atan(at.y, at.x);
-		float rib = smoothstep(0.62, 0.8, sin(ang * 13.0 + nz_value(vec2(ang * 3.0, 1.0)) * 2.0))
-				* smoothstep(0.012, 0.015, edge) * (1.0 - smoothstep(0.020, 0.025, edge)) * (1.0 - vert);
-		col = mix(col, bone_color * (0.55 + 0.6 * grain), rib * 0.9);
+		float rn = nz_value(vec2(ang * 4.0, 3.0));
+		float rib = smoothstep(0.55, 0.85, sin(ang * 11.0 + rn * 3.5)) * smoothstep(0.35, 0.55, nz_value(vec2(ang * 7.0, 9.0)))
+				* smoothstep(0.011, 0.014 + rn * 0.002, edge) * (1.0 - smoothstep(0.018, 0.022 + rn * 0.006, edge)) * (1.0 - vert);
+		col = mix(col, bone_color * (0.35 + 0.6 * grain), rib * 0.85);
 		height = mix(height, 0.008, rib);
+		bone_mask = max(vert * (1.0 - canal), rib);
 	}
+	rough = mix(rough, 0.55, bone_mask);
+	spec = mix(spec, 0.02, bone_mask);
 
-	// pale fat, then the rim of skin and soaked cloth
-	float fat_w = 0.0036 + 0.0045 * nz_value(at * 150.0 + 4.0);
-	float fat = (1.0 - smoothstep(0.0035 + fat_w - aa, 0.0035 + fat_w + aa, edge)) * smoothstep(0.18, 0.42, nz_value(at * 90.0 + 31.0) + 0.1);
-	col = mix(col, fat_color * (0.65 + 0.55 * grain), fat);
+	// pale fat under the skin: a thin, broken, stained line
+	float fat_w = 0.0014 + 0.0042 * nz_value(at * 150.0 + 4.0);
+	float fat = (1.0 - smoothstep(0.0034 + fat_w - aa, 0.0034 + fat_w + aa, edge)) * smoothstep(0.25, 0.6, nz_value(at * 90.0 + 31.0));
+	col = mix(col, fat_color * (0.45 + 0.75 * grain), fat);
 	rough = mix(rough, 0.6, fat);
-	spec = mix(spec, 0.04, fat);
+	spec = mix(spec, 0.02, fat);
 	height = mix(height, 0.004 + nz_value(at * 300.0) * 0.002, fat);
-	float rim = 1.0 - smoothstep(0.0036 - aa, 0.0036 + aa, edge);
-	vec3 rim_c = mix(rim_color * (0.35 + 0.9 * grain), septum_color, smoothstep(0.35, 0.7, nz_value(at * 420.0)));
+
+	// blood lying over all of it: smears and clots, so that neither fat nor bone reads clean
+	float smear = smoothstep(0.48, 0.72, nz_fbm2(at * 47.0 + 21.0) + (grain - 0.5) * 0.25);
+	col = mix(col, col * vec3(0.4, 0.06, 0.1) + vec3(0.016, 0.0, 0.001), smear * 0.85);
+	float pool = smoothstep(0.60, 0.74, nz_fbm2(at * 36.0 + 51.0)) * (1.0 - bone_mask);
+	col = mix(col, vec3(0.010, 0.0004, 0.0012), pool * 0.8);
+	rough = mix(rough, 0.32, max(pool, smear * 0.5));
+
+	// the rim of skin and soaked cloth
+	float rim = 1.0 - smoothstep(0.0034 - aa, 0.0034 + aa, edge);
+	vec3 rim_c = mix(rim_color * (0.25 + 1.0 * grain), septum_color, smoothstep(0.35, 0.65, nz_value(at * 420.0)));
 	col = mix(col, rim_c, rim);
-	rough = mix(rough, 0.7, rim);
+	rough = mix(rough, 0.75, rim);
+	spec = mix(spec, 0.02, rim);
 	height = mix(height, 0.005, rim);
 
 	if (reduced_gore) {
@@ -146,6 +159,6 @@ void fragment() {
 }
 
 void light() {
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, wet_specular * 0.6,
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, wet_specular * 0.35,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

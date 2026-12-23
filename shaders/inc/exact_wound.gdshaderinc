@@ -21,9 +21,9 @@ uniform vec4 ew_run[18];    // xyz start of a run, w its length now (m); 0 = non
 uniform bool ew_reduced = false;   // accessibility "reduced gore": a thin dark line, nothing else
 
 uniform vec3 ew_floor_color : source_color = vec3(0.085, 0.001, 0.010);
-uniform vec3 ew_flesh_color : source_color = vec3(0.27, 0.012, 0.035);
-uniform vec3 ew_fat_color : source_color = vec3(0.50, 0.40, 0.39);
-uniform vec3 ew_bone_color : source_color = vec3(0.66, 0.62, 0.55);
+uniform vec3 ew_flesh_color : source_color = vec3(0.21, 0.008, 0.028);
+uniform vec3 ew_fat_color : source_color = vec3(0.42, 0.31, 0.30);
+uniform vec3 ew_bone_color : source_color = vec3(0.46, 0.42, 0.37);
 uniform float ew_run_width_m = 0.0042;
 
 struct EwOut {
@@ -198,7 +198,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		float bone_k = smoothstep(0.72, 0.92, depth);
 		if (bone_k > 0.0) {
 			float off_c = (nz_value(vec2(s * 55.0 + seed, 1.0)) - 0.5) * 0.5;
-			float bw = 0.3 * smoothstep(0.3, 0.75, taper) * smoothstep(0.18, 0.45, nz_value(vec2(s * 80.0 + seed, 8.0)));
+			float bw = 0.24 * smoothstep(0.3, 0.75, taper) * smoothstep(0.35, 0.6, nz_value(vec2(s * 160.0 + seed, 8.0)));
 			float b = (1.0 - smoothstep(bw * 0.6, bw + aa / max(w, 1e-4), abs(across2 / max(w, 1e-5) - off_c))) * step(0.001, bw);
 			col = mix(col, ew_bone_color * (0.55 + 0.5 * clot), b * bone_k * 0.85);
 		}
