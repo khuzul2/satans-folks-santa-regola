@@ -72,6 +72,30 @@ func _near() -> Array:
 	return [nearest, count]
 
 
+## Vertices of the drawn weapon inside the view, by the projection of shaders/inc/viewmodel.gdshaderinc.
+func _weapon_seen() -> int:
+	var feel: CombatFeel = _p.combat.rig.feel
+	var tw: float = tan(deg_to_rad(_p.camera.fov * 0.5))
+	var f: float = maxf(tw / tan(deg_to_rad(feel.vm_fov_deg * 0.5)), 1.0)
+	var seen: int = 0
+	for n: Node in _p.combat.rig.anchor.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null or mi.skin != null:
+			continue
+		var cam: Transform3D = _p.camera.global_transform.affine_inverse() * mi.global_transform
+		for si: int in range(mi.mesh.get_surface_count()):
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var at: Vector3 = cam * v
+				var depth: float = feel.vm_ref_depth_m * (f - 1.0) - at.z
+				if depth <= 0.0:
+					continue
+				var k: float = f * feel.vm_scale / (depth * tw)
+				if absf(at.x * k / FpSeen.ASPECT) <= 1.0 and absf(at.y * k) <= 1.0:
+					seen += 1
+	return seen
+
+
 func test_nothing_of_the_arms_comes_up_to_the_eye_when_shooting_nose_to_a_wall() -> void:
 	for wall_at: float in [0.36, 0.45, 0.6]:
 		await _setup(wall_at)
@@ -84,5 +108,9 @@ func test_nothing_of_the_arms_comes_up_to_the_eye_when_shooting_nose_to_a_wall()
 				var nearest: float = near[0]
 				if nearest < NEAR_M and bad.size() < 6:
 					bad.append("tick %d: %.3f m" % [i, nearest])
+				var skin: int = FpSeen.count(_p, &"l") + FpSeen.count(_p, &"r")
+				var steel: int = _weapon_seen()
+				if i >= 10 and i <= 150 and skin + steel > 0 and bad.size() < 6:          # the pull is at its end
+					bad.append("tick %d: %d skin and %d weapon vertices in the picture" % [i, skin, steel])
 		assert_eq(_p.ranged.shots_fired, 1, "%.2f: shot" % wall_at)
 		assert_true(bad.is_empty(), "wall at %.2f m: %s" % [wall_at, str(bad)])
