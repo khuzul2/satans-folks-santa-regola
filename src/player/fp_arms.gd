@@ -412,6 +412,30 @@ func _blend_pose(a: ArmSide) -> void:
 	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
 
 
+## P3-Z: hand `s` posed by an authored track this tick: fingers a share `w` of the way from pose `from` to pose `to`, and the socket given (a handle frame in
+## the hand bone's rest space, as in the pose table) or, with `socket` null, the one of `from`. Returns the pose name to aim with.
+func pose_tracked(s: StringName, from: StringName, to: StringName, w: float, socket: Variant = null) -> StringName:
+	var a: ArmSide = sides[s]
+	var first: FpPoseTable.PoseData = FpPoseTable.get_pose(from, s)
+	var last: FpPoseTable.PoseData = FpPoseTable.get_pose(to, s)
+	if first == null or last == null:
+		push_error("FpArms: no pose %s or %s for hand %s" % [from, to, s])
+		return a.pose
+	a.pose = from if w < 0.5 else to
+	a.target = first if w < 0.5 else last
+	a.blend = 1.0
+	a.deltas.resize(FpPoseTable.JOINTS)
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], w)
+	if socket != null:
+		var frame: Transform3D = socket
+		a.socket = a.rest_hand.affine_inverse() * frame
+		a.socket.basis = a.socket.basis.orthonormalized()
+	else:
+		a.socket = _socket_of(a, from, first)
+	return a.pose
+
+
 ## The socket hand `s` will have once it is in `pose` (skeleton space).
 func socket_for(s: StringName, pose: StringName) -> Transform3D:
 	var a: ArmSide = sides[s]

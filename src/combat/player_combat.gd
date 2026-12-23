@@ -92,6 +92,7 @@ func _init(owner_player: Player) -> void:
 	kick = CameraKick.new(feel.kick_stiffness, feel.kick_damping, feel.kick_max_deg)
 	_ambush = AmbushTuning.load_default()
 	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
+	RangedArms.preload_data()                         # P3-Z: and the ranged arms
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -510,6 +511,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	var own_hit: bool = false
 	if ranged != null and ranged.drives_pose():
 		target = ranged.pose(delta)
+		hit = ranged.hit_pose             # P3-Z: shots leave from the written frame, whatever is drawn
+		own_hit = true
 	elif phase == Phase.NONE or pose == null:
 		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
 		hit = target if _weapon_guards() else hit_idle_pose(weapon)
