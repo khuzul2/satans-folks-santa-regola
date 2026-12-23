@@ -145,7 +145,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
 		albedo *= 1.0 + AGE_NIGHT_LIFT * k * (1.0 - day) * side;
 		albedo *= 1.0 + age_day_lift * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
-		if (mark.x > AGE_TILES - 0.5 && mark.x < AGE_CHIMNEY - 1.0) {
+		if (age_moss > 0.0 && mark.x > AGE_TILES - 0.5 && mark.x < AGE_CHIMNEY - 1.0) {   // not the timber of the same roof
 			// tiles: single ones slipped, broken or gone, rain in dark lanes down the slope, years of leaf dirt at the foot
 			float across = (mark.x > AGE_TILES + 0.5 ? at.x : at.z) + shift;
 			vec2 tile = floor(vec2(across / 0.53, mark.y / 0.34 + 0.35 * nz_hash21(vec2(floor(across / 0.53), 3.0))));
