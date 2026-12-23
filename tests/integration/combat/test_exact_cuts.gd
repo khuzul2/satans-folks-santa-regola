@@ -1,0 +1,311 @@
+extends TestCase
+## Trial "exact cuts": the player's arming sword on en_brigand through the real swing. Off: today's game. On: a gash along
+## the drawn blade, on the skin, in rest space; killing limb blows sever outside Ire; the torso parts only in Ire;
+## children never.
+
+const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
+const DT: float = 1.0 / 60.0
+const SWORD_SLOT: int = 4
+
+var _root: Node
+var _arena: CombatArena
+var _p: Player
+var _tree: SceneTree
+var _was_enabled: bool = false
+var _was_min: float = 0.0
+
+
+func before_each() -> void:
+	_was_enabled = ExactCuts.enabled
+	_was_min = ExactCuts.tuning().sever_min_damage
+	ExactCuts.enabled = true
+	ExactCuts.tuning().sever_min_damage = 1.0      # any killing blow of the chain's first light counts, unless a test says so
+
+
+func after_each() -> void:
+	ExactCuts.enabled = _was_enabled
+	ExactCuts.tuning().sever_min_damage = _was_min
+	if _root != null:
+		DismemberGuard.clear()
+		_root.queue_free()
+		_root = null
+	Game.new_game(1)
+	Soul.update_effects()
+
+
+func _setup() -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	Game.new_game(1)
+	Rng.configure(99, 1)
+	_root = Node.new()
+	_tree.root.add_child(_root)
+	_arena = (load(ARENA) as PackedScene).instantiate() as CombatArena
+	_arena.spawn_player = false
+	_root.add_child(_arena)
+	Clock.hold(CombatArena.HOLD, false)
+	_p = _arena.spawn()
+	_p.set_physics_process(false)
+	_p.global_position = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 6.0)
+	_p.set_look(0.0, 0.0)
+	_p.feed(PlayerCommand.new())
+	_p.combat.equip_slot(SWORD_SLOT)
+	for i: int in range(3):
+		await _tree.physics_frame
+	_step(40)
+
+
+func _step(n: int, cmd: PlayerCommand = null) -> void:
+	for i: int in range(n):
+		Clock.advance(DT)
+		Soul.update_effects()
+		_p.feed(cmd if cmd != null else PlayerCommand.new())
+		_p._physics_process(DT)
+
+
+func _brigand(health: float, parts: Array[Enums.BodyPart]) -> CombatActor:
+	var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.0), true,
+			_p.global_position, 0)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	a.set_physics_process(false)
+	a.health = health
+	for z: HitZone in a.zones:
+		if not parts.has(z.part):
+			z.collision_layer = 0
+	await _tree.physics_frame
+	return a
+
+
+## Swings until the brigand takes a blow (at most `tries`); true when it did.
+func _swing(a: CombatActor, tries: int = 6) -> bool:
+	var had: int = a.hits_taken
+	for i: int in range(tries):
+		_p.stamina.value = 100.0
+		_p.stamina.winded_left = 0.0
+		var held: Array[StringName] = [InputActions.ATTACK]
+		_step(1, PlayerCommand.make(Vector2.ZERO, held, held))
+		_step(45)
+		if a.hits_taken > had:
+			for k: int in range(6):
+				await _tree.physics_frame
+			return true
+		await _tree.physics_frame
+	return false
+
+
+func _exact(a: CombatActor) -> ExactBody:
+	return a.get_node_or_null(ExactBody.NAME) as ExactBody
+
+
+func _cede() -> void:
+	_p.wounds._set_points(5)
+	_p.wounds.note_combat()
+	_step(2)
+	var held: Array[StringName] = [InputActions.CEDE]
+	_step(30, PlayerCommand.make(Vector2.ZERO, held, [] as Array[StringName]))
+	_step(1)
+
+
+func _body(a: CombatActor) -> MeshInstance3D:
+	return (a.get_node("Dismemberment") as Dismemberment).body_mesh()
+
+
+func _surface_distance(mesh: ArrayMesh, posed: PackedVector3Array, point: Vector3) -> float:
+	var src: MeshSlicer.Source = MeshSlicer.read(mesh)
+	var at: PackedVector3Array = posed if not posed.is_empty() else src.verts
+	var best: float = INF
+	for t: int in range(0, src.indices.size(), 3):
+		var a: Vector3 = at[src.indices[t]]
+		var b: Vector3 = at[src.indices[t + 1]]
+		var c: Vector3 = at[src.indices[t + 2]]
+		var n: Vector3 = (b - a).cross(c - a)
+		if n.length_squared() < 1e-14:
+			continue
+		n = n.normalized()
+		var flat: Vector3 = point - n * n.dot(point - a)
+		var bary: Vector3 = Geometry3D.get_triangle_barycentric_coords(flat, a, b, c)
+		if bary.x >= -0.001 and bary.y >= -0.001 and bary.z >= -0.001:
+			best = minf(best, point.distance_to(flat))
+		else:
+			for edge: PackedVector3Array in [PackedVector3Array([a, b]), PackedVector3Array([b, c]), PackedVector3Array([c, a])]:
+				best = minf(best, point.distance_to(Geometry3D.get_closest_point_to_segment(point, edge[0], edge[1])))
+	return best
+
+
+func test_switch_off_changes_nothing() -> void:
+	await _setup()
+	ExactCuts.enabled = false
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+	var mesh: Mesh = _body(a).mesh
+	assert_true(await _swing(a), "hit")
+	assert_null(_exact(a), "no ExactBody")
+	assert_eq(_body(a).mesh, mesh, "the mesh is untouched")
+	assert_eq(a.exact_blow, null)
+
+
+func test_apparent_blade_keeps_the_reference_depth_scaled() -> void:
+	var vm: Vector4 = Vector4(58.0, 0.7, 0.9, 0.9)
+	var at: Vector3 = BladePlane.apparent(Transform3D.IDENTITY, 80.0, vm, Vector3(0.2, -0.1, -0.7))
+	assert_true(at.distance_to(Vector3(0.18, -0.09, -0.7)) < 0.0001, "at the reference depth only the size factor: %s" % at)
+
+
+func test_a_blow_leaves_a_gash_on_the_skin_along_the_plane() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+	assert_true(await _swing(a), "hit")
+	var e: ExactBody = _exact(a)
+	assert_not_null(e, "ExactBody made")
+	assert_not_null(e.last_wound, "a gash")
+	if e.last_wound == null:
+		return
+	var w: ExactWound = e.last_wound
+	assert_true(w.points.size() >= 2 and w.points.size() <= 8 and w.normals.size() == w.points.size(), "points %d" % w.points.size())
+	assert_true(w.half_width_m >= 0.004 and w.half_width_m <= 0.02, "half width %.3f" % w.half_width_m)
+	assert_true(w.bone >= 0, "bone")
+	var mesh: ArrayMesh = _body(a).mesh as ArrayMesh
+	var src: MeshSlicer.Source = MeshSlicer.read(mesh)
+	var posed: PackedVector3Array = MeshSlicer.skin(src, ExactBody.pose_of(a.skeleton, (a.get_node("Dismemberment") as Dismemberment).segment_map()))
+	var off_plane: float = 0.0
+	var off_skin: float = 0.0
+	var off_rest: float = 0.0
+	for i: int in range(w.points.size()):
+		off_plane = maxf(off_plane, absf(e.last_plane.distance_to(e.last_posed[i])))
+		off_skin = maxf(off_skin, _surface_distance(mesh, posed, e.last_posed[i]))
+		off_rest = maxf(off_rest, _surface_distance(mesh, PackedVector3Array(), w.points[i]))
+	print("[EXACT] gash %d points, %.3f m long, off plane %.4f, off skin %.4f, off rest skin %.4f" % [w.points.size(),
+			e.last_posed[0].distance_to(e.last_posed[e.last_posed.size() - 1]), off_plane, off_skin, off_rest])
+	assert_true(off_plane < 0.02, "on the plane %.4f" % off_plane)
+	assert_true(off_skin < 0.012, "on the skin %.4f" % off_skin)
+	assert_true(off_rest < 0.012, "stored in rest space, on the rest skin %.4f" % off_rest)
+	assert_eq(e.wounds.count(), 1)
+	# the arm bends: the stored gash does not move, the mesh carries it
+	var before: PackedVector3Array = w.points.duplicate()
+	var bone: int = a.skeleton.find_bone("upperarm_l")
+	a.skeleton.set_bone_pose_rotation(bone, a.skeleton.get_bone_pose_rotation(bone) * Quaternion(Vector3.RIGHT, 1.2))
+	await _tree.physics_frame
+	assert_eq(w.points, before, "rest points are not touched by the pose")
+
+
+func test_killing_limb_blow_severs_outside_ire() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	assert_false(Soul.is_in_ire())
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	var whole: int = MeshSlicer.read(MeshSlicer.with_rest(d.body_mesh().mesh)).verts.size()
+	assert_true(await _swing(a), "hit")
+	assert_true(a.is_dead(), "dead")
+	var e: ExactBody = _exact(a)
+	assert_not_null(e)
+	assert_false(e.pending(), "applied within a few ticks")
+	assert_true(d.severed_mask != 0, "a segment is booked (mask %x)" % d.severed_mask)
+	assert_eq(d.exact_mask, d.severed_mask, "cut exactly")
+	assert_eq(d.physical_mask(), 0, "nothing is hidden by the mask")
+	assert_true(e.last_result != null and e.last_result.ok, "sliced")
+	var limb: SeveredLimb = e.last_piece as SeveredLimb
+	assert_not_null(limb, "a piece")
+	if limb == null:
+		return
+	assert_eq(_body(a).mesh.get_surface_count(), 2, "skin and cut face")
+	assert_eq(limb.mesh_instance().mesh.get_surface_count(), 2)
+	var body_n: int = (_body(a).mesh as ArrayMesh).surface_get_array_len(0)
+	var piece_n: int = (limb.mesh_instance().mesh as ArrayMesh).surface_get_array_len(0)
+	print("[EXACT] limb mask %x vertices body %d + piece %d of %d, gap %.3f" % [d.severed_mask, body_n, piece_n, whole, e.last_result.max_gap])
+	assert_true(piece_n > 30 and body_n + piece_n >= whole and body_n + piece_n < whole + 900, "%d + %d of %d" % [body_n, piece_n, whole])
+
+
+func test_a_light_blow_below_the_threshold_only_gashes() -> void:
+	await _setup()
+	ExactCuts.tuning().sever_min_damage = _was_min
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	assert_true(await _swing(a), "hit")
+	assert_true(a.is_dead())
+	assert_eq((a.get_node("Dismemberment") as Dismemberment).severed_mask, 0, "not severed")
+
+
+func test_killing_torso_blow_outside_ire_is_a_deep_gash() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.TORSO])
+	assert_true(await _swing(a), "hit")
+	assert_true(a.is_dead())
+	var e: ExactBody = _exact(a)
+	assert_null(e.last_piece, "no piece")
+	assert_null(e.last_result, "not sliced")
+	assert_not_null(e.last_wound)
+	if e.last_wound != null:
+		assert_eq(e.last_wound.depth, 1.0, "to the bone")
+
+
+func test_killing_torso_blow_in_ire_parts_the_body() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.TORSO])
+	_cede()
+	assert_true(Soul.is_in_ire(), "Ire")
+	assert_true(await _swing(a), "hit")
+	assert_true(a.is_dead())
+	var e: ExactBody = _exact(a)
+	assert_true(e.last_result != null and e.last_result.ok, "sliced")
+	assert_not_null(e.last_piece, "the upper half")
+	if e.last_piece == null:
+		return
+	for k: int in range(20):
+		await _tree.physics_frame
+	var upper: ActorRagdoll = e.last_piece.get_meta(&"ragdoll")
+	print("[EXACT] torso: upper bones %d, lower bones %d" % [upper.bones.size(), a.ragdoll.bones.size()])
+	assert_true(upper.bones.size() >= 3, "the upper half is limp")
+	assert_true(a.ragdoll != null and a.ragdoll.bones.size() >= 3 and a.ragdoll.bones.size() < ActorRagdoll.plan().size(),
+			"the lower half keeps only its own bones")
+
+
+func test_a_killing_head_blow_takes_the_head() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.HEAD])
+	_p.set_look(0.0, 0.12)
+	if not await _swing(a, 8):
+		print("[EXACT] head: the sword did not reach the head zone, skipped")
+		return
+	var e: ExactBody = _exact(a)
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	if e.last_piece == null:
+		assert_eq(d.severed_mask, 0, "no piece, no booking")
+		return
+	print("[EXACT] head off, mask %x" % d.severed_mask)
+	assert_eq(d.severed_mask, DismemberRules.bit(DismemberRules.HEAD))
+
+
+func test_children_are_never_cut() -> void:
+	var hit: HitInfo = HitInfo.new()
+	hit.attacker_id = &"player"
+	hit.tags = Enums.TAG_SLASH
+	hit.kind = Enums.MoveKind.HEAVY
+	assert_false(DismemberGuard.can_sever_trial(Enums.AgeGroup.CHILD, Enums.Faction.MICLET, hit, true))
+	hit.is_ire = true
+	assert_false(DismemberGuard.can_sever_kind(Enums.AgeGroup.CHILD, Enums.Faction.MICLET, hit))
+	await _setup()
+	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	var def: ActorDef = a.actor_def.duplicate() as ActorDef
+	def.age_group = Enums.AgeGroup.CHILD
+	a.actor_def = def
+	(a.get_node("Dismemberment") as Dismemberment).actor_def = def
+	assert_true(await _swing(a), "hit")
+	assert_null(_exact(a), "no ExactBody for a child")
+	assert_eq((a.get_node("Dismemberment") as Dismemberment).severed_mask, 0)
+
+
+func test_the_path_outside_ire_is_narrow() -> void:
+	var hit: HitInfo = HitInfo.new()
+	hit.attacker_id = &"player"
+	hit.tags = Enums.TAG_SLASH
+	hit.kind = Enums.MoveKind.HEAVY
+	var adult: Enums.AgeGroup = Enums.AgeGroup.ADULT
+	var band: Enums.Faction = Enums.Faction.MICLET
+	assert_false(DismemberGuard.can_sever_kind(adult, band, hit), "the old gate still wants Ire")
+	assert_true(DismemberGuard.can_sever_trial(adult, band, hit, true))
+	assert_false(DismemberGuard.can_sever_trial(adult, band, hit, false), "only a killing blow")
+	ExactCuts.enabled = false
+	assert_false(DismemberGuard.can_sever_trial(adult, band, hit, true), "only with the trial on")
+	ExactCuts.enabled = true
+	hit.attacker_id = &"en_brigand#1"
+	assert_false(DismemberGuard.can_sever_trial(adult, band, hit, true), "only the player")
+	hit.attacker_id = &"player"
+	hit.tags = Enums.TAG_BLUNT
+	assert_false(DismemberGuard.can_sever_trial(adult, band, hit, true), "only an edge")

@@ -80,6 +80,9 @@ static func make_torso(cutter: Dismemberment, result: MeshSlicer.Result, skin_ma
 			var bone_name: String = bone.get(&"bone_name")
 			if not lower.has(bone_name):
 				ragdoll.bones.remove_at(i)
+				for child: Node in ragdoll.simulator.get_children():
+					if child is ActorRagdoll.Handover:            # still handing over: it must forget the bone
+						(child as ActorRagdoll.Handover).pushes.erase(bone)
 				bone.collision_layer = 0
 				bone.collision_mask = 0
 				bone.queue_free()
