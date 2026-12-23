@@ -190,7 +190,7 @@ SLAMS = ("sword_heavy", "club_light_3", "club_heavy", "handaxe_light_3", "handax
 # degrees the cut is turned off the hit path's line.
 SIDE = {("sword_light_1", "right"): (True, None, 0), ("sword_light_1", "left"): (False, None, 0), ("sword_heavy", "left"): (False, None, 0), ("handaxe_light_1", "right"): (True, None, 0), ("handaxe_light_2", "back"): (True, None, 0),
         ("knife_light_3", "left"): (True, None, 0), ("knife_light_3", "back"): (True, None, 0), ("club_light_1", "right"): (False, None, 0),
-        ("club_light_1", "left"): (False, None, 0), ("club_light_2", "right"): (False, None, 0), ("club_light_3", "back"): (False, None, 0), ("club_heavy", "back"): (True, None, 0),
+        ("club_light_1", "left"): (False, None, 0), ("club_light_2", "right"): (True, 1, 0), ("club_light_3", "back"): (False, None, 0), ("club_heavy", "back"): (True, None, 0),
         # turned to the right the hit path of a slam rises: the drawn one comes down all the same
         ("sword_heavy", "right"): (True, None, 0), ("club_light_3", "right"): (True, None, 0), ("club_heavy", "right"): (True, None, 0), ("handaxe_light_3", "right"): (True, None, 0)}
 
@@ -330,6 +330,7 @@ class Rig:
         roll = np.degrees(2 * np.arctan2(dot(anti, F), 1 + np.trace(M, axis1=-2, axis2=-1)))
         res["roll"] = (roll + 180.0) % 360.0 - 180.0
         Fu = np.stack([U, np.cross(hinge, U), hinge], -1)
+        res["upper"] = Fu
         res["ring"] = S[..., None, :] + np.einsum("...ij,nj->...ni", Fu, self.ring)
         res["tip"] = o + B[..., 1] * self.tip
         return res
@@ -384,6 +385,7 @@ class Move:
     def __init__(self, name: str, direction: str, spec: dict, carried: dict, rig: Rig, flat: np.ndarray, against: bool = False, stored: dict | None = None, at: tuple | None = None):
         self.name, self.direction, self.spec, self.rig, self.flat, self.against = name, direction, spec, rig, flat, against
         self.weapon, self.strict = name.split("_")[0], False
+        self.firm = 0.3                                                                   # weight of the wrist limits
         w, a, r = HIT[name]["time"]
         self.total = w + a + r
         self.window = (w, w + a)
@@ -603,7 +605,7 @@ class Move:
             for k, lim, wt in (("W", 3.4, 0.9), ("E", 3.6, 0.7)):
                 a = np.diff(self.other(X, self.M60)[k], 2, axis=-2) * 60.0
                 two += [flat(np.maximum(nrm(a) - lim, 0)) * wt, flat(a) * wt * 0.05]
-        res = two + [flat(self.wrist_over(r, 5.0)) * 0.3, flat(self.view_over(r)) * 14.0, flat(self.elbow_over(r)) * 9.0]
+        res = two + [flat(self.wrist_over(r, 5.0)) * self.firm, flat(self.view_over(r)) * 14.0, flat(self.elbow_over(r)) * 9.0]
         L = rig.lu + rig.ll
         res += [flat(np.maximum(r["dist"] - 0.965 * L, 0)) * 120.0, flat(np.maximum(0.20 - r["dist"], 0)) * 20.0, flat(np.maximum(nrm(sh) - SHOULDER_MAX + 0.004, 0)) * 150.0]
         for f in (0.15, 0.4, 0.7, 1.0):                                                   # the weapon keeps clear of the eyes
@@ -679,10 +681,11 @@ class Move:
         for M in self.Mj:
             oj, Bj, pj, sj = self.unpack(X, M)
             rj = rig.solve(oj, Bj, pj, sj)
-            for k, lim, wt in (("tip", 9.5, 0.4), ("W", 4.0, 1.6)):
+            for k, lim, wt in (("tip", 9.5, 0.4), ("W", 4.0, 1.6), ("E", 4.0, 1.6)):
                 res.append(flat(np.maximum(nrm(np.diff(rj[k], 2, axis=-2)) * 60.0 - lim, 0)) * wt)
-            turn = np.sqrt((np.diff(Bj, 2, axis=-3) ** 2).sum((-1, -2)) / 2.0 + 1e-12) * 60.0
-            res.append(flat(np.maximum(turn - 0.8 * math.radians(JUMP_TURN_DPS), 0)) * 0.2)
+            for D in (Bj, rj["upper"]):
+                turn = np.sqrt((np.diff(D, 2, axis=-3) ** 2).sum((-1, -2)) / 2.0 + 1e-12) * 60.0
+                res.append(flat(np.maximum(turn - 0.8 * math.radians(JUMP_TURN_DPS), 0)) * 0.2)
         if (self.name, self.direction) in ELBOW_DOWN:
             res.append(flat(np.maximum(r["E"][..., 1] - r["W"][..., 1] + 0.06, 0)) * 20.0)
             res.append(flat(np.maximum(screen(rig.fist_of(o, B))[..., self.win_s, 1] - 0.90, 0)) * 25.0)
@@ -873,6 +876,11 @@ def revise(name: str, direction: str, e: dict, carried: dict, rig: Rig, flat: np
             mv.settle(more=True)
         m = mv.measure()
         m |= replay(name, direction, to_json(mv, m), rig)
+        if any(p.startswith("wrist") for p in problems(m)):                               # the wrist comes before everything else
+            mv.firm = 1.5
+            mv.settle(60, more=True)
+            m = mv.measure()
+            m |= replay(name, direction, to_json(mv, m), rig)
         done.append((mv.cost + 40.0 * len(problems(m)), len(done), at, mv, m))
         print("   try", name, direction, at, "cost", round(mv.cost, 1), problems(m), flush=True)
     done.sort(key=lambda c: c[:2])
@@ -947,25 +955,28 @@ class Stored:
         return out
 
 
+def spin(B: np.ndarray) -> np.ndarray:
+    """The turning of a frame between its rows, degrees a second at 60 a second (axis times rate)."""
+    D = B[1:] @ np.swapaxes(B[:-1], -1, -2)
+    v = np.stack([D[:, 2, 1] - D[:, 1, 2], D[:, 0, 2] - D[:, 2, 0], D[:, 1, 0] - D[:, 0, 1]], 1)
+    s = np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
+    return v / s * np.degrees(np.arctan2(s, np.trace(D, axis1=1, axis2=2)[:, None] - 1.0)) * 60.0
+
+
 def jumps(mv: Stored, e: dict) -> dict:
-    """The largest change of speed of hand and tip, and of the hand's turning, between two 60 Hz frames wherever the frames fall; and the hand's on the game's own clock."""
-    out = {"hand_mps": 0.0, "tip_mps": 0.0, "turn_dps": 0.0, "hand_clock_mps": 0.0}
+    """The largest change of speed of hand, tip and elbow, and of the turning of hand and upper arm, between two 60 Hz frames wherever the frames fall (`_mps`, `_dps`); and the same on
+    the game's own clock (`_clock_`)."""
+    out: dict = {}
     even = [np.clip(np.arange(-3, int(mv.total * 60) + 4) / 60.0 + ph, 0.0, mv.total) for ph in np.arange(8) / 480.0]
     for n, ts in enumerate([*even, game_clock(e["windup_s"], e["active_s"], mv.total)]):
         rows = [mv.at(float(x)) for x in ts]
         o, q, pole, sh = (np.array([x[k] for x in rows]) for k in ("origin", "rotation", "pole_camera", "shoulder_offset"))
         B = quat_mat(q)
-        r = mv.rig.solve(o, B, uv(pole), sh)
-        hand = float((nrm(np.diff(r["W"], 2, axis=0)) * 60.0).max())
-        if n == len(even):
-            out["hand_clock_mps"] = round(hand, 2)
-            break
-        D = B[1:] @ np.swapaxes(B[:-1], -1, -2)
-        v = np.stack([D[:, 2, 1] - D[:, 1, 2], D[:, 0, 2] - D[:, 2, 0], D[:, 1, 0] - D[:, 0, 1]], 1)
-        s = np.maximum(np.linalg.norm(v, axis=1), 1e-9)[:, None]
-        turn = v / s * np.degrees(np.arctan2(s, np.trace(D, axis1=1, axis2=2)[:, None] - 1.0)) * 60.0
-        for k, x in (("hand_mps", hand), ("tip_mps", (nrm(np.diff(r["tip"], 2, axis=0)) * 60.0).max()), ("turn_dps", np.linalg.norm(np.diff(turn, axis=0), axis=1).max())):
-            out[k] = max(out[k], round(float(x), 1))
+        r, c = mv.rig.solve(o, B, uv(pole), sh), "_clock" if n == len(even) else ""
+        for k, x in (("hand", r["W"]), ("tip", r["tip"]), ("elbow", r["E"])):
+            out[k + c + "_mps"] = max(out.get(k + c + "_mps", 0.0), round(float(np.linalg.norm(np.diff(x, 2, axis=0), axis=1).max() * 60.0), 2))
+        for k, x in (("turn", B), ("upper", r["upper"])):
+            out[k + c + "_dps"] = max(out.get(k + c + "_dps", 0.0), round(float(np.linalg.norm(np.diff(spin(x), axis=0), axis=1).max()), 0))
     return out
 
 
@@ -1040,8 +1051,7 @@ def problems(m: dict) -> list[str]:
     if m.get("tip_fastest_late_s", 0.0) > 0.0:
         out.append("tip fastest outside the window")
     j = m.get("jump_any_phase", {})
-    out += [n for n, k, lim in (("hand jump at some phase", "hand_mps", JUMP_HAND_MPS), ("tip jump at some phase", "tip_mps", JUMP_TIP_MPS), ("hand whirls", "turn_dps", JUMP_TURN_DPS),
-                                ("hand jump on the game's clock", "hand_clock_mps", JUMP_HAND_MPS)) if j.get(k, 0.0) > lim]
+    out += [f"{k} {v}" for k, v in j.items() if v > (JUMP_TURN_DPS if k.endswith("dps") else JUMP_TIP_MPS if k.startswith("tip") else JUMP_HAND_MPS)]
     if m.get("off_body_when_struck", [0.0])[0] > 0.004:
         out.append("not over the body when it strikes")
     if m.get("free_arm_gap_mm", 1.0) <= 0.0:
