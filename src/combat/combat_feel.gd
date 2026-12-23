@@ -67,6 +67,7 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var wall_pull_margin_m: float = 0.04
 @export var wall_pull_drawn_margin_m: float = 0.05   # P3-V: the clearance the DRAWN carried weapon keeps (the hit path keeps wall_pull_margin_m)
 @export var wall_pull_near_margin_m: float = 0.03  # P3-V: a drawn carried weapon is never brought nearer the eye than its pose has it, less this
+@export var wall_pull_blow_margin_m: float = 0.02  # P3-V: the same margin while a blow runs: its recoil off the wall has already brought the pose nearer
 @export var wall_turn_dir: Vector3 = Vector3(-0.12, 1.0, 0.02)   # P3-V: a melee weapon before a wall turns its axis toward this (camera space: up, a little across) ...
 @export var wall_turn_long_dir: Vector3 = Vector3(0.3, 1.0, -0.1)     # ... a long shaft leans outward, so that it passes beside the eye ...
 @export var wall_turn_shift: Vector3 = Vector3.ZERO   # ... and the fist moves by this much at the full turn
