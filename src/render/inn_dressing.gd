@@ -14,7 +14,6 @@ const CARD_COUNT: int = 9
 ## The fireplace (firebox, logs, surround, mantel, chimney breast) and the ceiling over the room get a mesh and a render
 ## layer of their own, each with a shadowless fill lamp that has the hearth lamp's authored values. At night RoomFlames
 ## takes the room's strong lamp off both: the fireplace keeps its day look, the ceiling goes black (MOOD-3).
-const SHELL_NAME: String = "Shell"
 const FIREPLACE_NAME: StringName = &"Fireplace"
 const CEILING_NAME: StringName = &"Ceiling"
 const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
@@ -118,9 +117,7 @@ func _build_fire(src: MeshInstance3D) -> void:
 		fire.written = lamp.light_energy
 		fire.phase = phase_seed * TAU
 		_fires.append(fire)
-		var shell: MeshInstance3D = parent.get_node_or_null(SHELL_NAME) as MeshInstance3D
-		if shell != null:
-			_split_shell(shell, src.transform * box)
+		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
 			_add_fill(lamp as OmniLight3D, RoomFlames.CEILING_FILL, RoomFlames.CEILING_LAYER)
 
@@ -152,17 +149,15 @@ static func fireplace_of(fire: AABB) -> AABB:
 	return AABB(Vector3(c.x - 0.46, fire.position.y - 0.34, c.z - 1.5), Vector3(0.91, 2.95, 3.0))
 
 
-## Moves the shell's fireplace and ceiling triangles to meshes of their own. `fire` is the fire's box in the shell's frame.
-func _split_shell(shell: MeshInstance3D, fire: AABB) -> void:
-	if shell.mesh == null or shell.has_meta(&"inn_dressed"):
-		return
-	shell.set_meta(&"inn_dressed", true)
+## The shell's triangles in three meshes: the rest, the fireplace, the ceiling over the room with the fire. Each part
+## holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
+static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
-	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]     # rest, fireplace, ceiling
-	for surface: int in range(shell.mesh.get_surface_count()):
-		var material: Material = shell.mesh.surface_get_material(surface)
-		var arrays: Array = shell.mesh.surface_get_arrays(surface)
+	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
+	for surface: int in range(mesh.get_surface_count()):
+		var material: Material = mesh.surface_get_material(surface)
+		var arrays: Array = mesh.surface_get_arrays(surface)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = PackedInt32Array()
@@ -185,29 +180,48 @@ func _split_shell(shell: MeshInstance3D, fire: AABB) -> void:
 				parts[part].append(indices[i + k])
 		for part: int in range(3):
 			_add_part(meshes[part], arrays, parts[part], material)
-	shell.mesh = meshes[0]
-	_add_mesh(shell, FIREPLACE_NAME, meshes[1], RoomFlames.FIREPLACE_LAYER)
-	_add_mesh(shell, CEILING_NAME, meshes[2], RoomFlames.CEILING_LAYER)
-
-
-static func _add_mesh(shell: MeshInstance3D, mesh_name: StringName, mesh: ArrayMesh, layer: int) -> void:
-	if mesh.get_surface_count() == 0:
-		return
-	var part: MeshInstance3D = MeshInstance3D.new()
-	part.name = mesh_name
-	part.set_meta(&"inn_dressed", true)
-	part.mesh = mesh
-	part.transform = shell.transform
-	part.layers = layer
-	part.cast_shadow = shell.cast_shadow
-	shell.get_parent().add_child(part)
+	return meshes
 
 
 static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:
 	if indices.is_empty():
 		return
-	var part: Array = arrays.duplicate()
-	part[Mesh.ARRAY_INDEX] = indices
+	var used: PackedInt32Array = PackedInt32Array()      # old vertex numbers, in the order first met
+	var renumber: Dictionary[int, int] = {}
+	var packed: PackedInt32Array = PackedInt32Array()
+	for i: int in indices:
+		if not renumber.has(i):
+			renumber[i] = used.size()
+			used.append(i)
+		packed.append(renumber[i])
+	var part: Array = []
+	part.resize(Mesh.ARRAY_MAX)
+	for slot: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]:
+		var from3: PackedVector3Array = arrays[slot]
+		var to3: PackedVector3Array = PackedVector3Array()
+		for i: int in used:
+			to3.append(from3[i])
+		part[slot] = to3
+	for slot: int in [Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+		if arrays[slot] != null:
+			var from2: PackedVector2Array = arrays[slot]
+			var to2: PackedVector2Array = PackedVector2Array()
+			for i: int in used:
+				to2.append(from2[i])
+			part[slot] = to2
+	if arrays[Mesh.ARRAY_TANGENT] != null:
+		var from4: PackedFloat32Array = arrays[Mesh.ARRAY_TANGENT]
+		var to4: PackedFloat32Array = PackedFloat32Array()
+		for i: int in used:
+			to4.append_array(from4.slice(i * 4, i * 4 + 4))
+		part[Mesh.ARRAY_TANGENT] = to4
+	if arrays[Mesh.ARRAY_COLOR] != null:
+		var colours: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+		var kept: PackedColorArray = PackedColorArray()
+		for i: int in used:
+			kept.append(colours[i])
+		part[Mesh.ARRAY_COLOR] = kept
+	part[Mesh.ARRAY_INDEX] = packed
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, part)
 	mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 
@@ -324,6 +338,7 @@ func _add_bed(root: Node3D, base: Vector3, length: float) -> void:
 	bed.mesh = box
 	bed.material_override = coal_mat
 	bed.position = base + Vector3(0.0, 0.07, 0.0)
+	bed.layers = RoomFlames.FIREPLACE_LAYER      # at night the hearth lamp would light the tray it sits in far too hard
 	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(bed)
 	bed.set_instance_shader_parameter(&"ember_phase", fposmod(float(absi(String(root.get_path()).hash()) % 1000) / 1000.0, 1.0))
