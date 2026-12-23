@@ -38,7 +38,9 @@
     "skirt_fold_m": 0.03,
     "skirt_ragged_m": 0.12,
     "trunk_smooth": 6,
-    "skirt_key": "hairshirt"
+    "skirt_key": "hairshirt",
+    "skirt_rings": 3,
+    "skirt_cols": 22
   },
   "legs": {
     "shoe_top_z": 0.004,
@@ -58,7 +60,8 @@
     "stubble": 0.6,
     "brow": 0.7,
     "sockets": 0.7,
-    "age": 0.5
+    "age": 0.5,
+    "mouth_w": 0.8
   },
   "texture": {
     "patches": 3,
@@ -70,24 +73,6 @@
     "torso_x": 0.84,
     "torso_y": 0.9,
     "arm": 0.8
-  },
-  "deform": {
-    "hunch": {
-      "head_fwd_m": 0.12,
-      "upper_fwd_m": 0.09,
-      "hump_m": 0.0,
-      "head_pitch_deg": 10
-    }
-  },
-  "paint": {
-    "lashes": {
-      "count": 22
-    },
-    "dirt": {
-      "colour": "#2B2218",
-      "amount": 0.4,
-      "up_to_z": 0.7
-    }
   },
   "pieces": [
     {
@@ -148,5 +133,61 @@
       "size": "s"
     }
   ],
-  "tri_budget": 3950
+  "deform": {
+    "hunch": {
+      "head_fwd_m": 0.12,
+      "upper_fwd_m": 0.09,
+      "hump_m": 0.0,
+      "head_pitch_deg": 10
+    }
+  },
+  "paint": {
+    "lashes": {
+      "count": 22
+    },
+    "dirt": {
+      "colour": "#2B2218",
+      "amount": 0.4,
+      "up_to_z": 0.7
+    }
+  },
+  "tri_budget": 3950,
+  "freak": {
+    "long": 1.18,
+    "narrow": 0.9,
+    "cheek_m": 0.01
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      40,
+      40
+    ],
+    "iris": "#6A6A5A",
+    "look": [
+      0.0,
+      0.42
+    ]
+  },
+  "dress": {
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "bald_m": 0.045,
+        "side_m": -0.085,
+        "back_m": -0.1,
+        "volume_m": 0.005,
+        "clumps": 10,
+        "rows": 4
+      }
+    ]
+  }
 }

@@ -77,11 +77,6 @@
     "torso_y": 0.95,
     "arm": 0.9
   },
-  "mask": {
-    "top_u": 0.5,
-    "offset_m": 0.016,
-    "smooth": 5
-  },
   "paint": {
     "dirt": {
       "colour": "#2B2218",
@@ -95,9 +90,14 @@
       "key": "cowlg",
       "peak_m": 0.16,
       "lean_m": 0.07,
-      "open_deg": 80,
+      "open_deg": 100,
       "fall_m": 0.2,
       "size": "l"
+    },
+    {
+      "type": "scarf",
+      "key": "scarf",
+      "size": "m"
     },
     {
       "type": "cloak",
@@ -142,5 +142,28 @@
       "size": "s"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "narrow": 0.9,
+    "cheek_m": 0.01,
+    "long": 1.1
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      26,
+      40
+    ],
+    "iris": "#4E5A48",
+    "blind": "r"
+  },
+  "dress": {
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    }
+  }
 }

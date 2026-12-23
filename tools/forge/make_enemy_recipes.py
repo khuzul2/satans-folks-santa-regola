@@ -39,7 +39,7 @@ def save(cid: str, rec: dict) -> None:
     print("wrote", cid)
 
 
-from enemy_specs import MATERIALS, SPECS  # noqa: E402  (the per-creature overrides live in their own file)
+from enemy_specs import COLLARS, DRESS, FACES, MATERIALS, SPECS  # noqa: E402  (the per-creature overrides live in their own file)
 
 
 def patch_materials() -> None:
@@ -64,6 +64,20 @@ def main() -> None:
     for cid, base, over in SPECS:
         rec = merge(load(base or cid), over)
         rec["tri_budget"] = 3950                          # architecture.md / art-direction.md 5.3 step 8: 4,000 including clothes
+        save(cid, rec)
+    for cid, f in FACES.items():                          # after every merge: a variant never inherits its base's deformity
+        rec = load(cid)
+        for k in ("freak", "gaze"):
+            rec.pop(k, None)
+            if f.get(k):
+                rec[k] = copy.deepcopy(f[k])
+        base = {k: v for k, v in (rec.get("face") or {}).items() if k not in ("mouth_w", "mouth_skew", "grin")}
+        rec["face"] = {**base, **f.get("face", {})}
+        if cid in COLLARS:
+            rec["pieces"] = [p for p in rec.get("pieces") or [] if p["type"] != "collar"] + [{"type": "collar", "key": COLLARS[cid], "size": "m"}]
+        rec.pop("dress", None)
+        if cid in DRESS:
+            rec["dress"] = copy.deepcopy(DRESS[cid])
         save(cid, rec)
 
 

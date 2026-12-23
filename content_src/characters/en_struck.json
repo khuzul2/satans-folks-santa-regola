@@ -223,9 +223,9 @@
         },
         {
           "at": [
-            -0.16,
+            -0.17,
             -0.02,
-            1.58
+            1.49
           ],
           "r": [
             0.03,
@@ -256,6 +256,11 @@
           "grow": 0.01
         }
       ]
+    },
+    {
+      "type": "collar",
+      "key": "tunic",
+      "size": "m"
     }
   ],
   "tri_budget": 3950,
@@ -263,5 +268,55 @@
     "stoop_legs": {
       "knee_fwd_m": 0.08
     }
+  },
+  "freak": {
+    "drop_m": [
+      0.006,
+      0.0
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      10,
+      26
+    ],
+    "iris": "#7A7A40"
+  },
+  "dress": {
+    "skin": "#5C6255",
+    "lined": [
+      "hair"
+    ],
+    "paint": {
+      "mottle": {
+        "colours": [
+          "#4C5648",
+          "#717667",
+          "#3E4442"
+        ],
+        "amount": 0.6,
+        "scale": 6
+      }
+    },
+    "texture": {
+      "coarse": 0.8
+    },
+    "add": [
+      {
+        "type": "hair",
+        "key": "hair",
+        "bald_m": 0.03,
+        "side_m": -0.045,
+        "back_m": -0.1,
+        "volume_m": 0.008,
+        "rag_m": 0.045,
+        "clumps": 9,
+        "rows": 4
+      }
+    ]
   }
 }

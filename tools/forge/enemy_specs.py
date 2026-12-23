@@ -18,11 +18,12 @@ LINEN = "#A59F8B"
 BRIGAND = [
     ("en_brigand", None, {
         "role": "P3-E night-ambush body: a Brigand of the rival village, the hooded raider. Indigo hood and a long dark cape, ochre scarf over the face, one leather pauldron, a crossed strap, a lit torch in the left hand, oiled leather jerkin, mud to the knees.",
-        "flame": None,                       # P3-M: the torch is the mounted one (CombatActor: stick, flame particles, OmniLight), not a baked orange blob
+        "mask": None, "flame": None,          # P3-M: the torch is the mounted one (CombatActor: stick, flame particles, OmniLight), not a baked orange blob
         "colours": {"wood": "#3E2E1C", "leather": "#3A2A1B", "cloak": "#232C38", "hatc": "#2A2A2E", "shieldw": "#4A3A26", "shieldr": "#5A5E62"},
         "pieces": [
             {"type": "cloak", "key": "cloak", "hem_z": 0.50, "span_deg": 250, "off_top": 0.035, "off_hem": 0.14, "rag": 0.07, "size": "l", "seed": 3},
             {"type": "hat", "key": "hatc", "brim_m": 0.17, "crown_m": 0.07, "size": "m"},
+            {"type": "scarf", "key": "scarf", "size": "m"},
             {"type": "shield", "key": "shieldw", "rim_key": "shieldr", "side": "l", "r_m": 0.21, "size": "m"},
             {"type": "pauldron", "key": "leather", "side": "r", "r": [0.14, 0.12, 0.065], "size": "s"},
             {"type": "band", "key": "belt", "z": 1.30, "tilt_m": 0.30, "w": 0.06, "size": "s"},
@@ -34,7 +35,7 @@ BRIGAND = [
         "colours": {"sleeve": "#6A3A2A", "shirt": "#5C4A38", "tunic": "#2A2622", "hose": "#3A3A32", "iron": "#5A5D60", "iron_dark": "#3A3C3F", "wood": "#4A3622", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "pieces": [
-            {"type": "helm", "key": "iron", "brim_m": 0.035, "crown_m": 0.05, "low_u": 0.40, "size": "m"},
+            {"type": "helm", "key": "iron", "brim_m": 0.035, "crown_m": 0.05, "above_eyes_m": 0.032, "nasal": False, "size": "m"},
             {"type": "chest", "key": "iron_dark", "back": True, "size": "m"},
             {"type": "pauldron", "key": "iron", "side": "l", "r": [0.19, 0.15, 0.085], "roll_deg": -30, "spike": True, "spike_key": "iron_dark", "size": "m"},
             {"type": "pauldron", "key": "leather", "side": "r", "r": [0.12, 0.10, 0.055], "size": "s"},
@@ -44,10 +45,11 @@ BRIGAND = [
     }),
     ("en_brigand_c", "en_brigand", {
         "role": "P3-E night-ambush body: a Brigand, the hooded archer. A tall pointed forest-green cowl over the indigo hood, ochre scarf, bow across the back and a quiver, a bandolier strap, leather vambrace.",
-        "seed": 77, "flame": None,
+        "seed": 77, "flame": None, "mask": None,
         "colours": {"sleeve": "#3E4A3A", "shirt": "#3A3F36", "hood": "#2E3A2C", "cowlg": "#2A3526", "wood": "#4A3622", "fletch": "#B8B0A0", "leather": "#3A2A1B"},
         "pieces": [
-            {"type": "cowl", "key": "cowlg", "peak_m": 0.16, "lean_m": 0.07, "open_deg": 80, "fall_m": 0.20, "size": "l"},
+            {"type": "cowl", "key": "cowlg", "peak_m": 0.16, "lean_m": 0.07, "open_deg": 100, "fall_m": 0.20, "size": "l"},
+            {"type": "scarf", "key": "scarf", "size": "m"},
             {"type": "cloak", "key": "cowlg", "hem_z": 0.78, "span_deg": 160, "off_top": 0.03, "off_hem": 0.07, "rag": 0.05, "cols": 12, "size": "l", "seed": 5},
             {"type": "bow", "key": "wood", "cord_key": "fletch", "at": [0.02, 0.17, 1.16], "len_m": 1.15, "tilt_deg": 25},
             {"type": "quiver", "key": "leather", "fletch_key": "fletch", "at": [-0.09, 0.18, 1.22]},
@@ -55,15 +57,14 @@ BRIGAND = [
         ],
     }),
     ("en_elite_brigand", "en_brigand", {
-        "role": "P3-E elite: the Brigand captain. A crested iron helm with a nasal, a long blood-dark cloak, spiked pauldrons, breast and back plates, a beard, a fine red-dyed sleeve.",
+        "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long blood-dark cloak, spiked pauldrons, breast and back plates, a fine red-dyed sleeve.",
         "seed": 79, "flame": None, "mask": None, 
-        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "tabard": "#6A2420", "hair": "#2B2520"},
+        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "tunic": {"hem_z": 0.68},
         "pieces": [
-            {"type": "helm", "key": "iron", "brim_m": 0.085, "crown_m": 0.045, "low_u": 0.30, "nasal": False, "size": "m"},        # a kettle helm: a dome and a wide brim
+            {"type": "eyehood", "key": "hoodc", "fall_m": 0.13, "size": "l"},           # decided 2026-12-22: a round close hood with eye holes, no helm
             {"type": "cloak", "key": "cloak", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
-            {"type": "tabard", "key": "tabard", "hem_z": 0.40, "flare_m": 0.24, "size": "m"},
             {"type": "chest", "key": "iron", "back": True, "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "r", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron"},
@@ -86,7 +87,7 @@ STRUCK = [
             {"type": "growths", "key": "growth", "noise": 0.3, "list": [
                 {"at": [0.20, 0.00, 1.55], "r": [0.095, 0.075, 0.075]}, {"at": [0.27, 0.03, 1.48], "r": [0.05, 0.045, 0.045]},
                 {"at": [-0.10, 0.10, 1.40], "r": [0.06, 0.05, 0.06]}]},
-            {"type": "growths", "key": "growth2", "noise": 0.4, "list": [{"at": [0.12, -0.09, 1.50], "r": [0.025, 0.02, 0.025]}, {"at": [-0.16, -0.02, 1.58], "r": [0.03, 0.03, 0.03]}]},
+            {"type": "growths", "key": "growth2", "noise": 0.4, "list": [{"at": [0.12, -0.09, 1.50], "r": [0.025, 0.02, 0.025]}, {"at": [-0.17, -0.02, 1.49], "r": [0.03, 0.03, 0.03]}]},
             {"type": "bandages", "key": "linen", "list": [
                 {"axis": "x", "side": "r", "p0": 0.52, "p1": 0.70, "steps": 4, "grow": 0.010},
                 {"axis": "z", "side": "l", "p0": 0.08, "p1": 0.40, "steps": 5, "grow": 0.010}]},
@@ -166,7 +167,7 @@ DEMON = [
     ("en_demon", None, {
         "role": "P3-E night-ambush body: a Demon, the brute. Half as broad again as a man and a third taller, hock-legged, a ridge of bone spikes down the back, spiked shoulders, tusks, swept horns, clawed hands, glowing red eyes.",
         "armature_scale": 1.30, "flame": None,
-        "colours": {"bone": "#8C7B62", "horn": "#2A2018"},
+        "colours": {"bone": "#8C7B62", "horn": "#2A2018", "hair": "#401F1A"},
         "shape": {"shoulders": {"width": 1.12, "drop_m": 0.0}, "digitigrade": {"back_m": 0.08, "heel_m": 0.05}, "head_scale": 1.12},
         "pieces": [
             {"type": "spines", "key": "bone", "count": 7, "len_m": 0.16},
@@ -178,12 +179,12 @@ DEMON = [
     ("en_demon_b", "en_demon", {
         "role": "P3-E night-ambush body: a Demon, the ram. Squat and enormous, a paunch, arms like tree trunks, a vast head with great curling horns, an iron collar, charcoal hide split with orange fissures.",
         "seed": 61, "armature_scale": 1.25,
-        "colours": {"skin": "#352A25", "tunic": "#2A201C", "shirt": "#2A201C", "sleeve": "#352A25", "cuff": "#352A25", "hose": "#352A25", "wrap": "#352A25", "shoes": "#241B17", "iron": "#4A4744", "horn": "#3A2E24"},
+        "colours": {"skin": "#352A25", "hair": "#352A25", "tunic": "#2A201C", "shirt": "#2A201C", "sleeve": "#352A25", "cuff": "#352A25", "hose": "#352A25", "wrap": "#352A25", "shoes": "#241B17", "iron": "#4A4744", "horn": "#3A2E24"},
         "shape": {"belly": {"push_m": 0.13, "z": 1.0}, "arm_scale": 1.30, "head_scale": 1.30, "shoulders": {"width": 1.08, "drop_m": 0.03}, "digitigrade": {"back_m": 0.05, "heel_m": 0.03}},
         "horns": {"length": 0.34, "base_r": 0.034, "out_m": 0.14, "back_m": 0.05, "curl_m": 0.24},
         "tunic": {"skirt_rings": 3, "skirt_cols": 22}, "claws": {"length": 0.07, "base_r": 0.008, "per_hand": 3},
         "paint": {"cracks": {"colour": "#A24A12", "amount": 0.9, "scale": 8, "width": 0.02, "char": 0.8}},
-        "eyes": {"glow": True, "size_m": 0.024, "gap_m": 0.040, "slit": 0.4, "recess_m": -0.006, "colour": "#FF7A10"},
+        "eyes": {"glow": True, "size_m": 0.024, "gap_m": 0.040, "slit": 0.4, "recess_m": -0.009, "colour": "#FF7A10"},
         "pieces": [
             {"type": "band", "key": "iron", "z": 1.55, "tilt_m": 0.0, "w": 0.06, "size": "s"},
             {"type": "pauldron", "key": "iron", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "m"},
@@ -202,8 +203,6 @@ REVIVED = [
         "pieces": [
             {"type": "cowl", "key": "linen", "peak_m": 0.0, "lean_m": 0.0, "open_deg": 110, "fall_m": 0.26, "size": "l"},
             {"type": "cloak", "key": "linen", "hem_z": 0.40, "span_deg": 290, "off_top": 0.035, "off_hem": 0.13, "rag": 0.15, "cols": 12, "rows": 4, "sway": 0.06, "size": "xl", "seed": 11},
-            {"type": "blades", "key": "bone", "alt_key": "rust", "width_m": 0.024, "anchors": [
-                {"at": [0.56, 0.0, 1.40], "dir": [0.35, 0.0, -1.0], "count": 3, "len": 0.50, "spread": 0.25}, {"at": [-0.56, 0.0, 1.40], "dir": [-0.35, 0.0, -1.0], "count": 3, "len": 0.50, "spread": 0.25}], "size": "m"},
             {"type": "bandages", "key": "linen", "list": [
                 {"axis": "x", "side": "l", "p0": 0.50, "p1": 0.64, "steps": 3, "grow": 0.008}, {"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": 0.008}]},
         ],
@@ -214,14 +213,15 @@ REVIVED = [
         "colours": {"linen": dim("#A39D88", 0.52), "rope": "#3A2C1E"},
         "tunic": {"hem_z": 0.62},
         "pieces": [
-            {"type": "veil", "key": "linen", "hem_z": 0.30, "grow": [0.0, 0.03, 0.035, 0.07, 0.10, 0.12], "size": "xl"},
+            {"type": "veil", "key": "linen", "hem_z": 0.30, "from_neck": True, "grow": [0.0, 0.03, 0.030, 0.07, 0.10, 0.12], "size": "xl"},
+            {"type": "jawtie", "key": "linen", "size": "m"},
             {"type": "rope", "key": "rope", "z": 1.50, "size": "s"},
             {"type": "bandages", "key": "linen", "list": [
                 {"axis": "x", "side": "l", "p0": 0.50, "p1": 0.68, "steps": 3, "grow": 0.01}, {"axis": "x", "side": "r", "p0": 0.50, "p1": 0.68, "steps": 3, "grow": 0.01}]},
         ],
     }),
     ("en_revived_c", "en_revived", {
-        "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, roots and clods hanging from the limbs, one forearm stripped to bone, jaw slack.",
+        "role": "P3-E night-ambush body: a Revived, the gravedigger's find. A rotted workman's tunic and cap caked in soil, clods of soil and thin roots clinging to the cloth, one forearm stripped to bone, jaw slack.",
         "seed": 38, "armature_scale": 1.0,
         "colours": {"tunic": "#4A3F30", "shirt": "#5A5040", "sleeve": "#4A3F30", "cuff": "#6A6552", "hose": "#3A3A32", "wrap": "#3A3A32", "shoes": "#3A3A32", "cap": "#3A2E22",
                     "root": "#2E2214", "soil": "#3B2D1F", "bone": "#A89F86"},
@@ -232,10 +232,10 @@ REVIVED = [
             {"type": "growths", "key": "soil", "noise": 0.5, "list": [
                 {"at": [0.22, 0.05, 1.50], "r": [0.08, 0.07, 0.05]}, {"at": [-0.12, 0.13, 1.35], "r": [0.10, 0.06, 0.08]}, {"at": [0.0, -0.12, 0.95], "r": [0.07, 0.05, 0.06]},
                 {"at": [-0.20, 0.0, 0.62], "r": [0.06, 0.06, 0.07]}]},
-            {"type": "tufts", "key": "root", "width_m": 0.012, "anchors": [
-                {"at": [0.22, 0.05, 1.5], "dir": [0.3, 0.0, -1.0], "count": 5, "len": 0.5, "spread": 0.5}, {"at": [-0.5, 0.0, 1.4], "dir": [-0.2, 0.0, -1.0], "count": 5, "len": 0.5, "spread": 0.5},
-                {"at": [0.0, 0.0, 0.7], "dir": [0.0, 0.2, -1.0], "count": 6, "len": 0.4, "spread": 0.9}]},
-            {"type": "bandages", "key": "bone", "list": [{"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": -0.012, "jag": 0.4}]},
+            {"type": "roots", "key": "root", "list": [             # they lie on cloth and arm: never spikes
+                {"at": [0.19, -0.06, 1.46], "dir": [-0.3, 0.0, -1.0], "count": 2, "len": 0.20}, {"at": [0.24, 0.08, 1.45], "dir": [1.0, 0.0, -0.1], "count": 1, "len": 0.18},
+                {"at": [-0.12, 0.14, 1.30], "dir": [0.2, 0.0, -1.0], "count": 2, "len": 0.22}, {"at": [0.0, -0.16, 0.92], "dir": [0.1, 0.0, -1.0], "count": 2, "len": 0.20}]},
+            {"type": "bandages", "key": "bone", "list": [{"axis": "x", "side": "r", "p0": 0.52, "p1": 0.68, "steps": 3, "grow": -0.012, "jag": 0.14}]},
         ],
     }),
     ("en_elite_revived", "en_revived", {
@@ -255,6 +255,7 @@ REVIVED = [
 # ---------------------------------------------------------------------------------------------------- new night enemies for P3-F
 NEW = [
     ("en_straw_man", "en_villager", {
+        "lined": ["sack"],
         "role": "P3-E new night enemy: a straw man. A scarecrow of straw and sackcloth on a crude cross frame, a stuffed sack for a head with stitched dark eyes, straw sprouting from the neck, wrists, hem and ankles.",
         "seed": 83, "target_triangles": 1500,
         "colours": {"skin": "#A3904F", "tunic": "#6B5A3C", "shirt": "#6B5A3C", "sleeve": "#6B5A3C", "cuff": "#A3904F", "hose": "#A3904F", "wrap": "#8A7840", "shoes": "#8A7840", "hair": "#A3904F",
@@ -267,17 +268,16 @@ NEW = [
         "paint": {"dirt": {"colour": "#3A2C1A", "amount": 0.35, "up_to_z": 0.8}},
         "pieces": [
             {"type": "cross", "key": "wood", "foot": [0.0, 0.17, 0.02], "top": [0.0, 0.17, 2.02], "arm_t": 0.71, "arm_half": 0.86, "w": 0.07, "d": 0.06, "across": [1, 0, 0], "lash_key": "cord", "bone": "spine_02"},
-            {"type": "sack", "key": "sack", "top_m": 0.09, "size": "m"},
-            {"type": "blob", "key": "dark"} if False else {"type": "growths", "key": "dark", "noise": 0.1, "list": [
-                {"at": [0.045, -0.115, 1.70], "r": [0.016, 0.008, 0.022]}, {"at": [-0.045, -0.115, 1.70], "r": [0.016, 0.008, 0.022]}, {"at": [0.0, -0.118, 1.63], "r": [0.05, 0.007, 0.007]}]},
+            {"type": "eyehood", "key": "sack", "fall_m": 0.10, "size": "l"},
+            {"type": "stitches", "key": "dark", "size": "s"},
             {"type": "tufts", "key": "straw", "width_m": 0.014, "anchors": [
-                {"at": [0.0, 0.0, 1.88], "dir": [0.0, 0.1, 1.0], "count": 9, "len": 0.22, "spread": 0.9},
+                {"at": [0.0, 0.01, 1.835], "dir": [0.0, 0.1, 1.0], "count": 9, "len": 0.22, "spread": 0.9},
                 {"at": [0.0, -0.02, 1.52], "dir": [0.0, -0.3, 0.6], "count": 9, "len": 0.2, "spread": 0.9},
                 {"at": [0.74, 0.0, 1.43], "dir": [1.0, 0.0, 0.1], "count": 9, "len": 0.20, "spread": 0.8},
                 {"at": [-0.74, 0.0, 1.43], "dir": [-1.0, 0.0, 0.1], "count": 9, "len": 0.20, "spread": 0.8},
-                {"at": [0.0, -0.1, 0.70], "dir": [0.0, -0.2, -1.0], "count": 10, "len": 0.28, "spread": 0.9},
-                {"at": [0.10, 0.0, 0.10], "dir": [0.1, -0.3, -0.5], "count": 6, "len": 0.20, "spread": 1.0},
-                {"at": [-0.10, 0.0, 0.10], "dir": [-0.1, -0.3, -0.5], "count": 6, "len": 0.20, "spread": 1.0},
+                {"at": [0.0, -0.1, 0.70], "dir": [0.0, -0.2, -1.0], "count": 10, "len": 0.28, "spread": 0.9, "bones": {"pelvis": 0.2, "thigh_l": 0.4, "thigh_r": 0.4}},
+                {"at": [0.10, 0.0, 0.10], "dir": [0.1, -0.3, -0.5], "count": 6, "len": 0.20, "spread": 1.0, "bones": {"calf_l": 1.0}},
+                {"at": [-0.10, 0.0, 0.10], "dir": [-0.1, -0.3, -0.5], "count": 6, "len": 0.20, "spread": 1.0, "bones": {"calf_r": 1.0}},
                 {"at": [0.0, -0.12, 1.30], "dir": [0.0, -0.4, 0.2], "count": 6, "len": 0.14, "spread": 1.0}]},
         ],
     }),
@@ -287,7 +287,7 @@ NEW = [
         "colours": {"skin": "#8A6E62", "tunic": "#8A6E62", "shirt": "#8A6E62", "sleeve": "#8A6E62", "cuff": "#8A6E62", "hose": "#3E382F", "wrap": "#3E382F", "shoes": "#8A6E62", "hair": "#2A221C", "belt": "#3A2C1A",
                     "buckle": "#3A2C1A", "pouch": "#3A2C1A", "cap": "#4A4338", "hairshirt": "#4A4338", "rope": "#6A5A3C", "cord": "#4A4C4E", "handle": "#2E2218", "iron": "#4E5052"},
         "head": {"type": "hair"}, "belt": {"pouch": False, "scabbard": False},
-        "tunic": {"hem_z": 0.62, "belt_z": 0.98, "offset_m": 0.004, "blouse_m": 0.0, "sleeve_offset_m": 0.0, "cuff_roll_m": 0.0, "skirt_ragged_m": 0.12, "skirt_key": "hairshirt"},
+        "tunic": {"hem_z": 0.62, "belt_z": 0.98, "offset_m": 0.004, "blouse_m": 0.0, "sleeve_offset_m": 0.0, "cuff_roll_m": 0.0, "skirt_ragged_m": 0.12, "skirt_key": "hairshirt", "skirt_rings": 3, "skirt_cols": 22},
         "legs": {"shoe_top_z": 0.004, "wrap_top_z": 0.0, "toe_m": 0.0},
         "slim": {"torso_x": 1.06, "torso_y": 1.06, "arm": 1.0},                    # P3-M: a heavier, broad man (the villagers are lean)
         "armature_scale": 1.05,
@@ -296,7 +296,7 @@ NEW = [
         "deform": {"hunch": {"head_fwd_m": 0.10, "upper_fwd_m": 0.06, "hump_m": 0.05, "head_pitch_deg": 14}},
         "paint": {"lashes": {"count": 22}, "dirt": {"colour": "#2B2218", "amount": 0.4, "up_to_z": 0.7}},
         "pieces": [
-            {"type": "cowl", "key": "hairshirt", "peak_m": 0.10, "lean_m": 0.04, "open_deg": 60, "fall_m": 0.26, "size": "l"},
+            {"type": "cowl", "key": "hairshirt", "peak_m": 0.10, "lean_m": 0.04, "open_deg": 80, "fall_m": 0.26, "cols": 9, "size": "l"},
             {"type": "rope", "key": "rope", "z": 1.0, "size": "s"},
             {"type": "flail", "key": "handle", "cord_key": "cord", "ball_key": "iron", "side": "r", "haft_m": 0.34, "size": "s"},
         ],
@@ -325,7 +325,8 @@ NEW = [
         "slim": {"torso_x": 0.9, "torso_y": 0.92, "arm": 0.78},
         "deform": {"hunch": {"head_fwd_m": 0.03, "upper_fwd_m": 0.0, "hump_m": 0.0, "head_pitch_deg": 5}},
         "pieces": [
-            {"type": "veil", "key": "veil", "hem_z": 0.45, "grow": [0.0, 0.03, 0.035, 0.08, 0.12, 0.15], "size": "xl"},
+            {"type": "cowl", "key": "veil", "peak_m": 0.03, "lean_m": 0.02, "open_deg": 115, "fall_m": 0.24, "size": "l"},
+            {"type": "veil", "key": "veil", "hem_z": 0.45, "from_neck": True, "grow": [0.0, 0.03, 0.020, 0.07, 0.12, 0.15], "size": "xl"},
             {"type": "hooks", "key": "iron", "at": [0.0, -0.13, 1.30]},
         ],
     }),
@@ -363,3 +364,99 @@ MATERIALS["en_demon_b"]["eyes"] = {"colour": "#FF7A10", "energy": 4.0}
 MATERIALS["en_shade_b"]["eyes"] = {"colour": "#FF2A14", "energy": 5.0}
 MATERIALS["en_straw_man"]["params"] = {"wear_amount": 0.6, "sss_strength": 0.0}
 MATERIALS["en_sister"]["params"] = {"wear_amount": 0.2, "sss_strength": 0.05}
+
+# ---------------------------------------------------------------------------------------------------- faces: one clear deformity each (face_forms.py)
+# Every human has something wrong with the face, seen up close and not from across the square. "freak" and "gaze" are replaced as a whole, never merged.
+FACES = {
+    "en_villager": {"freak": {"drop_m": [0.007, 0.0], "jaw": [0.005, 0.0, 0.004], "nose": [0.004, 0.004, 0.003, 0.15]},
+                    "gaze": {"r": [0.0135, 0.0125], "lid": [6, 30], "iris": "#6B6448"}, "face": {"mouth_skew": 0.10}},
+    "en_villager_b": {"freak": {"jaw": [0.0, 0.016, 0.004], "brow_m": 0.004, "narrow": 1.05},
+                      "gaze": {"r": [0.0115, 0.0115], "lid": [22, 22], "iris": "#4A5A60"}},
+    "en_villager_c": {"freak": {"gap_m": 0.009, "nose": [0.0, -0.008, 0.0, 0.45], "tall": 0.92, "narrow": 1.05},
+                      "gaze": {"r": [0.0135, 0.0135], "lid": [30, 30], "iris": "#5E6A5C", "look": [0.0, 0.0]}},
+    "en_villager_f": {"freak": {"long": 1.20, "narrow": 0.90, "tall": 1.10, "nose": [0.0, 0.004, 0.006, -0.10]},
+                      "gaze": {"r": [0.0130, 0.0130], "lid": [34, 34], "iris": "#7A8488", "iris_k": 0.36}},
+    "en_villager_f_b": {"freak": {"gap_m": -0.006, "cheek_m": 0.005},
+                        "gaze": {"r": [0.0130, 0.0130], "lid": [36, 36], "iris": "#5A4A34"}, "face": {"mouth_w": 1.55, "grin": 1.0}},
+    "en_watchman": {"freak": {"brow_m": 0.009, "nose": [-0.008, 0.0, 0.002, 0.25], "jaw": [0.0, 0.005, 0.0], "narrow": 1.04},
+                    "gaze": {"r": [0.0110, 0.0130], "lid": [4, 24], "iris": "#4E5A66"}},
+    "en_brigand": {"freak": {"drop_m": [0.0, 0.005], "brow_m": 0.004}, "gaze": {"r": [0.0165, 0.0120], "lid": [44, 14], "iris": "#76704A", "look": [0.12, 0.0]}},
+    "en_brigand_b": {"freak": {"jaw": [0.0, 0.008, 0.006], "cheek_m": 0.004}, "gaze": {"r": [0.0125, 0.0125], "lid": [36, 36], "iris": "#5A6468", "iris_k": 0.34}, "face": {"mouth_w": 1.6, "grin": 1.4}},
+    "en_brigand_c": {"freak": {"narrow": 0.90, "cheek_m": 0.010, "long": 1.10}, "gaze": {"r": [0.0130, 0.0130], "lid": [26, 40], "iris": "#4E5A48", "blind": "r"}},
+    "en_elite_brigand": {"freak": {"brow_m": 0.005}, "gaze": {"r": [0.0140, 0.0140], "lid": [40, 40], "iris": "#8A8F92", "iris_k": 0.36, "out": 0.9}},
+    "en_cross_bearer": {"freak": {"long": 1.18, "narrow": 0.90, "cheek_m": 0.010}, "gaze": {"r": [0.0130, 0.0130], "lid": [40, 40], "iris": "#6A6A5A", "look": [0.0, 0.42]}, "face": {"mouth_w": 0.8}},
+    "en_penitent": {"freak": {"drop_m": [0.0, 0.010], "jaw": [-0.008, 0.0, 0.004], "nose": [-0.005, 0.0, 0.004, 0.2], "skull_dx": 0.010},
+                    "gaze": {"r": [0.0130, 0.0145], "lid": [16, 40], "iris": "#5E5A3E"}, "face": {"mouth_skew": -0.16}},
+    "en_thrall": {"freak": {"narrow": 0.94, "tall": 1.06, "cheek_m": 0.006}, "gaze": {"r": [0.0160, 0.0160], "lid": [50, 50], "low": -46, "iris": "#8A9094", "iris_k": 0.30, "pupil": 0.30},
+                  "face": {"mouth_w": 0.6}},
+    "en_sister": {"freak": {"long": 1.22, "narrow": 0.88, "tall": 1.10}, "gaze": {"r": [0.0150, 0.0150], "lid": [44, 44], "iris": "#2A2626", "iris_k": 0.50, "pupil": 0.9}, "face": {"mouth_w": 1.3, "brow": 0.0}},
+    "en_straw_man": {"freak": None, "gaze": {"r": [0.0165, 0.0150], "lid": [60, 60], "low": -60, "iris": "#6B6448", "iris_k": 0.34, "out": 0.95}},
+    "en_revived": {"freak": {"cheek_m": 0.010, "jaw": [0.006, 0.0, 0.008], "nose": [0.0, -0.008, 0.0, 0.1]}, "gaze": {"r": [0.0125, 0.0125], "lid": [10, 26], "iris": "#8A9094", "blind": "lr"}},
+    "en_revived_b": {"freak": {"cheek_m": 0.012, "jaw": [0.0, 0.0, 0.016], "nose": [0.0, -0.010, 0.0, 0.0]}, "gaze": {"r": [0.0130, 0.0130], "lid": [34, 34], "iris": "#8A9094", "blind": "lr"},
+                     "face": {"mouth_w": 0.9}},
+    "en_revived_c": {"freak": {"cheek_m": 0.010, "jaw": [-0.012, 0.0, 0.014]}, "gaze": {"r": [0.0130, 0.0130], "lid": [30, 0], "iris": "#8A9094", "blind": "l"}, "face": {"mouth_skew": 0.2}},
+    "en_elite_revived": {"freak": {"cheek_m": 0.010, "narrow": 0.92, "long": 1.10}, "gaze": {"r": [0.0130, 0.0130], "lid": [20, 20], "iris": "#8A9094", "blind": "lr"}},
+    "en_struck": {"freak": {"drop_m": [0.006, 0.0]}, "gaze": {"r": [0.0130, 0.0130], "lid": [10, 26], "iris": "#7A7A40"}},
+    "en_struck_b": {"freak": {"cheek_m": -0.006}, "gaze": {"r": [0.0125, 0.0125], "lid": [16, 24], "iris": "#7A7A40"}},
+    "en_struck_c": {"freak": {"cheek_m": 0.008}, "gaze": {"r": [0.0130, 0.0130], "lid": [30, 30], "iris": "#7A7A40"}},
+    "en_elite_struck": {"freak": {"brow_m": 0.006, "drop_m": [0.0, 0.006]}, "gaze": {"r": [0.0125, 0.0140], "lid": [14, 34], "iris": "#8A8A40"}},
+    "en_demon": {"freak": {"brow_m": 0.010, "jaw": [0.0, 0.012, 0.006]}, "face": {"brow": 0.0}},
+    "en_demon_b": {"freak": {"brow_m": 0.010, "jaw": [0.0, 0.016, 0.004], "nose": [0.0, 0.0, 0.0, 0.5]}, "face": {"brow": 0.0}},
+}
+
+# a rolled neckline in the named cloth for everyone whose neck is bare (face_forms.collar)
+COLLARS = {"en_villager": "shirt", "en_villager_c": "shirt", "en_villager_f_b": "shirt", "en_thrall": "shirt", "en_struck": "tunic", "en_struck_b": "tunic", "en_revived_c": "shirt"}
+
+# MOOD-11: hair in clumps, coifs, hoods with a shoulder cape, undyed homespun and dirt in the skin. Laid over the recipe when it is forged and
+# baked (hair_forms.dressed). Good, even wool is for the watch and the well-fed; everybody else wears the sheep's own colour.
+_POOR = {"coarse": 1.0, "grime": 0.9}
+_ASHEN = {"mottle": {"colours": ["#4C5648", "#717667", "#3E4442"], "amount": 0.6, "scale": 6}}      # the struck: grey with a breath of green
+_HANG = {"hang": True, "skirt_cols": 28, "skirt_rings": 4, "skirt_folds": 7, "skirt_flare_m": 0.05}
+
+
+def _hair(**k: object) -> dict:
+    return {"type": "hair", "key": "hair", **k}
+
+
+_SHIRT = {"type": "collar", "key": "shirt", "size": "m"}
+DRESS = {
+    "en_villager": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.55},
+                    "colours": {"tunic": "#4E4536", "sleeve": "#4A4133", "hood": "#3A3228", "hose": "#2E2A24"},
+                    "add": [_hair(cheek=True, side_m=-0.05, back_m=-0.10, locks=[[-62, 0.03, 0.10, 0.007], [130, 0.0, 0.12, 0.008]]),
+                            {"type": "caped_hood", "key": "hood", "down": True}]},
+    "en_villager_b": {"tri_budget": 3950, "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.51},
+                      "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B"},
+                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.06}]},
+    "en_villager_c": {"tri_budget": 3950, "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.60},
+                      "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#4A3F33"},
+                      "add": [_hair(cheek=True, bald_m=0.035, side_m=-0.10, back_m=-0.15, fringe_m=0.060), _SHIRT]},
+    "en_villager_f": {"tri_budget": 3950, "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.42},
+                      "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69"},
+                      "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}]},
+    "en_villager_f_b": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.45},
+                        "colours": {"tunic": "#4A4438", "sleeve": "#453F34", "coif": "#8A8270", "shirt": "#6A6250"},
+                        "add": [{"type": "coif", "key": "coif"}, {**_SHIRT, "lining": True}]},
+    "en_watchman": {"tri_budget": 3950, "lined": ["hood"], "head": {"type": "hair"}, "texture": {"coarse": 0.3, "grime": 0.5},
+                    "add": [{"type": "caped_hood", "key": "hood", "peak_m": 0.020, "fall_m": 0.15}]},
+    "en_brigand": {"texture": _POOR, "head": {"type": "hair"}, "colours": {"sleeve": "#4F4A3E", "tunic": "#40382C"},
+                   "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.075, back_m=-0.13, temple_m=0.0, volume_m=0.006, clumps=10, rows=4)]},
+    "en_brigand_b": {"texture": _POOR, "colours": {"sleeve": "#5A4636"},
+                     "add": [_hair(bald_m=0.075, side_m=-0.065, back_m=-0.12, temple_m=0.0, volume_m=0.004, clumps=10, rows=4),
+                             {"type": "beard", "key": "hair", "len_m": 0.085, "fork_m": 0.035}]},
+    "en_brigand_c": {"texture": _POOR},
+    "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7}},
+    "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
+    "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
+                                              {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},
+    "en_thrall": {"texture": _POOR, "tunic": {"skirt_cols": 28, "skirt_rings": 4},
+                  "add": [_hair(bald_m=0.055, side_m=-0.13, back_m=-0.17, temple_m=0.010, volume_m=0.007, rag_m=0.040, clumps=9, rows=4)]},
+    "en_revived": {"texture": {"coarse": 0.8}, "add": [_hair(side_m=-0.11, back_m=-0.10, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
+    "en_elite_revived": {"texture": {"coarse": 0.6}, "colours": {"hose": "#1E1B22"}, "add": [_hair(bald_m=0.040, side_m=-0.14, back_m=-0.12, volume_m=0.007, rag_m=0.035, clumps=9, rows=4)]},
+    "en_revived_c": {"lined": ["hair"], "texture": {"coarse": 0.8}, "add": [_hair(cheek=True, bald_m=0.092, side_m=-0.12, back_m=-0.15, temple_m=-0.004, fringe_m=0.030, volume_m=0.009, rag_m=0.040, clumps=9, rows=4)]},
+    "en_struck": {"skin": "#5C6255", "lined": ["hair"], "paint": _ASHEN, "texture": {"coarse": 0.8},
+                  "add": [_hair(bald_m=0.030, side_m=-0.045, back_m=-0.10, volume_m=0.008, rag_m=0.045, clumps=9, rows=4)]},
+    "en_struck_b": {"skin": "#64685A", "paint": _ASHEN, "texture": {"coarse": 0.8}},
+    "en_struck_c": {"skin": "#5C6156", "lined": ["linen"], "paint": _ASHEN, "drop": ["headwrap"],
+                    "add": [{"type": "headwrap", "key": "linen", "u": [0.3, 0.5, 0.7, 0.88], "cap": True}]},
+    "en_elite_struck": {"skin": "#5E6456", "paint": _ASHEN, "texture": {"coarse": 0.8}},
+}

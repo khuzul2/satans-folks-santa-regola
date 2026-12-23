@@ -28,6 +28,7 @@ uniform vec3 groove_col : source_color = vec3(0.12, 0.09, 0.07);
 uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
 uniform float gauge_half = 0.75;
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 void fragment() {
 	float x = UV.x;
 	float d = abs(abs(x) - gauge_half);
@@ -45,7 +46,9 @@ void fragment() {
 	col *= 1.0 - wet * (0.35 + 0.2 * groove);   // wet mud darkens, standing water in the grooves most
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.5, groove), mix(0.6, 0.15, groove), wet);
-	SPECULAR = mix(0.3, 0.4, groove);
+	// by day wet ruts mirrored the pale sky as two chalk lines (MOOD-5); at night they keep their glint
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	SPECULAR = mix(0.3, 0.4, groove) * (1.0 - 0.95 * wet * day_k);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
 """

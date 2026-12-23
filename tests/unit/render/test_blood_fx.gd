@@ -247,12 +247,12 @@ func test_dried_blood_is_maroon_brown_not_grey() -> void:
 
 
 ## VIS-4: cloth and skin have their own soak colours (the arterial red above is for blades).
-func test_soaked_cloth_is_darker_than_blade_blood_and_dries_brown() -> void:
+func test_soaked_cloth_is_darker_than_blade_blood_and_dries_dark_red() -> void:
 	var soak: Color = _inc_color("blood_soak_color")
 	assert_true(soak.r < _inc_color("blood_wet_color").r and soak.g < 0.03, "wet in cloth is dark: %s" % soak)
 	for key: String in ["blood_soak_dry_color", "blood_soak_dry_thin_color"]:
 		var c: Color = _inc_color(key)
-		assert_true(c.r > c.g * 1.5 and c.g >= c.b, "%s is red-brown: %s" % [key, str(c)])   # brown, so more green than on a blade
+		assert_true(c.r > c.g * 2.5 and c.b < c.r * 0.5, "%s is a dark red, not brown: %s" % [key, str(c)])   # MOOD-1: brown read as mud
 
 
 func test_cloth_splats_use_the_soak_colours_and_never_exceed_the_cloth() -> void:

@@ -42,16 +42,30 @@ All asset names, sizes and triangle counts below were read from the library inde
 
 Amber, red and sulphur are reserved. Nothing else in the world may use them above 35% saturation.
 
+**What the player sees is black and white, except blood and fire** (2.3): the palette above is what surfaces are painted with, and the grade keeps only its red and amber.
+
 ### 2.2 Light through the cycle ◆
 
 | Phase | Key light | Fog | Notes |
 |---|---|---|---|
-| Dawn | Low, `#C9A48A`, weak | Thick, 60 m visibility | Reveals last night's blood |
-| Day | Overcast, `#B9C0C6` | 220 m | Never sunny and blue |
-| Dusk | `#B0673F` sinking to `#3F4A5C` | 120 m | Windows light one by one |
+| Dawn | Low, `#B0AAA6` (hardly any colour), weak | Thick, 60 m visibility | Reveals last night's blood |
+| Day | Overcast, soft and weak | 220 m | Pale empty sky, the brightest thing in the frame; dark ground; no sun disc, no sun patches |
+| Dusk | `#827A77` (hardly any colour) sinking to `#3F4A5C` | 120 m | Windows light one by one |
 | Night | Moon `#7F93AD`, about 0.5% of day | 45 m, light sources to 60 m | Playable without a light, but only just |
 
 **The Shadow grades the world** ◆: 1 neutral; 2 fog +10%; 3 slight green in shadows, crows gather; 4 desaturated, amber turns dirtier; 5 fog lies low and moves against the wind; 6 the sky is dark red-brown and the moon is gone.
+
+### 2.3 Grade and film ◆
+
+One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), applied after the tonemap, never to the interface; the Dream keeps its own look. The tables are baked (`content/light/mood_tables.res`, `tools/capture/bake_mood_tables.tscn`; bake again after changing the grade) and all made at loading.
+
+- 80% black and white, not tied to Shadow. Grey from linear light `0.04 R + 0.56 G + 0.40 B`; tint `(0.94, 1.02, 1.00)` by day, `(0.80, 0.98, 1.10)` by night (grey x1.15; pale greys instead x0.82 and hardly blue, so that linen and eye whites do not light up), blended over dusk and dawn. Below value 0.10 to 0.32 nothing outside the masks keeps any colour.
+- Blood red stays and is made richer: hue 340 to 6, saturation 0.36 to 0.54, value 0.055 to 0.10; blood materials carry that saturation themselves and lean to the cold side of red. Fire stays amber: hue 14 to 55, saturation 0.40 to 0.68, value 0.16 to 0.40; bright pixels such as lit windows need less saturation (0.34 to 0.46 from value 0.62 to 0.80).
+- Evening and morning light carries no colour: dusk and dawn keys are neutral, lamps, windows and the lantern are the only amber. By day wet ground, ruts and puddle props lose their gloss, so the pale sky does not turn them white.
+- By day bare skin of head and hands is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps cast a paler light on every figure but the player's arms; nothing changes at night. Blood soaked into cloth is a dark red leaning to maroon, never brown.
+- Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky (brighter on the square's cobbles, so the water reads among the wet stones), mud-puddle props have no sheen.
+- The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
+- Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
 
 **Darkness is gameplay.** Unlit ground at night reads at 2–4% display luminance, lantern radius is 9 m, torch radius 7 m with flicker. Use the AgX tonemapper.
 
@@ -258,6 +272,12 @@ Rest poses differ between bodies and animation library: up to 23° at the neck a
 | Ambient (22) | 8 recipes × 3 colour and face variants; 4 child recipes | Mud browns |
 | Baron Miclet | §6 | Too-long arms |
 
+**Hair, linen and wool, as built** (`tools/forge/hair_forms.py`, laid over a recipe by its `dress` block):
+
+- Hair and beards are matted clumps with ragged ends, never a smooth cap. Women wear a linen coif or wimple, men a wool hood with its own shoulder cape. Hats and helmets sit over the hair, and every crown is closed. Cloth is coarse, undyed homespun with dirt rubbed into the skin; only the watch and the well-fed wear even wool.
+- Weights: beards, coifs and the locks beside a face hang on the `Head` bone (at least 0.9 for beards and locks), or a bent neck drags them across the eyes. Long hair at the nape blends into neck and chest.
+- Where a chip would show between coarse panels, what lies under hood, hair or linen is painted in its colour (`lined` in the recipe).
+
 **Animation coverage.** The two files hold 85 different clips (`A_TPose` is in both). They cover walking, jogging, sprinting, crouching, sitting, talking, lantern and shield idles, sword chains, block, shield dash, throw, kick-like hooks, knockback, hits, one death, farming, chopping, carrying, lying to idle, and zombie movement. Godot renames them on import: **`Walk_Loop` becomes `Walk` and loops automatically.** Missing: kneeling in prayer, bow and crossbow, thrusting with a two-handed pole, cowering, sweeping, hammering at a forge, being pilloried. Make those with `tools/forge/pose_clips.py`, which keys poses on the 65-bone skeleton from `content_src/characters/poses/*.json`; use ragdolls for death variety.
 
 ### 5.5 First-person arms ◆
@@ -382,11 +402,12 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 ## 10. Blood, fire and fog
 
-- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried brown; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter.
+- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter.
 - **Standard combat** maims: sprays, stains, stagger, torn cloth. **Ire** severs: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.
 - **Fog:** Godot volumetric fog, with fog volumes in hollows, the cave mouth and the crypts.
+- **Far hills:** forested slopes in layers, each paler than the one before and never brighter than the sky. Far trees are single cards, and ground that is not loaded yet has a cheap stand-in of the same colour (`content/light/far_land_tuning.tres`).
 
 ## 11. Sound
 
@@ -462,7 +483,8 @@ The licence was read on each linked page on 2026-12-17: CC0, or US public domain
 - **Woodcut indicators:** white-on-ink linocut symbols, 1-colour, 64 px at 1080p, fading in over 0.2 s and out over 0.8 s. The library has no set that fits; draw them as SVG in `content_src/ui/`. Input glyphs from `kenney-input-prompts`, recoloured.
 - **Journal:** warm parchment, brown ink, hand-drawn map of the valley that fills in. Illustrations in the style of 15th-century woodcuts.
 - **Type:** one blackletter for titles only (UnifrakturCook) and one humanist serif for reading (EB Garamond). Both are approved (human, 2026-12-17) and come from `github.com/google/fonts`, folders `ofl/unifrakturcook` and `ofl/ebgaramond`. Keep each `OFL.txt` next to its font in `assets/ui/fonts/` and leave the files unchanged: the name UnifrakturCook is reserved. Body text at least 24 px at 1080p.
-- **The Cede prompt** is the only red element in the interface.
+- **The Cede prompt** is the only red element in the interface; "seeing red", which follows from accepting Ire's Cede, is that Sin's own effect.
+- **A worse wound** flashes dark, with no hue: near-black screen edges and a half-second dim of the view, under the interface (owner, 2026-12-22).
 
 ## 13. Reviews by the human
 

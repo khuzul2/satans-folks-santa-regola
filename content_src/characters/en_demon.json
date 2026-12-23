@@ -15,7 +15,7 @@
     "hose": "#3A1B18",
     "wrap": "#3A1B18",
     "shoes": "#2A1411",
-    "hair": "#120C0B",
+    "hair": "#401F1A",
     "belt": "#1A1410",
     "buckle": "#2A2420",
     "loin": "#1B1512",
@@ -55,7 +55,7 @@
   "tabard": null,
   "face": {
     "stubble": 0.0,
-    "brow": 1.0,
+    "brow": 0.0,
     "sockets": 1.0,
     "age": 0.6
   },
@@ -224,5 +224,13 @@
       "key": "bone"
     }
   ],
-  "tri_budget": 3950
+  "tri_budget": 3950,
+  "freak": {
+    "brow_m": 0.01,
+    "jaw": [
+      0.0,
+      0.012,
+      0.006
+    ]
+  }
 }

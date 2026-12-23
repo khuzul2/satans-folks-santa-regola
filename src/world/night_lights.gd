@@ -9,6 +9,7 @@ extends Node
 
 const CURVE_PATH: String = "res://content/world/night_lights.tres"
 const GLOW_PARAM: StringName = &"night_level"
+const DAWN_PARAM: StringName = &"dawn_level"
 const REFRESH_S: float = 0.25
 
 @export var lights: Array[Light3D] = []
@@ -19,6 +20,7 @@ const REFRESH_S: float = 0.25
 
 var level: float = -1.0
 var key01: float = 0.0
+var dawn: float = -1.0
 var _curve: NightLightsCurve
 var _base_energy: Array[float] = []
 var _day_floor: Array[float] = []
@@ -42,6 +44,7 @@ func _ready() -> void:
 	for m: StandardMaterial3D in materials:
 		_base_emission.append(m.emission_energy_multiplier)
 	apply(level_at(_hour()))
+	_apply_dawn(_curve.dawn(_hour()))
 
 
 func _process(delta: float) -> void:
@@ -52,6 +55,15 @@ func _process(delta: float) -> void:
 	var target: float = level_at(_hour())
 	if not is_equal_approx(target, level):
 		apply(target)
+	var glow_now: float = _curve.dawn(_hour())
+	if not is_equal_approx(glow_now, dawn):
+		_apply_dawn(glow_now)
+
+
+func _apply_dawn(value: float) -> void:
+	dawn = value
+	for g: GeometryInstance3D in glow_meshes:
+		g.set_instance_shader_parameter(DAWN_PARAM, value)
 
 
 func _hour() -> float:

@@ -30,12 +30,12 @@
     "max": [
       0.8851,
       1.8361,
-      0.1967
+      0.206
     ],
     "min": [
       -0.8851,
       -0.0285,
-      -0.3343
+      -0.325
     ],
     "size": [
       1.7702,
@@ -44,7 +44,7 @@
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 296788,
+  "bytes": 299004,
   "caps": [
     {
       "cap_vertices": 11,
@@ -77,28 +77,28 @@
     {
       "cap_vertices": 11,
       "partner": 3,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 0,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 3,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 6,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 0,
       "triangles": 11
     },
     {
       "cap_vertices": 11,
       "partner": 0,
-      "ring_vertices": 21,
+      "ring_vertices": 22,
       "segment": 6,
       "triangles": 11
     },
@@ -117,18 +117,18 @@
       "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 12,
       "partner": 11,
-      "ring_vertices": 22,
+      "ring_vertices": 23,
       "segment": 2,
-      "triangles": 11
+      "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 12,
       "partner": 2,
-      "ring_vertices": 22,
+      "ring_vertices": 23,
       "segment": 11,
-      "triangles": 11
+      "triangles": 12
     },
     {
       "cap_vertices": 9,
@@ -216,12 +216,20 @@
     }
   ],
   "decimate": {
-    "after_decimate": 1492,
-    "ratio": 0.1187,
+    "after_decimate": 1532,
+    "ratio": 0.122,
     "source_triangles": 12566
   },
-  "extra_triangles": 1480,
+  "extra_triangles": 1442,
   "extras": {
+    "face": {
+      "eye_z": 1.6863,
+      "measured": [
+        true,
+        true
+      ],
+      "nose_z": 1.6312
+    },
     "hunch": {
       "head_fwd_m": 0.07,
       "head_pitch_deg": 8,
@@ -230,11 +238,11 @@
     },
     "leg_scale": 0.94,
     "pieces": {
-      "0_cowl": 260,
-      "1_cloak": 340,
-      "2_blades": 240,
-      "3_bandages": 0,
-      "pieces_total": 840
+      "0_cowl": 274,
+      "1_cloak": 176,
+      "2_bandages": 0,
+      "3_hair": 144,
+      "pieces_total": 594
     },
     "rags_tris": 200,
     "skirt_tris": 320
@@ -242,6 +250,38 @@
   "file": "assets/forged/characters/en_revived/en_revived.glb",
   "garments": "style tunic: inline offset and tint (tunic, sleeves with rolled cuffs, hose, wraps, turnshoes, head hair) plus lofted extras (skirt, belt, pouch or scabbard, apron or tabard, cape, brim) with forced segment ids",
   "head": {
+    "face": {
+      "balls": [
+        [
+          0.0339,
+          -0.1448,
+          1.6863,
+          0.0125
+        ],
+        [
+          -0.0339,
+          -0.1448,
+          1.6863,
+          0.0125
+        ]
+      ],
+      "eye_z": 1.6863,
+      "eyes": [
+        [
+          0.0339,
+          -0.1504,
+          1.6863
+        ],
+        [
+          -0.0339,
+          -0.1504,
+          1.6863
+        ]
+      ],
+      "jaw_dx": 0.006,
+      "nose_x": 0.0002,
+      "nose_z": 1.6312
+    },
     "height": 0.266,
     "z_neck": 1.5602,
     "z_top": 1.8261
@@ -278,21 +318,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3758,
+  "triangles": 3768,
   "triangles_per_segment": {
-    "hand_l": 158,
-    "hand_r": 158,
-    "head": 540,
-    "lower_arm_l": 97,
-    "lower_arm_r": 97,
-    "lower_leg_l": 185,
+    "hand_l": 162,
+    "hand_r": 162,
+    "head": 912,
+    "lower_arm_l": 99,
+    "lower_arm_r": 99,
+    "lower_leg_l": 187,
     "lower_leg_r": 187,
-    "pelvis": 1335,
-    "torso": 563,
-    "upper_arm_l": 111,
-    "upper_arm_r": 111,
-    "upper_leg_l": 110,
-    "upper_leg_r": 106
+    "pelvis": 1051,
+    "torso": 449,
+    "upper_arm_l": 118,
+    "upper_arm_r": 118,
+    "upper_leg_l": 112,
+    "upper_leg_r": 112
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"

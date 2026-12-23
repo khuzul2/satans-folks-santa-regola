@@ -1,19 +1,19 @@
 {
   "cloth_median_saturation": 0.1651,
-  "cloth_median_value": 0.0683,
+  "cloth_median_value": 0.0684,
   "files": [
     "en_sister_albedo.png",
     "en_sister_rough.png",
     "en_sister_normal.png"
   ],
-  "fill_ratio": 0.7043,
-  "filled_texels": 738551,
+  "fill_ratio": 0.7014,
+  "filled_texels": 735501,
   "head": "hair",
   "id": "en_sister",
   "mean_albedo_srgb": [
-    0.2583,
-    0.2345,
-    0.2174
+    0.3522,
+    0.3201,
+    0.2951
   ],
   "paint": {},
   "patches": 2,
@@ -24,7 +24,7 @@
     0.4508,
     0.4452
   ],
-  "skin_ratio": 0.1154,
+  "skin_ratio": 0.2232,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_sister.glb",
   "style": "kirtle"
 }

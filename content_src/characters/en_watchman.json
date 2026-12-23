@@ -69,5 +69,52 @@
     "torso_x": 0.9,
     "torso_y": 0.93,
     "arm": 0.86
+  },
+  "freak": {
+    "brow_m": 0.009,
+    "nose": [
+      -0.008,
+      0.0,
+      0.002,
+      0.25
+    ],
+    "jaw": [
+      0.0,
+      0.005,
+      0.0
+    ],
+    "narrow": 1.04
+  },
+  "gaze": {
+    "r": [
+      0.011,
+      0.013
+    ],
+    "lid": [
+      4,
+      24
+    ],
+    "iris": "#4E5A66"
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "lined": [
+      "hood"
+    ],
+    "head": {
+      "type": "hair"
+    },
+    "texture": {
+      "coarse": 0.3,
+      "grime": 0.5
+    },
+    "add": [
+      {
+        "type": "caped_hood",
+        "key": "hood",
+        "peak_m": 0.02,
+        "fall_m": 0.15
+      }
+    ]
   }
 }

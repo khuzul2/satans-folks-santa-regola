@@ -9,3 +9,5 @@ dusk_to = 20.5
 dawn_from = 5.0
 dawn_to = 6.8
 ramp_hours = 0.45
+dawn_glow_in = Vector2(4.6, 5.4)
+dawn_glow_out = Vector2(7, 7.6)

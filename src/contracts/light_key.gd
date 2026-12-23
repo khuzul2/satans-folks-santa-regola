@@ -26,7 +26,6 @@ extends Resource
 @export var fog_energy: float = 1.0                  # fog_light_energy
 @export var volumetric_density: float = 0.0          # 1/m
 @export var exposure: float = 1.0                    # tonemap exposure (AgX)
-@export var saturation: float = 1.0                  # Environment adjustment saturation
 @export var visibility_mul: float = 1.0              # layers: visibility and fog scale 1/visibility_mul
 @export var sun_energy_mul: float = 1.0
 @export var moon_energy_mul: float = 1.0

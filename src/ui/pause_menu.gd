@@ -14,6 +14,7 @@ const SENS_MIN: float = 0.25
 const SENS_MAX: float = 3.0
 const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
+const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG"]
 
 var root: Control
 var main_page: VBoxContainer
@@ -23,6 +24,7 @@ var back_button: Button
 var yard_button: Button
 var valley_button: Button
 var fights_button: Button
+var film_button: Button
 ## True while the game swaps between the valley and the yard: the menu stays shut.
 var blocked: bool = false
 var _open: bool = false
@@ -73,6 +75,8 @@ func _ready() -> void:
 	_toggle(&"UI_INVERT_Y", Settings.invert_y, _on_invert)
 	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	_slider(&"UI_VOLUME", 0.0, 1.0, 0.05, Settings.master_volume, _on_volume)
+	film_button = _button(settings_page, &"UI_FILM_GRAIN", _on_film_grain)
+	film_button.text = _film_text()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
 
 
@@ -203,6 +207,16 @@ func _on_fov(v: float) -> void:
 func _on_volume(v: float) -> void:
 	Settings.master_volume = v
 	apply_volume()
+
+
+## Off, Fine, Strong, round again (MOOD-4).
+func _on_film_grain() -> void:
+	Settings.film_grain = (Settings.film_grain + 1) % FILM_KEYS.size()
+	film_button.text = _film_text()
+
+
+func _film_text() -> String:
+	return "%s:  %s" % [tr(&"UI_FILM_GRAIN"), tr(FILM_KEYS[clampi(Settings.film_grain, 0, FILM_KEYS.size() - 1)])]
 
 
 ## Settings to the running game (also called once at start).

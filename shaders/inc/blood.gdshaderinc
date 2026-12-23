@@ -18,11 +18,11 @@ uniform float blood_mask_scale : hint_range(0.0, 1.0) = 1.0;               // 0 
 uniform float blood_scale : hint_range(0.5, 4.0) = 1.0;     // pattern size multiplier
 // Skin and cloth (blood_apply_splats): soaked fabric, not paint on top. The colour is the pigment, but never lighter than
 // the surface under it seen through the blood (surface x filter + floor, linear), so a stain darkens black wool as well as linen.
-uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.015, 0.017);    // wet in cloth: darker than the arterial on a blade
-uniform vec3 blood_soak_dry_color : source_color = vec3(0.165, 0.085, 0.065);      // thick dried in cloth: #3D1412 browner and flat, not brick under a lamp
-uniform vec3 blood_soak_dry_thin_color : source_color = vec3(0.19, 0.115, 0.080);  // thin dried in cloth: brown
-uniform vec3 blood_soak_filter_wet = vec3(0.85, 0.09, 0.08);
-uniform vec3 blood_soak_filter_dry = vec3(0.75, 0.32, 0.22);                // dried keeps more green: brown, not red
+uniform vec3 blood_soak_color : source_color = vec3(0.22, 0.008, 0.024);    // wet in cloth: darker than the arterial on a blade
+uniform vec3 blood_soak_dry_color : source_color = vec3(0.165, 0.045, 0.055);      // thick dried in cloth: maroon and flat; browner read as mud under the lantern
+uniform vec3 blood_soak_dry_thin_color : source_color = vec3(0.19, 0.060, 0.065);  // thin dried in cloth: red-brown
+uniform vec3 blood_soak_filter_wet = vec3(0.85, 0.035, 0.09);
+uniform vec3 blood_soak_filter_dry = vec3(0.75, 0.16, 0.22);                // dried keeps a little more green: darker red, not brown
 uniform vec3 blood_soak_floor_wet = vec3(0.008, 0.0004, 0.0004);            // shows as dark red even on black cloth
 uniform vec3 blood_soak_floor_dry = vec3(0.005, 0.003, 0.002);
 uniform float blood_soak_specular_wet : hint_range(0.0, 1.0) = 0.06;        // low: a lantern a metre off must not glint pale
@@ -108,7 +108,7 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	cov = max(cov, speckle);
 	float thick = clamp(body * strength * smoothstep(0.1, 0.5, wet) * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)), 0.0, 1.0);
 	float dd = clamp(dry, 0.0, 1.0);
-	vec3 wet_c = blood_soak_color * 0.72 * mix(1.0, 0.35, thick);
+	vec3 wet_c = blood_soak_color * 0.72 * mix(1.0, 0.6, thick);
 	vec3 col = mix(wet_c, mix(blood_soak_dry_thin_color, blood_soak_dry_color, thick), dd);
 	col *= mix(1.0, 0.8, dd);
 	col = min(col, albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));

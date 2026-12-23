@@ -67,5 +67,65 @@
     "torso_x": 0.92,
     "torso_y": 0.94,
     "arm": 0.86
+  },
+  "freak": {
+    "long": 1.2,
+    "narrow": 0.9,
+    "tall": 1.1,
+    "nose": [
+      0.0,
+      0.004,
+      0.006,
+      -0.1
+    ]
+  },
+  "gaze": {
+    "r": [
+      0.013,
+      0.013
+    ],
+    "lid": [
+      34,
+      34
+    ],
+    "iris": "#7A8488",
+    "iris_k": 0.36
+  },
+  "dress": {
+    "tri_budget": 3950,
+    "head": {
+      "type": "hair"
+    },
+    "texture": {
+      "coarse": 1.0,
+      "grime": 0.9
+    },
+    "tunic": {
+      "hang": true,
+      "skirt_cols": 28,
+      "skirt_rings": 4,
+      "skirt_folds": 7,
+      "skirt_flare_m": 0.05,
+      "hem_z": 0.42
+    },
+    "colours": {
+      "tunic": "#4A4034",
+      "sleeve": "#463C31",
+      "wimple": "#857C69"
+    },
+    "lined": [
+      "wimple"
+    ],
+    "add": [
+      {
+        "type": "caped_hood",
+        "key": "wimple",
+        "loose_m": 0.014,
+        "peak_m": 0.008,
+        "fall_m": 0.12,
+        "brow_m": 0.05,
+        "throat": true
+      }
+    ]
   }
 }

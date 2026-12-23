@@ -8,6 +8,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
+#include "res://shaders/far_fog.gdshaderinc"
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
@@ -32,6 +33,8 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_t
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
 uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
+uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.75;  // albedo of a soaked surface by day (night: 0.5): at 0.5 wet mud was crushed to black (MOOD-5)
+uniform float wet_spec_cut : hint_range(0.0, 1.0) = 0.9;  // share of its gloss wet ground loses by day: it mirrored the pale sky white (MOOD-5); night keeps half, puddles their own mirror
 uniform vec3 emission_color : source_color = vec3(0.0);    // embers, lit wax: warm and reserved (AD 2.1)
 uniform float emission_energy : hint_range(0.0, 16.0) = 1.0;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.0;
@@ -59,7 +62,8 @@ uniform float puddle_edge : hint_range(0.005, 0.2) = 0.02;     // width of the w
 uniform float puddle_body : hint_range(0.0, 1.0) = 0.16;       // share of the ground colour seen through the water by day
 uniform float puddle_body_night : hint_range(0.0, 1.0) = 0.24; // the same by night
 uniform float puddle_roughness : hint_range(0.0, 1.0) = 0.05;
-uniform vec3 puddle_sky_day = vec3(0.036, 0.042, 0.050);       // linear: the overcast sky in the water by day
+uniform vec3 puddle_sky_day = vec3(0.020, 0.023, 0.027);       // linear: the overcast sky in the water by day
+uniform float puddle_sky_cobble = 2.3;                          // the sky in puddles on terrain cobbles by day: the square's water vanished among the wet stones (the road stays)
 uniform vec3 puddle_sky_low = vec3(0.0215, 0.020, 0.025);       // linear: the dim sky of dawn and dusk (their exposure multiplies it)
 uniform float puddle_sky_underfoot : hint_range(0.0, 1.0) = 0.20; // share of the sky mirrored looking straight down
 uniform float puddle_sky_power : hint_range(0.5, 4.0) = 1.7;   // how late the mirrored sky comes in toward a grazing view
@@ -104,6 +108,18 @@ uniform vec3 grass_color : source_color = vec3(0.150, 0.175, 0.062);    // alpin
 uniform vec3 scree_color : source_color = vec3(0.230, 0.205, 0.160);    // dry earth and gravel
 uniform vec3 forest_color : source_color = vec3(0.050, 0.062, 0.038);   // pine black-green floor
 uniform vec4 layer_ref = vec4(0.11, 0.24, 0.1, 0.25);                   // mean linear luma of each ground texture
+// The far hillsides read as forest floor, like the backdrop beyond the terrain's edge (not as pale meadow).
+uniform vec2 far_hill_dist = vec2(80.0, 170.0);        // camera distance: the blend starts, is complete
+uniform vec2 far_hill_radius = vec2(90.0, 130.0);      // distance from the well: never inside the village
+uniform vec2 far_fog_radius = vec2(70.0, 90.0);         // the far fog starts closer: the valley floor past the houses too
+uniform vec2 far_hill_slope = vec2(0.04, 0.14);        // 1 - normal.y: flat ground (roads, floor) stays
+uniform float far_hill_floor = 1.3;                    // forest_color times this
+uniform vec3 far_hill_rock = vec3(0.34, 0.36, 0.32);   // the rock layer darkened under the trees
+// The terrain's rectangles (x0, z0, x1, z1; they overlap): near their edge even flat ground turns to forest floor,
+// so that no line shows where the backdrop takes over.
+uniform vec4 far_edge_a = vec4(-128.0, -128.0, 256.0, 320.0);
+uniform vec4 far_edge_b = vec4(-64.0, 260.0, 64.0, 512.0);
+uniform vec2 far_edge_m = vec2(25.0, 70.0);            // metres inside the edge: full blend, none
 uniform float sheen_energy : hint_range(0.0, 0.4) = 0.11;               // night moon sheen of the ruts and verge
 uniform float rut_depth : hint_range(0.0, 1.0) = 0.55;
 uniform float ground_macro : hint_range(0.0, 1.0) = 0.6;                // tonal drift over tens of metres: hides tiling
@@ -314,6 +330,7 @@ void fragment() {
 	float cob_worn = 0.0;
 	float cob_straw = 0.0;
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
+	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
 	if (splat_mode) {
@@ -395,10 +412,20 @@ void fragment() {
 		float top = max(max(hb.r, hb.g), max(hb.b, hb.a));
 		vec4 bw = max(hb - (top - splat_height_contrast), 0.0) * step(0.004, sw);
 		bw /= max(bw.r + bw.g + bw.b + bw.a, 0.0001);
+		cobble_w = bw.a;
 		if (use_ctl) {
 			c0.rgb = retint(c0.rgb, road_color, layer_ref.x, 0.85);
 			vec3 ground = mix(scree_color, grass_color, meadow);
 			ground = mix(ground, forest_color, forest_k);
+			vec2 xz = v_world_pos.xz;
+			vec2 in_a = min(xz - far_edge_a.xy, far_edge_a.zw - xz);
+			vec2 in_b = min(xz - far_edge_b.xy, far_edge_b.zw - xz);
+			float edge_k = 1.0 - smoothstep(far_edge_m.x, far_edge_m.y, max(min(in_a.x, in_a.y), min(in_b.x, in_b.y)));
+			float hill_k = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
+					* smoothstep(far_hill_radius.x, far_hill_radius.y, length(v_world_pos.xz))
+					* max(smoothstep(far_hill_slope.x, far_hill_slope.y, 1.0 - Ng.y), edge_k) * (1.0 - road_k);
+			ground = mix(ground, forest_color * far_hill_floor, hill_k);
+			c2.rgb *= mix(vec3(1.0), far_hill_rock, hill_k);
 			c1.rgb = retint(c1.rgb, ground, layer_ref.y, 0.88);
 			c2.rgb = retint(c2.rgb, mix(c2.rgb, scree_color * 0.8, 0.3), layer_ref.z, 0.0);
 		}
@@ -614,13 +641,13 @@ void fragment() {
 	float wet_px = fwidth(wet_n);
 	float edge = max(puddle_edge, wet_px);
 	float puddle = smoothstep(thr, thr + edge, wet_n) * up * puddle_amount * wet_gate;
-	albedo *= mix(1.0, 0.5, wet);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	albedo *= mix(1.0, mix(0.5, wet_albedo_day, day_k), wet);
 	rough = rough * (1.0 - 0.35 * wet);
 	albedo *= mix(1.0, 0.7, wet * road_w);   // wet gravel is darker than dry, never paler
 	flat_k = max(wet * 0.5, puddle);
 	float rim = smoothstep(thr - 0.14, thr, wet_n) * (1.0 - puddle) * up * puddle_amount * wet_gate;
 	// PM1-R5-R: by day a puddle is not a hole: a dark body, plus the mirrored sky added below
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	albedo *= mix(1.0, mix(puddle_body_night, puddle_body, day_k), puddle) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
 	rough = mix(rough, puddle_roughness, puddle);     // smooth water; the sky it shows is added below by view angle, not by this gloss
@@ -641,6 +668,17 @@ void fragment() {
 	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
 	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
+	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
+	vec3 far_em = vec3(0.0);
+	if (splat_mode && use_ctl) {
+		float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist)
+				* smoothstep(far_fog_radius.x, far_fog_radius.y, length(v_world_pos.xz));
+		if (far_w > 0.0) {
+			vec3 far_albedo = albedo;
+			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, far_albedo) * far_w;
+			albedo = mix(albedo, far_albedo, far_w);
+		}
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
@@ -653,7 +691,7 @@ void fragment() {
 	float mirror_k = mix(puddle_sky_underfoot, 1.0, pow(graze, puddle_sky_power));
 	mirror_k *= 1.0 - puddle_treeline * smoothstep(puddle_treeline_start, 0.9, graze);
 	float sky_hour_k = min(day_k, mix(1.0, puddle_sky_evening, smoothstep(17.0, 18.1, g_time_of_day)));
-	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day, noon_k) * sky_hour_k;
+	vec3 sky_col = mix(puddle_sky_low, puddle_sky_day * mix(1.0, puddle_sky_cobble, cobble_w), noon_k) * sky_hour_k;
 	float per_metre = wet_px / max(length(fwidth(v_world_pos.xz)), 0.0001); // how fast the noise climbs from the edge inward
 	vec3 sky_puddle = vec3(0.0);
 	// only where water stands: the ripple and line noise costs nothing on walls, roofs and dry ground
@@ -696,9 +734,9 @@ void fragment() {
 		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
 		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32)) * vm_env_gain;
 	}
-	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env;
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
-	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - 0.5 * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

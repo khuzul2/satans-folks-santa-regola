@@ -1,6 +1,6 @@
 extends CaptureRunner
 ## P3-C proof: the wound life bar. A real Player in the combat yard at night with the real HUD; each tier at the start, the middle and
-## the end of its segment, the moment a tier is lost (plate flare and red screen edges), bandaging in progress, the refusal line.
+## the end of its segment, the moment a tier is lost (plate flare and dark screen flash), bandaging in progress, the refusal line.
 ## python tools/gd.py capture p3c_capture --out <dir> --size=1920x1080     (then tools/capture/p3c_sheet.py <dir> <sheet.png>)
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
