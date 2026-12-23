@@ -1274,11 +1274,21 @@ func _aim_tracked(sample: RangedArms.Sample, base: Transform3D) -> void:
 
 func _aim_tracked_hand(s: StringName, sample: RangedArms.Sample, base: Transform3D, rows: Array[Transform3D], socket: Transform3D, pole: Vector3,
 		shoulder: Vector3) -> void:
-	var own: StringName = sample.state.fingers[s].poses[0]
+	var held: RangedArms.Fingers = sample.state.fingers[s]
+	var own: StringName = held.poses[clampi(roundi(held.w[0]), 0, held.poses.size() - 1)]   # without a socket column: that of the pose the state begins in
 	var pose: StringName = arms.pose_tracked(s, sample.finger_from[s], sample.finger_to[s], sample.finger_w[s],
 			socket if not rows.is_empty() else FpPoseTable.get_pose(own, s).frame)
 	arms.sides[s].swivel = 0.0
 	arms.sides[s].has_swivel = true
+	if _break_t < 1.0 and _break_from.has(s):          # into a track from where the arm was: the same arm blend as out of one
+		var to_frame: Transform3D = global_transform.affine_inverse() * base
+		var arm: ArmBlend = blend_arm(_break_from[s], to_frame, pole, shoulder, smoothstep(0.0, 1.0, _break_t), s)
+		base = global_transform * arm.frame
+		if s == carried.hand:
+			anchor.global_transform = base
+			_keep_anchor()
+		pole = arm.pole
+		shoulder = arm.shoulder
 	_offset_cam = shoulder
 	_aim(s, base, pose, global_transform.basis * pole)
 

@@ -68,6 +68,7 @@ var _pose_cur: Transform3D = Transform3D.IDENTITY
 var hit_pose: Transform3D = Transform3D.IDENTITY
 var _cranking: bool = false               # the crank ran last tick
 var _crank_out_s: float = 99.0            # seconds since the crank finished (the arms' way back)
+var _drawn_aim: float = 0.0               # how far the crossbow is DRAWN raised: from the carried pose again after a crank, whatever aim_t is
 var _winding_up: bool = false             # the knife was drawn back last tick
 var _crank_w: float = 0.0
 var _throw_pose_t: float = 99.0
@@ -259,6 +260,7 @@ func _on_weapon_changed(w: WeaponDef) -> void:
 	_throw_pose_t = 99.0
 	_cranking = false
 	_crank_out_s = 99.0
+	_drawn_aim = 0.0
 	_winding_up = false
 	if kind == Kind.NONE:
 		_restore_fov()
@@ -778,6 +780,9 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 				var go_s: float = RangedArms.state(&"crossbow_crank_in").seconds
 				id = &"crossbow_crank_in" if phase_t < go_s else &"crossbow_crank_turn"
 				u = phase_t / go_s if phase_t < go_s else fposmod(phase_t * t.crank_turns_per_s, 1.0)
+				if not _cranking and _drawn_aim > 0.01:
+					rig.break_ranged()               # the crank is taken up from a raised weapon: the arms travel to it
+				_drawn_aim = 0.0
 				_cranking = true
 				_crank_out_s = 99.0
 			else:
@@ -792,13 +797,15 @@ func _drawn_pose(delta: float, smooth_aim: float, written: Transform3D) -> Trans
 					id = &"crossbow_crank_out"
 					u = _crank_out_s / back_s
 					_crank_out_s += delta
-				elif aim_t > 0.0:
-					if phase == Phase.RECOVER and aim_t >= 1.0:
-						id = &"crossbow_shot"
-						u = phase_t / maxf(t.crossbow_release_s, 0.01)
-					else:
-						id = &"crossbow_raise"
-						u = aim_t
+				elif not broken:
+					_drawn_aim = minf(aim_t, _drawn_aim + delta * t.aim_blend_per_s * 0.7)
+					if _drawn_aim > 0.0:
+						if phase == Phase.RECOVER and _drawn_aim >= 1.0:
+							id = &"crossbow_shot"
+							u = phase_t / maxf(t.crossbow_release_s, 0.01)
+						else:
+							id = &"crossbow_raise"
+							u = _drawn_aim
 		Kind.BOW:
 			if aim_t > 0.0 and aim_t < 1.0:
 				id = &"bow_raise"
