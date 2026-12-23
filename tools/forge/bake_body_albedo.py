@@ -197,6 +197,21 @@ def straw(X: np.ndarray, Y: np.ndarray, Z: np.ndarray, SEG: np.ndarray, mid: np.
     return np.where(SEG == 1, 0.5, tone * (0.06 + 0.94 * gap))      # the head lies in the shade of its sack
 
 
+def inside_swatch(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, U: np.ndarray, V: np.ndarray) -> np.ndarray:
+    """0 to 1: the few texels that every inner face of the cloak shares (the faces whose normal looks at the body), with a soft rim."""
+    uv = me.uv_layers[0].data
+    pts = []
+    for p in me.polygons:
+        li = list(p.loop_indices)
+        if np.abs(chans[li, 0:3] - colour).max() < 0.004 and float((chans[li, 8:10].mean(axis=0) * chans[li, 3:5].mean(axis=0)).sum()) < 0.0:
+            pts += [tuple(uv[i].uv) for i in li]
+    assert pts, "the cloak has no inner faces"
+    lo, hi = np.min(pts, axis=0), np.max(pts, axis=0)
+    assert float((hi - lo).max()) < 0.03, "the inner faces of the cloak do not share one swatch"
+    off = np.maximum(np.maximum(lo[0] - U, U - hi[0]), np.maximum(lo[1] - V, V - hi[1])) * SIZE
+    return 1.0 - smoothstep(1.5, 5.0, off)
+
+
 def main() -> None:
     rec = fc.load_json(Path(fc.recipe_args()[0]) if Path(fc.recipe_args()[0]).is_absolute() else fc.ROOT / fc.recipe_args()[0])
     rec = hf.dressed(rec)
@@ -233,6 +248,9 @@ def main() -> None:
     img_new = img.copy()
     if repaint:
         fresh = chans.copy()
+        for a in repaint:
+            for b in repaint:                              # the model knows a zone by its colour alone
+                assert rec["colours"][a].upper() != rec["colours"][b].upper() or (repaint[a] == repaint[b]).all(), f"repaint: {a} and {b} share a colour on {cid} but not the new one"
         for name, c_new in repaint.items():
             worn = np.abs(chans[:, 0:3] - col[name]).max(axis=1) < 0.003
             assert worn.any(), f"repaint: nothing on {cid} has the colour of {name}"
@@ -334,8 +352,8 @@ def main() -> None:
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
     hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
-    hem = paint_cfg.get("hem")                             # a long cloak drags through mud: dark, ragged stains rise from its lower edge
-    hem_m = (np.abs(img - col[hem["key"]]).max(axis=2) < 0.004) if hem else None
+    soil = paint_cfg.get("cloak_soil")                     # a long cloak is lived in: mud from the hem up, stains, greasy shoulders, a dark inside
+    soil_m = (np.abs(img - col[soil["key"]]).max(axis=2) < 0.004) if soil else None
     img = img_new                                          # every zone is found by the colours of the model: from here on the new paint counts
 
     # ---- noise fields
@@ -369,9 +387,17 @@ def main() -> None:
     cloth_rgb = cloth_rgb * (1.0 - 0.45 * sweat_pits)[..., None] + np.array([0.02, 0.016, 0.0]) * sweat_pits[..., None]
     cloth_rgb *= (1.0 - 0.55 * soot)[..., None]
     cloth_rgb = cloth_rgb * (1.0 - 0.62 * np.clip(dirt, 0, 1))[..., None] + mud * (0.62 * np.clip(dirt, 0, 1))[..., None]
-    if hem:
-        rise = float(hem["up_m"]) * (0.35 + 1.3 * mid)
-        cloth_rgb *= (1.0 - 0.72 * hem_m * smoothstep(1.0, 0.35, (Z - float(hem["z"])) / rise))[..., None]
+    if soil:
+        rise = float(soil["hem_up_m"]) * (0.35 + 1.3 * mid)
+        clean = 1.0 - 0.72 * smoothstep(1.0, 0.35, (Z - float(soil["hem_z"])) / rise)
+        blot = fbm(np.random.default_rng(seed + 23), SIZE, 72, 3)             # its own numbers: nothing else on the body moves
+        for sx, sz, sr, deep in soil["stains"]:            # x, z, radius (m), depth
+            far = np.hypot(X - sx, (Z - sz) * 0.65) / sr + 3.6 * (blot - 0.5)
+            clean *= 1.0 - deep * smoothstep(1.15, 0.35, far) * (Y > 0.0)
+        clean *= 1.0 - 0.68 * smoothstep(-0.16, 0.06, Z - float(soil["shoulder_z"]) + 0.55 * (blot - 0.5))
+        inside = inside_swatch(me, chans, col[soil["key"]], U, V)
+        clean = clean * (1.0 - inside) + float(soil["inside"]) * inside
+        cloth_rgb *= np.where(soil_m, clean, 1.0)[..., None]
     # frayed and worn edges where the forge wrote wear: darker, with pale loose threads
     wear_k = np.clip((WEAR - 0.22) / 0.5, 0.0, 1.0)
     fray = wear_k * np.clip(rng.random((SIZE, SIZE)) * 1.6 - 0.35, 0.0, 1.0)
@@ -594,6 +620,11 @@ def main() -> None:
         ball_m |= ball
     if paint_cfg.get("stalks"):                            # straw: light stalks and dark gaps along the limbs, broken here and there
         alb = np.where(((skin_w > 0.5) & ~ball_m)[..., None], alb * straw(X, Y, Z, SEG, mid, float(paint_cfg["stalks"]))[..., None], alb)
+    under = paint_cfg.get("under_loin")                    # hips and thighs that show through the loincloth are the colour of cloth, not of skin
+    if under:
+        hip = body_zone & np.isin(SEG, (0, 2, 9, 11)) & (Z < float(under["belt_z"]))
+        hip_k = (hip * smoothstep(float(under["from_z"]) - 0.02, float(under["from_z"]) + 0.02, Z + 0.05 * (mid - 0.5)))[..., None]
+        alb = alb * (1.0 - hip_k) + hex_lin(under["colour"]) * (0.7 + 0.6 * mid)[..., None] * hip_k
     if paint_cfg.get("grey"):                              # no hue at all: straw and sackcloth, eyes and lids too
         alb = (alb * np.array([0.2126, 0.7152, 0.0722])).sum(axis=2, keepdims=True) * np.ones(3)
 

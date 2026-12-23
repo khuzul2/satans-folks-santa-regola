@@ -2,6 +2,7 @@
 
 Blender space: Z up, the body faces -Y (back is +Y), left is +X. Heights in metres from the soles: neck 1.56, head top about 1.82, waist 1.07, hip 0.83,
 knee 0.54. Hands at rest (T-pose) are at |x| 0.77, z about 1.43. Colour keys of the base recipe plus any new key a piece names.
+`paint.repaint` holds the colour that is seen; `colours` stay in the model as vertex colours (red cloak, yellow straw), so use_vertex_tint must stay off for these bodies.
 """
 from __future__ import annotations
 
@@ -448,7 +449,11 @@ DRESS = {
     "en_brigand_c": {"texture": _POOR},
     "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7},
                          # VIS-23: no red cloth. An ash-pale cloak over dark clothes tells the leader from his men; `colours` stay as they are in the model
-                         "paint": {"cloth_sat": 0.0, "repaint": {"cloak": "#787878", "sleeve": "#787878", "hoodc": "#232323"}, "hem": {"key": "cloak", "z": 0.60, "up_m": 0.34}}},
+                         "paint": {"cloth_sat": 0.0, "repaint": {"cloak": "#888888", "sleeve": "#787878", "hoodc": "#232323"}, 
+                                   "cloak_soil": {"key": "cloak", "hem_z": 0.60, "hem_up_m": 0.34, "shoulder_z": 1.40, "inside": 0.30,
+                                                  "stains": [[0.10, 1.13, 0.095, 0.56], [-0.14, 1.02, 0.080, 0.52], [-0.06, 1.27, 0.060, 0.46], [0.19, 0.95, 0.065, 0.52]]}}},
+    # VIS-23: his hips show through the loincloth; there they have the colour of cloth, so that no cloth looks dyed red
+    "en_demon": {"paint": {"under_loin": {"colour": "#121212", "from_z": 0.98, "belt_z": 1.275}}},      # heights on his own body, 1.3 times a man
     "en_cross_bearer": {"texture": _POOR, "add": [_hair(bald_m=0.045, side_m=-0.085, back_m=-0.10, volume_m=0.005, clumps=10, rows=4)]},
     "en_penitent": {"texture": _POOR, "head": {"type": "hair"}, "add": [_hair(side_m=-0.10, back_m=-0.10, volume_m=0.006, clumps=8, rows=4),
                                               {"type": "beard", "key": "hair", "len_m": 0.13, "volume_m": 0.010, "clumps": 5}]},

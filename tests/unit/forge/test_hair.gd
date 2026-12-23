@@ -30,6 +30,10 @@ const GREY_SATURATION: float = 0.15
 const BLOOD_SATURATION: float = 0.6
 const BLOOD_HUE: float = 0.04                   # distance from pure red, on a circle of 1
 const CLOAK_LIFT: float = 1.5                   # the leader's cloak against the clothes of his men, in brightness
+const HIP_Y: Vector2 = Vector2(1.06, 1.24)       # the demon's hips, below the belt and above the hem (m)
+const TELL_DIR: String = "res://src/ai/tells/"
+const TELL_SATURATION: float = 0.25              # the pale lights may keep a breath of blue
+const FIRE_TELLS: Array[String] = ["tell_candles.gd/FLAME", "tell_torches.gd/WARM", "tell_eyes.gd/GLOW", "tell_eyes.gd/FLAME_BLUE"]
 const STRAW_LIFT: float = 1.3                   # straw against sackcloth
 const TEXEL_STEP: int = 4                       # every fourth texel of the baked texture, both ways
 const MIN_RED: int = 100                        # sampled texels: the struck have 187 to 221, a bake with the old orange sores has none
@@ -338,6 +342,44 @@ func test_leader_and_straw_man_are_grey() -> void:
 	var straw: float = _baked(man, ["straw"]).z
 	var sack: float = _baked(man, ["sack"]).z
 	assert_true(straw > sack * STRAW_LIFT, "straw (%.2f) is paler than sackcloth (%.2f)" % [straw, sack])
+	var tint: Color = (load("res://content/actors/arch_straw_man.tres") as ArchetypeDef).skin_tint
+	assert_true(tint.s < GREY_SATURATION, "the tint for a borrowed straw man is grey")
+
+
+## The omens before a night ambush keep to the same rule: a colour with a hue is a flame or a demon's eye.
+func test_tells_keep_colour_for_fire() -> void:
+	var seen: int = 0
+	for file: String in DirAccess.get_files_at(TELL_DIR):
+		if not file.ends_with(".gd"):
+			continue
+		var all: Dictionary = (load(TELL_DIR + file) as GDScript).get_script_constant_map()
+		for key: String in all:
+			if not all[key] is Color:
+				continue
+			seen += 1
+			var c: Color = all[key]
+			assert_true(FIRE_TELLS.has("%s/%s" % [file, key]) or c.s <= TELL_SATURATION, "%s/%s has a saturation of %.2f" % [file, key, c.s])
+	assert_true(seen >= 8, "%d colours found" % seen)
+	assert_true(TellCrows.STRAW.s < 0.01, "the straw posts have no hue")
+	assert_true(TellCrows.STRAW.v > TellCrows.CROW.v * 5.0, "the straw posts are light, the crows dark")
+
+
+## A demon is red in his skin, not in his clothes: where his hips show through the loincloth they are as grey as cloth.
+func test_the_demons_loincloth_is_not_dyed() -> void:
+	var b: Body = _body("en_demon")
+	var img: Image = Image.new()
+	assert_eq(img.load_png_from_buffer(FileAccess.get_file_as_bytes(BODY_DIR + "en_demon/en_demon_albedo.png")), OK, "the texture loads")
+	var found: int = 0
+	var hot: float = 0.0
+	for t: int in range(0, b.idx.size(), 3):
+		var mid: Vector3 = (b.pos[b.idx[t]] + b.pos[b.idx[t + 1]] + b.pos[b.idx[t + 2]]) / 3.0
+		var at: Vector2 = (b.uv[b.idx[t]] + b.uv[b.idx[t + 1]] + b.uv[b.idx[t + 2]]) / 3.0
+		if at.y <= STRIP_V or absf(mid.x) > 0.3 or mid.y < HIP_Y.x or mid.y > HIP_Y.y:
+			continue
+		found += 1
+		hot = maxf(hot, img.get_pixelv(Vector2i(at * Vector2(img.get_size()))).s)
+	assert_true(found >= 20, "%d hip triangles found" % found)
+	assert_true(hot < GREY_SATURATION, "the hips under the loincloth have a saturation of up to %.2f" % hot)
 
 
 ## Sampled texels of a body's baked colour that are blood red (x) and orange or yellow (y).
