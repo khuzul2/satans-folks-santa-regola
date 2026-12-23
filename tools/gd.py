@@ -344,6 +344,8 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
     res.log = log_path(tag)
     t0 = time.time()
     with open(res.log, "wb") as lf:
+        lf.write(f"[gd] cmd: {subprocess.list2cmdline(argv)}\n".encode("utf-8", "replace"))      # first line of every log: how it was started
+        lf.flush()
         proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         pats = patterns if patterns is not None else FAIL_PATTERNS
@@ -372,7 +374,7 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
             raise
     res.seconds = time.time() - t0
     res.exit_code = proc.returncode
-    res.text = res.log.read_text(encoding="utf-8", errors="replace")
+    res.text = res.log.read_text(encoding="utf-8", errors="replace").split("\n", 1)[-1]      # without the cmd line: it is not output to scan
     if res.exit_code != 0 and not res.reasons:
         res.fail(f"exit code {res.exit_code}")
     scan_log(res.text, patterns if patterns is not None else FAIL_PATTERNS, require_test_done, required or [], res, silent)
