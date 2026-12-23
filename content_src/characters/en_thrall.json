@@ -96,6 +96,7 @@
       "key": "cord",
       "r_m": 0.0065,
       "taper": 0.1,
+      "steps": 4,
       "list": [
         {
           "at": [
@@ -185,7 +186,8 @@
     ],
     "texture": {
       "coarse": 1.0,
-      "grime": 0.9
+      "grime": 0.9,
+      "speck": 6
     },
     "tunic": {
       "skirt_cols": 28,

@@ -6,14 +6,14 @@
     "en_thrall_rough.png",
     "en_thrall_normal.png"
   ],
-  "fill_ratio": 0.7237,
-  "filled_texels": 758857,
+  "fill_ratio": 0.7241,
+  "filled_texels": 759236,
   "head": "hair",
   "id": "en_thrall",
   "mean_albedo_srgb": [
-    0.2669,
+    0.2668,
     0.2382,
-    0.2105
+    0.2106
   ],
   "paint": {},
   "patches": 3,
@@ -24,7 +24,7 @@
     0.0953,
     0.0887
   ],
-  "skin_ratio": 0.4315,
+  "skin_ratio": 0.4303,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_thrall.glb",
   "style": "tunic"
 }

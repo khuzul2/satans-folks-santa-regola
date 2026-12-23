@@ -758,7 +758,7 @@ def _roots(P: Pieces, it: dict, col: tuple, sd: float) -> None:
 
     r0 = float(it.get("r_m", 0.005))
     thin = float(it.get("taper", 0.7))                                           # a root thins out, a cord does not
-    steps = 5
+    steps = int(it.get("steps", 5))
     for a_i, a in enumerate(it["list"]):
         d0 = Vector(a.get("dir", [0, 0, -1])).normalized()
         for k in range(int(a.get("count", 2))):

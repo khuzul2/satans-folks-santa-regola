@@ -142,9 +142,10 @@ def gauss(d2: np.ndarray, s: float) -> np.ndarray:
     return np.exp(-d2 / (2.0 * s * s))
 
 
-def lining(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, where: np.ndarray, open_: np.ndarray, pos: np.ndarray, nrm: np.ndarray, k: float) -> np.ndarray:
+def lining(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, where: np.ndarray, open_: np.ndarray, pos: np.ndarray, nrm: np.ndarray, k: float, speck: int = 0) -> np.ndarray:
     """Texels of the body that lie under a piece in this colour (hood, hair), or poke through it a little. They are painted like the piece,
-    so a chip of the neck between two coarse panels never shows as bare skin. In open_ (the face) only what pokes through counts."""
+    so a chip of the neck between two coarse panels never shows as bare skin. In open_ (the face) only what pokes through counts, and only
+    in spots of at least `speck` texels: a lone one is a tip of hair that just touches the face, and painted it would grow into a dark mark."""
     uv = me.uv_layers[0].data
     pts, tris = [], []
     for tri in me.loop_triangles:
@@ -166,6 +167,16 @@ def lining(me: "bpy.types.Mesh", chans: np.ndarray, colour: np.ndarray, where: n
         if hit is None and not open_[y, x]:
             hit = tree.ray_cast(p, n, 0.045 * k)[0]
         out[y, x] = hit is not None
+    left = {(int(y), int(x)) for y, x in np.argwhere(out & open_)} if speck > 1 else set()
+    while left:
+        spot = [left.pop()]
+        for y, x in spot:
+            near = {(y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)} & left
+            left -= near
+            spot += sorted(near)
+        if len(spot) < speck:
+            for y, x in spot:
+                out[y, x] = False
     return out
 
 
@@ -284,7 +295,7 @@ def main() -> None:
         z_n = meta["planes"]["z_neck"]
         near = body_zone & (SEG <= 1) & (Z > z_n - 0.17 * k_body) & (np.abs(X) < 0.22 * k_body)
         face_front = (SEG == 1) & (Y < (fm["eyes"][0][1] + 0.050) * k_body) & (Z > lm["nose_z"] - 0.075 * k_body)
-        key(name, lining(me, chans, col[name], near, face_front, img_all[..., 3:6], img_all[..., 8:11], k_body))
+        key(name, lining(me, chans, col[name], near, face_front, img_all[..., 3:6], img_all[..., 8:11], k_body, int(tex.get("speck", 0))))
     # cloth classes by texel
     skin_c = col["skin"]
     dist = np.linalg.norm(img - skin_c, axis=2)
