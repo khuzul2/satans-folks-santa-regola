@@ -77,6 +77,7 @@ extends Resource
 @export var night_glow_out_from: float = 4.0         # ... and is gone before the dawn fog has its own colour
 @export var night_glow_out_to: float = 5.2
 @export var night_glow_color: Color = Color(0.139, 0.139, 0.143)     # the far fog
+@export var night_glow_full_share: float = 0.4    # a weather share from here up takes its full fog colour; below, it fades out
 @export var night_glow_sky: Color = Color(0.161, 0.161, 0.167)     # the sky at the horizon: never darker than the far fog before it
 @export var night_fog_begin_m: float = 15.0          # clear weather; the weather's visibility factor scales both
 @export var night_fog_end_m: float = 72.0

@@ -25,9 +25,15 @@ func _key_density(ctrl: WorldEnvironmentController) -> float:
 	return ctrl.last.volumetric_density * ctrl.tuning.volumetric_scale
 
 
-## The fog light as written: colour times energy (the split between the two may differ).
+## The fog light as the engine uses it: the colour in linear light times the energy (the split between the two may differ).
 func _fog_light(env: Environment) -> Color:
-	return env.fog_light_color * env.fog_light_energy
+	return env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+
+
+## A display colour with a brightness in it, as the controller writes it: split at its largest channel, then linearised.
+func _linear_of(c: Color) -> Color:
+	var e: float = maxf(maxf(c.r, maxf(c.g, c.b)), 0.0001)
+	return Color(c.r / e, c.g / e, c.b / e).srgb_to_linear() * e
 
 
 ## Every fog value equals the plain one: the clear dawn window's colour match and the key's own volumetric fog.
@@ -38,10 +44,12 @@ func _assert_plain(ctrl: WorldEnvironmentController, hour: float, what: String) 
 	var key: LightKey = ctrl.last
 	var w: float = WorldEnvironmentController.fog_match_weight(hour, t)
 	var sky: Color = key.sky_horizon_color.lerp(key.sky_top_color, t.fog_match_elevation) * (key.sky_energy * t.fog_match_gain)
-	var want: Color = (key.fog_color * key.fog_energy).lerp(sky, w)
+	var want: Color = key.fog_color.srgb_to_linear() * key.fog_energy
+	if w > 0.0:
+		want = want.lerp(_linear_of(sky), w)
 	# MOOD-2: a clear night has the pale glow on top (none under a combat mist), with its own distances
 	var glow: float = 0.0 if what == "mist" else WorldEnvironmentController.night_glow_weight(hour, t)
-	want = want.lerp(t.night_glow_color, glow)
+	want = want.lerp(t.night_glow_color.srgb_to_linear(), glow)
 	var got: Color = _fog_light(env)
 	for channel: int in range(3):
 		var got_c: float = got[channel]

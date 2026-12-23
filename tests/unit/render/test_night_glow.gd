@@ -40,19 +40,76 @@ func test_at_night_the_fog_is_pale_and_begins_far_out() -> void:
 	var t: LightTuning = _env.tuning
 	assert_almost(env.fog_depth_begin, t.night_fog_begin_m, 0.01)
 	assert_almost(env.fog_depth_end, t.night_fog_end_m, 0.01)
-	var fog: float = (env.fog_light_color * env.fog_light_energy).get_luminance()
-	assert_almost(fog, t.night_glow_color.get_luminance(), 0.001)
-	var sky: float = (_env.sky_material.sky_horizon_color).get_luminance()
+	var fog: float = _fog_light(env).get_luminance()
+	assert_almost(fog, t.night_glow_color.srgb_to_linear().get_luminance(), 0.0005)
+	var sky: float = _env.sky_material.sky_horizon_color.srgb_to_linear().get_luminance()
 	assert_true(sky >= fog, "the sky is never darker than the far fog before it (VIS-2)")
 	assert_almost(env.ambient_light_energy, _env.last.ambient_energy, 0.0001, "the ambient light is the night key's")
 
 
 func test_bad_weather_has_less_glow_and_fog_brings_it_nearer() -> void:
 	var clear: Environment = _apply(23.0, Enums.Weather.CLEAR)
-	var clear_fog: float = clear.fog_light_color.get_luminance()
+	var clear_fog: float = _fog_light(clear).get_luminance()
 	var clear_end: float = clear.fog_depth_end
 	var storm: Environment = _apply(23.0, Enums.Weather.STORM)
-	assert_true(storm.fog_light_color.get_luminance() < clear_fog * 0.6, "a storm night is darker")
+	assert_true(_fog_light(storm).get_luminance() < clear_fog * 0.6, "a storm night is darker")
 	var fog: Environment = _apply(23.0, Enums.Weather.FOG)
 	assert_true(fog.fog_depth_end < clear_end * 1.3, "no glow distances in fog weather")
 	assert_almost(fog.fog_light_energy, _env.last.fog_energy, 0.0001, "fog weather keeps its own night (VIS-2)")
+
+
+## As the engine uses it: linear light.
+static func _fog_light(env: Environment) -> Color:
+	return env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+
+
+## The far fog never moves more than this in one small step of the hour, the mist or a weather fade.
+const MAX_STEP: float = 0.002
+
+
+func _assert_near(was: Color, now: Color, what: String) -> float:
+	var step: float = maxf(absf(now.r - was.r), maxf(absf(now.g - was.g), absf(now.b - was.b)))
+	assert_true(step < MAX_STEP, "%s: a step of %f" % [what, step])
+	return step
+
+
+func test_no_step_where_the_glow_comes_and_goes() -> void:
+	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.FOG]:
+		for window: Vector2 in [Vector2(18.9, 20.6), Vector2(3.9, 5.35)]:
+			var was: Color = _fog_light(_apply(window.x, weather))
+			var h: float = window.x
+			while h < window.y:
+				h += 0.002
+				_env.apply_hour(h)
+				var now: Color = _fog_light(_env.environment)
+				_assert_near(was, now, "weather %d at %.3f" % [weather, h])
+				was = now
+
+
+func test_no_step_as_a_combat_mist_fills() -> void:
+	var holder: Node3D = Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(holder)
+	var mist: AmbushMist = AmbushMist.make(holder, null, AmbushTuning.new())
+	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.FOG]:
+		mist.strength = 0.0
+		var was: Color = _fog_light(_apply(23.0, weather))
+		for i: int in range(1, 201):
+			mist.strength = float(i) / 200.0
+			_env.apply_hour(23.0)
+			var now: Color = _fog_light(_env.environment)
+			_assert_near(was, now, "mist %d in weather %d" % [i, weather])
+			was = now
+	holder.free()
+
+
+func test_no_step_over_a_fade_to_or_from_fog() -> void:
+	var was: Color = _fog_light(_apply(23.0, Enums.Weather.CLEAR))
+	for to: int in [Enums.Weather.FOG, Enums.Weather.CLEAR]:
+		_env.force_state(-1, 0)
+		_env._start_weather_fade(to)
+		for i: int in range(220):
+			_env.apply_hour(23.0, _env.tuning.weather_fade_s / 200.0)
+			var now: Color = _fog_light(_env.environment)
+			_assert_near(was, now, "fade to %d, step %d" % [to, i])
+			was = now
+

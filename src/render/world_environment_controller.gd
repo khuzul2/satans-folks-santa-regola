@@ -446,10 +446,13 @@ func _write_environment(eff: LightKey) -> void:
 		# read as distant mountains slightly darker than the sky instead of a flat lid.
 		var sky_c: Color = eff.sky_horizon_color.lerp(eff.sky_top_color, tuning.fog_match_elevation)
 		var target: Color = sky_c * (eff.sky_energy * tuning.fog_match_gain)
-		var cur: Color = eff.fog_color * fog_e
-		var mixed: Color = cur.lerp(target, match_w)
+		# Blended in linear light, as the engine uses the colour, between the plain fog and the full match, so nothing
+		# steps where the match starts or ends (MOOD-2).
+		var full_e: float = maxf(maxf(target.r, maxf(target.g, target.b)), 0.0001)
+		var full: Color = Color(target.r / full_e, target.g / full_e, target.b / full_e).srgb_to_linear() * full_e
+		var mixed: Color = (eff.fog_color.srgb_to_linear() * fog_e).lerp(full, match_w)
 		fog_e = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
-		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0)
+		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0).linear_to_srgb()
 	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
 	env.fog_light_color = fog_c
 	env.fog_light_energy = fog_e * lerpf(1.0, tuning.fog_predawn_light_mul, fog_w * fog_predawn_weight(_hour, tuning))
@@ -485,13 +488,21 @@ func _glow_weather_mul() -> float:
 
 
 ## MOOD-2: the far fog and the foot of the sky turn a pale cold grey at night. A combat mist keeps the night it was tuned on.
+## The fog light is blended in linear light, as the engine uses it (the colour is linearised, then times the energy), so
+## the glow comes and goes with no step.
 func _write_night_glow(env: Environment, eff: LightKey) -> void:
-	var w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength()) * _glow_weather_mul()
+	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength())
+	var share: float = _glow_weather_mul()
+	var w: float = time_w * share
 	if w <= 0.0:
 		return
-	var fog: Color = (env.fog_light_color * env.fog_light_energy).lerp(_shadow_tinted(tuning.night_glow_color), w)
+	var plain: Color = env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	# the full night's colour is chosen as display colour (rain and storm: part of the way to the glow), faded out toward no share
+	var night: Color = (env.fog_light_color * env.fog_light_energy).lerp(_shadow_tinted(tuning.night_glow_color), share).srgb_to_linear()
+	night = plain.lerp(night, minf(share / tuning.night_glow_full_share, 1.0))
+	var fog: Color = plain.lerp(night, time_w)
 	fog.a = 1.0
-	env.fog_light_color = fog
+	env.fog_light_color = fog.linear_to_srgb()
 	env.fog_light_energy = 1.0
 	var sky: Color = eff.sky_horizon_color.lerp(_shadow_tinted(tuning.night_glow_sky), w)
 	sky.a = 1.0
