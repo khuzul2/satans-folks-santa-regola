@@ -73,7 +73,7 @@ def main() -> None:
         print("[build] smoke ok")
     if a.yard:
         log = OUT / "smoke_yard.log"
-        argv = [str(EXE), "--log-file", str(log)]
+        argv = [str(EXE), "--log-file", str(log), "--audio-driver", "Dummy"]  # silent too
         if not a.visible:
             argv[1:1] = ["--position", gd.BACKGROUND_POS]
         argv += ["--"] + ([] if a.visible else [gd.BACKGROUND_ARG]) + ["--yard"]
