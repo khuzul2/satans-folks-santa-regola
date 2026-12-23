@@ -13,6 +13,7 @@
   {"name": "room_chest", "poi": "poi_inn", "pos": [1.7, 4.6, -3.1], "look": [2.75, 3.25, -2.85], "prompt": true},
   {"name": "face", "poi": "poi_inn", "pos": [0.2, 1.6, -1.9], "look": [1.5, 1.35, -3.6], "fov": 55, "people": [["en_villager", 1.5, -3.6], ["en_villager", 0.9, -4.4]]},
   {"name": "house", "poi": "poi_house_5", "pos": [-3.5, 1.7, -1.8], "look": [2.0, 1.0, -6.0]},
+  {"name": "hoods", "pos": [0, 1.7, 330], "look": [0, 1.15, 326], "people": [["en_brigand", -0.8, 326.6], ["en_watchman", 0.1, 326.0], ["en_brigand", 1.0, 326.8]]},
   {"name": "enemies", "pos": [0, 1.7, 330], "look": [0, 1.4, 300], "people": [["en_struck", -1.0, 325], ["en_brigand", 1.2, 318], ["en_watchman", -1.6, 310], ["en_struck", 1.4, 300]]},
   {"name": "villagers", "pos": [0, 1.7, 14], "look": [0, 1.15, 10], "people": [["en_villager", -1.9, 10.2], ["en_villager", -1.15, 10.9], ["en_villager", -0.4, 10.4], ["en_villager", 0.4, 11.1], ["en_villager", 1.15, 10.5], ["en_watchman", 2.0, 10.4]]}
  ],
@@ -27,10 +28,12 @@
   {"name": "storm", "hour": 23.0, "weather": "storm", "wetness": 1.0},
   {"name": "wolf", "hour": 3.0},
   {"name": "inn", "hour": 21.0},
+  {"name": "eve", "hour": 20.0},
+  {"name": "eve_lantern", "hour": 20.0, "lantern": true},
   {"name": "inn_lantern", "hour": 21.0, "lantern": true}
  ],
  "shots": [
-  ["square", "day"], ["road", "day"], ["square", "day_fog"], ["road", "day_fog"],
+  ["square", "day"], ["road", "day"], ["face", "eve"], ["face", "eve_lantern"], ["hoods", "night"], ["square", "day_fog"], ["road", "day_fog"],
   ["square", "night"], ["square", "dark"], ["square", "fog"], ["square", "rain"], ["square", "storm"],
   ["road", "night"], ["road", "dark"], ["road", "fog"], ["road", "fog_dark"], ["road", "rain"], ["road", "storm"], ["road", "wolf"],
   ["cross", "night"], ["cross", "dark"], ["cross", "fog_dark"],
