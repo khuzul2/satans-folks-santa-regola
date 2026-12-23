@@ -5,7 +5,7 @@
 
 Writes assets/forged/props/<id>.glb + .json. Deterministic. Metres; Z up in Blender is Y up in the .glb; origin on the
 ground at the middle of the footprint, except the roofs. Materials are named slots without textures (mood_thatch, mood_stone,
-mood_timber, mood_hide, mood_rope, mood_soil): the game puts its own kit materials on them.
+mood_timber, mood_hide, mood_soil): the game puts its own kit materials on them.
 
 A thatched roof is a drop-in for mk/roof-round-tiles-<span>x<length>: same origin (wall top + 0.596), ridge along Godot Z.
 It is hipped and closes the house on all four sides, so the gable pieces and the door awning are left out. Its eave hangs
@@ -25,9 +25,15 @@ from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
+import hide_shape  # noqa: E402
 
-SLOTS = {"thatch": "#6A6150", "stone": "#5A5A57", "timber": "#3E342B", "hide": "#5A1815", "rope": "#6E6244", "soil": "#2C241E"}
-TILE = {"thatch": 1.6, "stone": 1.2, "timber": 0.6, "hide": 1.0, "rope": 0.3, "soil": 1.2}
+SLOTS = {"thatch": "#6A6150", "stone": "#5A5A57", "timber": "#3E342B", "hide": "#5A1815", "soil": "#2C241E"}
+TILE = {"thatch": 1.6, "stone": 1.2, "timber": 0.6, "hide": 1.0, "soil": 1.2}
+
+
+def nvec(p: Vector) -> Vector:
+    """Smooth noise in three directions. Not Blender's noise_vector: that one starts from other random offsets in every run."""
+    return Vector((noise.noise(p), noise.noise(p + Vector((31.7, 11.3, 5.9))), noise.noise(p + Vector((7.1, 43.9, 23.3)))))
 
 
 class Mesh:
@@ -71,6 +77,7 @@ class Mesh:
         self.rings(rings, slot, cap=True)
 
     def lashing(self, c, axis, r: float, rng: random.Random, turns: int = 3) -> None:
+        """Turns of dark cord. Cord shares the wood's slot: grey fibre on grey poles, and no surface of its own."""
         q = Vector((0, 0, 1)).rotation_difference(Vector(axis).normalized())
         for k in range(turns):
             z = (k - (turns - 1) / 2) * 0.026
@@ -78,7 +85,7 @@ class Mesh:
             rings = []
             for rr, dz in ((r, -0.012), (r + 0.014, 0.0), (r, 0.012)):
                 rings.append([self.vert(Vector(c) + q @ (tilt @ Vector((math.cos(math.tau * i / 7) * rr, math.sin(math.tau * i / 7) * rr, z + dz)))) for i in range(7)])
-            self.rings(rings, "rope")
+            self.rings(rings, "timber")
 
     def block(self, size, centre, slot: str, rng: random.Random, wear: float = 0.02, bevel: float = 0.04, turn: float = 0.0, cuts: int = 2,
               taper: float = 1.0) -> None:
@@ -107,7 +114,7 @@ class Mesh:
             k = 1.0 + (taper - 1.0) * (c.z + 1) / 2
             p.x *= k
             p.y *= k
-            d = noise.noise_vector(p * 2.3 + seed) * wear + noise.noise_vector(p * 7.0 + seed) * wear * 0.45
+            d = nvec(p * 2.3 + seed) * wear + nvec(p * 7.0 + seed) * wear * 0.45
             self.vert(rot @ (p + d) + Vector(centre))
         for f in bm.faces:
             ring = [base + v.index for v in f.verts]
@@ -392,15 +399,15 @@ def build_market_cross(p: dict) -> tuple[Mesh, dict]:
         for i in range(8):
             a = math.tau * (i + 0.5) / 8 + 0.2
             q = Vector((math.cos(a) * w, math.sin(a) * w, top * 0.80 * t))
-            ring.append(m.vert(q + noise.noise_vector(q * 3.1 + Vector((3, 1, 4))) * 0.022 + noise.noise_vector(q * 9.0) * 0.009))
+            ring.append(m.vert(q + nvec(q * 3.1 + Vector((3, 1, 4))) * 0.022 + nvec(q * 9.0) * 0.009))
         rings.append(ring)
     m.rings(rings, "stone", cap=True)
     hz = top * 0.80
     m.block((0.40, 0.36, 0.13), (0, 0, hz), "stone", rng, 0.014, 0.04, 0.2)                          # collar
-    m.block((0.25, 0.20, 0.94), (0, 0, hz + 0.50), "stone", rng, 0.022, 0.045, 0.2, cuts=3)          # upright of the head
+    m.block((0.27, 0.21, 1.00), (0, 0, hz + 0.54), "stone", rng, 0.016, 0.022, 0.2, cuts=3)          # upright of the head
     c, s = math.cos(0.2), math.sin(0.2)
-    m.block((0.56, 0.19, 0.26), (-0.36 * c, -0.36 * s, hz + 0.58), "stone", rng, 0.022, 0.045, 0.2)  # whole arm
-    m.block((0.32, 0.18, 0.24), (0.25 * c, 0.25 * s, hz + 0.57), "stone", rng, 0.045, 0.05, 0.2)     # broken arm
+    m.block((0.60, 0.20, 0.27), (-0.40 * c, -0.40 * s, hz + 0.64), "stone", rng, 0.016, 0.022, 0.2, cuts=3)  # whole arm
+    m.block((0.34, 0.19, 0.25), (0.27 * c, 0.27 * s, hz + 0.63), "stone", rng, 0.050, 0.03, 0.2, cuts=3)     # broken arm
     for i in range(base, len(m.v)):
         q = lean @ (Vector(m.v[i])) + Vector((0, 0, z - 0.02))
         m.v[i] = (q.x, q.y, q.z)
@@ -410,77 +417,101 @@ def build_market_cross(p: dict) -> tuple[Mesh, dict]:
 
 # --------------------------------------------------------------------------------------------------- hide frames
 
-# Half outline of a splayed sheep skin, neck down: (x, z) in shares of half width and height.
-HIDE = [(0.0, 0.97), (0.16, 0.93), (0.42, 0.90), (0.72, 0.99), (0.95, 1.00), (0.90, 0.90), (0.62, 0.78), (0.49, 0.64), (0.47, 0.50),
-        (0.52, 0.36), (0.72, 0.24), (0.98, 0.10), (0.90, 0.02), (0.62, 0.10), (0.34, 0.20), (0.20, 0.12), (0.15, 0.00), (0.0, -0.03)]
-
-
 def build_hide_frame(p: dict) -> tuple[Mesh, dict]:
+    """A raw skin stretched on two crossed poles, flesh side to -Y (Godot +Z), with two spreader sticks behind it. `loose` names the feet whose
+    cord gave way ("fore" or "hind", -1 left or 1 right): there the skin sags. `sag` lets the whole skin hang slack between its feet."""
     m = Mesh()
     rng = random.Random(p["seed"])
     h, hw = p["height"], p["width"] / 2
+    loose = [(hide_shape.FORE_FOOT if which == "fore" else hide_shape.HIND_FOOT, side) for which, side in p.get("loose", [])]
     feet = [(-hw, 0.0), (hw, 0.07)]
     for sx, y in feet:                                                             # the crossed poles stand in the mud, tops wide apart
-        m.pole((sx * 1.02, y, -0.18), (-sx * 0.98, y * 0.4, h), 0.055, 0.038, "timber", rng, 7, 5, 0.05)
+        m.pole((sx * 1.02, y, -0.18), (-sx * 0.98, y * 0.4, h * rng.uniform(1.0, 1.07)), 0.055, 0.034, "timber", rng, 7, 5, 0.035)
     m.pole((0.0, 0.95, -0.12), (0.0, 0.10, h * 0.56), 0.048, 0.036, "timber", rng, 6, 3, 0.03)       # prop behind
     m.lashing((0, 0.045, h * 0.5), (0.0, 1.0, 0.15), 0.085, rng, 4)
     z0, z1 = h * 0.12, h * 0.95
-    right = [(x * hw * 0.94, z0 + (z1 - z0) * z) for x, z in HIDE]
-    corners = right + [(-x, z) for x, z in reversed(right[1:-1])]
-    out: list[tuple[float, float]] = []                                            # torn outline: the corners stay, the runs between them wander
-    feet_at: list[int] = []
+    for at, half in ((0.86, 0.80), (0.21, 0.74)):                                   # spreaders: their ends show beside the skin
+        z = z0 + (z1 - z0) * at
+        m.pole((-hw * half - rng.uniform(0.0, 0.16), -0.045, z + rng.uniform(-0.07, 0.07)), (hw * half + rng.uniform(0.0, 0.16), -0.045, z + rng.uniform(-0.07, 0.07)),
+               0.020, 0.015, "timber", rng, 5, 3, 0.03)
+
+    def place(x: float, z: float) -> tuple[float, float]:
+        """Shares of the skin to metres: a foot whose cord gave way swings down and in, and takes its leg with it."""
+        dx, dz = 0.0, -p.get("sag", 0.0) * max(0.0, 1.0 - abs(x)) ** 2 * (0.4 + 0.6 * z)
+        for i, side in loose:
+            fx, fz = side * hide_shape.HALF[i][0], hide_shape.HALF[i][1]
+            near = max(0.0, 1.0 - math.hypot((x - fx) / 0.75, (z - fz) / 0.42)) ** 0.8
+            dx -= side * near * (0.42 if fz > 0.5 else 0.34)
+            dz -= near * (0.30 if fz > 0.5 else 0.12)
+        return (x + dx) * hw * 0.94, z0 + (z1 - z0) * (z + dz)
+
+    corners = hide_shape.outline()
+    shares: list[tuple[float, float]] = []                                         # torn outline: the feet stay, the runs between them wander
+    feet_at: list[tuple[int, int, int]] = []
+    count = len(corners)
     for i, (x, z) in enumerate(corners):
-        if i in (4, 11, len(corners) - 4, len(corners) - 11):
-            feet_at.append(len(out))
-        x2, z2 = corners[(i + 1) % len(corners)]
-        out.append((x * rng.uniform(0.96, 1.03), z + rng.uniform(-0.02, 0.02)))
-        out.append(((x + x2) / 2 + rng.uniform(-0.035, 0.035), (z + z2) / 2 + rng.uniform(-0.035, 0.035)))
-    n = len(out)
-    zc = (z0 + z1) / 2
+        for foot in (hide_shape.FORE_FOOT, hide_shape.HIND_FOOT):
+            if i in (foot, count - foot):
+                feet_at.append((len(shares), foot, 1 if i == foot else -1))
+        x2, z2 = corners[(i + 1) % count]
+        shares.append((x * rng.uniform(0.95, 1.03), z + rng.uniform(-0.012, 0.012)))
+        shares.append(((x + x2) / 2 + rng.uniform(-0.05, 0.05), (z + z2) / 2 + rng.uniform(-0.022, 0.022)))
+    n = len(shares)
+    zc = 0.46
 
     def skin(x: float, z: float) -> float:
-        """Distance in front of the poles: a taut sheet, hollow between the legs, with the ribs and spine pressed through."""
+        """Distance in front of the poles: a taut sheet, hollow between the legs, with the ribs and spine pressed through and folds to the feet."""
         side = abs(x) / (hw * 0.5)
-        ribs = 0.020 * math.sin((z + 0.22 * abs(x)) * 34.0) * max(0.0, 1 - side) * max(0.0, 1 - abs(z - zc - 0.12 * h) / (0.26 * h))
-        spine = 0.028 * math.exp(-(x / 0.035) ** 2)
-        return -0.165 + 0.055 * max(0.0, 1 - side ** 2) - ribs - spine + 0.03 * fbm(x * 2.4 + p["seed"], z * 2.4)
+        mid = z0 + (z1 - z0) * zc
+        ribs = 0.016 * math.sin((z + 0.22 * abs(x)) * 34.0) * max(0.0, 1 - side) * max(0.0, 1 - abs(z - mid - 0.12 * h) / (0.26 * h))
+        spine = 0.026 * math.exp(-(x / 0.035) ** 2)
+        folds = 0.020 * math.sin(math.atan2(abs(z - mid), abs(x) + 0.05) * 15.0 + p["seed"]) * min(1.0, math.hypot(x, z - mid) / (0.4 * h)) ** 2
+        return -0.185 + 0.045 * max(0.0, 1 - side ** 2) - ribs - spine - folds + 0.045 * fbm(x * 2.4 + p["seed"], z * 2.4)
 
-    rings = []
-    for k, s in enumerate((1.0, 0.86, 0.66, 0.44, 0.22)):
-        ring = []
-        for i, (x, z) in enumerate(out):
-            core = max(min(z, zc + 0.27 * h), zc - 0.27 * h)                         # every ring closes on the spine, not on one point
-            sx, sz = x * s, core + (z - core) * s ** 0.8
-            curl = -0.05 * rng.random() if k == 0 else 0.0
-            ring.append(m.vert((sx, skin(sx, sz) + curl, sz)))
-        rings.append(ring)
-    m.rings(rings, "hide")
+    front, back, flat = [], [], []
+    for k, s in enumerate((1.0, 0.90, 0.72, 0.50, 0.26)):
+        ring, rear, uvs = [], [], []
+        for i, (x, z) in enumerate(shares):
+            core = max(min(z, zc + 0.30), zc - 0.30)                                # every ring closes on the spine, not on one point
+            u, v = x * s, core + (z - core) * s ** 0.8
+            px, pz = place(u, v)
+            curl = -0.05 - 0.09 * fbm(px * 3.0, pz * 3.0, p["seed"]) if k == 0 else 0.0      # the dried edge curls forward, here more, there less
+            y = skin(px, pz) + curl
+            ring.append(m.vert((px, y, pz)))
+            rear.append(m.vert((px * 0.995, y + (0.006 if k == 0 else 0.020), pz)))
+            uvs.append(hide_shape.uv(u, v))
+        front.append(ring)
+        back.append(rear)
+        flat.append(uvs + uvs[:1])
+    m.rings(front, "hide", uvs=flat)
+    m.rings([list(reversed(r)) for r in back], "hide", uvs=[list(reversed(f)) for f in flat])
+    m.rings([back[0], front[0]], "hide", uvs=[flat[0], flat[0]])
     for i in range(n // 2):                                                          # close along the spine: point i faces its mirror
         j, i2, j2 = (n - i) % n, i + 1, n - i - 1
-        ids = [rings[-1][q] for q in dict.fromkeys((i, i2, j2, j))]
-        if len(ids) > 2:
-            m.face(ids, "hide")
-    for i in feet_at:                                               # cords from the four feet of the skin to the poles
-        x, z = out[i]
-        a = Vector((x, -0.10, z))
-        sx = math.copysign(1, x)
-        t = min(max(z / h, 0.02), 0.99)
-        b = Vector((sx * hw * abs(1 - 2 * t) * 1.02, 0.0, z + 0.03))
-        m.pole(a, b, 0.012, 0.012, "rope", rng, 4, 1, 0.0)
+        at = list(dict.fromkeys((i, i2, j2, j)))
+        if len(at) > 2:
+            m.face([front[-1][q] for q in at], "hide", [flat[-1][q] for q in at])
+            m.face([back[-1][q] for q in reversed(at)], "hide", [flat[-1][q] for q in reversed(at)])
+    for i, foot, sx in feet_at:                                     # cords from the four feet of the skin to the poles
+        px, pz = place(*shares[i])
+        if (foot, sx) in loose:                                                     # torn off: the cord's end hangs from the pole
+            t = 0.93 if foot == hide_shape.FORE_FOOT else 0.16
+            b = Vector((sx * hw * abs(1 - 2 * t), 0.0, h * t))
+            m.pole(b, b + Vector((0.02 * sx, -0.05, -0.24)), 0.011, 0.007, "timber", rng, 4, 2, 0.02)
+        else:
+            t = min(max(pz / h, 0.02), 0.99)
+            b = Vector((sx * hw * abs(1 - 2 * t) * 1.02, 0.0, pz + 0.03))
+            m.pole((px, -0.10, pz), b, 0.012, 0.012, "timber", rng, 4, 1, 0.0)
         m.lashing(b, (sx if t > 0.5 else -sx, 0, h / (2 * hw)), 0.055, rng, 2)
-    for k in range(3):                                                             # strips that hang from the edge
-        x = rng.uniform(-0.11, 0.11) * hw
-        a = Vector((x, skin(x, z0) + 0.004, z0 + 0.07))
-        m.face([m.vert(a), m.vert(a + Vector((0.05, 0, 0.01))), m.vert(a + Vector((0.03, -0.02, -rng.uniform(0.12, 0.26))))], "hide")
-    if p["head"]:                                                                   # horned skull tied where the poles cross the top
-        top = h * 0.93
-        m.block((0.20, 0.20, 0.22), (0, -0.21, top), "hide", rng, 0.012, 0.05, 0.0)
-        m.block((0.12, 0.13, 0.26), (0, -0.25, top - 0.20), "hide", rng, 0.010, 0.035, 0.0, taper=1.35)
-        for sx in (-1, 1):
-            pts = [Vector((sx * (0.09 + 0.17 * math.sin(a)), -0.18 - 0.03 * a, top + 0.02 + 0.10 * math.cos(a))) for a in (0.0, 0.8, 1.6, 2.4, 3.1)]
-            for a, b, r in zip(pts[:-1], pts[1:], (0.042, 0.036, 0.027, 0.016)):
-                m.pole(a, b, r, r * 0.78, "timber", rng, 5, 1, 0.0)
-        m.pole((0, -0.13, top), (0, 0.05, h * 0.52), 0.035, 0.035, "timber", rng, 5, 3, 0.02)
+    for _ in range(4):                                                             # strips and shreds that hang from the lower edge
+        x = rng.uniform(-0.26, 0.26)
+        px, pz = place(x, 0.10)
+        a = Vector((px, skin(px, pz) - 0.012, pz))
+        tip = a + Vector((rng.uniform(-0.02, 0.05), -0.02, -rng.uniform(0.14, 0.30)))
+        ids = [m.vert(a), m.vert(tip), m.vert(a + Vector((0.05, 0, 0.01)))]
+        u, v = hide_shape.uv(x, 0.10)
+        m.face(ids, "hide", [(u, v), (u + 0.01, v - 0.05), (u + 0.02, v)])
+        m.face(list(reversed([m.vert(Vector(m.v[q]) + Vector((0, 0.004, 0))) for q in ids])), "hide", [(u + 0.02, v), (u + 0.01, v - 0.05), (u, v)])
     return m, {}
 
 
@@ -502,18 +533,35 @@ def _mound(m: Mesh, lx: float, ly: float, h: float, seed: float, cy: float = 0.0
 
 
 def build_grave_cross(p: dict) -> tuple[Mesh, dict]:
+    """A poor man's cross in the mud, its foot in a collar of thrown earth. `kind`: "beam" two hewn beams, "branch" two peeled branches, "board" a board
+    nailed across a split stake, "broken" with one arm gone. `mound` adds the grave before it."""
     m = Mesh()
     rng = random.Random(p["seed"])
-    h = p["height"]
+    h, kind = p["height"], p.get("kind", "beam")
     lean = Matrix.Rotation(rng.uniform(-0.16, 0.16), 4, "Y") @ Matrix.Rotation(rng.uniform(-0.10, 0.10), 4, "X")
     base = len(m.v)
-    m.block((0.105, 0.07, h + 0.3), (0, 0, h / 2 - 0.15), "timber", rng, 0.012, 0.018, 0.0, cuts=3)
-    m.block((h * 0.56, 0.055, 0.095), (0.01, -0.055, h * 0.70), "timber", rng, 0.012, 0.018, 0.0, cuts=2)
-    m.lashing((0, -0.03, h * 0.70), (0.7, 0.0, 0.7), 0.092, rng, 2)
-    m.lashing((0, -0.03, h * 0.70), (-0.7, 0.0, 0.7), 0.092, rng, 2)
+    half, up = h * 0.28, h * 0.70
+    slant = rng.uniform(-0.09, 0.09) * h
+    if kind == "branch":
+        m.pole((0, 0, -0.3), (0.02, 0, h), 0.050, 0.030, "timber", rng, 6, 5, 0.05)
+        m.pole((-half * 1.1, -0.055, up - slant * 0.5), (half * 1.05, -0.055, up + slant * 0.5), 0.034, 0.024, "timber", rng, 6, 4, 0.045)
+        m.pole((0.03, 0.0, h * 0.44), (0.20, -0.02, h * 0.54), 0.018, 0.010, "timber", rng, 4, 1, 0.0)          # a stub of a side twig
+    else:
+        wide = 0.105 if kind != "board" else 0.075
+        m.block((wide, 0.07, h + 0.3), (0, 0, h / 2 - 0.15), "timber", rng, 0.016, 0.018, 0.0, cuts=3, taper=0.86)
+        if kind == "broken":
+            m.block((half * 1.15, 0.055, 0.10), (-half * 0.45, -0.055, up), "timber", rng, 0.018, 0.018, 0.0, cuts=2)
+            m.pole((0.05, -0.055, up), (0.15, -0.05, up + 0.035), 0.030, 0.006, "timber", rng, 5, 1, 0.0)        # the splinter that is left
+        else:
+            deep = 0.055 if kind == "beam" else 0.028
+            m.block((half * 2, deep, 0.095 if kind == "beam" else 0.15), (0.01, -0.055, up), "timber", rng, 0.014, 0.014, 0.0, cuts=2)
+    if kind != "board":
+        m.lashing((0, -0.03, up), (0.7, 0.0, 0.7), 0.092, rng, 2)
+        m.lashing((0, -0.03, up), (-0.7, 0.0, 0.7), 0.092, rng, 2)
     for i in range(base, len(m.v)):
         q = lean @ Vector(m.v[i])
         m.v[i] = (q.x, q.y, q.z)
+    _mound(m, 0.62, 0.52, 0.13, p["seed"] + 3.0, 0.0, 0.06, 7, 7)
     if p["mound"]:
         _mound(m, 0.95, 2.0, 0.24, p["seed"], -1.05)
     return m, {}
@@ -546,32 +594,38 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
 # ------------------------------------------------------------------------------------------- church tower, forest, cave
 
 def build_tower_cap(p: dict) -> tuple[Mesh, dict]:
-    """Corbels, worn battlements and a low lead roof for the 4 x 4 m bell tower. Origin: middle of the tower at the top of the belfry walls."""
+    """Corbels, worn battlements and a low lead roof for a square bell tower, `size` metres wide. Origin: middle of the tower at the top of the belfry walls."""
     m = Mesh()
     rng = random.Random(p["seed"])
     h = p["size"] / 2 + 0.16
+    corbels, stones = round(p["size"] * 1.17), round(p["size"] * 0.67)
+    merlons = p["merlons"]                                                                      # per side, between the corner blocks
+    gap = (2 * h - 0.9) / (merlons + 1)
     for side in range(4):
         rot = Matrix.Rotation(math.pi / 2 * side, 3, "Z")
         yaw = math.pi / 2 * side
-        for i in range(5):                                                                      # corbels under the ledge
-            q = rot @ Vector((-h + 0.3 + i * (2 * h - 0.6) / 4, -h - 0.08, 0.0))
-            m.block((0.24, 0.34, 0.30), q, "stone", rng, 0.015, 0.05, yaw, cuts=1)
-        for i in range(3):                                                                      # ledge and parapet in three uneven stones
-            x = -h - 0.2 + (i + 0.5) * (2 * h + 0.4) / 3
-            m.block(((2 * h + 0.4) / 3 + 0.02, 0.52, 0.26), rot @ Vector((x, -h - 0.02, 0.26 + rng.uniform(-0.015, 0.015))), "stone", rng, 0.018, 0.045, yaw, cuts=1)
-            m.block(((2 * h + 0.1) / 3 + 0.02, 0.36, 0.62), rot @ Vector((x * 0.97, -h - 0.03, 0.70)), "stone", rng, 0.022, 0.04, yaw)
-        for i in range(3):
-            if side == p["gap"] and i == 2:                                                     # one merlon has fallen
-                m.block((0.5, 0.36, 0.22), rot @ Vector((h * 0.62, -h - 0.03, 1.08)), "stone", rng, 0.06, 0.05, yaw)
+        for i in range(corbels):                                                                # corbels under the ledge
+            q = rot @ Vector((-h + 0.3 + i * (2 * h - 0.6) / (corbels - 1), -h - 0.08, 0.0))
+            m.block((0.26, 0.34, 0.30), q, "stone", rng, 0.015, 0.05, yaw, cuts=1)
+        for i in range(stones):                                                                 # ledge and parapet in uneven stones
+            x = -h - 0.2 + (i + 0.5) * (2 * h + 0.4) / stones
+            m.block(((2 * h + 0.4) / stones + 0.02, 0.52, 0.26), rot @ Vector((x, -h - 0.02, 0.26 + rng.uniform(-0.02, 0.02))), "stone", rng, 0.022, 0.045, yaw, cuts=1)
+            m.block(((2 * h + 0.1) / stones + 0.02, 0.40, 0.62), rot @ Vector((x * 0.97, -h - 0.03 + rng.uniform(-0.02, 0.02), 0.70)), "stone", rng, 0.026, 0.04, yaw, cuts=1)
+        for i in range(merlons):
+            x = -h + 0.45 + gap * (i + 1) + rng.uniform(-0.06, 0.06)
+            if [side, i] in p["fallen"]:                                                        # the stump of a merlon that fell
+                m.block((0.62, 0.38, 0.24), rot @ Vector((x + 0.08, -h - 0.03, 1.09)), "stone", rng, 0.07, 0.05, yaw)
                 continue
-            m.block((0.78, 0.38, 0.62 + rng.uniform(-0.05, 0.04)), rot @ Vector((-h * 0.66 + i * h * 0.66, -h - 0.03, 1.30)), "stone", rng, 0.03, 0.05, yaw)
+            tall = rng.uniform(0.66, 0.86)
+            m.block((rng.uniform(0.84, 1.00), 0.42, tall), rot @ Vector((x, -h - 0.03, 1.00 + tall / 2)), "stone", rng, 0.034, 0.05, yaw, taper=0.95)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            m.block((0.62, 0.62, 1.0), (sx * h, sy * h, 1.12), "stone", rng, 0.03, 0.06, 0.0)
+            tall = rng.uniform(1.30, 1.46)
+            m.block((0.86, 0.86, tall), (sx * (h - 0.06), sy * (h - 0.06), 0.46 + tall / 2), "stone", rng, 0.036, 0.06, 0.0, taper=0.95)
     a = [m.vert((sx * h, sy * h, 0.62)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    top = m.vert((0, 0, 1.25))
+    top = m.vert((0, 0, 1.30))
     for i in range(4):
-        m.face([a[i], a[(i + 1) % 4], top], "timber")
+        m.face([a[i], a[(i + 1) % 4], top], "stone")
     return m, {}
 
 
@@ -581,9 +635,16 @@ def build_buttress(p: dict) -> tuple[Mesh, dict]:
     rng = random.Random(p["seed"])
     z = -0.2
     for k, (deep, wide, h) in enumerate(((1.05, 1.0, p["height"] * 0.40), (0.78, 0.86, p["height"] * 0.34), (0.50, 0.74, p["height"] * 0.26))):
-        rows = max(int(round(h / 0.62)), 2)
-        for r in range(rows):
-            m.block((wide * rng.uniform(0.96, 1.03), deep + 0.3, h / rows + 0.01), (0, 0.15 - deep / 2, z + h * (r + 0.5) / rows), "stone", rng, 0.022, 0.035, 0.0, cuts=1)
+        cuts = [0.0]                                                                            # uneven courses, now and then of two stones
+        while cuts[-1] < h - 0.45:
+            cuts.append(min(cuts[-1] + rng.uniform(0.34, 0.66), h))
+        cuts[-1] = h
+        for low, high in zip(cuts, cuts[1:]):
+            y, zz, tall = 0.15 - deep / 2, z + (low + high) / 2, high - low + 0.03
+            split = rng.uniform(0.36, 0.64) * wide if rng.random() < 0.45 else 0.0
+            for x0, x1 in (((-wide / 2, split - wide / 2), (split - wide / 2, wide / 2)) if split else ((-wide / 2, wide / 2),)):
+                grow = rng.uniform(-0.03, 0.03)
+                m.block((x1 - x0 + 0.02 + grow, deep + 0.3 + grow, tall), ((x0 + x1) / 2, y, zz), "stone", rng, 0.024, 0.03, 0.0, cuts=1)
         z += h
         i0 = len(m.v)                                                                           # sloping weathering stone on every step
         for x in (-wide / 2 - 0.04, wide / 2 + 0.04):

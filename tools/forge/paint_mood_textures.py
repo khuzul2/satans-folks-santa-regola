@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Paints the texture sets tex_thatch and tex_hide of the mood plan (MOOD-7, MOOD-8). Tiling, deterministic, numpy and PIL only.
+"""Paints the texture sets tex_thatch and tex_hide of the mood plan (MOOD-7, MOOD-8). Deterministic, numpy and PIL only.
 
     python tools/forge/paint_mood_textures.py [thatch] [hide]
 
-Writes assets/forged/textures/tex_{thatch,hide}/{albedo,normal,roughness,ao}.png (1024). One thatch tile is 1.6 m; its straw runs along v.
+Writes assets/forged/textures/tex_{thatch,hide}/{albedo,normal,roughness,ao}.png (1024). tex_thatch tiles: one tile is
+1.6 m, its straw runs along v. tex_hide does not: it is a map of one whole skin (tools/forge/hide_shape.py).
 """
 from __future__ import annotations
 
@@ -11,7 +12,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
+
+import hide_shape
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "forged" / "textures"
@@ -82,18 +85,69 @@ def thatch() -> None:
     save("tex_thatch", col * shade[..., None], height, 0.98 - 0.18 * wet[..., 0], 9.0)
 
 
+def _to_line(px: np.ndarray, pz: np.ndarray, a: tuple[float, float], b: tuple[float, float]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Share along the line a-b, distance from it, and the signed offset across it."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    ln = float(np.hypot(dx, dz))
+    along = np.clip(((px - a[0]) * dx + (pz - a[1]) * dz) / ln ** 2, 0, 1)
+    across = ((px - a[0]) * dz - (pz - a[1]) * dx) / ln
+    return along, np.hypot(px - a[0] - along * dx, pz - a[1] - along * dz), across
+
+
+def _veins(rng: np.random.Generator) -> np.ndarray:
+    """Vessels that leave the spine and branch toward the flanks and legs."""
+    im = Image.new("L", (N * 2, N * 2), 0)
+    pen = ImageDraw.Draw(im)
+    todo = [(rng.uniform(-0.03, 0.03), rng.uniform(0.15, 0.9), rng.choice([-1, 1]) * rng.uniform(0.2, 1.3) + (np.pi if k % 2 else 0.0), rng.uniform(2.5, 5.0), 0)
+            for k in range(26)]
+    while todo:
+        x, z, turn, width, depth = todo.pop()
+        for _ in range(int(rng.integers(14, 34))):
+            turn += rng.normal(0, 0.24)
+            x2, z2 = x + np.cos(turn) * 0.018, z + np.sin(turn) * 0.013
+            (u, v), (u2, v2) = hide_shape.uv(x, z), hide_shape.uv(x2, z2)
+            pen.line([(u * N * 2, (1 - v) * N * 2), (u2 * N * 2, (1 - v2) * N * 2)], fill=int(90 + 40 * width), width=max(int(width), 1))
+            x, z, width = x2, z2, width * 0.965
+            if depth < 3 and width > 1.4 and rng.random() < 0.10:
+                todo.append((x, z, turn + rng.choice([-1, 1]) * rng.uniform(0.4, 0.9), width * 0.7, depth + 1))
+    return np.asarray(im.resize((N, N), Image.LANCZOS), dtype=float) / 255.0
+
+
 def hide() -> None:
+    """One whole flayed skin, flesh side out (tools/forge/hide_shape.py says where): wet dark red meat, pale membrane and fat on the flanks, vessels,
+    ribs and spine pressed through, folds pulled toward the four tied feet, the edge dried almost black."""
     rng = np.random.default_rng(72)
+    vv, uu = np.mgrid[0:N, 0:N]
+    px = ((uu + 0.5) / N - 0.5) * 2 * (1 + hide_shape.MARGIN)              # the skin's own shares: x -1 to 1, z 0 to 1
+    pz = (1 - (vv + 0.5) / N) * (1 + 2 * hide_shape.MARGIN) - hide_shape.MARGIN
     soft, mid, fine = fnoise(rng, 1.9), fnoise(rng, 1.3), fnoise(rng, 0.5)
-    t = 0.55 * soft + 0.35 * mid + 0.10 * fine
-    col = ramp(t, [(0.0, "#200302"), (0.35, "#4C0604"), (0.6, "#6E0906"), (0.85, "#860D09"), (1.0, "#96140E")])
-    ridge = 1.0 - np.abs(fnoise(rng, 1.35) * 2 - 1)                      # veins and membranes
-    vein = smooth(0.93, 0.99, ridge)
-    fat = 0.7 * smooth(0.76, 0.96, fnoise(rng, 1.5, 1.0, 2.0)) * (0.6 + 0.4 * fine)
-    col = col * (1 - 0.55 * vein[..., None])
-    col = col * (1 - 0.6 * fat[..., None]) + np.array([0.46, 0.24, 0.18]) * 0.6 * fat[..., None]
-    height = 0.6 * mid + 0.15 * fine + 0.25 * fat - 0.12 * vein
-    save("tex_hide", col, height, 0.62 - 0.22 * smooth(0.4, 0.8, soft) + 0.15 * fat, 5.0)
+    lost = smooth(0.30, 0.62, fnoise(rng, 1.7))                              # where ribs and folds still show: never the same on both sides
+    mask = Image.new("L", (N, N), 0)
+    ImageDraw.Draw(mask).polygon([(u * N, (1 - v) * N) for u, v in (hide_shape.uv(*p) for p in hide_shape.outline())], fill=255)
+    body = np.asarray(mask, dtype=float) / 255.0
+    px, pz = px + 0.11 * (fnoise(rng, 1.9) - 0.5), pz + 0.07 * (fnoise(rng, 1.9) - 0.5)
+    inner = blur(body, 34.0) + 0.42 * (mid - 0.5) * (1.3 - body * 0.6)                          # 0.5 at the edge, 1 well inside
+    dry = 1.0 - smooth(0.48, 0.92, inner)
+    t = np.clip(0.42 * soft + 0.44 * mid + 0.24 * fine - 0.06, 0, 1)
+    col = ramp(t, [(0.0, "#1C0203"), (0.35, "#430506"), (0.58, "#650A0B"), (0.82, "#7F1011"), (1.0, "#921A18")])
+    flank = np.exp(-((np.abs(px) - 0.34) / 0.13) ** 2) * smooth(0.22, 0.40, pz) * (1 - smooth(0.66, 0.84, pz))
+    rump = np.exp(-(px / 0.30) ** 2 - ((pz - 0.24) / 0.09) ** 2)
+    streaks = fnoise(rng, 1.5, 1.0, 3.0)
+    fat = np.clip(smooth(0.52, 0.80, 0.74 * streaks + 0.26 * np.maximum(flank, rump)) * (0.35 + 0.75 * fine) * (0.4 + 0.9 * mid), 0, 1)
+    scraped = smooth(0.70, 0.90, fnoise(rng, 1.2, 5.0, 1.0)) * smooth(0.45, 0.75, fnoise(rng, 1.8))     # the drawknife's upright tracks
+    vein = _veins(rng)
+    folds = np.zeros((N, N))
+    for fx, fz in hide_shape.FEET:
+        along, dist, across = _to_line(px, pz, (0.30 * np.sign(fx), 0.62 if fz > 0.5 else 0.36), (fx, fz))
+        folds += np.sin(across * (150 - 70 * along) + 4 * soft) * np.exp(-(dist / (0.20 - 0.07 * along)) ** 2) * smooth(0.05, 0.5, along)
+    ribs = np.sin((pz + 0.24 * np.abs(px)) * 92.0) * smooth(0.42, 0.50, pz) * (1 - smooth(0.70, 0.80, pz)) * smooth(0.03, 0.10, np.abs(px)) * (1 - smooth(0.28, 0.42, np.abs(px))) * lost
+    spine = np.exp(-(px / 0.030) ** 2) * (0.7 + 0.3 * np.sin(pz * 190.0))
+    col = col * (1 - 0.62 * fat[..., None]) + np.array([0.47, 0.215, 0.19]) * 0.62 * fat[..., None]
+    col = col * (1 - 0.66 * np.clip(vein * 1.3, 0, 1)[..., None]) + np.array([0.10, 0.008, 0.016]) * 0.66 * np.clip(vein * 1.3, 0, 1)[..., None]
+    col = col * (1 + 0.15 * folds * (0.3 + 0.7 * lost) + 0.13 * ribs + 0.10 * spine - 0.30 * scraped)[..., None]
+    col = col * (1 - 0.80 * dry[..., None]) + np.array([0.085, 0.010, 0.012]) * (0.6 + 0.9 * fine[..., None]) * 0.80 * dry[..., None]
+    height = 0.42 * mid + 0.10 * fine + 0.20 * fat + 0.10 * vein + 0.16 * folds + 0.12 * ribs + 0.16 * spine - 0.12 * scraped
+    save("tex_hide", np.clip(col, 0, 1), height, np.clip(0.58 - 0.20 * smooth(0.4, 0.8, soft) + 0.14 * fat + 0.34 * dry, 0, 1), 6.0)
 
 
 if __name__ == "__main__":

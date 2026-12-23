@@ -1,0 +1,38 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      1.8402,
+      4.5288,
+      1.8522
+    ],
+    "min": [
+      -1.844,
+      -0.1478,
+      -1.835
+    ],
+    "size": [
+      3.6842,
+      4.6766,
+      3.6872
+    ]
+  },
+  "budget_triangles": 4000,
+  "builder": "market_cross",
+  "bytes": 116420,
+  "file": "assets/forged/props/market_cross.glb",
+  "id": "market_cross",
+  "kind": "made",
+  "length_m": 4.6766,
+  "markers": {},
+  "materials": [
+    "mood_stone"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "height": 4.1,
+    "seed": 11
+  },
+  "triangles": 3340,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
