@@ -76,13 +76,13 @@ func test_leaves_are_painted_green_by_day_and_lose_their_white_sheen() -> void:
 
 func test_no_green_by_night_and_a_little_less_in_rain_and_at_dusk() -> void:
 	var t: LeafGreenTuning = _t()
-	for h: float in [19.5, 20.0, 21.0, 23.0, 0.0, 3.0, 5.0, 5.5]:
+	for h: float in [19.25, 19.5, 20.0, 21.0, 23.0, 0.0, 3.0, 5.0, 5.5]:
 		assert_eq(LeafGreen.weight(h, 0.0, t), 0.0, "no green at %.1f" % h)
 	assert_eq(LeafGreen.weight(12.0, 0.0, t), 1.0, "full by day")
 	var rain: float = LeafGreen.weight(12.0, 1.0, t)
 	assert_true(rain < 1.0 and rain > 0.7, "rain %.2f" % rain)
 	var dusk: float = LeafGreen.weight(18.75, 0.0, t)
-	assert_true(dusk < 1.0 and dusk > 0.4, "dusk %.2f" % dusk)
+	assert_true(dusk < 0.6 and dusk > 0.2, "dusk %.2f" % dusk)
 	var prev: float = 0.0
 	for i: int in range(241):
 		var w: float = LeafGreen.weight(float(i) * 0.1, 0.0, t)

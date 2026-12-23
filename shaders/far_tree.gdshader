@@ -5,7 +5,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled, skip_vertex_trans
 
 #include "res://shaders/far_fog.gdshaderinc"
 #include "res://shaders/inc/leaf_green.gdshaderinc"
-uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float green_amount : hint_range(0.0, 1.0) = 0.6;
 
 uniform sampler2D atlas : source_color, filter_linear_mipmap;
 uniform float alpha_cut = 0.2;                    // low: mipmaps thin a distant card
