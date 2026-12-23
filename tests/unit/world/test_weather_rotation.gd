@@ -42,7 +42,7 @@ func test_shares_over_many_seeds() -> void:
 
 ## Against the even draw the game had before drizzle: no seed gets a washing rain or a storm where it had none, and a clear
 ## or fog spell stays what it was (while their shares are not below 25).
-func test_a_seed_never_washes_where_it_did_not() -> void:
+func test_each_draw_washes_only_where_the_first_rotation_did() -> void:
 	for seed_value: int in range(1, 101):
 		Game.new_game(seed_value)
 		var rng: RandomNumberGenerator = Rng.stream(Clock.WEATHER_STREAM)
@@ -115,6 +115,15 @@ func test_rain_costs_less_often_than_before() -> void:
 	print("[WEATHER] washing rain: share of time %.3f -> %.3f, rains per game day %.2f -> %.2f" % [before.x, now.x, before.y, now.y])
 	assert_true(now.x < before.x, "less of the time")
 	assert_true(now.y < before.y, "less often")
+
+
+func test_shares_short_of_a_hundred_leave_no_empty_place() -> void:
+	var kept: PackedInt32Array = _wanted()
+	_set_shares(PackedInt32Array([10, 10, 10, 10, 10]))
+	var table: PackedInt32Array = Clock.weather_table()
+	_set_shares(kept)
+	for i: int in table.size():
+		assert_true(table[i] >= 0, "place %d holds a weather" % i)
 
 
 func test_same_seed_same_weather() -> void:

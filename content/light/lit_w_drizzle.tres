@@ -5,3 +5,4 @@
 [resource]
 script = ExtResource("1")
 id = &"lit_w_drizzle"
+ambient_mul = 1.15

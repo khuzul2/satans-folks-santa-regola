@@ -85,7 +85,7 @@ func _wanted(label: String) -> bool:
 
 
 func _weather_id(name: String) -> int:
-	var table: Dictionary = {"fog": Enums.Weather.FOG, "rain": Enums.Weather.RAIN, "storm": Enums.Weather.STORM}
+	var table: Dictionary = {"fog": Enums.Weather.FOG, "rain": Enums.Weather.RAIN, "storm": Enums.Weather.STORM, "drizzle": Enums.Weather.DRIZZLE}
 	return JsonUtil.to_int(table.get(name, Enums.Weather.CLEAR))
 
 

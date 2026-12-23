@@ -18,6 +18,8 @@ signal indoors_changed(indoors: bool)
 const TUNING_PATH: String = "res://content/rules/weather_tuning.tres"
 const META_BASE_RANGE: StringName = &"weather_base_range"
 const AMBIENCE_GROUP: StringName = &"ambience_director"
+const STREAK_SHADER: String = "res://src/world/weather/rain_streak.gdshader"
+const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"   # the ground's mud and water, for the rings
 const SPLASH_SHADER: String = "res://src/world/weather/rain_splash.gdshader"
 const SPLASH_DRAW_SHADER: String = "res://src/world/weather/rain_splash_draw.gdshader"
 const STREAM: StringName = &"weather_fx"
@@ -52,7 +54,7 @@ var _rain: GPUParticles3D
 var _rain_material: ParticleProcessMaterial
 var _splash: GPUParticles3D
 var _splash_process: ShaderMaterial
-var _streak_material: StandardMaterial3D
+var _streak_material: ShaderMaterial
 var _ring_material: ShaderMaterial
 var _collider: GPUParticlesCollisionHeightField3D
 var _fog_volumes: Array[FogVolume] = []
@@ -338,7 +340,10 @@ func _refresh_visuals() -> void:
 	if show_rain:
 		# 0 = drizzle alone, 1 = rain or storm alone: the drops change over with the cross-fade
 		var heavy: float = _rain_factor / maxf(_rain_factor + _drizzle_factor, 0.001)
-		var ratio: float = lerpf(tuning.drizzle_ratio, lerpf(tuning.rain_ratio, 1.0, _storm_factor), heavy) * shown
+		var ratio: float = lerpf(tuning.drizzle_ratio, lerpf(tuning.rain_ratio, tuning.storm_ratio, _storm_factor), heavy) * shown
+		var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+		if controller != null and not controller.quality_high:
+			ratio *= tuning.rain_low_quality_share
 		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
 		_splash.amount_ratio = clampf(ratio, 0.01, 1.0)
 		var speed: float = lerpf(tuning.drizzle_speed, lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor), heavy)
@@ -371,7 +376,7 @@ func _tint_drops() -> void:
 	var day_k: float = smoothstep(0.06, 0.32, air_luma)
 	var grey: Color = Color(air_luma, air_luma, air_luma).lerp(air, 0.35)
 	var base: Color = Color(0.62, 0.66, 0.70).lerp(grey.clamp(Color(0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0)), 0.4)
-	_streak_material.albedo_color = Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, tuning.rain_alpha_day, day_k))
+	_streak_material.set_shader_parameter(&"tint", Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, tuning.rain_alpha_day, day_k)))
 	_ring_material.set_shader_parameter(&"tint", Color(air.r, air.g, air.b, tuning.splash_alpha))
 
 
@@ -420,17 +425,11 @@ func _build_rain() -> void:
 	_rain.process_material = _rain_material
 	var streak: QuadMesh = QuadMesh.new()
 	streak.size = Vector2(tuning.rain_streak_width, tuning.rain_streak_length)
-	var streak_mat: StandardMaterial3D = StandardMaterial3D.new()
-	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX    # thousands of thin quads: light per corner is enough
-	streak_mat.roughness = 1.0
-	streak_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	streak_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	streak_mat.albedo_color = Color(0.72, 0.79, 0.86, tuning.rain_alpha)
-	streak_mat.disable_fog = false
-	streak_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	streak_mat.distance_fade_min_distance = 0.7
-	streak_mat.distance_fade_max_distance = 6.0
+	var streak_mat: ShaderMaterial = ShaderMaterial.new()
+	streak_mat.shader = load(STREAK_SHADER) as Shader
+	streak_mat.set_shader_parameter(&"tint", Color(0.72, 0.79, 0.86, tuning.rain_alpha))
+	streak_mat.set_shader_parameter(&"min_px", tuning.rain_min_px)
+	streak_mat.set_shader_parameter(&"far_alpha", tuning.rain_far_alpha)
 	_streak_material = streak_mat
 	streak.material = streak_mat
 	_rain.draw_pass_1 = streak
@@ -462,6 +461,9 @@ func _build_rain() -> void:
 	var ring_mat: ShaderMaterial = ShaderMaterial.new()
 	ring_mat.shader = load(SPLASH_DRAW_SHADER) as Shader
 	ring_mat.set_shader_parameter(&"tint", Color(0.8, 0.86, 0.92, tuning.splash_alpha))
+	var ground: ShaderMaterial = load(TERRAIN_MATERIAL) as ShaderMaterial
+	ring_mat.set_shader_parameter(&"splat_map", ground.get_shader_parameter(&"splat_map"))
+	ring_mat.set_shader_parameter(&"ground_ctl", ground.get_shader_parameter(&"ground_ctl"))
 	_ring_material = ring_mat
 	ring.material = ring_mat
 	_splash.draw_pass_1 = ring

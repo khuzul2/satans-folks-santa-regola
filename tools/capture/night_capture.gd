@@ -193,6 +193,7 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	_count += 1
 	if view.has("blood"):
 		BloodFx.ensure(_main.world).clear_decals()
+		BloodFx.ensure(_main.world).rain_override = -1.0
 	for a: CombatActor in actors:
 		a.free()
 

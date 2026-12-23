@@ -13,7 +13,8 @@ extends Node3D
 ## Decals are ONE MultiMesh of at most tuning.max_decals quads (a ring: the oldest is recycled), one draw call. They are wet red
 ## for tuning.wet_s, then dry to dark matte over tuning.dry_s. Rain erases the ones that are exposed to the sky: at spawn an
 ## upward ray (shelter_ray_m) marks a decal under a roof or an eave as sheltered, and sheltered decals never wash.
-## Rain comes from g_wetness (the WorldEnvironmentController); `rain_override` >= 0 replaces it (tests and captures).
+## Rain comes from the WeatherSystem's washing water (rain and storm, never drizzle); `rain_override` >= 0 replaces it
+## (tests and captures).
 ## Children never spray or leave close-up decals: pass `child = true` and nothing happens.
 
 enum Kind { SLASH, PIERCE, BLUNT, STUMP }
@@ -39,7 +40,7 @@ const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 static var _instance: BloodFx = null
 
 var tuning: BloodTuning
-## >= 0 replaces the rain read from g_wetness (0..1).
+## >= 0 replaces the washing water read from the WeatherSystem (0..1).
 var rain_override: float = -1.0
 
 var _mm: MultiMesh

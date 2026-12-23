@@ -12,6 +12,7 @@
  "conditions": [
   {"name": "overcast_day", "hour": 12.0},
   {"name": "drizzle_day", "hour": 12.0, "weather": "drizzle"},
+  {"name": "storm_day", "hour": 12.0, "weather": "storm", "wetness": 1.0},
   {"name": "rain_day", "hour": 12.0, "weather": "rain", "wetness": 1.0},
   {"name": "fog_day", "hour": 9.0, "weather": "fog"},
   {"name": "overcast_dusk", "hour": 18.75},
@@ -24,6 +25,7 @@
   {"name": "fog_night", "hour": 23.0, "weather": "fog", "lantern": true}
  ],
  "shots": [
+  ["square", "storm_day"], ["lane", "storm_day"],
   ["mock", "rain_day"], ["mock", "overcast_day"],
   ["square", "overcast_day"], ["square", "drizzle_day"], ["square", "rain_day"], ["square", "fog_day"],
   ["square", "overcast_dusk"], ["square", "drizzle_dusk"], ["square", "rain_dusk"], ["square", "fog_dusk"],

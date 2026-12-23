@@ -206,3 +206,28 @@ func test_after_rain_a_drizzle_dries_as_clear_does() -> void:
 	assert_eq(_weather.washing_water(), 0.0)
 	assert_almost(_weather.wetness(), _weather.tuning.drizzle_wetness, 0.001, "the ground stays as wet as drizzle keeps it")
 
+
+## The rings and the ground read their water from the same code and the same mud textures.
+func test_rain_rings_read_the_ground_water() -> void:
+	var ground_code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	var splash: GPUParticles3D = _weather.get("_splash")
+	var quad: QuadMesh = splash.draw_pass_1
+	var ring: ShaderMaterial = quad.material
+	for code: String in [ground_code, ring.shader.code]:
+		assert_true(code.contains("res://shaders/inc/puddle.gdshaderinc"), "shares the water code")
+	assert_true(ground_code.contains("mud_water(") and ground_code.contains("mud_hollow("), "the ground draws the shared pools")
+	assert_true(ring.shader.code.contains("water_at("), "a ring asks where the water is")
+	var terrain: ShaderMaterial = load("res://scenes/world/terrain_master.tres") as ShaderMaterial
+	for name: StringName in [&"splat_map", &"ground_ctl"]:
+		assert_true(ring.get_shader_parameter(name) != null, "%s set" % name)
+		assert_eq(ring.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s is the ground's" % name)
+
+
+func test_low_quality_draws_about_a_third_of_the_rain() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	_weather.snap()
+	var rain: GPUParticles3D = _weather.get("_rain")
+	var full: float = rain.amount_ratio
+	_env.quality_high = false
+	_weather.snap()
+	assert_almost(rain.amount_ratio, full * _weather.tuning.rain_low_quality_share, 0.01)

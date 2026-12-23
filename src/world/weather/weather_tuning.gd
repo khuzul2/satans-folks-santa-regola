@@ -25,6 +25,10 @@ extends Resource
 @export var rain_streak_width: float = 0.0       # m
 @export var rain_alpha: float = 0.0              # drop opacity at night (lit: only what the lamps touch shows)
 @export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
+@export var storm_ratio: float = 0.0             # share of the budget in a storm
+@export var rain_min_px: float = 0.0             # a streak is never drawn thinner than this on screen
+@export var rain_far_alpha: float = 0.0          # share of its opacity a far streak keeps
+@export var rain_low_quality_share: float = 0.0  # share of the streaks and rings kept on the low quality setting
 ## Drizzle: fewer, shorter, finer and slower drops than rain.
 @export var drizzle_ratio: float = 0.0
 @export var drizzle_speed: float = 0.0           # m/s

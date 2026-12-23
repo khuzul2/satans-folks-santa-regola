@@ -246,4 +246,8 @@ func weather_table() -> PackedInt32Array:
 				if want[taker] > 0 and table[kind * EVEN_PLACES + place] < 0:
 					table[kind * EVEN_PLACES + place] = taker
 					want[taker] -= 1
+	for i: int in DRAW_SPELLS:
+		if table[i] < 0:        # shares that miss 100 in the tuning: the place keeps its first kind
+			@warning_ignore("integer_division")
+			table[i] = i / EVEN_PLACES
 	return table

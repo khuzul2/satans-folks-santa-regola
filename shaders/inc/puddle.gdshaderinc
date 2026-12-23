@@ -1,5 +1,6 @@
 // Where rain water stands (VIS-3). The ground (master_world) and the rain rings (rain_splash_draw) both
 // read it here, so a ring can only land on water. Needs noise.gdshaderinc included first.
+// MOOD-6: the churned mud of the square and the lanes and the pools in it are worked out here for both.
 
 const float PUDDLE_SCALE = 0.9;       // puddle noise cycles per metre
 const float PUDDLE_THRESHOLD = 0.57;  // noise level where water stands in full rain (higher = less water)
@@ -11,4 +12,139 @@ float puddle_noise(vec2 world_xz) {
 // The noise level above which the ground holds water at this wetness: none until it really rains.
 float puddle_level(float wetness) {
 	return mix(1.05, PUDDLE_THRESHOLD, smoothstep(0.35, 1.0, wetness));
+}
+
+uniform sampler2D splat_map : filter_linear_mipmap, repeat_disable; // R mud, G forest floor, B rock, A cobble
+uniform vec2 splat_origin = vec2(-512.0, -512.0);
+uniform float splat_size = 1024.0;
+uniform float splat_warp = 2.5;        // metres of noise warp on the splat lookup: ragged layer borders
+uniform sampler2D ground_ctl : filter_linear, repeat_disable;
+uniform float ground_grunge : hint_range(0.0, 1.0) = 0.8;        // terrain: mud, litter and gravel patches, damp stains, dirt in the cobbles
+uniform float puddle_amount : hint_range(0.0, 1.0) = 1.0;
+uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the cobbles under mud between the patches that show (below 1 every
+uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
+uniform float cobble_patch_scale = 0.32;                          // patches per metre
+uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
+uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
+uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
+uniform vec4 cart_track_2 = vec4(7.0, -5.0, 0.5, -24.0);
+uniform vec4 cart_track_3 = vec4(-2.0, 6.0, -22.0, 9.0);
+uniform vec4 cart_track_4 = vec4(3.0, 0.0, 23.0, 20.0);
+uniform float cart_gauge = 0.75;                                  // half the track gauge (m)
+uniform float cart_rut_width = 0.2;
+uniform float cart_rut_night : hint_range(0.0, 1.0) = 0.35;       // share of the cart tracks' depth seen on a dry night: full, they lie as ruled black lines
+uniform float mire_pool_scale = 0.3;                              // hollows per metre: few and large
+uniform float mire_pool_dry = 0.67;                               // noise level above which water stands on a dry day (higher = less) ...
+uniform float mire_pool_wet = 0.6;                                // ... and in full rain
+uniform float mire_rut_water : hint_range(0.0, 0.5) = 0.17;       // ruts fill first
+uniform float mire_pool_night : hint_range(0.0, 1.0) = 0.12;      // how much of a dry day's pools stays on a dry night
+
+float sq(float x) {
+	return x * x;
+}
+
+// Metres from p to the segment s (from xy to zw).
+float seg_dist(vec2 p, vec4 s) {
+	vec2 d = s.zw - s.xy;
+	return distance(p, s.xy + d * clamp(dot(p - s.xy, d) / max(dot(d, d), 0.0001), 0.0, 1.0));
+}
+
+// Where the splat map is read for a world point: warped, so the layer borders are ragged.
+vec2 mud_suv(vec2 xz) {
+	vec2 warp = vec2(nz_fbm2(xz * 0.15), nz_fbm2(xz * 0.15 + 31.0)) - 0.5;
+	return (xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
+}
+
+// The road at xz from its control texel: x how much road, y its two wheel tracks, z 0 at the centre line, 1 at the edge.
+vec3 mud_road(vec2 xz, vec4 ctl) {
+	float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(xz * 1.1) - 0.5) * 0.7 + (nz_fbm2(xz * 0.23 + 8.0) - 0.5) * 2.4 * ground_grunge;
+	float half_w = max(ctl.g * 4.0, 0.5);
+	float road_k = (1.0 - smoothstep(-0.45, 0.55, edge_m)) * step(0.01, ctl.g);
+	float dc = abs(edge_m + half_w);
+	float rut = exp(-sq((dc - 0.38 * half_w) / (0.11 + 0.05 * half_w))) * road_k * (0.75 + 0.5 * nz_value(xz * 0.6));
+	return vec3(road_k, rut, clamp(dc / half_w, 0.0, 1.0));
+}
+
+// The share of the cobbles here that is under mud.
+float mud_plaza(float cobble, vec2 xz) {
+	return cobble * mud_cover * (1.0 - smoothstep(cobble_patch - 0.06, cobble_patch + 0.06, nz_fbm2(xz * cobble_patch_scale + 13.0)));
+}
+
+// 0..1 inside the inn's cobbled yard.
+float mud_yard(vec2 xz) {
+	float d = distance(xz, inn_yard.xy);
+	return d < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, d + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;
+}
+
+// The cart tracks across the square: x the wheel grooves, y the ridges of mud pushed up beside them.
+vec2 mud_cart(vec2 xz) {
+	vec2 p = xz + (nz_value(xz * 0.17) - 0.5) * vec2(1.8, -1.8);   // no cart drives a ruled line
+	float d = min(min(seg_dist(p, cart_track_0), seg_dist(p, cart_track_1)),
+			min(seg_dist(p, cart_track_2), min(seg_dist(p, cart_track_3), seg_dist(p, cart_track_4))));
+	return vec2(exp(-sq((d - cart_gauge) / cart_rut_width)), exp(-sq((abs(d - cart_gauge) - cart_rut_width * 1.7) / (cart_rut_width * 0.6))));
+}
+
+float mud_cart_depth(vec2 xz, float groove, float plaza) {
+	return min(groove * smoothstep(0.1, 0.6, plaza) * smoothstep(0.2, 0.7, nz_value(xz * 0.45 + 31.0)), 1.0);
+}
+
+// Where people walk: beside each cart track. x metres to the side of the nearest such line, y metres along it.
+vec2 mud_walk_line(vec2 p, vec4 s, float offset, float shift, vec2 best) {
+	vec2 dir = normalize(s.zw - s.xy);
+	float along = dot(p - s.xy, dir);
+	float side = dot(p - s.xy, vec2(-dir.y, dir.x)) - offset;
+	return along > 0.0 && along < distance(s.xy, s.zw) && abs(side) < abs(best.x) ? vec2(side, along + shift) : best;
+}
+
+vec2 mud_walk(vec2 xz) {
+	vec2 p = xz + (nz_value(xz * 0.35) - 0.5) * vec2(0.5, -0.5);
+	vec2 best = vec2(9.0, 0.0);
+	best = mud_walk_line(p, cart_track_0, 1.6, 0.0, best);
+	best = mud_walk_line(p, cart_track_1, -1.5, 40.3, best);
+	best = mud_walk_line(p, cart_track_2, 1.7, 80.1, best);
+	best = mud_walk_line(p, cart_track_3, -1.6, 120.2, best);
+	best = mud_walk_line(p, cart_track_4, 1.5, 160.4, best);
+	return best;
+}
+
+// The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
+float mud_hollow(vec2 xz, float clod, float dist) {
+	float fine = dist < 18.0 ? (nz_value(xz * 8.0) - 0.5) * 0.025 : 0.0;
+	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.045 + fine;
+}
+
+float mud_level(float wetness) {
+	return mix(mire_pool_dry, mire_pool_wet, clamp(wetness, 0.0, 1.0));
+}
+
+// 0..1 water on churned mud. On a road it lies in the two wheel tracks, broken, with a mud crown between them; elsewhere
+// in wide ragged pools, with a stone breaking the surface here and there.
+float mud_water(vec2 xz, float hollow, float level, float shore, float road_share, float road_rut) {
+	float open_pool = smoothstep(level - shore, level + shore, hollow);
+	if (road_share > 0.0) {
+		float line = smoothstep(0.55, 0.68, road_rut) * smoothstep(0.34, 0.44, nz_value(xz * 0.6 + 9.0));
+		float big = smoothstep(level + 0.09 - shore, level + 0.09 + shore, hollow);
+		open_pool = mix(open_pool, max(line, big), road_share);
+	}
+	return open_pool * (1.0 - smoothstep(0.9, 0.93, nz_value(vec2(xz.x * 5.0 + xz.y * 1.7, xz.y * 3.1) + 5.0)));
+}
+
+// The water at a world point from the textures alone, for the rain rings: the mud's pools on churned ground, the rain
+// puddles elsewhere. 0..1; the ground shader draws water in the same places.
+float water_at(vec2 xz, float wetness) {
+	vec4 sw = textureLod(splat_map, mud_suv(xz), 0.0);
+	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
+	vec3 road = mud_road(xz, textureLod(ground_ctl, (xz - splat_origin) / splat_size, 0.0));
+	float cobble = mix(sw.a, 0.0, road.x);
+	float yard = mud_yard(xz);
+	float plaza = mud_plaza(cobble, xz) * (1.0 - yard);
+	float mire = max(plaza, road.x * (1.0 - yard));
+	float muddy = smoothstep(0.3, 0.7, mire);
+	float thr = puddle_level(wetness);
+	float rain = smoothstep(thr + 0.01, thr + 0.04, puddle_noise(xz)) * (1.0 - muddy);
+	float level = mud_level(wetness);
+	float hollow = mud_hollow(xz, nz_value(xz * 2.3), 0.0);
+	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
+	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
+	return max(rain, pool) * puddle_amount;
 }
