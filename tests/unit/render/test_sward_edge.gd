@@ -54,6 +54,7 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 	var thin: float = _nums(code, "return d \\* smoothstep\\(0\\.0, ([0-9.]+), d\\);")[0]
 	var rim: Array[float] = _nums(code, "return ([0-9.]+) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), rr\\)\\);")
 	assert_true(code.contains("return (1.0 - exp(-sward_gain * density)) * fade;"), "cover line")
+	assert_almost(_nums(code, "inside_k < 0\\.5 && margin > (-[0-9.]+);")[0], GrassField.SWARD_ROOT_MARGIN, 0.0001, "root cull")
 	assert_true(code.contains("edge_lift * day_k * ("), "the outer blades are lighter by day only")
 	var day: Array[float] = _nums(code, "day_k = smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\)\\);")
 	assert_true(day[0] >= 5.0 and day[3] <= 20.0, "no lift at night")
@@ -186,7 +187,7 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 					var uv: Vector2 = local / old_size + Vector2(0.5, 0.5)
 					old_in = _card_texel(sward, uv, OLD_DISC)
 				var rooted: float = card[5]
-				if not new_in and chance < smoothstep(0.0, 0.2, density) and rooted > -t.sward_edge_band:
+				if not new_in and chance < smoothstep(0.0, 0.2, density) and rooted > GrassField.SWARD_ROOT_MARGIN:
 					var size: float = card[2]
 					var uv2: Vector2 = local / size + Vector2(0.5, 0.5)
 					if _card_texel(sward, uv2, 0.48):

@@ -177,7 +177,7 @@ void vertex() {
 	// every sward card over soil lives: the fragment cuts the patch out of them, and distance wears the patch down
 	// instead of leaving single cards
 	if (is_sward) {
-		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -edge_band;
+		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
 	}
 
 	// ---- which species
