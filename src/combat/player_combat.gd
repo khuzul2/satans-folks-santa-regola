@@ -28,6 +28,7 @@ var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
 var ranged: PlayerRanged               # M2-06: drives the grip pose of bow, crossbow and knives
 var slot: int = -1
+var _shift_keys: Dictionary[StringName, Array] = {}
 var phase: Phase = Phase.NONE
 var move: MoveDef
 var pose: MovePose
@@ -92,6 +93,7 @@ func _init(owner_player: Player) -> void:
 	kick = CameraKick.new(feel.kick_stiffness, feel.kick_damping, feel.kick_max_deg)
 	_ambush = AmbushTuning.load_default()
 	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
+	RangedArms.preload_data()                         # P3-Z: and the ranged arms
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -104,10 +106,16 @@ func has_weapon() -> bool:
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
 	if weapons.is_empty():
+		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
 		weapon = null
 		slot = -1
+		phase = Phase.NONE
+		chain_index = -1
 		if rig != null:
 			rig.unequip()
+		weapon_changed.emit(null)
+		if player.off_hand != null:
+			player.off_hand.on_weapon_changed(null)
 		return
 	equip_slot(clampi(start, 0, weapons.size() - 1))
 	if rig != null:
@@ -197,9 +205,23 @@ static func mirror_x(tf: Transform3D) -> Transform3D:
 	return Transform3D(mirrored, Vector3(-tf.origin.x, tf.origin.y, tf.origin.z))
 
 
+## P3-Y: CombatFeel.hit_shift_m for this move struck in this direction.
+func hit_shift(move_id: StringName, direction: Dir) -> Vector3:
+	if not _shift_keys.has(move_id):          # asked every tick of a blow: the names are built once per move
+		var names: Array[StringName] = []
+		for way: String in Dir.keys():
+			names.append(StringName("%s|%s" % [move_id, way.to_lower()]))
+		_shift_keys[move_id] = names
+	var own: StringName = _shift_keys[move_id][direction]
+	if feel.hit_shift_m.has(own):
+		return feel.hit_shift_m[own]
+	return feel.hit_shift_m.get(move_id, Vector3.ZERO)
+
+
 ## How far from the eye (flat) the blade's tip really gets during a move (default the first light) of the equipped weapon, from the
 ## grip path (as far out as the arms hold it) and the blade length. WeaponDef.reach is the design number; this is what the sweep can touch (a knife that
 ## says 0.9 m reaches 0.73 m): AI-facing tools and the duel bot stand at this distance.
+## It leaves out CombatFeel.hit_shift_m (the knife strikes further than this says): the duel bot is balanced on it as it is.
 func strike_reach(move_index: int = 0) -> float:
 	if weapon == null or weapon.move_ids.is_empty() or rig == null or rig.sweep == null:
 		return 0.0
@@ -442,6 +464,8 @@ func _reset_swing_rig() -> void:
 	rig.wall_pull_on = true
 	rig.dip_on = false
 	rig.blow_on = false
+	rig.hit_shift = Vector3.ZERO
+	rig.ranged_sample = null          # an execution takes the weapon: an authored ranged moment does not stay on the arms
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.
@@ -451,9 +475,19 @@ func idle_tick(delta: float, cmd: PlayerCommand) -> void:
 	riposte_left = maxf(riposte_left - delta, 0.0)
 	if chain_index >= 0 and _since_end > feel.chain_reset_s:
 		chain_index = -1
-	if weapon == null or phase != Phase.NONE:
+	if weapon == null:
+		_tick_bare(delta, cmd)
+		return
+	if phase != Phase.NONE:
 		return
 	_apply_pose(delta, cmd)
+
+
+## With no weapon drawn the hand that holds the light (or the shield) is still there: the rig is made for it if no weapon ever was.
+func _tick_bare(delta: float, cmd: PlayerCommand) -> void:
+	_ensure_rig()
+	var local_v: Vector3 = player.global_transform.basis.inverse() * player.velocity
+	rig.tick(delta, Transform3D.IDENTITY, cmd.look, local_v, player.is_on_floor())
 
 
 func tick_camera(delta: float) -> void:
@@ -502,6 +536,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	var own_hit: bool = false
 	if ranged != null and ranged.drives_pose():
 		target = ranged.pose(delta)
+		hit = ranged.hit_pose             # P3-Z: shots leave from the written frame, whatever is drawn
+		own_hit = true
 	elif phase == Phase.NONE or pose == null:
 		target = guard_pose(weapon) if _weapon_guards() else idle_pose(weapon)
 		hit = target if _weapon_guards() else hit_idle_pose(weapon)
@@ -568,6 +604,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	rig.wall_pull_on = phase == Phase.NONE if rig.turns_from_walls() else rig.hit_pull_on
 	rig.dip_on = phase != Phase.NONE and rig.turns_from_walls() and weapon.hands < 2
 	rig.blow_on = phase != Phase.NONE
+	# P3-Y: the shift is given level with the ground (up is up, forward is forward), so it is turned back by the view's pitch into camera space
+	rig.hit_shift = Basis(Vector3.RIGHT, -(player.camera.rotation.x + player.head.rotation.x)) * hit_shift(move.id, dir) if move != null else Vector3.ZERO
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 	_arm_last = rig.arm_state()
 

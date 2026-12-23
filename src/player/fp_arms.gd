@@ -71,6 +71,7 @@ class ArmSide:
 const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
+const HIDDEN_SCALE: float = 0.0001
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
 const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
@@ -331,6 +332,12 @@ func _pose_fingers(a: ArmSide, hand_tf: Transform3D) -> void:
 			prev_rot = rot
 
 
+## Hides or shows the whole arm of side `s` (the skinned mesh is one: its collar bone and all below it shrink to a point at the shoulder).
+func set_arm_shown(s: StringName, shown: bool) -> void:
+	var collar: int = skeleton.get_bone_parent(sides[s].upper)
+	skeleton.set_bone_pose_scale(collar, Vector3.ONE if shown else Vector3.ONE * HIDDEN_SCALE)
+
+
 ## Sets the pose of hand `s`. A new pose is reached by a blend of BLEND_S from the one the hand has now (the first one is taken at once).
 func set_pose(s: StringName, pose: StringName) -> void:
 	var a: ArmSide = sides[s]
@@ -410,6 +417,30 @@ func _blend_pose(a: ArmSide) -> void:
 	var qf: Quaternion = a.from_socket.basis.get_rotation_quaternion()
 	var qt: Quaternion = to_s.basis.get_rotation_quaternion()
 	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
+
+
+## P3-Z: hand `s` posed by an authored track this tick: fingers a share `w` of the way from pose `from` to pose `to`, and the socket given (a handle frame in
+## the hand bone's rest space, as in the pose table) or, with `socket` null, the one of `from`. Returns the pose name to aim with.
+func pose_tracked(s: StringName, from: StringName, to: StringName, w: float, socket: Variant = null) -> StringName:
+	var a: ArmSide = sides[s]
+	var first: FpPoseTable.PoseData = FpPoseTable.get_pose(from, s)
+	var last: FpPoseTable.PoseData = FpPoseTable.get_pose(to, s)
+	if first == null or last == null:
+		push_error("FpArms: no pose %s or %s for hand %s" % [from, to, s])
+		return a.pose
+	a.pose = from if w < 0.5 else to
+	a.target = first if w < 0.5 else last
+	a.blend = 1.0
+	a.deltas.resize(FpPoseTable.JOINTS)
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], w)
+	if socket != null:
+		var frame: Transform3D = socket
+		a.socket = a.rest_hand.affine_inverse() * frame
+		a.socket.basis = a.socket.basis.orthonormalized()
+	else:
+		a.socket = _socket_of(a, from, first)
+	return a.pose
 
 
 ## The socket hand `s` will have once it is in `pose` (skeleton space).
