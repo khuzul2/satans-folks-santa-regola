@@ -7,6 +7,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
 // none. Soft and dark-ish (a dimple in the reflection), never a white sprite. COLOR.a fades it out.
 global uniform float g_wetness;
 uniform vec4 tint : source_color = vec4(0.8, 0.86, 0.92, 0.5);
+uniform float ring_reach = 12.0;     // beyond this from the eye a ring is not drawn at all (m)
 uniform float ring_gain = 0.1;       // a ring stays near the tone of the sky it reflects
 uniform vec2 ring_fade_px = vec2(2.5, 6.0); // a ring this many pixels across is gone, then full: smaller ones flashed as dashes
 uniform float ring_saturation : hint_range(0.0, 1.0) = 0.3; // share of the air colour's hue a ring keeps: dusk rings were orange
@@ -17,7 +18,12 @@ varying flat float v_water;
 void vertex() {
 	vec2 xz = MODEL_MATRIX[3].xz;
 	float thr = puddle_level(g_wetness);
-	v_water = water_at(xz, g_wetness, smoothstep(thr + 0.01, thr + 0.04, puddle_noise(xz)));
+	if (distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz) > ring_reach) {
+		VERTEX = vec3(0.0);       // no pixels, and no noise to pay for
+		v_water = 0.0;
+	} else {
+		v_water = water_at(xz, g_wetness, smoothstep(thr + 0.01, thr + 0.04, puddle_noise(xz)));
+	}
 }
 
 void fragment() {

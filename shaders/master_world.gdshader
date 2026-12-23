@@ -154,6 +154,7 @@ uniform float yard_stone_darken : hint_range(0.0, 1.0) = 0.4;     // the square'
 uniform float mire_rain_sheen = 1.5;                              // extra sheen on the clods in rain
 uniform float mire_roughness : hint_range(0.05, 1.0) = 0.5;
 uniform float mire_relief = 0.09;                                 // clods and ruts, metres of apparent height
+uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
 // (Fresnel): dark at your feet, a pale patch further off, with dark shapes where a roof or a body would stand in it
@@ -412,7 +413,7 @@ void fragment() {
 			mire = max(plaza_mud, road_k);
 			mire_rut = min(max(rut, cart_rut), 1.0);
 			if (mire > 0.0) {
-				mire_clod = nz_value(xz * 2.3);
+				mire_clod = dist < mire_far ? nz_value(xz * 2.3) : 0.5;
 				mire_fine = dist < 18.0 ? nz_value(xz * 8.0) : 0.5;
 				float grit = mire_fine * (1.0 - smoothstep(9.0, 14.0, dist));
 				float far_flat = 1.0 - 0.75 * smoothstep(7.0, 20.0, dist);    // big relief far off breaks the mud into blotches
@@ -803,7 +804,7 @@ void fragment() {
 		// what stands against the sky in the water: ragged shapes by the direction looked in, taller in the distance's mirror
 		// the mud under the water shakes the picture, so no shape in it has a ruled side
 		float az = atan(to_eye.x, to_eye.z) + (mire_clod - 0.5) * 0.05;
-		float skyline = mire_skyline * smoothstep(0.42, 0.72, nz_value(vec2(az * 17.0, 0.5)) * 0.75 + nz_value(vec2(az * 61.0, 3.5)) * 0.25);
+		float skyline = dist < mire_far ? mire_skyline * smoothstep(0.42, 0.72, nz_value(vec2(az * 17.0, 0.5)) * 0.75 + nz_value(vec2(az * 61.0, 3.5)) * 0.25) : mire_skyline * 0.4;
 		float open_k = mix(0.2, 1.0, smoothstep(skyline - 0.02, skyline + 0.02, to_eye.y));
 		float still = 1.0;
 		if (g_wetness > 0.8) {
@@ -812,8 +813,10 @@ void fragment() {
 		sky_puddle = mire_water_sky * min(day_k, mix(1.0, puddle_sky_evening, smoothstep(17.0, 18.1, g_time_of_day)))
 				* fres * open_k * still * puddle;
 		// a rainy night's water gives back a faint glint here and there
-		sky_puddle += vec3(0.010, 0.012, 0.016) * (1.0 - day_k) * g_wetness * puddle * open_k
-				* smoothstep(0.62, 0.8, nz_value(v_world_pos.xz * 1.7 + 41.0));
+		if (day_k < 1.0 && dist < mire_far) {
+			sky_puddle += vec3(0.010, 0.012, 0.016) * (1.0 - day_k) * g_wetness * puddle * open_k
+					* smoothstep(0.62, 0.8, nz_value(v_world_pos.xz * 1.7 + 41.0));
+		}
 	} else if (wet_n > thr && up * puddle_amount * wet_gate > 0.0) {
 		// two layers of noise drifting against each other break the mirrored sky; flat at a distance, where it would shimmer
 		vec2 rp = v_world_pos.xz * puddle_ripple_scale;
