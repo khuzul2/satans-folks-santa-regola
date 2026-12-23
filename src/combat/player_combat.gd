@@ -105,6 +105,7 @@ func has_weapon() -> bool:
 func set_loadout(list: Array[WeaponDef], start: int = 0) -> void:
 	weapons = list
 	if weapons.is_empty():
+		cancel()                      # a blow that runs ends as any other does: the move, the off hand's dip and the rest are taken off
 		weapon = null
 		slot = -1
 		phase = Phase.NONE
@@ -456,6 +457,7 @@ func _reset_swing_rig() -> void:
 	rig.wall_pull_on = true
 	rig.dip_on = false
 	rig.blow_on = false
+	rig.hit_shift = Vector3.ZERO
 
 
 ## Time keeping outside an attack: chain memory, camera spring, the guard pose and the layers.

@@ -192,3 +192,26 @@ func _high(rows: Array[Vector3], axis: int) -> float:
 	for r: Vector3 in rows:
 		out = maxf(out, r[axis])
 	return out
+
+
+## The weapons taken away in the middle of a one-handed blow: the blow ends, and nothing of it stays on the rig to hold the lantern dipped.
+func test_weapons_taken_away_during_a_blow_leave_nothing_of_it() -> void:
+	await _setup(true)
+	var at_rest: Vector3 = _fist()
+	_p.feed(PlayerCommand.make(Vector2.ZERO, [], [InputActions.ATTACK]))
+	await _tree.physics_frame
+	for i: int in range(60):
+		if _p.combat.rig.dip_on and _p.combat.phase == PlayerCombat.Phase.ACTIVE:
+			break
+		await _run(1)
+	assert_true(_p.combat.rig.dip_on, "a one-handed blow is being struck")
+	_p.combat.set_loadout([])
+	var rig: FpRig = _p.combat.rig
+	assert_false(rig.dip_on, "the dip is off")
+	assert_false(rig.blow_on, "no blow runs")
+	assert_eq(rig.hit_shift, Vector3.ZERO, "no shift")
+	assert_eq(_p.combat.phase, PlayerCombat.Phase.NONE, "no move")
+	assert_null(_p.combat.move)
+	await _run(60)
+	assert_true(_fist().distance_to(at_rest) < SAME_M, "the fist at the lantern (%.4f m off)" % _fist().distance_to(at_rest))
+	assert_false(_p.combat.is_busy(), "the player is free again")
