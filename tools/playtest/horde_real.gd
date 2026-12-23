@@ -19,6 +19,36 @@ var _bot: DuelBot
 var _driving: bool = false
 var _frame: int = 0
 var _shots: int = 0
+var _perf: bool = false            # --perf: no pictures; every long frame is logged with what appeared in it
+var _last_us: int = 0
+var _last: PackedInt64Array = PackedInt64Array()
+var _clicked_us: int = 0
+
+const LONG_MS: float = 40.0
+const WATCH: Array[int] = [Performance.PIPELINE_COMPILATIONS_CANVAS, Performance.PIPELINE_COMPILATIONS_MESH, Performance.PIPELINE_COMPILATIONS_SURFACE,
+		Performance.PIPELINE_COMPILATIONS_DRAW, Performance.PIPELINE_COMPILATIONS_SPECIALIZATION, Performance.OBJECT_RESOURCE_COUNT, Performance.OBJECT_NODE_COUNT]
+
+
+## A frame longer than LONG_MS: how long, where the wave was, and how many pipelines were built (canvas, mesh, surface, draw, specialisation) and
+## resources and nodes made since the frame before.
+func _process(_delta: float) -> void:
+	if not _perf:
+		return
+	var now: int = Time.get_ticks_usec()
+	var counts: PackedInt64Array = PackedInt64Array()
+	for m: int in WATCH:
+		counts.append(int(Performance.get_monitor(m as Performance.Monitor)))
+	if _last_us > 0 and _clicked_us > 0:
+		var ms: float = float(now - _last_us) / 1000.0
+		if ms > LONG_MS:
+			var d: PackedStringArray = PackedStringArray()
+			for i: int in range(counts.size()):
+				d.append(str(counts[i] - _last[i]))
+			var wave: bool = _dir != null and is_instance_valid(_dir)
+			_log("LONG %.0f ms at %.1f s phase=%d t=%.1f actors=%d new[canvas mesh surface draw special res nodes]=%s" % [ms, float(now - _clicked_us) / 1.0e6,
+					_dir.phase if wave else -1, _dir.time_s if wave else -1.0, _dir.actors.size() if wave else 0, " ".join(d)])
+	_last_us = now
+	_last = counts
 
 
 func _ready() -> void:
@@ -28,6 +58,8 @@ func _ready() -> void:
 			_out = a.substr(6)
 		elif a.begins_with("--type="):
 			_type = StringName(a.substr(7))
+		elif a == "--perf":
+			_perf = true
 		elif a.begins_with("--hour="):
 			_hour = a.substr(7).to_float()
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -90,6 +122,8 @@ func _until(cond: Callable, limit_s: float = 90.0) -> bool:
 
 
 func _shot(shot_name: String) -> void:
+	if _perf:
+		return
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	_shots += 1
@@ -155,6 +189,7 @@ func _run() -> void:
 	await _until(func() -> bool: return _main.in_yard, 30.0)
 	_log("in yard: %s hour=%.2f" % [str(_main.in_yard), Clock.now_hours()])
 	await _frames(30)
+	_clicked_us = Time.get_ticks_usec()
 	var panel: FightPanel = _main.yard_controller.panel
 	panel.open()
 	panel.arm_button.pressed.emit()
