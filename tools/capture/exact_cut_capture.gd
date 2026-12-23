@@ -6,6 +6,9 @@ extends CaptureRunner
 ##   heavy killing blow to the neck outside Ire, a second brigand parted through the trunk in Ire, a turn round the result.
 ##   Frames are JPGs at 30 per second of game time (f<segment><number>.jpg). --segments=torso,arm,kill,ire,orbit records
 ##   only those (the earlier ones are still played, unrendered), so they can render in separate processes.
+## --part=weapons: one independent segment per player weapon, then an Ire parting and a bleeding enemy, each a fresh enemy,
+##   frames s<segment>_<number>.jpg. --segments=1,4 records only those; --every=N renders every Nth tick only (stills);
+##   --motion=N renders every Nth tick while things move and writes it N/2 times (software renderer: 4).
 ## godot <project> res://tools/capture/exact_cut_capture.tscn -- --part=clip --out=<dir> --size=960x540
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -61,7 +64,9 @@ func _step(n: int, cmd: PlayerCommand = null) -> void:
 
 func _run_shots() -> void:
 	ExactCuts.enabled = true
-	if arg("part", "look") == "clip":
+	if arg("part", "look") == "weapons":
+		await _weapons()
+	elif arg("part", "look") == "clip":
 		await _clip()
 	elif arg("part", "look") == "caps":
 		await _caps()
@@ -283,6 +288,10 @@ var _look_spot: Vector3 = Vector3.ZERO   # the eyes go to this point (zero: no)
 var _retreat_m: float = 0.0          # the player still steps back this far
 var _fov: float = 0.0                # the eyes' angle now (0: the game's own)
 var _fov_to: float = 0.0
+var _pattern: String = ""            # weapons: the segment's frame file name (empty: the clip's)
+var _hold_every: int = 2             # one frame every so many ticks, written out to keep 30 per second of game time
+var _stills_every: int = 0           # > 0: framing stills only
+var _motion_every: int = 2           # weapons: --motion
 
 
 func _segment(name_: String) -> void:
@@ -304,7 +313,9 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 				pressed.append(InputActions.ATTACK)
 			cmd = PlayerCommand.make(Vector2.ZERO, down, pressed)
 		_tick += 1
-		var shoot: bool = _record and (_slow or _tick % 2 == 0)
+		var slow_every: int = 2 if _hold_every > 2 else 1
+		var every: int = _stills_every if _stills_every > 0 else (slow_every if _slow else _hold_every)
+		var shoot: bool = _record and _tick % every == 0
 		if _orbit_ticks >= 0:
 			_orbit(float(_orbit_ticks))
 			_orbit_ticks += 1
@@ -348,9 +359,14 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 							cut_body.last_piece.visible = false
 			var image: Image = viewport.get_texture().get_image()
 			var copies: int = 2 if _slow and _tick % 4 == 0 else 1
+			if _slow and every == 2:
+				copies = 2 if _tick % 4 == 0 else 3
+			if not _slow and _stills_every == 0:
+				copies = maxi(floori(float(_hold_every) / 2.0), 1)
 			for c: int in range(copies):
 				_frame += 1
-				image.save_jpg(out_dir.path_join("f%d%04d.jpg" % [_segment_index, _frame]), 0.93)
+				var file: String = "f%d%04d.jpg" % [_segment_index, _frame] if _pattern.is_empty() else _pattern % _frame
+				image.save_jpg(out_dir.path_join(file), 0.93)
 
 
 func _light_blow(after_ticks: int) -> void:
@@ -555,6 +571,348 @@ func _orbit(tick: float) -> void:
 	var angle: float = lerpf(-0.75, 0.75, tick / 150.0)
 	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 2.2, 1.5, cos(angle) * 2.2)
 	point_camera(from, _orbit_centre, 55.0)
+
+
+# ------------------------------------------------------------------------------------------ part: weapons
+const KNIFE_SLOT: int = 0
+const FORK_SLOT: int = 1
+const CLUB_SLOT: int = 2
+const AXE_SLOT: int = 3
+const BOW_SLOT: int = 5
+const THROWN_SLOT: int = 7
+
+var _label: Label
+var _foe_now: CombatActor = null
+
+
+func _weapons() -> void:
+	_stills_every = arg("every", "0").to_int()
+	_motion_every = maxi(arg("motion", "2").to_int(), 2)
+	camera.current = false
+	var layer: CanvasLayer = CanvasLayer.new()
+	viewport.add_child(layer)
+	_label = Label.new()
+	_label.position = Vector2(12.0, 8.0)
+	_label.add_theme_font_size_override("font_size", maxi(floori(float(size.y) / 20.0), 14))
+	_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+	_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override("outline_size", 5)
+	layer.add_child(_label)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	for n: String in arg("segments", "1,2,3,4,5,6,7,8,9,10").split(",", false):
+		match n.to_int():
+			1:
+				await _knife()
+			2:
+				await _melee(2, "Pitchfork - stab", &"en_watchman", 0, FORK_SLOT, 21.5, Enums.BodyPart.TORSO, "spine_02", 1.55)
+			3:
+				await _melee(3, "Club - blow", &"en_penitent", 0, CLUB_SLOT, 16.0, Enums.BodyPart.TORSO, "spine_02", 1.0)
+			4:
+				await _melee(4, "Hand axe - into the arm", StringName(arg("arm-id", "en_revived")), arg("arm-variant", "0").to_int(), AXE_SLOT, 11.0,
+						Enums.BodyPart.ARM_L, "arm", arg("arm-dist", "1.05").to_float())
+			5:
+				await _melee(5, "Arming sword - across the chest", &"en_revived", 0, SWORD_SLOT, 23.0, Enums.BodyPart.TORSO, "spine_02", 1.15)
+			6:
+				await _shot(6, "Bow", &"en_villager", 1, BOW_SLOT, 14.0)
+			7:
+				await _shot(7, "Throwing knife", &"en_villager", 4, THROWN_SLOT, 13.0)
+			8:
+				await _kill()
+			9:
+				await _ire()
+			10:
+				await _bleeding()
+
+
+## A fresh enemy of `id` at sword distance and beyond, the player before them with the weapon of `slot`.
+func _stage(number: int, text: String, id: StringName, variant: int, slot: int, at_hour: float, distance: float) -> CombatActor:
+	_record = false
+	_slow = false
+	_hold_every = _motion_every
+	_fov_to = 0.0
+	_fov = 0.0
+	_look_spot = Vector3.ZERO
+	_followed = null
+	_follow_to = 0.0
+	_retreat_m = 0.0
+	_step(180)                                      # the last swing ends, so that the hands can change weapon
+	if _foe_now != null and is_instance_valid(_foe_now):
+		for node: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+			if node != _p:
+				node.queue_free()
+	ProjectilePool.reset()
+	DismemberGuard.clear()
+	await _frames(4)
+	var at: Vector3 = _spawn + Vector3(float(number % 4) * 2.4 - 3.6, 0.0, -1.5 - float(number % 3) * 0.8)
+	apply_hour(at_hour)
+	_p.set_lantern_lit(at_hour >= 17.0 or at_hour < 6.0)
+	_p.global_position = at + Vector3(0.0, 0.0, distance)
+	_p.set_look(0.0, -0.1)
+	_p.combat.equip_slot(slot)
+	_step(60)
+	var foe: CombatActor = YardFights.spawn_one(_arena, id, at, at + Vector3(0.0, 0.0, 5.0), variant)
+	await _frames(20)
+	foe.set_physics_process(false)
+	var mount: Node = foe.skeleton.get_node_or_null("TorchMount")
+	if mount != null:
+		mount.free()
+	foe.health = 1000.0
+	_foe_now = foe
+	_segment_index = number
+	_frame = 0
+	_tick = 0
+	_pattern = "s%02d" % number + "_%04d.jpg"
+	_label.text = text
+	print("[CAPTURE] segment ", number, " ", text, " ", id)
+	return foe
+
+
+func _spot_of(foe: CombatActor, where: String) -> Vector3:
+	if where == "arm":
+		return _bone_at(foe.skeleton, "upperarm_l").lerp(_bone_at(foe.skeleton, "lowerarm_l"), 0.5)
+	return _bone_at(foe.skeleton, where)
+
+
+## The middle of the last wound where the body holds it now (world); `fallback` without one.
+func _wound_at(foe: CombatActor, fallback: Vector3) -> Vector3:
+	var exact: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+	if exact == null or exact.last_wound == null:
+		return fallback
+	var rest: Vector3 = exact.last_wound.points[floori(float(exact.last_wound.points.size()) / 2.0)]
+	var cutter: Dismemberment = foe.get_node("Dismemberment") as Dismemberment
+	var src: MeshSlicer.Source = MeshSlicer.read(cutter.body_mesh().mesh as ArrayMesh)
+	var posed: PackedVector3Array = MeshSlicer.skin(src, ExactBody.pose_of(cutter.skeleton(), cutter.segment_map()))
+	var best: int = 0
+	for v: int in range(src.verts.size()):
+		if src.verts[v].distance_squared_to(rest) < src.verts[best].distance_squared_to(rest):
+			best = v
+	return cutter.skeleton().global_transform * posed[best]
+
+
+func _report(label: String, foe: CombatActor) -> void:
+	_state(label, foe)
+	var exact: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+	if exact != null:
+		for w: ExactWound in exact.wounds.wounds():
+			print("[CAPTURE] %s: wound kind %d points %d half %.3f depth %.2f" % [label, w.kind, w.points.size(),
+					w.half_width_m, w.depth])
+
+
+## The player's own arms, weapon and lantern out of the picture (the lantern's light stays).
+func _hide_hands() -> Array[Node]:
+	var hidden: Array[Node] = []
+	for node: Node in _p.find_children("*", "GeometryInstance3D", true, false):
+		if (node as GeometryInstance3D).visible:
+			(node as GeometryInstance3D).visible = false
+			hidden.append(node)
+	return hidden
+
+
+func _show(hidden: Array[Node]) -> void:
+	for node: Node in hidden:
+		if is_instance_valid(node):
+			(node as GeometryInstance3D).visible = true
+
+
+## Toward the last wound, leaning in, then a still look.
+func _study(foe: CombatActor, away: float, zoom: float, walk_ticks: int, hold_ticks: int) -> void:
+	var at: Vector3 = _wound_at(foe, foe.global_position + Vector3(0.0, 1.2, 0.0))
+	_fov_to = _p.camera.fov * zoom
+	var hidden: Array[Node] = _hide_hands()
+	await _move(walk_ticks, Vector3(at.x + 0.08, _spawn.y, at.z + away), at)
+	_hold_every = 12
+	await _play(hold_ticks)
+	_hold_every = _motion_every
+	_show(hidden)
+	_p.camera.fov = _p.camera.fov / zoom
+	_fov_to = 0.0
+	_fov = 0.0
+
+
+func _melee(number: int, text: String, id: StringName, variant: int, slot: int, at_hour: float, part: Enums.BodyPart,
+		where: String, distance: float) -> void:
+	var foe: CombatActor = await _stage(number, text, id, variant, slot, at_hour, distance)
+	var layers: Dictionary[HitZone, int] = {}
+	_open_zones(foe, layers, [part])
+	_aim(distance, _spot_of(foe, where))
+	await _play(6)
+	_record = true
+	await _play(14)
+	await _light_blow(36)
+	_report(text, foe)
+	await _study(foe, 0.8, 0.55, 30, 54)
+
+
+func _knife() -> void:
+	var foe: CombatActor = await _stage(1, "Knife - slash", &"en_villager", 0, KNIFE_SLOT, 10.0, 0.82)
+	var layers: Dictionary[HitZone, int] = {}
+	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
+	_aim(0.82, _bone_at(foe.skeleton, "spine_02"))
+	await _play(6)
+	var exact: ExactBody = ExactBody.of(foe)
+	_record = true
+	await _play(10)
+	# the chain's cuts, one after the other, until a gash (not only the point's puncture) is on him
+	for i: int in range(3):
+		await _light_blow(14)
+		if exact.last_wound != null and exact.last_wound.kind == ExactWound.Kind.GASH:
+			break
+	await _play(10)
+	_report("knife", foe)
+	await _study(foe, 0.72, 0.55, 26, 48)
+
+
+func _shot(number: int, text: String, id: StringName, variant: int, slot: int, at_hour: float) -> void:
+	var foe: CombatActor = await _stage(number, text, id, variant, slot, at_hour, 3.6)
+	var layers: Dictionary[HitZone, int] = {}
+	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
+	_aim(3.6, _bone_at(foe.skeleton, "spine_03") + Vector3(0.0, 0.02, 0.0))
+	await _play(10)
+	var aim: Array[StringName] = [InputActions.BLOCK]
+	var both: Array[StringName] = [InputActions.BLOCK, InputActions.ATTACK]
+	var none: Array[StringName] = []
+	_record = true
+	for i: int in range(30):
+		await _cmd(aim, aim if i == 0 else none)
+	await _cmd(both, [InputActions.ATTACK] as Array[StringName])
+	for i: int in range(80 if slot == BOW_SLOT else 30):
+		if foe.hits_taken > 0:
+			break
+		await _cmd(both, none)
+	for i: int in range(20):
+		await _cmd(aim if foe.hits_taken == 0 else none, none)
+	if foe.hits_taken == 0:
+		await _play(30)
+	_report(text, foe)
+	print("[CAPTURE] %s hits %d stuck %d" % [text, foe.hits_taken, ProjectilePool.ensure(foe).stuck_list().size()])
+	await _study(foe, 0.95, 0.55, 40, 48)
+
+
+## One tick of the player with these buttons, rendered as _play would.
+func _cmd(held: Array[StringName], pressed: Array[StringName]) -> void:
+	_tick += 1
+	_step(1, PlayerCommand.make(Vector2.ZERO, held, pressed))
+	var every: int = _stills_every if _stills_every > 0 else _motion_every
+	var shoot: bool = _record and _tick % every == 0
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE if shoot else SubViewport.UPDATE_DISABLED
+	await get_tree().physics_frame
+	if shoot:
+		await RenderingServer.frame_post_draw
+		var image: Image = viewport.get_texture().get_image()
+		for c: int in range(1 if _stills_every > 0 else floori(float(_motion_every) / 2.0)):
+			_frame += 1
+			image.save_jpg(out_dir.path_join(_pattern % _frame), 0.93)
+
+
+## The hand axe's killing blow outside Ire.
+func _kill() -> void:
+	var foe: CombatActor = await _stage(8, "Hand axe - killing blow (no Ire)", &"en_villager", 2, AXE_SLOT, 12.0, 1.1)
+	var layers: Dictionary[HitZone, int] = {}
+	var arm: bool = arg("kill", "arm") == "arm"
+	_open_zones(foe, layers, [Enums.BodyPart.ARM_L if arm else Enums.BodyPart.HEAD])
+	_aim(1.1, _spot_of(foe, "arm" if arm else "neck_01"))
+	foe.health = 1.0
+	await _play(6)
+	var exact: ExactBody = ExactBody.of(foe)
+	_record = true
+	await _play(12)
+	_followed = exact
+	_retreat_m = 0.7
+	await _heavy_blow(84)
+	_followed = null
+	_report("kill", foe)
+	var part: Node3D = exact.last_piece
+	if part != null and is_instance_valid(part):
+		var at: Vector3 = part.global_position
+		_fov_to = _p.camera.fov * 0.6
+		await _move(30, Vector3(at.x + 0.2, _spawn.y, at.z + 1.0), at)
+		_hold_every = 12
+		await _play(48)
+
+
+## In Ire the sword parts the trunk: from the eyes, then from the side.
+func _ire() -> void:
+	var foe: CombatActor = await _stage(9, "Arming sword in Ire", &"en_brigand", 0, SWORD_SLOT, 12.0, 1.3)
+	foe.rotation.y = PI + arg("turn", "0.2").to_float()
+	await _frames(4)
+	var layers: Dictionary[HitZone, int] = {}
+	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
+	foe.health = 1.0
+	_aim(1.3, _bone_at(foe.skeleton, "spine_02") + Vector3(0.0, -0.05, 0.0))
+	_p.wounds._set_points(5)
+	_p.wounds.note_combat()
+	await _play(2)
+	await _cede()
+	var usual_fov: float = _p.camera.fov
+	_record = true
+	await _play(14)
+	_slow = true
+	await _heavy_blow(1)
+	_look_spot = foe.global_position + Vector3(0.0, 0.65, 0.3)
+	await _play(40)
+	_slow = false
+	await _play(30)
+	_report("ire", foe)
+	_look_spot = Vector3.ZERO
+	# from the side
+	_record = false
+	var spots: Array[Vector3] = []
+	spots.append(foe.ragdoll.bones[0].global_position if foe.ragdoll != null else foe.global_position)
+	var exact: ExactBody = ExactBody.of(foe)
+	if exact.last_piece != null and exact.last_piece.has_meta(&"ragdoll"):
+		var upper: ActorRagdoll = exact.last_piece.get_meta(&"ragdoll")
+		spots.append(upper.bones[0].global_position)
+	var centre: Vector3 = spots[0]
+	for spot: Vector3 in spots:
+		centre = centre.lerp(spot, 0.5)
+	camera.make_current()
+	var hidden: Array[Node] = _hide_hands()
+	_label.text = "Arming sword in Ire - from the side"
+	_record = true
+	_hold_every = 8
+	for i: int in range(12):
+		var angle: float = lerpf(-1.7, -0.7, float(i) / 11.0)
+		point_camera(centre + Vector3(sin(angle) * 1.25, 0.8, cos(angle) * 1.25), centre, 50.0)
+		await _play(8)
+	_record = false
+	_show(hidden)
+	camera.current = false
+	_p.camera.make_current()
+	_p.camera.fov = usual_fov
+
+
+## Three sword cuts on bare skin, the runs and drips, then a light killing blow, the fall and the pool.
+func _bleeding() -> void:
+	var foe: CombatActor = await _stage(10, "Bleeding", &"en_penitent", 0, SWORD_SLOT, 9.0, 1.15)
+	var layers: Dictionary[HitZone, int] = {}
+	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
+	_aim(1.15, _bone_at(foe.skeleton, "spine_02"))
+	await _play(6)
+	await _light_blow(30)
+	_aim(1.15, _bone_at(foe.skeleton, "spine_03"))
+	await _light_blow(30)
+	_report("bleed", foe)
+	_aim(0.9, _bone_at(foe.skeleton, "spine_01") + Vector3(0.0, 0.05, 0.0))
+	await _play(30)
+	_record = true
+	_hold_every = 12
+	await _play(108)                                # bleeding on his feet
+	_hold_every = _motion_every
+	_aim(1.15, _bone_at(foe.skeleton, "spine_02"))
+	foe.health = 1.0
+	await _light_blow(30)
+	_report("bleed-dead", foe)
+	var body_at: Vector3 = foe.ragdoll.bones[0].global_position if foe.ragdoll != null else foe.global_position
+	_record = false
+	await _play(30)
+	body_at = foe.ragdoll.bones[0].global_position if foe.ragdoll != null else body_at
+	_record = true
+	_fov_to = 0.0
+	await _move(30, Vector3(body_at.x + 0.2, _spawn.y, body_at.z + 0.9), body_at)
+	_hold_every = 12
+	await _play(144)
+	_hold_every = _motion_every
+	print("[CAPTURE] drips %d pools_fed %s" % [ExactBody.of(foe).drips, str(ExactBody.of(foe).pools_fed)])
 
 
 # ------------------------------------------------------------------------------------------ hand-placed wounds
