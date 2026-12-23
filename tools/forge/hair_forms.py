@@ -94,14 +94,19 @@ def _curve(points: list, deg: float) -> float:
     return points[-1][1]
 
 
-def _follow_head(P, before: set, zn: float) -> None:
-    """Hair hangs from the skull: it follows the head, and only the nape hair below the neck joint gives way to neck and back. Never the shoulders
-    and never the locks beside the face: a lifted arm or a head thrown back would drag them across the eyes."""
+HANG_HEAD = 0.85                                                         # least share of the Head bone in any hair: with less, the tips stay behind on the back when the head bows
+
+
+def _follow_head(P, before: set, zn: float, tuck: float = 0.0) -> None:
+    """Hair hangs from the skull: it follows the head, and only the nape hair below the neck joint gives way a little to the neck. Never the back or
+    the shoulders (a bowed head would leave its hair stretched out behind it) and never the locks beside the face: a head thrown back would drag them
+    across the eyes."""
     cy = P.dm["face"]["cy"]
     for v in P.kit.bm.verts:
         if v not in before:
-            h = max(0.35 + 0.65 * _sm(zn - 0.07, zn + 0.01, v.co.z), 1.0 - _sm(cy + 0.02, cy + 0.06, v.co.y))
-            P.kit.set_weights(v, {"Head": h, "neck_01": (1.0 - h) * 0.6, "spine_03": (1.0 - h) * 0.4})
+            P.hair_verts.add(v)
+            h = max(HANG_HEAD + (1.0 - HANG_HEAD) * _sm(zn - 0.07 + 0.09 * tuck, zn + 0.01 + 0.07 * tuck, v.co.z), 1.0 - _sm(cy + 0.02, cy + 0.06, v.co.y))
+            P.kit.set_weights(v, {"Head": h, "neck_01": 1.0 - h})
 
 
 def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
@@ -115,9 +120,23 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
     skew = float(it.get("skew_deg", 6.0))
     rag = float(it.get("rag_m", 0.022))
     rows = int(it.get("rows", 5))
+    tuck = float(it.get("tuck", 0.0))                                      # 0..1: the ends at the nape lie in against the neck and thin out, for a head that always hangs
+    nape = float(it.get("nape_m", 0.0))                                    # how uneven the ends are where long hair meets the shoulders; 0: all of them end on the shoulder, in one line
     crown = head_top - bald
     before = set(P.kit.bm.verts)
     rings = []
+
+    def uneven(i: int, deg: float, end: float) -> float:
+        """The end of a column over the nape: tips stop at different heights just above the shoulder, the partings between them higher up."""
+        over = _sm(95.0, 120.0, abs(((deg + 180.0) % 360.0) - 180.0))
+        if nape <= 0.0 or over <= 0.0:
+            return end
+        q = sk.at(deg, zn + 0.045, sk.radius(deg, zn + 0.045) + 0.006)
+        on = sk.tree.ray_cast(q, Vector((0.0, 0.0, -1.0)), 0.20)
+        floor = on[0].z + 0.004 if on[0] is not None else zn - 0.02
+        up = nape * (_h(i // 2, P.seed + 9.3) - 0.35 if i % 2 == 0 else 0.45 + 0.75 * _h(i // 2, P.seed + 6.1))
+        return end + (max(end, floor + up) - end) * over
+
     for k in range(rows + 1):
         t = k / rows
         ring = []
@@ -128,13 +147,15 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             end = sk.eye + _curve(ends, deg - skew)
             end += -rag * j * 1.3 if tip else rag * 0.8
             end = max(end, sk.eye + 0.030) if min(deg, 360.0 - deg) < 46.0 else end        # never into the eyes
+            end = uneven(i, deg, end)
             z = crown - (crown - end) * t ** 1.35
             if k == 0 and bald <= 0.0:
                 r, z = 0.0003, head_top + vol
             else:
                 r = sk.radius(deg, z)
                 if z < zn + 0.02:
-                    r = max(r, sk.radius(deg, zn + 0.045) * 0.92)
+                    neck = sk.radius(deg, zn + 0.045)
+                    r = min(max(r, neck * 0.92), neck + 0.012 + 0.012 * _sm(140.0, 180.0, abs(((deg + 180.0) % 360.0) - 180.0)))      # it hangs beside the neck: laid out along the shoulder it would stand off like a spike once the head bows
                 r = max(r, 0.030)
                 lift = vol * (0.55 + 0.45 * math.sin(math.pi * min(1.0, t * 1.1))) + (0.017 * (0.4 + j) if tip else -0.003) * _sm(0.05, 0.6, t)
                 if k == rows:
@@ -148,9 +169,19 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
                 if z < sk.eye + 0.045:
                     lift *= 1.0 - 0.75 * beside
                 r += lift
+                if tuck > 0.0 and z < sk.nose:
+                    close = tuck * _sm(105.0, 150.0, abs(((deg + 180.0) % 360.0) - 180.0)) * _sm(0.45, 1.0, t)
+                    r += (min(r, sk.radius(deg, max(z, zn + 0.030)) + 0.003) - r) * close
             sway = (4.0 * (j - 0.5) + (360.0 / n) * 0.35 * (_h(i // 2, P.seed + 3.1) - 0.5)) * t
-            ring.append(sk.at(deg + sway, z, r))
+            p = sk.at(deg + sway, z, r)
+            if z < zn + 0.02:                                              # and ends where the shoulder begins
+                on = sk.tree.ray_cast(Vector((p.x, p.y, zn + 0.045)), Vector((0.0, 0.0, -1.0)), 0.20)
+                if on[0] is not None:
+                    p.z = max(p.z, on[0].z + 0.004)
+            ring.append(p)
         rings.append(ring)
+    if it.get("cover", False):                                             # no bare scalp between two clumps on the back of the head
+        ff.cover(sk.tree, rings, 0.003, lambda k, i: 1 <= k < rows - 1 and 110.0 < 360.0 * (i + 1.0) / n < 250.0)
     P.kit.loft([list(reversed(r)) for r in rings], 1, col, lambda k, i: 0.15 + 0.25 * (k / rows), "panel", weights=None, wrap=True, flip=True)
     for q in it.get("locks", []):                                          # single greasy strands: [angle, start above the eyes, length, thickness]
         deg, z0, ln, th = (float(c) for c in q)
@@ -161,7 +192,7 @@ def hair(P, it: dict, col: tuple, zn: float, head_top: float) -> None:
             r = max(sk.radius(deg, z), sk.radius(deg, max(z, sk.nose - 0.02)) * 0.95) + 0.010 + 0.006 * math.sin(3.0 * u + deg)
             pts.append(sk.at(deg + 5.0 * math.sin(2.4 * u + deg), z, r))
         P.tube(pts, [th * 0.7, th, th * 0.75, th * 0.2], col, 0.3, 3, seg=1, close=False)
-    _follow_head(P, before, zn)
+    _follow_head(P, before, zn, tuck)
 
 
 def beard(P, it: dict, col: tuple, zn: float, head_top: float) -> None:

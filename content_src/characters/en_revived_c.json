@@ -307,6 +307,8 @@
         "fringe_m": 0.03,
         "volume_m": 0.009,
         "rag_m": 0.04,
+        "tuck": 1.0,
+        "nape_m": 0.026,
         "clumps": 9,
         "rows": 4
       }

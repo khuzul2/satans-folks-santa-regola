@@ -341,6 +341,15 @@
         ],
         "amount": 0.6,
         "scale": 6
+      },
+      "sores": {
+        "count": 34,
+        "radius": [
+          9,
+          24
+        ],
+        "core": "#4A0C10",
+        "rim": "#4A4846"
       }
     },
     "texture": {
