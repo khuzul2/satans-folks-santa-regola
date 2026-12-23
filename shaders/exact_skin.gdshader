@@ -65,6 +65,7 @@ uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 uniform vec3 inside_color : source_color = vec3(0.045, 0.012, 0.012);   // the inside of cloth and skin, seen through a cut
+uniform float inside_depth_m = 0.02;
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -272,8 +273,12 @@ void fragment() {
 		v_hatch = woodcut_sample(P, dPx, dPy, w3) * fade * (1.0 - ew.cover);
 	}
 
-	// a back face is only ever seen into a cut garment: dark and dull, or the body reads as an empty shell
+	// a back face is only ever seen into a cut garment: dark and dull, or the body reads as an empty shell.
+	// Sheets of the forged bodies lie back to back: the back face is put a little deeper, so that it never fights a front one.
+	DEPTH = FRAGCOORD.z;
 	if (!FRONT_FACING) {
+		vec4 deeper = PROJECTION_MATRIX * vec4(VERTEX * (1.0 + inside_depth_m / max(length(VERTEX), 0.05)), 1.0);
+		DEPTH = deeper.z / deeper.w;
 		ALBEDO = inside_color;
 		ROUGHNESS = 1.0;
 		METALLIC = 0.0;
