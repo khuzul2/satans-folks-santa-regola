@@ -181,6 +181,14 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_true(stone.get_aabb().size.x < 1.6 and stone.get_aabb().size.z < 3.4, "a tight box round the fireplace: %s" % stone.get_aabb())
 		assert_eq(stone.layers, RoomFlames.FIREPLACE_LAYER)
 		assert_eq(top.layers, RoomFlames.CEILING_LAYER)
+		var upper: MeshInstance3D = shell.get_parent().get_node("Upper") as MeshInstance3D
+		assert_eq(upper.layers, RoomFlames.UPPER_LAYER)
+		assert_true(upper.get_aabb().end.y > 5.9 and upper.get_aabb().position.y > 2.9, "all upstairs, and only that: %s" % upper.get_aabb())
+		assert_true(shell.get_aabb().end.y < 7.5 and _triangles_above(shell.mesh, InnDressing.UPPER_FROM) == 0, "nothing upstairs is left in the shell")
+		assert_eq(hearth.light_cull_mask & RoomFlames.UPPER_LAYER, 0, "the hearth's light stays downstairs")
+		var chest: Node3D = fire.get_parent().get_node("Props/Chest") as Node3D
+		for n: Node in chest.find_children("*", "GeometryInstance3D", true, false):
+			assert_eq((n as GeometryInstance3D).layers, RoomFlames.UPPER_LAYER, "the chest upstairs")
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -213,6 +221,21 @@ func test_fireplace_and_ceiling_fills() -> void:
 	place.free()
 	root.remove_child(dressing)
 	dressing.free()
+
+
+static func _triangles_above(mesh: Mesh, height: float) -> int:
+	var above: int = 0
+	for surface: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i: int in range(0, indices.size(), 3):
+			var low: float = minf(points[indices[i]].y, minf(points[indices[i + 1]].y, points[indices[i + 2]].y))
+			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
+			if low > height and down > -0.7:
+				above += 1
+	return above
 
 
 static func _loose_vertices(mesh: Mesh) -> int:
