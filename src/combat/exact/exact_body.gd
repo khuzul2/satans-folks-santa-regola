@@ -35,7 +35,7 @@ class Job extends RefCounted:
 	var ticks: int = 0
 
 	func run() -> void:
-		result = MeshSlicer.slice(src, cut)
+		result = MeshSlicer.slice_squaring(src, cut)
 
 
 var wounds: ExactWounds
@@ -367,6 +367,7 @@ func flush() -> void:
 	WorkerThreadPool.wait_for_task_completion(job.task)
 	record("wait", Time.get_ticks_usec() - start)
 	record("late_ticks", job.ticks)
+	record("retries", job.result.retries * 1000)      # shown as a count (stats are printed per thousand)
 	start = Time.get_ticks_usec()
 	for stage: String in job.result.usec:
 		var usec: int = job.result.usec[stage]
@@ -752,6 +753,7 @@ static func plan_cut(skeleton: Skeleton3D, pose: Array[Transform3D], plane: Plan
 		# only the struck segment, what hangs below it and the near part of what it hangs from can be cut
 		cut.chain = chain
 		cut.struck = segment
+		cut.axis = axis
 		cut.region.fill(0)
 		for s: int in range(DismemberRules.SEGMENTS):
 			if (chain >> s) & 1 == 1 or s == DismemberRules.PARENT[segment]:

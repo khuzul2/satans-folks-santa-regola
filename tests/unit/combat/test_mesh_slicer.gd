@@ -12,8 +12,8 @@ const LIMB_SEGS: Array[int] = [1, 3, 4, 6, 7, 9, 10, 11, 12]
 const LIMB_CUTS: int = 200
 const CAP_LIMB_M: float = 0.12          # the cut face may sit this far from the wanted point
 const CAP_TORSO_M: float = 0.25
-const CLEAN_MIN: float = 0.96            # measured 96.6; refused cuts count against it
-const FALLBACK_MAX: float = 0.03         # measured 2.2% of limb and neck cuts go to the joint cut
+const CLEAN_MIN: float = 0.97            # measured 97.7; refused cuts count against it
+const FALLBACK_MAX: float = 0.02         # measured 0 of 1000 limb and neck cuts go to the joint cut
 
 
 class Rigged extends RefCounted:
@@ -117,7 +117,7 @@ func test_a_limb_or_neck_cut_takes_no_other_limb() -> void:
 			_bend(r, rng)
 			var segment: int = LIMB_SEGS[i % LIMB_SEGS.size()]
 			var cut: MeshSlicer.Cut = _random_cut(r, rng, segment)
-			var res: MeshSlicer.Result = MeshSlicer.slice(r.src, cut)
+			var res: MeshSlicer.Result = MeshSlicer.slice_squaring(r.src, cut)
 			total += 1
 			body_strays += 1 if res.stray >= 0 else 0
 			if not res.ok:
@@ -158,7 +158,7 @@ func test_700_random_cuts_close_cleanly() -> void:
 			_bend(r, rng)
 			var segment: int = SEGS[i % SEGS.size()]
 			var cut: MeshSlicer.Cut = _random_cut(r, rng, segment)
-			var res: MeshSlicer.Result = MeshSlicer.slice(r.src, cut)
+			var res: MeshSlicer.Result = MeshSlicer.slice_squaring(r.src, cut)
 			var torso: bool = segment == DismemberRules.TORSO
 			var near: bool = res.cap_centre.distance_to(cut.centre) < (CAP_TORSO_M if torso else CAP_LIMB_M)
 			var parts_right: bool = true

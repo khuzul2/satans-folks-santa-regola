@@ -20,6 +20,7 @@ const RIGID_ONE_BONE: float = 0.9   # ... and so is one with this share of its c
 const GEAR_ALPHA: float = 0.0       # COLOR.a of gear vertices in a mesh made by `with_rest`: the wound shader leaves them
 const WELD_PER_M: float = 20000.0
 const HEAD_SEGMENT: int = 1
+const SQUARINGS: Array[float] = [0.5, 1.0]
 const CAP_RINGS: Array[float] = [0.82, 0.45]
 
 
@@ -60,6 +61,7 @@ class Cut extends RefCounted:
 	var struck: int = -1                                     # ... and the one the blade goes through
 	var gone: int = 0                                        # segments severed before this cut: never cut, not checked
 	var map: SegmentMap = null                               # of the body: set to have the kept half's map made with it
+	var axis: Vector3 = Vector3.ZERO                         # of the struck bone: a refused cut is tried again squarer to it
 	var centre: Vector3 = Vector3.ZERO                       # where the cut is meant to be
 
 	func _init() -> void:
@@ -87,6 +89,7 @@ class Result extends RefCounted:
 	var stray: int = -1                  # a segment that would leave or stay wrongly (the cut is refused), -1 = none
 	var keep_source: Source = null       # what `read` of the built kept half gives, made here so no mesh is read back
 	var keep_map: SegmentMap = null      # ... and its SegmentMap (when Cut.map was given)
+	var retries: int = 0                 # how often the plane was turned before it cut (see `slice_squaring`)
 
 
 ## Meshes read back from the GPU side so far (surface_get_arrays): none may happen at a blow (tests read it).
@@ -394,6 +397,20 @@ class Work extends RefCounted:
 	var node_of: Dictionary[int, int] = {}
 	var node_vert: PackedInt32Array = PackedInt32Array()
 	var links: Dictionary[int, Vector2i] = {}
+
+
+## `slice`, and when a limb or neck cut is refused (its slanted outline runs out of the part that may be cut), again with
+## the plane turned half way, then fully square across the bone, about the same point. `cut.plane` is left as used.
+static func slice_squaring(src: Source, cut: Cut) -> Result:
+	var result: Result = slice(src, cut)
+	var normal: Vector3 = cut.plane.normal
+	for k: int in range(1, SQUARINGS.size() + 1):
+		if result.ok or cut.axis == Vector3.ZERO:
+			break
+		cut.plane = Plane(normal.slerp(cut.axis, SQUARINGS[k - 1]).normalized(), cut.centre)
+		result = slice(src, cut)
+		result.retries = k
+	return result
 
 
 static func slice(src: Source, cut: Cut) -> Result:
