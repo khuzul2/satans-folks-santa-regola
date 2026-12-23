@@ -333,6 +333,7 @@ reveal_distance_max_m = 10.5
 reveal_half_angle_deg = 35.0
 reveal_clearance_m = 0.9
 reveal_tries = 120
+reveal_darkness_in_s = 3.0
 reveal_apart_m = 3.5
 reveal_fade_in_s = 1.4
 reveal_hold_min_s = 2.0

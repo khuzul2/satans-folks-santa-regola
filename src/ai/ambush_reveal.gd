@@ -2,6 +2,7 @@ class_name AmbushReveal
 extends Node3D
 ## "The reveal" (LOOK-8): before an ambush strikes, a shaft of cold moonlight comes up through a local mist some way ahead of the player and
 ## one body of the wave stands in it, half turned away, lit from high behind and to one side. It holds, the shaft goes out, the fight begins.
+## In a shipped ambush the director brings the darkness veil down round it and lifts it after (WaveDirector._try_reveal).
 ## This node owns the light, the mist, their fades and the figure's stillness (CombatActor.staged); it is a child of the WaveDirector,
 ## which drives it from the stage kind &"reveal", so it goes with the wave. The light is not in the lamp group: stealth, the shades' fear
 ## of lamps and the AI's sight do not know of it. Numbers: AmbushTuning, group "Reveal".
@@ -33,6 +34,7 @@ var _light_at: Vector3
 var _fog_shift: Vector3                      # the mist stands this far behind the figure: it is dark against the glow, not in it
 var _health0: float = 0.0
 var _released: bool = false
+var _torch_was_lit: bool = false             # the figure's own torch is out while he stands in the moonlight
 var _dismissed: bool = false
 var _fade_left_s: float = 0.0
 var _fade_from: float = 0.0
@@ -171,6 +173,9 @@ func _build() -> void:
 	figure.set_eyes_open(false)                    # the face stays dark; they open when it turns on him
 	figure.play(&"idle")
 	_health0 = figure.health
+	if figure.torch_light != null:
+		_torch_was_lit = figure.torch_light.visible     # seen from behind, only its amber pool shows: out until he is let go
+		figure.torch_light.visible = false
 	var space: PhysicsDirectSpaceState3D = director.arena.get_world_3d().direct_space_state
 	var aim: Vector3 = _spot + Vector3.UP * tuning.reveal_light_aim_m
 	_light_at = _light_place(away, side)
@@ -284,6 +289,8 @@ func release() -> void:
 		return
 	_released = true
 	_strip_rim()
+	if figure != null and is_instance_valid(figure) and figure.torch_light != null and _torch_was_lit:
+		figure.torch_light.visible = true
 	if figure != null and is_instance_valid(figure) and figure.is_alive():
 		figure.staged = false
 		figure.set_eyes_open(true)

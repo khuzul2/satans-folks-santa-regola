@@ -152,8 +152,9 @@ func test_the_thick_mist_waits_for_the_reveal_and_the_tell_keeps_its_length() ->
 	assert_true(d.moans_played > plays, "the tell goes on sounding")
 	await _past_the_tell(d)
 	assert_eq(d.mist.strength, 1.0, "then it closes")
-	assert_almost(d.time_s, d.tuning.tell_s * 0.5 + shaft_s, 0.15, "the tell and the reveal's own seconds")
-	assert_almost(d.tell_total_s(), d.tuning.tell_s * 0.5 + shaft_s, 0.02)
+	var dark_s: float = d.tuning.reveal_darkness_in_s * 0.5
+	assert_almost(d.time_s, d.tuning.tell_s * 0.5 + dark_s + shaft_s, 0.15, "the tell, the dark closing in and the reveal's own seconds")
+	assert_almost(d.tell_total_s(), d.tuning.tell_s * 0.5 + dark_s + shaft_s, 0.02)
 	assert_eq(d.subtitle_log, [&"SUB_MOANING_MIST", &"SUB_SHUFFLING_NEAR"] as Array[StringName])
 
 

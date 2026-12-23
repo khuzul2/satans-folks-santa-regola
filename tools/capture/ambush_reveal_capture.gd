@@ -4,7 +4,7 @@ extends CaptureRunner
 ##   python tools/gd.py capture ambush_reveal_capture --out <dir> --size=1280x720 [--lantern=1] [--seed=81] [--shots=before,in,hold,long,out,fight]
 ## before: the darkness down, the shaft not yet lit; in: fading in; hold: full; long: the same through a long lens (fov 20); out: fading out;
 ## fight: the shade let go, coming. --type=<id> takes the reveal of a shipped ambush (struck, brigands, revived, straw, penitents, mob,
-## sisters) as a fresh run meets it, inside its tell, and stops after `long`. --set=name:value,.. overrides AmbushTuning numbers for this run (tuning the look, not saved).
+## sisters) as a fresh run meets it, inside its tell, and stops after `long` (or `lift`, asked for by name: the veil half lifted). --set=name:value,.. overrides AmbushTuning numbers for this run (tuning the look, not saved).
 ## Between shots nothing is drawn (the simulation runs alone); the world is paused while a shot's frames accumulate.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -119,6 +119,9 @@ func _run_shots() -> void:
 	_p.camera.fov = fov
 	_p.set_look(yaw, 0.04)
 	if type_id != &"":
+		if arg("shots", "").contains("lift"):
+			await _until(func() -> bool: return _dir.reveal == null and _dir.darkness != null and _dir.darkness.amount <= 0.5)
+			await _grab("5_lift")
 		return
 	await _until(func() -> bool: return is_instance_valid(r) and r.level < 0.55)
 	await _grab("5_out")

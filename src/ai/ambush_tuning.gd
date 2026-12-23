@@ -85,6 +85,7 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var reveal_half_angle_deg: float = 35.0      # within this of where the player looks when the stage starts
 @export var reveal_clearance_m: float = 0.9          # open ground round the figure
 @export var reveal_tries: int = 120
+@export var reveal_darkness_in_s: float = 3.0          # in a night ambush the dark closes in over this long before the shaft (it lifts over the rest of the tell)
 @export var reveal_apart_m: float = 3.5              # no post and no other body this near the spot
 @export var reveal_fade_in_s: float = 1.4
 @export var reveal_hold_min_s: float = 2.0

@@ -53,7 +53,7 @@ var darkness: AmbushDarkness
 var reveal: AmbushReveal                       # LOOK-8: the reveal stage's light and figure, while it runs
 var reveal_runner: AmbushStageRunner           # LOOK-8: the reveal inside the tell: the tell waits, its mist has not closed
 var reveal_owed: StringName = &""              # LOOK-8: the actor this wave still has to reveal (AmbushReveal.due_actor); "" = none
-var _reveal_spot: Vector3 = Vector3.INF        # found before the reveal is entered
+var _reveal_veil: bool = false                 # the darkness veil is the reveal's: it lifts with the rest of the tell
 var _reveal_actor: StringName = &""            # who stands in the shaft
 var _reveal_tell_progress: float = 0.0         # where the tell waits
 var _early: Array[CombatActor] = []            # the figure, already standing: it is told with the first burst
@@ -341,6 +341,8 @@ func _plan_bursts() -> void:
 func _physics_process(delta: float) -> void:
 	time_s += delta
 	_tick_subtitle(delta)
+	if _reveal_veil and player.wounds != null and player.wounds.dead:
+		_abandon_reveal()
 	if post_runner != null and not post_runner.finished:
 		post_runner.tick(delta)
 	match phase:
@@ -409,20 +411,59 @@ func _interlude() -> bool:
 	return reveal_runner != null and not reveal_runner.finished
 
 
-## The mist is about to close: the figure is shown first, if a spot can be had. No spot: the tell goes on as ever, and the type stays unmet.
+## The mist is about to close: if there is a spot for the figure, the darkness closes in and the figure is shown first (the spot is looked for
+## again when the shaft is due: the player moves meanwhile). No spot: the tell goes on as ever, and the type stays unmet.
 func _try_reveal(tell_progress: float) -> void:
 	_reveal_actor = reveal_owed
 	reveal_owed = &""                                 # asked once a wave
-	_reveal_spot = AmbushReveal.find_spot(self)
-	if _reveal_spot == Vector3.INF:
+	if AmbushReveal.find_spot(self) == Vector3.INF:
 		return
 	_reveal_tell_progress = tell_progress
+	_reveal_veil = true
 	reveal_runner = AmbushStageRunner.new(_handlers)
-	var list: Array[AmbushStage] = [AmbushStage.make(AmbushStage.REVEAL)]
+	var list: Array[AmbushStage] = [AmbushStage.make(AmbushStage.DARKNESS_IN, tuning.reveal_darkness_in_s), AmbushStage.make(AmbushStage.REVEAL)]
 	reveal_runner.start(list, _durations(list, tell_scale))
 
 
+## After the reveal the veil lifts over what is left of the tell, as the thick mist closes, and is gone when the tell ends.
+func _lift_reveal_veil(tell_progress: float) -> void:
+	var left: float = 1.0 - _reveal_tell_progress
+	var k: float = clampf((tell_progress - _reveal_tell_progress) / left, 0.0, 1.0) if left > 0.0 else 1.0
+	if k >= 1.0 or tell_progress >= 1.0:
+		_drop_reveal_veil()
+		return
+	_set_reveal_veil(1.0 - k)
+
+
+## The tell's visible balls go out as the dark comes down, and come back as it lifts.
+func _set_reveal_veil(amount: float) -> void:
+	if darkness != null and is_instance_valid(darkness):
+		darkness.set_amount(amount)
+	if tell != null:
+		tell.set_shown(1.0 - amount)
+
+
+func _drop_reveal_veil() -> void:
+	if not _reveal_veil:
+		return
+	_set_reveal_veil(0.0)
+	_reveal_veil = false
+	if darkness != null and is_instance_valid(darkness):
+		darkness.queue_free()
+	darkness = null
+
+
+## The player is dead: no shaft, no veil.
+func _abandon_reveal() -> void:
+	if reveal != null and is_instance_valid(reveal):
+		reveal.queue_free()
+	reveal = null
+	reveal_runner = null
+	_drop_reveal_veil()
+
+
 func _begin_bursts() -> void:
+	_drop_reveal_veil()
 	if mist != null and is_instance_valid(mist):
 		mist.set_strength(1.0)
 	if tell != null:
@@ -523,6 +564,8 @@ func _tell_tick(_st: AmbushStage, delta: float, progress: float) -> void:
 	if reveal_owed != &"" and progress >= 1.0 - mist_share:
 		_try_reveal(progress)
 	mist.set_strength(0.0 if _interlude() else clampf((progress - (1.0 - mist_share)) / mist_share, 0.0, 1.0))
+	if _reveal_veil and not _interlude():
+		_lift_reveal_veil(progress)
 	if progress > 0.6 and not _subtitle_two_done:
 		_subtitle_two_done = true
 		say(type.subtitle_close)
@@ -535,7 +578,10 @@ func _darkness_in_enter(st: AmbushStage) -> void:
 
 
 func _darkness_in_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
-	darkness.set_amount(progress)
+	if _reveal_veil:
+		_set_reveal_veil(progress)
+	elif darkness != null and is_instance_valid(darkness):
+		darkness.set_amount(progress)
 
 
 func _eyes_enter(st: AmbushStage) -> void:
@@ -586,12 +632,11 @@ func _darkness_out_exit(_st: AmbushStage) -> void:
 func _reveal_enter(st: AmbushStage) -> void:
 	_stage_entered(st, false)
 	var runner: AmbushStageRunner = reveal_runner if _interlude() else pre_runner
-	var spot: Vector3 = _reveal_spot
-	_reveal_spot = Vector3.INF
+	var spot: Vector3 = Vector3.INF
 	if runner == pre_runner:
 		_reveal_actor = type.fodder_actor
-		if not _burst_fodder.is_empty() and _burst_fodder[0] > 0:
-			spot = AmbushReveal.find_spot(self)
+	if runner == reveal_runner or (not _burst_fodder.is_empty() and _burst_fodder[0] > 0):
+		spot = AmbushReveal.find_spot(self)
 	var figure: CombatActor = null
 	if spot != Vector3.INF:
 		figure = _spawn(_reveal_actor, spot, false, true)

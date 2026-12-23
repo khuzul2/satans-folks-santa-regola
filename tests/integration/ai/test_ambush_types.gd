@@ -166,6 +166,7 @@ func test_the_revived_graves_are_in_view_and_the_eyes_stand_far() -> void:
 
 func test_a_rising_grave_thins_the_mist_round_it_and_glows() -> void:
 	await make_world(57)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
 	d.mist.set_strength(1.0)
 	var at: Vector3 = d.spawn_gates()[0]
