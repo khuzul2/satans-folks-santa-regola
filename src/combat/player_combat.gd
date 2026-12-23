@@ -82,6 +82,7 @@ var _first_active_tick: bool = false
 var _wants_heavy: bool = false
 var _kick_written: bool = false
 var _seen: Array[PackedVector3Array] = []      # trial "exact cuts": the drawn blade [base, tip] as seen, camera space, newest last
+var _swept: Array[PackedVector3Array] = []     # ... the same, only the ticks of the blow under way
 var _moves_by_id: Dictionary[StringName, MoveDef] = {}
 var _idle_cache: Dictionary[StringName, Transform3D] = {}
 
@@ -640,6 +641,7 @@ func _directed(tf: Transform3D) -> Transform3D:
 func _note_drawn_blade() -> void:
 	if rig == null or rig.sweep == null or weapon == null or weapon.id != ExactCuts.tuning().weapon_id:
 		_seen.clear()
+		_swept.clear()
 		return
 	var half: float = rig.sweep.box.size.y * 0.5 - feel.sweep_grow
 	var seen: PackedVector3Array = BladePlane.blade(player.camera, rig.viewmodel_params, rig.weapon_frame(),
@@ -648,6 +650,10 @@ func _note_drawn_blade() -> void:
 	_seen.append(PackedVector3Array([inverse * seen[0], inverse * seen[1]]))
 	if _seen.size() > 3:
 		_seen.pop_front()
+	if phase != Phase.ACTIVE:
+		_swept.clear()
+		return
+	_swept.append(_seen[_seen.size() - 1])
 
 
 func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
@@ -658,6 +664,11 @@ func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 	var before: PackedVector3Array = _seen[maxi(_seen.size() - 3, 0)]
 	var blow: BladePlane.Blow = BladePlane.make(PackedVector3Array([xf * before[0], xf * before[1]]),
 			PackedVector3Array([xf * now[0], xf * now[1]]), xf.origin, xf.basis.y)
+	blow.drawn.clear()
+	for line: PackedVector3Array in _swept:
+		blow.drawn.append(PackedVector3Array([xf * line[0], xf * line[1]]))
+	if blow.drawn.is_empty():
+		blow.drawn.append(PackedVector3Array([xf * now[0], xf * now[1]]))
 	blow.contact = c.point
 	# the point of the contact capsule's axis nearest the contact
 	var shape: CollisionShape3D = null

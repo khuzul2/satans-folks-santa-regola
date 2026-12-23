@@ -75,6 +75,7 @@ uniform float ew_splat_keep : hint_range(0.0, 1.0) = 0.45;
 
 varying vec3 v_rest;
 varying float v_wear;
+varying float v_gear;       // 1 on rigid gear (COLOR.a, MeshSlicer.with_rest): no flesh wound, no blood run
 varying float v_cap;
 varying vec3 v_tint;
 varying vec3 v_obj_pos;
@@ -109,6 +110,7 @@ void vertex() {
 	}
 	v_cap = cap ? 1.0 : 0.0;
 	v_tint = COLOR.rgb;
+	v_gear = 1.0 - step(0.5, COLOR.a);
 	v_wear = cap ? 0.0 : clamp(UV2.y / 0.9, 0.0, 1.0);
 	v_rest = CUSTOM0.xyz;
 	v_obj_pos = VERTEX;
@@ -218,7 +220,7 @@ void fragment() {
 	vec3 dr1 = dFdx(v_rest);
 	vec3 dr2 = dFdy(v_rest);
 	EwOut ew = EwOut(albedo, rough, spec, 0.0, 0.0, vec3(0.0));
-	if (wound_count > 0 && v_cap < 0.5 && blood_mask_scale > 0.001) {
+	if (wound_count > 0 && v_cap < 0.5 && v_gear < 0.5 && blood_mask_scale > 0.001) {
 		float g11 = dot(dv1, dv1);
 		float g12 = dot(dv1, dv2);
 		float g22 = dot(dv2, dv2);

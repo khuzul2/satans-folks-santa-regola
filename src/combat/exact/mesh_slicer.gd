@@ -16,6 +16,8 @@ const KIND_RIGID: int = 2
 const CLEAN_GAP_M: float = 0.04     # an outline closed across a gap up to this is a clean cap
 const MAX_GAP_M: float = 0.15       # beyond this the body cannot be capped: the cut fails
 const RIGID_DIAG_M: float = 0.4     # a loose component smaller than this is gear, not cloth
+const RIGID_ONE_BONE: float = 0.9   # ... and so is one with this share of its corners on a single bone (shield, hat)
+const GEAR_ALPHA: float = 0.0       # COLOR.a of gear vertices in a mesh made by `with_rest`: the wound shader leaves them
 const WELD_PER_M: float = 20000.0
 const HEAD_SEGMENT: int = 1
 const CAP_RINGS: Array[float] = [0.82, 0.45]
@@ -104,10 +106,39 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 			rest[v * 3 + 1] = verts[v].y
 			rest[v * 3 + 2] = verts[v].z
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
+		if s == 0:
+			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest)
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] != null else PackedInt32Array()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(s, mesh.surface_get_material(s))
 	mesh.set_meta(REST_META, out)
+	return out
+
+
+## The vertex colours of a mesh with the alpha of every gear vertex at GEAR_ALPHA.
+static func _mark_gear(arrays: Array, rest: PackedFloat32Array) -> PackedColorArray:
+	var src: Source = Source.new()
+	src.verts = arrays[Mesh.ARRAY_VERTEX]
+	var out: PackedColorArray = PackedColorArray()
+	if arrays[Mesh.ARRAY_COLOR] != null:
+		out = arrays[Mesh.ARRAY_COLOR]
+	if out.size() != src.verts.size():
+		out.resize(src.verts.size())
+		out.fill(Color.WHITE)
+	if arrays[Mesh.ARRAY_TEX_UV2] == null or arrays[Mesh.ARRAY_BONES] == null or arrays[Mesh.ARRAY_INDEX] == null:
+		return out
+	src.uv2 = arrays[Mesh.ARRAY_TEX_UV2]
+	src.bones = arrays[Mesh.ARRAY_BONES]
+	src.weights = arrays[Mesh.ARRAY_WEIGHTS]
+	src.indices = arrays[Mesh.ARRAY_INDEX]
+	src.rest = rest
+	src.stride = floori(float(src.bones.size()) / float(maxi(src.verts.size(), 1)))
+	_classify(src)
+	for t: int in range(src.tri_seg.size()):
+		var gear: bool = src.comp_kind[src.tri_comp[t]] == KIND_RIGID
+		for j: int in range(3):
+			var v: int = src.indices[t * 3 + j]
+			out[v].a = GEAR_ALPHA if gear else 1.0
 	return out
 
 
@@ -215,6 +246,7 @@ static func _classify(src: Source) -> void:
 	var lo: PackedVector3Array = PackedVector3Array()
 	var hi: PackedVector3Array = PackedVector3Array()
 	var head: PackedInt32Array = PackedInt32Array()
+	var one_bone: PackedInt32Array = PackedInt32Array()     # corners wholly on one bone
 	for t: int in range(tris):
 		var root: int = _find(parent, src.weld[src.indices[t * 3]])
 		if not comp_of_root.has(root):
@@ -222,6 +254,7 @@ static func _classify(src: Source) -> void:
 			count.append(0)
 			caps.append(0)
 			head.append(0)
+			one_bone.append(0)
 			lo.append(Vector3(INF, INF, INF))
 			hi.append(Vector3(-INF, -INF, -INF))
 		var c: int = comp_of_root[root]
@@ -235,6 +268,10 @@ static func _classify(src: Source) -> void:
 			var p: Vector3 = src.verts[src.indices[t * 3 + j]]
 			lo[c] = lo[c].min(p)
 			hi[c] = hi[c].max(p)
+			var corner: int = src.indices[t * 3 + j] * src.stride
+			for k: int in range(src.stride):
+				if src.weights[corner + k] > 0.98:
+					one_bone[c] += 1
 	var body: int = -1
 	for c: int in range(count.size()):
 		if body < 0 or (caps[c] > 0 and caps[body] == 0) or ((caps[c] > 0) == (caps[body] > 0) and count[c] > count[body]):
@@ -244,7 +281,7 @@ static func _classify(src: Source) -> void:
 		var diag: float = (hi[c] - lo[c]).length()
 		if c == body or caps[c] > 0:
 			src.comp_kind[c] = KIND_BODY
-		elif diag < RIGID_DIAG_M or head[c] * 2 > count[c]:
+		elif diag < RIGID_DIAG_M or head[c] * 2 > count[c] or one_bone[c] >= RIGID_ONE_BONE * count[c] * 3:
 			src.comp_kind[c] = KIND_RIGID
 		else:
 			src.comp_kind[c] = KIND_CLOTH

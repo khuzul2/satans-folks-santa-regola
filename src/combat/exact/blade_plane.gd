@@ -15,6 +15,9 @@ class Blow extends RefCounted:
 	var seen_at: Vector3 = Vector3.ZERO  # the point of the drawn blade the plane was taken through (world; zero: none)
 	var contact: Vector3 = Vector3.ZERO  # the sweep's contact, on the contact capsule's axis (world)
 	var stab: bool = false
+	var up: Vector3 = Vector3.UP         # the camera's up (world)
+	var sweep: Vector3 = Vector3.ZERO    # how the drawn blade moved across the picture (world; zero: unknown)
+	var drawn: Array[PackedVector3Array] = []   # [base, tip] as seen on each tick of this blow so far (world), newest last
 
 
 ## Where the world camera shows `point`, given that it is drawn with `vm` = (viewmodel fov, ref depth, squash, scale).
@@ -46,11 +49,15 @@ static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: flo
 static func make(before: PackedVector3Array, now: PackedVector3Array, eye: Vector3, up: Vector3) -> Blow:
 	var out: Blow = Blow.new()
 	out.eye = eye
+	out.up = up
+	out.drawn = [now]
 	var axis: Vector3 = (now[1] - now[0]).normalized()
 	var at: Vector3 = now[0].lerp(now[1], MOTION_AT)
 	var motion: Vector3 = at - before[0].lerp(before[1], MOTION_AT)
 	var normal: Vector3 = Vector3.ZERO
 	var view: Vector3 = (at - eye).normalized()
+	var across: Vector3 = motion - view * motion.dot(view)
+	out.sweep = across.normalized() if across.length() > 0.005 else Vector3.ZERO
 	if motion.length() > 0.005:
 		out.stab = absf(axis.dot(motion.normalized())) > ExactCuts.tuning().stab_dot
 		if not out.stab:

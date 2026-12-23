@@ -111,36 +111,22 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		struck.assign([DismemberRules.TORSO, DismemberRules.PELVIS])
 	else:
 		struck = DismemberRules.candidates(result.part)
-	var segment: int = -1
-	var best: float = INF
-	var miss: float = INF
-	for s: int in struck:
-		if ((_cutter.severed_mask & ~_cutter.exact_mask) >> s) & 1 == 1:
-			continue
-		var ends: PackedVector3Array = _bone_line(s)
-		if ends.is_empty():
-			continue
-		var d: float = contact.distance_to(Geometry3D.get_closest_point_to_segment(contact, ends[0], ends[1]))
-		if d < best:
-			best = d
-			segment = s
-		miss = minf(miss, _miss(plane, ends))
-	if segment < 0:
+	# Where the drawn blade crossed the struck part, and the line it drew there: seen from the eye, the gash lies on it.
+	# A severing cut keeps the blade's own swept plane (below), moved to the same place.
+	var found: Anchor = _anchor(blow, struck)
+	if found == null:
 		return false
-	# The line the player saw: the plane through the eye and the drawn blade's line. A gash follows it, so that it lies on
-	# the skin where the blade crossed the picture; a severing cut keeps the blade's own swept plane (below).
-	var eye: Vector3 = to_skel * blow.eye
-	var anchor: Vector3 = to_skel * blow.seen_at if blow.seen_at != Vector3.ZERO else plane.project(contact)
-	var line: Plane = _through_eye(plane.normal, eye, anchor)
-	# off the bones, or far from where the blow landed (a blade drawn high over a torso blow): through the contact
-	if maxf(miss, absf(line.distance_to(contact))) > ExactCuts.tuning().plane_miss_m:
-		line = _through_eye(plane.normal, eye, contact)
-	plane = Plane(plane.normal, line.project(contact))
+	var segment: int = found.segment
+	var anchor: Vector3 = to_skel * found.at
+	var line: Plane = to_skel * _seen_line(blow, found)
+	line = line.normalized()
+	plane = Plane(plane.normal, anchor)
+	contact = anchor
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
 	var sever: bool = _severs(info, result, segment, blow.stab)
 	var t1: int = Time.get_ticks_usec()
-	var made: ExactWound = _gash(src, posed, plane if sever else line, segment, contact, to_skel, blow, info, result)
+	var made: ExactWound = _gash(src, posed, plane if sever else line, struck, anchor, to_skel, blow, info, result)
 	if made != null:
 		wounds.add(made)
 		last_wound = made
@@ -151,13 +137,107 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	return made != null or cut_started
 
 
-## `normal` turned until its plane holds the line of sight to `point`: seen from the eye it is one straight line.
-static func _through_eye(normal: Vector3, eye: Vector3, point: Vector3) -> Plane:
-	var view: Vector3 = (point - eye).normalized()
-	var flat: Vector3 = normal - view * normal.dot(view)
-	if flat.length() < 0.05:
-		return Plane(normal, point)
-	return Plane(flat.normalized(), point)
+## Where a blow is taken to have landed, as the player saw it.
+class Anchor extends RefCounted:
+	var segment: int = -1
+	var at: Vector3 = Vector3.ZERO       # on the struck bone (world)
+	var bone: Vector3 = Vector3.ZERO     # that bone's direction (world)
+
+
+## The picture's axes of one blow: right, up and forward from the eye.
+static func _picture(blow: BladePlane.Blow) -> Basis:
+	var look: Vector3 = blow.seen_at if blow.seen_at != Vector3.ZERO else blow.contact
+	var forward: Vector3 = (look - blow.eye).normalized()
+	var right: Vector3 = forward.cross(blow.up)
+	right = forward.cross(Vector3.RIGHT).normalized() if right.length() < 0.01 else right.normalized()
+	return Basis(right, right.cross(forward), forward)
+
+
+static func _flat(picture: Basis, eye: Vector3, point: Vector3) -> Vector2:
+	var v: Vector3 = point - eye
+	return Vector2(v.dot(picture.x), v.dot(picture.y)) / maxf(v.dot(picture.z), 0.05)
+
+
+## The point on the middle of the struck part's bones that the drawn blade came nearest to (across the picture) on any tick
+## of this blow; where it crossed the part, the preferred height. Without a drawn blade: the point nearest the contact.
+func _anchor(blow: BladePlane.Blow, struck: Array[int]) -> Anchor:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var picture: Basis = _picture(blow)
+	var lines: Array[Vector2] = []
+	for drawn: PackedVector3Array in blow.drawn:
+		lines.append(_flat(picture, blow.eye, drawn[0]))
+		lines.append(_flat(picture, blow.eye, drawn[1]))
+	var to_world: Transform3D = _skeleton.global_transform
+	var out: Anchor = null
+	var best: float = INF
+	for s: int in struck:
+		if ((_cutter.severed_mask & ~_cutter.exact_mask) >> s) & 1 == 1:
+			continue
+		var torso: bool = s == DismemberRules.TORSO or s == DismemberRules.PELVIS
+		var ends: PackedVector3Array = _trunk_line(_skeleton) if torso else _bone_line(s)
+		if ends.is_empty():
+			continue
+		var span: Vector3 = tuning.anchor_torso if torso else tuning.anchor_limb
+		var penalty: float = 0.05 if s == DismemberRules.HAND_L or s == DismemberRules.HAND_R else 0.0
+		for i: int in range(13):
+			var t: float = lerpf(span.x, span.y, float(i) / 12.0)
+			var at: Vector3 = to_world * ends[0].lerp(ends[1], t)
+			var on: Vector2 = _flat(picture, blow.eye, at)
+			var off: float = INF
+			for k: int in range(0, lines.size(), 2):
+				off = minf(off, on.distance_to(Geometry2D.get_closest_point_to_segment(on, lines[k], lines[k + 1])))
+			if lines.is_empty():
+				off = at.distance_to(blow.contact)
+			var score: float = maxf(off - 0.03, 0.0) + 0.04 * absf(t - span.z) + penalty
+			if score < best:
+				best = score
+				if out == null:
+					out = Anchor.new()
+				out.segment = s
+				if torso:
+					out.segment = DismemberRules.TORSO if _bone_line(DismemberRules.TORSO)[0].distance_squared_to(ends[0].lerp(ends[1], t)) \
+							< _bone_line(DismemberRules.PELVIS)[0].distance_squared_to(ends[0].lerp(ends[1], t)) else DismemberRules.PELVIS
+					if not struck.has(out.segment):
+						out.segment = s
+				out.at = at
+				out.bone = (to_world.basis * (ends[1] - ends[0])).normalized()
+	return out
+
+
+## Hips to neck (skeleton space).
+static func _trunk_line(skeleton: Skeleton3D) -> PackedVector3Array:
+	var spine: PackedVector3Array = bone_line(skeleton, DismemberRules.TORSO)
+	var pelvis: PackedVector3Array = bone_line(skeleton, DismemberRules.PELVIS)
+	if spine.is_empty() or pelvis.is_empty():
+		return PackedVector3Array()
+	return PackedVector3Array([pelvis[0], spine[1]])
+
+
+## The plane through the eye and the anchor that runs, on the picture, the way the blade moved (world). Across a limb it
+## is turned to make at least gash_limb_min_deg with the bone.
+func _seen_line(blow: BladePlane.Blow, anchor: Anchor) -> Plane:
+	var picture: Basis = _picture(blow)
+	var here: Vector2 = _flat(picture, blow.eye, anchor.at)
+	var motion: Vector3 = blow.sweep if blow.sweep != Vector3.ZERO else blow.along
+	var way: Vector2 = Vector2(motion.dot(picture.x), motion.dot(picture.y))
+	var newest: PackedVector3Array = blow.drawn[blow.drawn.size() - 1] if not blow.drawn.is_empty() else PackedVector3Array()
+	if (blow.stab or way.length() < 0.01) and not newest.is_empty():
+		way = _flat(picture, blow.eye, newest[1]) - _flat(picture, blow.eye, newest[0])
+	way = Vector2.RIGHT if way.length() < 0.001 else way.normalized()
+	var torso: bool = anchor.segment == DismemberRules.TORSO or anchor.segment == DismemberRules.PELVIS
+	var bone: Vector2 = _flat(picture, blow.eye, anchor.at + anchor.bone * 0.1) - here
+	if not torso and not blow.stab and bone.length() > 0.001:
+		var lean: float = bone.angle_to(way)
+		if lean > PI * 0.5:
+			lean -= PI
+		elif lean < -PI * 0.5:
+			lean += PI
+		var least: float = deg_to_rad(ExactCuts.tuning().gash_limb_min_deg)
+		if absf(lean) < least:
+			way = bone.normalized().rotated(least if lean >= 0.0 else -least)
+	var dir: Vector3 = picture.x * way.x + picture.y * way.y
+	var view: Vector3 = (anchor.at - blow.eye).normalized()
+	return Plane(view.cross(dir).normalized(), anchor.at)
 
 
 func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool) -> bool:
@@ -320,23 +400,28 @@ func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow) -> void:
 
 
 # ------------------------------------------------------------------------------------------------ the gash
-## The line where the plane meets the skin facing the eye, round the blow: 2..8 points, with their rest positions.
-func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, segment: int, contact: Vector3,
+## The line where the plane meets the struck part's skin facing the eye, round the blow: 2..8 points, with their rest
+## positions. Skin means body and cloth: gear (rigid: hat, shield, pauldron) takes no flesh wound.
+func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, struck: Array[int], centre: Vector3,
 		to_skel: Transform3D, blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> ExactWound:
 	var tuning: ExactCuts = ExactCuts.tuning()
 	var eye: Vector3 = to_skel * blow.eye
-	var ends: PackedVector3Array = _bone_line(segment)
-	var centre: Vector3 = plane.project(Geometry3D.get_closest_point_to_segment(contact, ends[0], ends[1]))
-	var along: Vector3 = to_skel.basis * blow.along
+	var along: Vector3 = to_skel.basis * (blow.sweep if blow.sweep != Vector3.ZERO and not blow.stab else blow.along)
 	along = (along - plane.normal * along.dot(plane.normal)).normalized()
 	var weight: float = clampf(info.damage / tuning.gash_damage_full, 0.0, 1.0)
 	var length: float = tuning.stab_length_m if blow.stab else lerpf(tuning.gash_min_m, tuning.gash_max_m, weight)
 	if result.killed and not blow.stab:
 		length = tuning.gash_max_m
-	var allowed: int = (1 << segment)
-	for s: int in range(DismemberRules.SEGMENTS):
-		if DismemberRules.PARENT[s] == segment or DismemberRules.PARENT[segment] == s:
-			allowed |= 1 << s
+	var allowed: int = 0
+	for s: int in struck:
+		allowed |= 1 << s
+	# a torso blow stays below the neck
+	var trunk: PackedVector3Array = _trunk_line(_skeleton)
+	var hips: Vector3 = Vector3.ZERO
+	var upward: Vector3 = Vector3.ZERO
+	if (allowed & (1 << DismemberRules.TORSO)) != 0 and not trunk.is_empty():
+		hips = trunk[0]
+		upward = (trunk[1] - trunk[0]) / (trunk[1] - trunk[0]).length_squared()
 	var hidden: int = _cutter.severed_mask & ~_cutter.exact_mask
 	# cut lines of the triangles facing the eye: (s0, depth0, s1, depth1) and their end points
 	var marks: Array[Vector4] = []
@@ -345,7 +430,8 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, segm
 	var half: float = length * 0.5
 	for t: int in range(src.tri_seg.size()):
 		var seg: int = src.tri_seg[t]
-		if ((allowed >> seg) & 1) == 0 or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0:
+		if ((allowed >> seg) & 1) == 0 or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
+				or src.comp_kind[src.tri_comp[t]] == MeshSlicer.KIND_RIGID:
 			continue
 		var i0: int = src.indices[t * 3]
 		var i1: int = src.indices[t * 3 + 1]
@@ -354,6 +440,9 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, segm
 		var d1: float = plane.distance_to(posed[i1])
 		var d2: float = plane.distance_to(posed[i2])
 		if (d0 > 0.0) == (d1 > 0.0) and (d1 > 0.0) == (d2 > 0.0):
+			continue
+		if upward != Vector3.ZERO and maxf((posed[i0] - hips).dot(upward), maxf((posed[i1] - hips).dot(upward),
+				(posed[i2] - hips).dot(upward))) > tuning.gash_torso_top:
 			continue
 		if posed[i0].distance_squared_to(centre) > GASH_REACH_M * GASH_REACH_M:
 			continue

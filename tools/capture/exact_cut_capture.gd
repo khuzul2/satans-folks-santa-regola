@@ -65,6 +65,8 @@ func _run_shots() -> void:
 		await _clip()
 	elif arg("part", "look") == "caps":
 		await _caps()
+	elif arg("part", "look") == "gash":
+		await _gash_debug()
 	elif arg("part", "look") == "cost":
 		await _cost()
 	else:
@@ -213,6 +215,76 @@ func _sever_right_arm(foe: CombatActor, exact_body: ExactBody, sk: Skeleton3D) -
 	foe.disarm(Vector3.LEFT)
 	exact_body.on_hit(blow, info, result)
 	exact_body.finish()
+
+
+# ------------------------------------------------------------------------------------------ part: gash
+## Where the drawn blade was (every tick of one blow, yellow to red; the tick the blow was sampled is white) against where the
+## gash was put (green) and the struck bone (blue): gash_<name>.png is the frame of the sampled tick with the lines drawn on it.
+func _gash_debug() -> void:
+	var at: Vector3 = _spawn + Vector3(0.0, 0.0, -1.5)
+	for name_: String in ["torso", "arm"]:
+		var foe: CombatActor = await _foe(at)
+		var sk: Skeleton3D = foe.model_root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var layers: Dictionary[HitZone, int] = {}
+		foe.health = 100000.0
+		var arm: bool = name_ == "arm"
+		_open_zones(foe, layers, [Enums.BodyPart.ARM_L if arm else Enums.BodyPart.TORSO])
+		if arm:
+			_aim(1.15, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.5) + _offset("arm-aim", 0.0, 0.0))
+		else:
+			_aim(1.15, foe.global_position + Vector3(0.0, 1.1, 0.0) + _offset("torso-aim", 0.0, -0.12))
+		_step(40)
+		_p.stamina.value = 100.0
+		var blades: Array[PackedVector2Array] = []
+		var sampled: int = -1
+		var still: Image = null
+		for tick: int in range(70):
+			var down: Array[StringName] = [InputActions.ATTACK]
+			var pressed: Array[StringName] = [InputActions.ATTACK]
+			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			_step(1, PlayerCommand.make(Vector2.ZERO, down, pressed) if tick == 0 else null)
+			var half: float = _p.combat.rig.sweep.box.size.y * 0.5 - _p.combat.feel.sweep_grow
+			var seen: PackedVector3Array = BladePlane.blade(_p.camera, _p.combat.rig.viewmodel_params,
+					_p.combat.rig.weapon_frame(), _p.combat.rig.sweep.centre.y - half, _p.combat.rig.sweep.centre.y + half)
+			blades.append(PackedVector2Array([_p.camera.unproject_position(seen[0]), _p.camera.unproject_position(seen[1])]))
+			var hit: bool = foe.health < 100000.0
+			if hit and sampled < 0:
+				sampled = tick
+				viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+				await get_tree().physics_frame
+				await RenderingServer.frame_post_draw
+				still = viewport.get_texture().get_image()
+			else:
+				await get_tree().physics_frame
+		if sampled < 0:
+			fail("no hit on " + name_)
+			return
+		var exact: ExactBody = ExactBody.of(foe)
+		print("[CAPTURE] gash %s sampled at tick %d, segment zone %s" % [name_, sampled, "arm" if arm else "torso"])
+		still.convert(Image.FORMAT_RGB8)
+		for tick: int in range(maxi(sampled - 6, 0), mini(sampled + 9, blades.size())):
+			var shade: Color = Color(1.0, lerpf(1.0, 0.0, clampf(float(tick - sampled + 6) / 14.0, 0.0, 1.0)), 0.0)
+			_draw_line(still, blades[tick][0], blades[tick][1], Color.WHITE if tick == sampled else shade, 3 if tick == sampled else 1)
+			print("[CAPTURE]   tick %d blade %s -> %s" % [tick, blades[tick][0].round(), blades[tick][1].round()])
+		var segment: int = DismemberRules.ARM_UP_L if arm else DismemberRules.TORSO
+		var line: PackedVector3Array = ExactBody.bone_line(sk, segment)
+		_draw_line(still, _p.camera.unproject_position(sk.global_transform * line[0]),
+				_p.camera.unproject_position(sk.global_transform * line[1]), Color(0.2, 0.4, 1.0), 3)
+		for i: int in range(1, exact.last_posed.size()):
+			_draw_line(still, _p.camera.unproject_position(sk.global_transform * exact.last_posed[i - 1]),
+					_p.camera.unproject_position(sk.global_transform * exact.last_posed[i]), Color.GREEN, 4)
+		still.save_png(out_dir.path_join("gash_%s.png" % name_))
+		foe.queue_free()
+		await _frames(2)
+
+
+func _draw_line(image: Image, from: Vector2, to: Vector2, colour: Color, width: int) -> void:
+	var steps: int = maxi(ceili(from.distance_to(to)), 1)
+	for i: int in range(steps + 1):
+		var at: Vector2i = Vector2i(from.lerp(to, float(i) / float(steps)))
+		var spot: Rect2i = Rect2i(at, Vector2i(width, width)).intersection(Rect2i(Vector2i.ZERO, image.get_size()))
+		if spot.has_area():
+			image.fill_rect(spot, colour)
 
 
 # ------------------------------------------------------------------------------------------ part: clip

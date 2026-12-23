@@ -363,3 +363,94 @@ func test_stage_timings_over_many_cuts() -> void:
 		line_out += " %s %.2f/%.2f" % [stage, list[floori(list.size() * 0.5)] / 1000.0, list[floori(list.size() * 0.95)] / 1000.0]
 	print("[EXACT] sliced %d of 30; ms median/p95:%s" % [sliced, line_out])
 	assert_eq(sliced, 30, "every cut slices")
+
+
+## The triangle of the rest mesh nearest `point`: [its segment, the kind of its component].
+func _under(src: MeshSlicer.Source, point: Vector3) -> Vector2i:
+	var best: float = INF
+	var out: Vector2i = Vector2i(-1, -1)
+	for t: int in range(src.tri_seg.size()):
+		var a: Vector3 = src.verts[src.indices[t * 3]]
+		var b: Vector3 = src.verts[src.indices[t * 3 + 1]]
+		var c: Vector3 = src.verts[src.indices[t * 3 + 2]]
+		var normal: Vector3 = (c - a).cross(b - a)
+		if normal.length_squared() < 1e-14:
+			continue
+		var on: Vector3 = Plane(normal.normalized(), a).project(point)
+		var bary: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, a, b, c)
+		var d: float = point.distance_to(on)
+		if minf(bary.x, minf(bary.y, bary.z)) < -0.001:
+			d = INF
+			for edge: PackedVector3Array in [PackedVector3Array([a, b]), PackedVector3Array([b, c]), PackedVector3Array([c, a])]:
+				d = minf(d, point.distance_to(Geometry3D.get_closest_point_to_segment(point, edge[0], edge[1])))
+		if d < best:
+			best = d
+			out = Vector2i(src.tri_seg[t], src.comp_kind[src.tri_comp[t]])
+	return out
+
+
+func test_a_torso_blow_marks_the_trunk_never_the_neck() -> void:
+	await _setup()
+	for pitch: float in [0.05, -0.12, -0.3]:
+		var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.TORSO])
+		_p.set_look(0.0, pitch)
+		if await _swing(a):
+			var e: ExactBody = _exact(a)
+			assert_not_null(e.last_wound, "a gash at pitch %.2f" % pitch)
+			if e.last_wound != null:
+				var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+				var neck: float = a.skeleton.get_bone_global_rest(a.skeleton.find_bone("neck_01")).origin.y
+				var high: float = -INF
+				for point: Vector3 in e.last_wound.points:
+					var under: Vector2i = _under(src, point)
+					assert_true(under.x == DismemberRules.TORSO or under.x == DismemberRules.PELVIS, "segment %d" % under.x)
+					assert_true(under.y != MeshSlicer.KIND_RIGID, "not on gear")
+					high = maxf(high, point.y)
+				print("[EXACT] torso gash pitch %.2f: highest %.3f, neck joint %.3f" % [pitch, high, neck])
+				assert_true(high < neck - 0.05, "below the neck: %.3f under %.3f" % [high, neck])
+		a.free()
+
+
+## A blow drawn across the hat: the gash goes to the skin under it, and hat and shield carry the gear mark.
+func test_gear_takes_no_flesh_wound() -> void:
+	await _setup()
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.HEAD])
+	var e: ExactBody = ExactBody.of(a)
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	var hat: int = 0
+	var shield: int = 0
+	var skin: int = 0
+	var binds: PackedStringArray = (a.get_node("Dismemberment") as Dismemberment).segment_map().bind_names
+	for t: int in range(src.tri_seg.size()):
+		var v: int = src.indices[t * 3]
+		var gear: bool = src.comp_kind[src.tri_comp[t]] == MeshSlicer.KIND_RIGID
+		assert_eq(src.colors[v].a < 0.5, gear, "the mark follows the component's kind")
+		if gear and src.verts[v].y > 1.78:
+			hat += 1
+		if gear and src.tri_seg[t] == DismemberRules.ARM_LO_L and binds[src.bones[v * src.stride]] == "lowerarm_l":
+			shield += 1
+		if not gear:
+			skin += 1
+	print("[EXACT] gear triangles: hat %d, shield %d; skin and cloth %d" % [hat, shield, skin])
+	assert_true(hat > 100 and shield > 60 and skin > 1500, "hat %d shield %d skin %d" % [hat, shield, skin])
+	var top: Vector3 = a.global_position + Vector3(0.0, 1.8, 0.0)
+	var blow: BladePlane.Blow = BladePlane.make(
+			PackedVector3Array([top + Vector3(-0.4, 0.12, 0.3), top + Vector3(-0.3, 0.1, -0.3)]),
+			PackedVector3Array([top + Vector3(0.0, 0.0, 0.3), top + Vector3(0.1, -0.02, -0.3)]),
+			a.global_position + Vector3(0.0, 1.62, 1.1), Vector3.UP)
+	blow.contact = top
+	var info: HitInfo = HitInfo.new()
+	info.kind = Enums.MoveKind.LIGHT
+	info.damage = 20.0
+	info.tags = Content.weapon(&"wpn_sword").tags
+	var result: HitResult = HitResult.new()
+	result.outcome = Enums.HitOutcome.HIT
+	result.part = Enums.BodyPart.HEAD
+	result.damage_dealt = 20.0
+	assert_true(e.on_hit(blow, info, result), "taken exactly")
+	assert_not_null(e.last_wound)
+	if e.last_wound != null:
+		for point: Vector3 in e.last_wound.points:
+			var under: Vector2i = _under(src, point)
+			assert_eq(under.x, DismemberRules.HEAD)
+			assert_true(under.y != MeshSlicer.KIND_RIGID, "on skin, not gear: %s" % point)
