@@ -99,6 +99,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 2150,
+    "wide_lane": true,
     "lined": [
       "hair"
     ],
@@ -115,27 +117,67 @@
       "skirt_rings": 4,
       "skirt_folds": 7,
       "skirt_flare_m": 0.05,
-      "hem_z": 0.6
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
+      "hem_z": 0.5,
+      "skirt_base_m": 0.032,
+      "skirt_fold_m": 0.022
     },
     "colours": {
       "tunic": "#5E5644",
       "sleeve": "#5A5242",
-      "hair": "#4A3F33"
+      "hair": "#7C7870",
+      "cuff": "#1C1A18",
+      "felt": "#5A544A",
+      "hood": "#383229"
     },
     "add": [
       {
         "type": "hair",
         "key": "hair",
         "cheek": true,
-        "bald_m": 0.035,
-        "side_m": -0.1,
+        "bald_m": 0.07,
+        "side_m": -0.115,
         "back_m": -0.15,
-        "fringe_m": 0.06
+        "temple_m": 0.0,
+        "fringe_m": 0.085,
+        "volume_m": 0.01,
+        "wave_m": 0.01,
+        "rag_m": 0.036,
+        "clumps": 8,
+        "rows": 3
       },
       {
-        "type": "collar",
-        "key": "shirt",
-        "size": "m"
+        "type": "felt_hat",
+        "key": "felt",
+        "brow_m": 0.054,
+        "cols": 12
+      },
+      {
+        "type": "caped_hood",
+        "key": "hood",
+        "down": true,
+        "roll": false,
+        "fall_m": 0.15
+      },
+      {
+        "type": "neck_folds",
+        "key": "hood",
+        "cols": 12
+      },
+      {
+        "type": "beard",
+        "key": "hair",
+        "len_m": 0.075,
+        "volume_m": 0.015,
+        "clumps": 6,
+        "over": true
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13
       }
     ]
   }

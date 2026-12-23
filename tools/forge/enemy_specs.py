@@ -422,30 +422,41 @@ def _hair(**k: object) -> dict:
 
 
 _SHIRT = {"type": "collar", "key": "shirt", "size": "m"}
+_WIDE = {"cuff_len_m": 0.155, "cuff_back_m": 0.035, "cuff_roll_m": -0.014}      # a tight dark undersleeve down to the wrist, seen below the wide one
+_SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13}
+
+
+def _face(target: int) -> dict:
+    """The head keeps the triangles of the approved face (body target `target`); new clothes are paid by the body alone. Their pieces take the empty head lane too."""
+    return {"tri_budget": 3950, "head_target_triangles": target, "wide_lane": True}
+
+
 DRESS = {
-    "en_villager": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.55},
-                    "colours": {"tunic": "#4E4536", "sleeve": "#4A4133", "hood": "#3A3228", "hose": "#2E2A24"},
-                    "add": [_hair(cheek=True, side_m=-0.05, back_m=-0.10, locks=[[-62, 0.03, 0.10, 0.007], [130, 0.0, 0.12, 0.008]]),
-                            {"type": "caped_hood", "key": "hood", "down": True}]},
-    "en_villager_b": {"tri_budget": 3950, "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.51},
-                      "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B"},
-                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.06}]},
-    "en_villager_c": {"tri_budget": 3950, "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.60},
-                      "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#4A3F33"},
-                      "add": [_hair(cheek=True, bald_m=0.035, side_m=-0.10, back_m=-0.15, fringe_m=0.060), _SHIRT]},
-    "en_villager_f": {"tri_budget": 3950, "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.42},
-                      "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69"},
-                      "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}]},
-    "en_villager_f_b": {"tri_budget": 3950, "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, "hem_z": 0.45},
-                        "colours": {"tunic": "#4A4438", "sleeve": "#453F34", "coif": "#8A8270", "shirt": "#6A6250"},
-                        "add": [{"type": "coif", "key": "coif"}, {**_SHIRT, "lining": True}]},
+    "en_villager": {**_face(1920), "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.55},
+                    "colours": {"tunic": "#4E4536", "sleeve": "#4A4133", "hood": "#3A3228", "hose": "#2E2A24", "cuff": "#1D1A17"},
+                    "add": [_hair(cheek=True, side_m=-0.075, back_m=-0.115, wave_m=0.006, locks=[[-62, 0.03, 0.10, 0.007]]),
+                            {"type": "caped_hood", "key": "hood", "down": True, "roll": False}, {"type": "neck_folds", "key": "hood"}, _SLEEVES]},
+    "en_villager_b": {**_face(1792), "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.51},
+                      "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B", "cuff": "#1E1B18", "hair": "#6E6A62"},
+                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.034, "volume_m": 0.014, "clumps": 8}, _SLEEVES]},
+    "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.50, "skirt_base_m": 0.032, "skirt_fold_m": 0.022},
+                      "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
+                      "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
+                              {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
+                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES]},
+    "en_villager_f": {**_face(1680), "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.42},
+                      "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69", "cuff": "#6A6250"},
+                      "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}, _SLEEVES]},
+    "en_villager_f_b": {**_face(1944), "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.45},
+                        "colours": {"tunic": "#4A4438", "sleeve": "#453F34", "coif": "#8A8270", "shirt": "#6A6250", "cuff": "#1E1B18"},
+                        "add": [{"type": "coif", "key": "coif"}, {**_SHIRT, "lining": True}, _SLEEVES]},
     "en_watchman": {"tri_budget": 3950, "lined": ["hood"], "head": {"type": "hair"}, "texture": {"coarse": 0.3, "grime": 0.5},
                     "add": [{"type": "caped_hood", "key": "hood", "peak_m": 0.020, "fall_m": 0.15}]},
     "en_brigand": {"texture": _POOR, "head": {"type": "hair"}, "colours": {"sleeve": "#4F4A3E", "tunic": "#40382C"},
                    "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.075, back_m=-0.13, temple_m=0.0, volume_m=0.006, clumps=10, rows=4)]},
-    "en_brigand_b": {"texture": _POOR, "colours": {"sleeve": "#5A4636"},
+    "en_brigand_b": {**_face(1234), "texture": _POOR, "colours": {"sleeve": "#5A4636"},
                      "add": [_hair(bald_m=0.075, side_m=-0.065, back_m=-0.12, temple_m=0.0, volume_m=0.004, clumps=10, rows=4),
-                             {"type": "beard", "key": "hair", "len_m": 0.085, "fork_m": 0.035}]},
+                             {"type": "neck_folds", "key": "shirt", "volume_m": 0.72, "sag_m": 0.032}, {"type": "beard", "key": "hair", "len_m": 0.085, "fork_m": 0.035, "over": True, "over_m": 0.018}]},
     "en_brigand_c": {"texture": _POOR},
     "en_elite_brigand": {"texture": {"coarse": 0.6, "grime": 0.7},
                          # VIS-23: no red cloth. An ash-pale cloak over dark clothes tells the leader from his men; `colours` stay as they are in the model

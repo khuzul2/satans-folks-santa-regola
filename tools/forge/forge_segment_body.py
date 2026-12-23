@@ -124,8 +124,16 @@ def decimate(body: bpy.types.Object, arm: bpy.types.Object, target: int) -> dict
     mod.vertex_group = "_keep"
     mod.vertex_group_factor = 1.0
     mod.invert_vertex_group = True
-    lo_r, hi_r = 0.05, 0.6
     before = sum(len(p.vertices) - 2 for p in body.data.polygons)
+    ratio = collapse(body, mod, target, 0.05, 0.6)
+    body.vertex_groups.remove(body.vertex_groups["_keep"])
+    mod2 = body.modifiers.new("Armature", "ARMATURE")
+    mod2.object = arm
+    return {"source_triangles": before, "ratio": round(ratio, 4), "after_decimate": fc.triangle_count(body)}
+
+
+def collapse(body: bpy.types.Object, mod: bpy.types.Modifier, target: int, lo_r: float, hi_r: float) -> float:
+    """Bisects the ratio of the Decimate modifier to the target and applies it."""
     for _ in range(9):
         mid = (lo_r + hi_r) / 2
         mod.ratio = mid
@@ -138,10 +146,26 @@ def decimate(body: bpy.types.Object, arm: bpy.types.Object, target: int) -> dict
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     bpy.ops.object.modifier_apply(modifier="Decimate")
-    body.vertex_groups.remove(body.vertex_groups["_keep"])
+    return lo_r
+
+
+def decimate_below_head(body: bpy.types.Object, arm: bpy.types.Object, target: int, z_neck: float) -> dict:
+    """Further collapse of the body alone: every vertex of a face that reaches above the neck plane stays, so an approved face never pays for new clothes."""
+    for m in list(body.modifiers):
+        body.modifiers.remove(m)
+    held = {i for p in body.data.polygons if max(body.data.vertices[i].co.z for i in p.vertices) > z_neck for i in p.vertices}
+    free = body.vertex_groups.new(name="_free")
+    free.add([v.index for v in body.data.vertices if v.index not in held], 1.0, "REPLACE")      # an edge with a vertex of weight 0 is never collapsed
+    mod = body.modifiers.new("Decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.use_collapse_triangulate = True
+    mod.vertex_group = "_free"
+    mod.vertex_group_factor = 1.0
+    ratio = collapse(body, mod, target, 0.2, 1.0)
+    body.vertex_groups.remove(body.vertex_groups["_free"])
     mod2 = body.modifiers.new("Armature", "ARMATURE")
     mod2.object = arm
-    return {"source_triangles": before, "ratio": round(lo_r, 4), "after_decimate": fc.triangle_count(body)}
+    return {"body_ratio": round(ratio, 4), "head_vertices_held": len(held), "after_decimate": fc.triangle_count(body)}
 
 
 # ------------------------------------------------------------------------------------------------ geometry
@@ -338,6 +362,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     fold_m = float(tn.get("fold_m", 0.01))
     cuff_x = fr.x_wrist - float(tn.get("cuff_back_m", 0.075))
     roll = float(tn.get("cuff_roll_m", 0.01))
+    cuff_len = float(tn.get("cuff_len_m", 0.05))        # a long cuff is a tight undersleeve that comes out of a wide one
     shoe_top = float(lg["shoe_top_z"])
     toe = float(lg.get("toe_m", 0.03))
     crotch = fr.z_hip + 0.05
@@ -389,7 +414,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
             w = 0.2
             off += 0.35 * fold_m * gk.n3(p, seed + 4.0, 9.0, 9.0, 9.0)
         elif s in (4, 7):
-            if ax < cuff_x - 0.05:
+            if ax < cuff_x - cuff_len:
                 key = "sleeve"
                 off = s_off * 0.85
                 w = 0.2
@@ -784,6 +809,9 @@ def main() -> None:
     budget = int(rec.get("tri_budget", 0))
     rec = dict(rec)
     tris = 0
+    face = int(rec.get("head_target_triangles", 0))   # an approved face: the head always comes from this target, whatever the clothes cost
+    if face:
+        rec["target_triangles"] = min(face, int(rec["target_triangles"]))
     for attempt in range(14):          # P3-E: some decimation targets leave a head or crotch that cannot be cut cleanly; the next target (a little lower) does
         try:
             tris = run(rec)
@@ -793,7 +821,11 @@ def main() -> None:
                 fc.log(f"{rec['id']}: extras overflow the atlas lane, rectangles now x{rec['pack_k']:.2f}")
                 continue
             fc.log(f"{rec['id']}: target {rec['target_triangles']} failed ({str(err)[:60]}), trying {int(rec['target_triangles']) - 37}")
-            rec["target_triangles"] = int(rec["target_triangles"]) - 37
+            rec["target_triangles"] = int(rec["target_triangles"]) - (17 if face else 37)
+            continue
+        if face and budget and tris > budget:
+            rec["target_triangles"] = int(rec["target_triangles"]) - max(12, int(0.88 * (tris - budget)))      # a body triangle takes a little of its cut and lining with it
+            fc.log(f"{rec['id']}: {tris} over the budget {budget}, the body alone now {rec['target_triangles']}")
             continue
         if budget and tris > budget:   # dressed creatures give the body what the extras and caps leave of the budget
             fc.log(f"{rec['id']}: {tris} over the budget {budget}, body target now {int(rec['target_triangles']) - (tris - budget) - 40}")
@@ -810,7 +842,10 @@ def run(rec: dict) -> int:
     clean_mesh(body)
     crotch = find_crotch_z(body)
     fr = Frame(arm, crotch)
-    dec = decimate(body, arm, int(rec["target_triangles"]))
+    head_target = int(rec.get("head_target_triangles", rec["target_triangles"]))
+    dec = decimate(body, arm, head_target)
+    if int(rec["target_triangles"]) < head_target:
+        dec.update(decimate_below_head(body, arm, int(rec["target_triangles"]), fr.z_neck))
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.verts.layers.float_color.new("Col")

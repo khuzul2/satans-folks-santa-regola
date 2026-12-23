@@ -93,6 +93,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1680,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -106,12 +108,16 @@
       "skirt_rings": 4,
       "skirt_folds": 7,
       "skirt_flare_m": 0.05,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
       "hem_z": 0.42
     },
     "colours": {
       "tunic": "#4A4034",
       "sleeve": "#463C31",
-      "wimple": "#857C69"
+      "wimple": "#857C69",
+      "cuff": "#6A6250"
     },
     "lined": [
       "wimple"
@@ -125,6 +131,11 @@
         "fall_m": 0.12,
         "brow_m": 0.05,
         "throat": true
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13
       }
     ]
   }

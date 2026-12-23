@@ -93,6 +93,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1792,
+    "wide_lane": true,
     "head": {
       "type": "hair",
       "beard": true
@@ -107,13 +109,18 @@
       "skirt_rings": 4,
       "skirt_folds": 7,
       "skirt_flare_m": 0.05,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
       "hem_z": 0.51
     },
     "colours": {
       "tunic": "#57503F",
       "sleeve": "#544C3C",
       "hood": "#40352A",
-      "apron": "#33261B"
+      "apron": "#33261B",
+      "cuff": "#1E1B18",
+      "hair": "#6E6A62"
     },
     "add": [
       {
@@ -123,7 +130,14 @@
       {
         "type": "beard",
         "key": "hair",
-        "len_m": 0.06
+        "len_m": 0.034,
+        "volume_m": 0.014,
+        "clumps": 8
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13
       }
     ]
   }
