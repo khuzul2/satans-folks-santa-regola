@@ -7,6 +7,7 @@ extends RefCounted
 const TINT: StringName = &"tint"
 
 static var _base: Dictionary = {}   # material path -> authored Color
+static var _spec: Dictionary = {}   # material path -> authored metallic_specular
 static var _mats: Dictionary = {}   # material path -> Material, held: a reload from disk would drop the green
 
 
@@ -23,14 +24,24 @@ static func apply(w: float, t: LeafGreenTuning) -> void:
 	RenderingServer.global_shader_parameter_set(&"g_leaf_hue", t.leaf_hue)
 	for path: String in t.day_colors:
 		if not _base.has(path):
-			_mats[path] = load(path) as Material
-			_base[path] = _color_of(_mats[path])
+			var loaded: Material = load(path) as Material
+			_mats[path] = loaded
+			_base[path] = _color_of(loaded)
 		var mat: Material = _mats[path]
 		var base: Color = _base[path]
 		var day: Color = t.day_colors[path]
-		var out: Color = base if w <= 0.0 else base.lerp(day, w)
+		var out: Color = base if w <= 0.0 else (day if w >= 1.0 else base.lerp(day, w))
 		if _color_of(mat) != out:
 			_set_color(mat, out)
+	for path: String in t.matte_materials:
+		var held: Material = _mats[path]
+		var std: BaseMaterial3D = held as BaseMaterial3D
+		if not _spec.has(path):
+			_spec[path] = std.metallic_specular
+		var authored_spec: float = _spec[path]
+		var spec: float = authored_spec if w <= 0.0 else lerpf(authored_spec, t.day_specular, w)
+		if not is_equal_approx(std.metallic_specular, spec):
+			std.metallic_specular = spec
 
 
 ## The authored colour of a material, also while the green is on it.

@@ -262,7 +262,7 @@ g_leaf_green={
 }
 g_leaf_hue={
 "type": "vec3",
-"value": Vector3(0.25, 1, 0.55)
+"value": Vector3(0.03, 1, 0.14)
 }
 g_wetness={
 "type": "float",

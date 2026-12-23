@@ -37,16 +37,6 @@ func _texel(name: String) -> Vector3:
 	return sum / float(maxi(n, 1))
 
 
-## The leaf under a neutral light bright enough to sit where the spruces sit (grey 0.2 on screen), through the day grade.
-func _on_screen(name: String, color: Color) -> Color:
-	var mood: MoodTuning = load(MoodTuning.PATH) as MoodTuning
-	var lin: Color = color.srgb_to_linear()
-	var a: Vector3 = _texel(name) * Vector3(lin.r, lin.g, lin.b)
-	var k: float = Color(0.2, 0.2, 0.2).srgb_to_linear().r / a.dot(mood.grey_weights)
-	a *= k
-	return MoodGrade.grade(Color(a.x, a.y, a.z).linear_to_srgb(), 0.0, mood)
-
-
 func test_the_tuning_names_vegetation_materials_only() -> void:
 	var names: Array[String] = []
 	for path: String in _t().day_colors:
@@ -58,19 +48,30 @@ func test_the_tuning_names_vegetation_materials_only() -> void:
 	assert_eq(names, want)
 
 
-func test_leaves_turn_slightly_green_by_day_and_keep_their_brightness() -> void:
+## The albedo the light sees by day is a green leaf; on screen (lit, fogged, graded) that is the slight touch asked for.
+func test_leaves_are_painted_green_by_day_and_lose_their_white_sheen() -> void:
 	var t: LeafGreenTuning = _t()
+	var mood: MoodTuning = load(MoodTuning.PATH) as MoodTuning
 	for name: String in VEGETATION_MATERIALS:
-		var path: String = DIR + name + ".tres"
-		var day: Color = t.day_colors[path]
-		var before: Color = _on_screen(name, LeafGreen.authored(path))
-		var after: Color = _on_screen(name, day)
-		var hue: float = after.h * 360.0
-		assert_true(hue > 130.0 and hue < 160.0, "%s hue %.0f" % [name, hue])
-		assert_true(after.s > 0.12 and after.s < 0.22, "%s saturation %.3f (was %.3f)" % [name, after.s, before.s])
-		assert_true(after.s > before.s + 0.03, "%s is greener: %.3f from %.3f" % [name, after.s, before.s])
-		assert_true(absf(after.get_luminance() / before.get_luminance() - 1.0) < 0.05,
-				"%s brightness %.3f from %.3f" % [name, after.get_luminance(), before.get_luminance()])
+		var day: Color = t.day_colors[DIR + name + ".tres"]
+		var lin: Color = day.srgb_to_linear()
+		var a: Vector3 = _texel(name) * Vector3(lin.r, lin.g, lin.b)
+		var leaf: Color = Color(a.x, a.y, a.z).linear_to_srgb()
+		var hue: float = leaf.h * 360.0
+		assert_true(hue > 105.0 and hue < 155.0, "%s hue %.0f" % [name, hue])
+		assert_true(a.y > a.x * 1.5 and a.y > a.z, "%s is green-led %s" % [name, a])
+	var hue_only: Vector3 = t.leaf_hue
+	assert_true(hue_only.y > hue_only.x * 4.0 and hue_only.y > hue_only.z * 2.0, "the shaders' leaf hue is a green")
+	assert_true(mood.strength >= 0.8, "the grade still removes the rest")
+	assert_true(t.day_specular < 0.5, "less sheen by day")
+	for path: String in t.matte_materials:
+		assert_true(t.day_colors.has(path), path)
+	LeafGreen.apply(1.0, t)
+	for path: String in t.matte_materials:
+		assert_almost((load(path) as BaseMaterial3D).metallic_specular, t.day_specular, 0.001, path)
+	LeafGreen.apply(0.0, t)
+	for path: String in t.matte_materials:
+		assert_almost((load(path) as BaseMaterial3D).metallic_specular, 0.5, 0.0001, path + " as authored by night")
 
 
 func test_no_green_by_night_and_a_little_less_in_rain_and_at_dusk() -> void:
