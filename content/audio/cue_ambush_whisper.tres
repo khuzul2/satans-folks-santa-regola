@@ -1,14 +1,16 @@
-[gd_resource type="Resource" script_class="AudioCue" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="AudioCue" load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://src/contracts/audio_cue.gd" id="1"]
-[ext_resource type="AudioStream" path="res://assets/audio/ambush/ambush_whisper_1.ogg" id="2"]
-[ext_resource type="AudioStream" path="res://assets/audio/ambush/ambush_whisper_2.ogg" id="3"]
-[ext_resource type="AudioStream" path="res://assets/audio/ambush/ambush_whisper_3.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ambush_whisper_1.ogg" id="2"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ambush_whisper_2.ogg" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ambush_whisper_3.ogg" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ambush_whisper_4.ogg" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/voices/ambush_whisper_5.ogg" id="6"]
 
 [resource]
 script = ExtResource("1")
 id = &"cue_ambush_whisper"
-streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+streams = Array[AudioStream]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
 bus = &"Combat"
 volume_db = 0.0
 max_distance = 60.0

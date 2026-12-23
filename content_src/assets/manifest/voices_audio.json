@@ -1,0 +1,4269 @@
+{
+  "role": "audio",
+  "entries": [
+    {
+      "id": "voice_src_b9299685",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/200333/",
+      "author": "jsbarrett",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/b9299685-27c5-4c33-a63c-505370758cc0",
+          "path": "assets/library/freesound-fsd50k/b9299685.ogg",
+          "sha256": "af7572052e8eb7a07fb1bb338152ca6c3295eb1abdb278d37b4938ce69752172"
+        }
+      ],
+      "purpose": "Original recording (goat), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_aac264e6",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/273911/",
+      "author": "beskhu",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/aac264e6-2b60-4cb2-954d-71df69cc901e",
+          "path": "assets/library/freesound-fsd50k/aac264e6.ogg",
+          "sha256": "8b4159ba4f01bbafb6681b59e9582b661586670827992fabc9f8ff6422db70db"
+        }
+      ],
+      "purpose": "Original recording (goat), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_88117b3a",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/188182/",
+      "author": "Erokia",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/88117b3a-0147-46ee-95a7-bc217dde0238",
+          "path": "assets/library/freesound-fsd50k/88117b3a.ogg",
+          "sha256": "775e3e2267dd18d9f140621bbe6cca2fed7d7e77eb47437acf265889a944f72f"
+        }
+      ],
+      "purpose": "Original recording (goat), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_d5c472c1",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/428103/",
+      "author": "Garuda1982",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/d5c472c1-2645-4ed3-9514-abe1358f2a6d",
+          "path": "assets/library/freesound-fsd50k/d5c472c1.ogg",
+          "sha256": "ec6b22e9352976c7be5a2f4383f22dc7c890b07b8fc36fb85911df9afbc471d6"
+        }
+      ],
+      "purpose": "Original recording (sheep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_4b465dc5",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/28326/",
+      "author": "ftha",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/4b465dc5-a578-4088-b724-4698d6c5f2eb",
+          "path": "assets/library/freesound-fsd50k/4b465dc5.ogg",
+          "sha256": "34b31fc5db7303ca15ac63b16645bbed17f2e5d15ad1d9e4a9d7176215cd0e1e"
+        }
+      ],
+      "purpose": "Original recording (sheep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_a174c3d4",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233170/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/a174c3d4-7603-4651-9dc8-97fbafc303cf",
+          "path": "assets/library/freesound-fsd50k/a174c3d4.ogg",
+          "sha256": "39c11628957b25004a5875280c64ff2ff6b7f0767685b50e767819bb905cf64d"
+        }
+      ],
+      "purpose": "Original recording (pig), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_a2db79ed",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233183/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/a2db79ed-5d8a-4bae-9884-2901f4a6675c",
+          "path": "assets/library/freesound-fsd50k/a2db79ed.ogg",
+          "sha256": "55bba5f9c1b5547ee3ebf103adcc23f6a0e900a790158b213905175663c5d476"
+        }
+      ],
+      "purpose": "Original recording (pig), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_bce7907e",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/352698/",
+      "author": "josepharaoh99",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/bce7907e-b020-4a33-aef7-93e01e42b28d",
+          "path": "assets/library/freesound-fsd50k/bce7907e.ogg",
+          "sha256": "05a81f8a980b8ba31e1a89ff653e757158d6a00de73d5156da32f651f6c39da7"
+        }
+      ],
+      "purpose": "Original recording (pig), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_27b217ea",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/344972/",
+      "author": "mrmunk",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/27b217ea-2a5e-4d7e-9bde-8d2ddef98912",
+          "path": "assets/library/freesound-fsd50k/27b217ea.ogg",
+          "sha256": "9afe105fb6e0f9ce03eedf5659ae8d188ca911b710eeea4d96be4b6a911e6068"
+        }
+      ],
+      "purpose": "Original recording (pig), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_5280cd6b",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/260640/",
+      "author": "TheAcidRomance",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/5280cd6b-e537-4e67-9186-e1e0259136a8",
+          "path": "assets/library/freesound-fsd50k/5280cd6b.ogg",
+          "sha256": "3e4ab6e9090caa463cf2bda5394cfe437e88d831e0039fe5f04d6b858a282f1d"
+        }
+      ],
+      "purpose": "Original recording (pig), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_1d0dede3",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/197103/",
+      "author": "musicradiocreative",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/1d0dede3-936d-4bcc-9796-3affa81e942e",
+          "path": "assets/library/freesound-fsd50k/1d0dede3.ogg",
+          "sha256": "938ca37804542ff237341d42d9ecc231de83d44c6480f4a405b6db3999cd2359"
+        }
+      ],
+      "purpose": "Original recording (hen), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_d6bae097",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233093/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/d6bae097-28d9-4c00-bc28-f5fc6f34d197",
+          "path": "assets/library/freesound-fsd50k/d6bae097.ogg",
+          "sha256": "77966567bafc16c28eadbfd5740c8371213ef8682c6482dea0c8a2d5f41ccc04"
+        }
+      ],
+      "purpose": "Original recording (hen), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_21132fb3",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/316920/",
+      "author": "Rudmer_Rotteveel",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/21132fb3-2c79-4d51-a130-3409e094090e",
+          "path": "assets/library/freesound-fsd50k/21132fb3.ogg",
+          "sha256": "655afb66f9478da023409e7a41e8d09a410431b3326f05a6290c6875f24f880e"
+        }
+      ],
+      "purpose": "Original recording (hen), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_fe6a2d48",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/200339/",
+      "author": "jsbarrett",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/fe6a2d48-8f89-41a5-8349-6b2e163cbf56",
+          "path": "assets/library/freesound-fsd50k/fe6a2d48.ogg",
+          "sha256": "18c8d1ba55ad4f969b16fb58d350e85263990d8efb13d58ad15612c80277697d"
+        }
+      ],
+      "purpose": "Original recording (hen), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_4b827536",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233161/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/4b827536-760a-4778-bf6c-1726810febbe",
+          "path": "assets/library/freesound-fsd50k/4b827536.ogg",
+          "sha256": "519d3d43e897f69b69ab8b5aac48ac291ad9329fd63c9766f530ead4356ede90"
+        }
+      ],
+      "purpose": "Original recording (hen), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_5b5c4191",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233129/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/5b5c4191-e74c-4e44-8ad5-72038d7d60e1",
+          "path": "assets/library/freesound-fsd50k/5b5c4191.ogg",
+          "sha256": "349470e86452025d7cf672c24dfabf5425243c42243ce603911661e039ff0b96"
+        }
+      ],
+      "purpose": "Original recording (cow), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_353b35b5",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233128/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/353b35b5-1aa5-46a4-bc65-15d1af92c255",
+          "path": "assets/library/freesound-fsd50k/353b35b5.ogg",
+          "sha256": "9c891557a99e91053f0fcf1074b2ed38f681c3ea53e12c921f95faf46a5b9262"
+        }
+      ],
+      "purpose": "Original recording (cow), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_35985de3",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233145/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/35985de3-572d-474a-b8d6-50825438f38e",
+          "path": "assets/library/freesound-fsd50k/35985de3.ogg",
+          "sha256": "6ce0e222b5459ff14b2cf602be2e6c75e07be2ea05a85ca427d654edfc675aee"
+        }
+      ],
+      "purpose": "Original recording (cow), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_571d1772",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/233141/",
+      "author": "JarredGibb",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/571d1772-ff72-480f-bb14-12b2066bf992",
+          "path": "assets/library/freesound-fsd50k/571d1772.ogg",
+          "sha256": "002bc06cc15e48cef7a036598f450181de8ddcc670d17c9f7db6d42cd66a3be0"
+        }
+      ],
+      "purpose": "Original recording (cow), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_b8deb5e8",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/397236/",
+      "author": "black_trillium",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/b8deb5e8-93a2-47d7-b2c5-09dc082c772a",
+          "path": "assets/library/freesound-fsd50k/b8deb5e8.ogg",
+          "sha256": "1ef7dfd46513c258b7dc140e743705f6914f1b17ee19a21b2f12b4f06313918e"
+        }
+      ],
+      "purpose": "Original recording (horse), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_43bf4b9c",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/418155/",
+      "author": "14FPanskaZummer_Jakub",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/43bf4b9c-7b06-4a06-b062-d4a1929db853",
+          "path": "assets/library/freesound-fsd50k/43bf4b9c.ogg",
+          "sha256": "b7aae6afe271761a687afc20167bedaca5f3cd0aa2b51598daf2b641fb3eb211"
+        }
+      ],
+      "purpose": "Original recording (dog), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_0e1c9cc5",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/253754/",
+      "author": "arightwizard",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/0e1c9cc5-ebc7-4a4b-b8bd-5657aae8bdc0",
+          "path": "assets/library/freesound-fsd50k/0e1c9cc5.ogg",
+          "sha256": "8dfe0e744cdfba52a8241e49f401ceeedca46de9d505b9b8c827386d5de6ab0f"
+        }
+      ],
+      "purpose": "Original recording (dog), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_YELLWolvesDec252013",
+      "source": "web_cc0",
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-wolves.htm",
+      "author": "US National Park Service",
+      "license": "Public domain (US government work)",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLWolvesDec252013.mp3",
+          "path": "assets/library/nps-yellowstone/YELLWolvesDec252013.mp3",
+          "sha256": "8cbcfce2734e935bf2380223a01d4895fecbaabbbc7e7467459bdd64eafcb74d"
+        }
+      ],
+      "purpose": "Original recording (wolfhowl), approved by ear; the source of files in assets/audio/voices/."
+    },
+    {
+      "id": "voice_src_12591d72",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/380156/",
+      "author": "taure",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/12591d72-3d56-4fc8-bc70-9f8a2f55c361",
+          "path": "assets/library/freesound-fsd50k/12591d72.ogg",
+          "sha256": "02e9201ef9562e6f5fb411e20087b130d3650338b03e48db32e9e634b51342fa"
+        }
+      ],
+      "purpose": "Original recording (wolfhowl), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_062013bc",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/434049/",
+      "author": "klangfabrik",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/062013bc-3d80-4ac2-b73d-1e2d167ce14d",
+          "path": "assets/library/freesound-fsd50k/062013bc.ogg",
+          "sha256": "86fb172c4973e9a62abfe32dcd0717a5b3e3bc2ccab35658314c4b3251f84531"
+        }
+      ],
+      "purpose": "Original recording (wolfgrowl), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_d09a5eec",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/341178/",
+      "author": "pnthr",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/d09a5eec-ad0f-4bf8-97ad-faf286f29a1c",
+          "path": "assets/library/freesound-fsd50k/d09a5eec.ogg",
+          "sha256": "ae9eb81c4ed50678d6d1a8a7d05517ef3fbd809322f8b9c53dd6440d7e2fd550"
+        }
+      ],
+      "purpose": "Original recording (wolfgrowl), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_cc45ba1b",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/369590/",
+      "author": "taure",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/cc45ba1b-16ce-4a8e-8e15-de6ef2d8e61b",
+          "path": "assets/library/freesound-fsd50k/cc45ba1b.ogg",
+          "sha256": "3df54879fdf40cae31beda4ef5062c699eb0fff2c7dbea16fafc62524889a06e"
+        }
+      ],
+      "purpose": "Original recording (wolfgrowl), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_YELLgrizzlyC20160626SM303143",
+      "source": "web_cc0",
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm",
+      "author": "US National Park Service",
+      "license": "Public domain (US government work)",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLgrizzlyC20160626SM303143.mp3",
+          "path": "assets/library/nps-yellowstone/YELLgrizzlyC20160626SM303143.mp3",
+          "sha256": "c96423ed3a6f0ea2b5bcfe86a5075696a01bd559935f3932ba14770c1b01f582"
+        }
+      ],
+      "purpose": "Original recording (bear), approved by ear; the source of files in assets/audio/voices/."
+    },
+    {
+      "id": "voice_src_YELLGrizzlyBearVocalizations",
+      "source": "web_cc0",
+      "page": "https://www.nps.gov/yell/learn/photosmultimedia/grizzlysounds.htm",
+      "author": "US National Park Service",
+      "license": "Public domain (US government work)",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://www.nps.gov/nps-audiovideo/legacy/mp3/imr/avElement/yell-YELLGrizzlyBearVocalizations20160520Android1.mp3",
+          "path": "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3",
+          "sha256": "b8b4e11d49b0b988792d4bc843579d97099580c182ba6d669cded2c4675d77e9"
+        }
+      ],
+      "purpose": "Original recording (bear), approved by ear; the source of files in assets/audio/voices/."
+    },
+    {
+      "id": "voice_src_98f289ad",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/410343/",
+      "author": "waxsocks",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/98f289ad-56e2-43e4-9455-1f3ea458fcb6",
+          "path": "assets/library/freesound-fsd50k/98f289ad.ogg",
+          "sha256": "0b359c68540fe9eba85a58783259b2548fcf596d78d6d3109c553af0fbb90bc1"
+        }
+      ],
+      "purpose": "Original recording (bear), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_3aa5523a",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/256603/",
+      "author": "Kodack",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/3aa5523a-0d30-4039-9a87-5fe4ad612817",
+          "path": "assets/library/freesound-fsd50k/3aa5523a.ogg",
+          "sha256": "ba6e7849bc7364c0620fd767c19e103705963de8ebd4fdf5a91602500b2d4c8c"
+        }
+      ],
+      "purpose": "Original recording (manpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_48206b23",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/399626/",
+      "author": "SoundsForHim",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/48206b23-1d6b-4664-9383-bfb2abbce1bb",
+          "path": "assets/library/freesound-fsd50k/48206b23.ogg",
+          "sha256": "8f9f9dc0644ed9e25bbb9c8eaa9ded9de617dda0785a31fb8d0b4f59367801cb"
+        }
+      ],
+      "purpose": "Original recording (manpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_5748f5bc",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/319104/",
+      "author": "AbuNijmeh",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/5748f5bc-cb1a-4b72-bf23-668a353b84b3",
+          "path": "assets/library/freesound-fsd50k/5748f5bc.ogg",
+          "sha256": "8a24fc3a726700487c78ca8b7b47b0ab6918d314b60581c879e2774a14416c8e"
+        }
+      ],
+      "purpose": "Original recording (manpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_12997e8e",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/218895/",
+      "author": "Halgrimm",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/12997e8e-3fe6-4052-b721-afb638621872",
+          "path": "assets/library/freesound-fsd50k/12997e8e.ogg",
+          "sha256": "18b0e30d6488ab71b610b07fa294155251d256851913f808c1363223d463925f"
+        }
+      ],
+      "purpose": "Original recording (manpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_eaeacfd4",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/218894/",
+      "author": "Halgrimm",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/eaeacfd4-5fbe-42ba-b14b-4a556e0d09d5",
+          "path": "assets/library/freesound-fsd50k/eaeacfd4.ogg",
+          "sha256": "782be3547181e457c5fddc629d2ef85d491a070dbe1ccddeea5ef1782fbe7f90"
+        }
+      ],
+      "purpose": "Original recording (manpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_29049918",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/345450/",
+      "author": "Artmasterrich",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/29049918-88fc-4bcf-b6a6-88a5a5b97ee9",
+          "path": "assets/library/freesound-fsd50k/29049918.ogg",
+          "sha256": "915f460cebf07f3aa794e8cd53b2dae9ec312dbefa46659b5cf70529c10b8c04"
+        }
+      ],
+      "purpose": "Original recording (mandeath), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_b8243a12",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/178313/",
+      "author": "EagleClaw",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/b8243a12-c022-40d7-8b2c-cb6ec54ffd28",
+          "path": "assets/library/freesound-fsd50k/b8243a12.ogg",
+          "sha256": "e38e4691d6b87ddb0b7ed3da2ca8260b128e81664ce0258abe5dbae29d85d5c9"
+        }
+      ],
+      "purpose": "Original recording (mandeath), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_403afc21",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/243376/",
+      "author": "JohnsonBrandEditing",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/403afc21-cf6c-4fd5-872f-02bbe86aaadb",
+          "path": "assets/library/freesound-fsd50k/403afc21.ogg",
+          "sha256": "cad9263adfda01320d679590ec55f19bb7d3f998923d383198c2942edbb2a09c"
+        }
+      ],
+      "purpose": "Original recording (mandeath), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_f0f75875",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/243380/",
+      "author": "JohnsonBrandEditing",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/f0f75875-2f6f-4fc4-8e8b-6f40312f0779",
+          "path": "assets/library/freesound-fsd50k/f0f75875.ogg",
+          "sha256": "c51a38bbe6032d3f91d26db5024b93875c99709fa3800166a5dded287260c0e6"
+        }
+      ],
+      "purpose": "Original recording (mandeath), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_8a9583f8",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/169810/",
+      "author": "missozzy",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/8a9583f8-aefb-4b94-8b3f-16a3caf5b352",
+          "path": "assets/library/freesound-fsd50k/8a9583f8.ogg",
+          "sha256": "d850150037fd80b8de400a085b0edd13ad561b72f1d599591763173da1dc531a"
+        }
+      ],
+      "purpose": "Original recording (womanpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_f8a0b83e",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/169811/",
+      "author": "missozzy",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/f8a0b83e-51dd-41dd-9888-624006086ffe",
+          "path": "assets/library/freesound-fsd50k/f8a0b83e.ogg",
+          "sha256": "57cc6e385866ef2f7747715988a7a8114dbb2f8a639f4d974cf3e3dc42cdbdf3"
+        }
+      ],
+      "purpose": "Original recording (womanpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_e87f3742",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/241591/",
+      "author": "pushkin",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/e87f3742-01e8-4256-a804-69140376e44b",
+          "path": "assets/library/freesound-fsd50k/e87f3742.ogg",
+          "sha256": "c8d020fbb0aa876534fcdebb21fba25fad46cc500313b84fbae1e9c7e1d93bc5"
+        }
+      ],
+      "purpose": "Original recording (womanpain), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_1a7d28b3",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/359154/",
+      "author": "DissingCreeps",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/1a7d28b3-3352-4414-8faa-02b9a6b6c0dd",
+          "path": "assets/library/freesound-fsd50k/1a7d28b3.ogg",
+          "sha256": "02824b6a8395fb17420ef3aef99a5e83bfcf0bbdb87e07490db0bb03a3fa8663"
+        }
+      ],
+      "purpose": "Original recording (weep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_213f37b3",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/368388/",
+      "author": "MadamVicious",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/213f37b3-a3ba-4254-bf44-b4474886cbb8",
+          "path": "assets/library/freesound-fsd50k/213f37b3.ogg",
+          "sha256": "9105688835699216e7ade8cb3c3ce3c7634bd3631e6b84b25de4fd8268016685"
+        }
+      ],
+      "purpose": "Original recording (weep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_8fd61da9",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/172738/",
+      "author": "AlucardsBride",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/8fd61da9-eed9-4c6e-b0dd-af3614003f97",
+          "path": "assets/library/freesound-fsd50k/8fd61da9.ogg",
+          "sha256": "15afe3a17c185e9b873353a6310782a1905990801fb967e9e20862ae16e17d87"
+        }
+      ],
+      "purpose": "Original recording (weep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_0af022b8",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/364481/",
+      "author": "Samusasi",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/0af022b8-8d48-4fe2-b5b6-f70426ccd2ae",
+          "path": "assets/library/freesound-fsd50k/0af022b8.ogg",
+          "sha256": "df188195953c3394d3640992549b7698ec02f592383741d6001121b1f35d4eb5"
+        }
+      ],
+      "purpose": "Original recording (weep), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_9420ce0a",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/383781/",
+      "author": "deleted_user_7146007",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/9420ce0a-0825-41a3-8ebb-b4b151500e55",
+          "path": "assets/library/freesound-fsd50k/9420ce0a.ogg",
+          "sha256": "41eaea678fe353127e02f04e9d73d0777821a8c8e41994f91f88dbd7e7197244"
+        }
+      ],
+      "purpose": "Original recording (cough), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_411ce168",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/125418/",
+      "author": "jyoung20",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/411ce168-f3a7-4356-a57a-12939f10640e",
+          "path": "assets/library/freesound-fsd50k/411ce168.ogg",
+          "sha256": "1c94a982ac3f97dbf6ac37333f55535c55d3e928ecea0755bb9a21aadcadc6f2"
+        }
+      ],
+      "purpose": "Original recording (cough), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_1e458ea0",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/93031/",
+      "author": "higginsdj",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/1e458ea0-5010-4a6a-8552-a4b5417be422",
+          "path": "assets/library/freesound-fsd50k/1e458ea0.ogg",
+          "sha256": "41bd939665501fb5734ebe843589b7cd27b1cf05ceb6a6c50893f92179f9a409"
+        }
+      ],
+      "purpose": "Original recording (cough), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_a3b1ff3a",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/218306/",
+      "author": "SpliceSound",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/a3b1ff3a-3767-4535-8192-689aa842c47d",
+          "path": "assets/library/freesound-fsd50k/a3b1ff3a.ogg",
+          "sha256": "a94b011edf963bcda581448bf9690b4a435fbbaeb2f1090bafa854d98af308b4"
+        }
+      ],
+      "purpose": "Original recording (cough), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_52402e46",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/205012/",
+      "author": "thedapperdan",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/52402e46-1f26-491e-b5bc-6bb832683765",
+          "path": "assets/library/freesound-fsd50k/52402e46.ogg",
+          "sha256": "d404b5372e8e2a2fbe557274a7a9dd26bc9eb3a4e79b863adf009bd888b73f85"
+        }
+      ],
+      "purpose": "Original recording (cough), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_1459e688",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/392852/",
+      "author": "sebbas414",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/1459e688-6a0c-4d36-90e2-4b2dab16dd5f",
+          "path": "assets/library/freesound-fsd50k/1459e688.ogg",
+          "sha256": "4ea3ff025ea775f8636224858c37639dcb9666821c95010b4c59ad97b05c5443"
+        }
+      ],
+      "purpose": "Original recording (whisper), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_1890aa76",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/143902/",
+      "author": "geoneo0",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/1890aa76-362a-456e-a871-e6e3e7d41dfe",
+          "path": "assets/library/freesound-fsd50k/1890aa76.ogg",
+          "sha256": "39e12f28d94b4ef9ece75a65ed30663e3cc283fc841d73e1409f41cce50a7bbd"
+        }
+      ],
+      "purpose": "Original recording (whisper), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_0fdc4995",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/193809/",
+      "author": "geoneo0",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/0fdc4995-3b92-4c00-aba1-207a00e39913",
+          "path": "assets/library/freesound-fsd50k/0fdc4995.ogg",
+          "sha256": "77b8780ffe878c167940a921de690c98724c5c48f3aa91661af49299b5dfbf49"
+        }
+      ],
+      "purpose": "Original recording (whisper), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_ced5190d",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/179924/",
+      "author": "craiggroshek",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/ced5190d-0f5a-46a4-9291-baf95417947b",
+          "path": "assets/library/freesound-fsd50k/ced5190d.ogg",
+          "sha256": "b68bbae5b69dade7e8dcfd72ca5437baced2914faff4d9d104452d6f5a3e687c"
+        }
+      ],
+      "purpose": "Original recording (laugh), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_6310cd89",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/223851/",
+      "author": "MadamVicious",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/6310cd89-91ec-4c5e-b078-fb69736f877a",
+          "path": "assets/library/freesound-fsd50k/6310cd89.ogg",
+          "sha256": "db75651508374cbbd1e49d8044c84881f2d466e7b3d75600fcb2add7a9cbec83"
+        }
+      ],
+      "purpose": "Original recording (laugh), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_8881537c",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/166150/",
+      "author": "Adam_N",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/8881537c-ce9d-4df3-a66d-a54bf9c64a4d",
+          "path": "assets/library/freesound-fsd50k/8881537c.ogg",
+          "sha256": "6a6ffa5186cbdc13fe63de7232a66124a034d0d9a0114c43e9540c6f67381ff4"
+        }
+      ],
+      "purpose": "Original recording (laugh), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_d9cd6009",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/166133/",
+      "author": "Adam_N",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/d9cd6009-9082-4d50-99de-a13cfc0cddb9",
+          "path": "assets/library/freesound-fsd50k/d9cd6009.ogg",
+          "sha256": "eafcf166f054b26dbf87026b8b871523a0710c32483b793dd60df9c51d2259f8"
+        }
+      ],
+      "purpose": "Original recording (laugh), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_77fcb998",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/429038/",
+      "author": "theuncertainman",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/77fcb998-e433-43e1-81ff-61e2e2336653",
+          "path": "assets/library/freesound-fsd50k/77fcb998.ogg",
+          "sha256": "29fa1ea55543756351cde00cea71e09990e99b71d69518a8a008b96b6a17d392"
+        }
+      ],
+      "purpose": "Original recording (greet), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_68e17fd5",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/399638/",
+      "author": "SoundsForHim",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/68e17fd5-e2a1-42fc-8e9c-4cdbd10ae746",
+          "path": "assets/library/freesound-fsd50k/68e17fd5.ogg",
+          "sha256": "530837246746ed1f10be143d6213119537db89502216ab004b9bd9c243ad2855"
+        }
+      ],
+      "purpose": "Original recording (greet), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_59bf1324",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/422724/",
+      "author": "Grubzyy",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/59bf1324-7140-4063-9f89-24d09a34f43e",
+          "path": "assets/library/freesound-fsd50k/59bf1324.ogg",
+          "sha256": "2d41313971920e02338466fc01d89b511791165aab53e1f61dc207ec1f404932"
+        }
+      ],
+      "purpose": "Original recording (greet), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_d5951e72",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/139666/",
+      "author": "Penumbradubstep",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/d5951e72-0b40-4f3a-b0e5-284e9cdf8c47",
+          "path": "assets/library/freesound-fsd50k/d5951e72.ogg",
+          "sha256": "79d6b10e2528b303942a968fd3c9881946e3fe4fb98a449faf42388743736007"
+        }
+      ],
+      "purpose": "Original recording (prayer), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_0b071d1c",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/316640/",
+      "author": "benjaminharveydesign",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/0b071d1c-99d1-420c-a55f-50c81c759c4b",
+          "path": "assets/library/freesound-fsd50k/0b071d1c.ogg",
+          "sha256": "c910144940515ca401fcf2a4ef7487fd186ee78759fb994057a49fd6b251bf80"
+        }
+      ],
+      "purpose": "Original recording (panic), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_c9650c17",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/124022/",
+      "author": "magician5",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/c9650c17-c481-44af-ab2c-f708d728fc8f",
+          "path": "assets/library/freesound-fsd50k/c9650c17.ogg",
+          "sha256": "991bf4c4b619d89344b269bcb84d828e887bb7a9cfc27a9304fea533bbfd2cc1"
+        }
+      ],
+      "purpose": "Original recording (panic), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_63624237",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/260123/",
+      "author": "SpliceSound",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/63624237-055c-4631-8e4a-2305d300d790",
+          "path": "assets/library/freesound-fsd50k/63624237.ogg",
+          "sha256": "c0e470b110ee0c5c988ea03ec62438c6ce61cf3e4b5d348c9ebf855e0ee83fb5"
+        }
+      ],
+      "purpose": "Original recording (murmur), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_bda64400",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/260122/",
+      "author": "SpliceSound",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/bda64400-5fef-4c4c-abea-88ec4bba1632",
+          "path": "assets/library/freesound-fsd50k/bda64400.ogg",
+          "sha256": "4fd4f2548ab1bc74381197577c427e8f3aa469ebd00219150cba919f30898924"
+        }
+      ],
+      "purpose": "Original recording (murmur), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_src_df66a1de",
+      "source": "web_cc0",
+      "page": "https://freesound.org/s/333395/",
+      "author": "jayfrosting",
+      "license": "CC0 1.0",
+      "date_read": "2026-12-23",
+      "downloads": [
+        {
+          "url": "https://gateway.threenative.com/api/assets/public/df66a1de-83e0-481b-868a-13a0dd720df1",
+          "path": "assets/library/freesound-fsd50k/df66a1de.ogg",
+          "sha256": "eba873ae2e3248c7cd80245ee748443298e6eaf24d8bf0c006447bb9f2a527e2"
+        }
+      ],
+      "purpose": "Original recording (murmur), approved by ear; the source of files in assets/audio/voices/.",
+      "dataset_credit": "FSD50K v1.0 by Eduardo Fonseca, Xavier Favory, Jordi Pons, Frederic Font and Xavier Serra, https://zenodo.org/records/4060432, CC0 subset, audio edited; dataset labels and curation CC BY 4.0, https://creativecommons.org/licenses/by/4.0/"
+    },
+    {
+      "id": "voice_wolf_growl_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf growl (recorded dog growls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 1,
+        "start_s": 2.4,
+        "end_s": 4.3,
+        "pitch_factor": 0.85,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d09a5eec.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_growl_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_growl_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf growl (recorded dog growls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 2,
+        "start_s": 1.58,
+        "end_s": 2.9,
+        "pitch_factor": 0.85,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/cc45ba1b.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_growl_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_growl_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf growl (recorded dog growls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_growl",
+        "variant": 3,
+        "start_s": 11.0,
+        "end_s": 12.28,
+        "pitch_factor": 0.82,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/062013bc.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_growl_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_snarl_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf snarl (recorded dog snarls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 1,
+        "start_s": 5.57,
+        "end_s": 6.8,
+        "pitch_factor": 0.85,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/062013bc.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_snarl_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_snarl_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf snarl (recorded dog snarls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 2,
+        "start_s": 5.28,
+        "end_s": 6.38,
+        "pitch_factor": 0.85,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/cc45ba1b.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_snarl_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_snarl_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolf snarl (recorded dog snarls, pitched down)",
+      "recipe": {
+        "cue": "cue_wolf_snarl",
+        "variant": 3,
+        "start_s": 12.66,
+        "end_s": 13.8,
+        "pitch_factor": 0.88,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/062013bc.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_snarl_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 1,
+        "start_s": 0.26,
+        "end_s": 0.92,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/3aa5523a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 2,
+        "start_s": 0.54,
+        "end_s": 1.08,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/48206b23.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 3,
+        "start_s": 2.76,
+        "end_s": 3.28,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/5748f5bc.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 4,
+        "start_s": 2.63,
+        "end_s": 3.02,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/12997e8e.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 5,
+        "start_s": 2.28,
+        "end_s": 2.66,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/eaeacfd4.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_6",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager hurt: a short grunt",
+      "recipe": {
+        "cue": "cue_villager_pain",
+        "variant": 6,
+        "start_s": 4.03,
+        "end_s": 4.52,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/eaeacfd4.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_6.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_f_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Village woman hurt: a short cry",
+      "recipe": {
+        "cue": "cue_villager_pain_f",
+        "variant": 1,
+        "start_s": 0.44,
+        "end_s": 1.1,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/f8a0b83e.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_f_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_f_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Village woman hurt: a short cry",
+      "recipe": {
+        "cue": "cue_villager_pain_f",
+        "variant": 2,
+        "start_s": 2.4,
+        "end_s": 2.86,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8a9583f8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_f_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_f_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Village woman hurt: a short cry",
+      "recipe": {
+        "cue": "cue_villager_pain_f",
+        "variant": 3,
+        "start_s": 3.28,
+        "end_s": 3.68,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8a9583f8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_f_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_pain_f_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Village woman hurt: a short cry",
+      "recipe": {
+        "cue": "cue_villager_pain_f",
+        "variant": 4,
+        "start_s": 5.72,
+        "end_s": 6.32,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8a9583f8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_pain_f_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_death_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager dying: a falling cry",
+      "recipe": {
+        "cue": "cue_villager_death",
+        "variant": 1,
+        "start_s": 0.07,
+        "end_s": 1.75,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/29049918.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_death_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_death_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager dying: a falling cry",
+      "recipe": {
+        "cue": "cue_villager_death",
+        "variant": 2,
+        "start_s": 0.92,
+        "end_s": 2.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/b8243a12.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_death_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_flee_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager flees: a scream of fear",
+      "recipe": {
+        "cue": "cue_villager_flee",
+        "variant": 1,
+        "start_s": 0.37,
+        "end_s": 2.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -19.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/403afc21.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_flee_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_villager_flee_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Villager flees: a scream of fear",
+      "recipe": {
+        "cue": "cue_villager_flee",
+        "variant": 2,
+        "start_s": 0.29,
+        "end_s": 2.34,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -19.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/f0f75875.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/villager_flee_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_dog_bark_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A dog barking",
+      "recipe": {
+        "cue": "cue_dog_bark",
+        "variant": 1,
+        "start_s": 4.04,
+        "end_s": 5.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/dog_bark_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_dog_bark_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A dog barking",
+      "recipe": {
+        "cue": "cue_dog_bark",
+        "variant": 2,
+        "start_s": 6.42,
+        "end_s": 7.52,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/dog_bark_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_dog_bark_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A dog barking",
+      "recipe": {
+        "cue": "cue_dog_bark",
+        "variant": 3,
+        "start_s": 7.76,
+        "end_s": 8.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/43bf4b9c.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/dog_bark_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_dog_bark_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A dog barking",
+      "recipe": {
+        "cue": "cue_dog_bark",
+        "variant": 4,
+        "start_s": 1.33,
+        "end_s": 2.8,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/0e1c9cc5.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/dog_bark_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_ambush_whisper_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Red Eyes in the Night: whispering voices from the dark",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 1,
+        "start_s": 2.1,
+        "end_s": 4.7,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -16.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.25,
+        "fade_out_s": 0.45
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1890aa76.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/ambush_whisper_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_ambush_whisper_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Red Eyes in the Night: whispering voices from the dark",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 2,
+        "start_s": 4.75,
+        "end_s": 7.4,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -16.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.25,
+        "fade_out_s": 0.45
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1890aa76.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/ambush_whisper_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_ambush_whisper_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Red Eyes in the Night: whispering voices from the dark",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 3,
+        "start_s": 2.0,
+        "end_s": 4.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -16.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.25,
+        "fade_out_s": 0.45
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/0fdc4995.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/ambush_whisper_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_ambush_whisper_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Red Eyes in the Night: whispering voices from the dark",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 4,
+        "start_s": 8.55,
+        "end_s": 11.25,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -16.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.25,
+        "fade_out_s": 0.45
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/0fdc4995.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/ambush_whisper_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_ambush_whisper_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Red Eyes in the Night: whispering voices from the dark",
+      "recipe": {
+        "cue": "cue_ambush_whisper",
+        "variant": 5,
+        "start_s": 10.15,
+        "end_s": 12.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -16.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.25,
+        "fade_out_s": 0.45
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1459e688.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/ambush_whisper_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_goat_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Goat bleat",
+      "recipe": {
+        "cue": "cue_goat",
+        "variant": 1,
+        "start_s": 1.3,
+        "end_s": 2.25,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/b9299685.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/goat_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_goat_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Goat bleat",
+      "recipe": {
+        "cue": "cue_goat",
+        "variant": 2,
+        "start_s": 4.75,
+        "end_s": 5.62,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/b9299685.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/goat_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_goat_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Goat bleat",
+      "recipe": {
+        "cue": "cue_goat",
+        "variant": 3,
+        "start_s": 0.44,
+        "end_s": 1.65,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/aac264e6.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/goat_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_goat_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Goat bleat",
+      "recipe": {
+        "cue": "cue_goat",
+        "variant": 4,
+        "start_s": 5.74,
+        "end_s": 6.75,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/aac264e6.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/goat_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_goat_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Goat bleat",
+      "recipe": {
+        "cue": "cue_goat",
+        "variant": 5,
+        "start_s": 0.0,
+        "end_s": 0.95,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/88117b3a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/goat_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_sheep_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Sheep bleat",
+      "recipe": {
+        "cue": "cue_sheep",
+        "variant": 1,
+        "start_s": 0.8,
+        "end_s": 2.62,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5c472c1.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/sheep_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_sheep_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Sheep bleat",
+      "recipe": {
+        "cue": "cue_sheep",
+        "variant": 2,
+        "start_s": 6.86,
+        "end_s": 8.12,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5c472c1.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/sheep_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_sheep_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Sheep bleat",
+      "recipe": {
+        "cue": "cue_sheep",
+        "variant": 3,
+        "start_s": 13.6,
+        "end_s": 14.86,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5c472c1.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/sheep_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_sheep_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Sheep bleat",
+      "recipe": {
+        "cue": "cue_sheep",
+        "variant": 4,
+        "start_s": 16.9,
+        "end_s": 18.15,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5c472c1.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/sheep_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_sheep_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Sheep bleat",
+      "recipe": {
+        "cue": "cue_sheep",
+        "variant": 5,
+        "start_s": 0.08,
+        "end_s": 1.26,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/4b465dc5.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/sheep_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 1,
+        "start_s": 0.06,
+        "end_s": 0.95,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a174c3d4.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 2,
+        "start_s": 0.17,
+        "end_s": 0.56,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a2db79ed.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 3,
+        "start_s": 0.66,
+        "end_s": 1.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a2db79ed.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 4,
+        "start_s": 0.45,
+        "end_s": 1.25,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/27b217ea.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 5,
+        "start_s": 1.92,
+        "end_s": 2.92,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/27b217ea.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_grunt_6",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig grunting",
+      "recipe": {
+        "cue": "cue_pig_grunt",
+        "variant": 6,
+        "start_s": 4.78,
+        "end_s": 5.45,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.1
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/bce7907e.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_grunt_6.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 1,
+        "start_s": 3.04,
+        "end_s": 4.42,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/27b217ea.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 2,
+        "start_s": 4.47,
+        "end_s": 5.62,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/27b217ea.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 3,
+        "start_s": 0.02,
+        "end_s": 1.48,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/bce7907e.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 4,
+        "start_s": 2.28,
+        "end_s": 3.92,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/bce7907e.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 5,
+        "start_s": 0.12,
+        "end_s": 2.58,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/5280cd6b.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_pig_squeal_6",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Pig squealing",
+      "recipe": {
+        "cue": "cue_pig_squeal",
+        "variant": 6,
+        "start_s": 19.72,
+        "end_s": 22.58,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/5280cd6b.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/pig_squeal_6.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Hens clucking",
+      "recipe": {
+        "cue": "cue_hen",
+        "variant": 1,
+        "start_s": 2.0,
+        "end_s": 4.2,
+        "pitch_factor": 1.0,
+        "highpass_hz": 300,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1d0dede3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Hens clucking",
+      "recipe": {
+        "cue": "cue_hen",
+        "variant": 2,
+        "start_s": 5.7,
+        "end_s": 7.75,
+        "pitch_factor": 1.0,
+        "highpass_hz": 300,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1d0dede3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Hens clucking",
+      "recipe": {
+        "cue": "cue_hen",
+        "variant": 3,
+        "start_s": 12.4,
+        "end_s": 14.52,
+        "pitch_factor": 1.0,
+        "highpass_hz": 300,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1d0dede3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Hens clucking",
+      "recipe": {
+        "cue": "cue_hen",
+        "variant": 4,
+        "start_s": 0.27,
+        "end_s": 1.34,
+        "pitch_factor": 1.0,
+        "highpass_hz": 300,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d6bae097.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_alarm_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A hen's alarm call",
+      "recipe": {
+        "cue": "cue_hen_alarm",
+        "variant": 1,
+        "start_s": 0.0,
+        "end_s": 1.05,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/21132fb3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_alarm_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_hen_alarm_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A hen's alarm call",
+      "recipe": {
+        "cue": "cue_hen_alarm",
+        "variant": 2,
+        "start_s": 0.0,
+        "end_s": 1.05,
+        "pitch_factor": 1.06,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/21132fb3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/hen_alarm_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_rooster_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Rooster crow",
+      "recipe": {
+        "cue": "cue_rooster",
+        "variant": 1,
+        "start_s": 1.32,
+        "end_s": 3.32,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/fe6a2d48.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/rooster_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_rooster_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Rooster crow",
+      "recipe": {
+        "cue": "cue_rooster",
+        "variant": 2,
+        "start_s": 0.42,
+        "end_s": 2.14,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.12
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/4b827536.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/rooster_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_cow_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Cow lowing",
+      "recipe": {
+        "cue": "cue_cow",
+        "variant": 1,
+        "start_s": 0.0,
+        "end_s": 2.0,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/5b5c4191.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cow_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_cow_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Cow lowing",
+      "recipe": {
+        "cue": "cue_cow",
+        "variant": 2,
+        "start_s": 0.2,
+        "end_s": 1.98,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/353b35b5.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cow_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_cow_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Cow lowing",
+      "recipe": {
+        "cue": "cue_cow",
+        "variant": 3,
+        "start_s": 0.22,
+        "end_s": 1.15,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.03,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/571d1772.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cow_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_cow_far_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A cow lowing far off",
+      "recipe": {
+        "cue": "cue_cow_far",
+        "variant": 1,
+        "start_s": 0.8,
+        "end_s": 2.45,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/35985de3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cow_far_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_cow_far_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A cow lowing far off",
+      "recipe": {
+        "cue": "cue_cow_far",
+        "variant": 2,
+        "start_s": 3.25,
+        "end_s": 5.2,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -22.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/35985de3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cow_far_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_horse_snort_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A horse snorting",
+      "recipe": {
+        "cue": "cue_horse_snort",
+        "variant": 1,
+        "start_s": 0.42,
+        "end_s": 0.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/b8deb5e8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/horse_snort_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_horse_snort_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A horse snorting",
+      "recipe": {
+        "cue": "cue_horse_snort",
+        "variant": 2,
+        "start_s": 1.9,
+        "end_s": 2.38,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/b8deb5e8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/horse_snort_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_howl_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolves howling",
+      "recipe": {
+        "cue": "cue_wolf_howl",
+        "variant": 1,
+        "start_s": 1.6,
+        "end_s": 8.8,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLWolvesDec252013.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_howl_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_howl_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolves howling",
+      "recipe": {
+        "cue": "cue_wolf_howl",
+        "variant": 2,
+        "start_s": 16.3,
+        "end_s": 23.3,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLWolvesDec252013.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_howl_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_howl_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolves howling",
+      "recipe": {
+        "cue": "cue_wolf_howl",
+        "variant": 3,
+        "start_s": 2.3,
+        "end_s": 7.95,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/12591d72.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_howl_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_howl_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolves howling",
+      "recipe": {
+        "cue": "cue_wolf_howl",
+        "variant": 4,
+        "start_s": 8.0,
+        "end_s": 13.4,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/12591d72.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_howl_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_wolf_howl_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wolves howling",
+      "recipe": {
+        "cue": "cue_wolf_howl",
+        "variant": 5,
+        "start_s": 17.38,
+        "end_s": 23.4,
+        "pitch_factor": 1.0,
+        "highpass_hz": 200,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/12591d72.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wolf_howl_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_growl_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Grizzly huffing and growling",
+      "recipe": {
+        "cue": "cue_bear_growl",
+        "variant": 1,
+        "start_s": 16.25,
+        "end_s": 20.05,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_growl_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_growl_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Grizzly huffing and growling",
+      "recipe": {
+        "cue": "cue_bear_growl",
+        "variant": 2,
+        "start_s": 33.0,
+        "end_s": 36.15,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_growl_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_growl_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Grizzly huffing and growling",
+      "recipe": {
+        "cue": "cue_bear_growl",
+        "variant": 3,
+        "start_s": 42.45,
+        "end_s": 46.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_growl_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_growl_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Grizzly huffing and growling",
+      "recipe": {
+        "cue": "cue_bear_growl",
+        "variant": 4,
+        "start_s": 54.45,
+        "end_s": 57.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_growl_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_growl_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Grizzly huffing and growling",
+      "recipe": {
+        "cue": "cue_bear_growl",
+        "variant": 5,
+        "start_s": 66.22,
+        "end_s": 69.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.05,
+        "fade_out_s": 0.3
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLGrizzlyBearVocalizations.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_growl_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_roar_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Bear roaring",
+      "recipe": {
+        "cue": "cue_bear_roar",
+        "variant": 1,
+        "start_s": 8.7,
+        "end_s": 14.2,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.08,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLgrizzlyC20160626SM303143.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_roar_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_roar_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Bear roaring",
+      "recipe": {
+        "cue": "cue_bear_roar",
+        "variant": 2,
+        "start_s": 24.55,
+        "end_s": 28.35,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.08,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLgrizzlyC20160626SM303143.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_roar_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_roar_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Bear roaring",
+      "recipe": {
+        "cue": "cue_bear_roar",
+        "variant": 3,
+        "start_s": 47.15,
+        "end_s": 50.75,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.08,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/nps-yellowstone/YELLgrizzlyC20160626SM303143.mp3"
+      ],
+      "files": [
+        "assets/audio/voices/bear_roar_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_bear_roar_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Bear roaring",
+      "recipe": {
+        "cue": "cue_bear_roar",
+        "variant": 4,
+        "start_s": 1.1,
+        "end_s": 4.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.08,
+        "fade_out_s": 0.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/98f289ad.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/bear_roar_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_scream_f_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman screaming",
+      "recipe": {
+        "cue": "cue_scream_f",
+        "variant": 1,
+        "start_s": 0.36,
+        "end_s": 1.95,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/e87f3742.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/scream_f_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_scream_f_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman screaming",
+      "recipe": {
+        "cue": "cue_scream_f",
+        "variant": 2,
+        "start_s": 0.3,
+        "end_s": 2.1,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8a9583f8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/scream_f_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_scream_f_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman screaming",
+      "recipe": {
+        "cue": "cue_scream_f",
+        "variant": 3,
+        "start_s": 5.68,
+        "end_s": 6.95,
+        "pitch_factor": 1.0,
+        "highpass_hz": 120,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8a9583f8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/scream_f_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_weep_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman weeping",
+      "recipe": {
+        "cue": "cue_weep",
+        "variant": 1,
+        "start_s": 2.58,
+        "end_s": 5.38,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1a7d28b3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/weep_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_weep_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman weeping",
+      "recipe": {
+        "cue": "cue_weep",
+        "variant": 2,
+        "start_s": 1.95,
+        "end_s": 5.1,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/213f37b3.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/weep_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_weep_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman weeping",
+      "recipe": {
+        "cue": "cue_weep",
+        "variant": 3,
+        "start_s": 4.42,
+        "end_s": 6.4,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8fd61da9.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/weep_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_weep_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman weeping",
+      "recipe": {
+        "cue": "cue_weep",
+        "variant": 4,
+        "start_s": 9.9,
+        "end_s": 13.15,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8fd61da9.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/weep_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_weep_5",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman weeping",
+      "recipe": {
+        "cue": "cue_weep",
+        "variant": 5,
+        "start_s": 0.0,
+        "end_s": 2.18,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.04,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/0af022b8.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/weep_5.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough",
+        "variant": 1,
+        "start_s": 1.98,
+        "end_s": 3.82,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/9420ce0a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough",
+        "variant": 2,
+        "start_s": 0.48,
+        "end_s": 3.45,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/411ce168.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough",
+        "variant": 3,
+        "start_s": 0.35,
+        "end_s": 2.02,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/1e458ea0.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_f_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough_f",
+        "variant": 1,
+        "start_s": 0.62,
+        "end_s": 1.3,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a3b1ff3a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_f_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_f_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough_f",
+        "variant": 2,
+        "start_s": 4.42,
+        "end_s": 5.14,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a3b1ff3a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_f_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_f_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough_f",
+        "variant": 3,
+        "start_s": 7.02,
+        "end_s": 8.42,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a3b1ff3a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_f_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_cough_f_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A woman coughing (plague)",
+      "recipe": {
+        "cue": "cue_cough_f",
+        "variant": 4,
+        "start_s": 10.82,
+        "end_s": 11.45,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/a3b1ff3a.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/cough_f_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_wheeze_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wheezing breath (plague)",
+      "recipe": {
+        "cue": "cue_wheeze",
+        "variant": 1,
+        "start_s": 1.36,
+        "end_s": 2.76,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/52402e46.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wheeze_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_wheeze_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wheezing breath (plague)",
+      "recipe": {
+        "cue": "cue_wheeze",
+        "variant": 2,
+        "start_s": 2.86,
+        "end_s": 4.98,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/52402e46.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wheeze_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_wheeze_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wheezing breath (plague)",
+      "recipe": {
+        "cue": "cue_wheeze",
+        "variant": 3,
+        "start_s": 6.28,
+        "end_s": 8.08,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/52402e46.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wheeze_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_wheeze_4",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Wheezing breath (plague)",
+      "recipe": {
+        "cue": "cue_wheeze",
+        "variant": 4,
+        "start_s": 8.22,
+        "end_s": 9.7,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.15
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/52402e46.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/wheeze_4.ogg"
+      ]
+    },
+    {
+      "id": "voice_laugh_witch_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An old woman's laugh",
+      "recipe": {
+        "cue": "cue_laugh_witch",
+        "variant": 1,
+        "start_s": 0.1,
+        "end_s": 3.35,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/ced5190d.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/laugh_witch_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_laugh_witch_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An old woman's laugh",
+      "recipe": {
+        "cue": "cue_laugh_witch",
+        "variant": 2,
+        "start_s": 3.8,
+        "end_s": 5.45,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": true,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/ced5190d.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/laugh_witch_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_laugh_witch_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An old woman's laugh",
+      "recipe": {
+        "cue": "cue_laugh_witch",
+        "variant": 3,
+        "start_s": 0.0,
+        "end_s": 3.55,
+        "pitch_factor": 1.0,
+        "highpass_hz": 150,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.25
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/6310cd89.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/laugh_witch_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_laugh_old_man_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An old man's laugh",
+      "recipe": {
+        "cue": "cue_laugh_old_man",
+        "variant": 1,
+        "start_s": 0.07,
+        "end_s": 2.55,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/8881537c.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/laugh_old_man_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_laugh_old_man_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An old man's laugh",
+      "recipe": {
+        "cue": "cue_laugh_old_man",
+        "variant": 2,
+        "start_s": 0.22,
+        "end_s": 3.15,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.2
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d9cd6009.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/laugh_old_man_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_greet_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man's greeting",
+      "recipe": {
+        "cue": "cue_greet",
+        "variant": 1,
+        "start_s": 0.1,
+        "end_s": 0.85,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/77fcb998.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/greet_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_greet_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man's greeting",
+      "recipe": {
+        "cue": "cue_greet",
+        "variant": 2,
+        "start_s": 0.72,
+        "end_s": 2.2,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/68e17fd5.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/greet_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_shout_stop_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A man shouts Stop",
+      "recipe": {
+        "cue": "cue_shout_stop",
+        "variant": 1,
+        "start_s": 0.18,
+        "end_s": 0.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 80,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.008,
+        "fade_out_s": 0.08
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/59bf1324.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/shout_stop_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_chant_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Church chanting",
+      "recipe": {
+        "cue": "cue_chant",
+        "variant": 1,
+        "start_s": 0.0,
+        "end_s": 12.85,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.4,
+        "fade_out_s": 1.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5951e72.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/chant_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_chant_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Church chanting",
+      "recipe": {
+        "cue": "cue_chant",
+        "variant": 2,
+        "start_s": 13.05,
+        "end_s": 25.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.4,
+        "fade_out_s": 1.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/d5951e72.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/chant_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_crowd_panic_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A crowd screaming in panic",
+      "recipe": {
+        "cue": "cue_crowd_panic",
+        "variant": 1,
+        "start_s": 0.1,
+        "end_s": 5.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/c9650c17.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/crowd_panic_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_crowd_panic_2",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A crowd screaming in panic",
+      "recipe": {
+        "cue": "cue_crowd_panic",
+        "variant": 2,
+        "start_s": 5.6,
+        "end_s": 10.6,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/c9650c17.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/crowd_panic_2.ogg"
+      ]
+    },
+    {
+      "id": "voice_crowd_panic_3",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "A crowd screaming in panic",
+      "recipe": {
+        "cue": "cue_crowd_panic",
+        "variant": 3,
+        "start_s": 10.6,
+        "end_s": 16.1,
+        "pitch_factor": 1.0,
+        "highpass_hz": 100,
+        "denoise": false,
+        "loop": false,
+        "peak_ceiling_dbfs": -6.0,
+        "target_momentary_lufs": -20.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "fade_in_s": 0.15,
+        "fade_out_s": 0.8
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/c9650c17.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/crowd_panic_3.ogg"
+      ]
+    },
+    {
+      "id": "voice_bed_mob_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "An angry mob (loop)",
+      "recipe": {
+        "cue": "cue_bed_mob",
+        "variant": 1,
+        "start_s": 0.0,
+        "end_s": 12.07,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "crossfade_s": 1.0
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/0b071d1c.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/bed_mob_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_bed_murmur_large_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Murmur of a large group indoors (loop)",
+      "recipe": {
+        "cue": "cue_bed_murmur_large",
+        "variant": 1,
+        "start_s": 0.8,
+        "end_s": 21.8,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "crossfade_s": 2.0
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/63624237.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/bed_murmur_large_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_bed_murmur_medium_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Murmur of a medium group indoors (loop)",
+      "recipe": {
+        "cue": "cue_bed_murmur_medium",
+        "variant": 1,
+        "start_s": 0.2,
+        "end_s": 20.2,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "crossfade_s": 2.0
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/bda64400.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/bed_murmur_medium_1.ogg"
+      ]
+    },
+    {
+      "id": "voice_bed_murmur_small_1",
+      "source": "made",
+      "script": "tools/audio/make_voices.py",
+      "purpose": "Murmur of a small group (loop)",
+      "recipe": {
+        "cue": "cue_bed_murmur_small",
+        "variant": 1,
+        "start_s": 0.5,
+        "end_s": 7.9,
+        "pitch_factor": 1.0,
+        "highpass_hz": 60.0,
+        "denoise": false,
+        "loop": true,
+        "peak_ceiling_dbfs": -6.0,
+        "target_lufs": -30.0,
+        "encode": "libvorbis q6, 48 kHz mono",
+        "crossfade_s": 1.5
+      },
+      "derived_from": [
+        "assets/library/freesound-fsd50k/df66a1de.ogg"
+      ],
+      "files": [
+        "assets/audio/voices/bed_murmur_small_1.ogg"
+      ]
+    }
+  ]
+}

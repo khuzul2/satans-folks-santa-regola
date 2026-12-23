@@ -70,57 +70,6 @@
       ]
     },
     {
-      "id": "ambush_ambush_whisper_1",
-      "source": "made",
-      "script": "tools/audio/make_ambush.py",
-      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
-      "recipe": {
-        "cue": "cue_ambush_whisper",
-        "variant": 1,
-        "seed": 2114092927,
-        "target_momentary_lufs": -16.0,
-        "peak_ceiling_dbfs": -6.0,
-        "encode": "libvorbis q6, 48 kHz mono"
-      },
-      "files": [
-        "assets/audio/ambush/ambush_whisper_1.ogg"
-      ]
-    },
-    {
-      "id": "ambush_ambush_whisper_2",
-      "source": "made",
-      "script": "tools/audio/make_ambush.py",
-      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
-      "recipe": {
-        "cue": "cue_ambush_whisper",
-        "variant": 2,
-        "seed": 151343081,
-        "target_momentary_lufs": -16.0,
-        "peak_ceiling_dbfs": -6.0,
-        "encode": "libvorbis q6, 48 kHz mono"
-      },
-      "files": [
-        "assets/audio/ambush/ambush_whisper_2.ogg"
-      ]
-    },
-    {
-      "id": "ambush_ambush_whisper_3",
-      "source": "made",
-      "script": "tools/audio/make_ambush.py",
-      "purpose": "Red Eyes in the Night: whispers from the dark (breathy sibilants)",
-      "recipe": {
-        "cue": "cue_ambush_whisper",
-        "variant": 3,
-        "seed": 269229651,
-        "target_momentary_lufs": -16.0,
-        "peak_ceiling_dbfs": -6.0,
-        "encode": "libvorbis q6, 48 kHz mono"
-      },
-      "files": [
-        "assets/audio/ambush/ambush_whisper_3.ogg"
-      ]
-    },
-    {
       "id": "ambush_ambush_blink_1",
       "source": "made",
       "script": "tools/audio/make_ambush.py",
