@@ -625,7 +625,8 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 			offsets.append(square.normalized() * off.length() if square.length() > 0.001 else Vector3.ZERO)
 	var spots: Array[Spot] = []
 	for off: Vector3 in offsets:
-		var spot: Spot = _meet(src, posed, eye, (aim + off - eye).normalized(), BESIDE_M if offsets.size() == 1 else 0.0)
+		# the tines go in side by side: their rays run parallel, so the spacing on the body is the fork's at any depth
+		var spot: Spot = _meet(src, posed, eye + off, forward, BESIDE_M if offsets.size() == 1 else 0.0)
 		if spot != null:
 			spots.append(spot)
 	if spots.is_empty() and offsets.size() > 1:
