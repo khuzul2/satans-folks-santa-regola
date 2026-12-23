@@ -25,6 +25,9 @@ const BUSH_MESH_KEY: String = "_nature_quaternius-stylized-nature-megakit_bush-c
 const GROUP: StringName = &"grass_field"
 const MASK_SIZE: int = 1024
 const NOISE_SIZE: int = 256
+## The sward's tuft ranks (VIS-36, tools/forge/forge_groundcover.py): one tile of blades and its size on the ground.
+const COVER_TUFTS_PATH: String = "res://assets/forged/groundcover/sward_tufts.png"
+const TUFT_TILE_M: float = 2.56
 const INSIDE_MARGIN_M: float = 0.5
 const RING_WIDTH_M: float = 1.3
 const REBUILD_MASK_FRAMES: Array[int] = [3, 240]
@@ -94,6 +97,17 @@ func build() -> void:
 			mat.set_shader_parameter(&"cover_atlas", cover_atlas)
 			mat.set_shader_parameter(&"sward_tex", load(COVER_SWARD_PATH) as Texture2D)
 			mat.set_shader_parameter(&"card_size_m", tuning.cover_card_m)
+			mat.set_shader_parameter(&"sward_gain", tuning.sward_gain)
+			mat.set_shader_parameter(&"sward_bias", tuning.sward_bias)
+			mat.set_shader_parameter(&"edge_big_m", tuning.sward_edge_big_m)
+			mat.set_shader_parameter(&"edge_small_m", tuning.sward_edge_small_m)
+			mat.set_shader_parameter(&"edge_small_share", tuning.sward_edge_small_share)
+			mat.set_shader_parameter(&"edge_warp_m", tuning.sward_edge_warp_m)
+			mat.set_shader_parameter(&"edge_band", tuning.sward_edge_band)
+			mat.set_shader_parameter(&"edge_lift", tuning.sward_edge_lift)
+			mat.set_shader_parameter(&"stray_share", tuning.sward_stray_share)
+			mat.set_shader_parameter(&"tuft_tex", load(COVER_TUFTS_PATH) as Texture2D)
+			mat.set_shader_parameter(&"tuft_tile_m", TUFT_TILE_M)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
 		mat.set_shader_parameter(&"ground_ctl", ctl)
@@ -394,6 +408,53 @@ func shown_cells() -> int:
 			if mmi.visible:
 				n += 1
 	return n
+
+
+## CPU mirror of grass_cover.gdshader's sward shape (VIS-36): how far inside a patch the world point lies (noise units,
+## negative outside) for the given covered share. `noise` is the field's own noise image (_make_noise_texture).
+static func sward_margin(p: Vector2, share: float, noise: Image, t: GrassTuning) -> float:
+	var warp: Color = _noise_at(noise, p * 0.2375 + Vector2(0.31, 0.31))
+	var w: Vector2 = p + Vector2(warp.r - 0.5, warp.g - 0.5) * t.sward_edge_warp_m
+	var big: float = _noise_at(noise, w / t.sward_edge_big_m * 0.125).r
+	var slow: float = _noise_at(noise, (p * 0.09 + Vector2(71.0, 71.0)) * 0.125).r
+	var m: float = lerpf(0.1, 0.9, share) + t.sward_bias - (big + (slow - 0.5) * 0.15)
+	m = lerpf(-1.0, m, smoothstep(0.0, 0.08, share))
+	return lerpf(m, 1.0, smoothstep(0.85, 1.0, share))
+
+
+## CPU mirror: which tufts stand at a point with that margin (1 the closed middle, 0 none).
+static func sward_edge_density(p: Vector2, margin: float, noise: Image, t: GrassTuning) -> float:
+	if margin >= t.sward_edge_band:
+		return 1.0
+	var r: Vector2 = Vector2(p.x * 0.825 - p.y * 0.565, p.x * 0.565 + p.y * 0.825)
+	var small: float = _noise_at(noise, (r / t.sward_edge_small_m + Vector2(23.0, 23.0)) * 0.125).r
+	var d: float = clampf(margin / t.sward_edge_band + 0.3 + (small - 0.5) * 2.0 * t.sward_edge_small_share, 0.0, 1.0)
+	return d * smoothstep(0.0, 0.4, d)
+
+
+## CPU mirror: how much of its tufts a sward card keeps at `rr` (distance from its centre in card sides).
+static func sward_card_rim(rr: float) -> float:
+	return 1.6 * (1.0 - smoothstep(0.28, 0.48, rr))
+
+
+## Share of the ground the sward covers, from its density and the distance fade (mirrors the shader).
+static func sward_cover(density: float, fade: float, t: GrassTuning) -> float:
+	return (1.0 - exp(-t.sward_gain * density)) * fade
+
+
+## Bilinear, repeating sample as the sampler does it.
+static func _noise_at(noise: Image, uv: Vector2) -> Color:
+	var x: float = uv.x * float(noise.get_width()) - 0.5
+	var y: float = uv.y * float(noise.get_height()) - 0.5
+	var x0: int = floori(x)
+	var y0: int = floori(y)
+	var fx: float = x - float(x0)
+	var fy: float = y - float(y0)
+	var w: int = noise.get_width()
+	var h: int = noise.get_height()
+	var a: Color = noise.get_pixel(posmod(x0, w), posmod(y0, h)).lerp(noise.get_pixel(posmod(x0 + 1, w), posmod(y0, h)), fx)
+	var b: Color = noise.get_pixel(posmod(x0, w), posmod(y0 + 1, h)).lerp(noise.get_pixel(posmod(x0 + 1, w), posmod(y0 + 1, h)), fx)
+	return a.lerp(b, fy)
 
 
 ## CPU mirror of the shader's deterministic density terms (no noise): the share of ground that may carry full cover

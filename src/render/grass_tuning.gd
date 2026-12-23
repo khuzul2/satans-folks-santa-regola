@@ -32,6 +32,18 @@ extends Resource
 @export var cover_card_m: float = 0.40
 ## Share of cover clumps that also carry one big flat turf card (the sward underlay: no bare soil between the rosettes).
 @export var cover_sward_share: float = 0.22
+## VIS-36, the sward's ragged outline (grass_cover.gdshader): how fast thin ground fills, the size of the patch shapes and
+## of the clumping in the edge zone, that clumping's weight, the warp, the noise margin of the edge zone, the lift of the
+## outer blades' value, and the share of single tufts just outside.
+@export var sward_gain: float = 4.0
+@export var sward_bias: float = 0.23
+@export var sward_edge_big_m: float = 1.5
+@export var sward_edge_small_m: float = 0.3
+@export var sward_edge_small_share: float = 0.3
+@export var sward_edge_warp_m: float = 0.3
+@export var sward_edge_band: float = 0.55
+@export var sward_edge_lift: float = 1.3
+@export var sward_stray_share: float = 0.22
 ## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
 @export var fern_fronds: int = 14
 @export var fern_segments: int = 8

@@ -2,7 +2,7 @@
 Six 256 px cells (3 x 2) of one RGBA atlas, seen from above (the cards lie nearly flat, root at the cell centre):
   0 clover rosette   1 plantain rosette   2 low broadleaf weed   3 moss tuft   4 dry dead grass   5 stones and twigs
 Alpha is a hard cut-out (alpha scissor in shaders/grass.gdshader); colours are muted alpine, tinted per zone in the shader.
-Usage: python tools/forge/forge_groundcover.py   -> assets/forged/groundcover/cover_atlas.png, cover_sward.png + cover_atlas_report.json"""
+Usage: python tools/forge/forge_groundcover.py   -> assets/forged/groundcover/cover_atlas.png, cover_sward.png, sward_tufts.png + cover_atlas_report.json"""
 import json
 import math
 import random
@@ -200,6 +200,32 @@ def sward(rng):
     return im
 
 
+def tufts(rng: random.Random) -> Image.Image:
+    """VIS-36: rank of the lowest tuft with a blade over each texel, for one 2.56 m tile (grass_cover.gdshader keeps a texel
+    while the edge density is above its rank). Between the blades a high rank in 2 cm cells, so gaps open last and unevenly."""
+    size, tile_m, grid, blades = 512, 2.56, 17, 6
+    step, px_per_m = size / grid, size / tile_m
+    cells = np.array([[rng.uniform(0.72, 0.98) for _ in range(size // 4)] for _ in range(size // 4)])
+    img = np.kron(cells, np.ones((4, 4)))
+    for gy in range(grid):
+        for gx in range(grid):
+            cx, cy = (gx + rng.random()) * step, (gy + rng.random()) * step
+            rank = rng.uniform(0.03, 0.77)
+            for b in range(blades):
+                a = math.tau * (b + rng.random()) / blades
+                dx, dy = math.cos(a), math.sin(a)
+                length = int(rng.uniform(0.11, 0.28) * px_per_m)
+                for i in range(length):
+                    half = 3.6 * (1.0 - i / length)
+                    for k in range(-math.ceil(half), math.ceil(half) + 1):
+                        if abs(k) > half + 0.3:
+                            continue
+                        x = int(math.floor(cx + dx * i - dy * k)) % size
+                        y = int(math.floor(cy + dy * i + dx * k)) % size
+                        img[y, x] = min(img[y, x], rank)
+    return Image.fromarray((img * 255.0 + 0.5).astype(np.uint8), "L")
+
+
 MAKERS = [clover, plantain, weed, moss, dry, stones]
 NAMES = ["clover_rosette", "plantain_rosette", "broadleaf_weed", "moss_tuft", "dry_grass", "stones_twigs"]
 
@@ -242,6 +268,7 @@ def main() -> None:
     sw = bleed(big.resize((CELL, CELL), Image.LANCZOS))
     sw.save(OUT / "cover_sward.png")
     stats["sward"] = {"size": [CELL, CELL], "coverage": round(float((np.asarray(sw)[..., 3] > 127).mean()), 3)}
+    tufts(random.Random(7200)).save(OUT / "sward_tufts.png")
     (OUT / "cover_atlas_report.json").write_text(json.dumps({"size": list(atlas.size), "cells": stats}, indent=1) + "\n")
     print("[groundcover] wrote", OUT / "cover_atlas.png", stats)
 
