@@ -234,14 +234,19 @@ func test_how_it_leaves_and_what_it_leaves() -> void:
 	var at: Vector2 = _flat(director.wolf.global_position)
 	var wolf: GreyWolf = director.wolf
 	assert_true(wolf.find_children("*", "CollisionObject3D", true, false).is_empty(), "nothing to hit: bolts pass")
+	var peak: float = 0.0
+	var alight: int = 0
 	for i: int in range(80):
 		director.step(0.05, _view(eye, at))
+		peak = maxf(peak, wolf.glint_level())
+		alight += 1 if wolf.glint_level() > 0.01 else 0
 	assert_true(wolf.noticed, "it turned its head")
-	assert_true(wolf.glint_level() > 0.2, "the eyes catch the light: %.2f" % wolf.glint_level())
-	var dim: float = wolf.glint_level()
+	assert_true(peak > 0.15 and peak < 0.3, "the eyes catch the light, faintly: %.2f" % peak)
+	assert_true(alight * 0.05 <= 1.0, "a short glint: %.2f s" % (alight * 0.05))
+	assert_true(wolf.glint_level() < 0.01, "not two steady dots")
 	for i: int in range(20):
 		director.step(0.05, _view(eye, at, true))
-	assert_true(dim < 0.6 and director.last_reason == MicletRules.LEAVE_LANTERN, "the raised lantern sends it off: %s" % director.last_reason)
+	assert_true(director.last_reason == MicletRules.LEAVE_LANTERN, "the raised lantern sends it off: %s" % director.last_reason)
 	for i: int in range(60):
 		if director.wolf != null:
 			director.step(0.05, _view(eye, at, true))
@@ -250,6 +255,26 @@ func test_how_it_leaves_and_what_it_leaves() -> void:
 	assert_null(director.wolf)
 	assert_not_null(director.signs)
 	assert_eq(director.signs.find_children("*", "Decal", true, false).size(), WolfSigns.PRINTS)
+
+
+## The highest the eyes reach while a wolf is watched, with the light up or not.
+func _glint_peak(lit: bool) -> float:
+	_haunt(5, 2)
+	var eye: Vector2 = Vector2(140.0, 200.0)
+	var look: Vector2 = eye + Vector2(10.0, 0.0)
+	var wolf: GreyWolf = director.place(Vector3(190.0, 0.0, 200.0), _view(eye, look, lit))
+	director.set_physics_process(false)
+	var peak: float = 0.0
+	for i: int in range(80):
+		director.step(0.05, _view(eye, look, lit))
+		peak = maxf(peak, wolf.glint_level())
+	return peak
+
+
+func test_the_players_light_brightens_the_glint() -> void:
+	var dark: float = _glint_peak(false)
+	var lit: float = _glint_peak(true)
+	assert_true(dark > 0.15 and lit > dark and lit < 0.4, "%.2f dark, %.2f lit" % [dark, lit])
 
 
 func test_a_shot_sends_it_off() -> void:

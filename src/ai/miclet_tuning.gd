@@ -60,23 +60,38 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var fade_s: float = 1.4
 @export var sink_m: float = 0.3
 
-@export_group("Look")
+@export_group("Body")
+# everything that names a part of the model: another body (game-design.md 8.7) is a change of these values only
+@export var body_scene: PackedScene = preload("res://scenes/props/creatures/en_wolf.tscn")
 @export var body_scale: float = 1.6                # wrong for a wolf; the timber wolf is 0.8 m at the shoulder
-@export var hump_scale: float = 1.3                # the fore body only: heavy shoulders
-@export var head_low_deg: float = 26.0             # the neck carried low
+@export var clip_stand: StringName = &"Idle"
+@export var clip_step: StringName = &"Walk"
+@export var bone_head: StringName = &"Head"        # the eyes ride it
+@export var head_turn_bones: Dictionary[StringName, float] = {&"Neck1": 0.2, &"Neck3": 0.3, &"Head": 0.5}   # shares of the turn
+@export var bone_neck: StringName = &"Neck1"       # tipped down by head_low_deg; empty: the model carries its head itself
+@export var head_low_deg: float = 26.0
+@export var bone_hump: StringName = &"Torso2"      # the fore body scaled up by hump_scale; empty or 1.0: no hump
+@export var hump_scale: float = 1.3
+@export var bones_hump_held: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]     # scaled back under the hump
+@export var bones_fore: Array[StringName] = [&"Torso", &"Torso2"]          # what swings round before the hips
+@export var bones_fore_paws: Array[StringName] = [&"IKFrontLeg.L", &"IKFrontLeg.R"]   # hand or paw targets that do not hang off the torso: carried round with it
+@export var eye_offset: Vector3 = Vector3(0.082, 0.791, -0.747)   # model space, the right eye (the left is mirrored in x)
+
+@export_group("Look")
 @export var body_color: Color = Color(0.006, 0.006, 0.006, 1.0)       # its own tone, never lit and not fogged
 @export var hurry_pace: float = 1.6              # how much faster it goes when an ambush breaks over it
 @export var howls_unseen: int = 2                # howls for one sighting of a night that nobody looks at
 @export var emerge_delay_s: float = 0.4            # it forms inside the bank, never pops
 @export var emerge_s: float = 1.2
-@export var eye_offset: Vector3 = Vector3(0.082, 0.791, -0.747)   # model space, the right eye (the left is mirrored in x)
 @export var head_turn_deg: float = 100.0
 @export var head_turn_speed_deg: float = 110.0
 @export var glint_color: Color = Color(0.7, 0.7, 0.7, 1.0)        # pale, no hue: only blood, fire, embers and Cede keep colour
-@export var glint_dim: float = 0.55                # moonlight
-@export var glint_lit: float = 0.8                 # the player's light is up
-@export var glint_radius_m: float = 0.018
-@export var glint_min_px: float = 1.5              # at 45 m an eye is under a pixel: never smaller than this on screen
+@export var glint_dim: float = 0.25                # moonlight
+@export var glint_lit: float = 0.38                # the player's light is up
+@export var glint_px: float = 1.0                  # an eye's width on screen, at any distance
+@export var glint_rise_s: float = 0.12             # a short glint as the head comes round, not two steady dots:
+@export var glint_hold_s: float = 0.35             # held this long after it began,
+@export var glint_gone_s: float = 0.9              # and out
 @export var glint_full_deg: float = 22.0           # full while the head is within this of the player
 @export var glint_gone_deg: float = 45.0
 

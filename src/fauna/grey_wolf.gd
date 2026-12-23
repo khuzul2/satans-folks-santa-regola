@@ -1,19 +1,11 @@
 class_name GreyWolf
 extends Node3D
-## The grey wolf of the haunting (game-design.md 8.7, art-direction.md 6): the timber wolf's mesh and clips with no body to
-## hit and no brain, made bigger than a wolf, heavy in the shoulder, its head carried low. It forms out of the mist, stands side
-## on, turns its head to the player, its eyes catch the light, and it goes by turning away and sinking into the mist. MicletDirector moves it and calls pose().
+## The grey wolf of the haunting (game-design.md 8.7, art-direction.md 6): a mesh and clips named in MicletTuning (today
+## the timber wolf's) with no body to hit and no brain, made bigger than a wolf, heavy in the shoulder, its head carried
+## low. It forms out of the mist, stands side on, turns its head to the player, its eyes catch the light, and it goes by
+## turning away and sinking into the mist. MicletDirector moves it and calls pose().
 
-const SCENE: PackedScene = preload("res://scenes/props/creatures/en_wolf.tscn")
 const BODY_SHADER: Shader = preload("res://src/fauna/grey_wolf_body.gdshader")
-const HEAD_BONES: Dictionary[StringName, float] = {&"Neck1": 0.2, &"Neck3": 0.3, &"Head": 0.5}   # share of the head's turn
-const HUMP_BONE: StringName = &"Torso2"      # scaled up; the legs and neck under it are scaled back
-const HUMP_HELD: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]
-const NECK_BONE: StringName = &"Neck1"
-const FORE_BONES: Array[StringName] = [&"Torso", &"Torso2"]     # what swings round before the hips
-const FORE_PAWS: Array[StringName] = [&"IKFrontLeg.L", &"IKFrontLeg.R"]   # hang off the root: carried round too
-const CLIP_STAND: StringName = &"Idle"
-const CLIP_WALK: StringName = &"Walk"
 
 static var _kept: Array[Material] = []     # held so their generated shader stays: a new one costs milliseconds
 
@@ -38,6 +30,7 @@ var _fore_lead: float = 0.0            # how far the shoulders are ahead of the 
 var _head_lead: float = 0.0            # how far the head is ahead of the shoulders
 var _look_from: float = 0.0            # the head's turn to the player when it chose to go
 var _pace: float = 1.0
+var _glint_t: float = -1.0             # seconds since the eyes caught the light; -1: not facing
 var _clip: StringName = &""
 
 
@@ -50,7 +43,7 @@ static func make(p_tuning: MicletTuning) -> GreyWolf:
 
 
 func _build() -> void:
-	_model = SCENE.instantiate() as Node3D
+	_model = tuning.body_scene.instantiate() as Node3D
 	add_child(_model)
 	_shape = ShaderMaterial.new()       # no moon, lamp, lantern or fog models it
 	_shape.shader = BODY_SHADER
@@ -62,7 +55,7 @@ func _build() -> void:
 	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	_head = _skeleton.find_bone("Head")
+	_head = _skeleton.find_bone(tuning.bone_head)
 	_glint = StandardMaterial3D.new()
 	_glint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -87,7 +80,7 @@ func _build() -> void:
 		var at: Vector3 = tuning.eye_offset * Vector3(side, 1.0, 1.0)
 		_eye_local.append(_skeleton.get_bone_global_rest(_head).affine_inverse() * (to_skeleton * at))
 	_model.scale = Vector3.ONE * tuning.body_scale
-	_play(CLIP_STAND)
+	_play(tuning.clip_stand)
 
 
 func _relative(node: Node3D) -> Transform3D:
@@ -109,9 +102,10 @@ func reset() -> void:
 	_head_lead = 0.0
 	_pace = 1.0
 	_clip = &""
+	_glint_t = -1.0
 	visible = true
 	_anim.stop()
-	_play(CLIP_STAND)
+	_play(tuning.clip_stand)
 
 
 func is_leaving() -> bool:
@@ -169,7 +163,7 @@ func pose(delta: float, view: MicletView) -> void:
 		_fore_lead = _turn_rad * (fore - hips)
 		_head_lead = _turn_rad * (head - fore)
 		head_yaw = _look_from * (1.0 - head)
-	_play(CLIP_WALK if left_s() > 0.05 else CLIP_STAND)         # the feet step round as it turns
+	_play(tuning.clip_step if left_s() > 0.05 else tuning.clip_stand)     # the feet step round as it turns
 	_anim.advance(delta)
 	var to: Vector3 = view.eye.origin - global_position
 	var to_player: float = wrapf(atan2(-to.x, -to.z) - rotation.y, -PI, PI)
@@ -182,7 +176,7 @@ func pose(delta: float, view: MicletView) -> void:
 	var fade: float = faded()
 	_shape.set_shader_parameter(&"fade", fade)
 	_model.position.y = -tuning.sink_m * fade
-	_place_eyes(view, absf(wrapf(to_player - head_yaw - _fore_lead - _head_lead, -PI, PI)), fade)
+	_place_eyes(delta, view, absf(wrapf(to_player - head_yaw - _fore_lead - _head_lead, -PI, PI)), fade)
 
 
 func _play(clip: StringName) -> void:
@@ -194,58 +188,79 @@ func _play(clip: StringName) -> void:
 	_anim.play(clip, 0.25)
 
 
-## Over the clip's pose: the fore body heavier, the neck down, the face still level.
+## Over the clip's pose: the fore body heavier, the neck down, the face still level. Either is off when the body needs none.
 func _carry_low() -> void:
-	var hump: int = _skeleton.find_bone(HUMP_BONE)
-	_skeleton.set_bone_pose_scale(hump, Vector3.ONE * tuning.hump_scale)
-	for bone_name: StringName in HUMP_HELD:
-		_skeleton.set_bone_pose_scale(_skeleton.find_bone(bone_name), Vector3.ONE / tuning.hump_scale)
+	var hump: int = _skeleton.find_bone(tuning.bone_hump)
+	if hump >= 0 and not is_equal_approx(tuning.hump_scale, 1.0):
+		_skeleton.set_bone_pose_scale(hump, Vector3.ONE * tuning.hump_scale)
+		for bone_name: StringName in tuning.bones_hump_held:
+			var held: int = _skeleton.find_bone(bone_name)
+			if held >= 0:
+				_skeleton.set_bone_pose_scale(held, Vector3.ONE / tuning.hump_scale)
+	var neck: int = _skeleton.find_bone(tuning.bone_neck)
+	if neck < 0 or is_zero_approx(tuning.head_low_deg):
+		return
 	var right: Vector3 = (_relative(_skeleton).basis.inverse() * Vector3.RIGHT).normalized()
-	_tip(_skeleton.find_bone(NECK_BONE), right, -deg_to_rad(tuning.head_low_deg))
+	_tip(neck, right, -deg_to_rad(tuning.head_low_deg))
 	_tip(_head, right, deg_to_rad(tuning.head_low_deg) * 0.7)
 
 
 ## Turns `bone` by `angle` about `axis` (both in the skeleton's space).
 func _tip(bone: int, axis: Vector3, angle: float) -> void:
 	var turned: Basis = Basis(axis, angle) * _skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var parent: Basis = _skeleton.get_bone_global_pose(_skeleton.get_bone_parent(bone)).basis.orthonormalized()
+	var above: int = _skeleton.get_bone_parent(bone)
+	var parent: Basis = _skeleton.get_bone_global_pose(above).basis.orthonormalized() if above >= 0 else Basis.IDENTITY
 	_skeleton.set_bone_pose_rotation(bone, (parent.inverse() * turned).orthonormalized().get_rotation_quaternion())
 
 
 func _turn_head() -> void:
 	var up: Vector3 = (_relative(_skeleton).basis.inverse() * Vector3.UP).normalized()
 	if not is_zero_approx(_fore_lead):
-		for bone_name: StringName in FORE_BONES:
-			_tip(_skeleton.find_bone(bone_name), up, _fore_lead / FORE_BONES.size())
+		for bone_name: StringName in tuning.bones_fore:
+			var fore: int = _skeleton.find_bone(bone_name)
+			if fore >= 0:
+				_tip(fore, up, _fore_lead / tuning.bones_fore.size())
 		_step_round(up)
 	var yaw: float = head_yaw + _head_lead
-	for bone_name: StringName in HEAD_BONES:
+	for bone_name: StringName in tuning.head_turn_bones:
 		var bone: int = _skeleton.find_bone(bone_name)
 		if bone < 0 or is_zero_approx(yaw):
 			continue
-		_tip(bone, up, yaw * HEAD_BONES[bone_name])
+		_tip(bone, up, yaw * tuning.head_turn_bones[bone_name])
 
 
 ## The front paws go where the shoulders have gone: turned about the upright through the torso.
 func _step_round(up: Vector3) -> void:
-	var pivot: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone(FORE_BONES[0])).origin
+	if tuning.bones_fore_paws.is_empty() or tuning.bones_fore.is_empty():
+		return
+	var pivot: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone(tuning.bones_fore[0])).origin
 	var turn: Basis = Basis(up, _fore_lead)
 	var about: Transform3D = Transform3D(turn, pivot - turn * pivot)
-	for bone_name: StringName in FORE_PAWS:
+	for bone_name: StringName in tuning.bones_fore_paws:
 		var bone: int = _skeleton.find_bone(bone_name)
+		if bone < 0:
+			continue
 		var parent: int = _skeleton.get_bone_parent(bone)
 		var base: Transform3D = _skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
 		_skeleton.set_bone_pose(bone, base.affine_inverse() * (about * _skeleton.get_bone_global_pose(bone)))
 
 
-## The eyes ride the head bone. They show only while the head looks at the player, brighter when a light is up.
-func _place_eyes(view: MicletView, off_rad: float, fade: float) -> void:
+## The eyes ride the head bone. They catch the light once as the head comes round to the player, a short faint glint,
+## brighter when a light is up.
+func _place_eyes(delta: float, view: MicletView, off_rad: float, fade: float) -> void:
 	var face: float = 1.0 - smoothstep(deg_to_rad(tuning.glint_full_deg), deg_to_rad(tuning.glint_gone_deg), off_rad)
-	var level: float = (tuning.glint_lit if view.lantern_lit else tuning.glint_dim) * face * (1.0 - fade) if noticed else 0.0
+	if not noticed or face <= 0.0:
+		_glint_t = -1.0
+	else:
+		_glint_t = 0.0 if _glint_t < 0.0 else _glint_t + delta
+	var pulse: float = 0.0
+	if _glint_t >= 0.0:
+		pulse = smoothstep(0.0, tuning.glint_rise_s, _glint_t) * (1.0 - smoothstep(tuning.glint_hold_s, tuning.glint_gone_s, _glint_t))
+	var level: float = (tuning.glint_lit if view.lantern_lit else tuning.glint_dim) * face * pulse * (1.0 - fade)
 	_glint.albedo_color = Color(tuning.glint_color, level)
 	var head: Transform3D = _relative(_skeleton) * _skeleton.get_bone_global_pose(_head)
 	var metres_per_px: float = 2.0 * view.tan_v * view.eye.origin.distance_to(global_position) / maxf(view.screen_h_px, 1.0)
-	var radius: float = maxf(tuning.glint_radius_m, metres_per_px * tuning.glint_min_px * 0.5)
+	var radius: float = metres_per_px * tuning.glint_px * 0.5
 	for i: int in range(_eyes.size()):
 		var at: Vector3 = head * _eye_local[i] + Vector3(0.0, _model.position.y, 0.0)
 		# drawn a touch proud of the skull, or the head hides half of each

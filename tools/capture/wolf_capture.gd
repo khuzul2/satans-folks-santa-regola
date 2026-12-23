@@ -308,7 +308,7 @@ func _strip(name: String) -> void:
 	_haunt.place(feet, view)
 	var bank: MistBank = _haunt.mist
 	bank.set_physics_process(false)
-	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [3.9, "head_turned"]]
+	var shots: Array = [[0.5, "forming"], [1.0, "forming"], [2.2, "formed"], [2.6, "noticing"], [2.85, "glint"], [3.9, "head_turned"]]
 	for k: int in range(1, 12):              # the turn, every tenth of a second
 		shots.append([4.0 + 0.1 * k, "turning"])
 	shots.append_array([[5.6, "fading"], [6.1, "fading"], [7.0, "bank_thins"], [8.0, "bank_thins"], [9.5, "empty"]])
