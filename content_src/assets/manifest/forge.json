@@ -1339,7 +1339,8 @@
         "assets/forged/characters/en_struck/en_struck_rough.png",
         "assets/forged/characters/en_struck/en_struck_normal.png",
         "assets/forged/characters/en_struck/en_struck_bake.json",
-        "assets/forged/materials/characters/mat_en_struck_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_skin.tres",
+        "assets/forged/characters/en_struck/en_struck_mask.png"
       ]
     },
     {
@@ -1370,7 +1371,8 @@
         "assets/forged/characters/en_shade/en_shade_normal.png",
         "assets/forged/characters/en_shade/en_shade_bake.json",
         "assets/forged/materials/characters/mat_en_shade_skin.tres",
-        "assets/forged/materials/characters/mat_en_shade_eyes.tres"
+        "assets/forged/materials/characters/mat_en_shade_eyes.tres",
+        "assets/forged/characters/en_shade/en_shade_mask.png"
       ]
     },
     {
@@ -1401,7 +1403,8 @@
         "assets/forged/characters/en_demon/en_demon_normal.png",
         "assets/forged/characters/en_demon/en_demon_bake.json",
         "assets/forged/materials/characters/mat_en_demon_skin.tres",
-        "assets/forged/materials/characters/mat_en_demon_eyes.tres"
+        "assets/forged/materials/characters/mat_en_demon_eyes.tres",
+        "assets/forged/characters/en_demon/en_demon_mask.png"
       ]
     },
     {
@@ -1432,7 +1435,8 @@
         "assets/forged/characters/en_brigand/en_brigand_normal.png",
         "assets/forged/characters/en_brigand/en_brigand_bake.json",
         "assets/forged/materials/characters/mat_en_brigand_skin.tres",
-        "assets/forged/materials/characters/mat_en_brigand_eyes.tres"
+        "assets/forged/materials/characters/mat_en_brigand_eyes.tres",
+        "assets/forged/characters/en_brigand/en_brigand_mask.png"
       ]
     },
     {
@@ -1462,7 +1466,8 @@
         "assets/forged/characters/en_revived/en_revived_rough.png",
         "assets/forged/characters/en_revived/en_revived_normal.png",
         "assets/forged/characters/en_revived/en_revived_bake.json",
-        "assets/forged/materials/characters/mat_en_revived_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_skin.tres",
+        "assets/forged/characters/en_revived/en_revived_mask.png"
       ]
     },
     {
@@ -1514,7 +1519,8 @@
         "assets/forged/characters/en_villager/en_villager_rough.png",
         "assets/forged/characters/en_villager/en_villager_normal.png",
         "assets/forged/characters/en_villager/en_villager_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_skin.tres",
+        "assets/forged/characters/en_villager/en_villager_mask.png"
       ]
     },
     {
@@ -1530,7 +1536,8 @@
         "assets/forged/characters/en_villager_f/en_villager_f_rough.png",
         "assets/forged/characters/en_villager_f/en_villager_f_normal.png",
         "assets/forged/characters/en_villager_f/en_villager_f_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_f_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_f_skin.tres",
+        "assets/forged/characters/en_villager_f/en_villager_f_mask.png"
       ]
     },
     {
@@ -1546,7 +1553,8 @@
         "assets/forged/characters/en_watchman/en_watchman_rough.png",
         "assets/forged/characters/en_watchman/en_watchman_normal.png",
         "assets/forged/characters/en_watchman/en_watchman_bake.json",
-        "assets/forged/materials/characters/mat_en_watchman_skin.tres"
+        "assets/forged/materials/characters/mat_en_watchman_skin.tres",
+        "assets/forged/characters/en_watchman/en_watchman_mask.png"
       ]
     },
     {
@@ -1641,7 +1649,8 @@
         "assets/forged/characters/en_villager_b/en_villager_b_rough.png",
         "assets/forged/characters/en_villager_b/en_villager_b_normal.png",
         "assets/forged/characters/en_villager_b/en_villager_b_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_b_skin.tres",
+        "assets/forged/characters/en_villager_b/en_villager_b_mask.png"
       ]
     },
     {
@@ -1657,7 +1666,8 @@
         "assets/forged/characters/en_villager_c/en_villager_c_rough.png",
         "assets/forged/characters/en_villager_c/en_villager_c_normal.png",
         "assets/forged/characters/en_villager_c/en_villager_c_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_c_skin.tres",
+        "assets/forged/characters/en_villager_c/en_villager_c_mask.png"
       ]
     },
     {
@@ -1673,7 +1683,8 @@
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_rough.png",
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_normal.png",
         "assets/forged/characters/en_villager_f_b/en_villager_f_b_bake.json",
-        "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_villager_f_b_skin.tres",
+        "assets/forged/characters/en_villager_f_b/en_villager_f_b_mask.png"
       ]
     },
     {
@@ -1713,7 +1724,8 @@
         "assets/forged/characters/en_struck_b/en_struck_b_normal.png",
         "assets/forged/characters/en_struck_b/en_struck_b_rough.png",
         "content_src/characters/en_struck_b.json",
-        "assets/forged/materials/characters/mat_en_struck_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_b_skin.tres",
+        "assets/forged/characters/en_struck_b/en_struck_b_mask.png"
       ]
     },
     {
@@ -1732,7 +1744,8 @@
         "assets/forged/characters/en_struck_c/en_struck_c_normal.png",
         "assets/forged/characters/en_struck_c/en_struck_c_rough.png",
         "content_src/characters/en_struck_c.json",
-        "assets/forged/materials/characters/mat_en_struck_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_struck_c_skin.tres",
+        "assets/forged/characters/en_struck_c/en_struck_c_mask.png"
       ]
     },
     {
@@ -1751,7 +1764,8 @@
         "assets/forged/characters/en_elite_struck/en_elite_struck_normal.png",
         "assets/forged/characters/en_elite_struck/en_elite_struck_rough.png",
         "content_src/characters/en_elite_struck.json",
-        "assets/forged/materials/characters/mat_en_elite_struck_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_struck_skin.tres",
+        "assets/forged/characters/en_elite_struck/en_elite_struck_mask.png"
       ]
     },
     {
@@ -1771,7 +1785,8 @@
         "assets/forged/characters/en_shade_b/en_shade_b_rough.png",
         "content_src/characters/en_shade_b.json",
         "assets/forged/materials/characters/mat_en_shade_b_eyes.tres",
-        "assets/forged/materials/characters/mat_en_shade_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_shade_b_skin.tres",
+        "assets/forged/characters/en_shade_b/en_shade_b_mask.png"
       ]
     },
     {
@@ -1791,7 +1806,8 @@
         "assets/forged/characters/en_demon_b/en_demon_b_rough.png",
         "content_src/characters/en_demon_b.json",
         "assets/forged/materials/characters/mat_en_demon_b_eyes.tres",
-        "assets/forged/materials/characters/mat_en_demon_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_demon_b_skin.tres",
+        "assets/forged/characters/en_demon_b/en_demon_b_mask.png"
       ]
     },
     {
@@ -1810,7 +1826,8 @@
         "assets/forged/characters/en_brigand_b/en_brigand_b_normal.png",
         "assets/forged/characters/en_brigand_b/en_brigand_b_rough.png",
         "content_src/characters/en_brigand_b.json",
-        "assets/forged/materials/characters/mat_en_brigand_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_brigand_b_skin.tres",
+        "assets/forged/characters/en_brigand_b/en_brigand_b_mask.png"
       ]
     },
     {
@@ -1829,7 +1846,8 @@
         "assets/forged/characters/en_brigand_c/en_brigand_c_normal.png",
         "assets/forged/characters/en_brigand_c/en_brigand_c_rough.png",
         "content_src/characters/en_brigand_c.json",
-        "assets/forged/materials/characters/mat_en_brigand_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_brigand_c_skin.tres",
+        "assets/forged/characters/en_brigand_c/en_brigand_c_mask.png"
       ]
     },
     {
@@ -1848,7 +1866,8 @@
         "assets/forged/characters/en_elite_brigand/en_elite_brigand_normal.png",
         "assets/forged/characters/en_elite_brigand/en_elite_brigand_rough.png",
         "content_src/characters/en_elite_brigand.json",
-        "assets/forged/materials/characters/mat_en_elite_brigand_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_brigand_skin.tres",
+        "assets/forged/characters/en_elite_brigand/en_elite_brigand_mask.png"
       ]
     },
     {
@@ -1867,7 +1886,8 @@
         "assets/forged/characters/en_revived_b/en_revived_b_normal.png",
         "assets/forged/characters/en_revived_b/en_revived_b_rough.png",
         "content_src/characters/en_revived_b.json",
-        "assets/forged/materials/characters/mat_en_revived_b_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_b_skin.tres",
+        "assets/forged/characters/en_revived_b/en_revived_b_mask.png"
       ]
     },
     {
@@ -1886,7 +1906,8 @@
         "assets/forged/characters/en_revived_c/en_revived_c_normal.png",
         "assets/forged/characters/en_revived_c/en_revived_c_rough.png",
         "content_src/characters/en_revived_c.json",
-        "assets/forged/materials/characters/mat_en_revived_c_skin.tres"
+        "assets/forged/materials/characters/mat_en_revived_c_skin.tres",
+        "assets/forged/characters/en_revived_c/en_revived_c_mask.png"
       ]
     },
     {
@@ -1905,7 +1926,8 @@
         "assets/forged/characters/en_elite_revived/en_elite_revived_normal.png",
         "assets/forged/characters/en_elite_revived/en_elite_revived_rough.png",
         "content_src/characters/en_elite_revived.json",
-        "assets/forged/materials/characters/mat_en_elite_revived_skin.tres"
+        "assets/forged/materials/characters/mat_en_elite_revived_skin.tres",
+        "assets/forged/characters/en_elite_revived/en_elite_revived_mask.png"
       ]
     },
     {
@@ -1924,7 +1946,8 @@
         "assets/forged/characters/en_straw_man/en_straw_man_normal.png",
         "assets/forged/characters/en_straw_man/en_straw_man_rough.png",
         "content_src/characters/en_straw_man.json",
-        "assets/forged/materials/characters/mat_en_straw_man_skin.tres"
+        "assets/forged/materials/characters/mat_en_straw_man_skin.tres",
+        "assets/forged/characters/en_straw_man/en_straw_man_mask.png"
       ]
     },
     {
@@ -1943,7 +1966,8 @@
         "assets/forged/characters/en_penitent/en_penitent_normal.png",
         "assets/forged/characters/en_penitent/en_penitent_rough.png",
         "content_src/characters/en_penitent.json",
-        "assets/forged/materials/characters/mat_en_penitent_skin.tres"
+        "assets/forged/materials/characters/mat_en_penitent_skin.tres",
+        "assets/forged/characters/en_penitent/en_penitent_mask.png"
       ]
     },
     {
@@ -1962,7 +1986,8 @@
         "assets/forged/characters/en_cross_bearer/en_cross_bearer_normal.png",
         "assets/forged/characters/en_cross_bearer/en_cross_bearer_rough.png",
         "content_src/characters/en_cross_bearer.json",
-        "assets/forged/materials/characters/mat_en_cross_bearer_skin.tres"
+        "assets/forged/materials/characters/mat_en_cross_bearer_skin.tres",
+        "assets/forged/characters/en_cross_bearer/en_cross_bearer_mask.png"
       ]
     },
     {
@@ -1981,7 +2006,8 @@
         "assets/forged/characters/en_sister/en_sister_normal.png",
         "assets/forged/characters/en_sister/en_sister_rough.png",
         "content_src/characters/en_sister.json",
-        "assets/forged/materials/characters/mat_en_sister_skin.tres"
+        "assets/forged/materials/characters/mat_en_sister_skin.tres",
+        "assets/forged/characters/en_sister/en_sister_mask.png"
       ]
     },
     {
@@ -2000,7 +2026,8 @@
         "assets/forged/characters/en_thrall/en_thrall_normal.png",
         "assets/forged/characters/en_thrall/en_thrall_rough.png",
         "content_src/characters/en_thrall.json",
-        "assets/forged/materials/characters/mat_en_thrall_skin.tres"
+        "assets/forged/materials/characters/mat_en_thrall_skin.tres",
+        "assets/forged/characters/en_thrall/en_thrall_mask.png"
       ]
     },
     {

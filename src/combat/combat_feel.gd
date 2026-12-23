@@ -76,7 +76,6 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var off_hand_dip: Vector3 = Vector3(-0.05, -0.02, 0.05)   # P3-V: the free hand, lantern or buckler gets out of the way of a one-handed blow (camera space) ...
 @export var off_hand_dip_rate: float = 7.0          # ... and back, in this many ways per second
 @export var string_travel_arc: Vector3 = Vector3(0.06, -0.02, 0.05)   # P3-V: the free hand's way to the bow string bows out by this (camera space), round the limb
-@export var crank_travel_arc: Vector3 = Vector3(-0.11, -0.08, 0.0)   # P3-V: the crank hand bows out by this much (weapon frame) on its way to the winding handle
 @export var bow_blend_radius_m: float = -0.0023      # P3-V: between carrying and aiming the bow the hand comes this much nearer the grip half way (negative) ...
 @export var bow_blend_open: PackedFloat32Array = PackedFloat32Array([0.42, 0.07, 0.83, -0.32, 0.02])   # ... and each finger (index to thumb) eases this far open
 @export var wall_pull_on_hit: float = 1.0         # the share of the pull the weapon is put at the moment it strikes a wall
@@ -95,6 +94,25 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var shoulder_mid: Vector3 = Vector3(0.0, -0.20, 0.03)   # midpoint of the shoulders in camera space
 @export var hand_scale: float = 1.0               # P3-R: the artist's hand is forged at its final size (forge_fp_arms_artist.py HAND_K); this is only a tuning multiplier on the hand bone (was 0.82 with pre-divided vertices)
 @export var palm_offset: float = 0.076            # wrist to palm centre along the forearm, in model metres
+## P3-Y: how far a blow's HIT path is carried past the arm's reach clamp (metres, level with the ground: y up, -z forward): the body goes with a short blade.
+## By move id, or "<move id>|<direction>" for one direction of it (forward, right, left, back). The drawn weapon does not move.
+## The knife: without this its light blows landed only to about 0.70 m (weapon reach 0.9). A right blow is rolled low and, seen from above, near the
+## player, so it needs more; light_2 and light_3 to the right need 0.30 and 0.33 m to land at 0.88 m. The heavy to the
+## right, left and back passed a body at 0.62 m by; their shifts also carry that blow's far limit about 0.1 m further in those three directions, which
+## closes its misses at 0.65 to 0.70 m.
+@export var hit_shift_m: Dictionary[StringName, Vector3] = {
+	&"mv_knife_light_1": Vector3(0.0, 0.0, -0.15),
+	&"mv_knife_light_2": Vector3(0.0, 0.0, -0.15),
+	&"mv_knife_light_3": Vector3(0.0, 0.0, -0.15),
+	&"mv_knife_light_1|right": Vector3(0.0, 0.15, -0.18),
+	&"mv_knife_light_1|left": Vector3(0.0, 0.0, -0.18),
+	&"mv_knife_light_1|back": Vector3(0.0, 0.10, -0.15),
+	&"mv_knife_light_2|right": Vector3(0.0, 0.15, -0.30),
+	&"mv_knife_light_3|right": Vector3(0.0, 0.15, -0.33),
+	&"mv_knife_heavy|right": Vector3(0.0, 0.0, -0.06),
+	&"mv_knife_heavy|left": Vector3(0.0, 0.0, -0.04),
+	&"mv_knife_heavy|back": Vector3(0.0, 0.0, -0.10),
+}
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
@@ -117,8 +135,8 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 @export var held_scale: Dictionary[StringName, float] = {&"wpn_pitchfork": 1.25}   # a held piece drawn larger than life: the forged pitchfork is 1.7 m and the arms reach 0.5 m, game-design.md 8.5 says 2.2 m
 @export var held_metallic_mult: float = 0.55      # held metal is less mirror-like, so that a lantern lights it
 @export var lantern_handle_dir: Vector3 = Vector3(-1.0, 0.0, 0.0)   # the bail of the lantern runs across the view: the fist closes round it from above
-@export var weapon_fill_energy: float = 1.2     # warm fill on the held weapon while a flame burns in the left hand
-@export var weapon_fill_color: Color = Color(0.92, 0.72, 0.5)
+@export var weapon_fill_energy: float = 0.3     # warm fill on the held weapon while a flame burns in the left hand; P3-X3: near the one on the arms, so that hands and weapon are lit alike
+@export var weapon_fill_color: Color = Color(0.95, 0.72, 0.5)
 @export var weapon_fill_range: float = 2.2
 @export var weapon_fill_pos: Vector3 = Vector3(0.05, 0.12, 0.2)   # behind and left of the eye, camera space
 @export var arms_fill_energy: float = 0.22       # P3-A: a faint, always-on fill on the arms layer only, so that hands and sleeves read in the dark and without a flame

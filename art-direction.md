@@ -42,7 +42,7 @@ All asset names, sizes and triangle counts below were read from the library inde
 
 Amber, red and sulphur are reserved. Nothing else in the world may use them above 35% saturation.
 
-**What the player sees is black and white, except blood and fire** (2.3): the palette above is what surfaces are painted with, and the grade keeps only its red and amber.
+**What the player sees is black and white, except blood and fire** (2.3): the palette above is what surfaces are painted with, and the grade keeps only its red and amber. **The one other colour is a slight touch of green in the vegetation by day** (decided 2026-12-23: the forest looked too grey).
 
 **On people and enemies only blood, fire, demon embers and Cede keep colour** (decided 2026-12-23). Fresh and dried blood, open wounds, lash marks and sores are red; glowing demon cracks and glowing eyes are fire, and round the cracks a demon's charred skin glows dark red (decided 2026-12-23: this is the one exception to the grey rule, do not grey it). Clothes, cloaks, crests, dyed sleeves, straw, hair, wood and metal are painted grey, or so dull that the grade turns them grey (saturation under 15% where a red or yellow cloth used to be). Rank and material are told by light and dark instead: the brigands' leader wears an ash-pale cloak over dark clothes, straw is light stalks over dark gaps. The light of a flame may still warm any of them.
 
@@ -71,8 +71,9 @@ One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), a
 - What the day shows of people (2.1, VIS-29) is in `master_skin` (`people_day`), not in the table, which cannot tell skin from timber: the shader paints the albedo of the living far warmer than meant to be seen, which the grade's own fire ramp takes most of back. `<id>_mask.png` (baked by `tools/forge/cloth_mask.py`) says where skin, leather and cloth are and carries the tone steps and the weave; the numbers are in `content_src/materials/skin_materials.json`. A body forged again must be baked again.
 - By day bare skin of head and hands is lifted (linear x1.7, `master_skin`, not the table: timber and mud share the hue) and lamps cast a paler light on every figure but the player's arms; nothing changes at night. Blood soaked into cloth is a dark red leaning to maroon, never brown.
 - Day rain: wet ground keeps 0.75 of its albedo (night 0.5), puddles mirror a dim sky (brighter on the square's cobbles, so the water reads among the wet stones), mud-puddle props have no sheen.
+- **Vegetation carries a slight touch of green by day** (VIS-27, `LeafGreen`, `content/light/leaf_green_tuning.tres`): spruces, their far billboards and the far forest near the camera, bushes, ferns, weeds, moss (on screen about hue 135 to 155, saturation 0.15 to 0.18) and grass (0.12 to 0.16); never above 0.20 on average, brightness as before. It is painted into the vegetation's own shaders and materials, not into the grade. Far hills, sky, ground, road, houses, stone, timber, cloth, people, animals and weapons take none of it, nor do dead trees. In rain the light and the wet leaves already mute it, so nothing more is taken off; a little less at dusk; none at night (19:15 to 05:30), by moon or by lantern.
 - The table sees colour only: any red or amber thing that saturated keeps its colour. Paint other things under those limits (hides must be red enough; thatch and straw dull enough).
-- Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
+- Film texture (`FilmPass`, setting **Film grain**: Off, Fine, Strong; Strong by default. Sliders make it Custom: grain strength 0 to 200% of Strong, grain size 1 to 3 px at 1080 lines, dark corners and soft edges 0 to 100% of Strong; the numbers below are Strong): grey grain 0.030 changing 24 times a second, corners 50% darker from 35% out, edges 2 px soft at 720 lines, faint glow 0.12. Ire's red edge replaces the dark corners. Under the interface.
 
 **One flame per room** (MOOD-3; `content/light/room_flames.tres`, `RoomFlames`). At night one main flame lights each lived-in room, the hearth where there is one: the inn's taproom (hearth), its rented room (the candle by the bed) and the church (the altar candles). The other lamps sink to a faint point, ceilings and corners go black, and the flicker is slow. Only the light changes (energy, and at the inn hearth a warmer colour, which keeps dull cloth from reading red): a lamp keeps its place and range and still counts for the rules that read lamps. At the inn hearth the strong lamp lights neither the fireplace (firebox, surround, mantel, chimney breast) nor the taproom ceiling: the fireplace keeps the hearth's day light from a shadowless fill that no rule reads, so the stone round the fire stays visible and never outshines the flames, and the ceiling goes black (`InnDressing`, `RoomFlames`). By day the hearth lights everything itself and flickers as its own fire does.
 
@@ -411,7 +412,7 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 ## 10. Blood, fire and fog
 
-- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter.
+- **Blood** stays on steel, clothes and cobbles until rain or washing removes it. GPU particle burst, then decals from the `kenney-splat-pack` shapes, repainted. Wet red for 120 s, then dried dark red; erased by rain outdoors. On characters and weapons it is the `blood_amount` parameter. On a held blade or head the stain lies in runs and patches with steel between them and takes the place of the steel colour where it lies (no white sheen): fresh is a dark wet red, dried a maroon to brown-black, and both must stay red through the grade, never grey, black, copper or bright paint (`blood_held_*` in `shaders/inc/blood.gdshaderinc`).
 - **Standard combat** maims: sprays, stains, stagger, torn cloth. **Ire** severs: limbs become physics bodies, stumps spray for 3 s. Children never sever, spray or leave close-up decals.
 - **Fire:** `kenney-particle-pack` flames recoloured to amber, plus a light with noise flicker. Burning ground darkens and steams in rain.
 - **Smoke, dust, breath in cold air:** `kenney-smoke-particles`, low opacity.
@@ -421,6 +422,10 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 ## 11. Sound
 
 **Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare and comes only from the Shadow.
+
+**Music style** (human, 2026-12-23): a dark ambient and dungeon synth hybrid. Muffled, grainy and cavernous, never clean or orchestral.
+
+**Music files are private** (human, 2026-12-23): the human composes them and they live in `assets/audio/music/`, which git ignores. Never commit one, also not under another path or inside a capture. A checkout without them must still run and pass its tests.
 
 ### 11.1 From the library
 
