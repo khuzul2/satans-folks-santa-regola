@@ -97,7 +97,12 @@ func test_everything_new_is_by_day_only() -> void:
 	assert_true(cards.contains("col *= mix(1.0, turf_day_lift, day_k);"), "the lift")
 	assert_true(cards.contains("day_k > 0.0 && margin < edge_band"), "the bitten rim")
 	assert_true(cards.contains("float day_k = %s;" % DAY), "the day")
-	assert_true(cards.contains("alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);"), "grid card by day, old card at night")
+	# only one of the two meshes is there (GrassField.set_hour): no card may be dropped for the hour, or the turf blinks
+	# out where the shader's day_k and the field's hours differ by a rounding (32-bit day_k is 0 before 20.0 h)
+	for line: String in cards.split("\n"):
+		if line.strip_edges().begins_with("alive "):
+			assert_false(line.contains("COLOR.b") or line.contains("day_k") or line.contains("g_time_of_day"),
+					"a card is gated by the hour: %s" % line.strip_edges())
 
 
 func test_ground_and_turf_come_closer() -> void:
@@ -127,6 +132,20 @@ func test_day_and_night_turf_are_two_meshes_inside_the_budget() -> void:
 		var flat: int = ceili(float(cards) / float(GrassMeshBuilder.DAY_FLAT_EVERY))
 		assert_true(cards > 0, "turf cards")
 		assert_eq(day_cards.y, (cards - flat) * 5 + flat * 4, "the same cards by day, with a middle vertex but for some")
+		assert_eq(_sward_places(day), _sward_places(night), "each card in its place, one to one")
+
+
+## Where each turf card stands, in the mesh's order: its root and its random, read at the corner both layouts have once.
+func _sward_places(mesh: ArrayMesh) -> Array[Vector4]:
+	var out: Array[Vector4] = []
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var roots: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	for i: int in range(colors.size()):
+		if colors[i].g > 0.5 and uvs[i].is_equal_approx(Vector2.ZERO):
+			out.append(Vector4(roots[i * 4], roots[i * 4 + 2], roots[i * 4 + 3], colors[i].r))
+	return out
 
 
 ## Turf card vertices of a cover mesh: x night (four-corner), y day.

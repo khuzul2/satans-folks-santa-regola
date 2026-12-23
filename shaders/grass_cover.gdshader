@@ -173,8 +173,6 @@ void vertex() {
 	// instead of leaving single cards
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
-		// VIS-36: the day mesh by day, the night mesh by night (GrassField.set_hour); a card of the wrong one is not drawn
-		alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);
 	}
 
 	// ---- which species
