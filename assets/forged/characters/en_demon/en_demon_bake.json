@@ -11,9 +11,9 @@
   "head": "hair",
   "id": "en_demon",
   "mean_albedo_srgb": [
-    0.1848,
-    0.092,
-    0.0808
+    0.1776,
+    0.0911,
+    0.0805
   ],
   "paint": {},
   "patches": 0,

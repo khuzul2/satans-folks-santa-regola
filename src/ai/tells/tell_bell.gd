@@ -2,7 +2,7 @@ class_name TellBell
 extends AmbushTell
 ## The Revived: a bell tolls on its own and spades bite earth. The visual twin is the ground: mounds heave where the dead will come up.
 
-const SOIL: Color = Color(0.16, 0.11, 0.07, 1.0)
+const SOIL: Color = Color(0.12, 0.12, 0.12, 1.0)      # no hue: brown earth turns dark red by lantern
 
 var mounds: Array[MeshInstance3D] = []
 var _time_s: float = 0.0
