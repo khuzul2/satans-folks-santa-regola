@@ -77,11 +77,13 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 		float field = mix(patches, runs_h, 0.55) + edge * blood_held_edge_bias - poll * blood_held_poll_bias;
 		vec2 range = head ? blood_held_field_head : blood_held_field_blade;
 		if (head && blood_held_from_edge > 0.5) {
-			// toward the edge more; broad blots, and fingers that reach in from the edge
+			// toward the edge more: broad blots, a front of uneven depth, and a run or two that reach on toward the eye
 			float blots = nz_fbm2(vec2(q.y * 30.0 + patches * 2.0, q.x * 26.0 + q.z * 20.0) + 2.3);
-			float fingers = nz_value(vec2(q.y * 120.0 + patches * 5.0, q.x * 14.0));
-			field = mix(blots, fingers, 0.3) * 0.55 + smoothstep(0.07, 0.18, p.x + (fingers - 0.5) * 0.04) * 0.45;
-			range = vec2(0.22, 0.80);
+			float wander = nz_fbm2(vec2(q.y * 27.0 + blots * 1.7, q.x * 19.0) + 7.7) - 0.5;
+			float run = smoothstep(0.62, 0.80, nz_value(vec2(q.y * 41.0 + wander * 2.0, 3.7)));
+			float reach_x = p.x + wander * 0.075 + run * 0.05;
+			field = blots * 0.45 + smoothstep(0.06, 0.19, reach_x) * 0.55;
+			range = vec2(0.2, 0.82);
 		}
 		float u = smoothstep(range.x, range.y, field);          // about evenly spread over 0..1, so 1 - u < cover is that share
 		float cover = blood_held_reach * max(min(0.8 * (amount - 0.075), 0.42 + 0.45 * (amount - 0.6)), 0.0);
