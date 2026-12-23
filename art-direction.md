@@ -89,7 +89,6 @@ One shader family, `res://shaders/master_world.gdshader`, covers every world sur
 | Dismemberment (skin shader) | instance uniforms `severed_mask`, `keep_only`; segment id in UV2.x (architecture.md §6.4) |
 
 - **Hatching** is computed in shadow: a tiled stroke texture (`tex_hatch`, drawn by `paint_textures.py`), oriented along the surface, shown where direct light is below 0.35, never on faces that are fully lit.
-- **Lamp shine** (VIS-9): a lamp's highlight follows the material's own specular (`SPECULAR` in the fragment, times the light's own factor); wet surfaces and puddles get at least 0.35 from a lamp. Matte surfaces that are not meant to go flat keep at least 0.2 (cloth 0.30, glass 0.50, slate roofs 0.20). The first-person view keeps the old highlight.
 - **Texture filtering** is linear with anisotropy; this is not a pixel-art game.
 - Global shader parameters (`g_wetness`, `g_shadow_level`, `g_time_of_day`, `g_wind`) are written only by `WorldEnvironmentController`.
 

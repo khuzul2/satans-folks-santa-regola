@@ -31,10 +31,6 @@ uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
-// VIS-9: what a lamp's glint sees on wet stone, mud and water: the water film's own reflection, more than the dry surface under it
-uniform float wet_lamp_specular : hint_range(0.0, 1.0) = 0.35;
-// Temporary, until the hands work sets its own values: first-person surfaces keep the old direct specular, except on blood
-uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;
 uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
 uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.75;  // albedo of a soaked surface by day (night: 0.5): at 0.5 wet mud was crushed to black (MOOD-5)
@@ -160,10 +156,6 @@ varying vec3 v_world_pos;
 varying vec3 v_world_n;
 varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
-
-varying float v_specular;      // this fragment's SPECULAR
-varying float v_lamp_wet;      // 0..1 wet or under water
-varying float v_old_specular;  // 1 = first-person pixel that keeps the old value
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -745,10 +737,6 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
-	// light() cannot read SPECULAR: handed over
-	v_specular = SPECULAR;
-	v_lamp_wet = max(wet, puddle);
-	v_old_specular = float(vm_params.x > 0.0) * (1.0 - blood_cov);
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
@@ -760,10 +748,6 @@ void fragment() {
 }
 
 void light() {
-	// SPECULAR_AMOUNT is the LIGHT's factor, not the material's SPECULAR (1.0 for sun, moon and lamps at their default
-	// light_specular). Passed alone it gave every surface f0 0.08 under every light, whatever its material said.
-	// Under lamps only, a wet surface shines with its water film; sun and moon keep the surface's own value.
-	float spec = LIGHT_IS_DIRECTIONAL ? v_specular : mix(v_specular, max(v_specular, wet_lamp_specular), v_lamp_wet);
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, mix(spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,
+	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

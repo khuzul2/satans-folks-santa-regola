@@ -68,13 +68,3 @@ func test_terrain_master_has_splat_and_four_sets() -> void:
 	for layer: String in ["mud", "forest_floor", "rock", "cobble"]:
 		for key: String in ["albedo", "normal", "roughness", "ao"]:
 			assert_not_null(mat.get_shader_parameter(StringName("tex_%s_%s" % [layer, key])), layer + " " + key)
-
-
-## VIS-9: a lamp's glint follows the material's own specular (master_skin does the same), not only the light's factor.
-func test_lamp_specular_uses_the_material_specular() -> void:
-	var code: String = (load("res://shaders/master_world.gdshader") as Shader).code
-	assert_true(code.contains("v_specular = SPECULAR;"), "fragment hands light() its own specular")
-	assert_true(code.contains("mix(spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,"), "light() scales it by the light's factor")
-	assert_true(code.contains("uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;"), "first person keeps the old value")
-	var trees: String = (load("res://shaders/billboard_tree.gdshader") as Shader).code
-	assert_false(trees.contains("METALLIC, SPECULAR_AMOUNT,"), "the tree cards have no specular of their own")
