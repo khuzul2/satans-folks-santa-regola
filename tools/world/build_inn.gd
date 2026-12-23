@@ -256,37 +256,55 @@ func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> v
 func _day_window(root: Node) -> void:
 	var holder: DayWindow = DayWindow.new()
 	_node(root, root, holder, "DayWindow")
-	var probe: ReflectionProbe = ReflectionProbe.new()
-	probe.position = Vector3(1.9, UY + 1.5, -3.0)
-	probe.size = Vector3(3.9, 3.0, 5.7)            # the room's inner faces, not the walls' outer ones
-	probe.interior = true
-	probe.blend_distance = 0.02
-	probe.max_distance = 8.0
-	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	probe.ambient_color = Color.BLACK
-	_node(holder, root, probe, "Probe")
+	# the light comes in from just outside the east window, broad and soft, and falls on the wall opposite
 	var patch: SpotLight3D = SpotLight3D.new()
-	patch.position = Vector3(3.72, UY + 1.5, -3.0)
-	patch.look_at_from_position(patch.position, Vector3(1.9, UY, -3.3), Vector3.UP)
-	patch.shadow_enabled = false
-	patch.spot_attenuation = 0.6
+	patch.position = Vector3(4.7, UY + 2.1, -3.0)
+	patch.transform = patch.transform.looking_at(Vector3(0.1, UY + 0.9, -3.3), Vector3.UP)
+	patch.light_cull_mask = RoomFlames.ROOM_LAYER      # no shadow, so it must not reach any other room
 	patch.light_specular = 0.2
+	patch.shadow_enabled = false
 	_node(holder, root, patch, "Patch")
-	_node(holder, root, _dust_motes(), "Dust")
-	var wood: Material = load("res://assets/forged/materials/mat_inn_wood_aged.tres") as Material
-	var board: QuadMesh = QuadMesh.new()
-	board.size = Vector2(1.3, 1.4)
-	board.material = wood
+	var shaft: MeshInstance3D = _shaft(Vector3(3.75, UY + 1.75, -3.0), Vector3(1.5, UY + 0.5, -3.15))
+	_node(holder, root, shaft, "Shaft")
+	var dust: GPUParticles3D = _dust_motes()
+	dust.position = Vector3(2.75, UY + 1.15, -3.05)
+	_node(holder, root, dust, "Dust")
+	# the two front windows are boarded from inside: one opening, and the house looks the same from the street
 	for x: float in [1.0, 3.0]:
+		var board: QuadMesh = QuadMesh.new()
+		board.size = Vector2(1.3, 1.4)
+		board.material = _m("mat_inn_wood_aged")
 		var shutter: MeshInstance3D = MeshInstance3D.new()
 		shutter.mesh = board
 		shutter.position = Vector3(x, UY + 1.72, -0.24)
-		shutter.rotation_degrees = Vector3(0.0, 180.0, 0.0)      # its face into the room
+		shutter.rotation_degrees.y = 180.0
 		shutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		shutter.layers = RoomFlames.ROOM_LAYER
 		_node(holder, root, shutter, "Shutter%d" % int(x))
 
 
-## Dust hanging in the window's light: small slow motes between the window and the patch.
+## The light's shaft in the dusty air: two crossed planes from the window towards the floor, added on top, faint at
+## both ends and along both edges.
+func _shaft(from: Vector3, to: Vector3) -> MeshInstance3D:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along: Vector3 = (to - from).normalized()
+	var across: Vector3 = along.cross(Vector3.UP).normalized()
+	for side: Vector3 in [across, along.cross(across).normalized()]:
+		var a: Vector3 = from - side * 0.35
+		var b: Vector3 = from + side * 0.35
+		var c: Vector3 = to + side * 0.8
+		var d: Vector3 = to - side * 0.8
+		var corners: Array[Vector3] = [a, b, c, a, c, d]
+		var uvs: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
+		for i: int in range(6):
+			st.set_uv(uvs[i])
+			st.add_vertex(corners[i])
+	var shaft: MeshInstance3D = MeshInstance3D.new()
+	shaft.mesh = st.commit()
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return shaft
+
 func _dust_motes() -> GPUParticles3D:
 	var dust: GPUParticles3D = GPUParticles3D.new()
 	dust.amount = 90
@@ -462,6 +480,7 @@ func _build_inn() -> bool:
 	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
 	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
 	var upper: Resource = _save(parts[3], "poi_inn_upper.res")
+	var rented: Resource = _save(parts[4], "poi_inn_room.res")
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
@@ -476,6 +495,7 @@ func _build_inn() -> bool:
 	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
 	_shell_part(root, upper as Mesh, InnDressing.UPPER_NAME, RoomFlames.UPPER_LAYER)
+	_shell_part(root, rented as Mesh, InnDressing.ROOM_NAME, RoomFlames.ROOM_LAYER)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -838,7 +858,7 @@ func _inn_nodes(root: Node3D) -> void:
 	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	# the upper floor is 4 cm thick and the hearth's shadow lets light through it (amber slivers in the rented room):
 	# the lamp skips all that is above the floor, which it can reach no other way (InnDressing puts the doors and props there)
-	hearth.light_cull_mask &= ~RoomFlames.UPPER_LAYER
+	hearth.light_cull_mask &= ~(RoomFlames.UPPER_LAYER | RoomFlames.ROOM_LAYER)
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

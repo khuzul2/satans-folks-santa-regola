@@ -16,6 +16,7 @@ const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
 const UPPER_LAYER: int = 1 << 7        # all above the inn's upper floor: the hearth lamp does not light it
+const ROOM_LAYER: int = 1 << 6         # the rented room's own surfaces: its window light lights only these (MOOD-12)
 
 class Flame:
 	var light: Light3D
@@ -59,6 +60,11 @@ static func key_of(light: Node) -> String:
 
 
 ## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
+## The night's share in the room with one window: its lamps come up at dusk, before the village's (MOOD-12).
+static func window_night(hour: float, night: float, t: RoomFlameTuning) -> float:
+	return maxf(night, smoothstep(t.window_dusk_from, t.window_dusk_full, hour))
+
+
 static func energy_at(base: float, night_energy: float, night: float, t: RoomFlameTuning) -> float:
 	var e: float = lerpf(base, night_energy, night)
 	if base <= t.rule_energy:
@@ -176,8 +182,10 @@ func update(hour: float) -> void:
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		var k: float = night
 		if f.day_energy >= 0.0:
-			e = lerpf(energy_at(f.base, f.day_energy, 1.0, tuning), energy_at(f.base, f.night_energy, 1.0, tuning), night)
+			k = window_night(hour, night, tuning)
+			e = lerpf(energy_at(f.base, f.day_energy, 1.0, tuning), energy_at(f.base, f.night_energy, 1.0, tuning), k)
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
 		var slow: float = 1.0
 		if f.is_main:
@@ -186,7 +194,7 @@ func update(hour: float) -> void:
 		e *= lerpf(own, slow, night)
 		var lamp: OmniLight3D = f.light as OmniLight3D
 		var by_day: Color = tuning.day_color if f.day_energy >= 0.0 else f.color
-		lamp.light_color = by_day.lerp(f.night_color, night)
+		lamp.light_color = by_day.lerp(f.night_color, k)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
 		_write_fills(f, night, own)

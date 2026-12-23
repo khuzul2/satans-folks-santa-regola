@@ -18,6 +18,11 @@ const FIREPLACE_NAME: StringName = &"Fireplace"
 const CEILING_NAME: StringName = &"Ceiling"
 const UPPER_NAME: StringName = &"Upper"
 const UPPER_FROM: float = 2.975      # metres over the inn's floor: what lies wholly above is upstairs (RoomFlames.UPPER_LAYER)
+const ROOM_NAME: StringName = &"Room"
+## The rented room's inside, from the inn's origin: a triangle is the room's when it faces into this box.
+const ROOM_BOX: AABB = AABB(Vector3(0.05, 2.9, -5.95), Vector3(3.85, 3.2, 5.9))
+const ROOM_FACING_M: float = 0.15
+const ROOM_REACH_M: float = 0.35      # ... and no corner of it lies farther outside the box than this
 const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
 const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel, the laid logs
 const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
@@ -162,12 +167,13 @@ static func fireplace_of(fire: AABB) -> AABB:
 	return AABB(Vector3(c.x - 0.46, fire.position.y - 0.34, c.z - 1.5), Vector3(0.91, 2.95, 3.0))
 
 
-## The shell's triangles in four meshes: the rest, the fireplace, the ceiling over the room with the fire, the upstairs. Each part
+## The shell's triangles in five meshes: the rest, the fireplace, the ceiling over the room with the fire, the upstairs,
+## the rented room's inner faces. Each part
 ## holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
 static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
-	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
+	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
 	for surface: int in range(mesh.get_surface_count()):
 		var material: Material = mesh.surface_get_material(surface)
 		var arrays: Array = mesh.surface_get_arrays(surface)
@@ -180,7 +186,7 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 			for i: int in range(points.size()):
 				indices.append(i)
 		var file: String = material.resource_path.get_file().get_basename() if material != null else ""
-		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 		for i: int in range(0, indices.size(), 3):
 			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
 			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
@@ -190,10 +196,13 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 			elif down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y:
 				part = 2
 			elif minf(points[indices[i]].y, minf(points[indices[i + 1]].y, points[indices[i + 2]].y)) > UPPER_FROM:
-				part = 3
+				var out: Vector3 = (normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()
+				var near: AABB = ROOM_BOX.grow(ROOM_REACH_M)
+				var whole: bool = near.has_point(points[indices[i]]) and near.has_point(points[indices[i + 1]]) and near.has_point(points[indices[i + 2]])
+				part = 4 if whole and ROOM_BOX.has_point(mid + out * ROOM_FACING_M) else 3
 			for k: int in range(3):
 				parts[part].append(indices[i + k])
-		for part: int in range(4):
+		for part: int in range(5):
 			_add_part(meshes[part], arrays, parts[part], material)
 	return meshes
 
