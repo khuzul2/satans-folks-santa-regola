@@ -135,7 +135,8 @@
       {
         "type": "oversleeve",
         "key": "sleeve",
-        "above_m": 0.13
+        "above_m": 0.13,
+        "cols": 8
       }
     ]
   }

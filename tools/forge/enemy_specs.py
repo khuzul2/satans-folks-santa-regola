@@ -423,11 +423,11 @@ def _hair(**k: object) -> dict:
 
 _SHIRT = {"type": "collar", "key": "shirt", "size": "m"}
 _WIDE = {"cuff_len_m": 0.155, "cuff_back_m": 0.035, "cuff_roll_m": -0.014}      # a tight dark undersleeve down to the wrist, seen below the wide one
-_SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13}
+_SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13, "cols": 8}
 
 
 def _face(target: int) -> dict:
-    """The head keeps the triangles of the approved face (body target `target`); new clothes are paid by the body alone. Their pieces take the empty head lane too."""
+    """Head and hands keep the triangles of the approved body (its target `target`); trunk and legs pay for new clothes. Their pieces take the empty head lane too."""
     return {"tri_budget": 3950, "head_target_triangles": target, "wide_lane": True}
 
 
@@ -438,7 +438,7 @@ DRESS = {
                             {"type": "caped_hood", "key": "hood", "down": True, "roll": False}, {"type": "neck_folds", "key": "hood"}, _SLEEVES]},
     "en_villager_b": {**_face(1792), "head": {"type": "hair", "beard": True}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.51},
                       "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hood": "#40352A", "apron": "#33261B", "cuff": "#1E1B18", "hair": "#6E6A62"},
-                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.034, "volume_m": 0.014, "clumps": 8}, _SLEEVES]},
+                      "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.022, "volume_m": 0.012, "clumps": 8}, _SLEEVES]},
     "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.50, "skirt_base_m": 0.032, "skirt_fold_m": 0.022},
                       "colours": {"tunic": "#5E5644", "sleeve": "#5A5242", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
