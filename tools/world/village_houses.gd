@@ -2,11 +2,21 @@ class_name VillageHouses
 extends RefCounted
 ## Parametric house shells for the village (M1-10). One house = plinth, four walls of megakit modules
 ## (door, windows with shutters, optional lit panes), corner posts, roof with gables, optional chimney,
-## awning and one closed Door. Everything follows the frame of VillageBuilder: the door wall is at
+## awning and one closed Door. The poor houses wear a hipped thatched roof instead of tiles, gables and awning. Everything follows the frame of VillageBuilder: the door wall is at
 ## z = front_z looking along +Z, the house stands behind it, ridge along Z (or along X with ridge_x).
 
 const LIT_BONUS: float = 0.3
+const ROOF_FOOT: float = 0.596     # origin of the roof pieces above the wall top
 const SPILL_COLOR: Color = Color(1.0, 0.58, 0.26)
+## The poor houses under low thatch (MOOD-7), and how each roof lies: x turned half round, y mirrored. The same few roof
+## pieces serve them all, and no two houses of one size show the same side. Every other house keeps its tiles.
+const THATCHED: Dictionary[String, Vector2i] = {
+	"poi_house_1": Vector2i(0, 0), "poi_house_2": Vector2i(0, 0), "poi_house_3": Vector2i(0, 0), "poi_house_4": Vector2i(0, 0),
+	"poi_house_5": Vector2i(0, 0), "poi_house_6": Vector2i(1, 1), "poi_house_7": Vector2i(0, 0), "poi_house_8": Vector2i(1, 1),
+	"poi_square_row_1": Vector2i(1, 0), "poi_square_row_2": Vector2i(0, 1), "poi_square_row_3": Vector2i(1, 0),
+	"poi_square_row_4": Vector2i(0, 0), "poi_square_row_5": Vector2i(0, 1),
+	"poi_herbalist": Vector2i(1, 1), "poi_housekeeper": Vector2i(1, 1),
+}
 
 
 class Spec:
@@ -29,6 +39,7 @@ class Spec:
 	var front_z: float = -1.0
 	var seed: int = 1
 	var corner_brick: bool = false
+	var thatch: bool = false           # hipped thatched roof: no gables, no awning over the door
 
 
 ## Builds the house into `b`. Returns the ridge height above the ground.
@@ -135,7 +146,7 @@ static func _door(b: VillageBuilder, s: Spec, pos: Vector3, yaw: float) -> void:
 	b.mod("mk/door-frame-%s-wood-dark" % shape, pos, yaw)
 	var hinge: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.56, 0.0, 0.0)
 	b.door(StringName("door_%s_front" % s.poi.trim_prefix("poi_")), hinge, yaw, s.arch)
-	if s.awning:
+	if s.awning and not s.thatch:
 		b.mod("mk/overhang-roof-plaster", Vector3(pos.x, 2.45, pos.z + 1.0), 0.0)
 
 
@@ -188,11 +199,15 @@ static func _roof(b: VillageBuilder, s: Spec, top: float) -> float:
 	var span: int = s.d if s.ridge_x else s.w
 	var length: int = s.w if s.ridge_x else s.d
 	var key: String = "mk/roof-round-tiles-%dx%d" % [span, length]
+	var z0: float = s.front_z
+	if s.thatch:
+		var lie: Vector2i = THATCHED[s.poi]
+		return top + ROOF_FOOT + b.thatch(span, length, Vector3(0.0, top + ROOF_FOOT, z0 - s.d * 0.5),
+				(90.0 if s.ridge_x else 0.0) + 180.0 * lie.x, lie.y == 1)
 	if not VillageBuilder.has_module(key):
 		push_error("VillageHouses: no roof %s for %s" % [key, s.poi])
 		return top
-	var z0: float = s.front_z
-	var centre: Vector3 = Vector3(0.0, top + 0.596, z0 - s.d * 0.5)
+	var centre: Vector3 = Vector3(0.0, top + ROOF_FOOT, z0 - s.d * 0.5)
 	b.mod(key, centre, 90.0 if s.ridge_x else 0.0)
 	var gable: String = "mk/roof-front-brick%d" % span
 	if VillageBuilder.has_module(gable):
@@ -207,7 +222,7 @@ static func _roof(b: VillageBuilder, s: Spec, top: float) -> float:
 		rise = 4.89
 	elif span == 8:
 		rise = 6.0
-	return top + 0.596 + rise
+	return top + ROOF_FOOT + rise
 
 
 static func make(poi: String, w: int, d: int, storeys: int, style: String) -> Spec:
@@ -218,4 +233,5 @@ static func make(poi: String, w: int, d: int, storeys: int, style: String) -> Sp
 	s.storeys = storeys
 	s.style = style
 	s.seed = poi.hash() & 0xFFFF
+	s.thatch = THATCHED.has(poi)
 	return s

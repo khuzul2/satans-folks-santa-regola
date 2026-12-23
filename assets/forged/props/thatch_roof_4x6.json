@@ -1,0 +1,41 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.7719,
+      3.0382,
+      3.741
+    ],
+    "min": [
+      -2.7524,
+      -1.7582,
+      -3.7702
+    ],
+    "size": [
+      5.5243,
+      4.7964,
+      7.5112
+    ]
+  },
+  "budget_triangles": 2800,
+  "builder": "thatch",
+  "bytes": 93176,
+  "file": "assets/forged/props/thatch_roof_4x6.glb",
+  "id": "thatch_roof_4x6",
+  "kind": "made",
+  "length_m": 7.5112,
+  "markers": {},
+  "materials": [
+    "mood_thatch",
+    "mood_timber"
+  ],
+  "origin": "wall top + 0.596, middle of the house",
+  "params": {
+    "length": 6,
+    "rise": 2.95,
+    "seed": 2,
+    "span": 4
+  },
+  "triangles": 1961,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

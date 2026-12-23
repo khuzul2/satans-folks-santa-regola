@@ -18,6 +18,10 @@ const PACKS: Dictionary[String, String] = {
 const MATERIAL_DIR: String = "res://assets/forged/materials/"
 const BUILDING_MATERIAL_DIR: String = "res://scenes/world/buildings/"
 const FORGED_PROPS: String = "res://scenes/props/forged/"
+const THATCH: String = "res://assets/forged/props/thatch_roof_%dx%d"
+## The collider of a thatched roof: a hipped block, this far outside the walls and this far below the roof's origin.
+const THATCH_SOLID_OUT: float = 0.6
+const THATCH_SOLID_DOWN: float = 0.9
 const DOOR_FLAT: String = "res://scenes/world/props/village_door_flat.tscn"
 const DOOR_ROUND: String = "res://scenes/world/props/village_door_round.tscn"
 
@@ -123,6 +127,37 @@ func scene(path: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl:
 
 func forged(prop: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl: float = 1.0) -> Node3D:
 	return scene(FORGED_PROPS + prop + ".tscn", pos, yaw_deg, scl)
+
+
+## A thatched roof (tools/forge/forge_mood.py) over `span` x `length` metres, ridge along local Z, `pos` = the origin of the kit's
+## tiled roofs. Its collider is one simple hipped block. Returns the height of the ridge above `pos`.
+func thatch(span: int, length: int, pos: Vector3, yaw_deg: float, mirrored: bool) -> float:
+	var path: String = THATCH % [span, length]
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
+	var rise: float = JsonUtil.get_float(JsonUtil.get_dict(recipe, "params"), "rise")
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, "thatch", pos, yaw_deg, 1.0)
+	if mirrored:
+		body.scale = Vector3(-1.0, 1.0, 1.0)
+	var mesh_node: Node3D = (load(path + ".glb") as PackedScene).instantiate() as Node3D
+	mesh_node.name = "Roof"
+	body.add_child(mesh_node)
+	mesh_node.owner = root
+	var x: float = span * 0.5 + THATCH_SOLID_OUT
+	var z: float = length * 0.5 + THATCH_SOLID_OUT
+	var ridge: float = length * 0.5 - span * 0.2
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = PackedVector3Array([
+			Vector3(-x, -THATCH_SOLID_DOWN, -z), Vector3(x, -THATCH_SOLID_DOWN, -z), Vector3(x, -THATCH_SOLID_DOWN, z),
+			Vector3(-x, -THATCH_SOLID_DOWN, z), Vector3(0.0, rise, -ridge), Vector3(0.0, rise, ridge)])
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	shape_node.shape = hull
+	shape_node.name = "Shape"
+	body.add_child(shape_node)
+	shape_node.owner = root
+	return rise
 
 
 ## A solid box (mesh with a shared material and a box collider), centre `pos`.

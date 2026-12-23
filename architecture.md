@@ -466,6 +466,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 The map is 16 × 16 chunks of 64 m: `scenes/world/chunks/c_{ix}_{iz}.tscn`, where `ix = floor((x + 512) / 64)` and `iz = floor((z + 512) / 64)`. A chunk holds its terrain mesh, collision, navigation, vegetation, and instances of POI scenes.
 
+**Village houses are build output too.** `tools/world/author_village.tscn` (specs, `VillageHouses`) writes `content_src/buildings/*.tscn`, `tools/world/bake_buildings.tscn` merges each into `scenes/world/buildings/`. `VillageHouses.THATCHED` lists the thatched houses and how each roof is turned; a thatched roof brings one convex collider, above head height, and generated levels of detail.
+
 **Chunk scenes are build output.** `build_terrain.tscn` writes them from data, so nothing placed by hand can get lost: places from `content_src/world/places/<poi>.json` (position, yaw, scene), vegetation from `content_src/world/vegetation.json` and a seed. Meshes, shapes and navigation are saved as binary `.res`.
 
 Vegetation uses one `MultiMeshInstance3D` per 16 m cell, species and detail level, switched by `visibility_range`, because a MultiMesh has a single detail level for all its instances.

@@ -248,7 +248,8 @@ func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 	# A lantern by the door on some houses: a warm point of light for the lane at night.
 	if VillageBuilder.hash01(s.seed, 13) < 0.5:
 		var lamp_at: Vector3 = Vector3(-side * (s.w * 0.5 - 0.6), 2.2, s.front_z + 0.5)
-		b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0)
+		# Under low thatch the iron is smaller: its arm ends below the straw instead of piercing it.
+		b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0, 0.66 if s.thatch else 1.0)
 		b.lamp(lamp_at, LAMP_WARM, 2.5, 10.0, "door_lamp")
 
 
@@ -649,9 +650,11 @@ func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
 		var bx: float = -2.7 + 1.8 * k
 		g.forged("hanging_bundles", Vector3(bx, 5.0, gantry_z), 0.0)
 		g.forged("hanging_bundles", Vector3(bx + 0.9, 3.9, gantry_z), 0.0)
-	for k: int in range(3):
-		g.forged("hanging_bundles", Vector3(-2.0 + 2.0 * k, 2.85, s.front_z + 0.95), 0.0)
-	g.box(Vector3(6.0, 0.12, 0.12), Vector3(0.0, 2.9, s.front_z + 0.95), "mat_timber", 0.0, false)
+	# The rail hangs on two arms just outside the straw and below its edge; none over the door.
+	for bx: float in [-2.0, 2.0]:
+		g.forged("hanging_bundles", Vector3(bx, 2.24, s.front_z + 0.92), 0.0)
+		g.box(Vector3(0.09, 0.09, 0.95), Vector3(bx * 1.45, 2.2, s.front_z + 0.5), "mat_timber", 0.0, false)
+	g.box(Vector3(6.0, 0.1, 0.1), Vector3(0.0, 2.29, s.front_z + 0.92), "mat_timber", 0.0, false)
 	# Basin, barrels, lanterns for the night.
 	g.forged("washbasin", Vector3(5.8, 0.0, -1.5), 200.0)
 	g.mod("fp/barrel", Vector3(6.6, 0.0, 0.5), 0.0)

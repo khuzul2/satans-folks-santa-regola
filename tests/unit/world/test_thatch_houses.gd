@@ -1,0 +1,137 @@
+extends TestCase
+## MOOD-7: the poor houses wear one low thatched roof each, the better houses keep their tiles, no two thatched houses show the same
+## side, each roof sits on its walls, and every aged house tells the shader where its openings are. Read from the baked meshes.
+
+const BAKED: String = "res://scenes/world/buildings/%s_mesh.res"
+const THATCHED: Array[String] = ["poi_house_1", "poi_house_2", "poi_house_3", "poi_house_4", "poi_house_5", "poi_house_6", "poi_house_7",
+		"poi_house_8", "poi_square_row_1", "poi_square_row_2", "poi_square_row_3", "poi_square_row_4", "poi_square_row_5",
+		"poi_herbalist", "poi_housekeeper"]
+const TILED: Array[String] = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
+const OPEN_FRONT: String = "poi_smith"      # the smithy has no door, its ground floor is open
+const THATCH: String = "mat_thatch"
+const TILES: String = "mat_slate_roof"
+const INN: String = "res://scenes/world/poi/poi_inn_shell.res"
+const STOREY: float = 3.0
+const WALL_TOP: float = 3.12
+## Where the fringe may end above the floor: loose straws hang 0.25 m below the eave.
+const STRAW_CLEAR: float = 1.8
+const TRIANGLES: int = 2800
+
+
+## material name -> its vertices in one baked mesh.
+func _parts(path: String) -> Dictionary[String, PackedVector3Array]:
+	var out: Dictionary[String, PackedVector3Array] = {}
+	var mesh: ArrayMesh = load(path) as ArrayMesh
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		out[mesh.surface_get_material(s).resource_path.get_file().get_basename()] = verts
+	return out
+
+
+func _box(points: PackedVector3Array) -> AABB:
+	var box: AABB = AABB(points[0], Vector3.ZERO)
+	for p: Vector3 in points:
+		box = box.expand(p)
+	return box
+
+
+func test_the_listed_houses_and_no_others_are_thatched() -> void:
+	assert_eq(VillageHouses.THATCHED.size(), THATCHED.size(), "the builder's list")
+	for id: String in THATCHED:
+		assert_true(VillageHouses.THATCHED.has(id), "%s is on the builder's list" % id)
+		var parts: Dictionary[String, PackedVector3Array] = _parts(BAKED % id)
+		assert_true(parts.has(THATCH), "%s wears thatch" % id)
+		assert_false(parts.has(TILES), "%s keeps no tiles, awning or second roof" % id)
+	for id: String in TILED:
+		var parts: Dictionary[String, PackedVector3Array] = _parts(BAKED % id)
+		assert_false(parts.has(THATCH), "%s has no thatch" % id)
+		assert_true(parts.has(TILES), "%s keeps its tiles" % id)
+	var inn: Dictionary[String, PackedVector3Array] = _parts(INN)
+	assert_true(inn.has(TILES) and not inn.has(THATCH), "the inn keeps its tiles")
+
+
+func test_each_roof_sits_on_its_walls() -> void:
+	for id: String in THATCHED:
+		var parts: Dictionary[String, PackedVector3Array] = _parts(BAKED % id)
+		if not parts.has(THATCH):
+			continue
+		var roof: AABB = _box(parts[THATCH])
+		var plaster: PackedVector3Array = parts["mat_plaster"]
+		var walls: AABB = _box(plaster)
+		var wall_top: float = walls.end.y
+		assert_true(absf(wall_top - STOREY) < 0.35 or absf(wall_top - 2.0 * STOREY) < 0.35, "%s: a gable rises to %.2f m" % [id, wall_top])
+		assert_true(roof.position.y < wall_top - 0.3, "%s: the eave hangs over the wall top, no gap (%.2f)" % [id, roof.position.y])
+		assert_true(roof.position.y > wall_top - STOREY + STRAW_CLEAR, "%s: the straw stays clear of heads (%.2f)" % [id, roof.position.y])
+		for side: float in [walls.position.x - roof.position.x, walls.position.z - roof.position.z,
+				roof.end.x - walls.end.x, roof.end.z - walls.end.z]:
+			assert_true(side > 0.3 and side < 1.1, "%s: the straw reaches %.2f m past the wall" % [id, side])
+
+
+func test_no_two_thatched_houses_of_one_size_lie_alike() -> void:
+	var seen: Dictionary[String, String] = {}
+	for id: String in THATCHED:
+		var verts: PackedVector3Array = _parts(BAKED % id).get(THATCH, PackedVector3Array())
+		var box: AABB = _box(verts)
+		# The same piece in the same position has its extreme straws in the same places.
+		var foot: Vector3 = Vector3(box.get_center().x, 0.0, box.get_center().z)
+		var key: String = "%.2f %.2f" % [box.size.x, box.size.z]
+		var far: Vector3 = Vector3.ZERO
+		for p: Vector3 in verts:
+			if Vector2(p.x - foot.x, p.z - foot.z).length() > Vector2(far.x, far.z).length():
+				far = p - foot
+		key += " %.2f %.2f" % [far.x, far.z]
+		assert_false(seen.has(key), "%s lies like %s" % [id, seen.get(key, "")])
+		seen[key] = id
+
+
+func test_the_straw_is_cheap_and_gets_cheaper_with_distance() -> void:
+	for id: String in THATCHED:
+		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
+		for s: int in range(mesh.get_surface_count()):
+			if mesh.surface_get_material(s).resource_path.get_file() != THATCH + ".tres":
+				continue
+			assert_true(mesh.surface_get_array_index_len(s) / 3 <= TRIANGLES, "%s: %d triangles of straw" % [id, mesh.surface_get_array_index_len(s) / 3])
+			var data: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), s)
+			var lods: Array = data.get("lods", [])
+			assert_true(lods.size() >= 1, "%s: the straw has levels of detail" % id)
+
+
+func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
+	var ids: Array[String] = []
+	ids.append_array(THATCHED)
+	ids.append_array(TILED)
+	for id: String in ids:
+		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
+		var window: bool = false
+		var door: bool = false
+		var bare: int = 0
+		for s: int in range(mesh.get_surface_count()):
+			var arrays: Array = mesh.surface_get_arrays(s)
+			if arrays[Mesh.ARRAY_TEX_UV2] == null:
+				bare += 1
+				continue
+			var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+			for m: Vector2 in marks:
+				window = window or absf(m.x - 10.0) < 1.9
+				door = door or absf(m.x - 14.0) < 1.9
+		assert_eq(bare, 0, "%s: every surface carries the mark" % id)
+		assert_true(window and (door or id == OPEN_FRONT), "%s: soot knows its windows (%s) and its door (%s)" % [id, window, door])
+
+
+func test_only_the_inn_ages_without_a_mark() -> void:
+	# Shared stone and tiles also stand in the church, the ruins and rooms: there the box must be tied to the inn.
+	for mat_name: String in ["mat_ruin_stone", "mat_slate_roof"]:
+		var mat: ShaderMaterial = load("res://assets/forged/materials/%s.tres" % mat_name) as ShaderMaterial
+		var at: Vector2 = mat.get_shader_parameter(&"age_box_at")
+		assert_true(at != Vector2.ZERO, "%s: its box belongs to one place" % mat_name)
+		assert_almost(at.distance_to(_inn_at()), 0.0, 0.5, "%s: and that is the inn" % mat_name)
+
+
+func _inn_at() -> Vector2:
+	var root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content_src/world/pois.json"))
+	for entry: Variant in JsonUtil.get_array(root, "pois"):
+		var poi: Dictionary = entry
+		if JsonUtil.get_string(poi, "id") == "poi_inn":
+			return Vector2(JsonUtil.get_float(poi, "x"), JsonUtil.get_float(poi, "z"))
+	return Vector2.ZERO

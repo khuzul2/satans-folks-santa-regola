@@ -75,6 +75,8 @@ One 3D colour table (`MoodGrade`, values in `content/light/mood_tuning.tres`), a
 
 **Old houses** (MOOD-7; `shaders/inc/house_age.gdshaderinc`, the `age_*` values of the wall, timber and roof materials). Every village house is stained: dark runs under the eaves with washed plaster between them, patches where the coat fell, a ragged foot of damp and moss, soot licking out over windows, doors and chimney mouths. Age is contrast, not a darker wall: walls in shade are already near black by day. At night lit plaster keeps its brightness.
 
+**Thatch** (MOOD-7; `thatch_roof_*`, `mat_thatch`). Hipped, blunt at the ridge, hanging over the wall heads, with an eave that wanders and frays: never a clean edge, a sharp peak or a smooth cone. Seven pieces serve fifteen houses, turned and mirrored; tone, rain lanes and moss come from the house's place on the map, so no two match. Straw is grey-brown and darker than the sky behind it. `poi_house_2` and rows 1, 3 and 5 keep two storeys: their lit upper windows belong to the night picture.
+
 **Darkness is gameplay.** Unlit ground at night reads at 2–4% display luminance, lantern radius is 9 m, torch radius 7 m with flicker. Use the AgX tonemapper.
 
 ## 3. The master material
@@ -345,7 +347,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 
 | Place | Kit and key pieces |
 |---|---|
-| Houses, inn, bakery, rectory, priest's, housekeeper's and herbalist's houses | Megakit: `wall-plaster-*`, `wall-uneven-brick-*`, `door-*`, `window-shutters-*`, `roof-round-tiles-*`, `overhang-*`, `stair-interior-*`. Roof tiles re-tinted to wet slate |
+| Houses, inn, bakery, rectory, priest's, housekeeper's and herbalist's houses | The poor houses (`poi_house_1` to `_8`, the five rows on the square, herbalist, housekeeper) under low forged thatch (`thatch_roof_*`), without gables or awnings; inn, baker, smith, rectory, priest and manor keep tiles. Megakit: `wall-plaster-*`, `wall-uneven-brick-*`, `door-*`, `window-shutters-*`, `roof-round-tiles-*`, `overhang-*`, `stair-interior-*`. Roof tiles re-tinted to wet slate |
 | Square | Cobble; `well` ×2.0 and `market-stand-1` ×2.2 from `quaternius-medieval-village`; `stall-cart-empty`, `prop-wagon`; forged pillory |
 | Inn interior | Props megakit: `bed-twin1`, `table-large`, `bench`, `chair-1`, `barrel`, `cabinet`, `candle-stick`; mirror (`ornate-mirror`, cut down to 1.2 m); forged washbasin |
 | Herbalist's garden | `plant-1`, `plant-7`, `flower-3-group`, `bush-common-flowers`; forged herb rows and hanging bundles |
