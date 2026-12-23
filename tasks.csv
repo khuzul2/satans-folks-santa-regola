@@ -103,7 +103,7 @@ MOOD-3,"One main flame per room, black corners and ceilings",done,studio-dev-ren
 MOOD-4,"Film texture: strong grain, dark corners, soft edges, with a setting (Off, Fine, Strong)",done,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-5,"Pale empty sky, dark wet ground",done,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-6,"Rain and mud as the normal day; new light drizzle",todo,,,"MOOD-5",2026-12-22
-MOOD-7,"Low thatched roofs; other houses darkened and aged",todo,,,"MOOD-1",2026-12-22
+MOOD-7,"Low thatched roofs; other houses darkened and aged",in_progress,studio-asset-creator,visual/thatch-houses,"MOOD-1",2026-12-23
 MOOD-8,"Stone cross and hanging hides in the square",todo,,,"MOOD-1",2026-12-22
 MOOD-9,"Churchyard: lower square tower, wooden crosses in mud",todo,,,"MOOD-1",2026-12-22
 MOOD-10,"Tall bare trunks, root-covered cave mouth",todo,,,"MOOD-1",2026-12-22
