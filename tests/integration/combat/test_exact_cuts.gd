@@ -732,3 +732,36 @@ func test_gear_takes_no_flesh_wound() -> void:
 			var under: Vector2i = _under(src, point)
 			assert_eq(under.x, DismemberRules.HEAD)
 			assert_true(under.y == 0, "on skin, not gear: %s" % point)
+
+
+## A blow that lands wholly under a pauldron or a shield marks the nearest bare part of that limb, or nothing.
+func test_a_wound_under_gear_moves_into_sight() -> void:
+	await _setup()
+	var hidden_blows: int = 0
+	var marked: int = 0
+	var arm: Array[int] = DismemberRules.candidates(Enums.BodyPart.ARM_L)
+	for share: float in [0.05, 0.2, 0.5, 0.8]:
+		var a: CombatActor = EnemySpawner.spawn(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -1.2), true,
+				_p.global_position, 1)
+		await _tree.physics_frame
+		await _tree.physics_frame
+		a.set_physics_process(false)
+		var e: ExactBody = ExactBody.of(a)
+		var cue: Cue = _blow_at_arm(a)
+		var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, DismemberRules.ARM_UP_L)
+		cue.blow.contact = a.skeleton.global_transform * line[0].lerp(line[1], share)
+		cue.blow.wound = ExactCuts.tuning().class_for(&"wpn_handaxe", Content.weapon(&"wpn_handaxe").tags)
+		cue.blow.may_sever = false
+		cue.info.damage = 20.0
+		cue.result.killed = false
+		cue.result.wants_sever = false
+		e.on_hit(cue.blow, cue.info, cue.result)
+		hidden_blows += e.under_gear
+		if e.last_wound != null:
+			marked += 1
+			assert_false(e.is_covered(e.last_wound, arm, cue.blow.eye), "seen, at share %s" % share)
+		print("[EXACT] arm at %.2f: under gear %d, wound %s" % [share, e.under_gear, e.last_wound != null])
+		a.queue_free()
+		await _tree.physics_frame
+	assert_true(marked > 0, "a blow on the arm shows (%d)" % marked)
+	assert_true(hidden_blows > 0, "one of the blows fell under gear (%d)" % hidden_blows)
