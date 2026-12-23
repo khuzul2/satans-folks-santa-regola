@@ -6,6 +6,8 @@ builds/
 captures/
 # Files the human downloaded
 inbox/
+# The human's own music: private, only in local folders and in builds
+assets/audio/music/
 # Python
 __pycache__/
 *.pyc
