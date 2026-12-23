@@ -447,13 +447,15 @@ Agents cannot hear. Choose by name, length and level, check the spectrogram, and
 | Subterranean rumbles | Layer below 60 Hz from Shadow 3, louder near crypts and the cave, `synth_drone.py` | Agent |
 | Smith's hammer | `kenney-impact-sounds` `impact-metal-heavy-*` plus a synthesised ring | Agent |
 | Bow string, arrow flight | Synthesised pluck plus whoosh | Agent |
-| Wolf, goat, sheep, pig, hen, cow, bear, dog | CC0 recordings from the web (§11.3). Until they are there: the wolf is the beast sounds of `artisticdude-rpg-sound-pack` over `auldhame` `dog`, pitched; the others are silent | Agent, downloads by the human |
-| Villager barks: greetings, warnings, pain, prayer | CC0 recordings from the web (§11.3). Until they are there: breaths and screams from the library | Agent, downloads by the human |
-| Whispers in the Dream | Breath samples, granular, reversed | Agent |
+| Wolf, goat, sheep, pig, hen, cow, horse, bear, dog | **Filled** by approved recordings (`tools/audio/make_voices.py`). Wolf bite, yelp and death stay synthesised | Agent |
+| Villager barks: greetings, warnings, pain, prayer | **Filled** by approved recordings: pain, death, fear, weeping, coughing, laughs, a greeting, "Stop", chanting, mob and inn murmur. **Still missing:** prayer in Latin | Agent; the prayer by the human |
+| Whispers in the Dream | Breath samples, granular, reversed (approved whisper recordings now serve the ambush, `cue_ambush_whisper`) | Agent |
 
 Everything is exported as 48 kHz `.ogg`, mono for anything placed in the world. Loudness: ambience −30 LUFS, voices −20, combat peaks at −6 dBFS.
 
 ### 11.3 CC0 shortlist for voices and animals
+
+**Superseded for every row filled in §11.2** (2026-12-23): the human listened and approved 67 other recordings, listed with their sources in `content_src/assets/manifest/voices_audio.json`. Do not fetch the unlistened candidates below for those rows. The Latin prayer row is still open.
 
 The licence was read on each linked page on 2026-12-17: CC0, or US public domain for the two US services. **Nobody has listened to them yet**; they were chosen by title and description. TG5 decides.
 

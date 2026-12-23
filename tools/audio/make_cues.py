@@ -1,6 +1,6 @@
 """Write content/audio/cue_*.tres (AudioCue resources, architecture.md 10) from the table below.
 
-Run: python tools/audio/make_cues.py   (after make_library.py and build_all.py). Every stream path must exist.
+Run: python tools/audio/make_cues.py   (after make_library.py, build_all.py and make_voices.py). Every stream path must exist.
 """
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import common as C
 import make_ambush
 import make_weapon_hits
 import make_combat
+import make_voices
 
 OUT = C.ROOT / "content" / "audio"
 LIB = "res://assets/audio/library/"
@@ -68,13 +69,14 @@ CUES: dict[str, tuple[list[str], str, float, float, float]] = {
     "cue_chain_unlock": (one(LIB + "chain_unlock.ogg"), "World", 0.0, 24.0, 0.03),
     # --- creatures
     "cue_crow": (lib("crow", 3) + lib("raven", 3), "World", 0.0, 140.0, 0.08),
-    "cue_dog_bark": (lib("dog", 3), "World", 0.0, 120.0, 0.06),
     # --- combat (M2-14): table and files from make_combat.py; bus Combat, max_distance 0 = flat
     **make_combat.cue_table(),
     # --- night ambushes (P2-D): table and files from make_ambush.py
     **make_ambush.cue_table(),
     # --- each melee weapon's own sound on a body (P3-D): table and files from make_weapon_hits.py
     **make_weapon_hits.cue_table(),
+    # --- animals and voices from recordings: table and files from make_voices.py (last: its entries win)
+    **make_voices.cue_table(),
 }
 
 

@@ -27,6 +27,7 @@ from PIL import Image, ImageDraw
 
 import common as C
 import make_combat as MC
+import make_voices as MV
 import measure as M
 import render_tg5 as R
 
@@ -36,6 +37,9 @@ LIB = C.ROOT / "assets" / "audio" / "library"
 SYN = C.ROOT / "assets" / "audio" / "synth"
 COMBAT = C.ROOT / "assets" / "audio" / "combat"
 TUNING = C.ROOT / "content" / "audio" / "audio_tuning.tres"
+# cue -> (variations, folder): the synthesised set plus the recorded voices on the Combat bus
+CUES: dict[str, tuple[int, Path]] = {name: (sp.count, COMBAT) for name, sp in MC.SPECS.items()}
+CUES.update({name: (len(c.cuts), MV.OUT) for name, c in MV.CUES.items() if c.bus == "Combat" and name.startswith(("wolf_", "villager_"))})
 
 # ---- the fight, t in seconds: (cue, distance m, azimuth -1..1, walls). distance 0 = flat. Listener at the origin.
 FIGHT: list[tuple[float, str, float, float, int]] = [
@@ -87,8 +91,11 @@ def tuning() -> dict[str, float]:
 
 
 def cue_info(name: str) -> tuple[float, float, float]:
-    sp = MC.SPECS[name]
-    return sp.volume_db, sp.max_distance, sp.pitch
+    if name in MC.SPECS:
+        sp = MC.SPECS[name]
+        return sp.volume_db, sp.max_distance, sp.pitch
+    c = MV.CUES[name]
+    return 0.0, c.max_distance, c.pitch
 
 
 def pick_no_repeat(count: int, last: int, g: np.random.Generator) -> int:
@@ -176,8 +183,8 @@ def main() -> int:
     rng_pitch = C.rng(2015)
 
     files: dict[str, list[np.ndarray]] = {}
-    for name, sp in MC.SPECS.items():
-        files[name] = [C.decode(COMBAT / f"{name}_{i + 1}.ogg") for i in range(sp.count)]
+    for name, (count, folder) in CUES.items():
+        files[name] = [C.decode(folder / f"{name}_{i + 1}.ogg") for i in range(count)]
 
     # ---- beds (day, clear) at the levels of audio_tuning.tres, ducked on the Ambience bus
     day = R.tuning()["mix"]["day"]
@@ -205,9 +212,8 @@ def main() -> int:
         events.append((t, "heartbeat_grievous", 0, 0.0, 0))
         t += T["heartbeat_interval_s"]
     for t, name, dist, az, walls in sorted(events):
-        sp = MC.SPECS[name]
         vol, maxd, pv = cue_info(name)
-        idx = pick_no_repeat(sp.count, last.get(name, -1), g)
+        idx = pick_no_repeat(CUES[name][0], last.get(name, -1), g)
         last[name] = idx
         x = files[name][idx]
         pitch = 1.0 + (rng_pitch.uniform(-pv, pv) if pv > 0 else 0.0)
@@ -244,8 +250,8 @@ def main() -> int:
     res: dict = {"tuning": {k: v for k, v in T.items() if not isinstance(v, list)}}
     res["fight_events"] = len(placed)
     res["no_immediate_repeat"] = all(
-        a["variant"] != b["variant"] or MC.SPECS[a["cue"]].count == 1
-        for cue in MC.SPECS for a, b in zip(*(lambda ev: (ev[:-1], ev[1:]))([p for p in placed if p["cue"] == cue])))
+        a["variant"] != b["variant"] or CUES[a["cue"]][0] == 1
+        for cue in CUES for a, b in zip(*(lambda ev: (ev[:-1], ev[1:]))([p for p in placed if p["cue"] == cue])))
     res["mix"] = {"integrated_lufs": lufs_stereo(mix), "momentary_max_lufs": momentary_stereo(mix),
                   "sample_peak_db": float(20 * np.log10(np.max(np.abs(mix)))),
                   "true_peak_db": max(C.true_peak_db(mix[0]), C.true_peak_db(mix[1]))}
@@ -264,12 +270,12 @@ def main() -> int:
 
     rows: list[dict] = []
     ok_peak, ok_voice = True, True
-    for name, sp in MC.SPECS.items():
+    for name in CUES:
         for i, x in enumerate(files[name]):
             tp, mom = C.true_peak_db(x), C.momentary_max(x)
             rows.append({"file": f"{name}_{i + 1}", "momentary_lufs": round(mom, 2), "true_peak_db": round(tp, 2), "seconds": round(len(x) / SR, 2)})
             ok_peak &= tp <= -6.0
-    voice_rows = [r for r in rows if re.match(r"(wolf_(growl|snarl|yelp|death)|villager_)", r["file"])]
+    voice_rows = [r for r in rows if re.match(r"(wolf_(growl|snarl|yelp|death)|villager_(pain|death))", r["file"])]
     ok_voice = all(-22.0 <= r["momentary_lufs"] <= -18.0 for r in voice_rows)
     res["checks"] = {
         "every_cue_file_true_peak_at_most_-6_dBFS": bool(ok_peak),
@@ -313,7 +319,7 @@ def main() -> int:
     sheet.save(out_dir / "combat_fight_spectrogram.png")
 
     # ---- one panel per cue (variant 1)
-    names = list(MC.SPECS)
+    names = list(CUES)
     cols, pw, ph = 4, 440, 90
     rows_n = (len(names) + cols - 1) // cols
     big = Image.new("RGB", (cols * pw, rows_n * (ph + 14)), (20, 20, 20))
