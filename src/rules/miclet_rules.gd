@@ -129,7 +129,9 @@ static func leave_reason(distance: float, closing: float, walked: float, lit_for
 		patience_s: float, t: MicletTuning) -> StringName:
 	if distance < t.floor_m:
 		return LEAVE_FLOOR
-	if distance <= maxf(t.near_m, t.floor_m + maxf(closing, 0.0) * leave_s(t) + t.closing_margin_m):
+	# while it goes, the player keeps coming and it draws off: what is left between them must not fall under the floor
+	var run_up: float = maxf(closing, 0.0) * leave_s(t) - t.leave_speed * t.fade_s
+	if distance <= maxf(t.near_m, t.floor_m + run_up + t.closing_margin_m):
 		return LEAVE_NEAR
 	if shot:
 		return LEAVE_SHOT
