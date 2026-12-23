@@ -75,7 +75,7 @@ func _assert_near(was: Color, now: Color, what: String) -> float:
 
 func test_no_step_where_the_glow_comes_and_goes() -> void:
 	for weather: int in [Enums.Weather.CLEAR, Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.FOG]:
-		for window: Vector2 in [Vector2(18.9, 20.6), Vector2(3.9, 5.35)]:
+		for window: Vector2 in [Vector2(18.9, 20.6), Vector2(2.9, 5.35), Vector2(8.9, 10.7)]:
 			var was: Color = _fog_light(_apply(window.x, weather))
 			var h: float = window.x
 			while h < window.y:
@@ -103,13 +103,26 @@ func test_no_step_as_a_combat_mist_fills() -> void:
 
 
 func test_no_step_over_a_fade_to_or_from_fog() -> void:
-	var was: Color = _fog_light(_apply(23.0, Enums.Weather.CLEAR))
-	for to: int in [Enums.Weather.FOG, Enums.Weather.CLEAR]:
+	_fade_without_steps(23.0, [Enums.Weather.FOG, Enums.Weather.CLEAR])
+
+
+func test_no_step_over_a_fade_to_or_from_rain_and_storm() -> void:
+	_fade_without_steps(23.0, [Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.CLEAR])
+
+
+func test_no_step_over_a_fade_at_dawn() -> void:
+	_fade_without_steps(6.0, [Enums.Weather.FOG, Enums.Weather.CLEAR])
+
+
+## The far fog through each weather fade in turn at one hour; a long way (dawn) takes finer steps.
+func _fade_without_steps(hour: float, weathers: Array[int]) -> void:
+	var was: Color = _fog_light(_apply(hour, Enums.Weather.CLEAR))
+	for to: int in weathers:
 		_env.force_state(-1, 0)
 		_env._start_weather_fade(to)
-		for i: int in range(220):
-			_env.apply_hour(23.0, _env.tuning.weather_fade_s / 200.0)
+		for i: int in range(1100):
+			_env.apply_hour(hour, _env.tuning.weather_fade_s / 1000.0)
 			var now: Color = _fog_light(_env.environment)
-			_assert_near(was, now, "fade to %d, step %d" % [to, i])
+			_assert_near(was, now, "at %.1f fade to %d, step %d" % [hour, to, i])
 			was = now
 

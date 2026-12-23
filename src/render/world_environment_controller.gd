@@ -391,6 +391,13 @@ static func fog_match_weight(hour_value: float, t: LightTuning) -> float:
 	return _smooth(minf(up, down))
 
 
+## 0-1: how much of the pale morning far fog shows. It comes in with the dawn window and stays past its end.
+static func fog_pale_weight(hour_value: float, t: LightTuning) -> float:
+	var up: float = clampf((hour_value - t.fog_match_hour_in) / maxf(t.fog_pale_ramp_h, 0.01), 0.0, 1.0)
+	var down: float = clampf((t.fog_match_hour_out + t.fog_pale_tail_h - hour_value) / maxf(t.fog_pale_tail_h, 0.01), 0.0, 1.0)
+	return _smooth(minf(up, down))
+
+
 ## 0-1: the dawn window of fog weather: it starts later than the clear one and ends with it.
 static func fog_weather_dawn_weight(hour_value: float, t: LightTuning) -> float:
 	var up: float = clampf((hour_value - t.fog_weather_dawn_hour_in) / maxf(t.fog_weather_dawn_ramp_h, 0.01), 0.0, 1.0)
@@ -441,18 +448,20 @@ func _write_environment(eff: LightKey) -> void:
 	var fog_w: float = fog_weather_weight() * (1.0 - _combat_mist_strength())
 	var fog_dawn_w: float = fog_weather_dawn_weight(_hour, tuning)
 	var match_w: float = lerpf(fog_match_weight(_hour, tuning), pow(fog_dawn_w, tuning.fog_dawn_match_power), fog_w)
-	if match_w > 0.0 and fog_e > 0.0001:
+	var pale_w: float = fog_pale_weight(_hour, tuning)
+	if pale_w > 0.0 and fog_e > 0.0001:
 		# Far fog (the backdrop ring is fully fogged) follows the sky just above the ridges at dawn, so the ridges
 		# read as distant mountains slightly darker than the sky instead of a flat lid.
 		var sky_c: Color = eff.sky_horizon_color.lerp(eff.sky_top_color, tuning.fog_match_elevation)
 		var target: Color = sky_c * (eff.sky_energy * tuning.fog_match_gain)
-		# Blended in linear light, as the engine uses the colour, between the plain fog and the full match, so nothing
-		# steps where the match starts or ends (MOOD-2).
-		var full_e: float = maxf(maxf(target.r, maxf(target.g, target.b)), 0.0001)
-		var full: Color = Color(target.r / full_e, target.g / full_e, target.b / full_e).srgb_to_linear() * full_e
-		var mixed: Color = (eff.fog_color.srgb_to_linear() * fog_e).lerp(full, match_w)
-		fog_e = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
-		fog_c = Color(mixed.r / fog_e, mixed.g / fog_e, mixed.b / fog_e, 1.0).linear_to_srgb()
+		var mixed: Color = (eff.fog_color * fog_e).lerp(target, match_w)
+		var split: float = maxf(maxf(mixed.r, maxf(mixed.g, mixed.b)), 0.0001)
+		# Split into colour and energy, the engine (which linearises the colour only) shows a paler far fog than the plain
+		# one: the approved morning. It comes and goes in linear light, so it starts and ends without a step (MOOD-2).
+		var pale: Color = Color(mixed.r / split, mixed.g / split, mixed.b / split).srgb_to_linear() * split
+		var far: Color = (eff.fog_color.srgb_to_linear() * fog_e).lerp(pale, pale_w)
+		fog_e = maxf(maxf(far.r, maxf(far.g, far.b)), 0.0001)
+		fog_c = Color(far.r / fog_e, far.g / fog_e, far.b / fog_e, 1.0).linear_to_srgb()
 	env.fog_sky_affect = lerpf(tuning.fog_sky_affect, tuning.fog_match_sky_affect, match_w)
 	env.fog_light_color = fog_c
 	env.fog_light_energy = fog_e * lerpf(1.0, tuning.fog_predawn_light_mul, fog_w * fog_predawn_weight(_hour, tuning))

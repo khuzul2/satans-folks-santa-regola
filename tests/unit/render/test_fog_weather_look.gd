@@ -45,8 +45,7 @@ func _assert_plain(ctrl: WorldEnvironmentController, hour: float, what: String) 
 	var w: float = WorldEnvironmentController.fog_match_weight(hour, t)
 	var sky: Color = key.sky_horizon_color.lerp(key.sky_top_color, t.fog_match_elevation) * (key.sky_energy * t.fog_match_gain)
 	var want: Color = key.fog_color.srgb_to_linear() * key.fog_energy
-	if w > 0.0:
-		want = want.lerp(_linear_of(sky), w)
+	want = want.lerp(_linear_of((key.fog_color * key.fog_energy).lerp(sky, w)), WorldEnvironmentController.fog_pale_weight(hour, t))
 	# MOOD-2: a clear night has the pale glow on top (none under a combat mist), with its own distances
 	var glow: float = 0.0 if what == "mist" else WorldEnvironmentController.night_glow_weight(hour, t)
 	want = want.lerp(t.night_glow_color.srgb_to_linear(), glow)

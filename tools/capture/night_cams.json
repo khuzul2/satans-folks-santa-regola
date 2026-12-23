@@ -18,6 +18,7 @@
  ],
  "conditions": [
   {"name": "day", "hour": 12.0},
+  {"name": "day_fog", "hour": 9.0, "weather": "fog"},
   {"name": "night", "hour": 23.0, "lantern": true},
   {"name": "dark", "hour": 23.0},
   {"name": "fog", "hour": 23.0, "weather": "fog", "lantern": true},
@@ -29,7 +30,7 @@
   {"name": "inn_lantern", "hour": 21.0, "lantern": true}
  ],
  "shots": [
-  ["square", "day"], ["road", "day"],
+  ["square", "day"], ["road", "day"], ["square", "day_fog"], ["road", "day_fog"],
   ["square", "night"], ["square", "dark"], ["square", "fog"], ["square", "rain"], ["square", "storm"],
   ["road", "night"], ["road", "dark"], ["road", "fog"], ["road", "fog_dark"], ["road", "rain"], ["road", "storm"], ["road", "wolf"],
   ["cross", "night"], ["cross", "dark"], ["cross", "fog_dark"],

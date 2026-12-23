@@ -32,6 +32,8 @@ extends Resource
 @export var fog_match_hour_in: float = 3.0            # the far fog takes the sky's own colour in this window (dawn): ridges never form a lid
 @export var fog_match_hour_out: float = 9.5
 @export var fog_match_ramp_h: float = 2.0
+@export var fog_pale_ramp_h: float = 1.0             # the pale morning far fog comes in over this, from fog_match_hour_in
+@export var fog_pale_tail_h: float = 1.0             # and fades out over this after fog_match_hour_out
 @export var fog_match_elevation: float = 0.7          # 0 = sky horizon colour, 1 = sky top colour: the sky seen just above the backdrop ridges
 @export var fog_match_gain: float = 0.77              # < 1: the ridges sit a little darker than the sky behind them
 @export var fog_match_sky_affect: float = 0.85       # inside the window the sky also takes the fog, so the ridges melt into it
