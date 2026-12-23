@@ -5,11 +5,15 @@ extends Node3D
 ## This node owns the light, the mist, their fades and the figure's stillness (CombatActor.staged); it is a child of the WaveDirector,
 ## which drives it from the stage kind &"reveal", so it goes with the wave. The light is not in the lamp group: stealth, the shades' fear
 ## of lamps and the AI's sight do not know of it. Numbers: AmbushTuning, group "Reveal".
+## When it plays (owner, 2026-12-23): the first time in a run that the player meets an ambush type, and the first time its leader appears if
+## he has not been the figure yet; never for Red Eyes in the Night. What was met is kept in the run's story flags (RunState, saved with the game).
 
 const GROUP: StringName = &"ambush_reveal"
 const RIM_SHADER: String = "res://shaders/reveal_rim.gdshader"
 const SIGHT_HEIGHTS_M: Array[float] = [0.9, 1.6]     # the player must see the figure's waist and head
 const TRIAL_ID: StringName = &"reveal_trial"
+const SEEN_FLAG: String = "ambush_reveal_"        # + the ambush type's id, or the leader's actor id
+const RNG_STREAM: StringName = &"ambush_reveal"   # its own stream: a wave without a reveal draws from `ambush` as if there were none
 const BACKDROP_GROUPS: Array[StringName] = [&"combat_actor", &"training_post"]    # no other shape may stand in the shaft with it
 
 var tuning: AmbushTuning
@@ -57,8 +61,39 @@ static func trial_setup(d: WaveDirector) -> void:
 	d.type_override = trial_type(AmbushTuning.load_default().type_def(WaveDirector.TYPE_RED_EYES))
 
 
+## True once the reveal of this ambush type (or of this leader) has played in the run.
+static func seen(id: StringName) -> bool:
+	return Game.flag(StringName(SEEN_FLAG + id))
+
+
+static func mark_seen(id: StringName) -> void:
+	Game.set_flag(StringName(SEEN_FLAG + id))
+
+
+## Every shipped type and leader counts as met: for a test or a measure of the wave itself.
+static func mark_all_seen() -> void:
+	for t: AmbushType in AmbushTuning.load_default().types:
+		mark_seen(t.id)
+		mark_seen(t.elite_actor)
+
+
+## Has this wave a leader of its own (a sister, a zealot...)? A straw man is only one of the straw men.
+static func has_leader(d: WaveDirector) -> bool:
+	return d.elites_planned > 0 and d.type.elite_actor != d.type.fodder_actor
+
+
+## The actor this planned wave still owes a reveal to, or &"" for none: the leader when the wave has one, else one of the fodder.
+static func due_actor(d: WaveDirector) -> StringName:
+	if d.type.id == WaveDirector.TYPE_RED_EYES:
+		return &""                  # its own staging says it all
+	var leader: bool = has_leader(d)
+	if seen(d.type.id) and (not leader or seen(d.type.elite_actor)):
+		return &""
+	return d.type.elite_actor if leader else d.type.fodder_actor
+
+
 ## A clear, walkable, unlit spot the player can see, `reveal_distance_*` away and within `reveal_half_angle_deg` of where he looks;
-## Vector3.INF when there is none. Draws from the director's random stream.
+## Vector3.INF when there is none. Draws from the reveal's own random stream.
 static func find_spot(d: WaveDirector) -> Vector3:
 	var t: AmbushTuning = d.tuning
 	var p: Player = d.player
@@ -68,8 +103,8 @@ static func find_spot(d: WaveDirector) -> Vector3:
 	var facing: Vector3 = -(p.camera.global_transform.basis.z if p.camera != null else p.global_transform.basis.z)
 	var base: float = atan2(facing.x, facing.z)
 	for i: int in range(t.reveal_tries):
-		var ang: float = base + d.rng().randf_range(-1.0, 1.0) * deg_to_rad(t.reveal_half_angle_deg)
-		var rad: float = d.rng().randf_range(t.reveal_distance_min_m, t.reveal_distance_max_m)
+		var ang: float = base + Rng.stream(RNG_STREAM).randf_range(-1.0, 1.0) * deg_to_rad(t.reveal_half_angle_deg)
+		var rad: float = Rng.stream(RNG_STREAM).randf_range(t.reveal_distance_min_m, t.reveal_distance_max_m)
 		var at: Vector3 = centre + Vector3(sin(ang), 0.0, cos(ang)) * rad
 		if at.x < t.yard_min_x + 1.0 or at.x > t.yard_max_x - 1.0 or at.z < t.yard_min_z + 1.0 or at.z > t.yard_max_z - 1.0:
 			continue
@@ -128,7 +163,7 @@ func _build() -> void:
 	var away: Vector3 = _spot - player.global_position
 	away.y = 0.0
 	away = away.normalized()
-	var side: Vector3 = away.cross(Vector3.UP) * (1.0 if director.rng().randf() < 0.5 else -1.0)
+	var side: Vector3 = away.cross(Vector3.UP) * (1.0 if Rng.stream(RNG_STREAM).randf() < 0.5 else -1.0)
 	# half turned away: the back and one shoulder toward the player, the face off into the dark on the light's far side
 	figure.rotation.y = atan2(away.x, away.z) - deg_to_rad(tuning.reveal_turn_deg) * signf(side.dot(away.cross(Vector3.UP)))     # turned from the light
 	figure.staged = true

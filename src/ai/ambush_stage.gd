@@ -3,7 +3,8 @@ extends Resource
 ## One stage of a night ambush's staging (P3-B). An AmbushType lists `pre_stages` (they run in order before the first burst) and
 ## `post_stages` (they run in order after the fight is won). A stage is a `kind` the WaveDirector has a handler for, and a length.
 ## Built-in kinds: &"tell" (the classic tell with the mist closing in at its end), &"darkness_in", &"eyes", &"mist_in",
-## &"mist_out", &"darkness_out", &"reveal" (LOOK-8: one enemy shown in a shaft of moonlight, AmbushReveal). New kinds are plugged in with WaveDirector.register_stage().
+## &"mist_out", &"darkness_out", &"reveal" (LOOK-8: one enemy shown in a shaft of moonlight, AmbushReveal;
+## the director also runs it inside the tell, the first time a type is met). New kinds are plugged in with WaveDirector.register_stage().
 
 const TELL: StringName = &"tell"
 const DARKNESS_IN: StringName = &"darkness_in"

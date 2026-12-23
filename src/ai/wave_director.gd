@@ -51,6 +51,12 @@ var type: AmbushType
 var mist: AmbushMist
 var darkness: AmbushDarkness
 var reveal: AmbushReveal                       # LOOK-8: the reveal stage's light and figure, while it runs
+var reveal_runner: AmbushStageRunner           # LOOK-8: the reveal inside the tell: the tell waits, its mist has not closed
+var reveal_owed: StringName = &""              # LOOK-8: the actor this wave still has to reveal (AmbushReveal.due_actor); "" = none
+var _reveal_spot: Vector3 = Vector3.INF        # found before the reveal is entered
+var _reveal_actor: StringName = &""            # who stands in the shaft
+var _reveal_tell_progress: float = 0.0         # where the tell waits
+var _early: Array[CombatActor] = []            # the figure, already standing: it is told with the first burst
 var type_override: AmbushType                 # LOOK-8: a setup callable may hand in a type of its own (a trial), instead of the shipped `type_id`
 var tell: AmbushTell
 var controller: WaveController = WaveController.new()    # P3-F: the perk of the type (straw, penitents, mob, sisters)
@@ -159,6 +165,7 @@ func begin(p_arena: Node3D, p_player: Player) -> void:
 	_plan_bursts()
 	_gates = _pick_gates(bursts_planned)
 	_spawn_gates = _pick_ring_gates(_gates)
+	reveal_owed = AmbushReveal.due_actor(self)
 	phase = Phase.TELL
 	warmup = AmbushWarmup.make(self, [type.fodder_actor, type.elite_actor])
 	mist = AmbushMist.make(arena, player, tuning)
@@ -389,8 +396,30 @@ func _rescue_stranded(delta: float) -> void:
 
 
 func _tick_stages(delta: float) -> void:
-	if not pre_runner.tick(delta):
+	if _interlude():
+		tell.tick(delta, _reveal_tell_progress)       # its sounds go on
+		reveal_runner.tick(delta)
+		return
+	if not pre_runner.tick(delta) and not _interlude():
 		_begin_bursts()
+
+
+## LOOK-8: true while the tell waits for the reveal.
+func _interlude() -> bool:
+	return reveal_runner != null and not reveal_runner.finished
+
+
+## The mist is about to close: the figure is shown first, if a spot can be had. No spot: the tell goes on as ever, and the type stays unmet.
+func _try_reveal(tell_progress: float) -> void:
+	_reveal_actor = reveal_owed
+	reveal_owed = &""                                 # asked once a wave
+	_reveal_spot = AmbushReveal.find_spot(self)
+	if _reveal_spot == Vector3.INF:
+		return
+	_reveal_tell_progress = tell_progress
+	reveal_runner = AmbushStageRunner.new(_handlers)
+	var list: Array[AmbushStage] = [AmbushStage.make(AmbushStage.REVEAL)]
+	reveal_runner.start(list, _durations(list, tell_scale))
 
 
 func _begin_bursts() -> void:
@@ -491,7 +520,9 @@ func _tell_tick(_st: AmbushStage, delta: float, progress: float) -> void:
 	tell.tick(delta, progress)
 	var total: float = pre_runner.durations_s[pre_runner.index]
 	var mist_share: float = clampf(tuning.mist_in_s * tell_scale / total, 0.05, 1.0)
-	mist.set_strength(clampf((progress - (1.0 - mist_share)) / mist_share, 0.0, 1.0))
+	if reveal_owed != &"" and progress >= 1.0 - mist_share:
+		_try_reveal(progress)
+	mist.set_strength(0.0 if _interlude() else clampf((progress - (1.0 - mist_share)) / mist_share, 0.0, 1.0))
 	if progress > 0.6 and not _subtitle_two_done:
 		_subtitle_two_done = true
 		say(type.subtitle_close)
@@ -549,39 +580,58 @@ func _darkness_out_exit(_st: AmbushStage) -> void:
 	darkness = null
 
 
-# LOOK-8, "The reveal": one body of the first burst is brought in early and shown in a shaft of moonlight (AmbushReveal). No good spot,
-# or no fodder to show: the stage is skipped. It ends early when the figure is struck or the player comes near; the next stage follows.
+# LOOK-8, "The reveal": one body of the wave is brought in early and shown in a shaft of moonlight (AmbushReveal). It runs inside the tell
+# (`_try_reveal`) or as a stage of a type that lists it (the trial). No good spot, or nobody to show: the stage is skipped. It ends early when
+# the figure is struck or the player comes near; what comes next follows.
 func _reveal_enter(st: AmbushStage) -> void:
 	_stage_entered(st, false)
-	var spot: Vector3 = Vector3.INF
-	if not type.rises and not _burst_fodder.is_empty() and _burst_fodder[0] > 0:
-		spot = AmbushReveal.find_spot(self)
+	var runner: AmbushStageRunner = reveal_runner if _interlude() else pre_runner
+	var spot: Vector3 = _reveal_spot
+	_reveal_spot = Vector3.INF
+	if runner == pre_runner:
+		_reveal_actor = type.fodder_actor
+		if not _burst_fodder.is_empty() and _burst_fodder[0] > 0:
+			spot = AmbushReveal.find_spot(self)
 	var figure: CombatActor = null
 	if spot != Vector3.INF:
-		figure = _spawn(type.fodder_actor, spot)
+		figure = _spawn(_reveal_actor, spot, false, true)
 	if figure == null:
-		pre_runner.end_current()
+		runner.end_current()
 		return
-	_burst_fodder[0] -= 1                       # it is one of the planned number, not an extra
-	spawned_fodder += 1
-	var hold_s: float = _rng.randf_range(tuning.reveal_hold_min_s, tuning.reveal_hold_max_s)
+	_count_early(figure)
+	var hold_s: float = Rng.stream(AmbushReveal.RNG_STREAM).randf_range(tuning.reveal_hold_min_s, tuning.reveal_hold_max_s)
 	if st.duration_s >= 0.0:
 		hold_s = maxf(st.duration_s - tuning.reveal_fade_in_s - tuning.reveal_fade_out_s, 0.0)
 	reveal = AmbushReveal.make(self, figure, hold_s)
-	pre_runner.durations_s[pre_runner.index] = maxf(reveal.total_s() * tell_scale, 0.01)
+	runner.durations_s[runner.index] = maxf(reveal.total_s() * tell_scale, 0.01)
+
+
+## The figure is one of the planned number, never an extra: a leader comes out of the burst he was to come in.
+func _count_early(figure: CombatActor) -> void:
+	_early.append(figure)
+	if _reveal_actor != type.fodder_actor:
+		_burst_elites[mini(type.elite_burst, bursts_planned - 1)] -= 1
+		spawned_elites += 1
+	else:
+		_burst_fodder[0] -= 1
+		spawned_fodder += 1
 
 
 func _reveal_tick(_st: AmbushStage, _delta: float, progress: float) -> void:
 	if reveal == null or not is_instance_valid(reveal):
 		return
 	if reveal.interrupted():
-		pre_runner.end_current()
+		(reveal_runner if _interlude() else pre_runner).end_current()
 		return
 	reveal.set_time(progress * reveal.total_s())
 
 
+## It has played: the type (and the leader, when it was he) is met.
 func _reveal_exit(_st: AmbushStage) -> void:
 	if reveal != null and is_instance_valid(reveal):
+		AmbushReveal.mark_seen(type.id)
+		if _reveal_actor != type.fodder_actor:
+			AmbushReveal.mark_seen(_reveal_actor)
 		reveal.dismiss()
 	reveal = null
 
@@ -591,12 +641,15 @@ func tell_total_s() -> float:
 	var t: float = 0.0
 	for d: float in pre_runner.durations_s:
 		t += d
+	if reveal_runner != null:
+		for d: float in reveal_runner.durations_s:
+			t += d
 	return t
 
 
 ## True while the staging of this wave still has a stage to run (before the fight or after it).
 func is_staging() -> bool:
-	return not pre_runner.finished or (post_runner != null and not post_runner.finished)
+	return not pre_runner.finished or _interlude() or (post_runner != null and not post_runner.finished)
 
 
 func _tick_bursts() -> void:
@@ -627,6 +680,10 @@ func _spawn_burst(index: int, planned: bool = true) -> void:
 	if type.rises and not spots.is_empty():
 		play_tell(&"ambush_dig", spots[0], tuning.rise_announce_db, 8.0)      # the spades are heard before the earth breaks
 	var made: Array[CombatActor] = []
+	if index == 0 and planned:
+		for a: CombatActor in _early:
+			if is_instance_valid(a):
+				made.append(a)
 	for i: int in range(n_e + n_f):
 		_queue.append([type.elite_actor if i < n_e else type.fodder_actor, spots[i], i == 0, i < n_e, index, made, i == n_e + n_f - 1])
 	if n_e + n_f == 0:
@@ -662,7 +719,8 @@ func _spawn_backlog() -> void:
 	_spawn_burst(bursts_planned - 1, false)
 
 
-func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false) -> CombatActor:
+## `figure`: the body of a reveal; it stands there already (risen, if its kind rises) and is held until the shaft lets it go.
+func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false, figure: bool = false) -> CombatActor:
 	var a: CombatActor = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)
 	if a != null:
 		a.in_wave = true
@@ -673,7 +731,8 @@ func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false) 
 		a.reacted.connect(func(kind: StringName) -> void:
 			if kind == &"escaped":
 				escaped += 1)
-		if type.rises:
+		a.staged = figure
+		if type.rises and not figure:
 			a.begin_rise(tuning.rise_s, true, 0.0 if first_of_burst else _rng.randf() * tuning.rise_stagger_s)
 			if first_of_burst and mist != null and is_instance_valid(mist):
 				mist.add_clearing(where, tuning.rise_clear_radius_m, tuning.rise_s + tuning.rise_clear_extra_s)    # P3-P: the mist thins round the grave and the earth glows

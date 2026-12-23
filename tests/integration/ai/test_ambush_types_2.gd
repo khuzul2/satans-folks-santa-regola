@@ -341,6 +341,7 @@ func test_downing_the_zealot_breaks_the_mob() -> void:
 
 func test_the_sisters_stand_in_the_triangle_and_die_only_in_order() -> void:
 	await make_world(82)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_SISTERS, 0.05)
 	d.tuning.alive_max = 30
 	d.type.alive_max = 30

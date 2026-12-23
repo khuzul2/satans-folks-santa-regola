@@ -415,6 +415,7 @@ func test_the_band_breaks_when_half_of_it_is_down_and_the_wave_ends_with_them_go
 
 func test_the_revived_come_up_out_of_the_ground() -> void:
 	await make_world(61)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
 	await wait_for(func() -> bool: return d.actors.size() > 0, 60 * 10)
 	var a: CombatActor = d.actors[0]

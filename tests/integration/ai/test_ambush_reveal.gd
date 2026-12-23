@@ -1,6 +1,7 @@
 extends AiTestBase
 ## LOOK-8, "The reveal": one body of the wave stands in a shaft of moonlight ahead of the player before the ambush strikes. Tried on a type of
-## its own (AmbushReveal.trial_type: one shade, darkness, the reveal, the mist); no shipped type has the stage.
+## its own (AmbushReveal.trial_type: one shade, darkness, the reveal, the mist), and in the shipped ambushes, inside the tell, the first time a type
+## (and its leader) is met in a run; never Red Eyes in the Night.
 
 const SCALE: float = 0.5
 

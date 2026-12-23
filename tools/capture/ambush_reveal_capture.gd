@@ -3,7 +3,8 @@ extends CaptureRunner
 ## LOOK-8 proof: "The reveal" on one shade (AmbushReveal.trial_setup), from the player's eyes.
 ##   python tools/gd.py capture ambush_reveal_capture --out <dir> --size=1280x720 [--lantern=1] [--seed=81] [--shots=before,in,hold,long,out,fight]
 ## before: the darkness down, the shaft not yet lit; in: fading in; hold: full; long: the same through a long lens (fov 20); out: fading out;
-## fight: the shade let go, coming. --set=name:value,.. overrides AmbushTuning numbers for this run (tuning the look, not saved).
+## fight: the shade let go, coming. --type=<id> takes the reveal of a shipped ambush (struck, brigands, revived, straw, penitents, mob,
+## sisters) as a fresh run meets it, inside its tell, and stops after `long`. --set=name:value,.. overrides AmbushTuning numbers for this run (tuning the look, not saved).
 ## Between shots nothing is drawn (the simulation runs alone); the world is paused while a shot's frames accumulate.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -45,6 +46,8 @@ func _build_scene() -> void:
 	YardFights.arm_off_hand(_p, OffHand.Kind.LANTERN)
 	_p.set_lantern_lit(lit)
 	_tag = "lit" if lit else "dark"
+	if arg("type", "") != "":
+		_tag += "_" + arg("type", "")
 	_p.camera.make_current()
 	_override()
 	await _frames(20)
@@ -90,7 +93,9 @@ func _grab(name_: String) -> void:
 
 func _run_shots() -> void:
 	light.force_state(Enums.Weather.CLEAR, shadow_grade)
-	_dir = WaveDirector.start(_arena, _p, 1.0, WaveDirector.TYPE_RED_EYES, AmbushReveal.trial_setup)
+	var type_id: StringName = StringName(arg("type", ""))
+	_dir = WaveDirector.start(_arena, _p, 1.0, WaveDirector.TYPE_RED_EYES, AmbushReveal.trial_setup) if type_id == &"" \
+			else WaveDirector.start(_arena, _p, 1.0, type_id)
 	if not await _until(func() -> bool: return _dir.reveal != null):
 		return
 	var r: AmbushReveal = _dir.reveal
@@ -113,6 +118,8 @@ func _run_shots() -> void:
 	await _grab("4_long")
 	_p.camera.fov = fov
 	_p.set_look(yaw, 0.04)
+	if type_id != &"":
+		return
 	await _until(func() -> bool: return is_instance_valid(r) and r.level < 0.55)
 	await _grab("5_out")
 	await _until(func() -> bool: return not figure.staged)
