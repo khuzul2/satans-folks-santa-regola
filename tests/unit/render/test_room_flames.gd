@@ -181,14 +181,10 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_true(stone.get_aabb().size.x < 1.6 and stone.get_aabb().size.z < 3.4, "a tight box round the fireplace: %s" % stone.get_aabb())
 		assert_eq(stone.layers, RoomFlames.FIREPLACE_LAYER)
 		assert_eq(top.layers, RoomFlames.CEILING_LAYER)
-		var upper: MeshInstance3D = shell.get_parent().get_node("Upper") as MeshInstance3D
-		assert_eq(upper.layers, RoomFlames.UPPER_LAYER)
-		assert_true(upper.get_aabb().end.y > 5.9 and upper.get_aabb().position.y > 2.9, "all upstairs, and only that: %s" % upper.get_aabb())
-		assert_true(shell.get_aabb().end.y < 7.5 and _triangles_above(shell.mesh, InnDressing.UPPER_FROM) == 0, "nothing upstairs is left in the shell")
-		assert_eq(hearth.light_cull_mask & RoomFlames.UPPER_LAYER, 0, "the hearth's light stays downstairs")
-		var chest: Node3D = fire.get_parent().get_node("Props/Chest") as Node3D
-		for n: Node in chest.find_children("*", "GeometryInstance3D", true, false):
-			assert_eq((n as GeometryInstance3D).layers, RoomFlames.UPPER_LAYER, "the chest upstairs")
+		var split: int = InnDressing.triangles_of(shell.mesh) + InnDressing.triangles_of(stone.mesh) + InnDressing.triangles_of(top.mesh)
+		assert_true(shell.has_meta(InnDressing.TRIANGLES), "the build notes what it split")
+		var whole: int = shell.get_meta(InnDressing.TRIANGLES, 0)
+		assert_eq(split, whole, "every triangle once")
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -223,19 +219,34 @@ func test_fireplace_and_ceiling_fills() -> void:
 	dressing.free()
 
 
-static func _triangles_above(mesh: Mesh, height: float) -> int:
-	var above: int = 0
-	for surface: int in range(mesh.get_surface_count()):
-		var arrays: Array = mesh.surface_get_arrays(surface)
-		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		for i: int in range(0, indices.size(), 3):
-			var low: float = minf(points[indices[i]].y, minf(points[indices[i + 1]].y, points[indices[i + 2]].y))
-			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
-			if low > height and down > -0.7:
-				above += 1
-	return above
+## The slab inside the upper floor that stops the hearth's light (VIS-24): seen by no camera, over every room of the
+## upper floor up to the outer walls, and not over the stairwell. Fails when the slab is gone or the stairwell closed.
+func test_the_upper_floor_casts_its_own_shadow() -> void:
+	var place: Node3D = (load(PLACES["poi_inn"]) as PackedScene).instantiate() as Node3D
+	var slab: MeshInstance3D = place.get_node_or_null("FloorShadow") as MeshInstance3D
+	assert_not_null(slab, "the slab")
+	if slab != null:
+		assert_eq(slab.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		assert_true(InnDressing.triangles_of(slab.mesh) < 50, "a few boxes")
+		var box: AABB = slab.get_aabb()
+		assert_true(box.position.y >= 2.97 and box.end.y <= 3.01, "inside the floor, under its top: %s" % box)
+		var faces: PackedVector3Array = slab.mesh.get_faces()
+		# the rented room and its wall foot all round, under its window, the loft and its crates, the corridor
+		for at: Vector2 in [Vector2(2.0, -3.0), Vector2(3.9, -3.0), Vector2(0.1, -0.1), Vector2(3.9, -5.9), Vector2(3.0, -0.1),
+				Vector2(-5.9, -0.9), Vector2(-5.1, -3.3), Vector2(-3.9, -7.9), Vector2(1.0, -7.0)]:
+			assert_true(_covers(faces, at), "covered at %s" % at)
+		for at: Vector2 in [Vector2(-5.0, -6.0), Vector2(-5.9, -7.9), Vector2(-4.1, -4.1), Vector2(-5.9, -4.1)]:
+			assert_false(_covers(faces, at), "the stairwell is open at %s" % at)
+	place.free()
+
+
+static func _covers(faces: PackedVector3Array, at: Vector2) -> bool:
+	var low: Vector3 = Vector3(at.x, 2.5, at.y)
+	var high: Vector3 = Vector3(at.x, 3.5, at.y)
+	for i: int in range(0, faces.size(), 3):
+		if Geometry3D.segment_intersects_triangle(low, high, faces[i], faces[i + 1], faces[i + 2]) != null:
+			return true
+	return false
 
 
 static func _loose_vertices(mesh: Mesh) -> int:

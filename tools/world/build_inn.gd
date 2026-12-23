@@ -251,6 +251,24 @@ func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> v
 	_node(root, root, part, String(part_name))
 
 
+## The upper floor's own shadow caster: the planks are 4 cm thin and the hearth's shadow let amber slivers through at the
+## wall foot of the rooms above. Closed boxes inside the slab, between the ceiling's underside and the floor's top, seen
+## by no camera, reach past the outer walls' inner faces so that the floor-to-wall joint is covered from below. The
+## stairwell (x -6..-4, z -8..-4) stays open: the hearth's light may come up there.
+func _floor_shadow(root: Node) -> void:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for area: Rect2 in [Rect2(-4.0, -8.05, 8.05, 8.1), Rect2(-6.05, -4.0, 2.05, 4.05)]:    # x, z, width, depth
+		var box: BoxMesh = BoxMesh.new()
+		box.size = Vector3(area.size.x, 0.03, area.size.y)
+		var centre: Vector2 = area.get_center()
+		st.append_from(box, 0, Transform3D(Basis(), Vector3(centre.x, UY - 0.01, centre.y)))
+	var slab: MeshInstance3D = MeshInstance3D.new()
+	slab.mesh = st.commit()
+	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	_node(root, root, slab, "FloorShadow")
+
+
 func _emissive(color: Color, energy: float, double_sided: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = color.darkened(0.55)
@@ -380,12 +398,11 @@ func _build_inn() -> bool:
 	_furniture_upper()
 	_lantern_pole()
 	var shell_mesh: ArrayMesh = _commit_surfaces()
-	# the fireplace, the ceiling over the taproom and all above the upper floor are meshes of their own, for the hearth's light
+	# the fireplace and the ceiling over the taproom are meshes of their own: RoomFlames lights them apart at night
 	var parts: Array[ArrayMesh] = InnDressing.split_shell(shell_mesh, _commit_special(&"HearthFire").get_aabb())
 	var shell: Resource = _save(parts[0], "poi_inn_shell.res")
 	var fireplace: Resource = _save(parts[1], "poi_inn_fireplace.res")
 	var ceiling: Resource = _save(parts[2], "poi_inn_ceiling.res")
-	var upper: Resource = _save(parts[3], "poi_inn_upper.res")
 	var faces_shape: ConcavePolygonShape3D = ConcavePolygonShape3D.new()
 	faces_shape.set_faces(_faces)
 	var faces_res: Resource = _save(faces_shape, "poi_inn_faces.res")
@@ -396,10 +413,11 @@ func _build_inn() -> bool:
 	root.name = "PoiInn"
 	var shell_node: MeshInstance3D = MeshInstance3D.new()
 	shell_node.mesh = shell as Mesh
+	shell_node.set_meta(InnDressing.TRIANGLES, InnDressing.triangles_of(shell_mesh))    # the parts must add up to this
 	_node(root, root, shell_node, "Shell")
 	_shell_part(root, fireplace as Mesh, InnDressing.FIREPLACE_NAME, RoomFlames.FIREPLACE_LAYER)
 	_shell_part(root, ceiling as Mesh, InnDressing.CEILING_NAME, RoomFlames.CEILING_LAYER)
-	_shell_part(root, upper as Mesh, InnDressing.UPPER_NAME, RoomFlames.UPPER_LAYER)
+	_floor_shadow(root)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
@@ -758,10 +776,7 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
-	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
-	# the upper floor is 4 cm thick and the hearth's shadow lets light through it (amber slivers in the rented room):
-	# the lamp skips all that is above the floor, which it can reach no other way (InnDressing puts the doors and props there)
-	hearth.light_cull_mask &= ~RoomFlames.UPPER_LAYER
+	_lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

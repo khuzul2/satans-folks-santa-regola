@@ -15,7 +15,6 @@ const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
-const UPPER_LAYER: int = 1 << 7        # all above the inn's upper floor: the hearth lamp does not light it
 
 class Flame:
 	var light: Light3D
