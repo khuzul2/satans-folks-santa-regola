@@ -35,6 +35,8 @@ const AGE_PLAIN: float = 20.0
 const AGE_CHIMNEY: float = 30.0
 const WINDOW_HEAD: float = 2.55
 const DOOR_HEAD: float = 2.35
+## Rooms one can walk into: they carry no mark, only the outside ages. The box runs along the walls' grid lines.
+const ROOMS: Dictionary[String, AABB] = {"poi_smith": AABB(Vector3(-3.0, 0.0, -7.0), Vector3(6.0, 3.05, 6.0))}
 
 
 class MeshGroup:
@@ -63,6 +65,7 @@ class Merge:
 	var kept: int = 0
 	var aged: bool = false
 	var chimney_top: float = 0.0
+	var room: AABB = AABB()
 
 
 ## What the age mark needs to know of the kit piece a mesh belongs to.
@@ -120,6 +123,7 @@ func bake(id: String) -> int:
 	merge.aged = not id.contains("__") and not UNAGED.has(id)
 	if merge.aged:
 		merge.chimney_top = _chimney_top(root)
+		merge.room = ROOMS.get(id, AABB())
 	_process_children(root, root, merge)
 	_fold_small_fittings(merge)
 	var key_list: Array[String] = []
@@ -392,6 +396,13 @@ static func _mark(at: Vector3, piece: Piece, chimney_top: float) -> Vector2:
 	return Vector2(piece.kind + clampf(local.x, -1.9, 1.9), local.y - piece.head)
 
 
+## In the room: clear of its walls, or on a wall and facing into it.
+static func _in_room(at: Vector3, normal: Vector3, room: AABB) -> bool:
+	if not room.has_volume() or not room.grow(0.02).has_point(at):
+		return false
+	return room.grow(-0.05).has_point(at) or normal.dot(room.get_center() - at) > 0.1
+
+
 ## Thatch is dense and most of it is seen from across the square: its surface carries levels of detail. The kit's walls are
 ## too coarse to gain from it.
 static func _lods(group: MeshGroup, arrays: Array) -> Dictionary:
@@ -461,7 +472,12 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		for i: int in range(count):
 			group.verts.append(xf * verts[i])
 			if merge.aged:
-				group.marks.append(_mark(xf * verts[i], piece, merge.chimney_top))
+				var facing: Vector3 = Vector3.ZERO
+				if normals is PackedVector3Array:
+					var facings: PackedVector3Array = normals
+					facing = (normal_basis * facings[i]).normalized()
+				var indoors: bool = _in_room(xf * verts[i], facing, merge.room)
+				group.marks.append(Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge.chimney_top))
 			if normals is PackedVector3Array:
 				var normals_in: PackedVector3Array = normals
 				group.normals.append((normal_basis * normals_in[i]).normalized())

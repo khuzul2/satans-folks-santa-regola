@@ -4,7 +4,7 @@
 //   UV2.y  metres above the head of that opening; for a chimney, metres below its mouth
 // The inn is built by its own script and carries no mark: its materials set `age_box`, and what stands outside that box ages.
 // A material that other unmarked places share also sets `age_box_at`, so that only the inn ages and no church or ruin does.
-// Needs noise.gdshaderinc and the uniform albedo_tex.
+// Needs noise.gdshaderinc, the uniform albedo_tex and the global g_time_of_day.
 
 group_uniforms house_age;
 uniform float age_amount : hint_range(0.0, 1.0) = 0.0;     // 0 = this material does not age
@@ -23,6 +23,7 @@ const float AGE_PLAIN = 20.0;
 const float AGE_CHIMNEY = 30.0;
 const float AGE_STOREY = 3.05;                             // where the kit's upper storey begins
 const float AGE_WINDOW_HEAD = 2.55;
+const float AGE_NIGHT_LIFT = 0.42;                         // stains take a good part of a wall's light; lamplit walls get it back at night
 const vec3 AGE_SOOT = vec3(0.012, 0.011, 0.011);
 const vec3 AGE_MOSS = vec3(0.034, 0.045, 0.024);
 
@@ -121,6 +122,8 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		albedo *= 1.0 - k * side * clamp(0.58 * damp + 0.20 * tide, 0.0, 0.8);
 		float foot = 1.0 - smoothstep(0.1, 0.5, at.y + 0.35 * (nz_value(vec2(along * 2.9, at.y * 2.0)) - 0.5));
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
+		float night = 1.0 - smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+		albedo *= 1.0 + AGE_NIGHT_LIFT * k * night * side;
 		float soot = 0.0;
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			soot = 1.0 - smoothstep(0.2, 2.2, mark.y + 0.9 * (nz_value(vec2(along * 4.0, at.y * 0.8)) - 0.5));

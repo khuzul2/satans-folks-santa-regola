@@ -119,6 +119,23 @@ func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 		assert_true(window and (door or id == OPEN_FRONT), "%s: soot knows its windows (%s) and its door (%s)" % [id, window, door])
 
 
+func test_the_open_smithy_ages_outside_only() -> void:
+	var mesh: ArrayMesh = load(BAKED % OPEN_FRONT) as ArrayMesh
+	var room: AABB = AABB(Vector3(-2.8, 0.3, -6.8), Vector3(5.6, 2.6, 5.4))
+	var inside: int = 0
+	var marked: int = 0
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var marks: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i: int in range(verts.size()):
+			if room.has_point(verts[i]):
+				inside += 1
+				marked += 1 if marks[i].x >= 1.0 else 0
+	assert_true(inside > 100, "the room has furniture and a hearth (%d)" % inside)
+	assert_eq(marked, 0, "nothing in the smithy's room carries a mark")
+
+
 func test_only_the_inn_ages_without_a_mark() -> void:
 	# Shared stone and tiles also stand in the church, the ruins and rooms: there the box must be tied to the inn.
 	for mat_name: String in ["mat_ruin_stone", "mat_slate_roof"]:
