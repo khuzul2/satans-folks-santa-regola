@@ -251,6 +251,82 @@ func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> v
 	_node(root, root, part, String(part_name))
 
 
+## MOOD-12 (trial): the rented room (x 0..4, z -6..0, upstairs) is lit by day by its one window, in the east wall at z -3.
+## The two front windows are boarded from inside; the boards show from the room only, so the house looks the same outside.
+func _day_window(root: Node) -> void:
+	var holder: DayWindow = DayWindow.new()
+	_node(root, root, holder, "DayWindow")
+	var probe: ReflectionProbe = ReflectionProbe.new()
+	probe.position = Vector3(1.9, UY + 1.5, -3.0)
+	probe.size = Vector3(3.9, 3.0, 5.7)            # the room's inner faces, not the walls' outer ones
+	probe.interior = true
+	probe.blend_distance = 0.02
+	probe.max_distance = 8.0
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	probe.ambient_color = Color.BLACK
+	_node(holder, root, probe, "Probe")
+	var patch: SpotLight3D = SpotLight3D.new()
+	patch.position = Vector3(3.72, UY + 2.05, -3.0)
+	patch.look_at_from_position(patch.position, Vector3(1.7, UY, -3.5), Vector3.UP)
+	patch.shadow_enabled = false
+	patch.spot_attenuation = 0.6
+	patch.light_specular = 0.2
+	_node(holder, root, patch, "Patch")
+	_node(holder, root, _dust_motes(), "Dust")
+	var wood: Material = load("res://assets/forged/materials/mat_inn_wood_aged.tres") as Material
+	var board: QuadMesh = QuadMesh.new()
+	board.size = Vector2(1.3, 1.4)
+	board.material = wood
+	for x: float in [1.0, 3.0]:
+		var shutter: MeshInstance3D = MeshInstance3D.new()
+		shutter.mesh = board
+		shutter.position = Vector3(x, UY + 1.72, -0.24)
+		shutter.rotation_degrees = Vector3(0.0, 180.0, 0.0)      # its face into the room
+		shutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		_node(holder, root, shutter, "Shutter%d" % int(x))
+
+
+## Dust hanging in the window's light: small slow motes between the window and the patch.
+func _dust_motes() -> GPUParticles3D:
+	var dust: GPUParticles3D = GPUParticles3D.new()
+	dust.amount = 90
+	dust.lifetime = 14.0
+	dust.preprocess = 14.0
+	dust.position = Vector3(2.75, UY + 1.05, -3.05)
+	dust.visibility_aabb = AABB(Vector3(-1.2, -1.2, -0.8), Vector3(2.4, 2.4, 1.6))
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var motion: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents = Vector3(0.65, 0.8, 0.35)
+	motion.gravity = Vector3(0.0, -0.004, 0.0)
+	motion.initial_velocity_min = 0.005
+	motion.initial_velocity_max = 0.025
+	motion.spread = 180.0
+	dust.process_material = motion
+	var soft: Gradient = Gradient.new()
+	soft.set_color(0, Color.WHITE)
+	soft.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var dot: GradientTexture2D = GradientTexture2D.new()
+	dot.gradient = soft
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	dot.width = 16
+	dot.height = 16
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = dot
+	mat.vertex_color_use_as_albedo = true
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.01, 0.01)
+	quad.material = mat
+	dust.draw_pass_1 = quad
+	return dust
+
+
 func _emissive(color: Color, energy: float, double_sided: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = color.darkened(0.55)
@@ -419,6 +495,7 @@ func _build_inn() -> bool:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_node(root, root, mi, String(key))
 	_inn_nodes(root)
+	_day_window(root)
 	var packed: PackedScene = PackedScene.new()
 	var err: int = packed.pack(root)
 	if err != OK:

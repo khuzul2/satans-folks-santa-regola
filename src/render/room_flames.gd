@@ -21,6 +21,7 @@ class Flame:
 	var night_energy: float = 0.0
 	var is_main: bool = false
 	var base: float = 0.0
+	var day_energy: float = -1.0    # -1: by day the base
 	var written: float = -1.0
 	var phase: float = 0.0
 	var card: MeshInstance3D
@@ -130,6 +131,7 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.night_color = tuning.color.get(key, light.light_color)
 	flame.is_main = is_main
 	flame.night_energy = tuning.main[key] if is_main else tuning.faint[key]
+	flame.day_energy = tuning.day.get(key, -1.0)
 	flame.phase = float(absi(key.hash()) % 1000) / 1000.0 * TAU
 	if tuning.flame_cards.has(key):
 		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], flame.phase / TAU)
@@ -173,6 +175,8 @@ func update(hour: float) -> void:
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
+		if f.day_energy >= 0.0:
+			e = lerpf(energy_at(f.base, f.day_energy, 1.0, tuning), energy_at(f.base, f.night_energy, 1.0, tuning), night)
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
 		var slow: float = 1.0
 		if f.is_main:
@@ -180,7 +184,8 @@ func update(hour: float) -> void:
 			slow = 1.0 + tuning.flicker_amount * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
 		e *= lerpf(own, slow, night)
 		var lamp: OmniLight3D = f.light as OmniLight3D
-		lamp.light_color = f.color.lerp(f.night_color, night)
+		var by_day: Color = tuning.day_color if f.day_energy >= 0.0 else f.color
+		lamp.light_color = by_day.lerp(f.night_color, night)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
 		_write_fills(f, night, own)
