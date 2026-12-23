@@ -26,6 +26,7 @@ const REST_COS: float = 0.9995                # gravity turned less than this (u
 
 static var _caps: Dictionary[int, ShaderMaterial] = {}
 static var _blood: BloodTuning = null
+static var _live: Array[WeakRef] = []         # every set of wounds that has been set up
 
 static var tick_usec: int = 0                 # main-thread microseconds spent in every body's tick (read for the frame cost)
 var pushes: int = 0                           # times the uniforms were written (read by tests)
@@ -102,7 +103,23 @@ func setup(skeleton: Skeleton3D, body: MeshInstance3D) -> void:
 		body.set_surface_override_material(s, _material)
 	if not skeleton.skeleton_updated.is_connected(_on_skeleton_updated):
 		skeleton.skeleton_updated.connect(_on_skeleton_updated)
+	for i: int in range(_live.size() - 1, -1, -1):
+		if _live[i].get_ref() == null:
+			_live.remove_at(i)
+	_live.append(weakref(self))
 	_push()
+
+
+## Reduced gore was switched: every cut face and every wound already there is redrawn now.
+static func gore_changed() -> void:
+	for kind: int in _caps:
+		_caps[kind].set_shader_parameter(&"reduced_gore", DismemberGuard.reduced_gore)
+	for ref: WeakRef in _live:
+		var held: Variant = ref.get_ref()
+		if held != null:
+			var one: ExactWounds = held
+			if is_instance_valid(one._skeleton) and is_instance_valid(one._body):
+				one._push()
 
 
 func material() -> ShaderMaterial:

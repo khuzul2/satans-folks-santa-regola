@@ -474,6 +474,9 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_head = (_head + 1) % tuning.max_decals
 	_filled = mini(_filled + 1, tuning.max_decals)
 	_mm.visible_instance_count = _filled
+	for g: int in range(_growing.size() - 1, -1, -1):    # a pool that was still spreading here is gone: its slot is reused
+		if _growing[g]["i"] == i:
+			_growing.remove_at(g)
 	var wall: bool = absf(n.y) < 0.5
 	var y_axis: Vector3
 	var x_axis: Vector3

@@ -11,6 +11,7 @@ const NAME: String = "ExactPile"
 const LAYER: int = 1 << 7                # corpses and pieces; not one of the Layers of the game: nothing else looks at it
 const APART_M: float = 0.012             # an excepted pair collides again when this far apart
 const START_M: float = 0.004             # ... and is excepted when nearer than this at the start
+const CHECK_EVERY: int = 6               # each waiting pair is measured on one tick in this many: some never come apart
 
 ## One rigid thing and the capsule that stands for it (body space).
 class Part extends RefCounted:
@@ -28,6 +29,7 @@ class Group extends RefCounted:
 
 var _groups: Array[Group] = []
 var _waiting: Array[Array] = []          # [Part, Part] excepted until they are apart
+var _tick: int = 0
 
 
 static func of(scene_node: Node) -> ExactPile:
@@ -122,7 +124,10 @@ func _add(group: Group) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tick += 1
 	for i: int in range(_waiting.size() - 1, -1, -1):
+		if (i + _tick) % CHECK_EVERY != 0:
+			continue
 		var a: Part = _waiting[i][0]
 		var b: Part = _waiting[i][1]
 		if not _alive(a) or not _alive(b):

@@ -173,6 +173,13 @@ func test_a_limb_rests_on_a_corpse() -> void:
 		for other: Node3D in limb.get_colliding_bodies():
 			touched = touched or other is PhysicalBone3D
 	assert_true(touched, "the arm lands on the body")
+	assert_true((limb.collision_layer & ExactPile.LAYER) != 0, "the arm is on the pile's layer")
+	assert_true((limb.collision_mask & ExactPile.LAYER) != 0, "and looks at it")
+	var piled: bool = false
+	for group: ExactPile.Group in ExactPile.of(a)._groups:
+		for part: ExactPile.Part in group.parts:
+			piled = piled or part.body == limb
+	assert_true(piled, "the arm is in a pile")
 
 
 func test_switch_off_bodies_are_as_before() -> void:
@@ -185,7 +192,8 @@ func test_switch_off_bodies_are_as_before() -> void:
 		assert_eq(pb.collision_layer, Layers.DEBRIS)
 		assert_eq(pb.collision_mask, Layers.WORLD)
 		assert_eq(pb.get_collision_exceptions().size(), 0)
-	assert_null(_tree.root.get_node_or_null(ExactPile.NAME))
+	var holder: Node = _tree.current_scene if _tree.current_scene != null else _tree.root
+	assert_null(holder.get_node_or_null(ExactPile.NAME))
 
 
 func test_what_is_thrown_off_never_points_at_the_eyes() -> void:

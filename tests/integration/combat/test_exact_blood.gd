@@ -205,3 +205,33 @@ func test_reduced_gore_has_none_of_it() -> void:
 	assert_eq(fx.pool_filled(), decals, "no pool is fed")
 	var flat: bool = ExactWounds.cap_material(0).get_shader_parameter(&"reduced_gore")
 	assert_true(flat, "flat cut faces")
+
+
+## A plain fix of BloodFx: a pool still spreading in a ring slot lets go of it when the slot is used again.
+func test_a_reused_decal_slot_is_not_moved_by_an_old_pool() -> void:
+	await _setup()
+	var fx: BloodFx = BloodFx.instance()
+	fx.place_pool(_p.global_position + Vector3(0.0, 0.3, -2.0), 0.5)
+	assert_eq(fx._growing.size(), 1, "a pool is spreading")
+	var i: int = fx._growing[0]["i"]
+	fx._head = i                                      # as after a full turn of the ring
+	var at: Vector3 = _p.global_position + Vector3(1.0, 0.0, -2.0)
+	assert_eq(fx.place_decal(at, Vector3.UP, 0.1), i)
+	fx._advance_pools(1.0)
+	assert_true(fx._extent[i].is_equal_approx(Vector2(0.1, 0.1)), "its own size: %s" % fx._extent[i])
+	assert_true(fx._pos[i].is_equal_approx(at), "its own place")
+	assert_eq(fx._growing.size(), 0)
+
+
+func test_reduced_gore_switched_in_play_reaches_cuts_and_wounds_already_there() -> void:
+	await _setup()
+	var a: CombatActor = await _wounded()
+	assert_true(ExactCutProbe.six(a) > 0)
+	var e: ExactBody = ExactBody.of(a)
+	var cap: ShaderMaterial = ExactWounds.cap_material(0)
+	for on: bool in [true, false]:
+		DismemberGuard.reduced_gore = on                # no tick in between
+		var faces: bool = cap.get_shader_parameter(&"reduced_gore")
+		assert_eq(faces, on, "cut faces")
+		var skin: bool = e.wounds.material().get_shader_parameter(&"ew_reduced")
+		assert_eq(skin, on, "wounds")

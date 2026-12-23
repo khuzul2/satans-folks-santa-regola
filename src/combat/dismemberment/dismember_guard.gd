@@ -10,7 +10,12 @@ extends RefCounted
 
 const TUNING_PATH: String = "res://content/rules/dismember.tres"
 
-static var reduced_gore: bool = false
+static var reduced_gore: bool = false:
+	set(value):
+		if value == reduced_gore:
+			return
+		reduced_gore = value
+		ExactWounds.gore_changed()                  # exact cuts: faces and wounds already there change too
 static var _live: Array[SeveredLimb] = []
 static var _tuning: DismemberTuning = null
 

@@ -1282,6 +1282,11 @@ func die(info: HitInfo) -> void:
 	_register_corpse()
 
 
+## True when a killing blow `info` really ends it: not one that only goes down (the Revived) or cannot die.
+func dies_of(info: HitInfo) -> bool:
+	return not archetype.immortal and not (archetype.revives and _wants_to_get_up(info))
+
+
 # --- the Revived (8.8): up out of the ground, down, and up again unless beheaded or burned ---------------------------
 
 ## Comes up out of the ground over `seconds` (after `delay_s` under it): the earth bursts, the model climbs from `rise_depth_m` under the

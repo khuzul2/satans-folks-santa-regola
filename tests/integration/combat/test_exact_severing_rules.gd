@@ -90,6 +90,18 @@ func _every_body() -> Array[Array]:
 ## One hand-made blow at the middle of `segment` with `weapon`; true when it booked an exact cut.
 func _blow(a: CombatActor, weapon: StringName, part: int, ire: bool, killed: bool) -> bool:
 	var e: ExactBody = ExactBody.of(a)
+	var made: Array = _made(a, weapon, part, ire, killed)
+	var blow: BladePlane.Blow = made[0]
+	var info: HitInfo = made[1]
+	var result: HitResult = made[2]
+	e.on_hit(blow, info, result)
+	var booked: bool = e.booked_cut
+	e.flush()
+	return booked
+
+
+## [BladePlane.Blow, HitInfo, HitResult] of one hand-made blow.
+func _made(a: CombatActor, weapon: StringName, part: int, ire: bool, killed: bool) -> Array:
 	var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, maxi(SEGMENT_OF[part], 0))
 	var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
 	var axis: Vector3 = (a.skeleton.global_transform.basis * (line[1] - line[0])).normalized()
@@ -116,10 +128,7 @@ func _blow(a: CombatActor, weapon: StringName, part: int, ire: bool, killed: boo
 	result.killed = killed
 	result.wants_sever = ire                       # CombatRules asks for a sever only in Ire
 	result.damage_dealt = 40.0
-	e.on_hit(blow, info, result)
-	var booked: bool = e.booked_cut
-	e.flush()
-	return booked
+	return [blow, info, result]
 
 
 func test_the_rules_of_severing_on_every_body() -> void:
@@ -147,6 +156,7 @@ func test_the_rules_of_severing_on_every_body() -> void:
 		for part: int in [2 + n % 4]:
 			assert_true(_blow(a, weapon_in, part, true, false), "%s %s: a limb comes off in Ire" % [label, weapon_in])
 		assert_false(_blow(a, weapon_in, 1, true, false), "%s %s: the head only with the kill" % [label, weapon_in])
+		a.revives_used = 99                          # one that can get up again parts only when it really dies
 		assert_true(_blow(a, weapon_in, 0, true, true), "%s %s: the torso parts in Ire" % [label, weapon_in])
 		booked_ire[weapon_in] = booked_ire.get(weapon_in, 0) + 1
 		a.free()
@@ -252,3 +262,79 @@ func test_in_ire_a_blow_the_blade_cannot_cut_exactly_still_severs() -> void:
 			await _swing(a, true)
 	ExactCuts.tuning().stab_dot = thrust
 	assert_true(d.severed_mask != 0 and d.exact_mask == 0, "cut at the joint (mask %x exact %x)" % [d.severed_mask, d.exact_mask])
+
+
+## The same blow by the game's own path: CombatActor.apply_hit, which books the cut and only then kills.
+func _strike(a: CombatActor, part: int, ire: bool, killed: bool) -> void:
+	var made: Array = _made(a, &"wpn_sword", part, ire, killed)
+	var blow: BladePlane.Blow = made[0]
+	a.exact_blow = blow
+	var info: HitInfo = made[1]
+	var result: HitResult = made[2]
+	info.damage = 60.0
+	info.point = blow.contact
+	a.apply_hit(info, result)
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	assert_not_null(e, "the blow went the exact way")
+	e.flush()
+
+
+func _revived(id: StringName = &"en_revived") -> CombatActor:
+	var a: CombatActor = YardFights.spawn_one(_arena, id, _p.global_position + Vector3(0.0, 0.0, -2.0),
+			_p.global_position, 0)
+	await _tree.physics_frame
+	a.set_physics_process(false)
+	if a.is_rising():
+		a._finish_rise()
+	return a
+
+
+func _rise_again(a: CombatActor) -> void:
+	a._get_up_again()
+	a._finish_rise()
+	await _tree.physics_frame
+
+
+func test_a_revived_that_only_goes_down_keeps_its_arm() -> void:
+	await _setup()
+	var a: CombatActor = await _revived()
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	_strike(a, 3, false, true)
+	assert_true(a.body == CombatActor.Body.DOWNED, "down, not dead")
+	assert_eq(d.severed_mask, 0, "with both arms")
+	await _rise_again(a)
+	assert_eq(d.severed_mask, 0, "and gets up with both")
+
+
+func test_a_revived_beheaded_outside_ire_stays_dead() -> void:
+	await _setup()
+	var a: CombatActor = await _revived()
+	_strike(a, 1, false, true)
+	assert_true(a.is_beheaded(), "the head is off")
+	assert_true(a.is_dead(), "and that is the end of it")
+
+
+func test_a_blow_on_a_lying_revived_only_wounds() -> void:
+	await _setup()
+	var a: CombatActor = await _revived()
+	_strike(a, 3, false, true)
+	var wounds: int = (a.get_node(ExactBody.NAME) as ExactBody).wounds.count()
+	# it has no health left, so the rules never call a blow on it a kill
+	_strike(a, 1, false, false)
+	assert_true(a.body == CombatActor.Body.DOWNED, "still lying")
+	assert_eq((a.get_node("Dismemberment") as Dismemberment).severed_mask, 0, "whole")
+	assert_true((a.get_node(ExactBody.NAME) as ExactBody).wounds.count() > wounds, "marked")
+
+
+## The elite: the plain Revived has no limp body (ArchetypeDef.ragdoll false), so its trunk is only ever gashed.
+func test_a_revived_downed_in_ire_is_parted_only_by_a_real_kill() -> void:
+	await _setup()
+	var a: CombatActor = await _revived(&"en_elite_revived")
+	_strike(a, 0, true, true)
+	var e: ExactBody = a.get_node(ExactBody.NAME) as ExactBody
+	assert_true(a.body == CombatActor.Body.DOWNED, "down")
+	assert_null(e.last_piece, "in one piece")
+	await _rise_again(a)
+	_strike(a, 0, true, true)
+	assert_true(a.is_dead(), "dead")
+	assert_not_null(e.last_piece, "parted")
