@@ -181,12 +181,20 @@ func _stand(name: String, feet: Vector3, lit: bool, notice_s: float) -> MicletVi
 	_main.player.set_lantern_lit(lit)
 	await _frames(20)
 	var view: MicletView = _haunt.player_view()
+	_clear_mist()                            # the last picture's bank would still hang in front of this one
 	_haunt.place(feet, view)
 	_advance(view, 3.0)
 	if notice_s > 0.0:
 		_haunt.wolf.notice()
 		_advance(view, notice_s)
 	return view
+
+
+func _clear_mist() -> void:
+	_haunt.dismiss()
+	for n: Node in _haunt.stage.get_children():
+		if n is MistBank:
+			n.free()
 
 
 func _advance(view: MicletView, seconds: float) -> void:
