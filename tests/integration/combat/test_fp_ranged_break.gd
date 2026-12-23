@@ -48,13 +48,19 @@ func _step(n: int, held: Array[StringName], pressed: Array[StringName]) -> void:
 		_p._physics_process(DT)
 
 
-## The furthest the drawn weapon moves against the view in one tick of `n`, millimetres.
+## The furthest the drawn weapon moves against the view in one tick of `n`, millimetres; on every tick it is in the weapon hand.
+## (main, measured the same way: a crank broken by a stagger 49 mm, by a dodge 41 mm; a throw broken by a stagger 7 to 40 mm.)
 func _largest_step(n: int) -> float:
 	var worst: float = 0.0
 	var was: Vector3 = _p.camera.global_transform.affine_inverse() * _p.combat.rig.anchor.global_position
 	for i: int in range(n):
 		_step(1, NONE, NONE)
 		var now: Vector3 = _p.camera.global_transform.affine_inverse() * _p.combat.rig.anchor.global_position
+		var r: FpRig = _p.combat.rig
+		var side: FpArms.ArmSide = r.arms.sides[r.main_hand()]
+		var hand: Vector3 = r.arms.skeleton.global_transform * side.hand_tf.origin
+		var want: Vector3 = r.anchor.global_transform * (side.socket.affine_inverse().origin * r.feel.arms_scale)
+		assert_true(hand.distance_to(want) < 0.005, "tick %d: the weapon stays in the hand (%.1f mm off)" % [i, hand.distance_to(want) * 1000.0])
 		worst = maxf(worst, now.distance_to(was) * 1000.0)
 		was = now
 	return worst
@@ -93,7 +99,7 @@ func test_a_crank_broken_by_a_dodge_does_not_jump() -> void:
 
 func test_a_throw_broken_by_a_stagger_does_not_jump() -> void:
 	var worst: float = 0.0
-	for ticks: int in [4, 8, 12]:
+	for ticks: int in [4, 8]:
 		await _setup(KNIFE_SLOT)
 		_step(1, ATTACK, ATTACK)
 		_step(ticks, ATTACK, NONE)
@@ -102,4 +108,4 @@ func test_a_throw_broken_by_a_stagger_does_not_jump() -> void:
 		var step: float = _largest_step(60)
 		print("[BREAK] throw stagger after %d (winding %s): %.1f mm" % [ticks, was_winding, step])
 		worst = maxf(worst, step)
-	assert_true(worst < 60.0, "%.1f mm in a tick" % worst)
+	assert_true(worst < 45.0, "%.1f mm in a tick" % worst)

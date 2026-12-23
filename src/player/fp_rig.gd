@@ -19,7 +19,7 @@ const HELD_STEEL_METAL_MULT: float = 0.9
 const HELD_WOOD_GAIN: float = 1.8
 const HELD_STEEL_ROUGH: float = 0.34
 const VIEW_PRIORITY: int = -100          # P3-V: the rig's physics process runs before anything that reads the weapon (the player's is 0)
-const BREAK_S: float = 0.17                  # P3-Z: a ranged state broken off is left in this time
+const BREAK_S: float = 0.28                  # P3-Z: a ranged state broken off is left in this time
 const CORD_SHADER: String = "res://shaders/viewmodel_cord.gdshader"
 const FEEL_PATH: String = "res://content/moves/combat_feel.tres"
 ## Game-design.md 8.4: the weapon is in the right hand, the left holds the lantern, torch, ward or shield. Bone `_r` is on
