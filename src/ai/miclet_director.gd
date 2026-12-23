@@ -19,6 +19,7 @@ var stage: Node3D                       # where the wolf and its signs are put
 var ground: MicletGround
 var wolf: GreyWolf
 var signs: WolfSigns
+var mist: MistBank
 var was_seen: bool = false
 var last_reason: StringName = MicletRules.LEAVE_NONE
 var spot_at: Vector3 = Vector3.ZERO     # where the last one appeared
@@ -26,6 +27,7 @@ var spot_at: Vector3 = Vector3.ZERO     # where the last one appeared
 var _timer: Timer
 var _spots: PackedVector2Array = PackedVector2Array()
 var _spots_key: Array[int] = []
+var _ways: PackedVector2Array = PackedVector2Array()
 var _cursor: int = 0
 var _rest_s: float = 0.0
 var _life_s: float = 0.0
@@ -38,7 +40,6 @@ var _closing: float = 0.0
 var _lit_before: bool = false
 var _lit_for_s: float = -1.0
 var _shot: bool = false
-var _walk_left_m: float = 0.0
 var _ranged: PlayerRanged
 
 
@@ -144,13 +145,12 @@ func _try_appear(view: MicletView) -> void:
 	if key != _spots_key:
 		_spots_key = key
 		_spots = MicletRules.spots(seed_value, run, day, slot, tuning)
+		_ways = MicletRules.way_spots(seed_value, run, day, slot, tuning)
 		_cursor = 0
 	var spot: Vector3 = find_spot(view)
 	if spot != Vector3.INF:
 		var rng: RandomNumberGenerator = MicletRules.seeded(seed_value, run, day, slot, "manner")
-		var walk_m: float = rng.randf_range(2.0, tuning.walk_max_m) if rng.randf() < tuning.walk_chance else 0.0
-		place(spot, view, walk_m, -1.0 if rng.randf() < 0.5 else 1.0,
-				rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
+		place(spot, view, -1.0 if rng.randf() < 0.5 else 1.0, rng.randf_range(tuning.patience_min_s, tuning.patience_max_s))
 
 
 ## The world queries, made at the first need: reading the plants is a one-off cost that a run without sightings never pays.
@@ -160,45 +160,55 @@ func _need_ground() -> void:
 		ground.read_cover_async()
 
 
-## A seeded place that is far enough, out of view, in plain sight of the player and against open mist: of the few next ones
-## that pass, the one with the most mist behind it; INF if none yet.
+## A seeded place that is far enough, roughly ahead of the player, in plain sight and with open air behind it for the bank of
+## mist: the deepest and highest of the places beside the ways, else of the next few off them; INF if none yet.
 func find_spot(view: MicletView) -> Vector3:
 	_need_ground()
 	if not ground.cover_ready():
 		return Vector3.INF
-	var eye: Vector3 = view.eye.origin
-	var margin: float = atan(view.tan_h) + deg_to_rad(tuning.off_view_margin_deg)
+	var best: Array = [Vector3.INF, -INF]
+	for s: Vector2 in _ways:
+		_judge(view, s, best)
+	if best[0] != Vector3.INF:
+		return best[0]
 	var checks: int = 0
-	var passed: int = 0
-	var best: Vector3 = Vector3.INF
-	var best_depth: float = tuning.backdrop_m
 	var i: int = 0
-	while i < _spots.size() and checks < tuning.spot_checks and passed < tuning.spot_choice:
-		var s: Vector2 = _spots[(_cursor + i) % _spots.size()]
+	while i < _spots.size() and checks < tuning.spot_checks:
+		if _judge(view, _spots[(_cursor + i) % _spots.size()], best):
+			checks += 1
 		i += 1
-		var d: float = s.distance_to(Vector2(eye.x, eye.z))
-		if d < tuning.spawn_min_m or d > tuning.spawn_max_m:
-			continue
-		var feet: Vector3 = Vector3(s.x, ground.ground_y(s.x, s.y), s.y)
-		var bearing: float = view.bearing_to(feet)
-		if bearing < margin or bearing > deg_to_rad(tuning.max_behind_deg):
-			continue
-		checks += 1
-		if not ground.visible(eye, feet):
-			continue
-		var depth: float = ground.depth_behind(eye, feet, tuning.backdrop_max_m)
-		if depth >= best_depth and ground.standable(feet, tuning.slope_max_deg):
-			passed += 1
-			best = feet
-			best_depth = depth + 0.01
-		elif depth >= tuning.backdrop_m:
-			passed += 1
 	_cursor = (_cursor + i) % maxi(_spots.size(), 1)
-	return best
+	return best[0]
 
 
-## Stands the wolf at `feet`, side on to the player (the side is `side`: -1 or 1). Also used by captures and the console.
-func place(feet: Vector3, view: MicletView, walk_m: float = 0.0, side: float = 1.0, patience_s: float = 9.0) -> GreyWolf:
+## Scores the place `s` into `best` ([feet, score]); true if it was near and ahead enough to be looked at.
+func _judge(view: MicletView, s: Vector2, best: Array) -> bool:
+	var eye: Vector3 = view.eye.origin
+	var d: float = s.distance_to(Vector2(eye.x, eye.z))
+	if d < tuning.spawn_min_m or d > tuning.spawn_max_m:
+		return false
+	var feet: Vector3 = Vector3(s.x, ground.ground_y(s.x, s.y), s.y)
+	if view.bearing_to(feet) > deg_to_rad(tuning.view_max_deg):
+		return false
+	if not ground.visible(eye, feet):
+		return true
+	var depth: float = ground.depth_behind(eye, feet, tuning.backdrop_max_m)
+	if depth < tuning.backdrop_m:
+		return true
+	var score: float = depth + tuning.rise_weight * (feet.y - ground.ground_y(eye.x, eye.z))
+	var best_score: float = best[1]
+	if score <= best_score or not ground.standable(feet, tuning.slope_max_deg):
+		return true
+	var across: Vector3 = Vector3(eye.z - feet.z, 0.0, feet.x - eye.x).normalized() * tuning.flank_m
+	if ground.visible(eye, feet + across) and ground.visible(eye, feet - across):
+		best[0] = feet
+		best[1] = score
+	return true
+
+
+## Stands the wolf at `feet`, side on to the player (the side is `side`: -1 or 1), with its bank of mist behind it and one
+## howl from far past it. Also used by captures and the console.
+func place(feet: Vector3, view: MicletView, side: float = 1.0, patience_s: float = 9.0) -> GreyWolf:
 	dismiss()
 	_need_ground()
 	if signs != null:
@@ -209,10 +219,11 @@ func place(feet: Vector3, view: MicletView, walk_m: float = 0.0, side: float = 1
 	wolf.global_position = feet
 	var to: Vector3 = view.eye.origin - feet
 	wolf.rotation.y = atan2(-to.x, -to.z) + side * PI * 0.5
+	mist = MistBank.make(stage, ground, feet, view.eye.origin, tuning)
+	Audio.play_at(tuning.howl_cue, feet - Vector3(to.x, 0.0, to.z).normalized() * tuning.howl_beyond_m + Vector3.UP)
 	spot_at = feet
 	was_seen = false
 	last_reason = MicletRules.LEAVE_NONE
-	_walk_left_m = walk_m
 	_patience_s = patience_s
 	_life_s = 0.0
 	_view_s = 0.0
@@ -238,6 +249,8 @@ func _tick_wolf(delta: float, view: MicletView) -> void:
 		_closing = maxf(rate, lerpf(_closing, rate, clampf(delta * 3.0, 0.0, 1.0)))
 	_distance = distance
 	_life_s += delta
+	if mist != null:
+		mist.set_strength(maxf(mist.strength, _life_s / maxf(tuning.mist_in_s, 0.01)))
 	var in_view: bool = view.sees(feet + Vector3(0.0, 0.6, 0.0))
 	if distance < tuning.floor_m or view.blocked:
 		if distance < tuning.floor_m:
@@ -247,7 +260,7 @@ func _tick_wolf(delta: float, view: MicletView) -> void:
 	if wolf.is_leaving():
 		_move_leaving(delta, view, in_view)
 		return
-	if in_view and ground.visible(eye, feet):
+	if in_view and wolf.faded() < 0.5 and ground.visible(eye, feet):
 		_view_s += delta
 		_watched_s += delta
 		if not was_seen and _view_s >= tuning.seen_after_s:
@@ -273,16 +286,6 @@ func _tick_wolf(delta: float, view: MicletView) -> void:
 		if not in_view:
 			_end()                      # nobody looks: there is nothing to play
 		return
-	if _walk_left_m > 0.0:
-		var stride: float = tuning.walk_speed * delta
-		var next: Vector3 = wolf.global_position - wolf.global_basis.z * stride
-		next.y = ground.ground_y(next.x, next.z)
-		_walk_left_m -= stride
-		if ground.standable(next, tuning.slope_max_deg) and ground.visible(eye, next):
-			wolf.global_position = next
-		else:
-			_walk_left_m = 0.0
-	wolf.walking = _walk_left_m > 0.0
 	wolf.pose(delta, view)
 
 
@@ -323,8 +326,12 @@ func _end() -> void:
 	gone.emit()
 
 
-## Takes the wolf away without booking anything.
+## Takes the wolf away without booking anything; its mist thins out behind it.
 func dismiss() -> void:
+	if mist != null:
+		if is_instance_valid(mist):
+			mist.release()
+		mist = null
 	if wolf != null:
 		wolf.queue_free()
 		wolf = null

@@ -75,7 +75,29 @@ static func record(state: MicletState, shadow: int, run: int, day: int) -> void:
 		state.first_seen_run = run
 
 
-## The seeded places (x, z) of one sighting, in the order they are tried.
+## The seeded places (x, z) beside the ways a player walks, shuffled: the ones tried first.
+static func way_spots(valley_seed: int, run: int, day: int, slot: int, t: MicletTuning) -> PackedVector2Array:
+	var rng: RandomNumberGenerator = seeded(valley_seed, run, day, slot, "ways")
+	var out: PackedVector2Array = PackedVector2Array()
+	for route: PackedVector2Array in t.routes:
+		for i: int in range(route.size() - 1):
+			var along: Vector2 = route[i + 1] - route[i]
+			var side: Vector2 = along.normalized().orthogonal()
+			var walked: float = 0.0
+			while walked < along.length():
+				var p: Vector2 = route[i] + along.normalized() * walked + side * rng.randf_range(-t.route_side_m, t.route_side_m)
+				if p.length() >= t.village_keepout_m:
+					out.append(p)
+				walked += t.route_step_m
+	for i: int in range(out.size() - 1, 0, -1):
+		var j: int = rng.randi_range(0, i)
+		var swap: Vector2 = out[i]
+		out[i] = out[j]
+		out[j] = swap
+	return out
+
+
+## The seeded places (x, z) off the ways, in the order they are tried.
 static func spots(valley_seed: int, run: int, day: int, slot: int, t: MicletTuning) -> PackedVector2Array:
 	var rng: RandomNumberGenerator = seeded(valley_seed, run, day, slot, "spots")
 	var total: float = 0.0

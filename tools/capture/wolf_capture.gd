@@ -2,12 +2,18 @@ extends Node
 ## Pictures of the grey wolf of Shadow 1 and 2 (MOOD-14, game-design.md 8.7) in the real game, from fixed places on the
 ## south-east track and in the woods. The wolf is stood by the capture, never by the game's own path; the places are found
 ## with the haunting's own sight tests. Run through:
-##   python tools/gd.py capture wolf_capture --out <dir> [--mode=find,views,strip,tracks,gpu] [--size=WxH] [--only=name]
+##   python tools/gd.py capture wolf_capture --out <dir> [--mode=views,strip,tracks,refs,walk,gpu] [--size=WxH] [--only=name]
 
 const MAIN: String = "res://scenes/main.tscn"
 const HOLD: StringName = &"wolf_capture"
 const EYE_M: float = 1.65
 const DISTANCES: Array[float] = [35.0, 45.0, 60.0]
+## Six reference views (name, player x, z, looking toward x, z), each with the moon alone and with the lantern: nothing of
+## the haunting may change them while there is no sighting.
+const REFS: Array[Array] = [["square", 0.0, 14.0, -1.0, -20.0], ["road", 0.0, 330.0, 0.0, 300.0], ["cross", -3.3, 204.8, 4.2, 191.8]]
+const WALK_NIGHTS: int = 64
+const WALK_MS: float = 3.2
+const WALK_DT: float = 0.25
 ## Where the player stands for 35, 45 and 60 m. Off the track the south-east woods give no line of 35 m, so both sets are
 ## on the track through them: its manor end, and further in among the trees (mode=scan prints such places).
 const VIEWS: Dictionary[String, Array] = {
@@ -70,13 +76,11 @@ func _run() -> void:
 	if _modes.has("near"):
 		await _near()
 	for name: String in VIEWS:
-		if _modes.has("scan") or _modes.has("near"):
+		if _modes.has("scan") or _modes.has("near") or (_modes.size() == 1 and (_modes[0] == "refs" or _modes[0] == "walk")):
 			break
 		if not _only.is_empty() and not name.begins_with(_only):
 			continue
 		await _arrive(name)
-		if _modes.has("find"):
-			_report(name)
 		if _modes.has("views"):
 			await _views(name)
 		if _modes.has("strip"):
@@ -85,6 +89,10 @@ func _run() -> void:
 			await _tracks(name)
 		if _modes.has("gpu"):
 			await _gpu(name)
+	if _modes.has("refs"):
+		await _refs()
+	if _modes.has("walk"):
+		await _walk()
 	print("[CAPTURE] done")
 	get_tree().quit()
 
@@ -148,16 +156,20 @@ func _look(angle: float, pitch: float) -> void:
 func _spot(distance: float) -> Vector3:
 	var eye: Vector3 = _eye("")
 	var best: Vector3 = Vector3.INF
-	var best_depth: float = 0.0
+	var best_depth: float = -INF
 	for deg: int in range(0, 360, 2):
 		var at: Vector2 = Vector2(eye.x, eye.z) + Vector2.from_angle(deg_to_rad(deg)) * distance
 		var feet: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y), at.y)
 		if not _haunt.ground.visible(eye, feet) or not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
 			continue
+		var across: Vector3 = Vector3(eye.z - feet.z, 0.0, feet.x - eye.x).normalized() * _haunt.tuning.flank_m
+		if not _haunt.ground.visible(eye, feet + across) or not _haunt.ground.visible(eye, feet - across):
+			continue
 		var depth: float = _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m)
-		if depth >= _haunt.tuning.backdrop_m and depth > best_depth:
+		var score: float = depth + _haunt.tuning.rise_weight * (feet.y - eye.y + EYE_M)
+		if depth >= _haunt.tuning.backdrop_m and score > best_depth:
 			best = feet
-			best_depth = depth
+			best_depth = score
 	return best
 
 
@@ -170,7 +182,7 @@ func _stand(name: String, feet: Vector3, lit: bool, notice_s: float) -> MicletVi
 	await _frames(20)
 	var view: MicletView = _haunt.player_view()
 	_haunt.place(feet, view)
-	_advance(view, 0.6)
+	_advance(view, 3.0)
 	if notice_s > 0.0:
 		_haunt.wolf.notice()
 		_advance(view, notice_s)
@@ -181,6 +193,7 @@ func _advance(view: MicletView, seconds: float) -> void:
 	var t: float = 0.0
 	while t < seconds - 0.001 and _haunt.wolf != null:
 		_haunt.wolf.pose(1.0 / 30.0, view)
+		_haunt.mist.set_strength(_haunt.mist.strength + 1.0 / 30.0 / _haunt.tuning.mist_in_s)
 		t += 1.0 / 30.0
 
 
@@ -238,45 +251,6 @@ func _scan() -> void:
 	print("[SCAN] woods: %d eyes with two or three distances; tried %d blocked %d footing %d shallow %d" % [found, tally[0], tally[1], tally[2], tally[3]])
 
 
-## How often the game itself would find a place from here, over seeds and the way the player faces.
-func _report(name: String) -> void:
-	var eye: Vector3 = _eye(name)
-	var found: int = 0
-	var tries: int = 0
-	var why: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0])      # tried, hidden, shallow, no footing, good
-	for i: int in range(1400):
-		var spots: PackedVector2Array = MicletRules.spots(99, 1, i, 0, _haunt.tuning)
-		var s: Vector2 = spots[i % spots.size()]
-		var d: float = s.distance_to(Vector2(eye.x, eye.z))
-		if d < _haunt.tuning.spawn_min_m or d > _haunt.tuning.spawn_max_m:
-			continue
-		var feet: Vector3 = Vector3(s.x, _main.ground_y(s.x, s.y), s.y)
-		why[0] += 1
-		if not _haunt.ground.visible(eye, feet):
-			why[1] += 1
-		elif _haunt.ground.depth_behind(eye, feet, _haunt.tuning.backdrop_max_m) < _haunt.tuning.backdrop_m:
-			why[2] += 1
-		elif not _haunt.ground.standable(feet, _haunt.tuning.slope_max_deg):
-			why[3] += 1
-		else:
-			why[4] += 1
-	print("[FIND] %s: seeded places in range %d: hidden %d, shallow %d, no footing %d, good %d" % [name, why[0], why[1], why[2], why[3], why[4]])
-	for seed_value: int in range(1, 9):
-		_haunt._spots = MicletRules.spots(seed_value, 1, 0, 0, _haunt.tuning)
-		_haunt._cursor = 0
-		for heading: int in range(8):
-			var view: MicletView = MicletView.new()
-			var dir: Vector2 = Vector2.from_angle(TAU * float(heading) / 8.0)
-			view.eye = Transform3D(Basis.looking_at(Vector3(dir.x, 0.0, dir.y), Vector3.UP), eye)
-			tries += 1
-			_haunt.ground.read_cover()
-			for look: int in range(8):
-				if _haunt.find_spot(view) != Vector3.INF:
-					found += 1
-					break
-	print("[FIND] %s: a place within 2 s of looking for in %d of %d headings and seeds" % [name, found, tries])
-
-
 func _views(name: String) -> void:
 	for distance: float in _distances:
 		await _arrive(name, clampi(DISTANCES.find(distance), 0, 2))
@@ -285,12 +259,21 @@ func _views(name: String) -> void:
 			print("[SPOT] %s %.0f m: none" % [name, distance])
 			continue
 		print("[SPOT] %s %.0f m at %s" % [name, distance, feet])
+		if distance == 40.0:
+			for lit: bool in [false, true]:
+				await _stand(name, feet, lit, 2.0)
+				await _frames(30)
+				await _save("%s_40m_%s" % [name, "lantern" if lit else "dark"])
+				await _measure("%s 40m %s" % [name, "lantern" if lit else "dark"])
+			continue
 		for shadow: int in [1, 2]:
 			_shadow(shadow)
 			for lit: bool in [false, true]:
 				await _stand(name, feet, lit, 2.0)
 				await _frames(20)
 				await _save("%s_%dm_s%d_%s" % [name, int(distance), shadow, "lantern" if lit else "dark"])
+				if shadow == 2:
+					await _measure("%s %dm %s" % [name, int(distance), "lantern" if lit else "dark"])
 	_haunt.dismiss()
 
 
@@ -385,3 +368,179 @@ func _gpu(name: String) -> void:
 	print("[GPU] %s size=%s without=%.3f with=%.3f delta_median=%.3f ms draws %d -> %d" % [name,
 			str(get_viewport().get_texture().get_size()), samples[0][GPU_ROUNDS / 2], samples[1][GPU_ROUNDS / 2], deltas[GPU_ROUNDS / 2], draws[0], draws[1]])
 	_haunt.dismiss()
+
+
+## The mean of some frames: the film grain out of the way.
+func _mean_frame() -> PackedFloat32Array:
+	var sum: PackedFloat32Array = PackedFloat32Array()
+	for i: int in range(8):
+		await RenderingServer.frame_post_draw
+		var img: Image = get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		var data: PackedByteArray = img.get_data()
+		if sum.is_empty():
+			sum.resize(data.size() / 3)
+		for p: int in range(sum.size()):
+			sum[p] += (0.2126 * data[p * 3] + 0.7152 * data[p * 3 + 1] + 0.0722 * data[p * 3 + 2]) / 8.0
+	return sum
+
+
+## The wolf's width on screen and its tone against what is behind it: the pixels that change when it is taken away.
+func _measure(label: String) -> void:
+	if _haunt.wolf == null:
+		return
+	var with_it: PackedFloat32Array = await _mean_frame()
+	_haunt.wolf.visible = false
+	await _frames(20)
+	var without: PackedFloat32Array = await _mean_frame()
+	_haunt.wolf.visible = true
+	var w: int = get_viewport().get_texture().get_width()
+	var lo: Vector2i = Vector2i(1 << 30, 1 << 30)
+	var hi: Vector2i = -lo
+	var body: Array[float] = []
+	var behind: Array[float] = []
+	for p: int in range(with_it.size()):
+		if without[p] - with_it[p] > 6.0:
+			var at: Vector2i = Vector2i(p % w, p / w)
+			lo = lo.min(at)
+			hi = hi.max(at)
+			body.append(with_it[p])
+			behind.append(without[p])
+	if body.is_empty():
+		print("[MEASURE] %s: nothing" % label)
+		return
+	body.sort()
+	behind.sort()
+	var b: float = body[body.size() / 2]
+	var m: float = behind[behind.size() / 2]
+	print("[MEASURE] %s: %d x %d px, body %.1f mist %.1f (of 255) ratio %.1f, linear luminance ratio %.1f" % [label,
+			hi.x - lo.x + 1, hi.y - lo.y + 1, b, m, m / maxf(b, 0.5), _linear(m) / maxf(_linear(b), 0.0001)])
+
+
+static func _linear(v: float) -> float:
+	return Color(v / 255.0, v / 255.0, v / 255.0).srgb_to_linear().r
+
+
+## The six reference views: twice with no sighting yet (the noise), then again after a sighting has come and gone.
+func _refs() -> void:
+	var taken: Dictionary[String, PackedFloat32Array] = {}
+	for round_name: String in ["before", "again", "after"]:
+		if round_name == "after":
+			await _arrive("road_manor")
+			var feet: Vector3 = _spot(45.0)
+			await _stand("road_manor", feet, false, 2.0)
+			_haunt.dismiss()
+			await _frames(240)
+		for r: Array in REFS:
+			var label: String = r[0]
+			var from: Vector2 = Vector2(r[1], r[2])
+			var to: Vector2 = Vector2(r[3], r[4])
+			for lit: bool in [false, true]:
+				Clock.set_hour(23.0)
+				_shadow(2)
+				await _arrive_at(from)
+				_look((to - from).angle(), deg_to_rad(-3.0))
+				_main.player.set_lantern_lit(lit)
+				await _frames(120)
+				var key: String = "%s_%s" % [label, "lantern" if lit else "dark"]
+				var frame: PackedFloat32Array = await _mean_frame()
+				await _save("ref_%s_%s" % [key, round_name])
+				if round_name == "before":
+					taken[key] = frame
+					_report_sky(key, frame)
+				else:
+					var total: float = 0.0
+					var moved: int = 0
+					for p: int in range(frame.size()):
+						var d: float = absf(frame[p] - taken[key][p])
+						total += d
+						if d > 6.0:
+							moved += 1
+					print("[REF] %s %s: mean change %.3f of 255, %.3f%% of pixels over 6" % [key, round_name,
+							total / frame.size(), 100.0 * moved / frame.size()])
+
+
+## How bright the night sky's glow is here: the brightest part of the upper third, lamps left out (under 120).
+func _report_sky(key: String, frame: PackedFloat32Array) -> void:
+	var values: Array[float] = []
+	for p: int in range(frame.size() / 3):
+		if frame[p] < 120.0:
+			values.append(frame[p])
+	values.sort()
+	print("[SKY] %s: upper third p50 %.1f p95 %.1f" % [key, values[values.size() / 2], values[int(values.size() * 0.95)]])
+
+
+## Sixty-four seeded nights at Shadow 2: the player walks up the road from below the village, along the track toward the
+## manor and back, looking where they go. A night counts when the game's own haunting showed the wolf and it was watched
+## formed (its head turned). The player never turns to the howl.
+func _walk() -> void:
+	var path: PackedVector2Array = PackedVector2Array([Vector2(3, 300), Vector2(-5, 250), Vector2(0, 196), Vector2(45, 205),
+			Vector2(95, 222), Vector2(145, 232), Vector2(195, 214)])
+	var back: PackedVector2Array = path.duplicate()
+	back.reverse()
+	path.append_array(back)
+	await _arrive("road_manor")
+	Clock.hold(HOLD, false)
+	get_tree().paused = false
+	_weather.force_weather(Enums.Weather.CLEAR)
+	var nights_seen: int = 0
+	var nights_noticed: int = 0
+	var total: int = 0
+	var shown: int = 0
+	for night: int in range(WALK_NIGHTS):
+		Game.state.valley.world_seed = 1000 + night
+		Game.state.miclet.night_key = -1
+		Game.state.miclet.night_count = 0
+		Game.state.time.day = night
+		Game.state.time.weather = Enums.Weather.CLEAR
+		Soul.debug_set_shadow(2)
+		_haunt._rest_s = 0.0
+		_haunt._spots_key = []
+		var seen_n: int = 0
+		var noticed_n: int = 0
+		var wolf_id: int = 0
+		var counted: bool = false
+		var since_frame: int = 0
+		for leg: int in range(path.size() - 1):
+			var along: Vector2 = path[leg + 1] - path[leg]
+			var d: float = 0.0
+			while d < along.length():
+				d += WALK_MS * WALK_DT
+				var at: Vector2 = path[leg] + along.normalized() * minf(d, along.length())
+				Game.state.time.hour = 23.0
+				var view: MicletView = MicletView.new()
+				var eye: Vector3 = Vector3(at.x, _main.ground_y(at.x, at.y) + EYE_M, at.y)
+				view.eye = Transform3D(Basis.looking_at(Vector3(along.x, 0.0, along.y).normalized(), Vector3.UP), eye)
+				view.tan_v = tan(deg_to_rad(75.0) * 0.5)
+				view.tan_h = view.tan_v * 16.0 / 9.0
+				view.screen_h_px = 1080.0
+				_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.y) + 0.1, at.y)
+				since_frame += 1
+				if since_frame >= 6:
+					since_frame = 0
+					await get_tree().physics_frame
+				var was_up: bool = _haunt.wolf != null
+				_haunt.step(WALK_DT, view)
+				if _haunt.wolf != null:
+					_haunt.set_physics_process(false)
+					_haunt._timer.stop()
+					if not was_up or _haunt.wolf.get_instance_id() != wolf_id:
+						wolf_id = _haunt.wolf.get_instance_id()
+						counted = false
+						shown += 1
+					if _haunt.wolf.noticed and not counted:
+						counted = true
+						noticed_n += 1
+		seen_n = MicletRules.seen_tonight(Game.state.miclet, Game.state.valley.run_number, night)
+		_haunt.dismiss()
+		if _haunt.signs != null:
+			_haunt.signs.queue_free()
+			_haunt.signs = null
+		total += seen_n
+		if seen_n > 0:
+			nights_seen += 1
+		if noticed_n > 0:
+			nights_noticed += 1
+		if night % 8 == 7:
+			print("[WALK] after %d nights: seen on %d, head turned on %d, sightings %d, stood %d" % [night + 1, nights_seen,
+					nights_noticed, total, shown])

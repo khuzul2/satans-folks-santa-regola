@@ -81,15 +81,30 @@ func _watch_it_out(eye: Vector2) -> void:
 		director.step(0.05, _view(eye, at))
 
 
-func test_it_appears_far_off_and_out_of_view() -> void:
+func test_it_forms_far_off_in_its_mist_with_one_howl() -> void:
 	_haunt(5, 2)
+	Audio.last_cue = &""
 	assert_true(_wait_for_wolf(Vector2(140.0, 200.0), 0.3))
 	var feet: Vector3 = director.wolf.global_position
 	var d: float = _flat(feet).distance_to(Vector2(140.0, 200.0))
 	assert_true(d >= director.tuning.spawn_min_m and d <= director.tuning.spawn_max_m, "%.1f m" % d)
 	var view: MicletView = _view(Vector2(140.0, 200.0), Vector2(140.0, 200.0) + Vector2.from_angle(0.3) * 10.0)
-	assert_false(view.sees(feet + Vector3(0.0, 0.6, 0.0)), "it never pops up in view")
+	assert_true(view.bearing_to(feet) <= deg_to_rad(director.tuning.view_max_deg), "roughly ahead")
+	assert_true(director.wolf.faded() > 0.99 and director.mist.strength < 0.01, "it never pops up: nothing shows at first")
+	assert_eq(Audio.last_cue, director.tuning.howl_cue)
 	assert_eq(MicletRules.seen_tonight(Game.state.miclet, 1, 0), 0, "not counted until it is looked at")
+	var at: Vector2 = _flat(feet)
+	for i: int in range(50):
+		director.step(0.05, _view(Vector2(140.0, 200.0), at))
+	assert_true(director.wolf.faded() < 0.01 and director.mist.strength > 0.99, "formed, with the mist behind it")
+	var bank: MistBank = director.mist
+	director.dismiss()
+	for i: int in range(200):
+		if is_instance_valid(bank):
+			bank._physics_process(0.05)
+			if bank.strength <= 0.0:
+				break
+	assert_true(not is_instance_valid(bank) or bank.strength <= 0.0, "the mist goes with it")
 
 
 func test_no_player_path_gets_nearer_than_35_m() -> void:
@@ -186,7 +201,7 @@ func test_save_and_load_in_the_middle() -> void:
 	var eye: Vector2 = Vector2(140.0, 210.0)
 	assert_true(_wait_for_wolf(eye, 0.0))
 	var at: Vector2 = _flat(director.wolf.global_position)
-	for i: int in range(20):
+	for i: int in range(60):
 		director.step(0.05, _view(eye, at))
 	assert_true(director.was_seen)
 	var text: String = Game.state.to_json()
@@ -203,7 +218,7 @@ func test_how_it_leaves_and_what_it_leaves() -> void:
 	var at: Vector2 = _flat(director.wolf.global_position)
 	var wolf: GreyWolf = director.wolf
 	assert_true(wolf.find_children("*", "CollisionObject3D", true, false).is_empty(), "nothing to hit: bolts pass")
-	for i: int in range(50):
+	for i: int in range(80):
 		director.step(0.05, _view(eye, at))
 	assert_true(wolf.noticed and wolf.breaths == 1, "it turned its head and breathed once")
 	assert_true(wolf.glint_level() > 0.2, "the eyes catch the light: %.2f" % wolf.glint_level())
