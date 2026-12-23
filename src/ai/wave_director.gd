@@ -108,7 +108,7 @@ var _subtitle_left_s: float = 0.0
 ## A wave under `arena` against `p`. `scale_tell`: 1 = the tuned length; a bot passes a small number.
 static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, type_id: StringName = TYPE_STRUCK, setup: Callable = Callable()) -> WaveDirector:
 	for old: Node in p_arena.get_tree().get_nodes_in_group(GROUP):
-		old.queue_free()
+		(old as WaveDirector).dismiss()
 	var d: WaveDirector = WaveDirector.new()
 	d.name = "WaveDirector"
 	d.tell_scale = scale_tell
@@ -118,6 +118,14 @@ static func start(p_arena: Node3D, p_player: Player, scale_tell: float = 1.0, ty
 		setup.call(d)
 	d.begin(p_arena, p_player)
 	return d
+
+
+## P3-Z4: out of the tree at once, then freed. queue_free alone left it ticking until the end of the frame, over a mist that the next
+## wave had already freed (a crash); and its _exit_tree put the weather back over the next wave's fog.
+func dismiss() -> void:
+	if get_parent() != null:
+		get_parent().remove_child(self)
+	queue_free()
 
 
 func _enter_tree() -> void:
