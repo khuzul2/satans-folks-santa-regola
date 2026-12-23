@@ -88,28 +88,9 @@ float mud_cart_depth(vec2 xz, float groove, float plaza) {
 	return min(groove * smoothstep(0.1, 0.6, plaza) * smoothstep(0.2, 0.7, nz_value(xz * 0.45 + 31.0)), 1.0);
 }
 
-// Where people walk: beside each cart track. x metres to the side of the nearest such line, y metres along it.
-vec2 mud_walk_line(vec2 p, vec4 s, float offset, float shift, vec2 best) {
-	vec2 dir = normalize(s.zw - s.xy);
-	float along = dot(p - s.xy, dir);
-	float side = dot(p - s.xy, vec2(-dir.y, dir.x)) - offset;
-	return along > 0.0 && along < distance(s.xy, s.zw) && abs(side) < abs(best.x) ? vec2(side, along + shift) : best;
-}
-
-vec2 mud_walk(vec2 xz) {
-	vec2 p = xz + (nz_value(xz * 0.35) - 0.5) * vec2(0.5, -0.5);
-	vec2 best = vec2(9.0, 0.0);
-	best = mud_walk_line(p, cart_track_0, 1.6, 0.0, best);
-	best = mud_walk_line(p, cart_track_1, -1.5, 40.3, best);
-	best = mud_walk_line(p, cart_track_2, 1.7, 80.1, best);
-	best = mud_walk_line(p, cart_track_3, -1.6, 120.2, best);
-	best = mud_walk_line(p, cart_track_4, 1.5, 160.4, best);
-	return best;
-}
-
 // The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
 float mud_hollow(vec2 xz, float clod, float dist) {
-	float fine = dist < 18.0 ? (nz_value(xz * 8.0) - 0.5) * 0.025 : 0.0;
+	float fine = dist < 18.0 ? (nz_value(xz * 8.0) - 0.5) * 0.045 : 0.0;
 	return nz_fbm2(xz * mire_pool_scale + 11.0) + (clod - 0.5) * 0.045 + fine;
 }
 

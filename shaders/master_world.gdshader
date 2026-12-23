@@ -170,8 +170,7 @@ uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 0.95;  // rainy nigh
 uniform float road_night_gain : hint_range(0.5, 1.5) = 1.4;      // the full width of a track on a dry night: no brighter than the approved nights
 uniform float road_rain_sheen : hint_range(0.0, 1.0) = 0.82;       // ... and in rain, on a wet night
 uniform float road_night_rain_gain : hint_range(0.5, 2.0) = 1.18;   // rainy lanes at night as bright as they were
-uniform float road_night_sheen : hint_range(0.0, 1.0) = 0.42;       // share of the moon sheen on dry ruts
-uniform float mire_foot : hint_range(0.0, 1.0) = 0.16;            // darkening and depth of a boot print
+uniform float road_night_sheen : hint_range(0.0, 1.0) = 0.7;       // share of the moon sheen on dry ruts
 group_uniforms;
 
 varying vec3 v_world_pos;
@@ -357,7 +356,6 @@ void fragment() {
 	float mire_rut = 0.0;
 	float mire_h = 0.0;           // its clods and ruts as apparent height, for the normal
 	float mire_clod = 0.0;
-	float foot = 0.0;             // a footprint in it
 	float lip = 0.0;              // mud pushed up beside prints and wheel tracks: it catches the sky
 	float earth_mud = 0.0;        // MOOD-6: the mud layer's share: bare earth by the lanes is dark too
 	float cart_rut = 0.0;         // cart tracks across the square: dark and water-filled, without the road's moon sheen
@@ -420,20 +418,6 @@ void fragment() {
 		}
 		road_w = use_ctl ? road_k : 0.0;
 		road_rut = rut;
-		if (plaza_mud > 0.3 && dist < 15.0 && day_k > 0.0) {
-			// boot prints: trails of left and right along the walking lines beside the cart tracks
-			vec2 walk = mud_walk(v_world_pos.xz);          // x: metres to the side of the line, y: metres along it
-			if (abs(walk.x) < 0.22) {
-				float n = walk.y / 0.42;
-				float side = mod(floor(n), 2.0) * 2.0 - 1.0;
-				float r1 = nz_hash21(vec2(floor(n), 5.0));
-				vec2 uv = vec2((fract(n) - 0.5) * 0.42 + (r1 - 0.5) * 0.08, walk.x - side * 0.1);
-				float ragged = (nz_value(v_world_pos.xz * 26.0) - 0.5) * 0.7;
-				float er = min(length((uv - vec2(0.045, 0.0)) / vec2(0.095, 0.056)), length((uv + vec2(0.095, 0.0)) / vec2(0.048, 0.044))) + ragged;
-				foot = (1.0 - smoothstep(0.55, 1.25, er)) * step(0.2, r1) * smoothstep(0.3, 0.7, plaza_mud) * (1.0 - smoothstep(9.0, 15.0, dist)) * day_k;
-				mire_h -= foot * mire_foot * mire_relief * 0.8;
-			}
-		}
 		vec4 ts = 1.0 / splat_tile;
 		vec3 wr = woodcut_weights(Ng, 3.0);
 		// pass 1: albedo and AO of the layers that matter, for the height blend
@@ -748,7 +732,7 @@ void fragment() {
 	rough = rough * (1.0 - 0.35 * wet);
 	albedo *= mix(1.0, 0.9, wet * road_w);   // wet gravel is darker than dry, never paler
 	albedo *= mix(1.0, mire_day_tone, day_k * max(mire, 0.7 * earth_mud));
-	albedo *= (1.0 - mire_foot * foot) * (1.0 + 0.3 * lip);
+	albedo *= (1.0 + 0.3 * lip);
 	albedo *= mix(1.0, mire_night_rain_gain, mire * (1.0 - day_k) * g_wetness);
 	albedo *= mix(1.0, road_night_gain, road_w * (1.0 - day_k) * (1.0 - g_wetness));
 	albedo *= mix(1.0, road_night_rain_gain, road_w * (1.0 - day_k) * g_wetness);
@@ -848,7 +832,7 @@ void fragment() {
 	// MOOD-6: wet mud is near black, so its form comes from a soft sheen of the same sky on the clods that face it
 	if (mire > 0.01) {
 		float clod = smoothstep(0.3, 0.75, mire_clod);
-		sky_puddle += sky_col * (mire_sheen * mire * (1.0 + mire_rain_sheen * g_wetness) * (1.0 - puddle) * (graze + 0.5 * lip) * clod * (1.0 - foot));
+		sky_puddle += sky_col * (mire_sheen * mire * (1.0 + mire_rain_sheen * g_wetness) * (1.0 - puddle) * (graze + 0.5 * lip) * clod);
 	}
 	// P3-G: held metal has nothing to reflect (the night sky is black, the day sky is a flat grey) and read as a cut-out. In the viewmodel
 	// pass a soft studio sky, a bright band along the horizon and a dark floor, is reflected by whatever is metal.
