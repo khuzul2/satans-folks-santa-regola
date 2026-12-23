@@ -2,7 +2,7 @@
 """Tones of the hands and held things in the game's picture (P3-X3), from the shots of tools/capture/fp_tones.gd and their masks.
 
 For every shot and every material class: mean brightness (Rec. 709 of the displayed picture, 0-255), its ratio to the surroundings (a ring of
-40 px round everything the hands hold), and the share of coloured pixels (hue 8 to 65,
+40 px of the shot round everything the hands hold), and the share of coloured pixels (hue 8 to 65,
 saturation over 0.25, value over 12 of 255). The masks may come from another run of the same staging: --masks=<dir>.
 Usage: python tools/forge/fp_tones_measure.py <dir with the shots> [<second dir, printed beside it>]
 """
@@ -15,8 +15,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 HUES = {"steel": 5.0, "wood": 120.0, "leather": 220.0, "iron": 180.0, "arm": 295.0, "other": 60.0}
-RING_PX = 40
-MIN_PIXELS = 150
+RING_PX = 20              # at half size
+MIN_PIXELS = 60
 
 
 def hsv(a: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -29,7 +29,7 @@ def hsv(a: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def classes(mask_path: Path) -> dict[str, np.ndarray]:
-    im = Image.open(mask_path).convert("RGB").filter(ImageFilter.MedianFilter(5))
+    im = Image.open(mask_path).convert("RGB").reduce(2).filter(ImageFilter.MedianFilter(3))
     hue, sat, val = hsv(np.asarray(im))
     solid = (sat > 0.3) & (val > 30)
     names = list(HUES)
@@ -43,7 +43,7 @@ def erode(m: np.ndarray, px: int) -> np.ndarray:
 
 
 def measure(shot: Path, masks: Path | None) -> dict[str, tuple[float, float, float]]:
-    pic = np.asarray(Image.open(shot).convert("RGB")).astype(np.float64)
+    pic = np.asarray(Image.open(shot).convert("RGB").reduce(2)).astype(np.float64)
     luma = pic @ np.array([0.2126, 0.7152, 0.0722])
     hue, sat, val = hsv(pic)
     parts = classes((masks or shot.parent) / (shot.stem + "_mask.png"))

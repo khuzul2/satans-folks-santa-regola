@@ -200,7 +200,7 @@
       "id": "held_materials_p3i",
       "source": "made",
       "script": "tools/forge/build_held_materials.py",
-      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, all CC0) and, since P3-X, tex_ash, tex_ash_long, tex_leather and tex_darkwood (entry held_textures_p3x)",
+      "recipe": "P3-I: worn blade steel, forged iron, ash, leather, horn and tow master_world materials; textures are the project's tex_iron, tex_rust, tex_cloth sets (painted from ambientCG Metal032 and Fabric030 and Poly Haven rusty_metal_02, all CC0) and, since P3-X, tex_ash, tex_ash_long, tex_leather and tex_darkwood (entry held_textures_p3x); since P3-X3 the pitchfork's iron and the knife's blade take the sets of entry held_textures_p3x3",
       "source_licence": "CC0 (ambientCG, Poly Haven) and original",
       "purpose": "P3-I held material classes",
       "files": [
@@ -213,7 +213,11 @@
         "assets/forged/materials/held/mat_held_tow.tres",
         "assets/forged/materials/held/mat_held_club.tres",
         "assets/forged/materials/held/mat_held_boards.tres",
-        "assets/forged/materials/held/mat_held_pane_dark.tres"
+        "assets/forged/materials/held/mat_held_pane_dark.tres",
+        "assets/forged/materials/held/mat_held_fork.tres",
+        "assets/forged/materials/held/mat_held_shaft.tres",
+        "assets/forged/materials/held/mat_held_strap.tres",
+        "assets/forged/materials/held/mat_held_knife.tres"
       ]
     },
     {
@@ -243,6 +247,22 @@
         "assets/forged/textures/tex_darkwood/roughness.png",
         "assets/forged/textures/tex_darkwood/ao.png",
         "assets/forged/textures/held_report.json"
+      ]
+    },
+    {
+      "id": "held_textures_p3x3",
+      "source": "made",
+      "script": "tools/forge/paint_worn_edges.py",
+      "recipe": "python tools/forge/paint_worn_edges.py: the project's tex_iron (painted from ambientCG Metal032) with the metal rubbed bare along the sharp edges of the pitchfork's tines and the knife's cutting edge, measured on the game's own models",
+      "source_material": "ambientcg/Metal032 (tex_iron)",
+      "source_licence": "CC0 (ambientCG) and original",
+      "purpose": "P3-X3 worn edges: the fork's outline reads at night with the lantern lowered; a whetted edge on the knife",
+      "files": [
+        "assets/forged/textures/tex_worn_pitchfork/albedo.png",
+        "assets/forged/textures/tex_worn_pitchfork/metallic.png",
+        "assets/forged/textures/tex_worn_knife/albedo.png",
+        "assets/forged/textures/tex_worn_knife/metallic.png",
+        "assets/forged/textures/worn_report.json"
       ]
     },
     {

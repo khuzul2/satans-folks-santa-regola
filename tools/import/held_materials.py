@@ -31,7 +31,9 @@ KIT = "res://assets/forged/materials/held/%s.tres"
 # P3-X: models whose slots do not take the shared material (tools/forge/build_held_materials.py writes these; it reads this table too)
 PER_ITEM = {
     "club": {"held_timber": "mat_held_club"},                      # mat_held_wood is also on the knife, the arrow, the torch, the bell and the watchman's staff
-    "knife": {"held_pewter": "mat_held_forged"},                   # P3-X3: iron rivets, the kit's brass read as yellow dots
+    "pitchfork": {"held_forged": "mat_held_fork", "held_ash": "mat_held_shaft"},
+    "knife": {"held_pewter": "mat_held_forged", "held_blade": "mat_held_knife"},      # P3-X3: iron rivets, the kit's brass read as yellow dots
+    "crossbow": {"held_leather": "mat_held_strap"},
     "buckler": {"held_timber": "mat_held_boards", "held_leather": "mat_held_leather", "held_iron": "mat_held_forged"},
 }
 

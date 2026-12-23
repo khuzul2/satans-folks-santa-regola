@@ -30,4 +30,4 @@ shader_parameter/normal_scale = 1.0
 shader_parameter/grime_amount = 0.4
 shader_parameter/rough_floor = 0.3
 shader_parameter/tile_metres = 0.3
-shader_parameter/value_gain = 1.35
+shader_parameter/value_gain = 1.15

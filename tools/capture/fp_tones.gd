@@ -8,10 +8,12 @@ const MAIN: String = "res://scenes/main.tscn"
 const DT: float = 1.0 / 60.0
 const HOLD: StringName = &"fp_tones"
 const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
-const EXTRA: Array[String] = ["buckler", "torch", "bow_draw"]
+const EXTRA: Array[String] = ["buckler", "torch", "bow_draw", "pitchfork_swing"]
 const SWORD_SLOT: int = 4
 const BOW_SLOT: int = 5
 const DRAW_TICKS: int = 75
+const FORK_SLOT: int = 1
+const SWING_TICKS: int = 22        # the fork on its way through the picture
 ## condition -> hour, lantern lit, feet x, z, the point looked at
 const CONDS: Dictionary[String, Array] = {
 	"day": [12.0, false, Vector2(0.0, 330.0), Vector3(0.0, -0.1, 300.0)],
@@ -22,7 +24,8 @@ const CONDS: Dictionary[String, Array] = {
 const INN_FLOOR_Y: float = -7.7
 ## material name (start) -> flat colour of the mask
 const PAINT: Dictionary[String, Vector3] = {
-	"mat_held_blade": Vector3(1.0, 0.0, 0.0), "mat_held_ash": Vector3(0.0, 1.0, 0.0), "mat_held_club": Vector3(0.0, 1.0, 0.0),
+	"mat_held_blade": Vector3(1.0, 0.0, 0.0), "mat_held_ash": Vector3(0.0, 1.0, 0.0), "mat_held_shaft": Vector3(0.0, 1.0, 0.0), "mat_held_knife": Vector3(1.0, 0.0, 0.0),
+	"mat_held_fork": Vector3(0.0, 1.0, 1.0), "mat_held_club": Vector3(0.0, 1.0, 0.0),
 	"mat_held_boards": Vector3(0.0, 1.0, 0.0), "mat_held_wood": Vector3(0.0, 1.0, 0.0), "mat_held_leather": Vector3(0.0, 0.0, 1.0),
 	"mat_held_forged": Vector3(0.0, 1.0, 1.0), "mat_held_steel": Vector3(0.0, 1.0, 1.0),
 }
@@ -151,19 +154,25 @@ func _take(cond: String, shot: String) -> void:
 	_p.set_lantern_lit(lit)
 	await _settle(5)
 	var drawn: bool = shot == "bow_draw"
+	var swung: bool = shot == "pitchfork_swing"
 	if NAMES.has(shot):
 		_p.combat.equip_slot(NAMES.find(shot))
 	elif drawn:
 		_p.combat.equip_slot(BOW_SLOT)
+	elif swung:
+		_p.combat.equip_slot(FORK_SLOT)
 	await _settle(75)
 	var none: Array[StringName] = []
 	var attack: Array[StringName] = [InputActions.ATTACK]
 	if drawn:
 		await _settle(1, PlayerCommand.make(Vector2.ZERO, attack, attack))
 		await _settle(DRAW_TICKS, PlayerCommand.make(Vector2.ZERO, attack, none))
+	if swung:
+		await _settle(1, PlayerCommand.make(Vector2.ZERO, attack, attack))
+		await _settle(SWING_TICKS)
 	await _save("%s_%s" % [cond, shot])
 	await _mask("%s_%s_mask" % [cond, shot])
-	if drawn:
+	if drawn or swung:
 		await _settle(1, PlayerCommand.make(Vector2.ZERO, none, none))
 		await _settle(90)
 
