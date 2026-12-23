@@ -96,11 +96,11 @@ VIS-11,"New faces for all 26 people, from the approved renders: built on Windows
 VIS-12,"Ground noise: nz_hash21 rounds differently per compiled shader, so a puddle patch or ring can differ between graphics cards; found in the VIS-3 review",todo,studio-dev-render,,VIS-3,2026-12-22
 VIS-13,"Blood on bodies slides when they move: the wound is a fixed point in mesh space while the vertices are posed; store it relative to the nearest bone (blood_fx.gd); also tests for v_film = 0 and the porosity line; found in the VIS-4 review",todo,studio-dev-render,,VIS-4,2026-12-22
 VIS-14,"Nocked arrow: the fletching is missing and the shaft sits wrong with the bow drawn; vm_params is instance slot 0 in viewmodel_cord and 2 in master_world, both on one mesh (also the ward relic); fix in viewmodel_cord alone, for the hands work; found in the VIS-10 review",todo,studio-dev-render,,VIS-10,2026-12-22
-MOOD-1,"Black and white picture except blood and fire (80% strength, one pass after the tonemap)",todo,,,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
+MOOD-1,"Black and white picture except blood and fire (80% strength, one pass after the tonemap)",in_progress,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-2,"Moonlit nights you can read, still dark enough to be scary",todo,,,"VIS-9,MOOD-1",2026-12-22
 MOOD-3,"One main flame per room, black corners and ceilings",todo,,,"VIS-9,MOOD-1",2026-12-22
-MOOD-4,"Film texture: strong grain, dark corners, soft edges, with a setting (Off, Fine, Strong)",todo,,,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
-MOOD-5,"Pale empty sky, dark wet ground",todo,,,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
+MOOD-4,"Film texture: strong grain, dark corners, soft edges, with a setting (Off, Fine, Strong)",in_progress,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
+MOOD-5,"Pale empty sky, dark wet ground",in_progress,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-6,"Rain and mud as the normal day; new light drizzle",todo,,,"MOOD-5",2026-12-22
 MOOD-7,"Low thatched roofs; other houses darkened and aged",todo,,,"MOOD-1",2026-12-22
 MOOD-8,"Stone cross and hanging hides in the square",todo,,,"MOOD-1",2026-12-22

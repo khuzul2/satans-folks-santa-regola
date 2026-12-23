@@ -17,6 +17,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 
 global uniform float g_wetness;
+global uniform float g_time_of_day;
 
 instance uniform int severed_mask = 0;
 instance uniform int keep_only = 0;
@@ -62,6 +63,13 @@ uniform float viewmodel_old_specular : hint_range(0.0, 1.0) = 1.0;
 uniform float wet_film_roughness : hint_range(0.0, 1.0) = 0.65;  // roughness factor under the film: broad, so cloth does not look polished
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.5;     // UV2.y: dirt and scuffing where the forge painted wear
 uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
+// By day the black-and-white grade left faces darker than the ground behind them: bare skin (head and hands, by the hue of
+// the painted albedo; not the forearms, whose segments are mostly sleeve) is lifted while the day lasts. And by day a lamp
+// casts a paler light on a whole figure (never the player's own arms): in colour on some parts only it left grey faces on
+// orange cloth and bands across sleeves, and in colour everywhere orange patches that read as blood. Nothing changes at
+// night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
+uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
+uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
@@ -80,6 +88,8 @@ varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
 varying float v_film_lamp;  // the lamps' share of it
 varying float v_old_specular;  // share of viewmodel_old_specular (first-person, no blood)
+varying float v_skin_day;  // 0-1: bare skin by day
+varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
 
 bool seg_hidden(int seg, int sev, int keep) {
 	bool gone = ((sev >> seg) & 1) == 1;
@@ -117,6 +127,20 @@ float luma3(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+// 0-1: does this painted (linear) albedo look like skin: warm, hue 12-38 degrees, saturation 0.2-0.6 as displayed.
+float skin_like(vec3 linear_color) {
+	vec3 c = pow(max(linear_color, vec3(0.0)), vec3(1.0 / 2.2));
+	float hi = max(c.r, max(c.g, c.b));
+	float span = hi - min(c.r, min(c.g, c.b));
+	if (hi <= 0.0 || c.r < c.g || c.g < c.b) {
+		return 0.0;
+	}
+	float hue = 60.0 * (c.g - c.b) / max(span, 0.0001);
+	float sat = span / hi;
+	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue))
+			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat));
+}
+
 void fragment() {
 	float dist = length(VERTEX);
 	float fade = woodcut_fade(dist);
@@ -125,7 +149,8 @@ void fragment() {
 	vec3 dPy = dFdy(P);
 	vec3 w3 = woodcut_weights(normalize(v_obj_n), 4.0);
 
-	vec3 albedo = texture(albedo_tex, UV).rgb * tint.rgb;
+	vec3 painted = texture(albedo_tex, UV).rgb;
+	vec3 albedo = painted * tint.rgb;
 	if (use_vertex_tint) {
 		albedo *= v_tint;
 	}
@@ -141,6 +166,14 @@ void fragment() {
 	albedo = mix(albedo, wear_color * (0.7 + 0.6 * nz_value(P.xy * 31.0 + P.z * 17.0)), wear * 0.55);
 	rough = mix(rough, 0.95, wear);
 	metal *= 1.0 - wear;
+
+	// bare skin by day (segments: 1 head, 5 and 8 hands); never the player's own
+	int part = int(UV2.x * 16.0);
+	float bare = float(part == 1 || part == 5 || part == 8) * float(vm_params.x <= 0.0 && v_cap < 0.5);
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	v_skin_day = bare * day_k * skin_like(painted);
+	albedo *= mix(1.0, skin_day_gain, v_skin_day);
+	v_day_figure = day_k * float(vm_params.x <= 0.0);
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {
@@ -208,10 +241,14 @@ void light() {
 	// the rain film shines under direct lights only (in SPECULAR it would mirror the day sky and turn figures grey)
 	float film_share = v_film * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_film_lamp);
 	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,
+	vec3 light_color = LIGHT_COLOR;
+	if (!LIGHT_IS_DIRECTIONAL) {
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
+	}
+	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, mix(light_spec, viewmodel_old_specular, v_old_specular) * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 	// skin: wrap the light round the terminator, tinted by blood under the skin (not on metal)
 	float ndl = dot(NORMAL, LIGHT);
 	float wrap = max((ndl + sss_wrap) / (1.0 + sss_wrap), 0.0) - max(ndl, 0.0);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
+	DIFFUSE_LIGHT += light_color * ATTENUATION * wrap * sss_color * sss_strength * (1.0 - METALLIC) / PI;
 }

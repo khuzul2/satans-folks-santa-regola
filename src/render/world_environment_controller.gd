@@ -42,6 +42,7 @@ static var _current: WorldEnvironmentController = null
 @export var grass_on: bool = true
 
 var tuning: LightTuning
+var mood: MoodTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
@@ -86,6 +87,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	tuning = load(TUNING_PATH) as LightTuning
+	mood = load(MoodTuning.PATH) as MoodTuning
 	for path: String in KEY_PATHS:
 		_keys.append(load(path) as LightKey)
 	LightBlend.sort_keys(_keys)
@@ -112,6 +114,12 @@ func _ready() -> void:
 	haze.name = "FarHaze"
 	haze.controller = self
 	add_child(haze)
+	# The film texture is part of the running game's picture, not of the tools' subject sheets (MOOD-4).
+	if follow_clock:
+		var film: FilmPass = FilmPass.new()
+		film.controller = self
+		film.tuning = mood
+		add_child(film)
 
 
 ## The ground-cover field (PM1-L5) lives with the controller: every world that has light has grass. Only where there
@@ -318,7 +326,6 @@ func _combine(base: LightKey, layer: LightKey, grade: LightKey) -> LightKey:
 	e.fog_color = base.fog_color.lerp(layer.fog_tint, layer.fog_tint_mix).lerp(grade.fog_tint, grade.fog_tint_mix)
 	e.ambient_color = base.ambient_color.lerp(layer.ambient_tint, layer.ambient_tint_mix) \
 			.lerp(grade.ambient_tint, grade.ambient_tint_mix)
-	e.saturation = base.saturation * layer.saturation * grade.saturation
 	e.wind_strength = layer.wind_strength * grade.wind_strength
 	return e
 
@@ -415,7 +422,10 @@ func _write_environment(eff: LightKey) -> void:
 	env.ambient_light_color = eff.ambient_color
 	env.ambient_light_energy = eff.ambient_energy
 	env.tonemap_exposure = eff.exposure
-	env.adjustment_saturation = eff.saturation
+	# Black and white except blood and fire (MOOD-1). No other saturation is applied on top: one grade only.
+	env.adjustment_enabled = mood.strength > 0.0
+	env.adjustment_saturation = 1.0
+	env.adjustment_color_correction = MoodGrade.texture_for(_hour, mood) if mood.strength > 0.0 else null
 	env.fog_enabled = fog_on
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy

@@ -14,4 +14,3 @@ sky_energy_mul = 0.45
 wind_strength = 2.2
 fog_tint = Color(0.2471, 0.2902, 0.3137, 1)
 fog_tint_mix = 0.5
-saturation = 0.8

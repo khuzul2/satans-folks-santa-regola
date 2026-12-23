@@ -10,6 +10,7 @@ var fov: float = 75.0
 var master_volume: float = 1.0
 var subtitles: bool = true
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
+var film_grain: int = 2          # 0 Off, 1 Fine, 2 Strong (the film texture, FilmPass)
 
 const HEAD_BOB_SCALE: Array[float] = [0.0, 0.5, 1.0]
 
@@ -28,6 +29,7 @@ func load_settings(path: String = PATH) -> bool:
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
+	film_grain = clampi(JsonUtil.to_int(cfg.get_value("video", "film_grain", film_grain)), 0, 2)
 	return true
 
 
@@ -41,6 +43,7 @@ func save_settings(path: String = PATH) -> bool:
 	cfg.set_value("input", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("input", "invert_y", invert_y)
 	cfg.set_value("video", "fov", fov)
+	cfg.set_value("video", "film_grain", film_grain)
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("access", "subtitles", subtitles)
 	cfg.set_value("access", "head_bob", head_bob)
