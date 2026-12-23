@@ -104,7 +104,7 @@ func _look() -> void:
 	await save_shot("look_04_noon")
 	apply_hour(23.0)
 	await _view(1.3, chest, 55.0)
-	_sever_right_arm(foe, exact_body, sk)
+	_sever_right_arm(foe, exact_body)
 	await _frames(45)
 	await save_shot("look_08_arm_off")
 	var line: PackedVector3Array = ExactBody.bone_line(sk, DismemberRules.ARM_UP_R)
@@ -191,29 +191,8 @@ func _cost() -> void:
 
 
 ## Takes the brigand's right upper arm off with a flat blow, as a killing blow in Ire would.
-func _sever_right_arm(foe: CombatActor, exact_body: ExactBody, sk: Skeleton3D) -> void:
-	var line: PackedVector3Array = ExactBody.bone_line(sk, DismemberRules.ARM_UP_R)
-	var middle: Vector3 = sk.global_transform * line[0].lerp(line[1], 0.5)
-	var axis: Vector3 = (sk.global_transform.basis * (line[1] - line[0])).normalized()
-	var blow: BladePlane.Blow = BladePlane.Blow.new()
-	blow.plane = Plane((axis + Vector3(0.0, 0.25, 0.2)).normalized(), middle)
-	blow.along = axis.cross(Vector3.BACK).normalized()
-	blow.eye = _p.camera.global_position
-	blow.contact = middle
-	var info: HitInfo = HitInfo.new()
-	info.kind = Enums.MoveKind.HEAVY
-	info.damage = 42.0
-	info.tags = Content.weapon(&"wpn_sword").tags
-	info.is_ire = true
-	info.direction = -axis
-	var result: HitResult = HitResult.new()
-	result.outcome = Enums.HitOutcome.HIT
-	result.part = Enums.BodyPart.ARM_R
-	result.killed = true
-	result.wants_sever = true
-	result.damage_dealt = 40.0
-	foe.disarm(Vector3.LEFT)
-	exact_body.on_hit(blow, info, result)
+func _sever_right_arm(foe: CombatActor, exact_body: ExactBody) -> void:
+	ExactCutProbe.sever_right_arm(foe, exact_body, _p.camera.global_position)
 	exact_body.finish()
 
 
@@ -298,6 +277,8 @@ var _orbit_ticks: int = -1
 var _yaw: float = 0.0
 var _pitch: float = 0.0
 var _follow_to: float = 0.0          # pitch the eyes drop to after a killing blow (0 = stay)
+var _followed: Node3D = null         # the severed part the eyes go after
+var _slow: bool = false              # x0.4: a frame every tick, every fourth twice
 
 
 func _segment(name_: String) -> void:
@@ -319,11 +300,16 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 				pressed.append(InputActions.ATTACK)
 			cmd = PlayerCommand.make(Vector2.ZERO, down, pressed)
 		_tick += 1
-		var shoot: bool = _record and _tick % 2 == 0
+		var shoot: bool = _record and (_slow or _tick % 2 == 0)
 		if _orbit_ticks >= 0:
 			_orbit(float(_orbit_ticks))
 			_orbit_ticks += 1
-		if _follow_to != 0.0 and not held:
+		if _followed != null and is_instance_valid(_followed):
+			var v: Vector3 = _followed.global_position - _p.camera.global_position
+			_yaw = lerp_angle(_yaw, atan2(-v.x, -v.z), 0.07)
+			_pitch = lerpf(_pitch, clampf(atan2(v.y, Vector2(v.x, v.z).length()), -1.0, 0.3), 0.07)
+			_p.set_look(_yaw, _pitch)
+		elif _follow_to != 0.0 and not held:
 			_pitch = move_toward(_pitch, _follow_to, 0.008)
 			_p.set_look(_yaw, _pitch)
 		_step(1, cmd)
@@ -331,9 +317,11 @@ func _play(ticks: int, held: bool = false, press: bool = false) -> void:
 		await get_tree().physics_frame
 		if shoot:
 			await RenderingServer.frame_post_draw
-			_frame += 1
 			var image: Image = viewport.get_texture().get_image()
-			image.save_jpg(out_dir.path_join("f%d%04d.jpg" % [_segment_index, _frame]), 0.93)
+			var copies: int = 2 if _slow and _tick % 4 == 0 else 1
+			for c: int in range(copies):
+				_frame += 1
+				image.save_jpg(out_dir.path_join("f%d%04d.jpg" % [_segment_index, _frame]), 0.93)
 
 
 func _light_blow(after_ticks: int) -> void:
@@ -405,65 +393,104 @@ func _clip() -> void:
 	camera.current = false
 	var at: Vector3 = _spawn + Vector3(0.0, 0.0, -1.5)
 	var foe: CombatActor = await _foe(at)
-	var sk: Skeleton3D = foe.model_root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var sk: Skeleton3D = foe.skeleton
 	var layers: Dictionary[HitZone, int] = {}
 	foe.health = 100000.0
 	_aim(1.15, foe.global_position + Vector3(0.0, 1.1, 0.0) + _offset("torso-aim", 0.0, -0.12))
 	await _play(30)
 
+	# 1: a light cut across the chest, then closer to read the wound
 	_segment("torso")
 	_open_zones(foe, layers, [Enums.BodyPart.TORSO])
-	await _play(10)
-	await _light_blow(135)
+	await _play(6)
+	await _light_blow(40)
 	_state("torso", foe)
+	var exact: ExactBody = ExactBody.of(foe)
+	var middle: Vector3 = sk.global_transform * exact.last_posed[floori(float(exact.last_posed.size()) / 2.0)]
+	await _move(24, Vector3(middle.x + 0.05, _spawn.y, middle.z + 0.72), middle)
+	await _play(60)
 
+	# 2: the arm
 	_segment("arm")
 	_open_zones(foe, layers, [Enums.BodyPart.ARM_L])
 	_aim(1.15, _bone_at(sk, "upperarm_l").lerp(_bone_at(sk, "lowerarm_l"), 0.5) + _offset("arm-aim", 0.0, 0.0))
-	await _play(12)
-	await _light_blow(110)
+	await _play(10)
+	await _light_blow(36)
+	var arm_wound: Vector3 = sk.global_transform * exact.last_posed[floori(float(exact.last_posed.size()) / 2.0)]
+	await _move(18, Vector3(arm_wound.x, _spawn.y, arm_wound.z + 0.8), arm_wound)
+	await _play(36)
 	_state("arm", foe)
 
+	# 3: the heavy kill outside Ire; the eyes go with what leaves the body
 	_segment("kill")
 	_open_zones(foe, layers, [Enums.BodyPart.HEAD])
 	_aim(1.2, _bone_at(sk, "neck_01") + _offset("neck-aim", 0.0, 0.05))
 	foe.health = 1.0
 	await _play(8)
 	await _heavy_blow(1)
-	_follow_to = -0.5
-	await _play(80)
+	_followed = exact.last_piece
+	await _play(110)
+	_followed = null
 	_state("kill", foe)
 
+	# 4: in Ire, a fresh brigand turned a little so that the shield arm is out of the way, and without his torch
 	_segment("ire")
 	_record = false
 	var second: CombatActor = await _foe(at + Vector3(1.6, 0.0, -0.1))
-	var sk2: Skeleton3D = second.model_root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	second.rotation.y += arg("turn", "0.5").to_float()
+	for node_name: String in ["TorchMount"]:
+		var mount: Node = second.skeleton.get_node_or_null(node_name)
+		if mount != null:
+			mount.free()
+	await _frames(4)
 	var layers2: Dictionary[HitZone, int] = {}
 	_open_zones(second, layers2, [Enums.BodyPart.TORSO])
 	second.health = 1.0
-	_aim(1.2, _bone_at(sk2, "spine_01") + _offset("ire-aim", 0.0, 0.0))
+	_aim(1.25, _bone_at(second.skeleton, "spine_02") + _offset("ire-aim", 0.0, -0.05))
 	_p.wounds._set_points(5)
 	_p.wounds.note_combat()
 	await _play(2)
 	await _cede()
 	_record = _segments.is_empty() or _segments.has("ire")
 	_tick = 0
-	await _play(20)
+	await _play(16)
+	_slow = true                                     # x0.4 while the blade goes through and he comes apart
 	await _heavy_blow(1)
-	_follow_to = -0.6
-	await _play(100)
+	_follow_to = -0.55
+	await _play(54)
+	_slow = false
+	await _play(48)
 	_state("ire", second)
 
 	_segment("orbit")
 	_record = false
-	_orbit_centre = at + Vector3(0.8, 0.45, 0.0)
+	_follow_to = 0.0
+	_orbit_centre = at + Vector3(0.8, 0.35, 0.2)
 	camera.make_current()
 	for node: Node in _p.find_children("*", "GeometryInstance3D", true, false):
 		(node as GeometryInstance3D).visible = false          # the player's own arms and lantern, not the lantern's light
 	_orbit_ticks = 0
 	await _play(1)
 	_record = _segments.is_empty() or _segments.has("orbit")
-	await _play(130)
+	await _play(150)
+
+
+## The player walks to `to` over `ticks`, eyes going to `look`.
+func _move(ticks: int, to: Vector3, look: Vector3) -> void:
+	var from: Vector3 = _p.global_position
+	var eye_height: float = _p.camera.global_position.y - from.y
+	var v: Vector3 = look - (to + Vector3(0.0, eye_height, 0.0))
+	var yaw: float = atan2(-v.x, -v.z)
+	var pitch: float = atan2(v.y, Vector2(v.x, v.z).length())
+	var yaw0: float = _yaw
+	var pitch0: float = _pitch
+	for i: int in range(ticks):
+		var k: float = smoothstep(0.0, 1.0, float(i + 1) / float(ticks))
+		_p.global_position = from.lerp(to, k)
+		_yaw = lerp_angle(yaw0, yaw, k)
+		_pitch = lerpf(pitch0, pitch, k)
+		_p.set_look(_yaw, _pitch)
+		await _play(1)
 
 
 func _cede() -> void:
@@ -476,8 +503,8 @@ func _cede() -> void:
 
 ## A quarter turn round the two fallen, looking down.
 func _orbit(tick: float) -> void:
-	var angle: float = lerpf(-0.75, 0.75, tick / 130.0)
-	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 1.75, 1.15, cos(angle) * 1.75)
+	var angle: float = lerpf(-0.75, 0.75, tick / 150.0)
+	var from: Vector3 = _orbit_centre + Vector3(sin(angle) * 1.8, 1.2, cos(angle) * 1.8)
 	point_camera(from, _orbit_centre, 50.0)
 
 
@@ -498,56 +525,6 @@ func _hand_wounds(exact: ExactWounds, body: MeshInstance3D) -> void:
 	exact.add(_wound(body, line, front, 0.009, 0.8))
 
 
-## A wound through the surface points that lie behind `line` (x, y in rest space), seen along `dir`.
 func _wound(body: MeshInstance3D, line: Array[Vector2], dir: Vector3, half_width: float, depth: float) -> ExactWound:
-	var arrays: Array = body.mesh.surface_get_arrays(0)
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var w: ExactWound = ExactWound.new()
-	w.half_width_m = half_width
-	w.depth = depth
-	w.age_s = float(arg("age", "25").to_float())
-	var mid_vertex: int = -1
-	for i: int in range(line.size()):
-		var from: Vector3 = Vector3(line[i].x, line[i].y, 0.0) - dir
-		var best: float = 1e9
-		var best_point: Vector3 = Vector3.ZERO
-		var best_normal: Vector3 = -dir
-		var best_vertex: int = 0
-		for t: int in range(0, index.size(), 3):
-			var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, verts[index[t]], verts[index[t + 1]], verts[index[t + 2]])
-			if hit == null:
-				continue
-			var at: Vector3 = hit
-			var d: float = from.distance_to(at)
-			if d < best:
-				best = d
-				best_point = at
-				best_normal = (normals[index[t]] + normals[index[t + 1]] + normals[index[t + 2]]).normalized()
-				best_vertex = index[t]
-		if best > 1e8:
-			print("[CAPTURE] no skin behind ", line[i])
-			continue
-		w.points.append(best_point)
-		w.normals.append(best_normal)
-		if i == line.size() / 2 or mid_vertex < 0:
-			mid_vertex = best_vertex
-	w.bone = _main_bone(body, arrays, mid_vertex)
-	return w
-
-
-func _main_bone(body: MeshInstance3D, arrays: Array, vertex: int) -> int:
-	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
-	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var stride: int = bones.size() / verts.size()
-	var best: int = 0
-	for j: int in range(1, stride):
-		if weights[vertex * stride + j] > weights[vertex * stride + best]:
-			best = j
-	var bind: int = bones[vertex * stride + best]
-	var skin: Skin = body.skin
-	var sk: Skeleton3D = body.get_parent() as Skeleton3D
-	var bone_name: StringName = skin.get_bind_name(bind)
-	return sk.find_bone(bone_name) if bone_name != &"" else skin.get_bind_bone(bind)
+	return ExactCutProbe.wound(body, body.mesh.surface_get_arrays(0), PackedVector2Array(line), dir, half_width, depth,
+			arg("age", "25").to_float())
