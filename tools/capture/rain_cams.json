@@ -7,7 +7,17 @@
   {"name": "road", "pos": [0, 1.7, 330], "look": [0, 1.2, 300]},
   {"name": "field", "pos": [50, 1.7, 100], "look": [70, 0.6, 75]},
   {"name": "blood", "pos": [0, 1.7, 14], "look": [0.2, 0.0, 10.5], "blood": [0.3, 11.0]},
-  {"name": "blood_lane", "pos": [0, 1.7, 64], "look": [0.2, 0.0, 60.5], "blood": [0.3, 61.0]}
+  {"name": "blood_lane", "pos": [0, 1.7, 64], "look": [0.2, 0.0, 60.5], "blood": [0.3, 61.0]},
+    {"name": "feet", "pos": [1, 1.7, 14], "look": [1.2, 0.0, 12.6]},
+    {"name": "walk18_0", "pos": [0, 1.7, 14.0], "look": [-1, 0.6, -20]},
+    {"name": "walk40_0", "pos": [0, 1.7, 34.0], "look": [-1, 0.6, -20]},
+    {"name": "walk18_1", "pos": [0, 1.7, 13.5], "look": [-1, 0.6, -20]},
+    {"name": "walk40_1", "pos": [0, 1.7, 33.5], "look": [-1, 0.6, -20]},
+    {"name": "walk18_2", "pos": [0, 1.7, 13.0], "look": [-1, 0.6, -20]},
+    {"name": "walk40_2", "pos": [0, 1.7, 33.0], "look": [-1, 0.6, -20]},
+    {"name": "walk18_3", "pos": [0, 1.7, 12.5], "look": [-1, 0.6, -20]},
+    {"name": "walk40_3", "pos": [0, 1.7, 32.5], "look": [-1, 0.6, -20]},
+    {"name": "chunk_edge", "pos": [0, 9, 330], "look": [0, 1.0, 200]}
  ],
  "conditions": [
   {"name": "overcast_day", "hour": 12.0},
@@ -25,6 +35,7 @@
   {"name": "fog_night", "hour": 23.0, "weather": "fog", "lantern": true}
  ],
  "shots": [
+    ["feet", "overcast_day"], ["feet", "overcast_night"], ["chunk_edge", "overcast_day"], ["walk18_0", "rain_day"], ["walk18_1", "rain_day"], ["walk18_2", "rain_day"], ["walk18_3", "rain_day"], ["walk40_0", "rain_day"], ["walk40_1", "rain_day"], ["walk40_2", "rain_day"], ["walk40_3", "rain_day"],
   ["square", "storm_day"], ["lane", "storm_day"],
   ["mock", "rain_day"], ["mock", "overcast_day"],
   ["square", "overcast_day"], ["square", "drizzle_day"], ["square", "rain_day"], ["square", "fog_day"],

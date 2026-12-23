@@ -29,7 +29,7 @@ extends Resource
 @export var rain_min_px: float = 0.0             # a streak is never drawn thinner than this on screen
 @export var rain_far_alpha: float = 0.0          # share of its opacity a far streak keeps
 @export var rain_low_quality_share: float = 0.0  # share of the streaks and rings kept on the low quality setting
-## Drizzle: fewer, shorter, finer and slower drops than rain.
+## Drizzle: shorter, finer and slower drops than rain.
 @export var drizzle_ratio: float = 0.0
 @export var drizzle_speed: float = 0.0           # m/s
 @export var drizzle_streak_length: float = 0.0   # m

@@ -1,7 +1,7 @@
 class_name WolfSigns
 extends Node3D
 ## What the grey wolf leaves (game-design.md 8.7): prints in the mud where it stood and along the way it took, a long hand
-## with claw marks and a small three-clawed hind foot, turn about. Dark hollows with a faint rim, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
+## with claw marks and a small three-clawed hind foot, turn about. Black presses with a collar of squeezed-up mud and wet claw glints, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
 ## they stay until the next sighting.
 
 const PRINTS: int = 9
