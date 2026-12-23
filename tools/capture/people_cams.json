@@ -1,0 +1,20 @@
+{
+ "views": [
+  {"name": "people", "position": [0, 1.7, 14], "look_at": [0, 1.15, 10], "people": [["en_villager", -1.9, 10.2], ["en_villager", -1.15, 10.9], ["en_villager", -0.4, 10.4], ["en_villager", 0.4, 11.1], ["en_villager", 1.15, 10.5], ["en_watchman", 2.0, 10.4]]},
+  {"name": "close_hood", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 0]]},
+  {"name": "close_woman", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 3]]},
+  {"name": "close_watchman", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_watchman", 0.0, 12.3]]},
+  {"name": "close_brigand", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_brigand", 0.0, 12.3, 0]]},
+  {"name": "close_struck", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_struck", 0.0, 12.3]]},
+  {"name": "close_wounded", "position": [0, 1.7, 14], "look_at": [0, 1.3, 12.3], "fov": 65, "people": [["en_villager", 0.0, 12.3, 1]], "wounded": true},
+  {"name": "brigands", "position": [0, 1.7, 14], "look_at": [0, 1.1, 10.8], "fov": 65, "people": [["en_brigand", -1.6, 10.8, 0], ["en_brigand", -0.7, 11.3, 1], ["en_elite_brigand", 0.2, 10.9], ["en_brigand", 1.2, 11.2, 2]]},
+  {"name": "living_dead", "position": [0, 1.7, 14], "look_at": [0, 1.15, 11.6], "fov": 65, "people": [["en_villager", -0.55, 11.8, 2], ["en_revived", 0.55, 11.8]]}
+ ],
+ "conditions": [
+  {"name": "day_clear", "hour": 12.0},
+  {"name": "day_rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
+  {"name": "dusk", "hour": 18.75},
+  {"name": "night_lantern", "hour": 23.0, "lantern": true}
+ ],
+ "shots": [["people", "day_clear"], ["close_hood", "day_clear"], ["close_woman", "day_clear"], ["close_watchman", "day_clear"], ["close_brigand", "day_clear"], ["close_struck", "day_clear"], ["close_wounded", "day_clear"], ["brigands", "day_clear"], ["living_dead", "day_clear"], ["people", "day_rain"], ["people", "dusk"], ["people", "night_lantern"], ["close_hood", "night_lantern"], ["close_watchman", "night_lantern"]]
+}

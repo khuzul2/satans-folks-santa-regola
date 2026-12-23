@@ -1,10 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
 
 [ext_resource type="Shader" path="res://shaders/master_skin.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_hatch/hatch.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_elite_brigand/en_elite_brigand_albedo.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_elite_brigand/en_elite_brigand_rough.png" id="4"]
 [ext_resource type="Texture2D" path="res://assets/forged/characters/en_elite_brigand/en_elite_brigand_normal.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/forged/characters/en_elite_brigand/en_elite_brigand_mask.png" id="6"]
 
 [resource]
 resource_name = "mat_en_elite_brigand_skin"
@@ -13,7 +14,15 @@ shader_parameter/tex_hatch = ExtResource("2")
 shader_parameter/albedo_tex = ExtResource("3")
 shader_parameter/roughness_tex = ExtResource("4")
 shader_parameter/normal_tex = ExtResource("5")
+shader_parameter/mask_tex = ExtResource("6")
 shader_parameter/ao_strength = 1
+shader_parameter/day_brass_chroma = Color(1.0000, 0.8588, 0.4196, 1)
+shader_parameter/day_cloth = 1
+shader_parameter/day_cloth_gain = 1
+shader_parameter/day_leather_chroma = Color(1.0000, 0.7020, 0.4392, 1)
+shader_parameter/day_nap_rim = 0.8
+shader_parameter/day_skin_chroma = Color(1.0000, 0.6784, 0.5098, 1)
+shader_parameter/day_warmth = 1
 shader_parameter/hatch_scale = 0.35
 shader_parameter/normal_scale = 0.5
 shader_parameter/porosity = 0.75

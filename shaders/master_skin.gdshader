@@ -70,6 +70,23 @@ uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
 
+// People by day, after the owner's reference (VIS-29): grey felted wool a step or two lighter with a weave that reads,
+// a faint warmth in the skin of the living, a trace of brown in leather. Where is what comes from <id>_mask.png
+// (tools/forge/cloth_mask.py). Nothing here acts at night or on the player's arms, and nothing at all on a material
+// without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
+// painted colour is kept (GREY_W, content/light/mood_tuning.tres), so no tone moves with the hue. The chromas are far
+// stronger than what is meant to be seen because the grade takes most of a colour away again.
+group_uniforms people_day;
+uniform sampler2D mask_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;          // 1: the cloth of this body is treated
+uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;        // 1: a living person; -1: cold grey skin (the dead); 0: as painted
+uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.68, 0.51);
+uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.70, 0.44);
+uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.86, 0.42);
+uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
+uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
+group_uniforms;
+
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
 const float FILM_M_PER_UV[13] = { 1.1, 1.15, 2.15, 1.9, 1.0, 0.65, 1.9, 0.87, 0.6, 2.45, 2.65, 2.45, 2.7 };
 const float FILM_PATCHES_PER_M = 14.0;
@@ -122,6 +139,41 @@ float luma3(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+const float MASK_GAIN_MAX = 4.0;                          // cloth_mask.py GAIN_MAX
+const vec3 GREY_W = vec3(0.04, 0.56, 0.40);               // MoodTuning.grey_weights
+
+// `c` in the hue of `chroma`, its grade-grey unchanged.
+vec3 hued(vec3 c, vec3 chroma) {
+	return chroma * (dot(c, GREY_W) / max(dot(chroma, GREY_W), 0.0001));
+}
+
+// 0-1: paint that is meant to stay red (lashes, sores, raw flesh).
+float red_paint(vec3 c) {
+	float hi = max(c.r, max(c.g, c.b));
+	float span = hi - min(c.r, min(c.g, c.b));
+	return step(hi, c.r) * smoothstep(0.62, 0.75, span / max(hi, 0.0001)) * step(c.g, c.b * 1.6 + 0.004);
+}
+
+// The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|.
+void people_day(vec4 cls, float day, float turn, inout vec3 albedo, inout float rough, inout float spec) {
+	float living = step(0.5, day_warmth);
+	float keep = 1.0 - red_paint(albedo);
+	float cloth = smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
+	if (cloth > 0.0) {
+		vec3 felt = vec3(dot(albedo, GREY_W)) * max(cls.r * MASK_GAIN_MAX, 0.7) * day_cloth_gain * (cls.a * 2.0)
+				* (1.0 + day_nap_rim * turn * turn * turn);
+		albedo = mix(albedo, felt, cloth);
+		rough = mix(rough, max(rough, 0.95), cloth);
+		spec *= 1.0 - 0.5 * cloth;
+	}
+	float skin = smoothstep(0.25, 0.75, cls.g) * day * keep * abs(day_warmth);
+	albedo = mix(albedo, day_warmth > 0.0 ? hued(albedo, day_skin_chroma) : vec3(dot(albedo, GREY_W)), skin);
+	float brass = smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
+	float leather = smoothstep(0.55, 0.85, cls.b);
+	albedo = mix(albedo, hued(albedo, day_leather_chroma), leather * living * day);
+	albedo = mix(albedo, hued(albedo, day_brass_chroma), brass * living * day);
+}
+
 // 0-1: does this painted (linear) albedo look like skin: warm, hue 12-38 degrees, saturation 0.2-0.6 as displayed.
 float skin_like(vec3 linear_color) {
 	vec3 c = pow(max(linear_color, vec3(0.0)), vec3(1.0 / 2.2));
@@ -169,6 +221,8 @@ void fragment() {
 	v_skin_day = bare * day_k * skin_like(painted);
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
+	float own = float(v_cap < 0.5 && vm_params.x <= 0.0);
+	people_day(texture(mask_tex, UV), day_k * own, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), albedo, rough, spec);
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {

@@ -4,7 +4,8 @@
   "files": [
     "en_villager_c_albedo.png",
     "en_villager_c_rough.png",
-    "en_villager_c_normal.png"
+    "en_villager_c_normal.png",
+    "en_villager_c_mask.png"
   ],
   "fill_ratio": 0.7086,
   "filled_texels": 743030,
