@@ -307,6 +307,20 @@ func flat_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash:
 		_tri(st, c, ring[i], ring[k])
 
 
+## A torn scrap: the rim jumps between deep notches and long tongues, so no circle or ellipse reads from any distance.
+func ragged_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0) -> void:
+	var st: SurfaceTool = _st(mat)
+	var ring: Array[Vector3] = []
+	for i: int in range(n):
+		var a: float = TAU * float(i) / float(n)
+		var reach: float = 1.25 if i % 2 == 0 else 0.6
+		var rr: float = rad * reach * (0.35 + 0.85 * h01(seed_v, i, 7))
+		ring.append(c + Vector3(cos(a) * rr, 0.0, sin(a) * rr * squash))
+	for i: int in range(n):
+		var k: int = (i + 1) % n
+		_tri(st, c, ring[i], ring[k])
+
+
 ## PM1-R3-W: a feathered decal that sits in the ground. Three rings: a solid core, a mid ring, a rim at alpha 0, so no polygon
 ## outline shows. The vertex colour carries the alpha; `peak` is the core opacity. Up-facing, normal UP.
 func soft_poly(mat: String, c: Vector3, rad: float, n: int, seed_v: int, squash: float = 1.0, peak: float = 1.0) -> void:
@@ -501,12 +515,14 @@ func _straw_stick(c: Vector3, yaw: float, len: float, tilt: float) -> void:
 
 
 func _straw_patch() -> void:
-	# a thin bed of straw (flat tick) with loose stalks on it
-	flat_poly("mat_hay", Vector3(0.0, 0.006, 0.0), 0.75, 12, 61, 0.8)
-	flat_poly("mat_hay", Vector3(0.35, 0.009, 0.2), 0.4, 8, 62, 0.9)
+	# trodden straw: a few torn scraps of bed and loose stalks reaching past them (VIS-36: never a round mat)
+	ragged_poly("mat_hay", Vector3(0.0, 0.006, 0.0), 0.5, 18, 61, 0.62)
+	ragged_poly("mat_hay", Vector3(0.38, 0.008, 0.22), 0.3, 10, 62, 0.75)
+	ragged_poly("mat_hay", Vector3(-0.42, 0.007, -0.2), 0.24, 8, 63, 0.7)
+	ragged_poly("mat_hay", Vector3(0.62, 0.009, -0.26), 0.13, 6, 64, 0.8)
 	for i: int in range(20):
 		var a: float = h01(61, i) * TAU
-		var d: float = sqrt(h01(62, i)) * 0.8
+		var d: float = sqrt(h01(62, i)) * 0.85
 		_straw_stick(Vector3(cos(a) * d, 0.014 + 0.008 * float(i % 3), sin(a) * d * 0.8), h01(63, i) * 360.0, 0.22 + h01(64, i) * 0.22, (h01(65, i) - 0.5) * 14.0)
 
 
