@@ -2146,7 +2146,7 @@
     {
       "id": "tex_haunt",
       "source": "made",
-      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four paw prints (print_0..3)",
+      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3)",
       "script": "tools/forge/paint_haunt.gd",
       "recipe": "python tools/gd.py tool res://tools/forge/paint_haunt.tscn (seeded FastNoiseLite only)",
       "files": [
@@ -2158,6 +2158,13 @@
         "assets/forged/textures/haunt/print_2.png",
         "assets/forged/textures/haunt/print_3.png"
       ]
+    },
+    {
+      "id": "cr_mist_beast",
+      "source": "made",
+      "purpose": "The grey wolf's haunting (MOOD-14): the body of the wolf that looks wrong, its skeleton, the clips Stand and Step and the eye points",
+      "script": "tools/forge/forge_mist_beast.py",
+      "recipe": "content_src/models/creatures/cr_mist_beast.json"
     }
   ]
 }

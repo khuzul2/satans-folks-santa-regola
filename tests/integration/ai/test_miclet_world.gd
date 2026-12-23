@@ -3,7 +3,6 @@ extends AiTestBase
 ## and its wiring into the game: the director in the main scene, the opening, roofs, fights, talk and shots.
 
 const MAIN: String = "res://scenes/main.tscn"
-const PAW_STRETCH: float = 1.25         # walking moves them by 1.17; left behind by the torso they reach 1.37
 
 
 ## The real queries on a ground that rises `rise` metres per metre toward +X.
@@ -259,74 +258,37 @@ func test_the_turn_takes_about_a_second_head_first() -> void:
 	view.eye = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 45.0))
 	wolf.leave(PI * 0.5)
 	var bones: Skeleton3D = wolf.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	# a paw that does not hang off the torso must stay by the leg that does; a body without such paws has nothing to check
-	var paws: Array[int] = []
-	var legs: Array[int] = []
-	for bone_name: StringName in t.bones_fore_paws:
-		var paw: int = bones.find_bone(bone_name)
-		var tip: int = bones.get_bone_children(paw)[0] if not bones.get_bone_children(paw).is_empty() else paw
-		paws.append(tip)
-		legs.append(_nearest_under(bones, bones.find_bone(t.bones_fore[0]), tip))
-	var apart: Array[float] = []
 	var last: Vector3 = Vector3.ZERO
 	for i: int in range(1, 11):
 		wolf.pose(t.turn_s / 10.0, view)
-		if not paws.is_empty():
-			apart.append(bones.get_bone_global_pose(legs[0]).origin.distance_to(bones.get_bone_global_pose(paws[0]).origin))
 		var now: Vector3 = wolf.turned().abs()
 		assert_true(now.x >= now.y - 0.001 and now.y >= now.z - 0.001, "head, shoulders, hips at step %d: %s" % [i, now])
 		assert_true(now.x >= last.x - 0.001 and now.z >= last.z - 0.001)
 		last = now
 	assert_almost(last.z, PI * 0.5, 0.02, "all the way round")
-	if apart.is_empty():
-		return
-	var nearest: float = apart[0]
-	var farthest: float = apart[0]
-	for d: float in apart:
-		nearest = minf(nearest, d)
-		farthest = maxf(farthest, d)
-	print("[TURN] leg to paw %.3f .. %.3f" % [nearest, farthest])
-	assert_true(farthest < nearest * PAW_STRETCH, "the front paws stay on their legs: %s" % [apart])
 
 
-## The bone under `root` that rests nearest to `to`.
-func _nearest_under(bones: Skeleton3D, root: int, to: int) -> int:
-	var best: int = root
-	var best_d: float = INF
-	var open: Array[int] = [root]
-	while not open.is_empty():
-		var bone: int = open[open.size() - 1]
-		open.remove_at(open.size() - 1)
-		for child: int in bones.get_bone_children(bone):
-			open.append(child)
-		var d: float = bones.get_bone_global_rest(bone).origin.distance_to(bones.get_bone_global_rest(to).origin)
-		if d < best_d:
-			best = bone
-			best_d = d
-	return best
-
-
-func test_another_body_needs_only_other_values() -> void:
-	var t: MicletTuning = (load(MicletTuning.PATH) as MicletTuning).duplicate() as MicletTuning
-	t.bone_hump = &""
-	t.bone_neck = &""
-	t.bones_fore_paws = [] as Array[StringName]
-	var at: Node3D = _space()
-	var wolf: GreyWolf = GreyWolf.make(t)
-	at.add_child(wolf)
-	var view: MicletView = MicletView.new()
-	view.eye = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.7, 45.0))
-	wolf.rotation.y = PI * 0.5
-	wolf.pose(3.0, view)
-	wolf.notice()
-	for i: int in range(20):
-		wolf.pose(0.05, view)
-	wolf.leave(0.0)
-	for i: int in range(60):
-		wolf.pose(0.05, view)
-	assert_almost(wolf.faded(), 1.0, 0.001, "it comes and goes with no hump, neck or paw named")
-	var bones: Skeleton3D = wolf.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
-	assert_true(bones.get_bone_pose_scale(bones.find_bone(&"Torso2")).is_equal_approx(Vector3.ONE), "no hump")
+## The model and the values that name its parts agree (a new body is new values): bones, clips, and the eyes where the
+## forge put them.
+func test_the_tuning_names_the_parts_of_its_body() -> void:
+	var t: MicletTuning = load(MicletTuning.PATH) as MicletTuning
+	var model: Node3D = _space()
+	var body: Node = t.body_scene.instantiate()
+	model.add_child(body)
+	var bones: Skeleton3D = body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var anim: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var named: Array[StringName] = [t.bone_head]
+	named.append_array(t.bones_fore)
+	for bone_name: StringName in t.head_turn_bones:
+		named.append(bone_name)
+	for bone_name: StringName in named:
+		assert_true(bones.find_bone(bone_name) >= 0, "bone %s" % bone_name)
+	assert_true(anim.has_animation(t.clip_stand) and anim.has_animation(t.clip_step), "%s" % [anim.get_animation_list()])
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
+			t.body_scene.resource_path.replace("scenes/props", "assets/forged").replace(".tscn", ".json")))
+	var right: Array = (report["eyes_godot"] as Dictionary)["eye_r"]
+	var at: Vector3 = Vector3(absf(right[0] as float), right[1] as float, right[2] as float)
+	assert_true(at.distance_to(t.eye_offset) < 0.01, "eyes at %s, tuned %s" % [at, t.eye_offset])
 
 
 func test_an_unseen_wolf_howls_at_most_twice_a_night() -> void:

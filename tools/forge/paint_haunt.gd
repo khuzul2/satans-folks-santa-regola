@@ -1,8 +1,7 @@
 extends Node
-## Paints the small textures of the grey wolf's haunting (MOOD-14) once, offline: the mist drift and the paw prints.
-##   python tools/gd.py tool res://tools/forge/paint_haunt.tscn [--hands]
-## --hands also paints hand_0..3.png, the long clawed hand prints for the Baron's new body: not used by the game yet, and
-## to be listed in the asset manifest only when they are.
+## Paints the small textures of the grey wolf's haunting (MOOD-14) once, offline: the mist drift and the prints.
+##   python tools/gd.py tool res://tools/forge/paint_haunt.tscn
+## print_0 and print_1 are the hand, print_2 and print_3 the hind foot.
 ## Seeded noise only, so the same run gives the same files.
 
 const OUT: String = "res://assets/forged/textures/haunt"
@@ -13,8 +12,8 @@ const PRINT_N: int = 4
 const HOLLOW: Color = Color(0.004, 0.004, 0.004)
 const RIM: Color = Color(0.275, 0.275, 0.275)                     # a little water at one edge takes the sky, without hue
 const RIM_PX: int = 3
-const HAND_SIZE: Vector2i = Vector2i(64, 96)                     # longer than it is wide
-const HAND_N: int = 4
+const HAND_SIZE: Vector2i = Vector2i(64, 128)                    # the shape of WolfSigns.HAND and FOOT
+const FOOT_SIZE: Vector2i = Vector2i(64, 88)
 
 
 func _ready() -> void:
@@ -22,10 +21,7 @@ func _ready() -> void:
 	for i: int in range(MIST_N):
 		_save(_mist(i), "mist_%d.png" % i)
 	for i: int in range(PRINT_N):
-		_save(_print(i), "print_%d.png" % i)
-	if OS.get_cmdline_user_args().has("--hands"):
-		for i: int in range(HAND_N):
-			_save(_hand(i), "hand_%d.png" % i)
+		_save(_hand(i) if i < 2 else _foot(i), "print_%d.png" % i)
 	get_tree().quit()
 
 
@@ -56,65 +52,53 @@ func _mist(variant: int) -> Image:
 	return img
 
 
-## A pad and four toes pressed into mud: one dark solid shape, and along its far side only a thin broken line of light.
-func _print(v: int) -> Image:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 7 + v
-	var noise: FastNoiseLite = FastNoiseLite.new()
-	noise.seed = v
-	noise.frequency = 0.09
-	var blobs: Array[Vector4] = [Vector4(0.5, 0.68, 0.26, 0.21), Vector4(0.2, 0.46, 0.10, 0.15),
-			Vector4(0.38, 0.27, 0.11, 0.16), Vector4(0.62, 0.27, 0.11, 0.16), Vector4(0.8, 0.46, 0.10, 0.15),
-			Vector4(0.37, 0.09, 0.028, 0.07), Vector4(0.63, 0.09, 0.028, 0.07)]      # the last two: claws
-	for i: int in range(blobs.size()):
-		blobs[i] += Vector4(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03), 0.0, 0.0)
-	var depth: PackedFloat32Array = PackedFloat32Array()
-	depth.resize(PRINT_PX * PRINT_PX)
-	for y: int in range(PRINT_PX):
-		for x: int in range(PRINT_PX):
-			var p: Vector2 = Vector2(x + 0.5, y + 0.5) / float(PRINT_PX)
-			p += Vector2(noise.get_noise_2d(x, y), noise.get_noise_2d(y + 100.0, x)) * 0.06
-			var a: float = 0.0
-			for b: Vector4 in blobs:
-				var d: float = Vector2((p.x - b.x) / b.z, (p.y - b.y) / b.w).length()
-				a = maxf(a, 1.0 - smoothstep(0.85, 1.15, d))
-			depth[y * PRINT_PX + x] = a
-	return _shade(depth, Vector2i(PRINT_PX, PRINT_PX), noise)
-
-
-## A long hand pressed into mud: a narrow palm, four long fingers and a thumb set low to one side, each ending in the
-## cut of a claw a little apart from it. Coordinates are in shares of the width, so y runs to HAND_SIZE.y / HAND_SIZE.x.
+## A long hand pressed into mud: a narrow palm and four long fingers, and in front of each, apart from it, the cut of a
+## claw. Coordinates are in shares of the width (about 0.17 m), so y runs to HAND_SIZE.y / HAND_SIZE.x.
 func _hand(v: int) -> Image:
+	# strokes from, to, with a radius: palm (two), four fingers, then the claws
+	var from: Array[Vector2] = [Vector2(0.43, 1.82), Vector2(0.57, 1.82), Vector2(0.31, 1.50), Vector2(0.44, 1.42),
+			Vector2(0.56, 1.42), Vector2(0.69, 1.50)]
+	var to: Array[Vector2] = [Vector2(0.41, 1.45), Vector2(0.59, 1.45), Vector2(0.18, 0.94), Vector2(0.39, 0.76),
+			Vector2(0.62, 0.77), Vector2(0.82, 0.98)]
+	var radius: Array[float] = [0.17, 0.16, 0.07, 0.07, 0.07, 0.065]
+	return _press(v, HAND_SIZE, from, to, radius, 2, 0.45)
+
+
+## The small hind foot: a pad and three clawed toes.
+func _foot(v: int) -> Image:
+	var from: Array[Vector2] = [Vector2(0.50, 1.02), Vector2(0.36, 0.80), Vector2(0.50, 0.76), Vector2(0.64, 0.80)]
+	var to: Array[Vector2] = [Vector2(0.50, 0.90), Vector2(0.20, 0.52), Vector2(0.50, 0.44), Vector2(0.80, 0.52)]
+	var radius: Array[float] = [0.21, 0.09, 0.095, 0.09]
+	return _press(v, FOOT_SIZE, from, to, radius, 1, 0.16)
+
+
+## Presses strokes into the mud, the ones from `first_toe` on jittered and clawed: each claw a thin cut a little past the
+## toe, `claw` long at most.
+func _press(v: int, size: Vector2i, from: Array[Vector2], to: Array[Vector2], radius: Array[float], first_toe: int, claw: float) -> Image:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = 107 + v
 	var noise: FastNoiseLite = FastNoiseLite.new()
 	noise.seed = 100 + v
 	noise.frequency = 0.09
-	# strokes from, to, with a radius: palm (two), thumb, four fingers, then the claws
-	var from: Array[Vector2] = [Vector2(0.44, 1.30), Vector2(0.58, 1.30), Vector2(0.36, 1.18),
-			Vector2(0.33, 0.92), Vector2(0.45, 0.86), Vector2(0.57, 0.86), Vector2(0.68, 0.94)]
-	var to: Array[Vector2] = [Vector2(0.42, 0.98), Vector2(0.62, 0.98), Vector2(0.11, 0.90),
-			Vector2(0.20, 0.44), Vector2(0.41, 0.28), Vector2(0.62, 0.30), Vector2(0.82, 0.50)]
-	var radius: Array[float] = [0.14, 0.13, 0.065, 0.055, 0.055, 0.055, 0.05]
-	for i: int in range(2, to.size()):
+	for i: int in range(first_toe, to.size()):
 		to[i] += Vector2(rng.randf_range(-0.035, 0.035), rng.randf_range(-0.05, 0.05))
 		var along: Vector2 = (to[i] - from[i]).normalized()
-		var claw: Vector2 = to[i] + along * (radius[i] + 0.04)
-		from.append(claw)
-		to.append(claw + along * rng.randf_range(0.07, 0.11))
-		radius.append(0.018)
+		var cut_from: Vector2 = to[i] + along * (radius[i] + 0.05)
+		from.append(cut_from)
+		to.append(cut_from + along * claw * rng.randf_range(0.7, 1.0))
+		radius.append(0.022)
 	var depth: PackedFloat32Array = PackedFloat32Array()
-	depth.resize(HAND_SIZE.x * HAND_SIZE.y)
-	for y: int in range(HAND_SIZE.y):
-		for x: int in range(HAND_SIZE.x):
-			var p: Vector2 = Vector2(x + 0.5, y + 0.5) / float(HAND_SIZE.x)
+	depth.resize(size.x * size.y)
+	for y: int in range(size.y):
+		for x: int in range(size.x):
+			var p: Vector2 = Vector2(x + 0.5, y + 0.5) / float(size.x)
 			p += Vector2(noise.get_noise_2d(x, y), noise.get_noise_2d(y + 100.0, x)) * 0.035
 			var a: float = 0.0
 			for i: int in range(from.size()):
 				var d: float = Geometry2D.get_closest_point_to_segment(p, from[i], to[i]).distance_to(p) / radius[i]
 				a = maxf(a, 1.0 - smoothstep(0.8, 1.2, d))
-			depth[y * HAND_SIZE.x + x] = a
-	return _shade(depth, HAND_SIZE, noise)
+			depth[y * size.x + x] = a
+	return _shade(depth, size, noise)
 
 
 ## A pressed shape as a decal: dark where it is deep, and just past its forward edge (up the picture), nowhere else, a thin

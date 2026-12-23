@@ -1,9 +1,8 @@
 class_name GreyWolf
 extends Node3D
-## The grey wolf of the haunting (game-design.md 8.7, art-direction.md 6): a mesh and clips named in MicletTuning (today
-## the timber wolf's) with no body to hit and no brain, made bigger than a wolf, heavy in the shoulder, its head carried
-## low. It forms out of the mist, stands side on, turns its head to the player, its eyes catch the light, and it goes by
-## turning away and sinking into the mist. MicletDirector moves it and calls pose().
+## The grey wolf of the haunting (game-design.md 8.7, art-direction.md 6): a wolf that looks wrong, the mesh and clips named
+## in MicletTuning, with no body to hit and no brain. It forms out of the mist, stands side on, turns its head to the player,
+## its eyes catch the light, and it goes by turning away and sinking into the mist. MicletDirector moves it and calls pose().
 
 const BODY_SHADER: Shader = preload("res://src/fauna/grey_wolf_body.gdshader")
 
@@ -171,7 +170,6 @@ func pose(delta: float, view: MicletView) -> void:
 	if not is_leaving():
 		var want: float = clampf(to_player, -limit, limit) if noticed else 0.0
 		head_yaw = move_toward(head_yaw, want, deg_to_rad(tuning.head_turn_speed_deg) * delta)
-	_carry_low()
 	_turn_head()
 	var fade: float = faded()
 	_shape.set_shader_parameter(&"fade", fade)
@@ -186,23 +184,6 @@ func _play(clip: StringName) -> void:
 	var animation: Animation = _anim.get_animation(clip)
 	animation.loop_mode = Animation.LOOP_LINEAR
 	_anim.play(clip, 0.25)
-
-
-## Over the clip's pose: the fore body heavier, the neck down, the face still level. Either is off when the body needs none.
-func _carry_low() -> void:
-	var hump: int = _skeleton.find_bone(tuning.bone_hump)
-	if hump >= 0 and not is_equal_approx(tuning.hump_scale, 1.0):
-		_skeleton.set_bone_pose_scale(hump, Vector3.ONE * tuning.hump_scale)
-		for bone_name: StringName in tuning.bones_hump_held:
-			var held: int = _skeleton.find_bone(bone_name)
-			if held >= 0:
-				_skeleton.set_bone_pose_scale(held, Vector3.ONE / tuning.hump_scale)
-	var neck: int = _skeleton.find_bone(tuning.bone_neck)
-	if neck < 0 or is_zero_approx(tuning.head_low_deg):
-		return
-	var right: Vector3 = (_relative(_skeleton).basis.inverse() * Vector3.RIGHT).normalized()
-	_tip(neck, right, -deg_to_rad(tuning.head_low_deg))
-	_tip(_head, right, deg_to_rad(tuning.head_low_deg) * 0.7)
 
 
 ## Turns `bone` by `angle` about `axis` (both in the skeleton's space).
@@ -220,29 +201,12 @@ func _turn_head() -> void:
 			var fore: int = _skeleton.find_bone(bone_name)
 			if fore >= 0:
 				_tip(fore, up, _fore_lead / tuning.bones_fore.size())
-		_step_round(up)
 	var yaw: float = head_yaw + _head_lead
 	for bone_name: StringName in tuning.head_turn_bones:
 		var bone: int = _skeleton.find_bone(bone_name)
 		if bone < 0 or is_zero_approx(yaw):
 			continue
 		_tip(bone, up, yaw * tuning.head_turn_bones[bone_name])
-
-
-## The front paws go where the shoulders have gone: turned about the upright through the torso.
-func _step_round(up: Vector3) -> void:
-	if tuning.bones_fore_paws.is_empty() or tuning.bones_fore.is_empty():
-		return
-	var pivot: Vector3 = _skeleton.get_bone_global_pose(_skeleton.find_bone(tuning.bones_fore[0])).origin
-	var turn: Basis = Basis(up, _fore_lead)
-	var about: Transform3D = Transform3D(turn, pivot - turn * pivot)
-	for bone_name: StringName in tuning.bones_fore_paws:
-		var bone: int = _skeleton.find_bone(bone_name)
-		if bone < 0:
-			continue
-		var parent: int = _skeleton.get_bone_parent(bone)
-		var base: Transform3D = _skeleton.get_bone_global_pose(parent) if parent >= 0 else Transform3D.IDENTITY
-		_skeleton.set_bone_pose(bone, base.affine_inverse() * (about * _skeleton.get_bone_global_pose(bone)))
 
 
 ## The eyes ride the head bone. They catch the light once as the head comes round to the player, a short faint glint,

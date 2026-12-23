@@ -1,13 +1,14 @@
 class_name WolfSigns
 extends Node3D
-## What the grey wolf leaves (game-design.md 8.7): paw prints in the mud where it stood and along the way it took. Dark
-## hollows with a faint rim, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
+## What the grey wolf leaves (game-design.md 8.7): prints in the mud where it stood and along the way it took, a long hand
+## with claw marks and a small three-clawed hind foot, turn about. Dark hollows with a faint rim, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
 ## they stay until the next sighting.
 
 const PRINTS: int = 9
 const STEP_M: float = 0.55
 const SIDE_M: float = 0.12
-const SIZE: Vector3 = Vector3(0.17, 0.5, 0.2)
+const HAND: Vector3 = Vector3(0.18, 0.5, 0.36)                    # four fingers about 0.17 m wide, the claws well in front
+const FOOT: Vector3 = Vector3(0.11, 0.5, 0.15)
 const LARGE: float = 1.85                                         # the prints that are too large
 const LARGE_EVERY: int = 4
 const LONG_AT: int = 5                                            # the one stride that is far too long ...
@@ -17,7 +18,8 @@ const FADE_FROM_M: float = 18.0
 const FADE_M: float = 8.0
 const ROUGHNESS: float = 0.95                                     # nothing in the hollow shines
 
-# a dark solid paw with a thin broken light on one side; painted offline (tools/forge/paint_haunt.gd)
+# dark solid prints with a thin broken light on one side, painted offline (tools/forge/paint_haunt.gd): two hands, then
+# two hind feet
 const PRINT_TEXTURES: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/print_0.png"),
 		preload("res://assets/forged/textures/haunt/print_1.png"), preload("res://assets/forged/textures/haunt/print_2.png"),
 		preload("res://assets/forged/textures/haunt/print_3.png")]
@@ -41,10 +43,12 @@ static func make(stage: Node, ground: MicletGround, stood: Vector3, reached: Vec
 		walked += STEP_M * (LONG_STEP if i == LONG_AT else rng.randf_range(0.75, 1.15))
 		var at: Vector3 = stood + dir * walked + side * (SIDE_M * (1.0 if i % 2 == 0 else -1.0) + rng.randf_range(-0.05, 0.05))
 		at.y = ground.ground_y(at.x, at.z)
-		var variant: int = rng.randi_range(0, PRINT_TEXTURES.size() - 1)
+		var hind: bool = i % 2 == 1
+		var variant: int = (2 if hind else 0) + rng.randi_range(0, 1)
+		var shape: Vector3 = FOOT if hind else HAND
 		var d: Decal = Decal.new()
-		d.size = SIZE * (LARGE if large else rng.randf_range(0.85, 1.1))
-		d.size.y = SIZE.y
+		d.size = shape * (LARGE if large else rng.randf_range(0.85, 1.1))
+		d.size.y = shape.y
 		if rng.randf() < 0.35:
 			d.size.z *= SMEAR                  # a paw that slid
 		d.texture_albedo = PRINT_TEXTURES[variant]

@@ -61,21 +61,16 @@ const PATH: String = "res://content/rules/miclet_tuning.tres"
 @export var sink_m: float = 0.3
 
 @export_group("Body")
-# everything that names a part of the model: another body (game-design.md 8.7) is a change of these values only
-@export var body_scene: PackedScene = preload("res://scenes/props/creatures/en_wolf.tscn")
-@export var body_scale: float = 1.6                # wrong for a wolf; the timber wolf is 0.8 m at the shoulder
-@export var clip_stand: StringName = &"Idle"
-@export var clip_step: StringName = &"Walk"
+# the wolf that looks wrong (tools/forge/forge_mist_beast.py): what names a part of the model. It carries its own hump, low
+# head and long forelegs
+@export var body_scene: PackedScene = preload("res://scenes/props/creatures/cr_mist_beast.tscn")
+@export var body_scale: float = 1.0
+@export var clip_stand: StringName = &"Stand"
+@export var clip_step: StringName = &"Step"
 @export var bone_head: StringName = &"Head"        # the eyes ride it
-@export var head_turn_bones: Dictionary[StringName, float] = {&"Neck1": 0.2, &"Neck3": 0.3, &"Head": 0.5}   # shares of the turn
-@export var bone_neck: StringName = &"Neck1"       # tipped down by head_low_deg; empty: the model carries its head itself
-@export var head_low_deg: float = 26.0
-@export var bone_hump: StringName = &"Torso2"      # the fore body scaled up by hump_scale; empty or 1.0: no hump
-@export var hump_scale: float = 1.3
-@export var bones_hump_held: Array[StringName] = [&"FrontShoulder.L", &"FrontShoulder.R"]     # scaled back under the hump
-@export var bones_fore: Array[StringName] = [&"Torso", &"Torso2"]          # what swings round before the hips
-@export var bones_fore_paws: Array[StringName] = [&"IKFrontLeg.L", &"IKFrontLeg.R"]   # hand or paw targets that do not hang off the torso: carried round with it
-@export var eye_offset: Vector3 = Vector3(0.082, 0.791, -0.747)   # model space, the right eye (the left is mirrored in x)
+@export var head_turn_bones: Dictionary[StringName, float] = {&"Neck": 0.45, &"Head": 0.55}   # shares of the turn
+@export var bones_fore: Array[StringName] = [&"Torso", &"Torso2"]          # what swings round before the hips, the forelegs with it
+@export var eye_offset: Vector3 = Vector3(0.058, 1.105, -0.868)   # model space, the right eye (the left is mirrored in x): the model's eye_r
 
 @export_group("Look")
 @export var body_color: Color = Color(0.006, 0.006, 0.006, 1.0)       # its own tone, never lit and not fogged
