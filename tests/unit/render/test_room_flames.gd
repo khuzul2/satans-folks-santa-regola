@@ -125,22 +125,30 @@ func test_leaving_gives_the_lamps_back_and_takes_the_card() -> void:
 	var hearth: OmniLight3D = lamps["poi_inn/Hearth"]
 	var bed_was: float = bed.light_energy
 	var energy_was: float = hearth.light_energy
-	var attenuation_was: float = hearth.omni_attenuation
 	var color_was: Color = hearth.light_color
 	var flames: RoomFlames = RoomFlames.new()
 	root.add_child(flames)
 	flames._adopt(bed)
 	flames._adopt(hearth)
+	hearth.set_meta(RoomFlames.FLICKER, 1.1)
 	flames.update(23.0)
 	assert_not_null(place.get_node_or_null("RoomFlame"), "a candle card")
 	root.remove_child(flames)
-	flames.free()
 	assert_almost(bed.light_energy, bed_was, 0.0001)
 	assert_almost(hearth.light_energy, energy_was, 0.0001)
-	assert_almost(hearth.omni_attenuation, attenuation_was, 0.0001)
 	assert_eq(hearth.light_color, color_was)
 	assert_false(hearth.has_meta(RoomFlames.OWNED), "free for the next writer")
 	assert_null(place.get_node_or_null("RoomFlame"), "no card left to be doubled")
+	assert_false(hearth.has_meta(RoomFlames.FLICKER), "no stale flicker factor")
+	# back in the tree it looks for the lamps again
+	root.add_child(flames)
+	assert_true(flames.get_tree().node_added.is_connected(flames._on_node_added), "watching again")
+	flames._adopt(hearth)
+	flames.update(23.0)
+	assert_true(hearth.has_meta(RoomFlames.OWNED), "adopted again")
+	root.remove_child(flames)
+	assert_almost(hearth.light_energy, energy_was, 0.0001, "and given back again")
+	flames.free()
 	root.remove_child(place)
 	place.free()
 
@@ -181,8 +189,8 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_eq(hearth.light_cull_mask & parts, 0, "at night it lights neither")
 		assert_true(hearth.light_cull_mask & shell.layers != 0, "and lights the room")
 		assert_true(fire_fill.visible, "the fireplace's fill burns")
-		assert_almost(fire_fill.light_energy, authored, 0.001, "with the authored energy")
-		assert_almost(fire_fill.omni_attenuation, 1.4, 0.001)
+		assert_almost(fire_fill.light_energy, authored * _tuning().fireplace_night, 0.001, "its share of the authored energy")
+		assert_almost(fire_fill.omni_attenuation, hearth.omni_attenuation, 0.001)
 		assert_false(top_fill.visible, "the ceiling is black")
 		for fill: OmniLight3D in [fire_fill, top_fill]:
 			assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to AmbushLight or the registry")

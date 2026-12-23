@@ -9,9 +9,6 @@ main = Dictionary[String, float]({
 "poi_inn/RoomBed": 2.4,
 "poi_church/altar_light": 3.5
 })
-attenuation = Dictionary[String, float]({
-"poi_inn/Hearth": 1.4
-})
 color = Dictionary[String, Color]({
 "poi_inn/Hearth": Color(1, 0.64, 0.3, 1)
 })

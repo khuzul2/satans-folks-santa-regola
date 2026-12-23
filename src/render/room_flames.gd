@@ -24,8 +24,6 @@ class Flame:
 	var written: float = -1.0
 	var phase: float = 0.0
 	var card: MeshInstance3D
-	var attenuation: float = 1.0      # as authored
-	var night_attenuation: float = 1.0
 	var color: Color = Color.WHITE    # as authored
 	var night_color: Color = Color.WHITE
 
@@ -36,7 +34,8 @@ var _flames: Array[Flame] = []
 var _time_s: float = 0.0
 
 
-func _ready() -> void:
+## Set up on every entry, so a node that left and came back adopts the lamps again.
+func _enter_tree() -> void:
 	if tuning == null:
 		tuning = load(RoomFlameTuning.PATH) as RoomFlameTuning
 	_curve = load(NightLights.CURVE_PATH) as NightLightsCurve
@@ -67,12 +66,13 @@ static func energy_at(base: float, night_energy: float, night: float, t: RoomFla
 
 ## Leaving the tree gives every lamp back as it was found, so a night value is never taken for a day one and no card is left.
 func _exit_tree() -> void:
+	get_tree().node_added.disconnect(_on_node_added)
 	for f: Flame in _flames:
 		if is_instance_valid(f.light):
 			f.light.light_energy = f.base
-			(f.light as OmniLight3D).omni_attenuation = f.attenuation
 			f.light.light_color = f.color
 			f.light.remove_meta(OWNED)
+			f.light.remove_meta(FLICKER)
 			_write_fills(f, 0.0, 1.0)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.get_parent().remove_child(f.card)
@@ -92,8 +92,7 @@ func _write_fills(f: Flame, night: float, own: float) -> void:
 		f.light.light_cull_mask |= FIREPLACE_LAYER | CEILING_LAYER
 	for fill: OmniLight3D in [fire, ceiling]:
 		fill.light_color = f.color
-		fill.omni_attenuation = f.attenuation
-		fill.light_energy = f.base * own * (1.0 if fill == fire else 1.0 - night)
+		fill.light_energy = f.base * own * (lerpf(1.0, tuning.fireplace_night, night) if fill == fire else 1.0 - night)
 		fill.visible = apart and f.light.visible and fill.light_energy > 0.0
 
 
@@ -126,8 +125,6 @@ func _adopt(light: OmniLight3D) -> void:
 	var flame: Flame = Flame.new()
 	flame.light = light
 	flame.base = light.light_energy
-	flame.attenuation = light.omni_attenuation
-	flame.night_attenuation = tuning.attenuation.get(key, light.omni_attenuation)
 	flame.color = light.light_color
 	flame.night_color = tuning.color.get(key, light.light_color)
 	flame.is_main = is_main
@@ -182,7 +179,6 @@ func update(hour: float) -> void:
 			slow = 1.0 + tuning.flicker_amount * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
 		e *= lerpf(own, slow, night)
 		var lamp: OmniLight3D = f.light as OmniLight3D
-		lamp.omni_attenuation = lerpf(f.attenuation, f.night_attenuation, night)
 		lamp.light_color = f.color.lerp(f.night_color, night)
 		f.light.light_energy = e
 		f.written = f.light.light_energy
