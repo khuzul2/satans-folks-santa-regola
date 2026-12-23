@@ -7,6 +7,7 @@ render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
 // lush (clover, weeds, plantain), road verges dusty (dry grass, stones), forest floor and wall bases mossy.
 
 global uniform vec3 g_wind;
+global uniform float g_time_of_day;
 global uniform float g_wetness;
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
@@ -298,7 +299,9 @@ void fragment() {
 		if (density < 1.0 && (density <= 0.0 || texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density)) {
 			discard;
 		}
-		col *= 0.62 * (1.0 + edge_lift * (1.0 - smoothstep(0.0, edge_band, margin)));
+		// by day only: the approved nights stay (hours as in far_terrain.gdshader)
+		float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+		col *= 0.62 * (1.0 + edge_lift * day_k * (1.0 - smoothstep(0.0, edge_band, margin)));
 	}
 	col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, desat);
 	// rosettes, moss and the sward are leaves; dry grass (4) and stones with twigs (5) stay as they are

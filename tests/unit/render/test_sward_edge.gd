@@ -54,6 +54,9 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 	var thin: float = _nums(code, "return d \\* smoothstep\\(0\\.0, ([0-9.]+), d\\);")[0]
 	var rim: Array[float] = _nums(code, "return ([0-9.]+) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), rr\\)\\);")
 	assert_true(code.contains("return (1.0 - exp(-sward_gain * density)) * fade;"), "cover line")
+	assert_true(code.contains("edge_lift * day_k * ("), "the outer blades are lighter by day only")
+	var day: Array[float] = _nums(code, "day_k = smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\)\\);")
+	assert_true(day[0] >= 5.0 and day[3] <= 20.0, "no lift at night")
 	assert_true(code.contains("if (margin >= edge_band) {"), "the closed middle begins at the band")
 	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), sward_card_rim(rr))"), "rim applied")
 	assert_true(code.contains("texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density"), "cut tuft by tuft")
