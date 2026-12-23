@@ -33,7 +33,7 @@
       "paths": [
         "assets/forged/world/ground_road.png"
       ],
-      "shader_uses": "terrain_master.tres road_map, grass cover road_map"
+      "shader_uses": "by day only: terrain_master.tres road_map (the sward tint), grass cover road_map (the turf cards)"
     }
   ]
 }

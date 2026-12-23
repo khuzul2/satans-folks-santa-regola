@@ -13,6 +13,10 @@ const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
+## Blood this close to the terrain's height lies on the ground itself (higher: a floor, a step, a table).
+const TURF_REACH_M: float = 0.25
+const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"sward_gain", &"road_map", &"sward_ground_value",
+		&"sward_ground_value_far", &"sward_ground_green", &"sward_ground_matte"]
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
@@ -47,6 +51,9 @@ var meshes: Array[Array] = []
 var cells: Array[Dictionary] = []
 var mask_image: Image
 var built: bool = false
+static var _current: GrassField = null
+var _splat_image: Image = null
+var _road_image: Image = null
 
 var _field: HeightField
 var _height_tex: ImageTexture
@@ -118,6 +125,7 @@ func build() -> void:
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
 		mat.set_shader_parameter(&"ground_ctl", ctl)
+		mat.set_shader_parameter(&"road_map", load(ROAD_PATH) as Texture2D)
 		mat.set_shader_parameter(&"mask_tex", _mask_tex)
 		mat.set_shader_parameter(&"noise_tex", _noise_tex)
 		mat.set_shader_parameter(&"fade_in", tuning.lod_fade_in[lod])
@@ -138,7 +146,33 @@ func build() -> void:
 		meshes.append(variants)
 		cells.append({})
 	_tint_ground()
+	_current = self
 	built = true
+
+
+## The field in the running world, for what must know where the turf is (BloodFx); null without one.
+static func current() -> GrassField:
+	return _current
+
+
+## VIS-36: blood lying here lies in turf: ground level, outside floors, paving, rock and roads.
+func on_turf(at: Vector3) -> bool:
+	if _field == null or mask_image == null or absf(at.y - _field.height_at(at.x, at.z)) > TURF_REACH_M:
+		return false
+	if _splat_image == null:
+		_splat_image = (load(SPLAT_PATH) as Texture2D).get_image()
+		_road_image = (load(ROAD_PATH) as Texture2D).get_image()
+	return base_density(at.x, at.z, _splat_image, _road_image, mask_image, 0.0, 0.0) > 0.3
+
+
+## The terrain material is a shared, cached resource: what was set on it goes when the field goes.
+func _exit_tree() -> void:
+	if _current != self:
+		return
+	_current = null
+	var ground: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial
+	for param: StringName in GROUND_PARAMS:
+		ground.set_shader_parameter(param, null)
 
 
 ## VIS-36: the terrain material tints the ground under and around the turf with the same noise, mask and patch values.

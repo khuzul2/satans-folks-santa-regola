@@ -218,6 +218,12 @@ def main():
     # which is most of every road (fix_alpha_border), so what must know the road by day reads this copy
     road = ctl[..., :3].copy()
     road[..., 2] = 0
+    # the south road's line ends at z 24, short of the square's paving: carry it on, or turf shades the way in
+    zz, xx = np.mgrid[0:road.shape[0], 0:road.shape[1]].astype(np.float32) - road.shape[0] / 2
+    into = (zz >= 12.0) & (zz <= 26.0) & (np.abs(xx) < 4.5)
+    enc = np.clip((np.abs(xx) - 2.5 + 3.0) / 8.0 * 255.0 + 0.5, 0, 255).astype(road.dtype)
+    road[..., 0] = np.where(into, np.minimum(road[..., 0], enc), road[..., 0])
+    road[..., 1] = np.where(into, np.maximum(road[..., 1], 159), road[..., 1])
     Image.fromarray(road, "RGB").save(hb.OUT / "ground_road.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))

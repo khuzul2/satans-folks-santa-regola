@@ -9,6 +9,7 @@ render_mode cull_disabled, skip_vertex_transform, specular_schlick_ggx;
 global uniform vec3 g_wind;
 global uniform float g_time_of_day;
 global uniform float g_wetness;
+#include "res://shaders/inc/sward_density.gdshaderinc"
 #include "res://shaders/inc/leaf_green.gdshaderinc"
 uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
 
@@ -16,6 +17,7 @@ group_uniforms world;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform sampler2D splat_map : filter_linear, repeat_disable;      // R mud, G forest floor, B rock, A cobble
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;     // R road edge distance, G road half width, B meadow, A forest
+uniform sampler2D road_map : filter_linear, repeat_disable;       // the road distance and width, unmangled by the import
 uniform sampler2D noise_tex : filter_linear, repeat_enable;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;       // R building footprint (1 inside, 0.5 wall ring), G hole
 uniform sampler2D cover_atlas : source_color, filter_linear_mipmap, repeat_disable;
@@ -38,7 +40,6 @@ group_uniforms edge;
 // by the 0.3 m noise, so the border ends in blades and single tufts. GrassTuning `sward_*`; GrassField mirrors the rules.
 uniform sampler2D tuft_tex : filter_linear_mipmap, repeat_enable;
 uniform float tuft_tile_m = 2.56;
-uniform float sward_gain = 4.0;         // how fast thin ground fills: 1 - exp(-gain * density)
 uniform float sward_bias = 0.12;        // how far the patches reach past that share
 uniform float edge_big_m = 1.5;         // size of the patch shapes
 uniform float edge_small_m = 0.3;       // size of the clumping inside the edge zone
@@ -69,9 +70,6 @@ float gn(vec2 p) {
 }
 
 // Share of the ground the sward covers, from its density and the distance fade.
-float sward_cover(float density, float fade) {
-	return (1.0 - exp(-sward_gain * density)) * fade;
-}
 
 // How far inside a patch a point lies, in noise units; negative outside. The big noise alone: no small holes, no filaments.
 // Both ends blend, so no ring of another cover moves with the player.
@@ -122,6 +120,12 @@ void vertex() {
 	vec4 sw = textureLod(splat_map, wuv, 0.0);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
 	vec4 ctl = textureLod(ground_ctl, wuv, 0.0);
+	// VIS-36: by day the turf reads the road where it really is (road_map): the import rewrites R and G of ground_ctl on
+	// most of every road. Night keeps the approved picture.
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	if (day_k > 0.0) {
+		ctl.rg = mix(ctl.rg, textureLod(road_map, wuv, 0.0).rg, day_k);
+	}
 	vec4 msk = textureLod(mask_tex, wuv, 0.0);
 	float edge_m = ctl.r * 8.0 - 3.0;
 	float road_k = (1.0 - smoothstep(-0.2, 0.7, edge_m)) * step(0.01, ctl.g);
@@ -160,17 +164,8 @@ void vertex() {
 	// ---- the sward underlay: a few clumps carry one big flat turf card, so the soil between the rosettes reads as grass.
 	// Meadow and forest floor: nearly continuous; trodden yards, verges, roads, paving and floors: bare or a thin edge.
 	bool is_sward = COLOR.g > 0.5;
-	float sd = mix(0.82, 1.0, smoothstep(0.1, 0.5, meadow));
-	sd *= 1.0 - 0.25 * forest_k;
-	sd *= 1.0 - smoothstep(0.25, 0.75, sw.b);
-	sd *= mix(1.0, verge, step(0.01, ctl.g));
-	sd *= mix(0.72, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0)));
-	sd = mix(sd, 0.32 * sd, yard_k);
-	sd *= 1.0 - smoothstep(0.02, 0.3, cobble);
-	sd = mix(sd, 0.5 * sd, ring_k);
-	sd *= 1.0 - inside_k;
-	sd *= 1.0 - smoothstep(0.3, 0.6, msk.g);
-	sd = clamp(sd, 0.0, 1.0);
+	float sd = sward_density(meadow, forest_k, sw.b, mix(1.0, verge, step(0.01, ctl.g)),
+			mix(0.72, 1.0, smoothstep(0.25, 0.6, gn(rxz * 0.33 + 17.0))), yard_k, cobble, ring_k, inside_k, msk.g);
 	// VIS-36: the patch the rosette stands in; shorter towards its edge, a few single tufts just outside
 	float margin = sward_margin(rxz, sward_cover(sd, lodk));
 	float edge_size = mix(0.6, 1.0, smoothstep(0.0, edge_band, margin));
@@ -182,7 +177,7 @@ void vertex() {
 	if (is_sward) {
 		alive = h11(seed * 7.3 + 1.7) < smoothstep(0.0, 0.2, sd) && lodk > 0.001 && inside_k < 0.5 && margin > -0.9; // the root; blades reach to -0.78
 		// VIS-36: by day the grid card, at night the four-corner card
-		alive = alive && (COLOR.b > 0.5) == (smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day)) > 0.0);
+		alive = alive && (COLOR.b > 0.5) == (day_k > 0.0);
 	}
 
 	// ---- which species
@@ -252,8 +247,8 @@ void vertex() {
 	// VIS-36: the day card (grid) follows the ground, so a road no longer cuts it away: each of its vertices over a road or
 	// beside it loses margin, down to single tufts at the edge and none in the middle
 	if (is_sward && COLOR.b > 0.5) {
-		vec4 here = textureLod(ground_ctl, (p.xz - world_origin) / world_size, 0.0);
-		v_sward.z -= road_fade * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0)) * step(0.01, here.g);
+		vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);
+		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.7, 0.6, here.r * 8.0 - 3.0)) * step(0.01, here.g);
 	}
 
 	// ---- colour of the card: zone tint x card tone

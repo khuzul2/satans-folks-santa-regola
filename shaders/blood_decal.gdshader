@@ -1,6 +1,6 @@
 // blood_decal: one pooled MultiMesh of quads laid on ground and walls (BloodFx). art-direction.md 10.
 // Per instance custom data: x = dry 0..1 (0 wet red and glossy, 1 dried dark matte), y = wash 0..1 (rain erodes it away),
-// z = seed 0..1 (pattern), w = 1 on walls (a run streaks down), 0 on the ground. Drawn blended, no depth write.
+// z = seed 0..1 (pattern), w = 1 on walls (a run streaks down), 0.25 on turf, 0 on other ground. Drawn blended, no depth write.
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled;
 
@@ -15,7 +15,7 @@ uniform float wet_specular : hint_range(0.0, 1.0) = 0.1;      // 0.3 washed the 
 uniform float dry_roughness : hint_range(0.0, 1.0) = 0.95;
 uniform float dry_specular : hint_range(0.0, 1.0) = 0.02;
 
-// VIS-36: by day the flat turf cards lie up to 4 cm above the ground and covered pools. A ground splash is drawn this much
+// VIS-36: by day the flat turf cards lie up to 4 cm above the ground and covered pools. A splash on turf (w, set by BloodFx) is drawn this much
 // nearer along the view ray: the same place on screen, over the turf, under the blades that stand in it. Nights as before.
 global uniform float g_time_of_day;
 uniform float turf_clear_m = 0.055;
@@ -25,7 +25,7 @@ varying vec4 v_data;
 void vertex() {
 	v_data = INSTANCE_CUSTOM;
 	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
-	if (INSTANCE_CUSTOM.w < 0.5 && day_k > 0.0) {
+	if (INSTANCE_CUSTOM.w > 0.1 && INSTANCE_CUSTOM.w < 0.5 && day_k > 0.0) {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec3 to_eye = CAMERA_POSITION_WORLD - w;
 		float d = length(to_eye);
