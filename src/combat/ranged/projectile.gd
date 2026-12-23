@@ -268,13 +268,26 @@ func _strike(recv: Node, part: Enums.BodyPart, surface: StringName, point: Vecto
 		_ignored[recv.get_instance_id()] = true
 		recv.call(&"apply_hit", h, result)
 		return false
+	var blow: BladePlane.Blow = null
+	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor and h.attacker_id == &"player":
+		var wound_class: ExactWoundClass = ExactCuts.tuning().class_for(spec.id, h.tags)
+		if wound_class != null:
+			blow = BladePlane.point(point - dir, dir, point, wound_class)
+			(recv as CombatActor).exact_blow = blow
 	recv.call(&"apply_hit", h, result)
+	if recv is CombatActor:
+		(recv as CombatActor).exact_blow = null
+	# an exact wound bleeds at the skin itself, and the shaft stands in it
+	var wounded: bool = blow != null and blow.struck_at != Vector3.ZERO
+	if wounded:
+		point = blow.struck_at
 	struck_receiver = recv
 	last_result = result
 	if result.outcome == Enums.HitOutcome.HIT and (surface == &"flesh" or surface == &"bone"):
 		var child: bool = recv.has_method(&"is_child") and recv.call(&"is_child") == true
 		var sev: float = clampf(result.damage_dealt / 60.0, 0.25, 1.0)
-		BloodFx.spawn_hit(point, -dir, sev, BloodFx.Kind.PIERCE, child)
+		if not wounded:
+			BloodFx.spawn_hit(point, -dir, sev, BloodFx.Kind.PIERCE, child)
 		Audio.play_cue(CombatCues.hit(surface, spec.tags), point)
 	else:
 		Audio.play_cue(CombatCues.hit(surface, spec.tags), point)

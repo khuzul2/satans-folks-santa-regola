@@ -1,8 +1,8 @@
 class_name ExactCuts
 extends Resource
 ## Trial "exact cuts": the one switch and the numbers. With `enabled` false (the default) the game behaves as before.
-## On: the player's arming sword leaves its gash along the line the drawn blade cut on an en_brigand, and killing blows
-## sever along that plane. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
+## On: every weapon of the player leaves its wound where it struck an adult human enemy (ExactWoundClass), and the arming
+## sword's killing blows sever along the plane of the drawn blade. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
 
 const SETTING: String = "sfsr/trial/exact_cuts"
 const ARG: String = "--exact-cuts"
@@ -10,8 +10,54 @@ const ARG: String = "--exact-cuts"
 static var enabled: bool = _read_switch()
 static var _tuning: ExactCuts = null
 
-@export var weapon_id: StringName = &"wpn_sword"
-@export var actor_ids: Array[StringName] = [&"en_brigand"]
+@export var weapon_id: StringName = &"wpn_sword"        # the one weapon that severs along its own plane
+# who takes exact wounds: the adult human enemies (never children; not the straw man, shade, demon, wolves or dummy)
+@export var actor_ids: Array[StringName] = [&"en_brigand", &"en_elite_brigand", &"en_villager", &"en_watchman", &"en_zealot",
+		&"en_penitent", &"en_sister", &"en_thrall", &"en_cross_bearer", &"en_struck", &"en_elite_struck", &"en_revived",
+		&"en_elite_revived", &"en_elite_proto", &"en_fodder_proto"]
+@export var classes: Array[ExactWoundClass] = ExactWoundClass.defaults()
+
+# What takes no flesh wound, per forged body: its loose pieces (not the body mesh) with these triangle counts. Hats, helms,
+# shields, crosses, armour, belts, straps, ropes, strapped weapons, hanging tatters. Hoods, veils, cloaks, skirts, bandages,
+# scarves, hair and growths are not listed: they take wounds. Pieces under gear_tiny_m (eyes, studs) are gear on every body.
+# tests/unit/combat/test_exact_wounds.gd fails when a body has no entry or a count matches nothing (a rebuilt asset).
+@export var gear_tris: Dictionary[StringName, PackedInt32Array] = {
+	&"en_brigand": PackedInt32Array([238, 100, 80, 48, 28, 108, 12]),           # hat, shield, pauldron, band, belt, boxes
+	&"en_brigand_b": PackedInt32Array([132, 100, 80, 40, 48, 60, 108, 12]),     # helm, chest and shield, pauldrons, axe
+	&"en_brigand_c": PackedInt32Array([100, 24, 56, 18, 28, 108, 12]),          # bow, quiver, arrows, band
+	&"en_elite_brigand": PackedInt32Array([100, 80, 40, 108, 12]),              # chest plates, pauldrons
+	&"en_elite_revived": PackedInt32Array([12, 108]),                           # crosses, stoles
+	&"en_elite_struck": PackedInt32Array([12, 6, 24, 48, 20, 108]),             # yoke, chains, nails, tatters
+	&"en_cross_bearer": PackedInt32Array([12, 28, 40, 108]),                    # the cross, ropes
+	&"en_penitent": PackedInt32Array([28, 40, 30, 42, 18, 108, 12]),            # ropes, flail
+	&"en_revived": PackedInt32Array([20, 108, 12]),
+	&"en_revived_b": PackedInt32Array([20, 28, 40, 108, 12]),
+	&"en_revived_c": PackedInt32Array([56, 108, 12]),                           # roots
+	&"en_sister": PackedInt32Array([30, 90, 108, 12]),                          # hooks
+	&"en_struck": PackedInt32Array([20, 108, 12]),
+	&"en_struck_b": PackedInt32Array([20, 108, 12]),
+	&"en_struck_c": PackedInt32Array([20, 48, 108, 12]),
+	&"en_thrall": PackedInt32Array([48, 108, 12]),
+	&"en_villager": PackedInt32Array([108, 12]),
+	&"en_villager_b": PackedInt32Array([108, 12]),
+	&"en_villager_c": PackedInt32Array([108, 12]),
+	&"en_villager_f": PackedInt32Array([108, 12]),
+	&"en_villager_f_b": PackedInt32Array([108, 12]),
+	&"en_watchman": PackedInt32Array([108, 12]),
+}
+@export var gear_tiny_m: float = 0.07
+@export var gear_reach_m: float = 0.08          # a point struck gear this far off the flesh leaves no wound on what lies behind
+
+# on a head: a face takes a smaller wound
+@export var head_length: float = 0.5
+@export var head_width: float = 0.6
+@export var head_soak: float = 0.4
+
+# more than ExactWounds.MAX_WOUNDS: two gashes this near and this alike become one deeper one
+@export var merge_distance_m: float = 0.045
+@export var merge_along_dot: float = 0.85
+@export var merge_depth_add: float = 0.25
+@export var merge_width: float = 1.2
 
 @export var sever_min_damage: float = 27.0      # outside Ire a killing blow severs from this damage up (the finisher, or heavier)
 @export var stab_dot: float = 0.8               # motion this much along the blade is a thrust
@@ -32,13 +78,24 @@ static var _tuning: ExactCuts = null
 @export var part_push: float = 18.0             # impulse on the upper half of a parted torso: with the blow ...
 @export var part_lift: float = 22.0             # ... and off along the cut's normal
 
-@export var gash_min_m: float = 0.14
-@export var gash_max_m: float = 0.30
-@export var stab_length_m: float = 0.035
-@export var half_width_min_m: float = 0.005
-@export var half_width_max_m: float = 0.016
 @export var gash_damage_full: float = 42.0      # damage at which a gash is longest and deepest
 @export var wait_ticks_max: int = 8             # a slice not ready this many ticks after the blow is given up (joint cut)
+
+
+## The class of the weapon `id` with tags `tags`; null: this blow leaves no wound (a bare hand, a shield).
+func class_for(id: StringName, tags: int) -> ExactWoundClass:
+	for c: ExactWoundClass in classes:
+		if c.weapon_ids.has(id):
+			return c
+	for c: ExactWoundClass in classes:
+		if c.tags != 0 and (tags & c.tags) == c.tags:
+			return c
+	return null
+
+
+## The class a thrust of an edged weapon takes.
+func thrust_class() -> ExactWoundClass:
+	return class_for(&"", Enums.TAG_PIERCE)
 
 
 static func tuning() -> ExactCuts:

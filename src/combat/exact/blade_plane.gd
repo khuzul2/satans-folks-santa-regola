@@ -18,6 +18,83 @@ class Blow extends RefCounted:
 	var up: Vector3 = Vector3.UP         # the camera's up (world)
 	var sweep: Vector3 = Vector3.ZERO    # how the drawn blade moved across the picture (world; zero: unknown)
 	var drawn: Array[PackedVector3Array] = []   # [base, tip] as seen on each tick of this blow so far (world), newest last
+	var wound: ExactWoundClass = null    # what this weapon leaves (ExactCuts.class_for); null: no wound
+	var may_sever: bool = false          # the one weapon that cuts limbs off along its plane
+	var thrust: bool = false             # the move is a thrust: an edge leaves a puncture, not a gash
+	var ray: bool = false                # a point in flight or held still: it meets the skin along eye -> along, nothing is aimed
+	var tines: PackedVector3Array = PackedVector3Array()   # where the other points are, from the middle one (world, drawn way)
+	var struck_at: Vector3 = Vector3.ZERO     # set by ExactBody: the point of the skin that was wounded (world; zero: none)
+
+
+## A point along a straight line: an arrow, a bolt, a thrown knife, a stab with what is in the hand.
+static func point(from: Vector3, dir: Vector3, hit_at: Vector3, wound_class: ExactWoundClass) -> Blow:
+	var out: Blow = Blow.new()
+	out.ray = true
+	out.stab = true
+	out.eye = from
+	out.along = dir.normalized()
+	out.contact = hit_at
+	out.plane = Plane(out.along.cross(Vector3.UP).normalized() if absf(out.along.y) < 0.99 else Vector3.RIGHT, hit_at)
+	out.wound = wound_class
+	return out
+
+
+const TIP_SLICE_M: float = 0.03          # vertices this near the far end of a model are its points
+const TINE_APART_M: float = 0.04         # points farther apart than this are separate tines
+
+static var _tines: Dictionary[int, PackedVector3Array] = {}
+
+
+## The points of a drawn weapon's model (the tines of a fork), each as an offset from their middle, in the space of
+## `frame` (the drawn weapon's own, +Y along it). Empty: one point. Read once per model.
+static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
+	if model == null:
+		return PackedVector3Array()
+	var key: int = model.get_instance_id()
+	if _tines.has(key):
+		return _tines[key]
+	var verts: PackedVector3Array = PackedVector3Array()
+	var to_frame: Transform3D = frame.affine_inverse()
+	var meshes: Array[Node] = model.find_children("*", "MeshInstance3D", true, false)
+	if model is MeshInstance3D:
+		meshes.append(model)
+	for node: Node in meshes:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s: int in range(mi.mesh.get_surface_count()):
+			var found: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for p: Vector3 in found:
+				verts.append(to_frame * (mi.global_transform * p))
+	var top: float = -INF
+	for p: Vector3 in verts:
+		top = maxf(top, p.y)
+	var sums: Array[Vector3] = []
+	var counts: PackedInt32Array = PackedInt32Array()
+	for p: Vector3 in verts:
+		if p.y < top - TIP_SLICE_M:
+			continue
+		var into: int = -1
+		for i: int in range(sums.size()):
+			var at: Vector3 = sums[i] / float(counts[i])
+			if Vector2(at.x - p.x, at.z - p.z).length() < TINE_APART_M:
+				into = i
+		if into < 0:
+			sums.append(p)
+			counts.append(1)
+		else:
+			sums[into] += p
+			counts[into] += 1
+	var middle: Vector3 = Vector3.ZERO
+	for i: int in range(sums.size()):
+		sums[i] /= float(counts[i])
+		middle += sums[i] / float(sums.size())
+	var out: PackedVector3Array = PackedVector3Array()
+	if sums.size() > 1:
+		for at: Vector3 in sums:
+			out.append(at - middle)
+	_tines[key] = out
+	return out
 
 
 ## Where the world camera shows `point`, given that it is drawn with `vm` = (viewmodel fov, ref depth, squash, scale).

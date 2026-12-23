@@ -1,7 +1,8 @@
 class_name ExactBody
 extends Node
 ## The exact wounds and cuts of one actor (trial "exact cuts"): a child "ExactBody" made on the first arming-sword hit.
-## `on_hit` turns the drawn blade's plane (BladePlane.Blow) into a gash on the skin at once, and, when the blow severs,
+## `on_hit` turns a blow (BladePlane.Blow) into a wound on the skin at once: a gash along the drawn blade, a puncture per
+## point, or a crushed patch, and, when the blow severs,
 ## has MeshSlicer cut the mesh on a worker thread and applies the result on the first tick it is
 ## ready, without waiting for it.
 
@@ -17,6 +18,8 @@ const SKULL_M: float = 0.18              # the head reaches this far past the He
 const GASH_REACH_M: float = 0.35         # skin farther than this from the blow is not wounded
 const GASH_STEP_M: float = 0.04
 const GASH_JUMP_M: float = 0.12          # a gash does not step from one surface to another this far behind it
+const RAY_BACK_M: float = 0.6            # a shot is followed from this far before the point where it met the hit zone
+const BESIDE_M: float = 0.1              # the hit zones are wider than the body: a point passing this near still marks it
 
 ## Microseconds of each stage of every exact hit, newest last (read for the frame cost).
 static var stats: Dictionary[String, PackedInt32Array] = {}
@@ -136,10 +139,10 @@ func pending() -> bool:
 	return _job != null
 
 
-## One applied hit. True when it was taken care of exactly (a gash, a cut, or both): the caller then leaves out its round
-## stain and its joint cut.
+## One applied hit. True when it was taken care of exactly (a wound, a cut, or both): the caller then leaves out its round
+## stain (and, for the severing weapon, its joint cut).
 func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
-	if blow == null or result.outcome != Enums.HitOutcome.HIT or DismemberRules.is_edged(info.tags) == false:
+	if blow == null or blow.wound == null or result.outcome != Enums.HitOutcome.HIT or result.damage_dealt <= 0.0:
 		return false
 	finish()                                              # applies a slice that is ready; never waits
 	var start: int = Time.get_ticks_usec()
@@ -156,25 +159,36 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		struck = DismemberRules.candidates(result.part)
 	# Where the drawn blade crossed the struck part, and the line it drew there: seen from the eye, the gash lies on it.
 	# A severing cut keeps the blade's own swept plane (below), moved to the same place.
-	var found: Anchor = _anchor(blow, struck)
-	if found == null:
-		return false
-	var segment: int = found.segment
-	var anchor: Vector3 = to_skel * found.at
-	var line: Plane = to_skel * _seen_line(blow, found)
-	line = line.normalized()
-	plane = Plane(plane.normal, anchor)
-	contact = anchor
+	var found: Anchor = null
+	var line: Plane = plane
+	var segment: int = -1
+	if not blow.ray:
+		found = _anchor(blow, struck)
+		if found == null:
+			return false
+		segment = found.segment
+		var anchor: Vector3 = to_skel * found.at
+		line = to_skel * _seen_line(blow, found)
+		line = line.normalized()
+		plane = Plane(plane.normal, anchor)
+		contact = anchor
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
 	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
-	var sever: bool = _job == null and _severs(info, result, segment, blow.stab)
+	var sever: bool = blow.may_sever and segment >= 0 and _job == null and _severs(info, result, segment, blow.stab)
 	var t1: int = Time.get_ticks_usec()
-	var made: ExactWound = _gash(src, posed, plane if sever else line, struck, anchor, to_skel, blow, info, result)
+	var made: ExactWound = null
+	var edged: bool = blow.wound.kind == ExactWound.Kind.GASH
+	if edged and (sever or not (blow.stab or blow.thrust)):
+		made = _gash(src, posed, plane if sever else line, struck, contact, segment, to_skel, blow, info, result)
+	else:
+		var wound_class: ExactWoundClass = ExactCuts.tuning().thrust_class() if edged else blow.wound
+		made = _points(src, posed, wound_class, found, to_skel, blow, info, result)
 	if made != null:
 		wounds.add(made)
 		last_wound = made
-		_bleed(info, result, blow)
+		blow.struck_at = _skeleton.global_transform * last_posed[floori(float(last_posed.size()) / 2.0)]
+		_bleed(info, result, blow, made)
 	record("gash", Time.get_ticks_usec() - t1)
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
 	record("hit_main", Time.get_ticks_usec() - start)
@@ -507,25 +521,160 @@ func _gore(job: Job, piece: Node3D) -> void:
 			BloodFx.pool(l.global_position + Vector3.UP * 0.3, tuning.pool_limb_radius_m))
 
 
-func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow) -> void:
-	var at: Vector3 = _skeleton.global_transform * last_posed[floori(float(last_posed.size()) / 2.0)]
-	var severity: float = clampf(result.damage_dealt / 16.0, 0.2, 1.0)
-	BloodFx.spawn_hit(at, info.direction + Vector3.UP * 0.25, severity, BloodFx.Kind.PIERCE if blow.stab else BloodFx.Kind.SLASH)
+func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: ExactWound) -> void:
+	var severity: float = clampf(result.damage_dealt / 16.0, 0.2, 1.0) * blow.wound.blood
+	var kind: BloodFx.Kind = BloodFx.Kind.SLASH
+	match wound.kind:
+		ExactWound.Kind.STAB:
+			kind = BloodFx.Kind.PIERCE
+		ExactWound.Kind.CRUSH:
+			kind = BloodFx.Kind.BLUNT
+	BloodFx.spawn_hit(blow.struck_at, info.direction + Vector3.UP * 0.25, severity, kind)
+
+
+# ------------------------------------------------------------------------------------------------ punctures and crushes
+## A place on the skin.
+class Spot extends RefCounted:
+	var posed: Vector3 = Vector3.ZERO    # skeleton space, in the pose of the blow
+	var rest: Vector3 = Vector3.ZERO
+	var normal: Vector3 = Vector3.BACK   # rest
+	var vertex: int = 0
+	var segment: int = -1
+
+
+## The nearest flesh or cloth that the ray from `from` along `dir` (skeleton space) meets; null when it meets none, or gear
+## well before it (a hat, a shield: the wound would be on the gear, and gear takes none). `beside_m`: a ray that passes the
+## skin by this little still marks it where it passes nearest.
+func _meet(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir: Vector3, beside_m: float) -> Spot:
+	var hidden: int = _cutter.severed_mask & ~_cutter.exact_mask
+	var best: float = INF
+	var best_t: int = -1
+	var gear_at: float = INF
+	var near: float = beside_m * beside_m
+	var near_t: int = -1
+	for t: int in range(src.tri_seg.size()):
+		var i0: int = src.indices[t * 3]
+		var a: Vector3 = posed[i0]
+		var v: Vector3 = a - from
+		var along: float = v.dot(dir)
+		var off: float = (v - dir * along).length_squared()
+		if off > 0.09 or along < -0.3:
+			continue
+		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1:
+			continue
+		var b: Vector3 = posed[src.indices[t * 3 + 1]]
+		var c: Vector3 = posed[src.indices[t * 3 + 2]]
+		# front faces are clockwise: (c - a) x (b - a) points out of the body
+		if (c - a).cross(b - a).dot(-dir) <= 0.0:
+			continue
+		var gear: bool = src.colors[i0].a < 0.5
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
+		if hit != null:
+			var at: Vector3 = hit
+			var d: float = (at - from).dot(dir)
+			if gear:
+				gear_at = minf(gear_at, d)
+			elif d < best:
+				best = d
+				best_t = t
+		elif not gear and near_t != -2:
+			var middle: Vector3 = (a + b + c) / 3.0 - from
+			var miss: float = (middle - dir * middle.dot(dir)).length_squared()
+			if miss < near:
+				near = miss
+				near_t = t
+	if best_t < 0 and gear_at == INF and near_t >= 0:
+		var middle: Vector3 = (posed[src.indices[near_t * 3]] + posed[src.indices[near_t * 3 + 1]] + posed[src.indices[near_t * 3 + 2]]) / 3.0
+		return _spot(src, posed, near_t, middle)
+	if best_t < 0 or best - gear_at > ExactCuts.tuning().gear_reach_m:
+		return null
+	return _spot(src, posed, best_t, from + dir * best)
+
+
+func _spot(src: MeshSlicer.Source, posed: PackedVector3Array, t: int, at: Vector3) -> Spot:
+	var i0: int = src.indices[t * 3]
+	var i1: int = src.indices[t * 3 + 1]
+	var i2: int = src.indices[t * 3 + 2]
+	var share: Vector3 = Geometry3D.get_triangle_barycentric_coords(at, posed[i0], posed[i1], posed[i2])
+	var out: Spot = Spot.new()
+	out.posed = at
+	out.rest = _rest(src, i0) * share.x + _rest(src, i1) * share.y + _rest(src, i2) * share.z
+	out.normal = (src.normals[i0] * share.x + src.normals[i1] * share.y + src.normals[i2] * share.z).normalized()
+	out.vertex = i0
+	out.segment = src.tri_seg[t]
+	return out
+
+
+## A puncture at each point of what struck, or a crushed patch where it landed.
+func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: ExactWoundClass, found: Anchor, to_skel: Transform3D,
+		blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> ExactWound:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var eye: Vector3 = to_skel * blow.eye
+	var aim: Vector3 = to_skel * (blow.contact if blow.ray else found.at)
+	var forward: Vector3 = (aim - eye).normalized()
+	if blow.ray:
+		forward = (to_skel.basis * blow.along).normalized()
+		eye = aim - forward * RAY_BACK_M
+	var offsets: Array[Vector3] = [Vector3.ZERO]
+	if wound_class.tines and not blow.tines.is_empty():
+		offsets.clear()
+		for tine: Vector3 in blow.tines:
+			# the spacing is the fork's own; the way it lies is the way it is drawn, square to the eye
+			var off: Vector3 = to_skel.basis * tine
+			var square: Vector3 = off - forward * off.dot(forward)
+			offsets.append(square.normalized() * off.length() if square.length() > 0.001 else Vector3.ZERO)
+	var spots: Array[Spot] = []
+	for off: Vector3 in offsets:
+		var spot: Spot = _meet(src, posed, eye, (aim + off - eye).normalized(), BESIDE_M if offsets.size() == 1 else 0.0)
+		if spot != null:
+			spots.append(spot)
+	if spots.is_empty() and offsets.size() > 1:
+		var spot: Spot = _meet(src, posed, eye, forward, BESIDE_M)
+		if spot != null:
+			spots.append(spot)
+	if spots.is_empty():
+		return null
+	var weight: float = clampf(info.damage / tuning.gash_damage_full, 0.0, 1.0)
+	var wound: ExactWound = ExactWound.new()
+	wound.kind = wound_class.kind
+	wound.half_width_m = lerpf(wound_class.half_width_m.x, wound_class.half_width_m.y, weight)
+	wound.depth = wound_class.depth.y if result.killed else clampf(weight, wound_class.depth.x, wound_class.depth.y)
+	last_posed = PackedVector3Array()
+	for spot: Spot in spots:
+		wound.points.append(spot.rest)
+		wound.normals.append(spot.normal)
+		last_posed.append(spot.posed)
+	var middle: Spot = spots[floori(float(spots.size()) / 2.0)]
+	wound.bone = _main_bone(src, middle.vertex)
+	if middle.segment == DismemberRules.HEAD:
+		wound.half_width_m *= tuning.head_width
+		wound.soak_scale = tuning.head_soak
+	return wound
+
+
+func _main_bone(src: MeshSlicer.Source, vertex: int) -> int:
+	var top: int = 0
+	for j: int in range(1, src.stride):
+		if src.weights[vertex * src.stride + j] > src.weights[vertex * src.stride + top]:
+			top = j
+	return _skeleton.find_bone(_cutter.segment_map().bind_names[src.bones[vertex * src.stride + top]])
 
 
 # ------------------------------------------------------------------------------------------------ the gash
 ## The line where the plane meets the struck part's skin facing the eye, round the blow: 2..8 points, with their rest
 ## positions. Skin means body and cloth: gear (rigid: hat, shield, pauldron) takes no flesh wound.
 func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, struck: Array[int], centre: Vector3,
-		to_skel: Transform3D, blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> ExactWound:
+		segment: int, to_skel: Transform3D, blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> ExactWound:
 	var tuning: ExactCuts = ExactCuts.tuning()
 	var eye: Vector3 = to_skel * blow.eye
 	var along: Vector3 = to_skel.basis * (blow.sweep if blow.sweep != Vector3.ZERO and not blow.stab else blow.along)
 	along = (along - plane.normal * along.dot(plane.normal)).normalized()
 	var weight: float = clampf(info.damage / tuning.gash_damage_full, 0.0, 1.0)
-	var length: float = tuning.stab_length_m if blow.stab else lerpf(tuning.gash_min_m, tuning.gash_max_m, weight)
-	if result.killed and not blow.stab:
-		length = tuning.gash_max_m
+	var sizes: ExactWoundClass = blow.wound
+	var head: bool = segment == DismemberRules.HEAD
+	var length: float = sizes.length_m.y if result.killed else lerpf(sizes.length_m.x, sizes.length_m.y, weight)
+	if head:
+		length *= tuning.head_length
 	var allowed: int = 0
 	for s: int in struck:
 		allowed |= 1 << s
@@ -545,7 +694,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 	for t: int in range(src.tri_seg.size()):
 		var seg: int = src.tri_seg[t]
 		if ((allowed >> seg) & 1) == 0 or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
-				or src.comp_kind[src.tri_comp[t]] == MeshSlicer.KIND_RIGID:
+				or src.colors[src.indices[t * 3]].a < 0.5:
 			continue
 		var i0: int = src.indices[t * 3]
 		var i1: int = src.indices[t * 3 + 1]
@@ -642,14 +791,12 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 		wound.points.append(rest[0].lerp(rest[1], k))
 		wound.normals.append(normals[0].lerp(normals[1], k).normalized())
 		last_posed.append(at[0].lerp(at[1], k))
-	var middle: int = ids[int(picks[best_from + floori(best_count / 2.0)].x) * 4]
-	var top: int = 0
-	for j: int in range(1, src.stride):
-		if src.weights[middle * src.stride + j] > src.weights[middle * src.stride + top]:
-			top = j
-	wound.bone = _skeleton.find_bone(_cutter.segment_map().bind_names[src.bones[middle * src.stride + top]])
-	wound.half_width_m = lerpf(tuning.half_width_min_m, tuning.half_width_max_m, weight)
-	wound.depth = 1.0 if result.killed else clampf(weight, 0.15, 1.0)
+	wound.bone = _main_bone(src, ids[int(picks[best_from + floori(best_count / 2.0)].x) * 4])
+	wound.half_width_m = lerpf(sizes.half_width_m.x, sizes.half_width_m.y, weight)
+	wound.depth = sizes.depth.y if result.killed else clampf(weight, sizes.depth.x, sizes.depth.y)
+	if head:
+		wound.half_width_m *= tuning.head_width
+		wound.soak_scale = tuning.head_soak
 	return wound
 
 

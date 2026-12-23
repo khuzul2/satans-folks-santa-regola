@@ -677,7 +677,7 @@ func _directed(tf: Transform3D) -> Transform3D:
 
 ## Notes where the player sees the blade this tick (camera space, so that walking and the camera kick are not motion).
 func _note_drawn_blade() -> void:
-	if rig == null or rig.sweep == null or weapon == null or weapon.id != ExactCuts.tuning().weapon_id:
+	if rig == null or rig.sweep == null or weapon == null or ExactCuts.tuning().class_for(weapon.id, weapon.tags) == null:
 		_seen.clear()
 		_swept.clear()
 		return
@@ -708,6 +708,16 @@ func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 	if blow.drawn.is_empty():
 		blow.drawn.append(PackedVector3Array([xf * now[0], xf * now[1]]))
 	blow.contact = c.point
+	blow.wound = ExactCuts.tuning().class_for(weapon.id, weapon.tags)
+	blow.may_sever = weapon.id == ExactCuts.tuning().weapon_id
+	blow.thrust = move != null and move.motion_tags.has(MotionRules.TAG_THRUST)
+	if blow.wound.tines:
+		var frame: Transform3D = rig.weapon_frame()
+		var tip: Vector3 = frame * Vector3(0.0, rig.sweep.centre.y + rig.sweep.box.size.y * 0.5 - feel.sweep_grow, 0.0)
+		var seen_tip: Vector3 = BladePlane.apparent(xf, player.camera.fov, rig.viewmodel_params, tip)
+		for tine: Vector3 in BladePlane.tines(rig.model, frame):
+			var side: Vector3 = BladePlane.apparent(xf, player.camera.fov, rig.viewmodel_params, tip + frame.basis * tine) - seen_tip
+			blow.tines.append(side.normalized() * tine.length() if side.length() > 0.0001 else Vector3.ZERO)
 	# the point of the contact capsule's axis nearest the contact
 	var shape: CollisionShape3D = null
 	if c.zone != null:
@@ -913,7 +923,8 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var weight: float = blow_weight(result.damage_dealt)
 	if result.outcome == Enums.HitOutcome.HIT and result.stagger_s > 0.0:
 		result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)   # before the blow lands: the target takes it
-	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor and weapon.id == ExactCuts.tuning().weapon_id:
+	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor \
+			and ExactCuts.tuning().class_for(weapon.id, weapon.tags) != null:
 		(recv as CombatActor).exact_blow = _exact_blow(c)
 	recv.call(&"apply_hit", info, result)
 	if recv is CombatActor:

@@ -121,7 +121,7 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 			rest[v * 3 + 2] = verts[v].z
 		arrays[Mesh.ARRAY_CUSTOM0] = rest
 		if s == 0:
-			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest)
+			arrays[Mesh.ARRAY_COLOR] = _mark_gear(arrays, rest, body_name(mesh))
 		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES] if arrays[Mesh.ARRAY_BONES] != null else PackedInt32Array()
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(s, mesh.surface_get_material(s))
@@ -129,8 +129,14 @@ static func with_rest(mesh: Mesh) -> ArrayMesh:
 	return out
 
 
-## The vertex colours of a mesh with the alpha of every gear vertex at GEAR_ALPHA.
-static func _mark_gear(arrays: Array, rest: PackedFloat32Array) -> PackedColorArray:
+## The forged body a mesh is of: the file it was read from ("" when made in code).
+static func body_name(mesh: Mesh) -> StringName:
+	return StringName(mesh.resource_path.get_slice("::", 0).get_file().get_basename())
+
+
+## The vertex colours of a mesh with the alpha of every gear vertex at GEAR_ALPHA: the pieces ExactCuts.gear_tris lists for
+## `body` and the tiny ones; on a body it does not list, the pieces the slicer holds rigid.
+static func _mark_gear(arrays: Array, rest: PackedFloat32Array, body: StringName) -> PackedColorArray:
 	var src: Source = Source.new()
 	src.verts = arrays[Mesh.ARRAY_VERTEX]
 	var out: PackedColorArray = PackedColorArray()
@@ -148,11 +154,43 @@ static func _mark_gear(arrays: Array, rest: PackedFloat32Array) -> PackedColorAr
 	src.rest = rest
 	src.stride = floori(float(src.bones.size()) / float(maxi(src.verts.size(), 1)))
 	_classify(src)
+	var gear: PackedByteArray = gear_components(src, body)
 	for t: int in range(src.tri_seg.size()):
-		var gear: bool = src.comp_kind[src.tri_comp[t]] == KIND_RIGID
+		var is_gear: bool = gear[src.tri_comp[t]] == 1
 		for j: int in range(3):
 			var v: int = src.indices[t * 3 + j]
-			out[v].a = GEAR_ALPHA if gear else 1.0
+			out[v].a = GEAR_ALPHA if is_gear else 1.0
+	return out
+
+
+## Per component of `src`: 1 when it takes no flesh wound.
+static func gear_components(src: Source, body: StringName) -> PackedByteArray:
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var n: int = src.comp_kind.size()
+	var count: PackedInt32Array = PackedInt32Array()
+	count.resize(n)
+	var lo: PackedVector3Array = PackedVector3Array()
+	var hi: PackedVector3Array = PackedVector3Array()
+	lo.resize(n)
+	hi.resize(n)
+	lo.fill(Vector3(INF, INF, INF))
+	hi.fill(Vector3(-INF, -INF, -INF))
+	for t: int in range(src.tri_seg.size()):
+		var c: int = src.tri_comp[t]
+		count[c] += 1
+		for j: int in range(3):
+			var p: Vector3 = src.verts[src.indices[t * 3 + j]]
+			lo[c] = lo[c].min(p)
+			hi[c] = hi[c].max(p)
+	var listed: bool = tuning.gear_tris.has(body)
+	var counts: PackedInt32Array = tuning.gear_tris.get(body, PackedInt32Array())
+	var out: PackedByteArray = PackedByteArray()
+	out.resize(n)
+	for c: int in range(n):
+		if src.comp_kind[c] == KIND_BODY:
+			continue
+		var gear: bool = counts.has(count[c]) if listed else src.comp_kind[c] == KIND_RIGID
+		out[c] = 1 if gear or (hi[c] - lo[c]).length() < tuning.gear_tiny_m else 0
 	return out
 
 

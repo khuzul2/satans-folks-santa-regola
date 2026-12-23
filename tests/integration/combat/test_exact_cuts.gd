@@ -223,6 +223,12 @@ func test_switch_off_two_surface_bodies_sever_as_before() -> void:
 		DismemberGuard.clear()
 
 
+## A hand-made blow is the arming sword's.
+func _arm(blow: BladePlane.Blow) -> void:
+	blow.wound = ExactCuts.tuning().class_for(&"wpn_sword", Content.weapon(&"wpn_sword").tags)
+	blow.may_sever = true
+
+
 class Cue extends RefCounted:
 	var blow: BladePlane.Blow
 	var info: HitInfo
@@ -235,6 +241,7 @@ func _blow_at_arm(a: CombatActor) -> Cue:
 	var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
 	var axis: Vector3 = (a.skeleton.global_transform.basis * (line[1] - line[0])).normalized()
 	var blow: BladePlane.Blow = BladePlane.Blow.new()
+	_arm(blow)
 	blow.plane = Plane((axis + Vector3(0.0, 0.25, 0.2)).normalized(), at)
 	blow.eye = _p.camera.global_position
 	blow.along = axis.cross((at - blow.eye).normalized()).normalized()
@@ -562,6 +569,7 @@ func test_stage_timings_over_many_cuts() -> void:
 		var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
 		var axis: Vector3 = (a.skeleton.global_transform.basis * (line[1] - line[0])).normalized()
 		var blow: BladePlane.Blow = BladePlane.Blow.new()
+		_arm(blow)
 		blow.plane = Plane((axis + Vector3(0.1 * float(i % 3), 0.25, 0.2)).normalized(), at)
 		blow.eye = _p.camera.global_position
 		blow.along = axis.cross((at - blow.eye).normalized()).normalized()
@@ -596,7 +604,7 @@ func test_stage_timings_over_many_cuts() -> void:
 	assert_eq(sliced, 30, "every cut slices")
 
 
-## The triangle of the rest mesh nearest `point`: [its segment, the kind of its component].
+## The triangle of the rest mesh nearest `point`: [its segment, 1 when it is gear].
 func _under(src: MeshSlicer.Source, point: Vector3) -> Vector2i:
 	var best: float = INF
 	var out: Vector2i = Vector2i(-1, -1)
@@ -616,7 +624,7 @@ func _under(src: MeshSlicer.Source, point: Vector3) -> Vector2i:
 				d = minf(d, point.distance_to(Geometry3D.get_closest_point_to_segment(point, edge[0], edge[1])))
 		if d < best:
 			best = d
-			out = Vector2i(src.tri_seg[t], src.comp_kind[src.tri_comp[t]])
+			out = Vector2i(src.tri_seg[t], 1 if src.colors[src.indices[t * 3]].a < 0.5 else 0)
 	return out
 
 
@@ -635,7 +643,7 @@ func test_a_torso_blow_marks_the_trunk_never_the_neck() -> void:
 				for point: Vector3 in e.last_wound.points:
 					var under: Vector2i = _under(src, point)
 					assert_true(under.x == DismemberRules.TORSO or under.x == DismemberRules.PELVIS, "segment %d" % under.x)
-					assert_true(under.y != MeshSlicer.KIND_RIGID, "not on gear")
+					assert_true(under.y == 0, "not on gear")
 					high = maxf(high, point.y)
 				print("[EXACT] torso gash pitch %.2f: highest %.3f, neck joint %.3f" % [pitch, high, neck])
 				assert_true(high < neck - 0.05, "below the neck: %.3f under %.3f" % [high, neck])
@@ -654,8 +662,7 @@ func test_gear_takes_no_flesh_wound() -> void:
 	var binds: PackedStringArray = (a.get_node("Dismemberment") as Dismemberment).segment_map().bind_names
 	for t: int in range(src.tri_seg.size()):
 		var v: int = src.indices[t * 3]
-		var gear: bool = src.comp_kind[src.tri_comp[t]] == MeshSlicer.KIND_RIGID
-		assert_eq(src.colors[v].a < 0.5, gear, "the mark follows the component's kind")
+		var gear: bool = src.colors[v].a < 0.5
 		if gear and src.verts[v].y > 1.78:
 			hat += 1
 		if gear and src.tri_seg[t] == DismemberRules.ARM_LO_L and binds[src.bones[v * src.stride]] == "lowerarm_l":
@@ -670,6 +677,7 @@ func test_gear_takes_no_flesh_wound() -> void:
 			PackedVector3Array([top + Vector3(0.0, 0.0, 0.3), top + Vector3(0.1, -0.02, -0.3)]),
 			a.global_position + Vector3(0.0, 1.62, 1.1), Vector3.UP)
 	blow.contact = top
+	_arm(blow)
 	var info: HitInfo = HitInfo.new()
 	info.kind = Enums.MoveKind.LIGHT
 	info.damage = 20.0
@@ -684,4 +692,4 @@ func test_gear_takes_no_flesh_wound() -> void:
 		for point: Vector3 in e.last_wound.points:
 			var under: Vector2i = _under(src, point)
 			assert_eq(under.x, DismemberRules.HEAD)
-			assert_true(under.y != MeshSlicer.KIND_RIGID, "on skin, not gear: %s" % point)
+			assert_true(under.y == 0, "on skin, not gear: %s" % point)

@@ -70,6 +70,8 @@ static func sever_right_arm(foe: CombatActor, exact_body: ExactBody, eye: Vector
 	blow.along = axis.cross(Vector3.BACK).normalized()
 	blow.eye = eye
 	blow.contact = middle
+	blow.wound = ExactCuts.tuning().class_for(&"wpn_sword", Content.weapon(&"wpn_sword").tags)
+	blow.may_sever = true
 	var info: HitInfo = HitInfo.new()
 	info.kind = Enums.MoveKind.HEAVY
 	info.damage = 42.0
