@@ -844,7 +844,8 @@ def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Fr
             near = min(bm.verts, key=lambda v: (v.co - joints[0]).length_squared)
             face = near.link_faces[0]
             at_uv = sum((lo[uv0].uv for lo in face.loops), mathutils.Vector((0.0, 0.0))) / len(face.loops)
-            weights = [{names[0]: 1.0}, {names[0]: 0.5, names[1]: 0.5}, {names[1]: 0.5, names[2]: 0.5}, {names[2]: 1.0}]
+            joints[0] = joints[0] - (joints[1] - joints[0]).normalized() * 0.025      # its root stays inside the palm
+            weights = [{f"hand_{side}": 0.5, names[0]: 0.5}, {names[0]: 0.5, names[1]: 0.5}, {names[1]: 0.5, names[2]: 0.5}, {names[2]: 1.0}]
             radii = [radius * 1.1, radius, radius * 0.95, radius * 0.85]
             axis = (joints[3] - joints[0]).normalized()
             u = axis.orthogonal().normalized()
@@ -928,9 +929,9 @@ def run(rec: dict) -> int:
         for lo in f.loops:
             lo[uv0].uv = (lo[uv0].uv[0], lo[uv0].uv[1] * gk.BODY_V)     # the strip above holds the extras (garment_kit.LANES)
     gi = {g.name: g.index for g in body.vertex_groups}
-    if rec.get("blunt_fingers"):
-        blunt_fingers(bm, arm, gi, fr)
     dm = dress(bm, fr, rec)
+    if rec.get("blunt_fingers"):
+        blunt_fingers(bm, arm, gi, fr)   # after dress: its trunk smoothing takes the hands' height too and grinds thin fingers away
     deform_notes = {}
     if rec.get("deform") or rec.get("mask") or rec.get("shape"):
         deform_notes = af.deform(bm, fr, rec, dm) if rec.get("deform") or rec.get("mask") else {}
