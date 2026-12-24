@@ -138,8 +138,31 @@ static func _clear_line(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vec
 	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)).is_empty()
 
 
-## Takes hold of `p_figure` (already spawned at its spot) and hangs the light and the mist round it, both still dark.
-static func make(d: WaveDirector, p_figure: CombatActor, p_hold_s: float) -> AmbushReveal:
+## The overlay of the shaft's rim, dark until its `level` is set.
+static func rim_material(t: AmbushTuning) -> ShaderMaterial:
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = load(RIM_SHADER) as Shader
+	m.set_shader_parameter(&"rim_color", t.reveal_light_color)
+	m.set_shader_parameter(&"strength", t.reveal_rim_strength)
+	m.set_shader_parameter(&"rim_power", t.reveal_rim_power)
+	m.set_shader_parameter(&"level", 0.0)
+	return m
+
+
+## Lays `rim` over the meshes of `body` that wear no overlay; returns those that wear it.
+static func overlay_rim(body: Node, rim: ShaderMaterial) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi != null and (mi.material_overlay == null or mi.material_overlay == rim):
+			mi.material_overlay = rim
+			out.append(mi)
+	return out
+
+
+## Takes hold of `p_figure` (already at its spot) and hangs the light and the mist round it, both still dark. `p_rim`: the rim overlay when the
+## figure wears it already (built ahead, LOOK-11).
+static func make(d: WaveDirector, p_figure: CombatActor, p_hold_s: float, p_rim: ShaderMaterial = null) -> AmbushReveal:
 	var r: AmbushReveal = AmbushReveal.new()
 	r.name = "AmbushReveal"
 	r.director = d
@@ -147,6 +170,7 @@ static func make(d: WaveDirector, p_figure: CombatActor, p_hold_s: float) -> Amb
 	r.player = d.player
 	r.figure = p_figure
 	r.hold_s = p_hold_s
+	r._rim = p_rim
 	r._spot = p_figure.global_position
 	d.add_child(r)
 	r._build()
@@ -219,17 +243,10 @@ func _build() -> void:
 
 ## The rim of the shaft on the figure's edges (an overlay on its meshes, taken off when it is let go).
 func _mount_rim() -> void:
-	_rim = ShaderMaterial.new()
-	_rim.shader = load(RIM_SHADER) as Shader
+	if _rim == null:
+		_rim = rim_material(tuning)
 	_rim.set_shader_parameter(&"light_pos", _light_at)
-	_rim.set_shader_parameter(&"rim_color", tuning.reveal_light_color)
-	_rim.set_shader_parameter(&"strength", tuning.reveal_rim_strength)
-	_rim.set_shader_parameter(&"rim_power", tuning.reveal_rim_power)
-	for node: Node in figure.find_children("*", "MeshInstance3D", true, false):
-		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi != null and mi.material_overlay == null:
-			mi.material_overlay = _rim
-			_rimmed.append(mi)
+	_rimmed = overlay_rim(figure, _rim)
 
 
 func _strip_rim() -> void:
