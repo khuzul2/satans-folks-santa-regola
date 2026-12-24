@@ -1,5 +1,5 @@
 {
-  "cloth_median_saturation": 0.1459,
+  "cloth_median_saturation": 0.1453,
   "cloth_median_value": 0.1948,
   "files": [
     "en_villager_f_albedo.png",
@@ -7,30 +7,16 @@
     "en_villager_f_normal.png",
     "en_villager_f_mask.png"
   ],
-  "fill_ratio": 0.7182,
-  "filled_texels": 753099,
+  "fill_ratio": 0.7396,
+  "filled_texels": 775535,
   "head": "hair",
   "id": "en_villager_f",
   "mean_albedo_srgb": [
-    0.2456,
-    0.2213,
-    0.1953
+    0.2497,
+    0.2232,
+    0.196
   ],
   "paint": {},
-  "patch_spots": [
-    [
-      834,
-      517
-    ],
-    [
-      774,
-      576
-    ],
-    [
-      832,
-      352
-    ]
-  ],
   "patches": 2,
   "seed": 8420,
   "size": 1024,
@@ -39,7 +25,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.146,
+  "skin_ratio": 0.1714,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f.glb",
   "style": "kirtle"
 }

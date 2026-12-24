@@ -28,23 +28,23 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.8205,
+      0.8202,
       1.7958,
       0.2256
     ],
     "min": [
-      -0.8205,
+      -0.8202,
       -0.0217,
       -0.3567
     ],
     "size": [
-      1.641,
+      1.6404,
       1.8175,
       0.5823
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 327764,
+  "bytes": 301652,
   "caps": [
     {
       "cap_vertices": 10,
@@ -311,21 +311,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-female-full-body_rigged",
-  "triangles": 3946,
+  "triangles": 3938,
   "triangles_per_segment": {
-    "hand_l": 207,
-    "hand_r": 207,
+    "hand_l": 191,
+    "hand_r": 191,
     "head": 949,
     "lower_arm_l": 188,
     "lower_arm_r": 190,
     "lower_leg_l": 271,
     "lower_leg_r": 271,
-    "pelvis": 647,
+    "pelvis": 657,
     "torso": 443,
     "upper_arm_l": 140,
     "upper_arm_r": 140,
-    "upper_leg_l": 148,
-    "upper_leg_r": 145
+    "upper_leg_l": 154,
+    "upper_leg_r": 153
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"

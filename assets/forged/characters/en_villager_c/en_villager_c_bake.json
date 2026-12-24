@@ -7,42 +7,16 @@
     "en_villager_c_normal.png",
     "en_villager_c_mask.png"
   ],
-  "fill_ratio": 0.7099,
-  "filled_texels": 744371,
+  "fill_ratio": 0.7348,
+  "filled_texels": 770446,
   "head": "hair",
   "id": "en_villager_c",
   "mean_albedo_srgb": [
-    0.2925,
+    0.295,
     0.2776,
-    0.2613
+    0.2599
   ],
   "paint": {},
-  "patch_spots": [
-    [
-      769,
-      867
-    ],
-    [
-      938,
-      808
-    ],
-    [
-      690,
-      533
-    ],
-    [
-      778,
-      577
-    ],
-    [
-      719,
-      220
-    ],
-    [
-      928,
-      844
-    ]
-  ],
   "patches": 4,
   "seed": 24561,
   "size": 1024,
@@ -51,7 +25,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1365,
+  "skin_ratio": 0.1658,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_c.glb",
   "style": "tunic"
 }

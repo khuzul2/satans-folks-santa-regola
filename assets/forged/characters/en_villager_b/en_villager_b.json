@@ -28,23 +28,23 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.9176,
+      0.8883,
       1.8616,
       0.2104
     ],
     "min": [
-      -0.9176,
+      -0.8883,
       -0.0222,
       -0.3328
     ],
     "size": [
-      1.8352,
+      1.7766,
       1.8838,
       0.5432
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 331604,
+  "bytes": 302552,
   "caps": [
     {
       "cap_vertices": 11,
@@ -103,32 +103,32 @@
       "triangles": 12
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 9,
       "partner": 9,
-      "ring_vertices": 22,
+      "ring_vertices": 27,
       "segment": 2,
-      "triangles": 11
+      "triangles": 9
     },
     {
-      "cap_vertices": 11,
+      "cap_vertices": 9,
       "partner": 2,
-      "ring_vertices": 22,
+      "ring_vertices": 27,
       "segment": 9,
-      "triangles": 11
+      "triangles": 9
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 9,
       "partner": 11,
-      "ring_vertices": 23,
+      "ring_vertices": 26,
       "segment": 2,
-      "triangles": 12
+      "triangles": 9
     },
     {
-      "cap_vertices": 12,
+      "cap_vertices": 9,
       "partner": 2,
-      "ring_vertices": 23,
+      "ring_vertices": 26,
       "segment": 11,
-      "triangles": 12
+      "triangles": 9
     },
     {
       "cap_vertices": 10,
@@ -312,21 +312,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3944,
+  "triangles": 3950,
   "triangles_per_segment": {
-    "hand_l": 211,
-    "hand_r": 211,
+    "hand_l": 183,
+    "hand_r": 183,
     "head": 1197,
     "lower_arm_l": 178,
     "lower_arm_r": 178,
     "lower_leg_l": 183,
     "lower_leg_r": 183,
-    "pelvis": 643,
+    "pelvis": 676,
     "torso": 458,
     "upper_arm_l": 152,
     "upper_arm_r": 152,
-    "upper_leg_l": 96,
-    "upper_leg_r": 102
+    "upper_leg_l": 115,
+    "upper_leg_r": 112
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"
