@@ -16,9 +16,11 @@ import random
 import sys
 from pathlib import Path
 
+import bpy  # noqa: F401  (gd.py runs a script in Blender when it finds this line; mathutils needs it loaded first)
+from mathutils import Matrix, Vector
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import forge_mood as fm  # noqa: E402  (loads bpy before mathutils)
-from mathutils import Matrix, Vector  # noqa: E402
+import forge_mood as fm  # noqa: E402
 
 FOOT = -0.3                          # the walls go this far into the ground
 STRAIGHT = 2.7                       # below this height nothing leans: the door hangs there
@@ -29,9 +31,10 @@ DOOR_HEAD = 2.62
 SLIT_HALF, SLIT_TALL, SLIT_DEEP = 0.12, 1.15, 0.15
 BELL_WALL = 0.42                     # thickness of the walls round the bell
 ROW, COLUMN = 0.75, 0.68             # the net of the walls
-ROUGH = 0.022
+ROUGH = 0.034
+MID_COURSE = 7.9                     # a second thin string course, between the slits
 BELL_HANGS = 0.50                    # the bell's mouth below the spring of the arches
-for _slot, _colour, _tile in (("rubble", "#57564F", 1.2), ("slab", "#3C3E42", 1.2), ("iron", "#2A2826", 0.6), ("glow", "#C98A45", 1.0)):
+for _slot, _colour, _tile in (("rubble", "#57564F", 1.2), ("slab", "#3C3E42", 1.2), ("iron", "#2A2826", 0.6), ("glow", "#C98A45", 1.0), ("belfry", "#C98A45", 1.0)):
     fm.SLOTS[_slot] = _colour
     fm.TILE[_slot] = _tile
 
@@ -147,6 +150,17 @@ class Tower:
             self.m.face([self.corner(side, ua, out, za, ROUGH), self.corner(side, ub, out, zb, ROUGH),
                          self.corner(side, ub, back, zb, back_rough), self.corner(side, ua, back, za, back_rough)], "rubble")
 
+    def light(self, side: int, bells: Hole, room: float) -> None:
+        """The lit far side of the bell storey: sheets in the shape of this side's arches that face inward only. Through the arches across one sees the
+        bell dark before them; from this side one looks through them."""
+        wide, tall = bells.right - bells.left, bells.arcs[0][len(bells.arcs[0]) // 2][1] - bells.low
+        inner = [bells.arcs[0][-1][0], bells.arcs[1][0][0]]
+        shapes = [[(inner[0], bells.low), (inner[1], bells.low), (inner[1], bells.spring), (inner[0], bells.spring)]]
+        shapes += [[(arc[0][0], bells.low), (arc[-1][0], bells.low)] + list(reversed(arc)) for arc in bells.arcs]
+        for shape in shapes:
+            back = list(reversed(shape))
+            self.m.face([self.m.vert(self.at(side, u, room + 0.01, z)) for u, z in back], "belfry", [((u - bells.left) / wide, (z - bells.low) / tall) for u, z in back])
+
     def flat(self, half: float, z: float, up: bool, slot: str) -> None:
         ids = [self.m.vert(self.warp(Vector((x * half, y * half, z)))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         self.m.face(ids if up else list(reversed(ids)), slot)
@@ -180,6 +194,7 @@ class Tower:
             bell_us = sorted({-room, room} | {u for u in us if bells.left <= u <= bells.right})
             self.wall(side, room, bell_us, bell_zs, [bells], 0.0, True)
             self.reveal(side, bells.outline(us, zs), half, room)
+            self.light(side, bells, room)
             if doors:
                 self.reveal(side, door.outline(us, zs), half, inner)
         for side, h in slits:                                                    # a slit ends on a board, its pane before it, bars before that
@@ -215,31 +230,32 @@ class Tower:
             z, i = FOOT, side
             while z < self.p["top"] - 0.1:
                 tall = min(rng.uniform(0.27, 0.46), self.p["top"] - z)
-                long, short = rng.uniform(0.40, 0.58), rng.uniform(0.22, 0.32)
+                long, short = rng.uniform(0.28, 0.46), rng.uniform(0.18, 0.28)
                 along, deep = (long, short) if i % 2 == 0 else (short, long)
                 if side == 0 and z < DOOR_HEAD + 0.2:                            # the door stands close to this corner
                     along = min(along, 0.24)
-                proud = rng.uniform(0.026, 0.045)
+                proud = rng.uniform(0.030, 0.044)
                 self.stone(side, (along, deep, tall - 0.012), half + proud - along / 2, half + proud - deep / 2, z + tall / 2,
-                           "stone" if rng.random() < 0.4 else "rubble", 0.012, 0.018)
+                           "stone" if rng.random() < 0.18 else "rubble", 0.016, 0.03)
                 z += tall
                 i += 1
 
     def dress(self) -> None:
-        """Sills and heads of the slits, a thin string course under the bell storey, arch stones and the small middle columns."""
+        """Sills and heads of the slits, two thin string courses, arch stones and the small middle columns."""
         p, rng = self.p, self.rng
         half, r, c, spring = p["half"], p["arch"], p["pair"], p["spring"]
         for side, u, z in p["slits"]:
             self.stone(side, (0.52, 0.12, 0.17), u + 0.02, half - 0.02, z - 0.085)
             self.stone(side, (0.60, 0.12, 0.21), u - 0.02, half - 0.02, z + SLIT_TALL + 0.105)
         for side in range(4):
-            u = -half - 0.05
-            while u < half:
-                run = min(rng.uniform(0.6, 1.1), half + 0.05 - u)
-                if half + 0.05 - u - run < 0.3:
-                    run = half + 0.05 - u
-                self.stone(side, (run - 0.01, 0.16, 0.13), u + run / 2, half - 0.02 + rng.uniform(-0.008, 0.008), p["sill"] - 0.15 + rng.uniform(-0.012, 0.012))
-                u += run
+            for level, tall in ((p["sill"] - 0.15, 0.13), (MID_COURSE, 0.10)):
+                u = -half - 0.05
+                while u < half:
+                    run = min(rng.uniform(0.6, 1.1), half + 0.05 - u)
+                    if half + 0.05 - u - run < 0.3:
+                        run = half + 0.05 - u
+                    self.stone(side, (run - 0.01, 0.16, tall), u + run / 2, half - 0.02 + rng.uniform(-0.008, 0.008), level + rng.uniform(-0.012, 0.012))
+                    u += run
             for mid in (-c, c):
                 rings = []
                 for rr, out in ((r - 0.012, half - 0.03), (r - 0.012, half + 0.035), (r + 0.155, half + 0.035), (r + 0.155, half - 0.04)):
@@ -333,9 +349,8 @@ class Tower:
         p = self.p
         mouth = p["spring"] - BELL_HANGS
         front = self.at(0, -1.56, p["half"], p["floor"] - 1.35)
-        eave, reach = p["roof"][0]
         return {"bell": self.warp(Vector((0, 0, mouth))), "beam": self.warp(Vector((0, 0, mouth + 1.0))), "belfry_lamp": self.warp(Vector((0, 0, mouth - 0.38))),
-                "lantern": front, "roof_lamp": self.at(0, 0.0, reach + 0.95, eave + 0.15)}
+                "lantern": front, "high_lantern": self.at(0, 1.56, p["half"] + 0.03, p["spring"] - 0.20)}
 
 
 def build_bell_tower(p: dict) -> tuple[fm.Mesh, dict]:

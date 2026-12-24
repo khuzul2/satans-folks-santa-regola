@@ -9,8 +9,10 @@ const DOOR: String = "res://scenes/world/props/village_door_round.tscn"
 const HINGE: float = -0.56
 ## Triangles of the tower of kit pieces, its lantern and bell included, and of the kit pieces the new one still uses.
 const KIT_TOWER: int = 20299
-const STILL_USED: Array[String] = ["mk/door-frame-round-wood-dark", "mv/bell", "fp/lantern-wall"]
-const MATERIALS: Array[String] = ["mat_ruin_stone.tres", "mat_church_stone.tres", "mat_slate_roof.tres", "mat_timber.tres", "mat_iron.tres", "window_glow.tres"]
+const STILL_USED: Array[String] = ["mk/door-frame-round-wood-dark", "mv/bell", "fp/lantern-wall", "fp/lantern-wall"]
+const MATERIALS: Array[String] = ["mat_ruin_stone.tres", "mat_church_stone.tres", "mat_slate_roof.tres", "mat_timber.tres", "mat_iron.tres", "window_glow.tres", "belfry_glow.tres"]
+## The lit sheets of the bell storey look inward only and are not there by day: no ray counts them.
+const SHEET: String = "belfry_glow.tres"
 const NAVE_RIDGE: float = 10.6
 const HALF: float = 2.0
 const PROUD: float = 0.12                 # nothing on the shaft stands further out than this
@@ -33,7 +35,15 @@ static func _collect(node: Node, xf: Transform3D, into: PackedVector3Array) -> v
 		xf = xf * shown.transform
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
 	if mesh_node != null and mesh_node.mesh != null:
-		into.append_array(xf * mesh_node.mesh.get_faces())
+		for s: int in range(mesh_node.mesh.get_surface_count()):
+			var mat: Material = mesh_node.mesh.surface_get_material(s)
+			if mat != null and mat.resource_path.ends_with(SHEET):
+				continue
+			var arrays: Array = mesh_node.mesh.surface_get_arrays(s)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for i: int in indices:
+				into.append(xf * verts[i])
 	for child: Node in node.get_children():
 		_collect(child, xf, into)
 

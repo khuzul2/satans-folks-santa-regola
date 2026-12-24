@@ -26,6 +26,10 @@ instance uniform float dawn_level : hint_range(0.0, 1.0), instance_index(6) = 0.
 uniform float dawn_boost = 3.0;
 uniform vec3 dawn_color : source_color = vec3(1.0, 0.64, 0.1);   // the fog greys and reddens a half-lit pane: ask for a deeper yellow
 
+// The bell storey of the church tower: a sheet behind the open arches, lit from the lamp under the bell and dying away round it.
+// By day it is not there and one looks through the arches.
+uniform float open_air = 0.0;
+
 void fragment() {
 	float on = max(night_level, always_on);
 	float wob = 1.0 + flicker * (sin(TIME * 6.3 + UV.x * 9.0) * 0.5 + sin(TIME * 11.1 + UV.y * 7.0) * 0.5);
@@ -34,6 +38,14 @@ void fragment() {
 	ALBEDO = mix(dark, glow_color * 0.25, on);
 	ROUGHNESS = mix(0.08, 0.8, on);
 	EMISSION = mix(glow_color, dawn_color, dawn_level) * glow_energy * on * wob * mix(0.55, 1.0, edge) * (1.0 + dawn_boost * dawn_level);
+	if (open_air > 0.5) {
+		if (on < 0.02) {
+			discard;
+		}
+		ALBEDO = vec3(0.0);    // the lamp before it would burn it out to grey
+		SPECULAR = 0.0;
+		EMISSION *= mix(1.0, 0.42, smoothstep(0.1, 0.62, length((UV - vec2(0.5, 0.56)) * vec2(1.0, 1.15))));
+	}
 	if (coals > 0.5) {
 		vec2 p = (UV - 0.5) * (coals_size + 2.0 * soot_width);
 		vec2 bed = p / coals_size + 0.5;    // 0-1 over the bed; bed.y runs down it

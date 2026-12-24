@@ -1,0 +1,108 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.2872,
+      21.2016,
+      2.4363
+    ],
+    "min": [
+      -2.5085,
+      -0.3,
+      -2.3626
+    ],
+    "size": [
+      4.7957,
+      21.5016,
+      4.7989
+    ]
+  },
+  "budget_triangles": 9000,
+  "builder": "bell_tower",
+  "bytes": 425408,
+  "file": "assets/forged/props/bell_tower_a.glb",
+  "id": "bell_tower_a",
+  "kind": "made",
+  "length_m": 21.5016,
+  "markers": {
+    "beam": [
+      -0.1082,
+      16.8,
+      0.045
+    ],
+    "belfry_lamp": [
+      -0.0968,
+      15.42,
+      0.0393
+    ],
+    "bell": [
+      -0.1013,
+      15.8,
+      0.0409
+    ],
+    "high_lantern": [
+      1.4217,
+      16.1,
+      2.0276
+    ],
+    "lantern": [
+      -1.5793,
+      12.55,
+      1.996
+    ]
+  },
+  "materials": [
+    "mood_belfry",
+    "mood_glow",
+    "mood_iron",
+    "mood_rubble",
+    "mood_slab",
+    "mood_stone",
+    "mood_timber"
+  ],
+  "origin": "ground, the tower's axis; the front looks to Godot +Z",
+  "params": {
+    "arch": 0.52,
+    "course": 0.46,
+    "cross": 0.95,
+    "door": 1.0,
+    "floor": 13.9,
+    "half": 2.0,
+    "lean": [
+      -0.1,
+      0.05
+    ],
+    "pair": 0.68,
+    "roof": [
+      [
+        17.9,
+        2.3
+      ],
+      [
+        20.25,
+        0.0
+      ]
+    ],
+    "seed": 71,
+    "sill": 14.3,
+    "slab": 0.62,
+    "slits": [
+      [
+        0,
+        -0.15,
+        9.2
+      ],
+      [
+        3,
+        0.2,
+        5.7
+      ]
+    ],
+    "spring": 16.3,
+    "taper": 0.025,
+    "top": 18.0,
+    "wall": 0.2
+  },
+  "triangles": 7751,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

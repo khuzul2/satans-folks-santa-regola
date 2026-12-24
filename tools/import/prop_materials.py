@@ -24,7 +24,8 @@ MATS = "res://assets/forged/materials/%s.tres"
 SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "mood_timber": MATS % "mat_timber",
          "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_pit": MATS % "mat_grave_pit", "mood_hide": MATS % "mat_hide",
          "mood_rubble": MATS % "mat_ruin_stone", "mood_slab": MATS % "mat_slate_roof", "mood_iron": IRON,
-         "mood_glow": "res://scenes/world/buildings/window_glow.tres"}
+         "mood_glow": "res://scenes/world/buildings/window_glow.tres",
+         "mood_belfry": "res://scenes/world/buildings/belfry_glow.tres"}
 
 
 def load_remap():

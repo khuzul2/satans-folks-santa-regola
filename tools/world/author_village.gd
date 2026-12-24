@@ -19,7 +19,7 @@ const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 const TOWER_DOOR_HALF: float = 0.65
 const TOWER_DOOR_TOP: float = 2.4
 const TOWER_BELL_WALL: float = 0.42
-## Running numbers of the kit pieces the tower no longer has: before the door, from there to the bell's lamp, from the lantern to the roof lamp.
+## Running numbers of the kit pieces the tower no longer has: before the door, from there to the bell's lamp, from its lantern to the high one.
 const TOWER_SKIP_TO_DOOR: int = 3
 const TOWER_SKIP_TO_BELFRY: int = 101
 const TOWER_SKIP_TO_ROOF: int = 2
@@ -30,7 +30,7 @@ const WALL_LANTERN_FLOOR: Vector3 = Vector3(0.0, 0.14, 0.82)
 const WALL_LANTERN_BASE: Vector2 = Vector2(0.22, 0.22)
 const TOWER_LANTERN_ENERGY: float = 8.0
 const TOWER_LANTERN_RANGE: float = 30.0
-## The lamp that washes the front slope of the tower roof.
+## The lamp of the tower's high lantern, under the eaves.
 const DORMER_LAMP_ENERGY: float = 8.0
 const DORMER_LAMP_RANGE: float = 30.0
 ## The smithy's lantern on an arm from its front left post, and the light it gives (the former fill light of the open
@@ -412,7 +412,10 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	var door_at: Vector3 = at + Vector3(JsonUtil.get_float(JsonUtil.get_dict(made, "params"), "door"), 0.0, 2.0)
 	b.mod("mk/door-frame-round-wood-dark", door_at)
 	b.box(TOWER_BEAM, at + _tower_marker(made, "beam"), "mat_timber", 0.0, false)
-	b.mod("mv/bell", at + _tower_marker(made, "bell"), 0.0, 1.3)
+	var bell: Node3D = b.mod("mv/bell", at + _tower_marker(made, "bell"), 0.0, 1.3)
+	b.root.set_editable_instance(bell, true)      # or the bake would find the kit's bright brass again
+	for part: Node in bell.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).material_override = VillageBuilder.material("mat_iron")
 	b.extra = false
 	b.skip(TOWER_SKIP_TO_DOOR)
 	b.door(&"door_church_tower", door_at + Vector3(-0.56, 0.0, 0.0), 0.0, true, true)
@@ -420,10 +423,14 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	# Under the bell's mouth: it lights walls, columns and boards round the bell and leaves the bell's outside dark.
 	b.lamp(at + _tower_marker(made, "belfry_lamp"), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
 	_tower_lantern(b, at + _tower_marker(made, "lantern"))
+	b.lamp(at + _tower_marker(made, "lantern") + WALL_LANTERN_GLASS, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 	b.skip(TOWER_SKIP_TO_ROOF)
-	# Before the front slope of the roof, which nothing below the eaves can light: it washes the slabs, so the tower still reads
-	# from 60 m at night (art-direction.md 7). It has kept its name from the dormer it once stood before.
-	b.lamp(at + _tower_marker(made, "roof_lamp"), LAMP_WARM, DORMER_LAMP_ENERGY, DORMER_LAMP_RANGE, "dormer_lamp")
+	# A second lantern beside the bell arches, right under the eaves: it lights the upper walls, the arches and the roof's edge, so the
+	# tower still reads from 60 m at night (art-direction.md 7). Its lamp has kept the name of the dormer it once stood before.
+	b.extra = true
+	_tower_lantern(b, at + _tower_marker(made, "high_lantern"))
+	b.extra = false
+	b.lamp(at + _tower_marker(made, "high_lantern") + WALL_LANTERN_GLASS, LAMP_WARM, DORMER_LAMP_ENERGY, DORMER_LAMP_RANGE, "dormer_lamp")
 
 
 ## A marker of a forged model, from the report beside it.
@@ -499,7 +506,7 @@ static func _span(a: Vector3, b: Vector3) -> AABB:
 	return AABB(a, b - a).abs()
 
 
-## The kit's wall lantern on the front of the tower, under the string course of the bell storey. `mount` is the bracket's foot on the stone.
+## The kit's wall lantern on the front of the tower, without its lamp. `mount` is the bracket's foot on the stone.
 func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
 	b.mod("fp/lantern-wall", mount, 0.0)
 	var glass: Vector3 = mount + WALL_LANTERN_GLASS
@@ -508,7 +515,6 @@ func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
 	# A flat card under the glass: from the lane the crossed upright cards alone read as a bright X.
 	var base: MeshInstance3D = b.glow(WALL_LANTERN_BASE, mount + WALL_LANTERN_FLOOR, 0.0, "window_glow")
 	base.rotation_degrees.x = 90.0
-	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
 func _churchyard(b: VillageBuilder) -> void:
