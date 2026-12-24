@@ -55,6 +55,8 @@ def main() -> int:
         wanted = {s: SLOTS[s] for s in slots}
         if "mood_soil" in wanted and glb.stem.startswith(GRAVE_EARTH):
             wanted["mood_soil"] = MATS % "mat_grave_soil"
+        if "mood_stone" in wanted and glb.stem.startswith("dry_wall_"):     # field stone, not the church's dressed stone
+            wanted["mood_stone"] = MATS % "mat_rock"
         new = remap_text(old, wanted)
         # remap_text takes a path that is already there as done: one slot mapped must not hide a second one that is missing
         missing = [s for s in slots if '"%s"' % s not in new]
