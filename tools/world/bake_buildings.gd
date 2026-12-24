@@ -29,7 +29,8 @@ const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
-## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own).
+## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own),
+## and turns the sign of their marks: they age by day only, their night stays as it was.
 const WORN: PackedStringArray = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
 const WORN_KIN: PackedStringArray = ["mat_plaster", "mat_timber", "mat_planks"]
 const AGE_WINDOW: float = 10.0
@@ -516,7 +517,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 					var facings: PackedVector3Array = normals
 					facing = (normal_basis * facings[i]).normalized()
 				var indoors: bool = _in_room(xf * verts[i], facing, merge.room)
-				group.marks.append(Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name))
+				var mark: Vector2 = Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name)
+				group.marks.append(Vector2(-mark.x, mark.y) if merge.worn else mark)
 			if normals is PackedVector3Array:
 				var normals_in: PackedVector3Array = normals
 				group.normals.append((normal_basis * normals_in[i]).normalized())

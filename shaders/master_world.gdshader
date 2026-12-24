@@ -751,8 +751,9 @@ void fragment() {
 	}
 
 	float house_fill = 0.0;
+	float house_gloss = 1.0;
 	if (!splat_mode) {
-		house_fill = house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, dist, albedo, rough);
+		house_fill = house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, dist, albedo, rough, house_gloss);
 	}
 
 	// grime: mud line from the ground up, soot streaks
@@ -1000,6 +1001,8 @@ void fragment() {
 		float broken = smoothstep(0.42, 0.66, nz_value(v_world_pos.xz * 4.0 + 57.0));
 		v_gloss = mix(1.0, mix(inn_dry_night_gloss, inn_wet_night_gloss * mix(0.2, 1.0, broken) * (1.0 - 0.6 * puddle), g_wetness), yard_in);
 	}
+	SPECULAR *= house_gloss;
+	v_gloss *= house_gloss;
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
 	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	AO = mix(1.0, ao_v, ao_strength);

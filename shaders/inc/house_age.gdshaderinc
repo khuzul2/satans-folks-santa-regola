@@ -1,6 +1,7 @@
 // The village houses are old, damp and smoked (MOOD-7). master_world calls house_age() once, after its own grime.
 // Only the houses age: tools/world/bake_buildings.gd writes a mark in UV2 of every house vertex, and a mesh without UV2 reads 0.
-// Whatever lies below AGE_MARKED is no mark.
+// Whatever lies below AGE_MARKED is no mark. A house under tiles carries its x with a minus sign: like the inn it ages by day only,
+// its night is the one approved before MOOD-7.
 //   UV2.x  0 not a house | AGE_WINDOW or AGE_DOOR + metres from the middle of the opening | AGE_PLAIN | AGE_TILES, + 1 where the
 //          ridge runs along the house's x | AGE_GABLE | AGE_CHIMNEY | AGE_IRON
 //   UV2.y  metres above the head of that opening; for tiles and gables, metres above their foot; for a chimney, metres below its mouth;
@@ -34,15 +35,16 @@ const float AGE_AT_NEAR = 0.05;                            // metres: only the b
 const float AGE_CUT_ENDS = -2.5;                           // forge_mood.py gives the cut straw ends of an eave a v below this
 const float AGE_STOREY = 3.05;                             // where the kit's upper storey begins
 const float AGE_WINDOW_HEAD = 2.55;
-const float AGE_NIGHT_LIFT = 0.05;                         // stains take a good part of a wall's light; lamplit walls get it back at night
+const float AGE_NIGHT_LIFT = 0.05;                         // under thatch the stains stay at night; lamplit walls get some of the light back
 const float AGE_THATCH_NIGHT = 0.42;                       // straw is paler than the tiles it replaced: at night it must not stand out
 const float AGE_THATCH_FAR = 2.2;                          // by day, across the square: a roof stands clear of the forest behind it
 const float AGE_WORN_TONE = 0.95;                          // sound plaster between the marks, against the clean material
-const float AGE_WORN_WET = 0.80;                           // what a streak or the damp takes from it
+const float AGE_WORN_WET = 0.86;                           // what a streak or the damp takes from it
 const float AGE_GABLE_BEAM = 2.50;                         // the kit gable's lower cross beam, metres above its foot
 const float AGE_WORN_WOOD = 0.30;                          // by day the beams of a worn house go down with its plaster, so that they stand out as before
 const float AGE_FILL_WALL = 0.21;                          // the pale sky's light in the shade of the eaves, by day only
 const float AGE_FILL_THATCH = 0.46;
+const vec4 AGE_INN_BARE = vec4(-3.42, 4.72, 0.50, 0.58);    // the inn's front: x and y of the middle of its bare wattle, half its size
 const vec3 AGE_SOOT = vec3(0.012, 0.011, 0.011);
 const vec3 AGE_MOSS = vec3(0.034, 0.045, 0.024);
 
@@ -91,7 +93,8 @@ float age_opening(vec2 mark, float along) {
 	float drip = 0.0;
 	if (!door) {
 		float under = -1.45 - up;    // metres below the sill
-		drip = exp(-pow((off - 0.6) / 0.16, 2.0)) * smoothstep(0.0, 0.06, under) * (1.0 - smoothstep(0.2, 1.1, under + 0.7 * (n - 0.5)));
+		float end = (off - 0.6) / 0.16;
+		drip = exp(-end * end) * smoothstep(0.0, 0.06, under) * (1.0 - smoothstep(0.2, 1.1, under + 0.7 * (n - 0.5)));
 	}
 	return max(plume, 0.65 * drip);
 }
@@ -116,7 +119,9 @@ float age_runs(float along, float y, float wide) {
 // What years of weather leave on limewash, to be read from 10 to 15 m. Age is contrast, not an even coat of dirt: the wall stays pale,
 // a few wide ragged streaks hang from the eaves, the gable's cross beam and the sills, damp climbs from the ground, and here and there
 // the coat has come off and the wattle shows. A factor for the clean coat's colour.
-float age_worn_plaster(vec2 mark, float along, float y) {
+// The inn's front is little plaster between many windows: fewer streaks, paler between them, one bare patch where the wall is widest.
+float age_worn_plaster(vec2 mark, float along, vec3 at, bool inn) {
+	float y = at.y;
 	float storey = floor(y / AGE_STOREY);
 	float fallen = AGE_STOREY * (storey + 1.0) - y;
 	if (mark.x > AGE_GABLE - 0.5 && mark.x < AGE_GABLE + 0.5) {
@@ -132,7 +137,7 @@ float age_worn_plaster(vec2 mark, float along, float y) {
 	float len = 1.2 + 1.0 * b;
 	float wide = (0.30 + 0.20 * c) * (1.0 - 0.35 * clamp(fallen / len, 0.0, 1.0));
 	float off = abs(x - strip - (0.40 + 0.20 * b)) + 0.10 * (hair - 0.5);
-	float wet = step(0.08, a) * step(0.0, fallen) * (1.0 - smoothstep(wide * 0.35, wide * 1.15, off)) * (1.0 - smoothstep(0.50 * len, len, fallen + 0.9 * (hair - 0.5)));
+	float wet = step(inn ? 0.35 : 0.08, a) * step(0.0, fallen) * (1.0 - smoothstep(wide * 0.35, wide * 1.15, off)) * (1.0 - smoothstep(0.50 * len, len, fallen + 0.9 * (hair - 0.5)));
 	if (mark.x < 0.5 * (AGE_WINDOW + AGE_DOOR)) {
 		float under = -1.45 - mark.y;                 // metres below the sill
 		float across = mark.x - AGE_WINDOW;
@@ -143,24 +148,42 @@ float age_worn_plaster(vec2 mark, float along, float y) {
 		wet = max(wet, sill * smoothstep(-0.05, 0.08, under) * (1.0 - smoothstep(0.35 * reach, reach, under + 0.7 * (hair - 0.5))));
 	}
 	wet *= 0.78 + 0.34 * hair;
-	float damp = 1.0 - smoothstep(0.30, 1.0, y + 0.8 * (nz_fbm2(vec2(along * 0.9, y * 0.5 + 60.0)) - 0.5) + 0.25 * (hair - 0.5));
-	wet = clamp(max(wet, 0.85 * damp), 0.0, 1.0);
+	float damp = 1.0 - smoothstep(0.35, 1.2, y + 0.8 * (nz_fbm2(vec2(along * 0.9, y * 0.5 + 60.0)) - 0.5) + 0.25 * (hair - 0.5));
+	wet = clamp(max(wet, 0.92 * damp), 0.0, 1.0);
 	float bare = smoothstep(0.57, 0.60, nz_fbm2(vec2(along * 0.75, y * 0.9) + 83.0) + 0.12 * (nz_value(vec2(along, y) * 6.0) - 0.5));
-	float wattle = 0.30 + 0.30 * nz_value(vec2(along * 3.0, y * 16.0)) + 0.16 * nz_value(vec2(along, y) * 14.0);
-	float tone = AGE_WORN_TONE - 0.16 * smoothstep(0.3, 0.75, nz_fbm2(vec2(along * 0.4, y * 0.5 + 7.0)));
+	if (inn && at.z > age_box.w) {
+		vec2 off_patch = (at.xy - AGE_INN_BARE.xy) / AGE_INN_BARE.zw;
+		bare = 1.0 - smoothstep(0.93, 1.0, length(off_patch) + 0.9 * (nz_fbm2(at.xy * 1.9 + 5.0) - 0.5) + 0.25 * (nz_value(at.xy * 8.0) - 0.5));
+	}
+	if (inn) {
+		bare *= step(age_box.w, at.z);               // one place, not one on every side
+	}
+	float wattle = 0.30 + 0.30 * nz_value(vec2(along * 2.0, y * 9.0)) + 0.16 * nz_value(vec2(along, y) * 14.0);
+	float tone = (inn ? 1.18 : AGE_WORN_TONE) - 0.16 * smoothstep(0.3, 0.75, nz_fbm2(vec2(along * 0.4, y * 0.5 + 7.0)));
+	wattle *= inn ? 0.55 : 1.0;                      // its wall stands in full light
 	return tone * (1.0 - AGE_WORN_WET * wet) * mix(1.0, wattle, bare);
 }
 
 // Ages the surface; gives back how much of its colour the sky lights in the shade (0 at night).
-float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, inout vec3 albedo, inout float rough) {
+float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, inout vec3 albedo, inout float rough, inout float gloss) {
 	if (age_amount <= 0.0) {
 		return 0.0;
 	}
-	vec2 mark = age_mark(at, uv2, origin);
+	bool tiled = uv2.x < 0.0;
+	bool inn = abs(uv2.x) < AGE_MARKED;               // whatever ages without a mark is the inn
+	vec2 mark = age_mark(at, vec2(abs(uv2.x), uv2.y), origin);
 	if (mark.x < AGE_MARKED) {
 		return 0.0;
 	}
 	float k = age_amount;
+	float soiled = 1.0;
+	if (tiled || inn) {
+		soiled = smoothstep(4.8, 6.0, g_time_of_day) * (1.0 - smoothstep(19.0, 20.5, g_time_of_day));
+		if (soiled <= 0.0) {
+			return 0.0;
+		}
+		k *= soiled;
+	}
 	float day = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	if (mark.x > AGE_IRON - 1.0) {
 		albedo *= mix(1.0, 0.34, k * day);            // rusted black; by night the lamp in it shows it as before
@@ -169,32 +192,41 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 	float house = nz_hash21(floor(origin * 0.37));
 	float shift = house * 57.0;                       // two equal houses never wear alike
 	float slope_wet = 0.0;
+	float flank = 1.0;
 	if (age_thatch) {
 		// the tile must not be read across a roof: a second cut of it, one course lower, comes and goes
-		float swap = smoothstep(0.35, 0.65, nz_value(uv * vec2(0.9, 1.3) + shift));
+		// On a hip uv jumps from one side's straw to the next: there everything counted along uv fades to its mean, or it ends in a hard edge.
+		flank = smoothstep(0.0, 0.5, abs(abs(nrm.x) - abs(nrm.z)) / (abs(nrm.x) + abs(nrm.z) + 0.01));
+		float swap = mix(0.5, smoothstep(0.35, 0.65, nz_value(uv * vec2(0.9, 1.3) + shift)), flank);
 		vec3 other = texture(albedo_tex, vec2(uv.x * 0.83 + 0.37 + house, uv.y + 0.5)).rgb;
 		vec3 own = texture(albedo_tex, uv).rgb;
-		albedo *= mix(vec3(1.0), other / max(own, vec3(0.02)), swap);
-		float tone = nz_fbm2(uv * vec2(0.35, 0.5) + shift + 3.0);
+		// across the square the courses would read as a weave: there a third cut, drawn out down the slope, leaves long straws and no bands
+		float drawn = day * smoothstep(9.0, 20.0, dist);
+		vec3 longs = texture(albedo_tex, vec2(uv.x * 1.07 + 0.21 + house, uv.y * 0.19 + 0.4)).rgb;
+		albedo *= mix(mix(own, other, swap), longs, drawn) / max(own, vec3(0.02));
+		float tone = mix(0.5, nz_fbm2(uv * vec2(0.35, 0.5) + shift + 3.0), flank);
 		albedo *= 1.0 + k * (1.5 * (tone - 0.5) + 0.35 * (house - 0.5));
 		// rain runs down the slope in dark lanes: broad ones that wander, thin ones between
-		float broad = smoothstep(0.52, 0.80, nz_value(vec2(uv.x * 1.15 + 0.25 * nz_value(uv * 1.7), uv.y * 0.16) + shift));
-		float thin = smoothstep(0.60, 0.85, nz_value(vec2(uv.x * 5.3, uv.y * 0.35) + shift * 1.7));
-		albedo *= 1.0 - k * clamp(0.50 * broad + 0.28 * thin, 0.0, 0.7);
+		float broad = mix(0.3, smoothstep(0.52, 0.80, nz_value(vec2(uv.x * 1.15 + 0.25 * nz_value(uv * 1.7), uv.y * 0.16) + shift)), flank);
+		float thin = mix(0.2, smoothstep(0.60, 0.85, nz_value(vec2(uv.x * 5.3, uv.y * 0.35) + shift * 1.7)), flank);
+		albedo *= 1.0 - k * clamp(0.50 * broad + 0.28 * thin * (1.0 - 0.6 * drawn), 0.0, 0.7);
 		// the eave stays wet and rots; under it the straw is black with smoke
-		float low = 1.0 - smoothstep(0.0, 0.75, uv.y + 0.5 * (nz_value(uv * vec2(2.3, 1.0) + shift) - 0.5));
+		float low = 1.0 - smoothstep(0.0, 0.75, uv.y + 0.5 * flank * (nz_value(uv * vec2(2.3, 1.0) + shift) - 0.5));
+		// the cut ends' darkness runs out ragged into the lowest straw, and the loose strands of the fringe (v from 0 at the tip) stay dark
+		float rim = uv.y < AGE_CUT_ENDS ? 0.0 : smoothstep(0.0, 0.34, uv.y + 0.26 * (nz_value(vec2(uv.x * 9.0, uv.y * 1.5)) - 0.5));
 		if (uv.y < AGE_CUT_ENDS) {
-			albedo *= 1.0 - k * (0.22 + 0.45 * smoothstep(0.35, 0.7, nz_value(vec2(uv.x * 2.1, 7.0) + shift)));
+			albedo *= 1.0 - k * (0.22 + 0.45 * smoothstep(0.35, 0.7, nz_value(at.xz * 1.3 + shift)));
 		} else {
-			albedo *= 1.0 - 0.38 * k * low;
+			albedo *= (1.0 - 0.38 * k * low) * (1.0 - 0.22 * k * day * (1.0 - rim));
 			albedo *= 1.0 - 0.45 * k * smoothstep(0.17, 0.5, -uv.y);
 		}
 		albedo *= mix(AGE_THATCH_NIGHT, 1.0, day);
 		// by day the straws show one by one, bleached grey, with a few pale worn streaks
-		float straw = dot(own, vec3(0.333)) / max(dot(textureLod(albedo_tex, uv, 5.0).rgb, vec3(0.333)), 0.01);
-		float worn = smoothstep(0.62, 0.86, nz_value(vec2(uv.x * 3.1, uv.y * 0.55) + shift + 71.0)) * (1.0 - low);
+		float straw = dot(mix(own, longs, drawn), vec3(0.333)) / max(dot(textureLod(albedo_tex, uv, 5.0).rgb, vec3(0.333)), 0.01);
+		straw = mix(straw, 1.0, 0.55 * drawn);                // far off single straws would stand as stripes
+		float worn = smoothstep(0.62, 0.86, nz_value(vec2(uv.x * 3.1, uv.y * 0.55) + shift + 71.0)) * (1.0 - low) * flank;
 		float far = smoothstep(10.0, 34.0, dist);             // over a long stretch, so that nobody sees it change while walking
-		vec3 bleached = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.45) * clamp(pow(straw, 0.9), 0.35, 2.2) * (0.40 + 0.50 * worn * (1.0 - 0.7 * far)) * (1.0 - 0.32 * g_wetness) * (1.0 + AGE_THATCH_FAR * far * (uv.y < AGE_CUT_ENDS ? 0.2 : 1.0));
+		vec3 bleached = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.45) * clamp(pow(straw, 0.9), 0.35, 2.2) * (0.40 + 0.50 * worn * (1.0 - 0.7 * far)) * (1.0 - 0.32 * g_wetness) * (1.0 + AGE_THATCH_FAR * far * mix(0.2, 1.0, rim));
 		albedo = mix(albedo, bleached, k * day);
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			float near = 1.0 - smoothstep(0.55, 2.1, mark.y + 0.9 * (nz_value(at.xz * 1.9 + at.y) - 0.5));
@@ -224,7 +256,7 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		} else if (age_worn > 0.0) {
 			float worn = age_worn * k * day * side;       // at night this plaster carries the house: nothing is taken from it
 			coat = mix(coat, vec3(dot(coat, vec3(0.333))), 0.35);
-			albedo = mix(albedo, coat * age_worn_plaster(mark, along, at.y), worn);   // instead of the stains above, not on top of them
+			albedo = mix(albedo, coat * age_worn_plaster(mark, along, at, inn), worn);   // instead of the stains above, not on top of them
 		}
 		albedo *= 1.0 + AGE_NIGHT_LIFT * k * (1.0 - day) * side;
 		albedo *= 1.0 + 0.12 * age_day_lift * lifted * k * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
@@ -233,13 +265,18 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 			float across = (mark.x > AGE_TILES + 0.5 ? at.x : at.z) + shift;
 			vec2 tile = floor(vec2(across / 0.53, mark.y / 0.34 + 0.35 * nz_hash21(vec2(floor(across / 0.53), 3.0))));
 			float one = nz_hash21(tile + 11.0);
+			float bold = inn ? 1.0 : 0.0;              // the inn's roof is one long even sheet seen from the road: its marks must carry
 			albedo *= 1.0 + k * (0.55 * (nz_hash21(tile) - 0.5) + (one > 0.95 ? 0.5 : 0.0));
-			albedo = mix(albedo, AGE_SOOT, 0.9 * k * step(one, 0.035));
+			albedo = mix(albedo, AGE_SOOT, 0.9 * k * step(one, 0.035 + 0.02 * bold));
 			float lane = smoothstep(0.46, 0.74, nz_value(vec2(across * 0.95 + 0.4 * nz_value(vec2(across, mark.y) * 1.3), mark.y * 0.13 + 2.0)));
 			lane = max(lane, 0.6 * smoothstep(0.55, 0.8, nz_value(vec2(across * 4.1, mark.y * 0.3 + 9.0))));
 			float foot_dirt = 1.0 - smoothstep(0.1, 1.5, mark.y + 0.9 * (nz_value(vec2(across * 1.6, mark.y)) - 0.5));
-			albedo *= 1.0 - k * mix(0.35, 1.0, day) * clamp(0.62 * lane + 0.45 * foot_dirt, 0.0, 0.8);
-			slope_wet = 0.10 * lane + 0.08 * foot_dirt;
+			albedo *= 1.0 - k * mix(0.35, 1.0, day) * clamp((0.62 + 0.22 * bold) * lane + 0.45 * foot_dirt, 0.0, 0.85);
+			// what one sees of these dark slates by day is mostly the sky in them: the wet dirty lanes lose it, the washed ones between are pale
+			float dirt = max(lane, 0.8 * foot_dirt);
+			gloss *= 1.0 - 1.3 * bold * k * day * dirt;
+			albedo *= 1.0 + 1.9 * bold * k * day * (1.0 - dirt);
+			slope_wet = (0.10 + 0.06 * bold) * lane + 0.08 * foot_dirt;
 		}
 		float soot = 0.0;
 		if (mark.x > AGE_CHIMNEY - 1.0) {
@@ -247,6 +284,7 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		} else if (mark.x < AGE_PLAIN - 1.0) {
 			soot = age_opening(mark, along);
 		}
+		soot *= soiled;
 		albedo = mix(albedo, AGE_SOOT, clamp(soot * age_soot, 0.0, 0.85));
 		rough = mix(rough, 1.0, 0.5 * k * max(damp * side, soot));
 	}
@@ -256,7 +294,8 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		// on straw it is counted along the slope: across the house it would run down one side of a roof in straight bands
 		float n = nz_fbm2(age_thatch ? uv * vec2(1.3, 1.1) + shift : at.xz * 0.85 + at.y * 0.6 + shift) + 0.22 * (nz_value(at.xz * 6.0 + at.y * 4.0) - 0.5);
 		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.07 + slope_wet;
-		float moss = smoothstep(0.52, 0.66, n + bias) * slope * age_moss;
+		n = mix(0.45, n, flank);
+		float moss = smoothstep(0.52, 0.66, n + bias) * slope * age_moss * soiled;
 		vec3 cushion = AGE_MOSS * (0.75 + 0.8 * nz_value(at.xz * 17.0 + at.y * 11.0));
 		if (age_thatch) {
 			cushion = mix(cushion, albedo * vec3(0.50, 0.60, 0.46), mix(0.75, 1.0, day));      // a faint darker green-grey in the straw
