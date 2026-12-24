@@ -623,8 +623,9 @@ void fragment() {
 		spec_k = 1.0 - 0.45 * gk;
 	}
 
+	float house_fill = 0.0;
 	if (!splat_mode) {
-		house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, albedo, rough);
+		house_fill = house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, dist, albedo, rough);
 	}
 
 	// grime: mud line from the ground up, soot streaks
@@ -756,7 +757,7 @@ void fragment() {
 		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
 		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32)) * vm_env_gain;
 	}
-	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em + albedo * ao_v * house_fill;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
