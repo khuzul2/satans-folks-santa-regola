@@ -406,7 +406,7 @@ func _show_wound() -> void:
 		last_wound = made
 		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
 		_bleed(crush.info, crush.result, crush.blow, made, crush.again)
-	elif crush.struck_gear != null:
+	elif crush.struck_gear != null and not DismemberGuard.reduced_gore:
 		# (a pauldron takes no wound: it is beaten in and smeared, never the round stain)
 		wounds.add(ExactSmashLook.on_gear(crush.struck_gear))
 		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
