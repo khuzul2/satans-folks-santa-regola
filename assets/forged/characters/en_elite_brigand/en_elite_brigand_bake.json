@@ -4,7 +4,8 @@
   "files": [
     "en_elite_brigand_albedo.png",
     "en_elite_brigand_rough.png",
-    "en_elite_brigand_normal.png"
+    "en_elite_brigand_normal.png",
+    "en_elite_brigand_mask.png"
   ],
   "fill_ratio": 0.6865,
   "filled_texels": 719804,
