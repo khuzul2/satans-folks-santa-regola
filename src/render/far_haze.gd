@@ -156,11 +156,11 @@ func sync() -> void:
 	var hour: float = controller.hour()
 	var mist: float = mist_strength(hour, controller.weather_mix(_tuning.mist_by_weather),
 			WorldEnvironmentController.night_glow_weight(hour, controller.tuning), controller.combat_mist_strength(), _tuning) * _tuning.mist_max
-	var mist_c: Color = horizon * _tuning.mist_tint * _tuning.mist_sky_gain
+	var mist_c: Color = horizon * _tuning.mist_tint * controller.weather_mix(_tuning.mist_gain_by_weather)
 	# A moonlit night lays its own cold mist there, in its own light (LOOK-6); the day's share is none by then.
 	var moon: float = controller.moonlit_weight() * _tuning.moon_mist_max
 	var top_m: Vector2 = Vector2(_tuning.mist_full_m, _tuning.mist_none_m)
-	var noise: Vector2 = Vector2(_tuning.mist_noise_size_m, _tuning.mist_noise_height_m)
+	var noise: Vector2 = Vector2(_tuning.mist_noise_size_m, controller.weather_mix(_tuning.mist_noise_height_by_weather))
 	var high: float = 0.0
 	if moon > 0.0:
 		mist_c = mist_c.lerp(_tuning.moon_mist_color, moon / (mist + moon))

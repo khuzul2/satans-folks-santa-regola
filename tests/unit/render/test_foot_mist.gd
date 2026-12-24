@@ -131,3 +131,20 @@ func test_the_far_single_level_trees_take_it() -> void:
 	var shared: ShaderMaterial = load("res://assets/forged/materials/mat_bark.tres") as ShaderMaterial
 	assert_ne(shared.get_shader_parameter(&"takes_far_mist"), true, "houses and near bark are as they were")
 	scene.free()
+
+
+## In rain and storm a far opening is all mist: there it is dimmer against the sky, and its top edge more uneven.
+func test_the_rain_mist_is_dimmer_and_its_edge_more_uneven() -> void:
+	var gain: Array[float] = []
+	var edge: Array[float] = []
+	for weather: int in [Enums.Weather.FOG, Enums.Weather.RAIN, Enums.Weather.STORM]:
+		_mist(12.0, weather)
+		var mat: ShaderMaterial = FarHaze.tree_material(false)
+		var colour: Vector3 = mat.get_shader_parameter(&"far_mist_color")
+		var sky: Vector3 = mat.get_shader_parameter(&"far_sky_horizon")
+		var noise: Vector2 = mat.get_shader_parameter(&"far_mist_noise")
+		gain.append(colour.y / sky.y)
+		edge.append(noise.y)
+	assert_true(gain[1] < 0.9 and gain[2] < 0.9, "rain %.2f storm %.2f" % [gain[1], gain[2]])
+	assert_true(gain[0] > 1.0, "fog keeps its pale mist: %.2f" % gain[0])
+	assert_true(edge[1] > edge[0] and edge[2] > edge[0])
