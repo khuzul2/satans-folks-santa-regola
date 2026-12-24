@@ -16,6 +16,7 @@ const UV_INSET: float = 0.0003
 ## The faces the owner approved, measured by tools/forge/approved_faces.py. Write it anew only after a new approval.
 const APPROVED: String = "res://tests/unit/forge/approved_faces.json"
 const FACE_M: float = 0.001
+const BLUNT_FINGERS: Array[String] = ["en_brigand", "en_brigand_b", "en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b"]
 const HAND_SEGMENTS: Array[int] = [5, 8]
 const FINGER_M: float = 0.001
 const TRIS_OFF: int = 2                  # the cut at the neck or wrist may split a triangle differently
@@ -136,9 +137,9 @@ func test_eyes_follow_the_head_and_own_their_texture() -> void:
 		root.free()
 
 
-## The collapse ended the brigands' fingers in spikes a third short of the hand's bones (VIS-29).
-func test_the_brigands_fingers_reach_their_leaf_bones() -> void:
-	for id: String in ["en_brigand", "en_brigand_b"]:
+## The collapse ended the fingers in spikes a third short of the hand's bones (VIS-29, P3-56).
+func test_blunt_fingers_reach_their_leaf_bones() -> void:
+	for id: String in BLUNT_FINGERS:
 		var root: Node = (load(BODY_DIR + id + "/" + id + ".glb") as PackedScene).instantiate()
 		var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 		var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
