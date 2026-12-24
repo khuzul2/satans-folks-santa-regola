@@ -30,6 +30,7 @@ const HELP: Array[String] = [
 	"tp <poi_id | x z>   teleport the player",
 	"weather <clear|fog|rain|storm|drizzle>",
 	"moon <on|off|auto>  moonlit nights: pin them on or off, or by the calendar",
+	"burial <now|off|auto>  the churchyard burial: at once, never, or by the morning after a death",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
@@ -84,6 +85,8 @@ func run(cmd: String) -> Array[String]:
 			return _tp(args)
 		"weather":
 			return _weather(args)
+		"burial":
+			return _burial(args)
 		"moon":
 			return _moon(args)
 		"kill":
@@ -233,6 +236,17 @@ func _moon(args: PackedStringArray) -> Array[String]:
 		return _fail("usage: moon <on|off|auto>")
 	MoonRules.forced = idx - 1
 	return ["moon = %s" % MOON_NAMES[idx]]
+
+
+func _burial(args: PackedStringArray) -> Array[String]:
+	var idx: int = ["auto", "off", "now"].find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: burial <now|off|auto>")
+	BurialRules.forced = idx - 1
+	var director: BurialDirector = tree.get_first_node_in_group(BurialDirector.GROUP) as BurialDirector if tree != null else null
+	if director != null:
+		director.refresh(false)
+	return ["burial = %s" % args[0].to_lower()]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

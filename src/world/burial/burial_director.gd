@@ -1,0 +1,316 @@
+class_name BurialDirector
+extends Node3D
+## LOOK-5: the burial in the churchyard (rules: BurialRules). A child of the church POI, in its own coordinates. Sets the scene
+## up on the morning of a burial and takes it down afterwards, both only when nobody is looking; leaves the mound and one cross
+## for each burial. The mourners are villagers held still in a pose (CombatActor.staged); struck, or with a fight close by,
+## they flee as villagers do. With the player near they turn their heads, one after another.
+
+const GROUP: StringName = &"burial_director"
+const BODIES: Array[String] = YardFights.VILLAGER_BODIES
+const OPEN_GRAVE: String = "res://assets/forged/props/open_grave.glb"
+const CROSS: String = "res://assets/forged/props/grave_cross_%s.glb"
+const KIT: String = "res://assets/library/kenney-graveyard-kit/models/props/kenney-graveyard-kit/lowpoly_prop_kenney-graveyard-kit_%s_unrigged.glb"
+const STAND_IN_GRAVE: String = "coffin"
+const STAND_IN_CROSS: String = "gravestone-cross"
+const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
+const CROSS_LETTERS: String = "abcdef"
+## The fence places of the older crosses (churchyard x, z), along the west side.
+const FENCE_SPOTS: Array[Vector2] = [Vector2(-11.9, -1.0), Vector2(-10.4, -2.0), Vector2(-11.8, -3.6), Vector2(-10.3, -5.0), Vector2(-11.7, -6.6)]
+const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.2)
+const FAR_M: float = 45.0              # beyond this nothing is noticed
+const NEVER_NEAR_M: float = 12.0       # nearer than this the scene is never changed, seen or not
+const SCENE_RADIUS_M: float = 4.0
+const FIGHT_M: float = 30.0
+const ACTOR_LIMIT: int = 24
+const CHECK_S: float = 0.25
+
+var active: bool = false               # the open grave and the mourners are there
+var mourners: Array[CombatActor] = []
+var fled: bool = false
+var head_turns: Array[MournerHeadTurn] = []
+var crosses_shown: int = -1
+var ground_from_field: bool = true    # off where there is no terrain (tests on the arena floor)
+
+var _plan: Array[BurialRules.Mourner] = []
+var _day_done: int = -1
+var _check_left_s: float = 0.0
+var _near_s: float = 0.0
+var _turn_s: float = -1.0              # since the player stayed long enough; -1: heads down
+var _grave_root: Node3D
+var _cross_root: Node3D
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
+	_grave_root = Node3D.new()
+	_grave_root.name = "Grave"
+	add_child(_grave_root)
+	_cross_root = Node3D.new()
+	_cross_root.name = "Crosses"
+	add_child(_cross_root)
+	Bus.actor_damaged.connect(_on_actor_damaged)
+
+
+func _exit_tree() -> void:
+	if Bus.actor_damaged.is_connected(_on_actor_damaged):
+		Bus.actor_damaged.disconnect(_on_actor_damaged)
+
+
+func _physics_process(delta: float) -> void:
+	_check_left_s -= delta
+	if _check_left_s <= 0.0:
+		_check_left_s = CHECK_S
+		refresh()
+	if active:
+		_tick_heads(delta)
+
+
+## Brings the churchyard up to date with the clock. `seen_matters` false sets it at once (console, loading, tests).
+func refresh(seen_matters: bool = true) -> void:
+	var day: int = Clock.day()
+	var hour: float = Clock.now_hours()
+	var deaths: Dictionary[StringName, int] = Game.state.valley.burial_days
+	var forced: int = BurialRules.forced
+	var want: bool = forced == 1 or (forced == -1 and BurialRules.is_time(deaths, day, hour) and _day_done != day)
+	var may: bool = forced != -1 or not seen_matters or unseen(_world(BurialRules.GRAVE_CENTRE), SCENE_RADIUS_M)
+	if want and not active and may and (forced == 1 or _quiet()):
+		_set_up(day, _kind(deaths, day))
+	elif not want and active and may:
+		_take_down()
+	if active:
+		if not fled and _fight_near():
+			flee_all()
+		if fled:
+			_remove_unseen_runners(seen_matters)
+	var n: int = BurialRules.crosses(deaths, day, hour, Clock.tuning.day_start_hour)
+	if n != crosses_shown and (crosses_shown < 0 or may):
+		_show_crosses(n)
+
+
+func _kind(deaths: Dictionary[StringName, int], day: int) -> BurialRules.Kind:
+	var k: BurialRules.Kind = BurialRules.kind_for(deaths, day)
+	return k if k != BurialRules.Kind.NONE else BurialRules.Kind.VILLAGER
+
+
+## True when the player cannot see a change within `radius` of `centre`: far away, or not looking there.
+func unseen(centre: Vector3, radius: float) -> bool:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	var eye: Vector3 = cam.global_position if cam != null else (player.global_position if player != null else Vector3.INF)
+	if eye == Vector3.INF:
+		return true
+	var to: Vector3 = centre - eye
+	var dist: float = Vector2(to.x, to.z).length()
+	if dist > FAR_M:
+		return true
+	if dist < NEVER_NEAR_M or cam == null:
+		return false
+	var size: Vector2 = cam.get_viewport().get_visible_rect().size
+	var half_wide: float = atan(tan(deg_to_rad(cam.fov) * 0.5) * size.x / maxf(size.y, 1.0))
+	var off: float = (-cam.global_transform.basis.z).angle_to(to.normalized())
+	return off > half_wide + asin(clampf(radius / dist, 0.0, 1.0)) + deg_to_rad(8.0)
+
+
+## No ambush running and room for the mourners among the animated actors.
+func _quiet() -> bool:
+	var wave: WaveDirector = get_tree().get_first_node_in_group(WaveDirector.GROUP) as WaveDirector
+	if wave != null and wave.phase != WaveDirector.Phase.IDLE:
+		return false
+	var live: int = 0
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		if (n as CombatActor).body != CombatActor.Body.DEAD:
+			live += 1
+	return live + 9 <= ACTOR_LIMIT
+
+
+func _fight_near() -> bool:
+	var at: Vector3 = _world(BurialRules.GRAVE_CENTRE)
+	var wave: WaveDirector = get_tree().get_first_node_in_group(WaveDirector.GROUP) as WaveDirector
+	if wave != null and wave.phase != WaveDirector.Phase.IDLE and wave.player != null and wave.player.global_position.distance_to(at) < FIGHT_M:
+		return true
+	for n: Node in get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if mourners.has(a) or a.body == CombatActor.Body.DEAD or a.brain == null or a.staged:
+			continue
+		if a.brain.state >= Brain.S.APPROACH and a.brain.state <= Brain.S.BLOCK and a.global_position.distance_to(at) < FIGHT_M:
+			return true
+	return false
+
+
+func _set_up(day: int, kind: BurialRules.Kind) -> void:
+	active = true
+	fled = false
+	_near_s = 0.0
+	_turn_s = -1.0
+	_day_done = -1
+	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind)
+	_clear(_grave_root)
+	_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), BurialRules.GRAVE_CENTRE, 0.0)
+	crosses_shown = -1
+	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
+	for m: BurialRules.Mourner in _plan:
+		var a: CombatActor = _mourner(m)
+		if a != null:
+			mourners.append(a)
+
+
+func _mourner(m: BurialRules.Mourner) -> CombatActor:
+	var def: ActorDef = Content.actor(BurialRules.VILLAGER_ID)
+	var a: CombatActor = def.scene.instantiate() as CombatActor
+	var unarmed: ActorDef = def.duplicate() as ActorDef
+	unarmed.weapon_id = &""                              # nobody brings a pitchfork to a grave
+	var arch: ArchetypeDef = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
+	arch.model_candidates = [BODIES[m.body]] as Array[String]
+	a.actor_def = unarmed
+	a.archetype = arch
+	a.variant = 0
+	var at: Vector3 = _world(m.spot)
+	add_child(a)
+	a.global_position = at
+	var to: Vector3 = _world(BurialRules.GRAVE_CENTRE) - at
+	a.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
+	a.staged = true
+	a.holds_place = true
+	for z: HitZone in a.zones:
+		(z.get_parent() as ZoneMount).sync_zone()
+	a.play(m.pose, 1.0, true)
+	var turn: MournerHeadTurn = null
+	if a.skeleton != null:
+		turn = MournerHeadTurn.new()
+		turn.name = "HeadTurn"
+		a.skeleton.add_child(turn)
+		if not turn.setup(a, a.skeleton):
+			turn.queue_free()
+			turn = null
+	head_turns.append(turn)
+	return a
+
+
+func _take_down() -> void:
+	for a: CombatActor in mourners:
+		if is_instance_valid(a) and a.body != CombatActor.Body.DEAD:     # the dead stay where they fell
+			a.queue_free()
+	mourners.clear()
+	head_turns.clear()
+	_plan.clear()
+	active = false
+	_day_done = Clock.day()
+	_clear(_grave_root)
+	crosses_shown = -1
+	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, Clock.day(), Clock.now_hours(), Clock.tuning.day_start_hour))
+
+
+## Those who ran and are out of sight are gone home.
+func _remove_unseen_runners(seen_matters: bool) -> void:
+	for i: int in range(mourners.size() - 1, -1, -1):
+		var a: CombatActor = mourners[i]
+		if is_instance_valid(a) and a.body != CombatActor.Body.DEAD and (not seen_matters or unseen(a.global_position, 1.0)):
+			a.queue_free()
+			mourners.remove_at(i)
+			head_turns.remove_at(i)
+			_plan.remove_at(i)
+
+
+func _on_actor_damaged(actor_id: StringName, _hit: HitResult) -> void:
+	for a: CombatActor in mourners:
+		if is_instance_valid(a) and a.actor_id == actor_id:
+			flee_all()
+			return
+
+
+func flee_all() -> void:
+	if fled:
+		return
+	fled = true
+	_turn_s = -1.0
+	for i: int in range(mourners.size()):
+		var a: CombatActor = mourners[i]
+		if not is_instance_valid(a) or a.body == CombatActor.Body.DEAD:
+			continue
+		a.staged = false
+		a.holds_place = false
+		if head_turns[i] != null:
+			head_turns[i].weight = 0.0
+		(a.brain as HumanoidBrain).panic()
+
+
+## Heads follow the player who stays near; they go down again when the player leaves.
+func _tick_heads(delta: float) -> void:
+	var player: Node3D = get_tree().get_first_node_in_group(GroupNames.PLAYER) as Node3D
+	var nearest: float = INF
+	if player != null and not fled:
+		for a: CombatActor in mourners:
+			if is_instance_valid(a):
+				nearest = minf(nearest, a.global_position.distance_to(player.global_position))
+	if nearest <= BurialRules.TURN_NEAR_M:
+		_near_s += delta
+	elif nearest > BurialRules.TURN_FAR_M:
+		_near_s = 0.0
+		_turn_s = -1.0
+	if _turn_s < 0.0 and _near_s >= BurialRules.TURN_STAY_S:
+		_turn_s = 0.0
+	elif _turn_s >= 0.0:
+		_turn_s += delta
+	for i: int in range(mourners.size()):
+		var turn: MournerHeadTurn = head_turns[i]
+		var a: CombatActor = mourners[i]
+		if turn == null or not is_instance_valid(a):
+			continue
+		var want: float = 0.0
+		if _turn_s >= 0.0 and player != null and _turn_s >= BurialRules.turn_delay_s(_plan[i].turn_order, _plan.size()):
+			var angle: float = head_angle_deg(a, player.global_position)
+			if BurialRules.turns_at_all(angle):
+				want = 1.0
+				turn.yaw_deg = lerpf(turn.yaw_deg, BurialRules.head_yaw_deg(angle), minf(delta * 4.0, 1.0)) if turn.weight > 0.0 else BurialRules.head_yaw_deg(angle)
+		turn.weight = move_toward(turn.weight, want, delta / BurialRules.TURN_ONE_S)
+
+
+## The angle of `target` from straight ahead of the mourner, positive to the left.
+static func head_angle_deg(a: Node3D, target: Vector3) -> float:
+	var ahead: Vector3 = -a.global_transform.basis.z
+	var to: Vector3 = target - a.global_position
+	return rad_to_deg(Vector2(ahead.x, -ahead.z).angle_to(Vector2(to.x, -to.z)))
+
+
+func _show_crosses(n: int) -> void:
+	crosses_shown = n
+	_clear(_cross_root)
+	if not active and n > 0:
+		_place(_cross_root, _packed_mound(), BurialRules.GRAVE_CENTRE, 180.0)
+	for i: int in range(n):
+		var at_grave: bool = not active and i == n - 1
+		var spot: Vector2 = BurialRules.GRAVE_CENTRE + HEAD_OF_GRAVE if at_grave else FENCE_SPOTS[mini(i, FENCE_SPOTS.size() - 1)]
+		var letter: String = CROSS_LETTERS[i]
+		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), spot, 0.0)
+
+
+func _packed_mound() -> PackedScene:
+	return load(MOUND) as PackedScene
+
+
+func _model(path: String, stand_in: String) -> PackedScene:
+	return load(path if ResourceLoader.exists(path) else KIT % stand_in) as PackedScene
+
+
+func _place(root: Node3D, packed: PackedScene, spot: Vector2, yaw_deg: float) -> void:
+	if packed == null:
+		return
+	var n: Node3D = packed.instantiate() as Node3D
+	root.add_child(n)
+	n.global_position = _world(spot)
+	n.rotation.y = deg_to_rad(yaw_deg)
+
+
+func _clear(root: Node3D) -> void:
+	for c: Node in root.get_children():
+		root.remove_child(c)
+		c.queue_free()
+
+
+## A churchyard point on the ground, in the world.
+func _world(p: Vector2) -> Vector3:
+	var at: Vector3 = global_transform * Vector3(p.x, 0.0, p.y)
+	var field: HeightField = HeightField.shared()
+	if field != null and ground_from_field:
+		at.y = field.height_at(at.x, at.z)
+	return at
