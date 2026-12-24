@@ -52,8 +52,8 @@ const TOWER_CAP_UP: float = 1.2
 const TOWER_SLITS: Dictionary[Vector3i, bool] = {
 	Vector3i(1, 0, 1): false, Vector3i(2, 0, 0): true, Vector3i(1, 3, 2): false, Vector3i(2, 3, 1): true, Vector3i(2, 1, 1): true,
 	Vector3i(2, 2, 1): true}
-## Buttresses round the tower's foot: place from its middle, yaw, scale. None on the north side, where later graves lie
-## (graves.json, kept_free), and none in front: the lane to the priest's house runs there.
+## Buttresses round the tower's foot: place from its middle, yaw, scale. None on the west side, where graves
+## lie (graves.json), and none in front: the lane to the priest's house runs there.
 const BUTTRESSES: Array[Array] = [
 	[Vector3(-2.3, 0.0, -3.2), 180.0, 1.04],
 	[Vector3(2.1, 0.0, -3.2), 180.0, 0.9]]
@@ -65,8 +65,12 @@ const TOWER_CORNER_FROM: float = 2.4
 const GRAVES: String = "res://content_src/world/graves.json"
 const OWN_MOUND: Array[String] = ["grave_cross_a", "grave_cross_b", "grave_cross_e"]
 ## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
-const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 10.0)
-const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.5)
+## It ends right behind the hole in the south: there the ground falls away and more would stand out as a ledge.
+## Whoever builds the crypt stair takes this cover away (P3-90).
+const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
+const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
+## The ground's own material: it goes by the place in the world, so mud, cobbles, rain and puddles run on over the cover.
+const CRYPT_EARTH: String = "res://scenes/world/terrain_master.tres"
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
 const FIRST_SQUARE_LANTERN: int = 5
@@ -583,9 +587,6 @@ func _churchyard(b: VillageBuilder) -> void:
 		else:
 			b.mod("gy/" + piece, at + Vector3(0.0, -0.06, 0.0), yaw, scl).rotation_degrees.z = yaw * 0.35      # sunk and leaning
 	_mounds(b, JsonUtil.get_array(yard, "graves"))
-	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then earth covers it, with the sealed stone.
-	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.012, 0.0), "mat_ground_mud")
-	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
 	var count: int = 0
 	for entry: Variant in JsonUtil.get_array(yard, "plots"):
 		var plot: Array = entry
@@ -595,6 +596,10 @@ func _churchyard(b: VillageBuilder) -> void:
 	b.number(FIRST_YARD_LANTERN)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
+	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
+	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
+	# numbered names of the lamps stay.
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), CRYPT_EARTH)
 
 
 # ----------------------------------------------------------------------------------------------- smith

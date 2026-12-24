@@ -7,7 +7,6 @@ const FEET: float = 0.4             # a ledge below this is climbed
 const HEAD: float = 2.0
 const BODY: float = 0.4             # radius of a walking body
 const WAY_HALF: float = 0.9         # half the width that stays free on every way
-const TOWER_WEST: float = -10.3       # the tower and its corner stones stand from here on, in the frame of the yard
 const YARD: Vector3 = Vector3(0.0, 0.0, -38.0)
 
 var _world: Node3D
@@ -162,12 +161,12 @@ func test_graves_stand_apart_and_plots_stay_free_for_later_ones() -> void:
 			assert_true(hits.is_empty(), "%s is free: %s" % [node.name, _names(hits)])
 
 
-## Two places of the yard stay empty: the people of a burial stand on the one, crosses that come later on the other.
-func test_the_two_places_for_burials_are_empty() -> void:
+## One place of the yard stays empty: the people of a burial stand there.
+func test_the_place_for_burials_is_empty() -> void:
 	await _setup_world(1)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES_PATH))
 	var free: Array = JsonUtil.get_array(data, "kept_free")
-	assert_eq(free.size(), 2, "two places")
+	assert_eq(free.size(), 1, "one place")
 	var things: Array[Vector4] = []                 # x, z, length towards +Z, yaw
 	for key: String in ["graves", "plots"]:
 		for entry: Variant in JsonUtil.get_array(data, key):
@@ -192,10 +191,8 @@ func test_the_two_places_for_burials_are_empty() -> void:
 			for step: float in [0.0, 0.5, 1.0]:
 				var at: Vector2 = Vector2(t.x, t.y) + Vector2(sin(deg_to_rad(t.w)), cos(deg_to_rad(t.w))) * t.z * step
 				assert_false(rect.has_point(at), "nothing lies at (%.1f, %.1f)" % [at.x, at.y])
-		# The second place reaches 0.5 m under the tower's wall: people stand up to the wall.
-		var end_x: float = rect.end.x if rect.position.y >= 0.0 else minf(rect.end.x, TOWER_WEST)
 		var x: float = rect.position.x + BODY
-		while x <= end_x - BODY:
+		while x <= rect.end.x - BODY:
 			var z: float = rect.position.y + BODY
 			while z <= rect.end.y - BODY:
 				var hits: Array[Dictionary] = _touches(x, YARD.z + z, BODY, FEET, HEAD)
