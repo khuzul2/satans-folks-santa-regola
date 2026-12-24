@@ -117,7 +117,7 @@ static func props() -> Array[Rect2]:
 		for it: Variant in JsonUtil.get_array(group, "items"):
 			var row: Array = it
 			var mesh: Dictionary = meshes[int(JsonUtil.to_float(row[0]))]
-			var mound: bool = JsonUtil.get_string(mesh, "path").ends_with("grave_mound.tscn")
+			var mound: bool = JsonUtil.get_string(mesh, "path").get_file().begins_with("grave_mound")
 			if not mound and not JsonUtil.get_bool(mesh, "solid", false):
 				continue
 			var at: Vector2 = Vector2(JsonUtil.to_float(row[1]), JsonUtil.to_float(row[2]))
