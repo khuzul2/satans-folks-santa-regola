@@ -63,6 +63,7 @@ class Crush extends RefCounted:
 	var blow: BladePlane.Blow
 	var info: HitInfo
 	var result: HitResult
+	var struck_gear: ExactWound = null
 	var made: ExactWound = null
 	var again: bool = false
 	var smash: Smash = null
@@ -84,6 +85,8 @@ class Break extends RefCounted:
 	var turn: Basis = Basis.IDENTITY
 	var angle_deg: float = 0.0
 	var bend: ExactDent.Bend
+	var front: Vector3 = Vector3.BACK
+	var tear: ExactWound = null
 
 
 ## The geometry of a club blow, worked out: the body's new skin and the limb it broke.
@@ -334,12 +337,15 @@ func _work(crush: Crush) -> void:
 	var made: ExactWound = _points(src, posed, blow.wound, found, crush.to_skel, blow, crush.info, crush.result)
 	# (a club over gear it cannot paint still pushes it in, and breaks what lies under it)
 	var struck_gear: ExactWound = _gear_mark(made, crush.info)
+	if made == null:           # (the ray met a pauldron or a plate well before any flesh)
+		struck_gear = ExactSmashLook.met_gear(self, src, posed, crush.to_skel, blow, found.at, crush.info)
 	if made != null and not made.on_gear:
 		made = _uncovered(made, src, posed, line, crush.struck, found.segment, crush.to_skel, blow, crush.info, crush.result)
 	if made != null:
 		crush.again = _crush(made, src, posed, crush.to_skel, blow, crush.info, crush.result)
 	_head_axis = PackedVector3Array()
 	crush.made = made
+	crush.struck_gear = struck_gear
 	var by: ExactWound = made if made != null else struck_gear
 	if by != null:
 		crush.smash = _plan_smash(src, by, crush.info, crush.result, found.segment, crush.to_skel)
@@ -362,6 +368,11 @@ func _show_crush() -> void:
 		last_wound = made
 		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
 		_bleed(crush.info, crush.result, crush.blow, made, crush.again)
+	elif crush.smash != null:
+		# (a pauldron takes no wound: it is beaten in and smeared, never the round stain)
+		wounds.add(ExactSmashLook.on_gear(crush.struck_gear))
+		crush.blow.struck_at = _skeleton.global_transform * last_posed[0]
+		_bleed(crush.info, crush.result, crush.blow, crush.struck_gear, false)
 	elif _actor is CombatActor:
 		(_actor as CombatActor).blood_without_wound(crush.info, crush.result)
 	if crush.smash != null and _job == null:
@@ -379,6 +390,7 @@ func _gear_mark(made: ExactWound, info: HitInfo) -> ExactWound:
 	var out: ExactWound = ExactWound.new()
 	out.points = PackedVector3Array([made.points[0]])
 	out.normals = PackedVector3Array([made.normals[0]])
+	out.bone = made.bone
 	out.force = ExactCuts.tuning().crush_force.y if info.kind == Enums.MoveKind.HEAVY else ExactCuts.tuning().crush_force.x
 	return out
 
@@ -924,6 +936,7 @@ func _feed(from: ExactWounds) -> void:
 		depth += w.depth
 	BloodFx.feed_pool(at, lerpf(tuning.feed_radius_m.x, tuning.feed_radius_m.y, clampf((depth - 0.5) / 2.5, 0.0, 1.0)),
 			tuning.feed_grow_s)
+	ExactSmashLook.pool_under_skull(from, tuning)
 
 
 ## The piece wears the body's wounds on a material of its own, so that its blood runs follow its own fall.
@@ -1333,7 +1346,7 @@ func _wedge(made: ExactWound, straighten: bool) -> void:
 	along = (along - normal * along.dot(normal)).normalized()
 	made.points = PackedVector3Array([centre - along * half, centre, centre + along * half])
 	made.normals = PackedVector3Array([normal, normal, normal])
-	made.soak_scale = 0.5
+	made.soak_scale = 0.8
 
 
 # ------------------------------------------------------------------------------------------------ the club
@@ -1365,6 +1378,8 @@ func _crush(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array,
 	made.points = PackedVector3Array([made.points[0]])
 	made.normals = PackedVector3Array([made.normals[0]])
 	last_posed = PackedVector3Array([last_posed[0]])
+	if segment == DismemberRules.HEAD:
+		ExactSmashLook.place_head(self, made, src, posed, to_skel, blow, result.killed, info.kind == Enums.MoveKind.HEAVY)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash(made.points[0])
 	var eye: Vector3 = to_skel * blow.eye
@@ -1430,14 +1445,19 @@ func _plan_smash(body: MeshSlicer.Source, made: ExactWound, info: HitInfo, resul
 		dent.depth = tuning.dent_kill_m
 	if limb:
 		dent.depth = minf(dent.depth, tuning.dent_limb_max_m)
+	ExactSmashLook.dent_skull(made, dent)
 	var out: Smash = Smash.new()
 	out.src = ExactDent.dented(body, dent)
 	# (the limb's threshold: the blow that disarms or brings down, or any on a limb past it)
 	var gone: int = _cutter.severed_mask if _cutter != null else _snap_gone
 	if limb and (result.killed or result.part_disabled or result.wants_sever) and ((gone >> segment) & 1) == 0:
-		out.broke = _plan_break(segment, made.points[0], to_skel.basis * info.direction)
+		# (a killing blow's break is one to be seen: the forearm or the shin, clear of mantle and tunic)
+		var at_segment: int = tuning.broken_lower(segment) if result.killed else segment
+		out.broke = _plan_break(at_segment, made.points[0], to_skel.basis * info.direction, result.killed)
 		if out.broke != null:
 			out.src = ExactDent.bent(out.src, out.broke.bend)
+			if result.killed:           # (after the bend: it splits the coarse mesh round the break)
+				out.broke.tear = ExactSmashLook.tear(out.src, out.broke.bend, out.broke.front, out.broke.bone)
 	out.map = SegmentMap.of_arrays(out.src.verts, out.src.normals, out.src.uv2, out.src.bones, out.src.weights, _segment_map())
 	return out
 
@@ -1447,6 +1467,7 @@ func _show_smash(smash: Smash) -> void:
 	dents += 1
 	if smash.broke != null:
 		_add_break(smash.broke)
+		wounds.add(smash.broke.tear)          # (null: not torn)
 	_wear(smash.src, smash.map)
 	record("dent", Time.get_ticks_usec() - start)
 
@@ -1460,7 +1481,7 @@ func _break(src: MeshSlicer.Source, segment: int, hit: Vector3, blow_way: Vector
 	return ExactDent.bent(src, broke.bend)
 
 
-func _plan_break(segment: int, hit: Vector3, blow_way: Vector3) -> Break:
+func _plan_break(segment: int, hit: Vector3, blow_way: Vector3, kills: bool = false) -> Break:
 	var from_bone: String = BONE_OF[segment][0]
 	var to_bone: String = BONE_OF[segment][1]
 	var bone: int = _bone_id(from_bone)
@@ -1489,6 +1510,8 @@ func _plan_break(segment: int, hit: Vector3, blow_way: Vector3) -> Break:
 	var to: Vector3 = map.bind_pose(child_bind).affine_inverse().origin
 	bend.along = (to - from).normalized()
 	var t: float = clampf((hit - from).dot(bend.along) / from.distance_to(to), tuning.broken_along.x, tuning.broken_along.y)
+	if kills:
+		t = tuning.broken_kill_along
 	bend.point = from.lerp(to, t)
 	var pose: Basis = (_bone_pose(bone).basis * map.bind_pose(bind).basis).orthonormalized()
 	# chosen as the limb hangs now (the arms of the rest pose stick out sideways): mostly sideways and outward, where it
@@ -1499,7 +1522,8 @@ func _plan_break(segment: int, hit: Vector3, blow_way: Vector3) -> Break:
 	var axis: Vector3 = pose.inverse() * (pose * bend.along).cross(way)
 	if axis.length() < 0.2:
 		axis = bend.along.cross(Vector3.BACK)
-	var angle: float = deg_to_rad(lerpf(tuning.broken_deg.x, tuning.broken_deg.y, fposmod(float(hash(bend.point)) * 0.001, 1.0)))
+	var turns: Vector2 = tuning.broken_kill_deg if kills else tuning.broken_deg
+	var angle: float = deg_to_rad(lerpf(turns.x, turns.y, fposmod(float(hash(bend.point)) * 0.001, 1.0)))
 	bend.turn = Basis(axis.normalized(), angle)
 	var out: Break = Break.new()
 	out.segment = segment
@@ -1510,6 +1534,8 @@ func _plan_break(segment: int, hit: Vector3, blow_way: Vector3) -> Break:
 	out.turn = own * bend.turn * own.inverse()
 	out.angle_deg = rad_to_deg(angle)
 	out.bend = bend
+	# (the side of the limb turned to the eyes, in rest space: the skeleton faces the player as he strikes)
+	out.front = pose.inverse() * -blow_way
 	return out
 
 

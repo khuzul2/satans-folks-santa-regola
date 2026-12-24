@@ -22,5 +22,6 @@ var force: float = 0.0                                   # CRUSH: 0 a light blow
 var mark: bool = false                                   # CRUSH: the skin is split (bone under it); STAB: a fork's tine
 var shape: Shape = Shape.TORN                            # GASH only
 var on_gear: bool = false                                # gear lying on the body takes it too (straps, mantles)
-var way: Vector3 = Vector3.ZERO                          # a tine's hole: the rest direction it was pulled
+var way: Vector3 = Vector3.ZERO                          # a tine's hole: the rest direction it was pulled; a skull: the eye
 var stretch: float = 1.0                                 # ... and how far it is drawn out along it
+var cave: Vector3 = Vector3.ZERO                         # CRUSH: a skull caved in: the rest direction out of the hollow

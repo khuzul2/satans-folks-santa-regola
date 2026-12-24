@@ -42,7 +42,8 @@ static func defaults() -> Array[ExactWoundClass]:
 	var out: Array[ExactWoundClass] = [
 		# a tine is 9 to 14 mm across and tears its hole a little wider, to be read at arm's length of the haft: each leaves its own
 		make(&"tines", ExactWound.Kind.STAB, 0, fork, Vector2.ZERO, Vector2(0.0064, 0.0086), Vector2(0.8, 1.0), 1.0, true),
-		make(&"chop", ExactWound.Kind.GASH, 0, axe, Vector2(0.08, 0.10), Vector2(0.007, 0.0095), Vector2(0.85, 1.0), 1.2),
+		# as long as the axe's edge, and gaping
+		make(&"chop", ExactWound.Kind.GASH, 0, axe, Vector2(0.098, 0.108), Vector2(0.010, 0.0125), Vector2(0.85, 1.0), 1.2),
 		make(&"thrown_knife", ExactWound.Kind.STAB, 0, thrown, Vector2.ZERO, Vector2(0.008, 0.010), Vector2(0.8, 1.0)),
 		make(&"knife", ExactWound.Kind.GASH, Enums.TAG_SLASH | CombatRules.TAG_KNIFE, none, Vector2(0.06, 0.11),
 				Vector2(0.004, 0.008), Vector2(0.2, 0.6), 0.7),
