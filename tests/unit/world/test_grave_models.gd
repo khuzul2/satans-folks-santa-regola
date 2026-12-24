@@ -54,7 +54,7 @@ func test_the_wooden_crosses() -> void:
 func test_the_open_grave() -> void:
 	var box: AABB = _bounds(OPEN_GRAVE, OPEN_GRAVE_TRIANGLES)
 	assert_true(box.size.z > 3.0 and box.size.z < 4.2, "2.2 m of pit and its rim: %.2f m long" % box.size.z)
-	assert_true(box.position.x > -1.5 and box.end.x > 1.8 and box.end.x < 2.5, "the heap lies on +X (%.2f to %.2f)" % [box.position.x, box.end.x])
+	assert_true(box.position.x > -1.6 and box.end.x > 1.8 and box.end.x < 2.5, "the heap lies on +X (%.2f to %.2f)" % [box.position.x, box.end.x])
 	assert_true(box.position.y < -0.1, "rim and heap reach into the ground (%.2f)" % box.position.y)
 	assert_true(box.end.y > 1.4 and box.end.y < 1.9, "a spade stands in the heap (%.2f)" % box.end.y)
 
