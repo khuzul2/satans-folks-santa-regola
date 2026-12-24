@@ -294,6 +294,14 @@ falls = Dictionary[StringName, ExtResource("3")]({
 })
 thrust_move_prefixes = PackedStringArray("mv_pitchfork", "mv_knife", "stab_")
 long_skirt_models = PackedStringArray("en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_sister", "en_elite_revived", "en_thrall")
+lever_max_m = 0.2
+leg_push_shin_share = 0.65
+counter_head_share = 0.25
+swing_side_least = 0.2
+topple_side_weight = 0.7
+twist_least_share = 0.4
+twist_straight_share = 0.6
+pelvis_keel_share = 0.5
 fold_until_mps = 1.5
 settle_fall_mps = 1.5
 fall_speed_max_mps = 20.0
