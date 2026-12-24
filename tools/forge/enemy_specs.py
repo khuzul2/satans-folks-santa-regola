@@ -47,7 +47,10 @@ BRIGAND = [
     ("en_brigand_c", "en_brigand", {
         "role": "P3-E night-ambush body: a Brigand, the hooded archer. A tall pointed forest-green cowl over the indigo hood, ochre scarf, bow across the back and a quiver, a bandolier strap, leather vambrace.",
         "seed": 77, "flame": None, "mask": None,
-        "colours": {"sleeve": "#3E4A3A", "shirt": "#3A3F36", "hood": "#2E3A2C", "cowlg": "#2A3526", "wood": "#4A3622", "fletch": "#B8B0A0", "leather": "#3A2A1B"},
+        # P3-56: whole fingers welded on after the clothes. The target is the one the body ends at, the patch places come from its bake report: so nothing but the hands moves
+        "target_triangles": 1286, "blunt_fingers": "welded", "head_target_triangles": None, "wrist_hold_m": None, "texture": {"patch_spots": [[648, 615], [877, 968]]},
+        "day_tones": {"scarf": 1.6, "cowlg": 1.2},
+        "colours": {"scarf": "#A8905A", "sleeve": "#3E4A3A", "shirt": "#3A3F36", "hood": "#2E3A2C", "cowlg": "#2A3526", "wood": "#4A3622", "fletch": "#B8B0A0", "leather": "#3A2A1B"},
         "pieces": [
             {"type": "cowl", "key": "cowlg", "peak_m": 0.16, "lean_m": 0.07, "open_deg": 100, "fall_m": 0.20, "size": "l"},
             {"type": "scarf", "key": "scarf", "size": "m"},
@@ -59,13 +62,16 @@ BRIGAND = [
     }),
     ("en_elite_brigand", "en_brigand", {
         "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long ash-pale cloak with worn edges, spiked pauldrons, breast and back plates, grey sleeves.",
-        "seed": 79, "flame": None, "mask": None, 
-        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
+        "seed": 79, "flame": None, "mask": None,
+        # P3-56: as en_brigand_c
+        "target_triangles": 1060, "blunt_fingers": "welded", "head_target_triangles": None, "wrist_hold_m": None, "texture": {"patch_spots": [[658, 125], [920, 458]]},
+        "day_tones": None,
+        "colours": {"scarf": "#A8905A", "sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "tunic": {"hem_z": 0.68},
         "pieces": [
             {"type": "eyehood", "key": "hoodc", "fall_m": 0.13, "size": "l"},           # decided 2026-12-22: a round close hood with eye holes, no helm
-            {"type": "cloak", "key": "cape", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
+            {"type": "cloak", "key": "cloak", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
             {"type": "chest", "key": "iron", "back": True, "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "r", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron"},
@@ -427,11 +433,11 @@ _SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13, "cols": 8}
 
 
 # LOOK-4 (no cloth colour within 0.05, linear, of the skin colour: the bake would paint it as skin): gowns to the ankle and long cloaks. The hose under a pale gown takes the gown's colour, so a knee that touches the cloth in a long stride does not show.
-_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.066, "skirt_top_m": 0.032, "stride_pull": 2.0, "stride_width_m": 0.16}
+_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.066, "skirt_top_m": 0.032, "stride_pull": 2.0, "stride_width_m": 0.12, "stride_heel_m": 0.30}
 
 
 def _cloak(**k: object) -> dict:
-    return {"type": "cloak", "key": "cape", "centre_deg": 90, "span_deg": 176, "cols": 10, "rows": 3, "off_top": 0.004, "off_hem": 0.16, "rx": 0.94, "ry": 1.12,
+    return {"type": "cloak", "key": "cape", "centre_deg": 90, "span_deg": 176, "cols": 8, "rows": 4, "clear_m": 0.022, "off_top": 0.004, "off_hem": 0.16, "rx": 0.94, "ry": 1.12,
             "top_drop": 0.05, "rag": 0.05, "tilt": 0.05, "sway": 0.03, "swing": 0.8, **k}
 
 
@@ -452,7 +458,7 @@ DRESS = {
                       "colours": {"tunic": "#676660", "sleeve": "#666560", "hose": "#6A6965", "wrap": "#6A6965", "cape": "#37312A", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
                               {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
-                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, off_top=0.058, off_hem=0.21)]},
+                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, cols=10, clear_m=0.028)]},
     "en_villager_f": {**_face(1680), "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.07},
                       "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69", "cuff": "#6A6250"},
                       "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}, _SLEEVES]},

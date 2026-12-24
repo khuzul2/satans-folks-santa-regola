@@ -1,7 +1,7 @@
 class_name WeatherSystem
 extends Node3D
 ## Weather as the player sees it (M1-15; game-design.md 2, 6; art-direction.md 2.2, 3): rain and storm
-## particles in a box that follows the camera, splashes where drops hit the ground, drifting local fog
+## particles (and the light drizzle's) in a box that follows the camera, splashes where drops hit the ground, drifting local fog
 ## volumes in fog weather, lightning flashes in storms, wetness of surfaces, shorter lamp ranges, and an
 ## indoors test for the audio. The weather itself is the Clock's (Game.state.time.weather).
 ##
@@ -9,7 +9,8 @@ extends Node3D
 ## node writes g_wetness through set_wetness() and asks for lightning through flash(). Wind gusts bend
 ## the rain here; g_wind itself is the controller's.
 ##
-## Blood (M2-11) listens to `rain_tick` and asks is_raining(): rain washes exterior blood in 60 s.
+## Washing and wet are apart (MOOD-6): is_raining() is rain that washes (rain and storm: blood, lights lying in the open,
+## rain_tick, the shorter lamp range); washing_water() is what blood reads. A drizzle only wets surfaces (wetness()).
 
 signal rain_tick(delta: float)
 signal indoors_changed(indoors: bool)
@@ -17,6 +18,8 @@ signal indoors_changed(indoors: bool)
 const TUNING_PATH: String = "res://content/rules/weather_tuning.tres"
 const META_BASE_RANGE: StringName = &"weather_base_range"
 const AMBIENCE_GROUP: StringName = &"ambience_director"
+const STREAK_SHADER: String = "res://src/world/weather/rain_streak.gdshader"
+const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"   # the ground's mud and water, for the rings
 const SPLASH_SHADER: String = "res://src/world/weather/rain_splash.gdshader"
 const SPLASH_DRAW_SHADER: String = "res://src/world/weather/rain_splash_draw.gdshader"
 const STREAM: StringName = &"weather_fx"
@@ -37,6 +40,8 @@ var _rain_factor: float = 0.0            # 0-1, fades with the weather
 var _fog_factor: float = 0.0
 var _storm_factor: float = 0.0
 var _wetness: float = 0.0
+var _wash: float = 0.0                   # water that washes, 0-1: only washing rain raises it, it dries like the ground
+var _drizzle_factor: float = 0.0         # 0-1, fades with the weather
 var _indoors: bool = false
 var _zones: int = 0                      # IndoorZone volumes the camera's body is in
 var _time: float = 0.0
@@ -49,7 +54,7 @@ var _rain: GPUParticles3D
 var _rain_material: ParticleProcessMaterial
 var _splash: GPUParticles3D
 var _splash_process: ShaderMaterial
-var _streak_material: StandardMaterial3D
+var _streak_material: ShaderMaterial
 var _ring_material: ShaderMaterial
 var _collider: GPUParticlesCollisionHeightField3D
 var _fog_volumes: Array[FogVolume] = []
@@ -105,6 +110,26 @@ func is_storming() -> bool:
 	return _weather == Enums.Weather.STORM
 
 
+func is_drizzling() -> bool:
+	return _weather == Enums.Weather.DRIZZLE
+
+
+## 0-1 the washing water on exposed things: rises with rain and storm (never with drizzle) and dries over wetness_dry_s.
+func washing_water() -> float:
+	return _wash
+
+
+## 0 in the night, 1 by day: how much of the day's rain is drawn at `hour` (the night keeps the approved one).
+func day_share(hour: float) -> float:
+	var w: Vector4 = tuning.day_window
+	return smoothstep(w.x, w.y, hour) * (1.0 - smoothstep(w.z, w.w, hour))
+
+
+## 0-1 how much of the drizzle layer is shown now.
+func drizzle_intensity() -> float:
+	return _drizzle_factor
+
+
 ## 0-1 how much of the rain layer is shown now (fades in over intensity_fade_s).
 func rain_intensity() -> float:
 	return _rain_factor
@@ -130,7 +155,12 @@ func snap() -> void:
 	_rain_factor = 1.0 if is_raining() else 0.0
 	_storm_factor = 1.0 if is_storming() else 0.0
 	_fog_factor = 1.0 if _weather == Enums.Weather.FOG else 0.0
-	_wetness = 1.0 if is_raining() else _wetness
+	_drizzle_factor = 1.0 if is_drizzling() else 0.0
+	if is_raining():
+		_wetness = 1.0
+		_wash = 1.0
+	elif is_drizzling():
+		_wetness = maxf(_wetness, tuning.drizzle_wetness)
 	_push_wetness()
 	_lamp_mult = lerpf(1.0, Clock.tuning.rain_light_range_multiplier, _rain_factor)   # snap() jumps the lamp range too
 	_lamps_dirty = true
@@ -151,6 +181,7 @@ func update(delta: float) -> void:
 	_rain_factor = move_toward(_rain_factor, 1.0 if is_raining() else 0.0, step)
 	_storm_factor = move_toward(_storm_factor, 1.0 if is_storming() else 0.0, step)
 	_fog_factor = move_toward(_fog_factor, 1.0 if _weather == Enums.Weather.FOG else 0.0, step)
+	_drizzle_factor = move_toward(_drizzle_factor, 1.0 if is_drizzling() else 0.0, step)
 	_update_wetness(delta)
 	if is_raining():
 		rain_tick.emit(delta)
@@ -161,13 +192,18 @@ func update(delta: float) -> void:
 	_refresh_visuals()
 
 
-## Rain wets the world in wetness_rise_s; it dries over wetness_dry_s.
+## Rain wets the world in wetness_rise_s; drizzle wets it as fast but only up to drizzle_wetness; it dries over
+## wetness_dry_s. The washing water follows the same two speeds, fed by rain and storm alone.
 func _update_wetness(delta: float) -> void:
 	var before: float = _wetness
-	if is_raining():
-		_wetness = minf(_wetness + delta / maxf(tuning.wetness_rise_s, 0.001), 1.0)
+	var rise: float = delta / maxf(tuning.wetness_rise_s, 0.001)
+	var dry: float = delta / maxf(tuning.wetness_dry_s, 0.001)
+	_wash = minf(_wash + rise, 1.0) if is_raining() else maxf(_wash - dry, 0.0)
+	var level: float = 1.0 if is_raining() else (tuning.drizzle_wetness if is_drizzling() else 0.0)
+	if _wetness < level:
+		_wetness = minf(_wetness + rise, level)
 	else:
-		_wetness = maxf(_wetness - delta / maxf(tuning.wetness_dry_s, 0.001), 0.0)
+		_wetness = maxf(_wetness - dry, level)
 	if _wetness != before:
 		_push_wetness()
 
@@ -300,7 +336,7 @@ func _follow_camera() -> void:
 func _refresh_visuals() -> void:
 	if _rain == null:
 		return
-	var shown: float = _rain_factor
+	var shown: float = maxf(_rain_factor, _drizzle_factor)
 	var show_rain: bool = shown > 0.01 and not _indoors
 	_rain.visible = show_rain
 	_rain.emitting = show_rain
@@ -308,16 +344,42 @@ func _refresh_visuals() -> void:
 	_splash.emitting = show_rain
 	_collider.visible = show_rain
 	if show_rain:
-		var ratio: float = lerpf(tuning.rain_ratio, 1.0, _storm_factor) * shown
+		# 0 = drizzle alone, 1 = rain or storm alone: the drops change over with the cross-fade
+		var heavy: float = _rain_factor / maxf(_rain_factor + _drizzle_factor, 0.001)
+		var ratio: float = lerpf(tuning.drizzle_ratio, lerpf(tuning.rain_ratio, tuning.storm_ratio, _storm_factor), heavy) * shown
+		var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+		var day_k: float = day_share(controller.hour() if controller != null else Clock.now_hours())
+		var night_ratio: float = lerpf(tuning.drizzle_ratio * tuning.rain_night_ratio,
+				lerpf(tuning.rain_night_ratio, tuning.storm_night_ratio, _storm_factor), heavy) * shown
+		var night_rings: float = lerpf(tuning.drizzle_ratio * tuning.rain_night_splash_ratio,
+				lerpf(tuning.rain_night_splash_ratio, tuning.storm_night_splash_ratio, _storm_factor), heavy) * shown
+		var splash_ratio: float = lerpf(night_rings, ratio * tuning.rain_day_splash_ratio, day_k)
+		ratio = lerpf(night_ratio, ratio, day_k)
+		if controller != null and not controller.quality_high:
+			var kept: float = lerpf(1.0, tuning.rain_low_quality_share, day_k)     # the night rain as approved on both
+			ratio *= kept
+			splash_ratio *= kept
+		_ring_material.set_shader_parameter(&"day_share", day_k)
 		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
-		_splash.amount_ratio = clampf(ratio, 0.01, 1.0)
-		var speed: float = lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor)
+		_splash.amount_ratio = clampf(splash_ratio, 0.01, 1.0)
+		var near_fade: Vector2 = tuning.rain_night_near_fade.lerp(tuning.rain_near_fade, day_k)
+		_streak_material.set_shader_parameter(&"near_fade", near_fade)
+		_streak_material.set_shader_parameter(&"min_px", tuning.rain_min_px * day_k)
+		_streak_material.set_shader_parameter(&"far_alpha", lerpf(1.0, tuning.rain_far_alpha, day_k))
+		var speed: float = lerpf(tuning.drizzle_speed, lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor), heavy)
+		var streak: QuadMesh = _rain.draw_pass_1 as QuadMesh
+		var streak_size: Vector2 = Vector2(
+				lerpf(tuning.drizzle_streak_width, lerpf(tuning.rain_night_streak_width, tuning.rain_streak_width, day_k), heavy),
+				lerpf(tuning.drizzle_streak_length, lerpf(tuning.rain_night_streak_length, tuning.rain_streak_length, day_k), heavy))
+		if not streak.size.is_equal_approx(streak_size):
+			streak.size = streak_size
 		_rain_material.initial_velocity_min = speed * 0.92
 		_rain_material.initial_velocity_max = speed * 1.08
 		_tint_drops()
 		var wind: Vector3 = _wind()
 		var slant: float = tuning.rain_slant_per_wind * (1.0 + _gust)
-		var dir: Vector3 = Vector3(wind.x * slant, -1.0, wind.z * slant)
+		var lean: Vector2 = tuning.rain_lean * day_k
+		var dir: Vector3 = Vector3(lean.x + wind.x * slant, -1.0, lean.y + wind.z * slant)
 		_rain_material.direction = dir.normalized()
 	var fog_shown: float = _fog_factor
 	for fog: FogVolume in _fog_volumes:
@@ -336,7 +398,8 @@ func _tint_drops() -> void:
 	var day_k: float = smoothstep(0.06, 0.32, air_luma)
 	var grey: Color = Color(air_luma, air_luma, air_luma).lerp(air, 0.35)
 	var base: Color = Color(0.62, 0.66, 0.70).lerp(grey.clamp(Color(0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0)), 0.4)
-	_streak_material.albedo_color = Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, tuning.rain_alpha_day, day_k))
+	var pale: float = lerpf(tuning.rain_alpha_night_sky, tuning.rain_alpha_day, day_share(controller.hour()))
+	_streak_material.set_shader_parameter(&"tint", Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, pale, day_k)))
 	_ring_material.set_shader_parameter(&"tint", Color(air.r, air.g, air.b, tuning.splash_alpha))
 
 
@@ -380,23 +443,16 @@ func _build_rain() -> void:
 	_rain_material.gravity = Vector3.ZERO
 	_rain_material.initial_velocity_min = tuning.rain_speed
 	_rain_material.initial_velocity_max = tuning.rain_speed
-	_rain_material.particle_flag_align_y = true
+	_rain.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY    # streaks lie along their fall, and face the eye
 	_rain_material.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	_rain.process_material = _rain_material
 	var streak: QuadMesh = QuadMesh.new()
 	streak.size = Vector2(tuning.rain_streak_width, tuning.rain_streak_length)
-	var streak_mat: StandardMaterial3D = StandardMaterial3D.new()
-	streak_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-	streak_mat.roughness = 1.0
-	streak_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	streak_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	streak_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	streak_mat.billboard_keep_scale = true
-	streak_mat.albedo_color = Color(0.72, 0.79, 0.86, tuning.rain_alpha)
-	streak_mat.disable_fog = false
-	streak_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	streak_mat.distance_fade_min_distance = 0.7
-	streak_mat.distance_fade_max_distance = 6.0
+	var streak_mat: ShaderMaterial = ShaderMaterial.new()
+	streak_mat.shader = load(STREAK_SHADER) as Shader
+	streak_mat.set_shader_parameter(&"tint", Color(0.72, 0.79, 0.86, tuning.rain_alpha))
+	streak_mat.set_shader_parameter(&"min_px", tuning.rain_min_px)
+	streak_mat.set_shader_parameter(&"far_alpha", tuning.rain_far_alpha)
 	_streak_material = streak_mat
 	streak.material = streak_mat
 	_rain.draw_pass_1 = streak
@@ -428,6 +484,10 @@ func _build_rain() -> void:
 	var ring_mat: ShaderMaterial = ShaderMaterial.new()
 	ring_mat.shader = load(SPLASH_DRAW_SHADER) as Shader
 	ring_mat.set_shader_parameter(&"tint", Color(0.8, 0.86, 0.92, tuning.splash_alpha))
+	var ground: ShaderMaterial = load(TERRAIN_MATERIAL) as ShaderMaterial
+	ring_mat.set_shader_parameter(&"splat_map", ground.get_shader_parameter(&"splat_map"))
+	for map: StringName in [&"ground_ctl", &"road_mud", &"tex_cobble_ao", &"cobble_stones", &"inn_bake"]:
+		ring_mat.set_shader_parameter(map, ground.get_shader_parameter(map))
 	_ring_material = ring_mat
 	ring.material = ring_mat
 	_splash.draw_pass_1 = ring

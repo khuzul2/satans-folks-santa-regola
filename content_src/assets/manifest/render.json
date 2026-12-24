@@ -27,13 +27,47 @@
     {
       "id": "world_ground_road",
       "script": "content_src/world/splat.py",
-      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD only",
+      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD and the closed track of DAY_CLOSED_ROAD only",
       "source_material": null,
       "source_licence": "original (CC0)",
       "paths": [
         "assets/forged/world/ground_road.png"
       ],
       "shader_uses": "by day only: terrain_master.tres road_map (the sward tint), grass cover road_map (the turf cards)"
+    },
+    {
+      "id": "world_road_mud",
+      "script": "content_src/world/splat.py",
+      "recipe": "the roads of ground_road.png without the turf's edge shift: RGB, R signed distance, G half width, B area share",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/road_mud.png"
+      ],
+      "shader_uses": "by day only: terrain_master.tres road_mud (mud, pools, rain rings, far ground)"
+    },
+    {
+      "id": "world_cobble_stones",
+      "script": "content_src/world/stone_map.py",
+      "recipe": "the stones of tex_cobble, from its ao.png: RGB, 512 px, R G the way to the stone's centre, B the stone's random number (0 in a joint)",
+      "source_material": "tex_cobble",
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/cobble_stones.png"
+      ],
+      "shader_uses": "terrain_master.tres cobble_stones (mud stops at joints: ground and rain rings), read nearest, no mipmaps"
+    },
+    {
+      "id": "world_inn_stones",
+      "script": "content_src/world/inn_stones.py",
+      "recipe": "the inn yard's mud rule worked out once from splat.png and the noise lattice: RGB, 512 px over 21 m, R how much a place is paving, G what a whole stone centred there is",
+      "source_material": "splat.png",
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/inn_stones.png",
+        "assets/forged/world/inn_stones.json"
+      ],
+      "shader_uses": "terrain_master.tres inn_bake (the inn yard's paving: ground and rain rings), read linear, no mipmaps"
     }
   ]
 }

@@ -32,7 +32,8 @@ static func phase_mix(t: AudioTuning, phase: Enums.Phase) -> Dictionary[StringNa
 static func bed_ids(t: AudioTuning) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var tables: Array[Dictionary] = [t.mix_dawn, t.mix_day, t.mix_dusk, t.mix_night,
-		t.weather_layers_fog, t.weather_layers_rain, t.weather_layers_storm]
+		t.weather_layers_fog, t.weather_layers_rain, t.weather_layers_storm,
+		t.weather_layers_drizzle]
 	for table: Dictionary in tables:
 		for k: Variant in table:
 			var id: StringName = k
@@ -63,6 +64,8 @@ static func bed_targets(t: AudioTuning, phase: Enums.Phase, weather: Enums.Weath
 			wx = t.weather_layers_rain
 		Enums.Weather.STORM:
 			wx = t.weather_layers_storm
+		Enums.Weather.DRIZZLE:
+			wx = t.weather_layers_drizzle
 	for k: StringName in wx:
 		var id: StringName = k
 		var db: float = wx[k]

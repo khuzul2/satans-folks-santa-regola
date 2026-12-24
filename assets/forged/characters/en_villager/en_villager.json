@@ -28,23 +28,23 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.8885,
+      0.9176,
       1.8334,
       0.1927
     ],
     "min": [
-      -0.8885,
+      -0.9176,
       -0.0222,
-      -0.3362
+      -0.3397
     ],
     "size": [
-      1.777,
+      1.8352,
       1.8556,
-      0.5289
+      0.5324
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 301384,
+  "bytes": 329536,
   "caps": [
     {
       "cap_vertices": 11,
@@ -105,30 +105,30 @@
     {
       "cap_vertices": 9,
       "partner": 9,
-      "ring_vertices": 26,
+      "ring_vertices": 18,
       "segment": 2,
       "triangles": 9
     },
     {
       "cap_vertices": 9,
       "partner": 2,
-      "ring_vertices": 26,
+      "ring_vertices": 18,
       "segment": 9,
       "triangles": 9
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 10,
       "partner": 11,
-      "ring_vertices": 25,
+      "ring_vertices": 19,
       "segment": 2,
-      "triangles": 9
+      "triangles": 10
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 10,
       "partner": 2,
-      "ring_vertices": 25,
+      "ring_vertices": 19,
       "segment": 11,
-      "triangles": 9
+      "triangles": 10
     },
     {
       "cap_vertices": 9,
@@ -222,7 +222,7 @@
     "source_triangles": 12566,
     "vertices_held": 370
   },
-  "extra_triangles": 1538,
+  "extra_triangles": 1542,
   "extras": {
     "face": {
       "eye_z": 1.6953,
@@ -237,8 +237,8 @@
       "1_caped_hood": 192,
       "2_neck_folds": 224,
       "3_oversleeve": 192,
-      "4_cloak": 108,
-      "pieces_total": 974
+      "4_cloak": 112,
+      "pieces_total": 978
     },
     "skirt_tris": 224
   },
@@ -313,21 +313,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3948,
+  "triangles": 3924,
   "triangles_per_segment": {
-    "hand_l": 200,
-    "hand_r": 200,
+    "hand_l": 240,
+    "hand_r": 240,
     "head": 1227,
     "lower_arm_l": 176,
     "lower_arm_r": 176,
     "lower_leg_l": 169,
     "lower_leg_r": 169,
-    "pelvis": 695,
+    "pelvis": 642,
     "torso": 435,
     "upper_arm_l": 141,
     "upper_arm_r": 141,
-    "upper_leg_l": 110,
-    "upper_leg_r": 109
+    "upper_leg_l": 82,
+    "upper_leg_r": 86
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"

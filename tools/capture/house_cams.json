@@ -13,6 +13,7 @@
   {"name": "herbalist", "poi": "poi_herbalist", "pos": [2.5, 1.7, 2.6], "look": [-0.6, 2.4, -9.0]},
   {"name": "rectory", "poi": "poi_rectory", "pos": [-3.0, 1.7, 9.0], "look": [0.4, 3.2, -3.0]},
   {"name": "baker", "poi": "poi_baker", "pos": [2.4, 1.7, 6.5], "look": [-0.4, 2.4, -2.0]},
+  {"name": "priest_house", "poi": "poi_priest_house", "pos": [2.6, 1.7, 9.0], "look": [-0.4, 2.6, -2.0]},
   {"name": "inn_roof", "poi": "poi_inn", "pos": [-1.0, 1.7, 13.0], "look": [-1.0, 7.6, -2.0]},
   {"name": "inn_shutters", "poi": "poi_inn", "pos": [1.6, 1.7, 4.2], "look": [2.2, 3.4, 0.0]},
   {"name": "inn_door", "poi": "poi_inn", "pos": [-0.6, 1.7, 2.6], "look": [-1.0, 1.2, 0.0]},

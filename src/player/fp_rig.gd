@@ -1082,6 +1082,11 @@ func _fit_hit_arm(tf: Transform3D) -> Transform3D:
 			_shoulder_cam(OFF_HAND), (al.upper_len + al.lower_len) * k, off_local, two, weapon.hit_wrist)
 
 
+## The frame the hit path would be swept with (world) for another of its poses, with this tick's sway, bob and shift: what a swing has ahead of it.
+func hit_frame_for(hit_pose: Transform3D) -> Transform3D:
+	return global_transform * fit_hit(_layer * _compose(hit_pose, 0.0), hit_shift)
+
+
 ## This tick's weapon frame on the hit path (world).
 func hit_frame() -> Transform3D:
 	return global_transform * _hit_local

@@ -409,13 +409,35 @@ func _tracks(name: String) -> void:
 	if _haunt.signs != null:
 		_haunt.signs.queue_free()
 	_haunt.signs = WolfSigns.make(_main.world, _haunt.ground, feet, feet + away * 3.0, away)
-	var at: Vector3 = feet - away * 0.7
-	_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.z) + 0.1, at.z)
-	for lit: bool in [true, false]:
-		_look(Vector2(away.x, away.z).angle(), deg_to_rad(-38.0))
+	# from close by, then from standing height a few steps back; by lantern and by the moon on a wet night, then by day
+	var back: Array[Array] = [["near", 0.7, -38.0], ["far", 2.5, -24.0]]
+	var light: Array[Array] = [["lantern", 23.0, true], ["dark", 23.0, false], ["day", 12.0, false]]
+	var pair: bool = OS.get_cmdline_user_args().has("--pair")   # before/after pictures: close on the claws, no hand, in rain
+	if pair:
+		back = [["close", 0.75, -74.0]]
+		light = [["lantern", 23.0, true], ["day", 12.0, false]]
+		_main.player.camera.fov = 45.0
+		for n: Node in _main.player.find_children("*", "FpArms", true, false):
+			(n as FpArms).visible = false
+		for n: Node in _main.player.find_children("*", "PlayerLantern", true, false):
+			for mesh: Node in n.find_children("*", "MeshInstance3D", true, false):
+				(mesh as MeshInstance3D).visible = false
+	_weather.force_weather(Enums.Weather.RAIN if pair else Enums.Weather.DRIZZLE)
+	for l: Array in light:
+		var hour: float = l[1]
+		var lit: bool = l[2]
+		Clock.set_hour(hour)
 		_main.player.set_lantern_lit(lit)
-		await _frames(50)
-		await _save("tracks_%s_%s" % [name, "lantern" if lit else "dark"])
+		for b: Array in back:
+			var metres: float = b[1]
+			var pitch: float = b[2]
+			var at: Vector3 = feet - away * metres
+			_main.player.global_position = Vector3(at.x, _main.ground_y(at.x, at.z) + 0.1, at.z)
+			_look(Vector2(away.x, away.z).angle(), deg_to_rad(pitch))
+			await _frames(90)
+			await _save("tracks_%s_%s_%s" % [name, l[0], b[0]])
+	_weather.force_weather(Enums.Weather.CLEAR)
+	Clock.set_hour(23.0)
 
 
 ## GPU time and draws turn about: nothing, the wolf without its bank of mist, the wolf with it.
