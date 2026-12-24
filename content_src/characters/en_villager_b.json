@@ -3,7 +3,9 @@
   "role": "M2 enemy body variant: grim male villager in a faded woad tunic, brown hood with a short shoulder cape, leather apron, full dark beard.",
   "body": "male",
   "seed": 17,
-  "target_triangles": 2150,
+  "target_triangles": 1648,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "tunic",
   "day_tones": {"hood": 1.5, "cape": 1.5, "apron": 1.6, "sleeve": 1.1, "cap": 1.3, "hair": 1.9, "cuff": 2.2},
   "colours": {
@@ -62,7 +64,7 @@
     "age": 0.7
   },
   "texture": {
-    "patches": 2,
+    "patches": 2, "patch_spots": [[884, 319], [911, 1012], [700, 78], [696, 778]],
     "stains": 0.7,
     "soot": 0.35,
     "sweat": 0.5

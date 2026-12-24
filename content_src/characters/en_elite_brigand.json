@@ -3,7 +3,8 @@
   "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long ash-pale cloak with worn edges, spiked pauldrons, breast and back plates, grey sleeves.",
   "body": "male",
   "seed": 79,
-  "target_triangles": 2300,
+  "target_triangles": 1060,
+  "blunt_fingers": "welded",
   "style": "tunic",
   "colours": {
     "skin": "#6A594D",
