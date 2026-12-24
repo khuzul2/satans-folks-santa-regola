@@ -470,6 +470,8 @@ func _fork() -> void:
 
 func _weapons() -> void:
 	var n: int = 0
+	if arg("night") != "":
+		apply_hour(23.0)
 	for c: Array in [["knife", false, "light", 0.9], ["tknife", false, "throw", 2.2], ["bow", false, "shot", 2.5],
 			["crossbow", false, "shot", 2.5], ["axe", false, "light", 1.0], ["sword", false, "light", 1.1], ["sword", false, "thrust", 1.1],
 			["fork", false, "light", 1.5], ["fork", true, "heavy", 1.5]]:

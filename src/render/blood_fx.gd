@@ -33,6 +33,7 @@ const STAIN_UNIFORM_AMOUNT: StringName = &"blood_amount"
 const STAIN_UNIFORM_DRY: StringName = &"blood_dry"
 const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &"wound_d"]
 const ZONE_UNIFORM: StringName = &"blood_zone"
+const BLUNT_FLAG: float = 10.0                   # added to the zone's length: blood on wood too (master_world)
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
@@ -897,7 +898,11 @@ func stain_target(target: Node, amount: float) -> void:
 	for mi: MeshInstance3D in _bloody_meshes(target):
 		_stain_mesh(mi, amount)
 		if smear:
-			mi.set_instance_shader_parameter(&"blood_blunt", 1.0)
+			var zone: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
+			if typeof(zone) == TYPE_VECTOR2:
+				var at: Vector2 = zone
+				if at.y > 0.0 and at.y < BLUNT_FLAG:
+					mi.set_instance_shader_parameter(ZONE_UNIFORM, at + Vector2(0.0, BLUNT_FLAG))
 	if smear:
 		smear_next = false
 
@@ -1185,7 +1190,12 @@ func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, total)
 	if _has_zone_uniform(mi):
 		var box: AABB = mi.get_aabb()
-		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y))
+		var was: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
+		var flagged: bool = false
+		if typeof(was) == TYPE_VECTOR2:
+			var at: Vector2 = was
+			flagged = at.y >= BLUNT_FLAG
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y + (BLUNT_FLAG if flagged else 0.0)))
 		rec["zone"] = true
 	var new_age: float = rec["age"]
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))

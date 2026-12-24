@@ -211,7 +211,7 @@ float blood_zone_k(vec3 p, float amount, vec2 zone, float edge_noise) {
 	if (zone.y <= 0.0001) {
 		return 1.0;
 	}
-	float t = (zone.x - p.y) / zone.y;                          // 0 at the tip, 1 at the far end
+	float t = (zone.x - p.y) / mod(zone.y, 10.0);            // (10 added: master_world's blunt flag)                          // 0 at the tip, 1 at the far end
 	float reach = mix(0.3, 0.5, clamp(amount / 0.6, 0.0, 1.0));   // the tip and edge take it first
 	return 1.0 - smoothstep(reach - 0.12, reach, t + (edge_noise - 0.5) * 0.12);
 }

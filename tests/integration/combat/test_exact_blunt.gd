@@ -197,8 +197,9 @@ func test_a_club_blow_dents_the_body_and_a_light_one_breaks_nothing() -> void:
 ## Whether the held weapon's model has been told to take blood on its wood.
 func _smeared() -> bool:
 	for n: Node in _p.combat.rig.model.find_children("*", "MeshInstance3D", true, false):
-		var on: Variant = (n as MeshInstance3D).get_instance_shader_parameter(&"blood_blunt")
-		if typeof(on) == TYPE_FLOAT and float(str(on)) > 0.5:
+		var zone: Variant = (n as MeshInstance3D).get_instance_shader_parameter(&"blood_zone")
+		var at: Vector2 = zone if typeof(zone) == TYPE_VECTOR2 else Vector2.ZERO
+		if at.y >= BloodFx.BLUNT_FLAG:
 			return true
 	return false
 

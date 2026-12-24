@@ -184,9 +184,20 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 			soak_w = (mark ? 0.009 + 0.010 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
 		}
 		float soak = (1.0 - smoothstep(soak_w * 0.35, soak_w + aa, r - w)) * same * smoothstep(-0.05, 0.02, taper - 0.05 * blot);
+		if (shape == 2) {
+			// a thrust shows little skin parted: the blood welled round it, a ragged blot sagging a little, is what is seen
+			// from where one fights
+			vec3 from_mid = p - ew_pts[k * EW_PTS + 1].xyz + ew_down[k].xyz * ew_down[k].w * -0.007;
+			float ragged = nz_fbm2(vec2(dot(from_mid, tg), dot(from_mid, across)) * 110.0 + seed);
+			float blot_r = (0.022 + 0.014 * depth) * (0.4 + 0.6 * grow) * (0.35 + 1.3 * ragged);
+			soak = (1.0 - smoothstep(blot_r * 0.6, blot_r + aa, length(from_mid))) * same;
+		}
 		if (soak > 0.001 && kind != EW_CRUSH) {
-			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot) * (kind == EW_STAB ? 1.35 : 1.0);
+			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot) * (kind == EW_STAB || shape == 2 ? 1.45 : 1.0);
 			col = min(col, o.albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
+			if (shape == 2) {
+				col = mix(vec3(0.085, 0.004, 0.008), vec3(0.030, 0.008, 0.006), dd) * (0.55 + 0.9 * blot);
+			}
 			o.albedo = mix(o.albedo, col, soak * 0.93);
 			o.rough = mix(o.rough, mix(0.55, 0.9, dd), soak);
 			o.spec = mix(o.spec, mix(blood_soak_specular_wet, blood_soak_specular_dry, dd), soak);
@@ -213,7 +224,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 				float lt = dot(q, normalize(cross(nm, g))) - wob;
 				float nof = abs(dot(q, nm));
 				float fr = clamp(al / max(rn.w, 0.001), 0.0, 1.0);
-				float wd = ew_run_width_m * (kind == EW_STAB && mark ? 1.15 : (kind == EW_CRUSH ? 1.9 : (j == 0 ? (kind == EW_STAB ? 1.7 : 1.0) : 0.65))) * mix(1.0, 0.4, fr)
+				float wd = ew_run_width_m * (shape == 2 && j == 0 ? 1.8 : 1.0) * (kind == EW_STAB && mark ? 1.15 : (kind == EW_CRUSH ? 1.9 : (j == 0 ? (kind == EW_STAB ? 1.7 : 1.0) : 0.65))) * mix(1.0, 0.4, fr)
 						* (0.45 + 1.1 * nz_value(vec2(al * 95.0 + fj, 2.0)));
 				wd += 0.0022 * smoothstep(rn.w - 0.016, rn.w - 0.004, al);
 				wd *= smoothstep(rn.w + 0.007, rn.w - 0.003, al);
