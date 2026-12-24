@@ -314,7 +314,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	float yard = mud_yard(xz);
 	float stones = mud_inn_stones(xz, 0.0);
 	float plaza = max(mud_plaza(cobble, xz, 0.0) * (1.0 - yard), mud_inn(xz, yard, stones));
-	float mire = max(plaza, road.x * (1.0 - yard));
+	float mire = mix(max(plaza, road.x * (1.0 - yard)), min(plaza + road.x * (1.0 - yard), 1.0), day_k);    // as the ground sums them
 	float muddy = max(smoothstep(0.3, 0.7, mire), day_k * smoothstep(0.15, 0.38, mire));
 	float level = mud_level(wetness);
 	float clod = nz_value(xz * 2.3);
