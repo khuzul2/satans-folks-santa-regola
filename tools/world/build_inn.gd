@@ -124,6 +124,9 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 			elif mat == _m("mat_timber"):
 				mat = _m("mat_inn_wood_aged")
 			var st: SurfaceTool = _surf_for(mat)
+			if mat == _m("mat_slate_roof") and mi.mesh.resource_path.contains(WornTiles.ROOF):
+				st.append_from(WornTiles.worn(mi.mesh, s), 0, xf)   # MOOD-7: slipped and missing tiles along the eaves
+				continue
 			st.append_from(mi.mesh, s, xf)
 	var cs: CollisionShape3D = node as CollisionShape3D
 	if cs != null and collide and cs.shape != null:

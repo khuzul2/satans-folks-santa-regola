@@ -248,7 +248,17 @@ func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 	# A lantern by the door on some houses: a warm point of light for the lane at night.
 	if VillageBuilder.hash01(s.seed, 13) < 0.5:
 		var lamp_at: Vector3 = Vector3(-side * (s.w * 0.5 - 0.6), 2.2, s.front_z + 0.5)
-		b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0)
+		if s.thatch:
+			# Under low thatch: smaller, on a board on the corner post, wholly below the straw and turned so that its arm shows and
+			# the glass hangs where the light is.
+			var post: float = -side * (s.w * 0.5 - 0.02)
+			var face: float = s.front_z + (0.21 if s.style == "brick" or s.corner_brick else 0.12)
+			b.mod("fp/lantern-wall", Vector3(post, 1.2, face + 0.105), 54.0 * side, 0.55)
+			b.extra = true
+			b.box(Vector3(0.17, 0.62, 0.09), Vector3(post, 1.68, face + 0.035), "mat_timber", 0.0, false)
+			b.extra = false
+		else:
+			b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0, 1.0)
 		b.lamp(lamp_at, LAMP_WARM, 2.5, 10.0, "door_lamp")
 
 
@@ -649,9 +659,21 @@ func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
 		var bx: float = -2.7 + 1.8 * k
 		g.forged("hanging_bundles", Vector3(bx, 5.0, gantry_z), 0.0)
 		g.forged("hanging_bundles", Vector3(bx + 0.9, 3.9, gantry_z), 0.0)
-	for k: int in range(3):
-		g.forged("hanging_bundles", Vector3(-2.0 + 2.0 * k, 2.85, s.front_z + 0.95), 0.0)
-	g.box(Vector3(6.0, 0.12, 0.12), Vector3(0.0, 2.9, s.front_z + 0.95), "mat_timber", 0.0, false)
+	# Two crooked poles on arms just outside the straw and below its edge; none over the door.
+	for side: float in [-1.0, 1.0]:
+		var lean: float = 3.2 if side < 0.0 else 1.7
+		g.extra = side > 0.0
+		var pole: Node3D = g.box(Vector3(2.5, 0.07, 0.07), Vector3(side * 2.05, 2.2 + 0.04 * side, s.front_z + 0.92 + 0.03 * side), "mat_timber", 0.0, false)
+		pole.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
+		g.extra = false
+		var herbs: StaticBody3D = g.forged("hanging_bundles", Vector3(side * 2.05, 2.15 + 0.04 * side, s.front_z + 0.92)) as StaticBody3D
+		herbs.collision_layer = 0        # they hang at head height now: nobody bumps into herbs
+		herbs.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
+		g.extra = true
+		for end: float in [-1.05, 1.05]:
+			g.box(Vector3(0.07, 0.07, 0.95), Vector3(side * 2.05 + end, 2.15 + 0.04 * side + end * tan(deg_to_rad(lean)), s.front_z + 0.5), "mat_timber", 0.0, false)
+		g.extra = false
+	g.skip()                           # a third bundle hung over the door before the straw came down
 	# Basin, barrels, lanterns for the night.
 	g.forged("washbasin", Vector3(5.8, 0.0, -1.5), 200.0)
 	g.mod("fp/barrel", Vector3(6.6, 0.0, 0.5), 0.0)

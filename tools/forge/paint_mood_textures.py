@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Paints the texture sets tex_thatch and tex_hide of the mood plan (MOOD-7, MOOD-8). Tiling, deterministic, numpy and PIL only.
 
-    python tools/forge/paint_mood_textures.py
+    python tools/forge/paint_mood_textures.py [thatch] [hide]
 
 Writes assets/forged/textures/tex_{thatch,hide}/{albedo,normal,roughness,ao}.png (1024). One thatch tile is 1.6 m; its straw runs along v.
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -74,8 +75,9 @@ def thatch() -> None:
     old = fnoise(rng, 1.9, 1.0, 2.0)
     col = ramp(np.clip(straw * 0.90 + 0.10 * c, 0, 1), [(0.0, "#17140F"), (0.35, "#3A3327"), (0.62, "#5F5644"), (0.85, "#7D735E"), (1.0, "#968C76")])
     wet = smooth(0.35, 0.95, old)[..., None]
-    col = col * (1 - 0.20 * wet)
-    moss = 0.45 * smooth(0.60, 0.95, fnoise(rng, 1.6) * 0.75 + 0.25 * straw)[..., None]
+    col = col * (1 - 0.06 * wet)
+    # Wet runs and moss that repeat with the tile gave it away: the shader lays them over the whole roof (inc/house_age).
+    moss = 0.08 * smooth(0.60, 0.95, fnoise(rng, 1.6) * 0.75 + 0.25 * straw)[..., None]
     col = col * (1 - 0.75 * moss) + np.array([0.155, 0.175, 0.115]) * (0.55 + 0.75 * straw[..., None]) * 0.75 * moss
     save("tex_thatch", col * shade[..., None], height, 0.98 - 0.18 * wet[..., 0], 9.0)
 
@@ -95,5 +97,8 @@ def hide() -> None:
 
 
 if __name__ == "__main__":
-    thatch()
-    hide()
+    want = sys.argv[1:] or ["thatch", "hide"]
+    if "thatch" in want:
+        thatch()
+    if "hide" in want:
+        hide()
