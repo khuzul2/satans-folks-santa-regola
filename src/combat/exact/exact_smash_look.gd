@@ -20,11 +20,11 @@ const SKULL_DENT_M: float = 0.062
 const SKULL_DENT_RADIUS_M: float = 0.115
 const SKULL_OVER_M: float = 0.085          # hair and a hood go in with the bone
 const SKULL_OVER_END_M: float = 0.135
-const TEAR_HALF_WIDTH_M: float = 0.021
+const TEAR_HALF_WIDTH_M: float = 0.010
 const TEAR_POINTS: int = 8
-const TEAR_GAP_RAD: float = 1.1            # the tear does not close behind the limb
+const TEAR_GAP_RAD: float = 4.0            # under half of the way round: the rest of the sleeve and skin holds, unbroken
 const TEAR_REACH_M: float = 0.13           # nothing farther from the bone than this is the limb's own
-const TEAR_RAGGED_M: float = 0.011
+const TEAR_RAGGED_M: float = 0.007         # a zigzag, never a ring: a ring reads as a sawn stump
 
 
 ## Moves a crush on the head to where it shows. `body` is the planner of the blow (its pose snapshot), `segment_map` and the
@@ -163,11 +163,16 @@ static func met_gear(body: ExactBody, src: MeshSlicer.Source, posed: PackedVecto
 	return wound
 
 
-## The sleeve or the leg torn open round a break: an opening in the skin and cloth round the limb (rest space), open at the
-## far side from `front`. `bind` is the struck bone's bind of the worn mesh. Null when the mesh has too little round there.
+## The sleeve or the leg torn open over a break: a jagged opening in the skin and cloth between the side of `front` (rest
+## space) and the point of the kink, the rest whole, so that what lies past the break is seen to hang on. `bind` is the struck bone's bind of the worn mesh. Null when the mesh has too little round there.
 static func tear(src: MeshSlicer.Source, bend: ExactDent.Bend, front: Vector3, bone: int) -> ExactWound:
 	var along: Vector3 = bend.along
 	var ahead: Vector3 = (front - along * front.dot(along)).normalized()
+	# toward the point of the kink, where the skin is stretched till it gives: from in front it opens from that side, and the
+	# sleeve shows whole beside it
+	var apex: Vector3 = along - bend.turn * along
+	apex = (apex - along * apex.dot(along)).normalized()
+	ahead = (ahead + apex).normalized() if (ahead + apex).length() > 0.3 else ahead
 	if ahead.length() < 0.5:
 		return null
 	var side: Vector3 = along.cross(ahead)
@@ -197,8 +202,8 @@ static func tear(src: MeshSlicer.Source, bend: ExactDent.Bend, front: Vector3, b
 		return null
 	wound.kind = ExactWound.Kind.GASH
 	wound.half_width_m = TEAR_HALF_WIDTH_M
-	wound.depth = 0.8                       # a splinter of bone, not a row of them
-	wound.soak_scale = 1.7
+	wound.depth = 0.93                      # to the bone: a splinter of it shows
+	wound.soak_scale = 0.6          # (a wide soaked margin makes a red ball of it, the break not to be seen)
 	wound.bone = bone
 	wound.on_gear = true
 	return wound
