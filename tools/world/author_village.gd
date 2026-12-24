@@ -400,8 +400,11 @@ func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z
 	# Along a long wall: `plain` closed bays, then gothic arch windows 4 m wide, a buttress column between.
 	var z: float = z_from
 	for i: int in range(plain):
-		b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
-		b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
+		if i == 0:
+			b.mod("ru/wall", Vector3(x, 0.0, z - 1.0), yaw)
+			b.mod("ru/wall", Vector3(x, 2.0, z - 1.0), yaw)
+		else:                                  # behind the tower, seen only from the dim nave: plain stone, each bay set a little apart
+			b.box(Vector3(0.34 + 0.05 * (i % 2), 4.0, 2.02), Vector3(x + 0.015 * (i % 3), 2.0, z - 1.0), "mat_ruin_stone")
 		z -= 2.0
 	while z - 4.0 >= z_to - 0.01:
 		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)

@@ -19,7 +19,7 @@
   },
   "budget_triangles": 2200,
   "builder": "hide_frame",
-  "bytes": 84116,
+  "bytes": 75860,
   "file": "assets/forged/props/hide_frame_a.glb",
   "id": "hide_frame_a",
   "kind": "made",
@@ -36,6 +36,6 @@
     "seed": 21,
     "width": 1.7
   },
-  "triangles": 2024,
+  "triangles": 1752,
   "units": "metres, Y up, forward -Z (Godot)"
 }

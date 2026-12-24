@@ -496,7 +496,8 @@ def build_hide_frame(p: dict) -> tuple[Mesh, dict]:
         back.append(rear)
         flat.append(uvs + uvs[:1])
     m.rings(front, "hide", uvs=flat)
-    m.rings([list(reversed(r)) for r in back], "hide", uvs=[list(reversed(f)) for f in flat])
+    hind = (0, 2, 4)                                                                # the side towards the poles needs fewer folds
+    m.rings([list(reversed(back[k])) for k in hind], "hide", uvs=[list(reversed(flat[k])) for k in hind])
     m.rings([back[0], front[0]], "hide", uvs=[flat[0], flat[0]])
     for i in range(n // 2):                                                          # close along the spine: point i faces its mirror
         j, i2, j2 = (n - i) % n, i + 1, n - i - 1
