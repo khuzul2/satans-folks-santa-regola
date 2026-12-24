@@ -511,6 +511,8 @@ func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind 
 	root.global_transform = Transform3D(Basis(side, up, -fwd), at + n * 0.02)
 	_drop_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
 	_jet_mat.set_shader_parameter(&"dark", 1.0 if reduced else 0.0)
+	_drop_mat.set_shader_parameter(&"matte", ExactCuts.enabled)
+	_jet_mat.set_shader_parameter(&"matte", ExactCuts.enabled)
 	var spurt: GPUParticles3D = root.get_node("Spurt") as GPUParticles3D
 	var mist: GPUParticles3D = root.get_node("Mist") as GPUParticles3D
 	var drip: GPUParticles3D = root.get_node("Drip") as GPUParticles3D
