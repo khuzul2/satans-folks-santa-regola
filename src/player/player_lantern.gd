@@ -294,7 +294,8 @@ func _apply() -> void:
 	var on: bool = _t > 0.001
 	if flame.lit != on:
 		flame.lit = on
-	flame.light_energy = flame.base_energy * smoothstep(0.0, 1.0, _t) if on else 0.0
+	flame.share = smoothstep(0.0, 1.0, _t) if on else 0.0
+	flame.light_energy = flame.base_energy * flame.share * flame.motion      # MOOD-17: HeldFlame keeps it moving
 	fill.visible = on
 	fill.light_color = flame.light_color.lerp(FILL_NEUTRAL, FILL_NEUTRAL_MIX)       # P3-O: the arms read as grey wool and dark leather, not as amber-painted: the fill is a warmer white than the flame
 	fill.omni_range = _base_range * mult
