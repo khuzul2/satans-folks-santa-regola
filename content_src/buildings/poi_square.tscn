@@ -57,7 +57,7 @@ size = Vector2(0.28, 0.34)
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 
 [node name="extra_market_cross_1" type="StaticBody3D" parent="." unique_id=2088369427 instance=ExtResource("2_pwps0")]
-transform = Transform3D(0.9135454, 0, 0.40673664, 0, 1, 0, -0.40673664, 0, 0.9135454, -4.2, 0, -3)
+transform = Transform3D(0.8495973, 0, 0.37826508, 0, 0.93, 0, -0.37826508, 0, 0.8495973, -5.8, 0, -1.4)
 collision_mask = 0
 
 [node name="box_5" type="StaticBody3D" parent="." unique_id=645056349]

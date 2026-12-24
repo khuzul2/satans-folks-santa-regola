@@ -30,8 +30,9 @@ const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
 
-## Where the market cross stands.
-const MARKET_CROSS: Vector3 = Vector3(-4.2, 0.0, -3.0)
+## Where the market cross stands: at least 3.6 m stay free between its steps and whatever is next to it, on every side.
+const MARKET_CROSS: Vector3 = Vector3(-5.8, 0.0, -1.4)
+const MARKET_CROSS_SCALE: float = 0.93
 ## Hides beside the stalls: kind, place, yaw, scale. The first two hang from the start.
 const HIDES: Array[Array] = [
 	["hide_frame_a", Vector3(-6.4, 0.0, -7.4), 28.0, 1.0],
@@ -348,7 +349,7 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	m.mod("gy/hay-bale", Vector3(13.2, 0.0, 8.4), 70.0, 1.6)
 	# The market cross on its worn steps (MOOD-8), the square's second landmark.
 	b.extra = true
-	b.forged("market_cross", MARKET_CROSS, 24.0)
+	b.forged("market_cross", MARKET_CROSS, 24.0, MARKET_CROSS_SCALE)
 	b.extra = false
 	b.number(FIRST_SQUARE_LANTERN)
 	# Enclosure (PM1-F2): the row houses poi_square_row_1..5 close the ring at ~18 m; stalls, carts and crates fill the
@@ -633,7 +634,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	# The hearth on the back wall, left: a stone block with a glowing mouth, the forged brazier, the chimney.
 	b.box(Vector3(2.0, 1.1, 1.3), Vector3(-1.6, 0.65, zb + 0.75), "mat_ruin_stone")
 	b.box(Vector3(1.2, 0.6, 0.3), Vector3(-1.6, 0.75, zb + 0.12), "mat_church_stone", 0.0, false)
-	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
+	b.glow(Vector2(1.04, 0.64), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")    # coals 0.9 x 0.5 and their soot
 	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
 	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
 	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true)

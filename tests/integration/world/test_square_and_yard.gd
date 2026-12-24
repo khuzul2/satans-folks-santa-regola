@@ -7,6 +7,9 @@ const FEET: float = 0.4             # a ledge below this is climbed
 const HEAD: float = 2.0
 const BODY: float = 0.4             # radius of a walking body
 const WAY_HALF: float = 0.9         # half the width that stays free on every way
+const CROSS: Vector3 = Vector3(-5.8, 0.0, -1.4)
+const STEPS_REACH: float = 1.58     # from the middle of the cross to the edge of its lowest step
+const RING: float = 3.6             # what stays free round it
 const YARD: Vector3 = Vector3(0.0, 0.0, -38.0)
 
 var _world: Node3D
@@ -74,7 +77,7 @@ func test_the_ways_through_the_square_are_free_with_all_hides_up() -> void:
 	_free_way(Vector2(2.0, 15.0), Vector2(2.0, -14.5), "the way through the square, east of the well")
 	_free_way(Vector2(-1.6, 17.0), Vector2(-1.6, 2.6), "the way from the south lane")
 	_free_way(Vector2(-8.5, 5.5), Vector2(8.0, 5.0), "across, south of the well")
-	_free_way(Vector2(-8.0, -1.0), Vector2(-7.0, 4.0), "behind the cross")
+	_free_way(Vector2(-8.6, -3.0), Vector2(-7.8, 4.0), "behind the cross")
 	_free_way(Vector2(9.5, 3.5), Vector2(8.5, -4.6), "past the east stalls")
 
 
@@ -102,13 +105,13 @@ func _hits_only(frame: Node3D, p: Vector3, low: float, high: float) -> bool:
 
 func test_the_market_cross_stands_clear_of_well_and_corridor() -> void:
 	await _setup_world(1)
-	var cross: Vector3 = Vector3(-4.2, 0.0, -3.0)
+	var cross: Vector3 = CROSS
 	assert_false(_touches(cross.x, cross.z, 0.1, 1.5, 2.0).is_empty(), "the shaft is solid")
-	for k: int in range(16):                         # a body walks round the steps
-		var a: float = TAU * k / 16.0
-		var x: float = cross.x + cos(a) * 2.35
-		var z: float = cross.z + sin(a) * 2.35
-		var hits: Array[Dictionary] = _touches(x, z, BODY, FEET, HEAD)
+	for k: int in range(36):                         # a free ring round the steps, as wide as a cart
+		var a: float = TAU * k / 36.0
+		var x: float = cross.x + cos(a) * (STEPS_REACH + RING * 0.5)
+		var z: float = cross.z + sin(a) * (STEPS_REACH + RING * 0.5)
+		var hits: Array[Dictionary] = _touches(x, z, RING * 0.5, FEET, HEAD).filter(_is_not_ground)
 		assert_true(hits.is_empty(), "round the cross at (%.1f, %.1f): %s" % [x, z, _names(hits)])
 	# The steps can be climbed: no ledge higher than the player's step.
 	var tuning: PlayerTuning = load("res://content/moves/player_tuning.tres") as PlayerTuning

@@ -34,7 +34,7 @@ uniform float cobble_single_patch = 0.45;                         // the score's
 uniform float cobble_single_rand : hint_range(0.0, 1.0) = 0.3;    // ... each stone's own luck in the score
 uniform float cobble_far_show = 0.045;                            // far off, where a stone is under a few pixels: the mean of all
 uniform sampler2D cobble_stones : filter_nearest, repeat_enable;  // content_src/world/stone_map.py: tiles with tex_cobble
-uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market cross (world x, z); the well stands at the origin
+uniform vec2 cobble_cross = vec2(-5.8, -1.4);                     // the market cross (world x, z); the well stands at the origin
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m) *

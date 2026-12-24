@@ -2,22 +2,22 @@
  "_comment": "Views of tools/capture/house_capture.gd --cams=cross_yard_cams.json: the square with its cross and hides, the churchyard and its tower (MOOD-8, MOOD-9). Same keys as house_cams.json.",
  "views": [
   {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 1.4, -20]},
-  {"name": "cross_close", "pos": [-0.9, 1.7, 1.4], "look": [-4.3, 2.1, -3.2]},
-  {"name": "hides_close", "pos": [-2.6, 1.7, 1.5], "look": [-8.2, 1.3, -7.0]},
-  {"name": "hides_east", "pos": [4.2, 1.7, -1.6], "look": [12.6, 1.2, -6.2]},
+  {"name": "cross_close", "pos": [-1.6, 1.7, 2.9], "look": [-5.9, 1.9, -1.6]},
+  {"name": "hides_close", "pos": [-4.39, 1.7, -5.6], "look": [-6.4, 1.15, -7.4]},
   {"name": "yard", "pos": [0.6, 1.7, -24.6], "look": [-6.6, 3.6, -44.0]},
-  {"name": "yard_graves", "pos": [2.4, 1.7, -26.2], "look": [9.0, 0.6, -36.0]},
+  {"name": "yard_graves", "pos": [3.2, 1.7, -29.6], "look": [8.6, 0.5, -35.6]},
   {"name": "tower_square", "pos": [2.5, 1.7, 4.0], "look": [-6.0, 6.6, -44.0]},
   {"name": "tower_60m", "pos": [2.2, 1.7, 15.0], "look": [-6.0, 7.5, -44.0]},
-  {"name": "grave_models", "pos": [-10.4, 1.7, -30.4], "look": [-9.9, 0.3, -35.6],
-   "props": [["open_grave", -10.6, -35.0, 4], ["grave_cross_c", -10.7, -36.95, 6], ["grave_cross_a", -8.4, -36.2, -7], ["grave_cross_b", -12.3, -36.4, 9], ["grave_cross_d", -12.2, -33.6, -12],
-    ["grave_cross_e", -7.6, -34.2, 12], ["grave_cross_f", -8.9, -33.1, 14]]},
-  {"name": "tower_road", "pos": [1.5, 1.7, 74.0], "look": [-3.0, 6.0, 0.0]}
+  {"name": "grave_models", "pos": [-10.4, 1.7, -30.4], "look": [-9.9, 0.3, -35.6], "props": [["open_grave", -10.6, -35.0, 4], ["grave_cross_c", -10.7, -36.95, 6], ["grave_cross_a", -8.4, -36.2, -7], ["grave_cross_b", -12.3, -36.4, 9], ["grave_cross_d", -12.2, -33.6, -12], ["grave_cross_e", -7.6, -34.2, 12], ["grave_cross_f", -8.9, -33.1, 14]]},
+  {"name": "tower_road", "pos": [1.5, 1.7, 74.0], "look": [-3.0, 6.0, 0.0]},
+  {"name": "hides_15m", "pos": [6.28, 1.7, 6.71], "look": [11.9, 1.2, -7.2]},
+  {"name": "yard_lane", "pos": [-14.2, 1.7, -41.6], "look": [-6.0, 1.6, -33.0]}
  ],
  "conditions": [
   {"name": "noon", "hour": 12.0},
   {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
-  {"name": "night", "hour": 23.0},
+  {"name": "night_dark", "hour": 23.0},
+  {"name": "night_moon", "hour": 23.0, "moon": true},
   {"name": "night_lantern", "hour": 23.0, "lantern": true}
  ]
 }
