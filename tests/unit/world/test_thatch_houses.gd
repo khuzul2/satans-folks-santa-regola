@@ -129,6 +129,31 @@ func test_the_straw_is_cheap_and_gets_cheaper_with_distance() -> void:
 			assert_true(lods.size() >= 1, "%s: the straw has levels of detail" % id)
 
 
+func test_the_shader_finds_the_wisps_of_the_fringe() -> void:
+	# the .glb turns v round: the wisps must lie above AGE_WISPS there, nothing else may, and they hang at the eave
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
+	var bound: float = code.get_slice("const float AGE_WISPS = ", 1).get_slice(";", 0).to_float()
+	assert_true(bound > 0.0, "the shader names the bound")
+	for id: String in THATCHED:
+		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
+		for s: int in range(mesh.get_surface_count()):
+			if mesh.surface_get_material(s).resource_path.get_file() != THATCH + ".tres":
+				continue
+			var arrays: Array = mesh.surface_get_arrays(s)
+			var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var wisps: int = 0
+			var top: float = -INF
+			var lowest: float = INF
+			for i: int in range(uvs.size()):
+				lowest = minf(lowest, verts[i].y)
+				if uvs[i].y > bound:
+					wisps += 1
+					top = maxf(top, verts[i].y)
+			assert_true(wisps > 300, "%s: %d corners of wisps" % [id, wisps])
+			assert_true(top < lowest + 1.0, "%s: wisps only at the eave (up to %.2f m above the lowest)" % [id, top - lowest])
+
+
 func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 	var ids: Array[String] = []
 	ids.append_array(THATCHED)
@@ -319,6 +344,8 @@ func test_the_inn_has_lost_some_tiles() -> void:
 		for z: float in WornTiles.CROWNS:
 			gone += 1 if WornTiles.shift_at(side, z) < -0.2 else 0
 		assert_true(gone >= 2 and gone <= 5, "a few tiles are missing at each eave (%d)" % gone)
+		for i: int in [0, 1, WornTiles.CROWNS.size() - 2, WornTiles.CROWNS.size() - 1]:
+			assert_eq(WornTiles.shift_at(side, WornTiles.CROWNS[i]), 0.0, "past the gable no board closes the gap: column %d stays" % i)
 
 
 func test_the_material_tools_know_the_ageing() -> void:

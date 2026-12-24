@@ -32,7 +32,9 @@ const float AGE_GABLE = 24.0;
 const float AGE_CHIMNEY = 30.0;
 const float AGE_IRON = 40.0;
 const float AGE_AT_NEAR = 0.05;                            // metres: only the building itself stands so near its own place
-const float AGE_CUT_ENDS = -2.5;                           // forge_mood.py gives the cut straw ends of an eave a v below this
+// The .glb turns v round: here v runs DOWN a thatched slope, 1 at the eave, about -3 at the ridge; cut ends 4 to 5, loose wisps 8 to 9.
+const float AGE_RIDGE = -2.5;                              // the ridge's saddle lies below this
+const float AGE_WISPS = 6.0;                               // the wisps of the fringe lie above this
 const float AGE_STOREY = 3.05;                             // where the kit's upper storey begins
 const float AGE_WINDOW_HEAD = 2.55;
 const float AGE_NIGHT_LIFT = 0.05;                         // under thatch the stains stay at night; lamplit walls get some of the light back
@@ -210,19 +212,22 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		float broad = mix(0.3, smoothstep(0.52, 0.80, nz_value(vec2(uv.x * 1.15 + 0.25 * nz_value(uv * 1.7), uv.y * 0.16) + shift)), flank);
 		float thin = mix(0.2, smoothstep(0.60, 0.85, nz_value(vec2(uv.x * 5.3, uv.y * 0.35) + shift * 1.7)), flank);
 		albedo *= 1.0 - k * clamp(0.50 * broad + 0.28 * thin * (1.0 - 0.6 * drawn), 0.0, 0.7);
-		// the eave stays wet and rots; under it the straw is black with smoke
+		// the upper slope stays wet and dark; the lowest metre, where the straw is thin, dries paler
 		float low = 1.0 - smoothstep(0.0, 0.75, uv.y + 0.5 * flank * (nz_value(uv * vec2(2.3, 1.0) + shift) - 0.5));
-		// the cut ends' darkness runs out ragged into the lowest straw, and the loose strands of the fringe (v from 0 at the tip) stay dark
-		float rim = uv.y < AGE_CUT_ENDS ? 0.0 : smoothstep(0.0, 0.34, uv.y + 0.26 * (nz_value(vec2(uv.x * 9.0, uv.y * 1.5)) - 0.5));
-		if (uv.y < AGE_CUT_ENDS) {
+		// the dark of the upper slope runs out ragged into the pale straw
+		float rim = uv.y < AGE_RIDGE ? 0.0 : smoothstep(0.0, 0.34, uv.y + 0.26 * (nz_value(vec2(uv.x * 9.0, uv.y * 1.5)) - 0.5));
+		if (uv.y < AGE_RIDGE) {
 			albedo *= 1.0 - k * (0.22 + 0.45 * smoothstep(0.35, 0.7, nz_value(at.xz * 1.3 + shift)));
 		} else {
 			albedo *= (1.0 - 0.38 * k * low) * (1.0 - 0.22 * k * day * (1.0 - rim));
 			albedo *= 1.0 - 0.45 * k * smoothstep(0.17, 0.5, -uv.y);
 		}
+		bool wisp = uv.y > AGE_WISPS;
+		albedo *= wisp ? 1.0 - 0.25 * k * day : 1.0;           // they stand proud of the eave and catch more light than the straw behind
 		albedo *= mix(AGE_THATCH_NIGHT, 1.0, day);
 		// by day the straws show one by one, bleached grey, with a few pale worn streaks
 		float straw = dot(mix(own, longs, drawn), vec3(0.333)) / max(dot(textureLod(albedo_tex, uv, 5.0).rgb, vec3(0.333)), 0.01);
+		straw = wisp ? min(straw, 1.0) : straw;
 		straw = mix(straw, 1.0, 0.55 * drawn);                // far off single straws would stand as stripes
 		float worn = smoothstep(0.62, 0.86, nz_value(vec2(uv.x * 3.1, uv.y * 0.55) + shift + 71.0)) * (1.0 - low) * flank;
 		float far = smoothstep(10.0, 34.0, dist);             // over a long stretch, so that nobody sees it change while walking
@@ -274,7 +279,7 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 			albedo *= 1.0 - k * mix(0.35, 1.0, day) * clamp((0.62 + 0.22 * bold) * lane + 0.45 * foot_dirt, 0.0, 0.85);
 			// what one sees of these dark slates by day is mostly the sky in them: the wet dirty lanes lose it, the washed ones between are pale
 			float dirt = max(lane, 0.8 * foot_dirt);
-			gloss *= 1.0 - 1.3 * bold * k * day * dirt;
+			gloss *= max(1.0 - 1.3 * bold * k * day * dirt, 0.0);
 			albedo *= 1.0 + 1.9 * bold * k * day * (1.0 - dirt);
 			slope_wet = (0.10 + 0.06 * bold) * lane + 0.08 * foot_dirt;
 		}

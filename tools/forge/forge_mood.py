@@ -163,7 +163,7 @@ THICK = 0.30
 HIP = 0.24                      # how far the ridge ends stand in from the end walls, in half spans: steep hips, not a cone
 BLUNT = 0.46                    # half width of the ridge's back
 FRINGE_STEP = 0.066             # metres between two strands of the ragged edge
-CUT_V = -3.0                    # the band of cut straw ends has its v below this (house_age.gdshaderinc knows it): squeezed to stipple
+CUT_V = -3.0                    # the band of cut straw ends has its v below this (in the .glb, 1 - v, above 4): squeezed to stipple
 
 
 def _loop(a: float, hx: float, hy: float, radius: float) -> tuple[float, float]:
@@ -313,11 +313,18 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         drop = (0.10 if over else 0.02) + 0.15 * (0.3 + 0.7 * bunch) * rng.random() ** 1.5 + (0.10 * rng.random() if rng.random() < 0.04 else 0.0)
         low = (z if over else EAVE_Z + ragged(a) - THICK) - drop
         side = rng.uniform(-0.03, 0.03)
-        ids = [(x0 - along.x, y0 - along.y, z), (x0 + side * along.normalized().x, y0 + side * along.normalized().y, low),
-               (x0 + along.x, y0 + along.y, z)]
+        # a leaning wisp, pointed at both ends: with a straight upper edge it looked like cut-out paper
+        lean = 1.0 if k % 2 else -1.0
+        belly = z - (0.30 + 0.25 * bunch) * (z - low)
+        ids = [(x0 - lean * along.x, y0 - lean * along.y, z), (x0 + side * along.normalized().x, y0 + side * along.normalized().y, low),
+               (x0 + 0.35 * lean * along.x, y0 + 0.35 * lean * along.y, belly)]
         u = per * a / TILE["thatch"]
         tall = (z - low) / TILE["thatch"]
-        m.face([m.vert(c) for c in ids], "thatch", [(u - 0.02, tall), (u, 0.0), (u + 0.02, tall)])
+        # v eight tiles down: below the band of cut ends, by which house_age.gdshaderinc knows the wisps (1 - v there: 8 to 9) and keeps them as dark as the straw behind
+        uvs = [(u - lean * 0.02, tall - 8.0), (u, -8.0), (u + lean * 0.02, tall * 0.6 - 8.0)]
+        if lean < 0:                                            # mirrored: turned round again, so that every wisp faces outwards
+            ids, uvs = ids[::-1], uvs[::-1]
+        m.face([m.vert(c) for c in ids], "thatch", uvs)
 
     # Ridge: a thicker saddle of straw, pinned with crossed hazel rods.
     prof = 7
