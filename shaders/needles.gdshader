@@ -7,7 +7,7 @@ render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_g
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 tint : source_color = vec4(1.0);              // LeafGreen paints the day's green here
 uniform float alpha_cut : hint_range(0.0, 1.0) = 0.42;
-uniform float mip_gain : hint_range(0.0, 1.0) = 0.28;      // more alpha per mip level: needles thinner than a texel would vanish
+uniform float mip_gain : hint_range(0.0, 1.0) = 0.16;      // more alpha per mip level: needles thinner than a texel would vanish
 uniform float underside : hint_range(0.0, 1.0) = 0.80;     // what is left of the light seen from below
 uniform float through : hint_range(0.0, 1.0) = 0.60;       // light that comes through the needles
 

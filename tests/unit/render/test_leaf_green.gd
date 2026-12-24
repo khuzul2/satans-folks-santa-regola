@@ -201,9 +201,10 @@ func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
 ## from 5 m to where the far card takes over; without that the crowns would thin out as one walks away.
 func test_the_needles_keep_their_cover_in_the_mip_levels() -> void:
 	var mat: ShaderMaterial = load(DIR + "mat_needles_tall.tres") as ShaderMaterial
-	var cut: float = RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), &"alpha_cut")
-	var gain: float = RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), &"mip_gain")
+	var cut: float = _default_of(mat, "alpha_cut")
+	var gain: float = _default_of(mat, "mip_gain")
 	var img: Image = (load(TEXTURES["mat_needles_tall"]) as Texture2D).get_image()
+	assert_true(cut > 0.0 and gain > 0.0, "the shader's own numbers (%f, %f)" % [cut, gain])
 	assert_true(img.has_mipmaps(), "imported with mipmaps")
 	img.clear_mipmaps()
 	img.decompress()
@@ -217,6 +218,15 @@ func test_the_needles_keep_their_cover_in_the_mip_levels() -> void:
 		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
 	for level: int in range(1, 5):
 		assert_true(cover[level] > cover[0] * 0.75 and cover[level] < cover[0] * 1.6, "level %d covers %.3f, the picture %.3f" % [level, cover[level], cover[0]])
+
+
+## A uniform's value: the material's own, else the default in the shader's text (without a renderer the server knows none).
+func _default_of(mat: ShaderMaterial, uniform_name: String) -> float:
+	var own: Variant = mat.get_shader_parameter(uniform_name)
+	if own is float:
+		return own
+	var found: RegExMatch = RegEx.create_from_string("uniform float %s\\b[^=;]*=\\s*([0-9.]+)" % uniform_name).search(mat.shader.code)
+	return found.get_string(1).to_float() if found != null else 0.0
 
 
 ## Cloth, skin, ground, stone, timber, weapons: no other shader can take the green, and no actor uses a leaf material.
