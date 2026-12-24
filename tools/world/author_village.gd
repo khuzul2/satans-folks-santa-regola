@@ -42,6 +42,16 @@ const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
+## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
+## It ends right behind the hole in the south: there the ground falls away and more would stand out as a ledge.
+## Whoever builds the crypt stair takes this cover away (P3-90).
+const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
+const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
+## The ground's own material: it goes by the place in the world, so mud, cobbles, rain and puddles run on over the cover.
+const CRYPT_EARTH: String = "res://scenes/world/terrain_master.tres"
+## The people of a burial stand here (x, z, in the frame of the yard): no stone of the old rows.
+const BURIAL_PLACE: Rect2 = Rect2(-12.5, 0.5, 5.0, 5.0)
+const STONE_REACH: float = 0.3
 
 var _only: String = ""
 
@@ -537,7 +547,9 @@ func _churchyard(b: VillageBuilder) -> void:
 				continue
 			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
 			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
-			b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			var stone: Node3D = b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			if BURIAL_PLACE.grow(STONE_REACH).has_point(Vector2(sx, sz)):
+				stone.free()               # after its number is given: the names of the other pieces and lamps stay
 	for row2: int in range(4):
 		for col2: int in range(3):
 			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
@@ -547,6 +559,9 @@ func _churchyard(b: VillageBuilder) -> void:
 	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
+	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
+	# numbered names of the lamps stay.
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), CRYPT_EARTH)
 
 
 # ----------------------------------------------------------------------------------------------- smith

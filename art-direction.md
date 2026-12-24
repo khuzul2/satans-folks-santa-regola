@@ -374,7 +374,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 | Crossroads | Two ruts crossing, `cross-column`, one `dead-tree-*`, forged mandrake |
 | Forge | Megakit open ground floor; `anvil-log`, `whetstone`, `bucket-metal`, `weapon-stand`, `workbench` |
 | Church | Ruins: `wall`, `wall-arch-gothic`, `window-open-double`, `column-round`, `arch-gothic`, `doors-gothic-arch`; megakit roof. Tower: stacked uneven-brick walls with `roof-tower-round-tiles` and the `bell` from `quaternius-medieval-village` at ×1.3. Altar: `altar-stone` ×2 from the graveyard kit |
-| Churchyard | `gravestone-*`, `iron-fence-*`, `cross-column`, repainted |
+| Churchyard | `gravestone-*`, `iron-fence-*`, `cross-column`, repainted. Forged for new graves (MOOD-9): six kinds of poor wooden cross (`grave_cross_a` to `_f`, at most 700 triangles with the mound), two mounds (`grave_mound_a`, `_b`, at most 400) and an open grave (`open_grave`, at most 1,400) that lies on the ground and needs no hole |
 | Manor | Ruins: `wall-broken`, `wall-hole`, `wall-overgrown`, `bookcase-full`, `statue-stag`, `stairs`; `prop-vine*` |
 | Barracks | Megakit timber with ruins stone base; `shield-wooden`, `crate-metal`, `weapon-stand` |
 | Crypts | Ruins walls, `coffin` ×2.4, `candles-1`, `bones`, `trapdoor` |
