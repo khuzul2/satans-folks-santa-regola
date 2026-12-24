@@ -36,7 +36,7 @@ const float AGE_WINDOW_HEAD = 2.55;
 const float AGE_NIGHT_LIFT = 0.05;                         // stains take a good part of a wall's light; lamplit walls get it back at night
 const float AGE_THATCH_NIGHT = 0.42;                       // straw is paler than the tiles it replaced: at night it must not stand out
 const float AGE_THATCH_FAR = 2.2;                          // by day, across the square: a roof stands clear of the forest behind it
-const float AGE_WORN_BASE = 0.25;                          // how much darker worn plaster is all over; streaks, damp and patches come on top
+const float AGE_WORN_WOOD = 0.30;                          // by day the beams of a worn house go down with its plaster, so that they stand out as before
 const float AGE_FILL_WALL = 0.21;                          // the pale sky's light in the shade of the eaves, by day only
 const float AGE_FILL_THATCH = 0.46;
 const vec3 AGE_SOOT = vec3(0.012, 0.011, 0.011);
@@ -110,21 +110,23 @@ float age_runs(float along, float y, float wide) {
 }
 
 // What years of weather leave on limewash, to be read from 10 to 15 m: broad soft streaks below the eaves and under the sills, damp
-// drawn up from the ground, patches of another grey. A factor for the colour; every edge is soft.
+// drawn up from the ground, patches of another grey. The wall between them stays pale:
+// age is contrast, not an even coat of dirt. A factor for the colour; every edge is soft.
 float age_worn_plaster(vec2 mark, float along, float y) {
 	float fallen = AGE_STOREY * (floor(y / AGE_STOREY) + 1.0) - y;
 	float bend = 0.5 * nz_value(vec2(along * 0.8, y * 0.7));
-	float streak = smoothstep(0.42, 0.82, nz_value(vec2(along * 2.1 + bend, y * 0.16 + 5.0)));
-	streak *= 1.0 - smoothstep(0.5, 2.7, fallen + 1.2 * (nz_value(vec2(along * 1.3, 40.0)) - 0.5));
+	float streak = smoothstep(0.34, 0.72, nz_value(vec2(along * 1.9 + bend, y * 0.13 + 5.0)));
+	streak *= 1.0 - smoothstep(0.6, 3.0, fallen + 1.8 * (nz_value(vec2(along * 1.3, 40.0)) - 0.5));
+	streak *= 0.72 + 0.28 * smoothstep(0.3, 0.7, nz_value(vec2(along * 7.3 + bend, y * 0.35 + 11.0)));
 	float sill = 0.0;
 	if (mark.x < 0.5 * (AGE_WINDOW + AGE_DOOR)) {
 		float under = -1.45 - mark.y;                 // metres below the sill
-		sill = (1.0 - smoothstep(0.35, 0.95, abs(mark.x - AGE_WINDOW))) * smoothstep(-0.05, 0.15, under) * (1.0 - smoothstep(0.3, 1.5, under));
-		sill *= smoothstep(0.22, 0.68, nz_value(vec2(along * 4.3 + bend, y * 0.3 + 23.0)));
+		sill = (1.0 - smoothstep(0.45, 1.0, abs(mark.x - AGE_WINDOW))) * smoothstep(-0.05, 0.12, under) * (1.0 - smoothstep(0.4, 1.6, under));
+		sill *= smoothstep(0.15, 0.6, nz_value(vec2(along * 4.3 + bend, y * 0.3 + 23.0)));
 	}
-	float damp = 1.0 - smoothstep(0.25, 0.95, y + 0.5 * (nz_fbm2(vec2(along * 0.9, y * 0.5 + 60.0)) - 0.5));
-	float patches = 0.30 * (smoothstep(0.22, 0.78, nz_fbm2(vec2(along * 0.55, y * 0.7) + 83.0)) - 0.5);
-	return (1.0 - AGE_WORN_BASE) * (1.0 + patches) * (1.0 - clamp(0.34 * streak + 0.36 * sill + 0.34 * damp, 0.0, 0.5));
+	float damp = 1.0 - smoothstep(0.3, 1.05, y + 0.6 * (nz_fbm2(vec2(along * 0.9, y * 0.5 + 60.0)) - 0.5));
+	float patches = smoothstep(0.38, 0.72, nz_fbm2(vec2(along * 0.62, y * 0.75) + 83.0));
+	return 1.02 * (1.0 - 0.38 * patches) * (1.0 - clamp(0.60 * streak + 0.55 * sill + 0.52 * damp, 0.0, 0.74));
 }
 
 // Ages the surface; gives back how much of its colour the sky lights in the shade (0 at night).
@@ -178,7 +180,7 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		}
 	} else {
 		float along = at.x + at.z + shift;             // the walls lie along the building's axes
-		float lifted = age_day_lift > 0.0 ? 1.0 - age_worn : 1.0;   // 0 = beams of a worn house: by day as dark as they were, so that they stand out
+		float lifted = 1.0 - age_worn;                 // a worn house's beams get no light back, its plaster has its own wear below
 		float side = 1.0 - smoothstep(0.35, 0.75, abs(nrm.y));
 		// rain from the eaves: single runs, each with its own start, width and length, begun anew at every storey's beam
 		float run = max(age_runs(along, at.y, 0.62), 0.8 * age_runs(along + 31.0, at.y, 0.23));
@@ -194,7 +196,9 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		albedo *= 1.0 - k * side * clamp(0.58 * damp + 0.20 * tide, 0.0, 0.8);
 		float foot = 1.0 - smoothstep(0.1, 0.5, at.y + 0.35 * (nz_value(vec2(along * 2.9, at.y * 2.0)) - 0.5));
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
-		if (age_worn > 0.0 && age_day_lift <= 0.0) {
+		if (age_worn > 0.0 && age_day_lift > 0.0) {
+			albedo *= 1.0 - AGE_WORN_WOOD * age_worn * k * day * side;
+		} else if (age_worn > 0.0) {
 			float worn = age_worn * k * day * side;       // at night this plaster carries the house: nothing is taken from it
 			albedo = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.35 * worn);
 			albedo *= mix(1.0, age_worn_plaster(mark, along, at.y), worn);
