@@ -790,6 +790,7 @@ func _lantern_material() -> StandardMaterial3D:
 		_lantern_mat = _emissive(LANTERN_COLOR, LANTERN_GLOW)
 		_lantern_mat.albedo_color = Color(0.10, 0.08, 0.06)    # by day smoked glass, not a pale slab
 		_lantern_mat.roughness = 0.65
+		_lantern_mat.disable_fog = true    # the landmark: the night fog swallowed so small a glass before 60 m
 		_lantern_mat.emission_texture = _flame_spot()
 		_lantern_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		_lantern_mat.resource_name = "mat_inn_lantern"

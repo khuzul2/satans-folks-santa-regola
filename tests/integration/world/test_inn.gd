@@ -161,6 +161,7 @@ func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
 	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
 	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
 	assert_true(mat.emission.r > 3.0 * mat.emission.b, "amber light")
+	assert_true(mat.disable_fog, "seen through the night fog from 60 m")
 	var pane: AABB = glass.get_aabb()
 	var frame: AABB = iron.get_aabb()
 	assert_true(frame.encloses(pane), "iron outside the glass on every side")
