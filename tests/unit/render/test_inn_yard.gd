@@ -65,7 +65,9 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 		lattice.decompress()
 	var yard_at: PackedFloat64Array = _uniform("inn_yard")
 	var bare_at: PackedFloat64Array = _uniform("inn_mud_bare")
-	var door: PackedFloat64Array = _uniform("inn_door")
+	var stone_map: Image = (load("res://assets/forged/world/cobble_stones.png") as Texture2D).get_image()
+	if stone_map.is_compressed():
+		stone_map.decompress()
 	var half: float = TerrainConsts.WORLD_HALF
 	var muddy: int = 0
 	var under_turf: int = 0
@@ -77,10 +79,7 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 			if away >= yard_at[3] + 2.0 or yard <= 0.0:
 				continue
 			var share: float = _bare(splat, xz + Vector2.ONE * half - Vector2.ONE * 0.5)
-			var at_door: float = 1.0 - smoothstep(1.5, door[2], xz.distance_to(Vector2(door[0], door[1])))
-			var ragged: float = (_noise(lattice, xz * 1.7 + Vector2.ONE * 3.0) - 0.5) * 0.22 + (_noise(lattice, xz * 5.0) - 0.5) * 0.08
-			var stones: float = smoothstep(0.35, 0.7, yard + (_noise(lattice, xz * 3.1 + Vector2.ONE * 11.0) - 0.5) * 0.55) \
-					* smoothstep(0.67, 0.86, share + ragged - 0.14 * at_door)
+			var stones: float = _stones(splat, lattice, stone_map, xz)
 			var rough_edge: float = share + (_noise(lattice, xz * 1.3 + Vector2.ONE * 7.0) - 0.5) * 0.08
 			var mud: float = smoothstep(0.0, 0.15, yard) * smoothstep(bare_at[0], bare_at[1], rough_edge) * (1.0 - stones)
 			if mud >= 0.5:
@@ -92,6 +91,37 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 	var under_m2: float = float(under_turf) / 16.0
 	assert_true(mud_m2 > 25.0, "the yard has its mud: %.1f m2" % mud_m2)
 	assert_true(under_m2 < 14.0, "of %.1f m2 of mud %.1f m2 lie under turf" % [mud_m2, under_m2])
+
+
+## mud_inn_stones of the include: mud or stone by the whole stone, and a single covered stone among stones stays stone.
+func _stones(splat: Image, lattice: Image, stone_map: Image, xz: Vector2) -> float:
+	var uv: Vector2 = xz / 2.2      # splat_tile.w (test_plaza_mud holds the map to the texture's scale)
+	var m: Color = stone_map.get_pixel(posmod(floori(uv.x * stone_map.get_width()), stone_map.get_width()),
+			posmod(floori(uv.y * stone_map.get_height()), stone_map.get_height()))
+	if m.b <= 0.0:
+		return _field_at(splat, lattice, xz)
+	var at: Vector2 = (uv + (Vector2(m.r, m.g) - Vector2.ONE * 0.5) * 0.5) * 2.2
+	if _field_at(splat, lattice, at) >= 0.5:
+		return 1.0
+	var rx: RegEx = RegEx.create_from_string("uniform float inn_stone_step = ([0-9.]+);")
+	var step_m: float = rx.search(FileAccess.get_file_as_string(INCLUDE)).get_string(1).to_float()
+	var beside: float = 1.0
+	for offset: Vector2 in [Vector2(step_m, 0.0), Vector2(-step_m, 0.0), Vector2(0.0, step_m), Vector2(0.0, -step_m)]:
+		beside = minf(beside, _field_at(splat, lattice, at + offset))
+	return 1.0 if beside >= 0.5 else 0.0
+
+
+## mud_inn_field of the include.
+func _field_at(splat: Image, lattice: Image, xz: Vector2) -> float:
+	var yard_at: PackedFloat64Array = _uniform("inn_yard")
+	var door: PackedFloat64Array = _uniform("inn_door")
+	var away: float = xz.distance_to(Vector2(yard_at[0], yard_at[1]))
+	var yard: float = 1.0 - smoothstep(yard_at[2], yard_at[3], away + (_noise(lattice, xz * 0.7) - 0.5) * 3.0)
+	var share: float = _bare(splat, xz + Vector2.ONE * TerrainConsts.WORLD_HALF - Vector2.ONE * 0.5)
+	var at_door: float = 1.0 - smoothstep(1.5, door[2], xz.distance_to(Vector2(door[0], door[1])))
+	var ragged: float = (_noise(lattice, xz * 1.7 + Vector2.ONE * 3.0) - 0.5) * 0.22 + (_noise(lattice, xz * 5.0) - 0.5) * 0.08
+	return smoothstep(0.35, 0.7, yard + (_noise(lattice, xz * 3.1 + Vector2.ONE * 11.0) - 0.5) * 0.55) \
+			* smoothstep(0.67, 0.86, share + ragged - 0.14 * at_door)
 
 
 ## The share of bare path at a texel position of the splat map, read between four texels as the ground reads it.

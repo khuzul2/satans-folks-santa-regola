@@ -38,6 +38,7 @@ uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market 
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
+uniform float inn_stone_step = 0.22;                              // m from a paving stone to its neighbour
 uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
 uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
 uniform vec4 cart_track_2 = vec4(7.0, -5.0, 0.5, -24.0);
@@ -125,15 +126,31 @@ float mud_yard(vec2 xz) {
 
 // The inn yard's paving is the bare path to its door: the turf (GrassField, from the unwarped splat) stands on everything
 // else, so the churned fringe follows the path's edge, ragged, and is widest at the door.
-float mud_inn_stones(vec2 xz, float yard) {
-	if (yard <= 0.0) {
-		return 0.0;
-	}
+float mud_inn_field(vec2 xz, float yard) {
 	vec4 w = textureLod(splat_map, (xz - splat_origin) / splat_size, 0.0);
 	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
 	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
 	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
 	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);
+}
+
+// As on the square (mud_plaza): mud or stone by the whole stone, and a single covered stone among stones stays stone (it
+// lay as a round patch of mud with a pale ring).
+float mud_inn_stones(vec2 xz, float yard) {
+	if (yard <= 0.0) {
+		return 0.0;
+	}
+	vec3 stone = cobble_stone(xz);
+	if (stone.x <= 0.0) {
+		return mud_inn_field(xz, yard);
+	}
+	vec2 at = stone.yz;
+	if (mud_inn_field(at, yard) >= 0.5) {
+		return 1.0;
+	}
+	float beside = min(min(mud_inn_field(at + vec2(inn_stone_step, 0.0), yard), mud_inn_field(at - vec2(inn_stone_step, 0.0), yard)),
+			min(mud_inn_field(at + vec2(0.0, inn_stone_step), yard), mud_inn_field(at - vec2(0.0, inn_stone_step), yard)));
+	return step(0.5, beside);
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).
