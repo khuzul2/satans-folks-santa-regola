@@ -8,7 +8,7 @@ enum Kind { NONE, OTHER, VILLAGER }
 
 const START_HOUR: float = 6.5
 const END_HOUR: float = 9.5
-const MAX_CROSSES: int = 5                  # one for each plot
+const MAX_CROSSES: int = 3                  # one for each plot
 
 const VILLAGER_ID: StringName = &"en_villager"
 ## Living people who are not villagers. The undead, demons, the straw, the shades and the animals are not here.
@@ -23,11 +23,11 @@ const MEN: Array[int] = [0, 1, 2]
 const POSES_ALL: Array[StringName] = [&"Mourn", &"Mourn_B"]
 const POSE_MEN: StringName = &"Mourn_C"
 
-## Five fixed grave plots in the churchyard's own coordinates (x, z: the middle of the pit; the grave runs along Z, head to -Z).
-## They are filled in this order, so that the spoil heap (+X side) never lies on an older grave, and no grave ever moves.
-## When all five are filled there are no more burials.
-const PLOTS: Array[Vector2] = [Vector2(-11.9, 3.0), Vector2(-10.2, 3.0), Vector2(-8.5, 3.0), Vector2(-12.0, -2.5), Vector2(-12.0, -6.5)]
-const TOWER: Rect2 = Rect2(-10.0, -9.0, 4.0, 9.0)         # the church tower: by the last two plots the strip ends at its wall
+## Three fixed grave plots in the churchyard's own coordinates (x, z: the middle of the pit; the grave runs along Z, head to -Z).
+## They are filled in this order, so that the spoil heap (+X side) never lies on an older grave, and no grave ever moves. The rim
+## stays inside the west fence and covers no more than 0.35 m of the mound before it. When all three are filled, burials end.
+const PLOTS: Array[Vector2] = [Vector2(-11.4, 3.0), Vector2(-9.7, 3.0), Vector2(-8.0, 3.0)]
+const TOWER: Rect2 = Rect2(-10.0, -9.0, 4.0, 9.0)         # the church tower, south of the plots
 const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)             # the pit
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)           # the spoil heap and spade, from the pit's middle: nobody stands there
 const OLD_GRAVE: Rect2 = Rect2(-0.55, -2.05, 1.1, 3.2)    # an older grave's cross and mound, from its plot's middle
@@ -158,8 +158,6 @@ static func may_stand(p: Vector2, plot: Vector2, blocked: Array[Rect2], slack: f
 	if p.x < WEST_LIMIT_X or (off.x > 0.0 and absf(off.y) < PATH_HALF_M) or on_heap(p, plot):
 		return false
 	if RIM.grow(FEET_M).has_point(off):
-		return false
-	if plot.y < 0.0 and p.x > TOWER.position.x - BODY_M:      # nobody round the tower's corner, out of sight of the grave
 		return false
 	for r: Rect2 in blocked:
 		if r.grow(BODY_M).has_point(p):
