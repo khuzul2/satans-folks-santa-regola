@@ -1161,9 +1161,12 @@ func _break(src: MeshSlicer.Source, segment: int, hit: Vector3, blow_way: Vector
 	var t: float = clampf((hit - from).dot(bend.along) / from.distance_to(to), tuning.broken_along.x, tuning.broken_along.y)
 	bend.point = from.lerp(to, t)
 	var pose: Basis = (_skeleton.get_bone_global_pose(bone).basis * map.bind_pose(bind).basis).orthonormalized()
-	# mostly sideways and outward, where it shows as wrong from any side; and some the way of the blow
-	var way: Vector3 = Vector3(signf(bend.point.x), 0.0, 0.0) + (pose.inverse() * blow_way.normalized()) * 0.45
-	var axis: Vector3 = bend.along.cross(way)
+	# chosen as the limb hangs now (the arms of the rest pose stick out sideways): mostly sideways and outward, where it
+	# shows as wrong from in front, and some the way of the blow
+	var break_at: Vector3 = _skeleton.get_bone_global_pose(bone) * (map.bind_pose(bind) * bend.point)
+	var outward: float = signf(_skeleton.get_bone_global_pose(bone).origin.x)
+	var way: Vector3 = Vector3(outward if outward != 0.0 else signf(break_at.x), 0.0, 0.0) + blow_way.normalized() * 0.45
+	var axis: Vector3 = pose.inverse() * (pose * bend.along).cross(way)
 	if axis.length() < 0.2:
 		axis = bend.along.cross(Vector3.BACK)
 	var angle: float = deg_to_rad(lerpf(tuning.broken_deg.x, tuning.broken_deg.y, fposmod(float(hash(bend.point)) * 0.001, 1.0)))

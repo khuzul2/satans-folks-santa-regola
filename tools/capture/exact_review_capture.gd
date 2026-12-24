@@ -599,6 +599,14 @@ func _broken() -> void:
 			continue
 		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
 		print("[CAPTURE] %s %s dents=%d broken=%d" % [label, _hit, 0 if e == null else e.dents, 0 if e == null else e.broken.size()])
+		var drawn: Dictionary = {}
+		if e != null:
+			for limb: ExactBrokenLimb in e.broken:
+				var at: Vector3 = foe.skeleton.get_bone_global_pose(limb.child).origin
+				var turned: Vector3 = limb.moved(foe.skeleton.get_bone_global_pose(limb.bone)) * at
+				drawn = {"limb": foe.skeleton.get_bone_name(limb.child), "deg": limb.get_meta(&"angle_deg"), "moved_m": at.distance_to(turned),
+						"off": turned - at}
+			print("[CAPTURE] %s %s" % [label, drawn])
 		if kill:
 			foe.set_physics_process(true)
 		_step(20)
@@ -607,7 +615,7 @@ func _broken() -> void:
 		await _from(from + Vector3(0.15, 0.1, 1.7), from + Vector3(0.0, -0.15, 0.0), 45.0, label + "_1after")
 		var head: Vector3 = _target(foe, where)
 		await _from(head + Vector3(1.3, 0.1, 0.55), head, 40.0, label + "_2side")
-		if kill:
+		if kill and foe.ragdoll != null:
 			_step(100)
 			await _frames(100)
 			var lie: Vector3 = here + Vector3(0.0, 0.1, -1.2)
