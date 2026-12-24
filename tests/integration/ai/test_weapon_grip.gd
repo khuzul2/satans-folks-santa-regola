@@ -1,13 +1,17 @@
 extends AiTestBase
-## P3-50: the club carriers hold the club in a closed right hand, in every clip: the handle crosses the palm at a slant (it used to lie along the
+## P3-50, P3-51: club and sword carriers hold the weapon in a closed right hand, in every clip: the handle crosses the palm at a slant (it used to lie along the
 ## open hand and through the forearm), finger pads and thumb lie on it. Only the hand is posed: the arm is the clip's, the wrist turns a little.
 
-const BODIES: Array[StringName] = [&"en_brigand", &"en_brigand", &"en_brigand", &"en_zealot"]
-const VARIANTS: Array[int] = [0, 1, 2, 0]
+const BODIES: Array[StringName] = [&"en_brigand", &"en_brigand", &"en_brigand", &"en_zealot", &"en_watchman", &"en_elite_brigand", &"en_elite_struck", &"en_elite_revived"]
+const VARIANTS: Array[int] = [0, 1, 2, 0, 0, 0, 0, 0]
+const SWORDS: Array[StringName] = [&"en_watchman", &"en_elite_brigand", &"en_elite_struck", &"en_elite_revived"]
 const LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"block", &"stagger"]
 const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
 const PAD_REACH_M: float = 0.018         # a finger's bone is this far from the surface it presses on, at most
 const WRIST_MAX_DEG: float = 25.0
+const GUARD_Y: float = 0.088             # the underside of the sword's crossguard, in the sword's frame
+const BLADE_AT: Vector3 = Vector3(0.0, 0.6, 0.0)
+const EDGE_OFF_MAX_DEG: float = 40.0     # mean over the hit window; 90 would be the flat
 
 var _probes: Dictionary[String, BoneAttachment3D] = {}
 
@@ -49,12 +53,23 @@ func _at(bone: String) -> Vector3:
 	return _probes[bone].global_position
 
 
+## A finger joint where it is seen: the struck elite's hand lies off its bones (HandGripDef.hand_shift).
+func _seen(a: CombatActor, bone: String) -> Vector3:
+	var i: int = a.skeleton.find_bone(bone)
+	var shift: Vector3 = a.skeleton.get_bone_global_rest(i).basis.orthonormalized().inverse() \
+			* (a.skeleton.get_bone_global_rest(a.skeleton.find_bone(&"hand_r")).basis.orthonormalized() * a.archetype.weapon_grip.hand_shift)
+	return _probes[bone].global_transform * shift
+
+
 ## The handle as it is drawn: [a point low on its axis, a point high on it, (its radius, 0, 0)], in the world.
 func _handle(a: CombatActor) -> Array[Vector3]:
 	var mi: MeshInstance3D = a.weapon_node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var ends: Array[Vector3] = []
 	var radius: float = 0.0
-	for span: Vector2 in [Vector2(-0.155, -0.12), Vector2(-0.03, 0.02)]:
+	var spans: Array[Vector2] = [Vector2(-0.155, -0.12), Vector2(-0.03, 0.02)]
+	if a.archetype.weapon_grip.id.begins_with("grip_sword"):
+		spans = [Vector2(-0.085, -0.045), Vector2(0.02, 0.07)]
+	for span: Vector2 in spans:
 		var box: AABB = AABB()
 		var first: bool = true
 		for v: Vector3 in mi.mesh.get_faces():
@@ -99,14 +114,14 @@ func test_the_fist_is_closed_on_the_handle_in_every_clip() -> void:
 				var axis: Vector3 = (line[1] - low).normalized()
 				assert_true(_off(_at("hand_r"), low, axis).length() > r + 0.04, tag + "the handle keeps off the wrist")
 				for f: String in FINGERS:
-					var pad: Vector3 = _off(_at(f + "_04_leaf_r").lerp(_at(f + "_03_r"), 0.5), low, axis)
-					var knuckle: Vector3 = _off(_at(f + "_02_r"), low, axis)
+					var pad: Vector3 = _off(_seen(a, f + "_04_leaf_r").lerp(_seen(a, f + "_03_r"), 0.5), low, axis)
+					var knuckle: Vector3 = _off(_seen(a, f + "_02_r"), low, axis)
 					assert_true(pad.length() < r + PAD_REACH_M and pad.length() > r * 0.9, tag + "%s pad %.3f from the axis (r %.3f)" % [f, pad.length(), r])
 					assert_true(knuckle.length() < r + 0.03, tag + "%s knuckle %.3f" % [f, knuckle.length()])
-					var root: Vector3 = _off(_at(f + "_01_r"), low, axis)
+					var root: Vector3 = _off(_seen(a, f + "_01_r"), low, axis)
 					var round_deg: float = rad_to_deg(root.angle_to(knuckle) + knuckle.angle_to(pad))             # the little finger is short and its root is off the slanted handle
 					assert_true(round_deg > (95.0 if f == "pinky" else 120.0), tag + "%s goes round the handle (%.0f deg)" % [f, round_deg])
-				var thumb: Vector3 = _off(_at("thumb_04_leaf_r").lerp(_at("thumb_03_r"), 0.5), low, axis)
+				var thumb: Vector3 = _off(_seen(a, "thumb_04_leaf_r").lerp(_seen(a, "thumb_03_r"), 0.5), low, axis)
 				assert_true(thumb.length() < r + PAD_REACH_M and thumb.length() > r * 0.9, tag + "thumb %.3f" % thumb.length())
 				# outside the skeleton's update the bones have the clip's pose again: the arm that is drawn is that one
 				var fore: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(&"lowerarm_r"))
@@ -115,16 +130,16 @@ func test_the_fist_is_closed_on_the_handle_in_every_clip() -> void:
 				assert_true(_at("hand_r").distance_to(hand.origin) < 0.001, tag + "the wrist is where the clip has it")
 				var turned: float = rad_to_deg(_probes["hand_r"].global_basis.orthonormalized().get_rotation_quaternion().angle_to(hand.basis.orthonormalized().get_rotation_quaternion()))
 				assert_true(turned < WRIST_MAX_DEG, tag + "the wrist turns by %.0f deg" % turned)
-				# ...and the point the telegraph rules measure is the club's drawn end
+				# ...and the point the telegraph rules measure is the weapon's drawn end
 				var drawn: Vector3 = a.weapon_node.global_transform * (ActorGrip.weapon_place_in_clip(a.archetype).affine_inverse() * tip)
-				assert_true((hand * tip).distance_to(drawn) < 0.005, tag + "WeaponTip and the drawn club, %.3f m" % (hand * tip).distance_to(drawn))
+				assert_true((hand * tip).distance_to(drawn) < 0.005, tag + "WeaponTip and the drawn weapon, %.3f m" % (hand * tip).distance_to(drawn))
 		a.queue_free()
 		await tree.process_frame
 
 
 func test_a_disarmed_hand_opens_without_a_snap() -> void:
 	await make_world(51)
-	for id: StringName in [&"en_brigand", &"en_zealot"]:
+	for id: StringName in [&"en_brigand", &"en_zealot", &"en_watchman", &"en_elite_struck"]:
 		var a: CombatActor = spawn(id, Vector3(0.0, 0.05, -9.0))
 		a.staged = true
 		_probe(a)
@@ -136,7 +151,7 @@ func test_a_disarmed_hand_opens_without_a_snap() -> void:
 			if n is DroppedWeapon and not n.is_queued_for_deletion():
 				fallen = n as DroppedWeapon
 		assert_not_null(fallen)
-		assert_true(fallen.global_position.distance_to(held.origin) < 0.05, "%s: the club falls from where it was drawn" % id)
+		assert_true(fallen.global_position.distance_to(held.origin) < 0.05, "%s: the weapon falls from where it was drawn" % id)
 		var bone: StringName = &"middle_02_r"
 		var i: int = a.skeleton.find_bone(bone)
 		var last: Quaternion = _probes[bone].global_basis.orthonormalized().get_rotation_quaternion()
@@ -149,7 +164,10 @@ func test_a_disarmed_hand_opens_without_a_snap() -> void:
 		assert_true(worst < 35.0, "%s: %.0f degrees in a frame" % [id, worst])
 		var clip: Transform3D = a.skeleton.global_transform * a.skeleton.get_bone_global_pose(i)
 		assert_true(rad_to_deg(last.angle_to(clip.basis.orthonormalized().get_rotation_quaternion())) < 1.0, "%s: the fingers are the clip's again" % id)
-		assert_true(a.torch_light != null and a.torch_grip.holding, "%s: the other hand keeps the torch" % id)
+		var joint: int = a.skeleton.find_bone(&"index_01_r")
+		assert_true(a.skeleton.get_bone_pose_position(joint).distance_to(a.skeleton.get_bone_rest(joint).origin) < 0.002, "%s: the finger is back on its joint" % id)
+		if a.torch_grip != null:
+			assert_true(a.torch_light != null and a.torch_grip.holding, "%s: the other hand keeps the torch" % id)
 		fallen.queue_free()
 		a.queue_free()
 		await tree.process_frame
@@ -206,6 +224,44 @@ func test_only_the_hand_belongs_to_the_grip() -> void:
 	assert_false(a.weapon_grip.moves(a.skeleton.find_bone(&"hand_l")))
 	var z: CombatActor = _body(&"en_zealot", 0)
 	assert_false(z.weapon_grip.moves(z.skeleton.find_bone(&"hand_r")), "no turn of the wrist: nothing moved")
-	var w: CombatActor = _body(&"en_watchman", 0)
-	assert_null(w.weapon_grip, "no grip authored: as before")
-	assert_not_null(w.weapon_node)
+	var v: CombatActor = _body(&"en_elite_proto", 0)
+	assert_null(v.weapon_grip, "no grip authored: as before")
+	assert_not_null(v.weapon_node)
+
+
+## P3-51: the crossguard lies just above the index finger, the blade goes out on the thumb's side, and in no attack the flat leads the blow.
+func test_a_sword_is_held_below_its_guard_and_cuts_with_the_edge() -> void:
+	await make_world(56)
+	for id: StringName in SWORDS:
+		var a: CombatActor = _body(id, 0)
+		await _show(a, a.clip_of(&"idle"), 0.3)
+		var sword: Transform3D = a.weapon_node.global_transform
+		var index: float = (sword.affine_inverse() * _seen(a, "index_03_r")).y
+		var pinky: float = (sword.affine_inverse() * _seen(a, "pinky_03_r")).y
+		assert_true(index < GUARD_Y and index > GUARD_Y - 0.045, "%s: the index finger is %.3f below the guard" % [id, GUARD_Y - index])
+		assert_true(pinky < index - 0.04 and pinky > -0.09, "%s: the little finger is on the hilt, %.3f" % [id, pinky])
+		for atk: AttackDef in a.archetype.attacks:
+			var plan: Brain.Plan = a.brain._plan(atk)
+			var off: float = 0.0
+			var way_sum: float = 0.0
+			var t: float = plan.hit_s
+			while t <= plan.hit_s + plan.active:
+				var before: Vector3 = _blade(a, atk.clip, t - 1.0 / 120.0) * BLADE_AT
+				var now: Basis = _blade(a, atk.clip, t).basis.orthonormalized()
+				var way: Vector3 = _blade(a, atk.clip, t + 1.0 / 120.0) * BLADE_AT - before
+				way -= now.y * way.dot(now.y)
+				off += rad_to_deg(acos(clampf(absf(way.dot(now.x)) / maxf(way.length(), 0.00001), 0.0, 1.0))) * way.length()
+				way_sum += way.length()
+				t += 1.0 / 60.0
+			assert_true(off / way_sum < EDGE_OFF_MAX_DEG, "%s %s: the edge is %.0f degrees off the blow" % [id, atk.id, off / way_sum])
+		a.queue_free()
+		await tree.process_frame
+
+
+## The sword at a time of a clip, from the clip's hand (no frame needed).
+func _blade(a: CombatActor, clip: StringName, at: float) -> Transform3D:
+	a.animator.play(clip, 1.0, true)
+	a.animator.tick(5.0)
+	a.animator.tree.advance(0.0)
+	a.animator.tree.advance(at)
+	return a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone(&"hand_r")) * ActorGrip.weapon_place_in_clip(a.archetype)

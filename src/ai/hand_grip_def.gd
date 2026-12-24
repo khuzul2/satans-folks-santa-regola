@@ -8,6 +8,7 @@ extends Resource
 @export var fore_bone: StringName = &"lowerarm_l"
 @export var upper_bone: StringName = &"upperarm_l"
 @export var finger_deg: Dictionary[StringName, Vector3] = {}   ## finger bone -> degrees turned from its rest pose, about its own axes (+X closes a finger)
+@export var hand_shift: Vector3 = Vector3.ZERO                  ## the hand that is seen lies this far off its bones, in the frame of the hand bone (the struck elite's arm is longer than its skeleton): the fingers close about the knuckles there. `offset` counts from the bone all the same
 @export var offset: Vector3 = Vector3.ZERO                      ## of the held thing, in the frame of the hand bone (Y to the fingers, X out of a left palm and -X out of a right one, Z to the thumb)
 @export var rotation_deg: Vector3 = Vector3.ZERO
 @export var scale: float = 1.0
