@@ -124,6 +124,14 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var flank_tangent_gain: float = 0.9
 @export var windup_track_frac: float = 0.6                       # the share of the windup in which the body still turns toward the player
 @export var windup_track_rate: float = 0.3                       # ...and how fast, as a share of turn_rate_deg
+@export_group("Pale detail (LOOK-9, src/render/pale_detail.gd)")
+@export var pale_strength: float = 0.0                          # 0 = none: how bright the detail is, times the shared pale tone (pale_detail_tuning.tres)
+@export var pale_segments: int = 0                              # body segments that take it, bit n = segment n (master_skin's UV2.x)
+@export var pale_bone: StringName = &""                         # where a segment is too large: a sphere about this bone...
+@export var pale_offset: Vector3 = Vector3.ZERO                 # ...centred here in the bone's space
+@export var pale_radius_m: float = 0.0
+@export var pale_outside: bool = false                          # true: only what lies outside the sphere (horns on a head)
+@export var pale_body_dim: float = 0.0                          # the rest of the body darkens by this share while the detail shows
 @export_group("Night ambush kinds (8.8)")
 @export var fodder_tier: bool = false                           # counts as fodder of the ambush (its own token pool, hit by cleave) whatever its brain
 @export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded or burned
