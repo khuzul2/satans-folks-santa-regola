@@ -29,9 +29,19 @@ uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
 uniform float gauge_half = 0.75;
 global uniform float g_wetness;
 global uniform float g_time_of_day;
+global uniform float g_sky_water;
+#include "res://shaders/inc/noise.gdshaderinc"
 void fragment() {
-	float x = UV.x;
-	float d = abs(abs(x) - gauge_half);
+	// by day two clean lines read as ruled (P3-84): each track wanders, swells and thins and is trodden away in places.
+	// The nights keep the tracks as they were.
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	// metres run (each ribbon starts elsewhere in the noise, by COLOR.r), and each side on its own. None of it reaches the
+	// middle, where the two sides' noise would meet in a jump
+	vec2 along = vec2(UV.y + COLOR.r * 97.0, step(0.0, UV.x) * 31.7);
+	float side_k = smoothstep(0.0, 0.3, abs(UV.x)) * day_k;
+	float x = UV.x + ((nz_value(along * 0.55 + 53.0) - 0.5) * 0.34 + (nz_value(along * 2.3 + 7.0) - 0.5) * 0.1) * side_k;
+	float d = abs(abs(x) - gauge_half) / mix(1.0, 0.55 + 1.2 * nz_value(along * 0.8 + 29.0), side_k);
+	float kept = mix(1.0, smoothstep(0.3, 0.68, nz_fbm2(along * 0.45 + 11.0)) * (0.5 + 0.8 * nz_value(along * 2.0 + 3.0)), side_k);
 	vec3 tex = texture(albedo_tex, vec2(x, UV.y) * 0.45).rgb;
 	float rag = texture(albedo_tex, vec2(x, UV.y) * 0.9 + vec2(0.37, 0.11)).g;
 	float groove = 1.0 - smoothstep(0.05, 0.27, d + (rag - 0.5) * 0.08);
@@ -40,14 +50,19 @@ void fragment() {
 	float edge = 1.0 - smoothstep(1.15, 1.6, abs(x));
 	vec3 col = mud_col * (0.7 + 0.6 * tex);
 	col = mix(col, crown_col * (0.75 + 0.5 * rag), crown * 0.8);
-	col = mix(col, groove_col * (0.8 + 0.4 * tex), groove);
-	float a = (groove * 0.92 + crown * 0.5 + lip * 0.3) * edge * COLOR.a;
 	float wet = clamp(g_wetness, 0.0, 1.0);
-	col *= 1.0 - wet * (0.35 + 0.2 * groove);   // wet mud darkens, standing water in the grooves most
-	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.92, 0.5, groove), mix(0.6, 0.15, groove), wet);
+	float damp = wet * day_k;    // a wet day: the groove is wet mud like that beside it, not a black band
+	col = mix(col, mix(groove_col, mud_col, damp) * (0.8 + 0.4 * tex), groove);
+	float a = (groove * 0.92 * kept * mix(1.0, 0.4, damp) + crown * 0.5 * mix(1.0, 0.5, day_k) + lip * 0.3 * kept * mix(1.0, 0.5, day_k)) * edge * COLOR.a;
+	col *= 1.0 - wet * (0.35 + 0.2 * groove * (1.0 - day_k));   // wet mud darkens, standing water in the grooves most
+	// water stands in the grooves in places, only where the track is there, and shows the day's sky, dimming with it
+	float shore = nz_value(along * 0.6 + 91.0) + (nz_value(vec2(x, UV.y) * 7.0) - 0.5) * 0.22;    // ragged, as the ground's pools
+	float water = smoothstep(0.45, 0.6, groove) * smoothstep(0.6, 0.63, shore) * smoothstep(0.2, 0.6, kept) * damp * edge * COLOR.a;
+	ALBEDO = mix(col, vec3(0.02), water);
+	EMISSION = vec3(0.016, 0.018, 0.02) * g_sky_water * water;
+	a = max(a, water * 0.9);
+	ROUGHNESS = mix(mix(0.92, 0.5, groove), mix(0.6, mix(0.15, 0.6, day_k), groove), wet);
 	// by day wet ruts mirrored the pale sky as two chalk lines (MOOD-5); at night they keep their glint
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	SPECULAR = mix(0.3, 0.4, groove) * (1.0 - 0.95 * wet * day_k);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
@@ -153,6 +168,7 @@ func _lay_track(line: PackedVector2Array, road_index: int, doubled: bool, centre
 		var side: Vector2 = Vector2(-dir.y, dir.x)
 		if i > 0:
 			run += pts[i].distance_to(pts[i - 1])
+		var own: float = fposmod(float(ribbon_count) * 0.381966, 1.0)      # no two ribbons wear alike
 		var s: float = float(i) * STEP
 		var dist: float = pts[i].distance_to(centre)
 		var far: float = 1.0 - smoothstep(TAPER_FROM, REACH, dist)
@@ -172,7 +188,7 @@ func _lay_track(line: PackedVector2Array, road_index: int, doubled: bool, centre
 			verts.append(Vector3(w.x - origin.x, field.height_at(w.x, w.y) + dy - origin.y, w.y - origin.z))
 			normals.append(Vector3.UP)
 			uvs.append(Vector2(x, run))
-			colors.append(Color(1.0, 1.0, 1.0, strength))
+			colors.append(Color(own, 1.0, 1.0, strength))
 	for i: int in range(pts.size() - 1):
 		var a0: int = i * COLUMNS
 		for k: int in range(COLUMNS - 1):

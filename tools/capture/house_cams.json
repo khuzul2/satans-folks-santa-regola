@@ -1,0 +1,37 @@
+{
+ "_comment": "Views of tools/capture/house_capture.gd (MOOD-7). pos and look are [x, metres above the ground, z]; with `poi` they are in the frame of that house: door side +Z, ground = the ground at its door.",
+ "views": [
+  {"name": "square_south", "pos": [0.0, 1.7, 14.0], "look": [-1.0, 1.4, -20.0]},
+  {"name": "square_north", "pos": [1.0, 1.7, -13.0], "look": [0.5, 1.6, 20.0]},
+  {"name": "lane", "pos": [40.0, 1.7, -8.6], "look": [64.0, 2.4, -13.0]},
+  {"name": "inn_front", "pos": [7.0, 1.7, 99.0], "look": [20.0, 3.6, 90.5]},
+  {"name": "smithy", "poi": "poi_smith", "pos": [-3.6, 1.7, 9.5], "look": [0.2, 2.6, -3.0]},
+  {"name": "house_5m", "poi": "poi_house_3", "pos": [2.6, 1.7, 4.0], "look": [-0.4, 2.3, -2.0]},
+  {"name": "house_8m", "poi": "poi_house_3", "pos": [3.4, 1.7, 7.2], "look": [-0.3, 2.5, -2.0]},
+  {"name": "eave", "poi": "poi_house_3", "pos": [1.6, 1.6, 1.5], "look": [3.2, 2.75, -1.6], "fov": 60.0},
+  {"name": "village_road", "pos": [0.0, 1.7, 74.0], "look": [-1.0, 3.0, 0.0]},
+  {"name": "village_west", "pos": [-44.0, 1.7, 3.5], "look": [0.0, 2.6, 0.0]},
+  {"name": "herbalist", "poi": "poi_herbalist", "pos": [2.5, 1.7, 2.6], "look": [-0.6, 2.4, -9.0]},
+  {"name": "rectory", "poi": "poi_rectory", "pos": [-3.0, 1.7, 9.0], "look": [0.4, 3.2, -3.0]},
+  {"name": "baker", "poi": "poi_baker", "pos": [2.4, 1.7, 6.5], "look": [-0.4, 2.4, -2.0]},
+  {"name": "priest_house", "poi": "poi_priest_house", "pos": [2.6, 1.7, 9.0], "look": [-0.4, 2.6, -2.0]},
+  {"name": "inn_roof", "poi": "poi_inn", "pos": [-1.0, 1.7, 13.0], "look": [-1.0, 7.6, -2.0]},
+  {"name": "inn_12m", "poi": "poi_inn", "pos": [-3.2, 1.7, 12.0], "look": [-0.8, 4.9, -1.0]},
+  {"name": "inn_shutters", "poi": "poi_inn", "pos": [1.6, 1.7, 4.2], "look": [2.2, 3.4, 0.0]},
+  {"name": "inn_door", "poi": "poi_inn", "pos": [-0.6, 1.7, 2.6], "look": [-1.0, 1.2, 0.0]},
+  {"name": "inn_chest", "poi": "poi_inn", "pos": [1.7, 4.6, -4.4], "look": [2.75, 3.4, -2.85]},
+  {"name": "chimney_house_2", "poi": "poi_house_2", "pos": [-8.5, 1.7, 3.5], "look": [0.0, 6.0, -5.5]},
+  {"name": "chimney_house_5", "poi": "poi_house_5", "pos": [6.5, 1.7, 6.0], "look": [0.0, 4.4, -4.0]},
+  {"name": "chimney_row_1", "poi": "poi_square_row_1", "pos": [9.0, 1.7, 3.5], "look": [0.0, 6.0, -5.5]},
+  {"name": "chimney_row_3", "poi": "poi_square_row_3", "pos": [-8.5, 1.7, 4.0], "look": [0.0, 6.0, -4.0]},
+  {"name": "chimney_row_5", "poi": "poi_square_row_5", "pos": [8.5, 1.7, 4.0], "look": [0.0, 6.0, -4.0]},
+  {"name": "chimney_herbalist", "poi": "poi_herbalist", "pos": [-9.5, 1.7, -3.5], "look": [0.0, 4.4, -10.0]}
+ ],
+ "conditions": [
+  {"name": "noon", "hour": 12.0},
+  {"name": "fog_dawn", "hour": 6.0, "weather": "fog"},
+  {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
+  {"name": "night_lantern", "hour": 23.0, "lantern": true},
+  {"name": "night_moon", "hour": 23.0, "moon": true}
+ ]
+}
