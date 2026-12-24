@@ -30,11 +30,11 @@ const UY: float = 3.0             # upper floor
 const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const GLOW_Z: float = 0.0
-const LANTERN_GLOW: float = 2.0   # the pole lantern's glass at night; 16 burnt out to white, 5 to cream (VIS-24)
-const LANTERN_COLOR: Color = Color(0.86, 0.47, 0.13)
-const LANTERN_HEAD: float = 0.26     # half width of the glass at its top
-const LANTERN_FOOT: float = 0.17     # and at its foot
-const LANTERN_HIGH: float = 0.66
+const LANTERN_GLOW: float = 2.4   # the flame's spot on the pole lantern's glass; 16 burnt out to white (VIS-24)
+const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
+const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
+const LANTERN_FOOT: float = 0.13     # and at its foot
+const LANTERN_HIGH: float = 0.5
 const DOOR_SCENE: String = "res://scenes/world/props/door.tscn"
 const CONTAINER_SCENE: String = "res://scenes/world/props/container.tscn"
 const SLEEP_SCENE: String = "res://scenes/ui/sleep_spot.tscn"
@@ -725,41 +725,54 @@ func _lantern_pole() -> void:
 	var iron: Material = _m("mat_iron")
 	var base: Vector3 = Vector3(2.2, 0.0, 3.4)
 	_cyl(base + Vector3(0.0, 2.3, 0.0), 0.09, 4.6, timber)
-	_box(base + Vector3(-0.55, 4.25, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
-	_box(base + Vector3(-0.35, 4.0, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
+	_box(base + Vector3(-0.55, 4.45, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
+	_box(base + Vector3(-0.35, 4.2, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
-	# PM1-F2: a big lantern (glass 0.52 m wide, 0.66 m high) so that it reads at 60 m on a dark road.
+	# PM1-F2: a big lantern (glass 0.36 m wide, 0.5 m high) so that it reads at 60 m on a dark road.
 	# The lantern's own iron is a mesh of its own, which casts no shadow (VIS-10): its cap and floor would darken the road.
-	# wider at the top than at the foot, a bar on every edge, a cross on every side and a peaked cap: its shape says
-	# lantern where the light burns away the rest
-	_lantern_frustum(&"LanternGlass", _lantern_material(), lamp_c, LANTERN_FOOT, LANTERN_HEAD, LANTERN_HIGH)
+	# hung by a short chain clear of the arm; wider at the top than at the foot, a bar on every corner and down the
+	# middle of every side, a peaked cap: its shape says lantern where the light burns away the rest
+	_lantern_glass(lamp_c)
 	var low: float = -LANTERN_HIGH * 0.5
 	var high: float = LANTERN_HIGH * 0.5
-	var out_low: float = LANTERN_FOOT + 0.005
-	var out_high: float = LANTERN_HEAD + 0.005
+	var out_low: float = LANTERN_FOOT + 0.004
+	var out_high: float = LANTERN_HEAD + 0.004
 	for x: float in [-1.0, 1.0]:
 		for z: float in [-1.0, 1.0]:
-			_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, z * out_low), Vector3(x * out_high, high, z * out_high), 0.06)
-		_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, 0.0), Vector3(x * out_high, high, 0.0), 0.035)
-		_lantern_bar(iron, lamp_c, Vector3(0.0, low, x * out_low), Vector3(0.0, high, x * out_high), 0.035)
-		var mid: float = lerpf(out_low, out_high, 0.55)
-		_special_box(&"LanternIron", iron, lamp_c + Vector3(x * mid, 0.033, 0.0), Vector3(0.025, 0.04, mid * 2.0))
-		_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.033, x * mid), Vector3(mid * 2.0, 0.04, 0.025))
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, high + 0.025, 0.0), Vector3(0.62, 0.05, 0.62))
-	_lantern_frustum(&"LanternIron", iron, lamp_c + Vector3(0.0, high + 0.14, 0.0), 0.27, 0.04, 0.18)
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.025, 0.0), Vector3(LANTERN_FOOT * 2.0 + 0.08, 0.05, LANTERN_FOOT * 2.0 + 0.08))
-	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.095, 0.0), Vector3(0.1, 0.09, 0.1))
+			_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, z * out_low), Vector3(x * out_high, high, z * out_high), 0.048)
+		_lantern_bar(iron, lamp_c, Vector3(x * out_low, low, 0.0), Vector3(x * out_high, high, 0.0), 0.042)
+		_lantern_bar(iron, lamp_c, Vector3(0.0, low, x * out_low), Vector3(0.0, high, x * out_high), 0.042)
+	var brim: float = LANTERN_HEAD * 2.0 + 0.08
+	var sole: float = LANTERN_FOOT * 2.0 + 0.08
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, high + 0.022, 0.0), Vector3(brim, 0.044, brim))
+	var cap: CylinderMesh = CylinderMesh.new()
+	cap.bottom_radius = (LANTERN_HEAD + 0.02) * sqrt(2.0)
+	cap.top_radius = 0.035 * sqrt(2.0)
+	cap.height = 0.14
+	cap.radial_segments = 4
+	cap.rings = 0
+	_special_for(&"LanternIron", iron).append_from(cap, 0, _xf(lamp_c + Vector3(0.0, high + 0.114, 0.0), 45.0))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.022, 0.0), Vector3(sole, 0.044, sole))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.085, 0.0), Vector3(0.08, 0.08, 0.08))
+	for link: int in range(4):    # the chain, turned by a quarter link by link
+		var at: Vector3 = lamp_c + Vector3(0.0, high + 0.21 + float(link) * 0.062, 0.0)
+		_special_box(&"LanternIron", iron, at, Vector3(0.05, 0.08, 0.018), 90.0 * float(link % 2))
 
 
-## A four-sided frustum with its sides to the axes: `foot` and `head` are half widths.
-func _lantern_frustum(key: StringName, mat: Material, center: Vector3, foot: float, head: float, high: float) -> void:
-	var cm: CylinderMesh = CylinderMesh.new()
-	cm.bottom_radius = foot * sqrt(2.0)
-	cm.top_radius = head * sqrt(2.0)
-	cm.height = high
-	cm.radial_segments = 4
-	cm.rings = 0
-	_special_for(key, mat).append_from(cm, 0, _xf(center, 45.0))
+## The four panes, each with its own 0..1 UV, so that the flame's glow sits in the middle low down on every side.
+func _lantern_glass(center: Vector3) -> void:
+	var st: SurfaceTool = _special_for(&"LanternGlass", _lantern_material())
+	var half: float = LANTERN_HIGH * 0.5
+	for side: int in range(4):
+		var turn: Basis = Basis(Vector3.UP, float(side) * PI * 0.5)
+		var corners: Array[Vector3] = [
+			Vector3(-LANTERN_HEAD, half, LANTERN_HEAD), Vector3(LANTERN_HEAD, half, LANTERN_HEAD),
+			Vector3(LANTERN_FOOT, -half, LANTERN_FOOT), Vector3(-LANTERN_FOOT, -half, LANTERN_FOOT)]
+		var uvs: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(turn * Vector3(0.0, 0.0, 1.0))
+			st.set_uv(uvs[i])
+			st.add_vertex(center + turn * corners[i])
 
 
 func _lantern_bar(mat: Material, center: Vector3, from: Vector3, to: Vector3, thick: float) -> void:
@@ -777,8 +790,25 @@ func _lantern_material() -> StandardMaterial3D:
 		_lantern_mat = _emissive(LANTERN_COLOR, LANTERN_GLOW)
 		_lantern_mat.albedo_color = Color(0.10, 0.08, 0.06)    # by day smoked glass, not a pale slab
 		_lantern_mat.roughness = 0.65
+		_lantern_mat.emission_texture = _flame_spot()
+		_lantern_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		_lantern_mat.resource_name = "mat_inn_lantern"
 	return _lantern_mat
+
+
+## Brightest low in the middle, where the flame is, darker to the edges and the top.
+func _flame_spot() -> GradientTexture2D:
+	var fade: Gradient = Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.4, 1.0])
+	fade.colors = PackedColorArray([Color(1.0, 1.0, 1.0), Color(0.72, 0.68, 0.62), Color(0.3, 0.25, 0.2)])
+	var spot: GradientTexture2D = GradientTexture2D.new()
+	spot.gradient = fade
+	spot.fill = GradientTexture2D.FILL_RADIAL
+	spot.fill_from = Vector2(0.5, 0.68)
+	spot.fill_to = Vector2(0.5, 0.05)
+	spot.width = 64
+	spot.height = 64
+	return spot
 
 
 ## Live nodes of the inn: doors, chest, washbasin, bed spot, wake point, lamps, indoor volume.
