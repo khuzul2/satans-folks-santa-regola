@@ -438,8 +438,14 @@ func fog_weather_weight() -> float:
 	return lerpf(_fog_from_w, to_w, _smooth(_weather_t))
 
 
+## A number per weather (by Enums.Weather) for the weather shown now, following its cross-fade.
+func weather_mix(by_weather: PackedFloat32Array) -> float:
+	var n: int = by_weather.size() - 1
+	return lerpf(by_weather[clampi(_weather_from, 0, n)], by_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+
+
 ## 0-1: strength of the combat mist (AmbushMist) that is up; 0 without one.
-func _combat_mist_strength() -> float:
+func combat_mist_strength() -> float:
 	if not is_inside_tree():
 		return 0.0
 	var mist: AmbushMist = get_tree().get_first_node_in_group(AmbushMist.GROUP) as AmbushMist
@@ -464,7 +470,7 @@ func _write_environment(eff: LightKey) -> void:
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
 	# Fog weather's share of the values below; a combat mist was tuned on the plain ones, so it takes the share away.
-	var fog_w: float = fog_weather_weight() * (1.0 - _combat_mist_strength())
+	var fog_w: float = fog_weather_weight() * (1.0 - combat_mist_strength())
 	var fog_dawn_w: float = fog_weather_dawn_weight(_hour, tuning)
 	var match_w: float = lerpf(fog_match_weight(_hour, tuning), pow(fog_dawn_w, tuning.fog_dawn_match_power), fog_w)
 	var pale_w: float = fog_pale_weight(_hour, tuning)
@@ -511,15 +517,14 @@ static func night_glow_weight(hour_value: float, t: LightTuning) -> float:
 ## The weather's share of the glow, following its cross-fade. Fog weather has none: its night is its own air, and VIS-2
 ## holds that nothing far stands paler than the sky it covers.
 func _glow_weather_mul() -> float:
-	var n: int = tuning.night_glow_weather.size() - 1
-	return lerpf(tuning.night_glow_weather[clampi(_weather_from, 0, n)], tuning.night_glow_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+	return weather_mix(tuning.night_glow_weather)
 
 
 ## MOOD-2: the far fog and the foot of the sky turn a pale cold grey at night. A combat mist keeps the night it was tuned on.
 ## The fog light is blended in linear light, as the engine uses it (the colour is linearised, then times the energy), so
 ## the glow comes and goes with no step.
 func _write_night_glow(env: Environment, eff: LightKey) -> void:
-	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength())
+	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - combat_mist_strength())
 	var share: float = _glow_weather_mul()
 	var w: float = time_w * share
 	if w <= 0.0:

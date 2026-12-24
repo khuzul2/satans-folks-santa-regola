@@ -37,3 +37,21 @@ extends Resource
 @export var sky_elevation_mix: float = 0.6           # for the day/night test: 0 = sky horizon colour, 1 = top colour
 @export var fog_sky_gain: float = 0.92               # the fog on a far hill is at most this bright against the sky
 @export var fog_sky_gain_dim: float = 0.76       # the same outside clear daylight (fog weather, dawn, dusk)
+
+@export_group("Foot mist")
+@export var mist_by_weather: PackedFloat32Array = PackedFloat32Array([0.15, 1.0, 1.0, 1.0, 1.0])  # by Enums.Weather: clear, fog, rain, storm, drizzle
+@export var mist_dawn_in_from: float = 4.5           # dawn has the full mist in any weather: it comes in between these hours ...
+@export var mist_dawn_in_to: float = 5.5
+@export var mist_dawn_out_from: float = 8.0          # ... and is gone between these
+@export var mist_dawn_out_to: float = 9.5
+@export var mist_max: float = 0.8                    # the most the mist hides a far surface
+@export var mist_near_m: float = 110.0               # metres from the camera: the mist begins (where the trees become billboards) ...
+@export var mist_far_m: float = 180.0                # ... and is full
+@export var mist_floor_y: float = -6.0               # the valley floor (world y)
+@export var mist_full_m: float = 14.0                # metres over the floor: full mist below ...
+@export var mist_none_m: float = 65.0                # ... none above
+@export var mist_noise_size_m: float = 90.0          # the size of the soft noise on the top edge
+@export var mist_noise_height_m: float = 12.0        # how far it lifts and lowers the edge
+@export var mist_drift_m: float = 60.0               # how far the noise drifts over a day (there and back)
+@export var mist_tint: Color = Color(1.0, 1.0, 1.02) # linear tint of the mist against the sky horizon ...
+@export var mist_sky_gain: float = 1.12              # ... and its brightness against it

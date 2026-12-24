@@ -8,6 +8,8 @@ const TREE_SHADER: String = "res://shaders/far_tree.gdshader"
 const TERRAIN_MATERIAL: String = "res://scenes/world/terrain_master.tres"
 const STAND_IN_SHADER: String = "res://shaders/far_terrain.gdshader"
 const TREE_ATLAS: String = "res://assets/forged/textures/billboards/tree_atlas.png"
+const BILLBOARD_SHADER: String = "res://shaders/far_billboard.gdshader"
+const BILLBOARD_MATERIAL: String = "res://assets/forged/materials/mat_billboard_tree.tres"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
 	"res://scenes/world/chunks/backdrop_mid.res",
@@ -16,6 +18,7 @@ const BACKDROP_MESHES: Array[String] = [
 
 static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
 static var _stand_in: ShaderMaterial
+static var _billboard: ShaderMaterial
 
 var controller: WorldEnvironmentController
 var _tuning: FarLandTuning
@@ -35,6 +38,26 @@ static func tree_material(grows: bool) -> ShaderMaterial:
 		_trees[grows] = mat
 	var found: ShaderMaterial = _trees[grows]
 	return found
+
+
+## What the slice's own trees wear as billboards (VegetationField): mat_billboard_tree's picture with the foot mist.
+static func billboard_material() -> ShaderMaterial:
+	if _billboard == null:
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = load(BILLBOARD_SHADER) as Shader
+		var plain: BaseMaterial3D = load(BILLBOARD_MATERIAL) as BaseMaterial3D
+		mat.set_shader_parameter(&"atlas", plain.albedo_texture)
+		mat.set_shader_parameter(&"alpha_cut", plain.alpha_scissor_threshold)
+		_billboard = mat
+		_copy_billboard_colour()
+	return _billboard
+
+
+## The plain billboard material's colour and shine, which LeafGreen changes with the hour.
+static func _copy_billboard_colour() -> void:
+	var plain: BaseMaterial3D = load(BILLBOARD_MATERIAL) as BaseMaterial3D
+	_billboard.set_shader_parameter(&"tint", plain.albedo_color)
+	_billboard.set_shader_parameter(&"specular_share", plain.metallic_specular)
 
 
 ## The shared material of the terrain stand-ins: a small shader with the terrain material's maps and colours.
@@ -57,6 +80,14 @@ static func day_weight(sky_luminance: float, fog_end: float, t: FarLandTuning) -
 	return smoothstep(t.day_sky_lo, t.day_sky_hi, sky_luminance) * smoothstep(t.clear_end_lo, t.clear_end_hi, fog_end)
 
 
+## 0-1: how thick the mist at the foot of the wood is (LOOK-1). `weather` is the weather's own share (mist_by_weather),
+## `night` the night's share of the hour (none on a plain night), `combat` the combat mist's strength, which takes it away.
+static func mist_strength(hour: float, weather: float, night: float, combat: float, t: FarLandTuning) -> float:
+	var h: float = fposmod(hour, 24.0)
+	var dawn: float = smoothstep(t.mist_dawn_in_from, t.mist_dawn_in_to, h) * (1.0 - smoothstep(t.mist_dawn_out_from, t.mist_dawn_out_to, h))
+	return lerpf(weather, 1.0, dawn) * (1.0 - night) * (1.0 - combat)
+
+
 func _ready() -> void:
 	_tuning = load(TUNING_PATH) as FarLandTuning
 	for path: String in BACKDROP_MESHES:
@@ -66,6 +97,7 @@ func _ready() -> void:
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
 	_materials.append(stand_in_material())
+	_materials.append(billboard_material())
 
 
 func _process(_delta: float) -> void:
@@ -82,7 +114,19 @@ func sync() -> void:
 	var top: Color = material.sky_top_color.srgb_to_linear() * material.sky_energy_multiplier
 	var sky: float = horizon.lerp(top, _tuning.sky_elevation_mix).get_luminance()
 	var day: float = day_weight(sky, env.fog_depth_end, _tuning)
+	_copy_billboard_colour()
+	var hour: float = controller.hour()
+	var mist: float = mist_strength(hour, controller.weather_mix(_tuning.mist_by_weather),
+			WorldEnvironmentController.night_glow_weight(hour, controller.tuning), controller.combat_mist_strength(), _tuning) * _tuning.mist_max
+	var mist_c: Color = horizon * _tuning.mist_tint * _tuning.mist_sky_gain
+	var drift: float = sin(hour / 24.0 * TAU) * _tuning.mist_drift_m
 	for mat: ShaderMaterial in _materials:
+		mat.set_shader_parameter(&"far_mist", mist)
+		mat.set_shader_parameter(&"far_mist_color", Vector3(mist_c.r, mist_c.g, mist_c.b))
+		mat.set_shader_parameter(&"far_mist_m", Vector2(_tuning.mist_near_m, _tuning.mist_far_m))
+		mat.set_shader_parameter(&"far_mist_height", Vector3(_tuning.mist_floor_y, _tuning.mist_full_m, _tuning.mist_none_m))
+		mat.set_shader_parameter(&"far_mist_noise", Vector2(_tuning.mist_noise_size_m, _tuning.mist_noise_height_m))
+		mat.set_shader_parameter(&"far_mist_drift", drift)
 		mat.set_shader_parameter(&"far_fog_color", Vector3(fog.r, fog.g, fog.b))
 		mat.set_shader_parameter(&"far_fog_begin", env.fog_depth_begin)
 		mat.set_shader_parameter(&"far_fog_end", env.fog_depth_end)

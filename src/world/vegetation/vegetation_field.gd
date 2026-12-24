@@ -299,6 +299,13 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	mmi.visibility_range_end_margin = level["end_margin"]
 	var shadows: bool = level["shadows"]
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The far trees of the slice stand in the foot mist (LOOK-1). The billboard level only: a nearer level may use the same
+	# picture, and it keeps its own material.
+	var slot: int = level.get("slot", -1)
+	if slot == LEVEL_NODES.find("Billboard") and mm.mesh.get_surface_count() == 1:
+		var own: Material = mm.mesh.surface_get_material(0)
+		if own != null and own.resource_path == FarHaze.BILLBOARD_MATERIAL:
+			mmi.material_override = FarHaze.billboard_material()
 	node.add_child(mmi)
 	multimesh_total += 1
 
