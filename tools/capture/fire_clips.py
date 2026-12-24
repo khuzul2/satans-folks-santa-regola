@@ -40,6 +40,21 @@ def film(tree: Path, name: str, frames: Path, mp4: Path) -> bool:
     return True
 
 
+OLD_CLOCK = "Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz"
+STEPPED_CLOCK = f"float(Engine.get_process_frames()) / {FPS}.0 * tuning.hearth_flicker_hz"
+
+
+def step_old_clock(tree: Path) -> tuple[Path, bytes] | None:
+    """A tree from before MOOD-17 flickers its hearth by the wall clock, which runs on while a frame is saved: for the run
+    it counts frames instead. Returns what to write back."""
+    script = tree / "src" / "render" / "inn_dressing.gd"
+    original = script.read_bytes()
+    if OLD_CLOCK.encode() not in original:
+        return None
+    script.write_bytes(original.replace(OLD_CLOCK.encode(), STEPPED_CLOCK.encode()))
+    return script, original
+
+
 def side_by_side(before: Path, after: Path, mp4: Path) -> None:
     half = "scale=960:540:flags=lanczos"
     ffmpeg(["-i", str(before), "-i", str(after), "-filter_complex", f"[0:v]{half}[a];[1:v]{half}[b];[a][b]hstack", *ENCODE,
@@ -68,10 +83,13 @@ def main() -> int:
             copied = [folder / f for f in TOOL_FILES if not (folder / f).exists()]
             for target in copied:
                 shutil.copyfile(HERE / target.name, target)
+            clock = step_old_clock(tree)
             try:
                 for name in names:
                     failed += not film(tree, name, Path(work) / side / name, out / f"{name}__{side}.mp4")
             finally:
+                if clock:
+                    clock[0].write_bytes(clock[1])
                 for target in copied:
                     target.unlink(missing_ok=True)
                     target.with_name(target.name + ".uid").unlink(missing_ok=True)

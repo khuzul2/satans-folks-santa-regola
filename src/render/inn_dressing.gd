@@ -39,9 +39,14 @@ class Fire:
 	var written: float = 0.0
 	var phase: float = 0.0
 	var cards: Array[MeshInstance3D] = []
+	var resting: bool = false
+	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
+	var card_samples: Array[FlameMotion.Sample] = []
 
 
 var _time_s: float = 0.0
+var _far_m: float = (load(LivingFlameTuning.PATH) as LivingFlameTuning).flame_far_m
+var _rule_energy: float = (load(RoomFlameTuning.PATH) as RoomFlameTuning).rule_energy
 var _fires: Array[Fire] = []
 var _flame_shader: Shader
 var _ember_shader: Shader
@@ -134,6 +139,8 @@ func _build_fire(src: MeshInstance3D) -> void:
 		fire.written = lamp.light_energy
 		fire.phase = FlameMotion.seed_of(RoomFlames.HEARTH_LAMP)
 		fire.cards = cards
+		for i: int in range(cards.size()):
+			fire.card_samples.append(FlameMotion.Sample.new())
 		_fires.append(fire)
 		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
@@ -466,7 +473,13 @@ func _process(delta: float) -> void:
 		if not is_instance_valid(_fires[i].light):
 			_fires.remove_at(i)
 	for f: Fire in _fires:
-		var s: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase, FlameMotion.Kind.HEARTH)
+		# a fire whose lamp is hidden or far from the eye rests: it hands over a still flame once and is left alone
+		if not f.light.is_visible_in_tree() or f.light.light_energy <= _rule_energy or FlameMotion.unseen(f.light, _far_m):
+			if not f.resting:
+				_rest(f)
+			continue
+		f.resting = false
+		var s: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase, FlameMotion.Kind.HEARTH, f.sample)
 		_move_cards(f, s)
 		var factor: float = 1.0 + clampf(s.energy - 1.0, -tuning.hearth_flicker_amount, tuning.hearth_flicker_amount)
 		if f.light.has_meta(RoomFlames.OWNED):
@@ -480,12 +493,23 @@ func _process(delta: float) -> void:
 		f.written = f.light.light_energy
 
 
+func _rest(f: Fire) -> void:
+	f.resting = true
+	FlameMotion.rest(f.sample)
+	if f.light.has_meta(RoomFlames.OWNED):
+		f.light.set_meta(RoomFlames.FLICKER, 1.0)
+		f.light.set_meta(RoomFlames.SAMPLE, f.sample)
+	elif is_equal_approx(f.light.light_energy, f.written):
+		f.light.light_energy = f.base
+		f.written = f.base
+
+
 ## Every card leans with the fire's draught and a little on its own.
 func _move_cards(f: Fire, s: FlameMotion.Sample) -> void:
 	for i: int in range(f.cards.size()):
 		var card: MeshInstance3D = f.cards[i]
 		if not is_instance_valid(card):
 			continue
-		var own: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase + 7.3 * float(i + 1), FlameMotion.Kind.HEARTH)
+		var own: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase + 7.3 * float(i + 1), FlameMotion.Kind.HEARTH, f.card_samples[i])
 		card.set_instance_shader_parameter(&"flame_lean", s.lean + own.lean * 0.6)
 		card.set_instance_shader_parameter(&"flame_stretch", (s.height + own.height) * 0.5)

@@ -46,7 +46,7 @@ func test_new_game_starts_lit_with_nine_metre_light() -> void:
 	assert_true(_p.lantern.flame.visible, "flame visible")
 	assert_true(_p.lantern.flame.light_energy > 0.0, "flame burns")
 	assert_true(_p.lantern.current_range() >= 9.0 - 0.001, "range %.2f" % _p.lantern.current_range())
-	assert_eq(_p.lantern.flame.light_color.to_html(false), "d98a3a", "amber #D98A3A")
+	assert_eq(_p.lantern.flame.base_color.to_html(false), "d98a3a", "amber #D98A3A")
 	assert_true(_p.lantern.flame.shadow_enabled, "the player lantern always casts a shadow")
 	assert_false(_p.lantern.flame.is_in_group(GroupNames.LAMP), "not owned by LampRegistry")
 

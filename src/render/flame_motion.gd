@@ -15,7 +15,7 @@ class Sample:
 
 ## Per kind: [swing of the energy, dip in a draught, slow rate Hz, quick rate Hz, lean, lean in a draught, swing of the
 ## height, travel of the light in metres, tremble of the tip]. Both rates stay under three flashes a second.
-const SHAPE: Dictionary[int, PackedFloat32Array] = {
+static var SHAPE: Dictionary[int, PackedFloat32Array] = {
 	Kind.CANDLE: PackedFloat32Array([0.05, 0.08, 0.7, 2.2, 0.05, 0.22, 0.07, 0.006, 0.035]),
 	Kind.HEARTH: PackedFloat32Array([0.10, 0.12, 0.9, 2.4, 0.09, 0.18, 0.16, 0.030, 0.0]),
 	Kind.FORGE: PackedFloat32Array([0.09, 0.10, 0.8, 2.2, 0.07, 0.14, 0.14, 0.025, 0.0]),
@@ -32,6 +32,32 @@ const TREMBLE_HZ: float = 7.0
 const FROZEN_TIME: float = 10.0          # the shaders' time in a capture, so that pictures compare
 
 static var _frozen: int = -1             # -1 not looked yet, 0 alive, 1 still
+
+
+## Where a lamp stands for the rules: its place without the flame's few millimetres of travel. Whoever moves a lamp's light
+## answers for it (HeldFlame) or leaves the place on it (HOME, local). Anything else is where it is.
+const HOME: StringName = &"flame_home"
+
+
+static func home_of(light: Node3D) -> Vector3:
+	var held: HeldFlame = light as HeldFlame
+	var local: Vector3 = light.position
+	if held != null:
+		local = held.home_position()
+	elif light.has_meta(HOME):
+		local = light.get_meta(HOME)
+	else:
+		return light.global_position
+	var parent: Node3D = light.get_parent() as Node3D
+	return parent.global_transform * local if parent != null else local
+
+
+## True when the current camera is farther than `far_m` from `node`: its flame may rest. No camera: nothing is far.
+static func unseen(node: Node3D, far_m: float) -> bool:
+	if not node.is_inside_tree():
+		return false
+	var camera: Camera3D = node.get_viewport().get_camera_3d()
+	return camera != null and camera.global_position.distance_squared_to(node.global_position) > far_m * far_m
 
 
 ## Captures see still flames, so that before and after pictures compare; --flame-live (clips, frame times) wakes them.
@@ -53,9 +79,11 @@ static func seed_of(key: String) -> float:
 	return float(absi(key.hash()) % 100000) / 97.0
 
 
-## The flame `seed_value` of `kind` at `t` seconds; the resting flame while frozen.
-static func sample(t: float, seed_value: float, kind: Kind) -> Sample:
-	var out: Sample = Sample.new()
+## The flame `seed_value` of `kind` at `t` seconds; the resting flame while frozen. `into` is written and returned if given,
+## so that a flame asked every frame makes no new object.
+static func sample(t: float, seed_value: float, kind: Kind, into: Sample = null) -> Sample:
+	var out: Sample = into if into != null else Sample.new()
+	rest(out)
 	if frozen():
 		return out
 	var k: PackedFloat32Array = SHAPE[kind]
@@ -63,9 +91,9 @@ static func sample(t: float, seed_value: float, kind: Kind) -> Sample:
 	var quick: float = _noise(t * k[3], seed_value + 17.0)
 	var swing: float = slow * (1.0 - QUICK_SHARE) + quick * QUICK_SHARE
 	var window: float = floorf(t / DRAUGHT_WINDOW_S + _hash(seed_value, 0.5))
-	var into: float = (t / DRAUGHT_WINDOW_S + _hash(seed_value, 0.5) - window) * DRAUGHT_WINDOW_S
+	var at_s: float = (t / DRAUGHT_WINDOW_S + _hash(seed_value, 0.5) - window) * DRAUGHT_WINDOW_S
 	var length: float = lerpf(DRAUGHT_MIN_S, DRAUGHT_MAX_S, _hash(window, seed_value + 3.0))
-	var x: float = (into - _hash(window, seed_value + 5.0) * (DRAUGHT_WINDOW_S - length)) / length
+	var x: float = (at_s - _hash(window, seed_value + 5.0) * (DRAUGHT_WINDOW_S - length)) / length
 	if _hash(window, seed_value + 7.0) < DRAUGHT_CHANCE and x > 0.0 and x < 1.0:
 		out.draught = smoothstep(0.0, DRAUGHT_ATTACK, x) * (1.0 - smoothstep(DRAUGHT_ATTACK, 1.0, x))
 	# a draught's envelope averages a half over its length: what it takes on average is given back
@@ -83,6 +111,15 @@ static func sample(t: float, seed_value: float, kind: Kind) -> Sample:
 	move += Vector3(out.lean.x, 0.0, out.lean.y)
 	out.offset = (move * k[7]).limit_length(k[7])
 	return out
+
+
+## A flame at rest.
+static func rest(s: Sample) -> void:
+	s.energy = 1.0
+	s.lean = Vector2.ZERO
+	s.height = 1.0
+	s.offset = Vector3.ZERO
+	s.draught = 0.0
 
 
 ## The largest amount `sample().energy` leaves 1.0 by.

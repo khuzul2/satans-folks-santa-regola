@@ -189,7 +189,7 @@ func _lamp_share(at: Vector3) -> float:
 func _share_of(l: OmniLight3D, at: Vector3) -> float:
 	if l == null or not l.is_visible_in_tree() or l.light_energy <= 0.0:
 		return 0.0
-	return 1.0 - smoothstep(l.omni_range * tuning.lamp_full_frac, l.omni_range * tuning.lamp_none_frac, l.global_position.distance_to(at))
+	return 1.0 - smoothstep(l.omni_range * tuning.lamp_full_frac, l.omni_range * tuning.lamp_none_frac, FlameMotion.home_of(l).distance_to(at))
 
 
 ## The light's direction and, for a sphere mask, where its bone is now.

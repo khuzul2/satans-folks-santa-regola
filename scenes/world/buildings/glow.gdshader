@@ -21,17 +21,22 @@ uniform float coals = 0.0;
 uniform vec2 coals_size = vec2(0.9, 0.5);    // the bed of coals in metres, so that the lumps stay round
 uniform float soot_width = 0.07;             // the pane is this much larger all round: soot on the stones, ragged
 uniform float hold_time = -1.0;              // MOOD-17: the flame's time held still for captures when 0 or more
+varying float flame_seat;                    // from the world position, so that no two windows move in step
 // Through the pale dawn fog a half-lit pane washed out to a dull mauve: at dawn the panes burn brighter (MOOD-1).
 // How much of dawn it is comes from NightLights too (`dawn_level`, slot 6).
 instance uniform float dawn_level : hint_range(0.0, 1.0), instance_index(6) = 0.0;
 uniform float dawn_boost = 3.0;
 uniform vec3 dawn_color : source_color = vec3(1.0, 0.64, 0.1);   // the fog greys and reddens a half-lit pane: ask for a deeper yellow
 
+void vertex() {
+	flame_seat = dot((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, vec3(0.73, 0.37, 0.61));
+}
+
 void fragment() {
 	float on = max(night_level, always_on);
 	float now = hold_time >= 0.0 ? hold_time : TIME;
 	// calm behind the pane (MOOD-17): slow uneven noise, no beat
-	float wob = 1.0 + flicker * (nz_value(vec2(now * 1.6, UV.x * 1.5)) + nz_value(vec2(now * 0.7 + 31.0, UV.y * 1.5)) - 1.0);
+	float wob = 1.0 + flicker * (nz_value(vec2(now * 1.6 + flame_seat * 1.7, UV.x * 1.5)) + nz_value(vec2(now * 0.7 + 31.0 + flame_seat, UV.y * 1.5)) - 1.0);
 	float edge = smoothstep(0.0, 0.18, min(min(UV.x, 1.0 - UV.x), min(UV.y, 1.0 - UV.y)));
 	vec3 dark = vec3(0.025, 0.035, 0.045);
 	ALBEDO = mix(dark, glow_color * 0.25, on);

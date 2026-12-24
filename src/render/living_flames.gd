@@ -17,11 +17,14 @@ class Lamp:
 	var written: float = -1.0
 	var color: Color = Color.WHITE
 	var home: Vector3 = Vector3.ZERO
+	var resting: bool = false
+	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
 
 class Candle:
 	var card: MeshInstance3D
 	var seed_value: float = 0.0
 	var lamp: Light3D
+	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
 
 var tuning: LivingFlameTuning
 var _rules: RoomFlameTuning
@@ -49,6 +52,7 @@ func _exit_tree() -> void:
 			l.light.light_energy = l.base
 			l.light.light_color = l.color
 			l.light.position = l.home
+			l.light.remove_meta(FlameMotion.HOME)
 	for c: Candle in _candles:
 		if is_instance_valid(c.card):
 			c.card.queue_free()
@@ -95,13 +99,27 @@ func _adopt(light: OmniLight3D) -> void:
 	var lamp: Lamp = Lamp.new()
 	lamp.light = light
 	lamp.kind = tuning.lamps[label] as FlameMotion.Kind
-	lamp.seed_value = FlameMotion.seed_of("%s %s" % [str(light.global_position.snappedf(0.1)), label])
+	lamp.seed_value = _lamp_seed(light, label)
 	lamp.base = light.light_energy
 	lamp.color = light.light_color
 	lamp.home = light.position
+	light.set_meta(FlameMotion.HOME, lamp.home)
 	_lamps.append(lamp)
 	if label == tuning.forge_lamp and tuning.sparks > 0 and not FlameMotion.frozen():
 		_add_sparks(light)
+
+
+static func _lamp_seed(light: Light3D, label: String) -> float:
+	return FlameMotion.seed_of("%s %s" % [str(light.global_position.snappedf(0.1)), label])
+
+
+## The seed of the flame that moves `lamp`, whoever writes it: the candle at its foot takes the same, so that they agree.
+func _seed_behind(lamp: Light3D) -> float:
+	var key: String = RoomFlames.key_of(lamp)
+	var rooms: RoomFlameTuning = _rules if _rules != null else load(RoomFlameTuning.PATH) as RoomFlameTuning
+	if rooms.main.has(key):
+		return FlameMotion.seed_of(key)
+	return _lamp_seed(lamp, label_of(lamp))
 
 
 func _place_candles(place: Node3D) -> void:
@@ -118,6 +136,8 @@ func _place_candles(place: Node3D) -> void:
 		var candle: Candle = Candle.new()
 		candle.lamp = lamp
 		candle.seed_value = FlameMotion.seed_of("%s %d" % [place.scene_file_path, i])
+		if i == 0 and lamp != null:
+			candle.seed_value = _seed_behind(lamp)      # the first wick is the lamp's own flame
 		candle.card = _make_card(candle.seed_value)
 		candle.card.position = wicks[i] + Vector3(0.0, tuning.candle_size.y * 0.5 - WICK_SINK_M, 0.0)
 		place.add_child(candle.card)
@@ -146,22 +166,22 @@ func _add_sparks(light: OmniLight3D) -> void:
 	var p: CPUParticles3D = CPUParticles3D.new()
 	p.name = "ForgeSparks"
 	p.amount = tuning.sparks
-	p.lifetime = 0.9
+	p.lifetime = tuning.spark_lifetime_s
 	p.explosiveness = 0.55
 	p.randomness = 1.0
 	p.direction = Vector3.UP
-	p.spread = 25.0
-	p.initial_velocity_min = 0.5
-	p.initial_velocity_max = 1.3
-	p.gravity = Vector3(0.0, -0.6, 0.0)
+	p.spread = tuning.spark_spread_deg
+	p.initial_velocity_min = tuning.spark_speed.x
+	p.initial_velocity_max = tuning.spark_speed.y
+	p.gravity = Vector3(0.0, -tuning.spark_fall, 0.0)
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(0.3, 0.02, 0.05)
+	p.emission_box_extents = tuning.spark_bed_m
 	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(0.012, 0.012)
+	quad.size = Vector2.ONE * tuning.spark_size_m
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(1.6, 0.8, 0.2)
+	mat.albedo_color = tuning.spark_color
 	quad.material = mat
 	p.mesh = quad
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -181,7 +201,8 @@ func _process(delta: float) -> void:
 	update(_time_s)
 
 
-## Writes every adopted lamp and candle for the flame time `t` (tests call it directly).
+## Writes every adopted lamp and candle for the flame time `t` (tests call it directly). A lamp that is out, as good as out
+## (by day), hidden or far from the eye rests: it is put back once and then left alone.
 func update(t: float) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	for i: int in range(_lamps.size() - 1, -1, -1):
@@ -191,12 +212,19 @@ func update(t: float) -> void:
 			continue
 		if not is_equal_approx(l.light.light_energy, l.written):
 			l.base = l.light.light_energy      # NightLights set it: that is the new base
-		var s: FlameMotion.Sample = FlameMotion.sample(t, l.seed_value, l.kind)
+			l.written = l.base
+			l.resting = false
+		if l.base <= _rules.rule_energy or not l.light.is_visible_in_tree() or FlameMotion.unseen(l.light, tuning.flame_far_m):
+			if not l.resting:
+				_give_back(l)
+			continue
+		l.resting = false
+		var s: FlameMotion.Sample = FlameMotion.sample(t, l.seed_value, l.kind, l.sample)
 		l.light.light_energy = FlameMotion.lamp_energy(l.base, s.energy, _rules.rule_energy)
 		l.written = l.light.light_energy
 		l.light.light_color = FlameMotion.tint(l.color, s.energy)
 		var share: float = 0.0
-		if camera != null and l.base > _rules.rule_energy:
+		if camera != null:
 			share = move_share(l.light.global_position, camera.global_position, tuning.move_near_m, tuning.move_far_m)
 		var to: Vector3 = l.home + s.offset * share
 		if not l.light.position.is_equal_approx(to):
@@ -206,7 +234,19 @@ func update(t: float) -> void:
 		if not is_instance_valid(c.card):
 			_candles.remove_at(i)
 			continue
-		c.card.visible = c.lamp == null or not is_instance_valid(c.lamp) or c.lamp.is_visible_in_tree()
-		var s: FlameMotion.Sample = FlameMotion.sample(t, c.seed_value, FlameMotion.Kind.CANDLE)
+		var burns: bool = c.lamp == null or not is_instance_valid(c.lamp) or c.lamp.is_visible_in_tree()
+		if c.card.visible != burns:
+			c.card.visible = burns
+		if not burns or FlameMotion.unseen(c.card, tuning.candle_seen_m):
+			continue
+		var s: FlameMotion.Sample = FlameMotion.sample(t, c.seed_value, FlameMotion.Kind.CANDLE, c.sample)
 		c.card.set_instance_shader_parameter(&"flame_lean", s.lean)
 		c.card.set_instance_shader_parameter(&"flame_stretch", s.height)
+
+
+func _give_back(l: Lamp) -> void:
+	l.resting = true
+	l.light.light_energy = l.base
+	l.written = l.base
+	l.light.light_color = l.color
+	l.light.position = l.home

@@ -32,6 +32,7 @@ class Flame:
 	var card: MeshInstance3D
 	var color: Color = Color.WHITE    # as authored
 	var night_color: Color = Color.WHITE
+	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
 
 var tuning: RoomFlameTuning
 var _living: LivingFlameTuning = load(LivingFlameTuning.PATH) as LivingFlameTuning
@@ -82,6 +83,7 @@ func _exit_tree() -> void:
 			f.light.remove_meta(FLICKER)
 			f.light.remove_meta(SAMPLE)
 			f.light.position = f.home
+			f.light.remove_meta(FlameMotion.HOME)
 			_write_fills(f, 0.0, 1.0)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.get_parent().remove_child(f.card)
@@ -153,6 +155,7 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.seed_value = FlameMotion.seed_of(key)
 	flame.kind = FlameMotion.Kind.HEARTH if key == HEARTH_LAMP else FlameMotion.Kind.CANDLE
 	flame.home = light.position
+	light.set_meta(FlameMotion.HOME, flame.home)
 	if tuning.flame_cards.has(key):
 		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], fposmod(flame.seed_value * 0.137, 1.0))
 	_flames.append(flame)
@@ -196,11 +199,17 @@ func update(hour: float) -> void:
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
 		var s: FlameMotion.Sample = null
 		var slow: float = 1.0
+		# a lamp that is out, hidden or far from the eye rests: its night value is written, its flame is not asked
+		var resting: bool = e <= tuning.rule_energy or not f.light.is_visible_in_tree() \
+				or FlameMotion.unseen(f.light, _living.flame_far_m)
 		if f.is_main:
-			if f.light.has_meta(SAMPLE):
+			if resting:
+				s = f.sample
+				FlameMotion.rest(s)
+			elif f.light.has_meta(SAMPLE):
 				s = f.light.get_meta(SAMPLE)
 			else:
-				s = FlameMotion.sample(_time_s, f.seed_value, f.kind)
+				s = FlameMotion.sample(_time_s, f.seed_value, f.kind, f.sample)
 			slow = 1.0 + clampf(s.energy - 1.0, -tuning.flicker_amount, tuning.flicker_amount)
 		var factor: float = lerpf(own, slow, night)
 		e = FlameMotion.lamp_energy(e, factor, tuning.rule_energy)

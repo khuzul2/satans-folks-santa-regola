@@ -3,7 +3,9 @@ extends Node
 ## frame step, so that the clip is smooth however slowly the frames are saved. Views in fire_clips.json; fire_clips.py
 ## runs one view at a time and encodes the frames. Needs nothing MOOD-17 added: it also films a tree without it.
 ##   python tools/gd.py capture fire_clip_capture --out DIR --fixed-fps=30 --only=candle --flame-live
-## --flame-live wakes the flames, which rest in every other capture.
+## --flame-live wakes the flames, which rest in every other capture. --stills: one picture of every view named by --only
+## (comma separated; all without it), to check the cameras. --seconds=N shortens or lengthens a clip.
+## A view with pos_to is walked there by the game's own player, head motion and all.
 
 const MAIN: String = "res://scenes/main.tscn"
 const CLIPS: String = "res://tools/capture/fire_clips.json"
@@ -15,11 +17,15 @@ const WARM_UP_FRAMES: int = 150       # embers, smoke and torch particles are in
 const ACTOR_FRAMES: int = 40
 const STREAM_FRAMES: int = 600
 const EYE_HEIGHT: float = 1.6
+const PRE_WALK_S: float = 1.5         # a walk is under way when the clip starts
 const HOLD: StringName = &"fire_clip_capture"
 const FILM_GROUP: StringName = &"film_pass"
 
 var _out: String = ""
-var _only: String = ""
+var _only: PackedStringArray = PackedStringArray()
+var _stills: bool = false
+var _seconds: float = 0.0
+var _actors: Array[CombatActor] = []
 var _main: GameMain
 var _field: HeightField
 var _pois: Dictionary = {}
@@ -30,7 +36,11 @@ func _ready() -> void:
 		if a.begins_with("--out="):
 			_out = a.substr(6)
 		elif a.begins_with("--only="):
-			_only = a.substr(7)
+			_only = a.substr(7).split(",", false)
+		elif a == "--stills":
+			_stills = true
+		elif a.begins_with("--seconds="):
+			_seconds = a.substr(10).to_float()
 	DirAccess.make_dir_recursive_absolute(_out)
 	_run.call_deferred()
 
@@ -42,13 +52,13 @@ func _run() -> void:
 		var poi: Dictionary = entry
 		_pois[JsonUtil.get_string(poi, "id")] = poi
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(CLIPS))
-	var view: Dictionary = {}
+	var views: Array[Dictionary] = []
 	for e: Variant in JsonUtil.get_array(data, "clips"):
 		var d: Dictionary = e
-		if JsonUtil.get_string(d, "name") == _only:
-			view = d
-	if view.is_empty():
-		push_error("fire_clip_capture: no clip '%s'" % _only)
+		if _only.is_empty() or _only.has(JsonUtil.get_string(d, "name")):
+			views.append(d)
+	if views.is_empty() or (not _stills and views.size() != 1):
+		push_error("fire_clip_capture: name one clip with --only, or take --stills")
 		get_tree().quit(1)
 		return
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
@@ -59,8 +69,9 @@ func _run() -> void:
 	get_window().content_scale_size = SIZE
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	Clock.hold(HOLD, true)
-	await _film(view)
-	print("[CAPTURE] done clip=%s" % _only)
+	for view: Dictionary in views:
+		await _film(view)
+	print("[CAPTURE] done clips=%d" % views.size())
 	get_tree().quit()
 
 
@@ -68,6 +79,9 @@ func _film(view: Dictionary) -> void:
 	var env: WorldEnvironmentController = WorldEnvironmentController.current()
 	var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
 	var player: Player = _main.player
+	for old: CombatActor in _actors:
+		old.free()
+	_actors.clear()
 	player.set_physics_process(false)      # the eye is where the clip puts it
 	Clock.set_hour(JsonUtil.get_float(view, "hour", 22.0))
 	Clock.debug_set_weather(Enums.Weather.CLEAR)
@@ -91,16 +105,38 @@ func _film(view: Dictionary) -> void:
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _aim(eye, look)
 	await _frames(WARM_UP_FRAMES)
-	var seconds: float = JsonUtil.get_float(view, "seconds", 9.0)
+	var name: String = JsonUtil.get_string(view, "name")
+	if _stills:
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, name])
+		print("[SHOT] %s" % name)
+		return
+	var seconds: float = _seconds if _seconds > 0.0 else JsonUtil.get_float(view, "seconds", 9.0)
 	var count: int = roundi(seconds * FPS)
+	if view.has("pos_to"):
+		await _set_off(eye, eye_to, look, JsonUtil.get_float(view, "speed", 1.1))
 	for i: int in range(count):
-		# a walk is a steady glide: the same path in every tree, and nothing but the light moves in the picture
-		var at: Vector3 = eye.lerp(eye_to, float(i) / float(maxi(count - 1, 1)))
-		player.global_position = at - Vector3(0.0, EYE_HEIGHT, 0.0)
-		player.velocity = (eye_to - eye) / seconds
+		# the bodies only breathe: their animator runs, their mind and legs do not
+		for a: CombatActor in _actors:
+			a.animator.tick(1.0 / FPS)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/f%04d.png" % [_out, i])
-	print("[SHOT] %s frames=%d" % [_only, count])
+	print("[SHOT] %s frames=%d" % [name, count])
+
+
+## The player walks from `eye` toward `to` at `speed` on its own legs (bob, lantern swing), looking along `look - eye` as
+## it goes. It sets off a little behind the start, so that the clip begins in full stride.
+func _set_off(eye: Vector3, to: Vector3, look: Vector3, speed: float) -> void:
+	var player: Player = _main.player
+	var way: Vector3 = Vector3(to.x - eye.x, 0.0, to.z - eye.z).normalized()
+	var from: Vector3 = eye - way * speed * PRE_WALK_S
+	await _aim(from, from + (look - eye))
+	var forward: Vector3 = -player.global_basis.z
+	var right: Vector3 = player.global_basis.x
+	var move: Vector2 = Vector2(way.dot(right), way.dot(forward)) * (speed / player.tuning.walk_speed)
+	player.set_physics_process(true)
+	player.feed(PlayerCommand.make(move))
+	await _frames(roundi(PRE_WALK_S * FPS))
 
 
 ## "lantern", "torch" (in the off hand) or "none".
@@ -146,15 +182,14 @@ func _aim(eye: Vector3, target: Vector3) -> void:
 		await get_tree().physics_frame
 
 
-## Still bodies where the view lists them ([actor id, x, z]), turned to the eye: their shadows move with the fire.
+## Bodies where the view lists them ([actor id, x, z]), turned to the eye and standing idle: they and their shadows move.
 func _people(view: Dictionary, eye: Vector3) -> void:
 	if not view.has("people"):
 		return
-	var actors: Array[CombatActor] = []
 	for entry: Variant in JsonUtil.get_array(view, "people"):
 		var row: Array = entry
 		var at: Vector3 = _point({"poi": view.get("poi", ""), "at": [row[1], 0.05, row[2]]}, "at")
-		actors.append(EnemySpawner.spawn(_main.world, StringName(str(row[0])), at, false, eye, 0))
+		_actors.append(EnemySpawner.spawn(_main.world, StringName(str(row[0])), at, false, eye, 0))
 	await _frames(ACTOR_FRAMES)
-	for a: CombatActor in actors:
-		a.process_mode = Node.PROCESS_MODE_DISABLED
+	for a: CombatActor in _actors:
+		a.set_physics_process(false)

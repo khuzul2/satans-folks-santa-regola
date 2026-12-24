@@ -96,6 +96,7 @@ func test_a_lantern_moves_near_the_eye_and_is_given_back() -> void:
 		flames.update(float(i) * 0.05)
 		moved = maxf(moved, lamp.position.distance_to(home))
 		assert_eq(lamp.omni_range, 18.0, "the range is the rules'")
+		assert_true(FlameMotion.home_of(lamp).is_equal_approx(home), "the rules see it stand")
 		assert_true(absf(lamp.light_energy - 5.0) < 0.5, "a lantern swings little")
 	assert_true(moved > 0.0005 and moved <= 0.0041, "moved %f" % moved)
 	camera.global_position = Vector3(0.0, 0.0, 100.0)

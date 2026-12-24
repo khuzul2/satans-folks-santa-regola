@@ -23,5 +23,6 @@ candles = Dictionary[String, PackedVector3Array]({
 "res://scenes/world/poi/poi_inn.tscn": PackedVector3Array(-1.675, 1.332, -3.291, -1.871, 1.21, -3.298, -1.527, 1.209, -3.298, 1.225, 1.332, -5.391, 1.029, 1.21, -5.398, 1.373, 1.209, -5.398, -2.175, 4.462, -5.491, -2.371, 4.34, -5.498, -2.027, 4.339, -5.498)
 })
 candle_lamp = Dictionary[String, String]({
+"res://scenes/world/buildings/poi_church.tscn": "altar_light*",
 "res://scenes/world/poi/poi_crossroads.tscn": "Candle"
 })
