@@ -81,6 +81,8 @@ class Shown extends RefCounted:
 		for p: Vector3 in w.points:
 			reach = maxf(reach, p.distance_to(centre))
 		reach += w.half_width_m * 2.0 + 0.045
+		if w.kind == ExactWound.Kind.CRUSH and w.way != Vector3.ZERO:      # it runs on over an eye and the cheek
+			reach = maxf(reach, centre.distance_to(w.way) * 1.9 + 0.06)
 var _simulator: PhysicalBoneSimulator3D = null
 var _posed: Dictionary[int, Transform3D] = {}     # bone -> global pose as last skinned (a ragdoll's is rolled back after)
 

@@ -224,6 +224,8 @@ func _run_shots() -> void:
 			await _rules()
 		"broken":
 			await _broken()
+		"kills":
+			await _kills()
 
 
 func _strips() -> void:
@@ -287,8 +289,7 @@ func _club() -> void:
 	_equip("club")
 	var bodies: PackedStringArray = arg("bodies", "en_penitent,en_villager,en_brigand").split(",")
 	var places: PackedStringArray = arg("where", "chest,head,arm,leg").split(",")
-	if arg("night") != "":
-		apply_hour(23.0)
+	_light()
 	for body_id: String in bodies:
 		var id: StringName = StringName(body_id)
 		for where: String in places:
@@ -322,6 +323,7 @@ func _club() -> void:
 				print("[CAPTURE] %s %s wound=%s half_w=%.3f depth=%.2f" % [label, _hit, "none" if w == null else str(w.kind), 0.0 if w == null else w.half_width_m, 0.0 if w == null else w.depth])
 				_step(60)
 				await _frames(60)
+				_back_off(foe)
 				_aim(_target(foe, where))
 				await _grab(label + "_eyes")
 				var look: Vector3 = _target(foe, where)
@@ -701,3 +703,93 @@ func _rules() -> void:
 						_hit.get("killed", "-"), d.severed_mask, e != null and e.last_piece != null])
 				foe.queue_free()
 				await _frames(3)
+
+
+## Night with the lantern when --night is given.
+func _light() -> void:
+	if arg("night") != "":
+		apply_hour(23.0)
+		_p.set_lantern_lit(true)
+
+
+## The player steps back to fighting distance (--see, metres) from the foe for the picture through his eyes.
+func _back_off(foe: CombatActor) -> void:
+	var from: Vector3 = _p.global_position
+	var away: Vector3 = from - foe.global_position
+	away.y = 0.0
+	var at: Vector3 = foe.global_position + away.normalized() * arg("see", "1.7").to_float()
+	_p.global_position = Vector3(at.x, from.y, at.z)
+
+
+## A heavy killing blow to --where on --bodies: through the eyes as it lands, and the corpse as it lies (from the eyes and close).
+func _kills() -> void:
+	_equip("club")
+	_light()
+	var n: int = 0
+	for body_id: String in arg("bodies", "en_villager,en_penitent,en_brigand,en_watchman").split(","):
+		for where: String in arg("where", "head,arm,leg").split(","):
+			var here: Vector3 = _spawn + Vector3(3.0 * float(n % 4), 0.0, -4.0 * float(floori(float(n) / 4.0)))
+			n += 1
+			_p.global_position = here
+			_p.set_look(0.0, -0.1)
+			_step(50)
+			var foe: CombatActor = await _foe(StringName(body_id), here + Vector3(0.0, 0.0, -1.0))
+			var parts: Array[Enums.BodyPart] = [Enums.BodyPart.HEAD]
+			if where == "arm":
+				parts = [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]
+			elif where == "leg":
+				parts = [Enums.BodyPart.LEG_L, Enums.BodyPart.LEG_R]
+			await _only(foe, parts)
+			foe.health = 1.0
+			for p: Enums.BodyPart in parts:
+				foe.part_damage[p] = 100.0
+			_aim(_target(foe, where))
+			var label: String = "kill_%s_%s%s" % [body_id.trim_prefix("en_"), where, arg("night")]
+			if not await _attack(foe, true):
+				print("[CAPTURE] miss ", label)
+				foe.queue_free()
+				continue
+			var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+			print("[CAPTURE] %s %s dents=%d broken=%d" % [label, _hit, 0 if e == null else e.dents, 0 if e == null else e.broken.size()])
+			_step(5)
+			await _frames(5)
+			_back_off(foe)
+			_aim(_target(foe, where))
+			await _grab(label + "_0eyes")
+			var hit: Vector3 = _target(foe, where)
+			if where == "head":
+				hit = _pb_at(foe, "Head", hit) + Vector3.UP * 0.05
+			elif where == "arm":
+				hit = _pb_at(foe, "lowerarm_r", hit)
+			else:
+				hit = _pb_at(foe, "calf_l", hit)
+			_p.visible = false
+			var front: Vector3 = _p.camera.global_position - hit
+			front.y = 0.0
+			await _from(hit + front.normalized() * (0.6 if where == "head" else 1.0) + Vector3.UP * 0.08, hit, 32.0, label + "_1close")
+			_p.visible = true
+			foe.set_physics_process(true)
+			_step(220)
+			await _frames(220)
+			var at: Vector3 = _pb_at(foe, "spine_01", here + Vector3(0.0, 0.1, -1.2))
+			var part_at: Vector3 = _pb_at(foe, "Head" if where == "head" else ("calf_l" if where == "leg" else "lowerarm_r"), at)
+			var stand: Vector3 = part_at - at
+			stand.y = 0.0
+			# beside the struck end of the body, a step off, looking down at it
+			var side: Vector3 = at + Vector3(0.0, 0.0, 1.0) if stand.length() < 0.05 else at.lerp(part_at, 0.5) + stand.normalized().cross(Vector3.UP) * 1.1
+			_p.global_position = Vector3(side.x, here.y, side.z)
+			_aim(at.lerp(part_at, 0.6))
+			await _grab(label + "_2corpse")
+			_p.visible = false
+			await _from(part_at + Vector3(0.35, 0.75, 0.45), part_at, 40.0, label + "_3near")
+			_p.visible = true
+			foe.queue_free()
+			await _frames(5)
+
+
+func _pb_at(foe: CombatActor, name_: String, otherwise: Vector3) -> Vector3:
+	if foe.ragdoll != null:
+		for pb: PhysicalBone3D in foe.ragdoll.bones:
+			if pb.get(&"bone_name") == name_:
+				return pb.global_position
+	return otherwise

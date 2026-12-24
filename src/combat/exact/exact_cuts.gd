@@ -88,6 +88,9 @@ static var _tuning: ExactCuts = null
 # a broken limb, for looks (ExactBrokenLimb): a killing or a limb-threshold blow to an arm or a leg
 @export var broken_deg: Vector2 = Vector2(24.0, 45.0)
 @export var broken_along: Vector2 = Vector2(0.3, 0.7)    # the break, as a share of the struck bone
+# a killing blow's break hangs at a plainly wrong angle, in the lower bone of the struck limb, this far down it
+@export var broken_kill_deg: Vector2 = Vector2(62.0, 80.0)
+@export var broken_kill_along: float = 0.52
 # a fork's holes are drawn out the way it was pulled
 @export var tine_stretch: Vector2 = Vector2(1.15, 1.5)
 @export var tine_wait_ticks: int = 4            # the fork's holes are read this long after the blow is counted: it lands then
@@ -156,6 +159,20 @@ func chop_id_of(wound_class: ExactWoundClass) -> StringName:
 ## The class a thrust of an edged weapon takes.
 func thrust_class() -> ExactWoundClass:
 	return class_for(&"", Enums.TAG_PIERCE)
+
+
+## The bone a killing blow breaks: the forearm or the shin of the struck limb.
+func broken_lower(segment: int) -> int:
+	match segment:
+		DismemberRules.ARM_UP_L:
+			return DismemberRules.ARM_LO_L
+		DismemberRules.ARM_UP_R:
+			return DismemberRules.ARM_LO_R
+		DismemberRules.LEG_UP_L:
+			return DismemberRules.LEG_LO_L
+		DismemberRules.LEG_UP_R:
+			return DismemberRules.LEG_LO_R
+	return segment
 
 
 static func tuning() -> ExactCuts:

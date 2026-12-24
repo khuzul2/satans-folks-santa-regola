@@ -12,6 +12,9 @@ class Dent extends RefCounted:
 	var out: Vector3 = Vector3.BACK         # rest, outward normal there
 	var radius: float = 0.08
 	var depth: float = 0.02
+	var over: float = OVER_M                # what lies this far above the skin moves in full ...
+	var over_end: float = OVER_END_M        # ... and nothing above this
+	var flat: bool = false                  # a broad flat floor and a steep side (a skull), not a bowl
 
 
 class Bend extends RefCounted:
@@ -40,11 +43,12 @@ static func push_at(d: Dent, p: Vector3) -> Vector3:
 	if x2 >= 1.0:
 		return Vector3.ZERO
 	var under: float = maxf(d.depth * UNDER_SHARE, 0.03)
-	var z: float = 1.0 - smoothstep(OVER_M, OVER_END_M, h) if h > 0.0 else 1.0 - smoothstep(under * 0.5, under, -h)
+	var z: float = 1.0 - smoothstep(d.over, d.over_end, h) if h > 0.0 else 1.0 - smoothstep(under * 0.5, under, -h)
 	if z <= 0.0:
 		return Vector3.ZERO
 	var uneven: float = 1.0 + UNEVEN * sin(p.x * 173.0 + 1.3) * sin(p.y * 211.0) * sin(p.z * 157.0 + 0.7)
-	return -d.out * (d.depth * (1.0 - x2) * (1.0 - x2) * z * uneven)
+	var bowl: float = 1.0 - smoothstep(0.45, 1.0, sqrt(x2)) if d.flat else (1.0 - x2) * (1.0 - x2)
+	return -d.out * (d.depth * bowl * z * uneven)
 
 
 ## `src` dented. A new Source; `src` is left as it is.
