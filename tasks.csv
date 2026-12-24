@@ -189,3 +189,8 @@ P3-47,"The brigands' finger meshes end well before the finger bones, so the fist
 P3-48,"tools/capture/enemy_silhouette.gd still mounts the torch the old way: use the actor's own grip",todo,,,P3-44,2026-12-24
 P3-49,"Wounds from the rest position instead of following bones (only if the followed wounds drift or slide on cape or skirt): the forge writes rest positions as extra UV sets (CUSTOM0 after the glTF import), blood_fx.gd maps the hit back into rest space, master_skin and blood.gdshaderinc use it, with a fallback for meshes without it (weapons, arms). About 16 bytes a vertex; every body forged and imported again; run-downs on the rest pose's raised arms need care",todo,,,P3-Z,2026-12-24
 P3-50,"A thin pale-red line along the wide hat's edge above the brigand's hair by day (close_brigand, about 920-1010 x 365 at 1920x1080): darken at the next forge of en_brigand",todo,,,P3-Z,2026-12-24
+P3-51,"People, weak folds at 3 to 6 m: the grey garments read flat at that distance (VIS-29 leftover)",todo,,,P3-Z,2026-12-24
+P3-52,"Pale shoulder sliver on en_villager_c (close_c by day, about 1040-1075 x 465-485 at 1920x1080): next forge of that body",todo,,,P3-Z,2026-12-24
+P3-53,"The upper wound on close_wounded is an oval with a slit and reads painted: give the splat a more ragged outline",todo,,,P3-Z,2026-12-24
+P3-54,"A thigh shows through the villager's skirt in the stride (same before VIS-29)",todo,,,P3-Z,2026-12-24
+P3-55,"Short spiked fingers on en_brigand_c, en_elite_brigand and the villagers: rec blunt_fingers as on en_brigand (forge one by one, record hand values, look at the fist round the weapon)",todo,,,P3-Z,2026-12-24
