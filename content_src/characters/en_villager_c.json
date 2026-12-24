@@ -3,7 +3,9 @@
   "role": "M2 enemy body variant: lean male villager bare-headed with long matted hair, undyed grey tunic with madder sleeves, short hem, no apron, heavy stubble.",
   "body": "male",
   "seed": 23,
-  "target_triangles": 2150,
+  "target_triangles": 1473,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "tunic",
   "day_tones": {"tunic": 1.41, "cap": 1.35, "sleeve": 1.3, "hair": 1.45, "skirt": 1.05, "hose": 2.4, "wrap": 1.45, "cuff": 2.2},
   "colours": {
@@ -55,7 +57,7 @@
     "age": 0.8
   },
   "texture": {
-    "patches": 4,
+    "patches": 4, "patch_spots": [[769, 867], [938, 808], [690, 533], [778, 577], [719, 220], [928, 844]],
     "stains": 0.7,
     "soot": 0.2,
     "sweat": 0.7
@@ -126,7 +128,8 @@
       "skirt_base_m": 0.066,
       "skirt_top_m": 0.018,
       "stride_pull": 2.0,
-      "stride_width_m": 0.16,
+      "stride_width_m": 0.12,
+      "stride_heel_m": 0.3,
       "hem_z": 0.1,
       "belt_tight_m": 0.012
     },
@@ -196,9 +199,10 @@
         "centre_deg": 90,
         "span_deg": 176,
         "cols": 10,
-        "rows": 3,
-        "off_top": 0.058,
-        "off_hem": 0.21,
+        "rows": 4,
+        "clear_m": 0.028,
+        "off_top": 0.004,
+        "off_hem": 0.16,
         "rx": 0.94,
         "ry": 1.12,
         "top_drop": 0.05,

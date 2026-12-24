@@ -418,10 +418,13 @@ def main() -> None:
     patch_cloths = [hex_lin(h) for h in ("#5A5040", "#4A2B24", "#3C3C38", "#2E3A42", "#524632", "#6A6150")]
     placed = 0
     tries = 0
+    pinned = tex.get("patch_spots") or []         # [row, column] of every try, from the report of an earlier bake: a change of the mesh elsewhere
+    spots = []                                    # would else deal the patches anew, and with them all noise after them, down to the dirt on the face
     while len(pys) > 0 and placed < patch_n and tries < patch_n * 6:
         tries += 1
         j = int(rng.integers(0, len(pys)))
-        cy_, cx_ = int(pys[j]), int(pxs[j])
+        cy_, cx_ = (int(q) for q in pinned[tries - 1]) if tries <= len(pinned) else (int(pys[j]), int(pxs[j]))
+        spots.append([cy_, cx_])
         rad = int(rng.integers(13, 26))
         sq_x, sq_y = 0.6 + 0.8 * rng.random(), 0.6 + 0.8 * rng.random()
         y0, y1, x0, x1 = max(0, cy_ - 34), min(SIZE, cy_ + 34), max(0, cx_ - 34), min(SIZE, cx_ + 34)
@@ -683,7 +686,7 @@ def main() -> None:
            "skin_ratio": round(float((skin_w[mask] > 0.5).mean()), 4), "seed": seed,
            "skin_colour_linear": [round(float(x), 4) for x in skin_c],
            "mean_albedo_srgb": [round(float(x), 4) for x in lin_to_srgb(alb[mask].mean(axis=0))],
-           "cloth_median_value": cloth_stats[0], "cloth_median_saturation": cloth_stats[1],
+           "patch_spots": spots, "cloth_median_value": cloth_stats[0], "cloth_median_saturation": cloth_stats[1],
            "patches": patch_n, "style": style, "head": kind, "paint": paint_notes,
            "source": "COLOR_0 + UV0 + UV2 + rest positions of " + cid + ".glb", "files": [cid + "_albedo.png", cid + "_rough.png", cid + "_normal.png", cid + "_mask.png"]}
     fc.write_report(out / (cid + "_bake.json"), rep)

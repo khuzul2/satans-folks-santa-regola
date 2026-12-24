@@ -64,6 +64,7 @@ class Kit:
             self.tree.insert(v.co, i)
         self.tree.balance()
         self.extra_tris = 0
+        self.gown: dict | None = None                           # the skirt's rings, weights and top, for clothes that lie on it
 
     # ------------------------------------------------------------------------------------ body sections
     def section(self, z: float, band: float = 0.018, xmax: float = 0.30) -> tuple[float, float, float, float]:
