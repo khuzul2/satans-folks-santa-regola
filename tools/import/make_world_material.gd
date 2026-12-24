@@ -47,6 +47,11 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"]
 
 
+## P3-97: the ground is drawn after the other opaque things, so that what stands in front of it spares its costly shading.
+## Unproven: one doubtful measurement showed views faster this way; why is not known. The copy for the crypt cover has it too.
+const TERRAIN_PRIORITY: int = 1
+
+
 ## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
 	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
@@ -58,6 +63,7 @@ static func make_terrain() -> ShaderMaterial:
 			gain = stored
 	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
 	mat.resource_name = "terrain_master"
+	mat.render_priority = TERRAIN_PRIORITY
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)
 	if current != null:
 		for name: StringName in TERRAIN_KEPT:

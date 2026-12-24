@@ -75,6 +75,7 @@ func test_the_terrain_material_keeps_its_maps() -> void:
 	var terrain: ShaderMaterial = _both()[0]
 	for name: StringName in [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"] as Array[StringName]:
 		assert_true(terrain.get_shader_parameter(name) != null, "%s is set" % name)
+	assert_eq(terrain.render_priority, 1, "the ground is drawn after the other opaque things")
 
 
 ## A prop or building that shares the terrain's material made views slower even where it was not in sight (P3-97).

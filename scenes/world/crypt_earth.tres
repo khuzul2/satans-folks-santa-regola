@@ -26,7 +26,7 @@
 
 [resource]
 resource_name = "crypt_earth"
-render_priority = 0
+render_priority = 1
 shader = ExtResource("1_ivd3h")
 shader_parameter/ground_ctl = ExtResource("3_y8lk7")
 shader_parameter/road_mud = ExtResource("5_axtv6")
