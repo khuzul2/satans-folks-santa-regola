@@ -149,7 +149,8 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		// by day the straws show one by one, bleached grey, with a few pale worn streaks
 		float straw = dot(own, vec3(0.333)) / max(dot(textureLod(albedo_tex, uv, 5.0).rgb, vec3(0.333)), 0.01);
 		float worn = smoothstep(0.62, 0.86, nz_value(vec2(uv.x * 3.1, uv.y * 0.55) + shift + 71.0)) * (1.0 - low);
-		vec3 bleached = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.45) * clamp(pow(straw, 0.9), 0.35, 2.2) * (0.40 + 0.50 * worn) * (1.0 - 0.32 * g_wetness) * (1.0 + AGE_THATCH_FAR * smoothstep(14.0, 32.0, dist));
+		float far = smoothstep(10.0, 34.0, dist);             // over a long stretch, so that nobody sees it change while walking
+		vec3 bleached = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.45) * clamp(pow(straw, 0.9), 0.35, 2.2) * (0.40 + 0.50 * worn * (1.0 - 0.7 * far)) * (1.0 - 0.32 * g_wetness) * (1.0 + AGE_THATCH_FAR * far * (uv.y < AGE_CUT_ENDS ? 0.2 : 1.0));
 		albedo = mix(albedo, bleached, k * day);
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			float near = 1.0 - smoothstep(0.55, 2.1, mark.y + 0.9 * (nz_value(at.xz * 1.9 + at.y) - 0.5));
@@ -209,5 +210,5 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		albedo = mix(albedo, cushion, moss);
 		rough = mix(rough, 1.0, moss);
 	}
-	return (age_thatch ? AGE_FILL_THATCH : AGE_FILL_WALL * (age_day_lift > 0.0 ? 1.0 : 0.15) * (1.0 - smoothstep(0.35, 0.75, abs(nrm.y)))) * k * day * (1.0 - (age_thatch ? 0.15 : 0.0) * g_wetness);
+	return (age_thatch ? AGE_FILL_THATCH : AGE_FILL_WALL * (age_day_lift > 0.0 ? 1.0 : 0.15) * (1.0 - smoothstep(0.35, 0.75, abs(nrm.y)))) * k * day * day * (1.0 - (age_thatch ? 0.15 : 0.0) * g_wetness);
 }
