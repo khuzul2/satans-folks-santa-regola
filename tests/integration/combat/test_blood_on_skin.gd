@@ -10,6 +10,7 @@ const AIMS: Dictionary[int, Array] = {Enums.BodyPart.HEAD: ["Head"], Enums.BodyP
 const DISTANCES: Array[float] = [1.0, 1.3, 1.6, 0.8]
 const OFFSETS: Array[float] = [0.0, 0.3, -0.3, 0.5, -0.5]
 const SEEN_AT: float = 0.5
+const BURST_OFF_M: float = 0.08        # the burst node stands 2 cm off the skin; a flinch may have moved it since
 const NEAR_M: float = 0.3
 
 var _part: int = -1
@@ -134,14 +135,24 @@ func _swing(pose_name: String, bone: String, dist: float, offset: float) -> Dict
 	player.velocity = Vector3.ZERO
 	player.stamina.value = player.tuning.stamina_max
 	_part = -1
+	var fx: BloodFx = BloodFx.ensure(player.get_parent())
+	var thrown: int = fx._burst_next
 	player.request_state(PlayerFsm.Id.ATTACK)
 	player.combat._start_move(0, Vector2.ZERO)
 	var guard: int = 0
 	while player.combat.is_busy() and guard < 300:
 		_feed()
 		guard += 1
-	var out: Dictionary = {"part": _part, "mark": Vector2(INF, 0.0)}
+	var out: Dictionary = {"part": _part, "mark": Vector2(INF, 0.0), "bursts": 0, "from": INF}
 	if _part >= 0:
+		out["bursts"] = posmod(fx._burst_next - thrown, fx.tuning.burst_pool)
+		var burst: Node3D = fx._bursts[posmod(fx._burst_next - 1, fx.tuning.burst_pool)]
+		for n: Node in v.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			if mi.skin != null and mi.is_visible_in_tree():
+				var off: float = _to_skin(mi, mi.global_transform.affine_inverse() * burst.global_position)
+				var so_far: float = out["from"]
+				out["from"] = minf(so_far, off)
 		var skel: Skeleton3D = v.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 		# measured inside the pose update: only there do the bones hold the hit lean, as the picture shows them and the wound follows them
 		var seen: Array[Vector2] = []
@@ -179,10 +190,16 @@ func _weapon(name: String) -> void:
 						var got: Dictionary = await _swing(pose_name, bone, dist, offset)
 						var part: int = got["part"]
 						var mark: Vector2 = got["mark"]
+						var bursts: int = got["bursts"]
+						var from: float = got["from"]
 						if part != wanted and not (wanted == Enums.BodyPart.ARM_L and _is_arm(part)):
 							continue
 						found = true
 						print("[SKIN] %s %s %s d=%.1f o=%.1f off_cm=%.1f r_cm=%.1f" % [name, pose_name, Enums.BodyPart.keys()[part], dist, offset, mark.x * 100.0, mark.y * 100.0])
+						assert_eq(bursts, 1, "%s %s: one burst of blood to a blow" % [name, pose_name])
+						print("[FROM] %s %s %s %.1f" % [name, pose_name, Enums.BodyPart.keys()[part], from * 100.0])
+						assert_true(from < BURST_OFF_M, "%s %s %s: the blood is thrown %.1f cm from the drawn skin" % [name, pose_name,
+								Enums.BodyPart.keys()[part], from * 100.0])
 						assert_true(mark.x < mark.y * SEEN_AT, "%s %s %s: the mark's centre is %.1f cm off the skin, radius %.1f" % [name, pose_name,
 								Enums.BodyPart.keys()[part], mark.x * 100.0, mark.y * 100.0])
 			assert_true(found, "%s %s: no blow counted %s" % [name, pose_name, Enums.BodyPart.keys()[wanted]])

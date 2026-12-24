@@ -118,12 +118,21 @@ static func _auto() -> BloodFx:
 
 ## Hit effect at `at` (world), `normal` = the way the blood leaves the wound (surface normal or the weapon's push).
 ## severity 0..1. child = true: nothing at all (game-design.md 8).
-static func spawn_hit(at: Vector3, normal: Vector3, severity: float = 0.5, kind: Kind = Kind.SLASH, child: bool = false) -> void:
+## `light`: a light blow that did not kill throws less (tuning.light_burst_severity_max).
+static func spawn_hit(at: Vector3, normal: Vector3, severity: float = 0.5, kind: Kind = Kind.SLASH, child: bool = false,
+		light: bool = false) -> void:
 	if child:
 		return
 	var fx: BloodFx = _auto()
 	if fx != null:
-		fx.hit(at, normal, severity, kind)
+		fx.hit(at, normal, minf(severity, fx.tuning.light_burst_severity_max) if light else severity, kind)
+
+
+## Where a blow at `world_pos` flying along `along` (world) throws its blood from: [a point on the drawn skin, the way out of it]; empty
+## when `target` has no drawn skin there (a post, a mesh without a skeleton), and the blood then leaves the blow's own point.
+static func burst_point(target: Node, world_pos: Vector3, along: Vector3) -> PackedVector3Array:
+	var fx: BloodFx = _auto()
+	return fx.skin_burst(target, world_pos, along) if fx != null and target != null else PackedVector3Array()
 
 
 ## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
@@ -257,6 +266,7 @@ func _build_bursts() -> void:
 	_drop_mat = ShaderMaterial.new()
 	_drop_mat.shader = load(DROP_SHADER) as Shader
 	_drop_mat.set_shader_parameter(&"streak", tuning.droplet_streak)
+	_drop_mat.set_shader_parameter(&"size_skew", tuning.spurt_size_skew)
 	drop_mesh.material = _drop_mat
 	# the jet: thin and long, a continuous stream that breaks into beads as it slows
 	var jet_mesh: QuadMesh = QuadMesh.new()
@@ -750,6 +760,32 @@ func _advance_sprays(delta: float) -> void:
 func stain_target(target: Node, amount: float) -> void:
 	for mi: MeshInstance3D in _bloody_meshes(target):
 		_stain_mesh(mi, amount)
+
+
+func skin_burst(target: Node, world_pos: Vector3, along: Vector3) -> PackedVector3Array:
+	var out: PackedVector3Array = PackedVector3Array()
+	var best_d: float = INF
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		if mi.skin == null or mi.mesh == null or not mi.is_visible_in_tree():
+			continue
+		var skel: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		var local: Vector3 = mi.global_transform.affine_inverse() * world_pos
+		if skel == null or _aabb_distance(mi.get_aabb(), local) > ONTO_SKIN_M:
+			continue
+		var map: SegmentMap = SegmentMap.for_mesh(mi.mesh, mi.skin)
+		if map.weights.size() < map.vertex_count * map.stride:
+			continue
+		var met: SkinHit = _onto_skin(map, _posed(mi.skin, skel), local, mi.global_transform.basis.inverse() * along)
+		if met == null or met.point.distance_to(local) >= best_d:
+			continue
+		best_d = met.point.distance_to(local)
+		# out of the skin, leaning back to where the blow came from and a little up; never into the body
+		var normal: Vector3 = (mi.global_transform.basis * met.normal).normalized()
+		var way: Vector3 = normal - along.normalized() * tuning.burst_back_frac + Vector3.UP * tuning.burst_up_frac
+		if way.normalized().dot(normal) < 0.4:
+			way += normal
+		out = PackedVector3Array([mi.global_transform * met.point, way.normalized()])
+	return out
 
 
 ## Adds the wound to the meshes whose bounds are within splat_reach_m of the point (the nearest one if none is).

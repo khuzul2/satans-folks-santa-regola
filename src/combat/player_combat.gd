@@ -1048,7 +1048,9 @@ func _bleed(c: WeaponSweep.Contact, direction: Vector3, result: HitResult, recv:
 	var severity: float = clampf(result.damage_dealt / feel.blood_damage_full * profile.blood_mult, feel.blood_severity_min, 1.0)
 	var kind: BloodFx.Kind = BloodFx.Kind.BLUNT if (weapon.tags & Enums.TAG_BLUNT) != 0 \
 			else (BloodFx.Kind.PIERCE if (weapon.tags & Enums.TAG_PIERCE) != 0 and (weapon.tags & Enums.TAG_SLASH) == 0 else BloodFx.Kind.SLASH)
-	BloodFx.spawn_hit(c.point, direction, severity, kind, child)
+	# an actor that took this blow has thrown its own, from its drawn skin (CombatActor._blood); a corpse takes none, a post is no actor
+	if not (recv is CombatActor and (recv as CombatActor).last_result == result):
+		BloodFx.spawn_hit(c.point, direction, severity, kind, child)
 	if rig != null and rig.model != null and not child:
 		BloodFx.stain(rig.model, severity * feel.blood_stain_mult)
 

@@ -1191,7 +1191,9 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
 	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
-	BloodFx.spawn_hit(at, normal, sev, kind, child)
+	var light: bool = info.kind == Enums.MoveKind.LIGHT and not result.killed
+	var skin: PackedVector3Array = PackedVector3Array() if child else BloodFx.burst_point(model_root, at, info.direction)
+	BloodFx.spawn_hit(at if skin.is_empty() else skin[0], normal if skin.is_empty() else skin[1], sev, kind, child, light)
 	if not child:
 		BloodFx.stain_at(model_root, at, sev, info.direction, info.kind == Enums.MoveKind.HEAVY or result.killed)       # GD 12.3: none on a child
 

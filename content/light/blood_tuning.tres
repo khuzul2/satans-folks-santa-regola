@@ -5,3 +5,6 @@
 [resource]
 script = ExtResource("1_blood")
 splat_head_heavy_radius_m = 0.06
+spurt_scale_min = 0.018
+spurt_scale_max = 0.03
+spurt_size_skew = 2.0

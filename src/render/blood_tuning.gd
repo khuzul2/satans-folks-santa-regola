@@ -60,6 +60,10 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 # ---- hit effect (severity 0..1 scales the counts)
 @export var spurt_scale_min: float = 0.012          # droplets are tiny: most are a fraction of this (blood_drop.gdshader size skew)
 @export var spurt_scale_max: float = 0.022
+@export var spurt_size_skew: float = 5.0              # blood_drop.gdshader: higher = more of the drops are a tenth of spurt_scale
+@export var light_burst_severity_max: float = 0.5     # a light blow that does not kill throws at most as much as this severity
+@export var burst_back_frac: float = 0.6              # a burst leaves along the skin's way out, leant this much back against the blow
+@export var burst_up_frac: float = 0.25               # ... and this much up
 @export var spurt_count_min: int = 12
 @export var spurt_count_max: int = 64
 @export var spurt_speed_min: float = 2.0
