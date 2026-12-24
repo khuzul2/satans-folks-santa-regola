@@ -36,18 +36,58 @@
   },
   "source": "First Person arms by DJMaesen, CC BY 4.0, library pack djmaesen-first-person-arms",
   "textures": {
-    "glove_mean_srgb": [
-      0.229,
-      0.215,
-      0.201
-    ],
+    "hours": {
+      "fp_skin_albedo.png": {
+        "glove_mean_srgb": [
+          0.247,
+          0.218,
+          0.194
+        ],
+        "skin_mean_srgb": [
+          0.265,
+          0.223,
+          0.195
+        ]
+      },
+      "fp_skin_albedo_day.png": {
+        "glove_mean_srgb": [
+          0.438,
+          0.337,
+          0.294
+        ],
+        "skin_mean_srgb": [
+          0.478,
+          0.379,
+          0.318
+        ]
+      },
+      "fp_skin_albedo_dusk1.png": {
+        "glove_mean_srgb": [
+          0.368,
+          0.291,
+          0.259
+        ],
+        "skin_mean_srgb": [
+          0.395,
+          0.319,
+          0.271
+        ]
+      },
+      "fp_skin_albedo_dusk2.png": {
+        "glove_mean_srgb": [
+          0.302,
+          0.254,
+          0.223
+        ],
+        "skin_mean_srgb": [
+          0.325,
+          0.268,
+          0.23
+        ]
+      }
+    },
     "labels_sleeve_share": 0.381,
     "size": 2048,
-    "skin_mean_srgb": [
-      0.249,
-      0.225,
-      0.21
-    ],
     "skin_share": 0.206,
     "sleeve_mean_srgb": [
       0.252,
