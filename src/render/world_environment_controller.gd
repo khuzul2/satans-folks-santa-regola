@@ -79,6 +79,12 @@ static func current() -> WorldEnvironmentController:
 	return _current
 
 
+
+## The filter of the sun's and moon's soft shadows. At the engine's default the few samples half miss between a hat's brim
+## and the forehead under it and draw a net of dots on the skin (VIS-29); two steps up they are gone.
+static func sun_shadow_quality(high: bool) -> RenderingServer.ShadowQuality:
+	return RenderingServer.SHADOW_QUALITY_SOFT_HIGH if high else RenderingServer.SHADOW_QUALITY_SOFT_LOW
+
 func _enter_tree() -> void:
 	_current = self
 
@@ -576,6 +582,7 @@ func _build_environment() -> void:
 	environment.ssao_radius = tuning.ssao_radius
 	environment.ssao_intensity = tuning.ssao_intensity
 	environment.ssil_enabled = quality_high
+	RenderingServer.directional_soft_shadow_filter_set_quality(sun_shadow_quality(quality_high))
 	environment.ssil_radius = tuning.ssil_radius
 	environment.ssil_intensity = tuning.ssil_intensity
 	environment.sdfgi_enabled = false
