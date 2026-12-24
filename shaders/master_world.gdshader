@@ -169,6 +169,8 @@ uniform float yard_day_spec : hint_range(0.0, 1.0) = 0.62;         // the trodde
 uniform float night_water_glint = 0.45;                            // what the night's water gives back in rain
 uniform float yard_mud_night_gain = 0.55;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
 uniform vec2 yard_bare_night_gain = vec2(0.82, 1.0);              // the yard's bare earth and mud at night (dry, rain), against the turf they replaced
+uniform float mire_night_rain_far = 1.1;                          // ... and on the paving beyond the square, which the approved rain showed as cobbles
+uniform float mire_night_near : hint_range(0.8, 1.2) = 0.95;      // the dry night's gain on the square itself, where mud is now the ground the lamps stand over
 uniform float mire_night_rain_gain : hint_range(0.3, 4.0) = 0.72;  // the square's and the yard's mud on a rainy night, under sky and moon
 uniform float mire_night_rain_lamp : hint_range(0.3, 4.0) = 0.48;   // ... and under a lamp: water-soaked mud throws less of its light back than wet stone did
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
@@ -826,11 +828,14 @@ void fragment() {
 	albedo *= mix(1.0, mire_day_tone, day_k * max(mire, 0.7 * earth_mud));
 	albedo *= (1.0 + 0.3 * lip);
 	float night_rain_mud = plaza_mud * (1.0 - day_k) * g_wetness;
-	albedo *= mix(1.0, mire_night_rain_gain, night_rain_mud);
+	// the paving beyond the square is judged apart: the church's forecourt, not the inn's yard
+	float outer = smoothstep(16.0, 21.0, length(v_world_pos.xz)) * (1.0 - min(2.0 * yard_k, 1.0));
+	float rain_gain = mix(mire_night_rain_gain, mire_night_rain_far, outer);
+	albedo *= mix(1.0, rain_gain, night_rain_mud);
 	// by the lamp and not by the eye's distance: with no lamp lit, no darker patch of ground walks with the player
-	v_lamp_diffuse = mix(1.0, mire_night_rain_lamp, night_rain_mud) / mix(1.0, mire_night_rain_gain, night_rain_mud);
+	v_lamp_diffuse = mix(1.0, mire_night_rain_lamp, night_rain_mud) / mix(1.0, rain_gain, night_rain_mud);
 	albedo = mix(albedo, vec3(luma(albedo)), mire_night_grey * plaza_mud * (1.0 - day_k));
-	albedo *= mix(1.0, mix(mire_night_gain, yard_mud_night_gain, yard_k), plaza_mud * (1.0 - day_k));
+	albedo *= mix(1.0, mix(mire_night_gain * mix(mire_night_near, 1.0, smoothstep(16.0, 21.0, length(v_world_pos.xz))), yard_mud_night_gain, yard_k), plaza_mud * (1.0 - day_k));
 	albedo *= 1.0 - mix(square_stone_darken, yard_stone_darken, min(2.0 * yard_k, 1.0)) * day_k * cobble_w;
 	albedo *= mix(1.0, mix(yard_bare_night_gain.x, yard_bare_night_gain.y, g_wetness), min(2.0 * yard_k, 1.0) * (1.0 - cobble_w) * (1.0 - day_k));   // earth and mud where turf stood
 	albedo *= 1.0 + ((yard_night_lift + yard_night_rain_lift * g_wetness) * (1.0 - day_k) - yard_day_darken * day_k) * cobble_w * yard_k;   // the inn yard's stones: darker by day, and by night as bright as the grass they replaced
