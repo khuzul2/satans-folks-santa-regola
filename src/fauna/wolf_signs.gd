@@ -1,7 +1,7 @@
 class_name WolfSigns
 extends Node3D
 ## What the grey wolf leaves (game-design.md 8.7): prints in the mud where it stood and along the way it took, a long hand
-## with claw marks and a small three-clawed hind foot, turn about. Dark hollows with a faint rim, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
+## with claw marks and a small three-clawed hind foot, turn about. Black presses with a rim of squeezed-up mud on one side and the claws as slits, no two alike: some smeared, a few too large and too far apart. Decals seen only from close by;
 ## they stay until the next sighting.
 
 const PRINTS: int = 9
@@ -13,18 +13,21 @@ const LARGE: float = 1.85                                         # the prints t
 const LARGE_EVERY: int = 4
 const LONG_AT: int = 5                                            # the one stride that is far too long ...
 const LONG_STEP: float = 3.0                                      # ... in ordinary strides
-const SMEAR: float = 1.7
+const SMEAR: float = 1.28
 const FADE_FROM_M: float = 18.0
 const FADE_M: float = 8.0
-const ROUGHNESS: float = 0.95                                     # nothing in the hollow shines
 
-# dark solid prints with a thin broken light on one side, painted offline (tools/forge/paint_haunt.gd): two hands, then
-# two hind feet
+# black presses with a rim of squeezed-up mud on one side and the claws as slits, painted offline
+# (tools/forge/paint_haunt.gd): two hands, then two hind feet, each with its roughness and its normal map
 const PRINT_TEXTURES: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/print_0.png"),
 		preload("res://assets/forged/textures/haunt/print_1.png"), preload("res://assets/forged/textures/haunt/print_2.png"),
 		preload("res://assets/forged/textures/haunt/print_3.png")]
-
-static var _matt: ImageTexture
+const PRINT_ORM: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/print_0_orm.png"),
+		preload("res://assets/forged/textures/haunt/print_1_orm.png"), preload("res://assets/forged/textures/haunt/print_2_orm.png"),
+		preload("res://assets/forged/textures/haunt/print_3_orm.png")]
+const PRINT_NORMALS: Array[Texture2D] = [preload("res://assets/forged/textures/haunt/print_0_n.png"),
+		preload("res://assets/forged/textures/haunt/print_1_n.png"), preload("res://assets/forged/textures/haunt/print_2_n.png"),
+		preload("res://assets/forged/textures/haunt/print_3_n.png")]
 
 
 static func make(stage: Node, ground: MicletGround, stood: Vector3, reached: Vector3, heading: Vector3) -> WolfSigns:
@@ -52,7 +55,8 @@ static func make(stage: Node, ground: MicletGround, stood: Vector3, reached: Vec
 		if rng.randf() < 0.35:
 			d.size.z *= SMEAR                  # a paw that slid
 		d.texture_albedo = PRINT_TEXTURES[variant]
-		d.texture_orm = _matt_texture()
+		d.texture_orm = PRINT_ORM[variant]
+		d.texture_normal = PRINT_NORMALS[variant]
 		d.distance_fade_enabled = true
 		d.distance_fade_begin = FADE_FROM_M
 		d.distance_fade_length = FADE_M
@@ -62,11 +66,3 @@ static func make(stage: Node, ground: MicletGround, stood: Vector3, reached: Vec
 		d.global_position = at
 		d.rotation.y = atan2(-dir.x, -dir.z) + rng.randf_range(-0.3, 0.3)
 	return s
-
-
-static func _matt_texture() -> ImageTexture:
-	if _matt == null:
-		var matt: Image = Image.create(4, 4, false, Image.FORMAT_RGBA8)
-		matt.fill(Color(1.0, ROUGHNESS, 0.0, 1.0))
-		_matt = ImageTexture.create_from_image(matt)
-	return _matt

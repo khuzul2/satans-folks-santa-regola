@@ -24,6 +24,17 @@ NAIL_SHINE = 0.75                                  # brightest channel of the so
 SOOT = 0.25                                        # deepest soot on the glove (P3-X3: was 0.45, the right glove lay in a patch of it and read black by day)
 GRIME = np.array([0.165, 0.155, 0.143])             # dirt and soot, sRGB
 
+# P3-45: a trace of brown in the gloves and the people's skin tone on the bare fingers. The picture's grade (art-direction.md 2.3) takes nearly all
+# colour from anything dim, so by day the hands need more light and more colour in the map than at night, where a flame colours them already: a map for
+# the night, one for the day and two between them (FpArms.day_step picks one by the hour).
+# Of a chroma only the ratios of its linear channels count; a gain is a factor on the grade's own grey (GREY_W, content/light/mood_tuning.tres).
+GREY_W = np.array([0.04, 0.56, 0.40])
+GLOVE_CHROMA = ("FFE6D0", "FFC8B1")                 # night, day: always paler in colour than the skin
+GLOVE_GAIN = (1.0, 2.4)
+BARE_CHROMA = ("FFDCC4", "FFCDAE")
+BARE_GAIN = (0.95, 2.7)
+STEPS = 3                                           # night (0) to day (3)
+
 
 def rasterise_labels(size: int, tris_uv: np.ndarray, labels: np.ndarray) -> np.ndarray:
     """tris_uv: (n, 3, 2) in 0..1 with v up; labels: (n,) ints > 0. Returns (size, size) int labels, 0 where no face (row 0 = top of the image)."""
@@ -123,6 +134,12 @@ def skin_mask(src: np.ndarray, labels: np.ndarray) -> np.ndarray:
     return box_blur(skin.astype(np.float64), 1) > 0.5
 
 
+def region_map(src: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """The regions in flat colours: bare skin red, sleeve green, glove blue."""
+    skin = skin_mask(src, labels)
+    return np.stack([skin, labels == 1, (labels == 2) & ~skin], axis=2).astype(np.float64)
+
+
 def grade_albedo(src: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, dict]:
     """src: (h, w, 3) sRGB 0..1; labels: (h, w) 1 sleeve, 2 hand. Returns the graded sRGB map and its statistics."""
     h = src.shape[0]
@@ -178,6 +195,34 @@ def grade_albedo(src: np.ndarray, labels: np.ndarray) -> tuple[np.ndarray, dict]
 
     return out, {"sleeve_mean_srgb": mean(sleeve), "glove_mean_srgb": mean(glove), "skin_mean_srgb": mean(skin),
                  "skin_share": round(float(skin.sum() / max(1, int((labels > 0).sum()))), 3)}
+
+
+def to_linear(c: np.ndarray) -> np.ndarray:
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def to_srgb(c: np.ndarray) -> np.ndarray:
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.clip(c, 0.0, None) ** (1.0 / 2.4) - 0.055)
+
+
+def _hue_of(code: str) -> np.ndarray:
+    """The linear colour of a chroma whose grade-grey is 1."""
+    c = to_linear(np.array([int(code[i:i + 2], 16) for i in (0, 2, 4)]) / 255.0)
+    return c / float(c @ GREY_W)
+
+
+def paint_hour(graded: np.ndarray, src: np.ndarray, labels: np.ndarray, step: int) -> tuple[np.ndarray, dict]:
+    """P3-45: the graded map with the leather and the bare skin in their colour of step 0 (night) to STEPS (day); the sleeve is not touched."""
+    k = step / STEPS
+    skin = skin_mask(src, labels)
+    out = graded.copy()
+    stats = {}
+    for name, m, chroma, gain in (("glove", (labels == 2) & ~skin, GLOVE_CHROMA, GLOVE_GAIN), ("skin", skin, BARE_CHROMA, BARE_GAIN)):
+        tone = to_linear(graded[m]) @ GREY_W * gain[0] ** (1.0 - k) * gain[1] ** k
+        hue = _hue_of(chroma[0]) * (1.0 - k) + _hue_of(chroma[1]) * k
+        out[m] = np.clip(to_srgb(tone[:, None] * hue[None, :]), 0.0, 1.0)
+        stats[name + "_mean_srgb"] = [round(float(v), 3) for v in out[m].mean(axis=0)]
+    return out, stats
 
 
 def grade_roughness(src_r: np.ndarray, labels: np.ndarray, albedo_src: np.ndarray) -> np.ndarray:

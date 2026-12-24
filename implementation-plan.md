@@ -165,7 +165,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M2-06 | COMBAT | Bow, crossbow with four-stage crank, throwing knives, retrievable projectiles | M2-03, M2-07, M2-17 | Bolts stick to bones and can be pulled out; crank resumes |
 | M2-07 | AI | Combat dummy, then `en_villager`, `en_watchman` and `en_wolf` with attack tokens | M0-06, M2-03, M2-16 | 3 wolves flank; never more than 2 melee attackers |
 | M2-08 | COMBAT | Hit zones, stagger, knock-down, disarm, shield break, ragdoll death | M2-04, M2-07 | One integration test per state |
-| M2-09 | COMBAT | Wounds, bleeding, Emergency Bandage, bleed-out | M2-01 | Every row of GD §8.3 tested, including both bandage limits |
+| M2-09 | COMBAT | Wounds, bleeding, Emergency Bandage, bleed-out | M2-01 | Every row of GD §8.3 tested, including the three-bandage limit |
 | M2-10 | COMBAT | Off-hand: lantern, torch, ward, shield; dropping and picking up light; fire spread | M2-01, M1-02, M1-19 | Two-handed weapon drops the burning light; it can be picked up |
 | M2-11 | RENDER | Blood: particles, decals, drying, washing off by rain, `blood_amount` on skin, clothes, weapons | M0-10, M1-18 | Budget of AD §9 holds with 200 decals; rain clears the yard but not the inside |
 | M2-12 | COMBAT | Cede to Ire: surge, executions (3), dismemberment, `DismemberGuard`, aftermath | M1-06, M2-08, M2-11, M3-03 | Severs only under Ire and only adults; 24-limb limit |

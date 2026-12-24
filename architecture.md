@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -217,7 +217,7 @@ Order is fixed: the integer values end up in saves and in shader parameters. Add
 ```gdscript
 enum Phase { DAWN, DAY, DUSK, NIGHT }
 enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
-enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Weather { CLEAR, FOG, RAIN, STORM, DRIZZLE }
 enum Sin { IRE, LUST, AVARICE, PRIDE }
 enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
 enum AgeGroup { ADULT, CHILD, NOT_HUMAN }
@@ -503,6 +503,8 @@ The world is thus generated from code plus data. Hand placement happens only ins
 
 `WorldEnvironmentController` (`src/render/`) is the only writer of the environment, sun, moon and the global shader parameters. It blends `LightKey` resources for each phase, adds a Shadow grade and a weather layer.
 
+The `Clock` draws each spell from the seeded `weather` stream as one draw of 100: its remainder by 4 is the even draw over clear, fog, rain and storm that came first, and `Clock.weather_table()` says what each of those places has become under the five shares (`ClockTuning.share_*`, working values 25/30/10/8/27; 25/25/25/25/0 gives the first rotation back), so washing rain falls less on average than before drizzle, and the same seed always gives the same weather. A single seed may still be washed at another time than before: dawn fog and the spells after it shift. The mud of the square and the lanes and the water standing in it are worked out in `shaders/inc/puddle.gdshaderinc`, which the ground (`master_world`) and the rain rings (`rain_splash_draw`) share, so a ring lands on water. Streaks are drawn by `rain_streak.gdshader`, never thinner than `rain_min_px` on screen; with `quality_high` off they are cut to `rain_low_quality_share`. `WeatherSystem` keeps two levels: **wetness** (`g_wetness`, how wet surfaces look: rain and storm raise it to 1, drizzle to `drizzle_wetness`) and **washing water** (raised by rain and storm only; blood reads it). `is_raining()` means washing rain: drizzle is not.
+
 Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
 
 `LampRegistry` allows 4 shadow-casting lamps: the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
@@ -524,7 +526,7 @@ GameState
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
                          temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
-                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+                         stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
   miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over

@@ -24,7 +24,7 @@ func test_master_declares_the_art_direction_uniforms() -> void:
 	for name_part: String in ["use_triplanar", "triplanar_object_space", "tile_metres", "blend_sharpness", "porosity",
 			"splat_map", "saturation", "g_wetness", "mud_line_height", "soot_amount", "puddle_edge",
 			"puddle_body", "puddle_roughness", "puddle_sky_day", "puddle_sky_low", "puddle_sky_underfoot", "puddle_sky_power", "puddle_treeline",
-			"puddle_body_night", "puddle_sky_evening", "puddle_line", "puddle_ripple"]:
+			"puddle_body_night", "g_sky_water", "puddle_line", "puddle_ripple"]:
 		assert_true(code.contains(name_part), name_part)
 	var woodcut: String = FileAccess.get_file_as_string("res://shaders/inc/woodcut.gdshaderinc")
 	for name_part: String in ["hatch_strength", "hatch_scale", "ink_crevice", "ink_fade_start", "ink_fade_end", "tex_hatch"]:

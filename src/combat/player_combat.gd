@@ -763,7 +763,7 @@ func _sweep() -> void:
 			break
 		if solid != null and c.t > solid.t + 0.0001:      # the wall is in the way: nothing behind it is reached
 			continue
-		_hit(c, tip_dir_n)
+		_hit(_aimed_contact(c, contacts, solid), tip_dir_n)
 	for body: Object in struck_bodies:                      # a prop or post that takes blows but has no hurtbox: struck through its body
 		if move == null:
 			break
@@ -781,6 +781,69 @@ func _sweep() -> void:
 	if solid != null and move != null:
 		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
+
+
+## The contact a blow on a body is counted on. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade meets
+## them in no order that says what was aimed at. So when the first contact on a body is not its head, the view is on that head, and the blade
+## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head, at once: no
+## waiting, so the blade is not seen to run on into the body before the hit-stop. Otherwise `c`, as met.
+func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact) -> WeaponSweep.Contact:
+	if not feel.head_aim_on or move == null or c.zone == null or c.zone.part == Enums.BodyPart.HEAD:
+		return c
+	var recv: Node = c.zone.receiver()
+	if recv == null or recv == player or _hit_targets.has(recv.get_instance_id()):
+		return c
+	var heads: Array[HitZone] = _heads_looked_at(recv)
+	if heads.is_empty():
+		return c
+	var head: WeaponSweep.Contact = null
+	for other: WeaponSweep.Contact in contacts:
+		if heads.has(other.zone) and (solid == null or other.t <= solid.t + 0.0001):
+			head = other
+			break
+	if head == null:
+		head = _head_ahead(heads)
+	if head == null:
+		return c
+	head.point = AimedPart.surface_point(head.zone, head.frame * rig.sweep.centre)
+	return head
+
+
+## The head zones of `recv` when the view (without the camera's kick and sway: what the player points at) is on its head, else none.
+func _heads_looked_at(recv: Node) -> Array[HitZone]:
+	var zones: Array[HitZone] = []
+	var heads: Array[HitZone] = []
+	for n: Node in recv.find_children("*", "Area3D", true, false):
+		var zone: HitZone = n as HitZone
+		if zone != null and zone.receiver() == recv:
+			zones.append(zone)
+			if zone.part == Enums.BodyPart.HEAD:
+				heads.append(zone)
+	if heads.is_empty() or not AimedPart.is_head(zones, player.camera.global_position, -player.head.global_basis.z):
+		heads.clear()
+	return heads
+
+
+## The first contact with one of `heads` in what is left of this swing: the hit path swept ahead tick by tick, as the body and the view
+## stand now (the lunge stops at the body struck), up to the first wall in the way. Null when the blade does not get there.
+func _head_ahead(heads: Array[HitZone]) -> WeaponSweep.Contact:
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var exclude: Array[RID] = [player.get_rid()]
+	var tick: float = 1.0 / float(Engine.physics_ticks_per_second)
+	var from: Transform3D = rig.hit_frame()
+	var at: float = t_move + tick
+	while at < move.windup_s + move.active_s:
+		var to: Transform3D = rig.hit_frame_for(_level_attack(_directed(_hit_reader.sample(at / pose.duration()))))
+		var targets: Array[Object] = []
+		var wall: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, from, to, exclude, Layers.WORLD | Layers.DOOR, false, targets)
+		for k: WeaponSweep.Contact in rig.sweep.cast(space, from, to, exclude, Layers.HURTBOX):
+			if heads.has(k.zone) and (wall == null or k.t <= wall.t + 0.0001):
+				return k
+		if wall != null:
+			return null
+		from = to
+		at += tick
+	return null
 
 
 ## How hard a blow that took `damage` off lands, for the hit-stop, camera kick, recoil, layered thud and stagger time.

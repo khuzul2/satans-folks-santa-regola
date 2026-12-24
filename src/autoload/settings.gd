@@ -9,11 +9,15 @@ const FILM_CUSTOM: int = FILM_STRONG + 1
 const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
 const FILM_SIZE_MIN: float = 1.0           # grain size in px at 1080 lines
 const FILM_SIZE_MAX: float = 3.0
+const GAMMA_MIN: float = 0.6
+const GAMMA_MAX: float = 1.8
+const CONTRAST_MIN: float = 0.6
+const CONTRAST_MAX: float = 1.5
 ## What settings.cfg holds, section by section: each key is the variable of the same name. Saving writes this list and
 ## closing the window compares it.
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
-	"video": ["fov", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
+	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume"],
 	"access": ["subtitles", "head_bob", "reduced_gore"],
 }
@@ -24,6 +28,8 @@ var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
 var fov: float = 75.0
 var master_volume: float = 1.0
+var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
+var contrast: float = 1.0
 var subtitles: bool = true
 var head_bob: int = 2            # 0 Off, 1 Reduced, 2 Full (accessibility: the walking camera motion)
 var film_grain: int = FILM_STRONG    # 0 Off, 1 Fine, 2 Strong, 3 Custom (the film texture, FilmPass)
@@ -72,6 +78,8 @@ func load_settings(path: String = PATH) -> bool:
 	invert_y = _b(cfg.get_value("input", "invert_y", invert_y), invert_y)
 	fov = JsonUtil.to_float(cfg.get_value("video", "fov", fov))
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
+	gamma = clampf(_number(cfg, "gamma", gamma), GAMMA_MIN, GAMMA_MAX)
+	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if takes_gore_from(path):

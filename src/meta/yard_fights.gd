@@ -317,7 +317,6 @@ static func rest(player: Player) -> void:
 			Game.add_item(item, CombatArena.AMMO[item] - have)
 	Game.set_wounds(0, 0.0)
 	give_bandages()
-	Game.state.player.bandage_used_tonight = false
 	if player == null:
 		return
 	if player.wounds != null:

@@ -2,7 +2,8 @@ extends Node3D
 ## Developer report (P3-50): what a grip of the weapon does to its path. For every attack clip of an armed body: how far in front of the body the
 ## tip comes (whole clip, and inside the hit window), its height at the peak of the windup, its speed when the hit starts, beside the attack's
 ## reach_m; and for the attacks and idle, walk, run, block: in how many of the sampled poses the weapon passes through the body (by the bone that
-## moves the skin there) or the ground. The pose is the one that is drawn: clip, then torch and weapon grip.
+## moves the skin there) or the ground. For a blade also how its edge meets the blow (P3-51): the angle between the way it cuts and its wide
+## side, 0 the edge leads, 90 the flat does; the mean over the hit window (the fast part of the swing weighs most) and at the hit's start. The pose is the one that is drawn: clip, then torch and weapon grip.
 ## Run: python tools/gd.py tool res://tools/ai/weapon_path_report.tscn [--ids=en_brigand:0,en_zealot] [--grips=content,none,<HandGripDef .tres>,..]
 
 const IDS: String = "en_brigand:0,en_brigand:1,en_brigand:2,en_zealot"
@@ -84,12 +85,56 @@ func _report(a: CombatActor) -> void:
 			if t >= plan.hit_s and t <= plan.hit_s + plan.active:
 				far_hit = maxf(far_hit, -p.z)
 		speed = (_pose(a, atk.clip, plan.hit_s + DT) * tip).distance_to(_pose(a, atk.clip, plan.hit_s - DT) * tip) / (2.0 * DT)
+		var edge: String = _edge(a, atk.clip, plan.hit_s, plan.hit_s + plan.active)
 		var top: Vector3 = a.to_local(_pose(a, atk.clip, plan.apex_s) * tip)
-		print("%-22s reach %.2f | tip forward %.2f, in the hit window %.2f | at the peak of the windup (%.2f s) height %.2f | speed at the hit %.1f m/s | through: %s" % [
-				atk.clip, atk.reach_m, far, far_hit, plan.apex_s, top.y, speed, _through(a, atk.clip, outline)])
+		print("%-22s reach %.2f | tip forward %.2f, in the hit window %.2f | at the peak of the windup (%.2f s) height %.2f | speed at the hit %.1f m/s, highest %.1f%s | through: %s" % [
+				atk.clip, atk.reach_m, far, far_hit, plan.apex_s, top.y, speed, _fastest(a, atk.clip, length, tip), edge, _through(a, atk.clip, outline)])
 	for l: StringName in LOGICAL:
 		if a.clip_of(l) != &"":
 			print("%-22s through: %s" % ["%s (%s)" % [l, a.clip_of(l)], _through(a, a.clip_of(l), outline)])
+
+
+## The highest speed of the tip anywhere in the clip.
+func _fastest(a: CombatActor, clip: StringName, length: float, tip: Vector3) -> float:
+	var top: float = 0.0
+	var last: Vector3 = _pose(a, clip, 0.0) * tip
+	for i: int in range(1, ceili(length / DT)):
+		var now: Vector3 = _pose(a, clip, float(i) * DT) * tip
+		top = maxf(top, now.distance_to(last) / DT)
+		last = now
+	return top
+
+
+## How the edge of a blade meets the blow between two times of the clip; "" for a weapon without one. The blade is looked at three quarters up.
+func _edge(a: CombatActor, clip: StringName, from: float, to: float) -> String:
+	var box: AABB = AABB()
+	var high: float = 0.0
+	for v: Vector3 in _faces(a):
+		high = maxf(high, v.y)
+	for v: Vector3 in _faces(a):
+		if v.y > high * 0.4:
+			box = AABB(v, Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(v)
+	if minf(box.size.x, box.size.z) * 2.5 > maxf(box.size.x, box.size.z):
+		return ""
+	var wide: Vector3 = Vector3.RIGHT if box.size.x > box.size.z else Vector3.BACK
+	var at: Vector3 = Vector3(0.0, high * 0.75, 0.0)
+	var sum: float = 0.0
+	var weights: float = 0.0
+	var first: float = -1.0
+	for i: int in range(floori((to - from) / DT) + 1):
+		var t: float = from + float(i) * DT
+		var before: Vector3 = _pose(a, clip, t - DT) * at
+		var way: Vector3 = _pose(a, clip, t + DT) * at - before
+		var now: Basis = _pose(a, clip, t).basis.orthonormalized()
+		way -= now.y * way.dot(now.y)
+		if way.length() < 0.0001:
+			continue
+		var side: float = way.dot(now.x if wide == Vector3.RIGHT else now.z)
+		var turned: float = rad_to_deg(acos(clampf(absf(side) / way.length(), 0.0, 1.0)))
+		first = turned if first < 0.0 else first
+		sum += turned * way.length()
+		weights += way.length()
+	return " | edge off the blow %.0f deg, at the hit's start %.0f" % [sum / maxf(weights, 0.0001), first]
 
 
 func _faces(a: CombatActor) -> PackedVector3Array:

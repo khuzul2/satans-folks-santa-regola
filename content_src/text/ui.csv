@@ -7,6 +7,12 @@ UI_QUIT,Quit
 UI_BACK,Back
 UI_ON,On
 UI_OFF,Off
+UI_PICTURE,Gamma and contrast
+UI_PICTURE_NIGHT,Night
+UI_PICTURE_DAY,Day
+UI_GAMMA,Gamma
+UI_CONTRAST,Contrast
+UI_PICTURE_RESET,Reset to default
 UI_FILM_GRAIN,Film grain
 UI_FILM_FINE,Fine
 UI_FILM_STRONG,Strong
@@ -90,7 +96,6 @@ CRANK_WINDING,Winding the crossbow
 BANDAGE_BINDING,Binding the wound
 BANDAGE_NONE,No bandages left.
 BANDAGE_UNHURT,Nothing to bind.
-BANDAGE_TONIGHT,Bound deep once tonight already.
 BANDAGES_LEFT,Bandages
 IRE_ACTIVE,Ire
 WOUND_UNHURT,Unhurt

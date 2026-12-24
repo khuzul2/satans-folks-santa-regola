@@ -23,6 +23,12 @@ const FILM_VALUE_WIDTH: float = 100.0
 const DIM_MAIN: float = 0.62                 # how dark the game is behind the menu
 const DIM_SETTINGS: float = 0.05             # nearly clear: the settings show their effect on it
 const SCREEN_MARGIN: float = 24.0            # kept free above and below the panel, design pixels
+const PICTURE_STEP: float = 0.05
+const PREVIEW_SIZE: Vector2 = Vector2(640.0, 360.0)
+const PREVIEW_NIGHT: String = "res://assets/ui/preview/night.png"
+const PREVIEW_DAY: String = "res://assets/ui/preview/day.png"
+const GREY_BANDS: int = 8
+const BAND_HEIGHT: float = 90.0
 
 var root: Control
 var main_page: VBoxContainer
@@ -42,6 +48,17 @@ var size_slider: HSlider
 var corners_slider: HSlider
 var edges_slider: HSlider
 var film_tuning: MoodTuning
+var display: DisplayAdjust
+var picture_page: VBoxContainer
+var picture_button: Button
+var picture_back_button: Button
+var picture_reset_button: Button
+var gamma_slider: HSlider
+var contrast_slider: HSlider
+var preview_material: ShaderMaterial
+var night_preview: TextureRect
+var day_preview: TextureRect
+var grey_bands: HBoxContainer
 ## True while the game swaps between the valley and the yard: the menu stays shut.
 var blocked: bool = false
 var _open: bool = false
@@ -51,6 +68,8 @@ var previous_mouse_mode: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 func _ready() -> void:
 	layer = LAYER_MENU
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	display = DisplayAdjust.new()
+	add_child(display)
 	root = Control.new()
 	UiTheme.fill(root)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -101,9 +120,11 @@ func _ready() -> void:
 	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	_slider(&"UI_VOLUME", 0.0, 1.0, 0.05, Settings.master_volume, _on_volume)
 	_toggle(&"UI_REDUCED_GORE", Settings.reduced_gore, _on_reduced_gore)
+	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
-	_chain_focus()
+	_chain_focus(settings_page)
+	_picture_page(box)
 
 
 func is_open() -> bool:
@@ -141,6 +162,7 @@ func close() -> void:
 	_open = false
 	root.visible = false
 	Settings.save_settings()
+	picture_page.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = previous_mouse_mode
 	closed.emit()
@@ -152,6 +174,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if not _open:
 		open()
+	elif picture_page.visible:
+		_leave_picture()
 	elif settings_page.visible:
 		_show_main()
 	else:
@@ -159,8 +183,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _show_main() -> void:
-	if settings_page.visible:
+	if settings_page.visible or picture_page.visible:
 		Settings.save_settings()
+	picture_page.visible = false
 	settings_page.visible = false
 	main_page.visible = true
 	dim.color.a = DIM_MAIN
@@ -177,6 +202,22 @@ func _show_settings() -> void:
 	back_button.grab_focus()
 
 
+## Gamma and contrast have a page of their own, so both sliders and everything they show are on screen at once.
+func _show_picture() -> void:
+	settings_page.visible = false
+	picture_page.visible = true
+	_refresh_picture()
+	gamma_slider.grab_focus()
+
+
+func _leave_picture() -> void:
+	Settings.save_settings()
+	picture_page.visible = false
+	settings_page.visible = true
+	_fit_settings()
+	picture_button.grab_focus()
+
+
 ## The list is as tall as its rows, or as the screen lets it be: then it scrolls, and Back stays in view.
 func _fit_settings() -> void:
 	settings_scroll.custom_minimum_size.y = 0.0
@@ -185,9 +226,9 @@ func _fit_settings() -> void:
 
 
 ## Up and down walk the page in its order, also to rows scrolled out of view.
-func _chain_focus() -> void:
+func _chain_focus(page: Control) -> void:
 	var order: Array[Control] = []
-	for n: Node in settings_page.find_children("*", "Control", true, false):
+	for n: Node in page.find_children("*", "Control", true, false):
 		if (n is Button or n is HSlider) and (n as Control).focus_mode == Control.FOCUS_ALL:
 			order.append(n as Control)
 	for i: int in range(order.size()):
@@ -200,6 +241,82 @@ func _chain_focus() -> void:
 		here.focus_next = down
 
 
+## A night scene, a day scene and black to white in eight steps, all drawn with the curve the game's picture gets.
+func _picture_page(parent: Control) -> void:
+	picture_page = VBoxContainer.new()
+	picture_page.add_theme_constant_override(&"separation", 12)
+	picture_page.visible = false
+	parent.add_child(picture_page)
+	var heading: Label = Label.new()
+	heading.text = tr(&"UI_PICTURE")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	picture_page.add_child(heading)
+	preview_material = DisplayAdjust.new_material(DisplayAdjust.PREVIEW_SHADER)
+	var scenes: HBoxContainer = HBoxContainer.new()
+	scenes.add_theme_constant_override(&"separation", 16)
+	picture_page.add_child(scenes)
+	night_preview = _preview(scenes, &"UI_PICTURE_NIGHT", PREVIEW_NIGHT)
+	day_preview = _preview(scenes, &"UI_PICTURE_DAY", PREVIEW_DAY)
+	grey_bands = HBoxContainer.new()
+	grey_bands.add_theme_constant_override(&"separation", 0)
+	picture_page.add_child(grey_bands)
+	for i: int in range(GREY_BANDS):
+		var band: ColorRect = ColorRect.new()
+		var v: float = float(i) / float(GREY_BANDS - 1)
+		band.color = Color(v, v, v)
+		band.material = preview_material
+		band.custom_minimum_size = Vector2(0.0, BAND_HEIGHT)
+		band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grey_bands.add_child(band)
+	gamma_slider = _value_slider(picture_page, &"UI_GAMMA", Settings.GAMMA_MIN, Settings.GAMMA_MAX, PICTURE_STEP, _on_gamma)
+	contrast_slider = _value_slider(picture_page, &"UI_CONTRAST", Settings.CONTRAST_MIN * 100.0,
+			Settings.CONTRAST_MAX * 100.0, PICTURE_STEP * 100.0, _on_contrast)
+	picture_reset_button = _button(picture_page, &"UI_PICTURE_RESET", _on_picture_reset)
+	picture_back_button = _button(picture_page, &"UI_BACK", _leave_picture)
+	_refresh_picture()
+	_chain_focus(picture_page)
+
+
+func _preview(parent: Control, key: StringName, path: String) -> TextureRect:
+	var column: VBoxContainer = VBoxContainer.new()
+	var label: Label = Label.new()
+	label.text = tr(key)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(label)
+	var picture: TextureRect = TextureRect.new()
+	picture.texture = load(path) as Texture2D
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	picture.custom_minimum_size = PREVIEW_SIZE
+	picture.material = preview_material
+	column.add_child(picture)
+	parent.add_child(column)
+	return picture
+
+
+func _refresh_picture() -> void:
+	_show_value(gamma_slider, Settings.gamma, "%.2f" % Settings.gamma)
+	_show_value(contrast_slider, Settings.contrast * 100.0, "%d%%" % roundi(Settings.contrast * 100.0))
+	DisplayAdjust.write(preview_material)
+	display.apply()
+
+
+func _on_gamma(v: float) -> void:
+	Settings.gamma = v
+	_refresh_picture()
+
+
+func _on_contrast(v: float) -> void:
+	Settings.contrast = v / 100.0
+	_refresh_picture()
+
+
+func _on_picture_reset() -> void:
+	Settings.gamma = 1.0
+	Settings.contrast = 1.0
+	_refresh_picture()
+
+
 func _film_group() -> void:
 	film_tuning = load(MoodTuning.PATH) as MoodTuning
 	var heading: Label = Label.new()
@@ -207,15 +324,15 @@ func _film_group() -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	settings_list.add_child(heading)
 	film_button = _button(settings_list, &"UI_FILM_GRAIN", _on_film_grain)
-	strength_slider = _film_slider(&"UI_FILM_STRENGTH", 0.0, Settings.FILM_STRENGTH_MAX * 100.0, PERCENT_STEP, _on_strength)
-	size_slider = _film_slider(&"UI_FILM_SIZE", Settings.FILM_SIZE_MIN, Settings.FILM_SIZE_MAX, SIZE_STEP, _on_size)
-	corners_slider = _film_slider(&"UI_FILM_CORNERS", 0.0, 100.0, PERCENT_STEP, _on_corners)
-	edges_slider = _film_slider(&"UI_FILM_EDGES", 0.0, 100.0, PERCENT_STEP, _on_edges)
+	strength_slider = _value_slider(settings_list, &"UI_FILM_STRENGTH", 0.0, Settings.FILM_STRENGTH_MAX * 100.0, PERCENT_STEP, _on_strength)
+	size_slider = _value_slider(settings_list, &"UI_FILM_SIZE", Settings.FILM_SIZE_MIN, Settings.FILM_SIZE_MAX, SIZE_STEP, _on_size)
+	corners_slider = _value_slider(settings_list, &"UI_FILM_CORNERS", 0.0, 100.0, PERCENT_STEP, _on_corners)
+	edges_slider = _value_slider(settings_list, &"UI_FILM_EDGES", 0.0, 100.0, PERCENT_STEP, _on_edges)
 	_refresh_film()
 
 
-## One film slider on one row: its name, the bar, and the number it stands at.
-func _film_slider(key: StringName, lo: float, hi: float, step: float, on_change: Callable) -> HSlider:
+## One slider on one row: its name, the bar, and the number it stands at.
+func _value_slider(parent: Control, key: StringName, lo: float, hi: float, step: float, on_change: Callable) -> HSlider:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	var label: Label = Label.new()
@@ -235,7 +352,7 @@ func _film_slider(key: StringName, lo: float, hi: float, step: float, on_change:
 	number.custom_minimum_size = Vector2(FILM_VALUE_WIDTH, 0.0)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(number)
-	settings_list.add_child(row)
+	parent.add_child(row)
 	return s
 
 
