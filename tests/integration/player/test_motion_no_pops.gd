@@ -198,7 +198,9 @@ func _heavy(key: String) -> void:
 	_begin()
 	rig.step(_press())
 	var hold: PlayerCommand = rig.cmd(MotionPlayerRig.ATTACK)
-	rig.until(func() -> bool: return player.combat.move != null and player.combat.move.kind == Enums.MoveKind.HEAVY and player.combat.phase == PlayerCombat.Phase.ACTIVE, 200, hold)
+	rig.until(func() -> bool: return player.combat.phase == PlayerCombat.Phase.CHARGE and player.combat.charge >= 1.0, 200, hold)
+	rig.steps(30, hold)                      # held at the top: the tremble
+	rig.until(func() -> bool: return player.combat.phase == PlayerCombat.Phase.ACTIVE, 30, rig.cmd([] as Array[StringName]))
 	rig.until(_free, 240)
 	_end(key)
 

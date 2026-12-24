@@ -346,7 +346,7 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | Input action | Keyboard and mouse | Gamepad |
 |---|---|---|
 | `move_*`, `look_*` | WASD, mouse | Left and right stick |
-| `attack` (hold = heavy), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
+| `attack` (hold = heavy charged, release strikes), `block` (tap = parry, aim with ranged weapons) | Left, right button | RT, LT |
 | `shove`, `dodge`, `jump_mantle` | F, Alt, Space | RS click, B, A |
 | `sprint`, `crouch` | Shift, Ctrl | LS click, RB |
 | `interact`, `cede` | E, Q | X, Y |

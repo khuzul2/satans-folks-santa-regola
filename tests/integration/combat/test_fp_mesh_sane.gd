@@ -166,8 +166,8 @@ func test_no_spikes_on_any_swing() -> void:
 		_where = ""
 		await _play(100, "light-chain", atk)
 		await _play(60, "rest", NONE)
-		await _play(90, "heavy", atk)
-		await _play(1, "release", NONE)
+		await _play(45, "heavy", atk)
+		await _play(45, "release", NONE)
 		await _play(80, "recover", NONE)
 		await _play(30, "guard", blk)
 		print("[P3K] mesh %s worst stretch %.2f worst blend %.3f at %s" % [id, _worst_stretch, _worst_blend, _where])
