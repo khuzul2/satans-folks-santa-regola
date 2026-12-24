@@ -89,6 +89,7 @@ func _settle() -> void:
 		_prewarmed = true
 		await DreamWorld.prewarm(self)             # the Dream's meshes and shaders, before the first minute is played
 		await MicletDirector.prewarm(self)         # and the grey wolf's, so its first coming costs nothing
+		await PaleDetail.prewarm(self)             # and the pale detail of the night's enemies, which else stalls the first one seen
 	Clock.hold(LOADING, false)
 	player.input.capture_mouse(true)
 	is_ready_to_play = true
