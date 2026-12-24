@@ -1,0 +1,129 @@
+class_name TorchGripCapture
+extends CaptureRunner
+## P3-44 proof: the left hand of the torch carriers, close, from five sides, and the whole body, over the clips of their archetype.
+## One sheet per body and light: a row per pose, columns = front, outer side, along the thumb, palm, back of the hand, whole body.
+## `python tools/gd.py capture torch_grip_capture --out <dir> [--ids=en_brigand:0,en_brigand:1,en_brigand:2,en_zealot] [--poses=idle@0.3,..]
+## [--hours=12,23] [--tile=400] [--model=res://other.glb] [--dump=1]`. `--model` puts another body on the actor for this run; a pose is a logical
+## clip name or attack<n> and the share of the clip; `--dump` prints the finger joints in the frame of hand_l.
+
+const IDS: String = "en_brigand:0,en_brigand:1,en_brigand:2,en_zealot"
+const POSES: String = "idle@0.3,walk@0.0,walk@0.5,run@0.25,block@0.6,stagger@0.4,attack0@0.25,attack0@0.5,attack1@0.5"
+const CLOSE_M: float = 0.62
+const COLUMNS: int = 6
+
+var _lantern: OmniLight3D
+var _tile: int = 400
+
+
+func _ready() -> void:
+	_parse_args()
+	_tile = arg("tile", "400").to_int()
+	size = Vector2i(_tile, _tile)
+	super._ready()
+
+
+func _build_scene() -> void:
+	apply_hour(hour)
+	CaptureDemo.ground(world_root, 60.0)
+	_lantern = OmniLight3D.new()
+	_lantern.light_color = Color(1.0, 0.66, 0.36)
+	_lantern.light_energy = 2.2
+	_lantern.omni_range = 7.0
+	_lantern.visible = false
+	world_root.add_child(_lantern)
+
+
+func _spawn(id: String, variant: int) -> CombatActor:
+	var a: CombatActor = (load("res://scenes/actors/%s.tscn" % id) as PackedScene).instantiate() as CombatActor
+	a.variant = variant
+	if arg("model") != "":
+		var def: ArchetypeDef = (Content.get_def(a.archetype_id) as ArchetypeDef).duplicate() as ArchetypeDef
+		def.model_candidates = [arg("model")]
+		a.archetype = def
+	world_root.add_child(a)
+	a.set_physics_process(false)
+	a.animator.tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for p: Node in a.find_children("*", "CPUParticles3D", true, false):
+		(p as CPUParticles3D).preprocess = 0.6
+	return a
+
+
+func _pose(a: CombatActor, pose: String) -> void:
+	var logical: String = pose.get_slice("@", 0)
+	var clip: StringName = a.clip_of(StringName(logical))
+	if logical.begins_with("attack"):
+		clip = a.archetype.attacks[logical.trim_prefix("attack").to_int()].clip
+	a.animator.play(clip, 1.0, true)
+	a.animator.tick(5.0)
+	a.animator.tree.advance(0.0)
+	a.animator.tree.advance(a.animator.length_of(clip) * pose.get_slice("@", 1).to_float())
+	if a.torch_grip != null:
+		a.torch_grip.settle()
+
+
+func _bone(a: CombatActor, bone: String) -> Transform3D:
+	var at: BoneAttachment3D = a.skeleton.get_node_or_null("Probe_" + bone) as BoneAttachment3D
+	if at == null:
+		at = BoneAttachment3D.new()
+		at.name = "Probe_" + bone
+		at.bone_name = bone
+		a.skeleton.add_child(at)
+	return at.global_transform
+
+
+func _run_shots() -> void:
+	var poses: PackedStringArray = arg("poses", POSES).split(",")
+	for entry: String in arg("ids", IDS).split(","):
+		var id: String = entry.get_slice(":", 0)
+		var variant: int = entry.get_slice(":", 1).to_int() if entry.contains(":") else 0
+		var a: CombatActor = _spawn(id, variant)
+		for bone: String in ["hand_l", "middle_01_l", "index_01_l", "pinky_01_l"]:
+			_bone(a, bone)
+		for h: String in arg("hours", "12,23").split(","):
+			var night: bool = h.to_float() > 20.0
+			apply_hour(h.to_float())
+			_lantern.visible = night
+			var sheet: Image = Image.create(_tile * COLUMNS, _tile * poses.size(), false, Image.FORMAT_RGB8)
+			for row: int in range(poses.size()):
+				_pose(a, poses[row])
+				for i: int in range(3):
+					await get_tree().process_frame
+				await _row(a, sheet, row)
+			var file: String = "%s_%d_%s.png" % [id, variant, "night" if night else "day"]
+			if sheet.save_png(out_dir.path_join(file)) == OK:
+				outputs.append(file)
+		if arg("dump") != "":
+			_dump(a)
+		a.queue_free()
+		await get_tree().process_frame
+
+
+func _row(a: CombatActor, sheet: Image, row: int) -> void:
+	var wrist: Vector3 = _bone(a, "hand_l").origin
+	var reach: Vector3 = (_bone(a, "middle_01_l").origin - wrist).normalized()
+	var thumbward: Vector3 = (_bone(a, "index_01_l").origin - _bone(a, "pinky_01_l").origin).normalized()
+	var back: Vector3 = thumbward.cross(reach).normalized()                      # out of the back of a left hand
+	var at: Vector3 = wrist + reach * 0.07
+	var dirs: Array[Vector3] = [Vector3(0.0, 0.1, -1.0), Vector3(-1.0, 0.1, 0.0), thumbward + reach * 0.35, -back, back]
+	for col: int in range(COLUMNS):
+		if col < dirs.size():
+			camera.fov = 28.0
+			camera.global_position = at + dirs[col].normalized() * CLOSE_M
+			var up: Vector3 = Vector3.UP if absf(dirs[col].normalized().dot(Vector3.UP)) < 0.9 else Vector3.FORWARD
+			camera.look_at(at, up)
+		else:
+			point_camera(Vector3(-1.6, 1.4, -2.9), Vector3(0.0, 1.0, 0.0), 38.0)
+		_lantern.global_position = camera.global_position + Vector3(0.3, 0.5, 0.0)
+		var img: Image = await capture_image("tmp", 3, false)
+		img.convert(Image.FORMAT_RGB8)
+		sheet.blit_rect(img, Rect2i(0, 0, _tile, _tile), Vector2i(col * _tile, row * _tile))
+
+
+func _dump(a: CombatActor) -> void:
+	var sk: Skeleton3D = a.skeleton
+	var hand: int = sk.find_bone(&"hand_l")
+	var inv: Transform3D = sk.get_bone_global_rest(hand).affine_inverse()
+	for i: int in range(sk.get_bone_count()):
+		if sk.get_bone_name(i).ends_with("_l") and (sk.get_bone_global_rest(i).origin.distance_to(sk.get_bone_global_rest(hand).origin) < 0.3):
+			var r: Transform3D = inv * sk.get_bone_global_rest(i)
+			print("[GRIP] %s o=%s x=%s y=%s z=%s q=%s" % [sk.get_bone_name(i), r.origin, r.basis.x, r.basis.y, r.basis.z, sk.get_bone_rest(i).basis.get_rotation_quaternion()])
