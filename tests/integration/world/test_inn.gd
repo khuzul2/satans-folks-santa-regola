@@ -148,6 +148,26 @@ func test_lantern_pole_light_is_a_lamp() -> void:
 	assert_false(light.visible, "off by day")
 
 
+## VIS-24: the pole lantern's glass burns amber, not white, behind iron; its light on the ground is as approved.
+func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
+	var glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	var iron: MeshInstance3D = _inn.get_node("LanternIron") as MeshInstance3D
+	var night: NightLights = _inn.get_node("NightLights") as NightLights
+	var mat: StandardMaterial3D = glass.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_true(night.materials.has(mat), "the clock fades the glass")
+	night.apply(1.0)
+	assert_true(mat.emission_energy_multiplier > 2.0 and mat.emission_energy_multiplier <= 6.0, "amber, not burnt out")
+	night.apply(0.0)
+	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
+	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
+	var pane: AABB = glass.get_aabb()
+	var frame: AABB = iron.get_aabb()
+	assert_true(frame.encloses(pane), "iron outside the glass on every side")
+	var light: OmniLight3D = _inn.get_node("Lamps/LanternPole") as OmniLight3D
+	assert_almost(light.position.distance_to(pane.get_center()), 0.0, 0.01, "the light stays in the lantern")
+	assert_almost(light.omni_range, 60.0, 0.001)
+
+
 func test_the_indoor_zone_tells_the_ambience() -> void:
 	await _spawn(Vector3(-1.0, 0.0, 3.0))
 	await _walk_to_local(-1.0, 1.0)

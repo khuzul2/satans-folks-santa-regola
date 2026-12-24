@@ -30,6 +30,7 @@ const UY: float = 3.0             # upper floor
 const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const GLOW_Z: float = 0.0
+const LANTERN_GLOW: float = 5.0   # the pole lantern's glass at night, as the gate's; 16 burnt out to white (VIS-24)
 const DOOR_SCENE: String = "res://scenes/world/props/door.tscn"
 const CONTAINER_SCENE: String = "res://scenes/world/props/container.tscn"
 const SLEEP_SCENE: String = "res://scenes/ui/sleep_spot.tscn"
@@ -729,6 +730,15 @@ func _lantern_pole() -> void:
 	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.40, 0.0), Vector3(0.56, 0.06, 0.56))
 	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, -0.40, 0.0), Vector3(0.5, 0.05, 0.5))
 	_special_box(&"LanternGlass", _lantern_material(), lamp_c, Vector3(0.5, 0.74, 0.5))
+	# bars at the corners, one across each side, a stepped cap and a drop: a lantern, not a bright rectangle
+	for x: float in [-0.255, 0.255]:
+		for z: float in [-0.255, 0.255]:
+			_special_box(&"LanternIron", iron, lamp_c + Vector3(x, 0.0, z), Vector3(0.045, 0.78, 0.045))
+		_special_box(&"LanternIron", iron, lamp_c + Vector3(x, 0.07, 0.0), Vector3(0.025, 0.04, 0.5))
+		_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.07, x), Vector3(0.5, 0.04, 0.025))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.46, 0.0), Vector3(0.34, 0.08, 0.34))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, 0.53, 0.0), Vector3(0.14, 0.08, 0.14))
+	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, -0.46, 0.0), Vector3(0.16, 0.08, 0.16))
 
 
 var _lantern_mat: StandardMaterial3D
@@ -736,7 +746,9 @@ var _lantern_mat: StandardMaterial3D
 
 func _lantern_material() -> StandardMaterial3D:
 	if _lantern_mat == null:
-		_lantern_mat = _emissive(AMBER, 16.0)
+		_lantern_mat = _emissive(AMBER, LANTERN_GLOW)
+		_lantern_mat.albedo_color = Color(0.10, 0.08, 0.06)    # by day smoked glass, not a pale slab
+		_lantern_mat.roughness = 0.65
 		_lantern_mat.resource_name = "mat_inn_lantern"
 	return _lantern_mat
 
