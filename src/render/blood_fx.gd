@@ -21,6 +21,8 @@ enum Kind { SLASH, PIERCE, BLUNT, STUMP }
 
 const TUNING_PATH: String = "res://content/light/blood_tuning.tres"
 const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
+## The decal's w: 1 on walls, this on turf (the shader draws it over the day's turf cards), 0 on any other ground.
+const TURF_DECAL: float = 0.25
 const DROP_SHADER: String = "res://shaders/blood_drop.gdshader"
 const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
 const SPURT_NODE_AMOUNT: int = 64
@@ -489,7 +491,8 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_age[i] = age_s
 	_wash[i] = 0.0
 	_seed[i] = _rng.randf() if variant < 0.0 else variant
-	_wall[i] = 1.0 if wall else 0.0
+	var turf: GrassField = GrassField.current()
+	_wall[i] = 1.0 if wall else (TURF_DECAL if turf != null and turf.on_turf(at) else 0.0)
 	_sheltered[i] = 1 if _is_sheltered(at + n * 0.1) else 0
 	_active[i] = 1
 	_push_custom(i)

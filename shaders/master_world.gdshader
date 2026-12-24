@@ -7,6 +7,7 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
 #include "res://shaders/inc/mud_tone.gdshaderinc"
+#include "res://shaders/inc/sward_ground.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -371,6 +372,9 @@ void fragment() {
 	float stone_top = 0.0;  // the inn yard's paving: the crown of a stone, above the water in its joints
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
+	// VIS-36: the ground control as read here, for the sward tint further down
+	vec4 ground_read = vec4(0.0);
+
 	if (splat_mode) {
 		vec2 suv = mud_suv(v_world_pos.xz);
 		vec4 sw = texture(splat_map, suv);
@@ -383,6 +387,7 @@ void fragment() {
 		if (use_ctl) {
 			vec2 cuv = (v_world_pos.xz - splat_origin) / splat_size;
 			vec4 ctl = road_texel(cuv, day_k);
+			ground_read = ctl;
 			vec3 road = mud_road(v_world_pos.xz, ctl);
 			road_k = road.x;
 			road_c = road.z;
@@ -810,6 +815,15 @@ void fragment() {
 			albedo = mix(albedo, far_albedo, far_w);
 		}
 	}
+	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
+	float sward_under = 0.0;
+	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
+		vec4 turf = sward_tint(albedo, splat_map, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
+				dist, v_world_n.y, day_k);
+		// VIS-36 with MOOD-6: churned mud takes no tone of turf
+		albedo = mix(turf.rgb, albedo, mire);
+		sward_under = turf.a * (1.0 - mire);
+	}
 	ALBEDO = albedo;
 	// the inn yard's water is no perfect mirror at night: its lamp stood in it as a candle's flame
 	ROUGHNESS = clamp(max(rough, max(roughness_min, inn_pool_night_rough * min(2.0 * yard_k, 1.0) * (1.0 - day_k))), 0.02, 1.0);
@@ -902,6 +916,7 @@ void fragment() {
 		v_gloss = mix(1.0, mix(inn_dry_night_gloss, inn_wet_night_gloss * mix(0.2, 1.0, broken) * (1.0 - 0.6 * puddle), g_wetness), yard_in);
 	}
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
+	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

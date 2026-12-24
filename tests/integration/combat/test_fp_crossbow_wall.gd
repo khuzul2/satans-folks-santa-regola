@@ -110,7 +110,7 @@ func test_nothing_of_the_arms_comes_up_to_the_eye_when_shooting_nose_to_a_wall()
 					bad.append("tick %d: %.3f m" % [i, nearest])
 				var skin: int = FpSeen.count(_p, &"l") + FpSeen.count(_p, &"r")
 				var steel: int = _weapon_seen()
-				if i >= 10 and i <= 150 and skin + steel > 0 and bad.size() < 6:          # the pull is at its end
+				if i >= 10 and skin + steel > 0 and bad.size() < 6:          # the pull is at its end, aimed or carried
 					bad.append("tick %d: %d skin and %d weapon vertices in the picture" % [i, skin, steel])
 		assert_eq(_p.ranged.shots_fired, 1, "%.2f: shot" % wall_at)
 		assert_true(bad.is_empty(), "wall at %.2f m: %s" % [wall_at, str(bad)])

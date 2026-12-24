@@ -70,6 +70,19 @@ func set_amount(a: float) -> void:
 		_quad.visible = amount > 0.001
 
 
+## LOOK-8: a hole in the veil round the beam from `top` to `bottom` (a reveal): whole within `inner_r` of that line, none from
+## `outer_r`. `amount_01` 0 puts it away.
+func set_reveal(top: Vector3, bottom: Vector3, inner_r: float, outer_r: float, amount_01: float, back_k: float = 1.0) -> void:
+	if _material == null:
+		return
+	_material.set_shader_parameter(&"reveal_back_k", back_k)
+	_material.set_shader_parameter(&"reveal_top", top)
+	_material.set_shader_parameter(&"reveal_bottom", bottom)
+	_material.set_shader_parameter(&"reveal_r0", inner_r)
+	_material.set_shader_parameter(&"reveal_r1", outer_r)
+	_material.set_shader_parameter(&"reveal_k", clampf(amount_01, 0.0, 1.0))
+
+
 ## How far the player sees before it is black, in metres.
 func black_from_m() -> float:
 	return _closing(tuning.darkness_open_outer_m, tuning.darkness_black_m)

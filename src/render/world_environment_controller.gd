@@ -143,6 +143,7 @@ func _add_grass() -> void:
 	grass = GrassField.new()
 	grass.name = "GrassField"
 	add_child(grass)
+	grass.set_hour(_hour)
 
 
 func _process(delta: float) -> void:
@@ -548,6 +549,8 @@ func _shadow_tinted(c: Color) -> Color:
 
 func _write_globals(hour_value: float, layer: LightKey) -> void:
 	RenderingServer.global_shader_parameter_set(&"g_time_of_day", hour_value)
+	if grass != null:
+		grass.set_hour(hour_value)
 	RenderingServer.global_shader_parameter_set(&"g_shadow_level", lerpf(_grade_from, _grade_to, _smooth(_grade_t)))
 	var angle: float = hour_value * tuning.wind_drift_per_hour + 0.7 * sin(hour_value * 2.3)
 	var strength: float = tuning.base_wind_strength * layer.wind_strength
