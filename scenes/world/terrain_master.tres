@@ -18,6 +18,7 @@
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/albedo.png" id="16_kpflt"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/ground_ctl.png" id="20_ctl"]
 [ext_resource type="Texture2D" path="res://assets/forged/world/road_mud.png" id="21_mud"]
+[ext_resource type="Texture2D" path="res://assets/forged/world/cobble_stones.png" id="22_stones"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/ao.png" id="17_ob3uy"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/normal.png" id="18_c64dn"]
 [ext_resource type="Texture2D" path="res://assets/forged/textures/tex_rock/roughness.png" id="19_xom4u"]
@@ -65,6 +66,7 @@ shader_parameter/layer_gain = Vector4(1, 1, 1.45, 0.42)
 shader_parameter/use_ctl = true
 shader_parameter/ground_ctl = ExtResource("20_ctl")
 shader_parameter/road_mud = ExtResource("21_mud")
+shader_parameter/cobble_stones = ExtResource("22_stones")
 shader_parameter/splat_warp = null
 shader_parameter/splat_height_contrast = null
 shader_parameter/tex_mud_albedo = ExtResource("12_42c2l")

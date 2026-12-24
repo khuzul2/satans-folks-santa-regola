@@ -351,11 +351,15 @@ func _refresh_visuals() -> void:
 		var day_k: float = day_share(controller.hour() if controller != null else Clock.now_hours())
 		var night_ratio: float = lerpf(tuning.drizzle_ratio * tuning.rain_night_ratio,
 				lerpf(tuning.rain_night_ratio, tuning.storm_night_ratio, _storm_factor), heavy) * shown
-		var splash_ratio: float = lerpf(tuning.rain_night_splash_ratio * shown, ratio, day_k)
+		var night_rings: float = lerpf(tuning.drizzle_ratio * tuning.rain_night_splash_ratio,
+				lerpf(tuning.rain_night_splash_ratio, tuning.storm_night_splash_ratio, _storm_factor), heavy) * shown
+		var splash_ratio: float = lerpf(night_rings, ratio * tuning.rain_day_splash_ratio, day_k)
 		ratio = lerpf(night_ratio, ratio, day_k)
 		if controller != null and not controller.quality_high:
-			ratio *= tuning.rain_low_quality_share
-			splash_ratio *= tuning.rain_low_quality_share
+			var kept: float = lerpf(1.0, tuning.rain_low_quality_share, day_k)     # the night rain as approved on both
+			ratio *= kept
+			splash_ratio *= kept
+		_ring_material.set_shader_parameter(&"day_share", day_k)
 		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
 		_splash.amount_ratio = clampf(splash_ratio, 0.01, 1.0)
 		var near_fade: Vector2 = tuning.rain_night_near_fade.lerp(tuning.rain_near_fade, day_k)
@@ -481,7 +485,7 @@ func _build_rain() -> void:
 	ring_mat.set_shader_parameter(&"tint", Color(0.8, 0.86, 0.92, tuning.splash_alpha))
 	var ground: ShaderMaterial = load(TERRAIN_MATERIAL) as ShaderMaterial
 	ring_mat.set_shader_parameter(&"splat_map", ground.get_shader_parameter(&"splat_map"))
-	for map: StringName in [&"ground_ctl", &"road_mud", &"tex_cobble_ao"]:
+	for map: StringName in [&"ground_ctl", &"road_mud", &"tex_cobble_ao", &"cobble_stones"]:
 		ring_mat.set_shader_parameter(map, ground.get_shader_parameter(map))
 	_ring_material = ring_mat
 	ring.material = ring_mat

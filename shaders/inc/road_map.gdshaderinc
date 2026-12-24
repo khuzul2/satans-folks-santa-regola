@@ -5,6 +5,7 @@
 
 uniform sampler2D ground_ctl : filter_linear, repeat_disable;
 uniform sampler2D road_mud : hint_default_white, filter_linear, repeat_disable;
+#include "res://shaders/inc/road_jag.gdshaderinc"
 
 // 1 by day, 0 by night, at the hour of the day: the hours of the turf's day_k (grass_cover.gdshader).
 float mud_day_k(float hour) {
@@ -15,7 +16,7 @@ float mud_day_k(float hour) {
 vec4 road_texel(vec2 uv, float day_k) {
 	vec4 ctl = textureLod(ground_ctl, uv, 0.0);
 	if (day_k > 0.0) {
-		ctl.rg = mix(ctl.rg, textureLod(road_mud, uv, 0.0).rg, day_k);
+		ctl.rg = mix(ctl.rg, textureLod(road_mud, uv + road_jag(uv, vec2(1024.0)), 0.0).rg, day_k);
 	}
 	return ctl;
 }

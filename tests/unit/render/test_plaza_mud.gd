@@ -1,52 +1,68 @@
 extends TestCase
-## MOOD-6: the square and its lanes are mud. Paving shows round the well and the cross; elsewhere only a single stone
-## presses through. The ground's own rule (mud_plaza in the include, said again here) on the real splat map, a point a
-## square metre, ring by ring from the well.
+## MOOD-6: the square and its lanes are mud. Paving shows round the well and the cross; elsewhere only a few whole stones
+## press through, and the mud stops at the joints. The ground's own rule (mud_plaza in the include, said again here) on the
+## real splat and stone maps, a point every 23 cm, ring by ring from the well.
 
 const INCLUDE: String = "res://shaders/inc/puddle.gdshaderinc"
+const STONES_PATH: String = "res://assets/forged/world/cobble_stones.png"
+const AO_PATH: String = "res://assets/forged/textures/tex_cobble/ao.png"
+const STEP_M: float = 0.23
+const TILE_M: float = 2.2      # splat_tile.w: the cobble texture's metres per tile (checked below)
 
 var _lattice: Image
 
 
 func test_the_stones_show_round_the_well_and_hardly_elsewhere() -> void:
-	var splat: Image = (load(GrassField.SPLAT_PATH) as Texture2D).get_image()
-	if splat.is_compressed():
-		splat.decompress()
-	_lattice = (load("res://shaders/inc/noise_lattice.png") as Texture2D).get_image()
-	if _lattice.is_compressed():
-		_lattice.decompress()
+	var splat: Image = _image((load(GrassField.SPLAT_PATH) as Texture2D))
+	var stone_map: Image = _image(load(STONES_PATH) as Texture2D)
+	_lattice = _image(load("res://shaders/inc/noise_lattice.png") as Texture2D)
 	var warp: float = _number("splat_warp")
-	var cover: float = _number("mud_cover")
 	var patch: float = _number("cobble_patch")
 	var patch_scale: float = _number("cobble_patch_scale")
 	var single: float = _number("cobble_single")
-	var single_show: float = _number("cobble_single_show")
+	var show: float = _number("cobble_single_show")
+	var luck: float = _number("cobble_single_rand")
+	var group: float = _number("cobble_single_patch")
 	var rx: RegEx = RegEx.create_from_string("uniform vec2 cobble_cross = vec2\\(([^,]+),([^)]+)\\)")
 	var found: RegExMatch = rx.search(FileAccess.get_file_as_string(INCLUDE))
 	var cross: Vector2 = Vector2(found.get_string(1).to_float(), found.get_string(2).to_float())
-	var ends: PackedFloat64Array = PackedFloat64Array([4.5, 10.5, 13.0, 20.0, 80.0])
+	var ends: PackedFloat64Array = PackedFloat64Array([4.5, 10.5, 13.0, 20.0, 40.0])
 	var paving: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
 	var stones: PackedFloat64Array = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
-	for z: int in range(-80, 80):
-		for x: int in range(-80, 80):
-			var xz: Vector2 = Vector2(float(x) + 0.5, float(z) + 0.5)
+	var far_stone: float = 0.0
+	var far_pressing: float = 0.0
+	var side: int = roundi(80.0 / STEP_M)
+	for j: int in side:
+		for i: int in side:
+			var xz: Vector2 = Vector2(float(i), float(j)) * STEP_M - Vector2.ONE * 40.0 + Vector2.ONE * 0.013
 			var away: float = xz.length()
-			if away >= 80.0:
+			if away >= 40.0:
 				continue
 			var bent: Vector2 = Vector2(_fbm(xz * 0.15), _fbm(xz * 0.15 + Vector2.ONE * 31.0)) - Vector2.ONE * 0.5
 			var texel: Vector2 = xz + bent * 2.0 * warp + Vector2.ONE * TerrainConsts.WORLD_HALF - Vector2.ONE * 0.5
 			var cobble: float = _cobble(splat, texel)
 			if cobble <= 0.0:
 				continue
-			var near: float = maxf(1.0 - smoothstep(3.0, 4.5, away), 1.0 - smoothstep(1.8, 3.0, xz.distance_to(cross)))
-			var shows: float = single_show * smoothstep(single - 0.03, single + 0.03, _noise(xz * 3.7 + Vector2.ONE * 29.0))
-			if near > 0.0:
-				shows = maxf(shows, smoothstep(patch - 0.17, patch - 0.01, near * (0.45 + 0.7 * _fbm(xz * patch_scale + Vector2.ONE * 13.0))))
+			var uv: Vector2 = xz / TILE_M
+			var m: Color = stone_map.get_pixel(posmod(floori(uv.x * stone_map.get_width()), stone_map.get_width()),
+					posmod(floori(uv.y * stone_map.get_height()), stone_map.get_height()))
+			var centre: Vector2 = uv + (Vector2(m.r, m.g) - Vector2.ONE * 0.5) * 0.5
+			var own: float = fposmod(m.b + centre.floor().dot(Vector2(0.3719, 0.6181)), 1.0) * 0.998 + 0.001 if m.b > 0.0 else 0.0
+			var at: Vector2 = centre * TILE_M
+			var near: float = maxf(1.0 - smoothstep(3.0, 4.5, at.length()), 1.0 - smoothstep(1.8, 3.0, at.distance_to(cross)))
+			var score: float = lerpf(_fbm(at * group + Vector2.ONE * 29.0), own, luck)
+			var pressing: bool = score >= single and own > 0.0
+			var shows: float = show if pressing else 0.0
+			if near > 0.0 and patch - 0.09 <= near * (0.45 + 0.7 * _fbm(at * patch_scale + Vector2.ONE * 13.0)):
+				shows = 1.0
 			var ring: int = 0
 			while away >= ends[ring]:
 				ring += 1
 			paving[ring] += cobble
-			stones[ring] += cobble * (1.0 - cover * (1.0 - shows))
+			stones[ring] += cobble * shows
+			if away >= 13.0 and own > 0.0:
+				far_stone += cobble
+				far_pressing += cobble if pressing else 0.0
 	var all_paving: float = 0.0
 	var all_stones: float = 0.0
 	var table: String = ""
@@ -54,14 +70,68 @@ func test_the_stones_show_round_the_well_and_hardly_elsewhere() -> void:
 		assert_true(paving[ring] > 20.0, "paving lies within %.1f m" % ends[ring])
 		all_paving += paving[ring]
 		all_stones += stones[ring]
-		table += "  to %.1f m: %.0f %% of %.0f m2" % [ends[ring], 100.0 * stones[ring] / paving[ring], paving[ring]]
-	print("stone share%s  all: %.0f %%" % [table, 100.0 * all_stones / all_paving])
-	assert_true(stones[0] / paving[0] > 0.7, "the well stands on stones")
+		table += "  to %.1f m: %.0f %%" % [ends[ring], 100.0 * stones[ring] / paving[ring]]
+	print("stone share%s  all: %.0f %%, whole stones pressing through beyond 13 m: %.1f %%"
+			% [table, 100.0 * all_stones / all_paving, 100.0 * far_pressing / far_stone])
+	assert_true(stones[0] / paving[0] > 0.55, "the well stands on stones")
+	assert_true(stones[1] / paving[1] > 0.02 and stones[1] / paving[1] < 0.14, "the mud begins at once outside: %.2f" % (stones[1] / paving[1]))
 	for ring: int in range(2, ends.size()):
 		var share: float = stones[ring] / paving[ring]
-		assert_true(share > 0.02 and share < 0.18, "single stones only within %.1f m: %.2f" % [ends[ring], share])
-	var share_all: float = all_stones / all_paving
-	assert_true(share_all > 0.12 and share_all < 0.27, "about a fifth of the paving shows: %.2f" % share_all)
+		assert_true(share > 0.01 and share < 0.1, "single stones only within %.1f m: %.2f" % [ends[ring], share])
+	assert_true(far_pressing / far_stone > 0.06 and far_pressing / far_stone < 0.18, "about one stone in nine presses through")
+
+
+## The rule as the shader says it: whole stones by their centre, the near ones clear, one value for the mud over them.
+func test_the_shader_says_the_same_rule() -> void:
+	var code: String = FileAccess.get_file_as_string(INCLUDE)
+	for line: String in [
+			"float near = max(1.0 - smoothstep(3.0, 4.5, length(at)), 1.0 - smoothstep(1.8, 3.0, distance(at, cobble_cross)));",
+			"float score = mix(nz_fbm2(at * cobble_single_patch + 29.0), stone.x, cobble_single_rand);",
+			"float shows = cobble_single_show * step(cobble_single, score) * step(0.0001, stone.x);",
+			"shows = max(shows, step(cobble_patch - 0.09, near * (0.45 + 0.7 * nz_fbm2(at * cobble_patch_scale + 13.0))));",
+			"return cobble * mud_cover * (1.0 - mix(shows, max(cobble_far_show, near * 0.6), far));",
+			"vec2 centre = uv + (m.rg - 0.5) * 0.5;",
+			"float own = m.b > 0.0 ? fract(m.b + dot(floor(centre), vec2(0.3719, 0.6181))) * 0.998 + 0.001 : 0.0;"]:
+		assert_true(code.contains(line), line)
+
+
+## The stone map repeats with the cobble texture: one scale in the shaders, no filtering that would mix two stones, and its
+## stones lie where that texture's stones are.
+func test_the_stone_map_lies_on_the_cobble_texture() -> void:
+	var code: String = FileAccess.get_file_as_string(INCLUDE)
+	var ground: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	assert_true(code.contains("uniform sampler2D cobble_stones : filter_nearest, repeat_enable;"), "read nearest")
+	assert_true(code.contains("vec2 uv = xz / splat_tile.w;") and code.contains("textureLod(cobble_stones, uv, 0.0)"))
+	assert_true(ground.contains("vec4 ts = 1.0 / splat_tile;") and ground.contains("flat_y(tex_cobble_ao, v_world_pos, dPx, dPy, ts.w)"),
+			"the cobble texture is laid at 1 / splat_tile.w")
+	var tile: RegExMatch = RegEx.create_from_string("uniform vec4 splat_tile = vec4\\([^)]*, *([0-9.]+)\\)").search(code)
+	assert_eq(tile.get_string(1).to_float(), TILE_M)
+	var import: String = FileAccess.get_file_as_string(STONES_PATH + ".import")
+	assert_true(import.contains("mipmaps/generate=false") and import.contains("compress/mode=0"), "exact values, no mipmaps")
+	var stone_map: Image = _image(load(STONES_PATH) as Texture2D)
+	var ao: Image = _image(load(AO_PATH) as Texture2D)
+	var stone_light: float = 0.0
+	var stone_n: int = 0
+	var joint_light: float = 0.0
+	var joint_n: int = 0
+	for y: int in range(0, stone_map.get_height(), 3):
+		for x: int in range(0, stone_map.get_width(), 3):
+			var light: float = ao.get_pixel(x * ao.get_width() / stone_map.get_width(), y * ao.get_height() / stone_map.get_height()).r
+			if stone_map.get_pixel(x, y).b > 0.0:
+				stone_light += light
+				stone_n += 1
+			else:
+				joint_light += light
+				joint_n += 1
+	assert_true(float(stone_n) / float(stone_n + joint_n) > 0.5, "most of the texture is stone")
+	assert_true(stone_light / stone_n - joint_light / joint_n > 0.08, "the map's joints are the texture's dark ones")
+
+
+func _image(texture: Texture2D) -> Image:
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image
 
 
 func _cobble(splat: Image, at: Vector2) -> float:

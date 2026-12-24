@@ -28,8 +28,12 @@ uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the
                                                                   // muddy pixel pays for the stone layer too)
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
 uniform float cobble_patch_scale = 0.32;                          // patches per metre
-uniform float cobble_single = 0.69;                              // noise level above which a single stone presses through the mud
-uniform float cobble_single_show : hint_range(0.0, 1.0) = 0.6;   // ... and how far it is clear of it
+uniform float cobble_single = 0.65;                              // score above which a single stone presses through the mud (lower = more stone)
+uniform float cobble_single_show : hint_range(0.0, 1.0) = 0.4;   // ... and how far it is clear of it: dull, near the mud's own brightness
+uniform float cobble_single_patch = 0.45;                         // the score's patches per metre: stones (and mud) lie in ragged groups
+uniform float cobble_single_rand : hint_range(0.0, 1.0) = 0.3;    // ... each stone's own luck in the score
+uniform float cobble_far_show = 0.045;                            // far off, where a stone is under a few pixels: the mean of all
+uniform sampler2D cobble_stones : filter_nearest, repeat_enable;  // content_src/world/stone_map.py: tiles with tex_cobble
 uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market cross (world x, z); the well stands at the origin
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
@@ -85,19 +89,32 @@ vec4 mud_road(vec2 xz, vec4 ctl, float day_k) {
 			+ (nz_value(xz * 3.3 + 37.0) - 0.5) * 0.24 + (nz_value(xz * 9.0 + 19.0) - 0.5) * 0.1;    // ragged sides
 	float day_rut = exp(-sq((line_c - max(0.38 * half_w, cart_half_day)) / (0.11 + 0.05 * half_w)))
 			* (1.0 - smoothstep(-0.2, 0.4, line_m)) * step(0.01, ctl.g) * (0.75 + 0.5 * nz_value(xz * 0.6));
+	day_rut *= 1.0 - road_cliff_near(xz, 0.7, 1.1);    // the track squeezed into the map's cliff drew a pale line
 	return vec4(road_k, rut, clamp(dc / half_w, 0.0, 1.0), day_rut);
 }
 
-// The share of the cobbles here that is under mud. Stones show round the well and the cross only; elsewhere a single
-// stone presses through here and there. A free island of paving in the open mud lay there as a pale stain, and wet as a
-// dark dish. (The maps do not tell the house walls cheaply.)
-float mud_plaza(float cobble, vec2 xz) {
-	float near = max(1.0 - smoothstep(3.0, 4.5, length(xz)), 1.0 - smoothstep(1.8, 3.0, distance(xz, cobble_cross)));
-	float shows = cobble_single_show * smoothstep(cobble_single - 0.03, cobble_single + 0.03, nz_value(xz * 3.7 + 29.0));
-	if (near > 0.0) {
-		shows = max(shows, smoothstep(cobble_patch - 0.17, cobble_patch - 0.01, near * (0.45 + 0.7 * nz_fbm2(xz * cobble_patch_scale + 13.0))));
+// The stone of the paving at xz: x its own number (0 in a joint), yz the world place of its centre.
+vec3 cobble_stone(vec2 xz) {
+	vec2 uv = xz / splat_tile.w;
+	vec3 m = textureLod(cobble_stones, uv, 0.0).rgb;
+	vec2 centre = uv + (m.rg - 0.5) * 0.5;
+	float own = m.b > 0.0 ? fract(m.b + dot(floor(centre), vec2(0.3719, 0.6181))) * 0.998 + 0.001 : 0.0;
+	return vec3(own, centre * splat_tile.w);
+}
+
+// The share of the cobbles here that is under mud. Mud stops at the joints: a whole stone shows or none. Round the well
+// and the cross the stones stand clear; elsewhere a few press through, dull, in ragged groups, and the joints stay mud.
+// `far` 0..1: where stones are too small on screen to be told apart, their mean. (The maps do not tell the house walls.)
+float mud_plaza(float cobble, vec2 xz, float far) {
+	vec3 stone = cobble_stone(xz);
+	vec2 at = stone.yz;
+	float near = max(1.0 - smoothstep(3.0, 4.5, length(at)), 1.0 - smoothstep(1.8, 3.0, distance(at, cobble_cross)));
+	float score = mix(nz_fbm2(at * cobble_single_patch + 29.0), stone.x, cobble_single_rand);
+	float shows = cobble_single_show * step(cobble_single, score) * step(0.0001, stone.x);
+	if (near > 0.0) {    // round the well and the cross the joints stand clear too (a joint is judged where it is)
+		shows = max(shows, step(cobble_patch - 0.09, near * (0.45 + 0.7 * nz_fbm2(at * cobble_patch_scale + 13.0))));
 	}
-	return cobble * mud_cover * (1.0 - shows);
+	return cobble * mud_cover * (1.0 - mix(shows, max(cobble_far_show, near * 0.6), far));
 }
 
 // 0..1 inside the inn's cobbled yard.
@@ -196,6 +213,12 @@ float mud_level(float wetness) {
 	return mix(mire_pool_dry, mire_pool_wet, clamp(wetness, 0.0, 1.0));
 }
 
+// By day, off the square, no open-ground pool in the thin zone where a road's edge fades out: only that sliver of a large
+// hollow showed, a pale line of even width along the edge. 1 elsewhere.
+float mud_edge_dry(float road_w, float road_share, float plaza, float day_k) {
+	return 1.0 - day_k * smoothstep(0.02, 0.2, road_w) * (1.0 - road_share) * (1.0 - smoothstep(0.05, 0.3, plaza));
+}
+
 // 0..1 water on churned mud. On a road it lies in the two wheel tracks, broken, with a mud crown between them; elsewhere
 // in wide ragged pools, with a stone breaking the surface here and there.
 float mud_water(vec2 xz, float hollow, float level, float shore, float road_share, float road_rut, bool by_day) {
@@ -205,7 +228,8 @@ float mud_water(vec2 xz, float hollow, float level, float shore, float road_shar
 		if (by_day) {
 			// stretches of unequal length with mud between them, and ragged sides
 			line = smoothstep(0.55, 0.68, road_rut + (nz_value(xz * 6.0 + 4.0) - 0.5) * 0.34)
-					* smoothstep(0.45, 0.53, nz_value(xz * 0.35 + 9.0));       // long: a short piece lay as a round eye
+					* smoothstep(0.45, 0.53, nz_value(xz * 0.35 + 9.0))        // long: a short piece lay as a round eye
+					* smoothstep(0.26, 0.32, nz_value(xz * 0.8 + 23.0));       // ... broken here and there, never one even ribbon
 		}
 		float big = smoothstep(level + 0.09 - shore, level + 0.09 + shore, hollow);
 		// by day no pool of its own on a road: only its few highest hollows held one, each a small round eye
@@ -236,7 +260,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
 	float stones = mud_inn_stones(xz, yard);
-	float plaza = max(mud_plaza(cobble, xz) * (1.0 - yard), mud_inn(xz, yard, stones));
+	float plaza = max(mud_plaza(cobble, xz, 0.0) * (1.0 - yard), mud_inn(xz, yard, stones));
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = max(smoothstep(0.3, 0.7, mire), day_k * smoothstep(0.15, 0.38, mire));
 	float level = mud_level(wetness);
@@ -257,7 +281,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 		float fray = min(cart * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0);     // the ground's frayed ruts by day
 		pool = mix(pool, mud_water(xz, day_ground + fray * mire_rut_water, level + 0.008, 0.006, road_share, road.w * (1.0 - yard), true), day_k);
 	}
-	pool *= muddy;
+	pool *= muddy * mud_edge_dry(road.x * (1.0 - yard), road_share, plaza, day_k);
 	// no water, and so no ring, on the stone tops of the inn's paving that the ground leaves dry
 	float top = stones > 0.0 ? mud_stone_top(textureLod(tex_cobble_ao, xz / splat_tile.w, 0.0).r, stones) : 0.0;
 	pool *= 1.0 - top;

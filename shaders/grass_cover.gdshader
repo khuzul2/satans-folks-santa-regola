@@ -11,6 +11,9 @@ global uniform float g_time_of_day;
 global uniform float g_wetness;
 #include "res://shaders/inc/sward_density.gdshaderinc"
 #include "res://shaders/inc/leaf_green.gdshaderinc"
+#define NZ_LATTICE
+#include "res://shaders/inc/noise.gdshaderinc"
+#include "res://shaders/inc/road_jag.gdshaderinc"
 uniform float green_amount : hint_range(0.0, 1.0) = 0.7;
 
 group_uniforms world;
@@ -130,6 +133,10 @@ void vertex() {
 			ctl = mix(ctl, textureLod(road_map, wuv, 0.0), day_k);
 		}
 	}
+	vec2 jag = road_jag(wuv, vec2(world_size));      // nought but at the lane's cliff (inc/road_jag): the grass goes with the mud
+	if (day_k > 0.0 && jag != vec2(0.0)) {
+		ctl.rg += (textureLod(road_map, wuv + jag, 0.0).rg - textureLod(road_map, wuv, 0.0).rg) * day_k;
+	}
 	vec4 msk = textureLod(mask_tex, wuv, 0.0);
 	float edge_m = ctl.r * 8.0 - 3.0;
 	float road_k = sward_road_k(edge_m, ctl.g);
@@ -244,6 +251,7 @@ void vertex() {
 	// (the vertices of a card rooted well away from a road have none to look for)
 	if (is_sward && day_k > 0.0 && ctl.g > 0.01 && edge_m < road_look_m) {
 		vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);
+		here.rg = textureLod(road_map, (p.xz - world_origin) / world_size + road_jag((p.xz - world_origin) / world_size, vec2(world_size)), 0.0).rg;
 		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0)) * step(0.01, here.g);
 	}
 

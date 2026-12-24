@@ -218,7 +218,7 @@ func test_rain_rings_read_the_ground_water() -> void:
 	assert_true(ground_code.contains("mud_water(") and ground_code.contains("mud_hollow("), "the ground draws the shared pools")
 	assert_true(ring.shader.code.contains("water_at("), "a ring asks where the water is")
 	var terrain: ShaderMaterial = load("res://scenes/world/terrain_master.tres") as ShaderMaterial
-	for name: StringName in [&"splat_map", &"ground_ctl", &"road_mud", &"tex_cobble_ao"]:
+	for name: StringName in [&"splat_map", &"ground_ctl", &"road_mud", &"tex_cobble_ao", &"cobble_stones"]:
 		assert_true(ring.get_shader_parameter(name) != null, "%s set" % name)
 		assert_eq(ring.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s is the ground's" % name)
 
@@ -234,6 +234,28 @@ func test_night_rain_is_the_approved_one() -> void:
 	assert_true((rain.draw_pass_1 as QuadMesh).size.is_equal_approx(Vector2(0.01, 0.3)), "the approved streak")
 	assert_almost(_weather.day_share(23.0), 0.0, 0.0001)
 	assert_true(absf(process.direction.x) < 0.2, "no lean, wind alone")
+	var splash: GPUParticles3D = _weather.get("_splash")
+	var streak: ShaderMaterial = _weather.get("_streak_material")
+	var ring: ShaderMaterial = _weather.get("_ring_material")
+	assert_almost(splash.amount_ratio * float(splash.amount), 3500.0, 50.0, "rings at night")
+	assert_almost((streak.get_shader_parameter(&"tint") as Color).a, 0.85, 0.001, "the approved opacity")
+	assert_eq(streak.get_shader_parameter(&"near_fade"), Vector2(0.7, 6.0), "the approved near fade")
+	assert_almost(float(streak.get_shader_parameter(&"min_px")), 0.0, 0.0001)
+	assert_almost(float(streak.get_shader_parameter(&"far_alpha")), 1.0, 0.0001)
+	assert_almost(float(ring.get_shader_parameter(&"day_share")), 0.0, 0.0001, "whole, full size rings everywhere")
+	_env.quality_high = false
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 7000.0, 50.0, "low quality keeps the night")
+	_env.quality_high = true
+	_weather.force_weather(Enums.Weather.STORM)
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 14000.0, 50.0, "storm drops at night")
+	assert_almost(splash.amount_ratio * float(splash.amount), 7000.0, 50.0, "storm rings at night")
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_weather.snap()
+	assert_true(rain.amount_ratio * float(rain.amount) <= 7001.0, "a night drizzle is no denser than the night rain")
+	assert_true(splash.amount_ratio * float(splash.amount) <= 3501.0)
+	_weather.force_weather(Enums.Weather.RAIN)
 	_env.apply_hour(12.0)
 	_weather.snap()
 	assert_almost(rain.amount_ratio, 1.0, 0.001, "drops by day")

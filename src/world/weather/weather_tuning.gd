@@ -35,6 +35,8 @@ extends Resource
 @export var rain_night_ratio: float = 0.0        # share of the budget drawn in rain (and, times this, in drizzle)
 @export var storm_night_ratio: float = 0.0
 @export var rain_night_splash_ratio: float = 0.0 # share of the rings
+@export var storm_night_splash_ratio: float = 0.0
+@export var rain_day_splash_ratio: float = 0.0   # ... by day, times the drops' share
 @export var rain_night_streak_length: float = 0.0
 @export var rain_night_streak_width: float = 0.0
 @export var rain_near_fade: Vector2 = Vector2.ZERO        # a drop is invisible nearer than x and full from y (m), by day

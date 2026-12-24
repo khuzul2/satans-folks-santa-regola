@@ -45,6 +45,17 @@
         "assets/forged/world/road_mud.png"
       ],
       "shader_uses": "by day only: terrain_master.tres road_mud (mud, pools, rain rings, far ground)"
+    },
+    {
+      "id": "world_cobble_stones",
+      "script": "content_src/world/stone_map.py",
+      "recipe": "the stones of tex_cobble, from its ao.png: RGB, 512 px, R G the way to the stone's centre, B the stone's random number (0 in a joint)",
+      "source_material": "tex_cobble",
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/cobble_stones.png"
+      ],
+      "shader_uses": "terrain_master.tres cobble_stones (mud stops at joints: ground and rain rings), read nearest, no mipmaps"
     }
   ]
 }
