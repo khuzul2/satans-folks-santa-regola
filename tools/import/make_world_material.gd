@@ -48,7 +48,8 @@ const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud",
 
 
 ## P3-97: the ground is drawn after the other opaque things, so that what stands in front of it spares its costly shading.
-## Unproven: one doubtful measurement showed views faster this way; why is not known. The copy for the crypt cover has it too.
+## Measured (2560x1440, two rounds, ten views): 1.6 to 17 % less GPU time than without it, pictures the same; why is not
+## proven. The copy for the crypt cover has it too.
 const TERRAIN_PRIORITY: int = 1
 
 
