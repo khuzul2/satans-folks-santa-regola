@@ -7,6 +7,13 @@ const YARD: Rect2 = Rect2(-12.5, -48.0, 25.0, 22.0)          # inside the iron f
 const VILLAGE: Rect2 = Rect2(-60.0, -60.0, 120.0, 120.0)
 const WALK: Array[Vector2] = [Vector2(9.0, -34.0), Vector2(9.0, -28.0), Vector2(8.2, -29.6), Vector2(9.8, -26.6), Vector2(8.2, -26.6), Vector2(9.0, -33.0)]
 const WALK_FRAMES: int = 420
+## The earth over the hole, and how far round its edge the floor is measured.
+const COVER: Rect2 = Rect2(6.75, -31.25, 4.5, 6.27)
+const ROUND_IT: float = 0.6
+const LEDGE: float = 0.06              # what a foot does not notice
+const PROP: float = 0.3                # higher than this it is a wall or a stone, not the floor
+const FENCE_Z: float = -26.0           # the iron fence stands on a foot of its own, 0.2 m high
+const FENCE_HALF: float = 0.45
 const FALL: float = 0.6
 const ARRIVED: float = 0.4
 
@@ -83,6 +90,32 @@ func _check_floor(area: Rect2, step: float, label: String) -> void:
 			z += step
 		x += step
 	assert_true(missing.is_empty(), "%s: no ground at %d places: %s" % [label, missing.size(), ", ".join(missing.slice(0, 12))])
+
+
+## The cover ends where the ground falls away behind the fence: no ledge for a foot, an enemy or a falling body.
+func test_no_ledge_round_the_cover() -> void:
+	var space: PhysicsDirectSpaceState3D = _p.get_world_3d().direct_space_state
+	var strip: Rect2 = COVER.grow(ROUND_IT)
+	var worst: float = 0.0
+	var where: Vector2 = Vector2.ZERO
+	var x: float = strip.position.x
+	while x <= strip.end.x:
+		var z: float = strip.position.y
+		while z <= strip.end.y:
+			if absf(z - FENCE_Z) > FENCE_HALF and not COVER.grow(-ROUND_IT).has_point(Vector2(x, z)):
+				var ground: float = _field.height_at(x, z)
+				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(x, ground + 1.5, z), Vector3(x, ground - 0.3, z), Layers.WORLD)
+				var hit: Dictionary = space.intersect_ray(query)
+				if not hit.is_empty():
+					var at: Vector3 = hit["position"]
+					var body: Node = hit["collider"]
+					var of_the_yard: bool = String(body.get_path()).contains("poi_church")
+					if of_the_yard and at.y - ground > worst and at.y - ground < PROP:
+						worst = at.y - ground
+						where = Vector2(x, z)
+			z += 0.05
+		x += 0.25
+	assert_true(worst <= LEDGE, "a ledge of %.3f m at (%.2f, %.2f)" % [worst, where.x, where.y])
 
 
 func test_there_is_ground_everywhere() -> void:
