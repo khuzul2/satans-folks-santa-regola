@@ -14,11 +14,14 @@ var _p: Player
 var _tree: SceneTree
 var _was_enabled: bool = false
 var _was_reduced: bool = false
+var _was_late: float = 0.0
 
 
 func before_each() -> void:
 	_was_enabled = ExactCuts.enabled
 	_was_reduced = DismemberGuard.reduced_gore
+	_was_late = ExactCuts.tuning().dent_late_s
+	ExactCuts.tuning().dent_late_s = 60.0                      # (a loaded test machine must not drop the dents looked for)
 	ExactCuts.enabled = true
 	DismemberGuard.reduced_gore = false
 
@@ -26,6 +29,7 @@ func before_each() -> void:
 func after_each() -> void:
 	ExactCuts.enabled = _was_enabled
 	DismemberGuard.reduced_gore = _was_reduced
+	ExactCuts.tuning().dent_late_s = _was_late
 	if _root != null:
 		DismemberGuard.clear()
 		_root.free()
@@ -343,3 +347,151 @@ func test_a_point_through_a_hood_or_mantle_keeps_its_small_ring() -> void:
 		assert_eq(e.last_wound.soak_scale, ExactCuts.tuning().head_soak)
 		return
 	assert_true(false, "a place of the mantle below the neck was struck (%d tried)" % tried)
+
+
+# --- blows made by hand ----------------------------------------------------------------------------------------
+
+## A club's blow on `a` at `at`, handed straight to its ExactBody.
+func _strike(a: CombatActor, at: Vector3, part: Enums.BodyPart, heavy: bool, killed: bool = false, disabled: bool = false) -> void:
+	var blow: BladePlane.Blow = BladePlane.Blow.new()
+	blow.wound = ExactCuts.tuning().class_for(&"wpn_club", Content.weapon(&"wpn_club").tags)
+	blow.eye = _p.camera.global_position
+	blow.contact = at
+	blow.drawn = [PackedVector3Array([at - Vector3(0.2, 0.0, 0.0), at + Vector3(0.1, 0.0, 0.0)])]
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.kind = Enums.MoveKind.HEAVY if heavy else Enums.MoveKind.LIGHT
+	info.damage = 30.0 if heavy else 8.0
+	info.tags = Enums.TAG_BLUNT
+	info.direction = Vector3.FORWARD
+	var result: HitResult = HitResult.new()
+	result.outcome = Enums.HitOutcome.HIT
+	result.part = part
+	result.damage_dealt = info.damage
+	result.killed = killed
+	result.part_disabled = disabled
+	assert_true(ExactBody.of(a).on_hit(blow, info, result), "taken")
+
+
+func _on_segment(a: CombatActor, segment: int) -> Vector3:
+	var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, segment)
+	return a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
+
+
+func _shown(e: ExactBody) -> void:
+	var deadline: int = Time.get_ticks_msec() + 20000
+	while e.pending() and Time.get_ticks_msec() < deadline:
+		await _tree.physics_frame
+
+
+## How far the farthest vertex of the drawn body lies from where it was made.
+func _most_pushed(a: CombatActor) -> float:
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	var out: float = 0.0
+	for v: int in range(src.verts.size()):
+		out = maxf(out, src.verts[v].distance_to(ExactBody._rest(src, v)))
+	return out
+
+
+func test_two_blows_before_the_first_is_shown_break_a_limb_once() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L])
+	var at: Vector3 = _on_segment(a, DismemberRules.ARM_LO_L)
+	_strike(a, at, Enums.BodyPart.ARM_L, true, false, true)
+	_strike(a, at, Enums.BodyPart.ARM_L, true, false, true)
+	var e: ExactBody = ExactBody.of(a)
+	await _shown(e)
+	assert_eq(e.wounds.count(), 2, "both blows are shown")
+	assert_eq(e.broken.size(), 1, "one break")
+	var limbs: int = 0
+	for child: Node in a.skeleton.get_children():
+		limbs += 1 if child is ExactBrokenLimb else 0
+	assert_eq(limbs, 1)
+
+
+func test_the_wound_shows_by_the_next_tick_and_a_late_dent_is_not_shown() -> void:
+	await _setup(CLUB)
+	ExactCuts.tuning().dent_late_s = -1.0                       # every dent is late
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var e: ExactBody = ExactBody.of(a)
+	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	assert_eq(e.wounds.count(), 1, "the wound is there a tick after the blow, whatever the dent takes")
+	await _shown(e)
+	assert_false(e.pending())
+	assert_eq(e.dents, 0, "the late dent is left out")
+	# a limb still breaks, without its dent
+	var b: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L])
+	_strike(b, _on_segment(b, DismemberRules.ARM_LO_L), Enums.BodyPart.ARM_L, true, false, true)
+	var other: ExactBody = ExactBody.of(b)
+	await _shown(other)
+	assert_eq(other.broken.size(), 1, "a late break is still a break")
+	assert_eq(other.dents, 0)
+
+
+func test_an_actor_gone_while_its_blow_is_worked_out_waits_for_the_worker() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var e: ExactBody = ExactBody.of(a)
+	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
+	var booked: ExactBody.Crush = e._crushes[0]
+	a.get_parent().remove_child(a)
+	assert_true(booked.usec > 0, "the task had ended when the actor left")
+	a.free()
+
+
+func test_a_killing_blow_to_the_body_dents_deeper_than_any_other() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true, true)
+	await _shown(ExactBody.of(a))
+	var tuning: ExactCuts = ExactCuts.tuning()
+	var most: float = _most_pushed(a)
+	assert_true(most > (tuning.dent_heavy_m + tuning.dent_kill_m) * 0.5, "pushed %.3f m" % most)
+
+
+func test_a_killing_blow_breaks_the_limb_it_lands_on() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L])
+	_strike(a, _on_segment(a, DismemberRules.ARM_LO_L), Enums.BodyPart.ARM_L, true, true)
+	var e: ExactBody = ExactBody.of(a)
+	await _shown(e)
+	assert_eq(e.broken.size(), 1)
+	# the skin beyond the break is bent with it, far past what a dent moves
+	var most: float = _most_pushed(a)
+	assert_true(most > ExactCuts.tuning().dent_limb_max_m * 2.0, "the skin past the break: %.3f m" % most)
+
+
+func test_a_club_blow_throws_clots_and_wears_its_own_look() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var had: Array[Node] = _tree.root.find_children("*Clot*", "MeshInstance3D", true, false)   # of blows before, still flying
+	_strike(a, _on_segment(a, DismemberRules.TORSO), Enums.BodyPart.TORSO, true)
+	var e: ExactBody = ExactBody.of(a)
+	await _shown(e)
+	var flying: int = 0
+	for clot: Node in _tree.root.find_children("*Clot*", "MeshInstance3D", true, false):
+		flying += 0 if had.has(clot) else 1
+	assert_true(flying > 0, "clots fly")
+	var handed: Variant = e.wounds.material().get_shader_parameter(&"ew_style")
+	assert_true(handed is PackedVector4Array, "the wound's look is handed to the shader")
+	if not handed is PackedVector4Array:
+		return
+	var style: PackedVector4Array = handed
+	var w: ExactWound = e.wounds.wounds()[0]
+	assert_almost(style[0].x, w.force, 0.001)
+	assert_eq(int(style[0].w), int(w.shape), "a crush is torn")
+
+
+func test_a_second_blow_on_the_spot_hits_harder() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var e: ExactBody = ExactBody.of(a)
+	var at: Vector3 = _on_segment(a, DismemberRules.TORSO)
+	_strike(a, at, Enums.BodyPart.TORSO, false)
+	await _shown(e)
+	var first: float = e.last_wound.force
+	_strike(a, at, Enums.BodyPart.TORSO, false)
+	await _shown(e)
+	assert_true(e.last_wound.force > first + ExactCuts.tuning().crush_again_force * 0.5, "%.2f after %.2f" % [e.last_wound.force, first])

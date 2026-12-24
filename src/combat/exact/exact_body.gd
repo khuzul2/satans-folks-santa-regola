@@ -58,8 +58,8 @@ class Job extends RefCounted:
 		result = MeshSlicer.slice_squaring(src, cut)
 
 
-## A club's blow worked out on a worker thread (the skin in its pose, the wound, the dent, a break): `planner` is an
-## ExactBody outside the tree that sees the body as it stood when the blow was counted (no node is read off the main thread).
+## A club's blow worked out on a worker thread, in two tasks: first the skin in its pose and the wound, which is shown by the
+## next tick, then the dent and a break, shown when ready. `planner` is an ExactBody outside the tree that sees the body as it stood when the blow was counted (no node is read off the main thread).
 class Crush extends RefCounted:
 	var planner: ExactBody
 	var src: MeshSlicer.Source
@@ -72,13 +72,23 @@ class Crush extends RefCounted:
 	var result: HitResult
 	var made: ExactWound = null
 	var again: bool = false
+	var by: ExactWound = null            # where the body is pushed in (the wound, or the gear over the place)
+	var segment: int = -1
 	var smash: Smash = null
+	var shown: bool = false              # the wound is: `task` is now the dent's
+	var frame: int = 0                   # the physics frame it was struck on
+	var struck_ms: int = 0               # ... and the clock then
 	var task: int = -1
 	var usec: int = 0
 
 	func run() -> void:
 		var start: int = Time.get_ticks_usec()
 		planner._work(self)
+		usec = Time.get_ticks_usec() - start
+
+	func run_dent() -> void:
+		var start: int = Time.get_ticks_usec()
+		smash = planner._plan_smash(src, by, info, result, segment, to_skel)
 		usec = Time.get_ticks_usec() - start
 
 
@@ -298,22 +308,28 @@ func _broken_already(segment: int) -> bool:
 func _planner() -> ExactBody:
 	var out: ExactBody = ExactBody.new()
 	out._snap_world = _skeleton.global_transform
-	out._snap_hidden = _hidden()
-	out._snap_gone = _cutter.severed_mask
 	for i: int in range(_skeleton.get_bone_count()):
 		out._snap_poses.append(_skeleton.get_bone_global_pose(i))
 		out._snap_parents.append(_skeleton.get_bone_parent(i))
 		out._snap_names[_skeleton.get_bone_name(i)] = i
-	out._snap_map = _cutter.segment_map()
-	out._snap_marks = wounds.wounds().duplicate()
-	var held: Dictionary = _actor.get_meta(BROKEN_META, {})
-	for segment: int in held:
-		out._snap_broken.append(segment)
-	out._snap_slicing = _job != null
+	_brief(out)
 	return out
 
 
-## Books a club's blow: everything that walks the mesh is done on a worker, and shown when it is ready (`_show_crush`).
+## What a planner knows that the blows before may have changed: read again when its turn comes.
+func _brief(planner: ExactBody) -> void:
+	planner._snap_hidden = _hidden()
+	planner._snap_gone = _cutter.severed_mask
+	planner._snap_map = _cutter.segment_map()
+	planner._snap_marks = wounds.wounds().duplicate()
+	planner._snap_broken.clear()
+	var held: Dictionary = _actor.get_meta(BROKEN_META, {})
+	for segment: int in held:
+		planner._snap_broken.append(segment)
+	planner._snap_slicing = _job != null
+
+
+## Books a club's blow: everything that walks the mesh is done on a worker, and the wound by the next tick and the dent when ready (`_move_crushes`).
 func _book_crush(crush: Crush) -> void:
 	crush.planner = _planner()
 	_crushes.append(crush)
@@ -322,10 +338,10 @@ func _book_crush(crush: Crush) -> void:
 
 
 func _start_crush() -> void:
-	var crush: Crush = _crushes[0]
-	crush.src = MeshSlicer.read(_body.mesh as ArrayMesh)      # with the dent of the blow before
-	crush.planner._snap_marks = wounds.wounds().duplicate()
-	crush.task = WorkerThreadPool.add_task(crush.run, true, "exact crush")
+	var crush: Crush = _crushes[0]      # its wound: the dent of the blow before is in the mesh by now
+	crush.src = MeshSlicer.read(_body.mesh as ArrayMesh)
+	_brief(crush.planner)
+	crush.task = WorkerThreadPool.add_task(crush.run, true, "exact crush wound")
 
 
 ## Runs on a worker, on a planner.
@@ -349,14 +365,28 @@ func _work(crush: Crush) -> void:
 		crush.again = _crush(made, src, posed, crush.to_skel, blow, crush.info, crush.result)
 	_head_axis = PackedVector3Array()
 	crush.made = made
-	var by: ExactWound = made if made != null else struck_gear
-	if by != null:
-		crush.smash = _plan_smash(src, by, crush.info, crush.result, found.segment, crush.to_skel)
+	crush.by = made if made != null else struck_gear
+	crush.segment = found.segment
 
 
-## Shows the oldest club blow, on the main thread: its wound, its blood, the dent and the break.
-func _show_crush() -> void:
-	var crush: Crush = _crushes.pop_front()
+## Moves the oldest club blows on: each wound is shown by the tick after its blow (waiting out the rest of its task if need
+## be), its dent when that is ready. A blow waiting behind does not wait for a dent: it is waited for instead.
+func _move_crushes() -> void:
+	while not _crushes.is_empty():
+		var crush: Crush = _crushes[0]
+		var due: bool = WorkerThreadPool.is_task_completed(crush.task) \
+				or (not crush.shown and Engine.get_physics_frames() > crush.frame) or _crushes.size() > 1
+		if not due:
+			return
+		if crush.shown:
+			_show_dent()
+		else:
+			_show_wound()
+
+
+## The oldest club blow's wound and blood, on the main thread; then its dent is set going.
+func _show_wound() -> void:
+	var crush: Crush = _crushes[0]
 	WorkerThreadPool.wait_for_task_completion(crush.task)
 	var start: int = Time.get_ticks_usec()
 	var made: ExactWound = crush.made
@@ -365,7 +395,6 @@ func _show_crush() -> void:
 	if crush.planner.under_gear > 0:
 		moved_m = crush.planner.moved_m
 	_spots = crush.planner._spots
-	crush.planner.free()
 	if made != null:
 		wounds.add(made)
 		last_wound = made
@@ -373,10 +402,33 @@ func _show_crush() -> void:
 		_bleed(crush.info, crush.result, crush.blow, made, crush.again)
 	elif _actor is CombatActor:
 		(_actor as CombatActor).blood_without_wound(crush.info, crush.result)
-	if crush.smash != null and _job == null:
-		_show_smash(crush.smash)
 	record("crush_work", crush.usec)
 	record("crush_show", Time.get_ticks_usec() - start)
+	if crush.by == null or _job != null:
+		_drop_crush()
+		return
+	crush.shown = true
+	crush.task = WorkerThreadPool.add_task(crush.run_dent, true, "exact crush dent")
+
+
+## The oldest club blow's dent and break. A dent that comes too long after the blow is not shown (a break still is).
+func _show_dent() -> void:
+	var crush: Crush = _crushes[0]
+	WorkerThreadPool.wait_for_task_completion(crush.task)
+	record("dent_work", crush.usec)
+	if crush.smash != null and _job == null:
+		var late_s: float = float(Time.get_ticks_msec() - crush.struck_ms) * 0.001
+		if late_s <= ExactCuts.tuning().dent_late_s:
+			_show_smash(crush.smash)
+		elif crush.smash.broke != null:
+			_add_break(crush.smash.broke)
+			_wear(ExactDent.bent(MeshSlicer.read(_body.mesh as ArrayMesh), crush.smash.broke.bend))
+	_drop_crush()
+
+
+func _drop_crush() -> void:
+	var crush: Crush = _crushes.pop_front()
+	crush.planner.free()
 	if not _crushes.is_empty():
 		_start_crush()
 
@@ -395,7 +447,10 @@ func _gear_mark(made: ExactWound, info: HitInfo) -> ExactWound:
 ## Shows every club blow still being worked out, waiting for it.
 func _finish_crushes() -> void:
 	while not _crushes.is_empty():
-		_show_crush()
+		if _crushes[0].shown:
+			_show_dent()
+		else:
+			_show_wound()
 
 
 ## One applied hit. True when it was taken care of exactly (a wound, a cut, or both): the caller then leaves out its round
@@ -434,6 +489,8 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		crush.blow = blow
 		crush.info = info
 		crush.result = result
+		crush.frame = Engine.get_physics_frames()
+		crush.struck_ms = Time.get_ticks_msec()
 		if not aimed:
 			crush.found = _anchor(blow, struck)
 			if crush.found == null:
@@ -727,8 +784,7 @@ func _physics_process(delta: float) -> void:
 		if landing.ticks == 1:           # the body as it is drawn with the blow (the animation has run since it was counted)
 			landing.posed = MeshSlicer.skin(landing.src, _seen_pose())
 	_land_forks(false)
-	if not _crushes.is_empty() and WorkerThreadPool.is_task_completed(_crushes[0].task):
-		_show_crush()
+	_move_crushes()
 	_bleed_on(delta)
 	for i: int in range(_late.size() - 1, -1, -1):
 		if WorkerThreadPool.is_task_completed(_late[i].task):

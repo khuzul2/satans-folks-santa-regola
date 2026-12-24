@@ -82,6 +82,7 @@ static var _tuning: ExactCuts = null
 @export var dent_heavy_m: float = 0.028
 @export var dent_kill_m: float = 0.05           # a killing blow to the skull or the ribs
 @export var dent_limb_max_m: float = 0.024
+@export var dent_late_s: float = 0.25          # a club's dent not ready this long after the blow is not shown
 @export var dent_radius_m: float = 0.08
 @export var dent_head_radius_m: float = 0.09
 # a broken limb, for looks (ExactBrokenLimb): a killing or a limb-threshold blow to an arm or a leg
