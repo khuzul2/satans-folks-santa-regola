@@ -188,11 +188,15 @@ static func gear_components(src: Source, body: StringName) -> PackedByteArray:
 	var hi: PackedVector3Array = PackedVector3Array()
 	lo.resize(n)
 	hi.resize(n)
+	var off_hand: PackedByteArray = PackedByteArray()      # 1: some of the piece is not on a hand
+	off_hand.resize(n)
 	lo.fill(Vector3(INF, INF, INF))
 	hi.fill(Vector3(-INF, -INF, -INF))
 	for t: int in range(src.tri_seg.size()):
 		var c: int = src.tri_comp[t]
 		count[c] += 1
+		if src.tri_seg[t] != DismemberRules.HAND_L and src.tri_seg[t] != DismemberRules.HAND_R:
+			off_hand[c] = 1
 		for j: int in range(3):
 			var p: Vector3 = src.verts[src.indices[t * 3 + j]]
 			lo[c] = lo[c].min(p)
@@ -204,7 +208,9 @@ static func gear_components(src: Source, body: StringName) -> PackedByteArray:
 	for c: int in range(n):
 		if src.comp_kind[c] == KIND_BODY:
 			continue
-		var gear: bool = counts.has(count[c]) if listed else src.comp_kind[c] == KIND_RIGID
+		# a listed count does not take a piece that lies wholly on a hand: the forged fingers are flesh, and one count
+		# of theirs (28) is also the brigand's band
+		var gear: bool = counts.has(count[c]) and off_hand[c] == 1 if listed else src.comp_kind[c] == KIND_RIGID
 		out[c] = 1 if gear or (hi[c] - lo[c]).length() < tuning.gear_tiny_m else 0
 	return out
 
