@@ -385,7 +385,7 @@ Miclet, the abominations and the demon are the highest art risk in the project. 
 
 **Props to make** by route 2, 3 or 4, because the library has no usable asset: washbasin, pillory, mandrake, herb rows, hanging bundles, hanging chains, brazier, each under 600 triangles. Hay is the graveyard kit's `hay-bale` ×1.6.
 
-**Identity rule:** each place has one unmistakable landmark visible at 60 m, measured at dawn and by day; at night its light must carry that far (the inn's pole lantern, and the gate's, are amber glass behind iron bars, never a white slab, and dull smoked glass by day; far off a soft point in their colour carries them, and fog weather dims both as it dims all else; the forge mouth is a bed of orange coals with dark gaps, never a white pane): church tower, inn lantern pole, forge glow, herbalist's hanging bundles, manor gate stags, hut smoke.
+**Identity rule:** each place has one unmistakable landmark visible at 60 m, measured at dawn and by day; at night its light must carry that far (the inn's pole lantern, and the gate's, are amber glass behind iron bars, never a white slab, and dull smoked glass by day; far off a soft point in their colour carries them, and fog weather dims both as it dims all else; the forge mouth is a bed of orange coals with dark gaps in a soot-black hole, never a white or a lit pane): church tower, inn lantern pole, forge glow, herbalist's hanging bundles, manor gate stags, hut smoke.
 
 ## 8. Weapons and hand props
 
