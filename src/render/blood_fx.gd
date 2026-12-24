@@ -169,20 +169,38 @@ static var _clot_shape: SphereMesh = null
 static func _clot_mesh() -> SphereMesh:
 	if _clot_shape == null:
 		_clot_shape = SphereMesh.new()
-		_clot_shape.radius = 0.007
-		_clot_shape.height = 0.012
+		_clot_shape.radius = 0.0055
+		_clot_shape.height = 0.009
 		_clot_shape.radial_segments = 5
 		_clot_shape.rings = 2
 		var mat: StandardMaterial3D = StandardMaterial3D.new()
-		mat.albedo_color = Color(0.11, 0.004, 0.008)
-		mat.roughness = 0.35
+		# the sky's sheen on a dark ball read as a grey pebble in the graded picture: a red that stays red, and no sheen
+		mat.albedo_color = Color(0.36, 0.008, 0.035)
+		mat.roughness = 0.8
+		mat.metallic_specular = 0.05
 		_clot_shape.material = mat
 	return _clot_shape
 
 
-## Set by the exact-cuts trial when a club crushes flesh: the next stain on the held weapon also smears its wooden head
-## (master_world's blood_blunt), where an edge would only bloody metal.
-static var smear_next: bool = false
+const HAIR_FLAG: float = 10.0                    # added once more: hair clings to it as well (a blow to the head)
+
+static var _held: WeakRef = null                  # the weapon in the player's hands that last took blood
+static var smear_pending: int = 0                 # 0 none, 1 blood on the wood, 2 and hair: waits for a held stain
+
+
+## A club crushed flesh (exact-cuts trial): the wooden head of the weapon that struck is smeared too (master_world's
+## blood_blunt), where an edge would only bloody metal; off a head it carries hair as well. The blow is worked out a few
+## ticks after the weapon was stained, so the weapon stained last takes it now; with none yet, the next one does.
+static func smear_held(hair: bool) -> void:
+	var level: int = 2 if hair else 1
+	var target: Node = null
+	if _held != null and _held.get_ref() != null:
+		target = _held.get_ref()
+	var fx: BloodFx = _auto()
+	if fx != null and target != null:
+		fx._smear(target, level)
+	else:
+		smear_pending = maxi(smear_pending, level)
 
 
 ## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
@@ -900,17 +918,28 @@ func _advance_sprays(delta: float) -> void:
 
 # ------------------------------------------------------------------------------------------------ stains
 func stain_target(target: Node, amount: float) -> void:
-	var smear: bool = smear_next and _is_held(target)
 	for mi: MeshInstance3D in _bloody_meshes(target):
 		_stain_mesh(mi, amount)
-		if smear:
-			var zone: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
-			if typeof(zone) == TYPE_VECTOR2:
-				var at: Vector2 = zone
-				if at.y > 0.0 and at.y < BLUNT_FLAG:
-					mi.set_instance_shader_parameter(ZONE_UNIFORM, at + Vector2(0.0, BLUNT_FLAG))
-	if smear:
-		smear_next = false
+	if _is_held(target):
+		_held = weakref(target)
+		if smear_pending > 0:
+			_smear(target, smear_pending)
+			smear_pending = 0
+
+
+## Flags the stained held pieces under `target` (their zone's length carries the flags; blood_zone_k takes it mod 10).
+func _smear(target: Node, level: int) -> void:
+	for mi: MeshInstance3D in _bloody_meshes(target):
+		var zone: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
+		if typeof(zone) != TYPE_VECTOR2:
+			continue
+		var at: Vector2 = zone
+		if at.y <= 0.0:
+			continue
+		var length: float = fmod(at.y, BLUNT_FLAG)
+		var had: int = floori(at.y / BLUNT_FLAG)
+		var flags: float = BLUNT_FLAG + (HAIR_FLAG if level > 1 or had > 1 else 0.0)
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(at.x, length + flags))
 
 
 static func _is_held(target: Node) -> bool:
@@ -1197,11 +1226,11 @@ func _stain_mesh(mi: MeshInstance3D, amount: float) -> void:
 	if _has_zone_uniform(mi):
 		var box: AABB = mi.get_aabb()
 		var was: Variant = mi.get_instance_shader_parameter(ZONE_UNIFORM)
-		var flagged: bool = false
+		var flagged: float = 0.0
 		if typeof(was) == TYPE_VECTOR2:
 			var at: Vector2 = was
-			flagged = at.y >= BLUNT_FLAG
-		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y + (BLUNT_FLAG if flagged else 0.0)))
+			flagged = floorf(at.y / BLUNT_FLAG) * BLUNT_FLAG
+		mi.set_instance_shader_parameter(ZONE_UNIFORM, Vector2(box.end.y, box.size.y + flagged))
 		rec["zone"] = true
 	var new_age: float = rec["age"]
 	mi.set_instance_shader_parameter(STAIN_UNIFORM_DRY, _dry_of(new_age))

@@ -889,8 +889,26 @@ void fragment() {
 		float smear_n = nz_value(v_obj_pos.xz * 38.0 + v_obj_pos.y * 9.0) * 0.65 + nz_value(v_obj_pos.zy * vec2(120.0, 45.0)) * 0.35;
 		float reach = clamp(blood_amount * 2.5, 0.0, 1.0);
 		float smear = smoothstep(0.62 - 0.2 * reach, 0.74 - 0.2 * reach, smear_n) * blood_zk;
-		albedo = mix(albedo, mix(vec3(0.058, 0.003, 0.005), vec3(0.028, 0.008, 0.005), clamp(blood_dry, 0.0, 1.0)), smear * 0.85);
+		// (a red the grade still sees; browner it read as a stain in the wood)
+		albedo = mix(albedo, mix(mix(vec3(0.115, 0.002, 0.016), vec3(0.042, 0.002, 0.008), nz_value(v_obj_pos.xy * 90.0 + v_obj_pos.z * 60.0)),
+				vec3(0.028, 0.008, 0.005), clamp(blood_dry, 0.0, 1.0)), smear * 0.92);
 		rough = mix(rough, 0.45, smear);
+		if (blood_zone.y >= 20.0) {
+			// hair off a broken head: locks of dark strands stuck across the head of the club in their own blood
+			float theta = atan(v_obj_pos.z, v_obj_pos.x);
+			float lock_n = nz_value(vec2(theta * 1.6, v_obj_pos.y * 11.0) + 4.0);
+			float lock = smoothstep(0.42, 0.56, lock_n) * blood_zk * clamp(blood_amount * 3.0, 0.0, 1.0);
+			float lane = (theta * 0.045 + 0.010 * sin(v_obj_pos.y * 47.0) + v_obj_pos.y * 0.55) / 0.0075;
+			float own = nz_value(vec2(floor(lane) * 7.3, 2.1));
+			float strand = (1.0 - smoothstep(0.16, 0.30, abs(fract(lane + 0.3 * sin(v_obj_pos.y * 120.0 + own * 6.0)) - 0.5)))
+					* step(0.36, nz_value(vec2(floor(lane) * 3.1, v_obj_pos.y * 15.0 + own * 9.0)));
+			// the clot that holds them
+			float clot = smoothstep(0.52, 0.66, lock_n) * blood_zk;
+			albedo = mix(albedo, vec3(0.075, 0.001, 0.010), clot * 0.9);
+			albedo = mix(albedo, vec3(0.002, 0.0015, 0.001), strand * lock);
+			rough = mix(mix(rough, 0.55, clot), 0.95, strand * lock);
+			blood_spec *= 1.0 - strand * lock;
+		}
 	}
 	v_held_blood = blood_cov * step(0.0001, blood_zone.y);   // VIS-26: see light()
 	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).

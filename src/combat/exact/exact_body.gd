@@ -990,7 +990,8 @@ func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: Exac
 	if wound.kind == ExactWound.Kind.CRUSH:
 		# clots thrown out all round from the hit: few at first, many off a spot already broken
 		var much: float = 0.2 + 0.35 * wound.force
-		BloodFx.smear_next = not DismemberGuard.reduced_gore
+		if not DismemberGuard.reduced_gore:
+			BloodFx.smear_held(result.part == Enums.BodyPart.HEAD)
 		BloodFx.clots(blow.struck_at, info.direction + Vector3.UP * 0.35, much * (ExactCuts.tuning().crush_again_blood if again else 1.0))
 		return
 	var kind: BloodFx.Kind = BloodFx.Kind.PIERCE if wound.kind == ExactWound.Kind.STAB else BloodFx.Kind.SLASH
