@@ -716,6 +716,18 @@ func test_seeded_ragdoll_pop_is_caught() -> void:
 	assert_true(found[2] > 0, "a jump of a physical body is caught")
 
 
+## The death whose folding knee the motor once beat into the ground (rd_calf_l 5 m/s against a limit of 4.5): the villager with the draws
+## of the fourth death.
+func test_a_folding_leg_does_not_slam_its_knee() -> void:
+	await make_world()
+	var rng: RandomNumberGenerator = Rng.stream(&"ai_ragdoll")
+	for i: int in range(3 * (RagdollTuning.load_default().joints.size() + 4)):
+		rng.randf_range(-1.0, 1.0)
+	await _npc_ragdoll(&"en_villager")
+	var pops: Array[MotionPopDetector.Pop] = cases["en_villager:idle->ragdoll"]
+	assert_eq(pops.size(), 0, "no pop: %s" % ("" if pops.is_empty() else pops[0].describe()))
+
+
 const NPC_SLICES: int = 4
 
 
