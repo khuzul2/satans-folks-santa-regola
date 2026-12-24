@@ -85,6 +85,8 @@ var _apart: Array[Array] = []           # pairs [a, b] that start inside each ot
 var _through: Array[PhysicalBone3D] = []    # parts that the animation left behind a wall
 var _skirted: bool = false              # a body with a skirt to the ankles: its legs stay nearly straight (RagdollTuning)
 var _given: float = 0.0
+var _rest_t: float = 0.0                # the clock of settling and sleeping: it does not run past settle_after_s while the body still falls
+var _damped: float = 0.0                # how far the settling damping has been turned up (0..1)
 var _wait_s: float = 0.0
 var _on_release: Callable
 var _topple_share: float = 1.0          # of the going-over: less for what is left of a body cut in two
@@ -203,6 +205,7 @@ func _build(only: PackedStringArray) -> void:
 	_driver = Driver.new()
 	_driver.name = "RagdollDriver"
 	_driver.rag = self
+	_driver.process_physics_priority = -1    # before the actor's tick: in the tick the bodies take over, the root has stopped carrying them
 	simulator.add_child(_driver)
 
 
@@ -227,7 +230,9 @@ func _tick(delta: float) -> bool:
 	_driver.t += delta
 	var t: float = _driver.t
 	_give_push(minf(t / maxf(fall.push_s, delta), 1.0))
-	var busy: bool = t < tuning.sleep_after_s
+	var falling: bool = _fall_speed() > tuning.settle_fall_mps
+	_rest_t = minf(_rest_t + delta, tuning.settle_after_s) if falling else _rest_t + delta
+	var busy: bool = _rest_t < tuning.sleep_after_s
 	for j: Joint in joints:
 		var folding: bool = j.fold != 0.0 and t < fall.fold_s
 		var ended: bool = j.fold != 0.0 and not folding and t - delta < fall.fold_s
@@ -250,16 +255,32 @@ func _tick(delta: float) -> bool:
 		if not _walled_off(_through[i]):
 			_through[i].collision_mask |= Layers.WORLD
 			_through.remove_at(i)
-	var k: float = clampf((t - tuning.settle_after_s) / maxf(tuning.settle_s, 0.01), 0.0, 1.0)
-	if k > 0.0 and t - delta < tuning.settle_after_s + tuning.settle_s:
-		for pb: PhysicalBone3D in bones:
-			pb.linear_damp = lerpf(tuning.linear_damp, tuning.settle_linear_damp, k)
-			var label: String = pb.get(&"bone_name")
-			var own: float = tuning.arm_angular_damp if label.contains("arm_") else tuning.angular_damp
-			pb.angular_damp = lerpf(own, tuning.settle_angular_damp, k)
+	_settle(clampf((_rest_t - tuning.settle_after_s) / maxf(tuning.settle_s, 0.01), 0.0, 1.0))
 	if not busy:
 		_sleep()
 	return busy
+
+
+## How fast the body as a whole is going down (m/s, by mass).
+func _fall_speed() -> float:
+	var down: float = 0.0
+	var mass: float = 0.0
+	for pb: PhysicalBone3D in bones:
+		down -= pb.linear_velocity.y * pb.mass
+		mass += pb.mass
+	return down / maxf(mass, 0.001)
+
+
+## Turns the damping to `k` (0 the falling body's own, 1 the settling one). Written only when it changes.
+func _settle(k: float) -> void:
+	if is_equal_approx(k, _damped):
+		return
+	_damped = k
+	for pb: PhysicalBone3D in bones:
+		pb.linear_damp = lerpf(tuning.linear_damp, tuning.settle_linear_damp, k)
+		var label: String = pb.get(&"bone_name")
+		var own: float = tuning.arm_angular_damp if label.contains("arm_") else tuning.angular_damp
+		pb.angular_damp = lerpf(own, tuning.settle_angular_damp, k)
 
 
 ## A held arm can reach into a wall or through it. Such a part does not touch the world until it has come back to the trunk's side:
@@ -464,7 +485,9 @@ func _carry_motion(now: Sample) -> void:
 			continue
 		var off: Vector3 = (pb.get_child(0) as CollisionShape3D).transform.origin
 		var v: Vector3 = (now.bones[i] * off - was.bones[i] * off) / span
-		pb.linear_velocity = Vector3(v.x * tuning.walk_share, v.y, v.z * tuning.walk_share).limit_length(tuning.speed_max_mps)
+		var level: Vector3 = Vector3(v.x * tuning.walk_share, 0.0, v.z * tuning.walk_share).limit_length(tuning.speed_max_mps)
+		level.y = clampf(v.y, -tuning.fall_speed_max_mps, tuning.speed_max_mps)     # a fall under way is kept as it is
+		pb.linear_velocity = level
 		var q: Quaternion = (now.bones[i].basis.orthonormalized() * was.bones[i].basis.orthonormalized().inverse()).get_rotation_quaternion()
 		var angle: float = wrapf(q.get_angle(), -PI, PI)
 		pb.angular_velocity = Vector3.ZERO if absf(angle) < 0.0001 else (q.get_axis() * angle / span).limit_length(tuning.spin_max_rad_s)

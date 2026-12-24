@@ -26,6 +26,7 @@ static var _cached: RagdollTuning
 @export_group("Carried motion")
 @export var speed_max_mps: float = 5.0
 @export var walk_share: float = 0.75            # of the level speed: the legs that carried it stop driving
+@export var fall_speed_max_mps: float = 20.0    # a body killed while falling keeps its speed down, up to this
 @export var spin_max_rad_s: float = 10.0
 @export var body_dv_max_mps: float = 3.5        # one push never speeds a body up more than this
 
@@ -53,6 +54,7 @@ static var _cached: RagdollTuning
 @export_group("Rest")
 @export var settle_after_s: float = 1.6         # from here the damping rises, so a body never goes on shaking...
 @export var settle_s: float = 1.5               # ...to these, over this long
+@export var settle_fall_mps: float = 1.5        # a body going down faster than this is still falling: no damping, no sleep
 @export var settle_linear_damp: float = 5.0
 @export var settle_angular_damp: float = 12.0
 @export var sleep_after_s: float = 5.0          # and whatever still moves slowly is put to sleep
