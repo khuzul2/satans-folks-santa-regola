@@ -811,14 +811,37 @@ def limit_weights(body: bpy.types.Object) -> None:
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="BONE_DEFORM", lock_active=False)
 
 
-FINGER_R_M = {"index": 0.0105, "middle": 0.011, "ring": 0.0103, "pinky": 0.009, "thumb": 0.0125}
+FINGER_RADII_M = {"index": (0.0095, 0.007), "middle": (0.0098, 0.0072), "ring": (0.0092, 0.0068), "pinky": (0.0082, 0.006), "thumb": (0.0118, 0.0085)}
+FINGER_ROOT_M = 0.009                   # the base ring lies this far behind the knuckle, inside the palm
 FINGER_END = 0.92                       # the blunt tip, of the way from the last joint to the leaf bone
 WRIST_PINKY_MAX = 0.10                  # little-finger weight left at and behind the wrist: more dents the forearm in a grip
 
 
+def _fold_stubs(bm: bmesh.types.BMesh, deform, gi: dict, side: str, chains: dict) -> None:
+    """What the collapse left of the old fingers lies inside the new ones and pokes out when they bend (its weights mix two or
+    three fingers): each such vertex beyond a knuckle goes back to it and stays with the hand."""
+    of_group = {gi[n]: finger for finger, (names, _) in chains.items() for n in names + [f"{finger}_04_leaf_{side}"] if n in gi}   # not thumb_01
+    for v in bm.verts:
+        shares: dict = {}
+        for g, w in v[deform].items():
+            if g in of_group:
+                shares[of_group[g]] = shares.get(of_group[g], 0.0) + w
+        if sum(shares.values()) <= 0.5:
+            continue
+        _, joints = chains[max(shares, key=shares.get)]
+        axis = (joints[1] - joints[0]).normalized()
+        past = (v.co - joints[0]).dot(axis)
+        if past <= 0.0:
+            continue
+        v.co -= axis * past
+        v.co = joints[0].lerp(v.co, 0.5)
+        v[deform].clear()
+        v[deform][gi[f"hand_{side}"]] = 1.0
+
+
 def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Frame) -> None:
-    """The collapse ends the fingers in short spikes. Each gets a four-sided finger of full length round its bones, from the knuckle
-    to nearly the leaf bone, closed flat; the spike stays inside it. Bones and rest pose are untouched (VIS-29)."""
+    """The collapse ends the fingers in short spikes. Each gets one four-sided finger from just behind the knuckle to nearly the leaf bone,
+    tapering to a pointed cap; the spikes are folded back. Bones and rest pose are untouched (VIS-29)."""
     deform = bm.verts.layers.deform.verify()
     uv0 = bm.loops.layers.uv.verify()
     pinky = [gi[n] for n in ("pinky_01_l", "pinky_02_l", "pinky_03_l", "pinky_01_r", "pinky_02_r", "pinky_03_r") if n in gi]
@@ -836,37 +859,47 @@ def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Fr
             for g in list(w.keys()):
                 w[g] = w[g] / total
     for side in ("l", "r"):
-        for finger, radius in FINGER_R_M.items():
-            names = [f"{finger}_01_{side}", f"{finger}_02_{side}", f"{finger}_03_{side}"]
+        chains: dict = {}
+        for finger in FINGER_RADII_M:
+            first = 2 if finger == "thumb" else 1          # the thumb's first bone runs inside the palm
+            names = [f"{finger}_0{n}_{side}" for n in range(first, 4)]
             joints = [arm.data.bones[n].head_local.copy() for n in names]
-            leaf = arm.data.bones[f"{finger}_04_leaf_{side}"].head_local
-            joints.append(joints[2].lerp(leaf, FINGER_END))
+            joints.append(joints[-1].lerp(arm.data.bones[f"{finger}_04_leaf_{side}"].head_local, FINGER_END))
+            chains[finger] = (names, joints)
+        _fold_stubs(bm, deform, gi, side, chains)
+        for finger, (names, joints) in chains.items():
+            base, tip = FINGER_RADII_M[finger]
             near = min(bm.verts, key=lambda v: (v.co - joints[0]).length_squared)
             face = near.link_faces[0]
             at_uv = sum((lo[uv0].uv for lo in face.loops), mathutils.Vector((0.0, 0.0))) / len(face.loops)
-            joints[0] = joints[0] - (joints[1] - joints[0]).normalized() * 0.025      # its root stays inside the palm
-            weights = [{f"hand_{side}": 0.5, names[0]: 0.5}, {names[0]: 0.5, names[1]: 0.5}, {names[1]: 0.5, names[2]: 0.5}, {names[2]: 1.0}]
-            radii = [radius * 1.1, radius, radius * 0.95, radius * 0.85]
-            axis = (joints[3] - joints[0]).normalized()
-            u = axis.orthogonal().normalized()
-            w_dir = axis.cross(u)
+            root = joints[0] - (joints[1] - joints[0]).normalized() * FINGER_ROOT_M
+            count = len(names) + 1                                          # rings: the base, one a joint, the tip
+            end = joints[-1] - (joints[-1] - joints[-2]).normalized() * tip   # the pointed cap rounds the tip
+            points = [root] + joints[1:-1] + [end]
+            radii = [base * 1.15] + [base * 0.95, base * 0.5 + tip * 0.6][-(count - 2):] + [tip]   # thicker joints: the blend pinches them
+            under = f"{finger}_01_{side}" if finger == "thumb" else f"hand_{side}"
+            weights = [{under: 0.5, names[0]: 0.5}] + [{a: 0.5, b: 0.5} for a, b in zip(names, names[1:])] + [{names[-1]: 1.0}]
+
+            def vert(co: mathutils.Vector, share_of: dict) -> bmesh.types.BMVert:
+                v = bm.verts.new(co, near)
+                v[deform].clear()
+                for name, share in share_of.items():
+                    v[deform][gi[name]] = share
+                return v
+
             rings = []
-            for k in range(4):
-                ring = []
-                for i in range(4):
-                    a = math.tau * (i + 0.5) / 4.0
-                    v = bm.verts.new(joints[k] + (u * math.cos(a) + w_dir * math.sin(a)) * radii[k], near)
-                    v[deform].clear()
-                    for name, share in weights[k].items():
-                        v[deform][gi[name]] = share
-                    ring.append(v)
-                rings.append(ring)
+            for k in range(count):
+                along = (points[min(k + 1, count - 1)] - points[max(k - 1, 0)]).normalized()   # half way round a bent joint
+                u = along.orthogonal().normalized() if k == 0 else (u - along * u.dot(along)).normalized()
+                w_dir = along.cross(u)
+                rings.append([vert(points[k] + (u * math.cos(a) + w_dir * math.sin(a)) * radii[k], weights[k])
+                              for a in (math.tau * (i + 0.5) / 4.0 for i in range(4))])
+            apex = vert(joints[-1], weights[-1])
             faces = []
-            for k in range(3):
-                for i in range(4):
-                    j = (i + 1) % 4
-                    faces.append(bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i])))
-            faces.append(bm.faces.new(rings[3]))
+            for i in range(4):
+                j = (i + 1) % 4
+                faces += [bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i])) for k in range(count - 1)]
+                faces.append(bm.faces.new((rings[-1][i], rings[-1][j], apex)))
             for f in faces:
                 f.smooth = True
                 for n, lo in enumerate(f.loops):       # a small patch of the hand's own skin, never a zero-area one

@@ -28,23 +28,23 @@
   "bones": 65,
   "bounds": {
     "max": [
-      0.9179,
+      0.9176,
       1.9041,
       0.3092
     ],
     "min": [
-      -0.9179,
+      -0.9176,
       -0.0153,
       -0.3257
     ],
     "size": [
-      1.8358,
+      1.8352,
       1.9194,
       0.6349
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 319224,
+  "bytes": 321076,
   "caps": [
     {
       "cap_vertices": 10,
@@ -63,14 +63,14 @@
     {
       "cap_vertices": 9,
       "partner": 2,
-      "ring_vertices": 27,
+      "ring_vertices": 25,
       "segment": 0,
       "triangles": 9
     },
     {
       "cap_vertices": 9,
       "partner": 0,
-      "ring_vertices": 27,
+      "ring_vertices": 25,
       "segment": 2,
       "triangles": 9
     },
@@ -216,8 +216,8 @@
     }
   ],
   "decimate": {
-    "after_decimate": 930,
-    "body_ratio": 0.8781,
+    "after_decimate": 926,
+    "body_ratio": 0.875,
     "ratio": 0.0844,
     "source_triangles": 12566,
     "vertices_held": 223
@@ -315,17 +315,17 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3934,
+  "triangles": 3930,
   "triangles_per_segment": {
-    "hand_l": 292,
-    "hand_r": 244,
+    "hand_l": 294,
+    "hand_r": 246,
     "head": 1174,
     "lower_arm_l": 186,
     "lower_arm_r": 86,
     "lower_leg_l": 101,
     "lower_leg_r": 98,
     "pelvis": 1030,
-    "torso": 310,
+    "torso": 302,
     "upper_arm_l": 80,
     "upper_arm_r": 160,
     "upper_leg_l": 88,
