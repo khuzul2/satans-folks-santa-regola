@@ -30,7 +30,7 @@ const UY: float = 3.0             # upper floor
 const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const GLOW_Z: float = 0.0
-const LANTERN_GLOW: float = 2.4   # the flame's spot on the pole lantern's glass; 16 burnt out to white (VIS-24)
+const LANTERN_GLOW: float = 2.4   # the flame's spot on an iron lantern's glass; 16 burnt out to white (VIS-24)
 const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
@@ -711,8 +711,14 @@ func _lantern_pole() -> void:
 	_box(base + Vector3(-0.55, 4.45, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
 	_box(base + Vector3(-0.35, 4.2, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
-	# PM1-F2: a big lantern (glass 0.36 m wide, 0.5 m high) so that it reads at 60 m on a dark road.
-	# The lantern's own iron is a mesh of its own, which casts no shadow (VIS-10): its cap and floor would darken the road.
+	# PM1-F2: it must read at 60 m on a dark road (the far card does that: _lantern_far).
+	_iron_lantern(lamp_c, 4.4)
+
+
+## The iron lantern of the inn's pole and of the gate, its glass centred on `lamp_c`, its chain up to the height `hang_to`.
+## Glass and iron are meshes of their own that cast no shadow (VIS-10): the cap and floor would darken the road.
+func _iron_lantern(lamp_c: Vector3, hang_to: float) -> void:
+	var iron: Material = _m("mat_iron")
 	# hung by a short chain clear of the arm; wider at the top than at the foot, a bar on every corner and down the
 	# middle of every side, a peaked cap: its shape says lantern where the light burns away the rest
 	_lantern_glass(lamp_c)
@@ -737,9 +743,12 @@ func _lantern_pole() -> void:
 	_special_for(&"LanternIron", iron).append_from(cap, 0, _xf(lamp_c + Vector3(0.0, high + 0.114, 0.0), 45.0))
 	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.022, 0.0), Vector3(sole, 0.044, sole))
 	_special_box(&"LanternIron", iron, lamp_c + Vector3(0.0, low - 0.085, 0.0), Vector3(0.08, 0.08, 0.08))
-	for link: int in range(4):    # the chain, turned by a quarter link by link
-		var at: Vector3 = lamp_c + Vector3(0.0, high + 0.21 + float(link) * 0.062, 0.0)
+	var at: Vector3 = lamp_c + Vector3(0.0, high + 0.21, 0.0)
+	var link: int = 0
+	while at.y - 0.04 < hang_to - 0.03:    # the chain, turned by a quarter link by link
 		_special_box(&"LanternIron", iron, at, Vector3(0.05, 0.08, 0.018), 90.0 * float(link % 2))
+		at.y += 0.062
+		link += 1
 
 
 ## The four panes, each with its own 0..1 UV, so that the flame's glow sits in the middle low down on every side.
@@ -918,12 +927,7 @@ func _build_gate() -> bool:
 	_box(Vector3(mid, 4.35, 0.0), Vector3(east_post + 3.4 + 0.4, 0.45, 0.45), timber, 0.0, false)
 	_box(Vector3(-3.4, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
 	_box(Vector3(east_post, 4.9, 0.0), Vector3(0.65, 0.3, 0.65), iron, 0.0, false)
-	_box(Vector3(mid, 3.85, 0.0), Vector3(0.05, 0.9, 0.05), iron, 0.0, false)
-	_box(Vector3(mid, 3.5, 0.0), Vector3(0.36, 0.06, 0.36), iron, 0.0, false)
-	_box(Vector3(mid, 3.0, 0.0), Vector3(0.32, 0.05, 0.32), iron, 0.0, false)
-	var glass: StandardMaterial3D = _emissive(AMBER, 5.0)
-	glass.resource_name = "mat_gate_lantern"
-	_special_box(&"LanternGlass", glass, Vector3(mid, 3.26, 0.0), Vector3(0.28, 0.40, 0.28))
+	_iron_lantern(Vector3(mid, 3.26, 0.0), 4.125)    # up to the cross-beam
 	# palisade on the west side only: stakes (visual) and one collider
 	var side: int = -1
 	for i: int in range(8):
@@ -958,9 +962,10 @@ func _build_gate() -> bool:
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
 	var gate_light: OmniLight3D = _lamp(lamps, root, "GateLantern", Vector3(mid, 3.26, 0.4), 2.0, 32.0)
+	_lantern_far(root, Vector3(mid, 3.26, 0.0))
 	var night: NightLights = NightLights.new()
 	night.lights = [gate_light] as Array[Light3D]
-	night.materials = [glass] as Array[StandardMaterial3D]
+	night.materials = [_lantern_material(), _far_mat] as Array[StandardMaterial3D]
 	_node(root, root, night, "NightLights")
 	var packed: PackedScene = PackedScene.new()
 	var err: int = packed.pack(root)

@@ -176,6 +176,25 @@ func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
 	assert_almost(light.omni_range, 60.0, 0.001)
 
 
+## P3-84: the north gate hangs the same lantern as the inn's pole; its light on the ground is as it was.
+func test_the_gate_lantern_is_the_inns() -> void:
+	var gate: Node3D = (load("res://scenes/world/poi/poi_gate.tscn") as PackedScene).instantiate() as Node3D
+	var glass: MeshInstance3D = gate.get_node("LanternGlass") as MeshInstance3D
+	var inn_glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	assert_almost(glass.get_aabb().size.distance_to(inn_glass.get_aabb().size), 0.0, 0.001, "the same glass")
+	assert_true((gate.get_node("LanternIron") as MeshInstance3D).get_aabb().encloses(glass.get_aabb()), "behind iron")
+	var night: NightLights = gate.get_node("NightLights") as NightLights
+	assert_true(night.materials.has(glass.mesh.surface_get_material(0)), "the clock fades the glass")
+	var far: MeshInstance3D = gate.get_node("LanternFar") as MeshInstance3D
+	assert_true(night.materials.has(far.material_override), "and the far card")
+	var light: OmniLight3D = gate.get_node("Lamps/GateLantern") as OmniLight3D
+	assert_almost(light.light_energy, 2.0, 0.001)
+	assert_almost(light.omni_range, 32.0, 0.001)
+	assert_almost(light.position.y, 3.26, 0.001)
+	assert_almost(light.position.z, 0.4, 0.001)
+	gate.free()
+
+
 func test_the_indoor_zone_tells_the_ambience() -> void:
 	await _spawn(Vector3(-1.0, 0.0, 3.0))
 	await _walk_to_local(-1.0, 1.0)
