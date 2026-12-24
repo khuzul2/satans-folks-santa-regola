@@ -164,7 +164,8 @@ static func met_gear(body: ExactBody, src: MeshSlicer.Source, posed: PackedVecto
 
 
 ## The sleeve or the leg torn open over a break: a jagged opening in the skin and cloth between the side of `front` (rest
-## space) and the point of the kink, the rest whole, so that what lies past the break is seen to hang on. `bind` is the struck bone's bind of the worn mesh. Null when the mesh has too little round there.
+## space) and the point of the kink, the rest whole, so that what lies past the break is seen to hang on. `bone` is the
+## struck bone. Null when the mesh has too little round there.
 static func tear(src: MeshSlicer.Source, bend: ExactDent.Bend, front: Vector3, bone: int) -> ExactWound:
 	var along: Vector3 = bend.along
 	var ahead: Vector3 = (front - along * front.dot(along)).normalized()
