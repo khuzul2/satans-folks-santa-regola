@@ -31,3 +31,19 @@ extends Resource
 @export var knee_muscle_mult: float = 1.0       # knees and hips
 @export var muscle_mult: float = 1.0            # strength of all muscles
 @export var time_mult: float = 1.0              # time they take to give way
+
+@export_group("Legs that fold (driven, after the hand-over)")
+@export var fold_s: float = 0.0                 # for this long the hips and knees are turned into their bend...
+@export var hip_fold_rad_s: float = 0.0         # ...at this rate, so that the hips break instead of the whole body leaning back over the knees
+@export var knee_fold_rad_s: float = 0.0
+@export var fold_nm: float = 0.0                # the least strength they are turned with, however slack the body is
+@export var fold_one_leg: bool = false          # only the leg on the side he goes down on: he topples over that hip
+@export var sit_ns: float = 0.0                 # on the pelvis alone, along the blow: the hips travel, he sits down backwards
+
+@export var leg_gravity: float = 1.0            # the legs are pulled down this much harder at first (as the arms are): a body going over stiff kicks no leg up
+
+@export_group("Going over")
+@export var side_from_swing: bool = false       # keels over to the side the swing carries him, not to a drawn one
+@export var topple_at_s: float = 0.0            # a second push, on the chest, to the side: a body that has sunk does not stay kneeling
+@export var topple_s: float = 0.3
+@export var topple_ns: float = 0.0

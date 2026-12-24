@@ -29,6 +29,21 @@ static var _cached: RagdollTuning
 @export var spin_max_rad_s: float = 10.0
 @export var body_dv_max_mps: float = 3.5        # one push never speeds a body up more than this
 
+@export_group("Arms")
+@export var arm_sink_gravity: float = 1.8       # a falling body's arms fall with it and stay raised: for this long they are pulled down harder
+@export var arm_sink_vary: float = 0.3          # +- share, left and right drawn apart
+@export var arm_sink_s: float = 0.3
+@export var arm_sink_mps: float = 0.5           # the speed down the forearms start with
+@export var arm_angular_damp: float = 3.0       # the arms turn against more than the rest: one that strikes the ground does not whip round
+
+@export_group("Long skirts")            # cloth to the ankles is weighted to the legs and cannot sag: folded legs carry it up into a dome over the body
+@export var long_skirt_models: PackedStringArray = PackedStringArray()     # file names of the bodies (assets/forged/characters)
+@export var skirt_hip_flex_max_deg: float = 40.0
+@export var skirt_knee_flex_max_deg: float = 45.0
+@export var skirt_hip_side_deg: float = 12.0
+@export var skirt_topple_at_s: float = 0.15     # legs that barely fold leave it standing stooped: it is pushed over (RagdollFall.topple_ns)
+@export var skirt_topple_ns: float = 22.0
+
 @export_group("Body")
 @export var linear_damp: float = 0.1
 @export var angular_damp: float = 1.2
