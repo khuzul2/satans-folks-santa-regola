@@ -56,6 +56,17 @@
         "assets/forged/world/cobble_stones.png"
       ],
       "shader_uses": "terrain_master.tres cobble_stones (mud stops at joints: ground and rain rings), read nearest, no mipmaps"
+    },
+    {
+      "id": "world_inn_stones",
+      "script": "content_src/world/inn_stones.py",
+      "recipe": "the inn yard's mud rule worked out once from splat.png and the noise lattice: RGB, 512 px over 21 m, R how much a place is paving, G what a whole stone centred there is",
+      "source_material": "splat.png",
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/inn_stones.png"
+      ],
+      "shader_uses": "terrain_master.tres inn_bake (the inn yard's paving: ground and rain rings), read linear, no mipmaps"
     }
   ]
 }

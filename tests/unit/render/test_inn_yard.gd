@@ -50,7 +50,7 @@ func test_the_turf_is_cleared_from_the_path_only() -> void:
 	assert_true(paved_cut > paved / 4 and paved_cut < paved, "grass grows between some of the stones: %d of %d cleared" % [paved_cut, paved])
 
 
-## The ground's own rule for the yard's mud (mud_yard, mud_inn_stones and mud_inn in the include, said again here) at
+## The ground's own rule for the yard's mud (mud_yard and mud_inn in the include and the baked stones, said again here) at
 ## 16 points a square metre, against the turf's mask. The mask is a metre coarse and knows no noise, so some mud stays
 ## under turf: about 12 m2 of 41 when this was written (its rim, the stones sunk in the core, and past the mask's radius).
 func test_little_of_the_yards_mud_stands_under_turf() -> void:
@@ -93,19 +93,64 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 	assert_true(under_m2 < 14.0, "of %.1f m2 of mud %.1f m2 lie under turf" % [mud_m2, under_m2])
 
 
-## The rule _stones and _field_at say again here is the include's, the yard judged at the stone's own places.
-func test_the_rule_said_here_is_the_shaders() -> void:
+## The shader reads the rule from a picture (content_src/world/inn_stones.py): it is the rule said here, and the shader
+## reads it as baked. Run the bake again after a change of the yard's numbers or of the splat map.
+func test_the_baked_yard_is_the_rule() -> void:
 	var code: String = FileAccess.get_file_as_string(INCLUDE).replace("\r", "")
-	for line: String in ["return mud_inn_field(at, mud_yard(at));", "if (mud_inn_at(at) < 0.5) {",
-			"float beside = min(min(mud_inn_at(at + vec2(inn_stone_step, 0.0)), mud_inn_at(at - vec2(inn_stone_step, 0.0))),",
-			"whole = step(0.5, beside);", "return mud_inn_at(xz);",
-			"return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);",
+	for line: String in ["return textureLod(inn_bake, (at - inn_yard.xy) / (2.0 * inn_bake_half) + 0.5, 0.0).rg;",
+			"float field = mud_inn_baked(xz).r;",
+			"return stone.x <= 0.0 ? field : mix(step(0.5, mud_inn_baked(stone.yz).g), field, far);",
 			"return d < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, d + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;",
 			"return distance(xz, inn_yard.xy) < inn_yard.w + 2.3;"]:
 		assert_true(code.contains(line), line)
+	# read as stored: lossless, no smaller copies, never re-packed for the GPU, and no colour conversion on the way
+	var settings: String = FileAccess.get_file_as_string("res://assets/forged/world/inn_stones.png.import")
+	for line: String in ["compress/mode=0", "mipmaps/generate=false", "detect_3d/compress_to=0"]:
+		assert_true(settings.contains(line), line)
+	assert_true(code.contains("uniform sampler2D inn_bake : hint_default_black, filter_linear, repeat_disable;"), "plain values, held at the edge")
+	var baked: Image = _image("res://assets/forged/world/inn_stones.png")
+	var splat: Image = _image(GrassField.SPLAT_PATH)
+	var lattice: Image = _image("res://shaders/inc/noise_lattice.png")
+	var yard_at: PackedFloat64Array = _uniform("inn_yard")
+	var half: float = _number("inn_bake_half")
+	var step_m: float = _number("inn_stone_step")
+	var worst: float = 0.0
+	var wrong: int = 0
+	var paving: int = 0
+	for row: int in range(3, baked.get_height(), 7):
+		for col: int in range(3, baked.get_width(), 7):
+			var share: Vector2 = Vector2(float(col) + 0.5, float(row) + 0.5) / Vector2(baked.get_size())
+			var at: Vector2 = Vector2(yard_at[0], yard_at[1]) + (share * 2.0 - Vector2.ONE) * half
+			var here: float = _field_at(splat, lattice, at)
+			var beside: float = 1.0
+			for offset: Vector2 in [Vector2(step_m, 0.0), Vector2(-step_m, 0.0), Vector2(0.0, step_m), Vector2(0.0, -step_m)]:
+				beside = minf(beside, _field_at(splat, lattice, at + offset))
+			var whole: bool = here >= 0.5 or beside >= 0.5
+			var c: Color = baked.get_pixel(col, row)
+			worst = maxf(worst, absf(c.r - here))
+			wrong += 1 if (c.g > 0.5) != whole else 0
+			paving += 1 if whole else 0
+	assert_true(paving > 200, "the yard has its paving: %d" % paving)
+	assert_true(worst < 0.03, "the field: off by %.3f at most" % worst)
+	assert_true(wrong <= 3, "the stones: %d of them differ" % wrong)
+	for x: int in baked.get_width():
+		assert_true(baked.get_pixel(x, 0).r + baked.get_pixel(x, baked.get_height() - 1).r
+				+ baked.get_pixel(0, x).r + baked.get_pixel(baked.get_width() - 1, x).r == 0.0, "nothing at the picture's edge")
 
 
-## mud_inn_stones of the include: mud or stone by the whole stone, and a single covered stone among stones stays stone.
+func _image(path: String) -> Image:
+	var image: Image = (load(path) as Texture2D).get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image
+
+
+func _number(named: String) -> float:
+	var rx: RegEx = RegEx.create_from_string("uniform float %s = ([0-9.]+);" % named)
+	return rx.search(FileAccess.get_file_as_string(INCLUDE)).get_string(1).to_float()
+
+
+## The rule of the baked stones: mud or stone by the whole stone, and a single covered stone among stones stays stone.
 func _stones(splat: Image, lattice: Image, stone_map: Image, xz: Vector2) -> float:
 	var uv: Vector2 = xz / 2.2      # splat_tile.w (test_plaza_mud holds the map to the texture's scale)
 	var m: Color = stone_map.get_pixel(posmod(floori(uv.x * stone_map.get_width()), stone_map.get_width()),
@@ -115,15 +160,14 @@ func _stones(splat: Image, lattice: Image, stone_map: Image, xz: Vector2) -> flo
 	var at: Vector2 = (uv + (Vector2(m.r, m.g) - Vector2.ONE * 0.5) * 0.5) * 2.2
 	if _field_at(splat, lattice, at) >= 0.5:
 		return 1.0
-	var rx: RegEx = RegEx.create_from_string("uniform float inn_stone_step = ([0-9.]+);")
-	var step_m: float = rx.search(FileAccess.get_file_as_string(INCLUDE)).get_string(1).to_float()
+	var step_m: float = _number("inn_stone_step")
 	var beside: float = 1.0
 	for offset: Vector2 in [Vector2(step_m, 0.0), Vector2(-step_m, 0.0), Vector2(0.0, step_m), Vector2(0.0, -step_m)]:
 		beside = minf(beside, _field_at(splat, lattice, at + offset))
 	return 1.0 if beside >= 0.5 else 0.0
 
 
-## mud_inn_field of the include.
+## How much a place is paving, the yard judged there (content_src/world/inn_stones.py field).
 func _field_at(splat: Image, lattice: Image, xz: Vector2) -> float:
 	var yard_at: PackedFloat64Array = _uniform("inn_yard")
 	var door: PackedFloat64Array = _uniform("inn_door")

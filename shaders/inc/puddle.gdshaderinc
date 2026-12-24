@@ -39,6 +39,8 @@ uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z o
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
 uniform float inn_stone_step = 0.22;                              // m from a paving stone to its neighbour
+uniform sampler2D inn_bake : hint_default_black, filter_linear, repeat_disable;   // content_src/world/inn_stones.py
+uniform float inn_bake_half = 10.5;                                // ... m each way from the yard's middle
 uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
 uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
 uniform vec4 cart_track_2 = vec4(7.0, -5.0, 0.5, -24.0);
@@ -125,44 +127,34 @@ float mud_yard(vec2 xz) {
 }
 
 // The inn yard's paving is the bare path to its door: the turf (GrassField, from the unwarped splat) stands on everything
-// else, so the churned fringe follows the path's edge, ragged, and is widest at the door.
-float mud_inn_field(vec2 xz, float yard) {
-	vec4 w = textureLod(splat_map, (xz - splat_origin) / splat_size, 0.0);
-	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
-	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
-	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
-	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);
-}
-
-// The inn yard's paving at a place, the yard judged there too.
-float mud_inn_at(vec2 at) {
-	return mud_inn_field(at, mud_yard(at));
-}
+// else, so the churned fringe follows the path's edge, ragged, and is widest at the door. Which place and which stone is
+// paving never changes, so it is worked out once (content_src/world/inn_stones.py, from inn_yard, inn_door,
+// inn_stone_step and the splat map) and read from inn_bake.
 
 // As far out as a stone of the inn's yard can reach from its middle: the yard's noisy edge and one stone.
 bool mud_near_inn(vec2 xz) {
 	return distance(xz, inn_yard.xy) < inn_yard.w + 2.3;
 }
 
-// As on the square (mud_plaza): mud or stone by the whole stone, judged at the stone's centre, and a single covered stone
-// among stones stays stone (it lay as a round patch of mud with a pale ring). `far` 0..1: where stones are too small on
-// screen to be told apart, the smooth field instead.
+// The baked rule at a place: r mud_inn_field with the yard judged there, g what a whole stone centred there is (paving,
+// or left to the mud; a single covered stone among paving stays paving, or it lay as a round patch with a pale ring).
+// test_inn_yard holds the picture to the rule said again there.
+vec2 mud_inn_baked(vec2 at) {
+	return textureLod(inn_bake, (at - inn_yard.xy) / (2.0 * inn_bake_half) + 0.5, 0.0).rg;
+}
+
+// As on the square (mud_plaza): mud or stone by the whole stone, judged at the stone's centre. `far` 0..1: where stones
+// are too small on screen to be told apart, the smooth field instead.
 float mud_inn_stones(vec2 xz, float far) {
 	if (!mud_near_inn(xz)) {
 		return 0.0;
 	}
+	float field = mud_inn_baked(xz).r;
+	if (far >= 1.0) {
+		return field;
+	}
 	vec3 stone = cobble_stone(xz);
-	if (stone.x <= 0.0) {
-		return mud_inn_at(xz);
-	}
-	vec2 at = stone.yz;
-	float whole = 1.0;
-	if (mud_inn_at(at) < 0.5) {
-		float beside = min(min(mud_inn_at(at + vec2(inn_stone_step, 0.0)), mud_inn_at(at - vec2(inn_stone_step, 0.0))),
-				min(mud_inn_at(at + vec2(0.0, inn_stone_step)), mud_inn_at(at - vec2(0.0, inn_stone_step))));
-		whole = step(0.5, beside);
-	}
-	return far > 0.0 ? mix(whole, mud_inn_at(xz), far) : whole;
+	return stone.x <= 0.0 ? field : mix(step(0.5, mud_inn_baked(stone.yz).g), field, far);
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).
