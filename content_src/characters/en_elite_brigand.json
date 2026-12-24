@@ -71,7 +71,7 @@
     "age": 0.5
   },
   "texture": {
-    "patches": 2,
+    "patches": 2, "patch_spots": [[658, 125], [920, 458]],
     "stains": 0.7,
     "soot": 0.3,
     "sweat": 0.5
