@@ -12,6 +12,18 @@
         "assets/ui/theme_main.tres"
       ],
       "purpose": "the one UI theme (art-direction 12)"
+    },
+    {
+      "id": "ui_display_preview",
+      "script": "src/ui/pause_menu.gd",
+      "recipe": "two renders of our own game, 960 x 540: the village square by night with the hand lantern and by day; shown behind the sliders of Settings > Gamma and contrast",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/ui/preview/day.png",
+        "assets/ui/preview/night.png"
+      ],
+      "purpose": "preview pictures of the gamma and contrast page (P3-69)"
     }
   ]
 }
