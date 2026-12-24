@@ -3,7 +3,8 @@ extends SkeletonModifier3D
 ## The hand of an actor closed round something it carries in every clip (P3-44: the torch). After the animation has set the pose, the finger
 ## joints get the authored fist of a HandGripDef, whatever the clip does with them, and the elbow (then the forearm and the wrist, for the
 ## rest) is bent so that the shaft stands: the clips were made for an empty hand that hangs or swings. The simulation of a ragdoll runs
-## after it: the arm is then the body's, the fist stays closed.
+## after it: the arm is then the body's, the fist stays closed. P3-50: the weapon hand is closed by the same node with `raises_arm` off:
+## fingers and a small fixed turn of the wrist, until `let_go`.
 
 var def: HandGripDef
 var holding: bool = true                    # false: the arm is left to the clip (a fallen body); the fist stays closed
@@ -26,6 +27,11 @@ var _open: float = 0.0                      # ...and swung out, away from the fa
 var _twist: float = 0.0                     # ...and the palm turned
 var _wrist: Quaternion = Quaternion.IDENTITY
 var _hold: float = 1.0
+var _gone: bool = false                     # let_go: the hand is empty
+var _fist: float = 1.0                      # 1 closed, 0 the clip's fingers
+var _tilt: Quaternion = Quaternion.IDENTITY # def.wrist_deg
+var _tilt_from: Quaternion = Quaternion.IDENTITY   # the wrist the last tilt found...
+var _tilt_left: Quaternion = Quaternion.IDENTITY   # ...and what it made of it
 var _fresh: bool = true
 
 const HOLD_FADE_S: float = 0.25
@@ -51,13 +57,43 @@ func setup(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D) -> bool:
 			continue
 		var d: Vector3 = grip.finger_deg[bone]
 		_fingers.append(i)
-		_closed.append(sk.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), deg_to_rad(d.z))))
-	if _fore >= 0:
-		_below[_fore] = true
-		for i: int in range(_fore + 1, sk.get_bone_count()):       # parents come before their children
+		_closed.append(sk.get_bone_rest(i).basis.get_rotation_quaternion() * _turn(d))
+	_tilt = _turn(grip.wrist_deg)
+	var root: int = _fore if grip.raises_arm else _hand
+	if root >= 0 and (grip.raises_arm or not _tilt.is_equal_approx(Quaternion.IDENTITY)):
+		_below[root] = true
+		for i: int in range(root + 1, sk.get_bone_count()):       # parents come before their children
 			if _below.has(sk.get_bone_parent(i)):
 				_below[i] = true
 	return true
+
+
+## Closes the weapon hand of `sk` round what is mounted on it (P3-50); null when the skeleton has no such hand.
+static func hold_weapon(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D) -> ActorGrip:
+	if grip == null or sk == null or sk.find_bone(grip.hand_bone) < 0:
+		return null
+	var out: ActorGrip = ActorGrip.new()
+	out.name = "WeaponGrip"
+	out.setup(sk, grip, carrier)
+	sk.add_child(out)
+	return out
+
+
+## Where an archetype's weapon sits in the frame of its hand bone: by its grip, or without one by the archetype's own offset and rotation.
+static func weapon_place(arch: ArchetypeDef) -> Transform3D:
+	if arch.weapon_grip != null:
+		return place(arch.weapon_grip)
+	return Transform3D(Basis(_turn(arch.hand_rotation_deg)), arch.hand_offset)
+
+
+## The same in the frame of the clip's hand bone, before the grip has turned the wrist: for whoever samples the clip alone.
+static func weapon_place_in_clip(arch: ArchetypeDef) -> Transform3D:
+	var at: Transform3D = weapon_place(arch)
+	return at if arch.weapon_grip == null else Transform3D(Basis(_turn(arch.weapon_grip.wrist_deg)), Vector3.ZERO) * at
+
+
+static func _turn(deg: Vector3) -> Quaternion:
+	return Quaternion.from_euler(Vector3(deg_to_rad(deg.x), deg_to_rad(deg.y), deg_to_rad(deg.z)))
 
 
 ## Puts the forged torch of the held scene (mesh and flame light) into the closed hand of `sk` (P3-44): adds the grip and the mount to the
@@ -96,11 +132,15 @@ static func hold_torch(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D, range
 
 ## Where the held thing sits in the frame of the hand bone.
 static func place(grip: HandGripDef) -> Transform3D:
-	var d: Vector3 = grip.rotation_deg
-	return Transform3D(Basis.from_euler(Vector3(deg_to_rad(d.x), deg_to_rad(d.y), deg_to_rad(d.z))).scaled(Vector3.ONE * grip.scale), grip.offset)
+	return Transform3D(Basis(_turn(grip.rotation_deg)).scaled(Vector3.ONE * grip.scale), grip.offset)
 
 
-## True for a bone that this node carries along with the forearm: outside the skeleton's update its pose is still the clip's (see `moved`).
+## The hand is empty (the weapon is gone): fingers and wrist go back to the clip over HOLD_FADE_S.
+func let_go() -> void:
+	_gone = true
+
+
+## True for a bone that this node carries along with the forearm (or the turned wrist): outside the skeleton's update its pose is still the clip's (see `moved`).
 func moves(bone: int) -> bool:
 	return _below.has(bone)
 
@@ -120,14 +160,33 @@ func apply(delta: float) -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null or _hand < 0:
 		return
+	_fist = move_toward(_fist, 0.0 if _gone else 1.0, delta / HOLD_FADE_S)
 	for i: int in range(_fingers.size()):
-		sk.set_bone_pose_rotation(_fingers[i], _closed[i])
+		sk.set_bone_pose_rotation(_fingers[i], _closed[i] if _fist >= 1.0 else sk.get_bone_pose_rotation(_fingers[i]).slerp(_closed[i], _fist))
+	if not def.raises_arm:
+		_turn_wrist(sk)
+		return
 	var to: float = 1.0 if holding else 0.0
 	_hold = to if _fresh else move_toward(_hold, to, delta / HOLD_FADE_S)
 	moved = Transform3D.IDENTITY
 	if _hold > 0.0 and _fore >= 0 and _upper >= 0:
 		_raise(sk, delta)
 	_fresh = false
+
+
+## The fixed turn of the wrist, from the clip's pose: a pose that this node itself left on the bone (nothing animates it) is not turned twice.
+func _turn_wrist(sk: Skeleton3D) -> void:
+	moved = Transform3D.IDENTITY
+	if _tilt.is_equal_approx(Quaternion.IDENTITY):
+		return
+	var from: Quaternion = sk.get_bone_pose_rotation(_hand)
+	if from.is_equal_approx(_tilt_left):
+		from = _tilt_from
+	var was: Transform3D = sk.get_bone_global_pose(_hand)
+	_tilt_from = from
+	_tilt_left = from * Quaternion.IDENTITY.slerp(_tilt, _fist)
+	sk.set_bone_pose_rotation(_hand, _tilt_left)
+	moved = sk.get_bone_global_pose(_hand) * was.affine_inverse()
 
 
 func _raise(sk: Skeleton3D, delta: float) -> void:
