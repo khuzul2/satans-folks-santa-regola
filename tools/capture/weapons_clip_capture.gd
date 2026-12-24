@@ -313,6 +313,15 @@ func _look_corpse(foe: CombatActor, fov: float, fallback: String, away: float = 
 	_show(hidden)
 
 
+## The look at the corpse only where the wound has not landed underneath him.
+func _look_corpse_if_up(foe: CombatActor, fov: float, fallback: String) -> void:
+	var spot: Array[Vector3] = await _wound_spot(foe, _lying(foe, fallback))
+	if spot[1].y > 0.3:
+		await _look_corpse(foe, fov, fallback)
+	else:
+		print("[CAPTURE] NOTE no corpse look, the wound faces %s" % spot[1])
+
+
 ## As _look_corpse, at a place given (a parted limb and its stump).
 func _look_at_place(at: Vector3, away: float, fov: float, from_side: Vector3 = Vector3.ZERO) -> void:
 	var hidden: Array[Node] = _hide_hands()
@@ -488,18 +497,16 @@ func _sword_arm() -> void:
 	foe.health = 1.0
 	_slow_on(true, "Arming sword - the arm comes off")
 	var exact: ExactBody = ExactBody.of(foe)
-	await _strong(foe, "sword-arm-kill", 10)
+	await _strong(foe, "sword-arm-kill", 8)
 	_slow_on(false, "Arming sword - the arm comes off")
-	await _watch_fall(foe, 66)
+	await _held_look(foe, "arm", "Arming sword - the arm comes off, held still", 1.4, 40.0)
+	_label.text = "Arming sword - the arm comes off"
+	await _watch_fall(foe, 80)
 	var part: Node3D = exact.last_piece
 	if part != null and is_instance_valid(part):
-		var stump: Vector3 = _lying(foe, "upperarm_l")
-		var out: Vector3 = stump - _lying(foe, "spine_03")       # from the side he lost it on
-		await _look_at_place(stump, 0.8, 30.0, out)
 		var bit: MeshInstance3D = part as MeshInstance3D
 		var at: Vector3 = bit.global_transform * bit.get_aabb().get_center() if bit != null else part.global_position
-		if at.distance_to(stump) > 0.35:
-			await _look_at_place(at, 0.8, 30.0)
+		await _look_at_place(at, 0.8, 30.0)
 	else:
 		print("[CAPTURE] FAIL no piece")
 
@@ -530,7 +537,7 @@ func _axe() -> void:
 
 
 ## One arrow or thrown knife with the body before the player: true once it has struck.
-func _loose(foe: CombatActor, label: String, draw_ticks: int) -> void:
+func _loose(foe: CombatActor, label: String, draw_ticks: int, after: int = 30) -> void:
 	var aim: Array[StringName] = [InputActions.BLOCK]
 	var both: Array[StringName] = [InputActions.BLOCK, InputActions.ATTACK]
 	var none: Array[StringName] = []
@@ -543,7 +550,7 @@ func _loose(foe: CombatActor, label: String, draw_ticks: int) -> void:
 		if foe.hits_taken > had:
 			break
 		await _cmd(both, none)
-	for i: int in range(30):
+	for i: int in range(after):
 		await _cmd(aim if foe.hits_taken == had else none, none)
 		if foe.hits_taken > had and i > 8:
 			break
@@ -566,9 +573,12 @@ func _ranged_segment(number: int, name_: String, id: StringName, variant: int, s
 	_ready_to_strike(foe, layers, arg("second-%d" % number, "spine_02"), away)
 	foe.health = 1.0
 	_label.text = name_ + ", killing"
-	await _loose(foe, name_ + " kill", 24)
+	await _loose(foe, name_ + " kill", 24, 10)
+	# which way a shot man falls is chance: both wounds are looked at before he drops
+	await _held_look(foe, "spine_02", name_ + ", killing, held still", 1.3, 26.0)
+	_label.text = name_ + ", killing"
 	await _watch_fall(foe, 60)
-	await _look_corpse(foe, 26.0, "spine_02")
+	await _look_corpse_if_up(foe, 26.0, "spine_02")
 
 
 func _thrown() -> void:
