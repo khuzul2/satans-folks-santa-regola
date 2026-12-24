@@ -31,7 +31,7 @@ const SPOTS: Dictionary = {
 }
 ## Recorded before MOOD-2 and MOOD-3 (hour 23, clear): spot -> the lamps whose light covers it.
 const COVERED_CLEAR: Dictionary = {
-	"church_nave": "altar_light_68 belfry_lamp_179 nave_light_69 porch_lamp_189 street_lamp_117 street_lamp_123 tower_lantern_185",
+	"church_nave": "altar_light_68 belfry_lamp_179 dormer_lamp_188 nave_light_69 porch_lamp_189 street_lamp_117 street_lamp_123 tower_lantern_185",
 	"corridor": "Corridor Hearth LanternPole Loft RoomBed TableA TableB",
 	"loft": "Hearth LanternPole Loft RoomBed RoomBench StairFoot StairTop TableA TableB",
 	"road_200": "",
@@ -49,7 +49,7 @@ const COVERED_CLEAR: Dictionary = {
 	"tap_floor": "Hearth LanternPole Loft RoomBed RoomBench StairFoot TableA TableB",
 }
 const COVERED_RAIN: Dictionary = {
-	"church_nave": "altar_light_68 belfry_lamp_179 nave_light_69 porch_lamp_189 tower_lantern_185",
+	"church_nave": "altar_light_68 belfry_lamp_179 dormer_lamp_188 nave_light_69 porch_lamp_189 tower_lantern_185",
 	"corridor": "Corridor Hearth LanternPole Loft RoomBed TableB",
 	"loft": "Hearth LanternPole Loft StairFoot TableA",
 	"road_200": "",

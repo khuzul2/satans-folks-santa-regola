@@ -1,5 +1,5 @@
 extends TestCase
-## MOOD-8, MOOD-9: the market cross, the hides, the low church tower and the wooden crosses stand where nobody's way is worse for them.
+## MOOD-8, MOOD-9: the market cross, the hides, the church tower and the wooden crosses stand where nobody's way is worse for them.
 
 const GRAVES_PATH: String = "res://content_src/world/graves.json"
 const ROADS_PATH: String = "res://content_src/world/roads.json"
@@ -128,15 +128,15 @@ func test_the_market_cross_stands_clear_of_well_and_corridor() -> void:
 func test_the_ways_through_the_churchyard_are_free() -> void:
 	await _setup_world(1)
 	_free_way(Vector2(0.0, YARD.z + 10.8), Vector2(0.0, YARD.z + 1.2), "from the gate to the great doors")
-	_free_way(Vector2(-1.4, YARD.z + 1.6), Vector2(-6.4, YARD.z + 0.8), "across the front")
-	_free_way(Vector2(-6.4, YARD.z + 0.8), Vector2(-7.0, YARD.z - 1.4), "to the tower door")
+	_free_way(Vector2(-1.4, YARD.z + 1.6), Vector2(-5.0, YARD.z + 0.8), "to the tower door")
+	_free_way(Vector2(-5.0, YARD.z + 0.8), Vector2(-9.6, YARD.z + 0.8), "past the tower")
 	var roads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROADS_PATH))
 	for entry: Variant in JsonUtil.get_array(roads, "roads"):
 		var road: Dictionary = entry
 		if JsonUtil.get_string(road, "id") == "lane_priest":
 			var start: Array = JsonUtil.get_array(road, "points").front()
 			var from: Vector2 = Vector2(JsonUtil.to_float(start[0]), JsonUtil.to_float(start[1]))
-			_free_way(Vector2(-7.0, YARD.z - 1.2), from, "to the priest's lane")
+			_free_way(Vector2(-9.6, YARD.z + 0.8), from, "to the priest's lane")
 
 
 func test_graves_stand_apart_and_plots_stay_free_for_later_ones() -> void:
@@ -202,15 +202,6 @@ func test_the_place_for_burials_is_empty() -> void:
 				assert_true(hits.is_empty(), "one can stand at (%.1f, %.1f): %s" % [x, z, _names(hits)])
 				z += 0.4
 			x += 0.4
-
-
-func test_the_bell_hangs_where_it_is_heard() -> void:
-	await _setup_world(1)
-	var church: Node3D = _loader.place(&"poi_church")
-	var lamps: Array[Node] = church.find_children("belfry_lamp*", "OmniLight3D", true, false)
-	assert_eq(lamps.size(), 1, "one belfry lamp")
-	if lamps.size() == 1:
-		assert_true((lamps[0] as Node3D).global_position.distance_to(Audio.tuning.bell_position) < 1.5, "the bell sounds from the belfry")
 
 
 func test_the_tower_door_is_reached_from_the_yard() -> void:

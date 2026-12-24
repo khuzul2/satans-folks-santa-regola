@@ -511,7 +511,7 @@ func _village() -> void:
 	else:
 		await _through_door(church_door, "church")
 	await _walk_to(Vector2(0.0, -18.0), "church_lane")
-	await _aim(Vector3(-7.0, 10.5, -44.0))
+	await _aim(Vector3(0.0, 20.0, -38.0))
 	await _shot("belfry")
 	# Forge.
 	await _walk_to(Vector2(4.0, -6.0), "square")

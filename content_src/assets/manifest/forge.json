@@ -2263,25 +2263,6 @@
       ]
     },
     {
-      "id": "church_tower_pieces",
-      "source": "made",
-      "source_licence": "CC0",
-      "purpose": "MOOD-9 battlements with a low roof, corner stones and a buttress for the church tower",
-      "script": "tools/forge/forge_mood.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json tower_; python tools/gd.py import",
-      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
-      "files": [
-        "assets/forged/props/tower_cap.glb",
-        "assets/forged/props/tower_cap.json",
-        "assets/forged/props/tower_quoins_a.glb",
-        "assets/forged/props/tower_quoins_a.json",
-        "assets/forged/props/tower_quoins_b.glb",
-        "assets/forged/props/tower_quoins_b.json",
-        "assets/forged/props/tower_buttress.glb",
-        "assets/forged/props/tower_buttress.json"
-      ]
-    },
-    {
       "id": "tex_haunt",
       "source": "made",
       "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3), each with its roughness (_orm) and normal (_n) map",

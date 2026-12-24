@@ -211,7 +211,7 @@ for pid, (w, d, fz, di) in HOUSES.items():
     NOGO[pid] = [(dx - 1.5, DOORS[pid][0][1] - 0.3, dx + 1.5, DOORS[pid][0][1] + 3.8)]
 FOOT["poi_smith"] = [(-3.6, -7.6, 3.6, -0.2)]
 NOGO["poi_smith"] = [(-3.5, -1.2, 3.5, 3.0)]
-FOOT["poi_church"] = [(-4.6, -15.6, 4.6, -0.3), (-10.4, -9.4, -3.6, -2.6), (-11.6, -8.9, -10.0, -3.4), (-10.0, -10.5, -4.4, -9.0)]
+FOOT["poi_church"] = [(-4.6, -15.6, 4.6, -0.3), (-8.5, -5.4, -3.6, -0.6)]
 NOGO["poi_church"] = [(-2.6, -1.0, 2.6, 13.0)]
 FOOT["poi_inn"] = [(-6.4, -8.4, 4.4, 0.4)]
 NOGO["poi_inn"] = [(-3.0, -0.4, 0.2, 3.6), (1.7, 2.6, 2.7, 4.2)]
@@ -684,17 +684,16 @@ def dress_church():
     # ivy on the nave walls and the tower
     for z in (-3.0, -7.0, -11.5):
         add(poi, "mk/prop-vine6", 4.35, z, 90.0, 1.0, y=3.4, flags=FLOAT, check=False)
-        if z < -9.0:   # the tower stands against the north wall down to here: ivy there would hang inside it
+        if z < -4.0:   # the first bay of the north wall is where the tower meets the nave: ivy there hangs inside the tower
             add(poi, "mk/prop-vine5", -4.35, z - 1.5, 270.0, 1.0, y=3.3, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine9", -6.4, -9.25, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
-    add(poi, "mk/prop-vine6", -10.25, -6.2, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine9", -6.0, -5.4, 180.0, 1.2, y=3.2, flags=FLOAT, check=False)
+    add(poi, "mk/prop-vine6", -8.45, -3.4, 270.0, 1.2, y=4.4, flags=FLOAT, check=False)
     # straw, mud, rubble, candles (offerings) at the doors
     for k in range(7):
         add(poi, "dr/straw_patch", r.uniform(-10, 10), r.uniform(-8, 11), r.uniform(0, 360), r.uniform(1.0, 1.6))
     add(poi, "dr/puddle_mud", 2.0, 13.8, 0.0, 1.3, check=False)
     add(poi, "dr/rubble", 5.5, -0.5, 30.0, 1.0)
     add(poi, "dr/rubble", -3.2, -0.2, 0.0, 1.0)
-    add(poi, "dr/rubble", -11.2, -10.4, 70.0, 0.9, check=False)       # what fell from the battlements
     for k in range(5):
         add(poi, "fp/candle-1", -1.2 + 0.6 * k, 0.7 + 0.12 * (k % 2), 0.0, 1.4, check=False, flags=FLOAT, y=0.17)
     add(poi, "dr/stain_1", 0.0, 0.9, 0.0, 1.0, check=False)

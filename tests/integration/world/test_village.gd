@@ -10,8 +10,8 @@ const PLACE_SURFACE_LIMIT: int = 16
 const PART_SURFACE_LIMIT: int = 20
 const POIS_PATH: String = "res://content_src/world/pois.json"
 ## The church tower in the frame of its place (x, z) and half its side.
-const TOWER_AXIS: Vector2 = Vector2(-7.0, -6.0)
-const TOWER_HALF: float = 3.0
+const TOWER_AXIS: Vector2 = Vector2(-6.0, -3.0)
+const TOWER_HALF: float = 2.0
 
 var _world: Node3D
 var _tree: SceneTree
@@ -168,17 +168,16 @@ func test_church_tower_is_the_landmark() -> void:
 	await _setup_world()
 	var church: Node3D = _loader.place(&"poi_church")
 	var box: AABB = _bounds(church)
-	# MOOD-9: low and heavy, without a pointed roof (was 20 to 26 m).
-	assert_true(box.end.y >= 12.5 and box.end.y <= 15.5, "the tower reaches %.1f m" % box.end.y)
-	# A ray down the tower axis hits its flat top: no spire.
-	var from: Vector3 = church.to_global(Vector3(TOWER_AXIS.x, 40.0, TOWER_AXIS.y))
-	var to: Vector3 = church.to_global(Vector3(TOWER_AXIS.x, -1.0, TOWER_AXIS.y))
+	assert_true(box.end.y >= 20.0, "the church mesh reaches %.1f m" % box.end.y)
+	assert_true(box.end.y <= 26.0, "the tower is not absurd (%.1f m)" % box.end.y)
+	# A ray down the tower axis hits its roof at 20 m or more, and the bell hangs below it.
+	var from: Vector3 = church.to_global(Vector3(-6.0, 40.0, -3.0))
+	var to: Vector3 = church.to_global(Vector3(-6.0, -1.0, -3.0))
 	var hit: Dictionary = _ray(from, to)
 	assert_false(hit.is_empty(), "the tower roof is solid")
 	if not hit.is_empty():
 		var hit_pos: Vector3 = hit["position"]
-		var top: float = hit_pos.y - church.global_position.y
-		assert_true(top >= 12.0 and top <= box.end.y, "tower top is %.1f m above the ground" % top)
+		assert_true(hit_pos.y - church.global_position.y >= 20.0, "tower top is %.1f m above the ground" % (hit_pos.y - church.global_position.y))
 	var nave_height: float = 0.0
 	var side: Dictionary = _ray(church.to_global(Vector3(3.0, 40.0, -8.0)), church.to_global(Vector3(3.0, -1.0, -8.0)))
 	if not side.is_empty():
@@ -267,8 +266,8 @@ func test_the_tower_carries_its_own_light_high_up() -> void:
 			belfry = true
 			var omni: OmniLight3D = light as OmniLight3D
 			assert_true(omni != null and omni.omni_range >= 30.0, "the belfry lamp carries")
-	# The tower is 14 m high (MOOD-9; the lamp at 16 m went with the pointed roof): its lamps burn in and at the belfry.
-	assert_true(highest >= 10.0, "a lamp in group lamp at least 10 m up the tower (%.1f)" % highest)
+	# Above the belfry (13.4 m): only a lamp at roof height keeps the roof, and so the tower, readable from 60 m.
+	assert_true(highest >= 16.0, "a lamp in group lamp at least 16 m up the tower (%.1f)" % highest)
 	assert_true(belfry, "a belfry lamp")
 
 
@@ -280,7 +279,7 @@ func test_the_tower_reads_from_afar_by_its_outside_lamps() -> void:
 	var night: NightLights = church.find_children("*", "NightLights", true, false)[0] as NightLights
 	night.apply(1.0)
 	# name, minimum energy, minimum range (m), minimum height (m)
-	var wanted: Array[Array] = [["tower_lantern", 4.0, 20.0, 10.0]]
+	var wanted: Array[Array] = [["dormer_lamp", 6.0, 24.0, 16.0], ["tower_lantern", 4.0, 20.0, 12.0]]
 	for row: Array in wanted:
 		var label: String = row[0]
 		var min_energy: float = row[1]
@@ -308,7 +307,7 @@ func test_the_tower_lantern_hangs_on_the_stone_under_the_eaves() -> void:
 		return
 	var lamp: OmniLight3D = lamps[0] as OmniLight3D
 	var at: Vector3 = church.to_local(lamp.global_position)
-	assert_true(at.y > 9.0 and at.y < 12.0, "in the belfry storey, under the eaves (%.1f m)" % at.y)
+	assert_true(at.y > 12.0 and at.y < 15.0, "in the belfry storey, under the eaves (%.1f m)" % at.y)
 	# The bracket is about 1 m deep: the tower front must be right behind it.
 	var hit: Dictionary = _ray(lamp.global_position, church.to_global(at + Vector3(0.0, 0.0, -1.3)))
 	assert_false(hit.is_empty(), "a wall within the bracket's reach behind the lantern")
