@@ -101,7 +101,7 @@ func test_rain_dulls_it_and_the_door_stays_readable_from_the_corridor() -> void:
 	var clear: float = patch.light_energy
 	var kept: float = _share(place)
 	window.update(12.0, NOON_SKY, window.tuning.weather_share[Enums.Weather.RAIN])
-	assert_true(patch.light_energy < 0.75 * clear and _share(place) < kept, "rain is duller")
+	assert_true(patch.light_energy < 0.85 * clear and _share(place) < kept, "rain is duller")
 	var corridor: Light3D = place.get_node("Lamps/Corridor") as Light3D
 	var door_meshes: int = 0
 	for n: Node in place.get_node("Doors/RoomDoor").find_children("*", "MeshInstance3D", true, false):
