@@ -28,7 +28,12 @@ def color(hexs: str) -> str:
 
 
 def num(v: object) -> str:
-    return ("%.3f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
+    """Always with a decimal point: Godot reads "1" as an int, and duplicate() drops an int on a float uniform, from the
+    original too (a tinted body took day_cloth and day_warmth from every villager)."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    s = ("%.3f" % float(v)).rstrip("0")
+    return s + "0" if s.endswith(".") else s
 
 
 def tres(name: str, shader: str, hatch: str, textures: dict[str, str], params: dict, tint: str | None) -> str:

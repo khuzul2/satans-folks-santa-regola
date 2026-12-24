@@ -95,10 +95,12 @@ var _last_floor: Vector3 = Vector3.INF
 var _wears_forged: bool = false
 var revives_used: int = 0                  # the Revived: times it has got up again
 var rises_made: int = 0                    # ...and times it came up out of the ground or off the floor
+var ended_by_head_blow: bool = false       # the last blow was a strong one to the head that ended a Revived for good
 var eyes: EyePair                          # the shades' glowing eyes, only when the body has none of its own (see _find_model_eyes)
 var _eyes_on: bool = true
 var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
+var weapon_grip: ActorGrip                 # the hand closed round the weapon (archetype.weapon_grip), or null
 var torch_grip: ActorGrip                  # ...and the hand closed round it
 var _torch_let_go: bool = false             # P3-46: dropped while the hand is still there: nothing holds the arm up any more
 const TORCH_PUSH_MPS: float = 0.5           # ...how a falling torch leaves the hand: a little away from the body,
@@ -190,6 +192,7 @@ func _build_gear() -> void:
 	_find_model_eyes()
 	if _eye_meshes.is_empty():
 		_mount_eyes()
+	PaleDetail.mount(self)
 
 
 func _take_id() -> void:
@@ -251,6 +254,8 @@ func bind_dismemberment(cutter: Dismemberment) -> void:
 		cutter.severed.connect(_on_severed)
 		if torch_grip != null:
 			cutter.cutting.connect(torch_grip.apply.bind(0.0))       # the limb comes off in the pose that is seen
+		if weapon_grip != null:
+			cutter.cutting.connect(weapon_grip.apply.bind(0.0))
 
 
 func _exit_tree() -> void:
@@ -408,9 +413,9 @@ func _mount_weapon() -> void:
 	hand_mount = attach
 	weapon_node = weapon_def.model.instantiate() as Node3D
 	weapon_node.name = "Weapon"
-	weapon_node.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(archetype.hand_rotation_deg.x),
-			deg_to_rad(archetype.hand_rotation_deg.y), deg_to_rad(archetype.hand_rotation_deg.z))), archetype.hand_offset)
+	weapon_node.transform = ActorGrip.weapon_place(archetype)
 	attach.add_child(weapon_node)
+	weapon_grip = ActorGrip.hold_weapon(skeleton, archetype.weapon_grip, self)
 
 
 const EYE_SHADER: String = "res://content/actors/eye_glow.gdshader"
@@ -826,6 +831,8 @@ func camera_gap_m(eye: Vector3) -> float:
 		var pose: Transform3D = skeleton.get_bone_global_pose(_reach_bones[i])
 		if torch_grip != null and torch_grip.moves(_reach_bones[i]):
 			pose = torch_grip.moved * pose               # the arm the torch raised, not the clip's
+		if weapon_grip != null and weapon_grip.moves(_reach_bones[i]):
+			pose = weapon_grip.moved * pose
 		var xf: Transform3D = skel_xf * pose
 		var gap: float = BodyReach.distance_to_box(xf.affine_inverse() * eye, _reach_boxes[i])
 		if gap < nearest:
@@ -1076,6 +1083,7 @@ func is_warded() -> bool:
 
 
 func apply_hit(info: HitInfo, result: HitResult) -> void:
+	ended_by_head_blow = false
 	if body == Body.DEAD:
 		return
 	if hit_gate.is_valid():
@@ -1127,7 +1135,7 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	if result.wants_sever:
 		_on_sever(result.part)
 	if result.killed:
-		die(info)
+		die(info, result)
 		damaged.emit(info, result)
 		return
 	if result.stagger_s > 0.0 or result.reaction == Enums.Reaction.STAGGER:
@@ -1310,6 +1318,8 @@ func disarm(push_dir: Vector3) -> void:
 	if weapon_node != null:
 		weapon_node.queue_free()
 		weapon_node = null
+	if weapon_grip != null:
+		weapon_grip.let_go()
 	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
 	var push: Vector3 = (flat.normalized() * 1.5 if flat.length() > 0.01 else Vector3.ZERO) + Vector3.UP * 1.2
 	DroppedWeapon.spawn(get_parent(), weapon_def, where, push)
@@ -1327,15 +1337,17 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
-## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`.
-func die(info: HitInfo) -> void:
+## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
+func die(info: HitInfo, result: HitResult = null) -> void:
 	if body == Body.DEAD:
 		return
 	if archetype.immortal:
 		health = actor_def.health
 		part_damage.clear()
 		return
-	if archetype.revives and _wants_to_get_up(info):
+	if archetype.revives and result != null:
+		ended_by_head_blow = is_final_head_blow(info, result.part, body, _ambush_tuning().revive_head_blow_damage)
+	if archetype.revives and not ended_by_head_blow and _wants_to_get_up(info):
 		_go_down()
 		return
 	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
@@ -1364,7 +1376,7 @@ func die(info: HitInfo) -> void:
 	_register_corpse()
 
 
-# --- the Revived (8.8): up out of the ground, down, and up again unless beheaded or burned ---------------------------
+# --- the Revived (8.8): up out of the ground, down, up again unless beheaded, burned or head-struck ------------------
 
 ## Comes up out of the ground over `seconds` (after `delay_s` under it): the earth bursts, the model climbs from `rise_depth_m` under the
 ## floor (hands first, then head and torso, then it stands), nothing hits it and it hits nothing, and the brain does not act until it is up.
@@ -1474,6 +1486,14 @@ func is_beheaded() -> bool:
 
 func is_burned() -> bool:
 	return _burned
+
+
+## A strong melee blow to the head of one still in the fight (staggered or knocked down too) ends a Revived for good: heavy, a
+## riposte, or `min_damage` and more. The head stays on. One that is down to rise again (DOWNED) is not ended by it.
+static func is_final_head_blow(info: HitInfo, part: Enums.BodyPart, posture: Body, min_damage: float) -> bool:
+	if info == null or part != Enums.BodyPart.HEAD or (posture != Body.LIVE and posture != Body.STAGGER and posture != Body.KNOCKDOWN):
+		return false
+	return DismemberRules.is_melee(info.kind) and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
 
 
 func _wants_to_get_up(info: HitInfo) -> bool:

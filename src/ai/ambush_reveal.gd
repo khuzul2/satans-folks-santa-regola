@@ -149,12 +149,12 @@ static func rim_material(t: AmbushTuning) -> ShaderMaterial:
 	return m
 
 
-## Lays `rim` over the meshes of `body` that wear no overlay; returns those that wear it.
+## Lays `rim` over the meshes of `body` that wear no overlay but a pale detail (which comes back by itself); returns those that wear it.
 static func overlay_rim(body: Node, rim: ShaderMaterial) -> Array[MeshInstance3D]:
 	var out: Array[MeshInstance3D] = []
 	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
-		if mi != null and (mi.material_overlay == null or mi.material_overlay == rim):
+		if mi != null and (mi.material_overlay == null or mi.material_overlay == rim or PaleDetail.is_pale(mi.material_overlay)):
 			mi.material_overlay = rim
 			out.append(mi)
 	return out

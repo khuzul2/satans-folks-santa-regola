@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
 [ext_resource type="PackedScene" path="res://assets/forged/characters/en_watchman/en_watchman.glb" id="m0"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_sword_watchman_r.tres" id="hilt"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -91,4 +92,5 @@ parry_window_s = 0.22
 cue_pain = &"villager_pain"
 cue_death = &"villager_death"
 hand_bone = &"hand_r"
+weapon_grip = ExtResource("hilt")
 hand_rotation_deg = Vector3(0.0, 0.0, 0.0)
