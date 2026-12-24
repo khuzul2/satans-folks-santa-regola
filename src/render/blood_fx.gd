@@ -118,14 +118,15 @@ static func _auto() -> BloodFx:
 
 ## Hit effect at `at` (world), `normal` = the way the blood leaves the wound (surface normal or the weapon's push).
 ## severity 0..1. child = true: nothing at all (game-design.md 8).
+## `fly`: the way the drops that reach the ground are thrown, when not `normal`.
 ## `light`: a light blow that did not kill throws less (tuning.light_burst_severity_max).
 static func spawn_hit(at: Vector3, normal: Vector3, severity: float = 0.5, kind: Kind = Kind.SLASH, child: bool = false,
-		light: bool = false) -> void:
+		light: bool = false, fly: Vector3 = Vector3.ZERO) -> void:
 	if child:
 		return
 	var fx: BloodFx = _auto()
 	if fx != null:
-		fx.hit(at, normal, minf(severity, fx.tuning.light_burst_severity_max) if light else severity, kind)
+		fx.hit(at, normal, minf(severity, fx.tuning.light_burst_severity_max) if light else severity, kind, fly)
 
 
 ## Where a blow at `world_pos` flying along `along` (world) throws its blood from: [a point on the drawn skin, the way out of it]; empty
@@ -267,6 +268,7 @@ func _build_bursts() -> void:
 	_drop_mat.shader = load(DROP_SHADER) as Shader
 	_drop_mat.set_shader_parameter(&"streak", tuning.droplet_streak)
 	_drop_mat.set_shader_parameter(&"size_skew", tuning.spurt_size_skew)
+	_drop_mat.set_shader_parameter(&"glint", tuning.spurt_glint)
 	drop_mesh.material = _drop_mat
 	# the jet: thin and long, a continuous stream that breaks into beads as it slows
 	var jet_mesh: QuadMesh = QuadMesh.new()
@@ -405,7 +407,7 @@ func _soft_dot() -> Texture2D:
 
 
 # ------------------------------------------------------------------------------------------------ hits
-func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind) -> void:
+func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind, fly: Vector3 = Vector3.ZERO) -> void:
 	var reduced: bool = DismemberGuard.reduced_gore
 	var sev: float = clampf(severity, 0.0, 1.0)
 	if reduced:
@@ -413,9 +415,11 @@ func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind) -> void:
 	var n: Vector3 = normal.normalized() if normal.length() > 0.001 else Vector3.UP
 	var mult: Vector3 = tuning.kind_mult[int(kind)]
 	_fire_burst(at, n, sev, mult, kind, reduced)
-	var rays: int = roundi(lerpf(float(tuning.droplet_rays_min), float(tuning.droplet_rays_max), sev) * mult.z)
+	# a blow on a body (`fly` given) is the only call for it, and throws what reaches the ground for both of the calls it used to get
+	var share: float = tuning.body_drop_rays_mult if fly != Vector3.ZERO else 1.0
+	var rays: int = roundi(lerpf(float(tuning.droplet_rays_min), float(tuning.droplet_rays_max), sev) * mult.z * share)
 	for i: int in range(rays):
-		_throw_droplet(at, n, sev)
+		_throw_droplet(at, fly.normalized() if fly.length() > 0.001 else n, sev)
 
 
 func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind = Kind.SLASH, reduced: bool = false) -> void:
@@ -779,11 +783,10 @@ func skin_burst(target: Node, world_pos: Vector3, along: Vector3) -> PackedVecto
 		if met == null or met.point.distance_to(local) >= best_d:
 			continue
 		best_d = met.point.distance_to(local)
-		# out of the skin, leaning back to where the blow came from and a little up; never into the body
+		# on along the swing, over the skin and lifted off it; never into the body, and not back into the striker's face
 		var normal: Vector3 = (mi.global_transform.basis * met.normal).normalized()
-		var way: Vector3 = normal - along.normalized() * tuning.burst_back_frac + Vector3.UP * tuning.burst_up_frac
-		if way.normalized().dot(normal) < 0.4:
-			way += normal
+		var swing: Vector3 = along.normalized()
+		var way: Vector3 = (swing - normal * swing.dot(normal)) + normal * tuning.burst_out_frac + Vector3.UP * tuning.burst_up_frac
 		out = PackedVector3Array([mi.global_transform * met.point, way.normalized()])
 	return out
 

@@ -1193,7 +1193,7 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	var light: bool = info.kind == Enums.MoveKind.LIGHT and not result.killed
 	var skin: PackedVector3Array = PackedVector3Array() if child else BloodFx.burst_point(model_root, at, info.direction)
-	BloodFx.spawn_hit(at if skin.is_empty() else skin[0], normal if skin.is_empty() else skin[1], sev, kind, child, light)
+	BloodFx.spawn_hit(at if skin.is_empty() else skin[0], normal if skin.is_empty() else skin[1], sev, kind, child, light, normal)   # what lands on the ground still flies as the blow went
 	if not child:
 		BloodFx.stain_at(model_root, at, sev, info.direction, info.kind == Enums.MoveKind.HEAVY or result.killed)       # GD 12.3: none on a child
 

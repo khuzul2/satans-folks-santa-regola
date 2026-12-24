@@ -61,8 +61,10 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var spurt_scale_min: float = 0.012          # droplets are tiny: most are a fraction of this (blood_drop.gdshader size skew)
 @export var spurt_scale_max: float = 0.022
 @export var spurt_size_skew: float = 5.0              # blood_drop.gdshader: higher = more of the drops are a tenth of spurt_scale
+@export var spurt_glint: float = 0.35                 # blood_drop.gdshader: how much of the light a drop mirrors (a mirrored sky turns it grey)
+@export var body_drop_rays_mult: float = 2.0           # droplets traced to the ground for a blow on a skinned body, times droplet_rays
 @export var light_burst_severity_max: float = 0.5     # a light blow that does not kill throws at most as much as this severity
-@export var burst_back_frac: float = 0.6              # a burst leaves along the skin's way out, leant this much back against the blow
+@export var burst_out_frac: float = 0.6               # a burst leaves along the swing, over the skin, and this much out of it
 @export var burst_up_frac: float = 0.25               # ... and this much up
 @export var spurt_count_min: int = 12
 @export var spurt_count_max: int = 64
