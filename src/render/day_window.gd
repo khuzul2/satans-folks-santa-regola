@@ -23,6 +23,9 @@ var _dust_material: StandardMaterial3D
 var _materials: Dictionary[Material, ShaderMaterial] = {}
 var _people: Array[GeometryInstance3D] = []
 var _scan_in: float = 0.0
+var _day: float = 0.0
+var _share: float = -1.0       # what the materials carry
+var _masked: int = -1          # 1: the other lamps skip the room; 0: they do not; -1: not written yet
 
 
 func _ready() -> void:
@@ -51,7 +54,7 @@ func _make_door_fill() -> void:
 	_door_fill = SpotLight3D.new()
 	_door_fill.name = "DoorFill"
 	_door_fill.transform = Transform3D(Basis.IDENTITY, tuning.door_fill_from).looking_at(tuning.door_fill_at, Vector3.UP)
-	_door_fill.light_cull_mask = RoomFlames.ROOM_LAYER      # no shadow: it must not reach the corridor
+	_door_fill.light_cull_mask = RoomFlames.DOOR_LAYER      # no shadow: the door and nothing else
 	_door_fill.light_color = tuning.light_color
 	_door_fill.light_specular = 0.0
 	_door_fill.spot_range = tuning.door_fill_range_m
@@ -70,8 +73,8 @@ static func sky_of(key: LightKey) -> float:
 	return key.sky_horizon_color.srgb_to_linear().get_luminance() * key.sky_energy
 
 
-## The room's own things (on RoomFlames.ROOM_LAYER) get their own copy of their materials. The door stays on the
-## world's layer with its full ambient light: it is used from both sides and must not sink into the dark.
+## The room's own things (on RoomFlames.ROOM_LAYER) get their own copy of their materials. The door has a layer of its
+## own (InnDressing) and keeps its full ambient light: it is used from both sides and must not sink into the dark.
 func adopt() -> void:
 	var inn: Node3D = get_parent() as Node3D
 	if inn == null or not inn.is_inside_tree():
@@ -91,6 +94,7 @@ func adopt() -> void:
 			if not _materials.has(own):
 				_materials[own] = own.duplicate() as ShaderMaterial
 			mesh.set_surface_override_material(surface, _materials[own])
+	_share = -1.0
 
 
 func _process(delta: float) -> void:
@@ -98,27 +102,33 @@ func _process(delta: float) -> void:
 	if controller == null or controller.last == null:
 		return
 	_scan_in -= delta
-	if _scan_in <= 0.0:
+	if _scan_in <= 0.0 and _day > 0.0:     # by night the window takes no part
 		_scan_in = tuning.scan_s
 		find_people()
 	update(controller.hour(), sky_of(controller.last), controller.weather_mix(tuning.weather_share))
 
 
-## People standing in the room take the window's light too; those who have left it give the layer back.
+## People standing in the room take the window's light too; those who have left it give the layer back. Only who came
+## or went is touched: a change of layers under lamps is not free and once crashed the engine at shutdown.
 func find_people() -> void:
 	var inn: Node3D = get_parent() as Node3D
-	for g: GeometryInstance3D in _people:
-		if is_instance_valid(g):
-			g.layers &= ~RoomFlames.ROOM_LAYER
-	_people.clear()
-	if inn == null or not inn.is_inside_tree():
-		return
-	for actor: Node in get_tree().get_nodes_in_group(GroupNames.ACTOR):
-		var body: Node3D = actor as Node3D
-		if body == null or not _inside(inn, AABB(body.global_position + Vector3(0.0, 1.0, 0.0), Vector3.ZERO)):
-			continue
-		for n: Node in body.find_children("*", "GeometryInstance3D", true, false):
-			var g: GeometryInstance3D = n as GeometryInstance3D
+	var here: Dictionary[GeometryInstance3D, bool] = {}
+	if inn != null and inn.is_inside_tree():
+		for actor: Node in get_tree().get_nodes_in_group(GroupNames.ACTOR):
+			var body: Node3D = actor as Node3D
+			if body == null or not _inside(inn, AABB(body.global_position + Vector3(0.0, 1.0, 0.0), Vector3.ZERO)):
+				continue
+			for n: Node in body.find_children("*", "GeometryInstance3D", true, false):
+				here[n as GeometryInstance3D] = true
+	for i: int in range(_people.size() - 1, -1, -1):
+		var gone: GeometryInstance3D = _people[i]
+		if not is_instance_valid(gone):
+			_people.remove_at(i)
+		elif not here.has(gone):
+			gone.layers &= ~RoomFlames.ROOM_LAYER
+			_people.remove_at(i)
+	for g: GeometryInstance3D in here:
+		if g.layers & RoomFlames.ROOM_LAYER == 0:
 			g.layers |= RoomFlames.ROOM_LAYER
 			_people.append(g)
 
@@ -132,8 +142,11 @@ func update(hour: float, sky: float, weather: float = 1.0) -> void:
 	# under a low sky (morning, early evening) the room keeps more of the ambient light, or it goes black
 	var kept: float = lerpf(tuning.ambient_share_dim, tuning.ambient_share, smoothstep(0.35, 0.95, raw)) * weather
 	var share: float = lerpf(1.0, kept, day)
-	for m: ShaderMaterial in _materials.values():
-		m.set_shader_parameter(&"ambient_share", share)
+	_day = day
+	if not is_equal_approx(share, _share):
+		_share = share
+		for m: ShaderMaterial in _materials.values():
+			m.set_shader_parameter(&"ambient_share", share)
 	_patch.light_energy = tuning.light_energy * bright * day
 	_patch.visible = _patch.light_energy > 0.01
 	# whatever the weather: the way out has to be found
@@ -144,8 +157,10 @@ func update(hour: float, sky: float, weather: float = 1.0) -> void:
 	_shaft_material.set_shader_parameter(&"tint", Color(tuning.light_color, tuning.shaft_alpha * bright * day))
 	_dust_material.albedo_color = Color(tuning.light_color, tuning.dust_alpha * bright * day)
 	var lamps: Node = get_parent().get_node_or_null("Lamps")
-	if lamps == null:
+	var masked: int = 1 if day > 0.0 else 0
+	if lamps == null or masked == _masked:
 		return
+	_masked = masked
 	for lamp_name: String in OTHER_LAMPS:
 		var lamp: Light3D = lamps.get_node_or_null(lamp_name) as Light3D
 		if lamp == null:
