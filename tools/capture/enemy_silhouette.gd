@@ -4,7 +4,7 @@ extends EnemySheets
 ## its walk and each of its attacks frame by frame.
 ##   python tools/gd.py capture enemy_silhouette --out C:\dev\sfsr-review\p3m --size=1600x900 --mode=sil,night,strips --phase=after
 ## phase=before names the clips the archetypes used before P3-M (the library sword swings, the old walks); after names the new ones.
-## after mounts the brigand's real torch (flame particles and an OmniLight, as CombatActor does) on the model's left hand.
+## after mounts the brigand's torch with the actor's own grip (ActorGrip.hold_torch).
 
 const ORDER: Array[String] = ["en_struck", "en_shade", "en_demon", "en_brigand", "en_revived", "en_elite_struck", "en_elite_brigand", "en_elite_revived",
 		"en_straw_man", "en_penitent", "en_cross_bearer", "en_sister", "en_thrall"]
@@ -74,31 +74,20 @@ func _clip_time(id: String, clip: StringName, frac: float) -> float:
 	return a.length * frac
 
 
+## The brigand's torch as CombatActor carries it (ActorGrip.hold_torch). The sheet's body is a bare model that faces +Z, so the grip is given
+## a carrier that faces the same way (-Z, as an actor's).
 func _mount_torch(s: Node3D) -> void:
 	var skels: Array[Node] = s.find_children("*", "Skeleton3D", true, false)
 	if skels.is_empty():
 		return
-	var skel: Skeleton3D = skels[0] as Skeleton3D
-	if skel.find_bone(&"hand_l") < 0:
+	var arch: ArchetypeDef = Content.get_def(&"arch_brigand") as ArchetypeDef
+	var carrier: Node3D = Node3D.new()
+	carrier.rotation.y = PI
+	s.add_child(carrier)
+	var grip: ActorGrip = ActorGrip.hold_torch(skels[0] as Skeleton3D, arch.torch_grip, carrier, arch.torch_range_m, arch.torch_energy)
+	if grip == null:
 		return
-	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
-	var mesh: Node3D = src.get_node("Mesh") as Node3D
-	var lamp: HeldFlame = src.get_node("Light") as HeldFlame
-	src.remove_child(mesh)
-	src.remove_child(lamp)
-	src.free()
-	var attach: BoneAttachment3D = BoneAttachment3D.new()
-	attach.bone_name = &"hand_l"
-	skel.add_child(attach)
-	mesh.scale = Vector3.ONE * 0.8
-	attach.add_child(mesh)
-	lamp.remove_from_group(GroupNames.LAMP)
-	lamp.omni_range = 6.0
-	lamp.base_energy = 1.6
-	lamp.shadow_enabled = false
-	attach.add_child(lamp)
-	lamp.position = mesh.position + Vector3(0.0, 0.38, 0.0)
-	for p: Node in mesh.find_children("*", "CPUParticles3D", true, false):
+	for p: Node in grip.mesh.find_children("*", "CPUParticles3D", true, false):
 		(p as CPUParticles3D).preprocess = 0.6
 
 

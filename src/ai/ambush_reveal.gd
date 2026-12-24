@@ -197,7 +197,7 @@ func _build() -> void:
 	figure.set_eyes_open(false)                    # the face stays dark; they open when it turns on him
 	figure.play(&"idle")
 	_health0 = figure.health
-	if figure.torch_light != null:
+	if is_instance_valid(figure.torch_light):
 		_torch_was_lit = figure.torch_light.visible     # seen from behind, only its amber pool shows: out until he is let go
 		figure.torch_light.visible = false
 	var space: PhysicsDirectSpaceState3D = director.arena.get_world_3d().direct_space_state
@@ -306,7 +306,7 @@ func release() -> void:
 		return
 	_released = true
 	_strip_rim()
-	if figure != null and is_instance_valid(figure) and figure.torch_light != null and _torch_was_lit:
+	if figure != null and is_instance_valid(figure) and is_instance_valid(figure.torch_light) and _torch_was_lit:
 		figure.torch_light.visible = true
 	if figure != null and is_instance_valid(figure) and figure.is_alive():
 		figure.staged = false
