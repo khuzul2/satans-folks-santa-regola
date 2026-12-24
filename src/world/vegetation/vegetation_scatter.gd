@@ -442,7 +442,20 @@ func scatter() -> int:
 		for gx: int in range(gx0, gx1):
 			for gz: int in range(gz0, gz1):
 				_candidate(zone, zi, gx, gz, step, area_per_item)
+	_set_down()
 	return out_species.size()
+
+
+## Recipe key `set_down`: [species, x, z, metres]. Things stand upright with their middle on the ground, so on a steep slope the
+## downhill side of a big rock hangs in the air; where one sees that, it is let into the slope.
+func _set_down() -> void:
+	for entry: Variant in JsonUtil.get_array(recipe, "set_down"):
+		var a: Array = entry
+		var species: int = species_names.find(str(a[0]))
+		var place: Vector2 = Vector2(JsonUtil.to_float(a[1]), JsonUtil.to_float(a[2]))
+		for i: int in range(out_species.size()):
+			if out_species[i] == species and place.distance_to(Vector2(out_pos[i].x, out_pos[i].z)) < 0.05:
+				out_pos[i] = Vector3(out_pos[i].x, snappedf(out_pos[i].y - JsonUtil.to_float(a[3]), 0.001), out_pos[i].z)
 
 
 ## Trees authored by tools/world/author_dressing.py (recipe key `authored`): [species, x, z, yaw, scale] at fixed places

@@ -18,7 +18,8 @@ uniform float always_on = 0.0;
 uniform float flicker = 0.12;
 // VIS-24: the forge mouth is a bed of coals, not an even pane: glowing lumps with dark gaps, hottest low down.
 uniform float coals = 0.0;
-uniform vec2 coals_size = vec2(0.9, 0.5);    // the pane in metres, so that the lumps stay round
+uniform vec2 coals_size = vec2(0.9, 0.5);    // the bed of coals in metres, so that the lumps stay round
+uniform float soot_width = 0.07;             // the pane is this much larger all round: soot on the stones, ragged
 // Through the pale dawn fog a half-lit pane washed out to a dull mauve: at dawn the panes burn brighter (MOOD-1).
 // How much of dawn it is comes from NightLights too (`dawn_level`, slot 6).
 instance uniform float dawn_level : hint_range(0.0, 1.0), instance_index(6) = 0.0;
@@ -34,14 +35,21 @@ void fragment() {
 	ROUGHNESS = mix(0.08, 0.8, on);
 	EMISSION = mix(glow_color, dawn_color, dawn_level) * glow_energy * on * wob * mix(0.55, 1.0, edge) * (1.0 + dawn_boost * dawn_level);
 	if (coals > 0.5) {
-		vec2 p = (UV - 0.5) * coals_size;
-		float heat = smoothstep(0.1, 0.8, UV.y + (nz_fbm2(p * 7.0) - 0.5) * 0.7);    // UV.y runs down the pane
+		vec2 p = (UV - 0.5) * (coals_size + 2.0 * soot_width);
+		vec2 bed = p / coals_size + 0.5;    // 0-1 over the bed; bed.y runs down it
+		float out_m = length(max(abs(p) - 0.5 * coals_size, vec2(0.0)));
+		if (out_m > soot_width * smoothstep(0.2, 0.75, nz_fbm2(p * 16.0 + 3.0))) {
+			discard;    // the stones show
+		}
+		float heat = smoothstep(0.1, 0.8, bed.y + (nz_fbm2(p * 7.0) - 0.5) * 0.7);
 		float lump = smoothstep(0.44, 0.66, nz_fbm2(p * 24.0 + 7.0));
 		float pulse = 0.75 + 0.25 * sin(TIME * 1.3 + nz_value(p * 18.0) * 12.0);
-		float e = lump * heat * pulse * edge;
+		float inside = smoothstep(0.0, 0.18, min(min(bed.x, 1.0 - bed.x), min(bed.y, 1.0 - bed.y)));
+		float e = lump * heat * pulse * inside;
 		vec3 hot = mix(glow_color, vec3(1.0, 0.44, 0.09), smoothstep(0.55, 0.9, e));    // never white: the grade greys past orange
-		ALBEDO = vec3(0.022, 0.018, 0.016);
-		ROUGHNESS = 0.95;
-		EMISSION = hot * glow_energy * on * wob * (e * e + 0.04 * heat * edge);
+		ALBEDO = vec3(0.0015);    // soot: the lamp in front of the mouth finds nothing to light
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+		EMISSION = hot * glow_energy * on * wob * (e * e + 0.04 * heat * inside);
 	}
 }
