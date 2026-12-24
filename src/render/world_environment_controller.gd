@@ -266,6 +266,7 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
+	_write_sky_water()
 	_apply_flash(delta)
 
 
@@ -545,6 +546,13 @@ func _shadow_tinted(c: Color) -> Color:
 		return c
 	var t: Color = _shown_grade.fog_tint * (c.get_luminance() / maxf(_shown_grade.fog_tint.get_luminance(), 0.001))
 	return c.lerp(t, _shown_grade.fog_tint_mix)
+
+
+## MOOD-6: how bright the sky really seen is beside an overcast noon's, for the water that mirrors it. The exposure
+## brightens sky and water alike, so it is not counted.
+func _write_sky_water() -> void:
+	var lum: float = sky_material.sky_top_color.srgb_to_linear().get_luminance() * sky_material.sky_energy_multiplier
+	RenderingServer.global_shader_parameter_set(&"g_sky_water", clampf(lum / tuning.water_sky_noon, 0.0, 1.0))
 
 
 func _write_globals(hour_value: float, layer: LightKey) -> void:

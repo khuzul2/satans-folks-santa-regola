@@ -38,6 +38,7 @@ uniform vec4 cart_track_1 = vec4(-2.0, 6.0, 7.0, -5.0);
 uniform vec4 cart_track_2 = vec4(7.0, -5.0, 0.5, -24.0);
 uniform vec4 cart_track_3 = vec4(-2.0, 6.0, -22.0, 9.0);
 uniform vec4 cart_track_4 = vec4(3.0, 0.0, 23.0, 20.0);
+uniform float cart_half_day = 0.7;                                // a road's wheel tracks by day, at least this far from its middle (m)
 uniform float cart_gauge = 0.75;                                  // half the track gauge (m)
 uniform float cart_rut_width = 0.2;
 uniform float cart_rut_night : hint_range(0.0, 1.0) = 0.35;       // share of the cart tracks' depth seen on a dry night: full, they lie as ruled black lines
@@ -65,14 +66,21 @@ vec2 mud_suv(vec2 xz) {
 	return (xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
 }
 
-// The road at xz from its control texel: x how much road, y its two wheel tracks, z 0 at the centre line, 1 at the edge.
-vec3 mud_road(vec2 xz, vec4 ctl) {
+// The road at xz from its control texel: x how much road, y its two wheel tracks by night, z 0 at the centre line, 1 at
+// the edge, w the tracks by day. The night's follow the road's ragged edge, which bends a narrow road's two tracks into
+// loops; the day's follow the road's line itself, two gentle tracks at least a cart's half gauge from its middle.
+vec4 mud_road(vec2 xz, vec4 ctl) {
 	float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(xz * 1.1) - 0.5) * 0.7 + (nz_fbm2(xz * 0.23 + 8.0) - 0.5) * 2.4 * ground_grunge;
 	float half_w = max(ctl.g * 4.0, 0.5);
 	float road_k = (1.0 - smoothstep(-0.45, 0.55, edge_m)) * step(0.01, ctl.g);
 	float dc = abs(edge_m + half_w);
 	float rut = exp(-sq((dc - 0.38 * half_w) / (0.11 + 0.05 * half_w))) * road_k * (0.75 + 0.5 * nz_value(xz * 0.6));
-	return vec3(road_k, rut, clamp(dc / half_w, 0.0, 1.0));
+	float line_m = ctl.r * 8.0 - 3.0;
+	float line_c = abs(line_m + half_w) + (nz_value(xz * 0.45 + 5.0) - 0.5) * 0.14
+			+ (nz_value(xz * 3.3 + 37.0) - 0.5) * 0.24 + (nz_value(xz * 9.0 + 19.0) - 0.5) * 0.1;    // ragged sides
+	float day_rut = exp(-sq((line_c - max(0.38 * half_w, cart_half_day)) / (0.11 + 0.05 * half_w)))
+			* (1.0 - smoothstep(-0.2, 0.4, line_m)) * step(0.01, ctl.g) * (0.75 + 0.5 * nz_value(xz * 0.6));
+	return vec4(road_k, rut, clamp(dc / half_w, 0.0, 1.0), day_rut);
 }
 
 // The share of the cobbles here that is under mud. Stones show only where they join paving: along the houses, round the
@@ -178,10 +186,15 @@ float mud_level(float wetness) {
 
 // 0..1 water on churned mud. On a road it lies in the two wheel tracks, broken, with a mud crown between them; elsewhere
 // in wide ragged pools, with a stone breaking the surface here and there.
-float mud_water(vec2 xz, float hollow, float level, float shore, float road_share, float road_rut) {
+float mud_water(vec2 xz, float hollow, float level, float shore, float road_share, float road_rut, bool by_day) {
 	float open_pool = smoothstep(level - shore, level + shore, hollow);
 	if (road_share > 0.0) {
 		float line = smoothstep(0.55, 0.68, road_rut) * smoothstep(0.34, 0.44, nz_value(xz * 0.6 + 9.0));
+		if (by_day) {
+			// stretches of unequal length with mud between them, and ragged sides
+			line = smoothstep(0.55, 0.68, road_rut + (nz_value(xz * 6.0 + 4.0) - 0.5) * 0.34)
+					* smoothstep(0.46, 0.54, nz_value(xz * 0.55 + 9.0) * 0.7 + nz_value(xz * 1.9 + 21.0) * 0.3);
+		}
 		float big = smoothstep(level + 0.09 - shore, level + 0.09 + shore, hollow);
 		open_pool = mix(open_pool, max(line, big), road_share);
 	}
@@ -203,7 +216,7 @@ float mud_stone_top(float stone_ao, float stone_share) {
 float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	vec4 sw = textureLod(splat_map, mud_suv(xz), 0.0);
 	sw /= max(sw.r + sw.g + sw.b + sw.a, 0.0001);
-	vec3 road = mud_road(xz, road_texel((xz - splat_origin) / splat_size, day_k));
+	vec4 road = mud_road(xz, road_texel((xz - splat_origin) / splat_size, day_k));
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
 	float stones = mud_inn_stones(xz, yard);
@@ -221,7 +234,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	}
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
 	cart = mix(cart, min(cart * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0), day_k);   // the ground's frayed ruts by day
-	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
+	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), mix(road.y, road.w, day_k) * (1.0 - yard), day_k > 0.5) * muddy;
 	// no water, and so no ring, on the stone tops of the inn's paving that the ground leaves dry
 	float top = stones > 0.0 ? mud_stone_top(textureLod(tex_cobble_ao, xz / splat_tile.w, 0.0).r, stones) : 0.0;
 	pool *= 1.0 - top;
