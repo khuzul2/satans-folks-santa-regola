@@ -204,6 +204,7 @@ def to_pixels_raw(c):
 # layout stays, and the true road only in these areas: x from, x to, z from, z to (m), blended over DAY_BLEND_M.
 # The one switch for the day's roads (turf, ground tint and whatever else reads ground_road.png): False keeps the approved
 # narrow layout and corrects only the areas below; True takes the true road everywhere (the wide roads).
+# Decided by the owner: the roads stay narrow, as in the approved meadow, so False is the decided state.
 TRUE_ROAD_EVERYWHERE = False
 DAY_TRUE_ROAD = {
     "gate_junction": (-7.0, 10.0, 100.0, 111.0),
