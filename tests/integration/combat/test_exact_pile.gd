@@ -144,6 +144,7 @@ func test_two_dying_on_one_spot_are_not_thrown_apart() -> void:
 	b.global_position = a.global_position + Vector3(0.05, 0.0, 0.0)
 	_kill(a)
 	_kill(b)
+	await _wait(12)                       # a body joins the pile when its ragdoll takes over, after the killing blow is seen
 	var pile: ExactPile = ExactPile.of(a)
 	assert_true(pile.waiting() > 0, "overlapping at the start: excepted")
 	var fastest: float = await _wait(120)
@@ -189,9 +190,12 @@ func test_switch_off_bodies_are_as_before() -> void:
 	_kill(a)
 	await _wait(5)
 	for pb: PhysicalBone3D in a.ragdoll.bones:
-		assert_eq(pb.collision_layer, Layers.DEBRIS)
-		assert_eq(pb.collision_mask, Layers.WORLD)
-		assert_eq(pb.get_collision_exceptions().size(), 0)
+		# the ragdoll's own rules (its parts collide with each other on a layer of this body's own), none of the pile's
+		var own: int = pb.collision_layer & ~Layers.DEBRIS
+		assert_true(own >= 1 << ActorRagdoll.SELF_BIT_FIRST, "the body's own layer: %d" % own)
+		assert_eq(pb.collision_layer, Layers.DEBRIS | own)
+		assert_eq(pb.collision_mask, Layers.WORLD | own)
+		assert_eq(pb.collision_layer & ExactPile.LAYER, 0)
 	var holder: Node = _tree.current_scene if _tree.current_scene != null else _tree.root
 	assert_null(holder.get_node_or_null(ExactPile.NAME))
 

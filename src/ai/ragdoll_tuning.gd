@@ -1,0 +1,87 @@
+class_name RagdollTuning
+extends Resource
+## The numbers of the death ragdoll (architecture.md 6.5, art-direction.md 5.6). One instance: content/rules/ragdoll.tres.
+
+const PATH: String = "res://content/rules/ragdoll.tres"
+const CLUB_HEAD: StringName = &"club_head"
+const CLUB_BODY: StringName = &"club_body"
+const CLUB_LEG: StringName = &"club_leg"
+const CUT: StringName = &"cut"
+const THRUST: StringName = &"thrust"
+const MISSILE: StringName = &"missile"
+const NONE: StringName = &"none"                # no blow: fire, bleeding
+
+static var _cached: RagdollTuning
+
+@export var joints: Array[RagdollJoint] = []
+@export var falls: Dictionary[StringName, RagdollFall] = {}
+@export var thrust_move_prefixes: PackedStringArray = PackedStringArray()   # moves of piercing weapons that stab rather than slash
+
+@export_group("Variation")
+@export var muscle_time_vary: float = 0.25      # +- share, per joint
+@export var push_vary: float = 0.12             # +- share of the push
+@export var yaw_vary_deg: float = 9.0           # +- of the push's heading
+@export var knee_side_ns: float = 2.0           # up to this, to a side of the knees
+
+@export_group("Carried motion")
+@export var speed_max_mps: float = 5.0
+@export var walk_share: float = 0.75            # of the level speed: the legs that carried it stop driving
+@export var spin_max_rad_s: float = 10.0
+@export var body_dv_max_mps: float = 3.5        # one push never speeds a body up more than this
+
+@export_group("Arms")
+@export var arm_sink_gravity: float = 1.8       # a falling body's arms fall with it and stay raised: for this long they are pulled down harder
+@export var arm_sink_vary: float = 0.3          # +- share, left and right drawn apart
+@export var arm_sink_s: float = 0.3
+@export var arm_sink_mps: float = 0.5           # the speed down the forearms start with
+@export var arm_angular_damp: float = 3.0       # the arms turn against more than the rest: one that strikes the ground does not whip round
+
+@export_group("Long skirts")            # cloth to the ankles is weighted to the legs and cannot sag: folded legs carry it up into a dome over the body
+@export var long_skirt_models: PackedStringArray = PackedStringArray()     # file names of the bodies (assets/forged/characters)
+@export var skirt_hip_flex_max_deg: float = 40.0
+@export var skirt_knee_flex_max_deg: float = 45.0
+@export var skirt_hip_side_deg: float = 12.0
+@export var skirt_topple_at_s: float = 0.15     # legs that barely fold leave it standing stooped: it is pushed over (RagdollFall.topple_ns)
+@export var skirt_topple_ns: float = 22.0
+
+@export_group("Body")
+@export var linear_damp: float = 0.1
+@export var angular_damp: float = 1.2
+@export var friction: float = 0.9
+@export var self_gap_m: float = 0.012           # parts that start inside each other collide once they are this far apart
+
+@export_group("Rest")
+@export var settle_after_s: float = 1.6         # from here the damping rises, so a body never goes on shaking...
+@export var settle_s: float = 1.5               # ...to these, over this long
+@export var settle_linear_damp: float = 5.0
+@export var settle_angular_damp: float = 12.0
+@export var sleep_after_s: float = 5.0          # and whatever still moves slowly is put to sleep
+@export var sleep_below_mps: float = 0.4
+
+
+static func load_default() -> RagdollTuning:
+	if _cached == null:
+		_cached = load(PATH) as RagdollTuning
+	return _cached
+
+
+## Which fall the killing blow `info` gives when it lands on `part`.
+func kind_of(info: HitInfo, part: Enums.BodyPart) -> StringName:
+	if info == null:
+		return NONE
+	if info.kind == Enums.MoveKind.SHOT or info.kind == Enums.MoveKind.THROW:
+		return MISSILE
+	if (info.tags & Enums.TAG_BLUNT) != 0:
+		if part == Enums.BodyPart.HEAD:
+			return CLUB_HEAD
+		return CLUB_LEG if part == Enums.BodyPart.LEG_L or part == Enums.BodyPart.LEG_R else CLUB_BODY
+	for prefix: String in thrust_move_prefixes:
+		if String(info.move_id).begins_with(prefix):
+			return THRUST
+	if (info.tags & Enums.TAG_PIERCE) != 0 and (info.tags & Enums.TAG_SLASH) == 0:
+		return THRUST
+	return CUT if (info.tags & Enums.TAG_SLASH) != 0 else NONE
+
+
+func fall_of(kind: StringName) -> RagdollFall:
+	return falls[kind] if falls.has(kind) else falls[NONE]

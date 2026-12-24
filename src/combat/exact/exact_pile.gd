@@ -2,7 +2,8 @@ class_name ExactPile
 extends Node
 ## Fallen bodies and pieces rest on one another (exact cuts). Corpses, parted halves and severed limbs get a physics layer
 ## of their own that only they look at, so they pile up and never touch the player or the living (whose masks do not name
-## it). Bones of one ragdoll do not collide with each other. Two bodies that already overlap when one of them appears (a cut
+## it). Which bones of one ragdoll collide is the
+## ragdoll's own rule (ActorRagdoll._self_exceptions). Two bodies that already overlap when one of them appears (a cut
 ## stump, two halves, enemies dying shoulder to shoulder) pass through each other until they have come apart: nothing is
 ## thrown out of an overlap. A pile that will not rest is damped after ExactCuts.pile_calm_after_s.
 ## One node per scene, made by the first body handed to it.
@@ -52,9 +53,6 @@ func add_ragdoll(ragdoll: ActorRagdoll) -> void:
 		var capsule: CapsuleShape3D = shape.shape as CapsuleShape3D
 		var half: Vector3 = shape.transform.basis.y * maxf(capsule.height * 0.5 - capsule.radius, 0.0)
 		group.parts.append(_part(pb, shape.transform.origin - half, shape.transform.origin + half, capsule.radius))
-	for i: int in range(group.parts.size()):
-		for j: int in range(i + 1, group.parts.size()):
-			_except(group.parts[i].body, group.parts[j].body, true)
 	_add(group)
 
 

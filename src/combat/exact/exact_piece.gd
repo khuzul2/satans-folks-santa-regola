@@ -16,6 +16,7 @@ static func make_limb(cutter: Dismemberment, result: MeshSlicer.Result, pose: Ar
 	var mi: MeshInstance3D = rig.get_child(0) as MeshInstance3D
 	_dress(mi, mesh, skin_material, cut_material)
 	DismemberGuard.apply_mask(mi, cutter.physical_mask())
+	var breaks: Array[ExactBrokenLimb] = _carry_breaks(cutter.get_parent(), rig)
 	var skeleton: Skeleton3D = cutter.skeleton()
 	# the box of the piece's own vertices as they are posed now, square to its bone
 	var frame: Transform3D = skeleton.global_transform
@@ -27,7 +28,17 @@ static func make_limb(cutter: Dismemberment, result: MeshSlicer.Result, pose: Ar
 	var lo: Vector3 = Vector3(INF, INF, INF)
 	var hi: Vector3 = Vector3(-INF, -INF, -INF)
 	var skin: Dictionary = result.off[0]
-	for p: Vector3 in _posed(skin, pose):
+	var shown: Array[Transform3D] = pose.duplicate()         # with a broken limb bent, as it is drawn
+	var bind_names: PackedStringArray = cutter.segment_map().bind_names
+	for broken: ExactBrokenLimb in breaks:
+		var turned: Transform3D = broken.moved(skeleton.get_bone_global_pose(broken.bone))
+		for i: int in range(shown.size()):
+			var at: int = skeleton.find_bone(bind_names[i])
+			while at >= 0 and at != broken.child:
+				at = skeleton.get_bone_parent(at)
+			if at >= 0:
+				shown[i] = turned * shown[i]
+	for p: Vector3 in _posed(skin, shown):
 		var local: Vector3 = inverse * (skeleton.global_transform * p)
 		lo = lo.min(local)
 		hi = hi.max(local)
@@ -62,33 +73,45 @@ static func make_torso(cutter: Dismemberment, result: MeshSlicer.Result, skin_ma
 	var mi: MeshInstance3D = rig.get_child(0) as MeshInstance3D
 	_dress(mi, mesh, skin_material, cut_material)
 	DismemberGuard.apply_mask(mi, cutter.physical_mask())
+	var breaks: Array[ExactBrokenLimb] = _carry_breaks(cutter.get_parent(), rig)
 	var holder: Node3D = Node3D.new()
 	holder.name = "TorsoPiece"
 	cutter.limb_parent().add_child(holder)
 	holder.global_transform = skeleton.global_transform
 	holder.add_child(rig)
 	cutter.get_parent().tree_exiting.connect(holder.queue_free)      # the upper half goes when the corpse goes
+	if ragdoll != null:
+		ragdoll.write_pose(rig)
 	var own: ActorRagdoll = ActorRagdoll.new()
-	own.start(rig, push, "spine_03", 0.0, Callable(), upper)
+	own.breaks = breaks
+	own.start_piece(rig, push, upper)
 	holder.set_meta(&"ragdoll", own)
 	holder.set_meta(&"mesh", mi)
 	# the body keeps only the bones that still carry it
 	if ragdoll != null:
+		ragdoll.hand_on_speed(own)
 		var lower: PackedStringArray = _simulated(skeleton, names, result.keep_weight)
 		_remap(result.keep, skeleton, names, lower)
-		for i: int in range(ragdoll.bones.size() - 1, -1, -1):
-			var bone: PhysicalBone3D = ragdoll.bones[i]
-			var bone_name: String = bone.get(&"bone_name")
-			if not lower.has(bone_name):
-				ragdoll.bones.remove_at(i)
-				for child: Node in ragdoll.simulator.get_children():
-					if child is ActorRagdoll.Handover:            # still handing over: it must forget the bone
-						(child as ActorRagdoll.Handover).pushes.erase(bone)
-				bone.collision_layer = 0
-				bone.collision_mask = 0
-				bone.queue_free()
+		ragdoll.trim(lower)
 	ExactPile.of(cutter).add_ragdoll(own)                # after the lower half is trimmed: the halves part from their overlap
 	return holder
+
+
+## The breaks of the body's limbs, carried onto `rig` (a copy of its skeleton): a piece keeps its broken limb.
+static func _carry_breaks(actor: Node, rig: Skeleton3D) -> Array[ExactBrokenLimb]:
+	var out: Array[ExactBrokenLimb] = []
+	var held: Dictionary = actor.get_meta(ExactBody.BROKEN_META, {})
+	for limb: ExactBrokenLimb in held.values():
+		if not is_instance_valid(limb):
+			continue
+		var copy: ExactBrokenLimb = ExactBrokenLimb.new()
+		copy.bone = limb.bone
+		copy.child = limb.child
+		copy.point = limb.point
+		copy.turn = limb.turn
+		rig.add_child(copy)
+		out.append(copy)
+	return out
 
 
 static func _dress(mi: MeshInstance3D, mesh: ArrayMesh, skin_material: Material, cut_material: Material) -> void:
