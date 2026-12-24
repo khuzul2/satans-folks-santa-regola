@@ -23,6 +23,7 @@ var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
 var _cams: String = "house_cams.json"
+var _shadow: int = -1
 var _main: GameMain
 var _field: HeightField
 var _pois: Dictionary = {}
@@ -42,7 +43,7 @@ func _ready() -> void:
 		elif a.begins_with("--cams="):
 			_cams = a.substr(7)
 		elif a.begins_with("--shadow="):
-			Soul.debug_set_shadow(a.substr(9).to_int())
+			_shadow = a.substr(9).to_int()
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -60,6 +61,11 @@ func _run() -> void:
 	add_child(_main)
 	while not _main.is_ready_to_play:
 		await get_tree().process_frame
+	if _shadow >= 0:
+		Soul.debug_set_shadow(_shadow)
+		Game.state.run.flags.erase(HideFrames.FLAG)       # as a run that began at this level
+		for hides: Node in _main.find_children("*", "HideFrames", true, false):
+			(hides as HideFrames).refresh()
 	get_window().size = _size
 	# a window bigger than the screen is rescaled by the desktop: draw at the asked size whatever the window gets
 	get_window().content_scale_size = _size
