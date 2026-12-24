@@ -9,6 +9,7 @@ extends RefCounted
 ## an optional sphere in which it is split anyway (a joint). The body surface is capped; open cloth is cut and left
 ## open; small rigid pieces of gear go whole to the side that holds most of them.
 
+const FINGER_M: float = 0.15              # a finger is shorter than this across its box
 const CAP_MARK_A: float = 0.25          # COLOR.a of a cut face (skin has 0 gear, 1 flesh)
 const SEGMENTS: int = 13
 const KIND_BODY: int = 0
@@ -208,9 +209,10 @@ static func gear_components(src: Source, body: StringName) -> PackedByteArray:
 	for c: int in range(n):
 		if src.comp_kind[c] == KIND_BODY:
 			continue
-		# a listed count does not take a piece that lies wholly on a hand: the forged fingers are flesh, and one count
+		# a listed count does not take a small piece that lies wholly on a hand: the forged fingers are flesh, and one count
 		# of theirs (28) is also the brigand's band
-		var gear: bool = counts.has(count[c]) and off_hand[c] == 1 if listed else src.comp_kind[c] == KIND_RIGID
+		var finger: bool = off_hand[c] == 0 and (hi[c] - lo[c]).length() < FINGER_M
+		var gear: bool = counts.has(count[c]) and not finger if listed else src.comp_kind[c] == KIND_RIGID
 		out[c] = 1 if gear or (hi[c] - lo[c]).length() < tuning.gear_tiny_m else 0
 	return out
 
