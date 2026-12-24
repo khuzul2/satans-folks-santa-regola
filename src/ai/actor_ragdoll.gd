@@ -34,6 +34,7 @@ class Joint:
 	var parent: PhysicalBone3D
 	var child: PhysicalBone3D
 	var anchor: Vector3                    # the joint in the parent body's frame
+	var fold: float = 0.0                  # rad/s it is turned into its bend with while the fall folds the legs (0: not)
 
 
 ## Runs under the simulator: waits out the hand-over, starts the bodies, gives the push in slices, lets the muscles give way and the body
@@ -73,8 +74,13 @@ var _driver: Driver
 var _samples: Array[Sample] = []
 var _pushes: Dictionary[PhysicalBone3D, Vector3] = {}
 var _offsets: Dictionary[PhysicalBone3D, Vector3] = {}
+var _side_way: float = 1.0              # +1 goes down over its right side, -1 over its left
+var _topple: Vector3 = Vector3.ZERO     # the whole second push
+var _toppled: float = 0.0
+var _topple_at_s: float = 0.0
 var _apart: Array[Array] = []           # pairs [a, b] that start inside each other
 var _through: Array[PhysicalBone3D] = []    # parts that the animation left behind a wall
+var _skirted: bool = false              # a body with a skirt to the ankles: its legs stay nearly straight (RagdollTuning)
 var _given: float = 0.0
 var _wait_s: float = 0.0
 var _on_release: Callable
@@ -120,6 +126,7 @@ func start(skeleton: Skeleton3D, killing: RagdollBlow, history: Array[Sample] = 
 	fall = tuning.fall_of(blow.kind)
 	_samples = history.duplicate()
 	_on_release = on_release
+	_skirted = tuning.long_skirt_models.has(model_name(skeleton))
 	var rng: RandomNumberGenerator = Rng.stream(&"ai_ragdoll")
 	for i: int in range(tuning.joints.size() + 4):
 		variation.append(rng.randf_range(-1.0, 1.0))
@@ -194,9 +201,16 @@ func _tick(delta: float) -> bool:
 	_give_push(minf(t / maxf(fall.push_s, delta), 1.0))
 	var busy: bool = t < tuning.sleep_after_s
 	for j: Joint in joints:
-		if t - delta >= j.seconds:
+		var folding: bool = j.fold != 0.0 and t < fall.fold_s
+		var ended: bool = j.fold != 0.0 and not folding and t - delta < fall.fold_s
+		if ended:
+			_turn(j, 0.0)
+		if t - delta >= j.seconds and not folding and not ended:
 			continue          # no more writes: a written joint keeps its bodies awake
-		_motor(j, lerpf(j.spec.slack_nm, j.strength, 1.0 - smoothstep(0.0, 1.0, t / j.seconds)))
+		var torque: float = lerpf(j.spec.slack_nm, j.strength, 1.0 - smoothstep(0.0, 1.0, t / j.seconds))
+		_motor(j, maxf(torque, fall.fold_nm) if folding else torque)
+	_go_over(t)
+	_sink_arms(t, delta)
 	for i: int in range(_apart.size() - 1, -1, -1):
 		var a: PhysicalBone3D = _apart[i][0]
 		var b: PhysicalBone3D = _apart[i][1]
@@ -212,7 +226,9 @@ func _tick(delta: float) -> bool:
 	if k > 0.0 and t - delta < tuning.settle_after_s + tuning.settle_s:
 		for pb: PhysicalBone3D in bones:
 			pb.linear_damp = lerpf(tuning.linear_damp, tuning.settle_linear_damp, k)
-			pb.angular_damp = lerpf(tuning.angular_damp, tuning.settle_angular_damp, k)
+			var label: String = pb.get(&"bone_name")
+			var own: float = tuning.arm_angular_damp if label.contains("arm_") else tuning.angular_damp
+			pb.angular_damp = lerpf(own, tuning.settle_angular_damp, k)
 	if not busy:
 		_sleep()
 	return busy
@@ -267,6 +283,8 @@ func _release() -> void:
 	_find_through_walls()
 	_carry_motion(now)
 	_plan_push()
+	_start_arms()
+	_weigh_legs()
 
 
 ## Each body starts with the speed its bone had over the last two poses, the walk included.
@@ -291,6 +309,16 @@ func _carry_motion(now: Sample) -> void:
 		var q: Quaternion = (now.bones[i].basis.orthonormalized() * was.bones[i].basis.orthonormalized().inverse()).get_rotation_quaternion()
 		var angle: float = wrapf(q.get_angle(), -PI, PI)
 		pb.angular_velocity = Vector3.ZERO if absf(angle) < 0.0001 else (q.get_axis() * angle / span).limit_length(tuning.spin_max_rad_s)
+
+
+## The file name (no extension) of the imported body `skeleton` belongs to; "" when it is not part of one.
+static func model_name(skeleton: Skeleton3D) -> String:
+	var n: Node = skeleton
+	while n != null:
+		if n.scene_file_path.ends_with(".glb"):
+			return n.scene_file_path.get_file().get_basename()
+		n = n.get_parent()
+	return ""
 
 
 ## The way the model faces at rest, in skeleton space.
@@ -332,6 +360,12 @@ func _make_joints() -> void:
 		if spec.hinge and along.angle_to(d) > 0.001:
 			fb = Basis(Quaternion(d, along)) * frame
 		var side: Vector2 = Vector2(spec.side_min_deg, spec.side_max_deg)
+		var flex_max: float = spec.flex_max_deg
+		if _skirted and knee:
+			flex_max = minf(flex_max, tuning.skirt_knee_flex_max_deg)
+		elif _skirted and String(spec.bone).begins_with("thigh"):
+			flex_max = minf(flex_max, tuning.skirt_hip_flex_max_deg)
+			side = side.clampf(-tuning.skirt_hip_side_deg, tuning.skirt_hip_side_deg)
 		if String(spec.bone).begins_with("upperarm") and bend.cross(d).y < 0.0:
 			side = Vector2(-spec.side_max_deg, -spec.side_min_deg)
 		var made: Joint = Joint.new()
@@ -349,13 +383,13 @@ func _make_joints() -> void:
 			PhysicsServer3D.joint_make_hinge(made.rid, pa.get_rid(), a, pc.get_rid(), b)
 			PhysicsServer3D.hinge_joint_set_flag(made.rid, PhysicsServer3D.HINGE_JOINT_FLAG_USE_LIMIT, true)
 			# Godot with Jolt turns the body in [-upper, -lower] about the frame axis (measured)
-			PhysicsServer3D.hinge_joint_set_param(made.rid, PhysicsServer3D.HINGE_JOINT_LIMIT_LOWER, deg_to_rad(-spec.flex_max_deg))
+			PhysicsServer3D.hinge_joint_set_param(made.rid, PhysicsServer3D.HINGE_JOINT_LIMIT_LOWER, deg_to_rad(-flex_max))
 			PhysicsServer3D.hinge_joint_set_param(made.rid, PhysicsServer3D.HINGE_JOINT_LIMIT_UPPER, deg_to_rad(-spec.flex_min_deg))
 			PhysicsServer3D.hinge_joint_set_flag(made.rid, PhysicsServer3D.HINGE_JOINT_FLAG_ENABLE_MOTOR, true)
 			PhysicsServer3D.hinge_joint_set_param(made.rid, PhysicsServer3D.HINGE_JOINT_MOTOR_TARGET_VELOCITY, 0.0)
 		else:
 			PhysicsServer3D.joint_make_generic_6dof(made.rid, pa.get_rid(), a, pc.get_rid(), b)
-			var limits: Array[Vector2] = [Vector2(-spec.twist_deg, spec.twist_deg), side, Vector2(spec.flex_min_deg, spec.flex_max_deg)]
+			var limits: Array[Vector2] = [Vector2(-spec.twist_deg, spec.twist_deg), side, Vector2(spec.flex_min_deg, flex_max)]
 			var axes: Array[Vector3.Axis] = [Vector3.AXIS_X, Vector3.AXIS_Y, Vector3.AXIS_Z]
 			for k: int in range(3):
 				var ax: Vector3.Axis = axes[k]
@@ -370,6 +404,66 @@ func _make_joints() -> void:
 				PhysicsServer3D.generic_6dof_joint_set_param(made.rid, ax, PhysicsServer3D.G6DOF_JOINT_ANGULAR_MOTOR_TARGET_VELOCITY, 0.0)
 		_motor(made, made.strength)
 		joints.append(made)
+
+
+## The hips and knees a fall folds are turned into their bend (`Joint.fold`); 0 stops them.
+func _fold_legs() -> void:
+	if fall.fold_s <= 0.0 or _skirted:
+		return
+	for j: Joint in joints:
+		var label: String = j.spec.bone
+		var rate: float = fall.knee_fold_rad_s if label.begins_with("calf") else (fall.hip_fold_rad_s if label.begins_with("thigh") else 0.0)
+		if fall.fold_one_leg and not label.ends_with("_r" if _side_way > 0.0 else "_l"):
+			rate = 0.0
+		if rate != 0.0:
+			j.fold = rate
+			_turn(j, rate)
+
+
+## The motor's target speed about the axis of flexion (positive bends the natural way; the server counts the other way round).
+func _turn(j: Joint, rad_s: float) -> void:
+	if j.spec.hinge:
+		PhysicsServer3D.hinge_joint_set_param(j.rid, PhysicsServer3D.HINGE_JOINT_MOTOR_TARGET_VELOCITY, -rad_s)
+	else:
+		PhysicsServer3D.generic_6dof_joint_set_param(j.rid, Vector3.AXIS_Z, PhysicsServer3D.G6DOF_JOINT_ANGULAR_MOTOR_TARGET_VELOCITY, -rad_s)
+
+
+## The arms' extra weight: on at the hand-over, the left and the right drawn apart.
+func _start_arms() -> void:
+	var n: int = tuning.joints.size()
+	for side: int in range(2):
+		var mult: float = tuning.arm_sink_gravity * (1.0 + variation[(n + side) % variation.size()] * tuning.arm_sink_vary)
+		for part: String in ["upperarm_", "lowerarm_"]:
+			var pb: PhysicalBone3D = body_of(StringName(part + ("l" if side == 0 else "r")))
+			if pb == null:
+				continue
+			pb.gravity_scale = maxf(mult, 1.0)
+			pb.angular_damp = tuning.arm_angular_damp
+			if part == "lowerarm_":
+				pb.linear_velocity += Vector3.DOWN * tuning.arm_sink_mps * maxf(1.0 + variation[side] * tuning.arm_sink_vary, 0.0)
+
+
+func _weigh_legs() -> void:
+	for part: StringName in [&"thigh_l", &"calf_l", &"thigh_r", &"calf_r"]:
+		var pb: PhysicalBone3D = body_of(part)
+		if pb != null:
+			pb.gravity_scale = fall.leg_gravity
+
+
+func _sink_arms(t: float, delta: float) -> void:
+	if t >= tuning.arm_sink_s and t - delta < tuning.arm_sink_s:
+		for pb: PhysicalBone3D in bones:
+			pb.gravity_scale = 1.0
+
+
+func _go_over(t: float) -> void:
+	if _topple == Vector3.ZERO or t < _topple_at_s or _toppled >= 1.0:
+		return
+	var share: float = minf((t - _topple_at_s) / maxf(fall.topple_s, 1.0 / HZ), 1.0)
+	var chest: PhysicalBone3D = body_of(&"spine_03")
+	if chest != null:
+		chest.apply_impulse(_topple * (share - _toppled), Vector3.ZERO)
+	_toppled = share
 
 
 func _motor(j: Joint, torque: float) -> void:
@@ -484,6 +578,15 @@ func _plan_push() -> void:
 	var tip: Vector3 = Vector3.UP.cross(flat)
 	var fold: Vector3 = Vector3.UP.cross(ahead)
 	var side_way: float = signf(variation[n + 2]) if variation[n + 2] != 0.0 else 1.0
+	var right: Vector3 = ahead.cross(Vector3.UP)
+	if fall.side_from_swing and absf(blow.across.dot(right)) > 0.2:
+		side_way = signf(blow.across.dot(right))
+	_side_way = side_way
+	_topple_at_s = tuning.skirt_topple_at_s if _skirted else fall.topple_at_s
+	var over_ns: float = maxf(fall.topple_ns, tuning.skirt_topple_ns) if _skirted else fall.topple_ns
+	_topple = (right * side_way * 0.7 + flat) * over_ns * amount
+	_add_push(body_of(&"pelvis"), flat * fall.sit_ns * amount)
+	_fold_legs()
 	var keel: Vector3 = ahead * side_way
 	var twist: Vector3 = (-flat).cross(blow.across) * fall.twist_rad_s
 	if twist.length() < fall.twist_rad_s * 0.4:
@@ -494,6 +597,8 @@ func _plan_push() -> void:
 	_spin(&"Head", tip * fall.head_snap_rad_s + fold * fall.fold_rad_s)
 	_turn_round(twist)
 	var knees: Vector3 = ahead * fall.knee_ns + ahead.cross(Vector3.UP) * variation[n + 3] * tuning.knee_side_ns
+	if _skirted:
+		knees = Vector3.ZERO
 	for calf: StringName in [&"calf_l", &"calf_r"]:
 		var pb: PhysicalBone3D = body_of(calf)
 		if pb != null:
