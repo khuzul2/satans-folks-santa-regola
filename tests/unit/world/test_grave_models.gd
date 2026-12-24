@@ -10,9 +10,9 @@ const MANIFEST: String = "res://content_src/assets/manifest/forge.json"
 const CROSS_TRIANGLES: int = 700
 const MOUND_TRIANGLES: int = 400
 const OPEN_GRAVE_TRIANGLES: int = 1400
-const SOIL: String = "mat_ground_mud.tres"
+const SOIL: String = "mat_grave_soil.tres"
 const SOIL_DEPTH: float = -0.05          # the earth goes at least this far into the ground, or a gap shows
-const MATERIALS: Array[String] = ["mat_timber.tres", "mat_ground_mud.tres", "mat_grave_pit.tres"]
+const MATERIALS: Array[String] = ["mat_timber.tres", "mat_grave_soil.tres", "mat_grave_pit.tres"]
 
 
 ## The bounds of a piece in its own frame; its materials, its triangles and the foot of its earth are checked on the way.
@@ -64,6 +64,26 @@ func test_the_mounds() -> void:
 		var box: AABB = _bounds(id, MOUND_TRIANGLES)
 		assert_true(box.end.y > 0.08 and box.end.y < 0.35, "%s is %.2f m high" % [id, box.end.y])
 		assert_true(box.size.x < 1.2 and box.size.z > 1.6 and box.size.z < 2.5, "%s: %.2f x %.2f m" % [id, box.size.x, box.size.z])
+
+
+## Rain stands on no heap or mound: the same mud as the ground, without its puddles and less darkened when wet.
+func test_grave_earth_holds_no_puddle() -> void:
+	var soil: ShaderMaterial = load("res://assets/forged/materials/" + SOIL) as ShaderMaterial
+	assert_eq(soil.get_shader_parameter("puddle_amount"), 0.0, "no puddle on a heap")
+	assert_true(float(str(soil.get_shader_parameter("porosity"))) < 1.0, "a wet heap is only a little darker")
+	var mound: Node3D = (load("res://scenes/world/props/dressing/grave_mound.tscn") as PackedScene).instantiate() as Node3D
+	var mesh: MeshInstance3D = mound.get_node("Mesh") as MeshInstance3D
+	assert_eq(mesh.mesh.surface_get_material(0).resource_path.get_file(), SOIL, "the old mounds wear it too")
+	# Its faces look outward (Godot's front is clockwise): inside out it was a flat black shape.
+	for surface: int in range(mesh.mesh.get_surface_count()):
+		var arrays: Array = mesh.mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(points.size()))
+		for t: int in range(0, index.size(), 3):
+			var front: Vector3 = (points[index[t + 2]] - points[index[t]]).cross(points[index[t + 1]] - points[index[t]])
+			assert_true(front.dot(normals[index[t]]) > 0.0, "surface %d, triangle %d faces out" % [surface, t / 3])
+	mound.free()
 
 
 ## Two recipes or two manifest entries with one id overwrite each other's files at the next forge run.

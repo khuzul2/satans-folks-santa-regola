@@ -232,7 +232,7 @@ A light attack connects within 250 ms of input ◆. Every hit has a hit-stop, a 
 
 Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
 
-**Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, strikes maim but do not sever. During *Ire*, they sever.
+**Targeted strikes** depend on the body part hit: *head* stuns or kills, *arm* disarms after enough damage, *leg* slows and then knocks down, *shield* breaks under heavy weapons. Outside *Ire*, a strike severs a limb or the head only when it kills, and only with the arming sword or the hand axe. During *Ire*, strikes sever at the threshold below, and only then can a body be cut in two.
 
 **Shared numbers** ◆, so that every system computes a hit the same way:
 
@@ -242,7 +242,7 @@ Stamina regenerates 22 per second after 0.8 s. At 0 you are winded for 1.5 s.
 | Backstab | From behind, on a target that is not alerted: knife ×2.0, other melee ×1.5, during Avarice ×3.0 |
 | Head hit | Damage ×2 and a 1.2 s stun |
 | Arm, leg | Damage is also summed per limb: 30 on an arm disarms; 30 on a leg slows, 60 knocks down |
-| Severing | Only during Ire: limb total ≥ 40, or ≥ 20 with the falchion |
+| Severing | On a killing cut of the arming sword or hand axe; else only during Ire: limb total ≥ 40, or ≥ 20 with the falchion |
 | Stagger | Light 25, heavy 60, shove 40, bolt 100; ×1.5 for club and hammer. Poise is 100 (bear, Miclet, Inquisitor 250) and refills at 30 per second. At 0 the target staggers for 1.2 s |
 | A natural or NPC attack on another NPC | Severity × 18 damage |
 | The player blocks | Costs severity × 12 stamina, or severity × 20 guard with a shield |

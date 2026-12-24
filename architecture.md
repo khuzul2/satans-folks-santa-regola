@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -448,7 +448,15 @@ Verified in a prototype. Each character is one mesh with one surface:
 - `UV2.y` from 0.0 to 0.9 is the wear and blood mask. `UV2.y = 1.0 + (partner + 0.5) / 16` marks a **stump cap** that belongs to this segment and faces segment `partner`.
 - Instance uniforms: `severed_mask: int`, `keep_only: int`. In `vertex()`: a vertex of a hidden segment collapses to the origin. A cap collapses unless its partner is hidden.
 - Severing sets the bits of the cut segment and all its children, then spawns `SeveredLimb`: a pooled `RigidBody3D` with the same mesh, the pose baked at the moment of the cut, and `keep_only` set to those bits. At most 24 limbs; the oldest fade out.
-- `DismemberGuard.can_sever(actor: ActorDef, hit: HitInfo) -> bool` returns false unless `hit.is_ire` is set and the actor is an `ADULT` or a hostile `NOT_HUMAN`. Children are never cut, whatever happens. It is the only caller allowed to set `severed_mask`, and a test checks that.
+- `DismemberGuard` alone decides what may be cut off, only from an `ADULT` or a hostile `NOT_HUMAN`: `can_sever(actor: ActorDef, hit: HitInfo) -> bool` when `hit.is_ire` is set, `can_sever_trial(...)` when an edged melee blow of the player kills and exact cuts are on (below). A torso is parted only in Ire. Children are never cut, whatever happens. It is the only one allowed to set `severed_mask`, and a test checks that.
+
+**Exact cuts** (`src/combat/exact/`, switch `ExactCuts.enabled`, numbers in `ExactCuts` and `ExactWoundClass`): the player's blows on the adult human enemies in `ExactCuts.actor_ids` leave a wound where the drawn weapon met the drawn skin.
+
+- `PlayerCombat` records the blade as it is seen (`_note_drawn_blade`) and hands it over with the contact (`_exact_blow`). `WeaponSweep.Contact.aimed` is true only when the counted contact was moved from what the weapon met first to the head looked at; the wound then lies at `Contact.point`.
+- `ExactBody`, a child node made on the first hit, finds the places on the posed mesh and gives the body `exact_skin.gdshader`. That shader is a copy of `master_skin.gdshader` plus the wounds: **a change to one goes into the other.** It must not write `DEPTH` (that doubled the frame time).
+- Wounds are kept in the rest pose (`CUSTOM0`), so they move with the skin. At most six per body; the oldest goes.
+- Slicing a mesh, a club's wound and its dent run on `WorkerThreadPool` with plain data only: no node, no `RenderingServer`. A dent that takes longer than `dent_late_s` is not shown; a broken limb always is.
+- A broken limb is handed to the fall through the actor's meta `ExactBody.BROKEN_META`.
 
 ### 6.5 Animation
 
@@ -596,7 +604,7 @@ Rules:
 ## 11. Shaders
 
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
-- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only. `scenes/world/terrain_master.tres` is the terrain's alone: ground that is no terrain (the earth over the crypt stair hole) wears `crypt_earth.tres`, a copy the church author and `make_world_material.gd` write from it, and what the game sets on the ground at run time goes to every material in `GroundMaterials.all()` (P3-97, `test_ground_materials`). The terrain is drawn after the other opaque things (`render_priority` 1), and nothing else may wear its material.
 - `inc/house_age.gdshaderinc`: age of the village houses, switched on per material (`age_amount`). `bake_buildings.gd` writes into UV2 of every house vertex which opening is near and how far it is; a mesh without UV2 never ages. On thatch it goes by the texture row, which the `.glb` turns round: v runs down the slope (1 at the eave, about -3 at the ridge, cut ends 4 to 5, loose wisps 8 to 9). Places listed in its `WORN` get `mat_plaster_worn`, `mat_timber_worn` and `mat_planks_worn` in place of the plain ones (one for one, no extra surface); `age_worn` adds the daytime wear (`age_worn_plaster()`); gable pieces carry their own mark, `AGE_GABLE` with the metres above their foot, so that streaks start under the cross beam. The marks of these houses carry a minus sign in x: like the inn they age by day only and `house_age()` leaves them untouched from 20:30 to 4:48, so their night is the one from before (`tools/world/house_night_guard.py` compares the pictures, 3 % per area). The inn, built by its own script, uses the box `age_box` around its rooms instead: outside it ages, inside nothing changes. Its roof goes through `tools/world/worn_tiles.gd` (`WornTiles.worn()`), which moves the lower edge of the kit's tile sheet column by column and adds six loose tiles; the sheet above the eave stays closed. `house_age()` gives back how much of the surface colour the day sky lights in the shade (0 at night); `master_world` adds that to `EMISSION`. `gloss` tells it how much of the light's mirror a dirty lane keeps.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.

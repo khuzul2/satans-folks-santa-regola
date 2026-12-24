@@ -1,0 +1,44 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.2767,
+      2.8119,
+      1.5763
+    ],
+    "min": [
+      -2.22,
+      -0.3026,
+      -1.0897
+    ],
+    "size": [
+      4.4967,
+      3.1145,
+      2.666
+    ]
+  },
+  "budget_triangles": 3000,
+  "builder": "shed",
+  "bytes": 96328,
+  "file": "assets/forged/props/shed_lean.glb",
+  "id": "shed_lean",
+  "kind": "made",
+  "length_m": 4.4967,
+  "markers": {},
+  "materials": [
+    "mood_thatch",
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the posts",
+  "params": {
+    "depth": 1.9,
+    "eave": 1.65,
+    "lean": true,
+    "logs": 16,
+    "rise": 0.95,
+    "seed": 51,
+    "width": 3.6
+  },
+  "triangles": 1693,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

@@ -1,8 +1,8 @@
 class_name ExactCuts
 extends Resource
-## Trial "exact cuts": the one switch and the numbers. With `enabled` false (the default) the game behaves as before.
+## "Exact cuts": the one switch and the numbers. On by default; with `enabled` false the game shows the round stains and cuts of before.
 ## On: every weapon of the player leaves its wound where it struck an adult human enemy (ExactWoundClass), and the arming
-## sword's and the hand axe's blows sever along the plane of the drawn blade or edge. Switch: project setting `sfsr/trial/exact_cuts`, or the user argument `--exact-cuts`.
+## sword's and the hand axe's blows sever along the plane of the drawn blade or edge. Off: project setting `sfsr/trial/exact_cuts` = false; the user argument `--exact-cuts` puts it on again for one run.
 
 const SETTING: String = "sfsr/trial/exact_cuts"
 const ARG: String = "--exact-cuts"
@@ -184,5 +184,5 @@ static func tuning() -> ExactCuts:
 static func _read_switch() -> bool:
 	if OS.get_cmdline_user_args().has(ARG):
 		return true
-	var raw: Variant = ProjectSettings.get_setting(SETTING, false)
+	var raw: Variant = ProjectSettings.get_setting(SETTING, true)
 	return raw == true

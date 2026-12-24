@@ -43,6 +43,16 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 	return mat
 
 
+## Set by hand or by the world tools on the saved terrain material: a rerun keeps them.
+const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"]
+
+
+## P3-97: the ground is drawn after the other opaque things, so that what stands in front of it spares its costly shading.
+## Measured (2560x1440, two rounds, ten views): 1.6 to 17 % less GPU time than without it, pictures the same; why is not
+## proven. The copy for the crypt cover has it too.
+const TERRAIN_PRIORITY: int = 1
+
+
 ## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
 	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
@@ -54,7 +64,11 @@ static func make_terrain() -> ShaderMaterial:
 			gain = stored
 	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
 	mat.resource_name = "terrain_master"
+	mat.render_priority = TERRAIN_PRIORITY
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)
+	if current != null:
+		for name: StringName in TERRAIN_KEPT:
+			mat.set_shader_parameter(name, current.get_shader_parameter(name))
 	var layers: PackedStringArray = ["mud", "forest_floor", "rock", "cobble"]
 	for layer: String in layers:
 		for key: String in ["albedo", "normal", "roughness", "ao"]:
@@ -91,6 +105,8 @@ func _ready() -> void:
 		var terrain: ShaderMaterial = make_terrain()
 		var terrain_out: String = out_path if out_path != "" else "res://scenes/world/terrain_master.tres"
 		var terr_err: Error = save(terrain, terrain_out)
+		if terr_err == OK and terrain_out == GroundMaterials.TERRAIN:
+			terr_err = GroundMaterials.save_cover(terrain)     # the copy follows its source (P3-97)
 		print("[MAKE_MATERIAL] terrain saved ", terrain_out, " ", error_string(terr_err))
 		get_tree().quit(0 if terr_err == OK else 1)
 		return
