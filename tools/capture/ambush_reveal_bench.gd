@@ -217,7 +217,14 @@ func _finish() -> void:
 				phase, n, s["ms_median"], s["ms_p99"], s["ms_max"], s["gpu_median"], s["gpu_p99"], s["gpu_max"]])
 	if not _met:
 		var dark: Dictionary = stats["darkness"]
-		print("[BENCH] darkness slowest_frame_ms=%.2f (the figure is built in it, out of sight)" % dark["ms_max"])
+		var began_s: float = -1.0
+		var at_s: float = -1.0
+		for f: Dictionary in _frames:
+			if f["phase"] == "darkness":
+				began_s = f["t_s"] if began_s < 0.0 else began_s
+				if at_s < 0.0 and f["ms"] == dark["ms_max"]:
+					at_s = f["t_s"]
+		print("[BENCH] darkness slowest_frame_ms=%.2f offset_s=%.2f (into the dark; the figure is built in it, out of sight)" % [dark["ms_max"], at_s - began_s])
 	var spawn: Dictionary = _spawn_slowest()
 	if not spawn.is_empty():
 		print("[BENCH] %s slowest_frame_ms=%.2f offset_s=%.2f gpu=%.2f cpu=%.2f" % [

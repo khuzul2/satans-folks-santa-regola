@@ -343,7 +343,7 @@ func _dormant() -> Array[CombatActor]:
 ## The wave up to the figure built ahead, its rim laid on; null when none is built.
 func _to_built(d: WaveDirector) -> CombatActor:
 	await wait_for(func() -> bool: return _dormant().size() == 1, 60 * 20)
-	await frames(WaveDirector.RIM_AFTER_TICKS + 1)
+	await frames((CombatActor.BUILD_STEPS + 1) * WaveDirector.BUILD_STEP_TICKS + 1)
 	var list: Array[CombatActor] = _dormant()
 	assert_eq(list.size(), 1, "built in the dark")
 	return list[0] if list.size() == 1 else null
@@ -476,17 +476,34 @@ func test_an_abort_a_wave_over_the_wave_or_death_frees_the_built_figure() -> voi
 		assert_eq(tree.get_nodes_in_group(&"combat_actor").size(), 0, "%s: nobody" % way)
 
 
-func test_a_figure_that_would_now_wear_another_body_is_built_afresh() -> void:
+func test_a_figure_built_ahead_serves_in_its_variant_and_uses_up_one_draw() -> void:
 	await _world(94)
+	var rng: RandomNumberGenerator = Rng.stream(&"ai_actor")
 	var a: CombatActor = EnemySpawner.prepare(arena, &"en_struck")
-	var serial: int = CombatActor._serial
-	var moved: bool = false
-	for i: int in range(64):
-		if EnemySpawner.place(a, Vector3(0.0, 0.05, -4.0)):
-			break
-		moved = true
-		assert_true(a.dormant, "refused: nothing changed")
-		assert_eq(CombatActor._serial, serial)
-		Rng.stream(&"ai_actor").randi()
-	assert_true(not a.dormant or moved)
+	a.finish_build()
+	var model: int = a.get_node("Model").get_instance_id()
+	rng.randi()                                  # someone else draws while it waits
+	var state: int = rng.state
+	rng.randi_range(0, a.archetype.model_candidates.size() - 1)
+	var one_draw_on: int = rng.state
+	rng.state = state
+	EnemySpawner.place(a, Vector3(0.0, 0.05, -4.0))
+	assert_false(a.dormant)
+	assert_eq(a.get_node("Model").get_instance_id(), model, "the body that was built")
+	assert_eq(rng.state, one_draw_on)
+	a.queue_free()
+
+
+func test_the_figure_is_built_a_part_at_a_time_and_at_once_when_the_shaft_cannot_wait() -> void:
+	await _world(94)
+	var d: WaveDirector = _wave(&"struck", 1.0)
+	await wait_for(func() -> bool: return _dormant().size() == 1, 60 * 20)
+	var a: CombatActor = _dormant()[0]
+	assert_true(a.zones.is_empty() and a.animator == null, "only the scene yet")
+	await frames(3 * WaveDirector.BUILD_STEP_TICKS)
+	assert_false(a.zones.is_empty(), "zones in")
+	assert_null(a.animator, "the animator not yet")
+	EnemySpawner.place(a, Vector3(0.0, 0.05, -4.0))
+	assert_not_null(a.animator, "finished on placing")
+	assert_false(a.dormant)
 	a.queue_free()

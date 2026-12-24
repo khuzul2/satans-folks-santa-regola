@@ -36,8 +36,8 @@ const RAY_TOP_M: float = 6.0
 const RAY_BOTTOM_M: float = -1.0
 const LAMP_MARGIN_M: float = 2.0
 const ROUTED_WAIT_S: float = 2.0            # everyone left has run: the wave is over after this long
-const BUILD_AFTER_TICKS: int = 8            # LOOK-11: the reveal's figure is built this long after the dark begins to fall...
-const RIM_AFTER_TICKS: int = 4              # ...and its rim overlay laid on this much later: never both in one frame
+const BUILD_AFTER_TICKS: int = 4            # LOOK-11: the reveal's figure is begun this long after the dark begins to fall...
+const BUILD_STEP_TICKS: int = 2             # ...and each further part of it (CombatActor.build_step, then the rim) this much later
 const BUILD_DEPTH_M: float = 40.0           # where it is built: under the yard (it is hidden and out of the physics space there too)
 const TYPE_STRUCK: StringName = &"struck"
 const TYPE_RED_EYES: StringName = &"red_eyes"
@@ -64,6 +64,7 @@ var _ahead: CombatActor                        # LOOK-11: the figure, built in t
 var _ahead_id: StringName = &""
 var _ahead_rim: ShaderMaterial
 var _ahead_ticks: int = 0                      # ticks to the next step of building it; 0 = nothing to do
+var _ahead_step: int = 0                       # parts of its body built
 var type_override: AmbushType                 # LOOK-8: a setup callable may hand in a type of its own (a trial), instead of the shipped `type_id`
 var tell: AmbushTell
 var controller: WaveController = WaveController.new()    # P3-F: the perk of the type (straw, penitents, mob, sisters)
@@ -475,8 +476,8 @@ func _abandon_reveal() -> void:
 	_drop_ahead()
 
 
-# LOOK-11: building the figure is most of what its appearance cost (a frame of 40 to 52 ms), so it is done in the dark before: the body a few
-# ticks after the dark begins to fall, its rim overlay a few later. If the shaft comes sooner than that, it is spawned there and then.
+# LOOK-11: building the figure is most of what its appearance cost (a frame of 40 to 52 ms), so it is done in the dark before, a part every
+# few ticks: the scene, the parts of the body, the rim overlay. If the shaft comes sooner than that, the rest is built there and then.
 func _plan_ahead(actor_id: StringName) -> void:
 	_drop_ahead()
 	_ahead_id = actor_id
@@ -493,8 +494,14 @@ func _tick_ahead() -> void:
 		_ahead = EnemySpawner.prepare(arena, _ahead_id)
 		if _ahead != null:
 			_ahead.global_position = player.global_position + Vector3.DOWN * BUILD_DEPTH_M
-			_ahead_ticks = RIM_AFTER_TICKS
-	elif is_instance_valid(_ahead):
+			_ahead_ticks = BUILD_STEP_TICKS
+	elif not is_instance_valid(_ahead):
+		return
+	elif _ahead_step < CombatActor.BUILD_STEPS:
+		_ahead.build_step()
+		_ahead_step += 1
+		_ahead_ticks = BUILD_STEP_TICKS
+	else:
 		_ahead_rim = AmbushReveal.rim_material(tuning)
 		AmbushReveal.overlay_rim(_ahead, _ahead_rim)
 
@@ -506,6 +513,7 @@ func _drop_ahead() -> void:
 	_ahead = null
 	_ahead_rim = null
 	_ahead_ticks = 0
+	_ahead_step = 0
 
 
 func _begin_bursts() -> void:
@@ -822,7 +830,8 @@ func _spawn_backlog() -> void:
 ## `figure`: the body of a reveal; it stands there already (risen, if its kind rises) and is held until the shaft lets it go.
 func _spawn(actor_id: StringName, where: Vector3, first_of_burst: bool = false, figure: bool = false) -> CombatActor:
 	var a: CombatActor = null
-	if figure and is_instance_valid(_ahead) and actor_id == _ahead_id and EnemySpawner.place(_ahead, where, true, player.global_position):
+	if figure and is_instance_valid(_ahead) and actor_id == _ahead_id:
+		EnemySpawner.place(_ahead, where, true, player.global_position)
 		a = _ahead                  # LOOK-11: built in the dark
 	else:
 		a = EnemySpawner.spawn(arena, actor_id, where, true, player.global_position)

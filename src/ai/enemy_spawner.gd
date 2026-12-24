@@ -31,7 +31,8 @@ static func spawn(parent: Node, actor_id: StringName, where: Vector3, aware: boo
 
 
 ## LOOK-11: builds `actor_id` under `parent` ahead of its appearance: hidden, out of the physics space, not ticking, and unknown to the game
-## (no id, groups, brain or signals; no random draw is used up). `place` brings it in; freeing it leaves no trace.
+## (no id, groups, brain or signals; no random draw is used up). Only the scene is in: `CombatActor.build_step` adds the rest, part by part.
+## `place` brings it in (finishing it first); freeing it leaves no trace.
 static func prepare(parent: Node, actor_id: StringName) -> CombatActor:
 	var def: ActorDef = Content.actor(ALIASES[actor_id] if ALIASES.has(actor_id) else actor_id)
 	if def == null or def.scene == null:
@@ -44,18 +45,16 @@ static func prepare(parent: Node, actor_id: StringName) -> CombatActor:
 	return a
 
 
-## What `spawn` does, with a body made by `prepare`. False when it cannot stand in for a fresh one (CombatActor.wake).
-static func place(a: CombatActor, where: Vector3, aware: bool = false, face_to: Vector3 = Vector3.INF) -> bool:
+## What `spawn` does, with a body made by `prepare`.
+static func place(a: CombatActor, where: Vector3, aware: bool = false, face_to: Vector3 = Vector3.INF) -> void:
 	a.start_aware = aware
 	a.global_position = where
-	if not a.wake():
-		return false
+	a.wake()
 	if face_to != Vector3.INF:
 		var d: Vector3 = face_to - where
 		a.rotation.y = atan2(-d.x, -d.z)
 		for z: HitZone in a.zones:
 			(z.get_parent() as ZoneMount).sync_zone()
-	return true
 
 
 ## `count` wolves on a ring of `radius` around `centre`.
