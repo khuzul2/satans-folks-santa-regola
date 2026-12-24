@@ -198,6 +198,20 @@ func test_splats_cap_at_four_and_close_wounds_merge() -> void:
 	assert_eq(_fx.splat_count(mi), before, "a wound on top of another feeds it")
 
 
+## The noise of a wound goes by its slot: a fifth one takes the oldest slot and leaves the others in theirs.
+func test_a_fifth_wound_leaves_the_others_in_their_slots() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	for i: int in range(4):
+		BloodFx.stain_at(mi, Vector3(-5.0, 0.3 + float(i) * 0.35, 0.1), 0.1)
+		_fx.simulate(1.0)
+	var before: Array[Vector4] = [_vec4(mi, &"wound_a"), _vec4(mi, &"wound_b"), _vec4(mi, &"wound_c"), _vec4(mi, &"wound_d")]
+	BloodFx.stain_at(mi, Vector3(-4.6, 1.0, 0.1), 0.1)
+	assert_true(_vec4(mi, &"wound_a") != before[0], "the oldest is replaced")
+	assert_eq(_vec4(mi, &"wound_b"), before[1], "the second stays")
+	assert_eq(_vec4(mi, &"wound_c"), before[2], "the third stays")
+	assert_eq(_vec4(mi, &"wound_d"), before[3], "the fourth stays")
+
+
 func test_splat_run_ages_and_stops_growing() -> void:
 	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
 	BloodFx.stain_at(mi, Vector3(-5.0, 1.2, 0.1), 0.5)
@@ -322,6 +336,7 @@ func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
 		BloodFx.stain_at(body, mi.global_transform * hit, 0.6)
 		var start: Vector4 = _vec4(mi, &"wound_a")
 		assert_true(Vector3(start.x, start.y, start.z).distance_to(hit) < 0.001, "set where it was hit")
+		_fx._follow(skel.get_instance_id())             # the update after the hit binds it
 		var off: float = 0.0
 		var travel: float = 0.0
 		for k: int in range(1, 12):
@@ -338,6 +353,80 @@ func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
 	_fx._follow(skel.get_instance_id())
 	assert_false(_fx._followed.has(skel.get_instance_id()), "nothing left to move once washed")
 	body.free()
+
+
+## The same through the real signal and frames, and a second hit while the body leans from the first (the lean is a
+## skeleton modifier: only during skeleton_updated do the bone poses hold it).
+func test_wounds_follow_on_their_own_and_a_hit_during_the_lean_binds_right() -> void:
+	var body: Node3D = (load("res://assets/forged/characters/en_villager/en_villager.glb") as PackedScene).instantiate() as Node3D
+	_root.add_child(body)
+	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
+	var player: AnimationPlayer = AnimationPlayer.new()
+	body.add_child(player)
+	player.root_node = player.get_path_to(body)
+	player.add_animation_library(&"", load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary)
+	player.play(&"Walk")
+	var lean: TestLean = TestLean.new()
+	skel.add_child(lean)
+	var shown: Array[PackedVector3Array] = [PackedVector3Array()]     # the vertices as last drawn, modifier included
+	skel.skeleton_updated.connect(func() -> void: shown[0] = _skinned(mi, skel))
+	await _frames(3)
+	var first: int = _nearest(shown[0], Vector3(0.0, 1.3, 0.12))
+	BloodFx.stain_at(body, mi.global_transform * shown[0][first], 0.5)
+	await _frames(20)
+	assert_true(_centre(mi, &"wound_a").distance_to(shown[0][first]) < 0.03, "the first wound rides along")
+	lean.angle = deg_to_rad(26.0)
+	await _frames(3)
+	var second: int = _nearest(shown[0], Vector3(0.0, 1.15, 0.12))
+	BloodFx.stain_at(body, mi.global_transform * shown[0][second], 0.5)
+	await _frames(3)
+	assert_true(_centre(mi, &"wound_b").distance_to(shown[0][second]) < 0.03, "hit while leaning: on that cloth")
+	lean.angle = 0.0
+	await _frames(10)
+	assert_true(_centre(mi, &"wound_b").distance_to(shown[0][second]) < 0.04, "and still on it upright")
+	assert_eq(_listening(skel), 1, "one connection after two hits")
+	BloodFx.wash(body, 5.0)
+	await _frames(3)
+	assert_eq(_listening(skel), 0, "none after washing")
+
+
+class TestLean:
+	extends SkeletonModifier3D
+	var angle: float = 0.0
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var skel: Skeleton3D = get_skeleton()
+		var bone: int = skel.find_bone("spine_02")
+		skel.set_bone_pose_rotation(bone, skel.get_bone_pose_rotation(bone) * Quaternion(Vector3.RIGHT, angle))
+
+
+func _frames(count: int) -> void:
+	for i: int in range(count):
+		await _tree.process_frame
+
+
+func _nearest(points: PackedVector3Array, aim: Vector3) -> int:
+	var best: int = 0
+	for i: int in range(points.size()):
+		if points[i].distance_squared_to(aim) < points[best].distance_squared_to(aim):
+			best = i
+	return best
+
+
+func _centre(mi: MeshInstance3D, uniform: StringName) -> Vector3:
+	var w: Vector4 = _vec4(mi, uniform)
+	return Vector3(w.x, w.y, w.z)
+
+
+## BloodFx's connections to this skeleton.
+func _listening(skel: Skeleton3D) -> int:
+	var n: int = 0
+	for c: Dictionary in skel.skeleton_updated.get_connections():
+		var callable: Callable = c["callable"]
+		n += 1 if callable.get_object() == _fx else 0
+	return n
 
 
 ## Weapons have no skin: their wounds stay exactly as set (the blood on blades as approved).

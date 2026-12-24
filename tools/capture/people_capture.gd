@@ -142,6 +142,10 @@ func _dry(people: Array[CombatActor]) -> void:
 ## Three frames of a body walking toward the camera, a step apart. The actor stays unprocessed: its animation tree is
 ## advanced by hand.
 func _walk(label: String, people: Array[CombatActor]) -> void:
+	for a: CombatActor in people:                  # the update that binds the wounds, at the pose they were set in
+		for node: Node in a.find_children("*", "AnimationTree", true, false):
+			(node as AnimationTree).advance(0.0)
+	await _frames(4)
 	for a: CombatActor in people:
 		a.play(&"walk")
 	for k: int in range(3):

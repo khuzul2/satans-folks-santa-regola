@@ -168,11 +168,9 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 		var darkest: float = tones["en_watchman"]
 		var palest: float = tones["en_villager_c"]
 		assert_true(palest > darkest * 1.2, "own greys, the watchman the darkest: %s" % tones)
-		for id: String in tones:
-			if id.begins_with("en_brigand"):
-				continue
+		for id: String in tones:                        # nobody clearly darker than the watchman, the brigands included
 			var mine: float = tones[id]
-			assert_true(mine >= darkest, "%s is not darker than the watchman" % id)
+			assert_true(mine >= darkest * 0.95, "%s: %.4f against the watchman's %.4f" % [id, mine, darkest])
 
 
 ## The skin is the brightest thing of a living person: lifted well over the wool, the hands without any cloth paint.

@@ -113,9 +113,9 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 // from them (gravity = -y in model space; `ages` = seconds since each wound, the run lengthens for about 25 s). The global
 // amount alone only freckles the surface (a light speckle), it never coats it. `wet` 0..1 = how much blood there is overall.
 // `lift` 0..1: cloth of a person by day (VIS-29). There the stain takes the colours of the blood on blades and is not
-// `thread` = the body's UV in metres (xy) and how near the eye is (z): patterns taken from the skinned position crawl.
 // held under the cloth: dim as above, the grade no longer saw red in it and, almost blind to red in its grey, painted
 // it black. `weave` 0.75..1.25: the cloth's own fine paint, so the blood lies in it.
+// `thread` = the body's UV in metres (xy) and how near the eye is (z): patterns taken from the skinned position crawl.
 float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4 s2, vec4 s3, vec4 ages,
 		float lift, float weave, vec3 thread, inout vec3 albedo, inout float rough, inout float spec) {
 	float wet = clamp(amount, 0.0, 1.0) * blood_mask_scale;
