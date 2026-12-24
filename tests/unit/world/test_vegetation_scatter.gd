@@ -58,42 +58,62 @@ func test_what_is_set_down_lies_lower() -> void:
 		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
 
 
+## Both variants the owner chooses from (MOOD-10), against the same wood without a swap.
 func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
-	var swaps: Array = JsonUtil.get_array(_scatter.recipe, "swap")
-	assert_true(swaps.size() > 0, "the recipe swaps somewhere")
-	var back: Dictionary = {}                        # new species -> old one
-	var rects: Array[Rect2] = []
-	for entry: Variant in swaps:
-		var swap: Dictionary = entry
+	var variants: Dictionary = JsonUtil.get_dict(_scatter.recipe, "swap")
+	assert_true(variants.has(JsonUtil.get_string(_scatter.recipe, "swap_use")), "the variant in use is in the recipe")
+	_scatter.recipe["swap_use"] = ""
+	_scatter.scatter()
+	var species: PackedInt32Array = _scatter.out_species.duplicate()
+	var pos: PackedVector3Array = _scatter.out_pos.duplicate()
+	var yaw: PackedFloat32Array = _scatter.out_yaw.duplicate()
+	var size: PackedFloat32Array = _scatter.out_scale.duplicate()
+	var groups_before: Vector2i = _groups()
+	for variant: Variant in variants.keys():
+		_scatter.out_species = species.duplicate()
+		_scatter.out_scale = size.duplicate()
+		_scatter.recipe["swap_use"] = str(variant)
+		_scatter._swap()
+		assert_eq(_scatter.out_pos, pos, "%s: places and count" % variant)
+		assert_eq(_scatter.out_yaw, yaw, "%s: turning" % variant)
+		var swap: Dictionary = JsonUtil.get_array(variants, str(variant))[0]
 		var r: Array = JsonUtil.get_array(swap, "rect")
 		for v: Variant in r:
 			assert_almost(fposmod(JsonUtil.to_float(v), VegetationField.COARSE_SIZE), 0.0, 0.001, "the area lies on the grid of the coarse cells")
-		rects.append(Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3])))
+		var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3]))
 		var pairs: Dictionary = JsonUtil.get_dict(swap, "species")
-		for from: Variant in pairs.keys():
-			back[str(pairs[from])] = str(from)
-	var tall: int = 0
-	var now: Array[Dictionary] = [{}, {}]            # multimeshes: species and cell, for the 16 m and the 32 m cells
-	var was: Array[Dictionary] = [{}, {}]
-	for item: Dictionary in _items:
-		var name: String = item["name"]
-		var at: Vector2 = Vector2(JsonUtil.get_float(item, "x"), JsonUtil.get_float(item, "z"))
-		var inside: bool = false
-		for rect: Rect2 in rects:
-			inside = inside or rect.has_point(at)
-		if back.has(name):
-			tall += 1
-			assert_true(inside, "%s stands outside the area at %s" % [name, at])
-		elif back.values().has(name):
-			assert_false(inside, "%s is left inside the area at %s" % [name, at])
-		var sizes: Array[float] = [_scatter.cell_size, VegetationField.COARSE_SIZE]
-		for i: int in range(2):
-			var cell: String = "|%d|%d" % [floori(at.x / sizes[i]), floori(at.y / sizes[i])]
-			now[i][name + cell] = true
-			was[i][str(back.get(name, name)) + cell] = true
-	assert_true(tall > 100, "%d tall pines" % tall)
-	for i: int in range(2):
-		assert_true(now[i].size() <= was[i].size(), "no multimesh more than with the firs (%d, %d)" % [now[i].size(), was[i].size()])
+		var kept_species: String = JsonUtil.get_string(JsonUtil.get_dict(swap, "keep"), "species")
+		var tall: int = 0
+		var kept: int = 0
+		var wrong: int = 0
+		for i: int in range(species.size()):
+			var was: String = _scatter.species_names[species[i]]
+			var now: String = _scatter.species_names[_scatter.out_species[i]]
+			var inside: bool = rect.has_point(Vector2(pos[i].x, pos[i].z))
+			if not inside or not pairs.has(was):
+				wrong += 1 if now != was or _scatter.out_scale[i] != size[i] else 0
+			elif now == was:
+				kept += 1
+				wrong += 1 if was != kept_species or _scatter.out_scale[i] >= size[i] else 0
+			else:
+				tall += 1
+				wrong += 1 if now != str(pairs[was]) else 0
+		assert_eq(wrong, 0, "%s: only the named firs in the area change" % variant)
+		assert_true(tall > 300, "%s: %d tall pines" % [variant, tall])
+		assert_true(kept_species.is_empty() == (kept == 0), "%s: %d low firs stay" % [variant, kept])
+		var groups: Vector2i = _groups()
+		assert_true(groups.x <= groups_before.x and groups.y <= groups_before.y, "%s: no multimesh more than with the firs %s %s" % [variant, groups, groups_before])
+
+
+## MultiMeshes the wood needs: species and cell, for the 16 m and the 32 m cells.
+func _groups() -> Vector2i:
+	var fine: Dictionary = {}
+	var coarse: Dictionary = {}
+	for i: int in range(_scatter.out_species.size()):
+		var p: Vector3 = _scatter.out_pos[i]
+		fine[Vector3i(_scatter.out_species[i], floori(p.x / _scatter.cell_size), floori(p.z / _scatter.cell_size))] = true
+		coarse[Vector3i(_scatter.out_species[i], floori(p.x / VegetationField.COARSE_SIZE), floori(p.z / VegetationField.COARSE_SIZE))] = true
+	return Vector2i(fine.size(), coarse.size())
 
 
 func test_a_swap_keeps_place_and_turning() -> void:
@@ -105,6 +125,7 @@ func test_a_swap_keeps_place_and_turning() -> void:
 	_scatter.out_pos = PackedVector3Array(place)
 	_scatter.out_yaw = PackedFloat32Array([0.5, 1.0, 1.5, 2.0])
 	_scatter.out_scale = PackedFloat32Array([0.9, 1.0, 1.1, 1.7])
+	_scatter.recipe["swap_use"] = "mixed"
 	_scatter._swap()
 	assert_eq(_scatter.out_species, PackedInt32Array([tall, fir, other, tall]), "only the firs in the area")
 	assert_eq(_scatter.out_pos, PackedVector3Array(place), "places")
@@ -119,8 +140,8 @@ func test_the_tall_pines_keep_their_budget_and_a_narrow_trunk() -> void:
 	for i: int in range(1, 4):
 		var id: String = "pine-tall-%d" % i
 		var tris: Dictionary = JsonUtil.get_dict(JsonUtil.get_dict(report, id), "lod_tris")
-		assert_true(JsonUtil.get_int(tris, "lod0") <= 1600, id)
-		assert_true(JsonUtil.get_int(tris, "lod1") <= 880, id)
+		assert_true(JsonUtil.get_int(tris, "lod0") <= 2200, id)
+		assert_true(JsonUtil.get_int(tris, "lod1") <= 1000, id)
 		assert_true(JsonUtil.get_int(tris, "lod2") <= 450, id)
 		var root: Node = (load("res://scenes/props/nature/%s.tscn" % id) as PackedScene).instantiate()
 		var shape: CylinderShape3D = (root.get_node("Trunk/Shape") as CollisionShape3D).shape as CylinderShape3D

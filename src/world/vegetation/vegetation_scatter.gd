@@ -447,15 +447,18 @@ func scatter() -> int:
 	return out_species.size()
 
 
-## Recipe key `swap`: {rect: [x, z, width, depth], species: {from: to}}. In that rectangle every tree of one species becomes the other
+## Recipe key `swap`: {variant: [{rect: [x, z, width, depth], species: {from: to}, keep}]}, the variant named by `swap_use`. In that rectangle every tree of one species becomes the other
 ## (MOOD-10: firs become tall bare pines): place and turning stay, the size goes to the same share of the new species' range.
 ## The rectangle lies on the 32 m grid of VegetationField's coarse cells, so that no cell holds both and none is added.
+## `keep` {species, one_in, scale}: one in so many of that species stays, as low undergrowth that still hides a man.
 func _swap() -> void:
-	for entry: Variant in JsonUtil.get_array(recipe, "swap"):
+	for entry: Variant in JsonUtil.get_array(JsonUtil.get_dict(recipe, "swap"), JsonUtil.get_string(recipe, "swap_use")):
 		var swap: Dictionary = entry
 		var r: Array = JsonUtil.get_array(swap, "rect")
 		var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3]))
 		var pairs: Dictionary = JsonUtil.get_dict(swap, "species")
+		var keep: Dictionary = JsonUtil.get_dict(swap, "keep")
+		var keep_id: int = species_names.find(JsonUtil.get_string(keep, "species"))
 		for from: Variant in pairs.keys():
 			var old_id: int = species_names.find(str(from))
 			var new_id: int = species_names.find(str(pairs[from]))
@@ -464,9 +467,17 @@ func _swap() -> void:
 			for i: int in range(out_species.size()):
 				if out_species[i] != old_id or not rect.has_point(Vector2(out_pos[i].x, out_pos[i].z)):
 					continue
+				if old_id == keep_id and _stays(out_pos[i], JsonUtil.get_int(keep, "one_in", 1)):
+					out_scale[i] = snappedf(out_scale[i] * JsonUtil.get_float(keep, "scale", 1.0), 0.01)
+					continue
 				var share: float = clampf(inverse_lerp(JsonUtil.to_float(was[0]), JsonUtil.to_float(was[1]), out_scale[i]), 0.0, 1.0)
 				out_species[i] = new_id
 				out_scale[i] = snappedf(lerpf(JsonUtil.to_float(now[0]), JsonUtil.to_float(now[1]), share), 0.01)
+
+
+## The same trees stay in every run: the choice comes from the place, to the centimetre.
+static func _stays(at: Vector3, one_in: int) -> bool:
+	return posmod(roundi(at.x * 100.0) * 7919 + roundi(at.z * 100.0) * 104729, 10007) % maxi(one_in, 1) == 0
 
 
 ## Recipe key `set_down`: [species, x, z, metres]. Things stand upright with their middle on the ground, so on a steep slope the
