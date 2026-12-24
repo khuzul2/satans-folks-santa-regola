@@ -323,6 +323,10 @@ def main():
     Image.fromarray(px, "RGBA").save(hb.OUT / "splat.png")
     ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
     Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
+    # Careful: the committed ground_road.png and road_mud.png are NOT built from the ctl above. Both come from the file
+    # the game imports, assets/forged/world/ground_ctl.png, which differs from this run's output (red or green on 1249
+    # texels, VIS-38). Before copying either map to assets/forged/world, rebuild it from that file:
+    # road_values() and mud_road_values() of its RGBA pixels.
     Image.fromarray(road_values(ctl), "RGBA").save(hb.OUT / "ground_road.png")
     Image.fromarray(mud_road_values(ctl), "RGB").save(hb.OUT / "road_mud.png")
     write_preview(px, hb.OUT / "preview_splat.png")
