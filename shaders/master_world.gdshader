@@ -849,7 +849,7 @@ void fragment() {
 	albedo *= mix(1.0, mix(puddle_body_night, mix(puddle_body, mire_water_body, float(mud_water_here)), day_k), puddle * (1.0 - paving_dusk_show * low_light)) * mix(1.0, 0.72, rim);
 	rough = mix(rough, rough * 0.6, rim);
 	// by day the gloss comes where the water is whole: on a half-wet, still rough shore it sparkled as a white rim
-	rough = mix(rough, puddle_roughness, mix(puddle, smoothstep(0.85, 1.0, puddle), day_k));     // smooth water; the sky it shows is added below by view angle, not by this gloss
+	rough = mix(rough, puddle_roughness, puddle * (1.0 - day_k));     // by night smooth water; by day no gloss (it mirrored the dark in the middle of a pool, a black eye): the sky it shows is added below
 	metal *= 1.0 - puddle;
 	rough = mix(rough, max(rough, 0.4), road_w * (1.0 - puddle));   // gravel keeps a roughness floor: only puddles are mirrors
 
