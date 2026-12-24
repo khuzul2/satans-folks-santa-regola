@@ -19,7 +19,7 @@
   },
   "budget_triangles": 2800,
   "builder": "thatch",
-  "bytes": 115240,
+  "bytes": 115380,
   "file": "assets/forged/props/thatch_roof_6x6_high.glb",
   "id": "thatch_roof_6x6_high",
   "kind": "made",
@@ -38,6 +38,6 @@
     "seed": 8,
     "span": 6
   },
-  "triangles": 2324,
+  "triangles": 2326,
   "units": "metres, Y up, forward -Z (Godot)"
 }

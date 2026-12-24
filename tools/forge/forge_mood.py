@@ -287,6 +287,10 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         under.append(ring)
     band([under[2], under[1], under[0]], [(-0.9, -0.3), (-0.3, -0.16)])
     band([under[0], rings[0]], [(CUT_V - 1.1, CUT_V)])
+    # a lid on the wall heads: through open timber work one looked up into the roof and out at the sky
+    lx, ly = ox - EAVE_OUT - 0.20, oy - EAVE_OUT - 0.20
+    lid = [m.vert((x, y, EAVE_Z + 0.58)) for x, y in ((-lx, -ly), (-lx, ly), (lx, ly), (lx, -ly))]
+    m.face(lid, "thatch", [(m.v[i][0] / 1.6, -0.9) for i in lid])
 
     # The frayed edge: one strand beside the other, uneven, in bunches. A fourth hang over the band of cut ends, the rest from under it.
     per = 4 * (ox + oy)

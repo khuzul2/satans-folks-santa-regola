@@ -33,6 +33,7 @@ const float AGE_CUT_ENDS = -2.5;                           // forge_mood.py give
 const float AGE_STOREY = 3.05;                             // where the kit's upper storey begins
 const float AGE_WINDOW_HEAD = 2.55;
 const float AGE_NIGHT_LIFT = 0.42;                         // stains take a good part of a wall's light; lamplit walls get it back at night
+const float AGE_THATCH_NIGHT = 0.72;                       // straw is paler than the tiles it replaced: at night it must not stand out
 const vec3 AGE_SOOT = vec3(0.012, 0.011, 0.011);
 const vec3 AGE_MOSS = vec3(0.034, 0.045, 0.024);
 
@@ -123,6 +124,7 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 			albedo *= 1.0 - 0.38 * k * low;
 			albedo *= 1.0 - 0.45 * k * smoothstep(0.17, 0.5, -uv.y);
 		}
+		albedo *= mix(AGE_THATCH_NIGHT, 1.0, day);
 		if (mark.x > AGE_CHIMNEY - 1.0) {
 			float near = 1.0 - smoothstep(0.55, 2.1, mark.y + 0.9 * (nz_value(at.xz * 1.9 + at.y) - 0.5));
 			albedo = mix(albedo, AGE_SOOT, 0.72 * k * near);
@@ -133,6 +135,10 @@ void house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, inout vec3 alb
 		// rain from the eaves: long runs, strongest under the roof
 		float run = smoothstep(0.36, 0.66, nz_value(vec2(along * 1.9, at.y * 0.16)));
 		run = max(run, 0.8 * smoothstep(0.46, 0.72, nz_value(vec2(along * 7.9, at.y * 0.3 + 5.0))));
+		// each run ends somewhere on its way down the storey: full-length stripes would read as boards
+		float fallen = AGE_STOREY - mod(at.y, AGE_STOREY);
+		float reach = 0.5 + 3.2 * nz_value(vec2(along * 1.3 + 40.0, floor(at.y / AGE_STOREY)));
+		run *= 1.0 - 0.75 * smoothstep(reach - 0.7, reach + 0.5, fallen);
 		// between the runs the wall is washed paler: age is contrast, a wall in shade must not go black
 		albedo *= 1.0 + k * side * (0.26 - 0.80 * run);
 		// old patches where the coat fell or was mended
