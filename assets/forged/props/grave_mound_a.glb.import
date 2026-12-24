@@ -43,8 +43,8 @@ _subresources={
 "materials": {
 "mood_soil": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/mat_ground_mud.tres",
-"use_external/path": "res://assets/forged/materials/mat_ground_mud.tres"
+"use_external/fallback_path": "res://assets/forged/materials/mat_grave_soil.tres",
+"use_external/path": "res://assets/forged/materials/mat_grave_soil.tres"
 }
 }
 }
