@@ -15,11 +15,14 @@ var _view: SubViewport
 var _frames_left: int = 0
 
 
-static func make(parent: Node, actor_ids: Array[StringName]) -> AmbushWarmup:
+## `extra`: further resources to load and hold (the reveal's rim shader).
+static func make(parent: Node, actor_ids: Array[StringName], extra: Array[String] = []) -> AmbushWarmup:
 	var w: AmbushWarmup = AmbushWarmup.new()
 	w.name = "AmbushWarmup"
 	for id: StringName in actor_ids:
 		w._plan(id)
+	for path: String in extra:
+		w._want(path)
 	parent.add_child(w)
 	return w
 
