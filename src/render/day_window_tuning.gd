@@ -15,6 +15,13 @@ const PATH: String = "res://content/light/day_window.tres"
 @export var light_angle_deg: float = 38.0
 @export var light_softness: float = 1.4       # spot angle attenuation: the cone has no rim
 @export var light_falloff: float = 0.5
+## The door lies outside the window's cone, and the room's lamps are a faint point by day: a weak grey fill from inside
+## keeps its outline findable. Shadowless, on the room's layer only; positions are from the inn's origin.
+@export var door_fill_from: Vector3 = Vector3(1.56, 4.6, -4.6)
+@export var door_fill_at: Vector3 = Vector3(1.56, 3.9, -6.0)
+@export var door_fill_energy: float = 0.25
+@export var door_fill_range_m: float = 2.4
+@export var door_fill_angle_deg: float = 30.0
 @export var shaft_alpha: float = 0.025
 @export var dust_alpha: float = 0.13
 @export var scan_s: float = 0.4               # how often the people in the room are looked for

@@ -50,6 +50,21 @@ func test_noon_lights_the_room_and_night_takes_it_all_away() -> void:
 	_done(place)
 
 
+func test_the_door_has_its_weak_fill_by_day_only() -> void:
+	var place: Node3D = _made()
+	var window: DayWindow = place.get_node("DayWindow") as DayWindow
+	var fill: SpotLight3D = window.get_node("DoorFill") as SpotLight3D
+	window.update(12.0, NOON_SKY, 0.6)
+	assert_true(fill.visible, "by day")
+	assert_almost(fill.light_energy, window.tuning.door_fill_energy, 0.001, "whatever the weather")
+	assert_false(fill.shadow_enabled, "no shadow map")
+	assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to any rule")
+	assert_eq(fill.light_cull_mask, RoomFlames.ROOM_LAYER, "it cannot reach the corridor")
+	window.update(23.0, 0.06)
+	assert_false(fill.visible, "gone at night")
+	_done(place)
+
+
 func test_the_room_has_its_own_surfaces() -> void:
 	var place: Node3D = _made()
 	var room: MeshInstance3D = place.get_node("Room") as MeshInstance3D

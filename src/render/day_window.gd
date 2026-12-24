@@ -14,6 +14,7 @@ const OTHER_LAMPS: PackedStringArray = ["Loft", "Corridor", "StairTop", "StairFo
 var tuning: DayWindowTuning
 var _flame_tuning: RoomFlameTuning
 var _curve: NightLightsCurve
+var _door_fill: SpotLight3D
 var _patch: SpotLight3D
 var _shaft: MeshInstance3D
 var _shaft_material: ShaderMaterial
@@ -42,7 +43,21 @@ func _ready() -> void:
 	_patch.spot_angle_attenuation = tuning.light_softness
 	_patch.spot_attenuation = tuning.light_falloff
 	_patch.light_color = tuning.light_color
+	_make_door_fill()
 	adopt.call_deferred()
+
+
+func _make_door_fill() -> void:
+	_door_fill = SpotLight3D.new()
+	_door_fill.name = "DoorFill"
+	_door_fill.transform = Transform3D(Basis.IDENTITY, tuning.door_fill_from).looking_at(tuning.door_fill_at, Vector3.UP)
+	_door_fill.light_cull_mask = RoomFlames.ROOM_LAYER      # no shadow: it must not reach the corridor
+	_door_fill.light_color = tuning.light_color
+	_door_fill.light_specular = 0.0
+	_door_fill.spot_range = tuning.door_fill_range_m
+	_door_fill.spot_angle = tuning.door_fill_angle_deg
+	_door_fill.shadow_enabled = false
+	add_child(_door_fill)
 
 
 ## The day's share in the room: 1 by day, 0 once its night lamps are up.
@@ -121,6 +136,9 @@ func update(hour: float, sky: float, weather: float = 1.0) -> void:
 		m.set_shader_parameter(&"ambient_share", share)
 	_patch.light_energy = tuning.light_energy * bright * day
 	_patch.visible = _patch.light_energy > 0.01
+	# whatever the weather: the way out has to be found
+	_door_fill.light_energy = tuning.door_fill_energy * day
+	_door_fill.visible = day > 0.0
 	_shaft.visible = _patch.visible
 	_dust.visible = _patch.visible
 	_shaft_material.set_shader_parameter(&"tint", Color(tuning.light_color, tuning.shaft_alpha * bright * day))
