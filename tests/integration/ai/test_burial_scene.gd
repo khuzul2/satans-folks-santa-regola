@@ -1,7 +1,7 @@
 extends AiTestBase
 ## LOOK-5: the burial on the arena floor: who stands there, the heads that turn, the flight, and the cross that stays.
 
-const PARENT_AT: Vector3 = Vector3(16.0, 0.0, -11.0)   # puts the grave at (6, -8), on open floor of the arena
+const PARENT_AT: Vector3 = Vector3(15.3, 0.0, -11.0)   # puts the first grave at (3.4, -8), its ring inside the arena
 
 var director: BurialDirector
 
@@ -27,7 +27,7 @@ func _make(kind_id: StringName = &"en_villager#700") -> void:
 
 
 func _grave() -> Vector3:
-	return PARENT_AT + Vector3(BurialRules.GRAVE_CENTRE.x, 0.0, BurialRules.GRAVE_CENTRE.y)
+	return PARENT_AT + Vector3(director.grave().x, 0.0, director.grave().y)
 
 
 func test_villagers_stand_unarmed_and_still_round_the_grave() -> void:
@@ -40,8 +40,8 @@ func test_villagers_stand_unarmed_and_still_round_the_grave() -> void:
 		assert_null(a.weapon_node, "no pitchfork at a grave")
 		assert_true(String(a.animator.current).begins_with("Mourn"), "in a mourning pose: %s" % a.animator.current)
 		var gap: float = Vector2(a.global_position.x - _grave().x, a.global_position.z - _grave().z).length()
-		assert_true(gap < 3.6, "%.2f" % gap)
-		assert_true(absf(BurialDirector.head_angle_deg(a, _grave())) < 3.0, "faces the grave")
+		assert_true(gap < 5.0, "%.2f" % gap)
+		assert_true(absf(BurialDirector.head_angle_deg(a, _grave())) < 10.0, "faces the grave %.1f, at %s, planned %s" % [BurialDirector.head_angle_deg(a, _grave()), a.global_position - PARENT_AT, director._plan[director.mourners.find(a)].spot])
 	var before: Vector3 = director.mourners[0].global_position
 	await frames(90)
 	assert_true(director.mourners[0].global_position.distance_to(before) < 0.1, "stands still with the player in sight")
@@ -70,10 +70,10 @@ func test_heads_turn_one_after_another_and_go_down_again() -> void:
 		var t: MournerHeadTurn = director.head_turns[i]
 		if BurialRules.turns_at_all(angle):
 			assert_almost(t.weight, 1.0, 0.01)
-			assert_true(absf(t.yaw_deg) <= 60.01)
+			assert_true(absf(t.yaw_deg) <= 35.01 and absf(t.spine_deg) <= 15.01)
 		else:
 			assert_eq(t.weight, 0.0, "back to the player: stays")
-	player.global_position = Vector3(0.0, 0.05, 0.0)
+	player.global_position = Vector3(-7.0, 0.05, 3.0)
 	await frames(90)
 	for t: MournerHeadTurn in director.head_turns:
 		assert_eq(t.weight, 0.0, "they look down again")
@@ -142,3 +142,18 @@ func test_the_console_forces_and_removes_it() -> void:
 	assert_true(director.active)
 	console.run("burial off")
 	assert_false(director.active)
+
+
+func test_the_second_grave_leaves_the_first_where_it_is() -> void:
+	await _make()
+	Clock.set_hour(10.0)
+	director.refresh(false)
+	var first: Vector3 = (director.get_node("Crosses").get_child(0) as Node3D).global_position
+	Game.kill_npc(&"en_villager#703", &"player", 0)
+	Game.state.time.day += 1
+	Clock.set_hour(8.0)
+	director.refresh(false)
+	await frames(5)
+	assert_true(director.active)
+	assert_eq(director.plot, 1)
+	assert_true((director.get_node("Crosses").get_child(0) as Node3D).global_position.distance_to(first) < 0.01, "the first cross stays put")

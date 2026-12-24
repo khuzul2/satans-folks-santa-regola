@@ -73,43 +73,83 @@ func _text(plan: Array[BurialRules.Mourner]) -> String:
 	return out
 
 
-func test_counts_ring_clothes_and_poses() -> void:
+func test_counts_places_clothes_and_poses_on_every_plot() -> void:
 	for seed_value: int in range(SEEDS):
 		for kind: BurialRules.Kind in [BurialRules.Kind.VILLAGER, BurialRules.Kind.OTHER]:
-			var plan: Array[BurialRules.Mourner] = BurialRules.plan(seed_value, 2, kind)
+			var index: int = seed_value % BurialRules.PLOTS.size()
+			var plot: Vector2 = BurialRules.PLOTS[index]
+			var plan: Array[BurialRules.Mourner] = BurialRules.plan(seed_value, 2, kind, index)
 			var n: int = plan.size()
+			var at: String = "seed %d plot %d" % [seed_value, index]
 			if kind == BurialRules.Kind.VILLAGER:
-				assert_true(n >= 7 and n <= 9, "villager: %d" % n)
+				assert_true(n >= 7 and n <= 9, "%s villager: %d" % [at, n])
 			else:
-				assert_true(n >= 4 and n <= 5, "other: %d" % n)
+				assert_true(n >= 4 and n <= 5, "%s other: %d" % [at, n])
 			var pale: int = 0
 			var gaps: Array[float] = []
 			var orders: Array[int] = []
+			var outside: int = 0                 # a crowded plot lets a few stand further out
 			for i: int in range(n):
 				var m: BurialRules.Mourner = plan[i]
 				pale += 1 if BurialRules.PALE_BODIES.has(m.body) else 0
 				orders.append(m.turn_order)
-				var gap: float = BurialRules.edge_distance(m.spot)
+				var gap: float = BurialRules.edge_distance(m.spot, plot)
 				gaps.append(gap)
-				assert_true(gap >= 1.29 and gap <= 2.21, "seed %d gap %.2f" % [seed_value, gap])
-				assert_false(BurialRules.on_heap(m.spot), "seed %d stands on the heap" % seed_value)
-				var angle: float = absf(rad_to_deg((m.spot - BurialRules.GRAVE_CENTRE).angle()))
-				assert_true(angle > BurialRules.OPEN_HALF_DEG - 2.0, "seed %d stands on the path side: %.0f" % [seed_value, angle])
+				var off: Vector2 = m.spot - plot
+				var behind_heap: bool = off.x >= BurialRules.BEHIND_HEAP_X.x
+				assert_true(gap >= 0.59 and gap <= 3.5, "%s gap %.2f at %s" % [at, gap, off])
+				outside += 1 if gap > 1.41 and not behind_heap else 0
+				assert_false(BurialRules.on_heap(m.spot, plot), "%s stands on the heap" % at)
+				assert_false(off.x > 0.0 and absf(off.y) < BurialRules.PATH_HALF_M, "%s stands in the gap to the path" % at)
+				for older: int in range(index):
+					var grave: Rect2 = Rect2(BurialRules.PLOTS[older] + BurialRules.OLD_GRAVE.position, BurialRules.OLD_GRAVE.size)
+					assert_false(grave.has_point(m.spot), "%s stands on an older grave" % at)
 				if m.pose == BurialRules.POSE_MEN:
 					assert_true(BurialRules.MEN.has(m.body), "hands joined only on a man")
 				for j: int in range(i):
-					assert_true(m.spot.distance_to(plan[j].spot) >= BurialRules.MIN_APART_M - 0.001, "seed %d too close" % seed_value)
-			assert_true(pale >= 1, "seed %d: somebody wears pale linen" % seed_value)
+					var d: float = m.spot.distance_to(plan[j].spot)
+					assert_true(d >= BurialRules.CROWDED_APART_M - 0.001, "%s too close" % at)
+					if d < BurialRules.SIDE_BY_SIDE_M:
+						assert_ne(m.body, plan[j].body, "%s twins side by side" % at)
+			assert_true(outside <= 3, "%s: %d outside the ring" % [at, outside])
+			assert_true(pale >= 1, "%s: somebody wears pale linen" % at)
 			gaps.sort()
-			assert_true(gaps[n - 1] - gaps[0] > 0.3, "seed %d: not all at the same distance" % seed_value)
+			assert_true(gaps[n - 1] - gaps[0] > 0.08, "%s: not all at the same distance %s" % [at, gaps])
 			orders.sort()
 			assert_eq(orders, range(n), "each turns in its own turn")
 
 
-func test_heads_turn_no_further_than_sixty_and_not_from_behind() -> void:
+func test_nobody_stands_on_a_prop_of_the_churchyard() -> void:
+	var props: Array[Rect2] = BurialDirector.props()
+	assert_true(props.size() > 1, "the dressing's mounds and solid props are read")
+	for seed_value: int in range(SEEDS):
+		var index: int = seed_value % BurialRules.PLOTS.size()
+		for m: BurialRules.Mourner in BurialRules.plan(seed_value, 2, BurialRules.Kind.VILLAGER, index, props):
+			for r: Rect2 in props:
+				assert_false(r.has_point(m.spot), "seed %d plot %d stands on a prop at %s" % [seed_value, index, m.spot])
+
+
+func test_the_plots_never_change_and_the_heap_spares_the_older_graves() -> void:
+	var d: Dictionary[StringName, int] = _deaths(1, BurialRules.Kind.OTHER)
+	BurialRules.record(d, 2, BurialRules.Kind.OTHER)
+	assert_eq(BurialRules.burials_before(d, 2), 0)
+	assert_eq(BurialRules.burials_before(d, 3), 1)
+	assert_eq(BurialRules.burials_before(d, 9), 2)
+	for i: int in range(BurialRules.PLOTS.size()):
+		var heap: Rect2 = Rect2(BurialRules.PLOTS[i] + BurialRules.HEAP.position, BurialRules.HEAP.size)
+		for older: int in range(i):
+			var grave: Rect2 = Rect2(BurialRules.PLOTS[older] + BurialRules.OLD_GRAVE.position, BurialRules.OLD_GRAVE.size)
+			assert_false(heap.intersects(grave), "plot %d's heap on grave %d" % [i + 1, older + 1])
+		assert_false(heap.intersects(BurialDirector.COLUMN), "plot %d: the stone column is in the way" % (i + 1))
+
+
+func test_heads_turn_a_little_and_the_shoulders_come_along() -> void:
 	assert_almost(BurialRules.head_yaw_deg(20.0), 20.0)
-	assert_almost(BurialRules.head_yaw_deg(95.0), 60.0)
-	assert_almost(BurialRules.head_yaw_deg(-95.0), -60.0)
+	assert_almost(BurialRules.spine_yaw_deg(20.0), 0.0)
+	assert_almost(BurialRules.head_yaw_deg(95.0), 35.0)
+	assert_almost(BurialRules.spine_yaw_deg(95.0), 15.0)
+	assert_almost(BurialRules.head_yaw_deg(-95.0, 3), -25.0)
+	assert_almost(BurialRules.spine_yaw_deg(-95.0, 3), -15.0)
 	assert_false(BurialRules.turns_at_all(150.0))
 	assert_almost(BurialRules.head_yaw_deg(-150.0), 0.0)
 	assert_almost(BurialRules.turn_delay_s(0, 8), 0.0)

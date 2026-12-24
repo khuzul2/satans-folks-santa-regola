@@ -23,23 +23,31 @@ const MEN: Array[int] = [0, 1, 2]
 const POSES_ALL: Array[StringName] = [&"Mourn", &"Mourn_B"]
 const POSE_MEN: StringName = &"Mourn_C"
 
-## The grave in the churchyard's own coordinates (x, z); the church path is east of it (+X).
-const GRAVE_CENTRE: Vector2 = Vector2(-10.0, 3.0)
-const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)            # the pit; the head lies to -Z
-const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)          # the spoil heap and spade, from the pit's middle: nobody stands there
+## Six fixed grave plots in the churchyard's own coordinates (x, z: the middle of the pit; the grave runs along Z, head to -Z).
+## They are filled in this order, so that the spoil heap (+X side) never lies on an older grave, and no grave ever moves.
+const PLOTS: Array[Vector2] = [Vector2(-11.9, 3.0), Vector2(-10.2, 3.0), Vector2(-8.5, 3.0), Vector2(-11.9, -2.5), Vector2(-10.2, -2.5),
+		Vector2(-11.9, -6.5)]
+const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)             # the pit
+const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)           # the spoil heap and spade, from the pit's middle: nobody stands there
+const OLD_GRAVE: Rect2 = Rect2(-0.55, -2.05, 1.1, 3.2)    # an older grave's cross and mound, from its plot's middle
 const BODY_M: float = 0.3
-const RING_MIN_M: float = 1.3
-const RING_MAX_M: float = 2.2
-const OPEN_HALF_DEG: float = 55.0         # nobody stands within this of the direction of the path
-const MIN_APART_M: float = 0.8
-const WEST_LIMIT_X: float = -12.45        # the fence is at -13
-
+const RING_MIN_M: float = 0.6
+const RING_MAX_M: float = 1.4
+const BEHIND_HEAP_X: Vector2 = Vector2(2.55, 3.1)         # on the heap's side they stand behind it
+const PATH_HALF_M: float = 0.9                            # a gap toward the church path (+X), so the grave is seen from there
+const MIN_APART_M: float = 0.65
+const CROWDED_APART_M: float = 0.52          # shoulder to shoulder, where the room is short
+const SIDE_BY_SIDE_M: float = 1.2                         # nearer than this, two never wear the same body
+const WEST_LIMIT_X: float = -12.45                        # the fence is at -13
+const HOODED_BODIES: Array[int] = [1, 3]                  # a raised hood: the head turns less inside it
 const TURN_NEAR_M: float = 5.0
 const TURN_FAR_M: float = 6.0             # the player has gone beyond this
 const TURN_STAY_S: float = 2.0
 const TURN_SPREAD_S: float = 3.0
 const TURN_ONE_S: float = 0.8
-const TURN_MAX_DEG: float = 60.0
+const TURN_MAX_DEG: float = 35.0          # neck and head together
+const TURN_MAX_HOODED_DEG: float = 25.0
+const SPINE_MAX_DEG: float = 15.0         # the shoulders come along
 const BACK_DEG: float = 110.0             # the player further round than this is behind the mourner
 
 ## -1: by the game, 0: never, 1: now (console, captures, tests).
@@ -89,24 +97,33 @@ static func crosses(deaths: Dictionary[StringName, int], day: int, hour: float, 
 	return mini(done, MAX_CROSSES)
 
 
-static func plan(world_seed: int, day: int, kind: Kind) -> Array[Mourner]:
+## Burials over before the morning of `day`: the plot of that morning's burial (from 0; six plots, then no new grave).
+static func burials_before(deaths: Dictionary[StringName, int], day: int) -> int:
+	var n: int = 0
+	for key: StringName in deaths:
+		if String(key).to_int() + 1 < day:
+			n += 1
+	return n
+
+
+## Who stands where on the morning of `day` round plot `plot_index`. `props` are the things nobody may stand on (churchyard
+## x, z); the graves of the earlier plots are added here.
+static func plan(world_seed: int, day: int, kind: Kind, plot_index: int = 0, props: Array[Rect2] = []) -> Array[Mourner]:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hash("burial|%d|%d" % [world_seed, day])
 	var count: int = rng.randi_range(7, 9) if kind == Kind.VILLAGER else rng.randi_range(4, 5)
-	var spots: Array[Vector2] = _ring(rng, count)
-	var bodies: Array[int] = []
-	var first: int = rng.randi_range(0, BODY_COUNT - 1)
-	for i: int in range(count):
-		bodies.append((first + i) % BODY_COUNT)
-	_shuffle(rng, bodies)
-	if not bodies.any(func(b: int) -> bool: return PALE_BODIES.has(b)):
-		bodies[0] = PALE_BODIES[rng.randi_range(0, PALE_BODIES.size() - 1)]
+	var index: int = mini(plot_index, PLOTS.size() - 1)
+	var blocked: Array[Rect2] = props.duplicate()
+	for i: int in range(index):
+		blocked.append(Rect2(PLOTS[i] + OLD_GRAVE.position, OLD_GRAVE.size))
+	var spots: Array[Vector2] = _groups(rng, count, PLOTS[index], blocked)
+	var bodies: Array[int] = _bodies(rng, spots)
 	var order: Array[int] = []
-	for i: int in range(count):
+	for i: int in range(spots.size()):
 		order.append(i)
 	_shuffle(rng, order)
 	var out: Array[Mourner] = []
-	for i: int in range(count):
+	for i: int in range(spots.size()):
 		var m: Mourner = Mourner.new()
 		m.body = bodies[i]
 		m.spot = spots[i]
@@ -119,69 +136,102 @@ static func plan(world_seed: int, day: int, kind: Kind) -> Array[Mourner]:
 	return out
 
 
-## Whether a body standing at `p` (churchyard coordinates) would be in the spoil heap.
-static func on_heap(p: Vector2) -> bool:
-	return HEAP.grow(BODY_M).has_point(p - GRAVE_CENTRE)
-
-
-## Distance from a churchyard point to the grave's edge.
-static func edge_distance(p: Vector2) -> float:
-	var d: Vector2 = (p - GRAVE_CENTRE).abs() - GRAVE_HALF
+## Distance from a point to the edge of the pit whose middle is `plot`.
+static func edge_distance(p: Vector2, plot: Vector2 = PLOTS[0]) -> float:
+	var d: Vector2 = (p - plot).abs() - GRAVE_HALF
 	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
 
 
-## The point `gap` metres out from the grave's edge in direction `angle` (0 = toward the path, +X).
-static func _at(angle: float, gap: float) -> Vector2:
-	var dir: Vector2 = Vector2.from_angle(angle)
-	var reach: float = minf(GRAVE_HALF.x / maxf(absf(dir.x), 0.001), GRAVE_HALF.y / maxf(absf(dir.y), 0.001))
-	var p: Vector2 = GRAVE_CENTRE + dir * (reach + gap)
-	var step: int = 0
-	while edge_distance(p) < gap and step < 40:          # past a corner the edge is nearer than along the ray
-		p += dir * 0.05
-		step += 1
-	return p
+## Whether a body standing at `p` would be in the spoil heap of the pit at `plot`.
+static func on_heap(p: Vector2, plot: Vector2 = PLOTS[0]) -> bool:
+	return HEAP.grow(BODY_M).has_point(p - plot)
 
 
-## An uneven ring open toward the path: most stand near, one or two half behind another.
-static func _ring(rng: RandomNumberGenerator, count: int) -> Array[Vector2]:
-	var behind: int = 1 if count < 7 else 2
-	var front: int = count - behind
-	var from: float = deg_to_rad(OPEN_HALF_DEG + 8.0)
-	var span: float = TAU - from * 2.0
-	for attempt: int in range(200):
-		var out: Array[Vector2] = []
-		var angles: Array[float] = []
-		var gaps: Array[float] = []
-		for i: int in range(front):
-			var a: float = from + span * (float(i) + 0.5 + rng.randf_range(-0.32, 0.32)) / float(front)
-			var g: float = rng.randf_range(RING_MIN_M + 0.02, 1.65)
-			angles.append(a)
-			gaps.append(g)
-			out.append(_at(a, g))
-		var taken: int = rng.randi_range(0, front - 1)
-		for j: int in range(behind):
-			var k: int = (taken + j * maxi(front / 2, 1)) % front
-			var side: float = 1.0 if rng.randf() < 0.5 else -1.0
-			var a2: float = clampf(angles[k] + side * rng.randf_range(0.14, 0.24), from, from + span)
-			out.append(_at(a2, clampf(gaps[k] + rng.randf_range(0.5, 0.65), RING_MIN_M, RING_MAX_M - 0.05)))
-		if _fits(out):
-			return out
-	push_warning("BurialRules: no ring found, spacing evenly")
-	var even: Array[Vector2] = []
-	for i: int in range(count):
-		even.append(_at(from + span * (float(i) + 0.5) / float(count), 1.6 if i % 2 == 0 else 2.0))
-	return even
-
-
-static func _fits(spots: Array[Vector2]) -> bool:
-	for i: int in range(spots.size()):
-		var gap: float = edge_distance(spots[i])
-		if gap < RING_MIN_M or gap > RING_MAX_M or spots[i].x < WEST_LIMIT_X or on_heap(spots[i]):
+## Whether somebody may stand at `p`: close round the pit (behind the heap on its side), clear of the way to the path, of the
+## fence and of every prop. `slack` lets them stand further out when a crowded churchyard leaves no room.
+static func may_stand(p: Vector2, plot: Vector2, blocked: Array[Rect2], slack: float = 0.0) -> bool:
+	var off: Vector2 = p - plot
+	if p.x < WEST_LIMIT_X or (off.x > 0.0 and absf(off.y) < PATH_HALF_M) or on_heap(p, plot):
+		return false
+	for r: Rect2 in blocked:
+		if r.grow(BODY_M).has_point(p):
 			return false
-		for j: int in range(i):
-			if spots[i].distance_to(spots[j]) < MIN_APART_M:
-				return false
+	if off.x >= BEHIND_HEAP_X.x and off.x <= BEHIND_HEAP_X.y + slack and absf(off.y) <= 2.3 + slack:
+		return true
+	var gap: float = edge_distance(p, plot)
+	return gap >= RING_MIN_M and gap <= RING_MAX_M + slack
+
+
+## Two or three little groups: north and south of the pit, at its west end, or behind the heap.
+static func _groups(rng: RandomNumberGenerator, count: int, plot: Vector2, blocked: Array[Rect2]) -> Array[Vector2]:
+	var anchors: Array[Vector2] = [Vector2(0.0, 2.0), Vector2(0.0, -2.0), Vector2(-1.4, 0.0), Vector2(2.8, 1.5), Vector2(2.8, -1.5)]
+	var order: Array[int] = [0, 1, 2, 3, 4]
+	_shuffle(rng, order)
+	var by_the_pit: int = 0 if order.find(0) < order.find(1) else 1  # the first group stands close, not behind the heap
+	order.erase(by_the_pit)
+	order.insert(0, by_the_pit)
+	var groups: int = 2 if count < 6 or rng.randf() < 0.4 else 3
+	var out: Array[Vector2] = []
+	var made: int = 0
+	for index: int in order:
+		if out.size() >= count:
+			break
+		var left: int = count - out.size()
+		var want: int = left if made >= groups - 1 else ceili(float(left) / float(groups - made))
+		var here: int = 0
+		for attempt: int in range(200):
+			if here >= want:
+				break
+			var p: Vector2 = plot + anchors[index] + Vector2.from_angle(rng.randf() * TAU) * sqrt(rng.randf()) * 1.1
+			if may_stand(p, plot, blocked) and _apart(out, p):
+				out.append(p)
+				here += 1
+		if here >= 2:
+			made += 1
+	# a crowded plot: whoever found no place stands anywhere near enough
+	for pass_at: Vector2 in [Vector2(0.0, MIN_APART_M), Vector2(0.0, CROWDED_APART_M), Vector2(0.8, CROWDED_APART_M), Vector2(2.0, CROWDED_APART_M)]:
+		for attempt: int in range(600):
+			if out.size() >= count:
+				return out
+			var p: Vector2 = plot + Vector2(rng.randf_range(-3.2, 5.0), rng.randf_range(-4.5, 4.5))
+			if may_stand(p, plot, blocked, pass_at.x) and _apart(out, p, pass_at.y):
+				out.append(p)
+	return out
+
+
+static func _apart(spots: Array[Vector2], p: Vector2, least: float = MIN_APART_M) -> bool:
+	for q: Vector2 in spots:
+		if p.distance_to(q) < least:
+			return false
 	return true
+
+
+## A body for each spot: none beside another of the same, each worn as rarely as that allows, somebody in pale linen.
+static func _bodies(rng: RandomNumberGenerator, spots: Array[Vector2]) -> Array[int]:
+	var out: Array[int] = []
+	var used: Array[int] = []
+	used.resize(BODY_COUNT)
+	used.fill(0)
+	for i: int in range(spots.size()):
+		var near: Array[int] = []
+		for j: int in range(i):
+			if spots[i].distance_to(spots[j]) < SIDE_BY_SIDE_M:
+				near.append(out[j])
+		var order: Array[int] = []
+		for b: int in range(BODY_COUNT):
+			order.append(b)
+		_shuffle(rng, order)
+		var best: int = -1
+		for b: int in order:
+			if not near.has(b) and (best < 0 or used[b] < used[best]):
+				best = b
+		if best < 0:
+			best = order[0]
+		out.append(best)
+		used[best] += 1
+	if not out.any(func(b: int) -> bool: return PALE_BODIES.has(b)):
+		out[0] = PALE_BODIES[0]
+	return out
 
 
 static func _shuffle(rng: RandomNumberGenerator, list: Array[int]) -> void:
@@ -192,11 +242,19 @@ static func _shuffle(rng: RandomNumberGenerator, list: Array[int]) -> void:
 		list[j] = keep
 
 
-## The yaw a mourner's head turns toward a player at `angle_deg` from straight ahead: none if the player is behind.
-static func head_yaw_deg(angle_deg: float) -> float:
+## The yaw of neck and head toward a player at `angle_deg` from straight ahead: none if the player is behind.
+static func head_yaw_deg(angle_deg: float, body: int = 0) -> float:
 	if absf(angle_deg) > BACK_DEG:
 		return 0.0
-	return clampf(angle_deg, -TURN_MAX_DEG, TURN_MAX_DEG)
+	var most: float = TURN_MAX_HOODED_DEG if HOODED_BODIES.has(body) else TURN_MAX_DEG
+	return clampf(angle_deg, -most, most)
+
+
+## What the upper spine adds, for the rest of the way.
+static func spine_yaw_deg(angle_deg: float, body: int = 0) -> float:
+	if absf(angle_deg) > BACK_DEG:
+		return 0.0
+	return clampf(angle_deg - head_yaw_deg(angle_deg, body), -SPINE_MAX_DEG, SPINE_MAX_DEG)
 
 
 static func turns_at_all(angle_deg: float) -> bool:

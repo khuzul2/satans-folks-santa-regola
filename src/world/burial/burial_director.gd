@@ -14,13 +14,13 @@ const STAND_IN_GRAVE: String = "coffin"
 const STAND_IN_CROSS: String = "gravestone-cross"
 const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
 const CROSS_LETTERS: String = "abcdef"
-## The fence places of the older crosses (churchyard x, z of the cross's foot; its grave runs 2.35 m to +Z), along the west side.
-const FENCE_SPOTS: Array[Vector2] = [Vector2(-11.9, -3.0), Vector2(-10.3, -3.0), Vector2(-11.9, -5.8), Vector2(-10.3, -5.8), Vector2(-11.9, -8.6)]
 const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.85)   # the foot of the cross; the grave runs from it to +Z
-const MOUND_FROM_CROSS: Vector2 = Vector2(0.0, 1.15)
 const BARE_CROSSES: String = "cdf"                  # these models bring no mound of their own
 const HEAP_AT: Vector3 = Vector3(1.4, 0.3, 0.0)     # from the middle of the pit
 const HEAP_SIZE: Vector3 = Vector3(1.4, 0.6, 3.2)
+const DRESSING: String = "res://content_src/world/out/dressing.json"
+## The stone cross on its round base (churchyard x, z), which is part of the built yard and not of the dressing.
+const COLUMN: Rect2 = Rect2(-7.7, 5.3, 1.4, 1.4)
 const FAR_M: float = 45.0              # beyond this nothing is noticed
 const NEVER_NEAR_M: float = 12.0       # nearer than this the scene is never changed, seen or not
 const SCENE_RADIUS_M: float = 4.0
@@ -33,6 +33,7 @@ var mourners: Array[CombatActor] = []
 var fled: bool = false
 var head_turns: Array[MournerHeadTurn] = []
 var crosses_shown: int = -1
+var plot: int = 0                      # the plot of the burial that is on, or of the next one
 var ground_from_field: bool = true    # off where there is no terrain (tests on the arena floor)
 
 var _plan: Array[BurialRules.Mourner] = []
@@ -76,7 +77,7 @@ func refresh(seen_matters: bool = true) -> void:
 	var deaths: Dictionary[StringName, int] = Game.state.valley.burial_days
 	var forced: int = BurialRules.forced
 	var want: bool = forced == 1 or (forced == -1 and BurialRules.is_time(deaths, day, hour) and _day_done != day)
-	var may: bool = forced != -1 or not seen_matters or unseen(_world(BurialRules.GRAVE_CENTRE), SCENE_RADIUS_M)
+	var may: bool = forced != -1 or not seen_matters or unseen(_world(grave()), SCENE_RADIUS_M)
 	if want and not active and may and (forced == 1 or _quiet()):
 		_set_up(day, _kind(deaths, day))
 	elif not want and active and may:
@@ -89,6 +90,51 @@ func refresh(seen_matters: bool = true) -> void:
 	var n: int = BurialRules.crosses(deaths, day, hour, Clock.tuning.day_start_hour)
 	if n != crosses_shown and (crosses_shown < 0 or may):
 		_show_crosses(n)
+
+
+## The middle of the pit of the burial in hand (the last plot once all six are filled).
+func grave() -> Vector2:
+	return BurialRules.PLOTS[mini(plot, BurialRules.PLOTS.size() - 1)]
+
+
+## Whether that burial digs a new grave: after six there is none, and they stand round the last mound.
+func digs() -> bool:
+	return plot < BurialRules.PLOTS.size()
+
+
+## Everything in the churchyard nobody may stand on: the solid dressing and the grave mounds there, and the stone column.
+static func props() -> Array[Rect2]:
+	var out: Array[Rect2] = [COLUMN]
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DRESSING))
+	if not parsed is Dictionary:
+		return out
+	var data: Dictionary = parsed
+	var meshes: Array = JsonUtil.get_array(data, "meshes")
+	var church: Vector2 = Vector2(0.0, -38.0)             # content_src/world/pois.json: poi_church, not turned
+	for g: Variant in JsonUtil.get_array(data, "groups"):
+		var group: Dictionary = g
+		var poi: String = JsonUtil.get_string(group, "poi")
+		if poi != "poi_church" and poi != "":
+			continue
+		for it: Variant in JsonUtil.get_array(group, "items"):
+			var row: Array = it
+			var mesh: Dictionary = meshes[int(JsonUtil.to_float(row[0]))]
+			var mound: bool = JsonUtil.get_string(mesh, "path").ends_with("grave_mound.tscn")
+			if not mound and not JsonUtil.get_bool(mesh, "solid", false):
+				continue
+			var at: Vector2 = Vector2(JsonUtil.to_float(row[1]), JsonUtil.to_float(row[2]))
+			if poi == "":
+				at -= church
+			if at.x < -14.0 or at.x > -4.0 or absf(at.y) > 12.0:
+				continue
+			var size: Vector2 = Vector2(1.0, 2.0)
+			if not mound:
+				var box: Array = JsonUtil.get_array(mesh, "solid_box")
+				size = Vector2(JsonUtil.to_float(box[0]), JsonUtil.to_float(box[2])) if box.size() == 3 else Vector2.ONE
+			var yaw: float = deg_to_rad(JsonUtil.to_float(row[4]))
+			var span: Vector2 = Vector2(absf(cos(yaw)) * size.x + absf(sin(yaw)) * size.y, absf(sin(yaw)) * size.x + absf(cos(yaw)) * size.y)
+			out.append(Rect2(at - span * 0.5, span))
+	return out
 
 
 func _kind(deaths: Dictionary[StringName, int], day: int) -> BurialRules.Kind:
@@ -128,7 +174,7 @@ func _quiet() -> bool:
 
 
 func _fight_near() -> bool:
-	var at: Vector3 = _world(BurialRules.GRAVE_CENTRE)
+	var at: Vector3 = _world(grave())
 	var wave: WaveDirector = get_tree().get_first_node_in_group(WaveDirector.GROUP) as WaveDirector
 	if wave != null and wave.phase != WaveDirector.Phase.IDLE and wave.player != null and wave.player.global_position.distance_to(at) < FIGHT_M:
 		return true
@@ -147,15 +193,20 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 	_near_s = 0.0
 	_turn_s = -1.0
 	_day_done = -1
-	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind)
+	plot = BurialRules.burials_before(Game.state.valley.burial_days, day)
+	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind, plot, props())
 	_clear(_grave_root)
-	_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), BurialRules.GRAVE_CENTRE, 0.0)
-	_add_heap()
+	if digs():
+		_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), grave(), 0.0)
+		_add_heap()
 	crosses_shown = -1
 	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
 	for m: BurialRules.Mourner in _plan:
 		var a: CombatActor = _mourner(m)
 		if a != null:
+			for other: CombatActor in mourners:          # shoulder to shoulder: they do not push each other off their places
+				a.add_collision_exception_with(other)
+				other.add_collision_exception_with(a)
 			mourners.append(a)
 
 
@@ -175,7 +226,7 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 	var at: Vector3 = _world(m.spot)
 	add_child(a)
 	a.global_position = at
-	var to: Vector3 = _world(BurialRules.GRAVE_CENTRE) - at
+	var to: Vector3 = _world(grave()) - at
 	a.rotation.y = atan2(-to.x, -to.z) - global_rotation.y
 	a.staged = true
 	a.holds_place = true
@@ -190,6 +241,8 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 		if not turn.setup(a, a.skeleton):
 			turn.queue_free()
 			turn = null
+		elif BurialRules.HOODED_BODIES.has(m.body):
+			turn.lift_deg = MournerHeadTurn.LIFT_HOODED_DEG
 	head_turns.append(turn)
 	return a
 
@@ -269,7 +322,9 @@ func _tick_heads(delta: float) -> void:
 			var angle: float = head_angle_deg(a, player.global_position)
 			if BurialRules.turns_at_all(angle):
 				want = 1.0
-				turn.yaw_deg = lerpf(turn.yaw_deg, BurialRules.head_yaw_deg(angle), minf(delta * 4.0, 1.0)) if turn.weight > 0.0 else BurialRules.head_yaw_deg(angle)
+				var ease: float = minf(delta * 4.0, 1.0) if turn.weight > 0.0 else 1.0
+				turn.yaw_deg = lerpf(turn.yaw_deg, BurialRules.head_yaw_deg(angle, _plan[i].body), ease)
+				turn.spine_deg = lerpf(turn.spine_deg, BurialRules.spine_yaw_deg(angle, _plan[i].body), ease)
 		turn.weight = move_toward(turn.weight, want, delta / BurialRules.TURN_ONE_S)
 
 
@@ -280,16 +335,15 @@ static func head_angle_deg(a: Node3D, target: Vector3) -> float:
 	return rad_to_deg(Vector2(ahead.x, -ahead.z).angle_to(Vector2(to.x, -to.z)))
 
 
+## One cross on each filled plot, where it was first set; it never moves. While a burial is on, its own plot has none yet.
 func _show_crosses(n: int) -> void:
 	crosses_shown = n
 	_clear(_cross_root)
 	for i: int in range(n):
-		var at_grave: bool = not active and i == n - 1
-		var spot: Vector2 = BurialRules.GRAVE_CENTRE + HEAD_OF_GRAVE if at_grave else FENCE_SPOTS[mini(i, FENCE_SPOTS.size() - 1)]
 		var letter: String = CROSS_LETTERS[i]
-		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), spot, 0.0)
+		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), BurialRules.PLOTS[i] + HEAD_OF_GRAVE, 0.0)
 		if BARE_CROSSES.contains(letter) or not ResourceLoader.exists(CROSS % letter):
-			_place(_cross_root, load(MOUND) as PackedScene, spot + MOUND_FROM_CROSS, 180.0)
+			_place(_cross_root, load(MOUND) as PackedScene, BurialRules.PLOTS[i], 180.0)
 
 
 ## A low box where the spoil heap of the open grave lies: nobody walks through it.
@@ -303,7 +357,7 @@ func _add_heap() -> void:
 	shape.shape = box
 	body.add_child(shape)
 	_grave_root.add_child(body)
-	body.global_position = _world(BurialRules.GRAVE_CENTRE) + global_transform.basis * HEAP_AT
+	body.global_position = _world(grave()) + global_transform.basis * HEAP_AT
 
 
 func _model(path: String, stand_in: String) -> PackedScene:
