@@ -155,6 +155,8 @@ static func may_stand(p: Vector2, plot: Vector2, blocked: Array[Rect2], slack: f
 	var off: Vector2 = p - plot
 	if p.x < WEST_LIMIT_X or (off.x > 0.0 and absf(off.y) < PATH_HALF_M) or on_heap(p, plot):
 		return false
+	if plot.y < 0.0 and p.x > TOWER.position.x - BODY_M:      # nobody round the tower's corner, out of sight of the grave
+		return false
 	for r: Rect2 in blocked:
 		if r.grow(BODY_M).has_point(p):
 			return false

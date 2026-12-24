@@ -110,6 +110,8 @@ func test_counts_places_clothes_and_poses_on_every_plot() -> void:
 				for older: int in range(index):
 					var grave: Rect2 = Rect2(BurialRules.PLOTS[older] + BurialRules.OLD_GRAVE.position, BurialRules.OLD_GRAVE.size)
 					assert_false(grave.has_point(m.spot), "%s stands on an older grave" % at)
+				if index >= 3:
+					assert_true(m.spot.x <= BurialRules.TOWER.position.x - BurialRules.BODY_M + 0.001, "%s round the tower at %s" % [at, m.spot])
 				if m.pose == BurialRules.POSE_MEN:
 					assert_true(BurialRules.MEN.has(m.body), "hands joined only on a man")
 				for j: int in range(i):
