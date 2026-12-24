@@ -2,6 +2,8 @@ extends Node
 ## Autoload Settings (architecture.md 5). Stub: a few keys in user://settings.cfg.
 ## Fuller video/audio/input pages arrive with the UI tasks.
 
+signal test_doors_changed
+
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
@@ -39,6 +41,13 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
+
+## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
+var test_doors_unlocked: bool = false:
+	set(v):
+		if v != test_doors_unlocked:
+			test_doors_unlocked = v
+			test_doors_changed.emit()
 
 ## True under the test runner, the capture and check tools and background bot runs: PATH is the player's own file and
 ## they never write it. A file of their own, given by path, is written as usual.

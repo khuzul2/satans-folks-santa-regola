@@ -114,3 +114,6 @@ WOUND_FX_MAJOR,"Slower, weaker. You leave blood."
 WOUND_FX_GRIEVOUS,"No running. Bleeding out: %d s"
 WOUND_BIND,"Hold [%s] %s s: bind the wound"
 WOUND_BIND_GRIEVOUS,"Hold [%s] %s s: you stop bleeding out and the wound becomes Major"
+UI_TEST_DOORS,Test: all doors unlocked
+RING_PICKING,Picking the lock
+RING_SECONDS,%d s
