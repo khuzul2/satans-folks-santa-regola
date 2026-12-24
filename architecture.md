@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio (master, music and effects volume: the `Master`, `Music` and `Sfx` buses; `Drone` sends to `Music`, `Ambience`, `World`, `Voice`, `UI`, `Bells` and `Combat` send to `Sfx`, and combat ducks only those child buses), input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -363,6 +363,20 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | 6 | `door` | Doors, which block sight and movement |
 | 7 | `water` | Water volumes |
 
+Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everything not listed is on layer 1.
+
+| Render layer (bit) | Constant | Holds |
+|---:|---|---|
+| 1 (0) | | The world |
+| 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, doors, props and dressing; the hearth lamp leaves it out |
+| 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
+| 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
+| 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
+| 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
+| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
+| 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
+
 Groups (`GroupNames`): `player`, `actor`, `hostile`, `lamp`, `interactable`, `noise_alarm`, `consecrated`.
 
 `src/contracts/` and this section are **frozen when M0-01 to M0-06 are merged**. After that, changes go through the integrator: additions are cheap, changes to existing signatures need a search for every caller in the same commit.
@@ -443,7 +457,13 @@ Verified in a prototype. Each character is one mesh with one surface:
 - **Hit reactions are additive and directional:** a flinch is an additive upper-body layer plus a spring lean of spine and pelvis away from `HitInfo.direction`, scaled by weight and body part, so an attack in progress keeps playing under it. Full-body clips (stagger, knockdown) only for poise breaks.
 - **Crossfades per transition**, not one fixed time: into the additive flinch ≈ 0.05 s, into a full-body stagger or knock-down (poise break) ≈ 0.25 s, into idle, walk, run and the stances (block, cower, kneel) ≈ 0.30 s, the rest 0.15 s; numbers in `motion_rules.tres` (AN-5 measured the longer two against the no-pop test; they change the look only, the brain keeps the timing). One-shots start at a random phase offset and ±8 % speed in crowds.
 - Foot IK runs within 15 m only. Hand IK runs when a two-handed weapon or lantern is held.
-- Death is a 0.15 s blend from animation to ragdoll.
+- **Death into a ragdoll** (`ActorRagdoll`, numbers in `content/rules/ragdoll.tres`, class `RagdollTuning`). The killing blow is seen first: the animation and an exaggerated hit reaction run on for 0.05 to 0.12 s (per kind of blow), then the physical bodies take over from the pose that is seen, each with the speed its bone had over the last two ticks (the level part at `walk_share` of it). A body killed in the air goes on falling meanwhile and keeps its fall speed. No blend of two poses.
+  - Joints are made on the `PhysicsServer3D` from the **rest** pose (`PhysicalBone3D`'s own take the pose at death as zero). Godot with Jolt leaves 6DOF linear axes free unless locked, and turns a body in [-upper, -lower] about a frame axis. Knees are hinges; elbows, shoulders, hips, spine and neck are limited 6DOF joints.
+  - Parts that are not neighbours collide with each other (one physics layer per ragdoll, layers 9 to 24, so two corpses do not push each other).
+  - One fall per kind of blow and body part (`RagdollFall`: club head, body and leg, cut, thrust, missile, none): push along the line from attacker to victim (turned by the swing's side), turning, knees, muscle strength. Seeded variation from the Rng stream `ai_ragdoll`.
+  - No leaning back over planted knees: spine and hips extend only a few degrees, and a fall can drive hips and knees into their bend for a moment (both legs or only the one on the side he goes down on), pull the hips back, and push a sunken body over a second time. Arms (and, where set, legs) get extra gravity for the first 0.3 s so that they sink at once and do not stay raised.
+  - Bodies with a skirt to the ankles (`RagdollTuning.long_skirt_models`) keep their legs nearly straight and are always pushed over: cloth weighted to the legs cannot sag, and folded legs carried it up into a dome over the body.
+  - Muscles (joint motors) give way in under a second; damping rises from 1.6 s and a body that barely moves is put to sleep at 5 s; neither happens while the body is still falling. A part that the animation left behind a wall does not touch the world until it is back.
 - **Motion checks** (art-direction.md §5.6) run in `python tools/gd.py check`: `tools/validate/content_check.gd` lints every `MoveDef` and `AttackDef` (windup limits, timing curve shape, tip arc, peak tip speed in the active window, chain continuity, start cue); `tests/integration/player/test_motion_no_pops.gd` samples every player and NPC transition at 60 Hz; `test_motion_camera_budget.gd` checks camera rotation limits and settings scaling; `test_motion_crowd_desync.gd` checks phase offsets.
 
 ## 7. AI and simulation
@@ -576,7 +596,7 @@ Rules:
 ## 11. Shaders
 
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
-- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
+- `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only. `scenes/world/terrain_master.tres` is the terrain's alone: ground that is no terrain (the earth over the crypt stair hole) wears `crypt_earth.tres`, a copy the church author and `make_world_material.gd` write from it, and what the game sets on the ground at run time goes to every material in `GroundMaterials.all()` (P3-97, `test_ground_materials`). The terrain is drawn after the other opaque things (`render_priority` 1), and nothing else may wear its material.
 - `inc/house_age.gdshaderinc`: age of the village houses, switched on per material (`age_amount`). `bake_buildings.gd` writes into UV2 of every house vertex which opening is near and how far it is; a mesh without UV2 never ages. On thatch it goes by the texture row, which the `.glb` turns round: v runs down the slope (1 at the eave, about -3 at the ridge, cut ends 4 to 5, loose wisps 8 to 9). Places listed in its `WORN` get `mat_plaster_worn`, `mat_timber_worn` and `mat_planks_worn` in place of the plain ones (one for one, no extra surface); `age_worn` adds the daytime wear (`age_worn_plaster()`); gable pieces carry their own mark, `AGE_GABLE` with the metres above their foot, so that streaks start under the cross beam. The marks of these houses carry a minus sign in x: like the inn they age by day only and `house_age()` leaves them untouched from 20:30 to 4:48, so their night is the one from before (`tools/world/house_night_guard.py` compares the pictures, 3 % per area). The inn, built by its own script, uses the box `age_box` around its rooms instead: outside it ages, inside nothing changes. Its roof goes through `tools/world/worn_tiles.gd` (`WornTiles.worn()`), which moves the lower edge of the kit's tile sheet column by column and adds six loose tiles; the sheet above the eave stays closed. `house_age()` gives back how much of the surface colour the day sky lights in the shade (0 at night); `master_world` adds that to `EMISSION`. `gloss` tells it how much of the light's mirror a dirty lane keeps.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
 - `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.

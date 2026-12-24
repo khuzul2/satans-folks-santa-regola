@@ -1,0 +1,14 @@
+{
+  "comment": "Recipes of tools/forge/forge_mood.py for the churchyard (MOOD-9). Sizes in metres.",
+  "items": [
+    {"id": "grave_cross_a", "builder": "grave_cross", "params": {"height": 1.15, "seed": 31, "mound": true}, "budget_triangles": 700},
+    {"id": "grave_cross_b", "builder": "grave_cross", "params": {"height": 0.95, "seed": 32, "mound": true}, "budget_triangles": 700},
+    {"id": "grave_cross_c", "builder": "grave_cross", "params": {"height": 1.35, "seed": 33, "mound": false}, "budget_triangles": 700},
+    {"id": "grave_cross_d", "builder": "grave_cross", "params": {"height": 1.20, "seed": 34, "kind": "branch", "mound": false}, "budget_triangles": 700},
+    {"id": "grave_cross_e", "builder": "grave_cross", "params": {"height": 1.05, "seed": 35, "kind": "board", "mound": true}, "budget_triangles": 700},
+    {"id": "grave_cross_f", "builder": "grave_cross", "params": {"height": 1.45, "seed": 36, "kind": "broken", "mound": false}, "budget_triangles": 700},
+    {"id": "open_grave", "builder": "open_grave", "params": {"width": 1.0, "length": 2.2, "clods": 46, "seed": 41}, "budget_triangles": 1400},
+    {"id": "grave_mound_a", "builder": "grave_mound", "params": {"width": 0.95, "length": 2.15, "height": 0.24, "seed": 61}, "budget_triangles": 400},
+    {"id": "grave_mound_b", "builder": "grave_mound", "params": {"width": 0.85, "length": 1.95, "height": 0.14, "seed": 64}, "budget_triangles": 400}
+  ]
+}

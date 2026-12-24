@@ -1,5 +1,5 @@
 {
- "_comment": "Rectangles (world metres, x east, z south). Heights at vertices inside become NAN in collision; quads touching them are cut from the mesh. Game holes only: test holes live in test_holes.json.",
+ "_comment": "Rectangles (world metres, x east, z south). Heights at vertices inside become NAN in collision; quads touching them are cut from the mesh. Game holes only: test holes live in test_holes.json. church_crypt_stair is covered with earth until the stair is built (CRYPT_COVER in tools/world/author_village.gd, P3-90): whoever builds the stair removes the cover.",
  "holes": [
   {
    "id": "church_crypt_stair",

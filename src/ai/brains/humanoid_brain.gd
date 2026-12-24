@@ -15,6 +15,12 @@ func on_ally_died(ally: CombatActor) -> void:
 			_flee()
 
 
+## LOOK-5: a mourner runs when one of them is struck or a fight starts.
+func panic() -> void:
+	if state != S.FLEE and state != S.COWER and state != S.DEAD:
+		_flee()
+
+
 func on_disarmed() -> void:
 	if arch.flee_on_disarm:
 		_flee()
