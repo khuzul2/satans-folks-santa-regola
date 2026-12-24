@@ -787,14 +787,14 @@ def build_tall_pine(p: dict) -> tuple[Mesh, dict]:
         t = (k + rng.random()) / n
         z = crown + (h - crown) * t
         a = k * 2.399 + rng.uniform(-0.4, 0.4)
-        ln = p["spread"] * (1.0 - 0.72 * t) * rng.uniform(0.55, 1.1)
+        ln = p["spread"] * (1.0 - 0.72 * t) * rng.uniform(0.35, 1.15)
         out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
         c = axis(z)
         up = 0.30 * t - 0.10
         mid = c + out * ln * 0.5 + Vector((0, 0, ln * up))
         end = c + out * ln + Vector((0, 0, ln * (up - 0.42)))
         roll = side * math.cos(0.5) + Vector((0, 0, math.sin(rng.uniform(-0.7, 0.7))))
-        w = ln * 0.46
+        w = ln * p.get("leaf", 0.46)
         rows = [(c, 0.02), (mid, 0.5), (end, 1.0)]
         ids = [[m.vert(q - roll * w * 0.9), m.vert(q), m.vert(q + roll * w * 0.9)] for q, _ in rows]
         for j in range(2):

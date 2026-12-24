@@ -1,0 +1,40 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.8877,
+      0.638,
+      0.4204
+    ],
+    "min": [
+      -2.7331,
+      -2.6321,
+      -1.0714
+    ],
+    "size": [
+      5.6208,
+      3.2701,
+      1.4918
+    ]
+  },
+  "budget_triangles": 4000,
+  "builder": "roots",
+  "bytes": 186816,
+  "file": "assets/forged/props/cave_roots.glb",
+  "id": "cave_roots",
+  "kind": "made",
+  "length_m": 5.6208,
+  "markers": {},
+  "materials": [
+    "Bark_NormalTree"
+  ],
+  "origin": "middle of the upper lip of the cave mouth",
+  "params": {
+    "count": 46,
+    "drop": 2.9,
+    "seed": 71,
+    "width": 5.0
+  },
+  "triangles": 3216,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

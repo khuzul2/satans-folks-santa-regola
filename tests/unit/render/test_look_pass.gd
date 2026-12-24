@@ -4,7 +4,7 @@ extends TestCase
 
 const MASTER: String = "res://shaders/master_world.gdshader"
 const CUTOUT: Array[String] = ["mat_pine", "mat_leaves", "mat_leaves_tree", "mat_leaves_twist", "mat_flowers", "mat_vine",
-		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_dead"]
+		"mat_ivy_ruins", "mat_leaf_ruins", "mat_billboard_tree", "mat_billboard_tall", "mat_billboard_dead"]
 
 
 func test_kit_materials_use_the_master_shader() -> void:

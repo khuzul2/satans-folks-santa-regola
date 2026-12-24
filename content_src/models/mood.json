@@ -1,5 +1,5 @@
 {
-  "comment": "Recipes of tools/forge/forge_mood.py (MOOD-7: roofs; the churchyard has graves.json). Sizes in metres; roofs: span across the ridge x length along it.",
+  "comment": "Recipes of tools/forge/forge_mood.py (MOOD-7: roofs; MOOD-10: tall pines and the roots of a cave mouth; the churchyard has graves.json). Sizes in metres; roofs: span across the ridge x length along it.",
   "items": [
     {"id": "thatch_roof_4x4", "builder": "thatch", "params": {"span": 4, "length": 4, "rise": 2.95, "seed": 1}, "budget_triangles": 2800},
     {"id": "thatch_roof_4x6", "builder": "thatch", "params": {"span": 4, "length": 6, "rise": 2.95, "seed": 2}, "budget_triangles": 2800},
@@ -10,6 +10,10 @@
     {"id": "thatch_roof_6x6_high", "builder": "thatch", "params": {"span": 6, "length": 6, "rise": 3.45, "seed": 8, "hip": 0.16, "corner": 0.34}, "budget_triangles": 2800},
     {"id": "thatch_roof_6x8_high", "builder": "thatch", "params": {"span": 6, "length": 8, "rise": 3.45, "seed": 9, "hip": 0.16, "corner": 0.34}, "budget_triangles": 2800},
     {"id": "thatch_collar", "builder": "thatch_collar", "params": {"side": 0.86, "seed": 10}, "budget_triangles": 300},
-    {"id": "thatch_roof_8x8", "builder": "thatch", "params": {"span": 8, "length": 8, "rise": 4.3, "seed": 7}, "budget_triangles": 2800}
+    {"id": "thatch_roof_8x8", "builder": "thatch", "params": {"span": 8, "length": 8, "rise": 4.3, "seed": 7}, "budget_triangles": 2800},
+    {"id": "pine-tall-1", "builder": "tall_pine", "folder": "nature", "params": {"height": 15.5, "radius": 0.24, "crown": 0.66, "stubs": 16, "branches": 74, "spread": 2.5, "leaf": 0.33, "seed": 61}, "budget_triangles": 1600},
+    {"id": "pine-tall-2", "builder": "tall_pine", "folder": "nature", "params": {"height": 17.5, "radius": 0.30, "crown": 0.70, "stubs": 20, "branches": 72, "spread": 2.8, "leaf": 0.33, "seed": 62}, "budget_triangles": 1600},
+    {"id": "pine-tall-3", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.0, "radius": 0.19, "crown": 0.74, "stubs": 18, "branches": 50, "spread": 1.9, "leaf": 0.34, "seed": 63}, "budget_triangles": 1600},
+    {"id": "cave_roots", "builder": "roots", "params": {"width": 5.0, "drop": 2.9, "count": 46, "seed": 71}, "budget_triangles": 4000}
   ]
 }

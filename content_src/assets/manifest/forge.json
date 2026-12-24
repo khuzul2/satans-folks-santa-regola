@@ -1129,9 +1129,9 @@
       "source": "made",
       "script": "tools/forge/build_trees.py",
       "recipe": "content_src/models/trees.json",
-      "purpose": "pine-1..5, dead-tree-1..5: Blender decimate LOD1/LOD2, crossed-card billboards and atlas",
+      "purpose": "pine-1..5, dead-tree-1..5 and the forged pine-tall-1..3: Blender decimate LOD1/LOD2, crossed-card billboards and atlas",
       "outputs": [
-        "assets/forged/nature/*.glb",
+        "assets/forged/nature/*_*.glb",
         "assets/forged/textures/billboards/tree_atlas.png",
         "assets/forged/nature/report.json"
       ],
@@ -2275,6 +2275,25 @@
         "assets/forged/props/grave_mound_a.json",
         "assets/forged/props/grave_mound_b.glb",
         "assets/forged/props/grave_mound_b.json"
+      ]
+    },
+    {
+      "id": "tall-pines",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-10 three tall pines with bare trunks, dead stubs and a thin crown (their levels and cards: kit-tree-lods) and the roots that hang over a cave mouth",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json pine-tall (and cave_roots); python tools/forge/build_trees.py --only=pine-tall; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh; the crowns wear the shared pine leaf texture",
+      "files": [
+        "assets/forged/nature/pine-tall-1.glb",
+        "assets/forged/nature/pine-tall-1.json",
+        "assets/forged/nature/pine-tall-2.glb",
+        "assets/forged/nature/pine-tall-2.json",
+        "assets/forged/nature/pine-tall-3.glb",
+        "assets/forged/nature/pine-tall-3.json",
+        "assets/forged/props/cave_roots.glb",
+        "assets/forged/props/cave_roots.json"
       ]
     }
   ]

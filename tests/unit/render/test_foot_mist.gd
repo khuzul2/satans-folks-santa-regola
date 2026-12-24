@@ -101,15 +101,16 @@ func test_the_billboards_follow_the_green_of_the_day() -> void:
 		assert_true(tint.is_equal_approx(plain.albedo_color), "tint at %.0f" % hour)
 
 
-func test_the_dead_billboards_take_it_too() -> void:
+func test_the_dead_and_the_tall_billboards_take_it_too() -> void:
 	_mist(12.0, Enums.Weather.RAIN)
 	var live: ShaderMaterial = FarHaze.billboard_material()
-	var dead: ShaderMaterial = FarHaze.billboard_material(FarHaze.BILLBOARD_DEAD_MATERIAL)
-	assert_ne(live, dead)
-	var mist: float = dead.get_shader_parameter(&"far_mist")
-	assert_true(mist > 0.0)
-	var of_live: float = live.get_shader_parameter(&"far_mist")
-	assert_almost(mist, of_live, 0.0001)
+	for path: String in [FarHaze.BILLBOARD_DEAD_MATERIAL, FarHaze.BILLBOARD_TALL_MATERIAL]:
+		var own: ShaderMaterial = FarHaze.billboard_material(path)
+		assert_ne(live, own)
+		var mist: float = own.get_shader_parameter(&"far_mist")
+		assert_true(mist > 0.0, path)
+		var of_live: float = live.get_shader_parameter(&"far_mist")
+		assert_almost(mist, of_live, 0.0001, path)
 
 
 ## The twisted trees are one level drawn 200 m: their bark and leaves take the mist, on a copy of the mesh.

@@ -2,13 +2,14 @@ extends TestCase
 ## VIS-27: a slight touch of green in the vegetation by day; nothing else takes it, night is as authored.
 
 const DIR: String = "res://assets/forged/materials/"
-const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_billboard_tree", "mat_leaves", "mat_leaves_tree", "mat_moss"]
+const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
 const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "fern.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
 	"mat_pine": "res://assets/forged/textures/foliage/Leaves_Pine.png",
 	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.png",
+	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.png",
 	"mat_leaves": "res://assets/forged/textures/foliage/Leaves.png",
 	"mat_leaves_tree": "res://assets/forged/textures/foliage/Leaves_NormalTree.png",
 }
@@ -164,6 +165,35 @@ func _shown(path: String) -> Color:
 	if mat is BaseMaterial3D:
 		return (mat as BaseMaterial3D).albedo_color
 	return (mat as ShaderMaterial).get_shader_parameter(&"tint")
+
+
+## A tall pine is mostly trunk: from afar the trunk stays grey, and only the leaves of its card take the green.
+func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
+	for i: int in range(1, 4):
+		var tree: String = "pine-tall-%d" % i
+		assert_eq(BuildTreeScenes.billboard_material(tree), BuildTreeScenes.BILLBOARD_TALL, tree)
+		assert_true(FileAccess.get_file_as_string("res://scenes/props/nature/%s.tscn" % tree).contains(BuildTreeScenes.BILLBOARD_TALL), tree)
+	assert_eq(FarHaze.billboard_material(BuildTreeScenes.BILLBOARD_TALL).get_shader_parameter(&"bark_stays"), 1.0)
+	assert_eq(FarHaze.billboard_material(BuildTreeScenes.BILLBOARD_LIVE).get_shader_parameter(&"bark_stays"), 0.0, "the firs' cards are as they were")
+	# the shader tells bark from leaf by red over green in the atlas: the lower half of a card is trunk alone, the top is mostly leaf
+	var img: Image = (load(TEXTURES["mat_billboard_tall"]) as Texture2D).get_image()
+	img.decompress()
+	for cell: int in range(20, 26):
+		var at: Vector2i = Vector2i(cell % 8 * 256, cell / 8 * 512)
+		var bark: Vector2i = Vector2i.ZERO
+		var leaf: Vector2i = Vector2i.ZERO
+		for y: int in range(0, 512, 2):
+			for x: int in range(0, 256, 2):
+				var c: Color = img.get_pixel(at.x + x, at.y + y)
+				if c.a < 0.5:
+					continue
+				var brown: int = 1 if c.r > c.g else 0
+				if y > 300:
+					bark += Vector2i(brown, 1)
+				elif y < 170:
+					leaf += Vector2i(1 - brown, 1)
+		assert_true(bark.y > 100 and bark.x >= bark.y * 0.97, "cell %d: trunk %s" % [cell, bark])
+		assert_true(leaf.y > 100 and leaf.x >= leaf.y * 0.6, "cell %d: leaves %s" % [cell, leaf])
 
 
 ## Cloth, skin, ground, stone, timber, weapons: no other shader can take the green, and no actor uses a leaf material.

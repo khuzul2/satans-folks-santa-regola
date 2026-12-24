@@ -1,0 +1,45 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      1.4453,
+      13.0406,
+      1.5076
+    ],
+    "min": [
+      -1.5876,
+      -0.5,
+      -1.6785
+    ],
+    "size": [
+      3.0329,
+      13.5406,
+      3.1861
+    ]
+  },
+  "budget_triangles": 1600,
+  "builder": "tall_pine",
+  "bytes": 59364,
+  "file": "assets/forged/nature/pine-tall-3.glb",
+  "id": "pine-tall-3",
+  "kind": "made",
+  "length_m": 13.5406,
+  "markers": {},
+  "materials": [
+    "Bark_NormalTree",
+    "Leaves_Pine"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "branches": 50,
+    "crown": 0.74,
+    "height": 13.0,
+    "leaf": 0.34,
+    "radius": 0.19,
+    "seed": 63,
+    "spread": 1.9,
+    "stubs": 18
+  },
+  "triangles": 1032,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
