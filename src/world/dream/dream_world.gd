@@ -73,6 +73,7 @@ var player: Player = null
 var stations: Array[DreamStation] = []
 var used: int = 0
 var is_finished: bool = false
+var inside: bool = false              # from enter() to leave() (the music)
 var idle_s: float = 0.0
 var subtitle: Label
 var lantern: OmniLight3D
@@ -119,6 +120,7 @@ func _exit_tree() -> void:
 func enter(p_player: Player) -> void:
 	player = p_player
 	_entered = true
+	inside = true
 	_saved_position = player.global_position
 	_saved_yaw = player.rotation.y
 	_saved_pitch = player.head.rotation.x if player.head != null else 0.0
@@ -141,6 +143,7 @@ func enter(p_player: Player) -> void:
 
 ## Puts the player back where they stood (the console command; the opening places the player itself).
 func leave() -> void:
+	inside = false
 	if player != null and is_instance_valid(player):
 		player.velocity = Vector3.ZERO
 		player.global_position = _saved_position
