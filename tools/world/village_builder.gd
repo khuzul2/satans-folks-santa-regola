@@ -28,6 +28,16 @@ const THATCH_SOLID_DOWN: float = 0.9
 const DOOR_FLAT: String = "res://scenes/world/props/village_door_flat.tscn"
 const DOOR_ROUND: String = "res://scenes/world/props/village_door_round.tscn"
 
+const GLASS: String = "/mat_glass.tres"
+const PANE_OUT: float = 0.01
+## The stone that fills the kit's 4 x 4 m arch wall: its faces inside the thickness of that wall, its reach behind the stones, the steps of an arch.
+const ARCH_FRONT: float = -0.05
+const ARCH_BACK: float = -0.18
+const ARCH_HALF: float = 1.98
+const ARCH_TOP: float = 3.97
+const ARCH_LAP: float = 0.08
+const ARCH_STEPS: int = 7
+
 static var _index: Dictionary[String, String] = {}
 
 var root: Node3D
@@ -325,6 +335,134 @@ func glow(size: Vector2, pos: Vector3, yaw_deg: float, mat_name: String) -> Mesh
 	node.material_override = material(BUILDING_MATERIAL_DIR + mat_name + ".tres")
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_place(node, "glow", pos, yaw_deg, 1.0)
+	return node
+
+
+## A pane in the shape of the glass of the kit window `key`, a finger before it and behind the bars of its frame, facing local +Z.
+## It takes the running number of a pane made by glow().
+func window_pane(key: String, pos: Vector3, yaw_deg: float, mat: Material) -> MeshInstance3D:
+	var holder: Node = (load(module_path(key)) as PackedScene).instantiate()
+	var glass: PackedVector3Array = PackedVector3Array()
+	for child: Node in holder.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = (child as MeshInstance3D).mesh
+		var xf: Transform3D = Transform3D.IDENTITY
+		var cur: Node3D = child as Node3D
+		while cur != null:
+			xf = cur.transform * xf
+			cur = cur.get_parent() as Node3D
+		for i: int in range(source.get_surface_count()):
+			var own: Material = source.surface_get_material(i)
+			if own == null or not own.resource_path.ends_with(GLASS):
+				continue
+			var arrays: Array = source.surface_get_arrays(i)
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			for k: int in indices:
+				glass.append(xf * verts[k] + Vector3(0.0, 0.0, PANE_OUT))
+	holder.free()
+	if glass.is_empty():
+		push_error("VillageBuilder: no glass in %s" % key)
+	return _sheet(glass, "glow", pos, yaw_deg, mat, false)
+
+
+## Half the outline of a pointed arch, from the sill up: (half width, height). The kit's arch wall, its windows and its doors share the form.
+static func arch_profile(half: float, sill: float, spring: float, apex: float) -> PackedVector2Array:
+	var rise: float = apex - spring
+	var centre: float = (rise * rise - half * half) / (2.0 * half)
+	var out: PackedVector2Array = PackedVector2Array([Vector2(half, sill)])
+	for i: int in range(ARCH_STEPS):
+		var a: float = atan2(rise, centre) * i / ARCH_STEPS
+		out.append(Vector2((half + centre) * cos(a) - centre, spring + (half + centre) * sin(a)))
+	out.append(Vector2(0.0, apex))
+	return out
+
+
+## Fills the opening of ru/wall-arch-gothic with a dressed stone wall that stands inside the thickness of the kit wall and reaches behind
+## its stones on all sides: no gap from any angle. It leaves the opening `inner` (at the back) free; the sides splay out by `splay`.
+## Its collider closes the whole arch.
+func arch_wall(inner: PackedVector2Array, splay: float, pos: Vector3, yaw_deg: float, mat_name: String) -> void:
+	var outer: PackedVector2Array = PackedVector2Array()
+	for i: int in range(inner.size()):
+		var up: float = float(i) / (inner.size() - 1)
+		outer.append(Vector2(inner[i].x + splay * (1.0 if i + 1 < inner.size() else 0.0), maxf(inner[i].y + splay * (-0.8 if i == 0 else up), 0.0)))
+	var tris: PackedVector3Array = PackedVector3Array()
+	_arch_face(tris, outer, ARCH_FRONT, true)
+	_arch_face(tris, inner, ARCH_BACK, false)
+	for side: float in [-1.0, 1.0]:
+		for i: int in range(inner.size() - 1):
+			_quad(tris, [Vector3(side * outer[i].x, outer[i].y, ARCH_FRONT), Vector3(side * inner[i].x, inner[i].y, ARCH_BACK),
+					Vector3(side * inner[i + 1].x, inner[i + 1].y, ARCH_BACK), Vector3(side * outer[i + 1].x, outer[i + 1].y, ARCH_FRONT)], side > 0.0)
+	_quad(tris, [Vector3(-outer[0].x, outer[0].y, ARCH_FRONT), Vector3(outer[0].x, outer[0].y, ARCH_FRONT),
+			Vector3(inner[0].x, inner[0].y, ARCH_BACK), Vector3(-inner[0].x, inner[0].y, ARCH_BACK)], false)
+	extra = true
+	_sheet(tris, "arch_wall", pos, yaw_deg, material(mat_name), true)
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, "arch_solid", pos, yaw_deg, 1.0)
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(3.0, 3.7, ARCH_FRONT - ARCH_BACK)
+	shape_node.shape = shape
+	shape_node.name = "Shape"
+	shape_node.position = Vector3(0.0, 1.85, (ARCH_FRONT + ARCH_BACK) * 0.5)
+	body.add_child(shape_node)
+	shape_node.owner = root
+	extra = false
+
+
+## A glowing pane behind an arch_wall with the opening `inner`: the same outline, a hand wider all round. Its back is dark glass.
+func arch_pane(inner: PackedVector2Array, pos: Vector3, yaw_deg: float, mat: Material) -> void:
+	for front: bool in [true, false]:
+		var tris: PackedVector3Array = PackedVector3Array()
+		var z: float = ARCH_BACK - (0.003 if front else 0.006)
+		for i: int in range(inner.size() - 1):
+			var low: Vector2 = inner[i] + Vector2(ARCH_LAP, -ARCH_LAP if i == 0 else 0.0)
+			var high: Vector2 = inner[i + 1] + Vector2(ARCH_LAP, ARCH_LAP if i + 2 == inner.size() else 0.0)
+			_quad(tris, [Vector3(-low.x, low.y, z), Vector3(low.x, low.y, z), Vector3(high.x, high.y, z), Vector3(-high.x, high.y, z)], not front)
+		extra = not front
+		_sheet(tris, "glow" if front else "glass_back", pos, yaw_deg, mat if front else material("mat_glass"), false)
+	extra = false
+
+
+## One side of an arch_wall: a rectangle as large as the kit wall, less the opening `hole`.
+func _arch_face(tris: PackedVector3Array, hole: PackedVector2Array, z: float, front: bool) -> void:
+	for i: int in range(hole.size() - 1):
+		var a: Vector2 = hole[i]
+		var c: Vector2 = hole[i + 1]
+		_quad(tris, [Vector3(-ARCH_HALF, a.y, z), Vector3(-a.x, a.y, z), Vector3(-c.x, c.y, z), Vector3(-ARCH_HALF, c.y, z)], not front)
+		_quad(tris, [Vector3(a.x, a.y, z), Vector3(ARCH_HALF, a.y, z), Vector3(ARCH_HALF, c.y, z), Vector3(c.x, c.y, z)], not front)
+	for band: Vector2 in [Vector2(0.0, hole[0].y), Vector2(hole[-1].y, ARCH_TOP)]:
+		_quad(tris, [Vector3(-ARCH_HALF, band.x, z), Vector3(ARCH_HALF, band.x, z), Vector3(ARCH_HALF, band.y, z), Vector3(-ARCH_HALF, band.y, z)], not front)
+
+
+## Two triangles; the corners run counter-clockwise as seen from the front, or clockwise with `turned`.
+static func _quad(tris: PackedVector3Array, corners: Array[Vector3], turned: bool) -> void:
+	for k: int in ([0, 1, 2, 0, 2, 3] if turned else [0, 2, 1, 0, 3, 2]):
+		var corner: Vector3 = corners[k]
+		tris.append(corner)
+
+
+## A mesh of loose triangles (clockwise from the front) with flat normals, its UV 0 to 1 over its outline.
+func _sheet(tris: PackedVector3Array, label: String, pos: Vector3, yaw_deg: float, mat: Material, shadow: bool) -> MeshInstance3D:
+	var box: AABB = AABB(tris[0], Vector3.ZERO) if not tris.is_empty() else AABB()
+	for p: Vector3 in tris:
+		box = box.expand(p)
+	var tool: SurfaceTool = SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(-1)
+	for p: Vector3 in tris:
+		tool.set_uv(Vector2((p.x - box.position.x) / maxf(box.size.x, 0.001), (box.end.y - p.y) / maxf(box.size.y, 0.001)))
+		tool.add_vertex(p)
+	tool.generate_normals()
+	tool.generate_tangents()
+	tool.index()
+	var node: MeshInstance3D = MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.material_override = mat
+	if not shadow:
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(node, label, pos, yaw_deg, 1.0)
 	return node
 
 

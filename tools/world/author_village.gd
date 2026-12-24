@@ -386,6 +386,39 @@ func _hides(b: VillageBuilder) -> void:
 		frame.owner = b.root
 
 
+## A church window in the kit's arch wall: a splayed stone frame, two lights under a forked mullion, iron bars, and the pane behind them.
+func _church_window(b: VillageBuilder, pos: Vector3, yaw: float) -> void:
+	var inner: PackedVector2Array = VillageBuilder.arch_profile(1.15, 0.85, 2.0, 3.45)
+	b.arch_wall(inner, 0.12, pos, yaw, "mat_church_stone")
+	b.arch_pane(inner, pos, yaw, VillageBuilder.material(VillageBuilder.BUILDING_MATERIAL_DIR + "window_glow.tres"))
+	_window_bar(b, pos, yaw, Vector2(0.0, 0.8), Vector2(0.0, 2.36), 0.12, "mat_church_stone")
+	for side: float in [-1.0, 1.0]:
+		_window_bar(b, pos, yaw, Vector2(0.0, 2.3), Vector2(side * 0.24, 2.84), 0.10, "mat_church_stone")
+		_window_bar(b, pos, yaw, Vector2(side * 0.22, 2.80), Vector2(side * 0.62, 3.20), 0.10, "mat_church_stone")
+		_window_bar(b, pos, yaw, Vector2(side * 0.58, 0.82), Vector2(side * 0.58, 2.9), 0.026, "mat_iron")
+	for up: float in [1.28, 1.72, 2.16]:
+		_window_bar(b, pos, yaw, Vector2(-1.17, up), Vector2(1.17, up), 0.03, "mat_iron")
+
+
+## A straight bar in the plane of a window, from `from` to `to` (x, height), before its pane.
+func _window_bar(b: VillageBuilder, pos: Vector3, yaw: float, from: Vector2, to: Vector2, thick: float, mat_name: String) -> void:
+	var mid: Vector2 = (from + to) * 0.5
+	var at: Vector3 = pos + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(mid.x, mid.y, VillageBuilder.ARCH_BACK + thick * 0.5)
+	b.extra = true
+	var bar: StaticBody3D = b.box(Vector3(from.distance_to(to), thick, thick), at, mat_name, yaw, false)
+	bar.rotation.z = (to - from).angle()
+	b.extra = false
+
+
+## The great doors, shut for good: the leaves stand behind a splayed stone frame that laps over their edges, boards behind them.
+func _great_doors(b: VillageBuilder, pos: Vector3) -> void:
+	b.arch_wall(VillageBuilder.arch_profile(1.04, 0.08, 1.9, 3.42), 0.14, pos, 0.0, "mat_church_stone")
+	b.mod("ru/doors-gothic-arch", pos + Vector3(0.0, 0.0, VillageBuilder.ARCH_BACK - 0.075), 0.0, 1.1)
+	b.extra = true
+	b.box(Vector3(2.7, 3.6, 0.06), pos + Vector3(0.0, 1.8, VillageBuilder.ARCH_BACK - 0.19), "mat_timber", 0.0, false)
+	b.extra = false
+
+
 func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z_to: float) -> void:
 	# Along a long wall: one plain bay, then gothic arch windows 4 m wide, a buttress column between.
 	var z: float = z_from
@@ -394,9 +427,7 @@ func _church_bays_side(b: VillageBuilder, x: float, yaw: float, z_from: float, z
 	z -= 2.0
 	while z - 4.0 >= z_to - 0.01:
 		b.mod("ru/wall-arch-gothic", Vector3(x, 0.0, z - 2.0), yaw)
-		var inward: float = -1.0 if x > 0.0 else 1.0
-		var pane: Vector3 = Vector3(x + inward * 0.12, 1.3, z - 2.0)
-		b.glow(Vector2(2.1, 2.3), pane, yaw, "window_glow")
+		_church_window(b, Vector3(x, 0.0, z - 2.0), yaw)
 		z -= 4.0
 		b.box(Vector3(0.5, 4.0, 0.5), Vector3(x + (0.22 if x > 0.0 else -0.22), 2.0, z), "mat_ruin_stone")
 
@@ -419,14 +450,14 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.mod("ru/wall", Vector3(-3.0, 0.0, nave_end), 180.0)
 	b.mod("ru/wall", Vector3(-3.0, 2.0, nave_end), 180.0)
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, nave_end), 180.0)
-	b.glow(Vector2(2.1, 2.3), Vector3(0.0, 1.3, nave_end + 0.12), 180.0, "window_glow")
+	_church_window(b, Vector3(0.0, 0.0, nave_end), 180.0)
 	# West front with the great doors, closed.
 	b.mod("ru/wall", Vector3(3.0, 0.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(3.0, 2.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(-3.0, 0.0, z0), 0.0)
 	b.mod("ru/wall", Vector3(-3.0, 2.0, z0), 0.0)
 	b.mod("ru/wall-arch-gothic", Vector3(0.0, 0.0, z0), 0.0)
-	b.mod("ru/doors-gothic-arch", Vector3(0.0, 0.0, z0), 0.0)
+	_great_doors(b, Vector3(0.0, 0.0, z0))
 	b.box(Vector3(4.4, 0.16, 1.6), Vector3(0.0, 0.0, z0 + 0.55), "mat_church_stone")
 	# Altar and candles inside, seen through the windows.
 	b.mod("gy/altar-stone", Vector3(0.0, 0.1, nave_end + 1.4), 0.0, 2.0)
@@ -434,7 +465,11 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 	b.number(ALTAR_LIGHT)
 	b.lamp(Vector3(0.0, 2.2, nave_end + 2.5), LAMP_WARM, 3.5, 14.0, "altar_light")
 	b.lamp(Vector3(0.0, 2.6, -6.0), LAMP_WARM, 3.0, 14.0, "nave_light")
-	# Roof and gables.
+	# Roof and gables. A last course of stone closes the walls up to the tiles: the nave's light showed under the eaves.
+	b.extra = true
+	for side: float in [-1.0, 1.0]:
+		b.box(Vector3(0.24, 0.66, z0 - nave_end), Vector3(side * 3.87, 4.29, (z0 + nave_end) * 0.5), "mat_church_stone", 0.0, false)
+	b.extra = false
 	b.mod("mk/roof-round-tiles-8x14", Vector3(0.0, 4.6, (z0 + nave_end) * 0.5), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, z0), 0.0)
 	b.mod("mk/roof-front-brick8", Vector3(0.0, 4.1, nave_end), 180.0)
@@ -645,6 +680,9 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-3.0, 0.0, zz), 270.0)
 		if i == 1:
 			b.mod("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 90.0)
+			b.extra = true          # the kit's glass has one side; in the open smithy one stands behind it
+			b.window_pane("mk/window-wide-flat1", Vector3(3.0, 0.0, zz), 270.0, VillageBuilder.material("mat_glass"))
+			b.extra = false
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	b.box(Vector3(0.5, 3.06, 0.5), Vector3(-3.0, 1.53, zb), "mat_church_stone", 0.0, false)
 	for sx: float in [-3.0, 3.0]:
