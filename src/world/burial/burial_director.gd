@@ -14,9 +14,13 @@ const STAND_IN_GRAVE: String = "coffin"
 const STAND_IN_CROSS: String = "gravestone-cross"
 const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
 const CROSS_LETTERS: String = "abcdef"
-## The fence places of the older crosses (churchyard x, z), along the west side.
-const FENCE_SPOTS: Array[Vector2] = [Vector2(-11.9, -1.0), Vector2(-10.4, -2.0), Vector2(-11.8, -3.6), Vector2(-10.3, -5.0), Vector2(-11.7, -6.6)]
-const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.2)
+## The fence places of the older crosses (churchyard x, z of the cross's foot; its grave runs 2.35 m to +Z), along the west side.
+const FENCE_SPOTS: Array[Vector2] = [Vector2(-11.9, -3.0), Vector2(-10.3, -3.0), Vector2(-11.9, -5.8), Vector2(-10.3, -5.8), Vector2(-11.9, -8.6)]
+const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.85)   # the foot of the cross; the grave runs from it to +Z
+const MOUND_FROM_CROSS: Vector2 = Vector2(0.0, 1.15)
+const BARE_CROSSES: String = "cdf"                  # these models bring no mound of their own
+const HEAP_AT: Vector3 = Vector3(1.4, 0.3, 0.0)     # from the middle of the pit
+const HEAP_SIZE: Vector3 = Vector3(1.4, 0.6, 3.2)
 const FAR_M: float = 45.0              # beyond this nothing is noticed
 const NEVER_NEAR_M: float = 12.0       # nearer than this the scene is never changed, seen or not
 const SCENE_RADIUS_M: float = 4.0
@@ -146,6 +150,7 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind)
 	_clear(_grave_root)
 	_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), BurialRules.GRAVE_CENTRE, 0.0)
+	_add_heap()
 	crosses_shown = -1
 	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
 	for m: BurialRules.Mourner in _plan:
@@ -161,6 +166,9 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 	unarmed.weapon_id = &""                              # nobody brings a pitchfork to a grave
 	var arch: ArchetypeDef = (Content.get_def(&"arch_villager") as ArchetypeDef).duplicate() as ArchetypeDef
 	arch.model_candidates = [BODIES[m.body]] as Array[String]
+	var clips: Dictionary[StringName, StringName] = arch.clips.duplicate()
+	clips[&"mourn"] = m.pose                              # the animator takes only the clips its archetype names
+	arch.clips = clips
 	a.actor_def = unarmed
 	a.archetype = arch
 	a.variant = 0
@@ -173,7 +181,7 @@ func _mourner(m: BurialRules.Mourner) -> CombatActor:
 	a.holds_place = true
 	for z: HitZone in a.zones:
 		(z.get_parent() as ZoneMount).sync_zone()
-	a.play(m.pose, 1.0, true)
+	a.play(&"mourn", 1.0, true)
 	var turn: MournerHeadTurn = null
 	if a.skeleton != null:
 		turn = MournerHeadTurn.new()
@@ -275,17 +283,27 @@ static func head_angle_deg(a: Node3D, target: Vector3) -> float:
 func _show_crosses(n: int) -> void:
 	crosses_shown = n
 	_clear(_cross_root)
-	if not active and n > 0:
-		_place(_cross_root, _packed_mound(), BurialRules.GRAVE_CENTRE, 180.0)
 	for i: int in range(n):
 		var at_grave: bool = not active and i == n - 1
 		var spot: Vector2 = BurialRules.GRAVE_CENTRE + HEAD_OF_GRAVE if at_grave else FENCE_SPOTS[mini(i, FENCE_SPOTS.size() - 1)]
 		var letter: String = CROSS_LETTERS[i]
 		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), spot, 0.0)
+		if BARE_CROSSES.contains(letter) or not ResourceLoader.exists(CROSS % letter):
+			_place(_cross_root, load(MOUND) as PackedScene, spot + MOUND_FROM_CROSS, 180.0)
 
 
-func _packed_mound() -> PackedScene:
-	return load(MOUND) as PackedScene
+## A low box where the spoil heap of the open grave lies: nobody walks through it.
+func _add_heap() -> void:
+	var body: StaticBody3D = StaticBody3D.new()
+	body.name = "Heap"
+	body.collision_layer = Layers.WORLD
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = HEAP_SIZE
+	shape.shape = box
+	body.add_child(shape)
+	_grave_root.add_child(body)
+	body.global_position = _world(BurialRules.GRAVE_CENTRE) + global_transform.basis * HEAP_AT
 
 
 func _model(path: String, stand_in: String) -> PackedScene:

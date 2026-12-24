@@ -38,6 +38,7 @@ func test_villagers_stand_unarmed_and_still_round_the_grave() -> void:
 	for a: CombatActor in director.mourners:
 		assert_true(a.staged)
 		assert_null(a.weapon_node, "no pitchfork at a grave")
+		assert_true(String(a.animator.current).begins_with("Mourn"), "in a mourning pose: %s" % a.animator.current)
 		var gap: float = Vector2(a.global_position.x - _grave().x, a.global_position.z - _grave().z).length()
 		assert_true(gap < 3.6, "%.2f" % gap)
 		assert_true(absf(BurialDirector.head_angle_deg(a, _grave())) < 3.0, "faces the grave")
@@ -94,7 +95,7 @@ func test_a_cross_and_a_mound_stay_after_the_morning() -> void:
 	await _make()
 	var crosses: Node = director.get_node("Crosses")
 	assert_eq(crosses.get_child_count(), 0, "an open grave and no cross yet")
-	assert_eq(director.get_node("Grave").get_child_count(), 1)
+	assert_eq(director.get_node("Grave").get_child_count(), 2, "the pit and the box of its heap")
 	Clock.set_hour(10.0)
 	director.refresh(false)
 	await frames(3)
@@ -102,10 +103,11 @@ func test_a_cross_and_a_mound_stay_after_the_morning() -> void:
 	assert_eq(director.mourners.size(), 0)
 	assert_eq(tree.get_nodes_in_group(&"combat_actor").size(), 0)
 	assert_eq(director.get_node("Grave").get_child_count(), 0)
-	assert_eq(crosses.get_child_count(), 2, "the mound and its cross")
+	assert_true(crosses.get_child_count() >= 1, "its cross (and a mound, if the model brings none)")
+	var stayed: int = crosses.get_child_count()
 	Game.state.time.day += 3
 	director.refresh(false)
-	assert_eq(crosses.get_child_count(), 2, "for good")
+	assert_eq(crosses.get_child_count(), stayed, "for good")
 
 
 func test_nothing_appears_while_the_player_looks() -> void:

@@ -25,7 +25,9 @@ const POSE_MEN: StringName = &"Mourn_C"
 
 ## The grave in the churchyard's own coordinates (x, z); the church path is east of it (+X).
 const GRAVE_CENTRE: Vector2 = Vector2(-10.0, 3.0)
-const GRAVE_HALF: Vector2 = Vector2(0.55, 1.05)
+const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)            # the pit; the head lies to -Z
+const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)          # the spoil heap and spade, from the pit's middle: nobody stands there
+const BODY_M: float = 0.3
 const RING_MIN_M: float = 1.3
 const RING_MAX_M: float = 2.2
 const OPEN_HALF_DEG: float = 55.0         # nobody stands within this of the direction of the path
@@ -117,6 +119,11 @@ static func plan(world_seed: int, day: int, kind: Kind) -> Array[Mourner]:
 	return out
 
 
+## Whether a body standing at `p` (churchyard coordinates) would be in the spoil heap.
+static func on_heap(p: Vector2) -> bool:
+	return HEAP.grow(BODY_M).has_point(p - GRAVE_CENTRE)
+
+
 ## Distance from a churchyard point to the grave's edge.
 static func edge_distance(p: Vector2) -> float:
 	var d: Vector2 = (p - GRAVE_CENTRE).abs() - GRAVE_HALF
@@ -169,7 +176,7 @@ static func _ring(rng: RandomNumberGenerator, count: int) -> Array[Vector2]:
 static func _fits(spots: Array[Vector2]) -> bool:
 	for i: int in range(spots.size()):
 		var gap: float = edge_distance(spots[i])
-		if gap < RING_MIN_M or gap > RING_MAX_M or spots[i].x < WEST_LIMIT_X:
+		if gap < RING_MIN_M or gap > RING_MAX_M or spots[i].x < WEST_LIMIT_X or on_heap(spots[i]):
 			return false
 		for j: int in range(i):
 			if spots[i].distance_to(spots[j]) < MIN_APART_M:

@@ -92,6 +92,7 @@ func test_counts_ring_clothes_and_poses() -> void:
 				var gap: float = BurialRules.edge_distance(m.spot)
 				gaps.append(gap)
 				assert_true(gap >= 1.29 and gap <= 2.21, "seed %d gap %.2f" % [seed_value, gap])
+				assert_false(BurialRules.on_heap(m.spot), "seed %d stands on the heap" % seed_value)
 				var angle: float = absf(rad_to_deg((m.spot - BurialRules.GRAVE_CENTRE).angle()))
 				assert_true(angle > BurialRules.OPEN_HALF_DEG - 2.0, "seed %d stands on the path side: %.0f" % [seed_value, angle])
 				if m.pose == BurialRules.POSE_MEN:
