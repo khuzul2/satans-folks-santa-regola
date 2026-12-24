@@ -30,6 +30,13 @@ const RAY_BACK_M: float = 0.6            # a shot is followed from this far befo
 const SPIKE_MARGIN_M: float = 0.08         # past the spikes' spread: what a spike's ray is still tried against
 const AIM_OVER_NECK_M: float = 0.02      # an aimed head blow lands this far above the neck joint or higher
 const BESIDE_M: float = 0.1              # the hit zones are wider than the body: a point passing this near still marks it
+# a fork that no drawn tine touched is shifted onto the body (`_shifted`): cells of this size, at most this far, this much
+# farther than it must for one tine more, looking this far along the shaft either way
+const SHIFT_CELL_M: float = 0.012
+const SHIFT_MOST_M: float = 0.6
+const SHIFT_MORE_M: float = 0.25
+const SHIFT_DEEP_M: float = 0.25             # (a tine's length: the tips of one fork land no deeper apart)
+const NUDGES: Array[Vector2] = [Vector2.ZERO, Vector2(0.5, 0.0), Vector2(-0.5, 0.0), Vector2(0.0, 0.5), Vector2(0.0, -0.5)]
 
 ## Microseconds of each stage of every exact hit, newest last (read for the frame cost).
 static var stats: Dictionary[String, PackedInt32Array] = {}
@@ -240,7 +247,9 @@ func _land(landing: Landing) -> void:
 func _land_forks(all: bool) -> void:
 	while not _fork_blows.is_empty() and (all or _fork_blows[0].ticks >= ExactCuts.tuning().tine_wait_ticks):
 		var next: Landing = _fork_blows.pop_front()
+		var start: int = Time.get_ticks_usec()
 		_land(next)
+		record("fork_land", Time.get_ticks_usec() - start)
 
 
 func pending() -> bool:
@@ -715,6 +724,8 @@ func _physics_process(delta: float) -> void:
 		wounds.tick(delta)
 	for landing: Landing in _fork_blows:
 		landing.ticks += 1
+		if landing.ticks == 1:           # the body as it is drawn with the blow (the animation has run since it was counted)
+			landing.posed = MeshSlicer.skin(landing.src, _seen_pose())
 	_land_forks(false)
 	if not _crushes.is_empty() and WorkerThreadPool.is_task_completed(_crushes[0].task):
 		_show_crush()
@@ -1102,7 +1113,7 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 	var fork: bool = wound_class.tines and not blow.tines.is_empty() and not blow.ray
 	var spots: Array[Spot] = []
 	if fork:
-		spots = _tines(src, posed, eye, forward, to_skel, blow)
+		spots = _tines(src, posed, eye, to_skel, blow, found.segment, to_skel * found.at)
 	else:
 		var spot: Spot = _meet(src, posed, eye, forward, BESIDE_M)
 		if spot != null and wound_class.kind == ExactWound.Kind.CRUSH and result.part == Enums.BodyPart.TORSO:
@@ -1142,13 +1153,12 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 	return wound
 
 
-## Where each tine of the drawn fork goes in. Each follows its own drawn shaft and tip over the ticks of the blow: where
-## the line of the tine, as drawn, pierces the body deepest; else where its tip is seen on the body. A tine whose path never
-## meets the body leaves no hole. When none meets it at all (a blow counted by the weapon's sweep that the drawn fork
-## passes by), the fork lands where the blow is seen on the body, the tines their own spacing apart.
-func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, forward: Vector3, to_skel: Transform3D,
-		blow: BladePlane.Blow) -> Array[Spot]:
-	var out: Array[Spot] = []
+## Where each tine of the drawn fork goes in: along its own drawn path over the ticks of the blow, so a tine that misses
+## leaves no hole. When none meets the body at all (a blow counted by the weapon's sweep that the drawn fork passes by), the
+## whole fork is shifted onto the struck body as little as it has to be, and its tines keep their places to one another.
+## A blow aimed at the head goes onto the head when no drawn tine goes into it.
+func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, to_skel: Transform3D, blow: BladePlane.Blow,
+		struck: int, at: Vector3) -> Array[Spot]:
 	var paths: Array[PackedVector3Array] = BladePlane.tine_paths()
 	if paths.size() != blow.tines.size():          # no drawn model (a blow made by hand): the drawn line, spread
 		paths.clear()
@@ -1159,50 +1169,193 @@ func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, for
 				path.append(blow.drawn[i][1] + tine)
 			paths.append(path)
 	for path: PackedVector3Array in paths:
-		var spot: Spot = _tine(src, posed, eye, to_skel, path)
+		for i: int in range(path.size()):
+			path[i] = to_skel * path[i]
+	var long: float = ExactCuts.tuning().tine_length_m * to_skel.basis.x.length()          # (a scaled body's skeleton)
+	var near: PackedInt32Array = _round_paths(src, posed, paths, long)
+	var out: Array[Spot] = []
+	var head: PackedVector3Array = _head_axis
+	_head_axis = PackedVector3Array()          # a tine leaves its hole where it goes in, wherever the blow was aimed
+	for path: PackedVector3Array in paths:
+		var spot: Spot = _tine(src, posed, path, near, long)
 		if spot != null:
 			out.append(spot)
+	_head_axis = head
 	tines_touching = out.size()
-	# (of a blow aimed at the head, the tines whose drawn path reaches it keep their holes; the others go in round the
-	# point that was struck, their own spacing apart)
-	var aimed: bool = not _head_axis.is_empty()
-	if not out.is_empty() and (not aimed or out.size() == paths.size()):
+	# (a blow aimed at the head is a blow to the head: when no tine goes into it as drawn, the fork is shifted onto it)
+	var on_head: bool = head.is_empty()
+	for spot: Spot in out:
+		on_head = on_head or spot.segment == DismemberRules.HEAD
+	if not out.is_empty() and on_head:
 		return out
-	for i: int in range(blow.tines.size()):
-		if not out.is_empty() and _tine(src, posed, eye, to_skel, paths[i]) != null:
-			continue
-		var tine: Vector3 = blow.tines[i]
-		var off: Vector3 = to_skel.basis * tine
-		var square: Vector3 = off - forward * off.dot(forward)
-		off = square.normalized() * off.length() if square.length() > 0.001 else Vector3.ZERO
-		var spot: Spot = _meet_any(src, posed, eye + off, forward, INF)
-		if spot != null:
-			out.append(spot)
+	out.clear()
+	return _shifted(src, posed, eye, paths, struck, at)
+
+
+## The triangles that the box round the drawn tines can reach.
+func _round_paths(src: MeshSlicer.Source, posed: PackedVector3Array, paths: Array[PackedVector3Array], long: float) -> PackedInt32Array:
+	var box: AABB = AABB(paths[0][1], Vector3.ZERO)
+	for path: PackedVector3Array in paths:
+		for i: int in range(0, path.size() - 1, 2):
+			box = box.expand(path[i + 1])
+			box = box.expand(path[i + 1] + (path[i] - path[i + 1]).limit_length(long))
+	box = box.grow(0.01)
+	var out: PackedInt32Array = PackedInt32Array()
+	for t: int in range(src.tri_seg.size()):
+		var a: Vector3 = posed[src.indices[t * 3]]
+		var b: Vector3 = posed[src.indices[t * 3 + 1]]
+		var c: Vector3 = posed[src.indices[t * 3 + 2]]
+		if box.intersects(AABB(a, Vector3.ZERO).expand(b).expand(c).grow(0.001)):
+			out.append(t)
 	return out
 
 
-## `path`: pairs (a point down the shaft, the tip), newest first.
-func _tine(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, to_skel: Transform3D, path: PackedVector3Array) -> Spot:
+## Where one tine goes in; null when its drawn path never meets the body. `path`: pairs (a point down the shaft, the tip),
+## newest first (skeleton space). First the tick on which the tine stands deepest in the body; failing that the way its tip
+## went from tick to tick (a graze); failing that the far side, for a tine drawn inside the body from the first.
+func _tine(src: MeshSlicer.Source, posed: PackedVector3Array, path: PackedVector3Array, near: PackedInt32Array, long: float) -> Spot:
+	if near.is_empty():
+		return null
 	var best: Spot = null
-	var deepest: float = 0.0
-	for i: int in range(0, path.size() - 1, 2):
-		var root: Vector3 = to_skel * path[i]
-		var tip: Vector3 = to_skel * path[i + 1]
-		var length: float = root.distance_to(tip)
-		if length < 0.01:
-			continue
-		var spot: Spot = _meet_any(src, posed, root, (tip - root) / length, length)
-		if spot != null and tip.distance_to(spot.posed) > deepest:
-			deepest = tip.distance_to(spot.posed)
-			best = spot
-	if best != null:
-		return best
-	for i: int in range(1, path.size(), 2):
-		var tip: Vector3 = to_skel * path[i]
-		var spot: Spot = _meet_any(src, posed, eye, (tip - eye).normalized(), INF)
-		if spot != null:
-			return spot
+	var deepest: float = -1.0
+	for backs: bool in [false, true]:
+		for i: int in range(0, path.size() - 1, 2):
+			var tip: Vector3 = path[i + 1]
+			var back: Vector3 = (path[i] - tip).limit_length(long)
+			if back.length() < 0.01:
+				continue
+			var spot: Spot = _meet_any(src, posed, tip + back, -back.normalized(), back.length(), near, backs)
+			if spot != null and tip.distance_to(spot.posed) > deepest:
+				deepest = tip.distance_to(spot.posed)
+				best = spot
+		if best != null:
+			return best
+		for i: int in range(path.size() - 3, 0, -2):          # oldest first
+			var way: Vector3 = path[i] - path[i + 2]
+			if way.length() < 0.002:
+				continue
+			var spot: Spot = _meet_any(src, posed, path[i + 2], way.normalized(), way.length(), near, backs)
+			if spot != null:
+				return spot
 	return null
+
+
+## The fork moved across its own shaft as little as it must be to stand on the struck part (segment `struck`), and then by
+## up to SHIFT_MORE_M farther if that puts more of its tines on the body. `at`: the point struck (skeleton space).
+func _shifted(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, paths: Array[PackedVector3Array], struck: int,
+		at: Vector3) -> Array[Spot]:
+	var out: Array[Spot] = []
+	var pair: int = 0                    # the tick on which the drawn tines came nearest the point struck
+	var closest: float = INF
+	for i: int in range(0, paths[0].size() - 1, 2):
+		var mean: Vector3 = Vector3.ZERO
+		for path: PackedVector3Array in paths:
+			mean += path[i + 1] / float(paths.size())
+		if mean.distance_squared_to(at) < closest:
+			closest = mean.distance_squared_to(at)
+			pair = i
+	var way: Vector3 = Vector3.ZERO
+	var middle: Vector3 = Vector3.ZERO
+	for path: PackedVector3Array in paths:
+		way += (path[pair + 1] - path[pair]).normalized()
+		middle += path[pair + 1] / float(paths.size())
+	# (aimed at the head, it goes in as it is seen: the shaft may still point anywhere)
+	way = way.normalized() if way.length() > 0.01 and _head_axis.is_empty() else (at - eye).normalized()
+	var across: Vector3 = way.cross(Vector3.UP if absf(way.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up: Vector3 = across.cross(way)
+	var centre: Vector2 = Vector2((at - middle).dot(across), (at - middle).dot(up))
+	# the body seen along the shaft, on a grid: 1 there is body in the cell, 2 it is the struck part
+	var half: int = ceili(SHIFT_MOST_M / SHIFT_CELL_M)
+	var side: int = half * 2 + 1
+	var grid: PackedByteArray = PackedByteArray()
+	grid.resize(side * side)
+	var hidden: int = _hidden()
+	var parts: Array[int] = [struck]
+	if struck == DismemberRules.TORSO or struck == DismemberRules.PELVIS:
+		parts = [DismemberRules.TORSO, DismemberRules.PELVIS]
+	for t: int in range(src.tri_seg.size()):
+		var i0: int = src.indices[t * 3]
+		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1 or src.colors[i0].a < 0.5:
+			continue
+		var a: Vector3 = posed[i0]
+		var b: Vector3 = posed[src.indices[t * 3 + 1]]
+		var c: Vector3 = posed[src.indices[t * 3 + 2]]
+		if (c - a).cross(b - a).dot(way) >= 0.0 or absf((a - at).dot(way)) > SHIFT_DEEP_M:
+			continue
+		var bit: int = 3 if parts.has(src.tri_seg[t]) and not _off_target(src, posed, t) else 1
+		var flat: PackedVector2Array = PackedVector2Array()
+		for p: Vector3 in [a, b, c]:
+			flat.append(Vector2((p - middle).dot(across), (p - middle).dot(up)) - centre)
+		var low: Vector2 = flat[0].min(flat[1]).min(flat[2])
+		var high: Vector2 = flat[0].max(flat[1]).max(flat[2])
+		for y: int in range(maxi(ceili(low.y / SHIFT_CELL_M), -half), mini(floori(high.y / SHIFT_CELL_M), half) + 1):
+			for x: int in range(maxi(ceili(low.x / SHIFT_CELL_M), -half), mini(floori(high.x / SHIFT_CELL_M), half) + 1):
+				if Geometry2D.point_is_inside_triangle(Vector2(x, y) * SHIFT_CELL_M, flat[0], flat[1], flat[2]):
+					var k: int = (y + half) * side + x + half
+					grid[k] = grid[k] | bit
+	var tips: PackedVector2Array = PackedVector2Array()
+	for path: PackedVector3Array in paths:
+		var off: Vector3 = path[pair + 1] - middle
+		tips.append(Vector2(off.dot(across), off.dot(up)))
+	# every shift that stands a tine on the struck part: (length, tines on the body, x, y in cells)
+	var fits: Array[Vector4i] = []
+	var shortest: int = 1 << 30
+	var from_x: int = -half
+	var to_x: int = half
+	var from_y: int = -half
+	var to_y: int = half
+	if not _head_axis.is_empty():                  # aimed at the head: the middle tine on the point struck
+		var mid_tine: int = 0
+		for i: int in range(tips.size()):
+			mid_tine = i if tips[i].length_squared() < tips[mid_tine].length_squared() else mid_tine
+		from_x = roundi(-tips[mid_tine].x / SHIFT_CELL_M)
+		from_y = roundi(-tips[mid_tine].y / SHIFT_CELL_M)
+		to_x = from_x
+		to_y = from_y
+	var cells: PackedInt32Array = PackedInt32Array()       # where the tines stand in the grid with no shift
+	for tip: Vector2 in tips:
+		cells.append(roundi(tip.x / SHIFT_CELL_M))
+		cells.append(roundi(tip.y / SHIFT_CELL_M))
+	for y: int in range(from_y, to_y + 1):
+		for x: int in range(from_x, to_x + 1):
+			var on_body: int = 0
+			var on_struck: int = 0
+			for k: int in range(0, cells.size(), 2):
+				var cx: int = cells[k] + x
+				var cy: int = cells[k + 1] + y
+				if cx < -half or cx > half or cy < -half or cy > half:
+					continue
+				var bits: int = grid[(cy + half) * side + cx + half]
+				if bits != 0:
+					on_body += 1
+					on_struck += bits >> 1
+			if on_struck > 0:
+				var long_mm: int = roundi((centre + Vector2(x, y) * SHIFT_CELL_M).length() * 1000.0)
+				shortest = mini(shortest, long_mm)
+				fits.append(Vector4i(long_mm, on_body, x, y))
+	var best: Vector2 = Vector2.INF
+	var most: int = 0
+	var least: int = 1 << 30
+	for fit: Vector4i in fits:
+		if fit.x <= shortest + roundi(SHIFT_MORE_M * 1000.0) and (fit.y > most or (fit.y == most and fit.x < least)):
+			most = fit.y
+			least = fit.x
+			best = centre + Vector2(fit.z, fit.w) * SHIFT_CELL_M
+	if best == Vector2.INF:
+		return out
+	var all: PackedInt32Array = PackedInt32Array()
+	for path: PackedVector3Array in paths:
+		var from: Vector3 = path[pair + 1] + across * best.x + up * best.y
+		from += way * (at - from).dot(way)                        # level with the point struck
+		var spot: Spot = null
+		for nudge: Vector2 in NUDGES:
+			spot = _meet_any(src, posed, from - way * SHIFT_DEEP_M + (across * nudge.x + up * nudge.y) * SHIFT_CELL_M, way,
+					SHIFT_DEEP_M * 2.0, all)
+			if spot != null:
+				break
+		if spot != null:
+			out.append(spot)
+	return out
 
 
 ## A blow on the chest of a bent head's owner lands on the chest, not on the face that hangs over it: the first place
@@ -1218,12 +1371,15 @@ func _under_chin(src: MeshSlicer.Source, posed: PackedVector3Array, spot: Spot, 
 
 
 ## The nearest skin, cloth or gear lying on the body that the ray meets within `far`; gear with no flesh near it (a shield
-## held off the body) takes no hole, and nothing behind it does.
-func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir: Vector3, far: float) -> Spot:
+## held off the body) takes no hole, and nothing behind it does. `only`: the triangles looked at (empty: all); `backs`: also
+## those facing away.
+func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir: Vector3, far: float,
+		only: PackedInt32Array = PackedInt32Array(), backs: bool = false) -> Spot:
 	var hidden: int = _hidden()
 	var best: float = far
 	var best_t: int = -1
-	for t: int in range(src.tri_seg.size()):
+	for n: int in range(src.tri_seg.size() if only.is_empty() else only.size()):
+		var t: int = n if only.is_empty() else only[n]
 		var i0: int = src.indices[t * 3]
 		var a: Vector3 = posed[i0]
 		var v: Vector3 = a - from
@@ -1234,7 +1390,7 @@ func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3,
 			continue
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
 		var c: Vector3 = posed[src.indices[t * 3 + 2]]
-		if (c - a).cross(b - a).dot(-dir) <= 0.0:
+		if not backs and (c - a).cross(b - a).dot(-dir) <= 0.0:
 			continue
 		var hit: Variant = Geometry3D.ray_intersects_triangle(from, dir, a, b, c)
 		if hit == null:

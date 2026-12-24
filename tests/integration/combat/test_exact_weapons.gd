@@ -188,16 +188,10 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 				var frame: Transform3D = _p.combat.rig.weapon_frame()
 				var drawn: PackedVector3Array = BladePlane.tines(_p.combat.rig.model, frame)
 				assert_eq(drawn.size(), 3, "three tines on the drawn model")
-				var spacing: float = drawn[drawn.size() - 1].length()
-				assert_eq(w.points.size(), 3, "one puncture per tine")
-				# where they went in, on the posed body: across the look they are as far apart as the tines
-				var to_world: Transform3D = (a.get_node("Dismemberment") as Dismemberment).skeleton().global_transform
-				var look: Vector3 = (to_world * e.last_posed[floori(float(e.last_posed.size()) / 2.0)] - _p.camera.global_position).normalized()
-				for i: int in range(1, mini(e.last_posed.size(), 3)):
-					var step: Vector3 = to_world * e.last_posed[i] - to_world * e.last_posed[i - 1]
-					var gap: float = (step - look * step.dot(look)).length()
-					print("[EXACT] tine gap %.3f" % gap)
-					assert_true(absf(gap - spacing) < 0.01, "the drawn tines' own spacing (%.3f m): %.3f" % [spacing, gap])
+				# a hole for each tine that goes in and none for one that misses; a blow the drawn fork passes by lands all three
+				# (where they lie against the drawn tines: test_exact_fork.gd)
+				print("[EXACT] fork: %d tines touching, %d holes" % [e.tines_touching, w.points.size()])
+				assert_eq(w.points.size(), e.tines_touching if e.tines_touching > 0 else 3, "one puncture per tine that goes in")
 			CLUB:
 				assert_true(w.points.size() >= 3 and w.half_width_m > 0.03, "a crushed patch and the spikes' punctures")
 			BOW, CROSSBOW, THROWN:

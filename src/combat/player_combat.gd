@@ -432,6 +432,8 @@ func move_factor() -> float:
 func _enter_active() -> void:
 	phase = Phase.ACTIVE
 	_first_active_tick = true
+	if ExactCuts.enabled:
+		BladePlane.start_strike()
 	t_move = maxf(t_move, move.windup_s)
 	kick.impulse(move.camera_kick, feel.kick_swing_frac)
 

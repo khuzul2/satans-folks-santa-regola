@@ -55,7 +55,7 @@ static var _vm: Vector4 = Vector4()
 static var _tips: PackedVector3Array = PackedVector3Array()   # of the last model asked for its points: in frame space
 static var _tips_of: Dictionary[int, PackedVector3Array] = {}
 const SHAFT_M: float = 0.8
-const FRAMES_KEPT: int = 9                        # ticks before a fork's blow and after it (ExactCuts.tine_wait_ticks)
+const FRAMES_KEPT: int = 24                       # a strike's ticks and the few after its blow (ExactCuts.tine_wait_ticks)
 
 
 ## The points of a drawn weapon's model (the tines of a fork), each as an offset from their middle, in the space of
@@ -99,6 +99,11 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 	_tips_of[key] = PackedVector3Array(sums) if sums.size() > 1 else PackedVector3Array()
 	_tips = _tips_of[key]
 	return out
+
+
+## A blow is let fly: where the weapon was drawn before (a windup, a held charge) is no part of its path.
+static func start_strike() -> void:
+	_frames.clear()
 
 
 ## Where each tine of the last fork asked about was drawn on the last ticks (world, newest first), from the held model's
