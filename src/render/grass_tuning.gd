@@ -44,6 +44,13 @@ extends Resource
 @export var sward_edge_band: float = 0.65
 @export var sward_edge_lift: float = 0.15
 @export var sward_stray_share: float = 0.22
+@export var sward_turf_day_lift: float = 1.08     # the turf's albedo by day against the approved night value
+@export var sward_rim_bite: float = 0.35          # by day: how far the card rim is bitten in (card sides)
+@export var sward_road_fade: float = 1.2          # by day: how far the outline margin drops on a road
+@export var sward_ground_value: float = 0.95      # ground albedo where turf stands, by day, near the eye (1 = no tint)
+@export var sward_ground_value_far: float = 0.55  # and from 30 m out
+@export var sward_ground_matte: float = 0.95      # and the gloss that ground loses
+@export var sward_ground_green: float = 0.9       # leaf hue of that ground
 ## Ferns: arching fronds from one crown (the vegetation recipe's own scale 1.2 .. 2.2 is applied on top).
 @export var fern_fronds: int = 14
 @export var fern_segments: int = 8

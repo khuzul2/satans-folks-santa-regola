@@ -11,6 +11,16 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
+const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
+const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
+## Blood this close to the terrain's height lies on the ground itself (higher: a floor, a step, a table).
+const TURF_PAVED_MAX: float = 0.15
+const TURF_REACH_M: float = 0.25
+# VIS-36: the hours between which the cards draw the day turf (grass_cover.gdshader: day_k > 0)
+const TURF_DAY_FROM_H: float = 5.2
+const TURF_DAY_TO_H: float = 20.0
+const GROUND_PARAMS: Array[StringName] = [&"sward_noise", &"sward_mask", &"sward_gain", &"road_map", &"sward_ground_value",
+		&"sward_ground_value_far", &"sward_ground_green", &"sward_ground_matte"]
 const COVER_SHADER_PATH: String = "res://shaders/grass_cover.gdshader"
 const COVER_ATLAS_PATH: String = "res://assets/forged/groundcover/cover_atlas.png"
 const COVER_SWARD_PATH: String = "res://assets/forged/groundcover/cover_sward.png"
@@ -41,10 +51,16 @@ var enabled: bool = true
 var materials: Array[ShaderMaterial] = []
 ## [lod][variant] -> ArrayMesh
 var meshes: Array[Array] = []
+## [lod] -> the day variants of a cover level's mesh (empty for the others); meshes holds the night ones
+var day_meshes: Array[Array] = []
+var _day: bool = true
 ## [lod] -> Vector2i cell -> MultiMeshInstance3D
 var cells: Array[Dictionary] = []
 var mask_image: Image
 var built: bool = false
+static var _current: GrassField = null
+var _splat_image: Image = null
+var _road_image: Image = null
 
 var _field: HeightField
 var _height_tex: ImageTexture
@@ -108,11 +124,15 @@ func build() -> void:
 			mat.set_shader_parameter(&"edge_band", tuning.sward_edge_band)
 			mat.set_shader_parameter(&"edge_lift", tuning.sward_edge_lift)
 			mat.set_shader_parameter(&"stray_share", tuning.sward_stray_share)
+			mat.set_shader_parameter(&"turf_day_lift", tuning.sward_turf_day_lift)
+			mat.set_shader_parameter(&"rim_bite", tuning.sward_rim_bite)
+			mat.set_shader_parameter(&"road_fade", tuning.sward_road_fade)
 			mat.set_shader_parameter(&"tuft_tex", load(COVER_TUFTS_PATH) as Texture2D)
 			mat.set_shader_parameter(&"tuft_tile_m", TUFT_TILE_M)
 		mat.set_shader_parameter(&"height_tex", _height_tex)
 		mat.set_shader_parameter(&"splat_map", splat)
 		mat.set_shader_parameter(&"ground_ctl", ctl)
+		mat.set_shader_parameter(&"road_map", load(ROAD_PATH) as Texture2D)
 		mat.set_shader_parameter(&"mask_tex", _mask_tex)
 		mat.set_shader_parameter(&"noise_tex", _noise_tex)
 		mat.set_shader_parameter(&"fade_in", tuning.lod_fade_in[lod])
@@ -123,16 +143,68 @@ func build() -> void:
 		mat.set_shader_parameter(&"wall_ring_density", tuning.wall_ring_density)
 		materials.append(mat)
 		var variants: Array = []
+		var by_day: Array = []
 		for variant: int in range(maxi(tuning.mesh_variants, 1)):
 			if is_cover:
 				variants.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13, tuning.cover_sward_share))
+				by_day.append(GrassMeshBuilder.build_cover(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod], variant + lod * 13, tuning.cover_sward_share, true))
 				continue
 			variants.append(GrassMeshBuilder.build(tuning.lod_patch_m[lod], tuning.lod_clumps_per_m2[lod],
 					tuning.lod_blades[lod], tuning.lod_segments[lod], tuning.lod_width_scale[lod], tuning.lod_heads[lod],
 					tuning.lod_flowers[lod], tuning.blade_half_width_m, tuning.clump_radius_m, variant + lod * 13))
 		meshes.append(variants)
+		day_meshes.append(by_day)
 		cells.append({})
+	_tint_ground()
+	# the copies turf_at reads, taken now: the first splash of a fight must not read two textures back
+	_splat_image = splat.get_image()
+	_road_image = (load(ROAD_PATH) as Texture2D).get_image().duplicate() as Image     # get_image() may hand out a shared copy
+	_road_image.convert(Image.FORMAT_RG8)     # only the road's distance and width are read
+	_current = self
 	built = true
+
+
+## The field in the running world, for what must know where the turf is (BloodFx); null without one.
+static func current() -> GrassField:
+	return _current if is_instance_valid(_current) else null
+
+
+## VIS-36: blood lying here lies in turf: ground level, outside floors, paving, rock and roads.
+func on_turf(at: Vector3) -> bool:
+	if _splat_image == null or absf(at.y - _field.height_at(at.x, at.z)) > TURF_REACH_M:
+		return false
+	return turf_at(at.x, at.z, _splat_image, _road_image, mask_image)
+
+
+## Whether the turf cards stand at x, z. Trodden yards count (the cards stand there, thinner), paving does not.
+static func turf_at(x: float, z: float, splat: Image, day: Image, mask: Image) -> bool:
+	var sw: Color = splat.get_pixel(clampi(floori(x + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1),
+			clampi(floori(z + TerrainConsts.WORLD_HALF), 0, MASK_SIZE - 1))
+	var paved: float = sw.a / maxf(sw.r + sw.g + sw.b + sw.a, 0.0001)
+	return paved < TURF_PAVED_MAX and base_density(x, z, splat, day, mask, 1.0, 0.0) > 0.3
+
+
+## The terrain material is a shared, cached resource: what was set on it goes when the field goes.
+func _exit_tree() -> void:
+	if _current != self:
+		return
+	_current = null
+	var ground: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial
+	for param: StringName in GROUND_PARAMS:
+		ground.set_shader_parameter(param, null)
+
+
+## VIS-36: the terrain material tints the ground under and around the turf with the same noise, mask and patch values.
+func _tint_ground() -> void:
+	var ground: ShaderMaterial = load(TERRAIN_PATH) as ShaderMaterial
+	ground.set_shader_parameter(&"sward_noise", _noise_tex)
+	ground.set_shader_parameter(&"sward_mask", _mask_tex)
+	ground.set_shader_parameter(&"sward_gain", tuning.sward_gain)
+	ground.set_shader_parameter(&"road_map", load(ROAD_PATH) as Texture2D)
+	ground.set_shader_parameter(&"sward_ground_value", tuning.sward_ground_value)
+	ground.set_shader_parameter(&"sward_ground_value_far", tuning.sward_ground_value_far)
+	ground.set_shader_parameter(&"sward_ground_green", tuning.sward_ground_green)
+	ground.set_shader_parameter(&"sward_ground_matte", tuning.sward_ground_matte)
 
 
 ## Two seamless fbm fields (R, G), eight features across the 256 px tile: the shader's cheap world noise.
@@ -359,12 +431,33 @@ static func _rect_far(rect: Rect2, p: Vector2) -> float:
 	return Vector2(fx, fz).length()
 
 
+## The hour, from WorldEnvironmentController: the cover cells carry the day mesh or the night mesh, never both.
+func set_hour(hour: float) -> void:
+	var day: bool = hour > TURF_DAY_FROM_H and hour < TURF_DAY_TO_H
+	if day == _day:
+		return
+	_day = day
+	for lod: int in range(day_meshes.size()):
+		if day_meshes[lod].is_empty():
+			continue
+		var lod_cells: Dictionary = cells[lod]
+		for key: Variant in lod_cells.keys():
+			var k: Vector2i = key
+			var inst: MultiMeshInstance3D = lod_cells[k]
+			inst.multimesh.mesh = _cell_mesh(lod, k)
+
+
+func _cell_mesh(lod: int, key: Vector2i) -> ArrayMesh:
+	var variants: Array = day_meshes[lod] if _day and not day_meshes[lod].is_empty() else meshes[lod]
+	var mesh: ArrayMesh = variants[posmod(key.x * 3 + key.y * 5, variants.size())]
+	return mesh
+
+
 func _make_cell(lod: int, key: Vector2i) -> MultiMeshInstance3D:
 	var cs: float = tuning.lod_cell_m[lod]
 	var patch: float = tuning.lod_patch_m[lod]
 	var per_side: int = maxi(roundi(cs / patch), 1)
-	var variants: Array = meshes[lod]
-	var mesh: ArrayMesh = variants[posmod(key.x * 3 + key.y * 5, variants.size())]
+	var mesh: ArrayMesh = _cell_mesh(lod, key)
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true
