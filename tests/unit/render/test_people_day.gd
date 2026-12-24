@@ -136,8 +136,10 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 	var tones: Dictionary = {}
 	for id: String in ["en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_watchman",
 			"en_brigand", "en_brigand_b", "en_brigand_c"]:
-		var mask: Image = _image(_mat(id), &"mask_tex")
-		var albedo: Image = _image(_mat(id), &"albedo_tex")
+		var mat: ShaderMaterial = _mat(id)                 # held: unreferenced, it would load again for every sample
+		var gain: float = _value(mat, &"day_cloth_gain")
+		var mask: Image = _image(mat, &"mask_tex")
+		var albedo: Image = _image(mat, &"albedo_tex")
 		assert_not_null(mask, "%s mask" % id)
 		if mask == null or albedo == null:
 			continue
@@ -151,7 +153,7 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 					continue
 				var lum: float = albedo.get_pixel(x, y).srgb_to_linear().get_luminance()
 				painted.append(lum)
-				shown.append(lum * m.r * 6.0 * _value(_mat(id), &"day_cloth_gain"))
+				shown.append(lum * m.r * 6.0 * gain)
 		painted.sort()
 		shown.sort()
 		var was: float = painted[painted.size() / 2]
