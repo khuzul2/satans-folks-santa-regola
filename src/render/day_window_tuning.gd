@@ -7,7 +7,6 @@ const PATH: String = "res://content/light/day_window.tres"
 @export var ambient_share: float = 0.22       # of the sky's ambient light that the room's own surfaces keep at noon
 @export var ambient_share_dim: float = 0.4     # ... and under a low sky (morning, early evening)
 @export var weather_share: PackedFloat32Array = PackedFloat32Array([1.0, 0.8, 0.8, 0.6, 0.85])    # by Enums.Weather: clear, fog, rain, storm, drizzle
-@export var door_ambient_share: float = 0.6    # the room's door keeps more: its other side is the corridor's
 @export var sky_at_full: float = 0.77         # a sky this bright (linear) gives the window its full light
 @export var sky_floor: float = 0.6            # ... and a dim one (dawn, dusk, storm) never less than this share
 @export var light_energy: float = 4.0
