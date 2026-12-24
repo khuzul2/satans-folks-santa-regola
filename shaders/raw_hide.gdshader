@@ -18,7 +18,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
-uniform float value_gain : hint_range(0.0, 3.0) = 1.0;           // the strength of the red: 1.0 = a, 0.68 = b
+uniform float value_gain : hint_range(0.0, 3.0) = 0.68;          // the strength of the red, as the owner chose it: a dark blood red
 uniform float specular : hint_range(0.0, 1.0) = 0.2;
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.24;
 uniform float normal_scale : hint_range(0.0, 2.0) = 1.2;

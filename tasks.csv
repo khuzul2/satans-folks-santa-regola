@@ -104,8 +104,8 @@ MOOD-4,"Film texture: strong grain, dark corners, soft edges, with a setting (Of
 MOOD-5,"Pale empty sky, dark wet ground",done,studio-dev-render,visual/mood-look-2,"VIS-4,VIS-7,VIS-10,VIS-11",2026-12-22
 MOOD-6,Rain and mud as the normal day; new light drizzle. Before merging: python tools/world/night_guard.py <main night views> <branch night views> must pass,done,studio-dev-world,visual/rain-mud,MOOD-5,2026-12-24
 MOOD-7,"Low thatched roofs; other houses darkened and aged",done,studio-asset-creator,visual/thatch-houses,"MOOD-1",2026-12-23
-MOOD-8,"Stone cross and hanging hides in the square",in_progress,,,"MOOD-1",2026-12-22
-MOOD-9,"Churchyard: lower square tower, wooden crosses in mud",in_progress,,,"MOOD-1",2026-12-22
+MOOD-8,"Stone cross and hanging hides in the square. For the review: test_night_hiding's spot square_west (-4.0, -3.0) lost its cover (suspicion 0.000 to 4.878, expected value changed on purpose) because the old monument stood on that spot and blocked the watcher's view; it is gone and the new cross stands at (-5.8, -1.4). The new spot behind_cross (-5.6, -1.4) replaces it: there the new cross blocks the view (0.000). The light on both spots and the sight range (13.1 m) are not the reason",in_progress,,visual/cross-yard,"MOOD-1",2026-12-24
+MOOD-9,"Churchyard: lower square tower, wooden crosses in mud",in_progress,,visual/cross-yard,"MOOD-1",2026-12-24
 MOOD-10,"Tall bare trunks, root-covered cave mouth",todo,,,"MOOD-1",2026-12-22
 MOOD-11,"Matted hair, coarse wool, dirt in the skin",done,studio-asset-creator,visual/hair,"VIS-11",2026-12-22
 MOOD-12,"One small window by day: trial in one inn room, measured first",todo,,,"MOOD-5",2026-12-22

@@ -152,10 +152,11 @@ func test_a_hidden_frame_is_not_solid() -> void:
 
 
 ## The world loses colour from Shadow 4 on (master_world); the hides have a shader of their own that knows no Shadow, so they stay as red
-## as at the start. a and b, the two strengths of the red, are one value.
+## as at the start.
 func test_the_hides_keep_their_red_at_every_shadow_level() -> void:
 	var material: ShaderMaterial = load("res://assets/forged/materials/mat_hide.tres") as ShaderMaterial
 	assert_eq(material.shader.resource_path, "res://shaders/raw_hide.gdshader")
 	assert_false(material.shader.code.contains("g_shadow_level"), "nothing of the Shadow in it")
-	assert_true(material.get_shader_parameter(&"value_gain") != null, "the strength")
+	var strength: float = material.get_shader_parameter(&"value_gain")
+	assert_almost(strength, 0.68, 0.001, "the dark blood red the owner chose")
 	assert_true(material.get_shader_parameter(&"lamp_neutral") != null and material.get_shader_parameter(&"lamp_share") != null, "a lamp's light")
