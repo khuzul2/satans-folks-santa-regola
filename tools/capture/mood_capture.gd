@@ -134,9 +134,14 @@ func _burial(cond: Dictionary, eye: Vector3, target: Vector3) -> void:
 	if director == null:
 		return
 	var on: bool = JsonUtil.get_bool(cond, "burial", false)
+	Game.state.valley.burial_days.clear()
+	if JsonUtil.get_bool(cond, "grave_after", false):       # the morning after a burial: one grave filled, its cross up
+		Game.state.valley.burial_days[StringName(str(Clock.day() - 2))] = 1
 	BurialRules.forced = 0
 	director.refresh(false)
 	if not on:
+		if JsonUtil.get_bool(cond, "grave_after", false):     # nobody there, the player and their arms neither
+			_main.player.global_position += Vector3(eye.x - target.x, 0.0, eye.z - target.z).normalized() * 9.0
 		return
 	BurialRules.forced = 1
 	director.refresh(false)
