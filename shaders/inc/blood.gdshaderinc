@@ -112,12 +112,11 @@ float blood_apply(vec3 p, float mask, float amount, float dry, float zone, float
 // Skin and cloth: blood gathers at up to 4 wound splats (xyz = model-space position, w = radius in m, 0 = unused) and runs down
 // from them (gravity = -y in model space; `ages` = seconds since each wound, the run lengthens for about 25 s). The global
 // amount alone only freckles the surface (a light speckle), it never coats it. `wet` 0..1 = how much blood there is overall.
-// n1, n2: two noise values 0..1 of the fragment, computed once by the caller (shared by every splat).
 // `lift` 0..1: cloth of a person by day (VIS-29). There the stain takes the colours of the blood on blades and is not
 // `thread` = the body's UV in metres (xy) and how near the eye is (z): patterns taken from the skinned position crawl.
 // held under the cloth: dim as above, the grade no longer saw red in it and, almost blind to red in its grey, painted
 // it black. `weave` 0.75..1.25: the cloth's own fine paint, so the blood lies in it.
-float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4 s2, vec4 s3, vec4 ages, float n1, float n2, float n3,
+float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4 s2, vec4 s3, vec4 ages,
 		float lift, float weave, vec3 thread, inout vec3 albedo, inout float rough, inout float spec) {
 	float wet = clamp(amount, 0.0, 1.0) * blood_mask_scale;
 	if (wet < 0.003) {
@@ -126,10 +125,11 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 	float body = 0.0;       // dense pool of the wound
 	float run = 0.0;        // rivulets running down
 	float spatter = 0.0;    // droplets around it
-	float near = 0.0;       // how close the nearest wound is: blood belongs near wounds, never over the whole torso
 	float soak = 0.0;       // the cloth soaked around the wound
 	float core = 0.0;       // the day's darker core: off the middle, ragged and sagging, or the stain reads as a target
 	float strength = smoothstep(0.0, 0.25, wet);
+	float thick_k = 0.0;    // the pool, broken up by its own noise
+	float speckle = 0.0;    // the global amount: freckles only, and only close to a wound
 	vec4 sp[4] = vec4[4](s0, s1, s2, s3);
 	for (int i = 0; i < 4; i++) {
 		float r = sp[i].w;
@@ -138,17 +138,29 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 		}
 		vec3 d = p - sp[i].xyz;
 		float dist = length(d) / r;
-		float edge = dist + (n1 - 0.5) * 0.7;
-		body = max(body, 1.0 - smoothstep(0.35, 1.15, edge));
-		near = max(near, 1.0 - smoothstep(0.8, 2.6, dist));
-		vec2 q = vec2((d.x + d.z) / r + 0.24 + (n3 - 0.5) * 0.5, d.y / r - 0.10);
-		q.y *= q.y < 0.0 ? 0.5 : 1.0;
-		core = max(core, 1.0 - smoothstep(0.15, 0.6, length(q) + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.4));
-		soak = max(soak, (1.0 - smoothstep(0.3, 1.5, dist + (n1 - 0.5) * 0.9)) * 0.45);
 		// run-down: below the wound (d.y < 0), narrow rivulets whose count comes from noise across the width
 		float len = r * (1.2 + 5.0 * clamp(ages[i] / 25.0, 0.0, 1.0));
 		float below = -d.y;
 		float across = length(d.xz) / (r * 1.1);
+		if (dist > 2.6 && (below < 0.0 || below > len || across > 0.6)) {
+			continue;       // out of this wound's reach
+		}
+		// The noise lies around the wound's own centre (BloodFx moves that with the body, so the pattern travels along), with
+		// an offset of its own so two wounds do not look alike. Each wound has its own, so no seam where one ends
+		vec3 q3 = d + vec3(7.31, 3.17, 5.93) * float(i);
+		float n1 = nz_fbm2(vec2(q3.x * 23.0 + q3.z * 19.0, q3.y * 7.0) + 5.3);
+		float n2 = nz_fbm2(vec2(q3.x * 17.0 + q3.z * 13.0, q3.y * 1.2) + 1.7);
+		float n3 = nz_fbm2(vec2(q3.x * 34.0 + q3.z * 27.0, q3.y * 31.0) + 2.9);
+		float edge = dist + (n1 - 0.5) * 0.7;
+		float body_i = 1.0 - smoothstep(0.35, 1.15, edge);
+		body = max(body, body_i);
+		thick_k = max(thick_k, body_i * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)));
+		float near_i = 1.0 - smoothstep(0.8, 2.6, dist);
+		speckle = max(speckle, smoothstep(1.0 - 0.1 * wet, 1.0 - 0.1 * wet + 0.12, n3 * 0.7 + n1 * 0.3) * 0.5 * near_i * near_i);
+		vec2 q = vec2((d.x + d.z) / r + 0.24 + (n3 - 0.5) * 0.5, d.y / r - 0.10);
+		q.y *= q.y < 0.0 ? 0.5 : 1.0;
+		core = max(core, 1.0 - smoothstep(0.15, 0.6, length(q) + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.4));
+		soak = max(soak, (1.0 - smoothstep(0.3, 1.5, dist + (n1 - 0.5) * 0.9)) * 0.45);
 		float rivulet = smoothstep(0.3, 0.75, n2);
 		float width = mix(0.55, 0.2, clamp(below / max(len, 0.001), 0.0, 1.0));
 		float in_run = step(0.0, below) * (1.0 - smoothstep(len * 0.75, len, below)) * (1.0 - smoothstep(width * 0.3, width, across)) * rivulet;
@@ -157,10 +169,9 @@ float blood_apply_splats(vec3 p, float amount, float dry, vec4 s0, vec4 s1, vec4
 		float fleck = smoothstep(0.66 - 0.2 * (1.0 - smoothstep(1.0, 2.6, dist)), 0.9, n3) * (1.0 - smoothstep(1.0, 2.6, dist));
 		spatter = max(spatter, fleck);
 	}
-	float speckle = smoothstep(1.0 - 0.1 * wet, 1.0 - 0.1 * wet + 0.12, n3 * 0.7 + n1 * 0.3) * 0.5 * near * near;   // the global amount: freckles only, and only close to a wound
 	float cov = clamp(max(max(max(body, soak * 0.7), run * 0.9), max(spatter * 0.85, 0.0)) * strength, 0.0, 1.0);
 	cov = max(cov, speckle);
-	float thick = clamp(body * strength * smoothstep(0.1, 0.5, wet) * (1.0 - 0.5 * smoothstep(0.3, 0.9, n1)), 0.0, 1.0);
+	float thick = clamp(thick_k * strength * smoothstep(0.1, 0.5, wet), 0.0, 1.0);
 	float dd = clamp(dry, 0.0, 1.0);
 	vec3 wet_c = blood_soak_color * 0.72 * mix(1.0, 0.6, thick);
 	vec3 col = mix(wet_c, mix(blood_soak_dry_thin_color, blood_soak_dry_color, thick), dd);

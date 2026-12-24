@@ -65,6 +65,8 @@ var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, 
 var _sprays: Array[Dictionary] = []
 var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
+var _followed: Dictionary = {}           # skeleton instance_id -> {skel: Skeleton3D, meshes: Array[int]} with wounds to move
+var _skins: Dictionary = {}              # Mesh instance_id -> {verts, lead, bones, weights, per}: read once a mesh
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
 var _rng: RandomNumberGenerator
 
@@ -791,9 +793,178 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 			if ta > tb:
 				oldest = i
 		splats.remove_at(oldest)
-	splats.append({"pos": local, "r": radius, "t": 0.0})
+	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0}
+	_bind_wound(mi, local, wound)
+	splats.append(wound)
 	rec["splats"] = splats
 	_push_splats(mi, rec)
+
+
+# ------------------------------------------------------------------------------------------------ wounds that move
+## The shader sees the skinned position, so a wound fixed in mesh space swam as the cloth moved through it. Each wound
+## remembers the skin of the nearest vertex (up to 4 bones) and where it sat in their rest space, and is carried along.
+## A mesh without a skin (a weapon) keeps its wound where it was set.
+func _bind_wound(mi: MeshInstance3D, local: Vector3, wound: Dictionary) -> void:
+	if mi.skin == null or mi.mesh == null:
+		return
+	var skel: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if skel == null:
+		return
+	var skin: Skin = mi.skin
+	var bone_of: PackedInt32Array = PackedInt32Array()
+	var posed: Array[Transform3D] = []                  # bind pose to mesh space, as the skin stands now
+	var back: PackedVector3Array = PackedVector3Array()  # the hit seen from each bone's rest
+	for k: int in range(skin.get_bind_count()):
+		var bone: int = skin.get_bind_bone(k)
+		if bone < 0:
+			bone = skel.find_bone(skin.get_bind_name(k))
+		bone_of.append(bone)
+		var x: Transform3D = skel.get_bone_global_pose(bone) * skin.get_bind_pose(k) if bone >= 0 else Transform3D.IDENTITY
+		posed.append(x)
+		back.append(x.affine_inverse() * local)
+	var data: Dictionary = _skin_data(mi.mesh)
+	var verts: PackedVector3Array = data["verts"]
+	var lead: PackedInt32Array = data["lead"]
+	var bones: PackedInt32Array = data["bones"]
+	var weights: PackedFloat32Array = data["weights"]
+	var per: PackedInt32Array = data["per"]
+	var best: int = -1
+	var best_d: float = INF
+	for i: int in range(verts.size()):
+		var d: float = verts[i].distance_squared_to(back[lead[i]])
+		if d < best_d:
+			best_d = d
+			best = i
+	if best < 0:
+		return
+	var at: int = 0
+	for i: int in range(best):
+		at += per[i]
+	var picks: Array[Vector2] = []                      # (weight, bind)
+	for j: int in range(per[best]):
+		if weights[at + j] > 0.001 and bone_of[bones[at + j]] >= 0:
+			picks.append(Vector2(weights[at + j], bones[at + j]))
+	picks.sort()
+	picks.reverse()
+	picks.resize(mini(picks.size(), 4))
+	var total: float = 0.0
+	for p: Vector2 in picks:
+		total += p.x
+	if total <= 0.0:
+		return
+	var blend: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+	for p: Vector2 in picks:
+		var x: Transform3D = posed[int(p.y)]
+		var w: float = p.x / total
+		blend.basis.x += x.basis.x * w
+		blend.basis.y += x.basis.y * w
+		blend.basis.z += x.basis.z * w
+		blend.origin += x.origin * w
+	if absf(blend.basis.determinant()) < 0.05:
+		return
+	var rest: Vector3 = blend.affine_inverse() * local
+	var ids: PackedInt32Array = PackedInt32Array()
+	var in_bone: PackedVector3Array = PackedVector3Array()
+	var share: PackedFloat32Array = PackedFloat32Array()
+	for p: Vector2 in picks:
+		ids.append(bone_of[int(p.y)])
+		in_bone.append(skin.get_bind_pose(int(p.y)) * rest)
+		share.append(p.x / total)
+	wound["bones"] = ids
+	wound["at"] = in_bone
+	wound["share"] = share
+	_follow_start(skel, mi.get_instance_id())
+
+
+## Vertex positions and skin of a mesh, all surfaces in one run; `lead` is each vertex's heaviest bind.
+func _skin_data(mesh: Mesh) -> Dictionary:
+	var id: int = mesh.get_instance_id()
+	if _skins.has(id):
+		return _skins[id]
+	var verts: PackedVector3Array = PackedVector3Array()
+	var lead: PackedInt32Array = PackedInt32Array()
+	var bones: PackedInt32Array = PackedInt32Array()
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	var per: PackedInt32Array = PackedInt32Array()
+	for s: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(s)
+		if arrays[Mesh.ARRAY_BONES] == null:
+			continue
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var b: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var n: int = b.size() / maxi(v.size(), 1)
+		for i: int in range(v.size()):
+			var top: int = 0
+			for j: int in range(1, n):
+				if w[i * n + j] > w[i * n + top]:
+					top = j
+			lead.append(b[i * n + top])
+			per.append(n)
+		verts.append_array(v)
+		bones.append_array(b)
+		weights.append_array(w)
+	var data: Dictionary = {"verts": verts, "lead": lead, "bones": bones, "weights": weights, "per": per}
+	_skins[id] = data
+	return data
+
+
+## skeleton_updated comes after the modifiers (the hit lean, a ragdoll) and only while the pose changes: a body at rest
+## costs nothing.
+func _follow_start(skel: Skeleton3D, mesh_id: int) -> void:
+	var key: int = skel.get_instance_id()
+	if not _followed.has(key):
+		var meshes: Array[int] = []
+		_followed[key] = {"skel": skel, "meshes": meshes}
+		skel.skeleton_updated.connect(_follow.bind(key))
+	var entry: Dictionary = _followed[key]
+	var list: Array[int] = entry["meshes"]
+	if not list.has(mesh_id):
+		list.append(mesh_id)
+
+
+func _follow(key: int) -> void:
+	if not _followed.has(key):
+		return
+	var entry: Dictionary = _followed[key]
+	var skel: Skeleton3D = entry["skel"]
+	var list: Array[int] = entry["meshes"]
+	for i: int in range(list.size() - 1, -1, -1):
+		if not _stained.has(list[i]):
+			list.remove_at(i)                           # washed off or forgotten
+			continue
+		var rec: Dictionary = _stained[list[i]]
+		var raw: Variant = rec["node"]
+		if not is_instance_valid(raw):
+			list.remove_at(i)
+			continue
+		var mi: MeshInstance3D = raw
+		if mi.is_visible_in_tree():
+			_move_wounds(mi, rec, skel)
+	if list.is_empty():
+		skel.skeleton_updated.disconnect(_follow.bind(key))
+		_followed.erase(key)
+
+
+func _move_wounds(mi: MeshInstance3D, rec: Dictionary, skel: Skeleton3D) -> void:
+	var splats: Array = rec["splats"]
+	var moved: bool = false
+	for entry: Variant in splats:
+		var wound: Dictionary = entry
+		if not wound.has("bones"):
+			continue
+		var ids: PackedInt32Array = wound["bones"]
+		var in_bone: PackedVector3Array = wound["at"]
+		var share: PackedFloat32Array = wound["share"]
+		var centre: Vector3 = Vector3.ZERO
+		for j: int in range(ids.size()):
+			centre += (skel.get_bone_global_pose(ids[j]) * in_bone[j]) * share[j]
+		var was: Vector3 = wound["pos"]
+		if centre.distance_squared_to(was) > 0.000001:
+			wound["pos"] = centre
+			moved = true
+	if moved:
+		_push_splats(mi, rec)
 
 
 func _push_splats(mi: MeshInstance3D, rec: Dictionary) -> void:
@@ -914,6 +1085,10 @@ func _step_stains(dt: float) -> void:
 			dead.append(_id_of(id))
 	for id: int in dead:
 		_stained.erase(id)
+	for key: int in _followed.keys():                   # a freed body takes its signal with it; drop its entry
+		var entry: Dictionary = _followed[key]
+		if not is_instance_valid(entry["skel"]):
+			_followed.erase(key)
 
 
 func _age_splats(mi: MeshInstance3D, rec: Dictionary, dt: float) -> void:

@@ -293,6 +293,90 @@ func _lit(albedo: Color, light: float) -> Color:
 	return Color(albedo.r * light, albedo.g * light, albedo.b * light).linear_to_srgb()
 
 
+## A wound sat fixed in mesh space while the cloth moved through it (the walking frames): it now rides on the skin of the
+## nearest vertex.
+func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
+	var body: Node3D = (load("res://assets/forged/characters/en_villager/en_villager.glb") as PackedScene).instantiate() as Node3D
+	add_child(body)
+	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
+	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
+	var player: AnimationPlayer = AnimationPlayer.new()
+	body.add_child(player)
+	player.root_node = player.get_path_to(body)
+	player.add_animation_library(&"", load(ActorAnimator.LIBRARY_PATH) as AnimationLibrary)
+	player.play(&"Walk")
+	var spots: Array = [[Vector3(0.0, 1.3, 0.12), 0.02], [Vector3(0.1, 0.75, 0.14), 0.04]]   # chest, skirt
+	for spot: Array in spots:
+		var aim: Vector3 = spot[0]
+		var allowed: float = spot[1]
+		BloodFx.wash(body, 5.0)
+		player.seek(0.0, true)
+		skel.force_update_all_bone_transforms()
+		var now: PackedVector3Array = _skinned(mi, skel)
+		var vertex: int = 0
+		for i: int in range(now.size()):
+			if now[i].distance_squared_to(aim) < now[vertex].distance_squared_to(aim):
+				vertex = i
+		var hit: Vector3 = now[vertex]
+		BloodFx.stain_at(body, mi.global_transform * hit, 0.6)
+		var start: Vector4 = _vec4(mi, &"wound_a")
+		assert_true(Vector3(start.x, start.y, start.z).distance_to(hit) < 0.001, "set where it was hit")
+		var off: float = 0.0
+		var travel: float = 0.0
+		for k: int in range(1, 12):
+			player.seek(player.current_animation_length * k / 12.0, true)
+			skel.force_update_all_bone_transforms()
+			_fx._follow(skel.get_instance_id())
+			var w: Vector4 = _vec4(mi, &"wound_a")
+			var centre: Vector3 = Vector3(w.x, w.y, w.z)
+			off = maxf(off, centre.distance_to(_skinned(mi, skel)[vertex]))
+			travel = maxf(travel, centre.distance_to(hit))
+		assert_true(off < allowed, "%.2f m: the wound is %.3f m off its cloth" % [aim.y, off])
+		assert_true(travel > 0.01, "the walk moved it (%.3f m)" % travel)
+	BloodFx.wash(body, 5.0)
+	_fx._follow(skel.get_instance_id())
+	assert_false(_fx._followed.has(skel.get_instance_id()), "nothing left to move once washed")
+	body.free()
+
+
+## Weapons have no skin: their wounds stay exactly as set (the blood on blades as approved).
+func test_a_wound_on_a_weapon_is_not_moved() -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = BoxMesh.new()
+	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
+	add_child(mi)
+	BloodFx.stain_at(mi, Vector3(0.1, 0.2, 0.3), 0.6)
+	var set_at: Vector4 = _vec4(mi, &"wound_a")
+	var followed: int = _fx._followed.size()
+	_fx.simulate(2.0)
+	assert_eq(_vec4(mi, &"wound_a"), set_at, "a blade's wound stays")
+	assert_eq(_fx._followed.size(), followed, "nothing follows it")
+	mi.free()
+
+
+## The posed vertices of the first surface, as the GPU skins them (mesh space).
+func _skinned(mi: MeshInstance3D, skel: Skeleton3D) -> PackedVector3Array:
+	var arrays: Array = mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var b: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var w: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var n: int = b.size() / v.size()
+	var x: Array[Transform3D] = []
+	for k: int in range(mi.skin.get_bind_count()):
+		var bone: int = mi.skin.get_bind_bone(k)
+		if bone < 0:
+			bone = skel.find_bone(mi.skin.get_bind_name(k))
+		x.append(skel.get_bone_global_pose(bone) * mi.skin.get_bind_pose(k))
+	var out: PackedVector3Array = PackedVector3Array()
+	for i: int in range(v.size()):
+		var p: Vector3 = Vector3.ZERO
+		for j: int in range(n):
+			p += (x[b[i * n + j]] * v[i]) * w[i * n + j]
+		out.append(p)
+	return out
+
+
 func test_rain_film_stays_off_stains_and_off_the_players_hands() -> void:
 	var code: String = FileAccess.get_file_as_string("res://shaders/master_skin.gdshader")
 	var from: int = code.find("float film = ")
