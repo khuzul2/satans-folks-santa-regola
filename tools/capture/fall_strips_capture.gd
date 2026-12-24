@@ -1,19 +1,25 @@
 extends CaptureRunner
 ## Film strips of death ragdolls by day: from the side and from the attacker's eyes, 8 moments after the killing blow.
-## One sheet per case: <case>.png (rows 1-2 side, rows 3-4 eyes). --only=<case,...>  --hour=12
+## One sheet per case: <case>.png (rows 1-2 side, rows 3-4 eyes). --only=<case,...>  --hour=12  (--clip=<suffix>: frames instead, see _clip)
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const TIMES: Array[float] = [0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 2.0]
-## [case, enemy, part, move id, tags, blow height, swing side, swing up, walking, from behind]
+## [case, enemy, part, move id, tags, blow height, swing side, swing up, walking, turned deg (180: struck from behind), villager body]
 const CASES: Array[Array] = [
-	["club_head", &"en_brigand", Enums.BodyPart.HEAD, &"mv_club_light_1", Enums.TAG_BLUNT, 1.65, 0.7, -0.5, false, false],
-	["club_leg", &"en_brigand", Enums.BodyPart.LEG_L, &"mv_club_light_1", Enums.TAG_BLUNT, 0.55, 0.9, 0.0, false, false],
-	["club_body", &"en_brigand", Enums.BodyPart.TORSO, &"mv_club_heavy", Enums.TAG_BLUNT, 1.2, 0.4, 0.1, false, false],
-	["sword_chest", &"en_brigand", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, false, false],
-	["fork_belly", &"en_brigand", Enums.BodyPart.TORSO, &"mv_pitchfork_light_1", Enums.TAG_PIERCE, 1.05, 0.0, 0.8, false, false],
-	["knife_behind", &"en_brigand", Enums.BodyPart.TORSO, &"mv_knife_light_1", Enums.TAG_SLASH | Enums.TAG_PIERCE, 1.25, 0.0, 0.0, false, true],
-	["bolt_chest", &"en_brigand", Enums.BodyPart.TORSO, &"wpn_crossbow", Enums.TAG_PIERCE, 1.3, 0.0, 0.0, false, false],
-	["walking", &"en_brigand", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, true, false],
+	["club_head", &"en_brigand", Enums.BodyPart.HEAD, &"mv_club_light_1", Enums.TAG_BLUNT, 1.65, 0.7, -0.5, false, 0.0, -1],
+	["club_leg", &"en_brigand", Enums.BodyPart.LEG_L, &"mv_club_light_1", Enums.TAG_BLUNT, 0.55, 0.9, 0.0, false, 0.0, -1],
+	["club_body", &"en_brigand", Enums.BodyPart.TORSO, &"mv_club_heavy", Enums.TAG_BLUNT, 1.2, 0.4, 0.1, false, 0.0, -1],
+	["sword_chest", &"en_brigand", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, false, 0.0, -1],
+	["fork_belly", &"en_brigand", Enums.BodyPart.TORSO, &"mv_pitchfork_light_1", Enums.TAG_PIERCE, 1.05, 0.0, 0.8, false, 0.0, -1],
+	["knife_behind", &"en_brigand", Enums.BodyPart.TORSO, &"mv_knife_light_1", Enums.TAG_SLASH | Enums.TAG_PIERCE, 1.25, 0.0, 0.0, false, 180.0, -1],
+	["bolt_chest", &"en_brigand", Enums.BodyPart.TORSO, &"wpn_crossbow", Enums.TAG_PIERCE, 1.3, 0.0, 0.0, false, 0.0, -1],
+	["walking", &"en_brigand", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, true, 0.0, -1],
+	["sword_arm", &"en_brigand", Enums.BodyPart.ARM_R, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, false, 0.0, -1],
+	["club_side", &"en_brigand", Enums.BodyPart.TORSO, &"mv_club_heavy", Enums.TAG_BLUNT, 1.2, 0.4, 0.1, false, 90.0, -1],
+	["skirt_club_head", &"en_villager", Enums.BodyPart.HEAD, &"mv_club_light_1", Enums.TAG_BLUNT, 1.55, 0.7, -0.5, false, 0.0, 3],
+	["skirt_sword", &"en_villager", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.2, 0.9, -0.3, false, 0.0, 3],
+	["skirt_b_club_body", &"en_villager", Enums.BodyPart.TORSO, &"mv_club_heavy", Enums.TAG_BLUNT, 1.15, 0.4, 0.1, false, 0.0, 4],
+	["watch_behind", &"en_watchman", Enums.BodyPart.TORSO, &"mv_sword_light_1", Enums.TAG_SLASH, 1.3, 0.9, -0.3, false, 180.0, -1],
 ]
 
 var _arena: CombatArena
@@ -60,11 +66,12 @@ func _run_shots() -> void:
 func _case(c: Array, spot: Vector3) -> void:
 	var label: String = c[0]
 	var walking: bool = c[8]
-	var behind: bool = c[9]
+	var turned: float = c[9]
+	var body: int = c[10]
 	_p.global_position = spot
 	var id: StringName = c[1]
 	var far: float = 6.0 if walking else 1.9
-	var foe: CombatActor = YardFights.spawn_one(_arena, id, spot + Vector3(0.0, 0.0, -far), spot, 0)
+	var foe: CombatActor = YardFights.spawn_one(_arena, id, spot + Vector3(0.0, 0.0, -far), spot, maxi(body, 0))
 	await _wait(30)
 	if walking:
 		for i: int in range(600):
@@ -73,8 +80,8 @@ func _case(c: Array, spot: Vector3) -> void:
 				break
 	foe.set_physics_process(false)
 	foe.velocity = foe.velocity if walking else Vector3.ZERO
-	if behind:
-		foe.rotation.y += PI
+	if turned != 0.0:
+		foe.rotation.y += deg_to_rad(turned)
 		await _wait(20)
 	var away: Vector3 = foe.global_position - _p.global_position
 	away = Vector3(away.x, 0.0, away.z).normalized()
@@ -101,6 +108,11 @@ func _case(c: Array, spot: Vector3) -> void:
 	foe.set_physics_process(true)
 	foe.health = 0.0
 	foe.die(info, result)
+	if arg("clip") != "":
+		await _clip(label, arg("clip"), mid, right)
+		foe.queue_free()
+		await _wait(5)
+		return
 	var cell: Vector2i = size / 2
 	var sheet: Image = Image.create_empty(cell.x * 4, cell.y * 4, false, Image.FORMAT_RGBA8)
 	var at: int = 0
@@ -129,3 +141,22 @@ func _case(c: Array, spot: Vector3) -> void:
 	print("[CAPTURE] ", label)
 	foe.queue_free()
 	await _wait(5)
+
+
+## --clip=<suffix>: the side view alone, 2 s at 30 frames a second, into <out>/<case>_<suffix>/0000.png ...
+func _clip(label: String, suffix: String, mid: Vector3, right: Vector3) -> void:
+	var dir: String = out_dir.path_join(label + "_" + suffix)
+	DirAccess.make_dir_recursive_absolute(dir)
+	point_camera(mid + right * 3.1 + Vector3.UP * 1.25, mid + Vector3.UP * 0.7, 46.0)
+	for k: int in range(60):
+		get_tree().paused = false
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		for i: int in range(2 if k > 0 else 0):
+			await get_tree().physics_frame
+		get_tree().paused = true
+		viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		for i: int in range(2):
+			await RenderingServer.frame_post_draw
+		viewport.get_texture().get_image().save_png(dir.path_join("%04d.png" % k))
+	get_tree().paused = false
+	print("[CAPTURE] ", dir)

@@ -636,7 +636,8 @@ func _watch_skeleton() -> void:
 				_seen_pose[entry.bone] = sk.global_transform * sk.get_bone_global_pose(i))
 
 
-func _npc_ragdoll(id: StringName) -> void:
+## `pop_frame` >= 0: on that frame after the death the left upper arm is thrown 0.2 m aside, once (test_seeded_ragdoll_pop_is_caught).
+func _npc_ragdoll(id: StringName, pop_frame: int = -1) -> void:
 	if not await _spawn_npc(id):
 		return
 	if not _actor.archetype.ragdoll:
@@ -668,12 +669,48 @@ func _npc_ragdoll(id: StringName) -> void:
 	var head_before: Vector3 = head_body.global_position if head_body != null else Vector3.ZERO
 	for i: int in range(40):
 		await tree.physics_frame
+		if i == pop_frame:
+			_throw_arm()
 		_ragdoll_sample(true)
 	if head_body != null:
 		var moved: float = head_body.global_position.distance_to(head_before)
 		assert_true(moved > 0.1, "%s: the ragdoll really moved in the samples (head moved %.3f m)" % [id, moved])
 	_npc_end("%s:idle->ragdoll" % String(id))
 	_actor.queue_free()
+
+
+## The pop itself: the skeleton's pose while the hit reaction still plays, the physical body once it has taken over.
+func _throw_arm() -> void:
+	var aside: Vector3 = Vector3(0.2, 0.0, 0.0)
+	if _actor.ragdoll.handing_over():
+		var moved: Transform3D = _seen_pose["upperarm_l"]
+		moved.origin += aside
+		_seen_pose["upperarm_l"] = moved
+		return
+	var pb: PhysicalBone3D = _actor.ragdoll.body_of(&"upperarm_l")
+	var there: Transform3D = pb.global_transform
+	there.origin += aside
+	PhysicsServer3D.body_set_state(pb.get_rid(), PhysicsServer3D.BODY_STATE_TRANSFORM, there)
+
+
+## The ragdoll track is not blind: the same death is clean as it is, and fails with one thrown arm, both before and after the bodies take over.
+func test_seeded_ragdoll_pop_is_caught() -> void:
+	await make_world()
+	var found: Array[int] = []
+	for pop_frame: int in [-1, 2, 24]:
+		await _npc_ragdoll(&"en_brigand", pop_frame)
+		var pops: Array[MotionPopDetector.Pop] = cases["en_brigand:idle->ragdoll"]
+		var on_arm: int = 0
+		for p: MotionPopDetector.Pop in pops:
+			if p.track.begins_with("rd_upperarm_l"):
+				on_arm += 1
+		found.append(on_arm)
+		cases.clear()
+		await frames(2)
+	print("[MOTION] seeded ragdoll pop: clean %d, thrown in the hand-over %d, thrown after it %d" % [found[0], found[1], found[2]])
+	assert_eq(found[0], 0, "clean without the throw")
+	assert_true(found[1] > 0, "a jump during the hand-over is caught")
+	assert_true(found[2] > 0, "a jump of a physical body is caught")
 
 
 const NPC_SLICES: int = 4

@@ -39,3 +39,10 @@ func test_the_swing_side_turns_the_heading() -> void:
 	info.direction = Vector3(1.0, 0.0, 0.0)
 	var b: RagdollBlow = RagdollBlow.make(info, RagdollTuning.CUT, Enums.BodyPart.TORSO, Vector3.ZERO, Vector3(0.0, 0.0, -2.0), Vector3.BACK)
 	assert_true(b.flat.x > 0.3 and b.flat.z < -0.5, "flat %s" % b.flat)
+
+
+func test_every_long_skirted_body_is_one_that_exists() -> void:
+	var t: RagdollTuning = RagdollTuning.load_default()
+	assert_true(t.long_skirt_models.size() > 0)
+	for model: String in t.long_skirt_models:
+		assert_true(ResourceLoader.exists("res://assets/forged/characters/%s/%s.glb" % [model, model]), model)
