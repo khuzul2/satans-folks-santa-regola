@@ -43,6 +43,10 @@ static func make(set_name: String, params: Dictionary = {}) -> ShaderMaterial:
 	return mat
 
 
+## Set by hand or by the world tools on the saved terrain material: a rerun keeps them.
+const TERRAIN_KEPT: Array[StringName] = [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"]
+
+
 ## The terrain ShaderMaterial: master_world in splat mode with the four ground sets (scenes/world/terrain_master.tres).
 static func make_terrain() -> ShaderMaterial:
 	# layer_gain is hand-tuned in the saved terrain material: keep the current value, never a stale constant here
@@ -55,6 +59,9 @@ static func make_terrain() -> ShaderMaterial:
 	var mat: ShaderMaterial = make("", {"splat_mode": true, "saturation": 1.0, "layer_gain": gain})
 	mat.resource_name = "terrain_master"
 	mat.set_shader_parameter(&"splat_map", load(SPLAT_PATH) as Texture2D)
+	if current != null:
+		for name: StringName in TERRAIN_KEPT:
+			mat.set_shader_parameter(name, current.get_shader_parameter(name))
 	var layers: PackedStringArray = ["mud", "forest_floor", "rock", "cobble"]
 	for layer: String in layers:
 		for key: String in ["albedo", "normal", "roughness", "ao"]:

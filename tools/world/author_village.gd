@@ -52,6 +52,7 @@ const BURIAL_PLACE: Rect2 = Rect2(-12.5, 0.5, 5.0, 5.0)
 const STONE_REACH: float = 0.3
 
 var _only: String = ""
+var _failed: bool = false
 
 
 func _ready() -> void:
@@ -60,7 +61,7 @@ func _ready() -> void:
 			_only = arg.substr(7)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SRC_DIR))
 	var ok: bool = _author_all()
-	get_tree().quit(0 if ok else 1)
+	get_tree().quit(0 if ok and not _failed else 1)
 
 
 func _wanted(id: String) -> bool:
@@ -564,6 +565,7 @@ func _churchyard(b: VillageBuilder) -> void:
 	var saved: Error = GroundMaterials.save_cover(load(GroundMaterials.TERRAIN) as ShaderMaterial)
 	if saved != OK:
 		push_error("author_village: cannot write %s: %s" % [GroundMaterials.EARTH_COVER, error_string(saved)])
+		_failed = true
 	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), GroundMaterials.EARTH_COVER)
 
 

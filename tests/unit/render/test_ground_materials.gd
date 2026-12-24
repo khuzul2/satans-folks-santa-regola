@@ -11,7 +11,9 @@ func _both() -> Array[ShaderMaterial]:
 func _assert_alike(when: String) -> void:
 	var terrain: ShaderMaterial = _both()[0]
 	var cover: ShaderMaterial = _both()[1]
-	for name: StringName in GroundMaterials.uniforms(terrain):
+	var names: Array[StringName] = GroundMaterials.uniforms(terrain)
+	assert_true(names.size() > 100, "the shader's values are listed: %d" % names.size())
+	for name: StringName in names:
 		assert_eq(cover.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s: %s" % [when, name])
 
 
@@ -68,8 +70,23 @@ func test_rain_and_night_reach_the_cover_as_they_reach_the_ground() -> void:
 	env.free()
 
 
+## P3-97: what was set on the terrain material beside the four ground sets (make_world_material.gd keeps them).
+func test_the_terrain_material_keeps_its_maps() -> void:
+	var terrain: ShaderMaterial = _both()[0]
+	for name: StringName in [&"use_ctl", &"ground_ctl", &"road_mud", &"cobble_stones", &"inn_bake"] as Array[StringName]:
+		assert_true(terrain.get_shader_parameter(name) != null, "%s is set" % name)
+
+
 ## A prop or building that shares the terrain's material made views slower even where it was not in sight (P3-97).
 func test_nothing_but_the_terrain_uses_its_material() -> void:
+	# the walk can see such a use: the terrain's own meshes have it
+	var meshes: PackedStringArray = DirAccess.get_files_at(CHUNKS)
+	var seen: int = 0
+	for file: String in meshes:
+		if file.begins_with("c_") and file.ends_with("_lod0.res"):
+			for dependency: String in ResourceLoader.get_dependencies(CHUNKS + "/" + file):
+				seen += 1 if dependency.ends_with(GroundMaterials.TERRAIN) else 0
+	assert_true(seen > 0, "a terrain mesh lists the terrain's material")
 	var users: Array[String] = []
 	var files: Array[String] = []
 	for dir: String in ["res://scenes", "res://content_src", "res://assets", "res://content"] as Array[String]:
