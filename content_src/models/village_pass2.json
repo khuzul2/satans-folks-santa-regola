@@ -1,0 +1,17 @@
+{
+  "comment": "Recipes of tools/forge/forge_village.py (LOOK-3 and LOOK-7). Sizes in metres. Fences and walls are 2 m pieces along X.",
+  "items": [
+    {"id": "wattle_fence_a", "builder": "wattle", "params": {"height": 1.10, "rows": 10, "seed": 31}, "budget_triangles": 700},
+    {"id": "wattle_fence_b", "builder": "wattle", "params": {"height": 1.00, "rows": 9, "seed": 32}, "budget_triangles": 700},
+    {"id": "wattle_fence_broken", "builder": "wattle", "params": {"height": 1.05, "rows": 10, "seed": 35, "missing": 0.4}, "budget_triangles": 700},
+    {"id": "wattle_fence_end", "builder": "wattle", "params": {"height": 1.05, "rows": 10, "seed": 36, "open_end": false}, "budget_triangles": 700},
+    {"id": "dry_wall_a", "builder": "dry_wall", "params": {"height": 1.05, "seed": 41}, "budget_triangles": 1150},
+    {"id": "dry_wall_b", "builder": "dry_wall", "params": {"height": 1.00, "seed": 42, "cope_gone": 0.15}, "budget_triangles": 1150},
+    {"id": "dry_wall_end", "builder": "dry_wall", "params": {"height": 1.05, "seed": 43, "end": true}, "budget_triangles": 1150},
+    {"id": "dry_wall_broken", "builder": "dry_wall", "params": {"height": 1.05, "seed": 44, "fall": 0.72, "fallen": 7}, "budget_triangles": 1150},
+    {"id": "shed_lean", "builder": "shed", "params": {"width": 3.6, "depth": 1.9, "eave": 1.65, "rise": 0.95, "lean": true, "logs": 16, "seed": 51}, "budget_triangles": 3000},
+    {"id": "shed_byre", "builder": "shed", "params": {"width": 4.4, "depth": 2.6, "eave": 1.60, "rise": 1.35, "seed": 52}, "budget_triangles": 3600},
+    {"id": "fallen_trunk_a", "builder": "fallen_trunk", "params": {"length": 9.0, "radius": 0.30, "branches": 17, "seed": 61}, "budget_triangles": 1900},
+    {"id": "fallen_trunk_b", "builder": "fallen_trunk", "params": {"length": 7.0, "radius": 0.22, "branches": 20, "roots": false, "lift": 2.3, "seed": 62}, "budget_triangles": 1900}
+  ]
+}

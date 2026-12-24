@@ -1,0 +1,41 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      4.543,
+      2.3554,
+      1.6902
+    ],
+    "min": [
+      -5.6324,
+      -0.2019,
+      -1.6728
+    ],
+    "size": [
+      10.1754,
+      2.5573,
+      3.363
+    ]
+  },
+  "budget_triangles": 1900,
+  "builder": "fallen_trunk",
+  "bytes": 94492,
+  "file": "assets/forged/props/fallen_trunk_a.glb",
+  "id": "fallen_trunk_a",
+  "kind": "made",
+  "length_m": 10.1754,
+  "markers": {},
+  "materials": [
+    "Bark_NormalTree",
+    "mood_soil"
+  ],
+  "origin": "ground, middle of the trunk; the root end is Godot -X",
+  "params": {
+    "branches": 17,
+    "length": 9.0,
+    "radius": 0.3,
+    "seed": 61
+  },
+  "triangles": 1794,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

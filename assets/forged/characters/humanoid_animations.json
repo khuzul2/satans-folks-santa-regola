@@ -241,6 +241,24 @@
       "loop": false,
       "markers": []
     },
+    "Mourn": {
+      "length": 6.033,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Mourn_B": {
+      "length": 7.033,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
+    "Mourn_C": {
+      "length": 5.033,
+      "loop": true,
+      "markers": [],
+      "source": "pose_clips.py"
+    },
     "NinjaJump_Idle": {
       "length": 2.0,
       "loop": true,
@@ -538,7 +556,7 @@
       ]
     }
   },
-  "count": 96,
+  "count": 99,
   "sources": [
     "lowpoly_character_quaternius-universal-animation-library_mannequin-animations_rigged-animated.glb",
     "lowpoly_character_quaternius-universal-animation-library-2_mannequin-animations_rigged-animated.glb"
