@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1")
+drizzle_day_ambient_mul = 1.15

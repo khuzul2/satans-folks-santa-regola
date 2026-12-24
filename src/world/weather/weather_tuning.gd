@@ -8,6 +8,8 @@ extends Resource
 @export var wetness_dry_s: float = 0.0
 ## Rain, fog and storm layers fade in and out over this many seconds.
 @export var intensity_fade_s: float = 0.0
+## Drizzle (MOOD-6) wets surfaces up to this and no further: dark ground and some water, less than rain's. It never washes.
+@export var drizzle_wetness: float = 0.0
 
 ## Rain particles: a box around the camera.
 @export var rain_amount: int = 0                 # particle budget (the storm uses all of it)
@@ -18,10 +20,33 @@ extends Resource
 @export var rain_speed: float = 0.0              # m/s
 @export var storm_speed: float = 0.0
 @export var rain_slant_per_wind: float = 0.0     # sideways drift per unit of g_wind
+@export var rain_lean: Vector2 = Vector2.ZERO    # world x, z drift per metre of fall, wind or none: slanted streaks (MOOD-6)
 @export var rain_streak_length: float = 0.0      # m
 @export var rain_streak_width: float = 0.0       # m
 @export var rain_alpha: float = 0.0              # drop opacity at night (lit: only what the lamps touch shows)
 @export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
+@export var rain_alpha_night_sky: float = 0.0    # ... by night the same end of the range, as approved (the night sky reaches into it)
+@export var storm_ratio: float = 0.0             # share of the budget in a storm
+@export var rain_min_px: float = 0.0             # a streak is never drawn thinner than this on screen
+@export var rain_far_alpha: float = 0.0          # share of its opacity a far streak keeps
+@export var rain_low_quality_share: float = 0.0  # share of the streaks and rings kept on the low quality setting
+## Night rain is the approved one: fewer, short, upright streaks. The values above are the day's; between day and night
+## (day_window: the night ends over x..y and begins over z..w, in hours; dusk at 18:30 still rains as by day) they blend.
+@export var day_window: Vector4 = Vector4.ZERO
+@export var rain_night_ratio: float = 0.0        # share of the budget drawn in rain (and, times this, in drizzle)
+@export var storm_night_ratio: float = 0.0
+@export var rain_night_splash_ratio: float = 0.0 # share of the rings
+@export var storm_night_splash_ratio: float = 0.0
+@export var rain_day_splash_ratio: float = 0.0   # ... by day, times the drops' share
+@export var rain_night_streak_length: float = 0.0
+@export var rain_night_streak_width: float = 0.0
+@export var rain_near_fade: Vector2 = Vector2.ZERO        # a drop is invisible nearer than x and full from y (m), by day
+@export var rain_night_near_fade: Vector2 = Vector2.ZERO
+## Drizzle: shorter, finer and slower drops than rain.
+@export var drizzle_ratio: float = 0.0
+@export var drizzle_speed: float = 0.0           # m/s
+@export var drizzle_streak_length: float = 0.0   # m
+@export var drizzle_streak_width: float = 0.0    # m
 @export var splash_size: float = 0.0             # m
 @export var splash_lifetime_s: float = 0.0
 @export var splash_per_drop: float = 0.0         # rings per falling drop: they only show on water, so many are needed
