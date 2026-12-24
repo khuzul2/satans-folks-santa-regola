@@ -812,6 +812,47 @@ func _flame_spot() -> GradientTexture2D:
 	return spot
 
 
+var _far_mat: StandardMaterial3D
+
+
+## The lantern as a point on the road at night: seen from far off, the small glass between its bars is only a few pixels.
+## A soft card in the flame's colour, turned to the eye and set just in front of the lantern, fades in from 32 to 45 m.
+## It only adds light (nothing to see once NightLights has put it out) and walls hide it.
+func _lantern_far(root: Node3D, at: Vector3) -> void:
+	var round_off: Gradient = Gradient.new()
+	round_off.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	round_off.colors = PackedColorArray([Color(1.0, 1.0, 1.0, 1.0), Color(1.0, 1.0, 1.0, 0.8), Color(1.0, 1.0, 1.0, 0.0)])
+	var disc: GradientTexture2D = GradientTexture2D.new()
+	disc.gradient = round_off
+	disc.fill = GradientTexture2D.FILL_RADIAL
+	disc.fill_from = Vector2(0.5, 0.5)
+	disc.fill_to = Vector2(0.5, 0.0)
+	disc.width = 32
+	disc.height = 32
+	_far_mat = _emissive(LANTERN_COLOR, LANTERN_GLOW)
+	_far_mat.resource_name = "mat_inn_lantern_far"
+	_far_mat.albedo_color = Color(0.0, 0.0, 0.0, 1.0)
+	_far_mat.albedo_texture = disc
+	_far_mat.roughness = 1.0
+	_far_mat.metallic_specular = 0.0
+	_far_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_far_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_far_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_far_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	_far_mat.distance_fade_min_distance = 32.0
+	_far_mat.distance_fade_max_distance = 45.0
+	_far_mat.disable_fog = true
+	var card: QuadMesh = QuadMesh.new()
+	card.size = Vector2(0.55, 0.66)
+	card.center_offset = Vector3(0.0, 0.0, 0.45)    # turned to the eye with the card: clear of the glass and bars
+	var far: MeshInstance3D = MeshInstance3D.new()
+	far.mesh = card
+	far.material_override = _far_mat
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.position = at
+	_node(root, root, far, "LanternFar")
+
+
 ## Live nodes of the inn: doors, chest, washbasin, bed spot, wake point, lamps, indoor volume.
 func _inn_nodes(root: Node3D) -> void:
 	var doors: Node3D = Node3D.new()
@@ -858,6 +899,7 @@ func _inn_nodes(root: Node3D) -> void:
 	_lamp(lamps, root, "StairTop", Vector3(-4.2, UY + 2.0, -6.4), 0.5, 4.5)
 	var pole_light: OmniLight3D = _lamp(lamps, root, "LanternPole", Vector3(1.15, 3.72, 3.4), 3.2, 60.0)
 	pole_light.name = "LanternPole"
+	_lantern_far(root, pole_light.position)
 
 	var zone: IndoorZone = IndoorZone.new()
 	var box: BoxShape3D = BoxShape3D.new()
@@ -870,7 +912,7 @@ func _inn_nodes(root: Node3D) -> void:
 
 	var night: NightLights = NightLights.new()
 	night.lights = [pole_light] as Array[Light3D]
-	night.materials = [_glow_material(), _lantern_material()] as Array[StandardMaterial3D]
+	night.materials = [_glow_material(), _lantern_material(), _far_mat] as Array[StandardMaterial3D]
 	_node(root, root, night, "NightLights")
 
 
