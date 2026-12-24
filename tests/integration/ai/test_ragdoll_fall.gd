@@ -224,19 +224,151 @@ func test_against_a_wall_on_a_slope_and_on_steps() -> void:
 		assert_true(pb.global_position.z > -4.15, "%s went through the wall (%s)" % [pb.name, pb.global_position])
 
 
+## The body's speed as a whole (by mass).
+func _speed(a: CombatActor) -> Vector3:
+	var sum: Vector3 = Vector3.ZERO
+	var mass: float = 0.0
+	for pb: PhysicalBone3D in a.ragdoll.bones:
+		sum += pb.linear_velocity * pb.mass
+		mass += pb.mass
+	return sum / mass
+
+
+func _pelvis_seen(a: CombatActor) -> Vector3:
+	if a.ragdoll.handing_over():
+		return a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone(&"pelvis")).origin
+	var pb: PhysicalBone3D = a.ragdoll.body_of(&"pelvis")
+	return pb.global_transform * pb.body_offset.affine_inverse().origin
+
+
+## The walk goes on into the fall at `walk_share` of its speed, without a jump in the tick the bodies take over. The push of the blow is
+## taken away here, so that what moves the body is what it brought with it.
 func test_a_walking_body_carries_its_speed_into_the_fall() -> void:
 	await make_world(6)
 	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 0.05, -9.0), true)
 	var moving: int = await wait_for(func() -> bool: return a.horizontal_speed() > 1.0, 600)
 	assert_true(moving >= 0, "it comes")
 	var heading: Vector3 = a.velocity.normalized()
+	var pace: float = a.horizontal_speed()
 	var was: Vector3 = a.global_position
+	var tuning: RagdollTuning = RagdollTuning.load_default()
+	var still: RagdollFall = tuning.fall_of(RagdollTuning.NONE)
+	var kept: Array[float] = [still.push_ns, still.tip_rad_s, still.head_snap_rad_s, still.side_rad_s, still.knee_ns]
+	still.push_ns = 0.0
+	still.tip_rad_s = 0.0
+	still.head_snap_rad_s = 0.0
+	still.side_rad_s = 0.0
+	still.knee_ns = 0.0
 	a.health = 0.0
 	a.die(null)
-	await frames(12)
-	var v: Vector3 = a.ragdoll.body_of(&"pelvis").linear_velocity
-	assert_true(Vector3(v.x, 0.0, v.z).dot(heading) > 0.3, "it goes on (%.2f m/s)" % v.dot(heading))
+	var seen: Vector3 = _pelvis_seen(a)
+	var fastest: float = 0.0
+	var taken_over: float = -1.0
+	for i: int in range(14):
+		await frames(1)
+		var now: Vector3 = _pelvis_seen(a)
+		fastest = maxf(fastest, (now - seen).dot(heading) * 60.0)
+		seen = now
+		if taken_over < 0.0 and not a.ragdoll.handing_over():
+			taken_over = _speed(a).dot(heading)
+	still.push_ns = kept[0]
+	still.tip_rad_s = kept[1]
+	still.head_snap_rad_s = kept[2]
+	still.side_rad_s = kept[3]
+	still.knee_ns = kept[4]
+	var wanted: float = pace * tuning.walk_share
+	assert_true(absf(taken_over - wanted) < 0.1, "it goes on at %.2f m/s, not %.2f (walking %.2f)" % [taken_over, wanted, pace])
+	assert_true(fastest < pace * 1.3, "no lurch at the hand-over (%.2f m/s, walking %.2f)" % [fastest, pace])
 	assert_true((a.global_position - was).dot(heading) > 0.05, "the step is finished")
+
+
+## Killed in the air, a body goes on down as fast as it was going, and the settling damping does not catch it while it still falls.
+func test_a_body_killed_in_mid_air_keeps_its_fall() -> void:
+	await make_world(6)
+	var a: CombatActor = spawn(&"en_brigand", Vector3(0.0, 120.0, -4.0))
+	a.staged = true
+	await frames(45)
+	var down: float = a.velocity.y
+	var high: float = a.global_position.y
+	assert_true(down < -8.0, "it falls (%.1f m/s)" % down)
+	a.health = 0.0
+	a.die(null)
+	await frames(4)
+	assert_true(a.ragdoll.handing_over() and a.global_position.y < high - 0.5, "no hanging in the air (%.2f m down)" % (high - a.global_position.y))
+	while a.ragdoll.handing_over():
+		await frames(1)
+	await frames(1)
+	assert_true(_speed(a).y < down * 0.9, "the fall is carried: %.1f m/s, was %.1f" % [_speed(a).y, down])
+	var tuning: RagdollTuning = RagdollTuning.load_default()
+	await frames(int((tuning.settle_after_s + tuning.settle_s) * 60.0))          # well past the time the damping would have risen
+	assert_true(a.ragdoll.body_of(&"pelvis").global_position.y > 1.0, "still in the air")
+	assert_true(_speed(a).y < down, "it has not been braked (%.1f m/s)" % _speed(a).y)
+	assert_true(is_equal_approx(a.ragdoll.body_of(&"pelvis").linear_damp, tuning.linear_damp), "no damping while it falls")
+
+
+## Each weapon drops a body its own way: the same body, place, seed and point of the blow, only the weapon differs.
+func _pose_after(kind: StringName) -> Array[Vector3]:
+	var a: CombatActor = await _spawn_still(&"en_brigand", Vector3(0.0, 0.05, -3.0))
+	a.staged = true
+	var rng: RandomNumberGenerator = Rng.stream(&"ai_ragdoll")
+	rng.seed = 77
+	var feet: Vector3 = a.global_position
+	var info: HitInfo = _info_of(kind, a, player.global_position)
+	info.part = Enums.BodyPart.TORSO
+	var result: HitResult = HitResult.new()
+	result.killed = true
+	a.health = 0.0
+	a.die(info, result)
+	await frames(75)
+	var out: Array[Vector3] = []
+	for pb: PhysicalBone3D in a.ragdoll.bones:
+		out.append(pb.global_transform * (pb.get_child(0) as CollisionShape3D).transform.origin - feet)
+	a.queue_free()
+	await frames(2)
+	return out
+
+
+func test_each_weapon_drops_a_body_its_own_way() -> void:
+	await make_world(3)
+	var kinds: Array[StringName] = [RagdollTuning.CUT, RagdollTuning.CLUB_BODY, RagdollTuning.THRUST, RagdollTuning.MISSILE]
+	var poses: Array[PackedVector3Array] = []
+	for kind: StringName in kinds:
+		poses.append(PackedVector3Array(await _pose_after(kind)))
+	# club and arrow both sit a man down backwards: they are not asked to be far apart
+	for pair: Vector2i in [Vector2i(0, 1), Vector2i(0, 2), Vector2i(0, 3), Vector2i(1, 2), Vector2i(2, 3)]:
+		var sum: float = 0.0
+		for i: int in range(poses[pair.x].size()):
+			sum += poses[pair.x][i].distance_to(poses[pair.y][i])
+		var apart: float = sum / float(poses[pair.x].size())
+		assert_true(apart > 0.2, "%s and %s lie %.2f m apart on average" % [kinds[pair.x], kinds[pair.y], apart])
+
+
+## A falling body's arms fall with it: just after the hand-over the forearms have dropped further below the shoulders (mean of five falls).
+func test_the_arms_drop_with_the_body() -> void:
+	await make_world(3)
+	var kinds: Array[StringName] = [RagdollTuning.CLUB_HEAD, RagdollTuning.CLUB_BODY, RagdollTuning.CUT, RagdollTuning.MISSILE, RagdollTuning.NONE]
+	var sum: float = 0.0
+	for kind: StringName in kinds:
+		var a: CombatActor = await _spawn_still(&"en_brigand", Vector3(0.0, 0.05, -3.0))
+		a.staged = true
+		_kill(a, kind)
+		while a.ragdoll.handing_over():
+			await frames(1)
+		var before: float = _forearm_height(a)
+		await frames(12)
+		sum += _forearm_height(a) - before
+		a.queue_free()
+		await frames(2)
+	var mean: float = sum / float(kinds.size())
+	assert_true(mean < -0.1, "the forearms went %.3f m against the shoulders in 0.2 s" % mean)
+
+
+## The hands' height over the shoulders, both arms.
+func _forearm_height(a: CombatActor) -> float:
+	var sum: float = 0.0
+	for s: String in ["l", "r"]:
+		sum += _end(a.ragdoll.body_of(StringName("lowerarm_" + s))).y - a.ragdoll.body_of(StringName("upperarm_" + s)).global_position.y
+	return sum * 0.5
 
 
 ## A woman in a gown to the ankles: her legs stay nearly straight, so the cloth lies along her and does not stand up over folded legs.
@@ -257,30 +389,30 @@ func test_a_long_skirt_keeps_its_legs_straight() -> void:
 		await frames(2)
 
 
-## No body leans back over bent knees (the limbo): the thigh never goes far behind the line of the trunk while the knee is bent.
-func test_no_body_bends_back_over_its_knees() -> void:
+## No body leans back over its knees (the limbo): a hip does not bend backwards, even when the shins are pulled back and the hips pushed on.
+func test_the_hips_do_not_bend_backwards() -> void:
 	await make_world(3)
-	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CLUB_BODY, RagdollTuning.CUT, RagdollTuning.MISSILE]:
+	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CUT, RagdollTuning.NONE]:
 		var a: CombatActor = await _spawn_still(&"en_brigand", Vector3(0.0, 0.05, -3.0))
+		a.staged = true
 		_kill(a, kind)
-		var worst: float = 0.0
-		for i: int in range(90):
+		while a.ragdoll.handing_over():
 			await frames(1)
-			var pelvis: PhysicalBone3D = a.ragdoll.body_of(&"pelvis")
-			if a.ragdoll.handing_over() or pelvis.global_position.y < 0.35:
-				continue
-			var sk: Skeleton3D = a.skeleton
-			var up: Vector3 = (_end(a.ragdoll.body_of(&"spine_03")) - pelvis.global_position).normalized()
-			var rest: Basis = sk.get_bone_global_rest(sk.find_bone(&"pelvis")).basis.orthonormalized()
-			var ahead: Vector3 = pelvis.global_transform.basis.orthonormalized() * (rest.inverse() * ActorRagdoll.model_forward(sk))
-			ahead = (ahead - up * ahead.dot(up)).normalized()
+		var sk: Skeleton3D = a.skeleton
+		var pelvis: PhysicalBone3D = a.ragdoll.body_of(&"pelvis")
+		var rest: Basis = sk.get_bone_global_rest(sk.find_bone(&"pelvis")).basis.orthonormalized()
+		var worst: float = 0.0
+		for i: int in range(30):
+			var now: Basis = pelvis.global_transform.basis.orthonormalized() * rest.inverse()
+			var ahead: Vector3 = now * ActorRagdoll.model_forward(sk)
 			for s: String in ["l", "r"]:
 				var thigh: PhysicalBone3D = a.ragdoll.body_of(StringName("thigh_" + s))
 				var shin: PhysicalBone3D = a.ragdoll.body_of(StringName("calf_" + s))
+				shin.apply_central_impulse(-ahead * 2.0)
+				pelvis.apply_central_impulse(ahead * 2.0)
 				var d: Vector3 = (shin.global_position - thigh.global_position).normalized()
-				if d.angle_to((_end(shin) - shin.global_position).normalized()) > deg_to_rad(50.0):
-					var back: float = rad_to_deg(atan2(-d.dot(ahead), -d.dot(up)))
-					worst = maxf(worst, back if back < 90.0 else 0.0)
+				worst = maxf(worst, rad_to_deg(atan2(-d.dot(ahead), d.dot(now * Vector3.DOWN))))
+			await frames(1)
 		assert_true(worst < 30.0, "%s: the hips bent back %.0f deg" % [kind, worst])
 		a.queue_free()
 		await frames(2)
