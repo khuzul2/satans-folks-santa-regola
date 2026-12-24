@@ -442,7 +442,7 @@ void fragment() {
 				vec2 cart = mud_cart(xz);
 				float ridge = cart.y;
 				// worn unevenly: a track fades out and comes back
-				cart_rut = mud_cart_depth(xz, cart.x, plaza_mud) * mix(cart_rut_night, 1.0, max(day_k, g_wetness)) * (1.0 - smoothstep(22.0, 32.0, dist));
+				cart_rut = mud_cart_depth(xz, cart.x, plaza_mud, day_k) * mix(cart_rut_night, 1.0, max(day_k, g_wetness)) * (1.0 - smoothstep(22.0, 32.0, dist));
 				if (day_k > 0.0 && cart_rut > 0.0) {
 					cart_fray = min(cart_rut * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0);
 				}
