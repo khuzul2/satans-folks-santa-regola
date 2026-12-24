@@ -4,7 +4,8 @@ fails when the mean brightness of one area moves by more than 3 %. Areas lie on 
 flames and of the thatched houses behind.
 
 Run after a change to shaders/inc/house_age.gdshaderinc, its materials or the bake's marks:
-  python tools/world/house_night_guard.py <main_dir> <branch_dir>   two folders with <view>__night_lantern.png
+  python tools/world/house_night_guard.py <main_dir> <branch_dir> [night_moon]   two folders with <view>__night_lantern.png
+                                                                                  (or, for the moonlit night, <view>__night_moon.png)
 Exit code 0 within the limit, 1 beyond it, 2 when a picture is missing or the sizes differ.
 """
 import sys
@@ -33,12 +34,13 @@ def mean(picture: Image.Image, box: tuple[float, float, float, float]) -> float:
 
 
 def main(args: list[str]) -> int:
+    night = args.pop() if len(args) == 3 else "night_lantern"
     if len(args) != 2:
         print(__doc__)
         return 2
     beyond = count = 0
     for view, areas in AREAS.items():
-        name = f"{view}__night_lantern.png"
+        name = f"{view}__{night}.png"
         before, after = (Path(folder) / name for folder in args)
         if not before.exists() or not after.exists():
             print("missing:", name)

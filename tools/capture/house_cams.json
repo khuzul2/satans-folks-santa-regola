@@ -31,6 +31,7 @@
   {"name": "noon", "hour": 12.0},
   {"name": "fog_dawn", "hour": 6.0, "weather": "fog"},
   {"name": "rain", "hour": 12.0, "weather": "rain", "wetness": 1.0},
-  {"name": "night_lantern", "hour": 23.0, "lantern": true}
+  {"name": "night_lantern", "hour": 23.0, "lantern": true},
+  {"name": "night_moon", "hour": 23.0, "moon": true}
  ]
 }
