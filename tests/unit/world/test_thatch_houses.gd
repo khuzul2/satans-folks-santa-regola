@@ -264,6 +264,18 @@ func test_a_chimney_comes_out_of_the_straw() -> void:
 				var off: Vector2 = Vector2(p.x - stack.position.x, p.z - stack.position.z)
 				if absf(off.x) < 0.45 and absf(off.y) < 0.45:
 					beside = minf(beside, p.y)
+			var open_side: Vector3 = stack.basis.x.normalized() * 0.4       # the piece has no wall at the foot of this side
+			var uphill: float = -INF
+			var downhill: float = -INF
+			for p: Vector3 in roof:
+				var off: Vector2 = Vector2(p.x - stack.position.x, p.z - stack.position.z)
+				if off.length() < 1.6 and off.length() > 0.8:
+					var way: float = off.normalized().dot(Vector2(open_side.x, open_side.z).normalized())
+					if way > 0.8:
+						uphill = maxf(uphill, p.y)
+					elif way < -0.8:
+						downhill = maxf(downhill, p.y)
+			assert_true(uphill > downhill, "%s: the chimney's open side lies in the straw (%.2f, other side %.2f)" % [id, uphill, downhill])
 			assert_true(stack.position.y < beside, "%s: the stack starts below the straw (%.2f, straw %.2f)" % [id, stack.position.y, beside])
 			assert_true(stack.position.y + 3.0 * stack.scale.y > _box(roof).end.y, "%s: its mouth is above the ridge" % id)
 		scene.free()

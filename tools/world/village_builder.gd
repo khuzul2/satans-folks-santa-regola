@@ -200,12 +200,14 @@ func stack(x: float, z: float, top: float) -> void:
 	var foot: float = top
 	for corner: Vector2 in [Vector2(-0.45, -0.45), Vector2(0.45, -0.45), Vector2(-0.45, 0.45), Vector2(0.45, 0.45)]:
 		foot = minf(foot, thatch_height(x + corner.x, z + corner.y) - 0.3)
-	var node: Node3D = mod("mk/prop-chimney2", Vector3(x, foot, z))
-	node.scale = Vector3(0.88, (top - foot) / 3.0, 0.88)      # the piece is 3 m tall
-	node.set_meta(STACK_META, true)
 	var side: float = 0.6
 	var along_x: float = (thatch_height(x + side, z) - thatch_height(x - side, z)) / (2.0 * side)
 	var along_z: float = (thatch_height(x, z + side) - thatch_height(x, z - side)) / (2.0 * side)
+	# the kit's piece stands against a wall and has none of its own at the foot of its +X side: that side goes uphill, into the straw
+	var uphill: float = (0.0 if along_x > 0.0 else 180.0) if absf(along_x) >= absf(along_z) else (-90.0 if along_z > 0.0 else 90.0)
+	var node: Node3D = mod("mk/prop-chimney2", Vector3(x, foot, z), uphill)
+	node.scale = Vector3(0.88, (top - foot) / 3.0, 0.88)      # the piece is 3 m tall
+	node.set_meta(STACK_META, true)
 	extra = true
 	var collar: Node3D = scene(COLLAR, Vector3(x, 0.0, z))
 	extra = false

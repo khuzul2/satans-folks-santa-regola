@@ -200,12 +200,13 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 	if (age_moss > 0.0) {
 		// cushions of moss: low on the slope and in the wet lanes, never an even coat
 		float slope = smoothstep(0.25, 0.5, nrm.y);
-		float n = nz_fbm2(at.xz * 0.85 + at.y * 0.6 + shift) + 0.22 * (nz_value(at.xz * 6.0 + at.y * 4.0) - 0.5);
+		// on straw it is counted along the slope: across the house it would run down one side of a roof in straight bands
+		float n = nz_fbm2(age_thatch ? uv * vec2(1.3, 1.1) + shift : at.xz * 0.85 + at.y * 0.6 + shift) + 0.22 * (nz_value(at.xz * 6.0 + at.y * 4.0) - 0.5);
 		float bias = age_thatch ? 0.10 * (1.0 - smoothstep(0.3, 2.2, uv.y)) : 0.07 + slope_wet;
 		float moss = smoothstep(0.52, 0.66, n + bias) * slope * age_moss;
 		vec3 cushion = AGE_MOSS * (0.75 + 0.8 * nz_value(at.xz * 17.0 + at.y * 11.0));
 		if (age_thatch) {
-			cushion = mix(cushion, albedo * vec3(0.50, 0.60, 0.46), day);      // a faint darker green-grey in the straw
+			cushion = mix(cushion, albedo * vec3(0.50, 0.60, 0.46), mix(0.75, 1.0, day));      // a faint darker green-grey in the straw
 		}
 		albedo = mix(albedo, cushion, moss);
 		rough = mix(rough, 1.0, moss);
