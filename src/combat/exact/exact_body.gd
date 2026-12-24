@@ -27,6 +27,7 @@ var under_gear: int = 0                # wounds that fell wholly under gear (for
 var moved_m: float = 0.0               # how far the last wound under gear was moved (for tests only)
 var cover_tests: int = 0               # triangles tried in looking for gear and flesh in the way (for tests only)
 const RAY_BACK_M: float = 0.6            # a shot is followed from this far before the point where it met the hit zone
+const AIM_OVER_NECK_M: float = 0.02      # an aimed head blow lands this far above the neck joint or higher
 const BESIDE_M: float = 0.1              # the hit zones are wider than the body: a point passing this near still marks it
 
 ## Microseconds of each stage of every exact hit, newest last (read for the frame cost).
@@ -71,6 +72,7 @@ var _cutter: Dismemberment
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
 var _job: Job = null
+var _head_axis: PackedVector3Array = PackedVector3Array()   # while a blow aimed at the head is placed: neck and crown;
 var _fork_blows: Array[Landing] = []     # fork blows counted and not yet landed
 var _late: Array[Job] = []               # slices given up on: collected when their task ends
 var _parted: bool = false                # the trunk is in two already
@@ -168,8 +170,10 @@ func _prepare() -> void:
 ## The holes of a fork's blow, read now that the drawn fork has gone in.
 func _land(landing: Landing) -> void:
 	_spots.clear()
+	_head_axis = _bone_line(DismemberRules.HEAD) if landing.blow.aimed != Vector3.ZERO else PackedVector3Array()
 	var made: ExactWound = _points(landing.src, landing.posed, landing.blow.wound, landing.found, landing.to_skel, landing.blow,
 			landing.info, landing.result)
+	_head_axis = PackedVector3Array()
 	if made == null:
 		return
 	wounds.add(made)
@@ -212,9 +216,15 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	var found: Anchor = null
 	var line: Plane = plane
 	var segment: int = -1
+	var aimed: bool = not blow.ray and blow.aimed != Vector3.ZERO and result.part == Enums.BodyPart.HEAD
+	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
+	record("pose_skin", Time.get_ticks_usec() - start)
+	# a blow aimed at the head: from here on only the head's own skin is looked at, whatever hangs or is held before it
+	_head_axis = _bone_line(DismemberRules.HEAD) if aimed else PackedVector3Array()
 	if not blow.ray:
-		found = _anchor(blow, struck)
+		found = _aim_anchor(blow, src, posed, to_skel) if aimed else _anchor(blow, struck)
 		if found == null:
+			_head_axis = PackedVector3Array()
 			return false
 		segment = found.segment
 		var anchor: Vector3 = to_skel * found.at
@@ -222,8 +232,6 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		line = line.normalized()
 		plane = Plane(plane.normal, anchor)
 		contact = anchor
-	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
-	record("pose_skin", Time.get_ticks_usec() - start)
 	if blow.wound.tines and not blow.ray and found != null:
 		var landing: Landing = Landing.new()
 		landing.src = src
@@ -234,6 +242,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		landing.info = info
 		landing.result = result
 		_fork_blows.append(landing)
+		_head_axis = PackedVector3Array()
 		record("hit_main", Time.get_ticks_usec() - start)
 		return true
 	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
@@ -287,6 +296,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 			_smash(made, info, result, segment, to_skel)
 	elif struck_gear != null:
 		_smash(struck_gear, info, result, segment, to_skel)
+	_head_axis = PackedVector3Array()
 	record("gash", Time.get_ticks_usec() - t1)
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
 	booked_cut = cut_started
@@ -313,6 +323,43 @@ static func _picture(blow: BladePlane.Blow) -> Basis:
 static func _flat(picture: Basis, eye: Vector3, point: Vector3) -> Vector2:
 	var v: Vector3 = point - eye
 	return Vector2(v.dot(picture.x), v.dot(picture.y)) / maxf(v.dot(picture.z), 0.05)
+
+
+## Triangle `t` is no place for a blow that was aimed at the head: not the head's, or a hood or mantle hanging below the neck.
+func _off_target(src: MeshSlicer.Source, posed: PackedVector3Array, t: int) -> bool:
+	if _head_axis.is_empty():
+		return false
+	if src.tri_seg[t] != DismemberRules.HEAD:
+		return true
+	var middle: Vector3 = (posed[src.indices[t * 3]] + posed[src.indices[t * 3 + 1]] + posed[src.indices[t * 3 + 2]]) / 3.0
+	return (middle - _head_axis[0]).dot((_head_axis[1] - _head_axis[0]).normalized()) < AIM_OVER_NECK_M
+
+
+## Where a blow aimed at the head lands: the head's skin seen at the contact's point (else its skin nearest to it).
+func _aim_anchor(blow: BladePlane.Blow, src: MeshSlicer.Source, posed: PackedVector3Array, to_skel: Transform3D) -> Anchor:
+	if _head_axis.is_empty():
+		return null
+	var eye: Vector3 = to_skel * blow.eye
+	var aim: Vector3 = to_skel * blow.aimed
+	var spot: Spot = _meet(src, posed, eye, (aim - eye).normalized(), BESIDE_M)
+	var at: Vector3 = spot.posed if spot != null else Vector3.INF
+	if spot == null:
+		for t: int in range(src.tri_seg.size()):
+			if src.tri_cap[t] >= 0 or _off_target(src, posed, t) or src.colors[src.indices[t * 3]].a < 0.5:
+				continue
+			var a: Vector3 = posed[src.indices[t * 3]]
+			var b: Vector3 = posed[src.indices[t * 3 + 1]]
+			var c: Vector3 = posed[src.indices[t * 3 + 2]]
+			var middle: Vector3 = (a + b + c) / 3.0
+			if (c - a).cross(b - a).dot(eye - middle) > 0.0 and middle.distance_squared_to(aim) < at.distance_squared_to(aim):
+				at = middle
+	if at == Vector3.INF:
+		return null
+	var out: Anchor = Anchor.new()
+	out.segment = DismemberRules.HEAD
+	out.at = _skeleton.global_transform * at
+	out.bone = (_skeleton.global_transform.basis * (_head_axis[1] - _head_axis[0])).normalized()
+	return out
 
 
 ## The point on the middle of the struck part's bones that the drawn blade came nearest to (across the picture) on any tick
@@ -383,7 +430,8 @@ func _seen_line(blow: BladePlane.Blow, anchor: Anchor) -> Plane:
 	way = Vector2.RIGHT if way.length() < 0.001 else way.normalized()
 	var torso: bool = anchor.segment == DismemberRules.TORSO or anchor.segment == DismemberRules.PELVIS
 	var bone: Vector2 = _flat(picture, blow.eye, anchor.at + anchor.bone * 0.1) - here
-	if not torso and not blow.stab and bone.length() > 0.001:
+	# (a blow aimed at the head lies along the weapon's own path: there is no limb to lie across)
+	if not torso and not blow.stab and blow.aimed == Vector3.ZERO and bone.length() > 0.001:
 		var lean: float = bone.angle_to(way)
 		if lean > PI * 0.5:
 			lean -= PI
@@ -766,7 +814,7 @@ func _meet(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3, dir
 		if (off > 0.09 and _far(posed[src.indices[t * 3 + 1]], from, dir) and _far(posed[src.indices[t * 3 + 2]], from, dir)) \
 				or along < -0.6:
 			continue
-		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1:
+		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1 or _off_target(src, posed, t):
 			continue
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
 		var c: Vector3 = posed[src.indices[t * 3 + 2]]
@@ -893,9 +941,15 @@ func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, for
 		if spot != null:
 			out.append(spot)
 	tines_touching = out.size()
-	if not out.is_empty():
+	# (of a blow aimed at the head, the tines whose drawn path reaches it keep their holes; the others go in round the
+	# point that was struck, their own spacing apart)
+	var aimed: bool = not _head_axis.is_empty()
+	if not out.is_empty() and (not aimed or out.size() == paths.size()):
 		return out
-	for tine: Vector3 in blow.tines:
+	for i: int in range(blow.tines.size()):
+		if not out.is_empty() and _tine(src, posed, eye, to_skel, paths[i]) != null:
+			continue
+		var tine: Vector3 = blow.tines[i]
 		var off: Vector3 = to_skel.basis * tine
 		var square: Vector3 = off - forward * off.dot(forward)
 		off = square.normalized() * off.length() if square.length() > 0.001 else Vector3.ZERO
@@ -954,7 +1008,7 @@ func _meet_any(src: MeshSlicer.Source, posed: PackedVector3Array, from: Vector3,
 		if (v - dir * v.dot(dir)).length_squared() > 0.09 and _far(posed[src.indices[t * 3 + 1]], from, dir) \
 				and _far(posed[src.indices[t * 3 + 2]], from, dir):
 			continue
-		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1:
+		if src.tri_cap[t] >= 0 or ((hidden >> src.tri_seg[t]) & 1) == 1 or _off_target(src, posed, t):
 			continue
 		var b: Vector3 = posed[src.indices[t * 3 + 1]]
 		var c: Vector3 = posed[src.indices[t * 3 + 2]]
@@ -1350,7 +1404,7 @@ func _clear_spot(src: MeshSlicer.Source, posed: PackedVector3Array, struck: Arra
 		nearby.append(t)
 		var centre: Vector3 = (a + b + c) / 3.0
 		var far: float = centre.distance_squared_to(mid)
-		if far <= reach * reach and struck.has(src.tri_seg[t]) and (c - a).cross(b - a).dot(eye - centre) > 0.0:
+		if far <= reach * reach and struck.has(src.tri_seg[t]) and not _off_target(src, posed, t) and (c - a).cross(b - a).dot(eye - centre) > 0.0:
 			found.append(Vector2(far, t))
 	found.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	var gear: PackedVector3Array = _near(src, posed, src.gear(), mid, reach + tuning.gear_cover_m)
@@ -1481,7 +1535,7 @@ func _gash(src: MeshSlicer.Source, posed: PackedVector3Array, plane: Plane, stru
 		# (a robe or veil hung from the head lies over the chest: below the neck it takes the chest's wound)
 		var drape: bool = seg == DismemberRules.HEAD and upward != Vector3.ZERO
 		if (((allowed >> seg) & 1) == 0 and not drape) or ((hidden >> seg) & 1) == 1 or src.tri_cap[t] >= 0 \
-				or src.colors[src.indices[t * 3]].a < 0.5:
+				or src.colors[src.indices[t * 3]].a < 0.5 or _off_target(src, posed, t):
 			continue
 		var i0: int = src.indices[t * 3]
 		var i1: int = src.indices[t * 3 + 1]

@@ -25,6 +25,8 @@ class Blow extends RefCounted:
 	var ray: bool = false                # a point in flight or held still: it meets the skin along eye -> along, nothing is aimed
 	var tines: PackedVector3Array = PackedVector3Array()   # where the other points are, from the middle one (world, drawn way)
 	var struck_at: Vector3 = Vector3.ZERO     # set by ExactBody: the point of the skin that was wounded (world; zero: none)
+	var aimed: Vector3 = Vector3.ZERO    # a blow moved to the head it was aimed at (PlayerCombat._aimed_contact): that point of
+	                                     # the head (world); the drawn blade may still be at the arm or shoulder. Zero: none
 	var flat: Vector3 = Vector3.ZERO     # across the drawn blade, in its flat (world; zero: unknown)
 
 

@@ -715,6 +715,8 @@ func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 	if blow.drawn.is_empty():
 		blow.drawn.append(PackedVector3Array([xf * now[0], xf * now[1]]))
 	blow.contact = c.point
+	if c.aimed:
+		blow.aimed = c.point                          # the wound goes there, not where the drawn blade is now
 	blow.wound = ExactCuts.tuning().class_for(weapon.id, weapon.tags)
 	var chops: bool = ExactCuts.tuning().chop_weapon_ids.has(weapon.id)
 	blow.may_sever = chops or weapon.id == ExactCuts.tuning().weapon_id
@@ -806,6 +808,7 @@ func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact]
 	if head == null:
 		return c
 	head.point = AimedPart.surface_point(head.zone, head.frame * rig.sweep.centre)
+	head.aimed = true
 	return head
 
 
