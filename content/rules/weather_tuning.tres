@@ -25,6 +25,7 @@ rain_streak_length = 0.7
 rain_streak_width = 0.008
 rain_alpha = 0.85
 rain_alpha_day = 0.33
+rain_alpha_night_sky = 0.45
 day_window = Vector4(5.2, 7.5, 18.75, 20)
 rain_night_ratio = 0.3333
 storm_night_ratio = 0.6667

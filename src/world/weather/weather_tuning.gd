@@ -25,6 +25,7 @@ extends Resource
 @export var rain_streak_width: float = 0.0       # m
 @export var rain_alpha: float = 0.0              # drop opacity at night (lit: only what the lamps touch shows)
 @export var rain_alpha_day: float = 0.0          # drop opacity in daylight: faint
+@export var rain_alpha_night_sky: float = 0.0    # ... by night the same end of the range, as approved (the night sky reaches into it)
 @export var storm_ratio: float = 0.0             # share of the budget in a storm
 @export var rain_min_px: float = 0.0             # a streak is never drawn thinner than this on screen
 @export var rain_far_alpha: float = 0.0          # share of its opacity a far streak keeps

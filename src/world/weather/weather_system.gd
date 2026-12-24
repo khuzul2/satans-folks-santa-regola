@@ -398,7 +398,8 @@ func _tint_drops() -> void:
 	var day_k: float = smoothstep(0.06, 0.32, air_luma)
 	var grey: Color = Color(air_luma, air_luma, air_luma).lerp(air, 0.35)
 	var base: Color = Color(0.62, 0.66, 0.70).lerp(grey.clamp(Color(0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0)), 0.4)
-	_streak_material.set_shader_parameter(&"tint", Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, tuning.rain_alpha_day, day_k)))
+	var pale: float = lerpf(tuning.rain_alpha_night_sky, tuning.rain_alpha_day, day_share(controller.hour()))
+	_streak_material.set_shader_parameter(&"tint", Color(base.r, base.g, base.b, lerpf(tuning.rain_alpha, pale, day_k)))
 	_ring_material.set_shader_parameter(&"tint", Color(air.r, air.g, air.b, tuning.splash_alpha))
 
 

@@ -238,11 +238,14 @@ func test_night_rain_is_the_approved_one() -> void:
 	var streak: ShaderMaterial = _weather.get("_streak_material")
 	var ring: ShaderMaterial = _weather.get("_ring_material")
 	assert_almost(splash.amount_ratio * float(splash.amount), 3500.0, 50.0, "rings at night")
-	assert_almost((streak.get_shader_parameter(&"tint") as Color).a, 0.85, 0.001, "the approved opacity")
+	var tint: Color = streak.get_shader_parameter(&"tint")
+	var sky: Color = WorldEnvironmentController.current().last.sky_horizon_color * 1.15
+	var bright: float = smoothstep(0.06, 0.32, sky.r * 0.299 + sky.g * 0.587 + sky.b * 0.114)
+	assert_almost(tint.a, lerpf(0.85, 0.45, bright), 0.001, "the approved opacity, as on main: by the night sky between .85 and .45")
 	assert_eq(streak.get_shader_parameter(&"near_fade"), Vector2(0.7, 6.0), "the approved near fade")
-	assert_almost(float(streak.get_shader_parameter(&"min_px")), 0.0, 0.0001)
-	assert_almost(float(streak.get_shader_parameter(&"far_alpha")), 1.0, 0.0001)
-	assert_almost(float(ring.get_shader_parameter(&"day_share")), 0.0, 0.0001, "whole, full size rings everywhere")
+	assert_eq(streak.get_shader_parameter(&"min_px"), 0.0)
+	assert_eq(streak.get_shader_parameter(&"far_alpha"), 1.0)
+	assert_eq(ring.get_shader_parameter(&"day_share"), 0.0, "whole, full size rings everywhere")
 	_env.quality_high = false
 	_weather.snap()
 	assert_almost(rain.amount_ratio * float(rain.amount), 7000.0, 50.0, "low quality keeps the night")
