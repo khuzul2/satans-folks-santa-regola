@@ -465,6 +465,13 @@ func _fight(slot: int) -> Dictionary:
 	for i: int in range(3):
 		if not a.is_dead():
 			await _attack(slot, a)
+	# a slice is worked out on another thread: on a slow machine its pieces are not yet counted when the blow is over
+	var exact: ExactBody = _exact(a)
+	for i: int in range(120):
+		if exact == null or not exact.pending():
+			break
+		_step(1)
+		await _tree.physics_frame
 	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
 	var body: MeshInstance3D = d.body_mesh()
 	return {"damage": damage, "health": a.health, "mask": d.severed_mask, "limbs": d.limbs_made,

@@ -153,8 +153,9 @@ func test_a_dent_moves_vertices_without_a_crack_and_only_where_struck() -> void:
 	d.radius = 0.09
 	d.depth = 0.05
 	var split: MeshSlicer.Source = ExactDent._copy(src)
+	var welds: Dictionary[Vector3i, int] = {}
 	for i: int in range(ExactDent.LEVELS):
-		ExactDent._split(split, d.centre, d.radius)
+		ExactDent._split(split, d.centre, d.radius, welds)
 	assert_true(split.indices.size() > src.indices.size(), "the coarse triangles round the hit are split")
 	assert_almost(_open_length(split), _open_length(src), 0.001, "no crack opens")
 	var dented: MeshSlicer.Source = ExactDent.dented(src, d)

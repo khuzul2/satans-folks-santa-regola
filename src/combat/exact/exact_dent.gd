@@ -21,8 +21,9 @@ class Bend extends RefCounted:
 	var binds: PackedInt32Array = PackedInt32Array()   # the struck bone's binds (its own subtree without the next joint's)
 
 
-const EDGE_M: float = 0.018                # an edge longer than this inside the dent is split ...
+const EDGE_M: float = 0.022                # an edge longer than this inside the dent is split ...
 const LEVELS: int = 3                      # ... at most this many times over
+const LONGEST_M: float = 0.4               # no edge of a body is longer
 const OVER_M: float = 0.04                 # what lies this far above the skin moves in full (straps, a hat) ...
 const OVER_END_M: float = 0.085            # ... and nothing above this
 const UNDER_SHARE: float = 2.2             # x depth: how far under the skin the push still reaches
@@ -49,8 +50,9 @@ static func push_at(d: Dent, p: Vector3) -> Vector3:
 ## `src` dented. A new Source; `src` is left as it is.
 static func dented(src: MeshSlicer.Source, d: Dent) -> MeshSlicer.Source:
 	var out: MeshSlicer.Source = _copy(src)
+	var welds: Dictionary[Vector3i, int] = {}
 	for level: int in range(LEVELS):
-		if not _split(out, d.centre, d.radius):
+		if not _split(out, d.centre, d.radius, welds):
 			break
 	for v: int in range(out.verts.size()):
 		var p: Vector3 = out.verts[v]
@@ -67,15 +69,15 @@ static func dented(src: MeshSlicer.Source, d: Dent) -> MeshSlicer.Source:
 			var slope: float = 4.0 * d.depth * x * maxf(1.0 - x * x, 0.0) / d.radius
 			var n: Vector3 = out.normals[v]
 			out.normals[v] = (n - away / r * slope * signf(n.dot(d.out))).normalized()
-	MeshSlicer._classify(out)
 	return out
 
 
 ## `src` with what lies beyond the break turned (the skin of the struck bone; the joints past it are turned by their bones).
 static func bent(src: MeshSlicer.Source, b: Bend) -> MeshSlicer.Source:
 	var out: MeshSlicer.Source = _copy(src)
+	var welds: Dictionary[Vector3i, int] = {}
 	for level: int in range(LEVELS):
-		if not _split(out, b.point, 0.07):
+		if not _split(out, b.point, 0.07, welds):
 			break
 	for v: int in range(out.verts.size()):
 		var p: Vector3 = out.verts[v]
@@ -96,7 +98,6 @@ static func bent(src: MeshSlicer.Source, b: Bend) -> MeshSlicer.Source:
 			continue
 		out.verts[v] = p.lerp(b.point + b.turn * rel, k)
 		out.normals[v] = out.normals[v].lerp(b.turn * out.normals[v], k).normalized()
-	MeshSlicer._classify(out)
 	return out
 
 
@@ -123,6 +124,14 @@ static func _copy(src: MeshSlicer.Source) -> MeshSlicer.Source:
 	out.indices = src.indices.duplicate()
 	out.stride = src.stride
 	out.caps = src.caps
+	# what MeshSlicer worked out about the triangles carries over to the splits (classifying the whole mesh anew cost as
+	# much as the blow's whole budget)
+	out.weld = src.weld.duplicate()
+	out.weld_count = src.weld_count
+	out.tri_seg = src.tri_seg.duplicate()
+	out.tri_cap = src.tri_cap.duplicate()
+	out.tri_comp = src.tri_comp.duplicate()
+	out.comp_kind = src.comp_kind.duplicate()
 	return out
 
 
@@ -133,12 +142,34 @@ static func _wants(a: Vector3, b: Vector3, centre: Vector3, reach: float) -> boo
 
 
 ## One round of splitting; false when nothing was split.
-static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float) -> bool:
+static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float, welds: Dictionary[Vector3i, int]) -> bool:
 	var indices: PackedInt32Array = PackedInt32Array()
+	var tri_seg: PackedInt32Array = PackedInt32Array()
+	var tri_cap: PackedInt32Array = PackedInt32Array()
+	var tri_comp: PackedInt32Array = PackedInt32Array()
+	# only a triangle with a corner near enough can have an edge to split
+	var near: PackedByteArray = PackedByteArray()
+	near.resize(src.verts.size())
+	# (an edge that comes within reach has a corner within reach and half its length)
+	var far: float = (reach + LONGEST_M * 0.5) * (reach + LONGEST_M * 0.5)
+	for v: int in range(src.verts.size()):
+		near[v] = 1 if src.verts[v].distance_squared_to(centre) < far else 0
 	var mids: Dictionary[Vector2i, int] = {}
 	var split: bool = false
 	for t: int in range(floori(float(src.indices.size()) / 3.0)):
-		var tri: Array[int] = [src.indices[t * 3], src.indices[t * 3 + 1], src.indices[t * 3 + 2]]
+		var i0: int = src.indices[t * 3]
+		var i1: int = src.indices[t * 3 + 1]
+		var i2: int = src.indices[t * 3 + 2]
+		var before: int = indices.size()
+		if near[i0] == 0 and near[i1] == 0 and near[i2] == 0:
+			indices.append(i0)
+			indices.append(i1)
+			indices.append(i2)
+			tri_seg.append(src.tri_seg[t])
+			tri_cap.append(src.tri_cap[t])
+			tri_comp.append(src.tri_comp[t])
+			continue
+		var tri: Array[int] = [i0, i1, i2]
 		var mid: Array[int] = [-1, -1, -1]           # of the edges 0-1, 1-2, 2-0
 		var count: int = 0
 		for e: int in range(3):
@@ -148,34 +179,46 @@ static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float) -> boo
 				continue
 			var key: Vector2i = Vector2i(mini(a, b), maxi(a, b))
 			if not mids.has(key):
-				mids[key] = _midpoint(src, key.x, key.y)
+				mids[key] = _midpoint(src, key.x, key.y, welds)
 			mid[e] = mids[key]
 			count += 1
 		if count == 0:
 			indices.append_array(tri)
-			continue
-		split = true
-		if count == 3:
+		elif count == 3:
+			split = true
 			indices.append_array([tri[0], mid[0], mid[2], mid[0], tri[1], mid[1], mid[2], mid[1], tri[2], mid[0], mid[1], mid[2]])
-			continue
-		# turn the triangle so that the first edge is split and, with two, the second as well
-		var turn: int = 0
-		while not (mid[turn] >= 0 and (count == 1 or mid[(turn + 1) % 3] >= 0)):
-			turn += 1
-		var p0: int = tri[turn]
-		var p1: int = tri[(turn + 1) % 3]
-		var p2: int = tri[(turn + 2) % 3]
-		var m01: int = mid[turn]
-		if count == 1:
-			indices.append_array([p0, m01, p2, m01, p1, p2])
 		else:
-			var m12: int = mid[(turn + 1) % 3]
-			indices.append_array([m01, p1, m12, p0, m01, m12, p0, m12, p2])
+			split = true
+			_split_some(indices, tri, mid, count)
+		for k: int in range(floori(float(indices.size() - before) / 3.0)):
+			tri_seg.append(src.tri_seg[t])
+			tri_cap.append(src.tri_cap[t])
+			tri_comp.append(src.tri_comp[t])
 	src.indices = indices
+	src.tri_seg = tri_seg
+	src.tri_cap = tri_cap
+	src.tri_comp = tri_comp
 	return split
 
 
-static func _midpoint(src: MeshSlicer.Source, a: int, b: int) -> int:
+## A triangle with one or two of its edges split (`count` of them, at `mid`), appended to `indices`.
+static func _split_some(indices: PackedInt32Array, tri: Array[int], mid: Array[int], count: int) -> void:
+	# turn the triangle so that the first edge is split and, with two, the second as well
+	var turn: int = 0
+	while not (mid[turn] >= 0 and (count == 1 or mid[(turn + 1) % 3] >= 0)):
+		turn += 1
+	var p0: int = tri[turn]
+	var p1: int = tri[(turn + 1) % 3]
+	var p2: int = tri[(turn + 2) % 3]
+	var m01: int = mid[turn]
+	if count == 1:
+		indices.append_array([p0, m01, p2, m01, p1, p2])
+	else:
+		var m12: int = mid[(turn + 1) % 3]
+		indices.append_array([m01, p1, m12, p0, m01, m12, p0, m12, p2])
+
+
+static func _midpoint(src: MeshSlicer.Source, a: int, b: int, welds: Dictionary[Vector3i, int]) -> int:
 	var at: int = src.verts.size()
 	src.verts.append((src.verts[a] + src.verts[b]) * 0.5)
 	src.normals.append((src.normals[a] + src.normals[b]).normalized())
@@ -193,6 +236,24 @@ static func _midpoint(src: MeshSlicer.Source, a: int, b: int) -> int:
 	src.uv2.append((u + src.uv2[b]) * 0.5 if same else u)
 	for j: int in range(3):
 		src.rest.append((src.rest[a * 3 + j] + src.rest[b * 3 + j]) * 0.5)
+	# the two sides of a seam make their midpoint at one rest place: one position id for both
+	var at_rest: Vector3 = Vector3(src.rest[at * 3], src.rest[at * 3 + 1], src.rest[at * 3 + 2])
+	var key: Vector3i = Vector3i((at_rest * MeshSlicer.WELD_PER_M).round())
+	if not welds.has(key):
+		welds[key] = src.weld_count
+		src.weld_count += 1
+	src.weld.append(welds[key])
+	# mostly both ends hang on the same bones in the same order: their weights are just halved together
+	var same_bones: bool = true
+	for j: int in range(src.stride):
+		if src.bones[a * src.stride + j] != src.bones[b * src.stride + j]:
+			same_bones = false
+			break
+	if same_bones:
+		for j: int in range(src.stride):
+			src.bones.append(src.bones[a * src.stride + j])
+			src.weights.append((src.weights[a * src.stride + j] + src.weights[b * src.stride + j]) * 0.5)
+		return at
 	# the heaviest `stride` of both ends' bones
 	var share: Dictionary[int, float] = {}
 	for v: int in [a, b]:
