@@ -58,6 +58,17 @@ void fragment() {
 	// water stands in the grooves in places, only where the track is there, and shows the day's sky, dimming with it
 	float shore = nz_value(along * 0.6 + 91.0) + (nz_value(vec2(x, UV.y) * 7.0) - 0.5) * 0.22;    // ragged, as the ground's pools
 	float water = smoothstep(0.45, 0.6, groove) * smoothstep(0.6, 0.63, shore) * smoothstep(0.2, 0.6, kept) * damp * edge * COLOR.a;
+	// by night (MOCK): the strip between the tracks was one ruled bar. Mud creeps into it from both sides to a wandering
+	// line and lies on it in faded patches. It only ever darkens the road.
+	float night = 1.0 - day_k;
+	float bank = gauge_half - 0.3 + (nz_value(along * 1.1 + 61.0) - 0.5) * 0.45 + (nz_value(along * 4.7 + 17.0) - 0.5) * 0.14;
+	float creep = smoothstep(bank - 0.14, bank + 0.1, abs(UV.x)) * (1.0 - smoothstep(gauge_half, gauge_half + 0.15, abs(UV.x)));
+	float patchy = smoothstep(0.48, 0.72, nz_fbm2(vec2(UV.x * 2.6, UV.y * 0.9) + 23.0)) * (1.0 - smoothstep(gauge_half - 0.2, gauge_half, abs(UV.x)));
+	float worn = max(creep, patchy * 0.7) * 0.4 * night * edge * COLOR.a * (1.0 - groove * kept);
+	col = mix(col, groove_col * (0.9 + 0.3 * tex), worn / max(a + worn, 0.001));
+	a = a + worn * (1.0 - a);
+	// by night neutral earth: the brown read as dark red, and only blood reads red
+	col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), night);
 	ALBEDO = mix(col, vec3(0.02), water);
 	EMISSION = vec3(0.016, 0.018, 0.02) * g_sky_water * water;
 	a = max(a, water * 0.9);
