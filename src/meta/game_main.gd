@@ -53,6 +53,7 @@ var _run_snapshot: Dictionary = {}       # the valley's run state while the yard
 
 func _ready() -> void:
 	if "--exact-perf" in OS.get_cmdline_user_args():     # trial "exact cuts": the frame-time run has its own scene
+		ExactCuts.enabled = true
 		get_tree().change_scene_to_file.call_deferred("res://tools/capture/exact_perf.tscn")
 		return
 	_configure_window()
@@ -79,7 +80,7 @@ func _begin() -> void:
 		smoke.name = "YardSmoke"
 		add_child(smoke)
 		smoke.run(self)
-	elif ExactYard.ARG in OS.get_cmdline_user_args():
+	elif ExactCuts.enabled and ExactYard.ARG in OS.get_cmdline_user_args():
 		var exact: ExactYard = ExactYard.new()      # trial "exact cuts": straight to a brigand in the yard
 		exact.name = "ExactYard"
 		add_child(exact)

@@ -82,7 +82,7 @@ func load_settings(path: String = PATH) -> bool:
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
-	if takes_gore_from(path):
+	if ExactCuts.enabled and takes_gore_from(path):     # "reduced gore" comes with the exact cuts for now
 		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 	_load_film(cfg)
 	if path == file_path:

@@ -573,7 +573,7 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_filled = mini(_filled + 1, tuning.max_decals)
 	_mm.visible_instance_count = _filled
 	for g: int in range(_growing.size() - 1, -1, -1):    # a pool that was still spreading here is gone: its slot is reused
-		if _growing[g]["i"] == i:
+		if ExactCuts.enabled and _growing[g]["i"] == i:
 			_growing.remove_at(g)
 	var wall: bool = absf(n.y) < 0.5
 	var y_axis: Vector3
@@ -767,7 +767,7 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
-	if DismemberGuard.reduced_gore:
+	if ExactCuts.enabled and DismemberGuard.reduced_gore:
 		_stop_under_reduced_gore()
 	_advance_flight(delta)
 	_advance_pools(delta)

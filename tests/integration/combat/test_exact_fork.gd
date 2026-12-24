@@ -1,4 +1,4 @@
-extends "res://tests/integration/combat/test_exact_weapons.gd"
+extends ExactCase
 ## The pitchfork's holes against the DRAWN tines (exact cuts): every tine that goes into the body leaves its hole where it
 ## goes in, a tine that misses leaves none, and a blow that no drawn tine touches lands the whole fork, its tines their own
 ## spacing apart. The paths are read tick by tick from BladePlane.tine_paths() and tried on the posed skin here, apart from

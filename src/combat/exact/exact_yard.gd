@@ -2,7 +2,7 @@ class_name ExactYard
 extends Node
 ## Hand test of the exact-cuts trial, from the start of the game: the user argument `--exact-yard` puts the player in the
 ## combat yard with the arming sword, facing one brigand (model 0); a fresh one walks in a while after it falls. The trial
-## itself is switched by `--exact-cuts`: without it the same yard shows today's cuts, to compare.
+## itself is switched by `--exact-cuts`: without it the argument is ignored.
 
 const ARG: String = "--exact-yard"
 const SWORD_SLOT: int = 4

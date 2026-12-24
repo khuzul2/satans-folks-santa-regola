@@ -48,8 +48,8 @@ _subresources={
 },
 "held_blade": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_axe.tres",
-"use_external/path": "res://assets/forged/materials/held/mat_held_axe.tres"
+"use_external/fallback_path": "res://assets/forged/materials/held/mat_held_blade.tres",
+"use_external/path": "res://assets/forged/materials/held/mat_held_blade.tres"
 },
 "held_forged": {
 "use_external/enabled": true,

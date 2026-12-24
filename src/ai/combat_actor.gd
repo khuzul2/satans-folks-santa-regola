@@ -1289,6 +1289,9 @@ func _on_severed(segment: int) -> void:
 	var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R or segment == DismemberRules.HAND_R
 	var arm: bool = right or segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_LO_L \
 			or segment == DismemberRules.HAND_L
+	if not ExactCuts.enabled:                            # (a severed hand counting as an arm comes with the exact cuts)
+		right = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R
+		arm = arm and segment != DismemberRules.HAND_L and segment != DismemberRules.HAND_R
 	if leg:
 		var left: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_LO_L
 		if not _legs_cut.has(left):                      # the lower leg after the upper one is the same leg
@@ -1301,7 +1304,7 @@ func _on_severed(segment: int) -> void:
 		knock_down(last_info.direction if last_info != null else Vector3.ZERO)
 	elif arm:
 		_arms_cut[right] = true
-		arms_lost = _arms_cut.size()
+		arms_lost = _arms_cut.size() if ExactCuts.enabled else arms_lost + 1
 		if right == String(archetype.hand_bone).ends_with("_r"):
 			disarm(last_info.direction if last_info != null else Vector3.ZERO)
 	reacted.emit(&"sever")

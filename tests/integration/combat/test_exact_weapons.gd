@@ -1,126 +1,6 @@
-extends TestCase
+extends ExactCase
 ## Exact wounds through the game's own combat code: every player weapon on a brigand, every adult human enemy, no wound
 ## from a blow that did nothing, and the switch off changing nothing for any weapon.
-
-const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
-const DT: float = 1.0 / 60.0
-const KNIFE: int = 0
-const FORK: int = 1
-const CLUB: int = 2
-const AXE: int = 3
-const SWORD: int = 4
-const BOW: int = 5
-const CROSSBOW: int = 6
-const THROWN: int = 7
-const AT_M: Array[float] = [0.8, 1.5, 0.95, 0.95, 1.0, 4.0, 4.0, 4.0]
-const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing knife"]
-
-var _root: Node
-var _arena: CombatArena
-var _p: Player
-var _tree: SceneTree
-var _was_enabled: bool = false
-
-
-func before_each() -> void:
-	_was_enabled = ExactCuts.enabled
-	ExactCuts.enabled = true
-
-
-func after_each() -> void:
-	ExactCuts.enabled = _was_enabled
-	_end()
-	Game.new_game(1)
-	Soul.update_effects()
-
-
-func _end() -> void:
-	ProjectilePool.reset()
-	if _root != null:
-		DismemberGuard.clear()
-		_root.free()
-		_root = null
-
-
-func _setup(slot: int) -> void:
-	_tree = Engine.get_main_loop() as SceneTree
-	_end()
-	Game.new_game(1)
-	Rng.configure(99, 1)
-	_root = Node.new()
-	_tree.root.add_child(_root)
-	_arena = (load(ARENA) as PackedScene).instantiate() as CombatArena
-	_arena.spawn_player = false
-	_root.add_child(_arena)
-	Clock.hold(CombatArena.HOLD, false)
-	_p = _arena.spawn()
-	_p.set_physics_process(false)
-	_p.global_position = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 6.0)
-	_p.set_look(0.0, -0.12)
-	_p.feed(PlayerCommand.new())
-	_p.combat.equip_slot(slot)
-	for i: int in range(3):
-		await _tree.physics_frame
-	_step(40)
-
-
-func _step(n: int, held: Array[StringName] = [], pressed: Array[StringName] = []) -> void:
-	var none: Array[StringName] = []
-	for i: int in range(n):
-		Clock.advance(DT)
-		Soul.update_effects()
-		var now: Array[StringName] = pressed if i == 0 else none
-		_p.feed(PlayerCommand.make(Vector2.ZERO, held, now))
-		_p._physics_process(DT)
-
-
-func _foe(id: StringName, distance: float, parts: Array[Enums.BodyPart], variant: int = 0) -> CombatActor:
-	var a: CombatActor = YardFights.spawn_one(_arena, id, _p.global_position + Vector3(0.0, 0.0, -distance), _p.global_position, variant)
-	await _tree.physics_frame
-	await _tree.physics_frame
-	a.set_physics_process(false)
-	a.health = 1000.0
-	if not parts.is_empty():
-		for z: HitZone in a.zones:
-			if not parts.has(z.part):
-				z.collision_layer = 0
-	await _tree.physics_frame
-	return a
-
-
-## One attack with the weapon in hand, by the player's own commands; true when `a` took a blow.
-func _attack(slot: int, a: CombatActor) -> bool:
-	var had: int = a.hits_taken
-	for i: int in range(6):
-		_p.stamina.value = 100.0
-		_p.stamina.winded_left = 0.0
-		var attack: Array[StringName] = [InputActions.ATTACK]
-		if slot < BOW:
-			_step(1, attack, attack)
-			_step(45)
-		else:
-			var aim: Array[StringName] = [InputActions.BLOCK]
-			var both: Array[StringName] = [InputActions.BLOCK, InputActions.ATTACK]
-			_step(20, aim, aim)
-			_step(1, both, attack)
-			_step(80 if slot == BOW else 30, both)
-			_step(5, aim)
-		for k: int in range(40):
-			await _tree.physics_frame
-			if a.hits_taken > had:
-				break
-		if a.hits_taken > had:
-			var exact: ExactBody = _exact(a)
-			if exact != null and slot == CLUB:
-				exact.flush()                          # a club's blow is shown a few ticks later: not waited for by the clock
-			return true
-		_step(150)
-	return false
-
-
-func _exact(a: CombatActor) -> ExactBody:
-	return a.get_node_or_null(ExactBody.NAME) as ExactBody
-
 
 ## Distance of a rest point from the body's rest surface, and whether the nearest triangle is gear.
 static func _under(a: CombatActor, point: Vector3) -> Vector2:
@@ -525,3 +405,39 @@ func test_a_stuck_shaft_keeps_its_flight() -> void:
 		if ways.size() == 2:
 			var off: float = rad_to_deg(ways[0].angle_to(ways[1]))
 			assert_true(off < 2.0, "%s: %.1f deg off its flight" % [NAMES[slot], off])
+
+
+# --- what comes with the switch, and only with it ------------------------------------------------
+const AXE_MAT: String = "mat_held_axe"
+
+
+func _axe_heads() -> int:
+	var out: int = 0
+	for node: Node in _p.combat.rig.model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		for s: int in range(mi.mesh.get_surface_count()):
+			var worn: ShaderMaterial = mi.get_active_material(s) as ShaderMaterial
+			if worn != null and worn.resource_name == AXE_MAT:
+				out += 1
+	return out
+
+
+func _gore_entry() -> bool:
+	var menu: PauseMenu = PauseMenu.new()
+	_root.add_child(menu)
+	var found: bool = false
+	for node: Node in menu.settings_list.find_children("*", "Button", true, false):
+		found = found or (node as Button).text.begins_with(tr(&"UI_REDUCED_GORE"))
+	menu.free()
+	return found
+
+
+func test_the_switch_off_keeps_the_game_as_it_was() -> void:
+	for on: bool in [false, true]:
+		ExactCuts.enabled = on
+		await _setup(AXE)
+		assert_eq(_axe_heads() > 0, on, "the hand axe's own head, switch %s" % on)
+		assert_eq(_gore_entry(), on, "reduced gore in the pause menu, switch %s" % on)
+		var a: CombatActor = await _foe(&"en_brigand", 2.0, [])
+		a._on_severed(DismemberRules.HAND_R)
+		assert_eq(a.arms_lost, 1 if on else 0, "a severed hand, switch %s" % on)
