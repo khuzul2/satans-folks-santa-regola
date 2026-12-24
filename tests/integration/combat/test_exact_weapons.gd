@@ -204,16 +204,33 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 					assert_true(off < 0.04, "%s: the shaft stands in its wound (%.3f off)" % [NAMES[slot], off])
 
 
-## Where the rest point nearest `rest` is now (world).
+## Where the rest point `rest` of the skin is now (world): from the triangle it lies on. (The nearest vertex can be some
+## centimetres off on the forged bodies.)
 static func _posed_of(a: CombatActor, rest: Vector3) -> Vector3:
 	var cutter: Dismemberment = a.get_node("Dismemberment") as Dismemberment
 	var src: MeshSlicer.Source = MeshSlicer.read(cutter.body_mesh().mesh as ArrayMesh)
 	var posed: PackedVector3Array = MeshSlicer.skin(src, ExactBody.pose_of(cutter.skeleton(), cutter.segment_map()))
-	var best: int = 0
-	for v: int in range(src.verts.size()):
-		if src.verts[v].distance_squared_to(rest) < src.verts[best].distance_squared_to(rest):
-			best = v
-	return cutter.skeleton().global_transform * posed[best]
+	var best: int = -1
+	var best_d: float = INF
+	var best_w: Vector3 = Vector3.ZERO
+	for t: int in range(0, src.indices.size(), 3):
+		var x: Vector3 = src.verts[src.indices[t]]
+		var y: Vector3 = src.verts[src.indices[t + 1]]
+		var z: Vector3 = src.verts[src.indices[t + 2]]
+		var face: Plane = Plane(x, y, z)
+		if face.normal.length_squared() < 0.5:
+			continue
+		var on: Vector3 = face.project(rest)
+		var w: Vector3 = Geometry3D.get_triangle_barycentric_coords(on, x, y, z)
+		if w.x >= -0.01 and w.y >= -0.01 and w.z >= -0.01 and on.distance_to(rest) < best_d:
+			best = t
+			best_d = on.distance_to(rest)
+			best_w = w
+	if best < 0:
+		return Vector3.INF
+	var at: Vector3 = posed[src.indices[best]] * best_w.x + posed[src.indices[best + 1]] * best_w.y \
+			+ posed[src.indices[best + 2]] * best_w.z
+	return cutter.skeleton().global_transform * at
 
 
 ## A blow by hand, as ExactBody and the actor get it.
