@@ -65,6 +65,15 @@ class Joint:
 	var limp: bool = false                 # of a broken limb: it holds nothing and is not folded
 
 
+## The part past a broken limb's break (trial "exact cuts"). It is drawn turned about the break as the STRUCK bone lies, so
+## where it lies in its own body's space changes as the loose joint between them moves: its capsule is laid again.
+class Hung:
+	var limb: ExactBrokenLimb
+	var struck: PhysicalBone3D
+	var body: PhysicalBone3D
+	var tail: Vector3               # the far end, in the hanging bone's space
+
+
 ## Runs under the simulator: waits out the hand-over, starts the bodies, gives the push in slices, lets the muscles give way and the body
 ## come to rest. It frees the joints with the ragdoll.
 class Driver extends Node:
@@ -82,6 +91,7 @@ class Driver extends Node:
 const SELF_BIT_FIRST: int = 8          # physics layers 9 to 24: a body's parts collide with each other, never with another body's
 const SELF_BITS: int = 16
 const HZ: float = 60.0
+const LAY_AGAIN_M: float = 0.012        # a hanging part's capsule is laid again when an end of it has moved this far
 const WALL_UP: float = 0.6              # a surface whose normal rises less than this is a wall
 
 static var _next_bit: int = 0
@@ -120,6 +130,7 @@ var _on_release: Callable
 var _topple_share: float = 1.0          # of the going-over: less for what is left of a body cut in two
 var _piece_push: Vector3 = Vector3.ZERO  # a cut-off upper half: its whole push (see `start_piece`)
 var _piece: bool = false
+var _hung: Array[Hung] = []
 
 
 static func plan() -> Array[Spec]:
@@ -288,6 +299,8 @@ func _tick(delta: float) -> bool:
 		_motor(j, maxf(torque, fall.fold_nm) if folding else torque)
 	_go_over(t)
 	_sink_arms(t, delta)
+	for hung: Hung in _hung:
+		_lay(hung)
 	for i: int in range(_apart.size() - 1, -1, -1):
 		var a: PhysicalBone3D = _apart[i][0]
 		var b: PhysicalBone3D = _apart[i][1]
@@ -430,14 +443,34 @@ func _apply_breaks(limbs: Array[ExactBrokenLimb] = breaks) -> void:
 		var hanging: PhysicalBone3D = body_of(next)
 		if hanging == null:
 			continue
-		var xf: Transform3D = struck.global_transform
-		var about: Transform3D = xf * Transform3D(turned, at - turned * at) * xf.affine_inverse()
 		var own: CollisionShape3D = hanging.get_child(0) as CollisionShape3D
-		var tail: Vector3 = own.transform.origin * 2.0
-		var here: Transform3D = hanging.global_transform.affine_inverse() * about * hanging.global_transform
-		hanging.set_meta(&"capsule_from", here * Vector3.ZERO)
-		hanging.set_meta(&"capsule_to", here * tail)
-		own.transform = here * own.transform
+		var hung: Hung = Hung.new()
+		hung.limb = limb
+		hung.struck = struck
+		hung.body = hanging
+		hung.tail = hanging.body_offset * (own.transform.origin * 2.0)
+		_hung.append(hung)
+		_lay(hung)
+
+
+## Puts the hanging part's capsule where the skin past the break is drawn. Written only when it has moved, so that a body
+## at rest is left asleep.
+func _lay(hung: Hung) -> void:
+	var body: PhysicalBone3D = hung.body
+	var bone: Transform3D = body.global_transform * body.body_offset.affine_inverse()
+	var about: Transform3D = hung.limb.moved(hung.struck.global_transform * hung.struck.body_offset.affine_inverse())
+	var into: Transform3D = body.global_transform.affine_inverse() * about
+	var from: Vector3 = into * bone.origin
+	var to: Vector3 = into * (bone * hung.tail)
+	if body.has_meta(&"capsule_to"):
+		var had_from: Vector3 = body.get_meta(&"capsule_from")
+		var had_to: Vector3 = body.get_meta(&"capsule_to")
+		if from.distance_to(had_from) < LAY_AGAIN_M and to.distance_to(had_to) < LAY_AGAIN_M:
+			return
+	body.set_meta(&"capsule_from", from)
+	body.set_meta(&"capsule_to", to)
+	var own: CollisionShape3D = body.get_child(0) as CollisionShape3D
+	_set_capsule(own, from, to, (own.shape as CapsuleShape3D).radius)
 
 
 ## A capsule of `radius` whose axis runs from `from` to `to` (body space).
@@ -476,6 +509,9 @@ func trim(keep: PackedStringArray) -> void:
 			if _apart[k].has(pb):
 				_apart.remove_at(k)
 		_through.erase(pb)
+		for k: int in range(_hung.size() - 1, -1, -1):
+			if _hung[k].body == pb or _hung[k].struck == pb:
+				_hung.remove_at(k)
 		_pushes.erase(pb)
 		_offsets.erase(pb)
 		_by.erase(StringName(label))
