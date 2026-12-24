@@ -148,6 +148,79 @@ func test_lantern_pole_light_is_a_lamp() -> void:
 	assert_false(light.visible, "off by day")
 
 
+## VIS-24: the pole lantern's glass burns amber, not white, behind iron; its light on the ground is as approved.
+func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
+	var glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	var iron: MeshInstance3D = _inn.get_node("LanternIron") as MeshInstance3D
+	var night: NightLights = _inn.get_node("NightLights") as NightLights
+	var mat: StandardMaterial3D = glass.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_true(night.materials.has(mat), "the clock fades the glass")
+	night.apply(1.0)
+	assert_true(mat.emission_energy_multiplier > 1.0 and mat.emission_energy_multiplier <= 4.0, "amber, not burnt out")
+	night.apply(0.0)
+	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
+	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
+	assert_true(mat.emission.r > 3.0 * mat.emission.b, "amber light")
+	assert_false(mat.disable_fog, "fog weather dims it, as it dims all else")
+	_assert_far_point(_inn, night)
+	var pane: AABB = glass.get_aabb()
+	var frame: AABB = iron.get_aabb()
+	assert_true(frame.encloses(pane), "iron outside the glass on every side")
+	var light: OmniLight3D = _inn.get_node("Lamps/LanternPole") as OmniLight3D
+	assert_almost(light.position.distance_to(pane.get_center()), 0.0, 0.01, "the light stays in the lantern")
+	assert_almost(light.omni_range, 60.0, 0.001)
+
+
+## VIS-24: the far point is hidden while its place's lights are out, and never takes the engine's fog, which would add
+## the fog's colour over the whole card (a pale oval by day or at dawn); it dims itself by the fog instead.
+func _assert_far_point(place: Node3D, night: NightLights) -> void:
+	var far: LanternFar = place.get_node("LanternFar") as LanternFar
+	assert_true(far.night == night, "it follows the place's lights")
+	night.apply(0.0)
+	far.update(night.level, null)
+	assert_false(far.visible, "hidden by day")
+	night.apply(1.0)
+	var air: Environment = Environment.new()
+	air.fog_enabled = true
+	air.fog_density = 0.9
+	far.update(night.level, air)
+	assert_true(far.visible, "lit at night")
+	var mat: ShaderMaterial = far.material_override as ShaderMaterial
+	var v: Variant = mat.get_shader_parameter(&"fog_density")
+	var told: float = v if v is float else -1.0
+	assert_almost(told, 0.9, 0.001, "it is told the scene's fog")
+	var fade: Variant = mat.get_shader_parameter(&"fade_m")
+	var fade_m: Vector2 = fade if fade is Vector2 else Vector2.ZERO
+	var from_m: float = fade_m.x
+	assert_true(from_m >= 18.0, "the near look is the lantern alone")
+	var code: String = mat.shader.code
+	assert_true(code.contains("fog_disabled") and code.contains("blend_add"), "no fog colour, only its own light")
+	assert_false(code.contains("depth_test_disabled"), "walls hide it")
+
+
+## P3-84: the north gate hangs the same lantern as the inn's pole; its light on the ground is as it was.
+func test_the_gate_lantern_is_the_inns() -> void:
+	var gate: Node3D = (load("res://scenes/world/poi/poi_gate.tscn") as PackedScene).instantiate() as Node3D
+	_world.add_child(gate)     # its NightLights reads the lamps when it enters the tree
+	var glass: MeshInstance3D = gate.get_node("LanternGlass") as MeshInstance3D
+	var inn_glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	assert_almost(glass.get_aabb().size.distance_to(inn_glass.get_aabb().size), 0.0, 0.001, "the same glass")
+	assert_true((gate.get_node("LanternIron") as MeshInstance3D).get_aabb().encloses(glass.get_aabb()), "behind iron")
+	var night: NightLights = gate.get_node("NightLights") as NightLights
+	assert_true(night.materials.has(glass.mesh.surface_get_material(0)), "the clock fades the glass")
+	_assert_far_point(gate, night)
+	var far_mat: ShaderMaterial = (gate.get_node("LanternFar") as LanternFar).material_override as ShaderMaterial
+	var share: Variant = far_mat.get_shader_parameter(&"fog_share")
+	var held: float = share if share is float else 1.0
+	assert_true(held < 1.0, "the gate point is held down in fog weather only")
+	var light: OmniLight3D = gate.get_node("Lamps/GateLantern") as OmniLight3D
+	assert_almost(light.light_energy, 2.0, 0.001)
+	assert_almost(light.omni_range, 32.0, 0.001)
+	assert_almost(light.position.y, 3.26, 0.001)
+	assert_almost(light.position.z, 0.4, 0.001)
+	gate.free()
+
+
 func test_the_indoor_zone_tells_the_ambience() -> void:
 	await _spawn(Vector3(-1.0, 0.0, 3.0))
 	await _walk_to_local(-1.0, 1.0)

@@ -363,6 +363,20 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | 6 | `door` | Doors, which block sight and movement |
 | 7 | `water` | Water volumes |
 
+Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everything not listed is on layer 1.
+
+| Render layer (bit) | Constant | Holds |
+|---:|---|---|
+| 1 (0) | | The world |
+| 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, doors, props and dressing; the hearth lamp leaves it out |
+| 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
+| 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
+| 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
+| 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
+| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
+| 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
+
 Groups (`GroupNames`): `player`, `actor`, `hostile`, `lamp`, `interactable`, `noise_alarm`, `consecrated`.
 
 `src/contracts/` and this section are **frozen when M0-01 to M0-06 are merged**. After that, changes go through the integrator: additions are cheap, changes to existing signatures need a search for every caller in the same commit.
