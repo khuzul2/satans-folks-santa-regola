@@ -19,7 +19,7 @@
   },
   "budget_triangles": 600,
   "builder": "washbasin",
-  "bytes": 1014696,
+  "bytes": 1034912,
   "file": "assets/forged/props/washbasin.glb",
   "id": "washbasin",
   "kind": "made",
@@ -27,8 +27,8 @@
   "markers": {},
   "materials": [
     "held_pewter",
-    "held_stain",
-    "held_timber"
+    "held_timber",
+    "held_water"
   ],
   "origin": "ground, middle of the footprint",
   "params": {
