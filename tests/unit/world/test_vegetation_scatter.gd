@@ -58,6 +58,76 @@ func test_what_is_set_down_lies_lower() -> void:
 		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
 
 
+func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
+	var swaps: Array = JsonUtil.get_array(_scatter.recipe, "swap")
+	assert_true(swaps.size() > 0, "the recipe swaps somewhere")
+	var back: Dictionary = {}                        # new species -> old one
+	var rects: Array[Rect2] = []
+	for entry: Variant in swaps:
+		var swap: Dictionary = entry
+		var r: Array = JsonUtil.get_array(swap, "rect")
+		for v: Variant in r:
+			assert_almost(fposmod(JsonUtil.to_float(v), VegetationField.COARSE_SIZE), 0.0, 0.001, "the area lies on the grid of the coarse cells")
+		rects.append(Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3])))
+		var pairs: Dictionary = JsonUtil.get_dict(swap, "species")
+		for from: Variant in pairs.keys():
+			back[str(pairs[from])] = str(from)
+	var tall: int = 0
+	var now: Array[Dictionary] = [{}, {}]            # multimeshes: species and cell, for the 16 m and the 32 m cells
+	var was: Array[Dictionary] = [{}, {}]
+	for item: Dictionary in _items:
+		var name: String = item["name"]
+		var at: Vector2 = Vector2(JsonUtil.get_float(item, "x"), JsonUtil.get_float(item, "z"))
+		var inside: bool = false
+		for rect: Rect2 in rects:
+			inside = inside or rect.has_point(at)
+		if back.has(name):
+			tall += 1
+			assert_true(inside, "%s stands outside the area at %s" % [name, at])
+		elif back.values().has(name):
+			assert_false(inside, "%s is left inside the area at %s" % [name, at])
+		var sizes: Array[float] = [_scatter.cell_size, VegetationField.COARSE_SIZE]
+		for i: int in range(2):
+			var cell: String = "|%d|%d" % [floori(at.x / sizes[i]), floori(at.y / sizes[i])]
+			now[i][name + cell] = true
+			was[i][str(back.get(name, name)) + cell] = true
+	assert_true(tall > 100, "%d tall pines" % tall)
+	for i: int in range(2):
+		assert_true(now[i].size() <= was[i].size(), "no multimesh more than with the firs (%d, %d)" % [now[i].size(), was[i].size()])
+
+
+func test_a_swap_keeps_place_and_turning() -> void:
+	var fir: int = _scatter.species_names.find("pine-1")
+	var tall: int = _scatter.species_names.find("pine-tall-2")
+	var other: int = _scatter.species_names.find("pine-2")
+	var place: Array[Vector3] = [Vector3(10.0, 1.0, 300.0), Vector3(10.0, 1.0, 100.0), Vector3(12.0, 1.0, 300.0), Vector3(20.0, 2.0, 310.0)]
+	_scatter.out_species = PackedInt32Array([fir, fir, other, fir])
+	_scatter.out_pos = PackedVector3Array(place)
+	_scatter.out_yaw = PackedFloat32Array([0.5, 1.0, 1.5, 2.0])
+	_scatter.out_scale = PackedFloat32Array([0.9, 1.0, 1.1, 1.7])
+	_scatter._swap()
+	assert_eq(_scatter.out_species, PackedInt32Array([tall, fir, other, tall]), "only the firs in the area")
+	assert_eq(_scatter.out_pos, PackedVector3Array(place), "places")
+	assert_eq(_scatter.out_yaw, PackedFloat32Array([0.5, 1.0, 1.5, 2.0]), "turning")
+	assert_almost(_scatter.out_scale[0], 0.8, 0.001, "the smallest fir is the smallest pine")
+	assert_almost(_scatter.out_scale[3], 1.1, 0.001, "the biggest the biggest")
+	assert_almost(_scatter.out_scale[1], 1.0, 0.001, "a fir outside keeps its size")
+
+
+func test_the_tall_pines_keep_their_budget_and_a_narrow_trunk() -> void:
+	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/forged/nature/report.json"))
+	for i: int in range(1, 4):
+		var id: String = "pine-tall-%d" % i
+		var tris: Dictionary = JsonUtil.get_dict(JsonUtil.get_dict(report, id), "lod_tris")
+		assert_true(JsonUtil.get_int(tris, "lod0") <= 1600, id)
+		assert_true(JsonUtil.get_int(tris, "lod1") <= 880, id)
+		assert_true(JsonUtil.get_int(tris, "lod2") <= 450, id)
+		var root: Node = (load("res://scenes/props/nature/%s.tscn" % id) as PackedScene).instantiate()
+		var shape: CylinderShape3D = (root.get_node("Trunk/Shape") as CollisionShape3D).shape as CylinderShape3D
+		assert_true(shape.radius > 0.2 and shape.radius < 0.45, "%s: a walker is stopped at the trunk, not at its foot (%.2f m)" % [id, shape.radius])
+		root.free()
+
+
 func test_scatter_is_deterministic() -> void:
 	# Two fresh scatters over the first two zones only: the full recipe (~27k items) takes about
 	# 30 s a run, and determinism does not depend on how many zones are scattered.
