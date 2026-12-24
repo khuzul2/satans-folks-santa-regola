@@ -19,7 +19,7 @@ const POI_TABLE: Dictionary[StringName, Vector2] = {
 	&"poi_madman": Vector2(-332.0, -306.0), &"poi_arrival": Vector2(0.0, 470.0),
 }
 const SIN_NAMES: Array[String] = ["ire", "lust", "avarice", "pride"]
-const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm"]
+const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]
 const HELP: Array[String] = [
 	"shadow N            set the Shadow level (1-5)",
 	"time H              set the hour, e.g. time 23.5",
@@ -27,7 +27,7 @@ const HELP: Array[String] = [
 	"sin <ire|lust|avarice|pride> N   set a Sin (0-6)",
 	"spawn ID N          spawn N actors (needs a spawner in the scene)",
 	"tp <poi_id | x z>   teleport the player",
-	"weather <clear|fog|rain|storm>",
+	"weather <clear|fog|rain|storm|drizzle>",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
@@ -218,7 +218,7 @@ func _dream(enter: bool) -> Array[String]:
 func _weather(args: PackedStringArray) -> Array[String]:
 	var idx: int = WEATHER_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
 	if idx < 0:
-		return _fail("usage: weather <clear|fog|rain|storm>")
+		return _fail("usage: weather <clear|fog|rain|storm|drizzle>")
 	Clock.debug_set_weather(idx as Enums.Weather)
 	return ["weather = %s" % WEATHER_NAMES[idx]]
 

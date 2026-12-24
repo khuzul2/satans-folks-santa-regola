@@ -14,37 +14,49 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "forged" / "materials" / "held"
 
 ASH = {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
-       "normal_scale": 0.7, "grime_amount": 0.3, "rough_floor": 0.3, "tile_metres": 0.30}
+       "normal_scale": 0.7, "grime_amount": 0.3, "rough_floor": 0.3, "tile_metres": 0.30, "value_gain": 0.55}
+WORN = {"tex_worn_pitchfork", "tex_worn_knife"}                       # painted along the edges of one model, in its own UV (paint_worn_edges.py); the rest of the set is tex_iron
 NO_METAL = {"tex_darkwood", "tex_cloth", "tex_ash", "tex_ash_long", "tex_leather"}     # sets without a metallic map
 ALONG_Z = {"crossbow", "bolt"}                                        # held models whose wood lies along Z
 
 # class -> (texture set or None, shader parameters)
 MATS = {
     # worn dark-grey steel: a tight highlight and dark grime in the pits; it must be lit by the lantern, never glow by itself
-    "blade": ("tex_iron", {"tint": "Color(0.20, 0.21, 0.24, 1)", "saturation": 0.25, "metallic": 0.75, "specular": 0.9, "roughness": 1.0, "roughness_min": 0.30, "vm_env_gain": 0.50,
+    "blade": ("tex_iron", {"tint": "Color(0.20, 0.21, 0.24, 1)", "saturation": 0.25, "metallic": 0.75, "specular": 0.9, "roughness": 1.0, "roughness_min": 0.30, "vm_env_gain": 0.33,
                            "normal_scale": 0.55, "grime_amount": 0.55, "rough_floor": 0.0, "tile_metres": 0.30}),
     # blackened forged iron: furniture of the weapons (guards, sockets, nails, tines): darker and rougher than the blade
-    "forged": ("tex_iron", {"tint": "Color(0.11, 0.105, 0.10, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.12,
+    "forged": ("tex_iron", {"tint": "Color(0.11, 0.105, 0.10, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.20,
                             "normal_scale": 0.8, "grime_amount": 0.7, "rough_floor": 0.0, "tile_metres": 0.35}),
-    # aged grey-brown ash, matt: any sky shine on a round haft reads as a steel tube. The colour is in the painted set (paint_held_textures.py)
+    # the pitchfork's iron with its edges rubbed bare: the fork is carried with the lantern lowered, and only light edges show its outline at night
+    "fork": ("tex_worn_pitchfork", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 0.4, "metallic": 0.7, "specular": 0.6, "roughness": 1.0, "roughness_min": 0.48, "vm_env_gain": 0.20,
+                                    "normal_scale": 0.8, "grime_amount": 0.35, "rough_floor": 0.0}),
+    # its shaft: the ash, a tone lighter for the same reason
+    "shaft": ("tex_ash", {**ASH, "value_gain": 1.05}),
+    # the kitchen knife: the blade steel with a whetted edge
+    "knife": ("tex_worn_knife", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 0.25, "metallic": 0.75, "specular": 0.9, "roughness": 1.0, "roughness_min": 0.30, "vm_env_gain": 0.36,
+                                 "normal_scale": 0.55, "grime_amount": 0.40, "rough_floor": 0.0}),
+    # aged grey ash, matt: any sky shine on a round haft reads as a steel tube. The colour is in the painted set (paint_held_textures.py)
     "ash": ("tex_ash", ASH),
     # the same with the grain along Z, for pieces that lie along Z (ALONG_Z)
-    "ash_long": ("tex_ash_long", ASH),
+    "ash_long": ("tex_ash_long", {**ASH, "value_gain": 0.8}),
     # the club: a dark, knotty, dirty branch, the grain along it (Y); as matt as the ash. A copy of its own: mat_held_wood is shared (PER_ITEM in held_materials.py)
-    "club": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.98, 0.76, 1)", "specular": 0.1, "normal_scale": 1.0, "grime_amount": 0.4}),
+    "club": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.99, 0.97, 1)", "specular": 0.1, "normal_scale": 1.0, "grime_amount": 0.4, "value_gain": 1.15}),
     # the buckler's boards, front and back: the same wood, drier
-    "boards": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.98, 0.78, 1)", "specular": 0.1, "normal_scale": 0.9, "grime_amount": 0.4, "tile_metres": 0.42}),
+    "boards": ("tex_darkwood", {**ASH, "tint": "Color(1.0, 0.99, 0.97, 1)", "specular": 0.1, "normal_scale": 0.9, "grime_amount": 0.4, "value_gain": 1.3, "tile_metres": 0.42}),
     # the panes of a lantern that is out: sooty horn, no glow
-    "pane_dark": (None, {"tint": "Color(0.075, 0.060, 0.042, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.25, "roughness": 0.6, "roughness_min": 0.45,
+    "pane_dark": (None, {"tint": "Color(0.064, 0.061, 0.056, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.25, "roughness": 0.6, "roughness_min": 0.45,
                          "grime_amount": 0.7, "rough_floor": 0.2}),
-    # worn brown hide: creased, darkened by grease, paler where it is rubbed; matt
+    # worn dark hide: creased, darkened by grease, paler where it is rubbed; matt
     "leather": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
-                                "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14}),
-    # horn (nocks, nut): dark amber, glossy
-    "horn": (None, {"tint": "Color(0.20, 0.14, 0.08, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.7, "roughness": 0.45, "roughness_min": 0.25,
+                                "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14, "value_gain": 1.3}),
+    # the crossbow's binding: darker than its stock, or the two melt into one shape at night
+    "strap": ("tex_leather", {"tint": "Color(1.0, 1.0, 1.0, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.75,
+                              "normal_scale": 0.7, "grime_amount": 0.25, "rough_floor": 0.3, "tile_metres": 0.14, "value_gain": 0.65}),
+    # horn (nocks, nut): dark, glossy
+    "horn": (None, {"tint": "Color(0.155, 0.147, 0.136, 1)", "saturation": 1.0, "metallic": 0.0, "specular": 0.7, "roughness": 0.45, "roughness_min": 0.25,
                     "grime_amount": 0.2, "rough_floor": 0.0}),
     # tow and pitch of a torch head
-    "tow": ("tex_cloth", {"tint": "Color(0.30, 0.24, 0.16, 1)", "saturation": 0.6, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.8,
+    "tow": ("tex_cloth", {"tint": "Color(0.255, 0.245, 0.228, 1)", "saturation": 0.6, "metallic": 0.0, "specular": 0.15, "roughness": 1.0, "roughness_min": 0.8,
                           "normal_scale": 1.0, "grime_amount": 0.6, "rough_floor": 0.4, "tile_metres": 0.25}),
 }
 
@@ -58,9 +70,10 @@ def tres(cls: str, tex: str | None, params: dict) -> str:
                                        ("metallic_tex", "metallic")]):
             if f == "metallic" and tex in NO_METAL:
                 continue
-            ext.append('[ext_resource type="Texture2D" path="res://assets/forged/textures/%s/%s.png" id="%d"]' % (tex, f, 3 + i))
+            ext.append('[ext_resource type="Texture2D" path="res://assets/forged/textures/%s/%s.png" id="%d"]' % ("tex_iron" if tex in WORN and f not in ("albedo", "metallic") else tex, f, 3 + i))
             body.append('shader_parameter/%s = ExtResource("%d")' % (slot, 3 + i))
-        body += ["shader_parameter/use_triplanar = true", "shader_parameter/triplanar_object_space = true", "shader_parameter/blend_sharpness = 4.0"]
+        if tex not in WORN:
+            body += ["shader_parameter/use_triplanar = true", "shader_parameter/triplanar_object_space = true", "shader_parameter/blend_sharpness = 4.0"]
     body += ["shader_parameter/puddle_amount = 0.0", "shader_parameter/macro_variation = 0.1"]
     for k, v in params.items():
         body.append("shader_parameter/%s = %s" % (k, v if isinstance(v, str) else repr(v)))

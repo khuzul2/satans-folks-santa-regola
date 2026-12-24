@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_sword_elite_revived_r.tres" id="hilt"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -90,6 +91,7 @@ cue_pain = &"villager_pain"
 cue_death = &"villager_death"
 feeler_steering = true
 hand_bone = &"hand_r"
+weapon_grip = ExtResource("hilt")
 skin_tint = Color(0.55, 0.5, 0.48, 1)
 skin_saturation = 0.3
 skin_value_gain = 0.8
@@ -97,3 +99,9 @@ model_candidates = Array[String](["res://assets/forged/characters/en_elite_reviv
 clip_library = "res://assets/forged/characters/clips/revived_clips.res"
 revives = true
 death_tip_deg = -80.0
+pale_strength = 1.0
+pale_segments = 384
+pale_body_dim = 0.6
+pale_bone = &"hand_r"
+pale_offset = Vector3(0, 0.05, 0)
+pale_radius_m = 0.3

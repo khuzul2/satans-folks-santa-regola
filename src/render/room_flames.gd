@@ -15,8 +15,8 @@ const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
-const UPPER_LAYER: int = 1 << 7        # all above the inn's upper floor: the hearth lamp does not light it
-const ROOM_LAYER: int = 1 << 6         # the rented room's own surfaces: its window light lights only these (MOOD-12)
+const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
+                                      # out (VIS-24); by day the window's light falls on it alone (MOOD-12)
 
 class Flame:
 	var light: Light3D

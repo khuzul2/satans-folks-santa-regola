@@ -9,6 +9,7 @@ var director: WaveDirector
 var type: AmbushType
 var marks: Array[Vector3] = []            # where the visual twins stand: the first ones are the gates the bursts come through
 var plays: Array[int] = [0, 0]            # sounds played by voice, for tests
+var shown: float = 1.0                    # LOOK-8: how much of the visible balls shows while a reveal is live (1 = all)
 
 var _left_s: Array[float] = [0.0, 0.0]
 
@@ -65,6 +66,11 @@ func finish() -> void:
 ## The director is done with this wave (or freed): everything the tell changed in the world is put back.
 func cleanup() -> void:
 	_cleanup()
+
+
+## LOOK-8: fades the visual twins that would stand out as bare balls of light; takes hold at the next `tick`.
+func set_shown(k: float) -> void:
+	shown = clampf(k, 0.0, 1.0)
 
 
 ## How many visual twins show now (tests, the proof harness).

@@ -5,6 +5,7 @@
   "seed": 11,
   "target_triangles": 2050,
   "style": "gambeson",
+  "day_tones": {"tabard": 1.5, "hood": 1.2, "cape": 1.2, "tunic": 1.05, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#4A3329",

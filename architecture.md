@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video, audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -217,7 +217,7 @@ Order is fixed: the integer values end up in saves and in shader parameters. Add
 ```gdscript
 enum Phase { DAWN, DAY, DUSK, NIGHT }
 enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
-enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Weather { CLEAR, FOG, RAIN, STORM, DRIZZLE }
 enum Sin { IRE, LUST, AVARICE, PRIDE }
 enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
 enum AgeGroup { ADULT, CHILD, NOT_HUMAN }
@@ -363,6 +363,20 @@ The state classes (`GameState` and its parts) are contracts too: §9.
 | 6 | `door` | Doors, which block sight and movement |
 | 7 | `water` | Water volumes |
 
+Visual (render) layers. A lamp's `light_cull_mask` leaves a layer out; everything not listed is on layer 1.
+
+| Render layer (bit) | Constant | Holds |
+|---:|---|---|
+| 1 (0) | | The world |
+| 7 (6) | `RoomFlames.ROOM_LAYER` | The inn's rented room: its shell faces, doors, props and dressing; the hearth lamp leaves it out, and by day the window's spot (`DayWindow`) lights it alone |
+| 9 (8) | `RoomFlames.CEILING_LAYER` | The ceiling over the inn's fire |
+| 10 (9) | `RoomFlames.FIREPLACE_LAYER` | The inn's fireplace, coals and logs |
+| 12 (11) | `FpArms.LAYER_MASK` | First-person arms and the held lantern |
+| 13 (12) | `FpRig.WEAPON_LAYER` | First-person weapon |
+| 17 (16) | `PlayerLantern.PANE_LAYER` | The held lantern's horn panes |
+| 19 (18) | `DreamWorld.WATER_LAYER` | The Dream's water |
+| 20 (19) | `DreamWorld.RENDER_LAYER` | The rest of the Dream; other lamps leave it out |
+
 Groups (`GroupNames`): `player`, `actor`, `hostile`, `lamp`, `interactable`, `noise_alarm`, `consecrated`.
 
 `src/contracts/` and this section are **frozen when M0-01 to M0-06 are merged**. After that, changes go through the integrator: additions are cheap, changes to existing signatures need a search for every caller in the same commit.
@@ -410,10 +424,11 @@ class_name MoveDef extends Resource
 
 **Drawn path and hit path (P3-V).** What the player sees and what hits are two things.
 
-- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
+- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones), carried past the arm's reach clamp by `CombatFeel.hit_shift_m` where a move has an entry (the knife). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
 - The DRAWN path of a melee move is the authored track in `assets/forged/fp_arms/fp_arms_swings.json` (`SwingTrack`, one per move and direction: weapon frame, elbow pole and shoulder offset over the move's time), read once with the player. A move without a track is drawn on `grip_path`. A blend into a track moves the arm (wrist place, elbow, shoulder, wrist angles) and the weapon follows the hand (`FpRig.blend_arm`).
 - The two are checked against each other: a blow that lands is seen over the body (`tools/validate/contact_check.gd`). `tools/validate/track_lint.tscn` and `contact_check.tscn` judge a swings file before it goes in.
 - `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's).
+- The ranged weapons' arms (crossbow raise, shot and crank, bow raise, knife throw) are authored tracks too (`RangedArms`, `assets/forged/fp_arms/fp_arms_ranged.json`), drawn only: a shot leaves from the written frame (`FpRig.shot_point`), drawn back from walls as the carried weapon is, and never starts beyond something solid.
 - `WeaponDef.grip` (per hand: pose, slide, roll, shifts, axis; see `GripSpec`) places the hands on weapons without an authored carried arm (`fp_arms_carried.json`).
 
 - First person: the grip follows the path; two-bone IK places the hands; procedural sway, bob and recoil are added last. `tools/capture/filmstrip.tscn` renders 12 frames of any move, so an agent can tune by looking.
@@ -467,6 +482,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 
 **Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
 
+**Built so far (MOOD-14, the first slice of M3-16):** Shadow 1 and 2 only. `MicletDirector` is a child of the streamed world (`GameMain`), looks for a place from a 4 Hz timer and runs each physics tick only while a wolf stands. The wolf is `GreyWolf` (`src/fauna/`): a mesh and clips (`cr_mist_beast`, forged by `tools/forge/forge_mist_beast.py`) whose scene, clip and bone names, scale and eye place are values of `MicletTuning`, with no `CombatActor`, collision or group, so nothing counts it; `MistBank` (`src/fauna/`) is the only other thing a sighting adds, and frees itself. Rules are pure in `MicletRules`, numbers in `content/rules/miclet_tuning.tres`, world queries in `MicletGround` (trunks, rocks and ground by rays; pines, saplings and bushes, which have no colliders, from the vegetation data). Nights and places are seeded from valley seed, run, day and slot with its own generators, so no saved random stream is touched. Nothing is built at run time on the main thread: the mist and print textures are painted offline (`tools/forge/paint_haunt.gd`), the one wolf body is made with the director and stood again each time, and `MicletDirector.prewarm` draws them once during loading. The look for a place is spread over physics ticks and stops each tick after `search_budget_ms`; the list of places off the ways is made a piece per tick (`tools/capture/wolf_cost.tscn` measures both). It takes the game's `OpeningDirector` and remembers the finished opening in `MicletState.opening_over`.
+
 **Ambushes** are driven by `NightDirector`, a service like `MicletDirector`. It rolls the night's count at Vespers and picks the wave type when a slot opens, all through the pure `AmbushRules` and `ambush_tuning.tres` (game-design.md §8.8). It owns the tell, the spawn (never in view, never in a lamp's light, never on consecrated ground) and the dissolve when the player reaches safety, and shares one threat clock with `MicletDirector` so their gaps hold.
 
 **Witnesses:** `WitnessService.count(position: Vector3, kind: Enums.WitnessKind) -> int` is the only source of the `witnesses` number passed to `commit_deed`.
@@ -500,6 +517,8 @@ The world is thus generated from code plus data. Hand placement happens only ins
 
 `WorldEnvironmentController` (`src/render/`) is the only writer of the environment, sun, moon and the global shader parameters. It blends `LightKey` resources for each phase, adds a Shadow grade and a weather layer.
 
+The `Clock` draws each spell from the seeded `weather` stream as one draw of 100: its remainder by 4 is the even draw over clear, fog, rain and storm that came first, and `Clock.weather_table()` says what each of those places has become under the five shares (`ClockTuning.share_*`, working values 25/30/10/8/27; 25/25/25/25/0 gives the first rotation back), so washing rain falls less on average than before drizzle, and the same seed always gives the same weather. A single seed may still be washed at another time than before: dawn fog and the spells after it shift. The mud of the square and the lanes and the water standing in it are worked out in `shaders/inc/puddle.gdshaderinc`, which the ground (`master_world`) and the rain rings (`rain_splash_draw`) share, so a ring lands on water. Streaks are drawn by `rain_streak.gdshader`, never thinner than `rain_min_px` on screen; with `quality_high` off they are cut to `rain_low_quality_share`. `WeatherSystem` keeps two levels: **wetness** (`g_wetness`, how wet surfaces look: rain and storm raise it to 1, drizzle to `drizzle_wetness`) and **washing water** (raised by rain and storm only; blood reads it). `is_raining()` means washing rain: drizzle is not.
+
 Rendering: volumetric fog (grid 160 × 160 × 64, temporal), SSAO, SSIL on high settings, shadow atlas 4096, FSR 2 available, **no baked lightmaps** because the sun moves, SDFGI off by default. Interiors use a reflection probe each and hand-placed low fill lights.
 
 `LampRegistry` allows 4 shadow-casting lamps: the burning ones nearest the camera (a faint point or a lamp that is off takes none), with 0.5 s cross-fades.
@@ -521,10 +540,10 @@ GameState
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
                          temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
-                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+                         stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
-  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left
+  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over
   church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
   world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
   dialogue: DialogueState  npc_id, node_id (empty when not talking)
@@ -571,6 +590,7 @@ Rules:
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
 - `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
+- `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
 - At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
 

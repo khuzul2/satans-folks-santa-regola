@@ -24,6 +24,7 @@ var interactable: Interactable
 var flame: HeldFlame
 var _mesh: Node3D
 var fire_started: bool = false
+var from_foe: bool = false        # P3-46: a torch that fell from a cut hand (make_fallen): not to be picked up, sets nothing on fire
 var tuning: PlayerTuning
 var _rain_t: float = 0.0
 var _rested_t: float = 0.0
@@ -41,6 +42,50 @@ static func make(light_kind: StringName, is_lit: bool, burn_s: float, t: PlayerT
 	d.tuning = t
 	d._picker = picker
 	d._build()
+	return d
+
+
+## P3-46: the carried torch of a foe whose hand is gone, falling: `mesh` and `light` move from the hand into the new node under `parent`,
+## where they are drawn now, and keep their look, range and energy. It burns for `burn_s` (rain, water and feet put it out sooner; feet only
+## once it lies still), casts no shadow, has no pick-up and starts no fire.
+static func make_fallen(parent: Node, mesh: Node3D, light: HeldFlame, burn_s: float, t: PlayerTuning) -> DroppedLight:
+	var d: DroppedLight = DroppedLight.new()
+	d.name = "FallenTorch"
+	d.kind = PlayerLantern.KIND_TORCH
+	d.from_foe = true
+	d.burn_left_s = burn_s
+	d.tuning = t
+	d.collision_layer = Layers.DEBRIS
+	d.collision_mask = Layers.WORLD
+	d.mass = 0.6
+	d.continuous_cd = true
+	var drawn: Transform3D = mesh.global_transform
+	var at: Transform3D = Transform3D(drawn.basis.orthonormalized(), drawn.origin)
+	var size: float = drawn.basis.get_scale().x
+	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
+	var shaft: CollisionShape3D = src.get_node("Shape") as CollisionShape3D
+	var box: BoxShape3D = (shaft.shape as BoxShape3D).duplicate() as BoxShape3D
+	box.size *= size
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	shape.shape = box
+	shape.position = shaft.position * size
+	src.free()
+	d.add_child(shape)
+	var light_at: Vector3 = at.affine_inverse() * light.global_position
+	for n: Node in mesh.find_children("*", "CPUParticles3D", true, false):
+		(n as CPUParticles3D).preprocess = (n as CPUParticles3D).lifetime       # the flame goes on, it is not lit anew
+	mesh.get_parent().remove_child(mesh)
+	light.get_parent().remove_child(light)
+	d.add_child(mesh)
+	d.add_child(light)
+	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3.ZERO)
+	light.position = light_at
+	light.visible = true                      # an ambush reveal may have had it out
+	d._mesh = mesh
+	d.flame = light
+	d.lit = light.lit
+	parent.add_child(d)
+	d.global_transform = at
 	return d
 
 
@@ -141,10 +186,12 @@ func _physics_process(delta: float) -> void:
 	if _rain_check(delta):
 		extinguish(REASON_RAIN)
 		return
-	if _trampled():
+	if from_foe:
+		_rested_t = _rested_t + delta if linear_velocity.length() < 0.3 else 0.0
+	if (not from_foe or _rested_t > 0.25) and _trampled():    # a foe's torch leaves a running man's hand: not trodden on in the air
 		extinguish(REASON_TRAMPLED)
 		return
-	if kind == PlayerLantern.KIND_TORCH and not fire_started:
+	if kind == PlayerLantern.KIND_TORCH and not fire_started and not from_foe:
 		_rested_t = _rested_t + delta if linear_velocity.length() < 0.3 else 0.0
 		if _rested_t > 0.25:
 			fire_started = true

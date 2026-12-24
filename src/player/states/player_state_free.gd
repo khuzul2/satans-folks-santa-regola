@@ -30,7 +30,7 @@ func physics_update(delta: float, cmd: PlayerCommand) -> int:
 	var may_sprint: bool = not player.stamina.is_winded() and PlayerRules.can_sprint(t, wounds)
 	player.set_sprinting(wants_sprint and may_sprint)
 
-	# The bandage: hold the key (any wound, one charge each; the hint says why when it cannot).
+	# The bandage: hold the key (any wound, one bandage each; the hint says why when it cannot).
 	# P2-G: a press made while the player was not free (a swing's recover, a stagger, a dodge) is kept for as long as the key stays
 	# down (Player.bandage_wanted), so it is not lost on the frame it was made.
 	if player.bandage_wanted and cmd.is_held(InputActions.BANDAGE):

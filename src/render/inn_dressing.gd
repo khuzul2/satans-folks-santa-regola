@@ -16,13 +16,15 @@ const CARD_COUNT: int = 9
 ## takes the room's strong lamp off both: the fireplace keeps its day look, the ceiling goes black (MOOD-3).
 const FIREPLACE_NAME: StringName = &"Fireplace"
 const CEILING_NAME: StringName = &"Ceiling"
-const UPPER_NAME: StringName = &"Upper"
-const UPPER_FROM: float = 2.975      # metres over the inn's floor: what lies wholly above is upstairs (RoomFlames.UPPER_LAYER)
+const TRIANGLES: StringName = &"shell_triangles"      # meta on the Shell node: the triangles before the split
+## The rented room (VIS-24). The hearth's shadow let amber slivers up through the thin floor, so what belongs to this room
+## lies on a render layer the hearth lamp leaves out: the shell's faces that look into it (split at build time), the doors
+## and props in it (here) and its dressing (DressingField). Stairwell, landing, loft and corridor keep the usual layer.
 const ROOM_NAME: StringName = &"Room"
-## The rented room's inside, from the inn's origin: a triangle is the room's when it faces into this box.
-const ROOM_BOX: AABB = AABB(Vector3(0.05, 2.9, -5.95), Vector3(3.85, 3.2, 5.9))
-const ROOM_FACING_M: float = 0.15
+const ROOM_BOX: AABB = AABB(Vector3(0.05, 2.9, -5.95), Vector3(3.85, 3.2, 5.9))    # from the inn's origin
+const ROOM_FACING_M: float = 0.15     # a face is the room's when this far out of it is inside the box
 const ROOM_REACH_M: float = 0.35      # ... and no corner of it lies farther outside the box than this
+const ROOM_FOOT: float = 2.8          # ... nor lower than this (a sill beam hangs to 2.88)
 const STONE: String = "mat_inn_hearth_stone"            # all of it is the fireplace's
 const BY_PLACE: PackedStringArray = ["mat_black", "mat_inn_wood_aged"]   # the soot plate, the mantel, the laid logs
 const CEILING_ABOVE_FIRE: Vector2 = Vector2(2.2, 2.8)    # down-facing triangles this far over the fire's foot: the ceiling
@@ -127,17 +129,7 @@ func _build_fire(src: MeshInstance3D) -> void:
 		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
 			_add_fill(lamp as OmniLight3D, RoomFlames.CEILING_FILL, RoomFlames.CEILING_LAYER)
-			_put_upstairs(parent as Node3D)
-
-
-## The inn's own nodes above the upper floor (its door, chest and washstand) go on the upper layer beside the shell's part.
-static func _put_upstairs(inn: Node3D) -> void:
-	if inn == null or not inn.is_inside_tree():
-		return
-	for n: Node in inn.find_children("*", "GeometryInstance3D", true, false):
-		var g: GeometryInstance3D = n as GeometryInstance3D
-		if g.layers == 1 and (inn.global_transform.affine_inverse() * (g.global_transform * g.get_aabb())).get_center().y > UPPER_FROM:
-			g.layers = RoomFlames.UPPER_LAYER
+			_put_in_room(parent as Node3D)
 
 
 ## A fill beside the room's lamp, out until RoomFlames lights it. It casts no shadow and is in no group.
@@ -167,8 +159,20 @@ static func fireplace_of(fire: AABB) -> AABB:
 	return AABB(Vector3(c.x - 0.46, fire.position.y - 0.34, c.z - 1.5), Vector3(0.91, 2.95, 3.0))
 
 
-## The shell's triangles in five meshes: the rest, the fireplace, the ceiling over the room with the fire, the upstairs,
-## the rented room's inner faces. Each part
+static func triangles_of(mesh: Mesh) -> int:
+	var total: int = 0
+	for surface: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var corners: int = points.size()
+		if arrays[Mesh.ARRAY_INDEX] != null:
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			corners = indices.size()
+		total += corners / 3
+	return total
+
+
+## The shell's triangles in four meshes: the rest, the fireplace, the ceiling over the room with the fire, the rented room. Each part
 ## holds only the vertices it uses. `fire` is the fire's box in the shell's frame. tools/world/build_inn.gd saves them.
 static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
@@ -195,16 +199,32 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 				part = 1
 			elif down < -0.7 and mid.y > ceiling.x and mid.y < ceiling.y:
 				part = 2
-			elif minf(points[indices[i]].y, minf(points[indices[i + 1]].y, points[indices[i + 2]].y)) > UPPER_FROM:
-				var out: Vector3 = (normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()
-				var near: AABB = ROOM_BOX.grow(ROOM_REACH_M)
-				var whole: bool = near.has_point(points[indices[i]]) and near.has_point(points[indices[i + 1]]) and near.has_point(points[indices[i + 2]])
-				part = 4 if whole and ROOM_BOX.has_point(mid + out * ROOM_FACING_M) else 3
+			elif _faces_room(points[indices[i]], points[indices[i + 1]], points[indices[i + 2]],
+					(normals[indices[i]] + normals[indices[i + 1]] + normals[indices[i + 2]]).normalized()):
+				part = 3
 			for k: int in range(3):
 				parts[part].append(indices[i + k])
 		for part: int in range(5):
 			_add_part(meshes[part], arrays, parts[part], material)
 	return meshes
+
+
+static func _faces_room(a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> bool:
+	var near: AABB = ROOM_BOX.grow(ROOM_REACH_M)
+	if minf(a.y, minf(b.y, c.y)) < ROOM_FOOT or not (near.has_point(a) and near.has_point(b) and near.has_point(c)):
+		return false
+	return ROOM_BOX.has_point((a + b + c) / 3.0 + out * ROOM_FACING_M)
+
+
+## The inn's own doors, chest, washstand and mirror that lie wholly in the rented room.
+static func _put_in_room(inn: Node3D) -> void:
+	if inn == null or not inn.is_inside_tree():
+		return
+	var room: AABB = ROOM_BOX.grow(ROOM_REACH_M)
+	for n: Node in inn.find_children("*", "GeometryInstance3D", true, false):
+		var g: GeometryInstance3D = n as GeometryInstance3D
+		if g.layers == 1 and room.encloses(inn.global_transform.affine_inverse() * (g.global_transform * g.get_aabb())):
+			g.layers = RoomFlames.ROOM_LAYER
 
 
 static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:

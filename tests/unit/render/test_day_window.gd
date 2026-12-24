@@ -57,7 +57,7 @@ func test_the_room_has_its_own_surfaces() -> void:
 	var box: AABB = room.get_aabb()
 	assert_true(box.position.x > -0.2 and box.end.x < 4.2 and box.position.z > -6.2 and box.end.z < 0.2, "inside its walls: %s" % box)
 	var hearth: OmniLight3D = place.get_node("Lamps/Hearth") as OmniLight3D
-	assert_eq(hearth.light_cull_mask & (RoomFlames.ROOM_LAYER | RoomFlames.UPPER_LAYER), 0)
+	assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0)
 	_done(place)
 
 

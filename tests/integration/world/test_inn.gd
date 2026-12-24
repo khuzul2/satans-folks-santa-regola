@@ -148,6 +148,54 @@ func test_lantern_pole_light_is_a_lamp() -> void:
 	assert_false(light.visible, "off by day")
 
 
+## VIS-24: the pole lantern's glass burns amber, not white, behind iron; its light on the ground is as approved.
+func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
+	var glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	var iron: MeshInstance3D = _inn.get_node("LanternIron") as MeshInstance3D
+	var night: NightLights = _inn.get_node("NightLights") as NightLights
+	var mat: StandardMaterial3D = glass.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_true(night.materials.has(mat), "the clock fades the glass")
+	night.apply(1.0)
+	assert_true(mat.emission_energy_multiplier > 1.0 and mat.emission_energy_multiplier <= 4.0, "amber, not burnt out")
+	night.apply(0.0)
+	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
+	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
+	assert_true(mat.emission.r > 3.0 * mat.emission.b, "amber light")
+	assert_false(mat.disable_fog, "fog weather dims it, as it dims all else")
+	var far: MeshInstance3D = _inn.get_node("LanternFar") as MeshInstance3D
+	var card: StandardMaterial3D = far.material_override as StandardMaterial3D
+	assert_true(night.materials.has(card), "the clock fades the far card too")
+	assert_false(card.disable_fog, "and the far point takes the fog too")
+	assert_true(card.distance_fade_min_distance >= 18.0, "the near look is the lantern alone")
+	assert_false(card.no_depth_test, "walls hide it")
+	assert_eq(card.blend_mode, BaseMaterial3D.BLEND_MODE_ADD, "nothing to see once it is out")
+	var pane: AABB = glass.get_aabb()
+	var frame: AABB = iron.get_aabb()
+	assert_true(frame.encloses(pane), "iron outside the glass on every side")
+	var light: OmniLight3D = _inn.get_node("Lamps/LanternPole") as OmniLight3D
+	assert_almost(light.position.distance_to(pane.get_center()), 0.0, 0.01, "the light stays in the lantern")
+	assert_almost(light.omni_range, 60.0, 0.001)
+
+
+## P3-84: the north gate hangs the same lantern as the inn's pole; its light on the ground is as it was.
+func test_the_gate_lantern_is_the_inns() -> void:
+	var gate: Node3D = (load("res://scenes/world/poi/poi_gate.tscn") as PackedScene).instantiate() as Node3D
+	var glass: MeshInstance3D = gate.get_node("LanternGlass") as MeshInstance3D
+	var inn_glass: MeshInstance3D = _inn.get_node("LanternGlass") as MeshInstance3D
+	assert_almost(glass.get_aabb().size.distance_to(inn_glass.get_aabb().size), 0.0, 0.001, "the same glass")
+	assert_true((gate.get_node("LanternIron") as MeshInstance3D).get_aabb().encloses(glass.get_aabb()), "behind iron")
+	var night: NightLights = gate.get_node("NightLights") as NightLights
+	assert_true(night.materials.has(glass.mesh.surface_get_material(0)), "the clock fades the glass")
+	var far: MeshInstance3D = gate.get_node("LanternFar") as MeshInstance3D
+	assert_true(night.materials.has(far.material_override), "and the far card")
+	var light: OmniLight3D = gate.get_node("Lamps/GateLantern") as OmniLight3D
+	assert_almost(light.light_energy, 2.0, 0.001)
+	assert_almost(light.omni_range, 32.0, 0.001)
+	assert_almost(light.position.y, 3.26, 0.001)
+	assert_almost(light.position.z, 0.4, 0.001)
+	gate.free()
+
+
 func test_the_indoor_zone_tells_the_ambience() -> void:
 	await _spawn(Vector3(-1.0, 0.0, 3.0))
 	await _walk_to_local(-1.0, 1.0)
@@ -201,3 +249,32 @@ func test_the_loft_is_reachable_from_the_corridor() -> void:
 	var l: Vector3 = _inn.to_local(_p.global_position)
 	assert_true(Vector2(l.x + 5.0, l.z + 1.5).length() < 0.5, "in the loft's far corner %s" % l)
 	assert_almost(l.y, FLOOR_UPPER, 0.15, "upstairs")
+
+
+## P3-Z3: the bed is used from the room it stands in, not through the floor from the common room below (the playtest).
+func test_the_bed_is_not_offered_from_the_room_below() -> void:
+	var spot: SleepSpot = _inn.find_children("*", "SleepSpot", true, false)[0] as SleepSpot
+	await _spawn(Vector3(spot.position.x, FLOOR_GROUND, spot.position.z + 0.6))
+	var offered: Array[String] = []
+	for dx: float in [-1.0, -0.5, 0.0, 0.5]:
+		for dz: float in [-1.0, 0.0, 0.6, 1.2]:
+			_p.global_position = _inn.to_global(Vector3(spot.position.x + dx, FLOOR_GROUND, spot.position.z + dz))
+			for up: float in [0.0, -0.6, 0.6]:
+				_aim_at_local(spot.position + Vector3(up, 0.0, up * 0.5))
+				await _frames(2)
+				if _interactor().focused() == spot.interactable:
+					offered.append("%.1f,%.1f" % [dx, dz])
+	assert_true(offered.is_empty(), "the bed offered from below at %s" % str(offered))
+	# and beside it, upstairs, it is
+	_p.global_position = _inn.to_global((_inn.get_node("WakePoint") as Marker3D).position)
+	await _frames(20)
+	_aim_at_local(spot.position)
+	await _frames(3)
+	assert_true(_interactor().focused() == spot.interactable, "offered beside the bed")
+
+
+func _interactor() -> PlayerInteractor:
+	for c: Node in _p.get_children():
+		if c is PlayerInteractor:
+			return c as PlayerInteractor
+	return null

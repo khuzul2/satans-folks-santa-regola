@@ -44,6 +44,12 @@ func progress() -> float:
 	return clampf(elapsed_s / maxf(durations_s[index], 0.001), 0.0, 1.0)
 
 
+## The running stage ends at the next tick (a handler may call this from `enter` or `tick`).
+func end_current() -> void:
+	if index >= 0 and index < durations_s.size():
+		elapsed_s = maxf(elapsed_s, durations_s[index])
+
+
 ## Advances by `delta`; true while a stage is still running.
 func tick(delta: float) -> bool:
 	if finished:

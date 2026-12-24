@@ -2,7 +2,7 @@ extends AiTestBase
 ## P2-D: the four night ambushes (game-design.md 8.8) and the mist before them. Each wave has its tell (a sound, its visual twin, a
 ## subtitle line), a mist that closes in over the last 10 s and thins over 15 s after, its own bodies, and its perk: the shades never
 ## enter a light and blink away from a light turned on them, the brigands flee at half and break as a band, the Revived rise out of
-## the ground and get up again unless beheaded or burned.
+## the ground and get up again unless beheaded, burned or head-struck.
 
 const ALL_TYPES: Array[StringName] = [WaveDirector.TYPE_STRUCK, WaveDirector.TYPE_RED_EYES, WaveDirector.TYPE_BRIGANDS, WaveDirector.TYPE_REVIVED]
 
@@ -166,6 +166,7 @@ func test_the_revived_graves_are_in_view_and_the_eyes_stand_far() -> void:
 
 func test_a_rising_grave_thins_the_mist_round_it_and_glows() -> void:
 	await make_world(57)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
 	d.mist.set_strength(1.0)
 	var at: Vector3 = d.spawn_gates()[0]
@@ -415,6 +416,7 @@ func test_the_band_breaks_when_half_of_it_is_down_and_the_wave_ends_with_them_go
 
 func test_the_revived_come_up_out_of_the_ground() -> void:
 	await make_world(61)
+	AmbushReveal.mark_all_seen()                  # LOOK-8: the wave itself, not its first-meeting reveal (test_ambush_reveal)
 	var d: WaveDirector = _start(WaveDirector.TYPE_REVIVED, 0.05)
 	await wait_for(func() -> bool: return d.actors.size() > 0, 60 * 10)
 	var a: CombatActor = d.actors[0]

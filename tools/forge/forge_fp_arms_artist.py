@@ -6,7 +6,7 @@ default C:\\dev\\_assets_for_games or %ASSET_LIBRARY%). The FBX is never committ
 
 Run: python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json
 (the recipe argument is only used for the name; pass any existing json). Writes assets/forged/fp_arms/: fp_arms.glb, the graded map set
-fp_skin_{albedo,normal,roughness,ao}.png and the report fp_arms.json.
+fp_skin_{albedo,albedo_dusk2,albedo_dusk1,albedo_day,normal,roughness,ao}.png and the report fp_arms.json.
 
 Method, in order:
  1. The FBX is imported (its armature object carries scale 0.01 and a 90 degree turn: both are applied, the result is in metres). The IK
@@ -56,6 +56,7 @@ UV2 = (0.5 / 16.0, 0.8)           # master_skin: segment 0, a little wear (the e
 FLIP_NORMAL_Y = False
 ALBEDO_SIZE = 2048
 SMALL_SIZE = 1024
+ALBEDO_MAPS = ("fp_skin_albedo.png", "fp_skin_albedo_dusk2.png", "fp_skin_albedo_dusk1.png", "fp_skin_albedo_day.png")     # night to day (FpArms.ALBEDO_MAPS)
 
 FINGER_NAMES = {"point": "index", "middle": "middle", "ring": "ring", "pink": "pinky"}
 
@@ -393,8 +394,17 @@ def forge_textures(src: dict) -> dict:
             labs.append(lab)
     labels = grade.fill_gaps(grade.rasterise_labels(size, np.array(tris), np.array(labs)), 160)
     graded, stats = grade.grade_albedo(colour, labels)
+    region = os.environ.get("FP_ARMS_LABELS_OUT")     # P3-45: glove blue, skin red, sleeve green, for tools/capture/fp_glove_capture.gd; never in the repository
+    if region:
+        write_png(Path(region), shrink(grade.region_map(colour, labels), SMALL_SIZE))
     OUT.mkdir(parents=True, exist_ok=True)
-    write_png(OUT / "fp_skin_albedo.png", shrink(graded, ALBEDO_SIZE))
+    for name in ("glove_mean_srgb", "skin_mean_srgb"):
+        del stats[name]                                       # below, by the hour
+    stats["hours"] = {}
+    for step, name in enumerate(ALBEDO_MAPS):                 # P3-45: the sleeve is the same in all four
+        painted, means = grade.paint_hour(graded, colour, labels, step)
+        write_png(OUT / name, shrink(painted, ALBEDO_SIZE))
+        stats["hours"][name] = means
     rough = load_png(TEX / "armRoughness.png")[:, :, 0]
     write_png(OUT / "fp_skin_roughness.png", shrink(grade.grade_roughness(rough, labels, colour), SMALL_SIZE))
     normal = load_png(TEX / "armnormal.png")[:, :, :3].copy()

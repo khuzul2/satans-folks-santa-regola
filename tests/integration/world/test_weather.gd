@@ -176,3 +176,100 @@ func test_storm_flashes_and_the_controller_lights_up() -> void:
 	_env.apply_hour(12.0, 1.0)
 	_env.apply_hour(12.0, 0.0)
 	assert_almost(_env.sun.light_energy, calm, 0.001, "back to normal after the flash")
+
+
+## MOOD-6: a drizzle wets the ground part way and changes nothing else.
+func test_drizzle_wets_but_never_washes() -> void:
+	var ticks: Array[float] = []
+	_weather.rain_tick.connect(func(d: float) -> void: ticks.append(d))
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_run(90.0)
+	assert_almost(_weather.wetness(), _weather.tuning.drizzle_wetness, 0.001, "wet, up to the drizzle's level")
+	assert_almost(_env.wetness(), _weather.wetness(), 0.0001)
+	assert_eq(_weather.washing_water(), 0.0, "nothing to wash with")
+	assert_false(_weather.is_raining())
+	assert_true(ticks.is_empty(), "no rain tick")
+	assert_almost(_weather.lamp_range_multiplier(), 1.0, 0.001, "lamps as on an overcast day")
+	assert_almost(_weather.drizzle_intensity(), 1.0, 0.001)
+	var blood: BloodFx = BloodFx.ensure(_root)
+	assert_eq(blood.rain_level(), 0.0, "blood reads no rain")
+
+
+func test_after_rain_a_drizzle_dries_as_clear_does() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	_run(65.0)
+	assert_almost(_weather.washing_water(), 1.0, 0.001)
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_run(150.0)
+	assert_true(_weather.washing_water() > 0.4 and _weather.washing_water() < 0.6, "%f" % _weather.washing_water())
+	_run(200.0)
+	assert_eq(_weather.washing_water(), 0.0)
+	assert_almost(_weather.wetness(), _weather.tuning.drizzle_wetness, 0.001, "the ground stays as wet as drizzle keeps it")
+
+
+## The rings and the ground read their water from the same code and the same mud textures.
+func test_rain_rings_read_the_ground_water() -> void:
+	var ground_code: String = (load("res://shaders/master_world.gdshader") as Shader).code
+	var splash: GPUParticles3D = _weather.get("_splash")
+	var quad: QuadMesh = splash.draw_pass_1
+	var ring: ShaderMaterial = quad.material
+	for code: String in [ground_code, ring.shader.code]:
+		assert_true(code.contains("res://shaders/inc/puddle.gdshaderinc"), "shares the water code")
+	assert_true(ground_code.contains("mud_water(") and ground_code.contains("mud_hollow("), "the ground draws the shared pools")
+	assert_true(ring.shader.code.contains("water_at("), "a ring asks where the water is")
+	var terrain: ShaderMaterial = load("res://scenes/world/terrain_master.tres") as ShaderMaterial
+	for name: StringName in [&"splat_map", &"ground_ctl", &"road_mud", &"tex_cobble_ao", &"cobble_stones", &"inn_bake"]:
+		assert_true(ring.get_shader_parameter(name) != null, "%s set" % name)
+		assert_eq(ring.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s is the ground's" % name)
+
+
+## Night rain stays the approved one (7000 short upright drops of the 21000), the day draws them all.
+func test_night_rain_is_the_approved_one() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	var rain: GPUParticles3D = _weather.get("_rain")
+	var process: ParticleProcessMaterial = _weather.get("_rain_material")
+	_env.apply_hour(23.0)
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 7000.0, 50.0, "drops at night")
+	assert_true((rain.draw_pass_1 as QuadMesh).size.is_equal_approx(Vector2(0.01, 0.3)), "the approved streak")
+	assert_almost(_weather.day_share(23.0), 0.0, 0.0001)
+	assert_true(absf(process.direction.x) < 0.2, "no lean, wind alone")
+	var splash: GPUParticles3D = _weather.get("_splash")
+	var streak: ShaderMaterial = _weather.get("_streak_material")
+	var ring: ShaderMaterial = _weather.get("_ring_material")
+	assert_almost(splash.amount_ratio * float(splash.amount), 3500.0, 50.0, "rings at night")
+	var tint: Color = streak.get_shader_parameter(&"tint")
+	var sky: Color = WorldEnvironmentController.current().last.sky_horizon_color * 1.15
+	var bright: float = smoothstep(0.06, 0.32, sky.r * 0.299 + sky.g * 0.587 + sky.b * 0.114)
+	assert_almost(tint.a, lerpf(0.85, 0.45, bright), 0.001, "the approved opacity, as on main: by the night sky between .85 and .45")
+	assert_eq(streak.get_shader_parameter(&"near_fade"), Vector2(0.7, 6.0), "the approved near fade")
+	assert_eq(streak.get_shader_parameter(&"min_px"), 0.0)
+	assert_eq(streak.get_shader_parameter(&"far_alpha"), 1.0)
+	assert_eq(ring.get_shader_parameter(&"day_share"), 0.0, "whole, full size rings everywhere")
+	_env.quality_high = false
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 7000.0, 50.0, "low quality keeps the night")
+	_env.quality_high = true
+	_weather.force_weather(Enums.Weather.STORM)
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 14000.0, 50.0, "storm drops at night")
+	assert_almost(splash.amount_ratio * float(splash.amount), 7000.0, 50.0, "storm rings at night")
+	_weather.force_weather(Enums.Weather.DRIZZLE)
+	_weather.snap()
+	assert_true(rain.amount_ratio * float(rain.amount) <= 7001.0, "a night drizzle is no denser than the night rain")
+	assert_true(splash.amount_ratio * float(splash.amount) <= 3501.0)
+	_weather.force_weather(Enums.Weather.RAIN)
+	_env.apply_hour(12.0)
+	_weather.snap()
+	assert_almost(rain.amount_ratio, 1.0, 0.001, "drops by day")
+	assert_almost(_weather.day_share(12.0), 1.0, 0.0001)
+
+
+func test_low_quality_draws_about_a_third_of_the_rain() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	_weather.snap()
+	var rain: GPUParticles3D = _weather.get("_rain")
+	var full: float = rain.amount_ratio
+	_env.quality_high = false
+	_weather.snap()
+	assert_almost(rain.amount_ratio, full * _weather.tuning.rain_low_quality_share, 0.01)

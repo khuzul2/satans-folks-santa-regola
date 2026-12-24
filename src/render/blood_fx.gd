@@ -13,13 +13,16 @@ extends Node3D
 ## Decals are ONE MultiMesh of at most tuning.max_decals quads (a ring: the oldest is recycled), one draw call. They are wet red
 ## for tuning.wet_s, then dry to dark matte over tuning.dry_s. Rain erases the ones that are exposed to the sky: at spawn an
 ## upward ray (shelter_ray_m) marks a decal under a roof or an eave as sheltered, and sheltered decals never wash.
-## Rain comes from g_wetness (the WorldEnvironmentController); `rain_override` >= 0 replaces it (tests and captures).
+## Rain comes from the WeatherSystem's washing water (rain and storm, never drizzle); `rain_override` >= 0 replaces it
+## (tests and captures).
 ## Children never spray or leave close-up decals: pass `child = true` and nothing happens.
 
 enum Kind { SLASH, PIERCE, BLUNT, STUMP }
 
 const TUNING_PATH: String = "res://content/light/blood_tuning.tres"
 const DECAL_SHADER: String = "res://shaders/blood_decal.gdshader"
+## The decal's w: 1 on walls, this on turf (the shader draws it over the day's turf cards), 0 on any other ground.
+const TURF_DECAL: float = 0.25
 const DROP_SHADER: String = "res://shaders/blood_drop.gdshader"
 const HATCH_PATH: String = "res://assets/forged/textures/tex_hatch/hatch.png"
 const SPURT_NODE_AMOUNT: int = 64
@@ -33,13 +36,14 @@ const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &
 const ZONE_UNIFORM: StringName = &"blood_zone"
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
+const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 
 static var _instance: BloodFx = null
 
 var tuning: BloodTuning
-## >= 0 replaces the rain read from g_wetness (0..1).
+## >= 0 replaces the washing water read from the WeatherSystem (0..1).
 var rain_override: float = -1.0
 
 var _mm: MultiMesh
@@ -63,6 +67,7 @@ var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, 
 var _sprays: Array[Dictionary] = []
 var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
+var _followed: Dictionary = {}           # skeleton instance_id -> {skel: Skeleton3D, meshes: Array[int]} with wounds to move
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
 var _rng: RandomNumberGenerator
 
@@ -488,7 +493,8 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_age[i] = age_s
 	_wash[i] = 0.0
 	_seed[i] = _rng.randf() if variant < 0.0 else variant
-	_wall[i] = 1.0 if wall else 0.0
+	var turf: GrassField = GrassField.current()
+	_wall[i] = 1.0 if wall else (TURF_DECAL if turf != null and turf.on_turf(at) else 0.0)
 	_sheltered[i] = 1 if _is_sheltered(at + n * 0.1) else 0
 	_active[i] = 1
 	_push_custom(i)
@@ -573,12 +579,17 @@ func pool_filled() -> int:
 	return _filled
 
 
-## Strength of the rain right now, 0..1 (g_wetness gated: damp is not rain).
+## Strength of the rain right now, 0..1 (gated: damp is not rain). The weather system's washing water, which a drizzle
+## never raises (MOOD-6); without one (a test room) the surfaces' wetness.
 func rain_level() -> float:
 	var wet: float = rain_override
 	if wet < 0.0:
-		var env: WorldEnvironmentController = WorldEnvironmentController.current()
-		wet = env.wetness() if env != null else 0.0
+		var weather: WeatherSystem = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem if is_inside_tree() else null
+		if weather != null:
+			wet = weather.washing_water()
+		else:
+			var env: WorldEnvironmentController = WorldEnvironmentController.current()
+			wet = env.wetness() if env != null else 0.0
 	return smoothstep(tuning.rain_gate_low, tuning.rain_gate_high, wet)
 
 
@@ -778,19 +789,189 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 			rec["splats"] = splats
 			_push_splats(mi, rec)
 			return
+	var slot: int = -1
 	if splats.size() >= MAX_SPLATS:
-		var oldest: int = 0
-		for i: int in range(splats.size()):
+		var least: int = 0                                # the one that is missed least: the smallest, of equals the driest
+		for i: int in range(1, splats.size()):
 			var a: Dictionary = splats[i]
-			var b: Dictionary = splats[oldest]
+			var b: Dictionary = splats[least]
+			var ra: float = a["r"]
+			var rb: float = b["r"]
 			var ta: float = a["t"]
 			var tb: float = b["t"]
-			if ta > tb:
-				oldest = i
-		splats.remove_at(oldest)
-	splats.append({"pos": local, "r": radius, "t": 0.0})
+			if ra < rb or (ra == rb and ta > tb):
+				least = i
+		slot = least
+	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0}
+	_await_bind(mi, wound)
+	if slot >= 0:
+		splats[slot] = wound                            # in its place: the others keep their slot, and so their shape
+	else:
+		splats.append(wound)
 	rec["splats"] = splats
 	_push_splats(mi, rec)
+
+
+# ------------------------------------------------------------------------------------------------ wounds that move
+## The shader sees the skinned position, so a wound fixed in mesh space swam as the cloth moved through it. Each wound
+## remembers the skin of the nearest vertex (up to 4 bones) and where it sat in their rest space, and is carried along.
+## The binding waits for the next skeleton_updated: only there do the bone poses hold what the modifiers (the hit lean, a
+## ragdoll) add, so what is on screen. A mesh without a skin (a weapon) keeps its wound where it was set.
+func _await_bind(mi: MeshInstance3D, wound: Dictionary) -> void:
+	if mi.skin == null or mi.mesh == null:
+		return
+	var skel: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if skel == null:
+		return
+	wound["fresh"] = true
+	_follow_start(skel, mi.get_instance_id())
+
+
+## Binds `wound` to the skin as it stands now. The vertex arrays are SegmentMap's (read when the body was built).
+func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> void:
+	var local: Vector3 = wound["pos"]
+	var skin: Skin = mi.skin
+	var map: SegmentMap = SegmentMap.for_mesh(mi.mesh, skin)
+	var n: int = map.stride
+	if map.weights.size() < map.vertex_count * n:
+		return
+	var bone_of: PackedInt32Array = PackedInt32Array()
+	var posed: Array[Transform3D] = []                  # bind pose to mesh space, as the skin stands now
+	var back: PackedVector3Array = PackedVector3Array()  # the hit seen from each bone's rest
+	for k: int in range(skin.get_bind_count()):
+		var bone: int = skin.get_bind_bone(k)
+		if bone < 0:
+			bone = skel.find_bone(skin.get_bind_name(k))
+		bone_of.append(bone)
+		var x: Transform3D = skel.get_bone_global_pose(bone) * skin.get_bind_pose(k) if bone >= 0 else Transform3D.IDENTITY
+		posed.append(x)
+		back.append(x.affine_inverse() * local)
+	# Roughly first (the hit taken back through each vertex's strongest bone), then the near ones skinned in full: on a
+	# skirt the strongest bone alone is centimetres off.
+	var best: int = -1
+	var best_d: float = INF
+	var rough: int = -1
+	var rough_d: float = INF
+	for i: int in range(map.vertex_count):
+		var top: int = i * n
+		for j: int in range(i * n + 1, i * n + n):
+			if map.weights[j] > map.weights[top]:
+				top = j
+		var d: float = map.vertices[i].distance_squared_to(back[map.bones[top]])
+		if d < rough_d:
+			rough_d = d
+			rough = i
+		if d > NEAR_M * NEAR_M:
+			continue
+		var v: Vector3 = map.vertices[i]
+		var at: Vector3 = Vector3.ZERO
+		var sum: float = 0.0
+		for j: int in range(i * n, i * n + n):
+			var w: float = map.weights[j]
+			if w > 0.001:
+				at += (posed[map.bones[j]] * v) * w
+				sum += w
+		var off: float = (at / maxf(sum, 0.001)).distance_squared_to(local)
+		if off < best_d:
+			best_d = off
+			best = i
+	if best < 0:
+		best = rough
+	if best < 0:
+		return
+	var picks: Array[Vector2] = []                      # (weight, bind)
+	for j: int in range(best * n, best * n + n):
+		if map.weights[j] > 0.001 and bone_of[map.bones[j]] >= 0:
+			picks.append(Vector2(map.weights[j], map.bones[j]))
+	picks.sort()
+	picks.reverse()
+	picks.resize(mini(picks.size(), 4))
+	var total: float = 0.0
+	for p: Vector2 in picks:
+		total += p.x
+	if total <= 0.0:
+		return
+	var blend: Transform3D = Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+	for p: Vector2 in picks:
+		var x: Transform3D = posed[int(p.y)]
+		var w: float = p.x / total
+		blend.basis.x += x.basis.x * w
+		blend.basis.y += x.basis.y * w
+		blend.basis.z += x.basis.z * w
+		blend.origin += x.origin * w
+	if absf(blend.basis.determinant()) < 0.05:
+		return
+	var rest: Vector3 = blend.affine_inverse() * local
+	var ids: PackedInt32Array = PackedInt32Array()
+	var in_bone: PackedVector3Array = PackedVector3Array()
+	var share: PackedFloat32Array = PackedFloat32Array()
+	for p: Vector2 in picks:
+		ids.append(bone_of[int(p.y)])
+		in_bone.append(skin.get_bind_pose(int(p.y)) * rest)
+		share.append(p.x / total)
+	wound["bones"] = ids
+	wound["at"] = in_bone
+	wound["share"] = share
+
+
+## skeleton_updated comes after the modifiers (the hit lean, a ragdoll) and only while the pose changes: a body at rest
+## costs nothing.
+func _follow_start(skel: Skeleton3D, mesh_id: int) -> void:
+	var key: int = skel.get_instance_id()
+	if not _followed.has(key):
+		var meshes: Array[int] = []
+		_followed[key] = {"skel": skel, "meshes": meshes}
+		skel.skeleton_updated.connect(_follow.bind(key))
+	var entry: Dictionary = _followed[key]
+	var list: Array[int] = entry["meshes"]
+	if not list.has(mesh_id):
+		list.append(mesh_id)
+
+
+func _follow(key: int) -> void:
+	if not _followed.has(key):
+		return
+	var entry: Dictionary = _followed[key]
+	var skel: Skeleton3D = entry["skel"]
+	var list: Array[int] = entry["meshes"]
+	for i: int in range(list.size() - 1, -1, -1):
+		if not _stained.has(list[i]):
+			list.remove_at(i)                           # washed off or forgotten
+			continue
+		var rec: Dictionary = _stained[list[i]]
+		var raw: Variant = rec["node"]
+		if not is_instance_valid(raw):
+			list.remove_at(i)
+			continue
+		var mi: MeshInstance3D = raw
+		if mi.is_visible_in_tree():
+			_move_wounds(mi, rec, skel)
+	if list.is_empty():
+		skel.skeleton_updated.disconnect(_follow.bind(key))
+		_followed.erase(key)
+
+
+func _move_wounds(mi: MeshInstance3D, rec: Dictionary, skel: Skeleton3D) -> void:
+	var splats: Array = rec["splats"]
+	var moved: bool = false
+	for entry: Variant in splats:
+		var wound: Dictionary = entry
+		if wound.erase("fresh"):
+			_bind_wound(mi, skel, wound)                # at rest where it was hit: the first move keeps it there
+		if not wound.has("bones"):
+			continue
+		var ids: PackedInt32Array = wound["bones"]
+		var in_bone: PackedVector3Array = wound["at"]
+		var share: PackedFloat32Array = wound["share"]
+		var centre: Vector3 = Vector3.ZERO
+		for j: int in range(ids.size()):
+			centre += (skel.get_bone_global_pose(ids[j]) * in_bone[j]) * share[j]
+		var was: Vector3 = wound["pos"]
+		if centre.distance_squared_to(was) > 0.000001:
+			wound["pos"] = centre
+			moved = true
+	if moved:
+		_push_splats(mi, rec)
 
 
 func _push_splats(mi: MeshInstance3D, rec: Dictionary) -> void:
@@ -872,6 +1053,12 @@ func _forget_oldest_stain() -> void:
 			oldest_age = a
 			oldest = _id_of(id)
 	if oldest != -1:
+		var gone: Dictionary = _stained[oldest]
+		var raw: Variant = gone["node"]
+		if is_instance_valid(raw):                          # its stain goes too: unrecorded it would stay, and swim
+			var mi: MeshInstance3D = raw
+			mi.set_instance_shader_parameter(STAIN_UNIFORM_AMOUNT, 0.0)
+			_clear_splats(mi, gone)
 		_stained.erase(oldest)
 
 
@@ -911,6 +1098,10 @@ func _step_stains(dt: float) -> void:
 			dead.append(_id_of(id))
 	for id: int in dead:
 		_stained.erase(id)
+	for key: int in _followed.keys():                   # a freed body takes its signal with it; drop its entry
+		var entry: Dictionary = _followed[key]
+		if not is_instance_valid(entry["skel"]):
+			_followed.erase(key)
 
 
 func _age_splats(mi: MeshInstance3D, rec: Dictionary, dt: float) -> void:

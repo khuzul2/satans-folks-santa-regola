@@ -1865,15 +1865,6 @@
    "worst_speed": 20.4,
    "worst_rot": 2580.55,
    "tracks": 9
-  },
-  "player:wpn_throwing_knife:throw": {
-   "reason": "P3-U authored grips: swing end snaps weapon and hands to the guard in one frame, knife hand-IK flip; owner AN-12",
-   "track": "arm_r_lower",
-   "kind": "rot",
-   "worst": 9726.48,
-   "worst_speed": 21.45,
-   "worst_rot": 9726.48,
-   "tracks": 4
   }
  },
  "motion_camera": {

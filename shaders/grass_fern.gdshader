@@ -6,6 +6,8 @@ render_mode cull_disabled;
 
 global uniform vec3 g_wind;
 global uniform float g_wetness;
+#include "res://shaders/inc/leaf_green.gdshaderinc"
+uniform float green_amount : hint_range(0.0, 1.0) = 1.0;
 
 uniform vec3 col_base : source_color = vec3(0.070, 0.110, 0.045);
 uniform vec3 col_tip : source_color = vec3(0.190, 0.250, 0.085);
@@ -45,9 +47,10 @@ void fragment() {
 	ALPHA = a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 c = mix(col_base, col_tip, smoothstep(0.0, 1.0, along) * (0.6 + 0.4 * v_tone));
+	c = leaf_green(c, green_amount);
 	c = mix(c, col_dry, v_dry * smoothstep(0.3, 0.9, along) * 0.8);
 	c *= 0.75 + 0.45 * v_tone;
-	c = mix(c, col_base * 0.8, rachis * 0.7);
+	c = mix(c, leaf_green(col_base * 0.8, green_amount), rachis * 0.7);
 	c *= mix(1.0, 0.6, clamp(g_wetness, 0.0, 1.0));
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
