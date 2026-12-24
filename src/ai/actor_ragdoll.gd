@@ -234,10 +234,12 @@ func _tick(delta: float) -> bool:
 	_rest_t = minf(_rest_t + delta, tuning.settle_after_s) if falling else _rest_t + delta
 	var busy: bool = _rest_t < tuning.sleep_after_s
 	for j: Joint in joints:
-		var folding: bool = j.fold != 0.0 and t < fall.fold_s
-		var ended: bool = j.fold != 0.0 and not folding and t - delta < fall.fold_s
+		# a leg that is already dropping is driven no further: the motor would beat its knee into the ground
+		var ended: bool = j.fold != 0.0 and (t >= fall.fold_s or j.child.linear_velocity.y < -tuning.fold_until_mps)
 		if ended:
+			j.fold = 0.0
 			_turn(j, 0.0)
+		var folding: bool = j.fold != 0.0
 		if t - delta >= j.seconds and not folding and not ended:
 			continue          # no more writes: a written joint keeps its bodies awake
 		var torque: float = lerpf(j.spec.slack_nm, j.strength, 1.0 - smoothstep(0.0, 1.0, t / j.seconds))
