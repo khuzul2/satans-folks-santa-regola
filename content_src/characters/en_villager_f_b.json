@@ -5,7 +5,7 @@
   "seed": 31,
   "target_triangles": 2050,
   "style": "kirtle",
-  "day_tones": {"tunic": 1.78, "sleeve": 1.9, "apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
+  "day_tones": {"tunic": 1.38, "sleeve": 1.67, "skirt": 1.38, "hose": 2.9, "wrap": 1.8, "apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#2F3A40",
@@ -116,17 +116,17 @@
       "cuff_roll_m": -0.014,
       "skirt_fold_m": 0.022,
       "skirt_ragged_m": 0.035,
-      "skirt_base_m": 0.05,
+      "skirt_base_m": 0.066,
       "skirt_top_m": 0.032,
-      "stride_pull": 1.35,
+      "stride_pull": 2.0,
       "stride_width_m": 0.16,
       "hem_z": 0.08
     },
     "colours": {
-      "tunic": "#6A6254",
-      "sleeve": "#645C50",
-      "hose": "#6E6758",
-      "wrap": "#6E6758",
+      "tunic": "#666560",
+      "sleeve": "#5F5F5B",
+      "hose": "#6A6965",
+      "wrap": "#6A6965",
       "coif": "#968E7C",
       "shirt": "#6A6250",
       "cuff": "#1E1B18"

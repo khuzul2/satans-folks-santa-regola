@@ -426,8 +426,8 @@ _WIDE = {"cuff_len_m": 0.155, "cuff_back_m": 0.035, "cuff_roll_m": -0.014}      
 _SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13, "cols": 8}
 
 
-# LOOK-4: gowns to the ankle and long cloaks. The hose under a pale gown takes the gown's colour, so a knee that touches the cloth in a long stride does not show.
-_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.050, "skirt_top_m": 0.032, "stride_pull": 1.35, "stride_width_m": 0.16}
+# LOOK-4 (no cloth colour within 0.05, linear, of the skin colour: the bake would paint it as skin): gowns to the ankle and long cloaks. The hose under a pale gown takes the gown's colour, so a knee that touches the cloth in a long stride does not show.
+_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.066, "skirt_top_m": 0.032, "stride_pull": 2.0, "stride_width_m": 0.16}
 
 
 def _cloak(**k: object) -> dict:
@@ -441,7 +441,7 @@ def _face(target: int) -> dict:
 
 
 DRESS = {
-    "en_villager": {**_face(1920), "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.55},
+    "en_villager": {**_face(1920), "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, "hem_z": 0.55, "skirt_base_m": 0.060, "skirt_top_m": 0.026, "stride_pull": 2.0, "stride_width_m": 0.16},
                     "colours": {"tunic": "#4E4536", "sleeve": "#4A4133", "hood": "#3A3228", "hose": "#2E2A24", "cuff": "#1D1A17", "cape": "#2F2A24"},
                     "add": [_hair(cheek=True, side_m=-0.075, back_m=-0.115, wave_m=0.006, locks=[[-62, 0.03, 0.10, 0.007]]),
                             {"type": "caped_hood", "key": "hood", "down": True, "roll": False}, {"type": "neck_folds", "key": "hood"}, _SLEEVES, _cloak(hem_z=0.30, off_top=0.015)]},
@@ -449,7 +449,7 @@ DRESS = {
                       "colours": {"tunic": "#57503F", "sleeve": "#544C3C", "hose": "#4C4537", "hood": "#40352A", "apron": "#33261B", "cuff": "#1E1B18", "hair": "#6E6A62"},
                       "add": [{"type": "caped_hood", "key": "hood"}, {"type": "beard", "key": "hair", "len_m": 0.022, "volume_m": 0.012, "clumps": 8}, _SLEEVES]},
     "en_villager_c": {**_face(2150), "lined": ["hair"], "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.10, "skirt_top_m": 0.018, "belt_tight_m": 0.012},
-                      "colours": {"tunic": "#726A5B", "sleeve": "#6C6455", "hose": "#6A6354", "wrap": "#6A6354", "cape": "#37312A", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
+                      "colours": {"tunic": "#676660", "sleeve": "#666560", "hose": "#6A6965", "wrap": "#6A6965", "cape": "#37312A", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
                               {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
                               {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, off_top=0.058, off_hem=0.21)]},
@@ -457,7 +457,7 @@ DRESS = {
                       "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69", "cuff": "#6A6250"},
                       "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}, _SLEEVES]},
     "en_villager_f_b": {**_face(1944), "head": {"type": "hair"}, "drop": ["collar"], "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.08},
-                        "colours": {"tunic": "#6A6254", "sleeve": "#645C50", "hose": "#6E6758", "wrap": "#6E6758", "coif": "#968E7C", "shirt": "#6A6250", "cuff": "#1E1B18"},
+                        "colours": {"tunic": "#666560", "sleeve": "#5F5F5B", "hose": "#6A6965", "wrap": "#6A6965", "coif": "#968E7C", "shirt": "#6A6250", "cuff": "#1E1B18"},
                         "add": [{"type": "coif", "key": "coif"}, {**_SHIRT, "lining": True}, _SLEEVES]},
     "en_watchman": {"tri_budget": 3950, "lined": ["hood"], "head": {"type": "hair"}, "texture": {"coarse": 0.3, "grime": 0.5},
                     "add": [{"type": "caped_hood", "key": "hood", "peak_m": 0.020, "fall_m": 0.15}]},

@@ -115,9 +115,9 @@
       "cuff_roll_m": -0.014,
       "skirt_fold_m": 0.022,
       "skirt_ragged_m": 0.035,
-      "skirt_base_m": 0.05,
+      "skirt_base_m": 0.066,
       "skirt_top_m": 0.032,
-      "stride_pull": 1.35,
+      "stride_pull": 2.0,
       "stride_width_m": 0.16,
       "hem_z": 0.13
     },

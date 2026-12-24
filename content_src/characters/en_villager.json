@@ -124,7 +124,11 @@
       "cuff_len_m": 0.155,
       "cuff_back_m": 0.035,
       "cuff_roll_m": -0.014,
-      "hem_z": 0.55
+      "hem_z": 0.55,
+      "skirt_base_m": 0.06,
+      "skirt_top_m": 0.026,
+      "stride_pull": 2.0,
+      "stride_width_m": 0.16
     },
     "colours": {
       "tunic": "#4E4536",
