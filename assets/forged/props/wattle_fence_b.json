@@ -1,0 +1,39 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      1.0767,
+      1.2105,
+      0.0643
+    ],
+    "min": [
+      -1.0696,
+      -0.2513,
+      -0.0603
+    ],
+    "size": [
+      2.1463,
+      1.4618,
+      0.1246
+    ]
+  },
+  "budget_triangles": 700,
+  "builder": "wattle",
+  "bytes": 25680,
+  "file": "assets/forged/props/wattle_fence_b.glb",
+  "id": "wattle_fence_b",
+  "kind": "made",
+  "length_m": 2.1462,
+  "markers": {},
+  "materials": [
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the 2 m panel",
+  "params": {
+    "height": 1.0,
+    "rows": 9,
+    "seed": 32
+  },
+  "triangles": 446,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
