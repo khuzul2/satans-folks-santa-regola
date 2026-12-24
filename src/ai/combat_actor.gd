@@ -730,7 +730,7 @@ func _physics_process(delta: float) -> void:
 		if animator != null and (ragdoll == null or ragdoll.handing_over()):
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
 		if ragdoll != null and ragdoll.handing_over():
-			move_and_collide(Vector3(velocity.x, 0.0, velocity.z) * delta)    # the step he was taking goes on into the fall
+			_carry_on(delta)          # the step he was taking, or the drop he was in, goes on into the fall
 		_clear_fallen(delta)
 		if ragdoll == null or not ragdoll.handing_over():
 			_tick_corpse(delta)
@@ -766,6 +766,18 @@ func _physics_process(delta: float) -> void:
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
 	_tick_rise()
+
+
+## The root of a body killed a moment ago, until the bodies take over: the level speed it had, and in the air the fall it was in.
+func _carry_on(delta: float) -> void:
+	if is_on_floor():
+		move_and_collide(Vector3(velocity.x, 0.0, velocity.z) * delta)
+		return
+	velocity.y = maxf(velocity.y - archetype.gravity * delta, -archetype.max_speed_mps)
+	var hit: KinematicCollision3D = move_and_collide(velocity * delta)
+	if hit != null:
+		velocity.y = 0.0
+		move_and_collide(hit.get_remainder().slide(hit.get_normal()))
 
 
 func _integrate(delta: float) -> void:
