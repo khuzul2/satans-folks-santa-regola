@@ -79,3 +79,33 @@ func test_no_step_over_the_day() -> void:
 		share = s
 		hour += 0.01
 	_done(place)
+
+
+func test_adopting_the_room_changes_no_layer() -> void:
+	var place: Node3D = (load(PLACE) as PackedScene).instantiate() as Node3D
+	(Engine.get_main_loop() as SceneTree).root.add_child(place)
+	var before: Dictionary[Node, int] = {}
+	for n: Node in place.find_children("*", "MeshInstance3D", true, false):
+		before[n] = (n as MeshInstance3D).layers
+	(place.get_node("DayWindow") as DayWindow).adopt()
+	for n: Node in before:
+		assert_eq((n as MeshInstance3D).layers, before[n], "layers of %s (a change under lamps crashes the engine)" % n.name)
+	_done(place)
+
+
+func test_rain_dulls_it_and_the_door_stays_readable_from_the_corridor() -> void:
+	var place: Node3D = _made()
+	var window: DayWindow = place.get_node("DayWindow") as DayWindow
+	var patch: SpotLight3D = window.get_node("Patch") as SpotLight3D
+	window.update(12.0, NOON_SKY)
+	var clear: float = patch.light_energy
+	var kept: float = _share(place)
+	window.update(12.0, NOON_SKY, window.tuning.weather_share[Enums.Weather.RAIN])
+	assert_true(patch.light_energy < 0.75 * clear and _share(place) < kept, "rain is duller")
+	var corridor: Light3D = place.get_node("Lamps/Corridor") as Light3D
+	var door_meshes: int = 0
+	for n: Node in place.get_node("Doors/RoomDoor").find_children("*", "MeshInstance3D", true, false):
+		door_meshes += 1
+		assert_true(corridor.light_cull_mask & (n as MeshInstance3D).layers != 0, "the corridor's lamp still lights the door")
+	assert_true(door_meshes > 0)
+	_done(place)

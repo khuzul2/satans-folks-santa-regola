@@ -20,6 +20,7 @@ var _shaft_material: ShaderMaterial
 var _dust: GPUParticles3D
 var _dust_material: StandardMaterial3D
 var _materials: Dictionary[Material, ShaderMaterial] = {}
+var _door_materials: Dictionary[Material, ShaderMaterial] = {}
 var _people: Array[GeometryInstance3D] = []
 var _scan_in: float = 0.0
 
@@ -55,29 +56,39 @@ static func sky_of(key: LightKey) -> float:
 	return key.sky_horizon_color.srgb_to_linear().get_luminance() * key.sky_energy
 
 
-## The room's own things: the Room mesh, the inn's props inside the box, and their materials.
+## The room's own things (on RoomFlames.ROOM_LAYER) get their own copy of their materials, and so does its door, which
+## stays on the world's layer: the corridor sees its other side.
 func adopt() -> void:
 	var inn: Node3D = get_parent() as Node3D
 	if inn == null or not inn.is_inside_tree():
 		return
 	for n: Node in inn.find_children("*", "MeshInstance3D", true, false):
 		var mesh: MeshInstance3D = n as MeshInstance3D
-		if mesh.mesh == null or is_ancestor_of(mesh) and not mesh.name.begins_with("Shutter"):
+		# the room's things were put on their layer when the inn was built and dressed: changing a mesh's layers here,
+		# with lamps already on it, made the engine crash at shutdown
+		if mesh.mesh == null:
 			continue
-		if mesh.name != InnDressing.ROOM_NAME:
-			# the inn's other parts reach far beyond the room, whatever the middle of their boxes says
-			if mesh.get_parent() == inn and mesh.name != InnDressing.MIRROR_NAME:
+		var into: Dictionary[Material, ShaderMaterial] = _materials
+		if mesh.layers & RoomFlames.ROOM_LAYER == 0:
+			if not (_is_a_door(mesh, inn) and _inside(inn, mesh.global_transform * mesh.get_aabb())):
 				continue
-			if not _inside(inn, mesh.global_transform * mesh.get_aabb()):
-				continue
-		mesh.layers = RoomFlames.ROOM_LAYER
+			into = _door_materials
 		for surface: int in range(mesh.mesh.get_surface_count()):
 			var own: ShaderMaterial = mesh.get_active_material(surface) as ShaderMaterial
 			if own == null or own.shader == null or own.shader.resource_path != WORLD_SHADER:
 				continue
-			if not _materials.has(own):
-				_materials[own] = own.duplicate() as ShaderMaterial
-			mesh.set_surface_override_material(surface, _materials[own])
+			if not into.has(own):
+				into[own] = own.duplicate() as ShaderMaterial
+			mesh.set_surface_override_material(surface, into[own])
+
+
+static func _is_a_door(node: Node, inn: Node3D) -> bool:
+	var at: Node = node.get_parent()
+	while at != null and at != inn:
+		if at is Door:
+			return true
+		at = at.get_parent()
+	return false
 
 
 func _process(delta: float) -> void:
@@ -88,7 +99,7 @@ func _process(delta: float) -> void:
 	if _scan_in <= 0.0:
 		_scan_in = tuning.scan_s
 		find_people()
-	update(controller.hour(), sky_of(controller.last))
+	update(controller.hour(), sky_of(controller.last), controller.weather_mix(tuning.weather_share))
 
 
 ## People standing in the room take the window's light too; those who have left it give the layer back.
@@ -110,13 +121,19 @@ func find_people() -> void:
 			_people.append(g)
 
 
-## Writes the room's light for `hour` under a sky of brightness `sky` (tests call it directly).
-func update(hour: float, sky: float) -> void:
+## Writes the room's light for `hour` under a sky of brightness `sky`; `weather` is the share of it the weather lets
+## through (tests call it directly).
+func update(hour: float, sky: float, weather: float = 1.0) -> void:
 	var day: float = day_share(hour, _curve, _flame_tuning)
-	var bright: float = clampf(sky / maxf(tuning.sky_at_full, 0.001), tuning.sky_floor, 1.0)
-	var share: float = lerpf(1.0, tuning.ambient_share, day)
+	var raw: float = sky / maxf(tuning.sky_at_full, 0.001)
+	var bright: float = clampf(raw, tuning.sky_floor, 1.0) * weather
+	# under a low sky (morning, early evening) the room keeps more of the ambient light, or it goes black
+	var kept: float = lerpf(tuning.ambient_share_dim, tuning.ambient_share, smoothstep(0.35, 0.95, raw)) * weather
+	var share: float = lerpf(1.0, kept, day)
 	for m: ShaderMaterial in _materials.values():
 		m.set_shader_parameter(&"ambient_share", share)
+	for m: ShaderMaterial in _door_materials.values():
+		m.set_shader_parameter(&"ambient_share", maxf(share, lerpf(1.0, tuning.door_ambient_share, day)))
 	_patch.light_energy = tuning.light_energy * bright * day
 	_patch.visible = _patch.light_energy > 0.01
 	_shaft.visible = _patch.visible

@@ -7,5 +7,5 @@ void fragment() {
 	float across = sin(UV.x * PI);
 	float along = sin(clamp(UV.y * 0.9 + 0.05, 0.0, 1.0) * PI);
 	ALBEDO = tint.rgb;
-	ALPHA = tint.a * across * across * along;
+	ALPHA = tint.a * across * across * along * smoothstep(0.6, 2.4, -VERTEX.z);    // no veil before the eye
 }
