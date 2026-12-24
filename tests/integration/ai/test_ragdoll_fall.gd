@@ -237,3 +237,50 @@ func test_a_walking_body_carries_its_speed_into_the_fall() -> void:
 	var v: Vector3 = a.ragdoll.body_of(&"pelvis").linear_velocity
 	assert_true(Vector3(v.x, 0.0, v.z).dot(heading) > 0.3, "it goes on (%.2f m/s)" % v.dot(heading))
 	assert_true((a.global_position - was).dot(heading) > 0.05, "the step is finished")
+
+
+## A woman in a gown to the ankles: her legs stay nearly straight, so the cloth lies along her and does not stand up over folded legs.
+func test_a_long_skirt_keeps_its_legs_straight() -> void:
+	await make_world(4)
+	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CUT]:
+		var a: CombatActor = await _spawn_still(&"en_sister", Vector3(0.0, 0.05, -4.0))
+		assert_eq(ActorRagdoll.model_name(a.skeleton), "en_sister")
+		_kill(a, kind)
+		await frames(REST_FRAMES)
+		for s: String in ["l", "r"]:
+			var knee: Vector2 = _hinge(a, StringName("thigh_" + s), StringName("calf_" + s), -1.0)
+			assert_true(knee.x < 60.0, "%s: knee %s bent %.0f deg" % [kind, s, knee.x])
+		var head: Vector3 = a.ragdoll.body_of(&"Head").global_position
+		var feet: Vector3 = (_end(a.ragdoll.body_of(&"calf_l")) + _end(a.ragdoll.body_of(&"calf_r"))) * 0.5
+		assert_true(Vector2(head.x - feet.x, head.z - feet.z).length() > 1.0, "%s: it lies long, not in a heap" % kind)
+		a.queue_free()
+		await frames(2)
+
+
+## No body leans back over bent knees (the limbo): the thigh never goes far behind the line of the trunk while the knee is bent.
+func test_no_body_bends_back_over_its_knees() -> void:
+	await make_world(3)
+	for kind: StringName in [RagdollTuning.CLUB_HEAD, RagdollTuning.CLUB_BODY, RagdollTuning.CUT, RagdollTuning.MISSILE]:
+		var a: CombatActor = await _spawn_still(&"en_brigand", Vector3(0.0, 0.05, -3.0))
+		_kill(a, kind)
+		var worst: float = 0.0
+		for i: int in range(90):
+			await frames(1)
+			var pelvis: PhysicalBone3D = a.ragdoll.body_of(&"pelvis")
+			if a.ragdoll.handing_over() or pelvis.global_position.y < 0.35:
+				continue
+			var sk: Skeleton3D = a.skeleton
+			var up: Vector3 = (_end(a.ragdoll.body_of(&"spine_03")) - pelvis.global_position).normalized()
+			var rest: Basis = sk.get_bone_global_rest(sk.find_bone(&"pelvis")).basis.orthonormalized()
+			var ahead: Vector3 = pelvis.global_transform.basis.orthonormalized() * (rest.inverse() * ActorRagdoll.model_forward(sk))
+			ahead = (ahead - up * ahead.dot(up)).normalized()
+			for s: String in ["l", "r"]:
+				var thigh: PhysicalBone3D = a.ragdoll.body_of(StringName("thigh_" + s))
+				var shin: PhysicalBone3D = a.ragdoll.body_of(StringName("calf_" + s))
+				var d: Vector3 = (shin.global_position - thigh.global_position).normalized()
+				if d.angle_to((_end(shin) - shin.global_position).normalized()) > deg_to_rad(50.0):
+					var back: float = rad_to_deg(atan2(-d.dot(ahead), -d.dot(up)))
+					worst = maxf(worst, back if back < 90.0 else 0.0)
+		assert_true(worst < 30.0, "%s: the hips bent back %.0f deg" % [kind, worst])
+		a.queue_free()
+		await frames(2)
