@@ -3,7 +3,9 @@
   "role": "M2 enemy body: grim male villager. Belted tunic with a ragged skirt, rolled cuffs, leg wraps, turnshoes, felt cap over cropped hair, pouch.",
   "body": "male",
   "seed": 3,
-  "target_triangles": 2150,
+  "target_triangles": 1611,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "tunic",
   "day_tones": {"tunic": 1.2, "sleeve": 1.2, "cap": 1.4, "shirt": 1.2, "hair": 1.7, "cuff": 2.2, "brow": 0.04},
   "colours": {
@@ -56,7 +58,7 @@
     "mouth_skew": 0.1
   },
   "texture": {
-    "patches": 3,
+    "patches": 3, "patch_spots": [[838, 949], [929, 325], [990, 808], [870, 153]],
     "stains": 0.6,
     "soot": 0.25,
     "sweat": 0.5
