@@ -307,12 +307,6 @@ transform = Transform3D(-0.9848119, 0, -0.17362452, 0, 1, 0, 0.17362452, 0, -0.9
 [node name="gy_gravestone-broken_82" type="Node3D" parent="." unique_id=1521580316 instance=ExtResource("8_wewic")]
 transform = Transform3D(-0.9975823, 0, -0.069495015, 0, 1, 0, 0.069495015, 0, -0.9975823, 10.1742735, 0, 7.8181734)
 
-[node name="gy_gravestone-round_83" type="Node3D" parent="." unique_id=611694175 instance=ExtResource("6_3h2wg")]
-transform = Transform3D(-0.9808613, 0, 0.19470774, 0, 1, 0, -0.19470774, 0, -0.9808613, -10.515633, 0, 5.3220797)
-
-[node name="gy_gravestone-cross_84" type="Node3D" parent="." unique_id=2097815296 instance=ExtResource("7_rowru")]
-transform = Transform3D(-0.9881196, 0, -0.15368687, 0, 1, 0, 0.15368687, 0, -0.9881196, -8.249729, 0, 5.5525827)
-
 [node name="gy_gravestone-cross-large_85" type="Node3D" parent="." unique_id=1280220022 instance=ExtResource("5_quf8u")]
 transform = Transform3D(-0.992602, 0, 0.1214135, 0, 1, 0, -0.1214135, 0, -0.992602, -3.0845196, 0, 5.288815)
 
@@ -325,9 +319,6 @@ transform = Transform3D(-0.9863945, 0, 0.16439544, 0, 1, 0, -0.16439544, 0, -0.9
 [node name="gy_gravestone-decorative_88" type="Node3D" parent="." unique_id=1509607519 instance=ExtResource("10_ew822")]
 transform = Transform3D(-0.99670225, 0, 0.081146, 0, 1, 0, -0.081146, 0, -0.99670225, 10.254993, 0, 5.450118)
 
-[node name="gy_gravestone-round_89" type="Node3D" parent="." unique_id=1439219120 instance=ExtResource("6_3h2wg")]
-transform = Transform3D(-0.9999742, 0, 0.0071810186, 0, 1, 0, -0.0071810186, 0, -0.9999742, -7.936507, 0, 2.9468987)
-
 [node name="gy_gravestone-wide_90" type="Node3D" parent="." unique_id=373556656 instance=ExtResource("4_yr7xo")]
 transform = Transform3D(-0.9994427, 0, 0.033380896, 0, 1, 0, -0.033380896, 0, -0.9994427, -5.5936217, 0, 3.0452507)
 
@@ -339,12 +330,6 @@ transform = Transform3D(-0.9999132, 0, 0.013176211, 0, 1, 0, -0.013176211, 0, -0
 
 [node name="gy_gravestone-wide_93" type="Node3D" parent="." unique_id=1768530657 instance=ExtResource("4_yr7xo")]
 transform = Transform3D(-0.9934165, 0, -0.11455873, 0, 1, 0, 0.11455873, 0, -0.9934165, 9.921569, 0, 2.9719996)
-
-[node name="gy_gravestone-bevel_94" type="Node3D" parent="." unique_id=1397399807 instance=ExtResource("9_ga20m")]
-transform = Transform3D(-0.99550337, 0, 0.09472633, 0, 1, 0, -0.09472633, 0, -0.99550337, -10.533761, 0, 0.8739071)
-
-[node name="gy_gravestone-cross-large_95" type="Node3D" parent="." unique_id=1671872606 instance=ExtResource("5_quf8u")]
-transform = Transform3D(-0.99950147, 0, -0.031572904, 0, 1, 0, 0.031572904, 0, -0.99950147, -8.393408, 0, 0.6773098)
 
 [node name="gy_gravestone-roof_96" type="Node3D" parent="." unique_id=1065492032 instance=ExtResource("11_g25mi")]
 transform = Transform3D(-0.9963728, 0, -0.08509498, 0, 1, 0, 0.08509498, 0, -0.9963728, 5.027329, 0, 0.70849925)

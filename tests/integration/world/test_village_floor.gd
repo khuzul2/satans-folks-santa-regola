@@ -14,6 +14,13 @@ const LEDGE: float = 0.06              # what a foot does not notice
 const PROP: float = 0.3                # higher than this it is a wall or a stone, not the floor
 const FENCE_Z: float = -26.0           # the iron fence stands on a foot of its own, 0.2 m high
 const FENCE_HALF: float = 0.45
+## The people of a burial stand here (world metres; BURIAL_PLACE in tools/world/author_village.gd and author_dressing.py).
+const BURIAL: Rect2 = Rect2(-12.5, -37.5, 5.0, 5.0)
+const YARD_ORIGIN: Vector2 = Vector2(0.0, -38.0)
+const BODY: float = 0.35
+const TALL: float = 1.8
+const MOUND_HALF: float = 1.0          # half a grave mound's length: it must not reach in either
+const LAID: String = "res://content_src/world/out/dressing.json"
 const FALL: float = 0.6
 const ARRIVED: float = 0.4
 
@@ -121,3 +128,45 @@ func test_no_ledge_round_the_cover() -> void:
 func test_there_is_ground_everywhere() -> void:
 	_check_floor(YARD, 0.5, "the churchyard")
 	_check_floor(VILLAGE, 1.0, "the village")
+
+
+## The place where the people of a burial stand is empty: a body stands everywhere on it, and nothing lies on it or reaches in.
+func test_the_burial_place_is_empty() -> void:
+	var space: PhysicsDirectSpaceState3D = _p.get_world_3d().direct_space_state
+	var capsule: CapsuleShape3D = CapsuleShape3D.new()
+	capsule.radius = BODY
+	capsule.height = TALL
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = Layers.WORLD
+	var x: float = BURIAL.position.x + BODY
+	while x <= BURIAL.end.x - BODY:
+		var z: float = BURIAL.position.y + BODY
+		while z <= BURIAL.end.y - BODY:
+			query.transform = Transform3D(Basis.IDENTITY, Vector3(x, _field.height_at(x, z) + 0.12 + TALL * 0.5, z))
+			for hit: Dictionary in space.intersect_shape(query, 4):
+				var body: Node = hit["collider"]
+				assert_true(false, "one can stand at (%.1f, %.1f): %s" % [x, z, body.get_path()])
+			z += 0.35
+		x += 0.35
+	var laid: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAID))
+	var meshes: Array = JsonUtil.get_array(laid, "meshes")
+	var seen: int = 0
+	for entry: Variant in JsonUtil.get_array(laid, "groups"):
+		var group: Dictionary = entry
+		var poi: String = JsonUtil.get_string(group, "poi")
+		if poi != "" and poi != "poi_church":
+			continue
+		for item: Variant in JsonUtil.get_array(group, "items"):
+			var it: Array = item
+			if JsonUtil.to_float(it[3]) >= 2.0:                # ivy high on the wall is in nobody's way
+				continue
+			seen += 1
+			var mesh: Dictionary = meshes[int(JsonUtil.to_float(it[0]))]
+			var path: String = JsonUtil.get_string(mesh, "path")
+			var at: Vector2 = Vector2(JsonUtil.to_float(it[1]), JsonUtil.to_float(it[2])) + (YARD_ORIGIN if poi != "" else Vector2.ZERO)
+			var yaw: float = deg_to_rad(JsonUtil.to_float(it[4]))
+			var along: Vector2 = Vector2(sin(yaw), cos(yaw)) * (MOUND_HALF if path.contains("grave_mound") else 0.0)
+			for step: float in [-1.0, 0.0, 1.0]:
+				assert_false(BURIAL.has_point(at + along * step), "%s lies at (%.1f, %.1f)" % [path.get_file(), at.x, at.y])
+	assert_true(seen > 50, "the dressing was read (%d)" % seen)

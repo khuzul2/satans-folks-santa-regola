@@ -49,6 +49,9 @@ const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
 const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
 ## The ground's own material: it goes by the place in the world, so mud, cobbles, rain and puddles run on over the cover.
 const CRYPT_EARTH: String = "res://scenes/world/terrain_master.tres"
+## The people of a burial stand here (x, z, in the frame of the yard): no stone of the old rows.
+const BURIAL_PLACE: Rect2 = Rect2(-12.5, 0.5, 5.0, 5.0)
+const STONE_REACH: float = 0.3
 
 var _only: String = ""
 
@@ -544,7 +547,9 @@ func _churchyard(b: VillageBuilder) -> void:
 				continue
 			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
 			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
-			b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			var stone: Node3D = b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			if BURIAL_PLACE.grow(STONE_REACH).has_point(Vector2(sx, sz)):
+				stone.free()               # after its number is given: the names of the other pieces and lamps stay
 	for row2: int in range(4):
 		for col2: int in range(3):
 			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
