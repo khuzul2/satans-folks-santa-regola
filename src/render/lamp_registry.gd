@@ -9,7 +9,6 @@ extends Node
 ## of lamps with shadow_enabled never exceeds the limit, not even for a frame.
 
 const TUNING_PATH: String = "res://content/light/light_tuning.tres"
-const META_CUBE: StringName = &"shadow_cube"     # this omni lamp keeps cube shadows
 
 static var _current: LampRegistry = null
 
@@ -144,7 +143,7 @@ func update(delta: float) -> void:
 		if omni != null:
 			# Two paraboloid passes instead of six cube faces: the scene is drawn 3x less often per lamp at night.
 			# A lamp that shines at thin floors from close by asks for the cube: the paraboloids let light through them.
-			var dual: bool = tuning.lamp_shadow_dual and not omni.has_meta(META_CUBE)
+			var dual: bool = tuning.lamp_shadow_dual
 			omni.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID if dual else OmniLight3D.SHADOW_CUBE
 		lamp.shadow_enabled = true
 		_holders[lamp] = true

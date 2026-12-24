@@ -15,6 +15,7 @@ const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
 const CEILING_LAYER: int = 1 << 8
+const DOOR_LAYER: int = 1 << 7        # that room's door, seen from both sides: the corridor's lamps reach it, the hearth does not
 const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it
                                       # out (VIS-24); by day the window's light falls on it alone (MOOD-12)
 
@@ -59,12 +60,12 @@ static func key_of(light: Node) -> String:
 	return "%s/%s" % [place.scene_file_path.get_file().get_basename(), lamp]
 
 
-## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
 ## The night's share in the room with one window: its lamps come up at dusk, before the village's (MOOD-12).
 static func window_night(hour: float, night: float, t: RoomFlameTuning) -> float:
 	return maxf(night, smoothstep(t.window_dusk_from, t.window_dusk_full, hour))
 
 
+## The energy a lamp burns at `night` (0 day .. 1 night) when it was given `base`. Whether it counts for a rule does not change.
 static func energy_at(base: float, night_energy: float, night: float, t: RoomFlameTuning) -> float:
 	var e: float = lerpf(base, night_energy, night)
 	if base <= t.rule_energy:

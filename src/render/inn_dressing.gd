@@ -129,7 +129,7 @@ func _build_fire(src: MeshInstance3D) -> void:
 		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
 			_add_fill(lamp as OmniLight3D, RoomFlames.CEILING_FILL, RoomFlames.CEILING_LAYER)
-			_put_in_room(parent as Node3D)
+			_put_in_room(parent as Node3D, lamp)
 
 
 ## A fill beside the room's lamp, out until RoomFlames lights it. It casts no shadow and is in no group.
@@ -177,7 +177,7 @@ static func triangles_of(mesh: Mesh) -> int:
 static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 	var place: AABB = fireplace_of(fire)
 	var ceiling: Vector2 = Vector2(fire.position.y, fire.position.y) + CEILING_ABOVE_FIRE
-	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
+	var meshes: Array[ArrayMesh] = [ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new(), ArrayMesh.new()]
 	for surface: int in range(mesh.get_surface_count()):
 		var material: Material = mesh.surface_get_material(surface)
 		var arrays: Array = mesh.surface_get_arrays(surface)
@@ -190,7 +190,7 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 			for i: int in range(points.size()):
 				indices.append(i)
 		var file: String = material.resource_path.get_file().get_basename() if material != null else ""
-		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+		var parts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
 		for i: int in range(0, indices.size(), 3):
 			var mid: Vector3 = (points[indices[i]] + points[indices[i + 1]] + points[indices[i + 2]]) / 3.0
 			var down: float = (normals[indices[i]].y + normals[indices[i + 1]].y + normals[indices[i + 2]].y) / 3.0
@@ -204,7 +204,7 @@ static func split_shell(mesh: ArrayMesh, fire: AABB) -> Array[ArrayMesh]:
 				part = 3
 			for k: int in range(3):
 				parts[part].append(indices[i + k])
-		for part: int in range(5):
+		for part: int in range(4):
 			_add_part(meshes[part], arrays, parts[part], material)
 	return meshes
 
@@ -216,15 +216,29 @@ static func _faces_room(a: Vector3, b: Vector3, c: Vector3, out: Vector3) -> boo
 	return ROOM_BOX.has_point((a + b + c) / 3.0 + out * ROOM_FACING_M)
 
 
-## The inn's own doors, chest, washstand and mirror that lie wholly in the rented room.
-static func _put_in_room(inn: Node3D) -> void:
+## The inn's own chest, washstand and mirror that lie wholly in the rented room go on its layer. Its door gets a layer
+## of its own: it keeps the corridor's lamps, and `hearth` leaves it out.
+static func _put_in_room(inn: Node3D, hearth: Light3D) -> void:
 	if inn == null or not inn.is_inside_tree():
 		return
 	var room: AABB = ROOM_BOX.grow(ROOM_REACH_M)
 	for n: Node in inn.find_children("*", "GeometryInstance3D", true, false):
 		var g: GeometryInstance3D = n as GeometryInstance3D
 		if g.layers == 1 and room.encloses(inn.global_transform.affine_inverse() * (g.global_transform * g.get_aabb())):
-			g.layers = RoomFlames.ROOM_LAYER
+			if _on_a_door(g, inn):
+				g.layers = RoomFlames.DOOR_LAYER
+				hearth.light_cull_mask &= ~RoomFlames.DOOR_LAYER
+			else:
+				g.layers = RoomFlames.ROOM_LAYER
+
+
+static func _on_a_door(node: Node, inn: Node3D) -> bool:
+	var at: Node = node
+	while at != null and at != inn:
+		if at is Door:
+			return true
+		at = at.get_parent()
+	return false
 
 
 static func _add_part(mesh: ArrayMesh, arrays: Array, indices: PackedInt32Array, material: Material) -> void:

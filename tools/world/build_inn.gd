@@ -966,7 +966,7 @@ func _inn_nodes(root: Node3D) -> void:
 	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	# the upper floor is 4 cm thick and this lamp's shadow let amber slivers through it into the rented room, whose own
 	# meshes lie on a layer of their own (InnDressing): leaving it out costs nothing
-	hearth.light_cull_mask &= ~RoomFlames.ROOM_LAYER
+	hearth.light_cull_mask &= ~(RoomFlames.ROOM_LAYER | RoomFlames.DOOR_LAYER)
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)

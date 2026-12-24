@@ -13,6 +13,19 @@ func _made() -> Node3D:
 	return place
 
 
+## The inn as the game has it: InnDressing has split the shell and given the room and its door their layers, then the
+## window adopts them.
+func _dressed(dressing: InnDressing) -> Node3D:
+	(Engine.get_main_loop() as SceneTree).root.add_child(dressing)
+	var place: Node3D = (load(PLACE) as PackedScene).instantiate() as Node3D
+	var fire: MeshInstance3D = place.find_child("HearthFire", true, false) as MeshInstance3D
+	fire.set_meta(&"inn_dressed", true)     # built here, now, not on the next frame
+	(Engine.get_main_loop() as SceneTree).root.add_child(place)
+	dressing._build_fire(fire)
+	(place.get_node("DayWindow") as DayWindow).adopt()
+	return place
+
+
 func _done(place: Node3D) -> void:
 	(Engine.get_main_loop() as SceneTree).root.remove_child(place)
 	place.free()
@@ -59,7 +72,7 @@ func test_the_door_has_its_weak_fill_by_day_only() -> void:
 	assert_almost(fill.light_energy, window.tuning.door_fill_energy, 0.001, "whatever the weather")
 	assert_false(fill.shadow_enabled, "no shadow map")
 	assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to any rule")
-	assert_eq(fill.light_cull_mask, RoomFlames.ROOM_LAYER, "it cannot reach the corridor")
+	assert_eq(fill.light_cull_mask, RoomFlames.DOOR_LAYER, "the door and nothing else")
 	window.update(23.0, 0.06)
 	assert_false(fill.visible, "gone at night")
 	_done(place)
@@ -109,7 +122,8 @@ func test_adopting_the_room_changes_no_layer() -> void:
 
 
 func test_rain_dulls_it_and_the_door_stays_readable_from_the_corridor() -> void:
-	var place: Node3D = _made()
+	var dressing: InnDressing = InnDressing.new()
+	var place: Node3D = _dressed(dressing)
 	var window: DayWindow = place.get_node("DayWindow") as DayWindow
 	var patch: SpotLight3D = window.get_node("Patch") as SpotLight3D
 	window.update(12.0, NOON_SKY)
@@ -118,9 +132,35 @@ func test_rain_dulls_it_and_the_door_stays_readable_from_the_corridor() -> void:
 	window.update(12.0, NOON_SKY, window.tuning.weather_share[Enums.Weather.RAIN])
 	assert_true(patch.light_energy < 0.85 * clear and _share(place) < kept, "rain is duller")
 	var corridor: Light3D = place.get_node("Lamps/Corridor") as Light3D
+	var hearth: Light3D = place.get_node("Lamps/Hearth") as Light3D
 	var door_meshes: int = 0
 	for n: Node in place.get_node("Doors/RoomDoor").find_children("*", "MeshInstance3D", true, false):
+		var leaf: MeshInstance3D = n as MeshInstance3D
 		door_meshes += 1
-		assert_true(corridor.light_cull_mask & (n as MeshInstance3D).layers != 0, "the corridor's lamp still lights the door")
+		assert_eq(leaf.layers, RoomFlames.DOOR_LAYER, "dressed")
+		assert_true(corridor.light_cull_mask & leaf.layers != 0, "the corridor's lamp still lights the door by day")
+		assert_eq(hearth.light_cull_mask & leaf.layers, 0, "the hearth does not")
+		assert_null(leaf.get_surface_override_material(0), "and it keeps its full ambient light")
 	assert_true(door_meshes > 0)
+	_done(place)
+	dressing.free()
+
+
+func test_only_who_came_or_went_changes_layers() -> void:
+	var place: Node3D = _made()
+	var window: DayWindow = place.get_node("DayWindow") as DayWindow
+	var actor: Node3D = Node3D.new()
+	var body: MeshInstance3D = MeshInstance3D.new()
+	actor.add_child(body)
+	actor.add_to_group(GroupNames.ACTOR)
+	(Engine.get_main_loop() as SceneTree).root.add_child(actor)
+	actor.global_position = place.global_transform * InnDressing.ROOM_BOX.get_center() - Vector3(0.0, 1.0, 0.0)
+	window.find_people()
+	assert_eq(body.layers, 1 | RoomFlames.ROOM_LAYER, "in the room")
+	window.find_people()
+	assert_eq(body.layers, 1 | RoomFlames.ROOM_LAYER, "still")
+	actor.global_position += Vector3(20.0, 0.0, 0.0)
+	window.find_people()
+	assert_eq(body.layers, 1, "gone")
+	actor.free()
 	_done(place)

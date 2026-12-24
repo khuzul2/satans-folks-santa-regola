@@ -6,6 +6,7 @@ var world_seed: int = 0
 var run_number: int = 1
 var deaths: int = 0
 var dead_npcs: Dictionary[StringName, int] = {}     # npc id -> day of death
+var burial_days: Dictionary[StringName, int] = {}    # LOOK-5: day (text) on which the player killed -> BurialRules.Kind
 var persistent_deeds: Array[StringName] = []
 var scars: Array[StringName] = []
 var hollow: Dictionary = {}                          # Legacy Hollow data, JSON-safe, opaque to this class
@@ -18,6 +19,7 @@ func to_dict() -> Dictionary:
 		"run_number": run_number,
 		"deaths": deaths,
 		"dead_npcs": JsonUtil.int_dict_to_json(dead_npcs),
+		"burial_days": JsonUtil.int_dict_to_json(burial_days),
 		"persistent_deeds": JsonUtil.names_to_array(persistent_deeds),
 		"scars": JsonUtil.names_to_array(scars),
 		"hollow": hollow.duplicate(true),
@@ -31,6 +33,7 @@ static func from_dict(d: Dictionary) -> ValleyState:
 	out.run_number = JsonUtil.get_int(d, "run_number", 1)
 	out.deaths = JsonUtil.get_int(d, "deaths")
 	out.dead_npcs = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "dead_npcs"))
+	out.burial_days = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "burial_days"))
 	out.persistent_deeds = JsonUtil.names_from_array(JsonUtil.get_array(d, "persistent_deeds"))
 	out.scars = JsonUtil.names_from_array(JsonUtil.get_array(d, "scars"))
 	out.hollow = JsonUtil.get_dict(d, "hollow").duplicate(true)
