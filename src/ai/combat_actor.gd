@@ -185,6 +185,7 @@ func _build_gear() -> void:
 	_find_model_eyes()
 	if _eye_meshes.is_empty():
 		_mount_eyes()
+	PaleDetail.mount(self)
 
 
 func _take_id() -> void:
