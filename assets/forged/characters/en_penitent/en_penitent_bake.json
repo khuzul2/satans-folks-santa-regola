@@ -4,7 +4,8 @@
   "files": [
     "en_penitent_albedo.png",
     "en_penitent_rough.png",
-    "en_penitent_normal.png"
+    "en_penitent_normal.png",
+    "en_penitent_mask.png"
   ],
   "fill_ratio": 0.702,
   "filled_texels": 736118,

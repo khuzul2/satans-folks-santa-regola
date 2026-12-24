@@ -163,7 +163,8 @@ def scarf(P, it: dict, col: tuple, zn: float) -> None:
     """A cloth tied over nose and mouth: stands off the face, sags in folds and ends in a point on the chest."""
     f = P.dm["face"]
     cy, top = f["cy"], f["nose_z"] + float(it.get("rise_m", 0.024))
-    n = 13
+    ragged = bool(it.get("ragged", False))                                # VIS-29: deep dark folds and a torn lower edge
+    n = 19 if ragged else 13
     rows = [top, f["nose_z"] + 0.004, f["nose_z"] - 0.026, f["nose_z"] - 0.056, zn - 0.02, zn - 0.075]
     rings = []
     for k, z in enumerate(rows):
@@ -176,10 +177,12 @@ def scarf(P, it: dict, col: tuple, zn: float) -> None:
             if abs(u) < 0.62 and k < 4:                                    # over the nose and cheeks: the cloth lies on the highest points
                 y = min(y, min(_surface(P.dm, x + d, z + e, y) for d in (-0.008, 0.0, 0.008) for e in (-0.010, 0.0, 0.010)) - 0.006)
             zz = z + 0.010 * u * u * (1 if k < 2 else 0) + (0.0045 * math.sin(9.0 * u + P.seed + 1.7 * k) if k else 0.0)
-            y -= 0.0065 * math.sin(8.0 * u + 1.3 * k + P.seed) * min(1.0, k / 3.0)
+            y -= (0.014 if ragged and k >= 3 else 0.0065) * math.sin(8.0 * u + 1.3 * k + P.seed) * min(1.0, k / 3.0)
             if k == 5:
                 zz += 0.060 * abs(u)
                 y -= 0.020 * (1.0 - abs(u))
+                if ragged:
+                    zz += (0.020 if i % 2 else -0.016) * (1.0 + 0.5 * math.sin(2.3 * i + P.seed))
             ring.append(Vector((x, y, zz)))
         rings.append(ring)
     P.kit.loft(rings, 1, col, lambda k, i: 0.15 + 0.35 * (k in (0, 5)), "panel", weights=None, wrap=False, double=True)

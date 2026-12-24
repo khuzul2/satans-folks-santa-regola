@@ -4,7 +4,8 @@
   "files": [
     "en_thrall_albedo.png",
     "en_thrall_rough.png",
-    "en_thrall_normal.png"
+    "en_thrall_normal.png",
+    "en_thrall_mask.png"
   ],
   "fill_ratio": 0.7241,
   "filled_texels": 759236,
