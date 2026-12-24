@@ -7,8 +7,8 @@
     "en_brigand_normal.png",
     "en_brigand_mask.png"
   ],
-  "fill_ratio": 0.6701,
-  "filled_texels": 702647,
+  "fill_ratio": 0.67,
+  "filled_texels": 702594,
   "head": "hair",
   "id": "en_brigand",
   "mean_albedo_srgb": [
