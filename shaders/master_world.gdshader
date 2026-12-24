@@ -162,8 +162,8 @@ uniform float yard_day_spec : hint_range(0.0, 1.0) = 0.62;         // the trodde
 uniform float night_water_glint = 0.45;                            // what the night's water gives back in rain
 uniform float yard_mud_night_gain = 0.55;                            // the night gain of the inn yard's mud (it replaced turf, not cobbles)
 uniform vec2 yard_bare_night_gain = vec2(0.82, 1.0);              // the yard's bare earth and mud at night (dry, rain), against the turf they replaced
-uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 1.15;  // the square's and the yard's mud on a rainy night, away from the eye: as bright as before the mud ...
-uniform float mire_night_rain_near : hint_range(0.3, 4.0) = 0.48;   // ... and at the feet, where the lantern lays more on mud than it did on wet stone
+uniform float mire_night_rain_gain : hint_range(0.5, 4.0) = 1.15;  // the square's and the yard's mud on a rainy night, under sky and moon
+uniform float mire_night_rain_lamp : hint_range(0.3, 4.0) = 0.48;   // ... and under a lamp: water-soaked mud throws less of its light back than wet stone did
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
@@ -181,6 +181,7 @@ varying vec3 v_obj_pos;
 varying vec3 v_obj_n;
 varying float v_held_blood;                    // VIS-26: blood cover of a held piece, 0 everywhere else
 varying float v_gloss;   // share of a lamp's mirror this pixel keeps
+varying float v_lamp_diffuse;   // share of a lamp's diffuse light this pixel keeps
 
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -773,7 +774,10 @@ void fragment() {
 	albedo *= mix(1.0, mix(0.9, 0.7, road_night), wet * road_w);   // wet gravel is darker than dry, never paler
 	albedo *= mix(1.0, mire_day_tone, day_k * max(mire, 0.7 * earth_mud));
 	albedo *= (1.0 + 0.3 * lip);
-	albedo *= mix(1.0, mix(mire_night_rain_near, mire_night_rain_gain, smoothstep(3.0, 9.0, dist)), plaza_mud * (1.0 - day_k) * g_wetness);
+	float night_rain_mud = plaza_mud * (1.0 - day_k) * g_wetness;
+	albedo *= mix(1.0, mire_night_rain_gain, night_rain_mud);
+	// by the lamp and not by the eye's distance: with no lamp lit, no darker patch of ground walks with the player
+	v_lamp_diffuse = mix(1.0, mire_night_rain_lamp, night_rain_mud) / mix(1.0, mire_night_rain_gain, night_rain_mud);
 	albedo = mix(albedo, vec3(luma(albedo)), mire_night_grey * plaza_mud * (1.0 - day_k));
 	albedo *= mix(1.0, mix(mire_night_gain, yard_mud_night_gain, yard_k), plaza_mud * (1.0 - day_k));
 	albedo *= 1.0 - yard_stone_darken * day_k * cobble_w;
@@ -830,7 +834,7 @@ void fragment() {
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
 	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
 	float graze = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 2.0);
-		vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
+	vec3 sheen = vec3(0.36, 0.44, 0.56) * sheen_k * night_k * sheen_energy * (0.35 + 0.65 * graze);
 	// water by day: it mirrors the overcast sky by view angle (dark underfoot, sky at a shallow view); night keeps the dark water.
 	// Away from full day the mirrored sky is dim: a constant pale glow on flat patches read as snow (VIS-3)
 	float noon_k = smoothstep(6.0, 9.0, g_time_of_day) * (1.0 - smoothstep(15.0, 18.0, g_time_of_day));
@@ -931,8 +935,10 @@ void light() {
 	// VIS-26, held blood only (v_held_blood is 0 everywhere else). SPECULAR_AMOUNT is the light's factor, not the material's: its
 	// white sheen turned the stain copper under a lantern. A lamp a hand away also gets less of it, or it read as bright paint.
 	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood);
+	vec3 diffused = vec3(0.0);
 	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),
-			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, mirrored);
+			LIGHT_IS_DIRECTIONAL, v_hatch, diffused, mirrored);
+	DIFFUSE_LIGHT += diffused * (LIGHT_IS_DIRECTIONAL ? 1.0 : v_lamp_diffuse);
 	SPECULAR_LIGHT += mirrored * v_gloss;
 }

@@ -50,6 +50,73 @@ func test_the_turf_is_cleared_from_the_path_only() -> void:
 	assert_true(paved_cut > paved / 4 and paved_cut < paved, "grass grows between some of the stones: %d of %d cleared" % [paved_cut, paved])
 
 
+## The ground's own rule for the yard's mud (mud_yard, mud_inn_stones and mud_inn in the include, said again here) at
+## 16 points a square metre, against the turf's mask. The mask is a metre coarse and knows no noise, so some mud stays
+## under turf: about 12 m2 of 41 when this was written (its rim, the stones sunk in the core, and past the mask's radius).
+func test_little_of_the_yards_mud_stands_under_turf() -> void:
+	var field: GrassField = GrassField.new()
+	field.mask_image = Image.create(1024, 1024, false, Image.FORMAT_RG8)
+	field.call("_paint_inn_yard")
+	var splat: Image = (load(GrassField.SPLAT_PATH) as Texture2D).get_image()
+	if splat.is_compressed():
+		splat.decompress()
+	var lattice: Image = (load("res://shaders/inc/noise_lattice.png") as Texture2D).get_image()
+	if lattice.is_compressed():
+		lattice.decompress()
+	var yard_at: PackedFloat64Array = _uniform("inn_yard")
+	var bare_at: PackedFloat64Array = _uniform("inn_mud_bare")
+	var door: PackedFloat64Array = _uniform("inn_door")
+	var half: float = TerrainConsts.WORLD_HALF
+	var muddy: int = 0
+	var under_turf: int = 0
+	for sz: int in range(84 * 4, 111 * 4):
+		for sx: int in range(-2 * 4, 27 * 4):
+			var xz: Vector2 = Vector2(float(sx) + 0.5, float(sz) + 0.5) / 4.0
+			var away: float = xz.distance_to(Vector2(yard_at[0], yard_at[1]))
+			var yard: float = 1.0 - smoothstep(yard_at[2], yard_at[3], away + (_noise(lattice, xz * 0.7) - 0.5) * 3.0)
+			if away >= yard_at[3] + 2.0 or yard <= 0.0:
+				continue
+			var share: float = _bare(splat, xz + Vector2.ONE * half - Vector2.ONE * 0.5)
+			var at_door: float = 1.0 - smoothstep(1.5, door[2], xz.distance_to(Vector2(door[0], door[1])))
+			var ragged: float = (_noise(lattice, xz * 1.7 + Vector2.ONE * 3.0) - 0.5) * 0.22 + (_noise(lattice, xz * 5.0) - 0.5) * 0.08
+			var stones: float = smoothstep(0.35, 0.7, yard + (_noise(lattice, xz * 3.1 + Vector2.ONE * 11.0) - 0.5) * 0.55) \
+					* smoothstep(0.67, 0.86, share + ragged - 0.14 * at_door) \
+					* (1.0 - smoothstep(0.66, 0.72, _noise(lattice, xz * 2.6 + Vector2.ONE * 29.0)) * (1.0 - 0.5 * at_door))
+			var rough_edge: float = share + (_noise(lattice, xz * 1.3 + Vector2.ONE * 7.0) - 0.5) * 0.08
+			var mud: float = smoothstep(0.0, 0.15, yard) * smoothstep(bare_at[0], bare_at[1], rough_edge) * (1.0 - stones)
+			if mud >= 0.5:
+				muddy += 1
+				var cell: Vector2i = Vector2i((xz + Vector2.ONE * half).floor())
+				under_turf += 1 if field.mask_image.get_pixel(cell.x, cell.y).g <= 0.5 else 0
+	field.free()
+	var mud_m2: float = float(muddy) / 16.0
+	var under_m2: float = float(under_turf) / 16.0
+	assert_true(mud_m2 > 25.0, "the yard has its mud: %.1f m2" % mud_m2)
+	assert_true(under_m2 < 14.0, "of %.1f m2 of mud %.1f m2 lie under turf" % [mud_m2, under_m2])
+
+
+## The share of bare path at a texel position of the splat map, read between four texels as the ground reads it.
+func _bare(splat: Image, texel: Vector2) -> float:
+	var at: Vector2i = Vector2i(texel.floor())
+	var f: Vector2 = texel - texel.floor()
+	var w: Color = splat.get_pixelv(at).lerp(splat.get_pixelv(at + Vector2i(1, 0)), f.x).lerp(
+			splat.get_pixelv(at + Vector2i(0, 1)).lerp(splat.get_pixelv(at + Vector2i(1, 1)), f.x), f.y)
+	return w.r / maxf(w.r + w.g + w.b + w.a, 0.0001)
+
+
+## nz_value as the ground reads it, from the baked lattice.
+func _noise(lattice: Image, p: Vector2) -> float:
+	var i: Vector2 = p.floor()
+	var f: Vector2 = p - i
+	f = f * f * (Vector2.ONE * 3.0 - 2.0 * f)
+	var x0: int = posmod(int(i.x), 256)
+	var x1: int = posmod(int(i.x) + 1, 256)
+	var y0: int = posmod(int(i.y), 256)
+	var y1: int = posmod(int(i.y) + 1, 256)
+	return lerpf(lerpf(lattice.get_pixel(x0, y0).r, lattice.get_pixel(x1, y0).r, f.x),
+			lerpf(lattice.get_pixel(x0, y1).r, lattice.get_pixel(x1, y1).r, f.x), f.y)
+
+
 ## The numbers of a uniform's default, read from the include.
 func _uniform(named: String) -> PackedFloat64Array:
 	var rx: RegEx = RegEx.create_from_string("uniform vec[234] %s = vec[234]\\(([^)]*)\\)" % named)

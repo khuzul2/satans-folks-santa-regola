@@ -94,7 +94,7 @@ void fragment() {
 	float sat = saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0));
 	albedo = mix(vec3(dot(albedo, vec3(0.2126, 0.7152, 0.0722))), albedo, sat) * value_gain;
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	
+
 	// the tracks are churned mud (master_world, MOOD-6): one even dark tone by day; by night they are as before
 	float mire = road_k;
 	albedo = mix(albedo, vec3(mire_tone * (1.0 + mire_tone_rain * smoothstep(0.72, 1.0, g_wetness))), mire_even * mire * day_k);
