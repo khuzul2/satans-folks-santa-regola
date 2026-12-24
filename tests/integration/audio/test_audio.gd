@@ -141,8 +141,8 @@ func test_bell_uses_tower_position_and_cue() -> void:
 	Bus.bell_rang.emit(Enums.Bell.MIDNIGHT)
 	var p: AudioStreamPlayer3D = Audio.pool.last_player
 	assert_not_null(p)
-	assert_almost(p.global_position.z, -38.0, 0.001)
-	assert_almost(p.global_position.x, 0.0, 0.001)
+	assert_almost(p.global_position.z, -44.0, 0.001)
+	assert_almost(p.global_position.x, -7.0, 0.001)
 	assert_eq(p.bus, &"Bells")
 	assert_true(AudioServer.get_bus_index(&"Bells") >= 0, "Bells bus exists")
 	assert_true(AudioServer.get_bus_effect_count(AudioServer.get_bus_index(&"Bells")) >= 2, "valley echo and reverb")
