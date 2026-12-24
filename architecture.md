@@ -524,7 +524,7 @@ GameState
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
                          temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
-                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+                         stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
   miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over

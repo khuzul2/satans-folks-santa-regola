@@ -264,8 +264,8 @@ There is no health bar and no healing potion. The player has wound points from 0
 | 9 | Dead | |
 
 - Incoming hits add their severity: 1 (claw, club), 2 (blade, bite while prone), 3 (bolt, heavy, Miclet). A hit that starts below Grievous cannot take you past 8, so Grievous is always a moment and never a surprise death.
-- **Emergency Bandage:** possible only when Grievous. 10 uninterrupted seconds, walking allowed at 1 m/s ◆. Sets wound points to 6 (Major). Interruption by a hit loses the progress, not the bandage.
-- **Limit:** one charge. It refills only through true healing, and never twice in one night.
+- **Emergency Bandage:** binds any wound. A lighter one takes 4 s and cures one point. A Grievous one takes 10 s and sets wound points to 6 (Major). Walking allowed at 1 m/s ◆. A hit or letting go loses the progress, not the bandage.
+- **Limit:** up to three bandages, and a new game starts with three. True healing brings them back to three.
 - **True healing:** only at the inn room (◆ 30 s, free, down to 2 points) or from the herbalist (◆ 15 s, 6 pennies, to Unhurt). The inn room needs hot water: the innkeeper leaves one kettle there every evening, enough for one treatment per night.
 
 ### 8.4 Off-hand tension
@@ -662,7 +662,7 @@ A player who stays quiet keeps Shadow 1 or 2 and never meets Miclet's ambush, th
 | C3 | Sin maximum is 6 | Exceeding 6 surrenders | Counter stops at 6; the next Cede is Surrender |
 | C4 | The Inquisitor arrives at Shadow ≥ 4 (§6) | He is a Shadow ≥ 5 boss (§7) | Arrives and interrogates at 4, hunts at 5 |
 | C5 | Shields have durability | No breakage, no repair chores | Guard value that regenerates (§8.5) |
-| C6 | Bandage once per night | Only once before real treatment | Both: one charge, refilled by treatment, never twice a night |
+| C6 | Bandage once per night | Only once before real treatment | The human's ruling of 2026-12-24, which replaces the old one: three bandages for any wound, refilled by treatment |
 | C7 | Shadow rises only by player action; quiet play is valid | "Shadow 6 culminates in a choice" | Investigation deeds also raise it. The choice opens Shadow 6 instead of closing it, so Miclet can still rise there with his wards broken (§10, §13) |
 | C8 | The slice shows Miclet at Shadow 2–3 | The slice is one day long | Slice-only thresholds (§16) |
 | C9 | Characters 1.5k–4k triangles | The library's best bodies have about 14k | Reduced by script, proven at 3.7k (art-direction.md §5). Only Baron Miclet may have 6k |
