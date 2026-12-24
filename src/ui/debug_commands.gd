@@ -36,6 +36,8 @@ const HELP: Array[String] = [
 	"dream               enter the Dream World for testing",
 	"dream_skip          leave it again",
 	"dream_look <mirror|smoke>   which look the next Dream has",
+	"music               what plays, the layers, missing files",
+	"music play <id> | music stop",
 	"quit                quit the game",
 	"help",
 ]
@@ -92,6 +94,8 @@ func run(cmd: String) -> Array[String]:
 			return _seed(args)
 		"state":
 			return state_lines()
+		"music":
+			return _music(args)
 		"dream":
 			return _dream(true)
 		"dream_skip":
@@ -208,6 +212,22 @@ func _tp(args: PackedStringArray) -> Array[String]:
 		if node != null:
 			node.global_position = target + Vector3(0.0, 1.0, 0.0)   # 1 m up; the ground catches the player
 	return ["tp to (%.1f, %.1f, %.1f)" % [target.x, target.y, target.z]]
+
+
+func _music(args: PackedStringArray) -> Array[String]:
+	if args.is_empty():
+		return Audio.music.report()
+	if args[0] == "stop":
+		Audio.music.stop_all()
+		return ["music: stopped"]
+	if args[0] == "play" and args.size() == 2:
+		var id: StringName = StringName(args[1])
+		if not Audio.music.library.ids().has(id):
+			return _fail("no track '%s'" % id)
+		if not Audio.music.debug_play(id):
+			return _fail("'%s' cannot play (no file, or silenced)" % id)
+		return ["music: playing %s" % id]
+	return _fail("usage: music [play <id> | stop]")
 
 
 func _dream(enter: bool) -> Array[String]:
