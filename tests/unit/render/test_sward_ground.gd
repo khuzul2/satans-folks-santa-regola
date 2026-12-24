@@ -23,9 +23,9 @@ func test_the_road_edge_is_soft_and_read_from_one_map() -> void:
 	var cards: String = FileAccess.get_file_as_string(CARDS)
 	var ground: String = FileAccess.get_file_as_string(GROUND)
 	assert_true(ground.contains("under = mix(under * smoothstep(0.0, 1.0, edge_m), verge, smoothstep(1.2, 2.2, edge_m));"), "rim")
-	assert_true(ground.contains("vec2 road = textureLod(road_map, wuv + off, 0.0).rg;"), "the tint's road")
+	assert_true(ground.contains("vec2 road = textureLod(road_map, wuv + off + road_jag(wuv, vec2(1.0 / uv_per_m)), 0.0).rg;"), "the tint's road")
 	assert_true(cards.contains("ctl = textureLod(road_map, wuv, 0.0);"), "the cards', by day")
-	assert_true(cards.contains("vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);"), "per vertex")
+	assert_true(cards.contains("vec4 here = textureLod(road_map, here_uv + road_jag(here_uv, vec2(world_size)), 0.0);"), "per vertex")
 	assert_true(cards.contains("v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0))"),
 			"the day card clears the road, coming in with the day")
 
@@ -234,3 +234,34 @@ func test_a_splash_after_build_reads_no_texture() -> void:
 	assert_false(body.contains("load(") or body.contains("get_image("), "on_turf reads no texture")
 	field._exit_tree()     # never in the tree: put the terrain material back
 	field.free()
+
+
+## MOOD-6: the lane's cliff is read a little out of true, by one function for the mud, the tint and the cards, by day only.
+func test_the_cliffs_jag_is_one_and_by_day() -> void:
+	var jag: String = FileAccess.get_file_as_string("res://shaders/inc/road_jag.gdshaderinc")
+	var rx: RegEx = RegEx.create_from_string("uniform vec4 road_cliff = vec4\\(([^)]*)\\)")
+	var found: RegExMatch = rx.search(jag)
+	assert_not_null(found, "the cliff's place")
+	if found == null:
+		return
+	var parts: PackedStringArray = found.get_string(1).split(",")
+	var x: float = parts[0].to_float()
+	var road: Image = (load("res://assets/forged/world/ground_road.png") as Texture2D).get_image()
+	if road.is_compressed():
+		road.decompress()
+	var half: int = int(TerrainConsts.WORLD_HALF)
+	var rows: int = 0
+	var steps: int = 0
+	for z: int in range(int(parts[2].to_float()) + 1, int(parts[3].to_float())):
+		rows += 1
+		var west: float = road.get_pixel(floori(x - 0.5) + half, z + half).r * 8.0 - 3.0
+		var east: float = road.get_pixel(floori(x + 0.5) + half, z + half).r * 8.0 - 3.0
+		steps += 1 if absf(west - east) > 1.5 else 0
+	assert_true(steps * 2 > rows, "the map jumps there: %d of %d rows" % [steps, rows])
+	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
+	var by_day: int = map.find("if (day_k > 0.0) {")
+	assert_true(by_day >= 0 and map.find("road_jag(uv") > by_day, "the mud's: by day only")
+	for user: String in ["res://shaders/grass_cover.gdshader", "res://shaders/inc/sward_ground.gdshaderinc"]:
+		var code: String = FileAccess.get_file_as_string(user)
+		assert_true(code.contains("road_jag("), "the same function: " + user)
+		assert_false(code.contains("road_edge_jag"), "no second jag: " + user)

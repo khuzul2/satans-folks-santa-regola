@@ -134,23 +134,35 @@ float mud_inn_field(vec2 xz, float yard) {
 	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);
 }
 
-// As on the square (mud_plaza): mud or stone by the whole stone, and a single covered stone among stones stays stone (it
-// lay as a round patch of mud with a pale ring).
-float mud_inn_stones(vec2 xz, float yard) {
-	if (yard <= 0.0) {
+// The inn yard's paving at a place, the yard judged there too.
+float mud_inn_at(vec2 at) {
+	return mud_inn_field(at, mud_yard(at));
+}
+
+// As far out as a stone of the inn's yard can reach from its middle: the yard's noisy edge and one stone.
+bool mud_near_inn(vec2 xz) {
+	return distance(xz, inn_yard.xy) < inn_yard.w + 2.3;
+}
+
+// As on the square (mud_plaza): mud or stone by the whole stone, judged at the stone's centre, and a single covered stone
+// among stones stays stone (it lay as a round patch of mud with a pale ring). `far` 0..1: where stones are too small on
+// screen to be told apart, the smooth field instead.
+float mud_inn_stones(vec2 xz, float far) {
+	if (!mud_near_inn(xz)) {
 		return 0.0;
 	}
 	vec3 stone = cobble_stone(xz);
 	if (stone.x <= 0.0) {
-		return mud_inn_field(xz, yard);
+		return mud_inn_at(xz);
 	}
 	vec2 at = stone.yz;
-	if (mud_inn_field(at, yard) >= 0.5) {
-		return 1.0;
+	float whole = 1.0;
+	if (mud_inn_at(at) < 0.5) {
+		float beside = min(min(mud_inn_at(at + vec2(inn_stone_step, 0.0)), mud_inn_at(at - vec2(inn_stone_step, 0.0))),
+				min(mud_inn_at(at + vec2(0.0, inn_stone_step)), mud_inn_at(at - vec2(0.0, inn_stone_step))));
+		whole = step(0.5, beside);
 	}
-	float beside = min(min(mud_inn_field(at + vec2(inn_stone_step, 0.0), yard), mud_inn_field(at - vec2(inn_stone_step, 0.0), yard)),
-			min(mud_inn_field(at + vec2(0.0, inn_stone_step), yard), mud_inn_field(at - vec2(0.0, inn_stone_step), yard)));
-	return step(0.5, beside);
+	return far > 0.0 ? mix(whole, mud_inn_at(xz), far) : whole;
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).
@@ -241,12 +253,14 @@ float mud_edge_dry(float road_w, float road_share, float plaza, float day_k) {
 float mud_water(vec2 xz, float hollow, float level, float shore, float road_share, float road_rut, bool by_day) {
 	float open_pool = smoothstep(level - shore, level + shore, hollow);
 	if (road_share > 0.0) {
+		// the cuts along a track are read bent: a value noise's own contour can run straight across and end the water flat
+		vec2 bent = xz + (vec2(nz_value(xz * 2.6 + 71.0), nz_value(xz * 2.6 + 113.0)) - 0.5) * 0.9;
 		float line = smoothstep(0.55, 0.68, road_rut) * smoothstep(0.34, 0.44, nz_value(xz * 0.6 + 9.0));
 		if (by_day) {
 			// stretches of unequal length with mud between them, and ragged sides
 			line = smoothstep(0.55, 0.68, road_rut + (nz_value(xz * 6.0 + 4.0) - 0.5) * 0.34)
-					* smoothstep(0.45, 0.53, nz_value(xz * 0.35 + 9.0))        // long: a short piece lay as a round eye
-					* smoothstep(0.26, 0.32, nz_value(xz * 0.8 + 23.0));       // ... broken here and there, never one even ribbon
+					* smoothstep(0.45, 0.53, nz_value(bent * 0.35 + 9.0))        // long: a short piece lay as a round eye
+					* smoothstep(0.26, 0.32, nz_value(bent * 0.8 + 23.0));       // ... broken here and there, never one even ribbon
 		}
 		float big = smoothstep(level + 0.09 - shore, level + 0.09 + shore, hollow);
 		// by day no pool of its own on a road: only its few highest hollows held one, each a small round eye
@@ -276,7 +290,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	vec4 road = mud_road(xz, road_texel((xz - splat_origin) / splat_size, day_k), day_k);
 	float cobble = mix(sw.a, 0.0, road.x);
 	float yard = mud_yard(xz);
-	float stones = mud_inn_stones(xz, yard);
+	float stones = mud_inn_stones(xz, 0.0);
 	float plaza = max(mud_plaza(cobble, xz, 0.0) * (1.0 - yard), mud_inn(xz, yard, stones));
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = max(smoothstep(0.3, 0.7, mire), day_k * smoothstep(0.15, 0.38, mire));

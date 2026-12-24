@@ -250,8 +250,8 @@ void vertex() {
 	// beside it loses margin, down to single tufts at the edge and none in the middle
 	// (the vertices of a card rooted well away from a road have none to look for)
 	if (is_sward && day_k > 0.0 && ctl.g > 0.01 && edge_m < road_look_m) {
-		vec4 here = textureLod(road_map, (p.xz - world_origin) / world_size, 0.0);
-		here.rg = textureLod(road_map, (p.xz - world_origin) / world_size + road_jag((p.xz - world_origin) / world_size, vec2(world_size)), 0.0).rg;
+		vec2 here_uv = (p.xz - world_origin) / world_size;
+		vec4 here = textureLod(road_map, here_uv + road_jag(here_uv, vec2(world_size)), 0.0);
 		v_sward.z -= road_fade * day_k * (1.0 - smoothstep(-0.2, 1.1, here.r * 8.0 - 3.0)) * step(0.01, here.g);
 	}
 

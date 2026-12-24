@@ -93,6 +93,18 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 	assert_true(under_m2 < 14.0, "of %.1f m2 of mud %.1f m2 lie under turf" % [mud_m2, under_m2])
 
 
+## The rule _stones and _field_at say again here is the include's, the yard judged at the stone's own places.
+func test_the_rule_said_here_is_the_shaders() -> void:
+	var code: String = FileAccess.get_file_as_string(INCLUDE).replace("\r", "")
+	for line: String in ["return mud_inn_field(at, mud_yard(at));", "if (mud_inn_at(at) < 0.5) {",
+			"float beside = min(min(mud_inn_at(at + vec2(inn_stone_step, 0.0)), mud_inn_at(at - vec2(inn_stone_step, 0.0))),",
+			"whole = step(0.5, beside);", "return mud_inn_at(xz);",
+			"return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);",
+			"return d < inn_yard.w + 2.0 ? 1.0 - smoothstep(inn_yard.z, inn_yard.w, d + (nz_value(xz * 0.7) - 0.5) * 3.0) : 0.0;",
+			"return distance(xz, inn_yard.xy) < inn_yard.w + 2.3;"]:
+		assert_true(code.contains(line), line)
+
+
 ## mud_inn_stones of the include: mud or stone by the whole stone, and a single covered stone among stones stays stone.
 func _stones(splat: Image, lattice: Image, stone_map: Image, xz: Vector2) -> float:
 	var uv: Vector2 = xz / 2.2      # splat_tile.w (test_plaza_mud holds the map to the texture's scale)
