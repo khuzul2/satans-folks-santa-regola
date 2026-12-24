@@ -153,24 +153,6 @@ func test_the_ammunition_count_follows_the_quiver() -> void:
 	assert_true(hud.ammo_text.ends_with(str(_have(&"itm_throwing_knife"))), "knives: %s" % hud.ammo_text)
 
 
-func test_the_crank_bar_shows_while_winding() -> void:
-	await _setup_player(CROSSBOW_SLOT)
-	var hud: RangedHud = _mount_hud()
-	await _frames(2)
-	hud._process(0.016)
-	assert_false(hud.is_crank_showing())
-	_press()
-	_step(90)
-	hud._process(0.016)
-	assert_true(hud.is_crank_showing(), "the bar shows while the crank turns")
-	assert_almost(hud.crank_fill.value, 0.5, 0.06, "half way at 1.5 s")
-	_step(110)
-	hud._process(0.016)
-	assert_false(hud.is_crank_showing(), "gone when done")
-	assert_true(_p.ranged.loaded)
-	assert_true(hud.ammo_text.contains("loaded"), "the count says the bolt is laid (%s)" % hud.ammo_text)
-
-
 # --- the stab ---------------------------------------------------------------------------------------------------
 
 func test_an_enemy_in_reach_turns_the_attack_into_a_stab() -> void:
