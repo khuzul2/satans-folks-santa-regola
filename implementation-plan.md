@@ -262,7 +262,7 @@ Runs beside M1 in `scenes/arenas/combat_arena.tscn`, a grey-box yard with a wall
 | M5-23 | AI | Schedules and brains of Timonio (bells, church, rectory), Brucius (barracks, rounds with the watch) and Sven (inn yard, leaves at Sext, back at dawn, offscreen in between) | M5-11, M3-06 | Each is where the pure rule says, at 20 random times; Sven's absence holds letters as GD §10 says |
 | M5-25 | FORGE | Ambush enemies: Straw Men, penitents and the cross-bearer, the Revived, the Struck, shades, the Three Sisters and their thralls, brigands (GD §8.8) | M1-06, M4-08 | **TG6** for each; each reads as wrong at 20 m in fog |
 | M5-26 | WORLD | The old graveyard (`poi_graveyard`) and the ambush region map of the whole valley | M5-01, M5-02 | Every point of the map belongs to one region; the graveyard lies outside consecrated ground |
-| M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned or salted, and sink at dawn |
+| M5-27 | AI | The Straw Men and the Revived | M5-25, M5-26 | Straw Men never move in view; the Revived rise again unless beheaded, burned, salted or killed by a strong melee blow to the head, and sink at dawn |
 | M5-28 | AI | The Penitents | M5-25, M5-15 | Pain makes them stronger below half health; a relic kneels the weak ones; the cross-bearer's death kneels all |
 | M5-29 | AI | The Struck, and their leak into the village from Shadow 4 | M5-25, M5-07, M5-22 | Crouched and still, a player is passed by 10 Struck 9 times in 10; fire spreads between them |
 | M5-30 | AI | Red Eyes in the Night and the Three Sisters | M5-13, M5-25 | No shade enters a lamp's light; the sisters die only in order |
