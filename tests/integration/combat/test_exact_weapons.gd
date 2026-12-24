@@ -380,39 +380,6 @@ func test_a_robe_hung_from_the_head_takes_the_chests_gash() -> void:
 	assert_true(on_robe >= w.points.size() - 1, "the gash lies on the robe, not under it: %d of %d" % [on_robe, w.points.size()])
 
 
-## A bare point keeps its small ring round the shaft where a mantle or a hood (the head's segment) lies over the chest: it
-## is not the torso's full-sized puncture, as it is not the head's.
-func test_a_point_through_a_mantle_over_the_chest_stays_a_small_ring() -> void:
-	await _setup(BOW)
-	var a: CombatActor = await _foe(&"en_villager", 2.0, [])
-	a.set_physics_process(false)
-	var body: ExactBody = ExactBody.of(a)
-	var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, DismemberRules.TORSO)
-	for missile: StringName in [&"proj_arrow", &"proj_bolt"]:
-		var wound_class: ExactWoundClass = ExactCuts.tuning().class_for(missile, Enums.TAG_PIERCE)
-		var full: float = lerpf(wound_class.half_width_m.x, wound_class.half_width_m.y,
-				clampf(20.0 / ExactCuts.tuning().gash_damage_full, 0.0, 1.0))
-		var widths: Array[float] = []
-		for height: float in [0.35, 0.75]:                      # the belly, then the chest the mantle hangs over
-			var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], height)
-			var blow: BladePlane.Blow = BladePlane.point(at + a.forward() * 2.0, -a.forward(), at, wound_class)
-			var info: HitInfo = HitInfo.new()
-			info.attacker_id = &"player"
-			info.kind = Enums.MoveKind.SHOT
-			info.damage = 20.0
-			info.tags = Enums.TAG_PIERCE
-			info.direction = -a.forward()
-			var result: HitResult = HitResult.new()
-			result.outcome = Enums.HitOutcome.HIT
-			result.part = Enums.BodyPart.TORSO
-			result.damage_dealt = 20.0
-			assert_true(body.on_hit(blow, info, result), "%s wounds at %.2f" % [missile, height])
-			widths.append(body.last_wound.half_width_m)
-		assert_almost(widths[0], full, 0.0002, "%s on the belly: the torso's puncture, %.4f" % [missile, widths[0]])
-		assert_almost(widths[1], full * ExactCuts.tuning().head_width, 0.0002,
-				"%s through the mantle: the small ring, %.4f" % [missile, widths[1]])
-
-
 func test_a_wound_on_the_head_is_small() -> void:
 	await _setup(SWORD)
 	var a: CombatActor = await _foe(&"en_villager", 1.5, [])

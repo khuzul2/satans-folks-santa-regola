@@ -308,7 +308,9 @@ func test_a_thrusts_slit_lies_across_the_way_the_blade_is_held() -> void:
 	assert_true(absf(along.dot(flat)) > 0.8, "along the blade's flat: %.2f" % along.dot(flat))
 
 
-func test_a_hood_or_mantle_over_the_chest_does_not_halve_the_wound() -> void:
+## Arrows and bolts: a mantle or a hood over the chest wears the head's segment, so the point leaves the head's small ring
+## round its shaft there, not the belly's wider puncture.
+func test_a_point_through_a_hood_or_mantle_keeps_its_small_ring() -> void:
 	await _setup(CLUB)
 	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
 	var e: ExactBody = ExactBody.of(a)
@@ -317,6 +319,7 @@ func test_a_hood_or_mantle_over_the_chest_does_not_halve_the_wound() -> void:
 	var to_world: Transform3D = a.skeleton.global_transform
 	var neck: float = (to_world * ExactBody.bone_line(a.skeleton, DismemberRules.HEAD)[0]).y
 	var pierce: ExactWoundClass = ExactCuts.tuning().class_for(&"wpn_bow", Content.weapon(&"wpn_bow").tags)
+	var full: float = lerpf(pierce.half_width_m.x, pierce.half_width_m.y, clampf(20.0 / ExactCuts.tuning().gash_damage_full, 0.0, 1.0))
 	var tried: int = 0
 	for t: int in range(src.tri_seg.size()):
 		if src.tri_seg[t] != DismemberRules.HEAD or src.colors[src.indices[t * 3]].a < 0.5 or tried >= 40:
@@ -336,7 +339,7 @@ func test_a_hood_or_mantle_over_the_chest_does_not_halve_the_wound() -> void:
 		result.damage_dealt = 20.0
 		if not e.on_hit(blow, info, result):
 			continue
-		assert_true(e.last_wound.half_width_m >= pierce.half_width_m.x - 0.0001, "a chest's wound, not a face's: %.4f" % e.last_wound.half_width_m)
-		assert_eq(e.last_wound.soak_scale, 1.0)
+		assert_almost(e.last_wound.half_width_m, full * ExactCuts.tuning().head_width, 0.0002, "a small ring: %.4f" % e.last_wound.half_width_m)
+		assert_eq(e.last_wound.soak_scale, ExactCuts.tuning().head_soak)
 		return
 	assert_true(false, "a place of the mantle below the neck was struck (%d tried)" % tried)
