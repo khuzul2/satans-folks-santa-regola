@@ -183,6 +183,10 @@ uniform float mire_far = 40.0;                                     // beyond thi
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
 uniform float mire_day_rough : hint_range(0.0, 1.0) = 0.5;       // P3-84: the least roughness of the day's wet mud: sharper, the sun glittered on its clods
 uniform float mire_glint_aa : hint_range(0.0, 8.0) = 0.5;         // ... and more where the normals turn faster than the pixels
+uniform float night_sheen_break : hint_range(0.0, 1.0) = 0.85;    // P3-96: how far the night sheen of the ruts breaks into patches (0: one band)
+uniform vec2 night_sheen_patch = vec2(0.32, 0.66);                 // ... the noise levels where a patch starts and is whole
+uniform float night_sheen_patch_freq = 1.4;                        // ... patches per metre
+uniform float night_sheen_grain_freq = 7.0;                        // ... and the grain within them, per metre
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
 // (Fresnel): dark at your feet, a pale patch further off, with dark shapes where a roof or a body would stand in it
 uniform vec3 mire_water_sky = vec3(0.095, 0.105, 0.116);         // linear: the pale sky as the water gives it back
@@ -555,8 +559,10 @@ void fragment() {
 			// (by day none along the lane's cliff: the edge's sheen lay there as a thin pale line)
 			sheen_k = rut * (0.55 + 0.45 * nz_value(v_world_pos.xz * 0.9 + 4.0))
 					+ 0.18 * road_k * smoothstep(0.55, 0.95, road_c) * (1.0 - day_k * road_cliff_near(v_world_pos.xz, 1.1, 1.8));
-			// MOCK (not for main): the night sheen broken up, nowhere stronger than it was
-			sheen_k *= min(mix(1.0, smoothstep(0.32, 0.66, nz_fbm2(v_world_pos.xz * 1.4 + 71.0)) * (0.5 + nz_value(v_world_pos.xz * 7.0)), 0.85), 1.0);
+			// P3-96: by night the wet track's sheen was one smooth band; it lies in ragged patches now, nowhere stronger
+			float patches = smoothstep(night_sheen_patch.x, night_sheen_patch.y, nz_fbm2(v_world_pos.xz * night_sheen_patch_freq + 71.0))
+					* (0.5 + nz_value(v_world_pos.xz * night_sheen_grain_freq));
+			sheen_k *= mix(min(mix(1.0, patches, night_sheen_break), 1.0), 1.0, day_k);
 			float m1 = nz_fbm2(v_world_pos.xz * 0.021 + 5.3) - 0.5;
 			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
 			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);

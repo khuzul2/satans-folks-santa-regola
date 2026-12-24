@@ -27,21 +27,30 @@ uniform vec3 mud_col : source_color = vec3(0.30, 0.25, 0.20);
 uniform vec3 groove_col : source_color = vec3(0.12, 0.09, 0.07);
 uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
 uniform float gauge_half = 0.75;
+// by night (P3-96) the tracks break off, and mud creeps over the strip between them
+uniform float night_break : hint_range(0.0, 1.0) = 0.6;    // share of a track that is gone where it breaks off
+uniform float night_break_freq = 0.7;                      // breaks per metre
+uniform float night_bank_inset = 0.3;                      // the mud's edge lies about this far inside a track (m)
+uniform vec2 night_bank_wander = vec2(0.45, 0.14);         // ... wandering slowly and raggedly by this (m)
+uniform vec2 night_bank_freq = vec2(1.1, 4.7);             // ... per metre run
+uniform float night_patch = 0.7;                           // faded patches on the strip, as a share of the mud at its edges
+uniform float night_worn : hint_range(0.0, 1.0) = 0.4;     // how much of the groove's mud lies on the strip
 global uniform float g_wetness;
 global uniform float g_time_of_day;
 global uniform float g_sky_water;
 #include "res://shaders/inc/noise.gdshaderinc"
 void fragment() {
-	// by day two clean lines read as ruled (P3-84): each track wanders, swells and thins and is trodden away in places.
-	// The nights keep the tracks as they were.
+	// two clean lines read as ruled (P3-84, P3-96): each track wanders, swells and thins and is trodden away in places
 	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	// metres run (each ribbon starts elsewhere in the noise, by COLOR.r), and each side on its own. None of it reaches the
 	// middle, where the two sides' noise would meet in a jump
 	vec2 along = vec2(UV.y + COLOR.r * 97.0, step(0.0, UV.x) * 31.7);
-	float side_k = smoothstep(0.0, 0.3, abs(UV.x));    // MOCK: the wear by night too
+	float side_k = smoothstep(0.0, 0.3, abs(UV.x));
 	float x = UV.x + ((nz_value(along * 0.55 + 53.0) - 0.5) * 0.34 + (nz_value(along * 2.3 + 7.0) - 0.5) * 0.1) * side_k;
 	float d = abs(abs(x) - gauge_half) / mix(1.0, 0.55 + 1.2 * nz_value(along * 0.8 + 29.0), side_k);
 	float kept = mix(1.0, smoothstep(0.3, 0.68, nz_fbm2(along * 0.45 + 11.0)) * (0.5 + 0.8 * nz_value(along * 2.0 + 3.0)), side_k);
+	float night = 1.0 - day_k;
+	kept *= 1.0 - night_break * night * side_k * smoothstep(0.5, 0.72, nz_value(along * night_break_freq + 37.0));
 	vec3 tex = texture(albedo_tex, vec2(x, UV.y) * 0.45).rgb;
 	float rag = texture(albedo_tex, vec2(x, UV.y) * 0.9 + vec2(0.37, 0.11)).g;
 	float groove = 1.0 - smoothstep(0.05, 0.27, d + (rag - 0.5) * 0.08);
@@ -58,13 +67,13 @@ void fragment() {
 	// water stands in the grooves in places, only where the track is there, and shows the day's sky, dimming with it
 	float shore = nz_value(along * 0.6 + 91.0) + (nz_value(vec2(x, UV.y) * 7.0) - 0.5) * 0.22;    // ragged, as the ground's pools
 	float water = smoothstep(0.45, 0.6, groove) * smoothstep(0.6, 0.63, shore) * smoothstep(0.2, 0.6, kept) * damp * edge * COLOR.a;
-	// by night (MOCK): the strip between the tracks was one ruled bar. Mud creeps into it from both sides to a wandering
-	// line and lies on it in faded patches. It only ever darkens the road.
-	float night = 1.0 - day_k;
-	float bank = gauge_half - 0.3 + (nz_value(along * 1.1 + 61.0) - 0.5) * 0.45 + (nz_value(along * 4.7 + 17.0) - 0.5) * 0.14;
+	// by night the strip between the tracks was one ruled bar: mud creeps into it from both sides to a wandering line
+	// and lies on it in faded patches. It only ever darkens the road.
+	float bank = gauge_half - night_bank_inset + (nz_value(along * night_bank_freq.x + 61.0) - 0.5) * night_bank_wander.x
+			+ (nz_value(along * night_bank_freq.y + 17.0) - 0.5) * night_bank_wander.y;
 	float creep = smoothstep(bank - 0.14, bank + 0.1, abs(UV.x)) * (1.0 - smoothstep(gauge_half, gauge_half + 0.15, abs(UV.x)));
 	float patchy = smoothstep(0.48, 0.72, nz_fbm2(vec2(UV.x * 2.6, UV.y * 0.9) + 23.0)) * (1.0 - smoothstep(gauge_half - 0.2, gauge_half, abs(UV.x)));
-	float worn = max(creep, patchy * 0.7) * 0.4 * night * edge * COLOR.a * (1.0 - groove * kept);
+	float worn = max(creep, patchy * night_patch) * night_worn * night * edge * COLOR.a * (1.0 - groove * kept);
 	col = mix(col, groove_col * (0.9 + 0.3 * tex), worn / max(a + worn, 0.001));
 	a = a + worn * (1.0 - a);
 	// by night neutral earth: the brown read as dark red, and only blood reads red

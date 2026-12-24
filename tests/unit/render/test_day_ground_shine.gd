@@ -1,16 +1,16 @@
 extends TestCase
 ## P3-84: by day the wet mud keeps a broad shine instead of white sparks, and the crossroads' wheel tracks are not two
-## ruled lines. Both rules hold by day only: the nights are approved as they were. The ribbons' sums are done here over
-## the same noise as the shader's.
+## ruled lines. P3-96: by night too the tracks break off and the wet track's sheen lies in patches; the day stays as it
+## was. The sums are done here over the same noise as the shaders'.
 
 const GROUND_PATH: String = "res://shaders/master_world.gdshader"
 const FLOOR: String = "uniform float mire_day_rough : hint_range(0.0, 1.0) = "
 const LEAST_FLOOR: float = 0.45
 const RUN_M: float = 30.0
 const PUDDLE_PATH: String = "res://shaders/inc/puddle.gdshaderinc"
-const DAY_K: String = "float day_k = smoothstep("
+const NIGHT: String = "float night = 1.0 - day_k;"
 const RIBBONS: int = 6                  # as build() lays them: two passes along each of three roads
-const SIDE_K: String = "float side_k = smoothstep(0.0, 0.3, abs(UV.x)) * day_k;"
+const SIDE_K: String = "float side_k = smoothstep(0.0, 0.3, abs(UV.x));"
 
 
 func test_the_day_has_a_roughness_floor_and_the_night_none() -> void:
@@ -38,7 +38,7 @@ func test_the_rain_rings_sum_the_two_muds_as_the_ground_does() -> void:
 			"water_at adds them up by day")
 
 
-func test_the_ribbons_compile_and_wear_by_day_only() -> void:
+func test_the_ribbons_compile_and_wear() -> void:
 	var shader: Shader = Shader.new()
 	shader.code = CrossroadsRuts.SHADER_CODE
 	var names: PackedStringArray = PackedStringArray()
@@ -56,29 +56,53 @@ func test_the_ribbons_compile_and_wear_by_day_only() -> void:
 		assert_true(code.contains(line), "crossroads_ruts.gd: %s" % line)
 
 
-func test_by_night_the_ribbons_keep_the_whole_track() -> void:
+func test_by_night_the_tracks_break_off() -> void:
 	var code: String = CrossroadsRuts.SHADER_CODE
-	var from: int = code.find(DAY_K)
-	assert_true(from >= 0 and code.contains(SIDE_K) and code.contains("float kept = mix(1.0, "), "the wear hangs on day_k")
-	if from < 0:
-		return
-	# "smoothstep(a, b, g_time_of_day) * (1.0 - smoothstep(c, d, g_time_of_day));"
-	var rule: String = code.substr(from + DAY_K.length()).get_slice(";", 0)
-	var rise: PackedStringArray = rule.get_slice(", g_time_of_day", 0).split(",")
-	var fall: PackedStringArray = rule.get_slice("smoothstep(", 1).get_slice(", g_time_of_day", 0).split(",")
-	assert_true(rise.size() == 2 and fall.size() == 2, "the day's hours")
-	if rise.size() != 2 or fall.size() != 2:
-		return
-	for hour: float in [0.0, 3.0, 5.0, 12.0, 20.0, 23.0] as Array[float]:
-		var day_k: float = smoothstep(rise[0].to_float(), rise[1].to_float(), hour) * (1.0 - smoothstep(fall[0].to_float(), fall[1].to_float(), hour))
-		if hour == 12.0:
-			assert_eq(day_k, 1.0, "noon is day")
-			continue
-		assert_eq(day_k, 0.0, "%.0f h is night" % hour)
-		var run: float = 0.0
-		while run <= RUN_M:
-			assert_eq(_kept(Vector2(run, 31.7), day_k), 1.0, "by night the track is whole")
-			run += 1.0
+	assert_true(code.contains(NIGHT), "night is what day is not")
+	assert_true(code.contains("kept *= 1.0 - night_break * night * side_k * smoothstep(0.5, 0.72, nz_value(along * night_break_freq + 37.0));"),
+			"the tracks break off by night")
+	var share: float = _uniform(code, "uniform float night_break : hint_range(0.0, 1.0) = ")
+	var freq: float = _uniform(code, "uniform float night_break_freq = ")
+	assert_true(share >= 0.4 and freq > 0.0, "a break takes %.2f of the track" % share)
+	for ribbon: int in range(RIBBONS):
+		var offset: float = roundf(fposmod(float(ribbon) * 0.381966, 1.0) * 255.0) / 255.0 * 97.0
+		for side: float in [0.0, 31.7] as Array[float]:
+			var broken: float = 0.0
+			var whole: float = 0.0
+			var run: float = 0.0
+			while run <= RUN_M:
+				var cut: float = smoothstep(0.5, 0.72, _value(Vector2(run + offset, side) * freq + Vector2(37.0, 37.0)))
+				broken = maxf(broken, cut)
+				whole = maxf(whole, 1.0 - cut)
+				run += 0.1
+			assert_true(broken > 0.9 and whole > 0.9, "offset %.1f side %.1f: it breaks and comes back" % [offset, side])
+
+
+func test_by_night_the_wet_sheen_lies_in_patches_and_by_day_as_it_was() -> void:
+	var code: String = FileAccess.get_file_as_string(GROUND_PATH)
+	assert_true(code.contains("sheen_k *= mix(min(mix(1.0, patches, night_sheen_break), 1.0), 1.0, day_k);"),
+			"never stronger than the band was, and untouched by day")
+	var share: float = _uniform(code, "uniform float night_sheen_break : hint_range(0.0, 1.0) = ")
+	var freq: float = _uniform(code, "uniform float night_sheen_patch_freq = ")
+	var grain: float = _uniform(code, "uniform float night_sheen_grain_freq = ")
+	assert_true(share > 0.0 and freq > 0.0 and grain > 0.0, "the sheen breaks")
+	var least: float = 10.0
+	var most: float = 0.0
+	var run: float = 0.0
+	while run <= RUN_M:
+		var at: Vector2 = Vector2(0.3, run) * freq + Vector2(71.0, 71.0)
+		var fbm: float = _value(at) * 0.62 + _value(at * 2.13 + Vector2(7.7, 3.1)) * 0.38
+		var patches: float = smoothstep(0.32, 0.66, fbm) * (0.5 + _value(Vector2(0.3, run) * grain))
+		var factor: float = minf(lerpf(1.0, patches, share), 1.0)
+		least = minf(least, factor)
+		most = maxf(most, factor)
+		run += 0.1
+	assert_true(least < 0.3 and most > 0.95, "along %.0f m of rut the sheen is between %.2f and %.2f" % [RUN_M, least, most])
+
+
+func _uniform(code: String, head: String) -> float:
+	var from: int = code.find(head)
+	return 0.0 if from < 0 else code.substr(from + head.length()).get_slice(";", 0).to_float()
 
 
 func test_each_side_of_every_ribbon_wears_and_comes_back() -> void:
