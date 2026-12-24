@@ -131,7 +131,7 @@ func _weapon(name: String) -> void:
 	var offsets: Array[float] = [0.0]
 	var poses: Array[String] = ["upright"]
 	if full:
-		dists = [0.9, 1.2, 1.5]
+		dists = [0.9, 1.2, 1.5, 1.7, 1.9, 2.1]
 		offsets = [0.0, 0.3]
 		poses = ["upright", "stooped"]
 	var runs: Array[Array] = []               # by pass: the blows in the same order, each in a world of the same seed

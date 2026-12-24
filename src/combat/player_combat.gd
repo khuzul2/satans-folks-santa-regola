@@ -23,6 +23,7 @@ var feel: CombatFeel
 var rules: CombatTuning
 var rig: FpRig
 var kick: CameraKick
+var head_reach: HeadReach             # P3-74: a swing aimed at a head is turned up to it
 var weapons: Array[WeaponDef] = []
 var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
@@ -94,6 +95,7 @@ func _init(owner_player: Player) -> void:
 	_ambush = AmbushTuning.load_default()
 	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
 	RangedArms.preload_data()                         # P3-Z: and the ranged arms
+	head_reach = HeadReach.new(self)
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -290,6 +292,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_elbow_from = _elbow_last
 	_blend_t = 0.0
 	phase = Phase.WINDUP
+	head_reach.reset()
 	player.spend_stamina(move.stamina)
 	_prev_frame = rig.hit_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
@@ -394,6 +397,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				return PlayerFsm.Id.FREE
 		_:
 			pass
+	head_reach.tick(delta)
 	_apply_pose(delta, cmd)
 	if phase == Phase.ACTIVE:
 		_sweep()
@@ -442,6 +446,7 @@ func _finish(natural: bool) -> void:
 	_since_end = 0.0
 	_left_drawn = rig != null and rig.drawn_keys      # a block raised this same tick still comes from a drawn swing
 	_reset_swing_rig()
+	head_reach.reset()
 	if not natural:
 		_blend_from = rig.final_pose
 		_hit_blend_from = _hit_last
@@ -588,10 +593,10 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 				else:
 					drawn = _blend_from.interpolate_with(drawn, w)
 			target = drawn
-			rig.move_pole = pole
-			rig.move_shoulder = shoulder
+			rig.move_pole = head_reach.turned(pole)
+			rig.move_shoulder = head_reach.turned_shoulder(shoulder, rig._shoulder_cam(rig.main_hand()), feel.shoulder_mid)
 			if key.pole_off != Vector3.ZERO:
-				rig.move_pole_off = key.pole_off
+				rig.move_pole_off = head_reach.turned(key.pole_off)
 			rig.drawn_keys = true
 	if not own_hit:
 		hit = target
@@ -641,11 +646,16 @@ func _direction_index() -> int:
 ## of the target horizontally, so the move is turned back up about the shoulders by a share of the pitch (`feel.attack_pitch_comp`).
 func _level_attack(tf: Transform3D) -> Transform3D:
 	var pitch: float = player.camera.rotation.x + player.head.rotation.x
-	if pitch >= 0.0 or feel.attack_pitch_comp <= 0.0:
-		return tf
 	var pivot: Vector3 = feel.shoulder_mid
-	var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
-	return Transform3D(rot, pivot - rot * pivot) * tf
+	if pitch < 0.0 and feel.attack_pitch_comp > 0.0:
+		var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
+		tf = Transform3D(rot, pivot - rot * pivot) * tf
+	return head_reach.apply(tf, pivot, pitch)
+
+
+## The hit path's pose at `at` seconds into the move in progress, as the sweep will take it.
+func _hit_pose_at(at: float) -> Transform3D:
+	return _level_attack(_directed(_hit_reader.sample(at / pose.duration())))
 
 
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
@@ -760,7 +770,7 @@ func _head_ahead(heads: Array[HitZone]) -> WeaponSweep.Contact:
 	var from: Transform3D = rig.hit_frame()
 	var at: float = t_move + tick
 	while at < move.windup_s + move.active_s:
-		var to: Transform3D = rig.hit_frame_for(_level_attack(_directed(_hit_reader.sample(at / pose.duration()))))
+		var to: Transform3D = rig.hit_frame_for(_hit_pose_at(at))
 		var targets: Array[Object] = []
 		var wall: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, from, to, exclude, Layers.WORLD | Layers.DOOR, false, targets)
 		for k: WeaponSweep.Contact in rig.sweep.cast(space, from, to, exclude, Layers.HURTBOX):
