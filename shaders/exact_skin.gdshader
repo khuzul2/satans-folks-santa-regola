@@ -385,7 +385,7 @@ void fragment() {
 			view_t = vec4(t_rest, abs(dot(VIEW, NORMAL)));   // the smooth normal: the facet's would step at its edges
 		}
 		float aa = max(length(dr1), length(dr2)) * 0.75;
-		ew_apply(v_rest, aa, view_t, v_gear > 0.5, ew);
+		ew_apply(v_rest, aa, view_t, v_gear > 0.5, skin_like(painted), ew);
 		albedo = ew.albedo;
 		rough = ew.rough;
 		spec = ew.spec;

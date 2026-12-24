@@ -38,7 +38,7 @@ static func defaults() -> Array[ExactWoundClass]:
 	var none: Array[StringName] = []
 	var fork: Array[StringName] = [&"wpn_pitchfork"]
 	var axe: Array[StringName] = [&"wpn_handaxe"]
-	var thrown: Array[StringName] = [&"wpn_throwing_knife"]
+	var thrown: Array[StringName] = [&"wpn_throwing_knife", &"proj_throwing_knife"]
 	var out: Array[ExactWoundClass] = [
 		# a tine is 9 to 14 mm across: each leaves its own hole
 		make(&"tines", ExactWound.Kind.STAB, 0, fork, Vector2.ZERO, Vector2(0.0048, 0.0068), Vector2(0.8, 1.0), 1.0, true),
@@ -48,7 +48,7 @@ static func defaults() -> Array[ExactWoundClass]:
 				Vector2(0.004, 0.008), Vector2(0.2, 0.6), 0.7),
 		make(&"slash", ExactWound.Kind.GASH, Enums.TAG_SLASH, none, Vector2(0.14, 0.30), Vector2(0.005, 0.016), Vector2(0.15, 1.0)),
 		make(&"pierce", ExactWound.Kind.STAB, Enums.TAG_PIERCE, none, Vector2.ZERO, Vector2(0.011, 0.015), Vector2(0.8, 1.0)),
-		make(&"crush", ExactWound.Kind.CRUSH, Enums.TAG_BLUNT, none, Vector2.ZERO, Vector2(0.045, 0.060), Vector2(0.4, 1.0), 0.35),
+		make(&"crush", ExactWound.Kind.CRUSH, Enums.TAG_BLUNT, none, Vector2.ZERO, Vector2(0.054, 0.068), Vector2(0.4, 1.0), 0.35),
 	]
 	out[2].slit_m = 0.036
 	out[3].slit_m = 0.036

@@ -151,6 +151,10 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 		await _setup(slot)
 		var a: CombatActor = await _foe(&"en_brigand", AT_M[slot], [Enums.BodyPart.TORSO])
 		assert_true(await _attack(slot, a), "%s lands" % NAMES[slot])
+		if slot == FORK:                              # its holes are read a few ticks after, as the drawn fork goes in
+			for i: int in range(8):
+				_step(1)
+				await _tree.physics_frame
 		var e: ExactBody = _exact(a)
 		assert_not_null(e, "%s: an exact body" % NAMES[slot])
 		if e == null:

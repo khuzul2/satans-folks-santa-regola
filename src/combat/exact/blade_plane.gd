@@ -52,7 +52,8 @@ static var _fov: float = 75.0
 static var _vm: Vector4 = Vector4()
 static var _tips: PackedVector3Array = PackedVector3Array()   # of the last model asked for its points: in frame space
 static var _tips_of: Dictionary[int, PackedVector3Array] = {}
-const FRAMES_KEPT: int = 4
+const SHAFT_M: float = 0.8
+const FRAMES_KEPT: int = 9                        # ticks before a fork's blow and after it (ExactCuts.tine_wait_ticks)
 
 
 ## The points of a drawn weapon's model (the tines of a fork), each as an offset from their middle, in the space of
@@ -98,13 +99,14 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 	return out
 
 
-## Where each point of the last fork asked about was drawn on the last ticks (world, newest first), from the held model's
-## own tips. Empty when no fork has been drawn.
+## Where each tine of the last fork asked about was drawn on the last ticks (world, newest first), from the held model's
+## own tips: per tick a point SHAFT_M down the shaft and then the tip. Empty when no fork has been drawn.
 static func tine_paths() -> Array[PackedVector3Array]:
 	var out: Array[PackedVector3Array] = []
 	for tip: Vector3 in _tips:
 		var path: PackedVector3Array = PackedVector3Array()
 		for i: int in range(_frames.size() - 1, -1, -1):
+			path.append(_camera * apparent(Transform3D.IDENTITY, _fov, _vm, _frames[i] * (tip + Vector3.DOWN * SHAFT_M)))
 			path.append(_camera * apparent(Transform3D.IDENTITY, _fov, _vm, _frames[i] * tip))
 		if not path.is_empty():
 			out.append(path)

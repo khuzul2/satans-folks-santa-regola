@@ -71,6 +71,7 @@ var _cutter: Dismemberment
 var _skeleton: Skeleton3D
 var _body: MeshInstance3D
 var _job: Job = null
+var _fork_blows: Array[Landing] = []     # fork blows counted and not yet landed
 var _late: Array[Job] = []               # slices given up on: collected when their task ends
 var _parted: bool = false                # the trunk is in two already
 
@@ -86,6 +87,18 @@ static func record(stage: String, usec: int) -> void:
 	if list.size() > 512:
 		list.remove_at(0)
 	stats[stage] = list
+
+
+## A fork's blow waiting for the drawn fork to reach the body: the body as it stood when the blow was counted.
+class Landing extends RefCounted:
+	var src: MeshSlicer.Source
+	var posed: PackedVector3Array
+	var to_skel: Transform3D
+	var found: Anchor
+	var blow: BladePlane.Blow
+	var info: HitInfo
+	var result: HitResult
+	var ticks: int = 0
 
 
 ## The ExactBody of `actor`, made now if it has none; null when the actor cannot be cut exactly.
@@ -152,6 +165,25 @@ func _prepare() -> void:
 	record("prepare", Time.get_ticks_usec() - start)
 
 
+## The holes of a fork's blow, read now that the drawn fork has gone in.
+func _land(landing: Landing) -> void:
+	_spots.clear()
+	var made: ExactWound = _points(landing.src, landing.posed, landing.blow.wound, landing.found, landing.to_skel, landing.blow,
+			landing.info, landing.result)
+	if made == null:
+		return
+	wounds.add(made)
+	last_wound = made
+	landing.blow.struck_at = _skeleton.global_transform * last_posed[floori(float(last_posed.size()) / 2.0)]
+	_bleed(landing.info, landing.result, landing.blow, made, false)
+
+
+func _land_forks(all: bool) -> void:
+	while not _fork_blows.is_empty() and (all or _fork_blows[0].ticks >= ExactCuts.tuning().tine_wait_ticks):
+		var next: Landing = _fork_blows.pop_front()
+		_land(next)
+
+
 func pending() -> bool:
 	return _job != null
 
@@ -192,6 +224,18 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		contact = anchor
 	var posed: PackedVector3Array = MeshSlicer.skin(src, pose)
 	record("pose_skin", Time.get_ticks_usec() - start)
+	if blow.wound.tines and not blow.ray and found != null:
+		var landing: Landing = Landing.new()
+		landing.src = src
+		landing.posed = posed
+		landing.to_skel = to_skel
+		landing.found = found
+		landing.blow = blow
+		landing.info = info
+		landing.result = result
+		_fork_blows.append(landing)
+		record("hit_main", Time.get_ticks_usec() - start)
+		return true
 	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
 	var foe: CombatActor = _actor as CombatActor
 	var dies: bool = result.killed and (foe == null or foe.dies_of(info, result.part))   # asked now: die() comes after this
@@ -394,6 +438,9 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 func _physics_process(delta: float) -> void:
 	if wounds != null:
 		wounds.tick(delta)
+	for landing: Landing in _fork_blows:
+		landing.ticks += 1
+	_land_forks(false)
 	_bleed_on(delta)
 	for i: int in range(_late.size() - 1, -1, -1):
 		if WorkerThreadPool.is_task_completed(_late[i].task):
@@ -422,8 +469,9 @@ func finish() -> bool:
 	return true
 
 
-## Applies a slice still on its way, waiting for it: for tools and tests, not for play.
+## Applies a slice still on its way, waiting for it, and lands a fork's blow: for tools and tests, not for play.
 func flush() -> void:
+	_land_forks(true)
 	if _job == null:
 		return
 	var job: Job = _job
@@ -769,6 +817,8 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 		spots = _tines(src, posed, eye, forward, to_skel, blow)
 	else:
 		var spot: Spot = _meet(src, posed, eye, forward, BESIDE_M)
+		if spot != null and wound_class.kind == ExactWound.Kind.CRUSH and result.part == Enums.BodyPart.TORSO:
+			spot = _under_chin(src, posed, spot, eye, forward)
 		if spot != null:
 			spots.append(spot)
 	if spots.is_empty():
@@ -804,25 +854,24 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 	return wound
 
 
-## Where each tine of the drawn fork lands. Each follows its own drawn tip: along the eye's line through the places the tip
-## was drawn at (newest first), else on past the newest along the shaft. A tine whose path never meets the body leaves no
-## hole. When no tine's drawn tip meets it at all (the blow is counted before the fork is drawn that far), the fork lands
-## where the blow is seen on the body, the tines their own spacing apart.
+## Where each tine of the drawn fork goes in. Each follows its own drawn shaft and tip over the ticks of the blow: where
+## the line of the tine, as drawn, pierces the body deepest; else where its tip is seen on the body. A tine whose path never
+## meets the body leaves no hole. When none meets it at all (a blow counted by the weapon's sweep that the drawn fork
+## passes by), the fork lands where the blow is seen on the body, the tines their own spacing apart.
 func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, forward: Vector3, to_skel: Transform3D,
 		blow: BladePlane.Blow) -> Array[Spot]:
 	var out: Array[Spot] = []
 	var paths: Array[PackedVector3Array] = BladePlane.tine_paths()
-	var newest: PackedVector3Array = blow.drawn[blow.drawn.size() - 1] if not blow.drawn.is_empty() else PackedVector3Array()
 	if paths.size() != blow.tines.size():          # no drawn model (a blow made by hand): the drawn line, spread
 		paths.clear()
 		for tine: Vector3 in blow.tines:
 			var path: PackedVector3Array = PackedVector3Array()
 			for i: int in range(blow.drawn.size() - 1, -1, -1):
+				path.append(blow.drawn[i][0] + tine)
 				path.append(blow.drawn[i][1] + tine)
 			paths.append(path)
-	var shaft: Vector3 = (to_skel.basis * (newest[1] - newest[0])).normalized() if not newest.is_empty() else forward
 	for path: PackedVector3Array in paths:
-		var spot: Spot = _tine(src, posed, eye, shaft, to_skel, path)
+		var spot: Spot = _tine(src, posed, eye, to_skel, path)
 		if spot != null:
 			out.append(spot)
 	tines_touching = out.size()
@@ -838,30 +887,40 @@ func _tines(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, for
 	return out
 
 
-func _tine(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, shaft: Vector3, to_skel: Transform3D,
-		path: PackedVector3Array) -> Spot:
-	var tips: PackedVector3Array = PackedVector3Array()      # where its tip was drawn, newest first, and between
-	for i: int in range(path.size()):
-		var at: Vector3 = to_skel * path[i]
-		if not tips.is_empty():
-			var last: Vector3 = tips[tips.size() - 1]
-			for k: int in range(1, 4):
-				tips.append(last.lerp(at, float(k) / 4.0))
-		tips.append(at)
-	if tips.is_empty():
-		return null
-	var spot: Spot = _meet_any(src, posed, eye, (tips[0] - eye).normalized(), INF)
-	if spot != null:
-		return spot
-	var back: float = 0.25
-	spot = _meet_any(src, posed, tips[0] - shaft * back, shaft, back + ExactCuts.tuning().tine_reach_m)
-	if spot != null:
-		return spot
-	for i: int in range(1, tips.size()):
-		spot = _meet_any(src, posed, eye, (tips[i] - eye).normalized(), INF)
+## `path`: pairs (a point down the shaft, the tip), newest first.
+func _tine(src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, to_skel: Transform3D, path: PackedVector3Array) -> Spot:
+	var best: Spot = null
+	var deepest: float = 0.0
+	for i: int in range(0, path.size() - 1, 2):
+		var root: Vector3 = to_skel * path[i]
+		var tip: Vector3 = to_skel * path[i + 1]
+		var length: float = root.distance_to(tip)
+		if length < 0.01:
+			continue
+		var spot: Spot = _meet_any(src, posed, root, (tip - root) / length, length)
+		if spot != null and tip.distance_to(spot.posed) > deepest:
+			deepest = tip.distance_to(spot.posed)
+			best = spot
+	if best != null:
+		return best
+	for i: int in range(1, path.size(), 2):
+		var tip: Vector3 = to_skel * path[i]
+		var spot: Spot = _meet_any(src, posed, eye, (tip - eye).normalized(), INF)
 		if spot != null:
 			return spot
 	return null
+
+
+## A blow on the chest of a bent head's owner lands on the chest, not on the face that hangs over it: the first place
+## below that is not the head's.
+func _under_chin(src: MeshSlicer.Source, posed: PackedVector3Array, spot: Spot, eye: Vector3, forward: Vector3) -> Spot:
+	var down: int = 1
+	var out: Spot = spot
+	while out != null and out.segment == DismemberRules.HEAD and down <= 3:
+		var at: Vector3 = spot.posed + Vector3.DOWN * 0.08 * float(down)
+		out = _meet(src, posed, eye, (at - eye).normalized(), 0.0)
+		down += 1
+	return out if out != null else spot
 
 
 ## The nearest skin, cloth or gear lying on the body that the ray meets within `far`; gear with no flesh near it (a shield
@@ -988,7 +1047,8 @@ func _crush(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array,
 	for w: ExactWound in wounds.wounds():
 		if not w.points.is_empty() and w.points[0].distance_to(made.points[0]) < tuning.crush_again_m:
 			again = true
-	var force: float = clampf(inverse_lerp(tuning.crush_damage.x, tuning.crush_damage.y, info.damage), 0.0, 1.0)
+	# by the move, not the damage: the head's multiplier must not make a tap look like a heavy blow
+	var force: float = tuning.crush_force.y if info.kind == Enums.MoveKind.HEAVY else tuning.crush_force.x
 	if result.killed:
 		force = maxf(force, 0.9)
 	if again:
@@ -998,10 +1058,11 @@ func _crush(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array,
 		segment = DismemberRules.HEAD
 	elif segment == DismemberRules.HEAD:
 		segment = DismemberRules.TORSO
+	var sizes: ExactWoundClass = blow.wound
 	made.force = force
 	made.mark = force >= tuning.crush_split_force and BONY.has(segment)
 	made.depth = lerpf(0.4, 1.0, force)
-	made.half_width_m = lerpf(0.045, 0.06, force) * (0.85 if segment == DismemberRules.HEAD else 1.0)
+	made.half_width_m = lerpf(sizes.half_width_m.x, sizes.half_width_m.y, force) * (0.85 if segment == DismemberRules.HEAD else 1.0)
 	made.points = PackedVector3Array([made.points[0]])
 	made.normals = PackedVector3Array([made.normals[0]])
 	last_posed = PackedVector3Array([last_posed[0]])

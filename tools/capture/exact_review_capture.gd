@@ -149,10 +149,20 @@ func _attack(foe: CombatActor, heavy: bool) -> bool:
 		await get_tree().physics_frame
 		if foe.hits_taken > had:
 			break
+	await _land(foe)
 	var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
 	if e != null:
 		e.flush()
 	return foe.hits_taken > had
+
+
+## A fork's holes are read a few ticks after its blow is counted: play them.
+func _land(foe: CombatActor) -> void:
+	if _p.combat.weapon == null or _p.combat.weapon.id != &"wpn_pitchfork" or foe.hits_taken == 0:
+		return
+	for i: int in range(6):
+		_step(1)
+		await get_tree().physics_frame
 
 
 func _ranged(foe: CombatActor, name_: String) -> bool:
@@ -273,8 +283,13 @@ func _pb(foe: CombatActor, name_: String) -> float:
 func _club() -> void:
 	var n: int = 0
 	_equip("club")
-	for id: StringName in [&"en_penitent", &"en_villager"]:
-		for where: String in ["chest", "head", "arm", "leg"]:
+	var bodies: PackedStringArray = arg("bodies", "en_penitent,en_villager,en_brigand").split(",")
+	var places: PackedStringArray = arg("where", "chest,head,arm,leg").split(",")
+	if arg("night") != "":
+		apply_hour(23.0)
+	for body_id: String in bodies:
+		var id: StringName = StringName(body_id)
+		for where: String in places:
 			for heavy: bool in [false, true]:
 				var here: Vector3 = _spawn + Vector3(2.5 * float(n % 6), 0.0, -3.0 * float(floori(float(n) / 6.0)))
 				n += 1
@@ -292,7 +307,7 @@ func _club() -> void:
 				await _only(foe, parts)
 				foe.health = 10000.0
 				_aim(_target(foe, where))
-				var label: String = "club_%s_%s_%s" % [String(id).trim_prefix("en_"), where, "heavy" if heavy else "light"]
+				var label: String = "club_%s_%s_%s%s" % [String(id).trim_prefix("en_"), where, "heavy" if heavy else "light", arg("night")]
 				if not await _attack(foe, heavy):
 					print("[CAPTURE] miss ", label)
 					foe.queue_free()
@@ -312,7 +327,9 @@ func _club() -> void:
 					look = foe.skeleton.global_transform * e.last_posed[0]
 				var toward: Vector3 = (_p.camera.global_position - look).normalized()
 				_p.visible = false
-				await _from(look + toward * 0.55, look, 40.0, label + "_close")
+				await _from(look + toward * 0.55, look, 30.0, label + "_close")
+				var turned: Vector3 = toward.rotated(Vector3.UP, 1.15)
+				await _from(look + turned * 0.6, look, 40.0, label + "_side")
 				_p.visible = true
 				foe.queue_free()
 				await _frames(3)
@@ -410,8 +427,11 @@ func _fork() -> void:
 						if foe.hits_taken > had:
 							break
 					var row: Dictionary = {"body": String(id), "aim": where, "dist": dist, "side": side, "move": want, "hit": foe.hits_taken > had, "reached_move": on}
+					if foe.hits_taken > had:
+						await _land(foe)
 					var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
 					if e != null:
+						row["tines_touching"] = e.tines_touching
 						var src: MeshSlicer.Source = MeshSlicer.read(e._body.mesh as ArrayMesh)
 						if not widths.has(id):
 							widths[id] = _widths(src, foe)
@@ -462,11 +482,11 @@ func _weapons() -> void:
 		var move: String = c[2]
 		_equip(weapon)
 		var dist: float = c[3]
-		var foe: CombatActor = await _foe(&"en_villager", here + Vector3(0.0, 0.0, -dist))
+		var foe: CombatActor = await _foe(StringName(arg("body", "en_villager")), here + Vector3(0.0, 0.0, -dist))
 		await _only(foe, [Enums.BodyPart.TORSO])
 		foe.health = 10000.0
 		_aim(_target(foe, "chest"))
-		var label: String = "weapon_%s_%s" % [weapon, move]
+		var label: String = "weapon_%s_%s%s" % [weapon, move, arg("tag")]
 		var ok: bool = false
 		if weapon in ["tknife", "bow", "crossbow"]:
 			ok = await _ranged(foe, label)
@@ -503,6 +523,16 @@ func _weapons() -> void:
 			print("[CAPTURE] miss ", label)
 			foe.queue_free()
 			continue
+		if weapon == "fork":
+			get_tree().paused = true
+			await _grab(label + "_contact")
+			get_tree().paused = false
+			for i: int in range(4):
+				_step(1)
+				await get_tree().physics_frame
+				get_tree().paused = true
+				await _grab("%s_contact%d" % [label, i + 1])
+				get_tree().paused = false
 		_step(30)
 		await _frames(90)
 		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody

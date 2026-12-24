@@ -69,8 +69,8 @@ static var _tuning: ExactCuts = null
 @export var merge_depth_add: float = 0.25
 @export var merge_width: float = 1.2
 
-# The club (ExactWoundClass crush). Its force runs from 0 (a light blow) to 1 (a heavy one) by the damage of the blow
-@export var crush_damage: Vector2 = Vector2(13.0, 36.0)   # the club's light and heavy damage
+# The club (ExactWoundClass crush). Its force, 0 a tap .. 1 the worst, of a light and of a heavy swing:
+@export var crush_force: Vector2 = Vector2(0.25, 0.8)
 @export var crush_split_force: float = 0.6      # from this force the skin splits where bone lies under it
 @export var crush_again_m: float = 0.12         # a blow this near an older wound lands on a wounded spot ...
 @export var crush_again_force: float = 0.25     # ... hits this much harder to look at, and splashes this much more
@@ -89,6 +89,7 @@ static var _tuning: ExactCuts = null
 @export var broken_along: Vector2 = Vector2(0.3, 0.7)    # the break, as a share of the struck bone
 # a fork's holes are drawn out the way it was pulled
 @export var tine_stretch: Vector2 = Vector2(1.15, 1.5)
+@export var tine_wait_ticks: int = 4            # the fork's holes are read this long after the blow is counted: it lands then
 @export var tine_reach_m: float = 0.4           # how far past the drawn tip a tine is followed along the shaft
 @export var thrust_soak: float = 1.5            # a slit bleeds this much more into the cloth than a sweep's gash
 # outside Ire a killing blow severs when it is strong (CombatActor.is_strong_blow); 0: from the damage that ends a Revived
