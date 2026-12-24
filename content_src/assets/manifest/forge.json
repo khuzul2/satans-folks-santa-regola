@@ -1115,7 +1115,7 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ)",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-9 adds the hand-written mat_grave_pit (mat_ground_mud, nearly black) for the open grave",
       "outputs": [
         "assets/forged/materials/*.tres",
         "assets/forged/textures/foliage/*.png",
@@ -2201,6 +2201,31 @@
       "purpose": "The grey wolf's haunting (MOOD-14): the body of the wolf that looks wrong, its skeleton, the clips Stand and Step and the eye points",
       "script": "tools/forge/forge_mist_beast.py",
       "recipe": "content_src/models/creatures/cr_mist_beast.json"
+    },
+    {
+      "id": "grave_crosses",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, and an open grave that lies on the ground (rim, pit, spoil heap, spade)",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
+      "files": [
+        "assets/forged/props/grave_cross_a.glb",
+        "assets/forged/props/grave_cross_a.json",
+        "assets/forged/props/grave_cross_b.glb",
+        "assets/forged/props/grave_cross_b.json",
+        "assets/forged/props/grave_cross_c.glb",
+        "assets/forged/props/grave_cross_c.json",
+        "assets/forged/props/grave_cross_d.glb",
+        "assets/forged/props/grave_cross_d.json",
+        "assets/forged/props/grave_cross_e.glb",
+        "assets/forged/props/grave_cross_e.json",
+        "assets/forged/props/grave_cross_f.glb",
+        "assets/forged/props/grave_cross_f.json",
+        "assets/forged/props/open_grave.glb",
+        "assets/forged/props/open_grave.json"
+      ]
     }
   ]
 }
