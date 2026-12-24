@@ -1,20 +1,20 @@
 {
-  "cloth_median_saturation": 0.1603,
-  "cloth_median_value": 0.2339,
+  "cloth_median_saturation": 0.1604,
+  "cloth_median_value": 0.2342,
   "files": [
     "en_villager_b_albedo.png",
     "en_villager_b_rough.png",
     "en_villager_b_normal.png",
     "en_villager_b_mask.png"
   ],
-  "fill_ratio": 0.7129,
-  "filled_texels": 747538,
+  "fill_ratio": 0.713,
+  "filled_texels": 747653,
   "head": "hair",
   "id": "en_villager_b",
   "mean_albedo_srgb": [
-    0.2536,
-    0.2301,
-    0.2027
+    0.2544,
+    0.2307,
+    0.2031
   ],
   "paint": {},
   "patch_spots": [
@@ -29,10 +29,6 @@
     [
       700,
       78
-    ],
-    [
-      696,
-      778
     ]
   ],
   "patches": 2,

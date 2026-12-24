@@ -44,7 +44,7 @@
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 324524,
+  "bytes": 326960,
   "caps": [
     {
       "cap_vertices": 12,
@@ -103,8 +103,22 @@
       "triangles": 9
     },
     {
-      "cap_vertices": 9,
+      "cap_vertices": 10,
       "partner": 9,
+      "ring_vertices": 19,
+      "segment": 2,
+      "triangles": 10
+    },
+    {
+      "cap_vertices": 10,
+      "partner": 2,
+      "ring_vertices": 19,
+      "segment": 9,
+      "triangles": 10
+    },
+    {
+      "cap_vertices": 9,
+      "partner": 11,
       "ring_vertices": 18,
       "segment": 2,
       "triangles": 9
@@ -113,22 +127,8 @@
       "cap_vertices": 9,
       "partner": 2,
       "ring_vertices": 18,
-      "segment": 9,
-      "triangles": 9
-    },
-    {
-      "cap_vertices": 10,
-      "partner": 11,
-      "ring_vertices": 19,
-      "segment": 2,
-      "triangles": 10
-    },
-    {
-      "cap_vertices": 10,
-      "partner": 2,
-      "ring_vertices": 19,
       "segment": 11,
-      "triangles": 10
+      "triangles": 9
     },
     {
       "cap_vertices": 9,
@@ -315,21 +315,21 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3940,
+  "triangles": 3950,
   "triangles_per_segment": {
-    "hand_l": 222,
-    "hand_r": 222,
+    "hand_l": 242,
+    "hand_r": 242,
     "head": 1462,
     "lower_arm_l": 178,
     "lower_arm_r": 178,
     "lower_leg_l": 123,
     "lower_leg_r": 123,
-    "pelvis": 671,
+    "pelvis": 655,
     "torso": 349,
     "upper_arm_l": 121,
     "upper_arm_r": 121,
-    "upper_leg_l": 84,
-    "upper_leg_r": 86
+    "upper_leg_l": 82,
+    "upper_leg_r": 74
   },
   "units": "metres, Y up, skeleton rest pose of the library body (faces +Z like the library)",
   "uv2": "x=(segment+0.5)/16; y 0..0.9 wear, y=1+(partner+0.5)/16 cap; Blender stores 1-y"

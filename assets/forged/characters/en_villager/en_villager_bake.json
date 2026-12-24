@@ -7,13 +7,13 @@
     "en_villager_normal.png",
     "en_villager_mask.png"
   ],
-  "fill_ratio": 0.7154,
-  "filled_texels": 750160,
+  "fill_ratio": 0.7151,
+  "filled_texels": 749831,
   "head": "hair",
   "id": "en_villager",
   "mean_albedo_srgb": [
     0.2199,
-    0.1906,
+    0.1907,
     0.1626
   ],
   "paint": {},
@@ -43,7 +43,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1654,
+  "skin_ratio": 0.1655,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager.glb",
   "style": "tunic"
 }
