@@ -131,7 +131,8 @@
       "sleeve": "#4A4133",
       "hood": "#3A3228",
       "hose": "#2E2A24",
-      "cuff": "#1D1A17"
+      "cuff": "#1D1A17",
+      "cape": "#2F2A24"
     },
     "add": [
       {
@@ -165,6 +166,24 @@
         "key": "sleeve",
         "above_m": 0.13,
         "cols": 8
+      },
+      {
+        "type": "cloak",
+        "key": "cape",
+        "centre_deg": 90,
+        "span_deg": 176,
+        "cols": 10,
+        "rows": 3,
+        "off_top": 0.015,
+        "off_hem": 0.16,
+        "rx": 0.94,
+        "ry": 1.12,
+        "top_drop": 0.05,
+        "rag": 0.05,
+        "tilt": 0.05,
+        "sway": 0.03,
+        "swing": 0.8,
+        "hem_z": 0.3
       }
     ]
   }

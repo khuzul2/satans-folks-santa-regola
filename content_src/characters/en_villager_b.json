@@ -51,7 +51,7 @@
     "scabbard": false
   },
   "apron": {
-    "above_hem_m": 0.08,
+    "above_hem_m": 0.3,
     "half_angle_deg": 42
   },
   "tabard": null,
@@ -108,16 +108,23 @@
       "hang": true,
       "skirt_cols": 28,
       "skirt_rings": 4,
-      "skirt_folds": 7,
-      "skirt_flare_m": 0.05,
+      "skirt_folds": 8,
+      "skirt_flare_m": 0.085,
       "cuff_len_m": 0.155,
       "cuff_back_m": 0.035,
       "cuff_roll_m": -0.014,
-      "hem_z": 0.51
+      "skirt_fold_m": 0.022,
+      "skirt_ragged_m": 0.035,
+      "skirt_base_m": 0.05,
+      "skirt_top_m": 0.032,
+      "stride_pull": 1.35,
+      "stride_width_m": 0.16,
+      "hem_z": 0.13
     },
     "colours": {
       "tunic": "#57503F",
       "sleeve": "#544C3C",
+      "hose": "#4C4537",
       "hood": "#40352A",
       "apron": "#33261B",
       "cuff": "#1E1B18",

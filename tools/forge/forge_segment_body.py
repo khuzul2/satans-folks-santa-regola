@@ -501,9 +501,10 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     def skirt_weights(z_top: float, z_hem: float):
         def fn(p: Vector, k: int, i: int) -> dict:
             t = gk.clamp01((z_top - p.z) / max(0.05, (z_top - min(z_hem, 0.55))))
-            side = gk.clamp01(0.5 + p.x / 0.10)
-            wl = t * 0.80 * side
-            wr = t * 0.80 * (1.0 - side)
+            side = gk.clamp01(0.5 + p.x / float(tn.get("stride_width_m", 0.10)))
+            pull = min(0.95, t * float(tn.get("stride_pull", 0.80)))      # a gown to the ankles needs more, or the knee comes through in a stride
+            wl = pull * side
+            wr = pull * (1.0 - side)
             low = p.z < fr.z_knee
             return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (0.55 if low else 1.0), "calf_l": wl * (0.45 if low else 0.0),
                     "thigh_r": wr * (0.55 if low else 1.0), "calf_r": wr * (0.45 if low else 0.0)}
