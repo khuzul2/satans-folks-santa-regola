@@ -223,6 +223,23 @@ func test_rain_rings_read_the_ground_water() -> void:
 		assert_eq(ring.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s is the ground's" % name)
 
 
+## Night rain stays the approved one (7000 short upright drops of the 21000), the day draws them all.
+func test_night_rain_is_the_approved_one() -> void:
+	_weather.force_weather(Enums.Weather.RAIN)
+	var rain: GPUParticles3D = _weather.get("_rain")
+	var process: ParticleProcessMaterial = _weather.get("_rain_material")
+	_env.apply_hour(23.0)
+	_weather.snap()
+	assert_almost(rain.amount_ratio * float(rain.amount), 7000.0, 50.0, "drops at night")
+	assert_true((rain.draw_pass_1 as QuadMesh).size.is_equal_approx(Vector2(0.01, 0.3)), "the approved streak")
+	assert_almost(_weather.day_share(23.0), 0.0, 0.0001)
+	assert_true(absf(process.direction.x) < 0.2, "no lean, wind alone")
+	_env.apply_hour(12.0)
+	_weather.snap()
+	assert_almost(rain.amount_ratio, 1.0, 0.001, "drops by day")
+	assert_almost(_weather.day_share(12.0), 1.0, 0.0001)
+
+
 func test_low_quality_draws_about_a_third_of_the_rain() -> void:
 	_weather.force_weather(Enums.Weather.RAIN)
 	_weather.snap()

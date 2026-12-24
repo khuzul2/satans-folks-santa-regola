@@ -119,6 +119,12 @@ func washing_water() -> float:
 	return _wash
 
 
+## 0 in the night, 1 by day: how much of the day's rain is drawn at `hour` (the night keeps the approved one).
+func day_share(hour: float) -> float:
+	var w: Vector4 = tuning.day_window
+	return smoothstep(w.x, w.y, hour) * (1.0 - smoothstep(w.z, w.w, hour))
+
+
 ## 0-1 how much of the drizzle layer is shown now.
 func drizzle_intensity() -> float:
 	return _drizzle_factor
@@ -342,14 +348,25 @@ func _refresh_visuals() -> void:
 		var heavy: float = _rain_factor / maxf(_rain_factor + _drizzle_factor, 0.001)
 		var ratio: float = lerpf(tuning.drizzle_ratio, lerpf(tuning.rain_ratio, tuning.storm_ratio, _storm_factor), heavy) * shown
 		var controller: WorldEnvironmentController = WorldEnvironmentController.current()
+		var day_k: float = day_share(controller.hour() if controller != null else Clock.now_hours())
+		var night_ratio: float = lerpf(tuning.drizzle_ratio * tuning.rain_night_ratio,
+				lerpf(tuning.rain_night_ratio, tuning.storm_night_ratio, _storm_factor), heavy) * shown
+		var splash_ratio: float = lerpf(tuning.rain_night_splash_ratio * shown, ratio, day_k)
+		ratio = lerpf(night_ratio, ratio, day_k)
 		if controller != null and not controller.quality_high:
 			ratio *= tuning.rain_low_quality_share
+			splash_ratio *= tuning.rain_low_quality_share
 		_rain.amount_ratio = clampf(ratio, 0.01, 1.0)
-		_splash.amount_ratio = clampf(ratio, 0.01, 1.0)
+		_splash.amount_ratio = clampf(splash_ratio, 0.01, 1.0)
+		var near_fade: Vector2 = tuning.rain_night_near_fade.lerp(tuning.rain_near_fade, day_k)
+		_streak_material.set_shader_parameter(&"near_fade", near_fade)
+		_streak_material.set_shader_parameter(&"min_px", tuning.rain_min_px * day_k)
+		_streak_material.set_shader_parameter(&"far_alpha", lerpf(1.0, tuning.rain_far_alpha, day_k))
 		var speed: float = lerpf(tuning.drizzle_speed, lerpf(tuning.rain_speed, tuning.storm_speed, _storm_factor), heavy)
 		var streak: QuadMesh = _rain.draw_pass_1 as QuadMesh
-		var streak_size: Vector2 = Vector2(lerpf(tuning.drizzle_streak_width, tuning.rain_streak_width, heavy),
-				lerpf(tuning.drizzle_streak_length, tuning.rain_streak_length, heavy))
+		var streak_size: Vector2 = Vector2(
+				lerpf(tuning.drizzle_streak_width, lerpf(tuning.rain_night_streak_width, tuning.rain_streak_width, day_k), heavy),
+				lerpf(tuning.drizzle_streak_length, lerpf(tuning.rain_night_streak_length, tuning.rain_streak_length, day_k), heavy))
 		if not streak.size.is_equal_approx(streak_size):
 			streak.size = streak_size
 		_rain_material.initial_velocity_min = speed * 0.92
@@ -357,7 +374,8 @@ func _refresh_visuals() -> void:
 		_tint_drops()
 		var wind: Vector3 = _wind()
 		var slant: float = tuning.rain_slant_per_wind * (1.0 + _gust)
-		var dir: Vector3 = Vector3(tuning.rain_lean.x + wind.x * slant, -1.0, tuning.rain_lean.y + wind.z * slant)
+		var lean: Vector2 = tuning.rain_lean * day_k
+		var dir: Vector3 = Vector3(lean.x + wind.x * slant, -1.0, lean.y + wind.z * slant)
 		_rain_material.direction = dir.normalized()
 	var fog_shown: float = _fog_factor
 	for fog: FogVolume in _fog_volumes:

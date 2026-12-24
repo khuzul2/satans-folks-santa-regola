@@ -29,6 +29,16 @@ extends Resource
 @export var rain_min_px: float = 0.0             # a streak is never drawn thinner than this on screen
 @export var rain_far_alpha: float = 0.0          # share of its opacity a far streak keeps
 @export var rain_low_quality_share: float = 0.0  # share of the streaks and rings kept on the low quality setting
+## Night rain is the approved one: fewer, short, upright streaks. The values above are the day's; between day and night
+## (day_window: the night ends over x..y and begins over z..w, in hours; dusk at 18:30 still rains as by day) they blend.
+@export var day_window: Vector4 = Vector4.ZERO
+@export var rain_night_ratio: float = 0.0        # share of the budget drawn in rain (and, times this, in drizzle)
+@export var storm_night_ratio: float = 0.0
+@export var rain_night_splash_ratio: float = 0.0 # share of the rings
+@export var rain_night_streak_length: float = 0.0
+@export var rain_night_streak_width: float = 0.0
+@export var rain_near_fade: Vector2 = Vector2.ZERO        # a drop is invisible nearer than x and full from y (m), by day
+@export var rain_night_near_fade: Vector2 = Vector2.ZERO
 ## Drizzle: shorter, finer and slower drops than rain.
 @export var drizzle_ratio: float = 0.0
 @export var drizzle_speed: float = 0.0           # m/s
