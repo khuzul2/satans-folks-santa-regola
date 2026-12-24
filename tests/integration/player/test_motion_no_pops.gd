@@ -445,11 +445,14 @@ var _drive_clip: StringName = &""
 
 
 func _actor_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
+	var names: PackedStringArray = PackedStringArray()
 	for f: String in DirAccess.get_files_at("res://content/actors"):
 		if f.begins_with("en_") and f.ends_with(".tres"):
-			ids.append(StringName(f.get_basename()))
-	ids.sort()
+			names.append(f.get_basename())
+	names.sort()          # as text: StringNames sort by address, which changes with the order the scripts load in, and each death is seeded
+	var ids: Array[StringName] = []
+	for n: String in names:
+		ids.append(StringName(n))
 	return ids
 
 
