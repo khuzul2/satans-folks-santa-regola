@@ -15,6 +15,7 @@ uniform float age_damp_metres = 1.0;                        // how high the damp
 uniform float age_soot : hint_range(0.0, 1.0) = 0.8;       // smoke over windows, doors and round chimney mouths
 uniform float age_moss : hint_range(0.0, 1.0) = 0.0;       // moss on slopes: tiles and thatch
 uniform float age_day_lift : hint_range(0.0, 2.0) = 0.0;   // stone and timber under low eaves: by day the washed parts get light back
+uniform float age_worn : hint_range(0.0, 1.0) = 0.0;       // plaster of the better houses (inn, tiles): by day darker, streaked, grey in unlike patches
 uniform bool age_thatch = false;                            // mesh UVs with v up the slope: wet runs, rot, moss from the eave up
 uniform vec4 age_box = vec4(0.0);                           // x0, z0, x1, z1 in the building's frame (the inn); 0 = marks only
 uniform vec2 age_box_at = vec2(0.0);                        // world x, z of the building the box belongs to; 0 = every user of this material
@@ -35,6 +36,7 @@ const float AGE_WINDOW_HEAD = 2.55;
 const float AGE_NIGHT_LIFT = 0.05;                         // stains take a good part of a wall's light; lamplit walls get it back at night
 const float AGE_THATCH_NIGHT = 0.42;                       // straw is paler than the tiles it replaced: at night it must not stand out
 const float AGE_THATCH_FAR = 2.2;                          // by day, across the square: a roof stands clear of the forest behind it
+const float AGE_WORN_BASE = 0.15;                          // how much darker worn plaster is all over; streaks, damp and patches come on top
 const float AGE_FILL_WALL = 0.21;                          // the pale sky's light in the shade of the eaves, by day only
 const float AGE_FILL_THATCH = 0.46;
 const vec3 AGE_SOOT = vec3(0.012, 0.011, 0.011);
@@ -107,6 +109,24 @@ float age_runs(float along, float y, float wide) {
 			* (1.0 - smoothstep(start + 0.45 * len, start + len, fallen)) * step(0.20, fract(a * 7.0 + c)) * mix(0.55, 1.0, b);
 }
 
+// What years of weather leave on limewash, to be read from 10 to 15 m: broad soft streaks below the eaves and under the sills, damp
+// drawn up from the ground, patches of another grey. A factor for the colour; every edge is soft.
+float age_worn_plaster(vec2 mark, float along, float y) {
+	float fallen = AGE_STOREY * (floor(y / AGE_STOREY) + 1.0) - y;
+	float bend = 0.5 * nz_value(vec2(along * 0.8, y * 0.7));
+	float streak = smoothstep(0.42, 0.82, nz_value(vec2(along * 2.1 + bend, y * 0.16 + 5.0)));
+	streak *= 1.0 - smoothstep(0.5, 2.7, fallen + 1.2 * (nz_value(vec2(along * 1.3, 40.0)) - 0.5));
+	float sill = 0.0;
+	if (mark.x < 0.5 * (AGE_WINDOW + AGE_DOOR)) {
+		float under = -1.45 - mark.y;                 // metres below the sill
+		sill = (1.0 - smoothstep(0.35, 0.95, abs(mark.x - AGE_WINDOW))) * smoothstep(-0.05, 0.15, under) * (1.0 - smoothstep(0.3, 1.5, under));
+		sill *= smoothstep(0.22, 0.68, nz_value(vec2(along * 4.3 + bend, y * 0.3 + 23.0)));
+	}
+	float damp = 1.0 - smoothstep(0.25, 0.95, y + 0.5 * (nz_fbm2(vec2(along * 0.9, y * 0.5 + 60.0)) - 0.5));
+	float patches = 0.36 * (smoothstep(0.22, 0.78, nz_fbm2(vec2(along * 0.55, y * 0.7) + 83.0)) - 0.5);
+	return (1.0 - AGE_WORN_BASE) * (1.0 + patches) * (1.0 - clamp(0.34 * streak + 0.36 * sill + 0.34 * damp, 0.0, 0.5));
+}
+
 // Ages the surface; gives back how much of its colour the sky lights in the shade (0 at night).
 float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, inout vec3 albedo, inout float rough) {
 	if (age_amount <= 0.0) {
@@ -173,6 +193,11 @@ float house_age(vec3 at, vec3 nrm, vec2 uv, vec2 uv2, vec2 origin, float dist, i
 		albedo *= 1.0 - k * side * clamp(0.58 * damp + 0.20 * tide, 0.0, 0.8);
 		float foot = 1.0 - smoothstep(0.1, 0.5, at.y + 0.35 * (nz_value(vec2(along * 2.9, at.y * 2.0)) - 0.5));
 		albedo = mix(albedo, AGE_MOSS * 0.8, 0.6 * k * side * foot);
+		if (age_worn > 0.0) {
+			float worn = age_worn * k * day * side;       // at night this plaster carries the house: nothing is taken from it
+			albedo = mix(albedo, vec3(dot(albedo, vec3(0.333))), 0.35 * worn);
+			albedo *= mix(1.0, age_worn_plaster(mark, along, at.y), worn);
+		}
 		albedo *= 1.0 + AGE_NIGHT_LIFT * k * (1.0 - day) * side;
 		albedo *= 1.0 + 0.12 * age_day_lift * k * day * side * (1.0 - 0.75 * run) * (1.0 - 0.6 * damp);
 		if (age_moss > 0.0 && mark.x > AGE_TILES - 0.5 && mark.x < AGE_CHIMNEY - 1.0) {   // not the timber of the same roof

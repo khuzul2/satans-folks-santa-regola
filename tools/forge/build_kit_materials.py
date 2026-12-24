@@ -55,6 +55,9 @@ TILED = {
                              extra={"grime_amount": "0.85", "rough_floor": "0.7", "puddle_amount": "0.0", "porosity": "0.0", **age(0.85, 0.6, 0.6, lift=0.95)}),
     "mat_plaster":      dict(tex="tex_snow",         tint=(0.90, 0.86, 0.78), tile=2.0,
                              extra={"grime_amount": "0.55", "rough_floor": "0.7", "puddle_amount": "0.0", **age(1.0, 1.1, 0.8, inn=False)}),
+    # the plaster of the better houses, swapped in by tools/world/bake_buildings.gd (MOOD-7)
+    "mat_plaster_worn": dict(tex="tex_snow",         tint=(0.90, 0.86, 0.78), tile=2.0,
+                             extra={"grime_amount": "0.55", "rough_floor": "0.7", "puddle_amount": "0.0", **age(1.0, 1.1, 0.8, inn=False), "age_worn": "1.0"}),
     "mat_slate_roof":   dict(tex="tex_ruin_stone",   tint=(0.50, 0.52, 0.57), tile=1.6, normal_scale=0.35, specular=0.12, roughness_min=0.78, sat=1.0,
                              extra=age(0.7, 0.0, moss=0.8)),
     "mat_ruin_stone":   dict(tex="tex_ruin_stone",   tint=(0.80, 0.80, 0.74), tile=2.5,

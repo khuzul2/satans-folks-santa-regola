@@ -237,11 +237,25 @@ func test_nothing_carried_past_the_inn_ages() -> void:
 	inn.free()
 
 
+func test_only_the_tiled_houses_wear_the_worn_plaster() -> void:
+	var ids: Array[String] = []
+	ids.append_array(THATCHED)
+	ids.append_array(TILED)
+	for id: String in ids:
+		var names: Array[String] = []
+		names.assign(_parts(BAKED % id).keys())
+		assert_eq(names.has("mat_plaster_worn"), TILED.has(id), "%s: worn plaster only under tiles" % id)
+		assert_eq(names.has("mat_plaster"), THATCHED.has(id), "%s: the plain plaster only under thatch" % id)
+	# the darkening is for the day: at night the plaster carries the houses
+	var code: String = FileAccess.get_file_as_string("res://shaders/inc/house_age.gdshaderinc")
+	assert_true(code.contains("float worn = age_worn * k * day * side;"), "worn plaster is switched off at night")
+
+
 func test_the_material_tools_know_the_ageing() -> void:
 	# A rerun of the two tools must not wash the houses clean.
 	var kit: String = FileAccess.get_file_as_string("res://tools/forge/build_kit_materials.py")
 	var inn: String = FileAccess.get_file_as_string("res://tools/forge/build_inn_materials.py")
-	for mat_name: String in ["mat_plaster", "mat_timber", "mat_planks", "mat_ruin_stone", "mat_brick", "mat_church_stone", "mat_slate_roof"]:
+	for mat_name: String in ["mat_plaster", "mat_plaster_worn", "mat_timber", "mat_planks", "mat_ruin_stone", "mat_brick", "mat_church_stone", "mat_slate_roof"]:
 		var entry: String = kit.get_slice("\"%s\":" % mat_name, 1).get_slice("\"mat_", 0)
 		assert_true(entry.contains("age("), "build_kit_materials.py ages %s" % mat_name)
 	for mat_name: String in ["mat_inn_wood_aged", "mat_inn_plaster"]:
