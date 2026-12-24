@@ -1,6 +1,6 @@
 {
-  "cloth_median_saturation": 0.1188,
-  "cloth_median_value": 0.1765,
+  "cloth_median_saturation": 0.0336,
+  "cloth_median_value": 0.304,
   "files": [
     "en_villager_f_b_albedo.png",
     "en_villager_f_b_rough.png",
@@ -12,9 +12,9 @@
   "head": "hair",
   "id": "en_villager_f_b",
   "mean_albedo_srgb": [
-    0.313,
-    0.2773,
-    0.2384
+    0.2924,
+    0.2741,
+    0.2561
   ],
   "paint": {},
   "patches": 3,
@@ -25,7 +25,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.2107,
+  "skin_ratio": 0.1944,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f_b.glb",
   "style": "kirtle"
 }
