@@ -61,7 +61,7 @@ var disarmed: bool = false
 var last_hit_age_s: float = 99.0
 var hits_taken: int = 0
 var ragdoll: ActorRagdoll
-var _poses: Array[ActorRagdoll.Sample] = []   # the last two ticks (see _keep_pose)
+var _poses: ActorRagdoll.Recorder             # the last two ticks (see _keep_pose)
 var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
@@ -1569,7 +1569,9 @@ func _start_ragdoll(info: HitInfo) -> void:
 		wait = ActorAnimator.rules().fade_ragdoll_s
 	else:
 		_react_to_killing_blow(info, blow, tun.fall_of(kind))
-	var history: Array[ActorRagdoll.Sample] = _poses.duplicate()
+	var history: Array[ActorRagdoll.Sample] = []
+	if _poses != null:
+		history = _poses.history()
 	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
 
 
@@ -1597,9 +1599,9 @@ func _hand_to_ragdoll() -> void:
 func _keep_pose() -> void:
 	if not archetype.ragdoll or skeleton == null:
 		return
-	_poses.append(ActorRagdoll.sample(skeleton))
-	if _poses.size() > 2:
-		_poses.pop_front()
+	if _poses == null:
+		_poses = ActorRagdoll.Recorder.new(skeleton)
+	_poses.record()
 
 
 func _register_corpse() -> void:

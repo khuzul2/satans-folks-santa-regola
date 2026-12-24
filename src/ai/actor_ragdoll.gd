@@ -1,7 +1,8 @@
 class_name ActorRagdoll
 extends RefCounted
 ## Death into a ragdoll (M2-08, architecture.md 6.5): PhysicalBone3D capsules on the main bones of the 65-bone library rig under a
-## PhysicalBoneSimulator3D, built when the actor dies (so a live actor costs nothing). The killing blow is seen first: the animation and
+## PhysicalBoneSimulator3D, built when the actor dies. A live actor pays only for a note of where those bones are each tick (Recorder: no
+## allocation, its plan and bone indices kept). The killing blow is seen first: the animation and
 ## the hit reaction run on for RagdollFall.handover_s, then the bodies take over from the pose that is seen, with the speed each part had,
 ## and the push of the blow. The joints are made on the PhysicsServer3D from the REST pose (PhysicalBone3D's own take the pose at death
 ## as zero), so a knee only bends the way a knee does. Muscles (joint motors) give way over a fraction of a second.
@@ -22,7 +23,33 @@ class Spec:
 ## The pose of the ragdoll's bones at one physics tick, in the world (see `sample`).
 class Sample:
 	var bones: Array[Transform3D] = []
-	var tick: int = 0
+	var tick: int = -1000          # never taken: too old to count
+
+
+## The last two poses of a living body, so that its death can carry its motion on. The bones are looked up once and the two samples are
+## written over and over: nothing is allocated from tick to tick.
+class Recorder extends RefCounted:
+	var _skeleton: Skeleton3D
+	var _ids: PackedInt32Array
+	var _older: Sample
+	var _newer: Sample
+
+	func _init(skeleton: Skeleton3D) -> void:
+		_skeleton = skeleton
+		_ids = ActorRagdoll.bone_ids(skeleton)
+		_older = Sample.new()
+		_newer = Sample.new()
+
+	func record() -> void:
+		var spare: Sample = _older
+		_older = _newer
+		_newer = spare
+		ActorRagdoll.read(_skeleton, _ids, _newer)
+
+	## Oldest first.
+	func history() -> Array[Sample]:
+		var out: Array[Sample] = [_older, _newer]
+		return out
 
 
 ## One joint that was made.
@@ -57,6 +84,7 @@ const HZ: float = 60.0
 const WALL_UP: float = 0.6              # a surface whose normal rises less than this is a wall
 
 static var _next_bit: int = 0
+static var _plan: Array[Spec] = []
 
 var bones: Array[PhysicalBone3D] = []
 var simulator: PhysicalBoneSimulator3D
@@ -89,7 +117,9 @@ var _on_release: Callable
 
 
 static func plan() -> Array[Spec]:
-	var out: Array[Spec] = [
+	if not _plan.is_empty():
+		return _plan
+	_plan = [
 		Spec.new("pelvis", "spine_01", 0.15, 9.0),
 		Spec.new("spine_01", "spine_03", 0.16, 8.0),
 		Spec.new("spine_03", "neck_01", 0.17, 8.0),
@@ -103,17 +133,29 @@ static func plan() -> Array[Spec]:
 		Spec.new("thigh_r", "calf_r", 0.08, 5.0),
 		Spec.new("calf_r", "foot_r", 0.06, 3.0),
 	]
+	return _plan
+
+
+## The skeleton's index of each bone of `plan` (-1: it has none).
+static func bone_ids(skeleton: Skeleton3D) -> PackedInt32Array:
+	var out: PackedInt32Array = PackedInt32Array()
+	for entry: Spec in plan():
+		out.append(skeleton.find_bone(entry.bone))
 	return out
 
 
-## The ragdoll's bones as they are now. A living actor takes one each tick, so that a death can carry the motion on.
+## Writes the ragdoll's bones as they are now into `out`, in the world.
+static func read(skeleton: Skeleton3D, ids: PackedInt32Array, out: Sample) -> void:
+	out.tick = Engine.get_physics_frames()
+	out.bones.resize(ids.size())
+	var world: Transform3D = skeleton.global_transform
+	for i: int in range(ids.size()):
+		out.bones[i] = Transform3D.IDENTITY if ids[i] < 0 else world * skeleton.get_bone_global_pose(ids[i])
+
+
 static func sample(skeleton: Skeleton3D) -> Sample:
 	var out: Sample = Sample.new()
-	out.tick = Engine.get_physics_frames()
-	var world: Transform3D = skeleton.global_transform
-	for entry: Spec in plan():
-		var i: int = skeleton.find_bone(entry.bone)
-		out.bones.append(Transform3D.IDENTITY if i < 0 else world * skeleton.get_bone_global_pose(i))
+	read(skeleton, bone_ids(skeleton), out)
 	return out
 
 
