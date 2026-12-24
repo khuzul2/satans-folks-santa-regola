@@ -15,7 +15,7 @@ render_mode cull_back, depth_draw_opaque;
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
 // Exact-cuts trial: a club's head that has crushed flesh takes blotches of blood on its wood too.
-instance uniform float blood_blunt = 0.0;
+instance uniform float blood_blunt : instance_index(14) = 0.0;
 
 global uniform float g_wetness;
 global uniform float g_time_of_day;
