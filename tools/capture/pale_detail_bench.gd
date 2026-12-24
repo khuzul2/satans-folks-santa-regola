@@ -1,12 +1,13 @@
 class_name PaleDetailBench
 extends Node
 ## LOOK-9: what the pale detail costs. Ten living enemies 5 to 12 m from the player in the combat yard, clear night, no lantern.
-##   python tools/gd.py capture pale_detail_bench --out <dir> --size=2560x1440 [--cold=0]
+##   python tools/gd.py capture pale_detail_bench --out <dir> --size=2560x1440 [--cold=0] [--warm=1]
 ## Real time: no fixed fps, vsync off, no fps cap, sound muted; the game's own window renders it, as ambush_reveal_bench does.
 ## Order: the bodies stand without the overlay; then it is put on one body at a time (the longest frame after each is the price of its
 ## first appearance); then STRETCHES stretches of STRETCH_S alternate overlay on / off, the first DROP_S of each left out.
 ## "Off" is the overlay taken off and its node stopped, from here: nothing of it is drawn or computed. --cold=1 (default) changes a
 ## constant of the shader in memory so that no shader or pipeline cache knows it: the first appearance is then a first compile.
+## --warm=1 calls PaleDetail.prewarm (as the game does while loading) before the bodies are built, and keeps no hold of the shader itself.
 ## Output: `[BENCH]` lines, <out>/bench.json (every frame) and <out>/on.png, <out>/off.png.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -102,6 +103,14 @@ func _run() -> void:
 	for i: int in range(20):
 		await get_tree().physics_frame
 	_p.set_physics_process(false)
+	var warm: bool = _arg("warm", "0") == "1"
+	var prewarm_ms: float = 0.0
+	if warm:
+		var began: int = Time.get_ticks_usec()
+		await PaleDetail.prewarm(self)
+		prewarm_ms = float(Time.get_ticks_usec() - began) / 1000.0
+		_shader = null                                 # the prewarm must be what keeps it
+		print("[BENCH] prewarm_ms=%.2f" % prewarm_ms)
 	for spec: Array in BODIES:
 		var id: StringName = spec[0]
 		var side: float = spec[1]
@@ -164,7 +173,7 @@ func _run() -> void:
 	var adapter: String = RenderingServer.get_video_adapter_name()
 	var rendered: Vector2 = get_viewport().get_texture().get_size()
 	print("[BENCH] longest_frame_without_overlay_ms=%.2f (1 s before the first appearance)" % base_worst)
-	print("[BENCH] adapter=%s size=%dx%d cold=%d bodies=%d" % [adapter, int(rendered.x), int(rendered.y), int(cold), _pales.size()])
+	print("[BENCH] adapter=%s size=%dx%d cold=%d warm=%d bodies=%d" % [adapter, int(rendered.x), int(rendered.y), int(cold), int(warm), _pales.size()])
 	for pale: PaleDetail in _pales:
 		_overlay(pale, true)
 	await _shot("on")
@@ -176,7 +185,7 @@ func _run() -> void:
 		_fail("cannot write bench.json")
 		return
 	file.store_string(JSON.stringify({"adapter": adapter, "godot": Engine.get_version_info()["string"], "size": [int(rendered.x), int(rendered.y)],
-			"cold": cold, "stats": stats, "appear": appear, "longest_before_appear_ms": base_worst, "stretches": all}, " "))
+			"cold": cold, "warm": warm, "prewarm_ms": prewarm_ms, "stats": stats, "appear": appear, "longest_before_appear_ms": base_worst, "stretches": all}, " "))
 	file.close()
 	print("[CAPTURE] done shots=2")          # the marker tools/gd.py asks of every capture
 	get_tree().quit()

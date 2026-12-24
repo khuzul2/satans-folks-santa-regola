@@ -129,3 +129,19 @@ func test_the_hours() -> void:
 		assert_eq(PaleDetail.night_at(h, t), 0.0, "%.1f" % h)
 	for h: float in [21.0, 0.0, 3.0]:
 		assert_eq(PaleDetail.night_at(h, t), 1.0, "%.1f" % h)
+
+
+func test_the_prewarm_leaves_nothing_behind() -> void:
+	await make_world(3)
+	var tree: SceneTree = arena.get_tree()
+	var groups: Array[StringName] = [GroupNames.ACTOR, GroupNames.HOSTILE, &"combat_actor", GroupNames.LAMP]
+	var before: Array[int] = []
+	for g: StringName in groups:
+		before.append(tree.get_nodes_in_group(g).size())
+	var children: int = arena.get_child_count()
+	await PaleDetail.prewarm(arena)
+	await frames(2)
+	assert_eq(arena.get_child_count(), children, "its viewport is gone")
+	for i: int in range(groups.size()):
+		assert_eq(tree.get_nodes_in_group(groups[i]).size(), before[i], "nothing joined %s" % groups[i])
+

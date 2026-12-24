@@ -9,6 +9,10 @@ extends Node
 const TUNING_PATH: String = "res://content/light/pale_detail_tuning.tres"
 const SHADER_PATH: String = "res://shaders/pale_detail.gdshader"
 const NODE_NAME: StringName = &"PaleDetail"
+const PREWARM_ARCHETYPE: String = "res://content/actors/arch_demon.tres"
+const PREWARM_FRAMES: int = 2
+
+static var _warmed_shader: Shader                 # held, or the shader and what was compiled for it go with the prewarm's material
 
 var actor: CombatActor
 var material: ShaderMaterial
@@ -33,23 +37,76 @@ static func mount(p_actor: CombatActor) -> PaleDetail:
 		if mi.mesh != null and mi.skin != null:
 			p._meshes.append(mi)
 	p._bone = p_actor.skeleton.find_bone(a.pale_bone) if a.pale_bone != &"" else -1
+	var m: ShaderMaterial = make_material(a, p.tuning, p._bone >= 0)
+	p.material = m
+	p_actor.add_child(p)
+	return p
+
+
+## The overlay's material for the body of archetype `a`, not yet shown (level 0). `has_bone`: the bone its sphere mask hangs on is there.
+static func make_material(a: ArchetypeDef, t: PaleDetailTuning, has_bone: bool) -> ShaderMaterial:
 	var m: ShaderMaterial = ShaderMaterial.new()
 	m.shader = load(SHADER_PATH) as Shader
 	m.render_priority = -1                          # under the veil of Red Eyes in the Night, which then darkens it with the body
 	m.set_meta(NODE_NAME, true)
-	m.set_shader_parameter(&"pale_color", Color(p.tuning.pale_color.r, p.tuning.pale_color.g, p.tuning.pale_color.b) * a.pale_strength)
-	m.set_shader_parameter(&"form_floor", p.tuning.form_floor)
-	m.set_shader_parameter(&"dark_color", p.tuning.dark_color)
-	m.set_shader_parameter(&"softness", p.tuning.softness)
+	m.set_shader_parameter(&"pale_color", Color(t.pale_color.r, t.pale_color.g, t.pale_color.b) * a.pale_strength)
+	m.set_shader_parameter(&"form_floor", t.form_floor)
+	m.set_shader_parameter(&"dark_color", t.dark_color)
+	m.set_shader_parameter(&"softness", t.softness)
 	m.set_shader_parameter(&"segments", a.pale_segments)
-	m.set_shader_parameter(&"use_sphere", p._bone >= 0 and a.pale_radius_m > 0.0)
+	m.set_shader_parameter(&"use_sphere", has_bone and a.pale_radius_m > 0.0)
 	m.set_shader_parameter(&"outside", a.pale_outside)
 	m.set_shader_parameter(&"sphere_centre", a.pale_offset)
 	m.set_shader_parameter(&"sphere_radius", a.pale_radius_m)
 	m.set_shader_parameter(&"level", 0.0)
-	p.material = m
-	p_actor.add_child(p)
-	return p
+	return m
+
+
+## Draws the overlay once on a real enemy body in a tiny off-screen viewport while the game loads, so that the first enemy that wears it
+## compiles nothing. Only the model is used: no actor, no group, no sound. The viewport takes the game view's own render settings,
+## which the compiled pipeline depends on.
+static func prewarm(host: Node) -> void:
+	if host == null or not host.is_inside_tree():
+		return
+	var a: ArchetypeDef = load(PREWARM_ARCHETYPE) as ArchetypeDef
+	var packed: PackedScene = null
+	for path: String in a.model_candidates:
+		if ResourceLoader.exists(path):
+			packed = load(path) as PackedScene
+			break
+	if packed == null and not a.models.is_empty():
+		packed = a.models[0]
+	if packed == null:
+		return
+	var root: Viewport = host.get_tree().root
+	var port: SubViewport = SubViewport.new()
+	port.own_world_3d = true
+	port.size = Vector2i(96, 64)
+	port.msaa_3d = root.msaa_3d
+	port.use_taa = root.use_taa
+	port.screen_space_aa = root.screen_space_aa
+	port.use_hdr_2d = root.use_hdr_2d
+	port.scaling_3d_mode = root.scaling_3d_mode
+	port.scaling_3d_scale = root.scaling_3d_scale
+	port.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	host.add_child(port)
+	var cam: Camera3D = Camera3D.new()
+	cam.position = Vector3(0.0, 1.2, 4.0)
+	port.add_child(cam)
+	cam.current = true
+	port.add_child(DirectionalLight3D.new())
+	var body: Node = packed.instantiate()
+	port.add_child(body)
+	var m: ShaderMaterial = make_material(a, load(TUNING_PATH) as PaleDetailTuning, false)
+	m.set_shader_parameter(&"level", 1.0)
+	_warmed_shader = m.shader
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node as MeshInstance3D
+		if mi.mesh != null and mi.skin != null:
+			mi.material_overlay = m
+	for i: int in range(PREWARM_FRAMES):
+		await host.get_tree().process_frame
+	port.queue_free()
 
 
 ## True for an overlay of this kind: another effect may take its slot.
