@@ -15,6 +15,7 @@ class Dent extends RefCounted:
 	var over: float = OVER_M                # what lies this far above the skin moves in full ...
 	var over_end: float = OVER_END_M        # ... and nothing above this
 	var flat: bool = false                  # a broad flat floor and a steep side (a skull), not a bowl
+	var face: Plane = Plane()               # nothing below this is pushed (a face under a caved crown); zero normal: none
 
 
 class Bend extends RefCounted:
@@ -31,6 +32,7 @@ const OVER_M: float = 0.04                 # what lies this far above the skin m
 const OVER_END_M: float = 0.085            # ... and nothing above this
 const UNDER_SHARE: float = 2.2             # x depth: how far under the skin the push still reaches
 const UNEVEN: float = 0.3                  # share of the depth that varies over the place (crushed, not a smooth bowl)
+const FACE_BLEND_M: float = 0.045          # the dent comes to full over this far above the face
 const BEND_BLEND_M: float = 0.022          # the break spreads this far either way along the bone
 const BEND_REACH_M: float = 0.17           # nothing farther from the bone than this is bent
 
@@ -44,6 +46,8 @@ static func push_at(d: Dent, p: Vector3) -> Vector3:
 		return Vector3.ZERO
 	var under: float = maxf(d.depth * UNDER_SHARE, 0.03)
 	var z: float = 1.0 - smoothstep(d.over, d.over_end, h) if h > 0.0 else 1.0 - smoothstep(under * 0.5, under, -h)
+	if d.face.normal != Vector3.ZERO:
+		z *= smoothstep(0.0, FACE_BLEND_M, d.face.distance_to(p))
 	if z <= 0.0:
 		return Vector3.ZERO
 	var uneven: float = 1.0 + UNEVEN * sin(p.x * 173.0 + 1.3) * sin(p.y * 211.0) * sin(p.z * 157.0 + 0.7)

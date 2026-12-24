@@ -2,7 +2,7 @@ class_name ExactSmashLook
 extends RefCounted
 ## What makes a club's blow read from where one fights (trial "exact cuts"), worked out with the blow on its worker thread.
 ## A blow to the head is put where it is seen, on the brow; one that kills caves in the crown above one eye, which is lost
-## under the blood (ExactWound.way: that eye, ExactWound.cave: the way the bone goes in). A limb broken by a killing blow
+## under the blood (ExactWound.way: that eye, ExactWound.cave: the way the bone goes in, ExactWound.face: what stays whole). A limb broken by a killing blow
 ## bends far at its break, and the sleeve or the leg is torn open round it (`tear`).
 
 const DRENCH: float = 2.0                  # ExactWound.stretch of a crush that runs over an eye (read by the shader) ...
@@ -11,6 +11,8 @@ const GEAR_HALF_WIDTH_M: float = 0.066
 const CROWN_UP_M: float = 0.150            # above the head bone: where the skull of a killing blow caves in ...
 const BROW_UP_M: float = 0.118             # ... and where any other blow to the head shows
 const EYE_UP_M: float = 0.072
+const FACE_UP_M: float = 0.100             # above the head bone: below this the face is left whole by a caved crown
+const CROWN_AHEAD: float = 1.3             # x the way down: a hidden crown is found from in front and above, under any brim
 const OFF_MIDDLE_M: float = 0.042          # to the side that was struck
 const CAVE_DOWN: float = 1.0               # x the way down, beside the way in: the top of the head is what goes
 const SKULL_HALF_WIDTH_M: float = 0.064
@@ -42,7 +44,10 @@ static func place_head(body: ExactBody, made: ExactWound, src: MeshSlicer.Source
 		side = 1.0
 	var up_m: float = CROWN_UP_M if killed else BROW_UP_M
 	var spot: ExactBody.Spot = _seen(body, src, posed, eye, head + Vector3.UP * up_m + right * side * OFF_MIDDLE_M)
-	if spot == null and killed:                       # (a brim in the way: lower, under it)
+	if spot == null and killed:                       # (a hat or a helm hides the crown from the eyes: under it, from in front)
+		spot = _on_crown(body, src, posed, head + Vector3.UP * CROWN_UP_M + right * side * OFF_MIDDLE_M,
+				(Vector3.UP - forward.normalized() * CROWN_AHEAD).normalized())
+	if spot == null and killed:
 		spot = _seen(body, src, posed, eye, head + Vector3.UP * BROW_UP_M + right * side * OFF_MIDDLE_M)
 	if spot == null:
 		return
@@ -63,6 +68,41 @@ static func place_head(body: ExactBody, made: ExactWound, src: MeshSlicer.Source
 	made.on_gear = true                               # the hood, the hair and the eye are drenched with the rest
 	var up: Vector3 = ExactBody._rest_dir(src, posed, spot.tri, Vector3.UP)
 	made.cave = (spot.normal + up * CAVE_DOWN).normalized() if up != Vector3.ZERO else spot.normal
+	made.face = _face_level(body, bone)
+
+
+## The level under which a killing blow leaves the face as it is (rest space of the worn mesh); none without the head's bind.
+static func _face_level(body: ExactBody, bone: int) -> Plane:
+	var map: SegmentMap = body._segment_map()
+	for i: int in range(map.bind_names.size()):
+		if body._bone_id(map.bind_names[i]) == bone:
+			var up: Vector3 = (body._bone_pose(bone).basis * map.bind_pose(i).basis).orthonormalized().inverse() * Vector3.UP
+			return Plane(up, map.bind_pose(i).affine_inverse().origin + up * FACE_UP_M)
+	return Plane()
+
+
+## The skin, hair or hood of the head met coming down on `at` from `from_way`, under whatever gear lies over it.
+static func _on_crown(body: ExactBody, src: MeshSlicer.Source, posed: PackedVector3Array, at: Vector3, from_way: Vector3) -> ExactBody.Spot:
+	var from: Vector3 = at + from_way * 0.4
+	var best: float = INF
+	var best_t: int = -1
+	var found: Vector3 = Vector3.ZERO
+	for t: int in range(src.tri_seg.size()):
+		if src.tri_seg[t] != DismemberRules.HEAD or src.tri_cap[t] >= 0 or src.colors[src.indices[t * 3]].a < 0.5:
+			continue
+		var a: Vector3 = posed[src.indices[t * 3]]
+		var b: Vector3 = posed[src.indices[t * 3 + 1]]
+		var c: Vector3 = posed[src.indices[t * 3 + 2]]
+		if (c - a).cross(b - a).dot(from_way) <= 0.0:
+			continue
+		var hit: Variant = Geometry3D.ray_intersects_triangle(from, -from_way, a, b, c)
+		if hit != null:
+			var p: Vector3 = hit
+			if from.distance_to(p) < best:
+				best = from.distance_to(p)
+				best_t = t
+				found = p
+	return body._spot(src, posed, best_t, found) if best_t >= 0 else null
 
 
 static func _seen(body: ExactBody, src: MeshSlicer.Source, posed: PackedVector3Array, eye: Vector3, at: Vector3) -> ExactBody.Spot:
@@ -74,6 +114,7 @@ static func dent_skull(made: ExactWound, dent: ExactDent.Dent) -> void:
 	if made.cave == Vector3.ZERO:
 		return
 	dent.out = made.cave
+	dent.face = made.face
 	dent.depth = SKULL_DENT_M
 	dent.radius = SKULL_DENT_RADIUS_M
 	dent.over = SKULL_OVER_M

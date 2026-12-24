@@ -25,3 +25,4 @@ var on_gear: bool = false                                # gear lying on the bod
 var way: Vector3 = Vector3.ZERO                          # a tine's hole: the rest direction it was pulled; a skull: the eye
 var stretch: float = 1.0                                 # ... and how far it is drawn out along it
 var cave: Vector3 = Vector3.ZERO                         # CRUSH: a skull caved in: the rest direction out of the hollow
+var face: Plane = Plane()                                # ... and below this (rest) nothing is pushed: the face stays whole
