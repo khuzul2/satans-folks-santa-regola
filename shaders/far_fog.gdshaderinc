@@ -65,8 +65,14 @@ vec3 far_mist_over(float dist, float mist, inout vec3 albedo) {
 	return mist * (far_mist_color - engine * far_fog_color) / max(1.0 - engine, 0.05);
 }
 
+// The share of the mist a piece of ground takes, by its world normal's y. Level ground takes little: seen at a grazing
+// angle, the mist's whole rise with the distance shrinks to a few pixels there and would read as a bright line.
+float far_mist_ground_share(float normal_y) {
+	return mix(0.25, 1.0, smoothstep(0.02, 0.2, 1.0 - normal_y));
+}
+
 // Changes albedo and returns the emission to write, for a pixel at `wpos`, `dist` seen towards `dir_y` (world y of the ray).
-vec3 far_fog(float dist, float dir_y, vec3 wpos, inout vec3 albedo) {
+vec3 far_fog(float dist, float dir_y, vec3 wpos, float mist_share, inout vec3 albedo) {
 	float engine = far_engine_fog(dist);
 	float layer = mix(far_ridge_fog.x, far_ridge_fog.y, smoothstep(far_ridge_m.x, far_ridge_m.y, dist));
 	float amount = mix(engine, min(engine, layer), far_day);
@@ -78,7 +84,7 @@ vec3 far_fog(float dist, float dir_y, vec3 wpos, inout vec3 albedo) {
 	vec3 fog = far_fog_color * min(1.0, far_sky_gain * dot(sky, luma) / max(over, 0.00001));
 	// Engine: out = (1 - engine) * surface + engine * far_fog_color.
 	// Wanted: (1 - mist) * ((1 - amount) * lit + amount * fog) + mist * far_mist_color.
-	float mist = far_mist_amount(dist, wpos);
+	float mist = far_mist_amount(dist, wpos) * mist_share;
 	float keep = 1.0 / max(1.0 - engine, 0.05);
 	albedo *= (1.0 - mist) * (1.0 - amount) * keep;
 	return ((1.0 - mist) * amount * fog + mist * far_mist_color - engine * far_fog_color) * keep;

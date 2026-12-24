@@ -104,7 +104,7 @@ void fragment() {
 
 	float far_w = smoothstep(far_hill_dist.x, far_hill_dist.y, dist) * smoothstep(far_fog_radius.x, far_fog_radius.y, length(xz));
 	vec3 far_albedo = albedo;
-	vec3 far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_albedo);
+	vec3 far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_mist_ground_share(Ng.y), far_albedo);
 	ALBEDO = mix(albedo, far_albedo, far_w);
 	EMISSION = far_em * far_w;
 	ROUGHNESS = mix(mix(0.9, road_roughness, road_k), mire_roughness, road_k * 0.8 * day_k) * (1.0 - 0.35 * wet);

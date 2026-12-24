@@ -884,7 +884,7 @@ void fragment() {
 				* smoothstep(far_fog_radius.x, far_fog_radius.y, length(v_world_pos.xz));
 		if (far_w > 0.0) {
 			vec3 far_albedo = albedo;
-			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_albedo) * far_w;
+			far_em = far_fog(dist, (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, v_world_pos, far_mist_ground_share(normalize(v_world_n).y), far_albedo) * far_w;
 			albedo = mix(albedo, far_albedo, far_w);
 		}
 	}
