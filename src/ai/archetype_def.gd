@@ -131,6 +131,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var avoids_light: bool = false                          # shades: never enters a lamp's light nor a ring round the player's held flame
 @export var blink_self_every_s: float = 0.0                     # the lesser demon: now and then it blinks to the dark near the player (0 = never)
 @export var carries_torch: bool = false                         # the brigands: a lit torch in the left hand
+@export var torch_grip: HandGripDef                             # ...how the hand holds it: the closed fingers, the torch in the palm, the arm that keeps it upright
 @export var torch_range_m: float = 6.0
 @export var torch_energy: float = 1.6
 @export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike
