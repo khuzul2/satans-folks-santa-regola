@@ -339,6 +339,24 @@ func glow(size: Vector2, pos: Vector3, yaw_deg: float, mat_name: String) -> Mesh
 	return node
 
 
+## The iron lantern of the inn and the gate, by the inn builder's own function: its glass centred on `pos`, its chain up to the height
+## `hang_to`. It takes three numbers, as the kit's candle lantern with its two panes does: the names of the lamps after it stay.
+func iron_lantern(pos: Vector3, hang_to: float, yaw_deg: float) -> void:
+	var inn: BuildInn = BuildInn.new()
+	var parts: Dictionary[StringName, ArrayMesh] = inn.iron_lantern_parts(hang_to - pos.y)
+	inn.free()
+	var iron: MeshInstance3D = MeshInstance3D.new()
+	iron.mesh = parts[&"LanternIron"]
+	iron.set_meta(BakeBuildings.LANTERN_META, true)
+	_place(iron, "iron_lantern", pos, yaw_deg, 1.0)
+	var glass: MeshInstance3D = MeshInstance3D.new()
+	glass.mesh = parts[&"LanternGlass"]
+	glass.material_override = material(BUILDING_MATERIAL_DIR + "iron_lantern_glow.tres")
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(glass, "glow", pos, yaw_deg, 1.0)
+	_count += 1
+
+
 ## A lamp (group `lamp`: LampRegistry gives the nearest ones their shadows) that burns from dusk to dawn: the bake adds
 ## the place's NightLights, which puts every lamp below it on the shared curve. `day_floor` keeps a share by day.
 func lamp(pos: Vector3, color: Color, energy: float, light_range: float, label: String = "lamp",

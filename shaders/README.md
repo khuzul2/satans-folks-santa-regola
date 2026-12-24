@@ -10,6 +10,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `inc/noise.gdshaderinc` | procedural value noise (`nz_value`, `nz_fbm2`) |
 | `master_skin.gdshader` | characters and creatures: PBR skin/cloth + woodcut + dismemberment (`severed_mask`, `keep_only`, UV2 segment ids and stump caps, architecture.md 6.4) + wear mask + blood |
 | `inc/blood.gdshaderinc` | `blood_apply()`: instance uniforms `blood_amount`, `blood_dry`; used by master_skin and master_world (held weapons) |
+| `raw_hide.gdshader` | the flayed skins in the square (`mat_hide` only, MOOD-8): the UV-mapped part of master_world, but it takes less of a lamp's light and amber (`lamp_share`, `lamp_neutral`) and does not pale with the Shadow; `value_gain` is the strength of its red |
 | `lantern_far.gdshader` | the far point of the iron lanterns: additive, engine fog off, dims itself by the fog `LanternFar` hands it (VIS-24) |
 | `blood_decal.gdshader` | pooled blood decal quads (one MultiMesh, per-instance custom data dry / wash / seed / wall); driven by `BloodFx` |
 | `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |

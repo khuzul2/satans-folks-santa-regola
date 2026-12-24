@@ -151,15 +151,11 @@ func test_a_hidden_frame_is_not_solid() -> void:
 			assert_eq((node as CollisionShape3D).disabled, i >= 3, "hide %d" % (i + 1))
 
 
-## The world loses colour from Shadow 4 on; the hides stay as red as at the start.
+## The world loses colour from Shadow 4 on (master_world); the hides have a shader of their own that knows no Shadow, so they stay as red
+## as at the start. a and b, the two strengths of the red, are one value.
 func test_the_hides_keep_their_red_at_every_shadow_level() -> void:
-	_square()
-	var material: ShaderMaterial = load(HideFrames.HIDE_MATERIAL) as ShaderMaterial
-	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
-	assert_true(code.contains("saturation * (1.0 - 0.1 * clamp(g_shadow_level - 3.0, 0.0, 3.0))"), "the rule this makes up for")
-	for level: int in range(7):
-		Bus.shadow_changed.emit(0, level)
-		var given: float = material.get_shader_parameter(&"saturation")
-		assert_almost(given * (1.0 - 0.1 * clampf(level - 3.0, 0.0, 3.0)), 1.0, 0.001, "Shadow %d" % level)
-		assert_true(given <= 1.5, "within the shader's range")
-	Bus.shadow_changed.emit(6, 0)
+	var material: ShaderMaterial = load("res://assets/forged/materials/mat_hide.tres") as ShaderMaterial
+	assert_eq(material.shader.resource_path, "res://shaders/raw_hide.gdshader")
+	assert_false(material.shader.code.contains("g_shadow_level"), "nothing of the Shadow in it")
+	assert_true(material.get_shader_parameter(&"value_gain") != null, "the strength")
+	assert_true(material.get_shader_parameter(&"lamp_neutral") != null and material.get_shader_parameter(&"lamp_share") != null, "a lamp's light")

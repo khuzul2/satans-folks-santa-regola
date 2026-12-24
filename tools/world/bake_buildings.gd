@@ -27,6 +27,7 @@ const KEEP_META: StringName = &"keep"
 ## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
 const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
+const LANTERN_META: StringName = &"lantern"      # ... and the pieces built by a tool say so themselves
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
 ## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own),
@@ -305,6 +306,8 @@ static func _pad_white(group: MeshGroup, count: int = -1) -> void:
 
 
 static func _is_lantern(node: Node) -> bool:
+	if node.has_meta(LANTERN_META):
+		return true
 	for piece: String in LANTERN_PIECES:
 		if node.scene_file_path.contains(piece):
 			return true
