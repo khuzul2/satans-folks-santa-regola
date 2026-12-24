@@ -90,6 +90,9 @@ func _attack(a: CombatActor, heavy: bool) -> bool:
 			_step(1)
 			await _tree.physics_frame
 			if a.hits_taken > had:
+				var exact: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+				if exact != null:
+					exact.flush()                      # a club's blow is shown a few ticks later: not waited for by the clock
 				return true
 		_step(120)
 	return false
@@ -227,6 +230,36 @@ func test_a_blow_past_the_limbs_threshold_breaks_it_for_looks() -> void:
 		await _tree.process_frame
 	var off: float = shown[0].distance_to(a.skeleton.get_bone_global_pose(limb.child).origin)
 	assert_true(off > 0.02, "the joint past the break is drawn elsewhere: %.3f m" % off)
+
+
+## A club's blow walks the whole mesh: the call that takes the hit only books it, and it is shown by a later tick.
+func test_a_club_blow_is_worked_out_off_the_main_thread() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var e: ExactBody = ExactBody.of(a)
+	var line: PackedVector3Array = ExactBody.bone_line(a.skeleton, DismemberRules.TORSO)
+	var at: Vector3 = a.skeleton.global_transform * line[0].lerp(line[1], 0.5)
+	var blow: BladePlane.Blow = BladePlane.Blow.new()
+	blow.wound = ExactCuts.tuning().class_for(&"wpn_club", Content.weapon(&"wpn_club").tags)
+	blow.eye = _p.camera.global_position
+	blow.contact = at
+	blow.drawn = [PackedVector3Array([at - Vector3(0.3, 0.0, 0.0), at + Vector3(0.1, 0.0, 0.0)])]
+	var info: HitInfo = HitInfo.new()
+	info.kind = Enums.MoveKind.HEAVY
+	info.damage = 30.0
+	info.tags = Enums.TAG_BLUNT
+	info.direction = Vector3.FORWARD
+	var result: HitResult = HitResult.new()
+	result.outcome = Enums.HitOutcome.HIT
+	result.part = Enums.BodyPart.TORSO
+	result.damage_dealt = 30.0
+	var mesh: Mesh = _body(a).mesh
+	assert_true(e.on_hit(blow, info, result), "taken")
+	assert_true(e.pending() and e.dents == 0 and e.wounds.count() == 0 and _body(a).mesh == mesh, "nothing is done yet")
+	var deadline: int = Time.get_ticks_msec() + 20000
+	while e.pending() and Time.get_ticks_msec() < deadline:
+		await _tree.physics_frame
+	assert_true(not e.pending() and e.dents == 1 and e.wounds.count() == 1 and _body(a).mesh != mesh, "shown by a later tick")
 
 
 func test_reduced_gore_draws_no_dent_and_breaks_nothing() -> void:

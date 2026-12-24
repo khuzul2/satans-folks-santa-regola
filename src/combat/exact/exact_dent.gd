@@ -81,6 +81,12 @@ static func bent(src: MeshSlicer.Source, b: Bend) -> MeshSlicer.Source:
 			break
 	for v: int in range(out.verts.size()):
 		var p: Vector3 = out.verts[v]
+		# by the place first: most of the body is nowhere near the break, and its weights need no look
+		var rel: Vector3 = p - b.point
+		var s: float = rel.dot(b.along)
+		var off: float = (rel - b.along * s).length()
+		if s <= -BEND_BLEND_M or off >= BEND_REACH_M:
+			continue
 		var share: float = 0.0
 		var total: float = 0.0
 		for j: int in range(out.stride):
@@ -90,9 +96,6 @@ static func bent(src: MeshSlicer.Source, b: Bend) -> MeshSlicer.Source:
 				share += w
 		if share <= 0.0:
 			continue
-		var rel: Vector3 = p - b.point
-		var s: float = rel.dot(b.along)
-		var off: float = (rel - b.along * s).length()
 		var k: float = smoothstep(-BEND_BLEND_M, BEND_BLEND_M, s) * share / maxf(total, 0.0001) * (1.0 - smoothstep(BEND_REACH_M * 0.8, BEND_REACH_M, off))
 		if k <= 0.0:
 			continue
@@ -143,10 +146,6 @@ static func _wants(a: Vector3, b: Vector3, centre: Vector3, reach: float) -> boo
 
 ## One round of splitting; false when nothing was split.
 static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float, welds: Dictionary[Vector3i, int]) -> bool:
-	var indices: PackedInt32Array = PackedInt32Array()
-	var tri_seg: PackedInt32Array = PackedInt32Array()
-	var tri_cap: PackedInt32Array = PackedInt32Array()
-	var tri_comp: PackedInt32Array = PackedInt32Array()
 	# only a triangle with a corner near enough can have an edge to split
 	var near: PackedByteArray = PackedByteArray()
 	near.resize(src.verts.size())
@@ -160,14 +159,8 @@ static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float, welds:
 		var i0: int = src.indices[t * 3]
 		var i1: int = src.indices[t * 3 + 1]
 		var i2: int = src.indices[t * 3 + 2]
-		var before: int = indices.size()
+		# (the others stay as and where they are: copying each of them was most of the cost)
 		if near[i0] == 0 and near[i1] == 0 and near[i2] == 0:
-			indices.append(i0)
-			indices.append(i1)
-			indices.append(i2)
-			tri_seg.append(src.tri_seg[t])
-			tri_cap.append(src.tri_cap[t])
-			tri_comp.append(src.tri_comp[t])
 			continue
 		var tri: Array[int] = [i0, i1, i2]
 		var mid: Array[int] = [-1, -1, -1]           # of the edges 0-1, 1-2, 2-0
@@ -183,21 +176,24 @@ static func _split(src: MeshSlicer.Source, centre: Vector3, reach: float, welds:
 			mid[e] = mids[key]
 			count += 1
 		if count == 0:
-			indices.append_array(tri)
-		elif count == 3:
+			continue
+		var indices: PackedInt32Array = PackedInt32Array()
+		if count == 3:
 			split = true
 			indices.append_array([tri[0], mid[0], mid[2], mid[0], tri[1], mid[1], mid[2], mid[1], tri[2], mid[0], mid[1], mid[2]])
 		else:
 			split = true
 			_split_some(indices, tri, mid, count)
-		for k: int in range(floori(float(indices.size() - before) / 3.0)):
-			tri_seg.append(src.tri_seg[t])
-			tri_cap.append(src.tri_cap[t])
-			tri_comp.append(src.tri_comp[t])
-	src.indices = indices
-	src.tri_seg = tri_seg
-	src.tri_cap = tri_cap
-	src.tri_comp = tri_comp
+		# the first piece takes the triangle's place, the others go to the end
+		for k: int in range(3):
+			src.indices[t * 3 + k] = indices[k]
+		for k: int in range(1, floori(float(indices.size()) / 3.0)):
+			src.indices.append(indices[k * 3])
+			src.indices.append(indices[k * 3 + 1])
+			src.indices.append(indices[k * 3 + 2])
+			src.tri_seg.append(src.tri_seg[t])
+			src.tri_cap.append(src.tri_cap[t])
+			src.tri_comp.append(src.tri_comp[t])
 	return split
 
 

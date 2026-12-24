@@ -110,6 +110,9 @@ func _attack(slot: int, a: CombatActor) -> bool:
 			if a.hits_taken > had:
 				break
 		if a.hits_taken > had:
+			var exact: ExactBody = _exact(a)
+			if exact != null and slot == CLUB:
+				exact.flush()                          # a club's blow is shown a few ticks later: not waited for by the clock
 			return true
 		_step(150)
 	return false

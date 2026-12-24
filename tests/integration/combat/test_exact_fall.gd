@@ -240,3 +240,20 @@ func test_a_severed_broken_limb_keeps_its_break() -> void:
 	for child: Node in piece.mesh_instance().get_parent().get_children():
 		held += 1 if child is ExactBrokenLimb else 0
 	assert_eq(held, 1, "the arm on the floor is still broken")
+
+
+## A club's blow is worked out off the main thread, so its break can be shown after the body has started to fall.
+func test_a_break_shown_after_the_death_still_hangs() -> void:
+	await make_world(7)
+	var a: CombatActor = await _still(&"en_brigand", Vector3(0.0, 0.05, -2.5))
+	_die(a)
+	await frames(20)
+	assert_true(a.ragdoll.simulating)
+	_break(a, DismemberRules.ARM_UP_L)
+	assert_eq(a.ragdoll.breaks.size(), 1)
+	assert_eq(a.ragdoll.body_of(&"upperarm_l").get_child_count(), 2)
+	for j: ActorRagdoll.Joint in a.ragdoll.joints:
+		if j.spec.bone == &"upperarm_l" or j.spec.bone == &"lowerarm_l":
+			assert_true(j.limp and j.fold == 0.0, "%s limp" % j.spec.bone)
+	await frames(360)
+	_sound(a.ragdoll, a.skeleton, "late break", [&"upperarm_l"])

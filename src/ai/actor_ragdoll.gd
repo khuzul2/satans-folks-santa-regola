@@ -323,11 +323,22 @@ func _release() -> void:
 		on_simulating.call()
 
 
+## A break that is shown after the death (a club's blow is worked out off the main thread).
+func add_break(limb: ExactBrokenLimb) -> void:
+	breaks.append(limb)
+	if simulating:
+		var one: Array[ExactBrokenLimb] = [limb]
+		_apply_breaks(one)
+		for j: Joint in joints:
+			if j.limp:
+				j.fold = 0.0
+
+
 ## A limb broken before death hangs: the joints of the struck bone and of the next one hold nothing, and the bodies collide
 ## where the limb is drawn (ExactBrokenLimb turns it after the simulation): the struck bone's in two pieces that meet at the
 ## break, the next one turned about it.
-func _apply_breaks() -> void:
-	for limb: ExactBrokenLimb in breaks:
+func _apply_breaks(limbs: Array[ExactBrokenLimb] = breaks) -> void:
+	for limb: ExactBrokenLimb in limbs:
 		var bone: StringName = StringName(_skeleton.get_bone_name(limb.bone))
 		var next: StringName = StringName(_skeleton.get_bone_name(limb.child))
 		for j: Joint in joints:

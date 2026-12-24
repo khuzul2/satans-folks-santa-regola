@@ -1206,6 +1206,11 @@ func _exact_hit(info: HitInfo, result: HitResult) -> bool:
 	return body_cuts != null and body_cuts.on_hit(blow, info, result)
 
 
+## Trial "exact cuts": a club's blow that was taken to leave its own wound found no place for it: the usual blood.
+func blood_without_wound(info: HitInfo, result: HitResult) -> void:
+	_blood(info, result)
+
+
 func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 	var kind: BloodFx.Kind = BloodFx.Kind.SLASH
 	if (info.tags & Enums.TAG_BLUNT) != 0:
