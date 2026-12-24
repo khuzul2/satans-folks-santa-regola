@@ -7,16 +7,30 @@
     "en_villager_f_b_normal.png",
     "en_villager_f_b_mask.png"
   ],
-  "fill_ratio": 0.72,
-  "filled_texels": 754935,
+  "fill_ratio": 0.6988,
+  "filled_texels": 732787,
   "head": "hair",
   "id": "en_villager_f_b",
   "mean_albedo_srgb": [
-    0.2924,
-    0.2741,
-    0.2561
+    0.2906,
+    0.2742,
+    0.2574
   ],
   "paint": {},
+  "patch_spots": [
+    [
+      579,
+      137
+    ],
+    [
+      882,
+      520
+    ],
+    [
+      804,
+      922
+    ]
+  ],
   "patches": 3,
   "seed": 32829,
   "size": 1024,
@@ -25,7 +39,7 @@
     0.1022,
     0.0762
   ],
-  "skin_ratio": 0.1944,
+  "skin_ratio": 0.1692,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_villager_f_b.glb",
   "style": "kirtle"
 }
