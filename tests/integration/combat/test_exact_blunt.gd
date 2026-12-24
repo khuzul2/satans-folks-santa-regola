@@ -190,6 +190,16 @@ func test_a_club_blow_dents_the_body_and_a_light_one_breaks_nothing() -> void:
 	assert_true(pushed > 3, "pushed in: %d" % pushed)
 	assert_eq(_body(a).get_active_material(0), e.wounds.material(), "the wounds are still worn")
 	assert_eq(e.broken.size(), 0, "a light blow to a sound arm breaks nothing")
+	assert_true(_smeared(), "the club head takes blood on its wood")
+
+
+## Whether the held weapon's model has been told to take blood on its wood.
+func _smeared() -> bool:
+	for n: Node in _p.combat.rig.model.find_children("*", "MeshInstance3D", true, false):
+		var on: Variant = (n as MeshInstance3D).get_instance_shader_parameter(&"blood_blunt")
+		if typeof(on) == TYPE_FLOAT and float(str(on)) > 0.5:
+			return true
+	return false
 
 
 func test_a_blow_past_the_limbs_threshold_breaks_it_for_looks() -> void:
@@ -245,6 +255,7 @@ func test_the_switch_off_leaves_the_body_as_it_was() -> void:
 	for child: Node in a.skeleton.get_children():
 		assert_false(child is ExactBrokenLimb)
 	assert_true(a.skeleton.get_child_count() >= modifiers)
+	assert_false(_smeared(), "no smear on the club with the switch off")
 
 
 func test_a_thrusts_slit_lies_across_the_way_the_blade_is_held() -> void:

@@ -14,6 +14,8 @@ render_mode cull_back, depth_draw_opaque;
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
 instance uniform vec2 blood_zone = vec2(0.0);
+// Exact-cuts trial: a club's head that has crushed flesh takes blotches of blood on its wood too.
+instance uniform float blood_blunt = 0.0;
 
 global uniform float g_wetness;
 global uniform float g_time_of_day;
@@ -680,6 +682,14 @@ void fragment() {
 	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
 	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
+	if (blood_blunt > 0.0 && blood_amount > 0.0) {
+		// a crushed head's blood and hair, wiped over the wood: broad blotches in the zone, dragged out along the haft
+		float smear_n = nz_value(v_obj_pos.xz * 38.0 + v_obj_pos.y * 9.0) * 0.65 + nz_value(v_obj_pos.zy * vec2(120.0, 45.0)) * 0.35;
+		float reach = clamp(blood_amount * 2.5, 0.0, 1.0);
+		float smear = smoothstep(0.62 - 0.2 * reach, 0.74 - 0.2 * reach, smear_n) * blood_zk * step(0.0001, blood_zone.y) * blood_blunt;
+		albedo = mix(albedo, mix(vec3(0.058, 0.003, 0.005), vec3(0.028, 0.008, 0.005), clamp(blood_dry, 0.0, 1.0)), smear * 0.85);
+		rough = mix(rough, 0.45, smear);
+	}
 	v_held_blood = blood_cov * step(0.0001, blood_zone.y);   // VIS-26: see light()
 	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
 	vec3 far_em = vec3(0.0);

@@ -178,6 +178,11 @@ static func _clot_mesh() -> SphereMesh:
 	return _clot_shape
 
 
+## Set by the exact-cuts trial when a club crushes flesh: the next stain on the held weapon also smears its wooden head
+## (master_world's blood_blunt), where an edge would only bloody metal.
+static var smear_next: bool = false
+
+
 ## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
 ## master_world). Fresh blood dries over time like the decals.
 static func stain(target: Node, amount: float) -> void:
@@ -888,8 +893,22 @@ func _advance_sprays(delta: float) -> void:
 
 # ------------------------------------------------------------------------------------------------ stains
 func stain_target(target: Node, amount: float) -> void:
+	var smear: bool = smear_next and _is_held(target)
 	for mi: MeshInstance3D in _bloody_meshes(target):
 		_stain_mesh(mi, amount)
+		if smear:
+			mi.set_instance_shader_parameter(&"blood_blunt", 1.0)
+	if smear:
+		smear_next = false
+
+
+static func _is_held(target: Node) -> bool:
+	var node: Node = target
+	while node != null:
+		if node is FpRig:
+			return true
+		node = node.get_parent()
+	return false
 
 
 ## Adds the wound to the meshes whose bounds are within splat_reach_m of the point (the nearest one if none is).

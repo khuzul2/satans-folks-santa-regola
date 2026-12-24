@@ -146,7 +146,7 @@ static func _under(a: CombatActor, point: Vector3) -> Vector2:
 
 func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 	var kinds: Array[ExactWound.Kind] = [ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.CRUSH, ExactWound.Kind.GASH,
-			ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.STAB, ExactWound.Kind.STAB]
+			ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.STAB, ExactWound.Kind.GASH]
 	for slot: int in range(8):
 		await _setup(slot)
 		var a: CombatActor = await _foe(&"en_brigand", AT_M[slot], [Enums.BodyPart.TORSO])
@@ -198,12 +198,16 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 			CLUB:
 				assert_true(w.points.size() >= 3 and w.half_width_m > 0.03, "a crushed patch and the spikes' punctures")
 			BOW, CROSSBOW, THROWN:
-				assert_eq(w.points.size(), 1, "one puncture")
+				if slot == THROWN:
+					assert_eq(w.shape, ExactWound.Shape.SLIT, "a thrown blade: a slit")
+					assert_true(absf(line - 0.036) < 0.004 and w.half_width_m < 0.0065, "as wide as the blade: %.3f" % line)
+				else:
+					assert_eq(w.points.size(), 1, "one puncture")
 				var stuck: Array[Projectile] = ProjectilePool.ensure(a).stuck_list()
 				assert_eq(stuck.size(), 1, "%s stays in the body" % NAMES[slot])
 				if stuck.size() == 1:
 					# the shaft passes through the wound
-					var at: Vector3 = e.wounds.wounds()[0].points[0]
+					var at: Vector3 = e.wounds.wounds()[0].points[floori(float(w.points.size()) / 2.0)]
 					var src_point: Vector3 = _posed_of(a, at)
 					var tip: Vector3 = stuck[0].global_position
 					var back: Vector3 = stuck[0].global_transform.basis.z.normalized()

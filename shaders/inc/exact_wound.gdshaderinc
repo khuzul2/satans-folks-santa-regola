@@ -247,7 +247,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 			float mid = nz_fbm2(uv * 95.0 + seed * 3.0);
 			float fine = nz_value(uv * 320.0 + seed * 2.0);
 			float q = r / max(hw * (0.62 + 0.76 * big) * (0.85 + 0.45 * force), 1e-4) + (mid - 0.5) * 0.45;
-			float patch_k = (1.0 - smoothstep(0.7, 1.15, q + (fine - 0.5) * 0.25)) * same;
+			float patch_k = (1.0 - smoothstep(0.55, 1.2, q + (fine - 0.5) * 0.08)) * same;
 			float heart = (1.0 - smoothstep(0.1, 0.75, q)) * same;
 			// blood soaked into what lies under it, as a blot: more below than above
 			vec3 gv = ew_down[k].xyz * ew_down[k].w;
@@ -265,10 +265,10 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 				// a bruise that kept its colour read as blood
 				vec3 grey = vec3(dot(o.albedo, vec3(0.04, 0.56, 0.40)));
 				vec3 bruised = mix(grey * vec3(0.36, 0.30, 0.38), grey * vec3(0.11, 0.085, 0.13), smoothstep(0.0, 0.8, heart));
-				bruised = mix(bruised, vec3(0.008, 0.006, 0.010), smoothstep(0.42, 0.72, mid) * (0.4 + 0.55 * force) * (1.0 - smoothstep(0.3, 0.8, q)));
-				o.albedo = mix(o.albedo, bruised, patch_k * (0.92 + 0.08 * fine));
+				bruised = mix(bruised, vec3(0.008, 0.006, 0.010), smoothstep(0.34, 0.80, mid * 0.45 + big * 0.55) * (0.35 + 0.6 * force) * (1.0 - smoothstep(0.2, 0.75, q)));
+				o.albedo = mix(o.albedo, bruised, patch_k * 0.92);
 				// scraped: dirty grazed specks over the swelling and pale frayed skin or weave round it
-				float grain = smoothstep(0.64, 0.80, nz_value(uv * 230.0 + seed * 7.0) * 0.6 + mid * 0.4) * (1.0 - smoothstep(0.3, 0.8, q));
+				float grain = smoothstep(0.69, 0.84, nz_value(uv * 230.0 + seed * 7.0) * 0.6 + mid * 0.4) * (1.0 - smoothstep(0.3, 0.8, q));
 				o.albedo = mix(o.albedo, vec3(0.040, 0.014, 0.010) * (0.4 + 1.0 * fine), grain * patch_k * 0.8);
 				float scuff = smoothstep(0.60, 0.76, nz_value(uv * 120.0 + seed)) * smoothstep(0.4, 0.62, q) * (1.0 - smoothstep(0.8, 1.05, q));
 				o.albedo = mix(o.albedo, grey * 1.15 + vec3(0.012, 0.010, 0.009), scuff * patch_k * 0.35);
@@ -293,20 +293,20 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 			// the split over bone: a ragged star, its edges crushed, shreds of tissue across it, blood standing in it
 			if (mark) {
 				float ang = atan(uv.y, uv.x);
-				float edge_n = (nz_value(vec2(ang * 5.0 + seed, seed)) - 0.5) * 0.45 + (fine - 0.5) * 0.16 + (mid - 0.5) * 0.3;
+				float edge_n = (nz_value(vec2(ang * 5.0 + seed, seed)) - 0.5) * 0.4 + (fine - 0.5) * 0.12 + (mid - 0.5) * 0.18;
 				float reach = 0.0;
 				for (int i = 0; i < 4; i++) {
 					float way = seed * 2.3 + float(i) * 1.65 + 0.5 * sin(seed * 7.0 + float(i) * 3.1);
 					float lobe = max(cos(ang - way), 0.0);
 					lobe *= lobe * lobe;
-					reach = max(reach, lobe * lobe * (0.026 - 0.004 * float(i)));
+					reach = max(reach, lobe * lobe * (0.040 - 0.006 * float(i)));
 				}
-				float edge = (0.009 + reach * 1.5) * (0.6 + 0.5 * force) * soak_k * max(1.0 + edge_n, 0.35);
+				float edge = (0.0065 * max(1.0 + edge_n, 0.35) + reach * 1.5 * (1.0 + edge_n * 0.4)) * (0.6 + 0.5 * force) * soak_k;
 				float gap = r - edge;
-				float rim = (1.0 - smoothstep(0.004, 0.015, gap + (mid - 0.5) * 0.012)) * same;
+				float rim = (1.0 - smoothstep(0.002, 0.0085, gap + (mid - 0.5) * 0.006)) * same;
 				// crushed margins: black, grazed, with a few raised shreds of pale skin
 				o.albedo = mix(o.albedo, vec3(0.010, 0.004, 0.006) + vec3(0.05, 0.006, 0.008) * smoothstep(0.55, 0.75, fine), rim * 0.9);
-				float shred = step(0.68, nz_value(uv * 260.0 + seed * 9.0)) * (1.0 - smoothstep(0.0, 0.0045, gap)) * step(0.0, gap);
+				float shred = step(0.76, nz_value(uv * 260.0 + seed * 9.0)) * (1.0 - smoothstep(0.0, 0.0045, gap)) * step(0.0, gap);
 				o.albedo = mix(o.albedo, vec3(0.34, 0.20, 0.18), shred * same * (1.0 - dd * 0.5));
 				o.grad += lat_dir * (cos(PI * clamp(gap / 0.008, 0.0, 1.0)) * 0.9 * rim * step(0.0, gap));
 				float inside = (1.0 - smoothstep(-aa, aa, gap)) * same;
@@ -317,7 +317,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 					vec2 turned = vec2(uv.x * cos(seed) + uv.y * sin(seed), uv.y * cos(seed) - uv.x * sin(seed));
 					float strand = 1.0 - smoothstep(0.06, 0.15, abs(fract(turned.x * 85.0 + (mid - 0.5) * 2.4) - 0.5));
 					strand *= step(0.52, nz_value(turned * 130.0 + seed)) * (1.0 - smoothstep(0.55, 0.85, deep));
-					raw = mix(raw, vec3(0.30, 0.09, 0.085) * (0.7 + 0.5 * fine), strand * (1.0 - dd * 0.5));
+					raw = mix(raw, vec3(0.24, 0.065, 0.065) * (0.7 + 0.5 * fine), strand * (1.0 - dd * 0.5));
 					// a bare patch of bone at the bottom of the worst ones
 					float bone = smoothstep(0.62, 0.72, big + deep * 0.25) * smoothstep(0.8, 1.0, force) * smoothstep(0.45, 0.8, deep);
 					raw = mix(raw, ew_bone_color * (0.5 + 0.5 * fine), bone * 0.8);

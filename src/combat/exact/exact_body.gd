@@ -259,13 +259,21 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		struck_gear.points = PackedVector3Array([made.points[0]])
 		struck_gear.normals = PackedVector3Array([made.normals[0]])
 		struck_gear.force = ExactCuts.tuning().crush_force.y if info.kind == Enums.MoveKind.HEAVY else ExactCuts.tuning().crush_force.x
+	var hidden_before: int = under_gear
 	if made != null and not sever and not made.on_gear:
 		made = _uncovered(made, src, posed, line, struck, segment, to_skel, blow, info, result)
 	var again: bool = false
 	if made != null:
 		if made.kind == ExactWound.Kind.GASH and not slit \
 				and ExactCuts.tuning().chop_weapon_ids.has(ExactCuts.tuning().chop_id_of(blow.wound)):
-			_wedge(made)
+			# (one that was moved out from under gear keeps the line it was found on: straightened, it could slip back)
+			var plain_points: PackedVector3Array = made.points
+			var plain_normals: PackedVector3Array = made.normals
+			_wedge(made, under_gear == hidden_before)
+			# a straightened line that would run under gear goes back to the one found on the skin
+			if not src.gear().is_empty() and is_covered(made, struck, blow.eye):
+				made.points = plain_points
+				made.normals = plain_normals
 		if slit:
 			_slit(made, src, posed, to_skel, blow)
 		if made.kind == ExactWound.Kind.CRUSH:
@@ -716,6 +724,7 @@ func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: Exac
 	if wound.kind == ExactWound.Kind.CRUSH:
 		# clots thrown out all round from the hit: few at first, many off a spot already broken
 		var much: float = 0.2 + 0.35 * wound.force
+		BloodFx.smear_next = not DismemberGuard.reduced_gore
 		BloodFx.clots(blow.struck_at, info.direction + Vector3.UP * 0.35, much * (ExactCuts.tuning().crush_again_blood if again else 1.0))
 		return
 	var kind: BloodFx.Kind = BloodFx.Kind.PIERCE if wound.kind == ExactWound.Kind.STAB else BloodFx.Kind.SLASH
@@ -1030,8 +1039,10 @@ func _slit(made: ExactWound, src: MeshSlicer.Source, posed: PackedVector3Array, 
 
 
 ## An axe's chop: one straight wedge between the gash's ends.
-func _wedge(made: ExactWound) -> void:
+func _wedge(made: ExactWound, straighten: bool) -> void:
 	made.shape = ExactWound.Shape.WEDGE
+	if not straighten:
+		return
 	var from: Vector3 = made.points[0]
 	var to: Vector3 = made.points[made.points.size() - 1]
 	if from.distance_to(to) < 0.02 or made.points.size() < 3:
@@ -1392,7 +1403,7 @@ func _crosses(corners: PackedVector3Array, a: Vector3, b: Vector3) -> bool:
 	return false
 
 
-## Whether all of `wound` lies under gear as the body stands now (for tests only).
+## Whether all of `wound` lies under gear as the body stands now (it skins the whole mesh anew).
 func is_covered(wound: ExactWound, segments: Array[int], eye: Vector3) -> bool:
 	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
 	var posed: PackedVector3Array = MeshSlicer.skin(src, _pose())
