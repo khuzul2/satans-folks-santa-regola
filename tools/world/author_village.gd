@@ -534,7 +534,7 @@ func _churchyard(b: VillageBuilder) -> void:
 		b.mod("gy/iron-fence-border", Vector3(x0, 0.0, z), 90.0)
 		b.mod("gy/iron-fence-border", Vector3(x1, 0.0, z), 270.0)
 		z += 1.0
-	# The ground is churned mud with a broken strip of cobble to the great doors (content_src/world/splat.py). Poor wooden crosses and a few
+	# The ground is churned mud with sunken cobbles in it (MOOD-6), no clean slab to the great doors. Poor wooden crosses and a few
 	# old stones in broken rows; the free plots wait for later graves (LOOK-5).
 	var yard: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES))
 	for entry: Variant in JsonUtil.get_array(yard, "graves"):

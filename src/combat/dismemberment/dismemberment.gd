@@ -12,6 +12,7 @@ extends Node
 ## the cut), sprays the stump (BloodFx.spray), pools blood, and plays hit_bone and blood_splat.
 
 signal severed(segment: int)
+signal cutting                              # just before the pose of a cut is read: whoever poses bones after the animation writes them now
 signal killed_by_sever
 
 ## The actor's definition: age group and faction decide whether it can be cut (children never). If empty the parent's
@@ -131,6 +132,7 @@ func sever(segment: int, info: HitInfo = null, damage: float = 40.0) -> bool:
 		return false   # this segment is gone already
 	var parent_seg: int = DismemberRules.PARENT[segment]
 	var rng: RandomNumberGenerator = Rng.stream(tuning.rng_stream)
+	cutting.emit()
 	var pose: Array[Transform3D] = _bind_matrices()
 	severed_mask |= new_bits
 	DismemberGuard.apply_mask(_body, severed_mask)

@@ -22,6 +22,7 @@ extends Resource
 @export var wind_drift_per_hour: float = 0.6         # radians of wind direction swing per in-game hour
 @export var volumetric_length: float = 96.0
 @export var volumetric_ambient_inject: float = 0.5
+@export var water_sky_noon: float = 0.47            # MOOD-6: linear luminance of the upper sky at a rainy noon: water mirrors it in full
 @export var fog_sky_affect: float = 0.25            # the sky keeps its own gradient; only the far hills sink into the fog
 @export var fog_begin_frac: float = 0.04             # depth fog starts at this share of the visibility key ...
 @export var fog_end_mult: float = 2.2                # ... and is complete at visibility * this (the key is where it is about half)
@@ -85,4 +86,5 @@ extends Resource
 @export var night_fog_end_m: float = 72.0
 @export var night_fog_curve: float = 1.0
 @export var night_fog_max: float = 0.92
-@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4])    # clear, fog, rain, storm
+@export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4, 1.0])    # by Enums.Weather: clear, fog, rain, storm, drizzle
+@export var drizzle_day_ambient_mul: float = 1.0   # MOOD-6: ambient light of a drizzly day against the overcast layer; never at night

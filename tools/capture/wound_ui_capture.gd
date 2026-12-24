@@ -76,9 +76,6 @@ func _run_shots() -> void:
 			await save_shot("%s_bandaging" % tag)
 			Bus.bandage_progress.emit(0.0)
 			await _bar(points, blood, 0, "BANDAGE_NONE", "%s_no_bandages" % tag)
-		Game.state.player.bandage_used_tonight = true
-		await _bar(8, 0.5, 2, "", "grievous_%s_used_tonight" % HOUR_NAMES[h])
-		Game.state.player.bandage_used_tonight = false
 		await _bar(8, 0.5, 3, "", "grievous_%s_before_cede" % HOUR_NAMES[h])
 		Bus.cede_offered.emit(Enums.Sin.IRE, false)
 		await _settle()

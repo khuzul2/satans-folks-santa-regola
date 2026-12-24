@@ -4,7 +4,8 @@
   "files": [
     "en_revived_c_albedo.png",
     "en_revived_c_rough.png",
-    "en_revived_c_normal.png"
+    "en_revived_c_normal.png",
+    "en_revived_c_mask.png"
   ],
   "fill_ratio": 0.7576,
   "filled_texels": 794352,

@@ -34,7 +34,8 @@ Usage:
                                                      `lock <name>` with neither is refused: a short-lived shell owner would make it stale.
   python tools/gd.py unlock <name>                  force-release a lock
 Global options (before the command): --timeout SEC overrides the wall-clock limit.
-Environment: GODOT_BIN, BLENDER_BIN override the executables.
+Environment: GODOT_BIN, BLENDER_BIN override the executables; SFSR_BREADCRUMBS=0 starts captures without
+--accurate-breadcrumbs (runs with --gpu and *bench* scenes never use it, it slows rendering).
 Locks: %LOCALAPPDATA%\\satans-folks\\locks\\<name>.lock = JSON {pid, start_time, cmd}; capture 1, blender-0..2, blender_mcp 1.
 Lock files are created atomically (full content written to a temp file, then hard-linked into place) and stale ones are
 taken over under a `<name>.takeover` guard with a re-read, so two processes can never both hold a lock.
@@ -343,6 +344,8 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
     res.log = log_path(tag)
     t0 = time.time()
     with open(res.log, "wb") as lf:
+        lf.write(f"[gd] cmd: {subprocess.list2cmdline(argv)}\n".encode("utf-8", "replace"))      # first line of every log: how it was started
+        lf.flush()
         proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                                 cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
         pats = patterns if patterns is not None else FAIL_PATTERNS
@@ -371,7 +374,7 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
             raise
     res.seconds = time.time() - t0
     res.exit_code = proc.returncode
-    res.text = res.log.read_text(encoding="utf-8", errors="replace")
+    res.text = res.log.read_text(encoding="utf-8", errors="replace").split("\n", 1)[-1]      # without the cmd line: it is not output to scan
     if res.exit_code != 0 and not res.reasons:
         res.fail(f"exit code {res.exit_code}")
     scan_log(res.text, patterns if patterns is not None else FAIL_PATTERNS, require_test_done, required or [], res, silent)
@@ -402,9 +405,20 @@ BACKGROUND_POS = "-20000,-20000"     # off every monitor: the window renders but
 SOUND_ON = os.environ.get("SFSR_SOUND", "") == "1"
 
 
+def wants_breadcrumbs(name: str, user: list[str]) -> bool:
+    """Captures run with --accurate-breadcrumbs, so a lost graphics device names the exact pass in the log. It adds
+    barriers and slows rendering, so runs that measure frame time (--gpu, or a scene named *bench*) go without it."""
+    if os.environ.get("SFSR_BREADCRUMBS", "") == "0":
+        return False
+    return "bench" not in name and not any(u == "--gpu" or u.startswith("--gpu=") for u in user)
+
+
 def godot_argv(headless: bool, quit_after: int | None, scene: str | None, user_args: list[str],
-               import_only: bool = False, fixed_fps: bool = False, background: bool = False) -> list[str]:
+               import_only: bool = False, fixed_fps: bool = False, background: bool = False,
+               breadcrumbs: bool = False) -> list[str]:
     argv = [godot_bin(), "--path", str(ROOT)]
+    if breadcrumbs:
+        argv.append("--accurate-breadcrumbs")
     if not SOUND_ON:  # the human's rule: tools run silent unless a sound test asks for it (--sound or SFSR_SOUND=1)
         argv += ["--audio-driver", "Dummy"]
     if headless:
@@ -558,7 +572,7 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
     if getattr(a, "filter", None):
         base_user.append(f"--filter={a.filter}")
     scene = "res://tests/framework/run_tests.tscn"
-    timeout = a.timeout or 180
+    timeout = a.timeout or 1800      # per worker: the whole suite takes 10 to 30 minutes; 180 s cut off 5 of 6 workers
     if jobs <= 1:
         return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
@@ -640,7 +654,8 @@ def cmd_capture(a: argparse.Namespace, extra: list[str]) -> Result:
         sys.exit(1)
     try:
         res = run_process(f"capture-{a.name}", godot_argv(False, 20000, f"res://tools/capture/{a.name}.tscn", user,
-                                                             fixed_fps=fixed, background=not a.visible),
+                                                             fixed_fps=fixed, background=not a.visible,
+                                                             breadcrumbs=wants_breadcrumbs(a.name, user)),
                           a.timeout or 300, required=["[CAPTURE] done"])   # P3-Q: a run cut short by --quit-after never prints it: that is a FAIL
     finally:
         if not inherited:

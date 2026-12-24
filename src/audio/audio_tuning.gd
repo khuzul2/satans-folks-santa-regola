@@ -21,6 +21,7 @@ const PATH: String = "res://content/audio/audio_tuning.tres"
 @export var weather_layers_fog: Dictionary[StringName, float] = {}
 @export var weather_layers_rain: Dictionary[StringName, float] = {}          # `cue_bed_rain` = roof or ground
 @export var weather_layers_storm: Dictionary[StringName, float] = {}
+@export var weather_layers_drizzle: Dictionary[StringName, float] = {}       # soft rain under the dry-day beds
 @export var indoor_cut_db: float = -14.0             # beds heard through walls
 @export var indoor_rain_roof_db: float = 0.0
 

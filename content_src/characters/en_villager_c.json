@@ -3,8 +3,11 @@
   "role": "M2 enemy body variant: lean male villager bare-headed with long matted hair, undyed grey tunic with madder sleeves, short hem, no apron, heavy stubble.",
   "body": "male",
   "seed": 23,
-  "target_triangles": 2150,
+  "target_triangles": 1473,
+  "blunt_fingers": "welded",
+  "under_skirt_pays": true,
   "style": "tunic",
+  "day_tones": {"tunic": 1.41, "cap": 1.35, "sleeve": 1.3, "hair": 1.45, "skirt": 1.05, "hose": 2.4, "wrap": 1.45, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#47443C",
@@ -54,7 +57,7 @@
     "age": 0.8
   },
   "texture": {
-    "patches": 4,
+    "patches": 4, "patch_spots": [[769, 867], [938, 808], [690, 533], [778, 577], [719, 220], [928, 844]],
     "stains": 0.7,
     "soot": 0.2,
     "sweat": 0.7
@@ -99,6 +102,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 2150,
+    "wide_lane": true,
     "lined": [
       "hair"
     ],
@@ -113,29 +118,99 @@
       "hang": true,
       "skirt_cols": 28,
       "skirt_rings": 4,
-      "skirt_folds": 7,
-      "skirt_flare_m": 0.05,
-      "hem_z": 0.6
+      "skirt_folds": 8,
+      "skirt_flare_m": 0.085,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
+      "skirt_fold_m": 0.022,
+      "skirt_ragged_m": 0.035,
+      "skirt_base_m": 0.066,
+      "skirt_top_m": 0.018,
+      "stride_pull": 2.0,
+      "stride_width_m": 0.12,
+      "stride_heel_m": 0.3,
+      "hem_z": 0.1,
+      "belt_tight_m": 0.012
     },
     "colours": {
-      "tunic": "#5E5644",
-      "sleeve": "#5A5242",
-      "hair": "#4A3F33"
+      "tunic": "#676660",
+      "sleeve": "#666560",
+      "hose": "#6A6965",
+      "wrap": "#6A6965",
+      "cape": "#37312A",
+      "hair": "#7C7870",
+      "cuff": "#1C1A18",
+      "felt": "#5A544A",
+      "hood": "#383229"
     },
     "add": [
       {
         "type": "hair",
         "key": "hair",
         "cheek": true,
-        "bald_m": 0.035,
-        "side_m": -0.1,
+        "bald_m": 0.07,
+        "side_m": -0.115,
         "back_m": -0.15,
-        "fringe_m": 0.06
+        "temple_m": 0.0,
+        "fringe_m": 0.085,
+        "volume_m": 0.01,
+        "wave_m": 0.01,
+        "rag_m": 0.036,
+        "clumps": 8,
+        "rows": 3
       },
       {
-        "type": "collar",
-        "key": "shirt",
-        "size": "m"
+        "type": "felt_hat",
+        "key": "felt",
+        "brow_m": 0.054,
+        "cols": 12
+      },
+      {
+        "type": "caped_hood",
+        "key": "hood",
+        "down": true,
+        "roll": false,
+        "fall_m": 0.15
+      },
+      {
+        "type": "neck_folds",
+        "key": "hood",
+        "cols": 12
+      },
+      {
+        "type": "beard",
+        "key": "hair",
+        "len_m": 0.06,
+        "volume_m": 0.015,
+        "clumps": 8,
+        "over": true,
+        "ragged": true
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13,
+        "cols": 8
+      },
+      {
+        "type": "cloak",
+        "key": "cape",
+        "centre_deg": 90,
+        "span_deg": 176,
+        "cols": 10,
+        "rows": 4,
+        "clear_m": 0.028,
+        "off_top": 0.004,
+        "off_hem": 0.16,
+        "rx": 0.94,
+        "ry": 1.12,
+        "top_drop": 0.05,
+        "rag": 0.05,
+        "tilt": 0.05,
+        "sway": 0.03,
+        "swing": 0.8,
+        "hem_z": 0.22
       }
     ]
   }

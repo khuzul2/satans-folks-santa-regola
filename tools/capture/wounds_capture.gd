@@ -103,7 +103,6 @@ func _run_shots() -> void:
 	_points(8)
 	Game.state.player.bleed_out_left_s = 45.0
 	Game.state.player.bandage_charge = 1
-	Game.state.player.bandage_used_tonight = false
 	_step(60)
 	await _settle()
 	await _shot("m2k_07_grievous_countdown_44s")

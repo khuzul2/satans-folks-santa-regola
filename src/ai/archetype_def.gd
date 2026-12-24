@@ -15,6 +15,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var hand_bone: StringName = &"hand_r"
 @export var hand_offset: Vector3 = Vector3.ZERO
 @export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
+@export var weapon_grip: HandGripDef                            # P3-50: the hand closed round the weapon; it then places the weapon too (its offset and rotation instead of the two above)
 # Movement
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 3.6
@@ -123,16 +124,26 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var flank_tangent_gain: float = 0.9
 @export var windup_track_frac: float = 0.6                       # the share of the windup in which the body still turns toward the player
 @export var windup_track_rate: float = 0.3                       # ...and how fast, as a share of turn_rate_deg
+@export_group("Pale detail (LOOK-9, src/render/pale_detail.gd)")
+@export var pale_strength: float = 0.0                          # 0 = none: how bright the detail is, times the shared pale tone (pale_detail_tuning.tres)
+@export var pale_segments: int = 0                              # body segments that take it, bit n = segment n (master_skin's UV2.x)
+@export var pale_bone: StringName = &""                         # where a segment is too large: a sphere about this bone...
+@export var pale_offset: Vector3 = Vector3.ZERO                 # ...centred here in the bone's space
+@export var pale_radius_m: float = 0.0
+@export var pale_outside: bool = false                          # true: only what lies outside the sphere (horns on a head)
+@export var pale_body_dim: float = 0.0                          # the rest of the body darkens by this share while the detail shows
 @export_group("Night ambush kinds (8.8)")
 @export var fodder_tier: bool = false                           # counts as fodder of the ambush (its own token pool, hit by cleave) whatever its brain
-@export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded or burned
+@export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded, burned or struck down by a strong blow to the head
 @export var eye_glow: Color = Color(0.0, 0.0, 0.0, 0.0)         # alpha > 0: a pair of glowing eyes on the head (the shades)
 @export var eye_size_m: float = 0.07
 @export var avoids_light: bool = false                          # shades: never enters a lamp's light nor a ring round the player's held flame
 @export var blink_self_every_s: float = 0.0                     # the lesser demon: now and then it blinks to the dark near the player (0 = never)
 @export var carries_torch: bool = false                         # the brigands: a lit torch in the left hand
+@export var torch_grip: HandGripDef                             # ...how the hand holds it: the closed fingers, the torch in the palm, the arm that keeps it upright
 @export var torch_range_m: float = 6.0
 @export var torch_energy: float = 1.6
+@export var torch_fallen_burn_s: float = 30.0                     # P3-46: a torch that fell with a cut hand burns this long on the ground
 @export var band_flank_deg: float = 110.0                       # brigands: the angle off the player's facing from which they like to strike
 @export_group("Waves of P3-F (8.8)")
 @export var seen_range_m: float = 40.0                          # straw men: seen when inside the player's view and this near

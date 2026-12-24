@@ -2,7 +2,8 @@ extends TestCase
 ## VIS-28: the film texture as graphics settings. Presets, the Custom sliders, the settings file and the pause menu.
 ## Nothing here writes user://settings.cfg: files go to their own paths and the menu is never closed.
 
-const TMP: String = "user://test_vis28.cfg"
+## A file per process: a test run is split over several, and they share user://.
+static var TMP: String = "user://test_vis28_%d.cfg" % OS.get_process_id()
 const SLIDER_KEYS: Array[String] = ["film_strength", "film_size_px", "film_corners", "film_edges"]
 const KEPT: Array[String] = ["film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
 
@@ -246,8 +247,8 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 		seen.append(at)
 		if at == menu.back_button:
 			break
-	assert_eq(seen.size(), 10, "3 sliders, a toggle, the preset, 4 film sliders, Back")
-	assert_eq(seen.slice(4, 9), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+	assert_eq(seen.size(), 11, "3 sliders, a toggle, gamma and contrast, the preset, 4 film sliders, Back")
+	assert_eq(seen.slice(5, 10), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 			menu.edges_slider])
 	assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
 	menu.free()

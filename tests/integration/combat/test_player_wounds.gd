@@ -1,6 +1,6 @@
 extends TestCase
 ## M2-K (M2-09): wound points and tiers through CombatRules, the effects of each tier, Grievous bleed-out in 45 s, the
-## Emergency Bandage (10 s, interrupted by a blow, cancelled by releasing), glancing wounds fading, poise stagger and
+## Emergency Bandage (10 s, three carried, interrupted by a blow, cancelled by releasing), glancing wounds fading, poise stagger and
 ## knock-down, death. The player is stepped by hand in the combat arena; blows go through the receiver contract.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
@@ -181,8 +181,9 @@ func test_bleed_out_takes_45_seconds_and_kills() -> void:
 	print("[WOUNDS] bleed-out: dead after 45 s")
 
 
-func test_bandage_10_seconds_drops_to_major_and_spends_the_charge() -> void:
+func test_bandage_10_seconds_drops_to_major_and_spends_one() -> void:
 	await _setup()
+	assert_eq(Game.state.player.bandage_charge, 3, "a new game starts with three")
 	_set_points(8)
 	_step(60 * 3)
 	_step(1, _hold(InputActions.BANDAGE, true))
@@ -200,25 +201,47 @@ func test_bandage_10_seconds_drops_to_major_and_spends_the_charge() -> void:
 	_step(60 * 5 - 30 + 10, _hold(InputActions.BANDAGE, false))
 	assert_eq(_points(), 6, "bandage sets 6 (Major)")
 	assert_eq(_p.wounds.tier(), Enums.WoundTier.MAJOR)
-	assert_eq(Game.state.player.bandage_charge, 0, "charge spent")
-	assert_true(Game.state.player.bandage_used_tonight)
+	assert_eq(Game.state.player.bandage_charge, 2, "one bandage spent")
 	assert_almost(Game.state.player.bleed_out_left_s, 0.0, 0.0001, "bleeding stopped")
 	assert_eq(_p.state_id, PlayerFsm.Id.FREE)
 	assert_true(_progress.size() > 100 and _progress.has(1.0), "progress went out on the Bus, %d values" % _progress.size())
-	# Not twice: Grievous again, no charge
+	# a second Grievous wound the same night is bound like the first
+	_bind_after(8, 60 * 10 + 10)
+	assert_eq(_points(), 6, "the second Grievous wound of the night")
+	assert_eq(Game.state.player.bandage_charge, 1)
+	# a lighter wound: 4 s for one point
+	_bind_after(3, 60 * 4 + 10)
+	assert_eq(_points(), 2, "a lighter wound loses one point")
+	assert_eq(Game.state.player.bandage_charge, 0, "the last one")
+	# none left
 	_set_points(7)
-	assert_false(_p.wounds.can_bandage(), "no charge")
+	assert_false(_p.wounds.can_bandage(), "none left")
+	assert_eq(_p.wounds.bandage_block_reason(), &"BANDAGE_NONE")
 	_step(1, _hold(InputActions.BANDAGE, true))
-	assert_ne(_p.state_id, PlayerFsm.Id.BANDAGE, "cannot bandage again")
-	# True healing returns the charge but not the night
+	assert_ne(_p.state_id, PlayerFsm.Id.BANDAGE, "nothing to bind with")
+	# true healing brings the three back
 	_p.wounds.apply_true_healing(2)
 	assert_eq(_points(), 2, "inn heals down to 2")
-	assert_eq(Game.state.player.bandage_charge, 1, "charge refilled by true healing")
-	_set_points(7)
-	assert_false(_p.wounds.can_bandage(), "never twice in one night")
-	Bus.day_started.emit(1)
-	assert_true(_p.wounds.can_bandage(), "a new day")
+	assert_eq(Game.state.player.bandage_charge, 3, "true healing fills the bandages")
 	print("[WOUNDS] bandage ok: 8 -> 6, progress values=%d" % _progress.size())
+
+
+## A wound of `points`, then the key held for `frames`: press, hold, let go.
+func _bind_after(points: int, frames: int) -> void:
+	_set_points(points)
+	_step(2)
+	_step(1, _hold(InputActions.BANDAGE, true))
+	assert_eq(_p.state_id, PlayerFsm.Id.BANDAGE, "binding %d points" % points)
+	_step(frames, _hold(InputActions.BANDAGE, false))
+	_step(2)
+
+
+func test_bandage_count_has_one_value_and_an_old_save_reads_as_full() -> void:
+	var wounds: WoundTuning = load("res://content/rules/wounds.tres") as WoundTuning
+	assert_eq(wounds.bandage_count_max, 3)
+	assert_eq(PlayerState.new().bandage_charge, wounds.bandage_count_max, "the contract default is the tuning's count")
+	assert_eq(PlayerState.from_dict({}).bandage_charge, wounds.bandage_count_max, "a save without the field")
+	assert_eq(PlayerState.from_dict({"bandage_charge": 0}).bandage_charge, 0, "a saved none stays none")
 
 
 func test_bandage_release_cancels_and_a_blow_interrupts_without_losing_the_charge() -> void:
@@ -232,7 +255,7 @@ func test_bandage_release_cancels_and_a_blow_interrupts_without_losing_the_charg
 	assert_eq(_p.state_id, PlayerFsm.Id.FREE, "released: back to FREE")
 	assert_eq(_progress.back(), 0.0, "cancel emits 0")
 	assert_almost(_p.wounds.bandage_ratio(), 0.0, 0.0001)
-	assert_eq(Game.state.player.bandage_charge, 1, "charge kept")
+	assert_eq(Game.state.player.bandage_charge, 3, "bandage kept")
 	# again, then a blow
 	_step(1, _hold(InputActions.BANDAGE, true))
 	_step(60 * 6, _hold(InputActions.BANDAGE, false))
@@ -242,7 +265,7 @@ func test_bandage_release_cancels_and_a_blow_interrupts_without_losing_the_charg
 	_step(2)
 	assert_ne(_p.state_id, PlayerFsm.Id.BANDAGE, "a hit ends the bandage")
 	assert_eq(_progress.back(), 0.0, "progress lost: 0 emitted")
-	assert_eq(Game.state.player.bandage_charge, 1, "the bandage itself is not lost")
+	assert_eq(Game.state.player.bandage_charge, 3, "the bandage itself is not lost")
 	assert_eq(_points(), 8, "7 + 1")
 	# and it can start over at once
 	_step(2)

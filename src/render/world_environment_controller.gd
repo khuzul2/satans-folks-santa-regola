@@ -19,6 +19,7 @@ const WEATHER_PATHS: Array[String] = [
 	"res://content/light/lit_w_fog.tres",
 	"res://content/light/lit_w_rain.tres",
 	"res://content/light/lit_w_storm.tres",
+	"res://content/light/lit_w_drizzle.tres",     # the overcast day's light (MOOD-6)
 ]
 const GRADE_PATHS: Array[String] = [
 	"res://content/light/lit_s1.tres",
@@ -28,6 +29,9 @@ const GRADE_PATHS: Array[String] = [
 const TUNING_PATH: String = "res://content/light/light_tuning.tres"
 
 static var _current: WorldEnvironmentController = null
+## The sun's size for its soft shadow. At .5 the few samples half miss between a hat's brim and the forehead under it and
+## draw a net of dots on the skin (VIS-29); the moon keeps its own.
+const SUN_ANGLE_DEG: float = 0.3
 
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -142,6 +146,7 @@ func _add_grass() -> void:
 	grass = GrassField.new()
 	grass.name = "GrassField"
 	add_child(grass)
+	grass.set_hour(_hour)
 
 
 func _process(delta: float) -> void:
@@ -257,12 +262,14 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	var grade: LightKey = _current_grade()
 	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
+	eff.ambient_energy *= drizzle_ambient_mul(hour)
 	last = eff
 	_write_globals(hour, layer)
 	if not _overrides.is_empty():
 		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
+	_write_sky_water()
 	_apply_flash(delta)
 
 
@@ -317,6 +324,14 @@ func _current_grade() -> LightKey:
 ## Grades 1-3 exist; 4-6 are authored in M3-03 and use grade 3 until then.
 func _grade_key(level: float) -> LightKey:
 	return _grades[clampi(roundi(level) - 1, 0, _grades.size() - 1)]
+
+
+## MOOD-6: a drizzle's day is a touch lighter than its overcast layer; its nights are the overcast night's.
+func drizzle_ambient_mul(hour: float) -> float:
+	var from_w: float = 1.0 if _weather_from == Enums.Weather.DRIZZLE else 0.0
+	var to_w: float = 1.0 if _weather_to == Enums.Weather.DRIZZLE else 0.0
+	var day_w: float = 1.0 - night_glow_weight(hour, tuning)
+	return lerpf(1.0, tuning.drizzle_day_ambient_mul, lerpf(from_w, to_w, _smooth(_weather_t)) * day_w)
 
 
 static func _smooth(t: float) -> float:
@@ -536,8 +551,17 @@ func _shadow_tinted(c: Color) -> Color:
 	return c.lerp(t, _shown_grade.fog_tint_mix)
 
 
+## MOOD-6: how bright the sky really seen is beside an overcast noon's, for the water that mirrors it. The exposure
+## brightens sky and water alike, so it is not counted.
+func _write_sky_water() -> void:
+	var lum: float = sky_material.sky_top_color.srgb_to_linear().get_luminance() * sky_material.sky_energy_multiplier
+	RenderingServer.global_shader_parameter_set(&"g_sky_water", clampf(lum / tuning.water_sky_noon, 0.0, 1.0))
+
+
 func _write_globals(hour_value: float, layer: LightKey) -> void:
 	RenderingServer.global_shader_parameter_set(&"g_time_of_day", hour_value)
+	if grass != null:
+		grass.set_hour(hour_value)
 	RenderingServer.global_shader_parameter_set(&"g_shadow_level", lerpf(_grade_from, _grade_to, _smooth(_grade_t)))
 	var angle: float = hour_value * tuning.wind_drift_per_hour + 0.7 * sin(hour_value * 2.3)
 	var strength: float = tuning.base_wind_strength * layer.wind_strength
@@ -578,6 +602,6 @@ func _build_environment() -> void:
 	environment.sdfgi_enabled = false
 	world_environment.environment = environment
 	for light: DirectionalLight3D in [sun, moon]:
-		light.light_angular_distance = 0.5
+		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5
 		light.directional_shadow_max_distance = tuning.sun_shadow_max_distance
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY

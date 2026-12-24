@@ -65,6 +65,8 @@ func _run() -> void:
 			wid = Enums.Weather.FOG
 		elif wname == "rain":
 			wid = Enums.Weather.RAIN
+		elif wname == "drizzle":
+			wid = Enums.Weather.DRIZZLE
 		elif wname == "storm":
 			wid = Enums.Weather.STORM
 		weather.set("_wetness", 0.0)

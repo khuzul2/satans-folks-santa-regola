@@ -329,6 +329,7 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 	if lights_out or wave_type == WaveDirector.TYPE_RED_EYES:
 		for lamp: Node in _tree.get_nodes_in_group(GroupNames.LAMP):
 			(lamp as Light3D).visible = false
+	AmbushReveal.mark_all_seen()      # LOOK-8: the bot measures the wave, not its first-meeting reveal
 	var director: WaveDirector = WaveDirector.start(arena, player, wave_tell_scale, wave_type)
 	res.type = wave_type
 	var rules: CombatTuning = load("res://content/rules/combat.tres") as CombatTuning

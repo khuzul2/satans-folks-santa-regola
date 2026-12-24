@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="HandGripDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/hand_grip_def.gd" id="grip"]
+
+[resource]
+script = ExtResource("grip")
+id = &"grip_sword_elite_revived_r"
+hand_bone = &"hand_r"
+fore_bone = &"lowerarm_r"
+upper_bone = &"upperarm_r"
+finger_deg = Dictionary[StringName, Vector3]({
+&"index_01_r": Vector3(24, 7.4, 16.4), &"index_02_r": Vector3(90, 0, 0), &"index_03_r": Vector3(37, 0, 0),
+&"middle_01_r": Vector3(68.2, 42.5, 44), &"middle_02_r": Vector3(68, 0, 0), &"middle_03_r": Vector3(60, 0, 0),
+&"ring_01_r": Vector3(74.2, 109, 107.8), &"ring_02_r": Vector3(47, 0, 0), &"ring_03_r": Vector3(50, 0, 0),
+&"pinky_01_r": Vector3(74.2, 109, 107.8), &"pinky_02_r": Vector3(50, 0, 0), &"pinky_03_r": Vector3(25, 0, 0),
+&"thumb_01_r": Vector3(6.7, -0.4, -6.3), &"thumb_02_r": Vector3(35.3, -0.6, -1.8), &"thumb_03_r": Vector3(6.5, 2.8, 46.3)
+})
+offset = Vector3(-0.0330, 0.0638, -0.0170)
+rotation_deg = Vector3(-21.1, 108.9, 46.5)
+wrist_deg = Vector3(0, -4, 8)
+raises_arm = false

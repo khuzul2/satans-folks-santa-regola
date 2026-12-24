@@ -4,7 +4,8 @@
   "files": [
     "en_demon_albedo.png",
     "en_demon_rough.png",
-    "en_demon_normal.png"
+    "en_demon_normal.png",
+    "en_demon_mask.png"
   ],
   "fill_ratio": 0.6744,
   "filled_texels": 707125,

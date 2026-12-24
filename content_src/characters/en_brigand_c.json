@@ -3,8 +3,10 @@
   "role": "P3-E night-ambush body: a Brigand, the hooded archer. A tall pointed forest-green cowl over the indigo hood, ochre scarf, bow across the back and a quiver, a bandolier strap, leather vambrace.",
   "body": "male",
   "seed": 77,
-  "target_triangles": 2300,
+  "target_triangles": 1286,
+  "blunt_fingers": "welded",
   "style": "tunic",
+  "day_tones": {"shirt": 0.7, "tunic": 0.95, "scarf": 1.6, "hood": 1.1, "cowlg": 1.2, "hair": 1.7, "skirt": 0.85, "cuff": 2.2},
   "colours": {
     "skin": "#6A594D",
     "tunic": "#403B2E",
@@ -67,7 +69,7 @@
     "age": 0.5
   },
   "texture": {
-    "patches": 2,
+    "patches": 2, "patch_spots": [[648, 615], [877, 968]],
     "stains": 0.7,
     "soot": 0.3,
     "sweat": 0.5

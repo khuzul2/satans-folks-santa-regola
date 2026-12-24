@@ -9,6 +9,8 @@ rest-pose positions) and writes beside it:
                       wraps, leather cracks, hair strands, face (eye sockets, brows, stubble, mouth, nostrils), pores and flush on skin
   <id>_rough.png      grey: cloth 0.9+, leather 0.6, hair 0.75, skin with sweat sheen
   <id>_normal.png     tangent-space: fibre unevenness, quilt grooves, stitches, wrap ridges, pores
+  <id>_mask.png       VIS-29, read by master_skin by day only (cloth_mask.py): R cloth tone gain, G skin, B leather or brass,
+                      A nap, weave and fold shade of cloth
   <id>_bake.json      report
 Atlas (garment_kit.py): the body's own UV is in v 0..0.78, lofted extras (skirt, belt, head, panels) in the strip above.
 """
@@ -27,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import forge_common as fc  # noqa: E402
 import ambush_forms as af  # noqa: E402
 import ambush_paint as ap  # noqa: E402
+import cloth_mask as cm_  # noqa: E402
 import face_forms as ff  # noqa: E402
 import hair_forms as hf  # noqa: E402
 
@@ -348,12 +351,15 @@ def main() -> None:
     skin_w = np.clip(1.0 - dist / 0.045, 0.0, 1.0)
     strip = V >= STRIP_V0 - 0.005
     lane_mask = {k: strip & (U >= a) & (U < b) for k, (a, b) in LANES.items()}
+    if rec.get("wide_lane"):                               # its pieces are packed over both lanes (enemy_forms.Pieces.lane_start)
+        lane_mask["panel"] = lane_mask["panel"] | lane_mask["head"]
     leather = (lane_mask["belt"] | shoe)
     hair_m = np.linalg.norm(img - col.get("hair", skin_c), axis=2) < 0.02
     hair_m &= head | (lane_mask["panel"] & (SEG == 1) & bool(rec.get("dress")))        # painted hair, and the modelled hair and beards (hair_forms.py)
     cloth = (1.0 - skin_w)
     soil = paint_cfg.get("cloak_soil")                     # a long cloak is lived in: mud from the hem up, stains, greasy shoulders, a dark inside
     soil_m = (np.abs(img - col[soil["key"]]).max(axis=2) < 0.004) if soil else None
+    img_model = img.copy()                                 # VIS-29: the class mask finds its garments by the colours of the model
     img = img_new                                          # every zone is found by the colours of the model: from here on the new paint counts
 
     # ---- noise fields
@@ -412,10 +418,13 @@ def main() -> None:
     patch_cloths = [hex_lin(h) for h in ("#5A5040", "#4A2B24", "#3C3C38", "#2E3A42", "#524632", "#6A6150")]
     placed = 0
     tries = 0
+    pinned = tex.get("patch_spots") or []         # [row, column] of every try, from the report of an earlier bake: a change of the mesh elsewhere
+    spots = []                                    # would else deal the patches anew, and with them all noise after them, down to the dirt on the face
     while len(pys) > 0 and placed < patch_n and tries < patch_n * 6:
         tries += 1
         j = int(rng.integers(0, len(pys)))
-        cy_, cx_ = int(pys[j]), int(pxs[j])
+        cy_, cx_ = (int(q) for q in pinned[tries - 1]) if tries <= len(pinned) else (int(pys[j]), int(pxs[j]))
+        spots.append([cy_, cx_])
         rad = int(rng.integers(13, 26))
         sq_x, sq_y = 0.6 + 0.8 * rng.random(), 0.6 + 0.8 * rng.random()
         y0, y1, x0, x1 = max(0, cy_ - 34), min(SIZE, cy_ + 34), max(0, cx_ - 34), min(SIZE, cx_ + 34)
@@ -520,6 +529,7 @@ def main() -> None:
     noise_edge = (fbm(rng, SIZE, 60, 2) - 0.5)
     img_free = skin_rgb.copy()
     balls = fm.get("balls") or []
+    brows = np.zeros(fh.shape, dtype=bool)
     for ei, sx in ((1, -1.0), (0, 1.0)):
         ex, eye_z = eye_pos[ei][0], eye_pos[ei][2]
         d2 = ((X - ex) / 1.0) ** 2 + ((Z - eye_z) / 0.85) ** 2
@@ -534,6 +544,8 @@ def main() -> None:
             skin_rgb[lid] *= 0.35
         slope = (X - ex) * sx * 0.25
         brow = fh & (((X - ex) / 0.025) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0062 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0)
+        # the mask takes a narrower, broken brow: the whole painted shape read as two grey stickers
+        brows |= fh & (((X - ex) / 0.022) ** 2 + ((Z - (eye_z + (0.023 if balls else 0.021) * k_body + slope + 0.0035 * noise_edge)) / (0.0042 * (1.25 - 9.0 * np.abs(X - ex)))) ** 2 < 1.0) & (fine > 0.42)
         bshade = (0.35 + 0.8 * fine)[..., None]
         skin_rgb = np.where(brow[..., None], col.get("hair", np.array([0.02, 0.016, 0.014])) * bshade * float(face.get("brow", 0.7)) + skin_rgb * (1.0 - float(face.get("brow", 0.7))), skin_rgb)
     mouth_z = lm["nose_z"] - 0.027 * k_body
@@ -664,6 +676,8 @@ def main() -> None:
     save(alb, cid + "_albedo.png", True)
     save(rough, cid + "_rough.png", False)
     save(nrm, cid + "_normal.png", False)
+    folds = dilate(*raster(me, cm_.fold_light(me, mw)), DILATE)[0][..., 0]
+    cm_.save(out / (cid + "_mask.png"), cm_.build(col, img_model, alb, skin_w, lane_mask["belt"], hair_m, ball_m, mask, X, Y, Z, folds, seed, shoe, cid, lane_mask["skirt"], rec.get("day_tones", {}), brows))
     cm = mask & (skin_w < 0.1) & ~hair_m & ~leather
     cs = lin_to_srgb(alb[cm])
     cmax, cmin = cs.max(axis=1), cs.min(axis=1)
@@ -672,9 +686,9 @@ def main() -> None:
            "skin_ratio": round(float((skin_w[mask] > 0.5).mean()), 4), "seed": seed,
            "skin_colour_linear": [round(float(x), 4) for x in skin_c],
            "mean_albedo_srgb": [round(float(x), 4) for x in lin_to_srgb(alb[mask].mean(axis=0))],
-           "cloth_median_value": cloth_stats[0], "cloth_median_saturation": cloth_stats[1],
+           "patch_spots": spots, "cloth_median_value": cloth_stats[0], "cloth_median_saturation": cloth_stats[1],
            "patches": patch_n, "style": style, "head": kind, "paint": paint_notes,
-           "source": "COLOR_0 + UV0 + UV2 + rest positions of " + cid + ".glb", "files": [cid + "_albedo.png", cid + "_rough.png", cid + "_normal.png"]}
+           "source": "COLOR_0 + UV0 + UV2 + rest positions of " + cid + ".glb", "files": [cid + "_albedo.png", cid + "_rough.png", cid + "_normal.png", cid + "_mask.png"]}
     fc.write_report(out / (cid + "_bake.json"), rep)
     print("[forge] baked", cid, rep["fill_ratio"], rep["skin_ratio"], flush=True)
 
