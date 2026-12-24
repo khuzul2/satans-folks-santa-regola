@@ -37,8 +37,9 @@ uniform sampler2D cobble_stones : filter_nearest, repeat_enable;  // content_src
 uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market cross (world x, z); the well stands at the origin
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
-uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
-uniform float inn_stone_step = 0.22;                              // m from a paving stone to its neighbour
+uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m) *
+uniform float inn_stone_step = 0.22;                              // m from a paving stone to its neighbour *
+// * read only by the bake and its test: run content_src/world/inn_stones.py after a change
 uniform sampler2D inn_bake : hint_default_black, filter_linear, repeat_disable;   // content_src/world/inn_stones.py
 uniform float inn_bake_half = 10.5;                                // ... m each way from the yard's middle
 uniform vec4 cart_track_0 = vec4(0.0, 25.0, -2.0, 6.0);          // cart tracks across the square: from x, z to x, z
@@ -136,7 +137,7 @@ bool mud_near_inn(vec2 xz) {
 	return distance(xz, inn_yard.xy) < inn_yard.w + 2.3;
 }
 
-// The baked rule at a place: r mud_inn_field with the yard judged there, g what a whole stone centred there is (paving,
+// The baked rule at a place: r how much it is paving, the yard judged there too, g what a whole stone centred there is (paving,
 // or left to the mud; a single covered stone among paving stays paving, or it lay as a round patch with a pale ring).
 // test_inn_yard holds the picture to the rule said again there.
 vec2 mud_inn_baked(vec2 at) {
