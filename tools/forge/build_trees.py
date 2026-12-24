@@ -30,6 +30,9 @@ NATURE = "assets/library/quaternius-stylized-nature-megakit/models/nature/quater
 TREES = ["pine-%d" % i for i in range(1, 6)] + ["dead-tree-%d" % i for i in range(1, 6)]
 FORGED_TREES = ["pine-tall-%d" % i for i in range(1, 4)]            # their cells follow the library trees
 FORGED_SRC = "assets/forged/nature/%s.glb"
+# what the forged trees wear: slot, image, tint on their cards (the bark is a picture too: its pale side shows from afar)
+FORGED_MATS = [("Needles_Tall", "assets/forged/textures/tex_pine_needles/albedo.png", [0.55, 0.62, 0.52]),
+               ("Bark_Tall", "assets/forged/textures/tex_pine_bark/albedo.png", [0.40, 0.33, 0.27])]
 CELL = (256, 512)
 ATLAS = (2048, 2048)
 LOD_RATIOS = [0.55, 0.28]
@@ -52,7 +55,9 @@ def recipe() -> dict:
     for src, name in (("Bark_NormalTree", "mat_bark"), ("Bark_TwistedTree", "mat_bark"), ("Bark_DeadTree", "mat_bark_dead")):
         t = K.TILED[name]["tint"]
         mats[src] = {"type": "flat", "tint": list(t), "color": bark(t)}
-    trees = [{"id": t, "src": (FORGED_SRC if t in FORGED_TREES else NATURE) % t, "cell_a": 2 * i, "cell_b": 2 * i + 1}
+    for slot, image, tint in FORGED_MATS:
+        mats[slot] = {"type": "foliage", "image": image, "tint": tint}
+    trees = [{"id": t, "src": (FORGED_SRC if t in FORGED_TREES else NATURE) % t, "cell_a": 2 * i, "cell_b": 2 * i + 1, **({"own_lods": True} if t in FORGED_TREES else {})}
              for i, t in enumerate(TREES + FORGED_TREES)]
     return {"raw_dir": RAW, "out_dir": OUT_DIR, "cell": list(CELL), "atlas": list(ATLAS), "lod_ratios": LOD_RATIOS,
             "materials": mats, "trees": trees}
@@ -86,6 +91,8 @@ def pack(rec: dict, keep: bool = False) -> None:
         for key, cell in (("a", t["cell_a"]), ("b", t["cell_b"])):
             im = np.asarray(Image.open(ROOT / RAW / ("%s_%s.png" % (t["id"], key))).convert("RGBA"), dtype=np.float32) / 255.0
             rgb, a = im[..., :3], im[..., 3]
+            if t.get("own_lods"):
+                a = np.clip(a * 1.7, 0, 1)                       # thin boughs must not fall under the alpha cut
             rgb = dilate(rgb, a)
             grad = np.linspace(1.0, 0.72, ch, dtype=np.float32)[:, None, None]  # top -> bottom: darker towards the ground
             rgb = np.clip(rgb * grad, 0, 1)
@@ -108,7 +115,7 @@ def main() -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     only = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--only=")), "")
     if only:                                             # new trees get the colours the others in the atlas were made with
-        rec["materials"] = json.loads(p.read_text())["materials"]
+        rec["materials"] = {**rec["materials"], **{k: v for k, v in json.loads(p.read_text())["materials"].items() if k not in {m[0] for m in FORGED_MATS}}}
     p.write_text(json.dumps(rec, indent=1) + "\n", newline="\n")
     if only:
         rec["trees"] = [t for t in rec["trees"] if t["id"].startswith(only)]

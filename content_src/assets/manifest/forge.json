@@ -2284,7 +2284,7 @@
       "purpose": "MOOD-10 three tall pines with bare trunks, dead stubs and a thin crown (their levels and cards: kit-tree-lods) and the roots that hang over a cave mouth",
       "script": "tools/forge/forge_mood.py",
       "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json pine-tall (and cave_roots); python tools/forge/build_trees.py --only=pine-tall; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
-      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh; the crowns wear the shared pine leaf texture",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
       "files": [
         "assets/forged/nature/pine-tall-1.glb",
         "assets/forged/nature/pine-tall-1.json",
@@ -2293,7 +2293,29 @@
         "assets/forged/nature/pine-tall-3.glb",
         "assets/forged/nature/pine-tall-3.json",
         "assets/forged/props/cave_roots.glb",
-        "assets/forged/props/cave_roots.json"
+        "assets/forged/props/cave_roots.json",
+        "assets/forged/nature/pine-tall-1_lod1.json",
+        "assets/forged/nature/pine-tall-1_lod2.json",
+        "assets/forged/nature/pine-tall-2_lod1.json",
+        "assets/forged/nature/pine-tall-2_lod2.json",
+        "assets/forged/nature/pine-tall-3_lod1.json",
+        "assets/forged/nature/pine-tall-3_lod2.json"
+      ]
+    },
+    {
+      "id": "tex_pine_bark",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-10 bark of the tall pines and the picture of their boughs",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py pine_bark needles",
+      "source_material": "painted by formulas and seeded noise, no source picture",
+      "files": [
+        "assets/forged/textures/tex_pine_bark/albedo.png",
+        "assets/forged/textures/tex_pine_bark/normal.png",
+        "assets/forged/textures/tex_pine_bark/roughness.png",
+        "assets/forged/textures/tex_pine_bark/ao.png",
+        "assets/forged/textures/tex_pine_needles/albedo.png"
       ]
     }
   ]

@@ -2,11 +2,12 @@ extends TestCase
 ## VIS-27: a slight touch of green in the vegetation by day; nothing else takes it, night is as authored.
 
 const DIR: String = "res://assets/forged/materials/"
-const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
+const VEGETATION_MATERIALS: Array[String] = ["mat_pine", "mat_needles_tall", "mat_billboard_tree", "mat_billboard_tall", "mat_leaves", "mat_leaves_tree", "mat_moss"]
 const VEGETATION_SHADERS: PackedStringArray = ["bush.gdshader", "far_tree.gdshader", "fern.gdshader", "grass.gdshader",
 		"grass_cover.gdshader", "grass_fern.gdshader", "weed.gdshader"]
 ## Engine materials with a leaf texture (or none): its path, to judge the colour the albedo makes of it.
 const TEXTURES: Dictionary = {
+	"mat_needles_tall": "res://assets/forged/textures/tex_pine_needles/albedo.png",
 	"mat_pine": "res://assets/forged/textures/foliage/Leaves_Pine.png",
 	"mat_billboard_tree": "res://assets/forged/textures/billboards/tree_atlas.png",
 	"mat_billboard_tall": "res://assets/forged/textures/billboards/tree_atlas.png",
@@ -194,6 +195,28 @@ func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
 					leaf += Vector2i(1 - brown, 1)
 		assert_true(bark.y > 100 and bark.x >= bark.y * 0.97, "cell %d: trunk %s" % [cell, bark])
 		assert_true(leaf.y > 100 and leaf.x >= leaf.y * 0.6, "cell %d: leaves %s" % [cell, leaf])
+
+
+## The needles are finer than a texel in the small mip levels. The shader gives alpha back per level, so a bough keeps its cover
+## from 5 m to where the far card takes over; without that the crowns would thin out as one walks away.
+func test_the_needles_keep_their_cover_in_the_mip_levels() -> void:
+	var mat: ShaderMaterial = load(DIR + "mat_needles_tall.tres") as ShaderMaterial
+	var cut: float = RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), &"alpha_cut")
+	var gain: float = RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), &"mip_gain")
+	var img: Image = (load(TEXTURES["mat_needles_tall"]) as Texture2D).get_image()
+	assert_true(img.has_mipmaps(), "imported with mipmaps")
+	img.clear_mipmaps()
+	img.decompress()
+	var cover: Array[float] = []
+	for level: int in range(5):
+		var n: int = 0
+		for y: int in img.get_height():
+			for x: int in img.get_width():
+				n += 1 if img.get_pixel(x, y).a * (1.0 + level * gain) >= cut else 0
+		cover.append(float(n) / float(img.get_width() * img.get_height()))
+		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+	for level: int in range(1, 5):
+		assert_true(cover[level] > cover[0] * 0.75 and cover[level] < cover[0] * 1.6, "level %d covers %.3f, the picture %.3f" % [level, cover[level], cover[0]])
 
 
 ## Cloth, skin, ground, stone, timber, weapons: no other shader can take the green, and no actor uses a leaf material.
