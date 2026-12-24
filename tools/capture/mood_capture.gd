@@ -124,6 +124,8 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
 	await _frames(30)
+	print("[MOOD] tris %s__%s %d" % [JsonUtil.get_string(view, "name"), JsonUtil.get_string(cond, "name"),
+			int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))])   # shadow passes included
 
 
 ## LOOK-5: the burial of a condition, set at once. Without "wait_s" the player stands well back, so that no head is turned.

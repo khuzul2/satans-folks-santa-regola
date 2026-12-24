@@ -144,11 +144,12 @@ func _load_mesh(info: Dictionary) -> Dictionary:
 		box = b if first else box.merge(b)
 		first = false
 	var sb: Array = JsonUtil.get_array(info, "solid_box")
-	if sb.size() == 3:
+	if sb.size() >= 3:
 		var sx: float = JsonUtil.to_float(sb[0])
 		var sy: float = JsonUtil.to_float(sb[1])
 		var sz: float = JsonUtil.to_float(sb[2])
-		box = AABB(Vector3(-sx * 0.5, 0.0, -sz * 0.5), Vector3(sx, sy, sz))
+		var at_x: float = JsonUtil.to_float(sb[3]) if sb.size() > 3 else 0.0   # where its middle lies along the model's X
+		box = AABB(Vector3(at_x - sx * 0.5, 0.0, -sz * 0.5), Vector3(sx, sy, sz))
 	out["box"] = box
 	root.free()
 	return out

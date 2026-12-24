@@ -111,8 +111,10 @@ CLS = {
     "forged/dry_wall_end": dict(MID, end=95, solid=True, box=(2.0, 1.0, 0.6), r=0.0),
     "forged/shed_lean": dict(BIG, solid=True, box=(3.7, 2.2, 2.0), r=1.9),
     "forged/shed_byre": dict(BIG, solid=True, box=(4.5, 2.4, 2.7), r=2.4),
-    "forged/fallen_trunk_a": dict(BIG, end=110, solid=True, box=(7.6, 0.6, 0.6), r=0.0),
-    "forged/fallen_trunk_b": dict(BIG, end=110, r=0.0),
+    # a fourth number in a box is where its middle lies along the model's X
+    "forged/fallen_trunk_a": dict(BIG, end=110, solid=True, box=(9.8, 0.7, 0.6, -0.5), r=0.0),
+    # trunk b rises from its root end: solid as far as it is below the chest, one walks under the rest
+    "forged/fallen_trunk_b": dict(BIG, end=110, solid=True, box=(4.9, 1.3, 0.5, -1.65), r=0.0),
 }
 # The village's fences and walls are written as "dr/hurdle" and "dr/low_wall" below; each 2 m piece becomes one of these,
 # picked by its place in the world, so that the same model rarely stands twice in a row.
@@ -1079,7 +1081,7 @@ def close_the_square():
 # LOOK-7: fallen trunks and roots that frame the ways into the wood at night: (x, z, model). The way to the cave has no
 # road and winds up a steep slope: past the old graveyard at (-20, -150), then over the shoulder at z -350.
 TRUNKS = [(-20.0, -78.0, "a"), (-23.0, -97.0, "b"), (-5.0, -136.0, "a"), (-14.0, -146.0, "b"), (-27.0, -158.0, "a"), (-34.0, -346.0, "a"),
-          (-10.0, -372.0, "b"), (5.0, -389.0, "a"), (57.0, 214.5, "a"), (109.5, 220.6, "b"), (158.0, 235.0, "a")]
+          (-10.0, -372.0, "b"), (5.0, -389.0, "a"), (57.0, 214.5, "a"), (109.5, 220.6, "b"), (156.5, 235.0, "a")]
 
 
 def fallen_trunks():
