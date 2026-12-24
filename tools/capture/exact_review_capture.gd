@@ -222,6 +222,8 @@ func _run_shots() -> void:
 			await _weapons()
 		"rules":
 			await _rules()
+		"broken":
+			await _broken()
 
 
 func _strips() -> void:
@@ -557,6 +559,65 @@ func _weapons() -> void:
 		_p.visible = true
 		foe.queue_free()
 		await _frames(3)
+
+
+## Heavy club blows that break a limb (on a living man) and crush a skull (killing): from the eyes and from the side,
+## standing and, for the dead, lying.
+func _broken() -> void:
+	_equip("club")
+	var n: int = 0
+	if arg("night") != "":
+		apply_hour(23.0)
+	for c: Array in [["arm", "en_villager", false], ["leg", "en_villager", false], ["arm", "en_penitent", false],
+			["head", "en_villager", true], ["arm", "en_brigand", true]]:
+		if arg("only") != "" and not arg("only").split(",").has(c[0]):
+			continue
+		var here: Vector3 = _spawn + Vector3(3.0 * float(n), 0.0, 0.0)
+		n += 1
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		_step(50)
+		var where: String = c[0]
+		var kill: bool = c[2]
+		var foe: CombatActor = await _foe(StringName(c[1]), here + Vector3(0.0, 0.0, -1.0))
+		var parts: Array[Enums.BodyPart] = [Enums.BodyPart.HEAD]
+		if where == "arm":
+			parts = [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]
+		elif where == "leg":
+			parts = [Enums.BodyPart.LEG_L, Enums.BodyPart.LEG_R]
+		await _only(foe, parts)
+		foe.health = 1.0 if kill else 10000.0
+		for p: Enums.BodyPart in parts:
+			foe.part_damage[p] = 100.0
+		_aim(_target(foe, where))
+		var label: String = "%s_%s_%s%s" % ["kill" if kill else "broken", String(c[1]).trim_prefix("en_"), where, arg("night")]
+		var from: Vector3 = here + Vector3(0.0, 1.2, -1.0)
+		await _from(from + Vector3(0.15, 0.1, 1.7), from + Vector3(0.0, -0.15, 0.0), 45.0, label + "_0front")
+		if not await _attack(foe, true):
+			print("[CAPTURE] miss ", label)
+			foe.queue_free()
+			continue
+		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+		print("[CAPTURE] %s %s dents=%d broken=%d" % [label, _hit, 0 if e == null else e.dents, 0 if e == null else e.broken.size()])
+		if kill:
+			foe.set_physics_process(true)
+		_step(20)
+		await _frames(20)
+		_p.visible = false
+		await _from(from + Vector3(0.15, 0.1, 1.7), from + Vector3(0.0, -0.15, 0.0), 45.0, label + "_1after")
+		var head: Vector3 = _target(foe, where)
+		await _from(head + Vector3(1.3, 0.1, 0.55), head, 40.0, label + "_2side")
+		if kill:
+			_step(100)
+			await _frames(100)
+			var lie: Vector3 = here + Vector3(0.0, 0.1, -1.2)
+			for pb: PhysicalBone3D in foe.ragdoll.bones:
+				if pb.get(&"bone_name") == "spine_01":
+					lie = pb.global_position
+			await _from(lie + Vector3(0.6, 1.9, 1.2), lie, 50.0, label + "_3fallen")
+		_p.visible = true
+		foe.queue_free()
+		await _frames(5)
 
 
 ## Killing and heavy club blows on every part, in Ire and not, exact cuts on and off: what comes off.

@@ -85,12 +85,13 @@ static var _tuning: ExactCuts = null
 @export var dent_radius_m: float = 0.08
 @export var dent_head_radius_m: float = 0.09
 # a broken limb, for looks (ExactBrokenLimb): a killing or a limb-threshold blow to an arm or a leg
-@export var broken_deg: Vector2 = Vector2(17.0, 45.0)
+@export var broken_deg: Vector2 = Vector2(24.0, 45.0)
 @export var broken_along: Vector2 = Vector2(0.3, 0.7)    # the break, as a share of the struck bone
 # a fork's holes are drawn out the way it was pulled
 @export var tine_stretch: Vector2 = Vector2(1.15, 1.5)
 @export var tine_wait_ticks: int = 4            # the fork's holes are read this long after the blow is counted: it lands then
 @export var tine_reach_m: float = 0.4           # how far past the drawn tip a tine is followed along the shaft
+@export var knife_hang_deg: float = 38.0        # a stuck thrown knife's handle droops by this much
 @export var thrust_soak: float = 1.5            # a slit bleeds this much more into the cloth than a sweep's gash
 # outside Ire a killing blow severs when it is strong (CombatActor.is_strong_blow); 0: from the damage that ends a Revived
 # (AmbushTuning.revive_head_blow_damage), so that there is one number. Tests set their own.

@@ -252,6 +252,13 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		made = _points(src, posed, wound_class, found, to_skel, blow, info, result)
 		slit = made != null and blow.wound.slit_m > 0.0 and not _spots.is_empty()
 	# (a severing cut takes the limb off with its gear; a tine lands on whatever lies on the body)
+	# (a club over gear it cannot paint still pushes it in, and breaks what lies under it)
+	var struck_gear: ExactWound = null
+	if made != null and made.kind == ExactWound.Kind.CRUSH:
+		struck_gear = ExactWound.new()
+		struck_gear.points = PackedVector3Array([made.points[0]])
+		struck_gear.normals = PackedVector3Array([made.normals[0]])
+		struck_gear.force = ExactCuts.tuning().crush_force.y if info.kind == Enums.MoveKind.HEAVY else ExactCuts.tuning().crush_force.x
 	if made != null and not sever and not made.on_gear:
 		made = _uncovered(made, src, posed, line, struck, segment, to_skel, blow, info, result)
 	var again: bool = false
@@ -270,6 +277,8 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 		_bleed(info, result, blow, made, again)
 		if made.kind == ExactWound.Kind.CRUSH:
 			_smash(made, info, result, segment, to_skel)
+	elif struck_gear != null:
+		_smash(struck_gear, info, result, segment, to_skel)
 	record("gash", Time.get_ticks_usec() - t1)
 	var cut_started: bool = sever and _start_cut(plane, segment, contact, info, result)
 	booked_cut = cut_started
@@ -1031,10 +1040,13 @@ func _wedge(made: ExactWound) -> void:
 	var mid: int = floori(float(made.points.size()) / 2.0)
 	var centre: Vector3 = made.points[mid]
 	var normal: Vector3 = made.normals[mid]
-	# drawn toward its middle when longer than an axe's edge bites; never past its ends: what was in the open stays
-	var keep: float = minf(sizes.length_m.y / (from.distance_to(centre) + centre.distance_to(to)), 1.0)
-	made.points = PackedVector3Array([centre.lerp(from, keep), centre, centre.lerp(to, keep)])
+	# one straight line through its middle, as long as the edge that bit
+	var half: float = clampf(from.distance_to(to), sizes.length_m.x, sizes.length_m.y) * 0.5
+	var along: Vector3 = (to - from).normalized()
+	along = (along - normal * along.dot(normal)).normalized()
+	made.points = PackedVector3Array([centre - along * half, centre, centre + along * half])
 	made.normals = PackedVector3Array([normal, normal, normal])
+	made.soak_scale = 0.5
 
 
 # ------------------------------------------------------------------------------------------------ the club
@@ -1094,6 +1106,8 @@ func _smash(made: ExactWound, info: HitInfo, result: HitResult, segment: int, to
 	var start: int = Time.get_ticks_usec()
 	if result.part == Enums.BodyPart.HEAD:
 		segment = DismemberRules.HEAD
+	elif result.part != Enums.BodyPart.TORSO and not LIMB_SEGMENTS.has(segment):
+		segment = DismemberRules.candidates(result.part)[0]
 	var head: bool = segment == DismemberRules.HEAD
 	var limb: bool = LIMB_SEGMENTS.has(segment)
 	var dent: ExactDent.Dent = ExactDent.Dent.new()
@@ -1107,7 +1121,8 @@ func _smash(made: ExactWound, info: HitInfo, result: HitResult, segment: int, to
 		dent.depth = minf(dent.depth, tuning.dent_limb_max_m)
 	var src: MeshSlicer.Source = ExactDent.dented(MeshSlicer.read(_body.mesh as ArrayMesh), dent)
 	dents += 1
-	if limb and (result.killed or result.wants_sever) and ((_cutter.severed_mask >> segment) & 1) == 0:
+	# (the limb's threshold: the blow that disarms or brings down, or any on a limb past it)
+	if limb and (result.killed or result.part_disabled or result.wants_sever) and ((_cutter.severed_mask >> segment) & 1) == 0:
 		src = _break(src, segment, made.points[0], to_skel.basis * info.direction)
 	_wear(src)
 	record("dent", Time.get_ticks_usec() - start)
@@ -1146,7 +1161,8 @@ func _break(src: MeshSlicer.Source, segment: int, hit: Vector3, blow_way: Vector
 	var t: float = clampf((hit - from).dot(bend.along) / from.distance_to(to), tuning.broken_along.x, tuning.broken_along.y)
 	bend.point = from.lerp(to, t)
 	var pose: Basis = (_skeleton.get_bone_global_pose(bone).basis * map.bind_pose(bind).basis).orthonormalized()
-	var way: Vector3 = pose.inverse() * blow_way
+	# mostly sideways and outward, where it shows as wrong from any side; and some the way of the blow
+	var way: Vector3 = Vector3(signf(bend.point.x), 0.0, 0.0) + (pose.inverse() * blow_way.normalized()) * 0.45
 	var axis: Vector3 = bend.along.cross(way)
 	if axis.length() < 0.2:
 		axis = bend.along.cross(Vector3.BACK)

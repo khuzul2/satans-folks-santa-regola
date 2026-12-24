@@ -176,11 +176,11 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 			SWORD:
 				assert_true(line > 0.09 and w.half_width_m <= 0.016, "a long gash: %.3f" % line)
 			AXE:
-				assert_true(line < 0.11 and w.half_width_m >= 0.008 and w.depth >= 0.8, "short, deep, wide: %.3f %.3f %.2f" % [line, w.half_width_m, w.depth])
+				assert_true(line < 0.11 and w.half_width_m >= 0.007 and w.depth >= 0.8, "short, deep, wide: %.3f %.3f %.2f" % [line, w.half_width_m, w.depth])
 				assert_eq(w.shape, ExactWound.Shape.WEDGE, "a chop's wedge")
 			KNIFE:
 				assert_eq(w.shape, ExactWound.Shape.SLIT, "a thrust of a blade: a slit")
-				assert_true(absf(line - 0.036) < 0.004 and w.half_width_m < 0.006, "as wide as the blade: %.3f" % line)
+				assert_true(absf(line - 0.036) < 0.004 and w.half_width_m < 0.0065, "as wide as the blade: %.3f" % line)
 			FORK:
 				var frame: Transform3D = _p.combat.rig.weapon_frame()
 				var drawn: PackedVector3Array = BladePlane.tines(_p.combat.rig.model, frame)

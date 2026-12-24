@@ -350,8 +350,12 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 		// an axe's chop: the margins crushed and bruised along the whole wedge
 		if (shape == 1) {
 			float bm = nz_fbm2(vec2(s * 110.0 + seed, side * r * 120.0));
-			float band = (1.0 - smoothstep(0.35, 1.0, (r - w) / (0.016 * (0.5 + bm)))) * same * smoothstep(0.02, 0.3, taper);
-			o.albedo = mix(o.albedo, mix(o.albedo * vec3(0.34, 0.13, 0.2), vec3(0.020, 0.002, 0.009), 0.5 + 0.4 * bm), band * 0.85);
+			float band = (1.0 - smoothstep(0.35, 1.0, (r - w) / (0.014 * (0.6 + 0.8 * bm)))) * same * smoothstep(0.02, 0.3, taper);
+			vec3 grey = vec3(dot(o.albedo, vec3(0.04, 0.56, 0.40)));
+			o.albedo = mix(o.albedo, grey * mix(vec3(0.30, 0.24, 0.32), vec3(0.12, 0.09, 0.14), bm), band * 0.9);
+			// the crushed skin's pale broken edge, hard along both walls
+			float wall_edge = (1.0 - smoothstep(0.0008, 0.0030, abs(r - w - 0.0022))) * same * smoothstep(0.15, 0.45, taper);
+			o.albedo = mix(o.albedo, grey * 1.7 + vec3(0.045, 0.030, 0.028), wall_edge * (0.45 + 0.4 * bm));
 			o.spec = mix(o.spec, 0.015, band);
 			o.cover = max(o.cover, band);
 		}

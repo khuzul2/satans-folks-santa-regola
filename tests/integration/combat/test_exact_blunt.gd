@@ -1,0 +1,296 @@
+extends TestCase
+## Trial "exact cuts": what a club leaves (no line on it, a real dent, a broken limb), a thrust's slit across the blade, a
+## hood over the chest, reduced gore, and the switch off.
+
+const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
+const INCLUDE: String = "res://shaders/inc/exact_wound.gdshaderinc"
+const DT: float = 1.0 / 60.0
+const CLUB: int = 2
+const KNIFE: int = 0
+
+var _root: Node
+var _arena: CombatArena
+var _p: Player
+var _tree: SceneTree
+var _was_enabled: bool = false
+var _was_reduced: bool = false
+
+
+func before_each() -> void:
+	_was_enabled = ExactCuts.enabled
+	_was_reduced = DismemberGuard.reduced_gore
+	ExactCuts.enabled = true
+	DismemberGuard.reduced_gore = false
+
+
+func after_each() -> void:
+	ExactCuts.enabled = _was_enabled
+	DismemberGuard.reduced_gore = _was_reduced
+	if _root != null:
+		DismemberGuard.clear()
+		_root.free()
+		_root = null
+	Game.new_game(1)
+	Soul.update_effects()
+
+
+func _setup(slot: int) -> void:
+	_tree = Engine.get_main_loop() as SceneTree
+	Game.new_game(1)
+	Rng.configure(99, 1)
+	_root = Node.new()
+	_tree.root.add_child(_root)
+	_arena = (load(ARENA) as PackedScene).instantiate() as CombatArena
+	_arena.spawn_player = false
+	_root.add_child(_arena)
+	Clock.hold(CombatArena.HOLD, false)
+	_p = _arena.spawn()
+	_p.set_physics_process(false)
+	_p.global_position = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 6.0)
+	_p.set_look(0.0, -0.12)
+	_p.feed(PlayerCommand.new())
+	_p.combat.equip_slot(slot)
+	for i: int in range(3):
+		await _tree.physics_frame
+	_step(40)
+
+
+func _step(n: int, held: Array[StringName] = [], pressed: Array[StringName] = []) -> void:
+	var none: Array[StringName] = []
+	for i: int in range(n):
+		Clock.advance(DT)
+		Soul.update_effects()
+		_p.feed(PlayerCommand.make(Vector2.ZERO, held, pressed if i == 0 else none))
+		_p._physics_process(DT)
+
+
+func _foe(id: StringName, parts: Array[Enums.BodyPart]) -> CombatActor:
+	var a: CombatActor = YardFights.spawn_one(_arena, id, _p.global_position + Vector3(0.0, 0.0, -0.95), _p.global_position, 0)
+	await _tree.physics_frame
+	await _tree.physics_frame
+	a.set_physics_process(false)
+	a.health = 1000.0
+	for z: HitZone in a.zones:
+		if not parts.has(z.part):
+			z.collision_layer = 0
+	await _tree.physics_frame
+	return a
+
+
+func _attack(a: CombatActor, heavy: bool) -> bool:
+	var had: int = a.hits_taken
+	for i: int in range(5):
+		_p.stamina.value = 100.0
+		_p.stamina.winded_left = 0.0
+		var attack: Array[StringName] = [InputActions.ATTACK]
+		_step(1, attack, attack)
+		if heavy:
+			_step(34, attack)
+		for k: int in range(90):
+			_step(1)
+			await _tree.physics_frame
+			if a.hits_taken > had:
+				return true
+		_step(120)
+	return false
+
+
+func _body(a: CombatActor) -> MeshInstance3D:
+	return (a.get_node("Dismemberment") as Dismemberment).body_mesh()
+
+
+## The length of the mesh's open edges, by the places of their ends: a crack made by splitting one side only adds to it.
+static func _open_length(src: MeshSlicer.Source) -> float:
+	var seen: Dictionary[String, int] = {}
+	var long: Dictionary[String, float] = {}
+	for t: int in range(floori(float(src.indices.size()) / 3.0)):
+		for e: int in range(3):
+			var a: Vector3 = src.verts[src.indices[t * 3 + e]]
+			var b: Vector3 = src.verts[src.indices[t * 3 + (e + 1) % 3]]
+			var ka: String = str(a.snappedf(0.0001))
+			var kb: String = str(b.snappedf(0.0001))
+			var key: String = ka + kb if ka < kb else kb + ka
+			seen[key] = seen.get(key, 0) + 1
+			long[key] = a.distance_to(b)
+	var out: float = 0.0
+	for key: String in seen:
+		if seen[key] == 1:
+			out += long[key]
+	return out
+
+
+func test_nothing_on_a_club_wound_is_a_cut_line() -> void:
+	var text: String = FileAccess.get_file_as_string(INCLUDE)
+	var from: int = text.find("// a crush: a swollen")
+	var crush: String = text.substr(from, text.find("// an axe's chop") - from)
+	assert_true(from > 0 and crush.length() > 1000, "the crush branch was read")
+	assert_eq(crush.find("abs(al)"), -1, "no slit drawn along a line")
+	assert_eq(crush.find("splits: thin"), -1)
+	var club: ExactWoundClass = ExactCuts.tuning().class_for(&"wpn_club", Content.weapon(&"wpn_club").tags)
+	assert_eq(club.kind, ExactWound.Kind.CRUSH)
+	assert_eq(club.slit_m, 0.0, "a club never thrusts a slit")
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	assert_true(await _attack(a, false), "the club lands")
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	var w: ExactWound = e.wounds.wounds()[0]
+	assert_eq(w.kind, ExactWound.Kind.CRUSH)
+	assert_eq(w.shape, ExactWound.Shape.TORN)
+	assert_false(w.mark, "a light blow splits nothing")
+	assert_true(w.force < ExactCuts.tuning().crush_split_force, "force %.2f" % w.force)
+	assert_true(w.points.size() >= 3, "the middle and the spikes' punctures: %d" % w.points.size())
+	assert_true(w.half_width_m * 2.0 > 0.08 and w.half_width_m * 2.0 < 0.14, "as wide as the club's head: %.3f" % (w.half_width_m * 2.0))
+
+
+func test_a_dent_moves_vertices_without_a_crack_and_only_where_struck() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_brigand", [Enums.BodyPart.TORSO])
+	ExactBody.of(a)
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	var d: ExactDent.Dent = ExactDent.Dent.new()
+	d.centre = Vector3(0.0, 1.3, 0.12)
+	d.out = Vector3.BACK
+	d.radius = 0.09
+	d.depth = 0.05
+	var split: MeshSlicer.Source = ExactDent._copy(src)
+	for i: int in range(ExactDent.LEVELS):
+		ExactDent._split(split, d.centre, d.radius)
+	assert_true(split.indices.size() > src.indices.size(), "the coarse triangles round the hit are split")
+	assert_almost(_open_length(split), _open_length(src), 0.001, "no crack opens")
+	var dented: MeshSlicer.Source = ExactDent.dented(src, d)
+	var moved: int = 0
+	var most: float = 0.0
+	for v: int in range(split.verts.size()):
+		var off: float = dented.verts[v].distance_to(split.verts[v])
+		if off > 0.001:
+			moved += 1
+			most = maxf(most, off)
+			assert_true(split.verts[v].distance_to(d.centre) < 0.2, "only round the hit")
+	assert_true(moved > 20, "vertices moved: %d" % moved)
+	assert_true(most > 0.03 and most < 0.07, "about 5 cm in: %.3f" % most)
+	assert_eq(dented.rest.size(), dented.verts.size() * 3)
+	assert_eq(dented.weld.size(), dented.verts.size(), "still sliceable")
+	assert_eq(dented.tri_seg.size() * 3, dented.indices.size())
+	assert_eq(src.verts.size(), MeshSlicer.read(_body(a).mesh as ArrayMesh).verts.size(), "the given mesh is left as it was")
+
+
+func test_a_club_blow_dents_the_body_and_a_light_one_breaks_nothing() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	var before: int = MeshSlicer.read(MeshSlicer.with_rest(_body(a).mesh)).verts.size()
+	assert_true(await _attack(a, false))
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	assert_eq(e.dents, 1)
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	assert_true(src.verts.size() >= before)
+	var pushed: int = 0
+	for v: int in range(src.verts.size()):
+		if src.verts[v].distance_to(ExactBody._rest(src, v)) > 0.002:
+			pushed += 1
+	assert_true(pushed > 3, "pushed in: %d" % pushed)
+	assert_eq(_body(a).get_active_material(0), e.wounds.material(), "the wounds are still worn")
+	assert_eq(e.broken.size(), 0, "a light blow to a sound arm breaks nothing")
+
+
+func test_a_blow_past_the_limbs_threshold_breaks_it_for_looks() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	a.part_damage[Enums.BodyPart.ARM_L] = 100.0
+	a.part_damage[Enums.BodyPart.ARM_R] = 100.0
+	assert_true(await _attack(a, true))
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	assert_eq(e.broken.size(), 1)
+	if e.broken.is_empty():
+		return
+	var limb: ExactBrokenLimb = e.broken[0]
+	var angle: float = limb.get_meta(&"angle_deg")
+	assert_true(angle >= 15.0 and angle <= 45.0, "bent %.0f degrees" % angle)
+	var held: Dictionary = a.get_meta(ExactBody.BROKEN_META)
+	assert_eq(held.size(), 1, "the hook a fall reads")
+	var at_rest: Vector3 = a.skeleton.get_bone_global_pose(limb.child).origin
+	var shown: Array[Vector3] = [at_rest]
+	a.skeleton.skeleton_updated.connect(func() -> void: shown[0] = a.skeleton.get_bone_global_pose(limb.child).origin)
+	for i: int in range(3):
+		a.skeleton.set_bone_pose_position(0, a.skeleton.get_bone_pose_position(0) + Vector3(0.00001, 0.0, 0.0))
+		await _tree.process_frame
+	var off: float = shown[0].distance_to(a.skeleton.get_bone_global_pose(limb.child).origin)
+	assert_true(off > 0.02, "the joint past the break is drawn elsewhere: %.3f m" % off)
+
+
+func test_reduced_gore_draws_no_dent_and_breaks_nothing() -> void:
+	await _setup(CLUB)
+	DismemberGuard.reduced_gore = true
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	a.part_damage[Enums.BodyPart.ARM_L] = 100.0
+	a.part_damage[Enums.BodyPart.ARM_R] = 100.0
+	assert_true(await _attack(a, true))
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	assert_eq(e.dents, 0)
+	assert_eq(e.broken.size(), 0)
+	assert_eq(e.wounds.material().get_shader_parameter(&"ew_reduced"), true)
+
+
+func test_the_switch_off_leaves_the_body_as_it_was() -> void:
+	ExactCuts.enabled = false
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R])
+	a.part_damage[Enums.BodyPart.ARM_L] = 100.0
+	a.part_damage[Enums.BodyPart.ARM_R] = 100.0
+	var mesh: Mesh = _body(a).mesh
+	var modifiers: int = a.skeleton.get_child_count()
+	assert_true(await _attack(a, true))
+	assert_null(a.get_node_or_null(ExactBody.NAME))
+	assert_eq(_body(a).mesh, mesh)
+	assert_false(a.has_meta(ExactBody.BROKEN_META))
+	for child: Node in a.skeleton.get_children():
+		assert_false(child is ExactBrokenLimb)
+	assert_true(a.skeleton.get_child_count() >= modifiers)
+
+
+func test_a_thrusts_slit_lies_across_the_way_the_blade_is_held() -> void:
+	await _setup(KNIFE)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	assert_true(await _attack(a, false))
+	var e: ExactBody = a.get_node_or_null(ExactBody.NAME) as ExactBody
+	var w: ExactWound = e.wounds.wounds()[0]
+	assert_eq(w.shape, ExactWound.Shape.SLIT)
+	var to_world: Basis = (a.get_node("Dismemberment") as Dismemberment).skeleton().global_transform.basis
+	var along: Vector3 = (to_world * (w.points[w.points.size() - 1] - w.points[0])).normalized()
+	var flat: Vector3 = _p.combat.rig.weapon_frame().basis.x.normalized()
+	var normal: Vector3 = (to_world * w.normals[0]).normalized()
+	flat = (flat - normal * flat.dot(normal)).normalized()
+	assert_true(absf(along.dot(flat)) > 0.8, "along the blade's flat: %.2f" % along.dot(flat))
+
+
+func test_a_hood_or_mantle_over_the_chest_does_not_halve_the_wound() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	var e: ExactBody = ExactBody.of(a)
+	var src: MeshSlicer.Source = MeshSlicer.read(_body(a).mesh as ArrayMesh)
+	var posed: PackedVector3Array = MeshSlicer.skin(src, e._pose())
+	var to_world: Transform3D = a.skeleton.global_transform
+	var neck: float = (to_world * ExactBody.bone_line(a.skeleton, DismemberRules.HEAD)[0]).y
+	var pierce: ExactWoundClass = ExactCuts.tuning().class_for(&"wpn_bow", Content.weapon(&"wpn_bow").tags)
+	var tried: int = 0
+	for t: int in range(src.tri_seg.size()):
+		if src.tri_seg[t] != DismemberRules.HEAD or src.colors[src.indices[t * 3]].a < 0.5 or tried >= 40:
+			continue
+		var centre: Vector3 = to_world * ((posed[src.indices[t * 3]] + posed[src.indices[t * 3 + 1]] + posed[src.indices[t * 3 + 2]]) / 3.0)
+		if centre.y > neck - 0.04:
+			continue
+		tried += 1
+		var from: Vector3 = Vector3(centre.x, centre.y, _p.global_position.z)
+		var blow: BladePlane.Blow = BladePlane.point(from, centre - from, centre, pierce)
+		var info: HitInfo = HitInfo.new()
+		info.kind = Enums.MoveKind.LIGHT
+		info.damage = 20.0
+		var result: HitResult = HitResult.new()
+		result.outcome = Enums.HitOutcome.HIT
+		result.part = Enums.BodyPart.TORSO
+		result.damage_dealt = 20.0
+		if not e.on_hit(blow, info, result):
+			continue
+		assert_true(e.last_wound.half_width_m >= pierce.half_width_m.x - 0.0001, "a chest's wound, not a face's: %.4f" % e.last_wound.half_width_m)
+		assert_eq(e.last_wound.soak_scale, 1.0)
+		return
+	assert_true(false, "a place of the mantle below the neck was struck (%d tried)" % tried)

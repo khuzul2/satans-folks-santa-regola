@@ -42,7 +42,7 @@ static func defaults() -> Array[ExactWoundClass]:
 	var out: Array[ExactWoundClass] = [
 		# a tine is 9 to 14 mm across: each leaves its own hole
 		make(&"tines", ExactWound.Kind.STAB, 0, fork, Vector2.ZERO, Vector2(0.0048, 0.0068), Vector2(0.8, 1.0), 1.0, true),
-		make(&"chop", ExactWound.Kind.GASH, 0, axe, Vector2(0.075, 0.10), Vector2(0.008, 0.012), Vector2(0.85, 1.0), 1.2),
+		make(&"chop", ExactWound.Kind.GASH, 0, axe, Vector2(0.08, 0.10), Vector2(0.007, 0.0095), Vector2(0.85, 1.0), 1.2),
 		make(&"thrown_knife", ExactWound.Kind.STAB, 0, thrown, Vector2.ZERO, Vector2(0.008, 0.010), Vector2(0.8, 1.0)),
 		make(&"knife", ExactWound.Kind.GASH, Enums.TAG_SLASH | CombatRules.TAG_KNIFE, none, Vector2(0.06, 0.11),
 				Vector2(0.004, 0.008), Vector2(0.2, 0.6), 0.7),
@@ -52,7 +52,7 @@ static func defaults() -> Array[ExactWoundClass]:
 	]
 	out[2].slit_m = 0.036
 	out[3].slit_m = 0.036
-	out[3].slit_half_m = 0.0045
+	out[3].slit_half_m = 0.0052
 	out[4].slit_m = 0.056
 	out[4].slit_half_m = 0.0062
 	return out
