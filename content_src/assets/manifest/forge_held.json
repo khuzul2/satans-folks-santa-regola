@@ -283,7 +283,7 @@
       "pack": "djmaesen-first-person-arms",
       "library_commit": "05b1ddfe",
       "source_private": "The original FBX and maps are in the private asset library (C:\\dev\\_assets_for_games, models/characters/djmaesen-first-person-arms and incoming/djmaesen_first_person_arms) and are not committed here; only the modified files below are.",
-      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged brown leather, black sleeve to grey-umber wool, both lightened in P3-X; FP_ARMS_TEXTURES_ONLY=1 regrades the maps alone, pale skin to a working man's tone with grime, matte roughness), deterministic, seed fixed",
+      "recipe": "python tools/gd.py forge tools/forge/forge_fp_arms_artist.py content_src/models/held/fp_arms.recipe.json. Blender 5.3 imports the FBX (scale 0.01 applied, IK empties dropped), keeps the artist's pose as the rest pose, scales the model by 0.85 and stretches the upper arm and forearm to the game's arm lengths by linear blend skinning of the artist's weights, builds a skeleton with the names FpArms reads (the fourth finger bones, which carry no weights, are dropped), exports one mesh with one surface. The four maps are graded by tools/forge/fp_arms_grade.py (black gloves to aged brown leather, black sleeve to grey-umber wool, both lightened in P3-X; FP_ARMS_TEXTURES_ONLY=1 regrades the maps alone, pale skin to a working man's tone with grime, matte roughness; P3-45: the colour map in four steps from night to day, the day with a trace of brown in the gloves and the people's skin tone on the fingers), deterministic, seed fixed",
       "modified": "Rescaled and lengthened, bones renamed and reduced, one mesh normal set rebuilt (smooth), maps colour graded and roughness raised, AO kept, normal map unchanged. Not the artist's original.",
       "purpose": "First-person forearms and hands (art-direction 5.2, 5.5; P3-R): replaces the three procedural MakeHuman attempts",
       "files": [
@@ -294,6 +294,9 @@
         "assets/forged/fp_arms/fp_arms_swings.json",
         "assets/forged/fp_arms/fp_arms_ranged.json",
         "assets/forged/fp_arms/fp_skin_albedo.png",
+        "assets/forged/fp_arms/fp_skin_albedo_dusk2.png",
+        "assets/forged/fp_arms/fp_skin_albedo_dusk1.png",
+        "assets/forged/fp_arms/fp_skin_albedo_day.png",
         "assets/forged/fp_arms/fp_skin_normal.png",
         "assets/forged/fp_arms/fp_skin_roughness.png",
         "assets/forged/fp_arms/fp_skin_ao.png"
