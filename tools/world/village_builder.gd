@@ -18,13 +18,24 @@ const PACKS: Dictionary[String, String] = {
 const MATERIAL_DIR: String = "res://assets/forged/materials/"
 const BUILDING_MATERIAL_DIR: String = "res://scenes/world/buildings/"
 const FORGED_PROPS: String = "res://scenes/props/forged/"
+const THATCH: String = "res://assets/forged/props/thatch_roof_%dx%d"
+const COLLAR: String = "res://assets/forged/props/thatch_collar.glb"
+## Meta of a chimney that comes out through thatch: the bake blackens the straw round it.
+const STACK_META: StringName = &"stack"
+## The collider of a thatched roof: a hipped block, this far outside the walls and this far below the roof's origin.
+const THATCH_SOLID_OUT: float = 0.6
+const THATCH_SOLID_DOWN: float = 0.9
 const DOOR_FLAT: String = "res://scenes/world/props/village_door_flat.tscn"
 const DOOR_ROUND: String = "res://scenes/world/props/village_door_round.tscn"
 
 static var _index: Dictionary[String, String] = {}
 
 var root: Node3D
+## Pieces placed while this is on take no running number: the names of all other pieces stay as saves and rules know them.
+var extra: bool = false
 var _count: int = 0
+var _extras: int = 0
+var _thatch_faces: PackedVector3Array = PackedVector3Array()
 
 
 func _init(root_name: String) -> void:
@@ -85,8 +96,16 @@ static func hash01(a: int, b: int = 0, c: int = 0, d: int = 0) -> float:
 
 
 func _next_name(label: String) -> String:
+	if extra:
+		_extras += 1
+		return "extra_%s_%d" % [label.replace("/", "_"), _extras]
 	_count += 1
 	return "%s_%d" % [label.replace("/", "_"), _count]
+
+
+## Leaves out `count` running numbers, for pieces that a house once had and lost.
+func skip(count: int = 1) -> void:
+	_count += count
 
 
 func _place(node: Node3D, label: String, pos: Vector3, yaw_deg: float, scl: float) -> void:
@@ -123,6 +142,78 @@ func scene(path: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl:
 
 func forged(prop: String, pos: Vector3 = Vector3.ZERO, yaw_deg: float = 0.0, scl: float = 1.0) -> Node3D:
 	return scene(FORGED_PROPS + prop + ".tscn", pos, yaw_deg, scl)
+
+
+## A thatched roof (tools/forge/forge_mood.py) over `span` x `length` metres, ridge along local Z, `pos` = the origin of the kit's
+## tiled roofs. Its collider is one simple hipped block. `high` takes the piece for two storeys. Returns the height of the ridge above `pos`.
+func thatch(span: int, length: int, pos: Vector3, yaw_deg: float, mirrored: bool, high: bool = false) -> float:
+	var path: String = THATCH % [span, length] + ("_high" if high else "")
+	var recipe: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
+	var rise: float = JsonUtil.get_float(JsonUtil.get_dict(recipe, "params"), "rise")
+	var body: StaticBody3D = StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	_place(body, "thatch", pos, yaw_deg, 1.0)
+	if mirrored:
+		body.scale = Vector3(-1.0, 1.0, 1.0)
+	var mesh_node: Node3D = (load(path + ".glb") as PackedScene).instantiate() as Node3D
+	mesh_node.name = "Roof"
+	body.add_child(mesh_node)
+	mesh_node.owner = root
+	_thatch_faces.clear()
+	for part: Node in mesh_node.find_children("*", "MeshInstance3D", true, false):
+		var part_mesh: MeshInstance3D = part as MeshInstance3D
+		var to_house: Transform3D = body.transform * mesh_node.transform
+		if part_mesh != mesh_node:
+			to_house = to_house * part_mesh.transform
+		for corner: Vector3 in part_mesh.mesh.get_faces():
+			_thatch_faces.append(to_house * corner)
+	var x: float = span * 0.5 + THATCH_SOLID_OUT
+	var z: float = length * 0.5 + THATCH_SOLID_OUT
+	var ridge: float = length * 0.5 - span * 0.2
+	var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
+	hull.points = PackedVector3Array([
+			Vector3(-x, -THATCH_SOLID_DOWN, -z), Vector3(x, -THATCH_SOLID_DOWN, -z), Vector3(x, -THATCH_SOLID_DOWN, z),
+			Vector3(-x, -THATCH_SOLID_DOWN, z), Vector3(0.0, rise, -ridge), Vector3(0.0, rise, ridge)])
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	shape_node.shape = hull
+	shape_node.name = "Shape"
+	body.add_child(shape_node)
+	shape_node.owner = root
+	return rise
+
+
+## Height of the straw above the point x, z, -INF beside the roof.
+func thatch_height(x: float, z: float) -> float:
+	var top: float = -INF
+	for i: int in range(0, _thatch_faces.size(), 3):
+		var hit: Variant = Geometry3D.segment_intersects_triangle(Vector3(x, 40.0, z), Vector3(x, 0.0, z), _thatch_faces[i],
+				_thatch_faces[i + 1], _thatch_faces[i + 2])
+		if hit is Vector3:
+			var at: Vector3 = hit
+			top = maxf(top, at.y)
+	return top
+
+
+## The upper part of a chimney, out through the thatch at x, z, with its mouth at `top` and a roll of straw round its foot.
+func stack(x: float, z: float, top: float) -> void:
+	var foot: float = top
+	for corner: Vector2 in [Vector2(-0.45, -0.45), Vector2(0.45, -0.45), Vector2(-0.45, 0.45), Vector2(0.45, 0.45)]:
+		foot = minf(foot, thatch_height(x + corner.x, z + corner.y) - 0.3)
+	var side: float = 0.6
+	var along_x: float = (thatch_height(x + side, z) - thatch_height(x - side, z)) / (2.0 * side)
+	var along_z: float = (thatch_height(x, z + side) - thatch_height(x, z - side)) / (2.0 * side)
+	# the kit's piece stands against a wall and has none of its own at the foot of its +X side: that side goes uphill, into the straw
+	var uphill: float = (0.0 if along_x > 0.0 else 180.0) if absf(along_x) >= absf(along_z) else (-90.0 if along_z > 0.0 else 90.0)
+	var node: Node3D = mod("mk/prop-chimney2", Vector3(x, foot, z), uphill)
+	node.scale = Vector3(0.88, (top - foot) / 3.0, 0.88)      # the piece is 3 m tall
+	node.set_meta(STACK_META, true)
+	extra = true
+	var collar: Node3D = scene(COLLAR, Vector3(x, 0.0, z))
+	extra = false
+	# sheared, not turned: the chimney stands upright, the straw follows the slope
+	collar.transform = Transform3D(Basis(Vector3(1.0, along_x, 0.0), Vector3.UP, Vector3(0.0, along_z, 1.0)),
+			Vector3(x, thatch_height(x, z), z))
 
 
 ## A solid box (mesh with a shared material and a box collider), centre `pos`.

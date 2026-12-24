@@ -1,0 +1,38 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      0.8903,
+      0.3137,
+      0.8848
+    ],
+    "min": [
+      -0.9,
+      -0.2043,
+      -0.8597
+    ],
+    "size": [
+      1.7903,
+      0.518,
+      1.7445
+    ]
+  },
+  "budget_triangles": 300,
+  "builder": "thatch_collar",
+  "bytes": 7940,
+  "file": "assets/forged/props/thatch_collar.glb",
+  "id": "thatch_collar",
+  "kind": "made",
+  "length_m": 1.7903,
+  "markers": {},
+  "materials": [
+    "mood_thatch"
+  ],
+  "origin": "middle of the chimney, on the slope",
+  "params": {
+    "seed": 10,
+    "side": 0.86
+  },
+  "triangles": 224,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
