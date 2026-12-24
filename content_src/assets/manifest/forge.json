@@ -2276,6 +2276,21 @@
         "assets/forged/props/grave_mound_b.glb",
         "assets/forged/props/grave_mound_b.json"
       ]
+    },
+    {
+      "id": "bell_towers",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "The church's bell tower, a plain Romanesque campanile with an open bell storey: bell_tower_a with a low roof of stone slabs, bell_tower_b with a shingled spire (the owner chooses one)",
+      "script": "tools/forge/forge_bell_tower.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_bell_tower.py content_src/models/bell_tower.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/bell_tower.json), no source mesh",
+      "files": [
+        "assets/forged/props/bell_tower_a.glb",
+        "assets/forged/props/bell_tower_a.json",
+        "assets/forged/props/bell_tower_b.glb",
+        "assets/forged/props/bell_tower_b.json"
+      ]
     }
   ]
 }
