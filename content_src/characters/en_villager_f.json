@@ -48,7 +48,7 @@
     "scabbard": false
   },
   "apron": {
-    "above_hem_m": 0.06,
+    "above_hem_m": 0.28,
     "half_angle_deg": 50
   },
   "tabard": null,
@@ -107,12 +107,18 @@
       "hang": true,
       "skirt_cols": 28,
       "skirt_rings": 4,
-      "skirt_folds": 7,
-      "skirt_flare_m": 0.05,
+      "skirt_folds": 8,
+      "skirt_flare_m": 0.085,
       "cuff_len_m": 0.155,
       "cuff_back_m": 0.035,
       "cuff_roll_m": -0.014,
-      "hem_z": 0.42
+      "skirt_fold_m": 0.022,
+      "skirt_ragged_m": 0.035,
+      "skirt_base_m": 0.066,
+      "skirt_top_m": 0.032,
+      "stride_pull": 2.0,
+      "stride_width_m": 0.16,
+      "hem_z": 0.07
     },
     "colours": {
       "tunic": "#4A4034",

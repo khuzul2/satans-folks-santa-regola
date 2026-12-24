@@ -501,9 +501,10 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     def skirt_weights(z_top: float, z_hem: float):
         def fn(p: Vector, k: int, i: int) -> dict:
             t = gk.clamp01((z_top - p.z) / max(0.05, (z_top - min(z_hem, 0.55))))
-            side = gk.clamp01(0.5 + p.x / 0.10)
-            wl = t * 0.80 * side
-            wr = t * 0.80 * (1.0 - side)
+            side = gk.clamp01(0.5 + p.x / float(tn.get("stride_width_m", 0.10)))
+            pull = min(0.95, t * float(tn.get("stride_pull", 0.80)))      # a gown to the ankles needs more, or the knee comes through in a stride
+            wl = pull * side
+            wr = pull * (1.0 - side)
             low = p.z < fr.z_knee
             return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (0.55 if low else 1.0), "calf_l": wl * (0.45 if low else 0.0),
                     "thigh_r": wr * (0.55 if low else 1.0), "calf_r": wr * (0.45 if low else 0.0)}
@@ -564,6 +565,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     if ap:
         a_top = z_top - 0.005
         a_hem = hem + float(ap.get("above_hem_m", 0.07))
+        over_gown = "stride_pull" in tn
         cols_n = 17
         span = math.radians(float(ap.get("half_angle_deg", 52))) * 2.0
         start = -math.pi / 2 - span / 2
@@ -576,7 +578,30 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
                 z_h = a_hem + 0.012 * gk.n3(Vector((th * 2, seed, 0.5)), seed, 1.0) + 0.010 * gk.n3(Vector((th * 9, seed, 0.5)), seed, 1.0) + 0.006 * (math.modf(abs(math.sin(i * 7.31 + seed)) * 991.7)[0] - 0.5)
                 ring.append(skirt_point(a_top, a_hem, t, th, z_h, base + 0.016, flare * 0.9, foldm * 0.8, 4.0, seed) + Vector((0, 0, 0)))
             rings.append(ring)
-        kit.loft(rings, 2, col["apron"], lambda k, i: 0.30 + 0.4 * (k / 4) ** 2, "panel", wrap=False, weights=skirt_weights(a_top, a_hem),
+        if over_gown:                                          # laid on the gown's own faces, 26 mm out: no fold of it comes through
+            half = max(2, round(span / (4.0 * math.pi / n_cols) * 2.0))
+            mid = round(1.5 * n_cols) * 1.0                    # the column at the front (three quarters round), in half columns
+
+            def on_gown(level: float, c: float) -> Vector:
+                k0 = min(int(level * rings_n), rings_n - 1)
+                kf = level * rings_n - k0
+                i0 = math.floor(c)
+                cf = c - i0
+                p = [skirt_rings[k][i % n_cols] for k in (k0, k0 + 1) for i in (i0, i0 + 1)]
+                q = (p[0] * (1.0 - cf) + p[1] * cf) * (1.0 - kf) + (p[2] * (1.0 - cf) + p[3] * cf) * kf
+                gx, gy, _ax, _ay = kit.section(max(q.z, crotch))
+                out = Vector((q.x - gx, q.y - gy, 0.0)).normalized()
+                return q + out * 0.026
+
+            rings = []
+            low = (z_top - a_hem) / (z_top - hem)
+            for level in [k / rings_n for k in range(rings_n) if k / rings_n < low - 0.05] + [low]:
+                ring = []
+                for h in range(-half, half + 1):
+                    worn = 0.05 * gk.n3(Vector((h * 0.9, seed, 0.5)), seed, 1.0) if level == low else 0.0
+                    ring.append(on_gown(gk.clamp01(level + worn), (mid + h) / 2.0))
+                rings.append(ring)
+        kit.loft(rings, 2, col["apron"], lambda k, i: 0.30 + 0.4 * (k / (len(rings) - 1)) ** 2, "panel", wrap=False, weights=skirt_weights(z_top, hem) if over_gown else skirt_weights(a_top, a_hem),
                  uv_z=(a_hem, a_top))
         notes["apron"] = True
 

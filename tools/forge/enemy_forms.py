@@ -319,7 +319,7 @@ class Pieces:
 
     def drape(self, z_top: float, z_hem: float, centre_deg: float, span_deg: float, colour: tuple, off_top: float, off_hem: float, rag: float,
               cols: int = 14, rows: int = 4, seg: int | None = None, tilt: float = 0.0, seed_k: float = 1.0, sway: float = 0.02,
-              weights: dict | None = None, rx_k: float = 1.0, ry_k: float = 1.0) -> None:
+              weights: dict | None = None, rx_k: float = 1.0, ry_k: float = 1.0, swing: float = 0.0) -> None:
         """A cloth sheet standing off the trunk from z_top to a ragged hem, over an arc of the trunk's ellipse (span 360 = a closed cowl or gown)."""
         kit = self.kit
         full = span_deg >= 359.0
@@ -340,9 +340,15 @@ class Pieces:
                 off += sway * math.sin(4.0 * th + self.seed + t * 2.0) * t
                 ring.append(Vector((cx + (ax + off) * math.cos(th), cy + (ay + off) * math.sin(th) + tilt * t, z)))
             rings.append(ring)
-        kit.loft(rings, 2 if seg is None else seg, colour, lambda k, i: 0.2 + 0.5 * (k / rows) ** 2, "panel", wrap=full, weights=None, double=not full)
+        faces = kit.loft(rings, 2 if seg is None else seg, colour, lambda k, i: 0.2 + 0.5 * (k / rows) ** 2, "panel", wrap=full, weights=None, double=not full)
         if weights:
             pass
+        if swing > 0.0:
+            # a long cloak must not hang on one leg: below the waist it follows both thighs, the nearer one more, on top of the hips
+            for v in {v for f in faces for v in f.verts if v.co.z < self.fr.z_hip + 0.10}:
+                t = gk.clamp01((self.fr.z_hip + 0.10 - v.co.z) / 0.45) * swing
+                side = gk.clamp01(0.5 + v.co.x / 0.40)
+                kit.set_weights(v, {"pelvis": 1.0 - t, "thigh_l": t * side, "thigh_r": t * (1.0 - side)})
 
     # ------------------------------------------------------------------------------------ limb measuring
     def limb_ring(self, axis: str, side: float, pos: float, n: int, grow: float, jag: float, seed: float) -> list[Vector]:
@@ -429,7 +435,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
             P.drape(z_top, float(it["hem_z"]), float(it.get("centre_deg", 90.0)), float(it.get("span_deg", 240.0)), col,
                     float(it.get("off_top", 0.03)), float(it.get("off_hem", 0.12)), float(it.get("rag", 0.05)), cols=int(it.get("cols", 18)),
                     rows=int(it.get("rows", 5)), tilt=float(it.get("tilt", 0.04)), seed_k=sd, sway=float(it.get("sway", 0.03)),
-                    rx_k=float(it.get("rx", 1.1)), ry_k=float(it.get("ry", 1.1)))
+                    rx_k=float(it.get("rx", 1.1)), ry_k=float(it.get("ry", 1.1)), swing=float(it.get("swing", 0.0)))
             size = it.get("size", "xl")
         elif typ == "veil":
             _veil(P, it, col, zn, head_top, head_h)
