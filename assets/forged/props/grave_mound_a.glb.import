@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://c4hbs6ckp0sfs"
-valid=false
+path="res://.godot/imported/grave_mound_a.glb-6073c1853e2d24bc5ff46955a5dfb417.scn"
 
 [deps]
 
 source_file="res://assets/forged/props/grave_mound_a.glb"
+dest_files=["res://.godot/imported/grave_mound_a.glb-6073c1853e2d24bc5ff46955a5dfb417.scn"]
 
 [params]
 

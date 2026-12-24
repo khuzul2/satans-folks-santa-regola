@@ -4,11 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bpsialk7x8cvg"
-valid=false
+path="res://.godot/imported/grave_cross_d.glb-635aa17bf4ee8ee0ce0ad849f2796d81.scn"
 
 [deps]
 
 source_file="res://assets/forged/props/grave_cross_d.glb"
+dest_files=["res://.godot/imported/grave_cross_d.glb-635aa17bf4ee8ee0ce0ad849f2796d81.scn"]
 
 [params]
 
