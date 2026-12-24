@@ -4,7 +4,8 @@
   "files": [
     "en_watchman_albedo.png",
     "en_watchman_rough.png",
-    "en_watchman_normal.png"
+    "en_watchman_normal.png",
+    "en_watchman_mask.png"
   ],
   "fill_ratio": 0.7084,
   "filled_texels": 742838,

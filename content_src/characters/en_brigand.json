@@ -4,7 +4,11 @@
   "body": "male",
   "seed": 71,
   "target_triangles": 2300,
+  "head_target_triangles": 1060,
+  "blunt_fingers": true,
+  "wrist_hold_m": 0.14,
   "style": "tunic",
+  "day_tones": {"shirt": 0.7, "tunic": 0.95, "scarf": 1.1, "hood": 1.1, "hair": 1.7, "skirt": 0.85, "cuff": 2.2},
   "colours": {
     "skin": "#6A594D",
     "tunic": "#403B2E",
@@ -21,7 +25,7 @@
     "scabbard": "#1C1712",
     "hood": "#3E4E64",
     "cape": "#2B3643",
-    "scarf": "#A8905A",
+    "scarf": "#4C4434",
     "wood": "#3E2E1C",
     "leather": "#3A2A1B",
     "cloak": "#232C38",
@@ -97,13 +101,15 @@
     {
       "type": "hat",
       "key": "hatc",
-      "brim_m": 0.17,
+      "brim_m": 0.16,
+      "tilt_back_deg": 22,
       "crown_m": 0.07,
       "size": "m"
     },
     {
       "type": "scarf",
       "key": "scarf",
+      "ragged": true,
       "size": "m"
     },
     {

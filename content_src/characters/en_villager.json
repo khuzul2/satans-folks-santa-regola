@@ -5,6 +5,7 @@
   "seed": 3,
   "target_triangles": 2150,
   "style": "tunic",
+  "day_tones": {"tunic": 1.2, "sleeve": 1.2, "cap": 1.4, "shirt": 1.2, "hair": 1.7, "cuff": 2.2, "brow": 0.04},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#43372A",
@@ -102,6 +103,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1920,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -118,40 +121,69 @@
       "skirt_rings": 4,
       "skirt_folds": 7,
       "skirt_flare_m": 0.05,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
       "hem_z": 0.55
     },
     "colours": {
       "tunic": "#4E4536",
       "sleeve": "#4A4133",
       "hood": "#3A3228",
-      "hose": "#2E2A24"
+      "hose": "#2E2A24",
+      "cuff": "#1D1A17",
+      "cape": "#2F2A24"
     },
     "add": [
       {
         "type": "hair",
         "key": "hair",
         "cheek": true,
-        "side_m": -0.05,
-        "back_m": -0.1,
+        "side_m": -0.075,
+        "back_m": -0.115,
+        "wave_m": 0.006,
         "locks": [
           [
             -62,
             0.03,
             0.1,
             0.007
-          ],
-          [
-            130,
-            0.0,
-            0.12,
-            0.008
           ]
         ]
       },
       {
         "type": "caped_hood",
         "key": "hood",
-        "down": true
+        "down": true,
+        "roll": false
+      },
+      {
+        "type": "neck_folds",
+        "key": "hood"
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13,
+        "cols": 8
+      },
+      {
+        "type": "cloak",
+        "key": "cape",
+        "centre_deg": 90,
+        "span_deg": 176,
+        "cols": 10,
+        "rows": 3,
+        "off_top": 0.015,
+        "off_hem": 0.16,
+        "rx": 0.94,
+        "ry": 1.12,
+        "top_drop": 0.05,
+        "rag": 0.05,
+        "tilt": 0.05,
+        "sway": 0.03,
+        "swing": 0.8,
+        "hem_z": 0.3
       }
     ]
   }

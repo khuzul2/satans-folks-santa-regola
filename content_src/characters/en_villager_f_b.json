@@ -5,6 +5,7 @@
   "seed": 31,
   "target_triangles": 2050,
   "style": "kirtle",
+  "day_tones": {"tunic": 1.78, "sleeve": 1.9, "apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#2F3A40",
@@ -92,6 +93,8 @@
   },
   "dress": {
     "tri_budget": 3950,
+    "head_target_triangles": 1944,
+    "wide_lane": true,
     "head": {
       "type": "hair"
     },
@@ -106,15 +109,27 @@
       "hang": true,
       "skirt_cols": 28,
       "skirt_rings": 4,
-      "skirt_folds": 7,
-      "skirt_flare_m": 0.05,
-      "hem_z": 0.45
+      "skirt_folds": 8,
+      "skirt_flare_m": 0.085,
+      "cuff_len_m": 0.155,
+      "cuff_back_m": 0.035,
+      "cuff_roll_m": -0.014,
+      "skirt_fold_m": 0.022,
+      "skirt_ragged_m": 0.035,
+      "skirt_base_m": 0.05,
+      "skirt_top_m": 0.032,
+      "stride_pull": 1.35,
+      "stride_width_m": 0.16,
+      "hem_z": 0.08
     },
     "colours": {
-      "tunic": "#4A4438",
-      "sleeve": "#453F34",
-      "coif": "#8A8270",
-      "shirt": "#6A6250"
+      "tunic": "#6A6254",
+      "sleeve": "#645C50",
+      "hose": "#6E6758",
+      "wrap": "#6E6758",
+      "coif": "#968E7C",
+      "shirt": "#6A6250",
+      "cuff": "#1E1B18"
     },
     "add": [
       {
@@ -126,6 +141,12 @@
         "key": "shirt",
         "size": "m",
         "lining": true
+      },
+      {
+        "type": "oversleeve",
+        "key": "sleeve",
+        "above_m": 0.13,
+        "cols": 8
       }
     ]
   }
