@@ -7,16 +7,26 @@
     "en_brigand_c_normal.png",
     "en_brigand_c_mask.png"
   ],
-  "fill_ratio": 0.6933,
-  "filled_texels": 726969,
+  "fill_ratio": 0.6732,
+  "filled_texels": 705951,
   "head": "hood",
   "id": "en_brigand_c",
   "mean_albedo_srgb": [
-    0.2103,
-    0.1956,
-    0.1684
+    0.2054,
+    0.1931,
+    0.1671
   ],
   "paint": {},
+  "patch_spots": [
+    [
+      648,
+      615
+    ],
+    [
+      877,
+      968
+    ]
+  ],
   "patches": 2,
   "seed": 78920,
   "size": 1024,
@@ -25,7 +35,7 @@
     0.0999,
     0.0742
   ],
-  "skin_ratio": 0.1504,
+  "skin_ratio": 0.125,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_brigand_c.glb",
   "style": "tunic"
 }

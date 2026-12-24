@@ -87,7 +87,7 @@ func _parse_args() -> void:
 	use_env = arg("env", "1") != "0"
 	use_fog = arg("fog", "1") != "0"
 	var weather_text: String = arg("weather", "clear")
-	var weather_names: PackedStringArray = ["clear", "fog", "rain", "storm"]
+	var weather_names: PackedStringArray = ["clear", "fog", "rain", "storm", "drizzle"]
 	var weather_index: int = weather_names.find(weather_text.to_lower())
 	if weather_index < 0:
 		weather_index = 0

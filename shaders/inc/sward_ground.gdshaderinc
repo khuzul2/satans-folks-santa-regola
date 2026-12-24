@@ -45,7 +45,8 @@ vec4 sward_tint(vec3 albedo, sampler2D splat, vec4 ctl_read, vec2 gxz, vec2 wuv,
 		jitter += 0.5 * (vec2(gn_of(gxz * 2.6 + 11.0), gn_of(gxz * 2.6 + 61.0)) - 0.5);
 		off = jitter * sward_edge_jitter_m * 2.0 * uv_per_m;
 	}
-	vec2 road = textureLod(road_map, wuv + off, 0.0).rg;
+	// the same offset at the map's cliff as the mud and the cards (inc/road_jag)
+	vec2 road = textureLod(road_map, wuv + off + road_jag(wuv, vec2(1.0 / uv_per_m)), 0.0).rg;
 	vec2 msk = textureLod(sward_mask, wuv, 0.0).rg;
 	float edge_raw = road.r * 8.0 - 3.0;
 	float on_road = step(0.01, road.g);

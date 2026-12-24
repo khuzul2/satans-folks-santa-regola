@@ -55,7 +55,7 @@ One cycle is 1,200 real seconds. The clock maps in-game hours to real time piece
 - **All durations in this document are world seconds** ◆, unless they say "hours". Dialogue does not stretch them.
 - **Sleeping is not a game mechanic** (human, 2026-12-17). Nothing speeds up, skips or waits out time: every night lasts its full 450 s and has to be lived through. The one sleep in the game is the scripted one that opens the Dream on the first evening (§16). Beds are furniture.
 - **The inn room is a refuge, not a hiding place** ◆. It is for healing, brewing, washing and storing things. From Shadow 3, spending more than 120 s of one night in it risks one break-in: 15% at Shadow 3, 30% at 4, 50% at 5, plus 25% with a *Major* wound.
-- **Weather** ◆: clear, fog, rain, storm, each lasting 4–10 real minutes, chosen by a seeded generator. Rain washes exterior blood and scent trails away and cuts the range of torches and lanterns to 70%.
+- **Weather** ◆: overcast (no clear sky), fog, drizzle, rain and storm, each spell lasting 4–10 real minutes, chosen by a seeded generator, day and night alike: overcast 25%, fog 30%, drizzle 27%, rain 10%, storm 8% (working values, not yet confirmed). Rain and storm wash exterior blood and scent trails away, put out lights lying in the open and cut the range of torches and lanterns to 70%. A light drizzle wets the ground and washes nothing: blood, trails and lights are as on an overcast day.
 
 ## 3. World
 
@@ -176,7 +176,7 @@ Deeds that change only Standing. They count when someone sees them, or when evid
 | `deed_body_found` | Body found, killer unknown. Village fear rises | −0.1 | Once per body |
 | `deed_plague_burned` ◆ | Seen burning a house marked by the plague (below) | +0.25 | Once per house |
 
-- **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain (60 s ◆).
+- **Blood** stays on skin, clothes and steel until washed at the inn basin or the well, or by rain or storm (60 s ◆), never by drizzle.
 - **Scapegoat** ◆: the first time Status reaches −2 through *villagers*, they do not kill you. They drag you to the pillory on the square for 60 s. The village jeers and throws mud, and you can only look around. Standing resets to −1.0 and you gain one random trait you lack. This happens once per run and is not the Inquisition's capture. It never happens after the murder of a child: then the village hunts you to the death. (The GDD names "Scapegoat punishments" without defining them: Q3.)
 - **Framing** ◆ (human, 2026-12-18: anyone can be framed). Plant something damning (a bloody rag, stolen goods, ritual leftovers) in another person's home or chest: hold 3 s, unseen. The next three times evidence would point to you, it points to them instead, and the Standing loss of each of those deeds is refunded. On the third, the village drags them to the pillory and the Inquisition (or, before Shadow 4, the watch) takes them away for good, like Fate Roll scar 2. A frame is found out if anyone sees the planting: then it counts as `deed_theft` and the frame is void. Children and the player's own Obsessed cannot be framed. `deed_framed` is in §10. The hunter is the natural target: he lives outside, sets traps and comes home bloody, so a frame on him needs only two pieces of evidence ◆.
 - **Arson of a plague house** ◆: burning a house marked by the plague (§10) with fire oil, seen, earns Standing +0.25 (`deed_plague_burned`), once per house, even with people inside. Anyone inside counts as murder for the Shadow, seen or not.

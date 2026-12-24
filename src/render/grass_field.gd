@@ -11,6 +11,16 @@ const TUNING_PATH: String = "res://content/light/grass_tuning.tres"
 const FOOTPRINTS_PATH: String = "res://content_src/world/out/footprints.json"
 const SPLAT_PATH: String = "res://assets/forged/world/splat.png"
 const CTL_PATH: String = "res://assets/forged/world/ground_ctl.png"
+## MOOD-6: the inn yard of shaders/inc/puddle.gdshaderinc (inn_yard: x, z, outer radius; inn_mud_bare). The splat holds
+## 0.55 bare everywhere off the path there. From INN_BARE no turf stands on the path's churned rim; on its paving (from
+## INN_PAVED), within INN_CORE of its middle, only INN_PAVED_CUT of the square metres are cleared, so grass still grows
+## between the stones there; beyond the core the path lies in mud.
+## tests/unit/render/test_inn_yard.gd ties these to the shader.
+const INN_YARD: Vector3 = Vector3(12.2, 96.8, 7.0)
+const INN_BARE: float = 0.63
+const INN_CORE: float = 4.5
+const INN_PAVED: float = 0.85
+const INN_PAVED_CUT: float = 0.6
 const TERRAIN_PATH: String = "res://scenes/world/terrain_master.tres"
 const ROAD_PATH: String = "res://assets/forged/world/ground_road.png"
 ## Blood this close to the terrain's height lies on the ground itself (higher: a floor, a step, a table).
@@ -255,6 +265,7 @@ func rebuild_mask() -> void:
 		_paint_box(bxf, bsize)
 	for rect: Rect2 in _field.hole_rects:
 		_paint_rect(rect.grow(0.5), 1)
+	_paint_inn_yard()
 	if _mask_tex != null:
 		_mask_tex.update(mask_image)
 
@@ -318,6 +329,26 @@ func _paint_box(xf: Transform3D, size: Vector3) -> void:
 				if value > c.r:
 					c.r = value
 					mask_image.set_pixel(px, pz, c)
+
+
+## The yard's churned mud and part of its stones take the holes' channel: no turf cards or tufts stand on mud and pools.
+func _paint_inn_yard() -> void:
+	var splat: Image = (load(SPLAT_PATH) as Texture2D).get_image()
+	if splat.is_compressed():
+		splat.decompress()
+	var centre: Vector2 = Vector2(INN_YARD.x, INN_YARD.y)
+	var lo: Vector2i = Vector2i((centre - Vector2.ONE * INN_YARD.z + Vector2.ONE * TerrainConsts.WORLD_HALF).floor())
+	var hi: Vector2i = Vector2i((centre + Vector2.ONE * INN_YARD.z + Vector2.ONE * TerrainConsts.WORLD_HALF).ceil())
+	for pz: int in range(lo.y, hi.y + 1):
+		for px: int in range(lo.x, hi.x + 1):
+			var at: Vector2 = Vector2(float(px) + 0.5, float(pz) + 0.5) - Vector2.ONE * TerrainConsts.WORLD_HALF
+			var w: Color = splat.get_pixel(px, pz)
+			var bare: float = w.r / maxf(w.r + w.g + w.b + w.a, 0.0001)
+			var kept: bool = at.distance_to(centre) <= INN_CORE and bare >= INN_PAVED and float(posmod(px * 73856093 ^ pz * 19349663, 1000)) >= INN_PAVED_CUT * 1000.0
+			if at.distance_to(centre) <= INN_YARD.z and bare >= INN_BARE and not kept:
+				var c: Color = mask_image.get_pixel(px, pz)
+				c.g = 1.0
+				mask_image.set_pixel(px, pz, c)
 
 
 func _paint_rect(rect: Rect2, channel: int) -> void:

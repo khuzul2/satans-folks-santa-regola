@@ -49,7 +49,7 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var wet_s: float = 120.0                     # glossy and red for this long
 @export var dry_s: float = 60.0                      # then dries to dark matte over this long
 @export var wash_full_rain_s: float = 40.0           # seconds of full rain until an exposed decal is gone
-@export var rain_gate_low: float = 0.35              # g_wetness below this washes nothing (damp ground)
+@export var rain_gate_low: float = 0.35              # washing water below this washes nothing (damp ground)
 @export var rain_gate_high: float = 0.9              # and at or above this washes at the full rate
 @export var shelter_ray_m: float = 14.0              # the upward ray that decides "under a roof"
 @export var decal_lift_m: float = 0.012              # quad offset along the normal against z-fighting
