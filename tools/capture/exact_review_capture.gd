@@ -571,7 +571,7 @@ func _broken() -> void:
 	if arg("night") != "":
 		apply_hour(23.0)
 	for c: Array in [["arm", "en_villager", false], ["leg", "en_villager", false], ["arm", "en_penitent", false],
-			["head", "en_villager", true], ["arm", "en_brigand", true]]:
+			["head", "en_villager", true], ["arm", "en_brigand", true], ["leg", "en_brigand", true], ["head", "en_brigand", true]]:
 		if arg("only") != "" and not arg("only").split(",").has(c[0]):
 			continue
 		var here: Vector3 = _spawn + Vector3(3.0 * float(n), 0.0, 0.0)
@@ -595,6 +595,10 @@ func _broken() -> void:
 		var label: String = "%s_%s_%s%s" % ["kill" if kill else "broken", String(c[1]).trim_prefix("en_"), where, arg("night")]
 		var from: Vector3 = here + Vector3(0.0, 1.2, -1.0)
 		await _from(from + Vector3(0.15, 0.1, 1.7), from + Vector3(0.0, -0.15, 0.0), 45.0, label + "_0front")
+		var views: Array[Vector3] = [Vector3(1.5, 0.1, 0.1), Vector3(0.05, 0.15, 1.6)]
+		var aimed: Vector3 = _target(foe, where)
+		var near_m: float = 0.55 if where == "head" else 1.3
+		await _clay(foe, aimed, views, near_m, label + "_clay_before")
 		if not await _attack(foe, true):
 			print("[CAPTURE] miss ", label)
 			foe.queue_free()
@@ -609,6 +613,14 @@ func _broken() -> void:
 				drawn = {"limb": foe.skeleton.get_bone_name(limb.child), "deg": limb.get_meta(&"angle_deg"), "moved_m": at.distance_to(turned),
 						"off": turned - at}
 			print("[CAPTURE] %s %s" % [label, drawn])
+		await _clay(foe, aimed, views, near_m, label + "_clay_hit")
+		if kill and e != null and not e.last_posed.is_empty():
+			# the struck place before the body falls: from in front and in profile (a dent shows against the sky)
+			var hit_at: Vector3 = foe.skeleton.global_transform * e.last_posed[0]
+			_p.visible = false
+			await _from(hit_at + Vector3(0.12, 0.08, 0.55), hit_at, 32.0, label + "_1hit_front")
+			await _from(hit_at + Vector3(0.6, 0.1, 0.05), hit_at, 32.0, label + "_1hit_profile")
+			_p.visible = true
 		if kill:
 			foe.set_physics_process(true)
 		_step(20)
@@ -625,9 +637,33 @@ func _broken() -> void:
 				if pb.get(&"bone_name") == "spine_01":
 					lie = pb.global_position
 			await _from(lie + Vector3(0.6, 1.9, 1.2), lie, 50.0, label + "_3fallen")
+			for pb: PhysicalBone3D in foe.ragdoll.bones:
+				var wanted: String = "Head" if where == "head" else ("calf_l" if where == "leg" else "lowerarm_r")
+				if pb.get(&"bone_name") == wanted:
+					await _from(pb.global_position + Vector3(0.45, 0.6, 0.35), pb.global_position, 40.0, label + "_4near")
 		_p.visible = true
 		foe.queue_free()
 		await _frames(5)
+
+
+## The body in plain grey clay from the side and from in front, so that the shape alone shows (a dent, a broken limb).
+func _clay(foe: CombatActor, at: Vector3, views: Array[Vector3], dist: float, path: String) -> void:
+	var clay: StandardMaterial3D = StandardMaterial3D.new()
+	clay.albedo_color = Color(0.6, 0.6, 0.6)
+	var worn: Array[MeshInstance3D] = []
+	var before: Array[Material] = []
+	for n: Node in foe.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		worn.append(mi)
+		before.append(mi.material_override)
+		mi.material_override = clay
+	_p.visible = false
+	for i: int in range(views.size()):
+		await _from(at + views[i].normalized() * dist, at, 32.0, "%s_%d" % [path, i])
+	_p.visible = true
+	for i: int in range(worn.size()):
+		if is_instance_valid(worn[i]):
+			worn[i].material_override = before[i]
 
 
 ## Killing and heavy club blows on every part, in Ire and not, exact cuts on and off: what comes off.
