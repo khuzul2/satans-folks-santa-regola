@@ -32,7 +32,7 @@ func reset() -> void:
 ## the view has moved while the weapon was held back.
 func tick(delta: float) -> void:
 	var move: MoveDef = _combat.move
-	if move == null:
+	if move == null or _combat.late_head.waiting():      # a waiting blow was foreseen with the turn as it is
 		return
 	var phase: PlayerCombat.Phase = _combat.phase
 	if phase == PlayerCombat.Phase.RECOVER:

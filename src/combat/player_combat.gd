@@ -24,6 +24,7 @@ var rules: CombatTuning
 var rig: FpRig
 var kick: CameraKick
 var head_reach: HeadReach             # P3-74: a swing aimed at a head is turned up to it
+var late_head: LateHead               # P3-83: a head blow that waits for the weapon to get there
 var weapons: Array[WeaponDef] = []
 var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
@@ -96,6 +97,7 @@ func _init(owner_player: Player) -> void:
 	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
 	RangedArms.preload_data()                         # P3-Z: and the ranged arms
 	head_reach = HeadReach.new(self)
+	late_head = LateHead.new(self)
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -272,6 +274,8 @@ func begin(cmd: PlayerCommand) -> void:
 
 
 func _start_move(index: int, move_axis: Vector2) -> void:
+	if move != null:
+		late_head.land()
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
@@ -401,6 +405,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	_apply_pose(delta, cmd)
 	if phase == Phase.ACTIVE:
 		_sweep()
+	if late_head.waiting():
+		late_head.tick()
 	return PlayerFsm.NO_CHANGE
 
 
@@ -409,7 +415,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 const LUNGE_RECOVER_FRAC: float = 0.4
 
 func lunge_speed() -> float:
-	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0:
+	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or late_head.waiting():
 		return 0.0
 	var m: float = profile.lunge_for(_move_idx)
 	if m <= 0.0:
@@ -439,6 +445,10 @@ func _enter_active() -> void:
 
 
 func _finish(natural: bool) -> void:
+	if late_head.waiting():
+		late_head.land()
+		if move == null:                    # the blow was parried: the stagger has ended the move already
+			return
 	phase = Phase.NONE
 	_chain_queued = 0
 	_riposte_blow = false
@@ -700,7 +710,19 @@ func _sweep() -> void:
 			break
 		if solid != null and c.t > solid.t + 0.0001:      # the wall is in the way: nothing behind it is reached
 			continue
-		_hit(_aimed_contact(c, contacts, solid), tip_dir_n)
+		if late_head.waiting():
+			var met: Node = c.zone.receiver() if c.zone != null else null
+			if met == late_head.recv:
+				if c.zone.part == Enums.BodyPart.HEAD:
+					late_head.land(c)               # the weapon has got to the head
+				continue
+			if met != null and met != player:
+				late_head.land()                    # another body: the waiting blow comes first
+				if move == null:
+					break
+		var counted: WeaponSweep.Contact = _aimed_contact(c, contacts, solid, tip_dir_n)
+		if counted != null:
+			_hit(counted, tip_dir_n)
 	for body: Object in struck_bodies:                      # a prop or post that takes blows but has no hurtbox: struck through its body
 		if move == null:
 			break
@@ -714,7 +736,11 @@ func _sweep() -> void:
 		bc.point = solid.point if solid != null else now.origin
 		bc.t = 1.0
 		bc.frame = now
-		_hit(bc, tip_dir_n)
+		late_head.land()
+		if move != null:
+			_hit(bc, tip_dir_n)
+	if solid != null and move != null:
+		late_head.land()
 	if solid != null and move != null:
 		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
@@ -722,9 +748,10 @@ func _sweep() -> void:
 
 ## The contact a blow on a body is counted on. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade meets
 ## them in no order that says what was aimed at. So when the first contact on a body is not its head, the view is on that head, and the blade
-## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head, at once: no
-## waiting, so the blade is not seen to run on into the body before the hit-stop. Otherwise `c`, as met.
-func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact) -> WeaponSweep.Contact:
+## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head: when the path
+## gets there (null: LateHead holds it), or at once when the drawn weapon would be seen to run deep into the body on the way. Otherwise `c`.
+func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact,
+		along: Vector3) -> WeaponSweep.Contact:
 	if not feel.head_aim_on or move == null or c.zone == null or c.zone.part == Enums.BodyPart.HEAD:
 		return c
 	var recv: Node = c.zone.receiver()
@@ -740,6 +767,8 @@ func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact]
 			break
 	if head == null:
 		head = _head_ahead(heads)
+		if head != null and late_head.hold(head, recv, along):
+			return null
 	if head == null:
 		return c
 	head.point = AimedPart.surface_point(head.zone, head.frame * rig.sweep.centre)
@@ -775,6 +804,7 @@ func _head_ahead(heads: Array[HitZone]) -> WeaponSweep.Contact:
 		var wall: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, from, to, exclude, Layers.WORLD | Layers.DOOR, false, targets)
 		for k: WeaponSweep.Contact in rig.sweep.cast(space, from, to, exclude, Layers.HURTBOX):
 			if heads.has(k.zone) and (wall == null or k.t <= wall.t + 0.0001):
+				late_head.reached_at = at
 				return k
 		if wall != null:
 			return null

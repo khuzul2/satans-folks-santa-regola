@@ -195,8 +195,9 @@ func _weapon(name: String) -> void:
 			travels.append(roundi(cm))
 		elif landed:
 			row["never"] += 1
-		if landed and waited != 0:
-			wrong.append("%s: hit %d ticks after the first touch" % [line, waited])
+		# at the first touch, or (P3-83) with a head blow that waited, when the path gets to the head
+		if landed and waited != 0 and not (part_on == Enums.BodyPart.HEAD and waited > 0 and waited <= gap):
+			wrong.append("%s: hit %d ticks after the first touch, the head %d" % [line, waited, gap])
 		if aim == "head" and landed and gap >= 0:
 			head_blows += 1
 			if part_on != Enums.BodyPart.HEAD:
