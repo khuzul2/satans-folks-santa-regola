@@ -24,6 +24,9 @@ MATS = "res://assets/forged/materials/%s.tres"
 SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "mood_timber": MATS % "mat_timber",
          "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_pit": MATS % "mat_grave_pit", "mood_hide": MATS % "mat_hide"}
 
+# Heaps and mounds of earth: the mud that no rain stands on (on an up-facing side of a prop, mat_ground_mud laid its puddle).
+GRAVE_EARTH = ("open_grave", "grave_mound_", "grave_cross_")
+
 
 def load_remap():
     spec = importlib.util.spec_from_file_location("skin_materials", ROOT / "tools" / "import" / "skin_materials.py")
@@ -49,7 +52,12 @@ def main() -> int:
         found += 1
         imp = glb.with_name(glb.name + ".import")
         old = imp.read_text(encoding="utf-8")
-        new = remap_text(old, {s: SLOTS[s] for s in slots})
+        wanted = {s: SLOTS[s] for s in slots}
+        if "mood_soil" in wanted and glb.stem.startswith(GRAVE_EARTH):
+            wanted["mood_soil"] = MATS % "mat_grave_soil"
+        if "mood_stone" in wanted and glb.stem.startswith("dry_wall_"):     # field stone, not the church's dressed stone
+            wanted["mood_stone"] = MATS % "mat_rock"
+        new = remap_text(old, wanted)
         # remap_text takes a path that is already there as done: one slot mapped must not hide a second one that is missing
         missing = [s for s in slots if '"%s"' % s not in new]
         if missing:
