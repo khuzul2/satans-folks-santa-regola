@@ -218,7 +218,7 @@ func test_rain_rings_read_the_ground_water() -> void:
 	assert_true(ground_code.contains("mud_water(") and ground_code.contains("mud_hollow("), "the ground draws the shared pools")
 	assert_true(ring.shader.code.contains("water_at("), "a ring asks where the water is")
 	var terrain: ShaderMaterial = load("res://scenes/world/terrain_master.tres") as ShaderMaterial
-	for name: StringName in [&"splat_map", &"ground_ctl", &"tex_cobble_ao"]:
+	for name: StringName in [&"splat_map", &"ground_ctl", &"road_mud", &"tex_cobble_ao"]:
 		assert_true(ring.get_shader_parameter(name) != null, "%s set" % name)
 		assert_eq(ring.get_shader_parameter(name), terrain.get_shader_parameter(name), "%s is the ground's" % name)
 

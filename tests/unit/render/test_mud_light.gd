@@ -20,7 +20,7 @@ func test_a_drizzle_is_lighter_by_day_only() -> void:
 
 func test_the_mud_reads_the_road_in_one_place() -> void:
 	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
-	assert_true(map.contains("uniform sampler2D ground_ctl"))
+	assert_true(map.contains("uniform sampler2D ground_ctl") and map.contains("uniform sampler2D road_mud"))
 	for path: String in ["res://shaders/master_world.gdshader", "res://shaders/far_terrain.gdshader",
 			"res://shaders/inc/puddle.gdshaderinc"]:
 		var code: String = FileAccess.get_file_as_string(path)

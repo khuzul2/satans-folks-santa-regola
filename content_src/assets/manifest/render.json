@@ -27,13 +27,24 @@
     {
       "id": "world_ground_road",
       "script": "content_src/world/splat.py",
-      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD only",
+      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD and the closed track of DAY_CLOSED_ROAD only",
       "source_material": null,
       "source_licence": "original (CC0)",
       "paths": [
         "assets/forged/world/ground_road.png"
       ],
       "shader_uses": "by day only: terrain_master.tres road_map (the sward tint), grass cover road_map (the turf cards)"
+    },
+    {
+      "id": "world_road_mud",
+      "script": "content_src/world/splat.py",
+      "recipe": "the roads of ground_road.png without the turf's edge shift: RGB, R signed distance, G half width, B area share",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/road_mud.png"
+      ],
+      "shader_uses": "by day only: terrain_master.tres road_mud (mud, pools, rain rings, far ground)"
     }
   ]
 }

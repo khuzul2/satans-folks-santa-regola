@@ -463,7 +463,7 @@ func _build_rain() -> void:
 	ring_mat.set_shader_parameter(&"tint", Color(0.8, 0.86, 0.92, tuning.splash_alpha))
 	var ground: ShaderMaterial = load(TERRAIN_MATERIAL) as ShaderMaterial
 	ring_mat.set_shader_parameter(&"splat_map", ground.get_shader_parameter(&"splat_map"))
-	for map: StringName in [&"ground_ctl", &"tex_cobble_ao"]:
+	for map: StringName in [&"ground_ctl", &"road_mud", &"tex_cobble_ao"]:
 		ring_mat.set_shader_parameter(map, ground.get_shader_parameter(map))
 	_ring_material = ring_mat
 	ring.material = ring_mat

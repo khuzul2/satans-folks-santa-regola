@@ -14,6 +14,7 @@ Also writes content_src/world/out/ground_ctl.png (RGBA 8-bit, 1024 x 1024, same 
 
 Run:  python content_src/world/splat.py
 """
+import json
 import math
 from pathlib import Path
 
@@ -210,6 +211,12 @@ DAY_TRUE_ROAD = {
     "forest_road": (-10.0, 10.0, 245.0, 345.0),
 }
 DAY_BLEND_M = 2.5
+# MOOD-6: the road between the gate and the crossroads, which the imported ground_ctl.png loses almost wholly: by day it
+# is closed again as a narrow track along the south road's line. x from, x to, z from, z to, half width (m); nothing
+# that is already road is narrowed or widened.
+DAY_CLOSED_ROAD = {
+    "gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),
+}
 # added to the true road distance, so the turf rules made for the imported data break the rim up where it looks right
 DAY_EDGE_SHIFT_M = 0.55
 # the south road's line ends short of the square's paving: the way in is carried on down to here
@@ -232,10 +239,32 @@ def fix_alpha_border(rgba):
     return out
 
 
-def road_values(ctl):
-    """ground_road.png from ground_ctl.png's pixels: RGBA as imported, R and G true inside DAY_TRUE_ROAD."""
+def area_share(xx, zz, x0, x1, z0, z1):
+    """1 inside the area, falling to 0 over DAY_BLEND_M outside it."""
+    away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0.0), np.maximum(np.maximum(z0 - zz, zz - z1), 0.0))
+    return np.clip(1.0 - away / DAY_BLEND_M, 0.0, 1.0)
+
+
+def south_road_distance(xx, zz):
+    """Distance in metres from each texel to the south road's line."""
+    roads = json.loads((Path(__file__).with_name("roads.json")).read_text(encoding="utf-8"))["roads"]
+    line = next(r for r in roads if r["id"] == "south_road")
+    pts = np.asarray(hb.catmull(line["points"], 0.25), dtype=np.float32)
+    lo, hi = zz.min(axis=1), zz.max(axis=1)
+    out = np.full(xx.shape, 99.0, dtype=np.float32)
+    for row in range(xx.shape[0]):
+        near = pts[(pts[:, 1] > lo[row] - 8.0) & (pts[:, 1] < hi[row] + 8.0)]
+        if len(near):
+            out[row] = np.hypot(xx[row][:, None] - near[:, 0], zz[row][:, None] - near[:, 1]).min(axis=1)
+    return out
+
+
+def day_roads(ctl, edge_shift):
+    """The day's road as ground_ctl.png's pixels: RGBA as imported, R and G true inside DAY_TRUE_ROAD (edge_shift added
+    to the distance) and the closed track of DAY_CLOSED_ROAD. Also returns each texel's share of those areas."""
     out = fix_alpha_border(ctl).astype(np.float32)
     size = ctl.shape[0]
+    # a texel's centre lies half a metre past its corner; the areas are judged on the corner, as tested
     zz, xx = np.mgrid[0:size, 0:size].astype(np.float32) - size / 2
     edge = ctl[..., 0].astype(np.float32) / 255.0 * 8.0 - 3.0
     width = ctl[..., 1].astype(np.float32)
@@ -244,14 +273,37 @@ def road_values(ctl):
     width = np.where(on_way, np.maximum(width, 159.0), width)
     share = np.zeros_like(edge)
     for x0, x1, z0, z1 in DAY_TRUE_ROAD.values():
-        away = np.hypot(np.maximum(np.maximum(x0 - xx, xx - x1), 0.0), np.maximum(np.maximum(z0 - zz, zz - z1), 0.0))
-        share = np.maximum(share, np.clip(1.0 - away / DAY_BLEND_M, 0.0, 1.0))
+        share = np.maximum(share, area_share(xx, zz, x0, x1, z0, z1))
     if TRUE_ROAD_EVERYWHERE:
         share = np.ones_like(edge)
-    true_r = np.clip((edge + DAY_EDGE_SHIFT_M + 3.0) / 8.0 * 255.0, 0.0, 255.0)
+    true_r = np.clip((edge + edge_shift + 3.0) / 8.0 * 255.0, 0.0, 255.0)
     out[..., 0] += (true_r - out[..., 0]) * share
     out[..., 1] += (width - out[..., 1]) * share
-    return np.floor(out + 0.5).astype(np.uint8)
+    for x0, x1, z0, z1, half in DAY_CLOSED_ROAD.values():
+        closed = area_share(xx, zz, x0, x1, z0, z1)
+        rows, cols = np.nonzero(closed.any(axis=1))[0], np.nonzero(closed.any(axis=0))[0]
+        box = np.ix_(rows, cols)
+        track = south_road_distance(xx[box] + 0.5, zz[box] + 0.5) - half
+        here_r, here_g = out[..., 0][box], out[..., 1][box]
+        # decided on the true distance, so turf and mud take the same texels
+        k = np.where((track < here_r / 255.0 * 8.0 - 3.0) & (track < 1.0), closed[box], 0.0)
+        track_r = np.minimum(np.clip((track + edge_shift + 3.0) / 8.0 * 255.0, 0.0, 255.0), here_r)
+        out[..., 0][box] = here_r + (track_r - here_r) * k
+        out[..., 1][box] = here_g + (half / 4.0 * 255.0 - here_g) * k
+        share[box] = np.maximum(share[box], closed[box])
+    return np.floor(out + 0.5).astype(np.uint8), share
+
+
+def road_values(ctl):
+    """ground_road.png, the turf's road map: the day's roads with DAY_EDGE_SHIFT_M in the areas."""
+    return day_roads(ctl, DAY_EDGE_SHIFT_M)[0]
+
+
+def mud_road_values(ctl):
+    """road_mud.png, the mud's road map by day: the same roads without the turf's shift. RGB, no alpha for an import to
+    rewrite colours under: R signed distance (m+3)/8, G half width/4, B the share of the named areas."""
+    out, share = day_roads(ctl, 0.0)
+    return np.dstack([out[..., 0], out[..., 1], np.floor(share * 255.0 + 0.5).astype(np.uint8)])
 
 
 def write_preview(px, path):
@@ -272,6 +324,7 @@ def main():
     ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
     Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
     Image.fromarray(road_values(ctl), "RGBA").save(hb.OUT / "ground_road.png")
+    Image.fromarray(mud_road_values(ctl), "RGB").save(hb.OUT / "road_mud.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))
 
