@@ -6,7 +6,8 @@
 resource_name = "forge_glow"
 shader = ExtResource("1_shader")
 shader_parameter/glow_color = Color(1, 0.38, 0.1, 1)
-shader_parameter/glow_energy = 14.0
+shader_parameter/glow_energy = 4.0
+shader_parameter/coals = 1.0
 shader_parameter/dawn_boost = 0.0
 shader_parameter/dawn_color = Color(1, 0.38, 0.1, 1)
 shader_parameter/always_on = 1.0

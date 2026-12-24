@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_back, shadows_disabled;
+
+#include "res://shaders/inc/noise.gdshaderinc"
+
 // Lit windows and the forge mouth (M1-10). A pane is dark glass by day and glows after dusk. The hour is not read
 // here: NightLights (src/world/night_lights.gd, curve content/world/night_lights.tres) sets `night_level` on the
 // place's Glow mesh, so each building lights up at its own moment. always_on = 1 keeps it burning (forge fire).
@@ -13,6 +16,9 @@ uniform vec3 glow_color : source_color = vec3(1.0, 0.6, 0.24);
 uniform float glow_energy = 2.6;
 uniform float always_on = 0.0;
 uniform float flicker = 0.12;
+// VIS-24: the forge mouth is a bed of coals, not an even pane: glowing lumps with dark gaps, hottest low down.
+uniform float coals = 0.0;
+uniform vec2 coals_size = vec2(0.9, 0.5);    // the pane in metres, so that the lumps stay round
 // Through the pale dawn fog a half-lit pane washed out to a dull mauve: at dawn the panes burn brighter (MOOD-1).
 // How much of dawn it is comes from NightLights too (`dawn_level`, slot 6).
 instance uniform float dawn_level : hint_range(0.0, 1.0), instance_index(6) = 0.0;
@@ -27,4 +33,15 @@ void fragment() {
 	ALBEDO = mix(dark, glow_color * 0.25, on);
 	ROUGHNESS = mix(0.08, 0.8, on);
 	EMISSION = mix(glow_color, dawn_color, dawn_level) * glow_energy * on * wob * mix(0.55, 1.0, edge) * (1.0 + dawn_boost * dawn_level);
+	if (coals > 0.5) {
+		vec2 p = (UV - 0.5) * coals_size;
+		float heat = smoothstep(0.1, 0.8, UV.y + (nz_fbm2(p * 7.0) - 0.5) * 0.7);    // UV.y runs down the pane
+		float lump = smoothstep(0.44, 0.66, nz_fbm2(p * 24.0 + 7.0));
+		float pulse = 0.75 + 0.25 * sin(TIME * 1.3 + nz_value(p * 18.0) * 12.0);
+		float e = lump * heat * pulse * edge;
+		vec3 hot = mix(glow_color, vec3(1.0, 0.58, 0.16), smoothstep(0.55, 0.9, e));    // never white
+		ALBEDO = vec3(0.022, 0.018, 0.016);
+		ROUGHNESS = 0.95;
+		EMISSION = hot * glow_energy * on * wob * (e * e + 0.04 * heat * edge);
+	}
 }
