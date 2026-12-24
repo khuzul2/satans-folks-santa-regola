@@ -476,8 +476,13 @@ func _swap() -> void:
 		_vary(rect, pairs.values(), JsonUtil.get_float(swap, "vary_m"))
 
 
-const TURNS: int = 24
-const SIZES: int = 7
+const TURNS: int = 24                      # sides tried for each tree
+const SIZES: int = 7                       # sizes tried for each tree
+const SIDE_SHARPNESS: float = 4.0          # power of the cosine: only turnings close to each other count as the same side
+const SIZE_ALIKE: float = 0.1              # scales closer than this count as alike
+const CLEARLY_LESS: float = 0.0001         # below this two choices are equal and the first stays, on every machine
+const YAW_STEP: float = 0.001              # the file holds radians and scales rounded so
+const SCALE_STEP: float = 0.01
 
 
 ## Swap key `vary_m`: no two trees of one model within that distance show the same side or the same size. Tree by tree, each takes
@@ -506,19 +511,19 @@ func _vary(rect: Rect2, models: Array, reach: float) -> void:
 			var yaw: float = fposmod(own_yaw + TAU * float(k) / float(TURNS), TAU)
 			var alike: float = 0.0
 			for j: int in near:
-				alike += pow(maxf(0.0, cos(yaw - out_yaw[j])), 4.0) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
-			if alike < least - 0.0001:
+				alike += pow(maxf(0.0, cos(yaw - out_yaw[j])), SIDE_SHARPNESS) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - CLEARLY_LESS:
 				least = alike
-				out_yaw[i] = snappedf(yaw, 0.001)
+				out_yaw[i] = snappedf(yaw, YAW_STEP)
 		least = INF
 		for k: int in range(SIZES):
 			var size: float = lerpf(JsonUtil.to_float(span[0]), JsonUtil.to_float(span[1]), float(k) / float(SIZES - 1))
 			var alike: float = 0.0
 			for j: int in near:
-				alike += maxf(0.0, 1.0 - absf(size - out_scale[j]) / 0.1) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
-			if alike < least - 0.0001:
+				alike += maxf(0.0, 1.0 - absf(size - out_scale[j]) / SIZE_ALIKE) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - CLEARLY_LESS:
 				least = alike
-				out_scale[i] = snappedf(size, 0.01)
+				out_scale[i] = snappedf(size, SCALE_STEP)
 
 
 ## The same trees stay in every run: the choice comes from the place, to the centimetre.

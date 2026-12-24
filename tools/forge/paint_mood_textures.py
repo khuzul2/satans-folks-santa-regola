@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Paints tex_thatch, tex_hide, tex_pine_bark and the bough strips tex_pine_needles of the mood plan (MOOD-7, MOOD-8, MOOD-10). Tiling, deterministic, numpy and PIL only.
+"""Paints tex_thatch, tex_hide, tex_pine_bark and the bough strips tex_pine_needles of the mood plan (MOOD-7, MOOD-8, MOOD-10). Deterministic, numpy and PIL only.
 
     python tools/forge/paint_mood_textures.py [thatch] [hide] [pine_bark] [needles]
 
-Writes assets/forged/textures/tex_{thatch,hide}/{albedo,normal,roughness,ao}.png (1024). One thatch tile is 1.6 m; its straw runs along v.
+Writes, all 1024 x 1024, under assets/forged/textures/:
+  tex_{thatch,hide,pine_bark}/{albedo,normal,roughness,ao}.png   tiling; a thatch tile is 1.6 m with its straw along v, a bark tile goes once
+                                                                 round the trunk and is 3 m high
+  tex_pine_needles/albedo.png                                    four strips side by side with alpha, not tiling
 """
 from __future__ import annotations
 
