@@ -294,3 +294,13 @@ falls = Dictionary[StringName, ExtResource("3")]({
 })
 thrust_move_prefixes = PackedStringArray("mv_pitchfork", "mv_knife", "stab_")
 long_skirt_models = PackedStringArray("en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b", "en_sister", "en_elite_revived", "en_thrall")
+arm_sink_gravity = 1.8
+arm_sink_vary = 0.3
+arm_sink_s = 0.3
+arm_sink_mps = 0.5
+arm_angular_damp = 3.0
+skirt_hip_flex_max_deg = 40.0
+skirt_knee_flex_max_deg = 45.0
+skirt_hip_side_deg = 12.0
+skirt_topple_at_s = 0.15
+skirt_topple_ns = 22.0
