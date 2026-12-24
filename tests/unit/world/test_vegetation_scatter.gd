@@ -72,11 +72,12 @@ func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
 	for variant: Variant in variants.keys():
 		_scatter.out_species = species.duplicate()
 		_scatter.out_scale = size.duplicate()
+		_scatter.out_yaw = yaw.duplicate()
 		_scatter.recipe["swap_use"] = str(variant)
 		_scatter._swap()
 		assert_eq(_scatter.out_pos, pos, "%s: places and count" % variant)
-		assert_eq(_scatter.out_yaw, yaw, "%s: turning" % variant)
 		var swap: Dictionary = JsonUtil.get_array(variants, str(variant))[0]
+		var turned: bool = JsonUtil.get_float(swap, "vary_m") > 0.0          # else every tree keeps its turning
 		var r: Array = JsonUtil.get_array(swap, "rect")
 		for v: Variant in r:
 			assert_almost(fposmod(JsonUtil.to_float(v), VegetationField.COARSE_SIZE), 0.0, 0.001, "the area lies on the grid of the coarse cells")
@@ -91,13 +92,13 @@ func test_firs_become_tall_pines_only_where_the_recipe_says() -> void:
 			var now: String = _scatter.species_names[_scatter.out_species[i]]
 			var inside: bool = rect.has_point(Vector2(pos[i].x, pos[i].z))
 			if not inside or not pairs.has(was):
-				wrong += 1 if now != was or _scatter.out_scale[i] != size[i] else 0
+				wrong += 1 if now != was or _scatter.out_scale[i] != size[i] or _scatter.out_yaw[i] != yaw[i] else 0
 			elif now == was:
 				kept += 1
 				wrong += 1 if was != kept_species or _scatter.out_scale[i] >= size[i] else 0
 			else:
 				tall += 1
-				wrong += 1 if now != str(pairs[was]) else 0
+				wrong += 1 if now != str(pairs[was]) or (not turned and _scatter.out_yaw[i] != yaw[i]) else 0
 		assert_eq(wrong, 0, "%s: only the named firs in the area change" % variant)
 		assert_true(tall > 300, "%s: %d tall pines" % [variant, tall])
 		assert_true(kept_species.is_empty() == (kept == 0), "%s: %d low firs stay" % [variant, kept])
@@ -130,9 +131,28 @@ func test_a_swap_keeps_place_and_turning() -> void:
 	assert_eq(_scatter.out_species, PackedInt32Array([tall, fir, other, tall]), "only the firs in the area")
 	assert_eq(_scatter.out_pos, PackedVector3Array(place), "places")
 	assert_eq(_scatter.out_yaw, PackedFloat32Array([0.5, 1.0, 1.5, 2.0]), "turning")
-	assert_almost(_scatter.out_scale[0], 0.8, 0.001, "the smallest fir is the smallest pine")
-	assert_almost(_scatter.out_scale[3], 1.1, 0.001, "the biggest the biggest")
+	assert_almost(_scatter.out_scale[0], 0.76, 0.001, "the smallest fir is the smallest pine")
+	assert_almost(_scatter.out_scale[3], 1.14, 0.001, "the biggest the biggest")
 	assert_almost(_scatter.out_scale[1], 1.0, 0.001, "a fir outside keeps its size")
+
+
+## The same fork must not be recognised twice in one view: near neighbours of one model stand turned or sized apart.
+func test_neighbours_of_one_model_do_not_look_alike() -> void:
+	_scatter.recipe["swap_use"] = "close"
+	_scatter.scatter()
+	var pairs: int = 0
+	var alike: int = 0
+	for i: int in range(_scatter.out_species.size()):
+		if not _scatter.species_names[_scatter.out_species[i]].begins_with("pine-tall"):
+			continue
+		for j: int in range(i):
+			if _scatter.out_species[j] == _scatter.out_species[i] and _scatter.out_pos[i].distance_to(_scatter.out_pos[j]) < 8.0:
+				pairs += 1
+				var turn: float = absf(angle_difference(_scatter.out_yaw[i], _scatter.out_yaw[j]))
+				if turn < deg_to_rad(30.0) and absf(_scatter.out_scale[i] - _scatter.out_scale[j]) < 0.08:
+					alike += 1
+	assert_true(pairs > 50, "pairs of one model within 8 m (%d)" % pairs)
+	assert_true(float(alike) <= float(pairs) * 0.02, "%d of %d pairs look alike" % [alike, pairs])
 
 
 func test_the_tall_pines_keep_their_budget_and_a_narrow_trunk() -> void:

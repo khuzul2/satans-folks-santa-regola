@@ -43,6 +43,7 @@ func _build(tree: String) -> int:
 	var root: Node3D = Node3D.new()
 	root.name = tree
 	var trunk_r: float = TRUNK_MIN_R
+	var trunk_at: Vector2 = Vector2.ZERO
 	for lvl: int in 4:
 		var ps: PackedScene = load(sources[lvl]) as PackedScene
 		if ps == null:
@@ -61,8 +62,12 @@ func _build(tree: String) -> int:
 		if lvl == 3 and billboard_material(tree) != BILLBOARD_LIVE:
 			_set_material(inst, load(billboard_material(tree)) as Material)
 		if lvl == 0:
-			# a tall pine stands on a flared foot: what stops a walker is the trunk above it
-			trunk_r = _trunk_radius(inst, 0.3, 1.2) if forged else _trunk_radius(inst, -INF, 0.6)
+			if forged:      # a tall pine bends and stands on a flared foot: what stops a walker is the trunk from the knee to over his head
+				var box: Rect2 = _trunk_box(inst, 0.5, 2.2)
+				trunk_at = box.get_center()
+				trunk_r = clampf(maxf(box.size.x, box.size.y) * 0.5, TRUNK_MIN_R, TRUNK_MAX_R)
+			else:
+				trunk_r = _trunk_radius(inst, -INF, 0.6)
 	var body: StaticBody3D = StaticBody3D.new()
 	body.name = "Trunk"
 	body.collision_layer = 1
@@ -75,7 +80,7 @@ func _build(tree: String) -> int:
 	cyl.radius = trunk_r
 	cyl.height = TRUNK_HEIGHT
 	cs.shape = cyl
-	cs.position = Vector3(0.0, TRUNK_HEIGHT * 0.5, 0.0)
+	cs.position = Vector3(trunk_at.x, TRUNK_HEIGHT * 0.5, trunk_at.y)
 	body.add_child(cs)
 	cs.owner = root
 	var packed: PackedScene = PackedScene.new()
@@ -138,3 +143,22 @@ func _trunk_radius(node: Node, from_y: float, to_y: float) -> float:
 	for c: Node in node.get_children():
 		best = maxf(best, _trunk_radius(c, from_y, to_y))
 	return clampf(best, TRUNK_MIN_R, TRUNK_MAX_R)
+
+
+## The ground plan (x, z) of the bark between two heights.
+func _trunk_box(node: Node, from_y: float, to_y: float) -> Rect2:
+	var box: Rect2 = Rect2()
+	for found: Node in ([node] as Array[Node]) + node.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = found as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s: int in mi.mesh.get_surface_count():
+			var mat: Material = mi.mesh.surface_get_material(s)
+			if mat == null or not mat.resource_path.contains("bark"):
+				continue
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				if v.y >= from_y and v.y < to_y:
+					var here: Vector2 = Vector2(v.x, v.z)
+					box = Rect2(here, Vector2.ZERO) if box == Rect2() else box.expand(here)
+	return box

@@ -473,6 +473,52 @@ func _swap() -> void:
 				var share: float = clampf(inverse_lerp(JsonUtil.to_float(was[0]), JsonUtil.to_float(was[1]), out_scale[i]), 0.0, 1.0)
 				out_species[i] = new_id
 				out_scale[i] = snappedf(lerpf(JsonUtil.to_float(now[0]), JsonUtil.to_float(now[1]), share), 0.01)
+		_vary(rect, pairs.values(), JsonUtil.get_float(swap, "vary_m"))
+
+
+const TURNS: int = 24
+const SIZES: int = 7
+
+
+## Swap key `vary_m`: no two trees of one model within that distance show the same side or the same size. Tree by tree, each takes
+## the turning and the size (in its species' range) furthest from those already standing near it, the nearest counting most.
+func _vary(rect: Rect2, models: Array, reach: float) -> void:
+	if reach <= 0.0:
+		return
+	var done: Dictionary[int, PackedInt32Array] = {}
+	for i: int in range(out_species.size()):
+		var id: int = out_species[i]
+		if not models.has(species_names[id]) or not rect.has_point(Vector2(out_pos[i].x, out_pos[i].z)):
+			continue
+		var near: PackedInt32Array = PackedInt32Array()
+		var before: PackedInt32Array = done.get(id, PackedInt32Array())
+		for j: int in before:
+			if out_pos[i].distance_to(out_pos[j]) < reach:
+				near.append(j)
+		before.append(i)
+		done[id] = before
+		if near.is_empty():
+			continue
+		var span: Array = JsonUtil.get_array(JsonUtil.get_dict(species_info, species_names[id]), "scale")
+		var own_yaw: float = out_yaw[i]
+		var least: float = INF
+		for k: int in range(TURNS):
+			var yaw: float = fposmod(own_yaw + TAU * float(k) / float(TURNS), TAU)
+			var alike: float = 0.0
+			for j: int in near:
+				alike += pow(maxf(0.0, cos(yaw - out_yaw[j])), 4.0) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - 0.0001:
+				least = alike
+				out_yaw[i] = snappedf(yaw, 0.001)
+		least = INF
+		for k: int in range(SIZES):
+			var size: float = lerpf(JsonUtil.to_float(span[0]), JsonUtil.to_float(span[1]), float(k) / float(SIZES - 1))
+			var alike: float = 0.0
+			for j: int in near:
+				alike += maxf(0.0, 1.0 - absf(size - out_scale[j]) / 0.1) * (1.0 - out_pos[i].distance_to(out_pos[j]) / reach)
+			if alike < least - 0.0001:
+				least = alike
+				out_scale[i] = snappedf(size, 0.01)
 
 
 ## The same trees stay in every run: the choice comes from the place, to the centimetre.

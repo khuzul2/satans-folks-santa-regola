@@ -165,6 +165,16 @@ static func _relative_transform(node: Node3D, root: Node3D) -> Transform3D:
 	return t
 
 
+## Recipe species key `lean_deg`: how far a tree of it leans at most. Which way and how far comes from its place, so the data
+## file needs no more numbers and trunk, picture card and collider lean alike.
+static func lean_at(at: Vector3, most_deg: float) -> Basis:
+	if most_deg <= 0.0:
+		return Basis.IDENTITY
+	var mixed: int = posmod(roundi(at.x * 100.0) * 7919 + roundi(at.z * 100.0) * 104729, 1000003)
+	var way: float = TAU * float(mixed % 997) / 997.0
+	return Basis(Vector3(cos(way), 0.0, sin(way)), deg_to_rad(most_deg) * sqrt(float(mixed % 89) / 88.0))
+
+
 func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	var cell: Dictionary = entry
 	var key: Vector2i = Vector2i(JsonUtil.get_int(cell, "cx"), JsonUtil.get_int(cell, "cz"))
@@ -178,9 +188,10 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	while i + 5 < data.size():
 		var sid: int = JsonUtil.to_int(data[i])
 		var list: Array = per_species.get(sid, [])
-		list.append(Transform3D(
-				Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
-				Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3])) - origin))
+		var at: Vector3 = Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3]))
+		var most: float = JsonUtil.get_float(JsonUtil.get_dict(JsonUtil.get_dict(_recipe, "species"), str(names[sid])), "lean_deg")
+		list.append(Transform3D(lean_at(at, most) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
+				at - origin))
 		per_species[sid] = list
 		i += 6
 	var body: StaticBody3D = null
@@ -331,6 +342,7 @@ func _add_colliders(body: StaticBody3D, species_name: String, info: Dictionary, 
 			_shape_cache[shape_key] = shape
 		var col: CollisionShape3D = CollisionShape3D.new()
 		col.shape = shape
+		col.basis = xf.basis.orthonormalized()
 		col.position = xf.origin + xf.basis * offset
 		var tallest: float = collider_max_height.get(species_name, 0.0)
 		collider_max_height[species_name] = maxf(tallest, shape.height)
