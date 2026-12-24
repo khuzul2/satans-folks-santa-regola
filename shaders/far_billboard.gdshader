@@ -10,6 +10,7 @@ uniform sampler2D atlas : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float specular_share : hint_range(0.0, 1.0) = 0.5;
 uniform float alpha_cut = 0.5;
+uniform float surface_roughness = 1.0;
 
 void fragment() {
 	vec4 t = texture(atlas, UV) * tint;
@@ -19,6 +20,6 @@ void fragment() {
 	ALBEDO = albedo;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
-	ROUGHNESS = 1.0;
+	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_share * (1.0 - mist);
 }

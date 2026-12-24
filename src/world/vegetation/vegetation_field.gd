@@ -21,6 +21,7 @@ extends Node3D
 const RECIPE_PATH: String = "res://content_src/world/vegetation.json"
 const DATA_PATH: String = "res://content_src/world/out/vegetation.json"
 const LEVEL_NODES: Array[String] = ["Lod0", "Lod1", "Lod2", "Billboard"]
+const MISTED_FROM_M: float = 150.0   # single-level species drawn this far or further: the gnarled trees and pollards
 const FLOATS_PER_INSTANCE: int = 12
 const TRUNK_HEIGHT: float = 4.0
 ## Coarse cell size in metres for tree levels 2 and 3 (LEVEL_NODES) and for single-level species.
@@ -125,12 +126,14 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 			if info.has("collision_height"):
 				height = JsonUtil.get_float(info, "collision_height", height)
 				shape_offset.y = box.position.y + height * 0.5
+			var visible_end: float = JsonUtil.get_float(info, "visible_end", 60.0)
+			# a tree of one level that is drawn far off stands in the foot mist like the others (LOOK-1)
 			levels.append({
-				"mesh": mi2.mesh,
+				"mesh": FarHaze.misted_mesh(mi2.mesh) if visible_end >= MISTED_FROM_M else mi2.mesh,
 				"xform": _relative_transform(mi2, mesh_root),
 				"begin": 0.0,
 				"begin_margin": 0.0,
-				"end": JsonUtil.get_float(info, "visible_end", 60.0),
+				"end": visible_end,
 				"end_margin": 4.0,
 				"shadows": kind == "rock" and JsonUtil.get_bool(info, "shadow", true),
 				"slot": 0,

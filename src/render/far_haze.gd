@@ -11,6 +11,7 @@ const TREE_ATLAS: String = "res://assets/forged/textures/billboards/tree_atlas.p
 const BILLBOARD_SHADER: String = "res://shaders/far_billboard.gdshader"
 const BILLBOARD_MATERIAL: String = "res://assets/forged/materials/mat_billboard_tree.tres"
 const BILLBOARD_DEAD_MATERIAL: String = "res://assets/forged/materials/mat_billboard_dead.tres"
+const MASTER_SHADER: String = "res://shaders/master_world.gdshader"
 const BACKDROP_MESHES: Array[String] = [
 	"res://scenes/world/chunks/backdrop_near.res",
 	"res://scenes/world/chunks/backdrop_mid.res",
@@ -20,6 +21,8 @@ const BACKDROP_MESHES: Array[String] = [
 static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
 static var _stand_in: ShaderMaterial
 static var _billboards: Dictionary = {}  # the plain material's path -> ShaderMaterial
+static var _trunks: Dictionary = {}      # a master_world material -> its copy that takes the foot mist
+static var _meshes: Dictionary = {}      # a mesh -> its copy whose surfaces take the foot mist
 
 var controller: WorldEnvironmentController
 var _tuning: FarLandTuning
@@ -50,9 +53,38 @@ static func billboard_material(path: String = BILLBOARD_MATERIAL) -> ShaderMater
 		var plain: BaseMaterial3D = load(path) as BaseMaterial3D
 		mat.set_shader_parameter(&"atlas", plain.albedo_texture)
 		mat.set_shader_parameter(&"alpha_cut", plain.alpha_scissor_threshold)
+		mat.set_shader_parameter(&"surface_roughness", plain.roughness)
 		_billboards[path] = mat
 		_copy_billboard_colour(path)
 	var found: ShaderMaterial = _billboards[path]
+	return found
+
+
+## `mesh` as it is drawn far off (VegetationField, the trees of one level): the same, with the foot mist on its bark and
+## its leaves. Near the camera the two look alike, since the mist begins further out than any mesh of the other trees.
+static func misted_mesh(mesh: Mesh) -> Mesh:
+	if not _meshes.has(mesh):
+		var copy: Mesh = mesh.duplicate() as Mesh
+		for i: int in range(copy.get_surface_count()):
+			var own: Material = mesh.surface_get_material(i)
+			var leaves: BaseMaterial3D = own as BaseMaterial3D
+			var bark: ShaderMaterial = own as ShaderMaterial
+			if leaves != null and leaves.resource_path.ends_with(".tres") and leaves.albedo_texture != null \
+					and leaves.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+				copy.surface_set_material(i, billboard_material(leaves.resource_path))
+			elif bark != null and bark.shader != null and bark.shader.resource_path == MASTER_SHADER:
+				copy.surface_set_material(i, _trunk_material(bark))
+		_meshes[mesh] = copy
+	var found: Mesh = _meshes[mesh]
+	return found
+
+
+static func _trunk_material(plain: ShaderMaterial) -> ShaderMaterial:
+	if not _trunks.has(plain):
+		var copy: ShaderMaterial = plain.duplicate() as ShaderMaterial
+		copy.set_shader_parameter(&"takes_far_mist", true)
+		_trunks[plain] = copy
+	var found: ShaderMaterial = _trunks[plain]
 	return found
 
 
@@ -101,8 +133,8 @@ func _ready() -> void:
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
 	_materials.append(stand_in_material())
-	_materials.append(billboard_material())
-	_materials.append(billboard_material(BILLBOARD_DEAD_MATERIAL))
+	billboard_material()
+	billboard_material(BILLBOARD_DEAD_MATERIAL)
 
 
 func _process(_delta: float) -> void:
@@ -119,8 +151,8 @@ func sync() -> void:
 	var top: Color = material.sky_top_color.srgb_to_linear() * material.sky_energy_multiplier
 	var sky: float = horizon.lerp(top, _tuning.sky_elevation_mix).get_luminance()
 	var day: float = day_weight(sky, env.fog_depth_end, _tuning)
-	_copy_billboard_colour(BILLBOARD_MATERIAL)
-	_copy_billboard_colour(BILLBOARD_DEAD_MATERIAL)
+	for path: String in _billboards:
+		_copy_billboard_colour(path)
 	var hour: float = controller.hour()
 	var mist: float = mist_strength(hour, controller.weather_mix(_tuning.mist_by_weather),
 			WorldEnvironmentController.night_glow_weight(hour, controller.tuning), controller.combat_mist_strength(), _tuning) * _tuning.mist_max
@@ -138,7 +170,11 @@ func sync() -> void:
 		high = _tuning.moon_mist_high * moon / (mist + moon)
 		mist = mist + moon
 	var drift: float = sin(hour / 24.0 * TAU) * _tuning.mist_drift_m
-	for mat: ShaderMaterial in _materials:
+	var fed: Array[ShaderMaterial] = _materials.duplicate()
+	for copies: Dictionary in [_billboards, _trunks]:
+		for copy: ShaderMaterial in copies.values():
+			fed.append(copy)
+	for mat: ShaderMaterial in fed:
 		mat.set_shader_parameter(&"far_mist", mist)
 		mat.set_shader_parameter(&"far_mist_color", Vector3(mist_c.r, mist_c.g, mist_c.b))
 		mat.set_shader_parameter(&"far_mist_m", Vector2(_tuning.mist_near_m, _tuning.mist_far_m))

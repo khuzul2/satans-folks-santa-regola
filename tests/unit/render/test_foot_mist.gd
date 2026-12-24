@@ -110,3 +110,24 @@ func test_the_dead_billboards_take_it_too() -> void:
 	assert_true(mist > 0.0)
 	var of_live: float = live.get_shader_parameter(&"far_mist")
 	assert_almost(mist, of_live, 0.0001)
+
+
+## The twisted trees are one level drawn 200 m: their bark and leaves take the mist, on a copy of the mesh.
+func test_the_far_single_level_trees_take_it() -> void:
+	_mist(12.0, Enums.Weather.RAIN)
+	var scene: Node = (load("res://assets/library/quaternius-stylized-nature-megakit/models/nature/quaternius-stylized-nature-megakit/lowpoly_nature_quaternius-stylized-nature-megakit_twisted-tree-5_unrigged.glb") as PackedScene).instantiate()
+	var found: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var mesh: Mesh = found.mesh
+	var misted: Mesh = FarHaze.misted_mesh(mesh)
+	_haze.sync()
+	assert_ne(misted, mesh)
+	assert_eq(misted, FarHaze.misted_mesh(mesh), "one copy for all cells")
+	assert_eq(misted.get_surface_count(), mesh.get_surface_count())
+	for i: int in range(misted.get_surface_count()):
+		var mat: ShaderMaterial = misted.surface_get_material(i) as ShaderMaterial
+		assert_not_null(mat, "surface %d" % i)
+		var mist: float = mat.get_shader_parameter(&"far_mist")
+		assert_true(mist > 0.0, "surface %d" % i)
+	var shared: ShaderMaterial = load("res://assets/forged/materials/mat_bark.tres") as ShaderMaterial
+	assert_ne(shared.get_shader_parameter(&"takes_far_mist"), true, "houses and near bark are as they were")
+	scene.free()

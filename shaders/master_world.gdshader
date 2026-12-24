@@ -91,6 +91,7 @@ instance uniform float ground_y = 0.0; // world height of the ground at this obj
 
 // ---- Splat mode (terrain) --------------------------------------------------------------------------------
 group_uniforms splat;
+uniform bool takes_far_mist = false;   // the bark of trees drawn far off (FarHaze.misted_mesh): the foot mist
 uniform bool splat_mode = false;
 uniform vec4 layer_gain = vec4(1.0);   // brightness per layer: mud, forest floor, rock, cobble
 uniform float splat_height_contrast : hint_range(0.01, 1.0) = 0.4;
@@ -888,6 +889,11 @@ void fragment() {
 			albedo = mix(albedo, far_albedo, far_w);
 		}
 	}
+	float trunk_mist = 0.0;
+	if (takes_far_mist) {
+		trunk_mist = far_mist_amount(dist, v_world_pos);
+		far_em = far_mist_over(dist, trunk_mist, albedo);
+	}
 	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
 	float sward_under = 0.0;
 	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
@@ -994,6 +1000,7 @@ void fragment() {
 	}
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
 	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
+	SPECULAR *= 1.0 - trunk_mist;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 
