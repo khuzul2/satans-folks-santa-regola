@@ -1115,7 +1115,7 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ)",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs; MOOD-9 adds the hand-written mat_grave_pit (mat_ground_mud, nearly black) for the open grave",
       "outputs": [
         "assets/forged/materials/*.tres",
         "assets/forged/textures/foliage/*.png",
@@ -2172,6 +2172,52 @@
       ]
     },
     {
+      "id": "tex_thatch",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-7 painted thatch: courses of dark, wet straw for the low roofs of the poor houses (albedo, OpenGL normal, roughness, ao)",
+      "script": "tools/forge/paint_mood_textures.py",
+      "recipe": "python tools/forge/paint_mood_textures.py thatch",
+      "source_material": "painted by formula (straws, courses and stains from seeded noise, no source image)",
+      "files": [
+        "assets/forged/textures/tex_thatch/albedo.png",
+        "assets/forged/textures/tex_thatch/normal.png",
+        "assets/forged/textures/tex_thatch/roughness.png",
+        "assets/forged/textures/tex_thatch/ao.png"
+      ]
+    },
+    {
+      "id": "thatch_roofs",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-7 hipped thatched roofs of the village's poor houses, one per house size (span x length in metres; _high for two storeys) and the straw collar of a chimney, with a wandering eave, frayed straw and a sagging ridge",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json thatch_; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
+      "files": [
+        "assets/forged/props/thatch_roof_4x4.glb",
+        "assets/forged/props/thatch_roof_4x4.json",
+        "assets/forged/props/thatch_roof_4x6.glb",
+        "assets/forged/props/thatch_roof_4x6.json",
+        "assets/forged/props/thatch_roof_4x8.glb",
+        "assets/forged/props/thatch_roof_4x8.json",
+        "assets/forged/props/thatch_roof_6x6.glb",
+        "assets/forged/props/thatch_roof_6x6.json",
+        "assets/forged/props/thatch_collar.glb",
+        "assets/forged/props/thatch_collar.json",
+        "assets/forged/props/thatch_roof_6x6_high.glb",
+        "assets/forged/props/thatch_roof_6x6_high.json",
+        "assets/forged/props/thatch_roof_6x8_high.glb",
+        "assets/forged/props/thatch_roof_6x8_high.json",
+        "assets/forged/props/thatch_roof_6x8.glb",
+        "assets/forged/props/thatch_roof_6x8.json",
+        "assets/forged/props/thatch_roof_6x10.glb",
+        "assets/forged/props/thatch_roof_6x10.json",
+        "assets/forged/props/thatch_roof_8x8.glb",
+        "assets/forged/props/thatch_roof_8x8.json"
+      ]
+    },
+    {
       "id": "tex_haunt",
       "source": "made",
       "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3), each with its roughness (_orm) and normal (_n) map",
@@ -2201,6 +2247,35 @@
       "purpose": "The grey wolf's haunting (MOOD-14): the body of the wolf that looks wrong, its skeleton, the clips Stand and Step and the eye points",
       "script": "tools/forge/forge_mist_beast.py",
       "recipe": "content_src/models/creatures/cr_mist_beast.json"
+    },
+    {
+      "id": "grave_crosses",
+      "source": "made",
+      "source_licence": "CC0",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, an open grave that lies on the ground (rim, pit, spoil heap, spade) and two old mounds",
+      "script": "tools/forge/forge_mood.py",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
+      "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
+      "files": [
+        "assets/forged/props/grave_cross_a.glb",
+        "assets/forged/props/grave_cross_a.json",
+        "assets/forged/props/grave_cross_b.glb",
+        "assets/forged/props/grave_cross_b.json",
+        "assets/forged/props/grave_cross_c.glb",
+        "assets/forged/props/grave_cross_c.json",
+        "assets/forged/props/grave_cross_d.glb",
+        "assets/forged/props/grave_cross_d.json",
+        "assets/forged/props/grave_cross_e.glb",
+        "assets/forged/props/grave_cross_e.json",
+        "assets/forged/props/grave_cross_f.glb",
+        "assets/forged/props/grave_cross_f.json",
+        "assets/forged/props/open_grave.glb",
+        "assets/forged/props/open_grave.json",
+        "assets/forged/props/grave_mound_a.glb",
+        "assets/forged/props/grave_mound_a.json",
+        "assets/forged/props/grave_mound_b.glb",
+        "assets/forged/props/grave_mound_b.json"
+      ]
     }
   ]
 }

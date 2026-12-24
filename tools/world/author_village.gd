@@ -42,6 +42,16 @@ const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
+## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
+## It ends right behind the hole in the south: there the ground falls away and more would stand out as a ledge.
+## Whoever builds the crypt stair takes this cover away (P3-90).
+const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
+const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
+## The ground's own material: it goes by the place in the world, so mud, cobbles, rain and puddles run on over the cover.
+const CRYPT_EARTH: String = "res://scenes/world/terrain_master.tres"
+## The people of a burial stand here (x, z, in the frame of the yard): no stone of the old rows.
+const BURIAL_PLACE: Rect2 = Rect2(-12.5, 0.5, 5.0, 5.0)
+const STONE_REACH: float = 0.3
 
 var _only: String = ""
 
@@ -248,7 +258,17 @@ func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 	# A lantern by the door on some houses: a warm point of light for the lane at night.
 	if VillageBuilder.hash01(s.seed, 13) < 0.5:
 		var lamp_at: Vector3 = Vector3(-side * (s.w * 0.5 - 0.6), 2.2, s.front_z + 0.5)
-		b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0)
+		if s.thatch:
+			# Under low thatch: smaller, on a board on the corner post, wholly below the straw and turned so that its arm shows and
+			# the glass hangs where the light is.
+			var post: float = -side * (s.w * 0.5 - 0.02)
+			var face: float = s.front_z + (0.21 if s.style == "brick" or s.corner_brick else 0.12)
+			b.mod("fp/lantern-wall", Vector3(post, 1.2, face + 0.105), 54.0 * side, 0.55)
+			b.extra = true
+			b.box(Vector3(0.17, 0.62, 0.09), Vector3(post, 1.68, face + 0.035), "mat_timber", 0.0, false)
+			b.extra = false
+		else:
+			b.mod("fp/lantern-wall", Vector3(lamp_at.x, 1.4, s.front_z + 0.12), 0.0, 1.0)
 		b.lamp(lamp_at, LAMP_WARM, 2.5, 10.0, "door_lamp")
 
 
@@ -527,7 +547,9 @@ func _churchyard(b: VillageBuilder) -> void:
 				continue
 			var pick: int = int(VillageBuilder.hash01(row, col, 4) * stones.size())
 			var yaw: float = (VillageBuilder.hash01(row, col, 5) - 0.5) * 24.0 + 180.0
-			b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			var stone: Node3D = b.mod("gy/" + stones[pick], Vector3(sx, 0.0, sz), yaw)
+			if BURIAL_PLACE.grow(STONE_REACH).has_point(Vector2(sx, sz)):
+				stone.free()               # after its number is given: the names of the other pieces and lamps stay
 	for row2: int in range(4):
 		for col2: int in range(3):
 			var tx: float = (-11.5 + 1.8 * col2) if row2 % 2 == 0 else (10.0 - 1.8 * col2)
@@ -537,6 +559,9 @@ func _churchyard(b: VillageBuilder) -> void:
 	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
+	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
+	# numbered names of the lamps stay.
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), CRYPT_EARTH)
 
 
 # ----------------------------------------------------------------------------------------------- smith
@@ -570,7 +595,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	# The hearth on the back wall, left: a stone block with a glowing mouth, the forged brazier, the chimney.
 	b.box(Vector3(2.0, 1.1, 1.3), Vector3(-1.6, 0.65, zb + 0.75), "mat_ruin_stone")
 	b.box(Vector3(1.2, 0.6, 0.3), Vector3(-1.6, 0.75, zb + 0.12), "mat_church_stone", 0.0, false)
-	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
+	b.glow(Vector2(1.04, 0.64), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")    # coals 0.9 x 0.5 and their soot
 	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
 	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
 	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true)
@@ -649,9 +674,21 @@ func _herbalist(b: VillageBuilder, g: VillageBuilder) -> void:
 		var bx: float = -2.7 + 1.8 * k
 		g.forged("hanging_bundles", Vector3(bx, 5.0, gantry_z), 0.0)
 		g.forged("hanging_bundles", Vector3(bx + 0.9, 3.9, gantry_z), 0.0)
-	for k: int in range(3):
-		g.forged("hanging_bundles", Vector3(-2.0 + 2.0 * k, 2.85, s.front_z + 0.95), 0.0)
-	g.box(Vector3(6.0, 0.12, 0.12), Vector3(0.0, 2.9, s.front_z + 0.95), "mat_timber", 0.0, false)
+	# Two crooked poles on arms just outside the straw and below its edge; none over the door.
+	for side: float in [-1.0, 1.0]:
+		var lean: float = 3.2 if side < 0.0 else 1.7
+		g.extra = side > 0.0
+		var pole: Node3D = g.box(Vector3(2.5, 0.07, 0.07), Vector3(side * 2.05, 2.2 + 0.04 * side, s.front_z + 0.92 + 0.03 * side), "mat_timber", 0.0, false)
+		pole.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
+		g.extra = false
+		var herbs: StaticBody3D = g.forged("hanging_bundles", Vector3(side * 2.05, 2.15 + 0.04 * side, s.front_z + 0.92)) as StaticBody3D
+		herbs.collision_layer = 0        # they hang at head height now: nobody bumps into herbs
+		herbs.rotation_degrees = Vector3(0.0, 2.5 * side, lean)
+		g.extra = true
+		for end: float in [-1.05, 1.05]:
+			g.box(Vector3(0.07, 0.07, 0.95), Vector3(side * 2.05 + end, 2.15 + 0.04 * side + end * tan(deg_to_rad(lean)), s.front_z + 0.5), "mat_timber", 0.0, false)
+		g.extra = false
+	g.skip()                           # a third bundle hung over the door before the straw came down
 	# Basin, barrels, lanterns for the night.
 	g.forged("washbasin", Vector3(5.8, 0.0, -1.5), 200.0)
 	g.mod("fp/barrel", Vector3(6.6, 0.0, 0.5), 0.0)

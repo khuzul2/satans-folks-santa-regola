@@ -25,15 +25,16 @@
   {"name": "dusk", "hour": 18.75},
   {"name": "night_lantern", "hour": 23.0, "lantern": true},
   {"name": "night_dark", "hour": 23.0},
+  {"name": "night_moon", "hour": 23.0, "moon": true},
   {"name": "inn_night", "hour": 21.0},
   {"name": "day_lantern", "hour": 12.0, "lantern": true},
   {"name": "dawn_lantern", "hour": 6.35, "lantern": true},
   {"name": "dusk_lantern", "hour": 19.0, "lantern": true}
  ],
  "shots": [
-  ["square", "day_clear"], ["square", "day_rain"], ["square", "dawn_fog"], ["square", "dusk"], ["square", "night_lantern"], ["square", "night_dark"],
-  ["road", "day_clear"], ["road", "day_rain"], ["road", "dawn_fog"], ["road", "dusk"], ["road", "night_lantern"], ["road", "night_dark"],
-  ["cross", "day_clear"], ["cross", "day_rain"], ["cross", "dawn_fog"], ["cross", "dusk"], ["cross", "night_lantern"], ["cross", "night_dark"],
+  ["square", "day_clear"], ["square", "day_rain"], ["square", "dawn_fog"], ["square", "dusk"], ["square", "night_lantern"], ["square", "night_dark"], ["square", "night_moon"],
+  ["road", "day_clear"], ["road", "day_rain"], ["road", "dawn_fog"], ["road", "dusk"], ["road", "night_lantern"], ["road", "night_dark"], ["road", "night_moon"],
+  ["cross", "day_clear"], ["cross", "day_rain"], ["cross", "dawn_fog"], ["cross", "dusk"], ["cross", "night_lantern"], ["cross", "night_dark"], ["cross", "night_moon"],
   ["inn", "inn_night"], ["people", "day_clear"], ["people", "night_lantern"],
   ["close_villager", "day_lantern"], ["close_villager", "night_lantern"], ["close_watchman", "day_lantern"], ["close_watchman", "night_lantern"],
   ["close_villager", "dawn_lantern"], ["close_villager", "dusk_lantern"], ["close_struck", "day_lantern"], ["close_thrall", "day_lantern"], ["close_wolf", "day_lantern"], ["people", "day_lantern"], ["inn", "day_lantern"]
