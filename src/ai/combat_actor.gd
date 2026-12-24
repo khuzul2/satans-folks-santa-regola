@@ -79,6 +79,7 @@ var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var holds_place: bool = false           # LOOK-5: stands where it was put (a mourner): neighbours closer than the usual room do not push it
 var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
 var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
 var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
@@ -801,7 +802,7 @@ func _carry_on(delta: float) -> void:
 func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
-		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
+		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + (Vector3.ZERO if holds_place else _separation())
 		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)

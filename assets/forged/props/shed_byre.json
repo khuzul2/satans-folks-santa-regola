@@ -1,0 +1,42 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.6555,
+      3.1381,
+      1.9286
+    ],
+    "min": [
+      -2.62,
+      -0.3032,
+      -1.9298
+    ],
+    "size": [
+      5.2755,
+      3.4413,
+      3.8584
+    ]
+  },
+  "budget_triangles": 3600,
+  "builder": "shed",
+  "bytes": 165400,
+  "file": "assets/forged/props/shed_byre.glb",
+  "id": "shed_byre",
+  "kind": "made",
+  "length_m": 5.2755,
+  "markers": {},
+  "materials": [
+    "mood_thatch",
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the posts",
+  "params": {
+    "depth": 2.6,
+    "eave": 1.6,
+    "rise": 1.35,
+    "seed": 52,
+    "width": 4.4
+  },
+  "triangles": 3150,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
