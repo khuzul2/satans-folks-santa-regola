@@ -311,7 +311,7 @@ func _lit(albedo: Color, light: float) -> Color:
 ## nearest vertex.
 func test_a_wound_stays_on_its_cloth_through_a_walk() -> void:
 	var body: Node3D = (load("res://assets/forged/characters/en_villager/en_villager.glb") as PackedScene).instantiate() as Node3D
-	add_child(body)
+	_root.add_child(body)
 	var mi: MeshInstance3D = body.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var skel: Skeleton3D = mi.get_node(mi.skeleton) as Skeleton3D
 	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
@@ -434,7 +434,7 @@ func test_a_wound_on_a_weapon_is_not_moved() -> void:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.mesh = BoxMesh.new()
 	mi.material_override = load("res://assets/forged/materials/characters/mat_en_villager_skin.tres") as Material
-	add_child(mi)
+	_root.add_child(mi)
 	BloodFx.stain_at(mi, Vector3(0.1, 0.2, 0.3), 0.6)
 	var set_at: Vector4 = _vec4(mi, &"wound_a")
 	var followed: int = _fx._followed.size()

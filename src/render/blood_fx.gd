@@ -35,7 +35,7 @@ const WOUND_UNIFORMS: Array[StringName] = [&"wound_a", &"wound_b", &"wound_c", &
 const ZONE_UNIFORM: StringName = &"blood_zone"
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
-const SEARCH_STRIDE: int = 2                    # vertices tried when a wound is bound to the skin
+const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 
@@ -819,8 +819,7 @@ func _await_bind(mi: MeshInstance3D, wound: Dictionary) -> void:
 	_follow_start(skel, mi.get_instance_id())
 
 
-## Binds `wound` to the skin as it stands now. The vertex arrays are SegmentMap's (read when the body was built); every
-## SEARCH_STRIDE-th vertex is near enough for a binding and halves the search.
+## Binds `wound` to the skin as it stands now. The vertex arrays are SegmentMap's (read when the body was built).
 func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> void:
 	var local: Vector3 = wound["pos"]
 	var skin: Skin = mi.skin
@@ -839,17 +838,37 @@ func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> voi
 		var x: Transform3D = skel.get_bone_global_pose(bone) * skin.get_bind_pose(k) if bone >= 0 else Transform3D.IDENTITY
 		posed.append(x)
 		back.append(x.affine_inverse() * local)
+	# Roughly first (the hit taken back through each vertex's strongest bone), then the near ones skinned in full: on a
+	# skirt the strongest bone alone is centimetres off.
 	var best: int = -1
 	var best_d: float = INF
-	for i: int in range(0, map.vertex_count, SEARCH_STRIDE):
+	var rough: int = -1
+	var rough_d: float = INF
+	for i: int in range(map.vertex_count):
 		var top: int = i * n
 		for j: int in range(i * n + 1, i * n + n):
 			if map.weights[j] > map.weights[top]:
 				top = j
 		var d: float = map.vertices[i].distance_squared_to(back[map.bones[top]])
-		if d < best_d:
-			best_d = d
+		if d < rough_d:
+			rough_d = d
+			rough = i
+		if d > NEAR_M * NEAR_M:
+			continue
+		var v: Vector3 = map.vertices[i]
+		var at: Vector3 = Vector3.ZERO
+		var sum: float = 0.0
+		for j: int in range(i * n, i * n + n):
+			var w: float = map.weights[j]
+			if w > 0.001:
+				at += (posed[map.bones[j]] * v) * w
+				sum += w
+		var off: float = (at / maxf(sum, 0.001)).distance_squared_to(local)
+		if off < best_d:
+			best_d = off
 			best = i
+	if best < 0:
+		best = rough
 	if best < 0:
 		return
 	var picks: Array[Vector2] = []                      # (weight, bind)
