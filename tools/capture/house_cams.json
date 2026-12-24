@@ -7,6 +7,7 @@
   {"name": "inn_front", "pos": [7.0, 1.7, 99.0], "look": [20.0, 3.6, 90.5]},
   {"name": "smithy", "poi": "poi_smith", "pos": [-3.6, 1.7, 9.5], "look": [0.2, 2.6, -3.0]},
   {"name": "house_5m", "poi": "poi_house_3", "pos": [2.6, 1.7, 4.0], "look": [-0.4, 2.3, -2.0]},
+  {"name": "house_8m", "poi": "poi_house_3", "pos": [3.4, 1.7, 7.2], "look": [-0.3, 2.5, -2.0]},
   {"name": "eave", "poi": "poi_house_3", "pos": [1.6, 1.6, 1.5], "look": [3.2, 2.75, -1.6], "fov": 60.0},
   {"name": "village_road", "pos": [0.0, 1.7, 74.0], "look": [-1.0, 3.0, 0.0]},
   {"name": "village_west", "pos": [-44.0, 1.7, 3.5], "look": [0.0, 2.6, 0.0]},

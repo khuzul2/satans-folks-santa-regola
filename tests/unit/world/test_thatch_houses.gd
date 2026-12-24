@@ -136,6 +136,7 @@ func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 		var mesh: ArrayMesh = load(BAKED % id) as ArrayMesh
 		var window: bool = false
 		var door: bool = false
+		var gable: bool = false
 		var bare: int = 0
 		for s: int in range(mesh.get_surface_count()):
 			var arrays: Array = mesh.surface_get_arrays(s)
@@ -146,7 +147,9 @@ func test_aged_houses_mark_their_windows_doors_and_plain_walls() -> void:
 			for m: Vector2 in marks:
 				window = window or absf(m.x - 10.0) < 1.9
 				door = door or absf(m.x - 14.0) < 1.9
+				gable = gable or is_equal_approx(m.x, 24.0)
 		assert_eq(bare, 0, "%s: every surface carries the mark" % id)
+		assert_eq(gable, TILED.has(id), "%s: only a tiled roof has gables" % id)
 		assert_true(window and (door or id == OPEN_FRONT), "%s: soot knows its windows (%s) and its door (%s)" % [id, window, door])
 
 

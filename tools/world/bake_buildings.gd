@@ -37,6 +37,7 @@ const AGE_DOOR: float = 14.0
 const AGE_PLAIN: float = 20.0
 const AGE_TILES: float = 21.0        # ridge along Z; 22 = ridge along X
 const TILES_FOOT: float = 0.64       # the tiles reach this far below the roof's origin
+const AGE_GABLE: float = 24.0        # the timbered gable under a tiled roof
 const AGE_CHIMNEY: float = 30.0
 const AGE_IRON: float = 40.0
 const WINDOW_HEAD: float = 2.55
@@ -402,6 +403,8 @@ static func _piece_of(node: Node, root: Node3D) -> Piece:
 	elif path.contains("-window-") or path.contains("_window-"):
 		piece.kind = AGE_WINDOW
 		piece.head = WINDOW_HEAD
+	elif path.contains("_roof-front-"):
+		piece.kind = AGE_GABLE
 	elif path.contains("_roof-round-tiles-"):
 		piece.kind = AGE_TILES
 		piece.ridge_x = absf(_relative(node, root).basis.z.x) > 0.5
@@ -422,6 +425,8 @@ static func _mark(at: Vector3, piece: Piece, merge: Merge, material: String) -> 
 	if piece.kind == AGE_PLAIN:
 		return Vector2(AGE_PLAIN, 0.0)
 	var local: Vector3 = piece.inverse * at
+	if piece.kind == AGE_GABLE:
+		return Vector2(AGE_GABLE, local.y)
 	if piece.kind == AGE_TILES:
 		return Vector2(AGE_TILES + (1.0 if piece.ridge_x else 0.0), local.y + TILES_FOOT)
 	return Vector2(piece.kind + clampf(local.x, -1.9, 1.9), local.y - piece.head)
