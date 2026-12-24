@@ -4,7 +4,10 @@
   "body": "male",
   "seed": 74,
   "target_triangles": 2300,
+  "blunt_fingers": true,
+  "wrist_hold_m": 0.14,
   "style": "tunic",
+  "day_tones": {"shirt": 0.7, "tunic": 0.95, "scarf": 1.6, "hood": 1.1, "hair": 1.27, "skirt": 0.85, "cuff": 2.2},
   "colours": {
     "skin": "#6A594D",
     "tunic": "#2A2622",
@@ -176,6 +179,9 @@
     "iris_k": 0.34
   },
   "dress": {
+    "tri_budget": 3950,
+    "head_target_triangles": 1234,
+    "wide_lane": true,
     "texture": {
       "coarse": 1.0,
       "grime": 0.9
@@ -196,10 +202,18 @@
         "rows": 4
       },
       {
+        "type": "neck_folds",
+        "key": "shirt",
+        "volume_m": 0.72,
+        "sag_m": 0.032
+      },
+      {
         "type": "beard",
         "key": "hair",
         "len_m": 0.085,
-        "fork_m": 0.035
+        "fork_m": 0.035,
+        "over": true,
+        "over_m": 0.018
       }
     ]
   }

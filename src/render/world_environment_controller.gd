@@ -29,6 +29,9 @@ const GRADE_PATHS: Array[String] = [
 const TUNING_PATH: String = "res://content/light/light_tuning.tres"
 
 static var _current: WorldEnvironmentController = null
+## The sun's size for its soft shadow. At .5 the few samples half miss between a hat's brim and the forehead under it and
+## draw a net of dots on the skin (VIS-29); the moon keeps its own.
+const SUN_ANGLE_DEG: float = 0.3
 
 @export var world_environment: WorldEnvironment
 @export var sun: DirectionalLight3D
@@ -599,6 +602,6 @@ func _build_environment() -> void:
 	environment.sdfgi_enabled = false
 	world_environment.environment = environment
 	for light: DirectionalLight3D in [sun, moon]:
-		light.light_angular_distance = 0.5
+		light.light_angular_distance = SUN_ANGLE_DEG if light == sun else 0.5
 		light.directional_shadow_max_distance = tuning.sun_shadow_max_distance
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY

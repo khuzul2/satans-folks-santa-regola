@@ -81,11 +81,15 @@ def main() -> int:
     b = cfg["bodies"]
     for cid in b["ids"]:
         params = dict(b["params"])
+        for group in b.get("day_groups", []):           # VIS-29: what the day shows of a person (master_skin, people_day)
+            if cid in group["ids"]:
+                params.update(group["params"])
         params.update(b.get("per_id", {}).get(cid, {}))
         rel = "res://assets/forged/materials/characters/mat_%s_skin.tres" % cid
         tex = {"albedo_tex": "res://assets/forged/characters/%s/%s_albedo.png" % (cid, cid),
                "roughness_tex": "res://assets/forged/characters/%s/%s_rough.png" % (cid, cid),
-               "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid)}
+               "normal_tex": "res://assets/forged/characters/%s/%s_normal.png" % (cid, cid),
+               "mask_tex": "res://assets/forged/characters/%s/%s_mask.png" % (cid, cid)}
         out[MAT_DIR / "characters" / ("mat_%s_skin.tres" % cid)] = tres("mat_%s_skin" % cid, shader, hatch, tex, params, None)
         imp = CHARS / cid / (cid + ".glb.import")
         mapping = {b["glb_material_template"].format(id=cid): rel}

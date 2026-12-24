@@ -22,6 +22,7 @@ var _cam: Camera3D
 var _env: WorldEnvironmentController
 var _weather: WeatherSystem
 var _data: Dictionary = {}
+var _cams: String = CAMS
 var _count: int = 0
 
 
@@ -41,7 +42,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_data = JSON.parse_string(FileAccess.get_file_as_string(CAMS))
+	_data = JSON.parse_string(FileAccess.get_file_as_string(_cams))
 	_main = (load(MAIN) as PackedScene).instantiate() as GameMain
 	add_child(_main)
 	while not _main.is_ready_to_play:
@@ -187,7 +188,9 @@ func _people(spot: Dictionary) -> Array[CombatActor]:
 		var a: CombatActor = Content.actor(id).scene.instantiate() as CombatActor
 		if id == &"en_villager":
 			a.archetype = villager
-			a.variant = i
+			a.variant = JsonUtil.to_int(row[3]) if row.size() > 3 else i
+		elif row.size() > 3:
+			a.variant = JsonUtil.to_int(row[3])
 		a.position = Vector3(x, _main.ground_y(x, z) + 0.05, z)
 		_main.world.add_child(a)
 		var d: Vector3 = _cam.global_position - a.global_position

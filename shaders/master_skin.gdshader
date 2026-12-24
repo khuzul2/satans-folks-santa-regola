@@ -66,8 +66,33 @@ uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
 // night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
 uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
 uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
+// by day a stain keeps its bright tones for the grade; under a lamp at full share it read as flat red paint
+uniform float blood_day_lamp : hint_range(0.0, 1.0) = 0.3;
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
+group_uniforms;
+
+// People by day, after the owner's reference (VIS-29): grey felted wool a step or two lighter with a weave that reads,
+// a faint warmth in the skin of the living, a trace of brown in leather. Where is what comes from <id>_mask.png
+// (tools/forge/cloth_mask.py). It has its own day fade (people_day_factor), exactly 0 from 19:00 on, so the approved
+// night is not touched; nothing on the player's arms, and no mask read at all on a material without the two switches. Of the chromas only the ratios of their linear channels count: the grade's own grey of the
+// painted colour is kept (GREY_W, content/light/mood_tuning.tres), so no tone moves with the hue. The chromas are far
+// stronger than what is meant to be seen because the grade takes most of a colour away again.
+group_uniforms people_day;
+uniform sampler2D mask_tex : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float day_cloth : hint_range(0.0, 1.0) = 0.0;          // 1: the cloth of this body is treated
+uniform float day_warmth : hint_range(-1.0, 1.0) = 0.0;        // 1: a living person; -1: cold grey skin (the dead); 0: as painted
+uniform vec3 day_skin_chroma : source_color = vec3(1.0, 0.75, 0.59);
+uniform vec3 day_leather_chroma : source_color = vec3(1.0, 0.78, 0.56);
+uniform float day_leather_gain : hint_range(1.0, 8.0) = 6.0;   // belts and bags were near black, where the grade keeps no colour
+uniform float day_leather_top : hint_range(0.02, 0.4) = 0.055;  // the grey they are lifted towards and never pass: under the wool
+uniform float day_hand_warmth : hint_range(0.0, 1.0) = 0.75;   // of the face's warmth on the hands
+uniform vec3 day_brass_chroma : source_color = vec3(1.0, 0.89, 0.61);
+uniform float day_cloth_gain : hint_range(0.0, 3.0) = 1.0;     // over the tone steps of the mask
+uniform float day_nap_rim : hint_range(0.0, 3.0) = 0.8;        // soft light on the nap where the cloth turns away
+uniform float day_skin_gain : hint_range(1.0, 3.0) = 1.0;       // the living: skin is the brightest thing of a person
+uniform float day_skin_top : hint_range(0.1, 1.0) = 0.62;       // lifted skin stays under this (about 0.55 on screen at noon)
+uniform float day_blotch : hint_range(0.0, 1.0) = 0.7;          // share of the large blotches taken out of the wool
 group_uniforms;
 
 // metres of surface per unit of UV, by segment, on the forged bodies: scales the rain patches to one size on torso and limbs
@@ -82,6 +107,7 @@ varying vec3 v_obj_n;
 varying vec3 v_world_n;
 varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
+varying float v_blood_lamp;   // by day, on a stain: the share of a lamp's light it takes, with the weave in it
 varying float v_film_lamp;  // the lamps' share of it
 varying float v_skin_day;  // 0-1: bare skin by day
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
@@ -122,6 +148,66 @@ float luma3(vec3 c) {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
 }
 
+const float MASK_GAIN_MAX = 6.0;                          // cloth_mask.py GAIN_MAX
+const vec3 GREY_W = vec3(0.04, 0.56, 0.40);               // MoodTuning.grey_weights
+const float BLOTCH_MID_M = 0.016;                         // the blotches taken out lie between this and four times this
+const float BLOTCH_NEAR_M = 3.0;                          // from here the correction fades out
+const float BLOTCH_FAR_M = 4.5;                           // and is gone: the pixels are as large as the blotches
+
+// `c` in the hue of `chroma`, its grade-grey unchanged.
+vec3 hued(vec3 c, vec3 chroma) {
+	return chroma * (dot(c, GREY_W) / max(dot(chroma, GREY_W), 0.0001));
+}
+
+// 0-1: paint that is meant to stay red (lashes, sores, raw flesh).
+float red_paint(vec3 c) {
+	float hi = max(c.r, max(c.g, c.b));
+	float span = hi - min(c.r, min(c.g, c.b));
+	return step(hi, c.r) * smoothstep(0.62, 0.75, span / max(hi, 0.0001)) * step(c.g, c.b * 1.6 + 0.004);
+}
+
+// The painted albedo of a person as the day shows it (VIS-29). `day` 0-1, `turn` 1 - |N.V|, `part` the segment.
+void people_day(vec4 cls, float day, float turn, int part, float calm, inout vec3 albedo, inout float rough, inout float spec) {
+	// a body greyed through `tint` (the borrowed villager skins of the fodder that stands in for the Struck) is cold
+	float warmth = all(greaterThan(tint.rgb, vec3(0.99))) ? day_warmth : -abs(day_warmth);
+	float living = step(0.001, warmth);
+	float keep = 1.0 - red_paint(albedo);
+	// hands wear no cloth: a grey fleck of the paint there counts as skin on the living
+	bool hand = part == 5 || part == 8;
+	float cloth = hand ? 0.0 : smoothstep(0.02, 0.12, cls.r) * day_cloth * day * keep;
+	if (cloth > 0.0) {
+		vec3 felt = vec3(dot(albedo, GREY_W)) * max(cls.r * MASK_GAIN_MAX, 0.7) * day_cloth_gain * (cls.a * 2.0)
+				* (1.0 + day_nap_rim * turn * turn * turn);
+		felt *= calm;
+		albedo = mix(albedo, felt, cloth);
+		rough = mix(rough, max(rough, 0.95), cloth);
+		spec *= 1.0 - 0.5 * cloth;
+	}
+	float flecks = (hand && warmth > 0.0) ? step(0.02, cls.r) : 0.0;
+	float skin = smoothstep(0.25, 0.75, max(cls.g, flecks)) * day * keep * abs(warmth);
+	skin *= (warmth > 0.0 && hand) ? day_hand_warmth : 1.0;
+	// pale skin times a warm chroma passes 1 in red: held there
+	vec3 bare = vec3(dot(albedo, GREY_W));
+	if (warmth > 0.0) {
+		// lifted, then eased under day_skin_top (soft, so dirt and shadows stay); never below what the chroma alone gives
+		vec3 lifted = hued(albedo, day_skin_chroma) * day_skin_gain;
+		float x = max(max(lifted.r, max(lifted.g, lifted.b)), 0.0001);
+		float eased = x / pow(1.0 + pow(x / day_skin_top, 4.0), 0.25);
+		bare = min(lifted * (max(eased, min(x / day_skin_gain, 1.0)) / x), vec3(1.0));
+	}
+	albedo = mix(albedo, bare, skin);
+	// no fittings on the lower arms and hands: a yellow fleck there is paint, not brass
+	bool arm = hand || part == 4 || part == 7;
+	float brass = arm ? 0.0 : smoothstep(0.25, 0.45, cls.b) * (1.0 - smoothstep(0.55, 0.75, cls.b));
+	float leather = smoothstep(0.55, 0.85, cls.b);
+	// the living only: the dead and the straw man keep their straps as painted
+	float dull = max(dot(albedo, GREY_W), 0.0001);
+	float up = dull * day_leather_gain;
+	float tone = max(up / sqrt(1.0 + pow(up / day_leather_top, 2.0)), dull);
+	albedo = mix(albedo, hued(albedo, day_leather_chroma) * (tone / dull), leather * living * day_cloth * day * keep);
+	albedo = mix(albedo, hued(albedo, day_brass_chroma), brass * living * day);
+}
+
 // 0-1: does this painted (linear) albedo look like skin: warm, hue 12-38 degrees, saturation 0.2-0.6 as displayed.
 float skin_like(vec3 linear_color) {
 	vec3 c = pow(max(linear_color, vec3(0.0)), vec3(1.0 / 2.2));
@@ -134,6 +220,11 @@ float skin_like(vec3 linear_color) {
 	float sat = span / hi;
 	return smoothstep(8.0, 14.0, hue) * (1.0 - smoothstep(36.0, 42.0, hue))
 			* smoothstep(0.17, 0.23, sat) * (1.0 - smoothstep(0.58, 0.64, sat));
+}
+
+// The people's day: whole until late afternoon, gone at 19:00 when the night begins (the old skin lift keeps its own).
+float people_day_factor(float hour) {
+	return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour));
 }
 
 void fragment() {
@@ -169,6 +260,33 @@ void fragment() {
 	v_skin_day = bare * day_k * skin_like(painted);
 	albedo *= mix(1.0, skin_day_gain, v_skin_day);
 	v_day_figure = day_k * float(vm_params.x <= 0.0);
+	float day_blood = 0.0;       // 0-1: blood here takes its day colours (people's cloth, never skin)
+	float weave = 1.0;
+	// uniforms only in the condition: animals, demons, shades, the player's arms and every body at night read no mask
+	if (vm_params.x <= 0.0 && (day_cloth > 0.0 || day_warmth != 0.0) && people_day_factor(g_time_of_day) > 0.0) {
+		float day = people_day_factor(g_time_of_day) * float(v_cap < 0.5);
+		vec4 cls = texture(mask_tex, UV);
+		// cloth and leather only: not skin, not the hands, not an eyeball (the head's part without any class)
+		float other = float(part == 5 || part == 8 || (part == 1 && max(cls.r, cls.b) < 0.02));
+		day_blood = day * (1.0 - smoothstep(0.25, 0.75, cls.g)) * (1.0 - other);
+		// the paint's blotches between about 2 and 6 cm, partly evened out; the finer weave and the broad folds stay.
+		// Read at levels fixed in metres of the body, and only well inside one garment, or the neighbours would bleed in
+		float calm = 1.0;
+		float close = 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist);
+		if (close > 0.0 && cls.r > 0.0) {
+			float texels_per_m = float(textureSize(albedo_tex, 0).x) / FILM_M_PER_UV[clamp(part, 0, 12)];
+			float lod = max(log2(BLOTCH_MID_M * texels_per_m), 0.0);
+			float mid = dot(textureLod(albedo_tex, UV, lod).rgb, GREY_W);
+			float wide = dot(textureLod(albedo_tex, UV, lod + 2.0).rgb, GREY_W);
+			// the mask is half the albedo's size: one level lower is the same patch of body
+			float inside = 1.0 - smoothstep(0.04, 0.12, abs(textureLod(mask_tex, UV, lod + 1.0).r - cls.r));
+			calm = pow(clamp(wide / max(mid, 0.0001), 0.7, 1.4), day_blotch * close * inside);
+			weave = mix(1.0, clamp(dot(painted, GREY_W) / max(mid, 0.0001), 0.75, 1.25), close);
+		}
+		// no nap rim on a fold that faces the sky: seen edge-on it showed as a pale sliver on the shoulder
+		float sky = smoothstep(0.5, 0.85, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y);
+		people_day(cls, day, (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * (1.0 - sky), part, calm, albedo, rough, spec);
+	}
 
 	// stump cap: raw flesh with a pale bone disc in the middle of the cut
 	if (v_cap > 0.5) {
@@ -187,15 +305,21 @@ void fragment() {
 		blood_cov = blood_apply(P, 0.5, max(blood_amount, 0.45), blood_dry, 1.0, 0.0, albedo, rough, cap_spec_k);
 		spec *= cap_spec_k;
 	} else if (blood_amount > 0.003) {
-		float b1 = nz_fbm2(vec2(P.x * 23.0 + P.z * 19.0, P.y * 7.0) + 5.3);
-		float b2 = nz_fbm2(vec2(P.x * 17.0 + P.z * 13.0, P.y * 1.2) + 1.7);
-		float b3 = nz_fbm2(vec2(P.x * 34.0 + P.z * 27.0, P.y * 31.0) + 2.9);
-		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age, b1, b2, b3, albedo, rough, spec);
+		blood_cov = blood_apply_splats(P, blood_amount, blood_dry, wound_a, wound_b, wound_c, wound_d, wound_age,
+				day_blood, weave,
+				vec3(UV * FILM_M_PER_UV[clamp(part, 0, 12)], 1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist)), albedo, rough, spec);
 	}
 
 	// rain: darker, glossier
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
-	albedo *= mix(1.0, wet_albedo, wet);
+	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
+	albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));
+	v_blood_lamp = 1.0;
+	if (red_here > 0.0) {
+		// threads about 5 mm, gone with distance: the lit stain keeps the cloth's grain and no flat face
+		float grain = (nz_value(UV * FILM_M_PER_UV[clamp(part, 0, 12)] * 200.0) - 0.5) * (1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist));
+		v_blood_lamp = mix(1.0, blood_day_lamp * weave * weave * (1.0 + grain * 1.6), red_here);
+	}
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
@@ -208,7 +332,7 @@ void fragment() {
 	rough *= mix(1.0 - 0.3 * wet, wet_film_roughness, film);
 
 	// crevice ink: AO map, up close only (woodcut)
-	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade;
+	float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
 	albedo = mix(albedo, ink_color, clamp(ink * 1.6, 0.0, 1.0));
 
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
@@ -237,7 +361,7 @@ void light() {
 	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
 	vec3 light_color = LIGHT_COLOR;
 	if (!LIGHT_IS_DIRECTIONAL) {
-		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey) * v_blood_lamp;
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
