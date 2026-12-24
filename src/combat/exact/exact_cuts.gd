@@ -91,7 +91,6 @@ static var _tuning: ExactCuts = null
 @export var tine_stretch: Vector2 = Vector2(1.15, 1.5)
 @export var tine_wait_ticks: int = 4            # the fork's holes are read this long after the blow is counted: it lands then
 @export var tine_length_m: float = 0.25         # how much of the drawn shaft, back from the tip, is a tine
-@export var knife_hang_deg: float = 38.0        # a stuck thrown knife's handle droops by this much
 @export var thrust_soak: float = 1.5            # a slit bleeds this much more into the cloth than a sweep's gash
 # outside Ire a killing blow severs when it is strong (CombatActor.is_strong_blow); 0: from the damage that ends a Revived
 # (AmbushTuning.revive_head_blow_damage), so that there is one number. Tests set their own.

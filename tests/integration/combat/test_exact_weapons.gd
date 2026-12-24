@@ -507,3 +507,21 @@ func test_switch_off_changes_nothing_for_any_weapon() -> void:
 					assert_true(mask != 0, "handaxe: switched on, it still severs")
 					continue
 				assert_eq(on[key], off[key], "%s: %s unchanged by the switch" % [NAMES[slot], key])
+
+
+## A stuck shaft lies as it flew, with the exact cuts as without them.
+func test_a_stuck_shaft_keeps_its_flight() -> void:
+	for slot: int in [BOW, THROWN]:
+		var ways: Array[Vector3] = []
+		for on: bool in [false, true]:
+			ExactCuts.enabled = on
+			await _setup(slot)
+			var a: CombatActor = await _foe(&"en_brigand", AT_M[slot], [Enums.BodyPart.TORSO])
+			assert_true(await _attack(slot, a), "%s lands" % NAMES[slot])
+			var stuck: Array[Projectile] = ProjectilePool.ensure(a).stuck_list()
+			assert_eq(stuck.size(), 1, "%s stays in the body" % NAMES[slot])
+			if stuck.size() == 1:
+				ways.append(-stuck[0].global_basis.z)
+		if ways.size() == 2:
+			var off: float = rad_to_deg(ways[0].angle_to(ways[1]))
+			assert_true(off < 2.0, "%s: %.1f deg off its flight" % [NAMES[slot], off])

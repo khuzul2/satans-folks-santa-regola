@@ -299,17 +299,8 @@ func _strike(recv: Node, part: Enums.BodyPart, surface: StringName, point: Vecto
 		_make_noise(point)
 		recycle()                          # a shot that reached the player is spent (it does not ride the first-person body)
 		return true
-	_stick(parent_node, point, _hung(dir) if wounded else dir)
+	_stick(parent_node, point, dir)
 	return true
-
-
-## A thrown knife that wounds exactly (trial "exact cuts") comes to rest turned end over end a little, its handle drooping:
-## stuck dead along its flight it showed only its round pommel and read as a tube.
-func _hung(dir: Vector3) -> Vector3:
-	var side: Vector3 = dir.cross(Vector3.UP)
-	if spec.id != &"proj_throwing_knife" or side.length() < 0.1:
-		return dir
-	return dir.rotated(side.normalized(), deg_to_rad(ExactCuts.tuning().knife_hang_deg))
 
 
 func _stick_in_world(body: Node3D, point: Vector3, normal: Vector3, dir: Vector3) -> void:
