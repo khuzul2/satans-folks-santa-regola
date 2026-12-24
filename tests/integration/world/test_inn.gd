@@ -209,6 +209,10 @@ func test_the_gate_lantern_is_the_inns() -> void:
 	var night: NightLights = gate.get_node("NightLights") as NightLights
 	assert_true(night.materials.has(glass.mesh.surface_get_material(0)), "the clock fades the glass")
 	_assert_far_point(gate, night)
+	var far_mat: ShaderMaterial = (gate.get_node("LanternFar") as LanternFar).material_override as ShaderMaterial
+	var share: Variant = far_mat.get_shader_parameter(&"fog_share")
+	var held: float = share if share is float else 1.0
+	assert_true(held < 1.0, "the gate point is held down in fog weather only")
 	var light: OmniLight3D = gate.get_node("Lamps/GateLantern") as OmniLight3D
 	assert_almost(light.light_energy, 2.0, 0.001)
 	assert_almost(light.omni_range, 32.0, 0.001)

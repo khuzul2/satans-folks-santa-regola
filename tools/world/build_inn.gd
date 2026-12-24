@@ -32,6 +32,7 @@ const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 const GLOW_Z: float = 0.0
 const LANTERN_GLOW: float = 2.4   # the flame's spot on an iron lantern's glass; 16 burnt out to white (VIS-24)
 const FAR_SHADER: String = "res://shaders/lantern_far.gdshader"
+const GATE_FOG_SHARE: float = 0.58     # the gate point in fog weather stands as bright as it did (VIS-24)
 const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
@@ -950,7 +951,8 @@ func _build_gate() -> bool:
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
 	var gate_light: OmniLight3D = _lamp(lamps, root, "GateLantern", Vector3(mid, 3.26, 0.4), 2.0, 32.0)
-	var far: LanternFar = _lantern_far(root, Vector3(mid, 3.26, 0.0), Vector2(0.42, 0.5), 3.5, Vector2(22.0, 45.0))
+	var far: LanternFar = _lantern_far(root, Vector3(mid, 3.26, 0.0), Vector2(0.42, 0.5), 6.0, Vector2(22.0, 45.0))
+	_far_mat.set_shader_parameter(&"fog_share", GATE_FOG_SHARE)
 	var night: NightLights = NightLights.new()
 	night.lights = [gate_light] as Array[Light3D]
 	night.materials = [_lantern_material()] as Array[StandardMaterial3D]

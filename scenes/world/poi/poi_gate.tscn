@@ -66,7 +66,7 @@ resource_name = "mat_inn_lantern_far"
 render_priority = 0
 shader = ExtResource("3_vv2uw")
 shader_parameter/color = Color(1, 0.46, 0.14, 1)
-shader_parameter/glow = 3.5
+shader_parameter/glow = 6.0
 shader_parameter/level = null
 shader_parameter/fade_m = Vector2(22, 45)
 shader_parameter/fog_begin = null
@@ -75,49 +75,50 @@ shader_parameter/fog_curve = null
 shader_parameter/fog_density = null
 shader_parameter/air_density = null
 shader_parameter/air_length = null
+shader_parameter/fog_share = 0.58
 
 [sub_resource type="QuadMesh" id="QuadMesh_8xnsb"]
 size = Vector2(0.42, 0.5)
 center_offset = Vector3(0, 0, 0.45)
 
-[node name="PoiGate" type="Node3D" unique_id=1956867753]
+[node name="PoiGate" type="Node3D" unique_id=1891149638]
 
-[node name="Shell" type="MeshInstance3D" parent="." unique_id=1678173363]
+[node name="Shell" type="MeshInstance3D" parent="." unique_id=432189770]
 mesh = ExtResource("1_rfj0v")
 
-[node name="ShellBody" type="StaticBody3D" parent="." unique_id=670773528]
+[node name="ShellBody" type="StaticBody3D" parent="." unique_id=1616536672]
 collision_mask = 0
 
-[node name="Solid0" type="CollisionShape3D" parent="ShellBody" unique_id=1390300952]
+[node name="Solid0" type="CollisionShape3D" parent="ShellBody" unique_id=1741178290]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 2.1, 0)
 shape = SubResource("BoxShape3D_rpuqi")
 
-[node name="Solid1" type="CollisionShape3D" parent="ShellBody" unique_id=1075790128]
+[node name="Solid1" type="CollisionShape3D" parent="ShellBody" unique_id=267581177]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 2.1, 0)
 shape = SubResource("BoxShape3D_5k5ut")
 
-[node name="Solid2" type="CollisionShape3D" parent="ShellBody" unique_id=1342138876]
+[node name="Solid2" type="CollisionShape3D" parent="ShellBody" unique_id=514562738]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.1, 1, 0)
 shape = SubResource("BoxShape3D_ole6m")
 
-[node name="LanternGlass" type="MeshInstance3D" parent="." unique_id=1230383675]
+[node name="LanternGlass" type="MeshInstance3D" parent="." unique_id=815793994]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_r3yh2")
 
-[node name="LanternIron" type="MeshInstance3D" parent="." unique_id=1912378637]
+[node name="LanternIron" type="MeshInstance3D" parent="." unique_id=1417407277]
 cast_shadow = 0
 mesh = SubResource("ArrayMesh_dhs40")
 
-[node name="Lamps" type="Node3D" parent="." unique_id=297777195]
+[node name="Lamps" type="Node3D" parent="." unique_id=189451576]
 
-[node name="GateLantern" type="OmniLight3D" parent="Lamps" unique_id=1197425790 groups=["lamp"]]
+[node name="GateLantern" type="OmniLight3D" parent="Lamps" unique_id=793190153 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.26, 0.4)
 light_color = Color(0.851, 0.541, 0.227, 1)
 light_energy = 2.0
 omni_range = 32.0
 omni_attenuation = 1.4
 
-[node name="LanternFar" type="MeshInstance3D" parent="." unique_id=1846060044 node_paths=PackedStringArray("night")]
+[node name="LanternFar" type="MeshInstance3D" parent="." unique_id=738295822 node_paths=PackedStringArray("night")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 3.26, 0)
 material_override = SubResource("ShaderMaterial_hmjw3")
 cast_shadow = 0
@@ -125,7 +126,7 @@ mesh = SubResource("QuadMesh_8xnsb")
 script = ExtResource("4_wanb8")
 night = NodePath("../NightLights")
 
-[node name="NightLights" type="Node" parent="." unique_id=1354417607 node_paths=PackedStringArray("lights")]
+[node name="NightLights" type="Node" parent="." unique_id=1543875667 node_paths=PackedStringArray("lights")]
 script = ExtResource("5_rj4xu")
 lights = [NodePath("../Lamps/GateLantern")]
 materials = Array[StandardMaterial3D]([SubResource("StandardMaterial3D_pm237")])
