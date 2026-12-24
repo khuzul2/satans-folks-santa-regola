@@ -156,10 +156,11 @@ func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
 	var mat: StandardMaterial3D = glass.mesh.surface_get_material(0) as StandardMaterial3D
 	assert_true(night.materials.has(mat), "the clock fades the glass")
 	night.apply(1.0)
-	assert_true(mat.emission_energy_multiplier > 2.0 and mat.emission_energy_multiplier <= 6.0, "amber, not burnt out")
+	assert_true(mat.emission_energy_multiplier > 1.0 and mat.emission_energy_multiplier <= 3.0, "amber, not burnt out")
 	night.apply(0.0)
 	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
 	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
+	assert_true(mat.emission.r > 3.0 * mat.emission.b, "amber light")
 	var pane: AABB = glass.get_aabb()
 	var frame: AABB = iron.get_aabb()
 	assert_true(frame.encloses(pane), "iron outside the glass on every side")
