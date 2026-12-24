@@ -649,7 +649,7 @@ def dress_square():
 def dress_church():
     poi = "poi_church"
     r = random.Random(11)
-    # graves (content_src/world/graves.json, shared with author_village.gd): a mound in the mud before each cross, weeds, puddles between the rows
+    # graves (content_src/world/graves.json, shared with author_village.gd): weeds, puddles between the rows
     for row in range(5):        # the draws of the former stone rows: trees, straw and weeds below stay as they were approved
         for col in range(9):
             sx, sz = -11.0 + 2.6 * col + 0.5 * hash01(row, col, 1), 10.0 - 2.4 * row + 0.5 * hash01(row, col, 2)
@@ -657,12 +657,7 @@ def dress_church():
                 r.choice((0, 1, 2)), r.uniform(0, 1), r.uniform(0, 1)
     rg = random.Random(39)
     yard = json.load(open(os.path.join(ROOT, "content_src/world/graves.json")))
-    own_mound = ("grave_cross_a", "grave_cross_b", "grave_cross_e")
-    for k, g in enumerate(yard["graves"]):
-        t = math.radians(g["yaw"])
-        ax, az = math.sin(t), math.cos(t)
-        if g["piece"] not in own_mound and k % 5 != 3:          # some graves have long sunk back into the ground
-            add(poi, "dr/grave_mound", g["x"] + ax * 1.05, g["z"] + az * 1.05, g["yaw"] + rg.uniform(-7, 7), rg.uniform(0.9, 1.08), check=False)
+    for g in yard["graves"]:
         if rg.random() < 0.35:
             add(poi, rg.choice(["dr/nettles", "sn/plant-1", "dr/nettles"]), g["x"] + rg.choice([-0.55, 0.55]), g["z"] - 0.2, rg.uniform(0, 360), rg.uniform(0.4, 0.7), check=False)
     for x, z, sc in ((-4.6, 3.6, 1.7), (-9.6, 7.9, 1.3), (-3.2, 8.2, 1.2), (4.2, 1.4, 1.6), (7.6, 3.7, 1.3), (10.4, 5.8, 1.5), (4.6, 5.9, 1.1), (9.0, -3.9, 1.6),

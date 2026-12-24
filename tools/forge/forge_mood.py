@@ -579,6 +579,38 @@ def build_grave_cross(p: dict) -> tuple[Mesh, dict]:
     return m, {}
 
 
+def build_grave_mound(p: dict) -> tuple[Mesh, dict]:
+    """The earth of an old grave, sunk and uneven. Origin: its middle, on the ground; it runs along Godot Z."""
+    m = Mesh()
+    _mound(m, p["width"], p["length"], p["height"], p["seed"], 0.0, 0.05)
+    return m, {}
+
+
+def build_crypt_seal(p: dict) -> tuple[Mesh, dict]:
+    """The sealed stair of the church crypt: a sunk kerb of worn stones and a heavy ledger that broke across, with two iron-dark ring stubs.
+    Origin: its middle, on the ground; it runs along Godot Z. Nothing stands higher than a step."""
+    m = Mesh()
+    rng = random.Random(p["seed"])
+    half, long = p["width"] / 2, p["length"] / 2
+    for side in (-1, 1):                                                        # kerb: stones of unequal length, some sunk
+        y = -long
+        while y < long - 0.1:
+            run = min(rng.uniform(0.45, 0.85), long - y)
+            m.block((0.30, run - 0.02, 0.24), (side * (half - 0.13) + rng.uniform(-0.03, 0.03), y + run / 2, rng.uniform(-0.06, 0.01)), "stone", rng, 0.03, 0.05, rng.uniform(-0.05, 0.05))
+            y += run
+        x = -half + 0.30
+        while x < half - 0.35:
+            run = min(rng.uniform(0.45, 0.80), half - 0.28 - x)
+            m.block((run - 0.02, 0.30, 0.24), (x + run / 2, side * (long - 0.13), rng.uniform(-0.06, 0.01)), "stone", rng, 0.03, 0.05, rng.uniform(-0.04, 0.04))
+            x += run
+    lx, ly = p["width"] - 0.62, p["length"] - 0.62
+    for part, mid, drop in ((0.58, -0.21, 0.0), (0.40, 0.295, -0.045)):          # the ledger, broken: the smaller part has sunk
+        m.block((lx, ly * part, 0.20), (rng.uniform(-0.03, 0.03), ly * mid, 0.03 + drop), "stone", rng, 0.03, 0.045, rng.uniform(-0.03, 0.03) + drop, cuts=2)
+    for y in (-0.36, 0.30):
+        m.block((0.20, 0.07, 0.07), (0.05, ly * y, 0.14), "timber", rng, 0.01, 0.02, rng.uniform(-0.4, 0.4))
+    return m, {}
+
+
 def build_open_grave(p: dict) -> tuple[Mesh, dict]:
     """An open grave that lies ON the ground: the terrain needs no hole. A rim of thrown earth stands round the pit, inside it dark walls go down to a
     black floor just above the ground, so from a man's height it reads as deep. The spoil heap lies on +X with a spade in it. Origin: middle of the
@@ -792,7 +824,7 @@ TILE["Leaves_Pine"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine, "roots": build_roots}
+            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine, "roots": build_roots}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
            "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower",
            "roots": "middle of the upper lip of the cave mouth"}

@@ -2316,7 +2316,7 @@
       "id": "grave_crosses",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, and an open grave that lies on the ground (rim, pit, spoil heap, spade)",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, an open grave that lies on the ground (rim, pit, spoil heap, spade), two old mounds and the sealed stone over the crypt stair",
       "script": "tools/forge/forge_mood.py",
       "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json; python tools/import/prop_materials.py; python tools/gd.py import",
       "source_material": "built from formulas and seeded noise (content_src/models/graves.json), no source mesh",
@@ -2334,7 +2334,13 @@
         "assets/forged/props/grave_cross_f.glb",
         "assets/forged/props/grave_cross_f.json",
         "assets/forged/props/open_grave.glb",
-        "assets/forged/props/open_grave.json"
+        "assets/forged/props/open_grave.json",
+        "assets/forged/props/grave_mound_a.glb",
+        "assets/forged/props/grave_mound_a.json",
+        "assets/forged/props/grave_mound_b.glb",
+        "assets/forged/props/grave_mound_b.json",
+        "assets/forged/props/crypt_seal.glb",
+        "assets/forged/props/crypt_seal.json"
       ]
     }
   ]

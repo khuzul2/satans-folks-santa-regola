@@ -63,6 +63,10 @@ const TOWER_BUTTRESS_UP: float = 7.0
 const TOWER_CORNER_HALF: float = 0.27
 const TOWER_CORNER_FROM: float = 2.4
 const GRAVES: String = "res://content_src/world/graves.json"
+const OWN_MOUND: Array[String] = ["grave_cross_a", "grave_cross_b", "grave_cross_e"]
+## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
+const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 10.0)
+const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.5)
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
 const FIRST_SQUARE_LANTERN: int = 5
@@ -533,6 +537,19 @@ func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
 	b.lamp(glass, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
 
 
+## Old earth before the graves whose cross has none of its own; every fifth has long sunk back into the ground.
+func _mounds(b: VillageBuilder, graves: Array) -> void:
+	for i: int in range(graves.size()):
+		var grave: Dictionary = graves[i]
+		if OWN_MOUND.has(JsonUtil.get_string(grave, "piece")) or i % 5 == 3:
+			continue
+		var yaw: float = JsonUtil.get_float(grave, "yaw")
+		var along: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0.0, 0.0, 1.0)
+		var at: Vector3 = Vector3(JsonUtil.get_float(grave, "x"), 0.0, JsonUtil.get_float(grave, "z")) + along * 1.15
+		b.scene("res://assets/forged/props/grave_mound_%s.glb" % ("a" if VillageBuilder.hash01(i, 3, 5) < 0.5 else "b"), at,
+				yaw + (VillageBuilder.hash01(i, 7, 2) - 0.5) * 14.0 + (180.0 if VillageBuilder.hash01(i, 1, 9) < 0.5 else 0.0), 0.9 + 0.2 * VillageBuilder.hash01(i, 4, 4))
+
+
 func _churchyard(b: VillageBuilder) -> void:
 	# Iron fence round the yard, a gate in front of the great doors, a path of cobbles.
 	var x0: float = -13.0
@@ -565,6 +582,10 @@ func _churchyard(b: VillageBuilder) -> void:
 			b.model("res://assets/forged/props/%s.glb" % piece, at, yaw, GRAVE_CROSS_SOLID, scl)
 		else:
 			b.mod("gy/" + piece, at + Vector3(0.0, -0.06, 0.0), yaw, scl).rotation_degrees.z = yaw * 0.35      # sunk and leaning
+	_mounds(b, JsonUtil.get_array(yard, "graves"))
+	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then earth covers it, with the sealed stone.
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.012, 0.0), "mat_ground_mud")
+	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
 	var count: int = 0
 	for entry: Variant in JsonUtil.get_array(yard, "plots"):
 		var plot: Array = entry
