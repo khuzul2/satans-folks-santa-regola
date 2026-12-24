@@ -48,6 +48,8 @@ func _ready() -> void:
 			library.request(id)
 		if ambience != null:
 			ambience.set_drone_stems(false)
+	Log.info(&"audio", &"music_files", {"shadow": "music" if bed_available() else "old drone",
+			"missing": library.missing().size(), "tracks": library.ids().size()})
 	triggers = MusicTriggers.new()
 	triggers.name = "Triggers"
 	triggers.setup(self)
@@ -410,6 +412,8 @@ func _start(score: MusicScore) -> bool:
 		v.start()
 	AudioServer.unlock()
 	score.started = true
+	for v: MusicVoice in score.voices:
+		Log.info(&"audio", &"music_started", {"score": String(score.key), "file": library.path(v.id), "playing": v.playing()})
 	return true
 
 

@@ -4,12 +4,11 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://m4bf7oudm1iu"
-path="res://.godot/imported/open_grave.glb-20a08ab03b0fd7c7899b755f3c8f1af5.scn"
+valid=false
 
 [deps]
 
 source_file="res://assets/forged/props/open_grave.glb"
-dest_files=["res://.godot/imported/open_grave.glb-20a08ab03b0fd7c7899b755f3c8f1af5.scn"]
 
 [params]
 
