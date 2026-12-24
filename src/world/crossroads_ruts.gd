@@ -55,9 +55,9 @@ void fragment() {
 	col = mix(col, mix(groove_col, mud_col, damp) * (0.8 + 0.4 * tex), groove);
 	float a = (groove * 0.92 * kept * mix(1.0, 0.4, damp) + crown * 0.5 * mix(1.0, 0.5, day_k) + lip * 0.3 * kept * mix(1.0, 0.5, day_k)) * edge * COLOR.a;
 	col *= 1.0 - wet * (0.35 + 0.2 * groove * (1.0 - day_k));   // wet mud darkens, standing water in the grooves most
-	// water stands in the grooves in places and shows the day's sky, dimming with it
+	// water stands in the grooves in places, only where the track is there, and shows the day's sky, dimming with it
 	float shore = nz_value(along * 0.6 + 91.0) + (nz_value(vec2(x, UV.y) * 7.0) - 0.5) * 0.22;    // ragged, as the ground's pools
-	float water = smoothstep(0.45, 0.6, groove) * smoothstep(0.6, 0.63, shore) * damp * edge * COLOR.a;
+	float water = smoothstep(0.45, 0.6, groove) * smoothstep(0.6, 0.63, shore) * smoothstep(0.2, 0.6, kept) * damp * edge * COLOR.a;
 	ALBEDO = mix(col, vec3(0.02), water);
 	EMISSION = vec3(0.016, 0.018, 0.02) * g_sky_water * water;
 	a = max(a, water * 0.9);
