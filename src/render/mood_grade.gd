@@ -13,7 +13,7 @@ static var _tables: Dictionary = {}      # tuning instance id -> [PackedInt32Arr
 static var _held: Array[MoodTuning] = []  # kept alive, so a tuning is built once however often its scene is reloaded
 const INSIDE_STEPS: int = 8              # MOOD-16: blend steps from outside (0) to indoors
 static var _indoor: Dictionary = {}      # tuning instance id -> {step * 100 + blend: ImageTexture3D}
-static var _jobs: Dictionary = {}        # the same keys -> [task id, result holder] of a blend under way
+static var _jobs: Dictionary = {}        # tuning instance id -> {the same keys: [task id, result holder] of a blend under way}
 static var _kept: Array[MoodTables] = []  # the baked set, held so that it is unpacked once
 
 
@@ -231,7 +231,7 @@ static func step_of(hour: float, t: MoodTuning) -> int:
 ## Step `k`'s table, outside or indoors.
 static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
 	var baked: MoodTables = MoodTables.matching(t)
-	if baked != null:
+	if baked != null and (not inside or baked.has_inside()):
 		if not _kept.has(baked):
 			_kept.append(baked)
 		return baked.inside_table(k) if inside else baked.table(k)
@@ -243,17 +243,18 @@ static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
 ## texture at most is made per call.
 static func warm(hour: float, t: MoodTuning) -> void:
 	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
-	for key: int in _jobs.keys():
-		var job: Array = _jobs[key]
+	var jobs: Dictionary = _jobs.get_or_add(t.get_instance_id(), {})
+	for key: int in jobs.keys():
+		var job: Array = jobs[key]
 		var task: int = job[0]
 		if WorkerThreadPool.is_task_completed(task):
 			WorkerThreadPool.wait_for_task_completion(task)
 			var holder: Array = job[1]
 			var blended: PackedInt32Array = holder[0]
 			made[key] = texture_from_table(blended, t.table_size)
-			_jobs.erase(key)
+			jobs.erase(key)
 			return
-	if not _jobs.is_empty():
+	if not jobs.is_empty():
 		return
 	var now: int = step_of(hour, t)
 	for k: int in [now, mini(now + 1, t.night_steps), maxi(now - 1, 0)]:
@@ -268,8 +269,27 @@ static func warm(hour: float, t: MoodTuning) -> void:
 				var indoors: PackedInt32Array = table_at(k, t, true)
 				var w: int = j * 256 / INSIDE_STEPS
 				var task: int = WorkerThreadPool.add_task(func() -> void: holder[0] = blend_table(outside, indoors, w))
-				_jobs[key] = [task, holder]
+				jobs[key] = [task, holder]
 				return
+
+
+## Waits for every blend under way: a task nobody claims is an error at quit.
+static func finish_jobs() -> void:
+	for id: int in _jobs:
+		var jobs: Dictionary = _jobs[id]
+		for key: int in jobs:
+			var job: Array = jobs[key]
+			var task: int = job[0]
+			WorkerThreadPool.wait_for_task_completion(task)
+	_jobs.clear()
+
+
+static func jobs_under_way() -> int:
+	var n: int = 0
+	for id: int in _jobs:
+		var jobs: Dictionary = _jobs[id]
+		n += jobs.size()
+	return n
 
 
 ## The two indoor end tables, day and night.
@@ -278,7 +298,7 @@ static func inside_day_night(t: MoodTuning) -> Array[PackedInt32Array]:
 	if not _tables.has(id):
 		var baked: MoodTables = MoodTables.matching(t)
 		var ends: Array[PackedInt32Array] = []
-		if baked != null:
+		if baked != null and baked.has_inside():
 			ends = [baked.inside_table(0), baked.inside_table(baked.count - 1)]
 		else:
 			ends = build_inside_tables(t, load(InsideColourTuning.PATH) as InsideColourTuning)
@@ -356,16 +376,17 @@ static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideCol
 	var v: float = outside.v
 	var hue: float = c.h * 360.0
 	var middle: float = (it.night_hues.x + it.night_hues.y) * 0.5
-	var warm: float = hue_mask(hue, 340.0, 60.0, 20.0) * smoothstep(0.10, 0.25, c.s)
+	var warm: float = hue_mask(hue, it.warm_hues.x, it.warm_hues.y, 20.0) * smoothstep(it.warm_saturation.x, it.warm_saturation.y, c.s)
 	var want: float = lerpf(middle, clampf(hue if hue < 180.0 else it.night_hues.x, it.night_hues.x, it.night_hues.y), warm)
 	var amber: Color = _at_level(Color.from_hsv(want / 360.0, _over(v, it.night_values, it.night_saturations), 1.0),
 			_lum(outside) * it.night_level)
 	var moon: float = hue_mask(hue, it.moon_hues.x, it.moon_hues.y, 20.0) * smoothstep(it.moon_values.x, it.moon_values.y, c.v) \
 			* smoothstep(0.04, 0.10, c.s)
-	# a flame and what is bright beside it keeps its own colour, if that is no red: the lantern is as outdoors
-	var bright: float = smoothstep(it.night_bright_keep.x, it.night_bright_keep.y, c.v) \
-			* (1.0 - hue_mask(hue, 340.0, it.night_hues.x - 6.0, 4.0) * smoothstep(0.5, 0.7, c.s))
+	# what is bright keeps its own colour only if it is a flame or cold light: a bright warm wall turns amber like the rest
+	var flame: float = hue_mask(hue, it.night_hues.x - 2.0, it.flame_hue_to, 6.0) * smoothstep(it.flame_saturation.x, it.flame_saturation.y, c.s)
+	var cold: float = maxf(hue_mask(hue, it.moon_hues.x, it.moon_hues.y, 40.0), 1.0 - smoothstep(it.cold_saturation.x, it.cold_saturation.y, c.s))
+	var bright: float = smoothstep(it.night_bright_keep.x, it.night_bright_keep.y, c.v) * maxf(flame, cold)
 	# amber that is amber already (the taproom's lit wall, the lantern's pool) is left alone; a red hearth is not
-	var right: float = fire_mask(c, t) * hue_mask(hue, it.night_hues.x - 2.0, it.night_hues.y + 4.0, 4.0) \
+	var right: float = fire_mask(c, t) * hue_mask(hue, it.night_hues.x - 2.0, it.night_hues.y + 1.0, 4.0) \
 			* (1.0 - smoothstep(it.night_keep_saturation.x, it.night_keep_saturation.y, c.s))
 	return amber.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))

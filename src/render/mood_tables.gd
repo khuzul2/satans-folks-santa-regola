@@ -48,10 +48,14 @@ static func matching(t: MoodTuning) -> MoodTables:
 	if not ResourceLoader.exists(PATH):
 		return null
 	var baked: MoodTables = load(PATH) as MoodTables
-	if baked == null or baked.fingerprint != fingerprint_of(t) \
-			or baked.inside_fingerprint != inside_fingerprint_of(load(InsideColourTuning.PATH) as InsideColourTuning):
+	if baked == null or baked.fingerprint != fingerprint_of(t):
 		return null
 	return baked
+
+
+## Whether the indoor tables too are from today's numbers: tuning indoors leaves the outside tables valid.
+func has_inside() -> bool:
+	return inside_fingerprint == inside_fingerprint_of(load(InsideColourTuning.PATH) as InsideColourTuning)
 
 
 static func bake(t: MoodTuning) -> MoodTables:

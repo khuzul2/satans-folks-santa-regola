@@ -7,8 +7,8 @@ extends Resource
 const PATH: String = "res://content/light/inside_colours.tres"
 
 @export_group("Door")
-@export var before_m: float = 0.6          # the weight starts this far outside the inner face of the walls ...
-@export var depth_m: float = 1.0           # ... and is whole this much farther in
+@export var before_m: float = 0.0          # the weight starts this far outside the inner face of the walls: a step before a door is outdoors ...
+@export var depth_m: float = 0.3           # ... and is whole this much farther in, the player's radius: indoors every place weighs 1
 @export var blend_s: float = 0.5
 
 @export_group("Day")
@@ -25,6 +25,13 @@ const PATH: String = "res://content/light/inside_colours.tres"
 @export var night_saturations: Vector3 = Vector3(0.60, 0.70, 0.55)
 @export var night_bright_keep: Vector2 = Vector2(0.62, 0.82)  # flames and what stands right beside them stay as they are
 @export var night_keep_saturation: Vector2 = Vector2(0.82, 0.90)   # amber up to the first stays as it is
+## A source counts as warm (and keeps its hue inside `night_hues`) over these hues, from this saturation.
+@export var warm_hues: Vector2 = Vector2(340.0, 60.0)
+@export var warm_saturation: Vector2 = Vector2(0.10, 0.25)
+## What is bright keeps its colour only as a flame (saturated, up to this hue) or as cold light (this pale, or `moon_hues`).
+@export var flame_hue_to: float = 55.0
+@export var flame_saturation: Vector2 = Vector2(0.45, 0.70)
+@export var cold_saturation: Vector2 = Vector2(0.03, 0.10)
 @export var night_level: float = 0.98                         # of the outside night's brightness: never brighter
 @export var moon_hues: Vector2 = Vector2(150.0, 260.0)        # cold light from outside ...
 @export var moon_values: Vector2 = Vector2(0.24, 0.40)        # ... stays cold from here up

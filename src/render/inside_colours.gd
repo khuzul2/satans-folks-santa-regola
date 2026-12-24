@@ -34,12 +34,18 @@ func _process(delta: float) -> void:
 		return
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	var volumes: Array[Node] = get_tree().get_nodes_in_group(InsideVolume.GROUP)
+	var next: float = 0.0
 	if camera == null or volumes.is_empty():
-		return
-	MoodGrade.warm(controller.hour(), controller.mood)
-	var at: Vector3 = camera.global_position
-	var target: float = target_at(at, volumes, tuning)
-	var next: float = target if at.distance_to(_was_at) > JUMP_M else eased(controller.inside_weight, target, delta, tuning)
-	_was_at = at
+		next = eased(controller.inside_weight, 0.0, delta, tuning)     # nothing to be inside of: back to outdoors
+	else:
+		MoodGrade.warm(controller.hour(), controller.mood)
+		var at: Vector3 = camera.global_position
+		var target: float = target_at(at, volumes, tuning)
+		next = target if at.distance_to(_was_at) > JUMP_M else eased(controller.inside_weight, target, delta, tuning)
+		_was_at = at
 	if not is_equal_approx(next, controller.inside_weight):
 		controller.set_inside_weight(next)
+
+
+func _exit_tree() -> void:
+	MoodGrade.finish_jobs()
