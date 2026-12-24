@@ -20,6 +20,7 @@ const POI_TABLE: Dictionary[StringName, Vector2] = {
 }
 const SIN_NAMES: Array[String] = ["ire", "lust", "avarice", "pride"]
 const WEATHER_NAMES: Array[String] = ["clear", "fog", "rain", "storm", "drizzle"]
+const MOON_NAMES: Array[String] = ["auto", "off", "on"]
 const HELP: Array[String] = [
 	"shadow N            set the Shadow level (1-5)",
 	"time H              set the hour, e.g. time 23.5",
@@ -28,6 +29,7 @@ const HELP: Array[String] = [
 	"spawn ID N          spawn N actors (needs a spawner in the scene)",
 	"tp <poi_id | x z>   teleport the player",
 	"weather <clear|fog|rain|storm|drizzle>",
+	"moon <on|off|auto>  moonlit nights: pin them on or off, or by the calendar",
 	"kill [npc_id]       kill the player, or the named NPC",
 	"seed N              reseed the random streams",
 	"state               print the current state",
@@ -82,6 +84,8 @@ func run(cmd: String) -> Array[String]:
 			return _tp(args)
 		"weather":
 			return _weather(args)
+		"moon":
+			return _moon(args)
 		"kill":
 			return _kill(args)
 		"seed":
@@ -221,6 +225,14 @@ func _weather(args: PackedStringArray) -> Array[String]:
 		return _fail("usage: weather <clear|fog|rain|storm|drizzle>")
 	Clock.debug_set_weather(idx as Enums.Weather)
 	return ["weather = %s" % WEATHER_NAMES[idx]]
+
+
+func _moon(args: PackedStringArray) -> Array[String]:
+	var idx: int = MOON_NAMES.find(args[0].to_lower()) if not args.is_empty() else -1
+	if idx < 0:
+		return _fail("usage: moon <on|off|auto>")
+	MoonRules.forced = idx - 1
+	return ["moon = %s" % MOON_NAMES[idx]]
 
 
 func _kill(args: PackedStringArray) -> Array[String]:

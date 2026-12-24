@@ -95,6 +95,7 @@ func _place(view: Dictionary, cond: Dictionary) -> void:
 	var hour: float = JsonUtil.get_float(cond, "hour", 12.0)
 	var wid: int = _weather_id(JsonUtil.get_string(cond, "weather", "clear"))
 	Clock.set_hour(hour)
+	MoonRules.forced = 1 if JsonUtil.get_bool(cond, "moon", false) else 0   # the pictures never depend on the calendar
 	_weather.set("_wetness", 0.0)
 	Clock.debug_set_weather(wid)
 	_env.force_state(wid, 0)
