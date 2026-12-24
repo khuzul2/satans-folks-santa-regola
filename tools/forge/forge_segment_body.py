@@ -27,7 +27,8 @@ import shutil
 import sys
 from pathlib import Path
 
-import bpy  # first: it provides bmesh and mathutils when Blender runs as a Python module
+import bpy
+import mathutils  # first: it provides bmesh and mathutils when Blender runs as a Python module
 import bmesh
 from mathutils import Matrix, Vector
 
@@ -152,13 +153,13 @@ def collapse(body: bpy.types.Object, mod: bpy.types.Modifier, target: int, lo_r:
 WRIST_HOLD_M = 0.03    # so much of the forearm stays with the hand: the relaxing and the cut at the wrist look at it
 
 
-def decimate_trunk_and_legs(body: bpy.types.Object, arm: bpy.types.Object, target: int, fr: Frame) -> dict:
+def decimate_trunk_and_legs(body: bpy.types.Object, arm: bpy.types.Object, target: int, fr: Frame, wrist_hold: float = WRIST_HOLD_M) -> dict:
     """Further collapse of trunk, arms and legs alone: every vertex of a face that reaches above the neck plane or past a wrist stays,
     so an approved face and the fingers never pay for new clothes."""
     for m in list(body.modifiers):
         body.modifiers.remove(m)
     co = [v.co for v in body.data.vertices]
-    held = {i for p in body.data.polygons if any(co[i].z > fr.z_neck or (abs(co[i].x) > fr.x_wrist - WRIST_HOLD_M and co[i].z > fr.z_arm_min) for i in p.vertices) for i in p.vertices}
+    held = {i for p in body.data.polygons if any(co[i].z > fr.z_neck or (abs(co[i].x) > fr.x_wrist - wrist_hold and co[i].z > fr.z_arm_min) for i in p.vertices) for i in p.vertices}
     free = body.vertex_groups.new(name="_free")
     free.add([v.index for v in body.data.vertices if v.index not in held], 1.0, "REPLACE")      # an edge with a vertex of weight 0 is never collapsed
     mod = body.modifiers.new("Decimate", "DECIMATE")
@@ -810,6 +811,69 @@ def limit_weights(body: bpy.types.Object) -> None:
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="BONE_DEFORM", lock_active=False)
 
 
+FINGER_R_M = {"index": 0.0105, "middle": 0.011, "ring": 0.0103, "pinky": 0.009, "thumb": 0.0125}
+FINGER_END = 0.92                       # the blunt tip, of the way from the last joint to the leaf bone
+WRIST_PINKY_MAX = 0.10                  # little-finger weight left at and behind the wrist: more dents the forearm in a grip
+
+
+def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Frame) -> None:
+    """The collapse ends the fingers in short spikes. Each gets a four-sided finger of full length round its bones, from the knuckle
+    to nearly the leaf bone, closed flat; the spike stays inside it. Bones and rest pose are untouched (VIS-29)."""
+    deform = bm.verts.layers.deform.verify()
+    uv0 = bm.loops.layers.uv.verify()
+    pinky = [gi[n] for n in ("pinky_01_l", "pinky_02_l", "pinky_03_l", "pinky_01_r", "pinky_02_r", "pinky_03_r") if n in gi]
+    for v in bm.verts:
+        if abs(v.co.x) > fr.x_wrist + 0.01 or abs(v.co.x) < fr.x_wrist - 0.12:
+            continue
+        w = v[deform]
+        cut = False
+        for g in pinky:
+            if g in w and w[g] > WRIST_PINKY_MAX:
+                w[g] = WRIST_PINKY_MAX
+                cut = True
+        if cut:
+            total = sum(w.values())
+            for g in list(w.keys()):
+                w[g] = w[g] / total
+    for side in ("l", "r"):
+        for finger, radius in FINGER_R_M.items():
+            names = [f"{finger}_01_{side}", f"{finger}_02_{side}", f"{finger}_03_{side}"]
+            joints = [arm.data.bones[n].head_local.copy() for n in names]
+            leaf = arm.data.bones[f"{finger}_04_leaf_{side}"].head_local
+            joints.append(joints[2].lerp(leaf, FINGER_END))
+            near = min(bm.verts, key=lambda v: (v.co - joints[0]).length_squared)
+            face = near.link_faces[0]
+            at_uv = sum((lo[uv0].uv for lo in face.loops), mathutils.Vector((0.0, 0.0))) / len(face.loops)
+            weights = [{names[0]: 1.0}, {names[0]: 0.5, names[1]: 0.5}, {names[1]: 0.5, names[2]: 0.5}, {names[2]: 1.0}]
+            radii = [radius * 1.1, radius, radius * 0.95, radius * 0.85]
+            axis = (joints[3] - joints[0]).normalized()
+            u = axis.orthogonal().normalized()
+            w_dir = axis.cross(u)
+            rings = []
+            for k in range(4):
+                ring = []
+                for i in range(4):
+                    a = math.tau * (i + 0.5) / 4.0
+                    v = bm.verts.new(joints[k] + (u * math.cos(a) + w_dir * math.sin(a)) * radii[k], near)
+                    v[deform].clear()
+                    for name, share in weights[k].items():
+                        v[deform][gi[name]] = share
+                    ring.append(v)
+                rings.append(ring)
+            faces = []
+            for k in range(3):
+                for i in range(4):
+                    j = (i + 1) % 4
+                    faces.append(bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i])))
+            faces.append(bm.faces.new(rings[3]))
+            for f in faces:
+                f.smooth = True
+                for n, lo in enumerate(f.loops):       # a small patch of the hand's own skin, never a zero-area one
+                    a = math.tau * n / len(f.loops)
+                    lo[uv0].uv = at_uv + mathutils.Vector((math.cos(a), math.sin(a))) * 0.0015
+    bm.normal_update()
+
+
 def main() -> None:
     args = fc.recipe_args()
     rec = fc.load_json(Path(args[0]) if os.path.isabs(args[0]) else fc.ROOT / args[0])
@@ -853,7 +917,7 @@ def run(rec: dict) -> int:
     head_target = int(rec.get("head_target_triangles", rec["target_triangles"]))
     dec = decimate(body, arm, head_target)
     if int(rec["target_triangles"]) < head_target:
-        dec.update(decimate_trunk_and_legs(body, arm, int(rec["target_triangles"]), fr))
+        dec.update(decimate_trunk_and_legs(body, arm, int(rec["target_triangles"]), fr, float(rec.get("wrist_hold_m", WRIST_HOLD_M))))
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.verts.layers.float_color.new("Col")
@@ -864,6 +928,8 @@ def run(rec: dict) -> int:
         for lo in f.loops:
             lo[uv0].uv = (lo[uv0].uv[0], lo[uv0].uv[1] * gk.BODY_V)     # the strip above holds the extras (garment_kit.LANES)
     gi = {g.name: g.index for g in body.vertex_groups}
+    if rec.get("blunt_fingers"):
+        blunt_fingers(bm, arm, gi, fr)
     dm = dress(bm, fr, rec)
     deform_notes = {}
     if rec.get("deform") or rec.get("mask") or rec.get("shape"):

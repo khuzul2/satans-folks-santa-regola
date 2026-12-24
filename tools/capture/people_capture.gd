@@ -72,6 +72,11 @@ func _views() -> void:
 			for a: CombatActor in people:
 				a.free()
 			continue
+		if JsonUtil.get_bool(spot, "fists", false):
+			await _fists(label, people)
+			for a: CombatActor in people:
+				a.free()
+			continue
 		if JsonUtil.get_bool(spot, "ragdoll", false):
 			await _fall(label, people)
 			for a: CombatActor in people:
@@ -204,6 +209,24 @@ func _fall(label: String, people: Array[CombatActor]) -> void:
 	await _save(label + "_falling")
 	await get_tree().create_timer(2.0).timeout
 	await _save(label + "_lying")
+
+
+## Each hand with what it holds, from the front and from its own side.
+func _fists(label: String, people: Array[CombatActor]) -> void:
+	var a: CombatActor = people[0]
+	var front: Vector3 = (_cam.global_position - a.global_position) * Vector3(1.0, 0.0, 1.0)
+	front = front.normalized()
+	var side: Vector3 = front.cross(Vector3.UP)
+	_cam.fov = 32.0
+	for hand: String in ["r", "l"]:
+		var bone: int = a.skeleton.find_bone("hand_" + hand)
+		var at: Vector3 = a.skeleton.global_transform * a.skeleton.get_bone_global_pose(bone).origin
+		var out: Vector3 = side if (at - a.global_position).dot(side) > 0.0 else -side
+		for pair: Array in [["front", front], ["side", out]]:
+			var from: Vector3 = pair[1]
+			_cam.look_at_from_position(at + from * 0.7 + Vector3(0.0, 0.12, 0.0), at, Vector3.UP)
+			await _frames(6)
+			await _save("%s_%s_%s" % [label, hand, pair[0]])
 
 
 ## The bodies' materials are shared resources: switched off once, they stay off for the run.

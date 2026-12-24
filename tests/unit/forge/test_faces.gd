@@ -138,6 +138,27 @@ func test_eyes_follow_the_head_and_own_their_texture() -> void:
 
 ## VIS-22: clothes and hair are paid by trunk and legs, never by the face or the hands. A head that is simplified more moves its nose and mouth,
 ## and a hand loses its fingertips.
+## The collapse ended the brigands' fingers in spikes a third short of the hand's bones (VIS-29).
+func test_the_brigands_fingers_reach_their_leaf_bones() -> void:
+	for id: String in ["en_brigand", "en_brigand_b"]:
+		var root: Node = (load(BODY_DIR + id + "/" + id + ".glb") as PackedScene).instantiate()
+		var mi: MeshInstance3D = root.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+		var skel: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		for side: String in ["l", "r"]:
+			for finger: String in ["index", "middle", "ring", "pinky", "thumb"]:
+				var from: Vector3 = skel.get_bone_global_rest(skel.find_bone("%s_01_%s" % [finger, side])).origin
+				var to: Vector3 = skel.get_bone_global_rest(skel.find_bone("%s_04_leaf_%s" % [finger, side])).origin
+				var axis: Vector3 = (to - from).normalized()
+				var reach: float = 0.0
+				for v: Vector3 in verts:
+					var along: float = (v - from).dot(axis)
+					if (v - from - axis * along).length() < 0.02:
+						reach = maxf(reach, along)
+				assert_true(reach > from.distance_to(to) * 0.85, "%s %s_%s: the finger ends %.3f of %.3f m out" % [id, finger, side, reach, from.distance_to(to)])
+		root.free()
+
+
 func test_approved_faces_and_hands_stay() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(APPROVED))
 	var approved: Dictionary = parsed if parsed is Dictionary else {}

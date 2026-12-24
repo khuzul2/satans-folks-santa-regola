@@ -4,6 +4,8 @@
   "body": "male",
   "seed": 74,
   "target_triangles": 2300,
+  "blunt_fingers": true,
+  "wrist_hold_m": 0.14,
   "style": "tunic",
   "day_tones": {"shirt": 0.7, "tunic": 0.95, "scarf": 1.6, "hood": 1.1, "hair": 1.27, "skirt": 0.85, "cuff": 2.2},
   "colours": {
