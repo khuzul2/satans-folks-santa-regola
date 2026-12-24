@@ -87,4 +87,5 @@ extends Resource
 @export var night_fog_curve: float = 1.0
 @export var night_fog_max: float = 0.92
 @export var night_glow_weather: PackedFloat32Array = PackedFloat32Array([1.0, 0.0, 0.7, 0.4, 1.0])    # by Enums.Weather: clear, fog, rain, storm, drizzle
+@export var rain_day_ambient_mul: float = 1.0      # LOOK-2: ambient light of a rainy day against the rain layer; never at night
 @export var drizzle_day_ambient_mul: float = 1.0   # MOOD-6: ambient light of a drizzly day against the overcast layer; never at night

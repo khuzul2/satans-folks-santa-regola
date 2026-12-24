@@ -262,7 +262,7 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	var grade: LightKey = _current_grade()
 	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
-	eff.ambient_energy *= drizzle_ambient_mul(hour)
+	eff.ambient_energy *= drizzle_ambient_mul(hour) * rain_ambient_mul(hour)
 	last = eff
 	_write_globals(hour, layer)
 	if not _overrides.is_empty():
@@ -328,10 +328,19 @@ func _grade_key(level: float) -> LightKey:
 
 ## MOOD-6: a drizzle's day is a touch lighter than its overcast layer; its nights are the overcast night's.
 func drizzle_ambient_mul(hour: float) -> float:
-	var from_w: float = 1.0 if _weather_from == Enums.Weather.DRIZZLE else 0.0
-	var to_w: float = 1.0 if _weather_to == Enums.Weather.DRIZZLE else 0.0
+	return _day_ambient_mul(hour, Enums.Weather.DRIZZLE, tuning.drizzle_day_ambient_mul)
+
+
+## LOOK-2: a rainy day is a touch lighter than its layer; its nights are untouched.
+func rain_ambient_mul(hour: float) -> float:
+	return _day_ambient_mul(hour, Enums.Weather.RAIN, tuning.rain_day_ambient_mul)
+
+
+func _day_ambient_mul(hour: float, weather: int, mul: float) -> float:
+	var from_w: float = 1.0 if _weather_from == weather else 0.0
+	var to_w: float = 1.0 if _weather_to == weather else 0.0
 	var day_w: float = 1.0 - night_glow_weight(hour, tuning)
-	return lerpf(1.0, tuning.drizzle_day_ambient_mul, lerpf(from_w, to_w, _smooth(_weather_t)) * day_w)
+	return lerpf(1.0, mul, lerpf(from_w, to_w, _smooth(_weather_t)) * day_w)
 
 
 static func _smooth(t: float) -> float:
