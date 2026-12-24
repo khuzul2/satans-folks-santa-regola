@@ -5,7 +5,7 @@
 [resource]
 resource_name = "belfry_glow"
 shader = ExtResource("1_shader")
-shader_parameter/glow_color = Color(1, 0.46, 0.14, 1)
+shader_parameter/glow_color = Color(1, 0.43, 0.11, 1)
 shader_parameter/glow_energy = 3.6
 shader_parameter/always_on = 0.0
 shader_parameter/flicker = 0.1

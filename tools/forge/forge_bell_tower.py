@@ -150,16 +150,16 @@ class Tower:
             self.m.face([self.corner(side, ua, out, za, ROUGH), self.corner(side, ub, out, zb, ROUGH),
                          self.corner(side, ub, back, zb, back_rough), self.corner(side, ua, back, za, back_rough)], "rubble")
 
-    def light(self, side: int, bells: Hole, room: float) -> None:
+    def light(self, side: int, bells: Hole, out: float) -> None:
         """The lit far side of the bell storey: sheets in the shape of this side's arches that face inward only. Through the arches across one sees the
-        bell dark before them; from this side one looks through them."""
+        bell and the far column dark before them; from this side one looks through them. They stand behind the column, near the outer face."""
         wide, tall = bells.right - bells.left, bells.arcs[0][len(bells.arcs[0]) // 2][1] - bells.low
         inner = [bells.arcs[0][-1][0], bells.arcs[1][0][0]]
         shapes = [[(inner[0], bells.low), (inner[1], bells.low), (inner[1], bells.spring), (inner[0], bells.spring)]]
         shapes += [[(arc[0][0], bells.low), (arc[-1][0], bells.low)] + list(reversed(arc)) for arc in bells.arcs]
         for shape in shapes:
             back = list(reversed(shape))
-            self.m.face([self.m.vert(self.at(side, u, room + 0.01, z)) for u, z in back], "belfry", [((u - bells.left) / wide, (z - bells.low) / tall) for u, z in back])
+            self.m.face([self.m.vert(self.at(side, u, out, z)) for u, z in back], "belfry", [((u - bells.left) / wide, (z - bells.low) / tall) for u, z in back])
 
     def flat(self, half: float, z: float, up: bool, slot: str) -> None:
         ids = [self.m.vert(self.warp(Vector((x * half, y * half, z)))) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
@@ -194,7 +194,7 @@ class Tower:
             bell_us = sorted({-room, room} | {u for u in us if bells.left <= u <= bells.right})
             self.wall(side, room, bell_us, bell_zs, [bells], 0.0, True)
             self.reveal(side, bells.outline(us, zs), half, room)
-            self.light(side, bells, room)
+            self.light(side, bells, half - 0.05)
             if doors:
                 self.reveal(side, door.outline(us, zs), half, inner)
         for side, h in slits:                                                    # a slit ends on a board, its pane before it, bars before that
@@ -350,7 +350,7 @@ class Tower:
         mouth = p["spring"] - BELL_HANGS
         front = self.at(0, -1.56, p["half"], p["floor"] - 1.35)
         return {"bell": self.warp(Vector((0, 0, mouth))), "beam": self.warp(Vector((0, 0, mouth + 1.0))), "belfry_lamp": self.warp(Vector((0, 0, mouth - 0.38))),
-                "lantern": front, "high_lantern": self.at(0, 1.56, p["half"] + 0.03, p["spring"] - 0.20)}
+                "lantern": front, "high_lantern": self.at(0, p["half"], p["half"], p["spring"] - 0.20)}         # on the corner, its arm runs out between two sides
 
 
 def build_bell_tower(p: dict) -> tuple[fm.Mesh, dict]:

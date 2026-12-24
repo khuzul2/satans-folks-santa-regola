@@ -19,6 +19,8 @@ const TOWER_BEAM: Vector3 = Vector3(3.3, 0.2, 0.2)
 const TOWER_DOOR_HALF: float = 0.65
 const TOWER_DOOR_TOP: float = 2.4
 const TOWER_BELL_WALL: float = 0.42
+## The high lantern's arm runs out from the corner, between the front and the side towards the nave.
+const TOWER_CORNER_YAW: float = 45.0
 ## Running numbers of the kit pieces the tower no longer has: before the door, from there to the bell's lamp, from its lantern to the high one.
 const TOWER_SKIP_TO_DOOR: int = 3
 const TOWER_SKIP_TO_BELFRY: int = 101
@@ -423,14 +425,17 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	# Under the bell's mouth: it lights walls, columns and boards round the bell and leaves the bell's outside dark.
 	b.lamp(at + _tower_marker(made, "belfry_lamp"), LAMP_WARM, 14.0, 38.0, "belfry_lamp")
 	_tower_lantern(b, at + _tower_marker(made, "lantern"))
-	b.lamp(at + _tower_marker(made, "lantern") + WALL_LANTERN_GLASS, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
+	var low: OmniLight3D = b.lamp(at + _tower_marker(made, "lantern") + WALL_LANTERN_GLASS, LAMP_WARM, TOWER_LANTERN_ENERGY, TOWER_LANTERN_RANGE, "tower_lantern")
+	low.light_specular = 0.0      # its shine on the stone right behind it burned out to a pale spot
 	b.skip(TOWER_SKIP_TO_ROOF)
-	# A second lantern beside the bell arches, right under the eaves: it lights the upper walls, the arches and the roof's edge, so the
+	# A second lantern on the corner, right under the eaves and clear of the arches: it lights the upper walls, the arches and the roof's edge, so the
 	# tower still reads from 60 m at night (art-direction.md 7). Its lamp has kept the name of the dormer it once stood before.
 	b.extra = true
-	_tower_lantern(b, at + _tower_marker(made, "high_lantern"))
+	_tower_lantern(b, at + _tower_marker(made, "high_lantern"), TOWER_CORNER_YAW)
 	b.extra = false
-	b.lamp(at + _tower_marker(made, "high_lantern") + WALL_LANTERN_GLASS, LAMP_WARM, DORMER_LAMP_ENERGY, DORMER_LAMP_RANGE, "dormer_lamp")
+	var glass: Vector3 = WALL_LANTERN_GLASS.rotated(Vector3.UP, deg_to_rad(TOWER_CORNER_YAW))
+	var high: OmniLight3D = b.lamp(at + _tower_marker(made, "high_lantern") + glass, LAMP_WARM, DORMER_LAMP_ENERGY, DORMER_LAMP_RANGE, "dormer_lamp")
+	high.light_specular = 0.0
 
 
 ## A marker of a forged model, from the report beside it.
@@ -507,13 +512,14 @@ static func _span(a: Vector3, b: Vector3) -> AABB:
 
 
 ## The kit's wall lantern on the front of the tower, without its lamp. `mount` is the bracket's foot on the stone.
-func _tower_lantern(b: VillageBuilder, mount: Vector3) -> void:
-	b.mod("fp/lantern-wall", mount, 0.0)
-	var glass: Vector3 = mount + WALL_LANTERN_GLASS
+func _tower_lantern(b: VillageBuilder, mount: Vector3, turn: float = 0.0) -> void:
+	b.mod("fp/lantern-wall", mount, turn)
+	var round_up: Basis = Basis(Vector3.UP, deg_to_rad(turn))
+	var glass: Vector3 = mount + round_up * WALL_LANTERN_GLASS
 	for yaw: float in [0.0, 90.0, 270.0]:
-		b.glow(WALL_LANTERN_PANE, glass, yaw, "window_glow")
+		b.glow(WALL_LANTERN_PANE, glass, turn + yaw, "window_glow")
 	# A flat card under the glass: from the lane the crossed upright cards alone read as a bright X.
-	var base: MeshInstance3D = b.glow(WALL_LANTERN_BASE, mount + WALL_LANTERN_FLOOR, 0.0, "window_glow")
+	var base: MeshInstance3D = b.glow(WALL_LANTERN_BASE, mount + round_up * WALL_LANTERN_FLOOR, turn, "window_glow")
 	base.rotation_degrees.x = 90.0
 
 

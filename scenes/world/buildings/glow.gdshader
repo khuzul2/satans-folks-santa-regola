@@ -44,7 +44,8 @@ void fragment() {
 		}
 		ALBEDO = vec3(0.0);    // the lamp before it would burn it out to grey
 		SPECULAR = 0.0;
-		EMISSION *= mix(1.0, 0.42, smoothstep(0.1, 0.62, length((UV - vec2(0.5, 0.56)) * vec2(1.0, 1.15))));
+		EMISSION *= mix(1.0, 0.6, smoothstep(0.1, 0.7, length((UV - vec2(0.5, 0.56)) * vec2(1.0, 1.15))));
+		EMISSION *= mix(0.72, 1.08, nz_fbm2(UV * vec2(5.0, 6.0) + 11.0));    // uneven like a limewashed wall
 	}
 	if (coals > 0.5) {
 		vec2 p = (UV - 0.5) * (coals_size + 2.0 * soot_width);
