@@ -9,6 +9,7 @@ extends RefCounted
 ## an optional sphere in which it is split anyway (a joint). The body surface is capped; open cloth is cut and left
 ## open; small rigid pieces of gear go whole to the side that holds most of them.
 
+const CAP_MARK_A: float = 0.25          # COLOR.a of a cut face (skin has 0 gear, 1 flesh)
 const SEGMENTS: int = 13
 const KIND_BODY: int = 0
 const KIND_CLOTH: int = 1
@@ -242,6 +243,11 @@ static func build(surfaces: Array, skin_material: Material, cut_material: Materi
 			if data != null and len(data) > 0:
 				arrays[slot] = data
 		arrays[Mesh.ARRAY_INDEX] = idx
+		if i > 0:                                             # a cut face, marked for overlays (shaders/pale_detail)
+			var mark: PackedColorArray = PackedColorArray()
+			mark.resize(verts.size())
+			mark.fill(Color(1.0, 1.0, 1.0, CAP_MARK_A))
+			arrays[Mesh.ARRAY_COLOR] = mark
 		var bones: PackedInt32Array = s["b"]
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, _flags(verts.size(), bones.size()))
 		out.surface_set_material(out.get_surface_count() - 1, skin_material if i == 0 else cut_material)
