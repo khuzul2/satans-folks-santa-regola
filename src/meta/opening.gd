@@ -10,6 +10,7 @@ signal stage_changed(stage: Stage)
 
 enum Stage { ARRIVAL, FALLING_ASLEEP, DREAM, WAKING, DONE }
 
+const GROUP: StringName = &"opening_director"
 const DREAM_SCENE_PATH: String = "res://scenes/world/poi/dream.tscn"
 const DREAM_PLACEHOLDER_PATH: String = "res://scenes/ui/dream_placeholder.tscn"
 const HOLD_REASON: StringName = &"dream"
@@ -29,6 +30,10 @@ var dream_node: Node = null          # the Dream scene or the placeholder while 
 var used_placeholder: bool = false
 ## Which Dream scene to try first; tests point it at a missing path to exercise the placeholder.
 var dream_scene_path: String = DREAM_SCENE_PATH
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 ## Called by the bed (SleepSpot.slept). Ignored outside ARRIVAL: beds are the only way to sleep, and the

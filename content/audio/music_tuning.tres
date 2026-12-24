@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MusicTuning" format=3]
+
+[ext_resource type="Script" path="res://src/audio/music_tuning.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+ending_tracks = Dictionary[int, StringName]({
+0: &"23_unfinished_mass_base",
+1: &"24_burning_road",
+2: &"22_silver_and_fire",
+3: &"25_last_night_base"
+})
+epilogue_tracks = Dictionary[int, StringName]({
+0: &"26_epilogue_prince",
+1: &"26_epilogue_usurper",
+2: &"26_epilogue_purge",
+3: &"26_epilogue_renunciation"
+})
