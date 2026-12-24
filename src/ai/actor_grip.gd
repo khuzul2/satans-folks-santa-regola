@@ -20,6 +20,7 @@ var _hand: int = -1
 var _head: int = -1
 var _fingers: PackedInt32Array = PackedInt32Array()
 var _closed: Array[Quaternion] = []
+var _joints: PackedVector3Array = PackedVector3Array()      # where the finger bones sit in a closed hand with a hand_shift; empty without one
 var _below: Dictionary[int, bool] = {}      # the forearm and every bone after it
 var _side: float = 1.0                      # 1 a left hand, -1 a right one
 var _bend: float = 0.0                      # radians the elbow is turned by now
@@ -58,6 +59,8 @@ func setup(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D) -> bool:
 		var d: Vector3 = grip.finger_deg[bone]
 		_fingers.append(i)
 		_closed.append(sk.get_bone_rest(i).basis.get_rotation_quaternion() * _turn(d))
+	if grip.hand_shift != Vector3.ZERO:
+		_shift_joints(sk)
 	_tilt = _turn(grip.wrist_deg)
 	var root: int = _fore if grip.raises_arm else _hand
 	if root >= 0 and (grip.raises_arm or not _tilt.is_equal_approx(Quaternion.IDENTITY)):
@@ -66,6 +69,18 @@ func setup(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D) -> bool:
 			if _below.has(sk.get_bone_parent(i)):
 				_below[i] = true
 	return true
+
+
+## The fingers of a body whose skinned hand lies `hand_shift` off its bones turn about the knuckles that are seen, not about the joints: a bone
+## that turns by R about a point `s` off its joint moves by s - R s.
+func _shift_joints(sk: Skeleton3D) -> void:
+	var s: Vector3 = sk.get_bone_global_rest(_hand).basis.orthonormalized() * def.hand_shift       # in the rest frame of the skeleton
+	for i: int in range(_fingers.size()):
+		var bone: int = _fingers[i]
+		var parent: int = sk.get_bone_parent(bone)
+		var before: Vector3 = sk.get_bone_global_rest(parent).basis.orthonormalized().inverse() * s
+		var own: Vector3 = sk.get_bone_global_rest(bone).basis.orthonormalized().inverse() * s
+		_joints.append(sk.get_bone_rest(bone).origin + before - _closed[i] * own)
 
 
 ## Closes the weapon hand of `sk` round what is mounted on it (P3-50); null when the skeleton has no such hand.
@@ -163,6 +178,8 @@ func apply(delta: float) -> void:
 	_fist = move_toward(_fist, 0.0 if _gone else 1.0, delta / HOLD_FADE_S)
 	for i: int in range(_fingers.size()):
 		sk.set_bone_pose_rotation(_fingers[i], _closed[i] if _fist >= 1.0 else sk.get_bone_pose_rotation(_fingers[i]).slerp(_closed[i], _fist))
+	for i: int in range(_joints.size()):
+		sk.set_bone_pose_position(_fingers[i], sk.get_bone_rest(_fingers[i]).origin.lerp(_joints[i], _fist))
 	if not def.raises_arm:
 		_turn_wrist(sk)
 		return

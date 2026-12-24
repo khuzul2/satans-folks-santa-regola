@@ -155,6 +155,9 @@ func _row(a: CombatActor, sheet: Image, row: int) -> void:
 	var side: float = -1.0 if _s == "_r" else 1.0
 	var back: Vector3 = thumbward.cross(reach).normalized() * side               # out of the back of the hand
 	var at: Vector3 = wrist + reach * 0.07
+	var own: ArchetypeDef = Content.get_def(a.archetype_id) as ArchetypeDef      # with --weapon_grip=none too: the same view before and after
+	if _s == "_r" and own.weapon_grip != null:
+		at += _bone(a, "hand" + _s).basis.orthonormalized() * own.weapon_grip.hand_shift
 	var dirs: Array[Vector3] = [Vector3(0.0, 0.1, -1.0), Vector3(-side, 0.1, 0.0), thumbward + reach * 0.35, -back, back]
 	for col: int in range(COLUMNS):
 		if col < dirs.size():

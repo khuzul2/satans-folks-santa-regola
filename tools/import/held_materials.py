@@ -84,7 +84,7 @@ def tres(name: str, set_name: str, tint: np.ndarray, params: dict) -> str:
               "shader_parameter/blend_sharpness = 4.0", "shader_parameter/puddle_amount = 0.0"]
     for k in sorted(params):
         v = params[k]
-        lines.append("shader_parameter/%s = %s" % (k, ("%.3f" % v).rstrip("0").rstrip(".") if isinstance(v, float) else v))
+        lines.append("shader_parameter/%s = %s" % (k, num(v)))
     return "\n".join(lines) + "\n"
 
 
@@ -95,6 +95,14 @@ def repoint(text: str, mapping: dict[str, str]) -> str:
         if block:
             text = text.replace(block.group(0), re.sub(r"res://[^\"]+", path, block.group(0)), 1)
     return text
+
+
+def num(v: object) -> str:
+    """A decimal point always, as skin_materials.num: Godot loses an int on a float uniform in duplicate()."""
+    if isinstance(v, str):
+        return v
+    s = ("%.3f" % float(v)).rstrip("0")
+    return s + "0" if s.endswith(".") else s
 
 
 def load_remap():

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_sword_elite_struck_r.tres" id="hilt"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -90,6 +91,7 @@ cue_pain = &"villager_pain"
 cue_death = &"villager_death"
 feeler_steering = true
 hand_bone = &"hand_r"
+weapon_grip = ExtResource("hilt")
 skin_tint = Color(0.55, 0.5, 0.48, 1)
 skin_saturation = 0.3
 skin_value_gain = 0.8

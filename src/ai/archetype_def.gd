@@ -134,7 +134,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var pale_body_dim: float = 0.0                          # the rest of the body darkens by this share while the detail shows
 @export_group("Night ambush kinds (8.8)")
 @export var fodder_tier: bool = false                           # counts as fodder of the ambush (its own token pool, hit by cleave) whatever its brain
-@export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded or burned
+@export var revives: bool = false                               # the Revived: killed, it lies and gets up again unless beheaded, burned or struck down by a strong blow to the head
 @export var eye_glow: Color = Color(0.0, 0.0, 0.0, 0.0)         # alpha > 0: a pair of glowing eyes on the head (the shades)
 @export var eye_size_m: float = 0.07
 @export var avoids_light: bool = false                          # shades: never enters a lamp's light nor a ring round the player's held flame
