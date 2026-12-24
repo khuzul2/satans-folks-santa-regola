@@ -42,6 +42,8 @@ uniform float cart_gauge = 0.75;                                  // half the tr
 uniform float cart_rut_width = 0.2;
 uniform float cart_rut_night : hint_range(0.0, 1.0) = 0.35;       // share of the cart tracks' depth seen on a dry night: full, they lie as ruled black lines
 uniform float mire_pool_scale = 0.3;                              // hollows per metre: few and large
+uniform float track_stretch = 3.0;                                // by day the hollows by a cart track are this much longer than wide
+uniform float mire_pool_trim : hint_range(0.0, 0.1) = 0.025;      // by day the square away from the tracks holds less water
 uniform float mire_pool_dry = 0.67;                               // noise level above which water stands on a dry day (higher = less) ...
 uniform float mire_pool_wet = 0.6;                                // ... and in full rain
 uniform float mire_rut_water : hint_range(0.0, 0.5) = 0.17;       // ruts fill first
@@ -134,6 +136,42 @@ float mud_hollow(vec2 xz, float clod, float fine) {
 	return nz_fbm2(bent * mire_pool_scale + 11.0) + (clod - 0.5) * 0.09 + (fine - 0.5) * 0.045;
 }
 
+// A point by one segment of a cart track: x metres from it, y across it, z along it.
+vec3 mud_frame(vec2 xz, vec4 s) {
+	vec2 way = normalize(s.zw - s.xy);
+	vec2 r = xz - s.xy;
+	return vec3(seg_dist(xz, s), way.x * r.y - way.y * r.x, dot(r, way));
+}
+
+// The hollows by day: by a cart track they are drawn out along it, so water lies in long strips in and beside the ruts;
+// away from the tracks the square holds a little less. `open_ground` is mud_hollow (ask it only if mud_by_track is below 1).
+float mud_by_track(vec2 xz, out vec2 frame) {
+	vec3 best = mud_frame(xz, cart_track_0);
+	float next = 1000.0;
+	float which = 0.0;
+	vec3 others[4] = vec3[4](mud_frame(xz, cart_track_1), mud_frame(xz, cart_track_2), mud_frame(xz, cart_track_3), mud_frame(xz, cart_track_4));
+	for (int i = 0; i < 4; i++) {
+		if (others[i].x < best.x) {
+			next = best.x;
+			best = others[i];
+			which = float(i + 1);
+		} else {
+			next = min(next, others[i].x);
+		}
+	}
+	frame = vec2(best.y * track_stretch, best.z + which * 23.0) * mire_pool_scale;
+	// faded out 2 to 3 m from the track, and where two tracks are equally near
+	return (1.0 - smoothstep(2.0, 3.0, best.x)) * smoothstep(0.0, 1.0, next - best.x);
+}
+
+float mud_day_ground(vec2 xz, float open_ground, float by_track, vec2 frame, float clod, float fine) {
+	float low = open_ground - mire_pool_trim * (1.0 - smoothstep(14.0, 18.0, length(xz)));
+	if (by_track > 0.0) {
+		low = mix(low, nz_fbm2(frame + 11.0) + (clod - 0.5) * 0.09 + (fine - 0.5) * 0.045, by_track);
+	}
+	return low;
+}
+
 float mud_level(float wetness) {
 	return mix(mire_pool_dry, mire_pool_wet, clamp(wetness, 0.0, 1.0));
 }
@@ -173,7 +211,14 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	float mire = max(plaza, road.x * (1.0 - yard));
 	float muddy = smoothstep(0.3, 0.7, mire);
 	float level = mud_level(wetness);
-	float hollow = mud_hollow(xz, nz_value(xz * 2.3), nz_value(xz * 8.0));
+	float clod = nz_value(xz * 2.3);
+	float fine = nz_value(xz * 8.0);
+	float hollow = mud_hollow(xz, clod, fine);
+	if (day_k > 0.0) {
+		vec2 frame;
+		float by_track = mud_by_track(xz, frame);
+		hollow = mix(hollow, mud_day_ground(xz, hollow, by_track, frame, clod, fine), day_k);
+	}
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
 	cart = mix(cart, min(cart * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0), day_k);   // the ground's frayed ruts by day
 	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
