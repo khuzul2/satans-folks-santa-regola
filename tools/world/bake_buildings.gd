@@ -29,8 +29,9 @@ const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
-## The better houses' plaster is worn: the bake swaps the material for these places only (the inn has its own).
+## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own).
 const WORN: PackedStringArray = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
+const WORN_KIN: PackedStringArray = ["mat_plaster", "mat_timber", "mat_planks"]
 const AGE_WINDOW: float = 10.0
 const AGE_DOOR: float = 14.0
 const AGE_PLAIN: float = 20.0
@@ -69,7 +70,7 @@ class Merge:
 	var src_surfaces: int = 0
 	var kept: int = 0
 	var aged: bool = false
-	var worn: bool = false                 # its plaster is mat_plaster_worn
+	var worn: bool = false                 # its plaster and wood are the `_worn` ones
 	var chimney_top: float = 0.0
 	var stack: Vector2 = Vector2.INF       # where a chimney comes out of the thatch (x, z)
 	var room: AABB = AABB()
@@ -481,8 +482,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		if mat == null:
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
-		if merge.worn and mat.resource_path.ends_with("/mat_plaster.tres"):
-			mat = VillageBuilder.material("mat_plaster_worn")
+		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
+			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
 		if no_shadow:
 			key = NO_SHADOW_PREFIX + key

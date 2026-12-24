@@ -93,6 +93,7 @@
   "mat_paper",
   "mat_pine",
   "mat_planks",
+  "mat_planks_worn",
   "mat_plaster",
   "mat_plaster_worn",
   "mat_rock",
@@ -100,6 +101,7 @@
   "mat_rust",
   "mat_slate_roof",
   "mat_timber",
+  "mat_timber_worn",
   "mat_vine",
   "mat_wax"
  ],
