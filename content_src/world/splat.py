@@ -215,6 +215,9 @@ DAY_BLEND_M = 2.5
 # MOOD-6: the road between the gate and the crossroads, which the imported ground_ctl.png loses almost wholly: by day it
 # is closed again as a narrow track along the south road's line. x from, x to, z from, z to, half width (m); nothing
 # that is already road is narrowed or widened.
+# To take this road out alone: empty the dictionary, rebuild ground_road.png and road_mud.png from the committed
+# ground_ctl.png (VIS-38), then adapt tests/unit/render/test_sward_ground.gd and test_road_mud.gd, art-direction.md (the
+# "Mud is the normal ground" point) and VIS-38.
 DAY_CLOSED_ROAD = {
     "gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),
 }
