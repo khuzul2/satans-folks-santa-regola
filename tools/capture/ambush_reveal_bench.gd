@@ -215,6 +215,9 @@ func _finish() -> void:
 			missing.append(phase)
 		print("[BENCH] phase=%s frames=%d ms_median=%.2f ms_p99=%.2f ms_max=%.2f gpu_median=%.2f gpu_p99=%.2f gpu_max=%.2f" % [
 				phase, n, s["ms_median"], s["ms_p99"], s["ms_max"], s["gpu_median"], s["gpu_p99"], s["gpu_max"]])
+	if not _met:
+		var dark: Dictionary = stats["darkness"]
+		print("[BENCH] darkness slowest_frame_ms=%.2f (the figure is built in it, out of sight)" % dark["ms_max"])
 	var spawn: Dictionary = _spawn_slowest()
 	if not spawn.is_empty():
 		print("[BENCH] %s slowest_frame_ms=%.2f offset_s=%.2f gpu=%.2f cpu=%.2f" % [

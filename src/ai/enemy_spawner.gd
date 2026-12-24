@@ -30,6 +30,34 @@ static func spawn(parent: Node, actor_id: StringName, where: Vector3, aware: boo
 	return a
 
 
+## LOOK-11: builds `actor_id` under `parent` ahead of its appearance: hidden, out of the physics space, not ticking, and unknown to the game
+## (no id, groups, brain or signals; no random draw is used up). `place` brings it in; freeing it leaves no trace.
+static func prepare(parent: Node, actor_id: StringName) -> CombatActor:
+	var def: ActorDef = Content.actor(ALIASES[actor_id] if ALIASES.has(actor_id) else actor_id)
+	if def == null or def.scene == null:
+		return null
+	var a: CombatActor = def.scene.instantiate() as CombatActor
+	a.dormant = true
+	a.visible = false
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	parent.add_child(a)
+	return a
+
+
+## What `spawn` does, with a body made by `prepare`. False when it cannot stand in for a fresh one (CombatActor.wake).
+static func place(a: CombatActor, where: Vector3, aware: bool = false, face_to: Vector3 = Vector3.INF) -> bool:
+	a.start_aware = aware
+	a.global_position = where
+	if not a.wake():
+		return false
+	if face_to != Vector3.INF:
+		var d: Vector3 = face_to - where
+		a.rotation.y = atan2(-d.x, -d.z)
+		for z: HitZone in a.zones:
+			(z.get_parent() as ZoneMount).sync_zone()
+	return true
+
+
 ## `count` wolves on a ring of `radius` around `centre`.
 static func spawn_pack(parent: Node, centre: Vector3, count: int, radius: float, aware: bool = false) -> Array[CombatActor]:
 	var out: Array[CombatActor] = []

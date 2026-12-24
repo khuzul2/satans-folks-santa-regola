@@ -78,6 +78,9 @@ var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
 var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
+var _ahead_pick: int = -1              # ...the variant drawn while it was built; the draw is given back, and made again by `wake`
+var _ahead_of: int = 0                 # ...out of how many
 
 var _wish: Vector3 = Vector3.ZERO
 var _target: Node3D
@@ -113,10 +116,8 @@ func _ready() -> void:
 	if archetype == null and archetype_id != &"":
 		archetype = Content.get_def(archetype_id) as ArchetypeDef
 	assert(actor_def != null and archetype != null, "CombatActor needs an ActorDef and an ArchetypeDef")
-	_serial += 1
-	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
-	name = String(actor_id).replace("#", "_")
-	Game.npc(actor_id).alive = true                     # a fresh body: ids repeat when a harness restarts the serial
+	if not dormant:
+		_take_id()
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
@@ -124,9 +125,6 @@ func _ready() -> void:
 	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
 	poise = poise_max
 	guard = archetype.guard
-	add_to_group(GroupNames.ACTOR)
-	add_to_group(GroupNames.HOSTILE)
-	add_to_group(&"combat_actor")
 	collision_layer = Layers.BODY
 	collision_mask = Layers.WORLD
 	floor_snap_length = 0.3
@@ -152,6 +150,22 @@ func _ready() -> void:
 	_find_model_eyes()
 	if _eye_meshes.is_empty():
 		_mount_eyes()
+	if not dormant:
+		_join()
+
+
+func _take_id() -> void:
+	_serial += 1
+	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
+	name = String(actor_id).replace("#", "_")
+	Game.npc(actor_id).alive = true                     # a fresh body: ids repeat when a harness restarts the serial
+
+
+## Everything that others can know this body by: its groups, its senses and brain, the signals it listens to.
+func _join() -> void:
+	add_to_group(GroupNames.ACTOR)
+	add_to_group(GroupNames.HOSTILE)
+	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
 	brain = _make_brain()
 	brain.setup(self)
@@ -159,6 +173,26 @@ func _ready() -> void:
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
 		aggro()
+
+
+## LOOK-11: a dormant body comes into the world where it stands now, as a fresh spawn would. False (and nothing changed) when others have drawn
+## from the actors' random stream since it was built, so that a fresh spawn would wear another variant: the caller frees it and spawns afresh.
+func wake() -> bool:
+	if _ahead_of > 0:
+		var before: int = _rng.state
+		if _rng.randi_range(0, _ahead_of - 1) != _ahead_pick:
+			_rng.state = before
+			return false
+	dormant = false
+	_take_id()
+	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
+	visible = true
+	for z: HitZone in zones:
+		(z.get_parent() as ZoneMount).sync_zone()
+	if torch_light != null:
+		torch_light._ready()                             # the flame's flicker phase comes from the body's name
+	_join()
+	return true
 
 
 var space: ActorSpaceTuning
@@ -259,7 +293,12 @@ func _pick_variant() -> void:
 	_wears_forged = not forged.is_empty()
 	if list.size() < 2 and forged.is_empty():
 		return
+	var state: int = _rng.state
 	var idx: int = variant if variant >= 0 else _rng.randi_range(0, list.size() - 1)
+	if dormant and variant < 0:
+		_ahead_pick = idx
+		_ahead_of = list.size()
+		_rng.state = state
 	var old: Node = get_node_or_null("Model")
 	if old != null:
 		var xf: Transform3D = (old as Node3D).transform

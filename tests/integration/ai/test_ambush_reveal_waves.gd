@@ -327,3 +327,166 @@ func test_an_ambush_started_over_the_reveal_frees_it() -> void:
 	assert_false(figure.staged, "not left standing")
 	assert_false(AmbushReveal.seen(&"struck"), "cut off before it had played")
 	assert_eq(second.reveal_owed, &"en_elite_brigand")
+
+
+# --- LOOK-11: the figure is built in the dark, before it is shown --------------------------------------------------------
+
+func _dormant() -> Array[CombatActor]:
+	var out: Array[CombatActor] = []
+	for node: Node in arena.get_children():
+		var a: CombatActor = node as CombatActor
+		if a != null and a.dormant and not a.is_queued_for_deletion():
+			out.append(a)
+	return out
+
+
+## The wave up to the figure built ahead, its rim laid on; null when none is built.
+func _to_built(d: WaveDirector) -> CombatActor:
+	await wait_for(func() -> bool: return _dormant().size() == 1, 60 * 20)
+	await frames(WaveDirector.RIM_AFTER_TICKS + 1)
+	var list: Array[CombatActor] = _dormant()
+	assert_eq(list.size(), 1, "built in the dark")
+	return list[0] if list.size() == 1 else null
+
+
+## Everything others could know a body by, as it is now.
+func _marks() -> Array:
+	var out: Array = [Game.state.npcs.keys(), Bus.actor_died.get_connections().size(), Bus.noise_made.get_connections().size(),
+			tree.get_nodes_in_group(&"combat_actor").size(), tree.get_nodes_in_group(GroupNames.ACTOR).size(), tree.get_nodes_in_group(GroupNames.HOSTILE).size()]
+	for stream: StringName in [&"ai_actor", &"ai_brain"] as Array[StringName]:      # `ambush` is drawn by the tell itself: see the trace below
+		out.append(Rng.stream(stream).state)
+	return out
+
+
+func _far_off(t: AmbushTuning) -> Array[float]:
+	var keep: Array[float] = [t.reveal_distance_min_m, t.reveal_distance_max_m]
+	t.reveal_distance_min_m = 500.0
+	t.reveal_distance_max_m = 510.0
+	return keep
+
+
+func test_the_figure_built_in_the_dark_is_not_in_the_world() -> void:
+	await _world(94)
+	var d: WaveDirector = _wave(&"mob", 1.0)          # its leader carries a torch
+	var before: Array = _marks()
+	var a: CombatActor = await _to_built(d)
+	if a == null:
+		return
+	assert_false(a.is_visible_in_tree(), "not seen, nor its torch")
+	assert_false(a.can_process(), "nothing of it ticks")
+	assert_eq(_marks(), before, "no id, npc record, group, signal or draw")
+	assert_eq(d.actors.size(), 0, "not of the wave")
+	assert_eq(d.alive_count(), 0)
+	assert_eq(a.attacks_started, 0)
+	await frames(2)
+	var space: PhysicsDirectSpaceState3D = arena.get_world_3d().direct_space_state
+	var probe: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+	ball.radius = 3.0
+	probe.shape = ball
+	probe.transform = Transform3D(Basis.IDENTITY, a.global_position + Vector3.UP)
+	probe.collision_mask = Layers.BODY | Layers.HURTBOX
+	probe.collide_with_areas = true
+	assert_eq(space.intersect_shape(probe).size(), 0, "no capsule and no hit zone to strike")
+	var r: AmbushReveal = await _to_reveal(d)
+	assert_not_null(r)
+	if r == null:
+		return
+	assert_eq(r.figure, a, "the body built ahead is the one shown")
+	assert_false(a.dormant)
+	assert_true(a.is_visible_in_tree() and a.can_process(), "in the world now")
+	assert_true(a.is_in_group(&"combat_actor"))
+	assert_true(Game.state.npcs.has(a.actor_id))
+	assert_eq(d.alive_count(), 1)
+	await frames(2)
+	probe.transform = Transform3D(Basis.IDENTITY, a.global_position + Vector3.UP)
+	assert_true(space.intersect_shape(probe).size() > 1, "capsule and hit zones are where it stands")
+
+
+func test_without_a_spot_at_the_end_of_the_dark_the_built_figure_leaves_no_trace() -> void:
+	await _world(94)
+	var d: WaveDirector = _wave(&"struck", 1.0)
+	var before: Array = _marks()
+	var a: CombatActor = await _to_built(d)
+	if a == null:
+		return
+	var tuning: AmbushTuning = d.tuning
+	var keep: Array[float] = _far_off(tuning)
+	var id: int = a.get_instance_id()
+	await wait_for(func() -> bool: return not is_instance_id_valid(id), 60 * 10)
+	tuning.reveal_distance_min_m = keep[0]
+	tuning.reveal_distance_max_m = keep[1]
+	assert_false(is_instance_valid(a), "freed")
+	assert_null(d.reveal)
+	assert_eq(_marks(), before, "as if it had never been")
+	assert_eq(d.actors.size(), 0)
+	assert_false(AmbushReveal.seen(&"struck"))
+	await _past_the_tell(d)
+	await wait_for(func() -> bool: return not d.actors.is_empty(), 60 * 10)
+	var first: CombatActor = d.actors[0]
+	assert_true(String(first.actor_id).ends_with("#%d" % (CombatActor._serial - d.actors.size() + 1)), "no serial was used up")
+
+
+## The whole wave, to the draw, when there is no spot at the end of the dark; `built`: with the figure built ahead, else with that called off.
+func _late_no_spot(type_id: StringName, built: bool) -> Array:
+	await _world(95)
+	CombatActor.reset_serial()
+	var d: WaveDirector = _wave(type_id)
+	var cap: int = d.type.alive_max
+	d.type.alive_max = 40
+	await wait_for(func() -> bool: return d.darkness != null, 60 * 30)
+	if built:
+		await _to_built(d)
+	else:
+		d._drop_ahead()
+	var keep: Array[float] = _far_off(d.tuning)
+	await wait_for(func() -> bool: return d.phase == WaveDirector.Phase.FIGHT, 60 * 60)
+	d.type.alive_max = cap
+	d.tuning.reveal_distance_min_m = keep[0]
+	d.tuning.reveal_distance_max_m = keep[1]
+	assert_eq(d.phase, WaveDirector.Phase.FIGHT)
+	var bodies: Array = d.actors.map(func(a: CombatActor) -> Array: return [a.actor_id, a.actor_def.id])
+	var states: Array = [&"ambush", &"ai_actor", &"ai_brain", AmbushReveal.RNG_STREAM].map(func(n: StringName) -> int: return Rng.stream(n).state)
+	return [bodies, d.gates(), d.spawn_gates(), states, _marks().slice(0, 6), d.subtitle_log.duplicate()]
+
+
+func test_a_built_figure_that_is_thrown_away_changes_nothing_of_the_wave() -> void:
+	for type_id: StringName in [&"struck", &"mob"] as Array[StringName]:
+		var without: Array = await _late_no_spot(type_id, false)
+		var with: Array = await _late_no_spot(type_id, true)
+		for i: int in range(without.size()):
+			assert_eq(with[i], without[i], "%s: part %d" % [type_id, i])
+
+
+func test_an_abort_a_wave_over_the_wave_or_death_frees_the_built_figure() -> void:
+	for way: StringName in [&"abort", &"over", &"death"] as Array[StringName]:
+		await _world(94)
+		var d: WaveDirector = _wave(&"struck", 1.0)
+		var a: CombatActor = await _to_built(d)
+		if a == null:
+			return
+		if way == &"abort":
+			d.queue_free()
+		elif way == &"over":
+			_wave(&"red_eyes", 1.0)
+		else:
+			player.wounds.dead = true
+		await frames(3)
+		assert_false(is_instance_valid(a), "%s: freed" % way)
+		assert_eq(tree.get_nodes_in_group(&"combat_actor").size(), 0, "%s: nobody" % way)
+
+
+func test_a_figure_that_would_now_wear_another_body_is_built_afresh() -> void:
+	await _world(94)
+	var a: CombatActor = EnemySpawner.prepare(arena, &"en_struck")
+	var serial: int = CombatActor._serial
+	var moved: bool = false
+	for i: int in range(64):
+		if EnemySpawner.place(a, Vector3(0.0, 0.05, -4.0)):
+			break
+		moved = true
+		assert_true(a.dormant, "refused: nothing changed")
+		assert_eq(CombatActor._serial, serial)
+		Rng.stream(&"ai_actor").randi()
+	assert_true(not a.dormant or moved)
+	a.queue_free()
