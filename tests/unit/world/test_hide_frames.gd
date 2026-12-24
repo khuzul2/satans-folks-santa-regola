@@ -50,6 +50,25 @@ func test_two_hides_at_shadow_zero_and_one_more_per_level() -> void:
 		assert_eq(tuning.count_for(shadow), WANTED[shadow], "hides at Shadow %d" % shadow)
 
 
+## As the owner approved it: a new run starts at Shadow 1, so three hides hang from the first hour on, and from Shadow 5 on, the ending's
+## level too, all seven.
+func test_a_new_run_shows_three_hides_and_shadow_five_and_up_seven() -> void:
+	Game.new_game(1)
+	assert_eq(Soul.shadow(), 1, "a new run starts at Shadow 1")
+	var frames: HideFrames = _square()
+	assert_eq(_visible(frames), 3, "a new run")
+	assert_eq(frames.shown(), 3)
+	after_each()
+	for level: int in range(5, Soul.soul_tuning.ending_shadow + 1):
+		Game.new_game(1)
+		Game.state.run.shadow_start = level
+		assert_eq(Soul.shadow(), level)
+		var later: HideFrames = _square()
+		assert_eq(_visible(later), 7, "Shadow %d" % level)
+		assert_eq(later.shown(), 7)
+		after_each()
+
+
 func test_the_square_shows_the_hides_of_its_level() -> void:
 	for level: int in range(1, 6):
 		Game.new_game(1)
