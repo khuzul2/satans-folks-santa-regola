@@ -61,6 +61,7 @@ var disarmed: bool = false
 var last_hit_age_s: float = 99.0
 var hits_taken: int = 0
 var ragdoll: ActorRagdoll
+var _poses: Array[ActorRagdoll.Sample] = []   # the last two ticks (see _keep_pose)
 var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
@@ -726,10 +727,13 @@ func facing_error_deg(point: Vector3) -> float:
 
 func _physics_process(delta: float) -> void:
 	if body == Body.DEAD:
-		if animator != null and ragdoll == null:
+		if animator != null and (ragdoll == null or ragdoll.handing_over()):
 			animator.tick(delta)          # a death clip: the crossfade into it is advanced here, or the body keeps the pose it died in
+		if ragdoll != null and ragdoll.handing_over():
+			move_and_collide(Vector3(velocity.x, 0.0, velocity.z) * delta)    # the step he was taking goes on into the fall
 		_clear_fallen(delta)
-		_tick_corpse(delta)
+		if ragdoll == null or not ragdoll.handing_over():
+			_tick_corpse(delta)
 		if model_root != null and ragdoll == null:
 			model_root.position.y = move_toward(model_root.position.y, _rest_y, space.corpse_surface_mps * delta)    # burned while it sank: up out of the earth again
 		return
@@ -749,6 +753,7 @@ func _physics_process(delta: float) -> void:
 		body_left_s -= delta
 		if body_left_s <= 0.0:
 			_body_free()
+	_keep_pose()
 	_wish = Vector3.ZERO
 	if animator != null:
 		animator.tick(delta)
@@ -928,7 +933,7 @@ func _clear_fallen(delta: float) -> void:
 	if _fallen_mps <= 0.0:
 		return
 	var dir: Vector3 = away.normalized() if away.length() > 0.001 else -p.global_transform.basis.z
-	if ragdoll == null:
+	if ragdoll == null or ragdoll.handing_over():       # the root still carries the body
 		if _floor_ahead(dir, _fallen_mps * delta):
 			move_and_collide(dir * _fallen_mps * delta)
 		else:
@@ -1352,8 +1357,8 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		return
 	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
-	if torch_grip != null:
-		torch_grip.holding = false
+	if torch_grip != null and not (archetype.ragdoll and skeleton != null):
+		torch_grip.holding = false                 # a ragdoll takes the arm at the hand-over (_hand_to_ragdoll), as it is seen until then
 	blocking = false
 	health = 0.0
 	set_eyes_open(false)
@@ -1535,19 +1540,54 @@ func _get_up_again() -> void:
 
 func _start_ragdoll(info: HitInfo) -> void:
 	ragdoll = ActorRagdoll.new()
-	var push: Vector3 = Vector3.UP
-	if info != null and info.direction.length() > 0.01:
-		push = info.direction.normalized() * 6.0 + Vector3.UP * 1.5
-	elif target() != null:                         # no blow (fire, bleeding): it goes over backwards, not onto the player
-		var off: Vector3 = global_position - target().global_position
-		push = Vector3(off.x, 0.0, off.z).normalized() * 4.0 + Vector3.UP * 1.5
-	var fade: float = ActorAnimator.rules().fade_ragdoll_s
-	if animator != null and fade > 0.0:
-		ragdoll.start(skeleton, push, "spine_03", fade, animator.stop)       # the animation runs on while the bodies take over
+	var tun: RagdollTuning = RagdollTuning.load_default()
+	var part: Enums.BodyPart = Enums.BodyPart.TORSO
+	if info != null:
+		part = info.part
+	var kind: StringName = tun.kind_of(info, part)
+	var from: Vector3 = global_position              # no line to an attacker: the blow's own direction leads
+	var t: Node3D = target()
+	if t != null and (info == null or info.attacker_id == &"player"):
+		from = t.global_position
+	var blow: RagdollBlow = RagdollBlow.make(info, kind, part, from, global_position, forward())
+	var wait: float = -1.0
+	if animator == null:
+		wait = 0.0
+	elif kind == RagdollTuning.NONE:
+		wait = ActorAnimator.rules().fade_ragdoll_s
 	else:
-		if animator != null:
-			animator.stop()
-		ragdoll.start(skeleton, push)
+		_react_to_killing_blow(info, blow, tun.fall_of(kind))
+	var history: Array[ActorRagdoll.Sample] = _poses.duplicate()
+	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
+
+
+## The hit reaction of a living body, larger: it is what shows the blow before the body falls.
+func _react_to_killing_blow(info: HitInfo, blow: RagdollBlow, how: RagdollFall) -> void:
+	var hr: HitReactionRules = HitReactionRules.load_default()
+	var strength: float = hr.strength_of(info.damage, info.stagger, info.kind)
+	animator.hit(forward() if how.lean_forward else blow.flat, strength * how.lean_mult, blow.part, true)
+
+
+## The bodies take over: the lean that is seen is written onto the bones they start from, and the animation stops.
+func _hand_to_ragdoll() -> void:
+	if torch_grip != null and is_instance_valid(torch_grip):
+		torch_grip.hand_over()                    # an arm raised with a torch falls from where it is, not from where the clip had it
+	if animator == null:
+		return
+	if animator.lean != null:
+		animator.lean.apply_lean()
+		animator.lean.lean_vec = Vector3.ZERO
+		animator.lean.buckle = 0.0
+	animator.stop()
+
+
+## The last two poses of a body that would fall as a ragdoll: its motion goes on into the fall.
+func _keep_pose() -> void:
+	if not archetype.ragdoll or skeleton == null:
+		return
+	_poses.append(ActorRagdoll.sample(skeleton))
+	if _poses.size() > 2:
+		_poses.pop_front()
 
 
 func _register_corpse() -> void:
