@@ -50,6 +50,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
@@ -339,21 +340,32 @@ def scan_log(text: str, patterns: list[str], require_test_done: bool, required: 
 
 def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] | None = None,
                 require_test_done: bool = False, required: list[str] | None = None,
-                quiet: bool = False, silent: bool = False) -> Result:
+                quiet: bool = False, silent: bool = False, abort: threading.Event | None = None) -> Result:
     res = Result(tag)
     res.log = log_path(tag)
     t0 = time.time()
     with open(res.log, "wb") as lf:
         lf.write(f"[gd] cmd: {subprocess.list2cmdline(argv)}\n".encode("utf-8", "replace"))      # first line of every log: how it was started
         lf.flush()
-        proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                                cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        try:
+            proc = subprocess.Popen(argv, stdout=lf, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                    cwd=str(ROOT), creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+        except OSError as e:   # e.g. a command line over Windows' 32,767 characters: say so now, and stop the other workers
+            res.fail(f"could not start the process (command line of {len(subprocess.list2cmdline(argv))} characters): {e}")
+            lf.write(f"[gd] {res.reasons[-1]}\n".encode("utf-8", "replace"))
+            print(f"[gd] {tag}: {res.reasons[-1]}", flush=True)
+            if abort is not None:
+                abort.set()
+            return res
         pats = patterns if patterns is not None else FAIL_PATTERNS
         aborted_at: float | None = None
         try:
             while proc.poll() is None:
                 time.sleep(0.5)
                 elapsed = time.time() - t0
+                if abort is not None and abort.is_set():
+                    res.fail("stopped: another worker could not start")
+                    break
                 if elapsed > timeout:
                     res.fail(f"TIMEOUT after {timeout:.0f}s, process tree killed")
                     break
@@ -583,12 +595,16 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
                            require_test_done=True, quiet=quiet)
     t0 = time.time()
     results: list[Result] = []
+    abort = threading.Event()   # set by a worker that cannot start: the others stop instead of running on for nothing
     with ThreadPoolExecutor(max_workers=len(groups)) as pool:
         futs = []
         for i, g in enumerate(groups):
-            user = base_user + ["--files=" + ",".join(g)] + (["--lint"] if i == 0 else [])
+            # the list goes in a file: the whole suite does not fit on a Windows command line
+            listing = log_path(f"test-{suite}-w{i}-files").with_suffix(".txt")
+            listing.write_text("\n".join(g) + "\n", encoding="utf-8")
+            user = base_user + ["--files=@" + listing.as_posix()] + (["--lint"] if i == 0 else [])
             futs.append(pool.submit(run_process, f"test-{suite}-w{i}", godot_argv(True, TEST_QUIT_FRAMES, scene, user, fixed_fps=True),
-                                    timeout, None, True, None, True, True))
+                                    timeout, None, True, None, True, True, abort))
         results = [f.result() for f in futs]
     merged = Result(f"test-{suite}")
     merged.seconds = time.time() - t0
@@ -611,7 +627,8 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
             tm = TEST_LINE.match(ln)
             if tm:
                 per_file[tm.group(2)] = int(tm.group(3))
-    missing = tests_not_run(files, getattr(a, "filter", "") or "", [r.text for r in results])
+    # after a worker that never started, a list of every test not run would only bury the reason
+    missing = [] if abort.is_set() else tests_not_run(files, getattr(a, "filter", "") or "", [r.text for r in results])
     if missing:
         merged.exit_code = 1
         merged.fail(f"{len(missing)} test(s) did NOT RUN: " + ", ".join(missing))
