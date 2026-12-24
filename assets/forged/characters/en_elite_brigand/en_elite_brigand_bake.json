@@ -7,16 +7,26 @@
     "en_elite_brigand_normal.png",
     "en_elite_brigand_mask.png"
   ],
-  "fill_ratio": 0.6865,
-  "filled_texels": 719804,
+  "fill_ratio": 0.667,
+  "filled_texels": 699422,
   "head": "hair",
   "id": "en_elite_brigand",
   "mean_albedo_srgb": [
-    0.2215,
-    0.1987,
-    0.1836
+    0.2162,
+    0.1956,
+    0.1824
   ],
   "paint": {},
+  "patch_spots": [
+    [
+      658,
+      125
+    ],
+    [
+      920,
+      458
+    ]
+  ],
   "patches": 2,
   "seed": 81370,
   "size": 1024,
@@ -25,7 +35,7 @@
     0.0999,
     0.0742
   ],
-  "skin_ratio": 0.1817,
+  "skin_ratio": 0.1578,
   "source": "COLOR_0 + UV0 + UV2 + rest positions of en_elite_brigand.glb",
   "style": "tunic"
 }

@@ -16,7 +16,7 @@ const UV_INSET: float = 0.0003
 ## The faces the owner approved, measured by tools/forge/approved_faces.py. Write it anew only after a new approval.
 const APPROVED: String = "res://tests/unit/forge/approved_faces.json"
 const FACE_M: float = 0.001
-const BLUNT_FINGERS: Array[String] = ["en_brigand", "en_brigand_b", "en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b"]
+const BLUNT_FINGERS: Array[String] = ["en_brigand", "en_brigand_b", "en_brigand_c", "en_elite_brigand", "en_villager", "en_villager_b", "en_villager_c", "en_villager_f", "en_villager_f_b"]
 const HAND_SEGMENTS: Array[int] = [5, 8]
 const FINGER_M: float = 0.001
 const TRIS_OFF: int = 2                  # the cut at the neck or wrist may split a triangle differently
