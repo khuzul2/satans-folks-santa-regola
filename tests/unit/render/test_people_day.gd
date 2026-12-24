@@ -175,6 +175,21 @@ func test_the_cloth_is_raised_from_its_soot() -> void:
 			assert_true(mine >= darkest * 0.95, "%s: %.4f against the watchman's %.4f" % [id, mine, darkest])
 
 
+## A lamp by day takes a smaller share of a stain (blood_day_lamp), or the blood reads as flat red paint. Outside the day
+## window there is no day blood, so the share stays exactly 1.
+func test_a_lamp_by_day_is_damped_on_a_stain_and_nowhere_else() -> void:
+	var code: String = _code()
+	assert_true(code.contains("uniform float blood_day_lamp : hint_range(0.0, 1.0) = 0.3;"), "a share under one")
+	assert_true(code.contains("float day_blood = 0.0;"), "no day blood unless the day branch sets it")
+	assert_true(code.contains("float red_here = blood_cov * day_blood;"), "only a stain in day colours")
+	assert_true(code.contains("v_blood_lamp = 1.0;\n\tif (red_here > 0.0) {"), "exactly 1 wherever there is none")
+	assert_true(code.contains("v_blood_lamp = mix(1.0, blood_day_lamp * weave * weave * (1.0 + grain * 1.6), red_here);"), "the share")
+	assert_true(code.contains("skin_day_lamp_grey) * v_blood_lamp;"), "taken from the lamp's light")
+	assert_eq(code.count("* v_blood_lamp"), 1, "lamps only, not sun or moon")
+	for hour: float in [19.0, 21.0, 0.0, 3.0, 5.2]:             # people_day_factor, the shader's
+		assert_eq(smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(17.5, 19.0, hour)), 0.0, "no day blood at %.1f" % hour)
+
+
 ## The skin is the brightest thing of a living person: lifted well over the wool, the hands without any cloth paint.
 func test_living_skin_is_lifted_over_the_wool() -> void:
 	var mat: ShaderMaterial = _mat("en_villager")

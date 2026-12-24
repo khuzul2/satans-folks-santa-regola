@@ -27,9 +27,9 @@ import shutil
 import sys
 from pathlib import Path
 
-import bpy
-import mathutils  # first: it provides bmesh and mathutils when Blender runs as a Python module
+import bpy  # first: it provides bmesh and mathutils when Blender runs as a Python module
 import bmesh
+import mathutils
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))

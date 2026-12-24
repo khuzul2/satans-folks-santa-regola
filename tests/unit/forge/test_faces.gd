@@ -136,8 +136,6 @@ func test_eyes_follow_the_head_and_own_their_texture() -> void:
 		root.free()
 
 
-## VIS-22: clothes and hair are paid by trunk and legs, never by the face or the hands. A head that is simplified more moves its nose and mouth,
-## and a hand loses its fingertips.
 ## The collapse ended the brigands' fingers in spikes a third short of the hand's bones (VIS-29).
 func test_the_brigands_fingers_reach_their_leaf_bones() -> void:
 	for id: String in ["en_brigand", "en_brigand_b"]:
@@ -159,6 +157,8 @@ func test_the_brigands_fingers_reach_their_leaf_bones() -> void:
 		root.free()
 
 
+## VIS-22: clothes and hair are paid by trunk and legs, never by the face or the hands. A head that is simplified more moves its nose and mouth,
+## and a hand loses its fingertips.
 func test_approved_faces_and_hands_stay() -> void:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(APPROVED))
 	var approved: Dictionary = parsed if parsed is Dictionary else {}
