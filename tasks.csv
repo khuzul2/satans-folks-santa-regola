@@ -79,7 +79,7 @@ AN-11,"Motion review in the exit playtest against art-direction.md 5.6",later,st
 AN-12,"Player motion pops: swing end snaps to guard, knife hand-IK flip, dodge camera start, pitchfork equip (AN-3 waivers)",todo,studio-dev-gameplay,,AN-3,2026-12-21
 AN-13,"Animation library clip fixes: clip-content snaps (run, walk, cower, block, finger bones), enemy attack clips with no usable strike, straw man silhouette dominated by the back cross (AN-3, AN-5, AN-6 waivers)",later,studio-asset-creator,,AN-3,2026-12-21
 AN-14,"Carried-pose redesign: club, handaxe and pitchfork chains end within 5 cm and 10 deg of guard without wall poke or reach regressions (AN-2 waivers)",todo,studio-dev-gameplay,,AN-2,2026-12-21
-AN-15,"Ragdoll hand-over pops: joint limits and damping in ActorRagdoll so the 0.15 s blend lands without joint snaps (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
+AN-15,"Ragdoll hand-over pops: joint limits and damping in ActorRagdoll so the 0.15 s blend lands without joint snaps (AN-5 waivers)",done,studio-dev-gameplay,,AN-5,2026-12-21
 AN-16,"Poise-break blend: inertialized or pose-space blend into stagger and knockdown so the hand-over has no velocity jump (AN-5 waivers)",todo,studio-dev-gameplay,,AN-5,2026-12-21
 AN-17,"Enemy telegraph poses: a distinct overhead pose (not the slash clip retimed) and a readable armed-punch telegraph at 10-20 m in the dark (AN-6 art follow-up; before the M2 exit)",todo,studio-dev-gameplay,,AN-6,2026-12-21
 AN-18,"Sisters knife wave timeout after AN-5/AN-6: the bot turned to warded sisters (another sister at the elbow nulled preferred_target, the nearest fallback picked a warded body); not an AN balance change",done,studio-dev-gameplay,task/AN-18-sisters-regression,AN-6,2026-12-21
