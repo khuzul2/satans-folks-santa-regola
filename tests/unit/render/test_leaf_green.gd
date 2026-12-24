@@ -20,6 +20,11 @@ func _t() -> LeafGreenTuning:
 	return load(LeafGreenTuning.PATH) as LeafGreenTuning
 
 
+## The atlas cells of the tall pines' cards. The others there belong to other materials, and their bark keeps its own colour.
+const TALL_CELLS: Vector2i = Vector2i(20, 26)
+const CELL_PX: Vector2i = Vector2i(256, 512)
+
+
 ## Mean linear colour of the leaf texels (white for a material without texture).
 func _texel(name: String) -> Vector3:
 	if not TEXTURES.has(name):
@@ -32,6 +37,10 @@ func _texel(name: String) -> Vector3:
 	for y: int in range(0, img.get_height(), 4):
 		for x: int in range(0, img.get_width(), 4):
 			var c: Color = img.get_pixel(x, y)
+			if name == "mat_billboard_tall":
+				var cell: int = y / CELL_PX.y * 8 + x / CELL_PX.x
+				if cell < TALL_CELLS.x or cell >= TALL_CELLS.y or c.r > c.g:
+					continue
 			if c.a > 0.5:
 				var lin: Color = c.srgb_to_linear()
 				sum += Vector3(lin.r, lin.g, lin.b)
@@ -179,7 +188,7 @@ func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
 	# the shader tells bark from leaf by red over green in the atlas: the lower half of a card is trunk alone, the top is mostly leaf
 	var img: Image = (load(TEXTURES["mat_billboard_tall"]) as Texture2D).get_image()
 	img.decompress()
-	for cell: int in range(20, 26):
+	for cell: int in range(TALL_CELLS.x, TALL_CELLS.y):
 		var at: Vector2i = Vector2i(cell % 8 * 256, cell / 8 * 512)
 		var bark: Vector2i = Vector2i.ZERO
 		var leaf: Vector2i = Vector2i.ZERO
@@ -197,27 +206,40 @@ func test_the_trunks_of_the_tall_pines_take_no_green() -> void:
 		assert_true(leaf.y > 100 and leaf.x >= leaf.y * 0.6, "cell %d: leaves %s" % [cell, leaf])
 
 
-## The needles are finer than a texel in the small mip levels. The shader gives alpha back per level, so a bough keeps its cover
-## from 5 m to where the far card takes over; without that the crowns would thin out as one walks away.
+## A bough keeps its cover from 5 m to where the far card takes over (77 m, the sixth mip level at 1080 lines): in the picture's own mip
+## levels no level in use is thinner than the first, none more than a quarter thicker. Without the shader's gain the last is a little thin.
 func test_the_needles_keep_their_cover_in_the_mip_levels() -> void:
+	const LAST_LEVEL: int = 6
 	var mat: ShaderMaterial = load(DIR + "mat_needles_tall.tres") as ShaderMaterial
 	var cut: float = _default_of(mat, "alpha_cut")
 	var gain: float = _default_of(mat, "mip_gain")
-	var img: Image = (load(TEXTURES["mat_needles_tall"]) as Texture2D).get_image()
 	assert_true(cut > 0.0 and gain > 0.0, "the shader's own numbers (%f, %f)" % [cut, gain])
-	assert_true(img.has_mipmaps(), "imported with mipmaps")
-	img.clear_mipmaps()
+	var img: Image = (load(TEXTURES["mat_needles_tall"]) as Texture2D).get_image()
+	assert_true(img.get_mipmap_count() >= LAST_LEVEL, "imported with mipmaps")
 	img.decompress()
-	var cover: Array[float] = []
-	for level: int in range(5):
+	img.convert(Image.FORMAT_RGBA8)
+	var with_gain: PackedFloat32Array = _cover(img, LAST_LEVEL, cut, gain)
+	var plain: PackedFloat32Array = _cover(img, LAST_LEVEL, cut, 0.0)
+	for level: int in range(1, LAST_LEVEL + 1):
+		var share: float = with_gain[level] / with_gain[0]
+		assert_true(share >= 1.0 and share <= 1.25, "level %d covers %.2f of the first" % [level, share])
+		var bare: float = plain[level] / plain[0]
+		assert_true(bare > 0.85 and bare <= 1.25, "level %d covers %.2f of the first without the gain" % [level, bare])
+		assert_true(with_gain[level] >= plain[level], "level %d: the gain takes nothing away" % level)
+
+
+## Share of the texels of each mip level that pass the alpha cut.
+func _cover(img: Image, last: int, cut: float, gain: float) -> PackedFloat32Array:
+	var data: PackedByteArray = img.get_data()
+	var out: PackedFloat32Array = PackedFloat32Array()
+	for level: int in range(last + 1):
+		var from: int = img.get_mipmap_offset(level) if level > 0 else 0
+		var texels: int = (img.get_width() >> level) * (img.get_height() >> level)
 		var n: int = 0
-		for y: int in img.get_height():
-			for x: int in img.get_width():
-				n += 1 if img.get_pixel(x, y).a * (1.0 + level * gain) >= cut else 0
-		cover.append(float(n) / float(img.get_width() * img.get_height()))
-		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
-	for level: int in range(1, 5):
-		assert_true(cover[level] > cover[0] * 0.75 and cover[level] < cover[0] * 1.6, "level %d covers %.3f, the picture %.3f" % [level, cover[level], cover[0]])
+		for k: int in range(texels):
+			n += 1 if float(data[from + k * 4 + 3]) / 255.0 * (1.0 + float(level) * gain) >= cut else 0
+		out.append(float(n) / float(texels))
+	return out
 
 
 ## A uniform's value: the material's own, else the default in the shader's text (without a renderer the server knows none).

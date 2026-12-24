@@ -9,7 +9,8 @@
   4. assets/forged/nature/report.json: triangles per level, card size
 Usage: python tools/forge/build_trees.py [--skip-blender] [--only=PREFIX]
 --only builds the trees whose id starts so and puts them into the atlas and the report that are there: the other cells stay
-as they are, texel by texel. The forged trees come from tools/forge/forge_mood.py content_src/models/mood.json pine-tall.
+as they are, texel by texel. Use it: a full run paints every cell anew and drifts from the approved ones, because the shared
+tints and textures have moved on since they were made. The forged trees come from tools/forge/forge_mood.py content_src/models/mood.json pine-tall.
 Then: python tools/gd.py import ; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn
 """
 from __future__ import annotations
