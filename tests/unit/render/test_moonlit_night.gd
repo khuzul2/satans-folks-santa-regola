@@ -101,6 +101,25 @@ func test_the_lights_and_the_air_of_both_nights_are_the_same() -> void:
 	assert_eq(seen[0], seen[1])
 
 
+## The faint glow at the foot of the sky is the moonlit night's alone; an ordinary night's sky is the plain gradient.
+func test_the_sky_glows_at_its_foot_on_a_moonlit_night_only() -> void:
+	var sky: ShaderMaterial = _env.environment.sky.sky_material as ShaderMaterial
+	for forced: int in [0, 1]:
+		MoonRules.forced = forced
+		_mist(23.0, Enums.Weather.CLEAR)
+		var glow: float = sky.get_shader_parameter(&"moon_glow")
+		assert_almost(glow, 1.0 if forced == 1 else 0.0, 0.0001, "moon %d" % forced)
+		var drawn: Color = sky.get_shader_parameter(&"sky_horizon_color")
+		var written: Color = _env.sky_material.sky_horizon_color
+		assert_almost(drawn.r, written.r * _env.sky_material.sky_energy_multiplier, 0.0001, "the gradient is the material's")
+	var share: float = FarHaze.tree_material(false).get_shader_parameter(&"far_mist_high")
+	assert_true(share > 0.0, "some of the moonlit mist lies up to the ridge")
+	MoonRules.forced = 0
+	_mist(23.0, Enums.Weather.CLEAR)
+	share = FarHaze.tree_material(false).get_shader_parameter(&"far_mist_high")
+	assert_almost(share, 0.0, 0.0001)
+
+
 ## Sight and hiding read the clock's phase and their own light rule, never the moon's look.
 func test_no_rule_of_sight_or_hiding_reads_the_moon() -> void:
 	for dir: String in ["res://src/ai", "res://src/combat", "res://src/player", "res://src/fauna", "res://src/rules", "res://src/world"]:

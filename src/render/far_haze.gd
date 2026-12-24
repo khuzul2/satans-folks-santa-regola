@@ -128,9 +128,14 @@ func sync() -> void:
 	# A moonlit night lays its own cold mist there, in its own light (LOOK-6); the day's share is none by then.
 	var moon: float = controller.moonlit_weight() * _tuning.moon_mist_max
 	var top_m: Vector2 = Vector2(_tuning.mist_full_m, _tuning.mist_none_m)
+	var noise: Vector2 = Vector2(_tuning.mist_noise_size_m, _tuning.mist_noise_height_m)
+	var high: float = 0.0
 	if moon > 0.0:
 		mist_c = mist_c.lerp(_tuning.moon_mist_color, moon / (mist + moon))
 		top_m = top_m.lerp(Vector2(_tuning.moon_mist_full_m, _tuning.moon_mist_none_m), moon / (mist + moon))
+		if moon >= mist:
+			noise = Vector2(_tuning.moon_mist_noise_size_m, _tuning.moon_mist_noise_height_m)
+		high = _tuning.moon_mist_high * moon / (mist + moon)
 		mist = mist + moon
 	var drift: float = sin(hour / 24.0 * TAU) * _tuning.mist_drift_m
 	for mat: ShaderMaterial in _materials:
@@ -138,8 +143,9 @@ func sync() -> void:
 		mat.set_shader_parameter(&"far_mist_color", Vector3(mist_c.r, mist_c.g, mist_c.b))
 		mat.set_shader_parameter(&"far_mist_m", Vector2(_tuning.mist_near_m, _tuning.mist_far_m))
 		mat.set_shader_parameter(&"far_mist_height", Vector3(_tuning.mist_floor_y, top_m.x, top_m.y))
-		mat.set_shader_parameter(&"far_mist_noise", Vector2(_tuning.mist_noise_size_m, _tuning.mist_noise_height_m))
+		mat.set_shader_parameter(&"far_mist_noise", noise)
 		mat.set_shader_parameter(&"far_mist_drift", drift)
+		mat.set_shader_parameter(&"far_mist_high", high)
 		mat.set_shader_parameter(&"far_fog_color", Vector3(fog.r, fog.g, fog.b))
 		mat.set_shader_parameter(&"far_fog_begin", env.fog_depth_begin)
 		mat.set_shader_parameter(&"far_fog_end", env.fog_depth_end)

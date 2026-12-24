@@ -24,6 +24,7 @@ uniform vec2 far_mist_m = vec2(90.0, 180.0);   // metres from the camera: the mi
 uniform vec3 far_mist_height = vec3(-6.0, 4.0, 40.0); // valley floor (world y); full below, none above (metres over it)
 uniform vec2 far_mist_noise = vec2(90.0, 12.0); // size of the noise (m) and how far it moves the top edge (m)
 uniform float far_mist_drift = 0.0;            // metres the noise has drifted
+uniform float far_mist_high = 0.0;             // 0..1: the share of the mist that still lies above the top edge
 
 float far_mist_hash(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -49,7 +50,7 @@ float far_mist_amount(float dist, vec3 wpos) {
 	float n = far_mist_value(q) * 0.67 + far_mist_value(q * 2.3 + 17.0) * 0.33;
 	float above = wpos.y - far_mist_height.x + (n - 0.5) * 2.0 * far_mist_noise.y;
 	return far_mist * smoothstep(far_mist_m.x, far_mist_m.y, dist)
-			* (1.0 - smoothstep(far_mist_height.y, far_mist_height.z, above)) * (0.8 + 0.2 * n);
+			* mix(far_mist_high, 1.0, 1.0 - smoothstep(far_mist_height.y, far_mist_height.z, above)) * (0.8 + 0.2 * n);
 }
 
 // The engine's depth fog amount at `dist`, as far_fog_* copy it.

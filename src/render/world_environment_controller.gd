@@ -51,6 +51,7 @@ var leaf: LeafGreenTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
+var _sky_dome: SkyDome
 var last: LightKey                       # the effective key written last frame (tests, tools)
 var last_sun_elevation_deg: float = 0.0
 var last_moon_elevation_deg: float = 0.0
@@ -269,6 +270,7 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
+	_sky_dome.sync(sky_material, moonlit_weight(), load(FarHaze.TUNING_PATH) as FarLandTuning)
 	_write_sky_water()
 	_apply_flash(delta)
 
@@ -614,7 +616,8 @@ func _build_environment() -> void:
 	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sun_angle_max = 0.0
 	sky_material.sun_curve = 0.0
-	sky.sky_material = sky_material
+	_sky_dome = SkyDome.new()
+	sky.sky_material = _sky_dome.material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
