@@ -80,4 +80,4 @@ pale_segments = 65
 pale_bone = &"upperarm_r"
 pale_offset = Vector3(0, 0, 0)
 pale_radius_m = 0.22
-pale_body_dim = 0.8
+pale_body_dim = 0.55
