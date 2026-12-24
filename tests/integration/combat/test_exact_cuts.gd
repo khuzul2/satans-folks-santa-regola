@@ -82,7 +82,9 @@ func _brigand(health: float, parts: Array[Enums.BodyPart]) -> CombatActor:
 
 
 ## Swings until the brigand takes a blow (at most `tries`); true when it did.
-func _swing(a: CombatActor, tries: int = 6) -> bool:
+## `at_once`: the slice is waited for before any tick passes, so that what is measured of the fall does not depend on how
+## busy the machine is (in play a slice later than wait_ticks_max is given up).
+func _swing(a: CombatActor, tries: int = 6, at_once: bool = false) -> bool:
 	var had: int = a.hits_taken
 	for i: int in range(tries):
 		_p.stamina.value = 100.0
@@ -91,6 +93,8 @@ func _swing(a: CombatActor, tries: int = 6) -> bool:
 		_step(1, PlayerCommand.make(Vector2.ZERO, held, held))
 		_step(45)
 		if a.hits_taken > had:
+			if at_once:
+				_exact(a).flush()
 			for k: int in range(6):
 				await _tree.physics_frame
 			await _applied(_exact(a))
@@ -477,7 +481,7 @@ func test_killing_torso_blow_in_ire_parts_the_body() -> void:
 	var a: CombatActor = await _brigand(1.0, [Enums.BodyPart.TORSO])
 	_cede()
 	assert_true(Soul.is_in_ire(), "Ire")
-	assert_true(await _swing(a), "hit")
+	assert_true(await _swing(a, 6, true), "hit")
 	assert_true(a.is_dead())
 	var e: ExactBody = _exact(a)
 	assert_true(e.last_result != null and e.last_result.ok, "sliced")
