@@ -72,7 +72,7 @@ void fragment() {
 	float bank = gauge_half - night_bank_inset + (nz_value(along * night_bank_freq.x + 61.0) - 0.5) * night_bank_wander.x
 			+ (nz_value(along * night_bank_freq.y + 17.0) - 0.5) * night_bank_wander.y;
 	float creep = smoothstep(bank - 0.14, bank + 0.1, abs(UV.x)) * (1.0 - smoothstep(gauge_half, gauge_half + 0.15, abs(UV.x)));
-	float patchy = smoothstep(0.48, 0.72, nz_fbm2(vec2(UV.x * 2.6, UV.y * 0.9) + 23.0)) * (1.0 - smoothstep(gauge_half - 0.2, gauge_half, abs(UV.x)));
+	float patchy = smoothstep(0.48, 0.72, nz_fbm2(vec2(UV.x * 2.6, (UV.y + COLOR.r * 97.0) * 0.9) + 23.0)) * (1.0 - smoothstep(gauge_half - 0.2, gauge_half, abs(UV.x)));
 	float worn = max(creep, patchy * night_patch) * night_worn * night * edge * COLOR.a * (1.0 - groove * kept);
 	col = mix(col, groove_col * (0.9 + 0.3 * tex), worn / max(a + worn, 0.001));
 	a = a + worn * (1.0 - a);

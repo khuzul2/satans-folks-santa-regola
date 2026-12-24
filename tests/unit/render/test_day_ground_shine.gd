@@ -9,6 +9,7 @@ const LEAST_FLOOR: float = 0.45
 const RUN_M: float = 30.0
 const PUDDLE_PATH: String = "res://shaders/inc/puddle.gdshaderinc"
 const NIGHT: String = "float night = 1.0 - day_k;"
+const DAY_K: String = "float day_k = smoothstep("
 const RIBBONS: int = 6                  # as build() lays them: two passes along each of three roads
 const SIDE_K: String = "float side_k = smoothstep(0.0, 0.3, abs(UV.x));"
 
@@ -56,6 +57,29 @@ func test_the_ribbons_compile_and_wear() -> void:
 		assert_true(code.contains(line), "crossroads_ruts.gd: %s" % line)
 
 
+func test_noon_is_day_and_only_the_night_gets_the_mud_on_the_strip() -> void:
+	var code: String = CrossroadsRuts.SHADER_CODE
+	assert_true(code.contains(NIGHT), "night is what day is not")
+	assert_true(code.contains("float worn = max(creep, patchy * night_patch) * night_worn * night * edge * COLOR.a * (1.0 - groove * kept);"),
+			"the creeping mud is the night's")
+	assert_true(code.contains("col = mix(col, vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), night);"), "the grey earth is the night's")
+	var from: int = code.find(DAY_K)
+	assert_true(from >= 0, "the day's rule")
+	if from < 0:
+		return
+	# "smoothstep(a, b, g_time_of_day) * (1.0 - smoothstep(c, d, g_time_of_day));"
+	var rule: String = code.substr(from + DAY_K.length()).get_slice(";", 0)
+	var rise: PackedStringArray = rule.get_slice(", g_time_of_day", 0).split(",")
+	var fall: PackedStringArray = rule.get_slice("smoothstep(", 1).get_slice(", g_time_of_day", 0).split(",")
+	assert_true(rise.size() == 2 and fall.size() == 2, "the day's hours")
+	if rise.size() != 2 or fall.size() != 2:
+		return
+	for hour: float in [12.0, 23.0] as Array[float]:
+		var day_k: float = smoothstep(rise[0].to_float(), rise[1].to_float(), hour) * (1.0 - smoothstep(fall[0].to_float(), fall[1].to_float(), hour))
+		assert_eq(day_k, 1.0 if hour == 12.0 else 0.0, "day_k at %.0f h" % hour)
+		assert_eq(1.0 - day_k, 0.0 if hour == 12.0 else 1.0, "night at %.0f h" % hour)
+
+
 func test_by_night_the_tracks_break_off() -> void:
 	var code: String = CrossroadsRuts.SHADER_CODE
 	assert_true(code.contains(NIGHT), "night is what day is not")
@@ -86,13 +110,20 @@ func test_by_night_the_wet_sheen_lies_in_patches_and_by_day_as_it_was() -> void:
 	var freq: float = _uniform(code, "uniform float night_sheen_patch_freq = ")
 	var grain: float = _uniform(code, "uniform float night_sheen_grain_freq = ")
 	assert_true(share > 0.0 and freq > 0.0 and grain > 0.0, "the sheen breaks")
+	assert_true(code.contains("if (day_k < 1.0 && sheen_k > 0.0) {"), "read only where there is a night sheen")
+	var head: String = "uniform vec2 night_sheen_patch = vec2("
+	var from: int = code.find(head)
+	assert_true(from >= 0, "the patches' levels are a uniform")
+	if from < 0:
+		return
+	var levels: PackedStringArray = code.substr(from + head.length()).get_slice(")", 0).split(",")
 	var least: float = 10.0
 	var most: float = 0.0
 	var run: float = 0.0
 	while run <= RUN_M:
 		var at: Vector2 = Vector2(0.3, run) * freq + Vector2(71.0, 71.0)
 		var fbm: float = _value(at) * 0.62 + _value(at * 2.13 + Vector2(7.7, 3.1)) * 0.38
-		var patches: float = smoothstep(0.32, 0.66, fbm) * (0.5 + _value(Vector2(0.3, run) * grain))
+		var patches: float = smoothstep(levels[0].to_float(), levels[1].to_float(), fbm) * (0.5 + _value(Vector2(0.3, run) * grain))
 		var factor: float = minf(lerpf(1.0, patches, share), 1.0)
 		least = minf(least, factor)
 		most = maxf(most, factor)

@@ -560,9 +560,11 @@ void fragment() {
 			sheen_k = rut * (0.55 + 0.45 * nz_value(v_world_pos.xz * 0.9 + 4.0))
 					+ 0.18 * road_k * smoothstep(0.55, 0.95, road_c) * (1.0 - day_k * road_cliff_near(v_world_pos.xz, 1.1, 1.8));
 			// P3-96: by night the wet track's sheen was one smooth band; it lies in ragged patches now, nowhere stronger
-			float patches = smoothstep(night_sheen_patch.x, night_sheen_patch.y, nz_fbm2(v_world_pos.xz * night_sheen_patch_freq + 71.0))
-					* (0.5 + nz_value(v_world_pos.xz * night_sheen_grain_freq));
-			sheen_k *= mix(min(mix(1.0, patches, night_sheen_break), 1.0), 1.0, day_k);
+			if (day_k < 1.0 && sheen_k > 0.0) {
+				float patches = smoothstep(night_sheen_patch.x, night_sheen_patch.y, nz_fbm2(v_world_pos.xz * night_sheen_patch_freq + 71.0))
+						* (0.5 + nz_value(v_world_pos.xz * night_sheen_grain_freq));
+				sheen_k *= mix(min(mix(1.0, patches, night_sheen_break), 1.0), 1.0, day_k);
+			}
 			float m1 = nz_fbm2(v_world_pos.xz * 0.021 + 5.3) - 0.5;
 			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
 			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);
@@ -795,7 +797,8 @@ void fragment() {
 	float up = smoothstep(0.9, 0.985, v_world_n.y);
 	float wet_px = fwidth(wet_n);
 	float edge = max(puddle_edge, wet_px);
-	// a track outside the plaza is by night what it was before the mud: the approved nights are judged on it
+	// a track outside the plaza is by night what it was before the mud: the approved nights are judged on it. The one
+	// exception holds on every road: the ruts' night sheen lies in patches (P3-96, night_sheen_*)
 	float road_night = road_w * (1.0 - day_k) * (1.0 - smoothstep(0.1, 0.6, plaza_mud));
 	// by day a single stone pressing through the mud leaves it muddy, or it stood as a black disc in the water
 	float muddy = max(smoothstep(0.3, 0.7, mire), day_k * smoothstep(0.15, 0.38, mire));
