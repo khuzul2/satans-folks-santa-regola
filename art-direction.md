@@ -320,7 +320,7 @@ How everything that moves should move: the twelve principles of animation (Thoma
 | Follow-through and overlap | Recovery, recoil spring and sway lag carry the weight. Camera kick, weapon recoil and off hand peak 1–3 frames apart, not on one frame. Follow-through never locks control: any recovery cancels into block or dodge (game-design.md §8.1). Nothing is fully still: breathing stays on |
 | Fluidity | No pops: every transition, sampled at 60 Hz, keeps weapon, hands and bones within the per-frame speed jump of `motion_rules.tres` ✓. A chain move ends within 5 cm and 10° of the guard or the next move's start ✓ |
 | Secondary action | Additive layers only: breathing, winded heave, hand tremor by wound tier, Ire tremble, lantern swing, NPC fidgets. All are muted during the active window |
-| Exaggeration | Grounded for the player and ordinary fights. Exaggerate the **enemy's reaction** (direction-matched stagger, ragdoll, blood, hit-stop), never the player's own body. Ire is the one licensed exception. Squash and stretch only as camera compression, smear on heavy and Ire swings, and in-character monsters |
+| Exaggeration | Grounded for the player and ordinary fights. Exaggerate the **enemy's reaction** (direction-matched stagger, ragdoll, blood, hit-stop), never the player's own body. A death is read from the blow: the body reacts first, larger than in life, then falls in the way of that weapon and part (a club to the head drops it, a thrust folds it over the wound, a cut turns it as it goes down; architecture.md §6.5). Joints keep human limits, always. Ire is the one licensed exception. Squash and stretch only as camera compression, smear on heavy and Ire swings, and in-character monsters |
 | Staging | The viewmodel frames the centre of the screen and never covers it during the active window. Camera rotation only when the player cannot aim anyway (melee, reload, sprint, a heavy hit), and every camera effect scales with its setting ✓ |
 | Solid posing | Hands on grips, no weapon through an arm, no hand through a hand: first-person moves are also captured from the side. No "twins": two actors of one archetype never play one clip within 0.1 s of the same phase ✓ |
 | Appeal | The hands and the weapon are the player's character (traits on the arms, §5.5); enemy silhouettes and telegraphs stay readable in the dark at 10–20 m |
@@ -442,11 +442,11 @@ Fog is also a tool: beyond the visibility range in §2.2 nothing needs detail. T
 
 ## 11. Sound
 
-**Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare and comes only from the Shadow.
+**Silence is the default.** Wind, crows, the distant hammer, the bell. Music is rare. It comes from the Shadow (its layers replace the synthesised drone), a ceded sin, the larger fights (night ambushes; never wolves, a bear or one watchman, the daytime woods or the pillory), songs heard in the world, and a few set moments (the south road, the Dream, dusk and dawn, the village square, the sun going black, death and the endings). One piece plays at a time and every change fades. Bleeding out and a child's death silence it.
 
 **Music style** (human, 2026-12-23): a dark ambient and dungeon synth hybrid. Muffled, grainy and cavernous, never clean or orchestral.
 
-**Music files are private** (human, 2026-12-23): the human composes them and they live in `assets/audio/music/`, which git ignores. Never commit one, also not under another path or inside a capture. A checkout without them must still run and pass its tests.
+**Music files are private** (human, 2026-12-23): the human composes them and they live in `assets/audio/music/`, which git ignores. Never commit one, also not under another path or inside a capture. A checkout without them must still run and pass its tests. The committed table of tracks (names, loop points, mix levels) is `content/audio/music_table.json`, made by `tools/audio/make_music_table.py`; the timing numbers are `content/audio/music_tuning.tres`; the player is `src/audio/music_director.gd` (`Audio.music`, console command `music`).
 
 ### 11.1 From the library
 

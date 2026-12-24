@@ -249,6 +249,9 @@ def check_reports(root: Path, rep: Report) -> None:
             rep.fail("report_bones", f"{name} humanoid has {r.get('bones')} bones, must be {HUMANOID_BONES}")
 
 
+PRIVATE_DIRS = ("assets/audio/music/",)     # git-ignored, the composer's own files: only on the build machine
+
+
 def validate(root: Path) -> Report:
     rep = Report()
     limits = {"max_file_bytes": MAX_FILE_BYTES, "max_total_bytes": MAX_TOTAL_BYTES}
@@ -258,7 +261,8 @@ def validate(root: Path) -> Report:
     files: dict[str, Path] = {}
     adir = root / "assets"
     for p in sorted(adir.rglob("*")) if adir.is_dir() else []:
-        if p.is_file() and not p.name.endswith(IGNORED_SUFFIXES) and p.name not in IGNORED_NAMES:
+        if p.is_file() and not p.name.endswith(IGNORED_SUFFIXES) and p.name not in IGNORED_NAMES \
+                and not rel(root, p).startswith(PRIVATE_DIRS):
             files[rel(root, p)] = p
     covered: dict[str, str] = {}
     entries = load_manifests(root, rep)
