@@ -4,3 +4,4 @@
 
 [resource]
 script = ExtResource("1_blood")
+splat_head_heavy_radius_m = 0.06

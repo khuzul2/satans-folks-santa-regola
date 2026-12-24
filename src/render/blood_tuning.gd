@@ -111,6 +111,7 @@ static func with_preset(base: BloodTuning, preset: Preset) -> BloodTuning:
 @export var splat_tall_mesh_m: float = 1.0              # a mesh at least this tall is a whole body (head, hood and hair are part of it)
 @export var splat_head_zone: float = 0.82               # wounds above this fraction of a body mesh's height are on the head
 @export var splat_head_radius_m: float = 0.03           # a head wound is at most this big: a patch on the hood, not a soak
+@export var splat_head_heavy_radius_m: float = 0.06     # ... and this big for a heavy blow or a killing one
 @export var splat_reach_m: float = 0.05                 # a mesh takes a splat when the point is within this of its bounds
 @export var splat_merge_m: float = 0.05                # a new wound this close to an old one feeds it instead of taking a slot
 @export var splat_run_s: float = 25.0                  # the run-down keeps lengthening for this long

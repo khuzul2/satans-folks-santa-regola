@@ -1193,7 +1193,7 @@ func _blood(info: HitInfo, result: HitResult) -> void:
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	BloodFx.spawn_hit(at, normal, sev, kind, child)
 	if not child:
-		BloodFx.stain_at(model_root, at, sev)       # GD 12.3: no blood close-ups on a child
+		BloodFx.stain_at(model_root, at, sev, info.direction, info.kind == Enums.MoveKind.HEAVY or result.killed)       # GD 12.3: none on a child
 
 
 func _pain_cue() -> void:

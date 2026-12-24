@@ -8,6 +8,7 @@ static var _cache: Dictionary[int, SegmentMap] = {}
 
 var vertex_count: int = 0
 var vertices: PackedVector3Array = PackedVector3Array()
+var indices: PackedInt32Array = PackedInt32Array()         # the triangles (BloodFx moves a wound onto them)
 var seg_of: PackedInt32Array = PackedInt32Array()          # segment of each vertex
 var bones: PackedInt32Array = PackedInt32Array()
 var weights: PackedFloat32Array = PackedFloat32Array()
@@ -45,6 +46,8 @@ func _read(mesh: Mesh, skin: Skin) -> void:
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
 	vertex_count = vertices.size()
+	if arrays[Mesh.ARRAY_INDEX] != null:
+		indices = arrays[Mesh.ARRAY_INDEX]
 	if arrays[Mesh.ARRAY_BONES] != null and arrays[Mesh.ARRAY_WEIGHTS] != null:
 		bones = arrays[Mesh.ARRAY_BONES]
 		weights = arrays[Mesh.ARRAY_WEIGHTS]

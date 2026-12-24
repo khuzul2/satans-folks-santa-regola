@@ -37,6 +37,8 @@ const ZONE_UNIFORM: StringName = &"blood_zone"
 const WOUND_AGE_UNIFORM: StringName = &"wound_age"
 const MAX_SPLATS: int = 4
 const NEAR_M: float = 0.15                      # vertices skinned in full when a wound is bound to the skin
+const ONTO_SKIN_M: float = 0.2                  # a wound this close to the skin is moved onto it (a hit zone's sphere stands off the drawn body)
+const ONTO_DETOUR_M: float = 0.08               # ... back along the blow, unless that goes this much further than the closest skin
 const RNG_STREAM: StringName = &"blood_fx"
 const GRAVITY: Vector3 = Vector3(0.0, -9.8, 0.0)
 
@@ -120,10 +122,10 @@ static func stain(target: Node, amount: float) -> void:
 
 ## A wound at `world_pos`: adds `amount` of fresh blood like stain(), and a splat there that runs down and spatters around
 ## (master_skin only; other shaders just take the amount). Without stain_at a body only freckles, however much stain() adds.
-static func stain_at(target: Node, world_pos: Vector3, amount: float) -> void:
+static func stain_at(target: Node, world_pos: Vector3, amount: float, along: Vector3 = Vector3.ZERO, heavy: bool = false) -> void:
 	var fx: BloodFx = _auto()
 	if fx != null:
-		fx.stain_target_at(target, world_pos, amount)
+		fx.stain_target_at(target, world_pos, amount, along, heavy)
 
 
 ## Takes `amount` of blood off every mesh under `target` (1.0 = all).
@@ -737,7 +739,8 @@ func stain_target(target: Node, amount: float) -> void:
 
 
 ## Adds the wound to the meshes whose bounds are within splat_reach_m of the point (the nearest one if none is).
-func stain_target_at(target: Node, world_pos: Vector3, amount: float) -> void:
+## `along` (world): the way the blow was going, so that the wound lands on the side it came from. `heavy`: a heavy or killing blow.
+func stain_target_at(target: Node, world_pos: Vector3, amount: float, along: Vector3 = Vector3.ZERO, heavy: bool = false) -> void:
 	var meshes: Array[MeshInstance3D] = _bloody_meshes(target)
 	if meshes.is_empty():
 		return
@@ -753,10 +756,10 @@ func stain_target_at(target: Node, world_pos: Vector3, amount: float) -> void:
 		if d <= tuning.splat_reach_m:
 			hits += 1
 			_stain_mesh(mi, amount)
-			_add_splat(mi, local, amount)
+			_add_splat(mi, local, amount, mi.global_transform.basis.inverse() * along, heavy)
 	if hits == 0 and best != null:
 		_stain_mesh(best, amount)
-		_add_splat(best, best.global_transform.affine_inverse() * world_pos, amount)
+		_add_splat(best, best.global_transform.affine_inverse() * world_pos, amount, best.global_transform.basis.inverse() * along, heavy)
 
 
 func _aabb_distance(box: AABB, p: Vector3) -> float:
@@ -764,7 +767,7 @@ func _aabb_distance(box: AABB, p: Vector3) -> float:
 	return c.distance_to(p)
 
 
-func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
+func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float, along: Vector3 = Vector3.ZERO, heavy: bool = false) -> void:
 	var rec: Dictionary = _stained.get(mi.get_instance_id(), {})
 	if rec.is_empty() or not _has_wound_uniform(mi):
 		return
@@ -777,14 +780,14 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 	# a whole actor is one mesh, so its head and hood are "small" only by where they sit: near the top of a tall mesh a wound
 	# is a patch the size of a hand, never a soak of the whole head
 	if box.size.y >= tuning.splat_tall_mesh_m and (local.y - box.position.y) / box.size.y >= tuning.splat_head_zone:
-		cap = minf(cap, tuning.splat_head_radius_m)
+		cap = minf(cap, tuning.splat_head_heavy_radius_m if heavy else tuning.splat_head_radius_m)
 	radius = minf(radius, cap)
 	for entry: Variant in splats:
 		var sp: Dictionary = entry
 		var at: Vector3 = sp["pos"]
 		if at.distance_to(local) <= tuning.splat_merge_m:
 			var r0: float = sp["r"]
-			sp["r"] = minf(maxf(r0, radius) + radius * 0.25, minf(tuning.splat_radius_max_m * 1.4, cap))
+			sp["r"] = maxf(r0, minf(maxf(r0, radius) + radius * 0.25, minf(tuning.splat_radius_max_m * 1.4, cap)))
 			sp["t"] = 0.0
 			rec["splats"] = splats
 			_push_splats(mi, rec)
@@ -802,7 +805,7 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 			if ra < rb or (ra == rb and ta > tb):
 				least = i
 		slot = least
-	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0}
+	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0, "along": along}
 	_await_bind(mi, wound)
 	if slot >= 0:
 		splats[slot] = wound                            # in its place: the others keep their slot, and so their shape
@@ -837,7 +840,6 @@ func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> voi
 		return
 	var bone_of: PackedInt32Array = PackedInt32Array()
 	var posed: Array[Transform3D] = []                  # bind pose to mesh space, as the skin stands now
-	var back: PackedVector3Array = PackedVector3Array()  # the hit seen from each bone's rest
 	for k: int in range(skin.get_bind_count()):
 		var bone: int = skin.get_bind_bone(k)
 		if bone < 0:
@@ -845,6 +847,13 @@ func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> voi
 		bone_of.append(bone)
 		var x: Transform3D = skel.get_bone_global_pose(bone) * skin.get_bind_pose(k) if bone >= 0 else Transform3D.IDENTITY
 		posed.append(x)
+	var along: Vector3 = wound.get("along", Vector3.ZERO)
+	var on_skin: Vector3 = _onto_skin(map, posed, local, along)
+	if on_skin != local:
+		local = on_skin
+		wound["pos"] = on_skin
+	var back: PackedVector3Array = PackedVector3Array()  # the hit seen from each bone's rest
+	for x: Transform3D in posed:
 		back.append(x.affine_inverse() * local)
 	# Roughly first (the hit taken back through each vertex's strongest bone), then the near ones skinned in full: on a
 	# skirt the strongest bone alone is centimetres off.
@@ -914,6 +923,74 @@ func _bind_wound(mi: MeshInstance3D, skel: Skeleton3D, wound: Dictionary) -> voi
 	wound["share"] = share
 
 
+## The point of the drawn skin a wound at `at` (mesh space) belongs on: back along the blow (`along`, mesh space) from `at` to the skin, or
+## the closest skin when there is none that way. `at` itself when no skin is within ONTO_SKIN_M.
+func _onto_skin(map: SegmentMap, posed: Array[Transform3D], at: Vector3, along: Vector3) -> Vector3:
+	var n: int = map.stride
+	var index: PackedInt32Array = map.indices
+	var where: PackedVector3Array = PackedVector3Array()
+	where.resize(map.vertex_count)
+	var away: PackedFloat32Array = PackedFloat32Array()       # each posed vertex's distance from `at`
+	away.resize(map.vertex_count)
+	var nearest: float = INF
+	for i: int in range(map.vertex_count):
+		var sum: Vector3 = Vector3.ZERO
+		var total: float = 0.0
+		for j: int in range(i * n, i * n + n):
+			var w: float = map.weights[j]
+			if w > 0.001:
+				sum += (posed[map.bones[j]] * map.vertices[i]) * w
+				total += w
+		where[i] = sum / maxf(total, 0.001)
+		away[i] = where[i].distance_to(at)
+		nearest = minf(nearest, away[i])
+	# only the triangles that could hold the answer: skin no further than the nearest vertex plus the detour, and a triangle's own size
+	var reach: float = minf(ONTO_SKIN_M, nearest + ONTO_DETOUR_M) + 0.08
+	var back: Vector3 = -along.normalized()
+	var closest: Vector3 = at
+	var closest_d: float = ONTO_SKIN_M
+	var struck: Vector3 = at
+	var struck_d: float = ONTO_SKIN_M
+	for t: int in range(0, index.size() - 2, 3):
+		if away[index[t]] > reach and away[index[t + 1]] > reach and away[index[t + 2]] > reach:
+			continue
+		var a: Vector3 = where[index[t]]
+		var b: Vector3 = where[index[t + 1]]
+		var c: Vector3 = where[index[t + 2]]
+		var q: Vector3 = _closest_on_triangle(at, a, b, c)
+		var d: float = at.distance_to(q)
+		if d < closest_d:
+			closest_d = d
+			closest = q
+		if back != Vector3.ZERO:
+			var met: Variant = Geometry3D.ray_intersects_triangle(at, back, a, b, c)
+			if met == null:
+				met = Geometry3D.ray_intersects_triangle(at, back, a, c, b)
+			if met != null:
+				var p: Vector3 = met
+				var far: float = at.distance_to(p)
+				if far < struck_d:
+					struck_d = far
+					struck = p
+	if struck_d < ONTO_SKIN_M and struck_d <= closest_d + ONTO_DETOUR_M:
+		return struck
+	return closest
+
+
+func _closest_on_triangle(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var normal: Vector3 = (b - a).cross(c - a)
+	if normal.length_squared() > 0.000000000001:
+		normal = normal.normalized()
+		var q: Vector3 = p - normal * normal.dot(p - a)
+		if (b - a).cross(q - a).dot(normal) >= 0.0 and (c - b).cross(q - b).dot(normal) >= 0.0 and (a - c).cross(q - c).dot(normal) >= 0.0:
+			return q
+	var best: Vector3 = Geometry3D.get_closest_point_to_segment(p, a, b)
+	for edge: Vector3 in [Geometry3D.get_closest_point_to_segment(p, b, c), Geometry3D.get_closest_point_to_segment(p, c, a)]:
+		if p.distance_squared_to(edge) < p.distance_squared_to(best):
+			best = edge
+	return best
+
+
 ## skeleton_updated comes after the modifiers (the hit lean, a ragdoll) and only while the pose changes: a body at rest
 ## costs nothing.
 func _follow_start(skel: Skeleton3D, mesh_id: int) -> void:
@@ -958,6 +1035,7 @@ func _move_wounds(mi: MeshInstance3D, rec: Dictionary, skel: Skeleton3D) -> void
 		var wound: Dictionary = entry
 		if wound.erase("fresh"):
 			_bind_wound(mi, skel, wound)                # at rest where it was hit: the first move keeps it there
+			moved = true
 		if not wound.has("bones"):
 			continue
 		var ids: PackedInt32Array = wound["bones"]
