@@ -11,6 +11,7 @@ var ambience: AmbienceDirector
 var bells: BellTower
 var footsteps: FootstepPlayer
 var combat: CombatAudio
+var music: MusicDirector
 
 
 func _ready() -> void:
@@ -35,6 +36,10 @@ func _ready() -> void:
 	combat.name = "Combat"
 	combat.setup(tuning, pool)
 	add_child(combat)
+	music = MusicDirector.new()
+	music.name = "Music"
+	music.setup(null, null, ambience)
+	add_child(music)
 	get_tree().node_added.connect(_on_node_added)
 
 

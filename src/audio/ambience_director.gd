@@ -23,6 +23,7 @@ var shadow: int = 1
 var accents_played: int = 0
 var last_accent: StringName = &""
 var shadow_strokes: int = 0
+var drone_stems: bool = true          # false while the music's Shadow bed plays (the sub rumble stays)
 
 var _layers: Dictionary[StringName, Layer] = {}
 var _accent_left: float = 0.0
@@ -56,6 +57,12 @@ func set_indoors(value: bool) -> void:
 	refresh()
 
 
+## The composer's Shadow layers replace the synthesised drone (MusicDirector), or give it back.
+func set_drone_stems(value: bool) -> void:
+	drone_stems = value
+	refresh()
+
+
 ## Re-reads the clock, the weather and the Shadow and sets every layer's target.
 func refresh() -> void:
 	phase = Clock.phase()
@@ -67,6 +74,9 @@ func refresh() -> void:
 func _apply_targets() -> void:
 	var targets: Dictionary[StringName, float] = AudioRules.bed_targets(tuning, phase, weather, indoors)
 	targets.merge(AudioRules.drone_targets(tuning, shadow))
+	if not drone_stems:
+		for i: int in range(1, tuning.max_shadow + 1):
+			targets[AudioRules.drone_id(i)] = tuning.silent_db
 	for id: StringName in targets:
 		var layer: Layer = null
 		if _layers.has(id):

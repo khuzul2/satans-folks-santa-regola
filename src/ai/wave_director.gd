@@ -274,6 +274,8 @@ func play_tell(cue_id: StringName, at: Vector3, extra_db: float = 0.0, unit_m: f
 	sound_log.append(cue_id)
 	if cue_id == type.tell_cue:
 		moans_played += 1
+	if Audio.music != null and Audio.music.covers_cue(cue_id):
+		return null                        # the music sings it; subtitle and lights stay
 	var cue: AudioCue = Content.get_def(AudioRules.cue_id(cue_id)) as AudioCue
 	if cue == null or Audio.pool == null:
 		return null
@@ -417,6 +419,11 @@ func _tick_stages(delta: float) -> void:
 		return
 	if not pre_runner.tick(delta) and not _interlude():
 		_begin_bursts()
+
+
+## Bursts that have begun (the music brings its drums with the second).
+func bursts_in() -> int:
+	return _next_burst
 
 
 ## LOOK-8: true while the tell waits for the reveal.
