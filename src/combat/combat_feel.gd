@@ -115,6 +115,9 @@ const BOW_HAND_BACK_S: float = 0.12       # P3-V: the string hand from a full dr
 	&"mv_knife_heavy|left": Vector3(0.0, 0.0, -0.04),
 	&"mv_knife_heavy|back": Vector3(0.0, 0.0, -0.10),
 }
+## A blow aimed at a head that first meets another part of that body (the torso's capsule reaches up round the head) waits this long, in
+## seconds, for the blade to touch the head (PlayerCombat._take). 0: the first contact always decides.
+@export var head_wait_s: float = 0.05
 @export var reach_margin: float = 0.985           # most of the straight arm length the wrist may use
 @export var pole_left: Vector3 = Vector3(-0.30, -0.92, 0.25)    # elbow points there (camera space)
 @export var pole_right: Vector3 = Vector3(0.30, -0.92, 0.25)
