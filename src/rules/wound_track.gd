@@ -44,9 +44,9 @@ static func bled_out(seconds_in_grievous: float, rules: CombatTuning) -> bool:
 	return seconds_in_grievous >= rules.bleed_out_s
 
 
-## The emergency bandage: Grievous only, one charge, not twice in one night.
-static func can_bandage(points: int, has_charge: bool, used_this_night: bool, rules: CombatTuning) -> bool:
-	return is_grievous(points, rules) and has_charge and not used_this_night
+## A bandage binds any wound while one is left; nothing is left to bind on the dead.
+static func can_bandage(points: int, has_charge: bool, rules: CombatTuning) -> bool:
+	return points > 0 and not is_dead(points, rules) and has_charge
 
 
 static func bandage_duration_s(black_veins_stage2: bool, rules: CombatTuning) -> float:

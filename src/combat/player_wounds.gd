@@ -46,12 +46,9 @@ func _init(owner_player: Player) -> void:
 	tuning = load("res://content/rules/wounds.tres") as WoundTuning
 	poise = rules.poise_default
 	_seen_points = points()
-	Bus.day_started.connect(_on_day_started)
 
 
 func release() -> void:
-	if Bus.day_started.is_connected(_on_day_started):
-		Bus.day_started.disconnect(_on_day_started)
 	if bandaging:
 		_end_bandage(false)
 
@@ -262,7 +259,7 @@ func aim_sway_deg() -> float:
 
 # --- the emergency bandage -------------------------------------------------------------------------------------
 
-## Any wound can be bound while a bandage is left (P2-C); a Grievous one is the emergency bandage and keeps its night limit.
+## Any wound can be bound while a bandage is left (P2-C); a Grievous one is the emergency bandage (game-design.md 8.3).
 func can_bandage() -> bool:
 	return bandage_block_reason() == &""
 
@@ -275,8 +272,6 @@ func bandage_block_reason() -> StringName:
 		return &"BANDAGE_NONE"
 	if points() <= 0:
 		return &"BANDAGE_UNHURT"
-	if WoundTrack.is_grievous(points(), rules) and Game.state.player.bandage_used_tonight:
-		return &"BANDAGE_TONIGHT"
 	return &""
 
 
@@ -345,7 +340,6 @@ func _finish_bandage() -> void:
 	var cured: int = maxi(points() - tuning.bandage_cure_points, 0)
 	if was_grievous:
 		cured = mini(cured, WoundTrack.bandage_result_points(rules))
-		Game.state.player.bandage_used_tonight = true
 	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge - 1, 0)
 	bandages_used += 1
 	_end_bandage(true)
@@ -355,14 +349,9 @@ func _finish_bandage() -> void:
 	_set_points(cured)
 
 
-## True healing (inn room, herbalist; game-design.md 8.3): the points go down to `to_points` and the bandage charge is back.
-## It is not available twice in one night: bandage_used_tonight stays until the next day.
+## True healing (inn room, herbalist; game-design.md 8.3): the points go down to `to_points` and the bandages are full again.
 func apply_true_healing(to_points: int) -> void:
 	if dead:
 		return
-	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge, 1)
+	Game.state.player.bandage_charge = maxi(Game.state.player.bandage_charge, tuning.bandage_count_max)
 	_set_points(mini(points(), to_points))
-
-
-func _on_day_started(_day: int) -> void:
-	Game.state.player.bandage_used_tonight = false
