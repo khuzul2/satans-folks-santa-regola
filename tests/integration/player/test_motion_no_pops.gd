@@ -617,8 +617,23 @@ func _ragdoll_sample(use_bodies: bool) -> void:
 		return
 	for pb: PhysicalBone3D in _actor.ragdoll.bones:
 		var label: String = pb.get(&"bone_name")
-		_det.sample("rd_" + label, pb.global_transform * pb.body_offset.affine_inverse())
+		# while the hit reaction still plays the bodies are not simulated and do not move: what is seen is the skeleton, modifiers and all
+		var seen: Transform3D = _seen_pose[label] if _actor.ragdoll.handing_over() and _seen_pose.has(label) else pb.global_transform * pb.body_offset.affine_inverse()
+		_det.sample("rd_" + label, seen)
 	_npc_frames += 1
+
+
+var _seen_pose: Dictionary[String, Transform3D] = {}       # the ragdoll's bones as last drawn
+
+
+func _watch_skeleton() -> void:
+	var sk: Skeleton3D = _actor.skeleton
+	_seen_pose.clear()
+	sk.skeleton_updated.connect(func() -> void:
+		for entry: ActorRagdoll.Spec in ActorRagdoll.plan():
+			var i: int = sk.find_bone(entry.bone)
+			if i >= 0:
+				_seen_pose[entry.bone] = sk.global_transform * sk.get_bone_global_pose(i))
 
 
 func _npc_ragdoll(id: StringName) -> void:
@@ -632,8 +647,15 @@ func _npc_ragdoll(id: StringName) -> void:
 	for i: int in range(LEAD_FRAMES):
 		_actor.animator.tick(DT)
 		_actor.animator.tree.advance(DT)
+		for grip: ActorGrip in [_actor.torch_grip, _actor.weapon_grip]:
+			if grip != null:
+				grip.apply(DT)              # as the skeleton does every frame in the game: the arm raised with a torch is what is seen
 		_ragdoll_sample(false)
+	_actor.animator.tree.advance(0.0)       # the clip's pose back on the bones: the skeleton raises the arm again itself
+	if _actor.animator.lean != null:
+		_actor.animator.lean.apply_lean()
 	_actor.set_physics_process(false)
+	_watch_skeleton()
 	_actor.die(hit_info(60.0, 0.0, Enums.BodyPart.TORSO))
 	if _actor.ragdoll == null:                  # the Revived go down and get up again: no ragdoll
 		_actor.queue_free()

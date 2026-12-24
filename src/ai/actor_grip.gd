@@ -155,6 +155,13 @@ func let_go() -> void:
 	_gone = true
 
 
+## The arm as it is seen is written onto the bones and left alone from then on: a ragdoll starts from it (the fist stays closed).
+func hand_over() -> void:
+	apply(0.0)
+	holding = false
+	_hold = 0.0
+
+
 ## True for a bone that this node carries along with the forearm (or the turned wrist): outside the skeleton's update its pose is still the clip's (see `moved`).
 func moves(bone: int) -> bool:
 	return _below.has(bone)
