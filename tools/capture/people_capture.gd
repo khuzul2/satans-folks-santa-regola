@@ -4,7 +4,8 @@ extends "res://tools/capture/mood_capture.gd"
 ## --measure adds, for tools that count materials: <shot>_pre (the grade and the film off), <shot>_id (red = skin, green =
 ## belts, bags and brass, blue = cloth and hair, from the class mask; magenta = shoes, the feet that are none of these) and <shot>_none (the same view without the people).
 ## --gpu=<file> instead times the view "crowd" (twelve people) with master_skin and with the shader in <file> (main's
-## master_skin, for the cost of VIS-29), turn and turn about, at 2560x1440 by day.
+## master_skin, for the cost of VIS-29), turn and turn about, at 2560x1440 by day. --gpu=self times the build as it is,
+## four of the twelve with four wounds each: run it in two trees to compare them.
 ## --plain takes the switches off every body first: the same views as they looked before VIS-29.
 
 const PEOPLE_CAMS: String = "res://tools/capture/people_cams.json"
@@ -96,6 +97,13 @@ func _cost() -> void:
 	var spot: Dictionary = _entry("views", "crowd")
 	await _place(spot, _entry("conditions", "day_clear"))
 	var people: Array[CombatActor] = await _people(spot)
+	if _base == "self":
+		BloodFx.ensure(_main.world)
+		for i: int in range(0, people.size(), 3):
+			var a: CombatActor = people[i]
+			for spot_at: Vector2 in [Vector2(0.0, 1.38), Vector2(0.11, 1.22), Vector2(-0.11, 1.08), Vector2(0.06, 0.9)]:
+				BloodFx.stain_at(a, _front_of(a, a.global_position + Vector3(spot_at.x, spot_at.y, 0.0)), 0.6)
+		await _frames(30)
 	var mats: Array[ShaderMaterial] = []
 	for a: CombatActor in people:
 		for node: Node in a.find_children("*", "MeshInstance3D", true, false):
@@ -107,14 +115,14 @@ func _cost() -> void:
 				mats.append(mat)
 	var now: Shader = load(SkinMaterial.SHADER_PATH) as Shader
 	var base: Shader = Shader.new()
-	base.code = FileAccess.get_file_as_string(_base)
+	base.code = now.code if _base == "self" else FileAccess.get_file_as_string(_base)
 	var rid: RID = get_viewport().get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var samples: Array[Array] = [[], []]
 	for round_i: int in range(GPU_ROUNDS * 2):
 		for side: int in range(2):
-			for mat: ShaderMaterial in mats:
+			for mat: ShaderMaterial in mats if _base != "self" else []:
 				mat.shader = now if side == 0 else base
 			await _frames(20)
 			for i: int in range(GPU_FRAMES):
@@ -123,7 +131,7 @@ func _cost() -> void:
 	for side: int in range(2):
 		samples[side].sort()
 		var n: int = samples[side].size()
-		print("[GPU] %s people=%d median_ms=%.3f p25=%.3f size=%s" % ["vis29" if side == 0 else "main", people.size(),
+		print("[GPU] %s people=%d median_ms=%.3f p25=%.3f size=%s" % [("vis29" if side == 0 else "main") if _base != "self" else "half%d" % side, people.size(),
 				samples[side][n / 2], samples[side][n / 4], str(get_viewport().get_texture().get_size())])
 
 

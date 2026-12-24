@@ -66,6 +66,8 @@ uniform vec3 wear_color : source_color = vec3(0.035, 0.028, 0.022);
 // night (MOOD-1; in the colour table the timber and mud of the same hue would rise too).
 uniform float skin_day_gain : hint_range(1.0, 4.0) = 1.7;          // linear albedo factor
 uniform float skin_day_lamp_grey : hint_range(0.0, 1.0) = 0.8;     // share of a lamp's colour that a figure loses by day
+// by day a stain keeps its bright tones for the grade; under a lamp at full share it read as flat red paint
+uniform float blood_day_lamp : hint_range(0.0, 1.0) = 0.3;
 uniform vec3 stump_color : source_color = vec3(0.17, 0.018, 0.02);  // raw flesh of a cut
 uniform vec3 stump_bone : source_color = vec3(0.62, 0.55, 0.42);
 group_uniforms;
@@ -105,6 +107,7 @@ varying vec3 v_obj_n;
 varying vec3 v_world_n;
 varying float v_specular;   // this fragment's SPECULAR: light() cannot read it
 varying float v_film;       // how much rain film lies on this fragment
+varying float v_blood_lamp;   // by day, on a stain: the share of a lamp's light it takes, with the weave in it
 varying float v_film_lamp;  // the lamps' share of it
 varying float v_skin_day;  // 0-1: bare skin by day
 varying float v_day_figure;  // 0-1: by day, not the player's own: lamps cast a paler light
@@ -311,6 +314,12 @@ void fragment() {
 	float wet = clamp(g_wetness * porosity, 0.0, 1.0);
 	float red_here = blood_cov * day_blood;      // darkened by rain or ink, the stain would fall out of the red window
 	albedo *= mix(1.0, wet_albedo, wet * (1.0 - red_here));
+	v_blood_lamp = 1.0;
+	if (red_here > 0.0) {
+		// threads about 5 mm, gone with distance: the lit stain keeps the cloth's grain and no flat face
+		float grain = (nz_value(UV * FILM_M_PER_UV[clamp(part, 0, 12)] * 200.0) - 0.5) * (1.0 - smoothstep(BLOTCH_NEAR_M, BLOTCH_FAR_M, dist));
+		v_blood_lamp = mix(1.0, blood_day_lamp * weave * weave * (1.0 + grain * 1.6), red_here);
+	}
 	// no film on a stain, nor on the player's own hands (viewmodel): rain must never make those brighter
 	float film = clamp(g_wetness, 0.0, 1.0) * (1.0 - blood_cov) * float(vm_params.x <= 0.0);
 	film *= clamp(porosity / wet_film_porosity, 0.0, 1.0);
@@ -352,7 +361,7 @@ void light() {
 	float light_spec = mix(v_specular, max(v_specular, wet_film_specular), film_share);
 	vec3 light_color = LIGHT_COLOR;
 	if (!LIGHT_IS_DIRECTIONAL) {
-		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey);
+		light_color = mix(light_color, vec3(luma3(light_color)), v_day_figure * skin_day_lamp_grey) * v_blood_lamp;
 	}
 	woodcut_light(NORMAL, LIGHT, VIEW, light_color, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, light_spec * SPECULAR_AMOUNT,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);

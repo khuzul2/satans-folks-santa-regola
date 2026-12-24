@@ -192,13 +192,13 @@ func test_splats_cap_at_four_and_close_wounds_merge() -> void:
 	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
 	for i: int in range(6):
 		BloodFx.stain_at(mi, Vector3(-5.0, 0.4 + float(i) * 0.2, 0.1), 0.1)
-	assert_eq(_fx.splat_count(mi), 4, "four slots, the oldest is recycled")
+	assert_eq(_fx.splat_count(mi), 4, "four slots, one is recycled")
 	var before: int = _fx.splat_count(mi)
 	BloodFx.stain_at(mi, Vector3(-5.0, 1.4, 0.1), 0.1)
 	assert_eq(_fx.splat_count(mi), before, "a wound on top of another feeds it")
 
 
-## The noise of a wound goes by its slot: a fifth one takes the oldest slot and leaves the others in theirs.
+## The noise of a wound goes by its slot: a fifth one takes one slot (of equals the oldest) and leaves the others in theirs.
 func test_a_fifth_wound_leaves_the_others_in_their_slots() -> void:
 	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
 	for i: int in range(4):
@@ -210,6 +210,17 @@ func test_a_fifth_wound_leaves_the_others_in_their_slots() -> void:
 	assert_eq(_vec4(mi, &"wound_b"), before[1], "the second stays")
 	assert_eq(_vec4(mi, &"wound_c"), before[2], "the third stays")
 	assert_eq(_vec4(mi, &"wound_d"), before[3], "the fourth stays")
+
+
+func test_a_fifth_wound_takes_the_smallest_not_the_oldest() -> void:
+	var mi: MeshInstance3D = _skin_at(Vector3(-5.0, 0.0, 0.0))
+	for i: int in range(4):
+		BloodFx.stain_at(mi, Vector3(-5.0, 0.3 + float(i) * 0.35, 0.1), 0.05 if i == 2 else 0.9)
+		_fx.simulate(1.0)
+	var before: Array[Vector4] = [_vec4(mi, &"wound_a"), _vec4(mi, &"wound_b"), _vec4(mi, &"wound_c"), _vec4(mi, &"wound_d")]
+	BloodFx.stain_at(mi, Vector3(-4.6, 1.0, 0.1), 0.5)
+	assert_eq(_vec4(mi, &"wound_a"), before[0], "the oldest, a large one, stays")
+	assert_true(_vec4(mi, &"wound_c") != before[2], "the small one is replaced")
 
 
 func test_splat_run_ages_and_stops_growing() -> void:

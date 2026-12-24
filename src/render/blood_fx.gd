@@ -785,15 +785,17 @@ func _add_splat(mi: MeshInstance3D, local: Vector3, amount: float) -> void:
 			return
 	var slot: int = -1
 	if splats.size() >= MAX_SPLATS:
-		var oldest: int = 0
-		for i: int in range(splats.size()):
+		var least: int = 0                                # the one that is missed least: the smallest, of equals the driest
+		for i: int in range(1, splats.size()):
 			var a: Dictionary = splats[i]
-			var b: Dictionary = splats[oldest]
+			var b: Dictionary = splats[least]
+			var ra: float = a["r"]
+			var rb: float = b["r"]
 			var ta: float = a["t"]
 			var tb: float = b["t"]
-			if ta > tb:
-				oldest = i
-		slot = oldest
+			if ra < rb or (ra == rb and ta > tb):
+				least = i
+		slot = least
 	var wound: Dictionary = {"pos": local, "r": radius, "t": 0.0}
 	_await_bind(mi, wound)
 	if slot >= 0:
