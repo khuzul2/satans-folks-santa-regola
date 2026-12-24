@@ -41,6 +41,7 @@ func _ready() -> void:
 		Game.state.world.doors[door_id] = Enums.DoorState.LOCKED if locked else Enums.DoorState.CLOSED
 	interactable.interacted.connect(_on_interacted)
 	Bus.item_changed.connect(_on_item_changed)
+	Settings.test_doors_changed.connect(_refresh)
 	_angle = _open_sign_angle() if state() == Enums.DoorState.OPEN else 0.0
 	_target = _angle
 	rotation.y = _base_yaw + _angle
@@ -50,6 +51,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if Bus.item_changed.is_connected(_on_item_changed):
 		Bus.item_changed.disconnect(_on_item_changed)
+	if Settings.test_doors_changed.is_connected(_refresh):
+		Settings.test_doors_changed.disconnect(_refresh)
 
 
 func state() -> Enums.DoorState:
@@ -154,6 +157,6 @@ func _refresh() -> void:
 		Enums.DoorState.OPEN:
 			LockSupport.configure(interactable, false, key_id, strength, tuning, &"PROMPT_DOOR_CLOSE")
 		Enums.DoorState.LOCKED:
-			LockSupport.configure(interactable, true, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
+			LockSupport.configure(interactable, not Settings.test_doors_unlocked, key_id, strength, tuning, &"PROMPT_DOOR_OPEN")
 		Enums.DoorState.BROKEN:
 			interactable.enabled = false

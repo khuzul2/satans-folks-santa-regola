@@ -247,8 +247,8 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 		seen.append(at)
 		if at == menu.back_button:
 			break
-	assert_eq(seen.size(), 11, "3 sliders, a toggle, gamma and contrast, the preset, 4 film sliders, Back")
-	assert_eq(seen.slice(5, 10), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+	assert_eq(seen.size(), 12, "3 sliders, 2 toggles, gamma and contrast, the preset, 4 film sliders, Back")
+	assert_eq(seen.slice(6, 11), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 			menu.edges_slider])
 	assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
 	menu.free()

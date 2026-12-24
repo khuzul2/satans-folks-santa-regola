@@ -119,6 +119,7 @@ func _ready() -> void:
 	_toggle(&"UI_INVERT_Y", Settings.invert_y, _on_invert)
 	_slider(&"UI_FOV", FOV_MIN, FOV_MAX, 1.0, Settings.fov, _on_fov)
 	_slider(&"UI_VOLUME", 0.0, 1.0, 0.05, Settings.master_volume, _on_volume)
+	_toggle(&"UI_TEST_DOORS", Settings.test_doors_unlocked, _on_test_doors)
 	picture_button = _button(settings_list, &"UI_PICTURE", _show_picture)
 	_film_group()
 	back_button = _button(settings_page, &"UI_BACK", _show_main)
@@ -452,6 +453,10 @@ func _on_sensitivity(v: float) -> void:
 
 func _on_invert(v: bool) -> void:
 	Settings.invert_y = v
+
+
+func _on_test_doors(v: bool) -> void:
+	Settings.test_doors_unlocked = v
 
 
 func _on_fov(v: float) -> void:
