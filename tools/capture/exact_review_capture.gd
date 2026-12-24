@@ -1,0 +1,566 @@
+extends CaptureRunner
+## Review pictures and measurements of kills, crushes and punctures (exact cuts on).
+## --part=strips: three deaths, side view and player's eyes at 0..2 s. --part=club | marks: wounds by day.
+## --part=fork (headless is enough): 120 natural pitchfork blows, writes fork.json.
+## --part=rules (headless): what a killing club blow can sever.
+## godot <project> res://tools/capture/exact_review_capture.tscn -- --part=club --out=<dir> --size=640x360
+@warning_ignore_start("unsafe_cast", "unsafe_method_access", "unsafe_call_argument", "unsafe_property_access")
+
+const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
+const DT: float = 1.0 / 60.0
+const SLOT: Dictionary = {"knife": 0, "fork": 1, "club": 2, "axe": 3, "sword": 4, "tknife": 7, "bow": 5, "crossbow": 6}
+const TIMES: Array[float] = [0.0, 0.1, 0.2, 0.35, 0.5, 0.75, 1.0, 2.0]
+
+var _arena: CombatArena
+var _p: Player
+var _spawn: Vector3
+var _hit: Dictionary = {}
+
+
+func _ready() -> void:
+	hour = 12.0
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	super._ready()
+
+
+func _build_scene() -> void:
+	Game.new_game(7)
+	_arena = (load(ARENA) as PackedScene).instantiate() as CombatArena
+	_arena.spawn_player = false
+	var baked: Node = _arena.get_node_or_null("Environment")
+	if baked != null and use_env:
+		_arena.remove_child(baked)
+		baked.free()
+	world_root.process_mode = Node.PROCESS_MODE_PAUSABLE
+	world_root.add_child(_arena)
+	Clock.hold(CombatArena.HOLD, false)
+	apply_hour(12.0)
+	_p = _arena.spawn()
+	_p.set_physics_process(false)
+	_spawn = (_arena.get_node("PlayerSpawn") as Marker3D).global_position + Vector3(0.0, 0.05, 6.0)
+	_p.global_position = _spawn
+	_p.set_look(0.0, -0.1)
+	_p.camera.make_current()
+	_p.combat.hit_landed.connect(_on_hit)
+	BloodFx.ensure(world_root)
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	await _frames(10)
+	_step(40)
+
+
+func _on_hit(info: HitInfo, result: HitResult, _point: Vector3) -> void:
+	_hit = {"part": result.part, "killed": result.killed, "move": String(info.move_id), "damage": result.damage_dealt}
+	var rig: Variant = _p.combat.rig
+	var frame: Transform3D = rig.weapon_frame()
+	var tines: PackedVector3Array = BladePlane.tines(rig.model, frame)
+	if tines.size() > 1:
+		var lo: Vector3 = tines[0]
+		var hi: Vector3 = tines[0]
+		var far: float = 0.0
+		for a: Vector3 in tines:
+			for b: Vector3 in tines:
+				if a.distance_to(b) > far:
+					far = a.distance_to(b)
+					lo = a
+					hi = b
+		var d: Vector3 = _p.camera.global_transform.basis.inverse() * (frame.basis * (hi - lo))
+		_hit["tine_count"] = tines.size()
+		_hit["tine_span_m"] = (frame.basis * (hi - lo)).length()
+		_hit["tine_deg_from_level"] = rad_to_deg(atan2(absf(d.y), absf(d.x)))
+		var gaps: Array = []
+		for t: Vector3 in tines:
+			gaps.append((frame.basis * t).length())
+		_hit["tine_offsets_m"] = gaps
+
+
+func _frames(n: int) -> void:
+	for i: int in range(n):
+		await get_tree().physics_frame
+
+
+func _step(n: int, held: Array[StringName] = [], pressed: Array[StringName] = []) -> void:
+	var none: Array[StringName] = []
+	for i: int in range(n):
+		Clock.advance(DT)
+		Soul.update_effects()
+		_p.feed(PlayerCommand.make(Vector2.ZERO, held, pressed if i == 0 else none))
+		_p._physics_process(DT)
+
+
+func _equip(name_: String) -> void:
+	_step(150)
+	_p.combat.equip_slot(SLOT[name_])
+	_step(90)
+	print("[CAPTURE] in hand: ", _p.combat.weapon.id if _p.combat.weapon != null else &"nothing")
+
+
+func _foe(id: StringName, at: Vector3, variant: int = 0) -> CombatActor:
+	var foe: CombatActor = YardFights.spawn_one(_arena, id, at, _spawn, variant)
+	await _frames(20)
+	foe.set_physics_process(false)
+	await _frames(2)
+	return foe
+
+
+func _only(foe: CombatActor, parts: Array[Enums.BodyPart]) -> void:
+	for z: HitZone in foe.zones:
+		z.collision_layer = z.collision_layer if parts.has(z.part) else 0
+	await _frames(2)
+
+
+func _aim(at: Vector3) -> void:
+	var to: Vector3 = at - _p.camera.global_position
+	_p.set_look(atan2(-to.x, -to.z), atan2(to.y, Vector2(to.x, to.z).length()))
+	_step(2)
+
+
+func _bone(foe: CombatActor, name_: String) -> Vector3:
+	var sk: Skeleton3D = foe.skeleton
+	return sk.global_transform * sk.get_bone_global_pose(sk.find_bone(name_)).origin
+
+
+func _target(foe: CombatActor, where: String) -> Vector3:
+	match where:
+		"head":
+			return _bone(foe, "Head") + Vector3.UP * 0.08
+		"chest":
+			return _bone(foe, "spine_03") + Vector3.UP * 0.02
+		"belly":
+			return _bone(foe, "spine_01")
+		"arm":
+			return _bone(foe, "upperarm_r").lerp(_bone(foe, "lowerarm_r"), 0.5)
+		"leg":
+			return _bone(foe, "thigh_l").lerp(_bone(foe, "calf_l"), 0.5)
+	return _bone(foe, "spine_03")
+
+
+## One blow with the weapon in hand (melee: light or heavy; ranged: one shot). True when it hit; stops on the tick of the blow.
+func _attack(foe: CombatActor, heavy: bool) -> bool:
+	var had: int = foe.hits_taken
+	_p.stamina.value = 100.0
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	_step(1, attack, attack)
+	if heavy:
+		_step(34, attack)
+	for i: int in range(150):
+		if foe.hits_taken > had:
+			break
+		_step(1)
+		await get_tree().physics_frame
+		if foe.hits_taken > had:
+			break
+	var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+	if e != null:
+		e.flush()
+	return foe.hits_taken > had
+
+
+func _ranged(foe: CombatActor, name_: String) -> bool:
+	var had: int = foe.hits_taken
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	var block: Array[StringName] = [InputActions.ATTACK]
+	if name_.contains("crossbow"):
+		_step(240)
+		_step(1, attack, attack)
+		_step(1)
+		_step(240)
+		_step(1, attack, attack)
+	else:
+		_step(1, attack, attack)
+		_step(70, block)
+	_step(1)
+	for i: int in range(90):
+		await get_tree().physics_frame
+		_step(1)
+		if foe.hits_taken > had:
+			break
+	if foe.hits_taken <= had:
+		print("[CAPTURE] ranged miss ", name_)
+	var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+	if e != null:
+		e.flush()
+	return foe.hits_taken > had
+
+
+func _grab(path: String) -> void:
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i: int in range(3):
+		await RenderingServer.frame_post_draw
+	viewport.get_texture().get_image().save_png(out_dir.path_join(path + ".png"))
+	viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+
+
+## The scene's own picture from a second camera (no lamp, no lift).
+func _from(at: Vector3, look: Vector3, fov: float, path: String) -> void:
+	camera.make_current()
+	point_camera(at, look, fov)
+	await _grab(path)
+	_p.camera.make_current()
+
+
+func _run_shots() -> void:
+	ExactCuts.enabled = true
+	ExactCuts.tuning().wait_ticks_max = 100000
+	match arg("part", "club"):
+		"strips":
+			await _strips()
+		"club":
+			await _club()
+		"fork":
+			await _fork()
+		"weapons":
+			await _weapons()
+		"rules":
+			await _rules()
+
+
+func _strips() -> void:
+	var n: int = 0
+	for c: Array in [["club_head", "club", "head", 0.95], ["sword_chest", "sword", "chest", 1.0], ["fork_belly", "fork", "belly", 1.5]]:
+		var label: String = c[0]
+		if arg("only") != "" and not arg("only").split(",").has(label):
+			n += 1
+			continue
+		var here: Vector3 = _spawn + Vector3(3.0 * float(n), 0.0, 0.0)
+		n += 1
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		_equip(c[1])
+		var dist: float = c[3]
+		var foe: CombatActor = await _foe(&"en_brigand", here + Vector3(0.0, 0.0, -dist))
+		var where: String = c[2]
+		if where == "head":
+			await _only(foe, [Enums.BodyPart.HEAD])
+		else:
+			await _only(foe, [Enums.BodyPart.TORSO])
+		_aim(_target(foe, where))
+		foe.health = 1.0
+		var ok: bool = await _attack(foe, false)
+		foe.set_physics_process(true)
+		print("[CAPTURE] ", label, " ", _hit, " dead ", foe.is_dead())
+		if not ok:
+			fail("miss " + label)
+			continue
+		get_tree().paused = true
+		var mid: Vector3 = here + Vector3(0.0, 0.85, -dist - 0.15)
+		var at: int = 0
+		for t: float in TIMES:
+			var want: int = roundi(t * 60.0)
+			if want > at:
+				get_tree().paused = false
+				while at < want:
+					_step(1)
+					await get_tree().physics_frame
+					at += 1
+				get_tree().paused = true
+			var tag: String = "%s_t%03d" % [label, roundi(t * 100.0)]
+			await _grab("strip_eyes_" + tag)
+			await _from(mid + Vector3(2.5, 0.25, 0.0), mid + Vector3(0.0, -0.1, 0.0), 45.0, "strip_side_" + tag)
+			print("[CAPTURE] %s pelvis %.2f head %.2f" % [tag, _pb(foe, "pelvis"), _pb(foe, "Head")])
+		get_tree().paused = false
+		foe.queue_free()
+		await _frames(5)
+
+
+func _pb(foe: CombatActor, name_: String) -> float:
+	if foe.ragdoll != null:
+		for pb: PhysicalBone3D in foe.ragdoll.bones:
+			if pb.get(&"bone_name") == name_:
+				return pb.global_position.y
+	return -1.0
+
+
+func _club() -> void:
+	var n: int = 0
+	_equip("club")
+	for id: StringName in [&"en_penitent", &"en_villager"]:
+		for where: String in ["chest", "head", "arm", "leg"]:
+			for heavy: bool in [false, true]:
+				var here: Vector3 = _spawn + Vector3(2.5 * float(n % 6), 0.0, -3.0 * float(floori(float(n) / 6.0)))
+				n += 1
+				_p.global_position = here
+				_p.set_look(0.0, -0.1)
+				_step(50)
+				var foe: CombatActor = await _foe(id, here + Vector3(0.0, 0.0, -1.0))
+				var parts: Array[Enums.BodyPart] = [Enums.BodyPart.TORSO]
+				if where == "head":
+					parts = [Enums.BodyPart.HEAD]
+				elif where == "arm":
+					parts = [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]
+				elif where == "leg":
+					parts = [Enums.BodyPart.LEG_L, Enums.BodyPart.LEG_R]
+				await _only(foe, parts)
+				foe.health = 10000.0
+				_aim(_target(foe, where))
+				var label: String = "club_%s_%s_%s" % [String(id).trim_prefix("en_"), where, "heavy" if heavy else "light"]
+				if not await _attack(foe, heavy):
+					print("[CAPTURE] miss ", label)
+					foe.queue_free()
+					continue
+				get_tree().paused = false
+				_step(30)
+				await _frames(30)
+				var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+				var w: ExactWound = e.last_wound if e != null else null
+				print("[CAPTURE] %s %s wound=%s half_w=%.3f depth=%.2f" % [label, _hit, "none" if w == null else str(w.kind), 0.0 if w == null else w.half_width_m, 0.0 if w == null else w.depth])
+				_step(60)
+				await _frames(60)
+				_aim(_target(foe, where))
+				await _grab(label + "_eyes")
+				var look: Vector3 = _target(foe, where)
+				if w != null and e != null and not e.last_posed.is_empty():
+					look = foe.skeleton.global_transform * e.last_posed[0]
+				var toward: Vector3 = (_p.camera.global_position - look).normalized()
+				_p.visible = false
+				await _from(look + toward * 0.55, look, 40.0, label + "_close")
+				_p.visible = true
+				foe.queue_free()
+				await _frames(3)
+
+
+## The segment of the skin nearest a rest-space point of the body mesh.
+func _segment_at(src: MeshSlicer.Source, rest: Vector3) -> String:
+	var best: float = INF
+	var seg: int = -1
+	for t: int in range(src.tri_seg.size()):
+		for k: int in range(3):
+			var i: int = src.indices[t * 3 + k]
+			var d: float = ExactBody._rest(src, i).distance_squared_to(rest)
+			if d < best:
+				best = d
+				seg = src.tri_seg[t]
+	if seg == DismemberRules.TORSO or seg == DismemberRules.PELVIS:
+		return "torso"
+	if seg == DismemberRules.HEAD:
+		return "head"
+	if seg == DismemberRules.LEG_UP_L or seg == DismemberRules.LEG_LO_L or seg == DismemberRules.LEG_UP_R or seg == DismemberRules.LEG_LO_R:
+		return "leg"
+	return "arm"
+
+
+func _widths(src: MeshSlicer.Source, foe: CombatActor) -> Dictionary:
+	var out: Dictionary = {}
+	var sk: Skeleton3D = foe.skeleton
+	for n: Array in [["chest", "spine_03"], ["belly", "spine_01"]]:
+		var y: float = sk.get_bone_global_rest(sk.find_bone(n[1])).origin.y
+		var lo: float = INF
+		var hi: float = -INF
+		for t: int in range(src.tri_seg.size()):
+			if src.tri_seg[t] != DismemberRules.TORSO and src.tri_seg[t] != DismemberRules.PELVIS:
+				continue
+			for k: int in range(3):
+				var i: int = src.indices[t * 3 + k]
+				if src.colors[i].a < 0.5:
+					continue
+				var p: Vector3 = ExactBody._rest(src, i)
+				if absf(p.y - y) < 0.04:
+					lo = minf(lo, p.x)
+					hi = maxf(hi, p.x)
+		out[n[0]] = hi - lo
+	return out
+
+
+func _fork() -> void:
+	_equip("fork")
+	var rows: Array = []
+	var widths: Dictionary = {}
+	var shot_done: int = 0
+	for id: StringName in [&"en_brigand", &"en_villager", &"en_watchman", &"en_penitent", &"en_struck"]:
+		for where: String in ["chest", "belly"]:
+			for variation: Array in [[1.55, 0.0], [1.3, 0.08], [1.8, -0.08]]:
+				for move_i: int in range(4):
+					var here: Vector3 = _spawn
+					_p.global_position = here
+					_p.set_look(0.0, -0.1)
+					_step(90)
+					var dist: float = variation[0]
+					var side: float = variation[1]
+					var foe: CombatActor = await _foe(id, here + Vector3(0.0, 0.0, -dist))
+					foe.health = 10000.0
+					_aim(_target(foe, where) + Vector3(side, 0.0, 0.0))
+					var want: String = "mv_pitchfork_heavy" if move_i == 3 else "mv_pitchfork_light_%d" % (move_i + 1)
+					_hit = {}
+					_p.stamina.value = 100.0
+					var attack: Array[StringName] = [InputActions.ATTACK]
+					var zones: Array[int] = []
+					for z: HitZone in foe.zones:
+						zones.append(z.collision_layer)
+						if move_i == 1 or move_i == 2:
+							z.collision_layer = 0
+					await _frames(1)
+					_step(1, attack, attack)
+					if move_i == 3:
+						_step(34, attack)
+					var presses: int = 0
+					var on: bool = false
+					var had: int = foe.hits_taken
+					for i: int in range(200):
+						var press: Array[StringName] = []
+						if i % 6 == 2 and presses < (move_i if move_i < 3 else 0):
+							press = attack
+							presses += 1
+						var held: Array[StringName] = []
+						_step(1, held, press)
+						if not on and _p.combat.move != null and String(_p.combat.move.id) == want:
+							on = true
+							for k: int in range(foe.zones.size()):
+								foe.zones[k].collision_layer = zones[k]
+						_p.stamina.value = 100.0
+						await get_tree().physics_frame
+						if foe.hits_taken > had:
+							break
+					var row: Dictionary = {"body": String(id), "aim": where, "dist": dist, "side": side, "move": want, "hit": foe.hits_taken > had, "reached_move": on}
+					var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+					if e != null:
+						var src: MeshSlicer.Source = MeshSlicer.read(e._body.mesh as ArrayMesh)
+						if not widths.has(id):
+							widths[id] = _widths(src, foe)
+					if foe.hits_taken > had:
+						row.merge(_hit)
+						var w: ExactWound = e.last_wound if e != null else null
+						row["points"] = 0 if w == null else w.points.size()
+						var segs: Array = []
+						var spacing: Array = []
+						if w != null:
+							var src2: MeshSlicer.Source = MeshSlicer.read(e._body.mesh as ArrayMesh)
+							var ys: Array = []
+							var sk: Skeleton3D = foe.skeleton
+							for p: Vector3 in w.points:
+								ys.append([snappedf(p.y - sk.get_bone_global_rest(sk.find_bone("Head")).origin.y, 0.01), snappedf(p.x, 0.01)])
+							row["y_below_head_bone_and_x"] = ys
+							for p: Vector3 in w.points:
+								segs.append(_segment_at(src2, p))
+							for a: int in range(w.points.size()):
+								for b: int in range(a + 1, w.points.size()):
+									spacing.append(w.points[a].distance_to(w.points[b]))
+							row["half_w"] = w.half_width_m
+							row["kind"] = w.kind
+						row["segments"] = segs
+						row["spacing_m"] = spacing
+					rows.append(row)
+					print("[CAPTURE] fork ", JSON.stringify(row))
+					foe.queue_free()
+					await _frames(2)
+	var f: FileAccess = FileAccess.open(out_dir.path_join("fork.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"rows": rows, "torso_width_m": widths}, " "))
+	f.close()
+
+
+func _weapons() -> void:
+	var n: int = 0
+	for c: Array in [["knife", false, "light", 0.9], ["tknife", false, "throw", 2.2], ["bow", false, "shot", 2.5],
+			["crossbow", false, "shot", 2.5], ["axe", false, "light", 1.0], ["sword", false, "light", 1.1], ["sword", false, "thrust", 1.1],
+			["fork", false, "light", 1.5], ["fork", true, "heavy", 1.5]]:
+		if arg("only") != "" and not arg("only").split(",").has(c[0]):
+			n += 1
+			continue
+		var here: Vector3 = _spawn + Vector3(2.5 * float(n % 5), 0.0, -3.0 * float(floori(float(n) / 5.0)))
+		n += 1
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		var weapon: String = c[0]
+		var move: String = c[2]
+		_equip(weapon)
+		var dist: float = c[3]
+		var foe: CombatActor = await _foe(&"en_villager", here + Vector3(0.0, 0.0, -dist))
+		await _only(foe, [Enums.BodyPart.TORSO])
+		foe.health = 10000.0
+		_aim(_target(foe, "chest"))
+		var label: String = "weapon_%s_%s" % [weapon, move]
+		var ok: bool = false
+		if weapon in ["tknife", "bow", "crossbow"]:
+			ok = await _ranged(foe, label)
+		elif move == "thrust":
+			var attack: Array[StringName] = [InputActions.ATTACK]
+			var zones: Array[int] = []
+			for z: HitZone in foe.zones:
+				zones.append(z.collision_layer)
+				z.collision_layer = 0
+			await _frames(1)
+			_step(1, attack, attack)
+			_step(2, [], attack)
+			_step(2, [], attack)
+			var had: int = foe.hits_taken
+			var on: bool = false
+			for i: int in range(200):
+				_step(1)
+				var m: MoveDef = _p.combat.move
+				if not on and m != null and m.motion_tags.has(MotionRules.TAG_THRUST):
+					on = true
+					print("[CAPTURE] thrust move ", m.id)
+					for k: int in range(foe.zones.size()):
+						foe.zones[k].collision_layer = zones[k]
+				await get_tree().physics_frame
+				if foe.hits_taken > had:
+					ok = true
+					var e0: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+					if e0 != null:
+						e0.flush()
+					break
+		else:
+			ok = await _attack(foe, c[1])
+		if not ok:
+			print("[CAPTURE] miss ", label)
+			foe.queue_free()
+			continue
+		_step(30)
+		await _frames(90)
+		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+		var w: ExactWound = e.last_wound if e != null else null
+		var length: float = 0.0
+		var span: float = 0.0
+		if w != null:
+			for i: int in range(1, w.points.size()):
+				length += w.points[i].distance_to(w.points[i - 1])
+			for a: Vector3 in w.points:
+				for b: Vector3 in w.points:
+					span = maxf(span, a.distance_to(b))
+		print("[CAPTURE] %s %s wound=%s points=%d half_w=%.4f depth=%.2f length=%.3f span=%.3f" % [label, _hit, "none" if w == null else str(w.kind),
+				0 if w == null else w.points.size(), 0.0 if w == null else w.half_width_m, 0.0 if w == null else w.depth, length, span])
+		_aim(_target(foe, "chest"))
+		await _grab(label + "_eyes")
+		var look: Vector3 = _target(foe, "chest")
+		if w != null and not e.last_posed.is_empty():
+			look = foe.skeleton.global_transform * e.last_posed[floori(float(e.last_posed.size()) / 2.0)]
+		_p.visible = false
+		await _from(look + Vector3(0.0, 0.05, 0.55), look, 40.0, label + "_close")
+		_p.visible = true
+		foe.queue_free()
+		await _frames(3)
+
+
+## Killing and heavy club blows on every part, in Ire and not, exact cuts on and off: what comes off.
+func _rules() -> void:
+	_equip("club")
+	for exact: bool in [true, false]:
+		ExactCuts.enabled = exact
+		for ire: bool in [false, true]:
+			for part: Array in [["head", [Enums.BodyPart.HEAD]], ["arm", [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]],
+					["leg", [Enums.BodyPart.LEG_L, Enums.BodyPart.LEG_R]], ["chest", [Enums.BodyPart.TORSO]]]:
+				_p.global_position = _spawn
+				_p.set_look(0.0, -0.1)
+				if ire:
+					_p.wounds._set_points(5)
+					_p.wounds.note_combat()
+					_step(2)
+					var cede: Array[StringName] = [InputActions.CEDE]
+					_step(30, cede)
+					_step(1)
+				_step(50)
+				var foe: CombatActor = await _foe(&"en_brigand", _spawn + Vector3(0.0, 0.0, -1.0))
+				var parts: Array[Enums.BodyPart] = []
+				parts.assign(part[1])
+				await _only(foe, parts)
+				foe.health = 1.0
+				foe.part_damage[parts[0]] = 100.0
+				foe.part_damage[parts[parts.size() - 1]] = 100.0
+				_aim(_target(foe, part[0]))
+				_hit = {}
+				var ok: bool = await _attack(foe, true)
+				await _frames(30)
+				var d: Dismemberment = foe.get_node("Dismemberment") as Dismemberment
+				var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+				print("[CAPTURE] rules exact=%s ire=%s(%s) %s hit=%s killed=%s severed_mask=%x parted=%s" % [exact, ire, Soul.is_in_ire(), part[0], ok,
+						_hit.get("killed", "-"), d.severed_mask, e != null and e.last_piece != null])
+				foe.queue_free()
+				await _frames(3)
