@@ -7,8 +7,7 @@ var yaw: float = 0.0
 var wound_points: int = 0                            # 0 to 9
 var bleed_out_left_s: float = 0.0                    # > 0 while Grievous and unbandaged
 var infected: bool = false
-var bandage_charge: int = 1                          # one charge
-var bandage_used_tonight: bool = false
+var bandage_charge: int = 3                          # carried bandages. BALANCE (GD 8.3): the same as WoundTuning.bandage_count_max (wounds.tres), held equal by a test
 var stamina: float = 100.0                           # BALANCE (GD combat stamina): Game.new_game sets it from content/rules/combat.tres
 var items: Dictionary[StringName, int] = {}          # item id -> count
 var equipped: Dictionary[StringName, StringName] = {}   # slot -> item id; slots: weapon, offhand, head, hands, feet
@@ -30,7 +29,6 @@ func to_dict() -> Dictionary:
 		"bleed_out_left_s": bleed_out_left_s,
 		"infected": infected,
 		"bandage_charge": bandage_charge,
-		"bandage_used_tonight": bandage_used_tonight,
 		"stamina": stamina,
 		"items": JsonUtil.int_dict_to_json(items),
 		"equipped": eq,
@@ -49,8 +47,7 @@ static func from_dict(d: Dictionary) -> PlayerState:
 	out.wound_points = JsonUtil.get_int(d, "wound_points")
 	out.bleed_out_left_s = JsonUtil.get_float(d, "bleed_out_left_s")
 	out.infected = JsonUtil.get_bool(d, "infected")
-	out.bandage_charge = JsonUtil.get_int(d, "bandage_charge", 1)
-	out.bandage_used_tonight = JsonUtil.get_bool(d, "bandage_used_tonight")
+	out.bandage_charge = JsonUtil.get_int(d, "bandage_charge", out.bandage_charge)
 	out.stamina = JsonUtil.get_float(d, "stamina", 100.0)
 	out.items = JsonUtil.int_dict_from_json(JsonUtil.get_dict(d, "items"))
 	var eq: Dictionary = JsonUtil.get_dict(d, "equipped")

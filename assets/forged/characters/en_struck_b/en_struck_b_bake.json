@@ -4,7 +4,8 @@
   "files": [
     "en_struck_b_albedo.png",
     "en_struck_b_rough.png",
-    "en_struck_b_normal.png"
+    "en_struck_b_normal.png",
+    "en_struck_b_mask.png"
   ],
   "fill_ratio": 0.712,
   "filled_texels": 746637,

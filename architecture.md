@@ -108,7 +108,7 @@ Ten autoloads, loaded in this order. Nothing else may be global.
 | # | Autoload | Responsibility |
 |---|---|---|
 | 1 | `Log` | Structured log lines `[SYSTEM] event key=value`, parsed by tests |
-| 2 | `Settings` | Video (with the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
+| 2 | `Settings` | Video (with gamma, contrast and the film texture: preset and Custom sliders), audio, input, accessibility; `user://settings.cfg` |
 | 3 | `Bus` | Signals only, no state |
 | 4 | `Rng` | `stream(name: StringName) -> RandomNumberGenerator`, seeded from `hash([valley_seed, run_number, name])`. Stream states are saved, so a restart does not repeat the same luck |
 | 5 | `Content` | Loads and indexes all `content/` resources by id; fails loudly on duplicates or missing ids |
@@ -410,10 +410,11 @@ class_name MoveDef extends Resource
 
 **Drawn path and hit path (P3-V).** What the player sees and what hits are two things.
 
-- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
+- The HIT path is `hit_path`, `hit_rotation`, `hit_timing` (falling back to the grip ones), carried past the arm's reach clamp by `CombatFeel.hit_shift_m` where a move has an entry (the knife). The sweep, reach and damage follow only it, and `tests/integration/combat/test_hit_path_main.gd` holds 720 blows to recorded values.
 - The DRAWN path of a melee move is the authored track in `assets/forged/fp_arms/fp_arms_swings.json` (`SwingTrack`, one per move and direction: weapon frame, elbow pole and shoulder offset over the move's time), read once with the player. A move without a track is drawn on `grip_path`. A blend into a track moves the arm (wrist place, elbow, shoulder, wrist angles) and the weapon follows the hand (`FpRig.blend_arm`).
 - The two are checked against each other: a blow that lands is seen over the body (`tools/validate/contact_check.gd`). `tools/validate/track_lint.tscn` and `contact_check.tscn` judge a swings file before it goes in.
 - `WeaponDef.idle_pose` is the drawn carried pose; `hit_idle` is where the hit path rests between swings (empty: `idle_pose`); `hit_wrist` is where the arm's reach is measured for the hit path (grip frame; zero: the drawn hand's).
+- The ranged weapons' arms (crossbow raise, shot and crank, bow raise, knife throw) are authored tracks too (`RangedArms`, `assets/forged/fp_arms/fp_arms_ranged.json`), drawn only: a shot leaves from the written frame (`FpRig.shot_point`), drawn back from walls as the carried weapon is, and never starts beyond something solid.
 - `WeaponDef.grip` (per hand: pose, slide, roll, shifts, axis; see `GripSpec`) places the hands on weapons without an authored carried arm (`fp_arms_carried.json`).
 
 - First person: the grip follows the path; two-bone IK places the hands; procedural sway, bob and recoil are added last. `tools/capture/filmstrip.tscn` renders 12 frames of any move, so an agent can tune by looking.
@@ -466,6 +467,8 @@ Promotion and demotion must be invisible: they happen outside view or beyond fog
 **Navigation:** one `NavigationRegion3D` per chunk, baked offline by `tools/world/bake_nav.tscn` and committed as `.res`. Doors are navigation links with a lock state. Animals use the same mesh with larger agent radii.
 
 **Miclet** is driven by `MicletDirector`, not by a normal brain: it picks one behaviour per night from Shadow, wards, weather and the player's blood trail, and owns spawn and vanish rules (never in view, never within 20 m unseen without a sound cue first).
+
+**Built so far (MOOD-14, the first slice of M3-16):** Shadow 1 and 2 only. `MicletDirector` is a child of the streamed world (`GameMain`), looks for a place from a 4 Hz timer and runs each physics tick only while a wolf stands. The wolf is `GreyWolf` (`src/fauna/`): a mesh and clips (`cr_mist_beast`, forged by `tools/forge/forge_mist_beast.py`) whose scene, clip and bone names, scale and eye place are values of `MicletTuning`, with no `CombatActor`, collision or group, so nothing counts it; `MistBank` (`src/fauna/`) is the only other thing a sighting adds, and frees itself. Rules are pure in `MicletRules`, numbers in `content/rules/miclet_tuning.tres`, world queries in `MicletGround` (trunks, rocks and ground by rays; pines, saplings and bushes, which have no colliders, from the vegetation data). Nights and places are seeded from valley seed, run, day and slot with its own generators, so no saved random stream is touched. Nothing is built at run time on the main thread: the mist and print textures are painted offline (`tools/forge/paint_haunt.gd`), the one wolf body is made with the director and stood again each time, and `MicletDirector.prewarm` draws them once during loading. The look for a place is spread over physics ticks and stops each tick after `search_budget_ms`; the list of places off the ways is made a piece per tick (`tools/capture/wolf_cost.tscn` measures both). It takes the game's `OpeningDirector` and remembers the finished opening in `MicletState.opening_over`.
 
 **Ambushes** are driven by `NightDirector`, a service like `MicletDirector`. It rolls the night's count at Vespers and picks the wave type when a slot opens, all through the pure `AmbushRules` and `ambush_tuning.tres` (game-design.md §8.8). It owns the tell, the spawn (never in view, never in a lamp's light, never on consecrated ground) and the dissolve when the player reaches safety, and shares one threat clock with `MicletDirector` so their gaps hold.
 
@@ -521,10 +524,10 @@ GameState
                          truths_found, truths_spoken, formula_halves, flags, village_fear, scapegoated,
                          temptation_ready_at, temptations_today, effects [{id, ends_at}], ending
   player: PlayerState    position, yaw, wound_points, bleed_out_left_s, infected, bandage_charge,
-                         bandage_used_tonight, stamina, items, equipped, coatings, pennies, blood, rent_paid_until
+                         stamina, items, equipped, coatings, pennies, blood, rent_paid_until
   time: TimeState        day, hour, weather, weather_until, held_by
   npcs: Dictionary[StringName, NpcState]    disposition, obsessed_stage, alive, died_day, suspicion, knows, inventory
-  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left
+  miclet: MicletState    present, woken, dead, truce_until, murder_due, driven_off_until, garlic_left, first_seen_run, night_key, night_count, opening_over
   church: ChurchState    letter_written, letter_stolen, arrival_day, pairs_alive, inquisitor_dead
   world: WorldState      doors, containers, evidence, dropped_lights, stuck_projectiles, seal_chains_left
   dialogue: DialogueState  npc_id, node_id (empty when not talking)
@@ -571,6 +574,7 @@ Rules:
 - `shaders/inc/woodcut.gdshaderinc`: hatching, crevice ink, distance fade.
 - `master_world.gdshader` (with a four-layer splat mode for terrain) and `master_skin.gdshader`: §3 of art-direction.md. Opaque only.
 - `water.gdshader`, `flame.gdshader`, `blood_decal.gdshader`, `billboard_tree.gdshader`.
+- `src/fauna/grey_wolf_body.gdshader` (MOOD-14): the grey wolf of the haunting. One unlit near-black that no lamp, moon or fog models, forming and going by discarding film-sized grain that changes 24 times a second; neither master shader can do either without giving every other surface the branch, and a see-through material shows the far legs through the flank.
 - Textures are assigned by import, never at run time. Flat-coloured library models get their material by name through `content_src/materials/remap.json` (for example, in `quaternius-modular-ruins`: `Main` → ruin stone, `Wood` → timber, `Metal` → iron).
 - At game start a warm-up scene draws every material once behind the title screen to avoid shader hitches.
 

@@ -23,6 +23,17 @@
         "assets/forged/world/ground_ctl.png"
       ],
       "shader_uses": "terrain_master.tres ground_ctl"
+    },
+    {
+      "id": "world_ground_road",
+      "script": "content_src/world/splat.py",
+      "recipe": "ground_ctl.png as Godot's import reads it (fix_alpha_border), with the true road distance and width in the areas of DAY_TRUE_ROAD only",
+      "source_material": null,
+      "source_licence": "original (CC0)",
+      "paths": [
+        "assets/forged/world/ground_road.png"
+      ],
+      "shader_uses": "by day only: terrain_master.tres road_map (the sward tint), grass cover road_map (the turf cards)"
     }
   ]
 }

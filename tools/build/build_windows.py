@@ -13,6 +13,7 @@ Needs the Godot 4.7 export templates installed. The engine path is the one tools
 from __future__ import annotations
 
 import argparse
+import atexit
 import os
 import re
 import shutil
@@ -47,6 +48,11 @@ def main() -> None:
     run([godot, "--headless", "--path", str(ROOT), "--script", "res://tools/build/pack_world_data.gd", "--", str(OUT / "world_data.pck")])
     shutil.copy2(ROOT / "CREDITS.md", OUT / "CREDITS.md")      # CC BY 4.0 credit for the first-person arms (P3-R): ships next to the exe
     print("[build] CREDITS.md copied next to the exe")
+    if a.smoke or a.yard:      # the game draws: never beside a capture (a graphics driver timeout ended a yard run on 23 December)
+        held = gd.acquire(["capture"], os.getpid(), "build_windows smoke", 900)
+        if held is None:
+            sys.exit("[build] smoke FAILED: could not get the capture lock")
+        atexit.register(gd.release, held)
     if a.smoke:
         log = OUT / "smoke.log"
         argv = [str(EXE), "--log-file", str(log), "--audio-driver", "Dummy"]  # smoke runs are silent
@@ -73,7 +79,7 @@ def main() -> None:
         print("[build] smoke ok")
     if a.yard:
         log = OUT / "smoke_yard.log"
-        argv = [str(EXE), "--log-file", str(log)]
+        argv = [str(EXE), "--log-file", str(log), "--audio-driver", "Dummy"]  # silent too
         if not a.visible:
             argv[1:1] = ["--position", gd.BACKGROUND_POS]
         argv += ["--"] + ([] if a.visible else [gd.BACKGROUND_ARG]) + ["--yard"]
@@ -93,7 +99,7 @@ def main() -> None:
         if bad:
             sys.exit(f"[build] yard smoke FAILED: {len(bad)} error lines in {log}")
         if "[YARD] smoke_ok" not in text:
-            sys.exit(f"[build] yard smoke FAILED: no smoke_ok line ({log})")
+            sys.exit(f"[build] yard smoke FAILED: no smoke_ok line, exit code {proc.returncode} ({log})")
         print("[build] yard smoke ok")
     print(f"[build] done: {EXE}")
 

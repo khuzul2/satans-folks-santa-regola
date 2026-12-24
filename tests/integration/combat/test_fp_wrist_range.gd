@@ -3,23 +3,14 @@ extends TestCase
 ## chain (and the draw and release of the ranged ones), both hands: flexion <= 50, extension <= 45, radial deviation <= 15, ulnar deviation <= 30 degrees, forearm twist
 ## within 85 degrees of the handshake. Prints the table of the worst angle per weapon (FpWrist).
 ## Asserted at the carried pose and through every swing, for every weapon and both hands.
-## P3-Z (task P3-Z-ranged-wrists, to be fixed before a build goes out): the states of the ranged weapons in PENDING are not yet inside the limits. Each names the
-## weapon, the hand and the state, with what it measures as its ceiling so that it cannot get worse; a component without a ceiling, and every other state of
-## the same weapon, is held to the normal limits.
+## P3-Z: the states of the ranged weapons are held to the same limits.
 
 const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const NAMES: Array[String] = ["knife", "pitchfork", "club", "handaxe", "sword", "bow", "crossbow", "throwing_knife"]
 const FRAMES: int = 150
 const EVERY: int = 2
-## "weapon hand state" -> the ceilings in degrees [flexion, ulnar deviation]; 0 = the normal limit. The states are those of _state().
-const PENDING: Dictionary[String, Array] = {
-	"crossbow l crank": [117.2, 163.0],         # P3-Z: the hand on the winding handle (the knob is out of reach)
-	"crossbow r crank": [0.0, 49.8],            # P3-Z: the stock hand as the crossbow is brought to be cranked
-	"crossbow l raised": [0.0, 60.0],           # P3-Z: the fore-end hand with the crossbow up: aimed, loosed, lowered
-	"crossbow r raised": [0.0, 43.2],           # P3-Z: the stock hand at the shot
-	"bow l raise_lower": [67.8, 67.5],          # P3-Z: the bow hand while the bow is between carried and aimed
-	"throwing_knife r throw": [0.0, 45.0],      # P3-Z: the throwing hand, windup to recover
-}
+## "weapon hand state" -> ceilings in degrees [flexion, ulnar deviation] for a state not yet inside the limits: none.
+const PENDING: Dictionary[String, Array] = {}
 const MODES: Array[String] = ["carried", "light", "heavy", "chain"]
 
 var _root: Node
@@ -153,7 +144,7 @@ func test_every_wrist_stays_in_its_range() -> void:
 			await _tree.physics_frame
 	for line: String in table:
 		print(line)
-	print("[WRIST] pending for P3-Z (held to a ceiling): %s" % ", ".join(PENDING.keys()))
+	assert_true(PENDING.is_empty(), "no state is excused from the wrist limits")
 
 
 ## The lantern goes down, stays out and comes up beside each melee weapon that leaves the left hand to it: the wrist is in range whenever any of that arm is

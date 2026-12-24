@@ -21,7 +21,7 @@ func _on_spawn(a: CombatActor) -> void:
 		var i: int = order.size()
 		order.append(a)
 		var spots: Array[Vector3] = director.tell.marks if director.tell != null else []
-		if i < spots.size():
+		if i < spots.size() and not a.staged:          # LOOK-8: the one in the moonlight stays where she was shown
 			a.global_position = spots[i]
 			var d: Vector3 = director.player.global_position - spots[i]
 			a.rotation.y = atan2(-d.x, -d.z)

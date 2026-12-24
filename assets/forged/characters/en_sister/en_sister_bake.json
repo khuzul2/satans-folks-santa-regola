@@ -4,7 +4,8 @@
   "files": [
     "en_sister_albedo.png",
     "en_sister_rough.png",
-    "en_sister_normal.png"
+    "en_sister_normal.png",
+    "en_sister_mask.png"
   ],
   "fill_ratio": 0.7014,
   "filled_texels": 735501,

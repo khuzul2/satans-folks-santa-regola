@@ -1,0 +1,52 @@
+{
+  "bones": [
+    "Root",
+    "hips",
+    "Torso",
+    "Torso2",
+    "Neck",
+    "Head",
+    "Jaw",
+    "Tail",
+    "UpperArm.L",
+    "LowerArm.L",
+    "Hand.L",
+    "UpperLeg.L",
+    "LowerLeg.L",
+    "Foot.L",
+    "UpperArm.R",
+    "LowerArm.R",
+    "Hand.R",
+    "UpperLeg.R",
+    "LowerLeg.R",
+    "Foot.R"
+  ],
+  "clips": {
+    "Stand": "loop, 3.5 s",
+    "Step": "loop, 1 s"
+  },
+  "eyes_godot": {
+    "eye_l": [
+      0.058,
+      1.105,
+      -0.868
+    ],
+    "eye_r": [
+      -0.058,
+      1.105,
+      -0.868
+    ]
+  },
+  "faces": "Godot -Z",
+  "id": "cr_mist_beast",
+  "low_m": 0.0116,
+  "material_slots": [
+    "cr_mist_beast"
+  ],
+  "size_m": [
+    0.882,
+    2.043,
+    1.789
+  ],
+  "triangles": 3254
+}

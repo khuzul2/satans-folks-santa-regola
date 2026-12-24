@@ -1,0 +1,22 @@
+{
+  "tex_worn_knife": {
+    "outputs_sha256": {
+      "albedo.png": "f38e1492150b62fb7ad6626023141555836a53afea5fb85e2246d73968217162",
+      "metallic.png": "74f7237ae05ea124bf84321ff54a0e3fbac74708ec514923fe8c6dd5c8847a2e"
+    },
+    "sharp_edges": 10,
+    "size": 1024,
+    "source": "tex_iron (ambientCG Metal032, CC0) and the edges of knife.glb",
+    "worn_share": 0.00202
+  },
+  "tex_worn_pitchfork": {
+    "outputs_sha256": {
+      "albedo.png": "361729974af884cb9097879bf2937ab65d6ca5b17a0b1e5170ce521ca011d920",
+      "metallic.png": "c5ea86ed0c28381da8c42ab6ed24fe8aba3bb8c3c74751f77074f112b9949422"
+    },
+    "sharp_edges": 214,
+    "size": 1024,
+    "source": "tex_iron (ambientCG Metal032, CC0) and the edges of pitchfork.glb",
+    "worn_share": 0.0378
+  }
+}

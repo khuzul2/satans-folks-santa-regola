@@ -341,14 +341,14 @@ class ChainSkin:
 def fit_finger(hand: P.Hand, w: Weapon, gr: Grip, c: str, spec: dict, rng: np.random.Generator, others: dict) -> tuple[list[np.ndarray], dict]:
     skin = ChainSkin(hand, c, others)
     want = np.radians(spec["want"][c])
-    lo = np.radians([want[0] * 0 + spec["abd"][c] - 4, 5, 20, 5])
-    hi = np.radians([spec["abd"][c] + 4, 95, 112, 75])
+    lo = np.radians([want[0] * 0 + spec["abd"][c] - 4, *spec.get("flattest", (5, 20, 5))])
+    hi = np.radians([spec["abd"][c] + 4, *spec.get("most_bent", (95, 112, 75))])
     segs = [np.isin(hand.chain_v[c], hand.seg[b]) for b in hand.chain_bones[c]]
     full = np.concatenate([[math.radians(spec["abd"][c])], want])
 
     def cost(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         s = w.sdf(gr.to_weapon(skin(batch_deltas(hand, c, x))[1])) / SCALE
-        pen = np.maximum(MARGIN - s, 0.0)
+        pen = np.maximum(spec.get("clear", MARGIN) - s, 0.0)
         r = (pen.max(axis=1) * 1000.0) ** 2 * 40.0 + pen.sum(axis=1) * 1000.0 * 2.0
         for j, wt in enumerate((0.25, 1.0, 1.0)):
             r += wt * (np.maximum(s[:, :len(skin.idx)][:, segs[j]].min(axis=1) - MARGIN, 0.0) * 1000.0) ** 2
@@ -413,7 +413,7 @@ def fit_thumb(hand: P.Hand, w: Weapon, gr: Grip, fingers: dict, spec: dict, rng:
         D = deltas(x)
         pts, pts_all = skin(D)
         s = w.sdf(gr.to_weapon(pts_all)) / SCALE
-        pen = np.maximum(MARGIN - s, 0.0)
+        pen = np.maximum(spec.get("clear", MARGIN) - s, 0.0)
         r = (pen.max(axis=1) * 1000.0) ** 2 * 40.0 + pen.sum(axis=1) * 1000.0
         dist = np.full(pts.shape[:2], 1.0)
         tgt = np.abs(s[:, :len(chain)][:, pad]).min(axis=1) if ["weapon", 0] in targets else np.full(len(x), 1.0)

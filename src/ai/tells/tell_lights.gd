@@ -73,8 +73,9 @@ func _tick(delta: float, progress: float) -> void:
 	for i: int in range(wisps.size()):
 		var w: Wisp = wisps[i]
 		var up: float = smoothstep(w.at, w.at + 0.12, progress)
-		w.glow.visible = up > 0.01
-		w.light.light_energy = 1.6 * up * (0.9 + 0.1 * sin(_time_s * 5.0 + float(i)))
+		w.glow.visible = up * shown > 0.01
+		w.glow.transparency = 1.0 - shown
+		w.light.light_energy = 1.6 * up * shown * (0.9 + 0.1 * sin(_time_s * 5.0 + float(i)))
 		w.node.position.y += sin(_time_s * 1.7 + float(i)) * 0.002
 
 

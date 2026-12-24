@@ -77,6 +77,14 @@ static func names() -> Array[StringName]:
 	return _names
 
 
+## P3-Z: a pose of another file (RangedArms) joins the table.
+static func add_pose(pname: StringName, side: StringName, j: Dictionary) -> void:
+	_load()
+	if not _names.has(pname):
+		_names.append(pname)
+	_cache["%s|%s" % [pname, side]] = _parse(pname, side, j)
+
+
 static func has_pose(pose: StringName) -> bool:
 	_load()
 	return _names.has(pose)
