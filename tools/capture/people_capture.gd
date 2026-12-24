@@ -7,6 +7,8 @@ extends "res://tools/capture/mood_capture.gd"
 ## master_skin, for the cost of VIS-29), turn and turn about, at 2560x1440 by day. --gpu=self times the build as it is,
 ## four of the twelve with four wounds each: run it in two trees to compare them.
 ## --plain takes the switches off every body first: the same views as they looked before VIS-29.
+## A view may turn its people round ("back": true, then "yaw" degrees to the side) and name the clip of a walking view
+## ("clip", default "walk"); turned people move on the way they face.
 
 const PEOPLE_CAMS: String = "res://tools/capture/people_cams.json"
 const ID_SHADER: String = "
@@ -59,12 +61,15 @@ func _views() -> void:
 		var people: Array[CombatActor] = await _people(spot)
 		for i: Variant in JsonUtil.get_array(spot, "arms_down"):
 			_arms_down(people[JsonUtil.to_int(i)])
+		if JsonUtil.get_bool(spot, "back", false):
+			_turn_round(people, JsonUtil.get_float(spot, "yaw", 0.0))
+			await _frames(8)                       # the turn is interpolated: a still view saved at once shows them half round
 		if JsonUtil.get_bool(spot, "wounded", false):
 			await _wound(people)
 		if JsonUtil.get_bool(spot, "dried", false):
 			_dry(people)
 		if JsonUtil.get_bool(spot, "walk", false):
-			await _walk(label, people)
+			await _walk(label, people, StringName(JsonUtil.get_string(spot, "clip", "walk")), JsonUtil.get_bool(spot, "back", false))
 			for a: CombatActor in people:
 				a.free()
 			continue
@@ -162,18 +167,26 @@ func _dry(people: Array[CombatActor]) -> void:
 			(node as MeshInstance3D).set_instance_shader_parameter(&"blood_dry", 1.0)
 
 
-## Three frames of a body walking toward the camera, a step apart. The actor stays unprocessed: its animation tree is
+## Seen from behind: they were placed facing the camera.
+func _turn_round(people: Array[CombatActor], yaw_deg: float) -> void:
+	for a: CombatActor in people:
+		a.rotation.y += PI + deg_to_rad(yaw_deg)
+		a.reset_physics_interpolation()
+
+
+## Three frames of a body moving toward the camera (turned round: the way it faces), a step apart. The actor stays unprocessed: its animation tree is
 ## advanced by hand.
-func _walk(label: String, people: Array[CombatActor]) -> void:
+func _walk(label: String, people: Array[CombatActor], clip: StringName, turned: bool) -> void:
 	for a: CombatActor in people:                  # the update that binds the wounds, at the pose they were set in
 		for node: Node in a.find_children("*", "AnimationTree", true, false):
 			(node as AnimationTree).advance(0.0)
 	await _frames(4)
 	for a: CombatActor in people:
-		a.play(&"walk")
+		a.play(clip)
 	for k: int in range(3):
 		for a: CombatActor in people:
-			a.global_position += a.global_position.direction_to(Vector3(_cam.global_position.x, a.global_position.y, _cam.global_position.z)) * 0.2
+			var to_camera: Vector3 = a.global_position.direction_to(Vector3(_cam.global_position.x, a.global_position.y, _cam.global_position.z))
+			a.global_position += (-a.global_basis.z if turned else to_camera) * 0.2
 			for node: Node in a.find_children("*", "AnimationTree", true, false):
 				for i: int in range(8):
 					a.animator.tick(0.05)
