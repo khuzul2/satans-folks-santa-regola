@@ -156,7 +156,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	finish()                                              # applies a slice that is ready; never waits
 	var start: int = Time.get_ticks_usec()
 	var src: MeshSlicer.Source = MeshSlicer.read(_body.mesh as ArrayMesh)
-	var pose: Array[Transform3D] = _pose()
+	var pose: Array[Transform3D] = _seen_pose()
 	var to_skel: Transform3D = _skeleton.global_transform.affine_inverse()
 	var contact: Vector3 = to_skel * blow.contact
 	var plane: Plane = to_skel * blow.plane
@@ -185,7 +185,7 @@ func on_hit(blow: BladePlane.Blow, info: HitInfo, result: HitResult) -> bool:
 	record("pose_skin", Time.get_ticks_usec() - start)
 	# (while a slice is on its way the mesh it cuts is about to be replaced: a blow in those few ticks only wounds)
 	var foe: CombatActor = _actor as CombatActor
-	var dies: bool = result.killed and (foe == null or foe.dies_of(info))   # asked now: die() comes after this
+	var dies: bool = result.killed and (foe == null or foe.dies_of(info, result.part))   # asked now: die() comes after this
 	var sever: bool = blow.may_sever and segment >= 0 and _job == null and _severs(info, result, segment, blow.stab, blow.may_part, dies)
 	var t1: int = Time.get_ticks_usec()
 	var made: ExactWound = null
@@ -313,20 +313,24 @@ func _seen_line(blow: BladePlane.Blow, anchor: Anchor) -> Plane:
 
 
 ## `dies`: the blow really ends the enemy. One that only goes down (the Revived) keeps its limbs and trunk outside Ire and
-## gets up whole; a strong killing blow to the head takes the head off all the same, and that ends it (unless
-## ExactCuts.behead_revived_outside_ire is false).
+## gets up whole. A strong killing blow to the head ends a Revived (CombatActor.is_final_head_blow), and an edged one takes
+## the head off with it (unless ExactCuts.behead_revived_outside_ire is false: then the head stays on, dead all the same).
 func _severs(info: HitInfo, result: HitResult, segment: int, stab: bool, may_part: bool, dies: bool) -> bool:
 	if stab or not DismemberRules.is_melee(info.kind):
 		return false
-	var strong: bool = info.kind == Enums.MoveKind.HEAVY or info.damage >= ExactCuts.tuning().sever_min_damage
+	var foe: CombatActor = _actor as CombatActor
+	var min_damage: float = ExactCuts.tuning().sever_min_damage
+	if min_damage <= 0.0 and foe != null:
+		min_damage = foe.strong_blow_damage()
+	var strong: bool = CombatActor.is_strong_blow(info, min_damage)
 	if segment == DismemberRules.TORSO or segment == DismemberRules.PELVIS:
 		return may_part and info.is_ire and dies
 	if segment == DismemberRules.HEAD:
-		var foe: CombatActor = _actor as CombatActor
-		# the head comes off what really dies, or a Revived that the beheading itself ends; never what lives on regardless
-		var ends_it: bool = dies or (foe != null and foe.archetype.revives and not foe.archetype.immortal
-				and ExactCuts.tuning().behead_revived_outside_ire)
-		return result.killed and ends_it and (info.is_ire or strong)
+		var revived: bool = foe != null and foe.archetype.revives and not foe.archetype.immortal
+		if revived and not info.is_ire and not ExactCuts.tuning().behead_revived_outside_ire:
+			return false
+		# off what really dies; in Ire also off a Revived that the beheading itself ends; never off what lives on regardless
+		return result.killed and ((dies and (info.is_ire or strong)) or (revived and info.is_ire))
 	if not info.is_ire:
 		return dies and strong
 	return result.wants_sever or (dies and strong)
@@ -340,6 +344,7 @@ func _start_cut(plane: Plane, segment: int, contact: Vector3, info: HitInfo, res
 		if _parted or not DismemberGuard.can_sever(_cutter.definition(), info):
 			return false
 		_parted = true
+		_cutter.cutting.emit()
 	else:
 		bits = _cutter.mark_exact(segment, info, result.killed)
 		if bits == 0:
@@ -581,18 +586,12 @@ func _fork_wounds(piece: Node3D, cut_material: Material) -> void:
 	ExactPiece._dress(mesh, mesh.mesh as ArrayMesh, piece_wounds.material(), cut_material)
 
 
-## What the left hand carried (the brigand's torch) goes with the hand when that left with the piece.
+## The brigand's torch of a parted torso: with whichever half holds more of the left arm's skin. A cut arm or hand drops it
+## instead (CombatActor.drop_torch, by the Dismemberment's `severed`).
 func _hand_over_torch(job: Job, piece: Node3D) -> void:
 	var mount: Node3D = _skeleton.get_node_or_null("TorchMount") as Node3D
-	if mount == null or piece == null:
+	if not job.torso or mount == null or mount.is_queued_for_deletion() or piece == null:
 		return
-	var limb: SeveredLimb = piece as SeveredLimb
-	if limb != null:
-		if (job.bits & DismemberRules.bit(DismemberRules.HAND_L)) == 0:
-			return
-		mount.reparent(limb.mesh_instance().get_parent(), false)
-		return
-	# a parted torso: the left arm is with whichever half holds more of its skin
 	var map: SegmentMap = _cutter.segment_map()
 	var bind: int = map.main_bind[DismemberRules.HAND_L]
 	if bind >= 0 and job.result.off_weight[bind] > job.result.keep_weight[bind]:
@@ -1149,6 +1148,23 @@ static func _rest(src: MeshSlicer.Source, v: int) -> Vector3:
 # ------------------------------------------------------------------------------------------------ the cut
 func _pose() -> Array[Transform3D]:
 	return pose_of(_skeleton, _cutter.segment_map())
+
+
+## The pose the blow is seen to meet: the clip's, with the arms that the torch and weapon grips move (their change is gone
+## from the bones outside the skeleton's update).
+func _seen_pose() -> Array[Transform3D]:
+	var out: Array[Transform3D] = _pose()
+	var foe: CombatActor = _actor as CombatActor
+	if foe == null:
+		return out
+	var names: PackedStringArray = _cutter.segment_map().bind_names
+	for grip: ActorGrip in [foe.torch_grip, foe.weapon_grip]:
+		if grip == null or not is_instance_valid(grip):
+			continue
+		for i: int in range(out.size()):
+			if grip.moves(_skeleton.find_bone(names[i])):
+				out[i] = grip.moved * out[i]
+	return out
 
 
 static func pose_of(skeleton: Skeleton3D, map: SegmentMap) -> Array[Transform3D]:

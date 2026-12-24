@@ -18,6 +18,8 @@ var _tree: SceneTree
 var _was_enabled: bool = false
 var _was_wait: int = 0
 
+const CLUB: StringName = &"wpn_club"
+
 
 func before_each() -> void:
 	_was_enabled = ExactCuts.enabled
@@ -266,9 +268,10 @@ func test_in_ire_a_blow_the_blade_cannot_cut_exactly_still_severs() -> void:
 
 
 ## The same blow by the game's own path: CombatActor.apply_hit, which books the cut and only then kills.
-func _strike(a: CombatActor, part: int, ire: bool, killed: bool) -> void:
-	var made: Array = _made(a, &"wpn_sword", part, ire, killed)
+func _strike(a: CombatActor, part: int, ire: bool, killed: bool, weapon: StringName = &"wpn_sword") -> void:
+	var made: Array = _made(a, weapon, part, ire, killed)
 	var blow: BladePlane.Blow = made[0]
+	blow.may_sever = weapon != CLUB
 	a.exact_blow = blow
 	var info: HitInfo = made[1]
 	var result: HitResult = made[2]
@@ -326,7 +329,8 @@ func test_what_cannot_die_keeps_its_head() -> void:
 	assert_false(a.is_beheaded(), "the head stays on")
 
 
-func test_with_beheading_off_a_revived_keeps_its_head_and_rises() -> void:
+## Owner's rule P3-61: a strong killing blow to the head ends a Revived whether or not the head comes off.
+func test_with_beheading_off_a_revived_keeps_its_head_and_stays_dead() -> void:
 	await _setup()
 	ExactCuts.tuning().behead_revived_outside_ire = false
 	var a: CombatActor = await _revived()
@@ -334,10 +338,17 @@ func test_with_beheading_off_a_revived_keeps_its_head_and_rises() -> void:
 	_strike(a, 1, false, true)
 	assert_false(a.is_beheaded(), "the head stays on")
 	assert_eq(d.severed_mask, 0, "whole")
-	assert_true(a.body == CombatActor.Body.DOWNED, "down, not dead")
+	assert_true(a.is_dead() and a.ended_by_head_blow, "and that is the end of it")
 	assert_true((a.get_node(ExactBody.NAME) as ExactBody).wounds.count() > 0, "marked")
-	await _rise_again(a)
-	assert_false(a.is_dead(), "and it gets up")
+
+
+## The club: the head stays on, the Revived stays dead.
+func test_a_strong_club_blow_to_the_head_ends_a_revived_and_leaves_the_head_on() -> void:
+	await _setup()
+	var a: CombatActor = await _revived()
+	_strike(a, 1, false, true, CLUB)
+	assert_false(a.is_beheaded(), "no edge: the head stays on")
+	assert_true(a.is_dead() and a.ended_by_head_blow, "and it stays dead")
 
 
 func test_a_blow_on_a_lying_revived_only_wounds() -> void:
@@ -364,3 +375,31 @@ func test_a_revived_downed_in_ire_is_parted_only_by_a_real_kill() -> void:
 	_strike(a, 0, true, true)
 	assert_true(a.is_dead(), "dead")
 	assert_not_null(e.last_piece, "parted")
+
+
+## P3-49: a hand that leaves alone is a lost arm; the torch and the weapon leave with it; the arm above it later is the same one.
+func test_a_hand_cut_off_alone_counts_as_a_lost_arm() -> void:
+	await _setup()
+	var a: CombatActor = YardFights.spawn_one(_arena, &"en_brigand", _p.global_position + Vector3(0.0, 0.0, -2.0),
+			_p.global_position, 0)
+	await _tree.physics_frame
+	a.set_physics_process(false)
+	var d: Dismemberment = a.get_node("Dismemberment") as Dismemberment
+	var info: HitInfo = HitInfo.new()
+	info.attacker_id = &"player"
+	info.tags = Content.weapon(&"wpn_sword").tags
+	info.is_ire = true
+	var cutting: Array[int] = [0]
+	d.cutting.connect(func() -> void: cutting[0] += 1)
+	var torch: bool = a.torch_light != null
+	assert_true(torch and a.weapon_node != null, "a torch in one hand, a weapon in the other")
+	assert_true(d.mark_exact(DismemberRules.HAND_L, info, false) != 0, "the left hand")
+	assert_eq(a.arms_lost, 1, "counted")
+	assert_eq(cutting[0], 1, "the pose is written before it is read")
+	assert_null(a.torch_light, "the torch fell")
+	assert_not_null(a.weapon_node, "the weapon is in the other hand")
+	assert_true(d.mark_exact(DismemberRules.ARM_LO_L, info, false) != 0, "then the forearm above it")
+	assert_eq(a.arms_lost, 1, "one arm")
+	assert_true(d.mark_exact(DismemberRules.HAND_R, info, false) != 0, "the right hand")
+	assert_eq(a.arms_lost, 2, "both")
+	assert_null(a.weapon_node, "disarmed")

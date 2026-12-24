@@ -174,6 +174,7 @@ func mark_exact(segment: int, info: HitInfo, killed: bool) -> int:
 	if (_map.present_mask & DismemberRules.bit(segment)) == 0 or (severed_mask & DismemberRules.bit(segment)) != 0:
 		return 0
 	var new_bits: int = DismemberRules.chain_mask(segment) & _map.present_mask & ~severed_mask
+	cutting.emit()                                        # before the caller reads the pose of the cut
 	severed_mask |= new_bits
 	exact_mask |= new_bits
 	severed.emit(segment)

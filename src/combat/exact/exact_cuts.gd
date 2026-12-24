@@ -69,9 +69,11 @@ static var _tuning: ExactCuts = null
 @export var merge_depth_add: float = 0.25
 @export var merge_width: float = 1.2
 
-@export var sever_min_damage: float = 27.0      # outside Ire a killing blow severs from this damage up (the finisher, or heavier)
-# A strong killing blow to a Revived's head outside Ire ends it for good. false: it keeps its head, goes down and rises
-# again, as with the switch off. (Not yet decided by the owner.)
+# outside Ire a killing blow severs when it is strong (CombatActor.is_strong_blow); 0: from the damage that ends a Revived
+# (AmbushTuning.revive_head_blow_damage), so that there is one number. Tests set their own.
+@export var sever_min_damage: float = 0.0
+# A strong killing blow to a Revived's head ends it for good (P3-61). true: an edged one takes the head off with it;
+# false: outside Ire the head stays on.
 @export var behead_revived_outside_ire: bool = true
 @export var stab_dot: float = 0.8               # motion this much along the blade is a thrust
 # The gash is centred on the struck part where the drawn blade crossed it: on the middle of its bone, between these shares

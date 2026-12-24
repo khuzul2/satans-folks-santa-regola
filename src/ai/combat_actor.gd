@@ -56,6 +56,7 @@ var guard_broken_left_s: float = 0.0
 var slowed: bool = false
 var legs_lost: int = 0               # severed legs: the body never runs again, whatever it recovers from
 var arms_lost: int = 0
+var _arms_cut: Dictionary[bool, bool] = {}   # by side: a hand, then the arm above it, is one arm
 var _legs_cut: Dictionary[bool, bool] = {}
 var disarmed: bool = false
 var last_hit_age_s: float = 99.0
@@ -1263,11 +1264,9 @@ func _on_severed(segment: int) -> void:
 			z.collision_layer = 0
 	var leg: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_UP_R \
 			or segment == DismemberRules.LEG_LO_L or segment == DismemberRules.LEG_LO_R
-	var arm: bool = segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_UP_R \
-			or segment == DismemberRules.ARM_LO_L or segment == DismemberRules.ARM_LO_R
-	if ExactCuts.enabled and (segment == DismemberRules.HAND_L or segment == DismemberRules.HAND_R):
-		if (segment == DismemberRules.HAND_R) == String(archetype.hand_bone).ends_with("_r"):
-			disarm(last_info.direction if last_info != null else Vector3.ZERO)      # an exact cut can take a hand alone
+	var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R or segment == DismemberRules.HAND_R
+	var arm: bool = right or segment == DismemberRules.ARM_UP_L or segment == DismemberRules.ARM_LO_L \
+			or segment == DismemberRules.HAND_L
 	if leg:
 		var left: bool = segment == DismemberRules.LEG_UP_L or segment == DismemberRules.LEG_LO_L
 		if not _legs_cut.has(left):                      # the lower leg after the upper one is the same leg
@@ -1279,8 +1278,8 @@ func _on_severed(segment: int) -> void:
 			return
 		knock_down(last_info.direction if last_info != null else Vector3.ZERO)
 	elif arm:
-		arms_lost += 1
-		var right: bool = segment == DismemberRules.ARM_UP_R or segment == DismemberRules.ARM_LO_R
+		_arms_cut[right] = true
+		arms_lost = _arms_cut.size()
 		if right == String(archetype.hand_bone).ends_with("_r"):
 			disarm(last_info.direction if last_info != null else Vector3.ZERO)
 	reacted.emit(&"sever")
@@ -1400,9 +1399,17 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	_register_corpse()
 
 
-## True when a killing blow `info` really ends it: not one that only goes down (the Revived) or cannot die.
-func dies_of(info: HitInfo) -> bool:
-	return not archetype.immortal and not (archetype.revives and _wants_to_get_up(info))
+## True when a killing blow `info` on `part` really ends it: not one that only goes down (the Revived) or cannot die.
+## Asked before `die`, in the posture the blow found.
+func dies_of(info: HitInfo, part: Enums.BodyPart) -> bool:
+	if archetype.immortal:
+		return false
+	return not archetype.revives or is_final_head_blow(info, part, body, strong_blow_damage()) or not _wants_to_get_up(info)
+
+
+## The damage from which any melee blow counts as strong (is_strong_blow).
+func strong_blow_damage() -> float:
+	return _ambush_tuning().revive_head_blow_damage
 
 
 # --- the Revived (8.8): up out of the ground, down, up again unless beheaded, burned or head-struck ------------------
@@ -1522,7 +1529,13 @@ func is_burned() -> bool:
 static func is_final_head_blow(info: HitInfo, part: Enums.BodyPart, posture: Body, min_damage: float) -> bool:
 	if info == null or part != Enums.BodyPart.HEAD or (posture != Body.LIVE and posture != Body.STAGGER and posture != Body.KNOCKDOWN):
 		return false
-	return DismemberRules.is_melee(info.kind) and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
+	return is_strong_blow(info, min_damage)
+
+
+## A strong melee blow: heavy, a riposte, or `min_damage` and more.
+static func is_strong_blow(info: HitInfo, min_damage: float) -> bool:
+	return info != null and DismemberRules.is_melee(info.kind) \
+			and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
 
 
 func _wants_to_get_up(info: HitInfo) -> bool:
