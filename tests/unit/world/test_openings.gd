@@ -10,8 +10,6 @@ const REACH_IN: float = 0.6
 const SLOPES: Array[float] = [0.0, 1.0, -1.0]
 ## Places whose inside can be seen: there a face must also look the right way. The other houses are shut.
 const SEEN_INSIDE: Array[String] = ["poi_smith", "poi_church"]
-## The tower's own windows come new with visual/bell-tower: its panes are not judged here, its gaps are.
-const NAVE_WALL: float = 4.3
 
 var _seen: Dictionary[String, String] = {}
 
@@ -59,8 +57,9 @@ func test_lit_panes_sit_in_their_windows() -> void:
 	assert_true(panes > 10, "%d lit panes were found" % panes)
 
 
+## The tower's own windows come new with the new bell tower: its panes are not judged here, its gaps are. The nave is built of arch walls.
 static func _in_tower(id: String, wall: Node3D) -> bool:
-	return id == "poi_church" and wall.position.x < -NAVE_WALL
+	return id == "poi_church" and not wall.scene_file_path.contains("wall-arch")
 
 
 static func _is_opening(node: Node) -> bool:
