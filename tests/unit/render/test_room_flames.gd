@@ -164,7 +164,6 @@ func test_fireplace_and_ceiling_fills() -> void:
 	fire.set_meta(&"inn_dressed", true)     # built here, now, not on the next frame
 	root.add_child(place)
 	var shell: MeshInstance3D = fire.get_parent().get_node("Shell") as MeshInstance3D
-	var before: int = _triangles(shell.mesh)
 	dressing._build_fire(fire)
 	var stone: MeshInstance3D = shell.get_parent().get_node_or_null("Fireplace") as MeshInstance3D
 	var top: MeshInstance3D = shell.get_parent().get_node_or_null("Ceiling") as MeshInstance3D
@@ -177,7 +176,30 @@ func test_fireplace_and_ceiling_fills() -> void:
 	assert_not_null(fire_fill, "fireplace fill")
 	assert_not_null(top_fill, "ceiling fill")
 	if stone != null and top != null and fire_fill != null and top_fill != null:
-		assert_eq(_triangles(shell.mesh) + _triangles(stone.mesh) + _triangles(top.mesh), before, "every triangle once")
+		for part: MeshInstance3D in [shell, stone, top]:
+			assert_eq(_loose_vertices(part.mesh), 0, "%s keeps only the vertices it draws" % part.name)
+		assert_true(stone.get_aabb().size.x < 1.6 and stone.get_aabb().size.z < 3.4, "a tight box round the fireplace: %s" % stone.get_aabb())
+		assert_eq(stone.layers, RoomFlames.FIREPLACE_LAYER)
+		assert_eq(top.layers, RoomFlames.CEILING_LAYER)
+		var rented: MeshInstance3D = shell.get_parent().get_node("Room") as MeshInstance3D
+		var split: int = InnDressing.triangles_of(shell.mesh) + InnDressing.triangles_of(stone.mesh) + InnDressing.triangles_of(top.mesh) + InnDressing.triangles_of(rented.mesh)
+		assert_eq(_loose_vertices(rented.mesh), 0, "the room keeps only the vertices it draws")
+		assert_eq(rented.layers, RoomFlames.ROOM_LAYER)
+		assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0, "the hearth leaves the rented room out")
+		for stays: String in ["Chest", "Washbasin", "RoomDoor"]:
+			var thing: Node = place.find_child(stays, true, false)
+			assert_not_null(thing, stays)
+			for g: Node in thing.find_children("*", "GeometryInstance3D", true, false):
+				assert_eq((g as GeometryInstance3D).layers, RoomFlames.ROOM_LAYER, "%s %s" % [stays, g.name])
+		assert_true(shell.has_meta(InnDressing.TRIANGLES), "the build notes what it split")
+		var whole: int = shell.get_meta(InnDressing.TRIANGLES, 0)
+		assert_eq(split, whole, "every triangle once")
+		assert_eq((place.find_child("FrontDoor", true, false).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).layers, 1, "downstairs as ever")
+		var coals: MeshInstance3D = place.find_child("Coals", true, false) as MeshInstance3D
+		assert_not_null(coals, "the bed of coals")
+		if coals != null:     # VIS-24: the hearth lamp must not light the tray the coals sit in
+			assert_eq(coals.layers, RoomFlames.FIREPLACE_LAYER)
+		_lintel_meets_mantel(shell, stone)
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -192,6 +214,11 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_almost(fire_fill.light_energy, authored * _tuning().fireplace_night, 0.001, "its share of the authored energy")
 		assert_almost(fire_fill.omni_attenuation, hearth.omni_attenuation, 0.001)
 		assert_false(top_fill.visible, "the ceiling is black")
+		var reach: float = hearth.omni_range
+		for range_m: float in [reach * 0.6, reach]:      # rain shortens the lamp, and lets it out again
+			hearth.omni_range = range_m
+			flames.update(23.0)
+			assert_almost(fire_fill.omni_range, range_m, 0.001, "the fill follows the lamp's range")
 		for fill: OmniLight3D in [fire_fill, top_fill]:
 			assert_false(fill.is_in_group(GroupNames.LAMP), "no lamp to AmbushLight or the registry")
 			assert_false(fill.shadow_enabled, "no shadow map")
@@ -207,13 +234,79 @@ func test_fireplace_and_ceiling_fills() -> void:
 	dressing.free()
 
 
-static func _triangles(mesh: Mesh) -> int:
-	var n: int = 0
-	for s: int in range(mesh.get_surface_count()):
-		var arrays: Array = mesh.surface_get_arrays(s)
-		var corners: PackedInt32Array = PackedInt32Array()
-		if arrays[Mesh.ARRAY_INDEX] != null:
-			corners = arrays[Mesh.ARRAY_INDEX]
+## VIS-24, the bright hairline under the mantel: the lintel's stone ends where the mantel's wood begins, and both sides of
+## that joint are the fireplace's, so the hearth lamp cannot pick either out at night.
+func _lintel_meets_mantel(shell: MeshInstance3D, stone: MeshInstance3D) -> void:
+	var lintel_top: float = -INF
+	var mantel_foot: float = INF
+	for s: int in stone.mesh.get_surface_count():
+		var arrays: Array = stone.mesh.surface_get_arrays(s)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		n += (points.size() if corners.is_empty() else corners.size()) / 3
-	return n
+		var wood: bool = stone.mesh.surface_get_material(s).resource_name == "mat_inn_wood_aged"
+		for v: Vector3 in points:
+			if wood and v.x < 2.95 and v.y > 1.0:
+				mantel_foot = minf(mantel_foot, v.y)
+			elif not wood and absf(v.x - 2.9) < 0.01 and v.y > 1.0 and v.y < 1.9:
+				lintel_top = maxf(lintel_top, v.y)
+	assert_almost(lintel_top, mantel_foot, 0.005, "no gap and no overlap between lintel and mantel")
+	var joint: AABB = AABB(Vector3(2.85, mantel_foot - 0.03, -4.5), Vector3(0.1, 0.06, 3.0))
+	var strays: int = 0
+	for s: int in shell.mesh.get_surface_count():
+		var arrays: Array = shell.mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in points:
+			if joint.has_point(v):
+				strays += 1
+	assert_eq(strays, 0, "nothing at the joint is left on the room's layer")
+
+
+## The rented room's part of the shell (VIS-24): everything in it is the room's, down to the sill beams under its floor,
+## and it takes nothing of the loft, the stairwell or the taproom ceiling.
+func test_the_rented_rooms_part_of_the_shell() -> void:
+	var place: Node3D = (load(PLACES["poi_inn"]) as PackedScene).instantiate() as Node3D
+	var room: MeshInstance3D = place.get_node("Room") as MeshInstance3D
+	var box: AABB = room.get_aabb()
+	assert_true(InnDressing.ROOM_BOX.grow(InnDressing.ROOM_REACH_M).encloses(box), "no further than the room: %s" % box)
+	assert_true(box.position.y >= InnDressing.ROOM_FOOT and box.position.y < 2.975, "down to the wall foot: %s" % box)
+	assert_true(InnDressing.triangles_of(room.mesh) > 100, "walls, floor and furniture")
+	var rest: PackedVector3Array = (place.get_node("Shell") as MeshInstance3D).mesh.get_faces()
+	var missed: int = 0
+	var reach: AABB = InnDressing.ROOM_BOX.grow(InnDressing.ROOM_REACH_M)
+	for i: int in range(0, rest.size(), 3):
+		# a face that runs on out of the room (the long beam under the upper ceiling, into the corridor) is no one room's
+		if not (reach.has_point(rest[i]) and reach.has_point(rest[i + 1]) and reach.has_point(rest[i + 2])):
+			continue
+		var mid: Vector3 = (rest[i] + rest[i + 1] + rest[i + 2]) / 3.0
+		var out: Vector3 = (rest[i + 2] - rest[i]).cross(rest[i + 1] - rest[i]).normalized()
+		if mid.y > 3.02 and InnDressing.ROOM_BOX.grow(-0.1).has_point(mid + out * 0.02) and InnDressing.ROOM_BOX.has_point(mid + out * InnDressing.ROOM_FACING_M):
+			missed += 1
+	assert_eq(missed, 0, "no face inside the room is left on the hearth's layer")
+	place.free()
+
+
+## The straw, the mattress and the rest of the room's dressing are drawn apart from the taproom's.
+func test_the_rented_rooms_dressing_is_out_of_the_hearths_reach() -> void:
+	var field: DressingField = DressingField.new()
+	field.build()
+	var apart: int = 0
+	for n: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
+		var inst: MultiMeshInstance3D = n as MultiMeshInstance3D
+		if inst.layers == RoomFlames.ROOM_LAYER:
+			apart += inst.multimesh.instance_count
+		else:
+			assert_eq(inst.layers, 1, "everything else as before")
+	assert_true(apart >= 20, "the mattress, the straw and the small things: %d" % apart)
+	field.free()
+
+
+static func _loose_vertices(mesh: Mesh) -> int:
+	var loose: int = 0
+	for surface: int in range(mesh.get_surface_count()):
+		var arrays: Array = mesh.surface_get_arrays(surface)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var used: Dictionary[int, bool] = {}
+		for i: int in indices:
+			used[i] = true
+		loose += points.size() - used.size()
+	return loose

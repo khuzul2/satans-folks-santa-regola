@@ -38,7 +38,7 @@ func before_each() -> void:
 			if poi_id != "":
 				at = _world_of(poi_id, at)
 				yaw += deg_to_rad(JsonUtil.get_float(_poi(poi_id), "yaw"))
-			_boxes.append({"name": name, "at": at, "yaw": yaw, "half": Vector2(JsonUtil.to_float(box[0]), JsonUtil.to_float(box[2])) * scl * 0.5,
+			_boxes.append({"name": name, "poi": poi_id, "at": at, "yaw": yaw, "half": Vector2(JsonUtil.to_float(box[0]), JsonUtil.to_float(box[2])) * scl * 0.5,
 					"mid_x": JsonUtil.to_float(box[3]) * scl if box.size() > 3 else 0.0})
 
 
@@ -89,6 +89,40 @@ func test_the_pieces_are_there() -> void:
 		trunks += 1 if str(box["name"]).begins_with("fallen_trunk_") else 0
 	assert_eq(sheds, 4)
 	assert_eq(trunks, 11)
+
+
+## The yards of the square's row houses reach up to the church: none of their fences or walls stands among the graves.
+func test_no_house_fence_runs_through_the_churchyard() -> void:
+	var yard: Rect2 = Rect2(-14.6, -55.4, 29.2, 29.8)
+	for box: Dictionary in _boxes:
+		var name: String = box["name"]
+		var poi_id: String = box["poi"]
+		var at: Vector2 = box["at"]
+		if poi_id.begins_with("poi_square_row_") and (name.begins_with("wattle_") or name.begins_with("dry_wall_")):
+			assert_false(yard.has_point(at), "%s of %s in the churchyard at %s" % [name, poi_id, at])
+
+
+## Godot keeps an old import of a model whose .glb did not change: a model without its materials is plain pale faces.
+func test_every_surface_of_the_new_models_has_a_forged_material() -> void:
+	var names: Array[String] = []
+	for file: String in DirAccess.get_files_at("res://assets/forged/props"):
+		if file.ends_with(".glb") and PIECES.any(func(k: String) -> bool: return file.begins_with(k)):
+			names.append(file)
+	assert_eq(names.size(), 12, "%s" % [names])
+	for file: String in names:
+		var model: Node = (load("res://assets/forged/props/" + file) as PackedScene).instantiate()
+		var surfaces: int = 0
+		for node: Node in model.find_children("*", "MeshInstance3D", true, false) + [model]:
+			var mi: MeshInstance3D = node as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			for i: int in range(mi.mesh.get_surface_count()):
+				surfaces += 1
+				var material: Material = mi.get_active_material(i)
+				var path: String = material.resource_path if material != null else ""
+				assert_true(path.begins_with("res://assets/forged/materials/"), "%s surface %d: '%s'" % [file, i, path])
+		assert_true(surfaces > 0, "%s has surfaces" % file)
+		model.free()
 
 
 func test_every_road_and_lane_stays_open() -> void:

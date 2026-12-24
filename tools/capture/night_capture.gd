@@ -2,6 +2,7 @@ extends Node
 ## The night pictures of MOOD-2, MOOD-3 and VIS-9: fixed views of the REAL game through the player's own camera (so the held
 ## lantern is in the picture), the same before and after a lamp or night change.
 ##   python tools/gd.py capture night_capture --out DIR [--only=a,b] [--size=2560x1440] [--gpu]
+## --raw: without the black-and-white grade, to read the colours the grade is given.
 ## Strips: --hours=18.9,19.1 takes each shot once per hour; --frames=8 --every=9 takes that many pictures that many frames apart.
 ## tools/capture/night_cams.json: `views` (pos, look as [x, height above ground, z], in the frame of `poi` if it has one, `people`
 ## as [actor id, x, z] in the same frame, `prompt` to keep the interface), `conditions` (hour, weather, wetness, lantern) and
@@ -24,6 +25,7 @@ var _cams: String = CAMS
 var _only: PackedStringArray = PackedStringArray()
 var _size: Vector2i = Vector2i(1600, 900)
 var _gpu: bool = false
+var _raw: bool = false
 var _hours: PackedStringArray = PackedStringArray()
 var _strip: int = 1
 var _every: int = 9
@@ -53,6 +55,8 @@ func _ready() -> void:
 			_strip = a.substr(9).to_int()
 		elif a.begins_with("--every="):
 			_every = a.substr(8).to_int()
+		elif a == "--raw":
+			_raw = true
 		elif a == "--gpu":
 			_gpu = true
 	DirAccess.make_dir_recursive_absolute(_out)
@@ -75,6 +79,11 @@ func _run() -> void:
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	Clock.hold(HOLD, true)
 	_env = WorldEnvironmentController.current()
+	if _raw:
+		_env.mood = _env.mood.duplicate() as MoodTuning
+		_env.mood.strength = 0.0
+		_env.mood.dark_value = Vector2(-1.0, -0.5)    # no greying of dim warm colours either
+		_env.mood.red_deepen = 1.0
 	_weather = get_tree().get_first_node_in_group(WeatherSystem.GROUP) as WeatherSystem
 	_main.player.set_physics_process(false)       # the eye stays exactly where the shot puts it
 	if _gpu:

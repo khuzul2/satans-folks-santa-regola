@@ -1,0 +1,40 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      0.4902,
+      0.9471,
+      2.0749
+    ],
+    "min": [
+      -0.5025,
+      -0.3035,
+      -0.2789
+    ],
+    "size": [
+      0.9927,
+      1.2506,
+      2.3538
+    ]
+  },
+  "budget_triangles": 700,
+  "builder": "grave_cross",
+  "bytes": 27460,
+  "file": "assets/forged/props/grave_cross_b.glb",
+  "id": "grave_cross_b",
+  "kind": "made",
+  "length_m": 2.3539,
+  "markers": {},
+  "materials": [
+    "mood_soil",
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "height": 0.95,
+    "mound": true,
+    "seed": 32
+  },
+  "triangles": 676,
+  "units": "metres, Y up, forward -Z (Godot)"
+}
