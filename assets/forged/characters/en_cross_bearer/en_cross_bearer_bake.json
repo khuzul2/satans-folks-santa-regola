@@ -4,7 +4,8 @@
   "files": [
     "en_cross_bearer_albedo.png",
     "en_cross_bearer_rough.png",
-    "en_cross_bearer_normal.png"
+    "en_cross_bearer_normal.png",
+    "en_cross_bearer_mask.png"
   ],
   "fill_ratio": 0.708,
   "filled_texels": 742435,

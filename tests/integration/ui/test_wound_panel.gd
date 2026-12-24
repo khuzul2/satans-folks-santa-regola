@@ -49,7 +49,7 @@ func _set_wound(points: int, bandages: int, line: String) -> void:
 
 ## Every line the bandage row can say, the longest durations included (a mark can stretch the hold to a fraction).
 func _lines() -> Array[String]:
-	return ["", tr(&"BANDAGE_NONE"), tr(&"BANDAGE_TONIGHT"), tr(&"WOUND_BIND") % ["H", "5.2"],
+	return ["", tr(&"BANDAGE_NONE"), tr(&"WOUND_BIND") % ["H", "5.2"],
 			tr(&"WOUND_BIND_GRIEVOUS") % ["Space", "13"]]
 
 

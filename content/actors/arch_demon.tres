@@ -73,3 +73,9 @@ ragdoll = false
 blow_keep_m = 1.38
 
 lurch_chance = 0.3
+pale_strength = 1.35
+pale_segments = 2
+pale_bone = &"Head"
+pale_offset = Vector3(0, 0.1, 0.02)
+pale_radius_m = 0.21
+pale_outside = true

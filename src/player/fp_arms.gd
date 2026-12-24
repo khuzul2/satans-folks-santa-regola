@@ -71,12 +71,16 @@ class ArmSide:
 const SKIN_TINT: Color = Color(1.0, 1.0, 1.0)                  # the graded map set carries the colour: aged leather, wool, working skin (forge_fp_arms_artist.py)
 ## The arms are on their own render layer (the 12th): the held flame lights them through its own, capped fill light and not
 ## through the main light, which at ten centimetres from the hand would blow the skin out (PlayerLantern).
+const HIDDEN_SCALE: float = 0.0001
 const FOREARM_ROLL_SHARE: float = 0.6                   # P3-K: see aim_frame()
 const SKIN_ROUGHNESS: float = 1.0                      # times the graded roughness map: leather and wool 0.86 and up, skin 0.62 to 0.86 (nothing shines)
 const LAYER_MASK: int = 1 << 11
 const WOOL_GAIN: float = 0.5                           # the cloth texture is dark: a hand-held sleeve in firelight must read
 const WOOL_PATH: String = "res://assets/forged/materials/mat_inn_wool.tres"
 const SKIN_DIR: String = "res://assets/forged/fp_arms/"
+## P3-45: the graded colour of gloves, bare fingers and sleeve from night to day (fp_arms_grade.py, paint_hour): by day the grade takes the colour of
+## anything as dim as the hands were, so there they carry more light and more brown; the sleeve is the same in all four.
+const ALBEDO_MAPS: Array[String] = ["fp_skin_albedo.png", "fp_skin_albedo_dusk2.png", "fp_skin_albedo_dusk1.png", "fp_skin_albedo_day.png"]
 const SURFACE: int = 0                                  # the artist's mesh is one surface: gloves, skin and sleeve share one UV sheet
 
 var skeleton: Skeleton3D
@@ -90,6 +94,8 @@ var _wrap_mesh: MeshInstance3D
 var _wrap_bone: int = -1
 var _wrap_local: Transform3D = Transform3D.IDENTITY
 var _wrap_ratio: float = 0.01
+var _albedos: Array[Texture2D] = []
+var _day_step: int = -1
 var freeze_sleeves: bool = false   # set while the rig re-aims the hands between two physics ticks: the sleeves are nodes the engine interpolates itself
 
 
@@ -119,6 +125,26 @@ func setup(c: CombatFeel) -> void:
 	place()
 
 
+func _process(_delta: float) -> void:
+	var env: WorldEnvironmentController = WorldEnvironmentController.current()
+	show_hour(env.hour() if env != null else Clock.now_hours())
+
+
+## P3-45: which of ALBEDO_MAPS an hour shows. Inside the hours of people_day_factor (master_skin): in the dim ends of the day the warm fill of the
+## arms layer is most of their light, and the day's colours glowed orange in it.
+static func day_step(hour: float) -> int:
+	var day: float = smoothstep(6.5, 8.5, hour) * (1.0 - smoothstep(16.5, 18.2, hour))
+	return roundi(day * float(ALBEDO_MAPS.size() - 1))
+
+
+func show_hour(hour: float) -> void:
+	var step: int = day_step(hour)
+	if step == _day_step or mesh == null:
+		return
+	_day_step = step
+	(mesh.get_surface_override_material(SURFACE) as ShaderMaterial).set_shader_parameter(&"albedo_tex", _albedos[step])
+
+
 ## Puts the shoulders at feel.shoulder_mid (camera space, this node's parent space).
 func place() -> void:
 	var rot: Basis = Basis(Vector3.UP, PI)
@@ -127,9 +153,11 @@ func place() -> void:
 
 ## master_skin on the graded map set of the forge: albedo, normal, roughness, occlusion (forge_fp_arms_artist.py, fp_arms_grade.py).
 func _skin_material() -> ShaderMaterial:
+	for map: String in ALBEDO_MAPS:              # all at once: loading one at dusk would hitch
+		_albedos.append(load(SKIN_DIR + map) as Texture2D)
 	return SkinMaterial.make({
 		"tint": SKIN_TINT, "saturation": 1.0, "roughness": SKIN_ROUGHNESS, "sss_strength": 0.0, "specular": 0.05, "normal_scale": 0.8,
-		"albedo_tex": load(SKIN_DIR + "fp_skin_albedo.png") as Texture2D,
+		"albedo_tex": _albedos[0],
 		"normal_tex": load(SKIN_DIR + "fp_skin_normal.png") as Texture2D,
 		"roughness_tex": load(SKIN_DIR + "fp_skin_roughness.png") as Texture2D,
 		"ao_tex": load(SKIN_DIR + "fp_skin_ao.png") as Texture2D,
@@ -331,6 +359,12 @@ func _pose_fingers(a: ArmSide, hand_tf: Transform3D) -> void:
 			prev_rot = rot
 
 
+## Hides or shows the whole arm of side `s` (the skinned mesh is one: its collar bone and all below it shrink to a point at the shoulder).
+func set_arm_shown(s: StringName, shown: bool) -> void:
+	var collar: int = skeleton.get_bone_parent(sides[s].upper)
+	skeleton.set_bone_pose_scale(collar, Vector3.ONE if shown else Vector3.ONE * HIDDEN_SCALE)
+
+
 ## Sets the pose of hand `s`. A new pose is reached by a blend of BLEND_S from the one the hand has now (the first one is taken at once).
 func set_pose(s: StringName, pose: StringName) -> void:
 	var a: ArmSide = sides[s]
@@ -410,6 +444,30 @@ func _blend_pose(a: ArmSide) -> void:
 	var qf: Quaternion = a.from_socket.basis.get_rotation_quaternion()
 	var qt: Quaternion = to_s.basis.get_rotation_quaternion()
 	a.socket = Transform3D(Basis(qf.slerp(qt, t)), a.from_socket.origin.lerp(to_s.origin, t))
+
+
+## P3-Z: hand `s` posed by an authored track this tick: fingers a share `w` of the way from pose `from` to pose `to`, and the socket given (a handle frame in
+## the hand bone's rest space, as in the pose table) or, with `socket` null, the one of `from`. Returns the pose name to aim with.
+func pose_tracked(s: StringName, from: StringName, to: StringName, w: float, socket: Variant = null) -> StringName:
+	var a: ArmSide = sides[s]
+	var first: FpPoseTable.PoseData = FpPoseTable.get_pose(from, s)
+	var last: FpPoseTable.PoseData = FpPoseTable.get_pose(to, s)
+	if first == null or last == null:
+		push_error("FpArms: no pose %s or %s for hand %s" % [from, to, s])
+		return a.pose
+	a.pose = from if w < 0.5 else to
+	a.target = first if w < 0.5 else last
+	a.blend = 1.0
+	a.deltas.resize(FpPoseTable.JOINTS)
+	for i: int in range(FpPoseTable.JOINTS):
+		a.deltas[i] = first.deltas[i].slerp(last.deltas[i], w)
+	if socket != null:
+		var frame: Transform3D = socket
+		a.socket = a.rest_hand.affine_inverse() * frame
+		a.socket.basis = a.socket.basis.orthonormalized()
+	else:
+		a.socket = _socket_of(a, from, first)
+	return a.pose
 
 
 ## The socket hand `s` will have once it is in `pose` (skeleton space).

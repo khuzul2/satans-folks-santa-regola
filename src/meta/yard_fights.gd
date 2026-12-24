@@ -244,7 +244,7 @@ static func clear(arena: Node) -> int:
 	var n: int = 0
 	for director: Node in tree.get_nodes_in_group(WaveDirector.GROUP):
 		if arena.is_ancestor_of(director):
-			director.queue_free()
+			(director as WaveDirector).dismiss()
 	for node: Node in tree.get_nodes_in_group(&"combat_actor"):
 		if arena.is_ancestor_of(node):
 			node.queue_free()
@@ -317,7 +317,6 @@ static func rest(player: Player) -> void:
 			Game.add_item(item, CombatArena.AMMO[item] - have)
 	Game.set_wounds(0, 0.0)
 	give_bandages()
-	Game.state.player.bandage_used_tonight = false
 	if player == null:
 		return
 	if player.wounds != null:

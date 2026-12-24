@@ -220,7 +220,6 @@ func _make_full_state() -> GameState:
 	gs.player.bleed_out_left_s = 31.5
 	gs.player.infected = true
 	gs.player.bandage_charge = 0
-	gs.player.bandage_used_tonight = true
 	gs.player.stamina = 33.333333333333336
 	gs.player.items[&"itm_garlic"] = 3
 	gs.player.equipped[&"weapon"] = &"wpn_arming_sword"

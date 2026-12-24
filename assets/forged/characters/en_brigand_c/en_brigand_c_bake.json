@@ -4,7 +4,8 @@
   "files": [
     "en_brigand_c_albedo.png",
     "en_brigand_c_rough.png",
-    "en_brigand_c_normal.png"
+    "en_brigand_c_normal.png",
+    "en_brigand_c_mask.png"
   ],
   "fill_ratio": 0.6933,
   "filled_texels": 726969,
