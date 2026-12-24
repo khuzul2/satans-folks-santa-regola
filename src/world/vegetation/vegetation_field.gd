@@ -39,6 +39,7 @@ var tree_total: int = 0
 var billboard_end: float = 270.0
 ## Recipe lod_ranges.scale shortens every tree level's begin/end together (R2-V performance pass).
 var lod_scale: float = 1.0
+var _lean_of: PackedFloat32Array = PackedFloat32Array()
 var _recipe: Dictionary = {}
 var _shape_cache: Dictionary = {}
 var _positions: Dictionary = {}  # species -> PackedVector3Array of world positions
@@ -139,7 +140,8 @@ func _load_species(species_name: String, info: Dictionary) -> void:
 				"slot": 0,
 			})
 		mesh_root.free()
-	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset}
+	species[species_name] = {"kind": kind, "levels": levels, "radius": radius, "height": height, "offset": shape_offset,
+			"lean": JsonUtil.get_float(info, "lean_deg")}
 
 
 static func _first_mesh(node: Node) -> MeshInstance3D:
@@ -175,6 +177,17 @@ static func lean_at(at: Vector3, most_deg: float) -> Basis:
 	return Basis(Vector3(cos(way), 0.0, sin(way)), deg_to_rad(most_deg) * sqrt(float(mixed % 89) / 88.0))
 
 
+## The most a tree leans, for each species of the data file.
+func _leans(names: Array) -> PackedFloat32Array:
+	if _lean_of.size() != names.size():
+		_lean_of.clear()
+		for species_name: Variant in names:
+			var info: Dictionary = species.get(str(species_name), {})
+			var most: float = info.get("lean", 0.0)
+			_lean_of.append(most)
+	return _lean_of
+
+
 func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	var cell: Dictionary = entry
 	var key: Vector2i = Vector2i(JsonUtil.get_int(cell, "cx"), JsonUtil.get_int(cell, "cz"))
@@ -184,13 +197,13 @@ func _build_cell(entry: Variant, names: Array, origin: Vector3) -> void:
 	cells[key] = node
 	var data: Array = JsonUtil.get_array(cell, "d")
 	var per_species: Dictionary = {}
+	var leans: PackedFloat32Array = _leans(names)
 	var i: int = 0
 	while i + 5 < data.size():
 		var sid: int = JsonUtil.to_int(data[i])
 		var list: Array = per_species.get(sid, [])
 		var at: Vector3 = Vector3(JsonUtil.to_float(data[i + 1]), JsonUtil.to_float(data[i + 2]), JsonUtil.to_float(data[i + 3]))
-		var most: float = JsonUtil.get_float(JsonUtil.get_dict(JsonUtil.get_dict(_recipe, "species"), str(names[sid])), "lean_deg")
-		list.append(Transform3D(lean_at(at, most) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
+		list.append(Transform3D(lean_at(at, leans[sid]) * Basis(Vector3.UP, JsonUtil.to_float(data[i + 4])).scaled(Vector3.ONE * JsonUtil.to_float(data[i + 5])),
 				at - origin))
 		per_species[sid] = list
 		i += 6

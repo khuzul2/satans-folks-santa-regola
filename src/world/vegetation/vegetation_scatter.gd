@@ -447,12 +447,12 @@ func scatter() -> int:
 	return out_species.size()
 
 
-## Recipe key `swap`: {variant: [{rect: [x, z, width, depth], species: {from: to}, keep}]}, the variant named by `swap_use`. In that rectangle every tree of one species becomes the other
+## Recipe key `swap`: [{rect: [x, z, width, depth], species: {from: to}, keep, vary_m}]. In that rectangle every tree of one species becomes the other
 ## (MOOD-10: firs become tall bare pines): place and turning stay, the size goes to the same share of the new species' range.
 ## The rectangle lies on the 32 m grid of VegetationField's coarse cells, so that no cell holds both and none is added.
 ## `keep` {species, one_in, scale}: one in so many of that species stays, as low undergrowth that still hides a man.
 func _swap() -> void:
-	for entry: Variant in JsonUtil.get_array(JsonUtil.get_dict(recipe, "swap"), JsonUtil.get_string(recipe, "swap_use")):
+	for entry: Variant in JsonUtil.get_array(recipe, "swap"):
 		var swap: Dictionary = entry
 		var r: Array = JsonUtil.get_array(swap, "rect")
 		var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3]))

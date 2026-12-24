@@ -1,6 +1,7 @@
 extends TestCase
-## The wood on the arrival road (MOOD-10): the bodies of the bent trunks sit on what is seen, and people, brigands and wolves walk
-## through the dense wood on the navigation mesh, which knows the ground but not the trunks.
+## The wood on the arrival road (MOOD-10): the bodies of the bent trunks sit on what is seen, lean with it, and hold nobody who
+## follows the navigation mesh, which knows the ground but not the trunks. The walkers here have the enemies' bodies but not their path
+## following (WalkBrain): this file does NOT show that enemies cross the wood.
 
 const WALKERS: Array[StringName] = [&"en_brigand", &"en_villager", &"en_wolf"]
 const LANES_Z: Array[float] = [240.0, 270.0, 300.0, 330.0, 360.0, 390.0, 420.0, 450.0]
@@ -11,14 +12,18 @@ const LIMIT_S: float = 100.0
 const STALL_WINDOW_S: float = 1.0
 const STALL_MOVED_M: float = 0.4
 const STALL_MOST_S: float = 5.0
+const TALL: Array[String] = ["pine-tall-1", "pine-tall-2", "pine-tall-3"]
+const BOULDER_LANE: int = 7
+const BOULDER: Vector2 = Vector2(34.11, 452.97)
 
 var _prover: TerrainProver
 var _tree: SceneTree
 
 
 ## Walks along the navigation mesh's own way to one point and does nothing else. It counts a corner as passed by its distance on
-## the plan: CombatActor.go_to asks the NavigationAgent3D, which measures it in space and never passes one that lies over or under the
-## ground (the mesh follows the ground only to about a metre), wood or no wood.
+## the plan. The game's own CombatActor.go_to asks the NavigationAgent3D, which measures it in space and circles under a corner that lies
+## 0.5 m over the ground: with it 3 of 24 walkers crossed with the firs and 4 of 24 with the pines. Once that is mended, a run with
+## go_to belongs here too, against the count with the firs.
 class WalkBrain extends Brain:
 	const PASSED_M: float = 0.8
 
@@ -68,12 +73,11 @@ func _nav_ready() -> void:
 	assert_true(false, "the navigation map is ready")
 
 
-## Each kind of walker crosses the wood in every lane, one half of them the other way, slanting to the next lane.
-func test_walkers_cross_the_wood() -> void:
+## The bodies of people, brigands and wolves, led along the path by WalkBrain, cross the wood in every lane, one half of them the other way, slanting to the next lane.
+func test_trunks_hold_no_body_that_follows_the_path() -> void:
 	await _nav_ready()
-	var veg: VegetationField = PlaceLoader.current(_tree).place(&"poi_vegetation") as VegetationField
 	var arrived: int = 0
-	var at_rock: int = 0
+	var at_boulder: int = 0
 	var all: int = 0
 	var worst: float = 0.0
 	var slowest: float = 0.0
@@ -116,26 +120,18 @@ func test_walkers_cross_the_wood() -> void:
 			var foot: Vector3 = walkers[i].global_position
 			if there.has(i):
 				worst = maxf(worst, longest[i])
-			elif _nearest(veg, "rock", foot) < 2.5 and _nearest(veg, "pine", foot) > 1.5 and _nearest(veg, "dead-tree", foot) > 1.5:
-				at_rock += 1
+			elif i == BOULDER_LANE and Vector2(foot.x, foot.z).distance_to(BOULDER) < 2.5:
+				at_boulder += 1
 			var took: float = there.get(i, LIMIT_S)
 			slowest = maxf(slowest, took)
 			print("[WOOD] %s lane %d: %s after %.1f s, longest stand %.1f s, at %s" % [kind, i, "there" if there.has(i) else "NOT there", took, longest[i],
 					str(walkers[i].global_position.round())])
 			walkers[i].queue_free()
 		await _prover.wait_physics(2)
-	print("[WOOD] arrived %d of %d, %d held by a rock, slowest %.1f s, longest stand %.1f s" % [arrived, all, at_rock, slowest, worst])
-	# One lane meets a boulder of 1.7 m head on, and a body's sidestep is too short for that. It did before the pines too: no trunk's matter.
-	assert_eq(arrived + at_rock, all, "no walker is held by the trees")
-	assert_true(at_rock <= WALKERS.size(), "a rock holds the walkers of one lane at most (%d)" % at_rock)
+	print("[WOOD] arrived %d of %d, %d held by the boulder, slowest %.1f s, longest stand %.1f s" % [arrived, all, at_boulder, slowest, worst])
+	# The last lane meets one boulder of 1.7 m head on, and a body's sidestep is too short for that; so it was with the firs.
+	assert_eq(arrived + at_boulder, all, "no walker is held by the trees")
 	assert_true(worst <= STALL_MOST_S, "nobody stands at a trunk for long (%.1f s)" % worst)
-
-
-func _nearest(veg: VegetationField, prefix: String, at: Vector3) -> float:
-	var best: float = INF
-	for p: Vector3 in veg.positions_of(prefix):
-		best = minf(best, Vector2(p.x - at.x, p.z - at.z).length())
-	return best
 
 
 ## From 0.5 m (over the foot) to 2.2 m the seen trunk lies inside its collider, and the collider is no more than a hand wider.
@@ -172,11 +168,11 @@ func test_the_body_sits_on_the_bent_trunk() -> void:
 
 ## In the wood itself (turned, sized, leaning) a trunk is met from four sides, from the shin to over the head, close to its foot.
 func test_a_player_meets_the_bark() -> void:
-	var loader: PlaceLoader = PlaceLoader.current(_tree)
-	var veg: VegetationField = loader.place(&"poi_vegetation") as VegetationField
+	var veg: VegetationField = _wood()
 	var space: PhysicsDirectSpaceState3D = _prover.world.get_world_3d().direct_space_state
 	var tried: int = 0
-	for id: String in ["pine-tall-1", "pine-tall-2", "pine-tall-3"]:
+	var met: int = 0
+	for id: String in TALL:
 		var info: Dictionary = veg.species[id]
 		var radius: float = info["radius"]
 		for p: Vector3 in veg.positions_of(id).slice(0, 12):
@@ -186,12 +182,72 @@ func test_a_player_meets_the_bark() -> void:
 					var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + way * 1.0 + Vector3.UP * h, p + Vector3.UP * h, Layers.WORLD)
 					var hit: Dictionary = space.intersect_ray(q)
 					if hit.is_empty():
+						tried += 1                                        # through the trunk: a miss
 						continue
 					var body: Node = hit["collider"]
 					if body.name != &"Trunks":
-						continue                                          # begins inside a neighbour, or the slope comes first
-					var at: Vector3 = hit["position"]
+						continue                                          # the slope comes first
 					tried += 1
+					met += 1
+					var at: Vector3 = hit["position"]
 					var from_middle: float = Vector2(at.x - p.x, at.z - p.z).length()
 					assert_true(from_middle < radius * 1.14 + 0.25, "%s at %s, %.1f m up: body %.2f m from its foot" % [id, str(p), h, from_middle])
-	assert_true(tried > 200, "trunks met (%d)" % tried)
+	assert_true(tried > 200, "rays at trunks (%d)" % tried)
+	assert_true(float(met) >= float(tried) * 0.95, "%d of %d rays meet the trunk" % [met, tried])
+
+
+## Each tall pine leans by its place, and its mesh, its far card and its body lean as one.
+func test_mesh_card_and_body_lean_alike() -> void:
+	var veg: VegetationField = _wood()
+	var cards: Dictionary[Vector2i, Vector3] = {}
+	for child: Node in veg.coarse_node.get_children():
+		var far: MultiMeshInstance3D = child as MultiMeshInstance3D
+		if str(far.name).begins_with("pine-tall") and str(far.name).contains("_L3_"):
+			for t: Transform3D in _placed(far):
+				cards[_spot(t.origin)] = t.basis.y.normalized()
+	var trees: int = 0
+	var leaning: int = 0
+	var wrong: int = 0
+	for key: Variant in veg.cells:
+		var cell: Node3D = veg.cells[key]
+		var body: Node = cell.get_node_or_null("Trunks")
+		for id: String in TALL:
+			var near: MultiMeshInstance3D = cell.get_node_or_null("%s_L0" % id) as MultiMeshInstance3D
+			if near == null:
+				continue
+			for t: Transform3D in _placed(near):
+				trees += 1
+				var up: Vector3 = t.basis.y.normalized()
+				var tilt: float = rad_to_deg(up.angle_to(Vector3.UP))
+				leaning += 1 if tilt > 1.0 and tilt < 3.6 else 0
+				var card: Vector3 = cards.get(_spot(t.origin), Vector3.ZERO)
+				var held: bool = false
+				for c: Node in body.get_children():
+					var shape: CollisionShape3D = c as CollisionShape3D
+					var from_foot: Vector3 = shape.position - t.origin
+					if (from_foot - up * from_foot.dot(up)).length() < 0.06 and shape.basis.y.angle_to(up) < 0.002:
+						held = true
+						break
+				wrong += 1 if not held or card.distance_to(up) > 0.002 else 0
+	assert_true(trees > 300, "tall pines (%d)" % trees)
+	assert_eq(wrong, 0, "mesh, card and body stand alike")
+	assert_true(float(leaning) > float(trees) * 0.75, "%d of %d lean by 1 to 3.5 degrees" % [leaning, trees])
+
+
+func _wood() -> VegetationField:
+	return PlaceLoader.current(_tree).place(&"poi_vegetation") as VegetationField
+
+
+func _spot(at: Vector3) -> Vector2i:
+	return Vector2i(roundi(at.x * 20.0), roundi(at.z * 20.0))
+
+
+## The transforms of a MultiMesh, out of its buffer.
+func _placed(node: MultiMeshInstance3D) -> Array[Transform3D]:
+	var b: PackedFloat32Array = node.multimesh.buffer
+	var out: Array[Transform3D] = []
+	assert_eq(b.size(), node.multimesh.instance_count * 12, "%s: twelve numbers a tree" % node.name)
+	for o: int in range(0, b.size() - 11, 12):
+		out.append(Transform3D(Vector3(b[o], b[o + 4], b[o + 8]), Vector3(b[o + 1], b[o + 5], b[o + 9]), Vector3(b[o + 2], b[o + 6], b[o + 10]),
+				Vector3(b[o + 3], b[o + 7], b[o + 11])))
+	return out

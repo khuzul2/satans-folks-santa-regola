@@ -106,7 +106,7 @@ MOOD-6,Rain and mud as the normal day; new light drizzle. Before merging: python
 MOOD-7,"Low thatched roofs; other houses darkened and aged",done,studio-asset-creator,visual/thatch-houses,"MOOD-1",2026-12-23
 MOOD-8,"Stone cross and hanging hides in the square",todo,,,"MOOD-1",2026-12-22
 MOOD-9,"Churchyard: lower square tower, wooden crosses in mud",todo,,,"MOOD-1",2026-12-22
-MOOD-10,"Tall bare trunks, root-covered cave mouth",in_progress,studio-asset-creator,,"MOOD-1",2026-12-22
+MOOD-10,"Tall bare trunks, root-covered cave mouth. The owner chose the dense pines for the arrival road (2026-12-24), no other area. Known: trunk bodies 0.24 m in radius on average, the firs' 0.66 m, so enemies see further through this wood; open: near crowns at night against the firs, frame times, the walk with go_to once the path following of the enemies is mended, the roots at the cave",in_progress,studio-asset-creator,,"MOOD-1",2026-12-22
 MOOD-11,"Matted hair, coarse wool, dirt in the skin",done,studio-asset-creator,visual/hair,"VIS-11",2026-12-22
 MOOD-12,"One small window by day: trial in one inn room, measured first",todo,,,"MOOD-5",2026-12-22
 MOOD-14,"Hide the beast: dark shape in mist, gone when approached",done,studio-dev-gameplay,visual/hide-beast,"MOOD-2",2026-12-23

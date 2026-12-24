@@ -1055,23 +1055,14 @@
    }
   }
  ],
- "swap_use": "close",
- "swap": {
-  "mixed": [
-   {
-    "rect": [-64, 224, 128, 256],
-    "species": {"pine-3": "pine-tall-1", "pine-1": "pine-tall-2", "pine-5": "pine-tall-3"}
-   }
-  ],
-  "close": [
-   {
-    "rect": [-64, 224, 128, 256],
-    "species": {"pine-3": "pine-tall-1", "pine-1": "pine-tall-2", "pine-5": "pine-tall-3", "pine-2": "pine-tall-1", "pine-4": "pine-tall-3"},
-    "keep": {"species": "pine-2", "one_in": 4, "scale": 0.62},
-    "vary_m": 30
-   }
-  ]
- },
+ "swap": [
+  {
+   "rect": [-64, 224, 128, 256],
+   "species": {"pine-3": "pine-tall-1", "pine-1": "pine-tall-2", "pine-5": "pine-tall-3", "pine-2": "pine-tall-1", "pine-4": "pine-tall-3"},
+   "keep": {"species": "pine-2", "one_in": 4, "scale": 0.62},
+   "vary_m": 30
+  }
+ ],
  "set_down": [["rock-medium-1", 28.74, -86.35, 1.9]],
  "authored": "res://content_src/world/out/village_trees.json"
 }
