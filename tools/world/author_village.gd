@@ -42,6 +42,9 @@ const FORGE_BRACE_RUN: float = 0.95
 const FORGE_BRACE_DROP: float = 0.7
 const FORGE_LANTERN_ENERGY: float = 3.7
 const FORGE_LANTERN_RANGE: float = 14.0
+## Over the hole of the crypt stair: the quads of the terrain that touch it are missing from x 7 to 11, z 7 to 13 in the frame of the yard.
+const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 10.0)
+const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.5)
 
 var _only: String = ""
 
@@ -547,6 +550,9 @@ func _churchyard(b: VillageBuilder) -> void:
 	b.mod("gy/cross-column", Vector3(-7.0, 0.0, 6.0), 0.0, 1.8)
 	_lantern_post(b, -2.6, 10.8, 0.0)
 	_lantern_post(b, 2.6, 10.8, 180.0)
+	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
+	# numbered names of the lamps stay.
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.012, 0.0), "mat_ground_mud")
 
 
 # ----------------------------------------------------------------------------------------------- smith
