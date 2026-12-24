@@ -29,9 +29,15 @@ uniform vec3 crown_col : source_color = vec3(0.26, 0.27, 0.15);
 uniform float gauge_half = 0.75;
 global uniform float g_wetness;
 global uniform float g_time_of_day;
+#include "res://shaders/inc/noise.gdshaderinc"
 void fragment() {
-	float x = UV.x;
-	float d = abs(abs(x) - gauge_half);
+	// by day two clean lines read as ruled (P3-84): each track wanders, swells and thins and is trodden away in places.
+	// The nights keep the tracks as they were.
+	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
+	vec2 along = vec2(UV.y, step(0.0, UV.x) * 31.7);    // metres run, and each side on its own
+	float x = UV.x + (nz_value(along * 0.55 + 53.0) - 0.5) * 0.34 * day_k + (nz_value(along * 2.3 + 7.0) - 0.5) * 0.1 * day_k;
+	float d = abs(abs(x) - gauge_half) / mix(1.0, 0.55 + 1.2 * nz_value(along * 0.8 + 29.0), day_k);
+	float kept = mix(1.0, smoothstep(0.3, 0.68, nz_fbm2(along * 0.45 + 11.0)) * (0.5 + 0.8 * nz_value(along * 2.0 + 3.0)), day_k);
 	vec3 tex = texture(albedo_tex, vec2(x, UV.y) * 0.45).rgb;
 	float rag = texture(albedo_tex, vec2(x, UV.y) * 0.9 + vec2(0.37, 0.11)).g;
 	float groove = 1.0 - smoothstep(0.05, 0.27, d + (rag - 0.5) * 0.08);
@@ -41,13 +47,12 @@ void fragment() {
 	vec3 col = mud_col * (0.7 + 0.6 * tex);
 	col = mix(col, crown_col * (0.75 + 0.5 * rag), crown * 0.8);
 	col = mix(col, groove_col * (0.8 + 0.4 * tex), groove);
-	float a = (groove * 0.92 + crown * 0.5 + lip * 0.3) * edge * COLOR.a;
+	float a = (groove * 0.92 * kept + crown * 0.5 * mix(1.0, 0.5, day_k) + lip * 0.3 * kept * mix(1.0, 0.5, day_k)) * edge * COLOR.a;
 	float wet = clamp(g_wetness, 0.0, 1.0);
-	col *= 1.0 - wet * (0.35 + 0.2 * groove);   // wet mud darkens, standing water in the grooves most
+	col *= 1.0 - wet * (0.35 + 0.2 * groove * (1.0 - day_k));   // wet mud darkens, standing water in the grooves most
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.5, groove), mix(0.6, 0.15, groove), wet);
 	// by day wet ruts mirrored the pale sky as two chalk lines (MOOD-5); at night they keep their glint
-	float day_k = smoothstep(5.2, 7.5, g_time_of_day) * (1.0 - smoothstep(18.0, 20.0, g_time_of_day));
 	SPECULAR = mix(0.3, 0.4, groove) * (1.0 - 0.95 * wet * day_k);
 	ALPHA = clamp(a, 0.0, 1.0);
 }
