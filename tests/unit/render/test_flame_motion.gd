@@ -109,6 +109,63 @@ func test_a_lantern_moves_near_the_eye_and_is_given_back() -> void:
 		node.free()
 
 
+## The motion is look only: what the rules read of a held or dropped light, its range, is the tuning's, flame or no flame.
+func test_held_and_dropped_lights_keep_their_range() -> void:
+	var root: Window = (Engine.get_main_loop() as SceneTree).root
+	var tuning: PlayerTuning = load(PlayerLantern.TUNING_PATH) as PlayerTuning
+	for kind: StringName in [PlayerLantern.KIND_LANTERN, PlayerLantern.KIND_TORCH]:
+		var want: float = tuning.torch_range if kind == PlayerLantern.KIND_TORCH else tuning.lantern_range
+		var held: PlayerLantern = PlayerLantern.new()
+		root.add_child(held)
+		held.setup(null, true, kind)
+		var dropped: DroppedLight = DroppedLight.make(kind, true, 300.0, tuning, Callable())
+		root.add_child(dropped)
+		for i: int in range(120):
+			held._process(0.1)
+			held.flame._process(0.1)
+			dropped.flame._process(0.1)
+			assert_almost(held.current_range(), want, 0.0001, "the hand's %s" % kind)
+			assert_almost(dropped.flame.omni_range, want, 0.0001, "the dropped %s" % kind)
+		for node: Node in [held, dropped]:
+			root.remove_child(node)
+			node.free()
+
+
+## The hearth on screen: its light stays within 3 cm, a flame tip within half the card's height, and nothing jumps.
+func test_the_hearth_travels_little_and_never_jumps() -> void:
+	var last: Vector2 = Vector2.ZERO
+	var last_at: Vector3 = Vector3.ZERO
+	for i: int in range(int(600.0 / DT)):
+		var t: float = float(i) * DT
+		var s: FlameMotion.Sample = FlameMotion.sample(t, 5.0, FlameMotion.Kind.HEARTH)
+		var own: FlameMotion.Sample = FlameMotion.sample(t, 12.3, FlameMotion.Kind.HEARTH)
+		var lean: Vector2 = s.lean + own.lean * 0.6      # as InnDressing._move_cards leans a card
+		assert_true(lean.length() < 0.5, "tip %f" % lean.length())
+		assert_true(s.offset.length() <= 0.0301, "light %f" % s.offset.length())
+		if i > 0:
+			assert_true(lean.distance_to(last) < 0.05, "the tip jumped %f" % lean.distance_to(last))
+			assert_true(s.offset.distance_to(last_at) < 0.005, "the light jumped %f" % s.offset.distance_to(last_at))
+		last = lean
+		last_at = s.offset
+
+
+## The altar's modelled flames are not in the baked church (bake_buildings): only the moving cards burn there.
+func test_no_static_flame_under_the_altar_candles() -> void:
+	var t: LivingFlameTuning = _tuning()
+	var path: String = "res://scenes/world/buildings/poi_church.tscn"
+	var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	var mesh: Mesh = (place.get_node("Mesh") as MeshInstance3D).mesh
+	for surface: int in range(mesh.get_surface_count()):
+		var mat: Material = mesh.surface_get_material(surface)
+		if mat == null or mat.resource_path.get_file() != "mat_ember.tres":
+			continue
+		var verts: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in verts:
+			for wick: Vector3 in t.candles[path]:
+				assert_true(v.distance_to(wick) > 0.05, "a modelled flame at %s" % str(wick))
+	place.free()
+
+
 func test_every_candle_has_a_flame() -> void:
 	var t: LivingFlameTuning = _tuning()
 	var root: Window = (Engine.get_main_loop() as SceneTree).root
