@@ -125,6 +125,9 @@ func _ready() -> void:
 	flames.name = "RoomFlames"
 	flames.controller = self
 	add_child(flames)
+	var living: LivingFlames = LivingFlames.new()
+	living.name = "LivingFlames"
+	add_child(living)
 	var haze: FarHaze = FarHaze.new()
 	haze.name = "FarHaze"
 	haze.controller = self

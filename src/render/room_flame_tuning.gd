@@ -15,8 +15,8 @@ const PATH: String = "res://content/light/room_flames.tres"
 ## A lamp above this energy counts as burning for the rules that read the lamps (AmbushLight): no lamp that did may go under it.
 @export var rule_energy: float = 0.05
 @export var faint_min_energy: float = 0.06
-@export var flicker_amount: float = 0.09             # share of a main flame's energy
-@export var flicker_hz: float = 0.8                  # the slow swell; a second, weaker one at twice this rate. No strobing
+## The most a main flame's energy leaves its night value by (FlameMotion, MOOD-17).
+@export var flicker_amount: float = 0.15
 ## Small flame cards where a main flame has no fire of its own: "<place scene>/<lamp name>" -> position in the place's frame.
 @export var flame_cards: Dictionary[String, Vector3] = {}
 @export var flame_card_size: Vector2 = Vector2(0.035, 0.09)

@@ -7,7 +7,10 @@ extends Node
 
 const OWNED: StringName = &"room_flame"   # set on an adopted lamp: no other flicker writes it
 const FLICKER: StringName = &"own_flicker"  # the factor another flicker (the hearth fire) would have written: kept by day
-const FLAME_SHADER: String = "res://shaders/flame.gdshader"
+const FLAME_SHADER: String = "res://shaders/candle_flame.gdshader"
+## MOOD-17: the FlameMotion.Sample a fire of its own (InnDressing's hearth) put on the lamp, so lamp and cards agree.
+const SAMPLE: StringName = &"flame_sample"
+const HEARTH_LAMP: String = "poi_inn/Hearth"
 ## At night a room's strong lamp leaves the fireplace and the ceiling to two shadowless fills with its own day values
 ## (InnDressing builds them and hands them over on the lamp): the fireplace's keeps them, the ceiling's fades to black. By
 ## day the lamp lights both itself. The fills are no lamps to any rule: in no group, not registered, never adopted.
@@ -23,12 +26,15 @@ class Flame:
 	var is_main: bool = false
 	var base: float = 0.0
 	var written: float = -1.0
-	var phase: float = 0.0
+	var seed_value: float = 0.0
+	var kind: FlameMotion.Kind = FlameMotion.Kind.CANDLE
+	var home: Vector3 = Vector3.ZERO
 	var card: MeshInstance3D
 	var color: Color = Color.WHITE    # as authored
 	var night_color: Color = Color.WHITE
 
 var tuning: RoomFlameTuning
+var _living: LivingFlameTuning = load(LivingFlameTuning.PATH) as LivingFlameTuning
 var controller: WorldEnvironmentController
 var _curve: NightLightsCurve
 var _flames: Array[Flame] = []
@@ -74,11 +80,24 @@ func _exit_tree() -> void:
 			f.light.light_color = f.color
 			f.light.remove_meta(OWNED)
 			f.light.remove_meta(FLICKER)
+			f.light.remove_meta(SAMPLE)
+			f.light.position = f.home
 			_write_fills(f, 0.0, 1.0)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.get_parent().remove_child(f.card)
 			f.card.queue_free()
 	_flames.clear()
+
+
+## The light source goes where its flame goes, near the eye only.
+func _move(f: Flame, s: FlameMotion.Sample) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var share: float = 0.0      # a lamp that is off stands at its place
+	if camera != null and f.light.is_visible_in_tree() and f.light.light_energy > tuning.rule_energy:
+		share = LivingFlames.move_share(f.light.global_position, camera.global_position, _living.move_near_m, _living.move_far_m)
+	var to: Vector3 = f.home + s.offset * share
+	if not f.light.position.is_equal_approx(to):
+		f.light.position = to
 
 
 func _write_fills(f: Flame, night: float, own: float) -> void:
@@ -131,9 +150,11 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.night_color = tuning.color.get(key, light.light_color)
 	flame.is_main = is_main
 	flame.night_energy = tuning.main[key] if is_main else tuning.faint[key]
-	flame.phase = float(absi(key.hash()) % 1000) / 1000.0 * TAU
+	flame.seed_value = FlameMotion.seed_of(key)
+	flame.kind = FlameMotion.Kind.HEARTH if key == HEARTH_LAMP else FlameMotion.Kind.CANDLE
+	flame.home = light.position
 	if tuning.flame_cards.has(key):
-		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], flame.phase / TAU)
+		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], fposmod(flame.seed_value * 0.137, 1.0))
 	_flames.append(flame)
 
 
@@ -146,9 +167,7 @@ func _make_card(place: Node3D, at: Vector3, phase: float) -> MeshInstance3D:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load(FLAME_SHADER) as Shader
 	mat.set_shader_parameter(&"intensity", tuning.flame_card_intensity)
-	mat.set_shader_parameter(&"turbulence", 0.4)
-	mat.set_shader_parameter(&"flicker_speed", 1.4)
-	mat.set_shader_parameter(&"flicker_amount", 0.3)
+	mat.set_shader_parameter(&"card_height", tuning.flame_card_size.y)
 	card.material_override = mat
 	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	card.position = at
@@ -175,15 +194,25 @@ func update(hour: float) -> void:
 			f.base = f.light.light_energy      # the scene or NightLights set it: that is the new base
 		var e: float = energy_at(f.base, f.night_energy, night, tuning)
 		var own: float = f.light.get_meta(FLICKER, 1.0)     # by day the lamp flickers as its own fire does
+		var s: FlameMotion.Sample = null
 		var slow: float = 1.0
 		if f.is_main:
-			var w: float = TAU * tuning.flicker_hz * _time_s
-			slow = 1.0 + tuning.flicker_amount * (0.65 * sin(w + f.phase) + 0.35 * sin(2.0 * w * 1.07 + f.phase * 2.3))
-		e *= lerpf(own, slow, night)
+			if f.light.has_meta(SAMPLE):
+				s = f.light.get_meta(SAMPLE)
+			else:
+				s = FlameMotion.sample(_time_s, f.seed_value, f.kind)
+			slow = 1.0 + clampf(s.energy - 1.0, -tuning.flicker_amount, tuning.flicker_amount)
+		var factor: float = lerpf(own, slow, night)
+		e = FlameMotion.lamp_energy(e, factor, tuning.rule_energy)
 		var lamp: OmniLight3D = f.light as OmniLight3D
-		lamp.light_color = f.color.lerp(f.night_color, night)
+		lamp.light_color = FlameMotion.tint(f.color.lerp(f.night_color, night), factor)
 		f.light.light_energy = e
+		if s != null:
+			_move(f, s)
 		f.written = f.light.light_energy
 		_write_fills(f, night, own)
 		if f.card != null and is_instance_valid(f.card):
 			f.card.visible = night > 0.5 and f.light.is_visible_in_tree()
+			if s != null:
+				f.card.set_instance_shader_parameter(&"flame_lean", s.lean)
+				f.card.set_instance_shader_parameter(&"flame_stretch", s.height)

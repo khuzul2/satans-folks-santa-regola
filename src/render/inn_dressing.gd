@@ -38,8 +38,10 @@ class Fire:
 	var base: float = 0.0
 	var written: float = 0.0
 	var phase: float = 0.0
+	var cards: Array[MeshInstance3D] = []
 
 
+var _time_s: float = 0.0
 var _fires: Array[Fire] = []
 var _flame_shader: Shader
 var _ember_shader: Shader
@@ -91,6 +93,7 @@ func _build_fire(src: MeshInstance3D) -> void:
 	_add_bed(root, Vector3(centre.x, floor_y, centre.z), box.size.z)
 	var phase_seed: float = float(absi(String(src.get_path()).hash()) % 1000) / 1000.0
 	_add_glow(root, Vector3(centre.x, floor_y + 0.22, centre.z), box.size.z)
+	var cards: Array[MeshInstance3D] = []
 	for i: int in CARD_COUNT:
 		# A cluster of small flames: the tall ones sit in the middle of the bed, the short ones toward the ends, so the
 		# fire has a body instead of three flat sheets. Every card has its own phase, so they never pulse together.
@@ -109,12 +112,17 @@ func _build_fire(src: MeshInstance3D) -> void:
 		mat.set_shader_parameter(&"intensity", tuning.hearth_flame_intensity * 0.62)
 		mat.set_shader_parameter(&"turbulence", 0.8)
 		mat.set_shader_parameter(&"flicker_speed", 2.4 + 2.0 * _hash01(i, 5))
-		mat.set_shader_parameter(&"flicker_amount", 0.5)
+		mat.set_shader_parameter(&"flicker_amount", 0.25)     # MOOD-17: the fire as a whole breathes with its light
+		mat.set_shader_parameter(&"tear", 0.85)
+		mat.set_shader_parameter(&"card_height", height)
 		card.material_override = mat
 		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		card.position = Vector3(centre.x + across, floor_y + 0.1 + height * 0.5, centre.z + along * box.size.z)
 		root.add_child(card)
 		card.set_instance_shader_parameter(&"flame_phase", fposmod(phase_seed + 0.137 * float(i) + _hash01(i, 6), 1.0))
+		if FlameMotion.frozen():
+			card.set_instance_shader_parameter(&"flame_time", FlameMotion.FROZEN_TIME)
+		cards.append(card)
 	_add_embers(root, Vector3(centre.x, floor_y + 0.12, centre.z), box.size.z)
 	_add_smoke(root, Vector3(centre.x, floor_y + 0.75, centre.z), box.size.z)
 	var parent: Node = src.get_parent()
@@ -124,7 +132,8 @@ func _build_fire(src: MeshInstance3D) -> void:
 		fire.light = lamp
 		fire.base = lamp.light_energy
 		fire.written = lamp.light_energy
-		fire.phase = phase_seed * TAU
+		fire.phase = FlameMotion.seed_of(RoomFlames.HEARTH_LAMP)
+		fire.cards = cards
 		_fires.append(fire)
 		if parent.get_node_or_null(NodePath(FIREPLACE_NAME)) != null:     # build_inn gave the shell parts of their own
 			_add_fill(lamp as OmniLight3D, RoomFlames.FIREPLACE_FILL, RoomFlames.FIREPLACE_LAYER)
@@ -448,22 +457,35 @@ func _add_embers(root: Node3D, at: Vector3, length: float) -> void:
 	root.add_child(p)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_time_s += delta
 	if _fires.is_empty():
 		return
 	# A re-instanced inn frees its old hearth light: drop that entry so the list does not grow.
 	for i: int in range(_fires.size() - 1, -1, -1):
 		if not is_instance_valid(_fires[i].light):
 			_fires.remove_at(i)
-	var t: float = Time.get_ticks_msec() * 0.001 * tuning.hearth_flicker_hz
 	for f: Fire in _fires:
-		var ph: float = f.phase
-		var n: float = 0.5 * sin(t + ph) + 0.3 * sin(t * 1.93 + ph * 2.1 + 1.3) + 0.2 * sin(t * 3.71 + ph * 0.6 + 4.0)
+		var s: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase, FlameMotion.Kind.HEARTH)
+		_move_cards(f, s)
+		var factor: float = 1.0 + clampf(s.energy - 1.0, -tuning.hearth_flicker_amount, tuning.hearth_flicker_amount)
 		if f.light.has_meta(RoomFlames.OWNED):
 			# a room's main flame has one writer, RoomFlames (MOOD-3): hand it the fire's flicker
-			f.light.set_meta(RoomFlames.FLICKER, 1.0 + tuning.hearth_flicker_amount * n)
+			f.light.set_meta(RoomFlames.FLICKER, factor)
+			f.light.set_meta(RoomFlames.SAMPLE, s)
 			continue
 		if not is_equal_approx(f.light.light_energy, f.written):
 			f.base = f.light.light_energy      # NightLights or the weather moved it: that is the new base
-		f.light.light_energy = f.base * (1.0 + tuning.hearth_flicker_amount * n)
+		f.light.light_energy = f.base * factor
 		f.written = f.light.light_energy
+
+
+## Every card leans with the fire's draught and a little on its own.
+func _move_cards(f: Fire, s: FlameMotion.Sample) -> void:
+	for i: int in range(f.cards.size()):
+		var card: MeshInstance3D = f.cards[i]
+		if not is_instance_valid(card):
+			continue
+		var own: FlameMotion.Sample = FlameMotion.sample(_time_s, f.phase + 7.3 * float(i + 1), FlameMotion.Kind.HEARTH)
+		card.set_instance_shader_parameter(&"flame_lean", s.lean + own.lean * 0.6)
+		card.set_instance_shader_parameter(&"flame_stretch", (s.height + own.height) * 0.5)

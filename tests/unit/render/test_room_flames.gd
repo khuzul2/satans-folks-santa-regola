@@ -44,7 +44,8 @@ func test_the_faint_ones_are_faint_and_still_count_for_the_rules() -> void:
 
 func test_the_flicker_is_slow() -> void:
 	var t: RoomFlameTuning = _tuning()
-	assert_true(t.flicker_hz * 2.14 < 3.0, "under three flashes a second")
+	for kind: int in FlameMotion.SHAPE:      # MOOD-17: the noise rates of every kind of flame
+		assert_true(FlameMotion.SHAPE[kind][2] < 3.0 and FlameMotion.SHAPE[kind][3] < 3.0, "under three flashes a second")
 	assert_true(t.flicker_amount <= 0.15, "a shallow flicker")
 
 
