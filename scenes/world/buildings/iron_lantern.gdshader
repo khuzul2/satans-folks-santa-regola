@@ -6,7 +6,7 @@ render_mode cull_back, shadows_disabled;
 instance uniform float night_level : hint_range(0.0, 1.0), instance_index(5) = 0.0;
 
 uniform vec3 glow_color : source_color = vec3(1.0, 0.46, 0.14);
-uniform float glow_energy = 2.4;
+uniform float glow_energy = 2.4;    // a post's lantern asks for less: one stands close under it
 uniform vec3 spot_mid : source_color = vec3(0.72, 0.68, 0.62);
 uniform vec3 spot_rim : source_color = vec3(0.3, 0.25, 0.2);
 

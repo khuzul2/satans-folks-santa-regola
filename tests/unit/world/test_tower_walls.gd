@@ -88,3 +88,27 @@ func test_no_scene_has_two_resources_of_one_id() -> void:
 					var id: String = line.get_slice(" id=\"", 1).get_slice("\"", 0)
 					assert_true(not ids.has(id), "%s: %s twice" % [file, id])
 					ids[id] = true
+
+
+## The two posts at the churchyard gate carry the iron lantern of the inn: amber glass that the hour lights, the lamp inside it, and no kit
+## lantern left.
+func test_iron_lanterns_hang_at_the_churchyard_gate() -> void:
+	var yard: Node3D = (load("res://content_src/buildings/poi_church__yard.tscn") as PackedScene).instantiate() as Node3D
+	var irons: Array[Node] = yard.find_children("iron_lantern_*", "MeshInstance3D", false, false)
+	var lamps: Array[Node] = yard.find_children("street_lamp_*", "OmniLight3D", false, false)
+	assert_eq(irons.size(), 2)
+	assert_eq(lamps.size(), 2)
+	assert_eq(yard.find_children("gy_lantern-candle*", "", false, false).size(), 0)
+	for i: int in range(mini(irons.size(), lamps.size())):
+		var iron: MeshInstance3D = irons[i] as MeshInstance3D
+		var lamp: OmniLight3D = lamps[i] as OmniLight3D
+		assert_true((iron.transform * iron.mesh.get_aabb()).has_point(lamp.position), "lamp %d burns inside its lantern" % i)
+		assert_almost(lamp.light_energy, 5.0, 0.001)
+	yard.free()
+	var glow: MeshInstance3D = (load("res://scenes/world/buildings/poi_church__yard.tscn") as PackedScene).instantiate().get_node("Glow") as MeshInstance3D
+	var glass: int = 0
+	for s: int in range(glow.mesh.get_surface_count()):
+		if glow.mesh.surface_get_material(s).resource_path.ends_with("iron_lantern_glow.tres"):
+			glass += 1
+	assert_eq(glass, 1, "the panes stand on the hour with the place's other lights")
+	glow.get_parent().free()

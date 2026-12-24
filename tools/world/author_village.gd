@@ -81,6 +81,8 @@ const BELFRY_LAMP: int = 179
 const TOWER_LANTERN: int = 185
 const PORCH_LAMP: int = 189
 const FIRST_YARD_LANTERN: int = 112
+## The posts' iron lantern is smaller than the inn's, which guides from the road: about the size of the candle lantern it took the place of.
+const POST_LANTERN_SCALE: float = 0.75
 
 var _only: String = ""
 
@@ -321,7 +323,7 @@ func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, so
 	var at: Vector3 = top + out * (length - 0.05)
 	var glass: Vector3 = Vector3(at.x, top.y - 0.43, at.z)
 	if iron:
-		b.iron_lantern(Vector3(at.x, top.y - 0.59, at.z), top.y - 0.08, yaw)
+		b.iron_lantern(Vector3(at.x, top.y - 0.47, at.z), top.y - 0.08, yaw, POST_LANTERN_SCALE)
 		return glass - Vector3(0.0, 0.02, 0.0)
 	b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
 	b.glow(Vector2(0.28, 0.34), glass, 0.0, "window_glow")

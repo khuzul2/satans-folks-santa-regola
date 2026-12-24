@@ -5,3 +5,4 @@
 [resource]
 resource_name = "iron_lantern_glow"
 shader = ExtResource("1_shader")
+shader_parameter/glow_energy = 1.5
