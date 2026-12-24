@@ -304,8 +304,8 @@ func _add_level_multimesh(node: Node3D, node_name: String, level: Dictionary, pl
 	var slot: int = level.get("slot", -1)
 	if slot == LEVEL_NODES.find("Billboard") and mm.mesh.get_surface_count() == 1:
 		var own: Material = mm.mesh.surface_get_material(0)
-		if own != null and own.resource_path == FarHaze.BILLBOARD_MATERIAL:
-			mmi.material_override = FarHaze.billboard_material()
+		if own != null and own.resource_path in [FarHaze.BILLBOARD_MATERIAL, FarHaze.BILLBOARD_DEAD_MATERIAL]:
+			mmi.material_override = FarHaze.billboard_material(own.resource_path)
 	node.add_child(mmi)
 	multimesh_total += 1
 

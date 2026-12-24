@@ -441,6 +441,24 @@ static func fog_predawn_weight(hour_value: float, t: LightTuning) -> float:
 	return _smooth(up) * (1.0 - _smooth(off))
 
 
+## 0-1: how much of a moonlit night's look is shown (LOOK-6): a moonlit night by MoonRules, clear weather only, in the hours
+## of the night glow, taken away by a combat mist and an ambush's darkness.
+func moonlit_weight() -> float:
+	var night: float = night_glow_weight(_hour, tuning)
+	if night <= 0.0 or not MoonRules.shows(Game.state.valley.world_seed, Game.state.time.day, _hour, Clock.tuning.day_start_hour):
+		return 0.0
+	var clear: float = weather_mix(PackedFloat32Array([1.0, 0.0, 0.0, 0.0, 0.0]))
+	return night * clear * (1.0 - combat_mist_strength()) * (1.0 - _darkness_amount())
+
+
+## 0-1: how far an ambush's darkness (AmbushDarkness) is down.
+func _darkness_amount() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var dark: AmbushDarkness = get_tree().get_first_node_in_group(AmbushDarkness.GROUP) as AmbushDarkness
+	return dark.amount if dark != null else 0.0
+
+
 ## 0-1: how much of the fog weather is shown now (follows the weather cross-fade).
 func fog_weather_weight() -> float:
 	var to_w: float = 1.0 if _weather_to == Enums.Weather.FOG else 0.0

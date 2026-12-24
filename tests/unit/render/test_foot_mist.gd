@@ -99,3 +99,14 @@ func test_the_billboards_follow_the_green_of_the_day() -> void:
 		_haze.sync()
 		var tint: Color = FarHaze.billboard_material().get_shader_parameter(&"tint")
 		assert_true(tint.is_equal_approx(plain.albedo_color), "tint at %.0f" % hour)
+
+
+func test_the_dead_billboards_take_it_too() -> void:
+	_mist(12.0, Enums.Weather.RAIN)
+	var live: ShaderMaterial = FarHaze.billboard_material()
+	var dead: ShaderMaterial = FarHaze.billboard_material(FarHaze.BILLBOARD_DEAD_MATERIAL)
+	assert_ne(live, dead)
+	var mist: float = dead.get_shader_parameter(&"far_mist")
+	assert_true(mist > 0.0)
+	var of_live: float = live.get_shader_parameter(&"far_mist")
+	assert_almost(mist, of_live, 0.0001)
