@@ -270,7 +270,8 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
-	_sky_dome.sync(sky_material, moonlit_weight(), load(FarHaze.TUNING_PATH) as FarLandTuning)
+	_sky_dome.sync(sky_material, SkyDome.cloud_weight(hour, night_glow_weight(hour, tuning), tuning), SkyDome.cloud_drift(hour, tuning),
+			moonlit_weight(), tuning, load(FarHaze.TUNING_PATH) as FarLandTuning)
 	_write_sky_water()
 	_apply_flash(delta)
 
