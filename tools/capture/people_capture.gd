@@ -63,6 +63,7 @@ func _views() -> void:
 			_arms_down(people[JsonUtil.to_int(i)])
 		if JsonUtil.get_bool(spot, "back", false):
 			_turn_round(people, JsonUtil.get_float(spot, "yaw", 0.0))
+			await _frames(8)                       # the turn is interpolated: a still view saved at once shows them half round
 		if JsonUtil.get_bool(spot, "wounded", false):
 			await _wound(people)
 		if JsonUtil.get_bool(spot, "dried", false):
@@ -170,6 +171,7 @@ func _dry(people: Array[CombatActor]) -> void:
 func _turn_round(people: Array[CombatActor], yaw_deg: float) -> void:
 	for a: CombatActor in people:
 		a.rotation.y += PI + deg_to_rad(yaw_deg)
+		a.reset_physics_interpolation()
 
 
 ## Three frames of a body moving toward the camera (turned round: the way it faces), a step apart. The actor stays unprocessed: its animation tree is
