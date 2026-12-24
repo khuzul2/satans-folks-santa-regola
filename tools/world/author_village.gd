@@ -595,7 +595,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	# The hearth on the back wall, left: a stone block with a glowing mouth, the forged brazier, the chimney.
 	b.box(Vector3(2.0, 1.1, 1.3), Vector3(-1.6, 0.65, zb + 0.75), "mat_ruin_stone")
 	b.box(Vector3(1.2, 0.6, 0.3), Vector3(-1.6, 0.75, zb + 0.12), "mat_church_stone", 0.0, false)
-	b.glow(Vector2(0.9, 0.5), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")
+	b.glow(Vector2(1.04, 0.64), Vector3(-1.6, 0.8, zb + 1.42), 0.0, "forge_glow")    # coals 0.9 x 0.5 and their soot
 	y.forged("brazier", Vector3(-1.6, 1.2, zb + 0.75), 0.0)
 	b.lamp(Vector3(-1.6, 1.8, zb + 1.8), FORGE_FIRE, 9.0, 24.0, "forge_fire", 0.25)
 	var forge_glass: Vector3 = _arm_lantern(b, Vector3(-3.0, FORGE_ARM_UP, z0 + 0.1), -90.0, FORGE_ARM_LEN, true)
