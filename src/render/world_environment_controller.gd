@@ -51,6 +51,7 @@ var leaf: LeafGreenTuning
 var grass: GrassField = null
 var environment: Environment
 var sky_material: ProceduralSkyMaterial
+var _sky_dome: SkyDome
 var last: LightKey                       # the effective key written last frame (tests, tools)
 var last_sun_elevation_deg: float = 0.0
 var last_moon_elevation_deg: float = 0.0
@@ -262,13 +263,15 @@ func apply_hour(hour: float, delta: float = 0.0) -> void:
 	var grade: LightKey = _current_grade()
 	_shown_grade = grade
 	var eff: LightKey = _combine(base, layer, grade)
-	eff.ambient_energy *= drizzle_ambient_mul(hour)
+	eff.ambient_energy *= drizzle_ambient_mul(hour) * rain_ambient_mul(hour)
 	last = eff
 	_write_globals(hour, layer)
 	if not _overrides.is_empty():
 		return
 	_write_lights(hour, eff)
 	_write_environment(eff)
+	_sky_dome.sync(sky_material, SkyDome.cloud_weight(hour, night_glow_weight(hour, tuning), tuning), SkyDome.cloud_drift(hour, tuning),
+			moonlit_weight(), tuning, load(FarHaze.TUNING_PATH) as FarLandTuning)
 	_write_sky_water()
 	_apply_flash(delta)
 
@@ -328,10 +331,19 @@ func _grade_key(level: float) -> LightKey:
 
 ## MOOD-6: a drizzle's day is a touch lighter than its overcast layer; its nights are the overcast night's.
 func drizzle_ambient_mul(hour: float) -> float:
-	var from_w: float = 1.0 if _weather_from == Enums.Weather.DRIZZLE else 0.0
-	var to_w: float = 1.0 if _weather_to == Enums.Weather.DRIZZLE else 0.0
+	return _day_ambient_mul(hour, Enums.Weather.DRIZZLE, tuning.drizzle_day_ambient_mul)
+
+
+## LOOK-2: a rainy day is a touch lighter than its layer; its nights are untouched.
+func rain_ambient_mul(hour: float) -> float:
+	return _day_ambient_mul(hour, Enums.Weather.RAIN, tuning.rain_day_ambient_mul)
+
+
+func _day_ambient_mul(hour: float, weather: int, mul: float) -> float:
+	var from_w: float = 1.0 if _weather_from == weather else 0.0
+	var to_w: float = 1.0 if _weather_to == weather else 0.0
 	var day_w: float = 1.0 - night_glow_weight(hour, tuning)
-	return lerpf(1.0, tuning.drizzle_day_ambient_mul, lerpf(from_w, to_w, _smooth(_weather_t)) * day_w)
+	return lerpf(1.0, mul, lerpf(from_w, to_w, _smooth(_weather_t)) * day_w)
 
 
 static func _smooth(t: float) -> float:
@@ -432,14 +444,38 @@ static func fog_predawn_weight(hour_value: float, t: LightTuning) -> float:
 	return _smooth(up) * (1.0 - _smooth(off))
 
 
+## 0-1: how much of a moonlit night's look is shown (LOOK-6): a moonlit night by MoonRules, clear weather only, in the hours
+## of the night glow, taken away by a combat mist and an ambush's darkness.
+func moonlit_weight() -> float:
+	var night: float = night_glow_weight(_hour, tuning)
+	if night <= 0.0 or not MoonRules.shows(Game.state.valley.world_seed, Game.state.time.day, _hour, Clock.tuning.day_start_hour):
+		return 0.0
+	var clear: float = weather_mix(PackedFloat32Array([1.0, 0.0, 0.0, 0.0, 0.0]))
+	return night * clear * (1.0 - combat_mist_strength()) * (1.0 - _darkness_amount())
+
+
+## 0-1: how far an ambush's darkness (AmbushDarkness) is down.
+func _darkness_amount() -> float:
+	if not is_inside_tree():
+		return 0.0
+	var dark: AmbushDarkness = get_tree().get_first_node_in_group(AmbushDarkness.GROUP) as AmbushDarkness
+	return dark.amount if dark != null else 0.0
+
+
 ## 0-1: how much of the fog weather is shown now (follows the weather cross-fade).
 func fog_weather_weight() -> float:
 	var to_w: float = 1.0 if _weather_to == Enums.Weather.FOG else 0.0
 	return lerpf(_fog_from_w, to_w, _smooth(_weather_t))
 
 
+## A number per weather (by Enums.Weather) for the weather shown now, following its cross-fade.
+func weather_mix(by_weather: PackedFloat32Array) -> float:
+	var n: int = by_weather.size() - 1
+	return lerpf(by_weather[clampi(_weather_from, 0, n)], by_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+
+
 ## 0-1: strength of the combat mist (AmbushMist) that is up; 0 without one.
-func _combat_mist_strength() -> float:
+func combat_mist_strength() -> float:
 	if not is_inside_tree():
 		return 0.0
 	var mist: AmbushMist = get_tree().get_first_node_in_group(AmbushMist.GROUP) as AmbushMist
@@ -464,7 +500,7 @@ func _write_environment(eff: LightKey) -> void:
 	var fog_c: Color = eff.fog_color
 	var fog_e: float = eff.fog_energy
 	# Fog weather's share of the values below; a combat mist was tuned on the plain ones, so it takes the share away.
-	var fog_w: float = fog_weather_weight() * (1.0 - _combat_mist_strength())
+	var fog_w: float = fog_weather_weight() * (1.0 - combat_mist_strength())
 	var fog_dawn_w: float = fog_weather_dawn_weight(_hour, tuning)
 	var match_w: float = lerpf(fog_match_weight(_hour, tuning), pow(fog_dawn_w, tuning.fog_dawn_match_power), fog_w)
 	var pale_w: float = fog_pale_weight(_hour, tuning)
@@ -511,15 +547,14 @@ static func night_glow_weight(hour_value: float, t: LightTuning) -> float:
 ## The weather's share of the glow, following its cross-fade. Fog weather has none: its night is its own air, and VIS-2
 ## holds that nothing far stands paler than the sky it covers.
 func _glow_weather_mul() -> float:
-	var n: int = tuning.night_glow_weather.size() - 1
-	return lerpf(tuning.night_glow_weather[clampi(_weather_from, 0, n)], tuning.night_glow_weather[clampi(_weather_to, 0, n)], _smooth(_weather_t))
+	return weather_mix(tuning.night_glow_weather)
 
 
 ## MOOD-2: the far fog and the foot of the sky turn a pale cold grey at night. A combat mist keeps the night it was tuned on.
 ## The fog light is blended in linear light, as the engine uses it (the colour is linearised, then times the energy), so
 ## the glow comes and goes with no step.
 func _write_night_glow(env: Environment, eff: LightKey) -> void:
-	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - _combat_mist_strength())
+	var time_w: float = night_glow_weight(_hour, tuning) * (1.0 - combat_mist_strength())
 	var share: float = _glow_weather_mul()
 	var w: float = time_w * share
 	if w <= 0.0:
@@ -582,7 +617,8 @@ func _build_environment() -> void:
 	sky_material = ProceduralSkyMaterial.new()
 	sky_material.sun_angle_max = 0.0
 	sky_material.sun_curve = 0.0
-	sky.sky_material = sky_material
+	_sky_dome = SkyDome.new()
+	sky.sky_material = _sky_dome.material
 	environment.background_mode = Environment.BG_SKY
 	environment.sky = sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

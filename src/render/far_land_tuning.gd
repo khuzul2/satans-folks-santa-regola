@@ -37,3 +37,32 @@ extends Resource
 @export var sky_elevation_mix: float = 0.6           # for the day/night test: 0 = sky horizon colour, 1 = top colour
 @export var fog_sky_gain: float = 0.92               # the fog on a far hill is at most this bright against the sky
 @export var fog_sky_gain_dim: float = 0.76       # the same outside clear daylight (fog weather, dawn, dusk)
+
+@export_group("Foot mist")
+@export var mist_by_weather: PackedFloat32Array = PackedFloat32Array([0.15, 1.0, 1.0, 1.0, 1.0])  # by Enums.Weather: clear, fog, rain, storm, drizzle
+@export var mist_dawn_in_from: float = 4.5           # dawn has the full mist in any weather: it comes in between these hours ...
+@export var mist_dawn_in_to: float = 5.5
+@export var mist_dawn_out_from: float = 8.0          # ... and is gone between these
+@export var mist_dawn_out_to: float = 9.5
+@export var mist_max: float = 0.8                    # the most the mist hides a far surface
+@export var mist_near_m: float = 110.0               # metres from the camera: the mist begins (where the trees become billboards) ...
+@export var mist_far_m: float = 180.0                # ... and is full
+@export var mist_floor_y: float = -6.0               # the valley floor (world y)
+@export var mist_none_m: float = 65.0                # ... none above
+@export var mist_drift_m: float = 60.0               # how far the noise drifts over a day (there and back)
+# Rain and storm: a far opening is all mist, and at the gain above it stood paler than the sky over the hills.
+@export var mist_gain_by_weather: PackedFloat32Array = PackedFloat32Array([1.12, 1.12, 0.88, 0.88, 1.12])   # by Enums.Weather: the mist's brightness against the sky horizon
+@export var mist_full_by_weather: PackedFloat32Array = PackedFloat32Array([14.0, 14.0, 22.0, 22.0, 14.0])   # metres over the floor: full mist below
+@export var mist_noise_size_by_weather: PackedFloat32Array = PackedFloat32Array([90.0, 90.0, 55.0, 55.0, 90.0])   # metres: the size of the soft noise on the top edge
+@export var mist_noise_height_by_weather: PackedFloat32Array = PackedFloat32Array([12.0, 12.0, 18.0, 18.0, 12.0])   # metres the noise moves the top edge
+@export var moon_mist_max: float = 0.9               # the most the mist of a moonlit night hides (LOOK-6) ...
+@export var moon_mist_color: Color = Color(0.12, 0.132, 0.16)  # ... its cold grey, linear light ...
+@export var moon_mist_full_m: float = 0.0           # ... and it stands taller up the wood than the day's: full below ...
+@export var moon_mist_none_m: float = 300.0          # ... none above
+@export var moon_mist_high: float = 0.28             # ... a share of it still lies above, up to the ridge ...
+@export var moon_mist_noise_size_m: float = 170.0    # ... its edge more uneven than the day's: the noise's size ...
+@export var moon_mist_noise_height_m: float = 90.0   # ... and how far it lifts and lowers it
+@export var moon_sky_color: Color = Color(0.205, 0.228, 0.27)   # the faint glow at the foot of a moonlit sky ...
+@export var moon_sky_full_y: float = 0.45            # ... full up to this height of the view's direction (0 horizon, 1 up) ...
+@export var moon_sky_none_y: float = 0.62            # ... and gone above this
+@export var mist_tint: Color = Color(1.0, 1.0, 1.02) # linear tint of the mist against the sky horizon
