@@ -129,7 +129,7 @@ func _ready() -> void:
 	for path: String in BACKDROP_MESHES:
 		var mesh: Mesh = load(path) as Mesh
 		_materials.append(mesh.surface_get_material(0) as ShaderMaterial)
-	_materials.append(load(TERRAIN_MATERIAL) as ShaderMaterial)
+	_materials.append_array(GroundMaterials.all())
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
 	_materials.append(stand_in_material())

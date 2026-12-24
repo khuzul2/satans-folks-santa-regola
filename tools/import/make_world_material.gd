@@ -91,6 +91,8 @@ func _ready() -> void:
 		var terrain: ShaderMaterial = make_terrain()
 		var terrain_out: String = out_path if out_path != "" else "res://scenes/world/terrain_master.tres"
 		var terr_err: Error = save(terrain, terrain_out)
+		if terr_err == OK and terrain_out == GroundMaterials.TERRAIN:
+			terr_err = GroundMaterials.save_cover(terrain)     # the copy follows its source (P3-97)
 		print("[MAKE_MATERIAL] terrain saved ", terrain_out, " ", error_string(terr_err))
 		get_tree().quit(0 if terr_err == OK else 1)
 		return
