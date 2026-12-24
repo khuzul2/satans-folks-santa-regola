@@ -6,6 +6,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 |---|---|
 | `master_world.gdshader` | PBR + woodcut + wetness + grime; UV, triplanar (world or object space) or four-layer **splat** terrain mode |
 | `inc/woodcut.gdshaderinc` | hatch uniforms, stroke selection, `woodcut_light()` (replaces the default light model: Lambert + GGX + hatching) |
+| `inc/house_age.gdshaderinc` | `house_age()`: stains, damp, soot and moss of the village houses, and the wear of thatch (MOOD-7). Ages only vertices that carry the UV2 mark written by `tools/world/bake_buildings.gd`, and what stands outside `age_box` (the inn) |
 | `inc/noise.gdshaderinc` | procedural value noise (`nz_value`, `nz_fbm2`) |
 | `master_skin.gdshader` | characters and creatures: PBR skin/cloth + woodcut + dismemberment (`severed_mask`, `keep_only`, UV2 segment ids and stump caps, architecture.md 6.4) + wear mask + blood |
 | `inc/blood.gdshaderinc` | `blood_apply()`: instance uniforms `blood_amount`, `blood_dry`; used by master_skin and master_world (held weapons) |

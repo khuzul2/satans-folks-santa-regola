@@ -130,6 +130,9 @@ func _collect(node: Node, parent_xf: Transform3D, collide: bool) -> void:
 			elif mat == _m("mat_timber"):
 				mat = _m("mat_inn_wood_aged")
 			var st: SurfaceTool = _surf_for(mat)
+			if mat == _m("mat_slate_roof") and mi.mesh.resource_path.contains(WornTiles.ROOF):
+				st.append_from(WornTiles.worn(mi.mesh, s), 0, xf)   # MOOD-7: slipped and missing tiles along the eaves
+				continue
 			st.append_from(mi.mesh, s, xf)
 	var cs: CollisionShape3D = node as CollisionShape3D
 	if cs != null and collide and cs.shape != null:
@@ -947,7 +950,7 @@ func _build_gate() -> bool:
 	var lamps: Node3D = Node3D.new()
 	_node(root, root, lamps, "Lamps")
 	var gate_light: OmniLight3D = _lamp(lamps, root, "GateLantern", Vector3(mid, 3.26, 0.4), 2.0, 32.0)
-	var far: LanternFar = _lantern_far(root, Vector3(mid, 3.26, 0.0), Vector2(0.42, 0.5), 6.0, Vector2(22.0, 45.0))
+	var far: LanternFar = _lantern_far(root, Vector3(mid, 3.26, 0.0), Vector2(0.42, 0.5), 3.5, Vector2(22.0, 45.0))
 	var night: NightLights = NightLights.new()
 	night.lights = [gate_light] as Array[Light3D]
 	night.materials = [_lantern_material()] as Array[StandardMaterial3D]
