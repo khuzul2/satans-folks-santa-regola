@@ -47,7 +47,10 @@ BRIGAND = [
     ("en_brigand_c", "en_brigand", {
         "role": "P3-E night-ambush body: a Brigand, the hooded archer. A tall pointed forest-green cowl over the indigo hood, ochre scarf, bow across the back and a quiver, a bandolier strap, leather vambrace.",
         "seed": 77, "flame": None, "mask": None,
-        "colours": {"sleeve": "#3E4A3A", "shirt": "#3A3F36", "hood": "#2E3A2C", "cowlg": "#2A3526", "wood": "#4A3622", "fletch": "#B8B0A0", "leather": "#3A2A1B"},
+        # P3-56: whole fingers welded on after the clothes. The target is the one the body ends at, the patch places come from its bake report: so nothing but the hands moves
+        "target_triangles": 1286, "blunt_fingers": "welded", "head_target_triangles": None, "wrist_hold_m": None, "texture": {"patch_spots": [[648, 615], [877, 968]]},
+        "day_tones": {"scarf": 1.6, "cowlg": 1.2},
+        "colours": {"scarf": "#A8905A", "sleeve": "#3E4A3A", "shirt": "#3A3F36", "hood": "#2E3A2C", "cowlg": "#2A3526", "wood": "#4A3622", "fletch": "#B8B0A0", "leather": "#3A2A1B"},
         "pieces": [
             {"type": "cowl", "key": "cowlg", "peak_m": 0.16, "lean_m": 0.07, "open_deg": 100, "fall_m": 0.20, "size": "l"},
             {"type": "scarf", "key": "scarf", "size": "m"},
@@ -59,13 +62,16 @@ BRIGAND = [
     }),
     ("en_elite_brigand", "en_brigand", {
         "role": "P3-E elite: the Brigand captain. A round close hood with two eye holes, a long ash-pale cloak with worn edges, spiked pauldrons, breast and back plates, grey sleeves.",
-        "seed": 79, "flame": None, "mask": None, 
-        "colours": {"sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
+        "seed": 79, "flame": None, "mask": None,
+        # P3-56: as en_brigand_c
+        "target_triangles": 1060, "blunt_fingers": "welded", "head_target_triangles": None, "wrist_hold_m": None, "texture": {"patch_spots": [[658, 125], [920, 458]]},
+        "day_tones": None,
+        "colours": {"scarf": "#A8905A", "sleeve": "#6A2A24", "shirt": "#2B2522", "tunic": "#251F1C", "hose": "#2A2A28", "iron": "#6A6D70", "iron_dark": "#45484B", "cloak": "#4A1614", "crest": "#7A1E1A", "hoodc": "#33201C", "hair": "#2B2520"},
         "head": {"type": "hair", "beard": True},
         "tunic": {"hem_z": 0.68},
         "pieces": [
             {"type": "eyehood", "key": "hoodc", "fall_m": 0.13, "size": "l"},           # decided 2026-12-22: a round close hood with eye holes, no helm
-            {"type": "cloak", "key": "cape", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
+            {"type": "cloak", "key": "cloak", "hem_z": 0.60, "span_deg": 200, "off_top": 0.04, "off_hem": 0.12, "rag": 0.06, "cols": 16, "rows": 5, "size": "l", "seed": 8},
             {"type": "chest", "key": "iron", "back": True, "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "l", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron", "size": "s"},
             {"type": "pauldron", "key": "iron_dark", "side": "r", "r": [0.17, 0.14, 0.08], "spike": True, "spike_key": "iron"},
