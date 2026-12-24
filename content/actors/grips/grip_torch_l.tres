@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="HandGripDef" format=3]
+
+[ext_resource type="Script" path="res://src/ai/hand_grip_def.gd" id="grip"]
+
+[resource]
+script = ExtResource("grip")
+id = &"grip_torch_l"
+finger_deg = Dictionary[StringName, Vector3]({
+&"index_01_l": Vector3(78, 0, 0), &"index_02_l": Vector3(88, 0, 0), &"index_03_l": Vector3(30, 0, 0),
+&"middle_01_l": Vector3(78, 0, 0), &"middle_02_l": Vector3(88, 0, 0), &"middle_03_l": Vector3(30, 0, 0),
+&"ring_01_l": Vector3(78, 0, 0), &"ring_02_l": Vector3(88, 0, 0), &"ring_03_l": Vector3(30, 0, 0),
+&"pinky_01_l": Vector3(66, 0, 0), &"pinky_02_l": Vector3(90, 0, 0), &"pinky_03_l": Vector3(40, 0, 0),
+&"thumb_01_l": Vector3(0, 0, 0), &"thumb_02_l": Vector3(37.5, 0.5, 1.3), &"thumb_03_l": Vector3(29.3, -8.5, -31.9)
+})
+offset = Vector3(0.027, 0.1103, -0.001)
+rotation_deg = Vector3(84.57, 0, 0)
+scale = 0.8

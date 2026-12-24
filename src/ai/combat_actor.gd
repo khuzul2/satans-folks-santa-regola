@@ -99,6 +99,7 @@ var eyes: EyePair                          # the shades' glowing eyes, only when
 var _eyes_on: bool = true
 var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
+var torch_grip: ActorGrip                  # ...and the hand closed round it
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
 var _burned: bool = false                  # fire touched it: it does not get up again
@@ -244,6 +245,8 @@ func keep_distance_m(player_radius: float) -> float:
 func bind_dismemberment(cutter: Dismemberment) -> void:
 	if cutter != null and not cutter.severed.is_connected(_on_severed):
 		cutter.severed.connect(_on_severed)
+		if torch_grip != null:
+			cutter.cutting.connect(torch_grip.apply.bind(0.0))       # the limb comes off in the pose that is seen
 
 
 func _exit_tree() -> void:
@@ -464,21 +467,27 @@ func _mount_eyes() -> void:
 	add_child(eyes)
 
 
-## The brigands' torch: the forged torch of the held scene (mesh and flame light), in the left hand.
+## The brigands' torch: the forged torch of the held scene (mesh and flame light), in the closed left hand (archetype.torch_grip).
 func _mount_torch() -> void:
-	if not archetype.carries_torch or skeleton == null or skeleton.find_bone(&"hand_l") < 0:
+	var grip: HandGripDef = archetype.torch_grip
+	if not archetype.carries_torch or grip == null or skeleton == null or skeleton.find_bone(grip.hand_bone) < 0:
 		return
 	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
 	var mesh: Node3D = src.get_node("Mesh") as Node3D
 	var light: HeldFlame = src.get_node("Light") as HeldFlame
+	var flame_at: Vector3 = light.position
 	src.remove_child(mesh)
 	src.remove_child(light)
 	src.free()
+	torch_grip = ActorGrip.new()
+	torch_grip.name = "TorchGrip"
+	torch_grip.setup(skeleton, grip, self)
+	skeleton.add_child(torch_grip)                      # after the hit lean: it sees the pose the lean leaves
 	var attach: BoneAttachment3D = BoneAttachment3D.new()
 	attach.name = "TorchMount"
-	attach.bone_name = &"hand_l"
+	attach.bone_name = grip.hand_bone
 	skeleton.add_child(attach)
-	mesh.scale = Vector3.ONE * 0.8
+	mesh.transform = ActorGrip.place(grip)
 	attach.add_child(mesh)
 	light.remove_from_group(GroupNames.LAMP)
 	light.omni_range = archetype.torch_range_m
@@ -486,7 +495,7 @@ func _mount_torch() -> void:
 	light.flicker_depth = 0.35
 	light.shadow_enabled = false
 	attach.add_child(light)
-	light.position = mesh.position + Vector3(0.0, 0.38, 0.0)
+	light.position = mesh.transform * flame_at          # in the flame
 	torch_light = light
 
 
@@ -720,6 +729,8 @@ func _physics_process(delta: float) -> void:
 	_wish = Vector3.ZERO
 	if animator != null:
 		animator.tick(delta)
+	if torch_grip != null:
+		torch_grip.holding = body == Body.LIVE or body == Body.STAGGER
 	if not staged:
 		perception.tick(delta, target())
 		brain.tick(delta)
@@ -794,7 +805,10 @@ func camera_gap_m(eye: Vector3) -> float:
 	var nearest: float = INF
 	var skel_xf: Transform3D = skeleton.global_transform
 	for i: int in range(_reach_bones.size()):
-		var xf: Transform3D = skel_xf * skeleton.get_bone_global_pose(_reach_bones[i])
+		var pose: Transform3D = skeleton.get_bone_global_pose(_reach_bones[i])
+		if torch_grip != null and torch_grip.moves(_reach_bones[i]):
+			pose = torch_grip.moved * pose               # the arm the torch raised, not the clip's
+		var xf: Transform3D = skel_xf * pose
 		var gap: float = BodyReach.distance_to_box(xf.affine_inverse() * eye, _reach_boxes[i])
 		if gap < nearest:
 			nearest = gap
@@ -1306,6 +1320,8 @@ func die(info: HitInfo) -> void:
 		return
 	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
+	if torch_grip != null:
+		torch_grip.holding = false
 	blocking = false
 	health = 0.0
 	set_eyes_open(false)
