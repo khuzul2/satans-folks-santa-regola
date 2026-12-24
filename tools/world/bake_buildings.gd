@@ -26,7 +26,7 @@ const KEEP_META: StringName = &"keep"
 ## Kit lanterns: their meshes are merged into "Glow", which casts no shadow. A lamp hangs inside each of them, and with a
 ## shadow the lantern's own cage, cap and floor block its light. Posts, arms and walls keep casting.
 const NO_SHADOW_PREFIX: String = "no_shadow:"
-const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
+const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_"]
 const LANTERN_META: StringName = &"lantern"      # ... and the pieces built by a tool say so themselves
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]

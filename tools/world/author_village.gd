@@ -81,7 +81,7 @@ const BELFRY_LAMP: int = 179
 const TOWER_LANTERN: int = 185
 const PORCH_LAMP: int = 189
 const FIRST_YARD_LANTERN: int = 112
-## The posts' iron lantern is smaller than the inn's, which guides from the road: about the size of the candle lantern it took the place of.
+## The posts' iron lantern is smaller than the inn's, which guides from the road: about the size of the kit's candle lantern it took the place of.
 const POST_LANTERN_SCALE: float = 0.75
 
 var _only: String = ""
@@ -309,25 +309,20 @@ func _door_dressing(b: VillageBuilder, s: VillageHouses.Spec) -> void:
 
 # ----------------------------------------------------------------------------------------------- square
 
-func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float, iron: bool = false) -> void:
+func _lantern_post(b: VillageBuilder, x: float, z: float, yaw: float) -> void:
 	b.box(Vector3(0.16, 3.3, 0.16), Vector3(x, 1.65, z), "mat_timber")
-	var glass: Vector3 = _arm_lantern(b, Vector3(x, 3.25, z), yaw, 1.1, false, iron)
+	var glass: Vector3 = _arm_lantern(b, Vector3(x, 3.25, z), yaw, 1.1)
 	b.lamp(glass, LAMP_WARM, 5.0, 18.0, "street_lamp")
 
 
-## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron candle
+## A timber arm of `length` out of the middle of a post, its top at `top`.y, turned by `yaw` (0 = towards +X), and an iron
 ## lantern hanging under its end. Returns where the light belongs, in the glass.
-func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false, iron: bool = false) -> Vector3:
+func _arm_lantern(b: VillageBuilder, top: Vector3, yaw: float, length: float, solid: bool = false) -> Vector3:
 	var out: Vector3 = Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3.RIGHT
 	b.box(Vector3(length, 0.1, 0.1), top + out * (length * 0.5) - Vector3(0.0, 0.05, 0.0), "mat_timber", yaw, solid)
 	var at: Vector3 = top + out * (length - 0.05)
 	var glass: Vector3 = Vector3(at.x, top.y - 0.43, at.z)
-	if iron:
-		b.iron_lantern(Vector3(at.x, top.y - 0.47, at.z), top.y - 0.08, yaw, POST_LANTERN_SCALE)
-		return glass - Vector3(0.0, 0.02, 0.0)
-	b.mod("gy/lantern-candle", Vector3(at.x, top.y - 0.63, at.z), 0.0, 1.5)
-	b.glow(Vector2(0.28, 0.34), glass, 0.0, "window_glow")
-	b.glow(Vector2(0.28, 0.34), glass, 90.0, "window_glow")
+	b.iron_lantern(Vector3(at.x, top.y - 0.47, at.z), top.y - 0.08, yaw, POST_LANTERN_SCALE)
 	return glass - Vector3(0.0, 0.02, 0.0)
 
 
@@ -607,8 +602,8 @@ func _churchyard(b: VillageBuilder) -> void:
 		b.marker("grave_plot_%d" % count, Vector3(JsonUtil.to_float(plot[0]), 0.0, JsonUtil.to_float(plot[1])), JsonUtil.to_float(plot[2]))
 	b.mod("gy/cross-column", Vector3(-7.0, -0.1, 6.0), 8.0, 1.8)
 	b.number(FIRST_YARD_LANTERN)
-	_lantern_post(b, -2.6, 10.8, 0.0, true)
-	_lantern_post(b, 2.6, 10.8, 180.0, true)
+	_lantern_post(b, -2.6, 10.8, 0.0)
+	_lantern_post(b, 2.6, 10.8, 180.0)
 	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
 	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
 	# numbered names of the lamps stay.
