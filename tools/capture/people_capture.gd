@@ -225,7 +225,7 @@ func _fall(label: String, people: Array[CombatActor]) -> void:
 	a.set_physics_process(false)
 	a.set_process(false)
 	var rag: ActorRagdoll = ActorRagdoll.new()
-	rag.start(a.skeleton, Vector3(0.0, 1.5, -3.0))
+	rag.start(a.skeleton, RagdollBlow.make(null, RagdollTuning.NONE, Enums.BodyPart.TORSO, a.global_position - a.forward(), a.global_position, a.forward()), [], 0.0, a.animator.stop)
 	await get_tree().create_timer(0.35).timeout
 	await _save(label + "_falling")
 	await get_tree().create_timer(2.0).timeout
