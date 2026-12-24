@@ -23,7 +23,7 @@
     {"name": "L3_nw", "position": [2, 0, 4], "agl": 1.7, "look_at": [-20, 1.0, -20]},
     {"name": "L3_sw", "position": [4, 0, -4], "agl": 1.7, "look_at": [-25, 1.0, 8]},
     {"name": "L3_e", "position": [-4, 0, 2], "agl": 1.7, "look_at": [24, 1.0, -9]},
-    {"name": "L3_church", "position": [-18, 0, -30], "agl": 1.7, "look_at": [-8, 1.0, -46]},
+    {"name": "L3_church", "position": [-13, 0, -29], "agl": 1.7, "look_at": [-8, 1.0, -46]},
     {"name": "L3_churchback", "position": [-19, 0, -62], "agl": 1.7, "look_at": [-4, 1.0, -50]},
     {"name": "L3_field", "position": [0, 0, 121], "agl": 1.7, "look_at": [5, 1.0, 160]},
     {"name": "L3_fieldw", "position": [1.5, 0, 150], "agl": 1.7, "look_at": [-20, 1.0, 128]},
