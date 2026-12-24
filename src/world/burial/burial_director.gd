@@ -76,7 +76,8 @@ func refresh(seen_matters: bool = true) -> void:
 	var hour: float = Clock.now_hours()
 	var deaths: Dictionary[StringName, int] = Game.state.valley.burial_days
 	var forced: int = BurialRules.forced
-	var want: bool = forced == 1 or (forced == -1 and BurialRules.is_time(deaths, day, hour) and _day_done != day)
+	var room: bool = BurialRules.burials_before(deaths, day) < BurialRules.PLOTS.size()   # no burial once every plot is filled
+	var want: bool = (forced == 1 and room) or (forced == -1 and BurialRules.is_time(deaths, day, hour) and _day_done != day)
 	var may: bool = forced != -1 or not seen_matters or unseen(_world(grave()), SCENE_RADIUS_M)
 	if want and not active and may and (forced == 1 or _quiet()):
 		_set_up(day, _kind(deaths, day))
@@ -92,14 +93,9 @@ func refresh(seen_matters: bool = true) -> void:
 		_show_crosses(n)
 
 
-## The middle of the pit of the burial in hand (the last plot once all six are filled).
+## The middle of the pit of the burial in hand.
 func grave() -> Vector2:
 	return BurialRules.PLOTS[mini(plot, BurialRules.PLOTS.size() - 1)]
-
-
-## Whether that burial digs a new grave: after six there is none, and they stand round the last mound.
-func digs() -> bool:
-	return plot < BurialRules.PLOTS.size()
 
 
 ## Everything in the churchyard nobody may stand on: the solid dressing and the grave mounds there, and the stone column.
@@ -196,9 +192,8 @@ func _set_up(day: int, kind: BurialRules.Kind) -> void:
 	plot = BurialRules.burials_before(Game.state.valley.burial_days, day)
 	_plan = BurialRules.plan(Game.state.valley.world_seed, day, kind, plot, props())
 	_clear(_grave_root)
-	if digs():
-		_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), grave(), 0.0)
-		_add_heap()
+	_place(_grave_root, _model(OPEN_GRAVE, STAND_IN_GRAVE), grave(), 0.0)
+	_add_heap()
 	crosses_shown = -1
 	_show_crosses(BurialRules.crosses(Game.state.valley.burial_days, day, Clock.now_hours(), Clock.tuning.day_start_hour))
 	for m: BurialRules.Mourner in _plan:

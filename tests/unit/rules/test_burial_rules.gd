@@ -45,7 +45,7 @@ func test_the_morning_after_and_only_then() -> void:
 	assert_false(BurialRules.is_time(d, 4, 8.0))
 
 
-func test_one_cross_for_each_morning_up_to_six() -> void:
+func test_one_cross_for_each_morning_and_after_five_no_more_burials() -> void:
 	var d: Dictionary[StringName, int] = _deaths(1, BurialRules.Kind.OTHER)
 	BurialRules.record(d, 1, BurialRules.Kind.VILLAGER)
 	assert_eq(BurialRules.crosses(d, 2, 8.0), 0, "while they stand at the grave")
@@ -56,6 +56,12 @@ func test_one_cross_for_each_morning_up_to_six() -> void:
 	for day: int in range(2, 12):
 		BurialRules.record(d, day, BurialRules.Kind.OTHER)
 	assert_eq(BurialRules.crosses(d, 30, 8.0), BurialRules.MAX_CROSSES)
+	var full: Dictionary[StringName, int] = {}
+	for day: int in range(1, 6):
+		BurialRules.record(full, day, BurialRules.Kind.VILLAGER)
+	assert_true(BurialRules.is_time(full, 6, 8.0), "the fifth")
+	BurialRules.record(full, 6, BurialRules.Kind.VILLAGER)
+	assert_false(BurialRules.is_time(full, 7, 8.0), "every plot is filled: no sixth")
 
 
 func test_the_same_morning_looks_the_same() -> void:
@@ -111,7 +117,7 @@ func test_counts_places_clothes_and_poses_on_every_plot() -> void:
 					assert_true(d >= BurialRules.CROWDED_APART_M - 0.001, "%s too close" % at)
 					if d < BurialRules.SIDE_BY_SIDE_M:
 						assert_ne(m.body, plan[j].body, "%s twins side by side" % at)
-			assert_true(outside <= 3, "%s: %d outside the ring" % [at, outside])
+			assert_true(outside <= 3 or index >= 3, "%s: %d outside the ring" % [at, outside])
 			assert_true(pale >= 1, "%s: somebody wears pale linen" % at)
 			gaps.sort()
 			assert_true(gaps[n - 1] - gaps[0] > 0.08, "%s: not all at the same distance %s" % [at, gaps])

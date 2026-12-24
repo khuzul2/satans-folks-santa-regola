@@ -8,7 +8,7 @@ enum Kind { NONE, OTHER, VILLAGER }
 
 const START_HOUR: float = 6.5
 const END_HOUR: float = 9.5
-const MAX_CROSSES: int = 6
+const MAX_CROSSES: int = 5                  # one for each plot
 
 const VILLAGER_ID: StringName = &"en_villager"
 ## Living people who are not villagers. The undead, demons, the straw, the shades and the animals are not here.
@@ -23,10 +23,11 @@ const MEN: Array[int] = [0, 1, 2]
 const POSES_ALL: Array[StringName] = [&"Mourn", &"Mourn_B"]
 const POSE_MEN: StringName = &"Mourn_C"
 
-## Six fixed grave plots in the churchyard's own coordinates (x, z: the middle of the pit; the grave runs along Z, head to -Z).
+## Five fixed grave plots in the churchyard's own coordinates (x, z: the middle of the pit; the grave runs along Z, head to -Z).
 ## They are filled in this order, so that the spoil heap (+X side) never lies on an older grave, and no grave ever moves.
-const PLOTS: Array[Vector2] = [Vector2(-11.9, 3.0), Vector2(-10.2, 3.0), Vector2(-8.5, 3.0), Vector2(-11.9, -2.5), Vector2(-10.2, -2.5),
-		Vector2(-11.9, -6.5)]
+## When all five are filled there are no more burials.
+const PLOTS: Array[Vector2] = [Vector2(-11.9, 3.0), Vector2(-10.2, 3.0), Vector2(-8.5, 3.0), Vector2(-12.0, -2.5), Vector2(-12.0, -6.5)]
+const TOWER: Rect2 = Rect2(-10.0, -9.0, 4.0, 9.0)         # the church tower: by the last two plots the strip ends at its wall
 const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)             # the pit
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)           # the spoil heap and spade, from the pit's middle: nobody stands there
 const OLD_GRAVE: Rect2 = Rect2(-0.55, -2.05, 1.1, 3.2)    # an older grave's cross and mound, from its plot's middle
@@ -84,7 +85,7 @@ static func kind_for(deaths: Dictionary[StringName, int], day: int) -> Kind:
 
 
 static func is_time(deaths: Dictionary[StringName, int], day: int, hour: float) -> bool:
-	return kind_for(deaths, day) != Kind.NONE and hour >= START_HOUR and hour < END_HOUR
+	return kind_for(deaths, day) != Kind.NONE and burials_before(deaths, day) < PLOTS.size() and hour >= START_HOUR and hour < END_HOUR
 
 
 ## Burials that are over at this time, one cross each. Night hours (before 05:00) belong to the day that began before.
@@ -97,7 +98,7 @@ static func crosses(deaths: Dictionary[StringName, int], day: int, hour: float, 
 	return mini(done, MAX_CROSSES)
 
 
-## Burials over before the morning of `day`: the plot of that morning's burial (from 0; six plots, then no new grave).
+## Burials over before the morning of `day`: the plot of that morning's burial (from 0; after the last plot there is no burial).
 static func burials_before(deaths: Dictionary[StringName, int], day: int) -> int:
 	var n: int = 0
 	for key: StringName in deaths:
@@ -114,6 +115,7 @@ static func plan(world_seed: int, day: int, kind: Kind, plot_index: int = 0, pro
 	var count: int = rng.randi_range(7, 9) if kind == Kind.VILLAGER else rng.randi_range(4, 5)
 	var index: int = mini(plot_index, PLOTS.size() - 1)
 	var blocked: Array[Rect2] = props.duplicate()
+	blocked.append(TOWER)
 	for i: int in range(index):
 		blocked.append(Rect2(PLOTS[i] + OLD_GRAVE.position, OLD_GRAVE.size))
 	var spots: Array[Vector2] = _groups(rng, count, PLOTS[index], blocked)
