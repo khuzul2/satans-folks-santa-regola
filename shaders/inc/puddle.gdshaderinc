@@ -28,6 +28,8 @@ uniform float mud_cover : hint_range(0.0, 1.0) = 1.0;            // share of the
                                                                   // muddy pixel pays for the stone layer too)
 uniform float cobble_patch = 0.67;                                // noise level above which stones show (higher = fewer)
 uniform float cobble_patch_scale = 0.32;                          // patches per metre
+uniform vec2 cobble_rim = vec2(10.5, 13.0);                       // metres from the well where the paving along the houses begins
+uniform vec2 cobble_cross = vec2(-4.2, -3.0);                     // the market cross (world x, z); the well stands at the origin
 uniform vec4 inn_yard = vec4(12.2, 96.8, 4.5, 8.0);              // world x, z of the inn's cobbled yard, its core and outer radius (m)
 uniform vec2 inn_mud_bare = vec2(0.58, 0.68);                    // share of bare path from which the yard's ground is churned mud
 uniform vec3 inn_door = vec3(14.6, 95.0, 5.0);                    // world x, z of the inn's door and how far the mud before it reaches (m)
@@ -71,9 +73,16 @@ vec3 mud_road(vec2 xz, vec4 ctl) {
 	return vec3(road_k, rut, clamp(dc / half_w, 0.0, 1.0));
 }
 
-// The share of the cobbles here that is under mud.
+// The share of the cobbles here that is under mud. Stones show only where they join paving: along the houses, round the
+// well and the cross. A free island of them in the open mud lay there as a pale stain, and wet as a dark dish.
 float mud_plaza(float cobble, vec2 xz) {
-	return cobble * mud_cover * (1.0 - smoothstep(cobble_patch - 0.06, cobble_patch + 0.06, nz_fbm2(xz * cobble_patch_scale + 13.0)));
+	float near = max(smoothstep(cobble_rim.x, cobble_rim.y, length(xz)),
+			max(1.0 - smoothstep(3.0, 4.5, length(xz)), 1.0 - smoothstep(1.8, 3.0, distance(xz, cobble_cross))));
+	if (near <= 0.0) {
+		return cobble * mud_cover;
+	}
+	float shows = smoothstep(cobble_patch - 0.17, cobble_patch - 0.01, near * (0.45 + 0.7 * nz_fbm2(xz * cobble_patch_scale + 13.0)));
+	return cobble * mud_cover * (1.0 - shows);
 }
 
 // 0..1 inside the inn's cobbled yard.
@@ -92,8 +101,7 @@ float mud_inn_stones(vec2 xz, float yard) {
 	float bare = w.r / max(w.r + w.g + w.b + w.a, 0.0001);
 	float ragged = (nz_value(xz * 1.7 + 3.0) - 0.5) * 0.22 + (nz_value(xz * 5.0) - 0.5) * 0.08;
 	float at_door = 1.0 - smoothstep(1.5, inn_door.z, distance(xz, inn_door.xy));
-	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door)
-			* (1.0 - smoothstep(0.66, 0.72, nz_value(xz * 2.6 + 29.0)) * (1.0 - 0.5 * at_door));   // here and there a stone is sunk or gone
+	return smoothstep(0.35, 0.7, yard + (nz_value(xz * 3.1 + 11.0) - 0.5) * 0.55) * smoothstep(0.67, 0.86, bare + ragged - 0.14 * at_door);
 }
 
 // 0..1 churned mud in the yard: a band where the turf gives way to the bare path (GrassField keeps its blades off it).

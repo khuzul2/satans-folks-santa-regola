@@ -91,7 +91,10 @@ func test_the_days_water_leaves_the_night_alone() -> void:
 	assert_true(code.contains("low_ground + mix(cart_rut, cart_fray, day_k) * mire_rut_water"), "its ruts")
 	assert_true(code.contains("low_ground + (day_k > 0.0 ? cart_fray : cart_rut) * mire_rut_water"))
 	assert_true(code.contains("yard_stone_darken, min(2.0 * yard_k, 1.0)) * day_k * cobble_w;"))
-	assert_true(code.contains("- yard_day_darken * (1.0 - yard_rain_ease * g_wetness) * day_k) * cobble_w * yard_k;"))
+	assert_true(code.contains("- yard_day_darken * day_k) * cobble_w * yard_k;"))
+	assert_true(code.contains("mix(mix(wet_albedo_day, mire_wet_albedo_day, mire), 1.0, cobble_w), day_k), wet);"), "night wet: one half")
+	assert_true(code.contains("* (1.0 - cobble_w * day_k), puddle);"))
+	assert_true(code.contains("if (cobble_w * day_k * wet > 0.0) {"), "no paving sheen by night")
 
 
 ## The right side of a shader declaration, worked out with the given values.

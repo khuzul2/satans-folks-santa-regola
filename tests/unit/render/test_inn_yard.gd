@@ -80,8 +80,7 @@ func test_little_of_the_yards_mud_stands_under_turf() -> void:
 			var at_door: float = 1.0 - smoothstep(1.5, door[2], xz.distance_to(Vector2(door[0], door[1])))
 			var ragged: float = (_noise(lattice, xz * 1.7 + Vector2.ONE * 3.0) - 0.5) * 0.22 + (_noise(lattice, xz * 5.0) - 0.5) * 0.08
 			var stones: float = smoothstep(0.35, 0.7, yard + (_noise(lattice, xz * 3.1 + Vector2.ONE * 11.0) - 0.5) * 0.55) \
-					* smoothstep(0.67, 0.86, share + ragged - 0.14 * at_door) \
-					* (1.0 - smoothstep(0.66, 0.72, _noise(lattice, xz * 2.6 + Vector2.ONE * 29.0)) * (1.0 - 0.5 * at_door))
+					* smoothstep(0.67, 0.86, share + ragged - 0.14 * at_door)
 			var rough_edge: float = share + (_noise(lattice, xz * 1.3 + Vector2.ONE * 7.0) - 0.5) * 0.08
 			var mud: float = smoothstep(0.0, 0.15, yard) * smoothstep(bare_at[0], bare_at[1], rough_edge) * (1.0 - stones)
 			if mud >= 0.5:
