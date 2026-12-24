@@ -240,7 +240,11 @@ func test_the_rented_rooms_part_of_the_shell() -> void:
 	assert_true(InnDressing.triangles_of(room.mesh) > 100, "walls, floor and furniture")
 	var rest: PackedVector3Array = (place.get_node("Shell") as MeshInstance3D).mesh.get_faces()
 	var missed: int = 0
+	var reach: AABB = InnDressing.ROOM_BOX.grow(InnDressing.ROOM_REACH_M)
 	for i: int in range(0, rest.size(), 3):
+		# a face that runs on out of the room (the long beam under the upper ceiling, into the corridor) is no one room's
+		if not (reach.has_point(rest[i]) and reach.has_point(rest[i + 1]) and reach.has_point(rest[i + 2])):
+			continue
 		var mid: Vector3 = (rest[i] + rest[i + 1] + rest[i + 2]) / 3.0
 		var out: Vector3 = (rest[i + 2] - rest[i]).cross(rest[i + 1] - rest[i]).normalized()
 		if mid.y > 3.02 and InnDressing.ROOM_BOX.grow(-0.1).has_point(mid + out * 0.02) and InnDressing.ROOM_BOX.has_point(mid + out * InnDressing.ROOM_FACING_M):
