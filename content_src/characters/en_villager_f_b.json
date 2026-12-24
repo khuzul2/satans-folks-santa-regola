@@ -119,7 +119,8 @@
       "skirt_base_m": 0.066,
       "skirt_top_m": 0.032,
       "stride_pull": 2.0,
-      "stride_width_m": 0.16,
+      "stride_width_m": 0.12,
+      "stride_heel_m": 0.3,
       "hem_z": 0.08
     },
     "colours": {

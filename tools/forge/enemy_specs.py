@@ -427,11 +427,11 @@ _SLEEVES = {"type": "oversleeve", "key": "sleeve", "above_m": 0.13, "cols": 8}
 
 
 # LOOK-4 (no cloth colour within 0.05, linear, of the skin colour: the bake would paint it as skin): gowns to the ankle and long cloaks. The hose under a pale gown takes the gown's colour, so a knee that touches the cloth in a long stride does not show.
-_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.066, "skirt_top_m": 0.032, "stride_pull": 2.0, "stride_width_m": 0.16}
+_GOWN = {"skirt_folds": 8, "skirt_fold_m": 0.022, "skirt_flare_m": 0.085, "skirt_ragged_m": 0.035, "skirt_base_m": 0.066, "skirt_top_m": 0.032, "stride_pull": 2.0, "stride_width_m": 0.12, "stride_heel_m": 0.30}
 
 
 def _cloak(**k: object) -> dict:
-    return {"type": "cloak", "key": "cape", "centre_deg": 90, "span_deg": 176, "cols": 10, "rows": 3, "off_top": 0.004, "off_hem": 0.16, "rx": 0.94, "ry": 1.12,
+    return {"type": "cloak", "key": "cape", "centre_deg": 90, "span_deg": 176, "cols": 8, "rows": 4, "clear_m": 0.022, "off_top": 0.004, "off_hem": 0.16, "rx": 0.94, "ry": 1.12,
             "top_drop": 0.05, "rag": 0.05, "tilt": 0.05, "sway": 0.03, "swing": 0.8, **k}
 
 
@@ -452,7 +452,7 @@ DRESS = {
                       "colours": {"tunic": "#676660", "sleeve": "#666560", "hose": "#6A6965", "wrap": "#6A6965", "cape": "#37312A", "hair": "#7C7870", "cuff": "#1C1A18", "felt": "#5A544A", "hood": "#383229"},
                       "add": [_hair(cheek=True, bald_m=0.070, side_m=-0.115, back_m=-0.15, temple_m=0.0, fringe_m=0.085, volume_m=0.010, wave_m=0.010, rag_m=0.036, clumps=8, rows=3),
                               {"type": "felt_hat", "key": "felt", "brow_m": 0.054, "cols": 12}, {"type": "caped_hood", "key": "hood", "down": True, "roll": False, "fall_m": 0.15}, {"type": "neck_folds", "key": "hood", "cols": 12},
-                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, off_top=0.058, off_hem=0.21)]},
+                              {"type": "beard", "key": "hair", "len_m": 0.075, "volume_m": 0.015, "clumps": 6, "over": True}, _SLEEVES, _cloak(hem_z=0.22, cols=7)]},
     "en_villager_f": {**_face(1680), "head": {"type": "hair"}, "texture": _POOR, "tunic": {**_HANG, **_WIDE, **_GOWN, "hem_z": 0.07},
                       "colours": {"tunic": "#4A4034", "sleeve": "#463C31", "wimple": "#857C69", "cuff": "#6A6250"},
                       "lined": ["wimple"], "add": [{"type": "caped_hood", "key": "wimple", "loose_m": 0.014, "peak_m": 0.008, "fall_m": 0.12, "brow_m": 0.050, "throat": True}, _SLEEVES]},
