@@ -82,9 +82,12 @@ func test_the_days_water_leaves_the_night_alone() -> void:
 	var night: Dictionary = {"day_k": 0.0, "cobble_w": 1.0, "mire": 0.4, "yard_k": 1.0, "pool": 1.0, "jointed": 0.0,
 			"hollow": 0.0, "level": 0.6, "shore": 0.009, "cart_rut": 0.4, "cart_fray": 0.9, "g_wetness": 1.0,
 			"mire_shore_day": 0.022, "square_stone_darken": 0.55, "yard_stone_darken": 0.4}
-	assert_almost(_rhs(code, "float paved = ", night), 0.0, 0.00001, "the rain puddles stay as they were")
-	assert_false(_rhs(code, "bool mud_water_here = ", night), "below .5 the night's water is as before")
-	assert_almost(_rhs(code, "float creep = ", night), 0.0, 0.00001)
+	var paved: float = _rhs(code, "float paved = ", night)
+	var mud_here: bool = _rhs(code, "bool mud_water_here = ", night)
+	var creep: float = _rhs(code, "float creep = ", night)
+	assert_almost(paved, 0.0, 0.00001, "the rain puddles stay as they were")
+	assert_false(mud_here, "below .5 the night's water is as before")
+	assert_almost(creep, 0.0, 0.00001)
 	assert_true(code.contains("* cobble_w * day_k * up * puddle_amount * wet_gate;"), "no joint water by night")
 	assert_true(code.contains("max(max(0.006, fwidth(hollow) * 0.7), mire_shore_day * day_k);"), "the night's shore")
 	assert_true(code.contains("smoothstep(level - mix(0.012, shore + 0.006, day_k), level - shore, hollow)"), "its lip")
