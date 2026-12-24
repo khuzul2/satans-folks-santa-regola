@@ -20,7 +20,7 @@ const CONTRAST_MAX: float = 1.5
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
-	"audio": ["master_volume"],
+	"audio": ["master_volume", "music_volume", "sfx_volume"],
 	"access": ["subtitles", "head_bob"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
@@ -30,6 +30,8 @@ var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
 var fov: float = 75.0
 var master_volume: float = 1.0
+var music_volume: float = 1.0    # the Music bus: the tracks and the Shadow layers (Drone)
+var sfx_volume: float = 1.0      # the Sfx bus: every other sound
 var gamma: float = 1.0           # DisplayAdjust: 1 leaves the picture as made
 var contrast: float = 1.0
 var subtitles: bool = true
@@ -82,6 +84,8 @@ func load_settings(path: String = PATH) -> bool:
 	invert_y = _b(cfg.get_value("input", "invert_y", invert_y), invert_y)
 	fov = JsonUtil.to_float(cfg.get_value("video", "fov", fov))
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
+	music_volume = clampf(_number(cfg, "music_volume", music_volume, "audio"), 0.0, 1.0)
+	sfx_volume = clampf(_number(cfg, "sfx_volume", sfx_volume, "audio"), 0.0, 1.0)
 	gamma = clampf(_number(cfg, "gamma", gamma), GAMMA_MIN, GAMMA_MAX)
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
@@ -138,8 +142,8 @@ func _load_film(cfg: ConfigFile) -> void:
 	film_edges = clampf(_number(cfg, "film_edges", film_edges), 0.0, 1.0)
 
 
-func _number(cfg: ConfigFile, key: String, def: float) -> float:
-	var v: Variant = cfg.get_value("video", key, def)
+func _number(cfg: ConfigFile, key: String, def: float, section: String = "video") -> float:
+	var v: Variant = cfg.get_value(section, key, def)
 	if v is float or v is int:
 		var f: float = JsonUtil.to_float(v)
 		if is_finite(f):
