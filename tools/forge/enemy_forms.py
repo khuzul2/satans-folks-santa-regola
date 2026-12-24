@@ -604,8 +604,29 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
             raise RuntimeError("unknown piece type " + typ)
         P.end(it.get("size", DEFAULT_SIZE.get(typ, "m")), share, bone if typ in ("beam",) and bone else None, seg)
         out[f"{n_item}_{typ}"] = kit.extra_tris - before
+    if any(it["type"] == "cloak" and it.get("clear_m") for it in items):
+        _draw_in_back(kit, fr)
     out["pieces_total"] = sum(out.values())
     return out
+
+
+BACK_DRAWN_IN = 0.55                    # share of its depth the back gives up under a cloak
+
+
+def _draw_in_back(kit: gk.Kit, fr) -> None:
+    """The back under a cloak is never seen, and a runner's shoulder blades push through the cloth: it is drawn in. After all pieces, which are measured on it."""
+    top, low = fr.z_neck - 0.03, fr.z_hip - 0.02
+    moves = []
+    for v in kit.body_verts:
+        if not v.is_valid or not low < v.co.z < top or abs(v.co.x) > 0.20:
+            continue
+        cx, cy, ax, _ay = kit.section(v.co.z)
+        if v.co.y <= cy:
+            continue
+        side = 1.0 - gk.smooth(0.72, 1.05, abs(v.co.x - cx) / max(ax, 0.01))
+        moves.append((v, (v.co.y - cy) * BACK_DRAWN_IN * side * gk.smooth(top, top - 0.05, v.co.z)))
+    for v, by in moves:
+        v.co.y -= by
 
 
 DEFAULT_SIZE = {"neck_folds": "l", "felt_hat": "m", "oversleeve": "m", "hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
