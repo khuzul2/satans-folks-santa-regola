@@ -104,7 +104,8 @@ func test_counts_places_clothes_and_poses_on_every_plot() -> void:
 				var off: Vector2 = m.spot - plot
 				var behind_heap: bool = off.x >= BurialRules.BEHIND_HEAP_X.x
 				assert_true(gap >= 0.59 and gap <= 3.5, "%s gap %.2f at %s" % [at, gap, off])
-				outside += 1 if gap > 1.41 and not behind_heap else 0
+				outside += 1 if gap > BurialRules.RING_MAX_M + 0.01 and not behind_heap else 0
+				assert_false(BurialRules.RIM.grow(BurialRules.FEET_M - 0.001).has_point(off), "%s stands on the rim at %s" % [at, off])
 				assert_false(BurialRules.on_heap(m.spot, plot), "%s stands on the heap" % at)
 				assert_false(off.x > 0.0 and absf(off.y) < BurialRules.PATH_HALF_M, "%s stands in the gap to the path" % at)
 				for older: int in range(index):

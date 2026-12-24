@@ -31,9 +31,11 @@ const TOWER: Rect2 = Rect2(-10.0, -9.0, 4.0, 9.0)         # the church tower: by
 const GRAVE_HALF: Vector2 = Vector2(0.5, 1.1)             # the pit
 const HEAP: Rect2 = Rect2(0.5, -1.8, 1.75, 3.6)           # the spoil heap and spade, from the pit's middle: nobody stands there
 const OLD_GRAVE: Rect2 = Rect2(-0.55, -2.05, 1.1, 3.2)    # an older grave's cross and mound, from its plot's middle
+const RIM: Rect2 = Rect2(-1.54, -2.0, 2.04, 3.91)        # the raised rim round the pit (25 cm high), from the pit's middle
+const FEET_M: float = 0.15                                # nobody's feet on the rim
 const BODY_M: float = 0.3
 const RING_MIN_M: float = 0.6
-const RING_MAX_M: float = 1.4
+const RING_MAX_M: float = 1.8                             # from the pit's edge; the rim takes up to 1.04 m of it
 const BEHIND_HEAP_X: Vector2 = Vector2(2.55, 3.1)         # on the heap's side they stand behind it
 const PATH_HALF_M: float = 0.9                            # a gap toward the church path (+X), so the grave is seen from there
 const MIN_APART_M: float = 0.65
@@ -155,6 +157,8 @@ static func may_stand(p: Vector2, plot: Vector2, blocked: Array[Rect2], slack: f
 	var off: Vector2 = p - plot
 	if p.x < WEST_LIMIT_X or (off.x > 0.0 and absf(off.y) < PATH_HALF_M) or on_heap(p, plot):
 		return false
+	if RIM.grow(FEET_M).has_point(off):
+		return false
 	if plot.y < 0.0 and p.x > TOWER.position.x - BODY_M:      # nobody round the tower's corner, out of sight of the grave
 		return false
 	for r: Rect2 in blocked:
@@ -168,7 +172,7 @@ static func may_stand(p: Vector2, plot: Vector2, blocked: Array[Rect2], slack: f
 
 ## Two or three little groups: north and south of the pit, at its west end, or behind the heap.
 static func _groups(rng: RandomNumberGenerator, count: int, plot: Vector2, blocked: Array[Rect2]) -> Array[Vector2]:
-	var anchors: Array[Vector2] = [Vector2(0.0, 2.0), Vector2(0.0, -2.0), Vector2(-1.4, 0.0), Vector2(2.8, 1.5), Vector2(2.8, -1.5)]
+	var anchors: Array[Vector2] = [Vector2(0.0, 2.5), Vector2(0.0, -2.5), Vector2(-2.3, 0.0), Vector2(2.8, 1.5), Vector2(2.8, -1.5)]
 	var order: Array[int] = [0, 1, 2, 3, 4]
 	_shuffle(rng, order)
 	var by_the_pit: int = 0 if order.find(0) < order.find(1) else 1  # the first group stands close, not behind the heap

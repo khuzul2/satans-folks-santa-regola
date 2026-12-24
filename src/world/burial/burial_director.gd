@@ -13,6 +13,8 @@ const KIT: String = "res://assets/library/kenney-graveyard-kit/models/props/kenn
 const STAND_IN_GRAVE: String = "coffin"
 const STAND_IN_CROSS: String = "gravestone-cross"
 const MOUND: String = "res://scenes/world/props/dressing/grave_mound.tscn"
+## The low earth mounds under the crosses that bring none; grave_mound.tscn stands in until they are on main.
+const BARE_MOUNDS: Array[String] = ["res://assets/forged/props/grave_mound_a.glb", "res://assets/forged/props/grave_mound_b.glb"]
 const CROSS_LETTERS: String = "abcdef"
 const HEAD_OF_GRAVE: Vector2 = Vector2(0.0, -1.85)   # the foot of the cross; the grave runs from it to +Z
 const BARE_CROSSES: String = "cdf"                  # these models bring no mound of their own
@@ -338,7 +340,9 @@ func _show_crosses(n: int) -> void:
 		var letter: String = CROSS_LETTERS[i]
 		_place(_cross_root, _model(CROSS % letter, STAND_IN_CROSS), BurialRules.PLOTS[i] + HEAD_OF_GRAVE, 0.0)
 		if BARE_CROSSES.contains(letter) or not ResourceLoader.exists(CROSS % letter):
-			_place(_cross_root, load(MOUND) as PackedScene, BurialRules.PLOTS[i], 180.0)
+			var mound: String = BARE_MOUNDS[i % BARE_MOUNDS.size()]
+			var there: bool = ResourceLoader.exists(mound)
+			_place(_cross_root, load(mound if there else MOUND) as PackedScene, BurialRules.PLOTS[i], 0.0 if there else 180.0)
 
 
 ## A low box where the spoil heap of the open grave lies: nobody walks through it.
