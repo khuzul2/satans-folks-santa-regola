@@ -100,7 +100,7 @@ func test_the_days_water_leaves_the_night_alone() -> void:
 	assert_true(code.contains("mix(mix(wet_albedo_day, mire_wet_albedo_day, mire), 1.0, cobble_w), day_k), wet);"), "night wet: one half")
 	assert_true(code.contains("* (1.0 - cobble_w * day_k), mix(puddle, smoothstep(0.0, 0.5, puddle), day_k));"), "night: flat where wet")
 	assert_true(code.contains("rough = mix(rough, puddle_roughness, mix(puddle, smoothstep(0.85, 1.0, puddle), day_k));"), "night gloss")
-	assert_true(code.contains("* day_k * cobble_w;") and code.contains("albedo *= 1.0 + paving_dusk_lift * low_light;"), "no dusk lift by night")
+	assert_true(code.contains("* day_k * smoothstep(0.7, 0.95, cobble_w);") and code.contains("albedo *= 1.0 + paving_dusk_lift * low_light;"), "no dusk lift by night")
 	assert_true(code.contains("if (cobble_w * day_k * wet > 0.0) {"), "no paving sheen by night")
 
 

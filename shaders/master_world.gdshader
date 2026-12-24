@@ -835,7 +835,7 @@ void fragment() {
 	albedo *= mix(1.0, mix(yard_bare_night_gain.x, yard_bare_night_gain.y, g_wetness), min(2.0 * yard_k, 1.0) * (1.0 - cobble_w) * (1.0 - day_k));   // earth and mud where turf stood
 	albedo *= 1.0 + ((yard_night_lift + yard_night_rain_lift * g_wetness) * (1.0 - day_k) - yard_day_darken * day_k) * cobble_w * yard_k;   // the inn yard's stones: darker by day, and by night as bright as the grass they replaced
 	// the paving's darkening is for daylight: in the low light of dawn and dusk it is taken back, before the night's own
-	float low_light = (smoothstep(17.0, 18.2, g_time_of_day) + 1.0 - smoothstep(6.8, 8.2, g_time_of_day)) * day_k * cobble_w;
+	float low_light = (smoothstep(17.0, 18.2, g_time_of_day) + 1.0 - smoothstep(6.8, 8.2, g_time_of_day)) * day_k * smoothstep(0.7, 0.95, cobble_w);    // real paving only: a single stone lifted lay as a pale spot
 	albedo *= 1.0 + paving_dusk_lift * low_light;
 	rough = mix(rough, mire_roughness, mire * 0.8 * mire_act * (1.0 - road_night));
 	flat_k = max(wet * mix(0.25 * (2.0 - mire), 0.5, road_night) * (1.0 - cobble_w * day_k), mix(puddle, smoothstep(0.0, 0.5, puddle), day_k));   // wet mud keeps its clods
