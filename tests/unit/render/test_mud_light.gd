@@ -18,6 +18,22 @@ func test_a_drizzle_is_lighter_by_day_only() -> void:
 	env.free()
 
 
+func test_rain_is_lighter_by_day_only() -> void:
+	var env: WorldEnvironmentController = WorldEnvironmentController.new()
+	env.tuning = load(WorldEnvironmentController.TUNING_PATH)
+	var day: float = env.tuning.rain_day_ambient_mul
+	assert_true(day > 1.0)
+	assert_almost(env.rain_ambient_mul(12.0), 1.0, 0.0001, "no rain, no lift")
+	env.set("_weather_from", Enums.Weather.RAIN)
+	env.set("_weather_to", Enums.Weather.RAIN)
+	env.set("_weather_t", 1.0)
+	assert_almost(env.rain_ambient_mul(12.0), day, 0.0001)
+	assert_almost(env.drizzle_ambient_mul(12.0), 1.0, 0.0001, "rain is not drizzle")
+	for hour: float in [23.0, 0.0, 3.0]:
+		assert_almost(env.rain_ambient_mul(hour), 1.0, 0.0001, "the night is the rain night at %.0f" % hour)
+	env.free()
+
+
 func test_the_mud_reads_the_road_in_one_place() -> void:
 	var map: String = FileAccess.get_file_as_string("res://shaders/inc/road_map.gdshaderinc")
 	assert_true(map.contains("uniform sampler2D ground_ctl") and map.contains("uniform sampler2D road_mud"))
