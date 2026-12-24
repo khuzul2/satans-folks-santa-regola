@@ -80,6 +80,9 @@ uniform float puddle_ripple : hint_range(0.0, 1.0) = 0.35;     // how much the r
 uniform float puddle_ripple_scale = 1.7;                        // ripples per metre
 uniform vec2 puddle_ripple_drift = vec2(0.05, 0.02);           // noise cycles per second, as water.gdshader drifts
 group_uniforms;
+// The houses' age: damp, runs, soot over the openings, moss, thatch. Needs albedo_tex and noise (above).
+#include "res://shaders/inc/house_age.gdshaderinc"
+
 group_uniforms grime;
 uniform float mud_line_height = 0.0;   // metres above ground_y; 0 = off
 uniform float mud_line_noise = 0.25;
@@ -754,6 +757,12 @@ void fragment() {
 		spec_k = 1.0 - 0.45 * gk;
 	}
 
+	float house_fill = 0.0;
+	float house_gloss = 1.0;
+	if (!splat_mode) {
+		house_fill = house_age(v_obj_pos, normalize(v_obj_n), UV, UV2, MODEL_MATRIX[3].xz, dist, albedo, rough, house_gloss);
+	}
+
 	// grime: mud line from the ground up, soot streaks
 	if (mud_line_height > 0.001) {
 		float hh = v_world_pos.y - ground_y;
@@ -1005,7 +1014,7 @@ void fragment() {
 		vec3 env = mix(lo, hi, sky * sky) * (0.06 + 0.30 * sky + 0.40 * band) * mix(0.24, 0.5, day_k) * (1.0 - 0.85 * dark_k);
 		vm_env = min(env * smoothstep(0.03, 0.12, metallic) * (1.0 - 0.5 * rough) * (1.0 - blood_cov), vec3(0.32)) * vm_env_gain;
 	}
-	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
+	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em + albedo * ao_v * house_fill;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * max(wet, max(mire * 0.7 * mire_act, pool))) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
 	v_gloss = 1.0;
@@ -1016,6 +1025,8 @@ void fragment() {
 		float broken = smoothstep(0.42, 0.66, nz_value(v_world_pos.xz * 4.0 + 57.0));
 		v_gloss = mix(1.0, mix(inn_dry_night_gloss, inn_wet_night_gloss * mix(0.2, 1.0, broken) * (1.0 - 0.6 * puddle), g_wetness), yard_in);
 	}
+	SPECULAR *= house_gloss;
+	v_gloss *= house_gloss;
 	SPECULAR *= mix(1.0, yard_day_spec, cobble_w * min(2.0 * yard_k, 1.0) * day_k);
 	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	SPECULAR *= 1.0 - trunk_mist;

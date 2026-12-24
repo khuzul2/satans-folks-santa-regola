@@ -12,6 +12,7 @@ import json
 import math
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,6 +22,18 @@ import glb_bbox  # noqa: E402
 
 OUT = os.path.join(ROOT, "content_src", "world", "out", "dressing.json")
 INDOOR, SOLID, FLOAT = 1, 2, 4
+
+
+def _thatched() -> dict:
+    """The houses under thatch -> the width of their front in metres, read from the scripts that build them."""
+    with open(os.path.join(HERE, "village_houses.gd"), encoding="utf-8") as f:
+        table = f.read().split("const THATCHED", 1)[1].split("\n}", 1)[0]
+    with open(os.path.join(HERE, "author_village.gd"), encoding="utf-8") as f:
+        wide = {m[0]: int(m[1]) for m in re.findall(r'make\("(\w+)", (\d+),', f.read())}
+    return {poi: wide[poi] for poi in re.findall(r'"(poi_\w+)"', table)}
+
+
+THATCHED = _thatched()
 
 # ---------------------------------------------------------------------------------------------------- catalogue
 # key -> dict(end, shadow, solid, box (solid collider size, unscaled), r (spacing radius), flat)
@@ -529,12 +542,20 @@ def dress_house(poi, idx):
         add(poi, r.choice(WEEDS), door_x + 2.6 * side + r.uniform(-0.5, 0.5), fz + 0.5 + r.random() * 0.2, r.uniform(0, 360), r.uniform(0.4, 0.65), own_foot=True, ignore_nogo=True)
     add(poi, "dr/puddle_mud", door_x + r.uniform(-0.8, 0.8) + 1.4 * side, fz + 3.0 + r.random(), r.uniform(0, 360), r.uniform(0.7, 1.2), own_foot=True, ignore_nogo=True)
     # --- vines up the walls
+    half = THATCHED.get(poi, 0) / 2.0    # low thatch has no verge for a vine to follow: flat ones on the wall itself, under the eave
     if r.random() < 0.7:
         vine = r.choice(["mk/prop-vine1", "mk/prop-vine2", "mk/prop-vine4"])
-        add(poi, vine, -side * (hw * 0.4), fz + 0.06, 0.0, 1.0, y=2.8, flags=FLOAT, own_foot=True, ignore_nogo=True, check=False)
+        x = -side * (hw * 0.4)
+        if half:
+            x = max(-half + 0.85, min(half - 0.95, x + cx)) - cx
+        add(poi, vine, x, fz + 0.06, 0.0, 1.0, y=2.8, flags=FLOAT, own_foot=True, ignore_nogo=True, check=False)
     if r.random() < 0.5:
         vine = r.choice(["mk/prop-vine5", "mk/prop-vine6"])
-        add(poi, vine, side * (hw + 0.05), fz - d * 0.5, -90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)   # PM1-R5-F: the ivy hung inside the wall
+        if half:
+            flat = "mk/prop-vine1" if vine == "mk/prop-vine5" else "mk/prop-vine2"
+            _add(poi, flat, side * (half + 0.06), fz - d * 0.5, 90.0 * side, 1.0, y=2.5, flags=FLOAT, check=False)
+        else:
+            add(poi, vine, side * (hw + 0.05), fz - d * 0.5, -90.0 * side, 1.0, y=2.6, flags=FLOAT, check=False)   # PM1-R5-F: the ivy hung inside the wall
 
 
 # ---------------------------------------------------------------------------------------------------- the square

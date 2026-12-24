@@ -1028,5 +1028,6 @@
    }
   }
  ],
+ "set_down": [["rock-medium-1", 28.74, -86.35, 1.9]],
  "authored": "res://content_src/world/out/village_trees.json"
 }
