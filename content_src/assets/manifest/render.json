@@ -64,7 +64,8 @@
       "source_material": "splat.png",
       "source_licence": "original (CC0)",
       "paths": [
-        "assets/forged/world/inn_stones.png"
+        "assets/forged/world/inn_stones.png",
+        "assets/forged/world/inn_stones.json"
       ],
       "shader_uses": "terrain_master.tres inn_bake (the inn yard's paving: ground and rain rings), read linear, no mipmaps"
     }

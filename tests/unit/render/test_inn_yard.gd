@@ -108,6 +108,15 @@ func test_the_baked_yard_is_the_rule() -> void:
 	for line: String in ["compress/mode=0", "mipmaps/generate=false", "detect_3d/compress_to=0"]:
 		assert_true(settings.contains(line), line)
 	assert_true(code.contains("uniform sampler2D inn_bake : hint_default_black, filter_linear, repeat_disable;"), "plain values, held at the edge")
+	# the yard's numbers the picture was made with (a changed step alone moves too few stones for the samples below)
+	var used: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/forged/world/inn_stones.json"))
+	for named: String in ["inn_yard", "inn_door"]:
+		var made_with: Array = used[named]
+		assert_eq(PackedFloat64Array(made_with), _uniform(named), named + ": run inn_stones.py again")
+	for named: String in ["inn_stone_step", "inn_bake_half"]:
+		var made_with: Array = used[named]
+		var number: float = made_with[0]
+		assert_almost(number, _number(named), 0.0001, named + ": run inn_stones.py again")
 	var baked: Image = _image("res://assets/forged/world/inn_stones.png")
 	var splat: Image = _image(GrassField.SPLAT_PATH)
 	var lattice: Image = _image("res://shaders/inc/noise_lattice.png")

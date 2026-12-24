@@ -3,12 +3,14 @@
 Reads assets/forged/world/splat.png and shaders/inc/noise_lattice.png, with the yard's numbers from
 shaders/inc/puddle.gdshaderinc, and writes assets/forged/world/inn_stones.png: a square round the yard's middle,
 INN_BAKE_HALF m each way (the include's inn_bake_half), RGB, read linear:
-  R  how much the place is paving (mud_inn_field), for the joints and far off
+  R  how much the place is paving (field below), for the joints and far off
   G  what a whole stone whose centre lies here is: paving, or (0) left to the mud; a single covered stone among
      paving stays paving
 Run again after any change of the yard's numbers or of splat.png: python content_src/world/inn_stones.py
-(tests/unit/render/test_inn_yard.gd holds the picture to the rule).
+(tests/unit/render/test_inn_yard.gd holds the picture to the rule). The yard's numbers it was made with are written
+beside it, to assets/forged/world/inn_stones.json: the test compares them with the include's.
 """
+import json
 import re
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from splat import fix_alpha_border
 ROOT = Path(__file__).resolve().parents[2]
 INCLUDE = ROOT / "shaders/inc/puddle.gdshaderinc"
 OUT = ROOT / "assets/forged/world/inn_stones.png"
+USED = ("inn_yard", "inn_door", "inn_stone_step", "inn_bake_half")
 SIZE = 512
 WORLD_HALF = 512.0
 
@@ -63,7 +66,7 @@ class Yard:
         return bilinear(self.lattice, ix + fx * fx * (3.0 - 2.0 * fx), iy + fy * fy * (3.0 - 2.0 * fy))
 
     def field(self, x, z):
-        """mud_inn_at of the rule: mud_inn_field with the yard judged at the place."""
+        """How much the place is paving: the path's bare earth, ragged, inside the yard judged at the place."""
         cx, cz, core, outer = self.yard
         d = np.hypot(x - cx, z - cz)
         yard = np.where(d < outer + 2.0, 1.0 - smoothstep(core, outer, d + (self.noise(x * 0.7, z * 0.7) - 0.5) * 3.0), 0.0)
@@ -94,5 +97,6 @@ def bake():
 if __name__ == "__main__":
     px = bake()
     Image.fromarray(px, "RGB").save(OUT)
+    OUT.with_suffix(".json").write_text(json.dumps({name: uniform(name) for name in USED}) + "\n", encoding="utf-8", newline="\n")
     print("paving share %.3f, stones' %.3f, edge %d" % (px[..., 0].mean() / 255.0, px[..., 1].mean() / 255.0,
           max(px[0].max(), px[-1].max(), px[:, 0].max(), px[:, -1].max())))
