@@ -107,6 +107,7 @@
       "type": "scarf",
       "key": "scarf",
       "ragged": true,
+      "rise_m": 0.004,
       "size": "m"
     },
     {
