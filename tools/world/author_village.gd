@@ -58,8 +58,10 @@ const BUTTRESSES: Array[Array] = [
 	[Vector3(-2.3, 0.0, -3.2), 180.0, 1.04],
 	[Vector3(2.1, 0.0, -3.2), 180.0, 0.9]]
 const TOWER_BUTTRESS_UP: float = 7.0
-## The corner stones are solid: the lantern hangs from one of them.
-const TOWER_CORNER_SOLID: Vector3 = Vector3(0.54, 12.0, 0.54)
+## The corner stones are solid from above a head on (the lantern hangs from one of them): below, the walls behind them stop a body and
+## the lane to the priest's house keeps its width.
+const TOWER_CORNER_HALF: float = 0.27
+const TOWER_CORNER_FROM: float = 2.4
 const GRAVES: String = "res://content_src/world/graves.json"
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
@@ -478,8 +480,14 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	# Long and short corner stones; two worn kinds, so that no two corners in view are the same.
 	for side: int in range(4):
 		var turn: Basis = Basis(Vector3.UP, deg_to_rad(90.0 * side))
-		b.model("res://assets/forged/props/tower_quoins_%s.glb" % ("a" if side % 2 == 0 else "b"), at + turn * Vector3(half, 0.0, half), 90.0 * side,
-				TOWER_CORNER_SOLID)
+		var corner: Vector3 = at + turn * Vector3(half, 0.0, half)
+		b.scene("res://assets/forged/props/tower_quoins_%s.glb" % ("a" if side % 2 == 0 else "b"), corner, 90.0 * side)
+		var points: PackedVector3Array = PackedVector3Array()
+		for sx: float in [-TOWER_CORNER_HALF, TOWER_CORNER_HALF]:
+			for sz: float in [-TOWER_CORNER_HALF, TOWER_CORNER_HALF]:
+				points.append(Vector3(sx, 0.0, sz))
+				points.append(Vector3(sx, STOREY * (TOWER_STOREYS + 1) - TOWER_CORNER_FROM, sz))
+		b.hull(points, corner + Vector3(0.0, TOWER_CORNER_FROM, 0.0))
 	# Buttresses where nothing passes: clear of the door, the lane to the priest's house, the nave and the lantern.
 	for row: Array in BUTTRESSES:
 		var foot: Vector3 = row[0]
