@@ -70,8 +70,6 @@ const OWN_MOUND: Array[String] = ["grave_cross_a", "grave_cross_b", "grave_cross
 ## Whoever builds the crypt stair takes this cover away (P3-90).
 const CRYPT_AT: Vector3 = Vector3(9.0, 0.0, 9.885)
 const CRYPT_COVER: Vector3 = Vector3(4.5, 0.4, 6.27)
-## The ground's own material: it goes by the place in the world, so mud, cobbles, rain and puddles run on over the cover.
-const CRYPT_EARTH: String = "res://scenes/world/terrain_master.tres"
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
 const FIRST_SQUARE_LANTERN: int = 5
@@ -85,6 +83,7 @@ const FIRST_YARD_LANTERN: int = 112
 const POST_LANTERN_SCALE: float = 0.75
 
 var _only: String = ""
+var _failed: bool = false
 
 
 func _ready() -> void:
@@ -93,7 +92,7 @@ func _ready() -> void:
 			_only = arg.substr(7)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SRC_DIR))
 	var ok: bool = _author_all()
-	get_tree().quit(0 if ok else 1)
+	get_tree().quit(0 if ok and not _failed else 1)
 
 
 func _wanted(id: String) -> bool:
@@ -607,7 +606,13 @@ func _churchyard(b: VillageBuilder) -> void:
 	b.scene("res://assets/forged/props/crypt_seal.glb", CRYPT_AT, 5.0)
 	# The terrain is cut out here for the crypt stair that comes later (holes.json): until then flush earth covers it. Last, so that the
 	# numbered names of the lamps stay.
-	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), CRYPT_EARTH)
+	# It wears a copy of the ground's material: that goes by the place in the world, so mud, rain and puddles run on over the
+	# cover. The terrain's own material is the terrain's alone (GroundMaterials).
+	var saved: Error = GroundMaterials.save_cover(load(GroundMaterials.TERRAIN) as ShaderMaterial)
+	if saved != OK:
+		push_error("author_village: cannot write %s: %s" % [GroundMaterials.EARTH_COVER, error_string(saved)])
+		_failed = true
+	b.box(CRYPT_COVER, CRYPT_AT + Vector3(0.0, -CRYPT_COVER.y * 0.5 - 0.004, 0.0), GroundMaterials.EARTH_COVER)
 
 
 # ----------------------------------------------------------------------------------------------- smith
