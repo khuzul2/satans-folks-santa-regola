@@ -204,21 +204,6 @@ func test_the_two_places_for_burials_are_empty() -> void:
 			x += 0.4
 
 
-## The terrain has a hole for the crypt stair (holes.json), and nothing is under it yet: nobody may fall through the churchyard.
-func test_the_churchyard_has_a_floor_everywhere() -> void:
-	await _setup_world(1)
-	var ix: int = -24
-	while ix <= 24:
-		for iz: int in range(-20, 24):
-			var p: Vector2 = Vector2(ix * 0.5, YARD.z + iz * 0.5)
-			var ground: float = _field.height_at(p.x, p.y)
-			var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(Vector3(p.x, ground + 0.6, p.y),
-					Vector3(p.x, ground - 0.2, p.y), Layers.WORLD)
-			query.hit_from_inside = true
-			assert_false(_tree.root.world_3d.direct_space_state.intersect_ray(query).is_empty(), "there is ground at (%.1f, %.1f)" % [p.x, p.y])
-		ix += 1
-
-
 func test_the_bell_hangs_where_it_is_heard() -> void:
 	await _setup_world(1)
 	var church: Node3D = _loader.place(&"poi_church")

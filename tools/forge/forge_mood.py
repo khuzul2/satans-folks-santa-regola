@@ -579,6 +579,18 @@ def build_grave_cross(p: dict) -> tuple[Mesh, dict]:
     return m, {}
 
 
+def _clod(m: Mesh, at: tuple[float, float, float], r: float, rng: random.Random) -> None:
+    """A lump of earth: an uneven body of eight faces."""
+    x, y, z = at
+    turn = rng.uniform(0, math.tau)
+    ring = [m.vert((x + math.cos(turn + math.tau * k / 4) * r * rng.uniform(0.75, 1.25), y + math.sin(turn + math.tau * k / 4) * r * rng.uniform(0.75, 1.25), z + r * rng.uniform(-0.2, 0.2))) for k in range(4)]
+    top = m.vert((x + r * rng.uniform(-0.3, 0.3), y + r * rng.uniform(-0.3, 0.3), z + r * rng.uniform(0.55, 0.85)))
+    low = m.vert((x, y, z - r * 0.8))
+    for k in range(4):
+        m.face([ring[k], ring[(k + 1) % 4], top], "soil")
+        m.face([ring[(k + 1) % 4], ring[k], low], "soil")
+
+
 def build_grave_mound(p: dict) -> tuple[Mesh, dict]:
     """The earth of an old grave, sunk and uneven. Origin: its middle, on the ground; it runs along Godot Z."""
     m = Mesh()
@@ -617,14 +629,15 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
     pit at ground level; the pit runs along Y (Godot Z), its head end to Godot -Z. The foot of rim and heap goes 0.12 m into the ground."""
     m = Mesh()
     rng = random.Random(p["seed"])
-    n = 32
+    n = 40
     half, long = p["width"] / 2, p["length"] / 2
     rings = []
-    for grow, z, rough in ((0.62, -0.12, 0.0), (0.40, 0.05, 0.03), (0.20, 0.19, 0.07), (0.05, 0.25, 0.06), (0.0, 0.19, 0.03)):
+    for grow, z, rough in ((0.78, -0.12, 0.0), (0.60, 0.0, 0.05), (0.38, 0.09, 0.09), (0.19, 0.18, 0.12), (0.05, 0.22, 0.09), (0.0, 0.17, 0.04)):
         ring = []
         for i in range(n):
             x, y = _loop(i / n, half + grow, long + grow, 0.10 + grow * 0.8)
-            ring.append(m.vert((x + 0.07 * fbm(x * 2, y * 2, 1), y + 0.07 * fbm(x * 2, y * 2, 5), z + rough * fbm(x * 2.6, y * 2.6, 2))))
+            ragged = 0.07 + 0.10 * max(grow - 0.2, 0.0)                          # the foot of the rim runs out unevenly into the mud
+            ring.append(m.vert((x + ragged * fbm(x * 3.1, y * 3.1, 1), y + ragged * fbm(x * 3.1, y * 3.1, 5), z + rough * (fbm(x * 2.6, y * 2.6, 2) + 0.6 * fbm(x * 8.0, y * 8.0, 4)))))
         rings.append(ring)
     m.rings(rings, "soil")
     wall = [rings[-1]]                                                          # cut walls, their upper edge shared with the rim
@@ -638,6 +651,13 @@ def build_open_grave(p: dict) -> tuple[Mesh, dict]:
     for i in range(base, len(m.v)):                                             # its edge follows no ground: push it under
         x, y, z = m.v[i]
         m.v[i] = (x + 1.45, y, z - 0.06)
+    for _ in range(p["clods"]):                                                 # loose lumps on the rim, thinning out over the mud
+        a, far = rng.random(), 0.10 + 0.95 * rng.random() ** 1.4
+        x, y = _loop(a, half + far, long + far, 0.10 + far * 0.8)
+        if x > half + 0.35:                                                     # the heap lies there
+            continue
+        r = rng.uniform(0.035, 0.085) * (1.15 - 0.5 * far)
+        _clod(m, (x, y, max(0.20 - 0.27 * far, 0.0) + r * 0.25), r, rng)
     m.pole((1.30, -0.35, 0.35), (1.05, -0.62, 1.62), 0.021, 0.019, "timber", rng, 6, 3, 0.015)      # spade left in the heap
     m.pole((0.93, -0.59, 1.60), (1.17, -0.66, 1.64), 0.018, 0.018, "timber", rng, 5, 1, 0.0)
     m.block((0.19, 0.025, 0.30), (1.33, -0.32, 0.42), "timber", rng, 0.004, 0.02, 0.25)
