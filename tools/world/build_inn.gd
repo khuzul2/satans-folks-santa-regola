@@ -31,7 +31,7 @@ const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const GLOW_Z: float = 0.0
 const LANTERN_GLOW: float = 2.4   # the flame's spot on an iron lantern's glass; 16 burnt out to white (VIS-24)
-const LANTERN_FAR_GLOW: float = 2.4   # the far point; it takes the fog as the glass does, so fog weather dims both
+const LANTERN_FAR_GLOW: float = 6.0   # the far point; it takes the fog as the glass does, so fog weather dims both
 const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
@@ -807,7 +807,7 @@ var _far_mat: StandardMaterial3D
 
 
 ## The lantern as a point on the road at night: seen from far off, the small glass between its bars is only a few pixels.
-## A soft card in the flame's colour, turned to the eye and set just in front of the lantern, fades in from 20 to 30 m.
+## A soft card in the flame's colour, turned to the eye and set just in front of the lantern, fades in from 22 to 45 m.
 ## It only adds light (nothing to see once NightLights has put it out) and walls hide it.
 func _lantern_far(root: Node3D, at: Vector3) -> void:
 	var round_off: Gradient = Gradient.new()
@@ -830,10 +830,10 @@ func _lantern_far(root: Node3D, at: Vector3) -> void:
 	_far_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_far_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_far_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	_far_mat.distance_fade_min_distance = 20.0
-	_far_mat.distance_fade_max_distance = 30.0
+	_far_mat.distance_fade_min_distance = 22.0
+	_far_mat.distance_fade_max_distance = 45.0
 	var card: QuadMesh = QuadMesh.new()
-	card.size = Vector2(0.55, 0.66)
+	card.size = Vector2(0.42, 0.5)
 	card.center_offset = Vector3(0.0, 0.0, 0.45)    # turned to the eye with the card: clear of the glass and bars
 	var far: MeshInstance3D = MeshInstance3D.new()
 	far.mesh = card
