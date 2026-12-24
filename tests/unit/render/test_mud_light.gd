@@ -73,7 +73,7 @@ func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
 			assert_true(here, "mire %.2f at day_k %.2f mirrors the sky" % [mire, day_k])
 	assert_true(code.contains("if (mud_water_here && puddle > 0.0) {"), "the sky is drawn by that rule")
 	assert_true(code.contains("mix(puddle_body, mire_water_body, float(mud_water_here)), day_k)"), "and the body by the same")
-	assert_true(code.contains("float muddy = smoothstep(0.3, 0.7, mire);"))
+	assert_true(code.contains("float muddy = max(smoothstep(0.3, 0.7, mire), day_k * smoothstep(0.15, 0.38, mire));"))
 
 
 ## MOOD-6: the day's water and stone changes all vanish at day_k 0, where the nights were approved.
@@ -98,7 +98,9 @@ func test_the_days_water_leaves_the_night_alone() -> void:
 	assert_true(code.contains("yard_stone_darken, min(2.0 * yard_k, 1.0)) * day_k * cobble_w;"))
 	assert_true(code.contains("- yard_day_darken * day_k) * cobble_w * yard_k;"))
 	assert_true(code.contains("mix(mix(wet_albedo_day, mire_wet_albedo_day, mire), 1.0, cobble_w), day_k), wet);"), "night wet: one half")
-	assert_true(code.contains("* (1.0 - cobble_w * day_k), puddle);"))
+	assert_true(code.contains("* (1.0 - cobble_w * day_k), mix(puddle, smoothstep(0.0, 0.5, puddle), day_k));"), "night: flat where wet")
+	assert_true(code.contains("rough = mix(rough, puddle_roughness, mix(puddle, smoothstep(0.85, 1.0, puddle), day_k));"), "night gloss")
+	assert_true(code.contains("* day_k * cobble_w;") and code.contains("albedo *= 1.0 + paving_dusk_lift * low_light;"), "no dusk lift by night")
 	assert_true(code.contains("if (cobble_w * day_k * wet > 0.0) {"), "no paving sheen by night")
 
 

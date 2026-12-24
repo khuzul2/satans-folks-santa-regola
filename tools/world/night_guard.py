@@ -18,6 +18,9 @@ AREAS = (
     ("all", 0.25, 0.53, 1.0, 0.97, 0.05),
     ("path", 0.3125, 0.60, 0.71875, 1.0, 0.10),
 )
+# every view the guard judges, each under both night weathers: one missing or one too many fails the run
+VIEWS = ("cross", "gate", "inn", "lane", "lane_east", "paving_far", "paving_north", "road", "road_far", "square")
+EXPECTED = frozenset(f"{view}__{weather}_night" for view in VIEWS for weather in ("overcast", "rain"))
 MIN_LEVEL = 0.5  # of 255: below this a share of the mean says nothing
 
 
@@ -44,6 +47,11 @@ def main(args: list[str]) -> int:
     found = pairs(args)
     if not found:
         print("no night pairs in", " ".join(args))
+        return 2
+    names = {before.stem.removeprefix("nodrops_").removesuffix("_before") for before, _ in found}
+    if names != EXPECTED:
+        print("missing views:", " ".join(sorted(EXPECTED - names)) or "-")
+        print("unexpected views:", " ".join(sorted(names - EXPECTED)) or "-")
         return 2
     beyond = 0
     for before, after in found:
