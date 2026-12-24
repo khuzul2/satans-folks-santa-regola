@@ -69,6 +69,28 @@ static var _tuning: ExactCuts = null
 @export var merge_depth_add: float = 0.25
 @export var merge_width: float = 1.2
 
+# The club (ExactWoundClass crush). Its force runs from 0 (a light blow) to 1 (a heavy one) by the damage of the blow
+@export var crush_damage: Vector2 = Vector2(13.0, 36.0)   # the club's light and heavy damage
+@export var crush_split_force: float = 0.6      # from this force the skin splits where bone lies under it
+@export var crush_again_m: float = 0.12         # a blow this near an older wound lands on a wounded spot ...
+@export var crush_again_force: float = 0.25     # ... hits this much harder to look at, and splashes this much more
+@export var crush_again_blood: float = 2.6
+@export var spikes: Vector2i = Vector2i(3, 6)   # punctures of the club's iron spikes (a seeded pattern)
+@export var spike_spread_m: float = 0.045
+# the dent is real geometry (ExactDent): metres pushed in, and how wide the bowl is
+@export var dent_light_m: Vector2 = Vector2(0.010, 0.018)
+@export var dent_heavy_m: float = 0.028
+@export var dent_kill_m: float = 0.05           # a killing blow to the skull or the ribs
+@export var dent_limb_max_m: float = 0.024
+@export var dent_radius_m: float = 0.08
+@export var dent_head_radius_m: float = 0.09
+# a broken limb, for looks (ExactBrokenLimb): a killing or a limb-threshold blow to an arm or a leg
+@export var broken_deg: Vector2 = Vector2(17.0, 45.0)
+@export var broken_along: Vector2 = Vector2(0.3, 0.7)    # the break, as a share of the struck bone
+# a fork's holes are drawn out the way it was pulled
+@export var tine_stretch: Vector2 = Vector2(1.15, 1.5)
+@export var tine_reach_m: float = 0.4           # how far past the drawn tip a tine is followed along the shaft
+@export var thrust_soak: float = 1.5            # a slit bleeds this much more into the cloth than a sweep's gash
 # outside Ire a killing blow severs when it is strong (CombatActor.is_strong_blow); 0: from the damage that ends a Revived
 # (AmbushTuning.revive_head_blow_damage), so that there is one number. Tests set their own.
 @export var sever_min_damage: float = 0.0
@@ -122,6 +144,11 @@ func class_for(id: StringName, tags: int) -> ExactWoundClass:
 		if c.tags != 0 and (tags & c.tags) == c.tags:
 			return c
 	return null
+
+
+## The weapon id a class is named for, &"" when it goes by tags.
+func chop_id_of(wound_class: ExactWoundClass) -> StringName:
+	return wound_class.weapon_ids[0] if not wound_class.weapon_ids.is_empty() else &""
 
 
 ## The class a thrust of an edged weapon takes.

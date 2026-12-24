@@ -23,6 +23,8 @@ uniform vec4 ew_down[6];    // xyz gravity in the plane of the skin (unit, rest 
 uniform vec4 ew_pts[48];    // xyz point, w arc length from the first point (m)
 uniform vec4 ew_nrm[48];    // xyz outward skin normal
 uniform vec4 ew_run[18];    // xyz start of a run, w its length now (m); 0 = none
+uniform vec4 ew_style[6];   // x force 0..1 (crush), y 1: split skin (crush) or fork tine (stab), z 1: gear takes it, w 0 gash, 1 axe wedge, 2 thrust slit
+uniform vec4 ew_axis[6];    // xyz rest direction of the pull of a tine, w how far its hole is drawn out along it (>= 1)
 uniform bool ew_reduced = false;   // accessibility "reduced gore": a thin dark line, nothing else
 
 uniform vec3 ew_floor_color : source_color = vec3(0.085, 0.001, 0.010);
@@ -53,13 +55,19 @@ bool ew_near(vec3 p) {
 
 // Paint the wounds over `o`. p: rest position of this fragment; aa: metres per pixel; view_t: the view ray in rest space,
 // pointing to the eye, split into its part along the skin (xyz) and along the normal (w).
-void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
+void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, inout EwOut o) {
 	for (int k = 0; k < min(wound_count, EW_MAX); k++) {
 		vec3 sd = p - ew_sphere[k].xyz;
 		if (dot(sd, sd) > ew_sphere[k].w * ew_sphere[k].w) {
 			continue;
 		}
+		if (on_gear && ew_style[k].z < 0.5) {
+			continue;
+		}
 		int n = int(ew_info[k].x);
+		float force = ew_style[k].x;
+		bool mark = ew_style[k].y > 0.5;       // crush: split skin; stab: a fork's tine
+		int shape = int(ew_style[k].w + 0.5);  // gash: 1 wedge, 2 slit
 		float hw = ew_info[k].y;
 		float depth = ew_info[k].z;
 		float dry = ew_info[k].w;
@@ -89,7 +97,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 				s = mix(ew_pts[a].w, ew_pts[a + 1].w, t);
 			}
 		}
-		for (int i = 0; i < (kind == EW_GASH ? 0 : min(n, EW_PTS)); i++) {
+		for (int i = 0; i < (kind == EW_GASH ? 0 : min(n, kind == EW_CRUSH ? 1 : EW_PTS)); i++) {
 			int a = k * EW_PTS + i;
 			vec3 q = ew_pts[a].xyz;
 			float d2 = dot(p - q, p - q);
@@ -110,8 +118,19 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		float r = length(lat);
 		float side = dot(lat, across) < 0.0 ? -1.0 : 1.0;
 		vec3 lat_dir = lat / max(r, 1e-5);
+		if (kind == EW_STAB && mark) {
+			// a tine's hole, drawn out a little the way the fork was pulled
+			vec3 pull = ew_axis[k].xyz - nm * dot(ew_axis[k].xyz, nm);
+			if (dot(pull, pull) > 0.01) {
+				pull = normalize(pull);
+				float along_pull = dot(lat, pull);
+				lat -= pull * along_pull * (1.0 - 1.0 / max(ew_axis[k].w, 1.0));
+				r = length(lat);
+				lat_dir = lat / max(r, 1e-5);
+			}
+		}
 		float t01 = s / total;
-		float taper = pow(max(sin(PI * clamp(t01, 0.0, 1.0)), 0.0), 0.6);
+		float taper = pow(max(sin(PI * clamp(t01, 0.0, 1.0)), 0.0), shape == 1 ? 0.45 : 0.6);
 		if (kind != EW_GASH) {
 			// round: the noise runs along a coordinate that is continuous over the disc, and one edge goes all the way round
 			s = s * 0.17 + dot(lat, tg) * 1.3 + dot(lat, across) * 0.7;
@@ -121,8 +140,15 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		// each side of the gash has its own slow raggedness; fine tears only nick the edge (they must not ripple the inside)
 		float rag = nz_value(vec2(s * 70.0 + seed, side * 7.3 + seed)) - 0.5;
 		float rag2 = nz_value(vec2(s * 330.0 + seed, side * 3.1)) - 0.5;
+		if (shape > 0) {
+			// a chop and a thrust part cleanly: straight walls, no tears
+			rag *= 0.15;
+			rag2 *= 0.0;
+		}
 		float w = hw * taper * max(1.0 + rag * 0.7, 0.2);
-		if (kind == EW_STAB) {
+		if (kind == EW_STAB && mark) {
+			w = hw * (0.92 + 0.3 * nz_value(vec2(atan(dot(lat, tg), dot(lat, across)) * 2.0 + seed, seed)));
+		} else if (kind == EW_STAB) {
 			// a torn hole, not a disc: short splits round it, so that it reads as damage at fighting distance
 			float ang = atan(dot(lat, tg), dot(lat, across));
 			w *= 0.85 + 0.9 * nz_value(vec2(ang * 2.4 + seed, seed * 1.3));
@@ -134,6 +160,13 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		vec3 soak_dry = blood_soak_dry_color * 0.8;
 		float dd = clamp(dry, 0.0, 1.0);
 
+		if (ew_reduced && kind == EW_CRUSH) {
+			// a dull smudge: no split, no punctures, no line
+			float smudge = (1.0 - smoothstep(hw * 0.3, hw * 0.8, r)) * same;
+			o.albedo *= 1.0 - 0.45 * smudge;
+			o.cover = max(o.cover, smudge * 0.5);
+			continue;
+		}
 		if (ew_reduced) {
 			float line = (1.0 - smoothstep(0.0012, 0.0012 + aa, r)) * step(0.001, taper) * same;
 			o.albedo = mix(o.albedo, vec3(0.012, 0.004, 0.004), line * 0.9);
@@ -147,7 +180,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 		float blot = nz_fbm2(vec2(s * 75.0 + seed, side * r * 90.0 + seed * 3.0));
 		float soak_w = (0.007 + 0.022 * depth) * grow * (0.15 + 1.9 * blot * blot) * soak_k * (kind == EW_CRUSH ? 0.0 : 1.0);
 		if (kind == EW_STAB) {
-			soak_w = (0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
+			soak_w = (mark ? 0.009 + 0.010 * depth : 0.022 + 0.020 * depth) * grow * (0.6 + 0.8 * blot) * soak_k;   // the cloth round a hole drinks it
 		}
 		float soak = (1.0 - smoothstep(soak_w * 0.35, soak_w + aa, r - w)) * same * smoothstep(-0.05, 0.02, taper - 0.05 * blot);
 		if (soak > 0.001 && kind != EW_CRUSH) {
@@ -179,7 +212,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 				float lt = dot(q, normalize(cross(nm, g))) - wob;
 				float nof = abs(dot(q, nm));
 				float fr = clamp(al / max(rn.w, 0.001), 0.0, 1.0);
-				float wd = ew_run_width_m * (j == 0 ? (kind == EW_STAB ? 1.7 : 1.0) : 0.65) * mix(1.0, 0.4, fr)
+				float wd = ew_run_width_m * (kind == EW_STAB && mark ? 1.15 : (kind == EW_CRUSH ? 1.9 : (j == 0 ? (kind == EW_STAB ? 1.7 : 1.0) : 0.65))) * mix(1.0, 0.4, fr)
 						* (0.45 + 1.1 * nz_value(vec2(al * 95.0 + fj, 2.0)));
 				wd += 0.0022 * smoothstep(rn.w - 0.016, rn.w - 0.004, al);
 				wd *= smoothstep(rn.w + 0.007, rn.w - 0.003, al);
@@ -205,59 +238,141 @@ void ew_apply(vec3 p, float aa, vec4 view_t, inout EwOut o) {
 			continue;
 		}
 
-		// a crush: bruised and torn, a few small splits, dented; no opening and little wet
+		// a crush: a swollen, scraped bruise as wide as the club's head, with the small round holes of its spikes; a heavy
+		// blow over bone splits the skin in a ragged star, on soft parts it tears the cloth. Nothing here is a cut line.
 		if (kind == EW_CRUSH) {
-			float big = nz_fbm2(vec2(dot(d, tg), dot(d, across)) * 38.0 + seed);
-			float fine = nz_value(vec2(dot(d, tg), dot(d, across)) * 210.0 + seed * 2.0);
-			float q = r / max(hw * (0.55 + 0.9 * big), 1e-4);
-			float patch_k = (1.0 - smoothstep(0.55, 1.15, q + (fine - 0.5) * 0.35)) * same;
-			if (patch_k <= 0.001 && r > hw * 1.6) {
-				continue;
+			vec2 uv = vec2(dot(d, tg), dot(d, across));
+			float big = nz_fbm2(uv * 38.0 + seed);
+			float mid = nz_fbm2(uv * 95.0 + seed * 3.0);
+			float fine = nz_value(uv * 320.0 + seed * 2.0);
+			float q = r / max(hw * (0.62 + 0.76 * big), 1e-4) + (mid - 0.5) * 0.45;
+			float patch_k = (1.0 - smoothstep(0.7, 1.15, q + (fine - 0.5) * 0.25)) * same;
+			float heart = (1.0 - smoothstep(0.1, 0.75, q)) * same;
+			// blood soaked into what lies under it, as a blot: more below than above
+			vec3 gv = ew_down[k].xyz * ew_down[k].w;
+			vec2 low = uv - vec2(dot(gv, tg), dot(gv, across)) * hw * 0.55;
+			float blot_q = length(low) / max(hw * (0.35 + 0.95 * nz_fbm2(uv * 55.0 + seed * 5.0)) * (0.6 + 0.4 * grow), 1e-4);
+			float blotch = (1.0 - smoothstep(0.75, 1.0, blot_q + (fine - 0.5) * 0.2)) * same * smoothstep(0.45, 0.8, force) * (mark ? 1.0 : 0.55);
+			if (blotch > 0.001) {
+				vec3 col = min(mix(soak_wet, soak_dry, dd) * (0.55 + 0.6 * mid), o.albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
+				o.albedo = mix(o.albedo, col, blotch * 0.85);
+				o.rough = mix(o.rough, mix(0.5, 0.9, dd), blotch);
+				o.cover = max(o.cover, blotch);
 			}
-			// the bruise: the surface darkened toward a black plum, mottled; the heart of it darkest
-			vec3 bruise = mix(vec3(0.028, 0.004, 0.016), vec3(0.008, 0.002, 0.006), smoothstep(0.35, 0.7, big));
-			float heart = 1.0 - smoothstep(0.1, 0.8, q);
-			o.albedo = mix(o.albedo, mix(o.albedo * vec3(0.32, 0.17, 0.22), bruise, 0.45 + 0.5 * heart), patch_k * (0.75 + 0.25 * fine));
-			o.rough = mix(o.rough, 0.8, patch_k);
-			o.spec = mix(o.spec, 0.02, patch_k);
-			// splits: thin ragged slits across the patch, raw inside, a pale torn thread on the edge
-			for (int i = 0; i < 3; i++) {
-				float a = seed * 1.7 + float(i) * 2.3;
-				vec2 at = vec2(cos(a), sin(a)) * hw * (0.18 + 0.2 * float(i));
-				vec2 way = vec2(cos(a * 2.9 + 1.0), sin(a * 2.9 + 1.0));
-				vec2 v = vec2(dot(d, tg), dot(d, across)) - at;
-				float al = dot(v, way) / (hw * (0.62 - 0.1 * float(i)));
-				float off_s = dot(v, vec2(-way.y, way.x)) + (nz_value(vec2(al * 5.0, a)) - 0.5) * 0.006;
-				float wd = (0.0016 + 0.0016 * depth) * soak_k * max(1.0 - al * al, 0.0);
-				float cut = (1.0 - smoothstep(wd, wd + aa + 0.0004, abs(off_s))) * step(abs(al), 1.0) * same;
-				float rim = (1.0 - smoothstep(wd + 0.0006, wd + 0.0032 + aa, abs(off_s))) * step(abs(al), 1.0) * same;
-				o.albedo = mix(o.albedo, mix(o.albedo * 1.5 + vec3(0.012, 0.006, 0.006), vec3(0.05, 0.003, 0.006), fine), rim * 0.65 * (1.0 - cut));
-				o.albedo = mix(o.albedo, mix(vec3(0.042, 0.002, 0.006), vec3(0.022, 0.005, 0.005), dd), cut);
-				o.rough = mix(o.rough, mix(0.55, 0.85, dd), cut);
-				o.spec = mix(o.spec, mix(0.04, 0.02, dd), cut);
-				o.cover = max(o.cover, rim);
+			if (patch_k > 0.001) {
+				// the bruise: black plum at the heart, a mottled purple round it, the skin still showing at the rim
+				vec3 bruised = o.albedo * mix(vec3(0.46, 0.20, 0.30), vec3(0.20, 0.07, 0.13), heart) + vec3(0.006, 0.0008, 0.004);
+				bruised = mix(bruised, vec3(0.012, 0.002, 0.007), smoothstep(0.45, 0.75, mid) * (0.35 + 0.5 * force) * heart);
+				o.albedo = mix(o.albedo, bruised, patch_k * (0.8 + 0.2 * fine));
+				// scraped: grazed skin and frayed weave, raw grains thickest in the middle
+				float grain = smoothstep(0.56, 0.74, nz_value(uv * 210.0 + seed * 7.0) * 0.6 + mid * 0.4) * (1.0 - smoothstep(0.35, 0.9, q));
+				o.albedo = mix(o.albedo, mix(vec3(0.085, 0.008, 0.012), vec3(0.04, 0.012, 0.010), dd) * (0.6 + 0.9 * fine), grain * patch_k * 0.8);
+				float scuff = smoothstep(0.62, 0.8, nz_value(uv * 150.0 + seed)) * smoothstep(0.35, 0.7, q) * patch_k;
+				o.albedo = mix(o.albedo, o.albedo * 1.9 + vec3(0.012), scuff * 0.45);
+				o.rough = mix(o.rough, mix(0.62, 0.85, grain), patch_k);
+				o.spec = mix(o.spec, 0.04 * grain, patch_k);
+				o.cover = max(o.cover, patch_k);
 			}
-			// the dent, faked by the normal: h = -D (1 - (r/R)^2)^2
-			float rr = hw * 1.35;
-			float x = clamp(r / rr, 0.0, 1.0);
-			float dent = hw * (0.16 + 0.14 * depth);
-			o.grad += lat_dir * (4.0 * dent * x * (1.0 - x * x) / rr) * same;
-			o.grad += (tg * (big - 0.5) + across * (fine - 0.5)) * 0.7 * patch_k;
-			o.cover = max(o.cover, max(patch_k, (1.0 - smoothstep(0.7, 1.0, x)) * same * 0.5));
+			// swelling: a raised welt round the sunk middle
+			float x = clamp(r / (hw * 1.5), 0.0, 1.0);
+			o.grad += lat_dir * ((0.35 - 0.2 * force) * sin(2.0 * PI * x) * (1.0 - x)) * same;
+			o.grad += (tg * (big - 0.5) + across * (mid - 0.5)) * 1.1 * patch_k;
+			// heavy on cloth and soft flesh: the weave is burst in ragged holes over bruised flesh, pale threads round them
+			float torn_n = nz_fbm2(uv * 62.0 + seed * 11.0) - 0.42 * clamp(q * 1.2, 0.0, 1.0);
+			float heavy_k = smoothstep(0.5, 0.75, force) * (mark ? 0.0 : 1.0) * same;
+			float tear = smoothstep(0.30, 0.33, torn_n) * heavy_k;
+			float thread = smoothstep(0.25, 0.30, torn_n) * (1.0 - tear) * heavy_k;
+			o.albedo = mix(o.albedo, o.albedo * 2.6 + vec3(0.02, 0.017, 0.015), thread * step(0.45, fine) * 0.7);
+			o.albedo = mix(o.albedo, mix(vec3(0.045, 0.006, 0.012), vec3(0.10, 0.012, 0.016), smoothstep(0.55, 0.8, mid)) * (0.6 + 0.6 * fine), tear);
+			o.rough = mix(o.rough, 0.6, tear);
+			o.cover = max(o.cover, max(tear, thread));
+			o.open = max(o.open, tear);
+			// the split over bone: a ragged star, its edges crushed, shreds of tissue across it, blood standing in it
+			if (mark) {
+				float ang = atan(uv.y, uv.x);
+				float edge_n = (nz_value(vec2(ang * 5.0 + seed, seed)) - 0.5) * 0.55 + (fine - 0.5) * 0.3 + (mid - 0.5) * 0.6;
+				float reach = 0.0;
+				for (int i = 0; i < 4; i++) {
+					float way = seed * 2.3 + float(i) * 1.65 + 0.5 * sin(seed * 7.0 + float(i) * 3.1);
+					float lobe = max(cos(ang - way), 0.0);
+					lobe *= lobe * lobe * lobe;
+					reach = max(reach, lobe * lobe * (0.022 - 0.004 * float(i)));
+				}
+				float edge = (0.0095 + reach) * (0.6 + 0.5 * force) * soak_k * max(1.0 + edge_n, 0.35);
+				float gap = r - edge;
+				float rim = (1.0 - smoothstep(0.003, 0.011, gap + (mid - 0.5) * 0.009)) * same;
+				o.albedo = mix(o.albedo, mix(vec3(0.020, 0.002, 0.008), vec3(0.11, 0.014, 0.016), smoothstep(0.4, 0.7, fine * 0.5 + mid * 0.5)), rim * 0.85);
+				o.grad += lat_dir * (cos(PI * clamp(gap / 0.008, 0.0, 1.0)) * 0.9 * rim * step(0.0, gap));
+				float inside = (1.0 - smoothstep(-aa, aa, gap)) * same;
+				if (inside > 0.001) {
+					float deep = clamp(1.0 - r / max(edge, 1e-4), 0.0, 1.0);
+					vec3 raw = mix(ew_flesh_color * (0.55 + 0.9 * mid), ew_floor_color * (0.25 + 0.8 * fine), smoothstep(0.15, 0.6, deep + (big - 0.5) * 0.5));
+					// shreds bridging the split
+					vec2 turned = vec2(uv.x * cos(seed) + uv.y * sin(seed), uv.y * cos(seed) - uv.x * sin(seed));
+					float strand = 1.0 - smoothstep(0.06, 0.15, abs(fract(turned.x * 85.0 + (mid - 0.5) * 2.4) - 0.5));
+					strand *= step(0.52, nz_value(turned * 130.0 + seed)) * (1.0 - smoothstep(0.55, 0.85, deep));
+					raw = mix(raw, vec3(0.30, 0.09, 0.085) * (0.7 + 0.5 * fine), strand * (1.0 - dd * 0.5));
+					// a bare patch of bone at the bottom of the worst ones
+					float bone = smoothstep(0.62, 0.72, big + deep * 0.25) * smoothstep(0.8, 1.0, force) * smoothstep(0.45, 0.8, deep);
+					raw = mix(raw, ew_bone_color * (0.5 + 0.5 * fine), bone * 0.8);
+					raw = mix(raw, raw * 0.45, dd);
+					o.albedo = mix(o.albedo, raw, inside);
+					o.rough = mix(o.rough, mix(0.45, 0.85, dd), inside);
+					o.spec = mix(o.spec, 0.006 + 0.11 * smoothstep(0.68, 0.85, mid) * (1.0 - dd), inside);
+					o.open = max(o.open, inside);
+					o.grad = mix(o.grad, lat_dir * (1.4 * (1.0 - deep)) + (tg * (mid - 0.5) + across * (fine - 0.5)) * 0.9, inside);
+				}
+				o.cover = max(o.cover, max(rim, inside));
+			}
+			// the spikes' punctures: small round holes, irregular, a ring of raw skin round each
+			for (int i = 1; i < min(n, EW_PTS); i++) {
+				vec3 sp = p - ew_pts[k * EW_PTS + i].xyz;
+				sp -= nm * dot(sp, nm);
+				float sr = (0.0021 + 0.0011 * nz_value(vec2(float(i) * 7.0 + seed, 1.0))) * (0.85 + 0.35 * force) * (0.75 + 0.5 * fine);
+				float sd2 = length(sp);
+				float ring = (1.0 - smoothstep(sr * 1.3, sr * 2.6 + aa, sd2)) * same;
+				float hole = (1.0 - smoothstep(sr - aa * 0.5, sr + aa * 0.5, sd2)) * same;
+				o.albedo = mix(o.albedo, vec3(0.085, 0.006, 0.010) * (0.6 + 0.8 * mid), ring * 0.8);
+				o.albedo = mix(o.albedo, vec3(0.010, 0.0008, 0.0012), hole);
+				o.rough = mix(o.rough, 0.5, hole);
+				o.spec = mix(o.spec, 0.01, hole);
+				o.cover = max(o.cover, ring);
+			}
 			continue;
+		}
+
+		// an axe's chop: the margins crushed and bruised along the whole wedge
+		if (shape == 1) {
+			float bm = nz_fbm2(vec2(s * 110.0 + seed, side * r * 120.0));
+			float band = (1.0 - smoothstep(0.35, 1.0, (r - w) / (0.016 * (0.5 + bm)))) * same * smoothstep(0.02, 0.3, taper);
+			o.albedo = mix(o.albedo, mix(o.albedo * vec3(0.34, 0.13, 0.2), vec3(0.020, 0.002, 0.009), 0.5 + 0.4 * bm), band * 0.85);
+			o.spec = mix(o.spec, 0.015, band);
+			o.cover = max(o.cover, band);
+		}
+		// a tine's hole in cloth: a ring of burst, pale threads round it, one side wet and catching the light
+		if (kind == EW_STAB && mark) {
+			float ang = atan(dot(lat, tg), dot(lat, across));
+			float burst = nz_value(vec2(ang * 6.0 + seed, seed * 2.0));
+			float ring = (1.0 - smoothstep(0.0, 0.0022 + 0.005 * burst, r - w)) * same;
+			o.albedo = mix(o.albedo, mix(vec3(0.055, 0.003, 0.006), o.albedo * 2.4 + vec3(0.03, 0.022, 0.02), step(0.62, burst)), ring * 0.85);
+			float wet = (1.0 - smoothstep(0.0012, 0.0035, abs(r - w - 0.0012))) * smoothstep(0.2, 0.9, -dot(lat_dir, ew_down[k].xyz) * -1.0);
+			o.albedo = mix(o.albedo, vec3(0.16, 0.006, 0.014), wet * same * (1.0 - dd));
+			o.rough = mix(o.rough, 0.22, wet * same * (1.0 - dd));
+			o.spec = mix(o.spec, 0.22, wet * same * (1.0 - dd));
+			o.cover = max(o.cover, max(ring, wet * same));
 		}
 
 		// torn, raised lips
 		float nick = max(rag2 - 0.12, 0.0) * 0.55 * hw * taper;
 		float lip_w = (0.0032 + 0.22 * hw) * (0.6 + 0.8 * taper);
 		float q_lip = (r - w - nick) / lip_w;
-		if (q_lip > -0.05 && q_lip < 1.0) {
+		if (q_lip > -0.05 && q_lip < 1.0 && !(kind == EW_STAB && mark)) {
 			float m = (1.0 - smoothstep(0.75, 1.0, q_lip)) * same * smoothstep(0.02, 0.25, taper);
 			float h = (0.0016 + 0.12 * hw) * (0.6 + rag + 0.4);
 			o.grad += lat_dir * (cos(PI * clamp(q_lip, 0.0, 1.0)) * h * PI / lip_w * m * 0.4);
 			// frayed threads and skin tags across the cut
 			float fray = nz_value(vec2(s * 850.0 + seed, side * 5.0 + q_lip * 3.0));
-			float tag = smoothstep(0.66, 0.86, fray) * (1.0 - smoothstep(0.3, 0.9, q_lip + (0.5 - fray) * 0.6));
+			float tag = shape > 0 ? 0.0 : smoothstep(0.66, 0.86, fray) * (1.0 - smoothstep(0.3, 0.9, q_lip + (0.5 - fray) * 0.6));
 			o.albedo = mix(o.albedo, o.albedo * 1.6 + vec3(0.010, 0.008, 0.008), tag * m * 0.7);
 			o.spec = mix(o.spec, 0.01, m);
 			float red_edge = 1.0 - smoothstep(0.1, 0.75, q_lip + rag * 0.7);

@@ -20,6 +20,7 @@ const STAB_LENGTH_M: float = 0.012            # a gash of a single point is wide
 const HALF_WIDTH_MAX_M: float = 0.022
 const SAME_SIZE: float = 1.25                 # wounds within this factor of the smallest count as equally small
 const CRUSH_RUN: float = 0.3                  # x the length of the runs of a crush: little running blood
+const SOAK_MAX: float = 1.8                 # the shader reads kind x 2 + soak scale back apart below 2
 const PHASES: int = 6                         # bodies write their uniforms on different ticks
 
 const PUSH_S: float = 0.1                     # uniforms are written at most this often by tick
@@ -427,9 +428,15 @@ func _fitted(w: ExactWound) -> ExactWound:
 	out.kind = w.kind
 	out.half_width_m = w.half_width_m
 	out.depth = clampf(w.depth, 0.0, 1.0)
-	out.soak_scale = clampf(w.soak_scale, 0.05, 1.0)
+	out.soak_scale = clampf(w.soak_scale, 0.05, SOAK_MAX)
 	out.bone = w.bone
 	out.age_s = w.age_s
+	out.force = clampf(w.force, 0.0, 1.0)
+	out.mark = w.mark
+	out.shape = w.shape
+	out.on_gear = w.on_gear
+	out.way = w.way
+	out.stretch = maxf(w.stretch, 1.0)
 	var n: int = w.points.size()
 	var take: int = mini(n, MAX_POINTS)
 	for i: int in range(take):
@@ -479,7 +486,7 @@ func _push() -> void:
 			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / tau)) * share * w.soak_scale
 			max_len += _trickle(w) * share * w.soak_scale
 			if w.kind == ExactWound.Kind.CRUSH:
-				max_len *= CRUSH_RUN
+				max_len *= CRUSH_RUN if w.mark else 0.0    # only a split wells; a bruise does not run
 			if shown.starts.is_empty() or down.dot(shown.starts_down) < REST_COS:
 				shown.starts = _run_starts(w, down, shown.total)
 				shown.starts_down = down
@@ -507,12 +514,18 @@ func _push() -> void:
 
 
 func _push_geometry() -> void:
+	var style: PackedVector4Array = PackedVector4Array()
+	var axes: PackedVector4Array = PackedVector4Array()
+	style.resize(MAX_WOUNDS)
+	axes.resize(MAX_WOUNDS)
 	var pts: PackedVector4Array = PackedVector4Array()
 	var nrms: PackedVector4Array = PackedVector4Array()
 	pts.resize(MAX_WOUNDS * MAX_POINTS)
 	nrms.resize(MAX_WOUNDS * MAX_POINTS)
 	for k: int in range(_wounds.size()):
 		var w: ExactWound = _wounds[k]
+		style[k] = Vector4(w.force, 1.0 if w.mark else 0.0, 1.0 if w.on_gear else 0.0, float(w.shape))
+		axes[k] = Vector4(w.way.x, w.way.y, w.way.z, w.stretch)
 		var total: float = 0.0
 		for i: int in range(w.points.size()):
 			if i > 0:
@@ -521,6 +534,8 @@ func _push_geometry() -> void:
 			pts[k * MAX_POINTS + i] = Vector4(p.x, p.y, p.z, total)
 			var nv: Vector3 = w.normals[i]
 			nrms[k * MAX_POINTS + i] = Vector4(nv.x, nv.y, nv.z, 0.0)
+	_material.set_shader_parameter(&"ew_style", style)
+	_material.set_shader_parameter(&"ew_axis", axes)
 	_material.set_shader_parameter(&"ew_pts", pts)
 	_material.set_shader_parameter(&"ew_nrm", nrms)
 
@@ -528,6 +543,11 @@ func _push_geometry() -> void:
 ## Where blood leaves a wound: the lowest places of a gash (on its lower lip), of each puncture, of a crushed patch.
 func _run_starts(w: ExactWound, down: Vector3, total: float) -> PackedVector3Array:
 	var out: PackedVector3Array = PackedVector3Array()
+	if w.kind == ExactWound.Kind.CRUSH:           # from the split in the middle, side by side
+		var across: Vector3 = w.normals[0].cross(down).normalized()
+		for i: int in range(RUNS):
+			out.append(w.points[0] + down * w.half_width_m * 0.15 + across * w.half_width_m * 0.14 * float(i - 1))
+		return out
 	if w.kind != ExactWound.Kind.GASH:
 		var from: Array[Vector3] = []
 		from.assign(Array(w.points))

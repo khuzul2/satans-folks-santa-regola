@@ -25,6 +25,7 @@ class Blow extends RefCounted:
 	var ray: bool = false                # a point in flight or held still: it meets the skin along eye -> along, nothing is aimed
 	var tines: PackedVector3Array = PackedVector3Array()   # where the other points are, from the middle one (world, drawn way)
 	var struck_at: Vector3 = Vector3.ZERO     # set by ExactBody: the point of the skin that was wounded (world; zero: none)
+	var flat: Vector3 = Vector3.ZERO     # across the drawn blade, in its flat (world; zero: unknown)
 
 
 ## A point along a straight line: an arrow, a bolt, a thrown knife, a stab with what is in the hand.
@@ -44,6 +45,14 @@ const TIP_SLICE_M: float = 0.03          # vertices this near the far end of a m
 const TINE_APART_M: float = 0.04         # points farther apart than this are separate tines
 
 static var _tines: Dictionary[int, PackedVector3Array] = {}
+static var _held_flat: Vector3 = Vector3.ZERO     # of the weapon last seen by `blade` (the held models are flat in X)
+static var _frames: Array[Transform3D] = []       # ... its frame in the camera's space on the last ticks, newest last
+static var _camera: Transform3D = Transform3D()   # ... the camera, and how the held weapon was drawn
+static var _fov: float = 75.0
+static var _vm: Vector4 = Vector4()
+static var _tips: PackedVector3Array = PackedVector3Array()   # of the last model asked for its points: in frame space
+static var _tips_of: Dictionary[int, PackedVector3Array] = {}
+const FRAMES_KEPT: int = 4
 
 
 ## The points of a drawn weapon's model (the tines of a fork), each as an offset from their middle, in the space of
@@ -53,6 +62,7 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 		return PackedVector3Array()
 	var key: int = model.get_instance_id()
 	if _tines.has(key):
+		_tips = _tips_of[key]
 		return _tines[key]
 	var verts: PackedVector3Array = _verts(model, frame)
 	var top: float = -INF
@@ -83,6 +93,21 @@ static func tines(model: Node3D, frame: Transform3D) -> PackedVector3Array:
 		for at: Vector3 in sums:
 			out.append(at - middle)
 	_tines[key] = out
+	_tips_of[key] = PackedVector3Array(sums) if sums.size() > 1 else PackedVector3Array()
+	_tips = _tips_of[key]
+	return out
+
+
+## Where each point of the last fork asked about was drawn on the last ticks (world, newest first), from the held model's
+## own tips. Empty when no fork has been drawn.
+static func tine_paths() -> Array[PackedVector3Array]:
+	var out: Array[PackedVector3Array] = []
+	for tip: Vector3 in _tips:
+		var path: PackedVector3Array = PackedVector3Array()
+		for i: int in range(_frames.size() - 1, -1, -1):
+			path.append(_camera * apparent(Transform3D.IDENTITY, _fov, _vm, _frames[i] * tip))
+		if not path.is_empty():
+			out.append(path)
 	return out
 
 
@@ -161,6 +186,13 @@ static func apparent(camera: Transform3D, camera_fov_deg: float, vm: Vector4, po
 ## Blade base and tip as seen (world): `frame` is the drawn weapon's frame, `base_y` / `tip_y` along its blade.
 static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: float, tip_y: float) -> PackedVector3Array:
 	var xf: Transform3D = camera.global_transform
+	_held_flat = frame.basis.x.normalized()
+	_camera = xf
+	_fov = camera.fov
+	_vm = vm
+	_frames.append(xf.affine_inverse() * frame)
+	if _frames.size() > FRAMES_KEPT:
+		_frames.pop_front()
 	return PackedVector3Array([
 		apparent(xf, camera.fov, vm, frame * Vector3(0.0, maxf(base_y, NEAR_BASE_M), 0.0)),
 		apparent(xf, camera.fov, vm, frame * Vector3(0.0, tip_y, 0.0))])
@@ -170,6 +202,7 @@ static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: flo
 ## the blade is a stab: a short puncture along the blade.
 static func make(before: PackedVector3Array, now: PackedVector3Array, eye: Vector3, up: Vector3) -> Blow:
 	var out: Blow = Blow.new()
+	out.flat = _held_flat
 	out.eye = eye
 	out.up = up
 	out.drawn = [now]

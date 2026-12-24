@@ -370,7 +370,7 @@ void fragment() {
 		dv2 = dFdy(VERTEX);
 		dr1 = dFdx(v_rest);
 		dr2 = dFdy(v_rest);
-		ew_here = v_cap < 0.5 && v_gear < 0.5 && blood_mask_scale > 0.001 && ew_near(v_rest);
+		ew_here = v_cap < 0.5 && blood_mask_scale > 0.001 && ew_near(v_rest);   // gear takes only what its wound allows
 	}
 	if (ew_here) {
 		float g11 = dot(dv1, dv1);
@@ -385,7 +385,7 @@ void fragment() {
 			view_t = vec4(t_rest, abs(dot(VIEW, NORMAL)));   // the smooth normal: the facet's would step at its edges
 		}
 		float aa = max(length(dr1), length(dr2)) * 0.75;
-		ew_apply(v_rest, aa, view_t, ew);
+		ew_apply(v_rest, aa, view_t, v_gear > 0.5, ew);
 		albedo = ew.albedo;
 		rough = ew.rough;
 		spec = ew.spec;

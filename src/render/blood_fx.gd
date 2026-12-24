@@ -109,6 +109,75 @@ static func spawn_hit(at: Vector3, normal: Vector3, severity: float = 0.5, kind:
 		fx.hit(at, normal, severity, kind)
 
 
+## A club's blow (trial "exact cuts"): short, coarse, slow drops and clots thrown out all round the hit, none along a line.
+## severity 0..1 and above (a spot already broken). Nothing under reduced gore.
+static func clots(at: Vector3, normal: Vector3, severity: float) -> void:
+	var fx: BloodFx = _auto()
+	if fx != null and not DismemberGuard.reduced_gore:
+		fx.throw_clots(at, normal, severity)
+
+
+func throw_clots(at: Vector3, normal: Vector3, severity: float) -> void:
+	var n: Vector3 = normal.normalized() if normal.length() > 0.001 else Vector3.UP
+	var sev: float = clampf(severity, 0.0, 1.0)
+	_fire_burst(at, n, sev * 0.3, Vector3(0.5, 0.7, 1.0), Kind.BLUNT)
+	var count: int = roundi(3.0 + 11.0 * severity)
+	for i: int in range(count):
+		# all round the hit, mostly back off the body
+		var dir: Vector3 = _cone(n, PI * 0.75)
+		_clot(at + dir * 0.03, dir * _rng.randf_range(0.6, 2.2), sev)
+
+
+## One clot flies (seen: a short coarse drop) and leaves its spot where it lands.
+func _clot(from: Vector3, velocity: Vector3, sev: float) -> void:
+	var drop: MeshInstance3D = MeshInstance3D.new()
+	drop.name = "Clot"
+	drop.mesh = _clot_mesh()
+	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drop.scale = Vector3.ONE * _rng.randf_range(0.6, 1.5)
+	add_child(drop)
+	drop.global_position = from
+	var flight: float = _rng.randf_range(0.25, 0.45)
+	var tween: Tween = drop.create_tween()
+	tween.tween_method(func(t: float) -> void:
+		drop.global_position = from + velocity * t + 0.5 * GRAVITY * t * t, 0.0, flight, flight)
+	tween.tween_callback(drop.queue_free)
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var p: Vector3 = from
+	var v: Vector3 = velocity
+	var t: float = 0.0
+	for i: int in range(tuning.trace_steps):
+		var dt: float = tuning.trace_dt
+		var next: Vector3 = p + v * dt + 0.5 * GRAVITY * dt * dt
+		var res: Dictionary = space.intersect_ray(PhysicsRayQueryParameters3D.create(p, next, tuning.world_mask))
+		if not res.is_empty():
+			var hit_pos: Vector3 = res["position"]
+			var hit_n: Vector3 = res["normal"]
+			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n,
+					"size": lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, sev * _rng.randf() * 0.5), "vel": v})
+			return
+		v += GRAVITY * dt
+		p = next
+		t += dt
+
+
+static var _clot_shape: SphereMesh = null
+
+
+static func _clot_mesh() -> SphereMesh:
+	if _clot_shape == null:
+		_clot_shape = SphereMesh.new()
+		_clot_shape.radius = 0.007
+		_clot_shape.height = 0.012
+		_clot_shape.radial_segments = 5
+		_clot_shape.rings = 2
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.11, 0.004, 0.008)
+		mat.roughness = 0.35
+		_clot_shape.material = mat
+	return _clot_shape
+
+
 ## Adds `amount` (0..1) of fresh blood to every mesh under `target` whose material has the blood uniforms (master_skin,
 ## master_world). Fresh blood dries over time like the decals.
 static func stain(target: Node, amount: float) -> void:

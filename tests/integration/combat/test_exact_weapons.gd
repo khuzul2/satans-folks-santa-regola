@@ -125,9 +125,9 @@ static func _under(a: CombatActor, point: Vector3) -> Vector2:
 	var best: float = INF
 	var gear: float = 0.0
 	for t: int in range(src.tri_seg.size()):
-		var x: Vector3 = src.verts[src.indices[t * 3]]
-		var y: Vector3 = src.verts[src.indices[t * 3 + 1]]
-		var z: Vector3 = src.verts[src.indices[t * 3 + 2]]
+		var x: Vector3 = ExactBody._rest(src, src.indices[t * 3])
+		var y: Vector3 = ExactBody._rest(src, src.indices[t * 3 + 1])
+		var z: Vector3 = ExactBody._rest(src, src.indices[t * 3 + 2])
 		var n: Vector3 = (y - x).cross(z - x)
 		if n.length_squared() < 1e-14:
 			continue
@@ -145,7 +145,7 @@ static func _under(a: CombatActor, point: Vector3) -> Vector2:
 
 
 func test_every_weapon_leaves_the_wound_of_its_class() -> void:
-	var kinds: Array[ExactWound.Kind] = [ExactWound.Kind.STAB, ExactWound.Kind.STAB, ExactWound.Kind.CRUSH, ExactWound.Kind.GASH,
+	var kinds: Array[ExactWound.Kind] = [ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.CRUSH, ExactWound.Kind.GASH,
 			ExactWound.Kind.GASH, ExactWound.Kind.STAB, ExactWound.Kind.STAB, ExactWound.Kind.STAB]
 	for slot: int in range(8):
 		await _setup(slot)
@@ -165,15 +165,18 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 				w.points.size(), line, w.half_width_m, w.depth])
 		for point: Vector3 in w.points:
 			var under: Vector2 = _under(a, point)
-			assert_true(under.x < 0.01, "%s: on the skin (%.3f off)" % [NAMES[slot], under.x])
-			assert_eq(under.y, 0.0, "%s: not on gear" % NAMES[slot])
+			assert_true(under.x < 0.01 or w.shape == ExactWound.Shape.SLIT, "%s: on the skin (%.3f off)" % [NAMES[slot], under.x])
+			if not w.on_gear:                       # a tine's hole may be in a strap that lies on the body
+				assert_eq(under.y, 0.0, "%s: not on gear" % NAMES[slot])
 		match slot:
 			SWORD:
 				assert_true(line > 0.09 and w.half_width_m <= 0.016, "a long gash: %.3f" % line)
 			AXE:
-				assert_true(line < 0.16 and w.half_width_m >= 0.012 and w.depth >= 0.8, "short, deep, wide: %.3f %.3f %.2f" % [line, w.half_width_m, w.depth])
+				assert_true(line < 0.11 and w.half_width_m >= 0.008 and w.depth >= 0.8, "short, deep, wide: %.3f %.3f %.2f" % [line, w.half_width_m, w.depth])
+				assert_eq(w.shape, ExactWound.Shape.WEDGE, "a chop's wedge")
 			KNIFE:
-				assert_true(w.points.size() == 1 and w.half_width_m < 0.013, "a small puncture")
+				assert_eq(w.shape, ExactWound.Shape.SLIT, "a thrust of a blade: a slit")
+				assert_true(absf(line - 0.036) < 0.004 and w.half_width_m < 0.006, "as wide as the blade: %.3f" % line)
 			FORK:
 				var frame: Transform3D = _p.combat.rig.weapon_frame()
 				var drawn: PackedVector3Array = BladePlane.tines(_p.combat.rig.model, frame)
@@ -189,7 +192,7 @@ func test_every_weapon_leaves_the_wound_of_its_class() -> void:
 					print("[EXACT] tine gap %.3f" % gap)
 					assert_true(absf(gap - spacing) < 0.01, "the drawn tines' own spacing (%.3f m): %.3f" % [spacing, gap])
 			CLUB:
-				assert_true(w.points.size() == 1 and w.half_width_m > 0.03, "a crushed patch")
+				assert_true(w.points.size() >= 3 and w.half_width_m > 0.03, "a crushed patch and the spikes' punctures")
 			BOW, CROSSBOW, THROWN:
 				assert_eq(w.points.size(), 1, "one puncture")
 				var stuck: Array[Projectile] = ProjectilePool.ensure(a).stuck_list()
