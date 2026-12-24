@@ -1,22 +1,27 @@
 extends TestCase
 ## The "Reduced gore" option (game-design.md 12): the settings file, the pause menu and DismemberGuard.
+## It comes with the exact cuts (ExactCuts.enabled), so these run with the switch on.
 ## Files go to their own path and the menu is never closed, so user://settings.cfg is not written.
 
 const TMP: String = "user://test_reduced_gore.cfg"
 
 var _was_setting: bool = false
 var _was_gore: bool = false
+var _was_enabled: bool = false
 
 
 func before_each() -> void:
 	_was_setting = Settings.reduced_gore
 	_was_gore = DismemberGuard.reduced_gore
+	_was_enabled = ExactCuts.enabled
+	ExactCuts.enabled = true
 	Settings.reduced_gore = false
 
 
 func after_each() -> void:
 	Settings.reduced_gore = _was_setting
 	DismemberGuard.reduced_gore = _was_gore
+	ExactCuts.enabled = _was_enabled
 	_tree().paused = false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
 
