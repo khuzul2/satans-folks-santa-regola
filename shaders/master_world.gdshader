@@ -177,6 +177,8 @@ uniform float mire_night_rain_gain : hint_range(0.3, 4.0) = 0.68;  // the square
 uniform float mire_night_rain_lamp : hint_range(0.3, 4.0) = 0.48;   // ... and under a lamp: water-soaked mud throws less of its light back than wet stone did
 uniform float mire_far = 40.0;                                     // beyond this the mud and its water are the flat version (m)
 uniform float mire_sheen : hint_range(0.0, 2.0) = 0.4;            // soft sky sheen on wet clods, as a share of the puddles' sky
+uniform float mire_day_rough : hint_range(0.0, 1.0) = 0.5;       // P3-84: the least roughness of the day's wet mud: sharper, the sun glittered on its clods
+uniform float mire_glint_aa : hint_range(0.0, 8.0) = 0.5;         // ... and more where the normals turn faster than the pixels
 // standing water in the mud: a level mirror with a hard shore. Its share of the sky rises with the view's flatness
 // (Fresnel): dark at your feet, a pale patch further off, with dark shapes where a roof or a body would stand in it
 uniform vec3 mire_water_sky = vec3(0.095, 0.105, 0.116);         // linear: the pale sky as the water gives it back
@@ -899,6 +901,16 @@ void fragment() {
 	}
 	ALBEDO = albedo;
 	// the inn yard's water is no perfect mirror at night: its lamp stood in it as a candle's flame
+	// P3-84: by day the wet mud glittered white on its banks. Its shine stays, broad: a floor, and more where the
+	// normal turns quickly from pixel to pixel. Water keeps its own.
+	if (splat_mode && day_k > 0.0 && (mire > 0.0 || wet > 0.0)) {
+		vec3 turn_x = dFdx(NORMAL);
+		vec3 turn_y = dFdy(NORMAL);
+		float calm = max(rough, mire_day_rough);
+		calm = sqrt(calm * calm + min(mire_glint_aa * (dot(turn_x, turn_x) + dot(turn_y, turn_y)), 0.12));
+		// the banks beside a lane are half road, half verge: any mud or wet earth takes it, the paving does not
+		rough = mix(rough, calm, max(smoothstep(0.0, 0.3, mire), wet * (1.0 - cobble_w)) * day_k * (1.0 - puddle));
+	}
 	ROUGHNESS = clamp(max(rough, max(roughness_min, inn_pool_night_rough * min(2.0 * yard_k, 1.0) * (1.0 - day_k))), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
 	float night_k = clamp(smoothstep(19.6, 20.6, g_time_of_day) + (1.0 - smoothstep(4.4, 5.6, g_time_of_day)), 0.0, 1.0);
