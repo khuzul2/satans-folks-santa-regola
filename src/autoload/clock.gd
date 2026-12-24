@@ -10,6 +10,9 @@ extends Node
 
 const TUNING_PATH: String = "res://content/rules/clock.tres"
 const WEATHER_STREAM: StringName = &"weather"
+const EVEN_KINDS: int = 4                      # clear, fog, rain, storm: the first four of Enums.Weather
+const EVEN_PLACES: int = 25
+const DRAW_SPELLS: int = 100
 
 var tuning: ClockTuning = load(TUNING_PATH) as ClockTuning
 
@@ -195,7 +198,7 @@ func _after_move() -> void:
 	_update_weather()
 
 
-## Weather lasts 4-10 real minutes (clock.tres), chosen by the seeded "weather" stream.
+## Weather lasts 4-10 real minutes, chosen by the seeded "weather" stream (shares: clock.tres).
 ## weather_until is stored in absolute in-game hours (TimeState contract).
 func _update_weather() -> void:
 	var t: TimeState = Game.state.time
@@ -204,10 +207,47 @@ func _update_weather() -> void:
 	while absolute_hours() >= t.weather_until and guard < 8:
 		guard += 1
 		var rng: RandomNumberGenerator = Rng.stream(WEATHER_STREAM)
-		var next: Enums.Weather = rng.randi_range(0, Enums.Weather.size() - 1) as Enums.Weather
+		var next: Enums.Weather = _draw_weather(rng)
 		var real_s: float = rng.randf_range(tuning.weather_min_real_s, tuning.weather_max_real_s)
 		var end_abs: float = _abs_s + real_s
 		t.weather = next
 		t.weather_until = ClockRules.day_of(end_abs, tuning) * 24.0 \
 			+ fposmod(ClockRules.hour_of(end_abs, tuning) - tuning.day_start_hour, 24.0)
 		Bus.weather_changed.emit(next)
+
+
+## One draw from the stream, seeded like every spell. Its remainder by 4 is the even draw over clear, fog, rain and storm
+## that came before drizzle, and the quotient a place 0..24 within that kind's spells. weather_table() says what each of
+## those 100 places has become: a kind keeps as many of its own places as its share allows, the rest are given away.
+func _draw_weather(rng: RandomNumberGenerator) -> Enums.Weather:
+	var pick: int = rng.randi_range(0, DRAW_SPELLS - 1)
+	@warning_ignore("integer_division")
+	var place: int = pick / EVEN_KINDS
+	return weather_table()[(pick % EVEN_KINDS) * EVEN_PLACES + place] as Enums.Weather
+
+
+## 100 weathers, 25 for each kind of the old even draw in turn (clear, fog, rain, storm). A share above 25 and the drizzle
+## are filled from the places the other kinds give up: the washing ones (old rain and storm) first by rain, storm and then
+## drizzle, so a spell that was dry does not start to wash unless rain and storm together are set above 50.
+func weather_table() -> PackedInt32Array:
+	var share: PackedInt32Array = [tuning.share_clear, tuning.share_fog, tuning.share_rain, tuning.share_storm, tuning.share_drizzle]
+	var table: PackedInt32Array = PackedInt32Array()
+	table.resize(DRAW_SPELLS)
+	table.fill(-1)
+	var want: PackedInt32Array = share.duplicate()
+	for kind: int in EVEN_KINDS:
+		var keep: int = mini(share[kind], EVEN_PLACES)
+		for place: int in keep:
+			table[kind * EVEN_PLACES + place] = kind
+		want[kind] -= keep
+	for taker: int in [Enums.Weather.RAIN, Enums.Weather.STORM, Enums.Weather.DRIZZLE, Enums.Weather.FOG, Enums.Weather.CLEAR]:
+		for kind: int in [Enums.Weather.STORM, Enums.Weather.RAIN, Enums.Weather.FOG, Enums.Weather.CLEAR]:
+			for place: int in EVEN_PLACES:
+				if want[taker] > 0 and table[kind * EVEN_PLACES + place] < 0:
+					table[kind * EVEN_PLACES + place] = taker
+					want[taker] -= 1
+	for i: int in DRAW_SPELLS:
+		if table[i] < 0:        # shares that miss 100 in the tuning: the place keeps its first kind
+			@warning_ignore("integer_division")
+			table[i] = i / EVEN_PLACES
+	return table

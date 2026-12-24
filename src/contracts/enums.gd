@@ -5,7 +5,7 @@ extends RefCounted
 
 enum Phase { DAWN, DAY, DUSK, NIGHT }
 enum Bell { PRIME, MASS, SEXT, VESPERS, COMPLINE, MIDNIGHT }
-enum Weather { CLEAR, FOG, RAIN, STORM }
+enum Weather { CLEAR, FOG, RAIN, STORM, DRIZZLE }   # CLEAR is the plain overcast day; saves store the number, so only append
 enum Sin { IRE, LUST, AVARICE, PRIDE }
 enum WoundTier { UNHURT, GLANCING, MINOR, MAJOR, GRIEVOUS, DEAD }
 enum AgeGroup { ADULT, CHILD, NOT_HUMAN }

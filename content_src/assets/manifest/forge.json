@@ -2174,7 +2174,7 @@
     {
       "id": "tex_haunt",
       "source": "made",
-      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3)",
+      "purpose": "The grey wolf's haunting (MOOD-14): three ragged mist drifts (mist_0..2) and four prints of its hand and hind foot (print_0..3), each with its roughness (_orm) and normal (_n) map",
       "script": "tools/forge/paint_haunt.gd",
       "recipe": "python tools/gd.py tool res://tools/forge/paint_haunt.tscn (seeded FastNoiseLite only)",
       "files": [
@@ -2182,9 +2182,17 @@
         "assets/forged/textures/haunt/mist_1.png",
         "assets/forged/textures/haunt/mist_2.png",
         "assets/forged/textures/haunt/print_0.png",
+        "assets/forged/textures/haunt/print_0_orm.png",
+        "assets/forged/textures/haunt/print_0_n.png",
         "assets/forged/textures/haunt/print_1.png",
+        "assets/forged/textures/haunt/print_1_orm.png",
+        "assets/forged/textures/haunt/print_1_n.png",
         "assets/forged/textures/haunt/print_2.png",
-        "assets/forged/textures/haunt/print_3.png"
+        "assets/forged/textures/haunt/print_2_orm.png",
+        "assets/forged/textures/haunt/print_2_n.png",
+        "assets/forged/textures/haunt/print_3.png",
+        "assets/forged/textures/haunt/print_3_orm.png",
+        "assets/forged/textures/haunt/print_3_n.png"
       ]
     },
     {

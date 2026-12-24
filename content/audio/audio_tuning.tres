@@ -28,7 +28,7 @@ mix_night = Dictionary[StringName, float]({
 &"cue_bed_night_crickets": -2.0,
 &"cue_bed_wind": -6.0
 })
-weather_base_cut_db = Array[float]([0.0, -3.0, -6.0, -12.0])
+weather_base_cut_db = Array[float]([0.0, -3.0, -6.0, -12.0, 0.0])
 weather_layers_fog = Dictionary[StringName, float]({
 &"cue_bed_wind": -12.0
 })
@@ -39,6 +39,9 @@ weather_layers_storm = Dictionary[StringName, float]({
 &"cue_bed_rain": 0.0,
 &"cue_bed_storm": -2.0,
 &"cue_bed_wind": -6.0
+})
+weather_layers_drizzle = Dictionary[StringName, float]({
+&"cue_bed_rain": -12.0
 })
 indoor_cut_db = -14.0
 indoor_rain_roof_db = 0.0
