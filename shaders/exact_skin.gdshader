@@ -359,7 +359,7 @@ void fragment() {
 	// derivatives of both positions, so it follows the skinning.
 	//[exact]
 	//[master] float ink = ink_crevice * (1.0 - smoothstep(0.2, 0.75, ao_v)) * fade * (1.0 - red_here);
-	EwOut ew = EwOut(albedo, rough, spec, 0.0, 0.0, vec3(0.0));
+	EwOut ew = EwOut(albedo, rough, spec, 0.0, 0.0, 0.0, vec3(0.0));
 	vec3 dv1 = vec3(0.0);
 	vec3 dv2 = vec3(0.0);
 	vec3 dr1 = vec3(0.0);
@@ -385,13 +385,18 @@ void fragment() {
 			view_t = vec4(t_rest, abs(dot(VIEW, NORMAL)));   // the smooth normal: the facet's would step at its edges
 		}
 		float aa = max(length(dr1), length(dr2)) * 0.75;
-		ew_apply(v_rest, aa, view_t, v_gear > 0.5, skin_like(painted), ew);
+		// a person's own class mask says where the skin is (the painted hue took brown wool for skin); others by hue
+		float bare_k = day_cloth > 0.0 || day_warmth != 0.0 ? smoothstep(0.25, 0.75, textureLod(mask_tex, UV, 1.0).g) : skin_like(painted);
+		ew_apply(v_rest, aa, view_t, v_gear > 0.5, bare_k, ew);
 		albedo = ew.albedo;
 		rough = ew.rough;
 		spec = ew.spec;
 		film *= 1.0 - ew.cover;
 		metal *= 1.0 - ew.cover;
 		ao_v = mix(ao_v, 1.0, ew.cover);
+		// a club's red by day: at a lamp's full share it was a flat patch of paint
+		float ew_red = ew.blunt * smoothstep(2.0, 6.0, albedo.r / max(albedo.g, 0.0005)) * v_day_figure;
+		v_blood_lamp = mix(v_blood_lamp, blood_day_lamp, ew_red);
 	}
 
 	// crevice ink: AO map, up close only (woodcut)

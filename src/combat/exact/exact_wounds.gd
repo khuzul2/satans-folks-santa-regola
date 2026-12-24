@@ -19,7 +19,7 @@ const RUN_SHARES: PackedFloat32Array = [1.0, 0.62, 0.38]   # length of the three
 const STAB_LENGTH_M: float = 0.012            # a gash of a single point is widened to this long
 const HALF_WIDTH_MAX_M: float = 0.022
 const SAME_SIZE: float = 1.25                 # wounds within this factor of the smallest count as equally small
-const CRUSH_RUN: float = 0.3                  # x the length of the runs of a crush: little running blood
+const CRUSH_RUN: float = 0.6                  # x the length of the runs of a split crush: it wells down the face
 const SOAK_MAX: float = 1.8                 # the shader reads kind x 2 + soak scale back apart below 2
 const PHASES: int = 6                         # bodies write their uniforms on different ticks
 
@@ -482,7 +482,8 @@ func _push() -> void:
 		_u_down[k] = Vector4(down.x, down.y, down.z, share)
 		var longest: float = 0.0
 		if not reduced and share > 0.05:
-			var tau: float = STAB_RUN_TAU_S if w.kind == ExactWound.Kind.STAB else RUN_TAU_S   # a hole wells up at once
+			var split: bool = w.kind == ExactWound.Kind.CRUSH and w.mark
+			var tau: float = STAB_RUN_TAU_S if w.kind == ExactWound.Kind.STAB or split else RUN_TAU_S   # a hole or a split wells up at once
 			var max_len: float = (RUN_BASE_M + RUN_DEPTH_M * w.depth) * (1.0 - exp(-w.age_s / tau)) * share * w.soak_scale
 			max_len += _trickle(w) * share * w.soak_scale
 			if w.kind == ExactWound.Kind.CRUSH:
@@ -546,7 +547,7 @@ func _run_starts(w: ExactWound, down: Vector3, total: float) -> PackedVector3Arr
 	if w.kind == ExactWound.Kind.CRUSH:           # from the split in the middle, side by side
 		var across: Vector3 = w.normals[0].cross(down).normalized()
 		for i: int in range(RUNS):
-			out.append(w.points[0] + down * w.half_width_m * 0.15 + across * w.half_width_m * 0.14 * float(i - 1))
+			out.append(w.points[0] + down * w.half_width_m * 0.3 + across * w.half_width_m * 0.22 * float(i - 1))
 		return out
 	if w.kind != ExactWound.Kind.GASH:
 		var from: Array[Vector3] = []
