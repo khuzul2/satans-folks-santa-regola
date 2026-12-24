@@ -8,6 +8,9 @@ extends SkeletonModifier3D
 var def: HandGripDef
 var holding: bool = true                    # false: the arm is left to the clip (a fallen body); the fist stays closed
 var moved: Transform3D = Transform3D.IDENTITY    # what the last update did to the forearm, in skeleton space
+var mount: BoneAttachment3D                 # the carried torch (see hold_torch): its mount on the hand,
+var mesh: Node3D                            # ...the shaft with its flame particles,
+var flame: HeldFlame                        # ...and the light in the flame
 
 var _carrier: Node3D
 var _upper: int = -1
@@ -55,6 +58,40 @@ func setup(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D) -> bool:
 			if _below.has(sk.get_bone_parent(i)):
 				_below[i] = true
 	return true
+
+
+## Puts the forged torch of the held scene (mesh and flame light) into the closed hand of `sk` (P3-44): adds the grip and the mount to the
+## skeleton and returns the grip, or null when the skeleton has no such hand. The light is no lamp (no shade or shadow budget minds it).
+static func hold_torch(sk: Skeleton3D, grip: HandGripDef, carrier: Node3D, range_m: float, energy: float) -> ActorGrip:
+	if grip == null or sk == null or sk.find_bone(grip.hand_bone) < 0:
+		return null
+	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
+	var torch: Node3D = src.get_node("Mesh") as Node3D
+	var light: HeldFlame = src.get_node("Light") as HeldFlame
+	var flame_at: Vector3 = light.position
+	src.remove_child(torch)
+	src.remove_child(light)
+	src.free()
+	var out: ActorGrip = ActorGrip.new()
+	out.name = "TorchGrip"
+	out.setup(sk, grip, carrier)
+	sk.add_child(out)                                  # after the hit lean: it sees the pose the lean leaves
+	out.mount = BoneAttachment3D.new()
+	out.mount.name = "TorchMount"
+	out.mount.bone_name = grip.hand_bone
+	sk.add_child(out.mount)
+	torch.transform = place(grip)
+	out.mount.add_child(torch)
+	light.remove_from_group(GroupNames.LAMP)
+	light.omni_range = range_m
+	light.base_energy = energy
+	light.flicker_depth = 0.35
+	light.shadow_enabled = false
+	out.mount.add_child(light)
+	light.position = torch.transform * flame_at         # in the flame
+	out.mesh = torch
+	out.flame = light
+	return out
 
 
 ## Where the held thing sits in the frame of the hand bone.

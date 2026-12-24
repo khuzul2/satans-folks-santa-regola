@@ -100,6 +100,10 @@ var _eyes_on: bool = true
 var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
 var torch_grip: ActorGrip                  # ...and the hand closed round it
+var _torch_let_go: bool = false             # P3-46: dropped while the hand is still there: nothing holds the arm up any more
+const TORCH_PUSH_MPS: float = 0.5           # ...how a falling torch leaves the hand: a little away from the body,
+const TORCH_TOSS_MPS: float = 0.3           # ...a little up,
+const TORCH_SPIN_RAD: float = 3.0           # ...and turning, at most
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
 var _burned: bool = false                  # fire touched it: it does not get up again
@@ -467,36 +471,50 @@ func _mount_eyes() -> void:
 	add_child(eyes)
 
 
-## The brigands' torch: the forged torch of the held scene (mesh and flame light), in the closed left hand (archetype.torch_grip).
+## The brigands' torch, in the closed left hand (ActorGrip.hold_torch, archetype.torch_grip).
 func _mount_torch() -> void:
-	var grip: HandGripDef = archetype.torch_grip
-	if not archetype.carries_torch or grip == null or skeleton == null or skeleton.find_bone(grip.hand_bone) < 0:
+	if not archetype.carries_torch:
 		return
-	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
-	var mesh: Node3D = src.get_node("Mesh") as Node3D
-	var light: HeldFlame = src.get_node("Light") as HeldFlame
-	var flame_at: Vector3 = light.position
-	src.remove_child(mesh)
-	src.remove_child(light)
-	src.free()
-	torch_grip = ActorGrip.new()
-	torch_grip.name = "TorchGrip"
-	torch_grip.setup(skeleton, grip, self)
-	skeleton.add_child(torch_grip)                      # after the hit lean: it sees the pose the lean leaves
-	var attach: BoneAttachment3D = BoneAttachment3D.new()
-	attach.name = "TorchMount"
-	attach.bone_name = grip.hand_bone
-	skeleton.add_child(attach)
-	mesh.transform = ActorGrip.place(grip)
-	attach.add_child(mesh)
-	light.remove_from_group(GroupNames.LAMP)
-	light.omni_range = archetype.torch_range_m
-	light.base_energy = archetype.torch_energy
-	light.flicker_depth = 0.35
-	light.shadow_enabled = false
-	attach.add_child(light)
-	light.position = mesh.transform * flame_at          # in the flame
-	torch_light = light
+	torch_grip = ActorGrip.hold_torch(skeleton, archetype.torch_grip, self, archetype.torch_range_m, archetype.torch_energy)
+	if torch_grip != null:
+		torch_light = torch_grip.flame
+
+
+## P3-46: the torch leaves the hand, from where it is drawn now, and falls burning (archetype.torch_fallen_burn_s; DroppedLight). `torch_light`
+## is null from then on. Safe to call at any time and more than once; null when there is no torch (left) to drop. The fallen torch goes with
+## this body when it is freed. Called by itself when a cut takes the hand that holds it (`severed`); callable from outside.
+func drop_torch() -> DroppedLight:
+	if torch_grip == null or not is_instance_valid(torch_grip) or not is_instance_valid(torch_light):
+		torch_light = null
+		return null
+	torch_light = null
+	_torch_let_go = not _torch_hand_cut()
+	var fallen: DroppedLight = null
+	if is_inside_tree() and is_instance_valid(torch_grip.mesh) and is_instance_valid(torch_grip.flame) and is_instance_valid(torch_grip.mount):
+		var away: Vector3 = torch_grip.mesh.global_position - global_position
+		away.y = 0.0
+		var rng: RandomNumberGenerator = Rng.stream(&"ai_drop")
+		var spin: Vector3 = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * TORCH_SPIN_RAD
+		var push: Vector3 = velocity + away.normalized() * TORCH_PUSH_MPS + Vector3.UP * TORCH_TOSS_MPS
+		var t: PlayerTuning = load(PlayerLantern.TUNING_PATH) as PlayerTuning
+		fallen = DroppedLight.make_fallen(get_parent(), torch_grip.mesh, torch_grip.flame, archetype.torch_fallen_burn_s, t)
+		fallen.linear_velocity = push
+		fallen.angular_velocity = spin
+		tree_exiting.connect(fallen.queue_free)           # no light outlives its man (corpse limit, a cleared yard)
+	if is_instance_valid(torch_grip.mount):
+		torch_grip.mount.queue_free()
+	return fallen
+
+
+## A cut has taken the hand that holds the torch (any segment of that arm, by the mask of the Dismemberment node).
+func _torch_hand_cut() -> bool:
+	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
+	if cutter == null or torch_grip == null:
+		return false
+	var right: bool = String(torch_grip.def.hand_bone).ends_with("_r")
+	var arm: int = DismemberRules.bit(DismemberRules.HAND_R) | DismemberRules.bit(DismemberRules.ARM_LO_R) | DismemberRules.bit(DismemberRules.ARM_UP_R) if right \
+			else DismemberRules.bit(DismemberRules.HAND_L) | DismemberRules.bit(DismemberRules.ARM_LO_L) | DismemberRules.bit(DismemberRules.ARM_UP_L)
+	return (cutter.severed_mask & arm) != 0
 
 
 # --- the world around ------------------------------------------------------------------------------------------
@@ -730,7 +748,7 @@ func _physics_process(delta: float) -> void:
 	if animator != null:
 		animator.tick(delta)
 	if torch_grip != null:
-		torch_grip.holding = body == Body.LIVE or body == Body.STAGGER
+		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
 	if not staged:
 		perception.tick(delta, target())
 		brain.tick(delta)
@@ -1205,6 +1223,8 @@ const SEVER_BONES: Dictionary[int, Array] = {
 ## Dismemberment cut `segment` (and what hangs below it): its hit zones go dead, a lost weapon arm drops the weapon, a lost
 ## leg puts the body on the ground for good: it crawls at the slowed speed, and with both legs gone it bleeds out.
 func _on_severed(segment: int) -> void:
+	if _torch_hand_cut():
+		drop_torch()                                  # on a dead body too
 	if body == Body.DEAD:
 		return
 	var bones: Array = SEVER_BONES[segment] if SEVER_BONES.has(segment) else []
