@@ -572,7 +572,7 @@ def cmd_test(a: argparse.Namespace, quiet: bool = False, suite: str | None = Non
     if getattr(a, "filter", None):
         base_user.append(f"--filter={a.filter}")
     scene = "res://tests/framework/run_tests.tscn"
-    timeout = a.timeout or 180
+    timeout = a.timeout or 1800      # per worker: the whole suite takes 10 to 30 minutes; 180 s cut off 5 of 6 workers
     if jobs <= 1:
         return run_process(f"test-{suite}", godot_argv(True, TEST_QUIT_FRAMES, scene, base_user, fixed_fps=True), timeout,
                            require_test_done=True, quiet=quiet)
