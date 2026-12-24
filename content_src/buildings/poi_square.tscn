@@ -51,132 +51,132 @@ size = Vector2(0.28, 0.34)
 [sub_resource type="QuadMesh" id="QuadMesh_24egi"]
 size = Vector2(0.28, 0.34)
 
-[node name="poi_square" type="Node3D" unique_id=1066184418]
+[node name="poi_square" type="Node3D" unique_id=2035519935]
 
 [node name="mv_well_1" type="Node3D" parent="." unique_id=2072190176 instance=ExtResource("1_4fdkb")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
 
-[node name="extra_market_cross_1" type="StaticBody3D" parent="." unique_id=104878728 instance=ExtResource("2_pwps0")]
+[node name="extra_market_cross_1" type="StaticBody3D" parent="." unique_id=2088369427 instance=ExtResource("2_pwps0")]
 transform = Transform3D(0.9135454, 0, 0.40673664, 0, 1, 0, -0.40673664, 0, 0.9135454, -4.2, 0, -3)
 collision_mask = 0
 
-[node name="box_5" type="StaticBody3D" parent="." unique_id=1900150965]
+[node name="box_5" type="StaticBody3D" parent="." unique_id=645056349]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 1.65, 10.5)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_5" unique_id=699929097]
+[node name="Mesh" type="MeshInstance3D" parent="box_5" unique_id=1913565000]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_kiq84")
 
-[node name="Shape" type="CollisionShape3D" parent="box_5" unique_id=879617559]
+[node name="Shape" type="CollisionShape3D" parent="box_5" unique_id=1717505503]
 shape = SubResource("BoxShape3D_vjwav")
 
-[node name="box_6" type="StaticBody3D" parent="." unique_id=1510021863]
+[node name="box_6" type="StaticBody3D" parent="." unique_id=384974949]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.95, 3.2, 10.5)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_6" unique_id=1940831488]
+[node name="Mesh" type="MeshInstance3D" parent="box_6" unique_id=813360397]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_mnmkm")
 
 [node name="gy_lantern-candle_7" type="Node3D" parent="." unique_id=1332102226 instance=ExtResource("4_nr08d")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -11.45, 2.62, 10.5)
 
-[node name="glow_8" type="MeshInstance3D" parent="." unique_id=606459850]
+[node name="glow_8" type="MeshInstance3D" parent="." unique_id=422727814]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.82, 10.5)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_fiwus")
 
-[node name="glow_9" type="MeshInstance3D" parent="." unique_id=458052964]
+[node name="glow_9" type="MeshInstance3D" parent="." unique_id=700260630]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -11.45, 2.82, 10.5)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_0hv3v")
 
-[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=2003436362 groups=["lamp"]]
+[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=1279658203 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.8, 10.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
 
-[node name="box_11" type="StaticBody3D" parent="." unique_id=484534812]
+[node name="box_11" type="StaticBody3D" parent="." unique_id=945302836]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 1.65, 11)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_11" unique_id=262158965]
+[node name="Mesh" type="MeshInstance3D" parent="box_11" unique_id=1013767401]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_3rhvr")
 
-[node name="Shape" type="CollisionShape3D" parent="box_11" unique_id=1719251316]
+[node name="Shape" type="CollisionShape3D" parent="box_11" unique_id=40642602]
 shape = SubResource("BoxShape3D_bd7xo")
 
-[node name="box_12" type="StaticBody3D" parent="." unique_id=253577900]
+[node name="box_12" type="StaticBody3D" parent="." unique_id=630745345]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 11.95, 3.2, 11)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_12" unique_id=1183216401]
+[node name="Mesh" type="MeshInstance3D" parent="box_12" unique_id=1450559796]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_xslbh")
 
-[node name="gy_lantern-candle_13" type="Node3D" parent="." unique_id=447263318 instance=ExtResource("4_nr08d")]
+[node name="gy_lantern-candle_13" type="Node3D" parent="." unique_id=393095737 instance=ExtResource("4_nr08d")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 11.45, 2.62, 11)
 
-[node name="glow_14" type="MeshInstance3D" parent="." unique_id=527226352]
+[node name="glow_14" type="MeshInstance3D" parent="." unique_id=578232567]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.82, 11)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_veqoy")
 
-[node name="glow_15" type="MeshInstance3D" parent="." unique_id=373625913]
+[node name="glow_15" type="MeshInstance3D" parent="." unique_id=1576733206]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 11.45, 2.82, 11)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_7bpx6")
 
-[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=1774091181 groups=["lamp"]]
+[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=194575716 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.8, 11)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
 
-[node name="box_17" type="StaticBody3D" parent="." unique_id=997542412]
+[node name="box_17" type="StaticBody3D" parent="." unique_id=723631821]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.65, -13)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_17" unique_id=1310847080]
+[node name="Mesh" type="MeshInstance3D" parent="box_17" unique_id=1844696619]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_eue3k")
 
-[node name="Shape" type="CollisionShape3D" parent="box_17" unique_id=1807020312]
+[node name="Shape" type="CollisionShape3D" parent="box_17" unique_id=907099769]
 shape = SubResource("BoxShape3D_4iq36")
 
-[node name="box_18" type="StaticBody3D" parent="." unique_id=1465352458]
+[node name="box_18" type="StaticBody3D" parent="." unique_id=656212028]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.5, 3.2, -13.55)
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="box_18" unique_id=1051380065]
+[node name="Mesh" type="MeshInstance3D" parent="box_18" unique_id=667814535]
 material_override = ExtResource("3_bcn4q")
 mesh = SubResource("BoxMesh_8j3u1")
 
-[node name="gy_lantern-candle_19" type="Node3D" parent="." unique_id=1685729812 instance=ExtResource("4_nr08d")]
+[node name="gy_lantern-candle_19" type="Node3D" parent="." unique_id=613352552 instance=ExtResource("4_nr08d")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -3.5, 2.62, -14.05)
 
-[node name="glow_20" type="MeshInstance3D" parent="." unique_id=296243655]
+[node name="glow_20" type="MeshInstance3D" parent="." unique_id=870597121]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.82, -14.05)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_eb1no")
 
-[node name="glow_21" type="MeshInstance3D" parent="." unique_id=41962143]
+[node name="glow_21" type="MeshInstance3D" parent="." unique_id=1701843544]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -3.5, 2.82, -14.05)
 material_override = ExtResource("5_bshcf")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_24egi")
 
-[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=698648002 groups=["lamp"]]
+[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=351612693 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.8, -14.05)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0

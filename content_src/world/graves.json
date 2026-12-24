@@ -17,7 +17,7 @@
   {"piece": "grave_cross_f", "x": 11.6, "z": -5.6, "yaw": -10.3, "scale": 1.01},
   {"piece": "grave_cross_e", "x": 5.71, "z": 4.4, "yaw": 0.4, "scale": 0.92},
   {"piece": "gravestone-cross", "x": 9.67, "z": 4.32, "yaw": -7.4, "scale": 0.97},
-  {"piece": "grave_cross_f", "x": -3.1, "z": 2.3, "yaw": -18.0, "scale": 0.88},
+  {"piece": "grave_cross_f", "x": -2.5, "z": 2.6, "yaw": 7.0, "scale": 0.88},
   {"piece": "grave_cross_c", "x": 11.75, "z": -2.9, "yaw": -22.4, "scale": 0.88},
   {"piece": "grave_cross_e", "x": 4.9, "z": 2.68, "yaw": 11.0, "scale": 1.04},
   {"piece": "grave_cross_c", "x": 8.64, "z": 2.88, "yaw": 13.1, "scale": 1.01},

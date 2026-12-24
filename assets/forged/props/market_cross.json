@@ -2,28 +2,28 @@
   "ad_row": "mood plan",
   "bounds": {
     "max": [
-      1.8402,
-      4.5288,
-      1.8522
+      1.8302,
+      4.5325,
+      1.8517
     ],
     "min": [
-      -1.844,
-      -0.1478,
-      -1.835
+      -1.808,
+      -0.146,
+      -1.8067
     ],
     "size": [
-      3.6842,
-      4.6766,
-      3.6872
+      3.6382,
+      4.6785,
+      3.6584
     ]
   },
   "budget_triangles": 4000,
   "builder": "market_cross",
-  "bytes": 116420,
+  "bytes": 116100,
   "file": "assets/forged/props/market_cross.glb",
   "id": "market_cross",
   "kind": "made",
-  "length_m": 4.6766,
+  "length_m": 4.6785,
   "markers": {},
   "materials": [
     "mood_stone"

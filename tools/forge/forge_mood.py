@@ -2,6 +2,7 @@
 
     python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json          (every recipe)
     python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json hide_    (ids that start with hide_)
+    python tools/gd.py forge tools/forge/forge_mood.py content_src/models/graves.json        (wooden crosses and the open grave)
 
 Writes assets/forged/props/<id>.glb + .json. Deterministic. Metres; Z up in Blender is Y up in the .glb; origin on the
 ground at the middle of the footprint, except the roofs. Materials are named slots without textures (mood_thatch, mood_stone,
@@ -170,7 +171,7 @@ THICK = 0.30
 HIP = 0.24                      # how far the ridge ends stand in from the end walls, in half spans: steep hips, not a cone
 BLUNT = 0.46                    # half width of the ridge's back
 FRINGE_STEP = 0.066             # metres between two strands of the ragged edge
-CUT_V = -3.0                    # the band of cut straw ends has its v below this (house_age.gdshaderinc knows it): squeezed to stipple
+CUT_V = -3.0                    # the band of cut straw ends has its v below this (in the .glb, 1 - v, above 4): squeezed to stipple
 
 
 def _loop(a: float, hx: float, hy: float, radius: float) -> tuple[float, float]:
@@ -241,7 +242,7 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         i = int(q)
         z = _wave(wander, a) + fray[i % n] * (1 - q + i) + fray[(i + 1) % n] * (q - i)
         away = math.hypot(ox - abs(x), oy - abs(y))          # metres from the nearest corner of the eave
-        z -= p.get("corner", 0.0) * max(0.0, 1.0 - away / 1.5) ** 1.3
+        z -= p.get("corner", 0.0) * max(0.0, 1.0 - away) ** 1.3
         if x * slump_side > ox - 0.2:
             z -= 0.10 * math.exp(-((y - slump_y) / slump_w) ** 2)
         return z
@@ -294,6 +295,10 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         under.append(ring)
     band([under[2], under[1], under[0]], [(-0.9, -0.3), (-0.3, -0.16)])
     band([under[0], rings[0]], [(CUT_V - 1.1, CUT_V)])
+    # a lid on the wall heads: through open timber work one looked up into the roof and out at the sky
+    lx, ly = ox - EAVE_OUT - 0.20, oy - EAVE_OUT - 0.20
+    lid = [m.vert((x, y, EAVE_Z + 0.58)) for x, y in ((-lx, -ly), (-lx, ly), (lx, ly), (lx, -ly))]
+    m.face(lid, "thatch", [(m.v[i][0] / 1.6, -0.9) for i in lid])
 
     # The frayed edge: one strand beside the other, uneven, in bunches. A fourth hang over the band of cut ends, the rest from under it.
     per = 4 * (ox + oy)
@@ -316,11 +321,18 @@ def build_thatch(p: dict) -> tuple[Mesh, dict]:
         drop = (0.10 if over else 0.02) + 0.15 * (0.3 + 0.7 * bunch) * rng.random() ** 1.5 + (0.10 * rng.random() if rng.random() < 0.04 else 0.0)
         low = (z if over else EAVE_Z + ragged(a) - THICK) - drop
         side = rng.uniform(-0.03, 0.03)
-        ids = [(x0 - along.x, y0 - along.y, z), (x0 + side * along.normalized().x, y0 + side * along.normalized().y, low),
-               (x0 + along.x, y0 + along.y, z)]
+        # a leaning wisp, pointed at both ends: with a straight upper edge it looked like cut-out paper
+        lean = 1.0 if k % 2 else -1.0
+        belly = z - (0.30 + 0.25 * bunch) * (z - low)
+        ids = [(x0 - lean * along.x, y0 - lean * along.y, z), (x0 + side * along.normalized().x, y0 + side * along.normalized().y, low),
+               (x0 + 0.35 * lean * along.x, y0 + 0.35 * lean * along.y, belly)]
         u = per * a / TILE["thatch"]
         tall = (z - low) / TILE["thatch"]
-        m.face([m.vert(c) for c in ids], "thatch", [(u - 0.02, tall), (u, 0.0), (u + 0.02, tall)])
+        # v eight tiles down: below the band of cut ends, by which house_age.gdshaderinc knows the wisps (1 - v there: 8 to 9) and keeps them as dark as the straw behind
+        uvs = [(u - lean * 0.02, tall - 8.0), (u, -8.0), (u + lean * 0.02, tall * 0.6 - 8.0)]
+        if lean < 0:                                            # mirrored: turned round again, so that every wisp faces outwards
+            ids, uvs = ids[::-1], uvs[::-1]
+        m.face([m.vert(c) for c in ids], "thatch", uvs)
 
     # Ridge: a thicker saddle of straw, pinned with crossed hazel rods.
     prof = 7
@@ -380,13 +392,13 @@ def build_market_cross(p: dict) -> tuple[Mesh, dict]:
     for step, (r, h, k) in enumerate(((1.75, 0.34, 8), (1.25, 0.27, 8), (0.80, 0.26, 4))):
         for i in range(k):                                                         # stones round an uneven ring
             a = math.tau * (i + 0.5) / k + step * 0.2
-            deep = 0.62
+            deep = 0.62 if k == 4 else 0.84
             wide = 2 * (r - deep / 2) * math.tan(math.pi / k) * (1.12 if k == 8 else 1.0)
             c = (math.cos(a) * (r - deep / 2), math.sin(a) * (r - deep / 2), z + h / 2 + rng.uniform(-0.025, 0.02))
             m.block((deep, wide, h), c, "stone", rng, 0.035, 0.06, a + rng.uniform(-0.03, 0.03))
         z += h * 0.96
-    m.block((1.0, 1.0, 0.16), (0, 0, z - 0.09), "stone", rng, 0.02, 0.05, 0.2)
-    m.block((0.70, 0.70, 0.52), (0, 0, z + 0.20), "stone", rng, 0.03, 0.09, 0.2, taper=0.86)       # socket stone
+    m.block((1.08, 1.08, 0.16), (0, 0, z - 0.09), "stone", rng, 0.02, 0.05, 0.2)
+    m.block((0.84, 0.84, 0.52), (0, 0, z + 0.20), "stone", rng, 0.03, 0.09, 0.2, taper=0.86)       # socket stone
     z += 0.44
     lean = Matrix.Rotation(math.radians(2.6), 4, "Y") @ Matrix.Rotation(math.radians(-1.2), 4, "X")
     base = len(m.v)
@@ -394,7 +406,7 @@ def build_market_cross(p: dict) -> tuple[Mesh, dict]:
     rings = []
     for k in range(11):                                                                              # eight-sided worn shaft
         t = k / 10
-        w = 0.205 - 0.062 * t + (0.03 if k == 0 else 0.0)
+        w = 0.30 - 0.085 * t + (0.03 if k == 0 else 0.0)                                     # thick enough to hide behind
         ring = []
         for i in range(8):
             a = math.tau * (i + 0.5) / 8 + 0.2
@@ -403,11 +415,11 @@ def build_market_cross(p: dict) -> tuple[Mesh, dict]:
         rings.append(ring)
     m.rings(rings, "stone", cap=True)
     hz = top * 0.80
-    m.block((0.40, 0.36, 0.13), (0, 0, hz), "stone", rng, 0.014, 0.04, 0.2)                          # collar
-    m.block((0.27, 0.21, 1.00), (0, 0, hz + 0.54), "stone", rng, 0.016, 0.022, 0.2, cuts=3)          # upright of the head
+    m.block((0.56, 0.52, 0.15), (0, 0, hz), "stone", rng, 0.014, 0.04, 0.2)                          # collar
+    m.block((0.36, 0.27, 1.00), (0, 0, hz + 0.54), "stone", rng, 0.016, 0.022, 0.2, cuts=3)          # upright of the head
     c, s = math.cos(0.2), math.sin(0.2)
-    m.block((0.60, 0.20, 0.27), (-0.40 * c, -0.40 * s, hz + 0.64), "stone", rng, 0.016, 0.022, 0.2, cuts=3)  # whole arm
-    m.block((0.34, 0.19, 0.25), (0.27 * c, 0.27 * s, hz + 0.63), "stone", rng, 0.050, 0.03, 0.2, cuts=3)     # broken arm
+    m.block((0.62, 0.25, 0.33), (-0.44 * c, -0.44 * s, hz + 0.62), "stone", rng, 0.016, 0.022, 0.2, cuts=3)  # whole arm
+    m.block((0.36, 0.24, 0.30), (0.31 * c, 0.31 * s, hz + 0.61), "stone", rng, 0.050, 0.03, 0.2, cuts=3)     # broken arm
     for i in range(base, len(m.v)):
         q = lean @ (Vector(m.v[i])) + Vector((0, 0, z - 0.02))
         m.v[i] = (q.x, q.y, q.z)

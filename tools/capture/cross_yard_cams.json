@@ -8,6 +8,10 @@
   {"name": "yard", "pos": [0.6, 1.7, -24.6], "look": [-6.6, 3.6, -44.0]},
   {"name": "yard_graves", "pos": [2.4, 1.7, -26.2], "look": [9.0, 0.6, -36.0]},
   {"name": "tower_square", "pos": [2.5, 1.7, 4.0], "look": [-6.0, 6.6, -44.0]},
+  {"name": "tower_60m", "pos": [2.2, 1.7, 15.0], "look": [-6.0, 7.5, -44.0]},
+  {"name": "grave_models", "pos": [-10.4, 1.7, -30.4], "look": [-9.9, 0.3, -35.6],
+   "props": [["open_grave", -10.6, -35.0, 4], ["grave_cross_c", -10.7, -36.95, 6], ["grave_cross_a", -8.4, -36.2, -7], ["grave_cross_b", -12.3, -36.4, 9], ["grave_cross_d", -12.2, -33.6, -12],
+    ["grave_cross_e", -7.6, -34.2, 12], ["grave_cross_f", -8.9, -33.1, 14]]},
   {"name": "tower_road", "pos": [1.5, 1.7, 74.0], "look": [-3.0, 6.0, 0.0]}
  ],
  "conditions": [

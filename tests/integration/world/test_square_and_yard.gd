@@ -7,6 +7,7 @@ const FEET: float = 0.4             # a ledge below this is climbed
 const HEAD: float = 2.0
 const BODY: float = 0.4             # radius of a walking body
 const WAY_HALF: float = 0.9         # half the width that stays free on every way
+const TOWER_WEST: float = -10.3       # the tower and its corner stones stand from here on, in the frame of the yard
 const YARD: Vector3 = Vector3(0.0, 0.0, -38.0)
 
 var _world: Node3D
@@ -159,6 +160,48 @@ func test_graves_stand_apart_and_plots_stay_free_for_later_ones() -> void:
 			var p: Vector3 = at + along * step
 			var hits: Array[Dictionary] = _touches(p.x, p.z, BODY, FEET, HEAD)
 			assert_true(hits.is_empty(), "%s is free: %s" % [node.name, _names(hits)])
+
+
+## Two places of the yard stay empty: the people of a burial stand on the one, crosses that come later on the other.
+func test_the_two_places_for_burials_are_empty() -> void:
+	await _setup_world(1)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(GRAVES_PATH))
+	var free: Array = JsonUtil.get_array(data, "kept_free")
+	assert_eq(free.size(), 2, "two places")
+	var things: Array[Vector4] = []                 # x, z, length towards +Z, yaw
+	for key: String in ["graves", "plots"]:
+		for entry: Variant in JsonUtil.get_array(data, key):
+			if entry is Dictionary:
+				var g: Dictionary = entry
+				things.append(Vector4(JsonUtil.get_float(g, "x"), JsonUtil.get_float(g, "z"), 2.1, JsonUtil.get_float(g, "yaw")))
+			else:
+				var p: Array = entry
+				things.append(Vector4(JsonUtil.to_float(p[0]), JsonUtil.to_float(p[1]), 2.1, JsonUtil.to_float(p[2])))
+	var laid: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content_src/world/out/dressing.json"))
+	for entry: Variant in JsonUtil.get_array(laid, "groups"):
+		var group: Dictionary = entry
+		if JsonUtil.get_string(group, "poi") == "poi_church":
+			for item: Variant in JsonUtil.get_array(group, "items"):
+				var it: Array = item
+				if JsonUtil.to_float(it[3]) < 2.0:   # ivy high on the wall is in nobody's way
+					things.append(Vector4(JsonUtil.to_float(it[1]), JsonUtil.to_float(it[2]), 0.0, 0.0))
+	for entry: Variant in free:
+		var r: Array = entry
+		var rect: Rect2 = Rect2(JsonUtil.to_float(r[0]), JsonUtil.to_float(r[1]), 0.0, 0.0).expand(Vector2(JsonUtil.to_float(r[2]), JsonUtil.to_float(r[3])))
+		for t: Vector4 in things:
+			for step: float in [0.0, 0.5, 1.0]:
+				var at: Vector2 = Vector2(t.x, t.y) + Vector2(sin(deg_to_rad(t.w)), cos(deg_to_rad(t.w))) * t.z * step
+				assert_false(rect.has_point(at), "nothing lies at (%.1f, %.1f)" % [at.x, at.y])
+		# The second place reaches 0.5 m under the tower's wall: people stand up to the wall.
+		var end_x: float = rect.end.x if rect.position.y >= 0.0 else minf(rect.end.x, TOWER_WEST)
+		var x: float = rect.position.x + BODY
+		while x <= end_x - BODY:
+			var z: float = rect.position.y + BODY
+			while z <= rect.end.y - BODY:
+				var hits: Array[Dictionary] = _touches(x, YARD.z + z, BODY, FEET, HEAD)
+				assert_true(hits.is_empty(), "one can stand at (%.1f, %.1f): %s" % [x, z, _names(hits)])
+				z += 0.4
+			x += 0.4
 
 
 func test_the_bell_hangs_where_it_is_heard() -> void:

@@ -35,7 +35,8 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(atlas, UV);
 	vec3 albedo = leaf_green(t.rgb * tint * shade, green_amount);
-	EMISSION = far_fog(length(VERTEX), (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y, albedo);
+	EMISSION = far_fog(length(VERTEX), (INV_VIEW_MATRIX * vec4(normalize(VERTEX), 0.0)).y,
+			(INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0, albedo);
 	ALBEDO = albedo;
 	ALPHA = t.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;

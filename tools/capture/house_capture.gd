@@ -3,6 +3,7 @@ extends Node
 ##   python tools/gd.py capture house_capture --out DIR [--only=square,lane__noon] [--size=2560x1440] [--gpu] [--cams=cross_yard_cams.json]
 ## --shadow=N starts the run at that Shadow level (the hides in the square, MOOD-8).
 ## Every view of tools/capture/house_cams.json is taken in every condition (`--only` keeps the shots whose name starts so).
+## A view may name pieces that are not in the game yet: "props": [[id, x, z, yaw], ...] puts assets/forged/props/<id>.glb on the ground for that shot.
 ## Each shot prints its peak draw calls and triangles, shadow passes included. --gpu saves no picture: it prints the median
 ## GPU time instead, with the spread (10th to 90th percentile), because the PC is shared.
 
@@ -137,6 +138,7 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 		_weather.call("_push_wetness")
 	for gn: Node in _main.find_children("*", "GrassField", true, false):
 		(gn as GrassField).update_cells(Vector2(eye.x, eye.z), true)
+	var props: Node3D = _show_props(view)
 	await _aim(eye, target)
 	await _frames(SETTLE_FRAMES)
 	var rid: RID = get_viewport().get_viewport_rid()
@@ -155,6 +157,21 @@ func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 			times[n * 9 / 10], str(get_viewport().get_texture().get_size())])
 	if not _gpu:
 		get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, label])
+	props.queue_free()
+
+
+func _show_props(view: Dictionary) -> Node3D:
+	var root: Node3D = Node3D.new()
+	_main.add_child(root)
+	for entry: Variant in JsonUtil.get_array(view, "props"):
+		var row: Array = entry
+		var piece: Node3D = (load("res://assets/forged/props/%s.glb" % str(row[0])) as PackedScene).instantiate() as Node3D
+		var x: float = JsonUtil.to_float(row[1])
+		var z: float = JsonUtil.to_float(row[2])
+		root.add_child(piece)
+		piece.global_position = Vector3(x, _field.height_at(x, z), z)
+		piece.rotation_degrees.y = JsonUtil.to_float(row[3])
+	return root
 
 
 func _frames(n: int) -> void:

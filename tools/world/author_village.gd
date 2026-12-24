@@ -52,11 +52,14 @@ const TOWER_CAP_UP: float = 1.2
 const TOWER_SLITS: Dictionary[Vector3i, bool] = {
 	Vector3i(1, 0, 1): false, Vector3i(2, 0, 0): true, Vector3i(1, 3, 2): false, Vector3i(2, 3, 1): true, Vector3i(2, 1, 1): true,
 	Vector3i(2, 2, 1): true}
-## Buttresses round the tower's foot: place from its middle, yaw, scale.
+## Buttresses round the tower's foot: place from its middle, yaw, scale. None on the north side, where later graves lie
+## (graves.json, kept_free), and none in front: the lane to the priest's house runs there.
 const BUTTRESSES: Array[Array] = [
-	[Vector3(-3.2, 0.0, 1.9), 270.0, 1.0], [Vector3(-3.2, 0.0, -2.3), 270.0, 0.94], [Vector3(-2.3, 0.0, -3.2), 180.0, 1.04],
+	[Vector3(-2.3, 0.0, -3.2), 180.0, 1.04],
 	[Vector3(2.1, 0.0, -3.2), 180.0, 0.9]]
 const TOWER_BUTTRESS_UP: float = 7.0
+## The corner stones are solid: the lantern hangs from one of them.
+const TOWER_CORNER_SOLID: Vector3 = Vector3(0.54, 12.0, 0.54)
 const GRAVES: String = "res://content_src/world/graves.json"
 const GRAVE_CROSS_SOLID: Vector3 = Vector3(0.5, 0.95, 0.22)
 ## Running numbers of the pieces whose names saves, rules and tests know.
@@ -475,7 +478,8 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	# Long and short corner stones; two worn kinds, so that no two corners in view are the same.
 	for side: int in range(4):
 		var turn: Basis = Basis(Vector3.UP, deg_to_rad(90.0 * side))
-		b.scene("res://assets/forged/props/tower_quoins_%s.glb" % ("a" if side % 2 == 0 else "b"), at + turn * Vector3(half, 0.0, half), 90.0 * side)
+		b.model("res://assets/forged/props/tower_quoins_%s.glb" % ("a" if side % 2 == 0 else "b"), at + turn * Vector3(half, 0.0, half), 90.0 * side,
+				TOWER_CORNER_SOLID)
 	# Buttresses where nothing passes: clear of the door, the lane to the priest's house, the nave and the lantern.
 	for row: Array in BUTTRESSES:
 		var foot: Vector3 = row[0]
