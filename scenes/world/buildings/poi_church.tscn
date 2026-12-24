@@ -11,59 +11,65 @@
 points = PackedVector3Array(-4.3, -0.4, -15.3, -4.3, -0.4, -0.6999998, -4.3, 0.099999994, -15.3, -4.3, 0.099999994, -0.6999998, 4.3, -0.4, -15.3, 4.3, -0.4, -0.6999998, 4.3, 0.099999994, -15.3, 4.3, 0.099999994, -0.6999998)
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_fj2e0"]
-points = PackedVector3Array(-8.3, -0.4, -5.3, -8.3, -0.4, -0.70000005, -8.3, 0.099999994, -5.3, -8.3, 0.099999994, -0.70000005, -3.7, -0.4, -5.3, -3.7, -0.4, -0.70000005, -3.7, 0.099999994, -5.3, -3.7, 0.099999994, -0.70000005)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_pudni"]
 points = PackedVector3Array(3.9699998, 0, -7.25, 3.9699998, 0, -6.75, 3.9699998, 4, -7.25, 3.9699998, 4, -6.75, 4.47, 0, -7.25, 4.47, 0, -6.75, 4.47, 4, -7.25, 4.47, 4, -6.75)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_fepmh"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_pudni"]
 points = PackedVector3Array(3.9699998, 0, -11.25, 3.9699998, 0, -10.75, 3.9699998, 4, -11.25, 3.9699998, 4, -10.75, 4.47, 0, -11.25, 4.47, 0, -10.75, 4.47, 4, -11.25, 4.47, 4, -10.75)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_hbwyl"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_fepmh"]
 points = PackedVector3Array(3.9699998, 0, -15.25, 3.9699998, 0, -14.75, 3.9699998, 4, -15.25, 3.9699998, 4, -14.75, 4.47, 0, -15.25, 4.47, 0, -14.75, 4.47, 4, -15.25, 4.47, 4, -14.75)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_yjuas"]
-points = PackedVector3Array(-4.47, 0, -7.25, -4.47, 0, -6.75, -4.47, 4, -7.25, -4.47, 4, -6.75, -3.9699998, 0, -7.25, -3.9699998, 0, -6.75, -3.9699998, 4, -7.25, -3.9699998, 4, -6.75)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_jiqk5"]
-points = PackedVector3Array(-4.47, 0, -11.25, -4.47, 0, -10.75, -4.47, 4, -11.25, -4.47, 4, -10.75, -3.9699998, 0, -11.25, -3.9699998, 0, -10.75, -3.9699998, 4, -11.25, -3.9699998, 4, -10.75)
-
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_uc8xy"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_hbwyl"]
 points = PackedVector3Array(-4.47, 0, -15.25, -4.47, 0, -14.75, -4.47, 4, -15.25, -4.47, 4, -14.75, -3.9699998, 0, -15.25, -3.9699998, 0, -14.75, -3.9699998, 4, -15.25, -3.9699998, 4, -14.75)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_kghcw"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_yjuas"]
 points = PackedVector3Array(-2.2, -0.08, -1.25, -2.2, -0.08, 0.35000002, -2.2, 0.08, -1.25, -2.2, 0.08, 0.35000002, 2.2, -0.08, -1.25, 2.2, -0.08, 0.35000002, 2.2, 0.08, -1.25, 2.2, 0.08, 0.35000002)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_l2g37"]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_jiqk5"]
 points = PackedVector3Array(-0.9396634, 0.1, -14.253201, -1.0104892, 0.1, -14.223916, -0.9396634, 0.29998472, -14.253201, 0.9394598, 0.1, -14.253201, -1.039593, 0.1, -14.153328, -1.0104892, 0.29998472, -14.223916, -0.94515854, 1.0752, -14.158827, -0.79516244, 1.0752, -14.178776, 0.9394598, 0.29998472, -14.253201, 1.0102856, 0.1, -14.223916, -1.039593, 0.29998472, -14.153328, -1.039593, 0.1, -13.046801, -0.96510375, 1.0752, -14.008826, 0.79495883, 1.0752, -14.178776, 0.944955, 1.0752, -14.158827, 1.0102856, 0.29998472, -14.223916, 1.039593, 0.1, -14.153328, -1.039593, 0.29998472, -13.046801, -1.0104892, 0.1, -12.9762125, -0.96510375, 1.0752, -13.191303, 0.96490026, 1.0752, -14.008826, 1.039593, 0.29998472, -14.153328, 1.039593, 0.1, -13.046801, -1.0104892, 0.29998472, -12.9762125, -0.94515854, 1.0752, -13.041302, -0.9396634, 0.1, -12.9468, 0.96490026, 1.0752, -13.191303, 1.039593, 0.29998472, -13.046801, 1.0102856, 0.1, -12.9762125, -0.9396634, 0.29998472, -12.9468, -0.79516244, 1.0752, -13.021353, 0.9394598, 0.1, -12.9468, 0.944955, 1.0752, -13.041302, 1.0102856, 0.29998472, -12.9762125, 0.9394598, 0.29998472, -12.9468, 0.79495883, 1.0752, -13.021353)
 
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_uc8xy"]
+points = PackedVector3Array(-10.25, -0.4, -9.25, -10.25, -0.4, -2.75, -10.25, 0.099999994, -9.25, -10.25, 0.099999994, -2.75, -3.75, -0.4, -9.25, -3.75, -0.4, -2.75, -3.75, 0.099999994, -9.25, -3.75, 0.099999994, -2.75)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_kghcw"]
+points = PackedVector3Array(-10.2, 0, -4.6, -11.25, 0, -4.6, -10.2, 7, -4.6, -11.25, 7, -4.6, -10.2, 0, -3.6, -11.25, 0, -3.6, -10.2, 7, -3.6, -11.25, 7, -3.6)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_l2g37"]
+points = PackedVector3Array(-10.2, 0, -8.77, -11.186999, 0, -8.77, -10.2, 6.58, -8.77, -11.186999, 6.58, -8.77, -10.2, 0, -7.8300004, -11.186999, 0, -7.8300004, -10.2, 6.58, -7.8300004, -11.186999, 6.58, -7.8300004)
+
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_b88mv"]
-points = PackedVector3Array(-8.25, -0.4, -5.25, -8.25, -0.4, -0.75, -8.25, 0.099999994, -5.25, -8.25, 0.099999994, -0.75, -3.75, -0.4, -5.25, -3.75, -0.4, -0.75, -3.75, 0.099999994, -5.25, -3.75, 0.099999994, -0.75)
+points = PackedVector3Array(-8.780001, 0, -9.2, -8.780001, 0, -10.292, -8.780001, 7.2799997, -9.2, -8.780001, 7.2799997, -10.292, -9.82, 0, -9.2, -9.820001, 0, -10.292, -9.82, 7.2799997, -9.2, -9.820001, 7.2799997, -10.292)
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_curvd"]
-points = PackedVector3Array(-7.7, 14.309999, -3.09, -7.7, 14.309999, -2.91, -7.7, 14.49, -3.09, -7.7, 14.49, -2.91, -4.3, 14.309999, -3.09, -4.3, 14.309999, -2.91, -4.3, 14.49, -3.09, -4.3, 14.49, -2.91)
+points = PackedVector3Array(-4.4500003, 0, -9.2, -4.4500003, 0, -10.1449995, -4.4500003, 6.2999997, -9.2, -4.4500003, 6.2999997, -10.1449995, -5.35, 0, -9.2, -5.3500004, 0, -10.1449995, -5.35, 6.2999997, -9.2, -5.3500004, 6.2999997, -10.1449995)
 
-[node name="poi_church" type="Node3D" unique_id=849170337]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_fqti1"]
+points = PackedVector3Array(-9.8, 11.43, -6.12, -9.8, 11.43, -5.88, -9.8, 11.67, -6.12, -9.8, 11.67, -5.88, -4.2, 11.43, -6.12, -4.2, 11.43, -5.88, -4.2, 11.67, -6.12, -4.2, 11.67, -5.88)
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1068063825]
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_antm8"]
+points = PackedVector3Array(-10.4, 12, -9.4, -3.6, 12, -9.4, -3.6, 12, -2.6, -10.4, 12, -2.6, -10.4, 13.2, -9.4, -3.6, 13.2, -9.4, -3.6, 13.2, -2.6, -10.4, 13.2, -2.6)
+
+[node name="poi_church" type="Node3D" unique_id=859311004]
+
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=392088420]
 mesh = ExtResource("1_7rnj5")
 
-[node name="altar_light_68" type="OmniLight3D" parent="." unique_id=59627353 groups=["lamp"]]
+[node name="altar_light_68" type="OmniLight3D" parent="." unique_id=759325682 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, -12.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 3.5
 omni_range = 14.0
 omni_attenuation = 1.4
 
-[node name="nave_light_69" type="OmniLight3D" parent="." unique_id=1985429498 groups=["lamp"]]
+[node name="nave_light_69" type="OmniLight3D" parent="." unique_id=1571648549 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -6)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 3.0
 omni_range = 14.0
 omni_attenuation = 1.4
 
-[node name="door_church_tower_77" type="AnimatableBody3D" parent="." unique_id=1652062401 node_paths=PackedStringArray("interactable") instance=ExtResource("2_3wpr1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.56, 0, -1)
+[node name="door_church_tower_77" type="AnimatableBody3D" parent="." unique_id=1344287107 node_paths=PackedStringArray("interactable") instance=ExtResource("2_3wpr1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.56, 0, -3)
 collision_layer = 32
 collision_mask = 0
 script = ExtResource("3_atxdn")
@@ -71,79 +77,78 @@ door_id = &"door_church_tower"
 locked = true
 interactable = NodePath("Interactable")
 
-[node name="belfry_lamp_179" type="OmniLight3D" parent="." unique_id=1579838044 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 13.4, -3)
+[node name="belfry_lamp_179" type="OmniLight3D" parent="." unique_id=67785462 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 10.4, -6)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 14.0
 omni_range = 38.0
 omni_attenuation = 1.4
 
-[node name="tower_lantern_185" type="OmniLight3D" parent="." unique_id=912085968 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 13.7, 0.06999999)
+[node name="tower_lantern_185" type="OmniLight3D" parent="." unique_id=1747226380 groups=["lamp"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 10.7, -1.9300001)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 8.0
 omni_range = 30.0
 omni_attenuation = 1.4
 
-[node name="dormer_lamp_188" type="OmniLight3D" parent="." unique_id=1989832325 groups=["lamp"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 16.9, -0.4000001)
-light_color = Color(1, 0.68, 0.34, 1)
-light_energy = 8.0
-omni_range = 30.0
-omni_attenuation = 1.4
-
-[node name="porch_lamp_189" type="OmniLight3D" parent="." unique_id=1875950153 groups=["lamp"]]
+[node name="porch_lamp_189" type="OmniLight3D" parent="." unique_id=291708276 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 3.2, 2.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 4.8
 omni_range = 16.0
 omni_attenuation = 1.4
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1692031205]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=1990035520]
 cast_shadow = 0
 mesh = ExtResource("4_e2tj8")
 
-[node name="Solid" type="StaticBody3D" parent="." unique_id=1043909992]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=1875145344]
 collision_mask = 0
 
-[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=1040623622]
+[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=78100351]
 shape = ExtResource("5_grl3e")
 
-[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1358971630]
+[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=66887303]
 shape = SubResource("ConvexPolygonShape3D_7fv2x")
 
-[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1043410674]
+[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1772178885]
 shape = SubResource("ConvexPolygonShape3D_fj2e0")
 
-[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=412400558]
+[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=275400660]
 shape = SubResource("ConvexPolygonShape3D_pudni")
 
-[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1453117363]
+[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=2044220231]
 shape = SubResource("ConvexPolygonShape3D_fepmh")
 
-[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=458822658]
+[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=806687528]
 shape = SubResource("ConvexPolygonShape3D_hbwyl")
 
-[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=21084395]
+[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=1988915423]
 shape = SubResource("ConvexPolygonShape3D_yjuas")
 
-[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=1819686298]
+[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=1734174270]
 shape = SubResource("ConvexPolygonShape3D_jiqk5")
 
-[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=709335404]
+[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=1901627746]
 shape = SubResource("ConvexPolygonShape3D_uc8xy")
 
-[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=1455830483]
+[node name="Hull_8" type="CollisionShape3D" parent="Solid" unique_id=389569790]
 shape = SubResource("ConvexPolygonShape3D_kghcw")
 
-[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=1124464383]
+[node name="Hull_9" type="CollisionShape3D" parent="Solid" unique_id=934074895]
 shape = SubResource("ConvexPolygonShape3D_l2g37")
 
-[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=427832283]
+[node name="Hull_10" type="CollisionShape3D" parent="Solid" unique_id=1472191903]
 shape = SubResource("ConvexPolygonShape3D_b88mv")
 
-[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=1355099342]
+[node name="Hull_11" type="CollisionShape3D" parent="Solid" unique_id=1952596570]
 shape = SubResource("ConvexPolygonShape3D_curvd")
 
-[node name="NightLights" type="Node" parent="." unique_id=1469202663]
+[node name="Hull_12" type="CollisionShape3D" parent="Solid" unique_id=1012596209]
+shape = SubResource("ConvexPolygonShape3D_fqti1")
+
+[node name="Hull_13" type="CollisionShape3D" parent="Solid" unique_id=395805428]
+shape = SubResource("ConvexPolygonShape3D_antm8")
+
+[node name="NightLights" type="Node" parent="." unique_id=1603048394]
 script = ExtResource("6_e2j8b")

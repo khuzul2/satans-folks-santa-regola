@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" path="res://assets/forged/props/hide_frame_c.glb" id="1_mesh"]
 
 [sub_resource type="ConvexPolygonShape3D" id="Hull_0"]
-points = PackedVector3Array(-1.11, -0.1, 0.26, 1.11, -0.1, 0.26, -0.611, -0.1, -0.98, 0.611, -0.1, -0.98, -1.11, 2.548, 0.26, 1.11, 2.548, 0.26, -1.11, 2.548, -0.06, 1.11, 2.548, -0.06)
+points = PackedVector3Array(-1.11, -0.1, 0.26, 1.11, -0.1, 0.26, -0.611, -0.1, -0.98, 0.611, -0.1, -0.98, -1.11, 2.548, 0.26, 1.11, 2.548, 0.26, -1.11, 2.548, -0.06, 1.11, 2.548, -0.06, -1.11, -0.1, -0.06, 1.11, -0.1, -0.06)
 
 [node name="HideFrameC" type="StaticBody3D"]
 collision_layer = 1

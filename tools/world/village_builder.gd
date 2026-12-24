@@ -230,7 +230,8 @@ func hull(points: PackedVector3Array, pos: Vector3) -> StaticBody3D:
 
 
 ## A model without a scene of its own, with one plain box as its collider (`size` in metres, standing on the ground; zero = not solid).
-func model(path: String, pos: Vector3, yaw_deg: float, size: Vector3 = Vector3.ZERO, scl: float = 1.0) -> Node3D:
+## With `before` the box starts at the model's back and stands wholly in front of it, for a piece that leans on a wall.
+func model(path: String, pos: Vector3, yaw_deg: float, size: Vector3 = Vector3.ZERO, scl: float = 1.0, before: bool = false) -> Node3D:
 	if size == Vector3.ZERO:
 		return scene(path, pos, yaw_deg, scl)
 	var body: StaticBody3D = StaticBody3D.new()
@@ -245,7 +246,7 @@ func model(path: String, pos: Vector3, yaw_deg: float, size: Vector3 = Vector3.Z
 	for x: float in [-0.5, 0.5]:
 		for y: float in [0.0, 1.0]:
 			for z: float in [-0.5, 0.5]:
-				points.append(Vector3(x, y, z) * size)
+				points.append(Vector3(x, y, z + (0.5 if before else 0.0)) * size)
 	_solid(body, points)
 	return body
 

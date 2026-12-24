@@ -1,0 +1,41 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      2.1983,
+      1.6569,
+      1.7869
+    ],
+    "min": [
+      -1.1443,
+      -0.12,
+      -1.7698
+    ],
+    "size": [
+      3.3426,
+      1.7769,
+      3.5567
+    ]
+  },
+  "budget_triangles": 1400,
+  "builder": "open_grave",
+  "bytes": 33612,
+  "file": "assets/forged/props/open_grave.glb",
+  "id": "open_grave",
+  "kind": "made",
+  "length_m": 3.5567,
+  "markers": {},
+  "materials": [
+    "mood_pit",
+    "mood_soil",
+    "mood_timber"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "length": 2.2,
+    "seed": 41,
+    "width": 1.0
+  },
+  "triangles": 862,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

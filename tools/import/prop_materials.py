@@ -22,7 +22,7 @@ IRON = "res://assets/forged/materials/mat_iron.tres"
 IRON_SLOTS = ("held_iron", "held_rust")
 MATS = "res://assets/forged/materials/%s.tres"
 SLOTS = {**{s: IRON for s in IRON_SLOTS}, "mood_thatch": MATS % "mat_thatch", "mood_timber": MATS % "mat_timber",
-         "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_hide": MATS % "mat_hide"}
+         "mood_stone": MATS % "mat_church_stone", "mood_soil": MATS % "mat_ground_mud", "mood_pit": MATS % "mat_grave_pit", "mood_hide": MATS % "mat_hide"}
 
 
 def load_remap():

@@ -1,0 +1,38 @@
+{
+  "ad_row": "mood plan",
+  "bounds": {
+    "max": [
+      0.3041,
+      12.0652,
+      0.3104
+    ],
+    "min": [
+      -0.7937,
+      -0.1184,
+      -0.8637
+    ],
+    "size": [
+      1.0978,
+      12.1836,
+      1.1741
+    ]
+  },
+  "budget_triangles": 1100,
+  "builder": "quoins",
+  "bytes": 35516,
+  "file": "assets/forged/props/tower_quoins_b.glb",
+  "id": "tower_quoins_b",
+  "kind": "made",
+  "length_m": 12.1836,
+  "markers": {},
+  "materials": [
+    "mood_stone"
+  ],
+  "origin": "ground, middle of the footprint",
+  "params": {
+    "height": 12.06,
+    "seed": 54
+  },
+  "triangles": 816,
+  "units": "metres, Y up, forward -Z (Godot)"
+}

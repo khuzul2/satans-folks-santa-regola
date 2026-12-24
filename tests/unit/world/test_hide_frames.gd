@@ -1,7 +1,7 @@
 extends TestCase
 ## MOOD-8: how many hides hang in the square at each Shadow level, when a new one appears, and that a saved game brings back the same.
 
-const SQUARE_PATH: String = "res://scenes/world/buildings/poi_square.tscn"
+const SQUARE_PATH: String = "res://scenes/world/buildings/poi_square__hides.tscn"
 const NOON: float = 12.0
 const MIDNIGHT: float = 23.5
 const FIRST_LIGHT: float = 5.0
@@ -58,6 +58,7 @@ func test_the_square_shows_the_hides_of_its_level() -> void:
 		assert_eq(frames.get_child_count(), WANTED[5], "places for all hides")
 		assert_eq(_visible(frames), WANTED[level], "Shadow %d" % level)
 		assert_eq(frames.shown(), WANTED[level])
+		after_each()                                            # the old world is gone before the next run starts
 
 
 func test_the_places_are_fixed_and_no_two_are_turned_alike() -> void:
@@ -107,6 +108,8 @@ func test_no_hide_appears_before_the_players_eyes() -> void:
 	frames.step()
 	assert_eq(frames.shown(), 3, "the player looks at the square")
 	(_nodes[_nodes.size() - 1] as Camera3D).rotation_degrees.y = 180.0
+	for i: int in range(3):                                   # the drawn camera follows the turned one a frame later
+		await (Engine.get_main_loop() as SceneTree).physics_frame
 	frames.step()
 	assert_eq(frames.shown(), 7, "the player has turned away")
 

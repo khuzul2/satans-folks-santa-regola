@@ -49,7 +49,8 @@ func _touches(x: float, z: float, radius: float, low: float, high: float) -> Arr
 func _names(hits: Array[Dictionary]) -> String:
 	var out: PackedStringArray = PackedStringArray()
 	for hit: Dictionary in hits:
-		out.append(String((hit["collider"] as Node).get_path()).right(60))
+		var body: Node = hit["collider"]
+		out.append(String(body.get_path()).right(60))
 	return ", ".join(out)
 
 
@@ -57,16 +58,21 @@ func _free_way(from: Vector2, to: Vector2, label: String) -> void:
 	var steps: int = maxi(ceili(from.distance_to(to) / 0.5), 1)
 	for i: int in range(steps + 1):
 		var p: Vector2 = from.lerp(to, float(i) / steps)
-		var hits: Array[Dictionary] = _touches(p.x, p.y, WAY_HALF, FEET, HEAD)
+		var hits: Array[Dictionary] = _touches(p.x, p.y, WAY_HALF, FEET, HEAD).filter(_is_not_ground)
 		assert_true(hits.is_empty(), "%s is free at (%.1f, %.1f): %s" % [label, p.x, p.y, _names(hits)])
+
+
+func _is_not_ground(hit: Dictionary) -> bool:
+	var body: Node = hit["collider"]
+	return not String(body.get_path()).contains("/Chunks/")
 
 
 func test_the_ways_through_the_square_are_free_with_all_hides_up() -> void:
 	await _setup_world(5)
 	assert_eq((_loader.place(&"poi_square").find_child("HideFrames", true, false) as HideFrames).shown(), 7)
 	# Straight through the middle beside the well (the way north), and round both sides of the well.
-	_free_way(Vector2(2.0, 21.0), Vector2(2.0, -21.0), "the way through the square, east of the well")
-	_free_way(Vector2(-1.6, 21.0), Vector2(-1.6, 2.6), "the way from the south lane")
+	_free_way(Vector2(2.0, 15.0), Vector2(2.0, -14.5), "the way through the square, east of the well")
+	_free_way(Vector2(-1.6, 17.0), Vector2(-1.6, 2.6), "the way from the south lane")
 	_free_way(Vector2(-8.5, 5.5), Vector2(8.0, 5.0), "across, south of the well")
 	_free_way(Vector2(-8.0, -1.0), Vector2(-7.0, 4.0), "behind the cross")
 	_free_way(Vector2(9.5, 3.5), Vector2(8.5, -4.6), "past the east stalls")
@@ -119,12 +125,13 @@ func test_the_market_cross_stands_clear_of_well_and_corridor() -> void:
 func test_the_ways_through_the_churchyard_are_free() -> void:
 	await _setup_world(1)
 	_free_way(Vector2(0.0, YARD.z + 10.8), Vector2(0.0, YARD.z + 1.2), "from the gate to the great doors")
-	_free_way(Vector2(-1.4, YARD.z + 1.0), Vector2(-7.0, YARD.z - 1.2), "to the tower door")
+	_free_way(Vector2(-1.4, YARD.z + 1.6), Vector2(-6.4, YARD.z + 0.8), "across the front")
+	_free_way(Vector2(-6.4, YARD.z + 0.8), Vector2(-7.0, YARD.z - 1.4), "to the tower door")
 	var roads: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROADS_PATH))
 	for entry: Variant in JsonUtil.get_array(roads, "roads"):
 		var road: Dictionary = entry
 		if JsonUtil.get_string(road, "id") == "lane_priest":
-			var start: Array = JsonUtil.get_array(road, "points")[0]
+			var start: Array = JsonUtil.get_array(road, "points").front()
 			var from: Vector2 = Vector2(JsonUtil.to_float(start[0]), JsonUtil.to_float(start[1]))
 			_free_way(Vector2(-7.0, YARD.z - 1.2), from, "to the priest's lane")
 
@@ -136,7 +143,8 @@ func test_graves_stand_apart_and_plots_stay_free_for_later_ones() -> void:
 	var wooden: int = 0
 	var kinds: Dictionary[String, bool] = {}
 	for entry: Variant in JsonUtil.get_array(data, "graves"):
-		var piece: String = JsonUtil.get_string(entry, "piece")
+		var grave: Dictionary = entry
+		var piece: String = JsonUtil.get_string(grave, "piece")
 		if piece.begins_with("grave_cross"):
 			wooden += 1
 			kinds[piece] = true

@@ -1,5 +1,5 @@
 {
- "_comment": "The churchyard, in the frame of poi_church (door side +Z). graves: a cross of tools/forge/forge_mood.py or an old stone of the graveyard kit, its grave runs to +Z. plots: free places [x, z, yaw] for later graves (LOOK-5), Marker3D grave_plot_N in the scene. Read by tools/world/author_village.gd and author_dressing.py.",
+ "_comment": "The churchyard, in the frame of poi_church (door side +Z). graves: a cross of tools/forge/forge_mood.py or an old stone of the graveyard kit, its grave runs to +Z. plots: free places [x, z, yaw] for later graves (LOOK-5), Marker3D grave_plot_N in the scene. kept_free: rectangles [x0, z0, x1, z1] without any grave, plot or dressing (the burial and the crosses that come later). Read by tools/world/author_village.gd and author_dressing.py.",
  "graves": [
   {"piece": "gravestone-broken", "x": -3.87, "z": 9.36, "yaw": 10.4, "scale": 1.08},
   {"piece": "grave_cross_d", "x": -6.01, "z": 8.89, "yaw": -16.9, "scale": 1.04},
@@ -14,11 +14,11 @@
   {"piece": "grave_cross_f", "x": 8.16, "z": 6.96, "yaw": 4.3, "scale": 1.1},
   {"piece": "grave_cross_e", "x": 10.12, "z": 6.49, "yaw": 11.1, "scale": 1.01},
   {"piece": "gravestone-bevel", "x": -3.7, "z": 4.42, "yaw": -6.4, "scale": 1.1},
-  {"piece": "grave_cross_f", "x": -9.58, "z": 4.33, "yaw": -10.3, "scale": 1.01},
+  {"piece": "grave_cross_f", "x": 11.6, "z": -5.6, "yaw": -10.3, "scale": 1.01},
   {"piece": "grave_cross_e", "x": 5.71, "z": 4.4, "yaw": 0.4, "scale": 0.92},
   {"piece": "gravestone-cross", "x": 9.67, "z": 4.32, "yaw": -7.4, "scale": 0.97},
-  {"piece": "grave_cross_f", "x": -9.38, "z": 2.62, "yaw": -18.0, "scale": 0.88},
-  {"piece": "grave_cross_c", "x": -11.35, "z": 2.61, "yaw": -22.4, "scale": 0.88},
+  {"piece": "grave_cross_f", "x": -3.1, "z": 2.3, "yaw": -18.0, "scale": 0.88},
+  {"piece": "grave_cross_c", "x": 11.75, "z": -2.9, "yaw": -22.4, "scale": 0.88},
   {"piece": "grave_cross_e", "x": 4.9, "z": 2.68, "yaw": 11.0, "scale": 1.04},
   {"piece": "grave_cross_c", "x": 8.64, "z": 2.88, "yaw": 13.1, "scale": 1.01},
   {"piece": "grave_cross_f", "x": 10.92, "z": 2.33, "yaw": 3.6, "scale": 0.9},
@@ -29,12 +29,15 @@
   {"piece": "grave_cross_f", "x": 6.05, "z": -5.49, "yaw": 15.5, "scale": 0.93},
   {"piece": "gravestone-roof", "x": 10.15, "z": -8.24, "yaw": -18.4, "scale": 0.9}
  ],
+ "kept_free": [
+  [-12.5, 0.5, -7.5, 5.5],
+  [-12.5, -9.0, -9.5, 0.0]
+ ],
  "plots": [
   [-8.28, 9.3, -5.5],
   [11.5, 9.38, 4.2],
   [-8.67, 6.56, -11.3],
   [-11.04, 6.84, -6.4],
-  [-7.63, 4.28, -8.7],
   [3.57, 5.0, -6.6],
   [7.73, 4.79, -7.6],
   [-4.95, 2.43, 2.0],

@@ -1115,7 +1115,7 @@
       "id": "kit-shared-materials",
       "source": "made",
       "script": "tools/forge/build_kit_materials.py",
-      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs, MOOD-8 mat_hide (tex_hide) for the raw hides",
+      "purpose": "M0-13 shared kit materials and the foliage alpha textures extracted once (desaturated 0.55) from the quaternius-stylized-nature, medieval-village and modular-ruins packs (CC0); PM1-R2-I adds the inn-only variants mat_inn_* (aged wood, iron, straw, wool, sack) derived from them by tools/forge/build_inn_materials.py (same textures, only tint and grime parameters differ); MOOD-7 adds the hand-written mat_thatch (tex_thatch) for the thatched roofs, MOOD-8 mat_hide (tex_hide) for the raw hides, MOOD-9 mat_grave_pit (mat_ground_mud, nearly black) for the open grave",
       "outputs": [
         "assets/forged/materials/*.tres",
         "assets/forged/textures/foliage/*.png",
@@ -2266,9 +2266,9 @@
       "id": "grave_crosses",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "MOOD-9 six poor wooden crosses for the churchyard",
+      "purpose": "MOOD-9 six poor wooden crosses for the churchyard, and an open grave that lies on the ground (rim, pit, spoil heap, spade)",
       "script": "tools/forge/forge_mood.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json grave_; python tools/gd.py import",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json grave_ (and open_grave); python tools/import/prop_materials.py; python tools/gd.py import",
       "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
       "files": [
         "assets/forged/props/grave_cross_a.glb",
@@ -2282,7 +2282,9 @@
         "assets/forged/props/grave_cross_e.glb",
         "assets/forged/props/grave_cross_e.json",
         "assets/forged/props/grave_cross_f.glb",
-        "assets/forged/props/grave_cross_f.json"
+        "assets/forged/props/grave_cross_f.json",
+        "assets/forged/props/open_grave.glb",
+        "assets/forged/props/open_grave.json"
       ]
     },
     {

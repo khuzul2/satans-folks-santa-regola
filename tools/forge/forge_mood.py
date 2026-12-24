@@ -568,23 +568,32 @@ def build_grave_cross(p: dict) -> tuple[Mesh, dict]:
 
 
 def build_open_grave(p: dict) -> tuple[Mesh, dict]:
-    """A dark pit with a raised lip (it lies on the ground, no hole in the terrain needed), its spoil heap and a spade."""
+    """An open grave that lies ON the ground: the terrain needs no hole. A rim of thrown earth stands round the pit, inside it dark walls go down to a
+    black floor just above the ground, so from a man's height it reads as deep. The spoil heap lies on +X with a spade in it. Origin: middle of the
+    pit at ground level; the pit runs along Y (Godot Z), its head end to Godot -Z. The foot of rim and heap goes 0.12 m into the ground."""
     m = Mesh()
     rng = random.Random(p["seed"])
-    n = 28
+    n = 32
+    half, long = p["width"] / 2, p["length"] / 2
     rings = []
-    for grow, z in ((0.42, -0.05), (0.16, 0.15), (0.03, 0.13), (-0.02, 0.02)):
+    for grow, z, rough in ((0.62, -0.12, 0.0), (0.40, 0.05, 0.03), (0.20, 0.19, 0.07), (0.05, 0.25, 0.06), (0.0, 0.19, 0.03)):
         ring = []
         for i in range(n):
-            x, y = _loop(i / n, 0.42 + grow, 1.02 + grow, 0.10 + max(grow, 0) * 0.8)
-            ring.append(m.vert((x + 0.04 * fbm(x * 2, y * 2, 1), y + 0.04 * fbm(x * 2, y * 2, 5), z + 0.05 * fbm(x * 3, y * 3, 2) * (z > 0.05))))
+            x, y = _loop(i / n, half + grow, long + grow, 0.10 + grow * 0.8)
+            ring.append(m.vert((x + 0.07 * fbm(x * 2, y * 2, 1), y + 0.07 * fbm(x * 2, y * 2, 5), z + rough * fbm(x * 2.6, y * 2.6, 2))))
         rings.append(ring)
     m.rings(rings, "soil")
-    m.face([m.vert((*_loop(i / n, 0.42, 1.02, 0.1), 0.03)) for i in range(n)], "pit")
+    wall = [rings[-1]]                                                          # cut walls, their upper edge shared with the rim
+    for shrink, z in ((0.015, 0.12), (0.03, 0.055)):
+        wall.append([m.vert((*(c * (1 - shrink) for c in m.v[q][:2]), z)) for q in rings[-1]])
+    m.rings(wall[:2], "soil")                                                   # wet earth at the top, black below
+    m.rings(wall[1:], "pit")
+    m.face(list(wall[-1]), "pit")
     base = len(m.v)
-    _mound(m, 1.35, 2.5, 0.62, 77.0, 0.0, 0.11, 11, 15)
-    for i in range(base, len(m.v)):
-        m.v[i] = (m.v[i][0] + 1.35, m.v[i][1], m.v[i][2])
+    _mound(m, 1.45, 2.5, 0.66, 77.0, 0.0, 0.11, 11, 15)
+    for i in range(base, len(m.v)):                                             # its edge follows no ground: push it under
+        x, y, z = m.v[i]
+        m.v[i] = (x + 1.45, y, z - 0.06)
     m.pole((1.30, -0.35, 0.35), (1.05, -0.62, 1.62), 0.021, 0.019, "timber", rng, 6, 3, 0.015)      # spade left in the heap
     m.pole((0.93, -0.59, 1.60), (1.17, -0.66, 1.64), 0.018, 0.018, "timber", rng, 5, 1, 0.0)
     m.block((0.19, 0.025, 0.30), (1.33, -0.32, 0.42), "timber", rng, 0.004, 0.02, 0.25)

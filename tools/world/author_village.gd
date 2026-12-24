@@ -113,6 +113,10 @@ func _author_all() -> bool:
 				_herbalist(b, p)
 		ok = _write(b, id) and ok
 		ok = _write(p, part_id) and ok
+		if id == "poi_square":
+			var h: VillageBuilder = VillageBuilder.new("poi_square__hides")
+			_hides(h)
+			ok = _write(h, "poi_square__hides") and ok
 	for spec: VillageHouses.Spec in _house_specs():
 		if _wanted(spec.poi):
 			var hb: VillageBuilder = VillageBuilder.new(spec.poi)
@@ -334,7 +338,6 @@ func _square(b: VillageBuilder, m: VillageBuilder) -> void:
 	b.forged("market_cross", MARKET_CROSS, 24.0)
 	b.extra = false
 	b.number(FIRST_SQUARE_LANTERN)
-	_hides(b)
 	# Enclosure (PM1-F2): the row houses poi_square_row_1..5 close the ring at ~18 m; stalls, carts and crates fill the
 	# gaps beside the lane mouths so that the open cobble reads as a 36 m room, not a car park.
 	m.mod("mv/market-stand-1", Vector3(-15.5, 0.0, -9.5), 55.0, 2.2)
@@ -370,9 +373,11 @@ func _hides(b: VillageBuilder) -> void:
 		var kind: String = row[0]
 		var frame: Node3D = (load(VillageBuilder.FORGED_PROPS + kind + ".tscn") as PackedScene).instantiate() as Node3D
 		frame.name = "hide_%d" % (i + 1)
+		var yaw: float = row[2]
+		var scl: float = row[3]
 		frame.position = row[1]
-		frame.rotation_degrees.y = row[2]
-		frame.scale = Vector3.ONE * float(row[3])
+		frame.rotation_degrees.y = yaw
+		frame.scale = Vector3.ONE * scl
 		frames.add_child(frame)
 		frame.owner = b.root
 
@@ -475,7 +480,8 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	for row: Array in BUTTRESSES:
 		var foot: Vector3 = row[0]
 		var facing: float = row[1]
-		b.model("res://assets/forged/props/tower_buttress.glb", at + foot, facing, Vector3(1.0, TOWER_BUTTRESS_UP, 2.1), row[2])
+		var scl: float = row[2]
+		b.model("res://assets/forged/props/tower_buttress.glb", at + foot, facing, Vector3(1.0, TOWER_BUTTRESS_UP, 1.05), scl, true)
 	# Belfry: an arch on every side, the bell inside.
 	var by: float = STOREY * TOWER_STOREYS
 	for ix: int in range(3):
