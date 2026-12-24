@@ -120,6 +120,7 @@ func _aim(eye: Vector3, target: Vector3) -> void:
 func _shot(label: String, view: Dictionary, cond: Dictionary) -> void:
 	var names: Dictionary = {"fog": Enums.Weather.FOG, "rain": Enums.Weather.RAIN}
 	var wid: int = JsonUtil.to_int(names.get(JsonUtil.get_string(cond, "weather"), Enums.Weather.CLEAR))
+	MoonRules.forced = 1 if JsonUtil.get_bool(cond, "moon", false) else 0   # the pictures never depend on the calendar
 	Clock.set_hour(JsonUtil.get_float(cond, "hour", 12.0))
 	_weather.set("_wetness", 0.0)
 	Clock.debug_set_weather(wid)

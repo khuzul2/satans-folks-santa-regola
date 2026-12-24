@@ -22,7 +22,7 @@ SPECS = {
     "mat_inn_plaster": ("mat_plaster", {
         "tint": "Color(1.0000, 0.9700, 0.9200, 1)", "saturation": "0.92", "normal_scale": "1.1", "tile_metres": "6.0",
         "grime_amount": "0.45", "rough_floor": "0.85", "macro_variation": "0.25", "hatch_strength": "0.2",
-        **age(1.0, 1.1, 0.8)}),
+        **age(1.0, 1.1, 0.8), "age_worn": "1.0"}),
     # the chimney breast and hearth stone: black with smoke
     "mat_inn_hearth_stone": ("mat_ruin_stone", {
         "tint": "Color(0.2600, 0.2500, 0.2400, 1)", "saturation": "0.4", "grime_amount": "1.0", "soot_amount": "1.0",

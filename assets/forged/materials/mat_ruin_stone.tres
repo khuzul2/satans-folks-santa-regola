@@ -30,4 +30,4 @@ shader_parameter/age_box_at = Vector2(18, 92)
 shader_parameter/age_amount = 0.75
 shader_parameter/age_damp_metres = 0.9
 shader_parameter/age_soot = 0.8
-shader_parameter/age_day_lift = 0.7
+shader_parameter/age_day_lift = 0.95

@@ -75,6 +75,8 @@ static func build(b: VillageBuilder, s: Spec) -> float:
 		if s.thatch:
 			# A hipped roof leans away from a stack on the end wall: the flue goes in under the eave and comes out near the ridge.
 			b.stack(s.chimney_x, z0 - s.d + (STACK_IN_SIDE if s.ridge_x else STACK_IN_END), ridge + STACK_OVER * (1.7 if s.ridge_x else 1.0))
+			# The tiled house had `chimney` pieces here; the stack counts as one. Where the wall side alone uses them all this is
+			# skip(-1): the stack takes no number of its own, so that everything after it keeps its name.
 			b.skip(s.chimney - outside - 1)
 	return ridge
 

@@ -24,7 +24,7 @@ func before_each() -> void:
 		var d: Array = JsonUtil.get_array(cell, "d")
 		var i: int = 0
 		while i + 5 < d.size():
-			_items.append({"name": str(names[JsonUtil.to_int(d[i])]), "x": JsonUtil.to_float(d[i + 1]), "z": JsonUtil.to_float(d[i + 3]),
+			_items.append({"name": str(names[JsonUtil.to_int(d[i])]), "x": JsonUtil.to_float(d[i + 1]), "y": JsonUtil.to_float(d[i + 2]), "z": JsonUtil.to_float(d[i + 3]),
 					"cx": JsonUtil.get_int(cell, "cx"), "cz": JsonUtil.get_int(cell, "cz")})
 			i += 6
 
@@ -41,6 +41,21 @@ func test_data_file_is_what_the_recipe_produces() -> void:
 	var fresh: String = JSON.stringify(_scatter.to_dictionary())
 	var stored: String = FileAccess.get_file_as_string(VegetationScatter.OUT_PATH)
 	assert_true(fresh == stored, "re-running the scatter with the same seed reproduces content_src/world/out/vegetation.json")
+
+
+func test_what_is_set_down_lies_lower() -> void:
+	var entries: Array = JsonUtil.get_array(_scatter.recipe, "set_down")
+	assert_true(entries.size() > 0, "the recipe sets something down")
+	for entry: Variant in entries:
+		var a: Array = entry
+		var x: float = JsonUtil.to_float(a[1])
+		var z: float = JsonUtil.to_float(a[2])
+		var found: int = 0
+		for item: Dictionary in _items:
+			if item["name"] == str(a[0]) and absf(JsonUtil.get_float(item, "x") - x) < 0.05 and absf(JsonUtil.get_float(item, "z") - z) < 0.05:
+				found += 1
+				assert_almost(JsonUtil.get_float(item, "y"), _field.height_at(x, z) - JsonUtil.to_float(a[3]), 0.01, "%s let into the slope" % a[0])
+		assert_eq(found, 1, "one %s stands at %.2f, %.2f" % [a[0], x, z])
 
 
 func test_scatter_is_deterministic() -> void:

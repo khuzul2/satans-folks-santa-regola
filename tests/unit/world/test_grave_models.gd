@@ -8,6 +8,7 @@ const RECIPES: Array[String] = ["res://content_src/models/graves.json", "res://c
 const MANIFEST: String = "res://content_src/assets/manifest/forge.json"
 ## Limits of art-direction.md, the churchyard.
 const CROSS_TRIANGLES: int = 700
+const MOUND_TRIANGLES: int = 400
 const OPEN_GRAVE_TRIANGLES: int = 1400
 const SOIL: String = "mat_ground_mud.tres"
 const SOIL_DEPTH: float = -0.05          # the earth goes at least this far into the ground, or a gap shows
@@ -56,6 +57,13 @@ func test_the_open_grave() -> void:
 	assert_true(box.position.x > -1.5 and box.end.x > 1.8 and box.end.x < 2.5, "the heap lies on +X (%.2f to %.2f)" % [box.position.x, box.end.x])
 	assert_true(box.position.y < -0.1, "rim and heap reach into the ground (%.2f)" % box.position.y)
 	assert_true(box.end.y > 1.4 and box.end.y < 1.9, "a spade stands in the heap (%.2f)" % box.end.y)
+
+
+func test_the_mounds() -> void:
+	for id: String in ["grave_mound_a", "grave_mound_b"]:
+		var box: AABB = _bounds(id, MOUND_TRIANGLES)
+		assert_true(box.end.y > 0.08 and box.end.y < 0.35, "%s is %.2f m high" % [id, box.end.y])
+		assert_true(box.size.x < 1.2 and box.size.z > 1.6 and box.size.z < 2.5, "%s: %.2f x %.2f m" % [id, box.size.x, box.size.z])
 
 
 ## Two recipes or two manifest entries with one id overwrite each other's files at the next forge run.

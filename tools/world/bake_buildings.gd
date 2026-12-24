@@ -29,11 +29,16 @@ const NO_SHADOW_PREFIX: String = "no_shadow:"
 const LANTERN_PIECES: PackedStringArray = ["_lantern-wall_", "_lantern-candle_"]
 ## MOOD-7: every vertex of a house carries a mark in UV2 that shaders/inc/house_age.gdshaderinc reads (its first lines give the code).
 const UNAGED: PackedStringArray = ["poi_square", "poi_church"]
+## The better houses wear differently: the bake swaps these materials for their `_worn` kin there (the inn has its own),
+## and turns the sign of their marks: they age by day only, their night stays as it was.
+const WORN: PackedStringArray = ["poi_baker", "poi_smith", "poi_rectory", "poi_priest_house"]
+const WORN_KIN: PackedStringArray = ["mat_plaster", "mat_timber", "mat_planks"]
 const AGE_WINDOW: float = 10.0
 const AGE_DOOR: float = 14.0
 const AGE_PLAIN: float = 20.0
 const AGE_TILES: float = 21.0        # ridge along Z; 22 = ridge along X
 const TILES_FOOT: float = 0.64       # the tiles reach this far below the roof's origin
+const AGE_GABLE: float = 24.0        # the timbered gable under a tiled roof
 const AGE_CHIMNEY: float = 30.0
 const AGE_IRON: float = 40.0
 const WINDOW_HEAD: float = 2.55
@@ -67,6 +72,7 @@ class Merge:
 	var src_surfaces: int = 0
 	var kept: int = 0
 	var aged: bool = false
+	var worn: bool = false                 # its plaster and wood are the `_worn` ones
 	var chimney_top: float = 0.0
 	var stack: Vector2 = Vector2.INF       # where a chimney comes out of the thatch (x, z)
 	var room: AABB = AABB()
@@ -126,6 +132,7 @@ func bake(id: String) -> int:
 	var root: Node3D = packed.instantiate() as Node3D
 	var merge: Merge = Merge.new()
 	merge.aged = not id.contains("__") and not UNAGED.has(id)
+	merge.worn = WORN.has(id)
 	if merge.aged:
 		merge.chimney_top = _chimney_top(root)
 		merge.stack = _stack(root)
@@ -397,6 +404,8 @@ static func _piece_of(node: Node, root: Node3D) -> Piece:
 	elif path.contains("-window-") or path.contains("_window-"):
 		piece.kind = AGE_WINDOW
 		piece.head = WINDOW_HEAD
+	elif path.contains("_roof-front-"):
+		piece.kind = AGE_GABLE
 	elif path.contains("_roof-round-tiles-"):
 		piece.kind = AGE_TILES
 		piece.ridge_x = absf(_relative(node, root).basis.z.x) > 0.5
@@ -417,6 +426,8 @@ static func _mark(at: Vector3, piece: Piece, merge: Merge, material: String) -> 
 	if piece.kind == AGE_PLAIN:
 		return Vector2(AGE_PLAIN, 0.0)
 	var local: Vector3 = piece.inverse * at
+	if piece.kind == AGE_GABLE:
+		return Vector2(AGE_GABLE, local.y)
 	if piece.kind == AGE_TILES:
 		return Vector2(AGE_TILES + (1.0 if piece.ridge_x else 0.0), local.y + TILES_FOOT)
 	return Vector2(piece.kind + clampf(local.x, -1.9, 1.9), local.y - piece.head)
@@ -477,6 +488,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 		if mat == null:
 			push_warning("BakeBuildings: surface without material in %s" % mesh_node.name)
 			mat = VillageBuilder.material("mat_plaster")
+		if merge.worn and WORN_KIN.has(mat.resource_path.get_file().get_basename()):
+			mat = VillageBuilder.material(mat.resource_path.get_file().get_basename() + "_worn")
 		var key: String = mat.resource_path if mat.resource_path != "" else str(mat.get_instance_id())
 		if no_shadow:
 			key = NO_SHADOW_PREFIX + key
@@ -504,7 +517,8 @@ func _add_mesh(mesh_node: MeshInstance3D, xf: Transform3D, merge: Merge, no_shad
 					var facings: PackedVector3Array = normals
 					facing = (normal_basis * facings[i]).normalized()
 				var indoors: bool = _in_room(xf * verts[i], facing, merge.room)
-				group.marks.append(Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name))
+				var mark: Vector2 = Vector2.ZERO if indoors else _mark(xf * verts[i], piece, merge, mat_name)
+				group.marks.append(Vector2(-mark.x, mark.y) if merge.worn else mark)
 			if normals is PackedVector3Array:
 				var normals_in: PackedVector3Array = normals
 				group.normals.append((normal_basis * normals_in[i]).normalized())
