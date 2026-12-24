@@ -95,7 +95,7 @@ extends Resource
 @export var cloud_twilight: float = 0.45             # their share at dawn and dusk
 @export var cloud_scale: float = 1.9                 # noise cells across the dome: larger makes smaller clouds
 @export var cloud_depth: float = 1.0                # brightness of a cloud over a gap, as a share of the sky
-@export var cloud_mean: float = 0.38                  # the pattern's mean: keeps the sky's average as it was
+@export var cloud_mean: float = 0.35                  # the pattern's mean: keeps the sky's average as it was
 @export var cloud_step_h: float = 0.05               # the clouds move in steps of this many game hours ...
 @export var cloud_cells_per_hour: float = 0.35       # ... this far per game hour
 @export var rain_day_ambient_mul: float = 1.0      # LOOK-2: ambient light of a rainy day against the rain layer; never at night
