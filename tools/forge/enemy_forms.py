@@ -319,7 +319,7 @@ class Pieces:
 
     def drape(self, z_top: float, z_hem: float, centre_deg: float, span_deg: float, colour: tuple, off_top: float, off_hem: float, rag: float,
               cols: int = 14, rows: int = 4, seg: int | None = None, tilt: float = 0.0, seed_k: float = 1.0, sway: float = 0.02,
-              weights: dict | None = None, rx_k: float = 1.0, ry_k: float = 1.0, swing: float = 0.0) -> None:
+              weights: dict | None = None, rx_k: float = 1.0, ry_k: float = 1.0, swing: float = 0.0, clear: float = 0.0) -> None:
         """A cloth sheet standing off the trunk from z_top to a ragged hem, over an arc of the trunk's ellipse (span 360 = a closed cowl or gown)."""
         kit = self.kit
         full = span_deg >= 359.0
@@ -340,15 +340,59 @@ class Pieces:
                 off += sway * math.sin(4.0 * th + self.seed + t * 2.0) * t
                 ring.append(Vector((cx + (ax + off) * math.cos(th), cy + (ay + off) * math.sin(th) + tilt * t, z)))
             rings.append(ring)
+        if clear > 0.0:
+            self._clear_of_body(rings, start, span / max(1, n - 1), clear)
         faces = kit.loft(rings, 2 if seg is None else seg, colour, lambda k, i: 0.2 + 0.5 * (k / rows) ** 2, "panel", wrap=full, weights=None, double=not full)
         if weights:
             pass
-        if swing > 0.0:
+        if swing > 0.0 and clear > 0.0 and kit.gown:
+            # over a gown the cloak moves exactly as the gown does, or a stride drives one through the other
+            for v in {v for f in faces for v in f.verts if v.co.z < kit.gown["top"]}:
+                kit.set_weights(v, kit.gown["weights"](v.co, 0, 0))
+        elif swing > 0.0:
             # a long cloak must not hang on one leg: below the waist it follows both thighs, the nearer one more, on top of the hips
             for v in {v for f in faces for v in f.verts if v.co.z < self.fr.z_hip + 0.10}:
                 t = gk.clamp01((self.fr.z_hip + 0.10 - v.co.z) / 0.45) * swing
                 side = gk.clamp01(0.5 + v.co.x / 0.40)
                 kit.set_weights(v, {"pelvis": 1.0 - t, "thigh_l": t * side, "thigh_r": t * (1.0 - side)})
+
+    def _clear_of_body(self, rings: list, start: float, step: float, clear: float) -> None:
+        """Pushes an open drape outward until its flat panels, not only their corners, lie `clear` metres outside the trunk and the gown."""
+        inner = [v.co for v in self.kit.body_verts if abs(v.co.x) < 0.22 and v.co.z > self.fr.z_hip]
+        if self.kit.gown:
+            g = self.kit.gown["rings"]
+            n = len(g[0])
+            for a, b in zip(g, g[1:]):
+                for i in range(n):
+                    inner += [a[i], (a[i] + b[i]) * 0.5, (a[i] + a[(i + 1) % n]) * 0.5, (b[i] + b[(i + 1) % n]) * 0.5]
+            inner += [p for ring in self.kit.gown.get("belt", []) for p in ring]
+        cols = len(rings[0])
+        cy = sum(p.y for p in inner) / len(inner)
+        polar = [(math.atan2(p.y - cy, p.x), math.hypot(p.x, p.y - cy), p.z) for p in inner]
+        for _pass in range(12):
+            worst = 0.0
+            for k in range(len(rings) - 1):
+                for i in range(cols - 1):
+                    quad = (rings[k][i], rings[k][i + 1], rings[k + 1][i], rings[k + 1][i + 1])
+                    ang = [math.atan2(p.y - cy, p.x) for p in quad]
+                    ang = [a + 2.0 * math.pi if a < -math.pi / 2 else a for a in ang]
+                    a0, a1 = min(ang), max(ang)
+                    # the panel's nearest point to the axis lies on a chord between its corners
+                    short = 0.0
+                    for t in (0.0, 0.25, 0.5, 0.75, 1.0):
+                        lo, hi = quad[0].lerp(quad[2], t), quad[1].lerp(quad[3], t)
+                        z = lo.z * 0.5 + hi.z * 0.5
+                        near = max((r for a, r, zz in polar if a0 <= (a + 2.0 * math.pi if a < -math.pi / 2 else a) <= a1 and abs(zz - z) < 0.06), default=0.0)
+                        mid = (lo + hi) * 0.5
+                        if near > 0.0:
+                            short = max(short, near + clear - math.hypot(mid.x, mid.y - cy))
+                    if short > 0.001:
+                        worst = max(worst, short)
+                        for p in quad:
+                            out = Vector((p.x, p.y - cy, 0.0)).normalized()
+                            p += out * short * 0.5
+            if worst <= 0.001:
+                break
 
     # ------------------------------------------------------------------------------------ limb measuring
     def limb_ring(self, axis: str, side: float, pos: float, n: int, grow: float, jag: float, seed: float) -> list[Vector]:
@@ -435,7 +479,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
             P.drape(z_top, float(it["hem_z"]), float(it.get("centre_deg", 90.0)), float(it.get("span_deg", 240.0)), col,
                     float(it.get("off_top", 0.03)), float(it.get("off_hem", 0.12)), float(it.get("rag", 0.05)), cols=int(it.get("cols", 18)),
                     rows=int(it.get("rows", 5)), tilt=float(it.get("tilt", 0.04)), seed_k=sd, sway=float(it.get("sway", 0.03)),
-                    rx_k=float(it.get("rx", 1.1)), ry_k=float(it.get("ry", 1.1)), swing=float(it.get("swing", 0.0)))
+                    rx_k=float(it.get("rx", 1.1)), ry_k=float(it.get("ry", 1.1)), swing=float(it.get("swing", 0.0)), clear=float(it.get("clear_m", 0.0)))
             size = it.get("size", "xl")
         elif typ == "veil":
             _veil(P, it, col, zn, head_top, head_h)

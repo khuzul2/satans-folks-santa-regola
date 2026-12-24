@@ -505,9 +505,13 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
             pull = min(0.95, t * float(tn.get("stride_pull", 0.80)))      # a gown to the ankles needs more, or the knee comes through in a stride
             wl = pull * side
             wr = pull * (1.0 - side)
-            low = p.z < fr.z_knee
-            return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (0.55 if low else 1.0), "calf_l": wl * (0.45 if low else 0.0),
-                    "thigh_r": wr * (0.55 if low else 1.0), "calf_r": wr * (0.45 if low else 0.0)}
+            if "stride_heel_m" in tn:                          # a runner's heel lifts the back of a long gown: it follows the shin, the front hangs from the knee
+                _cx, cy, _ax, _ay = kit.section(max(p.z, crotch))
+                back = 0.5 + 0.5 * (p.y - cy) / max(1e-6, math.hypot(p.x, p.y - cy))
+                calf = gk.clamp01((fr.z_knee + 0.15 - p.z) / float(tn["stride_heel_m"])) * (0.4 + 0.6 * back)
+            else:
+                calf = 0.45 if p.z < fr.z_knee else 0.0
+            return {"pelvis": 1.0 - wl - wr, "thigh_l": wl * (1.0 - calf), "calf_l": wl * calf, "thigh_r": wr * (1.0 - calf), "calf_r": wr * calf}
         return fn
 
     # ---- skirt (tunic skirt, kirtle skirt, gambeson skirt)
@@ -539,6 +543,12 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
+    kit.gown = {"rings": skirt_rings, "weights": skirt_weights(z_top, hem), "top": z_top}
+    if "stride_heel_m" in tn:                                  # a runner leans: the seat under the gown is drawn in, or it comes through at the back
+        seat = [(v, kit.section(v.co.z)[1]) for v in kit.body_verts if crotch - 0.04 < v.co.z < belt - 0.03 and abs(v.co.x) < 0.25]
+        for v, cy in seat:
+            if v.co.y > cy:
+                v.co.y -= (v.co.y - cy) * 0.30 * gk.smooth(belt - 0.03, belt - 0.08, v.co.z)
     notes["skirt_tris"] = 2 * n_cols * rings_n
 
     # ---- belt
@@ -549,7 +559,9 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     nb = 18
     belt_rings = [kit.ellipse_ring(bz0, cx, cy, ax + 0.012, ay + 0.012, nb), kit.ellipse_ring(bz0 - 0.004, cx, cy, ax + 0.034, ay + 0.034, nb),
                   kit.ellipse_ring(bz1 + 0.004, cx, cy, ax + 0.034, ay + 0.034, nb), kit.ellipse_ring(bz1, cx, cy, ax + 0.012, ay + 0.012, nb)]
-    kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=None)
+    # on a gown the belt moves with the gown's top, or it comes through the cloth when a runner leans
+    kit.loft(belt_rings, 2, col["belt"], 0.35, "belt", weights=(lambda _p, _k, _i: {"pelvis": 1.0}) if "stride_heel_m" in tn else None)
+    kit.gown["belt"] = belt_rings[1:3]
     # buckle: a small bright-ish box at the front
     kit.box(Vector((cx, cy - ay - 0.040, belt)), Vector((0.035, 0.012, 0.042)), Matrix.Identity(3), 2, col.get("buckle", col["belt"]), 0.5)
     if rec.get("belt", {}).get("pouch"):
@@ -905,6 +917,7 @@ def limit_weights(body: bpy.types.Object) -> None:
 
 FINGER_RADII_M = {"index": (0.0095, 0.007), "middle": (0.0098, 0.0072), "ring": (0.0092, 0.0068), "pinky": (0.0082, 0.006), "thumb": (0.0118, 0.0085)}
 FINGER_ROOT_M = 0.009                   # the base ring lies this far behind the knuckle, inside the palm
+FINGER_HEEL_M = 0.022                   # welded: the finger closes in a point this far back in the palm; an open base ring stood out as a thorn over a closed fist
 FINGER_END = 0.92                       # the blunt tip, of the way from the last joint to the leaf bone
 WRIST_PINKY_MAX = 0.10                  # little-finger weight left at and behind the wrist: more dents the forearm in a grip
 
@@ -978,7 +991,7 @@ def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Fr
             near = min((v for v in skin if v.is_valid), key=lambda v: (v.co - joints[0]).length_squared)
             face = near.link_faces[0]
             at_uv = sum((lo[uv0].uv for lo in face.loops), mathutils.Vector((0.0, 0.0))) / len(face.loops)
-            root = joints[0] - (joints[1] - joints[0]).normalized() * FINGER_ROOT_M
+            root = joints[0] if weld else joints[0] - (joints[1] - joints[0]).normalized() * FINGER_ROOT_M
             count = len(names) + 1                                          # rings: the base, one a joint, the tip
             end = joints[-1] - (joints[-1] - joints[-2]).normalized() * tip   # the pointed cap rounds the tip
             points = [root] + joints[1:-1] + [end]
@@ -1006,6 +1019,11 @@ def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Fr
                 j = (i + 1) % 4
                 faces += [bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i])) for k in range(count - 1)]
                 faces.append(bm.faces.new((rings[-1][i], rings[-1][j], apex)))
+            if weld:
+                back = arm.data.bones[under].head_local - joints[0]
+                deep = min(0.8 * back.length, 0.034 if finger == "thumb" else FINGER_HEEL_M)
+                heel = vert(joints[0] + back.normalized() * deep, {under: 1.0})
+                faces += [bm.faces.new((rings[0][(i + 1) % 4], rings[0][i], heel)) for i in range(4)]
             for f in faces:
                 f.smooth = True
                 for n, lo in enumerate(f.loops):       # a small patch of the hand's own skin, never a zero-area one

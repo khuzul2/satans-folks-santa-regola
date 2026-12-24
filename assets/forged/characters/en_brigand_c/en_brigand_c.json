@@ -44,7 +44,7 @@
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 326368,
+  "bytes": 330208,
   "caps": [
     {
       "cap_vertices": 10,
@@ -312,10 +312,10 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-male-full-body_rigged",
-  "triangles": 3888,
+  "triangles": 3928,
   "triangles_per_segment": {
-    "hand_l": 198,
-    "hand_r": 198,
+    "hand_l": 218,
+    "hand_r": 218,
     "head": 1063,
     "lower_arm_l": 96,
     "lower_arm_r": 92,
