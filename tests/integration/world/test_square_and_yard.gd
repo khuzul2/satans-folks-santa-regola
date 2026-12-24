@@ -212,3 +212,22 @@ func test_the_tower_door_is_reached_from_the_yard() -> void:
 		assert_eq(StringName(str(doors[0].get(&"door_id"))), &"door_church_tower")
 		var at: Vector3 = (doors[0] as Node3D).global_position
 		assert_true(_touches(at.x + 0.56, at.z + 0.9, BODY, FEET, HEAD).is_empty(), "one can stand before the door")
+
+
+## The church is shut: its arches are four metres wide and stand on the ground, and each is closed to a body at breast height.
+func test_nobody_walks_into_the_nave() -> void:
+	await _setup_world(1)
+	var ways: Array[PackedVector3Array] = [PackedVector3Array([Vector3(0.0, 0.0, 1.4), Vector3(0.0, 0.0, -4.0)]),
+			PackedVector3Array([Vector3(0.0, 0.0, -17.6), Vector3(0.0, 0.0, -12.0)])]
+	for z: float in [-5.0, -9.0, -13.0]:
+		ways.append(PackedVector3Array([Vector3(6.6, 0.0, z), Vector3(1.0, 0.0, z)]))
+		if z < -6.0:          # the tower stands before the first window on this side
+			ways.append(PackedVector3Array([Vector3(-6.6, 0.0, z), Vector3(-1.0, 0.0, z)]))
+	for way: PackedVector3Array in ways:
+		var across: Vector3 = (way[1] - way[0]).cross(Vector3.UP).normalized()
+		for aside: float in [-1.2, -0.6, 0.0, 0.6, 1.2]:
+			for up: float in [0.5, 1.2]:
+				var at: Vector3 = YARD + across * aside
+				var from: Vector3 = at + way[0] + Vector3.UP * (_field.height_at((at + way[0]).x, (at + way[0]).z) + up)
+				var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, from + way[1] - way[0], Layers.WORLD)
+				assert_false(_tree.root.world_3d.direct_space_state.intersect_ray(query).is_empty(), "a way into the nave from %s" % from)
