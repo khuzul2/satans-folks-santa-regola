@@ -79,6 +79,45 @@ const PATH: String = "res://content/rules/ambush_tuning.tres"
 @export var darkness_glow_lo: float = 0.25           # pixels brighter than this are spared (eyes, lamp flames)
 @export var darkness_glow_hi: float = 0.55
 @export var darkness_out_s: float = 6.0              # after the mist has gone, the dark lifts over this long
+@export_group("Reveal")                              # LOOK-8: one enemy in a shaft of moonlight before the attack (AmbushReveal)
+@export var reveal_distance_min_m: float = 8.5
+@export var reveal_distance_max_m: float = 10.5
+@export var reveal_half_angle_deg: float = 35.0      # within this of where the player looks when the stage starts
+@export var reveal_clearance_m: float = 0.9          # open ground round the figure
+@export var reveal_tries: int = 120
+@export var reveal_darkness_in_s: float = 3.0          # in a night ambush the dark closes in over this long before the shaft (it lifts over the rest of the tell)
+@export var reveal_apart_m: float = 3.5              # no post and no other body this near the spot
+@export var reveal_fade_in_s: float = 1.4
+@export var reveal_hold_min_s: float = 2.0
+@export var reveal_hold_max_s: float = 4.0
+@export var reveal_fade_out_s: float = 1.2
+@export var reveal_break_m: float = 6.0              # the player this near ends it at once
+@export var reveal_leave_m: float = 30.0             # ...and so does the player this far off (he has left)
+@export var reveal_break_fade_s: float = 0.25        # the light's fade when it is ended early
+@export var reveal_turn_deg: float = 125.0           # the figure's facing, turned this far from the player (half turned away)
+@export var reveal_light_color: Color = Color(0.56, 0.68, 0.95, 1.0)
+@export var reveal_light_energy: float = 8.0
+@export var reveal_light_fog_energy: float = 2.0     # the SpotLight's volumetric fog energy (the fade is its light energy alone)
+@export var reveal_light_back_m: float = 6.0         # the light stands this far beyond the figure...
+@export var reveal_light_side_m: float = 6.0         # ...this far to one side...
+@export var reveal_light_height_m: float = 13.0       # ...and this high
+@export var reveal_light_aim_m: float = 1.5          # it aims at this height on the figure
+@export var reveal_light_angle_deg: float = 13.0
+@export var reveal_light_edge: float = 2.0           # the cone's soft rim (spot_angle_attenuation): no crisp pool on the ground
+@export var reveal_light_shift_k: float = 0.8        # the shaft's middle is this share of reveal_fog_back_m behind the figure
+@export var reveal_rim_strength: float = 0.35         # the edge of light on the figure (shaders/reveal_rim)...
+@export var reveal_rim_power: float = 2.5             # ...higher is thinner
+@export var reveal_fog_density: float = 1.1
+@export var reveal_fog_albedo: Color = Color(0.6, 0.68, 0.82, 1.0)
+@export var reveal_fog_emission: Color = Color(0.0, 0.0, 0.0, 1.0)
+@export var reveal_fog_radius_m: float = 4.5         # the cone of local mist at its foot
+@export var reveal_fog_foot_m: float = 3.0           # ...which reaches this far under the ground...
+@export var reveal_fog_back_m: float = 5.5           # ...which stands this far behind the figure
+@export var reveal_veil_inner_m: float = 1.6         # where the darkness veil is down: the hole round the beam, whole within this...
+@export var reveal_veil_outer_m: float = 6.5         # ...and gone from this
+@export var reveal_veil_k: float = 1.0               # 1 = the hole is wholly clear
+@export var reveal_veil_back_k: float = 0.35         # ...but only this much on walls and sky well behind the figure
+
 @export_group("Types")
 @export var types: Array[AmbushType] = []
 @export var shade_flame_hold_m: float = 4.0          # shades never come this close to a held flame

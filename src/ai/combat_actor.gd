@@ -77,6 +77,7 @@ var attacks_landed: int = 0
 var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
+var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
 
 var _wish: Vector3 = Vector3.ZERO
 var _target: Node3D
@@ -651,8 +652,9 @@ func _physics_process(delta: float) -> void:
 	_wish = Vector3.ZERO
 	if animator != null:
 		animator.tick(delta)
-	perception.tick(delta, target())
-	brain.tick(delta)
+	if not staged:
+		perception.tick(delta, target())
+		brain.tick(delta)
 	_integrate(delta)
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
@@ -663,7 +665,7 @@ func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
-		if brain != null:
+		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
 	else:
