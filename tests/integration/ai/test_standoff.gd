@@ -8,6 +8,7 @@ const MAX_STEP_M: float = STEP_MPS / 60.0 + 0.002
 const STILL_M: float = 0.02
 const WALK_STEP_M: float = 5.0 / 60.0         # no more than a brisk walk, blows and all
 const CONTACT_M: float = 0.6                 # player capsule 0.3 + actor capsule 0.32, less a little
+const KNIFE_STAND_M: float = 0.8             # between the centres: the knife's blade reaches a body from here
 const ACTORS: Array[StringName] = [&"en_villager", &"en_revived", &"en_elite_revived", &"en_struck", &"en_elite_struck", &"en_straw_man",
 		&"en_penitent", &"en_cross_bearer", &"en_zealot", &"en_thrall", &"en_sister", &"en_brigand", &"en_elite_brigand", &"en_watchman",
 		&"en_shade", &"en_demon", &"en_wolf_timber", &"en_dummy"]
@@ -282,7 +283,10 @@ func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
 		thrown = maxf(thrown, Vector2(player.global_position.x - last.x, player.global_position.z - last.z).length())
 		last = player.global_position
 	var still: float = thrown
-	for f: int in range(600):                         # he fights: a light blow twice a second at whoever is nearest
+	var swung: Array[int] = [0]
+	player.combat.move_started.connect(func(_id: StringName) -> void: swung[0] += 1)
+	var presses: int = 0
+	for f: int in range(600):                         # he fights: a light blow every 3/4 s at whoever is nearest, stepping in when it stands off
 		var near: CombatActor = crowd[0]
 		for a: CombatActor in crowd:
 			if a.global_position.distance_to(player.global_position) < near.global_position.distance_to(player.global_position):
@@ -293,9 +297,13 @@ func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
 		var held: Array[StringName] = []
 		if f % 45 == 0:
 			pressed.append(InputActions.ATTACK)
+			presses += 1
+			player.stamina.value = player.tuning.stamina_max   # what is asked here is whether the four stop him, not his breath
 		if f % 45 < 6:
 			held.append(InputActions.ATTACK)
-		player.feed(PlayerCommand.make(Vector2.ZERO, held, pressed))
+		# Standing still, a centimetre in where they started decided between 0 and 13 blows: the nearest one waited out of the knife's reach.
+		var step_in: Vector2 = Vector2(0.0, 1.0) if Vector2(to.x, to.z).length() > KNIFE_STAND_M else Vector2.ZERO
+		player.feed(PlayerCommand.make(step_in, held, pressed))
 		Game.state.player.wound_points = 0
 		await frames(1)
 		thrown = maxf(thrown, Vector2(player.global_position.x - last.x, player.global_position.z - last.z).length())
@@ -307,6 +315,7 @@ func test_four_enemies_crowding_him_in_a_corner_never_throw_him() -> void:
 	print("[STAND] corner crowd: longest step of the player %.3f m still, %.3f m fighting, blows landed %d" % [still, thrown, hits[0]])
 	assert_true(still <= MAX_STEP_M, "a still player was moved %.3f m in a frame" % still)
 	assert_true(thrown <= WALK_STEP_M, "he was moved %.3f m in a frame" % thrown)
+	assert_eq(swung[0], presses, "every press swings")
 	assert_true(hits[0] >= 3, "he can always fight (%d blows landed)" % hits[0])
 
 

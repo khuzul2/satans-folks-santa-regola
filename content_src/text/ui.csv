@@ -72,7 +72,7 @@ YARD_ARMED,Taken up.
 YARD_WINDING,The crossbow is winding.
 UI_CONTROLS,Controls
 CTRL_STRIKE,Strike
-CTRL_HEAVY,Heavy blow (hold)
+CTRL_HEAVY,"Heavy blow (hold, release)"
 CTRL_BLOCK,Block (just in time: parry)
 CTRL_SHOVE,Shove
 CTRL_DODGE,Dodge
