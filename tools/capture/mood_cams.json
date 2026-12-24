@@ -29,7 +29,7 @@
     {"name": "L3_fieldw", "position": [1.5, 0, 150], "agl": 1.7, "look_at": [-20, 1.0, 128]},
     {"name": "L3_yard", "position": [-30, 0, -8], "agl": 1.7, "look_at": [-24, 1.0, -22]},
     {"name": "L3_trunk1", "position": [-14, 0, -70], "agl": 1.7, "look_at": [-20, 1.0, -80]},
-    {"name": "L3_trunk2", "position": [0, 0, -128], "agl": 1.7, "look_at": [-7, 1.0, -138]},
+    {"name": "L3_trunk2", "position": [1.5, 0, -136], "agl": 1.7, "look_at": [-5, 0.3, -136]},
     {"name": "L3_trunkse", "position": [46, 0, 205], "agl": 1.7, "look_at": [58, 1.0, 214]}
   ],
  "conditions": [
