@@ -67,6 +67,16 @@ func _views() -> void:
 			for a: CombatActor in people:
 				a.free()
 			continue
+		if JsonUtil.get_bool(spot, "fifth", false):
+			await _fifth(label, people)
+			for a: CombatActor in people:
+				a.free()
+			continue
+		if JsonUtil.get_bool(spot, "ragdoll", false):
+			await _fall(label, people)
+			for a: CombatActor in people:
+				a.free()
+			continue
 		if _plain:
 			_switch_off(people)
 			await _frames(4)
@@ -157,6 +167,43 @@ func _walk(label: String, people: Array[CombatActor]) -> void:
 					(node as AnimationTree).advance(0.05)
 		await _frames(6)
 		await _save("%s_s%d" % [label, k + 1])
+
+
+## Four wounds, a second apart, then a fifth: it takes the oldest slot and the other three keep place and shape.
+func _fifth(label: String, people: Array[CombatActor]) -> void:
+	var fx: BloodFx = BloodFx.ensure(_main.world)
+	var a: CombatActor = people[0]
+	var spots: Array[Vector2] = [Vector2(0.0, 1.38), Vector2(0.13, 1.22), Vector2(-0.13, 1.08), Vector2(0.08, 0.86),
+			Vector2(-0.11, 1.34)]
+	for i: int in range(spots.size()):
+		if i == 4:
+			await _frames(20)
+			await _save(label + "_four")
+		var at: Vector3 = a.global_position + Vector3(0.0, spots[i].y, 0.0) + a.global_basis.x * spots[i].x
+		BloodFx.stain_at(a, _front_of(a, at), 0.5)
+		fx.simulate(1.0)
+	await _frames(20)
+	await _save(label + "_five")
+
+
+## A wounded body as a ragdoll: falling and lying.
+func _fall(label: String, people: Array[CombatActor]) -> void:
+	await _wound(people)
+	var a: CombatActor = people[0]
+	for node: Node in a.find_children("*", "AnimationTree", true, false):
+		(node as AnimationTree).advance(0.0)        # the update that binds the wounds
+	await _frames(4)
+	await _save(label + "_stand")
+	a.process_mode = Node.PROCESS_MODE_INHERIT
+	a.animator.stop()
+	a.set_physics_process(false)
+	a.set_process(false)
+	var rag: ActorRagdoll = ActorRagdoll.new()
+	rag.start(a.skeleton, Vector3(0.0, 1.5, -3.0))
+	await get_tree().create_timer(0.35).timeout
+	await _save(label + "_falling")
+	await get_tree().create_timer(2.0).timeout
+	await _save(label + "_lying")
 
 
 ## The bodies' materials are shared resources: switched off once, they stay off for the run.
