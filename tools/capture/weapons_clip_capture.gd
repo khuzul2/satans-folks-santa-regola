@@ -13,6 +13,7 @@ var _where_now: String = ""
 func _run_shots() -> void:
 	ExactCuts.enabled = true
 	ExactCuts.tuning().wait_ticks_max = 100000
+	ExactCuts.tuning().dent_late_s = 1000.0          # a software renderer is slow: the dent still counts
 	_stills_every = arg("every", "0").to_int()
 	_clip_hour = arg("light", "12").to_float()
 	camera.current = false

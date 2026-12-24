@@ -211,6 +211,7 @@ func _from(at: Vector3, look: Vector3, fov: float, path: String) -> void:
 func _run_shots() -> void:
 	ExactCuts.enabled = true
 	ExactCuts.tuning().wait_ticks_max = 100000
+	ExactCuts.tuning().dent_late_s = 1000.0          # a software renderer is slow: the dent still counts
 	match arg("part", "club"):
 		"strips":
 			await _strips()
@@ -226,6 +227,10 @@ func _run_shots() -> void:
 			await _broken()
 		"kills":
 			await _kills()
+		"heads":
+			await _heads()
+		"arms":
+			await _arms()
 
 
 func _strips() -> void:
@@ -785,6 +790,106 @@ func _kills() -> void:
 			_p.visible = true
 			foe.queue_free()
 			await _frames(5)
+
+
+## A killing club blow to the head on --bodies (id or id:variant): the face as it lands from in front, from both front
+## quarters and from the eyes, and in grey clay, so that a torn mesh shows.
+func _heads() -> void:
+	_equip("club")
+	_light()
+	var n: int = 0
+	for entry: String in arg("bodies", "en_brigand,en_brigand:1,en_villager,en_watchman,en_penitent").split(","):
+		var parts_of: PackedStringArray = entry.split(":")
+		var variant: int = parts_of[1].to_int() if parts_of.size() > 1 else 0
+		var here: Vector3 = _spawn + Vector3(3.0 * float(n % 4), 0.0, -4.0 * float(floori(float(n) / 4.0)))
+		n += 1
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		_step(150)                                      # the last swing ends
+		var foe: CombatActor = await _foe(StringName(parts_of[0]), here + Vector3(0.0, 0.0, -1.0), variant)
+		await _only(foe, [Enums.BodyPart.HEAD] as Array[Enums.BodyPart])
+		foe.health = 1.0
+		_aim(_target(foe, "head"))
+		var label: String = "head_%s_%d" % [parts_of[0].trim_prefix("en_"), variant]
+		if not await _attack(foe, true):
+			print("[CAPTURE] miss ", label)
+			foe.queue_free()
+			continue
+		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+		_step(5)
+		await _frames(5)
+		print("[CAPTURE] %s %s dents=%d" % [label, _hit, 0 if e == null else e.dents])
+		get_tree().paused = true                        # he does not fall while the pictures are taken
+		_back_off(foe)
+		var head: Vector3 = _bone(foe, "Head") + Vector3.UP * 0.07
+		_aim(head)
+		await _grab(label + "_0eyes")
+		var front: Vector3 = _p.camera.global_position - head
+		front.y = 0.0
+		front = front.normalized()
+		_p.visible = false
+		var i: int = 1
+		for turn: float in [0.0, 0.7, -0.7]:
+			await _from(head + front.rotated(Vector3.UP, turn) * 0.55 + Vector3.UP * 0.05, head, 36.0, "%s_%d" % [label, i])
+			i += 1
+		var views: Array[Vector3] = [front, front.rotated(Vector3.UP, 0.9)]
+		await _clay(foe, head, views, 0.55, label + "_clay")
+		_p.visible = true
+		get_tree().paused = false
+		foe.queue_free()
+		await _frames(5)
+
+
+## A killing club blow to the arm on --bodies: the broken forearm from in front, from both front quarters and from the
+## eyes, with the body held still just after the blow.
+func _arms() -> void:
+	_equip("club")
+	_light()
+	var n: int = 0
+	for entry: String in arg("bodies", "en_brigand,en_villager,en_watchman,en_penitent").split(","):
+		var here: Vector3 = _spawn + Vector3(3.0 * float(n % 4), 0.0, -4.0 * float(floori(float(n) / 4.0)))
+		n += 1
+		_p.global_position = here
+		_p.set_look(0.0, -0.1)
+		_step(150)
+		var foe: CombatActor = await _foe(StringName(entry), here + Vector3(0.0, 0.0, -1.0))
+		var parts: Array[Enums.BodyPart] = [Enums.BodyPart.ARM_L, Enums.BodyPart.ARM_R]
+		await _only(foe, parts)
+		foe.health = 1.0
+		for p: Enums.BodyPart in parts:
+			foe.part_damage[p] = 100.0
+		_aim(_target(foe, "arm"))
+		var label: String = "arm_%s" % entry.trim_prefix("en_")
+		if not await _attack(foe, true):
+			print("[CAPTURE] miss ", label)
+			foe.queue_free()
+			continue
+		var e: ExactBody = foe.get_node_or_null(ExactBody.NAME) as ExactBody
+		_step(12)
+		await _frames(12)
+		print("[CAPTURE] %s dents=%d broken=%d" % [label, 0 if e == null else e.dents, 0 if e == null else e.broken.size()])
+		if e == null or e.broken.is_empty():
+			foe.queue_free()
+			continue
+		get_tree().paused = true
+		_back_off(foe)
+		var limb: ExactBrokenLimb = e.broken[0]
+		var sk: Skeleton3D = foe.skeleton
+		var at: Vector3 = sk.global_transform * (sk.get_bone_global_pose(limb.bone) * limb.point)
+		_aim(at)
+		await _grab(label + "_0eyes")
+		var front: Vector3 = _p.camera.global_position - at
+		front.y = 0.0
+		front = front.normalized()
+		_p.visible = false
+		var i: int = 1
+		for turn: float in [0.0, 0.8, -0.8]:
+			await _from(at + front.rotated(Vector3.UP, turn) * 0.8 + Vector3.UP * 0.1, at, 40.0, "%s_%d" % [label, i])
+			i += 1
+		_p.visible = true
+		get_tree().paused = false
+		foe.queue_free()
+		await _frames(5)
 
 
 func _pb_at(foe: CombatActor, name_: String, otherwise: Vector3) -> Vector3:
