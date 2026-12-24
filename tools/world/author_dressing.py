@@ -1062,11 +1062,11 @@ def lanes_between_plots():
 
 
 # LOOK-3: low sheds and branch fences between the row houses and the lanes, so that the square closes in. (x, z, yaw, model);
-# a shed's open side looks along its local +z.
-SQUARE_SHEDS = [(-25.6, -2.4, 90.0, "forged/shed_byre"), (-22.6, -13.6, 53.0, "forged/shed_lean"), (-25.5, 6.0, 90.0, "forged/shed_lean"),
+# a shed's open side looks along its local +z. None may lie on an enemy's way out of the square (test_village_closing.gd).
+SQUARE_SHEDS = [(-32.6, 7.1, 90.0, "forged/shed_byre"), (-22.6, -15.0, 53.0, "forged/shed_lean"), (-19.5, 5.0, 90.0, "forged/shed_lean"),
                 (22.4, -11.8, -65.0, "forged/shed_lean")]
 # from (x, z) to (x, z), in the gaps between a shed and the next yard or lane
-SQUARE_FENCES = [(-24.4, -12.0, -28.6, -10.6), (-28.2, 5.0, -36.4, 5.6), (24.0, -9.8, 30.0, -9.6)]
+SQUARE_FENCES = [(-24.4, -12.0, -28.6, -10.6), (24.0, -9.8, 30.0, -9.6)]
 
 
 def close_the_square():
