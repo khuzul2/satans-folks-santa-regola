@@ -1,0 +1,128 @@
+extends TestCase
+## MOOD-16: the colour rules inside a building. Outside nothing changes; the doorway has no flip; by night what the flame
+## reaches is amber and by day things keep a muted colour; blood stays red; no brighter than outdoors.
+
+
+func _t() -> MoodTuning:
+	return load(MoodTuning.PATH) as MoodTuning
+
+
+func _it() -> InsideColourTuning:
+	return load(InsideColourTuning.PATH) as InsideColourTuning
+
+
+func _in(c: Color, night: bool) -> Color:
+	return MoodGrade.grade_inside(c, 1.0 if night else 0.0, _t(), _it())
+
+
+func _volume() -> InsideVolume:
+	var v: InsideVolume = InsideVolume.new()
+	v.size = Vector3(4.0, 3.0, 6.0)
+	(Engine.get_main_loop() as SceneTree).root.add_child(v)
+	v.global_position = Vector3(0.0, 1.5, 0.0)
+	return v
+
+
+func test_outside_weighs_nothing_and_the_room_everything() -> void:
+	var v: InsideVolume = _volume()
+	var all: Array[Node] = [v]
+	var t: InsideColourTuning = _it()
+	assert_almost(InsideColours.target_at(Vector3(0.0, 1.6, 4.0), all, t), 0.0, 0.0, "before the door")
+	assert_almost(InsideColours.target_at(Vector3(2.65, 1.6, 0.0), all, t), 0.0, 0.0, "close against the outer wall")
+	assert_almost(InsideColours.target_at(Vector3(0.0, 1.6, 0.0), all, t), 1.0, 0.0001, "in the room")
+	assert_true(InsideColours.target_at(Vector3(1.65, 1.6, 0.0), all, t) > 0.9, "and close to its walls")
+	assert_almost(InsideColours.target_at(Vector3(0.0, 9.0, 0.0), all, t), 0.0, 0.0, "above the roof")
+	var last: float = 0.0
+	var z: float = 4.0
+	while z >= 2.0:
+		var w: float = InsideColours.target_at(Vector3(0.0, 1.6, z), all, t)
+		assert_true(w >= last and w - last < 0.06, "no step in the doorway at %.2f" % z)
+		last = w
+		z -= 0.05
+	v.free()
+
+
+func test_the_blend_takes_its_time() -> void:
+	var t: InsideColourTuning = _it()
+	assert_almost(InsideColours.eased(0.0, 1.0, t.blend_s * 0.5, t), 0.5, 0.0001, "half way in half the time")
+	assert_almost(InsideColours.eased(0.5, 0.0, t.blend_s, t), 0.0, 0.0001, "and back")
+
+
+func test_the_outside_table_is_untouched() -> void:
+	var t: MoodTuning = _t()
+	assert_true(MoodGrade.texture_for(12.0, t, 0.0) == MoodGrade.texture_step(0, t), "weight 0 is the outside texture")
+
+
+func test_by_night_the_room_is_amber() -> void:
+	var surfaces: Dictionary = {
+		"wool": Color(0.42, 0.38, 0.33), "wood": Color(0.45, 0.32, 0.22), "skin": Color(0.62, 0.45, 0.36), "plaster": Color(0.55, 0.52, 0.48),
+		"shadow": Color(0.14, 0.13, 0.12), "far wall under the sky": Color(0.12, 0.14, 0.15), "red hearth wall": Color(0.17, 0.06, 0.032),
+	}
+	for name: String in surfaces:
+		var c: Color = surfaces[name]
+		var out: Color = _in(c, true)
+		assert_true(out.h * 360.0 > 24.0 and out.h * 360.0 < 37.0, "%s is amber: hue %.0f" % [name, out.h * 360.0])
+		assert_true(out.s > 0.45 and out.s < 0.80, "%s: saturation %.2f" % [name, out.s])
+		var was: float = MoodGrade.grade(c, 1.0, _t()).get_luminance()
+		assert_true(out.get_luminance() <= was * 1.01 and out.get_luminance() >= was * 0.93, "%s is no brighter: %.3f of %.3f" % [name, out.get_luminance(), was])
+
+
+func test_moonlight_and_the_lantern_keep_their_colour() -> void:
+	for c: Color in [Color(0.30, 0.38, 0.46), Color(0.80, 0.83, 0.86), Color(0.93, 0.62, 0.25), Color(0.45, 0.26, 0.09)]:
+		var out: Color = _in(c, true)
+		var was: Color = MoodGrade.grade(c, 1.0, _t())
+		assert_true(absf(out.r - was.r) < 0.02 and absf(out.g - was.g) < 0.02 and absf(out.b - was.b) < 0.02,
+				"%s as outside: %s / %s" % [c.to_html(false), out.to_html(false), was.to_html(false)])
+
+
+func test_by_day_things_keep_a_muted_colour() -> void:
+	var shade: Color = _in(Color(0.14, 0.13, 0.12), false)
+	assert_true(shade.h * 360.0 > 105.0 and shade.h * 360.0 < 160.0 and shade.s > 0.25, "cold green shadows: %s" % shade.to_html(false))
+	var wool: Color = _in(Color(0.42, 0.38, 0.33), false)
+	assert_true(wool.s > 0.11 and wool.s < 0.30, "wool is muted, not grey: %.2f" % wool.s)
+	var straw: Color = _in(Color(0.55, 0.45, 0.25), false)
+	assert_true(straw.h * 360.0 > 42.0 and straw.h * 360.0 < 68.0 and straw.s > 0.25, "straw: %s" % straw.to_html(false))
+	var window: Color = _in(Color(0.80, 0.83, 0.86), false)
+	assert_true(window.s < 0.17 and window.b >= window.r, "the window's light stays pale and cold")
+	for c: Color in [Color(0.42, 0.38, 0.33), Color(0.55, 0.45, 0.25), Color(0.14, 0.13, 0.12), Color(0.62, 0.45, 0.36)]:
+		assert_almost(_in(c, false).get_luminance(), MoodGrade.grade(c, 0.0, _t()).get_luminance(), 0.02, "same level as outdoors")
+
+
+func test_blood_is_as_red_indoors_and_brick_turns_no_red() -> void:
+	for c: Color in [Color("8e0f14"), Color("3d1412"), Color(0.19, 0.06, 0.07), Color(0.24, 0.035, 0.02), Color8(23, 0, 0), Color8(33, 9, 10)]:
+		for night: bool in [false, true]:
+			var out: Color = _in(c, night)
+			var was: Color = MoodGrade.grade(c, 1.0 if night else 0.0, _t())
+			assert_true(out.r - maxf(out.g, out.b) >= (was.r - maxf(was.g, was.b)) * 0.85, "%s stays red: %s" % [c.to_html(false), out.to_html(false)])
+	for c: Color in [Color.from_hsv(21.0 / 360.0, 0.96, 0.11), Color.from_hsv(22.0 / 360.0, 1.0, 0.17), Color.from_hsv(28.0 / 360.0, 0.58, 0.14)]:
+		for night: bool in [false, true]:
+			var out: Color = _in(c, night)
+			assert_true(out.h * 360.0 > 22.0 and out.h * 360.0 < 160.0, "brick and beam are no red: %s" % out.to_html(false))
+
+
+## The indoor tables that reach the screen are grade_inside(); fails while mood_tables.res is stale.
+func test_the_baked_indoor_tables_are_the_indoor_grade() -> void:
+	var t: MoodTuning = _t()
+	var baked: MoodTables = MoodTables.matching(t)
+	assert_not_null(baked, "baked from today's numbers")
+	if baked == null:
+		return
+	var n: int = t.table_size
+	var ends: Array[PackedInt32Array] = [baked.inside_table(0), baked.inside_table(baked.count - 1)]
+	var wrong: int = 0
+	for i: int in range(0, n * n * n, 97):
+		var c: Color = Color(MoodGrade.texel_input(i % n, n), MoodGrade.texel_input((i / n) % n, n), MoodGrade.texel_input(i / (n * n), n))
+		for night: int in [0, 1]:
+			var want: int = MoodGrade.grade_inside(c, float(night), t, _it()).to_abgr32()
+			var got: int = ends[night][i]
+			for shift: int in [0, 8, 16]:
+				if absi(((want >> shift) & 255) - ((got >> shift) & 255)) > 1:
+					wrong += 1
+	assert_eq(wrong, 0, "texel channels that are not grade_inside()")
+
+
+func test_every_building_you_can_enter_has_its_volume() -> void:
+	for path: String in ["res://scenes/world/poi/poi_inn.tscn", "res://scenes/world/buildings/poi_church__yard.tscn"]:
+		var place: Node = (load(path) as PackedScene).instantiate()
+		assert_true(place.find_children("*", "InsideVolume", true, false).size() > 0, path)
+		place.free()

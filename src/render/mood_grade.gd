@@ -11,6 +11,10 @@ extends RefCounted
 static var _cache: Dictionary = {}       # tuning instance id -> {step: ImageTexture3D}
 static var _tables: Dictionary = {}      # tuning instance id -> [PackedInt32Array day, PackedInt32Array night], RGBA8
 static var _held: Array[MoodTuning] = []  # kept alive, so a tuning is built once however often its scene is reloaded
+const INSIDE_STEPS: int = 8              # MOOD-16: blend steps from outside (0) to indoors
+static var _indoor: Dictionary = {}      # tuning instance id -> {step * 100 + blend: ImageTexture3D}
+static var _jobs: Dictionary = {}        # the same keys -> [task id, result holder] of a blend under way
+static var _kept: Array[MoodTables] = []  # the baked set, held so that it is unpacked once
 
 
 ## 0 by day, 1 in the night, smooth over dusk and dawn.
@@ -203,6 +207,165 @@ static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
 	return tex
 
 
-## The table for `hour`.
-static func texture_for(hour: float, t: MoodTuning) -> ImageTexture3D:
-	return texture_step(roundi(night_weight(hour, t) * float(maxi(t.night_steps, 1))), t)
+## The table for `hour`, `inside` 0 outside to 1 indoors.
+static func texture_for(hour: float, t: MoodTuning, inside: float = 0.0) -> ImageTexture3D:
+	var k: int = step_of(hour, t)
+	var j: int = roundi(clampf(inside, 0.0, 1.0) * float(INSIDE_STEPS))
+	if j == 0:
+		return texture_step(k, t)
+	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
+	var key: int = k * 100 + j
+	if made.has(key):
+		return made[key]
+	if j == INSIDE_STEPS:
+		made[key] = texture_from_table(table_at(k, t, true), t.table_size)
+		return made[key]
+	# not blended yet: the nearer end for now, never a stall
+	return texture_for(hour, t, 1.0) if j * 2 >= INSIDE_STEPS else texture_step(k, t)
+
+
+static func step_of(hour: float, t: MoodTuning) -> int:
+	return roundi(night_weight(hour, t) * float(maxi(t.night_steps, 1)))
+
+
+## Step `k`'s table, outside or indoors.
+static func table_at(k: int, t: MoodTuning, inside: bool) -> PackedInt32Array:
+	var baked: MoodTables = MoodTables.matching(t)
+	if baked != null:
+		if not _kept.has(baked):
+			_kept.append(baked)
+		return baked.inside_table(k) if inside else baked.table(k)
+	var ends: Array[PackedInt32Array] = inside_day_night(t) if inside else day_night(t)
+	return blend_table(ends[0], ends[1], k * 256 / maxi(t.night_steps, 1))
+
+
+## Readies, off the main thread, the blends for the hour shown and its neighbours, so no door costs a frame. One
+## texture at most is made per call.
+static func warm(hour: float, t: MoodTuning) -> void:
+	var made: Dictionary = _indoor.get_or_add(t.get_instance_id(), {})
+	for key: int in _jobs.keys():
+		var job: Array = _jobs[key]
+		var task: int = job[0]
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+			var holder: Array = job[1]
+			var blended: PackedInt32Array = holder[0]
+			made[key] = texture_from_table(blended, t.table_size)
+			_jobs.erase(key)
+			return
+	if not _jobs.is_empty():
+		return
+	var now: int = step_of(hour, t)
+	for k: int in [now, mini(now + 1, t.night_steps), maxi(now - 1, 0)]:
+		if not made.has(k * 100 + INSIDE_STEPS):
+			made[k * 100 + INSIDE_STEPS] = texture_from_table(table_at(k, t, true), t.table_size)
+			return
+		for j: int in range(1, INSIDE_STEPS):
+			var key: int = k * 100 + j
+			if not made.has(key):
+				var holder: Array = [PackedInt32Array()]
+				var outside: PackedInt32Array = table_at(k, t, false)
+				var indoors: PackedInt32Array = table_at(k, t, true)
+				var w: int = j * 256 / INSIDE_STEPS
+				var task: int = WorkerThreadPool.add_task(func() -> void: holder[0] = blend_table(outside, indoors, w))
+				_jobs[key] = [task, holder]
+				return
+
+
+## The two indoor end tables, day and night.
+static func inside_day_night(t: MoodTuning) -> Array[PackedInt32Array]:
+	var id: int = -t.get_instance_id()
+	if not _tables.has(id):
+		var baked: MoodTables = MoodTables.matching(t)
+		var ends: Array[PackedInt32Array] = []
+		if baked != null:
+			ends = [baked.inside_table(0), baked.inside_table(baked.count - 1)]
+		else:
+			ends = build_inside_tables(t, load(InsideColourTuning.PATH) as InsideColourTuning)
+		_tables[id] = ends
+	var found: Array[PackedInt32Array] = _tables[id]
+	return found
+
+
+static func build_inside_tables(t: MoodTuning, it: InsideColourTuning) -> Array[PackedInt32Array]:
+	var n: int = t.table_size
+	var day: PackedInt32Array = PackedInt32Array()
+	var night: PackedInt32Array = PackedInt32Array()
+	day.resize(n * n * n)
+	night.resize(n * n * n)
+	var at: int = 0
+	for b: int in range(n):
+		var vb: float = texel_input(b, n)
+		for g: int in range(n):
+			var vg: float = texel_input(g, n)
+			for r: int in range(n):
+				var c: Color = Color(texel_input(r, n), vg, vb)
+				day[at] = grade_inside(c, 0.0, t, it).to_abgr32()
+				night[at] = grade_inside(c, 1.0, t, it).to_abgr32()
+				at += 1
+	return [day, night]
+
+
+## Piecewise linear over three points.
+static func _over(v: float, at: Vector3, out: Vector3) -> float:
+	if v <= at.y:
+		return lerpf(out.x, out.y, clampf((v - at.x) / maxf(at.y - at.x, 0.001), 0.0, 1.0))
+	return lerpf(out.y, out.z, clampf((v - at.y) / maxf(at.z - at.y, 0.001), 0.0, 1.0))
+
+
+static func _lum(c: Color) -> float:
+	return c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
+
+
+## `c` scaled to the brightness `level` (of the sRGB values), without leaving the range.
+static func _at_level(c: Color, level: float) -> Color:
+	var k: float = level / maxf(_lum(c), 0.0001)
+	k = minf(k, 1.0 / maxf(maxf(c.r, maxf(c.g, c.b)), 0.0001))
+	return Color(c.r * k, c.g * k, c.b * k)
+
+
+## The indoor grade of one display colour; `night` 0 or 1 for the two end tables. Blood is graded as outside, and the
+## brightness is the outside grade's: only the colour differs.
+static func grade_inside(c: Color, night: float, t: MoodTuning, it: InsideColourTuning) -> Color:
+	var outside: Color = grade(c, night, t)
+	var day: Color = _inside_day(c, grade(c, 0.0, t), t, it)
+	if night <= 0.0:
+		return day
+	var dark: Color = _inside_night(c, outside, t, it)
+	return day.lerp(dark, night) if night < 1.0 else dark
+
+
+static func _inside_day(c: Color, outside: Color, t: MoodTuning, it: InsideColourTuning) -> Color:
+	var v: float = outside.v
+	var sat: float = _over(v, it.day_values, it.day_saturations)
+	# hues go the short way from point to point
+	var hue: float = _over(v, it.day_values, it.day_hues)
+	var tint: Color = Color.from_hsv(hue / 360.0, sat, 1.0)
+	var level: float = _lum(outside)
+	var toned: Color = _at_level(tint, level)
+	var own: float = lerpf(it.day_own.x, it.day_own.y, smoothstep(it.day_values.x, it.day_values.y, v)) \
+			* (1.0 - smoothstep(it.day_own_fade.x, it.day_own_fade.y, v))
+	var mean: float = _lum(c)
+	var kept: float = level / maxf(mean, 0.0001) * own
+	toned = Color(clampf(toned.r + (c.r - mean) * kept, 0.0, 1.0), clampf(toned.g + (c.g - mean) * kept, 0.0, 1.0),
+			clampf(toned.b + (c.b - mean) * kept, 0.0, 1.0))
+	return _at_level(toned, level).lerp(outside, maxf(red_mask(c, t), fire_mask(c, t)))
+
+
+static func _inside_night(c: Color, outside: Color, t: MoodTuning, it: InsideColourTuning) -> Color:
+	var v: float = outside.v
+	var hue: float = c.h * 360.0
+	var middle: float = (it.night_hues.x + it.night_hues.y) * 0.5
+	var warm: float = hue_mask(hue, 340.0, 60.0, 20.0) * smoothstep(0.10, 0.25, c.s)
+	var want: float = lerpf(middle, clampf(hue if hue < 180.0 else it.night_hues.x, it.night_hues.x, it.night_hues.y), warm)
+	var amber: Color = _at_level(Color.from_hsv(want / 360.0, _over(v, it.night_values, it.night_saturations), 1.0),
+			_lum(outside) * it.night_level)
+	var moon: float = hue_mask(hue, it.moon_hues.x, it.moon_hues.y, 20.0) * smoothstep(it.moon_values.x, it.moon_values.y, c.v) \
+			* smoothstep(0.04, 0.10, c.s)
+	# a flame and what is bright beside it keeps its own colour, if that is no red: the lantern is as outdoors
+	var bright: float = smoothstep(it.night_bright_keep.x, it.night_bright_keep.y, c.v) \
+			* (1.0 - hue_mask(hue, 340.0, it.night_hues.x - 6.0, 4.0) * smoothstep(0.5, 0.7, c.s))
+	# amber that is amber already (the taproom's lit wall, the lantern's pool) is left alone; a red hearth is not
+	var right: float = fire_mask(c, t) * hue_mask(hue, it.night_hues.x - 2.0, it.night_hues.y + 4.0, 4.0) \
+			* (1.0 - smoothstep(it.night_keep_saturation.x, it.night_keep_saturation.y, c.s))
+	return amber.lerp(outside, maxf(maxf(red_mask(c, t), right), maxf(moon, bright)))

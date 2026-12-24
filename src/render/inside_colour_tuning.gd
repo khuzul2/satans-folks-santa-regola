@@ -1,0 +1,30 @@
+class_name InsideColourTuning
+extends Resource
+## MOOD-16: the colour rules inside a building (content/light/inside_colours.tres). By day the window's light stays cold
+## and things keep a muted colour of their own; by night all the flame reaches is amber. Outside is MoodGrade's.
+## Hues in degrees, saturations of the final sRGB picture.
+
+const PATH: String = "res://content/light/inside_colours.tres"
+
+@export_group("Door")
+@export var before_m: float = 0.6          # the weight starts this far outside the inner face of the walls ...
+@export var depth_m: float = 1.0           # ... and is whole this much farther in
+@export var blend_s: float = 0.5
+
+@export_group("Day")
+## Three points over the picture's value: the shadows, the middle tones, the window's own light.
+@export var day_values: Vector3 = Vector3(0.05, 0.32, 0.75)
+@export var day_hues: Vector3 = Vector3(135.0, 85.0, 190.0)
+@export var day_saturations: Vector3 = Vector3(0.40, 0.18, 0.10)
+@export var day_own: Vector2 = Vector2(0.12, 0.45)   # share of a thing's own colour kept in the shadows and in the middle tones
+@export var day_own_fade: Vector2 = Vector2(0.45, 0.80)   # ... and lost again towards the light at the window
+
+@export_group("Night")
+@export var night_hues: Vector2 = Vector2(27.0, 35.0)        # warm sources are held to these; the rest takes their middle
+@export var night_values: Vector3 = Vector3(0.05, 0.30, 0.80)
+@export var night_saturations: Vector3 = Vector3(0.60, 0.70, 0.55)
+@export var night_bright_keep: Vector2 = Vector2(0.62, 0.82)  # flames and what stands right beside them stay as they are
+@export var night_keep_saturation: Vector2 = Vector2(0.82, 0.90)   # amber up to the first stays as it is
+@export var night_level: float = 0.98                         # of the outside night's brightness: never brighter
+@export var moon_hues: Vector2 = Vector2(150.0, 260.0)        # cold light from outside ...
+@export var moon_values: Vector2 = Vector2(0.24, 0.40)        # ... stays cold from here up

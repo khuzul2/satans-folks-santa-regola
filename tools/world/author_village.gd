@@ -366,6 +366,7 @@ func _church(b: VillageBuilder, y: VillageBuilder) -> void:
 		for iz: int in range(7):
 			b.mod("mk/floor-uneven-brick", Vector3(-3.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
 	# Nave walls: ruins stone, 4 m high.
+	b.inside(Vector3(0.0, 3.0, (z0 + nave_end) * 0.5), Vector3(7.5, 6.0, z0 - nave_end - 0.5))
 	_church_bays_side(b, 4.0, 90.0, z0, nave_end)
 	_church_bays_side(b, -4.0, 270.0, z0, nave_end)
 	# East wall behind the altar, with one arch window.
@@ -444,6 +445,7 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 			var cx: float = at.x + (half if k == 1 or k == 2 else -half)
 			var cz: float = at.z + (half if k < 2 else -half)
 			b.box(Vector3(0.5, 3.06, 0.5), Vector3(cx, y + 1.53, cz), "mat_church_stone", 0.0, false)
+	b.inside(Vector3(at.x, 6.0, at.z), Vector3(half * 2.0 - 0.3, 12.0, half * 2.0 - 0.3))
 	# Belfry: open arches on four sides, the bell inside.
 	var by: float = 12.0
 	for ix: int in range(2):
@@ -579,6 +581,7 @@ func _smith(b: VillageBuilder, y: VillageBuilder) -> void:
 	for ix: int in range(3):
 		for iz: int in range(3):
 			b.mod("mk/floor-brick", Vector3(-2.0 + 2.0 * ix, 0.12, z0 - 1.0 - 2.0 * iz))
+	b.inside(Vector3(0.0, 1.55, z0 - depth * 0.5), Vector3(5.7, 3.1, depth - 0.3))
 	# Brick back and side walls; the front stays open between two heavy posts.
 	for i: int in range(3):
 		b.mod("mk/wall-uneven-brick-straight", Vector3(-2.0 + 2.0 * i, 0.0, zb), 180.0)
