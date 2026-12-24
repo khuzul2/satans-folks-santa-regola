@@ -181,10 +181,20 @@ func test_fireplace_and_ceiling_fills() -> void:
 		assert_true(stone.get_aabb().size.x < 1.6 and stone.get_aabb().size.z < 3.4, "a tight box round the fireplace: %s" % stone.get_aabb())
 		assert_eq(stone.layers, RoomFlames.FIREPLACE_LAYER)
 		assert_eq(top.layers, RoomFlames.CEILING_LAYER)
-		var split: int = InnDressing.triangles_of(shell.mesh) + InnDressing.triangles_of(stone.mesh) + InnDressing.triangles_of(top.mesh)
+		var rented: MeshInstance3D = shell.get_parent().get_node("Room") as MeshInstance3D
+		var split: int = InnDressing.triangles_of(shell.mesh) + InnDressing.triangles_of(stone.mesh) + InnDressing.triangles_of(top.mesh) + InnDressing.triangles_of(rented.mesh)
+		assert_eq(_loose_vertices(rented.mesh), 0, "the room keeps only the vertices it draws")
+		assert_eq(rented.layers, RoomFlames.ROOM_LAYER)
+		assert_eq(hearth.light_cull_mask & RoomFlames.ROOM_LAYER, 0, "the hearth leaves the rented room out")
+		for stays: String in ["Chest", "Washbasin", "RoomDoor"]:
+			var thing: Node = place.find_child(stays, true, false)
+			assert_not_null(thing, stays)
+			for g: Node in thing.find_children("*", "GeometryInstance3D", true, false):
+				assert_eq((g as GeometryInstance3D).layers, RoomFlames.ROOM_LAYER, "%s %s" % [stays, g.name])
 		assert_true(shell.has_meta(InnDressing.TRIANGLES), "the build notes what it split")
 		var whole: int = shell.get_meta(InnDressing.TRIANGLES, 0)
 		assert_eq(split, whole, "every triangle once")
+		assert_eq((place.find_child("FrontDoor", true, false).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).layers, 1, "downstairs as ever")
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -219,34 +229,39 @@ func test_fireplace_and_ceiling_fills() -> void:
 	dressing.free()
 
 
-## The slab inside the upper floor that stops the hearth's light (VIS-24): seen by no camera, over every room of the
-## upper floor up to the outer walls, and not over the stairwell. Fails when the slab is gone or the stairwell closed.
-func test_the_upper_floor_casts_its_own_shadow() -> void:
+## The rented room's part of the shell (VIS-24): everything in it is the room's, down to the sill beams under its floor,
+## and it takes nothing of the loft, the stairwell or the taproom ceiling.
+func test_the_rented_rooms_part_of_the_shell() -> void:
 	var place: Node3D = (load(PLACES["poi_inn"]) as PackedScene).instantiate() as Node3D
-	var slab: MeshInstance3D = place.get_node_or_null("FloorShadow") as MeshInstance3D
-	assert_not_null(slab, "the slab")
-	if slab != null:
-		assert_eq(slab.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
-		assert_true(InnDressing.triangles_of(slab.mesh) < 50, "a few boxes")
-		var box: AABB = slab.get_aabb()
-		assert_true(box.position.y >= 2.97 and box.end.y <= 3.01, "inside the floor, under its top: %s" % box)
-		var faces: PackedVector3Array = slab.mesh.get_faces()
-		# the rented room and its wall foot all round, under its window, the loft and its crates, the corridor
-		for at: Vector2 in [Vector2(2.0, -3.0), Vector2(3.9, -3.0), Vector2(0.1, -0.1), Vector2(3.9, -5.9), Vector2(3.0, -0.1),
-				Vector2(-5.9, -0.9), Vector2(-5.1, -3.3), Vector2(-3.9, -7.9), Vector2(1.0, -7.0)]:
-			assert_true(_covers(faces, at), "covered at %s" % at)
-		for at: Vector2 in [Vector2(-5.0, -6.0), Vector2(-5.9, -7.9), Vector2(-4.1, -4.1), Vector2(-5.9, -4.1)]:
-			assert_false(_covers(faces, at), "the stairwell is open at %s" % at)
+	var room: MeshInstance3D = place.get_node("Room") as MeshInstance3D
+	var box: AABB = room.get_aabb()
+	assert_true(InnDressing.ROOM_BOX.grow(InnDressing.ROOM_REACH_M).encloses(box), "no further than the room: %s" % box)
+	assert_true(box.position.y >= InnDressing.ROOM_FOOT and box.position.y < 2.975, "down to the wall foot: %s" % box)
+	assert_true(InnDressing.triangles_of(room.mesh) > 100, "walls, floor and furniture")
+	var rest: PackedVector3Array = (place.get_node("Shell") as MeshInstance3D).mesh.get_faces()
+	var missed: int = 0
+	for i: int in range(0, rest.size(), 3):
+		var mid: Vector3 = (rest[i] + rest[i + 1] + rest[i + 2]) / 3.0
+		var out: Vector3 = (rest[i + 2] - rest[i]).cross(rest[i + 1] - rest[i]).normalized()
+		if mid.y > 3.02 and InnDressing.ROOM_BOX.grow(-0.1).has_point(mid + out * 0.02) and InnDressing.ROOM_BOX.has_point(mid + out * InnDressing.ROOM_FACING_M):
+			missed += 1
+	assert_eq(missed, 0, "no face inside the room is left on the hearth's layer")
 	place.free()
 
 
-static func _covers(faces: PackedVector3Array, at: Vector2) -> bool:
-	var low: Vector3 = Vector3(at.x, 2.5, at.y)
-	var high: Vector3 = Vector3(at.x, 3.5, at.y)
-	for i: int in range(0, faces.size(), 3):
-		if Geometry3D.segment_intersects_triangle(low, high, faces[i], faces[i + 1], faces[i + 2]) != null:
-			return true
-	return false
+## The straw, the mattress and the rest of the room's dressing are drawn apart from the taproom's.
+func test_the_rented_rooms_dressing_is_out_of_the_hearths_reach() -> void:
+	var field: DressingField = DressingField.new()
+	field.build()
+	var apart: int = 0
+	for n: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
+		var inst: MultiMeshInstance3D = n as MultiMeshInstance3D
+		if inst.layers == RoomFlames.ROOM_LAYER:
+			apart += inst.multimesh.instance_count
+		else:
+			assert_eq(inst.layers, 1, "everything else as before")
+	assert_true(apart >= 20, "the mattress, the straw and the small things: %d" % apart)
+	field.free()
 
 
 static func _loose_vertices(mesh: Mesh) -> int:

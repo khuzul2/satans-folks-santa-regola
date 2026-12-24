@@ -14,6 +14,7 @@ const FLAME_SHADER: String = "res://shaders/flame.gdshader"
 const FIREPLACE_FILL: StringName = &"fireplace_fill"
 const CEILING_FILL: StringName = &"ceiling_fill"
 const FIREPLACE_LAYER: int = 1 << 9
+const ROOM_LAYER: int = 1 << 6        # the inn's rented room: its walls, floor and things. The hearth lamp leaves it out
 const CEILING_LAYER: int = 1 << 8
 
 class Flame:
