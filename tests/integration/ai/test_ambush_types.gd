@@ -2,7 +2,7 @@ extends AiTestBase
 ## P2-D: the four night ambushes (game-design.md 8.8) and the mist before them. Each wave has its tell (a sound, its visual twin, a
 ## subtitle line), a mist that closes in over the last 10 s and thins over 15 s after, its own bodies, and its perk: the shades never
 ## enter a light and blink away from a light turned on them, the brigands flee at half and break as a band, the Revived rise out of
-## the ground and get up again unless beheaded or burned.
+## the ground and get up again unless beheaded, burned or head-struck.
 
 const ALL_TYPES: Array[StringName] = [WaveDirector.TYPE_STRUCK, WaveDirector.TYPE_RED_EYES, WaveDirector.TYPE_BRIGANDS, WaveDirector.TYPE_REVIVED]
 

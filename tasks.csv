@@ -201,3 +201,4 @@ P3-60,"A wounded villager under the lantern by day: the face is brighter than be
 P3-50,"Brigands and zealot hold the club in a closed fist: the handle crosses the palm at 55 degrees (it lay along the hand and through the forearm)",done,,task/P3-50-club-grip,P3-44,2026-12-24
 P3-51,"The other armed enemies have the same fault: watchman and the elites (sword), villager (pitchfork, two hands). Same grip mechanism; attack paths measured with tools/ai/weapon_path_report before and after",todo,,,P3-50,2026-12-24
 P3-52,"Look again at the zealot's torch and club fist once the villagers are re-forged (tools/capture/torch_grip_capture, --hand=r for the club)",todo,,,P3-50,2026-12-24
+P3-61,"Owner decision: a strong melee blow to the head (heavy, a riposte, or 27 damage and more) that kills a Revived ends it for good, in Ire or not; the head stays on; AmbushTuning.revive_head_blow_damage",done,studio-dev-gameplay,revived-head,P3-Z,2026-12-24

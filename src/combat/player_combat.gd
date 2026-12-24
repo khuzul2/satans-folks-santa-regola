@@ -892,6 +892,7 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 			if surface == &"flesh" and (part == Enums.BodyPart.HEAD and (heavy or (weapon.tags & Enums.TAG_BLUNT) != 0)):
 				cue_surface = &"bone"
 			var fleshy: bool = surface == &"flesh" or surface == &"bone"
+			var bone_rang: bool = fleshy and cue_surface == &"bone"          # hit_bone goes out below, by one road or the other
 			if fleshy and profile.hit_cue != &"":
 				_push_cue(profile.hit_cue, c.point)              # the weapon's own voice on a body
 				if cue_surface == &"bone":
@@ -899,7 +900,10 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 			else:
 				_push_cue(CombatCues.hit(cue_surface, weapon.tags), c.point)
 			if weight >= feel.heavy_layer_weight and fleshy:
+				bone_rang = bone_rang or (weapon.tags & Enums.TAG_BLUNT) != 0
 				_push_cue(&"hit_bone" if (weapon.tags & Enums.TAG_BLUNT) != 0 else &"hit_flesh_blunt", c.point)
+			if not bone_rang and recv is CombatActor and (recv as CombatActor).ended_by_head_blow and not (recv as CombatActor).is_beheaded():
+				_push_cue(&"hit_bone", c.point)               # the skull that ends a Revived is heard (a head cut off rings by itself)
 			if not result.killed:
 				_react(recv, direction, heavy, result)
 	Audio.combat_ping()
