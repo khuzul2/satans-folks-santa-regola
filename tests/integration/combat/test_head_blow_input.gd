@@ -77,3 +77,32 @@ func test_a_heavy_blow_aimed_at_the_chest_leaves_it_to_rise() -> void:
 		assert_eq(v.body, CombatActor.Body.DOWNED, "%s: down, not dead" % weapon)
 		await frames(ceili(AmbushTuning.load_default().revive_s * 60.0) + 120)
 		assert_eq(v.revives_used, 1, "%s: and it rose" % weapon)
+
+
+## The training post has its own zones (a ball for a head): a blow at it, view on its head, is judged and lands.
+func test_a_blow_at_the_training_posts_head_counts_on_it() -> void:
+	await make_world(97)
+	player.combat.equip_slot(SLOTS["pitchfork"])
+	await frames(30)
+	player.hit_landed.connect(_on_hit)
+	var post: TrainingPost = (load("res://scenes/arenas/training_post.tscn") as PackedScene).instantiate() as TrainingPost
+	root.add_child(post)
+	post.global_position = Vector3(0.0, 0.0, -1.3)
+	await frames(3)
+	player.global_position = Vector3(0.0, 0.05, 0.0)
+	var to: Vector3 = Vector3(0.0, 1.68, -1.3) - player.camera.global_position
+	player.set_look(0.0, atan2(to.y, 1.3))
+	_parts = []
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	var none: Array[StringName] = []
+	player.feed(PlayerCommand.make(Vector2.ZERO, attack, attack))
+	await frames(1)
+	for i: int in range(45):
+		player.feed(PlayerCommand.make(Vector2.ZERO, attack, none))
+		await frames(1)
+	for i: int in range(90):
+		player.feed(PlayerCommand.new())
+		await frames(1)
+	assert_false(_parts.is_empty(), "the blow landed")
+	if not _parts.is_empty():
+		assert_eq(_parts[0], Enums.BodyPart.HEAD, "counted on the post's head")

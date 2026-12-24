@@ -127,7 +127,7 @@ func _blow(index: int, pose_name: String, dist: float, offset: float, bone: Stri
 
 func _weapon(name: String) -> void:
 	var full: bool = OS.get_environment("SFSR_HEAD_REPORT") == "1"
-	var dists: Array[float] = [1.2]
+	var dists: Array[float] = [0.9, 1.2]
 	var offsets: Array[float] = [0.0]
 	var poses: Array[String] = ["upright"]
 	if full:
