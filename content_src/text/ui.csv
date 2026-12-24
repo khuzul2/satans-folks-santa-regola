@@ -95,7 +95,6 @@ CRANK_WINDING,Winding the crossbow
 BANDAGE_BINDING,Binding the wound
 BANDAGE_NONE,No bandages left.
 BANDAGE_UNHURT,Nothing to bind.
-BANDAGE_TONIGHT,Bound deep once tonight already.
 BANDAGES_LEFT,Bandages
 IRE_ACTIVE,Ire
 WOUND_UNHURT,Unhurt

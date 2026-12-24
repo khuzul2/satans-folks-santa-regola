@@ -30,21 +30,21 @@
     "max": [
       0.8185,
       1.8135,
-      0.1849
+      0.2433
     ],
     "min": [
       -0.8185,
       -0.0215,
-      -0.2928
+      -0.3667
     ],
     "size": [
       1.637,
       1.835,
-      0.4777
+      0.61
     ]
   },
   "budget_triangles": 4000,
-  "bytes": 300928,
+  "bytes": 301228,
   "caps": [
     {
       "cap_vertices": 10,
@@ -216,13 +216,13 @@
     }
   ],
   "decimate": {
-    "after_decimate": 1584,
-    "body_ratio": 0.9484,
+    "after_decimate": 1614,
+    "body_ratio": 0.9656,
     "ratio": 0.1306,
     "source_triangles": 12812,
     "vertices_held": 317
   },
-  "extra_triangles": 1400,
+  "extra_triangles": 1368,
   "extras": {
     "apron": true,
     "face": {
@@ -311,17 +311,17 @@
     "lower_leg_r"
   ],
   "source": "quaternius-universal-base-characters/superhero-female-full-body_rigged",
-  "triangles": 3938,
+  "triangles": 3940,
   "triangles_per_segment": {
     "hand_l": 163,
     "hand_r": 163,
     "head": 1047,
-    "lower_arm_l": 170,
-    "lower_arm_r": 170,
-    "lower_leg_l": 240,
-    "lower_leg_r": 238,
-    "pelvis": 768,
-    "torso": 413,
+    "lower_arm_l": 174,
+    "lower_arm_r": 174,
+    "lower_leg_l": 248,
+    "lower_leg_r": 248,
+    "pelvis": 736,
+    "torso": 421,
     "upper_arm_l": 142,
     "upper_arm_r": 142,
     "upper_leg_l": 142,
