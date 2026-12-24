@@ -199,16 +199,17 @@ float mud_way_tracks(vec2 xz) {
 	float side = abs(xz.x + (nz_value(xz * 0.3 + 71.0) - 0.5) * 0.5);
 	float z = xz.y + (nz_fbm2(xz * 0.7 + 3.0) - 0.5) * 2.0;
 	float line = exp(-sq((side - road_way_run.x + (n - 0.5) * 0.24) / 0.23));
-	return line * (1.0 - smoothstep(road_way_end.y, road_way_end.z, z)) * smoothstep(road_way_run.y - 1.0, road_way_run.y + 4.0, z)
+	return line * (1.0 - smoothstep(road_way_end.z - 2.0, road_way_end.z, z)) * smoothstep(road_way_run.y - 1.0, road_way_run.y + 4.0, z)
 			* (0.75 + 0.5 * nz_value(xz * 0.6));
 }
 
-float mud_cart_depth(vec2 xz, float groove, float plaza, float day_k) {
-	float worn = groove * smoothstep(0.2, 0.7, nz_value(xz * 0.45 + 31.0));
+// The way's tracks lie on the road's mud as on the square's: in the fade neither alone is whole.
+float mud_cart_depth(vec2 xz, float groove, float plaza, float road, float day_k) {
+	float worn = groove * smoothstep(0.2, 0.7, nz_value(xz * 0.45 + 31.0)) * smoothstep(0.1, 0.6, plaza);
 	if (day_k > 0.0) {
-		worn = max(worn, mud_way_tracks(xz) * day_k);
+		worn = max(worn, mud_way_tracks(xz) * smoothstep(0.1, 0.6, max(plaza, road)) * day_k);
 	}
-	return min(worn * smoothstep(0.1, 0.6, plaza), 1.0);
+	return min(worn, 1.0);
 }
 
 // The height field whose highest parts (low ground) hold the mud's water, with a ragged shore.
@@ -319,7 +320,7 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	float clod = nz_value(xz * 2.3);
 	float fine = nz_value(xz * 8.0);
 	float night_ground = mud_hollow(xz, clod, fine);
-	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza, day_k);
+	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza, road.x * (1.0 - yard), day_k);
 	float road_share = smoothstep(0.3, 0.7, road.x * (1.0 - yard));
 	// as the ground does it: the night's water and the day's, one fading into the other at dusk and dawn
 	float pool = 0.0;

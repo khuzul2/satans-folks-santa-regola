@@ -437,17 +437,17 @@ void fragment() {
 				rut_day *= 1.0 - yard;
 				plaza_mud = max(plaza_mud * (1.0 - yard), fringe);
 			}
-			if (plaza_mud > 0.05 && dist < 32.0) {
+			if ((plaza_mud > 0.05 || (day_k > 0.0 && road_k > 0.05 && mud_way_tracks(xz) > 0.0)) && dist < 32.0) {
 				vec2 cart = mud_cart(xz);
 				float ridge = cart.y;
 				// worn unevenly: a track fades out and comes back
-				cart_rut = mud_cart_depth(xz, cart.x, plaza_mud, day_k) * mix(cart_rut_night, 1.0, max(day_k, g_wetness)) * (1.0 - smoothstep(22.0, 32.0, dist));
+				cart_rut = mud_cart_depth(xz, cart.x, plaza_mud, road_k, day_k) * mix(cart_rut_night, 1.0, max(day_k, g_wetness)) * (1.0 - smoothstep(22.0, 32.0, dist));
 				if (day_k > 0.0 && cart_rut > 0.0) {
 					cart_fray = min(cart_rut * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0);
 				}
 				lip = max(lip, ridge * smoothstep(0.1, 0.6, plaza_mud) * day_k * (1.0 - smoothstep(22.0, 32.0, dist)));
 			}
-			mire = max(plaza_mud, road_k);
+			mire = mix(max(plaza_mud, road_k), min(plaza_mud + road_k, 1.0), day_k);   // by day the road's mud and the square's add up: where one fades into the other it dipped
 			mire_rut = min(max(rut, mix(cart_rut, cart_fray, day_k)), 1.0);
 			if (mire > 0.0) {
 				// both feed the pool shore: faded, so no shore jumps as one walks
