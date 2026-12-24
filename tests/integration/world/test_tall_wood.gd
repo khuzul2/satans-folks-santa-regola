@@ -234,6 +234,58 @@ func test_mesh_card_and_body_lean_alike() -> void:
 	assert_true(float(leaning) > float(trees) * 0.75, "%d of %d lean by 1 to 3.5 degrees" % [leaning, trees])
 
 
+## No tall pine grows through a solid prop (cart, log pile, fence): the box of each prop is laid into the world and may meet no
+## trunk. A box set on a trunk must be found first, or the count of none says nothing.
+func test_no_tall_pine_stands_in_a_solid_prop() -> void:
+	var veg: VegetationField = _wood()
+	var feet: Dictionary[Vector2i, PackedVector3Array] = {}
+	for id: String in TALL:
+		for p: Vector3 in veg.positions_of(id):
+			var key: Vector2i = Vector2i(floori(p.x), floori(p.z))
+			var list: PackedVector3Array = feet.get(key, PackedVector3Array())
+			list.append(p)
+			feet[key] = list
+	var probe: BoxShape3D = BoxShape3D.new()
+	probe.size = Vector3(0.6, 1.0, 0.6)
+	var on_trunk: Vector3 = veg.positions_of(TALL[1])[0]
+	assert_true(_pines_in(probe, Transform3D(Basis.IDENTITY, on_trunk + Vector3.UP), feet).size() > 0, "a box on a trunk is found")
+	var checked: int = 0
+	var dressing: Node = PlaceLoader.current(_tree).place(&"poi_dressing")
+	for cell: Node in dressing.get_children():
+		var body: Node = cell.get_node_or_null("Solids")
+		if body == null:
+			continue
+		for c: Node in body.get_children():
+			var prop: CollisionShape3D = c as CollisionShape3D
+			var within: PackedVector3Array = _pines_in(prop.shape, prop.global_transform, feet)
+			checked += 1
+			assert_true(within.is_empty(), "the solid prop at %s holds the trunk of a tall pine at %s" % [str(prop.global_position), str(within)])
+	assert_true(checked > 50, "solid props (%d)" % checked)
+
+
+## The feet of the tall pines whose bodies touch the shape. A trunk is bent, so its body stands a little beside its foot.
+func _pines_in(shape: Shape3D, at: Transform3D, feet: Dictionary[Vector2i, PackedVector3Array]) -> PackedVector3Array:
+	var q: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = at
+	q.collision_mask = Layers.WORLD
+	var out: PackedVector3Array = PackedVector3Array()
+	for hit: Dictionary in _prover.world.get_world_3d().direct_space_state.intersect_shape(q, 64):
+		var body: CollisionObject3D = hit["collider"] as CollisionObject3D
+		if body == null or body.name != &"Trunks":
+			continue
+		var index: int = hit["shape"]
+		var trunk: Node3D = body.shape_owner_get_owner(body.shape_find_owner(index)) as Node3D
+		var here: Vector3 = trunk.global_position
+		for dx: int in range(-1, 2):
+			for dz: int in range(-1, 2):
+				var near: PackedVector3Array = feet.get(Vector2i(floori(here.x) + dx, floori(here.z) + dz), PackedVector3Array())
+				for p: Vector3 in near:
+					if Vector2(p.x - here.x, p.z - here.z).length() < 0.6:
+						out.append(p)
+	return out
+
+
 func _wood() -> VegetationField:
 	return PlaceLoader.current(_tree).place(&"poi_vegetation") as VegetationField
 
