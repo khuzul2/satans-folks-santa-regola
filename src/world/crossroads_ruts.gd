@@ -38,7 +38,7 @@ void fragment() {
 	// metres run (each ribbon starts elsewhere in the noise, by COLOR.r), and each side on its own. None of it reaches the
 	// middle, where the two sides' noise would meet in a jump
 	vec2 along = vec2(UV.y + COLOR.r * 97.0, step(0.0, UV.x) * 31.7);
-	float side_k = smoothstep(0.0, 0.3, abs(UV.x)) * day_k;
+	float side_k = smoothstep(0.0, 0.3, abs(UV.x));    // MOCK: the wear by night too
 	float x = UV.x + ((nz_value(along * 0.55 + 53.0) - 0.5) * 0.34 + (nz_value(along * 2.3 + 7.0) - 0.5) * 0.1) * side_k;
 	float d = abs(abs(x) - gauge_half) / mix(1.0, 0.55 + 1.2 * nz_value(along * 0.8 + 29.0), side_k);
 	float kept = mix(1.0, smoothstep(0.3, 0.68, nz_fbm2(along * 0.45 + 11.0)) * (0.5 + 0.8 * nz_value(along * 2.0 + 3.0)), side_k);

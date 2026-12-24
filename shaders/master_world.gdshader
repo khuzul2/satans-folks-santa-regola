@@ -551,6 +551,8 @@ void fragment() {
 			// (by day none along the lane's cliff: the edge's sheen lay there as a thin pale line)
 			sheen_k = rut * (0.55 + 0.45 * nz_value(v_world_pos.xz * 0.9 + 4.0))
 					+ 0.18 * road_k * smoothstep(0.55, 0.95, road_c) * (1.0 - day_k * road_cliff_near(v_world_pos.xz, 1.1, 1.8));
+			// MOCK (not for main): the night sheen broken up, nowhere stronger than it was
+			sheen_k *= min(mix(1.0, smoothstep(0.32, 0.66, nz_fbm2(v_world_pos.xz * 1.4 + 71.0)) * (0.5 + nz_value(v_world_pos.xz * 7.0)), 0.85), 1.0);
 			float m1 = nz_fbm2(v_world_pos.xz * 0.021 + 5.3) - 0.5;
 			float m2 = nz_fbm2(v_world_pos.xz * 0.0057 + 9.1) - 0.5;
 			albedo *= 1.0 + ground_macro * (m1 * 0.9 + m2 * 0.8) * (1.0 - 0.5 * road_k);
