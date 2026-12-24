@@ -39,7 +39,7 @@ void fragment() {
 		float lump = smoothstep(0.44, 0.66, nz_fbm2(p * 24.0 + 7.0));
 		float pulse = 0.75 + 0.25 * sin(TIME * 1.3 + nz_value(p * 18.0) * 12.0);
 		float e = lump * heat * pulse * edge;
-		vec3 hot = mix(glow_color, vec3(1.0, 0.58, 0.16), smoothstep(0.55, 0.9, e));    // never white
+		vec3 hot = mix(glow_color, vec3(1.0, 0.44, 0.09), smoothstep(0.55, 0.9, e));    // never white: the grade greys past orange
 		ALBEDO = vec3(0.022, 0.018, 0.016);
 		ROUGHNESS = 0.95;
 		EMISSION = hot * glow_energy * on * wob * (e * e + 0.04 * heat * edge);
