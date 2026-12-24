@@ -1132,8 +1132,10 @@ func _points(src: MeshSlicer.Source, posed: PackedVector3Array, wound_class: Exa
 		var drawn: PackedVector3Array = blow.drawn[blow.drawn.size() - 1]
 		var pull: Vector3 = (to_skel.basis * (drawn[0] - drawn[1])).normalized() + Vector3.DOWN * 0.5
 		wound.way = _rest_dir(src, posed, middle.tri, pull)
-	# (a mantle or a hood hanging over the chest wears the head's segment: what counts is the part that was hit)
-	if middle.segment == DismemberRules.HEAD and result.part == Enums.BodyPart.HEAD and not fork \
+	# A mantle or a hood hanging over the chest wears the head's segment. For an edge what counts is the part that was hit;
+	# a bare point (an arrow, a bolt) keeps its small ring round the shaft on whatever wears that segment.
+	var point_only: bool = wound.kind == ExactWound.Kind.STAB and blow.wound.slit_m <= 0.0    # (not a blade's thrust)
+	if middle.segment == DismemberRules.HEAD and (result.part == Enums.BodyPart.HEAD or point_only) and not fork \
 			and wound.kind != ExactWound.Kind.CRUSH:
 		wound.half_width_m *= tuning.head_width
 		wound.depth = minf(wound.depth, tuning.head_depth)

@@ -193,7 +193,7 @@ void ew_apply(vec3 p, float aa, vec4 view_t, bool on_gear, float bare, inout EwO
 			soak = (1.0 - smoothstep(blot_r * 0.6, blot_r + aa, length(from_mid))) * same;
 		}
 		if (soak > 0.001 && kind != EW_CRUSH) {
-			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot) * (kind == EW_STAB || shape == 2 ? 1.45 : 1.0);
+			vec3 col = mix(soak_wet, soak_dry, dd) * (0.3 + 0.45 * blot) * (kind == EW_STAB ? 1.35 : 1.0);   // (a slit's colour is set below)
 			col = min(col, o.albedo * mix(blood_soak_filter_wet, blood_soak_filter_dry, dd) + mix(blood_soak_floor_wet, blood_soak_floor_dry, dd));
 			if (shape == 2) {
 				col = mix(vec3(0.085, 0.004, 0.008), vec3(0.030, 0.008, 0.006), dd) * (0.55 + 0.9 * blot);
