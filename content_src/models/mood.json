@@ -1,5 +1,5 @@
 {
-  "comment": "Recipes of tools/forge/forge_mood.py (MOOD-7: roofs; MOOD-10: tall pines and the roots of a cave mouth; the churchyard has graves.json). Sizes in metres; roofs: span across the ridge x length along it.",
+  "comment": "Recipes of tools/forge/forge_mood.py (MOOD-7: roofs; MOOD-10: tall pines; the churchyard has graves.json). Sizes in metres; roofs: span across the ridge x length along it.",
   "items": [
     {"id": "thatch_roof_4x4", "builder": "thatch", "params": {"span": 4, "length": 4, "rise": 2.95, "seed": 1}, "budget_triangles": 2800},
     {"id": "thatch_roof_4x6", "builder": "thatch", "params": {"span": 4, "length": 6, "rise": 2.95, "seed": 2}, "budget_triangles": 2800},
@@ -19,7 +19,6 @@
     {"id": "pine-tall-2_lod2", "builder": "tall_pine", "folder": "nature", "params": {"height": 17.5, "radius": 0.31, "crown": 0.74, "lean": 0.012, "bend": 0.13, "top": "fork", "fork": 0.57, "stubs": 15, "branches": 32, "spread": 2.2, "seed": 62, "level": 2}, "budget_triangles": 450},
     {"id": "pine-tall-3", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.5, "radius": 0.18, "crown": 0.68, "lean": 0.045, "bend": 0.22, "taper": 0.55, "top": "broken", "stubs": 12, "branches": 26, "spread": 1.8, "seed": 63}, "budget_triangles": 1600},
     {"id": "pine-tall-3_lod1", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.5, "radius": 0.18, "crown": 0.68, "lean": 0.045, "bend": 0.22, "taper": 0.55, "top": "broken", "stubs": 12, "branches": 26, "spread": 1.8, "seed": 63, "level": 1}, "budget_triangles": 880},
-    {"id": "pine-tall-3_lod2", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.5, "radius": 0.18, "crown": 0.68, "lean": 0.045, "bend": 0.22, "taper": 0.55, "top": "broken", "stubs": 12, "branches": 26, "spread": 1.8, "seed": 63, "level": 2}, "budget_triangles": 450},
-    {"id": "cave_roots", "builder": "roots", "params": {"width": 5.0, "drop": 2.9, "count": 46, "seed": 71}, "budget_triangles": 4000}
+    {"id": "pine-tall-3_lod2", "builder": "tall_pine", "folder": "nature", "params": {"height": 13.5, "radius": 0.18, "crown": 0.68, "lean": 0.045, "bend": 0.22, "taper": 0.55, "top": "broken", "stubs": 12, "branches": 26, "spread": 1.8, "seed": 63, "level": 2}, "budget_triangles": 450}
   ]
 }

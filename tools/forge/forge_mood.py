@@ -880,50 +880,16 @@ def build_tall_pine(p: dict) -> tuple[Mesh, dict]:
     return m, {}
 
 
-def build_roots(p: dict) -> tuple[Mesh, dict]:
-    """A curtain of roots over a cave mouth. Origin: middle of the upper lip; roots hang down along -Z, thin toward the middle."""
-    m = Mesh()
-    rng = random.Random(p["seed"])
-    hw, drop = p["width"] / 2, p["drop"]
-    for k in range(p["count"]):
-        u = (k + rng.random()) / p["count"] * 2 - 1
-        x, y = u * hw, rng.uniform(-0.25, 0.30)
-        ln = drop * (0.28 + 0.72 * abs(u) ** 1.4) * rng.uniform(0.6, 1.12)
-        r = rng.uniform(0.02, 0.05) + 0.075 * (rng.random() ** 4)
-        pts = [Vector((x + rng.uniform(-0.35, 0.35), y + rng.uniform(0.35, 0.8), rng.uniform(0.2, 0.55))), Vector((x, y - 0.05, 0.12))]
-        steps = 4 if r < 0.06 else 6
-        for i in range(1, steps + 1):
-            z = -ln * i / steps
-            pts.append(Vector((x + 0.24 * fbm(z * 0.8 + k, p["seed"]), y + 0.18 * fbm(z * 0.8, k + 5.0), z)))
-        rings = []
-        sides = 4 if r < 0.06 else 6
-        for i, q in enumerate(pts):
-            rr = r * (1.25 - 1.1 * (i / (len(pts) - 1)) ** 1.3)
-            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-            e = Vector((0, 0, -1)).rotation_difference(d)
-            rings.append([m.vert(q + e @ Vector((math.cos(math.tau * j / sides) * rr, math.sin(math.tau * j / sides) * rr, 0))) for j in range(sides)])
-        m.rings(rings, "Bark_NormalTree", cap=True)
-        if r > 0.045 and ln > 0.8:                                                                # side rootlets
-            for _ in range(2):
-                q = pts[rng.randrange(2, len(pts) - 1)]
-                e = q + Vector((rng.uniform(-0.45, 0.45), rng.uniform(-0.2, 0.1), -rng.uniform(0.2, 0.6)))
-                m.pole(q, e, r * 0.45, 0.006, "Bark_NormalTree", rng, 3, 2, 0.06)
-    return m, {}
-
-
-SLOTS["Bark_NormalTree"] = "#3A342D"                 # the tree pipeline and the import remap know these names
-SLOTS["Bark_Tall"] = "#4A4138"
+SLOTS["Bark_Tall"] = "#4A4138"                       # the tree pipeline and the import remap know these names
 SLOTS["Needles_Tall"] = "#3A4034"
-TILE["Bark_NormalTree"] = 0.8
 TILE["Bark_Tall"] = 1.0
 TILE["Needles_Tall"] = 1.0
 SLOTS["pit"] = "#050404"
 TILE["pit"] = 1.0
 BUILDERS = {"thatch": build_thatch, "thatch_collar": build_thatch_collar, "market_cross": build_market_cross, "hide_frame": build_hide_frame, "grave_cross": build_grave_cross,
-            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine, "roots": build_roots}
+            "open_grave": build_open_grave, "grave_mound": build_grave_mound, "crypt_seal": build_crypt_seal, "tower_cap": build_tower_cap, "buttress": build_buttress, "quoins": build_quoins, "tall_pine": build_tall_pine}
 ORIGINS = {"thatch": "wall top + 0.596, middle of the house",
-           "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower",
-           "roots": "middle of the upper lip of the cave mouth"}
+           "thatch_collar": "middle of the chimney, on the slope", "tower_cap": "top of the belfry walls, middle of the tower"}
 
 
 def build(rec: dict) -> dict:

@@ -2285,9 +2285,9 @@
       "id": "tall-pines",
       "source": "made",
       "source_licence": "CC0",
-      "purpose": "MOOD-10 three tall pines with bare trunks, dead stubs and a thin crown, with their own two lower levels and their far cards (build_trees.py renders the cards from these models), and the roots that hang over a cave mouth",
+      "purpose": "MOOD-10 three tall pines with bare trunks, dead stubs and a thin crown, with their own two lower levels and their far cards (build_trees.py renders the cards from these models)",
       "script": "tools/forge/forge_mood.py",
-      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json pine-tall (and cave_roots); python tools/forge/build_trees.py --only=pine-tall; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
+      "recipe": "python tools/gd.py forge tools/forge/forge_mood.py content_src/models/mood.json pine-tall; python tools/forge/build_trees.py --only=pine-tall; python tools/gd.py import; python tools/gd.py tool res://tools/import/build_tree_scenes.tscn",
       "source_material": "built from formulas and seeded noise (content_src/models/mood.json), no source mesh",
       "files": [
         "assets/forged/nature/pine-tall-1.glb",
@@ -2310,9 +2310,7 @@
         "assets/forged/nature/pine-tall-3_lod1.glb",
         "assets/forged/nature/pine-tall-3_lod1.json",
         "assets/forged/nature/pine-tall-3_lod2.glb",
-        "assets/forged/nature/pine-tall-3_lod2.json",
-        "assets/forged/props/cave_roots.glb",
-        "assets/forged/props/cave_roots.json"
+        "assets/forged/nature/pine-tall-3_lod2.json"
       ]
     },
     {
