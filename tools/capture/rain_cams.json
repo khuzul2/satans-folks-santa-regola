@@ -1,6 +1,7 @@
 {
  "views": [
   {"name": "square", "pos": [0, 1.7, 14], "look": [-1, 0.9, -20]},
+  {"name": "square_way", "pos": [1.5, 1.7, 16], "look": [1.5, 0.0, 9]},
   {"name": "mock", "pos": [-1.5, 1.7, 6], "look": [-8, 2.6, -18]},
   {"name": "lane", "pos": [0, 1.7, 66], "look": [0, 0.6, 46]},
   {"name": "inn", "pos": [5.5, 1.7, 103], "look": [15, 0.9, 94.5]},
@@ -70,6 +71,7 @@
   ["field", "overcast_dusk"], ["field", "drizzle_dusk"], ["field", "rain_dusk"], ["field", "fog_dusk"],
   ["field", "overcast_night"], ["field", "drizzle_night"], ["field", "rain_night"], ["field", "fog_night"],
   ["blood", "overcast_day"], ["blood", "drizzle_day"], ["blood", "rain_day"], ["blood", "overcast_night"], ["blood", "rain_night"],
-  ["blood_lane", "overcast_day"], ["blood_lane", "drizzle_day"], ["blood_lane", "rain_day"], ["blood_lane", "rain_night"], ["blood_step", "rain_day"]
+  ["blood_lane", "overcast_day"], ["blood_lane", "drizzle_day"], ["blood_lane", "rain_day"], ["blood_lane", "rain_night"], ["blood_step", "rain_day"],
+  ["square_way", "overcast_day"], ["square_way", "rain_day"]
  ]
 }
