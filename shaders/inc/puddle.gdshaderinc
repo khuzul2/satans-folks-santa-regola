@@ -167,9 +167,12 @@ float water_at(vec2 xz, float wetness, float rain, float day_k) {
 	float level = mud_level(wetness);
 	float hollow = mud_hollow(xz, nz_value(xz * 2.3), nz_value(xz * 8.0));
 	float cart = mud_cart_depth(xz, mud_cart(xz).x, plaza);
+	cart = mix(cart, min(cart * 1.7 * smoothstep(0.2, 0.8, nz_value(xz * 2.6 + 61.0)), 1.0), day_k);   // the ground's frayed ruts by day
 	float pool = mud_water(xz, hollow + cart * mire_rut_water, level + 0.008, 0.006, smoothstep(0.3, 0.7, road.x * (1.0 - yard)), road.y * (1.0 - yard)) * muddy;
 	// no water, and so no ring, on the stone tops of the inn's paving that the ground leaves dry
 	float top = stones > 0.0 ? mud_stone_top(textureLod(tex_cobble_ao, xz / splat_tile.w, 0.0).r, stones) : 0.0;
 	pool *= 1.0 - top;
-	return max(rain * (1.0 - muddy), pool) * puddle_amount;
+	// by day the ground lays no round rain puddle on paving or mud (master_world), so no ring lands there
+	float paved = day_k * max(smoothstep(0.05, 0.5, max(cobble, stones)), smoothstep(0.0, 0.15, mire));
+	return max(rain * (1.0 - muddy) * (1.0 - paved), pool) * puddle_amount;
 }

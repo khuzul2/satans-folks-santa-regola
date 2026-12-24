@@ -59,3 +59,53 @@ func test_the_day_begins_and_ends_alike_everywhere() -> void:
 	assert_true(shared.contains("return smoothstep(5.2, 7.5, hour) * (1.0 - smoothstep(18.0, 20.0, hour));"))
 	assert_almost(GrassField.TURF_DAY_FROM_H, 5.2, 0.001)
 	assert_almost(GrassField.TURF_DAY_TO_H, 20.0, 0.001)
+
+
+## MOOD-6: a pool that spills into the stone-mud transition (mire .3 to .5) keeps its share of the sky by day. Below .5
+## it used to get 16 % of the ground's colour and no reflection: a black hole.
+func test_no_pool_between_stone_and_mud_lies_without_sky() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	for mire: float in [0.31, 0.4, 0.49, 0.6]:
+		for day_k: float in [0.05, 0.5, 1.0]:
+			var muddy: float = smoothstep(0.3, 0.7, mire)
+			assert_true(muddy > 0.0, "a pool can lie here")
+			var here: bool = _rhs(code, "bool mud_water_here = ", {"mire": mire, "day_k": day_k, "pool": muddy, "jointed": 0.0})
+			assert_true(here, "mire %.2f at day_k %.2f mirrors the sky" % [mire, day_k])
+	assert_true(code.contains("if (mud_water_here && puddle > 0.0) {"), "the sky is drawn by that rule")
+	assert_true(code.contains("mix(puddle_body, mire_water_body, float(mud_water_here)), day_k)"), "and the body by the same")
+	assert_true(code.contains("float muddy = smoothstep(0.3, 0.7, mire);"))
+
+
+## MOOD-6: the day's water and stone changes all vanish at day_k 0, where the nights were approved.
+func test_the_days_water_leaves_the_night_alone() -> void:
+	var code: String = FileAccess.get_file_as_string("res://shaders/master_world.gdshader")
+	var night: Dictionary = {"day_k": 0.0, "cobble_w": 1.0, "mire": 0.4, "yard_k": 1.0, "pool": 1.0, "jointed": 0.0,
+			"hollow": 0.0, "level": 0.6, "shore": 0.009, "cart_rut": 0.4, "cart_fray": 0.9, "g_wetness": 1.0,
+			"mire_shore_day": 0.022, "square_stone_darken": 0.55, "yard_stone_darken": 0.4}
+	assert_almost(_rhs(code, "float paved = ", night), 0.0, 0.00001, "the rain puddles stay as they were")
+	assert_false(_rhs(code, "bool mud_water_here = ", night), "below .5 the night's water is as before")
+	assert_almost(_rhs(code, "float creep = ", night), 0.0, 0.00001)
+	assert_true(code.contains("* cobble_w * day_k * up * puddle_amount * wet_gate;"), "no joint water by night")
+	assert_true(code.contains("max(max(0.006, fwidth(hollow) * 0.7), mire_shore_day * day_k);"), "the night's shore")
+	assert_true(code.contains("smoothstep(level - mix(0.012, shore + 0.006, day_k), level - shore, hollow)"), "its lip")
+	assert_true(code.contains("low_ground + mix(cart_rut, cart_fray, day_k) * mire_rut_water"), "its ruts")
+	assert_true(code.contains("low_ground + (day_k > 0.0 ? cart_fray : cart_rut) * mire_rut_water"))
+	assert_true(code.contains("yard_stone_darken, min(2.0 * yard_k, 1.0)) * day_k * cobble_w;"))
+	assert_true(code.contains("- yard_day_darken * (1.0 - yard_rain_ease * g_wetness) * day_k) * cobble_w * yard_k;"))
+
+
+## The right side of a shader declaration, worked out with the given values.
+func _rhs(code: String, head: String, values: Dictionary) -> Variant:
+	var from: int = code.find(head)
+	assert_true(from >= 0, head)
+	var line: String = code.substr(from + head.length(), code.find(";", from) - from - head.length()).replace("mix(", "lerp(")
+	var names: PackedStringArray = PackedStringArray()
+	var given: Array = []
+	for key: String in values:
+		names.append(key)
+		given.append(values[key])
+	var formula: Expression = Expression.new()
+	assert_eq(formula.parse(line, names), OK, line)
+	var out: Variant = formula.execute(given)
+	assert_false(formula.has_execute_failed(), line)
+	return out
