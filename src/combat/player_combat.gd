@@ -65,9 +65,6 @@ var _since_end: float = 99.0
 var _hit_targets: Dictionary[int, bool] = {}
 var _fodder_hits: int = 0            # fodder (8.8) struck by this swing: 2 to a light chain, 3 with the arming sword
 var _single_hits: int = 0            # everything else keeps single-target blows
-var _held: Array[WeaponSweep.Contact] = []    # blows that wait while the blade comes on to the head looked at; the first is that body's
-var _held_dirs: Array[Vector3] = []
-var _held_ticks: int = 0
 var _ambush: AmbushTuning
 var _blend_from: Transform3D = Transform3D.IDENTITY
 const BLEND_SKIP_M: float = 0.03       # P3-V: a pose this close to the start of a swing's track needs no blend into it
@@ -288,8 +285,6 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	_hit_targets.clear()
 	_fodder_hits = 0
 	_single_hits = 0
-	_held.clear()
-	_held_dirs.clear()
 	_blend_from = from_pose
 	_hit_blend_from = _hit_last
 	_elbow_from = _elbow_last
@@ -328,8 +323,6 @@ func is_busy() -> bool:
 
 ## An attack cut short from outside (stagger, down, a state change): back to the guard.
 func cancel() -> void:
-	if phase != Phase.NONE:
-		_land_held()                  # a blow the blade has already landed is not lost with the swing
 	if phase != Phase.NONE:
 		_finish(false)
 
@@ -404,8 +397,6 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	_apply_pose(delta, cmd)
 	if phase == Phase.ACTIVE:
 		_sweep()
-	else:
-		_land_held()                  # the active time is over: the head was not reached
 	return PlayerFsm.NO_CHANGE
 
 
@@ -414,7 +405,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 const LUNGE_RECOVER_FRAC: float = 0.4
 
 func lunge_speed() -> float:
-	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or not _held.is_empty():
+	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0:
 		return 0.0
 	var m: float = profile.lunge_for(_move_idx)
 	if m <= 0.0:
@@ -699,7 +690,7 @@ func _sweep() -> void:
 			break
 		if solid != null and c.t > solid.t + 0.0001:      # the wall is in the way: nothing behind it is reached
 			continue
-		_take(c, tip_dir_n)
+		_hit(_aimed_contact(c, contacts, solid), tip_dir_n)
 	for body: Object in struck_bodies:                      # a prop or post that takes blows but has no hurtbox: struck through its body
 		if move == null:
 			break
@@ -713,66 +704,73 @@ func _sweep() -> void:
 		bc.point = solid.point if solid != null else now.origin
 		bc.t = 1.0
 		bc.frame = now
-		_take(bc, tip_dir_n)
-	if not _held.is_empty():
-		_held_ticks += 1
-		if solid != null or _held_ticks > roundi(feel.head_wait_s * float(Engine.physics_ticks_per_second)):
-			_land_held()
+		_hit(bc, tip_dir_n)
 	if solid != null and move != null:
 		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
 
 
-## One contact of the sweep, on its way to `_hit`. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade
-## meets them in no order that says what was aimed at. So a blow whose first contact on a body is not the head, while the view is on that
-## body's head, waits up to CombatFeel.head_wait_s for the blade to touch the head and lands there; otherwise it lands as first met.
-## Blows on other bodies met meanwhile wait behind it, so the swing's one body stays the first one met.
-func _take(c: WeaponSweep.Contact, direction: Vector3) -> void:
-	var recv: Node = c.zone.receiver() if c.zone != null else null
-	var on_head: bool = c.zone != null and c.zone.part == Enums.BodyPart.HEAD
-	if not _held.is_empty():
-		if recv == _held[0].zone.receiver():
-			if on_head:
-				c.point = AimedPart.surface_point(c.zone, c.frame * rig.sweep.centre)
-				_held[0] = c
-				_held_dirs[0] = direction
-				_land_held()
-		else:
-			_held.append(c)
-			_held_dirs.append(direction)
-		return
-	if recv != null and recv != player and not _hit_targets.has(recv.get_instance_id()) and feel.head_wait_s > 0.0 and _aims_at_head(recv):
-		if not on_head:
-			_held.append(c)
-			_held_dirs.append(direction)
-			_held_ticks = 0
-			return
-		c.point = AimedPart.surface_point(c.zone, c.frame * rig.sweep.centre)
-	_hit(c, direction)
+## The contact a blow on a body is counted on. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade meets
+## them in no order that says what was aimed at. So when the first contact on a body is not its head, the view is on that head, and the blade
+## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head, at once: no
+## waiting, so the blade is not seen to run on into the body before the hit-stop. Otherwise `c`, as met.
+func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact) -> WeaponSweep.Contact:
+	if not feel.head_aim_on or move == null or c.zone == null or c.zone.part == Enums.BodyPart.HEAD:
+		return c
+	var recv: Node = c.zone.receiver()
+	if recv == null or recv == player or _hit_targets.has(recv.get_instance_id()):
+		return c
+	var heads: Array[HitZone] = _heads_looked_at(recv)
+	if heads.is_empty():
+		return c
+	var head: WeaponSweep.Contact = null
+	for other: WeaponSweep.Contact in contacts:
+		if heads.has(other.zone) and (solid == null or other.t <= solid.t + 0.0001):
+			head = other
+			break
+	if head == null:
+		head = _head_ahead(heads)
+	if head == null:
+		return c
+	head.point = AimedPart.surface_point(head.zone, head.frame * rig.sweep.centre)
+	return head
 
 
-## The view (without the camera's kick and sway: what the player points at) is on a head of `recv`. A warded body takes no blow: no wait.
-func _aims_at_head(recv: Node) -> bool:
-	if recv.has_method(&"is_warded") and recv.call(&"is_warded") == true:
-		return false
+## The head zones of `recv` when the view (without the camera's kick and sway: what the player points at) is on its head, else none.
+func _heads_looked_at(recv: Node) -> Array[HitZone]:
 	var zones: Array[HitZone] = []
+	var heads: Array[HitZone] = []
 	for n: Node in recv.find_children("*", "Area3D", true, false):
 		var zone: HitZone = n as HitZone
 		if zone != null and zone.receiver() == recv:
 			zones.append(zone)
-	return AimedPart.is_head(zones, player.camera.global_position, -player.head.global_basis.z)
+			if zone.part == Enums.BodyPart.HEAD:
+				heads.append(zone)
+	if heads.is_empty() or not AimedPart.is_head(zones, player.camera.global_position, -player.head.global_basis.z):
+		heads.clear()
+	return heads
 
 
-func _land_held() -> void:
-	if _held.is_empty():
-		return
-	var blows: Array[WeaponSweep.Contact] = _held.duplicate()
-	var dirs: Array[Vector3] = _held_dirs.duplicate()
-	_held.clear()
-	_held_dirs.clear()
-	for i: int in range(blows.size()):
-		if move != null and is_instance_valid(blows[i].collider):
-			_hit(blows[i], dirs[i])
+## The first contact with one of `heads` in what is left of this swing: the hit path swept ahead tick by tick, as the body and the view
+## stand now (the lunge stops at the body struck), up to the first wall in the way. Null when the blade does not get there.
+func _head_ahead(heads: Array[HitZone]) -> WeaponSweep.Contact:
+	var space: PhysicsDirectSpaceState3D = player.get_world_3d().direct_space_state
+	var exclude: Array[RID] = [player.get_rid()]
+	var tick: float = 1.0 / float(Engine.physics_ticks_per_second)
+	var from: Transform3D = rig.hit_frame()
+	var at: float = t_move + tick
+	while at < move.windup_s + move.active_s:
+		var to: Transform3D = rig.hit_frame_for(_level_attack(_directed(_hit_reader.sample(at / pose.duration()))))
+		var targets: Array[Object] = []
+		var wall: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, from, to, exclude, Layers.WORLD | Layers.DOOR, false, targets)
+		for k: WeaponSweep.Contact in rig.sweep.cast(space, from, to, exclude, Layers.HURTBOX):
+			if heads.has(k.zone) and (wall == null or k.t <= wall.t + 0.0001):
+				return k
+		if wall != null:
+			return null
+		from = to
+		at += tick
+	return null
 
 
 ## How hard a blow that took `damage` off lands, for the hit-stop, camera kick, recoil, layered thud and stagger time.
