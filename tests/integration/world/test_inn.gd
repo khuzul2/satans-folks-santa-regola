@@ -161,11 +161,12 @@ func test_the_pole_lantern_is_amber_glass_behind_iron() -> void:
 	assert_almost(mat.emission_energy_multiplier, 0.0, 0.001, "dark by day")
 	assert_true(mat.albedo_color.get_luminance() < 0.15, "smoked glass by day")
 	assert_true(mat.emission.r > 3.0 * mat.emission.b, "amber light")
-	assert_true(mat.disable_fog, "seen through the night fog from 60 m")
+	assert_false(mat.disable_fog, "fog weather dims it, as it dims all else")
 	var far: MeshInstance3D = _inn.get_node("LanternFar") as MeshInstance3D
 	var card: StandardMaterial3D = far.material_override as StandardMaterial3D
 	assert_true(night.materials.has(card), "the clock fades the far card too")
-	assert_true(card.distance_fade_min_distance >= 25.0, "the near look is the lantern alone")
+	assert_false(card.disable_fog, "and the far point takes the fog too")
+	assert_true(card.distance_fade_min_distance >= 18.0, "the near look is the lantern alone")
 	assert_false(card.no_depth_test, "walls hide it")
 	assert_eq(card.blend_mode, BaseMaterial3D.BLEND_MODE_ADD, "nothing to see once it is out")
 	var pane: AABB = glass.get_aabb()

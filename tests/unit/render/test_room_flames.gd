@@ -195,6 +195,11 @@ func test_fireplace_and_ceiling_fills() -> void:
 		var whole: int = shell.get_meta(InnDressing.TRIANGLES, 0)
 		assert_eq(split, whole, "every triangle once")
 		assert_eq((place.find_child("FrontDoor", true, false).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).layers, 1, "downstairs as ever")
+		var coals: MeshInstance3D = place.find_child("Coals", true, false) as MeshInstance3D
+		assert_not_null(coals, "the bed of coals")
+		if coals != null:     # VIS-24: the hearth lamp must not light the tray the coals sit in
+			assert_eq(coals.layers, RoomFlames.FIREPLACE_LAYER)
+		_lintel_meets_mantel(shell, stone)
 		var parts: int = stone.layers | top.layers
 		var flames: RoomFlames = RoomFlames.new()
 		root.add_child(flames)
@@ -227,6 +232,32 @@ func test_fireplace_and_ceiling_fills() -> void:
 	place.free()
 	root.remove_child(dressing)
 	dressing.free()
+
+
+## VIS-24, the bright hairline under the mantel: the lintel's stone ends where the mantel's wood begins, and both sides of
+## that joint are the fireplace's, so the hearth lamp cannot pick either out at night.
+func _lintel_meets_mantel(shell: MeshInstance3D, stone: MeshInstance3D) -> void:
+	var lintel_top: float = -INF
+	var mantel_foot: float = INF
+	for s: int in stone.mesh.get_surface_count():
+		var arrays: Array = stone.mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var wood: bool = stone.mesh.surface_get_material(s).resource_name == "mat_inn_wood_aged"
+		for v: Vector3 in points:
+			if wood and v.x < 2.95 and v.y > 1.0:
+				mantel_foot = minf(mantel_foot, v.y)
+			elif not wood and absf(v.x - 2.9) < 0.01 and v.y > 1.0 and v.y < 1.9:
+				lintel_top = maxf(lintel_top, v.y)
+	assert_almost(lintel_top, mantel_foot, 0.005, "no gap and no overlap between lintel and mantel")
+	var joint: AABB = AABB(Vector3(2.85, mantel_foot - 0.03, -4.5), Vector3(0.1, 0.06, 3.0))
+	var strays: int = 0
+	for s: int in shell.mesh.get_surface_count():
+		var arrays: Array = shell.mesh.surface_get_arrays(s)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v: Vector3 in points:
+			if joint.has_point(v):
+				strays += 1
+	assert_eq(strays, 0, "nothing at the joint is left on the room's layer")
 
 
 ## The rented room's part of the shell (VIS-24): everything in it is the room's, down to the sill beams under its floor,

@@ -31,6 +31,7 @@ const AMBER: Color = Color(0.851, 0.541, 0.227)   # #D98A3A
 
 const GLOW_Z: float = 0.0
 const LANTERN_GLOW: float = 2.4   # the flame's spot on an iron lantern's glass; 16 burnt out to white (VIS-24)
+const LANTERN_FAR_GLOW: float = 2.4   # the far point; it takes the fog as the glass does, so fog weather dims both
 const LANTERN_COLOR: Color = Color(1.0, 0.46, 0.14)    # as the village's lanterns (window_glow.tres)
 const LANTERN_HEAD: float = 0.18     # half width of the glass at its top
 const LANTERN_FOOT: float = 0.13     # and at its foot
@@ -709,7 +710,6 @@ func _lantern_pole() -> void:
 	var base: Vector3 = Vector3(2.2, 0.0, 3.4)
 	_cyl(base + Vector3(0.0, 2.3, 0.0), 0.09, 4.6, timber)
 	_box(base + Vector3(-0.55, 4.45, 0.0), Vector3(1.2, 0.1, 0.1), timber, 0.0, false)
-	_box(base + Vector3(-0.35, 4.2, 0.0), Vector3(0.1, 0.1, 0.1), iron, 45.0, false)
 	var lamp_c: Vector3 = base + Vector3(-1.05, 3.72, 0.0)
 	# PM1-F2: it must read at 60 m on a dark road (the far card does that: _lantern_far).
 	_iron_lantern(lamp_c, 4.4)
@@ -782,7 +782,6 @@ func _lantern_material() -> StandardMaterial3D:
 		_lantern_mat = _emissive(LANTERN_COLOR, LANTERN_GLOW)
 		_lantern_mat.albedo_color = Color(0.10, 0.08, 0.06)    # by day smoked glass, not a pale slab
 		_lantern_mat.roughness = 0.65
-		_lantern_mat.disable_fog = true    # the landmark: the night fog swallowed so small a glass before 60 m
 		_lantern_mat.emission_texture = _flame_spot()
 		_lantern_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		_lantern_mat.resource_name = "mat_inn_lantern"
@@ -808,7 +807,7 @@ var _far_mat: StandardMaterial3D
 
 
 ## The lantern as a point on the road at night: seen from far off, the small glass between its bars is only a few pixels.
-## A soft card in the flame's colour, turned to the eye and set just in front of the lantern, fades in from 32 to 45 m.
+## A soft card in the flame's colour, turned to the eye and set just in front of the lantern, fades in from 20 to 30 m.
 ## It only adds light (nothing to see once NightLights has put it out) and walls hide it.
 func _lantern_far(root: Node3D, at: Vector3) -> void:
 	var round_off: Gradient = Gradient.new()
@@ -821,7 +820,7 @@ func _lantern_far(root: Node3D, at: Vector3) -> void:
 	disc.fill_to = Vector2(0.5, 0.0)
 	disc.width = 32
 	disc.height = 32
-	_far_mat = _emissive(LANTERN_COLOR, LANTERN_GLOW)
+	_far_mat = _emissive(LANTERN_COLOR, LANTERN_FAR_GLOW)
 	_far_mat.resource_name = "mat_inn_lantern_far"
 	_far_mat.albedo_color = Color(0.0, 0.0, 0.0, 1.0)
 	_far_mat.albedo_texture = disc
@@ -831,9 +830,8 @@ func _lantern_far(root: Node3D, at: Vector3) -> void:
 	_far_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_far_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	_far_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	_far_mat.distance_fade_min_distance = 32.0
-	_far_mat.distance_fade_max_distance = 45.0
-	_far_mat.disable_fog = true
+	_far_mat.distance_fade_min_distance = 20.0
+	_far_mat.distance_fade_max_distance = 30.0
 	var card: QuadMesh = QuadMesh.new()
 	card.size = Vector2(0.55, 0.66)
 	card.center_offset = Vector3(0.0, 0.0, 0.45)    # turned to the eye with the card: clear of the glass and bars
