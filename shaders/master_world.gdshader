@@ -5,6 +5,7 @@ render_mode cull_back, depth_draw_opaque;
 
 #include "res://shaders/inc/noise.gdshaderinc"
 #include "res://shaders/inc/puddle.gdshaderinc"
+#include "res://shaders/inc/sward_ground.gdshaderinc"
 #include "res://shaders/inc/woodcut.gdshaderinc"
 #include "res://shaders/inc/blood.gdshaderinc"
 #include "res://shaders/inc/viewmodel.gdshaderinc"
@@ -335,6 +336,9 @@ void fragment() {
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
 	float sheen_k = 0.0;          // night: wet ruts catch the moon and the sky (PM1-R2)
 
+	// VIS-36: the ground control as read here, for the sward tint further down
+	vec4 ground_read = vec4(0.0);
+
 	if (splat_mode) {
 		vec2 warp = vec2(nz_fbm2(v_world_pos.xz * 0.15), nz_fbm2(v_world_pos.xz * 0.15 + 31.0)) - 0.5;
 		vec2 suv = (v_world_pos.xz + warp * 2.0 * splat_warp - splat_origin) / splat_size;
@@ -348,6 +352,7 @@ void fragment() {
 		if (use_ctl) {
 			vec2 cuv = (v_world_pos.xz - splat_origin) / splat_size;
 			vec4 ctl = texture(ground_ctl, cuv);
+			ground_read = ctl;
 			float edge_m = ctl.r * 8.0 - 3.0 + (nz_fbm2(v_world_pos.xz * 1.1) - 0.5) * 0.7 + (nz_fbm2(v_world_pos.xz * 0.23 + 8.0) - 0.5) * 2.4 * ground_grunge;
 			float half_w = max(ctl.g * 4.0, 0.5);
 			road_k = (1.0 - smoothstep(-0.45, 0.55, edge_m)) * step(0.01, ctl.g);
@@ -687,6 +692,14 @@ void fragment() {
 			albedo = mix(albedo, far_albedo, far_w);
 		}
 	}
+	// VIS-36: under and around the turf, and where it would grow further off, the ground takes its tone. By day only.
+	float sward_under = 0.0;
+	if (splat_mode && use_ctl && sward_ground_value < 1.0 && day_k > 0.0) {
+		vec4 turf = sward_tint(albedo, splat_map, ground_read, v_world_pos.xz, (v_world_pos.xz - splat_origin) / splat_size,
+				dist, v_world_n.y, day_k);
+		albedo = turf.rgb;
+		sward_under = turf.a;
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(max(rough, roughness_min), 0.02, 1.0);
 	// Moon sheen on the wet track: glossy ruts pick up a pale cold reflection at night, strongest at grazing view.
@@ -745,6 +758,7 @@ void fragment() {
 	EMISSION = emission_color * emission_energy + sheen + sky_puddle + vm_env + far_em;
 	METALLIC = metal;
 	SPECULAR = specular * spec_k * blood_spec * (1.0 - 0.55 * puddle) * (1.0 - mix(0.5, wet_spec_cut, day_k) * wet) * (1.0 - 0.4 * road_w * (1.0 - puddle));   // wet ground reflects the sky: keep it from reading as frost
+	SPECULAR *= 1.0 - sward_ground_matte * sward_under;
 	AO = mix(1.0, ao_v, ao_strength);
 	AO_LIGHT_AFFECT = 0.6;
 

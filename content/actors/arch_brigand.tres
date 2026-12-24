@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_torch_l.tres" id="grip"]
+[ext_resource type="Resource" path="res://content/actors/grips/grip_club_brigand_r.tres" id="club"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -93,9 +95,11 @@ cue_flee = &"villager_flee"
 cue_alert = &"ambush_shout"
 hand_bone = &"hand_r"
 hand_rotation_deg = Vector3(0.0, 0.0, 0.0)
+weapon_grip = ExtResource("club")
 model_candidates = Array[String](["res://assets/forged/characters/en_brigand/en_brigand.glb", "res://assets/forged/characters/en_brigand_b/en_brigand_b.glb", "res://assets/forged/characters/en_brigand_c/en_brigand_c.glb"])
 clip_library = "res://assets/forged/characters/clips/brigand_clips.res"
 carries_torch = true
+torch_grip = ExtResource("grip")
 feeler_steering = true
 flee_min_s = 3.0
 flee_cower_s = 2.5

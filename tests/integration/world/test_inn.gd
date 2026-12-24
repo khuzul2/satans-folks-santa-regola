@@ -201,3 +201,32 @@ func test_the_loft_is_reachable_from_the_corridor() -> void:
 	var l: Vector3 = _inn.to_local(_p.global_position)
 	assert_true(Vector2(l.x + 5.0, l.z + 1.5).length() < 0.5, "in the loft's far corner %s" % l)
 	assert_almost(l.y, FLOOR_UPPER, 0.15, "upstairs")
+
+
+## P3-Z3: the bed is used from the room it stands in, not through the floor from the common room below (the playtest).
+func test_the_bed_is_not_offered_from_the_room_below() -> void:
+	var spot: SleepSpot = _inn.find_children("*", "SleepSpot", true, false)[0] as SleepSpot
+	await _spawn(Vector3(spot.position.x, FLOOR_GROUND, spot.position.z + 0.6))
+	var offered: Array[String] = []
+	for dx: float in [-1.0, -0.5, 0.0, 0.5]:
+		for dz: float in [-1.0, 0.0, 0.6, 1.2]:
+			_p.global_position = _inn.to_global(Vector3(spot.position.x + dx, FLOOR_GROUND, spot.position.z + dz))
+			for up: float in [0.0, -0.6, 0.6]:
+				_aim_at_local(spot.position + Vector3(up, 0.0, up * 0.5))
+				await _frames(2)
+				if _interactor().focused() == spot.interactable:
+					offered.append("%.1f,%.1f" % [dx, dz])
+	assert_true(offered.is_empty(), "the bed offered from below at %s" % str(offered))
+	# and beside it, upstairs, it is
+	_p.global_position = _inn.to_global((_inn.get_node("WakePoint") as Marker3D).position)
+	await _frames(20)
+	_aim_at_local(spot.position)
+	await _frames(3)
+	assert_true(_interactor().focused() == spot.interactable, "offered beside the bed")
+
+
+func _interactor() -> PlayerInteractor:
+	for c: Node in _p.get_children():
+		if c is PlayerInteractor:
+			return c as PlayerInteractor
+	return null

@@ -78,6 +78,11 @@ var attacks_started: int = 0
 var last_info: HitInfo
 var last_result: HitResult
 var exact_blow: BladePlane.Blow = null      # trial "exact cuts": the drawn blade's plane, set by PlayerCombat for this one blow
+var staged: bool = false               # LOOK-8: held by a reveal (AmbushReveal): no perception, no brain; blows land as ever
+var dormant: bool = false              # LOOK-11: built ahead and out of the world (EnemySpawner.prepare): no id, no groups, no brain until `wake`
+var _ahead_of: int = 0                 # ...how many variants it drew one of while it was built: the draw is given back, and made again by `wake`
+var _built: int = 0                    # ...and how many of its BUILD_STEPS are done
+const BUILD_STEPS: int = 5
 
 var _wish: Vector3 = Vector3.ZERO
 var _target: Node3D
@@ -91,10 +96,17 @@ var _last_floor: Vector3 = Vector3.INF
 var _wears_forged: bool = false
 var revives_used: int = 0                  # the Revived: times it has got up again
 var rises_made: int = 0                    # ...and times it came up out of the ground or off the floor
+var ended_by_head_blow: bool = false       # the last blow was a strong one to the head that ended a Revived for good
 var eyes: EyePair                          # the shades' glowing eyes, only when the body has none of its own (see _find_model_eyes)
 var _eyes_on: bool = true
 var _eye_meshes: Array[MeshInstance3D] = []  # bodies whose "_eyes" surface carries the glow (a forged shade or demon)
 var torch_light: OmniLight3D               # the brigands' torch
+var weapon_grip: ActorGrip                 # the hand closed round the weapon (archetype.weapon_grip), or null
+var torch_grip: ActorGrip                  # ...and the hand closed round it
+var _torch_let_go: bool = false             # P3-46: dropped while the hand is still there: nothing holds the arm up any more
+const TORCH_PUSH_MPS: float = 0.5           # ...how a falling torch leaves the hand: a little away from the body,
+const TORCH_TOSS_MPS: float = 0.3           # ...a little up,
+const TORCH_SPIN_RAD: float = 3.0           # ...and turning, at most
 var bleed_left_s: float = 0.0               # P3-D: a knife cut bleeds (game-design.md 8.2: 3 damage per second for 5 s, a new cut restarts it)
 var _bleed_dps: float = 0.0
 var _burned: bool = false                  # fire touched it: it does not get up again
@@ -113,10 +125,8 @@ func _ready() -> void:
 	if archetype == null and archetype_id != &"":
 		archetype = Content.get_def(archetype_id) as ArchetypeDef
 	assert(actor_def != null and archetype != null, "CombatActor needs an ActorDef and an ArchetypeDef")
-	_serial += 1
-	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
-	name = String(actor_id).replace("#", "_")
-	Game.npc(actor_id).alive = true                     # a fresh body: ids repeat when a harness restarts the serial
+	if not dormant:
+		_take_id()
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
@@ -124,19 +134,50 @@ func _ready() -> void:
 	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
 	poise = poise_max
 	guard = archetype.guard
-	add_to_group(GroupNames.ACTOR)
-	add_to_group(GroupNames.HOSTILE)
-	add_to_group(&"combat_actor")
 	collision_layer = Layers.BODY
 	collision_mask = Layers.WORLD
 	floor_snap_length = 0.3
 	space = ActorSpaceTuning.load_default()
 	capsule_radius = _scene_capsule_radius()
 	nav = get_node_or_null("NavigationAgent3D") as NavigationAgent3D
+	if not dormant:
+		finish_build()
+		_join()
+
+
+## LOOK-11: the body is put together in BUILD_STEPS parts, so that one built ahead costs no single long frame (a spawn does them all at once).
+## True while parts are left.
+func build_step() -> bool:
+	match _built:
+		0:
+			_build_model()
+		1:
+			_bind_body()
+		2:
+			if skeleton != null:
+				zones = ActorZones.build(skeleton, ActorZones.wolf() if archetype.brain == ArchetypeDef.BrainKind.WOLF else ActorZones.humanoid(), self)
+		3:
+			if skeleton != null:
+				_build_animator()
+		4:
+			_build_gear()
+	_built = mini(_built + 1, BUILD_STEPS)
+	return _built < BUILD_STEPS
+
+
+func finish_build() -> void:
+	while _built < BUILD_STEPS:
+		build_step()
+
+
+func _build_model() -> void:
 	_pick_variant()
 	model_root = get_node_or_null("Model") as Node3D
 	_rest_y = model_root.position.y if model_root != null else 0.0
 	_apply_skin_look()
+
+
+func _bind_body() -> void:
 	skeleton = _find_skeleton(self)
 	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
 	if cutter != null and skeleton != null:
@@ -145,15 +186,30 @@ func _ready() -> void:
 		ExactBody.prewarm(cutter)                       # trial "exact cuts": read the mesh now, not on the first hit
 	if actor_def.weapon_id != &"" and Content.has_def(actor_def.weapon_id):
 		weapon_def = Content.weapon(actor_def.weapon_id)
-	var is_wolf: bool = archetype.brain == ArchetypeDef.BrainKind.WOLF
+
+
+func _build_gear() -> void:
 	if skeleton != null:
-		zones = ActorZones.build(skeleton, ActorZones.wolf() if is_wolf else ActorZones.humanoid(), self)
-		_build_animator()
 		_mount_weapon()
 		_mount_torch()
 	_find_model_eyes()
 	if _eye_meshes.is_empty():
 		_mount_eyes()
+	PaleDetail.mount(self)
+
+
+func _take_id() -> void:
+	_serial += 1
+	actor_id = StringName("%s#%d" % [actor_def.id, _serial])
+	name = String(actor_id).replace("#", "_")
+	Game.npc(actor_id).alive = true                     # a fresh body: ids repeat when a harness restarts the serial
+
+
+## Everything that others can know this body by: its groups, its senses and brain, the signals it listens to.
+func _join() -> void:
+	add_to_group(GroupNames.ACTOR)
+	add_to_group(GroupNames.HOSTILE)
+	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
 	brain = _make_brain()
 	brain.setup(self)
@@ -161,6 +217,23 @@ func _ready() -> void:
 	bind_dismemberment(get_node_or_null("Dismemberment") as Dismemberment)
 	if start_aware:
 		aggro()
+
+
+## LOOK-11: a dormant body comes into the world where it stands now, as a spawn would, in the variant it was built with. It uses up the one
+## draw of the actors' random stream that a spawn would, whatever others have drawn since it was built.
+func wake() -> void:
+	finish_build()                                       # the shaft came before the last part was built
+	if _ahead_of > 0:
+		_rng.randi_range(0, _ahead_of - 1)
+	dormant = false
+	_take_id()
+	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
+	visible = true
+	for z: HitZone in zones:
+		(z.get_parent() as ZoneMount).sync_zone()
+	if torch_light != null:
+		torch_light._ready()                             # the flame's flicker phase comes from the body's name
+	_join()
 
 
 var space: ActorSpaceTuning
@@ -182,6 +255,10 @@ func keep_distance_m(player_radius: float) -> float:
 func bind_dismemberment(cutter: Dismemberment) -> void:
 	if cutter != null and not cutter.severed.is_connected(_on_severed):
 		cutter.severed.connect(_on_severed)
+		if torch_grip != null:
+			cutter.cutting.connect(torch_grip.apply.bind(0.0))       # the limb comes off in the pose that is seen
+		if weapon_grip != null:
+			cutter.cutting.connect(weapon_grip.apply.bind(0.0))
 
 
 func _exit_tree() -> void:
@@ -261,7 +338,11 @@ func _pick_variant() -> void:
 	_wears_forged = not forged.is_empty()
 	if list.size() < 2 and forged.is_empty():
 		return
+	var state: int = _rng.state
 	var idx: int = variant if variant >= 0 else _rng.randi_range(0, list.size() - 1)
+	if dormant and variant < 0:
+		_ahead_of = list.size()
+		_rng.state = state
 	var old: Node = get_node_or_null("Model")
 	if old != null:
 		var xf: Transform3D = (old as Node3D).transform
@@ -335,9 +416,9 @@ func _mount_weapon() -> void:
 	hand_mount = attach
 	weapon_node = weapon_def.model.instantiate() as Node3D
 	weapon_node.name = "Weapon"
-	weapon_node.transform = Transform3D(Basis.from_euler(Vector3(deg_to_rad(archetype.hand_rotation_deg.x),
-			deg_to_rad(archetype.hand_rotation_deg.y), deg_to_rad(archetype.hand_rotation_deg.z))), archetype.hand_offset)
+	weapon_node.transform = ActorGrip.weapon_place(archetype)
 	attach.add_child(weapon_node)
+	weapon_grip = ActorGrip.hold_weapon(skeleton, archetype.weapon_grip, self)
 
 
 const EYE_SHADER: String = "res://content/actors/eye_glow.gdshader"
@@ -398,30 +479,50 @@ func _mount_eyes() -> void:
 	add_child(eyes)
 
 
-## The brigands' torch: the forged torch of the held scene (mesh and flame light), in the left hand.
+## The brigands' torch, in the closed left hand (ActorGrip.hold_torch, archetype.torch_grip).
 func _mount_torch() -> void:
-	if not archetype.carries_torch or skeleton == null or skeleton.find_bone(&"hand_l") < 0:
+	if not archetype.carries_torch:
 		return
-	var src: Node = (load(PlayerLantern.TORCH_SCENE) as PackedScene).instantiate()
-	var mesh: Node3D = src.get_node("Mesh") as Node3D
-	var light: HeldFlame = src.get_node("Light") as HeldFlame
-	src.remove_child(mesh)
-	src.remove_child(light)
-	src.free()
-	var attach: BoneAttachment3D = BoneAttachment3D.new()
-	attach.name = "TorchMount"
-	attach.bone_name = &"hand_l"
-	skeleton.add_child(attach)
-	mesh.scale = Vector3.ONE * 0.8
-	attach.add_child(mesh)
-	light.remove_from_group(GroupNames.LAMP)
-	light.omni_range = archetype.torch_range_m
-	light.base_energy = archetype.torch_energy
-	light.flicker_depth = 0.35
-	light.shadow_enabled = false
-	attach.add_child(light)
-	light.position = mesh.position + Vector3(0.0, 0.38, 0.0)
-	torch_light = light
+	torch_grip = ActorGrip.hold_torch(skeleton, archetype.torch_grip, self, archetype.torch_range_m, archetype.torch_energy)
+	if torch_grip != null:
+		torch_light = torch_grip.flame
+
+
+## P3-46: the torch leaves the hand, from where it is drawn now, and falls burning (archetype.torch_fallen_burn_s; DroppedLight). `torch_light`
+## is null from then on. Safe to call at any time and more than once; null when there is no torch (left) to drop. The fallen torch goes with
+## this body when it is freed. Called by itself when a cut takes the hand that holds it (`severed`); callable from outside.
+func drop_torch() -> DroppedLight:
+	if torch_grip == null or not is_instance_valid(torch_grip) or not is_instance_valid(torch_light):
+		torch_light = null
+		return null
+	torch_light = null
+	_torch_let_go = not _torch_hand_cut()
+	var fallen: DroppedLight = null
+	if is_inside_tree() and is_instance_valid(torch_grip.mesh) and is_instance_valid(torch_grip.flame) and is_instance_valid(torch_grip.mount):
+		var away: Vector3 = torch_grip.mesh.global_position - global_position
+		away.y = 0.0
+		var rng: RandomNumberGenerator = Rng.stream(&"ai_drop")
+		var spin: Vector3 = Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * TORCH_SPIN_RAD
+		var push: Vector3 = velocity + away.normalized() * TORCH_PUSH_MPS + Vector3.UP * TORCH_TOSS_MPS
+		var t: PlayerTuning = load(PlayerLantern.TUNING_PATH) as PlayerTuning
+		fallen = DroppedLight.make_fallen(get_parent(), torch_grip.mesh, torch_grip.flame, archetype.torch_fallen_burn_s, t)
+		fallen.linear_velocity = push
+		fallen.angular_velocity = spin
+		tree_exiting.connect(fallen.queue_free)           # no light outlives its man (corpse limit, a cleared yard)
+	if is_instance_valid(torch_grip.mount):
+		torch_grip.mount.queue_free()
+	return fallen
+
+
+## A cut has taken the hand that holds the torch (any segment of that arm, by the mask of the Dismemberment node).
+func _torch_hand_cut() -> bool:
+	var cutter: Dismemberment = get_node_or_null("Dismemberment") as Dismemberment
+	if cutter == null or torch_grip == null:
+		return false
+	var right: bool = String(torch_grip.def.hand_bone).ends_with("_r")
+	var arm: int = DismemberRules.bit(DismemberRules.HAND_R) | DismemberRules.bit(DismemberRules.ARM_LO_R) | DismemberRules.bit(DismemberRules.ARM_UP_R) if right \
+			else DismemberRules.bit(DismemberRules.HAND_L) | DismemberRules.bit(DismemberRules.ARM_LO_L) | DismemberRules.bit(DismemberRules.ARM_UP_L)
+	return (cutter.severed_mask & arm) != 0
 
 
 # --- the world around ------------------------------------------------------------------------------------------
@@ -654,8 +755,11 @@ func _physics_process(delta: float) -> void:
 	_wish = Vector3.ZERO
 	if animator != null:
 		animator.tick(delta)
-	perception.tick(delta, target())
-	brain.tick(delta)
+	if torch_grip != null:
+		torch_grip.holding = not _torch_let_go and (body == Body.LIVE or body == Body.STAGGER)
+	if not staged:
+		perception.tick(delta, target())
+		brain.tick(delta)
 	_integrate(delta)
 	if body == Body.DOWNED or body == Body.KNOCKDOWN:
 		_clear_fallen(delta)
@@ -666,7 +770,7 @@ func _integrate(delta: float) -> void:
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	if body == Body.LIVE:
 		var steered: Vector3 = _steer_around(_wish, horizontal, delta) + _separation()
-		if brain != null:
+		if brain != null and not staged:
 			steered = brain.filter_wish(steered, delta)      # last word: a shade is never walked into the light by a crowd
 		horizontal = horizontal.move_toward(steered, archetype.accel * delta)
 	else:
@@ -727,7 +831,12 @@ func camera_gap_m(eye: Vector3) -> float:
 	var nearest: float = INF
 	var skel_xf: Transform3D = skeleton.global_transform
 	for i: int in range(_reach_bones.size()):
-		var xf: Transform3D = skel_xf * skeleton.get_bone_global_pose(_reach_bones[i])
+		var pose: Transform3D = skeleton.get_bone_global_pose(_reach_bones[i])
+		if torch_grip != null and torch_grip.moves(_reach_bones[i]):
+			pose = torch_grip.moved * pose               # the arm the torch raised, not the clip's
+		if weapon_grip != null and weapon_grip.moves(_reach_bones[i]):
+			pose = weapon_grip.moved * pose
+		var xf: Transform3D = skel_xf * pose
 		var gap: float = BodyReach.distance_to_box(xf.affine_inverse() * eye, _reach_boxes[i])
 		if gap < nearest:
 			nearest = gap
@@ -977,6 +1086,7 @@ func is_warded() -> bool:
 
 
 func apply_hit(info: HitInfo, result: HitResult) -> void:
+	ended_by_head_blow = false
 	if body == Body.DEAD:
 		return
 	if hit_gate.is_valid():
@@ -1031,7 +1141,7 @@ func apply_hit(info: HitInfo, result: HitResult) -> void:
 	if result.wants_sever:
 		_on_sever(result.part)
 	if result.killed:
-		die(info)
+		die(info, result)
 		damaged.emit(info, result)
 		return
 	if result.stagger_s > 0.0 or result.reaction == Enums.Reaction.STAGGER:
@@ -1142,6 +1252,8 @@ const SEVER_BONES: Dictionary[int, Array] = {
 ## Dismemberment cut `segment` (and what hangs below it): its hit zones go dead, a lost weapon arm drops the weapon, a lost
 ## leg puts the body on the ground for good: it crawls at the slowed speed, and with both legs gone it bleeds out.
 func _on_severed(segment: int) -> void:
+	if _torch_hand_cut():
+		drop_torch()                                  # on a dead body too
 	if body == Body.DEAD:
 		return
 	var bones: Array = SEVER_BONES[segment] if SEVER_BONES.has(segment) else []
@@ -1230,6 +1342,8 @@ func disarm(push_dir: Vector3) -> void:
 	if weapon_node != null:
 		weapon_node.queue_free()
 		weapon_node = null
+	if weapon_grip != null:
+		weapon_grip.let_go()
 	var flat: Vector3 = Vector3(push_dir.x, 0.0, push_dir.z)
 	var push: Vector3 = (flat.normalized() * 1.5 if flat.length() > 0.01 else Vector3.ZERO) + Vector3.UP * 1.2
 	DroppedWeapon.spawn(get_parent(), weapon_def, where, push)
@@ -1247,19 +1361,23 @@ func _shield_break() -> void:
 	Audio.play_cue(&"hit_shield_wood", chest())
 
 
-## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`.
-func die(info: HitInfo) -> void:
+## `info` is the killing blow; null for a death with no blow (fire): the killer is then `&"fire"`. `result` says what part a blow hit.
+func die(info: HitInfo, result: HitResult = null) -> void:
 	if body == Body.DEAD:
 		return
 	if archetype.immortal:
 		health = actor_def.health
 		part_damage.clear()
 		return
-	if archetype.revives and _wants_to_get_up(info):
+	if archetype.revives and result != null:
+		ended_by_head_blow = is_final_head_blow(info, result.part, body, _ambush_tuning().revive_head_blow_damage)
+	if archetype.revives and not ended_by_head_blow and _wants_to_get_up(info):
 		_go_down()
 		return
 	var was_downed: bool = body == Body.DOWNED      # it lies already, in the death clip: that is not played again from standing
 	body = Body.DEAD
+	if torch_grip != null:
+		torch_grip.holding = false
 	blocking = false
 	health = 0.0
 	set_eyes_open(false)
@@ -1287,7 +1405,7 @@ func dies_of(info: HitInfo) -> bool:
 	return not archetype.immortal and not (archetype.revives and _wants_to_get_up(info))
 
 
-# --- the Revived (8.8): up out of the ground, down, and up again unless beheaded or burned ---------------------------
+# --- the Revived (8.8): up out of the ground, down, up again unless beheaded, burned or head-struck ------------------
 
 ## Comes up out of the ground over `seconds` (after `delay_s` under it): the earth bursts, the model climbs from `rise_depth_m` under the
 ## floor (hands first, then head and torso, then it stands), nothing hits it and it hits nothing, and the brain does not act until it is up.
@@ -1397,6 +1515,14 @@ func is_beheaded() -> bool:
 
 func is_burned() -> bool:
 	return _burned
+
+
+## A strong melee blow to the head of one still in the fight (staggered or knocked down too) ends a Revived for good: heavy, a
+## riposte, or `min_damage` and more. The head stays on. One that is down to rise again (DOWNED) is not ended by it.
+static func is_final_head_blow(info: HitInfo, part: Enums.BodyPart, posture: Body, min_damage: float) -> bool:
+	if info == null or part != Enums.BodyPart.HEAD or (posture != Body.LIVE and posture != Body.STAGGER and posture != Body.KNOCKDOWN):
+		return false
+	return DismemberRules.is_melee(info.kind) and (info.kind == Enums.MoveKind.HEAVY or info.kind == Enums.MoveKind.RIPOSTE or info.damage >= min_damage)
 
 
 func _wants_to_get_up(info: HitInfo) -> bool:

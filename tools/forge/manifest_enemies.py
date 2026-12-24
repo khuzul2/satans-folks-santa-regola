@@ -57,6 +57,12 @@ def main() -> None:
             "recipe": f"python tools/gd.py forge tools/forge/enemy_clips.py {s}; python tools/gd.py import; python tools/gd.py tool res://tools/import/enemy_clip_libraries.tscn",
             "source_material": "poses authored in tools/forge/enemy_poses.py (plain formulas, no mocap, no download)",
             "files": files})
+    for e in d["entries"]:                              # VIS-29: the class mask the bake writes beside each body's textures
+        files = e.get("files", [])
+        for f in [f for f in files if f.startswith("assets/forged/characters/") and f.endswith("_bake.json")]:
+            mask = f[:-len("_bake.json")] + "_mask.png"
+            if mask not in files and (ROOT / mask).exists():
+                files.append(mask)
     json.dump(d, open(MAN, "w", encoding="utf-8", newline="\n"), indent=2, ensure_ascii=False)
     open(MAN, "a", encoding="utf-8").write("\n")
 

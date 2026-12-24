@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Esc / `pause`: Resume, Settings, Quit. Pausing the tree stops the Clock (Clock is pausable).
-## Settings go through the Settings autoload and are saved when the page is left.
+## Settings go through the Settings autoload and are saved when the page is left (and by it when the window is closed).
 
 signal opened
 signal closed

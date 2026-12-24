@@ -29,6 +29,7 @@ from pathlib import Path
 
 import bpy  # first: it provides bmesh and mathutils when Blender runs as a Python module
 import bmesh
+import mathutils
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -124,8 +125,16 @@ def decimate(body: bpy.types.Object, arm: bpy.types.Object, target: int) -> dict
     mod.vertex_group = "_keep"
     mod.vertex_group_factor = 1.0
     mod.invert_vertex_group = True
-    lo_r, hi_r = 0.05, 0.6
     before = sum(len(p.vertices) - 2 for p in body.data.polygons)
+    ratio = collapse(body, mod, target, 0.05, 0.6)
+    body.vertex_groups.remove(body.vertex_groups["_keep"])
+    mod2 = body.modifiers.new("Armature", "ARMATURE")
+    mod2.object = arm
+    return {"source_triangles": before, "ratio": round(ratio, 4), "after_decimate": fc.triangle_count(body)}
+
+
+def collapse(body: bpy.types.Object, mod: bpy.types.Modifier, target: int, lo_r: float, hi_r: float) -> float:
+    """Bisects the ratio of the Decimate modifier to the target and applies it."""
     for _ in range(9):
         mid = (lo_r + hi_r) / 2
         mod.ratio = mid
@@ -138,10 +147,31 @@ def decimate(body: bpy.types.Object, arm: bpy.types.Object, target: int) -> dict
     bpy.context.view_layer.objects.active = body
     body.select_set(True)
     bpy.ops.object.modifier_apply(modifier="Decimate")
-    body.vertex_groups.remove(body.vertex_groups["_keep"])
+    return lo_r
+
+
+WRIST_HOLD_M = 0.03    # so much of the forearm stays with the hand: the relaxing and the cut at the wrist look at it
+
+
+def decimate_trunk_and_legs(body: bpy.types.Object, arm: bpy.types.Object, target: int, fr: Frame, wrist_hold: float = WRIST_HOLD_M) -> dict:
+    """Further collapse of trunk, arms and legs alone: every vertex of a face that reaches above the neck plane or past a wrist stays,
+    so an approved face and the fingers never pay for new clothes."""
+    for m in list(body.modifiers):
+        body.modifiers.remove(m)
+    co = [v.co for v in body.data.vertices]
+    held = {i for p in body.data.polygons if any(co[i].z > fr.z_neck or (abs(co[i].x) > fr.x_wrist - wrist_hold and co[i].z > fr.z_arm_min) for i in p.vertices) for i in p.vertices}
+    free = body.vertex_groups.new(name="_free")
+    free.add([v.index for v in body.data.vertices if v.index not in held], 1.0, "REPLACE")      # an edge with a vertex of weight 0 is never collapsed
+    mod = body.modifiers.new("Decimate", "DECIMATE")
+    mod.decimate_type = "COLLAPSE"
+    mod.use_collapse_triangulate = True
+    mod.vertex_group = "_free"
+    mod.vertex_group_factor = 1.0
+    ratio = collapse(body, mod, target, 0.2, 1.0)
+    body.vertex_groups.remove(body.vertex_groups["_free"])
     mod2 = body.modifiers.new("Armature", "ARMATURE")
     mod2.object = arm
-    return {"source_triangles": before, "ratio": round(lo_r, 4), "after_decimate": fc.triangle_count(body)}
+    return {"body_ratio": round(ratio, 4), "vertices_held": len(held), "after_decimate": fc.triangle_count(body)}
 
 
 # ------------------------------------------------------------------------------------------------ geometry
@@ -338,6 +368,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
     fold_m = float(tn.get("fold_m", 0.01))
     cuff_x = fr.x_wrist - float(tn.get("cuff_back_m", 0.075))
     roll = float(tn.get("cuff_roll_m", 0.01))
+    cuff_len = float(tn.get("cuff_len_m", 0.05))        # a long cuff is a tight undersleeve that comes out of a wide one
     shoe_top = float(lg["shoe_top_z"])
     toe = float(lg.get("toe_m", 0.03))
     crotch = fr.z_hip + 0.05
@@ -389,7 +420,7 @@ def dress(bm: bmesh.types.BMesh, fr: Frame, rec: dict) -> dict:
             w = 0.2
             off += 0.35 * fold_m * gk.n3(p, seed + 4.0, 9.0, 9.0, 9.0)
         elif s in (4, 7):
-            if ax < cuff_x - 0.05:
+            if ax < cuff_x - cuff_len:
                 key = "sleeve"
                 off = s_off * 0.85
                 w = 0.2
@@ -483,6 +514,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     n_cols = int(tn.get("skirt_cols", 36))
     rings_n = int(tn.get("skirt_rings", 5))
     base = float(tn.get("skirt_base_m", 0.026))
+    top = float(tn.get("skirt_top_m", base))              # the waist ring alone: a skirt with room for the thighs still closes at the belt
     flare = float(tn.get("skirt_flare_m", 0.045))
     foldm = float(tn.get("skirt_fold_m", 0.018))
     rag = float(tn.get("skirt_ragged_m", 0.03))
@@ -502,7 +534,7 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
     skirt_rings = []
     for k in range(rings_n + 1):
         t = k / rings_n
-        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
+        skirt_rings.append([skirt_point(z_top, hem, t, 2.0 * math.pi * i / n_cols, hems[i], base if k else top, flare, foldm, float(tn.get("skirt_folds", 4.0)), seed) for i in range(n_cols)])
     skirt_col = col[tn.get("skirt_key", "tunic")]
     kit.loft(skirt_rings, 2, lambda k, i: skirt_col if k < rings_n else skirt_col, lambda k, i: 0.18 + 0.55 * (k / rings_n) ** 2,
              "skirt", weights=skirt_weights(z_top, hem), uv_z=(hem - 0.1, z_top))
@@ -510,6 +542,8 @@ def build_extras(kit: gk.Kit, fr: Frame, rec: dict, dm: dict) -> dict:
 
     # ---- belt
     cx, cy, ax, ay = kit.section(belt)
+    tight = float(tn.get("belt_tight_m", 0.0))             # a thin waist: the belt closer to the body
+    ax, ay = ax - tight, ay - tight
     bz0, bz1 = belt + 0.026, belt - 0.026
     nb = 18
     belt_rings = [kit.ellipse_ring(bz0, cx, cy, ax + 0.012, ay + 0.012, nb), kit.ellipse_ring(bz0 - 0.004, cx, cy, ax + 0.034, ay + 0.034, nb),
@@ -777,6 +811,103 @@ def limit_weights(body: bpy.types.Object) -> None:
     bpy.ops.object.vertex_group_normalize_all(group_select_mode="BONE_DEFORM", lock_active=False)
 
 
+FINGER_RADII_M = {"index": (0.0095, 0.007), "middle": (0.0098, 0.0072), "ring": (0.0092, 0.0068), "pinky": (0.0082, 0.006), "thumb": (0.0118, 0.0085)}
+FINGER_ROOT_M = 0.009                   # the base ring lies this far behind the knuckle, inside the palm
+FINGER_END = 0.92                       # the blunt tip, of the way from the last joint to the leaf bone
+WRIST_PINKY_MAX = 0.10                  # little-finger weight left at and behind the wrist: more dents the forearm in a grip
+
+
+def _fold_stubs(bm: bmesh.types.BMesh, deform, gi: dict, side: str, chains: dict) -> None:
+    """What the collapse left of the old fingers lies inside the new ones and pokes out when they bend (its weights mix two or
+    three fingers): each such vertex beyond a knuckle goes back to it and stays with the hand."""
+    of_group = {gi[n]: finger for finger, (names, _) in chains.items() for n in names + [f"{finger}_04_leaf_{side}"] if n in gi}   # not thumb_01
+    for v in bm.verts:
+        shares: dict = {}
+        for g, w in v[deform].items():
+            if g in of_group:
+                shares[of_group[g]] = shares.get(of_group[g], 0.0) + w
+        if sum(shares.values()) <= 0.5:
+            continue
+        _, joints = chains[max(shares, key=shares.get)]
+        axis = (joints[1] - joints[0]).normalized()
+        past = (v.co - joints[0]).dot(axis)
+        if past <= 0.0:
+            continue
+        v.co -= axis * past
+        v.co = joints[0].lerp(v.co, 0.5)
+        v[deform].clear()
+        v[deform][gi[f"hand_{side}"]] = 1.0
+
+
+def blunt_fingers(bm: bmesh.types.BMesh, arm: bpy.types.Object, gi: dict, fr: Frame) -> None:
+    """The collapse ends the fingers in short spikes. Each gets one four-sided finger from just behind the knuckle to nearly the leaf bone,
+    tapering to a pointed cap; the spikes are folded back. Bones and rest pose are untouched (VIS-29)."""
+    deform = bm.verts.layers.deform.verify()
+    uv0 = bm.loops.layers.uv.verify()
+    pinky = [gi[n] for n in ("pinky_01_l", "pinky_02_l", "pinky_03_l", "pinky_01_r", "pinky_02_r", "pinky_03_r") if n in gi]
+    for v in bm.verts:
+        if abs(v.co.x) > fr.x_wrist + 0.01 or abs(v.co.x) < fr.x_wrist - 0.12:
+            continue
+        w = v[deform]
+        cut = False
+        for g in pinky:
+            if g in w and w[g] > WRIST_PINKY_MAX:
+                w[g] = WRIST_PINKY_MAX
+                cut = True
+        if cut:
+            total = sum(w.values())
+            for g in list(w.keys()):
+                w[g] = w[g] / total
+    for side in ("l", "r"):
+        chains: dict = {}
+        for finger in FINGER_RADII_M:
+            first = 2 if finger == "thumb" else 1          # the thumb's first bone runs inside the palm
+            names = [f"{finger}_0{n}_{side}" for n in range(first, 4)]
+            joints = [arm.data.bones[n].head_local.copy() for n in names]
+            joints.append(joints[-1].lerp(arm.data.bones[f"{finger}_04_leaf_{side}"].head_local, FINGER_END))
+            chains[finger] = (names, joints)
+        _fold_stubs(bm, deform, gi, side, chains)
+        for finger, (names, joints) in chains.items():
+            base, tip = FINGER_RADII_M[finger]
+            near = min(bm.verts, key=lambda v: (v.co - joints[0]).length_squared)
+            face = near.link_faces[0]
+            at_uv = sum((lo[uv0].uv for lo in face.loops), mathutils.Vector((0.0, 0.0))) / len(face.loops)
+            root = joints[0] - (joints[1] - joints[0]).normalized() * FINGER_ROOT_M
+            count = len(names) + 1                                          # rings: the base, one a joint, the tip
+            end = joints[-1] - (joints[-1] - joints[-2]).normalized() * tip   # the pointed cap rounds the tip
+            points = [root] + joints[1:-1] + [end]
+            radii = [base * 1.15] + [base * 0.95, base * 0.5 + tip * 0.6][-(count - 2):] + [tip]   # thicker joints: the blend pinches them
+            under = f"{finger}_01_{side}" if finger == "thumb" else f"hand_{side}"
+            weights = [{under: 0.5, names[0]: 0.5}] + [{a: 0.5, b: 0.5} for a, b in zip(names, names[1:])] + [{names[-1]: 1.0}]
+
+            def vert(co: mathutils.Vector, share_of: dict) -> bmesh.types.BMVert:
+                v = bm.verts.new(co, near)
+                v[deform].clear()
+                for name, share in share_of.items():
+                    v[deform][gi[name]] = share
+                return v
+
+            rings = []
+            for k in range(count):
+                along = (points[min(k + 1, count - 1)] - points[max(k - 1, 0)]).normalized()   # half way round a bent joint
+                u = along.orthogonal().normalized() if k == 0 else (u - along * u.dot(along)).normalized()
+                w_dir = along.cross(u)
+                rings.append([vert(points[k] + (u * math.cos(a) + w_dir * math.sin(a)) * radii[k], weights[k])
+                              for a in (math.tau * (i + 0.5) / 4.0 for i in range(4))])
+            apex = vert(joints[-1], weights[-1])
+            faces = []
+            for i in range(4):
+                j = (i + 1) % 4
+                faces += [bm.faces.new((rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i])) for k in range(count - 1)]
+                faces.append(bm.faces.new((rings[-1][i], rings[-1][j], apex)))
+            for f in faces:
+                f.smooth = True
+                for n, lo in enumerate(f.loops):       # a small patch of the hand's own skin, never a zero-area one
+                    a = math.tau * n / len(f.loops)
+                    lo[uv0].uv = at_uv + mathutils.Vector((math.cos(a), math.sin(a))) * 0.0015
+    bm.normal_update()
+
+
 def main() -> None:
     args = fc.recipe_args()
     rec = fc.load_json(Path(args[0]) if os.path.isabs(args[0]) else fc.ROOT / args[0])
@@ -784,6 +915,9 @@ def main() -> None:
     budget = int(rec.get("tri_budget", 0))
     rec = dict(rec)
     tris = 0
+    face = int(rec.get("head_target_triangles", 0))   # an approved face: head and hands always come from this target, whatever the clothes cost
+    if face:
+        rec["target_triangles"] = min(face, int(rec["target_triangles"]))
     for attempt in range(14):          # P3-E: some decimation targets leave a head or crotch that cannot be cut cleanly; the next target (a little lower) does
         try:
             tris = run(rec)
@@ -793,7 +927,11 @@ def main() -> None:
                 fc.log(f"{rec['id']}: extras overflow the atlas lane, rectangles now x{rec['pack_k']:.2f}")
                 continue
             fc.log(f"{rec['id']}: target {rec['target_triangles']} failed ({str(err)[:60]}), trying {int(rec['target_triangles']) - 37}")
-            rec["target_triangles"] = int(rec["target_triangles"]) - 37
+            rec["target_triangles"] = int(rec["target_triangles"]) - (17 if face else 37)
+            continue
+        if face and budget and tris > budget:
+            rec["target_triangles"] = int(rec["target_triangles"]) - max(12, int(0.88 * (tris - budget)))      # a body triangle takes a little of its cut and lining with it
+            fc.log(f"{rec['id']}: {tris} over the budget {budget}, trunk and legs pay: body target now {rec['target_triangles']}")
             continue
         if budget and tris > budget:   # dressed creatures give the body what the extras and caps leave of the budget
             fc.log(f"{rec['id']}: {tris} over the budget {budget}, body target now {int(rec['target_triangles']) - (tris - budget) - 40}")
@@ -810,7 +948,10 @@ def run(rec: dict) -> int:
     clean_mesh(body)
     crotch = find_crotch_z(body)
     fr = Frame(arm, crotch)
-    dec = decimate(body, arm, int(rec["target_triangles"]))
+    head_target = int(rec.get("head_target_triangles", rec["target_triangles"]))
+    dec = decimate(body, arm, head_target)
+    if int(rec["target_triangles"]) < head_target:
+        dec.update(decimate_trunk_and_legs(body, arm, int(rec["target_triangles"]), fr, float(rec.get("wrist_hold_m", WRIST_HOLD_M))))
     bm = bmesh.new()
     bm.from_mesh(body.data)
     bm.verts.layers.float_color.new("Col")
@@ -822,6 +963,8 @@ def run(rec: dict) -> int:
             lo[uv0].uv = (lo[uv0].uv[0], lo[uv0].uv[1] * gk.BODY_V)     # the strip above holds the extras (garment_kit.LANES)
     gi = {g.name: g.index for g in body.vertex_groups}
     dm = dress(bm, fr, rec)
+    if rec.get("blunt_fingers"):
+        blunt_fingers(bm, arm, gi, fr)   # after dress: its trunk smoothing takes the hands' height too and grinds thin fingers away
     deform_notes = {}
     if rec.get("deform") or rec.get("mask") or rec.get("shape"):
         deform_notes = af.deform(bm, fr, rec, dm) if rec.get("deform") or rec.get("mask") else {}

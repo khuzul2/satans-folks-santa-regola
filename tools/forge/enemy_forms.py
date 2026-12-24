@@ -128,9 +128,10 @@ class Packer:
     """Shelf packing of the panel lane of the atlas strip: a size class per piece, one rectangle per piece (or per colour for small ones)."""
     SIZES = {"s": (0.045, 0.050), "m": (0.075, 0.085), "l": (0.130, 0.085), "xl": (0.205, 0.085)}
 
-    def __init__(self, k: float = 1.0) -> None:
+    def __init__(self, k: float = 1.0, u0: float = PANEL_U0) -> None:
         self.k = k                                                       # the forge shrinks every rectangle a little when a dressed body overflows the lane
-        self.x = PANEL_U0
+        self.u0 = u0
+        self.x = u0
         self.y = PANEL_V0
         self.row_h = 0.0
         self.by_key: dict = {}
@@ -144,7 +145,7 @@ class Packer:
             return self.by_key[share]
         w, h = (c * self.k for c in self.SIZES[size])
         if self.x + w > PANEL_U1 + 1e-6:
-            self.x = PANEL_U0
+            self.x = self.u0
             self.y += self.row_h
             self.row_h = 0.0
         if self.y + h > PANEL_V1 + 1e-6:
@@ -179,7 +180,7 @@ class Pieces:
         self.rec = rec
         self.dm = dm
         self.bm = kit.bm
-        self.pack = Packer(float(rec.get("pack_k", 1.0)))
+        self.pack = Packer(float(rec.get("pack_k", 1.0)), self.lane_start())
         self.seed = float(rec.get("seed", 1))
         self.cols = {k: gk_hex(v) for k, v in rec["colours"].items()}
         self.tris = 0
@@ -188,6 +189,18 @@ class Pieces:
         self.notes: dict = {}
 
     # ------------------------------------------------------------------------------------ bookkeeping
+    def lane_start(self) -> float:
+        """`wide_lane`: a body without a kit hat or hood leaves the head lane of the strip empty; its pieces then have both lanes and keep their size."""
+        if not self.rec.get("wide_lane"):
+            return PANEL_U0
+        a, b = gk.LANES["head"]
+        for f in self.bm.faces:
+            for lo in f.loops:
+                u, v = lo[self.kit.uv0].uv
+                if a + 0.001 < u < b - 0.001 and v > gk.STRIP_V0:
+                    raise AssertionError("wide_lane: the head lane is already in use")
+        return a + 0.005
+
     def colour(self, key: str | None, default: str = "tunic") -> tuple:
         return self.cols.get(key or default, self.cols[default])
 
@@ -483,6 +496,12 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
         elif typ in ("hair", "beard", "coif", "caped_hood"):
             getattr(hf, typ)(P, it, col, zn, head_top)
             size = it.get("size", "l")
+        elif typ in ("neck_folds", "felt_hat"):
+            getattr(hf, typ)(P, it, col, zn, head_top)
+            size = it.get("size", "m")
+        elif typ == "oversleeve":
+            hf.oversleeve(P, it, col, fr)
+            size = it.get("size", "m")
         elif typ == "collar":
             ff.collar(P, it, col, zn)
             size = it.get("size", "m")
@@ -539,7 +558,7 @@ def build(kit: gk.Kit, fr, rec: dict, dm: dict) -> dict:
     return out
 
 
-DEFAULT_SIZE = {"hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
+DEFAULT_SIZE = {"neck_folds": "l", "felt_hat": "m", "oversleeve": "m", "hair": "l", "beard": "m", "coif": "m", "caped_hood": "xl", "cowl": "l", "cloak": "xl", "veil": "xl", "helm": "m", "sack": "m", "pauldron": "s", "chest": "m", "band": "s", "bandages": "l",
                 "growths": "s", "tufts": "l", "beam": "s", "cross": "m", "whip": "s", "bow": "s", "quiver": "s", "club": "s", "axe": "s",
                 "torch": "s", "tusks": "s", "spines": "s", "fingers": "s", "strips": "l", "headwrap": "m", "hooks": "s", "rope": "s", "hat": "m", "shield": "m", "flail": "s", "yoke": "m", "tabard": "l", "blades": "m"}
 
@@ -1013,6 +1032,14 @@ def _hat(P: Pieces, it: dict, col: tuple, zn: float, head_top: float, head_h: fl
             r_y = (fixed if fixed else max(ay, 0.08) + g + j)
             ring.append(Vector((cx + r_x * math.cos(th), cy + r_y * math.sin(th), z + tilt)))
         rings.append(ring)
+    back = math.radians(float(it.get("tilt_back_deg", 0.0)))              # VIS-29: pushed back, so eyes show under the brim
+    if back:
+        _cx, cy, _ax, _ay = kit.section(head_top - 0.012, band=0.014, xmax=0.2)
+        for ring in rings:
+            for p in ring:                                                # about the line through the head; the face is -Y
+                y, z = p.y - cy, p.z - (head_top - 0.04)
+                p.y = cy + y * math.cos(back) + z * math.sin(back)
+                p.z = head_top - 0.04 + z * math.cos(back) - y * math.sin(back)
     faces = kit.loft(rings, 1, col, 0.35, "panel", weights=None, wrap=True, double=True)
     if it.get("closed"):
         ff.close_crown(kit, faces[:n], 0.004)

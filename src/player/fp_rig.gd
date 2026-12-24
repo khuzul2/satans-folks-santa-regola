@@ -821,6 +821,13 @@ func _pull_from_wall(tf: Transform3D, delta: float) -> Transform3D:
 		_slide_model(0.0)
 		return tf
 	_slide_model(feel.wall_pull_long_slide_m * wall_pull if _long_weapon() else 0.0)
+	if weapon != null and weapon.id == &"wpn_crossbow":
+		# Drawn only (shots leave from the hit path). Tipped up and brought back like the other arms, the stock and the hand on it came up
+		# to the eye and filled the view (P3-Z3): the crossbow is lowered out of the picture instead.
+		var low: Transform3D = tf
+		low.origin.y -= feel.crossbow_wall_sink_m * smoothstep(0.0, 1.0, wall_pull)
+		low.basis = Basis(Vector3.RIGHT, deg_to_rad(-feel.crossbow_wall_dip_deg) * wall_pull) * low.basis     # P3-Z4: carried, the nose dips too
+		return low
 	return _pulled(tf, wall_pull, wall_forward_m)
 
 
