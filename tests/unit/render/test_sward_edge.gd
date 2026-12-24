@@ -21,7 +21,7 @@ func _tufts() -> Image:
 
 
 func _code() -> String:
-	return FileAccess.get_file_as_string(GrassField.COVER_SHADER_PATH)
+	return FileAccess.get_file_as_string("res://shaders/inc/sward_density.gdshaderinc") + FileAccess.get_file_as_string(GrassField.COVER_SHADER_PATH)
 
 
 ## The numbers a line of the shader holds, by a pattern with one group for each.
@@ -40,7 +40,8 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 	var t: GrassTuning = _t()
 	var uniforms: Dictionary = {"sward_gain": t.sward_gain, "sward_bias": t.sward_bias, "edge_big_m": t.sward_edge_big_m,
 			"edge_small_m": t.sward_edge_small_m, "edge_small_share": t.sward_edge_small_share, "edge_warp_m": t.sward_edge_warp_m,
-			"edge_band": t.sward_edge_band, "edge_lift": t.sward_edge_lift, "stray_share": t.sward_stray_share}
+			"edge_band": t.sward_edge_band, "edge_lift": t.sward_edge_lift, "stray_share": t.sward_stray_share,
+			"turf_day_lift": t.sward_turf_day_lift, "rim_bite": t.sward_rim_bite, "road_fade": t.sward_road_fade}
 	for key: String in uniforms:
 		var want: float = uniforms[key]
 		assert_almost(_nums(code, "uniform float %s = ([0-9.]+);" % key)[0], want, 0.0001, key)
@@ -54,12 +55,14 @@ func test_the_mirror_holds_the_numbers_of_the_shader() -> void:
 	var thin: float = _nums(code, "return d \\* smoothstep\\(0\\.0, ([0-9.]+), d\\);")[0]
 	var rim: Array[float] = _nums(code, "return ([0-9.]+) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), rr\\)\\);")
 	assert_true(code.contains("return (1.0 - exp(-sward_gain * density)) * fade;"), "cover line")
+	assert_true(code.contains("bitten += max(gn(v_sward.xy * 2.3 + 9.0) - 0.45, 0.0) * rim_bite * day_k;"),
+			"the bite the mirror below repeats, by day only")
 	assert_almost(_nums(code, "inside_k < 0\\.5 && margin > (-[0-9.]+);")[0], GrassField.SWARD_ROOT_MARGIN, 0.0001, "root cull")
 	assert_true(code.contains("edge_lift * day_k * ("), "the outer blades are lighter by day only")
 	var day: Array[float] = _nums(code, "day_k = smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\) \\* \\(1\\.0 - smoothstep\\(([0-9.]+), ([0-9.]+), g_time_of_day\\)\\);")
 	assert_true(day[0] >= 5.0 and day[3] <= 20.0, "no lift at night")
 	assert_true(code.contains("if (margin >= 0.25 * edge_band) {"), "the middle is closed a quarter band inside the shape line")
-	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(rr), smoothstep(0.0, edge_band, margin)))"), "rim applied")
+	assert_true(code.contains("min(sward_edge_density(v_sward.xy, margin), max(sward_card_rim(bitten), smoothstep(0.0, edge_band, margin)))"), "rim applied")
 	assert_true(code.contains("texture(tuft_tex, v_sward.xy / tuft_tile_m).r > density"), "cut tuft by tuft")
 	assert_true(_nums(code, "rr > ([0-9.]+)\\)")[0] <= rim[2], "nothing is kept past the rim")
 	for i: int in range(0, 101, 5):
@@ -132,11 +135,12 @@ func _h11(n: float) -> float:
 
 ## Share of the ground under turf before and after, on ground of one sward density: the baked cover patches, the card
 ## textures and the shaders' rules, point by point.
-func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vector2:
+func _covered(density: float, noise: Image, tufts: Image, sward: Image, night: bool = false) -> Vector2:
 	var t: GrassTuning = _t()
-	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share)
+	var mesh: ArrayMesh = GrassMeshBuilder.build_cover(t.lod_patch_m[3], t.lod_clumps_per_m2[3], 0, t.cover_sward_share, not night)
 	var arrays: Array = mesh.surface_get_arrays(0)
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var roots: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
 	var buckets: Dictionary = {}
 	var i: int = 0
@@ -144,6 +148,8 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 		if colors[i].g < 0.5:
 			i += 1
 			continue
+		# a card with a middle vertex starts with it; the others are four corners
+		var card_verts: int = 5 if uvs[i].is_equal_approx(Vector2(0.5, 0.5)) else 4
 		for px: int in range(4):
 			for pz: int in range(4):
 				var root: Vector2 = Vector2(roots[i * 4] + 4.0 * float(px), roots[i * 4 + 2] + 4.0 * float(pz))
@@ -152,8 +158,8 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 				var k: float = _h11(seed * 13.7 + 2.0)
 				var size: float = lerpf(0.7, 1.55, k)
 				var margins: Array[float] = []
-				for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-					var at: Vector2 = root + c.rotated(yaw) * size * 0.5
+				for v: int in range(card_verts):
+					var at: Vector2 = root + (uvs[i + v] * 2.0 - Vector2.ONE).rotated(yaw) * size * 0.5
 					margins.append(GrassField.sward_margin(at, GrassField.sward_cover(density, 1.0, t), noise, t))
 				var rooted: float = GrassField.sward_margin(root, GrassField.sward_cover(density, 1.0, t), noise, t)
 				var card: Array = [root, yaw, size, lerpf(OLD_SIZE_M.x, OLD_SIZE_M.y, k), _h11(seed * 7.3 + 1.7), rooted, margins]
@@ -164,7 +170,7 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 							buckets[key] = []
 						var list: Array = buckets[key]
 						list.append(card)
-		i += 4
+		i += card_verts
 	var old_hits: int = 0
 	var new_hits: int = 0
 	var total: int = 0
@@ -192,14 +198,39 @@ func _covered(density: float, noise: Image, tufts: Image, sward: Image) -> Vecto
 					var uv2: Vector2 = local / size + Vector2(0.5, 0.5)
 					if _card_texel(sward, uv2, 0.48):
 						var ms: Array[float] = card[6]
-						var margin: float = lerpf(lerpf(ms[0], ms[1], uv2.x), lerpf(ms[2], ms[3], uv2.x), uv2.y)
+						var margin: float = _card_margin(ms, uv2)
+						var rr: float = (uv2 - Vector2(0.5, 0.5)).length()
+						if margin < t.sward_edge_band and rr > 0.05:
+							rr += maxf(GrassField._noise_at(noise, (p * 2.3 + Vector2(9.0, 9.0)) * 0.125).r - 0.45, 0.0) * (0.0 if night else t.sward_rim_bite)
 						var d: float = minf(GrassField.sward_edge_density(p, margin, noise, t),
-								maxf(GrassField.sward_card_rim((uv2 - Vector2(0.5, 0.5)).length()), smoothstep(0.0, t.sward_edge_band, margin)))
+								maxf(GrassField.sward_card_rim(rr), smoothstep(0.0, t.sward_edge_band, margin)))
 						new_in = d >= 1.0 or (d > 0.0 and rank <= d)
 			old_hits += int(old_in)
 			new_hits += int(new_in)
 			total += 1
 	return Vector2(float(old_hits), float(new_hits)) / float(total)
+
+
+## The margin at a card's uv, from the card's own vertices and triangles (five: middle, then the corners; or four).
+func _card_margin(ms: Array[float], uv: Vector2) -> float:
+	var q: Vector2 = uv * 2.0 - Vector2.ONE
+	if ms.size() == 4:
+		var u: Vector2 = uv
+		if q.x >= q.y:
+			return ms[0] + (ms[1] - ms[0]) * u.x + (ms[2] - ms[1]) * u.y
+		return ms[0] + (ms[2] - ms[3]) * u.x + (ms[3] - ms[0]) * u.y
+	var r: float = maxf(absf(q.x), absf(q.y))
+	if r <= 0.0:
+		return ms[0]
+	var edge: int = 0
+	var s: float = 0.0
+	if absf(q.y) >= absf(q.x):
+		edge = 0 if q.y < 0.0 else 2
+		s = (q.x / r + 1.0) * 0.5 if edge == 0 else (1.0 - q.x / r) * 0.5
+	else:
+		edge = 1 if q.x > 0.0 else 3
+		s = (q.y / r + 1.0) * 0.5 if edge == 1 else (1.0 - q.y / r) * 0.5
+	return lerpf(ms[0], lerpf(ms[1 + edge], ms[1 + (edge + 1) % 4], s), r)
 
 
 func _card_texel(sward: Image, uv: Vector2, disc: float) -> bool:
@@ -218,6 +249,9 @@ func test_the_turf_covers_what_it_did() -> void:
 		var share: Vector2 = _covered(density, noise, tufts, sward)
 		print("[COVER] density %.2f old %.3f new %.3f" % [density, share.x, share.y])
 		assert_true(share.y >= 0.9 * share.x, "cover at density %.2f: %.3f of %.3f" % [density, share.y, share.x])
+		# the night card has no bitten rim
+		var night: Vector2 = _covered(density, noise, tufts, sward, true)
+		assert_true(night.y >= 0.9 * night.x and night.y >= share.y, "night cover at density %.2f: %.3f" % [density, night.y])
 
 
 func test_the_tufts_thin_towards_the_edge() -> void:
