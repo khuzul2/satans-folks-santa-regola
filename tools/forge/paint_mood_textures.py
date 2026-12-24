@@ -115,10 +115,12 @@ def _veins(rng: np.random.Generator) -> np.ndarray:
 
 def hide() -> None:
     """One whole flayed skin, flesh side out (tools/forge/hide_shape.py says where): deep red meat in uneven patches, pale fat and sinew, vessels, ribs
-    and spine pressed through, folds pulled toward the four tied feet, brown where the skin is scraped thin, the edge dried almost black. The meat's
-    saturation stays at 0.5 to 0.62: the blood mask of the grade (0.36 to 0.54) keeps it red but adds its own richness, fully saturated red
-    came out as flat paint. Brown and fat lie below the mask and turn grey by themselves."""
+    and spine pressed through, folds pulled toward the four tied feet, brown where the skin is scraped thin, the edge dried almost black. The meat has
+    little green: warm lantern light turned a browner red to orange leather. Its saturation of about 0.7 stays inside the blood mask of the grade (0.36
+    to 0.54) even under the sheen of the sky; what keeps it from flat paint are dark clotted hollows, folds and streaks of fat, not grain. Fat is
+    neutral: it lies below the mask and turns grey by itself."""
     rng = np.random.default_rng(72)
+    rng2 = np.random.default_rng(172)                                          # its own draws: the skin's drawing stays as it was
     vv, uu = np.mgrid[0:N, 0:N]
     px = ((uu + 0.5) / N - 0.5) * 2 * (1 + hide_shape.MARGIN)              # the skin's own shares: x -1 to 1, z 0 to 1
     pz = (1 - (vv + 0.5) / N) * (1 + 2 * hide_shape.MARGIN) - hide_shape.MARGIN
@@ -130,12 +132,12 @@ def hide() -> None:
     px, pz = px + 0.11 * (fnoise(rng, 1.9) - 0.5), pz + 0.07 * (fnoise(rng, 1.9) - 0.5)
     inner = blur(body, 34.0) + 0.42 * (mid - 0.5) * (1.3 - body * 0.6)                          # 0.5 at the edge, 1 well inside
     dry = 1.0 - smooth(0.48, 0.92, inner)
-    t = np.clip(0.42 * soft + 0.44 * mid + 0.24 * fine - 0.06, 0, 1)
-    col = ramp(t, [(0.0, "#1A0A0A"), (0.30, "#331315"), (0.52, "#4C1C1E"), (0.74, "#672A2B"), (1.0, "#7C3E3A")])
+    t = np.clip(0.50 * soft + 0.48 * mid + 0.08 * fine - 0.03, 0, 1)
+    col = ramp(t, [(0.0, "#1C080A"), (0.30, "#361015"), (0.52, "#50171D"), (0.74, "#682027"), (1.0, "#792B31")])
     flank = np.exp(-((np.abs(px) - 0.34) / 0.13) ** 2) * smooth(0.22, 0.40, pz) * (1 - smooth(0.66, 0.84, pz))
     rump = np.exp(-(px / 0.30) ** 2 - ((pz - 0.24) / 0.09) ** 2)
     streaks = fnoise(rng, 1.5, 1.0, 3.0)
-    fat = np.clip(smooth(0.52, 0.80, 0.74 * streaks + 0.26 * np.maximum(flank, rump)) * (0.35 + 0.75 * fine) * (0.4 + 0.9 * mid), 0, 1)
+    fat = np.clip(1.5 * smooth(0.50, 0.72, 0.74 * streaks + 0.26 * np.maximum(flank, rump)) * (0.35 + 0.75 * fine) * (0.4 + 0.9 * mid), 0, 1)
     scraped = smooth(0.70, 0.90, fnoise(rng, 1.2, 5.0, 1.0)) * smooth(0.45, 0.75, fnoise(rng, 1.8))     # the drawknife's upright tracks
     vein = _veins(rng)
     folds = np.zeros((N, N))
@@ -144,17 +146,19 @@ def hide() -> None:
         folds += np.sin(across * (150 - 70 * along) + 4 * soft) * np.exp(-(dist / (0.20 - 0.07 * along)) ** 2) * smooth(0.05, 0.5, along)
     ribs = np.sin((pz + 0.24 * np.abs(px)) * 92.0) * smooth(0.42, 0.50, pz) * (1 - smooth(0.70, 0.80, pz)) * smooth(0.03, 0.10, np.abs(px)) * (1 - smooth(0.28, 0.42, np.abs(px))) * lost
     spine = np.exp(-(px / 0.030) ** 2) * (0.7 + 0.3 * np.sin(pz * 190.0))
-    col = col * (1 - 0.62 * fat[..., None]) + np.array([0.52, 0.40, 0.35]) * 0.62 * fat[..., None]
+    col = col * (1 - 0.70 * fat[..., None]) + np.array([0.46, 0.385, 0.385]) * 0.70 * fat[..., None]
     col = col * (1 - 0.66 * np.clip(vein * 1.3, 0, 1)[..., None]) + np.array([0.10, 0.035, 0.042]) * 0.66 * np.clip(vein * 1.3, 0, 1)[..., None]
-    col = col * (1 + 0.15 * folds * (0.3 + 0.7 * lost) + 0.13 * ribs + 0.10 * spine - 0.30 * scraped)[..., None]
+    clot = smooth(0.50, 0.72, fnoise(rng2, 1.8, 1.0, 2.0))                                  # broad hollows where the blood has set, longer than wide
+    col = col * (1 - 0.52 * clot * (1 - 0.6 * fat))[..., None]
+    col = col * (1 + 0.34 * folds * (0.3 + 0.7 * lost) + 0.26 * ribs + 0.16 * spine - 0.30 * scraped)[..., None]
     col = col * (1 - 0.80 * dry[..., None]) + np.array([0.085, 0.046, 0.040]) * (0.6 + 0.9 * fine[..., None]) * 0.80 * dry[..., None]
     thin = np.clip(smooth(0.50, 0.74, fnoise(rng, 1.6)) * (0.55 + 0.6 * fine) - 0.7 * fat, 0, 1) * (1 - dry)       # scraped thin: light comes through brown
-    col = col * (1 - 0.72 * thin[..., None]) + np.array([0.29, 0.195, 0.155]) * 0.72 * thin[..., None]
+    col = col * (1 - 0.72 * thin[..., None]) + np.array([0.20, 0.085, 0.085]) * 0.72 * thin[..., None]
     sinew = smooth(0.80, 0.93, fnoise(rng, 0.9, 1.0, 9.0)) * smooth(0.35, 0.6, soft) * (1 - dry)                    # pale threads across the back
     col = col * (1 - 0.55 * sinew[..., None]) + np.array([0.55, 0.45, 0.40]) * 0.55 * sinew[..., None]
-    wet = smooth(0.72, 0.84, fnoise(rng, 1.7)) * (1 - dry) * (1 - thin)                                            # a few spots still wet
-    height = 0.42 * mid + 0.10 * fine + 0.20 * fat + 0.10 * vein + 0.16 * folds + 0.12 * ribs + 0.16 * spine - 0.12 * scraped
-    save("tex_hide", np.clip(col, 0, 1), height, np.clip(0.74 - 0.48 * wet + 0.06 * fat + 0.22 * dry + 0.10 * (fine - 0.5), 0, 1), 6.0)
+    wet = smooth(0.58, 0.74, fnoise(rng, 1.7)) * (1 - dry) * (1 - 0.5 * thin)                                      # large patches still wet
+    height = 0.42 * mid + 0.03 * fine + 0.20 * fat + 0.10 * vein + 0.16 * folds + 0.12 * ribs + 0.16 * spine - 0.12 * scraped
+    save("tex_hide", np.clip(col, 0, 1), height, np.clip(0.82 - 0.44 * wet + 0.04 * fat + 0.14 * dry + 0.03 * (fine - 0.5), 0, 1), 6.0)
 
 
 if __name__ == "__main__":

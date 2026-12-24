@@ -318,8 +318,14 @@ def too_steep(key, wx, wz):
     return max(hs) - min(hs) > lim
 
 
+# The ground's own shader draws mud and pools here: the old flat discs lay over them as soft black blots that belonged to nothing (P3-87).
+POOLS_IN_GROUND = ("poi_square", "poi_church")
+
+
 def add(poi, key, x, z, yaw=0.0, s=1.0, y=0.0, flags=0, pitch=0.0, roll=0.0, check=True, radius=None, road_extra=0.0, own_foot=False, **kw):
     """Adds one item at local (x, z) of `poi` ("" = world). Returns True if placed."""
+    if key == "dr/puddle_mud" and poi in POOLS_IN_GROUND:
+        return False
     c = CLS.get(key, SMALL)
     s = s * SCALE_MUL.get(key, 1.0)
     r = c.get("r", 0.0) * s if radius is None else radius

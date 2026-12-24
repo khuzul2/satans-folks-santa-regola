@@ -31,6 +31,10 @@ uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap_anisotropic,
 uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float saturation : hint_range(0.0, 1.5) = 0.55;
+// Raw flesh under a lamp (mat_hide only): how far the lamp's amber turns neutral on it, and the share of the light it takes. Amber light
+// drove its red out of the grade's red window into the fire window: orange leather, split in two along the edge between them.
+uniform float lamp_neutral : hint_range(0.0, 1.0) = 0.0;
+uniform float lamp_share : hint_range(0.0, 1.0) = 1.0;
 uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
@@ -1053,6 +1057,9 @@ void light() {
 	// VIS-26, held blood only (v_held_blood is 0 everywhere else). SPECULAR_AMOUNT is the light's factor, not the material's: its
 	// white sheen turned the stain copper under a lantern. A lamp a hand away also gets less of it, or it read as bright paint.
 	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : LIGHT_COLOR * mix(1.0, blood_held_lamp, v_held_blood);
+	if (!LIGHT_IS_DIRECTIONAL) {
+		lamp = mix(lamp, vec3(luma(lamp)), lamp_neutral) * lamp_share;
+	}
 	vec3 diffused = vec3(0.0);
 	vec3 mirrored = vec3(0.0);
 	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, METALLIC, SPECULAR_AMOUNT * (1.0 - v_held_blood),

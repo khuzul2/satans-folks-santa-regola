@@ -515,6 +515,10 @@ func _tower(b: VillageBuilder, at: Vector3) -> void:
 	b.mod("mv/bell", Vector3(at.x, by + 1.25, at.z), 0.0, 1.6)
 	var top: float = by + STOREY
 	b.scene("res://assets/forged/props/tower_cap.glb", Vector3(at.x, top, at.z))
+	# A course of stone closes the gap between the walls and the ledge, and the joint above it: without it the sky showed through as bright slits.
+	for side: int in range(4):
+		var turn: Basis = Basis(Vector3.UP, deg_to_rad(90.0 * side))
+		b.box(Vector3(2.0 * half, 0.56, 0.30), Vector3(at.x, top + 0.21, at.z) + turn * Vector3(0.0, 0.0, half - 0.1), "mat_church_stone", 90.0 * side)
 	var out: float = half + 0.4
 	b.hull(PackedVector3Array([
 			Vector3(-out, 0.0, -out), Vector3(out, 0.0, -out), Vector3(out, 0.0, out), Vector3(-out, 0.0, out),

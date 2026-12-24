@@ -5,6 +5,7 @@ extends Node3D
 ## loaded game shows the same hides. Tuning: content/world/hide_frames.tres.
 
 const TUNING_PATH: String = "res://content/world/hide_frames.tres"
+const HIDE_MATERIAL: String = "res://assets/forged/materials/mat_hide.tres"
 ## Run flag: the number of hides that hang (absent = none was added since the run started).
 const FLAG: StringName = &"square_hides"
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 			_frames.append(child as Node3D)
 	Bus.shadow_changed.connect(_on_shadow_changed)
 	refresh()
+	_keep_red(Soul.shadow())
 
 
 func _process(delta: float) -> void:
@@ -85,6 +87,17 @@ func _in_sight(at: Vector3) -> bool:
 
 
 ## From now on the run remembers what hangs: the Shadow level alone no longer tells it.
-func _on_shadow_changed(_old_level: int, _new_level: int) -> void:
+func _on_shadow_changed(_old_level: int, new_level: int) -> void:
 	Game.state.run.flags[FLAG] = _shown
+	_keep_red(new_level)
+
+
+## The world pales from Shadow 4 on (master_world.gdshader, `sat`): the hides get back what it takes, else their red falls under what
+## the colour grade keeps and they turn brown just when most of them hang.
+static func red_kept(level: int) -> float:
+	return 1.0 / (1.0 - 0.1 * clampf(level - 3.0, 0.0, 3.0))
+
+
+func _keep_red(level: int) -> void:
+	(load(HIDE_MATERIAL) as ShaderMaterial).set_shader_parameter(&"saturation", red_kept(level))
 
