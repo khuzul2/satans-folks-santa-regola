@@ -4,7 +4,8 @@ extends CaptureRunner
 ## One sheet per body and light: a row per pose, columns = front, outer side, along the thumb, palm, back of the hand, whole body.
 ## `python tools/gd.py capture torch_grip_capture --out <dir> [--ids=en_brigand:0,en_brigand:1,en_brigand:2,en_zealot] [--poses=idle@0.3,..]
 ## [--hours=12,23] [--tile=400] [--model=res://other.glb] [--dump=1]`. `--model` puts another body on the actor for this run; a pose is a logical
-## clip name or attack<n> and the share of the clip; `--dump` prints the finger joints in the frame of hand_l.
+## clip name or attack<n> and the share of the clip (a pose the body has no clip for is left out); `--dump` prints the finger joints in the frame of hand_l.
+## Only torch carriers are taken (the zealot wears en_villager.glb: ask for en_zealot, not en_villager).
 
 const IDS: String = "en_brigand:0,en_brigand:1,en_brigand:2,en_zealot"
 const POSES: String = "idle@0.3,walk@0.0,walk@0.5,run@0.25,block@0.6,stagger@0.4,attack0@0.25,attack0@0.5,attack1@0.5"
@@ -48,11 +49,17 @@ func _spawn(id: String, variant: int) -> CombatActor:
 	return a
 
 
-func _pose(a: CombatActor, pose: String) -> void:
+## The clip of a pose; empty when this body has none.
+func _clip(a: CombatActor, pose: String) -> StringName:
 	var logical: String = pose.get_slice("@", 0)
-	var clip: StringName = a.clip_of(StringName(logical))
 	if logical.begins_with("attack"):
-		clip = a.archetype.attacks[logical.trim_prefix("attack").to_int()].clip
+		var n: int = logical.trim_prefix("attack").to_int()
+		return a.archetype.attacks[n].clip if n < a.archetype.attacks.size() else &""
+	return a.clip_of(StringName(logical))
+
+
+func _pose(a: CombatActor, pose: String) -> void:
+	var clip: StringName = _clip(a, pose)
 	a.animator.play(clip, 1.0, true)
 	a.animator.tick(5.0)
 	a.animator.tree.advance(0.0)
@@ -72,11 +79,20 @@ func _bone(a: CombatActor, bone: String) -> Transform3D:
 
 
 func _run_shots() -> void:
-	var poses: PackedStringArray = arg("poses", POSES).split(",")
 	for entry: String in arg("ids", IDS).split(","):
 		var id: String = entry.get_slice(":", 0)
 		var variant: int = entry.get_slice(":", 1).to_int() if entry.contains(":") else 0
 		var a: CombatActor = _spawn(id, variant)
+		if a.torch_grip == null:
+			push_error("torch_grip_capture: %s carries no torch, left out" % id)
+			a.queue_free()
+			continue
+		var poses: PackedStringArray = PackedStringArray()
+		for pose: String in arg("poses", POSES).split(","):
+			if _clip(a, pose) != &"":
+				poses.append(pose)
+			else:
+				print("[GRIP] %s has no clip for %s, left out" % [id, pose])
 		for bone: String in ["hand_l", "middle_01_l", "index_01_l", "pinky_01_l"]:
 			_bone(a, bone)
 		for h: String in arg("hours", "12,23").split(","):
