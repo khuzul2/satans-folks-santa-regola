@@ -15,6 +15,7 @@ enum BrainKind { DUMMY, HUMANOID, WOLF, FODDER, SHADE, BRIGAND, STRAW, PENITENT 
 @export var hand_bone: StringName = &"hand_r"
 @export var hand_offset: Vector3 = Vector3.ZERO
 @export var hand_rotation_deg: Vector3 = Vector3(0.0, 0.0, 0.0)
+@export var weapon_grip: HandGripDef                            # P3-50: the hand closed round the weapon; it then places the weapon too (its offset and rotation instead of the two above)
 # Movement
 @export var walk_speed: float = 1.4
 @export var run_speed: float = 3.6
