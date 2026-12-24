@@ -23,6 +23,16 @@ static var _cached: RagdollTuning
 @export var yaw_vary_deg: float = 9.0           # +- of the push's heading
 @export var knee_side_ns: float = 2.0           # up to this, to a side of the knees
 
+@export_group("How a blow is spread")
+@export var lever_max_m: float = 0.2            # the push is applied no further than this from the middle of the part struck
+@export var leg_push_shin_share: float = 0.65   # of a leg taken away (RagdollFall.leg_push_ns), on the shin; the thigh gets the rest
+@export var counter_head_share: float = 0.25    # of the counter push on the chest (RagdollFall.counter_ns), on the head as well
+@export var swing_side_least: float = 0.2       # a swing this much across the body decides the side it keels to (RagdollFall.side_from_swing)
+@export var topple_side_weight: float = 0.7     # the second push goes this much to the side, against 1 along the blow
+@export var twist_least_share: float = 0.4      # a swing that would twist the trunk less than this share of the fall's twist...
+@export var twist_straight_share: float = 0.6   # ...turns it by this share towards the side it goes down on
+@export var pelvis_keel_share: float = 0.5      # the hips keel over at this share of the trunk's rate
+
 @export_group("Carried motion")
 @export var speed_max_mps: float = 5.0
 @export var walk_share: float = 0.75            # of the level speed: the legs that carried it stop driving

@@ -632,35 +632,35 @@ func _plan_push() -> void:
 	_add_push(body_of(&"pelvis"), total * rest * maxf(1.0 - fall.head_share - fall.chest_share - fall.belly_share, 0.0))
 	if blow.point != Vector3.ZERO:
 		var lever: Vector3 = blow.point - (struck.get_child(0) as CollisionShape3D).global_position
-		_offsets[struck] = (struck.get_child(0) as CollisionShape3D).global_position - struck.global_position + lever.limit_length(0.2)
+		_offsets[struck] = (struck.get_child(0) as CollisionShape3D).global_position - struck.global_position + lever.limit_length(tuning.lever_max_m)
 	if fall.leg_push_ns > 0.0:
 		var side: String = "r" if blow.part == Enums.BodyPart.LEG_R else "l"
-		_add_push(body_of(StringName("calf_" + side)), flat * fall.leg_push_ns * amount * 0.65)
-		_add_push(body_of(StringName("thigh_" + side)), flat * fall.leg_push_ns * amount * 0.35)
+		_add_push(body_of(StringName("calf_" + side)), flat * fall.leg_push_ns * amount * tuning.leg_push_shin_share)
+		_add_push(body_of(StringName("thigh_" + side)), flat * fall.leg_push_ns * amount * (1.0 - tuning.leg_push_shin_share))
 	if fall.counter_ns > 0.0:
 		_add_push(body_of(&"spine_03"), -flat * fall.counter_ns * amount)
-		_add_push(body_of(&"Head"), -flat * fall.counter_ns * amount * 0.25)
+		_add_push(body_of(&"Head"), -flat * fall.counter_ns * amount * tuning.counter_head_share)
 	var ahead: Vector3 = _skeleton.global_transform.basis.orthonormalized() * model_forward(_skeleton)
 	ahead = Vector3(ahead.x, 0.0, ahead.z).normalized()
 	var tip: Vector3 = Vector3.UP.cross(flat)
 	var fold: Vector3 = Vector3.UP.cross(ahead)
 	var side_way: float = signf(variation[n + 2]) if variation[n + 2] != 0.0 else 1.0
 	var right: Vector3 = ahead.cross(Vector3.UP)
-	if fall.side_from_swing and absf(blow.across.dot(right)) > 0.2:
+	if fall.side_from_swing and absf(blow.across.dot(right)) > tuning.swing_side_least:
 		side_way = signf(blow.across.dot(right))
 	_side_way = side_way
 	_topple_at_s = tuning.skirt_topple_at_s if _skirted else fall.topple_at_s
 	var over_ns: float = maxf(fall.topple_ns, tuning.skirt_topple_ns) if _skirted else fall.topple_ns
-	_topple = (right * side_way * 0.7 + flat) * over_ns * amount
+	_topple = (right * side_way * tuning.topple_side_weight + flat) * over_ns * amount
 	_add_push(body_of(&"pelvis"), flat * fall.sit_ns * amount)
 	_fold_legs()
 	var keel: Vector3 = ahead * side_way
 	var twist: Vector3 = (-flat).cross(blow.across) * fall.twist_rad_s
-	if twist.length() < fall.twist_rad_s * 0.4:
-		twist = Vector3.UP * side_way * fall.twist_rad_s * 0.6
+	if twist.length() < fall.twist_rad_s * tuning.twist_least_share:
+		twist = Vector3.UP * side_way * fall.twist_rad_s * tuning.twist_straight_share
 	for part: StringName in [&"spine_01", &"spine_03"]:
 		_spin(part, tip * fall.tip_rad_s + fold * fall.fold_rad_s + keel * fall.side_rad_s)
-	_spin(&"pelvis", keel * fall.side_rad_s * 0.5)
+	_spin(&"pelvis", keel * fall.side_rad_s * tuning.pelvis_keel_share)
 	_spin(&"Head", tip * fall.head_snap_rad_s + fold * fall.fold_rad_s)
 	_turn_round(twist)
 	var knees: Vector3 = ahead * fall.knee_ns + ahead.cross(Vector3.UP) * variation[n + 3] * tuning.knee_side_ns
