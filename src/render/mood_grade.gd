@@ -384,6 +384,7 @@ static func _inside_day(c: Color, outside: Color, t: MoodTuning, it: InsideColou
 	# fire's own light (coals on a wall, a hearth and its flames) is a fire colour that is still strongly saturated after
 	# the outside grade: it takes the outside colour over, at the same brightness. Sunlit straw, wood and skin are paler there
 	var own_fire: float = fire_mask(c, t) * smoothstep(it.day_fire_saturation.x, it.day_fire_saturation.y, outside.s) \
+			* smoothstep(it.day_fire_hue_in.x, it.day_fire_hue_in.y, c.h * 360.0) \
 			* (1.0 - smoothstep(it.day_fire_hue_fade.x, it.day_fire_hue_fade.y, c.h * 360.0))
 	return lit.lerp(outside, maxf(red_mask(c, t), maxf(flame, own_fire)))
 

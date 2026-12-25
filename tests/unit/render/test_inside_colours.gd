@@ -116,7 +116,9 @@ func test_by_day_warm_things_are_held_amber_and_capped() -> void:
 
 
 func test_by_day_a_coal_lit_wall_keeps_its_orange() -> void:
-	for c: Color in [Color.from_hsv(17.0 / 360.0, 0.82, 0.38), Color.from_hsv(16.0 / 360.0, 0.80, 0.45), Color("d99550")]:
+	# the smithy wall beside the coals, hue 16 to 19 (tenth to ninetieth percentile of its pixels), and a pale flame
+	for c: Color in [Color.from_hsv(15.8 / 360.0, 0.82, 0.38), Color.from_hsv(17.1 / 360.0, 0.82, 0.38),
+			Color.from_hsv(18.7 / 360.0, 0.82, 0.38), Color("d99550")]:
 		var out: Color = _in(c, false)
 		var was: Color = MoodGrade.grade(c, 0.0, _t())
 		assert_true(absf(out.r - was.r) < 0.01 and absf(out.g - was.g) < 0.01 and absf(out.b - was.b) < 0.01,
@@ -150,15 +152,28 @@ func test_by_day_blood_is_untouched_and_red_under_fire_light() -> void:
 	assert_true(dried.h * 360.0 < 5.0 and dried.s > 0.85, "dried blood by the fire reads red: %s" % dried.to_html(false))
 
 
-# 6 of 255: the outdoor fire colour now taken over begins inside the outdoor grade's own fire edge (hue 10 to 14)
 func test_by_day_the_warm_ramp_has_no_step() -> void:
 	for v: float in [0.20, 0.45]:
-		var last: Color = _in(Color.from_hsv(10.0 / 360.0, 0.80, v), false)
-		for i: int in range(1, 241):
-			var out: Color = _in(Color.from_hsv((10.0 + float(i) * 0.25) / 360.0, 0.80, v), false)
-			var step: float = maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b)))
-			assert_true(step < 6.0 / 255.0, "value %.2f, hue %.2f: a step of %.1f in 255" % [v, 10.0 + float(i) * 0.25, step * 255.0])
-			last = out
+		var found: float = _largest_hue_step(0.80, v, true)
+		assert_true(found < 5.0, "value %.2f: a step of %.1f in 255" % [v, found])
+	# bright and deep the outdoor grade itself steps more at its red and fire edges: no more than that indoors
+	var indoors: float = _largest_hue_step(0.95, 0.75, true)
+	var outdoors: float = _largest_hue_step(0.95, 0.75, false)
+	assert_true(indoors <= outdoors, "value 0.75, saturation 0.95: %.1f in 255, outdoors %.1f" % [indoors, outdoors])
+
+
+## The largest change of a channel (of 255) between neighbours a quarter degree apart, hue 10 to 70, by day.
+func _largest_hue_step(s: float, v: float, indoors: bool) -> float:
+	var t: MoodTuning = _t()
+	var most: float = 0.0
+	var last: Color = Color.BLACK
+	for i: int in range(241):
+		var c: Color = Color.from_hsv((10.0 + float(i) * 0.25) / 360.0, s, v)
+		var out: Color = _in(c, false) if indoors else MoodGrade.grade(c, 0.0, t)
+		if i > 0:
+			most = maxf(most, 255.0 * maxf(absf(out.r - last.r), maxf(absf(out.g - last.g), absf(out.b - last.b))))
+		last = out
+	return most
 
 
 func test_by_day_the_brightness_is_the_outdoor_one() -> void:
