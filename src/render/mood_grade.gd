@@ -381,7 +381,12 @@ static func _inside_day(c: Color, outside: Color, t: MoodTuning, it: InsideColou
 	var flame: float = hue_mask(c.h * 360.0, it.day_warm_in.y, it.flame_hue_to, 6.0) \
 			* smoothstep(it.flame_saturation.x, it.flame_saturation.y, c.s) * smoothstep(it.day_flame_value.x, it.day_flame_value.y, c.v)
 	var lit: Color = _full_level(toned, level).lerp(_warm_held(outside, t, it), fire_mask(c, t))
-	return lit.lerp(outside, maxf(red_mask(c, t), flame))
+	# fire's own light (coals on a wall, a hearth and its flames) is a fire colour that is still strongly saturated after
+	# the outside grade: it takes the outside colour over, at the same brightness. Sunlit straw, wood and skin are paler there
+	var own_fire: float = fire_mask(c, t) * smoothstep(it.day_fire_saturation.x, it.day_fire_saturation.y, outside.s) \
+			* smoothstep(it.day_fire_hue_in.x, it.day_fire_hue_in.y, c.h * 360.0) \
+			* (1.0 - smoothstep(it.day_fire_hue_fade.x, it.day_fire_hue_fade.y, c.h * 360.0))
+	return lit.lerp(outside, maxf(red_mask(c, t), maxf(flame, own_fire)))
 
 
 ## By day a warm colour's hue is held in the amber band and its saturation capped, at its own luminance. Blood's hues are
