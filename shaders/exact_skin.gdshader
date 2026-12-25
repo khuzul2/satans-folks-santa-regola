@@ -103,15 +103,19 @@ group_uniforms sheen;
 uniform float skin_sheen : hint_range(0.0, 1.0) = 1.0;
 uniform vec2 sheen_fade_m = vec2(4.0, 7.0);                        // metres: whole up to the first, gone from the second
 uniform float pore_per_m = 420.0;
-uniform float pore_contrast : hint_range(0.0, 1.0) = 0.28;         // albedo from the darkest pore to the lightest
+uniform float pore_contrast : hint_range(0.0, 1.0) = 0.5;         // albedo from the darkest pore to the lightest
 uniform float oil_per_m = 28.0;                                    // patches of oil on brow, nose and cheeks
-uniform float skin_rough : hint_range(0.0, 1.0) = 0.62;            // roughness of dry skin ...
-uniform float skin_oil_gloss : hint_range(0.0, 1.0) = 0.22;        // ... less this where oil lies
+uniform float skin_rough : hint_range(0.0, 1.0) = 0.7;            // roughness of dry skin ...
+uniform float skin_oil_gloss : hint_range(0.0, 1.0) = 0.15;        // ... less this where oil lies
 uniform float skin_pore_rough : hint_range(0.0, 1.0) = 0.25;       // ... and broken up by the pores
-uniform vec2 skin_rough_range = vec2(0.3, 0.8);
-uniform float skin_spec : hint_range(0.0, 1.0) = 0.5;
+uniform vec2 skin_rough_range = vec2(0.45, 0.9);
+uniform float skin_spec : hint_range(0.0, 1.0) = 0.3;
+uniform float grime_per_m = 55.0;                                  // soot and dirt on bare skin, in blotches of about 2 cm ...
+uniform float skin_grime : hint_range(0.0, 1.0) = 0.65;            // ... that take this much of its light, most in the creases
+uniform vec2 skin_grime_from = vec2(0.35, 0.7);
+uniform float skin_grime_rough : hint_range(0.0, 1.0) = 0.85;
 uniform float eye_rough : hint_range(0.0, 1.0) = 0.12;
-uniform float eye_spec : hint_range(0.0, 1.0) = 0.9;
+uniform float eye_spec : hint_range(0.0, 1.0) = 0.6;
 uniform float eye_albedo : hint_range(0.0, 1.0) = 0.7;             // albedo factor: a wet eye is darker than its paint
 group_uniforms;
 
@@ -449,6 +453,9 @@ void fragment() {
 		float oil = nz_fbm2(m * oil_per_m + 3.7);
 		albedo *= mix(1.0, 1.0 + pore_contrast * (pores - 0.5), flesh);
 		rough = mix(rough, clamp(skin_rough - skin_oil_gloss * oil + skin_pore_rough * (pores - 0.5), skin_rough_range.x, skin_rough_range.y), flesh);
+		float dirt = smoothstep(skin_grime_from.x, skin_grime_from.y, nz_fbm2(m * grime_per_m + 11.3) + 0.6 * (1.0 - ao_v)) * flesh;
+		albedo *= 1.0 - skin_grime * dirt;
+		rough = mix(rough, skin_grime_rough, dirt);
 		spec = mix(spec, skin_spec, flesh);
 		float eye = float(part == 1) * (1.0 - smoothstep(0.02, 0.1, max(kind.r, max(kind.g, kind.b)))) * face_near;
 		rough = mix(rough, eye_rough, eye);

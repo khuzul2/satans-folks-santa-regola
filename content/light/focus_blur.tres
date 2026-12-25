@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-amount = 0.1
+amount = 0.045
 transition_m = 2.5
 ease_in_s = 0.6
 ease_out_s = 0.4

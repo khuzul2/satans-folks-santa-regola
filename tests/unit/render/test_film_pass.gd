@@ -27,9 +27,9 @@ func test_the_setting_turns_it_off_fine_and_strong() -> void:
 	assert_true(film.visible, "strong")
 	assert_almost(_param(film, &"grain_amp"), 0.030, 0.0001)
 	assert_almost(_param(film, &"corner"), 0.50, 0.0001)
-	assert_almost(_param(film, &"glow"), 1.5, 0.0001)
-	assert_almost(_param(film, &"glow_lo"), 0.15, 0.0001)
-	assert_almost(_param(film, &"glow_hi"), 0.6, 0.0001)
+	assert_almost(_param(film, &"glow"), 1.8, 0.0001)
+	assert_almost(_param(film, &"glow_lo"), 0.4, 0.0001)
+	assert_almost(_param(film, &"glow_hi"), 0.9, 0.0001)
 	assert_almost(_param(film, &"soft_px"), 2.0, 0.0001)
 	Settings.film_grain = 1
 	film.advance(0.0, false)
