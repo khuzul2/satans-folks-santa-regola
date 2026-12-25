@@ -572,8 +572,7 @@ func _push() -> void:
 	_material.set_shader_parameter(&"ew_run", _u_run)
 	_material.set_shader_parameter(&"ew_reduced", reduced)
 	_material.set_shader_parameter(&"ew_soak_gain", GoreTuning.current().soak)
-	if GoreTuning.current().crush_sheet != 1.0:
-		_material.set_shader_parameter(&"ew_crush_gain", GoreTuning.current().crush_sheet)
+	_material.set_shader_parameter(&"ew_crush_gain", GoreTuning.current().crush_sheet)
 	_push_blots()
 
 
