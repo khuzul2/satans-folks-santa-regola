@@ -152,6 +152,8 @@ func _build_player(back: bool = false) -> void:
 	streamer.set_target(player)
 	PauseMenu.apply_fov(get_tree())
 	MicletDirector.make(world, player, opening)          # MOOD-14: the grey wolf of the night (game-design.md 8.7)
+	VillageDirector.make(world, player)                  # M3-06: the people of the village and their day
+	VillageWatch.make(world)                              # M3-05: who sees, what follows, the bodies nobody has found yet
 
 
 ## The bed of the inn (poi_inn, M1-09) is the opening bed; the temporary spot near the inn is the

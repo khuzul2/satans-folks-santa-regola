@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ActorDef" format=3]
+
+[ext_resource type="Script" path="res://src/contracts/actor_def.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/actors/en_villager.tscn" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = &"amb_09"
+name_key = &"AMB_VILLAGER_NAME"
+scene = ExtResource("2")
+brain = &"villager"
+combat_profile = &"en_villager"
+health = 40.0
+armour = 0.0
+severity = 1
+poise_max = 100.0
+weapon_id = &""
+schedule_id = &"sch_amb_09"
+faction = 0

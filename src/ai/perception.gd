@@ -10,6 +10,11 @@ const EVAL_DT: float = 0.1
 ## Replaceable: returns the 0..1 light level at a world position. The LightProbeSampler (M3-05) plugs in here.
 static var light_sampler: Callable = Callable()
 
+# M3-05, people who are not hostile only; all unset for enemies, which see as they always did.
+var light_source: Callable = Callable()   # (position: Vector3) -> float, this observer's own light reading
+var guilt_source: Callable = Callable()   # (target: Node3D) -> Vector3(guilt, zeal, cone in degrees); unset: guilt_high, 1, cone_deg
+var quiet_noise_m: float = 0.0            # with no guilt, noises that carry less than this say nothing (footsteps, blows on wood)
+
 var suspicion: float = 0.0
 var last_known: Vector3 = Vector3.ZERO
 var has_last_known: bool = false
@@ -88,13 +93,21 @@ func _evaluate(dt: float, target: Node3D) -> void:
 	var sight: float = DetectionRules.sight_range(night, light, carries, _rules)
 	if beast:
 		sight = maxf(sight, _rules.beast_smell_m)
+	var guilt: float = _rules.guilt_high          # hostile or a beast
+	var zeal: float = 1.0
+	var cone: float = cone_deg
+	if guilt_source.is_valid():
+		var judged: Vector3 = guilt_source.call(target)
+		guilt = judged.x
+		zeal = judged.y
+		cone = judged.z
 	var flat: Vector3 = Vector3(to.x, 0.0, to.z)
 	var in_cone: bool = false
 	if flat.length() < 0.8:
 		in_cone = true
 	elif distance < sight:
 		var fwd: Vector3 = -_actor.global_transform.basis.z
-		in_cone = fwd.dot(flat.normalized()) >= cos(deg_to_rad(cone_deg * 0.5))
+		in_cone = fwd.dot(flat.normalized()) >= cos(deg_to_rad(cone * 0.5))
 	if beast and distance <= _rules.beast_smell_m:
 		in_cone = true                                    # smell has no cone
 	if in_cone and distance < sight and _line_clear(target):
@@ -107,8 +120,7 @@ func _evaluate(dt: float, target: Node3D) -> void:
 			elif p.sprinting:
 				stance = DetectionRules.Stance.SPRINT
 		var eff: float = DetectionRules.effective_light(light, distance, beast, _rules)
-		var guilt: float = _rules.guilt_high          # hostile or a beast; the guilt table of non-hostiles is M3-05
-		var gain: float = DetectionRules.gain_per_s(distance, sight, eff, DetectionRules.stance_factor(stance, _rules), guilt, 1.0, _rules)
+		var gain: float = DetectionRules.gain_per_s(distance, sight, eff, DetectionRules.stance_factor(stance, _rules), guilt, zeal, _rules)
 		if gain > 0.0:
 			suspicion = DetectionRules.suspicion_after_gain(suspicion, gain, dt, guilt, _rules)
 			stimulus = true
@@ -117,6 +129,8 @@ func _evaluate(dt: float, target: Node3D) -> void:
 	var pending: Array[Vector4] = _noise
 	_noise = []
 	for n: Vector4 in pending:
+		if not DetectionRules.footsteps_alert(guilt, _rules) and n.w < quiet_noise_m:
+			continue
 		var at: Vector3 = Vector3(n.x, n.y, n.z)
 		var d: float = at.distance_to(_actor.global_position)
 		var walled: bool = not _line_clear_point(at)
@@ -132,6 +146,9 @@ func _evaluate(dt: float, target: Node3D) -> void:
 
 
 func _sample_light(target: Node3D) -> float:
+	if light_source.is_valid():
+		var own: float = light_source.call(target.global_position)
+		return own
 	if light_sampler.is_valid():
 		var v: float = light_sampler.call(target.global_position)
 		return v
