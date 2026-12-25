@@ -97,7 +97,7 @@ The valley is 1024 × 1024 m. The origin (0, 0) is the well in the village squar
 - **Locks** ◆: a key opens at once. Without one, hold to pick for 6 s (simple) or 12 s (strong: crypt, rectory library, manor library), noise 4 m. Letting go or being hit starts over. No tool is needed.
 - **The seal of the Plague Cave** ◆ hangs on three chains. Each breaks after 10 s of blows with a handaxe, club or war hammer, noise 25 m. The third one unseals the cave.
 
-**Population.** 13 key cast (§12), 22 ambient villagers ◆ (GDD range 15–30), of whom 4 are quiet cultists, 4 are watchmen and 4 are children (one of them Sven's son). Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
+**Population.** **66 souls live in Santa Regola** (human, 2026-12-25; before: 22 ambient villagers, GDD range 15–30): 11 of the 13 key cast (§12; Miclet and the Inquisitor are not of the village) and 55 ambient villagers ◆, of whom 4 are quiet cultists, 8 are watchmen and 8 are children (one of them Sven's son; until there are models for them, grown people hold their places). They live as families in the houses that stand. Livestock: 3 dogs, 3 cats, 4 goats, 6 sheep, 3 pigs, 10 hens ◆. Wild: deer, squirrels, birds, 2 packs of 3–4 wolves, 2 bears ◆.
 
 ## 4. Cede to Sin
 
@@ -622,7 +622,7 @@ The investigation spine. A Truth is first **found**, then **spoken** to an elder
 
 The inn's common room closes at 22:00 and the village sleeps until 05:00 ◆, except watchmen (2 on duty), the baker from 04:30 and anyone Obsessed.
 
-**Quiet cultists** ◆: 4 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
+**Quiet cultists** ◆: 4 of the 55 ambient villagers, chosen by seed, each with one vice. Find the vice, then awaken them with the matching sin ≥ 2. An awakened cultist opens their house, hides you once, or fights beside you for one night.
 
 **Ambient villagers:** short everyday lines that react to time, weather, Shadow, Status and recent events. All are interactable and killable. Their talk and errands name two rival villages up and down the road and the distant Lord and Bishop's court (§3).
 
