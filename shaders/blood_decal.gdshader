@@ -42,6 +42,9 @@ float ring_noise(float a, float seed, float freq) {
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
+	if (dot(p, p) > 0.98) {
+		discard;              // the corners of the quad: nothing is drawn there, and the light need not be worked out
+	}
 	float seed = v_data.z;
 	float variant = floor(clamp(seed, 0.0, 0.999) * 4.0);
 	vec2 q = p;
@@ -91,6 +94,9 @@ void fragment() {
 	float erode = smoothstep(wash * 1.15 - 0.15, wash * 1.15 + 0.05, nn * 0.75 + m * 0.25);
 	float box_fade = 1.0 - smoothstep(0.88, 0.99, length(p));      // never a hard cut at the quad's edge
 	float alpha = m * erode * (1.0 - 0.4 * wash) * box_fade;
+	if (alpha < 0.004) {
+		discard;              // most of the quad
+	}
 
 	float dry = v_data.x;
 	vec3 col = mix(blood_wet_color, blood_dry_color, dry);

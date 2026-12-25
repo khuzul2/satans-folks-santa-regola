@@ -206,15 +206,20 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 		var menu: PauseMenu = _menu()
 		assert_eq(menu.volume_slider.get_node(menu.volume_slider.focus_neighbor_bottom), menu.music_slider)
 		assert_eq(menu.music_slider.get_node(menu.music_slider.focus_neighbor_bottom), menu.sfx_slider)
-		var under: Control = menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom) as Control
-		if exact:                                       # the Reduced gore row comes between the sliders and the test switch
+		assert_eq(menu.sfx_slider.get_node(menu.sfx_slider.focus_neighbor_bottom), menu.gameplay_button)
+		assert_eq(menu.gameplay_button.get_node(menu.gameplay_button.focus_neighbor_bottom), menu.picture_button)
+		# The gore row and the test switch are on the Gameplay page, the gore row between the mouse rows and the switch.
+		var under: Control = menu.sensitivity_slider.get_node(menu.sensitivity_slider.focus_neighbor_bottom) as Control   # invert Y
+		var invert: Control = under
+		under = under.get_node(under.focus_neighbor_bottom) as Control
+		if exact:
 			var gore: Button = under as Button
-			assert_true(gore != null and gore.toggle_mode and gore.text.begins_with(tr("UI_REDUCED_GORE")), "the reduced gore row")
-			assert_eq(gore.get_node(gore.focus_neighbor_top), menu.sfx_slider)
+			assert_true(gore != null and gore == menu.gore_button and gore.text.begins_with(tr("UI_GORE")), "the gore row")
+			assert_eq(gore.get_node(gore.focus_neighbor_top), invert)
 			under = gore.get_node(gore.focus_neighbor_bottom) as Control
 		var doors: Button = under as Button
 		assert_true(doors != null and doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors comes next; exact %s" % exact)
-		assert_eq(doors.get_node(doors.focus_neighbor_bottom), menu.picture_button)
+		assert_eq(doors.get_node(doors.focus_neighbor_bottom), menu.gameplay_back_button)
 		assert_eq((menu.music_slider.get_parent().get_child(0) as Label).text, "Music volume")
 		assert_eq((menu.sfx_slider.get_parent().get_child(0) as Label).text, "Effects volume")
 		menu.free()
