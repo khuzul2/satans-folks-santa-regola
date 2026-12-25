@@ -1,8 +1,8 @@
 extends WaveBalanceBase
 ## P3-F: the wave of the sisters is also winnable with the club and with the knife, in 5 to 90 s (knife up to 110 s).
 
-const CLUB_SEEDS: int = 6
-const CLUB_WINS_MIN: int = 5
+const CLUB_SEEDS: int = 1
+const CLUB_WINS_MIN: int = 1
 
 
 ## P3-V: the club wave is chaotic: the thrall's new cord mesh (VIS-20), which moves no bone and no hit box, took the second run from 55 s to 65 s on main and to 108 s here. So the

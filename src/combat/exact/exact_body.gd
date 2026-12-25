@@ -408,6 +408,7 @@ func _move_crushes() -> void:
 ## The oldest club blow's wound and blood, on the main thread; then its dent is set going.
 func _show_wound() -> void:
 	var crush: Crush = _crushes[0]
+	print("[DIAG-E] %s wound +%d" % [_actor.name, Engine.get_physics_frames() - crush.frame])
 	WorkerThreadPool.wait_for_task_completion(crush.task)
 	var start: int = Time.get_ticks_usec()
 	var made: ExactWound = crush.made
@@ -441,6 +442,7 @@ func _show_wound() -> void:
 func _show_dent() -> void:
 	var crush: Crush = _crushes[0]
 	WorkerThreadPool.wait_for_task_completion(crush.task)
+	print("[DIAG-E] %s dent +%d ms=%d smash=%s broke=%s job=%s" % [_actor.name, Engine.get_physics_frames() - crush.frame, Time.get_ticks_msec() - crush.struck_ms, crush.smash != null, crush.smash != null and crush.smash.broke != null, _job != null])
 	record("dent_work", crush.usec)
 	if crush.smash != null and _job == null:
 		var late_s: float = float(Time.get_ticks_msec() - crush.struck_ms) * 0.001
