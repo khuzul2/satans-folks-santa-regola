@@ -1,0 +1,36 @@
+class_name NextRun
+extends RefCounted
+## The run after one that has ended, in the same valley. Thin on purpose (the Fate Roll, the Hollow and the Legacy Shadow
+## come with 'dangerous nights'): the valley stays, with its dead, its doors and what was taken; the player and the run are new.
+
+## A RunState flag: this run is over and is never continued.
+const RUN_OVER: StringName = &"save_run_over"
+
+
+static func is_over(state: GameState, wound_points_max: int) -> bool:
+	return state.run.flags.has(RUN_OVER) or state.player.wound_points >= wound_points_max
+
+
+## The new run starts on the evening after the last day of the old one, so that graves and dates stay in order.
+static func make(old: GameState, start_hour: float) -> GameState:
+	var out: GameState = GameState.new()
+	out.valley = ValleyState.from_dict(old.valley.to_dict())
+	out.valley.run_number += 1
+	if not old.run.flags.has(RUN_OVER):                  # the process died between the last wound and Game.end_run
+		out.valley.deaths += 1
+		out.valley.ended_by = int(Enums.RunEnd.DEATH)
+	out.time.day = old.time.day + 1
+	out.time.hour = start_hour
+	for id: StringName in old.npcs:
+		if not old.npcs[id].alive:
+			out.npcs[id] = NpcState.from_dict(old.npcs[id].to_dict())
+	var world: WorldState = WorldState.from_dict(old.world.to_dict())
+	out.world.doors = world.doors
+	out.world.containers = world.containers
+	out.world.seal_chains_left = world.seal_chains_left
+	out.world.next_evidence_id = world.next_evidence_id
+	out.miclet.dead = old.miclet.dead
+	out.miclet.woken = old.miclet.woken
+	out.miclet.first_seen_run = old.miclet.first_seen_run
+	out.church.inquisitor_dead = old.church.inquisitor_dead
+	return out
