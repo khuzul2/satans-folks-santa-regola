@@ -323,6 +323,109 @@ func test_the_baked_indoor_tables_are_the_indoor_grade() -> void:
 	assert_eq(wrong, 0, "texel channels that are not grade_inside()")
 
 
+## The same for the finer fully indoor tables.
+func test_the_baked_fine_tables_are_the_indoor_grade() -> void:
+	var t: MoodTuning = _t()
+	var baked: MoodTables = MoodTables.matching(t)
+	assert_true(baked != null and baked.has_inside(), "baked from today's numbers")
+	if baked == null or not baked.has_inside():
+		return
+	var n: int = MoodGrade.indoor_size()
+	assert_eq(baked.fine_size, n)
+	var ends: Array[PackedInt32Array] = [baked.fine_inside_table(0), baked.fine_inside_table(baked.count - 1)]
+	assert_eq(ends[0].size(), n * n * n)
+	var wrong: int = 0
+	for i: int in range(0, n * n * n, 397):
+		var c: Color = Color(MoodGrade.texel_input(i % n, n), MoodGrade.texel_input((i / n) % n, n), MoodGrade.texel_input(i / (n * n), n))
+		for night: int in [0, 1]:
+			var want: int = MoodGrade.grade_inside(c, float(night), t, _it()).to_abgr32()
+			var got: int = ends[night][i]
+			for shift: int in [0, 8, 16]:
+				if absi(((want >> shift) & 255) - ((got >> shift) & 255)) > 1:
+					wrong += 1
+	assert_eq(wrong, 0, "texel channels that are not grade_inside()")
+
+
+## How much redder than green and blue.
+func _redness(c: Color) -> float:
+	return c.r - maxf(c.g, c.b)
+
+
+## MOOD-18: dim candle-lit plaster, read through the fully indoor table as the GPU reads it, is no red. A 40 table gave
+## 0.02 to 0.08 more redness than the rule. Hue 10 and 13 lie at the soft edge of blood's band (ends at 10), where the
+## table still mixes in some red: they have wider limits.
+func test_dim_plaster_is_not_red_through_the_indoor_table() -> void:
+	var t: MoodTuning = _t()
+	var over: Dictionary = {10.0: 0.040, 13.0: 0.021, 15.0: 0.012, 18.0: 0.012, 20.0: 0.012}
+	for night: int in [0, 1]:
+		var table: PackedInt32Array = MoodGrade.full_inside_table(night * t.night_steps, t)
+		for hue: float in over:
+			var limit: float = over[hue]
+			for s: float in [0.90, 0.95, 1.0]:
+				for v: float in [0.067, 0.086, 0.11]:
+					var c: Color = Color.from_hsv(hue / 360.0, s, v)
+					var shown: float = _redness(MoodGrade.sample(table, MoodGrade.indoor_size(), c))
+					var exact: float = _redness(MoodGrade.grade_inside(c, float(night), t, _it()))
+					assert_true(shown <= exact + limit, "night %d hue %.0f s %.2f v %.3f: redness %.3f, the rule %.3f" % [night, hue, s, v, shown, exact])
+
+
+## Dim blood indoors keeps at least 90 % of the redness it had through the 40 table, or of the rule's own where the 40
+## table overstated it (less 2 of 255, the table's own grain).
+func test_dim_blood_stays_red_through_the_indoor_table() -> void:
+	var colours: Array[Color] = [Color8(24, 9, 9), Color8(20, 7, 8), Color8(21, 3, 3), Color8(12, 2, 2), Color8(25, 2, 1),
+			Color8(23, 11, 12), Color8(23, 0, 0), Color8(33, 9, 10), Color("8e0f14"), Color("3d1412"), Color(0.19, 0.06, 0.07),
+			Color(0.24, 0.035, 0.02), Color(0.56, 0.04, 0.025), Color(0.24, 0.047, 0.021)]
+	for hue: float in [355.0, 358.0, 0.0, 3.0]:
+		for s: float in [0.50, 0.75, 1.0]:
+			for v: float in [0.045, 0.067, 0.086, 0.12]:
+				colours.append(Color.from_hsv(hue / 360.0, s, v))
+	for c: Color in colours:
+		_check_blood(c, 2.0 / 255.0)
+	# hue 6 is the end of blood's band: at full saturation and value 0.12 the finer table reads 0.09 where the rule says 0.12
+	for s: float in [0.50, 0.75, 1.0]:
+		for v: float in [0.045, 0.067, 0.086, 0.12]:
+			_check_blood(Color.from_hsv(6.0 / 360.0, s, v), 0.020)
+
+
+func _check_blood(c: Color, allowed: float) -> void:
+	var t: MoodTuning = _t()
+	for night: int in [0, 1]:
+		var k: int = night * t.night_steps
+		var shown: float = _redness(MoodGrade.sample(MoodGrade.full_inside_table(k, t), MoodGrade.indoor_size(), c))
+		var coarse: float = _redness(MoodGrade.sample(MoodGrade.table_at(k, t, true), t.table_size, c))
+		var exact: float = _redness(MoodGrade.grade_inside(c, float(night), t, _it()))
+		assert_true(shown >= minf(coarse, exact) * 0.9 - allowed,
+				"night %d %s: redness %.3f, 40 table %.3f, the rule %.3f" % [night, c.to_html(false), shown, coarse, exact])
+
+
+## MOOD-18 changes indoor tables only: the outdoor ones are these bytes.
+func test_the_outdoor_tables_are_byte_for_byte_as_approved() -> void:
+	var t: MoodTuning = _t()
+	assert_eq(t.table_size, 40)
+	var want: Dictionary = {
+		0: "8f1f2c922ff0cd4fbcf3c07e12cdc23f2415ec157d306c70dd23e6aaa9bf2f26",
+		t.night_steps: "a9974061dc6644e7609d49f90fc486a5e63c3bba369c5bcf0d2b4d73bd2ea116",
+	}
+	for k: int in want:
+		var hashing: HashingContext = HashingContext.new()
+		hashing.start(HashingContext.HASH_SHA256)
+		hashing.update(MoodGrade.table_at(k, t, false).to_byte_array())
+		assert_eq(hashing.finish().hex_encode(), want[k], "outdoor step %d" % k)
+
+
+## The blends of the door have the outdoor size; only the whole weight is finer.
+func test_only_the_full_indoor_texture_is_finer() -> void:
+	var t: MoodTuning = _t().duplicate() as MoodTuning
+	assert_eq(MoodGrade.texture_for(12.0, t, 1.0).get_width(), MoodGrade.indoor_size())
+	assert_eq(MoodGrade.texture_for(12.0, t, 0.0).get_width(), t.table_size)
+	var until: int = Time.get_ticks_msec() + 20000
+	while MoodGrade.texture_for(12.0, t, 0.875).get_width() != t.table_size and Time.get_ticks_msec() < until:
+		MoodGrade.warm(12.0, t)
+		OS.delay_msec(2)
+	assert_eq(MoodGrade.texture_for(12.0, t, 0.875).get_width(), t.table_size)
+	MoodGrade.finish_jobs()
+
+
 func test_every_building_you_can_enter_has_its_volume() -> void:
 	# every place of the content that is built and has walls to go in: what is none of these kinds is open ground
 	var open_air: PackedStringArray = ["square", "gate", "crossroads", "arrival", "vegetation", "dressing"]

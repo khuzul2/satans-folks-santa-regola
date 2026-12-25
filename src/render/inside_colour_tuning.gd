@@ -6,6 +6,11 @@ extends Resource
 
 const PATH: String = "res://content/light/inside_colours.tres"
 
+@export_group("Table")
+## Entries a side of the fully indoor tables (the outside ones and the door's blends have MoodTuning.table_size). At 40 the
+## green of dim candle-lit plaster fell between pure red and the next entry, and the read took 60 % red (MOOD-18).
+@export var table_size: int = 64
+
 @export_group("Door")
 @export var before_m: float = 0.0          # the weight starts this far outside the inner face of the walls: a step before a door is outdoors ...
 @export var depth_m: float = 0.3           # ... and is whole this much farther in, the player's radius: indoors every place weighs 1
