@@ -213,9 +213,10 @@ static func texture_step(k: int, t: MoodTuning) -> ImageTexture3D:
 	return tex
 
 
-## The table for `hour`, `inside` 0 outside to 1 indoors. From the last blend to the full, finer table only the dim warm
-## patches change by more than a blend step does there (up to about 12 of 255); the other colours of the same picture move by
-## as much or more at every step of the door.
+## The table for `hour`, `inside` 0 outside to 1 indoors. The step from the last blend to the full, finer table is larger
+## than the other steps of the door. Over all colours (port of the rules, random samples) it moves a channel by up to about
+## 39 of 255 by day and 27 at night, 99 % under 18 and 12 (the other steps: up to 25 and 13). In dim warm colours, where the
+## 40 table was wrong, it moves up to about 20, the other steps under 4. Not judged in motion.
 static func texture_for(hour: float, t: MoodTuning, inside: float = 0.0) -> ImageTexture3D:
 	var k: int = step_of(hour, t)
 	var j: int = roundi(clampf(inside, 0.0, 1.0) * float(INSIDE_STEPS))
@@ -238,10 +239,10 @@ static func step_of(hour: float, t: MoodTuning) -> int:
 
 ## The baked set that fits `t`, held from the first use on; null without one.
 static func _baked(t: MoodTuning) -> MoodTables:
-	var baked: MoodTables = MoodTables.matching(t)
-	if baked != null and not _kept.has(baked):
-		_kept.append(baked)
-	return baked
+	# the file is held even when it does not fit `t`: a stale bake must not be read again at every call
+	if _kept.is_empty() and ResourceLoader.exists(MoodTables.PATH):
+		_kept.append(load(MoodTables.PATH) as MoodTables)
+	return MoodTables.matching(t)
 
 
 ## Entries a side of the fully indoor tables.
