@@ -278,3 +278,21 @@ func test_audio_saves_settings() -> void:
 	assert_almost(Settings.fov, 88.0)
 	Settings.fov = old
 	DirAccess.remove_absolute(path)
+
+
+## In a game with a picture the lines are printed by a worker: none is lost, and none is printed in the tick that wrote it.
+func test_log_lines_wait_for_the_worker() -> void:
+	var was: bool = Log.aside
+	Log.flush()
+	Log.aside = true
+	Log.info(&"test", &"aside_one")
+	Log.info(&"test", &"aside_two", {"n": 2})
+	assert_eq(Log.last_line, "[TEST] aside_two n=2")
+	assert_eq(Log._waiting.size(), 2, "both wait")
+	assert_eq(Log._waiting[0], "[TEST] aside_one", "in their order")
+	Log._process(0.0)
+	assert_true(Log._task >= 0, "a worker has them")
+	Log.flush()
+	assert_eq(Log._waiting.size(), 0, "printed")
+	assert_eq(Log._task, -1)
+	Log.aside = was

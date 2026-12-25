@@ -470,6 +470,8 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	if _drag_left > 0.0:
 		_drag_left = maxf(_drag_left - delta, 0.0)
 		dt = delta * profile.drag_rate
+	if phase == Phase.WINDUP or phase == Phase.HOLD or phase == Phase.CHARGE:
+		_ready_a_foe()
 	match phase:
 		Phase.WINDUP:
 			t_move += dt
@@ -538,6 +540,20 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 	if late_head.waiting():
 		late_head.tick()
 	return PlayerFsm.NO_CHANGE
+
+
+## While the weapon is drawn back the bodies it may meet are made ready for exact cuts, one a tick: at the blow it cost 0.6 ms of
+## the one tick that has the most to do.
+const READY_FOE_M: float = 3.5
+
+func _ready_a_foe() -> void:
+	if not ExactCuts.enabled or weapon == null or ExactCuts.tuning().class_for(weapon.id, weapon.tags) == null:
+		return
+	for n: Node in player.get_tree().get_nodes_in_group(&"combat_actor"):
+		var a: CombatActor = n as CombatActor
+		if a != null and a.is_alive() and a.global_position.distance_squared_to(player.global_position) < READY_FOE_M * READY_FOE_M \
+				and a.ready_exact():
+			return
 
 
 ## Forward ground speed (m/s) of the lunge of the move in progress: the body covers MeleeProfile.lunge_m, fast at the start of the active

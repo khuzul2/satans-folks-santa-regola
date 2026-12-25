@@ -230,8 +230,11 @@ static func _warm_pipelines(cutter: Dismemberment, mesh: ArrayMesh) -> void:
 		var speck: MeshInstance3D = MeshInstance3D.new()
 		speck.mesh = mesh
 		speck.material_override = material
-		speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		holder.add_child(speck)
+	var clot: MeshInstance3D = MeshInstance3D.new()
+	clot.mesh = BloodFx._clot_mesh()
+	clot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(clot)
 	if GoreTuning.current().pieces_kill.y > 0:
 		var piece: MeshInstance3D = MeshInstance3D.new()
 		piece.mesh = FleshPieces.mesh_of(FleshPieces.Shape.LUMP)
@@ -358,7 +361,7 @@ func _brief(planner: ExactBody) -> void:
 	planner._snap_slicing = _job != null
 
 
-## Books a club's blow: everything that walks the mesh is done on a worker, and the wound by the next tick and the dent when ready (`_move_crushes`).
+## Books a club's blow: everything that walks the mesh is done on a worker, and the wound and then the dent are shown when ready (`_move_crushes`).
 func _book_crush(crush: Crush) -> void:
 	crush.planner = _planner()
 	_crushes.append(crush)
@@ -401,14 +404,14 @@ func _work(crush: Crush) -> void:
 	crush.segment = found.segment
 
 
-## Moves the oldest club blows on: each wound is shown by the tick after its blow (waiting out the rest of its task if need
-## be), its dent when that is ready. A blow waiting behind does not wait for a dent: it is waited for instead.
+## Moves the oldest club blows on: each wound is shown when it is ready (waited out only after `wound_wait_ticks`: the wait
+## was a stutter of up to 10 ms), its dent when that is ready. A blow waiting behind does not wait for a dent: it is waited for instead.
 func _move_crushes() -> void:
 	while not _crushes.is_empty():
 		var crush: Crush = _crushes[0]
 		var age: int = Engine.get_physics_frames() - crush.frame
 		var steady: int = ExactCuts.tuning().steady_ticks
-		var due: bool = WorkerThreadPool.is_task_completed(crush.task) or (not crush.shown and age > 0) or _crushes.size() > 1
+		var due: bool = WorkerThreadPool.is_task_completed(crush.task) or (not crush.shown and age >= ExactCuts.tuning().wound_wait_ticks) or _crushes.size() > 1
 		if steady > 0:
 			due = age >= (steady if crush.shown else 1) or _crushes.size() > 1
 		if not due:
@@ -422,8 +425,10 @@ func _move_crushes() -> void:
 ## The oldest club blow's wound and blood, on the main thread; then its dent is set going.
 func _show_wound() -> void:
 	var crush: Crush = _crushes[0]
-	WorkerThreadPool.wait_for_task_completion(crush.task)
 	var start: int = Time.get_ticks_usec()
+	WorkerThreadPool.wait_for_task_completion(crush.task)
+	record("crush_wait", Time.get_ticks_usec() - start)
+	start = Time.get_ticks_usec()
 	var made: ExactWound = crush.made
 	last_posed = crush.planner.last_posed
 	under_gear += crush.planner.under_gear
@@ -462,7 +467,9 @@ func _show_wound() -> void:
 ## The oldest club blow's dent and break. A dent that comes too long after the blow is not shown (a break still is).
 func _show_dent() -> void:
 	var crush: Crush = _crushes[0]
+	var start: int = Time.get_ticks_usec()
 	WorkerThreadPool.wait_for_task_completion(crush.task)
+	record("dent_wait", Time.get_ticks_usec() - start)
 	record("dent_work", crush.usec)
 	if crush.smash != null and _job == null:
 		var late_s: float = float(Time.get_ticks_msec() - crush.struck_ms) * 0.001
@@ -840,6 +847,7 @@ func _physics_process(delta: float) -> void:
 			landing.seen = _seen_pose()
 			landing.posed = MeshSlicer.skin(landing.src, landing.seen)
 	_land_forks(false)
+	_burst_on(false)
 	_move_crushes()
 	_bleed_on(delta)
 	for i: int in range(_late.size() - 1, -1, -1):
@@ -869,7 +877,7 @@ func finish() -> bool:
 	var steady: int = ExactCuts.tuning().steady_ticks
 	if _job.ticks < steady if steady > 0 else not WorkerThreadPool.is_task_completed(_job.task):
 		return false
-	flush()
+	_finish_job(false)
 	return true
 
 
@@ -877,8 +885,12 @@ func finish() -> bool:
 func flush() -> void:
 	_land_forks(true)
 	_finish_crushes()
-	if _job == null:
-		return
+	_burst_on(true)
+	if _job != null:
+		_finish_job(true)
+
+
+func _finish_job(at_once: bool) -> void:
 	var job: Job = _job
 	_job = null
 	var start: int = Time.get_ticks_usec()
@@ -891,7 +903,7 @@ func flush() -> void:
 		var usec: int = job.result.usec[stage]
 		record("slice_" + stage, usec)
 	last_result = job.result
-	_apply(job)
+	_apply(job, at_once)
 	record("apply", Time.get_ticks_usec() - start)
 
 
@@ -925,7 +937,8 @@ func _exit_tree() -> void:
 	_late.clear()
 
 
-func _apply(job: Job) -> void:
+## `at_once`: with everything that a bursting head throws, not a part of it a tick.
+func _apply(job: Job, at_once: bool = false) -> void:
 	var result: MeshSlicer.Result = job.result
 	if not result.ok:
 		Log.info(&"combat", &"exact_cut_failed", {"segment": job.segment, "gap": result.max_gap, "loops": result.loops,
@@ -977,6 +990,8 @@ func _apply(job: Job) -> void:
 	_gore(job, piece)
 	if job.burst != null:
 		_burst_head(job)
+		if at_once:
+			_burst_on(true)
 
 
 ## `push` with whatever of it (seen from above) points at the eyes taken out, and `away` of it added the other way: what is
@@ -1260,6 +1275,9 @@ func _start_burst(crush: Crush) -> bool:
 	return true
 
 
+var _burst_rest: Array[Callable] = []            # what a burst head still throws, a part a tick
+
+
 ## Where the head was: flesh, bone and hair, and a great spray.
 func _burst_head(job: Job) -> void:
 	var bone: int = _skeleton.find_bone("Head")
@@ -1267,8 +1285,19 @@ func _burst_head(job: Job) -> void:
 	var gore: GoreTuning = GoreTuning.current()
 	FleshPieces.burst(at, job.direction, gore.pieces_kill, true, true)
 	FleshPieces.burst(at, job.direction, gore.pieces_heavy, true)
-	BloodFx.clots(at, Vector3.UP, 1.5)
-	BloodFx.spawn_hit(at, job.direction + Vector3.UP * 0.6, 1.0, BloodFx.Kind.SLASH, false, false, job.direction + Vector3.UP * 0.4)
+	# (the clots and the spray cost 2 ms and 1 ms: each on a tick of its own, so that no frame has it all)
+	_burst_rest.append(func() -> void: BloodFx.clots(at, Vector3.UP, 1.5))
+	_burst_rest.append(func() -> void: BloodFx.spawn_hit(at, job.direction + Vector3.UP * 0.6, 1.0, BloodFx.Kind.SLASH, false, false,
+			job.direction + Vector3.UP * 0.4))
+
+
+## The next part of what a burst head throws; `all` of it for tools and tests.
+func _burst_on(all: bool) -> void:
+	while not _burst_rest.is_empty():
+		var part: Callable = _burst_rest.pop_front()
+		part.call()
+		if not all:
+			return
 
 
 func _bleed(info: HitInfo, result: HitResult, blow: BladePlane.Blow, wound: ExactWound, again: bool) -> void:

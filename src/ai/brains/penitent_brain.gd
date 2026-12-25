@@ -91,7 +91,7 @@ func _tick_flail(delta: float) -> void:
 		_flail_clip_left_s = maxf(actor.animator.length_of(actor.clip_of(&"flail")) if actor.animator != null else 1.0, 0.5)
 		actor.play(&"flail", 1.0, true)
 	var t: Node3D = _target()
-	if _flail_left_s <= 0.0 or (t != null and _dist() <= arch.notice_m) or actor.health < actor.actor_def.health:
+	if _flail_left_s <= 0.0 or (t != null and _dist() <= arch.notice_m) or actor.health < actor.health_max:
 		_call_the_band()
 
 
@@ -105,7 +105,7 @@ func _call_the_band() -> void:
 
 
 func _update_rage() -> void:
-	var low: bool = actor.health <= actor.actor_def.health * arch.rage_health_frac
+	var low: bool = actor.health <= actor.health_max * arch.rage_health_frac
 	if low and not enraged:
 		enraged = true
 		actor.damage_mult = arch.rage_damage_mult
@@ -120,7 +120,7 @@ func _check_relic(delta: float) -> void:
 	if _relic_check_s > 0.0:
 		return
 	_relic_check_s = 0.15
-	if actor.health > actor.actor_def.health * arch.kneel_weak_frac or _dist() > arch.kneel_range_m:
+	if actor.health > actor.health_max * arch.kneel_weak_frac or _dist() > arch.kneel_range_m:
 		return
 	var p: Player = _target() as Player
 	if p != null and relic_raised(p):

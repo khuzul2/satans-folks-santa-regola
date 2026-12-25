@@ -702,7 +702,7 @@ func _drive(p: Person, delta: float, index: int) -> void:
 		_maybe_make(p)
 		return
 	_animate(p, delta, index)
-	if p.body.health < p.def.health:
+	if p.body.health < p.body.health_max:
 		Game.npc(p.id).health = p.body.health   # a wound is kept while they have no body
 	if p.brain.provoked or (p.brain.mood != null and p.brain.routine_paused):
 		_unseat(p)

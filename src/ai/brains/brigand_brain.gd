@@ -6,14 +6,12 @@ extends HumanoidBrain
 ## `brigand_rout_frac` of it is down or has already run. One that has run `brigand_escape_m` from the player is gone into the dark.
 
 var _tuning: AmbushTuning
-var _flank_sign: float = 1.0
 var _band_check_s: float = 0.5
 
 
 func setup(a: CombatActor) -> void:
 	super.setup(a)
 	_tuning = AmbushTuning.load_default()
-	_flank_sign = 1.0 if _rng.randf() < 0.5 else -1.0
 
 
 func on_ally_died(_ally: CombatActor) -> void:
@@ -48,24 +46,3 @@ func tick(delta: float) -> void:
 		if t != null and _dist() >= _tuning.brigand_escape_m:
 			actor.reacted.emit(&"escaped")
 			actor.queue_free()
-
-
-## The circle slides round to the flank (the player's side or back) and holds its ring there.
-func _circle_move(delta: float, t: Node3D) -> void:
-	var rel: Vector3 = actor.global_position - t.global_position
-	rel.y = 0.0
-	var r: float = rel.length()
-	if r < 0.3:
-		return
-	var fwd: Vector3 = -t.global_transform.basis.z
-	var want: float = atan2(fwd.x, fwd.z) + deg_to_rad(arch.band_flank_deg) * _flank_sign
-	var diff: float = angle_difference(atan2(rel.x, rel.z), want)
-	var tangent: Vector3 = Vector3(rel.z, 0.0, -rel.x) / r
-	var radial: Vector3 = rel / r
-	var weight: float = clampf(absf(diff) / deg_to_rad(50.0), 0.0, 1.0)
-	var hold: float = clampf((_ring_m() - r) * 1.2, -1.0, 1.0)
-	var dir: Vector3 = tangent * signf(diff) * weight + radial * hold
-	if dir.length() > 0.05:
-		actor.wish(actor.steer_clear(dir), arch.circle_speed)
-	actor.turn_toward(t.global_position, delta)
-	actor.play_locomotion()

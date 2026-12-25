@@ -245,8 +245,8 @@ func _audit(res: Result, actors: Array[CombatActor], coord: AttackCoordinator) -
 		return
 	if not player.global_position.is_finite():
 		res.errors.append("player position not finite")
-	if coord.count(AttackCoordinator.Kind.MELEE) > 2:
-		res.errors.append("more than 2 melee tokens")
+	if coord.count(AttackCoordinator.Kind.MELEE) > Difficulty.now().melee_tokens:
+		res.errors.append("more melee tokens than the level allows")
 	for a: CombatActor in actors:
 		if not is_instance_valid(a):
 			continue
@@ -295,6 +295,8 @@ var wave_tell_scale: float = 0.1           # the bot plays the tell at a tenth o
 var wave_timeout_s: float = 150.0
 var wave_type: StringName = WaveDirector.TYPE_STRUCK   # P2-D: which night ambush the bot fights
 var lights_out: bool = false               # the arena torches are put out first (the shades keep out of every light, so the bot fights them in the dark)
+var charge_ticks: int = 0                  # > 0: every blow in a wave is held this long before it is let go (the charged blow); 0 = taps
+var _charge_until: int = 0
 var trace_s: float = 0.0                   # > 0: a line about the crowd every so many seconds
 var _shove_cooldown: int = 0
 var _last_probe: Vector3 = Vector3.ZERO
@@ -310,6 +312,7 @@ var _stuck_frames: int = 0
 func run_wave(slot: int, seed_value: int) -> WaveResult:
 	var res: WaveResult = WaveResult.new()
 	res.seed_value = seed_value
+	_charge_until = 0
 	weapon_slot = slot
 	Rng.configure(seed_value, 1)
 	_rng = Rng.stream(&"duel_bot")
@@ -381,10 +384,12 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 			res.started_elite += a.attacks_started
 	res.elites = director.spawned_elites
 	res.perk = director.controller.stats()
-	if res.peak_fodder_attackers > 4 or res.peak_fodder_tokens > 4:
-		res.errors.append("more than 4 fodder attackers (%d, tokens %d)" % [res.peak_fodder_attackers, res.peak_fodder_tokens])
-	if res.peak_elite_attackers > 2 or res.peak_melee_tokens > 2:
-		res.errors.append("more than 2 elite attackers (%d, tokens %d)" % [res.peak_elite_attackers, res.peak_melee_tokens])
+	var fodder_limit: int = Difficulty.now().fodder_tokens
+	var melee_limit: int = Difficulty.now().melee_tokens
+	if res.peak_fodder_attackers > fodder_limit or res.peak_fodder_tokens > fodder_limit:
+		res.errors.append("more than %d fodder attackers (%d, tokens %d)" % [fodder_limit, res.peak_fodder_attackers, res.peak_fodder_tokens])
+	if res.peak_elite_attackers > melee_limit or res.peak_melee_tokens > melee_limit:
+		res.errors.append("more than %d elite attackers (%d, tokens %d)" % [melee_limit, res.peak_elite_attackers, res.peak_melee_tokens])
 	if res.peak_alive > director.tuning.alive_max:
 		res.errors.append("more than %d wave actors alive (%d)" % [director.tuning.alive_max, res.peak_alive])
 	player.feed(PlayerCommand.new())
@@ -520,7 +525,10 @@ func _drive_wave(director: WaveDirector, frame: int) -> void:
 	elif dist <= reach + 0.2 and not player.combat.is_busy() and not player.combat.is_shoving() and _tap_cooldown <= 0 and frame >= _side_until - 20:
 		pressed = [InputActions.ATTACK] as Array[StringName]
 		_tap_cooldown = 4
+		_charge_until = frame + charge_ticks
 	held.append_array(pressed)
+	if pressed.is_empty() and frame < _charge_until:
+		held.append(InputActions.ATTACK)
 	if dist > reach * 3.0:
 		held.append(InputActions.SPRINT)
 	if frame < _block_until and pressed.is_empty() and not player.combat.is_busy():
@@ -533,10 +541,10 @@ func _audit_wave(res: WaveResult, director: WaveDirector, coord: AttackCoordinat
 		return
 	if not player.global_position.is_finite():
 		res.errors.append("player position not finite")
-	if coord.count(AttackCoordinator.Kind.MELEE) > 2:
-		res.errors.append("more than 2 melee tokens")
-	if coord.count(AttackCoordinator.Kind.FODDER) > 4:
-		res.errors.append("more than 4 fodder tokens")
+	if coord.count(AttackCoordinator.Kind.MELEE) > Difficulty.now().melee_tokens:
+		res.errors.append("more melee tokens than the level allows")
+	if coord.count(AttackCoordinator.Kind.FODDER) > Difficulty.now().fodder_tokens:
+		res.errors.append("more fodder tokens than the level allows")
 	for a: CombatActor in director.actors:
 		if not is_instance_valid(a):
 			continue

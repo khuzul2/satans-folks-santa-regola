@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
 [ext_resource type="Resource" path="res://content/actors/grips/grip_torch_l.tres" id="grip"]
 [ext_resource type="Resource" path="res://content/actors/grips/grip_club_zealot_r.tres" id="club"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/duellist.tres" id="m_duellist"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -19,27 +21,41 @@ min_range = 0.0
 max_range = 1.5
 reach_m = 1.5
 arc_deg = 100.0
-weight = 3.0
+weight = 2.0
 start_cue = &"swing_club_light"
 hit_cue = &"hit_flesh_blunt"
 
 [sub_resource type="Resource" id="Atk1"]
 script = ExtResource("atk")
 id = &"overhead"
-clip = &"Sword_Attack"
+clip = &"Zealot_Overhead"
 weapon_move = &"mv_club_heavy"
 kind = 1
-windup_s = 0.85
+windup_s = 0.95
 recover_floor_s = 0.6
 min_range = 0.0
 max_range = 1.5
 reach_m = 1.5
-arc_deg = 90.0
+arc_deg = 60.0
 weight = 1.0
 start_cue = &"swing_club_heavy"
 hit_cue = &"hit_flesh_blunt"
-clip_hit_start_s = 0.32
-clip_hit_end_s = 0.62
+
+[sub_resource type="Resource" id="AtkBackhand"]
+script = ExtResource("atk")
+id = &"backhand"
+clip = &"Zealot_Backhand"
+weapon_move = &"mv_club_light_2"
+kind = 0
+windup_s = 0.75
+recover_floor_s = 0.5
+min_range = 0.0
+max_range = 1.5
+reach_m = 1.5
+arc_deg = 120.0
+weight = 1.5
+start_cue = &"swing_club_light"
+hit_cue = &"hit_flesh_blunt"
 
 [sub_resource type="Resource" id="Atk2"]
 script = ExtResource("atk")
@@ -65,9 +81,11 @@ start_cue = &"swing_knife_light"
 [resource]
 script = ExtResource("arch")
 id = &"arch_zealot"
+manners = Array[ExtResource("fm")]([ExtResource("m_duellist")])
 brain = 1
-clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Zealot_Walk_Rec", &"run": &"Zealot_Run_Rec", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Guard_Block", &"flinch": &"Hit_Chest", &"death": &"Death01"})
-attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1")])
+clips = Dictionary[StringName, StringName]({&"idle": &"Idle", &"walk": &"Zealot_Walk_Rec", &"run": &"Zealot_Run_Rec", &"stagger": &"Hit_Chest", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"cower": &"Cower", &"block": &"Guard_Block", &"flinch": &"Hit_Chest", &"death": &"Death01", &"strafe_l": &"Zealot_StrafeL_Rec", &"strafe_r": &"Zealot_StrafeR_Rec", &"walk_back": &"Zealot_Back_Rec"})
+gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.6, &"strafe_r": 1.6, &"walk_back": 1.75})
+attacks = Array[ExtResource("atk")]([SubResource("Atk0"), SubResource("Atk1"), SubResource("AtkBackhand")])
 unarmed_attack = SubResource("Atk2")
 clip_library = "res://assets/forged/characters/clips/zealot_clips.res"
 walk_speed = 1.4

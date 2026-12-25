@@ -210,12 +210,13 @@ func test_the_new_rows_sit_under_volume_in_the_focus_chain() -> void:
 		assert_eq(menu.gameplay_button.get_node(menu.gameplay_button.focus_neighbor_bottom), menu.picture_button)
 		# The gore row and the test switch are on the Gameplay page, the gore row between the mouse rows and the switch.
 		var under: Control = menu.sensitivity_slider.get_node(menu.sensitivity_slider.focus_neighbor_bottom) as Control   # invert Y
-		var invert: Control = under
+		under = under.get_node(under.focus_neighbor_bottom) as Control
+		assert_eq(under, menu.difficulty_button, "the difficulty row, above the gore row")
 		under = under.get_node(under.focus_neighbor_bottom) as Control
 		if exact:
 			var gore: Button = under as Button
 			assert_true(gore != null and gore == menu.gore_button and gore.text.begins_with(tr("UI_GORE")), "the gore row")
-			assert_eq(gore.get_node(gore.focus_neighbor_top), invert)
+			assert_eq(gore.get_node(gore.focus_neighbor_top), menu.difficulty_button)
 			under = gore.get_node(gore.focus_neighbor_bottom) as Control
 		var doors: Button = under as Button
 		assert_true(doors != null and doors.text.begins_with(tr("UI_TEST_DOORS")), "the test switch for doors comes next; exact %s" % exact)

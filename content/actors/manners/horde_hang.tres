@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FightManner" format=3]
+
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"manner_horde_hang"
+hang_s = 4.0
+sprint_mult = 1.6
+ring_add_m = 1.8

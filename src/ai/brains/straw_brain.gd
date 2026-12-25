@@ -36,7 +36,7 @@ func tick(delta: float) -> void:
 		Audio.play_cue(&"ambush_rustle", actor.global_position + Vector3.UP)
 	if burning_left_s > 0.0:
 		burning_left_s -= delta
-		actor.apply_fire(maxf(actor.actor_def.health, 1.0) / maxf(_tuning.straw_burn_s, 0.1) * 1.15, delta)
+		actor.apply_fire(maxf(actor.health_max, 1.0) / maxf(_tuning.straw_burn_s, 0.1) * 1.15, delta)
 		if state == S.DEAD:
 			return
 	seen = _is_seen() and _dist() > _tuning.straw_free_m
