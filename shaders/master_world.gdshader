@@ -398,6 +398,7 @@ void fragment() {
 	float cart_fray = 0.0;        // the same by day, frayed so none of its pieces ends in a round smear
 	float road_w = 0.0;           // PM1-R5-R: 0..1 how much this pixel is gravel track (wet gravel darkens and glosses a little, never glares)
 	float cobble_w = 0.0;   // terrain: share of this ground that is cobble
+	bool paved_here = false;   // paving lies here, under mud or bare (P3-81)
 	float rock_w = 0.0;     // ... and rock
 	float yard_k = 0.0;     // 0..1 inside the inn's yard
 	float stone_ao = 1.0;   // the paving's own occlusion: low in its joints
@@ -436,6 +437,7 @@ void fragment() {
 		if (use_ctl) {
 			vec2 xz = v_world_pos.xz;
 			if (sw.a > 0.004) {
+				paved_here = true;
 				plaza_mud = mud_plaza(sw.a, xz, stone_far);
 				sw.r += plaza_mud;
 				sw.a -= plaza_mud;
@@ -443,6 +445,7 @@ void fragment() {
 			float yard = mud_yard(xz);
 			yard_k = yard;
 			if (mud_near_inn(xz)) {
+				paved_here = true;
 				// stones on the path to the door, churned mud round them
 				float stones = mud_inn_stones(xz, inn_far);
 				float fringe = mud_inn(xz, yard, stones);
@@ -691,7 +694,13 @@ void fragment() {
 		float det = dot(dPx, r1);
 		float relief_k = 1.0 - smoothstep(mix(12.0, 7.0, mire), mix(30.0, 22.0, mire), dist);
 		if (abs(det) > 0.0000001) {
-			n_world = normalize(abs(det) * n_world - sign(det) * relief_k * (dFdx(mire_h) * r1 + dFdy(mire_h) * r2));
+			// P3-81: where a stone shows the height drops to it within one pixel, a cliff the normal drew as a dark stitch
+			// along the paving. Mud has no slope steeper than one in one: by day such a step leans nothing. Only where paving
+			// lies: a road's ruts keep theirs (flattened, a steep one caught the sky as a pale line).
+			vec2 rise = vec2(dFdx(mire_h), dFdy(mire_h));
+			vec2 steep = abs(rise) / max(vec2(length(dPx), length(dPy)), vec2(0.000001));
+			rise *= 1.0 - (paved_here ? day_k : 0.0) * smoothstep(vec2(1.0), vec2(2.0), steep);
+			n_world = normalize(abs(det) * n_world - sign(det) * relief_k * (rise.x * r1 + rise.y * r2));
 		}
 		if (use_ctl) {
 			rough = mix(rough, 0.4, rut * 0.7);   // wet ruts, but not a glaze in dry daylight (the old 0.28 read as frost)

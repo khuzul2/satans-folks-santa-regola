@@ -21,6 +21,7 @@ const BACKDROP_MESHES: Array[String] = [
 ]
 
 static var _trees: Dictionary = {}       # grows: bool -> ShaderMaterial
+static var _south: ShaderMaterial
 static var _stand_in: ShaderMaterial
 static var _billboards: Dictionary = {}  # the plain material's path -> ShaderMaterial
 static var _trunks: Dictionary = {}      # a master_world material -> its copy that takes the foot mist
@@ -44,6 +45,16 @@ static func tree_material(grows: bool) -> ShaderMaterial:
 		_trees[grows] = mat
 	var found: ShaderMaterial = _trees[grows]
 	return found
+
+
+## The material of the trees behind the arrival (FarForest.south_cells): the far trees', full size but from very near.
+static func south_tree_material() -> ShaderMaterial:
+	if _south == null:
+		var t: FarLandTuning = load(TUNING_PATH) as FarLandTuning
+		_south = tree_material(false).duplicate() as ShaderMaterial
+		_south.set_shader_parameter(&"grow_from", t.south_grow_begin)
+		_south.set_shader_parameter(&"grow_to", t.south_grow_end)
+	return _south
 
 
 ## What the slice's own trees wear as billboards (VegetationField): the plain billboard material's picture with the foot
@@ -135,6 +146,7 @@ func _ready() -> void:
 	_materials.append_array(GroundMaterials.all())
 	_materials.append(tree_material(true))
 	_materials.append(tree_material(false))
+	_materials.append(south_tree_material())
 	_materials.append(stand_in_material())
 	billboard_material()
 	billboard_material(BILLBOARD_TALL_MATERIAL)

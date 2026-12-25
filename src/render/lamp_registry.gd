@@ -1,6 +1,7 @@
 class_name LampRegistry
 extends Node
 ## At most `lamp_max_shadows` (4, art-direction.md 9) lamps cast shadows: the burning ones nearest the camera.
+## A lamp farther off than its own range plus lamp_shadow_far_m takes no slot: nobody sees what it would cost.
 ## Lamps are Light3D nodes in group `lamp`; they register themselves by being in the group (a rescan
 ## every lamp_rescan_s) or through register(). The registry owns Light3D.shadow_enabled of every lamp.
 ##
@@ -92,7 +93,7 @@ func shadow_lamps() -> Array[Light3D]:
 	return out
 
 
-## The lamps that should cast shadows: the nearest `max` to the camera, with hysteresis for holders.
+## The lamps that should cast shadows: the nearest `max` to the camera that are not too far, with hysteresis for holders.
 func wanted_lamps() -> Array[Light3D]:
 	var cam: Camera3D = camera_override
 	if cam == null and is_inside_tree():
@@ -104,6 +105,8 @@ func wanted_lamps() -> Array[Light3D]:
 				or lamp.light_energy < tuning.lamp_shadow_min_energy:
 			continue
 		var d: float = lamp.global_position.distance_to(from)
+		if cam != null and d > _reach(lamp) + tuning.lamp_shadow_far_m:
+			continue
 		if _holders.has(lamp):
 			d *= tuning.lamp_hysteresis
 		scored.append({"lamp": lamp, "d": d})
@@ -116,6 +119,14 @@ func wanted_lamps() -> Array[Light3D]:
 		var picked: Light3D = scored[i]["lamp"]
 		out.append(picked)
 	return out
+
+
+static func _reach(lamp: Light3D) -> float:
+	var omni: OmniLight3D = lamp as OmniLight3D
+	if omni != null:
+		return omni.omni_range
+	var spot: SpotLight3D = lamp as SpotLight3D
+	return spot.spot_range if spot != null else 0.0
 
 
 func update(delta: float) -> void:

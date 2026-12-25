@@ -6,6 +6,7 @@ extends TestCase
 const SPOT: Vector2 = Vector2(5.0, 9.0)
 const AWAY: Vector3 = Vector3(600.0, 0.0, 9.0)
 const BUILD_TICKS: int = 200
+const LATE_TICKS: int = 1800            # the last one is home well before
 const WATCH_TICKS: int = 600
 const SET_DOWN_M: float = 2.0
 const NEVER: Array[String] = ["through_wall", "through_shut_door", "inside_solid", "under_ground", "fall_or_float", "two_in_one",
@@ -94,6 +95,24 @@ func test_the_night_is_the_watch_s() -> void:
 		elif _slice.director.body_of(id) != null:
 			watch += 1
 	assert_eq(watch, 2, "two on duty")
+
+
+## Somebody coming home late is in their doorway when the clock is set (one sleeps): the door is shut behind them.
+func test_a_door_does_not_stay_open_when_the_clock_is_set() -> void:
+	await _village(23.6)
+	var door: Door = null
+	for n: Node in _slice.world.find_children("door_square_row_1_front*", "AnimatableBody3D", true, false):
+		door = n as Door
+	assert_not_null(door, "the late one's door")
+	var opened: bool = false
+	for i: int in range(LATE_TICKS):
+		await _ticks(1)
+		if door.state() == Enums.DoorState.OPEN:
+			opened = true
+			break
+	assert_true(opened, "somebody comes home")
+	await _set_hour(2.0)
+	assert_true(door.state() != Enums.DoorState.OPEN, "the door is shut")
 
 
 func test_some_guests_sit_on_the_inn_benches_in_the_evening() -> void:

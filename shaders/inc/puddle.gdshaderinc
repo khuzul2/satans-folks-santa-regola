@@ -2,6 +2,7 @@
 // read it here, so a ring can only land on water. Needs noise.gdshaderinc included first.
 // MOOD-6: the churned mud of the square and the lanes and the pools in it are worked out here for both.
 
+#define ROAD_SMOOTH    // the ground and the rings read the day's road finely (P3-81)
 #include "res://shaders/inc/road_map.gdshaderinc"
 
 const float PUDDLE_SCALE = 0.9;       // puddle noise cycles per metre

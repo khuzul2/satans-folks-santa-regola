@@ -7,7 +7,17 @@
   "blunt_fingers": "welded",
   "under_skirt_pays": true,
   "style": "kirtle",
-  "day_tones": {"tunic": 1.38, "sleeve": 1.67, "skirt": 1.38, "hose": 2.9, "wrap": 1.8, "apron": 1.4, "wimple": 1.8, "coif": 1.8, "cuff": 2.2},
+  "day_tones": {
+    "tunic": 1.38,
+    "sleeve": 1.67,
+    "skirt": 1.38,
+    "hose": 2.9,
+    "wrap": 1.8,
+    "apron": 1.4,
+    "wimple": 1.8,
+    "coif": 1.8,
+    "cuff": 2.2
+  },
   "colours": {
     "skin": "#6C5A4E",
     "tunic": "#2F3A40",
@@ -61,7 +71,21 @@
     "grin": 1.0
   },
   "texture": {
-    "patches": 3, "patch_spots": [[579, 137], [882, 520], [804, 922]],
+    "patches": 3,
+    "patch_spots": [
+      [
+        579,
+        137
+      ],
+      [
+        882,
+        520
+      ],
+      [
+        804,
+        922
+      ]
+    ],
     "stains": 0.7,
     "soot": 0.2,
     "sweat": 0.4
@@ -120,10 +144,15 @@
       "skirt_ragged_m": 0.035,
       "skirt_base_m": 0.066,
       "skirt_top_m": 0.032,
-      "stride_pull": 2.0,
-      "stride_width_m": 0.12,
-      "stride_heel_m": 0.3,
-      "hem_z": 0.08
+      "hem_z": 0.08,
+      "stride_pull": 1.724,
+      "stride_width_m": 0.153,
+      "stride_heel_m": 0.195,
+      "stride_cap": 0.925,
+      "stride_front": 1.436,
+      "stride_start_m": 0.035,
+      "stride_shin_front": 0.11,
+      "thigh_in": 0.22
     },
     "colours": {
       "tunic": "#666560",

@@ -807,6 +807,8 @@ func _drop(p: Person) -> void:
 	p.seat = -1
 	if p.phase != Phase.OUT and p.door != &"":
 		_use_door(p.door, -1)
+		var door: Door = _doors.get(p.door)
+		_close_behind(p.door, door)                # taken off in the doorway (the clock was set): the house does not stand open
 	p.phase = Phase.OUT
 	p.door = &""
 	p.gate = &""
