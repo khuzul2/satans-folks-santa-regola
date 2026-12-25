@@ -56,6 +56,16 @@ static var _cached: RagdollTuning
 @export var skirt_topple_at_s: float = 0.15     # legs that barely fold leave it standing stooped: it is pushed over (RagdollFall.topple_ns)
 @export var skirt_topple_ns: float = 22.0
 
+@export_group("Skirt settle")        # the dead skirt sags onto the legs and the floor (shaders/inc/skirt_settle, SkirtSettle)
+@export var settle_cap_m: float = 0.24          # cloth past the waist comes down towards this height over the ground...
+@export var settle_knee_m: float = 0.1          # ... and below this height is left as it is
+@export var settle_ramp_from_m: float = -0.08   # along the legs, metres past the hips: none of it up to here...
+@export var settle_ramp_to_m: float = 0.22      # ... all of it from here
+@export var settle_widen: float = 0.2           # sideways, per metre from the legs' line, of the share of its height lost
+@export var settle_hips_near_m: float = 0.45    # it starts once the hips are this near the ground
+@export var settle_ease_s: float = 0.5
+@export var settle_cull_margin_m: float = 0.3   # the widened cloth stays inside the culling box
+
 @export_group("Broken limbs")            # a club's break: the joints next to it hold nothing
 @export var limp_back_deg: float = 10.0         # a knee or an elbow there gives this much the wrong way
 @export var limp_skirt_knee_flex_max_deg: float = 80.0     # ... and under a long skirt bends this far (a sound one: skirt_knee_flex_max_deg)
