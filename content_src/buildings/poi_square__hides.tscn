@@ -5,35 +5,35 @@
 [ext_resource type="PackedScene" path="res://scenes/props/forged/hide_frame_c.tscn" id="3_dhace"]
 [ext_resource type="PackedScene" path="res://scenes/props/forged/hide_frame_b.tscn" id="4_qky5u"]
 
-[node name="poi_square__hides" type="Node3D" unique_id=684108563]
+[node name="poi_square__hides" type="Node3D" unique_id=123837528]
 
-[node name="HideFrames" type="Node3D" parent="." unique_id=1123452891]
+[node name="HideFrames" type="Node3D" parent="." unique_id=739301088]
 script = ExtResource("1_ut7ua")
 
-[node name="hide_1" type="StaticBody3D" parent="HideFrames" unique_id=1134244178 instance=ExtResource("2_jah2h")]
+[node name="hide_1" type="StaticBody3D" parent="HideFrames" unique_id=818519695 instance=ExtResource("2_jah2h")]
 transform = Transform3D(0.88294756, 0, 0.46947157, 0, 1, 0, -0.46947157, 0, 0.88294756, -6.4, 0, -7.4)
 collision_mask = 0
 
-[node name="hide_2" type="StaticBody3D" parent="HideFrames" unique_id=1201687220 instance=ExtResource("3_dhace")]
+[node name="hide_2" type="StaticBody3D" parent="HideFrames" unique_id=1531622325 instance=ExtResource("3_dhace")]
 transform = Transform3D(0.92718387, 0, -0.37460658, 0, 1, 0, 0.37460658, 0, 0.92718387, 11.9, 0, -7.2)
 collision_mask = 0
 
-[node name="hide_3" type="StaticBody3D" parent="HideFrames" unique_id=1459832818 instance=ExtResource("4_qky5u")]
+[node name="hide_3" type="StaticBody3D" parent="HideFrames" unique_id=1967925926 instance=ExtResource("4_qky5u")]
 transform = Transform3D(0.28941923, 0, 1.0093247, 0, 1.05, 0, -1.0093247, 0, 0.28941923, -12.9, 0, -1.5)
 collision_mask = 0
 
-[node name="hide_4" type="StaticBody3D" parent="HideFrames" unique_id=1896173273 instance=ExtResource("2_jah2h")]
+[node name="hide_4" type="StaticBody3D" parent="HideFrames" unique_id=1222396489 instance=ExtResource("2_jah2h")]
 transform = Transform3D(0.92842704, 0, 0.14704841, 0, 0.94, 0, -0.14704841, 0, 0.92842704, 4.3, 0, -11.3)
 collision_mask = 0
 
-[node name="hide_5" type="StaticBody3D" parent="HideFrames" unique_id=2060119833 instance=ExtResource("4_qky5u")]
+[node name="hide_5" type="StaticBody3D" parent="HideFrames" unique_id=1200599794 instance=ExtResource("4_qky5u")]
 transform = Transform3D(0.52991927, 0, -0.8480481, 0, 1, 0, 0.8480481, 0, 0.52991927, 13.7, 0, -2.6)
 collision_mask = 0
 
-[node name="hide_6" type="StaticBody3D" parent="HideFrames" unique_id=435739165 instance=ExtResource("3_dhace")]
+[node name="hide_6" type="StaticBody3D" parent="HideFrames" unique_id=74707861 instance=ExtResource("3_dhace")]
 transform = Transform3D(0.7714506, 0, 0.46353427, 0, 0.9, 0, -0.46353427, 0, 0.7714506, -7.4, 0, -14.7)
 collision_mask = 0
 
-[node name="hide_7" type="StaticBody3D" parent="HideFrames" unique_id=33842196 instance=ExtResource("2_jah2h")]
+[node name="hide_7" type="StaticBody3D" parent="HideFrames" unique_id=1546095311 instance=ExtResource("2_jah2h")]
 transform = Transform3D(0.6526012, 0, 0.8352913, 0, 1.06, 0, -0.8352913, 0, 0.6526012, -13.7, 0, -5.7)
 collision_mask = 0

@@ -20,8 +20,8 @@
   "budget_triangles": 12000,
   "builder": "bell_tower",
   "bytes": 528180,
-  "file": "assets/forged/props/bell_tower_b.glb",
-  "id": "bell_tower_b",
+  "file": "assets/forged/props/bell_tower.glb",
+  "id": "bell_tower",
   "kind": "made",
   "length_m": 23.9517,
   "markers": {
@@ -41,9 +41,9 @@
       0.0409
     ],
     "high_lantern": [
-      1.4217,
+      1.852,
       16.1,
-      2.0276
+      1.9983
     ],
     "lantern": [
       -1.5793,
@@ -88,7 +88,7 @@
       ]
     ],
     "seed": 71,
-    "sill": 14.3,
+    "sill": 14.1,
     "slab": 0.36,
     "slits": [
       [
