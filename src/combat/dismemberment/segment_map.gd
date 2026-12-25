@@ -26,6 +26,9 @@ var patch_tris: Array[PackedInt32Array] = []               # where each triangle
 var patch_bind: PackedInt32Array = PackedInt32Array()      # the bone the patch goes with
 var patch_centre: PackedVector3Array = PackedVector3Array()   # mesh space, at rest
 var patch_radius: PackedFloat32Array = PackedFloat32Array()
+var patch_others: Array[PackedInt32Array] = []             # the other bones that move corners of the patch
+var patch_loose: PackedFloat32Array = PackedFloat32Array()    # the greatest share those have on a corner of it
+var patch_share: Array[PackedFloat32Array] = []            # ... and per triangle
 var patch_mid: Array[PackedVector3Array] = []              # per triangle of a patch: its middle at rest ...
 var patch_reach: Array[PackedFloat32Array] = []            # ... and how far its corners stand from it
 
@@ -178,7 +181,9 @@ func build_patches() -> void:
 			for k: int in range(3):
 				box = box.expand(vertices[indices[t + k]])
 		patch_centre.append(box.get_center())
-		patch_radius.append(box.size.length() * 0.5)
+		var loosest: float = 0.0
+		var others: PackedInt32Array = PackedInt32Array()
+		var shares: PackedFloat32Array = PackedFloat32Array()
 		var mids: PackedVector3Array = PackedVector3Array()
 		var reaches: PackedFloat32Array = PackedFloat32Array()
 		for t: int in patch_tris[p]:
@@ -187,9 +192,27 @@ func build_patches() -> void:
 			var c: Vector3 = vertices[indices[t + 2]]
 			var mid: Vector3 = (a + b + c) / 3.0
 			mids.append(mid)
+			var loose: float = 0.0
+			for k: int in range(3):
+				var i: int = indices[t + k] * stride
+				var own: float = 0.0
+				var whole: float = 0.0
+				for j: int in range(i, i + stride):
+					whole += weights[j]
+					if bones[j] == patch_bind[p]:
+						own += weights[j]
+					elif weights[j] > 0.0 and not others.has(bones[j]):
+						others.append(bones[j])
+				loose = maxf(loose, 1.0 - own / maxf(whole, 0.001))
+			loosest = maxf(loosest, loose)
+			shares.append(loose)
 			reaches.append(sqrt(maxf(mid.distance_squared_to(a), maxf(mid.distance_squared_to(b), mid.distance_squared_to(c)))))
 		patch_mid.append(mids)
 		patch_reach.append(reaches)
+		patch_radius.append(box.size.length() * 0.5)
+		patch_others.append(others)
+		patch_loose.append(loosest)
+		patch_share.append(shares)
 
 
 ## True when the mesh has at least two segments (a child recipe keeps every face in segment 0).

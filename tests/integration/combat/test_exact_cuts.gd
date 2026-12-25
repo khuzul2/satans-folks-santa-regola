@@ -505,7 +505,7 @@ func _exact_skins(node: Node) -> Array[ShaderMaterial]:
 	var out: Array[ShaderMaterial] = []
 	for found: Node in node.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = found as MeshInstance3D
-		if mi.mesh == null:
+		if mi.mesh == null or mi.get_parent().name == ExactBody.WARM_NAME:      # the speck that warms the shaders is no skin
 			continue
 		var mat: ShaderMaterial = mi.get_active_material(0) as ShaderMaterial
 		if mat != null and mat.shader != null and mat.shader.resource_path == ExactWounds.SHADER_PATH:
