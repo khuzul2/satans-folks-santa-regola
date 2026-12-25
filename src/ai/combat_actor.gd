@@ -1604,6 +1604,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 		_start_ragdoll(info)
 	else:
 		play(&"death", 1.0, not was_downed)
+	_settle_skirt(false)
 	BloodFx.pool(global_position + Vector3.UP * 0.1, 0.5, actor_def.age_group == Enums.AgeGroup.CHILD)
 	_register_corpse()
 
@@ -1812,6 +1813,12 @@ func _start_ragdoll(info: HitInfo) -> void:
 	ragdoll.start(skeleton, blow, history, wait, _hand_to_ragdoll)
 
 
+## A dead body in a long skirt: the cloth sags (SkirtSettle). `at_once`: a corpse laid out again has settled long ago.
+func _settle_skirt(at_once: bool) -> void:
+	if skeleton != null and not has_node(NodePath(SkirtSettle.NODE_NAME)):
+		SkirtSettle.attach(self, skeleton, ragdoll, at_once)
+
+
 ## The limbs a club has broken (ExactBody), as the fall needs them.
 func _broken_limbs() -> Array[ExactBrokenLimb]:
 	var out: Array[ExactBrokenLimb] = []
@@ -1880,6 +1887,7 @@ func lie_dead() -> void:
 		animator.tick(animator.length_of(clip_of(&"death")))     # the fade over
 		animator.tree.advance(0.0)                              # the clip begun...
 		animator.tree.advance(animator.length_of(clip_of(&"death")))   # ...and at its end
+	_settle_skirt(true)
 	_register_corpse()
 
 
