@@ -254,6 +254,10 @@ func test_with_steady_ticks_the_head_bursts_on_its_tick() -> void:
 		assert_true(job.ticks < 5, "not yet: %d" % job.ticks)
 	assert_true(e._job == null, "it has burst")
 	assert_eq(job.ticks, 5, "on the fifth tick")
+	assert_eq(e._burst_rest.size(), 2, "the clots and the spray each wait for a tick of their own")
+	for i: int in range(3):
+		await _tree.physics_frame
+	assert_true(e._burst_rest.is_empty(), "and have been thrown")
 
 
 func test_a_head_that_cannot_be_cut_is_dented_as_before() -> void:

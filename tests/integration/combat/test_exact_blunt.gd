@@ -554,3 +554,16 @@ func test_a_second_blow_on_the_spot_hits_harder() -> void:
 	_strike(a, at, Enums.BodyPart.TORSO, false)
 	await _shown(e)
 	assert_true(e.last_wound.force > first + ExactCuts.tuning().crush_again_force * 0.5, "%.2f after %.2f" % [e.last_wound.force, first])
+
+
+## The body a blow may meet is made ready while the club is drawn back: at the blow that is work in the tick that has the most to do.
+func test_a_foe_in_reach_is_ready_before_the_blow() -> void:
+	await _setup(CLUB)
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.TORSO])
+	assert_true(a.get_node_or_null(ExactBody.NAME) == null, "nothing is made for a foe nobody strikes at")
+	var attack: Array[StringName] = [InputActions.ATTACK]
+	_step(1, attack, attack)
+	_step(10, attack)
+	assert_eq(a.hits_taken, 0, "not struck yet")
+	assert_true(a.get_node_or_null(ExactBody.NAME) != null, "but ready")
+	assert_false(a.ready_exact(), "once")

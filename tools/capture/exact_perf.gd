@@ -299,6 +299,8 @@ func _clubbing() -> void:
 	_p.combat.cancel()
 	_p.combat.equip_slot(CLUB_SLOT)
 	_p.hit_landed.connect(_on_club_hit)
+	Audio.unpack_sounds()                        # (a headless run does not by itself)
+	ReadySounds.finish(true)
 	_driving = true
 	get_tree().physics_frame.connect(_drive)
 	await _wait(maxi(_warmup, 30))
@@ -337,6 +339,7 @@ func _drive() -> void:
 	_p._physics_process(1.0 / float(Engine.physics_ticks_per_second))
 	if not had_hit and _hit_part >= 0:
 		_hit_us = start
+		ExactBody.record("blow", Time.get_ticks_usec() - start)      # the player's tick in which the club lands
 
 
 func _on_club_hit(_info: HitInfo, result: HitResult, _point: Vector3) -> void:
