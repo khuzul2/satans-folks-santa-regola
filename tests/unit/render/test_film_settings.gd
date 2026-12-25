@@ -265,10 +265,10 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			if row == menu.gameplay_back_button:
 				break
 		var more: int = 1 if exact else 0
-		assert_eq(rows.size(), 4 + more, "sensitivity, invert, gore, test doors, Back; exact %s" % exact)
+		assert_eq(rows.size(), 5 + more, "sensitivity, invert, difficulty, gore, test doors, Back; exact %s" % exact)
 		assert_eq(rows[0], menu.sensitivity_slider)
 		if exact:
-			var gore: Button = rows[2] as Button
+			var gore: Button = rows[3] as Button
 			assert_true(gore != null and gore == menu.gore_button and gore.text.begins_with(menu.tr(&"UI_GORE")), "the gore row")
 		assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
 		menu.free()

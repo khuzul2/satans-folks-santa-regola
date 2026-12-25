@@ -44,6 +44,7 @@ static var _corpses: Array[CombatActor] = []
 var actor_id: StringName = &""
 var weapon_def: WeaponDef
 var health: float = 100.0
+var health_max: float = 100.0      # the ActorDef's, times the difficulty's health_mult (not for fodder), fixed at spawn
 var poise: float = 100.0
 var poise_max: float = 100.0
 var part_damage: Dictionary[Enums.BodyPart, float] = {}
@@ -133,7 +134,7 @@ func _ready() -> void:
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
-	health = actor_def.health
+	apply_difficulty_health()
 	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
 	poise = poise_max
 	guard = archetype.guard
@@ -146,6 +147,12 @@ func _ready() -> void:
 	if not dormant:
 		finish_build()
 		_join()
+
+
+## Full health again, scaled by the difficulty (game-design.md 8.9): at spawn, and once more when a body is made fodder after it.
+func apply_difficulty_health() -> void:
+	health_max = actor_def.health * (1.0 if is_fodder() else Difficulty.now().health_mult)
+	health = health_max
 
 
 ## LOOK-11: the body is put together in BUILD_STEPS parts, so that one built ahead costs no single long frame (a spawn does them all at once).
@@ -229,6 +236,7 @@ func wake() -> void:
 	if _ahead_of > 0:
 		_rng.randi_range(0, _ahead_of - 1)
 	dormant = false
+	apply_difficulty_health()                            # the level may have changed since it was built
 	_take_id()
 	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
 	visible = true
@@ -1095,7 +1103,7 @@ func defender_state() -> DefenderState:
 	d.is_player = false
 	d.age_group = actor_def.age_group
 	d.health = health
-	d.health_max = actor_def.health
+	d.health_max = health_max
 	d.armour = actor_def.armour
 	d.poise = poise
 	d.part_damage = part_damage.duplicate()
@@ -1250,7 +1258,7 @@ func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 		kind = BloodFx.Kind.PIERCE
 	var at: Vector3 = info.point if info.point != Vector3.ZERO else chest()
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
-	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
+	var sev: float = clampf(result.damage_dealt / maxf(health_max * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	if exact:
 		return                                       # ExactBody bursts at the true skin point and draws the wound itself
@@ -1412,7 +1420,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	if body == Body.DEAD:
 		return
 	if archetype.immortal:
-		health = actor_def.health
+		health = health_max
 		part_damage.clear()
 		return
 	if archetype.revives and result != null:
@@ -1617,7 +1625,7 @@ func _go_down() -> void:
 func _get_up_again() -> void:
 	if _tuning_ambush == null:
 		_tuning_ambush = AmbushTuning.load_default()
-	health = actor_def.health * _tuning_ambush.revive_health_frac
+	health = health_max * _tuning_ambush.revive_health_frac
 	part_damage.clear()
 	begin_rise(_tuning_ambush.rise_s, true)
 

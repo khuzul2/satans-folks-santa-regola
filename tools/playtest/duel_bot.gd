@@ -245,8 +245,8 @@ func _audit(res: Result, actors: Array[CombatActor], coord: AttackCoordinator) -
 		return
 	if not player.global_position.is_finite():
 		res.errors.append("player position not finite")
-	if coord.count(AttackCoordinator.Kind.MELEE) > 2:
-		res.errors.append("more than 2 melee tokens")
+	if coord.count(AttackCoordinator.Kind.MELEE) > Difficulty.now().melee_tokens:
+		res.errors.append("more melee tokens than the level allows")
 	for a: CombatActor in actors:
 		if not is_instance_valid(a):
 			continue
@@ -381,10 +381,12 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 			res.started_elite += a.attacks_started
 	res.elites = director.spawned_elites
 	res.perk = director.controller.stats()
-	if res.peak_fodder_attackers > 4 or res.peak_fodder_tokens > 4:
-		res.errors.append("more than 4 fodder attackers (%d, tokens %d)" % [res.peak_fodder_attackers, res.peak_fodder_tokens])
-	if res.peak_elite_attackers > 2 or res.peak_melee_tokens > 2:
-		res.errors.append("more than 2 elite attackers (%d, tokens %d)" % [res.peak_elite_attackers, res.peak_melee_tokens])
+	var fodder_limit: int = Difficulty.now().fodder_tokens
+	var melee_limit: int = Difficulty.now().melee_tokens
+	if res.peak_fodder_attackers > fodder_limit or res.peak_fodder_tokens > fodder_limit:
+		res.errors.append("more than %d fodder attackers (%d, tokens %d)" % [fodder_limit, res.peak_fodder_attackers, res.peak_fodder_tokens])
+	if res.peak_elite_attackers > melee_limit or res.peak_melee_tokens > melee_limit:
+		res.errors.append("more than %d elite attackers (%d, tokens %d)" % [melee_limit, res.peak_elite_attackers, res.peak_melee_tokens])
 	if res.peak_alive > director.tuning.alive_max:
 		res.errors.append("more than %d wave actors alive (%d)" % [director.tuning.alive_max, res.peak_alive])
 	player.feed(PlayerCommand.new())
@@ -533,10 +535,10 @@ func _audit_wave(res: WaveResult, director: WaveDirector, coord: AttackCoordinat
 		return
 	if not player.global_position.is_finite():
 		res.errors.append("player position not finite")
-	if coord.count(AttackCoordinator.Kind.MELEE) > 2:
-		res.errors.append("more than 2 melee tokens")
-	if coord.count(AttackCoordinator.Kind.FODDER) > 4:
-		res.errors.append("more than 4 fodder tokens")
+	if coord.count(AttackCoordinator.Kind.MELEE) > Difficulty.now().melee_tokens:
+		res.errors.append("more melee tokens than the level allows")
+	if coord.count(AttackCoordinator.Kind.FODDER) > Difficulty.now().fodder_tokens:
+		res.errors.append("more fodder tokens than the level allows")
 	for a: CombatActor in director.actors:
 		if not is_instance_valid(a):
 			continue

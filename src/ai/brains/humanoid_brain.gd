@@ -29,7 +29,7 @@ func on_disarmed() -> void:
 func _check_morale() -> void:
 	if arch.flee_health_frac <= 0.0 or fled or state == S.DEAD:
 		return
-	if actor.health <= actor.actor_def.health * arch.flee_health_frac:
+	if actor.health <= actor.health_max * arch.flee_health_frac:
 		_flee()
 
 
@@ -85,7 +85,7 @@ func _try_guard(delta: float) -> bool:
 	if _guard_roll_left_s > 0.0:
 		return false
 	_guard_roll_left_s = arch.guard_roll_s
-	if _block_cool_s <= 0.0 and _rng.randf() < arch.block_chance:
+	if _block_cool_s <= 0.0 and _rng.randf() < _block_chance():
 		_proactive_guard = true
 		_release_token()
 		_enter(S.BLOCK)
@@ -108,10 +108,15 @@ func _enter(next: S) -> void:
 	super._enter(next)
 
 
+func _combo_chance() -> float:
+	return arch.combo_chance + Difficulty.now().combo_add
+
+
 func _after_recover() -> void:
 	var t: Node3D = _target()
-	if t != null and not _combo_done and arch.combo_chance > 0.0 and attack != null and not actor.disarmed \
-			and _dist() <= attack.max_range + 0.4 and _rng.randf() < arch.combo_chance:
+	var chance: float = _combo_chance()
+	if t != null and not _combo_done and chance > 0.0 and attack != null and not actor.disarmed \
+			and _dist() <= attack.max_range + 0.4 and _rng.randf() < chance:
 		_combo_done = true
 		cooldown_s = 0.0
 		if _try_token():

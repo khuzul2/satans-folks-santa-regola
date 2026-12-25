@@ -20,6 +20,7 @@ class Plan:
 
 
 const ATTACK_STATES: Array[int] = [S.WINDUP, S.ACTIVE]
+const BLOW_WAIT_MAX_S: float = 0.45          # a windup held longer than this to keep the gap is not begun yet
 
 var actor: CombatActor
 var arch: ArchetypeDef
@@ -180,7 +181,7 @@ func _enter(next: S) -> void:
 			actor.play(attack.clip, 1.0)
 		S.RECOVER:
 			_release_token()
-			cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) / _aggression()
+			cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) * _cooldown_mult() / _aggression()
 		S.BLOCK:
 			actor.blocking = true
 			actor.block_age_s = 0.0
@@ -201,6 +202,10 @@ func _enter(next: S) -> void:
 	if previous == S.BLOCK and next != S.BLOCK:
 		actor.blocking = false
 		_block_cool_s = arch.block_cooldown_s
+
+
+func _cooldown_mult() -> float:
+	return Difficulty.now().cooldown_mult
 
 
 func _aggression() -> float:
@@ -227,6 +232,7 @@ func _release_token() -> void:
 	if has_token:
 		has_token = false
 	_coordinator.release(actor)
+	_coordinator.unbook_blow(actor)
 
 
 func _try_token() -> bool:
@@ -296,7 +302,9 @@ func _plan(atk: AttackDef) -> Plan:
 
 func _begin_windup() -> void:
 	plan = _plan(attack)
+	plan.windup = _levelled_windup(plan.windup)
 	plan.profile = WindupProfile.build(plan.windup, plan.hit_s, plan.apex_s)      # after the subclass scaled windup (rage tempo)
+	_keep_blow_gap()
 	struck = false
 	actor.attacks_started += 1
 	actor.swing_id += 1
@@ -305,6 +313,31 @@ func _begin_windup() -> void:
 		Audio.play_cue(attack.start_cue, actor.global_position + Vector3.UP)
 	elif arch.cue_attack != &"":
 		Audio.play_cue(arch.cue_attack, actor.global_position + Vector3.UP)
+
+
+## The windup at the difficulty's pace, never made shorter than the shortest readable telegraph (art-direction.md 5.6).
+func _levelled_windup(windup: float) -> float:
+	var r: MotionRules = WindupProfile.rules()
+	var floor_s: float = r.fodder_windup_min_s if actor.is_fodder() else r.enemy_windup_min_s
+	return maxf(windup * Difficulty.now().windup_mult, minf(windup, floor_s))
+
+
+## The blows of two enemies never open closer than blow_gap_s: this one holds the top of its windup longer if it must.
+func _keep_blow_gap() -> void:
+	var extra: float = _coordinator.book_blow(actor, plan.windup)
+	if extra > 0.0:
+		_hold_longer(extra)
+
+
+func _hold_longer(extra: float) -> void:
+	plan.windup += extra
+	plan.profile.wind_s += extra
+	plan.profile.hold_s += extra
+
+
+## False while a windup begun now would have to hold its top for long to keep the gap: the body waits a moment instead.
+func _strike_slot_free() -> bool:
+	return attack == null or _coordinator.blow_delay(actor, attack.windup_s) <= BLOW_WAIT_MAX_S
 
 
 func _target_swinging() -> bool:
@@ -323,7 +356,7 @@ func _watch_swings(delta: float) -> void:
 	if swinging and not _target_was_swinging:
 		swings_seen += 1
 		if _block_cool_s <= 0.0 and _dist() < 3.2 and not actor.disarmed and _can_block_now() \
-				and _rng.randf() < arch.block_chance:
+				and _rng.randf() < _block_chance():
 			_block_in_s = lerpf(arch.block_react_min_s, arch.block_react_max_s, _rng.randf())
 	_target_was_swinging = swinging
 	if swinging:
@@ -336,6 +369,10 @@ func _watch_swings(delta: float) -> void:
 			_block_in_s = -1.0
 			if _can_block_now() and swinging:
 				_enter(S.BLOCK)
+
+
+func _block_chance() -> float:
+	return minf(arch.block_chance * Difficulty.now().block_mult, maxf(Difficulty.BLOCK_CAP, arch.block_chance))
 
 
 func _can_block_now() -> bool:
@@ -378,7 +415,7 @@ func _tick_approach(delta: float) -> void:
 		if attack == null:
 			attack = _choose_attack(d)
 			reach_to = actor.engage_range_m(attack)
-		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0:
+		if d <= reach_to and actor.facing_error_deg(t.global_position) < 40.0 and _strike_slot_free():
 			_enter(S.WINDUP)
 			return
 		actor.go_to(t.global_position, arch.run_speed)

@@ -15,6 +15,9 @@ const SENS_MAX: float = 3.0
 const FOV_MIN: float = 60.0
 const FOV_MAX: float = 100.0
 const GORE_KEYS: Array[StringName] = [&"UI_GORE_NORMAL", &"UI_GORE_HIGH", &"UI_GORE_EXTREME"]
+const DIFFICULTY_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY", &"UI_DIFFICULTY_MEDIUM", &"UI_DIFFICULTY_HARD"]
+const DIFFICULTY_NOTE_KEYS: Array[StringName] = [&"UI_DIFFICULTY_EASY_NOTE", &"UI_DIFFICULTY_MEDIUM_NOTE", &"UI_DIFFICULTY_HARD_NOTE"]
+const DIFFICULTY_NOTE_SIZE: int = 16
 const FILM_KEYS: Array[StringName] = [&"UI_OFF", &"UI_FILM_FINE", &"UI_FILM_STRONG", &"UI_FILM_CUSTOM"]
 const PERCENT_STEP: float = 5.0
 const SIZE_STEP: float = 0.1
@@ -66,6 +69,8 @@ var picture_reset_button: Button
 var gameplay_page: VBoxContainer
 var gameplay_button: Button
 var gameplay_back_button: Button
+var difficulty_button: Button
+var difficulty_note: Label
 var sensitivity_slider: HSlider
 var gore_button: Button              # null without the exact cuts
 var gamma_slider: HSlider
@@ -329,6 +334,12 @@ func _gameplay_page(parent: Control) -> void:
 	sensitivity_slider = _slider(gameplay_page, &"UI_SENSITIVITY", SENS_MIN, SENS_MAX, 0.05, Settings.mouse_sensitivity,
 			_on_sensitivity)
 	_toggle(gameplay_page, &"UI_INVERT_Y", Settings.invert_y, _on_invert)
+	difficulty_button = _button(gameplay_page, &"UI_DIFFICULTY", _on_difficulty)
+	difficulty_note = Label.new()
+	difficulty_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	difficulty_note.add_theme_font_size_override(&"font_size", DIFFICULTY_NOTE_SIZE)
+	gameplay_page.add_child(difficulty_note)
+	_refresh_difficulty()
 	if ExactCuts.enabled:     # the gore choices come with the exact cuts for now
 		gore_button = _button(gameplay_page, &"UI_GORE", _on_gore)
 		gore_button.text = _gore_text()
@@ -563,6 +574,17 @@ func _preview_sfx() -> void:
 	sfx_preview.bus = cue.bus
 	sfx_preview.volume_db = cue.volume_db
 	sfx_preview.play()
+
+
+## Easy, Medium, Hard, round again (game-design.md 8.9).
+func _on_difficulty() -> void:
+	Settings.difficulty = (Settings.difficulty + 1) % DIFFICULTY_KEYS.size()
+	_refresh_difficulty()
+
+
+func _refresh_difficulty() -> void:
+	difficulty_button.text = "%s:  %s" % [tr(&"UI_DIFFICULTY"), tr(DIFFICULTY_KEYS[Settings.difficulty])]
+	difficulty_note.text = tr(DIFFICULTY_NOTE_KEYS[Settings.difficulty])
 
 
 ## Normal, High, Extreme, round again.

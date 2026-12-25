@@ -29,6 +29,13 @@ UI_VOLUME,Volume
 UI_VOLUME_MUSIC,Music volume
 UI_VOLUME_SFX,Effects volume
 UI_GAMEPLAY,Gameplay
+UI_DIFFICULTY,Difficulty
+UI_DIFFICULTY_EASY,Easy
+UI_DIFFICULTY_MEDIUM,Medium
+UI_DIFFICULTY_HARD,Hard
+UI_DIFFICULTY_EASY_NOTE,"Twice the stamina: brawl without much thought."
+UI_DIFFICULTY_MEDIUM_NOTE,"Harder enemies, the usual stamina."
+UI_DIFFICULTY_HARD_NOTE,"Much harder. Avoid fights, or plan every one."
 UI_GORE,Gore
 UI_GORE_NORMAL,Normal
 UI_GORE_HIGH,High

@@ -26,7 +26,7 @@ static func build(actor_id: StringName, faction: Enums.Faction, atk: AttackDef, 
 	h.attacker_faction = faction
 	h.severity = atk.severity if atk.severity > 0 else maxi(profile_severity, 1)
 	if h.kind == Enums.MoveKind.HEAVY:
-		h.severity = mini(h.severity + 1, 3)
+		h.severity = mini(h.severity + 1 + Difficulty.now().severity_heavy_add, 3)
 	return h
 
 
@@ -60,8 +60,10 @@ static func _press(target: Node, result: HitResult) -> void:
 	var now: int = SimTicks.now()
 	var id: int = target.get_instance_id()
 	var landed: int = _last_fodder_landed[id] if _last_fodder_landed.has(id) else SimTicks.NEVER
-	if SimTicks.passed(landed, tuning.pressure_window_s) \
-			and Game.state.player.wound_points < tuning.wave_wound_cap:
+	var level: DifficultyDef = Difficulty.now()
+	var cap: int = level.wave_wound_cap if level.wave_wound_cap > 0 else tuning.wave_wound_cap
+	if SimTicks.passed(landed, tuning.pressure_window_s * level.pressure_window_mult) \
+			and Game.state.player.wound_points < cap:
 		_last_fodder_landed[id] = now
 		return
 	result.severity = 0

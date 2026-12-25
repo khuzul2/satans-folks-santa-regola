@@ -22,6 +22,7 @@ const SAVED: Dictionary = {
 	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
 	"access": ["subtitles", "head_bob", "gore_level"],
+	"gameplay": ["difficulty"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -49,6 +50,11 @@ var gore_level: int = 0:
 	set(value):
 		gore_level = clampi(value, 0, DismemberGuard.Gore.EXTREME)
 		DismemberGuard.gore_level = gore_level as DismemberGuard.Gore
+
+# How hard the fights are, a Difficulty.Level (game-design.md 8.9): 0 Easy, 1 Medium, 2 Hard. Read through Difficulty.now().
+var difficulty: int = 1:
+	set(value):
+		difficulty = clampi(value, 0, Difficulty.Level.HARD)
 
 ## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
 var test_doors_unlocked: bool = false:
@@ -98,13 +104,15 @@ func load_settings(path: String = PATH) -> bool:
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
 	if ExactCuts.enabled and takes_gore_from(path):     # the gore choices come with the exact cuts for now
 		gore_level = roundi(clampf(_number(cfg, "gore_level", 0.0, "access"), 0.0, DismemberGuard.Gore.EXTREME))
+	if takes_gore_from(path):     # a test or a capture runs on the difficulty it sets, not the player's
+		difficulty = roundi(clampf(_number(cfg, "difficulty", difficulty, "gameplay"), 0.0, Difficulty.Level.HARD))
 	_load_film(cfg)
 	if path == file_path:
 		_saved = _state()
 	return true
 
 
-## Tests and captures run with the gore on, whatever the player has chosen in their own file.
+## Tests and captures run with the gore on and their own difficulty, whatever the player has chosen in their own file.
 func takes_gore_from(path: String) -> bool:
 	return not (tool_run and path == PATH)
 
