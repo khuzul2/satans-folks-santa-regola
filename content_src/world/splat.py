@@ -6,22 +6,31 @@ Channels: R mud, G forest floor, B rock, A cobble. The four weights sum to 255.
 R "mud" is the wet track: roads, lanes and the POI yards only. Everything else that is not rock or cobble is
 "forest floor", which the shader tints per place (meadow, scree, forest) from ground_ctl.png.
 
-Also writes content_src/world/out/ground_ctl.png (RGBA 8-bit, 1024 x 1024, same pixel layout, linear):
-  R  signed distance to the nearest road edge, (edge_m + 3) / 8 (0.375 = the edge, below = on the road)
-  G  half width of that road / 4 m (the shader puts the wheel ruts at a share of it)
-  B  meadow share 0..1 (alpine grass .. bare scree/dry earth)
-  A  forest share 0..1 (dark needle floor under the pines)
+The game's maps are in assets/forged/world, and the two that are sources there were approved by eye (VIS-38):
+  ground_ctl.png  the control map (RGBA, 1024 x 1024, same pixel layout, linear), never written here:
+                    R  signed distance to the nearest road edge, (edge_m + 3) / 8 (0.375 = the edge, below = on the road)
+                    G  half width of that road / 4 m (the shader puts the wheel ruts at a share of it)
+                    B  meadow share 0..1 (alpine grass .. bare scree/dry earth)
+                    A  forest share 0..1 (dark needle floor under the pines)
+  splat.png       the ground weights the game draws with, an earlier bake of the land than out/splat.png, which only
+                  tints the far chunk meshes (tools/world/build_terrain.gd). Never copy the one over the other.
+This script builds the day's two road maps from ground_ctl.png and writes them there when a pixel differs:
+ground_road.png (the turf's) and road_mud.png (the mud's). A plain run gives exactly the committed maps.
 
-Run:  python content_src/world/splat.py
+Run:  python content_src/world/splat.py          (then python tools/gd.py import)
+      python content_src/world/splat.py --check  (writes nothing; fails if a committed road map is out of date)
 """
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
 import height_base as hb
+
+GAME_MAPS = Path(__file__).resolve().parents[2] / "assets/forged/world"
 
 VILLAGE_RADIUS = 125.0
 ROCK_SLOPE_LOW = 38.0   # degrees where rock starts to show
@@ -37,9 +46,8 @@ def disc(cx, cz, radius, fade):
 
 
 def road_edge(res):
-    """Distance to the nearest road edge in metres (negative on the road) and the half width of that road."""
+    """Distance to the nearest road edge in metres (negative on the road)."""
     edge = np.full(hb.XX.shape, 99.0)
-    half_w = np.full(hb.XX.shape, 2.5)
     reach = 6.0
     for road in res["roads"]:
         pts = hb.catmull(road["points"], 0.5)
@@ -52,45 +60,8 @@ def road_edge(res):
             if i0 >= i1 or j0 >= j1:
                 continue
             e = np.hypot(hb.XX[j0:j1, i0:i1] - px, hb.ZZ[j0:j1, i0:i1] - pz) - half
-            se = edge[j0:j1, i0:i1]
-            better = e < se
-            se[better] = e[better]
-            half_w[j0:j1, i0:i1][better] = half
-    return edge, half_w
-
-
-def value_noise(seed, cell):
-    rng = np.random.default_rng(seed)
-    g = rng.random((hb.N // int(cell) + 3, hb.N // int(cell) + 3))
-    ys = (np.arange(hb.N) / cell)
-    i = ys.astype(int)
-    f = ys - i
-    f = f * f * (3 - 2 * f)
-    rows = g[i][:, :] * (1 - f)[:, None] + g[i + 1] * f[:, None]
-    return rows[:, i] * (1 - f)[None, :] + rows[:, i + 1] * f[None, :]
-
-
-def ctl_map(res, slope, edge, half_w):
-    h = res["height"].astype(np.float64)
-    r = np.hypot(hb.XX, hb.ZZ)
-    n_big = 0.6 * value_noise(11, 40) + 0.4 * value_noise(12, 14)
-    n_small = value_noise(13, 6)
-    meadow = 1.0 - hb.smoothstep(14.0, 30.0, slope)              # flat ground is grass
-    meadow *= 1.0 - hb.smoothstep(110.0, 230.0, h) * 0.8         # high ground is scree
-    meadow = np.clip(meadow + (n_big - 0.5) * 1.1 + 0.15, 0.0, 1.0)
-    meadow = np.clip(meadow * (0.85 + 0.3 * n_small), 0.0, 1.0)
-    fd = res["floor_d"]  # distance from the valley floor edge: the walls are forest, far ground is canopy dark
-    forest = hb.smoothstep(0.0, 16.0, fd) * 1.1 + hb.smoothstep(105.0, 190.0, r) * 0.25
-    forest = np.clip(forest + (value_noise(14, 28) - 0.5) * 0.9 * (1.0 - hb.smoothstep(40.0, 80.0, fd)), 0.0, 1.0)
-    forest = np.maximum(forest, hb.smoothstep(55.0, 100.0, fd))   # no bare ground behind the far trees
-    forest *= 1.0 - np.maximum(0.0, 1.0 - hb.smoothstep(0.0, 6.0, edge + 1.0))
-    meadow *= 1.0 - forest * 0.8
-    out = np.zeros((hb.N, hb.N, 4))
-    out[..., 0] = np.clip((edge + 3.0) / 8.0, 0.0, 1.0)
-    out[..., 1] = np.clip(half_w / 4.0, 0.0, 1.0)
-    out[..., 2] = meadow
-    out[..., 3] = forest
-    return out
+            np.minimum(edge[j0:j1, i0:i1], e, out=edge[j0:j1, i0:i1])
+    return edge
 
 
 DOOR_YARD_RADIUS = 3.2
@@ -193,11 +164,6 @@ def to_pixels(w):
     return q.astype(np.uint8)
 
 
-def to_pixels_raw(c):
-    p = 0.25 * (c[:-1, :-1] + c[1:, :-1] + c[:-1, 1:] + c[1:, 1:])
-    return np.floor(np.clip(p, 0, 1) * 255.0 + 0.5).astype(np.uint8)
-
-
 # VIS-36. ground_road.png is the turf's road map, not a distance map: in the areas below its edge distance carries
 # DAY_EDGE_SHIFT_M (+0.55 m) on top of the true one. By day the turf and the tint under it read it. It holds what the game really reads from
 # ground_ctl.png (Godot's import rewrites colours under a low alpha, which is most of every road), so the approved
@@ -212,12 +178,11 @@ DAY_TRUE_ROAD = {
     "forest_road": (-10.0, 10.0, 245.0, 345.0),
 }
 DAY_BLEND_M = 2.5
-# MOOD-6: the road between the gate and the crossroads, which the imported ground_ctl.png loses almost wholly: by day it
-# is closed again as a narrow track along the south road's line. x from, x to, z from, z to, half width (m); nothing
+# MOOD-6: the road between the gate and the crossroads, which the imported ground_ctl.png loses
+# almost wholly: by day it is closed again as a narrow track along the south road's line. x from, x to, z from, z to, half width (m); nothing
 # that is already road is narrowed or widened.
-# To take this road out alone: empty the dictionary, rebuild ground_road.png and road_mud.png from the committed
-# ground_ctl.png (VIS-38), then adapt tests/unit/render/test_sward_ground.gd and test_road_mud.gd, art-direction.md (the
-# "Mud is the normal ground" point) and VIS-38.
+# To take this road out alone: empty the dictionary, run this script, then adapt tests/unit/render/test_sward_ground.gd
+# and test_road_mud.gd and art-direction.md (the "Mud is the normal ground" point).
 DAY_CLOSED_ROAD = {
     "gate_to_crossroads": (-6.0, 8.0, 138.0, 198.0, 1.125),
 }
@@ -316,23 +281,32 @@ def write_preview(px, path):
     Image.fromarray(img.astype(np.uint8)).save(path)
 
 
+def road_maps(check_only=False):
+    """Builds ground_road.png and road_mud.png from the approved ground_ctl.png. A file whose pixels are already right is
+    left alone, so a run makes no new bytes. Returns the names of the maps that differed."""
+    ctl = np.asarray(Image.open(GAME_MAPS / "ground_ctl.png").convert("RGBA"))
+    stale = []
+    for name, mode, build in (("ground_road.png", "RGBA", road_values), ("road_mud.png", "RGB", mud_road_values)):
+        values = build(ctl)
+        path = GAME_MAPS / name
+        if path.exists() and np.array_equal(np.asarray(Image.open(path).convert(mode)), values):
+            continue
+        stale.append(name)
+        if not check_only:
+            Image.fromarray(values, mode).save(path)
+    return stale
+
+
 def main():
+    if "--check" in sys.argv[1:]:
+        stale = road_maps(check_only=True)
+        print("road maps out of date:", ", ".join(stale) or "none")
+        sys.exit(1 if stale else 0)
+    print("road maps rebuilt:", ", ".join(road_maps()) or "none")
     hb.OUT.mkdir(exist_ok=True)
     res = hb.generate()
-    h = res["height"].astype(np.float64)
-    gz, gx = np.gradient(h)
-    slope = np.degrees(np.arctan(np.hypot(gx, gz)))
-    edge, half_w = road_edge(res)
-    px = to_pixels(weights(res, edge))
+    px = to_pixels(weights(res, road_edge(res)))
     Image.fromarray(px, "RGBA").save(hb.OUT / "splat.png")
-    ctl = to_pixels_raw(ctl_map(res, slope, edge, half_w))
-    Image.fromarray(ctl, "RGBA").save(hb.OUT / "ground_ctl.png")
-    # Careful: the committed ground_road.png and road_mud.png are NOT built from the ctl above. Both come from the file
-    # the game imports, assets/forged/world/ground_ctl.png, which differs from this run's output (red or green on 1249
-    # texels, VIS-38). Before copying either map to assets/forged/world, rebuild it from that file:
-    # road_values() and mud_road_values() of its RGBA pixels.
-    Image.fromarray(road_values(ctl), "RGBA").save(hb.OUT / "ground_road.png")
-    Image.fromarray(mud_road_values(ctl), "RGB").save(hb.OUT / "road_mud.png")
     write_preview(px, hb.OUT / "preview_splat.png")
     print("splat means (mud, forest, rock, cobble):", (px.reshape(-1, 4).mean(axis=0) / 255.0).round(3))
 

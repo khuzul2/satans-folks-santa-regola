@@ -4,6 +4,7 @@ extends TestCase
 ## and by day the road from the gate to the crossroads has no break.
 
 const MUD_PATH: String = "res://assets/forged/world/road_mud.png"
+const SPLAT_PY: String = "res://content_src/world/splat.py"
 const SHIFT_STEPS: int = 18     # DAY_EDGE_SHIFT_M of splat.py (0.55 m) in steps of 8/255 m
 
 
@@ -42,6 +43,15 @@ func test_the_road_from_the_gate_to_the_crossroads_is_unbroken_by_day() -> void:
 		if not found:
 			breaks.append(z)
 	assert_eq(breaks, [] as Array[int], "metres without road")
+
+
+## VIS-38: ground_ctl.png is the approved source of both road maps; the generator reads it and never writes it.
+## (That the committed maps are what it builds: python content_src/world/splat.py --check.)
+func test_the_generator_keeps_the_approved_ground_control() -> void:
+	var code: String = FileAccess.get_file_as_string(SPLAT_PY)
+	assert_true(code.contains('ctl = np.asarray(Image.open(GAME_MAPS / "ground_ctl.png")'), "built from the approved map")
+	assert_false(code.contains("def ctl_map("), "no second ground control")
+	assert_false(FileAccess.file_exists("res://content_src/world/out/ground_ctl.png"), "no other ground control beside it")
 
 
 func _image(path: String) -> Image:
