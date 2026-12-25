@@ -9,12 +9,16 @@ const TINT: StringName = &"tint"
 static var _base: Dictionary = {}   # material path -> authored Color
 static var _spec: Dictionary = {}   # material path -> authored metallic_specular
 static var _mats: Dictionary = {}   # material path -> Material, held: a reload from disk would drop the green
+static var _glow: Dictionary = {}   # material path -> authored emission
+## How much of the shade's glow the hour of the last weight() allows: apply() is given the weight alone.
+static var _glow_share: float = 1.0
 
 
 ## 0 by night, 1 by day; wet_fade takes some of it off wet leaves (0: rain light and wetness mute it enough).
 static func weight(hour: float, wetness: float, t: LeafGreenTuning) -> float:
 	var h: float = fposmod(hour, 24.0)
 	var day: float = smoothstep(t.dawn_from, t.dawn_full, h) * (1.0 - smoothstep(t.dusk_from, t.dusk_gone, h))
+	_glow_share = 1.0 - smoothstep(t.glow_evening_from, t.glow_evening_gone, h)
 	return day * (1.0 - t.wet_fade * clampf(wetness, 0.0, 1.0))
 
 
@@ -30,9 +34,23 @@ static func apply(w: float, t: LeafGreenTuning) -> void:
 		var mat: Material = _mats[path]
 		var base: Color = _base[path]
 		var day: Color = t.day_colors[path]
+		if t.glow_albedo.has(path):
+			var under_glow: Color = t.glow_albedo[path]
+			day = day.lerp(under_glow, _glow_share)
 		var out: Color = base if w <= 0.0 else (day if w >= 1.0 else base.lerp(day, w))
 		if _color_of(mat) != out:
 			_set_color(mat, out)
+	for path: String in t.shade_glow:
+		var lit: Material = _mats[path]
+		var shaded: BaseMaterial3D = lit as BaseMaterial3D
+		if not _glow.has(path):
+			_glow[path] = shaded.emission
+		var authored_glow: Color = _glow[path]
+		var full: Color = t.shade_glow[path]
+		var share: float = w * _glow_share
+		var glow: Color = authored_glow if share <= 0.0 else authored_glow.lerp(full, share)
+		if shaded.emission != glow:
+			shaded.emission = glow
 	for path: String in t.matte_materials:
 		var held: Material = _mats[path]
 		var std: BaseMaterial3D = held as BaseMaterial3D

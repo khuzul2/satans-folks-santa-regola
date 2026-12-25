@@ -19,3 +19,11 @@ const PATH: String = "res://content/light/leaf_green_tuning.tres"
 ## seen. The brighter day colour makes up the light the sheen gave.
 @export var matte_materials: PackedStringArray = PackedStringArray()
 @export var day_specular: float = 0.38             # metallic_specular by day (engine default 0.5)
+## VIS-31: the shade of the near spruces stayed grey (ambient light on a dark leaf, under the sky's sheen). Material path
+## -> emission colour by day (times the leaf texture, so it keeps the needles), and the albedo to use beneath it (lower,
+## so that a sunlit crown keeps its brightness and green). Both only for materials that are also in day_colors.
+@export var shade_glow: Dictionary = {}
+@export var glow_albedo: Dictionary = {}
+## Hours: the glow is gone by glow_evening_gone. It does not dim with the sun, and the evening's exposure would blow it up.
+@export var glow_evening_from: float = 16.5
+@export var glow_evening_gone: float = 18.0
