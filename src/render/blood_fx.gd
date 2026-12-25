@@ -83,10 +83,16 @@ var _burst_next: int = 0
 var _pending: Array[Dictionary] = []     # droplets in flight: {t, pos, normal, size}
 var _sprays: Array[Dictionary] = []
 var _growing: Array[Dictionary] = []     # pools still spreading: {i, at, n, x, y, size, t}
+var _pools: PackedVector4Array = PackedVector4Array()   # the last pools laid: middle, radius that is blood all over once spread
+var _pool_slots: PackedInt32Array = PackedInt32Array()  # ... and their decals
 var _stained: Dictionary = {}            # instance_id -> {node: MeshInstance3D, amount, age}
 var _followed: Dictionary = {}           # skeleton instance_id -> {skel: Skeleton3D, meshes: Array[int]} with wounds to move
 var _shader_ok: Dictionary = {}          # Shader instance_id -> bool: does it declare blood_amount
 var _rng: RandomNumberGenerator
+var _dice: RandomNumberGenerator                  # the one drawn from now: _rng, or _extra for what a gore level adds
+var _extra: RandomNumberGenerator = RandomNumberGenerator.new()
+var _built: GoreTuning = null                     # the gore set the bursts were made for
+var _ring: int = 0                                # decals held at once
 
 
 # ------------------------------------------------------------------------------------------------ static API
@@ -105,6 +111,20 @@ static func ensure(parent: Node) -> BloodFx:
 	fx.name = "BloodFx"
 	parent.add_child(fx)
 	return fx
+
+
+## The BloodFx of this tree, made under the current scene if there is none (null without a scene).
+static func ensure_current() -> BloodFx:
+	return _auto()
+
+
+## A spot of blood left by something of a gore level (a piece of flesh): drawn with the extra dice.
+static func spot(at: Vector3, normal: Vector3, size: float, flight: Vector3) -> void:
+	var fx: BloodFx = instance()
+	if fx != null:
+		fx._dice = fx._extra
+		fx.place_decal(at, normal, size, 0.0, flight)
+		fx._dice = fx._rng
 
 
 static func _auto() -> BloodFx:
@@ -150,10 +170,13 @@ func throw_clots(at: Vector3, normal: Vector3, severity: float) -> void:
 	var sev: float = clampf(severity, 0.0, 1.0)
 	_fire_burst(at, n, sev * 0.3, Vector3(0.5, 0.7, 1.0), Kind.BLUNT)
 	var count: int = roundi(3.0 + 11.0 * severity)
-	for i: int in range(count):
+	var gore: GoreTuning = GoreTuning.current()
+	for i: int in range(roundi(float(count) * gore.drops)):
+		_dice = _rng if i < count else _extra
 		# all round the hit, mostly back off the body
 		var dir: Vector3 = _cone(n, PI * 0.75)
-		_clot(at + dir * 0.03, dir * _rng.randf_range(0.6, 2.2), sev)
+		_clot(at + dir * 0.03, dir * _dice.randf_range(0.6, 2.2) * gore.drop_speed, sev)
+	_dice = _rng
 
 
 ## One clot flies (seen: a short coarse drop) and leaves its spot where it lands.
@@ -162,10 +185,10 @@ func _clot(from: Vector3, velocity: Vector3, sev: float) -> void:
 	drop.name = "Clot"
 	drop.mesh = _clot_mesh()
 	drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	drop.scale = Vector3.ONE * _rng.randf_range(0.6, 1.5)
+	drop.scale = Vector3.ONE * _dice.randf_range(0.6, 1.5)
 	add_child(drop)
 	drop.global_position = from
-	var flight: float = _rng.randf_range(0.25, 0.45)
+	var flight: float = _dice.randf_range(0.25, 0.45)
 	var tween: Tween = drop.create_tween()
 	tween.tween_method(func(t: float) -> void:
 		drop.global_position = from + velocity * t + 0.5 * GRAVITY * t * t, 0.0, flight, flight)
@@ -182,7 +205,8 @@ func _clot(from: Vector3, velocity: Vector3, sev: float) -> void:
 			var hit_pos: Vector3 = res["position"]
 			var hit_n: Vector3 = res["normal"]
 			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n,
-					"size": lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, sev * _rng.randf() * 0.5), "vel": v})
+					"size": lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, sev * _dice.randf() * 0.5) * GoreTuning.current().decal_size,
+					"vel": v, "extra": _dice == _extra})
 			return
 		v += GRAVITY * dt
 		p = next
@@ -262,10 +286,13 @@ static func pool(at: Vector3, radius: float = 0.6, child: bool = false) -> void:
 
 
 ## One drop falls from `at`: seen on the way down, and a small spot where it lands. Nothing under reduced gore.
-static func drip(at: Vector3) -> void:
+## `extra`: one that a gore level adds, drawn with its own dice.
+static func drip(at: Vector3, extra: bool = false) -> void:
 	var fx: BloodFx = _auto()
 	if fx != null and not DismemberGuard.reduced_gore:
+		fx._dice = fx._extra if extra else fx._rng
 		fx.fall_drop(at)
+		fx._dice = fx._rng
 
 
 ## A pool that goes on growing for `grow_s` under something that keeps bleeding; on sloped ground it creeps downhill.
@@ -332,12 +359,23 @@ func _ready() -> void:
 			base = BloodTuning.new()
 		tuning = BloodTuning.with_preset(base, preset())
 	_rng = Rng.stream(RNG_STREAM)
+	_dice = _rng
+	_extra.seed = 5501
 	_build_decals()
 	_build_bursts()
+	_grow_ring()
+	_ready_pieces()
+
+
+## A level that throws flesh: its pieces are made and drawn once on a speck now, not at the first blow.
+func _ready_pieces() -> void:
+	if GoreTuning.current().pieces_kill.y > 0:
+		FleshPieces.prepare(self)
 
 
 func _build_decals() -> void:
 	var n: int = tuning.max_decals
+	_ring = n
 	_mm = MultiMesh.new()
 	_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_mm.use_custom_data = true
@@ -367,7 +405,34 @@ func _build_decals() -> void:
 	_active.resize(n)
 
 
+## A gore level that holds more decals: the ring grows and keeps what lies (it never shrinks).
+func _grow_ring() -> void:
+	var n: int = roundi(float(tuning.max_decals) * GoreTuning.current().decal_ring)
+	if n <= _ring:
+		return
+	var placed: Array[Transform3D] = []
+	for i: int in range(_filled):
+		placed.append(_mm.get_instance_transform(i))
+	_mm.instance_count = n
+	_mm.visible_instance_count = _filled
+	_pos.resize(n)
+	_age.resize(n)
+	_wash.resize(n)
+	_seed.resize(n)
+	_wall.resize(n)
+	_extent.resize(n)
+	_sheltered.resize(n)
+	_active.resize(n)
+	for i: int in range(_filled):
+		_mm.set_instance_transform(i, placed[i])
+		_push_custom(i)
+	if _filled == _ring:
+		_head = _ring
+	_ring = n
+
+
 func _build_bursts() -> void:
+	_built = GoreTuning.current()
 	# a droplet is a camera-facing teardrop that stretches along its velocity (shaders/blood_drop.gdshader): soft round alpha,
 	# dark maroon core, wet glint from the lights, never emissive
 	var drop_mesh: QuadMesh = QuadMesh.new()
@@ -408,10 +473,11 @@ func _build_bursts() -> void:
 		var root: Node3D = Node3D.new()
 		root.name = "Burst%d" % i
 		add_child(root)
-		root.add_child(_particles("Spurt", SPURT_NODE_AMOUNT, tuning.spurt_life_s, spurt_proc, drop_mesh))
-		root.add_child(_particles("Mist", MIST_NODE_AMOUNT, tuning.mist_life_s, mist_proc, mist_mesh))
-		root.add_child(_particles("Drip", DRIP_NODE_AMOUNT, tuning.drip_life_s, drip_proc, drop_mesh))
-		root.add_child(_particles("Jet", JET_NODE_AMOUNT, tuning.jet_life_s, jet_proc, jet_mesh))
+		# (a gore level makes each of them hold more: amount_ratio stays a share of Normal's numbers)
+		root.add_child(_particles("Spurt", roundi(SPURT_NODE_AMOUNT * _built.drops), tuning.spurt_life_s, spurt_proc, drop_mesh))
+		root.add_child(_particles("Mist", roundi(MIST_NODE_AMOUNT * _built.mist), tuning.mist_life_s, mist_proc, mist_mesh))
+		root.add_child(_particles("Drip", roundi(DRIP_NODE_AMOUNT * _built.drops), tuning.drip_life_s, drip_proc, drop_mesh))
+		root.add_child(_particles("Jet", roundi(JET_NODE_AMOUNT * _built.drops), tuning.jet_life_s * _built.jet, jet_proc, jet_mesh))
 		_bursts.append(root)
 
 
@@ -439,8 +505,8 @@ func _spurt_process() -> ParticleProcessMaterial:
 	m.initial_velocity_max = tuning.spurt_speed_max
 	m.gravity = Vector3(0.0, -tuning.particle_gravity, 0.0)
 	m.particle_flag_align_y = true
-	m.scale_min = tuning.spurt_scale_min
-	m.scale_max = tuning.spurt_scale_max
+	m.scale_min = tuning.spurt_scale_min * _built.drop_size
+	m.scale_max = tuning.spurt_scale_max * _built.drop_size
 	return m
 
 
@@ -488,13 +554,13 @@ func _drip_process() -> ParticleProcessMaterial:
 func _jet_process() -> ParticleProcessMaterial:
 	var m: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	m.direction = Vector3.UP
-	m.spread = tuning.jet_spread_deg
-	m.initial_velocity_min = tuning.jet_speed_min
-	m.initial_velocity_max = tuning.jet_speed_max
+	m.spread = tuning.jet_spread_deg * _built.drops     # (four times the drops in one line read as a red rod)
+	m.initial_velocity_min = tuning.jet_speed_min * _built.jet
+	m.initial_velocity_max = tuning.jet_speed_max * _built.jet
 	m.gravity = Vector3(0.0, -tuning.particle_gravity * 0.7, 0.0)
 	m.particle_flag_align_y = true
-	m.scale_min = tuning.jet_scale_min
-	m.scale_max = tuning.jet_scale_max
+	m.scale_min = tuning.jet_scale_min * _built.drop_size
+	m.scale_max = tuning.jet_scale_max * _built.drop_size
 	return m
 
 
@@ -526,11 +592,20 @@ func hit(at: Vector3, normal: Vector3, severity: float, kind: Kind, fly: Vector3
 	# a blow on a body (`fly` given) is the only call for it, and throws what reaches the ground for both of the calls it used to get
 	var share: float = tuning.body_drop_rays_mult if fly != Vector3.ZERO else 1.0
 	var rays: int = roundi(lerpf(float(tuning.droplet_rays_min), float(tuning.droplet_rays_max), sev) * mult.z * share)
+	var way: Vector3 = fly.normalized() if fly.length() > 0.001 else n
 	for i: int in range(rays):
-		_throw_droplet(at, fly.normalized() if fly.length() > 0.001 else n, sev)
+		_throw_droplet(at, way, sev)
+	var gore: GoreTuning = GoreTuning.current()
+	_dice = _extra                                    # what the level adds draws nothing from the game's stream
+	for i: int in range(roundi(float(rays) * (gore.drops - 1.0) * (STUMP_EXTRA if kind == Kind.STUMP else 1.0))):
+		_throw_droplet(at, way, sev)
+	_dice = _rng
 
 
 func _fire_burst(at: Vector3, n: Vector3, sev: float, mult: Vector3, kind: Kind = Kind.SLASH, reduced: bool = false) -> void:
+	if _built != GoreTuning.current():                # the level was changed in play
+		_rebuild_bursts()
+		_grow_ring()
 	if _bursts.is_empty():
 		return
 	var root: Node3D = _bursts[_burst_next]
@@ -567,7 +642,7 @@ func _throw_droplet(at: Vector3, n: Vector3, sev: float) -> void:
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var spread: float = deg_to_rad(tuning.spurt_spread_deg * 1.8)
 	var dir: Vector3 = _cone(n, spread)
-	var speed: float = _rng.randf_range(tuning.spurt_speed_min, tuning.spurt_speed_max) * lerpf(0.55, 1.0, sev)
+	var speed: float = _dice.randf_range(tuning.spurt_speed_min, tuning.spurt_speed_max) * lerpf(0.55, 1.0, sev) * GoreTuning.current().drop_speed
 	var v: Vector3 = dir * speed
 	var p: Vector3 = at + n * 0.04
 	var t: float = 0.0
@@ -579,8 +654,9 @@ func _throw_droplet(at: Vector3, n: Vector3, sev: float) -> void:
 		if not res.is_empty():
 			var hit_pos: Vector3 = res["position"]
 			var hit_n: Vector3 = res["normal"]
-			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * pow(_rng.randf(), 2.5), 0.0, 1.0))
-			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size, "vel": v})
+			var size: float = lerpf(tuning.decal_size_min_m, tuning.decal_size_max_m, clampf(sev * pow(_dice.randf(), 2.5), 0.0, 1.0)) \
+					* GoreTuning.current().decal_size
+			_pending.append({"t": t + dt * 0.5, "pos": hit_pos, "normal": hit_n, "size": size, "vel": v, "extra": _dice == _extra})
 			return
 		v += GRAVITY * dt
 		p = next_p
@@ -591,8 +667,8 @@ func _cone(axis: Vector3, angle: float) -> Vector3:
 	var ref: Vector3 = Vector3.UP if absf(axis.y) < 0.9 else Vector3.RIGHT
 	var u: Vector3 = axis.cross(ref).normalized()
 	var w: Vector3 = axis.cross(u).normalized()
-	var a: float = _rng.randf() * TAU
-	var tilt: float = angle * sqrt(_rng.randf())
+	var a: float = _dice.randf() * TAU
+	var tilt: float = angle * sqrt(_dice.randf())
 	return (axis * cos(tilt) + (u * cos(a) + w * sin(a)) * sin(tilt)).normalized()
 
 
@@ -601,8 +677,11 @@ func _cone(axis: Vector3, angle: float) -> Vector3:
 func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, flight: Vector3 = Vector3.ZERO, variant: float = -1.0) -> int:
 	var n: Vector3 = normal.normalized()
 	var i: int = _head
-	_head = (_head + 1) % tuning.max_decals
-	_filled = mini(_filled + 1, tuning.max_decals)
+	if _filled == _ring and GoreTuning.current().decal_ring > 1.0:
+		while _pool_slots.has(i):                         # the many drops of a gore level never wipe out the last pools
+			i = (i + 1) % _ring
+	_head = (i + 1) % _ring
+	_filled = mini(_filled + 1, _ring)
 	_mm.visible_instance_count = _filled
 	for g: int in range(_growing.size() - 1, -1, -1):    # a pool that was still spreading here is gone: its slot is reused
 		if ExactCuts.enabled and _growing[g]["i"] == i:
@@ -622,7 +701,7 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 			var grazing: float = clampf(1.0 - absf(flight.normalized().dot(n)), 0.0, 1.0)
 			elong = lerpf(1.0, tuning.splash_elong_max, grazing * grazing)
 		else:
-			var a: float = _rng.randf() * TAU
+			var a: float = _dice.randf() * TAU
 			var ref: Vector3 = Vector3.FORWARD if absf(n.y) > 0.9 else Vector3.UP
 			var u: Vector3 = n.cross(ref).normalized()
 			var w: Vector3 = n.cross(u).normalized()
@@ -635,7 +714,7 @@ func place_decal(at: Vector3, normal: Vector3, size: float, age_s: float = 0.0, 
 	_pos[i] = at
 	_age[i] = age_s
 	_wash[i] = 0.0
-	_seed[i] = _rng.randf() if variant < 0.0 else variant
+	_seed[i] = _dice.randf() if variant < 0.0 else variant
 	var turf: GrassField = GrassField.current()
 	_wall[i] = 1.0 if wall else (TURF_DECAL if turf != null and turf.on_turf(at) else 0.0)
 	_sheltered[i] = 1 if _is_sheltered(at + n * 0.1) else 0
@@ -660,12 +739,15 @@ func place_pool(at: Vector3, radius: float) -> void:
 	var by: Vector3 = transform_now.basis.y.normalized()
 	var nrm: Vector3 = hit_n.normalized()
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
+	_note_pool(hit_pos, full, i)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift})
+	_float_pieces(hit_pos, full * 0.5, lift)
 
 
 ## Full diameter of a pool asked for with `radius`: never smaller than pool_size_min_m, never larger than the max radius.
 func pool_full_size(radius: float) -> float:
-	return maxf(minf(radius, tuning.pool_radius_max_m) * 2.0, tuning.pool_size_min_m)
+	var k: float = GoreTuning.current().pool
+	return maxf(minf(radius, tuning.pool_radius_max_m) * k * 2.0, tuning.pool_size_min_m * k)
 
 
 ## A flat pool on the tangent plane is cut by any ground that rises above that plane at its rim (a bump, a kerb, a slope): that is
@@ -737,6 +819,10 @@ func rain_level() -> float:
 
 
 # ------------------------------------------------------------------------------------------------ drips and fed pools
+const POOLS_KEPT: int = 16
+const POOL_SOLID: float = 0.26             # x a pool's full size: blood all over within this of its middle
+const SPLASHES_LOOKED_AT: int = 48
+const STUMP_EXTRA: float = 0.25            # a stump sprays again and again over the same ground: a quarter of what a level adds
 const DRIPPERS: int = 6                    # falling drops in the air at once
 const DROP_SIZE_M: float = 0.05
 const SLOPE_STRETCH: float = 2.4           # a fed pool on a slope is this much longer per unit of sine
@@ -768,8 +854,8 @@ func fall_drop(at: Vector3) -> void:
 	node.restart()
 	drops_fallen += 1
 	var fall_s: float = sqrt(2.0 * maxf(at.y - hit_pos.y, 0.0) / absf(GRAVITY.y))
-	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _rng.randf_range(0.7, 1.3),
-			"vel": Vector3.ZERO})
+	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _dice.randf_range(0.7, 1.3),
+			"vel": Vector3.ZERO, "extra": _dice == _extra})
 
 
 func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
@@ -793,12 +879,24 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 		stretch = 1.0 + slope * SLOPE_STRETCH
 	var by: Vector3 = nrm.cross(bx).normalized()
 	var lift: float = tuning.decal_lift_m + _pool_bump_lift(space, hit_pos, nrm, bx, by, full * 0.5 * tuning.pool_rim_probe)
+	_note_pool(hit_pos, full, i)
 	_growing.append({"i": i, "at": hit_pos, "n": nrm, "x": bx, "y": by, "size": full, "t": 0.0, "lift": lift,
-			"grow_s": grow_s, "stretch": stretch})
+			"grow_s": grow_s / GoreTuning.current().pool_speed, "stretch": stretch})
+	_float_pieces(hit_pos, full * 0.5 * stretch, lift)
+
+
+func _float_pieces(at: Vector3, radius: float, lift: float) -> void:
+	var pieces: FleshPieces = get_node_or_null(FleshPieces.NAME) as FleshPieces
+	if pieces != null:
+		pieces.float_on(at, radius, lift)
 
 
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
+	if _built != GoreTuning.current():                # the level was changed in play: ready before the first blow
+		_rebuild_bursts()
+		_grow_ring()
+		_ready_pieces()
 	if ExactCuts.enabled and DismemberGuard.reduced_gore:
 		_stop_under_reduced_gore()
 	_advance_flight(delta)
@@ -837,7 +935,7 @@ func _advance_pools(delta: float) -> void:
 		var t0: float = g["t"]
 		var t: float = t0 + delta
 		g["t"] = t
-		var grow_s: float = g.get("grow_s", tuning.pool_grow_s)
+		var grow_s: float = g.get("grow_s", tuning.pool_grow_s / GoreTuning.current().pool_speed)
 		var k: float = clampf(t / maxf(grow_s, 0.1), 0.0, 1.0)
 		var eased: float = 1.0 - pow(1.0 - k, 2.0)      # fast at first, then slowing: blood spreading
 		var full: float = g["size"]
@@ -880,7 +978,37 @@ func _land(p: Dictionary) -> void:
 	var n: Vector3 = p["normal"]
 	var size: float = p["size"]
 	var vel: Vector3 = p.get("vel", Vector3.ZERO)
+	var extra: bool = p.get("extra", false)
+	if GoreTuning.current().decal_ring > 1.0 and (_in_pool(at, size) or _on_splash(at, size)):
+		return                                 # blood on blood: not seen, and each layer costs as much to draw
+	_dice = _extra if extra else _rng
 	place_decal(at, n, size, 0.0, vel)
+	_dice = _rng
+
+
+func _note_pool(at: Vector3, full: float, slot: int) -> void:
+	_pool_slots.append(slot)
+	_pools.append(Vector4(at.x, at.y, at.z, full * POOL_SOLID))
+	if _pools.size() > POOLS_KEPT:
+		_pools.remove_at(0)
+		_pool_slots.remove_at(0)
+
+
+## Whether a splash of `size` at `at` lies wholly in one of the last pools.
+func _in_pool(at: Vector3, size: float) -> bool:
+	for pool: Vector4 in _pools:
+		if absf(at.y - pool.y) < 0.06 and Vector2(at.x - pool.x, at.z - pool.z).length() < pool.w - size * 0.3:
+			return true
+	return false
+
+
+## Whether a splash of `size` at `at` lies on the middle of one of the last few that is as large.
+func _on_splash(at: Vector3, size: float) -> bool:
+	for back: int in range(1, mini(_filled, SPLASHES_LOOKED_AT) + 1):
+		var i: int = posmod(_head - back, _ring)
+		if _active[i] == 1 and _extent[i].y >= size and _pos[i].distance_squared_to(at) < _extent[i].y * _extent[i].y * 0.03:
+			return true
+	return false
 
 
 func _step(dt: float) -> void:
@@ -912,10 +1040,13 @@ func clear_decals() -> void:
 	_mm.visible_instance_count = 0
 	_pending.clear()
 	_growing.clear()
+	_pools.clear()
+	_pool_slots.clear()
 
 
 # ------------------------------------------------------------------------------------------------ sprays
 func start_spray(attach: Node3D, local_pos: Vector3, local_dir: Vector3, seconds: float) -> void:
+	seconds *= GoreTuning.current().spray_time
 	_sprays.append({"node": attach, "pos": local_pos, "dir": local_dir.normalized(), "left": seconds, "total": seconds, "next": 0.0})
 
 

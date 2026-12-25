@@ -27,6 +27,7 @@ const ARENA: String = "res://scenes/arenas/combat_arena.tscn"
 const DT: float = 1.0 / 60.0
 const DUMMY_HITS_TO_WIN: int = 6
 const AIM_DROP_M: float = 0.5            # eye to the middle of the chest
+const STEADY_TICKS: int = 6              # cuts, dents and breaks show this long after the blow (0.1 s): a corpse's arm that lies otherwise turns a fight
 
 var weapon_slot: int = 5
 var enemies_per_duel: int = 1
@@ -55,6 +56,7 @@ func setup(parent: Node) -> void:
 	_tree = parent.get_tree()
 	if not Bus.player_wounded.is_connected(_on_wounded):
 		Bus.player_wounded.connect(_on_wounded)
+	ExactCuts.tuning().steady_ticks = STEADY_TICKS
 	await _tree.physics_frame
 
 
@@ -83,6 +85,7 @@ func _dispose() -> void:
 func teardown() -> void:
 	if Bus.player_wounded.is_connected(_on_wounded):
 		Bus.player_wounded.disconnect(_on_wounded)
+	ExactCuts.tuning().steady_ticks = 0
 	_dispose()
 
 
