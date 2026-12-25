@@ -21,7 +21,7 @@ const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
 	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
-	"access": ["subtitles", "head_bob"],
+	"access": ["subtitles", "head_bob", "reduced_gore"],
 }
 ## With a preset these follow from `film_grain`: they are the player's own choice only while Custom.
 const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_size_px", "film_corners", "film_edges"]
@@ -43,6 +43,11 @@ var film_size_px: float = FILM_SIZE_MIN
 var film_corners: float = 1.0    # dark corners, share of Strong
 var film_edges: float = 1.0      # soft edges, share of Strong
 var film_base: int = FILM_STRONG # the preset Custom started from: it gives the faint glow, which has no slider
+# game-design.md 12: no spray, no pools, no gore sounds. Handed to DismemberGuard, which does the work, on every change.
+var reduced_gore: bool = false:
+	set(value):
+		reduced_gore = value
+		DismemberGuard.reduced_gore = value
 
 ## The human tester's switch: every locked Door behaves as if the key were carried. Not in SAVED: every start has it off.
 var test_doors_unlocked: bool = false:
@@ -90,10 +95,17 @@ func load_settings(path: String = PATH) -> bool:
 	contrast = clampf(_number(cfg, "contrast", contrast), CONTRAST_MIN, CONTRAST_MAX)
 	subtitles = _b(cfg.get_value("access", "subtitles", subtitles), subtitles)
 	head_bob = clampi(JsonUtil.to_int(cfg.get_value("access", "head_bob", head_bob)), 0, 2)
+	if ExactCuts.enabled and takes_gore_from(path):     # "reduced gore" comes with the exact cuts for now
+		reduced_gore = _b(cfg.get_value("access", "reduced_gore", false), false)
 	_load_film(cfg)
 	if path == file_path:
 		_saved = _state()
 	return true
+
+
+## Tests and captures run with the gore on, whatever the player has chosen in their own file.
+func takes_gore_from(path: String) -> bool:
+	return not (tool_run and path == PATH)
 
 
 ## What FilmPass is to draw now.

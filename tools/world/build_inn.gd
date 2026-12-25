@@ -261,6 +261,100 @@ func _shell_part(root: Node, mesh: Mesh, part_name: StringName, layer: int) -> v
 	_node(root, root, part, String(part_name))
 
 
+## MOOD-12 (trial): the rented room (x 0..4, z -6..0, upstairs) is lit by day by its one window, in the east wall at z -3.
+## The two front windows are boarded from inside; the boards show from the room only, so the house looks the same outside.
+func _day_window(root: Node) -> void:
+	var holder: DayWindow = DayWindow.new()
+	_node(root, root, holder, "DayWindow")
+	# the light comes in from just outside the east window, broad and soft, and falls on the wall opposite
+	var patch: SpotLight3D = SpotLight3D.new()
+	patch.position = Vector3(4.7, UY + 2.1, -3.0)
+	patch.transform = patch.transform.looking_at(Vector3(0.1, UY + 0.9, -3.3), Vector3.UP)
+	patch.light_cull_mask = RoomFlames.ROOM_LAYER      # no shadow, so it must not reach any other room
+	patch.light_specular = 0.2
+	patch.shadow_enabled = false
+	_node(holder, root, patch, "Patch")
+	var shaft: MeshInstance3D = _shaft(Vector3(3.75, UY + 1.75, -3.0), Vector3(1.5, UY + 0.5, -3.15))
+	_node(holder, root, shaft, "Shaft")
+	var dust: GPUParticles3D = _dust_motes()
+	dust.position = Vector3(2.75, UY + 1.15, -3.05)
+	_node(holder, root, dust, "Dust")
+	# the two front windows are boarded from inside: one opening, and the house looks the same from the street
+	for x: float in [1.0, 3.0]:
+		var board: QuadMesh = QuadMesh.new()
+		board.size = Vector2(1.3, 1.4)
+		board.material = _m("mat_inn_wood_aged")
+		var shutter: MeshInstance3D = MeshInstance3D.new()
+		shutter.mesh = board
+		shutter.position = Vector3(x, UY + 1.72, -0.24)
+		shutter.rotation_degrees.y = 180.0
+		shutter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		shutter.layers = RoomFlames.ROOM_LAYER
+		_node(holder, root, shutter, "Shutter%d" % int(x))
+
+
+## The light's shaft in the dusty air: two crossed planes from the window towards the floor, added on top, faint at
+## both ends and along both edges.
+func _shaft(from: Vector3, to: Vector3) -> MeshInstance3D:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along: Vector3 = (to - from).normalized()
+	var across: Vector3 = along.cross(Vector3.UP).normalized()
+	for side: Vector3 in [across, along.cross(across).normalized()]:
+		var a: Vector3 = from - side * 0.35
+		var b: Vector3 = from + side * 0.35
+		var c: Vector3 = to + side * 0.8
+		var d: Vector3 = to - side * 0.8
+		var corners: Array[Vector3] = [a, b, c, a, c, d]
+		var uvs: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]
+		for i: int in range(6):
+			st.set_uv(uvs[i])
+			st.add_vertex(corners[i])
+	var shaft: MeshInstance3D = MeshInstance3D.new()
+	shaft.mesh = st.commit()
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return shaft
+
+func _dust_motes() -> GPUParticles3D:
+	var dust: GPUParticles3D = GPUParticles3D.new()
+	dust.amount = 90
+	dust.lifetime = 14.0
+	dust.preprocess = 14.0
+	dust.position = Vector3(2.75, UY + 1.05, -3.05)
+	dust.visibility_aabb = AABB(Vector3(-1.2, -1.2, -0.8), Vector3(2.4, 2.4, 1.6))
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var motion: ParticleProcessMaterial = ParticleProcessMaterial.new()
+	motion.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	motion.emission_box_extents = Vector3(0.65, 0.8, 0.35)
+	motion.gravity = Vector3(0.0, -0.004, 0.0)
+	motion.initial_velocity_min = 0.005
+	motion.initial_velocity_max = 0.025
+	motion.spread = 180.0
+	dust.process_material = motion
+	var soft: Gradient = Gradient.new()
+	soft.set_color(0, Color.WHITE)
+	soft.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var dot: GradientTexture2D = GradientTexture2D.new()
+	dot.gradient = soft
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	dot.width = 16
+	dot.height = 16
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = dot
+	mat.vertex_color_use_as_albedo = true
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(0.01, 0.01)
+	quad.material = mat
+	dust.draw_pass_1 = quad
+	return dust
+
+
 func _emissive(color: Color, energy: float, double_sided: bool = false) -> StandardMaterial3D:
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = color.darkened(0.55)
@@ -432,6 +526,7 @@ func _build_inn() -> bool:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_node(root, root, mi, String(key))
 	_inn_nodes(root)
+	_day_window(root)
 	var packed: PackedScene = PackedScene.new()
 	var err: int = packed.pack(root)
 	if err != OK:
@@ -755,6 +850,13 @@ func _iron_lantern(lamp_c: Vector3, hang_to: float) -> void:
 		link += 1
 
 
+## The iron lantern alone, for the places VillageBuilder authors: glass centred on the origin, chain up to `hang_to`.
+func iron_lantern_parts(hang_to: float) -> Dictionary[StringName, ArrayMesh]:
+	_special.clear()
+	_iron_lantern(Vector3.ZERO, hang_to)
+	return {&"LanternIron": _commit_special(&"LanternIron"), &"LanternGlass": _commit_special(&"LanternGlass")}
+
+
 ## The four panes, each with its own 0..1 UV, so that the flame's glow sits in the middle low down on every side.
 func _lantern_glass(center: Vector3) -> void:
 	var st: SurfaceTool = _special_for(&"LanternGlass", _lantern_material())
@@ -871,7 +973,7 @@ func _inn_nodes(root: Node3D) -> void:
 	var hearth: OmniLight3D = _lamp(lamps, root, "Hearth", Vector3(2.5, FY + 1.1, -3.0), 2.8, 11.0, Color(1.0, 0.55, 0.22))
 	# the upper floor is 4 cm thick and this lamp's shadow let amber slivers through it into the rented room, whose own
 	# meshes lie on a layer of their own (InnDressing): leaving it out costs nothing
-	hearth.light_cull_mask &= ~RoomFlames.ROOM_LAYER
+	hearth.light_cull_mask &= ~(RoomFlames.ROOM_LAYER | RoomFlames.DOOR_LAYER)
 	_lamp(lamps, root, "TableA", Vector3(-1.7, FY + 1.35, -3.3), 0.7, 6.5)
 	_lamp(lamps, root, "TableB", Vector3(1.2, FY + 1.35, -5.4), 0.7, 6.5)
 	_lamp(lamps, root, "RoomBed", Vector3(0.6, UY + 1.2, -5.2), 0.8, 5.5)
