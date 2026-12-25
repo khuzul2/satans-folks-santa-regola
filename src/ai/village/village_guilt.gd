@@ -24,7 +24,7 @@ static func flags(player: Player, distance: float, light: float, church: bool, d
 	if exposed_marks(distance, light, detection) > 0:
 		out |= DetectionRules.G_TRAIT_EXPOSED
 	var hour: float = Clock.now_hours()
-	if Soul.shadow() >= 4 and not indoors and (hour >= float(Clock.tuning.compline_hour) or hour < float(Clock.tuning.prime_hour)):
+	if Soul.shadow() >= 4 and not indoors and (hour >= Clock.tuning.bell_hours[Enums.Bell.COMPLINE] or hour < Clock.tuning.bell_hours[Enums.Bell.PRIME]):
 		out |= DetectionRules.G_CURFEW_OUTDOORS
 	if _consecrated(player):
 		out |= DetectionRules.G_CONSECRATED

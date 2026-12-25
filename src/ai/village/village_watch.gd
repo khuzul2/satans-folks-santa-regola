@@ -181,7 +181,8 @@ func violence(victim: CombatActor) -> void:
 	_violence[id] = tuning.violence_settle_s
 	_violence_at[id] = victim.global_position
 	var seers: Array[StringName] = witness.witnesses(victim.global_position, Enums.WitnessKind.SIGHT, id)
-	_violence_seen[id] = maxi(_violence_seen.get(id, 0), seers.size() + 1)      # the one struck saw it
+	var before: int = _violence_seen[id] if _violence_seen.has(id) else 0
+	_violence_seen[id] = maxi(before, seers.size() + 1)      # the one struck saw it
 	if first:
 		_remember(seers, StringName(VillageRules.FACT_VIOLENCE + String(id)))
 	_alarm(seers, victim.global_position, id)

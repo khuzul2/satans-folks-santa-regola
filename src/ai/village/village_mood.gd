@@ -253,6 +253,7 @@ func _tick_order(delta: float, player: Node3D) -> void:
 	var guilty: bool = (flags & (DetectionRules.G_DRAWN_WEAPON_NIGHT | DetectionRules.G_TRESPASSING | DetectionRules.G_BLOODY \
 			| DetectionRules.G_TRAIT_EXPOSED | DetectionRules.G_CURFEW_OUTDOORS | DetectionRules.G_HUNTED)) != 0
 	if actor.perception.sees_target and not guilty and time_s > 1.0:
+		actor.perception.suspicion = 0.0                # put right: nothing is left to mind
 		end()
 		return
 	if actor.perception.sees_target and VillageRules.resists(flags, time_s, _distance(player), t):

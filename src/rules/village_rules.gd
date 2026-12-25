@@ -24,7 +24,7 @@ static func decide(cause: Cause, suspicion: float, sees: bool, watch: bool, flag
 		return Reaction.FIGHT
 	if not sees:
 		return Reaction.LISTEN if suspicion >= rules.suspicion_investigate else Reaction.NONE
-	if suspicion >= rules.suspicion_alerted:
+	if suspicion >= rules.suspicion_alerted and flags != 0:
 		if watch:
 			return Reaction.ORDER
 		if (flags & DetectionRules.G_DRAWN_WEAPON_NIGHT) != 0:
