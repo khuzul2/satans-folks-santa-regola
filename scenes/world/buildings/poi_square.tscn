@@ -29,65 +29,65 @@ points = PackedVector3Array(12.42, 0, 10.92, 12.42, 0, 11.08, 12.42, 3.3, 10.92,
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_4xbdl"]
 points = PackedVector3Array(-3.58, 0, -13.08, -3.58, 0, -12.92, -3.58, 3.3, -13.08, -3.58, 3.3, -12.92, -3.42, 0, -13.08, -3.42, 0, -12.92, -3.42, 3.3, -13.08, -3.42, 3.3, -12.92)
 
-[node name="poi_square" type="Node3D" unique_id=2009433508]
+[node name="poi_square" type="Node3D" unique_id=1583716845]
 
-[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1994781368]
+[node name="Mesh" type="MeshInstance3D" parent="." unique_id=1532619312]
 mesh = ExtResource("1_ojeay")
 
-[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=302855357 groups=["lamp"]]
+[node name="street_lamp_10" type="OmniLight3D" parent="." unique_id=1134555045 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.45, 2.8, 10.5)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
 
-[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=1788320921 groups=["lamp"]]
+[node name="street_lamp_16" type="OmniLight3D" parent="." unique_id=1533352026 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.45, 2.8, 11)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
 
-[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=2131672331 groups=["lamp"]]
+[node name="street_lamp_22" type="OmniLight3D" parent="." unique_id=774521461 groups=["lamp"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.8, -14.05)
 light_color = Color(1, 0.68, 0.34, 1)
 light_energy = 5.0
 omni_range = 18.0
 omni_attenuation = 1.4
 
-[node name="Glow" type="MeshInstance3D" parent="." unique_id=1500888794]
+[node name="Glow" type="MeshInstance3D" parent="." unique_id=980276018]
 cast_shadow = 0
 mesh = ExtResource("2_t7j53")
 
-[node name="Solid" type="StaticBody3D" parent="." unique_id=252985629]
+[node name="Solid" type="StaticBody3D" parent="." unique_id=796599743]
 collision_mask = 0
 
-[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=941334820]
+[node name="Trimesh" type="CollisionShape3D" parent="Solid" unique_id=261593978]
 shape = ExtResource("3_78yki")
 
-[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=1553408015]
+[node name="Hull_0" type="CollisionShape3D" parent="Solid" unique_id=770290740]
 shape = SubResource("ConvexPolygonShape3D_j1vdt")
 
-[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=1597846624]
+[node name="Hull_1" type="CollisionShape3D" parent="Solid" unique_id=604733080]
 shape = SubResource("ConvexPolygonShape3D_t8p3k")
 
-[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=1937641677]
+[node name="Hull_2" type="CollisionShape3D" parent="Solid" unique_id=417946431]
 shape = SubResource("ConvexPolygonShape3D_in5do")
 
-[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=1211250569]
+[node name="Hull_3" type="CollisionShape3D" parent="Solid" unique_id=576084609]
 shape = SubResource("ConvexPolygonShape3D_0ovu0")
 
-[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=614128346]
+[node name="Hull_4" type="CollisionShape3D" parent="Solid" unique_id=1711700592]
 shape = SubResource("ConvexPolygonShape3D_pcngw")
 
-[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=1083851778]
+[node name="Hull_5" type="CollisionShape3D" parent="Solid" unique_id=1112066937]
 shape = SubResource("ConvexPolygonShape3D_l0xft")
 
-[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=499712024]
+[node name="Hull_6" type="CollisionShape3D" parent="Solid" unique_id=979739952]
 shape = SubResource("ConvexPolygonShape3D_brbvp")
 
-[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=1158114529]
+[node name="Hull_7" type="CollisionShape3D" parent="Solid" unique_id=18890412]
 shape = SubResource("ConvexPolygonShape3D_4xbdl")
 
-[node name="NightLights" type="Node" parent="." unique_id=2097636917]
+[node name="NightLights" type="Node" parent="." unique_id=553707421]
 script = ExtResource("4_by4j2")
