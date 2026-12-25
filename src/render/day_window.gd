@@ -49,6 +49,7 @@ func _ready() -> void:
 	_shaft_material = ShaderMaterial.new()
 	_shaft_material.shader = load(SHAFT_SHADER) as Shader
 	_shaft.material_override = _shaft_material
+	_shaft_material.set_shader_parameter(&"edge_fade", room.shaft_edge_fade)
 	_patch.spot_range = tuning.light_range_m
 	_patch.spot_angle = room.light_angle_deg if room.light_angle_deg > 0.0 else tuning.light_angle_deg
 	_patch.transform = Transform3D(Basis.IDENTITY, room.light_from).looking_at(room.light_to, Vector3.UP)

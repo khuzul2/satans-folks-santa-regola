@@ -187,6 +187,7 @@ func test_the_rented_room_is_as_approved() -> void:
 	assert_eq(r.shaft_from, Vector3(3.75, 4.75, -3.0))
 	assert_eq(r.shaft_to, Vector3(1.5, 3.5, -3.15))
 	assert_eq(r.dust_at, Vector3(2.75, 4.15, -3.05))
+	assert_almost(r.shaft_edge_fade, 0.0, 0.0, "the approved beam has no edge fade")
 	assert_eq(r.boards, PackedVector4Array([Vector4(1.0, 4.72, -0.24, 180.0), Vector4(3.0, 4.72, -0.24, 180.0)]))
 	assert_eq(r.other_lamps, PackedStringArray(["Loft", "Corridor", "StairTop", "StairFoot", "TableA", "TableB"]))
 	assert_almost(r.doorway_reach_m, 0.0, 0.0, "its ambient light is as it was")
@@ -363,4 +364,15 @@ func test_a_person_walking_between_the_rooms_takes_each_window_with_them() -> vo
 			window.find_people()
 		assert_eq(body.layers, 1 | layer, "at %s: that room's light and no other" % at)
 	actor.free()
+	_done(place)
+
+
+func test_a_shaft_plane_seen_edge_on_fades_except_in_the_rented_room() -> void:
+	var place: Node3D = _made()
+	for pair: Array in [["DayWindow", 0.0], ["DayWindowLoft", 0.35], ["DayWindowCorridor", 0.35]]:
+		var path: String = pair[0]
+		var want: float = pair[1]
+		var shaft: MeshInstance3D = place.get_node(path + "/Shaft") as MeshInstance3D
+		var have: float = (shaft.material_override as ShaderMaterial).get_shader_parameter(&"edge_fade")
+		assert_almost(have, want, 0.0001, path)
 	_done(place)

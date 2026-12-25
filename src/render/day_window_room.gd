@@ -24,6 +24,7 @@ const PATHS: PackedStringArray = ["res://content/light/day_room_rented.tres", "r
 @export var shaft_from: Vector3
 @export var shaft_to: Vector3
 @export var dust_at: Vector3
+@export var shaft_edge_fade: float = 0.35       # window_shaft's edge_fade; 0: none
 @export var boards: PackedVector4Array = PackedVector4Array()    # x, y, z, yaw in degrees: boarded windows, seen from inside
 @export var other_lamps: PackedStringArray = PackedStringArray()   # lamps of other places that skip the room by day
 
