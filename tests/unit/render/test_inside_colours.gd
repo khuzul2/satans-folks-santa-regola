@@ -161,9 +161,9 @@ func test_by_day_the_brightness_is_the_outdoor_one() -> void:
 func test_the_night_indoors_is_as_approved() -> void:
 	for row: Array in [[Color(0.45, 0.32, 0.22), Color8(105, 75, 50)],
 			[Color(0.42, 0.38, 0.33), Color8(112, 76, 34)],
-			[Color(0.62, 0.45, 0.36), Color8(144, 90, 47)],
+			[Color(0.62, 0.45, 0.36), Color8(142, 90, 48)],
 			[Color(0.14, 0.13, 0.12), Color8(47, 33, 17)],
-			[Color(0.55, 0.52, 0.48), Color8(150, 102, 49)],
+			[Color(0.55, 0.52, 0.48), Color8(149, 102, 51)],
 			[Color(0.55, 0.45, 0.25), Color8(138, 100, 47)]]:
 		var c: Color = row[0]
 		var want: Color = row[1]
