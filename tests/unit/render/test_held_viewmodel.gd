@@ -87,7 +87,7 @@ func test_the_flame_stands_on_the_torch_head() -> void:
 	for node: Node in mesh.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node as MeshInstance3D
 		for i: int in range(mi.mesh.get_surface_count()):
-			if mi.mesh.surface_get_material(i).resource_name != "held_tow":
+			if mi.mesh.surface_get_material(i).resource_name != "mat_held_tow":
 				continue
 			var frame: Transform3D = Transform3D.IDENTITY
 			var up: Node3D = mi
