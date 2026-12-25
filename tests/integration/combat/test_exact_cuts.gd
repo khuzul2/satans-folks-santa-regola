@@ -30,6 +30,7 @@ func after_each() -> void:
 	ExactCuts.enabled = _was_enabled
 	ExactCuts.tuning().sever_min_damage = _was_min
 	ExactCuts.tuning().wait_ticks_max = _was_wait
+	ExactCuts.tuning().steady_ticks = 0
 	if _root != null:
 		DismemberGuard.clear()
 		_root.queue_free()
@@ -304,6 +305,24 @@ func test_a_slice_that_is_not_ready_is_not_waited_for() -> void:
 	assert_true(d.severed_mask != 0 and d.exact_mask == 0, "cut at the joint instead (mask %x exact %x)" % [d.severed_mask, d.exact_mask])
 	assert_eq(_body(a).mesh, mesh, "the mesh is not replaced")
 	assert_true(ExactBody.stats.has("late_ticks"), "measured")
+
+
+func test_with_steady_ticks_a_slice_shows_on_its_tick() -> void:
+	await _setup()
+	ExactCuts.tuning().steady_ticks = 3
+	ExactCuts.tuning().wait_ticks_max = 1                       # (nothing is given up either)
+	var a: CombatActor = await _brigand(1000.0, [Enums.BodyPart.ARM_L])
+	var e: ExactBody = ExactBody.of(a)
+	e.set_physics_process(false)
+	var parts: Cue = _blow_at_arm(a)
+	assert_true(e.on_hit(parts.blow, parts.info, parts.result))
+	OS.delay_msec(500)                                          # the worker is long done: that must not show it sooner
+	e._physics_process(DT)
+	e._physics_process(DT)
+	assert_true(e.pending(), "not before its tick")
+	e._physics_process(DT)
+	assert_false(e.pending(), "on its tick")
+	assert_not_null(e.last_piece, "cut exactly, not at the joint")
 
 
 func test_an_actor_freed_while_a_slice_is_pending() -> void:

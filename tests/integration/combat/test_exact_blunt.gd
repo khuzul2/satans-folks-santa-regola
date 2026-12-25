@@ -30,6 +30,7 @@ func after_each() -> void:
 	ExactCuts.enabled = _was_enabled
 	DismemberGuard.reduced_gore = _was_reduced
 	ExactCuts.tuning().dent_late_s = _was_late
+	ExactCuts.tuning().steady_ticks = 0
 	if _root != null:
 		DismemberGuard.clear()
 		_root.free()
@@ -391,6 +392,26 @@ func _most_pushed(a: CombatActor) -> float:
 	for v: int in range(src.verts.size()):
 		out = maxf(out, src.verts[v].distance_to(ExactBody._rest(src, v)))
 	return out
+
+
+## A fight that is measured must not depend on the machine: with steady ticks the break shows on its tick, not when the worker is done.
+func test_with_steady_ticks_a_break_shows_on_its_tick() -> void:
+	await _setup(CLUB)
+	ExactCuts.tuning().dent_late_s = -1.0                       # (the clock has no say either)
+	ExactCuts.tuning().steady_ticks = 5
+	var a: CombatActor = await _foe(&"en_villager", [Enums.BodyPart.ARM_L])
+	var e: ExactBody = ExactBody.of(a)
+	_strike(a, _on_segment(a, DismemberRules.ARM_LO_L), Enums.BodyPart.ARM_L, true, false, true)
+	var struck: int = Engine.get_physics_frames()
+	var shown_at: int = -1
+	for i: int in range(12):
+		OS.delay_msec(60)                                        # the worker is long done: that must not show it sooner
+		await _tree.physics_frame
+		if shown_at < 0 and e.broken.size() == 1:
+			shown_at = Engine.get_physics_frames() - struck
+	assert_eq(e.dents, 1, "the dent is shown, whatever the clock says")
+	# (the frame signal comes before the actors' own tick: what a tick shows is seen on the next)
+	assert_eq(shown_at, 6, "shown on the fifth tick after the blow")
 
 
 func test_two_blows_before_the_first_is_shown_break_a_limb_once() -> void:
