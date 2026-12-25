@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FightManner" format=3]
+
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"manner_rusher"
+ring_add_m = 2.0
+rush_chance = 0.95
+recover_mult = 1.6

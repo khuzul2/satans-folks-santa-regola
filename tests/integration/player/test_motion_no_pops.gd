@@ -549,6 +549,7 @@ func _react(a: CombatActor, react: StringName) -> void:
 	if react == &"flinch":
 		a.animator.hit(Vector3(0.6, 0.0, -0.8), 1.0, Enums.BodyPart.TORSO)
 	else:
+		_drive = null                    # as in the game: a staggered body's brain drives its attack no more
 		a.animator.play_then(a.clip_of(react), a.clip_of(&"idle"))
 
 

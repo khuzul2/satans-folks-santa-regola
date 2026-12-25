@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="DifficultyDef" format=3]
+
+[ext_resource type="Script" path="res://src/rules/difficulty_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"medium"
+stamina_cost_mult = 1.0
+cooldown_mult = 0.8
+windup_mult = 1.0
+melee_tokens = 2
+fodder_tokens = 4
+ranged_tokens = 1
+blow_gap_s = 0.3
+block_mult = 1.15
+combo_add = 0.1
+health_mult = 1.0
+severity_heavy_add = 0
+pressure_window_mult = 1.0
+wave_wound_cap = 0
+manners_boldness = 0.7
+mob_runner_frac = 0.25
+mob_break_share = 0.4

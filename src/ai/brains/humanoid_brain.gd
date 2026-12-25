@@ -5,6 +5,139 @@ extends Brain
 ## the line, blocks more often and parries when the guard goes up just before a blow (CombatRules decides by block age).
 
 
+# --- the Mob (MobController sets these) -------------------------------------------------------------------------
+
+var hold_back_m: float = 0.0          # urges the others on from this far and takes no part, until the player is at hold_engage_m
+var hold_engage_m: float = 2.5
+var hold_bearing: float = 0.0         # where round the player it wants to stand: behind the others
+var falter_left_s: float = 0.0        # its leader has fallen: it steps back and begins no blow
+var rage_cooldown_mult: float = 1.0   # ...and then comes on angrier
+var may_flee: Callable = Callable()   # () -> bool: false keeps a hurt or disarmed one in the fight
+
+
+func falter(seconds: float) -> void:
+	if fled or state == S.DEAD:
+		return
+	falter_left_s = seconds
+	_feint_next = false                             # a blow under way is struck, not begun anew
+	if not is_attacking() or state == S.FEINT:      # a blow broken off does not come after all
+		_release_token()
+
+
+func is_holding_back() -> bool:
+	return hold_back_m > 0.0
+
+
+func tick(delta: float) -> void:
+	falter_left_s = maxf(falter_left_s - delta, 0.0)
+	if hold_back_m > 0.0 and state != S.IDLE and _dist() <= hold_engage_m:
+		hold_back_m = 0.0
+	if manner != null and state != S.DEAD:
+		_tick_manner(delta)
+	super.tick(delta)
+
+
+# --- manners ----------------------------------------------------------------------------------------------------
+
+const PUNISH_FROM: Array[int] = [S.APPROACH, S.CIRCLE, S.BLOCK]
+const SHY_GAP_S: float = 2.5
+const SHY_BACK_S: float = 0.7
+
+var _eager: bool = true
+var _eager_left_s: float = 0.0
+var _player_recovering: bool = false
+var _shy_left_s: float = 0.0
+var _backing_s: float = 1.0
+
+
+func _tick_manner(delta: float) -> void:
+	_eager_left_s -= delta
+	_shy_left_s -= delta
+	if _eager_left_s <= 0.0:
+		_eager_left_s = arch.token_retry_s
+		_eager = manner.eagerness >= 1.0 or _rng.randf() < lerpf(1.0, manner.eagerness, Difficulty.now().manners_boldness)
+	var p: Player = _target() as Player
+	var recovering: bool = p != null and p.combat != null and p.combat.phase == PlayerCombat.Phase.RECOVER
+	if recovering and not _player_recovering:
+		_try_punish()
+	_player_recovering = recovering
+	if manner.waver and state == S.CIRCLE and _shy_left_s <= 0.0 and _dist() < manner.shy_m and _off_the_players_eye_deg() < manner.watched_deg:
+		_shy_left_s = SHY_GAP_S
+		_backing_s = SHY_BACK_S
+		_enter(S.RETREAT)
+
+
+## The player has just swung and is open: a duellist answers at once.
+func _try_punish() -> void:
+	if manner.punish_chance <= 0.0 or hold_back_m > 0.0 or falter_left_s > 0.0 or actor.disarmed or not PUNISH_FROM.has(int(state)):
+		return
+	var blow: AttackDef = _quickest_attack()
+	if blow == null or _dist() > actor.engage_range_m(blow) + manner.punish_extra_m or not _bold(manner.punish_chance):
+		return
+	if not has_token:
+		if not _coordinator.request(actor, _token_kind()):
+			return
+		has_token = true
+	punishes += 1
+	cooldown_s = 0.0
+	attack = blow
+	_rushing = _dist() > actor.engage_range_m(blow)      # too far to reach: it steps in as it raises the blow
+	_enter(S.WINDUP)
+
+
+func _quickest_attack() -> AttackDef:
+	var best: AttackDef = null
+	for a: AttackDef in arch.attacks:
+		if a.kind == Enums.MoveKind.LIGHT and (best == null or a.windup_s < best.windup_s):
+			best = a
+	return best
+
+
+## How far off the player's line of sight this body stands, in degrees.
+func _off_the_players_eye_deg() -> float:
+	var t: Node3D = _target()
+	if t == null:
+		return 180.0
+	var to: Vector3 = actor.global_position - t.global_position
+	to.y = 0.0
+	var fwd: Vector3 = -t.global_transform.basis.z
+	fwd.y = 0.0
+	return rad_to_deg(fwd.angle_to(to))
+
+
+func _try_token() -> bool:
+	if hold_back_m > 0.0 or falter_left_s > 0.0:
+		_coordinator.stop_waiting(actor)
+		return false
+	if manner != null and not _eager and not (manner.waver and _off_the_players_eye_deg() > manner.away_deg):
+		_coordinator.stop_waiting(actor)
+		return false
+	return super._try_token()
+
+
+func _cooldown_mult() -> float:
+	return super._cooldown_mult() * rage_cooldown_mult
+
+
+## Faltering or holding back: the walk of this tick is taken here.
+func _stays_out(delta: float) -> bool:
+	var t: Node3D = _target()
+	if t == null:
+		return false
+	if falter_left_s > 0.0:
+		var away: Vector3 = actor.global_position - t.global_position
+		if _dist() < arch.circle_radius + 2.0:
+			actor.wish(actor.steer_clear(away), arch.walk_speed)
+		actor.turn_toward(t.global_position, delta)
+		actor.play_locomotion()
+		return true
+	if hold_back_m > 0.0:
+		var far: bool = _dist() > hold_back_m + 3.0
+		_move_on_ring(delta, t, hold_bearing, hold_back_m, arch.run_speed if far else arch.circle_speed * 1.4)
+		return true
+	return false
+
+
 func on_flinch(_info: HitInfo, _result: HitResult) -> void:
 	_check_morale()
 
@@ -22,14 +155,18 @@ func panic() -> void:
 
 
 func on_disarmed() -> void:
-	if arch.flee_on_disarm:
+	if arch.flee_on_disarm and _allowed_to_flee():
 		_flee()
+
+
+func _allowed_to_flee() -> bool:
+	return not may_flee.is_valid() or may_flee.call() == true
 
 
 func _check_morale() -> void:
 	if arch.flee_health_frac <= 0.0 or fled or state == S.DEAD:
 		return
-	if actor.health <= actor.actor_def.health * arch.flee_health_frac:
+	if actor.health <= actor.health_max * arch.flee_health_frac and _allowed_to_flee():
 		_flee()
 
 
@@ -65,13 +202,13 @@ func _ring_m() -> float:
 
 
 func _tick_circle(delta: float) -> void:
-	if _try_guard(delta):
+	if _try_guard(delta) or _stays_out(delta):
 		return
 	super._tick_circle(delta)
 
 
 func _tick_approach(delta: float) -> void:
-	if _try_guard(delta):
+	if _try_guard(delta) or _stays_out(delta):
 		return
 	super._tick_approach(delta)
 
@@ -85,7 +222,7 @@ func _try_guard(delta: float) -> bool:
 	if _guard_roll_left_s > 0.0:
 		return false
 	_guard_roll_left_s = arch.guard_roll_s
-	if _block_cool_s <= 0.0 and _rng.randf() < arch.block_chance:
+	if _block_cool_s <= 0.0 and _rng.randf() < _block_chance():
 		_proactive_guard = true
 		_release_token()
 		_enter(S.BLOCK)
@@ -108,10 +245,22 @@ func _enter(next: S) -> void:
 	super._enter(next)
 
 
+func _combo_chance() -> float:
+	return arch.combo_chance + Difficulty.now().combo_add + (manner.combo_add if manner != null else 0.0)
+
+
 func _after_recover() -> void:
 	var t: Node3D = _target()
-	if t != null and not _combo_done and arch.combo_chance > 0.0 and attack != null and not actor.disarmed \
-			and _dist() <= attack.max_range + 0.4 and _rng.randf() < arch.combo_chance:
+	if manner != null and _bold(manner.leave_chance):
+		_combo_done = false
+		_backing_s = manner.step_back_s
+		_release_token()
+		cooldown_s = (arch.attack_cooldown_s + _rng.randf() * arch.cooldown_jitter_s) * _cooldown_mult()
+		_enter(S.RETREAT)
+		return
+	var chance: float = _combo_chance()
+	if t != null and not _combo_done and chance > 0.0 and falter_left_s <= 0.0 and attack != null and not actor.disarmed \
+			and _dist() <= attack.max_range + 0.4 and _rng.randf() < chance:
 		_combo_done = true
 		cooldown_s = 0.0
 		if _try_token():
@@ -120,3 +269,18 @@ func _after_recover() -> void:
 			return
 	_combo_done = false
 	super._after_recover()
+
+
+## Back out of reach, the face to the player all the way.
+func _tick_retreat(delta: float) -> void:
+	var t: Node3D = _target()
+	if t == null:
+		_enter(S.IDLE)
+		return
+	var away: Vector3 = actor.global_position - t.global_position
+	away.y = 0.0
+	actor.wish(actor.steer_clear(away), actor.step_speed(&"walk_back", arch.run_speed * 0.8))
+	actor.turn_toward(t.global_position, delta)
+	actor.play_locomotion()
+	if state_time >= _backing_s or _dist() > _ring_radius() + 1.0:
+		_enter(S.CIRCLE)

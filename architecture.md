@@ -287,6 +287,7 @@ var reaction: Enums.Reaction
 var stagger_s: float
 var damage_dealt: float
 var severity: int             # after blocking; 0 = no wound
+var points_max: int           # the wound points this blow may take the target to at most (a wave's cap); -1 = no limit
 var stamina_cost: float       # paid by a blocking defender
 var guard_damage: float
 var part: Enums.BodyPart
@@ -479,6 +480,8 @@ Verified in a prototype. Each character is one mesh with one surface:
 ## 7. AI and simulation
 
 **Brain:** one hierarchical state machine per archetype (`src/ai/brains/`) with a small utility score to choose between states. No third-party behaviour trees.
+
+**Manners, ring and difficulty:** an `ArchetypeDef` lists `FightManner` resources; `FightRing` (a node made on demand, in the group `fight_ring`) deals one to each body of a new fight from a shuffled bag (stream `ai_manner`) and gives the waiting bodies their places round the player. Brains read `actor.manner` for pace and for the special moves (feint, punish, rush, step away, waver); a manner never changes health or damage. `Difficulty.now()` returns the `DifficultyDef` of `Settings.difficulty` (tests set `Difficulty.forced`); brains, `AttackCoordinator` (tokens, gap between blows), enemy health and hit rules and the player's stamina cost read it. Nothing else branches on the level.
 
 **Perception:** `PerceptionService` evaluates observers in slices: every observer within 50 m at 10 Hz, farther at 2 Hz. It calls the pure `DetectionRules.gain()` (game-design.md §7). Player light level comes from `LightProbeSampler`: distance and occlusion to registered lamps plus sun or moon, sampled at 10 Hz. Never read back the rendered image.
 

@@ -398,7 +398,7 @@ def run_process(tag: str, argv: list[str], timeout: float, patterns: list[str] |
 def report(res: Result, quiet: bool = False) -> None:
     lines = res.text.splitlines()
     interesting = [ln for ln in lines if "[TEST] fail" in ln or "[TEST] done" in ln or "[PARSE]" in ln
-                   or "[CONTENT]" in ln or "[ASSETS]" in ln]
+                   or "[CONTENT]" in ln or "[ASSETS]" in ln or ln.startswith("    assert")]
     if not interesting:
         interesting = lines[-4:]
     verdict = "PASS" if res.ok else "FAIL"

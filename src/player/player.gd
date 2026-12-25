@@ -275,7 +275,7 @@ func is_sprinting() -> bool:
 # --- stamina -------------------------------------------------------------------------------------
 
 func spend_stamina(amount: float) -> void:
-	stamina.spend(amount)
+	stamina.spend(amount * Difficulty.now().stamina_cost_mult)
 	_sync_state()
 
 

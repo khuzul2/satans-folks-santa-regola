@@ -22,7 +22,7 @@ const PAIN_COOLDOWN_S: float = 0.7
 const CORPSE_LIMIT: int = 8
 const KEPT_CORPSE_GROUP: StringName = &"kept_corpse"    # evidence nobody has seen: the limit passes it over
 const MIN_FLINCH_DAMAGE: float = 1.0
-const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel"]    # long crossfades into these (fade_locomotion_s)
+const LOCOMOTION_LOGICAL: Array[StringName] = [&"idle", &"walk", &"run", &"flee", &"block", &"cower", &"kneel", &"strafe_l", &"strafe_r", &"walk_back"]    # long crossfades into these (fade_locomotion_s)
 const REACTION_LOGICAL: Array[StringName] = [&"stagger", &"stagger_head", &"knockdown"]    # the poise breaks (fade_poise_break_s)
 const KILLER_FIRE: StringName = &"fire"
 const RISE_DEPTH_M: float = 1.5            # a body coming up out of the ground starts this far under it
@@ -49,6 +49,7 @@ var brain_maker: Callable = Callable() # M3-06: () -> Brain instead of the arche
 var actor_id: StringName = &""
 var weapon_def: WeaponDef
 var health: float = 100.0
+var health_max: float = 100.0      # the ActorDef's, times the difficulty's health_mult (not for fodder), fixed at spawn
 var poise: float = 100.0
 var poise_max: float = 100.0
 var part_damage: Dictionary[Enums.BodyPart, float] = {}
@@ -72,6 +73,8 @@ var skeleton: Skeleton3D
 var zones: Array[HitZone] = []
 var animator: ActorAnimator
 var brain: Brain
+var manner: FightManner            # the way of fighting this body was dealt (FightRing), or null
+var pair_key: int = 0              # bodies of one number come side by side
 var perception: Perception
 var rules: CombatTuning
 var detection: DetectionTuning
@@ -139,7 +142,7 @@ func _ready() -> void:
 	rules = load(RULES_PATH) as CombatTuning
 	detection = load(DETECTION_PATH) as DetectionTuning
 	_rng = Rng.stream(&"ai_actor")
-	health = actor_def.health
+	apply_difficulty_health()
 	poise_max = actor_def.poise_max if actor_def.poise_max > 0.0 else rules.poise_default
 	poise = poise_max
 	guard = archetype.guard
@@ -152,6 +155,12 @@ func _ready() -> void:
 	if not dormant:
 		finish_build()
 		_join()
+
+
+## Full health again, scaled by the difficulty (game-design.md 8.9): at spawn, and once more when a body is made fodder after it.
+func apply_difficulty_health() -> void:
+	health_max = actor_def.health * (1.0 if is_fodder() else Difficulty.now().health_mult)
+	health = health_max
 
 
 ## LOOK-11: the body is put together in BUILD_STEPS parts, so that one built ahead costs no single long frame (a spawn does them all at once).
@@ -227,6 +236,7 @@ func _join() -> void:
 		add_to_group(GroupNames.HOSTILE)
 	add_to_group(&"combat_actor")
 	perception = Perception.new(self, detection, archetype.perception_beast, archetype.sight_cone_deg, archetype.eye_height)
+	manner = FightRing.of(self).deal(self)
 	brain = brain_maker.call() if brain_maker.is_valid() else _make_brain()
 	brain.setup(self)
 	Bus.actor_died.connect(_on_actor_died)
@@ -242,6 +252,7 @@ func wake() -> void:
 	if _ahead_of > 0:
 		_rng.randi_range(0, _ahead_of - 1)
 	dormant = false
+	apply_difficulty_health()                            # the level may have changed since it was built
 	_take_id()
 	process_mode = Node.PROCESS_MODE_INHERIT             # its capsule and hit zones are back in the physics space
 	visible = true
@@ -1093,9 +1104,50 @@ func play(logical: StringName, time_scale: float = 1.0, restart: bool = false) -
 	animator.play(clip, time_scale, restart)
 
 
-## Idle, walk or run by the speed the body actually has.
+const SIDE_FROM_DEG: float = 55.0       # moving this far off the way it faces, it steps sideways...
+const SIDE_TO_DEG: float = 45.0         # ...until it is within this again
+const BACK_FROM_DEG: float = 135.0      # ...and beyond this it walks backwards
+const BACK_TO_DEG: float = 125.0
+const GAIT_RATE_MIN: float = 0.75
+const GAIT_RATE_MAX: float = 1.3
+
+var _gait: StringName = &""             # the side or back step in use, or "" (forward)
+
+
+## "strafe_l", "strafe_r", "walk_back" or "" for `off_deg`, the angle of the movement off the facing (positive: to the actor's own right),
+## with `now` the one in use: each holds a little beyond where it began, so that it does not flicker.
+static func gait_for(off_deg: float, now: StringName) -> StringName:
+	var a: float = absf(off_deg)
+	if a > (BACK_TO_DEG if now == &"walk_back" else BACK_FROM_DEG):
+		return &"walk_back"
+	if a > (SIDE_TO_DEG if now != &"" else SIDE_FROM_DEG):
+		return &"strafe_r" if off_deg > 0.0 else &"strafe_l"
+	return &""
+
+
+## m/s of the logical step `gait` at playback rate 1; 0 when the body has no clip for it.
+func _gait_speed(gait: StringName) -> float:
+	if gait == &"" or not archetype.clips.has(gait):
+		return 0.0
+	return archetype.gait_speeds.get(gait, archetype.gait_speeds.get(archetype.clips[gait], 0.0))
+
+
+## `speed`, held to what the clip of the side or back step can carry without the feet sliding; unchanged when the body has no such clip.
+func step_speed(gait: StringName, speed: float) -> float:
+	var own: float = _gait_speed(gait)
+	return minf(speed, own * GAIT_RATE_MAX) if own > 0.0 else speed
+
+
+## Idle, walk or run by the speed the body actually has; a side or back step when it moves so against the way it faces.
 func play_locomotion() -> void:
 	var s: float = horizontal_speed()
+	if s >= 0.25:
+		var local: Vector3 = global_transform.basis.inverse() * Vector3(velocity.x, 0.0, velocity.z)
+		_gait = gait_for(rad_to_deg(atan2(local.x, -local.z)), _gait)
+		var at_rate_1: float = _gait_speed(_gait)
+		if at_rate_1 > 0.0:
+			play(_gait, clampf(s / at_rate_1, GAIT_RATE_MIN, GAIT_RATE_MAX))
+			return
 	if s < 0.25:
 		play(&"idle")
 	elif s < (archetype.walk_speed + archetype.run_speed) * 0.55:
@@ -1111,7 +1163,7 @@ func defender_state() -> DefenderState:
 	d.is_player = false
 	d.age_group = actor_def.age_group
 	d.health = health
-	d.health_max = actor_def.health
+	d.health_max = health_max
 	d.armour = actor_def.armour
 	d.poise = poise
 	d.part_damage = part_damage.duplicate()
@@ -1273,7 +1325,7 @@ func _blood(info: HitInfo, result: HitResult, exact: bool = false) -> void:
 		kind = BloodFx.Kind.PIERCE
 	var at: Vector3 = info.point if info.point != Vector3.ZERO else chest()
 	var normal: Vector3 = info.direction + Vector3.UP * 0.25
-	var sev: float = clampf(result.damage_dealt / maxf(actor_def.health * 0.5, 1.0), 0.2, 1.0)
+	var sev: float = clampf(result.damage_dealt / maxf(health_max * 0.5, 1.0), 0.2, 1.0)
 	var child: bool = actor_def.age_group == Enums.AgeGroup.CHILD
 	if exact:
 		return                                       # ExactBody bursts at the true skin point and draws the wound itself
@@ -1435,7 +1487,7 @@ func die(info: HitInfo, result: HitResult = null) -> void:
 	if body == Body.DEAD:
 		return
 	if archetype.immortal:
-		health = actor_def.health
+		health = health_max
 		part_damage.clear()
 		return
 	if archetype.revives and result != null:
@@ -1640,7 +1692,7 @@ func _go_down() -> void:
 func _get_up_again() -> void:
 	if _tuning_ambush == null:
 		_tuning_ambush = AmbushTuning.load_default()
-	health = actor_def.health * _tuning_ambush.revive_health_frac
+	health = health_max * _tuning_ambush.revive_health_frac
 	part_damage.clear()
 	begin_rise(_tuning_ambush.rise_s, true)
 

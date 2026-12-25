@@ -2,6 +2,13 @@
 
 [ext_resource type="Script" path="res://src/ai/archetype_def.gd" id="arch"]
 [ext_resource type="Script" path="res://src/ai/attack_def.gd" id="atk"]
+[ext_resource type="Script" path="res://src/ai/fight_manner.gd" id="fm"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_plain.tres" id="m_horde_plain"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_hang.tres" id="m_horde_hang"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_behind.tres" id="m_horde_behind"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_pair.tres" id="m_horde_pair"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_early.tres" id="m_horde_early"]
+[ext_resource type="Resource" path="res://content/actors/manners/horde_late.tres" id="m_horde_late"]
 
 [sub_resource type="Resource" id="Atk0"]
 script = ExtResource("atk")
@@ -26,8 +33,10 @@ hit_cue = &"hit_flesh_blunt"
 [resource]
 script = ExtResource("arch")
 id = &"arch_revived"
+manners = Array[ExtResource("fm")]([ExtResource("m_horde_plain"), ExtResource("m_horde_hang"), ExtResource("m_horde_behind"), ExtResource("m_horde_pair"), ExtResource("m_horde_pair"), ExtResource("m_horde_early"), ExtResource("m_horde_late")])
 brain = 3
-clips = Dictionary[StringName, StringName]({&"idle": &"Revived_Idle", &"walk": &"Revived_Walk_Rec", &"run": &"Revived_Run_Rec", &"stagger": &"Revived_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Revived_Hit", &"death": &"Revived_Death", &"rise": &"Rise_From_Grave"})
+clips = Dictionary[StringName, StringName]({&"idle": &"Revived_Idle", &"walk": &"Revived_Walk_Rec", &"run": &"Revived_Run_Rec", &"stagger": &"Revived_Hit", &"stagger_head": &"Hit_Head", &"knockdown": &"Hit_Knockback", &"flinch": &"Revived_Hit", &"death": &"Revived_Death", &"rise": &"Rise_From_Grave", &"strafe_l": &"Revived_StrafeL_Rec", &"strafe_r": &"Revived_StrafeR_Rec", &"walk_back": &"Revived_Back_Rec"})
+gait_speeds = Dictionary[StringName, float]({&"strafe_l": 1.4, &"strafe_r": 1.4, &"walk_back": 1.5})
 attacks = Array[ExtResource("atk")]([SubResource("Atk0")])
 walk_speed = 1.0
 run_speed = 2.4
