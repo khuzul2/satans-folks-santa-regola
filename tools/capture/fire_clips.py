@@ -41,10 +41,14 @@ def godot(tree: Path, a: argparse.Namespace, args: list[str]) -> tuple[bool, str
     return run.returncode == 0 and "SCRIPT ERROR" not in text and "Parse Error" not in text, text
 
 
+def clear_frames(folder: Path) -> None:
+    for png in folder.glob("f[0-9][0-9][0-9][0-9].png"):
+        png.unlink()
+
+
 def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, mp4: Path) -> bool:
     frames.mkdir(parents=True, exist_ok=True)
-    for png in frames.glob("f[0-9][0-9][0-9][0-9].png"):
-        png.unlink()
+    clear_frames(frames)
     window = ["--position", "-20000,-20000"] if sys.platform == "win32" else []      # never a window in anyone's way
     user = [f"--out={frames}", f"--only={name}", f"--size={a.size}", f"--fps={a.fps}", "--flame-live"]
     if a.seconds:
@@ -53,12 +57,13 @@ def film(tree: Path, side: str, name: str, a: argparse.Namespace, frames: Path, 
                                "--quit-after", str(QUIT_FRAMES), SCENE, "--", *user])
     (mp4.parent / f"{name}__{side}.log").write_text(text, encoding="utf-8")
     if not ok or DONE not in text:
+        if not a.keep_frames:
+            clear_frames(frames)      # a failed clip leaves no frames on the disk either
         print(f"[fire_clips] {name} ({side}): the capture failed, see {name}__{side}.log")
         return False
     ffmpeg(["-framerate", str(a.fps), "-i", str(frames / "f%04d.png"), "-vf", TO_YUV, *ENCODE, str(mp4)])
     if not a.keep_frames:
-        for png in frames.glob("f[0-9][0-9][0-9][0-9].png"):
-            png.unlink()
+        clear_frames(frames)      # before the next capture: the disk is small
     print(f"[fire_clips] {mp4.name}: {mp4.stat().st_size / 1e6:.1f} MB")
     return True
 
