@@ -48,6 +48,13 @@ func setup(cut_segment: int, cut_bits: int, rig: Node3D, rig_mesh: MeshInstance3
 	add_child(rig)
 	_mesh = rig_mesh
 	sleeping_state_changed.connect(_on_sleep_changed)
+	if ExactCuts.enabled:
+		_join_pile.call_deferred()                       # once it is where it starts, and before the next physics step
+
+
+func _join_pile() -> void:
+	if is_inside_tree() and not retiring:
+		ExactPile.of(self).add_limb(self)
 
 
 func _process(delta: float) -> void:
@@ -88,7 +95,9 @@ func _on_sleep_changed() -> void:
 		return
 	_landed = true
 	landed.emit(self)
-	# Lying still: stop simulating it.
+	# Lying still: stop simulating it. (In a pile it only sleeps: what it lies on may yet be moved from under it.)
+	if ExactCuts.enabled:
+		return
 	freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
 	freeze = true
 

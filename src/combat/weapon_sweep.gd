@@ -11,6 +11,7 @@ class Contact:
 	var point: Vector3 = Vector3.ZERO
 	var t: float = 0.0                 # 0..1 along this tick's motion
 	var frame: Transform3D = Transform3D.IDENTITY
+	var aimed: bool = false            # moved to the head that was aimed at (PlayerCombat._aimed_contact): `point` is on it
 
 
 ## The first solid thing the blade met (a wall, a door, a crate): where, which way the surface faces, and how far along the motion.

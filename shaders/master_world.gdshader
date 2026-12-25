@@ -15,6 +15,8 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/viewmodel_projection.gdshaderinc"
 // Held weapons: x = object-space y of the tip, y = length of the piece along y (0 = no zone: the whole surface may take blood).
 // Blood starts at the tip and creeps down the piece, never past ~50% of it (BloodFx sets this from the mesh bounds).
+// Exact-cuts trial: 10 m added to y (no piece is that long) says a club's head has crushed flesh and takes blood on its
+// wood too. (There is no instance slot free for a uniform of its own.)
 instance uniform vec2 blood_zone = vec2(0.0);
 
 global uniform float g_wetness;
@@ -35,6 +37,7 @@ uniform float value_gain : hint_range(0.0, 3.0) = 1.0;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;   // multiplies roughness_tex
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;    // multiplies metallic_tex
 uniform float specular : hint_range(0.0, 1.0) = 0.5;
+uniform float honed_from_x : hint_range(0.0, 0.5) = 0.0;     // held axe: model x past which the steel is the bright ground edge (0 = none)
 uniform float vm_env_gain : hint_range(0.0, 1.0) = 1.0;     // P3-I: share of the viewmodel's studio reflection a metal takes (dark worn steel and forged iron take little)
 uniform float roughness_min : hint_range(0.0, 1.0) = 0.0;  // floor of the final roughness: roofs and stone must not glitter
 uniform float wet_albedo_day : hint_range(0.0, 1.0) = 0.75;  // albedo of a soaked surface by day (night: 0.5): at 0.5 wet mud was crushed to black (MOOD-5)
@@ -895,6 +898,11 @@ void fragment() {
 		NORMAL_MAP_DEPTH = normal_scale * (1.0 - flat_k);
 	}
 
+	if (honed_from_x > 0.0) {
+		float honed = smoothstep(honed_from_x - 0.004, honed_from_x + 0.004, v_obj_pos.x);
+		albedo = mix(albedo, albedo * 2.4 + 0.025, honed);
+		rough = mix(rough, 0.34, honed);
+	}
 	// M2-11: blood on held weapons and other things that move (instance uniforms blood_amount, blood_dry)
 	float blood_spec = 1.0;
 	// only metal takes blood (blade, tines, spikes; grips, shafts and guards of wood never), from the tip down
@@ -902,6 +910,32 @@ void fragment() {
 	float blood_zk = blood_zone_k(v_obj_pos, blood_amount, blood_zone, nz_value(v_obj_pos.xz * 70.0 + v_obj_pos.y * 23.0));
 	float blood_cov = blood_apply(v_obj_pos, 0.5, blood_amount, blood_dry, blood_zk * blood_metal, step(0.0001, blood_zone.y), albedo, rough, blood_spec);
 	metal *= 1.0 - blood_cov * 0.9;
+	if (blood_zone.y >= 10.0 && blood_amount > 0.0) {
+		// a crushed head's blood and hair, wiped over the wood: broad blotches in the zone, dragged out along the haft
+		float smear_n = nz_value(v_obj_pos.xz * 38.0 + v_obj_pos.y * 9.0) * 0.65 + nz_value(v_obj_pos.zy * vec2(120.0, 45.0)) * 0.35;
+		float reach = clamp(blood_amount * 2.5, 0.0, 1.0);
+		float smear = smoothstep(0.62 - 0.2 * reach, 0.74 - 0.2 * reach, smear_n) * blood_zk;
+		// (a red the grade still sees; browner it read as a stain in the wood)
+		albedo = mix(albedo, mix(mix(vec3(0.115, 0.002, 0.016), vec3(0.042, 0.002, 0.008), nz_value(v_obj_pos.xy * 90.0 + v_obj_pos.z * 60.0)),
+				vec3(0.028, 0.008, 0.005), clamp(blood_dry, 0.0, 1.0)), smear * 0.92);
+		rough = mix(rough, 0.45, smear);
+		if (blood_zone.y >= 20.0) {
+			// hair off a broken head: locks of dark strands stuck across the head of the club in their own blood
+			float theta = atan(v_obj_pos.z, v_obj_pos.x);
+			float lock_n = nz_value(vec2(theta * 1.6, v_obj_pos.y * 11.0) + 4.0);
+			float lock = smoothstep(0.42, 0.56, lock_n) * blood_zk * clamp(blood_amount * 3.0, 0.0, 1.0);
+			float lane = (theta * 0.045 + 0.010 * sin(v_obj_pos.y * 47.0) + v_obj_pos.y * 0.55) / 0.0075;
+			float own = nz_value(vec2(floor(lane) * 7.3, 2.1));
+			float strand = (1.0 - smoothstep(0.16, 0.30, abs(fract(lane + 0.3 * sin(v_obj_pos.y * 120.0 + own * 6.0)) - 0.5)))
+					* step(0.36, nz_value(vec2(floor(lane) * 3.1, v_obj_pos.y * 15.0 + own * 9.0)));
+			// the clot that holds them
+			float clot = smoothstep(0.52, 0.66, lock_n) * blood_zk;
+			albedo = mix(albedo, vec3(0.075, 0.001, 0.010), clot * 0.9);
+			albedo = mix(albedo, vec3(0.002, 0.0015, 0.001), strand * lock);
+			rough = mix(mix(rough, 0.55, clot), 0.95, strand * lock);
+			blood_spec *= 1.0 - strand * lock;
+		}
+	}
 	v_held_blood = blood_cov * step(0.0001, blood_zone.y);   // VIS-26: see light()
 	// Far terrain is fogged like the backdrop and the far trees, never paler than the sky behind it (terrain only).
 	vec3 far_em = vec3(0.0);

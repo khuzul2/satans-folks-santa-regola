@@ -238,20 +238,31 @@ func test_the_button_goes_from_custom_to_a_preset() -> void:
 	menu.free()
 
 
+## With the exact cuts there is one row more, Reduced gore, after the volume sliders (P3-61 trial); without them it is not there.
 func test_up_and_down_walk_every_row_in_order() -> void:
-	var menu: PauseMenu = _menu()
-	var seen: Array[Control] = []
-	var at: Control = menu.back_button
-	for i: int in range(20):
-		at = at.get_node(at.focus_neighbor_bottom) as Control
-		seen.append(at)
-		if at == menu.back_button:
-			break
-	assert_eq(seen.size(), 14, "5 sliders, 2 toggles, gamma and contrast, the preset, 4 film sliders, Back")
-	assert_eq(seen.slice(8, 13), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
-			menu.edges_slider])
-	assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
-	menu.free()
+	var was: bool = ExactCuts.enabled
+	for exact: bool in [false, true]:
+		ExactCuts.enabled = exact
+		var menu: PauseMenu = _menu()
+		var seen: Array[Control] = []
+		var at: Control = menu.back_button
+		for i: int in range(20):
+			at = at.get_node(at.focus_neighbor_bottom) as Control
+			seen.append(at)
+			if at == menu.back_button:
+				break
+		var more: int = 1 if exact else 0
+		assert_eq(seen.size(), 14 + more, "5 sliders, the toggles, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
+		assert_eq(seen.slice(8 + more, 13 + more), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+				menu.edges_slider])
+		assert_eq(seen[5], menu.sfx_slider)
+		assert_eq(seen[7 + more], menu.picture_button)
+		if exact:
+			var gore: Button = seen[6] as Button
+			assert_true(gore != null and gore.toggle_mode and gore.text.begins_with(menu.tr(&"UI_REDUCED_GORE")), "the reduced gore row")
+		assert_eq(menu.back_button.get_node(menu.back_button.focus_neighbor_top), menu.edges_slider)
+		menu.free()
+	ExactCuts.enabled = was
 
 
 func test_the_settings_page_fits_the_screen_also_with_large_text() -> void:

@@ -24,6 +24,8 @@ var feel: CombatFeel
 var rules: CombatTuning
 var rig: FpRig
 var kick: CameraKick
+var head_reach: HeadReach             # P3-74: a swing aimed at a head is turned up to it
+var late_head: LateHead               # P3-83: a head blow that waits for the weapon to get there
 var weapons: Array[WeaponDef] = []
 var weapon: WeaponDef
 var profile: MeleeProfile = MeleeProfile.new()    # P2-B: what sets the weapon apart (zones, poise, knock-back, cancel windows)
@@ -81,6 +83,7 @@ var _hit_reader: MovePose = null                            # the hit path of th
 var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
+var _from_rest: bool = false           # this strike was let go from a held pose (HOLD, CHARGE): the blade was not moving yet
 var _wants_heavy: bool = false
 var charge: float = 1.0                # P3-98: the strength of the heavy in progress, 0 = the light blow's values, 1 = the full heavy
 var _charging: bool = false            # the heavy is drawn back and attack is still held
@@ -88,6 +91,8 @@ var _charge_clock: float = 0.0         # runs the tremble
 var _guard_kept: bool = false          # block was already down at the press (a blow from the guard): only a new press drops the charge
 var _prev_local: Transform3D = Transform3D.IDENTITY    # _prev_frame as the rig sees it, so that a long charge leaves no old world pose behind
 var _kick_written: bool = false
+var _seen: Array[PackedVector3Array] = []      # trial "exact cuts": the drawn blade [base, tip] as seen, camera space, newest last
+var _swept: Array[PackedVector3Array] = []     # ... the same, only the ticks of the blow under way
 var _moves_by_id: Dictionary[StringName, MoveDef] = {}
 var _idle_cache: Dictionary[StringName, Transform3D] = {}
 
@@ -100,6 +105,8 @@ func _init(owner_player: Player) -> void:
 	_ambush = AmbushTuning.load_default()
 	SwingTrack.preload_tracks()                       # P3-V: the drawn swings are read with the player, not at the first blow
 	RangedArms.preload_data()                         # P3-Z: and the ranged arms
+	head_reach = HeadReach.new(self)
+	late_head = LateHead.new(self)
 
 
 # --- loadout ---------------------------------------------------------------------------------------------------
@@ -277,6 +284,8 @@ func begin(cmd: PlayerCommand) -> void:
 
 
 func _start_move(index: int, move_axis: Vector2) -> void:
+	if move != null:
+		late_head.land()
 	var from_pose: Transform3D = rig.final_pose if rig != null else Transform3D.IDENTITY
 	_blend_len = feel.return_idle_s
 	move = move_of(weapon, index)
@@ -299,6 +308,7 @@ func _start_move(index: int, move_axis: Vector2) -> void:
 	charge = 1.0
 	_charging = false
 	phase = Phase.WINDUP
+	head_reach.reset()
 	player.spend_stamina(move.stamina)
 	_prev_frame = rig.hit_frame() if rig != null else Transform3D.IDENTITY
 	move_started.emit(move.id)
@@ -413,6 +423,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 			t_move = move.windup_s
 			if not attack_held:
 				_enter_active()
+				_from_rest = true
 			elif _press_age >= feel.heavy_hold_s:
 				_escalate_to_heavy(cmd.move)
 				phase = Phase.WINDUP
@@ -421,6 +432,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 			_prev_frame = rig.global_transform * _prev_local
 			if not _charging:
 				_enter_active()
+				_from_rest = true
 		Phase.ACTIVE:
 			t_move += dt
 			_blend_t = 1.0
@@ -445,9 +457,12 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 				return PlayerFsm.Id.FREE
 		_:
 			pass
+	head_reach.tick(delta)
 	_apply_pose(delta, cmd)
 	if phase == Phase.ACTIVE:
 		_sweep()
+	if late_head.waiting():
+		late_head.tick()
 	return PlayerFsm.NO_CHANGE
 
 
@@ -456,7 +471,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 const LUNGE_RECOVER_FRAC: float = 0.4
 
 func lunge_speed() -> float:
-	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0:
+	if (phase != Phase.ACTIVE and phase != Phase.RECOVER) or move == null or hit_stop_left > 0.0 or hits_this_move > 0 or late_head.waiting():
 		return 0.0
 	var m: float = profile.lunge_for(0 if move.kind == Enums.MoveKind.HEAVY and charge < 1.0 else _move_idx)
 	if m <= 0.0:
@@ -481,11 +496,18 @@ func move_factor() -> float:
 func _enter_active() -> void:
 	phase = Phase.ACTIVE
 	_first_active_tick = true
+	_from_rest = false
+	if ExactCuts.enabled:
+		BladePlane.start_strike()
 	t_move = maxf(t_move, move.windup_s)
 	kick.impulse(move.camera_kick, feel.kick_swing_frac)
 
 
 func _finish(natural: bool) -> void:
+	if late_head.waiting():
+		late_head.land()
+		if move == null:                    # the blow was parried: the stagger has ended the move already
+			return
 	phase = Phase.NONE
 	_charging = false
 	_chain_queued = 0
@@ -494,6 +516,7 @@ func _finish(natural: bool) -> void:
 	_since_end = 0.0
 	_left_drawn = rig != null and rig.drawn_keys      # a block raised this same tick still comes from a drawn swing
 	_reset_swing_rig()
+	head_reach.reset()
 	if not natural:
 		_blend_from = rig.final_pose
 		_hit_blend_from = _hit_last
@@ -640,10 +663,10 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 				else:
 					drawn = _blend_from.interpolate_with(drawn, w)
 			target = drawn
-			rig.move_pole = pole
-			rig.move_shoulder = shoulder
+			rig.move_pole = head_reach.turned(pole)
+			rig.move_shoulder = head_reach.turned_shoulder(shoulder, rig._shoulder_cam(rig.main_hand()), feel.shoulder_mid)
 			if key.pole_off != Vector3.ZERO:
-				rig.move_pole_off = key.pole_off
+				rig.move_pole_off = head_reach.turned(key.pole_off)
 			rig.drawn_keys = true
 	if not own_hit:
 		hit = target
@@ -663,6 +686,8 @@ func _apply_pose(delta: float, cmd: PlayerCommand) -> void:
 	rig.hit_shift = Basis(Vector3.RIGHT, -(player.camera.rotation.x + player.head.rotation.x)) * hit_shift(move.id, dir) if move != null else Vector3.ZERO
 	rig.tick(delta, target, cmd.look, local_v, player.is_on_floor(), hit)
 	_arm_last = rig.arm_state()
+	if ExactCuts.enabled:
+		_note_drawn_blade()
 
 
 ## P3-V: the elbows and the shoulder travel with the weapon's frame: a swing left for a block, a dodge or the next blow does not jump to the new pole.
@@ -696,11 +721,16 @@ func _direction_index() -> int:
 ## of the target horizontally, so the move is turned back up about the shoulders by a share of the pitch (`feel.attack_pitch_comp`).
 func _level_attack(tf: Transform3D) -> Transform3D:
 	var pitch: float = player.camera.rotation.x + player.head.rotation.x
-	if pitch >= 0.0 or feel.attack_pitch_comp <= 0.0:
-		return tf
 	var pivot: Vector3 = feel.shoulder_mid
-	var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
-	return Transform3D(rot, pivot - rot * pivot) * tf
+	if pitch < 0.0 and feel.attack_pitch_comp > 0.0:
+		var rot: Basis = Basis(Vector3.RIGHT, -pitch * feel.attack_pitch_comp)
+		tf = Transform3D(rot, pivot - rot * pivot) * tf
+	return head_reach.apply(tf, pivot, pitch)
+
+
+## The hit path's pose at `at` seconds into the move in progress, as the sweep will take it.
+func _hit_pose_at(at: float) -> Transform3D:
+	return _level_attack(_directed(_hit_reader.sample(at / pose.duration())))
 
 
 ## The move turned about the view axis for the direction the player pushed (swing follows the movement keys).
@@ -724,6 +754,107 @@ func _directed(tf: Transform3D) -> Transform3D:
 	return turned * tf
 
 
+# --- the drawn blade (trial "exact cuts") ----------------------------------------------------------------------
+
+## Notes where the player sees the blade this tick (camera space, so that walking and the camera kick are not motion).
+func _note_drawn_blade() -> void:
+	if rig == null or rig.sweep == null or weapon == null or ExactCuts.tuning().class_for(weapon.id, weapon.tags) == null:
+		_seen.clear()
+		_swept.clear()
+		return
+	var seen: PackedVector3Array = _seen_blade(rig.weapon_frame())
+	var inverse: Transform3D = player.camera.global_transform.affine_inverse()
+	_seen.append(PackedVector3Array([inverse * seen[0], inverse * seen[1]]))
+	if _seen.size() > 3:
+		_seen.pop_front()
+	if phase != Phase.ACTIVE:
+		_swept.clear()
+		return
+	_swept.append(_seen[_seen.size() - 1])
+
+
+## Where a weapon held in `frame` is seen: [base, tip] of what cuts, world space.
+func _seen_blade(frame: Transform3D, note: bool = true) -> PackedVector3Array:
+	var half: float = rig.sweep.box.size.y * 0.5 - feel.sweep_grow
+	var seen: PackedVector3Array = BladePlane.blade(player.camera, rig.viewmodel_params, frame,
+			rig.sweep.centre.y - half, rig.sweep.centre.y + half, note)
+	if ExactCuts.tuning().chop_weapon_ids.has(weapon.id):
+		# an axe cuts with its edge, not along its haft
+		var edge: PackedVector3Array = BladePlane.edge(rig.model, frame, ExactCuts.tuning().chop_edge_m)
+		if not edge.is_empty():
+			for i: int in range(2):
+				seen[i] = BladePlane.apparent(player.camera.global_transform, player.camera.fov, rig.viewmodel_params, frame * edge[i])
+	return seen
+
+
+## Where the drawn blade would have been two ticks ago had it been moving as its swing now moves it: the swing's own path read
+## two ticks ahead, and that step taken backwards from where the weapon is.
+func _blade_behind() -> PackedVector3Array:
+	var ahead_s: float = minf(t_move + 2.0 / float(Engine.physics_ticks_per_second), move.windup_s + move.active_s)
+	var step_back: Transform3D = _swing_frame(t_move / pose.duration()) * _swing_frame(ahead_s / pose.duration()).affine_inverse()
+	var local: Transform3D = rig.global_transform.affine_inverse() * rig.weapon_frame()
+	return _seen_blade(rig.global_transform * step_back * local, false)
+
+
+## The drawn weapon's place at `u` of the move in progress, as _apply_pose sets it once the blends are over (rig space).
+func _swing_frame(u: float) -> Transform3D:
+	var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+	var turned: bool = false
+	if track == null and dir != Dir.FORWARD:
+		track = SwingTrack.find(move.id, "forward")
+		turned = track != null
+	if track == null:
+		return _level_attack(_directed(pose.sample(u)))
+	var key: SwingTrack.Sample = track.sample(u)
+	return _level_attack(_directed(key.frame) if turned else key.frame)
+
+
+func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
+	if _seen.is_empty():
+		return null
+	var xf: Transform3D = player.camera.global_transform
+	var now: PackedVector3Array = _seen[_seen.size() - 1]
+	var before: PackedVector3Array = _seen[maxi(_seen.size() - 3, 0)]
+	var was: PackedVector3Array = PackedVector3Array([xf * before[0], xf * before[1]])
+	# the first ticks of a strike let go from a held pose: the notes behind them are of a blade at rest (and its tremble)
+	if _from_rest and _swept.size() < 3:
+		was = _blade_behind()
+	var blow: BladePlane.Blow = BladePlane.make(was, PackedVector3Array([xf * now[0], xf * now[1]]), xf.origin, xf.basis.y)
+	blow.drawn.clear()
+	for line: PackedVector3Array in _swept:
+		blow.drawn.append(PackedVector3Array([xf * line[0], xf * line[1]]))
+	if blow.drawn.is_empty():
+		blow.drawn.append(PackedVector3Array([xf * now[0], xf * now[1]]))
+	blow.contact = c.point
+	if c.aimed:
+		blow.aimed = c.point                          # the wound goes there, not where the drawn blade is now
+	blow.wound = ExactCuts.tuning().class_for(weapon.id, weapon.tags)
+	var chops: bool = ExactCuts.tuning().chop_weapon_ids.has(weapon.id)
+	blow.may_sever = chops or weapon.id == ExactCuts.tuning().weapon_id
+	blow.may_part = not chops or ExactCuts.tuning().chop_parts_torso
+	blow.thrust = move != null and move.motion_tags.has(MotionRules.TAG_THRUST)
+	if blow.wound.tines:
+		var frame: Transform3D = rig.weapon_frame()
+		var tip: Vector3 = frame * Vector3(0.0, rig.sweep.centre.y + rig.sweep.box.size.y * 0.5 - feel.sweep_grow, 0.0)
+		var seen_tip: Vector3 = BladePlane.apparent(xf, player.camera.fov, rig.viewmodel_params, tip)
+		for tine: Vector3 in BladePlane.tines(rig.model, frame):
+			var side: Vector3 = BladePlane.apparent(xf, player.camera.fov, rig.viewmodel_params, tip + frame.basis * tine) - seen_tip
+			blow.tines.append(side.normalized() * tine.length() if side.length() > 0.0001 else Vector3.ZERO)
+	# the point of the contact capsule's axis nearest the contact
+	var shape: CollisionShape3D = null
+	if c.zone != null:
+		for child: Node in c.zone.get_children():
+			if child is CollisionShape3D:
+				shape = child as CollisionShape3D
+	if shape != null:
+		var half: Vector3 = Vector3.ZERO
+		var capsule: CapsuleShape3D = shape.shape as CapsuleShape3D
+		if capsule != null:
+			half = shape.global_transform.basis.y * maxf(capsule.height * 0.5 - capsule.radius, 0.0)
+		blow.contact = Geometry3D.get_closest_point_to_segment(c.point, shape.global_position - half, shape.global_position + half)
+	return blow
+
+
 # --- sweeping and hits -----------------------------------------------------------------------------------------
 
 func _sweep() -> void:
@@ -745,7 +876,19 @@ func _sweep() -> void:
 			break
 		if solid != null and c.t > solid.t + 0.0001:      # the wall is in the way: nothing behind it is reached
 			continue
-		_hit(_aimed_contact(c, contacts, solid), tip_dir_n)
+		if late_head.waiting():
+			var met: Node = c.zone.receiver() if c.zone != null else null
+			if met == late_head.recv:
+				if c.zone.part == Enums.BodyPart.HEAD:
+					late_head.land(c)               # the weapon has got to the head
+				continue
+			if met != null and met != player:
+				late_head.land()                    # another body: the waiting blow comes first
+				if move == null:
+					break
+		var counted: WeaponSweep.Contact = _aimed_contact(c, contacts, solid, tip_dir_n)
+		if counted != null:
+			_hit(counted, tip_dir_n)
 	for body: Object in struck_bodies:                      # a prop or post that takes blows but has no hurtbox: struck through its body
 		if move == null:
 			break
@@ -759,7 +902,11 @@ func _sweep() -> void:
 		bc.point = solid.point if solid != null else now.origin
 		bc.t = 1.0
 		bc.frame = now
-		_hit(bc, tip_dir_n)
+		late_head.land()
+		if move != null:
+			_hit(bc, tip_dir_n)
+	if solid != null and move != null:
+		late_head.land()
 	if solid != null and move != null:
 		_hit_solid(solid, tip_dir_n)
 	_prev_frame = now
@@ -767,9 +914,10 @@ func _sweep() -> void:
 
 ## The contact a blow on a body is counted on. The hit zones overlap (the head sits in the top of the torso's capsule) and the blade meets
 ## them in no order that says what was aimed at. So when the first contact on a body is not its head, the view is on that head, and the blade
-## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head, at once: no
-## waiting, so the blade is not seen to run on into the body before the hit-stop. Otherwise `c`, as met.
-func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact) -> WeaponSweep.Contact:
+## touches the head in this swing (this tick, or further along the move's hit path, which is known), the blow lands on the head: when the path
+## gets there (null: LateHead holds it), or at once when the drawn weapon would be seen to run deep into the body on the way. Otherwise `c`.
+func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact], solid: WeaponSweep.SolidContact,
+		along: Vector3) -> WeaponSweep.Contact:
 	if not feel.head_aim_on or move == null or c.zone == null or c.zone.part == Enums.BodyPart.HEAD:
 		return c
 	var recv: Node = c.zone.receiver()
@@ -785,9 +933,12 @@ func _aimed_contact(c: WeaponSweep.Contact, contacts: Array[WeaponSweep.Contact]
 			break
 	if head == null:
 		head = _head_ahead(heads)
+		if head != null and late_head.hold(head, recv, along):
+			return null
 	if head == null:
 		return c
 	head.point = AimedPart.surface_point(head.zone, head.frame * rig.sweep.centre)
+	head.aimed = true
 	return head
 
 
@@ -815,11 +966,12 @@ func _head_ahead(heads: Array[HitZone]) -> WeaponSweep.Contact:
 	var from: Transform3D = rig.hit_frame()
 	var at: float = t_move + tick
 	while at < move.windup_s + move.active_s:
-		var to: Transform3D = rig.hit_frame_for(_level_attack(_directed(_hit_reader.sample(at / pose.duration()))))
+		var to: Transform3D = rig.hit_frame_for(_hit_pose_at(at))
 		var targets: Array[Object] = []
 		var wall: WeaponSweep.SolidContact = rig.sweep.cast_solid(space, from, to, exclude, Layers.WORLD | Layers.DOOR, false, targets)
 		for k: WeaponSweep.Contact in rig.sweep.cast(space, from, to, exclude, Layers.HURTBOX):
 			if heads.has(k.zone) and (wall == null or k.t <= wall.t + 0.0001):
+				late_head.reached_at = at
 				return k
 		if wall != null:
 			return null
@@ -979,7 +1131,12 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 	var weight: float = blow_weight(result.damage_dealt)
 	if result.outcome == Enums.HitOutcome.HIT and result.stagger_s > 0.0:
 		result.stagger_s *= clampf(weight * profile.stagger_time_mult, 0.8, feel.stagger_time_max_mult)   # before the blow lands: the target takes it
+	if ExactCuts.enabled and result.outcome == Enums.HitOutcome.HIT and recv is CombatActor \
+			and ExactCuts.tuning().class_for(weapon.id, weapon.tags) != null:
+		(recv as CombatActor).exact_blow = _exact_blow(c)
 	recv.call(&"apply_hit", info, result)
+	if recv is CombatActor:
+		(recv as CombatActor).exact_blow = null          # trial "exact cuts": good for this one blow only
 	if warded:
 		Audio.combat_ping()                          # P3-J: it did nothing: no hit-stop, no knock-back, no flinch, no hit count
 		return
@@ -1022,8 +1179,16 @@ func _hit(c: WeaponSweep.Contact, direction: Vector3) -> void:
 			if weight >= feel.heavy_layer_weight and fleshy:
 				bone_rang = bone_rang or (weapon.tags & Enums.TAG_BLUNT) != 0
 				_push_cue(&"hit_bone" if (weapon.tags & Enums.TAG_BLUNT) != 0 else &"hit_flesh_blunt", c.point)
-			if not bone_rang and recv is CombatActor and (recv as CombatActor).ended_by_head_blow and not (recv as CombatActor).is_beheaded():
-				_push_cue(&"hit_bone", c.point)               # the skull that ends a Revived is heard (a head cut off rings by itself)
+			# the skull that ends a Revived is heard: a head hidden at the joint rings by itself (Dismemberment), one cut exactly
+			# comes off some ticks later, so the blow rings it and the cut keeps quiet about bone: one crack, with the blow
+			var cutting: ExactBody = recv.get_node_or_null(ExactBody.NAME) as ExactBody if ExactCuts.enabled else null
+			var head_taken: bool = cutting != null and cutting.taking_head()
+			if not bone_rang and recv is CombatActor and (recv as CombatActor).ended_by_head_blow \
+					and (head_taken or not (recv as CombatActor).is_beheaded()):
+				_push_cue(&"hit_bone", c.point)
+				bone_rang = true
+			if bone_rang and head_taken:
+				cutting.bone_heard()
 			if not result.killed:
 				_react(recv, direction, heavy, result)
 	Audio.combat_ping()
@@ -1065,7 +1230,9 @@ func _bleed(c: WeaponSweep.Contact, direction: Vector3, result: HitResult, recv:
 	var severity: float = clampf(result.damage_dealt / feel.blood_damage_full * profile.blood_mult, feel.blood_severity_min, 1.0)
 	var kind: BloodFx.Kind = BloodFx.Kind.BLUNT if (weapon.tags & Enums.TAG_BLUNT) != 0 \
 			else (BloodFx.Kind.PIERCE if (weapon.tags & Enums.TAG_PIERCE) != 0 and (weapon.tags & Enums.TAG_SLASH) == 0 else BloodFx.Kind.SLASH)
-	BloodFx.spawn_hit(c.point, direction, severity, kind, child)
+	# an actor that took this blow has thrown its own, from its drawn skin (CombatActor._blood); a corpse takes none, a post is no actor
+	if not (recv is CombatActor and (recv as CombatActor).last_result == result):
+		BloodFx.spawn_hit(c.point, direction, severity, kind, child)
 	if rig != null and rig.model != null and not child:
 		BloodFx.stain(rig.model, severity * feel.blood_stain_mult)
 
