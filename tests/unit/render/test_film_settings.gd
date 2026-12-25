@@ -251,12 +251,13 @@ func test_up_and_down_walk_every_row_in_order() -> void:
 			seen.append(at)
 			if at == menu.back_button:
 				break
-		assert_eq(seen.size(), 12, "4 sliders, Gameplay, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
-		assert_eq(seen.slice(6, 11), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
+		assert_eq(seen.size(), 13, "display mode, 4 sliders, Gameplay, gamma and contrast, the preset, 4 film sliders, Back; exact %s" % exact)
+		assert_eq(seen.slice(7, 12), [menu.film_button, menu.strength_slider, menu.size_slider, menu.corners_slider,
 				menu.edges_slider])
-		assert_eq(seen[3], menu.sfx_slider)
-		assert_eq(seen[4], menu.gameplay_button)
-		assert_eq(seen[5], menu.picture_button)
+		assert_eq(seen[0], menu.window_button)
+		assert_eq(seen[4], menu.sfx_slider)
+		assert_eq(seen[5], menu.gameplay_button)
+		assert_eq(seen[6], menu.picture_button)
 		var rows: Array[Control] = []
 		var row: Control = menu.gameplay_back_button
 		for i: int in range(20):

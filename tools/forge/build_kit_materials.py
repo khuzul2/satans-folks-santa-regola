@@ -83,7 +83,7 @@ TILED = {
 }
 # alpha-cutout foliage: source material name -> (shared material, tint)
 FOLIAGE_MATS = {
-    "mat_pine":         dict(src="Leaves_Pine",        tint=(0.27, 0.38, 0.28)),
+    "mat_pine":         dict(src="Leaves_Pine",        tint=(0.27, 0.38, 0.28), glow=True),
     "mat_leaves":       dict(src="Leaves",             tint=(0.42, 0.50, 0.36)),
     "mat_leaves_tree":  dict(src="Leaves_NormalTree",  tint=(0.38, 0.46, 0.32)),
     "mat_leaves_twist": dict(src="Leaves_TwistedTree", tint=(0.34, 0.42, 0.30)),
@@ -172,6 +172,9 @@ def foliage_tres(name: str, d: dict) -> str:
         "albedo_color = " + col(d["tint"]), 'albedo_texture = ExtResource("1_a")',
         "roughness = 0.9", "texture_filter = 5",
     ]
+    if d.get("glow"):   # VIS-31: black as authored; LeafGreen lights it by day
+        body += ["emission_enabled = true", "emission = Color(0, 0, 0, 1)", "emission_operator = 1",
+                 'emission_texture = ExtResource("1_a")']
     return header(ext) + "\n" + "\n".join(body) + "\n"
 
 

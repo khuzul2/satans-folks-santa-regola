@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Recorded walks and runs for the human-shaped bodies (architecture.md 6.5). Needs numpy.
+"""Recorded walks, runs, sidesteps and backward walks for the human-shaped bodies (architecture.md 6.5). Needs numpy.
 
   1. godot --headless --path . res://tools/import/mocap_dump.tscn -- --out=<dump>
   2. python -I tools/forge/mocap/convert.py --cmu <CMU BVH data> --style100 <100STYLE> --dump <dump>
@@ -10,7 +10,10 @@ assets/forged/characters/clips/<set>_recorded.json, which step 3 merges into <se
 not part of the repository (sources and licences: CREDITS.md).
 
 Every clip is retimed so that at playback rate 1 the planted foot passes under the body at the recipe's `speed`
-(the archetype's walk_speed or run_speed): keys lie on an even grid close to 60 Hz and the last key equals the first.
+(for walk and run the archetype's walk_speed or run_speed): keys lie on an even grid close to 60 Hz and the last key
+equals the first. A body without a move in its recipe gets no clip of it.
+
+For a quick trial, --bodies and --moves (comma-separated) convert only those, into an --out that is not the repository's.
 """
 import argparse
 import json
@@ -23,14 +26,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))      # also under `pyth
 import numpy as np                                             # noqa: E402
 
 import quat                                                    # noqa: E402
-from build import DRIVEN, make_move                            # noqa: E402
+from build import DRIVEN, TRAVEL, make_move, turn_pelvis        # noqa: E402
 from skeleton import Skeleton                                  # noqa: E402
 from sources import FPS, Libraries                             # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 RECIPES = REPO / "content_src" / "characters" / "mocap" / "recorded_moves.json"
 OUT = REPO / "assets" / "forged" / "characters" / "clips"
-MOVES = ("walk", "run")
+MOVES = ("walk", "run", *TRAVEL)
 
 
 def resample(q: np.ndarray, at: np.ndarray) -> np.ndarray:
@@ -92,6 +95,9 @@ def bake(sk: Skeleton, move: dict, recipe: dict, hands: str) -> dict:
     first = passing_frame(sk, move)
     move = {**move, "local": from_frame(move["local"], first), "pelvis": from_frame(move["pelvis"], first),
             "contacts": {side: np.roll(c, -first) for side, c in move["contacts"].items()}}
+    if move["turn"] is not None:       # sidestep or backward walk: from "travels +Z" to "faces +Z", in skeleton space
+        move["local"] = turn_pelvis(sk, move["local"], move["turn"])
+        move["pelvis"] = move["pelvis"] @ quat.axis_rotation("Y", np.array(move["turn"])).T
     period = len(move["pelvis"]) - 1
     length = period / FPS / move["rate"]
     keys = max(int(round(length * FPS)), 2)
@@ -129,10 +135,12 @@ def one(job: tuple) -> tuple:
     with open(Path(args["dump"]) / "pose_clips.json", encoding="utf-8") as f:
         today = json.load(f)
     recipe = spec[kind]
-    move = make_move(sk, Libraries(args["cmu"], args["style100"]), today, recipe, kind == "walk")
+    move = make_move(sk, Libraries(args["cmu"], args["style100"]), today, recipe, kind)
     clip = bake(sk, move, recipe, spec["hands"])
-    note = "%-14s %-4s %-28s natural %.2f m/s rate %.2f length %.3f s loop error %.3f" % (
+    note = "%-14s %-9s %-28s natural %.2f m/s rate %.2f length %.3f s loop error %.3f" % (
         body, kind, clip["take"], move["natural"], move["rate"], clip["length"], move["error"])
+    if move["turn"] is not None:
+        note += " yaw %+.1f deg" % move["yaw"]
     return body, kind, spec["set"], recipe["clip"], clip, note
 
 
@@ -142,19 +150,32 @@ def main() -> int:
     ap.add_argument("--style100", required=True, help="100STYLE folder (Frame_Cuts.csv and one folder per style)")
     ap.add_argument("--dump", required=True, help="output folder of tools/import/mocap_dump.tscn")
     ap.add_argument("--recipes", default=str(RECIPES))
-    ap.add_argument("--out", default=str(OUT))
-    ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--out", help=f"default: {OUT.relative_to(REPO)}")
+    ap.add_argument("--bodies", help="only these bodies (comma-separated); needs --out")
+    ap.add_argument("--moves", help="only these moves (comma-separated); needs --out")
+    ap.add_argument("--jobs", type=int, default=4)
     a = ap.parse_args()
+    out = Path(a.out) if a.out else OUT
+    if (a.bodies or a.moves) and out.resolve() == OUT.resolve():
+        ap.error("--bodies / --moves make partial sets: give an --out that is not the repository's clip folder")
     with open(a.recipes, encoding="utf-8") as f:
         bodies = json.load(f)["bodies"]
     args = {"cmu": a.cmu, "style100": a.style100, "dump": a.dump}
-    jobs = [(body, kind, spec, args) for body, spec in bodies.items() for kind in MOVES]
+    wanted_bodies = a.bodies.split(",") if a.bodies else list(bodies)
+    wanted_moves = a.moves.split(",") if a.moves else list(MOVES)
+    unknown = [n for n in wanted_bodies if n not in bodies] + [n for n in wanted_moves if n not in MOVES]
+    if unknown:
+        ap.error("unknown body or move: " + ", ".join(unknown))
+    jobs = [(body, kind, spec, args) for body, spec in bodies.items() if body in wanted_bodies
+            for kind in MOVES if kind in wanted_moves and kind in spec]
+    if not jobs:
+        ap.error("no recipe for these bodies and moves")
     sets: dict[str, dict] = {}
     with Pool(a.jobs) as pool:
         for _body, _kind, set_name, clip_name, clip, note in pool.imap(one, jobs):
             print(note)
             sets.setdefault(set_name, {})[clip_name] = clip
-    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     for set_name, clips in sorted(sets.items()):
         with open(out / f"{set_name}_recorded.json", "w", encoding="utf-8", newline="\n") as f:
             json.dump({"made_by": "tools/forge/mocap/convert.py", "clips": clips}, f, separators=(",", ":"))

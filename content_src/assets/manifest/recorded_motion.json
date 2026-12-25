@@ -6,7 +6,7 @@
       "source": "mocap",
       "script": "tools/forge/mocap/convert.py",
       "recipe": "content_src/characters/mocap/recorded_moves.json (three steps in the script's docstring: mocap_dump.tscn, convert.py, enemy_clip_libraries.tscn)",
-      "purpose": "Recorded walk and run of the 14 human-shaped enemy and villager bodies: the baked clips (json) and the libraries of the sets that hold nothing else (.res). The other sets' .res files (entries clips_*) also contain these clips",
+      "purpose": "Recorded walk, run, sidesteps and backward walk of the 14 human-shaped enemy and villager bodies: the baked clips (json) and the libraries of the sets that hold nothing else (.res). The other sets' .res files (entries clips_*) also contain these clips",
       "recordings": [
         {
           "page": "https://zenodo.org/records/8127870",
@@ -15,14 +15,27 @@
           "credit_line": "\"100STYLE\" by Ian Mason, Sebastian Starke, Taku Komura, https://zenodo.org/records/8127870, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/, changed (retargeted, trimmed, retimed, blended)",
           "takes": [
             "BentForward_FW",
+            "BentKnees_BR",
             "BentKnees_FW",
+            "Cat_BR",
+            "Depressed_BR",
+            "DragRightLeg_SR",
             "Drunk_FR",
+            "FairySteps_SR",
+            "Heavyset_BR",
             "Heavyset_FW",
             "LimpRight_FW",
+            "LimpRight_SR",
             "Proud_FW",
+            "SlideFeet_SR",
             "Stiff_FW",
+            "Stiff_SR",
+            "Swat_BR",
             "Swat_FW",
-            "WildArms_FW"
+            "Swat_SR",
+            "WildArms_FW",
+            "Zombie_BR",
+            "Zombie_SR"
           ]
         },
         {

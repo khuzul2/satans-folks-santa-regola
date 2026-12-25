@@ -6,6 +6,7 @@ signal test_doors_changed
 
 const PATH: String = "user://settings.cfg"
 const TOOL_SCENES: Array[String] = ["res://tests/", "res://tools/", "res://captures/"]   # tests, captures, checks, throwaway scenes
+const WINDOW_FULL: int = 2                 # the last of window_mode
 const FILM_STRONG: int = MoodTuning.STRONG_PRESET
 const FILM_CUSTOM: int = FILM_STRONG + 1
 const FILM_STRENGTH_MAX: float = 2.0       # the grain slider goes to twice Strong
@@ -19,7 +20,7 @@ const CONTRAST_MAX: float = 1.5
 ## closing the window compares it.
 const SAVED: Dictionary = {
 	"input": ["mouse_sensitivity", "invert_y"],
-	"video": ["fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
+	"video": ["window_mode", "fov", "gamma", "contrast", "film_grain", "film_base", "film_strength", "film_size_px", "film_corners", "film_edges"],
 	"audio": ["master_volume", "music_volume", "sfx_volume"],
 	"access": ["subtitles", "head_bob", "gore_level"],
 	"gameplay": ["difficulty"],
@@ -30,6 +31,7 @@ const FILM_CUSTOM_ONLY: Array[String] = ["film_base", "film_strength", "film_siz
 var mouse_sensitivity: float = 1.0
 var invert_y: bool = false
 var fov: float = 75.0
+var window_mode: int = 0          # 0 Windowed, 1 Windowed full screen, 2 Full screen (PauseMenu.apply_window_mode)
 var master_volume: float = 1.0
 var music_volume: float = 1.0    # the Music bus: the tracks and the Shadow layers (Drone)
 var sfx_volume: float = 1.0      # the Sfx bus: every other sound
@@ -94,6 +96,7 @@ func load_settings(path: String = PATH) -> bool:
 		return false
 	mouse_sensitivity = JsonUtil.to_float(cfg.get_value("input", "mouse_sensitivity", mouse_sensitivity))
 	invert_y = _b(cfg.get_value("input", "invert_y", invert_y), invert_y)
+	window_mode = roundi(clampf(_number(cfg, "window_mode", window_mode), 0.0, WINDOW_FULL))
 	fov = JsonUtil.to_float(cfg.get_value("video", "fov", fov))
 	master_volume = JsonUtil.to_float(cfg.get_value("audio", "master_volume", master_volume))
 	music_volume = clampf(_number(cfg, "music_volume", music_volume, "audio"), 0.0, 1.0)

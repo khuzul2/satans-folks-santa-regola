@@ -60,6 +60,7 @@ func _ready() -> void:
 	Game.new_game(_seed_from_args())
 	Settings.load_settings()
 	PauseMenu.apply_volume()
+	PauseMenu.apply_window_mode(get_window())
 	Clock.hold(LOADING, true)
 	_field = HeightField.shared()
 	_wire_menu()
