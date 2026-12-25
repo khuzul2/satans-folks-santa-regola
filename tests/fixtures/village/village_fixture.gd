@@ -62,6 +62,13 @@ static func places() -> Dictionary[StringName, PlaceDef]:
 	return out
 
 
+## The village is wider than the combat arena and has no navigation mesh there, so people walk straight: the arena's walls, ramps
+## and crates, which are no part of it, must not be in the way. Call before laying the village's own ground.
+static func clear_arena(arena: Node) -> void:
+	for n: Node in arena.find_children("*", "StaticBody3D", true, false):
+		(n as StaticBody3D).collision_layer = 0
+
+
 ## A locked house door for every indoor place of `places`, under `parent`: across the way from `outside` to `position`.
 static func doors(parent: Node3D, list: Dictionary[StringName, PlaceDef]) -> Dictionary[StringName, Door]:
 	var out: Dictionary[StringName, Door] = {}

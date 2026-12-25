@@ -516,7 +516,7 @@ func _ask_new_valley() -> void:
 
 func _quit() -> void:
 	Settings.save_settings()
-	Saves.save_now()
+	Saves.save_leaving()
 	get_tree().quit()
 
 

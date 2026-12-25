@@ -50,6 +50,7 @@ const SIT_DOWN_S: float = 1.3                # the length of Sitting_Enter
 const STAND_UP_S: float = 1.0                # ...and of Sitting_Exit
 const DOOR_LOST_M: float = 5.0               # farther than this from the door in hand, the going in or out is over
 const STEP_BACK_M: float = DOOR_CLEAR_M + 0.25   # from the hinge: who waits for a held leaf goes no farther than this
+const PLAYER_AT_DOOR_M: float = 2.2         # from the hinge: the player this near is at the door
 
 enum Phase { OUT, EXIT_OPEN, EXIT_STEP, ENTER_OPEN, ENTER_STEP, ENTER_SHUT, WAIT_IN }
 
@@ -132,6 +133,7 @@ var _people: Array[Person] = []
 var _by_id: Dictionary[StringName, Person] = {}
 var _doors: Dictionary[StringName, Door] = {}
 var _door_users: Dictionary[StringName, int] = {}
+var _to_shut: Dictionary[StringName, bool] = {}          # doors left open because the player was there
 var _doors_sought: bool = false
 var _house_doors: Dictionary[StringName, bool] = {}
 var _making: Person = null
@@ -482,6 +484,11 @@ func _physics_process(delta: float) -> void:
 	for id: StringName in _doors:
 		if _doors[id].is_open():
 			_open_doors.append(_doors[id].global_position)
+	for id: StringName in _to_shut.keys():
+		var left: Door = _doors.get(id)
+		if left == null or not _player_holds(id, left):
+			_to_shut.erase(id)
+			_close_behind(id, left)
 	for p: Person in _people:
 		if not p.dead:
 			_read_rule(p, now_s)
@@ -1120,10 +1127,10 @@ func _door_phase(p: Person, delta: float) -> void:
 			brain.goal = Vector3.INF
 			if door != null and door.is_blocked() and _flat(a.global_position, door.global_position) < STEP_BACK_M:
 				brain.goal = a.global_position + _flat_dir(door.global_position, a.global_position) * 0.5
-			if door != null and _door_users.get(p.door, 0) <= 1:
+			if door != null and _door_users.get(p.door, 0) <= 1 and not _player_holds(p.door, door):
 				_shut(door)
 			var shut: bool = door == null or door.state() == Enums.DoorState.BROKEN or _door_users.get(p.door, 0) > 1 \
-					or (not door.is_open() and door.is_settled())
+					or player_in_house(p.door) or (not door.is_open() and door.is_settled())
 			if shut or hopeless:
 				var id: StringName = p.door
 				_leave_door(p, door)
@@ -1136,15 +1143,32 @@ func _door_phase(p: Person, delta: float) -> void:
 
 func _leave_door(p: Person, door: Door) -> void:
 	_use_door(p.door, -1)
-	if door != null and _door_users.get(p.door, 0) == 0:
-		_shut(door)
-		if door.locked and door.state() == Enums.DoorState.CLOSED:
-			door.set_state(Enums.DoorState.LOCKED)     # a house is left and kept locked (those who live there hold the key)
-			var witness: WitnessService = WitnessService.current()
-			if witness != null and witness.watch != null:
-				witness.watch.keep_door(door.door_id)  # ...but by day the village leaves its homes unlocked
+	_close_behind(p.door, door)
 	p.phase = Phase.OUT
 	p.door = &""
+
+
+## The last one through shuts the door; while the player is in the house or at it, that waits until they are gone.
+func _close_behind(id: StringName, door: Door) -> void:
+	if door == null or _door_users.get(id, 0) != 0:
+		return
+	if _player_holds(id, door):
+		_to_shut[id] = true
+		return
+	_shut(door)
+	if door.locked and door.state() == Enums.DoorState.CLOSED:
+		door.set_state(Enums.DoorState.LOCKED)     # a house is left and kept locked (those who live there hold the key)
+		var witness: WitnessService = WitnessService.current()
+		if witness != null and witness.watch != null:
+			witness.watch.keep_door(door.door_id)  # ...but by day the village leaves its homes unlocked
+
+
+## True while the player is in this house or stands at its door: nobody shuts it, still less locks it, in their face.
+func _player_holds(id: StringName, door: Door) -> bool:
+	if player == null:
+		return false
+	var at: Vector3 = player.global_position
+	return player_in_house(id) or (_flat(at, door.global_position) < PLAYER_AT_DOOR_M and absf(at.y - door.global_position.y) < 1.5)
 
 
 ## Stayed in the house because the player is in it: gone once that is not so, or out again when the day says.
@@ -1156,6 +1180,8 @@ func _wait_in(p: Person) -> void:
 		p.phase = Phase.OUT
 		_resume_at_door(p)
 	elif not player_in_house(p.broke_off) or unseen(p.body.global_position):
+		var back: Door = _doors.get(p.broke_off)
+		_close_behind(p.broke_off, back)
 		_drop(p)
 
 

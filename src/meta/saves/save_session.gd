@@ -144,7 +144,7 @@ func _start_saving() -> void:
 
 ## The pause menu's "New valley": this one is written and kept, the next start is an empty slot.
 func leave_for_new_valley() -> void:
-	Saves.save_now()
+	Saves.save_leaving()
 	var next_seed: int = Game.state.valley.world_seed + 1
 	Saves.service.end()
 	slot = store.free_slot(slot)
@@ -153,7 +153,7 @@ func leave_for_new_valley() -> void:
 
 func close() -> void:
 	if Saves.service.store == store:
-		Saves.save_now()
+		Saves.save_leaving()
 		Saves.service.end()
 
 

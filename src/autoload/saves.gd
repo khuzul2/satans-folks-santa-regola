@@ -16,6 +16,11 @@ func save_now() -> bool:
 	return service.save_now()
 
 
+## The same before the game or the valley is left (quit, window closed, a new valley).
+func save_leaving() -> bool:
+	return service.save_leaving()
+
+
 ## Puts a valley of the running store into Game.state (before a scene is built from it). False when there is none to read.
 func load_slot(slot: StringName) -> bool:
 	var store: SaveStore = service.store if service.store != null else SaveStore.new()

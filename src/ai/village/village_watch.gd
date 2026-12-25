@@ -238,6 +238,12 @@ func violence(victim: CombatActor) -> void:
 	_alarm(seers, victim.global_position, id)
 
 
+## Books at once what is still waiting to be left alone (the game is being left: it must be in the save).
+func settle_now() -> void:
+	for id: StringName in _violence.keys():
+		_book_violence(id)
+
+
 func _book_violence(id: StringName) -> void:
 	_violence.erase(id)
 	if Game.npc(id).alive:

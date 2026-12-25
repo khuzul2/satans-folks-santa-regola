@@ -12,6 +12,7 @@ const HOLD_M: float = 0.9                   # this near the standing spot neighb
 const HEMMED_S: float = 1.0                 # no headway for this long while wanting to walk: somebody stands in the way...
 const HEMMED_M: float = 0.3
 const SQUEEZE_S: float = 2.0                # ...and this long one gets past them without being pushed back
+const SQUEEZE_ALONE_M: float = 0.55         # ...unless another is this near in them and doing the same
 
 var mood: RefCounted = null                 # M3-05: `tick(delta) -> bool`, true while a reaction owns the body; null = none
 var routine_paused: bool = false            # set by whoever takes the body; `resume_routine` gives it back
@@ -116,6 +117,22 @@ func _headway(delta: float) -> void:
 		_squeeze_s = SQUEEZE_S
 
 
+func squeezing() -> bool:
+	return _squeeze_s > 0.0
+
+
+## Two who walk the same way and are both held up would neither be pushed and walk on in one another: of those, only the first by
+## name is not pushed.
+func _gives_way() -> bool:
+	for n: Node in actor.get_tree().get_nodes_in_group(&"combat_actor"):
+		var other: CombatActor = n as CombatActor
+		if other == actor or String(other.actor_id) > String(actor.actor_id) or not other.brain is VillagerBrain:
+			continue
+		if (other.brain as VillagerBrain).squeezing() and other.global_position.distance_to(actor.global_position) < SQUEEZE_ALONE_M:
+			return true
+	return false
+
+
 func _provoke() -> void:
 	provoked = true
 	_calm_s = 0.0
@@ -125,7 +142,7 @@ func _routine(delta: float) -> void:
 	_headway(delta)
 	var at: Vector3 = actor.global_position
 	var on_spot: bool = not passing and not direct and (goal == Vector3.INF or Vector2(goal.x - at.x, goal.z - at.z).length() < HOLD_M)
-	actor.holds_place = on_spot or _squeeze_s > 0.0
+	actor.holds_place = on_spot or (_squeeze_s > 0.0 and not _gives_way())
 	if goal != Vector3.INF:
 		var to: Vector3 = goal - actor.global_position
 		to.y = 0.0

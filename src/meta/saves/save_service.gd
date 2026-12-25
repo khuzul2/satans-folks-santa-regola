@@ -88,6 +88,14 @@ func save_now() -> bool:
 	return _report()
 
 
+## The write before the game or the valley is left: what the village has yet to book goes in first.
+func save_leaving() -> bool:
+	var witness: WitnessService = WitnessService.current()
+	if witness != null and witness.watch != null and witness.watch.is_inside_tree():
+		witness.watch.settle_now()
+	return save_now()
+
+
 func _flush() -> void:
 	if not _queued:
 		return

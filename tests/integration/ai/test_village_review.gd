@@ -189,10 +189,51 @@ func test_a_wound_is_kept_and_suspicion_fades_without_a_body() -> void:
 	director._resync = true
 	director.set_physics_process(true)
 	Clock.set_hour(12.0)
+	await frames(2)
+	player.global_position = director.rule_position(who) + Vector3(0.0, 0.05, -10.0)   # only the near have bodies, wherever noon takes them
 	var got: int = await wait_for(func() -> bool: return director.body_of(who) != null, 600)
-	assert_true(got >= 0)
+	assert_true(got >= 0, "%s has a body again" % who)
 	if got >= 0:
 		assert_eq(director.body_of(who).health, 25.0)
+
+
+func test_a_door_is_not_shut_in_the_player_s_face_and_is_shut_once_they_go() -> void:
+	await _village(11.0)
+	var home: PlaceDef = places[&"plc_home_house_1"]
+	var door: Door = doors[home.door_id]
+	assert_eq(director._door_users.get(home.door_id, 0), 0, "nobody is going through it")
+	var by_door: Vector3 = door.global_position + (home.outside - home.position).normalized() * 1.8 + Vector3.UP * 0.05
+	door.set_state(Enums.DoorState.OPEN)
+	player.global_position = by_door
+	director._close_behind(home.door_id, door)
+	await frames(10)
+	assert_true(door.is_open(), "left open while the player stands at it")
+	player.global_position = Vector3(0.0, 0.05, -60.0)
+	await frames(3)
+	assert_eq(door.state(), Enums.DoorState.LOCKED, "shut and locked once they are gone")
+
+
+func test_a_blow_still_waiting_to_be_booked_is_in_the_save_made_on_leaving() -> void:
+	await _village(11.0, true)
+	var victim: CombatActor = null
+	for id: StringName in director.people():
+		if director.body_of(id) != null:
+			victim = director.body_of(id)
+			break
+	var key: String = "%s:%s" % [VillageWatch.DEED_VIOLENCE, victim.actor_id]
+	watch.violence(victim)
+	assert_false(Game.state.run.deed_counts.has(key), "not booked before they are left alone")
+	var dir: String = OS.get_cache_dir().path_join("sfsr_leaving_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
+	var store: SaveStore = SaveStore.new(dir)
+	Saves.service.begin(store, &"valley_1")
+	assert_true(Saves.save_leaving())
+	Saves.service.end()
+	var run: Dictionary = store.read(&"valley_1").data["run"]
+	var counts: Dictionary = run["deed_counts"]
+	assert_true(counts.has(key), "%s" % [counts])
+	for f: String in DirAccess.get_files_at(dir):
+		DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
 
 
 func test_a_villager_with_nothing_in_hand_strikes_with_the_hand() -> void:

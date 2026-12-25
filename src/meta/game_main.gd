@@ -96,7 +96,7 @@ func _open_save() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		Saves.save_now()
+		Saves.save_leaving()
 
 
 func _exit_tree() -> void:

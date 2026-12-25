@@ -12,6 +12,7 @@ func _village(hour: float) -> void:
 	Clock.set_hour(hour)
 	var places: Dictionary[StringName, PlaceDef] = VillageFixture.places()
 	var stage: Node3D = Node3D.new()
+	VillageFixture.clear_arena(arena)
 	arena.add_child(stage)
 	var ground: StaticBody3D = StaticBody3D.new()                 # the fixture's village is wider than the arena floor
 	var shape: CollisionShape3D = CollisionShape3D.new()
