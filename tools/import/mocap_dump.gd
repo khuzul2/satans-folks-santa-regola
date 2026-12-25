@@ -28,7 +28,9 @@ func _ready() -> void:
 		var spec: Dictionary = bodies[id]
 		var body: String = spec["body"]
 		failed += _dump_skeleton(body, out.path_join("skel_%s.json" % body))
-		for kind: String in ["walk", "run"]:
+		for kind: String in ["walk", "run", "strafe_l", "strafe_r", "walk_back"]:
+			if not spec.has(kind):
+				continue
 			var move: Dictionary = spec[kind]
 			if move["pose"] == null:
 				continue
