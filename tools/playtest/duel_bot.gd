@@ -350,8 +350,6 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 		frame += 1
 		_wounds_peak = maxi(_wounds_peak, Game.state.player.wound_points)
 		_audit_wave(res, director, coord)
-		if frame >= 1800 and frame <= 2520:
-			_diag(director, frame)
 		if trace_s > 0.0 and frame % int(trace_s / DT) == 0:
 			_trace_wave(director, frame)
 	if res.outcome == &"":
@@ -389,20 +387,6 @@ func run_wave(slot: int, seed_value: int) -> WaveResult:
 	player.feed(PlayerCommand.new())
 	await _tree.physics_frame
 	return res
-
-
-func _diag(director: WaveDirector, frame: int) -> void:
-	print("[DIAG] %d player %s %s v%s mv=%s t=%.6f ph=%d st=%.5f" % [frame, var_to_str(player.global_position), var_to_str(player.head.global_basis.z), var_to_str(player.velocity),
-			player.combat.move.id if player.combat.move != null else &"", player.combat.t_move, player.combat.phase, player.stamina.value])
-	for a: CombatActor in director.actors:
-		if not is_instance_valid(a):
-			continue
-		var zones: String = ""
-		for n: Node in a.find_children("*", "Area3D", true, false):
-			var zone: HitZone = n as HitZone
-			if zone != null:
-				zones += "%s:%d " % [zone.name, hash(zone.global_transform)]
-		print("[DIAG] %d %s %s hp=%.4f %s body=%d zones %s" % [frame, a.name, var_to_str(a.global_position), a.health, a.brain.state_name(), a.body, zones])
 
 
 func _trace_wave(director: WaveDirector, frame: int) -> void:
