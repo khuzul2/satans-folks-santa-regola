@@ -766,6 +766,7 @@ func _snap(p: Person) -> void:
 		p.phase = Phase.OUT
 	p.body.global_position = at + Vector3.UP * 0.05
 	p.body.velocity = Vector3.ZERO
+	p.body._last_floor = Vector3.INF         # or it takes a lower place for a fall through the floor and puts itself back
 	p.walked_m = _due_m(p)
 	p.placed = true
 
