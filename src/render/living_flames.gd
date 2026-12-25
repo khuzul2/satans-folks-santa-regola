@@ -294,13 +294,18 @@ static func _cut_wax(arrays: Array, frame: Transform3D, box: AABB, wicks: Packed
 				normals[i].append(n.normalized())
 
 
+static func wax_material(t: LivingFlameTuning) -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load(WAX_SHADER) as Shader
+	material.set_shader_parameter(&"glow_color", t.wax_color)
+	material.set_shader_parameter(&"strength", t.wax_strength)
+	material.set_shader_parameter(&"fade_m", t.wax_fade_m)
+	return material
+
+
 func _make_wax(mesh: ArrayMesh) -> MeshInstance3D:
 	if _wax_material == null:
-		_wax_material = ShaderMaterial.new()
-		_wax_material.shader = load(WAX_SHADER) as Shader
-		_wax_material.set_shader_parameter(&"glow_color", tuning.wax_color)
-		_wax_material.set_shader_parameter(&"strength", tuning.wax_strength)
-		_wax_material.set_shader_parameter(&"fade_m", tuning.wax_fade_m)
+		_wax_material = wax_material(tuning)
 	var wax: MeshInstance3D = MeshInstance3D.new()
 	wax.name = "CandleWaxGlow%d" % _candles.size()
 	wax.mesh = mesh

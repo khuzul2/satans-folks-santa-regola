@@ -25,5 +25,8 @@ const PATH: String = "res://content/light/room_flames.tres"
 @export var fill_flicker_amount: float = 0.16  # the shadowless fills keep the shallow flicker: they light the whole room
 ## Small flame cards where a main flame has no fire of its own: "<place scene>/<lamp name>" -> position in the place's frame.
 @export var flame_cards: Dictionary[String, Vector3] = {}
+## A card's candle where the built holder is empty: the lamp's key -> the floor of the cup (CandleStub), place frame.
+@export var stubs: Dictionary[String, Vector3] = {}
+@export var stub_scale: float = 1.15
 @export var flame_card_size: Vector2 = Vector2(0.035, 0.09)
 @export var flame_card_intensity: float = 1.2

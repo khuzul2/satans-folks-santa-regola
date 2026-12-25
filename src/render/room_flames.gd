@@ -33,6 +33,8 @@ class Flame:
 	var kind: FlameMotion.Kind = FlameMotion.Kind.CANDLE
 	var home: Vector3 = Vector3.ZERO
 	var card: MeshInstance3D
+	var stub: Node3D                # the candle under the card, where the holder was built empty
+	var glow: MeshInstance3D        # its wax under the flame
 	var color: Color = Color.WHITE    # as authored
 	var night_color: Color = Color.WHITE
 	var sample: FlameMotion.Sample = FlameMotion.Sample.new()
@@ -97,6 +99,9 @@ func _exit_tree() -> void:
 		if f.card != null and is_instance_valid(f.card):
 			f.card.get_parent().remove_child(f.card)
 			f.card.queue_free()
+		if f.stub != null and is_instance_valid(f.stub):
+			f.stub.get_parent().remove_child(f.stub)
+			f.stub.queue_free()
 	_flames.clear()
 
 
@@ -170,7 +175,30 @@ func _adopt(light: OmniLight3D) -> void:
 	flame.day_energy = tuning.day.get(key, -1.0)
 	if tuning.flame_cards.has(key):
 		flame.card = _make_card(light.owner as Node3D, tuning.flame_cards[key], fposmod(flame.seed_value * 0.137, 1.0))
+	if tuning.stubs.has(key):
+		_add_stub(flame, light.owner as Node3D, tuning.stubs[key])
 	_flames.append(flame)
+
+
+## The candle stands by day and night; its wax glows only with the flame on it.
+func _add_stub(f: Flame, place: Node3D, at: Vector3) -> void:
+	f.stub = CandleStub.make(at, tuning.stub_scale)
+	var candle: MeshInstance3D = f.stub.get_child(0) as MeshInstance3D
+	if InnDressing.ROOM_BOX.has_point(at):
+		candle.layers = ROOM_LAYER      # before it stands under any lamp (DayWindow.find_people)
+	var wick: Vector3 = CandleStub.WICK * tuning.stub_scale
+	var cut: Array[ArrayMesh] = LivingFlames.wax_meshes(f.stub, PackedVector3Array([wick]), _living.wax_radius_m, _living.wax_fade_m)
+	if cut[0] != null:
+		f.glow = MeshInstance3D.new()
+		f.glow.name = "StubWaxGlow"
+		f.glow.mesh = cut[0]
+		f.glow.position = wick
+		f.glow.material_override = LivingFlames.wax_material(_living)
+		f.glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		f.glow.visibility_range_end = _living.candle_seen_m
+		f.glow.visible = false
+		f.stub.add_child(f.glow)
+	place.add_child(f.stub)
 
 
 func _make_card(place: Node3D, at: Vector3, phase: float) -> MeshInstance3D:
@@ -246,3 +274,7 @@ func update(hour: float) -> void:
 			if s != null:
 				f.card.set_instance_shader_parameter(&"flame_lean", s.lean)
 				f.card.set_instance_shader_parameter(&"flame_stretch", s.height)
+			if f.glow != null and is_instance_valid(f.glow):
+				f.glow.visible = f.card.visible
+				if s != null:
+					f.glow.set_instance_shader_parameter(&"flame_energy", s.energy)

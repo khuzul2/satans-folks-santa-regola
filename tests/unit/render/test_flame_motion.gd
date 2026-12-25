@@ -426,6 +426,40 @@ func test_every_flame_stands_on_its_wick() -> void:
 		place.free()
 
 
+## The room cards (RoomFlames) stand on a wick too, and a single holder with a flame has its candle under it.
+func test_every_room_flame_stands_on_a_candle() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var rooms: RoomFlameTuning = load(RoomFlameTuning.PATH) as RoomFlameTuning
+	var flames: RoomFlames = RoomFlames.new()
+	tree.root.add_child(flames)
+	for key: String in rooms.flame_cards:
+		assert_true(rooms.stubs.has(key), "%s: a candle in the holder" % key)
+		var path: String = "res://scenes/world/poi/%s.tscn" % key.get_slice("/", 0)
+		var place: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+		tree.root.add_child(place)
+		for lamp: Node in place.find_children("*", "OmniLight3D", true, false):
+			flames._adopt(lamp as OmniLight3D)
+		var stub: Node3D = place.find_child("CandleStub", false, false) as Node3D
+		assert_true(stub != null, "%s: the candle" % key)
+		if stub != null:
+			var candle: MeshInstance3D = stub.get_child(0) as MeshInstance3D
+			var box: AABB = candle.transform * candle.mesh.get_aabb()
+			assert_true(box.size.y >= 0.05 and box.size.y <= 0.122 and absf(box.position.y) <= 0.003, "a stub in the cup: %s" % str(box))
+			assert_true(stub.find_child("StubWaxGlow", false, false) != null, "its wax glows")
+		var foot: Vector3 = rooms.flame_cards[key] - Vector3(0.0, rooms.flame_card_size.y * 0.5, 0.0)
+		var wick_top: float = foot.y + LivingFlames.WICK_SINK_M
+		var good: bool = false
+		for part: AABB in _wick_boxes(place, Vector3(foot.x, wick_top, foot.z)):
+			var centre: Vector3 = part.get_center()
+			good = good or (Vector2(foot.x - centre.x, foot.z - centre.z).length() <= 0.005 and foot.y >= part.position.y
+					and foot.y <= part.end.y and absf(part.end.y - wick_top) <= 0.002)
+		assert_true(good, "%s: the flame stands on a wick" % key)
+		tree.root.remove_child(place)
+		place.free()
+	tree.root.remove_child(flames)
+	flames.free()
+
+
 ## The stored wax is what the places would give now (run tools/world/bake_candle_wax.tscn after a rebuild).
 func test_the_stored_wax_matches_the_places() -> void:
 	var t: LivingFlameTuning = _tuning()

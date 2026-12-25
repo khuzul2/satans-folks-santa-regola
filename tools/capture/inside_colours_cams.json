@@ -74,6 +74,21 @@
    "fov": 80
   },
   {
+   "name": "holder",
+   "poi": "poi_inn",
+   "pos": [
+    0.85,
+    4.1,
+    -4.55
+   ],
+   "look": [
+    0.42,
+    3.8,
+    -5.4
+   ],
+   "fov": 45
+  },
+  {
    "name": "face",
    "poi": "poi_inn",
    "pos": [
@@ -291,6 +306,10 @@
   }
  ],
  "shots": [
+  [
+   "holder",
+   "inn"
+  ],
   [
    "room",
    "h12"
