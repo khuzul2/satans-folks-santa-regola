@@ -6,11 +6,12 @@ extends RefCounted
 
 const STANDING_PATH: String = "res://content/rules/standing.tres"
 const MOST: float = 1.0
+const ARM_BONES: Array[String] = ["hand_l", "hand_r", "lowerarm_l", "lowerarm_r"]
 
 var player: Player
 var tuning: VillageTuning
 var _rain_s: float = 0.0
-var _shown: float = -1.0
+var _shown: int = -1
 var _rig: FpRig = null
 
 
@@ -54,6 +55,7 @@ func wash() -> void:
 	Game.set_blood(0.0)
 	if player.combat != null and player.combat.rig != null:
 		BloodFx.wash(player.combat.rig)
+	_shown = -1
 	_show()
 
 
@@ -73,14 +75,25 @@ func _in_washing_rain() -> bool:
 	return weather != null and weather.is_raining() and not weather.is_indoors() and not IndoorZone.player_is_indoors()
 
 
-## The arms carry it (the skin shader's blood_amount). The blade has its own blood (BloodFx) and is wiped clean by `wash`.
+## The arms carry it as wounds' blood does (BloodFx: splats bound to the skin, which run), on the hands and the forearms, redone
+## when the amount has moved a tenth. The blade has its own blood; `wash` wipes both.
 func _show() -> void:
 	var rig: FpRig = player.combat.rig if player.combat != null else null
-	if rig == null or rig.arms == null:
+	if rig == null or rig.arms == null or rig.arms.skeleton == null or not rig.arms.is_visible_in_tree():
 		return
-	var blood: float = clampf(Game.state.player.blood, 0.0, MOST)
-	if rig == _rig and is_equal_approx(blood, _shown):
+	var step: int = ceili(clampf(Game.state.player.blood, 0.0, MOST) * 10.0 - 0.001)
+	if rig == _rig and step == _shown:
 		return
+	BloodFx.wash(rig.arms)
 	_rig = rig
-	_shown = blood
-	rig.arms.show_blood(blood * tuning.blood_arms_max, tuning.blood_arms_dry)
+	_shown = step
+	if step <= 0:
+		return
+	var skeleton: Skeleton3D = rig.arms.skeleton
+	for bone_name: String in ARM_BONES:
+		var bone: int = skeleton.find_bone(bone_name)
+		if bone >= 0:
+			BloodFx.stain_at(rig.arms, skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin,
+					float(step) * 0.1 * tuning.blood_arms_max)
+	if BloodFx.instance() == null:
+		_shown = -1                                  # nowhere to draw it yet

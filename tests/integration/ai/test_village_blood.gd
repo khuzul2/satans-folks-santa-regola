@@ -112,18 +112,15 @@ func test_real_cuts_put_blood_on_the_player_up_to_one() -> void:
 	for i: int in range(20):
 		player.blood_on.struck(victim, BloodFx.Kind.SLASH, true)
 	assert_eq(_blood(), 1.0, "capped")
-	var shown: float = player.combat.rig.arms.mesh.get_instance_shader_parameter(BloodFx.STAIN_UNIFORM_AMOUNT)
-	await frames(2)
-	shown = player.combat.rig.arms.mesh.get_instance_shader_parameter(BloodFx.STAIN_UNIFORM_AMOUNT)
-	assert_almost(shown, player.blood_on.tuning.blood_arms_max, 0.001, "the arms show it")
+	await frames(5)
+	var fx: BloodFx = BloodFx.instance()
+	assert_true(fx.stain_amount(player.combat.rig.arms) > 0.0, "the arms show it")
 	# saved with the player and back after a load
 	Game.state = GameState.from_json(Game.state.to_json())
 	assert_eq(_blood(), 1.0, "comes back")
 	player.blood_on.wash()
 	await frames(2)
-	shown = player.combat.rig.arms.mesh.get_instance_shader_parameter(BloodFx.STAIN_UNIFORM_AMOUNT)
-	assert_eq(shown, 0.0, "clean arms")
-	var fx: BloodFx = BloodFx.instance()
+	assert_eq(fx.stain_amount(player.combat.rig.arms), 0.0, "clean arms")
 	assert_eq(fx.stain_amount(player.combat.rig), 0.0, "clean blade")
 
 
