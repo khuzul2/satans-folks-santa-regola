@@ -81,6 +81,7 @@ var _hit_reader: MovePose = null                            # the hit path of th
 var _blend_t: float = 1.0
 var _prev_frame: Transform3D = Transform3D.IDENTITY
 var _first_active_tick: bool = false
+var _from_rest: bool = false           # this strike was let go from a held pose (HOLD, CHARGE): the blade was not moving yet
 var _wants_heavy: bool = false
 var charge: float = 1.0                # P3-98: the strength of the heavy in progress, 0 = the light blow's values, 1 = the full heavy
 var _charging: bool = false            # the heavy is drawn back and attack is still held
@@ -415,6 +416,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 			t_move = move.windup_s
 			if not attack_held:
 				_enter_active()
+				_from_rest = true
 			elif _press_age >= feel.heavy_hold_s:
 				_escalate_to_heavy(cmd.move)
 				phase = Phase.WINDUP
@@ -423,6 +425,7 @@ func step(delta: float, cmd: PlayerCommand, buffer: InputBuffer) -> int:
 			_prev_frame = rig.global_transform * _prev_local
 			if not _charging:
 				_enter_active()
+				_from_rest = true
 		Phase.ACTIVE:
 			t_move += dt
 			_blend_t = 1.0
@@ -483,6 +486,7 @@ func move_factor() -> float:
 func _enter_active() -> void:
 	phase = Phase.ACTIVE
 	_first_active_tick = true
+	_from_rest = false
 	if ExactCuts.enabled:
 		BladePlane.start_strike()
 	t_move = maxf(t_move, move.windup_s)
@@ -738,16 +742,7 @@ func _note_drawn_blade() -> void:
 		_seen.clear()
 		_swept.clear()
 		return
-	var half: float = rig.sweep.box.size.y * 0.5 - feel.sweep_grow
-	var seen: PackedVector3Array = BladePlane.blade(player.camera, rig.viewmodel_params, rig.weapon_frame(),
-			rig.sweep.centre.y - half, rig.sweep.centre.y + half)
-	if ExactCuts.tuning().chop_weapon_ids.has(weapon.id):
-		# an axe cuts with its edge, not along its haft
-		var frame: Transform3D = rig.weapon_frame()
-		var edge: PackedVector3Array = BladePlane.edge(rig.model, frame, ExactCuts.tuning().chop_edge_m)
-		if not edge.is_empty():
-			for i: int in range(2):
-				seen[i] = BladePlane.apparent(player.camera.global_transform, player.camera.fov, rig.viewmodel_params, frame * edge[i])
+	var seen: PackedVector3Array = _seen_blade(rig.weapon_frame())
 	var inverse: Transform3D = player.camera.global_transform.affine_inverse()
 	_seen.append(PackedVector3Array([inverse * seen[0], inverse * seen[1]]))
 	if _seen.size() > 3:
@@ -758,14 +753,53 @@ func _note_drawn_blade() -> void:
 	_swept.append(_seen[_seen.size() - 1])
 
 
+## Where a weapon held in `frame` is seen: [base, tip] of what cuts, world space.
+func _seen_blade(frame: Transform3D, note: bool = true) -> PackedVector3Array:
+	var half: float = rig.sweep.box.size.y * 0.5 - feel.sweep_grow
+	var seen: PackedVector3Array = BladePlane.blade(player.camera, rig.viewmodel_params, frame,
+			rig.sweep.centre.y - half, rig.sweep.centre.y + half, note)
+	if ExactCuts.tuning().chop_weapon_ids.has(weapon.id):
+		# an axe cuts with its edge, not along its haft
+		var edge: PackedVector3Array = BladePlane.edge(rig.model, frame, ExactCuts.tuning().chop_edge_m)
+		if not edge.is_empty():
+			for i: int in range(2):
+				seen[i] = BladePlane.apparent(player.camera.global_transform, player.camera.fov, rig.viewmodel_params, frame * edge[i])
+	return seen
+
+
+## Where the drawn blade would have been two ticks ago had it been moving as its swing now moves it: the swing's own path read
+## two ticks ahead, and that step taken backwards from where the weapon is.
+func _blade_behind() -> PackedVector3Array:
+	var ahead_s: float = minf(t_move + 2.0 / float(Engine.physics_ticks_per_second), move.windup_s + move.active_s)
+	var step_back: Transform3D = _swing_frame(t_move / pose.duration()) * _swing_frame(ahead_s / pose.duration()).affine_inverse()
+	var local: Transform3D = rig.global_transform.affine_inverse() * rig.weapon_frame()
+	return _seen_blade(rig.global_transform * step_back * local, false)
+
+
+## The drawn weapon's place at `u` of the move in progress, as _apply_pose sets it once the blends are over (rig space).
+func _swing_frame(u: float) -> Transform3D:
+	var track: SwingTrack = SwingTrack.find(move.id, SwingTrack.DIRECTIONS[_direction_index()])
+	var turned: bool = false
+	if track == null and dir != Dir.FORWARD:
+		track = SwingTrack.find(move.id, "forward")
+		turned = track != null
+	if track == null:
+		return _level_attack(_directed(pose.sample(u)))
+	var key: SwingTrack.Sample = track.sample(u)
+	return _level_attack(_directed(key.frame) if turned else key.frame)
+
+
 func _exact_blow(c: WeaponSweep.Contact) -> BladePlane.Blow:
 	if _seen.is_empty():
 		return null
 	var xf: Transform3D = player.camera.global_transform
 	var now: PackedVector3Array = _seen[_seen.size() - 1]
 	var before: PackedVector3Array = _seen[maxi(_seen.size() - 3, 0)]
-	var blow: BladePlane.Blow = BladePlane.make(PackedVector3Array([xf * before[0], xf * before[1]]),
-			PackedVector3Array([xf * now[0], xf * now[1]]), xf.origin, xf.basis.y)
+	var was: PackedVector3Array = PackedVector3Array([xf * before[0], xf * before[1]])
+	# the first ticks of a strike let go from a held pose: the notes behind them are of a blade at rest (and its tremble)
+	if _from_rest and _swept.size() < 3:
+		was = _blade_behind()
+	var blow: BladePlane.Blow = BladePlane.make(was, PackedVector3Array([xf * now[0], xf * now[1]]), xf.origin, xf.basis.y)
 	blow.drawn.clear()
 	for line: PackedVector3Array in _swept:
 		blow.drawn.append(PackedVector3Array([xf * line[0], xf * line[1]]))

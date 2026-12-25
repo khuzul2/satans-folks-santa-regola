@@ -192,9 +192,14 @@ static func apparent(camera: Transform3D, camera_fov_deg: float, vm: Vector4, po
 	return camera * view
 
 
-## Blade base and tip as seen (world): `frame` is the drawn weapon's frame, `base_y` / `tip_y` along its blade.
-static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: float, tip_y: float) -> PackedVector3Array:
+## Blade base and tip as seen (world): `frame` is the drawn weapon's frame, `base_y` / `tip_y` along its blade. With
+## `note` the frame is kept as where the weapon was drawn this tick (the flat of the blade, the tines' paths).
+static func blade(camera: Camera3D, vm: Vector4, frame: Transform3D, base_y: float, tip_y: float, note: bool = true) -> PackedVector3Array:
 	var xf: Transform3D = camera.global_transform
+	if not note:
+		return PackedVector3Array([
+			apparent(xf, camera.fov, vm, frame * Vector3(0.0, maxf(base_y, NEAR_BASE_M), 0.0)),
+			apparent(xf, camera.fov, vm, frame * Vector3(0.0, tip_y, 0.0))])
 	_held_flat = frame.basis.x.normalized()
 	_camera = xf
 	_fov = camera.fov
