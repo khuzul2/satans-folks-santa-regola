@@ -20,6 +20,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	SaveStore.disk_room_bytes = -1
 	await _close()
 	assert_eq(_user_folder(), _user_before, "the player's own valleys are never touched")
 	for f: String in DirAccess.get_files_at(_dir):
@@ -273,6 +274,129 @@ func test_an_unreadable_valley_is_told_and_nothing_is_written_before_the_answer(
 	assert_false(_tree.paused)
 	assert_eq(_saved().valley.run_number, 1)
 	assert_eq(FileAccess.get_file_as_string(file + ".broken1"), "rubbish")
+
+
+func _to_yard_and_back() -> void:
+	_main.pause_menu.yard_requested.emit()
+	assert_true(await _wait_until(func() -> bool: return _main.in_yard and not _main.pause_menu.blocked, 900))
+	_main.pause_menu.valley_requested.emit()
+	assert_true(await _wait_until(func() -> bool: return not _main.in_yard and not _main.pause_menu.blocked, 2400))
+
+
+func test_a_failed_write_is_told_once_and_quietly() -> void:
+	await _open()
+	var told: Array[int] = [0]
+	var count: Callable = func() -> void: told[0] += 1
+	Saves.service.write_failed.connect(count)
+	SaveStore.disk_room_bytes = 100
+	assert_false(Saves.save_now())
+	assert_false(Saves.save_now())
+	await _frames(3)
+	assert_eq(told[0], 1)
+	var note: SaveNotice = _main.get_node_or_null(^"SaveFailed") as SaveNotice
+	assert_not_null(note)
+	if note != null:
+		assert_eq(note.label.text, tr(&"UI_SAVE_FAILED"))
+		assert_ne(note.label.text, "UI_SAVE_FAILED")
+	assert_false(_tree.paused)
+	SaveStore.disk_room_bytes = -1
+	assert_true(Saves.save_now())
+	SaveStore.disk_room_bytes = 100
+	assert_false(Saves.save_now())
+	assert_eq(told[0], 2, "a new failure after a good write")
+	Saves.service.write_failed.disconnect(count)
+
+
+func test_the_dead_do_not_walk_into_the_yard() -> void:
+	await _open()
+	while not _main.player.wounds.dead:
+		_main.player.wounds.hurt(3)
+	_main.pause_menu.open()
+	assert_true(_main.pause_menu.yard_button.disabled)
+	_main.pause_menu.close()
+	_main.pause_menu.yard_requested.emit()
+	await _frames(90)
+	assert_false(_main.in_yard)
+	assert_true(_main.player.wounds.dead)
+
+
+func test_a_save_leaves_the_other_slots_of_the_body_alone() -> void:
+	await _open()
+	Game.state.player.equipped[&"head"] = &"itm_hood"
+	Game.state.player.equipped[&"hands"] = &"itm_gloves"
+	Game.state.player.equipped[&"feet"] = &"itm_boots"
+	Saves.save_now()
+	var equipped: Dictionary[StringName, StringName] = _saved().player.equipped
+	for id: StringName in [&"head", &"hands", &"feet"]:
+		assert_true(equipped.has(id), str(id))
+
+
+func test_a_yard_visit_keeps_the_dropped_lantern() -> void:
+	await _open()
+	_main.player.off_hand.drop_light()
+	await _frames(90)
+	var lay: Vector3 = _main.player.off_hand.dropped[0].global_position
+	await _to_yard_and_back()
+	assert_eq(_main.player.off_hand.dropped.size(), 1)
+	assert_eq(_main.player.off_hand.kind, OffHand.Kind.NONE)
+	assert_eq(_main.find_children("*", "DroppedLight", false, false).size(), 1, "one lantern, not two")
+	Saves.save_now()
+	assert_eq(_saved().world.dropped_lights.size(), 1)
+	assert_true(JsonUtil.get_vec3(_saved().world.dropped_lights[0], "position").distance_to(lay) < 0.5)
+
+
+func test_a_trampled_lantern_stays_out_beside_a_two_handed_weapon() -> void:
+	await _open()
+	var two: WeaponDef = null
+	for res: Resource in Content.all_of(WeaponDef):
+		if (res as WeaponDef).hands >= 2 and two == null:
+			two = res as WeaponDef
+	var list: Array[WeaponDef] = [two]
+	_main.player.combat.set_loadout(list)                 # both hands: the lantern drops
+	await _frames(60)
+	_main.player.off_hand.dropped[0].extinguish(DroppedLight.REASON_TRAMPLED)
+	Saves.save_now()
+	await _restart()
+	assert_eq(_main.player.combat.weapon.id, two.id)
+	assert_eq(_main.player.off_hand.dropped.size(), 1)
+	assert_false(_main.player.off_hand.dropped[0].lit)
+	assert_false(_main.player.off_hand.owned.has(OffHand.Kind.LANTERN), "no second lantern in the pack")
+
+
+func test_a_burnt_out_torch_in_the_hand_stays_burnt_out() -> void:
+	await _open()
+	var hand: OffHand = _main.player.off_hand
+	hand.grant(OffHand.Kind.TORCH)
+	hand.select(OffHand.Kind.TORCH)
+	hand.torch.burn_left_s = 0.0
+	hand.torch.set_lit(false)
+	Saves.save_now()
+	await _restart()
+	assert_eq(_main.player.off_hand.kind, OffHand.Kind.TORCH)
+	assert_false(_main.player.off_hand.torch.lit)
+	assert_almost(_main.player.off_hand.torch.burn_left_s, 0.0, 0.01)
+
+
+func test_a_newer_games_valley_is_told_and_left_alone() -> void:
+	DirAccess.make_dir_recursive_absolute(_dir)
+	var file: String = SaveStore.new(_dir).path(SLOT)
+	var newer: GameState = GameState.new()
+	newer.version = GameState.CURRENT_VERSION + 1
+	var f: FileAccess = FileAccess.open(file, FileAccess.WRITE)
+	f.store_string(newer.to_json())
+	f.close()
+	await _open()
+	assert_not_null(_main.save_notice)
+	assert_true(_tree.paused)
+	var told: Label = _main.save_notice.label
+	assert_true(told != null and told.text == tr(&"UI_SAVE_NEWER"), "says why")
+	_main.save_notice.begin_button.pressed.emit()
+	assert_false(_tree.paused)
+	assert_false(Saves.save_now(), "played without saving")
+	assert_false(_main.pause_menu.new_valley_button.visible)
+	await _close()
+	assert_eq(FileAccess.get_file_as_string(file), newer.to_json())
+	assert_eq(DirAccess.get_files_at(_dir).size(), 1, "nothing renamed, nothing written")
 
 
 func test_one_write_a_frame_and_the_time_it_takes() -> void:

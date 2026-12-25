@@ -7,6 +7,7 @@ extends Node
 ## the end of a run is written before this function returns.
 
 signal written(seq: int)
+signal write_failed                      # the first failed write; not again until a write has succeeded
 
 ## Under the 60 s that may be lost (BALANCE: architecture.md 9 "every 60 s").
 const INTERVAL_S: float = 55.0
@@ -20,6 +21,7 @@ var suspended: bool = false            # the combat yard: nothing of it may reac
 var writes: int = 0
 var last_serialise_ms: float = 0.0
 var last_seq: int = 0
+var failing: bool = false                # the last write failed
 
 var _writer: SaveWriter = SaveWriter.new()
 var _queued: bool = false
@@ -48,6 +50,7 @@ func begin(p_store: SaveStore, p_slot: StringName) -> void:
 	store = p_store
 	slot = p_slot
 	suspended = false
+	failing = false
 	_queued = false
 	_since_s = 0.0
 	_tier = int(Game.tier_of(Game.state.player.wound_points))
@@ -128,7 +131,11 @@ func _report() -> bool:
 		if error != OK:
 			ok = false
 			Log.error(&"saves", &"write_failed", {"error": error, "file": str(r["path"]).get_file()})
+			if not failing:
+				failing = true
+				write_failed.emit()
 			continue
+		failing = false
 		var ms: float = r["ms"]
 		Log.info(&"saves", &"written", {"seq": seq, "serialise_ms": last_serialise_ms, "write_ms": ms})
 		written.emit(seq)
