@@ -18,7 +18,9 @@ const BOUNCE: float = 0.28
 const SLIDE: float = 0.5
 const BOUNCES: int = 2
 const SHADOW_FROM_M: float = 0.03
-const OVER_DECALS_M: float = 0.016           # it lies on the blood, not under it (BloodTuning.decal_lift_m)
+const OVER_DECALS_M: float = 0.028           # it lies on the blood, not in it (BloodTuning.decal_lift_m, a pool's lift)
+const LIE_LIFT: float = 0.2                  # x its size: half its thickness
+const BIG_LUMP_M: Vector2 = Vector2(0.075, 0.11)
 const KIND_MEAT: float = 0.0
 const KIND_SKIN: float = 1.0 / 3.0
 const KIND_BONE: float = 2.0 / 3.0
@@ -51,8 +53,30 @@ static func instance() -> FleshPieces:
 	return blood.get_node_or_null(NAME) as FleshPieces if blood != null else null
 
 
+## The node and its pool under `blood`, and the material's pipeline drawn once on a speck.
+static func prepare(blood: BloodFx) -> FleshPieces:
+	var out: FleshPieces = blood.get_node_or_null(NAME) as FleshPieces
+	if out != null:
+		return out
+	out = FleshPieces.new()
+	out.name = NAME
+	blood.add_child(out)
+	var view: Camera3D = out.get_viewport().get_camera_3d() if out.is_inside_tree() else null
+	if view != null:
+		var speck: MeshInstance3D = MeshInstance3D.new()
+		speck.name = "Warm"
+		speck.mesh = mesh_of(Shape.LUMP)
+		speck.material_override = material()
+		speck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		blood.add_child(speck)
+		speck.global_transform = Transform3D(Basis.from_scale(Vector3.ONE * 0.001), view.global_position - view.global_basis.z)
+		speck.get_tree().create_timer(0.5).timeout.connect(speck.queue_free)
+	return out
+
+
 ## `count` pieces (fewest, most) off a blow at `at` that flew along `along`; `bones` adds splinters, `scalp` skin with hair.
-static func burst(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bool = false) -> void:
+## `spray`: a light blow's few, bigger, thrown on along it and back at the one who struck.
+static func burst(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bool = false, spray: bool = false) -> void:
 	if count.y <= 0 or DismemberGuard.reduced_gore:
 		return
 	var out: FleshPieces = instance()
@@ -60,10 +84,8 @@ static func burst(at: Vector3, along: Vector3, count: Vector2i, bones: bool, sca
 		var blood: BloodFx = BloodFx.ensure_current()
 		if blood == null:
 			return
-		out = FleshPieces.new()
-		out.name = NAME
-		blood.add_child(out)
-	out._throw(at, along, count, bones, scalp)
+		out = prepare(blood)
+	out._throw(at, along, count, bones, scalp, spray)
 
 
 func _ready() -> void:
@@ -122,7 +144,7 @@ func nodes() -> int:
 	return _nodes.size()
 
 
-func _throw(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bool) -> void:
+func _throw(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bool, spray: bool) -> void:
 	var way: Vector3 = Vector3(along.x, 0.0, along.z)
 	way = way.normalized() if way.length() > 0.01 else Vector3.FORWARD
 	var side: Vector3 = way.cross(Vector3.UP).normalized()
@@ -142,11 +164,15 @@ func _throw(at: Vector3, along: Vector3, count: Vector2i, bones: bool, scalp: bo
 			shape = Shape.STRIP
 		# some go on with the blow, most come off the wound to the sides and back, where they are seen
 		var v: Vector3 = way * _dice.randf_range(-1.5, 0.9) + side * _dice.randf_range(-1.4, 1.4) + Vector3.UP * _dice.randf_range(0.2, 1.9)
-		_start(shape, at - way * 0.06 + Vector3(_dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04)), v)
+		if spray:          # half go on, half come back toward the eyes
+			var go: float = _dice.randf_range(0.9, 2.2) * (1.0 if i % 2 == 0 else -0.8)
+			v = way * go + side * _dice.randf_range(-1.1, 1.1) + Vector3.UP * _dice.randf_range(0.5, 1.9)
+		_start(shape, at - way * 0.06 + Vector3(_dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04), _dice.randf_range(-0.04, 0.04)), v,
+				1.3 if spray else 1.0)
 	thrown += n
 
 
-func _start(shape: Shape, at: Vector3, velocity: Vector3) -> void:
+func _start(shape: Shape, at: Vector3, velocity: Vector3, bigger: float) -> void:
 	var i: int = _next
 	_next = (_next + 1) % CAP
 	if _state[i] == State.FLYING:
@@ -155,7 +181,9 @@ func _start(shape: Shape, at: Vector3, velocity: Vector3) -> void:
 		_lying.remove_at(_lying.find(i))
 	_state[i] = State.FLYING
 	_flying.append(i)
-	_size[i] = _dice.randf_range(SIZES[shape].x, SIZES[shape].y)
+	_size[i] = _dice.randf_range(SIZES[shape].x, SIZES[shape].y) * bigger
+	if shape == Shape.LUMP and i % 2 == 0:          # (about a third of the lumps: big enough to be seen on a dark pool)
+		_size[i] = _dice.randf_range(BIG_LUMP_M.x, BIG_LUMP_M.y)
 	_vel[i] = velocity
 	_spin[i] = Vector3(_dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0), _dice.randf_range(-1.0, 1.0)).normalized() \
 			* _dice.randf_range(5.0, 16.0)
@@ -241,7 +269,7 @@ func _lay(i: int, at: Vector3, n: Vector3) -> void:
 	x = x - n * x.dot(n)
 	x = x.normalized() if x.length() > 0.001 else n.cross(Vector3.FORWARD).normalized()
 	var basis: Basis = Basis(x, n, x.cross(n))
-	_nodes[i].global_transform = Transform3D(basis.scaled(Vector3.ONE * _size[i]), at + n * (_size[i] * 0.14 + OVER_DECALS_M))
+	_nodes[i].global_transform = Transform3D(basis.scaled(Vector3.ONE * _size[i]), at + n * (_size[i] * LIE_LIFT + OVER_DECALS_M))
 	BloodFx.spot(at, n, _size[i] * 1.7, Vector3.ZERO)
 
 
@@ -263,8 +291,8 @@ static func _lump(dice: RandomNumberGenerator, stretch: Vector3, rough: float) -
 	for i: int in range(7):
 		var d: Vector3 = Vector3(dice.randf_range(-1.0, 1.0), dice.randf_range(-0.5, 0.5), dice.randf_range(-1.0, 1.0)).normalized()
 		lobes.append(Vector4(d.x, d.y, d.z, rough * (1.0 if i < 4 else -0.8) * dice.randf_range(0.6, 1.3)))
-	var rings: int = 8
-	var sides: int = 11
+	var rings: int = 10
+	var sides: int = 14
 	var grid: PackedVector3Array = PackedVector3Array()
 	for r: int in range(rings + 1):
 		var lat: float = PI * float(r) / float(rings)
@@ -275,7 +303,7 @@ static func _lump(dice: RandomNumberGenerator, stretch: Vector3, rough: float) -
 			for lobe: Vector4 in lobes:
 				out += lobe.w * pow(maxf(d.dot(Vector3(lobe.x, lobe.y, lobe.z)), 0.0), 4.0)
 			if r > 0 and r < rings:
-				out *= dice.randf_range(0.78, 1.18)
+				out *= dice.randf_range(0.9, 1.09)
 			else:
 				out = 0.85
 			grid.append(d * maxf(out, 0.3) * 0.42 * stretch)
@@ -305,27 +333,41 @@ static func _lump(dice: RandomNumberGenerator, stretch: Vector3, rough: float) -
 	return tool.commit()
 
 
-## A flat flap with a ragged outline: skin (or hair) on top, flesh below and at its torn edge.
+## A flap with a torn, curling edge: skin (or hair) on top, flesh below and round the tears.
 static func _flap(dice: RandomNumberGenerator, top_kind: float, thick: float) -> ArrayMesh:
-	var n: int = 11
-	var top: PackedVector3Array = PackedVector3Array()
-	var low: PackedVector3Array = PackedVector3Array()
+	var n: int = 16
+	var mid: PackedVector3Array = PackedVector3Array()
+	var rim: PackedVector3Array = PackedVector3Array()
+	var curl_at: float = dice.randf() * TAU
 	for i: int in range(n):
 		var a: float = TAU * (float(i) + dice.randf_range(-0.3, 0.3)) / float(n)
-		var r: float = dice.randf_range(0.26, 0.54) * (1.35 if i == 2 else 1.0)
-		var p: Vector3 = Vector3(cos(a) * r, dice.randf_range(-0.04, 0.12), sin(a) * r * 0.7)
-		top.append(p + Vector3.UP * thick * 0.4)
-		low.append(p * Vector3(0.94, 1.0, 0.94) - Vector3.UP * thick * 0.4)
+		var r: float = dice.randf_range(0.36, 0.56) * (0.6 if i % 3 == 1 else 1.0)          # torn in
+		var curl: float = 0.26 * maxf(cos(a - curl_at), 0.0) + dice.randf_range(-0.05, 0.09)    # one side rolls up
+		mid.append(Vector3(cos(a) * r * 0.55, curl * 0.3 + dice.randf_range(-0.03, 0.03), sin(a) * r * 0.4))
+		rim.append(Vector3(cos(a) * r, curl, sin(a) * r * 0.7))
 	var tool: SurfaceTool = SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var over: Vector3 = Vector3(0.04, thick * 0.9, -0.02)
-	var under: Vector3 = Vector3(-0.03, -thick * 1.3, 0.03)
-	for i: int in range(n):
-		var j: int = (i + 1) % n
-		_tri(tool, top_kind, over, top[j], top[i])
-		_tri(tool, KIND_MEAT, under, low[i], low[j])
-		_tri(tool, KIND_MEAT, top[i], top[j], low[j])
-		_tri(tool, KIND_MEAT, top[i], low[j], low[i])
+	for face: int in range(2):
+		var kind: float = top_kind if face == 0 else KIND_MEAT
+		var lift: float = thick * (0.5 if face == 0 else -0.5)
+		var from: int = face * (2 * n + 1)
+		var points: PackedVector3Array = PackedVector3Array([Vector3(0.02, lift * 2.0, -0.01)])
+		for i: int in range(n):
+			points.append(mid[i] + Vector3.UP * lift * 1.4)
+		for i: int in range(n):
+			points.append(rim[i] + Vector3.UP * lift * 0.25)
+		for i: int in range(points.size()):
+			tool.set_color(Color(kind if i <= n else KIND_MEAT, 0.0, 0.0))
+			tool.add_vertex(points[i])
+		for i: int in range(n):
+			var j: int = (i + 1) % n
+			var tris: Array[int] = [0, 1 + i, 1 + j, 1 + i, 1 + n + i, 1 + n + j, 1 + i, 1 + n + j, 1 + j]
+			for t: int in range(0, tris.size(), 3):
+				# (front faces are clockwise; the underside is wound the other way)
+				tool.add_index(from + tris[t])
+				tool.add_index(from + tris[t + (1 if face == 0 else 2)])
+				tool.add_index(from + tris[t + (2 if face == 0 else 1)])
+	tool.generate_normals()
 	return tool.commit()
 
 

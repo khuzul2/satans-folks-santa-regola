@@ -36,7 +36,7 @@ func _thrown() -> int:
 func test_the_factors_of_each_level() -> void:
 	var normal: GoreTuning = GoreTuning.current()
 	for name_: String in ["wound_width", "wound_length", "crush_width", "soak", "run_length", "dent_depth", "dent_radius", "drops",
-			"mist", "drop_size", "drop_speed", "decal_size", "decal_ring", "jet", "spray_time", "pool", "pool_speed"]:
+			"mist", "drop_size", "drop_speed", "decal_size", "decal_ring", "jet", "spray_time", "pool", "pool_speed", "crush_sheet", "drips"]:
 		var at_normal: float = normal.get(name_)
 		var high: float = GoreTuning.of(DismemberGuard.Gore.HIGH).get(name_)
 		var extreme: float = GoreTuning.of(DismemberGuard.Gore.EXTREME).get(name_)
@@ -60,7 +60,7 @@ func test_a_level_changed_in_play_holds_more_drops_and_reduced_gore_none() -> vo
 	assert_eq(spurt.call(), BloodFx.SPURT_NODE_AMOUNT)
 	DismemberGuard.gore_level = DismemberGuard.Gore.EXTREME
 	BloodFx.spawn_hit(Vector3(0.0, 1.0, 0.0), Vector3.UP, 0.5)
-	assert_eq(spurt.call(), BloodFx.SPURT_NODE_AMOUNT * 4)
+	assert_eq(spurt.call(), roundi(BloodFx.SPURT_NODE_AMOUNT * GoreTuning.of(DismemberGuard.Gore.EXTREME).drops))
 	DismemberGuard.reduced_gore = true
 	BloodFx.spawn_hit(Vector3(0.0, 1.0, 0.0), Vector3.UP, 0.5)
 	assert_eq(spurt.call(), BloodFx.SPURT_NODE_AMOUNT)
@@ -144,7 +144,7 @@ func test_pieces_only_from_the_players_blows_on_adults_at_extreme() -> void:
 		a.actor_def = grown
 		_hand_blow(a, &"player")
 		if level == DismemberGuard.Gore.EXTREME:
-			assert_true(_thrown() >= 2 and _thrown() <= 4, "a light blow throws 2 to 4: %d" % _thrown())
+			assert_true(_thrown() >= 5 and _thrown() <= 8, "a light blow throws 5 to 8: %d" % _thrown())
 		else:
 			assert_eq(_thrown(), 0, "no pieces at level %d" % level)
 
@@ -255,3 +255,47 @@ func test_a_head_that_cannot_be_cut_is_dented_as_before() -> void:
 func test_no_head_bursts_below_extreme() -> void:
 	DismemberGuard.gore_level = DismemberGuard.Gore.HIGH
 	assert_false(GoreTuning.current().head_burst)
+
+
+func test_spatter_on_the_struck_man_from_high_up_and_none_under_reduced_gore() -> void:
+	for level: DismemberGuard.Gore in LEVELS:
+		DismemberGuard.gore_level = level
+		await _yard(SWORD)
+		var a: CombatActor = await _foe(&"en_villager", 1.2, [])
+		_hand_blow(a, &"player")
+		var e: ExactBody = _exact(a)
+		assert_not_null(e)
+		for i: int in range(120):                       # (a fork's or a club's wound is shown later)
+			if not e.pending() and e.wounds.count() > 0:
+				break
+			_step(1)
+			await _tree.physics_frame
+		assert_true(e.wounds.count() > 0, "a wound at level %d" % level)
+		if level == DismemberGuard.Gore.NORMAL:
+			assert_eq(e.wounds.blots(), 0, "none at Normal")
+			assert_true(e.wounds.material().get_shader_parameter(&"ew_blot_count") == null)
+			continue
+		assert_true(e.wounds.blots() > 0, "spatter at level %d" % level)
+		var shown: int = e.wounds.material().get_shader_parameter(&"ew_blot_count")
+		assert_eq(shown, e.wounds.blots())
+		for i: int in range(20):
+			e.wounds.add_blot(Vector3(float(i), 0.0, 0.0), 0.2, Vector3.BACK, Vector3.DOWN, 0.2, 0.3)
+		assert_eq(e.wounds.blots(), ExactWounds.MAX_BLOTS)
+		DismemberGuard.reduced_gore = true
+		ExactWounds.gore_changed()
+		shown = e.wounds.material().get_shader_parameter(&"ew_blot_count")
+		assert_eq(shown, 0, "reduced gore goes before the level")
+		DismemberGuard.reduced_gore = false
+
+
+func test_the_standing_wounded_drip_more_and_the_pieces_are_ready_with_the_level() -> void:
+	assert_eq(GoreTuning.of(DismemberGuard.Gore.NORMAL).drips, 1.0)
+	assert_true(GoreTuning.of(DismemberGuard.Gore.HIGH).drips > 1.0)
+	assert_true(GoreTuning.of(DismemberGuard.Gore.EXTREME).drips > GoreTuning.of(DismemberGuard.Gore.HIGH).drips)
+	await _yard(SWORD)
+	assert_null(FleshPieces.instance(), "no pieces node at Normal")
+	DismemberGuard.gore_level = DismemberGuard.Gore.EXTREME
+	BloodFx.instance()._process(DT)                    # the level changed in play: no blow yet
+	assert_not_null(FleshPieces.instance())
+	assert_eq(FleshPieces.instance().nodes(), FleshPieces.CAP)
+	assert_eq(FleshPieces.instance().thrown, 0)

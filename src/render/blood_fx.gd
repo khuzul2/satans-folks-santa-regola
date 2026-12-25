@@ -284,10 +284,13 @@ static func pool(at: Vector3, radius: float = 0.6, child: bool = false) -> void:
 
 
 ## One drop falls from `at`: seen on the way down, and a small spot where it lands. Nothing under reduced gore.
-static func drip(at: Vector3) -> void:
+## `extra`: one that a gore level adds, drawn with its own dice.
+static func drip(at: Vector3, extra: bool = false) -> void:
 	var fx: BloodFx = _auto()
 	if fx != null and not DismemberGuard.reduced_gore:
+		fx._dice = fx._extra if extra else fx._rng
 		fx.fall_drop(at)
+		fx._dice = fx._rng
 
 
 ## A pool that goes on growing for `grow_s` under something that keeps bleeding; on sloped ground it creeps downhill.
@@ -359,6 +362,13 @@ func _ready() -> void:
 	_build_decals()
 	_build_bursts()
 	_grow_ring()
+	_ready_pieces()
+
+
+## A level that throws flesh: its pieces are made and drawn once on a speck now, not at the first blow.
+func _ready_pieces() -> void:
+	if GoreTuning.current().pieces_kill.y > 0:
+		FleshPieces.prepare(self)
 
 
 func _build_decals() -> void:
@@ -833,8 +843,8 @@ func fall_drop(at: Vector3) -> void:
 	node.restart()
 	drops_fallen += 1
 	var fall_s: float = sqrt(2.0 * maxf(at.y - hit_pos.y, 0.0) / absf(GRAVITY.y))
-	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _rng.randf_range(0.7, 1.3),
-			"vel": Vector3.ZERO})
+	_pending.append({"t": fall_s, "pos": hit_pos, "normal": hit_n, "size": DROP_SIZE_M * _dice.randf_range(0.7, 1.3),
+			"vel": Vector3.ZERO, "extra": _dice == _extra})
 
 
 func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
@@ -864,6 +874,10 @@ func place_feed_pool(at: Vector3, radius: float, grow_s: float) -> void:
 
 # ------------------------------------------------------------------------------------------------ time
 func _process(delta: float) -> void:
+	if _built != GoreTuning.current():                # the level was changed in play: ready before the first blow
+		_rebuild_bursts()
+		_grow_ring()
+		_ready_pieces()
 	if ExactCuts.enabled and DismemberGuard.reduced_gore:
 		_stop_under_reduced_gore()
 	_advance_flight(delta)

@@ -7,9 +7,9 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://shaders/inc/woodcut.gdshaderinc"
 
 uniform vec3 muscle_color : source_color = vec3(0.17, 0.028, 0.040);
-uniform vec3 fat_color : source_color = vec3(0.40, 0.31, 0.30);
-uniform vec3 skin_color : source_color = vec3(0.42, 0.27, 0.22);
-uniform vec3 bone_color : source_color = vec3(0.62, 0.55, 0.45);
+uniform vec3 fat_color : source_color = vec3(0.37, 0.28, 0.29);
+uniform vec3 skin_color : source_color = vec3(0.33, 0.24, 0.23);
+uniform vec3 bone_color : source_color = vec3(0.60, 0.55, 0.49);
 uniform vec3 hair_color : source_color = vec3(0.045, 0.028, 0.018);
 
 varying vec3 v_at;
@@ -28,10 +28,12 @@ void fragment() {
 	float grain = nz_fbm2(p.xz * 2.3 + p.y);
 	float big = nz_fbm2(p.xy * 0.8 + p.z * 0.6 + 5.0);
 	// streaks: drawn out along the piece
-	float line = nz_fbm2(vec2(p.x * 0.45, (p.z + p.y * 0.7) * 3.1) + 11.0);
-	float fat = smoothstep(0.5, 0.62, line) * smoothstep(0.25, 0.5, big);
+	float line = nz_fbm2(vec2(p.x * 1.1 + grain * 1.6, (p.z + p.y * 0.7) * 3.4 + big * 2.0) + 11.0);
+	float fat = smoothstep(0.6, 0.66, line) * (1.0 - smoothstep(0.69, 0.74, line)) * smoothstep(0.35, 0.55, big);
+	// a gobbet of pale fat or sinew here and there
+	fat = max(fat, smoothstep(0.66, 0.74, nz_fbm2(p.zy * 1.4 + 31.0)));
 	vec3 col = muscle_color * (0.3 + 1.2 * big * big + 0.4 * grain);
-	col = mix(col, fat_color * (0.45 + 0.7 * grain), fat * 0.8);
+	col = mix(col, fat_color * (0.45 + 0.7 * grain), fat * 0.85);
 	float rough = mix(0.62, 0.75, fat);
 	float spec = mix(0.04, 0.02, fat);
 	if (kind == 1) {
@@ -58,6 +60,8 @@ void fragment() {
 }
 
 void light() {
-	woodcut_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, 0.01,
+	// a lamp or a torch is taken paler: in its own colour the pale streaks were orange bands, as of striped glass
+	vec3 lamp = LIGHT_IS_DIRECTIONAL ? LIGHT_COLOR : mix(LIGHT_COLOR, vec3(dot(LIGHT_COLOR, vec3(0.2126, 0.7152, 0.0722))), 0.75);
+	woodcut_light(NORMAL, LIGHT, VIEW, lamp, ATTENUATION, ALBEDO, ROUGHNESS, 0.0, 0.01,
 			LIGHT_IS_DIRECTIONAL, v_hatch, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

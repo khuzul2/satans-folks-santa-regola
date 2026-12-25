@@ -249,19 +249,26 @@ func _gore_levels() -> void:
 		["sword", "en_villager", "chest", Enums.BodyPart.TORSO, false, 1.1, false],
 		["club", "en_villager", "head", Enums.BodyPart.HEAD, true, 1.0, true],
 		["axe", "en_brigand", "arm", Enums.BodyPart.ARM_R, true, 1.05, true],
-		["fork", "en_villager", "chest", Enums.BodyPart.TORSO, true, 1.55, false]]
+		["fork", "en_villager", "belly", Enums.BodyPart.TORSO, true, 1.45, false]]
 	var only: PackedStringArray = arg("blows", "sword,club,axe,fork").split(",")
 	for n: int in range(cases.size()):
 		var c: Array = cases[n]
 		var name_: String = c[0]
 		if not only.has(name_):
 			continue
-		var here: Vector3 = _spawn + Vector3(4.5 * float(n) - 7.0, 0.0, 0.0)
+		var here: Vector3 = _spawn + Vector3(-2.5, 0.0, 0.0)     # one place and one light for all four
+		for old: Node in get_tree().get_nodes_in_group(&"gore_sheet"):
+			old.queue_free()
+		if BloodFx.instance() != null:
+			BloodFx.instance().free()
+		BloodFx.ensure(world_root)
+		await _frames(2)
 		_p.global_position = here
 		_p.set_look(0.0, -0.1)
 		_equip(name_)
 		var away: float = c[5]
 		var foe: CombatActor = YardFights.spawn_one(_arena, StringName(str(c[1])), here + Vector3(0.0, 0.0, -away), here, 0)
+		foe.add_to_group(&"gore_sheet")
 		await _frames(20)
 		foe.set_physics_process(false)                  # (he faces where the blow comes from)
 		await _frames(2)
