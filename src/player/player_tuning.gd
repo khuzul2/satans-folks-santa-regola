@@ -129,6 +129,7 @@ extends Resource
 @export var drop_speed: float = 1.8
 @export var dropped_light_scale: float = 1.0
 @export var dropped_energy_mult: float = 0.7
+@export var dropped_light_lift_m: float = 0.35      # P3-66: a lying flame lights from at least this high over the ground, or what is under it burns out pale
 @export var rain_out_s: float = 6.0               # a light lying in the open in rain goes out after this long
 @export var storm_out_s: float = 2.5
 @export var trample_min_speed: float = 3.6        # a body running over a dropped light puts it out

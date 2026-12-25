@@ -188,6 +188,25 @@ func test_light_dropped_in_water_is_drowned() -> void:
 	assert_eq(d.out_reason, DroppedLight.REASON_DROWNED)
 
 
+## P3-66: a lying flame a few centimetres over the soil burned it out pale; the light keeps its height over the ground.
+func test_the_light_of_a_lying_torch_stays_over_the_ground() -> void:
+	await _setup()
+	var d: DroppedLight = DroppedLight.make(PlayerLantern.KIND_TORCH, true, 300.0, _p.tuning, Callable())
+	_root.add_child(d)
+	d.global_position = _p.global_position + Vector3(0.0, 1.2, -3.0)
+	d.rotation = Vector3(0.0, 0.0, 1.5)
+	d.freeze = true
+	await _frames(3)
+	var high: Vector3 = d.flame.position
+	d.global_position.y = _p.global_position.y + 0.06      # lying: the flame a few centimetres over the floor
+	await _frames(3)
+	var over: float = d.flame.global_position.y - _p.global_position.y
+	assert_almost(over, d.tuning.dropped_light_lift_m, 0.08, "light %f m over the floor" % over)    # the flame's own travel is a few cm
+	d.global_position.y = _p.global_position.y + 1.2
+	await _frames(3)
+	assert_true(d.flame.position.distance_to(high) < 0.08, "back at the flame in the air")
+
+
 ## The override on the panes of a dropped lantern: null is the model's own glowing panes, a material is the dark one.
 func _pane_overrides(d: DroppedLight) -> Array[Material]:
 	var out: Array[Material] = []
