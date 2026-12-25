@@ -106,6 +106,7 @@ const BUILD_STEPS: int = 5
 var _wish: Vector3 = Vector3.ZERO
 var _reel_dir: Vector3 = Vector3.ZERO      # the step back of a stagger: its way, and how much of STAGGER_STEP_S has gone (-1: none)
 var _reel_t: float = -1.0
+var _reel_m: float = 0.0
 var _target: Node3D
 var _pain_left_s: float = 0.0
 var _rng: RandomNumberGenerator
@@ -888,7 +889,7 @@ func _reel(delta: float) -> Vector3:
 	var from: float = _reel_t / STAGGER_STEP_S
 	var to: float = minf((_reel_t + delta) / STAGGER_STEP_S, 1.0)
 	_reel_t = -1.0 if to >= 1.0 else _reel_t + delta
-	var step: float = archetype.stagger_step_m * ((1.0 - from) * (1.0 - from) - (1.0 - to) * (1.0 - to))
+	var step: float = _reel_m * ((1.0 - from) * (1.0 - from) - (1.0 - to) * (1.0 - to))
 	if is_on_floor() and not _floor_ahead(_reel_dir, step):
 		_reel_t = -1.0
 		return Vector3.ZERO
@@ -1479,10 +1480,19 @@ func apply_stagger(seconds: float, head: bool = false) -> void:
 			logical = thrown
 			rate = clampf(animator.length_of(archetype.clips[thrown]) / maxf(body_left_s, 0.01), STAGGER_RATE_MIN, STAGGER_RATE_MAX)
 		animator.play_then(clip_of(logical), clip_of(standing_clip()), rate)
-	if archetype.stagger_step_m > 0.0 and blow != Vector3.ZERO:
+	_reel_m = _reel_room_m()
+	if _reel_m > 0.01 and blow != Vector3.ZERO:
 		_reel_dir = blow
 		_reel_t = 0.0
 	reacted.emit(&"stagger")
+
+
+## How far a stagger drives it back: stagger_step_m, but never out of the reach of the weapon that struck (the next blow of a knife must land too).
+func _reel_room_m() -> float:
+	var p: Player = target() as Player
+	if p == null or p.combat.weapon == null or p.combat.weapon.reach <= 0.0:
+		return archetype.stagger_step_m
+	return clampf(p.combat.weapon.reach + space.step_back_past_reach_m - distance_to_target(), 0.0, archetype.stagger_step_m)
 
 
 ## The flat way of the blow that has just landed, or zero (a parry, a broken block budget: no blow of this moment).

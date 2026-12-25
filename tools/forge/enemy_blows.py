@@ -682,7 +682,7 @@ SETS: dict = {
                 ("Brigand_Backhand", "brigand", brigand_backhand), ("Brigand_Lunge", "brigand", brigand_lunge),
                 ("Brigand_Elite_Slash", "elite_brigand", with_edge(brigand_slash, 51.0)), ("Brigand_Elite_Smash", "elite_brigand", with_edge(brigand_overhead, 53.0)),
                 ("Brigand_Elite_Reel_L", "elite_brigand", reel(1.0, 0.75)), ("Brigand_Elite_Reel_R", "elite_brigand", reel(-1.0, 0.75)),
-                ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -97.0)), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, -50.0))],
+                ("Brigand_Elite_Backhand", "elite_brigand", with_edge(brigand_backhand, -97.0)), ("Brigand_Elite_Lunge", "elite_brigand", with_edge(brigand_lunge, -93.0))],
     "zealot": [("Zealot_Slash", "zealot", zealot_slash), ("Zealot_Overhead", "zealot", zealot_overhead), ("Zealot_Backhand", "zealot", zealot_backhand),
                ("Zealot_Reel_L", "zealot", reel(1.0)), ("Zealot_Reel_R", "zealot", reel(-1.0))],
     "watchman": [("Watchman_Slash", "watchman", with_edge(watchman_slash, -90.0)), ("Watchman_Overhead", "watchman", with_edge(watchman_overhead, -42.0)), ("Watchman_Thrust", "watchman", with_edge(watchman_thrust, -48.0)),

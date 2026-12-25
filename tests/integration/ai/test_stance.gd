@@ -13,6 +13,32 @@ func _with_clips(a: CombatActor, extra: Dictionary[StringName, StringName]) -> v
 	a.brain.arch = fake
 
 
+## Gives `a` a copy of its archetype without the clips of the logical names `gone`.
+func _strip_clips(a: CombatActor, gone: Array[StringName]) -> void:
+	_with_clips(a, {})
+	for logical: StringName in gone:
+		a.archetype.clips.erase(logical)
+
+
+## How far a blow that staggers and shoves it `metres` away from the player takes it in all.
+func _driven_back(a: CombatActor, metres: float) -> float:
+	await frames(60)
+	a.global_position = Vector3(0.0, 0.05, -4.0)
+	a.velocity = Vector3.ZERO
+	await frames(10)
+	var info: HitInfo = hit_info(4.0, 0.0, Enums.BodyPart.TORSO)
+	info.direction = Vector3.FORWARD
+	a.last_info = info
+	a.last_hit_age_s = 0.0
+	var from: Vector3 = a.global_position
+	a.apply_stagger(0.6)
+	a.apply_knockback(info.direction, metres)
+	await frames(36)
+	var moved: Vector3 = a.global_position - from
+	moved.y = 0.0
+	return moved.length()
+
+
 func _still(a: CombatActor) -> void:
 	a.staged = true                            # no brain ticks over the body: only what the test asks of it
 
@@ -40,9 +66,10 @@ func test_a_fighting_body_stands_in_its_guard_and_each_at_a_place_of_its_own() -
 func test_an_archetype_without_the_clips_plays_idle() -> void:
 	await make_world(52)
 	var a: CombatActor = spawn(&"en_watchman", Vector3(0.0, 0.05, -3.0), true)
+	_strip_clips(a, [&"guard", &"advance", &"stagger_l", &"stagger_r"])
 	await frames(2)
 	_still(a)
-	assert_false(a.archetype.clips.has(&"guard"), "the watchman has no stance clip")
+	assert_false(a.archetype.clips.has(&"guard"), "a body with no stance clip")
 	assert_eq(a.standing_clip(), &"idle")
 	a.velocity = Vector3.ZERO
 	a.play_locomotion()
@@ -90,14 +117,17 @@ func test_a_blow_throws_it_to_the_side_it_pushes_and_drives_it_back() -> void:
 		moved.y = 0.0
 		assert_true(absf(moved.length() - a.archetype.stagger_step_m) < 0.05, "driven back %.2f m" % moved.length())
 		assert_true(moved.normalized().dot(info.direction) > 0.95, "along the blow")
-	await frames(60)
-	a.last_info = hit_info(4.0, 0.0, Enums.BodyPart.TORSO)
-	a.last_hit_age_s = 0.0
-	var before: Vector3 = a.global_position
-	a.apply_stagger(0.6)
-	a.apply_knockback(Vector3.BACK, 0.2)
-	await frames(24)
-	assert_true(a.global_position.distance_to(before) < 0.1, "a knock-back takes the place of the step (%.2f m)" % a.global_position.distance_to(before))
+	var step: float = a.archetype.stagger_step_m
+	var light: float = await _driven_back(a, 0.2)
+	assert_true(absf(light - step) < 0.1, "a light knock-back leaves the step (%.2f m, step %.2f)" % [light, step])
+	var heavy_m: float = CombatActor.REEL_UNDER_M + 0.6
+	assert_true(heavy_m < a.archetype.shove_knockdown_m, "a shove that leaves it on its feet")
+	var heavy: float = await _driven_back(a, heavy_m)
+	a.archetype.stagger_step_m = 0.0                        # the same shove with no step to add
+	var alone: float = await _driven_back(a, heavy_m)
+	a.archetype.stagger_step_m = step
+	print("[AI] driven back: light %.2f m, heavy %.2f m, the same with no step %.2f m" % [light, heavy, alone])
+	assert_true(absf(heavy - alone) < 0.05 and heavy > 0.3, "a longer knock-back takes the place of the step (%.2f m, alone %.2f m)" % [heavy, alone])
 
 
 func test_it_begins_its_blow_beyond_its_engage_range_and_steps_in() -> void:
