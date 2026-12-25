@@ -27,9 +27,9 @@ func test_the_setting_turns_it_off_fine_and_strong() -> void:
 	assert_true(film.visible, "strong")
 	assert_almost(_param(film, &"grain_amp"), 0.030, 0.0001)
 	assert_almost(_param(film, &"corner"), 0.50, 0.0001)
-	assert_almost(_param(film, &"glow"), 0.8, 0.0001)
-	assert_almost(_param(film, &"glow_lo"), 0.3, 0.0001)
-	assert_almost(_param(film, &"glow_hi"), 0.8, 0.0001)
+	assert_almost(_param(film, &"glow"), 1.5, 0.0001)
+	assert_almost(_param(film, &"glow_lo"), 0.15, 0.0001)
+	assert_almost(_param(film, &"glow_hi"), 0.6, 0.0001)
 	assert_almost(_param(film, &"soft_px"), 2.0, 0.0001)
 	Settings.film_grain = 1
 	film.advance(0.0, false)
@@ -78,7 +78,8 @@ func test_grain_speed_does_not_depend_on_the_frame_rate_and_stops_when_paused() 
 func test_the_glow_is_a_wide_halo_with_a_soft_start() -> void:
 	var code: String = FileAccess.get_file_as_string(FilmPass.SHADER)
 	for part: String in ["uniform float glow_lo", "uniform float glow_hi", "uniform float glow_spread",
-			"for (int mip = 2; mip <= 6; mip++)", "smoothstep(glow_lo, glow_hi,", "* glow * (1.0 - col)"]:
+			"for (int mip = 2; mip <= 6; mip++)", "smoothstep(glow_lo, glow_hi,", "* glow * (1.0 - col)",
+			"mix(grey_glow *", "fire_not_red.x"]:
 		assert_true(code.contains(part), part)
 	assert_false(code.contains("glow_threshold"))
 

@@ -15,8 +15,12 @@ uniform float corner = 0.0;
 uniform float corner_start = 0.35;
 uniform float soft_px = 0.0;                  // at 720 lines
 uniform float glow = 0.0;                                  // share of the halo screened onto the picture
-uniform float glow_lo : hint_range(0.0, 1.0) = 0.3;        // a blurred area dimmer than this gives no halo ...
-uniform float glow_hi : hint_range(0.0, 1.0) = 0.8;        // ... and from here up all of itself
+uniform float glow_lo : hint_range(0.0, 1.0) = 0.15;       // blurred firelight dimmer than this gives no halo ...
+uniform float glow_hi : hint_range(0.0, 1.0) = 0.6;        // ... and from here up all of itself
+uniform float grey_glow : hint_range(0.0, 1.0) = 0.2;      // a grey light's share (moon, day sky): more would veil the day
+uniform vec2 grey_glow_from = vec2(0.3, 0.8);              // and the brightness it takes
+uniform vec2 fire_warm = vec2(0.15, 0.5);                  // how much blue firelight lacks beside its red
+uniform vec2 fire_not_red = vec2(0.35, 0.55);              // and how much green it has beside its red: blood has less
 uniform float glow_spread : hint_range(0.25, 2.0) = 0.75;  // the taps' distance, in texels of their mip
 
 // Value noise, -1..1, with one random value per grain cell, read from the tiling texture FilmPass makes: the sampler's
@@ -57,7 +61,12 @@ void fragment() {
 					+ textureLod(screen_tex, SCREEN_UV + vec2(-g.x * 0.5, g.y), lod).rgb
 					+ textureLod(screen_tex, SCREEN_UV - vec2(-g.x * 0.5, g.y), lod).rgb;
 			ring *= 0.25;
-			halo += ring * smoothstep(glow_lo, glow_hi, max(ring.r, max(ring.g, ring.b)));
+			float peak = max(ring.r, max(ring.g, ring.b));
+			// firelight by its colour: warm, but not the red of blood
+			float fire = smoothstep(fire_warm.x, fire_warm.y, (ring.r - ring.b) / max(ring.r, 0.001))
+					* smoothstep(fire_not_red.x, fire_not_red.y, ring.g / max(ring.r, 0.001));
+			float weight = mix(grey_glow * smoothstep(grey_glow_from.x, grey_glow_from.y, peak), smoothstep(glow_lo, glow_hi, peak), fire);
+			halo += ring * weight;
 		}
 		col += halo * 0.2 * glow * (1.0 - col);    // the mean of the five mips
 	}

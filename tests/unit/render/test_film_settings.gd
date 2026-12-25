@@ -176,7 +176,7 @@ func test_the_pass_draws_the_custom_values_and_nothing_at_zero() -> void:
 	Settings.film_edges = 0.25
 	film.advance(0.0, false)
 	assert_true(film.visible)
-	var want: Dictionary = {&"grain_amp": 0.060, &"grain_px": 3.0, &"corner": 0.25, &"soft_px": 0.5, &"glow": 0.8}
+	var want: Dictionary = {&"grain_amp": 0.060, &"grain_px": 3.0, &"corner": 0.25, &"soft_px": 0.5, &"glow": 1.5}
 	for k: StringName in want:
 		var got: float = film.material.get_shader_parameter(k)
 		assert_almost(got, _f(want[k]), 0.0001, str(k))

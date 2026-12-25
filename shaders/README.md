@@ -13,7 +13,7 @@ One opaque world surface family (art-direction.md 3, architecture.md 11). Includ
 | `raw_hide.gdshader` | the flayed skins in the square (`mat_hide` only, MOOD-8): the UV-mapped part of master_world, but it takes less of a lamp's light and amber (`lamp_share`, `lamp_neutral`) and does not pale with the Shadow; `value_gain` 0.68 is the strength of its red, chosen by the owner |
 | `lantern_far.gdshader` | the far point of the iron lanterns: additive, engine fog off, dims itself by the fog `LanternFar` hands it (VIS-24) |
 | `blood_decal.gdshader` | pooled blood decal quads (one MultiMesh, per-instance custom data dry / wash / seed / wall); driven by `BloodFx` |
-| `film.gdshader` | the film pass (`FilmPass`): soft edges, the wide glow (`glow`, `glow_lo`, `glow_hi`, `glow_spread`; mips 2 to 6), dark corners, grain |
+| `film.gdshader` | the film pass (`FilmPass`): soft edges, the wide glow (`glow`, `glow_lo`, `glow_hi`, `glow_spread`; mips 2 to 6; `fire_warm` and `fire_not_red` tell firelight from grey light (`grey_glow`) and blood), dark corners, grain |
 | `water.gdshader` | dark rippled water; `pool_black` = the Dream's black pool |
 | `flame.gdshader` | additive amber flame card, upright billboard; instance uniform `flame_phase` |
 | `billboard_tree.gdshader` | far-LOD tree impostor, alpha scissor, turns around Y, procedural conifer if no texture |
