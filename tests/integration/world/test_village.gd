@@ -52,7 +52,8 @@ func after_each() -> void:
 func _surfaces(node: Node) -> int:
 	var total: int = 0
 	var mesh_node: MeshInstance3D = node as MeshInstance3D
-	if mesh_node != null and mesh_node.mesh != null and mesh_node.visible:
+	if mesh_node != null and mesh_node.mesh != null and mesh_node.visible \
+			and mesh_node.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:     # VIS-17: not a camera draw
 		total += mesh_node.mesh.get_surface_count()
 	for child: Node in node.get_children():
 		total += _surfaces(child)
@@ -162,6 +163,13 @@ func test_draw_call_budget_per_building() -> void:
 				var part: int = _surfaces(child)
 				assert_true(part <= PART_SURFACE_LIMIT, "%s/%s: %d surfaces (limit %d)" % [id, child.name, part, PART_SURFACE_LIMIT])
 		assert_true(_building(place).get_node("Mesh") is MeshInstance3D, id + " one merged mesh node")
+
+
+func test_places_cast_their_shadows_from_pieces() -> void:
+	await _setup_world()
+	var market: MeshInstance3D = _loader.place(&"poi_square").get_node("Market/Mesh") as MeshInstance3D
+	assert_eq(market.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "the merged mesh no longer casts whole")
+	assert_true(market.find_children("ShadowPiece_*", "MeshInstance3D", false, false).size() > 4, "the loader gave it its pieces")
 
 
 func test_church_tower_is_the_landmark() -> void:

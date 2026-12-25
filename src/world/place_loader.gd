@@ -55,6 +55,7 @@ func load_places() -> void:
 		node.position = Vector3(x, field.height_at(x, z), z)
 		node.rotation.y = deg_to_rad(JsonUtil.get_float(poi, "yaw"))
 		add_child(node)
+		ShadowPieces.apply(node)     # VIS-17: a merged building casts in ground-plan pieces
 		if id == "poi_church":
 			node.add_child(BurialDirector.new())     # LOOK-5: the churchyard's burials (the Dream's church gets none)
 		placed[StringName(id)] = node
